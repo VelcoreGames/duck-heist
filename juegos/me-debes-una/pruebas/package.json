@@ -1,0 +1,12 @@
+{
+  "name": "me-debes-una-pruebas",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 salas.test.mjs jugadas.test.mjs utiles.test.ts",
+    "partida": "node partida.e2e.mjs"
+  },
+  "devDependencies": {
+    "pg": "8.23.1"
+  }
+}
