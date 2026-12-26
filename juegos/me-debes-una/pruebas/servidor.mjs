@@ -4,13 +4,13 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.json': 'application/json' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.apk': 'application/vnd.android.package-archive', '.woff2': 'font/woff2', '.json': 'application/json' };
 const BASE = '/me-debes-una/';
 
 export async function levantarServidor(db, carpeta) {
   const accesos = new Map();       // access_token → { id, vence }
   const renovaciones = new Map();  // refresh_token → id
-  const ajustes = { invitados: true, duracionSesion: 3600, renovadas: 0, creadas: 0, llamadas: 0 };
+  const ajustes = { invitados: true, duracionSesion: 3600, renovadas: 0, creadas: 0, llamadas: 0, version: null };
 
   const sesion = id => {
     const access_token = randomUUID(), refresh_token = randomUUID();
@@ -47,6 +47,8 @@ export async function levantarServidor(db, carpeta) {
         try { return json(200, await db.llamarComo('authenticated', s.id, fn, await leer(req))); }
         catch (e) { console.error(`${fn}: ${e.message}`); return json(e.code === '42883' ? 404 : e.code === '42501' ? 403 : 400, { code: e.code, message: e.message }); }
       }
+      // Permite fingir que ya se publicó otra versión.
+      if (ajustes.version && url.pathname === BASE + 'version.json') return json(200, ajustes.version);
       if (url.pathname.startsWith(BASE)) {
         const ruta = normalize(url.pathname.slice(BASE.length)) || 'index.html';
         const archivo = await readFile(join(carpeta, ruta === '.' ? 'index.html' : ruta));

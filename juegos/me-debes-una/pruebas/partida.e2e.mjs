@@ -27,8 +27,8 @@ const fallas = [];
 let abiertos = [];
 
 const TAM = { grande: { width: 390, height: 844 }, chico: { width: 360, height: 640 }, compu: { width: 1280, height: 800 } };
-async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = false } = {}) {
-  const ctx = await navegador.newContext({ viewport: TAM[tam], deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-MX', reducedMotion: quieto ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
+async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = false, ua } = {}) {
+  const ctx = await navegador.newContext({ viewport: TAM[tam], deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...(ua && { userAgent: ua }), locale: 'es-MX', reducedMotion: quieto ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
   // Casi todas las partidas son de alguien que ya vio la explicación.
   if (!primeraVez) await ctx.addInitScript(() => { try { localStorage.setItem('mdu_guia_v1', '1'); } catch { /* página en blanco */ } });
   const p = await ctx.newPage();
@@ -239,6 +239,56 @@ await caso('el enlace compartido enseña la imagen del juego', async () => {
   const foto = await r.body(); assert.ok(foto.length < 300_000, `pesa ${foto.length}`);
   const [ancho, alto] = await p.evaluate(async b => { const i = new Image(); i.src = 'data:image/jpeg;base64,' + b; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, foto.toString('base64'));
   assert.deepEqual([ancho, alto], [1200, 630]); assert.deepEqual([await dato('image:width'), await dato('image:height')], ['1200', '630']);
+});
+
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
+const publicada = async p => (await p.request.get(DIR + 'version.json')).json();
+const regresar = p => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+
+await caso('versión nueva del juego: avisa al volver, se actualiza con un toque y la partida sigue', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana');
+  const codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
+  const real = await publicada(ana);
+  await ana.waitForTimeout(800); assert.equal(await ana.getByText('Hay una versión nueva').count(), 0, 'con la versión al día no avisa');
+  web.ajustes.version = { ...real, web: 'otra' };
+  try {
+    await regresar(ana); await ana.ver('Hay una versión nueva'); await ana.foto('43-version-nueva', 500);
+    await ana.boton('Más tarde').click(); await regresar(ana); await ana.waitForTimeout(500); assert.equal(await ana.getByText('Hay una versión nueva').count(), 0, 'no insiste en la misma visita');
+    await ana.reload(); await ana.ver('Hay una versión nueva');
+    await Promise.all([ana.waitForEvent('load'), ana.boton('Actualizar').click()]); await ana.ver('Mi mano');
+    await ana.waitForTimeout(800); assert.equal(await ana.getByText('Hay una versión nueva').count(), 0, 'si el sitio tarda en cambiar, no se queda dando vueltas');
+  } finally { web.ajustes.version = null; }
+});
+
+await caso('app de Android: avisa si hay un APK nuevo y no ofrece instalarse', async () => {
+  const p = await celular('Lupe', { ua: ANDROID }), real = await publicada(p);
+  await p.goto(`${DIR}?app=3`); await p.ver('Crear una sala'); assert.equal(new URL(p.url()).search, '', 'el dato de la app no se queda en la dirección');
+  assert.equal(await p.boton('Instalar en mi celular').count(), 0);
+  web.ajustes.version = { ...real, app: { codigo: 4, nombre: '1.3', archivo: 'me-debes-una-1.3.apk' } };
+  try {
+    await regresar(p); await p.ver('Actualiza la app'); await p.foto('44-app-nueva', 500);
+    assert.equal(await p.getByRole('link', { name: 'Descargar versión 1.3' }).getAttribute('href'), '/me-debes-una/descargas/me-debes-una-1.3.apk');
+    await p.goto(`${DIR}?app=4&sala=TACO7`); await p.ver('Te invitaron a la sala TACO7'); await p.waitForTimeout(500); assert.equal(await p.getByText('Actualiza la app').count(), 0);
+    const web1 = await celular('Ana', { ua: ANDROID }); await web1.goto(DIR); await web1.ver('Crear una sala'); await web1.waitForTimeout(500); assert.equal(await web1.getByText('Actualiza la app').count(), 0, 'en el navegador no pide actualizar la app');
+  } finally { web.ajustes.version = null; }
+});
+
+await caso('instalar: Android con APK, iPhone con instrucciones, computadora sin nada', async () => {
+  const a = await celular('Lupe', { ua: ANDROID }), i = await celular('Ana', { ua: IPHONE }), c = await celular('Compu', { tam: 'compu', ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143.0.0.0' });
+  await a.goto(DIR); await a.boton('Instalar en mi celular').click(); await a.foto('45-instalar-android', 500);
+  const { app } = await publicada(a); assert.ok(app, 'falta el APK en publico/descargas');
+  const r = await a.request.get(web.origen + await a.getByRole('link', { name: /^Descargar el APK/ }).getAttribute('href')); assert.equal(r.status(), 200); assert.equal((await r.body()).subarray(0, 2).toString(), 'PK');
+  await i.goto(DIR); await i.boton('Instalar en mi celular').click(); await i.ver('Agregar a inicio'); await i.foto('46-instalar-iphone', 500); assert.equal(await i.getByRole('link', { name: /APK/ }).count(), 0);
+  await c.goto(DIR); await c.ver('Crear una sala'); assert.equal(await c.boton('Instalar en mi celular').count(), 0);
+  const m = await (await a.request.get(DIR + 'manifest.webmanifest')).json();
+  for (const { src, sizes } of m.icons) { const f = await a.request.get(web.origen + src); assert.equal(f.status(), 200, src); assert.equal((await f.body()).readUInt32BE(16), parseInt(sizes), src); }
+});
+
+await caso('abrir sin internet: explica en vez de mostrar el error del navegador', async () => {
+  const p = await celular('Lupe'); await p.goto(DIR); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.ver('Crear una sala');
+  await p.context().setOffline(true); await p.reload(); await p.ver('Sin internet'); await p.foto('47-abrir-sin-internet', 300);
+  await p.context().setOffline(false); await p.ver('Crear una sala');
 });
 
 await caso('invitados apagados en Supabase: se explica y no truena', async () => {

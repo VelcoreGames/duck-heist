@@ -25,3 +25,24 @@ cd juegos/me-debes-una/pruebas && npm install
 npm test          # reglas
 npm run partida   # partidas completas con celulares simulados (necesita Playwright)
 ```
+
+## La app de Android
+
+`android/` es una app pequeña que abre `velcoregames.com/me-debes-una` a pantalla completa (Trusted Web Activity). El juego vive en el sitio, así que casi ningún cambio necesita un APK nuevo.
+
+**Cambios del juego:** se publican como siempre. La compilación escribe `version.json` y quien tenga el juego abierto ve "Hay una versión nueva" con el botón Actualizar.
+
+**Cambios de la app misma** (icono, nombre, permisos):
+
+1. En `app.json`, sube `codigo` en uno y cambia `nombre` y `archivo`.
+2. Con el SDK de Android y Gradle 8.14, desde `android/`:
+
+   ```bash
+   MDU_LLAVE=/ruta/fuera/del/repo/llave.properties gradle :app:testReleaseUnitTest :app:publicar
+   ```
+
+3. Sube el APK que quedó en `publico/descargas/`. Quien tenga la app anterior verá "Actualiza la app".
+
+La llave (`me-debes-una.jks` y `llave.properties`) **nunca va en este repositorio**, que es público. Sin ella, quienes ya instalaron la app no pueden actualizarla. Su huella está en `public/.well-known/assetlinks.json`: si no coincide con la del APK, la app se abre con la barra del navegador.
+
+`herramientas/iconos.mjs` saca los iconos del sitio y de la app a partir de `publico/icono.svg`, y `herramientas/imagen-enlace.mjs` la imagen que sale al compartir el enlace.

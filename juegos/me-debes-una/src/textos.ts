@@ -137,6 +137,13 @@ export const T = {
 
   fin: 'Se acabó', gano: (n: string) => `Ganó ${n}`, ganaste: '¡Ganaste!', empate: 'Empate', cumplio: (n: number) => (n === 1 ? 'Cumplió 1 carta' : `Cumplió ${n} cartas`),
   revancha: 'Revancha', revanchaLista: 'Entrar a la revancha', inicio: 'Ir al inicio',
+  versionNueva: 'Hay una versión nueva', versionNuevaSub: 'Tarda un segundo y tu partida sigue igual.', actualizar: 'Actualizar', masTarde: 'Más tarde',
+  appNueva: 'Actualiza la app', appNuevaSub: 'Se descarga un archivo. Ábrelo cuando termine y toca Actualizar. Tu partida sigue igual.', descargarVersion: (v: string) => `Descargar versión ${v}`,
+  instalar: 'Instalar en mi celular', instalarSub: 'Queda con su icono, como cualquier app, y siempre está al día.', instalarYa: 'Instalar',
+  instalarMenu: 'Abre el menú de tu navegador y toca "Agregar a pantalla de inicio".',
+  descargarApk: (v: string) => `Descargar el APK (${v})`, apkSub: 'Al abrirlo, Android te pide permiso para instalar apps que no vienen de Play Store.',
+  pasosIphone: ['Abre esta página en Safari.', 'Toca Compartir.', 'Escoge "Agregar a inicio".'],
+  iphoneAntes: 'Instálala antes de entrar a una sala. En iPhone, la app no conserva las salas que abriste en Safari.',
   sinConexion: 'Sin conexión. Tu partida está a salvo; intento de nuevo.',
   cargando: 'Abriendo tu sala…',
   yaNoEsta: 'Esa carta ya no está en juego.',

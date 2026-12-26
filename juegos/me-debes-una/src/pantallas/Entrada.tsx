@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Carta } from '../piezas/Carta';
+import { Instalar } from '../piezas/Instalar';
 import { codigoDe, llamar } from '../nube';
 import type { ResumenSala } from '../tipos';
 import { T, mensajeError } from '../textos';
@@ -73,6 +74,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
           <button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.entrando : T.entrar}</button>
           {invitado && <button type="button" className="enlace" onClick={otroCodigo}>{T.otroCodigo}</button>}
         </form>
+        <Instalar />
       </div>
     </main>
   );
