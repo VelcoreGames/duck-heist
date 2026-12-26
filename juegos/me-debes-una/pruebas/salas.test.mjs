@@ -299,6 +299,13 @@ test('limpieza: borra salas viejas e invitados sin salas, nunca cuentas con corr
   assert.equal(await quedan([conCorreo, reciente]), 2);
 });
 
+test('si Supabase no deja borrar invitados viejos, igual se pueden crear salas', async () => {
+  await db.sql(`update auth.users set created_at=now()-interval '90 days' where id=$1`, [await db.nuevaCuenta()]);
+  await db.sql('revoke delete on auth.users from dueno');
+  try { assert.ok((await crear(await db.persona())).ok); }
+  finally { await db.sql('grant delete on auth.users to dueno'); }
+});
+
 test('la migración se puede aplicar dos veces sin perder nada', async () => {
   const j = await partida(db);
   await db.pool.query(readFileSync(new URL('../../../supabase/migrations/20261226_me_debes_una.sql', import.meta.url), 'utf8'));

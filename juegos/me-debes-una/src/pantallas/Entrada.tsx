@@ -1,0 +1,79 @@
+import { useState, type FormEvent } from 'react';
+import { Carta } from '../piezas/Carta';
+import { codigoDe, llamar } from '../nube';
+import type { ResumenSala } from '../tipos';
+import { T, mensajeError } from '../textos';
+import { normalizarCodigo, tiempoRestante } from '../utiles';
+
+const NOMBRE = 'mdu_nombre';
+export const nombreGuardado = () => { try { return localStorage.getItem(NOMBRE) ?? ''; } catch { return ''; } };
+export const guardarNombre = (n: string) => { try { localStorage.setItem(NOMBRE, n.trim()); } catch { /* opcional */ } };
+
+export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodigo }: {
+  codigoInicial: string; salas: ResumenSala[]; aviso: string;
+  entrarA: (id: string, codigo: string) => void; crear: () => void; otroCodigo: () => void;
+}) {
+  const invitado = codigoInicial.length === 5;
+  const [codigo, setCodigo] = useState(codigoInicial);
+  const [nombre, setNombre] = useState(nombreGuardado);
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+
+  const entrar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (ocupado) return;
+    if (codigo.length < 5) return setError(mensajeError('codigo_corto'));
+    if (Array.from(nombre.trim()).length < 2) return setError(mensajeError('nombre_invalido'));
+    setOcupado(true); setError('');
+    try {
+      const r = await llamar<{ sala: string; codigo: string }>('unirse', { p_codigo: codigo, p_nombre: nombre });
+      guardarNombre(nombre);
+      entrarA(r.sala, r.codigo);
+    } catch (x) { setError(mensajeError(codigoDe(x))); setOcupado(false); }
+  };
+
+  return (
+    <main className="pantalla entrada">
+      <div className="abanico-portada" aria-hidden="true">
+        <div className="p1"><div><Carta num={81} mini /></div></div>
+        <div className="p3"><div><Carta num={139} mini /></div></div>
+        <div className="p2"><div><Carta num={1} mini /></div></div>
+      </div>
+      <div className="entrada-datos">
+        <h1>{T.nombre}</h1>
+        <p className="lema">{T.lema}</p>
+        {aviso && <p className="error centrado" role="alert">{aviso}</p>}
+
+        {salas.length > 0 && !invitado && (
+          <section className="mis-salas" aria-label={T.tusSalas}>
+            <h2>{T.tusSalas}</h2>
+            {salas.map(s => (
+              <button key={s.id} type="button" className="fila-sala" onClick={() => entrarA(s.id, s.codigo)}>
+                <span className="fila-sala-con">{s.con.length ? s.con.join(', ') : T.salaSola}</span>
+                {s.porResponder > 0 && s.estado === 'jugando'
+                  ? <span className="pastilla">{T.porResponder(s.porResponder)}</span>
+                  : <span className="suave">{s.estado === 'espera' ? T.esperando : s.estado === 'terminada' ? T.terminada : T.quedan(tiempoRestante(s.termina, Date.now()))}</span>}
+              </button>
+            ))}
+          </section>
+        )}
+
+        {!invitado && <button type="button" className="boton blanco" onClick={crear}>{T.crearSala}</button>}
+        <form className="panel" onSubmit={entrar} noValidate>
+          <strong>{invitado ? T.teInvitaron(codigoInicial) : T.tienesCodigo}</strong>
+          <div className="dos">
+            {!invitado && <label>{T.codigo}
+              <input className="campo codigo" value={codigo} onChange={e => setCodigo(normalizarCodigo(e.target.value))} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="next" />
+            </label>}
+            <label>{T.tuNombre}
+              <input className="campo" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={16} autoComplete="nickname" enterKeyHint="go" />
+            </label>
+          </div>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.entrando : T.entrar}</button>
+          {invitado && <button type="button" className="enlace" onClick={otroCodigo}>{T.otroCodigo}</button>}
+        </form>
+      </div>
+    </main>
+  );
+}

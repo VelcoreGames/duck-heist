@@ -537,12 +537,15 @@ begin
     where (estado<>'espera' and termina_en<now()-interval '30 days') or (estado='espera' and creada_en<now()-interval '7 days')
     limit 200 for update skip locked);
   delete from public.mdu_intentos where en<now()-interval '1 day';
-  -- Invitados (sin correo) que ya no están en ninguna sala.
-  delete from auth.users where id in (
-    select u.id from auth.users u
-    where u.is_anonymous and u.created_at<now()-interval '30 days'
-      and not exists(select 1 from public.mdu_jugadores j where j.user_id=u.id)
-    limit 200);
+  -- Invitados (sin correo) que ya no están en ninguna sala. Si no se pueden borrar, el juego sigue igual.
+  begin
+    delete from auth.users where id in (
+      select u.id from auth.users u
+      where u.is_anonymous and u.created_at<now()-interval '30 days'
+        and not exists(select 1 from public.mdu_jugadores j where j.user_id=u.id)
+      limit 200);
+  exception when insufficient_privilege or foreign_key_violation then null;
+  end;
 end;
 $$;
 

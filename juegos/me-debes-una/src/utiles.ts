@@ -1,0 +1,77 @@
+import type { Estado, Jugada, Jugador, EnMano } from './tipos.ts';
+
+/** Deja el código como lo guarda el servidor. También acepta el enlace completo pegado. */
+export function normalizarCodigo(texto: string): string {
+  const enlace = /[?&]sala=([^&#\s]+)/i.exec(texto);
+  return (enlace ? enlace[1] : texto).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O').slice(0, 5);
+}
+
+/** "3 días", "5 h", "12 min". Redondea hacia arriba para no prometer menos de lo que queda. */
+export function tiempoRestante(hasta: string | null, ahora: number): string {
+  if (!hasta) return '';
+  const min = Math.ceil((new Date(hasta).getTime() - ahora) / 60000);
+  if (min <= 1) return '1 min';
+  if (min < 60) return `${min} min`;
+  const h = Math.ceil(min / 60);
+  if (h <= 24) return `${h} h`;
+  const d = Math.ceil(h / 24);
+  return `${d} días`;
+}
+
+const COLORES = ['#ffc42e', '#ff9fb1', '#8fb4ff', '#36cc80', '#ff8432', '#c3a6ff', '#ffe08a', '#7fe3d4', '#ffb27d', '#e6dbf0'];
+export const colorDe = (i: number) => COLORES[((i % COLORES.length) + COLORES.length) % COLORES.length];
+export const inicial = (nombre: string) => (Array.from(nombre.trim())[0] ?? '?').toUpperCase();
+
+/** Lugares del podio: quien empata comparte lugar. */
+export function lugares(jugadores: Jugador[]): (Jugador & { lugar: number })[] {
+  const orden = jugadores.filter(j => j.activo).sort((a, b) => b.puntos - a.puntos || b.cumplidas - a.cumplidas);
+  let lugar = 0;
+  return orden.map((j, i) => {
+    const antes = orden[i - 1];
+    if (!antes || antes.puntos !== j.puntos || antes.cumplidas !== j.cumplidas) lugar = i + 1;
+    return { ...j, lugar };
+  });
+}
+
+export const abierta = (j: Jugada) => j.estado === 'lanzada' || j.estado === 'aceptada' || j.estado === 'por_confirmar';
+
+/** Por qué no se le puede lanzar a alguien, o null si sí se puede. */
+export function impedimento(j: Jugador): 'escudo' | 'dos' | null {
+  return j.escudo ? 'escudo' : j.pendientes >= 2 ? 'dos' : null;
+}
+
+/** A quién se le puede pasar una carta con El Suplente. */
+export const suplentes = (e: Estado, g: Jugada) => e.jugadores.filter(j => j.activo && j.id !== g.para && j.id !== g.de);
+
+const VERDES = { desde: 139, hasta: 150 };
+export const esVerde = (num: number) => num >= VERDES.desde && num <= VERDES.hasta;
+
+/** Cartas verdes de mi mano que sirven para responder a esta jugada. */
+export function verdesUtiles(e: Estado, g: Jugada): EnMano[] {
+  if (g.sinVerde) return [];
+  return e.mano.filter(m => esVerde(m.carta) && (m.carta !== 145 || suplentes(e, g).some(j => !impedimento(j))));
+}
+
+/** Lo que me falta por hacer: responder, cumplir y confirmar. */
+export function porHacer(e: Estado) {
+  const yo = e.yo.id;
+  return {
+    responder: e.jugadas.filter(g => g.estado === 'lanzada' && g.para === yo),
+    cumplir: e.jugadas.filter(g => g.estado === 'aceptada' && g.para === yo),
+    confirmar: e.jugadas.filter(g => g.estado === 'por_confirmar' && g.de === yo),
+  };
+}
+
+/** Cambios que me importan entre dos vistas de la sala, para avisar en pantalla. */
+export function novedades(antes: Estado | null, despues: Estado): Jugada[] {
+  if (!antes || antes.sala.id !== despues.sala.id) return [];
+  const yo = despues.yo.id;
+  const previas = new Map(antes.jugadas.map(g => [g.id, g]));
+  return despues.jugadas.filter(g => {
+    const p = previas.get(g.id);
+    if (!p || p.estado === g.estado) return false;
+    if (g.de === yo) return g.estado !== 'terminada';
+    // A mí solo me avisa lo que decidió la otra persona o el reloj, no lo que acabo de hacer yo.
+    return g.para === yo && (g.estado === 'cumplida' || g.estado === 'vencida' || g.estado === 'no_cumplida' || (p.estado === 'por_confirmar' && g.estado === 'aceptada'));
+  });
+}

@@ -1,0 +1,57 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, inicial } from '../src/utiles.ts';
+import type { Estado, Jugada, Jugador } from '../src/tipos.ts';
+
+const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, ...mas });
+const jugada = (mas: Partial<Jugada>): Jugada => ({ id: 'g', carta: 1, de: 'a', para: 'b', nota: '', estado: 'lanzada', respuesta: null, sinVerde: false, trato: '', volado: null, rechazos: 0, creada: '', vence: '', cerrada: null, ...mas });
+const estado = (yo: string, jugadas: Jugada[], mas: Partial<Estado> = {}): Estado => ({
+  rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', modo: 'amigos', duracion: 'semana', estado: 'jugando', picantes: false, empezada: null, termina: null, soyCreador: true, revancha: null },
+  yo: { id: yo, nombre: yo, puntos: 0, aceptaPicantes: false, escudoHasta: null, proximaCarta: null }, jugadores: ['a', 'b', 'c'].map(x => jugador(x)), mano: [], jugadas, ...mas,
+});
+
+test('código: minúsculas, espacios, cero y enlace pegado', () => {
+  assert.equal(normalizarCodigo(' taco7 '), 'TACO7');
+  assert.equal(normalizarCodigo('tac07'), 'TACO7');
+  assert.equal(normalizarCodigo('TA-CO 7'), 'TACO7');
+  assert.equal(normalizarCodigo('Únete: https://velcoregames.com/me-debes-una/?sala=TACO7'), 'TACO7');
+  assert.equal(normalizarCodigo('TACO789'), 'TACO7');
+});
+
+test('tiempo restante', () => {
+  const t = (min: number) => tiempoRestante(new Date(min * 60000).toISOString(), 0);
+  assert.equal(t(-5), '1 min'); assert.equal(t(12), '12 min'); assert.equal(t(61), '2 h'); assert.equal(t(24 * 60), '24 h');
+  assert.equal(t(25 * 60), '2 días'); assert.equal(t(7 * 24 * 60), '7 días'); assert.equal(tiempoRestante(null, 0), '');
+});
+
+test('podio con empates y sin quien se fue', () => {
+  const r = lugares([jugador('a', 3), jugador('b', 7), jugador('c', 3), jugador('d', 9, { activo: false }), jugador('e', 1)]);
+  assert.deepEqual(r.map(x => [x.id, x.lugar]), [['b', 1], ['a', 2], ['c', 2], ['e', 4]]);
+});
+
+test('verdes que sirven', () => {
+  const mano = [{ id: '1', carta: 1, soloPara: null }, { id: '2', carta: 139, soloPara: null }, { id: '3', carta: 145, soloPara: null }];
+  const g = jugada({});
+  assert.deepEqual(verdesUtiles(estado('b', [g], { mano }), g).map(m => m.id), ['2', '3']);
+  assert.deepEqual(verdesUtiles(estado('b', [g], { mano, jugadores: [jugador('a'), jugador('b'), jugador('c', 0, { pendientes: 2 })] }), g).map(m => m.id), ['2']);
+  assert.deepEqual(verdesUtiles(estado('b', [g], { mano }), jugada({ sinVerde: true })), []);
+});
+
+test('novedades: avisa lo que decidió la otra persona', () => {
+  const de = (e: Jugada['estado']) => estado('a', [jugada({ estado: e })]), para = (e: Jugada['estado']) => estado('b', [jugada({ estado: e })]);
+  assert.equal(novedades(null, de('lanzada')).length, 0);
+  assert.equal(novedades(de('lanzada'), de('lanzada')).length, 0);
+  assert.equal(novedades(de('lanzada'), de('cancelada')).length, 1);
+  assert.equal(novedades(para('lanzada'), para('aceptada')).length, 0);
+  assert.equal(novedades(para('por_confirmar'), para('aceptada')).length, 1);
+  assert.equal(novedades(para('por_confirmar'), para('cumplida')).length, 1);
+});
+
+test('las verdes son justo las de la familia verde', () => {
+  const cartas = JSON.parse(readFileSync(new URL('../src/cartas.json', import.meta.url), 'utf8')) as { num: number; familia: string; texto: string; nombre: string }[];
+  for (const c of cartas) assert.equal(esVerde(c.num), c.familia === 'verde', c.nombre);
+  assert.equal(cartas.length, 150);
+});
+
+test('inicial aguanta acentos y emojis', () => { assert.equal(inicial('óscar'), 'Ó'); assert.equal(inicial('🌮taco'), '🌮'); });

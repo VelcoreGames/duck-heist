@@ -12,6 +12,7 @@ Este repositorio publica **todo velcoregames.com**: la página de Velcore Games 
 | `velcoregames.com/duck-heist` | El juego Duck Heist | `src/` |
 | `velcoregames.com/duck-heist-movil` | Página "en desarrollo" de Duck Heist Móvil | `src/RouteApp.tsx` |
 | `velcoregames.com/eca` | Página "en desarrollo" de ECA | `src/RouteApp.tsx` |
+| `velcoregames.com/me-debes-una` | El juego de cartas Me Debes Una (todavía sin enlace desde la portada) | `juegos/me-debes-una/` |
 
 `scripts/build-routes.mjs` arma el resultado: primero genera las rutas del juego y después copia todo `sitio/` a la raíz, de modo que la portada `/` es la página de Velcore Games.
 

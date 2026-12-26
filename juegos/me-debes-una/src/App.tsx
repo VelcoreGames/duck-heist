@@ -1,0 +1,85 @@
+import { useCallback, useEffect, useState } from 'react';
+import { codigoDe, haySesion, llamar } from './nube';
+import type { ResumenSala } from './tipos';
+import { ERRORES, T, mensajeError } from './textos';
+import { normalizarCodigo } from './utiles';
+import { useSala } from './useSala';
+import { Entrada } from './pantallas/Entrada';
+import { Crear } from './pantallas/Crear';
+import { Espera } from './pantallas/Espera';
+import { Mesa } from './pantallas/Mesa';
+import { Final } from './pantallas/Final';
+
+type Ruta = { vista: 'inicio'; codigo: string } | { vista: 'crear' } | { vista: 'sala'; codigo: string; id: string };
+
+const BASE = import.meta.env.BASE_URL;
+const direccion = (r: Ruta) => (r.vista === 'crear' ? `${BASE}?crear` : r.vista === 'sala' || r.codigo ? `${BASE}?sala=${r.codigo}` : BASE);
+const leer = (): Ruta => {
+  const q = new URLSearchParams(location.search);
+  return q.has('crear') ? { vista: 'crear' } : { vista: 'inicio', codigo: normalizarCodigo(q.get('sala') ?? '') };
+};
+
+export function App() {
+  const [ruta, setRuta] = useState<Ruta>(leer);
+  // Con sesión guardada primero se revisa si el enlace es de una sala donde ya estoy.
+  const [salas, setSalas] = useState<ResumenSala[] | null>(() => (haySesion() ? null : []));
+  const [aviso, setAviso] = useState('');
+
+  const ir = useCallback((r: Ruta, reemplazar = false) => {
+    const igual = direccion(r) === location.pathname + location.search;
+    history[reemplazar || igual ? 'replaceState' : 'pushState'](null, '', direccion(r));
+    setRuta(r);
+    window.scrollTo(0, 0);
+  }, []);
+
+  const cargarSalas = useCallback(async () => {
+    if (!haySesion()) { setSalas([]); return []; }
+    try {
+      const { salas: s } = await llamar<{ salas: ResumenSala[] }>('mis_salas', {}, { crear: false });
+      setSalas(s); return s;
+    } catch (e) {
+      setSalas(x => x ?? []);
+      if (codigoDe(e) === 'sin_internet') setAviso(ERRORES.sin_internet);
+      return [];
+    }
+  }, []);
+
+  /** Abre la ruta actual: si el código es de una de mis salas, entra directo. */
+  const abrir = useCallback(async (r: Ruta) => {
+    if (r.vista === 'crear') { setRuta(r); setSalas(x => x ?? []); return; }
+    const s = (await cargarSalas()).find(x => r.vista === 'inicio' && x.codigo === r.codigo);
+    setRuta(s ? { vista: 'sala', codigo: s.codigo, id: s.id } : r);
+  }, [cargarSalas]);
+
+  useEffect(() => {
+    void abrir(leer());
+    const atras = () => { setAviso(''); void abrir(leer()); };
+    window.addEventListener('popstate', atras);
+    return () => window.removeEventListener('popstate', atras);
+  }, [abrir]);
+
+  const entrarA = useCallback((id: string, codigo: string) => { setAviso(''); ir({ vista: 'sala', codigo, id }); }, [ir]);
+  const inicio = useCallback((mensaje = '') => { setAviso(mensaje); ir({ vista: 'inicio', codigo: '' }, true); void cargarSalas(); }, [ir, cargarSalas]);
+
+  if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} alSalir={inicio} entrarA={entrarA} />;
+  if (ruta.vista === 'crear') return <Crear alCrear={entrarA} alVolver={() => inicio()} />;
+  if (salas === null && ruta.codigo) return <Cargando />;
+  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas ?? []} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear' }); }} otroCodigo={() => inicio()} />;
+}
+
+const Cargando = () => <main className="pantalla centro"><p role="status">{T.cargando}</p></main>;
+
+function SalaAbierta({ id, alSalir, entrarA }: { id: string; alSalir: (mensaje?: string) => void; entrarA: (id: string, codigo: string) => void }) {
+  const conexion = useSala(id);
+  const { estado, conectado, fuera } = conexion;
+  useEffect(() => { if (fuera) alSalir(mensajeError(fuera)); }, [fuera, alSalir]);
+  return (
+    <>
+      {!conectado && <div className="sin-conexion" role="status">{T.sinConexion}</div>}
+      {!estado ? <Cargando />
+        : estado.sala.estado === 'espera' ? <Espera estado={estado} conexion={conexion} alSalir={alSalir} />
+        : estado.sala.estado === 'jugando' ? <Mesa estado={estado} conexion={conexion} alSalir={alSalir} />
+        : <Final estado={estado} conexion={conexion} alSalir={alSalir} entrarA={entrarA} />}
+    </>
+  );
+}
