@@ -27,8 +27,10 @@ const fallas = [];
 let abiertos = [];
 
 const TAM = { grande: { width: 390, height: 844 }, chico: { width: 360, height: 640 }, compu: { width: 1280, height: 800 } };
-async function celular(nombre, { tam = 'grande', quieto = false } = {}) {
+async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = false } = {}) {
   const ctx = await navegador.newContext({ viewport: TAM[tam], deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-MX', reducedMotion: quieto ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
+  // Casi todas las partidas son de alguien que ya vio la explicación.
+  if (!primeraVez) await ctx.addInitScript(() => { try { localStorage.setItem('mdu_guia_v1', '1'); } catch { /* página en blanco */ } });
   const p = await ctx.newPage();
   p.setDefaultTimeout(9000);
   p.on('pageerror', e => fallas.push(`${nombre}: ${e.message}`));
@@ -211,6 +213,32 @@ await caso('errores al entrar: código que no existe, nombre repetido, sala llen
   await ana.getByLabel('Tu nombre').fill('Ana'); await ana.boton('Entrar a la sala').click(); await ana.ver('Pasa el código');
   await otra.goto(`${DIR}?sala=${codigo}`); await otra.getByLabel('Tu nombre').fill('Otra'); await otra.boton('Entrar a la sala').click(); await otra.ver('La sala ya está llena.'); await otra.foto('24-llena-chico');
   await lupe.boton('Sacar a Ana').click(); await ana.ver('Ya no estás en esta sala.'); await ana.foto('25-sacada');
+});
+
+await caso('primera vez: la explicación sale una sola vez y la carta espera a que termine', async () => {
+  const lupe = await celular('Lupe', { primeraVez: true }), ana = await celular('Ana', { tam: 'chico', primeraVez: true });
+  const codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click();
+  await lupe.ver('Lanza una carta'); await lupe.foto('40-guia-1', 700); await ana.ver('Lanza una carta'); await ana.foto('40-guia-1-chico', 100);
+  assert.equal(await lupe.locator('.abanico button').count(), 0, 'las cartas se reparten al terminar la explicación');
+  await lupe.boton('Saltar').click(); await lupe.boton('Lanzar a Ana').waitFor(); assert.equal(await lupe.locator('.abanico button').count(), 6);
+  await mano(codigo, 'Lupe', [1]); await lupe.waitForFunction(() => document.querySelectorAll('.abanico button').length === 1); await lupe.boton('Lanzar a Ana').click();
+  const alto = async t => Math.round((await ana.boton(t).boundingBox()).y), y1 = await alto('Siguiente');
+  await ana.boton('Siguiente').click(); await ana.ver('Responde a tu modo'); await ana.foto('41-guia-2-chico', 1000); assert.equal(await alto('Siguiente'), y1, 'el botón no brinca entre pasos');
+  await ana.waitForTimeout(2200); assert.equal(await ana.getByText('Lupe te lanzó una carta').count(), 0, 'la carta no interrumpe la explicación');
+  await ana.boton('Siguiente').click(); await ana.ver('Gana quien tenga más puntos cuando se acabe la semana.'); await ana.foto('42-guia-3-chico'); assert.equal(await alto('Ver mis cartas'), y1, 'el botón no brinca en el último paso');
+  await ana.boton('Ver mis cartas').click(); await ana.ver('Lupe te lanzó una carta'); await ana.boton('Va, la cumplo').click(); await ana.boton('Volver a mi mano').click();
+  await ana.reload(); await ana.ver('Mi mano'); await ana.locator('.abanico button').first().waitFor(); assert.equal(await ana.getByText('Lanza una carta').count(), 0, 'ya no vuelve a salir');
+  await ana.boton('Marcador').click(); await ana.boton('Ver la explicación').click(); await ana.ver('Lanza una carta'); await ana.boton('Cerrar').click(); await ana.ver('Cómo se juega');
+});
+
+await caso('el enlace compartido enseña la imagen del juego', async () => {
+  const p = await celular('Lupe'); await p.goto(`${DIR}?sala=TACO7`);
+  const dato = n => p.locator(`meta[property="og:${n}"]`).getAttribute('content');
+  const url = new URL(await dato('image')); assert.equal(url.origin, 'https://velcoregames.com');
+  const r = await p.request.get(web.origen + url.pathname); assert.equal(r.status(), 200); assert.equal(r.headers()['content-type'], 'image/jpeg');
+  const foto = await r.body(); assert.ok(foto.length < 300_000, `pesa ${foto.length}`);
+  const [ancho, alto] = await p.evaluate(async b => { const i = new Image(); i.src = 'data:image/jpeg;base64,' + b; await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, foto.toString('base64'));
+  assert.deepEqual([ancho, alto], [1200, 630]); assert.deepEqual([await dato('image:width'), await dato('image:height')], ['1200', '630']);
 });
 
 await caso('invitados apagados en Supabase: se explica y no truena', async () => {

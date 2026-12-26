@@ -6,6 +6,7 @@ import type { Estado, Jugada } from '../tipos';
 import { T, cronica, mensajeError } from '../textos';
 import { useTic, type Conexion } from '../useSala';
 import { esVerde, impedimento, novedades, porHacer, tiempoRestante } from '../utiles';
+import { Guia, guiaVista } from './Guia';
 import { Marcador } from './Marcador';
 import { Pendientes } from './Pendientes';
 import { Recibe } from './Recibe';
@@ -20,6 +21,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   const { accion, ahora } = conexion;
   useTic();
   const [pestana, setPestana] = useState<Pestana>('mano');
+  const [guia, setGuia] = useState(() => !guiaVista());
   const [elegida, setElegida] = useState('');
   const [rivalId, setRivalId] = useState('');
   const [nota, setNota] = useState('');
@@ -92,7 +94,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
         ))}
       </nav>
 
-      {pestana === 'mano' && (
+      {pestana === 'mano' && !guia && (
         <section className="mi-mano" aria-label={T.miMano}>
           <div className="centro-carta">
             {vuela ? <div className="carta-grande vuela"><Carta num={vuela} /></div>
@@ -135,7 +137,8 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
       {pestana === 'pendientes' && <Pendientes estado={estado} conexion={conexion} ver={setRecibe} fallo={m => avisar({ texto: m, malo: true })} />}
       {pestana === 'marcador' && <Marcador estado={estado} conexion={conexion} alSalir={alSalir} />}
 
-      {recibe && <Recibe key={recibe.id} jugada={recibe} estado={estado} conexion={conexion} alCerrar={cerrarRecibe} />}
+      {guia && <Guia duracion={sala.duracion} rival={otros[0]?.nombre ?? ''} alTerminar={() => setGuia(false)} />}
+      {recibe && !guia && <Recibe key={recibe.id} jugada={recibe} estado={estado} conexion={conexion} alCerrar={cerrarRecibe} />}
       <div className="avisos" data-abajo={pestana !== 'mano' || undefined} role="status" aria-live="polite">
         {avisos[0] && (
           <div key={avisos[0].id} className={avisos[0].malo ? 'aviso malo' : 'aviso'}>

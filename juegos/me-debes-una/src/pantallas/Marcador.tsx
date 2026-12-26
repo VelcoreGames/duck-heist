@@ -7,10 +7,12 @@ import type { Estado } from '../tipos';
 import { T, mensajeError } from '../textos';
 import type { Conexion } from '../useSala';
 import { lugares, tiempoRestante } from '../utiles';
+import { Guia } from './Guia';
 
 export function Marcador({ estado, conexion, alSalir }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void }) {
   const { sala, yo, jugadores } = estado;
   const [saliendo, setSaliendo] = useState(false);
+  const [guia, setGuia] = useState(false);
   const [mensaje, setMensaje] = useState('');
   const activos = jugadores.filter(j => j.activo).length;
 
@@ -41,8 +43,10 @@ export function Marcador({ estado, conexion, alSalir }: { estado: Estado; conexi
       )}
       <p className="mensaje" role="status">{mensaje}</p>
       <section><h2 className="subtitulo">{T.comoSeJuega}</h2><ul className="reglas">{T.reglas.map(r => <li key={r}>{r}</li>)}</ul></section>
+      <button type="button" className="boton oscuro" onClick={() => setGuia(true)}>{T.verGuia}</button>
       <button type="button" className="enlace" onClick={() => alSalir()}>{T.irInicio}</button>
       <button type="button" className="enlace" onClick={() => setSaliendo(true)}>{T.salirPartida}</button>
+      {guia && <Guia repaso duracion={sala.duracion} rival={jugadores.find(j => j.activo && j.id !== yo.id)?.nombre ?? ''} alTerminar={() => setGuia(false)} />}
       {saliendo && (
         <Hoja titulo={T.salirSeguro} alCerrar={() => setSaliendo(false)}>
           <p>{T.salirSub}</p>

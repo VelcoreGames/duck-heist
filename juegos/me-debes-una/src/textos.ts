@@ -111,7 +111,21 @@ export const T = {
   lugar: (n: number) => `${n}º`, cartasMano: (n: number) => (n === 1 ? '1 carta' : `${n} cartas`),
   invitaMas: 'Todavía caben más', invitaMasSub: (c: string) => `Con el código ${c} entran y reciben sus cartas.`,
   proximaCarta: (t: string) => `Tu próxima carta llega en ${t}.`,
-  comoSeJuega: 'Cómo se juega',
+  comoSeJuega: 'Cómo se juega', verGuia: 'Ver la explicación',
+  guia: {
+    pasos: [
+      { titulo: 'Lanza una carta', texto: () => 'Escoge una de tu mano y lánzasela a alguien. Lo que pide se cumple en la vida real.' },
+      { titulo: 'Responde a tu modo', texto: () => 'Si te lanzan una, la cumples, pasas o usas una verde para cancelar o cambiar el trato.' },
+      { titulo: 'Junta puntos', texto: (d: Duracion) => `Gana quien tenga más puntos cuando se acabe ${{ noche: 'la noche', semana: 'la semana', mes: 'el mes' }[d]}.` },
+    ],
+    puntos: [
+      { n: '+3', t: 'Cumples una carta', color: 'verde' },
+      { n: '+1', t: 'Te cumplen una', color: 'favor' },
+      { n: '−1', t: 'Pasas sin responder con verde', color: 'carino' },
+    ],
+    avance: (n: number, de: number) => `Paso ${n} de ${de}`,
+    siguiente: 'Siguiente', saltar: 'Saltar', fin: 'Ver mis cartas', listo: 'Listo',
+  },
   reglas: [
     'Lanza una carta cuando te convenga. La otra persona la acepta, responde con una verde o pasa.',
     'Cumplir una carta da 3 puntos. Que te cumplan una da 1. Pasar sin carta quita 1.',

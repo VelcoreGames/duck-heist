@@ -179,6 +179,18 @@ dialog { color: #fff; border: 0; padding: 0; } dialog::backdrop { background: #1
 .lista-verdes { flex: 1; display: flex; flex-direction: column; gap: 10px; } .verde-opcion { background: var(--panel); border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 12px; } .verde-opcion[data-elegida] { box-shadow: inset 0 0 0 3px var(--verde); }
 .verde-boton { display: flex; gap: 14px; align-items: center; text-align: left; } .verde-boton b { display: block; font: 400 22px/1.1 var(--titulo); }
 
+/* Explicación */
+.guia-escena { flex: 1 1 300px; min-height: 250px; position: relative; display: grid; place-items: center; container-type: size; overflow: clip; overflow-clip-margin: 20px; }
+.guia-rival { position: absolute; top: 4cqh; display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 100%; } .guia-rival b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.guia-lanza { position: absolute; bottom: 2cqh; width: min(180px, 40cqh); animation: guia-lanza 3.2s cubic-bezier(.5, 0, .5, 1) infinite; }
+.guia-debajo { width: min(220px, 52cqh); opacity: .5; transform: rotate(-5deg) translateX(-14%); }
+.guia-encima { position: absolute; width: min(200px, 47cqh); transform: translate(24%, 8%) rotate(8deg); } .golpe-guia { animation: golpe .5s .35s cubic-bezier(.3, .9, .4, 1) backwards; }
+.guia-puntos { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+.guia-puntos div { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-radius: 20px; background: var(--fondo); color: var(--letra); font-weight: 700; font-size: 18px; line-height: 1.2; animation: entra .4s ease-out backwards; }
+.guia-puntos div:nth-child(2) { animation-delay: .12s; } .guia-puntos div:nth-child(3) { animation-delay: .24s; } .guia-puntos b { flex: none; min-width: 66px; font: 400 42px/1 var(--titulo); }
+.guia-texto { font-size: 18px; font-weight: 600; text-align: center; text-wrap: balance; min-height: 4.2em; display: grid; place-items: center; }
+.guia-avance { display: flex; justify-content: center; gap: 8px; } .guia-avance i { width: 10px; height: 10px; border-radius: 99px; background: #75667f; transition: width .2s; } .guia-avance [data-aqui] { width: 28px; background: #fff; }
+
 /* Final */
 .final .columna { position: relative; }
 .podio { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin-block: auto; padding-top: 16px; }
@@ -192,6 +204,7 @@ dialog { color: #fff; border: 0; padding: 0; } dialog::backdrop { background: #1
 @keyframes sale { to { opacity: .2; transform: translateY(-620px) rotate(18deg) scale(.6); } }
 @keyframes cambia { from { transform: scale(.9); } }
 @keyframes voltea { from { transform: translateY(-300px) rotateY(180deg) scale(.7); } 60% { transform: translateY(0) rotateY(180deg); } }
+@keyframes guia-lanza { 0%, 18% { opacity: 1; transform: none; } 58% { opacity: 1; transform: translateY(-50cqh) rotate(14deg) scale(.42); } 68%, 78% { opacity: 0; transform: translateY(-54cqh) rotate(16deg) scale(.3); } 79% { opacity: 0; transform: translateY(40px); } 100% { opacity: 1; transform: none; } }
 @keyframes golpe { from { opacity: 0; transform: scale(2.6) rotate(-30deg); } 70% { transform: scale(.94) rotate(9deg); } }
 @keyframes baila { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg) translateY(-6px); } }
 @keyframes baja { from { opacity: 0; transform: translateY(-80px); } }
