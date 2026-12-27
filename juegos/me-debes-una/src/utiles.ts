@@ -52,6 +52,22 @@ export function verdesUtiles(e: Estado, g: Jugada): EnMano[] {
   return e.mano.filter(m => esVerde(m.carta) && (m.carta !== 145 || suplentes(e, g).some(j => !impedimento(j))));
 }
 
+/** Nombres con una palabra que no cabe en la carta al tamaño normal, como "El Rompecabezas". */
+export const palabraLarga = (nombre: string) => nombre.split(' ').some(p => p.length > 11);
+
+/** Pregunta o reto: quién sigue después de `turno`. Los jugadores vienen en el orden en que entraron. */
+export function sigueDe(jugadores: Jugador[], turno: string | null): Jugador | undefined {
+  const i = jugadores.findIndex(j => j.id === turno);
+  return [...jugadores.slice(i + 1), ...jugadores.slice(0, i + 1)].find(j => j.activo);
+}
+
+/** Cartas que se cerraron desde la vista anterior, de la más vieja a la más nueva. */
+export function cerradasNuevas(antes: Estado | null, despues: Estado): Jugada[] {
+  if (!antes || antes.sala.id !== despues.sala.id) return [];
+  const ya = new Set(antes.jugadas.filter(g => !abierta(g)).map(g => g.id));
+  return despues.jugadas.filter(g => !abierta(g) && !ya.has(g.id)).reverse();
+}
+
 /** Lo que me falta por hacer: responder, cumplir y confirmar. */
 export function porHacer(e: Estado) {
   const yo = e.yo.id;

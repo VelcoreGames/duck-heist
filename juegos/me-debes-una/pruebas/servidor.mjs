@@ -10,7 +10,7 @@ const BASE = '/me-debes-una/';
 export async function levantarServidor(db, carpeta) {
   const accesos = new Map();       // access_token → { id, vence }
   const renovaciones = new Map();  // refresh_token → id
-  const ajustes = { invitados: true, duracionSesion: 3600, renovadas: 0, creadas: 0, llamadas: 0, version: null };
+  const ajustes = { invitados: true, duracionSesion: 3600, renovadas: 0, creadas: 0, llamadas: 0, version: null, caido: false };
 
   const sesion = id => {
     const access_token = randomUUID(), refresh_token = randomUUID();
@@ -47,6 +47,8 @@ export async function levantarServidor(db, carpeta) {
         try { return json(200, await db.llamarComo('authenticated', s.id, fn, await leer(req))); }
         catch (e) { console.error(`${fn}: ${e.message}`); return json(e.code === '42883' ? 404 : e.code === '42501' ? 403 : 400, { code: e.code, message: e.message }); }
       }
+      // Permite fingir que hay señal pero el sitio todavía no responde.
+      if (ajustes.caido) return req.socket.destroy();
       // Permite fingir que ya se publicó otra versión.
       if (ajustes.version && url.pathname === BASE + 'version.json') return json(200, ajustes.version);
       if (url.pathname.startsWith(BASE)) {

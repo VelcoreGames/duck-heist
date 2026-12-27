@@ -1,0 +1,23 @@
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Carta } from './Carta';
+
+interface Aviso { id: number; texto: string; carta?: number; malo?: boolean; }
+export type Avisar = (a: Omit<Aviso, 'id'>) => void;
+
+/** Avisos que bajan de arriba, uno a la vez. */
+export function useAvisos(abajo = false): [Avisar, ReactNode] {
+  const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const cuenta = useRef(0);
+  const avisar = useCallback<Avisar>(a => setAvisos(l => [...l.slice(-3), { ...a, id: ++cuenta.current }]), []);
+  useEffect(() => {
+    if (!avisos.length) return;
+    const t = setTimeout(() => setAvisos(l => l.slice(1)), 4500);
+    return () => clearTimeout(t);
+  }, [avisos]);
+  const a = avisos[0];
+  return [avisar, (
+    <div className="avisos" data-abajo={abajo || undefined} role="status" aria-live="polite">
+      {a && <div key={a.id} className={a.malo ? 'aviso malo' : 'aviso'}>{a.carta && <span className="aviso-carta" aria-hidden="true"><Carta num={a.carta} mini /></span>}<span>{a.texto}</span></div>}
+    </div>
+  )];
+}

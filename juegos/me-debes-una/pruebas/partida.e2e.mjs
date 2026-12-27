@@ -3,12 +3,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { levantarBase } from './base.mjs';
 import { levantarServidor } from './servidor.mjs';
+import { palabraLarga } from '../src/utiles.ts';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -47,11 +48,12 @@ async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = fa
   abiertos.push(ctx);
   return p;
 }
-async function crearSala(p, { modo = 'Pareja', dura = 'Una semana' } = {}) {
+async function crearSala(p, { juego = 'Clásico', modo = 'Pareja', dura = 'Una semana' } = {}) {
   await p.goto(DIR);
   await p.boton('Crear una sala').click();
-  await p.boton(new RegExp('^' + modo)).click();
-  await p.boton(dura).click();
+  await p.boton(new RegExp('^' + juego)).click();
+  if (juego !== 'Calientes') await p.boton(new RegExp('^' + modo)).click();
+  if (/Clásico|Calientes/.test(juego)) await p.boton(dura).click();
   await p.getByLabel('¿Cómo te dicen?').fill(p.quien);
   await p.boton('Crear sala').click();
   await p.ver('Pasa el código');
@@ -91,7 +93,7 @@ await caso('pareja: crear, entrar con código, repartir, lanzar, responder, cump
   const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico' });
   await lupe.goto(DIR); await lupe.foto('01-entrada', 1300);
   await ana.goto(DIR); await ana.foto('01-entrada-chico', 1300);
-  await lupe.boton('Crear una sala').click(); await lupe.foto('02-crear');
+  await lupe.boton('Crear una sala').click(); await lupe.foto('02-modos'); await lupe.boton(/^Clásico/).click(); await lupe.foto('02-crear');
   const codigo = await crearSala(lupe);
   await lupe.foto('03-espera-sola');
   await lupe.boton('Mostrar QR').click(); await lupe.foto('03-qr'); await lupe.boton('Cerrar').click();
@@ -205,7 +207,7 @@ await caso('recargar, volver atrás, sesión vencida y quedarse sin internet', a
 
 await caso('nombre de la sala: se pone al crear, lo ven los dos y cualquiera lo cambia', async () => {
   const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico' });
-  await lupe.goto(DIR); await lupe.boton('Crear una sala').click(); await lupe.getByLabel('¿Cómo te dicen?').fill('Lupe');
+  await lupe.goto(DIR); await lupe.boton('Crear una sala').click(); await lupe.boton(/^Clásico/).click(); await lupe.getByLabel('¿Cómo te dicen?').fill('Lupe');
   await lupe.getByLabel('Nombre de la sala (opcional)').fill('Operación Tacos'); await lupe.foto('60-crear-con-nombre'); await lupe.boton('Crear sala').click();
   await lupe.ver('Operación Tacos'); const codigo = (await lupe.locator('.codigo-grande').textContent()).trim();
   await entrar(ana, codigo); await ana.ver('Operación Tacos'); await ana.foto('61-espera-nombre-chico');
@@ -236,8 +238,8 @@ await caso('con internet lento, lo que tocas al abrir no se deshace cuando llega
   let llegaron = 0;
   await ana.route('**/rpc/mdu_mis_salas', async r => { const x = await r.fetch(); await new Promise(f => setTimeout(f, 2000)); await r.fulfill({ response: x }); llegaron++; });
   const llega = async n => { while (llegaron < n) await ana.waitForTimeout(100); await ana.waitForTimeout(400); };
-  await ana.goto(DIR); await ana.boton('Crear una sala').click(); await ana.ver('¿Con quién juegas?'); assert.equal(llegaron, 0);
-  await llega(1); assert.ok(await ana.getByText('¿Con quién juegas?').isVisible(), 'crear sala no se cierra solo');
+  await ana.goto(DIR); await ana.boton('Crear una sala').click(); await ana.ver('¿A qué juegan?'); assert.equal(llegaron, 0);
+  await llega(1); assert.ok(await ana.getByText('¿A qué juegan?').isVisible(), 'crear sala no se cierra solo');
   await entrar(ana, codigo); assert.equal(llegaron, 1);
   await llega(2); assert.ok(await ana.getByText('Pasa el código').isVisible(), 'no te saca de la sala a la que acabas de entrar');
 });
@@ -358,11 +360,14 @@ await caso('abrir sin internet: explica en vez de mostrar el error del navegador
   const p = await celular('Lupe'); await p.goto(DIR); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.ver('Crear una sala');
   await p.context().setOffline(true); await p.reload(); await p.ver('Sin internet'); await p.foto('47-abrir-sin-internet', 300);
   await p.context().setOffline(false); await p.ver('Crear una sala');
+  // Con señal pero sin respuesta todavía: insiste sola, sin que nadie toque el botón.
+  try { web.ajustes.caido = true; await p.reload(); await p.ver('Sin internet'); } finally { web.ajustes.caido = false; }
+  await p.ver('Crear una sala');
 });
 
 await caso('invitados apagados en Supabase: se explica y no truena', async () => {
   web.ajustes.invitados = false;
-  try { const p = await celular('Lupe'); await p.goto(`${DIR}?crear`); await p.getByLabel('¿Cómo te dicen?').fill('Lupe'); await p.boton('Crear sala').click(); await p.ver('El juego todavía no está abierto. Vuelve pronto.'); }
+  try { const p = await celular('Lupe'); await p.goto(`${DIR}?crear=clasico`); await p.getByLabel('¿Cómo te dicen?').fill('Lupe'); await p.boton('Crear sala').click(); await p.ver('El juego todavía no está abierto. Vuelve pronto.'); }
   finally { web.ajustes.invitados = true; }
 });
 
@@ -375,6 +380,76 @@ await caso('final y revancha: los dos llegan a la misma sala', async () => {
   await lupe.boton('Revancha').click(); await lupe.ver('Pasa el código');
   await ana.boton('Entrar a la revancha').click(); await ana.ver('Pasa el código'); await lupe.ver('Ya están los dos');
   assert.equal(await lupe.locator('.codigo-grande').textContent(), await ana.locator('.codigo-grande').textContent());
+});
+
+await caso('turbo: escoger el modo, volver atrás, tiempos cortos y ganar al llegar a 20', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico' });
+  await ana.goto(`${DIR}?crear`); await ana.foto('60-modos-chico'); await ana.boton(/^Infinito/).click(); await ana.ver('No tiene final.'); await ana.foto('60-infinito-chico');
+  await ana.goBack(); await ana.ver('¿A qué juegan?'); await ana.boton(/^Turbo/).click(); await ana.boton('Volver').click(); await ana.ver('¿A qué juegan?'); await ana.boton('Volver').click(); await ana.ver('Crear una sala');
+  const codigo = await crearSala(lupe, { juego: 'Turbo' }); await lupe.ver('Se acaba cuando alguien llega a 20 puntos.');
+  await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await ana.foto('61-turbo-espera-chico'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano'); await ana.ver('Meta: 20 puntos');
+  await mano(codigo, 'Lupe', [151, 160, 169, 175, 106, 140]); await mano(codigo, 'Ana', [161, 139]); await lupe.locator('.abanico').getByRole('button', { name: 'El Refil', exact: true }).waitFor(); await lupe.foto('62-turbo-mano', 1600);
+  await db.sql(`update public.mdu_jugadores set puntos=17 where nombre='Ana' and sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo]);
+  await lanzarElegida(lupe, 'El Refil', 'Lanzar a Ana'); await ana.ver('Contesta en 3 min'); await ana.foto('62-turbo-recibe-chico', 1400); await ana.boton('Va, la cumplo').click(); await ana.boton('Volver a mi mano').click();
+  await ana.boton('Marcador').click(); await ana.ver('Tu próxima carta llega en'); await ana.foto('63-turbo-marcador-chico'); await ana.boton(/^Pendientes/).click(); await ana.boton('Ya cumplí').click();
+  await lupe.boton(/^Pendientes/).click(); await lupe.boton('Sí, cumplió').click(); await ana.ver('¡Ganaste!'); await lupe.ver('Ganó Ana');
+  await lupe.boton('Revancha').click(); await lupe.ver('Pasa el código'); await lupe.ver('Se acaba cuando alguien llega a 20 puntos.');
+});
+
+await caso('infinito: sin límite, y cualquiera la termina con aviso', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico', primeraVez: true });
+  const codigo = await crearSala(lupe, { juego: 'Infinito' }); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await lupe.ver('Mi mano'); await lupe.ver('Sin límite');
+  await ana.boton('Siguiente').click(); await ana.boton('Siguiente').click(); await ana.ver('Aquí no hay final'); await ana.foto('64-infinito-guia-chico'); await ana.boton('Ver mis cartas').click();
+  await lupe.boton('Marcador').click(); await lupe.boton('Ir al inicio (la partida sigue)').click(); await lupe.ver('Infinito con Ana'); await lupe.ver('Sin límite'); await lupe.foto('65-infinito-inicio');
+  await lupe.boton(/Infinito con Ana/).first().click(); await lupe.boton('Marcador').click(); await lupe.boton('Terminar la partida').click(); await lupe.ver('Se acaba para todos'); await lupe.foto('66-terminar');
+  await lupe.boton('Seguimos jugando').click(); assert.equal((await db.sql('select estado from public.mdu_salas where codigo=$1', [codigo]))[0].estado, 'jugando');
+  await lupe.boton('Terminar la partida').click(); await lupe.boton('Sí, terminar').click(); await lupe.ver('Empate'); await ana.ver('Empate');
+});
+
+await caso('calientes: solo pareja, los dos aceptan y pasar es gratis', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico' });
+  await ana.goto(`${DIR}?crear=caliente`); await ana.ver('Es para dos personas'); assert.equal(await ana.boton(/^Amigos/).count(), 0); await ana.foto('67-calientes-crear-chico');
+  const codigo = await crearSala(lupe, { juego: 'Calientes', dura: 'Una noche' }); await entrar(ana, codigo); await lupe.ver('Ya están los dos');
+  assert.ok(await lupe.boton('Falta que los dos acepten').isDisabled()); await lupe.getByRole('switch').click(); await ana.ver('Lupe ya aceptó.'); await ana.foto('68-calientes-espera-chico');
+  assert.ok(await lupe.boton('Falta que los dos acepten').isDisabled()); await ana.getByRole('switch').click(); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano'); await lupe.foto('69-calientes-mano', 1600);
+  assert.equal(await lupe.locator('.abanico button').count(), 6);
+  await mano(codigo, 'Lupe', [181, 187, 198, 209, 140]); await lupe.locator('.abanico').getByRole('button', { name: 'El Cuello', exact: true }).waitFor().catch(() => {});
+  await db.sql(`update public.mdu_jugadores set puntos=4 where sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo]);
+  await lupe.waitForTimeout(2200); await lupe.locator('.abanico button').first().click(); await lupe.boton('Lanzar a Ana').click(); await ana.ver('Lupe te lanzó una carta'); await ana.foto('70-calientes-recibe-chico', 1400);
+  await ana.boton('Esta no, paso sin carta', { exact: true }).click(); await ana.boton('Volver a mi mano').click(); assert.deepEqual(await puntos(codigo), { Lupe: 4, Ana: 4 });
+});
+
+await caso('pregunta o reto: tres personas, turnos, pasar, saltar a quien se distrae y salirse', async () => {
+  const gente = [await celular('Lupe'), await celular('Ana', { tam: 'chico' }), await celular('Beto', { quieto: true })];
+  const codigo = await crearSala(gente[0], { juego: 'Pregunta o reto', modo: 'Amigos' }); await gente[0].ver('En tu turno escoges pregunta o reto.');
+  await entrar(gente[1], codigo); await gente[1].ver('Lupe empieza cuando estén todos.'); await entrar(gente[2], codigo); await gente[0].ver('Van 3 de 10'); await gente[0].foto('71-turnos-espera');
+  // Empieza Ana, para ver el celular chico.
+  await gente[0].boton('Empezar').click(); await db.sql(`update public.mdu_salas s set rev=rev+1,turno_id=(select id from public.mdu_jugadores where sala_id=s.id and nombre='Ana') where codigo=$1`, [codigo]);
+  const [lupe, ana, beto] = gente;
+  await ana.ver('¡Te toca!'); await ana.foto('72-turnos-escoge-chico'); await lupe.ver('Ana está escogiendo…'); await beto.ver('Después sigues tú.'); await lupe.foto('72-turnos-espera-turno'); assert.equal(await lupe.boton(/^Saltar/).count(), 0);
+  await ana.boton(/^Pregunta/).click(); await ana.boton(/^Ya contesté/).waitFor(); await lupe.locator('.carta.f-pregunta').waitFor(); await ana.foto('73-turnos-carta-chico', 1500); await lupe.foto('73-turnos-carta', 300);
+  assert.equal(await lupe.locator('.carta-nombre').first().textContent(), await ana.locator('.carta-nombre').first().textContent());
+  await ana.boton(/^Ya contesté/).click(); await beto.ver('¡Te toca!'); await lupe.ver(/^Ana contestó /);
+  await beto.boton(/^Reto/).click(); await beto.boton('Paso, sin perder puntos').click(); await lupe.ver('¡Te toca!'); await lupe.boton(/^Reto/).click(); await lupe.foto('74-turnos-reto', 1500); await lupe.boton(/^Ya lo hice/).click();
+  await ana.ver('¡Te toca!'); assert.deepEqual(await puntos(codigo), { Lupe: 2, Ana: 1, Beto: 0 });
+  await db.sql(`update public.mdu_salas set turno_desde=turno_desde-interval '2 minutes',rev=rev+1 where codigo=$1`, [codigo]); await lupe.boton('Saltar el turno de Ana').click(); await beto.ver('¡Te toca!');
+  await ana.boton('Marcador').click(); await ana.ver(/Tú contestaste|Beto pasó/); await ana.foto('75-turnos-marcador-chico');
+  await ana.boton('Salir de la partida').click(); await ana.boton('Sí, salir').click(); await ana.ver('Crear una sala'); await beto.ver('Después sigue Lupe.').catch(() => {}); await beto.boton(/^Pregunta/).click(); await beto.boton(/^Ya contesté/).click(); await lupe.ver('¡Te toca!');
+  await lupe.boton('Marcador').click(); await lupe.boton('Terminar la partida').click(); await lupe.boton('Sí, terminar').click(); await beto.ver('Ganó Lupe'); await beto.boton('Revancha').click(); await beto.ver('En tu turno escoges pregunta o reto.');
+});
+
+await caso('las cartas de todos los mazos caben en un celular chico', async () => {
+  const lupe = await celular('Lupe', { tam: 'chico', quieto: true }), ana = await celular('Ana', { tam: 'chico', quieto: true });
+  const codigo = await crearSala(lupe, { juego: 'Pregunta o reto' }); await entrar(ana, codigo); await lupe.boton('Empezar').click();
+  await lupe.ver('¡Te toca!').catch(() => {}); const p = await lupe.boton(/^Reto/).isVisible() ? lupe : ana; await p.boton(/^Reto/).click(); await p.locator('.carta-nombre').first().waitFor(); await p.waitForTimeout(600);
+  const malas = await p.evaluate(cartas => {
+    const c = document.querySelector('.carta'), n = c.querySelector('.carta-nombre'), t = c.querySelector('.carta-texto'), m = c.querySelector('.carta-marco'), svg = c.querySelector('svg');
+    return cartas.filter(x => {
+      n.textContent = x.nombre; t.textContent = x.texto; n.classList.toggle('largo', x.largo);
+      return m.scrollHeight > m.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1 || svg.getBoundingClientRect().height < c.getBoundingClientRect().height * 0.28;
+    }).map(x => `${x.num} ${x.nombre}`);
+  }, JSON.parse(readFileSync(join(AQUI, '../src/cartas.json'), 'utf8')).map(x => ({ ...x, largo: palabraLarga(x.nombre) })));
+  assert.deepEqual(malas, []);
 });
 
 await caso('diez personas en el marcador y nombres largos', async () => {

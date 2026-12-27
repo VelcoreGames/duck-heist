@@ -13,7 +13,7 @@ const crear = (p, nombre = 'Lupe', modo = 'amigos', duracion = 'semana') => p.ll
 const unir = (p, codigo, nombre) => p.llamar('unirse', { p_codigo: codigo, p_nombre: nombre });
 
 test('el catálogo de la base es el mismo que ve el celular', async () => {
-  const filas = await db.sql('select num,familia,modo,picante,noche,nombre from public.mdu_cartas where activa order by num');
+  const filas = await db.sql('select num,familia,modo,picante,noche,nombre,mazo from public.mdu_cartas where activa order by num');
   assert.deepEqual(filas, CARTAS.map(({ texto, ...c }) => c));
 });
 
@@ -211,7 +211,7 @@ test('no hay acceso directo a tablas ni a funciones internas', async () => {
     } finally { c.release(); }
   }
   const publicas = (await db.sql(`select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and proname like 'mdu\\_%' order by 1`)).map(r => r.proname);
-  assert.deepEqual(publicas, ['mdu_borrar', 'mdu_confirmar', 'mdu_crear_sala', 'mdu_cumplir', 'mdu_empezar', 'mdu_estado', 'mdu_lanzar', 'mdu_mis_salas', 'mdu_nombrar', 'mdu_picantes', 'mdu_responder', 'mdu_revancha', 'mdu_sacar', 'mdu_salir', 'mdu_unirse']);
+  assert.deepEqual(publicas, ['mdu_acabar', 'mdu_borrar', 'mdu_confirmar', 'mdu_crear_sala', 'mdu_cumplir', 'mdu_empezar', 'mdu_estado', 'mdu_lanzar', 'mdu_mis_salas', 'mdu_nombrar', 'mdu_picantes', 'mdu_responder', 'mdu_revancha', 'mdu_sacar', 'mdu_salir', 'mdu_turno', 'mdu_unirse']);
   const abiertas = await db.sql(`select n.nspname||'.'||p.proname f, r.rol from pg_proc p join pg_namespace n on n.oid=p.pronamespace, (values('anon'),('authenticated')) r(rol)
     where p.proname like 'mdu\\_%' and has_function_privilege(r.rol,p.oid,'execute') order by 1,2`);
   assert.ok(!abiertas.some(a => a.rol === 'anon'));

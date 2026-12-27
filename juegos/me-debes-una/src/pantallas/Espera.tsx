@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
 import { EnlaceBorrar } from '../piezas/BorrarSala';
+import { IconoModo } from '../piezas/Carta';
 import { Hoja } from '../piezas/Hoja';
 import { NombreSala } from '../piezas/NombreSala';
 import { Cara } from '../piezas/Persona';
 import { Qr } from '../piezas/Qr';
 import type { Estado } from '../tipos';
-import { T, duracionTexto, mensajeError } from '../textos';
+import { T, comoVa, mensajeError, modoDe } from '../textos';
 import type { Conexion } from '../useSala';
 
 export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void }) {
@@ -18,6 +19,8 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
   const pareja = sala.modo === 'pareja';
   const otro = jugadores.find(j => j.id !== yo.id);
   const creador = jugadores.find(j => j.creador);
+  const caliente = sala.tipo === 'caliente', modo = modoDe(sala.tipo);
+  const faltaAceptar = caliente && !jugadores.every(j => j.aceptaPicantes);
 
   const hacer = async (funcion: string, args: Record<string, unknown> = {}) => {
     if (ocupado) return false;
@@ -59,16 +62,16 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
         </ul>
         {pareja && otro && (
           <label className="panel interruptor">
-            <span><strong>{T.picantes}</strong><small>{T.picantesSub}</small>
+            <span><strong>{caliente ? T.calientes : T.picantes}</strong><small>{caliente ? T.calientesSub : T.picantesSub}</small>
               {(yo.aceptaPicantes || otro.aceptaPicantes) && <small className="nota-picante">{yo.aceptaPicantes && otro.aceptaPicantes ? T.picantesListas : yo.aceptaPicantes ? T.picantesFalta(otro.nombre) : T.picantesElla(otro.nombre)}</small>}</span>
             <input type="checkbox" role="switch" checked={yo.aceptaPicantes} disabled={ocupado} onChange={e => hacer('picantes', { p_acepto: e.target.checked })} />
           </label>
         )}
         <div className="crece" />
-        <p className="suave centrado">{T.dura(duracionTexto(sala.duracion))}</p>
+        <div className="modo-sala" role="group" aria-label={T.modoSala}><span className={`modo-icono f-${modo.color}`}><IconoModo tipo={sala.tipo} /></span><span><b>{modo.t}</b>{comoVa(sala)}</span></div>
         {sala.soyCreador
-          ? <button type="button" className="boton verde" disabled={ocupado || jugadores.length < 2} onClick={() => hacer('empezar')}>{jugadores.length < 2 ? T.faltaAlguien : ocupado ? T.repartiendo : T.repartir}</button>
-          : <p className="centrado"><strong>{T.esperaA(creador?.nombre ?? '')}</strong></p>}
+          ? <button type="button" className="boton verde" disabled={ocupado || jugadores.length < 2 || faltaAceptar} onClick={() => hacer('empezar')}>{jugadores.length < 2 ? T.faltaAlguien : faltaAceptar ? T.faltaAceptar : sala.tipo === 'verdad' ? T.empezar : ocupado ? T.repartiendo : T.repartir}</button>
+          : <p className="centrado"><strong>{(sala.tipo === 'verdad' ? T.empiezaA : T.esperaA)(creador?.nombre ?? '')}</strong></p>}
         <button type="button" className="enlace" onClick={async () => { if (await hacer('salir')) alSalir(); }}>{T.salirSala}</button>
         <EnlaceBorrar id={sala.id} nombre={sala.nombre} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
       </div>

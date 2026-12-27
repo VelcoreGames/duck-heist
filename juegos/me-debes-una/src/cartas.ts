@@ -1,13 +1,13 @@
 import lista from './cartas.json';
-import type { DatosCarta, Familia } from './tipos';
+import type { DatosCarta, Familia, Tipo } from './tipos';
 
 export const CARTAS: Record<number, DatosCarta> = Object.fromEntries((lista as DatosCarta[]).map(c => [c.num, c]));
 export const FAMILIAS: Record<Familia, string> = {
-  favor: 'Favor', mando: 'Yo mando', juntos: 'Juntos', carino: 'Cariño', reto: 'Reto', verde: 'Respuesta',
+  favor: 'Favor', mando: 'Yo mando', juntos: 'Juntos', carino: 'Cariño', reto: 'Reto', verde: 'Respuesta', pregunta: 'Pregunta',
 };
 
 /** Cada dibujo son cuatro siluetas, de atrás hacia adelante: tono oscuro, negro, claro y negro. */
-type Dibujo = [string, string, string, string];
+export type Dibujo = [string, string, string, string];
 
 // Dibujo de la familia, para las cartas que todavía no tienen el suyo.
 const POR_FAMILIA: Record<Familia, Dibujo> = {
@@ -16,7 +16,31 @@ const POR_FAMILIA: Record<Familia, Dibujo> = {
   juntos: ['M66 18 a16 16 0 1 0 .1 0 Z M38 88 a28 34 0 0 1 56 0 Z', '', 'M36 24 a17 17 0 1 0 .1 0 Z M5 94 a31 34 0 0 1 62 0 Z', 'M30 37 a3.5 3.5 0 1 0 .1 0 Z M42 37 a3.5 3.5 0 1 0 .1 0 Z M27 46 h18 a9 7 0 0 1 -18 0 Z'],
   carino: ['M56 94 C26 72 14 57 14 42 A21 21 0 0 1 56 35 A21 21 0 0 1 98 42 C98 57 86 72 56 94 Z', '', 'M46 84 C16 62 4 47 4 32 A21 21 0 0 1 46 25 A21 21 0 0 1 88 32 C88 47 76 62 46 84 Z', ''],
   reto: ['M50 2 L62 20 L82 12 L82 34 L98 46 L84 60 L90 80 L68 80 L56 98 L42 82 L20 88 L22 66 L4 54 L18 40 L12 20 L34 22 Z', '', 'M56 14 L26 56 H46 L40 88 L74 42 H53 Z', ''],
+  pregunta: ['', '', '', ''], // todas salen de PREGUNTAS
   verde: ['M50 4 L90 18 V48 C90 72 74 88 50 97 C26 88 10 72 10 48 V18 Z', '', 'M50 14 L81 25 V48 C81 67 69 79 50 87 C31 79 19 67 19 48 V25 Z', 'M33 48 L42 39 L48 46 L62 31 L71 40 L48 65 Z'],
+};
+
+const SIGNO = 'M31 30 A15 14 0 1 1 52 42 C49 44 49 46 49 49 H40 C40 42 42 39 46 36 A6 6 0 1 0 40 30 Z M40 53 H49 V61 H40 Z';
+// Las cartas de cada mazo se turnan estos dibujos.
+const CALIENTES: Dibujo[] = [
+  ['M52 3 C60 23 85 35 85 61 A35 35 0 0 1 15 61 C15 46 27 39 29 23 C39 29 44 37 44 46 C52 35 56 19 52 3 Z', '', 'M51 46 C58 57 69 62 69 75 A19 18 0 0 1 31 75 C31 64 45 60 51 46 Z', ''],
+  ['M50 2 C60 16 65 22 65 31 A15 15 0 0 1 35 31 C35 22 41 16 50 2 Z', 'M48 38 h4 v16 h-4 Z', 'M33 52 h34 v36 h-34 Z M16 86 h68 v9 h-68 Z', 'M33 52 h12 v13 a4 4 0 0 1 -8 0 v-5 h-4 Z'],
+  ['M10 54 C24 36 38 28 46 32 Q54 38 62 32 C70 28 84 36 98 54 C82 80 68 86 54 86 C40 86 26 80 10 54 Z', '', 'M3 46 C17 28 31 20 40 24 Q48 30 56 24 C64 20 78 28 92 46 C76 72 62 78 48 78 C34 78 20 72 3 46 Z', 'M14 46 Q30 41 40 44 Q48 48 56 44 Q66 41 82 46 Q64 55 48 55 Q32 55 14 46 Z'],
+];
+const PREGUNTAS: Dibujo[] = [
+  ['M16 14 H96 V78 H62 L44 97 V78 H16 Z', '', 'M6 5 H86 V69 H52 L32 90 V69 H6 Z', SIGNO],
+  ['M60 62 L68 54 L96 82 A6 6 0 0 1 88 92 Z', 'M42 4 a35 35 0 1 0 .1 0 Z', 'M42 13 a26 26 0 1 0 .1 0 Z', 'M20 39 Q42 20 64 39 Q42 58 20 39 Z'],
+  ['M24 46 V32 a26 26 0 0 1 52 0 V46 H64 V32 a14 14 0 0 0 -28 0 V46 Z', '', 'M14 42 H86 V88 a6 6 0 0 1 -6 6 H20 a6 6 0 0 1 -6 -6 Z', 'M50 54 a9 9 0 0 1 5 16 l3 13 h-16 l3 -13 a9 9 0 0 1 5 -16 Z'],
+];
+const RETOS: Dibujo[] = [
+  ['M30 20 H92 a4 4 0 0 1 4 4 V90 a4 4 0 0 1 -4 4 H26 a4 4 0 0 1 -4 -4 Z', '', 'M12 6 H76 a6 6 0 0 1 6 6 V76 a6 6 0 0 1 -6 6 H12 a6 6 0 0 1 -6 -6 V12 a6 6 0 0 1 6 -6 Z', 'M25 18 a7 7 0 1 0 .1 0 Z M63 18 a7 7 0 1 0 .1 0 Z M44 37 a7 7 0 1 0 .1 0 Z M25 56 a7 7 0 1 0 .1 0 Z M63 56 a7 7 0 1 0 .1 0 Z'],
+  ['M8 36 H30 V64 H8 Z M30 62 L44 68 L50 94 H36 Z', '', 'M28 36 L76 10 V90 L28 64 Z', 'M82 45 h14 v9 h-14 Z M80 28 L92 19 L97 26 L85 35 Z M80 72 L85 65 L97 74 L92 81 Z'],
+  ['M50 2 L62 20 L82 12 L82 34 L98 46 L84 60 L90 80 L68 80 L56 98 L42 82 L20 88 L22 66 L4 54 L18 40 L12 20 L34 22 Z', '', 'M50 18 L59 38 L81 41 L65 56 L69 78 L50 67 L31 78 L35 56 L19 41 L41 38 Z', ''],
+];
+
+/** Dibujo de cada modo de juego. El de Infinito se traza aparte (ver IconoModo). */
+export const DIBUJO_MODO: Record<Exclude<Tipo, 'infinito'>, Dibujo> = {
+  clasico: POR_FAMILIA.favor, turbo: POR_FAMILIA.reto, caliente: CALIENTES[0], verdad: PREGUNTAS[0],
 };
 
 const PROPIOS: Record<number, Dibujo> = {
@@ -35,5 +59,8 @@ const PROPIOS: Record<number, Dibujo> = {
   141: ['M50 8 a42 42 0 1 0 .1 0 Z', 'M4 38 Q28 28 50 40 Q72 28 96 38 Q96 70 72 70 Q58 70 50 56 Q42 70 28 70 Q4 70 4 38 Z', 'M29 42 a10 8 0 1 0 .1 0 Z M71 42 a10 8 0 1 0 .1 0 Z', 'M32 47 a4 4 0 1 0 .1 0 Z M74 47 a4 4 0 1 0 .1 0 Z'],
 };
 
-export const dibujo = (num: number): Dibujo => PROPIOS[num] ?? POR_FAMILIA[CARTAS[num].familia];
+export function dibujo(num: number): Dibujo {
+  const c = CARTAS[num], lista = c.familia === 'pregunta' ? PREGUNTAS : c.mazo === 'turno' && !c.picante ? RETOS : c.picante ? CALIENTES : null;
+  return PROPIOS[num] ?? (lista ? lista[num % lista.length] : POR_FAMILIA[c.familia]);
+}
 export const CORAZON = 'M50 84 C20 62 8 46 8 31 A21 21 0 0 1 50 24 A21 21 0 0 1 92 31 C92 46 80 62 50 84 Z';

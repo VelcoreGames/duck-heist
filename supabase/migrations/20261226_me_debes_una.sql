@@ -551,6 +551,9 @@ $$;
 
 -- ---------------------------------------------------------------- acciones
 
+-- Al repetir todas las migraciones, 20261228 ya dejó una versión con cuatro datos: se quita y esa migración la vuelve a poner.
+drop function if exists public.mdu_crear_sala(text,text,text,text);
+drop function if exists private.mdu_crear_sala(text,text,text,text);
 create or replace function private.mdu_crear_sala(p_nombre text,p_modo text,p_duracion text)
 returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare

@@ -4,8 +4,8 @@ import { Carta } from '../piezas/Carta';
 import { Instalar } from '../piezas/Instalar';
 import { codigoDe, llamar } from '../nube';
 import type { ResumenSala } from '../tipos';
-import { T, mensajeError } from '../textos';
-import { normalizarCodigo, tiempoRestante } from '../utiles';
+import { T, loQueQueda, mensajeError, modoDe } from '../textos';
+import { normalizarCodigo } from '../utiles';
 
 const NOMBRE = 'mdu_nombre';
 export const nombreGuardado = () => { try { return localStorage.getItem(NOMBRE) ?? ''; } catch { return ''; } };
@@ -53,10 +53,10 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
             {salas.map(s => (
               <div key={s.id} className="fila-sala-y-borrar">
                 <button type="button" className="fila-sala" onClick={() => entrarA(s.id, s.codigo)}>
-                  <span className="fila-sala-con">{s.nombre && <b>{s.nombre}</b>}<span>{s.con.length ? s.con.join(', ') : T.salaSola}</span></span>
+                  <span className="fila-sala-con">{s.nombre && <b>{s.nombre}</b>}<span>{!s.con.length ? T.salaSola : s.tipo === 'clasico' ? s.con.join(', ') : T.modoCon(modoDe(s.tipo).t, s.con.join(', '))}</span></span>
                   {s.porResponder > 0 && s.estado === 'jugando'
                     ? <span className="pastilla">{T.porResponder(s.porResponder)}</span>
-                    : <span className="suave">{s.estado === 'espera' ? T.esperando : s.estado === 'terminada' ? T.terminada : T.quedan(tiempoRestante(s.termina, Date.now()))}</span>}
+                    : <span className="suave">{s.estado === 'espera' ? T.esperando : s.estado === 'terminada' ? T.terminada : loQueQueda(s, Date.now())}</span>}
                 </button>
                 <button type="button" className="equis" aria-label={T.borrarEsta(s.con, s.nombre)} onClick={() => setBorrar(s)}>
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>

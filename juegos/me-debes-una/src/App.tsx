@@ -1,22 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { codigoDe, haySesion, llamar } from './nube';
-import type { ResumenSala } from './tipos';
-import { ERRORES, T, mensajeError } from './textos';
+import type { ResumenSala, Tipo } from './tipos';
+import { ERRORES, MODOS, T, mensajeError } from './textos';
 import { normalizarCodigo } from './utiles';
 import { useSala } from './useSala';
 import { Entrada } from './pantallas/Entrada';
 import { Crear } from './pantallas/Crear';
 import { Espera } from './pantallas/Espera';
 import { Mesa } from './pantallas/Mesa';
+import { Turnos } from './pantallas/Turnos';
 import { Final } from './pantallas/Final';
 
-type Ruta = { vista: 'inicio'; codigo: string } | { vista: 'crear' } | { vista: 'sala'; codigo: string; id: string };
+type Ruta = { vista: 'inicio'; codigo: string } | { vista: 'crear'; tipo: Tipo | null } | { vista: 'sala'; codigo: string; id: string };
 
 const BASE = import.meta.env.BASE_URL;
-const direccion = (r: Ruta) => (r.vista === 'crear' ? `${BASE}?crear` : r.vista === 'sala' || r.codigo ? `${BASE}?sala=${r.codigo}` : BASE);
+const direccion = (r: Ruta) => (r.vista === 'crear' ? `${BASE}?crear${r.tipo ? `=${r.tipo}` : ''}` : r.vista === 'sala' || r.codigo ? `${BASE}?sala=${r.codigo}` : BASE);
 const leer = (): Ruta => {
   const q = new URLSearchParams(location.search);
-  return q.has('crear') ? { vista: 'crear' } : { vista: 'inicio', codigo: normalizarCodigo(q.get('sala') ?? '') };
+  return q.has('crear') ? { vista: 'crear', tipo: MODOS.find(m => m.id === q.get('crear'))?.id ?? null } : { vista: 'inicio', codigo: normalizarCodigo(q.get('sala') ?? '') };
 };
 
 export function App() {
@@ -66,9 +67,9 @@ export function App() {
   const inicio = useCallback((mensaje = '') => { setAviso(mensaje); ir({ vista: 'inicio', codigo: '' }, true); void cargarSalas(); }, [ir, cargarSalas]);
 
   if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} alSalir={inicio} entrarA={entrarA} />;
-  if (ruta.vista === 'crear') return <Crear alCrear={entrarA} alVolver={() => inicio()} />;
+  if (ruta.vista === 'crear') return <Crear tipo={ruta.tipo} escoger={tipo => ir({ vista: 'crear', tipo })} alCrear={entrarA} alVolver={() => (ruta.tipo ? ir({ vista: 'crear', tipo: null }, true) : inicio())} />;
   if (salas === null && ruta.codigo) return <Cargando />;
-  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas ?? []} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear' }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} />;
+  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas ?? []} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear', tipo: null }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} />;
 }
 
 const Cargando = () => <main className="pantalla centro"><p role="status">{T.cargando}</p></main>;
@@ -82,6 +83,7 @@ function SalaAbierta({ id, alSalir, entrarA }: { id: string; alSalir: (mensaje?:
       {!conectado && <div className="sin-conexion" role="status">{T.sinConexion}</div>}
       {!estado ? <Cargando />
         : estado.sala.estado === 'espera' ? <Espera estado={estado} conexion={conexion} alSalir={alSalir} />
+        : estado.sala.estado === 'jugando' && estado.sala.tipo === 'verdad' ? <Turnos estado={estado} conexion={conexion} alSalir={alSalir} />
         : estado.sala.estado === 'jugando' ? <Mesa estado={estado} conexion={conexion} alSalir={alSalir} />
         : <Final estado={estado} conexion={conexion} alSalir={alSalir} entrarA={entrarA} />}
     </>

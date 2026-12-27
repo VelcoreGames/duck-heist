@@ -1,4 +1,5 @@
-import type { Duracion, Jugada } from './tipos';
+import type { Duracion, Familia, Jugada, Sala, Tipo } from './tipos';
+import { tiempoRestante } from './utiles.ts';
 
 export const ERRORES: Record<string, string> = {
   sin_internet: 'No hay conexión. Revisa tu internet.',
@@ -32,14 +33,47 @@ export const ERRORES: Record<string, string> = {
   ya_respondida: 'Esa carta ya se respondió o se venció.',
   ya_cerrada: 'Esa carta ya se cerró.',
   falta_trato: 'Escribe qué cambias.',
+  solo_pareja: 'Este modo es solo para parejas.',
+  falta_aceptar: 'Falta que los dos acepten las cartas calientes.',
+  no_es_tu_turno: 'Ya no es tu turno.',
+  ya_escogiste: 'Ya escogiste en este turno.',
+  falta_escoger: 'Primero escoge pregunta o reto.',
+  aun_no: 'Dale chance, todavía no se puede saltar.',
   sin_verde: 'Esta carta ya no se responde con otra verde.',
 };
 export const mensajeError = (codigo: string) => ERRORES[codigo] ?? ERRORES.servidor;
 
+/** Los modos de juego, en el orden en que se ofrecen. `color` es la familia de carta que les presta el suyo. */
+export const MODOS: { id: Tipo; t: string; sub: string; color: Familia }[] = [
+  { id: 'clasico', t: 'Clásico', sub: 'Favores, planes y retos para varios días.', color: 'favor' },
+  { id: 'turbo', t: 'Turbo', sub: 'Para una noche: cartas rápidas hasta 20 puntos.', color: 'mando' },
+  { id: 'verdad', t: 'Pregunta o reto', sub: 'Por turnos: contestas o cumples.', color: 'pregunta' },
+  { id: 'infinito', t: 'Infinito', sub: 'Sin final. Una carta nueva cada día.', color: 'juntos' },
+  { id: 'caliente', t: 'Calientes', sub: 'Solo para parejas, si los dos quieren.', color: 'carino' },
+];
+export const modoDe = (t: Tipo) => MODOS.find(m => m.id === t) ?? MODOS[0];
+
 export const DURACIONES: { id: Duracion; t: string }[] = [
   { id: 'noche', t: 'Una noche' }, { id: 'semana', t: 'Una semana' }, { id: 'mes', t: 'Un mes' },
 ];
-export const duracionTexto = (d: Duracion) => ({ noche: 'una noche', semana: 'una semana', mes: 'un mes' })[d];
+const duracionTexto = (d: Duracion) => ({ noche: 'una noche', semana: 'una semana', mes: 'un mes', turbo: 'una noche', infinito: 'lo que ustedes quieran' })[d];
+
+/** De qué se trata la partida, en una o dos frases. */
+export function comoVa({ tipo, duracion, meta }: Pick<Sala, 'tipo' | 'duracion' | 'meta'>): string {
+  switch (tipo) {
+    case 'turbo': return `Contestas en 3 minutos y cumples en 10. Se acaba cuando alguien llega a ${meta} puntos.`;
+    case 'infinito': return 'No tiene final. Robas una carta al día y se acaba cuando ustedes digan.';
+    case 'caliente': return `Puras cartas coquetas. La partida dura ${duracionTexto(duracion)}.`;
+    case 'verdad': return 'En tu turno escoges pregunta o reto. Todos ven la carta en su celular.';
+    default: return `La partida dura ${duracionTexto(duracion)}.`;
+  }
+}
+/** Lo que falta para que se acabe, para el encabezado y la lista de salas. */
+export function loQueQueda(s: { tipo: Tipo; termina: string | null; meta?: number | null }, ahora: number): string {
+  if (s.tipo === 'infinito') return 'Sin límite';
+  if (s.meta && s.termina && new Date(s.termina).getTime() - ahora > 36e5) return `Meta: ${s.meta} puntos`;
+  return `Quedan ${tiempoRestante(s.termina, ahora)}`;
+}
 
 export const T = {
   nombre: 'Me Debes Una',
@@ -50,10 +84,11 @@ export const T = {
   otroCodigo: 'Tengo otro código',
   codigo: 'Código', tuNombre: 'Tu nombre', entrar: 'Entrar a la sala', entrando: 'Entrando…',
   tusSalas: 'Tus salas',
-  salaSola: 'Sala nueva', esperando: 'Sin empezar', terminada: 'Terminada', quedan: (t: string) => `Quedan ${t}`,
+  salaSola: 'Sala nueva', esperando: 'Sin empezar', terminada: 'Terminada', modoCon: (m: string, con: string) => `${m} con ${con}`,
   porResponder: (n: number) => (n === 1 ? '1 carta por responder' : `${n} cartas por responder`),
   volver: 'Volver', irInicio: 'Ir al inicio (la partida sigue)', cerrar: 'Cerrar',
 
+  aQueJuegan: '¿A qué juegan?', modoSala: 'Modo de juego', paraDos: 'Es para dos personas, mayores de edad. Los dos tienen que aceptar antes de repartir.',
   conQuien: '¿Con quién juegas?', pareja: 'Pareja', parejaSub: '2 personas', amigos: 'Amigos', amigosSub: 'De 2 a 10 personas',
   cuantoDura: '¿Cuánto dura la partida?', comoTeDicen: '¿Cómo te dicen?', nombreSalaOpcional: 'Nombre de la sala (opcional)', nombreSalaEj: 'Ej. Operación Tacos', crear: 'Crear sala', creando: 'Creando…',
 
@@ -64,11 +99,11 @@ export const T = {
   nombreSala: 'Nombre de la sala', ponleNombre: 'Ponle nombre a la sala', cambiarElNombre: 'Cambiar nombre', cambiarNombre: (n: string) => `Cambiar nombre: ${n}`, nombreSalaSub: 'Lo ven todos los de la sala y cualquiera lo puede cambiar.', guardar: 'Guardar', guardando: 'Guardando…',
   yaEstanLosDos: 'Ya están los dos', faltaPareja: 'Falta tu pareja', vanDe10: (n: number) => (n === 10 ? 'Sala llena' : `Van ${n} de 10`),
   tu: (n: string) => `${n} (tú)`, sacar: (n: string) => `Sacar a ${n}`,
-  repartir: 'Repartir cartas', repartiendo: 'Repartiendo…', faltaAlguien: 'Falta que entre alguien',
-  esperaA: (n: string) => `${n} reparte cuando estén todos.`,
-  dura: (d: string) => `La partida dura ${d}.`,
+  repartir: 'Repartir cartas', empezar: 'Empezar', repartiendo: 'Repartiendo…', faltaAlguien: 'Falta que entre alguien',
+  esperaA: (n: string) => `${n} reparte cuando estén todos.`, empiezaA: (n: string) => `${n} empieza cuando estén todos.`,
   picantes: 'Cartas picantes', picantesSub: 'Coquetas, no explícitas. Salen solo si los dos aceptan. Al activarlas dices que eres mayor de edad.',
   picantesFalta: (n: string) => `Falta que ${n} acepte.`, picantesListas: 'Los dos aceptaron.', picantesElla: (n: string) => `${n} ya aceptó.`,
+  calientes: 'Cartas calientes', calientesSub: 'Coquetas, no explícitas. Los dos tienen que aceptar para empezar. Al activarlas dices que eres mayor de edad.', faltaAceptar: 'Falta que los dos acepten',
   salirSala: 'Salir de la sala',
   borrarSala: 'Borrar la sala', borrarSeguro: (n: string | null) => `¿Borrar ${n ?? 'la sala'}?`, siBorrar: 'Sí, borrarla', borrando: 'Borrando…', mejorNo: 'Mejor no',
   borrarSub: (con: string[]) => `${con.length === 0 ? '' : con.length === 1 ? `Se borra también para ${con[0]}, con cartas y puntos. ` : `Se borra también para las otras ${con.length} personas, con cartas y puntos. `}No se puede recuperar.`,
@@ -116,19 +151,21 @@ export const T = {
 
   lugar: (n: number) => `${n}º`, cartasMano: (n: number) => (n === 1 ? '1 carta' : `${n} cartas`),
   invitaMas: 'Todavía caben más', invitaMasSub: (c: string) => `Con el código ${c} entran y reciben sus cartas.`,
+  invitaMasTurno: (c: string) => `Con el código ${c} entran y agarran turno.`,
   proximaCarta: (t: string) => `Tu próxima carta llega en ${t}.`,
   comoSeJuega: 'Cómo se juega', verGuia: 'Ver la explicación',
   guia: {
     pasos: [
-      { titulo: 'Lanza una carta', texto: () => 'Escoge una de tu mano y lánzasela a alguien. Lo que pide se cumple en la vida real.' },
-      { titulo: 'Responde a tu modo', texto: () => 'Si te lanzan una, la cumples, pasas o usas una verde para cancelar o cambiar el trato.' },
-      { titulo: 'Junta puntos', texto: (d: Duracion) => `Gana quien tenga más puntos cuando se acabe ${{ noche: 'la noche', semana: 'la semana', mes: 'el mes' }[d]}.` },
+      { titulo: 'Lanza una carta', texto: (_: Duracion) => 'Escoge una de tu mano y lánzasela a alguien. Lo que pide se cumple en la vida real.' },
+      { titulo: 'Responde a tu modo', texto: (_: Duracion) => 'Si te lanzan una, la cumples, pasas o usas una verde para cancelar o cambiar el trato.' },
+      { titulo: 'Junta puntos', texto: (d: Duracion) => (d === 'turbo' ? 'La partida se acaba en cuanto alguien llega a 20 puntos.' : d === 'infinito' ? 'Aquí no hay final: va ganando quien tenga más puntos, hasta que ustedes digan.' : `Gana quien tenga más puntos cuando se acabe ${{ noche: 'la noche', semana: 'la semana', mes: 'el mes' }[d]}.`) },
     ],
     puntos: [
       { n: '+3', t: 'Cumples una carta', color: 'verde' },
       { n: '+1', t: 'Te cumplen una', color: 'favor' },
       { n: '−1', t: 'Pasas sin responder con verde', color: 'carino' },
     ],
+    pasarGratis: { n: '0', t: 'Pasar nunca te quita puntos', color: 'carino' },
     avance: (n: number, de: number) => `Paso ${n} de ${de}`,
     siguiente: 'Siguiente', saltar: 'Saltar', fin: 'Ver mis cartas', listo: 'Listo',
   },
@@ -139,6 +176,18 @@ export const T = {
     'Las verdes no se lanzan: sirven para responder.',
     'Todo es en buena onda. Si algo te incomoda, pasa y ya.',
   ],
+  reglasTurno: [
+    'Cuando te toca, escoges pregunta o reto y la carta le sale a todos.',
+    'Contestar una pregunta da 1 punto. Cumplir un reto da 2. Pasar no quita nada.',
+    'Si alguien se distrae, los demás pueden saltar su turno.',
+    'Todo es en buena onda. Si algo te incomoda, pasa y ya.',
+  ],
+  reglaPicantes: (n: string) => `Las cartas ${n} se pasan gratis: decir que no nunca quita puntos.`,
+
+  juego: 'Juego', teToca: '¡Te toca!', leToca: (n: string) => `Le toca a ${n}`, pregunta: 'Pregunta', reto: 'Reto', escogiendo: (n: string) => `${n} está escogiendo…`,
+  yaConteste: 'Ya contesté', yaLoHice: 'Ya lo hice', masPuntos: (n: number) => (n === 1 ? '+1 punto' : `+${n} puntos`), paso: 'Paso, sin perder puntos', escoge: 'Escoge una. Si la carta no te late, puedes pasar.', sigues: 'Después sigues tú.', sigue: (n: string) => `Después sigue ${n}.`, saltar: (n: string) => `Saltar el turno de ${n}`,
+
+  terminar: 'Terminar la partida', terminarSeguro: '¿Terminar la partida?', terminarSub: 'Se acaba para todos y sale quién ganó. Lo que quedó pendiente ya no cuenta.', siTerminar: 'Sí, terminar', seguimos: 'Seguimos jugando',
   salirPartida: 'Salir de la partida', salirSeguro: '¿Salir de la partida?', salirSub: 'Pierdes tus cartas y ya no puedes volver a esta sala.', siSalir: 'Sí, salir', meQuedo: 'Me quedo',
 
   fin: (n: string | null) => (n ? `Se acabó ${n}` : 'Se acabó'), gano: (n: string) => `Ganó ${n}`, ganaste: '¡Ganaste!', empate: 'Empate', cumplio: (n: number) => (n === 1 ? 'Cumplió 1 carta' : `Cumplió ${n} cartas`),
@@ -172,5 +221,16 @@ export function cronica(g: Jugada, yo: string, nombre: (id: string) => string, c
     case 'vencida': return `${para} no ${v('contestaste', 'contestó')} ${c} a tiempo`;
     case 'no_cumplida': return `${para} no ${v('cumpliste', 'cumplió')} ${c} a tiempo`;
     case 'terminada': return `${c} quedó abierta`;
+  }
+}
+
+/** Lo que pasó en un turno de Pregunta o reto. */
+export function cronicaTurno(g: Jugada, yo: string, nombre: (id: string) => string, carta: { nombre: string; familia: Familia }): string {
+  const mia = g.para === yo, n = mia ? 'Tú' : nombre(g.para);
+  switch (g.estado) {
+    case 'cumplida': return carta.familia === 'pregunta' ? `${n} ${mia ? 'contestaste' : 'contestó'} ${carta.nombre}` : `${n} ${mia ? 'cumpliste' : 'cumplió'} ${carta.nombre}`;
+    case 'pasada': return `${n} ${mia ? 'pasaste' : 'pasó'} ${carta.nombre}`;
+    case 'vencida': return `A ${mia ? 'ti' : n} ${mia ? 'te' : 'le'} saltaron el turno con ${carta.nombre}`;
+    default: return `${carta.nombre} se quedó en la mesa`;
   }
 }

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CARTAS } from '../cartas';
 import { codigoDe } from '../nube';
+import { useAvisos } from '../piezas/Avisos';
 import { Carta } from '../piezas/Carta';
 import type { Estado, Jugada } from '../tipos';
-import { T, cronica, mensajeError } from '../textos';
+import { T, cronica, loQueQueda, mensajeError } from '../textos';
 import { useTic, type Conexion } from '../useSala';
 import { esVerde, impedimento, novedades, porHacer, tiempoRestante } from '../utiles';
 import { Guia, guiaVista } from './Guia';
@@ -12,7 +13,6 @@ import { Pendientes } from './Pendientes';
 import { Recibe } from './Recibe';
 
 type Pestana = 'mano' | 'pendientes' | 'marcador';
-interface Aviso { id: number; texto: string; carta?: number; malo?: boolean; }
 export const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pausa = (ms: number) => new Promise<void>(r => setTimeout(r, quieto() ? 0 : ms));
 
@@ -27,14 +27,12 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   const [nota, setNota] = useState('');
   const [vuela, setVuela] = useState<number | null>(null);
   const [recibe, setRecibe] = useState<Jugada | null>(null);
-  const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const [avisar, avisos] = useAvisos(pestana !== 'mano');
   const vistas = useRef(new Set<string>());
   const repartidas = useRef(new Set<string>());
   const anterior = useRef<Estado | null>(null);
-  const cuenta = useRef(0);
 
   const nombre = useCallback((id: string) => jugadores.find(j => j.id === id)?.nombre ?? '', [jugadores]);
-  const avisar = useCallback((a: Omit<Aviso, 'id'>) => setAvisos(l => [...l.slice(-3), { ...a, id: ++cuenta.current }]), []);
 
   // Avisa lo que cambió y abre la carta que me acaban de lanzar.
   useEffect(() => {
@@ -44,12 +42,6 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
     anterior.current = estado;
     setRecibe(r => r ?? estado.jugadas.filter(g => g.estado === 'lanzada' && g.para === yo.id && !vistas.current.has(g.id)).at(-1) ?? null);
   }, [estado, yo.id, nombre, avisar]);
-
-  useEffect(() => {
-    if (!avisos.length) return;
-    const t = setTimeout(() => setAvisos(l => l.slice(1)), 4500);
-    return () => clearTimeout(t);
-  }, [avisos]);
 
   const otros = useMemo(() => jugadores.filter(j => j.activo && j.id !== yo.id), [jugadores, yo.id]);
   const carta = mano.find(m => m.id === elegida) ?? mano.find(m => !esVerde(m.carta)) ?? mano[0];
@@ -83,7 +75,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   return (
     <main className="pantalla mesa">
       <header className="mesa-arriba">
-        <span className="mesa-sala">{sala.nombre && <b>{sala.nombre}</b>}<span>{T.quedan(tiempoRestante(sala.termina, ahora()))}</span></span>
+        <span className="mesa-sala">{sala.nombre && <b>{sala.nombre}</b>}<span>{loQueQueda(sala, ahora())}</span></span>
         <span className="fila">{escudo && <span className="pastilla escudo">{T.escudoMio(escudo)}</span>}<span className="pastilla">{T.puntos(yo.puntos)}</span></span>
       </header>
       <nav className="pestanas">
@@ -99,7 +91,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
           <div className="centro-carta">
             {vuela ? <div className="carta-grande vuela"><Carta num={vuela} /></div>
               : carta ? <div className="carta-grande baila"><div key={carta.id} className="cambia"><Carta num={carta.carta} /></div></div>
-              : <div className="vacio"><h2>{T.sinCartas}</h2><p>{sala.duracion === 'noche' ? T.robasAlCumplir : T.proxima(tiempoRestante(yo.proximaCarta, ahora()))}</p></div>}
+              : <div className="vacio"><h2>{T.sinCartas}</h2><p>{yo.proximaCarta ? T.proxima(tiempoRestante(yo.proximaCarta, ahora())) : T.robasAlCumplir}</p></div>}
           </div>
           {carta && <>
             {!verde && candidatos.length > 1 && (
@@ -137,15 +129,9 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
       {pestana === 'pendientes' && <Pendientes estado={estado} conexion={conexion} ver={setRecibe} fallo={m => avisar({ texto: m, malo: true })} />}
       {pestana === 'marcador' && <Marcador estado={estado} conexion={conexion} alSalir={alSalir} />}
 
-      {guia && <Guia duracion={sala.duracion} rival={otros[0]?.nombre ?? ''} alTerminar={() => setGuia(false)} />}
+      {guia && <Guia sala={sala} rival={otros[0]?.nombre ?? ''} alTerminar={() => setGuia(false)} />}
       {recibe && !guia && <Recibe key={recibe.id} jugada={recibe} estado={estado} conexion={conexion} alCerrar={cerrarRecibe} />}
-      <div className="avisos" data-abajo={pestana !== 'mano' || undefined} role="status" aria-live="polite">
-        {avisos[0] && (
-          <div key={avisos[0].id} className={avisos[0].malo ? 'aviso malo' : 'aviso'}>
-            {avisos[0].carta && <span className="aviso-carta" aria-hidden="true"><Carta num={avisos[0].carta} mini /></span>}<span>{avisos[0].texto}</span>
-          </div>
-        )}
-      </div>
+      {avisos}
     </main>
   );
 }

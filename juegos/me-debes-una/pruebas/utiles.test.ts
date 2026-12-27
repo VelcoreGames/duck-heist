@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, inicial } from '../src/utiles.ts';
+import { normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, inicial, sigueDe, cerradasNuevas } from '../src/utiles.ts';
+import { comoVa, cronicaTurno, loQueQueda, MODOS } from '../src/textos.ts';
 import type { Estado, Jugada, Jugador } from '../src/tipos.ts';
 
 const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, ...mas });
 const jugada = (mas: Partial<Jugada>): Jugada => ({ id: 'g', carta: 1, de: 'a', para: 'b', nota: '', estado: 'lanzada', respuesta: null, sinVerde: false, trato: '', volado: null, rechazos: 0, creada: '', vence: '', cerrada: null, ...mas });
 const estado = (yo: string, jugadas: Jugada[], mas: Partial<Estado> = {}): Estado => ({
-  rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', modo: 'amigos', duracion: 'semana', estado: 'jugando', picantes: false, empezada: null, termina: null, soyCreador: true, revancha: null },
+  rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'clasico', meta: null, turno: null, saltar: null, duracion: 'semana', estado: 'jugando', picantes: false, empezada: null, termina: null, soyCreador: true, revancha: null },
   yo: { id: yo, nombre: yo, puntos: 0, aceptaPicantes: false, escudoHasta: null, proximaCarta: null }, jugadores: ['a', 'b', 'c'].map(x => jugador(x)), mano: [], jugadas, ...mas,
 });
 
@@ -48,10 +49,32 @@ test('novedades: avisa lo que decidió la otra persona', () => {
   assert.equal(novedades(para('por_confirmar'), para('cumplida')).length, 1);
 });
 
+test('pregunta o reto: quién sigue y qué se cerró', () => {
+  const js = [jugador('a'), jugador('b', 0, { activo: false }), jugador('c')];
+  assert.equal(sigueDe(js, 'a')?.id, 'c'); assert.equal(sigueDe(js, 'c')?.id, 'a'); assert.equal(sigueDe(js, 'b')?.id, 'c');
+  const g = (id: string, e: Jugada['estado']) => jugada({ id, estado: e, de: 'a', para: 'a' });
+  assert.deepEqual(cerradasNuevas(null, estado('b', [g('1', 'cumplida')])), []);
+  assert.deepEqual(cerradasNuevas(estado('b', [g('1', 'cumplida')]), estado('b', [g('3', 'aceptada'), g('2', 'pasada'), g('1', 'cumplida')])).map(x => x.id), ['2']);
+  const carta = { nombre: 'El Oso', familia: 'pregunta' as const };
+  assert.equal(cronicaTurno(g('1', 'cumplida'), 'b', () => 'Ana', carta), 'Ana contestó El Oso');
+  assert.equal(cronicaTurno(g('1', 'vencida'), 'a', () => 'Ana', carta), 'A ti te saltaron el turno con El Oso');
+});
+
+test('cada modo dice de qué va y cuánto le queda', () => {
+  const en = (h: number) => new Date(h * 36e5).toISOString();
+  assert.equal(MODOS.length, 5);
+  for (const m of MODOS) assert.ok(!/undefined|null/.test(comoVa({ tipo: m.id, duracion: 'semana', meta: 20 })), m.id);
+  assert.equal(loQueQueda({ tipo: 'infinito', termina: null }, 0), 'Sin límite');
+  assert.equal(loQueQueda({ tipo: 'turbo', termina: en(3), meta: 20 }, 0), 'Meta: 20 puntos');
+  assert.equal(loQueQueda({ tipo: 'turbo', termina: en(0.5), meta: 20 }, 0), 'Quedan 30 min');
+  assert.equal(loQueQueda({ tipo: 'clasico', termina: en(48), meta: null }, 0), 'Quedan 2 días');
+});
+
 test('las verdes son justo las de la familia verde', () => {
   const cartas = JSON.parse(readFileSync(new URL('../src/cartas.json', import.meta.url), 'utf8')) as { num: number; familia: string; texto: string; nombre: string }[];
   for (const c of cartas) assert.equal(esVerde(c.num), c.familia === 'verde', c.nombre);
-  assert.equal(cartas.length, 150);
+  assert.equal(cartas.length, 340);
+  assert.equal(new Set(cartas.map(c => c.nombre.toLowerCase())).size, cartas.length, 'no hay dos cartas con el mismo nombre');
 });
 
 test('inicial aguanta acentos y emojis', () => { assert.equal(inicial('óscar'), 'Ó'); assert.equal(inicial('🌮taco'), '🌮'); });

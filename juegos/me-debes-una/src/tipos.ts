@@ -1,13 +1,22 @@
-export type Familia = 'favor' | 'mando' | 'juntos' | 'carino' | 'reto' | 'verde';
+export type Familia = 'favor' | 'mando' | 'juntos' | 'carino' | 'reto' | 'verde' | 'pregunta';
 export type Modo = 'pareja' | 'amigos';
-export type Duracion = 'noche' | 'semana' | 'mes';
+/** El modo de juego. */
+export type Tipo = 'clasico' | 'turbo' | 'infinito' | 'caliente' | 'verdad';
+/** El ritmo: turbo e infinito traen el suyo; los demás se escogen al crear. */
+export type Duracion = 'noche' | 'semana' | 'mes' | 'turbo' | 'infinito';
 
 export interface DatosCarta {
   num: number; familia: Familia; modo: 'todos' | Modo; picante: boolean; noche: boolean; nombre: string; texto: string;
+  /** rapida: sale también en Turbo. turno: solo en Pregunta o reto. */
+  mazo: 'normal' | 'rapida' | 'turno';
 }
 export interface Sala {
-  id: string; codigo: string; nombre: string | null; modo: Modo; duracion: Duracion; estado: 'espera' | 'jugando' | 'terminada';
+  id: string; codigo: string; nombre: string | null; modo: Modo; tipo: Tipo; duracion: Duracion; estado: 'espera' | 'jugando' | 'terminada';
   picantes: boolean; empezada: string | null; termina: string | null; soyCreador: boolean; revancha: string | null;
+  /** Puntos con los que se acaba la partida, si el modo tiene meta. */
+  meta: number | null;
+  /** Pregunta o reto: a quién le toca y desde cuándo los demás pueden saltar su turno. */
+  turno: string | null; saltar: string | null;
 }
 export interface Yo {
   id: string; nombre: string; puntos: number; aceptaPicantes: boolean; escudoHasta: string | null; proximaCarta: string | null;
@@ -29,6 +38,6 @@ export interface Estado {
   rev: number; ahora: string; sala: Sala; yo: Yo; jugadores: Jugador[]; mano: EnMano[]; jugadas: Jugada[];
 }
 export interface ResumenSala {
-  id: string; codigo: string; nombre: string | null; modo: Modo; duracion: Duracion; estado: Sala['estado']; termina: string | null;
+  id: string; codigo: string; nombre: string | null; modo: Modo; tipo: Tipo; duracion: Duracion; estado: Sala['estado']; termina: string | null;
   con: string[]; porResponder: number;
 }

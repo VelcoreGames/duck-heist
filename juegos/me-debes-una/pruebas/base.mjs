@@ -19,6 +19,7 @@ export const ORDEN = [
   '20261226_me_debes_una.sql',
   '20261227_me_debes_una_borrar.sql',
   '20261227_me_debes_una_nombre_sala.sql',
+  '20261228_me_debes_una_modos.sql',
 ];
 
 function binarios() {
@@ -96,14 +97,14 @@ export async function levantarBase({ puerto = 0 } = {}) {
 }
 
 /** Sala lista para jugar con n personas. Regresa a cada una con su nombre, su id de jugador y atajos. */
-export async function partida(db, { modo = 'pareja', duracion = 'semana', nombres = ['Lupe', 'Ana'], picantes = false } = {}) {
+export async function partida(db, { modo = 'pareja', duracion = 'semana', nombres = ['Lupe', 'Ana'], picantes = false, tipo = 'clasico' } = {}) {
   const gente = [];
   let sala = null, codigo = null;
   for (const nombre of nombres) {
     const p = await db.persona();
     const r = gente.length
       ? await p.llamar('unirse', { p_codigo: codigo, p_nombre: nombre })
-      : await p.llamar('crear_sala', { p_nombre: nombre, p_modo: modo, p_duracion: duracion });
+      : await p.llamar('crear_sala', { p_nombre: nombre, p_modo: modo, p_duracion: duracion, ...(tipo && { p_tipo: tipo }) });
     if (!r.ok) throw new Error(`${nombre}: ${r.code}`);
     sala = r.sala; codigo = r.codigo;
     p.nombre = nombre;

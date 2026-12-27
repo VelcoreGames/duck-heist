@@ -87,7 +87,7 @@ export function Recibe({ jugada: g, estado, conexion, alCerrar }: { jugada: Juga
           {verdes.length > 0
             ? <button type="button" className="boton verde" disabled={ocupado} onClick={() => { volteada.current = true; setEligiendo(true); }}>{verdes.length === 1 ? T.respCon(CARTAS[verdes[0].carta].nombre) : T.respVerde}</button>
             : <p className="suave centrado">{g.sinVerde && tengoVerdes ? T.noAceptaVerde : T.sinVerdes}</p>}
-          <button type="button" className="enlace" disabled={ocupado} onClick={() => responder('no')}>{estado.yo.puntos > 0 ? T.estaNo : T.estaNoGratis}</button>
+          <button type="button" className="enlace" disabled={ocupado} onClick={() => responder('no')}>{estado.yo.puntos > 0 && !CARTAS[g.carta].picante ? T.estaNo : T.estaNoGratis}</button>
           <p className="suave centrado">{T.contestaEn(tiempoRestante(g.vence, conexion.ahora()))}</p>
         </div>
       ) : (

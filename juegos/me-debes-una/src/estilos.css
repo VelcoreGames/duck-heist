@@ -68,7 +68,7 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 .carta-familia { font-size: 6cqw; font-weight: 700; line-height: 1; }
 .carta svg { flex: 1; min-height: 0; width: 100%; display: block; }
 .carta-nombre { font: 400 14cqw/.95 var(--titulo); text-wrap: balance; }
-.mini .carta-nombre { font-size: 15cqw; }
+.mini .carta-nombre { font-size: 15cqw; } .carta-nombre.largo { font-size: 12.2cqw; }
 .carta-texto { font-size: 6.8cqw; font-weight: 600; line-height: 1.28; text-wrap: pretty; }
 .d1 { fill: var(--hondo); } .d2 { fill: var(--oscuro); } .d3 { fill: var(--claro); }
 .f-favor { --fondo: #ffc42e; --letra: #1b1320; --hondo: #e08a00; --claro: #fff6dc; --oscuro: #1b1320; }
@@ -77,6 +77,8 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 .f-carino { --fondo: #d4264a; --letra: #fff; --hondo: #ff9fb1; --claro: #fff; --oscuro: #6b0a20; }
 .f-reto { --fondo: #ff8432; --letra: #1b1320; --hondo: #c94a00; --claro: #fff0e4; --oscuro: #1b1320; }
 .f-verde { --fondo: #36cc80; --letra: #1b1320; --hondo: #0b7d47; --claro: #eafff3; --oscuro: #1b1320; }
+.f-pregunta { --fondo: #1fc3d0; --letra: #1b1320; --hondo: #0a7e8c; --claro: #e9fdff; --oscuro: #1b1320; }
+.lazo { fill: none; stroke: var(--claro); stroke-width: 12; stroke-linejoin: round; } .lazo.atras { stroke: var(--hondo); }
 .reverso { width: 100%; height: 100%; border-radius: 20px; background: #fff; padding: 12px; }
 .reverso div { height: 100%; border-radius: 12px; background: var(--amarillo); color: var(--tinta); display: grid; place-items: center; font: 400 48px/.9 var(--titulo); text-align: center; }
 
@@ -106,7 +108,12 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 .modo span { font-weight: 700; } .modo b { display: block; font: 400 34px/1.1 var(--titulo); }
 .modo svg { flex: none; width: 104px; height: 104px; max-height: 100%; }
 
+.modo-juego { flex: 1 1 88px; min-height: 88px; max-height: 124px; border-radius: 24px; padding: 10px 18px 10px 14px; text-align: left; display: flex; align-items: center; gap: 16px; background: var(--fondo); color: var(--letra); }
+.modo-juego svg { flex: none; width: 66px; height: 66px; } .modo-juego span { font-weight: 600; line-height: 1.25; } .modo-juego b { display: block; font: 400 27px/1.1 var(--titulo); }
+.modo-escogido { display: flex; align-items: center; gap: 14px; border-radius: 24px; padding: 12px 18px 12px 14px; background: var(--fondo); color: var(--letra); } .modo-escogido svg { flex: none; width: 58px; height: 58px; } .modo-escogido h1 { font-size: 36px; line-height: 1; text-wrap: balance; }
+
 /* Espera */
+.modo-sala { display: flex; align-items: center; gap: 14px; font-weight: 500; line-height: 1.3; } .modo-sala b { display: block; font: 400 21px/1.15 var(--titulo); } .modo-icono { flex: none; width: 60px; height: 60px; border-radius: 16px; padding: 8px; background: var(--fondo); } .modo-icono svg { display: block; width: 100%; height: 100%; }
 .ficha-codigo { background: var(--amarillo); color: var(--tinta); border-radius: 28px; padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
 .nombre-sala { align-self: center; max-width: 100%; min-height: 44px; margin: -8px 0; display: flex; align-items: center; justify-content: center; gap: 8px; font: 400 26px/1.1 var(--titulo); text-align: center; }
 .nombre-sala span { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; } .nombre-sala svg { flex: none; } .nombre-sala[data-enlace] { font: inherit; font-weight: 700; font-size: 17px; text-decoration: underline; text-underline-offset: 4px; }
@@ -151,6 +158,14 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 .aviso { display: flex; align-items: center; gap: 12px; max-width: 436px; min-height: 56px; padding: 8px 18px 8px 10px; border-radius: 18px; background: #fff; color: var(--tinta); font-weight: 700; box-shadow: 0 10px 30px #0008; animation: baja .4s var(--rebote) backwards; }
 .aviso.malo { background: #ffe1e6; color: #6b0a20; padding-left: 18px; }
 .aviso-carta { flex: none; width: 40px; } .aviso-carta .carta-nombre, .mini-carta .carta-nombre { display: none; }
+
+/* Pregunta o reto */
+.turno { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.turno-quien { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 60px; } .turno-quien h1 { font-size: 32px; line-height: 1; min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
+.turno .escena { flex: 1 1 300px; } .turno-abajo { min-height: 128px; justify-content: flex-end; } .reverso-solo { width: 100%; aspect-ratio: 2 / 3; }
+.elegir { flex: 1; display: flex; flex-direction: column; gap: 14px; }
+.elige { flex: 1 1 150px; max-height: 260px; border-radius: 30px; padding: 16px 20px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto auto; text-align: left; background: var(--fondo); color: var(--letra); font-weight: 700; transition: transform .15s; } .elige:active { transform: scale(.97); }
+.elige svg { grid-column: 2; grid-row: 1 / 4; align-self: center; width: 120px; height: 120px; } .elige b { grid-row: 2; font: 400 40px/1 var(--titulo); } .elige span { grid-row: 3; margin-top: 4px; }
 
 /* Pendientes y marcador */
 .pendientes { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
