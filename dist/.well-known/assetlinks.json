@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.velcoregames.medebesuna",
+      "sha256_cert_fingerprints": ["82:59:93:1A:6F:E3:59:1E:93:0D:9C:C4:AA:C3:5C:FA:B3:33:45:3F:34:FA:1B:D9:6D:39:53:72:80:16:29:3A"]
+    }
+  }
+]

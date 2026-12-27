@@ -1,0 +1,19 @@
+{
+  "id": "/me-debes-una/",
+  "name": "Me Debes Una",
+  "short_name": "Me Debes Una",
+  "description": "Cartas para pedir favores, planes y retos en la vida real. En pareja o con amigos.",
+  "lang": "es-MX",
+  "start_url": "/me-debes-una/",
+  "scope": "/me-debes-una/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#241631",
+  "theme_color": "#241631",
+  "categories": ["games", "social"],
+  "icons": [
+    { "src": "/me-debes-una/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/me-debes-una/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/me-debes-una/icono-completo-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
