@@ -17,6 +17,7 @@ export const ERRORES: Record<string, string> = {
   sala_terminada: 'Esa partida ya terminó.',
   ya_saliste: 'Ya no puedes entrar a esa sala.',
   no_estas: 'Ya no estás en esta sala.',
+  sala_borrada: 'Alguien borró la sala.',
   solo_creador: 'Solo puede hacerlo quien creó la sala.',
   faltan_jugadores: 'Falta que entre alguien más.',
   ya_empezo: 'La partida ya empezó.',
@@ -67,6 +68,9 @@ export const T = {
   picantes: 'Cartas picantes', picantesSub: 'Coquetas, no explícitas. Salen solo si los dos aceptan. Al activarlas dices que eres mayor de edad.',
   picantesFalta: (n: string) => `Falta que ${n} acepte.`, picantesListas: 'Los dos aceptaron.', picantesElla: (n: string) => `${n} ya aceptó.`,
   salirSala: 'Salir de la sala',
+  borrarSala: 'Borrar la sala', borrarSeguro: '¿Borrar la sala?', siBorrar: 'Sí, borrarla', borrando: 'Borrando…', mejorNo: 'Mejor no',
+  borrarSub: (con: string[]) => `${con.length === 0 ? '' : con.length === 1 ? `Se borra también para ${con[0]}, con cartas y puntos. ` : `Se borra también para las otras ${con.length} personas, con cartas y puntos. `}No se puede recuperar.`,
+  borrarEsta: (con: string[]) => (con.length ? `Borrar la sala con ${con.join(', ')}` : 'Borrar la sala nueva'),
 
   miMano: 'Mi mano', pendientes: 'Pendientes', marcador: 'Marcador',
   puntos: (n: number) => (n === 1 ? '1 punto' : `${n} puntos`), escudoMio: (t: string) => `Escudo ${t}`,

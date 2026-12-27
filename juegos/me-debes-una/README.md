@@ -3,7 +3,7 @@
 Juego de cartas para el celular: pides favores, planes y retos en la vida real, en pareja o con amigos (de 2 a 10). Se entra con el código de la sala y un nombre, sin correo.
 
 - `src/`: las pantallas. `src/cartas.json` es el catálogo de 150 cartas y `src/textos.ts` tiene todos los textos.
-- `../../supabase/migrations/20261226_me_debes_una.sql`: las reglas. El celular solo pregunta y muestra; quién tiene qué carta, los tiempos y los puntos los decide la base de datos.
+- `../../supabase/migrations/20261226_me_debes_una.sql` (y las `*_me_debes_una_*.sql` que siguen, en orden): las reglas. El celular solo pregunta y muestra; quién tiene qué carta, los tiempos y los puntos los decide la base de datos.
 - Se compila junto con el sitio (`npm run build`) y queda en `dist/me-debes-una/`.
 
 ## Cambiar una carta

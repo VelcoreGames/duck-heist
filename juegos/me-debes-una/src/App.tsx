@@ -64,7 +64,7 @@ export function App() {
   if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} alSalir={inicio} entrarA={entrarA} />;
   if (ruta.vista === 'crear') return <Crear alCrear={entrarA} alVolver={() => inicio()} />;
   if (salas === null && ruta.codigo) return <Cargando />;
-  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas ?? []} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear' }); }} otroCodigo={() => inicio()} />;
+  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas ?? []} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear' }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} />;
 }
 
 const Cargando = () => <main className="pantalla centro"><p role="status">{T.cargando}</p></main>;

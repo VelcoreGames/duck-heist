@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
+import { EnlaceBorrar } from '../piezas/BorrarSala';
 import { Hoja } from '../piezas/Hoja';
 import { Cara } from '../piezas/Persona';
 import type { Estado } from '../tipos';
@@ -46,6 +47,7 @@ export function Marcador({ estado, conexion, alSalir }: { estado: Estado; conexi
       <button type="button" className="boton oscuro" onClick={() => setGuia(true)}>{T.verGuia}</button>
       <button type="button" className="enlace" onClick={() => alSalir()}>{T.irInicio}</button>
       <button type="button" className="enlace" onClick={() => setSaliendo(true)}>{T.salirPartida}</button>
+      <EnlaceBorrar id={sala.id} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
       {guia && <Guia repaso duracion={sala.duracion} rival={jugadores.find(j => j.activo && j.id !== yo.id)?.nombre ?? ''} alTerminar={() => setGuia(false)} />}
       {saliendo && (
         <Hoja titulo={T.salirSeguro} alCerrar={() => setSaliendo(false)}>

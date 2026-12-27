@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { codigoDe } from '../nube';
+import { EnlaceBorrar } from '../piezas/BorrarSala';
 import { Cara } from '../piezas/Persona';
 import type { Estado } from '../tipos';
 import { T, mensajeError } from '../textos';
@@ -48,6 +49,7 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
         {error && <p className="error" role="alert">{error}</p>}
         <button type="button" className="boton amarillo" disabled={ocupado} onClick={revancha}>{sala.revancha ? T.revanchaLista : T.revancha}</button>
         <button type="button" className="enlace" onClick={() => alSalir()}>{T.inicio}</button>
+        <EnlaceBorrar id={sala.id} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
       </div>
     </main>
   );

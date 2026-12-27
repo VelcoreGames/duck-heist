@@ -95,6 +95,7 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 .dos { display: flex; gap: 10px; } .dos label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--suave); }
 .mis-salas { display: flex; flex-direction: column; gap: 8px; } .mis-salas h2 { font-size: 22px; }
 .fila-sala { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 8px 14px; border-radius: 16px; background: var(--panel); text-align: left; }
+.fila-sala-y-borrar { display: flex; align-items: center; gap: 2px; } .fila-sala-y-borrar .fila-sala { flex: 1; min-width: 0; } .fila-sala-y-borrar .equis { margin-right: -10px; opacity: .75; }
 .fila-sala-con { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fila-sala .suave { white-space: nowrap; } .fila-sala .pastilla { font-size: 14px; }
 

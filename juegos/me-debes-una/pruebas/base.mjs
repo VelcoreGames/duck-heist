@@ -8,7 +8,7 @@ import pg from 'pg';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const MIGRACIONES = join(AQUI, '../../../supabase/migrations');
-// El orden real en que se aplicaron las de cuentas; la del juego va al final.
+// El orden real en que se aplicaron las de cuentas; las del juego van al final.
 export const ORDEN = [
   '20260922_velcore_games_accounts.sql',
   '20260922_harden_account_rpc_boundary.sql',
@@ -17,6 +17,7 @@ export const ORDEN = [
   '20260922_remove_legacy_account_backend.sql',
   '20260922_username_login.sql',
   '20261226_me_debes_una.sql',
+  '20261227_me_debes_una_borrar.sql',
 ];
 
 function binarios() {

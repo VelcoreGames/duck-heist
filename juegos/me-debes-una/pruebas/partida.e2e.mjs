@@ -215,6 +215,33 @@ await caso('errores al entrar: código que no existe, nombre repetido, sala llen
   await lupe.boton('Sacar a Ana').click(); await ana.ver('Ya no estás en esta sala.'); await ana.foto('25-sacada');
 });
 
+await caso('borrar la sala: desde el inicio, la espera, la partida y el final, y a los demás se les avisa', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico' });
+  const hay = async codigo => (await db.sql('select count(*)::int n from public.mdu_salas where codigo=$1', [codigo]))[0].n;
+  // En la espera, sin haberla creado. "Mejor no" no borra nada.
+  let codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos');
+  await ana.boton('Borrar la sala').click(); await ana.ver('Se borra también para Lupe, con cartas y puntos. No se puede recuperar.'); await ana.foto('50-borrar-espera-chico', 500);
+  await ana.boton('Mejor no').click(); await ana.ver('Pasa el código'); assert.equal(await hay(codigo), 1);
+  await ana.boton('Borrar la sala').click(); await ana.boton('Sí, borrarla').click(); await ana.ver('Crear una sala'); assert.equal(await hay(codigo), 0);
+  assert.equal(await ana.getByRole('alert').count(), 0, 'a quien la borró no se le regaña');
+  await lupe.ver('Alguien borró la sala.'); await lupe.foto('51-la-borraron'); assert.equal(await lupe.getByText('Tus salas').count(), 0);
+  // A media partida, desde el marcador.
+  codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
+  await ana.boton('Marcador').click(); await ana.foto('52-borrar-marcador-chico'); await ana.boton('Borrar la sala').click(); await ana.boton('Sí, borrarla').click(); await ana.ver('Crear una sala'); await lupe.ver('Alguien borró la sala.');
+  // Al final.
+  codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
+  await db.sql(`update public.mdu_salas set termina_en=now()-interval '1 second' where codigo=$1`, [codigo]); await ana.ver('Se acabó'); await ana.foto('53-borrar-final-chico', 1200);
+  await ana.boton('Borrar la sala').click(); await ana.boton('Sí, borrarla').click(); await ana.ver('Crear una sala'); await lupe.ver('Alguien borró la sala.');
+  // Desde "Tus salas", sin abrirla, y solo esa.
+  const una = await crearSala(lupe), dos = await crearSala(lupe); await entrar(ana, dos); await lupe.ver('Ya están los dos');
+  await lupe.goto(DIR); await lupe.ver('Tus salas'); assert.equal(await lupe.locator('.fila-sala').count(), 2); await lupe.foto('54-tus-salas-borrar');
+  await lupe.boton('Borrar la sala con Ana').click(); await lupe.ver('Se borra también para Ana'); await lupe.foto('55-borrar-inicio', 500);
+  await lupe.context().setOffline(true); await lupe.boton('Sí, borrarla').click(); await lupe.ver('No hay conexión. Revisa tu internet.'); await lupe.context().setOffline(false); assert.equal(await hay(dos), 1);
+  await lupe.boton('Sí, borrarla').click(); await lupe.waitForFunction(() => document.querySelectorAll('.fila-sala').length === 1);
+  assert.equal(await hay(dos), 0); assert.equal(await hay(una), 1); await ana.ver('Alguien borró la sala.');
+  await lupe.boton('Borrar la sala nueva').click(); await lupe.ver('No se puede recuperar.'); await lupe.boton('Sí, borrarla').click(); await lupe.getByText('Tus salas').waitFor({ state: 'detached' }); assert.equal(await hay(una), 0);
+});
+
 await caso('primera vez: la explicación sale una sola vez y la carta espera a que termine', async () => {
   const lupe = await celular('Lupe', { primeraVez: true }), ana = await celular('Ana', { tam: 'chico', primeraVez: true });
   const codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click();

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
+import { EnlaceBorrar } from '../piezas/BorrarSala';
 import { Hoja } from '../piezas/Hoja';
 import { Cara } from '../piezas/Persona';
 import { Qr } from '../piezas/Qr';
@@ -67,6 +68,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
           ? <button type="button" className="boton verde" disabled={ocupado || jugadores.length < 2} onClick={() => hacer('empezar')}>{jugadores.length < 2 ? T.faltaAlguien : ocupado ? T.repartiendo : T.repartir}</button>
           : <p className="centrado"><strong>{T.esperaA(creador?.nombre ?? '')}</strong></p>}
         <button type="button" className="enlace" onClick={async () => { if (await hacer('salir')) alSalir(); }}>{T.salirSala}</button>
+        <EnlaceBorrar id={sala.id} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
       </div>
       {qr && <Hoja titulo={sala.codigo} alCerrar={() => setQr(false)}><Qr texto={enlaceSala(sala.codigo)} titulo={T.verQr} /><p className="centrado">{T.qrSub}</p></Hoja>}
     </main>

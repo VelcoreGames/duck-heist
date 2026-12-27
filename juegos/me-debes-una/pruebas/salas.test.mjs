@@ -1,7 +1,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { levantarBase, partida } from './base.mjs';
+import { ORDEN, levantarBase, partida } from './base.mjs';
 
 const CARTAS = JSON.parse(readFileSync(new URL('../src/cartas.json', import.meta.url), 'utf8'));
 const de = Object.fromEntries(CARTAS.map(c => [c.num, c]));
@@ -211,7 +211,7 @@ test('no hay acceso directo a tablas ni a funciones internas', async () => {
     } finally { c.release(); }
   }
   const publicas = (await db.sql(`select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and proname like 'mdu\\_%' order by 1`)).map(r => r.proname);
-  assert.deepEqual(publicas, ['mdu_confirmar', 'mdu_crear_sala', 'mdu_cumplir', 'mdu_empezar', 'mdu_estado', 'mdu_lanzar', 'mdu_mis_salas', 'mdu_picantes', 'mdu_responder', 'mdu_revancha', 'mdu_sacar', 'mdu_salir', 'mdu_unirse']);
+  assert.deepEqual(publicas, ['mdu_borrar', 'mdu_confirmar', 'mdu_crear_sala', 'mdu_cumplir', 'mdu_empezar', 'mdu_estado', 'mdu_lanzar', 'mdu_mis_salas', 'mdu_picantes', 'mdu_responder', 'mdu_revancha', 'mdu_sacar', 'mdu_salir', 'mdu_unirse']);
   const abiertas = await db.sql(`select n.nspname||'.'||p.proname f, r.rol from pg_proc p join pg_namespace n on n.oid=p.pronamespace, (values('anon'),('authenticated')) r(rol)
     where p.proname like 'mdu\\_%' and has_function_privilege(r.rol,p.oid,'execute') order by 1,2`);
   assert.ok(!abiertas.some(a => a.rol === 'anon'));
@@ -248,6 +248,39 @@ test('sala de espera: salir, sacar y pasar el mando', async () => {
   assert.equal((await unir(a, codigo, 'Lupe')).ok, true, 'quien salió antes de empezar puede volver');
   await a.llamar('salir', { p_sala: sala }); await b.llamar('salir', { p_sala: sala });
   assert.equal((await db.sql('select count(*)::int n from public.mdu_salas where id=$1', [sala]))[0].n, 0);
+});
+
+test('cualquiera de la sala la borra, y se borra para todos', async () => {
+  const j = await partida(db, { modo: 'amigos', nombres: ['Lupe', 'Ana', 'Beto'] }), otra = await partida(db);
+  const [a, b, c] = j.gente, x = await db.persona();
+  await j.lanzar(a, b);
+  assert.equal((await x.llamar('borrar', { p_sala: j.sala })).code, 'no_estas', 'quien no está no puede');
+  await c.llamar('salir', { p_sala: j.sala });
+  assert.equal((await c.llamar('borrar', { p_sala: j.sala })).code, 'no_estas', 'quien ya se salió no puede');
+  assert.equal((await a.estado()).ok, true);
+  assert.deepEqual(await b.llamar('borrar', { p_sala: j.sala }), { ok: true }, 'no hace falta haberla creado');
+  for (const t of ['salas where id', 'jugadores where sala_id', 'manos where sala_id', 'jugadas where sala_id']) assert.equal((await db.sql(`select count(*)::int n from public.mdu_${t}=$1`, [j.sala]))[0].n, 0, t);
+  assert.equal((await a.estado()).code, 'sala_borrada', 'a los demás se les dice qué pasó');
+  assert.deepEqual((await a.llamar('mis_salas')).salas, []);
+  assert.equal((await unir(x, j.codigo, 'Dani')).code, 'codigo_no_existe');
+  assert.deepEqual(await a.llamar('borrar', { p_sala: j.sala }), { ok: true }, 'si alguien se adelantó, no es error');
+  assert.equal((await otra.gente[0].estado()).ok, true, 'las demás salas siguen');
+  assert.equal((await db.sql('select count(*)::int n from auth.users where id=any($1)', [[a.id, b.id, c.id]]))[0].n, 3, 'no borra a las personas');
+});
+
+test('se borra también una sala sin empezar, una terminada y la revancha', async () => {
+  const [a, b] = [await db.persona(), await db.persona()], s = await crear(a);
+  await unir(b, s.codigo, 'Ana');
+  assert.equal((await b.llamar('borrar', { p_sala: s.sala })).ok, true);
+  assert.equal((await a.llamar('estado', { p_sala: s.sala, p_rev: null })).code, 'sala_borrada');
+  const j = await partida(db), [c, d] = j.gente;
+  await db.sql(`update public.mdu_salas set termina_en=now()-interval '1 second' where id=$1`, [j.sala]);
+  const r = await c.llamar('revancha', { p_sala: j.sala });
+  assert.equal((await c.llamar('borrar', { p_sala: r.sala })).ok, true);
+  const r2 = await d.llamar('revancha', { p_sala: j.sala });
+  assert.ok(r2.ok && r2.sala !== r.sala, 'borrar la revancha deja hacer otra');
+  assert.equal((await d.llamar('borrar', { p_sala: j.sala })).ok, true);
+  assert.equal((await d.llamar('estado', { p_sala: r2.sala, p_rev: null })).ok, true, 'borrar la terminada no borra la revancha');
 });
 
 test('en amigos se puede llegar tarde y recibir cartas', async () => {
@@ -306,8 +339,8 @@ test('si Supabase no deja borrar invitados viejos, igual se pueden crear salas',
   finally { await db.sql('grant delete on auth.users to dueno'); }
 });
 
-test('la migración se puede aplicar dos veces sin perder nada', async () => {
+test('las migraciones se pueden aplicar dos veces sin perder nada', async () => {
   const j = await partida(db);
-  await db.pool.query(readFileSync(new URL('../../../supabase/migrations/20261226_me_debes_una.sql', import.meta.url), 'utf8'));
+  for (const f of ORDEN.filter(f => f.includes('me_debes_una'))) await db.pool.query(readFileSync(new URL(`../../../supabase/migrations/${f}`, import.meta.url), 'utf8'));
   assert.equal((await j.gente[0].estado()).mano.length, 6);
 });

@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { BorrarSala } from '../piezas/BorrarSala';
 import { Carta } from '../piezas/Carta';
 import { Instalar } from '../piezas/Instalar';
 import { codigoDe, llamar } from '../nube';
@@ -10,15 +11,16 @@ const NOMBRE = 'mdu_nombre';
 export const nombreGuardado = () => { try { return localStorage.getItem(NOMBRE) ?? ''; } catch { return ''; } };
 export const guardarNombre = (n: string) => { try { localStorage.setItem(NOMBRE, n.trim()); } catch { /* opcional */ } };
 
-export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodigo }: {
+export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodigo, alBorrar }: {
   codigoInicial: string; salas: ResumenSala[]; aviso: string;
-  entrarA: (id: string, codigo: string) => void; crear: () => void; otroCodigo: () => void;
+  entrarA: (id: string, codigo: string) => void; crear: () => void; otroCodigo: () => void; alBorrar: () => void;
 }) {
   const invitado = codigoInicial.length === 5;
   const [codigo, setCodigo] = useState(codigoInicial);
   const [nombre, setNombre] = useState(nombreGuardado);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const [borrar, setBorrar] = useState<ResumenSala | null>(null);
 
   const entrar = async (e: FormEvent) => {
     e.preventDefault();
@@ -49,12 +51,17 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
           <section className="mis-salas" aria-label={T.tusSalas}>
             <h2>{T.tusSalas}</h2>
             {salas.map(s => (
-              <button key={s.id} type="button" className="fila-sala" onClick={() => entrarA(s.id, s.codigo)}>
-                <span className="fila-sala-con">{s.con.length ? s.con.join(', ') : T.salaSola}</span>
-                {s.porResponder > 0 && s.estado === 'jugando'
-                  ? <span className="pastilla">{T.porResponder(s.porResponder)}</span>
-                  : <span className="suave">{s.estado === 'espera' ? T.esperando : s.estado === 'terminada' ? T.terminada : T.quedan(tiempoRestante(s.termina, Date.now()))}</span>}
-              </button>
+              <div key={s.id} className="fila-sala-y-borrar">
+                <button type="button" className="fila-sala" onClick={() => entrarA(s.id, s.codigo)}>
+                  <span className="fila-sala-con">{s.con.length ? s.con.join(', ') : T.salaSola}</span>
+                  {s.porResponder > 0 && s.estado === 'jugando'
+                    ? <span className="pastilla">{T.porResponder(s.porResponder)}</span>
+                    : <span className="suave">{s.estado === 'espera' ? T.esperando : s.estado === 'terminada' ? T.terminada : T.quedan(tiempoRestante(s.termina, Date.now()))}</span>}
+                </button>
+                <button type="button" className="equis" aria-label={T.borrarEsta(s.con)} onClick={() => setBorrar(s)}>
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>
+                </button>
+              </div>
             ))}
           </section>
         )}
@@ -76,6 +83,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
         </form>
         <Instalar />
       </div>
+      {borrar && <BorrarSala id={borrar.id} con={borrar.con} alBorrar={() => { setBorrar(null); alBorrar(); }} alCerrar={() => setBorrar(null)} />}
     </main>
   );
 }

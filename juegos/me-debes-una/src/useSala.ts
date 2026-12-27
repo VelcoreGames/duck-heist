@@ -25,7 +25,7 @@ export function useSala(salaId: string) {
       } catch (e) {
         if (!vivo) return;
         const c = codigoDe(e);
-        if (c === 'no_estas' || c === 'sin_sesion') { vivo = false; setFuera(c); return; }
+        if (c === 'no_estas' || c === 'sala_borrada' || c === 'sin_sesion') { vivo = false; setFuera(c); return; }
         fallas++; setConectado(false);
       }
     };
