@@ -1,37 +1,125 @@
-<!doctype html>
-<html lang="es-MX">
-  <head>
-    <script>addEventListener('error',function(e){var t=e.target;if(!t||!(t.tagName==='SCRIPT'||t.tagName==='LINK'))return;try{if(sessionStorage.getItem('vg_asset_reload'))return;sessionStorage.setItem('vg_asset_reload','1')}catch(_){return}location.replace(location.pathname+'?v='+Date.now()+location.hash)},true);addEventListener('load',function(){try{sessionStorage.removeItem('vg_asset_reload')}catch(_){}})</script>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Página no encontrada · Velcore Games</title>
-    <meta name="description" content="Esta dirección no existe. Vuelve a Velcore Games." />
-    <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#071216" />
-    <link rel="icon" type="image/png" href="/media/favicon.png" />
-    <link rel="apple-touch-icon" href="/media/favicon.png" />
-    <meta property="og:type" content="website" />
-    <meta property="og:locale" content="es_MX" />
-    <meta property="og:site_name" content="Velcore Games" />
-    <meta property="og:title" content="Página no encontrada · Velcore Games" />
-    <meta property="og:description" content="Esta dirección no existe. Vuelve a Velcore Games." />
-    <meta property="og:url" content="https://velcoregames.com/" />
-    <meta property="og:image" content="https://velcoregames.com/media/og-velcoregames-v4.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta name="twitter:card" content="summary_large_image" />
-    
-    
-    <style>
-      * { margin: 0; padding: 0; box-sizing: border-box; }
-      body { background: #0F172A; overflow: hidden; }
-      @font-face { font-family: 'PixelFont'; src: local('Courier New'); }
-    </style>
+<!DOCTYPE html>
+<html lang="es" data-lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Este piso no existe · Velcore Games</title>
+<meta name="description" content="La dirección que abriste no existe. Regresa a Velcore Games.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#17122e">
+<link rel="icon" type="image/png" href="/media/favicon.png">
+<link rel="apple-touch-icon" href="/media/favicon.png">
+<link rel="preload" as="font" type="font/woff2" href="/media/fuentes/sora-latin-800-normal.woff2" crossorigin>
+<script>try{if(localStorage.getItem('velcore-lang')==='en'){document.documentElement.dataset.lang='en';document.documentElement.lang='en'}}catch(e){}</script>
+<style>
+@font-face{font-family:"Sora";font-weight:600;font-display:swap;src:url("/media/fuentes/sora-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Sora";font-weight:700;font-display:swap;src:url("/media/fuentes/sora-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Sora";font-weight:800;font-display:swap;src:url("/media/fuentes/sora-latin-800-normal.woff2") format("woff2")}
+@font-face{font-family:"Roboto";font-weight:400;font-display:swap;src:url("/media/fuentes/roboto-latin-400-normal.woff2") format("woff2")}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;color:#fff;font:400 1.0625rem/1.6 "Roboto",system-ui,Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1{margin:0;font-family:"Sora",system-ui,Arial,sans-serif;font-weight:800;line-height:1.02;letter-spacing:-.04em;word-spacing:.07em;text-wrap:balance}
+p{margin:0}
+a{color:inherit}
+canvas{display:block;width:100%}
+.caja{width:min(100% - clamp(36px,8vw,120px),1240px);margin-inline:auto}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid #00a8ff;outline-offset:3px;border-radius:6px}
+html:not([data-lang="en"]) body [lang="en"],html[data-lang="en"] body [lang="es"]{display:none!important}
+.barra{display:flex;align-items:center;justify-content:space-between;gap:16px;height:72px;flex:none}
+.marca{display:flex;align-items:center;gap:10px;text-decoration:none}
+.marca .logo{display:block;width:106px;aspect-ratio:2358/915;background:currentColor;-webkit-mask:url("/media/velcore-logo.svg") left center/contain no-repeat;mask:url("/media/velcore-logo.svg") left center/contain no-repeat}
+.marca .games{padding:5px 8px;border-radius:7px;background:linear-gradient(90deg,#1e3dff,#00a8ff 33%,#8b5cf6 66%,#d946ef);font:700 .78rem/1 "Sora",Arial,sans-serif}
+.idioma{display:flex;padding:3px;border-radius:11px;background:rgba(255,255,255,.1)}
+.idioma button{border:0;background:none;min-width:36px;padding:9px 8px;border-radius:8px;font:600 .82rem/1 "Sora",Arial,sans-serif;color:#d6cff0;cursor:pointer}
+.idioma button[aria-pressed="true"]{background:#fff;color:#17122e}
+.btn{--b:#1e3dff;--h:#1127b8;--t:#fff;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:12px 24px;border:0;border-radius:14px;background:var(--b);color:var(--t);font:700 1.02rem/1.15 "Sora",Arial,sans-serif;letter-spacing:-.015em;text-decoration:none;box-shadow:0 6px 0 var(--h);translate:0 0;transition:translate .12s,box-shadow .12s,filter .2s}
+.btn:hover{filter:brightness(1.08);translate:0 -2px;box-shadow:0 8px 0 var(--h)}
+.btn:active{translate:0 6px;box-shadow:0 0 0 var(--h)}
+.btn.hueso{--b:#fff;--h:#aeb8e6;--t:#0a1b5e}
+.acciones{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
+@media (max-width:620px){.marca .logo{width:92px}.acciones .btn{flex:1 1 100%}}
 
-    <script type="module" crossorigin src="/assets/index-BThlcW84.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Cy1cldJj.css">
-  </head>
-  <body>
-    <div id="root"></div>
-  </body>
+/* 404: el pollito se perdió en un piso a oscuras. Su lámpara sigue al mouse o al dedo. */
+body{background:#17122e}
+main{flex:1;display:flex;flex-direction:column}
+.texto{padding-block:clamp(20px,5vh,64px) clamp(28px,5vh,56px)}
+h1{font-size:clamp(2.6rem,7vw,5.6rem)}
+.texto p{margin-top:18px;font-size:clamp(1.08rem,1.5vw,1.25rem);max-width:46ch;color:#cbc4e8}
+.piso{position:relative;flex:1 1 0;min-height:clamp(250px,38vh,460px);border-top:6px solid #0c0919;background:#0c0919;overflow:hidden}
+.piso canvas{position:absolute;inset:0;height:100%;image-rendering:pixelated;touch-action:pan-y}
+.escalera{position:absolute;right:clamp(18px,8vw,120px);bottom:30px;width:112px;height:112px;border-radius:12px;text-decoration:none}
+.escalera span{position:absolute;left:50%;bottom:calc(100% + 2px);translate:-50% 0;padding:7px 12px;border-radius:10px;border:3px solid #17122e;background:#2a2450;font:600 .92rem/1.2 "Sora",Arial,sans-serif;white-space:nowrap}
+.escalera:hover span{background:#ffd45e;color:#2b1d2e}
+</style>
+</head>
+<body>
+<header class="caja barra">
+  <a class="marca" href="/" aria-label="Velcore Games"><span class="logo"></span><span class="games">Games</span></a>
+  <div class="idioma" role="group" aria-label="Idioma / Language"><button type="button" data-setlang="es" aria-pressed="true">ES</button><button type="button" data-setlang="en" aria-pressed="false">EN</button></div>
+</header>
+<main>
+  <div class="caja texto">
+    <h1><span lang="es">Este piso no existe.</span><span lang="en">This floor doesn’t exist.</span></h1>
+    <p><span lang="es">La dirección que abriste no lleva a ningún lado. Sigue las migajas hasta la escalera para volver al inicio.</span><span lang="en">The address you opened doesn’t lead anywhere. Follow the crumbs to the stairs to get back to the home page.</span></p>
+    <div class="acciones">
+      <a class="btn" href="/"><span lang="es">Volver al inicio</span><span lang="en">Back to home</span></a>
+      <a class="btn hueso" data-jugar href="/duck-heist"><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
+    </div>
+  </div>
+  <div class="piso"><canvas id="c" aria-hidden="true"></canvas><a class="escalera" href="/"><span><span lang="es" style="all:unset">Al inicio</span><span lang="en" style="all:unset">Home</span></span></a></div>
+</main>
+<script>
+(() => {
+  const root = document.documentElement;
+  const QUIETO = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function setLang(l){
+    root.dataset.lang = l; root.lang = l; try { localStorage.setItem('velcore-lang', l); } catch(e){}
+    document.querySelectorAll('[data-setlang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setlang === l)));
+    document.querySelectorAll('[data-wa-es]').forEach(a => { a.href = 'https://wa.me/5213347216023?text=' + encodeURIComponent(l === 'en' ? a.dataset.waEn : a.dataset.waEs); });
+  }
+  document.querySelectorAll('[data-setlang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.setlang)));
+  setLang(root.dataset.lang === 'en' ? 'en' : 'es');
+
+  try { if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) document.querySelector('[data-jugar]').href = '/duck-heist-movil'; } catch(e){}
+  const cv = document.getElementById('c'), c = cv.getContext('2d'), esc = document.querySelector('.escalera');
+  const carga = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = '/media/pixel/' + s; });
+  // El arte es un adorno: si no carga, el texto y los botones siguen funcionando.
+  Promise.all([fetch('/media/pixel/arte.json').then(r => r.json()), carga('atlas.webp'), carga('piso-5.webp')]).then(([A, atlas, piso]) => {
+    const C = A.cell, S = 3, p = { x:0, y:0, ox:0, oy:0, izq:false, camina:false, listo:false }; let W = 0, H = 0, t = 0, ultimo = 0, id = 0, quieto = 9, migas = [];
+    const celda = (n, x, y, s, esp) => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(esp ? -s : s, s); c.drawImage(atlas, n % A.cols * C, (n / A.cols | 0) * C, C, C, -C / 2, 2 - C, C, C); c.restore(); };
+    const techo = () => 32 * S + 24, meta = () => { const r = cv.getBoundingClientRect(), e = esc.getBoundingClientRect(); return [e.left - r.left + e.width / 2, e.bottom - r.top - 4]; };
+    function mide(){
+      const r = cv.getBoundingClientRect(), D = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; cv.width = Math.round(W * D); cv.height = Math.round(H * D); c.setTransform(D, 0, 0, D, 0, 0);
+      const [ex, ey] = meta(); if (!p.listo) { p.listo = true; p.x = p.ox = Math.max(48, W * .16); p.y = p.oy = H * .72; }
+      const n = Math.max(3, Math.min(9, Math.round(W / 150))); migas = [...Array(n)].map((_, i) => { const f = (i + 1) / (n + 1); return { x:W * .16 + (ex - W * .16) * f, y:Math.max(techo() + 8, Math.min(H - 14, H * .72 + (ey - H * .72) * f + Math.sin(i * 1.9) * 26)), on:true }; });
+      pide();
+    }
+    function pinta(dt){
+      c.imageSmoothingEnabled = false; const an = piso.naturalWidth * S;
+      for (let y = 0, k = 0; y < H; k++) { const sy = k ? 32 : 0, sh = piso.naturalHeight - sy; for (let x = -(an - W % an) / 2 - an; x < W; x += an) c.drawImage(piso, 0, sy, piso.naturalWidth, sh, Math.round(x), y, an, sh * S); y += sh * S; }
+      const [ex, ey] = meta(); celda(A.props.stairs, ex, ey, S);
+      migas.forEach((m, i) => { if (m.on) { celda(A.items.crumb, m.x, m.y + Math.sin(t * 3 + i) * 2, 1.7); if (Math.hypot(m.x - p.x, m.y - p.y) < 26) m.on = false; } });
+      const dx = p.ox - p.x, dy = p.oy - p.y, d = Math.hypot(dx, dy); p.camina = d > 5 && dt > 0;
+      if (p.camina) { const v = Math.min(d, (quieto > 5 ? 90 : 230) * dt); p.x += dx / d * v; p.y += dy / d * v; if (Math.abs(dx) > 3) p.izq = dx < 0; }
+      c.globalAlpha = .3; c.fillStyle = '#0b0f1a'; c.beginPath(); c.ellipse(p.x, p.y, 24, 7, 0, 0, 7); c.fill(); c.globalAlpha = 1;
+      const w = A.duck.right.walk; celda(p.camina ? w[1 + Math.floor(t * 11) % 4] : t % 3.4 < .13 ? A.duck.right.blink : w[0], p.x, p.y, 2.2, p.izq);
+      const R = 210 + Math.sin(t * 2.3) * 6, g = c.createRadialGradient(p.x, p.y - 26, 24, p.x, p.y - 26, R); g.addColorStop(0, 'rgba(12,9,25,0)'); g.addColorStop(.55, 'rgba(12,9,25,.45)'); g.addColorStop(1, 'rgba(12,9,25,.9)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+      const l = c.createRadialGradient(ex, ey - 50, 8, ex, ey - 50, 130); l.addColorStop(0, 'rgba(255,212,94,.30)'); l.addColorStop(1, 'rgba(255,212,94,0)'); c.fillStyle = l; c.fillRect(ex - 140, ey - 190, 280, 280); c.save(); c.globalAlpha = .9; celda(A.props.stairs, ex, ey, S); c.restore();
+    }
+    function ciclo(ts){
+      const dt = Math.min(.05, (ts - ultimo) / 1000 || 0); ultimo = ts; t += dt; quieto += dt; id = 0;
+      if (!QUIETO && quieto > 5) { const [ex, ey] = meta(), m = migas.find(q => q.on); if (m) { p.ox = m.x; p.oy = m.y; } else { p.ox = ex - 84; p.oy = Math.min(H - 12, ey); } }
+      pinta(dt); if ((!QUIETO || p.camina) && !document.hidden) id = requestAnimationFrame(ciclo);
+    }
+    function pide(){ if (!id) id = requestAnimationFrame(ts => { ultimo = ts; ciclo(ts); }); }
+    const ve = e => { const r = cv.getBoundingClientRect(); quieto = 0; p.ox = Math.max(24, Math.min(W - 24, e.clientX - r.left)); p.oy = Math.max(techo(), Math.min(H - 8, e.clientY - r.top)); pide(); };
+    cv.addEventListener('pointermove', ve); cv.addEventListener('pointerdown', ve);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pide(); });
+    new ResizeObserver(mide).observe(cv);
+  }).catch(() => {});
+})();
+</script>
+</body>
 </html>

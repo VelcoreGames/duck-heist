@@ -20,21 +20,15 @@ const routes=[
     description:'Juega Duck Heist en tu celular: el mismo atraco con sticks y botones táctiles, puntería asistida y disparo automático.',
     image:'/media/og-velcoregames-v4.jpg',
   },
-  {
-    slug:'eca',
-    title:'ECA · Velcore Games',
-    description:'El siguiente universo de Velcore Games. Próximamente.',
-    image:'/media/og-velcoregames-v4.jpg',
-  },
 ];
 
 const esc=v=>String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-function withMeta(html,{title,description,url,image,noindex=false}){
+function withMeta(html,{title,description,url,image}){
   const tags=[
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
-    noindex?'<meta name="robots" content="noindex" />':`<link rel="canonical" href="${url}" />`,
-    '<meta name="theme-color" content="#071216" />',
+    `<link rel="canonical" href="${url}" />`,
+    '<meta name="theme-color" content="#17122e" />',
     '<link rel="icon" type="image/png" href="/media/favicon.png" />',
     '<link rel="apple-touch-icon" href="/media/favicon.png" />',
     '<meta property="og:type" content="website" />',
@@ -69,16 +63,10 @@ for(const route of routes){
   await writeFile(join(dir,'index.html'),withMeta(game,{...route,url:`${SITE}/${route.slug}`}),'utf8');
 }
 
-// Useful fallback on static hosting: unknown paths can still render the router.
-await writeFile(join(dist,'404.html'),withMeta(game,{
-  title:'Página no encontrada · Velcore Games',
-  description:'Esta dirección no existe. Vuelve a Velcore Games.',
-  url:`${SITE}/`,image:'/media/og-velcoregames-v4.jpg',noindex:true,
-}),'utf8');
-
 // Sitio de Velcore Games (página principal de velcoregames.com).
 // Todo lo que está en sitio/ se copia a la raíz del build y reemplaza la portada "/".
-// Las rutas del juego (/duck-heist, /duck-heist-movil, /eca) ya se generaron arriba y no se tocan.
+// Ahí también viven /eca (sitio/eca/) y la página de "no encontrada" (sitio/404.html).
+// Las rutas del juego (/duck-heist, /duck-heist-movil) ya se generaron arriba y no se tocan.
 const site='sitio';
 let hasSite=true;
 try{await access(join(site,'index.html'));}catch{hasSite=false;}
@@ -96,7 +84,7 @@ if(hasSite){
 const manifest={
   generatedAt:new Date().toISOString(),
   home:hasSite?'sitio':'game-portal',
-  routes:['/',...routes.map(route=>`/${route.slug}`)],
+  routes:['/',...routes.map(route=>`/${route.slug}`),...(hasSite?['/eca']:[])],
 };
 await writeFile(join(dist,'routes.json'),JSON.stringify(manifest,null,2)+'\n','utf8');
 

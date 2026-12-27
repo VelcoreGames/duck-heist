@@ -63,7 +63,7 @@ with sync_playwright() as p:
     exe = '/usr/bin/google-chrome' if os.path.exists('/usr/bin/google-chrome') else None
     b = p.chromium.launch(executable_path=exe, args=['--no-sandbox'])
     pg = b.new_page(viewport={'width': 1600, 'height': 900})
-    pg.goto('http://127.0.0.1:5199/eca', wait_until='load')
+    pg.goto('http://127.0.0.1:5199/', wait_until='load')
     r = pg.evaluate(JS)
     b.close()
 OUT.mkdir(parents=True, exist_ok=True)

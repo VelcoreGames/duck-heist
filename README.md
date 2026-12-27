@@ -11,7 +11,8 @@ Este repositorio publica **todo velcoregames.com**: la página de Velcore Games 
 | `velcoregames.com/` | Página de Velcore Games (estudio, juegos, contacto) | `sitio/` |
 | `velcoregames.com/duck-heist` | El juego Duck Heist | `src/` |
 | `velcoregames.com/duck-heist-movil` | Duck Heist Móvil, el mismo juego con controles táctiles | `src/RouteApp.tsx` |
-| `velcoregames.com/eca` | Página "en desarrollo" de ECA | `src/RouteApp.tsx` |
+| `velcoregames.com/eca` | Página de ECA (próximamente) | `sitio/eca/index.html` |
+| Direcciones que no existen | Página 404 del pollito perdido | `sitio/404.html` |
 | `velcoregames.com/me-debes-una` | El juego de cartas Me Debes Una (web y APK para Android) | `juegos/me-debes-una/` |
 
 `scripts/build-routes.mjs` arma el resultado: primero genera las rutas del juego y después copia todo `sitio/` a la raíz, de modo que la portada `/` es la página de Velcore Games.
@@ -21,6 +22,8 @@ Este repositorio publica **todo velcoregames.com**: la página de Velcore Games 
 ```
 sitio/
   index.html      Página completa: HTML, CSS y JavaScript en un solo archivo
+  eca/index.html  Página de ECA
+  404.html        Página para direcciones que no existen (la activa ErrorDocument en public/.htaccess)
   media/          Logos, cartas, video de partida, favicon e imagen para redes
   media/pixel/    Arte real del juego (pollito, enemigos, jefes, armas y pisos). Lo genera tools/sitio_sprites.py
   media/fuentes/  Sora, Roboto y Lilita One (alojadas aquí, sin Google Fonts)

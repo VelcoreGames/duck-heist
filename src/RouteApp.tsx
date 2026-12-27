@@ -8,20 +8,7 @@ function normalizePath(pathname:string){
   return clean.toLowerCase();
 }
 
-function ComingSoon({title}:{title:string}){
-  return (
-    <main className="vg-page vg-coming">
-      <a className="vg-back" href="/">Volver a Velcore Games</a>
-      <section className="vg-coming-card">
-        <div className="vg-kicker">PRÓXIMAMENTE</div>
-        <h1>{title}</h1>
-        <p>Es lo siguiente que estamos construyendo en Velcore Games. Por ahora solo podemos decirte cómo se llama.</p>
-        <div className="vg-scan" aria-hidden="true" />
-      </section>
-    </main>
-  );
-}
-
+// En velcoregames.com /eca y la página de "no encontrada" salen de sitio/; esto solo se ve al desarrollar.
 function NotFound(){
   return (
     <main className="vg-page vg-coming">
@@ -46,10 +33,6 @@ export default function RouteApp(){
     // Mismo juego, mismo motor y misma cuenta; sólo cambian los controles.
     document.title='Duck Heist Móvil · Velcore Games';
     return <AccountGate><App mobile /></AccountGate>;
-  }
-  if(path==='/eca'){
-    document.title='ECA · Velcore Games';
-    return <ComingSoon title="ECA" />;
   }
   if(path==='/'){
     document.title='Velcore Games';
