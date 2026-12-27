@@ -310,7 +310,7 @@
 .mn-pieza:nth-child(7n+1){box-shadow:inset 5px 5px 0 var(--tinta),inset 0 -5px 0 var(--tinta)}
 .mn-pieza:nth-child(7n){box-shadow:inset -5px 5px 0 var(--tinta),inset 0 -5px 0 var(--tinta)}
 .mn-pieza>span{display:block;margin-bottom:16px}
-.mn-duda{font:400 46px/1 var(--letra);color:#a86a2c}
+.mn-duda{font:400 46px/1 var(--letra);color:#7a4312}
 .mn-pieza:hover{filter:brightness(1.06)}
 .mn-pieza[aria-pressed=true]{background:var(--papel);box-shadow:inset 0 0 0 5px var(--azulejo)}
 .mn[data-teclas] .mn-lienzo .mn-pieza:is(:focus,:focus-visible){outline-offset:-5px}
@@ -336,7 +336,8 @@
 [data-acomodo=compacto] .mn-ficha h2{font-size:25px}
 [data-acomodo=compacto] .mn-ficha p{margin-top:6px;font-size:var(--chico);line-height:1.28}
 [data-acomodo=compacto] .mn-rareza{margin-top:5px;padding:2px 8px 4px;font-size:17px}
-[data-acomodo=compacto] .mn-filtros{gap:9px}
+[data-acomodo=compacto] .mn-filtros{gap:9px;margin-left:auto}
+[data-acomodo=compacto] .mn-filtros~.mn-hueco{flex:none;width:0}
 [data-acomodo=compacto] .mn-filtros .mn-boton{flex:none;padding:0 11px 3px;font-size:19px}
 
 /* ---- carrera: el corcho */
@@ -422,7 +423,7 @@
 [data-acomodo=compacto] .mn-logro-pie{font-size:18px}
 
 /* ---- ajustes: la radio */
-.mn-radio{background:linear-gradient(#e8697a 0 10px,transparent 10px),linear-gradient(transparent calc(100% - 26px),#a02b40 0),#d1475a}
+.mn-radio{background:linear-gradient(#e8697a 0 10px,transparent 10px),linear-gradient(transparent calc(100% - 26px),#a02b40 0),#c2384d}
 .mn-radio .mn-pestanas{margin-left:18px;flex-wrap:nowrap}
 .mn-radio-dentro{flex:1;min-height:0;display:flex;align-items:center;gap:44px;margin-top:26px}
 .mn-ajustes{flex:1;align-self:stretch;min-height:0;display:flex;flex-direction:column;gap:20px;padding:3px}
@@ -446,7 +447,7 @@
 @keyframes mn-espera{50%{background:var(--oro-luz)}}
 .mn-teclado footer{grid-area:2/1/3/3;display:flex;align-items:center;gap:22px;color:var(--crema)}
 .mn-teclado footer p{flex:1;font-size:var(--txt)}
-[data-acomodo=compacto] .mn-radio{background:linear-gradient(#e8697a 0 6px,transparent 6px),linear-gradient(transparent calc(100% - 14px),#a02b40 0),#d1475a}
+[data-acomodo=compacto] .mn-radio{background:linear-gradient(#e8697a 0 6px,transparent 6px),linear-gradient(transparent calc(100% - 14px),#a02b40 0),#c2384d}
 [data-acomodo=compacto] .mn-radio .mn-pestanas{margin-left:8px;gap:8px}
 [data-acomodo=compacto] .mn-radio-dentro{gap:26px;margin-top:14px}
 [data-acomodo=compacto] .mn-ajustes{gap:12px}

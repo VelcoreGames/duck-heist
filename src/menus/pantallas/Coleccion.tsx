@@ -48,7 +48,7 @@ export default function Coleccion() {
     <Boton id="orden" aria-label={`Orden: ${ORDEN[e.collectionSort]}. Cambiar`} onClick={() => { cycleCollectionSort(e); playUiSelect(); repinta(); }}>Orden: {ORDEN[e.collectionSort]}</Boton>
   </div>;
   return <div className="mn-capa mn-coleccion" data-capa tabIndex={-1}><div className="mn-marco">
-    <Cabeza titulo="Colección" nota={amplio ? `Llevas ${total} de ${CATALOG.length} cosas descubiertas.` : `${total} de ${CATALOG.length}`} medio={amplio ? undefined : <><span className="mn-hueco" />{filtros}</>} />
+    <Cabeza titulo="Colección" nota={amplio ? `Llevas ${total} de ${CATALOG.length} cosas descubiertas.` : `${total} de ${CATALOG.length}`} medio={amplio ? undefined : filtros} />
     <Pestanas nombre="Qué ver" activa={e.collectionTab} lista={COLLECTION_TABS.map(t => ({ id: t.id, nombre: TITULO[t.id] }))}
       alCambiar={id => { collectionTab(e, COLLECTION_TABS.findIndex(t => t.id === id)); playUiMove(); repinta(); }} />
     <div className="mn-vitrina-y-ficha">

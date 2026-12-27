@@ -1674,7 +1674,7 @@ export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, fra
     case 'rubber_duck': {
       ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(bx - 3, by + 3, 7, 2);
       rect(ctx, bx - 3, by - 2, 7, 5, '#f9e547'); rect(ctx, bx + 2, by - 1, 4, 2, '#e67e22');
-      px(ctx, bx - 1, by - 1, '#0a0a0a', 1); px(ctx, bx, by + 1, bodyLight, 1);
+      px(ctx, bx - 1, by - 1, '#0a0a0a', 1); px(ctx, bx, by + 1, '#fff3a6', 1);
       break;
     }
     case 'feather': {

@@ -86,6 +86,23 @@ function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): 
   }
   return mal;
 }
+/** Palabras que ya no se usan en los menús (sección 5 del diseño). */
+const RETIRADAS = /\b(runs?|meta|intentos?|sinergias?|contratos?|protocolo|operaci[oó]n|dossier|expediente de|reciclar \(|seeds?|semilla|stats|buffs?|hitbox|legacy|clic izq)\b/i;
+const tono = (c: string) => { const n = (c.match(/[\d.]+/g) ?? []).map(Number); return c.startsWith('color(') ? [n[0] * 255, n[1] * 255, n[2] * 255, n[3] ?? 1] : [n[0], n[1], n[2], n[3] ?? 1]; };
+const luz = (c: number[]) => { const [r, g, b] = c.map(v => { const x = v / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
+/** Textos con contraste menor a 4.5 a 1 sobre su propio fondo. Si detrás solo hay un dibujo, no se puede medir y se salta. */
+function pocoContraste(capa: HTMLElement): string[] {
+  const mal: string[] = [];
+  for (const el of capa.querySelectorAll<HTMLElement>('*')) {
+    if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()) || !el.getClientRects().length) continue;
+    const letra = tono(getComputedStyle(el).color); let fondo: number[] | null = null;
+    for (let x: HTMLElement | null = el; x && !fondo; x = x.parentElement) { const c = getComputedStyle(x), f = tono(c.backgroundColor); if (f[3] > .95) fondo = f; else if (c.backgroundImage !== 'none') break; if (x === capa) break; }
+    if (!fondo) continue;
+    const mezcla = letra.slice(0, 3).map((v, i) => v * letra[3] + fondo![i] * (1 - letra[3])), [a, b] = [luz(mezcla), luz(fondo.slice(0, 3))].sort((p, q) => q - p), c = (a + .05) / (b + .05);
+    if (c < 4.5) mal.push(`${el.textContent!.trim().slice(0, 24)} (${c.toFixed(1)})`);
+  }
+  return mal;
+}
 /** Botones a los que no se llega con flechas desde donde abre la pantalla. */
 function sinLlegar(mando: Mando, pinta: () => void): string[] {
   const id = (el: HTMLElement | null) => el?.dataset.id ?? '', inicio = id(mando.foco.actual());
@@ -127,6 +144,9 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
         await new Promise(r => requestAnimationFrame(r));
         for (const an of caja.getAnimations({ subtree: true })) if (an.effect?.getComputedTiming().iterations !== Infinity) an.finish();
         anota('acomodo', problemas(caja.querySelector<HTMLElement>('.mn')!, m, movil, mando));
+        const capa = mando.foco.capa(), palabra = capa?.textContent?.match(RETIRADAS)?.[0];
+        anota('palabras', palabra ? [palabra] : []);
+        anota('contraste', capa ? pocoContraste(capa) : []);
         const peligro = mando.foco.actual()?.classList.contains('es-peligro');
         anota('al abrir', peligro ? ['empieza en el botón peligroso'] : []);
         if (!esc.nombre.startsWith('colección') || esc.nombre.endsWith('items') === false || !movil) anota('flechas', sinLlegar(mando, pinta));

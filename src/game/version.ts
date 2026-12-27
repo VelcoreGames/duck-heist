@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.5.8';
+export const GAME_VERSION = '0.0.2.6.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -60,3 +60,8 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           vertical, y en celular el canvas siempre escala igual en ambos ejes (también en pantalla completa).
 // v0.0.2.5.8: Continuar un atraco guardado en otra pantalla (otro ancho de sala) ya no deja la parte derecha
 //           bloqueada: las salas se adaptan al ancho actual y se mueve lo que hay dentro.
+// v0.0.2.6.0: menús nuevos en PC y celular: el menú es la guarida de la banda y cada cosa del cuarto abre algo (mesa del
+//           plano, horno de mejoras, armario, vitrina, corcho de carrera, radio de ajustes, trampilla del atraco sin fin);
+//           plan, pausa, mapa, cambios y recompensas rediseñados y un ticket al terminar. Se manejan completos con teclado,
+//           control, ratón o dedos. "Guardar y salir" cuando el atraco está guardado, nombres de teclas correctos en
+//           Controles y proyectil del pato de hule corregido. Guardados, precios y dificultad quedan igual.

@@ -52,6 +52,29 @@ Reglas para editarla (personas e IAs):
 
 No cambies las direcciones `/duck-heist`, `/duck-heist-movil` ni `/eca`: las cuentas de los jugadores (Supabase) solo funcionan en `https://velcoregames.com` y el correo de verificación regresa a `https://velcoregames.com/duck-heist`.
 
+## Menús del juego (`src/menus/`)
+
+El menú es la guarida de la banda: cada cosa del cuarto abre una pantalla. Son botones de verdad encima del lienzo, los mismos en PC y celular, con dos acomodos: amplio (desde 1000×600) y compacto (celulares y ventanas chicas).
+
+| Archivo | Qué hace |
+|---|---|
+| `Menus.tsx`, `estado.ts` | Eligen la pantalla según el estado del juego y la escalan a la ventana |
+| `pantallas/` | Una por archivo: guarida, plan, mejoras, armario, colección, carrera, ajustes, pausa, mapa, ticket… |
+| `mando.ts`, `foco.ts` | Teclado y control: mover la selección, aceptar, volver y cambiar de pestaña |
+| `acciones.ts` | Lo que hace cada botón, con las reglas del motor |
+| `nombres.ts`, `textos.ts` | Convierten los nombres y descripciones del motor (en mayúsculas) a texto normal |
+| `arte/` | Dibujos que genera `tools/menus_gen.py` a partir de `tools/menus_fuente/` |
+
+Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo (`acceso.css`).
+
+### Cómo se comprueban
+
+- `/duck-heist?auditoria=1`: comprobaciones del motor. El resultado queda en `window.duckHeistAudit`.
+- `/duck-heist?auditoria=1&menus=1`: además abre cada pantalla en seis tamaños y revisa que todo quepa, que nada se encime, que los botones de celular midan 44 px o más, que se llegue a cada botón con flechas, que Volver regrese a donde debe, el contraste del texto y que no aparezcan palabras retiradas. Tarda cerca de un minuto; `&medida=0` a `&medida=5` revisa un solo tamaño.
+- `node tools/menus_prueba.cjs <dirección> [partida_vieja.json]`: recorre los menús solo con teclado, solo con control, solo con ratón y solo con dedos. Con el segundo dato abre también una partida guardada con otra versión.
+
+Resultado de la v0.0.2.6.0: 632 comprobaciones del motor y 1,408 de los menús sin fallas, los cuatro recorridos completos, y una partida guardada con la v0.0.2.5.8 abre con sus monedas, aspecto y atraco a medias. Las comprobaciones del motor bajaron de 634 a 632 porque las que medían los menús viejos se cambiaron por las de `src/menus/revision.tsx`.
+
 ## Publicación
 
 - Hostinger despliega `main` automáticamente (Node.js 22, `npm run build`, salida `dist/`).
