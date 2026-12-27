@@ -55,4 +55,4 @@ npm run partida   # partidas completas con celulares simulados (necesita Playwri
 
 La llave (`me-debes-una.jks` y `llave.properties`) **nunca va en este repositorio**, que es público. Sin ella, quienes ya instalaron la app no pueden actualizarla. Su huella está en `public/.well-known/assetlinks.json`: si no coincide con la del APK, la app se abre con la barra del navegador.
 
-`herramientas/iconos.mjs` saca los iconos del sitio y de la app a partir de `publico/icono.svg`, y `herramientas/imagen-enlace.mjs` la imagen que sale al compartir el enlace.
+`herramientas/iconos.mjs` saca los iconos del sitio y de la app a partir de `publico/icono-v2.svg`, y `herramientas/imagen-enlace.mjs` la imagen que sale al compartir el enlace.
