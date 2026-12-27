@@ -51,7 +51,7 @@ export default function Mapa() {
           style={{ left: (r.gx - x0 + .5 + Math.min(0, v.x)) * cw - 3, top: (r.gy - y0 + .5 + Math.min(0, v.y)) * ch - 3, width: Math.abs(v.x) * cw + 6, height: Math.abs(v.y) * ch + 6 }} />)}
         {cuartos.map(({ id, r }) => <button key={id} type="button" data-id={'sala-' + id} data-principal={id === e.currentKey ? '' : undefined} data-aqui={id === e.currentKey || undefined}
           data-visitada={r.visited || undefined} aria-pressed={id === elegido} aria-label={`${id === e.currentKey ? 'Tu sala: ' : ''}${largo(e, id, r)}. ${r.visited ? '' : 'Sin visitar.'}`}
-          style={{ left: (r.gx - x0) * cw, top: (r.gy - y0) * ch, width: cw, height: ch, fontSize: letra }}
+          style={{ left: (r.gx - x0) * cw, top: (r.gy - y0) * ch, width: cw, height: ch, fontSize: Math.min(letra, (cw - (amplio ? 16 : 12)) / (.48 * Math.max(1, corto(e, id, r).length))) }}
           onClick={() => a.verSala(id)} onPointerEnter={ev => { if (ev.pointerType === 'mouse') a.verSala(id); }} onFocus={() => { if (mando.teclas) a.verSala(id); }}>
           <span>{id === e.currentKey ? <Pollito aspecto={e.equippedSkin} ancho={Math.min(ch * .72, amplio ? 74 : 56)} /> : specialRoomLocked(r) && !corto(e, id, r) ? <Llave ancho={26} /> : corto(e, id, r)}
             {id !== e.currentKey && specialRoomLocked(r) && <em><Llave ancho={amplio ? 24 : 18} /></em>}</span>

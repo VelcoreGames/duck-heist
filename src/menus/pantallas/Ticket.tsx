@@ -38,7 +38,7 @@ export default function Ticket() {
   return <div className="mn-capa mn-fin" data-capa tabIndex={-1}>
     <Escena de="guarida" escala={ex} /><div className="mn-velo" />
     <div className="mn-marco">
-      <section className="mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><div className="mn-recibo-papel">
+      <section className="mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) > 6 || undefined}>
         <header><h2>Banco del Pan</h2><p>Comprobante de atraco · {diario ? 'Desafío diario' : `${sinFin ? 'Sin fin, ' : ''}${sinFin ? DIFICULTAD_DE[e.difficulty].toLowerCase() : DIFICULTAD_DE[e.difficulty]}`}</p></header>
         {diario && d && <div className="mn-recibo-medalla"><i style={{ background: COLOR_MEDALLA[d.medal] }} /><span><b>{MEDALLA[d.medal]}</b>{cuenta(d.score, 'punto', 'puntos')}</span><span><b>{numero(e.dailyProfile.current.bestScore)}</b>Tu mejor marca</span></div>}
         <dl>{filas.map(([k, v]) => <Dato key={k} nombre={k}>{v}</Dato>)}</dl>
