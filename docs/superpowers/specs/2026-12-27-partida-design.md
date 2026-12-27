@@ -1,7 +1,7 @@
 # Rediseño de Duck Heist · Etapa 2: la partida
 
 Fecha: 27 de diciembre de 2026
-Estado: por aprobar
+Estado: aprobado por el dueño el 27 de diciembre de 2026
 Maquetas: <https://claude.ai/artifact/CDsrH1mNARMuk3zepNbvnB>, página "2. Partida" (privadas, solo las abre el dueño del proyecto)
 Etapa anterior: [menús](2026-12-27-menus-guarida-design.md), publicada el 27 de diciembre de 2026
 
