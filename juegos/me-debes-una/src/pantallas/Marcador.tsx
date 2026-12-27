@@ -3,6 +3,7 @@ import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
 import { EnlaceBorrar } from '../piezas/BorrarSala';
 import { Hoja } from '../piezas/Hoja';
+import { NombreSala } from '../piezas/NombreSala';
 import { Cara } from '../piezas/Persona';
 import type { Estado } from '../tipos';
 import { T, mensajeError } from '../textos';
@@ -22,12 +23,13 @@ export function Marcador({ estado, conexion, alSalir }: { estado: Estado; conexi
     catch (e) { setSaliendo(false); setMensaje(mensajeError(codigoDe(e))); }
   };
   const invitar = async () => {
-    const r = await compartir(T.invitacion(yo.nombre), enlaceSala(sala.codigo));
+    const r = await compartir(T.invitacion(yo.nombre, sala.nombre), enlaceSala(sala.codigo));
     setMensaje(r === 'copiado' ? T.copiado : r === 'fallo' ? T.noCopio(sala.codigo) : '');
   };
 
   return (
     <div className="columna entra">
+      <NombreSala sala={sala} conexion={conexion} corto />
       <ol className="marcador">
         {lugares(jugadores).map(j => (
           <li key={j.id} data-yo={j.id === yo.id || undefined}>
@@ -47,7 +49,7 @@ export function Marcador({ estado, conexion, alSalir }: { estado: Estado; conexi
       <button type="button" className="boton oscuro" onClick={() => setGuia(true)}>{T.verGuia}</button>
       <button type="button" className="enlace" onClick={() => alSalir()}>{T.irInicio}</button>
       <button type="button" className="enlace" onClick={() => setSaliendo(true)}>{T.salirPartida}</button>
-      <EnlaceBorrar id={sala.id} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
+      <EnlaceBorrar id={sala.id} nombre={sala.nombre} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
       {guia && <Guia repaso duracion={sala.duracion} rival={jugadores.find(j => j.activo && j.id !== yo.id)?.nombre ?? ''} alTerminar={() => setGuia(false)} />}
       {saliendo && (
         <Hoja titulo={T.salirSeguro} alCerrar={() => setSaliendo(false)}>

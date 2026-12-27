@@ -203,6 +203,32 @@ await caso('recargar, volver atrás, sesión vencida y quedarse sin internet', a
   await ana.boton('Cerrar').click(); await ana.boton(/^Pendientes/).click(); await ana.boton('Ver carta').click(); await ana.ver('Lupe te lanzó una carta');
 });
 
+await caso('nombre de la sala: se pone al crear, lo ven los dos y cualquiera lo cambia', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico' });
+  await lupe.goto(DIR); await lupe.boton('Crear una sala').click(); await lupe.getByLabel('¿Cómo te dicen?').fill('Lupe');
+  await lupe.getByLabel('Nombre de la sala (opcional)').fill('Operación Tacos'); await lupe.foto('60-crear-con-nombre'); await lupe.boton('Crear sala').click();
+  await lupe.ver('Operación Tacos'); const codigo = (await lupe.locator('.codigo-grande').textContent()).trim();
+  await entrar(ana, codigo); await ana.ver('Operación Tacos'); await ana.foto('61-espera-nombre-chico');
+  // Ana lo cambia y a Lupe le llega solo.
+  await ana.boton('Cambiar nombre: Operación Tacos').click(); await ana.ver('Lo ven todos los de la sala y cualquiera lo puede cambiar.'); await ana.foto('62-cambiar-nombre-chico', 500);
+  assert.equal(await ana.getByRole('textbox', { name: 'Nombre de la sala' }).inputValue(), 'Operación Tacos');
+  await ana.getByRole('textbox', { name: 'Nombre de la sala' }).fill('WWWWWWWW WWWWWWW WWWWWWW'); await ana.getByRole('textbox', { name: 'Nombre de la sala' }).press('Enter');
+  await lupe.ver('WWWWWWWW WWWWWWW WWWWWWW'); await ana.getByRole('dialog').waitFor({ state: 'detached' }); await ana.foto('63-nombre-largo-chico');
+  assert.ok(await ana.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'un nombre largo no desborda la pantalla');
+  await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano'); await ana.locator('.mesa-arriba').getByText('WWWWWWWW WWWWWWW WWWWWWW').waitFor(); await ana.foto('64-mesa-nombre-largo-chico', 1500);
+  assert.ok(await ana.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  // Desde el marcador, y la lista del inicio lo enseña.
+  await lupe.boton('Marcador').click(); await lupe.boton(/^Cambiar nombre: WWW/).click(); await lupe.getByRole('textbox', { name: 'Nombre de la sala' }).fill('Tú y yo ❤️‍🔥'); await lupe.foto('65-cambiar-en-partida', 500); await lupe.boton('Guardar').click();
+  await ana.locator('.mesa-arriba').getByText('Tú y yo ❤️‍🔥').waitFor(); await lupe.foto('66-marcador-nombre'); await ana.foto('67-mesa-nombre-chico');
+  await ana.goto(DIR); await ana.locator('.fila-sala').getByText('Tú y yo ❤️‍🔥').waitFor(); await ana.locator('.fila-sala').getByText('Lupe').waitFor(); await ana.foto('68-tus-salas-nombre-chico');
+  await ana.boton('Borrar Tú y yo ❤️‍🔥').click(); await ana.ver('¿Borrar Tú y yo ❤️‍🔥?'); await ana.boton('Mejor no').click(); await ana.locator('.fila-sala').click(); await ana.ver('Mi mano');
+  await db.sql(`update public.mdu_salas set termina_en=now()-interval '1 second' where codigo=$1`, [codigo]); await ana.ver('Se acabó Tú y yo ❤️‍🔥'); await ana.foto('69-final-nombre-chico', 1200);
+  // Sin nombre se invita a ponerlo; vacío lo quita; sin internet no se pierde lo escrito.
+  await crearSala(lupe); await lupe.boton('Ponle nombre a la sala').click(); await lupe.getByRole('textbox', { name: 'Nombre de la sala' }).fill('Uno');
+  await lupe.context().setOffline(true); await lupe.boton('Guardar').click(); await lupe.ver('No hay conexión. Revisa tu internet.'); assert.equal(await lupe.getByRole('textbox', { name: 'Nombre de la sala' }).inputValue(), 'Uno'); await lupe.context().setOffline(false);
+  await lupe.boton('Guardar').click(); await lupe.boton('Cambiar nombre: Uno').click(); await lupe.getByRole('textbox', { name: 'Nombre de la sala' }).fill(''); await lupe.boton('Guardar').click(); await lupe.boton('Ponle nombre a la sala').waitFor(); await lupe.foto('70-espera-sin-nombre');
+});
+
 await caso('con internet lento, lo que tocas al abrir no se deshace cuando llega tu lista de salas', async () => {
   const lupe = await celular('Lupe'), ana = await celular('Ana');
   await crearSala(ana); const codigo = await crearSala(lupe);

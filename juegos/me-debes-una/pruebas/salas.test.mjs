@@ -211,7 +211,7 @@ test('no hay acceso directo a tablas ni a funciones internas', async () => {
     } finally { c.release(); }
   }
   const publicas = (await db.sql(`select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and proname like 'mdu\\_%' order by 1`)).map(r => r.proname);
-  assert.deepEqual(publicas, ['mdu_borrar', 'mdu_confirmar', 'mdu_crear_sala', 'mdu_cumplir', 'mdu_empezar', 'mdu_estado', 'mdu_lanzar', 'mdu_mis_salas', 'mdu_picantes', 'mdu_responder', 'mdu_revancha', 'mdu_sacar', 'mdu_salir', 'mdu_unirse']);
+  assert.deepEqual(publicas, ['mdu_borrar', 'mdu_confirmar', 'mdu_crear_sala', 'mdu_cumplir', 'mdu_empezar', 'mdu_estado', 'mdu_lanzar', 'mdu_mis_salas', 'mdu_nombrar', 'mdu_picantes', 'mdu_responder', 'mdu_revancha', 'mdu_sacar', 'mdu_salir', 'mdu_unirse']);
   const abiertas = await db.sql(`select n.nspname||'.'||p.proname f, r.rol from pg_proc p join pg_namespace n on n.oid=p.pronamespace, (values('anon'),('authenticated')) r(rol)
     where p.proname like 'mdu\\_%' and has_function_privilege(r.rol,p.oid,'execute') order by 1,2`);
   assert.ok(!abiertas.some(a => a.rol === 'anon'));
@@ -281,6 +281,32 @@ test('se borra también una sala sin empezar, una terminada y la revancha', asyn
   assert.ok(r2.ok && r2.sala !== r.sala, 'borrar la revancha deja hacer otra');
   assert.equal((await d.llamar('borrar', { p_sala: j.sala })).ok, true);
   assert.equal((await d.llamar('estado', { p_sala: r2.sala, p_rev: null })).ok, true, 'borrar la terminada no borra la revancha');
+});
+
+test('la sala tiene un nombre que ven todos y que cualquiera de adentro cambia', async () => {
+  const [a, b, c, x] = [await db.persona(), await db.persona(), await db.persona(), await db.persona()], { sala, codigo } = await crear(a);
+  await unir(b, codigo, 'Ana'); await unir(c, codigo, 'Beto');
+  const ver = async p => (await p.llamar('estado', { p_sala: sala, p_rev: null })).sala.nombre, poner = (p, n) => p.llamar('nombrar', { p_sala: sala, p_titulo: n });
+  assert.equal(await ver(a), null, 'nace sin nombre');
+  const { rev } = await a.llamar('estado', { p_sala: sala, p_rev: null });
+  assert.deepEqual(await poner(b, '  Operación \n  Tacos '), { ok: true }, 'no hace falta haberla creado');
+  const e = await a.llamar('estado', { p_sala: sala, p_rev: rev });
+  assert.equal(e.sinCambios, undefined, 'a los demás les llega solo'); assert.equal(e.sala.nombre, 'Operación Tacos');
+  assert.equal((await a.llamar('mis_salas')).salas[0].nombre, 'Operación Tacos');
+  for (const n of ['7', '¡¿Quién?!', '❤️‍🔥', '👨‍👩‍👧 Fam', 'x'.repeat(24)]) { assert.equal((await poner(a, n)).ok, true, n); assert.equal(await ver(b), n); }
+  await poner(a, 'Abc\u202e\u200bd'); assert.equal(await ver(b), 'Abcd', 'sin caracteres invisibles que volteen el texto');
+  assert.equal((await poner(a, 'x'.repeat(25))).code, 'titulo_invalido'); assert.equal(await ver(b), 'Abcd');
+  assert.equal((await poner(x, 'Ajena')).code, 'no_estas'); await c.llamar('salir', { p_sala: sala }); assert.equal((await poner(c, 'Me fui')).code, 'no_estas');
+  for (const n of ['', '   ', null, '\u200d\u200b']) { await poner(a, 'Algo'); assert.equal((await poner(b, n)).ok, true); assert.equal(await ver(a), null, 'vacío lo quita'); }
+});
+
+test('el nombre se cambia a media partida y la revancha lo hereda', async () => {
+  const j = await partida(db), [a, b] = j.gente;
+  assert.equal((await b.llamar('nombrar', { p_sala: j.sala, p_titulo: 'Deudas' })).ok, true); assert.equal((await a.estado()).sala.nombre, 'Deudas');
+  assert.equal((await a.estado()).mano.length, 6);
+  await db.sql(`update public.mdu_salas set termina_en=now()-interval '1 second' where id=$1`, [j.sala]);
+  const r = await a.llamar('revancha', { p_sala: j.sala }); await b.llamar('revancha', { p_sala: j.sala });
+  assert.equal((await b.llamar('estado', { p_sala: r.sala, p_rev: null })).sala.nombre, 'Deudas');
 });
 
 test('en amigos se puede llegar tarde y recibir cartas', async () => {

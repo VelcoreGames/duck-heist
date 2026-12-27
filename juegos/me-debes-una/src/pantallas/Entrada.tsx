@@ -53,12 +53,12 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
             {salas.map(s => (
               <div key={s.id} className="fila-sala-y-borrar">
                 <button type="button" className="fila-sala" onClick={() => entrarA(s.id, s.codigo)}>
-                  <span className="fila-sala-con">{s.con.length ? s.con.join(', ') : T.salaSola}</span>
+                  <span className="fila-sala-con">{s.nombre && <b>{s.nombre}</b>}<span>{s.con.length ? s.con.join(', ') : T.salaSola}</span></span>
                   {s.porResponder > 0 && s.estado === 'jugando'
                     ? <span className="pastilla">{T.porResponder(s.porResponder)}</span>
                     : <span className="suave">{s.estado === 'espera' ? T.esperando : s.estado === 'terminada' ? T.terminada : T.quedan(tiempoRestante(s.termina, Date.now()))}</span>}
                 </button>
-                <button type="button" className="equis" aria-label={T.borrarEsta(s.con)} onClick={() => setBorrar(s)}>
+                <button type="button" className="equis" aria-label={T.borrarEsta(s.con, s.nombre)} onClick={() => setBorrar(s)}>
                   <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>
                 </button>
               </div>
@@ -83,7 +83,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
         </form>
         <Instalar />
       </div>
-      {borrar && <BorrarSala id={borrar.id} con={borrar.con} alBorrar={() => { setBorrar(null); alBorrar(); }} alCerrar={() => setBorrar(null)} />}
+      {borrar && <BorrarSala id={borrar.id} nombre={borrar.nombre} con={borrar.con} alBorrar={() => { setBorrar(null); alBorrar(); }} alCerrar={() => setBorrar(null)} />}
     </main>
   );
 }

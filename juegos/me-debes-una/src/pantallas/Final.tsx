@@ -30,7 +30,7 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
     <main className="pantalla final">
       <div className="papelitos" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, background: PAPEL[i % 6], animationDelay: `${(i * 0.17) % 1.6}s`, animationDuration: `${2.4 + (i % 5) * 0.35}s` }} />)}</div>
       <div className="columna crece">
-        <p className="centrado suave">{T.fin}</p>
+        <p className="centrado suave">{T.fin(sala.nombre)}</p>
         <h1 className="titulo centrado">{titulo}</h1>
         <div className="podio">
           {podio.map(j => {
@@ -49,7 +49,7 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
         {error && <p className="error" role="alert">{error}</p>}
         <button type="button" className="boton amarillo" disabled={ocupado} onClick={revancha}>{sala.revancha ? T.revanchaLista : T.revancha}</button>
         <button type="button" className="enlace" onClick={() => alSalir()}>{T.inicio}</button>
-        <EnlaceBorrar id={sala.id} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
+        <EnlaceBorrar id={sala.id} nombre={sala.nombre} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
       </div>
     </main>
   );

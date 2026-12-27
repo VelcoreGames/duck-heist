@@ -83,7 +83,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   return (
     <main className="pantalla mesa">
       <header className="mesa-arriba">
-        <span>{T.quedan(tiempoRestante(sala.termina, ahora()))}</span>
+        <span className="mesa-sala">{sala.nombre && <b>{sala.nombre}</b>}<span>{T.quedan(tiempoRestante(sala.termina, ahora()))}</span></span>
         <span className="fila">{escudo && <span className="pastilla escudo">{T.escudoMio(escudo)}</span>}<span className="pastilla">{T.puntos(yo.puntos)}</span></span>
       </header>
       <nav className="pestanas">

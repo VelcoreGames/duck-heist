@@ -96,7 +96,7 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 .mis-salas { display: flex; flex-direction: column; gap: 8px; } .mis-salas h2 { font-size: 22px; }
 .fila-sala { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 54px; padding: 8px 14px; border-radius: 16px; background: var(--panel); text-align: left; }
 .fila-sala-y-borrar { display: flex; align-items: center; gap: 2px; } .fila-sala-y-borrar .fila-sala { flex: 1; min-width: 0; } .fila-sala-y-borrar .equis { margin-right: -10px; opacity: .75; }
-.fila-sala-con { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-sala-con { min-width: 0; font-weight: 700; } .fila-sala-con > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fila-sala-con b + span { font-size: 15px; font-weight: 500; color: var(--suave); }
 .fila-sala .suave { white-space: nowrap; } .fila-sala .pastilla { font-size: 14px; }
 
 /* Crear */
@@ -108,6 +108,8 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 
 /* Espera */
 .ficha-codigo { background: var(--amarillo); color: var(--tinta); border-radius: 28px; padding: 20px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
+.nombre-sala { align-self: center; max-width: 100%; min-height: 44px; margin: -8px 0; display: flex; align-items: center; justify-content: center; gap: 8px; font: 400 26px/1.1 var(--titulo); text-align: center; }
+.nombre-sala span { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; } .nombre-sala svg { flex: none; } .nombre-sala[data-enlace] { font: inherit; font-weight: 700; font-size: 17px; text-decoration: underline; text-underline-offset: 4px; }
 .codigo-grande { font: 400 clamp(60px, 19vw, 78px)/.9 var(--titulo); text-align: center; }
 .gente { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .gente { grid-auto-flow: dense; } .gente li[data-largo] { grid-column: span 2; }
@@ -125,6 +127,7 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 
 /* Mesa */
 .mesa { gap: 12px; padding-top: calc(14px + env(safe-area-inset-top)); }
+.mesa-sala { min-width: 0; } .mesa-sala > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mesa-sala b { font-size: 17px; line-height: 1.2; } .mesa-sala b + span { font-size: 14px; line-height: 1.25; font-weight: 500; color: var(--suave); } .mesa-arriba > .fila { flex: none; }
 .mesa-arriba { display: flex; justify-content: space-between; align-items: center; font-weight: 700; gap: 8px; }
 .pestanas { display: flex; gap: 4px; background: var(--panel); border-radius: 16px; padding: 4px; }
 .pestanas button { flex: 1 1 auto; padding: 0 8px; min-height: 44px; border-radius: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 6px; }

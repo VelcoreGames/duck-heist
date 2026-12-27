@@ -18,6 +18,7 @@ export const ORDEN = [
   '20260922_username_login.sql',
   '20261226_me_debes_una.sql',
   '20261227_me_debes_una_borrar.sql',
+  '20261227_me_debes_una_nombre_sala.sql',
 ];
 
 function binarios() {

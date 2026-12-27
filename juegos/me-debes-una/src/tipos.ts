@@ -6,7 +6,7 @@ export interface DatosCarta {
   num: number; familia: Familia; modo: 'todos' | Modo; picante: boolean; noche: boolean; nombre: string; texto: string;
 }
 export interface Sala {
-  id: string; codigo: string; modo: Modo; duracion: Duracion; estado: 'espera' | 'jugando' | 'terminada';
+  id: string; codigo: string; nombre: string | null; modo: Modo; duracion: Duracion; estado: 'espera' | 'jugando' | 'terminada';
   picantes: boolean; empezada: string | null; termina: string | null; soyCreador: boolean; revancha: string | null;
 }
 export interface Yo {
@@ -29,6 +29,6 @@ export interface Estado {
   rev: number; ahora: string; sala: Sala; yo: Yo; jugadores: Jugador[]; mano: EnMano[]; jugadas: Jugada[];
 }
 export interface ResumenSala {
-  id: string; codigo: string; modo: Modo; duracion: Duracion; estado: Sala['estado']; termina: string | null;
+  id: string; codigo: string; nombre: string | null; modo: Modo; duracion: Duracion; estado: Sala['estado']; termina: string | null;
   con: string[]; porResponder: number;
 }

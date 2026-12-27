@@ -3,6 +3,7 @@ import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
 import { EnlaceBorrar } from '../piezas/BorrarSala';
 import { Hoja } from '../piezas/Hoja';
+import { NombreSala } from '../piezas/NombreSala';
 import { Cara } from '../piezas/Persona';
 import { Qr } from '../piezas/Qr';
 import type { Estado } from '../tipos';
@@ -26,7 +27,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
     finally { setOcupado(false); }
   };
   const invitar = async () => {
-    const r = await compartir(T.invitacion(yo.nombre), enlaceSala(sala.codigo));
+    const r = await compartir(T.invitacion(yo.nombre, sala.nombre), enlaceSala(sala.codigo));
     setMensaje(r === 'copiado' ? T.copiado : r === 'fallo' ? T.noCopio(sala.codigo) : '');
   };
 
@@ -36,6 +37,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
         <button type="button" className="volver" onClick={() => alSalir()}>{T.volver}</button>
         <h1 className="titulo">{T.pasaCodigo}</h1>
         <div className="ficha-codigo">
+          <NombreSala sala={sala} conexion={conexion} />
           <div className="codigo-grande" aria-label={Array.from(sala.codigo).join(' ')}>{sala.codigo}</div>
           <div className="opciones">
             <button type="button" className="boton oscuro" onClick={invitar}>{T.compartir}</button>
@@ -68,7 +70,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
           ? <button type="button" className="boton verde" disabled={ocupado || jugadores.length < 2} onClick={() => hacer('empezar')}>{jugadores.length < 2 ? T.faltaAlguien : ocupado ? T.repartiendo : T.repartir}</button>
           : <p className="centrado"><strong>{T.esperaA(creador?.nombre ?? '')}</strong></p>}
         <button type="button" className="enlace" onClick={async () => { if (await hacer('salir')) alSalir(); }}>{T.salirSala}</button>
-        <EnlaceBorrar id={sala.id} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
+        <EnlaceBorrar id={sala.id} nombre={sala.nombre} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
       </div>
       {qr && <Hoja titulo={sala.codigo} alCerrar={() => setQr(false)}><Qr texto={enlaceSala(sala.codigo)} titulo={T.verQr} /><p className="centrado">{T.qrSub}</p></Hoja>}
     </main>

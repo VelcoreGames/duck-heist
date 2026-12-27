@@ -9,6 +9,7 @@ export function Crear({ alCrear, alVolver }: { alCrear: (id: string, codigo: str
   const [modo, setModo] = useState<Modo>('pareja');
   const [duracion, setDuracion] = useState<Duracion>('semana');
   const [nombre, setNombre] = useState(nombreGuardado);
+  const [titulo, setTitulo] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
 
@@ -20,6 +21,8 @@ export function Crear({ alCrear, alVolver }: { alCrear: (id: string, codigo: str
     try {
       const r = await llamar<{ sala: string; codigo: string }>('crear_sala', { p_nombre: nombre, p_modo: modo, p_duracion: duracion });
       guardarNombre(nombre);
+      // Si el nombre de la sala no se guarda, igual se entra: ahí mismo se puede poner.
+      if (titulo.trim()) await llamar('nombrar', { p_sala: r.sala, p_titulo: titulo }).catch(() => {});
       alCrear(r.sala, r.codigo);
     } catch (x) { setError(mensajeError(codigoDe(x))); setOcupado(false); }
   };
@@ -45,6 +48,9 @@ export function Crear({ alCrear, alVolver }: { alCrear: (id: string, codigo: str
         </fieldset>
         <label className="etiqueta">{T.comoTeDicen}
           <input className="campo" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={16} autoComplete="nickname" enterKeyHint="go" />
+        </label>
+        <label className="etiqueta">{T.nombreSalaOpcional}
+          <input className="campo" value={titulo} onChange={e => setTitulo(e.target.value)} maxLength={24} placeholder={T.nombreSalaEj} autoComplete="off" enterKeyHint="go" />
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.creando : T.crear}</button>
