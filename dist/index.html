@@ -3,30 +3,29 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Velcore Games | Estudio de videojuegos · Duck Heist</title>
-<meta name="description" content="Velcore Games es el estudio de videojuegos de Velcore. Juega Duck Heist: El Banco del Pan, un roguelite de acción en tu navegador, y Me Debes Una, un juego de cartas para tu pareja o tus amigos.">
+<title>Velcore Games | Juegos que abren con un clic</title>
+<meta name="description" content="Velcore Games hace juegos que abren directo en el navegador. Juega Duck Heist: El Banco del Pan, un roguelite de acción para PC y celular, y Me Debes Una, un juego de cartas para tu pareja o tus amigos.">
 <link rel="canonical" href="https://velcoregames.com/">
-<meta name="theme-color" content="#050507">
+<meta name="theme-color" content="#2a2450">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
 <meta property="og:site_name" content="Velcore Games">
-<meta property="og:title" content="Velcore Games | Estudio de videojuegos · Duck Heist">
-<meta property="og:description" content="Juegos que se juegan en un clic. Juega Duck Heist: El Banco del Pan en tu navegador.">
+<meta property="og:title" content="Velcore Games | Juegos que abren con un clic">
+<meta property="og:description" content="Juegos que abren con un clic: Duck Heist y Me Debes Una. Sin descargar nada.">
 <meta property="og:url" content="https://velcoregames.com/">
-<meta property="og:image" content="https://velcoregames.com/media/og-velcoregames-v3.jpg">
+<meta property="og:image" content="https://velcoregames.com/media/og-velcoregames-v4.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="media/favicon.png">
 <link rel="apple-touch-icon" href="media/favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Roboto:wght@400;500;700&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="media/dh-menu-v3.webp">
+<link rel="preload" as="font" type="font/woff2" href="media/fuentes/sora-latin-800-normal.woff2" crossorigin>
+<link rel="preload" as="image" href="media/pixel/piso-1.webp">
+<link rel="preload" as="image" href="media/pixel/atlas.webp">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"Organization","@id":"https://velcoregames.com/#org","name":"Velcore Games","url":"https://velcoregames.com/","logo":"https://velcoregames.com/media/velcore-simbolo.webp","image":"https://velcoregames.com/media/og-velcoregames-v3.jpg","description":"Estudio de videojuegos de Velcore. Juegos para navegador hechos en Guadalajara, México.","email":"contacto@velcore.com.mx","parentOrganization":{"@type":"Organization","name":"Velcore","url":"https://velcore.com.mx/"},"address":{"@type":"PostalAddress","addressLocality":"Guadalajara","addressRegion":"Jalisco","addressCountry":"MX"}},
-{"@type":"VideoGame","name":"Duck Heist: El Banco del Pan","url":"https://velcoregames.com/duck-heist","image":"https://velcoregames.com/media/dh-combate-v8.webp","description":"Roguelite de acción: entra al Banco del Pan, arma tu build y roba los seis pisos antes de que la seguridad te cierre el paso.","genre":["Roguelite","Acción"],"gamePlatform":"Navegador web","playMode":"SinglePlayer","inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}},
+{"@type":"Organization","@id":"https://velcoregames.com/#org","name":"Velcore Games","url":"https://velcoregames.com/","logo":"https://velcoregames.com/media/velcore-simbolo.webp","image":"https://velcoregames.com/media/og-velcoregames-v4.jpg","description":"Estudio de videojuegos de Velcore. Juegos que abren directo en el navegador.","email":"contacto@velcore.com.mx","parentOrganization":{"@type":"Organization","name":"Velcore","url":"https://velcore.com.mx/"}},
+{"@type":"VideoGame","name":"Duck Heist: El Banco del Pan","url":"https://velcoregames.com/duck-heist","image":"https://velcoregames.com/media/dh-partida-v1.webp","description":"Roguelite de acción: entra al Banco del Pan, arma tu build y roba los seis pisos antes de que la seguridad te cierre el paso.","genre":["Roguelite","Acción"],"gamePlatform":["Navegador web en PC","Navegador web en celular"],"playMode":"SinglePlayer","inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}},
 {"@type":"VideoGame","name":"Me Debes Una","url":"https://velcoregames.com/me-debes-una/","image":"https://velcoregames.com/me-debes-una/enlace-v1.jpg","description":"Cartas para pedir favores, planes y retos en la vida real, en pareja o con amigos.","genre":["Juego de cartas","Juego social"],"gamePlatform":["Navegador web","Android"],"playMode":"MultiPlayer","numberOfPlayers":{"@type":"QuantitativeValue","minValue":2,"maxValue":10},"inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}}
 ]}
 </script>
@@ -34,492 +33,343 @@
 try{var m=localStorage.getItem('velcore-mode');if(m==='light'||m==='dark')document.documentElement.setAttribute('data-mode',m);var l=localStorage.getItem('velcore-lang');if(l==='en'){document.documentElement.setAttribute('data-lang','en');document.documentElement.lang='en';}}catch(e){}
 </script>
 <style>
+@font-face{font-family:"Sora";font-weight:600;font-display:swap;src:url("media/fuentes/sora-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Sora";font-weight:700;font-display:swap;src:url("media/fuentes/sora-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Sora";font-weight:800;font-display:swap;src:url("media/fuentes/sora-latin-800-normal.woff2") format("woff2")}
+@font-face{font-family:"Roboto";font-weight:400;font-display:swap;src:url("media/fuentes/roboto-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Roboto";font-weight:500;font-display:swap;src:url("media/fuentes/roboto-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Roboto";font-weight:600;font-display:swap;src:url("media/fuentes/roboto-latin-600-normal.woff2") format("woff2")}
+@font-face{font-family:"Lilita One";font-weight:400;font-display:swap;src:url("media/fuentes/lilita-one-latin-400-normal.woff2") format("woff2")}
+/* Cada juego trae su propio mundo de color; Velcore pone la voz (Sora + Roboto + azul #1e3dff).
+   Los botones, placas y contornos copian la interfaz de Duck Heist: contorno grueso y sombra sólida. */
 :root{
-  /* Sistema de marca Velcore (Sora + Roboto + JetBrains Mono, azul #1e3dff y degradado azul-cian-violeta-magenta).
-     Velcore Games agrega un acento de juego: pantalla de arcade, píxeles y el dorado de Duck Heist (solo dentro de su sección). */
-  --bg:#050507;
-  --bg-alt:#090a10;
-  --surface:#0d0f17;
-  --surface-2:#131623;
-  --line:rgba(214,222,255,.08);
-  --line-strong:rgba(214,222,255,.16);
-  --ink:#f3f5ff;
-  --ink-2:rgba(243,245,255,.70);
-  --ink-3:rgba(243,245,255,.46);
-  --accent:#1e3dff;
-  --accent-ink:#8aa6ff;
-  --cyan:#00a8ff;
-  --violet:#8b5cf6;
-  --magenta:#d946ef;
-  --live:#3ddc84;
-  --wa:#25d366;
-  --gold:#e2b75b;
-  --gold-ink:#f0cf86;
-  --grad:linear-gradient(90deg,#1e3dff 0%,#00a8ff 33%,#8b5cf6 66%,#d946ef 100%);
-  --grad-text:linear-gradient(100deg,#5b78ff 0%,#2fb6ff 40%,#a07bff 80%,#d36cf0 100%);
-  --shadow:0 30px 80px -20px rgba(0,0,0,.6);
-  --font-display:"Sora",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
-  --font-body:"Roboto",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
-  --font-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
-  --r-sm:10px;--r-md:16px;--r-lg:24px;
-  --ease:cubic-bezier(.22,1,.36,1);
-  --container:1240px;
-  --header-h:76px;
+  --muro:#2a2450; --muro-2:#352d63; --tinta:#f6f3ff; --tinta-2:#cbc4e8; --linea:rgba(246,243,255,.16);
+  --contorno:#17122e;
+  --azul:#1e3dff; --azul-hondo:#1127b8;
+  --pan:#ffd45e; --pan-hondo:#c98a1f; --cafe:#2b1d2e;
+  --banco:#1c1738; --banco-2:#272049; --banco-tinta:#f6f3ff; --banco-tinta-2:#c5bde4; --oro-texto:#ffd45e;
+  --mesa:#241631; --mesa-2:#3a2650; --mesa-tinta:#fff; --mesa-tinta-2:#d9cbe6;
+  --noche-piso:.36;
+  --titulo:"Sora",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --texto:"Roboto",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
+  --carta:"Lilita One",Impact,"Sora",sans-serif;
+  --rebote:cubic-bezier(.2,.9,.3,1.35); --suave:cubic-bezier(.22,1,.36,1);
+  --alto-barra:72px;
   color-scheme:dark;
 }
 :root[data-mode="light"]{
-  --bg:#ffffff;
-  --bg-alt:#f4f5f9;
-  --surface:#ffffff;
-  --surface-2:#f1f3f9;
-  --line:rgba(10,27,94,.10);
-  --line-strong:rgba(10,27,94,.18);
-  --ink:#0a1b5e;
-  --ink-2:#465068;
-  --ink-3:#6b7280;
-  --accent-ink:#1e3dff;
-  --live:#0f9d58;
-  --gold:#b07a12;
-  --gold-ink:#8a5a00;
-  --grad-text:linear-gradient(100deg,#1e3dff 0%,#0079c2 46%,#7a3fd6 90%);
-  --shadow:0 24px 60px -18px rgba(10,27,94,.18);
+  --muro:#e6e9fb; --muro-2:#fff; --tinta:#0a1b5e; --tinta-2:#44507c; --linea:rgba(10,27,94,.16);
+  --contorno:#20195a;
+  --banco:#f4efff; --banco-2:#fff; --banco-tinta:#2a1f5c; --banco-tinta-2:#5a5085; --oro-texto:#8a5a00;
+  --mesa:#ffe9b0; --mesa-2:#fff6dc; --mesa-tinta:#1b1320; --mesa-tinta-2:#5c4736;
+  --noche-piso:0;
   color-scheme:light;
 }
 
-/* ---------- Base ---------- */
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 1rem/1.7 var(--font-body);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-x:hidden;transition:background-color .4s,color .4s}
-img{max-width:100%;height:auto;display:block}
-a{color:inherit;text-decoration:none}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;background:var(--muro)}
+body{margin:0;background:var(--muro);color:var(--tinta);font:400 1.0625rem/1.6 var(--texto);-webkit-font-smoothing:antialiased;overflow-x:clip}
+img,video{max-width:100%;height:auto;display:block}
+a{color:inherit}
 button{font:inherit;color:inherit}
-h1,h2,h3,h4{font-family:var(--font-display);margin:0;color:var(--ink);line-height:1.2;text-wrap:balance}
-p{margin:0}
-ul,ol,dl,dd{margin:0;padding:0;list-style:none}
-:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:8px}
-::selection{background:#1e3dff;color:#fff}
-.container{width:min(100% - clamp(40px,8vw,128px),var(--container));margin-inline:auto}
-section[id]{scroll-margin-top:calc(var(--header-h) + 8px)}
-.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
-.px{image-rendering:pixelated;image-rendering:crisp-edges}
+h1,h2,h3,h4{font-family:var(--titulo);margin:0;line-height:1.05;letter-spacing:-.03em;word-spacing:.07em;text-wrap:balance}
+p,ul,ol,dl,dd,figure{margin:0;padding:0}
+ul,ol{list-style:none}
+canvas{display:block;width:100%;image-rendering:pixelated}
+.px{image-rendering:pixelated}
+.caja{width:min(100% - clamp(36px,8vw,120px),1240px);margin-inline:auto}
+section[id],[id="controles"],[id="armas"]{scroll-margin-top:var(--alto-barra)}
+:focus-visible{outline:3px solid #00a8ff;outline-offset:3px;border-radius:6px}
+::selection{background:var(--azul);color:#fff}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.saltar{position:fixed;left:12px;top:-80px;z-index:100;padding:12px 18px;background:var(--azul);color:#fff;border-radius:10px}
+.saltar:focus{top:12px}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic-play{fill:currentColor;stroke:none}
 
-/* Idioma: el texto de cada idioma vive junto, se muestra uno a la vez */
+/* Idioma: cada texto vive en par y se muestra uno a la vez */
 html:not([data-lang="en"]) body [lang="en"]{display:none!important}
 html[data-lang="en"] body [lang="es"]{display:none!important}
 
-/* ---------- Tipografía ---------- */
-.eyebrow,.sec-label{display:inline-flex;align-items:center;gap:12px;font:500 .74rem/1.2 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink)}
-.eyebrow::before{content:"";width:28px;height:1px;background:currentColor;opacity:.7}
-.sec-label .num{color:var(--ink-3)}
-.sec-label .num::after{content:" /"}
-h2{font-size:clamp(2rem,3.9vw,3.45rem);line-height:1.06;letter-spacing:-.035em;font-weight:700}
-.lead{font-size:clamp(1.05rem,1.35vw,1.2rem);line-height:1.65;color:var(--ink-2);max-width:58ch}
-.sec-sub{font-size:1.08rem;color:var(--ink-2);max-width:60ch}
-.grad-text{font-style:normal;background:var(--grad-text);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* ---------- Botones: se hunden al presionarlos, como en el juego ---------- */
+.btn{--b:var(--azul);--h:var(--azul-hondo);--t:#fff;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:12px 24px;border:0;border-radius:14px;background:var(--b);color:var(--t);font:700 1.02rem/1.15 var(--titulo);letter-spacing:-.015em;text-decoration:none;cursor:pointer;box-shadow:0 6px 0 var(--h);translate:0 0;transition:translate .12s,box-shadow .12s,filter .2s}
+.btn:hover{filter:brightness(1.08);translate:0 -2px;box-shadow:0 8px 0 var(--h)}
+.btn:active{translate:0 6px;box-shadow:0 0 0 var(--h)}
+.btn .ic{width:18px;height:18px}
+.btn.chico{min-height:42px;padding:8px 16px;font-size:.92rem;border-radius:12px;box-shadow:0 4px 0 var(--h)}
+.btn.chico:active{translate:0 4px;box-shadow:0 0 0 var(--h)}
+.btn.pan{--b:var(--pan);--h:var(--pan-hondo);--t:var(--cafe)}
+.btn.hueso{--b:#fff;--h:#aeb8e6;--t:#0a1b5e}
+.enlace{color:inherit;font-weight:600;text-underline-offset:5px;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);background:none;border:0;padding:0;cursor:pointer;transition:text-decoration-color .2s}
+.enlace:hover{text-decoration-color:currentColor}
 
-/* ---------- Botones ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;padding:0 24px;border-radius:999px;font:600 .95rem/1 var(--font-display);letter-spacing:-.01em;white-space:nowrap;border:1px solid transparent;cursor:pointer;transition:transform .35s var(--ease),box-shadow .35s var(--ease),background-color .25s,border-color .25s,color .25s}
-.btn .ic{width:18px;height:18px;transition:transform .35s var(--ease)}
-.btn:hover .ic-arrow{transform:translate(2px,-2px)}
-.btn:hover .ic-down{transform:translateY(2px)}
-.btn:hover .ic-play{transform:scale(1.12)}
-.btn-primary{background:linear-gradient(110deg,#1e3dff 0%,#2b4bff 55%,#3b5cff 100%);color:#fff;box-shadow:0 12px 32px -12px rgba(30,61,255,.85),inset 0 1px 0 rgba(255,255,255,.22)}
-.btn-primary:hover{transform:translateY(-2px);box-shadow:0 20px 44px -14px rgba(30,61,255,.95),inset 0 1px 0 rgba(255,255,255,.3)}
-.btn-ghost{border-color:var(--line-strong);color:var(--ink);background:transparent}
-.btn-ghost:hover{border-color:var(--ink-3);background:color-mix(in srgb,var(--ink) 5%,transparent)}
-.btn-wa{background:var(--wa);color:#03210e;box-shadow:0 12px 32px -14px rgba(37,211,102,.8)}
-.btn-wa:hover{transform:translateY(-2px);box-shadow:0 20px 40px -14px rgba(37,211,102,.9)}
-.btn-sm{height:40px;padding:0 16px;font-size:.85rem}
-.btn-lg{height:58px;padding:0 28px;font-size:1rem}
-.ic-play{fill:currentColor;stroke:none}
-.text-link{background:none;border:0;padding:0;cursor:pointer;color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--line-strong);text-underline-offset:4px;transition:color .2s,text-decoration-color .2s}
-.text-link:hover{color:var(--ink);text-decoration-color:currentColor}
+/* ---------- Barra ---------- */
+.barra{position:sticky;top:0;z-index:60;background:var(--muro);transition:box-shadow .3s}
+.barra.baja{box-shadow:0 1px 0 var(--linea)}
+.barra .caja{display:flex;align-items:center;gap:20px;height:var(--alto-barra)}
+.marca{display:flex;align-items:center;gap:10px;flex:none;text-decoration:none}
+.marca .logo{display:block;width:106px;aspect-ratio:2358/915;background:currentColor;-webkit-mask:url("media/velcore-logo.svg") left center/contain no-repeat;mask:url("media/velcore-logo.svg") left center/contain no-repeat}
+.marca .games{padding:5px 8px;border-radius:7px;background:linear-gradient(90deg,#1e3dff,#00a8ff 33%,#8b5cf6 66%,#d946ef);color:#fff;font:700 .78rem/1 var(--titulo);letter-spacing:.01em}
+.nav{display:flex;gap:4px;margin-inline:auto}
+.nav a{padding:10px 14px;border-radius:10px;font:600 .93rem/1 var(--titulo);letter-spacing:-.01em;color:var(--tinta-2);text-decoration:none;transition:color .2s,background-color .2s}
+.nav a:hover,.nav a.activo{color:var(--tinta);background:color-mix(in srgb,var(--tinta) 10%,transparent)}
+.util{display:flex;align-items:center;gap:8px}
+.idioma{display:flex;padding:3px;border-radius:11px;background:color-mix(in srgb,var(--tinta) 9%,transparent)}
+.idioma button{border:0;background:none;min-width:36px;padding:9px 8px;border-radius:8px;font:600 .82rem/1 var(--titulo);color:var(--tinta-2);cursor:pointer}
+.idioma button[aria-pressed="true"]{background:var(--tinta);color:var(--muro)}
+.redondo{width:42px;height:42px;display:grid;place-items:center;border:0;border-radius:11px;background:color-mix(in srgb,var(--tinta) 9%,transparent);cursor:pointer;color:var(--tinta);transition:background-color .2s}
+.redondo:hover{background:color-mix(in srgb,var(--tinta) 18%,transparent)}
+.i-moon,:root[data-mode="light"] .i-sun{display:none}
+:root[data-mode="light"] .i-moon{display:block}
+#menu-btn{display:none}
+#menu-btn .i-close,.abierto #menu-btn .i-menu{display:none}
+.abierto #menu-btn .i-close{display:block}
+.menu{position:fixed;inset:var(--alto-barra) 0 0;z-index:59;background:var(--muro);padding:12px clamp(18px,4vw,60px) 40px;overflow-y:auto}
+.menu[hidden]{display:none}
+.menu a:not(.btn){display:block;padding:17px 0;border-bottom:1px solid var(--linea);font:700 1.7rem/1.1 var(--titulo);letter-spacing:-.03em;text-decoration:none}
+.menu .btn{margin-top:28px}
+@media (max-width:1020px){.nav{display:none}.util{margin-left:auto}#menu-btn{display:grid}}
+@media (max-width:620px){.barra .btn{display:none}.marca .logo{width:92px}}
 
-/* ---------- Header ---------- */
-.site-header{position:sticky;top:0;z-index:60;border-bottom:1px solid transparent;transition:background-color .3s,border-color .3s}
-.site-header.scrolled,.site-header.menu-open{background:color-mix(in srgb,var(--bg) 82%,transparent);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);border-bottom-color:var(--line)}
-.header-row{display:flex;align-items:center;gap:20px;height:var(--header-h)}
-.brand{display:flex;align-items:center;gap:10px;flex:none;padding:6px 0}
-.wordmark{display:block;width:104px;aspect-ratio:2358/915;background:var(--ink);-webkit-mask:url("media/velcore-logo.svg") left center/contain no-repeat;mask:url("media/velcore-logo.svg") left center/contain no-repeat}
-.games-tag{display:inline-flex;align-items:center;height:22px;padding:0 7px 0 9px;border-radius:6px;background:var(--grad);color:#fff;font:600 .6rem/1 var(--font-mono);letter-spacing:.26em;box-shadow:0 6px 18px -8px rgba(139,92,246,.9)}
-.nav{display:flex;gap:2px;margin-inline:auto}
-.nav a{padding:9px 13px;border-radius:999px;font:500 .86rem/1 var(--font-display);color:var(--ink-2);transition:color .2s,background-color .2s}
-.nav a:hover,.nav a.active{color:var(--ink);background:color-mix(in srgb,var(--ink) 7%,transparent)}
-.header-tools{display:flex;align-items:center;gap:10px}
-.lang-switch{display:flex;border:1px solid var(--line);border-radius:999px;padding:3px}
-.lang-switch button{border:0;background:none;padding:7px 10px;border-radius:999px;font:500 .7rem/1 var(--font-mono);letter-spacing:.08em;color:var(--ink-3);cursor:pointer;transition:background-color .2s,color .2s}
-.lang-switch button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-.icon-btn{width:40px;height:40px;display:grid;place-items:center;border-radius:999px;border:1px solid var(--line);background:none;cursor:pointer;color:var(--ink-2);transition:color .2s,border-color .2s}
-.icon-btn:hover{color:var(--ink);border-color:var(--line-strong)}
-.icon-btn .ic{width:18px;height:18px}
-.mode-btn .i-moon{display:none}
-:root[data-mode="light"] .mode-btn .i-moon{display:block}
-:root[data-mode="light"] .mode-btn .i-sun{display:none}
-.menu-btn{display:none}
-.menu-btn .i-close{display:none}
-.menu-open .menu-btn .i-close{display:block}
-.menu-open .menu-btn .i-menu{display:none}
-.mobile-menu{position:fixed;inset:var(--header-h) 0 0 0;z-index:59;background:var(--bg);padding:16px clamp(20px,4vw,64px) 40px;overflow-y:auto;display:flex;flex-direction:column}
-.mobile-menu[hidden]{display:none}
-.mobile-menu a.m-link{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid var(--line);font:600 1.5rem/1.2 var(--font-display);letter-spacing:-.02em}
-.mobile-menu a.m-link small{font:500 .72rem/1 var(--font-mono);color:var(--ink-3)}
-.mobile-menu .btn{margin-top:28px;align-self:flex-start}
-@media (max-width:1000px){.nav{display:none}.menu-btn{display:grid}.header-tools{margin-left:auto}}
-@media (max-width:560px){.header-cta{display:none}.wordmark{width:92px}}
+@media (max-width:400px){.barra .caja{gap:8px;width:calc(100% - 28px)}.util{gap:4px}.marca{gap:6px}.marca .logo{width:74px}.marca .games{padding:4px 6px;font-size:.68rem}.idioma button{min-width:29px;padding:8px 4px}.redondo{width:38px;height:38px}}
 
-/* ---------- Hero ---------- */
-.hero{position:relative;padding:clamp(36px,6vw,88px) 0 clamp(64px,8vw,112px);isolation:isolate;overflow:hidden}
-.hero-bg{position:absolute;inset:calc(var(--header-h) * -1) 0 0;z-index:-1;pointer-events:none;
-  background:radial-gradient(55% 55% at 74% 42%,rgba(30,61,255,.24),transparent 70%),radial-gradient(35% 40% at 96% 78%,rgba(217,70,239,.14),transparent 70%),radial-gradient(30% 30% at 56% 10%,rgba(0,168,255,.09),transparent 70%)}
-.hero-bg::after{content:"";position:absolute;inset:0;background-image:radial-gradient(var(--line-strong) 1.2px,transparent 1.4px);background-size:24px 24px;-webkit-mask-image:radial-gradient(60% 60% at 66% 44%,#000 15%,transparent 76%);mask-image:radial-gradient(60% 60% at 66% 44%,#000 15%,transparent 76%)}
-:root[data-mode="light"] .hero-bg{background:radial-gradient(55% 55% at 74% 42%,rgba(30,61,255,.10),transparent 70%),radial-gradient(35% 40% at 96% 78%,rgba(217,70,239,.08),transparent 70%)}
-.hero-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(40px,5vw,80px);align-items:center}
-.hero h1{font-size:clamp(2.6rem,5.4vw,5rem);line-height:1.02;letter-spacing:-.045em;font-weight:700;margin:24px 0 26px}
-.cta-row{display:flex;flex-wrap:wrap;gap:12px;margin-top:36px}
-.hero-facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:16px clamp(24px,3.5vw,44px);margin-top:48px;padding-top:26px;border-top:1px solid var(--line)}
-.hero-facts dt{font:500 .68rem/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:9px}
-.hero-facts dd{font:600 .98rem/1.35 var(--font-display);letter-spacing:-.01em}
-.hero-facts .on{display:flex;align-items:center;gap:8px}
-.hero-facts .on::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--live);box-shadow:0 0 10px var(--live)}
+/* ---------- Portada: el banco ---------- */
+.portada{position:relative;background:var(--muro)}
+.pared{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:center;padding-block:clamp(22px,3.6vh,48px) clamp(30px,4.4vh,54px)}
+.portada h1{font-size:clamp(2.7rem,5.5vw,5.1rem);font-weight:800;letter-spacing:-.04em;line-height:.98}
+.portada .entrada{margin-top:22px;max-width:47ch;font-size:clamp(1.06rem,1.3vw,1.2rem);color:var(--tinta-2)}
+.acciones{display:flex;flex-wrap:wrap;gap:14px;margin-top:30px}
+/* Los carteles colgados en la pared son el catálogo */
+.carteles{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.5vw,20px);padding-top:26px}
+.cartel{position:relative;display:flex;flex-direction:column;justify-content:flex-end;aspect-ratio:3/4.35;border-radius:12px;border:4px solid var(--contorno);color:#fff;text-decoration:none;transform-origin:50% -26px;transition:rotate .5s var(--rebote)}
+.cartel::before{content:"";position:absolute;left:50%;top:-30px;width:46px;height:26px;translate:-50% 0;background:linear-gradient(to top right,transparent 46%,var(--contorno) 47% 54%,transparent 55%) left/50% 100% no-repeat,linear-gradient(to top left,transparent 46%,var(--contorno) 47% 54%,transparent 55%) right/50% 100% no-repeat}
+:root:not([data-mode="light"]) .cartel::before{filter:brightness(4)}
+.cartel:nth-child(1){rotate:-1.6deg}.cartel:nth-child(2){rotate:1.2deg}.cartel:nth-child(3){rotate:-.8deg}
+.cartel:hover,.cartel:focus-visible{rotate:3deg}
+.cartel:nth-child(2):hover,.cartel:nth-child(2):focus-visible{rotate:-3deg}
+.cartel .arte{position:absolute;inset:0;overflow:hidden;border-radius:8px}
+.cartel .pie{position:relative;padding:12px clamp(9px,1vw,14px);font:700 clamp(.76rem,1.05vw,.98rem)/1.2 var(--titulo);letter-spacing:-.02em}
+.cartel small{display:block;margin-top:3px;font:500 clamp(.7rem,.88vw,.84rem)/1.3 var(--texto);letter-spacing:0;opacity:.86}
+.c-duck .arte{background:radial-gradient(75% 45% at 50% 55%,#7a5fc4,#3a2f72 70%,#2b2358)}
+.c-duck .logo-dh{position:absolute;left:8%;top:9%;width:84%}
+.c-duck .pollo{position:absolute;left:50%;top:21%;width:56%;translate:-50% 0;transition:translate .35s var(--rebote)}
+.c-duck:hover .pollo{translate:-50% -7%}
+.c-duck .pie{background:#1c1738;border-radius:0 0 8px 8px}
+.c-mdu .arte{background:#6d3be0}
+.c-mdu .abanico{position:absolute;left:50%;top:15%;width:47%;aspect-ratio:2/3;translate:-50% 0}
+.abanico img{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 130%;rotate:calc(var(--i)*13deg);transition:rotate .5s var(--rebote)}
+.abanico img:nth-child(1){--i:-1.5}.abanico img:nth-child(2){--i:1.5}.abanico img:nth-child(3){--i:0}
+.c-mdu:hover .abanico img{rotate:calc(var(--i)*19deg)}
+.c-mdu .pie{background:#241631;border-radius:0 0 8px 8px}
+.c-eca .arte{background:#07080f}
+.c-eca .siglas{position:absolute;left:0;right:0;top:20%;text-align:center;font:800 clamp(1.9rem,4.3vw,4rem)/1 var(--titulo);letter-spacing:.02em;text-shadow:3px 0 #d946ef,-3px 0 #00a8ff}
+.c-eca .tachas{position:absolute;left:12%;right:12%;top:47%;display:grid;gap:7px}
+.c-eca .tachas i{height:9px;background:#3a3f55;transform-origin:left;transition:scale .4s var(--suave)}
+.c-eca .tachas i:nth-child(2){width:70%}.c-eca .tachas i:nth-child(3){width:86%}
+.c-eca:hover .tachas i{scale:.4 1}
+.c-eca .pie{background:#161a2b;border-radius:0 0 8px 8px}
 
-/* Pantalla de arcade */
-.arcade{position:relative;max-width:680px;width:100%;margin-inline:auto;padding:26px 0 34px}
-.screen{position:relative;border-radius:22px;padding:10px;background:linear-gradient(160deg,var(--surface-2),var(--surface));border:1px solid var(--line-strong);box-shadow:0 50px 110px -34px rgba(30,61,255,.6),var(--shadow)}
-.screen::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(91,120,255,.7),transparent 35%,transparent 65%,rgba(217,70,239,.6));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
-.screen-bar{display:flex;align-items:center;gap:12px;padding:4px 8px 12px;font:500 .64rem/1 var(--font-mono);letter-spacing:.08em;color:var(--ink-3);text-transform:uppercase}
-.dots{display:flex;gap:6px}
-.dots i{width:9px;height:9px;border-radius:50%;background:var(--line-strong)}
-.screen-bar .url{flex:1;min-width:0;text-align:center;text-transform:none;letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.live{display:inline-flex;align-items:center;gap:7px;color:var(--live)}
-.live::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 10px currentColor;animation:blink 1.6s steps(2) infinite}
-@keyframes blink{50%{opacity:.25}}
-.screen-view{position:relative;aspect-ratio:1600/926;border-radius:14px;overflow:hidden;background:#0b1016}
-.screen-view img{width:100%;height:100%;object-fit:cover}
-.screen-view::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.14) 0 1px,transparent 1px 3px),radial-gradient(120% 90% at 50% 50%,transparent 60%,rgba(0,0,0,.35))}
-.hud{position:absolute;width:22px;height:22px;border:2px solid var(--cyan);z-index:2;pointer-events:none;opacity:.85}
-.hud.tl{left:10px;top:10px;border-right:0;border-bottom:0}
-.hud.tr{right:10px;top:10px;border-left:0;border-bottom:0}
-.hud.bl{left:10px;bottom:10px;border-right:0;border-top:0}
-.hud.br{right:10px;bottom:10px;border-left:0;border-top:0}
-.hero-duck{position:absolute;left:clamp(-34px,-2.4vw,-10px);bottom:-4px;z-index:3;width:clamp(92px,10vw,140px);pointer-events:none}
-.hero-duck img{width:100%;filter:drop-shadow(0 16px 18px rgba(0,0,0,.55));animation:bob 1.8s steps(2,jump-none) infinite}
-.hero-duck::after{content:"";position:absolute;left:14%;right:14%;bottom:-6px;height:12px;border-radius:50%;background:rgba(0,0,0,.45);filter:blur(4px);z-index:-1}
-:root[data-mode="light"] .hero-duck::after{background:rgba(10,27,94,.25)}
-@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-.hud-node{position:absolute;z-index:3;display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;border-radius:14px;white-space:nowrap;background:color-mix(in srgb,var(--surface) 88%,transparent);border:1px solid var(--line-strong);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 16px 40px -20px rgba(0,0,0,.6);animation:float 7s ease-in-out infinite}
-:root[data-mode="light"] .hud-node{box-shadow:0 14px 34px -18px rgba(10,27,94,.3)}
-.hud-node .bubble{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 16%,transparent);flex:none}
-.hud-node .bubble .ic{width:16px;height:16px}
-.hud-node small{display:block;font:500 .6rem/1.3 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
-.hud-node b{display:block;font:600 .84rem/1.3 var(--font-display);letter-spacing:-.01em}
-.hud-node.n1{right:-3%;top:-14px;animation-delay:-2s}
-.hud-node.n2{left:-7%;top:40%;animation-delay:-4.5s}
-.hud-node.n3{right:-4%;bottom:6px;animation-delay:-1s}
-.hud-node.n3 .bubble{color:var(--live);background:color-mix(in srgb,var(--live) 15%,transparent)}
-@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-@media (max-width:1000px){.hero-grid{grid-template-columns:1fr}.arcade{max-width:600px}}
-@media (max-width:640px){
-  .hero-facts{grid-template-columns:1fr 1fr}
-  .hero-facts div:last-child{grid-column:1/-1}
-  .hud-node{padding:7px 10px;gap:0;border-radius:11px}
-  .hud-node .bubble{display:none}
-  .hud-node small{font-size:.52rem}
-  .hud-node b{font-size:.74rem}
-  .hud-node.n2{display:none}
-  .hud-node.n1{right:2%;top:2px}
-  .hud-node.n3{right:2%;bottom:4px}
-  .hero-duck{left:-6px;width:84px}
+.atraco{position:relative;height:clamp(330px,46vh,500px);border-block:6px solid var(--contorno);background:#a9b5c9;overflow:hidden}
+.atraco canvas{height:100%;touch-action:pan-y;cursor:crosshair}
+.placa{display:inline-flex;align-items:center;gap:10px;padding:9px 14px;border-radius:11px;border:3px solid #17122e;background:#2a2450;color:#fff;font:600 .95rem/1.2 var(--titulo);letter-spacing:-.01em}
+.marcador{position:absolute;inset:14px 0 auto;pointer-events:none}
+.marcador .caja{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
+.marcador .placa b{font-size:1.2rem;color:var(--pan);font-variant-numeric:tabular-nums}
+.marcador .mig{width:24px;height:24px;background:url("media/pixel/atlas.webp") calc(var(--cx)*-1) calc(var(--cy)*-1)}
+.marcador .placa.salta{animation:salta .3s var(--rebote)}
+@keyframes salta{40%{scale:1.1}}
+.marcador .der{display:flex;gap:8px;align-items:center}
+#pista{transition:opacity .4s}
+#pista.ya{opacity:0}
+.marcador button{pointer-events:auto;width:46px;height:46px;padding:0;justify-content:center;cursor:pointer}
+.pausa .i-pausa,.i-sigue{display:none}.pausa .i-sigue{display:block}
+.logrado{position:absolute;left:50%;bottom:22px;translate:-50% 160%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 18px;width:max-content;max-width:calc(100% - 28px);padding:14px 18px;border-radius:16px;border:4px solid #17122e;background:#2a2450;color:#fff;font:600 1rem/1.3 var(--titulo);visibility:hidden;transition:translate .5s var(--rebote),visibility 0s .5s}
+.logrado.ver{translate:-50% 0;visibility:visible;transition:translate .5s var(--rebote)}
+@media (max-width:1020px){.pared{grid-template-columns:1fr}.carteles{max-width:620px}}
+@media (max-width:620px){
+  .atraco{height:330px}
+  .marcador{inset:10px 0 auto}#pista{position:absolute;left:50%;top:268px;translate:-50% 0;white-space:nowrap}.marcador .placa{padding:6px 10px;font-size:.84rem;border-width:2px}
+  .acciones .btn{flex:1 1 100%}
+  .cartel{border-width:3px;aspect-ratio:3/5}.cartel .pie{padding:8px 7px}
+  .c-eca .tachas i{height:6px}
 }
 
-/* ---------- Ticker ---------- */
-.ticker{border-block:1px solid var(--line);padding:18px 0;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.ticker-track{display:flex;width:max-content;animation:marquee 48s linear infinite}
-.ticker:hover .ticker-track{animation-play-state:paused}
-.ticker-set{display:flex;align-items:center;gap:28px;padding-right:28px;font:500 .78rem/1 var(--font-mono);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-2);white-space:nowrap}
-.ticker-set i{width:8px;height:8px;background:var(--grad);transform:rotate(45deg);flex:none}
-@keyframes marquee{to{transform:translateX(-50%)}}
+/* ---------- Duck Heist ---------- */
+.dh{background:var(--banco);color:var(--banco-tinta);padding-block:clamp(72px,9vw,128px)}
+.dh h3{font-size:clamp(1.8rem,3.4vw,3rem);font-weight:800}
+.dh .suave{color:var(--banco-tinta-2)}
+.dh-inicio{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(28px,4.5vw,72px);align-items:center}
+.dh-logo img{width:min(100%,470px)}
+:root[data-mode="light"] .dh-logo img{filter:drop-shadow(0 0 1px #7a4a00) drop-shadow(0 2px 0 #7a4a00)}
+.dh-logo span{display:block;margin-top:12px;font:700 1.12rem/1 var(--titulo);letter-spacing:-.01em;color:var(--oro-texto)}
+.dh-inicio p.largo{margin-top:24px;font-size:1.13rem;max-width:46ch}
+.dh-inicio .nota{margin-top:18px;font-size:.98rem}
+.pantalla{position:relative;border:6px solid #17122e;border-radius:20px;overflow:hidden;background:#17122e;box-shadow:0 10px 0 #0e0a20}
+:root[data-mode="light"] .pantalla{box-shadow:0 10px 0 #b9aee6}
+.pantalla video{width:100%;aspect-ratio:1216/704;object-fit:cover;border-radius:12px}
+.pantalla button{position:absolute;right:12px;bottom:12px;width:46px;height:46px;padding:0;justify-content:center;cursor:pointer}
+@media (max-width:900px){.dh-inicio{grid-template-columns:1fr}}
 
-/* ---------- Secciones ---------- */
-.section{position:relative;padding:clamp(84px,10vw,140px) 0}
-.section.alt{background:var(--bg-alt)}
-.section.alt::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:linear-gradient(90deg,transparent,var(--line-strong),transparent)}
-.split-head{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px clamp(32px,6vw,88px);align-items:end;margin-bottom:clamp(44px,5.5vw,72px)}
-.split-head > div{display:grid;gap:22px}
-@media (max-width:900px){.split-head{grid-template-columns:1fr}}
+/* El edificio: al bajar la página, el pollito baja los seis pisos */
+.edificio-t{display:grid;gap:14px;margin-top:clamp(80px,10vw,140px);max-width:62ch}
+.edificio-t p{font-size:1.1rem}
+.edificio{margin-top:clamp(28px,4vw,48px);border:8px solid #17122e;border-radius:18px 18px 0 0;background:#17122e;overflow:hidden}
+.piso{position:relative;height:clamp(200px,21vw,268px)}
+.piso + .piso{border-top:8px solid #17122e}
+.piso canvas{height:100%;filter:brightness(.7) saturate(.85);transition:filter .5s}
+.piso.aqui canvas{filter:none}
+.piso .placa{position:absolute;left:14px;top:14px;flex-direction:column;align-items:flex-start;gap:3px;max-width:calc(100% - 28px)}
+.piso .placa small{font:500 .86rem/1.3 var(--texto);color:#cbc4e8;letter-spacing:0}
+.piso .placa b{font-weight:700}
+.piso .num{color:var(--pan)}
+@media (max-width:620px){.edificio{border-width:5px;border-radius:12px 12px 0 0}.piso + .piso{border-top-width:5px}.piso .placa{left:8px;top:8px;padding:6px 10px;font-size:.84rem;border-width:2px}.piso .placa small{font-size:.76rem}}
 
-/* 01 Juegos */
-.games{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr);gap:clamp(16px,2vw,24px)}
-.game-card{position:relative;display:flex;flex-direction:column;border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .35s,transform .5s var(--ease),box-shadow .5s var(--ease)}
-.game-card:hover{border-color:var(--line-strong);transform:translateY(-4px);box-shadow:var(--shadow)}
-.game-card.feature{grid-row:span 2}
-.game-art{position:relative;aspect-ratio:16/8;overflow:hidden;background:#0b1016;isolation:isolate}
-.game-card.feature .game-art{aspect-ratio:auto;flex:1;min-height:320px}
-.game-art > img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:28% 50%;transition:transform 1.2s var(--ease)}
-.game-card:hover .game-art > img{transform:scale(1.03)}
-.game-n{position:absolute;right:16px;top:14px;z-index:2;font:500 .7rem/1 var(--font-mono);color:rgba(255,255,255,.65)}
-.status{position:absolute;left:16px;top:14px;z-index:2;display:inline-flex;align-items:center;gap:8px;height:28px;padding:0 11px;border-radius:999px;font:500 .64rem/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:#fff;background:rgba(5,5,7,.62);border:1px solid rgba(255,255,255,.14);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.status::before{content:"";width:7px;height:7px;border-radius:50%;background:#f5b445;box-shadow:0 0 10px #f5b445}
-.status.is-live::before{background:#3ddc84;box-shadow:0 0 10px #3ddc84;animation:blink 1.6s steps(2) infinite}
-.game-body{display:grid;gap:10px;padding:clamp(22px,2.6vw,30px)}
-.game-sub{font:500 .72rem/1.2 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--accent-ink)}
-.game-body h3{font-size:clamp(1.55rem,2.4vw,2.2rem);letter-spacing:-.035em;line-height:1.05}
-.game-body p{color:var(--ink-2);max-width:48ch}
-.game-foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;margin-top:8px;padding-top:18px;border-top:1px solid var(--line)}
-.plat{display:inline-flex;align-items:center;gap:8px;font:500 .7rem/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3)}
-.plat .ic{width:15px;height:15px}
-.game-go{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--line-strong);font:600 .82rem/1 var(--font-display);transition:background-color .25s,color .25s,border-color .25s}
-.game-go .ic{width:16px;height:16px}
-.game-card:hover .game-go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.feature-actions{display:flex;flex-wrap:wrap;gap:10px}
-/* Arte de Duck Heist Móvil */
-.art-mobile{background:radial-gradient(60% 80% at 70% 30%,rgba(139,92,246,.45),transparent 70%),radial-gradient(50% 70% at 20% 90%,rgba(30,61,255,.4),transparent 70%),#0a0b16}
-.art-mobile::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.08) 1px,transparent 1.2px);background-size:16px 16px}
-.phone{position:absolute;left:50%;top:50%;translate:-50% -44%;height:min(88%,290px);width:auto;aspect-ratio:9/16;border-radius:22px;border:2px solid rgba(255,255,255,.55);background:linear-gradient(170deg,#1b2140,#0c0f22);box-shadow:0 30px 60px -20px rgba(0,0,0,.8),inset 0 0 0 4px #05060c;rotate:-8deg;overflow:hidden}
-.phone::before{content:"";position:absolute;left:50%;top:8px;translate:-50% 0;width:34%;height:6px;border-radius:6px;background:#05060c}
-.phone img{position:absolute;left:50%;bottom:30%;translate:-50% 0;width:38%}
-.phone .pad{position:absolute;bottom:9%;width:22%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.06)}
-.phone .pad.l{left:10%}
-.phone .pad.r{right:10%;border-color:rgba(217,70,239,.8)}
-/* Arte de Me Debes Una: las cartas reales del juego en abanico */
-.art-mdu{background:radial-gradient(60% 90% at 50% 100%,rgba(139,92,246,.42),transparent 70%),#241631}
-.mdu-fan{position:absolute;left:50%;top:17%;width:24%;aspect-ratio:2/3;translate:-50% 0}
-.mdu-fan img{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 150%;rotate:calc(var(--i) * 13deg);transition:rotate .6s var(--ease),translate .6s var(--ease)}
-.mdu-fan img:nth-child(1){--i:-2}
-.mdu-fan img:nth-child(2){--i:2}
-.mdu-fan img:nth-child(3){--i:-1}
-.mdu-fan img:nth-child(4){--i:1}
-.mdu-fan img:nth-child(5){--i:0}
-.game-card:hover .mdu-fan img{rotate:calc(var(--i) * 16deg);translate:0 -6px}
-.only-phone{display:none}
-@media (hover:none) and (pointer:coarse){.only-phone{display:inline-flex}}
-/* Arte de ECA */
-.art-eca{display:grid;place-items:center;background:radial-gradient(60% 80% at 50% 50%,rgba(0,168,255,.22),transparent 70%),#06070d}
-.art-eca::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px);animation:scan 6s linear infinite}
-@keyframes scan{to{background-position:0 40px}}
-.eca-word{position:relative;font:800 clamp(3.6rem,7vw,5.6rem)/1 var(--font-display);letter-spacing:.18em;padding-left:.18em;color:#f3f5ff;text-shadow:3px 0 rgba(217,70,239,.8),-3px 0 rgba(0,168,255,.8)}
-.eca-bars{position:absolute;left:8%;right:8%;bottom:16%;display:grid;gap:7px}
-.eca-bars i{display:block;height:8px;border-radius:2px;background:rgba(255,255,255,.12)}
-.eca-bars i:nth-child(1){width:72%}
-.eca-bars i:nth-child(2){width:48%;background:rgba(255,255,255,.08)}
-.eca-tag{position:absolute;right:16px;bottom:14px;font:600 .62rem/1 var(--font-mono);letter-spacing:.2em;color:#ff7a90;border:1px solid rgba(255,122,144,.5);padding:6px 8px;border-radius:4px;rotate:-4deg}
-/* Tarjeta a lo ancho, para lo que viene después */
-.game-card.strip{grid-column:1/-1;flex-direction:row}
-.game-card.strip .game-art{aspect-ratio:auto;flex:0 0 42%;min-height:240px}
-.game-card.strip .game-body{flex:1;align-content:center}
-@media (max-width:900px){.games{grid-template-columns:1fr}.game-card.feature{grid-row:auto}.game-card.feature .game-art{aspect-ratio:16/9;flex:none;min-height:0}.game-card.strip{flex-direction:column}.game-card.strip .game-art{aspect-ratio:16/8;flex:none;min-height:0}}
+/* Armas */
+.armas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(28px,4.5vw,72px);align-items:center;margin-top:clamp(80px,10vw,140px)}
+.armas .suave{margin-top:16px;max-width:48ch;font-size:1.1rem}
+.estante{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin-top:28px}
+.estante button{position:relative;height:66px;border:3px solid transparent;border-radius:12px;background:var(--banco-2);cursor:pointer;display:grid;place-items:center;transition:background-color .2s,translate .2s var(--rebote)}
+.estante button:hover{translate:0 -3px}
+.estante button[aria-pressed="true"]{border-color:var(--pan);background:#3a2f72}
+:root[data-mode="light"] .estante button[aria-pressed="true"]{background:#e2d8ff;border-color:#7a5fc4}
+.estante i{width:36px;height:36px;translate:4px 3px;scale:2;background:url("media/pixel/atlas.webp");image-rendering:pixelated}
+.tiro{border:6px solid #17122e;border-radius:20px;overflow:hidden;background:#17122e;color:#fff}
+.tiro canvas{height:clamp(180px,20vw,240px)}
+.ficha{display:grid;grid-template-columns:1fr auto;gap:10px 28px;padding:20px 22px 22px;background:#2a2450;min-height:178px}
+.ficha h4{font-size:1.45rem;font-weight:800}
+.ficha p{margin-top:8px;color:#d6cff0;font-size:1rem;max-width:40ch}
+.ficha dl{display:grid;grid-template-columns:auto auto;gap:7px 12px;align-content:center;font-size:.92rem}
+.ficha dt{color:#cbc4e8}
+.ficha dd{display:flex;gap:3px;align-items:center}
+.ficha dd i{width:13px;height:11px;border-radius:3px;background:#17122e;transition:background-color .25s}
+.ficha dd i.si{background:var(--pan)}
+@media (max-width:900px){.armas{grid-template-columns:1fr}}
+@media (max-width:620px){.estante{grid-template-columns:repeat(5,1fr);gap:7px}.estante i{scale:1.6;translate:3px 2px}.estante button{height:58px}}
+@media (max-width:480px){.ficha{grid-template-columns:1fr}}
 
-/* 02 Duck Heist */
-.dh-head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px clamp(36px,6vw,96px);align-items:end;margin-bottom:clamp(40px,5vw,64px)}
-.dh-intro{display:grid;gap:22px;justify-items:start}
-.dh-logo{display:grid;gap:12px;margin-top:6px}
-.dh-logo img{width:min(100%,500px)}
-.dh-logo span{font:600 .82rem/1 var(--font-mono);letter-spacing:.42em;color:var(--gold-ink);padding-left:4px}
-.quote{font:600 clamp(1.15rem,1.8vw,1.45rem)/1.3 var(--font-display);letter-spacing:-.015em;color:var(--gold-ink)}
-.lang-note{display:inline-flex;align-items:center;gap:8px;font:500 .74rem/1.4 var(--font-mono);color:var(--ink-3)}
-.spec{border:1px solid var(--line);border-radius:var(--r-lg);background:var(--surface);padding:8px clamp(20px,2.4vw,28px)}
-.spec > div{display:grid;grid-template-columns:120px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
-.spec > div:last-child{border-bottom:0}
-.spec dt{font:500 .68rem/1.5 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
-.spec dd{font:600 .95rem/1.45 var(--font-display);letter-spacing:-.01em}
-.bento{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-rows:auto auto;gap:clamp(12px,1.6vw,18px)}
-.bento figure{position:relative;margin:0;border-radius:var(--r-md);overflow:hidden;border:1px solid var(--line-strong);background:#0b1016}
-.bento figure:first-child{grid-row:span 2}
-.bento img{width:100%;height:100%;object-fit:cover}
-.bento figcaption{position:absolute;left:12px;bottom:12px;display:inline-flex;align-items:center;gap:10px;padding:8px 12px;border-radius:999px;background:rgba(5,5,7,.7);border:1px solid rgba(255,255,255,.14);color:#fff;font:500 .66rem/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
-.bento figcaption b{color:#f0cf86;font-weight:600}
-.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,1.8vw,20px);margin-top:clamp(56px,7vw,96px)}
-.feat{position:relative;padding:clamp(24px,2.6vw,32px);border-radius:var(--r-lg);border:1px solid var(--line);background:var(--surface);overflow:hidden;transition:border-color .35s,transform .5s var(--ease)}
-.feat::before{content:"";position:absolute;left:0;top:0;height:2px;width:56px;background:linear-gradient(90deg,var(--gold),#f5d68e);transition:width .6s var(--ease)}
-.feat:hover{border-color:var(--line-strong);transform:translateY(-3px)}
-.feat:hover::before{width:100%}
-.feat-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:clamp(28px,3vw,40px)}
-.feat-n{font:500 .72rem/1 var(--font-mono);color:var(--ink-3)}
-.feat-ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--gold-ink);background:color-mix(in srgb,var(--gold) 14%,transparent);border:1px solid color-mix(in srgb,var(--gold) 30%,transparent)}
-.feat h3{font-size:1.3rem;letter-spacing:-.02em;margin-bottom:10px}
-.feat p{color:var(--ink-2);font-size:.96rem;line-height:1.6}
-.descent{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:40px clamp(40px,6vw,96px);margin-top:clamp(72px,9vw,120px);align-items:start}
-.descent-copy{display:grid;gap:22px;align-content:start}
-.descent-copy h3{font-size:clamp(1.7rem,3vw,2.5rem);letter-spacing:-.035em;line-height:1.08}
-.descent-copy > p{color:var(--ink-2);max-width:46ch}
-.foes-label{font:500 .7rem/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-top:12px}
-.foes{display:flex;flex-wrap:wrap;gap:8px}
-.foes li{padding:8px 13px;border-radius:999px;border:1px solid var(--line-strong);font:500 .8rem/1 var(--font-display);color:var(--ink-2)}
-.foes li.boss{border-color:color-mix(in srgb,#ff5d73 55%,transparent);color:#ff8a9b;background:color-mix(in srgb,#ff5d73 8%,transparent)}
-:root[data-mode="light"] .foes li.boss{color:#c81e4a}
-.floors{position:relative;display:grid;gap:10px;counter-reset:fl}
-.floors::before{content:"";position:absolute;left:31px;top:24px;bottom:24px;width:2px;background:linear-gradient(var(--line-strong),var(--gold))}
-.floor{position:relative;display:grid;grid-template-columns:64px 1fr auto;align-items:center;gap:18px;padding:12px 18px 12px 0;border-radius:var(--r-md);transition:background-color .3s}
-.floor:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}
-.floor-n{position:relative;z-index:1;display:grid;place-items:center;width:64px;height:48px;border-radius:12px;background:var(--surface);border:1px solid var(--line-strong);font:600 .82rem/1 var(--font-mono);color:var(--ink)}
-.floor b{font:600 1.08rem/1.3 var(--font-display);letter-spacing:-.015em}
-.floor small{font:500 .66rem/1 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
-.floor.final .floor-n{background:linear-gradient(160deg,#f5d68e,#c7922f);border-color:transparent;color:#2a1a00;box-shadow:0 10px 30px -10px rgba(226,183,91,.8)}
-.floor.final b{color:var(--gold-ink)}
-.controls{margin-top:clamp(72px,9vw,120px);border-radius:var(--r-lg);border:1px solid var(--line);background:linear-gradient(120deg,color-mix(in srgb,var(--gold) 7%,var(--surface)),var(--surface) 60%);padding:clamp(24px,3.4vw,44px)}
-.controls-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px;margin-bottom:28px}
-.controls-head > div{display:grid;gap:14px}
-.controls-head h3{font-size:clamp(1.5rem,2.4vw,2rem);letter-spacing:-.03em}
-.pad-note{display:inline-flex;align-items:center;gap:10px;padding:9px 14px;border-radius:999px;border:1px solid var(--line-strong);font:500 .82rem/1 var(--font-display);color:var(--ink-2)}
-.pad-note .ic{color:var(--gold-ink)}
-.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid var(--line)}
-.keys li{display:grid;gap:12px;align-content:start;padding:20px 18px 20px 0;border-bottom:1px solid var(--line)}
-.keys li + li{padding-left:18px;border-left:1px solid var(--line)}
-.keys li:nth-child(4n+1){padding-left:0;border-left:0}
-.kbd{display:flex;flex-wrap:wrap;gap:6px}
-.kbd kbd{display:inline-grid;place-items:center;min-width:38px;height:38px;padding:0 10px;border-radius:9px;border:1px solid var(--line-strong);border-bottom-width:3px;background:var(--surface-2);font:600 .76rem/1 var(--font-mono);color:var(--ink)}
-.keys span{color:var(--ink-2);font-size:.95rem}
-@media (max-width:1000px){.feats{grid-template-columns:1fr 1fr}.keys{grid-template-columns:1fr 1fr}.keys li:nth-child(4n+1){padding-left:18px;border-left:1px solid var(--line)}.keys li:nth-child(2n+1){padding-left:0;border-left:0}}
-@media (max-width:900px){.dh-head,.descent{grid-template-columns:1fr}.bento{grid-template-columns:1fr}.bento figure:first-child{grid-row:auto}}
-@media (max-width:640px){.feats{grid-template-columns:1fr}.keys li{padding:16px 12px 16px 0}.keys li:nth-child(even){padding-left:14px}.kbd kbd{min-width:34px;height:34px;padding:0 8px;font-size:.72rem}.keys span{font-size:.9rem}.spec > div{grid-template-columns:1fr;gap:4px}}
+/* Lo que cambia en cada partida */
+.repite{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:28px clamp(28px,4.5vw,72px);margin-top:clamp(80px,10vw,140px)}
+.repite dl{display:grid;grid-template-columns:1fr 1fr;gap:30px clamp(24px,3vw,48px)}
+.repite dt{font:700 1.2rem/1.2 var(--titulo);letter-spacing:-.025em}
+.repite dd{margin-top:7px;color:var(--banco-tinta-2)}
+@media (max-width:900px){.repite{grid-template-columns:1fr}}
+@media (max-width:520px){.repite dl{grid-template-columns:1fr;gap:22px}}
 
-/* 03 Estudio */
-.studio-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:clamp(40px,6vw,96px);align-items:center}
-.duo{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:0;padding:clamp(24px,3vw,36px);border-radius:var(--r-lg);border:1px solid var(--line-strong);background:var(--surface);box-shadow:var(--shadow);background-image:radial-gradient(var(--line-strong) 1px,transparent 1px);background-size:22px 22px}
-.duo-card{display:grid;justify-items:center;gap:14px;text-align:center;padding:24px 12px;border-radius:var(--r-md);border:1px solid var(--line-strong);background:var(--surface)}
-.duo-card .mark{height:96px;display:grid;place-items:center}
-.duo-card .mark img{max-height:96px;width:auto}
-.duo-card small{display:block;margin-bottom:6px;font:500 .64rem/1.3 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
-.duo-card b{display:block;font:600 1.05rem/1.2 var(--font-display);letter-spacing:-.015em}
-.duo-link{display:grid;justify-items:center;gap:10px;padding:0 clamp(10px,1.6vw,20px)}
-.duo-link svg{width:64px;height:2px;overflow:visible}
-.duo-link line{stroke:var(--accent-ink);stroke-width:2;stroke-dasharray:4 6;animation:dash 1.2s linear infinite}
-.duo-link span{font:500 .62rem/1.3 var(--font-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);text-align:center}
-@keyframes dash{to{stroke-dashoffset:-20}}
-.duo-foot{grid-column:1/-1;display:flex;justify-content:center;margin-top:22px}
-.duo-foot span{display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;background:var(--grad);color:#fff;font:600 .8rem/1 var(--font-display);letter-spacing:-.005em}
-.studio-copy{display:grid;gap:22px}
-.studio-copy p{color:var(--ink-2);max-width:60ch}
-.studio-copy p.lead{color:var(--ink)}
-.pillars{display:grid;grid-template-columns:repeat(3,1fr);margin-top:clamp(56px,7vw,96px);border-top:1px solid var(--line)}
-.pillar{position:relative;padding:32px clamp(20px,3vw,40px) 8px 0}
-.pillar + .pillar{padding-left:clamp(20px,3vw,40px);border-left:1px solid var(--line)}
-.pillar::before{content:"";position:absolute;top:-1px;left:0;width:56px;height:2px;background:var(--grad);transition:width .6s var(--ease)}
-.pillar + .pillar::before{left:clamp(20px,3vw,40px)}
-.pillar:hover::before{width:calc(100% - clamp(20px,3vw,40px))}
-.pillar-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;color:var(--ink-3)}
-.pillar-top span{font:500 .74rem/1 var(--font-mono);letter-spacing:.1em}
-.pillar h3{font-size:1.4rem;letter-spacing:-.02em;margin-bottom:10px}
-.pillar p{color:var(--ink-2);max-width:34ch}
-.velcore-strip{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 32px;margin-top:clamp(40px,5vw,64px);padding:clamp(22px,2.6vw,32px) clamp(22px,2.6vw,36px);border-radius:var(--r-lg);border:1px solid var(--line);background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 12%,var(--surface)),var(--surface) 60%)}
-.velcore-strip small{display:block;font:500 .7rem/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:10px}
-.velcore-strip h3{font-size:clamp(1.2rem,1.9vw,1.55rem);letter-spacing:-.025em;max-width:46ch}
-@media (max-width:980px){.studio-grid{grid-template-columns:1fr}}
-@media (max-width:900px){.pillars{grid-template-columns:1fr}.pillar,.pillar + .pillar{padding:28px 0 24px;border-left:0}.pillar + .pillar{border-top:1px solid var(--line)}.pillar + .pillar::before{left:0}.pillar:hover::before{width:100%}}
-@media (max-width:520px){.duo{grid-template-columns:1fr;gap:12px}.duo-link svg{width:2px;height:40px}.duo-link line{transform:none}}
+/* Controles + celular */
+.jugar-en{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,5vw,80px);margin-top:clamp(80px,10vw,140px);align-items:start}
+.jugar-en h3{font-size:clamp(1.5rem,2.4vw,2.1rem)}
+.jugar-en .suave{margin-top:12px;max-width:46ch}
+.teclas{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;margin-top:28px}
+.teclas li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.teclas span.t{display:flex;gap:5px}
+kbd{display:inline-grid;place-items:center;min-width:42px;height:42px;padding:0 11px;border-radius:10px;border:3px solid #17122e;background:#fff;color:#20172b;font:700 .92rem/1 var(--titulo);box-shadow:0 4px 0 #17122e;transition:translate .08s,box-shadow .08s,background-color .08s}
+kbd.baja{translate:0 4px;box-shadow:none;background:var(--pan)}
+.celular{position:relative;margin-top:28px;padding:12px;border-radius:34px;background:#0e0a20;border:3px solid #4b3f86}
+.celular img{width:100%;border-radius:22px}
+.qr{display:flex;align-items:center;gap:20px;margin-top:24px}
+.qr svg{width:116px;height:116px;border-radius:10px;flex:none}
+.qr p{max-width:32ch}
+.solo-cel{display:none}
+@media (max-width:900px){.jugar-en{grid-template-columns:1fr}}
+@media (max-width:480px){.teclas{gap:14px 12px}kbd{min-width:36px;height:38px;padding:0 8px;font-size:.84rem}.teclas li{font-size:.98rem;flex-direction:column;align-items:flex-start}}
+@media (hover:none) and (pointer:coarse){.solo-cel{display:inline-flex}.qr{display:none}}
 
-/* 04 Contacto */
-.contact-panel{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(36px,5vw,72px);padding:clamp(28px,5vw,72px);border-radius:32px;border:1px solid var(--line-strong);background:radial-gradient(70% 90% at 0% 0%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 60%),radial-gradient(50% 70% at 100% 100%,color-mix(in srgb,var(--magenta) 12%,transparent),transparent 60%),var(--surface);overflow:hidden;isolation:isolate}
-.contact-panel::before{content:"";position:absolute;inset:0 0 auto;z-index:-1;background:var(--grad);height:2px;opacity:.9}
-:root[data-mode="light"] .contact-panel{background:radial-gradient(70% 90% at 0% 0%,rgba(30,61,255,.08),transparent 60%),radial-gradient(50% 70% at 100% 100%,rgba(217,70,239,.06),transparent 60%),var(--surface)}
-.contact-copy{display:grid;gap:22px;align-content:start;justify-items:start}
-.contact-copy h2{font-size:clamp(2rem,3.6vw,3.2rem)}
-.contact-list{display:grid;width:100%;margin-top:10px;border-top:1px solid var(--line)}
-.contact-list li{display:flex;align-items:center;gap:14px;padding:15px 0;border-bottom:1px solid var(--line);font-weight:500;overflow-wrap:anywhere}
-.contact-list .ic{color:var(--accent-ink)}
-.contact-list a:hover{color:var(--accent-ink)}
-.topics{display:grid;gap:12px;align-content:start}
-.topics-label{font:500 .7rem/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:4px}
-.topic{display:grid;grid-template-columns:48px minmax(0,1fr) auto;align-items:center;gap:16px;padding:18px;border-radius:var(--r-md);border:1px solid var(--line-strong);background:color-mix(in srgb,var(--bg) 60%,transparent);transition:border-color .25s,transform .4s var(--ease),background-color .25s}
-:root[data-mode="light"] .topic{background:var(--bg-alt)}
-.topic:hover{border-color:var(--wa);transform:translateY(-2px)}
-.topic-ic{width:48px;height:48px;border-radius:13px;display:grid;place-items:center;color:var(--accent-ink);background:color-mix(in srgb,var(--accent) 14%,transparent)}
-.topic b{display:block;font:600 1.02rem/1.3 var(--font-display);letter-spacing:-.01em;margin-bottom:4px}
-.topic small{display:block;color:var(--ink-3);font-size:.88rem;line-height:1.45}
-.topic .go{display:inline-flex;align-items:center;gap:6px;font:600 .74rem/1 var(--font-display);color:var(--wa)}
-.topic .go .ic{width:18px;height:18px}
-@media (max-width:980px){.contact-panel{grid-template-columns:1fr}}
-@media (max-width:560px){.contact-panel{border-radius:24px}.topic{grid-template-columns:40px minmax(0,1fr);padding:16px}.topic-ic{width:40px;height:40px}.topic .go{grid-column:2}}
+/* ---------- Me Debes Una ---------- */
+.mdu{background:var(--mesa);color:var(--mesa-tinta);padding-block:clamp(72px,9vw,128px);overflow:clip}
+.mdu .caja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(36px,5vw,80px);align-items:center}
+.mdu h2{font:400 clamp(3.6rem,8.6vw,7.6rem)/.86 var(--carta);letter-spacing:-.01em;color:#ffc42e}
+:root[data-mode="light"] .mdu h2{color:#d4264a}
+.mdu .largo{margin-top:24px;font-size:1.13rem;max-width:44ch;color:var(--mesa-tinta-2)}
+.mdu .btn{--b:#ffc42e;--h:#b97e00;--t:#1b1320;font-family:var(--carta);font-weight:400;font-size:1.22rem;letter-spacing:.005em}
+.mdu .btn.dos{--b:#6d3be0;--h:#43209a;--t:#fff}
+.mesa{position:relative;height:clamp(380px,41vw,520px);--an:clamp(168px,20vw,250px)}
+.naipe{position:absolute;top:50%;width:var(--an);aspect-ratio:2/3;translate:0 -50%}
+.mazo{left:0;border:0;padding:0;background:none;cursor:pointer}
+.dorso{position:absolute;inset:0;padding:9px;border-radius:18px;background:#fff;box-shadow:0 2px 0 #b9a6cf}
+.dorso::before{content:"Me\A Debes\A Una";white-space:pre;display:grid;place-items:center;height:100%;border-radius:11px;background:#ffc42e;color:#1b1320;text-align:center;font:400 calc(var(--an)*.19)/.92 var(--carta)}
+.mazo .dorso:nth-child(1){translate:8px 10px}.mazo .dorso:nth-child(2){translate:4px 5px}
+.mazo .dorso:nth-child(3){transition:translate .3s var(--rebote),rotate .3s var(--rebote)}
+.mazo:hover .dorso:nth-child(3){translate:10px -14px;rotate:4deg}
+.salida{left:calc(100% - var(--an) - 14px);transform-style:preserve-3d;pointer-events:none;rotate:var(--giro,0deg)}
+.salida > *{backface-visibility:hidden}
+.salida img{position:absolute;inset:0;width:100%;height:100%}
+.salida .dorso{transform:rotateY(180deg)}
+.sacar{position:absolute;left:0;bottom:-8px}
+.modos{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.modos li{padding:18px;border-radius:18px;background:var(--f);color:var(--l);font-weight:500;line-height:1.35}
+.modos b{display:block;margin-bottom:6px;font:400 1.5rem/1 var(--carta)}
+@media (max-width:1020px){.modos{grid-template-columns:repeat(6,1fr)}.modos li{grid-column:span 2}.modos li:nth-child(n+4){grid-column:span 3}}
+@media (max-width:860px){.mdu .caja{grid-template-columns:1fr}.mesa{height:400px;--an:min(44vw,220px);max-width:560px}}
+@media (max-width:620px){.modos{grid-template-columns:1fr}.modos li,.modos li:nth-child(n+4){grid-column:auto;padding:14px 16px}.mesa{height:360px}}
+.mdu .instalar{display:none}
+@media (hover:none) and (pointer:coarse){.mdu .instalar{display:inline-flex}}
 
-/* ---------- Footer ---------- */
-.site-footer{position:relative;background:var(--bg-alt);overflow:hidden;isolation:isolate}
-.site-footer::before{content:"";position:absolute;inset:0 0 auto;height:1px;background:var(--grad);opacity:.75}
-.foot-top{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:32px clamp(40px,6vw,96px);padding:clamp(60px,7vw,96px) 0 clamp(36px,4vw,52px);border-bottom:1px solid var(--line)}
-.foot-brand{display:grid;gap:18px;max-width:520px}
-.foot-brand .brand .wordmark{width:136px}
-.foot-tag{font:600 clamp(1.6rem,2.8vw,2.3rem)/1.1 var(--font-display);letter-spacing:-.035em;margin-top:6px}
-.foot-tag em{font-style:normal;background:var(--grad-text);-webkit-background-clip:text;background-clip:text;color:transparent}
-.foot-desc{color:var(--ink-2);font-size:.95rem;max-width:46ch}
-.foot-play{display:grid;gap:12px;justify-items:start}
-.foot-play small{font:500 .66rem/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3)}
-.foot-cols{display:grid;grid-template-columns:1fr 1fr 1fr 1.1fr;gap:40px clamp(24px,4vw,56px);padding:clamp(40px,5vw,60px) 0 clamp(24px,3vw,36px)}
-.site-footer h4{font:500 .7rem/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:22px}
-.foot-links{display:grid;gap:13px}
-.foot-links a{display:inline-flex;align-items:center;gap:12px;color:var(--ink-2);font-size:.95rem;line-height:1.3;transition:color .2s}
-.foot-links a:hover{color:var(--ink)}
-.foot-links .n{font:500 .66rem/1 var(--font-mono);color:var(--ink-3);min-width:16px}
-.foot-links .ic{width:14px;height:14px;opacity:.45;transition:opacity .25s,transform .35s var(--ease)}
-.foot-links a:hover .ic{opacity:1;transform:translate(2px,-2px)}
-.foot-links .tag{font:500 .6rem/1 var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--line-strong);border-radius:4px;padding:3px 5px}
-.office{display:grid;gap:3px;margin-bottom:16px}
-.office b{font:600 1rem/1.3 var(--font-display);letter-spacing:-.01em}
-.office > span{color:var(--ink-3);font-size:.86rem}
-.clock{display:inline-flex;align-items:center;gap:12px;margin-top:6px;padding:11px 16px 11px 14px;border-radius:12px;border:1px solid var(--line);font:500 .66rem/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
-.clock .ct{display:grid;gap:6px}
-.clock::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
-.clock b{font:600 1.05rem/1 var(--font-display);letter-spacing:-.01em;text-transform:none;color:var(--ink)}
-.foot-mark{position:relative;display:flex;align-items:flex-start;gap:2.2%;margin-top:clamp(16px,3vw,40px);height:clamp(90px,20vw,250px);overflow:hidden}
-.foot-mark::before{content:"";position:absolute;left:50%;bottom:-70%;width:90%;height:130%;translate:-50% 0;background:radial-gradient(closest-side,rgba(30,61,255,.28),transparent);pointer-events:none}
-.foot-mark .fm-logo{flex:0 0 66%;aspect-ratio:2358/915;background:linear-gradient(180deg,transparent 25%,var(--bg-alt) 96%),var(--grad);-webkit-mask:url("media/velcore-logo.svg") left top/100% auto no-repeat;mask:url("media/velcore-logo.svg") left top/100% auto no-repeat;opacity:.85}
-.foot-mark .fm-games{flex:1;font:600 clamp(1.5rem,7.2vw,6.6rem)/1 var(--font-mono);letter-spacing:.1em;padding-top:12%;background:linear-gradient(180deg,var(--magenta),var(--violet) 40%,var(--bg-alt) 96%);-webkit-background-clip:text;background-clip:text;color:transparent;opacity:.85}
-.foot-bottom{position:relative;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;padding:22px 0 28px;border-top:1px solid var(--line);font-size:.86rem;color:var(--ink-3)}
-.foot-bottom .legal{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
-.foot-bottom .legal a{color:var(--ink-2)}
-.foot-bottom .legal a:hover{color:var(--ink)}
-.foot-bottom .text-link{color:var(--ink-3);font-size:.86rem}
-.to-top{display:inline-flex;align-items:center;gap:10px;color:var(--ink-2);font:500 .86rem/1 var(--font-display);transition:color .2s}
-.to-top span.circle{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line-strong);transition:background-color .25s,color .25s,border-color .25s}
-.to-top .ic{width:16px;height:16px;rotate:180deg}
-.to-top:hover{color:var(--ink)}
-.to-top:hover span.circle{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-@media (max-width:980px){.foot-cols{grid-template-columns:1fr 1fr}}
-@media (max-width:760px){.foot-top{grid-template-columns:1fr;align-items:start}}
-@media (max-width:440px){.foot-cols{gap:36px 20px}.foot-links .tag{display:none}.foot-bottom{flex-direction:column;align-items:flex-start}}
+/* ---------- ECA ---------- */
+.eca{background:#07080f;color:#f3f5ff;padding-block:clamp(56px,7vw,96px);overflow:clip}
+.eca .caja{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:28px clamp(32px,6vw,96px)}
+.eca h2{position:relative;font-size:clamp(5rem,17vw,14rem);font-weight:800;letter-spacing:-.02em;line-height:.8}
+.eca h2 span{position:relative;display:inline-block;text-shadow:.022em 0 #d946ef,-.022em 0 #00a8ff}
+.eca h2 span::after{content:"";position:absolute;inset:36% -4% 36%;background:#f3f5ff;transform-origin:right;animation:tacha linear both;animation-timeline:view();animation-range:entry 60% cover 52%}
+.eca h2 span:nth-child(2)::after{animation-range:entry 80% cover 58%}
+.eca h2 span:nth-child(3)::after{animation-range:entry 100% cover 64%}
+@keyframes tacha{to{transform:scaleX(0)}}
+@supports not (animation-timeline:view()){.eca h2 span::after{display:none}}
+.eca p{font-size:1.18rem;max-width:36ch;color:#c3c8de}
+.eca .enlace{display:inline-block;margin-top:14px;color:#fff}
+@media (max-width:760px){.eca .caja{grid-template-columns:1fr}}
+
+/* ---------- Estudio y contacto ---------- */
+.estudio{background:var(--azul);color:#fff;padding-block:clamp(72px,9vw,128px)}
+.estudio .caja{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:32px clamp(36px,6vw,96px)}
+.estudio h2{font-size:clamp(2.4rem,5.2vw,4.6rem);font-weight:800;letter-spacing:-.04em;line-height:.98}
+.estudio p{font-size:1.15rem;max-width:50ch}
+.estudio p + p{margin-top:18px}
+.estudio .btn{margin-top:28px}
+.contacto{background:#0a1b5e;color:#fff;padding-block:clamp(72px,9vw,120px) clamp(48px,6vw,80px)}
+.contacto .caja{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:36px clamp(36px,6vw,96px);align-items:start}
+.contacto h2{font-size:clamp(2.1rem,4vw,3.4rem);font-weight:800;letter-spacing:-.045em}
+.contacto .baja{margin-top:18px;color:#c6d0ff;font-size:1.1rem;max-width:40ch}
+.contacto .correo{display:inline-block;margin-top:20px;font-size:1.12rem;overflow-wrap:anywhere}
+.temas a{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;padding:22px 0;border-bottom:2px solid rgba(255,255,255,.18);text-decoration:none;transition:padding .35s var(--suave),border-color .25s}
+.temas li:first-child a{border-top:2px solid rgba(255,255,255,.18)}
+.temas a:hover{padding-left:14px;border-bottom-color:#25d366}
+.temas b{display:block;font:700 clamp(1.2rem,2vw,1.55rem)/1.2 var(--titulo);letter-spacing:-.03em}
+.temas small{font-size:1rem;color:#c6d0ff}
+.temas .wa{display:grid;place-items:center;width:50px;height:50px;border-radius:14px;background:#25d366;color:#03210e}
+.temas .wa .ic{width:26px;height:26px}
+@media (max-width:860px){.estudio .caja,.contacto .caja{grid-template-columns:1fr}}
+
+/* ---------- Pie: la persecución no termina ---------- */
+.persecucion{background:#0a1b5e;height:96px;border-bottom:6px solid #17122e}
+.persecucion canvas{height:100%}
+.pie-sitio{background:#17122e;color:#fff;padding-block:40px 30px}
+.pie-sitio .fila{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px 36px}
+.pie-sitio .marca .logo{width:128px}
+.pie-links{display:flex;flex-wrap:wrap;gap:12px 26px}
+.pie-links a{color:#d6cff0;text-decoration:none;font-weight:500}
+.pie-links a:hover{color:#fff;text-decoration:underline;text-underline-offset:5px}
+.pie-sitio .fin{margin-top:30px;padding-top:22px;border-top:1px solid rgba(255,255,255,.14);color:#b9b1da;font-size:.95rem}
 
 /* Aviso de privacidad */
-dialog.aviso{width:min(720px,calc(100% - 32px));max-height:min(80vh,760px);padding:0;border:1px solid var(--line-strong);border-radius:24px;background:var(--surface);color:var(--ink);box-shadow:0 40px 120px rgba(0,0,0,.5)}
-dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
-.aviso-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid var(--line);background:var(--surface)}
-.aviso-head h2{font-size:1.4rem;letter-spacing:-.02em}
-.aviso-body{padding:22px 24px 28px;display:grid;gap:14px;color:var(--ink-2);font-size:.95rem}
-.aviso-body .upd{font:500 .72rem/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+dialog.aviso{width:min(720px,calc(100% - 32px));max-height:min(80vh,760px);padding:0;border:4px solid #17122e;border-radius:20px;background:var(--muro);color:var(--tinta)}
+dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
+.aviso-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;border-bottom:1px solid var(--linea);background:var(--muro)}
+.aviso-head h2{font-size:1.4rem}
+.aviso-body{padding:20px 22px 28px;display:grid;gap:14px;color:var(--tinta-2);font-size:1rem}
+.aviso-body .upd{font-size:.92rem}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
-  .ticker-track{flex-wrap:wrap;width:auto;justify-content:center}
-  .ticker-set{flex-wrap:wrap;justify-content:center;row-gap:14px;padding-right:0}
-  .ticker-set[aria-hidden="true"]{display:none}
-  .ticker{-webkit-mask-image:none;mask-image:none}
+  .eca h2 span::after{display:none}
 }
 </style>
-<link rel="prefetch" href="/assets/index-Bwb7Uxtk.js" as="script" crossorigin>
+<link rel="prefetch" href="/assets/index-BThlcW84.js" as="script" crossorigin>
 <link rel="prefetch" href="/assets/index-Cy1cldJj.css" as="style">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 17L17 7M8.5 7H17v8.5"/></symbol>
-  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></symbol>
-  <symbol id="i-stairs" viewBox="0 0 24 24"><path d="M3.5 20.5h5v-5h5v-5h5v-5h2"/><path d="M3.5 20.5V18"/></symbol>
-  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9L12 3.5z"/><path d="M18.5 16.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7.7-1.8z"/></symbol>
-  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.6 4.5 4.5 0 0 0 7 18.5z"/></symbol>
-  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5S9.6 5.8 12 3.5z"/></symbol>
-  <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.5" y="2.8" width="11" height="18.4" rx="2.6"/><path d="M10.5 17.8h3"/></symbol>
-  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
-  <symbol id="i-pad" viewBox="0 0 24 24"><path d="M7.5 7.5h9a5 5 0 0 1 4.9 6l-.8 3.9a2.4 2.4 0 0 1-4.1 1.2L14 16.1h-4l-2.5 2.5a2.4 2.4 0 0 1-4.1-1.2l-.8-3.9a5 5 0 0 1 4.9-6z"/><path d="M8 11v3M6.5 12.5h3"/><path d="M15.5 11.5h.01M17.5 13.5h.01" stroke-width="2.4"/></symbol>
-  <symbol id="i-floors" viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M4 9.2h16M4 14.8h16"/><path d="M14.5 6.4h3M14.5 12h3M14.5 17.6h3"/></symbol>
-  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3.8" y="3.8" width="16.4" height="16.4" rx="3.4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.6"/></symbol>
-  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></symbol>
-  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 17.5L3 7.5l5 4 4-6 4 6 5-4-1 10H4z"/><path d="M4.5 20.5h15"/></symbol>
-  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M12 13.2v4M10 15.2h4"/></symbol>
-  <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 8l-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></symbol>
-  <symbol id="i-cycle" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4.5V9h-4.5"/></symbol>
-  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20.5 11.5a8.2 8.2 0 0 1-12 7.3L4 20l1.2-4.3A8.2 8.2 0 1 1 20.5 11.5z"/><path d="M8.5 11.5h.01M12.3 11.5h.01M16 11.5h.01"/></symbol>
-  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></symbol>
-  <symbol id="i-mega" viewBox="0 0 24 24"><path d="M4 10v4a1.5 1.5 0 0 0 1.5 1.5H7l7 4V4.5l-7 4H5.5A1.5 1.5 0 0 0 4 10z"/><path d="M18 9a4 4 0 0 1 0 6"/></symbol>
-  <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></symbol>
-  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.8-6-6.8-11.6a6.8 6.8 0 0 1 13.6 0C18.8 15 12 21 12 21z"/><circle cx="12" cy="9.4" r="2.4"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6L6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
@@ -527,468 +377,260 @@ dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(
   <symbol id="i-wa" viewBox="0 0 24 24"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z"/><path d="M9.1 7.9c.3-.4.8-.4 1.1-.1l.9 1.5c.2.3.1.7-.1.9l-.6.6a5.9 5.9 0 0 0 2.8 2.8l.6-.6c.3-.2.6-.3.9-.1l1.5.9c.3.3.3.8-.1 1.1-.7.7-1.6 1-2.5.7a8.3 8.3 0 0 1-5.3-5.3c-.3-.9 0-1.8.8-2.4z" fill="currentColor" stroke="none"/></symbol>
 </svg>
 
-<a class="sr-only" href="#main">Saltar al contenido</a>
+<a class="saltar" href="#main"><span lang="es">Saltar al contenido</span><span lang="en">Skip to content</span></a>
 
-<header class="site-header" id="site-header">
-  <div class="container header-row">
-    <a class="brand" href="#inicio" aria-label="Velcore Games, inicio"><span class="wordmark"></span><span class="games-tag">GAMES</span></a>
+<header class="barra" id="barra">
+  <div class="caja">
+    <a class="marca" href="#inicio" aria-label="Velcore Games"><span class="logo"></span><span class="games">Games</span></a>
     <nav class="nav" aria-label="Principal">
-      <a href="#juegos"><span lang="es">Juegos</span><span lang="en">Games</span></a>
       <a href="#duck-heist">Duck Heist</a>
+      <a href="#me-debes-una">Me Debes Una</a>
+      <a href="#eca">ECA</a>
       <a href="#estudio"><span lang="es">Estudio</span><span lang="en">Studio</span></a>
       <a href="#contacto"><span lang="es">Contacto</span><span lang="en">Contact</span></a>
     </nav>
-    <div class="header-tools">
-      <div class="lang-switch" role="group" aria-label="Idioma / Language">
+    <div class="util">
+      <div class="idioma" role="group" aria-label="Idioma / Language">
         <button type="button" data-setlang="es" aria-pressed="true">ES</button>
         <button type="button" data-setlang="en" aria-pressed="false">EN</button>
       </div>
-      <button type="button" class="icon-btn mode-btn" id="mode-btn" aria-label="Cambiar a modo claro">
-        <svg class="ic i-sun"><use href="#i-sun"/></svg><svg class="ic i-moon"><use href="#i-moon"/></svg>
-      </button>
-      <a class="btn btn-primary btn-sm header-cta" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar ahora</span><span lang="en">Play now</span></a>
-      <button type="button" class="icon-btn menu-btn" id="menu-btn" aria-expanded="false" aria-controls="mobile-menu" aria-label="Abrir menú">
-        <svg class="ic i-menu"><use href="#i-menu"/></svg><svg class="ic i-close"><use href="#i-close"/></svg>
-      </button>
+      <button type="button" class="redondo" id="mode-btn" aria-label="Cambiar a modo claro"><svg class="ic i-sun"><use href="#i-sun"/></svg><svg class="ic i-moon"><use href="#i-moon"/></svg></button>
+      <a class="btn chico" data-game href="https://velcoregames.com/duck-heist"><span lang="es">Jugar</span><span lang="en">Play</span></a>
+      <button type="button" class="redondo" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú"><svg class="ic i-menu"><use href="#i-menu"/></svg><svg class="ic i-close"><use href="#i-close"/></svg></button>
     </div>
   </div>
 </header>
-<nav class="mobile-menu" id="mobile-menu" aria-label="Menú" hidden>
-  <a class="m-link" href="#juegos"><span><span lang="es">Juegos</span><span lang="en">Games</span></span><small>01</small></a>
-  <a class="m-link" href="#duck-heist"><span>Duck Heist</span><small>02</small></a>
-  <a class="m-link" href="#estudio"><span><span lang="es">Estudio</span><span lang="en">Studio</span></span><small>03</small></a>
-  <a class="m-link" href="#contacto"><span><span lang="es">Contacto</span><span lang="en">Contact</span></span><small>04</small></a>
-  <a class="btn btn-primary btn-lg" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
+<nav class="menu" id="menu" aria-label="Menú" hidden>
+  <a href="#duck-heist">Duck Heist</a>
+  <a href="#me-debes-una">Me Debes Una</a>
+  <a href="#eca">ECA</a>
+  <a href="#estudio"><span lang="es">Estudio</span><span lang="en">Studio</span></a>
+  <a href="#contacto"><span lang="es">Contacto</span><span lang="en">Contact</span></a>
+  <a class="btn" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
 </nav>
 
 <main id="main">
 
-<!-- ================= HERO ================= -->
-<section class="hero" id="inicio">
-  <div class="hero-bg" aria-hidden="true"></div>
-  <div class="container hero-grid">
-    <div class="hero-copy">
-      <p class="eyebrow"><span lang="es">Estudio de videojuegos · Guadalajara</span><span lang="en">Video game studio · Guadalajara, Mexico</span></p>
-      <h1>
-        <span lang="es">Creamos mundos que se juegan <em class="grad-text">en un clic</em></span>
-        <span lang="en">We build worlds you can play <em class="grad-text">in one click</em></span>
-      </h1>
-      <p class="lead">
-        <span lang="es">Somos Velcore Games, el estudio de videojuegos de Velcore. Diseñamos y programamos juegos que abren directo en el navegador: sin descargas y con tu progreso guardado en la nube.</span>
-        <span lang="en">We’re Velcore Games, the video game studio of Velcore. We design and build games that open right in your browser: no downloads, with your progress saved in the cloud.</span>
+<!-- ================= PORTADA: mini atraco jugable ================= -->
+<section class="portada" id="inicio">
+  <div class="caja pared">
+    <div>
+      <h1><span lang="es">Haz clic y ya estás jugando.</span><span lang="en">One click and you’re playing.</span></h1>
+      <p class="entrada">
+        <span lang="es">Somos Velcore Games. Hacemos juegos que abren directo en el navegador, sin descargar nada. Aquí abajo hay uno chiquito: róbate las migajas antes de que te alcance la policía.</span>
+        <span lang="en">We’re Velcore Games. We make games that open right in your browser, nothing to download. There’s a tiny one right below: steal the crumbs before the cops catch you.</span>
       </p>
-      <div class="cta-row">
-        <a class="btn btn-primary btn-lg" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
-        <a class="btn btn-ghost btn-lg" href="#juegos"><span lang="es">Ver los juegos</span><span lang="en">See our games</span><svg class="ic ic-down"><use href="#i-down"/></svg></a>
+      <div class="acciones">
+        <a class="btn" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
+        <a class="btn hueso" href="https://velcoregames.com/me-debes-una/"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Me Debes Una</span><span lang="en">Play Me Debes Una</span></a>
       </div>
-      <dl class="hero-facts">
-        <div><dt><span lang="es">Jugable ahora</span><span lang="en">Playable now</span></dt><dd class="on">Duck Heist</dd><dd class="on">Me Debes Una</dd></div>
-        <div><dt><span lang="es">Plataforma</span><span lang="en">Platform</span></dt><dd><span lang="es">PC · Celular</span><span lang="en">PC · Phone</span></dd></div>
-        <div><dt><span lang="es">En desarrollo</span><span lang="en">In development</span></dt><dd><span lang="es">1 proyecto</span><span lang="en">1 project</span></dd></div>
+    </div>
+    <nav class="carteles" id="juegos" aria-label="Juegos / Games">
+      <a class="cartel c-duck" href="#duck-heist">
+        <span class="arte" aria-hidden="true"><img class="logo-dh px" src="media/dh-logo.png" width="545" height="74" alt=""><img class="pollo px" src="media/pato-frente-v2.png" width="288" height="376" alt=""></span>
+        <span class="pie">Duck Heist<small><span lang="es">Acción, en PC y celular</span><span lang="en">Action, on PC and phone</span></small></span>
+      </a>
+      <a class="cartel c-mdu" href="#me-debes-una">
+        <span class="arte" aria-hidden="true"><span class="abanico"><img src="media/mdu-carta-29.webp" width="360" height="540" alt=""><img src="media/mdu-carta-81.webp" width="360" height="540" alt=""><img src="media/mdu-carta-1.webp" width="360" height="540" alt=""></span></span>
+        <span class="pie">Me Debes Una<small><span lang="es">Cartas, de 2 a 10 personas</span><span lang="en">Cards, 2 to 10 people</span></small></span>
+      </a>
+      <a class="cartel c-eca" href="#eca">
+        <span class="arte" aria-hidden="true"><span class="siglas">ECA</span><span class="tachas"><i></i><i></i><i></i></span></span>
+        <span class="pie">ECA<small><span lang="es">Próximamente</span><span lang="en">Coming soon</span></small></span>
+      </a>
+    </nav>
+  </div>
+  <div class="atraco" id="atraco">
+    <canvas id="c-atraco" role="img" aria-label="Mini juego: un pollito ladrón junta migajas mientras lo persigue la policía pato"></canvas>
+    <div class="marcador">
+      <div class="caja">
+        <p class="placa" id="placa-mig"><span class="mig" id="ico-mig"></span><span><b id="n-mig">0</b> <span lang="es">migajas</span><span lang="en">crumbs</span></span></p>
+        <div class="der">
+          <p class="placa" id="pista">
+            <span data-raton><span lang="es">Mueve el mouse para correr y haz clic para disparar</span><span lang="en">Move the mouse to run, click to shoot</span></span>
+            <span data-dedo hidden><span lang="es">Toca el piso para correr</span><span lang="en">Tap the floor to run</span></span>
+          </p>
+          <button type="button" class="placa" id="pausa" aria-label="Pausar"><svg class="ic i-pausa"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></svg><svg class="ic ic-play i-sigue"><use href="#i-play"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="logrado" id="logrado" role="status">
+      <span><span lang="es">Ya tienes mano para esto. Falta el banco completo.</span><span lang="en">You’re a natural. Now try the whole bank.</span></span>
+      <a class="btn chico pan" data-game href="https://velcoregames.com/duck-heist"><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= DUCK HEIST ================= -->
+<section class="dh" id="duck-heist" aria-labelledby="t-dh">
+  <div class="caja">
+    <div class="dh-inicio">
+      <div>
+        <h2 class="dh-logo" id="t-dh"><img class="px" src="media/dh-logo.png" width="545" height="74" alt="Duck Heist"><span>El Banco del Pan</span></h2>
+        <p class="largo"><span lang="es">¡El precio del pan es un robo! Así que este pollito se los va a regresar: entra al banco, ármate con lo que encuentres y vacía los seis pisos antes de que la seguridad te cierre el paso.</span><span lang="en">The price of bread is daylight robbery! So this chick is returning the favor: break into the bank, arm yourself with whatever you find and empty all six floors before security shuts you down.</span></p>
+        <div class="acciones">
+          <a class="btn pan" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
+        </div>
+        <p class="nota suave"><span lang="es">Puedes entrar como invitado. Con una cuenta, tu progreso se guarda en la nube.</span><span lang="en">You can play as a guest. With an account, your progress is saved in the cloud. The game is in Spanish.</span></p>
+      </div>
+      <figure class="pantalla">
+        <video id="video-dh" muted loop playsinline preload="none" poster="media/dh-partida-v1.webp" width="1216" height="704" aria-label="Partida real de Duck Heist: salas de cuatro pisos y una pelea contra un jefe"><source data-src="media/dh-partida-v1.mp4" type="video/mp4"></video>
+        <button type="button" class="placa pausa" id="video-btn" aria-label="Reproducir video"><svg class="ic i-pausa"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></svg><svg class="ic ic-play i-sigue"><use href="#i-play"/></svg></button>
+      </figure>
+    </div>
+
+    <div class="edificio-t">
+      <h3><span lang="es">Seis pisos hasta el Pan Dorado</span><span lang="en">Six floors to the Golden Bread</span></h3>
+      <p class="suave"><span lang="es">Limpia cada sala, vence al jefe y toma la escalera. Baja por la página y el pollito baja contigo.</span><span lang="en">Clear each room, beat the boss and take the stairs. Scroll down and the chick goes down with you.</span></p>
+    </div>
+    <ol class="edificio" id="edificio">
+      <li class="piso"><canvas aria-hidden="true"></canvas><div class="placa"><b><span class="num">1</span> <span lang="es">Entrada del banco</span><span lang="en">Bank entrance</span></b><small><span lang="es">Policías pato y bagels rodantes</span><span lang="en">Duck cops and rolling bagels</span></small></div></li>
+      <li class="piso"><canvas aria-hidden="true"></canvas><div class="placa"><b><span class="num">2</span> <span lang="es">Oficinas de seguridad</span><span lang="en">Security offices</span></b><small><span lang="es">Antidisturbios, drones y tostadoras</span><span lang="en">Riot cops, drones and toasters</span></small></div></li>
+      <li class="piso"><canvas aria-hidden="true"></canvas><div class="placa"><b><span class="num">3</span> <span lang="es">Almacén de pan</span><span lang="en">Bread warehouse</span></b><small><span lang="es">Gansos K9 y cuernitos malvados</span><span lang="en">K9 geese and evil croissants</span></small></div></li>
+      <li class="piso"><canvas aria-hidden="true"></canvas><div class="placa"><b><span class="num">4</span> <span lang="es">Panadería subterránea</span><span lang="en">Underground bakery</span></b><small><span lang="es">Capitanes y escuadrones completos</span><span lang="en">Captains and full squads</span></small></div></li>
+      <li class="piso"><canvas aria-hidden="true"></canvas><div class="placa"><b><span class="num">5</span> <span lang="es">Bóveda de alta seguridad</span><span lang="en">High-security vault</span></b><small><span lang="es">Aquí nadie viene solo</span><span lang="en">Nobody comes alone here</span></small></div></li>
+      <li class="piso"><canvas aria-hidden="true"></canvas><div class="placa"><b><span class="num">6</span> <span lang="es">La cámara del Pan Dorado</span><span lang="en">The Golden Bread Chamber</span></b><small><span lang="es">Te espera El Gran Jefe del Banco</span><span lang="en">The Big Boss of the Bank awaits</span></small></div></li>
+    </ol>
+
+    <div class="armas" id="armas">
+      <div>
+        <h3><span lang="es">Escoge con qué entras</span><span lang="en">Pick your tool</span></h3>
+        <p class="suave"><span lang="es">Son trece armas y puedes llevar dos a la vez. Prueba una: el pollito la dispara y también se la lleva al mini atraco de arriba.</span><span lang="en">There are thirteen weapons and you carry two at a time. Try one: the chick fires it here and takes it to the mini heist above.</span></p>
+        <div class="estante" id="estante" role="group" aria-label="Armas / Weapons"></div>
+      </div>
+      <div class="tiro">
+        <canvas id="c-tiro" aria-hidden="true"></canvas>
+        <div class="ficha" aria-live="polite">
+          <div><h4 id="arma-n"></h4><p id="arma-d"></p></div>
+          <dl>
+            <dt><span lang="es">Daño</span><span lang="en">Damage</span></dt><dd data-barra="0"></dd>
+            <dt><span lang="es">Cadencia</span><span lang="en">Fire rate</span></dt><dd data-barra="1"></dd>
+            <dt><span lang="es">Alcance</span><span lang="en">Range</span></dt><dd data-barra="2"></dd>
+            <dt><span lang="es">Velocidad</span><span lang="en">Speed</span></dt><dd data-barra="3"></dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+
+    <div class="repite">
+      <h3><span lang="es">Ningún atraco sale igual</span><span lang="en">No two heists play the same</span></h3>
+      <dl>
+        <div><dt><span lang="es">El mapa cambia</span><span lang="en">The map changes</span></dt><dd><span lang="es">Las salas, la tienda clandestina, los tesoros y las bóvedas secretas se acomodan distinto cada vez.</span><span lang="en">Rooms, the black-market shop, treasure and secret vaults are laid out differently every time.</span></dd></div>
+        <div><dt><span lang="es">Tu equipo también</span><span lang="en">So does your gear</span></dt><dd><span lang="es">Junta objetos y mejoras. Algunas combinaciones descubren sinergias que no vienen en el manual.</span><span lang="en">Stack items and upgrades. Some combinations unlock synergies that aren’t in the manual.</span></dd></div>
+        <div><dt><span lang="es">Desafío diario</span><span lang="en">Daily challenge</span></dt><dd><span lang="es">Un reto nuevo cada día, aparte del atraco principal.</span><span lang="en">A new challenge every day, separate from the main heist.</span></dd></div>
+        <div><dt><span lang="es">Atraco sin fin</span><span lang="en">Endless heist</span></dt><dd><span lang="es">Rondas que no se acaban, con récords, contratos y logros por cumplir.</span><span lang="en">Rounds that never stop, with records, contracts and achievements to chase.</span></dd></div>
       </dl>
     </div>
 
-    <div class="arcade">
-      <div class="screen">
-        <div class="screen-bar" aria-hidden="true"><span class="dots"><i></i><i></i><i></i></span><span class="url">velcoregames.com/duck-heist</span><span class="live"><span lang="es">En línea</span><span lang="en">Online</span></span></div>
-        <div class="screen-view">
-          <img src="media/dh-menu-v3.webp" width="1600" height="926" alt="Menú principal de Duck Heist: El Banco del Pan, con el pato protagonista">
-          <span class="hud tl"></span><span class="hud tr"></span><span class="hud bl"></span><span class="hud br"></span>
-        </div>
-      </div>
-      <div class="hero-duck" aria-hidden="true"><img class="px" src="media/pato-frente-v2.png" width="288" height="376" alt=""></div>
-      <div class="hud-node n1" aria-hidden="true"><span class="bubble"><svg class="ic"><use href="#i-stairs"/></svg></span><span><small><span lang="es">Piso 1 / 6</span><span lang="en">Floor 1 / 6</span></small><b><span lang="es">Entrada del banco</span><span lang="en">Bank entrance</span></b></span></div>
-      <div class="hud-node n2" aria-hidden="true"><span class="bubble"><svg class="ic"><use href="#i-spark"/></svg></span><span><small><span lang="es">Arma tu build</span><span lang="en">Build your run</span></small><b><span lang="es">¡Sinergia descubierta!</span><span lang="en">Synergy found!</span></b></span></div>
-      <div class="hud-node n3" aria-hidden="true"><span class="bubble"><svg class="ic"><use href="#i-cloud"/></svg></span><span><small><span lang="es">Cuenta Velcore Games</span><span lang="en">Velcore Games account</span></small><b><span lang="es">Progreso en la nube</span><span lang="en">Cloud saves</span></b></span></div>
-    </div>
-  </div>
-</section>
-
-<!-- ================= TICKER ================= -->
-<div class="ticker" aria-hidden="true">
-  <div class="ticker-track">
-    <div class="ticker-set">
-      <span><span lang="es">Roguelite de acción</span><span lang="en">Action roguelite</span></span><i></i>
-      <span><span lang="es">6 pisos</span><span lang="en">6 floors</span></span><i></i>
-      <span><span lang="es">Mapas que cambian</span><span lang="en">Ever-changing maps</span></span><i></i>
-      <span><span lang="es">Armas y sinergias</span><span lang="en">Weapons & synergies</span></span><i></i>
-      <span><span lang="es">Jefes de piso</span><span lang="en">Floor bosses</span></span><i></i>
-      <span><span lang="es">Desafío diario</span><span lang="en">Daily challenge</span></span><i></i>
-      <span><span lang="es">Modo sin fin</span><span lang="en">Endless mode</span></span><i></i>
-      <span><span lang="es">Compatible con control</span><span lang="en">Gamepad ready</span></span><i></i>
-      <span><span lang="es">Guardado en la nube</span><span lang="en">Cloud saves</span></span><i></i>
-    </div>
-    <div class="ticker-set" aria-hidden="true">
-      <span><span lang="es">Roguelite de acción</span><span lang="en">Action roguelite</span></span><i></i>
-      <span><span lang="es">6 pisos</span><span lang="en">6 floors</span></span><i></i>
-      <span><span lang="es">Mapas que cambian</span><span lang="en">Ever-changing maps</span></span><i></i>
-      <span><span lang="es">Armas y sinergias</span><span lang="en">Weapons & synergies</span></span><i></i>
-      <span><span lang="es">Jefes de piso</span><span lang="en">Floor bosses</span></span><i></i>
-      <span><span lang="es">Desafío diario</span><span lang="en">Daily challenge</span></span><i></i>
-      <span><span lang="es">Modo sin fin</span><span lang="en">Endless mode</span></span><i></i>
-      <span><span lang="es">Compatible con control</span><span lang="en">Gamepad ready</span></span><i></i>
-      <span><span lang="es">Guardado en la nube</span><span lang="en">Cloud saves</span></span><i></i>
-    </div>
-  </div>
-</div>
-
-<!-- ================= 01 JUEGOS ================= -->
-<section class="section" id="juegos" aria-labelledby="t-juegos">
-  <div class="container">
-    <div class="split-head">
+    <div class="jugar-en" id="controles">
       <div>
-        <p class="sec-label"><span class="num">01</span><span lang="es">Juegos</span><span lang="en">Games</span></p>
-        <h2 id="t-juegos"><span lang="es">Un lugar. <em class="grad-text">Muchos juegos.</em></span><span lang="en">One place. <em class="grad-text">Many games.</em></span></h2>
-      </div>
-      <p class="sec-sub"><span lang="es">Nuestra biblioteca crece juego por juego. Esto es lo que ya puedes jugar y lo que estamos construyendo.</span><span lang="en">Our library grows one game at a time. Here’s what you can play today and what we’re building next.</span></p>
-    </div>
-
-    <div class="games">
-      <article class="game-card feature">
-        <div class="game-art">
-          <img src="media/dh-combate-v8.webp" width="1499" height="856" loading="lazy" alt="Partida de Duck Heist: el pato enfrenta a policías dentro del banco">
-          <span class="status is-live"><span lang="es">Jugable ahora</span><span lang="en">Playable now</span></span>
-          <span class="game-n">01</span>
-        </div>
-        <div class="game-body">
-          <p class="game-sub"><span lang="es">El Banco del Pan · Roguelite de acción</span><span lang="en">El Banco del Pan · Action roguelite</span></p>
-          <h3>Duck Heist</h3>
-          <p><span lang="es">Atraca el Banco del Pan, construye tu build y sobrevive a una seguridad que escala piso a piso.</span><span lang="en">Rob the Bread Bank, build your loadout and survive security that gets tougher floor after floor.</span></p>
-          <div class="game-foot">
-            <span class="plat"><svg class="ic"><use href="#i-globe"/></svg><span lang="es">PC · Navegador</span><span lang="en">PC · Browser</span></span>
-            <div class="feature-actions">
-              <a class="btn btn-ghost btn-sm" href="#duck-heist"><span lang="es">Conocer el juego</span><span lang="en">About the game</span></a>
-              <a class="btn btn-primary btn-sm" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar ahora</span><span lang="en">Play now</span></a>
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <a class="game-card" href="https://velcoregames.com/duck-heist-movil">
-        <div class="game-art art-mobile">
-          <div class="phone" aria-hidden="true"><img class="px" src="media/pato-lado-v2.png" width="288" height="376" alt=""><span class="pad l"></span><span class="pad r"></span></div>
-          <span class="status is-live"><span lang="es">Jugable ahora</span><span lang="en">Playable now</span></span>
-          <span class="game-n">02</span>
-        </div>
-        <div class="game-body">
-          <p class="game-sub"><span lang="es">Móvil</span><span lang="en">Mobile</span></p>
-          <h3>Duck Heist <span lang="es">Móvil</span><span lang="en">Mobile</span></h3>
-          <p><span lang="es">El mismo atraco en tu celular: sticks y botones táctiles, puntería asistida y disparo automático opcional.</span><span lang="en">The same heist on your phone: touch sticks and buttons, aim assist and optional auto-fire.</span></p>
-          <div class="game-foot">
-            <span class="plat"><svg class="ic"><use href="#i-phone"/></svg><span lang="es">Móvil</span><span lang="en">Mobile</span></span>
-            <span class="game-go"><span lang="es">Jugar en el celular</span><span lang="en">Play on your phone</span><svg class="ic"><use href="#i-arrow"/></svg></span>
-          </div>
-        </div>
-      </a>
-
-      <article class="game-card" id="me-debes-una">
-        <div class="game-art art-mdu">
-          <div class="mdu-fan" aria-hidden="true"><img src="media/mdu-carta-29.webp" width="360" height="540" loading="lazy" alt=""><img src="media/mdu-carta-139.webp" width="360" height="540" loading="lazy" alt=""><img src="media/mdu-carta-73.webp" width="360" height="540" loading="lazy" alt=""><img src="media/mdu-carta-81.webp" width="360" height="540" loading="lazy" alt=""><img src="media/mdu-carta-1.webp" width="360" height="540" loading="lazy" alt=""></div>
-          <span class="status is-live"><span lang="es">Nuevo</span><span lang="en">New</span></span>
-          <span class="game-n">03</span>
-        </div>
-        <div class="game-body">
-          <p class="game-sub"><span lang="es">Juego de cartas · 2 a 10 personas</span><span lang="en">Card game · 2 to 10 people</span></p>
-          <h3>Me Debes Una</h3>
-          <p><span lang="es">Cartas para pedir favores, planes y retos en la vida real. En pareja o con amigos, con cinco modos: Clásico, Turbo, Infinito, Calientes y Pregunta o reto. Pasa el código y a jugar, sin correo.</span><span lang="en">Cards for favors, plans and dares in real life. As a couple or with friends, in five modes, from a quick night to a game that never ends. Share the code and play, no email needed. In Spanish.</span></p>
-          <div class="game-foot">
-            <span class="plat"><svg class="ic"><use href="#i-phone"/></svg><span lang="es">Navegador · Android</span><span lang="en">Browser · Android</span></span>
-            <div class="feature-actions">
-              <a class="btn btn-ghost btn-sm only-phone" href="https://velcoregames.com/me-debes-una/?instalar"><span lang="es">Instalar</span><span lang="en">Install</span></a>
-              <a class="btn btn-primary btn-sm" href="https://velcoregames.com/me-debes-una/"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar ahora</span><span lang="en">Play now</span></a>
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <a class="game-card strip" href="https://velcoregames.com/eca">
-        <div class="game-art art-eca">
-          <span class="eca-word" aria-hidden="true">ECA</span>
-          <span class="eca-bars" aria-hidden="true"><i></i><i></i></span>
-          <span class="eca-tag" aria-hidden="true"><span lang="es">CLASIFICADO</span><span lang="en">CLASSIFIED</span></span>
-          <span class="status"><span lang="es">Próximo proyecto</span><span lang="en">Next project</span></span>
-          <span class="game-n">04</span>
-        </div>
-        <div class="game-body">
-          <p class="game-sub"><span lang="es">Próximamente</span><span lang="en">Coming soon</span></p>
-          <h3>ECA</h3>
-          <p><span lang="es">El siguiente universo de Velcore Games. Por ahora, es información clasificada.</span><span lang="en">The next Velcore Games universe. For now, it’s classified.</span></p>
-          <div class="game-foot">
-            <span class="plat"><svg class="ic"><use href="#i-lock"/></svg><span lang="es">Por anunciar</span><span lang="en">To be announced</span></span>
-            <span class="game-go"><span lang="es">Ver proyecto</span><span lang="en">View project</span><svg class="ic"><use href="#i-arrow"/></svg></span>
-          </div>
-        </div>
-      </a>
-    </div>
-  </div>
-</section>
-
-<!-- ================= 02 DUCK HEIST ================= -->
-<section class="section alt" id="duck-heist" aria-labelledby="t-dh">
-  <div class="container">
-    <div class="dh-head">
-      <div class="dh-intro">
-        <p class="sec-label"><span class="num">02</span>Duck Heist</p>
-        <h2 id="t-dh" class="dh-logo">
-          <img class="px" src="media/dh-logo.png" width="545" height="74" alt="Duck Heist">
-          <span>EL BANCO DEL PAN</span>
-        </h2>
-        <p class="quote"><span lang="es">“¡El precio del pan es un robo!”</span><span lang="en">“The price of bread is daylight robbery!”</span></p>
-        <p class="lead"><span lang="es">Duck Heist es un roguelite de acción: entra al Banco del Pan, arma tu build y roba los seis pisos antes de que la seguridad te cierre el paso. Cada atraco genera un mapa nuevo, así que ninguna partida se repite.</span><span lang="en">Duck Heist is an action roguelite: break into the Bread Bank, put together your build and loot all six floors before security shuts you down. Every heist generates a new map, so no two runs are the same.</span></p>
-        <div class="cta-row" style="margin-top:6px">
-          <a class="btn btn-primary btn-lg" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar ahora</span><span lang="en">Play now</span></a>
-          <a class="btn btn-ghost btn-lg" href="#controles"><span lang="es">Cómo se juega</span><span lang="en">How to play</span><svg class="ic ic-down"><use href="#i-down"/></svg></a>
-        </div>
-        <p class="lang-note" lang="en">The game is currently available in Spanish.</p>
-      </div>
-      <dl class="spec">
-        <div><dt><span lang="es">Género</span><span lang="en">Genre</span></dt><dd><span lang="es">Roguelite de acción</span><span lang="en">Action roguelite</span></dd></div>
-        <div><dt><span lang="es">Plataforma</span><span lang="en">Platform</span></dt><dd><span lang="es">Navegador en PC</span><span lang="en">PC web browser</span></dd></div>
-        <div><dt><span lang="es">Controles</span><span lang="en">Controls</span></dt><dd><span lang="es">Teclado y mouse · Control</span><span lang="en">Keyboard & mouse · Gamepad</span></dd></div>
-        <div><dt><span lang="es">Progreso</span><span lang="en">Progress</span></dt><dd><span lang="es">Cuenta con guardado en la nube</span><span lang="en">Account with cloud saves</span></dd></div>
-        <div><dt><span lang="es">Idioma</span><span lang="en">Language</span></dt><dd><span lang="es">Español</span><span lang="en">Spanish</span></dd></div>
-        <div><dt><span lang="es">Estado</span><span lang="en">Status</span></dt><dd><span lang="es">Jugable · en desarrollo activo</span><span lang="en">Playable · in active development</span></dd></div>
-      </dl>
-    </div>
-
-    <div class="bento">
-      <figure><img src="media/dh-combate-v8.webp" width="1499" height="856" loading="lazy" alt="Combate en la entrada del banco: el pato dispara contra policías pato"><figcaption><b>01</b><span lang="es">En pleno atraco</span><span lang="en">Mid-heist</span></figcaption></figure>
-      <figure><img src="media/dh-menu-v3.webp" width="1600" height="926" loading="lazy" alt="Centro de operaciones con los modos de juego"><figcaption><b>02</b><span lang="es">Centro de operaciones</span><span lang="en">Operations menu</span></figcaption></figure>
-      <figure><img src="media/dh-boveda-v3.webp" width="1600" height="926" loading="lazy" alt="El pato frente a la bóveda abierta del Banco del Pan"><figcaption><b>03</b><span lang="es">La bóveda se abre</span><span lang="en">The vault opens</span></figcaption></figure>
-    </div>
-
-    <div class="feats">
-      <article class="feat">
-        <div class="feat-top"><span class="feat-n">01</span><span class="feat-ic"><svg class="ic"><use href="#i-floors"/></svg></span></div>
-        <h3><span lang="es">Seis pisos de seguridad</span><span lang="en">Six floors of security</span></h3>
-        <p><span lang="es">De la entrada del banco a la cámara del Pan Dorado. Cada piso es más duro que el anterior.</span><span lang="en">From the bank entrance to the Golden Bread Chamber. Every floor is harder than the last.</span></p>
-      </article>
-      <article class="feat">
-        <div class="feat-top"><span class="feat-n">02</span><span class="feat-ic"><svg class="ic"><use href="#i-dice"/></svg></span></div>
-        <h3><span lang="es">Mapas que nunca se repiten</span><span lang="en">Maps that never repeat</span></h3>
-        <p><span lang="es">Las salas, la tienda clandestina, los tesoros y las bóvedas secretas cambian en cada atraco.</span><span lang="en">Rooms, the black-market shop, treasure and secret vaults change with every heist.</span></p>
-      </article>
-      <article class="feat">
-        <div class="feat-top"><span class="feat-n">03</span><span class="feat-ic"><svg class="ic"><use href="#i-target"/></svg></span></div>
-        <h3><span lang="es">Arma tu build</span><span lang="en">Build your loadout</span></h3>
-        <p><span lang="es">Lleva dos armas a la vez y combina objetos y mejoras. Algunas combinaciones descubren sinergias.</span><span lang="en">Carry two weapons at once and stack items and upgrades. Some combos unlock synergies.</span></p>
-      </article>
-      <article class="feat">
-        <div class="feat-top"><span class="feat-n">04</span><span class="feat-ic"><svg class="ic"><use href="#i-crown"/></svg></span></div>
-        <h3><span lang="es">Jefes en cada piso</span><span lang="en">Bosses on every floor</span></h3>
-        <p><span lang="es">Minijefes, subjefes y un jefe que custodia la escalera. Al final te espera El Gran Jefe del Banco.</span><span lang="en">Minibosses, sub-bosses and a boss guarding the stairs. At the end, the Big Boss of the Bank awaits.</span></p>
-      </article>
-      <article class="feat">
-        <div class="feat-top"><span class="feat-n">05</span><span class="feat-ic"><svg class="ic"><use href="#i-calendar"/></svg></span></div>
-        <h3><span lang="es">Más formas de jugar</span><span lang="en">More ways to play</span></h3>
-        <p><span lang="es">Desafío diario, modo sin fin y un expediente de carrera con contratos, récords y logros.</span><span lang="en">Daily challenge, endless mode and a career file with contracts, records and achievements.</span></p>
-      </article>
-      <article class="feat">
-        <div class="feat-top"><span class="feat-n">06</span><span class="feat-ic"><svg class="ic"><use href="#i-cloud"/></svg></span></div>
-        <h3><span lang="es">Tu progreso, en la nube</span><span lang="en">Your progress, in the cloud</span></h3>
-        <p><span lang="es">Con tu cuenta de Velcore Games sigues tu partida en otro equipo. Sin conexión, se guarda en el tuyo.</span><span lang="en">With your Velcore Games account you can pick up on another computer. Offline, it saves on yours.</span></p>
-      </article>
-    </div>
-
-    <div class="descent">
-      <div class="descent-copy">
-        <p class="eyebrow"><span lang="es">El recorrido</span><span lang="en">The route</span></p>
-        <h3><span lang="es">Seis pisos hasta el pan dorado</span><span lang="en">Six floors down to the golden bread</span></h3>
-        <p><span lang="es">Limpia cada sala para abrir las puertas, recoge migajas para la tienda, derrota al jefe del piso y baja por la escalera. Si tus corazones llegan a cero, el atraco fracasa.</span><span lang="en">Clear each room to unlock the doors, grab crumbs for the shop, beat the floor boss and take the stairs down. If your hearts hit zero, the heist fails.</span></p>
-        <p class="foes-label"><span lang="es">Quiénes te persiguen</span><span lang="en">Who’s after you</span></p>
-        <ul class="foes">
-          <li><span lang="es">Policía Pato</span><span lang="en">Duck Cop</span></li>
-          <li><span lang="es">Ganso K9</span><span lang="en">K9 Goose</span></li>
-          <li><span lang="es">Dron policial</span><span lang="en">Police drone</span></li>
-          <li><span lang="es">Paloma de seguridad</span><span lang="en">Security pigeon</span></li>
-          <li><span lang="es">Torreta tostadora</span><span lang="en">Toaster turret</span></li>
-          <li><span lang="es">Cuernito malvado</span><span lang="en">Evil croissant</span></li>
-          <li><span lang="es">Gallina banquera</span><span lang="en">Banker hen</span></li>
-          <li><span lang="es">Robot cajero</span><span lang="en">Teller robot</span></li>
-          <li class="boss"><span lang="es">El Gran Jefe del Banco</span><span lang="en">The Big Boss of the Bank</span></li>
+        <h3><span lang="es">En la computadora</span><span lang="en">On your computer</span></h3>
+        <p class="suave"><span lang="es">Con teclado y mouse, o con control. Presiona una tecla para probarla.</span><span lang="en">Keyboard and mouse, or a gamepad. Press a key to try it out.</span></p>
+        <ul class="teclas">
+          <li><span class="t"><kbd data-k="w">W</kbd><kbd data-k="a">A</kbd><kbd data-k="s">S</kbd><kbd data-k="d">D</kbd></span><span lang="es">Moverte</span><span lang="en">Move</span></li>
+          <li><span class="t"><kbd data-k="raton"><span lang="es">Clic</span><span lang="en">Click</span></kbd></span><span lang="es">Disparar a donde apuntas</span><span lang="en">Shoot where you aim</span></li>
+          <li><span class="t"><kbd data-k="shift">Shift</kbd></span><span lang="es">Esquivar</span><span lang="en">Dodge</span></li>
+          <li><span class="t"><kbd data-k=" "><span lang="es">Espacio</span><span lang="en">Space</span></kbd></span><span lang="es">Usar objeto</span><span lang="en">Use item</span></li>
+          <li><span class="t"><kbd data-k="e">E</kbd></span><span lang="es">Abrir y tomar</span><span lang="en">Open and pick up</span></li>
+          <li><span class="t"><kbd data-k="rueda"><span lang="es">Rueda</span><span lang="en">Wheel</span></kbd></span><span lang="es">Cambiar de arma</span><span lang="en">Switch weapon</span></li>
+          <li><span class="t"><kbd data-k="r">R</kbd></span><span lang="es">Mantener para reiniciar</span><span lang="en">Hold to restart</span></li>
+          <li><span class="t"><kbd data-k="escape">Esc</kbd></span><span lang="es">Pausa</span><span lang="en">Pause</span></li>
         </ul>
       </div>
-      <ol class="floors">
-        <li class="floor"><span class="floor-n">P1</span><b><span lang="es">Entrada del banco</span><span lang="en">Bank entrance</span></b><small><span lang="es">Piso 1</span><span lang="en">Floor 1</span></small></li>
-        <li class="floor"><span class="floor-n">P2</span><b><span lang="es">Oficinas de seguridad</span><span lang="en">Security offices</span></b><small><span lang="es">Piso 2</span><span lang="en">Floor 2</span></small></li>
-        <li class="floor"><span class="floor-n">P3</span><b><span lang="es">Almacén de pan</span><span lang="en">Bread warehouse</span></b><small><span lang="es">Piso 3</span><span lang="en">Floor 3</span></small></li>
-        <li class="floor"><span class="floor-n">P4</span><b><span lang="es">Panadería subterránea</span><span lang="en">Underground bakery</span></b><small><span lang="es">Piso 4</span><span lang="en">Floor 4</span></small></li>
-        <li class="floor"><span class="floor-n">P5</span><b><span lang="es">Bóveda de alta seguridad</span><span lang="en">High-security vault</span></b><small><span lang="es">Piso 5</span><span lang="en">Floor 5</span></small></li>
-        <li class="floor final"><span class="floor-n">P6</span><b><span lang="es">La cámara del Pan Dorado</span><span lang="en">The Golden Bread Chamber</span></b><small><span lang="es">Final</span><span lang="en">Final</span></small></li>
-      </ol>
-    </div>
-
-    <div class="controls" id="controles">
-      <div class="controls-head">
-        <div>
-          <p class="eyebrow"><span lang="es">Manual del ladrón</span><span lang="en">Heist manual</span></p>
-          <h3><span lang="es">Controles básicos</span><span lang="en">Basic controls</span></h3>
-        </div>
-        <span class="pad-note"><svg class="ic"><use href="#i-pad"/></svg><span lang="es">También con control y en el celular</span><span lang="en">Also with a gamepad and on your phone</span></span>
-      </div>
-      <ul class="keys">
-        <li><span class="kbd"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span><span lang="es">Moverte</span><span lang="en">Move</span></li>
-        <li><span class="kbd"><kbd>Mouse</kbd><kbd>← ↑ → ↓</kbd></span><span lang="es">Apuntar y disparar</span><span lang="en">Aim and shoot</span></li>
-        <li><span class="kbd"><kbd>Shift</kbd></span><span lang="es">Esquivar</span><span lang="en">Dodge</span></li>
-        <li><span class="kbd"><kbd><span lang="es">Espacio</span><span lang="en">Space</span></kbd></span><span lang="es">Usar objeto activo</span><span lang="en">Use active item</span></li>
-        <li><span class="kbd"><kbd>E</kbd></span><span lang="es">Interactuar</span><span lang="en">Interact</span></li>
-        <li><span class="kbd"><kbd><span lang="es">Rueda</span><span lang="en">Wheel</span></kbd></span><span lang="es">Cambiar de arma</span><span lang="en">Switch weapon</span></li>
-        <li><span class="kbd"><kbd>R</kbd></span><span lang="es">Mantener para reiniciar</span><span lang="en">Hold to restart</span></li>
-        <li><span class="kbd"><kbd>Esc</kbd></span><span lang="es">Pausa</span><span lang="en">Pause</span></li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<!-- ================= 03 ESTUDIO ================= -->
-<section class="section" id="estudio" aria-labelledby="t-estudio">
-  <div class="container">
-    <div class="studio-grid">
-      <div class="duo" role="img" aria-label="Velcore y Velcore Games: el mismo equipo">
-        <div class="duo-card">
-          <span class="mark"><img src="media/velcore-simbolo.webp" width="182" height="220" alt=""></span>
-          <span><small><span lang="es">Agencia digital</span><span lang="en">Digital agency</span></small><b>Velcore</b></span>
-        </div>
-        <div class="duo-link" aria-hidden="true">
-          <svg viewBox="0 0 64 2" preserveAspectRatio="none"><line x1="0" y1="1" x2="64" y2="1"/></svg>
-          <span><span lang="es">Mismo<br>equipo</span><span lang="en">Same<br>team</span></span>
-        </div>
-        <div class="duo-card">
-          <span class="mark"><img class="px" src="media/pato-frente-v2.png" width="288" height="376" alt="" style="height:88px"></span>
-          <span><small><span lang="es">Estudio de juegos</span><span lang="en">Game studio</span></small><b>Velcore Games</b></span>
-        </div>
-        <div class="duo-foot"><span>Play · Build · Expand</span></div>
-      </div>
-
-      <div class="studio-copy">
-        <p class="sec-label"><span class="num">03</span><span lang="es">Estudio</span><span lang="en">Studio</span></p>
-        <h2 id="t-estudio"><span lang="es">Somos Velcore. <em class="grad-text">También hacemos juegos.</em></span><span lang="en">We are Velcore. <em class="grad-text">We make games too.</em></span></h2>
-        <p class="lead"><span lang="es">Velcore Games es la división de videojuegos de Velcore, la agencia digital de Guadalajara y Ciudad de México.</span><span lang="en">Velcore Games is the video game division of Velcore, the digital agency based in Guadalajara and Mexico City.</span></p>
-        <p><span lang="es">El mismo equipo que crea sitios web, tiendas en línea y soluciones a la medida para marcas, aquí construye sus propios mundos. Usamos lo que sabemos de tecnología web para hacer juegos que cualquiera puede abrir con un enlace.</span><span lang="en">The same team that builds websites, online stores and custom solutions for brands builds its own worlds here. We use what we know about web technology to make games anyone can open with a link.</span></p>
-      </div>
-    </div>
-
-    <div class="pillars">
-      <div class="pillar">
-        <div class="pillar-top"><span>01</span><svg class="ic"><use href="#i-globe"/></svg></div>
-        <h3><span lang="es">Web primero</span><span lang="en">Web first</span></h3>
-        <p><span lang="es">Nuestros juegos abren en el navegador. Compartir uno es tan fácil como mandar un enlace.</span><span lang="en">Our games open in the browser. Sharing one is as easy as sending a link.</span></p>
-      </div>
-      <div class="pillar">
-        <div class="pillar-top"><span>02</span><svg class="ic"><use href="#i-code"/></svg></div>
-        <h3><span lang="es">Hechos en casa</span><span lang="en">Made in-house</span></h3>
-        <p><span lang="es">Diseño, programación y publicación en un mismo equipo, con la tecnología que usamos para nuestros clientes.</span><span lang="en">Design, code and release by one team, with the same technology we use for our clients.</span></p>
-      </div>
-      <div class="pillar">
-        <div class="pillar-top"><span>03</span><svg class="ic"><use href="#i-cycle"/></svg></div>
-        <h3><span lang="es">Siempre en desarrollo</span><span lang="en">Always evolving</span></h3>
-        <p><span lang="es">Publicamos mejoras seguido. Cada versión llega directo a tu navegador, sin instalar nada.</span><span lang="en">We ship improvements often. Every update reaches your browser directly, nothing to install.</span></p>
-      </div>
-    </div>
-
-    <div class="velcore-strip">
       <div>
-        <small><span lang="es">¿Tu marca necesita algo digital?</span><span lang="en">Does your brand need something digital?</span></small>
-        <h3><span lang="es">En Velcore hacemos Mercado Libre, Amazon, desarrollo web y soluciones digitales.</span><span lang="en">At Velcore we do Mercado Libre, Amazon, web development and digital solutions.</span></h3>
+        <h3><span lang="es">En el celular</span><span lang="en">On your phone</span></h3>
+        <p class="suave"><span lang="es">Duck Heist Móvil es el mismo atraco con palanca y botones táctiles. Si dejas presionado el disparo, apunta solo.</span><span lang="en">Duck Heist Mobile is the same heist with a touch stick and buttons. Hold the fire button and it aims for you.</span></p>
+        <div class="celular"><img src="media/dh-movil-v1.webp" width="802" height="390" loading="lazy" alt="Duck Heist Móvil en un celular, con palanca a la izquierda y botones de disparo, esquivar, arma y cuac a la derecha"></div>
+        <div class="qr"><svg viewBox="-2 -2 33 33" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff" d="M-2-2h33v33h-33z"/><path fill="#20172b" d="M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM4 0h1v1h-1zM5 0h1v1h-1zM6 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM14 0h1v1h-1zM18 0h1v1h-1zM22 0h1v1h-1zM23 0h1v1h-1zM24 0h1v1h-1zM25 0h1v1h-1zM26 0h1v1h-1zM27 0h1v1h-1zM28 0h1v1h-1zM0 1h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM9 1h1v1h-1zM10 1h1v1h-1zM12 1h1v1h-1zM14 1h1v1h-1zM16 1h1v1h-1zM17 1h1v1h-1zM20 1h1v1h-1zM22 1h1v1h-1zM28 1h1v1h-1zM0 2h1v1h-1zM2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM9 2h1v1h-1zM11 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM19 2h1v1h-1zM22 2h1v1h-1zM24 2h1v1h-1zM25 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM0 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM4 3h1v1h-1zM6 3h1v1h-1zM8 3h1v1h-1zM9 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM17 3h1v1h-1zM20 3h1v1h-1zM22 3h1v1h-1zM24 3h1v1h-1zM25 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM3 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM17 4h1v1h-1zM18 4h1v1h-1zM19 4h1v1h-1zM20 4h1v1h-1zM22 4h1v1h-1zM24 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM13 5h1v1h-1zM14 5h1v1h-1zM22 5h1v1h-1zM28 5h1v1h-1zM0 6h1v1h-1zM1 6h1v1h-1zM2 6h1v1h-1zM3 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM23 6h1v1h-1zM24 6h1v1h-1zM25 6h1v1h-1zM26 6h1v1h-1zM27 6h1v1h-1zM28 6h1v1h-1zM8 7h1v1h-1zM9 7h1v1h-1zM11 7h1v1h-1zM12 7h1v1h-1zM14 7h1v1h-1zM16 7h1v1h-1zM19 7h1v1h-1zM20 7h1v1h-1zM0 8h1v1h-1zM6 8h1v1h-1zM8 8h1v1h-1zM9 8h1v1h-1zM10 8h1v1h-1zM11 8h1v1h-1zM12 8h1v1h-1zM13 8h1v1h-1zM14 8h1v1h-1zM15 8h1v1h-1zM16 8h1v1h-1zM17 8h1v1h-1zM18 8h1v1h-1zM19 8h1v1h-1zM21 8h1v1h-1zM22 8h1v1h-1zM25 8h1v1h-1zM26 8h1v1h-1zM27 8h1v1h-1zM0 9h1v1h-1zM2 9h1v1h-1zM4 9h1v1h-1zM9 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM15 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM19 9h1v1h-1zM20 9h1v1h-1zM23 9h1v1h-1zM24 9h1v1h-1zM26 9h1v1h-1zM27 9h1v1h-1zM2 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM13 10h1v1h-1zM14 10h1v1h-1zM15 10h1v1h-1zM16 10h1v1h-1zM17 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM23 10h1v1h-1zM2 11h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM5 11h1v1h-1zM8 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM12 11h1v1h-1zM15 11h1v1h-1zM19 11h1v1h-1zM21 11h1v1h-1zM22 11h1v1h-1zM24 11h1v1h-1zM25 11h1v1h-1zM0 12h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM12 12h1v1h-1zM15 12h1v1h-1zM19 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM28 12h1v1h-1zM2 13h1v1h-1zM8 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM16 13h1v1h-1zM18 13h1v1h-1zM19 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM22 13h1v1h-1zM23 13h1v1h-1zM24 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM0 14h1v1h-1zM1 14h1v1h-1zM2 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM9 14h1v1h-1zM12 14h1v1h-1zM15 14h1v1h-1zM16 14h1v1h-1zM20 14h1v1h-1zM21 14h1v1h-1zM24 14h1v1h-1zM25 14h1v1h-1zM26 14h1v1h-1zM0 15h1v1h-1zM1 15h1v1h-1zM7 15h1v1h-1zM8 15h1v1h-1zM11 15h1v1h-1zM12 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM23 15h1v1h-1zM26 15h1v1h-1zM28 15h1v1h-1zM0 16h1v1h-1zM1 16h1v1h-1zM4 16h1v1h-1zM6 16h1v1h-1zM9 16h1v1h-1zM10 16h1v1h-1zM11 16h1v1h-1zM13 16h1v1h-1zM14 16h1v1h-1zM17 16h1v1h-1zM25 16h1v1h-1zM26 16h1v1h-1zM0 17h1v1h-1zM1 17h1v1h-1zM3 17h1v1h-1zM5 17h1v1h-1zM7 17h1v1h-1zM9 17h1v1h-1zM10 17h1v1h-1zM13 17h1v1h-1zM15 17h1v1h-1zM16 17h1v1h-1zM19 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM23 17h1v1h-1zM24 17h1v1h-1zM26 17h1v1h-1zM27 17h1v1h-1zM28 17h1v1h-1zM0 18h1v1h-1zM1 18h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM6 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM15 18h1v1h-1zM17 18h1v1h-1zM19 18h1v1h-1zM22 18h1v1h-1zM24 18h1v1h-1zM25 18h1v1h-1zM28 18h1v1h-1zM0 19h1v1h-1zM2 19h1v1h-1zM3 19h1v1h-1zM7 19h1v1h-1zM11 19h1v1h-1zM12 19h1v1h-1zM16 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM23 19h1v1h-1zM24 19h1v1h-1zM0 20h1v1h-1zM2 20h1v1h-1zM3 20h1v1h-1zM4 20h1v1h-1zM6 20h1v1h-1zM7 20h1v1h-1zM8 20h1v1h-1zM9 20h1v1h-1zM15 20h1v1h-1zM17 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM22 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM26 20h1v1h-1zM27 20h1v1h-1zM28 20h1v1h-1zM8 21h1v1h-1zM10 21h1v1h-1zM11 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM15 21h1v1h-1zM18 21h1v1h-1zM20 21h1v1h-1zM24 21h1v1h-1zM25 21h1v1h-1zM0 22h1v1h-1zM1 22h1v1h-1zM2 22h1v1h-1zM3 22h1v1h-1zM4 22h1v1h-1zM5 22h1v1h-1zM6 22h1v1h-1zM9 22h1v1h-1zM11 22h1v1h-1zM12 22h1v1h-1zM13 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM17 22h1v1h-1zM18 22h1v1h-1zM19 22h1v1h-1zM20 22h1v1h-1zM22 22h1v1h-1zM24 22h1v1h-1zM25 22h1v1h-1zM26 22h1v1h-1zM0 23h1v1h-1zM6 23h1v1h-1zM9 23h1v1h-1zM10 23h1v1h-1zM12 23h1v1h-1zM13 23h1v1h-1zM19 23h1v1h-1zM20 23h1v1h-1zM24 23h1v1h-1zM27 23h1v1h-1zM0 24h1v1h-1zM2 24h1v1h-1zM3 24h1v1h-1zM4 24h1v1h-1zM6 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM13 24h1v1h-1zM16 24h1v1h-1zM19 24h1v1h-1zM20 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM27 24h1v1h-1zM0 25h1v1h-1zM2 25h1v1h-1zM3 25h1v1h-1zM4 25h1v1h-1zM6 25h1v1h-1zM10 25h1v1h-1zM15 25h1v1h-1zM16 25h1v1h-1zM17 25h1v1h-1zM18 25h1v1h-1zM19 25h1v1h-1zM21 25h1v1h-1zM25 25h1v1h-1zM26 25h1v1h-1zM28 25h1v1h-1zM0 26h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM9 26h1v1h-1zM10 26h1v1h-1zM12 26h1v1h-1zM14 26h1v1h-1zM15 26h1v1h-1zM16 26h1v1h-1zM17 26h1v1h-1zM18 26h1v1h-1zM21 26h1v1h-1zM22 26h1v1h-1zM23 26h1v1h-1zM24 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h1v1h-1zM11 27h1v1h-1zM14 27h1v1h-1zM21 27h1v1h-1zM22 27h1v1h-1zM25 27h1v1h-1zM26 27h1v1h-1zM28 27h1v1h-1zM0 28h1v1h-1zM1 28h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM8 28h1v1h-1zM9 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM17 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1z"/></svg><p><span lang="es">Escanea el código con tu celular y empieza a jugar.</span><span lang="en">Scan the code with your phone and start playing.</span><br><a class="enlace" href="https://velcoregames.com/duck-heist-movil"><span lang="es">Abrir la versión móvil aquí</span><span lang="en">Open the mobile version here</span></a></p></div>
+        <div class="acciones solo-cel"><a class="btn pan" href="https://velcoregames.com/duck-heist-movil"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Duck Heist Móvil</span><span lang="en">Play Duck Heist Mobile</span></a></div>
       </div>
-      <a class="btn btn-ghost" href="https://velcore.com.mx/" target="_blank" rel="noopener"><span lang="es">Ir a velcore.com.mx</span><span lang="en">Visit velcore.com.mx</span><svg class="ic ic-arrow"><use href="#i-arrow"/></svg></a>
     </div>
   </div>
 </section>
 
-<!-- ================= 04 CONTACTO ================= -->
-<section class="section" id="contacto" aria-labelledby="t-contacto" style="padding-top:0">
-  <div class="container">
-    <div class="contact-panel">
-      <div class="contact-copy">
-        <p class="sec-label"><span class="num">04</span><span lang="es">Contacto</span><span lang="en">Contact</span></p>
-        <h2 id="t-contacto"><span lang="es">¿Ya jugaste? <em class="grad-text">Cuéntanos.</em></span><span lang="en">Played it? <em class="grad-text">Tell us.</em></span></h2>
-        <p class="sec-sub"><span lang="es">Comentarios del juego, dudas con tu cuenta, prensa o colaboraciones: escríbenos y te respondemos.</span><span lang="en">Game feedback, account questions, press or collaborations: write to us and we’ll get back to you.</span></p>
-        <ul class="contact-list">
-          <li><svg class="ic"><use href="#i-mail"/></svg><a href="mailto:contacto@velcore.com.mx">contacto@velcore.com.mx</a></li>
-          <li><svg class="ic"><use href="#i-pin"/></svg><span>Guadalajara · <span lang="es">Ciudad de México</span><span lang="en">Mexico City</span></span></li>
-        </ul>
-      </div>
-      <div class="topics">
-        <p class="topics-label"><span lang="es">Escríbenos por WhatsApp</span><span lang="en">Message us on WhatsApp</span></p>
-        <a class="topic" data-wa="feedback" href="https://wa.me/5213347216023" target="_blank" rel="noopener">
-          <span class="topic-ic"><svg class="ic"><use href="#i-chat"/></svg></span>
-          <span><b><span lang="es">Comentarios del juego</span><span lang="en">Game feedback</span></b><small><span lang="es">Ideas, errores o lo que más te gustó.</span><span lang="en">Ideas, bugs or what you liked most.</span></small></span>
-          <span class="go"><svg class="ic"><use href="#i-wa"/></svg></span>
-        </a>
-        <a class="topic" data-wa="cuenta" href="https://wa.me/5213347216023" target="_blank" rel="noopener">
-          <span class="topic-ic"><svg class="ic"><use href="#i-user"/></svg></span>
-          <span><b><span lang="es">Ayuda con tu cuenta</span><span lang="en">Account help</span></b><small><span lang="es">Acceso, correo o progreso guardado.</span><span lang="en">Sign-in, email or saved progress.</span></small></span>
-          <span class="go"><svg class="ic"><use href="#i-wa"/></svg></span>
-        </a>
-        <a class="topic" data-wa="prensa" href="https://wa.me/5213347216023" target="_blank" rel="noopener">
-          <span class="topic-ic"><svg class="ic"><use href="#i-mega"/></svg></span>
-          <span><b><span lang="es">Prensa y colaboraciones</span><span lang="en">Press & collaborations</span></b><small><span lang="es">Creadores, medios y alianzas.</span><span lang="en">Creators, media and partnerships.</span></small></span>
-          <span class="go"><svg class="ic"><use href="#i-wa"/></svg></span>
-        </a>
+<!-- ================= ME DEBES UNA ================= -->
+<section class="mdu" id="me-debes-una" aria-labelledby="t-mdu">
+  <div class="caja">
+    <div>
+      <h2 id="t-mdu">Me Debes Una</h2>
+      <p class="largo"><span lang="es">Un juego de cartas que se cumple en la vida real: pides favores, armas planes y lanzas retos, en pareja o con amigos. Creas una sala, pasas el código y empiezan. No pide correo.</span><span lang="en">A card game you play out in real life: ask for favors, make plans and throw dares, as a couple or with friends. Create a room, share the code and start. No email needed. The cards are in Spanish.</span></p>
+      <div class="acciones">
+        <a class="btn" href="https://velcoregames.com/me-debes-una/"><span lang="es">Jugar Me Debes Una</span><span lang="en">Play Me Debes Una</span></a>
+        <a class="btn dos instalar" href="https://velcoregames.com/me-debes-una/?instalar"><span lang="es">Instalar en el celular</span><span lang="en">Install on your phone</span></a>
       </div>
     </div>
+    <div class="mesa" id="mesa">
+      <button type="button" class="naipe mazo" id="mazo" aria-label="Sacar una carta"><span class="dorso"></span><span class="dorso"></span><span class="dorso"></span></button>
+      <p class="sr" id="carta-voz" aria-live="polite"></p>
+      <button type="button" class="btn dos sacar" id="sacar"><span lang="es">Saca una carta</span><span lang="en">Draw a card</span></button>
+    </div>
+    <ul class="modos" aria-label="Modos de juego">
+      <li style="--f:#ffc42e;--l:#1b1320"><b>Clásico</b><span lang="es">Favores, planes y retos para varios días.</span><span lang="en">Favors, plans and dares over several days.</span></li>
+      <li style="--f:#2257e8;--l:#fff"><b>Turbo</b><span lang="es">Para una noche: cartas rápidas hasta 20 puntos.</span><span lang="en">For one night: quick cards up to 20 points.</span></li>
+      <li style="--f:#1fc3d0;--l:#1b1320"><b>Pregunta o reto</b><span lang="es">Por turnos: contestas o cumples.</span><span lang="en">Take turns: truth or dare.</span></li>
+      <li style="--f:#6d3be0;--l:#fff"><b>Infinito</b><span lang="es">Sin final. Una carta nueva cada día.</span><span lang="en">No ending. A new card every day.</span></li>
+      <li style="--f:#d4264a;--l:#fff"><b>Calientes</b><span lang="es">Solo para parejas, si los dos quieren.</span><span lang="en">Couples only, if you both agree.</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================= ECA ================= -->
+<section class="eca" id="eca" aria-labelledby="t-eca">
+  <div class="caja">
+    <h2 id="t-eca" aria-label="ECA"><span aria-hidden="true">E</span><span aria-hidden="true">C</span><span aria-hidden="true">A</span></h2>
+    <div>
+      <p><span lang="es">Es lo siguiente que estamos construyendo. Por ahora solo podemos decirte cómo se llama.</span><span lang="en">It’s what we’re building next. For now, all we can tell you is its name.</span></p>
+      <a class="enlace" href="https://velcoregames.com/eca"><span lang="es">Ver la página del proyecto</span><span lang="en">See the project page</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ESTUDIO ================= -->
+<section class="estudio" id="estudio" aria-labelledby="t-estudio">
+  <div class="caja">
+    <h2 id="t-estudio"><span lang="es">En Velcore hacemos páginas web. Y juegos.</span><span lang="en">At Velcore we build websites. And games.</span></h2>
+    <div>
+      <p><span lang="es">Velcore Games es la división de videojuegos de Velcore, una agencia digital que trabaja en línea. El mismo equipo que hace sitios, tiendas y sistemas para marcas diseña, programa y publica estos juegos.</span><span lang="en">Velcore Games is the video game division of Velcore, a digital agency that works online. The same team that builds sites, stores and systems for brands designs, codes and publishes these games.</span></p>
+      <p><span lang="es">Por eso abren con un enlace y mejoran seguido: cada versión nueva llega sola, sin que instales nada.</span><span lang="en">That’s why they open from a link and keep getting better: every new version arrives on its own, with nothing to install.</span></p>
+      <a class="btn hueso" href="https://velcore.com.mx/" target="_blank" rel="noopener"><span lang="es">Conocer Velcore</span><span lang="en">Visit Velcore</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ================= CONTACTO ================= -->
+<section class="contacto" id="contacto" aria-labelledby="t-contacto">
+  <div class="caja">
+    <div>
+      <h2 id="t-contacto"><span lang="es">¿Ya jugaste? Cuéntanos.</span><span lang="en">Played it? Tell us.</span></h2>
+      <p class="baja"><span lang="es">Escríbenos por WhatsApp sobre lo que necesites, o por correo si lo prefieres.</span><span lang="en">Message us on WhatsApp about anything you need, or by email if you prefer.</span></p>
+      <a class="enlace correo" href="mailto:contacto@velcore.com.mx">contacto@velcore.com.mx</a>
+    </div>
+    <ul class="temas">
+      <li><a data-wa="feedback" href="https://wa.me/5213347216023" target="_blank" rel="noopener"><span><b><span lang="es">Comentarios de un juego</span><span lang="en">Game feedback</span></b><small><span lang="es">Ideas, errores o lo que más te gustó.</span><span lang="en">Ideas, bugs or what you liked most.</span></small></span><span class="wa"><svg class="ic"><use href="#i-wa"/></svg></span></a></li>
+      <li><a data-wa="cuenta" href="https://wa.me/5213347216023" target="_blank" rel="noopener"><span><b><span lang="es">Ayuda con tu cuenta</span><span lang="en">Account help</span></b><small><span lang="es">Acceso, correo o progreso guardado.</span><span lang="en">Sign-in, email or saved progress.</span></small></span><span class="wa"><svg class="ic"><use href="#i-wa"/></svg></span></a></li>
+      <li><a data-wa="prensa" href="https://wa.me/5213347216023" target="_blank" rel="noopener"><span><b><span lang="es">Prensa y colaboraciones</span><span lang="en">Press and collaborations</span></b><small><span lang="es">Creadores, medios y alianzas.</span><span lang="en">Creators, media and partnerships.</span></small></span><span class="wa"><svg class="ic"><use href="#i-wa"/></svg></span></a></li>
+    </ul>
   </div>
 </section>
 
 </main>
 
-<footer class="site-footer" id="footer">
-  <div class="container">
-    <div class="foot-top">
-      <div class="foot-brand">
-        <span class="brand" role="img" aria-label="Velcore Games"><span class="wordmark"></span><span class="games-tag">GAMES</span></span>
-        <p class="foot-tag">Play · Build · <em>Expand.</em></p>
-        <p class="foot-desc"><span lang="es">El estudio de videojuegos de Velcore. Juegos para navegador hechos en Guadalajara, México.</span><span lang="en">Velcore’s video game studio. Browser games made in Guadalajara, Mexico.</span></p>
-      </div>
-      <div class="foot-play">
-        <small><span lang="es">Listo para el atraco</span><span lang="en">Ready for the heist</span></small>
-        <a class="btn btn-primary btn-lg" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
-      </div>
+<div class="persecucion" aria-hidden="true"><canvas id="c-fuga"></canvas></div>
+<footer class="pie-sitio" id="footer">
+  <div class="caja">
+    <div class="fila">
+      <a class="marca" href="#inicio" aria-label="Velcore Games"><span class="logo"></span><span class="games">Games</span></a>
+      <nav class="pie-links" aria-label="Pie de página">
+        <a data-game href="https://velcoregames.com/duck-heist">Duck Heist</a>
+        <a href="https://velcoregames.com/duck-heist-movil">Duck Heist <span lang="es">Móvil</span><span lang="en">Mobile</span></a>
+        <a href="https://velcoregames.com/me-debes-una/">Me Debes Una</a>
+        <a href="https://velcoregames.com/eca">ECA</a>
+        <a href="https://velcore.com.mx/" target="_blank" rel="noopener">velcore.com.mx</a>
+      </nav>
     </div>
-
-    <div class="foot-cols">
-      <nav aria-label="Juegos">
-        <h4><span lang="es">Juegos</span><span lang="en">Games</span></h4>
-        <ul class="foot-links">
-          <li><a data-game href="https://velcoregames.com/duck-heist"><span class="n">01</span>Duck Heist<svg class="ic"><use href="#i-arrow"/></svg></a></li>
-          <li><a href="https://velcoregames.com/duck-heist-movil"><span class="n">02</span><span>Duck Heist <span lang="es">Móvil</span><span lang="en">Mobile</span></span><span class="tag"><span lang="es">Nuevo</span><span lang="en">New</span></span></a></li>
-          <li><a href="https://velcoregames.com/me-debes-una/"><span class="n">03</span>Me Debes Una<span class="tag"><span lang="es">Nuevo</span><span lang="en">New</span></span></a></li>
-          <li><a href="https://velcoregames.com/eca"><span class="n">04</span>ECA<span class="tag"><span lang="es">Pronto</span><span lang="en">Soon</span></span></a></li>
-        </ul>
-      </nav>
-      <nav aria-label="Duck Heist">
-        <h4>Duck Heist</h4>
-        <ul class="foot-links">
-          <li><a href="#duck-heist"><span lang="es">Sobre el juego</span><span lang="en">About the game</span></a></li>
-          <li><a href="#controles"><span lang="es">Controles</span><span lang="en">Controls</span></a></li>
-          <li><a href="#contacto"><span lang="es">Ayuda con tu cuenta</span><span lang="en">Account help</span></a></li>
-        </ul>
-      </nav>
-      <nav aria-label="Velcore Games">
-        <h4>Velcore Games</h4>
-        <ul class="foot-links">
-          <li><a href="#estudio"><span lang="es">Estudio</span><span lang="en">Studio</span></a></li>
-          <li><a href="#contacto"><span lang="es">Contacto</span><span lang="en">Contact</span></a></li>
-          <li><a href="https://velcore.com.mx/" target="_blank" rel="noopener">velcore.com.mx<svg class="ic"><use href="#i-arrow"/></svg></a></li>
-        </ul>
-      </nav>
-      <div>
-        <h4><span lang="es">Dónde estamos</span><span lang="en">Where we are</span></h4>
-        <div class="office"><b>Guadalajara</b><span>Jalisco, <span lang="es">México</span><span lang="en">Mexico</span></span></div>
-        <div class="office"><b><span lang="es">Ciudad de México</span><span lang="en">Mexico City</span></b><span><span lang="es">México</span><span lang="en">Mexico</span></span></div>
-        <p class="clock"><span class="ct"><span><span lang="es">Hora en Guadalajara</span><span lang="en">Guadalajara time</span></span><b id="clock-time">—</b></span></p>
-      </div>
-    </div>
-
-    <div class="foot-mark" aria-hidden="true"><span class="fm-logo"></span><span class="fm-games">GAMES</span></div>
-
-    <div class="foot-bottom">
-      <div class="legal">
-        <span>© <span id="year">2026</span> Velcore Games. <span lang="es">Un estudio de</span><span lang="en">A studio by</span> <a href="https://velcore.com.mx/" target="_blank" rel="noopener">Velcore</a>.</span>
-        <button type="button" class="text-link" data-open-aviso><span lang="es">Aviso de Privacidad</span><span lang="en">Privacy Notice</span></button>
-      </div>
-      <a class="to-top" href="#inicio"><span lang="es">Volver arriba</span><span lang="en">Back to top</span><span class="circle"><svg class="ic"><use href="#i-down"/></svg></span></a>
+    <div class="fila fin">
+      <span>© <span id="year">2026</span> Velcore Games</span>
+      <button type="button" class="enlace" data-open-aviso><span lang="es">Aviso de Privacidad</span><span lang="en">Privacy Notice</span></button>
     </div>
   </div>
 </footer>
@@ -996,10 +638,10 @@ dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(
 <dialog class="aviso" id="aviso" aria-labelledby="t-aviso">
   <div class="aviso-head">
     <h2 id="t-aviso"><span lang="es">Aviso de Privacidad</span><span lang="en">Privacy Notice</span></h2>
-    <button type="button" class="icon-btn" data-close-aviso aria-label="Cerrar"><svg class="ic"><use href="#i-close"/></svg></button>
+    <button type="button" class="redondo" data-close-aviso aria-label="Cerrar"><svg class="ic"><use href="#i-close"/></svg></button>
   </div>
   <div class="aviso-body">
-    <p lang="en" style="color:var(--ink)">This privacy notice is available in Spanish.</p>
+    <p lang="en" style="color:var(--tinta)">This privacy notice is available in Spanish.</p>
     <p class="upd">Última actualización: diciembre de 2026</p>
     <p>Velcore Games es la división de videojuegos de Velcore, con operaciones en Guadalajara, Jalisco y Ciudad de México, y es responsable del tratamiento de los datos personales recabados a través de este sitio, de sus juegos y de sus medios de contacto.</p>
     <p>Si creas una cuenta en nuestros juegos, guardamos tu correo electrónico, tu nombre de usuario y el progreso de tus partidas para permitirte iniciar sesión, recuperar tu acceso y continuar en otros equipos. Los juegos también guardan tu progreso en el almacenamiento local de tu navegador.</p>
@@ -1007,7 +649,7 @@ dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(
     <p>Si nos escribes por correo, WhatsApp o redes sociales, usaremos los datos que nos compartas (como nombre, correo o teléfono) para responder tu mensaje y dar seguimiento a tu solicitud.</p>
     <p>Podemos utilizar proveedores tecnológicos necesarios para alojamiento, almacenamiento, autenticación de cuentas y comunicación.</p>
     <p>Este sitio puede utilizar tecnologías necesarias para recordar preferencias como idioma y modo claro u oscuro. Si posteriormente se incorporan tecnologías de analítica, publicidad o seguimiento no esenciales, deberán implementarse los mecanismos de consentimiento correspondientes.</p>
-    <p>El titular puede solicitar acceso, rectificación, cancelación u oposición respecto de sus datos personales, así como la eliminación de su cuenta, escribiendo a <a class="text-link" href="mailto:corporativovelcore@gmail.com">corporativovelcore@gmail.com</a>.</p>
+    <p>El titular puede solicitar acceso, rectificación, cancelación u oposición respecto de sus datos personales, así como la eliminación de su cuenta, escribiendo a <a class="enlace" href="mailto:corporativovelcore@gmail.com">corporativovelcore@gmail.com</a>.</p>
     <p>Velcore Games podrá actualizar este aviso cuando cambien sus juegos, procesos o las disposiciones aplicables. La versión vigente estará disponible en este sitio.</p>
   </div>
 </dialog>
@@ -1016,11 +658,12 @@ dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(
 (() => {
   /* ===== Configuración ===== */
   const WA_NUMBER = '5213347216023';
-  // Dirección del juego. Todos los botones con data-game apuntan aquí.
-  // En celulares y tabletas (sin mouse) "Jugar" abre Duck Heist Móvil, con controles táctiles.
+  // Todos los botones con data-game apuntan aquí. En celulares y tabletas (sin mouse) abre Duck Heist Móvil.
   const TOUCH_ONLY = (() => { try { return matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch (e) { return false; } })();
   const GAME_URL = TOUCH_ONLY ? 'https://velcoregames.com/duck-heist-movil' : 'https://velcoregames.com/duck-heist';
+  const QUIETO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const $ = id => document.getElementById(id);
   const root = document.documentElement;
   const store = {
     get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
@@ -1030,100 +673,437 @@ dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(
 
   const MSG = {
     es: {
-      general: 'Hola, vi el sitio de Velcore Games y me gustaría platicar con ustedes.',
       feedback: 'Hola, jugué uno de sus juegos y quiero compartirles un comentario:',
       cuenta: 'Hola, necesito ayuda con mi cuenta de Velcore Games. Mi usuario es:',
       prensa: 'Hola, me interesa una colaboración o nota de prensa sobre Velcore Games.'
     },
     en: {
-      general: 'Hi, I saw the Velcore Games website and would like to talk with you.',
       feedback: 'Hi, I played one of your games and I’d like to share some feedback:',
       cuenta: 'Hi, I need help with my Velcore Games account. My username is:',
       prensa: 'Hi, I’m interested in a collaboration or press piece about Velcore Games.'
     }
   };
   const UI = {
-    es: { toLight:'Cambiar a modo claro', toDark:'Cambiar a modo oscuro', open:'Abrir menú', close:'Cerrar menú' },
-    en: { toLight:'Switch to light mode', toDark:'Switch to dark mode', open:'Open menu', close:'Close menu' }
+    es: { toLight:'Cambiar a modo claro', toDark:'Cambiar a modo oscuro', open:'Abrir menú', close:'Cerrar menú', pausa:'Pausar', sigue:'Reanudar', sacar:'Sacar una carta' },
+    en: { toLight:'Switch to light mode', toDark:'Switch to dark mode', open:'Open menu', close:'Close menu', pausa:'Pause', sigue:'Resume', sacar:'Draw a card' }
   };
-  const waURL = text => `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(text)}`;
 
   document.querySelectorAll('[data-game]').forEach(a => { a.href = GAME_URL; });
-  function applyWA(){
-    const L = lang();
-    document.querySelectorAll('[data-wa]').forEach(a => { a.href = waURL(MSG[L][a.dataset.wa] || MSG[L].general); });
-  }
-  const modeBtn = document.getElementById('mode-btn');
-  const menuBtn = document.getElementById('menu-btn');
-  const header = document.getElementById('site-header');
-  const menu = document.getElementById('mobile-menu');
+  const modeBtn = $('mode-btn'), menuBtn = $('menu-btn'), barra = $('barra'), menu = $('menu');
+  const alCambiarIdioma = [];
   function labels(){
-    const L = lang();
-    modeBtn.setAttribute('aria-label', root.dataset.mode === 'light' ? UI[L].toDark : UI[L].toLight);
-    menuBtn.setAttribute('aria-label', menu.hidden ? UI[L].open : UI[L].close);
+    const t = UI[lang()];
+    modeBtn.setAttribute('aria-label', root.dataset.mode === 'light' ? t.toDark : t.toLight);
+    menuBtn.setAttribute('aria-label', menu.hidden ? t.open : t.close);
+    $('mazo').setAttribute('aria-label', t.sacar);
+    for (const id of ['pausa','video-btn']) $(id).setAttribute('aria-label', $(id).classList.contains('pausa') ? t.sigue : t.pausa);
   }
   function setLang(l){
     root.dataset.lang = l; root.lang = l;
     document.querySelectorAll('[data-setlang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setlang === l)));
+    document.querySelectorAll('[data-wa]').forEach(a => { a.href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(MSG[l][a.dataset.wa])}`; });
     store.set('velcore-lang', l);
-    applyWA(); labels(); tick();
+    labels(); alCambiarIdioma.forEach(f => f());
   }
   function setMode(m){
     root.dataset.mode = m; store.set('velcore-mode', m);
-    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = m === 'light' ? '#ffffff' : '#050507';
-    labels();
+    document.querySelector('meta[name="theme-color"]').content = m === 'light' ? '#e6e9fb' : '#2a2450';
+    noche = parseFloat(getComputedStyle(root).getPropertyValue('--noche-piso')) || 0;
+    labels(); repintar();
   }
-  document.querySelectorAll('[data-setlang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.setlang)));
-  modeBtn.addEventListener('click', () => setMode(root.dataset.mode === 'light' ? 'dark' : 'light'));
 
-  /* ===== Header y menú móvil ===== */
-  const onScroll = () => header.classList.toggle('scrolled', window.scrollY > 8);
-  onScroll(); window.addEventListener('scroll', onScroll, { passive:true });
+  /* ===== Barra y menú ===== */
+  const onScroll = () => barra.classList.toggle('baja', scrollY > 8);
+  onScroll(); addEventListener('scroll', onScroll, { passive:true });
   function toggleMenu(open){
     menu.hidden = !open;
-    header.classList.toggle('menu-open', open);
+    barra.classList.toggle('abierto', open);
     menuBtn.setAttribute('aria-expanded', String(open));
     document.body.style.overflow = open ? 'hidden' : '';
     labels();
   }
   menuBtn.addEventListener('click', () => toggleMenu(menu.hidden));
   menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => toggleMenu(false)));
-  window.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) toggleMenu(false); });
-  window.addEventListener('resize', () => { if (window.innerWidth > 1000 && !menu.hidden) toggleMenu(false); });
-
-  /* ===== Enlace activo en el menú ===== */
+  addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggleMenu(false); menuBtn.focus(); } });
+  addEventListener('resize', () => { if (innerWidth > 1020 && !menu.hidden) toggleMenu(false); });
   const links = [...document.querySelectorAll('.nav a')];
-  if ('IntersectionObserver' in window){
-    const io = new IntersectionObserver(entries => {
-      entries.forEach(en => {
-        if (!en.isIntersecting) return;
-        links.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + en.target.id));
-      });
-    }, { rootMargin:'-45% 0px -50% 0px' });
-    ['juegos','duck-heist','estudio','contacto'].forEach(id => { const el = document.getElementById(id); if (el) io.observe(el); });
+  const ioNav = new IntersectionObserver(es => es.forEach(en => {
+    const a = links.find(x => x.hash === '#' + en.target.id); if (a) a.classList.toggle('activo', en.isIntersecting);
+  }), { rootMargin:'-45% 0px -54% 0px' });
+  links.forEach(a => ioNav.observe(document.querySelector(a.hash)));
+
+  /* ===== Arte real del juego (lo genera tools/sitio_sprites.py) ===== */
+  const ARTE = {"duck":{"right":{"walk":[0,1,2,3,4],"blink":5,"dizzy":6,"hurt":7},"down":{"walk":[8,9,10,11,12],"blink":13,"dizzy":14,"hurt":15},"up":{"walk":[16,17,18,19,20],"blink":21,"dizzy":22,"hurt":23},"down-right":{"walk":[24,25,26,27,28],"blink":29,"dizzy":30,"hurt":31},"up-right":{"walk":[32,33,34,35,36],"blink":37,"dizzy":38,"hurt":39}},"enemies":{"policia_pato":[40,41,42,43],"policia_rapido":[44,45,46,47],"policia_escopeta":[48,49,50,51],"policia_antidisturbios":[52,53,54,55],"policia_capitan":[56,57,58,59],"security_pigeon":[60,61,62,63],"ganso_k9":[64,65,66,67],"guard_goose":[68,69,70,71],"banker_chicken":[72,73,74,75],"rolling_bagel":[76,77,78,79],"evil_croissant":[80,81,82,83],"toaster_turret":[84,85,86,87],"dron_policial":[88,89,90,91],"robot_cajero":[92,93,94,95]},"weapons":{"quack_blaster":{"cell":96,"muzzle":[10,-4]},"breadcrumb_shotgun":{"cell":97,"muzzle":[13,-4]},"feather_gun":{"cell":98,"muzzle":[11,-3]},"bread_boomerang":{"cell":99,"muzzle":[14,-3]},"rubber_duck_cannon":{"cell":100,"muzzle":[14,-3]},"baguette_launcher":{"cell":101,"muzzle":[12,-3]},"quack_laser":{"cell":102,"muzzle":[16,-4]},"golden_egg_revolver":{"cell":103,"muzzle":[11,-4.5]},"tactical_toaster":{"cell":104,"muzzle":[14,-4]},"egg_cannon":{"cell":105,"muzzle":[14,-3]},"baguette_sniper":{"cell":106,"muzzle":[15,-3]},"plasma_baker":{"cell":107,"muzzle":[17,-4]},"homing_crumbs":{"cell":108,"muzzle":[8,-4]}},"items":{"crumb":109,"golden_crumb":110,"pan_dorado":111,"baguette":112,"croissant":113,"torta":114,"hp":115},"props":{"chest_closed":116,"chest_open":117,"gold_bars":118,"money_pile":119,"stairs":120,"pedestal":121,"duck_statue":122},"bosses":["COMISARIO PICO DURO","BARÓN DEL COBRO","REINA LEVADURA","SOBERANO TOSTADA","GRAN MARISCAL HONK","EL GRAN JEFE DEL BANCO"],"cell":36,"cols":12,"boss":252};
+  const img = src => { const i = new Image(); i.onload = () => repintar(); i.src = 'media/pixel/' + src; return i; };
+  const atlas = img('atlas.webp'), jefes = img('jefes.webp');
+  const pisos = [1,2,3,4,5,6].map(n => img(`piso-${n}.webp`));
+  const C = ARTE.cell, COL = ARTE.cols;
+  const lista = i => i.complete && i.naturalWidth > 0;
+  /** Dibuja la celda n con los pies en (x, y); s es el tamaño del píxel. */
+  function celda(c, n, x, y, s, espejo){
+    if (!lista(atlas)) return;
+    c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(espejo ? -s : s, s);
+    c.drawImage(atlas, n % COL * C, (n / COL | 0) * C, C, C, -C / 2, -C + 2, C, C);
+    c.restore();
   }
+  function sombra(c, x, y, r){ c.save(); c.globalAlpha = .24; c.fillStyle = '#0b0f1a'; c.beginPath(); c.ellipse(x, y, r, r * .28, 0, 0, 7); c.fill(); c.restore(); }
+  const paso = (t, v = 9) => Math.floor(t * v) % 4;
+  /** Pollito: elige la pose por la dirección a la que mira. */
+  function pollito(c, x, y, s, o){
+    const ang = Math.atan2(o.dy || 0, o.dx || 0), izq = Math.abs(ang) > Math.PI / 2;
+    const v = Math.sin(ang);
+    const pose = v > .85 ? 'down' : v < -.85 ? 'up' : v > .35 ? 'down-right' : v < -.35 ? 'up-right' : 'right';
+    const d = ARTE.duck[pose];
+    const n = o.mareado ? d.dizzy : o.herido ? d.hurt : o.camina ? d.walk[1 + paso(o.t, 11)] : (o.t % 3.4 < .13 ? d.blink : d.walk[0]);
+    sombra(c, x, y, 11 * s);
+    const arma = o.arma && ARTE.weapons[o.arma];
+    const conArma = () => {
+      if (!arma || o.mareado) return;
+      c.save(); c.translate(Math.round(x + (izq ? -7 : 7) * s), Math.round(y - 9 * s));
+      const a = izq ? Math.PI - ang : ang, r = (o.culatazo || 0) * 3 * s, k = s * 1.35;
+      if (izq) c.scale(-1, 1);
+      c.rotate(a); c.translate(-r, 0); c.scale(k, k);
+      c.drawImage(atlas, arma.cell % COL * C, (arma.cell / COL | 0) * C, C, C, -8, -18, C, C);
+      c.restore();
+    };
+    if (v < -.35) { conArma(); celda(c, n, x, y, s, izq); } else { celda(c, n, x, y, s, izq); conArma(); }
+  }
+  function boca(x, y, s, ang, id){ const m = ARTE.weapons[id].muzzle[0] * s * 1.35 + 7 * s; return [x + Math.cos(ang) * m, y - 9 * s + Math.sin(ang) * m]; }
+  function fondo(c, n, w, h, s){
+    const im = pisos[n]; if (!lista(im)) return false;
+    c.imageSmoothingEnabled = false;
+    const an = im.naturalWidth * s; for (let x = -((an - w % an) / 2 | 0) - an; x < w; x += an) c.drawImage(im, x, 0, an, im.naturalHeight * s);
+    return true;
+  }
+
+  /* ===== Escenas: un solo ciclo que solo trabaja con lo que está en pantalla ===== */
+  const escenas = [];
+  let noche = 0, ultimo = 0, reloj = 0, corriendo = false;
+  function escena(canvas, dibuja, o = {}){
+    const e = { canvas, c: canvas.getContext('2d'), dibuja, w: 0, h: 0, visible: false, sucia: true, t: 0, ...o };
+    const medir = () => {
+      const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+      e.w = canvas.clientWidth || r.width; e.h = canvas.clientHeight || r.height;
+      if (canvas.width !== Math.round(e.w * d) || canvas.height !== Math.round(e.h * d)) { canvas.width = Math.round(e.w * d); canvas.height = Math.round(e.h * d); }
+      e.d = d; e.sucia = true; if (o.alMedir) o.alMedir(e); arranca();
+    };
+    new ResizeObserver(medir).observe(canvas);
+    new IntersectionObserver(en => { e.visible = en[0].isIntersecting; e.sucia = true; arranca(); }, { rootMargin:'60px' }).observe(canvas);
+    escenas.push(e); return e;
+  }
+  function cuadro(ts){
+    const dt = Math.min(.05, (ts - ultimo) / 1000 || 0); ultimo = ts; reloj += dt;
+    let sigue = false;
+    for (const e of escenas) {
+      if (!e.visible || !e.w) continue;
+      const viva = e.viva ? e.viva() : !QUIETO;
+      if (viva || e.sucia) {
+        e.c.setTransform(e.d, 0, 0, e.d, 0, 0); e.c.imageSmoothingEnabled = false;
+        if (viva) e.t += dt;
+        e.dibuja(e, viva ? dt : 0); e.sucia = false;
+      }
+      sigue = sigue || viva;
+    }
+    if (sigue && !document.hidden) requestAnimationFrame(cuadro); else corriendo = false;
+  }
+  function arranca(){ if (!corriendo) { corriendo = true; requestAnimationFrame(ts => { ultimo = ts; cuadro(ts); }); } }
+  function repintar(){ escenas.forEach(e => { e.sucia = true; }); arranca(); }
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) arranca(); });
+
+  /* ===== Armas (mismos nombres, daño, cadencia y dispersión que src/game/data.ts) ===== */
+  const ARMAS = [
+    ['quack_blaster','Pistola 9 mm','9 mm pistol','Equilibrada y fiable. Con esta empiezas cada atraco.','Balanced and reliable. You start every heist with this one.',[2,3,3,4],11,1,.035],
+    ['breadcrumb_shotgun','Escopeta 12 GA','12-gauge shotgun','Ocho perdigones por disparo. De cerca no perdona.','Eight pellets per shot. Merciless up close.',[5,1,1,3],34,8,.68],
+    ['feather_gun','Subfusil 9 mm','9 mm submachine gun','Dispara muchísimo, pero pierde precisión cuando se calienta.','Fires like crazy, but loses accuracy as it heats up.',[1,5,2,4],4,1,.13],
+    ['bread_boomerang','Carabina 5.56','5.56 carbine','Ligera, rápida y fácil de controlar.','Light, fast and easy to control.',[2,4,4,5],7,1,.045],
+    ['rubber_duck_cannon','Fusil 7.62','7.62 rifle','Pega más fuerte que la carabina y también patea más.','Hits harder than the carbine, and kicks harder too.',[4,3,4,5],11,1,.065],
+    ['baguette_launcher','Lanzagranadas 40 mm','40 mm grenade launcher','El proyectil es lento. La explosión se lleva a todos.','The round is slow. The blast takes everyone.',[5,1,3,2],48,1,.02],
+    ['quack_laser','Ametralladora ligera 5.56','5.56 light machine gun','Fuego sostenido para controlar la sala completa.','Sustained fire to control the whole room.',[2,5,3,5],4,1,.11],
+    ['golden_egg_revolver','Revólver .357','.357 revolver','Mantén la mira quieta y cada tiro pega más.','Hold your aim steady and every shot hits harder.',[4,2,4,5],29,1,.025],
+    ['tactical_toaster','Pistola .45 suprimida','Suppressed .45 pistol','Hace menos ruido y más daño que la 9 mm.','Quieter than the 9 mm, and stronger.',[3,3,3,4],13,1,.04],
+    ['egg_cannon','DMR 7.62','7.62 DMR','Precisa a media y larga distancia, con algo de penetración.','Accurate at mid and long range, with some penetration.',[4,2,5,5],19,1,.018],
+    ['baguette_sniper','Fusil de cerrojo .308','.308 bolt-action rifle','Un tiro a la vez, pero atraviesa a varios.','One shot at a time, but it goes through several.',[5,1,5,5],46,1,.005],
+    ['plasma_baker','Rifle pesado .50','.50 heavy rifle','El más potente del banco. Tómate tu tiempo.','The most powerful in the bank. Take your time.',[5,1,5,5],58,1,.004],
+    ['homing_crumbs','PDW 5.7','5.7 PDW','Compacta y muy rápida, buena para ráfagas.','Compact and very fast, great in bursts.',[1,5,3,5],5,1,.09],
+  ].map(a => ({ id:a[0], es:a[1], en:a[2], des:a[3], den:a[4], barras:a[5], cad:a[6] / 60, tiros:a[7], disp:a[8], vel:300 + a[5][3] * 95, explota:a[0] === 'baguette_launcher' }));
+  let arma = ARMAS.find(a => a.id === store.get('vg-arma')) || ARMAS[0];
+
+  function chispas(lista, x, y, n, col, f = 1){ for (let i = 0; i < n; i++) { const a = Math.random() * 7, v = (40 + Math.random() * 150) * f; lista.push({ x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 40, vida:.3 + Math.random() * .4, col:col[i % col.length], r:Math.random() < .4 ? 2 : 1 }); } }
+  function pintaChispas(c, l, dt, s){ for (let i = l.length; i--;) { const p = l[i]; p.vida -= dt; if (p.vida <= 0) { l.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; c.globalAlpha = Math.min(1, p.vida * 4); c.fillStyle = p.col; c.fillRect(Math.round(p.x), Math.round(p.y), p.r * s, p.r * s); } c.globalAlpha = 1; }
+  function bala(c, b, s){ c.save(); c.translate(b.x, b.y); c.rotate(b.a); c.fillStyle = 'rgba(255,143,177,.55)'; c.fillRect(-9 * s, -1 * s, 8 * s, 2 * s); c.fillStyle = '#2b1d2e'; c.fillRect(-3 * s, -2 * s, 7 * s, 4 * s); c.fillStyle = b.g ? '#6cbf78' : '#ffd45e'; c.fillRect(-2 * s, -1 * s, 5 * s, 2 * s); c.restore(); }
+
+  /* ===== Mini atraco de la portada ===== */
+  const G = { listo:false, pol:[], mig:[], balas:[], ch:[], n:0, quieto:0, entrada:false, pausa:false, avisado:false };
+  const S = () => atraco.w < 700 ? 2 : 3;           // tamaño del píxel de los enemigos
+  const SP = () => S() * 2 / 3;                      // el pollito mide poco más de la mitad que un policía
+  const techo = () => 32 * S() + 26;
+  const al = (a, b) => a + Math.random() * (b - a);
+  const TIPOS = ['policia_pato','policia_rapido','policia_escopeta','policia_pato','ganso_k9'];
+  function nuevoPol(lado){ const w = atraco.w, h = atraco.h, izq = lado ?? Math.random() < .5; return { x:izq ? -30 : w + 30, y:al(techo() + 20, h - 14), tipo:TIPOS[Math.random() * TIPOS.length | 0], dx:izq ? 1 : -1, dy:0, cambia:0, t:Math.random() * 4, ve:0 }; }
+  function nuevaMig(x, y, k){ const w = atraco.w, h = atraco.h; return { x:x ?? al(40, w - 40), y:y ?? al(techo() + 14, h - 14), k:k || (Math.random() < .14 ? 'pan' : 'mig'), t:Math.random() * 6, nace:0 }; }
+  function prepara(){
+    if (!atraco.w || G.listo) return;
+    const w = atraco.w, h = atraco.h; G.listo = true;
+    G.p = { x:w * .3, y:techo() + (h - techo()) * .6, dx:1, dy:0, inv:0, mareo:0, cd:0, cul:0, ox:w * .3, oy:h * .7, camina:false };
+    for (let i = 0; i < (w < 700 ? 6 : 12); i++) G.mig.push(nuevaMig());
+    for (let i = 0; i < (w < 700 ? 2 : 3); i++) { const p = nuevoPol(); p.x = al(w * .55, w * .95); G.pol.push(p); }
+  }
+  function dispara(ax, ay){
+    const p = G.p; if (p.cd > 0 || p.mareo > 0) return;
+    const a = Math.atan2(ay - (p.y - 9 * SP()), ax - p.x); p.cd = Math.max(arma.cad, .06); p.cul = 1; p.dx = Math.cos(a); p.dy = Math.sin(a); p.mira = .35;
+    const [bx, by] = boca(p.x, p.y, SP(), a, arma.id);
+    for (let i = 0; i < arma.tiros; i++) { const b = a + (Math.random() - .5) * arma.disp * (arma.tiros > 1 ? 1 : 2); G.balas.push({ x:bx, y:by, a:b, vx:Math.cos(b) * arma.vel, vy:Math.sin(b) * arma.vel, vida:arma.tiros > 1 ? .34 : 1.6, g:arma.explota }); }
+    chispas(G.ch, bx, by, 3, ['#fff0a3','#ffd45e'], .5);
+  }
+  const nMig = $('n-mig'), placaMig = $('placa-mig');
+  function suma(n){
+    G.n = Math.max(0, G.n + n); nMig.textContent = G.n;
+    if (n > 0) { placaMig.classList.remove('salta'); void placaMig.offsetWidth; placaMig.classList.add('salta'); }
+    if (G.n >= 30 && !G.avisado && G.entrada) { G.avisado = true; $('logrado').classList.add('ver'); setTimeout(() => $('logrado').classList.remove('ver'), 9000); }
+  }
+  function cae(q){ q.fuera = true; chispas(G.ch, q.x, q.y - 14 * S(), 16, ['#ffffff','#86a6f0','#ffd45e','#ff8fb1']); for (let i = 0; i < 3; i++) G.mig.push(nuevaMig(Math.max(24, Math.min(atraco.w - 24, q.x + al(-26, 26))), Math.max(techo(), Math.min(atraco.h - 8, q.y + al(-12, 12))), 'mig')); }
+  function mueveAtraco(e, dt){
+    const p = G.p, s = S(), w = e.w, h = e.h, t0 = techo();
+    G.quieto += dt; p.cd -= dt; p.inv -= dt; p.mareo -= dt; p.mira = (p.mira || 0) - dt; p.cul = Math.max(0, p.cul - dt * 9);
+    const solo = !G.entrada || (G.quieto > 5 && !G.pres);   // si nadie juega, el pollito roba por su cuenta
+    const cerca = G.pol.filter(q => !q.fuera).map(q => [Math.hypot(q.x - p.x, (q.y - p.y) * 1.3), q]).sort((a, b) => a[0] - b[0])[0];
+    if (solo) {
+      let m = null, mejor = 1e9;
+      for (const k of G.mig) { let d = Math.hypot(k.x - p.x, k.y - p.y); for (const q of G.pol) if (Math.hypot(q.x - k.x, q.y - k.y) < 80) d += 260; if (d < mejor) { mejor = d; m = k; } }
+      if (m) { p.ox = m.x; p.oy = m.y; }
+      if (cerca && cerca[0] < 95) { p.ox = p.x + (p.x - cerca[1].x) * 2; p.oy = p.y + (p.y - cerca[1].y) * 2 + (h / 2 + 30 - p.y); }
+    }
+    if ((solo || G.dedo) && cerca && cerca[0] < 210) dispara(cerca[1].x, cerca[1].y - 13 * s);
+    else if (G.pres && !G.dedo) dispara(G.mx, G.my);
+    if (p.mareo <= 0) {
+      const dx = p.ox - p.x, dy = p.oy - p.y, d = Math.hypot(dx, dy), v = solo ? 150 : 245;
+      p.camina = d > 7;
+      if (p.camina) { p.x += dx / d * Math.min(d, v * dt); p.y += dy / d * Math.min(d, v * dt); if (p.mira <= 0) { p.dx = dx; p.dy = dy; } }
+    } else p.camina = false;
+    p.x = Math.max(18, Math.min(w - 18, p.x)); p.y = Math.max(t0, Math.min(h - 8, p.y));
+
+    for (const q of G.pol) {
+      q.t += dt; q.cambia -= dt;
+      const dx = p.x - q.x, dy = p.y - q.y, d = Math.hypot(dx, dy) || 1, ve = d < 230 && p.inv <= 0;
+      q.ve = ve ? Math.min(1, q.ve + dt * 2.4) : Math.max(0, q.ve - dt);
+      let vx, vy, v;
+      if (ve && q.ve > .4) { vx = dx / d; vy = dy / d; v = q.tipo === 'policia_rapido' ? 112 : q.tipo === 'ganso_k9' ? 126 : 88; q.dx = vx; }
+      else { if (q.cambia <= 0) { q.cambia = al(1, 3); const a = Math.random() * 7; q.rx = Math.cos(a); q.ry = Math.sin(a) * .6; if (q.x < 60) q.rx = 1; if (q.x > w - 60) q.rx = -1; } vx = q.rx; vy = q.ry; v = 42; q.dx = vx; }
+      q.x += vx * v * dt; q.y = Math.max(t0, Math.min(h - 6, q.y + vy * v * dt));
+      if (d < 11 * s && p.inv <= 0) {
+        p.inv = 2.4; p.mareo = 1; const pierde = Math.min(10, Math.ceil(G.n / 3)); if (pierde) suma(-pierde);
+        chispas(G.ch, p.x, p.y - 20, 14, ['#ffd45e','#ff6b7f','#fff']);
+      }
+    }
+    for (let i = G.balas.length; i--;) {
+      const b = G.balas[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.vida -= dt; let fin = b.vida <= 0 || b.x < -20 || b.x > w + 20 || b.y < 26 * s || b.y > h;
+      if (!fin) for (const q of G.pol) if (!q.fuera && Math.abs(b.x - q.x) < 11 * s && b.y > q.y - 27 * s && b.y < q.y + 4) {
+        cae(q); if (b.g) { chispas(G.ch, b.x, b.y, 34, ['#ffd45e','#ff9a3d','#ff6b7f','#fff'], 1.7); G.pol.forEach(o => { if (!o.fuera && Math.hypot(o.x - b.x, o.y - b.y) < 130) cae(o); }); }
+        fin = true; break;
+      }
+      if (fin) G.balas.splice(i, 1);
+    }
+    const antes = G.pol.length; G.pol = G.pol.filter(q => !q.fuera);
+    if (antes !== G.pol.length) G.falta = 1.6;
+    G.falta = (G.falta || 0) - dt;
+    const tope = Math.min(w < 700 ? 4 : 7, (w < 700 ? 2 : 3) + (solo ? 0 : G.n / 15 | 0));
+    if (G.pol.length < tope && G.falta <= 0) { G.pol.push(nuevoPol()); G.falta = 1.6; }
+    for (let i = G.mig.length; i--;) { const m = G.mig[i]; m.nace += dt; if (m.nace > .25 && p.mareo <= 0 && Math.hypot(m.x - p.x, m.y - p.y) < 24) { suma(m.k === 'pan' ? 5 : 1); chispas(G.ch, m.x, m.y - 10, 6, ['#ffd45e','#c98a1f'], .6); G.mig.splice(i, 1); } }
+    while (G.mig.length < (w < 700 ? 6 : 12)) G.mig.push(nuevaMig());
+  }
+  const atraco = escena($('c-atraco'), (e, dt) => {
+    prepara(); if (!G.listo) return;
+    const c = e.c, s = S(), p = G.p;
+    if (dt) mueveAtraco(e, dt);
+    if (!fondo(c, 0, e.w, e.h, s)) return;
+        if (noche) { c.fillStyle = `rgba(28,20,72,${noche})`; c.fillRect(0, 0, e.w, e.h); const g = c.createRadialGradient(p.x, p.y - 14, 10, p.x, p.y - 14, 240); g.addColorStop(0, 'rgba(255,240,190,.34)'); g.addColorStop(1, 'rgba(255,240,190,0)'); c.fillStyle = g; c.fillRect(0, 0, e.w, e.h); }
+    const cosas = [];
+    G.mig.forEach(m => cosas.push([m.y - 6, () => { const y = m.y + Math.sin(e.t * 3 + m.t) * 2; sombra(c, m.x, m.y - 2, 4 * s); celda(c, m.k === 'pan' ? ARTE.items.pan_dorado : ARTE.items.crumb, m.x, y + 3 * s * .55, s * .55); }]));
+    G.pol.forEach(q => cosas.push([q.y, () => { sombra(c, q.x, q.y, 11 * s); celda(c, ARTE.enemies[q.tipo][paso(q.t, q.ve > .4 ? 12 : 7)], q.x, q.y, s, q.dx < 0); if (q.ve > .15) { const by = q.y - 33 * s; c.fillStyle = '#25203a'; c.fillRect(q.x - 4 * s, by - 7 * s, 8 * s, 10 * s); c.fillStyle = '#fff7fb'; c.fillRect(q.x - 3 * s, by - 6 * s, 6 * s, 8 * s); c.fillStyle = '#ff4f6d'; c.fillRect(q.x - s / 2, by - 5 * s, s, 4 * s); c.fillRect(q.x - s / 2, by, s, s); } }]));
+    cosas.push([p.y, () => { if (p.inv > 0 && p.mareo <= 0 && (e.t * 12 | 0) % 2) c.globalAlpha = .45; pollito(c, p.x, p.y, SP(), { dx:p.dx, dy:p.dy, camina:p.camina, t:e.t, arma:arma.id, culatazo:p.cul, mareado:p.mareo > 0 }); c.globalAlpha = 1; }]);
+    cosas.sort((a, b) => a[0] - b[0]).forEach(x => x[1]());
+    G.balas.forEach(b => bala(c, b, s * .8));
+    pintaChispas(c, G.ch, dt, s);
+    if (G.raton && G.entrada) { const x = G.mx, y = G.my, k = G.pres ? 9 : 12; c.lineWidth = 6; for (const [col, lw] of [['#25203a', 7], [G.pres ? '#ffd45e' : '#ff6b8f', 3]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.arc(x, y, k, 0, 7); for (const [a, b] of [[1,0],[-1,0],[0,1],[0,-1]]) { c.moveTo(x + a * (k - 2), y + b * (k - 2)); c.lineTo(x + a * (k + 6), y + b * (k + 6)); } c.stroke(); } }
+  }, { viva: () => !G.pausa && (!QUIETO || G.entrada), alMedir: e => { if (G.listo) { G.p.x = Math.min(G.p.x, e.w - 20); G.p.y = Math.min(G.p.y, e.h - 8); G.mig = G.mig.filter(m => m.x < e.w - 10 && m.y < e.h - 6 && m.y > techo()); } } });
+  {
+    const cv = atraco.canvas;
+    const pon = ev => { const r = cv.getBoundingClientRect(); G.mx = ev.clientX - r.left; G.my = ev.clientY - r.top; G.quieto = 0; if (!G.entrada) { G.entrada = true; setTimeout(() => $('pista').classList.add('ya'), 5000); } if (G.p) { G.p.ox = G.mx; G.p.oy = Math.max(techo(), G.my); } arranca(); };
+    cv.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' || G.pres) { G.dedo = ev.pointerType !== 'mouse'; G.raton = !G.dedo; if (G.raton) cv.style.cursor = 'none'; pon(ev); } });
+    cv.addEventListener('pointerdown', ev => { G.dedo = ev.pointerType !== 'mouse'; G.raton = !G.dedo; G.pres = true; pon(ev); });
+    ['pointerup','pointercancel','pointerleave'].forEach(n => cv.addEventListener(n, ev => { G.pres = false; if (n === 'pointerleave' && ev.pointerType === 'mouse') G.raton = false; }));
+    if (TOUCH_ONLY) { document.querySelector('[data-raton]').hidden = true; document.querySelector('[data-dedo]').hidden = false; }
+    $('pausa').addEventListener('click', () => { G.pausa = !G.pausa; $('pausa').classList.toggle('pausa', G.pausa); labels(); arranca(); });
+    const n = ARTE.items.crumb, ico = $('ico-mig');
+    ico.style.setProperty('--cx', (n % COL * C + 6) + 'px'); ico.style.setProperty('--cy', ((n / COL | 0) * C + 6) + 'px');
+  }
+
+  /* ===== El edificio: el avance de la página mueve al pollito ===== */
+  const GENTE = [
+    ['policia_pato','rolling_bagel','policia_rapido'], ['policia_antidisturbios','dron_policial','toaster_turret'], ['ganso_k9','evil_croissant','banker_chicken'],
+    ['policia_capitan','policia_escopeta','policia_antidisturbios'], ['policia_escopeta','robot_cajero','policia_capitan'], []
+  ];
+  const li = [...document.querySelectorAll('.piso')];
+  li.forEach((el, i) => {
+    const der = i % 2 === 0, E = { a:null, ch:[], caidos:{} };
+    escena(el.querySelector('canvas'), (e, dt) => {
+      const c = e.c, s = e.h / 128, w = e.w, y = e.h - 13 * s, r = el.getBoundingClientRect();
+      if (!fondo(c, i, w, e.h, s)) return;
+      const linea = innerHeight * .58, meta = Math.max(0, Math.min(1, (linea - r.top) / r.height));
+      if (E.a === null || QUIETO) E.a = meta;
+      E.a += Math.max(-dt * 1.5, Math.min(dt * 1.5, meta - E.a));
+      const aqui = (r.top <= linea && r.bottom > linea) || (i === 5 && r.bottom <= linea);
+      el.classList.toggle('aqui', aqui);
+      const X = f => der ? w * (.05 + f * .87) : w * (.95 - f * .87), px = X(E.a);
+      if (i < 5) celda(c, ARTE.props.stairs, X(1), y + 2 * s, s * 1.1);
+      else { celda(c, ARTE.props.gold_bars, X(.72), y, s); celda(c, ARTE.props.gold_bars, X(1.04), y, s); }
+      const chico = w < 560, lugares = chico ? [.42, .66] : [.36, .5, .64];
+      GENTE[i].slice(0, lugares.length).forEach((tipo, k) => {
+        const f = lugares[k], paseo = Math.sin(e.t * .9 + k * 2.1 + i) * .025, x = X(f + paseo), cayo = E.a > f - .05;
+        if (cayo && !E.caidos[k] && dt) chispas(E.ch, x, y - 14 * s, 14, ['#fff','#ffd45e','#86a6f0','#ff8fb1'], .9);
+        E.caidos[k] = cayo;
+        if (cayo) { celda(c, ARTE.items.crumb, x, y + 2 * s, s * .6); return; }
+        sombra(c, x, y, 11 * s); celda(c, ARTE.enemies[tipo][paso(e.t + k)], x, y, s, der);
+      });
+      if (lista(jefes)) {   // jefe del piso, junto a la escalera
+        const B = ARTE.boss, k = s * (i === 5 ? 1.02 : .92) / 3, bx = X(i === 5 ? .5 : .83), vencido = E.a > (i === 5 ? .52 : .84), cd = Math.floor(e.t * 2.6) % 2;
+        c.save(); c.translate(bx, y + 1 * s); if (der) c.scale(-1, 1);
+        if (vencido) { c.translate(0, -19 * s); c.rotate(-1.4); }   // tumbado: gira sobre su centro
+        c.imageSmoothingEnabled = true; c.drawImage(jefes, vencido ? 0 : cd * B, i * B, B, B, -B / 2 * k, -B * (vencido ? .53 : .765) * k, B * k, B * k); c.restore(); c.imageSmoothingEnabled = false;
+      }
+      const fin = i === 5 && E.a > .86;
+      if (i === 5) {
+        const gx = fin ? px : X(.92), gy = fin ? y - 26 * s : y - 21 * s;
+        if (!fin) celda(c, ARTE.props.pedestal, gx, y + 1 * s, s);
+        const g = c.createRadialGradient(gx, gy - 12 * s, 2, gx, gy - 12 * s, 46 * s); g.addColorStop(0, 'rgba(255,224,138,.75)'); g.addColorStop(1, 'rgba(255,224,138,0)'); c.fillStyle = g; c.fillRect(gx - 50 * s, gy - 62 * s, 100 * s, 100 * s);
+        celda(c, ARTE.items.pan_dorado, gx, gy + Math.sin(e.t * 3) * 2 * s + (fin ? 0 : 1 * s), s * (fin ? 1.1 : .8));
+      }
+      if (aqui || (i === 0 && meta === 0)) {
+        const v = meta - E.a, camina = Math.abs(v) > .004;
+        if (camina) E.dir = v > 0 ? 1 : -1;
+        const m = (E.dir || 1) * (der ? 1 : -1);
+        pollito(c, px, y + 3 * s - (fin ? Math.abs(Math.sin(e.t * 6)) * 5 * s : 0), s * .72, { dx:fin ? 0 : m, dy:fin ? 1 : 0, camina:camina && !fin, t:e.t, arma:fin ? null : arma.id });
+      }
+      pintaChispas(c, E.ch, dt, s);
+    });
+  });
+  if (QUIETO) addEventListener('scroll', () => { escenas.forEach(e => { if (e.canvas.closest('.piso')) e.sucia = true; }); arranca(); }, { passive:true });
+
+  /* ===== Estante de armas y tiro al blanco ===== */
+  const estante = $('estante');
+  ARMAS.forEach(a => {
+    const b = document.createElement('button'), i = document.createElement('i'), n = ARTE.weapons[a.id].cell;
+    b.type = 'button'; b.dataset.id = a.id; i.style.backgroundPosition = `-${n % COL * C}px -${(n / COL | 0) * C}px`;
+    b.append(i); b.addEventListener('click', () => ponArma(a)); estante.append(b);
+  });
+  document.querySelectorAll('[data-barra]').forEach(d => { d.innerHTML = '<i></i>'.repeat(5); });
+  const T = { balas:[], ch:[], cd:.5, vida:3, golpe:0, sale:0, cul:0 };
+  function ponArma(a){
+    arma = a; store.set('vg-arma', a.id); T.balas.length = 0; T.cd = .25;
+    const en = lang() === 'en';
+    $('arma-n').textContent = en ? a.en : a.es; $('arma-d').textContent = en ? a.den : a.des;
+    document.querySelectorAll('[data-barra]').forEach(d => { const v = a.barras[d.dataset.barra]; [...d.children].forEach((x, i) => x.classList.toggle('si', i < v)); d.setAttribute('aria-label', v + '/5'); });
+    estante.querySelectorAll('button').forEach(b => { const x = ARMAS.find(k => k.id === b.dataset.id); b.setAttribute('aria-pressed', String(x === a)); b.setAttribute('aria-label', en ? x.en : x.es); b.title = en ? x.en : x.es; });
+    repintar();
+  }
+  alCambiarIdioma.push(() => ponArma(arma));
+  escena($('c-tiro'), (e, dt) => {
+    const c = e.c, s = e.h / 62, w = e.w, y = e.h - 9 * s, x = w * .17, tx = w * .84;
+    c.save(); c.translate(0, -70 * s); const ok = fondo(c, 0, w, e.h, s); c.restore(); if (!ok) return;
+    T.cd -= dt; T.cul = Math.max(0, T.cul - dt * 9); T.golpe -= dt; T.sale -= dt;
+    if (dt && T.cd <= 0 && T.sale <= 0) {
+      T.cd = arma.cad; T.cul = 1; const [bx, by] = boca(x, y, s, 0, arma.id);
+      for (let i = 0; i < arma.tiros; i++) { const a = (Math.random() - .5) * arma.disp * (arma.tiros > 1 ? .55 : 1); T.balas.push({ x:bx, y:by, a, vx:Math.cos(a) * arma.vel, vy:Math.sin(a) * arma.vel, g:arma.explota }); }
+      chispas(T.ch, bx, by, 4, ['#fff0a3','#ffd45e'], .6);
+    }
+    if (T.sale <= 0 && T.vida <= 0) T.vida = 3;
+    const ex = T.sale > 0 ? w + 60 : tx;
+    if (T.sale <= 0) { sombra(c, ex, y, 11 * s); celda(c, ARTE.enemies.policia_pato[T.golpe > 0 ? 1 : paso(e.t, 4)], ex + (T.golpe > 0 ? 2 * s : 0), y, s, true); }
+    for (let i = T.balas.length; i--;) {
+      const b = T.balas[i]; b.x += b.vx * dt; b.y += b.vy * dt;
+      if (T.sale <= 0 && b.x > ex - 9 * s) {
+        T.balas.splice(i, 1); T.golpe = .08; T.vida -= arma.barras[0] * (arma.tiros > 1 ? .13 : .32); chispas(T.ch, b.x, b.y, b.g ? 30 : 4, ['#fff','#ffd45e','#ff8fb1'], b.g ? 1.7 : .8);
+        if (T.vida <= 0) { T.sale = .9; chispas(T.ch, ex, y - 14 * s, 26, ['#fff','#86a6f0','#ffd45e','#ff8fb1'], 1.4); }
+      } else if (b.x > w + 20) T.balas.splice(i, 1);
+    }
+    T.balas.forEach(b => bala(c, b, s * .8));
+    pollito(c, x, y, s, { dx:1, dy:0, camina:false, t:e.t, arma:arma.id, culatazo:T.cul });
+    pintaChispas(c, T.ch, dt, s * .8);
+  });
+
+  /* ===== Teclas que se encienden al presionarlas ===== */
+  const tecla = (k, on) => { const el = document.querySelector(`kbd[data-k="${CSS.escape(k)}"]`); if (el) el.classList.toggle('baja', on); };
+  addEventListener('keydown', e => tecla(e.key.toLowerCase(), true));
+  addEventListener('keyup', e => tecla(e.key.toLowerCase(), false));
+  addEventListener('blur', () => document.querySelectorAll('kbd.baja').forEach(k => k.classList.remove('baja')));
+  addEventListener('pointerdown', () => tecla('raton', true));
+  ['pointerup','pointercancel'].forEach(n => addEventListener(n, () => tecla('raton', false)));
+  let rueda; addEventListener('wheel', () => { tecla('rueda', true); clearTimeout(rueda); rueda = setTimeout(() => tecla('rueda', false), 140); }, { passive:true });
+
+  /* ===== Video: se descarga y corre solo cuando se ve ===== */
+  const video = $('video-dh'), vb = $('video-btn'); let quiere = !QUIETO;
+  const corre = si => { if (si) { const f = video.querySelector('source'); if (!f.src) { f.src = f.dataset.src; video.load(); } video.play().catch(() => {}); } else video.pause(); };
+  ['play','pause'].forEach(n => video.addEventListener(n, () => { vb.classList.toggle('pausa', video.paused); labels(); }));
+  vb.addEventListener('click', () => { quiere = video.paused; corre(quiere); });
+  new IntersectionObserver(en => { if (quiere) corre(en[0].isIntersecting); }, { threshold:.25 }).observe(video);
+
+  /* ===== Me Debes Una: sacar una carta ===== */
+  const CARTAS = [
+    [1,'El Antojo','Se me antojó algo y tú lo consigues hoy. Yo digo qué, tú dices a qué hora.'],
+    [30,'La Rocola','La próxima hora suena lo que yo diga. Se vale cantar.'],
+    [119,'Puros Emojis','Durante una hora me escribes solo con emojis.'],
+    [146,'El Volado','Una moneda decide: si ganas, se cancela; si pierdes, la cumples.'],
+    [58,'La Receta','Cocinamos algo que nunca hayamos hecho. El desastre es de todos.'],
+    [211,'La Mentirita','¿Cuál fue la última mentira que dijiste?'],
+    [21,'La Sesión','Me tomas fotos hasta que me guste una. Sin suspirar.'],
+    [107,'El Personaje','Hablas como el personaje que yo escoja durante diez minutos.'],
+    [46,'La Palabra Prohibida','Escojo una palabra. Cada vez que la digas hoy, me aplaudes.'],
+    [71,'El Cajón','Arreglamos ese cajón que nadie quiere abrir.'],
+    [290,'El Último Mensaje','Lee en voz alta el último mensaje que mandaste.'],
+    [4,'Los Trastes','Lavas todo lo del fregadero. También la olla del fondo.'],
+    [224,'La Foto Prohibida','¿Qué foto tuya borrarías del mundo?'],
+    [139,'El Nel','Cancela la carta que te acaban de lanzar. Así nomás.'],
+  ];
+  const mesa = $('mesa'), mazo = $('mazo'); let turno = 0;
+  const foto = k => `media/mdu-carta-completa-${CARTAS[k % CARTAS.length][0]}.webp`;
+  function saca(anima){
+    const c = CARTAS[turno % CARTAS.length], el = document.createElement('div'), im = new Image(520, 780), dorso = document.createElement('span');
+    im.src = foto(turno); im.alt = `${c[1]}: ${c[2]}`; new Image().src = foto(++turno);
+    dorso.className = 'dorso'; el.className = 'naipe salida'; el.style.setProperty('--giro', (turno % 2 ? 1 : -1) * (2 + Math.random() * 5) + 'deg');
+    el.append(im, dorso); mesa.insertBefore(el, $('carta-voz'));
+    const pila = [...mesa.querySelectorAll('.salida')]; pila.slice(0, -4).forEach(x => x.remove()); pila.slice(0, -1).forEach(x => x.querySelector('img').setAttribute('aria-hidden', 'true'));
+    if (!anima) return;
+    $('carta-voz').textContent = im.alt;
+    if (QUIETO) return;
+    const d = mazo.offsetLeft - el.offsetLeft;
+    el.animate([
+      { transform:`perspective(1100px) translate(${d}px,0) rotateY(180deg)` },
+      { transform:`perspective(1100px) translate(${d * .5}px,-54px) rotateY(100deg) scale(1.08)`, offset:.45 },
+      { transform:'perspective(1100px) translate(0,0) rotateY(0deg)' }
+    ], { duration:620, easing:'cubic-bezier(.3,.7,.3,1)' });
+  }
+  new IntersectionObserver((en, o) => { if (en[0].isIntersecting) { o.disconnect(); saca(false); } }, { rootMargin:'500px' }).observe(mesa);
+  mazo.addEventListener('click', () => saca(true)); $('sacar').addEventListener('click', () => saca(true));
+
+  /* ===== Persecución del pie ===== */
+  escena($('c-fuga'), (e, dt) => {
+    const c = e.c, s = 2, y = e.h - 4, largo = e.w + 420, x = QUIETO ? e.w * .6 : (e.t * 150 + e.w * .4) % largo - 60;
+    c.clearRect(0, 0, e.w, e.h);
+    [['policia_pato',120],['ganso_k9',185],['policia_escopeta',250]].forEach(([t, d], k) => { sombra(c, x - d, y, 22); celda(c, ARTE.enemies[t][paso(e.t + k * .3, 12)], x - d, y, s); });
+    pollito(c, x, y, s * .8, { dx:1, dy:0, camina:true, t:e.t });
+    celda(c, ARTE.items.pan_dorado, x + 2, y - 42 + Math.abs(Math.sin(e.t * 12)) * -4, 1);
+  });
 
   /* ===== Aviso de privacidad ===== */
-  const aviso = document.getElementById('aviso');
-  document.querySelectorAll('[data-open-aviso]').forEach(b => b.addEventListener('click', e => {
-    e.preventDefault();
-    if (typeof aviso.showModal === 'function') aviso.showModal(); else aviso.setAttribute('open', '');
-  }));
+  const aviso = $('aviso');
+  document.querySelectorAll('[data-open-aviso]').forEach(b => b.addEventListener('click', () => aviso.showModal ? aviso.showModal() : aviso.setAttribute('open', '')));
   aviso.querySelector('[data-close-aviso]').addEventListener('click', () => aviso.close ? aviso.close() : aviso.removeAttribute('open'));
   aviso.addEventListener('click', e => { if (e.target === aviso) aviso.close(); });
-
-  document.getElementById('year').textContent = new Date().getFullYear();
-
-  /* ===== Hora local en el footer ===== */
-  const clockEl = document.getElementById('clock-time');
-  function tick(){
-    try {
-      clockEl.textContent = new Intl.DateTimeFormat(lang() === 'es' ? 'es-MX' : 'en-US', { timeZone:'America/Mexico_City', hour:'numeric', minute:'2-digit' }).format(new Date());
-    } catch(e){ clockEl.textContent = ''; }
-  }
-  setInterval(tick, 30000);
+  $('year').textContent = new Date().getFullYear();
 
   // Estado inicial
+  document.querySelectorAll('[data-setlang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.setlang)));
+  modeBtn.addEventListener('click', () => setMode(root.dataset.mode === 'light' ? 'dark' : 'light'));
   setLang(lang());
   setMode(root.dataset.mode === 'light' ? 'light' : 'dark');
 })();
