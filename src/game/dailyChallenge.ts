@@ -16,7 +16,7 @@ export const DAILY_MODIFIERS:Record<DailyModifier,{name:string;description:strin
 
 const POOL=Object.keys(DAILY_MODIFIERS) as DailyModifier[];
 const RANK:DailyMedal[]=['NONE','BRONZE','SILVER','GOLD','PLATINUM'];
-const REWARD:Record<DailyMedal,number>={NONE:0,BRONZE:8,SILVER:16,GOLD:28,PLATINUM:45};
+export const DAILY_REWARD:Record<DailyMedal,number>={NONE:0,BRONZE:8,SILVER:16,GOLD:28,PLATINUM:45};
 
 export function dailyKey(d=new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -83,12 +83,15 @@ export function persistDaily(profile:DailyChallengeProfile) {
   try{localStorage.setItem('duckheist_daily',JSON.stringify(profile));notifyCloudSave();}catch{}
 }
 
+/** Puntos que pide cada medalla. */
+export const DAILY_MEDAL_MIN:Record<DailyMedal,number>={NONE:0,BRONZE:3000,SILVER:6500,GOLD:11000,PLATINUM:16000};
 export function medalForScore(score:number):DailyMedal {
-  if(score>=16000)return 'PLATINUM';
-  if(score>=11000)return 'GOLD';
-  if(score>=6500)return 'SILVER';
-  if(score>=3000)return 'BRONZE';
-  return 'NONE';
+  return [...RANK].reverse().find(m=>score>=DAILY_MEDAL_MIN[m])??'NONE';
+}
+/** La siguiente medalla y cuántos puntos faltan; null si ya tienes la más alta. */
+export function nextMedal(score:number):{medal:DailyMedal;missing:number}|null {
+  const medal=RANK.find(m=>DAILY_MEDAL_MIN[m]>score);
+  return medal?{medal,missing:DAILY_MEDAL_MIN[medal]-score}:null;
 }
 export function dailyScore(e:GameEngine,outcome:RunHistoryEntry['outcome']|'live'='live') {
   const sec=e.run.time/60;
@@ -120,8 +123,8 @@ export function finalizeDaily(e:GameEngine,outcome:DailyChallengeResult['outcome
     }
   }
   const reachedGold=RANK.indexOf(record.bestMedal)>=RANK.indexOf('GOLD');
-  if(reachedGold && record.rewardGranted<REWARD.GOLD)e.dailyProfile.goldCount++;
-  const desired=REWARD[record.bestMedal],reward=Math.max(0,desired-record.rewardGranted);
+  if(reachedGold && record.rewardGranted<DAILY_REWARD.GOLD)e.dailyProfile.goldCount++;
+  const desired=DAILY_REWARD[record.bestMedal],reward=Math.max(0,desired-record.rewardGranted);
   if(reward){record.rewardGranted+=reward;e.totalGoldenCrumbs+=reward;}
   persistDaily(e.dailyProfile);
   const result={score,medal,reward,newBest,outcome};

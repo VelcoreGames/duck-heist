@@ -52,7 +52,7 @@ import { MODIFIER_LABELS } from './modifiers';
 import { specialRoomKeyCost, specialRoomLocked } from './keyAccess';
 import { drawTacticalEnemy, SPECIAL_ENEMIES } from './tacticalSprites';
 import { actionPrompt, touchPromptLabel, touchUseVerb } from './gamepad';
-import { mobileDomMenu } from './mobileMenuStates';
+import { pantallaDe } from '../menus/estado';
 import { keyLabel } from './controls';
 import { renderControls } from './controlsUI';
 import { renderCareer } from './careerUI';
@@ -2404,7 +2404,7 @@ export function renderUI(engine: GameEngine) {
   const ctx = engine.ui;
   if (!ctx) return;
   // Celular: estos menús se dibujan en HTML grande (src/MobileMenus.tsx).
-  if (mobileDomMenu(engine)) return;
+  if (pantallaDe(engine)) return; // los menús son HTML (src/menus)
   const s = engine.state;
   ctx.save();
   ctx.scale(engine.uiScale, engine.uiScale);

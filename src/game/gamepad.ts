@@ -6,7 +6,7 @@ export function deadzone(value:number,threshold=.2) {
   if(!Number.isFinite(value)||Math.abs(value)<threshold)return 0;
   return Math.sign(value)*Math.min(1,(Math.abs(value)-threshold)/(1-threshold));
 }
-export type PadAction='confirm'|'back'|'interact'|'dash'|'active'|'recycle'|'previousWeapon'|'nextWeapon'|'map'|'pause'|'up'|'down'|'left'|'right';
+export type PadAction='confirm'|'back'|'interact'|'dash'|'active'|'recycle'|'previousWeapon'|'nextWeapon'|'map'|'pause'|'up'|'down'|'left'|'right'|'previousTab'|'nextTab';
 
 /** Poll current snapshots, never retain a browser Gamepad object. */
 export class GamepadInput {
@@ -22,7 +22,7 @@ export class GamepadInput {
     const aimX=deadzone(pad.axes[2] ?? 0),aimY=deadzone(pad.axes[3] ?? 0);
     const activity=Math.hypot(moveX,moveY,aimX,aimY)>.1 || pressed.some((p,i)=>p&&!this.buttons[i]);
     if(activity){e.lastInput='gamepad';e.mouseDown=false;}
-    const live=e.state===GameState.PLAYING&&!e.swap;
+    const live=e.state===GameState.PLAYING&&!e.swap&&!e.activeSwap;
     e.pad={connected:true,moveX:live?moveX+(pressed[15]?1:0)-(pressed[14]?1:0):0,
       moveY:live?moveY+(pressed[13]?1:0)-(pressed[12]?1:0):0,aimX,aimY,shoot:live&&!!pressed[7]};
     const just=(i:number)=>pressed[i]&&!this.buttons[i];
@@ -32,8 +32,8 @@ export class GamepadInput {
     else if(just(0))act(live?'interact':'confirm');
     else if(just(2)&&live)act('recycle');
     else if(just(3)&&live)act('active');
-    else if(just(4))act(live?'previousWeapon':'left');
-    else if(just(5))act(live?'nextWeapon':'right');
+    else if(just(4))act(live?'previousWeapon':'previousTab');
+    else if(just(5))act(live?'nextWeapon':'nextTab');
     if(!live){
       const x=moveX+(pressed[15]?1:0)-(pressed[14]?1:0),y=moveY+(pressed[13]?1:0)-(pressed[12]?1:0);
       const dir:PadAction|''=Math.abs(x)>.45?(x>0?'right':'left'):Math.abs(y)>.45?(y>0?'down':'up'):'';

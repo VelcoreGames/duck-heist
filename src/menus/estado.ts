@@ -1,0 +1,30 @@
+// Qué pantalla de menú toca según el estado del motor. Lo usan Menus.tsx (para dibujarla),
+// render.ts (para no dibujar el marcador debajo) y App.tsx (para saber a quién van las teclas).
+import { GameState } from '../game/constants';
+import type { GameEngine } from '../game/types';
+
+export type Pantalla = 'guarida' | 'plan' | 'guardado' | 'diario' | 'mejoras' | 'armario' | 'coleccion' | 'carrera' | 'ajustes' | 'como'
+  | 'pausa' | 'llevo' | 'mapa' | 'arma' | 'activo' | 'recompensa' | 'ticket';
+
+const POR_ESTADO: Partial<Record<GameState, Pantalla>> = {
+  [GameState.MENU]: 'guarida', [GameState.DIFFICULTY]: 'plan', [GameState.ENDLESS_RESUME]: 'guardado', [GameState.DAILY_BRIEF]: 'diario',
+  [GameState.UPGRADES]: 'mejoras', [GameState.WARDROBE]: 'armario', [GameState.COLLECTION]: 'coleccion', [GameState.CAREER]: 'carrera',
+  [GameState.SETTINGS]: 'ajustes', [GameState.CONTROLS]: 'ajustes', [GameState.HOW_TO_PLAY]: 'como',
+  [GameState.PAUSED]: 'pausa', [GameState.RUN_INFO]: 'llevo', [GameState.MAP]: 'mapa', [GameState.ENDLESS_REWARD]: 'recompensa',
+  [GameState.GAME_OVER]: 'ticket', [GameState.VICTORY]: 'ticket',
+};
+/** Pantallas que dejan ver la partida detrás de un velo. Las demás tapan todo. */
+const CON_VELO = new Set<Pantalla>(['pausa', 'llevo', 'arma', 'activo', 'recompensa']);
+
+export function pantallaDe(e: GameEngine): Pantalla | null {
+  const s = e.state === GameState.CONFIRM ? e.confirmReturnState : e.state;
+  if (s === GameState.PLAYING || s === GameState.ENDLESS_REWARD) {
+    if (e.swap) return 'arma';
+    if (e.activeSwap) return 'activo';
+  }
+  return POR_ESTADO[s] ?? null;
+}
+export function esOpaca(e: GameEngine): boolean {
+  const p = pantallaDe(e);
+  return !!p && !CON_VELO.has(p);
+}

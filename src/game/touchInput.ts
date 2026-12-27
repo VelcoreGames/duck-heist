@@ -55,7 +55,7 @@ function nearestEnemy(e: GameEngine, dirX = 0, dirY = 0): Target | null {
 
 export class TouchInput {
   poll(e: GameEngine, act: (action: PadAction) => void) {
-    const live = e.state === GameState.PLAYING && !e.swap;
+    const live = e.state === GameState.PLAYING && !e.swap && !e.activeSwap;
     const fire = touchState.fire;
     const moveX = live ? touchState.move.x : 0, moveY = live ? touchState.move.y : 0;
     let aimX = 0, aimY = 0, shoot = false;

@@ -1,0 +1,41 @@
+import type { GameEngine } from '../../game/types';
+import { useMenus } from '../contexto';
+import { Ventana } from '../piezas';
+
+/** Qué se pierde y qué se queda, según lo que se está confirmando. */
+export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: string[]; aceptar: string; cancelar: string; borra: boolean } {
+  const quedan = 'Tus monedas, mejoras y aspectos se quedan contigo.';
+  switch (e.confirmKind) {
+    case 'restart': return {
+      titulo: '¿Empezar de nuevo?', borra: true, aceptar: 'Empezar de nuevo', cancelar: 'Seguir jugando',
+      parrafos: [e.gameMode === 'daily' ? 'Este intento se cierra con los puntos que llevas y empiezas otro.' : 'Pierdes las armas, los objetos y las migajas que llevas.', quedan],
+    };
+    case 'new_heist': return {
+      titulo: '¿Empezar otro atraco?', borra: true, aceptar: 'Borrar y empezar otro', cancelar: 'Dejarlo guardado',
+      parrafos: [`Se borra el atraco que tienes guardado en el piso ${e.heistCheckpointFloor}.`, quedan],
+    };
+    case 'new_endless': return {
+      titulo: '¿Empezar otro sin fin?', borra: true, aceptar: 'Borrar y empezar otro', cancelar: 'Dejarlo guardado',
+      parrafos: [`Se borra el atraco sin fin que tienes guardado en la ronda ${e.endlessCheckpointRound}.`, 'Tus récords y tus monedas se quedan contigo.'],
+    };
+    default:
+      if (e.gameMode === 'heist' && e.heistCheckpointFloor > 0) return {
+        titulo: '¿Salir a la guarida?', borra: false, aceptar: 'Guardar y salir', cancelar: 'Seguir jugando',
+        parrafos: [`Tu atraco se guarda tal como está, en el piso ${e.map.floorIndex + 1}.`, 'Lo sigues cuando quieras desde la guarida.'],
+      };
+      if (e.gameMode === 'endless' && e.endlessCheckpointRound > 0) return {
+        titulo: '¿Abandonar el atraco?', borra: true, aceptar: 'Abandonar el atraco', cancelar: 'Seguir jugando',
+        parrafos: [`Tu guardado se queda en la ronda ${e.endlessCheckpointRound}. Lo que hiciste después se pierde.`, 'Tu récord y tus monedas se quedan contigo.'],
+      };
+      return {
+        titulo: '¿Abandonar el atraco?', borra: true, aceptar: 'Abandonar el atraco', cancelar: 'Seguir jugando',
+        parrafos: [e.gameMode === 'daily' ? 'Este intento cuenta con los puntos que llevas.' : 'Pierdes las armas, los objetos y las migajas que llevas.', quedan],
+      };
+  }
+}
+export default function Confirmar() {
+  const { e, a } = useMenus(), t = textoConfirmar(e);
+  return <Ventana titulo={t.titulo} cancelar={t.cancelar} aceptar={t.aceptar} borra={t.borra} alCancelar={() => a.cancelar()} alAceptar={() => a.aceptarConfirmacion()}>
+    {t.parrafos.map(p => <p key={p}>{p}</p>)}
+  </Ventana>;
+}

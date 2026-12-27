@@ -489,6 +489,8 @@ export interface GameEngine {
   runHistory: RunHistoryEntry[];
   runRecorded:boolean;
   contracts:ContractState;
+  /** Encargos que se cobraron al terminar el último intento; los imprime el ticket. */
+  paidContracts:{name:string;reward:number}[];
   dailyProfile:DailyChallengeProfile;
   daily:DailyChallengeRuntime;
   dailyResult:DailyChallengeResult|null;

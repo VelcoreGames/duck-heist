@@ -99,18 +99,18 @@ const DAILY:Omit<ContractDef,'period'>[]=[
   {id:'d_bosses',name:'MANDOS INTERMEDIOS',description:'Derrota 2 jefes de piso.',metric:'bosses',target:2,reward:10},
   {id:'d_damage',name:'DAÑOS MENORES',description:'Haz 1,800 de daño.',metric:'damage',target:1800,reward:8},
   {id:'d_rooms',name:'RUTA DE ESCAPE',description:'Completa 8 salas.',metric:'rooms',target:8,reward:8},
-  {id:'d_runs',name:'FICHA DEL DÍA',description:'Registra 1 intento.',metric:'runs',target:1,reward:6},
+  {id:'d_runs',name:'FICHA DEL DÍA',description:'Termina 1 atraco.',metric:'runs',target:1,reward:6},
   {id:'d_win',name:'TRABAJO LIMPIO',description:'Consigue 1 victoria.',metric:'wins',target:1,reward:14},
-  {id:'d_endless',name:'HORAS EXTRA',description:'Termina 1 intento de Atraco Sin Fin.',metric:'endlessRuns',target:1,reward:8},
+  {id:'d_endless',name:'HORAS EXTRA',description:'Termina 1 atraco sin fin.',metric:'endlessRuns',target:1,reward:8},
 ];
 const WEEKLY:Omit<ContractDef,'period'>[]=[
   {id:'w_enemies',name:'LISTA DE VIGILANCIA',description:'Derrota 150 enemigos.',metric:'enemies',target:150,reward:30},
   {id:'w_bosses',name:'CAMBIO DE GERENCIA',description:'Derrota 10 jefes de piso.',metric:'bosses',target:10,reward:35},
   {id:'w_damage',name:'PÓLIZA INÚTIL',description:'Haz 12,000 de daño.',metric:'damage',target:12000,reward:30},
   {id:'w_rooms',name:'PLANO COMPLETO',description:'Completa 45 salas.',metric:'rooms',target:45,reward:30},
-  {id:'w_runs',name:'REINCIDENCIA',description:'Registra 6 intentos.',metric:'runs',target:6,reward:25},
+  {id:'w_runs',name:'REINCIDENCIA',description:'Termina 6 atracos.',metric:'runs',target:6,reward:25},
   {id:'w_wins',name:'DOS GOLPES',description:'Consigue 2 victorias.',metric:'wins',target:2,reward:40},
-  {id:'w_endless',name:'SIN HORA DE SALIDA',description:'Termina 3 intentos Sin Fin.',metric:'endlessRuns',target:3,reward:25},
+  {id:'w_endless',name:'SIN HORA DE SALIDA',description:'Termina 3 atracos sin fin.',metric:'endlessRuns',target:3,reward:25},
 ];
 function hashKey(s:string){let h=2166136261>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h>>>0;}
 function choose(key:string,pool:Omit<ContractDef,'period'>[],count:number,period:'daily'|'weekly'):ContractDef[]{
@@ -134,16 +134,16 @@ export function contractProgress(e:GameEngine,def:ContractDef){
   return Math.max(0,Math.min(def.target,now-base));
 }
 export function applyContractRewards(e:GameEngine){
-  refreshContracts(e);let reward=0;
+  refreshContracts(e);let reward=0;e.paidContracts=[];
   for(const period of ['daily','weekly'] as const){
     const state=e.contracts[period];
     for(const def of contractDefinitions(e,period)){
       if(contractProgress(e,def)>=def.target&&!state.rewarded.includes(def.id)){
-        state.rewarded.push(def.id);reward+=def.reward;
+        state.rewarded.push(def.id);reward+=def.reward;e.paidContracts.push({name:def.name,reward:def.reward});
       }
     }
   }
-  if(reward>0){e.totalGoldenCrumbs+=reward;e.toast='CONTRATOS COMPLETADOS · +'+reward+' MONEDAS';e.toastTimer=150;}
+  if(reward>0){e.totalGoldenCrumbs+=reward;e.toast='ENCARGOS CUMPLIDOS · +'+reward+' MONEDAS';e.toastTimer=150;}
   persistContracts(e.contracts);return reward;
 }
 
@@ -215,14 +215,14 @@ export function careerAchievements(engine:GameEngine):CareerAchievement[] {
   const discovered=Object.values(engine.discovered).reduce((a,list)=>a+list.length,0);
   const synergyCount=engine.discovered.synergies?.length??0;
   return [
-    {id:'first_run',name:'PRIMER EXPEDIENTE',description:'Termina cualquier run.',unlocked:c.runs>=1,progress:Math.min(c.runs,1)+'/1'},
+    {id:'first_run',name:'PRIMER EXPEDIENTE',description:'Termina un atraco, como te vaya.',unlocked:c.runs>=1,progress:Math.min(c.runs,1)+'/1'},
     {id:'first_win',name:'BANCO VACIADO',description:'Completa el atraco principal.',unlocked:c.wins>=1,progress:Math.min(c.wins,1)+'/1'},
     {id:'enemy_100',name:'LISTA NEGRA',description:'Derrota 100 enemigos.',unlocked:c.totalEnemies>=100,progress:Math.min(c.totalEnemies,100)+'/100'},
     {id:'boss_10',name:'PROBLEMA DE GERENCIA',description:'Derrota 10 jefes.',unlocked:c.totalBosses>=10,progress:Math.min(c.totalBosses,10)+'/10'},
-    {id:'endless_20',name:'NO HAY SALIDA',description:'Alcanza la ronda 20 en Atraco Sin Fin.',unlocked:c.bestEndlessRound>=20,progress:Math.min(c.bestEndlessRound,20)+'/20'},
+    {id:'endless_20',name:'NO HAY SALIDA',description:'Llega a la ronda 20 sin fin.',unlocked:c.bestEndlessRound>=20,progress:Math.min(c.bestEndlessRound,20)+'/20'},
     {id:'damage_10k',name:'DAÑOS AL PATRIMONIO',description:'Haz 10,000 de daño acumulado.',unlocked:c.totalDamage>=10000,progress:Math.min(c.totalDamage,10000)+'/10000'},
-    {id:'archive_40',name:'ARCHIVO ABIERTO',description:'Descubre 40 entradas de la colección.',unlocked:discovered>=40,progress:Math.min(discovered,40)+'/40'},
-    {id:'synergy_5',name:'QUÍMICA DELICTIVA',description:'Descubre 5 sinergias.',unlocked:synergyCount>=5,progress:Math.min(synergyCount,5)+'/5'},
-    {id:'runs_25',name:'REINCIDENTE',description:'Termina 25 runs.',unlocked:c.runs>=25,progress:Math.min(c.runs,25)+'/25'},
+    {id:'archive_40',name:'ARCHIVO ABIERTO',description:'Descubre 40 cosas de la colección.',unlocked:discovered>=40,progress:Math.min(discovered,40)+'/40'},
+    {id:'synergy_5',name:'QUÍMICA DELICTIVA',description:'Descubre 5 combinaciones.',unlocked:synergyCount>=5,progress:Math.min(synergyCount,5)+'/5'},
+    {id:'runs_25',name:'REINCIDENTE',description:'Termina 25 atracos.',unlocked:c.runs>=25,progress:Math.min(c.runs,25)+'/25'},
   ];
 }

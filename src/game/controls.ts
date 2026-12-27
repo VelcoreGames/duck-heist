@@ -47,7 +47,7 @@ export function keyLabel(key:string) {
     shift:'SHIFT',control:'CTRL',alt:'ALT',escape:'ESC',enter:'ENTER',tab:'TAB',
     backspace:'RETROCESO',
   };
-  return labels[k] ?? k.length===1?k.toUpperCase():k.toUpperCase();
+  return labels[k] ?? k.toUpperCase();
 }
 
 export function remapBinding(bindings:KeyBindings,action:ControlAction,nextKey:string) {

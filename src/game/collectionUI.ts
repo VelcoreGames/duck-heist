@@ -47,7 +47,7 @@ export function collectionClick(e:GameEngine,x:number,y:number) {
     if(inside(x,y,{x:COLLECTION.x+(i%4)*61,y:COLLECTION.y+Math.floor(i/4)*64-e.collectionScroll,w:53,h:56})) { e.collectionIndex=i;return; }
   }
 }
-function known(e:GameEngine,entry:CatalogEntry) {
+export function known(e:GameEngine,entry:CatalogEntry) {
   return entry.category==='skins'?e.unlockedSkins.includes(entry.id):e.discovered[entry.category].includes(entry.id);
 }
 export function drawCatalogSprite(e:GameEngine,entry:CatalogEntry,x:number,y:number,size:number,unknown=false) {
@@ -67,6 +67,11 @@ export function drawCatalogSprite(e:GameEngine,entry:CatalogEntry,x:number,y:num
   c.moveTo(cx+r-k,cy+r);c.lineTo(cx+r,cy+r);c.lineTo(cx+r,cy+r-k);c.stroke();
   c.restore();
 
+  pintarFicha(c,entry,x,y,size,e.frame,unknown);
+}
+/** Solo el dibujo de la pieza, sin pedestal. Lo usan también los menús. */
+export function pintarFicha(c:CanvasRenderingContext2D,entry:CatalogEntry,x:number,y:number,size:number,f:number,unknown=false) {
+  const accent=unknown?'#53686d':RARITY_COLORS[entry.rarity]??'#9abf9f';
   if(entry.category==='items' || entry.category==='weapons') { drawItemIcon(c,x,y,unknown?'mystery':entry.id,size,accent,unknown);return; }
   if(entry.category==='synergies') {
     const def=SYNERGIES.find(s=>s.id===entry.id);
@@ -77,7 +82,6 @@ export function drawCatalogSprite(e:GameEngine,entry:CatalogEntry,x:number,y:num
     return;
   }
   c.save();c.translate(x+size/2,y+size/2);c.scale(size/40,size/40);c.globalAlpha=unknown?.22:1;
-  const f=e.frame;
   if(entry.category==='skins') drawDuckSkin(c,-8,-8,f,entry.id);
   else if(entry.category==='bosses') { c.scale(.68,.68);drawBoss(c,-18,-10,entry.id,f,1,1,false); }
   else if(SPECIAL_ENEMIES.has(entry.id))drawTacticalEnemy(c,entry.id,-9,-9,f);

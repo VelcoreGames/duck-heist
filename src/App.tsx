@@ -1,37 +1,22 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import {
-  createEngine, beginHeist, updateEngine, menuMove, buyUpgrade, saveSettings,restoreCurrentRoomMusic,
-  restartCurrentMode, abandonCurrentRun, moveEndlessReward, confirmEndlessReward, recycleEndlessRewards, recycleNearestEndlessFloorItem,
-  resumeEndlessGame, clearEndlessCheckpoint, resumeHeistGame, clearHeistCheckpoint, saveHeistCheckpoint,
-  handleDash, handleActiveItem, cycleWeapon, confirmSwap, cancelSwap, confirmActiveSwap,
-  selectSwapSlot, adjustSetting, SETTING_ROWS, wardrobeAction, ensureSkinVisible,selectEventOption,
-  DIFFICULTY_MODES, selectDifficulty,
+  createEngine, updateEngine, saveSettings, recycleNearestEndlessFloorItem, saveHeistCheckpoint,
+  handleDash, handleActiveItem, cycleWeapon, selectEventOption,
   CANVAS_WIDTH, CANVAS_HEIGHT, HEIST_INTRO_FRAMES, HEIST_INTRO_SKIP_AFTER, GameState,
   type GameEngine,
 } from './game/engine';
 import { renderWorld, renderUI, TOUCH_HUD } from './game/render';
-import { initAudio, setMusic, enterPauseMusic, resumePauseMusic, playUiSelect, playUiBack, playUiMove } from './game/audio';
-import {
-  mainMenuHit, difficultyRect, DIFFICULTY_START, SEED_INPUT, SEED_RANDOM, BACK_BUTTON, PRIMARY_BUTTON,
-  PAUSE_MENU, pauseRect, CONFIRM_RECTS, WARDROBE, WARDROBE_ACTION, wardrobeHit, swapHit, SWAP_CANCEL,
-  settingsRect, settingsMinusRect, settingsPlusRect, settingsActionRect,
-  upgradeRect, upgradeActionRect, endlessResumeRect, ENDLESS_SECONDARY,
-  inside, COLLECTION, COLLECTION_CAREER, CONTROLS_RESET, CONTROL_RESET_CANCEL, CONTROL_RESET_ACCEPT, MAP_CLOSE, legacyUiPoint, activeSwapHit, endlessRewardHit, endActionHit,
-} from './game/layout';
-import { toggleFloorMap, openFloorMap, closeFloorMap, inspectMapDirection, mapHit, mapClick, focusMapDestination } from './game/floorMap';
+import { initAudio, setMusic, playUiSelect, playUiBack } from './game/audio';
+import { inside } from './game/layout';
 import { GamepadInput, type PadAction } from './game/gamepad';
 import { TouchInput } from './game/touchInput';
 import TouchControls from './TouchControls';
-import MobileMenus from './MobileMenus';
-import { getBuild } from './game/itemRules';
-import { COLLECTION_TABS } from './game/catalog';
-import { collectionMove, collectionTab, collectionClick, collectionViewEntries, cycleCollectionFilter, cycleCollectionSort } from './game/collectionUI';
-import { CONTROL_ROWS, remapBinding, keyLabel } from './game/controls';
-import { controlsHit, beginControlCapture, requestControlReset, cancelControlReset, resetControls } from './game/controlsUI';
-import { careerClick, careerTab } from './game/careerUI';
-import { SKINS } from './game/data';
+import Menus from './menus/Menus';
+import { crearAcciones, type Acciones } from './menus/acciones';
+import { Mando } from './menus/mando';
+import { esOpaca, pantallaDe } from './menus/estado';
+import { tecla } from './menus/nombres';
 import { runSelfChecks, type CheckReport } from './game/selftest';
-import { refreshDailyRuntime } from './game/dailyChallenge';
 import { ART_SCALE } from './game/constants';
 
 
@@ -41,9 +26,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const getEngine = useCallback(() => engineRef.current, []);
-  // Menús táctiles: mandan al juego la misma tecla que usaría el teclado.
-  const menuKeyRef = useRef<(key: string) => void>(() => {});
-  const sendMenuKey = useCallback((key: string) => menuKeyRef.current(key), []);
+  const [juego, setJuego] = useState<{ e: GameEngine; a: Acciones; mando: Mando } | null>(null);
   const rafRef = useRef<number>(0);
   const [, force] = useState(0);
   const [hint, setHint] = useState('');
@@ -173,86 +156,10 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     // ------------------------------------------------------------------
     // ENTRADA
     // ------------------------------------------------------------------
-    const goTo = (s: GameState) => {
-      const previous=engine.state;
-      engine.state=s;engine.mouseDown=false;engine.keys={};
-      engine.onStateChange?.(s);
-      if(s===GameState.PLAYING) {
-        if(previous!==GameState.PAUSED||!resumePauseMusic()) restoreCurrentRoomMusic(engine);
-      } else if(s===GameState.PAUSED) enterPauseMusic(engine.map.floorIndex);
-      else if(s===GameState.MENU) setMusic('menu');
-    };
-    let subReturn: GameState = GameState.MENU;
-
-    const inSwap = () => !!engine.swap;
-    const moveDifficulty=(dir:number)=>{engine.difficultyIndex=(engine.difficultyIndex+dir+DIFFICULTY_MODES.length)%DIFFICULTY_MODES.length;playUiMove();force(n=>n+1);};
-    const activateDifficulty=()=>{engine.seedEditing=false;if(selectDifficulty(engine,engine.difficultyIndex)){playUiSelect();beginHeist(engine);}};
-
-    const activateMenu = () => {
-      playUiSelect();
-      initAudio();
-      switch (engine.menuIndex) {
-        case 0:
-          engine.pendingMode='heist';
-          if(engine.heistCheckpointFloor>0){engine.endlessResumeIndex=0;goTo(GameState.ENDLESS_RESUME);}
-          else {engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(engine.difficulty));goTo(GameState.DIFFICULTY);}
-          break;
-        case 1:
-          engine.pendingMode='endless';
-          if(engine.endlessCheckpointRound>0){engine.endlessResumeIndex=0;goTo(GameState.ENDLESS_RESUME);}
-          else {engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(engine.difficulty));goTo(GameState.DIFFICULTY);}
-          break;
-        case 2:
-          refreshDailyRuntime(engine);engine.pendingMode='daily';goTo(GameState.DAILY_BRIEF);break;
-        case 3: engine.upgradeIndex = 0; subReturn = GameState.MENU; goTo(GameState.UPGRADES); break;
-        case 4: engine.wardrobeIndex=SKINS.findIndex(s=>s.id===engine.equippedSkin);ensureSkinVisible(engine);subReturn=GameState.MENU;goTo(GameState.WARDROBE);break;
-        case 5: subReturn=GameState.MENU;goTo(GameState.COLLECTION);break;
-        case 6: subReturn = GameState.MENU; goTo(GameState.HOW_TO_PLAY); break;
-        case 7: engine.settingsIndex = 0; subReturn = GameState.MENU; goTo(GameState.SETTINGS); break;
-      }
-    };
-    const openConfirm=(kind:GameEngine['confirmKind'])=>{
-      engine.confirmKind=kind;engine.confirmIndex=1;engine.confirmReturnState=engine.state;playUiSelect();goTo(GameState.CONFIRM);
-    };
-    const cancelConfirm=()=>{
-      const back=engine.confirmReturnState;
-      engine.confirmKind=null;engine.confirmIndex=1;playUiBack();goTo(back);
-    };
-    const executeConfirm=()=>{
-      const kind=engine.confirmKind;engine.confirmKind=null;engine.confirmIndex=1;playUiSelect();
-      if(kind==='restart'){restartCurrentMode(engine);return;}
-      if(kind==='quit'){abandonCurrentRun(engine);engine.menuIndex=0;setMusic('menu');goTo(GameState.MENU);return;}
-      if(kind==='new_endless'){
-        clearEndlessCheckpoint(engine);
-        engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(engine.difficulty));
-        goTo(GameState.DIFFICULTY);
-      }
-      if(kind==='new_heist'){
-        clearHeistCheckpoint(engine);
-        engine.pendingMode='heist';
-        engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(engine.difficulty));
-        goTo(GameState.DIFFICULTY);
-      }
-    };
-    const activatePause = () => {
-      switch (engine.pauseIndex) {
-        case 0: playUiSelect(); goTo(GameState.PLAYING); break;
-        case 1:
-          if(engine.gameMode==='endless'){engine.runInfoTab=1;playUiSelect();goTo(GameState.RUN_INFO);}
-          else openFloorMap(engine);
-          break;
-        case 2: engine.runInfoTab=0;playUiSelect();goTo(GameState.RUN_INFO); break;
-        case 3: playUiSelect(); engine.settingsIndex = 0; subReturn = GameState.PAUSED; goTo(GameState.SETTINGS); break;
-        case 4: playUiSelect(); subReturn = GameState.PAUSED; goTo(GameState.HOW_TO_PLAY); break;
-        case 5: openConfirm('restart'); break;
-        case 6: openConfirm('quit'); break;
-      }
-    };
-    const activateEnd = () => {
-      playUiSelect();
-      if (engine.pauseIndex === 0) restartCurrentMode(engine);
-      else { engine.menuIndex = 0; setMusic('menu'); goTo(GameState.MENU); }
-    };
+    const refrescar=()=>force(n=>n+1);
+    const acciones=crearAcciones(engine,{refrescar,pantallaCompleta:()=>toggleFullscreen(engine,()=>{applySize();refrescar();})});
+    const mando=new Mando(engine,acciones,refrescar);
+    setJuego({e:engine,a:acciones,mando});
 
     type KeyboardLockApi={lock?:(keys?:string[])=>Promise<void>;unlock?:()=>void};
     const keyboardApi=()=>((navigator as Navigator & {keyboard?:KeyboardLockApi}).keyboard);
@@ -271,7 +178,8 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       // el lock al cambiar de estado/foco aunque siga dentro de fullscreen.
       void lockFullscreenEscape();
       fullscreenEscapeArmedUntil=performance.now()+2000;
-      setHint('ESC OTRA VEZ PARA SALIR DE PANTALLA COMPLETA · F SALIR');
+      acciones.avisar('Esc otra vez para salir de pantalla completa.',2000);
+      setHint('Esc otra vez para salir de pantalla completa');
       if(fullscreenHintTimer)window.clearTimeout(fullscreenHintTimer);
       fullscreenHintTimer=window.setTimeout(()=>{
         fullscreenHintTimer=0;
@@ -287,313 +195,56 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       engine.lastInput=fromGamepad?'gamepad':'keyboard';
       initAudio();if(engine.state===GameState.MENU) setMusic('menu');
       const k = e.key.toLowerCase();
+      const escribiendo=mando.escribiendo();
 
-      // Campo de seed integrado. Mientras está activo, las teclas escriben la
-      // semilla y no disparan atajos globales (F/fullscreen, WASD, etc.).
-      if(engine.state===GameState.DIFFICULTY&&engine.pendingMode==='heist'&&engine.seedEditing){
-        e.preventDefault();
-        if(k==='escape'||k==='enter'){
-          engine.seedEditing=false;playUiSelect();force(n=>n+1);return;
-        }
-        if(k==='backspace'){
-          engine.seedInput=engine.seedInput.slice(0,-1);force(n=>n+1);return;
-        }
-        if(!fromGamepad&&e.key.length===1){
-          const ch=e.key.toUpperCase();
-          if(/^[A-Z0-9_-]$/.test(ch)&&engine.seedInput.length<28){
-            engine.seedInput+=ch;playUiMove();force(n=>n+1);
-          }
-        }
-        return;
-      }
+      if(!pantallaDe(engine)&&(['arrowup','arrowdown','arrowleft','arrowright',' ','shift','e','r','m','tab','escape','enter','1','2'].includes(k)||Object.values(engine.bindings).includes(k)))e.preventDefault();
 
-      // ESC mantiene su acción normal del juego. En fullscreen además arma
-      // una salida: dos pulsaciones rápidas salen, una sola pausa/reanuda/vuelve.
-      const fullscreenEscape = !fromGamepad && k === 'escape' && !!document.fullscreenElement;
-      if ((['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'shift', 'e', 'r', 'm', 'tab', 'escape', 'enter', '1', '2'].includes(k) || Object.values(engine.bindings).includes(k))) {
+      // Primer Esc: hace lo normal (pausar, seguir o volver) y además arma la salida de
+      // pantalla completa. Un segundo Esc rápido sale sin volver a cambiar de pantalla.
+      if(!e.repeat&&!fromGamepad&&!escribiendo&&k==='escape'&&document.fullscreenElement){
         e.preventDefault();
-      }
-      if (e.repeat) return;
-
-      // Primer ESC: ejecuta también la acción normal de Duck Heist y arma la
-      // salida. Segundo ESC rápido: sale de fullscreen sin cambiar de nuevo el
-      // estado del juego. Así PLAYING -> PAUSED con un ESC, PAUSED -> PLAYING
-      // con un ESC normal, y ESC ESC funciona desde cualquier pantalla.
-      if (fullscreenEscape) {
-        e.preventDefault();
-        const now=performance.now();
-        if(fullscreenEscapeArmedUntil&&now<=fullscreenEscapeArmedUntil){
+        if(fullscreenEscapeArmedUntil&&performance.now()<=fullscreenEscapeArmedUntil){
           clearFullscreenExitArm();
           void document.exitFullscreen?.();
           return;
         }
         armFullscreenExit();
       }
-
-      // F es un atajo global reservado: funciona también en menús mouse-first
-      // y vuelve a salir de fullscreen al pulsarlo de nuevo.
-      if (k === 'f' && !fromGamepad) {
-        e.preventDefault();
-        toggleFullscreen(engine, applySize);
-        return;
+      // F es pantalla completa en todos lados, menos al escribir o al elegir una tecla nueva.
+      if(k==='f'&&!e.repeat&&!fromGamepad&&!escribiendo&&!engine.controlCapture){
+        e.preventDefault();acciones.pantallaCompleta();return;
       }
+      if(mando.tecla(e))return;
+      if(e.repeat)return;
 
-      if(engine.state===GameState.CONTROLS && engine.controlResetConfirm){
-        if(k==='escape'||k==='n'){cancelControlReset(engine);playUiBack();force(n=>n+1);return;}
-        if(k==='enter'||k===' '||k==='y'){
-          resetControls(engine);saveSettings(engine);playUiSelect();force(n=>n+1);return;
-        }
-        return;
-      }
-
-      if(engine.state===GameState.CONTROLS && engine.controlCapture){
-        if(k==='escape'){engine.controlCapture=false;playUiBack();force(n=>n+1);return;}
-        if(k==='f'){playUiBack();return;}
-        const row=CONTROL_ROWS[engine.controlIndex];
-        if(row){remapBinding(engine.bindings,row.id,k);engine.controlCapture=false;saveSettings(engine);playUiSelect();force(n=>n+1);}
-        return;
-      }
-
-      // ESC es la navegación universal de regreso. Se procesa antes de los menús
-      // mouse-first para que funcione en todas las pantallas y también despause.
-      if(k==='escape'){
-        if(engine.activeSwap || inSwap()){cancelSwap(engine);return;}
-        if(engine.state===GameState.MAP){closeFloorMap(engine);return;}
-        if(engine.state===GameState.CONFIRM){cancelConfirm();return;}
-        if(engine.state===GameState.ENDLESS_REWARD){openConfirm('quit');return;}
-        switch(engine.state){
-          case GameState.PLAYING:
-            engine.pauseIndex=0;playUiBack();goTo(GameState.PAUSED);return;
-          case GameState.PAUSED:
-            playUiBack();goTo(GameState.PLAYING);return;
-          case GameState.DAILY_BRIEF:
-            playUiBack();engine.pendingMode='heist';goTo(GameState.MENU);return;
-          case GameState.DIFFICULTY:
-          case GameState.ENDLESS_RESUME:
-            playUiBack();goTo(GameState.MENU);return;
-          case GameState.COLLECTION:
-            playUiBack();goTo(subReturn);return;
-          case GameState.CAREER:
-            playUiBack();goTo(GameState.COLLECTION);return;
-          case GameState.HOW_TO_PLAY:
-          case GameState.WARDROBE:
-          case GameState.SETTINGS:
-          case GameState.UPGRADES:
-            playUiBack();goTo(subReturn);return;
-          case GameState.CONTROLS:
-            playUiBack();goTo(GameState.SETTINGS);return;
-          case GameState.RUN_INFO:
-            playUiBack();goTo(GameState.PAUSED);return;
-          case GameState.GAME_OVER:
-          case GameState.VICTORY:
-            playUiBack();engine.menuIndex=0;setMusic('menu');goTo(GameState.MENU);return;
-          case GameState.MENU:
-          default:
-            return;
-        }
-      }
-
-      // Todos los menús conservan navegación por teclado/gamepad además del
-      // mouse. El retorno mouse-only anterior dejaba inalcanzable el switch de
-      // MENU/DIFFICULTY/PAUSED y hacía que Enter/WASD parecieran congelados.
-      if(k===engine.bindings.map && (engine.state===GameState.PLAYING||engine.state===GameState.PAUSED)) {if(engine.gameMode!=='endless')toggleFloorMap(engine);return;}
-      if(engine.state===GameState.MAP) {
-        if(k==='escape'||k===engine.bindings.map) closeFloorMap(engine);
-        else if(k==='w'||k==='arrowup') inspectMapDirection(engine,'N');
-        else if(k==='s'||k==='arrowdown') inspectMapDirection(engine,'S');
-        else if(k==='a'||k==='arrowleft') inspectMapDirection(engine,'W');
-        else if(k==='d'||k==='arrowright') inspectMapDirection(engine,'E');
-        else if(getBuild(engine.player).gps&&['1','2','3'].includes(k)) focusMapDestination(engine,(['shop','boss','stairs'] as const)[Number(k)-1]);
-        return;
+      if(engine.state===GameState.HEIST_INTRO){if(k==='enter'||k===' ')saltarEntrada();return;}
+      if(engine.state===GameState.PLAYING){
+        if(k==='escape'||k===engine.bindings.pause){pausar();return;}
+        if(k===engine.bindings.map){acciones.mapa();return;}
       }
       engine.keys[k] = true;
-
-      const up = k === 'w' || k === 'arrowup';
-      const down = k === 's' || k === 'arrowdown';
-      const left = k === 'a' || k === 'arrowleft';
-      const right = k === 'd' || k === 'arrowright';
-      const yes = k === 'enter' || k === ' ';
-
-      // --- MENÚ DE REEMPLAZO DE ARMA (prioridad máxima en juego) ---
-      if (engine.activeSwap) {
-        if (yes || k === engine.bindings.interact) confirmActiveSwap(engine);
-        else if (k === 'escape') cancelSwap(engine);
-        return;
-      }
-      if (inSwap()) {
-        if (k === '1') selectSwapSlot(engine, 0);
-        else if (k === '2') selectSwapSlot(engine, 1);
-        else if (left || up) selectSwapSlot(engine, engine.swapSel === 0 ? 1 : 0);
-        else if (right || down) selectSwapSlot(engine, engine.swapSel === 0 ? 1 : 0);
-        else if (yes || k === engine.bindings.interact) confirmSwap(engine);
-        else if (k === 'escape') cancelSwap(engine);
-        return;
-      }
-
-      switch (engine.state) {
-        case GameState.MENU:
-          if (up) menuMove(engine, -1, 8, 'menu');
-          else if (down) menuMove(engine, 1, 8, 'menu');
-          else if (yes) activateMenu();
-          break;
-        case GameState.DAILY_BRIEF:
-          if(yes){playUiSelect();beginHeist(engine);}
-          else if(k==='escape'){playUiBack();engine.pendingMode='heist';goTo(GameState.MENU);}
-          break;
-        case GameState.DIFFICULTY:
-          if(up) moveDifficulty(-1);
-          else if(down) moveDifficulty(1);
-          else if(yes) activateDifficulty();
-          else if(k==='escape'){engine.seedEditing=false;playUiBack();goTo(GameState.MENU);}
-          break;
-        case GameState.HEIST_INTRO: {
-          const elapsed=HEIST_INTRO_FRAMES-engine.heistIntroTimer;
-          if(yes&&elapsed>=HEIST_INTRO_SKIP_AFTER) engine.heistIntroTimer=Math.min(engine.heistIntroTimer,8);
-          break;
-        }
-        case GameState.COLLECTION: {
-          const tab=COLLECTION_TABS.findIndex(t=>t.id===engine.collectionTab);
-          if(k==='escape') goTo(subReturn);
-          else if(k==='p'){engine.careerTab=0;playUiSelect();goTo(GameState.CAREER);}
-          else if(k==='q'){cycleCollectionFilter(engine);playUiMove();}
-          else if(k==='e'){cycleCollectionSort(engine);playUiMove();}
-          else if(k==='a') collectionTab(engine,tab-1);
-          else if(k==='d' || k==='tab') {e.preventDefault();collectionTab(engine,tab+1);}
-          else if(up) collectionMove(engine,-4);
-          else if(down) collectionMove(engine,4);
-          else if(left) collectionMove(engine,-1);
-          else if(right) collectionMove(engine,1);
-          break;
-        }
-        case GameState.CAREER:
-          if(k==='escape'){playUiBack();goTo(GameState.COLLECTION);}
-          else if(left||k==='a'){careerTab(engine,engine.careerTab-1);playUiMove();}
-          else if(right||k==='d'||k==='tab'){careerTab(engine,engine.careerTab+1);playUiMove();}
-          break;
-        case GameState.HOW_TO_PLAY:
-          if (yes || k === 'escape') { playUiBack(); goTo(subReturn); }
-          break;
-        case GameState.WARDROBE:
-          if (k === 'escape') { playUiBack(); goTo(subReturn); }
-          else if (up) menuMove(engine, -3, SKINS.length, 'wardrobe');
-          else if (down) menuMove(engine, 3, SKINS.length, 'wardrobe');
-          else if (left) menuMove(engine, -1, SKINS.length, 'wardrobe');
-          else if (right) menuMove(engine, 1, SKINS.length, 'wardrobe');
-          else if (yes) wardrobeAction(engine);
-          break;
-        case GameState.SETTINGS: {
-          const n = SETTING_ROWS.length;
-          if (up) menuMove(engine, -1, n, 'settings');
-          else if (down) menuMove(engine, 1, n, 'settings');
-          else if (left || right) {
-            if(SETTING_ROWS[engine.settingsIndex].key==='fullscreen') toggleFullscreen(engine,applySize);
-            else adjustSetting(engine,engine.settingsIndex,right?1:-1);
-          }
-          else if (yes) {
-            const row = SETTING_ROWS[engine.settingsIndex];
-            if (row.key === 'fullscreen') toggleFullscreen(engine, applySize);
-            else if(row.key==='controls'){engine.controlIndex=0;engine.controlCapture=false;engine.controlResetConfirm=false;playUiSelect();goTo(GameState.CONTROLS);}
-            else if (row.kind === 'bool') adjustSetting(engine, engine.settingsIndex, 1);
-            else adjustSetting(engine, engine.settingsIndex, 1);
-          } else if (k === 'escape') { playUiBack(); goTo(subReturn); }
-          break;
-        }
-        case GameState.CONTROLS:
-          if(k==='escape'){playUiBack();goTo(GameState.SETTINGS);}
-          else if(k==='r'){requestControlReset(engine);playUiSelect();force(n=>n+1);}
-          else if(up){engine.controlIndex=(engine.controlIndex-1+CONTROL_ROWS.length)%CONTROL_ROWS.length;playUiMove();}
-          else if(down){engine.controlIndex=(engine.controlIndex+1)%CONTROL_ROWS.length;playUiMove();}
-          else if(left){engine.controlIndex=Math.max(0,engine.controlIndex-8);playUiMove();}
-          else if(right){engine.controlIndex=Math.min(CONTROL_ROWS.length-1,engine.controlIndex+8);playUiMove();}
-          else if(yes){beginControlCapture(engine,engine.controlIndex);playUiSelect();force(n=>n+1);}
-          break;
-        case GameState.UPGRADES:
-          if (up) menuMove(engine, -1, 4, 'upgrade');
-          else if (down) menuMove(engine, 1, 4, 'upgrade');
-          else if (yes) buyUpgrade(engine, engine.upgradeIndex);
-          else if (k === 'escape') { playUiBack(); goTo(subReturn); }
-          break;
-        case GameState.ENDLESS_RESUME:
-          if(up||left){engine.endlessResumeIndex=0;playUiMove();}
-          else if(down||right){engine.endlessResumeIndex=1;playUiMove();}
-          else if(yes){
-            const heistResume=engine.pendingMode==='heist';
-            if(engine.endlessResumeIndex===0){
-              playUiSelect();
-              if(heistResume){
-                if(!resumeHeistGame(engine)){clearHeistCheckpoint(engine);engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(engine.difficulty));goTo(GameState.DIFFICULTY);}
-              }else if(!resumeEndlessGame(engine)){
-                clearEndlessCheckpoint(engine);engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(engine.difficulty));goTo(GameState.DIFFICULTY);
-              }
-            } else {
-              openConfirm(heistResume?'new_heist':'new_endless');
-            }
-          } else if(k==='escape'){playUiBack();goTo(GameState.MENU);}
-          break;
-        case GameState.ENDLESS_REWARD:
-          if(left || up) moveEndlessReward(engine,-1);
-          else if(right || down) moveEndlessReward(engine,1);
-          else if(k===engine.bindings.recycle) recycleEndlessRewards(engine);
-          else if(yes) confirmEndlessReward(engine);
-          else if(k==='escape'){openConfirm('quit');}
-          break;
-        case GameState.PLAYING:
-          if (k === engine.bindings.pause) { engine.pauseIndex = 0; goTo(GameState.PAUSED); }
-          else if (k === engine.bindings.dash) handleDash(engine);
-          else if (k === engine.bindings.active) handleActiveItem(engine);
-          else if (k === engine.bindings.recycle && engine.gameMode==='endless') recycleNearestEndlessFloorItem(engine);
-          else if (k === engine.bindings.weapon1 && !selectEventOption(engine,0)) selectWeaponDirect(engine, 0);
-          else if (k === engine.bindings.weapon2 && !selectEventOption(engine,1)) selectWeaponDirect(engine, 1);
-          break;
-        case GameState.PAUSED:
-          if (k === 'escape') { playUiBack(); goTo(GameState.PLAYING); }
-          else if(k==='tab'){engine.runInfoTab=0;playUiSelect();goTo(GameState.RUN_INFO);}
-          else if (up) menuMove(engine, -1, PAUSE_MENU.count, 'pause');
-          else if (down) menuMove(engine, 1, PAUSE_MENU.count, 'pause');
-          else if (yes) activatePause();
-          break;
-        case GameState.RUN_INFO:
-          if(k==='escape'){playUiBack();goTo(GameState.PAUSED);}
-          else if(left||k==='a'){engine.runInfoTab=0;playUiMove();}
-          else if(right||k==='d'||k==='tab'){engine.runInfoTab=1;playUiMove();}
-          break;
-        case GameState.CONFIRM:
-          if(k==='escape'){cancelConfirm();}
-          else if(up||left){engine.confirmIndex=0;playUiMove();}
-          else if(down||right){engine.confirmIndex=1;playUiMove();}
-          else if(yes){if(engine.confirmIndex===0)executeConfirm();else cancelConfirm();}
-          break;
-        case GameState.GAME_OVER:
-        case GameState.VICTORY:
-          if (k === 'enter') activateEnd();
-          else if (k === '1') { engine.pauseIndex = 0; activateEnd(); }
-          else if (k === '2') { engine.pauseIndex = 1; activateEnd(); }
-          else if (up || left) { engine.pauseIndex = 0; playUiMoveSafe(); }
-          else if (down || right) { engine.pauseIndex = 1; playUiMoveSafe(); }
-          else if (k === 'escape') { playUiBack(); engine.menuIndex = 0; goTo(GameState.MENU); setMusic('menu'); }
-          break;
-        default: break;
-      }
+      if(engine.state!==GameState.PLAYING)return;
+      if (k === engine.bindings.dash) handleDash(engine);
+      else if (k === engine.bindings.active) handleActiveItem(engine);
+      else if (k === engine.bindings.recycle && engine.gameMode==='endless') recycleNearestEndlessFloorItem(engine);
+      else if (k === engine.bindings.weapon1 && !selectEventOption(engine,0)) selectWeaponDirect(engine, 0);
+      else if (k === engine.bindings.weapon2 && !selectEventOption(engine,1)) selectWeaponDirect(engine, 1);
     };
-    const onKeyUp = (e: KeyboardEvent) => { engine.keys[e.key.toLowerCase()] = false; };
+    const onKeyUp = (e: KeyboardEvent) => {
+      const k=e.key.toLowerCase();engine.keys[k] = false;
+      // La barra espaciadora "da clic" al soltarla: en los menús ya se atendió al presionarla.
+      if(k===' '&&pantallaDe(engine)&&!mando.escribiendo())e.preventDefault();
+    };
+    const pausar=()=>{engine.pauseIndex=0;playUiBack();acciones.irA(GameState.PAUSED);};
+    const saltarEntrada=()=>{
+      if(HEIST_INTRO_FRAMES-engine.heistIntroTimer>=HEIST_INTRO_SKIP_AFTER) engine.heistIntroTimer=Math.min(engine.heistIntroTimer,8);
+    };
 
-    // La rueda cambia el arma en juego y desplaza las listas de interfaz.
+    // La rueda cambia el arma en juego. Las listas de los menús se deslizan solas.
     const onWheel = (e: WheelEvent) => {
       engine.lastInput='keyboard';
       e.preventDefault();
-      if (inSwap()) { selectSwapSlot(engine, engine.swapSel === 0 ? 1 : 0); return; }
-      if (engine.state === GameState.WARDROBE) {
-        const max=Math.ceil(SKINS.length/3)*(WARDROBE.cellH+WARDROBE.gap)-WARDROBE.gap-WARDROBE.h;
-        engine.wardrobeScrollTarget=Math.max(0,Math.min(max,engine.wardrobeScrollTarget+e.deltaY/engine.scale));
-        return;
-      }
-      if(engine.state===GameState.COLLECTION) {
-        const max=Math.max(0,Math.ceil(collectionViewEntries(engine).length/4)*64-8-COLLECTION.h);
-        engine.collectionScroll=Math.max(0,Math.min(max,engine.collectionScroll+e.deltaY/engine.scale));
-        return;
-      }
-      if (engine.state !== GameState.PLAYING) return;
-      if (Math.abs(e.deltaY) < 2) return;
+      if (engine.state !== GameState.PLAYING || Math.abs(e.deltaY) < 2) return;
       cycleWeapon(engine, e.deltaY > 0 ? 1 : -1);
     };
 
@@ -604,66 +255,12 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
         y: (ev.clientY - r.top) * (CANVAS_HEIGHT / r.height),
       };
     };
-    const usesLegacyUiCoordinates=()=>{
-      return !!engine.swap||!!engine.activeSwap||[
-        GameState.MENU,GameState.DIFFICULTY,GameState.DAILY_BRIEF,GameState.HEIST_INTRO,
-        GameState.MAP,GameState.COLLECTION,GameState.CAREER,GameState.HOW_TO_PLAY,
-        GameState.WARDROBE,GameState.SETTINGS,GameState.CONTROLS,GameState.UPGRADES,
-        GameState.ENDLESS_RESUME,GameState.ENDLESS_REWARD,GameState.PAUSED,GameState.RUN_INFO,
-        GameState.CONFIRM,GameState.GAME_OVER,GameState.VICTORY,
-      ].includes(engine.state);
-    };
-    const uiPoint=(p:{x:number;y:number})=>usesLegacyUiCoordinates()?legacyUiPoint(p.x,p.y):p;
 
     const onMove = (ev: MouseEvent) => {
-      const raw = toWorld(ev);
-      const p = uiPoint(raw);
+      const p = toWorld(ev);
       engine.mouseX = p.x; engine.mouseY = p.y;
       if(Math.abs(ev.movementX)+Math.abs(ev.movementY)>1)engine.lastInput='keyboard';
       if(engine.state===GameState.PLAYING)setCursor('none');
-      if(engine.state===GameState.MAP) {mapHit(engine,p.x,p.y);return;}
-      if(engine.swap) {const hit=swapHit(p.x,p.y);if(hit>=0&&hit!==engine.swapSel) selectSwapSlot(engine,hit);return;}
-      // Hover real: la selección visual sigue exactamente a la geometría clicable.
-      const st=engine.state;
-      if(st===GameState.MENU){
-        const i=mainMenuHit(p.x,p.y,false);if(i>=0&&engine.menuIndex!==i){engine.menuIndex=i;softMove();}
-      }else if(st===GameState.DIFFICULTY){
-        // La dificultad cambia solo al hacer clic; el hover se dibuja aparte.
-      }else if(st===GameState.ENDLESS_RESUME){
-        for(let i=0;i<2;i++)if(inside(p.x,p.y,endlessResumeRect(i))&&engine.endlessResumeIndex!==i){engine.endlessResumeIndex=i;softMove();}
-      }else if(st===GameState.PAUSED){
-        for(let i=0;i<PAUSE_MENU.count;i++)if(inside(p.x,p.y,pauseRect(i))&&engine.pauseIndex!==i){engine.pauseIndex=i;softMove();}
-      }else if(st===GameState.CONFIRM){
-        CONFIRM_RECTS.forEach((box,i)=>{if(inside(p.x,p.y,box)&&engine.confirmIndex!==i){engine.confirmIndex=i;softMove();}});
-      }else if(st===GameState.GAME_OVER||st===GameState.VICTORY){
-        const i=endActionHit(p.x,p.y);if(i>=0&&engine.pauseIndex!==i){engine.pauseIndex=i;softMove();}
-      } else if(st===GameState.CAREER){
-        // Las pestañas cambian con clic, no con hover.
-      } else if(st===GameState.CONTROLS){
-        CONTROL_ROWS.forEach((_,i)=>{
-          const col=i<8?0:1,row=i<8?i:i-8,bx=34+col*210,by=78+row*27;
-          if(inside(p.x,p.y,{x:bx,y:by,w:202,h:22})&&engine.controlIndex!==i){engine.controlIndex=i;softMove();}
-        });
-      } else if(st===GameState.RUN_INFO){
-        // La vista cambia únicamente con clic.
-      } else if(st===GameState.ENDLESS_REWARD){
-        const count=engine.endless.marketOpen?3:engine.endless.rewardOptions.length;
-        const hit=endlessRewardHit(p.x,p.y,count);
-        if(hit>=0){
-          if(engine.endless.marketOpen&&engine.endless.marketIndex!==hit){engine.endless.marketIndex=hit;softMove();}
-          else if(!engine.endless.marketOpen&&engine.endless.rewardIndex!==hit){engine.endless.rewardIndex=hit;softMove();}
-        }
-      } else if(st===GameState.SETTINGS){
-        for(let i=0;i<SETTING_ROWS.length;i++)if(inside(p.x,p.y,settingsRect(i))&&engine.settingsIndex!==i){engine.settingsIndex=i;softMove();}
-      } else if(st===GameState.UPGRADES){
-        for(let i=0;i<4;i++)if(inside(p.x,p.y,upgradeRect(i))&&engine.upgradeIndex!==i){engine.upgradeIndex=i;softMove();}
-      }
-    };
-    let lastMoveSound = 0;
-    const softMove = () => {
-      const now = performance.now();
-      if (now - lastMoveSound > 40) { lastMoveSound = now; playUiMove(); }
-      force(n => n + 1);
     };
 
     const onDown = (ev: MouseEvent) => {
@@ -672,162 +269,27 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       // El clic derecho solo activa el esquive.
       if (ev.button === 2) {
         ev.preventDefault();
-        if (engine.state === GameState.PLAYING && !inSwap()) {
-          // El dash no debe cancelar el disparo izquierdo que siga sostenido.
-          handleDash(engine);
-        }
+        // El dash no debe cancelar el disparo izquierdo que siga sostenido.
+        if (engine.state === GameState.PLAYING && !engine.swap && !engine.activeSwap) handleDash(engine);
         return;
       }
 
       // Sólo procesamos click izquierdo para interactuar / disparar
       if (ev.button !== 0) return;
 
-      const { x, y } = uiPoint(toWorld(ev));
+      const { x, y } = toWorld(ev);
       engine.mouseX=x;engine.mouseY=y;
-      if(engine.state===GameState.MAP){if(inside(x,y,MAP_CLOSE))closeFloorMap(engine);else mapClick(engine,x,y);return;}
-      if (engine.activeSwap) {
-        const hit = activeSwapHit(x, y);
-        if (hit === 'confirm') confirmActiveSwap(engine);
-        else if (hit === 'cancel') cancelSwap(engine);
+      if(engine.state===GameState.HEIST_INTRO){saltarEntrada();return;}
+      if(engine.state!==GameState.PLAYING||engine.swap||engine.activeSwap)return;
+      if(mobile){
+        // Celular: el HUD se toca directo (pausa, mapa y opciones de eventos). Un toque suelto no dispara.
+        if(TOUCH_HUD.pause&&inside(x,y,TOUCH_HUD.pause)){padAction('pause');return;}
+        if(TOUCH_HUD.map&&inside(x,y,TOUCH_HUD.map)){padAction('map');return;}
+        const opt=TOUCH_HUD.event.findIndex(r=>inside(x,y,r));
+        if(opt>=0)selectEventOption(engine,opt);
         return;
       }
-      if(inSwap()){
-        if(inside(x,y,SWAP_CANCEL)){cancelSwap(engine);return;}
-        const hit=swapHit(x,y);if(hit>=0){selectSwapSlot(engine,hit);confirmSwap(engine);}return;
-      }
-      if(engine.state===GameState.PLAYING){
-        if(mobile){
-          // Celular: el HUD se toca directo (pausa, mapa y opciones de eventos). Un toque suelto no dispara.
-          if(TOUCH_HUD.pause&&inside(x,y,TOUCH_HUD.pause)){padAction('pause');return;}
-          if(TOUCH_HUD.map&&inside(x,y,TOUCH_HUD.map)){padAction('map');return;}
-          const opt=TOUCH_HUD.event.findIndex(r=>inside(x,y,r));
-          if(opt>=0)selectEventOption(engine,opt);
-          return;
-        }
-        engine.mouseDown=true;return;
-      }
-      if(engine.state===GameState.HEIST_INTRO){
-        const elapsed=HEIST_INTRO_FRAMES-engine.heistIntroTimer;
-        if(elapsed>=HEIST_INTRO_SKIP_AFTER) engine.heistIntroTimer=Math.min(engine.heistIntroTimer,8);
-        return;
-      }
-      switch (engine.state) {
-        case GameState.MENU: {
-          setMusic('menu');
-          const i=mainMenuHit(x,y,false);
-          if(i>=0){engine.menuIndex=i;activateMenu();}
-          break;
-        }
-        case GameState.DAILY_BRIEF:
-          if(inside(x,y,PRIMARY_BUTTON)){playUiSelect();beginHeist(engine);}
-          else if(inside(x,y,BACK_BUTTON)){playUiBack();engine.pendingMode='heist';goTo(GameState.MENU);}
-          break;
-        case GameState.ENDLESS_RESUME: {
-          if(inside(x,y,BACK_BUTTON)){playUiBack();goTo(GameState.MENU);break;}
-          const heistResume=engine.pendingMode==='heist';
-          for(let i=0;i<2;i++)if(inside(x,y,endlessResumeRect(i))){
-            engine.endlessResumeIndex=i;
-            if(i===0){
-              playUiSelect();
-              if(heistResume){
-                if(!resumeHeistGame(engine)){clearHeistCheckpoint(engine);goTo(GameState.DIFFICULTY);}
-              }else if(!resumeEndlessGame(engine)){clearEndlessCheckpoint(engine);goTo(GameState.DIFFICULTY);}
-            } else openConfirm(heistResume?'new_heist':'new_endless');
-            break;
-          }
-          break;
-        }
-        case GameState.ENDLESS_REWARD: {
-          if(inside(x,y,ENDLESS_SECONDARY)){recycleEndlessRewards(engine);break;}
-          const count=engine.endless.marketOpen?3:engine.endless.rewardOptions.length,hit=endlessRewardHit(x,y,count);
-          if(hit>=0){if(engine.endless.marketOpen)engine.endless.marketIndex=hit;else engine.endless.rewardIndex=hit;confirmEndlessReward(engine);}
-          break;
-        }
-        case GameState.DIFFICULTY: {
-          if(inside(x,y,BACK_BUTTON)){engine.seedEditing=false;playUiBack();goTo(GameState.MENU);break;}
-          if(engine.pendingMode==='heist'&&inside(x,y,SEED_INPUT)){
-            engine.seedEditing=true;playUiSelect();force(n=>n+1);break;
-          }
-          if(engine.pendingMode==='heist'&&inside(x,y,SEED_RANDOM)){
-            engine.seedInput='';engine.seedEditing=false;playUiSelect();force(n=>n+1);break;
-          }
-          if(inside(x,y,DIFFICULTY_START)){activateDifficulty();break;}
-          for(let i=0;i<4;i++)if(inside(x,y,difficultyRect(i))){engine.seedEditing=false;engine.difficultyIndex=i;playUiMove();force(n=>n+1);break;}
-          break;
-        }
-        case GameState.COLLECTION:
-          if(inside(x,y,BACK_BUTTON)){playUiBack();goTo(subReturn);}
-          else if(inside(x,y,COLLECTION_CAREER)){engine.careerTab=0;playUiSelect();goTo(GameState.CAREER);}
-          else collectionClick(engine,x,y);
-          break;
-        case GameState.CAREER:
-          if(inside(x,y,{...BACK_BUTTON,w:136})){playUiBack();goTo(GameState.COLLECTION);}else careerClick(engine,x,y);
-          break;
-        case GameState.CONTROLS:
-          if(engine.controlResetConfirm){
-            if(inside(x,y,CONTROL_RESET_CANCEL)){cancelControlReset(engine);playUiBack();force(n=>n+1);}
-            else if(inside(x,y,CONTROL_RESET_ACCEPT)){resetControls(engine);saveSettings(engine);playUiSelect();force(n=>n+1);}
-            break;
-          }
-          if(engine.controlCapture)break;
-          if(inside(x,y,BACK_BUTTON)){engine.controlCapture=false;engine.controlResetConfirm=false;playUiBack();goTo(GameState.SETTINGS);}
-          else if(inside(x,y,CONTROLS_RESET)){requestControlReset(engine);playUiSelect();force(n=>n+1);}
-          else if(controlsHit(engine,x,y)){playUiSelect();force(n=>n+1);}
-          break;
-        case GameState.PAUSED:
-          for(let i=0;i<PAUSE_MENU.count;i++)if(inside(x,y,pauseRect(i))){engine.pauseIndex=i;activatePause();break;}
-          break;
-        case GameState.RUN_INFO:
-          if(inside(x,y,{...BACK_BUTTON,w:126})){playUiBack();goTo(GameState.PAUSED);}
-          else if(inside(x,y,{x:42,y:70,w:190,h:24})){engine.runInfoTab=0;playUiMove();}
-          else if(inside(x,y,{x:248,y:70,w:190,h:24})){engine.runInfoTab=1;playUiMove();}
-          break;
-        case GameState.CONFIRM:
-          if(inside(x,y,CONFIRM_RECTS[0])){engine.confirmIndex=0;executeConfirm();}
-          else if(inside(x,y,CONFIRM_RECTS[1])){engine.confirmIndex=1;cancelConfirm();}
-          break;
-        case GameState.GAME_OVER:
-        case GameState.VICTORY: {
-          const i=endActionHit(x,y);
-          if (i >= 0) { engine.pauseIndex = i; activateEnd(); }
-          break;
-        }
-        case GameState.SETTINGS: {
-          if(inside(x,y,BACK_BUTTON)){playUiBack();goTo(subReturn);break;}
-          let hit=-1;for(let i=0;i<SETTING_ROWS.length;i++)if(inside(x,y,settingsRect(i))){hit=i;break;}
-          if(hit<0)break;
-          engine.settingsIndex=hit;const row=SETTING_ROWS[hit];
-          if(row.kind==='vol'||row.kind==='shake'||row.kind==='brightness'){
-            if(inside(x,y,settingsMinusRect(hit)))adjustSetting(engine,hit,-1);
-            else if(inside(x,y,settingsPlusRect(hit)))adjustSetting(engine,hit,1);
-          }else if(inside(x,y,settingsActionRect(hit))){
-            if(row.key==='fullscreen')toggleFullscreen(engine,applySize);
-            else if(row.key==='controls'){engine.controlIndex=0;engine.controlCapture=false;engine.controlResetConfirm=false;playUiSelect();goTo(GameState.CONTROLS);}
-            else adjustSetting(engine,hit,1);
-          }
-          break;
-        }
-        case GameState.UPGRADES:
-          if(inside(x,y,BACK_BUTTON)){playUiBack();goTo(subReturn);break;}
-          for(let i=0;i<4;i++)if(inside(x,y,upgradeRect(i))){
-            engine.upgradeIndex=i;if(inside(x,y,upgradeActionRect(i)))buyUpgrade(engine,i);else softMove();break;
-          }
-          break;
-        case GameState.WARDROBE: {
-          if (inside(x,y,WARDROBE_ACTION)) {
-            wardrobeAction(engine);
-            return;
-          }
-          if(inside(x,y,BACK_BUTTON)){playUiBack();goTo(subReturn);break;}
-          const hit=wardrobeHit(x,y,engine.wardrobeScroll,SKINS.length);
-          if(hit>=0){engine.wardrobeIndex=hit;softMove();}
-          break;
-        }
-        case GameState.HOW_TO_PLAY:
-          if(inside(x,y,BACK_BUTTON)){playUiBack();goTo(subReturn);}
-          break;
-        default: break;
-      }
+      engine.mouseDown=true;
     };
     const onUp = (ev: MouseEvent) => {
       if (ev.button === 0) engine.mouseDown = false;
@@ -835,10 +297,8 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     const padInput=new GamepadInput();
     const touchInput=new TouchInput();
     engine.touchMode=mobile;
-    const onBlur = () => {engine.keys={};engine.mouseDown=false;padInput.reset(engine);if(engine.state===GameState.PLAYING)goTo(GameState.PAUSED);};
+    const onBlur = () => {engine.keys={};engine.mouseDown=false;padInput.reset(engine);if(engine.state===GameState.PLAYING)acciones.irA(GameState.PAUSED);};
     const onCtx = (ev: Event) => ev.preventDefault();
-
-    const playUiMoveSafe = () => { try { playUiBack(); } catch { /* silencioso */ } };
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
@@ -874,6 +334,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     let lastBrightness=-1;
     let lastContrast=engine.settings.highContrast;
     let lastDevice=engine.lastInput;
+    let ultimaVista='';
 
     const advanceSimulation=()=>{
       const st=engine.state;
@@ -883,7 +344,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(live)updateEngine(engine);
       else if(st===GameState.MAP)engine.mapView.frame++;
       else engine.frame++;
-      engine.wardrobeScroll+=(engine.wardrobeScrollTarget-engine.wardrobeScroll)*.22;
     };
 
     const sampleRenderPerformance=(delta:number,ts:number)=>{
@@ -901,15 +361,14 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       void average; void ts;
       upgradeStableWindows=0;
     };
-    menuKeyRef.current=(key:string)=>{onKeyDown(new KeyboardEvent('keydown',{key}),true);engine.keys[key.toLowerCase()]=false;force(n=>n+1);};
     const padAction=(action:PadAction)=>{
       if(engine.state===GameState.HEIST_INTRO){
-        const elapsed=HEIST_INTRO_FRAMES-engine.heistIntroTimer;
-        if(elapsed>=HEIST_INTRO_SKIP_AFTER&&(action==='interact'||action==='pause'||action==='active')) engine.heistIntroTimer=Math.min(engine.heistIntroTimer,8);
+        if(action==='confirm'||action==='interact'||action==='pause'||action==='active')saltarEntrada();
         return;
       }
-      const live=engine.state===GameState.PLAYING;
-      if(!live)return;
+      // En los menús el control mueve la selección. Con dedos se tocan los botones de verdad.
+      if(pantallaDe(engine)){if(!mobile)mando.control(action);return;}
+      if(engine.state!==GameState.PLAYING)return;
       if(action==='previousWeapon'||action==='nextWeapon'){cycleWeapon(engine,action==='nextWeapon'?1:-1);return;}
       const liveKeys:Partial<Record<PadAction,string>>={
         map:engine.bindings.map,pause:engine.bindings.pause,dash:engine.bindings.dash,
@@ -944,6 +403,9 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(mobile)touchInput.poll(engine,padAction);
       else if(document.hasFocus())padInput.poll(engine,padAction,ts);
       if(lastDevice!==engine.lastInput){lastDevice=engine.lastInput;setHint(hintFor(engine));}
+      // El motor abre los cambios de arma y el mercado sin avisar de un cambio de estado.
+      const vista=`${pantallaDe(engine)}|${engine.endless.marketOpen}|${engine.lastInput}`;
+      if(vista!==ultimaVista){ultimaVista=vista;refrescar();}
 
       if (engine.settings.uiScale !== lastUiScale) {
         lastUiScale = engine.settings.uiScale;
@@ -968,6 +430,8 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(updates===0)return;
 
       sampleRenderPerformance(delta,ts);
+      // Detrás de una pantalla que tapa todo no hay nada que dibujar.
+      if(esOpaca(engine))return;
 
       const wctx2 = engine.ctx;
       wctx2.setTransform(1, 0, 0, 1, 0, 0);
@@ -1024,16 +488,8 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     });
   };
 
-  const ambientActive=!engineRef.current||[
-    GameState.MENU,GameState.DIFFICULTY,GameState.DAILY_BRIEF,GameState.HOW_TO_PLAY,
-    GameState.SETTINGS,GameState.CONTROLS,GameState.CAREER,GameState.WARDROBE,
-    GameState.UPGRADES,GameState.COLLECTION,GameState.CONFIRM,GameState.ENDLESS_RESUME,
-  ].includes(engineRef.current.state);
-
   return (
     <div className={`duck-responsive-shell${mobile?' duck-mobile':''} relative w-screen h-screen overflow-hidden text-[#c3cbd9] flex flex-col items-center justify-center select-none`}>
-      {/* ambiente: monedas y migas flotando tras la consola */}
-      <Ambient active={ambientActive} />
       <div ref={wrapRef} className="duck-responsive-stage relative z-10"
         style={{ width: CANVAS_WIDTH * 2, height: CANVAS_HEIGHT * 2, cursor }}>
         <canvas ref={worldRef} aria-hidden="true" className="absolute inset-0 h-full w-full"
@@ -1043,7 +499,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
 
       </div>
       {mobile&&<TouchControls onFullscreen={toggleFs} getEngine={getEngine} />}
-      {mobile&&<MobileMenus getEngine={getEngine} send={sendMenuKey} />}
+      {juego&&<Menus {...juego} movil={mobile} />}
       {!mobile&&<div className="duck-responsive-footer relative z-10 mt-6 flex max-w-[94vw] items-center gap-4 text-[10px] tracking-[0.12em] font-semibold uppercase">
         <span className="duck-responsive-hint hidden text-[#6a817f] md:block">{hint}</span>
         <button onClick={toggleFs}
@@ -1081,77 +537,11 @@ function toggleFullscreen(engine: GameEngine, after: () => void) {
   } catch { /* no soportado */ }
 }
 
+/** Recordatorio de controles debajo de la partida (solo PC, fuera de pantalla completa). */
 function hintFor(engine: GameEngine): string {
-  if(engine.state===GameState.PLAYING&&engine.lastInput==='gamepad')return 'PALANCA IZQUIERDA · MOVER  RT · DISPARAR  B · ESQUIVAR  A · INTERACTUAR  Y · OBJETO  VIEW · MAPA  START · PAUSA';
-  switch (engine.state) {
-    case GameState.MENU:return 'Mueve el ratón sobre una opción y haz clic para abrirla';
-    case GameState.DIFFICULTY:return 'Haz clic en una dificultad y luego en INICIAR · ESC volver';
-    case GameState.DAILY_BRIEF:return 'Haz clic en COMENZAR DESAFÍO · ESC volver';
-    case GameState.PLAYING: return keyLabel(engine.bindings.moveUp)+' '+keyLabel(engine.bindings.moveLeft)+' '+keyLabel(engine.bindings.moveDown)+' '+keyLabel(engine.bindings.moveRight)+' mover · MOUSE / '+keyLabel(engine.bindings.shootUp)+' '+keyLabel(engine.bindings.shootLeft)+' '+keyLabel(engine.bindings.shootDown)+' '+keyLabel(engine.bindings.shootRight)+' disparar · '+keyLabel(engine.bindings.dash)+' esquivar · ESC pausa';
-    case GameState.MAP:return 'MAPA · Haz clic en una sala para inspeccionarla · ESC cerrar';
-    case GameState.PAUSED:return 'Elige una acción con el ratón · ESC reanudar';
-    case GameState.RUN_INFO:return 'Haz clic en BUILD o RENDIMIENTO · ESC volver a pausa';
-    case GameState.COLLECTION:return 'Haz clic en categorías, filtros o fichas · ESC volver';
-    case GameState.CAREER:return 'Haz clic en una pestaña · ESC volver a Colección';
-    case GameState.CONTROLS:return engine.controlResetConfirm?'Confirma RESTABLECER o CANCELAR · ESC cancela':engine.controlCapture?'Pulsa la nueva tecla · ESC cancela':'Selecciona una acción para remapear · RESTABLECER CONTROLES recupera los valores base';
-    case GameState.SETTINGS:return 'Ajusta con el ratón · ESC volver';
-    case GameState.WARDROBE:return 'Elige un aspecto · ESC volver';
-    case GameState.UPGRADES:return 'Elige una mejora · ESC volver';
-    case GameState.HOW_TO_PLAY:return 'ESC volver';
-    case GameState.ENDLESS_RESUME:return 'Elige cómo continuar · ESC volver';
-    case GameState.CONFIRM:return 'Haz clic en CANCELAR o CONFIRMAR · ESC cancelar';
-    default:return 'Usa el ratón para navegar · ESC volver';
-  }
-}
-
-/** Migas y monedas ambientales detrás de la consola */
-function Ambient({active}:{active:boolean}) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = ref.current;
-    if (!c) return;
-    const ctx = c.getContext('2d')!;
-    ctx.clearRect(0,0,c.width,c.height);
-    if(!active)return;
-    let raf = 0;
-    const bits = Array.from({ length: 70 }, () => ({
-      x: Math.random(), y: Math.random(),
-      s: 0.4 + Math.random() * 1.6, v: 0.00018 + Math.random() * 0.0006,
-      gold: Math.random() < 0.28, ph: Math.random() * 6.28,
-    }));
-    const resize = () => { c.width = window.innerWidth; c.height = window.innerHeight; };
-    resize();
-    window.addEventListener('resize', resize);
-    let t = 0,lastDraw=0;
-    const tick = (now:number) => {
-      raf = requestAnimationFrame(tick);
-      // Fondo decorativo: 30 FPS es visualmente suficiente y deja GPU/CPU
-      // disponibles para el canvas del juego.
-      if(now-lastDraw<33)return;
-      lastDraw=now;t++;
-      ctx.clearRect(0, 0, c.width, c.height);
-      for (const b of bits) {
-        b.y -= b.v;
-        if (b.y < -0.02) b.y = 1.02;
-        const x = b.x * c.width + Math.sin(t * 0.008 + b.ph) * 14;
-        const y = b.y * c.height;
-        ctx.globalAlpha = b.gold ? 0.4 + Math.sin(t * 0.03 + b.ph) * 0.25 : 0.18;
-        ctx.fillStyle = b.gold ? '#f4d03f' : '#8a7f6a';
-        ctx.fillRect(x, y, b.s, b.s);
-      }
-      // barrido de luz tipo bóveda
-      ctx.globalAlpha = 0.05;
-      const g = ctx.createLinearGradient(0, 0, c.width, c.height);
-      const p = (t * 0.0012) % 1;
-      g.addColorStop(Math.max(0, p - 0.12), 'rgba(244,208,63,0)');
-      g.addColorStop(p, 'rgba(244,208,63,0.5)');
-      g.addColorStop(Math.min(1, p + 0.12), 'rgba(244,208,63,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, c.width, c.height);
-      ctx.globalAlpha = 1;
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); };
-  }, [active]);
-  return <canvas ref={ref} className="absolute inset-0 z-0 opacity-70" />;
+  if(engine.state!==GameState.PLAYING)return '';
+  if(engine.lastInput==='gamepad')return 'Palanca izquierda: moverte · RT: disparar · B: esquivar · A: usar · Y: objeto · View: mapa · Start: pausa';
+  const b=engine.bindings,t=(...k:string[])=>k.map(tecla).join(' ');
+  const flechas=[b.shootUp,b.shootLeft,b.shootDown,b.shootRight].join()==='arrowup,arrowleft,arrowdown,arrowright'?'flechas':t(b.shootUp,b.shootLeft,b.shootDown,b.shootRight);
+  return `${t(b.moveUp,b.moveLeft,b.moveDown,b.moveRight)}: moverte · Ratón o ${flechas}: disparar · ${t(b.dash)}: esquivar · ${t(b.interact)}: usar · ${t(b.map)}: mapa · ${t(b.pause)}: pausa`;
 }
