@@ -1,7 +1,7 @@
 # Rediseño de Duck Heist · Etapa 1: menús (la guarida)
 
 Fecha: 27 de diciembre de 2026
-Estado: por aprobar
+Estado: aprobado por el dueño el 27 de diciembre de 2026
 Maquetas: <https://claude.ai/artifact/CDsrH1mNARMuk3zepNbvnB> (privadas, solo las abre el dueño del proyecto)
 
 ## 1. Qué se quiere y por qué
@@ -135,6 +135,7 @@ Los nombres del juego están guardados en mayúsculas. Los menús los muestran c
 
 - **Amplio:** ventana de 600 px de alto o más. Referencia 1280×720.
 - **Compacto:** menos de 600 px de alto. Referencia 844×390, mínimo 667×375.
+- También usa el compacto una ventana de menos de 1000 px de ancho, para que nada se encoja por debajo de lo legible.
 - Lo decide el tamaño de la ventana, no la dirección. Así una tableta en `/duck-heist-movil` usa el amplio y una ventana chica de PC usa el compacto.
 - Tamaño: los espacios y dibujos crecen con la ventana, tomando la medida más justa entre ancho y alto contra la referencia, entre 0.8 y 2 veces. El texto crece igual pero nunca baja de 16 px en amplio ni de 14 px en compacto; si no cabe, se quitan columnas (Colección pasa de siete a cinco por repisa en 1024×768) antes que achicar letra.
 - Lo que sí depende de la entrada: los dibujos de tecla solo salen si usas teclado, los del control solo si usas control, y con dedos no sale ninguno.
@@ -232,7 +233,9 @@ Todo se guarda al momento, como hoy. Ajustes y Cómo jugar también se abren des
 
 ### 7.4 Entrada y cuenta
 
-Mismas pantallas y misma lógica, con aspecto de credencial del banco: cargando, entrar, crear cuenta, recuperar contraseña, verificar correo, elegir usuario, contraseña nueva, dos avances distintos, sin conexión e invitado. "Jugar como invitado" siempre visible en la primera pantalla.
+**Cambio después de aprobar:** ese mismo día el dueño publicó en `main` su propio rediseño del acceso (marco con el vestíbulo del banco y el pollito asomado). Se respeta esa composición y solo se alinean letra, colores, botones y textos con los menús nuevos; la credencial ya no se hace.
+
+Mismas pantallas y misma lógica: cargando, entrar, crear cuenta, recuperar contraseña, verificar correo, elegir usuario, contraseña nueva, dos avances distintos, sin conexión e invitado. "Jugar como invitado" siempre visible en la primera pantalla.
 
 - La etiqueta flotante de la cuenta deja de ir encima de todo: aparece en la guarida junto a las monedas, y completa en la pestaña Cuenta de Ajustes. Durante el atraco no se ve. El guardado en la nube sigue trabajando igual.
 - El aviso "Juega la versión móvil" y "Gira tu celular" usan las mismas piezas.
