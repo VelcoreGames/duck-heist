@@ -1,0 +1,62 @@
+import type { ReactNode } from 'react';
+import { GameState } from '../../game/constants';
+import { TOTAL_FLOORS } from '../../game/data';
+import type { GameEngine } from '../../game/types';
+import { useMenus } from '../contexto';
+import { Escena, Icono, Pollito } from '../dibujos';
+import { cuenta, nombre, numero, tiempo } from '../nombres';
+import { Boton, Dato, Tecla } from '../piezas';
+import { COLOR_MEDALLA, DIFICULTAD_DE, MEDALLA } from '../textos';
+
+const ATRAPADO = ['en la entrada del banco', 'en las oficinas de seguridad', 'en el almacén de pan', 'en la panadería', 'en la bóveda', 'junto al Pan Dorado'];
+
+function titular(e: GameEngine, gano: boolean) {
+  if (e.gameMode === 'endless') return `Aguantaste ${cuenta(Math.max(1, e.endless.round), 'ronda', 'rondas')}`;
+  if (gano) return e.gameMode === 'daily' ? 'Completaste el desafío de hoy' : '¡Te llevaste el Pan Dorado!';
+  return `Te atraparon ${ATRAPADO[Math.min(ATRAPADO.length, Math.max(1, e.run.floorReached)) - 1]}`;
+}
+function nota(e: GameEngine, gano: boolean) {
+  if (e.gameMode === 'daily') return e.dailyResult?.newBest ? 'Es tu mejor marca de hoy.' : 'Puedes intentarlo otra vez hoy mismo.';
+  if (e.gameMode === 'endless') return e.endlessRecords[e.difficulty].round <= e.endless.round ? 'Es lo más lejos que has llegado.' : 'Esta vez ganó el banco.';
+  return gano ? 'El banco se quedó sin pan.' : e.newRecord ? 'Es lo más lejos que has llegado.' : 'Lo que traías se quedó en el banco. Tus monedas no.';
+}
+
+/** El recibo del atraco: sirve para los cuatro finales (perdido, ganado, sin fin y diario). */
+export default function Ticket() {
+  const { e, a, amplio, quieto } = useMenus(), r = e.run, s = e.stats, n = e.endless, d = e.dailyResult, gano = e.state === GameState.VICTORY || (e.state === GameState.CONFIRM && e.confirmReturnState === GameState.VICTORY);
+  const sinFin = e.gameMode === 'endless', diario = e.gameMode === 'daily', encargos = e.paidContracts, monedas = r.goldenEarned + (d?.reward ?? 0) + encargos.reduce((t, c) => t + c.reward, 0);
+  const filas: [string, ReactNode][] = sinFin ? [
+    ['Puntos', numero(n.score)], ['Tu récord', `Ronda ${numero(e.endlessRecords[e.difficulty].round)}`], ['Guardias derrotados', numero(s.enemiesDefeated)], ['Jefes', numero(r.bosses)],
+    ['Rondas sin un rasguño', numero(n.perfectRounds)], ['Mejor racha', numero(n.maxPerfectStreak)],
+    ['Lo que más te pegó', n.damageBySource.projectile + n.damageBySource.contact === 0 ? 'Nada' : n.damageBySource.projectile >= n.damageBySource.contact ? 'Los disparos' : 'Los golpes'], ['Tiempo', tiempo(r.time)],
+  ] : [
+    ['Llegaste al piso', `${r.floorReached} de ${TOTAL_FLOORS}`], ['Salas limpias', numero(s.roomsCleared)], ['Guardias derrotados', numero(s.enemiesDefeated)], ['Jefes', numero(r.bosses)],
+    ...(diario ? [] : [['Panes robados', numero(s.breadStolen)] as [string, ReactNode]]), ['Tiempo', tiempo(r.time)],
+  ];
+  const llevabas = [...e.player.weapons.flatMap(w => w ? [{ id: w.id, name: w.name }] : []), ...(e.player.activeItem ? [{ id: e.player.activeItem, name: '' }] : []), ...e.player.items.map(id => ({ id, name: '' }))];
+  const caben = amplio ? 12 : 7, ver = llevabas.length > caben ? llevabas.slice(0, caben - 1) : llevabas, ex = amplio ? 3 : 2;
+  return <div className="mn-capa mn-fin" data-capa tabIndex={-1}>
+    <Escena de="guarida" escala={ex} /><div className="mn-velo" />
+    <div className="mn-marco">
+      <section className="mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><div className="mn-recibo-papel">
+        <header><h2>Banco del Pan</h2><p>Comprobante de atraco · {diario ? 'Desafío diario' : `${sinFin ? 'Sin fin, ' : ''}${sinFin ? DIFICULTAD_DE[e.difficulty].toLowerCase() : DIFICULTAD_DE[e.difficulty]}`}</p></header>
+        {diario && d && <div className="mn-recibo-medalla"><i style={{ background: COLOR_MEDALLA[d.medal] }} /><span><b>{MEDALLA[d.medal]}</b>{cuenta(d.score, 'punto', 'puntos')}</span><span><b>{numero(e.dailyProfile.current.bestScore)}</b>Tu mejor marca</span></div>}
+        <dl>{filas.map(([k, v]) => <Dato key={k} nombre={k}>{v}</Dato>)}</dl>
+        {encargos.length > 0 && <dl className="es-encargos">{encargos.map(c => <Dato key={c.name} nombre={`Encargo: ${nombre(c.name).toLowerCase()}`}>+{numero(c.reward)}</Dato>)}</dl>}
+        {d && d.reward > 0 && <dl className="es-encargos"><Dato nombre={`Premio de ${MEDALLA[e.dailyProfile.current.bestMedal].toLowerCase()}`}>+{numero(d.reward)}</Dato></dl>}
+        <dl className="es-total"><Dato nombre="Monedas que te llevas">+{numero(monedas)}</Dato></dl>
+        <footer>{amplio && <i aria-hidden="true" />}{!sinFin && !diario && <p>Código del atraco: <b>{r.seed}</b></p>}<p>No se aceptan devoluciones.</p></footer>
+      </div></section>
+      <div className="mn-final">
+        <div className="mn-final-quien">
+          <span><Pollito aspecto={e.equippedSkin} ancho={amplio ? 190 : 108} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} />{gano && !diario && <Icono id="pan_dorado" ancho={amplio ? 84 : 48} />}</span>
+          <div><h1>{titular(e, gano)}</h1><p>{nota(e, gano)}</p></div>
+        </div>
+        {llevabas.length > 0 && <div className="mn-final-llevabas"><h3>Lo que llevabas</h3><ul>{ver.map((x, i) => <li key={i} className="mn-casilla"><Icono id={x.id} ancho={amplio ? 48 : 34} /></li>)}
+          {ver.length < llevabas.length && <li className="mn-casilla">+{llevabas.length - ver.length}</li>}</ul></div>}
+        <Boton id="otro" tipo="primario" principal onClick={() => a.otroAtraco()}>{diario ? 'Otro intento' : 'Otro atraco'}<Tecla t="Enter" control="A" /></Boton>
+        <Boton id="guarida" onClick={() => a.terminar()}>Volver a la guarida</Boton>
+      </div>
+    </div>
+  </div>;
+}

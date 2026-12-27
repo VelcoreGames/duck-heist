@@ -44,7 +44,7 @@ export function Arte({ de, ancho, alto, className, style, texto }: { de: NombreA
 
 type Pinta = (c: CanvasRenderingContext2D, cuadro: number) => void;
 /** Lienzo de w×w píxeles mostrado a `ancho`. Con `cada` se vuelve a pintar solo, sin pasar por React. */
-function Lienzo({ w, h = w, ancho, pinta, clave, cada = 0, className, style }: {
+export function Lienzo({ w, h = w, ancho, pinta, clave, cada = 0, className, style }: {
   w: number; h?: number; ancho: number; pinta: Pinta; clave: string; cada?: number; className?: string; style?: CSSProperties;
 }) {
   const ref = useRef<HTMLCanvasElement>(null), pintaRef = useRef(pinta);

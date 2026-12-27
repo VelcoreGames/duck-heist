@@ -95,7 +95,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
   quack_laser: {
     id: 'quack_laser', name: 'AMETRALLADORA LIGERA 5.56',
     description: 'Arma automática sostenida para controlar la sala.',
-    special: 'Cadencia muy alta, cargador conceptual amplio y dispersión moderada.',
+    special: 'Cadencia muy alta, cargador amplio y dispersión moderada.',
     fireRate: 4, damage: 4, projectileSpeed: 9, projectileType: 'lmg_556',
     spread: .11, projectileCount: 1, knockback: .7,
     piercing: false, bounces: 0, continuous: false, boomerang: false,

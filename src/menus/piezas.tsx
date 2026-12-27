@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { playDeny } from '../game/audio';
 import { numero } from './nombres';
 import { useMenus } from './contexto';
-import { Moneda } from './dibujos';
+import { Lienzo, Moneda } from './dibujos';
 
 type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'id' | 'type' | 'disabled'> & {
   /** Para recordar en qué botón estabas al volver a la pantalla. */
@@ -31,6 +31,13 @@ export function Monedas({ n, className = '' }: { n: number; className?: string }
   const { amplio } = useMenus();
   return <span className={`mn-monedas ${className}`} role="img" aria-label={`Tienes ${numero(n)} ${n === 1 ? 'moneda' : 'monedas'}`}><Moneda ancho={amplio ? 28 : 24} /><b>{numero(n)}</b></span>;
 }
+
+/** La llave del banco, la misma que cae en la partida. */
+export const Llave = ({ ancho }: { ancho: number }) => <Lienzo w={16} ancho={ancho} clave="llave" className="mn-llave" pinta={c => {
+  const r = (x: number, y: number, w: number, h: number, f: string) => { c.fillStyle = f; c.fillRect(x, y, w, h); };
+  r(0, 3, 9, 9, '#3a1d1a'); r(8, 5, 8, 5, '#3a1d1a'); r(10, 9, 6, 4, '#3a1d1a');
+  r(1, 4, 7, 7, '#ffc23a'); r(3, 6, 3, 3, '#3a1d1a'); r(8, 6, 7, 3, '#ffc23a'); r(11, 9, 1, 3, '#ffc23a'); r(13, 9, 2, 3, '#ffc23a'); r(1, 4, 7, 1, '#ffe08a');
+}} />;
 
 export function Volver({ texto = 'Volver', id = 'volver' }: { texto?: string; id?: string }) {
   const { mando } = useMenus();

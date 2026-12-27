@@ -32,11 +32,11 @@ export function frase(s: string): string {
     .replace(/\bCUAC\b/g, 'cuac')
     .replace(/\bdraft\b/gi, 'elección')
     .replace(/^\+(\d+) corazón$/i, 'Recuperas $1 corazón').replace(/^\+(\d+) corazones$/i, 'Recuperas $1 corazones');
-  return gritado(t) ? nombre(t) : mayuscula(t);
+  return gritado(t) ? nombre(t) : t.replace(/^[¡¿]?\p{L}/u, l => l.toUpperCase());
 }
 
 const TECLAS: Record<string, string> = {
-  ' ': 'Espacio', arrowup: 'Arriba', arrowdown: 'Abajo', arrowleft: 'Izquierda', arrowright: 'Derecha', shift: 'Shift', control: 'Ctrl',
+  ' ': 'Espacio', arrowup: 'Flecha arriba', arrowdown: 'Flecha abajo', arrowleft: 'Flecha izquierda', arrowright: 'Flecha derecha', shift: 'Shift', control: 'Ctrl',
   alt: 'Alt', escape: 'Esc', enter: 'Enter', tab: 'Tab', backspace: 'Borrar', capslock: 'Mayús', delete: 'Supr',
 };
 export const tecla = (k: string) => TECLAS[k.toLowerCase()] ?? (k.length === 1 ? k.toUpperCase() : mayuscula(k.toLowerCase()));

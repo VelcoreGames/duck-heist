@@ -20,11 +20,18 @@ import Coleccion from './pantallas/Coleccion';
 import Carrera from './pantallas/Carrera';
 import Ajustes from './pantallas/Ajustes';
 import Como from './pantallas/Como';
+import Pausa from './pantallas/Pausa';
+import Llevo from './pantallas/Llevo';
+import Mapa from './pantallas/Mapa';
+import Cambio, { CambioActivo } from './pantallas/Cambio';
+import Recompensa from './pantallas/Recompensa';
+import Ticket from './pantallas/Ticket';
 import { Ventana } from './piezas';
 import './menus.css';
 
-const PANTALLAS: Partial<Record<Pantalla, ComponentType>> = { guarida: Guarida, plan: Plan, guardado: Guardado, diario: Diario,
-  mejoras: Mejoras, armario: Armario, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como };
+const PANTALLAS: Record<Pantalla, ComponentType> = { guarida: Guarida, plan: Plan, guardado: Guardado, diario: Diario,
+  mejoras: Mejoras, armario: Armario, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
+  pausa: Pausa, llevo: Llevo, mapa: Mapa, arma: Cambio, activo: CambioActivo, recompensa: Recompensa, ticket: Ticket };
 
 export interface Medida { w: number; h: number }
 export interface PropsMenus { e: GameEngine; a: Acciones; mando: Mando; movil?: boolean; medida?: Medida }
@@ -57,11 +64,10 @@ export default function Menus({ e, a, mando, movil = false, medida }: PropsMenus
   const tam = medida ?? vent, { amplio, u } = acomodo(tam);
   const entrada = movil ? 'dedos' : e.lastInput === 'gamepad' ? 'control' : 'teclado';
   const quieto = e.settings.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
-  const ctx = useMemo<CtxMenus>(() => ({ e, a, mando, movil, amplio, entrada, teclas: mando.teclas, quieto, ancho: tam.w / u, alto: tam.h / u }),
+  const ctx = useMemo<CtxMenus>(() => ({ e, a, mando, movil, amplio, entrada, teclas: mando.teclas, quieto, ancho: tam.w / u, alto: tam.h / u, u }),
     [e, a, mando, movil, amplio, entrada, mando.teclas, quieto, tam.w, tam.h, u]);
   if (!p) return null;
   const Actual = PANTALLAS[p];
-  if (!Actual) return null;
 
   const boton = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('button,input') ?? null;
   return <Ctx.Provider value={ctx}>

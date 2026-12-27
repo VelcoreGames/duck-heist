@@ -13,8 +13,8 @@ const DIR_TECLA: Record<string, Dir> = {
 };
 const DIR_PAD: Partial<Record<PadAction, Dir>> = { up: 'arriba', down: 'abajo', left: 'izquierda', right: 'derecha' };
 const EN_COMBATE = new Set(['arma', 'activo', 'recompensa', 'mercado']);
-/** Lo que tarda en aceptar botones una pantalla que se abre a mitad de un tiroteo. */
-export const GUARDIA_MS = 250;
+/** Lo que tarda en aceptar botones una pantalla que se abre a mitad de un tiroteo. El ticket espera más: sale mientras todavía estás disparando. */
+export const GUARDIA_MS = 250, GUARDIA_TICKET_MS = 600;
 
 export class Mando {
   readonly foco: Foco;
@@ -31,10 +31,10 @@ export class Mando {
   abrir(p: string | null) {
     this.pantalla = p;
     if (!p) { this.foco.olvidarTodo(); return; }
-    if (EN_COMBATE.has(p)) this.listoEn = performance.now() + GUARDIA_MS;
+    this.listoEn = EN_COMBATE.has(p) ? performance.now() + GUARDIA_MS : p === 'ticket' ? performance.now() + GUARDIA_TICKET_MS : 0;
     this.foco.abrir(p);
   }
-  enGuardia() { return EN_COMBATE.has(this.pantalla ?? '') && performance.now() < this.listoEn; }
+  enGuardia() { return performance.now() < this.listoEn; }
   escribiendo() { return document.activeElement instanceof HTMLInputElement && !!this.foco.actual(); }
   volver() { if (this.pantalla) this.foco.olvidar(this.pantalla); this.a.volver(); }
   modo(teclas: boolean) { if (this.teclas !== teclas) { this.teclas = teclas; this.alCambiar(); } }
