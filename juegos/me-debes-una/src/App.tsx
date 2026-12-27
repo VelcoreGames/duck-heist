@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { codigoDe, haySesion, llamar } from './nube';
 import type { ResumenSala } from './tipos';
 import { ERRORES, T, mensajeError } from './textos';
@@ -24,8 +24,10 @@ export function App() {
   // Con sesión guardada primero se revisa si el enlace es de una sala donde ya estoy.
   const [salas, setSalas] = useState<ResumenSala[] | null>(() => (haySesion() ? null : []));
   const [aviso, setAviso] = useState('');
+  const paso = useRef(0);
 
   const ir = useCallback((r: Ruta, reemplazar = false) => {
+    paso.current++;
     const igual = direccion(r) === location.pathname + location.search;
     history[reemplazar || igual ? 'replaceState' : 'pushState'](null, '', direccion(r));
     setRuta(r);
@@ -44,10 +46,12 @@ export function App() {
     }
   }, []);
 
-  /** Abre la ruta actual: si el código es de una de mis salas, entra directo. */
+  /** Abre la ruta actual: si el código es de una de mis salas, entra directo. Si mientras tanto la persona ya se movió, la deja donde está. */
   const abrir = useCallback(async (r: Ruta) => {
+    const este = ++paso.current;
     if (r.vista === 'crear') { setRuta(r); setSalas(x => x ?? []); return; }
     const s = (await cargarSalas()).find(x => r.vista === 'inicio' && x.codigo === r.codigo);
+    if (este !== paso.current) return;
     setRuta(s ? { vista: 'sala', codigo: s.codigo, id: s.id } : r);
   }, [cargarSalas]);
 

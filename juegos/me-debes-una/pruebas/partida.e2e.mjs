@@ -203,6 +203,19 @@ await caso('recargar, volver atrás, sesión vencida y quedarse sin internet', a
   await ana.boton('Cerrar').click(); await ana.boton(/^Pendientes/).click(); await ana.boton('Ver carta').click(); await ana.ver('Lupe te lanzó una carta');
 });
 
+await caso('con internet lento, lo que tocas al abrir no se deshace cuando llega tu lista de salas', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana');
+  await crearSala(ana); const codigo = await crearSala(lupe);
+  // Ana ya tiene sesión: al abrir se pide su lista, que aquí tarda 2 segundos.
+  let llegaron = 0;
+  await ana.route('**/rpc/mdu_mis_salas', async r => { const x = await r.fetch(); await new Promise(f => setTimeout(f, 2000)); await r.fulfill({ response: x }); llegaron++; });
+  const llega = async n => { while (llegaron < n) await ana.waitForTimeout(100); await ana.waitForTimeout(400); };
+  await ana.goto(DIR); await ana.boton('Crear una sala').click(); await ana.ver('¿Con quién juegas?'); assert.equal(llegaron, 0);
+  await llega(1); assert.ok(await ana.getByText('¿Con quién juegas?').isVisible(), 'crear sala no se cierra solo');
+  await entrar(ana, codigo); assert.equal(llegaron, 1);
+  await llega(2); assert.ok(await ana.getByText('Pasa el código').isVisible(), 'no te saca de la sala a la que acabas de entrar');
+});
+
 await caso('errores al entrar: código que no existe, nombre repetido, sala llena', async () => {
   const lupe = await celular('Lupe'), ana = await celular('Ana'), otra = await celular('Otra', { tam: 'chico' });
   const codigo = await crearSala(lupe);
