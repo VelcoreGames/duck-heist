@@ -4,6 +4,7 @@ import { drawKawaiiDuck } from '../game/kawaiiDuck';
 import { drawKawaiiEnemy } from '../game/kawaiiEnemies';
 import { drawKawaiiRoomBackdrop } from '../game/kawaiiRoom';
 import { GAME_VERSION_LABEL } from '../game/version';
+import './acceso.css';
 
 const quieto=()=>{try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches;}catch{return false;}};
 
@@ -61,9 +62,9 @@ export default function AccountFrame({title,subtitle,children}:{title:string;sub
     <Lobby />
     <section className="vg-account-card">
       <Pollito />
-      <a className="vg-account-brand" href="/" aria-label="Volver a Velcore Games"><b>DUCK HEIST</b><small>Velcore Games</small></a>
-      <h1>{title}</h1><p className="vg-account-sub">{subtitle}</p>
-      {children}
+      <header><a className="vg-account-brand" href="/" aria-label="Volver a Velcore Games"><b>Duck Heist</b><small>Velcore Games</small></a>
+      <h1>{title}</h1><p className="vg-account-sub">{subtitle}</p></header>
+      <div className="vg-account-body">{children}</div>
       <p className="vg-account-version">Duck Heist {GAME_VERSION_LABEL}</p>
     </section>
   </main>;

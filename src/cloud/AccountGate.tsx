@@ -6,9 +6,12 @@ import {
   sendPasswordReset,signUpEmail,syncCurrent,updatePassword,validateEmail,validatePassword,validateSession,validateUsername,
 } from './cloudClient';
 import AccountFrame from './AccountFrame';
+import { CuentaContexto,type Cuenta } from './cuenta';
 
 type Mode='login'|'signup'|'recover';
 type Gate='boot'|'auth'|'verify'|'username'|'reset'|'ready'|'offline'|'conflict'|'guest';
+
+const fecha=(v:string)=>new Date(v).toLocaleString('es-MX',{day:'numeric',month:'long',hour:'numeric',minute:'2-digit'});
 
 export default function AccountGate({children}:{children:ReactNode}){
   const audit=new URLSearchParams(window.location.search).get('auditoria')==='1';
@@ -26,7 +29,6 @@ export default function AccountGate({children}:{children:ReactNode}){
   const [showPassword,setShowPassword]=useState(false);
   const [resendWait,setResendWait]=useState(0);
   const [busy,setBusy]=useState(false);
-  const [menu,setMenu]=useState(false);
   const syncTimer=useRef<number>(0);
   const saveDebounce=useRef<number>(0);
   const syncInFlight=useRef<Promise<boolean>|null>(null);
@@ -43,11 +45,11 @@ export default function AccountGate({children}:{children:ReactNode}){
     setGuestMode(false);
     setSession(checked);
     setEmailInput(checked.email);
-    if(!checked.username){setGate('username');setMessage('Correo verificado. Ahora elige tu nombre dentro de Velcore Games.');return checked;}
+    if(!checked.username){setGate('username');setMessage('');return checked;}
     const result=await initialSync(c,checked);
     if(result.kind==='conflict'){setConflict(result.conflict);setGate('conflict');return checked;}
     setGate(result.kind==='offline'?'offline':'ready');
-    setMessage(result.kind==='offline'?'Sin conexión: jugando con copia local.':'');
+    setMessage(result.kind==='offline'?'Sin conexión: juegas con la copia de este equipo.':'');
     return checked;
   },[]);
 
@@ -85,11 +87,11 @@ export default function AccountGate({children}:{children:ReactNode}){
         const result=await syncCurrent(cfg,active);
         const cached=getCachedSession();if(cached)setSession(cached);
         if(result.kind==='conflict'){
-          window.dispatchEvent(new Event('blur'));setConflict(result.conflict);setGate('conflict');setMessage('Hay progreso distinto en otro equipo.');
+          window.dispatchEvent(new Event('blur'));setConflict(result.conflict);setGate('conflict');setMessage('');
           return false;
         }
         if(result.kind==='offline'){setGate('offline');setMessage('Sin conexión: los cambios quedan guardados en este equipo.');return false;}
-        setGate('ready');setMessage('Guardado en la nube.');return true;
+        setGate('ready');setMessage('Tu partida está guardada en la nube.');return true;
       }catch(e){setGate('offline');setMessage(e instanceof Error?e.message:'Sin conexión');return false;}
     })();
     syncInFlight.current=task;
@@ -138,7 +140,7 @@ export default function AccountGate({children}:{children:ReactNode}){
     try{
       const created=await signUpEmail(cfg,emailInput,passwordInput);
       if(created.session&&created.verified){await enterGame(cfg,created.session);}
-      else {setResendWait(60);setGate('verify');setMessage('Te enviamos un enlace de verificación. Ábrelo y vuelve aquí.');}
+      else {setResendWait(60);setGate('verify');setMessage('');}
     }catch(e){setMessage(e instanceof Error?e.message:'No se pudo crear la cuenta.');}
     finally{setBusy(false);}
   };
@@ -197,122 +199,107 @@ export default function AccountGate({children}:{children:ReactNode}){
     catch(e){setMessage(e instanceof Error?e.message:'No se pudo resolver el conflicto.');}
     finally{setBusy(false);}
   };
-  const playAsGuest=()=>{setGuestMode(true);setMenu(false);setMessage('');setGate('guest');};
+  const playAsGuest=()=>{setGuestMode(true);setMessage('');setGate('guest');};
   const leaveGuest=(next:Mode)=>{
-    setMenu(false);setMode(next);setGate('auth');
-    setMessage(next==='signup'?'Tu progreso de invitado se subirá a tu cuenta nueva.':'Si tu cuenta ya tiene progreso, te preguntaré cuál conservar.');
+    setMode(next);setGate('auth');
+    setMessage(next==='signup'?'Tu partida de invitado se pasa a tu cuenta nueva.':'Si tu cuenta ya tiene una partida, te preguntamos con cuál sigues.');
   };
   const signOut=async()=>{
     if(!cfg||!session)return;
-    setBusy(true);setMessage('Sincronizando antes de cerrar sesión…');
-    const ok=await doSync();if(!ok){setBusy(false);setMessage('No cerré la sesión para evitar perder cambios sin sincronizar.');return;}
+    setBusy(true);setMessage('Guardando antes de cerrar sesión…');
+    const ok=await doSync();if(!ok){setBusy(false);setMessage('No cerramos la sesión porque falta guardar tu partida en la nube.');return;}
     try{
       await logoutAccount(cfg,getCachedSession()||session);clearLocalGameData();
-      setSession(null);setMenu(false);setGate('auth');setMode('login');setEmailInput('');setLoginUsernameInput('');setPasswordInput('');setUsernameInput('');setSuggestions([]);setMessage('Sesión cerrada.');
+      setSession(null);setGate('auth');setMode('login');setEmailInput('');setLoginUsernameInput('');setPasswordInput('');setUsernameInput('');setSuggestions([]);setMessage('Sesión cerrada.');
     }catch(e){setMessage(e instanceof Error?e.message:'No se pudo cerrar sesión.');}
     finally{setBusy(false);}
   };
 
   if(audit)return <>{children}</>;
-  if(gate==='boot')return <AccountFrame title="ABRIENDO LA BÓVEDA" subtitle="Preparando el atraco y sincronizando tu progreso…"><div className="vg-account-loader"><span /></div></AccountFrame>;
+  if(gate==='boot')return <AccountFrame title="Abriendo la guarida" subtitle="Un momento, estamos trayendo tu partida."><div className="vg-account-loader"><span /></div></AccountFrame>;
 
   if(gate==='auth')return (
     <AccountFrame
-      title={mode==='signup'?'CREA TU CUENTA':mode==='recover'?'RECUPERA TU CUENTA':'IDENTIFÍCATE'}
-      subtitle={mode==='signup'?'Primero verificamos tu correo. Después eliges tu nombre de jugador.':mode==='recover'?'Usaremos el correo vinculado a tu cuenta para recuperar el acceso.':'Entra con tu usuario. Tu correo queda vinculado a la cuenta, pero no necesitas escribirlo aquí.'}
+      title={mode==='signup'?'Crea tu cuenta':mode==='recover'?'Recupera tu cuenta':'Entra a la guarida'}
+      subtitle={mode==='signup'?'Te mandamos un correo para confirmar y luego eliges tu usuario.':mode==='recover'?'Escribe el correo de tu cuenta y te mandamos un enlace.':'Con tu cuenta sigues tu partida en cualquier equipo.'}
     >
+      <div className="vg-acceso-forma">
       <div className="vg-account-tabs">
-        <button className={mode==='login'?'is-active':''} onClick={()=>{setMode('login');setMessage('');}}>ENTRAR</button>
-        <button className={mode==='signup'?'is-active':''} onClick={()=>{setMode('signup');setMessage('');}}>CREAR CUENTA</button>
-        <button className={mode==='recover'?'is-active':''} onClick={()=>{setMode('recover');setMessage('');}}>RECUPERAR</button>
+        <button className={mode==='login'?'is-active':''} onClick={()=>{setMode('login');setMessage('');}}>Entrar</button>
+        <button className={mode==='signup'?'is-active':''} onClick={()=>{setMode('signup');setMessage('');}}>Crear cuenta</button>
+        <button className={mode==='recover'?'is-active':''} onClick={()=>{setMode('recover');setMessage('');}}>Recuperar</button>
       </div>
       <form className="vg-account-form" onSubmit={submitAuth}>
         {mode==='login'
-          ? <label>NOMBRE DE USUARIO<input name="username" autoComplete="username" maxLength={20} placeholder="PatoLadron" value={loginUsernameInput} onChange={e=>setLoginUsernameInput(e.target.value)} required /></label>
-          : <label>CORREO ELECTRÓNICO<input name="email" type="email" autoComplete="email" maxLength={254} placeholder="tu@correo.com" value={emailInput} onChange={e=>setEmailInput(e.target.value)} required /></label>}
+          ? <label>Tu usuario<input name="username" autoComplete="username" maxLength={20} placeholder="PatoLadron" value={loginUsernameInput} onChange={e=>setLoginUsernameInput(e.target.value)} required /></label>
+          : <label>Tu correo<input name="email" type="email" autoComplete="email" maxLength={254} placeholder="tu@correo.com" value={emailInput} onChange={e=>setEmailInput(e.target.value)} required /></label>}
         {mode!=='recover'&&<PasswordField value={passwordInput} onChange={setPasswordInput} show={showPassword} onToggle={()=>setShowPassword(v=>!v)} autoComplete={mode==='login'?'current-password':'new-password'} />}
-        <button className="vg-account-primary" disabled={busy||!cfg}>{busy?'PROCESANDO…':mode==='signup'?'ENVIAR VERIFICACIÓN':mode==='recover'?'ENVIAR CORREO DE RECUPERACIÓN':'ENTRAR AL ATRACO'}</button>
+        <button className="vg-account-primary" disabled={busy||!cfg}>{busy?'Un momento…':mode==='signup'?'Crear mi cuenta':mode==='recover'?'Mandarme el correo':'Entrar'}</button>
       </form>
-      <p className="vg-account-note">{mode==='signup'?'Primero verifica el correo. Después elegirás tu usuario.':mode==='recover'?'Recibirás un enlace seguro para cambiar tu contraseña.':'Entra con tu usuario y contraseña. El correo sólo se usa para verificación y recuperación.'}</p>
-      {message&&<p className="vg-account-message">{message}</p>}
-      <div className="vg-guest-divider" aria-hidden="true"><span>O</span></div>
-      <button type="button" className="vg-account-secondary vg-guest-button" disabled={busy} onClick={playAsGuest}>JUGAR COMO INVITADO</button>
-      <p className="vg-account-note">Sin registro. Tu progreso se guarda en este equipo y puedes crear tu cuenta después para llevarlo a la nube.</p>
+      {message&&<p className="vg-account-message" role="status">{message}</p>}
+      </div>
+      <div className="vg-acceso-invitado">
+      <div className="vg-guest-divider" aria-hidden="true"><span>o</span></div>
+      <button type="button" className="vg-account-secondary vg-guest-button" disabled={busy} onClick={playAsGuest}>Jugar como invitado</button>
+      <p className="vg-account-note">Sin registro. Tu partida se queda en este equipo y luego la puedes pasar a una cuenta.</p>
+      </div>
     </AccountFrame>
   );
 
   if(gate==='verify')return (
-    <AccountFrame title="VERIFICA TU CORREO" subtitle={<>Enviamos un enlace a <strong>{emailInput}</strong>. Verifica el correo antes de elegir tu usuario.</>}>
+    <AccountFrame title="Revisa tu correo" subtitle={<>Mandamos un enlace a <strong>{emailInput}</strong>. Ábrelo y después eliges tu usuario.</>}>
       <div className="vg-verify-mark" aria-hidden="true">✉</div>
-      <p className="vg-account-note vg-verify-help">Abre el enlace del correo. Al volver a esta pestaña lo comprobaré automáticamente; también puedes usar el botón.</p>
-      <button className="vg-account-primary" disabled={busy} onClick={()=>void checkVerification()}>{busy?'COMPROBANDO…':'YA VERIFIQUÉ MI CORREO'}</button>
-      <button className="vg-account-secondary" disabled={busy||resendWait>0} onClick={()=>void resend()}>{resendWait>0?`REENVIAR EN ${resendWait}s`:'REENVIAR CORREO'}</button>
-      <button className="vg-account-link" onClick={()=>{setGate('auth');setMode('login');setMessage('');}}>USAR OTRO CORREO</button>
-      {message&&<p className="vg-account-message">{message}</p>}
+      <p className="vg-account-note vg-verify-help">Al volver a esta pestaña lo revisamos solos. Si no pasa nada, usa el botón.</p>
+      <button className="vg-account-primary" disabled={busy} onClick={()=>void checkVerification()}>{busy?'Revisando…':'Ya abrí el enlace'}</button>
+      <button className="vg-account-secondary" disabled={busy||resendWait>0} onClick={()=>void resend()}>{resendWait>0?`Mandarlo otra vez en ${resendWait} s`:'Mandarlo otra vez'}</button>
+      <button className="vg-account-link" onClick={()=>{setGate('auth');setMode('login');setMessage('');}}>Usar otro correo</button>
+      {message&&<p className="vg-account-message" role="status">{message}</p>}
     </AccountFrame>
   );
 
   if(gate==='username')return (
-    <AccountFrame title="ELIGE TU USUARIO" subtitle="Tu correo ya está verificado. Este nombre será tu identidad visible en Velcore Games.">
-      <div className="vg-verified-email"><span>✓ CORREO VERIFICADO</span><strong>{session?.email}</strong></div>
+    <AccountFrame title="Elige tu usuario" subtitle="Con este nombre entras y así te ven en Velcore Games.">
+      <div className="vg-verified-email"><span>Correo confirmado</span><strong>{session?.email}</strong></div>
       <form className="vg-account-form" onSubmit={submitUsername}>
-        <label>NOMBRE DE USUARIO<input name="username" autoComplete="username" maxLength={20} placeholder="PatoLadron" value={usernameInput} onChange={e=>{setUsernameInput(e.target.value);setSuggestions([]);}} required /></label>
-        {suggestions.length>0&&<div className="vg-username-suggestions"><span>ESTOS ESTÁN DISPONIBLES:</span>{suggestions.map(name=><button type="button" key={name} onClick={()=>{setUsernameInput(name);setSuggestions([]);setMessage('Nombre disponible sugerido.');}}>{name}</button>)}</div>}
-        <button className="vg-account-primary" disabled={busy}>{busy?'GUARDANDO…':'CONFIRMAR USUARIO'}</button>
+        <label>Tu usuario<input name="username" autoComplete="username" maxLength={20} placeholder="PatoLadron" value={usernameInput} onChange={e=>{setUsernameInput(e.target.value);setSuggestions([]);}} required /></label>
+        {message&&<p className="vg-account-message" role="status">{message}</p>}
+        {suggestions.length>0&&<div className="vg-username-suggestions"><span>Estos están libres:</span>{suggestions.map(name=><button type="button" key={name} onClick={()=>{setUsernameInput(name);setSuggestions([]);setMessage('Ese nombre está libre.');}}>{name}</button>)}</div>}
+        <button className="vg-account-primary" disabled={busy}>{busy?'Guardando…':'Quedarme con este'}</button>
       </form>
-      <p className="vg-account-note">Los usuarios son únicos. Si el nombre está ocupado te propondré alternativas con número.</p>
-      {message&&<p className="vg-account-message">{message}</p>}
+      {!message&&<p className="vg-account-note">No se repiten. Si ya está ocupado, te sugerimos otros parecidos.</p>}
     </AccountFrame>
   );
 
   if(gate==='reset')return (
-    <AccountFrame title="NUEVA CONTRASEÑA" subtitle="El enlace de recuperación ya fue validado. Elige una contraseña nueva.">
+    <AccountFrame title="Contraseña nueva" subtitle="El enlace funcionó. Escribe la contraseña que vas a usar desde ahora.">
       <form className="vg-account-form" onSubmit={submitReset}>
-        <PasswordField value={passwordInput} onChange={setPasswordInput} show={showPassword} onToggle={()=>setShowPassword(v=>!v)} autoComplete="new-password" label="NUEVA CONTRASEÑA" />
-        <button className="vg-account-primary" disabled={busy}>{busy?'ACTUALIZANDO…':'GUARDAR NUEVA CONTRASEÑA'}</button>
+        <PasswordField value={passwordInput} onChange={setPasswordInput} show={showPassword} onToggle={()=>setShowPassword(v=>!v)} autoComplete="new-password" label="Contraseña nueva" />
+        <button className="vg-account-primary" disabled={busy}>{busy?'Guardando…':'Guardar contraseña'}</button>
       </form>
-      {message&&<p className="vg-account-message">{message}</p>}
+      {message&&<p className="vg-account-message" role="status">{message}</p>}
     </AccountFrame>
   );
 
   if(gate==='conflict'&&conflict)return (
-    <AccountFrame title="DOS VERSIONES DEL ATRACO" subtitle="Hay progreso distinto en este equipo y en la nube. No sobrescribiré nada sin que elijas.">
+    <AccountFrame title="¿Con cuál partida sigues?" subtitle="La de este equipo y la de la nube no son iguales. La que no elijas se pierde.">
       <div className="vg-conflict-grid">
-        <button disabled={busy} onClick={()=>void choose('remote')}><strong>USAR NUBE</strong><span>Recomendado al cambiar de PC.</span><small>{conflict.remoteUpdatedAt?new Date(conflict.remoteUpdatedAt).toLocaleString():'Guardado remoto'}</small></button>
-        <button disabled={busy} onClick={()=>void choose('local')}><strong>USAR ESTE EQUIPO</strong><span>Reemplaza la nube con esta copia.</span><small>{conflict.local.savedAt?new Date(conflict.local.savedAt).toLocaleString():'Guardado local'}</small></button>
+        <button disabled={busy} onClick={()=>void choose('remote')}><strong>La de la nube</strong><span>Si vienes de jugar en otro equipo.</span><small>{conflict.remoteUpdatedAt?fecha(conflict.remoteUpdatedAt):'Sin fecha'}</small></button>
+        <button disabled={busy} onClick={()=>void choose('local')}><strong>La de este equipo</strong><span>Reemplaza a la de la nube.</span><small>{conflict.local.savedAt?fecha(conflict.local.savedAt):'Sin fecha'}</small></button>
       </div>
-      {message&&<p className="vg-account-message">{message}</p>}
+      {message&&<p className="vg-account-message" role="status">{message}</p>}
     </AccountFrame>
   );
 
-  return <>
-    {children}
-    {gate==='guest'&&!session&&<div className="vg-account-hud">
-      <button className="vg-account-chip" onClick={()=>setMenu(v=>!v)} aria-expanded={menu}>
-        <span className="vg-cloud-dot is-guest" />
-        <strong>INVITADO</strong><small>LOCAL</small>
-      </button>
-      {menu&&<div className="vg-account-menu">
-        <div><b>JUGANDO COMO INVITADO</b><span>Tu progreso está en este equipo.</span><small>Crea tu cuenta para no perderlo y jugar en otra PC. Guarda tu partida antes de salir del atraco.</small></div>
-        <button onClick={()=>leaveGuest('signup')}>CREAR CUENTA</button>
-        <button onClick={()=>leaveGuest('login')}>YA TENGO CUENTA</button>
-      </div>}
-    </div>}
-    {session&&<div className="vg-account-hud">
-      <button className="vg-account-chip" onClick={()=>setMenu(v=>!v)} aria-expanded={menu}>
-        <span className={'vg-cloud-dot '+(gate==='offline'?'is-offline':'')} />
-        <strong>{session.username}</strong><small>{gate==='offline'?'LOCAL':'NUBE'}</small>
-      </button>
-      {menu&&<div className="vg-account-menu">
-        <div><b>CUENTA VELCORE GAMES</b><span>{session.username}</span><small>{session.email}</small></div>
-        <button disabled={busy} onClick={()=>void doSync()}>SINCRONIZAR AHORA</button>
-        <button disabled={busy||gate==='offline'} onClick={()=>void signOut()}>CERRAR SESIÓN</button>
-        {message&&<p>{message}</p>}
-      </div>}
-    </div>}
-  </>;
+  // La cuenta se ve en la guarida y en Ajustes; durante el atraco no estorba.
+  const cuenta:Cuenta|null=session||gate==='guest'?{
+    estado:!session?'invitado':gate==='offline'?'sin-conexion':'cuenta',
+    nombre:session?.username||'Invitado',correo:session?.email||'',mensaje:!session?'':gate==='offline'&&!navigator.onLine?'Se guarda en la nube en cuanto vuelva la conexión.':message,ocupado:busy,
+    sincronizar:()=>{setBusy(true);void doSync().finally(()=>setBusy(false));},cerrarSesion:()=>void signOut(),
+    crearCuenta:()=>leaveGuest('signup'),entrar:()=>leaveGuest('login'),
+  }:null;
+  return <CuentaContexto.Provider value={cuenta}>{children}</CuentaContexto.Provider>;
 }
 
-function PasswordField({value,onChange,show,onToggle,autoComplete,label='CONTRASEÑA'}:{value:string;onChange:(v:string)=>void;show:boolean;onToggle:()=>void;autoComplete:string;label?:string}){
-  return <label>{label}<span className="vg-password-field"><input name="password" type={show?'text':'password'} autoComplete={autoComplete} minLength={10} maxLength={128} value={value} onChange={e=>onChange(e.target.value)} required /><button type="button" className="vg-password-toggle" onClick={onToggle} aria-label={show?'Ocultar contraseña':'Ver contraseña'}>{show?'OCULTAR':'VER'}</button></span></label>;
+function PasswordField({value,onChange,show,onToggle,autoComplete,label='Contraseña'}:{value:string;onChange:(v:string)=>void;show:boolean;onToggle:()=>void;autoComplete:string;label?:string}){
+  return <label>{label}<span className="vg-password-field"><input name="password" type={show?'text':'password'} autoComplete={autoComplete} minLength={10} maxLength={128} value={value} onChange={e=>onChange(e.target.value)} required /><button type="button" className="vg-password-toggle" onClick={onToggle} aria-label={show?'Ocultar contraseña':'Ver contraseña'}>{show?'Ocultar':'Ver'}</button></span></label>;
 }

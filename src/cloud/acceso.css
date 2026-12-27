@@ -1,0 +1,110 @@
+/* Entrar, crear cuenta, avisos de celular y "gira tu celular". La composición es la del dueño
+   (vestíbulo del banco y pollito asomado, en AccountFrame.tsx); letra, colores y botones son los
+   mismos de los menús (src/menus/menus.css, donde también se cargan las dos letras). */
+.vg-account-page,.vg-tc-rotate{
+  --tinta:#3a1d1a;--crema:#fff3d8;--crema-sombra:#e3c795;--papel:#fffaf0;--oro:#ffc23a;--oro-luz:#ffe08a;--oro-sombra:#d98a1e;--foco:#17707a;
+  --letra:'Jersey 15','Nunito Sans',system-ui,sans-serif;
+  --marco:0 -3px 0 var(--tinta),0 3px 0 var(--tinta),-3px 0 0 var(--tinta),3px 0 0 var(--tinta);
+}
+.vg-account-page{position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:104px 20px 32px;color:var(--tinta);background:#1d1026;touch-action:auto;font:700 16px/1.45 'Nunito Sans',system-ui,sans-serif}
+.vg-account-page *{box-sizing:border-box}
+.vg-account-page :is(button,input){border-radius:0;font:inherit;letter-spacing:0;text-transform:none}
+.vg-account-page :is(button,a,input):focus-visible{outline:4px solid var(--foco);outline-offset:4px}
+.vg-account-lobby{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55) saturate(.9)}
+.vg-account-card{position:relative;width:min(480px,100%);padding:28px 34px 18px;background:var(--papel);box-shadow:0 -4px 0 var(--tinta),0 4px 0 var(--tinta),-4px 0 0 var(--tinta),4px 0 0 var(--tinta)}
+.vg-account-pollito{position:absolute;right:30px;top:-94px;width:120px;height:120px;clip-path:inset(0 0 22px)}
+.vg-account-brand{display:inline-flex;align-items:baseline;gap:10px;color:inherit;text-decoration:none;margin-bottom:16px}
+.vg-account-brand b{font:400 26px/1 var(--letra);color:#a3203a}
+.vg-account-brand small{font-size:15px}
+.vg-account-card h1{margin:0 0 8px;font:400 46px/.95 var(--letra);text-wrap:balance}
+.vg-account-sub{margin:0 0 20px;font-size:16px}
+.vg-account-sub strong{overflow-wrap:anywhere}
+.vg-account-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:3px 3px 20px}
+.vg-account-tabs button{min-height:44px;padding:0 6px 2px;border:0;background:var(--crema);color:var(--tinta);box-shadow:var(--marco);font:400 22px/1 var(--letra)}
+.vg-account-tabs button.is-active{background:var(--oro)}
+.vg-account-form{display:grid;gap:15px}
+.vg-account-form .vg-account-message{margin:0}
+.vg-account-form label{display:grid;gap:7px;font-size:16px;line-height:1.2}
+.vg-account-form input{width:100%;min-height:50px;padding:10px 14px;border:3px solid var(--tinta);background:#fff;color:var(--tinta);font-size:18px;line-height:1.2}
+.vg-account-form input::placeholder{color:#7a5f50;opacity:1}
+.vg-account-form input:focus{outline:4px solid var(--foco);outline-offset:0}
+.vg-account-primary,.vg-account-secondary{display:grid;place-items:center;width:calc(100% - 6px);min-height:56px;margin:5px 3px 3px;padding:6px 16px 9px;border:0;text-align:center;text-decoration:none;color:var(--tinta);cursor:pointer}
+.vg-account-page .vg-account-primary{background:var(--oro);font:400 30px/1 var(--letra);box-shadow:inset 0 4px 0 var(--oro-luz),inset 0 -5px 0 var(--oro-sombra),var(--marco)}
+.vg-account-page .vg-account-secondary{margin-top:14px;min-height:52px;background:var(--crema);font:400 25px/1 var(--letra);box-shadow:inset 0 -4px 0 var(--crema-sombra),var(--marco)}
+:is(.vg-account-primary,.vg-account-secondary):hover:not(:disabled){filter:brightness(1.05)}
+:is(.vg-account-primary,.vg-account-secondary):active:not(:disabled){transform:translateY(2px)}
+.vg-account-page :is(.vg-account-primary,.vg-account-secondary):disabled{background:#e6d2ab;color:#6d4b43;box-shadow:var(--marco);cursor:not-allowed}
+.vg-account-note{margin:12px 0 0;font-size:15px;line-height:1.4}
+.vg-account-message{margin:16px 0 0;padding:11px 14px;background:var(--tinta);color:var(--crema);font-size:16px;line-height:1.35}
+.vg-account-version{margin:14px 0 0;text-align:right;font-size:14px;color:#7a5236}
+.vg-guest-divider{display:flex;align-items:center;gap:12px;margin:14px 0 0;font-size:16px;line-height:1}
+.vg-guest-divider::before,.vg-guest-divider::after{content:"";flex:1;border-top:3px dashed #d9c7ae}
+.vg-account-loader{width:76px;height:16px;margin:30px auto;background:repeating-linear-gradient(90deg,var(--tinta) 0 16px,transparent 16px 30px);animation:vg-espera 1.2s steps(3) infinite}
+@keyframes vg-espera{from{clip-path:inset(0 76px 0 0)}to{clip-path:inset(0)}}
+.vg-conflict-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:3px}
+.vg-conflict-grid button{display:flex;flex-direction:column;min-height:140px;padding:16px;border:0;text-align:left;background:var(--crema);color:var(--tinta);box-shadow:var(--marco)}
+.vg-conflict-grid button:hover{background:#fff0c0}
+.vg-conflict-grid strong,.vg-conflict-grid span,.vg-conflict-grid small{display:block}
+.vg-conflict-grid strong{font:400 26px/1 var(--letra)}
+.vg-conflict-grid span{margin-top:8px;line-height:1.3}
+.vg-conflict-grid small{margin-top:10px;font-size:14px;color:#7a5236}
+.vg-username-suggestions{display:flex;flex-wrap:wrap;align-items:center;gap:13px;padding:0 3px 3px}
+.vg-username-suggestions>span{width:100%;margin-bottom:-5px}
+.vg-username-suggestions button{min-height:44px;padding:0 13px 2px;border:0;background:var(--crema);color:var(--tinta);box-shadow:var(--marco)}
+.vg-password-field{position:relative;display:block}
+.vg-password-field input{padding-right:98px}
+.vg-password-toggle{position:absolute;right:0;top:0;bottom:0;min-width:87px;padding:0 8px 2px;border:0;background:var(--tinta);color:var(--crema)}
+.vg-account-page .vg-password-toggle{font:400 20px/1 var(--letra)}
+.vg-account-link{display:block;margin:14px auto 0;padding:10px;border:0;background:none;color:var(--tinta);text-decoration:underline;text-underline-offset:4px}
+.vg-verify-mark{display:grid;place-items:center;width:78px;height:60px;margin:0 auto 18px;background:var(--oro);box-shadow:var(--marco);font-size:32px}
+.vg-verify-help{margin:0 0 16px;text-align:center}
+.vg-verified-email{margin:0 0 18px;padding:11px 14px;background:var(--crema)}
+.vg-verified-email span,.vg-verified-email strong{display:block}
+.vg-verified-email span{font-size:14px;color:#23602c}
+.vg-verified-email strong{margin-top:3px;overflow-wrap:anywhere}
+@media(max-width:560px){
+  .vg-account-page{padding:86px 14px 24px}.vg-account-card{padding:24px 20px 16px}
+  .vg-account-pollito{right:18px;top:-74px;width:96px;height:96px;clip-path:inset(0 0 18px)}
+  .vg-account-card h1{font-size:40px}
+  .vg-conflict-grid{grid-template-columns:1fr}.vg-conflict-grid button{min-height:0}
+}
+/* Laptops y pantallas bajas: el pollito entra a la tarjeta y todo se compacta */
+@media(max-height:930px){
+  .vg-account-page{padding-top:20px;padding-bottom:20px}
+  .vg-account-card{padding-top:20px;padding-bottom:12px}
+  .vg-account-pollito{top:12px;right:22px;width:84px;height:84px;clip-path:none}
+  .vg-account-brand{margin-bottom:10px}.vg-account-card h1{max-width:calc(100% - 90px);font-size:40px}
+  .vg-account-sub{margin-bottom:14px;line-height:1.35}.vg-account-tabs{margin-bottom:14px}
+  .vg-account-form{gap:10px}.vg-account-form input{min-height:46px;padding-block:7px}
+  .vg-account-primary,.vg-account-secondary{min-height:50px}.vg-account-page .vg-account-secondary{margin-top:10px;min-height:48px}
+  .vg-account-note{margin-top:9px}.vg-guest-divider{margin-top:10px}.vg-account-version{margin-top:6px}
+}
+/* Celular acostado: a la izquierda quién eres e invitado, a la derecha los datos. Nada queda escondido abajo. */
+@media(max-height:620px) and (min-width:600px){
+  .vg-account-page{padding:12px max(18px,env(safe-area-inset-right)) 12px max(18px,env(safe-area-inset-left))}
+  .vg-account-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);grid-template-rows:auto 1fr;column-gap:32px;width:min(820px,100%);min-height:min(346px,calc(100dvh - 24px));padding:16px 24px 14px}
+  .vg-account-card>header{grid-area:1/1}
+  .vg-account-body{grid-area:1/2/3/3;align-self:center}
+  .vg-account-version{grid-area:2/1;align-self:end;margin:0;text-align:left}
+  .vg-account-body:has(.vg-acceso-forma){display:contents}
+  .vg-acceso-forma{grid-area:1/2/3/3;align-self:center}
+  .vg-acceso-invitado{grid-area:2/1;align-self:end}
+  .vg-account-card:has(.vg-acceso-invitado) .vg-account-version{display:none}
+  .vg-account-body:has(.vg-verified-email){display:contents}
+  .vg-account-body>.vg-verified-email{grid-area:2/1;align-self:center;margin:0}
+  .vg-account-body>.vg-verified-email~.vg-account-form{grid-area:1/2/3/3;align-self:center}
+  .vg-account-body>.vg-verified-email~.vg-account-note{display:none}
+  .vg-account-pollito{top:auto;bottom:auto;right:auto;left:min(calc(50% - 116px),300px);top:12px;width:76px;height:76px}
+  .vg-account-card h1{font-size:34px}
+  .vg-account-form{gap:8px}
+}
+@media(max-height:620px) and (min-width:600px) and (max-width:760px){.vg-account-brand small{display:none}.vg-account-page .vg-account-message{padding:8px 12px;font-size:15px}}
+@media(prefers-reduced-motion:reduce){.vg-account-loader{animation:none}}
+
+/* Celular parado */
+.vg-tc-rotate{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;color:var(--crema);background:repeating-linear-gradient(#6b2436 0 88px,#551c22 88px 92px);font:700 18px/1.4 'Nunito Sans',system-ui,sans-serif}
+.vg-tc-rotate b{font:400 46px/1 var(--letra);text-shadow:0 4px 0 var(--tinta)}
+.vg-tc-rotate button{min-height:54px;margin-top:14px;padding:0 24px 4px;border:0;border-radius:0;color:var(--tinta);background:var(--oro);font:400 27px/1 var(--letra);box-shadow:inset 0 4px 0 var(--oro-luz),inset 0 -5px 0 var(--oro-sombra),var(--marco)}
+.vg-tc-rotate-phone{width:62px;height:104px;margin-bottom:26px;background:#1d1026;border:7px solid var(--crema);box-shadow:0 0 0 4px var(--tinta);animation:vg-tc-turn 2.2s steps(12) infinite}
+@keyframes vg-tc-turn{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){.vg-tc-rotate-phone{animation:none;transform:rotate(-90deg)}}

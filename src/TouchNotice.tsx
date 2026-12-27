@@ -29,10 +29,10 @@ export default function TouchNotice({children}:{children:ReactNode}){
   };
   const playAnyway=()=>{try{sessionStorage.setItem(DISMISS_KEY,'1');}catch{/* opcional */}setShow(false);};
 
-  return <AccountFrame title="JUEGA LA VERSIÓN MÓVIL" subtitle="Esta es la versión para computadora. En tu celular juega Duck Heist Móvil: el mismo atraco, con palanca y botones táctiles. Tu cuenta y tu progreso son los mismos.">
-    <a className="vg-account-primary vg-touch-link" href="/duck-heist-movil">JUGAR DUCK HEIST MÓVIL</a>
-    <button type="button" className="vg-account-secondary" onClick={()=>void share()}>ENVIAR EL ENLACE A MI COMPUTADORA</button>
+  return <AccountFrame title="Juega la versión móvil" subtitle="Esta es la de computadora. En tu celular el atraco es el mismo, con palanca y botones en la pantalla. Tu cuenta y tu partida también son las mismas.">
+    <a className="vg-account-primary vg-touch-link" href="/duck-heist-movil">Jugar en mi celular</a>
+    <button type="button" className="vg-account-secondary" onClick={()=>void share()}>Mandar el enlace a mi computadora</button>
     {status&&<p className="vg-account-message" role="status">{status}</p>}
-    <button type="button" className="vg-account-link" onClick={playAnyway}>Abrir la versión de computadora de todos modos</button>
+    <button type="button" className="vg-account-link" onClick={playAnyway}>Abrir la de computadora de todos modos</button>
   </AccountFrame>;
 }

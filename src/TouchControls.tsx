@@ -1,3 +1,4 @@
+import './cloud/acceso.css';
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from 'react';
 import { touchState } from './game/touchInput';
 import { GameState } from './game/constants';
@@ -227,9 +228,9 @@ export default function TouchControls({ onFullscreen, getEngine }: {
   return <>
     {portrait && <div className="vg-tc-rotate" role="dialog" aria-label="Gira tu celular">
       <div className="vg-tc-rotate-phone" aria-hidden="true" />
-      <b>GIRA TU CELULAR</b>
+      <b>Gira tu celular</b>
       <span>Duck Heist se juega en horizontal.</span>
-      <button type="button" onClick={onFullscreen}>PANTALLA COMPLETA</button>
+      <button type="button" onClick={onFullscreen}>Pantalla completa</button>
     </div>}
     {playing && !portrait && <div className="vg-tc" aria-label="Controles táctiles" onPointerDownCapture={firstTouch}>
       <MoveStick />

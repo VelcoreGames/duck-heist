@@ -50,9 +50,9 @@ export default function Ajustes() {
   </div>;
   else if (cuenta) dentro = <>
     <Fila nombre={cuenta.nombre} nota={cuenta.estado === 'cuenta' ? cuenta.correo : cuenta.estado === 'invitado' ? 'Lo que ganas se queda en este equipo.' : 'Sin conexión: lo que ganas se queda en este equipo.'}>
-      {cuenta.estado === 'cuenta' ? <Boton id="sincronizar" apagado={cuenta.ocupado} onClick={cuenta.sincronizar}>{cuenta.ocupado ? 'Guardando…' : 'Guardar ahora'}</Boton> : null}</Fila>
+      {cuenta.estado !== 'invitado' ? <Boton id="sincronizar" apagado={cuenta.ocupado} onClick={cuenta.sincronizar}>{cuenta.ocupado ? 'Guardando…' : 'Guardar ahora'}</Boton> : null}</Fila>
     <p className="mn-papel mn-nube" role="status">{cuenta.mensaje || (cuenta.estado === 'cuenta' ? 'Tu partida está guardada en la nube.' : 'Con una cuenta sigues tu partida en cualquier equipo.')}</p>
-    <div className="mn-cuenta-botones">{cuenta.estado === 'cuenta' ? <Boton id="salir" tipo="peligro" onClick={cuenta.cerrarSesion}>Cerrar sesión</Boton>
+    <div className="mn-cuenta-botones">{cuenta.estado !== 'invitado' ? <Boton id="salir" tipo="peligro" apagado={cuenta.ocupado || cuenta.estado === 'sin-conexion'} onClick={cuenta.cerrarSesion}>Cerrar sesión</Boton>
       : <><Boton id="crear" className="es-oro" principal onClick={cuenta.crearCuenta}>Crear cuenta</Boton><Boton id="entrar" onClick={cuenta.entrar}>Ya tengo cuenta</Boton></>}
       <span>Duck Heist {GAME_VERSION_LABEL}</span></div></>;
   return <div className={`mn-capa mn-radio${vista === 'controles' ? ' es-controles' : ''}`} data-capa tabIndex={-1}><div className="mn-marco">
