@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { GAME_VERSION_LABEL } from './game/version';
+import AccountFrame from './cloud/AccountFrame';
 
 // /duck-heist es la versión de computadora (teclado y mouse o control). En celulares
 // y tabletas sin puntero fino ofrecemos Duck Heist Móvil (/duck-heist-movil), que es
@@ -29,22 +29,10 @@ export default function TouchNotice({children}:{children:ReactNode}){
   };
   const playAnyway=()=>{try{sessionStorage.setItem(DISMISS_KEY,'1');}catch{/* opcional */}setShow(false);};
 
-  return <main className="vg-account-page">
-    <div className="vg-account-noise" aria-hidden="true" />
-    <div className="vg-account-vault-lines" aria-hidden="true" />
-    <section className="vg-account-card">
-      <a className="vg-account-brand" href="/">
-        <span className="vg-account-duck-mark">DH</span>
-        <div><b>DUCK HEIST</b><small>VELCORE GAMES</small></div>
-      </a>
-      <div className="vg-account-kicker">BANCO DEL PAN · ESTÁS EN UN CELULAR</div>
-      <h1>JUEGA LA VERSIÓN MÓVIL</h1>
-      <p className="vg-account-sub">Esta es la versión para computadora. En tu celular juega Duck Heist Móvil: el mismo atraco, con sticks y botones táctiles. Tu cuenta y tu progreso son los mismos.</p>
-      <a className="vg-account-primary vg-touch-link" href="/duck-heist-movil">JUGAR DUCK HEIST MÓVIL</a>
-      <button type="button" className="vg-account-secondary" onClick={()=>void share()}>ENVIAR EL ENLACE A MI COMPUTADORA</button>
-      {status&&<p className="vg-account-message">{status}</p>}
-      <button type="button" className="vg-account-link" onClick={playAnyway}>Abrir la versión de computadora de todos modos</button>
-      <p className="vg-account-version">BANCO DEL PAN // DUCK HEIST {GAME_VERSION_LABEL}</p>
-    </section>
-  </main>;
+  return <AccountFrame title="JUEGA LA VERSIÓN MÓVIL" subtitle="Esta es la versión para computadora. En tu celular juega Duck Heist Móvil: el mismo atraco, con palanca y botones táctiles. Tu cuenta y tu progreso son los mismos.">
+    <a className="vg-account-primary vg-touch-link" href="/duck-heist-movil">JUGAR DUCK HEIST MÓVIL</a>
+    <button type="button" className="vg-account-secondary" onClick={()=>void share()}>ENVIAR EL ENLACE A MI COMPUTADORA</button>
+    {status&&<p className="vg-account-message" role="status">{status}</p>}
+    <button type="button" className="vg-account-link" onClick={playAnyway}>Abrir la versión de computadora de todos modos</button>
+  </AccountFrame>;
 }

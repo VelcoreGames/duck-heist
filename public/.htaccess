@@ -18,3 +18,5 @@
   AddType application/manifest+json .webmanifest
 </IfModule>
 Options -Indexes
+# Direcciones que no existen: nuestra página, no la del hosting.
+ErrorDocument 404 /404.html

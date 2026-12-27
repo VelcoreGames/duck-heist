@@ -5,7 +5,7 @@ import {
   loadCloudConfig,loginEmail,loginUsername,logoutAccount,parseAuthCallback,resendVerification,resolveConflict,
   sendPasswordReset,signUpEmail,syncCurrent,updatePassword,validateEmail,validatePassword,validateSession,validateUsername,
 } from './cloudClient';
-import { GAME_VERSION_LABEL } from '../game/version';
+import AccountFrame from './AccountFrame';
 
 type Mode='login'|'signup'|'recover';
 type Gate='boot'|'auth'|'verify'|'username'|'reset'|'ready'|'offline'|'conflict'|'guest';
@@ -214,10 +214,10 @@ export default function AccountGate({children}:{children:ReactNode}){
   };
 
   if(audit)return <>{children}</>;
-  if(gate==='boot')return <AccountShell title="ABRIENDO LA BÓVEDA" subtitle="Preparando el atraco y sincronizando tu progreso…"><div className="vg-account-loader"><span /></div></AccountShell>;
+  if(gate==='boot')return <AccountFrame title="ABRIENDO LA BÓVEDA" subtitle="Preparando el atraco y sincronizando tu progreso…"><div className="vg-account-loader"><span /></div></AccountFrame>;
 
   if(gate==='auth')return (
-    <AccountShell
+    <AccountFrame
       title={mode==='signup'?'CREA TU CUENTA':mode==='recover'?'RECUPERA TU CUENTA':'IDENTIFÍCATE'}
       subtitle={mode==='signup'?'Primero verificamos tu correo. Después eliges tu nombre de jugador.':mode==='recover'?'Usaremos el correo vinculado a tu cuenta para recuperar el acceso.':'Entra con tu usuario. Tu correo queda vinculado a la cuenta, pero no necesitas escribirlo aquí.'}
     >
@@ -238,22 +238,22 @@ export default function AccountGate({children}:{children:ReactNode}){
       <div className="vg-guest-divider" aria-hidden="true"><span>O</span></div>
       <button type="button" className="vg-account-secondary vg-guest-button" disabled={busy} onClick={playAsGuest}>JUGAR COMO INVITADO</button>
       <p className="vg-account-note">Sin registro. Tu progreso se guarda en este equipo y puedes crear tu cuenta después para llevarlo a la nube.</p>
-    </AccountShell>
+    </AccountFrame>
   );
 
   if(gate==='verify')return (
-    <AccountShell title="VERIFICA TU CORREO" subtitle={<>Enviamos un enlace a <strong>{emailInput}</strong>. Verifica el correo antes de elegir tu usuario.</>}>
+    <AccountFrame title="VERIFICA TU CORREO" subtitle={<>Enviamos un enlace a <strong>{emailInput}</strong>. Verifica el correo antes de elegir tu usuario.</>}>
       <div className="vg-verify-mark" aria-hidden="true">✉</div>
       <p className="vg-account-note vg-verify-help">Abre el enlace del correo. Al volver a esta pestaña lo comprobaré automáticamente; también puedes usar el botón.</p>
       <button className="vg-account-primary" disabled={busy} onClick={()=>void checkVerification()}>{busy?'COMPROBANDO…':'YA VERIFIQUÉ MI CORREO'}</button>
       <button className="vg-account-secondary" disabled={busy||resendWait>0} onClick={()=>void resend()}>{resendWait>0?`REENVIAR EN ${resendWait}s`:'REENVIAR CORREO'}</button>
       <button className="vg-account-link" onClick={()=>{setGate('auth');setMode('login');setMessage('');}}>USAR OTRO CORREO</button>
       {message&&<p className="vg-account-message">{message}</p>}
-    </AccountShell>
+    </AccountFrame>
   );
 
   if(gate==='username')return (
-    <AccountShell title="ELIGE TU USUARIO" subtitle="Tu correo ya está verificado. Este nombre será tu identidad visible en Velcore Games.">
+    <AccountFrame title="ELIGE TU USUARIO" subtitle="Tu correo ya está verificado. Este nombre será tu identidad visible en Velcore Games.">
       <div className="vg-verified-email"><span>✓ CORREO VERIFICADO</span><strong>{session?.email}</strong></div>
       <form className="vg-account-form" onSubmit={submitUsername}>
         <label>NOMBRE DE USUARIO<input name="username" autoComplete="username" maxLength={20} placeholder="PatoLadron" value={usernameInput} onChange={e=>{setUsernameInput(e.target.value);setSuggestions([]);}} required /></label>
@@ -262,27 +262,27 @@ export default function AccountGate({children}:{children:ReactNode}){
       </form>
       <p className="vg-account-note">Los usuarios son únicos. Si el nombre está ocupado te propondré alternativas con número.</p>
       {message&&<p className="vg-account-message">{message}</p>}
-    </AccountShell>
+    </AccountFrame>
   );
 
   if(gate==='reset')return (
-    <AccountShell title="NUEVA CONTRASEÑA" subtitle="El enlace de recuperación ya fue validado. Elige una contraseña nueva.">
+    <AccountFrame title="NUEVA CONTRASEÑA" subtitle="El enlace de recuperación ya fue validado. Elige una contraseña nueva.">
       <form className="vg-account-form" onSubmit={submitReset}>
         <PasswordField value={passwordInput} onChange={setPasswordInput} show={showPassword} onToggle={()=>setShowPassword(v=>!v)} autoComplete="new-password" label="NUEVA CONTRASEÑA" />
         <button className="vg-account-primary" disabled={busy}>{busy?'ACTUALIZANDO…':'GUARDAR NUEVA CONTRASEÑA'}</button>
       </form>
       {message&&<p className="vg-account-message">{message}</p>}
-    </AccountShell>
+    </AccountFrame>
   );
 
   if(gate==='conflict'&&conflict)return (
-    <AccountShell title="DOS VERSIONES DEL ATRACO" subtitle="Hay progreso distinto en este equipo y en la nube. No sobrescribiré nada sin que elijas.">
+    <AccountFrame title="DOS VERSIONES DEL ATRACO" subtitle="Hay progreso distinto en este equipo y en la nube. No sobrescribiré nada sin que elijas.">
       <div className="vg-conflict-grid">
         <button disabled={busy} onClick={()=>void choose('remote')}><strong>USAR NUBE</strong><span>Recomendado al cambiar de PC.</span><small>{conflict.remoteUpdatedAt?new Date(conflict.remoteUpdatedAt).toLocaleString():'Guardado remoto'}</small></button>
         <button disabled={busy} onClick={()=>void choose('local')}><strong>USAR ESTE EQUIPO</strong><span>Reemplaza la nube con esta copia.</span><small>{conflict.local.savedAt?new Date(conflict.local.savedAt).toLocaleString():'Guardado local'}</small></button>
       </div>
       {message&&<p className="vg-account-message">{message}</p>}
-    </AccountShell>
+    </AccountFrame>
   );
 
   return <>
@@ -315,20 +315,4 @@ export default function AccountGate({children}:{children:ReactNode}){
 
 function PasswordField({value,onChange,show,onToggle,autoComplete,label='CONTRASEÑA'}:{value:string;onChange:(v:string)=>void;show:boolean;onToggle:()=>void;autoComplete:string;label?:string}){
   return <label>{label}<span className="vg-password-field"><input name="password" type={show?'text':'password'} autoComplete={autoComplete} minLength={10} maxLength={128} value={value} onChange={e=>onChange(e.target.value)} required /><button type="button" className="vg-password-toggle" onClick={onToggle} aria-label={show?'Ocultar contraseña':'Ver contraseña'}>{show?'OCULTAR':'VER'}</button></span></label>;
-}
-function AccountShell({title,subtitle,children}:{title:string;subtitle:ReactNode;children:ReactNode}){
-  return <main className="vg-account-page">
-    <div className="vg-account-noise" aria-hidden="true" />
-    <div className="vg-account-vault-lines" aria-hidden="true" />
-    <section className="vg-account-card">
-      <a className="vg-account-brand" href="/">
-        <span className="vg-account-duck-mark">DH</span>
-        <div><b>DUCK HEIST</b><small>VELCORE GAMES</small></div>
-      </a>
-      <div className="vg-account-kicker">BANCO DEL PAN · CUENTA EN LA NUBE</div>
-      <h1>{title}</h1><p className="vg-account-sub">{subtitle}</p>
-      {children}
-      <p className="vg-account-version">BANCO DEL PAN // DUCK HEIST {GAME_VERSION_LABEL}</p>
-    </section>
-  </main>;
 }
