@@ -35,7 +35,7 @@ export default function Mapa() {
   const W = Math.min(ancho, amplio ? 1280 : 920) - (amplio ? 474 : 312), ayuda = amplio || filas < 6;
   const H = Math.min(alto, amplio ? 800 : 500) - (amplio ? 190 : 50 + Math.max(44, 44 / u) + (ayuda ? 32 : 0));
   // Cada celda es el botón completo, así que aunque el piso sea grande se puede tocar.
-  const cw = Math.max(amplio ? 96 : 62, Math.min(amplio ? 150 : 104, W / cols)), ch = Math.max(46, Math.min(amplio ? 124 : 92, H / filas));
+  const cw = Math.max(amplio ? 96 : 62, Math.min(amplio ? 150 : 104, W / cols)), ch = Math.max(46, amplio ? 0 : 44 / u, Math.min(amplio ? 124 : 92, H / filas));
   const elegido = cuartos.some(c => c.id === e.mapView.selected) ? e.mapView.selected : e.currentKey, sala = e.map.rooms.get(elegido)!;
   const camino = knownPath(e, elegido), tramos = useMemo(() => new Set(camino.slice(1).map((id, i) => [id, camino[i]].sort().join('|'))), [camino.join()]);
   const jefe = cuartos.find(c => c.r.type === RoomType.BOSS), limpias = cuartos.filter(c => c.r.visited && c.r.cleared).length, gps = getBuild(e.player).gps;

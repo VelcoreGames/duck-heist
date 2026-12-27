@@ -7,7 +7,7 @@ import { createEngine,startGame,updateEngine,cycleWeapon,selectSwapSlot,confirmS
 import { setAudioTestMode,setVolumes } from './audio';
 import type { GameEngine, RoomContent } from './types';
 import { RoomType,DIR_VECTORS,OPPOSITE,UI_BASE_WIDTH,CANVAS_HEIGHT,HEIST_INTRO_FRAMES,HEIST_INTRO_SKIP_AFTER,OBSTACLES,OBSTACLE_BASE,FLOOR_PROP_NAMES,OBSTACLES_PER_FLOOR,ART_SCALE,ART_PIXEL,FLOOR_THEMES,type Dir } from './constants';
-import { visibleRoomKeys,knownPath,toggleFloorMap,openFloorMap,closeFloorMap,applyMapItemEffects,mapNodeLayout,mapHit,roomStatus,focusMapDestination } from './floorMap';
+import { visibleRoomKeys,knownPath,toggleFloorMap,openFloorMap,closeFloorMap,applyMapItemEffects,roomStatus,focusMapDestination } from './floorMap';
 import { EXPANSION_ITEMS } from './expansion';
 import { eligiblePassives,diverseRewards } from './loot';
 import { deadzone } from './gamepad';
@@ -17,9 +17,9 @@ import { beginControlCapture, requestControlReset, cancelControlReset, resetCont
 import { endlessRoundKind, rewardRounds, endlessScale, endlessOverdrive, endlessHazardTiming, endlessStage } from './endless';
 import { bossVisualIdentityKey, drawBoss, drawDuckSkin, drawPoliciaPato, drawPoliciaRapido, drawPoliciaEscopeta, drawPoliciaAntidisturbios, drawDronPolicial, drawGuardGoose, drawSecurityPigeon, drawToasterTurret, drawRollingBagel, drawEvilCroissant, drawBankerChicken, drawChest, drawDoor, drawObstacle, drawShopPigeon, drawPedestal, drawParticle, drawProjectile, drawCoin, drawBankKey, drawCrumbCluster } from './sprites';
 import { SPECIAL_ENEMIES, drawTacticalEnemy } from './tacticalSprites';
-import { coverVisibleCanvasRect,mainMenuRect,mainMenuHit,pauseRect,settingsRect,settingsMinusRect,settingsPlusRect,settingsActionRect,endActionRect,BACK_BUTTON,PRIMARY_BUTTON,inside } from './layout';
+import { coverVisibleCanvasRect } from './layout';
+import { pantallaDe } from '../menus/estado';
 import { drawVaultScene } from './titleScene';
-import { drawMenuBackdrop, drawMenuHeader, drawMenuCard, drawMouseButton } from './ui';
 import { drawRoomAtmosphere, drawRichTile } from './roomArt';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleCoverRect, obstacleOccludes, obstacleMaxHp, obstacleValue, obstacleFloorTier, OBSTACLE_DURABILITY, specialSolidRects, pedestalHitbox, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { bankKeyDropChance, specialRoomKeyCost, tryUnlockSpecialRoom } from './keyAccess';
@@ -34,13 +34,11 @@ export function runSelfChecks():CheckReport {
     assert(ART_SCALE===6,'ART_SCALE debe permanecer en 6 (medio píxel para el pato y personajes)');
     assert(Math.abs(ART_PIXEL-1/6)<1e-9,'cada microdetalle debe equivaler a 1/6 de píxel lógico');
   });
-  check('Hit-test del menú coincide con layout ancho y compacto',()=>{
-    for(const wide of [false,true]){
-      for(let i=0;i<8;i++){
-        const box=mainMenuRect(i,wide);
-        assert(mainMenuHit(box.x+box.w/2,box.y+box.h/2,wide)===i,`menú ${i} no responde en layout ${wide?'ancho':'compacto'}`);
-      }
-    }
+  check('Cada menú del juego tiene su pantalla y el atraco ninguna',()=>{
+    const e=createEngine(document.createElement('canvas'),document.createElement('canvas').getContext('2d')!,null);e.testing=true;
+    const S=GameState,menus=[S.MENU,S.DIFFICULTY,S.DAILY_BRIEF,S.UPGRADES,S.WARDROBE,S.COLLECTION,S.CAREER,S.SETTINGS,S.CONTROLS,S.HOW_TO_PLAY,S.PAUSED,S.RUN_INFO,S.MAP,S.ENDLESS_REWARD,S.ENDLESS_RESUME,S.GAME_OVER,S.VICTORY];
+    for(const st of menus){e.state=st;assert(pantallaDe(e),`${st} se quedó sin pantalla`);}
+    for(const st of [S.PLAYING,S.HEIST_INTRO,S.FLOOR_INTRO,S.BOSS_INTRO,S.FLOOR_CLEAR]){e.state=st;assert(!pantallaDe(e),`${st} tapa el juego con un menú`);}
   });
   check('Todas las variantes de suelo y pared renderizan sin referencias inválidas',()=>{
     const tileCanvas=document.createElement('canvas');
@@ -133,38 +131,11 @@ export function runSelfChecks():CheckReport {
         assert(CANVAS_HEIGHT*scale<=safe.h+.001,'alto legacy recortado');
       }
     });
-    check('Menús principales tienen hitboxes ordenados, visibles y sin solaparse',()=>{
-      const within=(r:{x:number;y:number;w:number;h:number})=>r.x>=0&&r.y>=0&&r.w>0&&r.h>0&&r.x+r.w<=UI_BASE_WIDTH&&r.y+r.h<=CANVAS_HEIGHT;
-      const overlap=(a:{x:number;y:number;w:number;h:number},b:{x:number;y:number;w:number;h:number})=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
-      const menu=Array.from({length:8},(_,i)=>mainMenuRect(i,false));
-      assert(menu.every(within),'opción de menú fuera del canvas');
-      for(let i=0;i<menu.length;i++){
-        assert(mainMenuHit(menu[i].x+menu[i].w/2,menu[i].y+menu[i].h/2,false)===i,'hitbox principal no coincide con su tarjeta');
-        for(let j=i+1;j<menu.length;j++)assert(!overlap(menu[i],menu[j]),'opciones principales solapadas');
-      }
-      const pause=Array.from({length:7},(_,i)=>pauseRect(i));
-      assert(pause.every(within),'opción de pausa fuera del canvas');
-      assert(pause[0].w>pause[1].w,'reanudar no ocupa la fila principal');
-      for(let i=0;i<pause.length;i++)for(let j=i+1;j<pause.length;j++)assert(!overlap(pause[i],pause[j]),'opciones de pausa solapadas');
-      assert(within(BACK_BUTTON)&&within(PRIMARY_BUTTON),'acciones inferiores fuera del canvas');
-    });
-    check('Ajustes mantienen controles dentro de cada fila y grupos completos',()=>{
+    check('Los ajustes del juego siguen completos y en sus grupos',()=>{
       assert(SETTING_ROWS.length===12,'cantidad de ajustes inesperada');
       assert(SETTING_ROWS.slice(0,4).every(r=>r.group==='AUDIO'),'audio dejó de estar agrupado');
       assert(SETTING_ROWS[6].group==='VIDEO'&&SETTING_ROWS[7].group==='VIDEO','video dejó de estar agrupado');
       assert(SETTING_ROWS[11].key==='controls','controles ya no cierra la columna de sistema');
-      for(let i=0;i<SETTING_ROWS.length;i++){
-        const row=settingsRect(i);
-        assert(row.x>=0&&row.y>=0&&row.x+row.w<=UI_BASE_WIDTH&&row.y+row.h<=CANVAS_HEIGHT,'fila de ajustes fuera del canvas');
-        if(['vol','shake','brightness'].includes(SETTING_ROWS[i].kind)){
-          for(const control of [settingsMinusRect(i),settingsPlusRect(i)])assert(inside(control.x+1,control.y+1,row)&&inside(control.x+control.w-1,control.y+control.h-1,row),'stepper fuera de su fila');
-        }else{
-          const action=settingsActionRect(i);
-          assert(inside(action.x+1,action.y+1,row)&&inside(action.x+action.w-1,action.y+action.h-1,row),'acción fuera de su fila');
-        }
-      }
-      const a=endActionRect(0),b=endActionRect(1);
-      assert(a.y===b.y&&a.x+a.w<b.x,'acciones finales no quedaron en una fila limpia');
     });
     check('El cursor actualiza la dirección de apuntado sin disparar',()=>{
       const e=setup();
@@ -217,16 +188,6 @@ export function runSelfChecks():CheckReport {
       drawBankKey(a,386,175,180,14,false);
       for(const type of ['pistol_round','buckshot_player','enemy_bullet','pistol','buckshot','drone_shot','coin_proj','toast','dough_ball'])drawProjectile(a,320,180,type,180);
       for(const type of ['hit','spark','smoke','crumb','coin','feather'])drawParticle(a,360,180,type,.7,'#e6c56f');
-    });
-    check('Sistema visual Duck Heist renderiza componentes base sin excepción',()=>{
-      const uiCanvas=document.createElement('canvas');uiCanvas.width=480;uiCanvas.height=352;
-      const uiCtx=uiCanvas.getContext('2d')!;
-      for(const [accent,i] of [['#e6c56f',0],['#79b9d2',1],['#d85d58',2],['#78c99a',3]] as const){
-        drawMenuBackdrop(uiCtx,120+i*13,.92,accent);
-        drawMenuHeader(uiCtx,'DUCK HEIST','Prueba de jerarquía visual.',120+i*13,accent,'VAULT OPS');
-        drawMenuCard(uiCtx,36,82,408,72,i===1,accent,'rgba(8,20,26,.96)');
-        drawMouseButton(uiCtx,'ACCIÓN',168,178,144,30,i===2,accent,i===2,false);
-      }
     });
     check('Atmósferas de los seis sectores renderizan sin filtros costosos',()=>{
       const art=document.createElement('canvas');art.width=480;art.height=352;
@@ -596,8 +557,8 @@ export function runSelfChecks():CheckReport {
       e.map.rooms.get(e.map.bossKey)!.revealed=true;assert(knownPath(e,e.map.bossKey).length===0,'ruta atravesó información desconocida');
     });
     check('Seleccionar sala no transporta al pato',()=>{
-      const e=mapFixture();openFloorMap(e);const n=mapNodeLayout(e).find(n=>n.id==='-1,0')!,x=e.player.x;
-      mapHit(e,n.x,n.y);assert(e.currentKey==='0,0'&&e.player.x===x&&e.mapView.selected==='-1,0','se transportó');
+      const e=mapFixture();openFloorMap(e);const x=e.player.x;
+      e.mapView.selected='-1,0';tick(e,20);assert(e.currentKey==='0,0'&&e.player.x===x&&e.mapView.selected==='-1,0','se transportó');
     });
     check('Plano, soplón y mapa manchado revelan información limitada',()=>{
       const e=mapFixture();e.player.items=['bank_blueprint'];applyMapItemEffects(e);assert(visibleRoomKeys(e).has('2,0'),'plano sin efecto');

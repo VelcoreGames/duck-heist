@@ -134,33 +134,6 @@ export function drawPanel(
   ctx.restore();
 }
 
-export interface MenuButton {
-  label: string;
-  hint?: string;
-  disabled?: boolean;
-  color?: string;
-}
-
-/** Lista de botones con marco, selección animada y flechas */
-export function drawButtons(
-  ctx: Ctx, buttons: MenuButton[], selected: number,
-  cx: number, top: number, frame: number, width = 170, height = 24, gap = 6,
-) {
-  for (let i = 0; i < buttons.length; i++) {
-    const b = buttons[i];
-    const y = top + i * (height + gap);
-    const on = i === selected;
-    const x = cx - width / 2;
-    const col = b.disabled ? '#6e6696' : (b.color ?? MENU_THEME.gold);
-    const lift = on ? Math.round(Math.sin(frame * .15)) - 1 : 0;
-    cartoonBox(ctx, x, y + lift, width, height, Math.min(10, height / 2), on ? col : '#342a57', on ? 4 : 3);
-    const textCol = b.disabled ? '#8f88b3' : on ? UI_INK : MENU_THEME.paper;
-    titleText(ctx, b.label, cx, y + lift + height / 2 + height * .28, on ? 11 : 10, textCol, 'center', !on);
-    if (on) text(ctx, '★', x + 12, y + lift + height / 2 + 4, 8, UI_INK, 'center', true);
-    if (b.hint) text(ctx, b.hint, x + width - 12, y + lift + height / 2 + 4, 8, on ? UI_INK : MENU_THEME.muted, 'right');
-  }
-}
-
 /** Barra de valor (volumen, vibración...) */
 export function drawBar(ctx: Ctx, x: number, y: number, w: number, value: number, color = '#ffd45e') {
   const v=Math.max(0,Math.min(1,value));
@@ -256,21 +229,6 @@ export function drawMenuCard(
   ctx.restore();
 }
 
-/** Opción principal pensada para hover + clic. Sin numeración decorativa. */
-export function drawMenuChoice(
-  ctx:Ctx,_index:number,label:string,description:string,
-  x:number,y:number,w:number,h:number,selected:boolean,frame:number,
-  accent=MENU_THEME.gold,
-) {
-  drawMenuCard(ctx,x,y,w,h,selected,accent,selected?'rgba(36,39,29,.96)':'rgba(11,25,31,.93)');
-  text(ctx,label,x+13,y+13,7.5,selected?'#fff3c4':MENU_THEME.text,'left',true,false);
-  if(description) text(ctx,description,x+13,y+h-5,4.6,selected?'#c9b978':MENU_THEME.muted,'left',false,false);
-  if(selected){
-    const sx=x+w-13+Math.sin(frame*.12)*1.2;
-    text(ctx,'›',sx,y+h/2+4,12,accent,'center',true,false);
-  }
-}
-
 export function drawMouseButton(ctx:Ctx,label:string,x:number,y:number,w:number,h:number,hover=false,accent=MENU_THEME.gold,danger=false,disabled=false){
   const col=disabled?'#6e6696':danger?MENU_THEME.red:accent;
   ctx.save();
@@ -298,16 +256,6 @@ export function drawSectionLabel(ctx:Ctx,label:string,x:number,y:number,accent=M
   ctx.fillStyle=UI_INK;softPanelPath(ctx,x-1,y-9,w+2,13,6);ctx.fill();
   ctx.fillStyle=accent;softPanelPath(ctx,x,y-8,w,11,5);ctx.fill();
   text(ctx,label,x+7,y,5.0,UI_INK,'left',true,false);
-  ctx.restore();
-}
-
-/** Chip de control para teclas/botones. */
-export function drawKeyChip(ctx:Ctx,key:string,x:number,y:number,w=34,active=true) {
-  ctx.save();
-  ctx.fillStyle=UI_INK;softPanelPath(ctx,x-1,y-1,w+2,16,4);ctx.fill();
-  ctx.fillStyle=active?'#c9b8f0':'#5a4f88';softPanelPath(ctx,x,y+1,w,14,3);ctx.fill();
-  ctx.fillStyle=active?'#fff6ea':'#7a6fae';softPanelPath(ctx,x,y,w,12,3);ctx.fill();
-  text(ctx,key,x+w/2,y+9,5.6,active?UI_INK:'#d8d0f0','center',true,false);
   ctx.restore();
 }
 

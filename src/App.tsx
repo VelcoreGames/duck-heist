@@ -112,6 +112,13 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     if(new URLSearchParams(window.location.search).get('auditoria')==='1'){
       engine.testing=true;
       (window as Window & {duckHeistEngine?:GameEngine}).duckHeistEngine=engine;
+      // &menus=1 abre además cada pantalla en seis tamaños (src/menus/revision.tsx).
+      if(new URLSearchParams(window.location.search).get('menus')==='1')void import('./menus/revision').then(m=>m.revisarMenus()).then(r=>{
+        const w=window as Window & {duckHeistAudit?:CheckReport;duckHeistMenus?:Pick<CheckReport,'passed'|'failures'>};
+        if(w.duckHeistMenus)return;
+        if(w.duckHeistAudit){w.duckHeistAudit={...w.duckHeistAudit,passed:w.duckHeistAudit.passed+r.passed,failures:[...w.duckHeistAudit.failures,...r.failures]};setAudit(w.duckHeistAudit);}
+        w.duckHeistMenus=r;
+      });
     }
     engineRef.current = engine;
     engine.onStateChange = () => {
@@ -328,8 +335,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     let last = performance.now();
     const step = 1000 / 60;
     let accumulator=0;
-    let perfElapsed=0,perfFrames=0,upgradeStableWindows=0;
-    let renderScaleCooldownUntil=0;
+    let perfElapsed=0,perfFrames=0;
     let lastUiScale = engine.settings.uiScale;
     let lastBrightness=-1;
     let lastContrast=engine.settings.highContrast;
@@ -359,7 +365,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       // del canvas durante una partida, porque esa reasignación provoca tirones
       // visibles y resetea el contexto 2D.
       void average; void ts;
-      upgradeStableWindows=0;
     };
     const padAction=(action:PadAction)=>{
       if(engine.state===GameState.HEIST_INTRO){
