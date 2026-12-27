@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Velcore Games | Estudio de videojuegos · Duck Heist</title>
-<meta name="description" content="Velcore Games es el estudio de videojuegos de Velcore. Juega Duck Heist: El Banco del Pan, un roguelite de acción en tu navegador, y conoce nuestros próximos proyectos.">
+<meta name="description" content="Velcore Games es el estudio de videojuegos de Velcore. Juega Duck Heist: El Banco del Pan, un roguelite de acción en tu navegador, y Me Debes Una, un juego de cartas para tu pareja o tus amigos.">
 <link rel="canonical" href="https://velcoregames.com/">
 <meta name="theme-color" content="#050507">
 <meta property="og:type" content="website">
@@ -26,7 +26,8 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"Organization","@id":"https://velcoregames.com/#org","name":"Velcore Games","url":"https://velcoregames.com/","logo":"https://velcoregames.com/media/velcore-simbolo.webp","image":"https://velcoregames.com/media/og-velcoregames-v3.jpg","description":"Estudio de videojuegos de Velcore. Juegos para navegador hechos en Guadalajara, México.","email":"contacto@velcore.com.mx","parentOrganization":{"@type":"Organization","name":"Velcore","url":"https://velcore.com.mx/"},"address":{"@type":"PostalAddress","addressLocality":"Guadalajara","addressRegion":"Jalisco","addressCountry":"MX"}},
-{"@type":"VideoGame","name":"Duck Heist: El Banco del Pan","url":"https://velcoregames.com/duck-heist","image":"https://velcoregames.com/media/dh-combate-v8.webp","description":"Roguelite de acción: entra al Banco del Pan, arma tu build y roba los seis pisos antes de que la seguridad te cierre el paso.","genre":["Roguelite","Acción"],"gamePlatform":"Navegador web","playMode":"SinglePlayer","inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}}
+{"@type":"VideoGame","name":"Duck Heist: El Banco del Pan","url":"https://velcoregames.com/duck-heist","image":"https://velcoregames.com/media/dh-combate-v8.webp","description":"Roguelite de acción: entra al Banco del Pan, arma tu build y roba los seis pisos antes de que la seguridad te cierre el paso.","genre":["Roguelite","Acción"],"gamePlatform":"Navegador web","playMode":"SinglePlayer","inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}},
+{"@type":"VideoGame","name":"Me Debes Una","url":"https://velcoregames.com/me-debes-una/","image":"https://velcoregames.com/me-debes-una/enlace-v1.jpg","description":"Cartas para pedir favores, planes y retos en la vida real, en pareja o con amigos.","genre":["Juego de cartas","Juego social"],"gamePlatform":["Navegador web","Android"],"playMode":"MultiPlayer","numberOfPlayers":{"@type":"QuantitativeValue","minValue":2,"maxValue":10},"inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}}
 ]}
 </script>
 <script>
@@ -179,7 +180,7 @@ h2{font-size:clamp(2rem,3.9vw,3.45rem);line-height:1.06;letter-spacing:-.035em;f
 .hero-facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:16px clamp(24px,3.5vw,44px);margin-top:48px;padding-top:26px;border-top:1px solid var(--line)}
 .hero-facts dt{font:500 .68rem/1 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:9px}
 .hero-facts dd{font:600 .98rem/1.35 var(--font-display);letter-spacing:-.01em}
-.hero-facts .on{display:inline-flex;align-items:center;gap:8px}
+.hero-facts .on{display:flex;align-items:center;gap:8px}
 .hero-facts .on::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--live);box-shadow:0 0 10px var(--live)}
 
 /* Pantalla de arcade */
@@ -280,6 +281,18 @@ h2{font-size:clamp(2rem,3.9vw,3.45rem);line-height:1.06;letter-spacing:-.035em;f
 .phone .pad{position:absolute;bottom:9%;width:22%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:rgba(255,255,255,.06)}
 .phone .pad.l{left:10%}
 .phone .pad.r{right:10%;border-color:rgba(217,70,239,.8)}
+/* Arte de Me Debes Una: las cartas reales del juego en abanico */
+.art-mdu{background:radial-gradient(60% 90% at 50% 100%,rgba(139,92,246,.42),transparent 70%),#241631}
+.mdu-fan{position:absolute;left:50%;top:17%;width:24%;aspect-ratio:2/3;translate:-50% 0}
+.mdu-fan img{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 150%;rotate:calc(var(--i) * 13deg);transition:rotate .6s var(--ease),translate .6s var(--ease)}
+.mdu-fan img:nth-child(1){--i:-2}
+.mdu-fan img:nth-child(2){--i:2}
+.mdu-fan img:nth-child(3){--i:-1}
+.mdu-fan img:nth-child(4){--i:1}
+.mdu-fan img:nth-child(5){--i:0}
+.game-card:hover .mdu-fan img{rotate:calc(var(--i) * 16deg);translate:0 -6px}
+.only-phone{display:none}
+@media (hover:none) and (pointer:coarse){.only-phone{display:inline-flex}}
 /* Arte de ECA */
 .art-eca{display:grid;place-items:center;background:radial-gradient(60% 80% at 50% 50%,rgba(0,168,255,.22),transparent 70%),#06070d}
 .art-eca::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 1px,transparent 1px 4px);animation:scan 6s linear infinite}
@@ -290,7 +303,11 @@ h2{font-size:clamp(2rem,3.9vw,3.45rem);line-height:1.06;letter-spacing:-.035em;f
 .eca-bars i:nth-child(1){width:72%}
 .eca-bars i:nth-child(2){width:48%;background:rgba(255,255,255,.08)}
 .eca-tag{position:absolute;right:16px;bottom:14px;font:600 .62rem/1 var(--font-mono);letter-spacing:.2em;color:#ff7a90;border:1px solid rgba(255,122,144,.5);padding:6px 8px;border-radius:4px;rotate:-4deg}
-@media (max-width:900px){.games{grid-template-columns:1fr}.game-card.feature{grid-row:auto}.game-card.feature .game-art{aspect-ratio:16/9;flex:none;min-height:0}}
+/* Tarjeta a lo ancho, para lo que viene después */
+.game-card.strip{grid-column:1/-1;flex-direction:row}
+.game-card.strip .game-art{aspect-ratio:auto;flex:0 0 42%;min-height:240px}
+.game-card.strip .game-body{flex:1;align-content:center}
+@media (max-width:900px){.games{grid-template-columns:1fr}.game-card.feature{grid-row:auto}.game-card.feature .game-art{aspect-ratio:16/9;flex:none;min-height:0}.game-card.strip{flex-direction:column}.game-card.strip .game-art{aspect-ratio:16/8;flex:none;min-height:0}}
 
 /* 02 Duck Heist */
 .dh-head{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:28px clamp(36px,6vw,96px);align-items:end;margin-bottom:clamp(40px,5vw,64px)}
@@ -563,7 +580,7 @@ dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(
         <a class="btn btn-ghost btn-lg" href="#juegos"><span lang="es">Ver los juegos</span><span lang="en">See our games</span><svg class="ic ic-down"><use href="#i-down"/></svg></a>
       </div>
       <dl class="hero-facts">
-        <div><dt><span lang="es">Jugable ahora</span><span lang="en">Playable now</span></dt><dd class="on">Duck Heist</dd></div>
+        <div><dt><span lang="es">Jugable ahora</span><span lang="en">Playable now</span></dt><dd class="on">Duck Heist</dd><dd class="on">Me Debes Una</dd></div>
         <div><dt><span lang="es">Plataforma</span><span lang="en">Platform</span></dt><dd><span lang="es">PC · Celular</span><span lang="en">PC · Phone</span></dd></div>
         <div><dt><span lang="es">En desarrollo</span><span lang="en">In development</span></dt><dd><span lang="es">1 proyecto</span><span lang="en">1 project</span></dd></div>
       </dl>
@@ -662,13 +679,33 @@ dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(
         </div>
       </a>
 
-      <a class="game-card" href="https://velcoregames.com/eca">
+      <article class="game-card" id="me-debes-una">
+        <div class="game-art art-mdu">
+          <div class="mdu-fan" aria-hidden="true"><img src="media/mdu-carta-29.webp" width="360" height="540" loading="lazy" alt=""><img src="media/mdu-carta-139.webp" width="360" height="540" loading="lazy" alt=""><img src="media/mdu-carta-73.webp" width="360" height="540" loading="lazy" alt=""><img src="media/mdu-carta-81.webp" width="360" height="540" loading="lazy" alt=""><img src="media/mdu-carta-1.webp" width="360" height="540" loading="lazy" alt=""></div>
+          <span class="status is-live"><span lang="es">Nuevo</span><span lang="en">New</span></span>
+          <span class="game-n">03</span>
+        </div>
+        <div class="game-body">
+          <p class="game-sub"><span lang="es">Juego de cartas · 2 a 10 personas</span><span lang="en">Card game · 2 to 10 people</span></p>
+          <h3>Me Debes Una</h3>
+          <p><span lang="es">Cartas para pedir favores, planes y retos en la vida real. En pareja o con amigos: crea una sala, pasa el código y a jugar, sin correo.</span><span lang="en">Cards for favors, plans and dares in real life. As a couple or with friends: open a room, share the code and play, no email needed. In Spanish.</span></p>
+          <div class="game-foot">
+            <span class="plat"><svg class="ic"><use href="#i-phone"/></svg><span lang="es">Navegador · Android</span><span lang="en">Browser · Android</span></span>
+            <div class="feature-actions">
+              <a class="btn btn-ghost btn-sm only-phone" href="https://velcoregames.com/me-debes-una/?instalar"><span lang="es">Instalar</span><span lang="en">Install</span></a>
+              <a class="btn btn-primary btn-sm" href="https://velcoregames.com/me-debes-una/"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar ahora</span><span lang="en">Play now</span></a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <a class="game-card strip" href="https://velcoregames.com/eca">
         <div class="game-art art-eca">
           <span class="eca-word" aria-hidden="true">ECA</span>
           <span class="eca-bars" aria-hidden="true"><i></i><i></i></span>
           <span class="eca-tag" aria-hidden="true"><span lang="es">CLASIFICADO</span><span lang="en">CLASSIFIED</span></span>
           <span class="status"><span lang="es">Próximo proyecto</span><span lang="en">Next project</span></span>
-          <span class="game-n">03</span>
+          <span class="game-n">04</span>
         </div>
         <div class="game-body">
           <p class="game-sub"><span lang="es">Próximamente</span><span lang="en">Coming soon</span></p>
@@ -914,7 +951,8 @@ dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(
         <ul class="foot-links">
           <li><a data-game href="https://velcoregames.com/duck-heist"><span class="n">01</span>Duck Heist<svg class="ic"><use href="#i-arrow"/></svg></a></li>
           <li><a href="https://velcoregames.com/duck-heist-movil"><span class="n">02</span><span>Duck Heist <span lang="es">Móvil</span><span lang="en">Mobile</span></span><span class="tag"><span lang="es">Nuevo</span><span lang="en">New</span></span></a></li>
-          <li><a href="https://velcoregames.com/eca"><span class="n">03</span>ECA<span class="tag"><span lang="es">Pronto</span><span lang="en">Soon</span></span></a></li>
+          <li><a href="https://velcoregames.com/me-debes-una/"><span class="n">03</span>Me Debes Una<span class="tag"><span lang="es">Nuevo</span><span lang="en">New</span></span></a></li>
+          <li><a href="https://velcoregames.com/eca"><span class="n">04</span>ECA<span class="tag"><span lang="es">Pronto</span><span lang="en">Soon</span></span></a></li>
         </ul>
       </nav>
       <nav aria-label="Duck Heist">
@@ -960,9 +998,10 @@ dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(
   </div>
   <div class="aviso-body">
     <p lang="en" style="color:var(--ink)">This privacy notice is available in Spanish.</p>
-    <p class="upd">Última actualización: noviembre de 2026</p>
+    <p class="upd">Última actualización: diciembre de 2026</p>
     <p>Velcore Games es la división de videojuegos de Velcore, con operaciones en Guadalajara, Jalisco y Ciudad de México, y es responsable del tratamiento de los datos personales recabados a través de este sitio, de sus juegos y de sus medios de contacto.</p>
     <p>Si creas una cuenta en nuestros juegos, guardamos tu correo electrónico, tu nombre de usuario y el progreso de tus partidas para permitirte iniciar sesión, recuperar tu acceso y continuar en otros equipos. Los juegos también guardan tu progreso en el almacenamiento local de tu navegador.</p>
+    <p>Me Debes Una se juega sin cuenta ni correo. Para que la partida funcione guardamos el nombre que escribas, el código de tu sala y tus jugadas, incluidos los detalles que agregues a las cartas. Las personas de tu sala pueden ver tu nombre y las cartas que lanzas. Las salas terminadas se borran después de unos 30 días.</p>
     <p>Si nos escribes por correo, WhatsApp o redes sociales, usaremos los datos que nos compartas (como nombre, correo o teléfono) para responder tu mensaje y dar seguimiento a tu solicitud.</p>
     <p>Podemos utilizar proveedores tecnológicos necesarios para alojamiento, almacenamiento, autenticación de cuentas y comunicación.</p>
     <p>Este sitio puede utilizar tecnologías necesarias para recordar preferencias como idioma y modo claro u oscuro. Si posteriormente se incorporan tecnologías de analítica, publicidad o seguimiento no esenciales, deberán implementarse los mecanismos de consentimiento correspondientes.</p>
@@ -990,13 +1029,13 @@ dialog.aviso::backdrop{background:rgba(3,4,10,.66);-webkit-backdrop-filter:blur(
   const MSG = {
     es: {
       general: 'Hola, vi el sitio de Velcore Games y me gustaría platicar con ustedes.',
-      feedback: 'Hola, jugué Duck Heist y quiero compartirles un comentario:',
+      feedback: 'Hola, jugué uno de sus juegos y quiero compartirles un comentario:',
       cuenta: 'Hola, necesito ayuda con mi cuenta de Velcore Games. Mi usuario es:',
       prensa: 'Hola, me interesa una colaboración o nota de prensa sobre Velcore Games.'
     },
     en: {
       general: 'Hi, I saw the Velcore Games website and would like to talk with you.',
-      feedback: 'Hi, I played Duck Heist and I’d like to share some feedback:',
+      feedback: 'Hi, I played one of your games and I’d like to share some feedback:',
       cuenta: 'Hi, I need help with my Velcore Games account. My username is:',
       prensa: 'Hi, I’m interested in a collaboration or press piece about Velcore Games.'
     }

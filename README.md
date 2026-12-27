@@ -12,7 +12,7 @@ Este repositorio publica **todo velcoregames.com**: la página de Velcore Games 
 | `velcoregames.com/duck-heist` | El juego Duck Heist | `src/` |
 | `velcoregames.com/duck-heist-movil` | Página "en desarrollo" de Duck Heist Móvil | `src/RouteApp.tsx` |
 | `velcoregames.com/eca` | Página "en desarrollo" de ECA | `src/RouteApp.tsx` |
-| `velcoregames.com/me-debes-una` | El juego de cartas Me Debes Una (todavía sin enlace desde la portada) | `juegos/me-debes-una/` |
+| `velcoregames.com/me-debes-una` | El juego de cartas Me Debes Una (web y APK para Android) | `juegos/me-debes-una/` |
 
 `scripts/build-routes.mjs` arma el resultado: primero genera las rutas del juego y después copia todo `sitio/` a la raíz, de modo que la portada `/` es la página de Velcore Games.
 
@@ -35,7 +35,7 @@ Reglas para editarla (personas e IAs):
 3. **Modo oscuro y claro.** Usa las variables de `:root` (oscuro) y `:root[data-mode="light"]` (claro); no pongas colores fijos sueltos.
 4. **Marca Velcore.** Sora (títulos), Roboto (texto), JetBrains Mono (etiquetas). Azul `#1e3dff` y el degradado `--grad`. El dorado (`--gold`) solo se usa en la sección de Duck Heist.
 5. **Botones de jugar.** Los que llevan `data-game` toman la dirección de `GAME_URL` (al final del archivo). Los de WhatsApp usan `data-wa` con los mensajes de `MSG`.
-6. **Imágenes** en `sitio/media/`, con rutas relativas (`media/archivo.webp`). Las capturas del juego son `dh-*.webp`; si el juego cambia mucho, conviene volver a tomarlas.
+6. **Imágenes** en `sitio/media/`, con rutas relativas (`media/archivo.webp`). Las capturas del juego son `dh-*.webp`; si el juego cambia mucho, conviene volver a tomarlas. Las cartas de Me Debes Una (`mdu-carta-*.webp`) se generan con `juegos/me-debes-una/herramientas/cartas-portada.mjs`.
 7. No inventes datos del juego (modos, enemigos, plataformas) que no existan en `src/`.
 
 ## Rutas del juego

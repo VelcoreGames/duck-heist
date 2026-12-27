@@ -281,6 +281,9 @@ await caso('instalar: Android con APK, iPhone con instrucciones, computadora sin
   const r = await a.request.get(web.origen + await a.getByRole('link', { name: /^Descargar el APK/ }).getAttribute('href')); assert.equal(r.status(), 200); assert.equal((await r.body()).subarray(0, 2).toString(), 'PK');
   await i.goto(DIR); await i.boton('Instalar en mi celular').click(); await i.ver('Agregar a inicio'); await i.foto('46-instalar-iphone', 500); assert.equal(await i.getByRole('link', { name: /APK/ }).count(), 0);
   await c.goto(DIR); await c.ver('Crear una sala'); assert.equal(await c.boton('Instalar en mi celular').count(), 0);
+  // El botón de la portada de Velcore Games llega con ?instalar y abre la ventana de una vez.
+  for (const p of [a, i]) { await p.goto(`${DIR}?instalar`); await p.getByRole('dialog', { name: 'Instalar en mi celular' }).waitFor(); assert.equal(new URL(p.url()).search, ''); }
+  await c.goto(`${DIR}?instalar`); await c.ver('Crear una sala'); assert.equal(await c.getByRole('dialog').count(), 0);
   const m = await (await a.request.get(DIR + 'manifest.webmanifest')).json();
   for (const { src, sizes } of m.icons) { const f = await a.request.get(web.origen + src); assert.equal(f.status(), 200, src); assert.equal((await f.body()).readUInt32BE(16), parseInt(sizes), src); }
 });

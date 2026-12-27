@@ -4,11 +4,12 @@ import { T } from '../textos';
 import { apkPublicado, enlaceApk, type DatosApp } from '../version';
 import { Hoja } from './Hoja';
 
-/** "Instalar en mi celular". No sale en computadora ni dentro de la app. */
+/** "Instalar en mi celular". No sale en computadora ni dentro de la app. Con ?instalar en la dirección se abre sola. */
 export function Instalar() {
   const evento = useInstalacion();
-  const [abierta, setAbierta] = useState(false);
+  const [abierta, setAbierta] = useState(() => new URLSearchParams(location.search).has('instalar'));
   const [apk, setApk] = useState<DatosApp | null>(null);
+  useEffect(() => { if (new URLSearchParams(location.search).has('instalar')) history.replaceState(null, '', location.pathname); }, []);
   useEffect(() => { if (abierta && plataforma === 'android') void apkPublicado().then(setApk); }, [abierta]);
   if (plataforma === 'otra' || yaInstalada()) return null;
   return (
