@@ -18,13 +18,13 @@ const routes=[
     slug:'duck-heist-movil',
     title:'Duck Heist Móvil · Velcore Games',
     description:'Juega Duck Heist en tu celular: el mismo atraco con sticks y botones táctiles, puntería asistida y disparo automático.',
-    image:'/media/og-velcoregames-v3.jpg',
+    image:'/media/og-velcoregames-v4.jpg',
   },
   {
     slug:'eca',
     title:'ECA · Velcore Games',
     description:'El siguiente universo de Velcore Games. Próximamente.',
-    image:'/media/og-velcoregames-v3.jpg',
+    image:'/media/og-velcoregames-v4.jpg',
   },
 ];
 
@@ -73,7 +73,7 @@ for(const route of routes){
 await writeFile(join(dist,'404.html'),withMeta(game,{
   title:'Página no encontrada · Velcore Games',
   description:'Esta dirección no existe. Vuelve a Velcore Games.',
-  url:`${SITE}/`,image:'/media/og-velcoregames-v3.jpg',noindex:true,
+  url:`${SITE}/`,image:'/media/og-velcoregames-v4.jpg',noindex:true,
 }),'utf8');
 
 // Sitio de Velcore Games (página principal de velcoregames.com).

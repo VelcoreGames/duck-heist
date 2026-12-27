@@ -8,15 +8,14 @@ function normalizePath(pathname:string){
   return clean.toLowerCase();
 }
 
-function ComingSoon({title,slug}:{title:string;slug:string}){
+function ComingSoon({title}:{title:string}){
   return (
     <main className="vg-page vg-coming">
-      <a className="vg-back" href="/">← VOLVER A VELCORE GAMES</a>
+      <a className="vg-back" href="/">Volver a Velcore Games</a>
       <section className="vg-coming-card">
-        <div className="vg-kicker">PROYECTO EN DESARROLLO</div>
+        <div className="vg-kicker">PRÓXIMAMENTE</div>
         <h1>{title}</h1>
-        <p>Esta ruta ya está separada del resto de los juegos y lista para recibir su propio build.</p>
-        <code>velcoregames.com/{slug}</code>
+        <p>Es lo siguiente que estamos construyendo en Velcore Games. Por ahora solo podemos decirte cómo se llama.</p>
         <div className="vg-scan" aria-hidden="true" />
       </section>
     </main>
@@ -50,7 +49,7 @@ export default function RouteApp(){
   }
   if(path==='/eca'){
     document.title='ECA · Velcore Games';
-    return <ComingSoon title="ECA" slug="eca" />;
+    return <ComingSoon title="ECA" />;
   }
   if(path==='/'){
     document.title='Velcore Games';

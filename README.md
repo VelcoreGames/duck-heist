@@ -10,7 +10,7 @@ Este repositorio publica **todo velcoregames.com**: la página de Velcore Games 
 |---|---|---|
 | `velcoregames.com/` | Página de Velcore Games (estudio, juegos, contacto) | `sitio/` |
 | `velcoregames.com/duck-heist` | El juego Duck Heist | `src/` |
-| `velcoregames.com/duck-heist-movil` | Página "en desarrollo" de Duck Heist Móvil | `src/RouteApp.tsx` |
+| `velcoregames.com/duck-heist-movil` | Duck Heist Móvil, el mismo juego con controles táctiles | `src/RouteApp.tsx` |
 | `velcoregames.com/eca` | Página "en desarrollo" de ECA | `src/RouteApp.tsx` |
 | `velcoregames.com/me-debes-una` | El juego de cartas Me Debes Una (web y APK para Android) | `juegos/me-debes-una/` |
 
@@ -20,23 +20,30 @@ Este repositorio publica **todo velcoregames.com**: la página de Velcore Games 
 
 ```
 sitio/
-  index.html    Página completa: HTML, CSS y JavaScript en un solo archivo
-  media/        Logos de Velcore, capturas del juego, pato, favicon e imagen para redes
-  robots.txt    Indicaciones para buscadores
-  sitemap.xml   Mapa del sitio para Google
+  index.html      Página completa: HTML, CSS y JavaScript en un solo archivo
+  media/          Logos, cartas, video de partida, favicon e imagen para redes
+  media/pixel/    Arte real del juego (pollito, enemigos, jefes, armas y pisos). Lo genera tools/sitio_sprites.py
+  media/fuentes/  Sora, Roboto y Lilita One (alojadas aquí, sin Google Fonts)
+  robots.txt      Indicaciones para buscadores
+  sitemap.xml     Mapa del sitio para Google
 ```
 
 Es HTML estático: no pasa por Vite ni por Tailwind (`src/index.css` excluye `sitio/` y `dist/` con `@source not`). Cambiar la página no cambia el juego.
 
+Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist (video, edificio de seis pisos que avanza con el scroll, armas, controles y versión móvil), Me Debes Una (sacar cartas), ECA, estudio, contacto y pie.
+
 Reglas para editarla (personas e IAs):
 
 1. **Edita `sitio/index.html` en su lugar.** No lo conviertas a React ni lo mezcles con `src/`.
-2. **Bilingüe ES/EN.** Cada texto visible va en pares: `<span lang="es">Texto</span><span lang="en">Text</span>`. Si agregas texto, agrega las dos versiones.
-3. **Modo oscuro y claro.** Usa las variables de `:root` (oscuro) y `:root[data-mode="light"]` (claro); no pongas colores fijos sueltos.
-4. **Marca Velcore.** Sora (títulos), Roboto (texto), JetBrains Mono (etiquetas). Azul `#1e3dff` y el degradado `--grad`. El dorado (`--gold`) solo se usa en la sección de Duck Heist.
-5. **Botones de jugar.** Los que llevan `data-game` toman la dirección de `GAME_URL` (al final del archivo). Los de WhatsApp usan `data-wa` con los mensajes de `MSG`.
-6. **Imágenes** en `sitio/media/`, con rutas relativas (`media/archivo.webp`). Las capturas del juego son `dh-*.webp`; si el juego cambia mucho, conviene volver a tomarlas. Las cartas de Me Debes Una (`mdu-carta-*.webp`) se generan con `juegos/me-debes-una/herramientas/cartas-portada.mjs`.
-7. No inventes datos del juego (modos, enemigos, plataformas) que no existan en `src/`.
+2. **Bilingüe ES/EN.** Cada texto visible va en pares: `<span lang="es">Texto</span><span lang="en">Text</span>`. Si agregas texto, agrega las dos versiones. Los nombres de armas están en `ARMAS`, dentro del script.
+3. **Modo oscuro y claro.** Usa las variables de `:root` (oscuro) y `:root[data-mode="light"]` (claro).
+4. **Cada juego tiene su mundo de color:** ciruela y dorado pan en Duck Heist, los colores de las cartas y Lilita One en Me Debes Una, negro en ECA, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
+5. **Botones de jugar.** Los que llevan `data-game` toman la dirección de `GAME_URL` (en el script). Los de WhatsApp usan `data-wa` con los mensajes de `MSG`.
+6. **Si cambia el arte del juego**, corre `npx vite --port 5199` y `python3 tools/sitio_sprites.py`, y copia `media/pixel/arte.json` a la constante `ARTE` del script. Las cartas se generan con `juegos/me-debes-una/herramientas/cartas-portada.mjs`.
+7. **Animaciones:** todas pasan por `escena(...)`, que solo trabaja con lo que está en pantalla y respeta "reducir movimiento". No agregues otro `requestAnimationFrame` suelto.
+8. Al reemplazar una imagen o un video, cámbiale el nombre (`-v2`, `-v3`): el CDN guarda los anteriores.
+9. No inventes datos del juego (modos, enemigos, plataformas) que no existan en `src/`.
+10. Velcore trabaja en línea y es global: no lo presentes como agencia de una ciudad.
 
 ## Rutas del juego
 
