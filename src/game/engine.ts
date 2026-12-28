@@ -20,7 +20,7 @@ import {
 import { T } from './i18n';
 import { getBuild, PASSIVE_RULES, ACTIVE_RULES, FOODS } from './itemRules';
 import { compa, delDia, escogido, leeBanda, ponMarca, quienEs, type Quien } from '../banda/banda';
-import { cortaInterferencia, duerme, EMBESTIDA, embiste, esquivePide, libraBalas, libraToques, interferencia, interfiere, pasoInterferencia, sinCorriente } from '../banda/habilidades';
+import { cajasSinFin, comeDelTupper, cortaInterferencia, duerme, EMBESTIDA, embiste, esquivePide, gratis, guardaComida, libraBalas, libraToques, sanaTupper, interferencia, interfiere, pasoInterferencia, sinCorriente } from '../banda/habilidades';
 import { emptyDiscoveries, normalizeProgress, permanentSnapshot, DEFAULT_SETTINGS } from './progress';
 import { DEFAULT_BINDINGS } from './controls';
 import { loadCareer, recordRun, refreshContracts } from './career';
@@ -1107,7 +1107,7 @@ function preferredEndlessRole(engine:GameEngine) {
   return (Object.entries(counts).sort((a,b)=>b[1]-a[1])[0]?.[0] ?? 'offense') as 'offense'|'defense'|'utility';
 }
 
-function makeEndlessRewards(engine:GameEngine):EndlessRewardOption[] {
+export function makeEndlessRewards(engine:GameEngine):EndlessRewardOption[] {
   const round=engine.endless.round,n=((round-1)%10)+1;
   const boosted=engine.endless.nextRewardBoost>0;
   const rare=n>=8||round>=30||engine.endless.perfectStreak>=3||boosted;
@@ -1132,8 +1132,10 @@ function makeEndlessRewards(engine:GameEngine):EndlessRewardOption[] {
     else if(engine.endless.alert<8) result.push({kind:'heal',amount:1,label:'BOTÍN DEL JEFE',description:'Recuperación limitada para el siguiente ciclo.'});
     else result.push({kind:'crumbs',amount:30+engine.endless.alert*4,label:'SUMINISTROS CORTADOS',description:'En Alerta alta ya no hay curación garantizada.'});
   }
-  while(result.length<3) result.push({kind:'crumbs',amount:15+engine.endless.alert*2,label:'MIGAS',description:'Recompensa segura.'});
-  return result.slice(0,3);
+  const cajas=cajasSinFin(engine);
+  if(cajas>result.length)addItem(false);
+  while(result.length<cajas) result.push({kind:'crumbs',amount:15+engine.endless.alert*2,label:'MIGAS',description:'Recompensa segura.'});
+  return result.slice(0,cajas);
 }
 
 function serializeProjectile(p:Projectile){
@@ -1221,7 +1223,7 @@ function restoreSavedPlayer(engine:GameEngine,saved:any){
   const savedWeapons=Array.isArray(savedPlayer.weapons)?savedPlayer.weapons:[];
   engine.player={
     ...basePlayer,
-    ...savedPlayer,quien,
+    ...savedPlayer,quien,tupper:quien==='tupper'?sanaTupper(savedPlayer.tupper):[],manoFina:quien==='ganzua'&&savedPlayer.manoFina!==false,
     weapons:[0,1].map(i=>{
       const id=(savedWeapons[i] as any)?.id;
       return id&&WEAPONS[id]?{...WEAPONS[id]}:null;
@@ -1990,7 +1992,7 @@ function loadNextFloor(engine: GameEngine) {
   engine.run.floorReached = idx + 1;
   // vida restaurada parcialmente entre pisos
   engine.player.hp=Math.min(engine.player.maxHp,engine.player.hp+DIFFICULTIES[engine.difficulty].floorHeal);
-  engine.player.keyPity=0;engine.player.keyDropsFloor=0;engine.player.keyFlash=0;
+  engine.player.keyPity=0;engine.player.keyDropsFloor=0;engine.player.keyFlash=0;engine.player.manoFina=quienEs(engine.player)==='ganzua';
   enterRoom(engine,engine.map.startKey,null);
   engine.floorIntroTimer = 110;
   engine.state = GameState.FLOOR_INTRO;
@@ -2716,6 +2718,10 @@ export function updateEngine(engine: GameEngine) {
     }
     if (d2 < 14) {
       if(!isCurrency&&player.hp>=player.maxHp) {
+        if(guardaComida(engine,p.type)) {
+          content.pickups.splice(i,1);engine.toast=`AL TUPPER · ${FOODS[p.type].name}`;engine.toastTimer=60;
+          discover(engine,'items',p.type);spawn(engine,p.x,p.y,'spark',5,'#7fd0c0');playPickup();continue;
+        }
         if(p.sweepCollect){spawn(engine,p.x,p.y,'spark',4,'#ffb6c4');content.pickups.splice(i,1);}
         continue;
       }
@@ -2733,9 +2739,9 @@ export function updateEngine(engine: GameEngine) {
         engine.toastTimer=65;
         spawn(engine,p.x,p.y,'spark',9,'#e6c56f');
       } else {
-        healPlayer(engine, foodHeal(p.type));
+        come(engine, p.type);
         if(!engine.discovered.items.includes(p.type)) showPickupCard(engine,p.type,false);
-        if (p.type === 'croissant') { player.speedBoost = 360; engine.toast = T.healSpeed; }
+        if (p.type === 'croissant') engine.toast = T.healSpeed;
         else if (p.type === 'baguette') engine.toast = T.heal2;
         else if (p.type === 'torta') engine.toast = T.heal3;
         else if (p.type === 'pan_dorado') engine.toast = T.healFull;
@@ -3003,11 +3009,13 @@ export function updateEngine(engine: GameEngine) {
       if(specialRoomLocked(target)){
         if(nearDoor&&bound(engine,'interact')){
           clearBound(engine,'interact');
+          const libre=gratis(engine);
+          if(libre) {target.keyUnlocked=true;player.manoFina=false;}
           const result=tryUnlockSpecialRoom(target,player);
           player.interactFlash=10;player.keyFlash=18;content.lockFlash=32;
           if(result.ok){
             if(content.keyDoorLocks)content.keyDoorLocks[d]=false;
-            engine.toast=result.cost===2?'CERRADURA MAESTRA ABIERTA · -2 LLAVES':'PUERTA ABIERTA · -1 LLAVE';
+            engine.toast=libre?'ABIERTA CON LA GANZÚA':result.cost===2?'CERRADURA MAESTRA ABIERTA · -2 LLAVES':'PUERTA ABIERTA · -1 LLAVE';
             engine.toastTimer=85;playDoorUnlock();spawn(engine,doorX,doorY,'spark',8,'#e6c56f');
           }else{
             engine.toast=`REQUIERE ${result.cost} ${result.cost===1?'LLAVE BANCARIA':'LLAVES BANCARIAS'}`;
@@ -3250,6 +3258,17 @@ function recordWeapon(engine:GameEngine,id:string) {
 /** Corazones que restaura cada comida */
 function foodHeal(type: string): number {
   return FOODS[type]?.heal ?? 0;
+}
+
+/** Se come esa comida: cura y, si es cuernito, acelera. */
+function come(engine: GameEngine, tipo: string) {
+  healPlayer(engine, foodHeal(tipo));if (tipo === 'croissant') engine.player.speedBoost = 360;
+}
+/** Doña Tupper en un corazón: se come lo primero que guardó. */
+function sacaDelTupper(engine: GameEngine) {
+  const comida = comeDelTupper(engine);if(!comida) return;
+  come(engine, comida);engine.toast=`SE COMIÓ · ${FOODS[comida].name}`;engine.toastTimer=80;
+  spawn(engine,engine.player.x+7,engine.player.y+2,'spark',9,'#ff8f9f');playHeal();
 }
 
 function rollFood() {
@@ -5265,7 +5284,7 @@ export function damagePlayer(engine: GameEngine, dmgMul: number, source:'contact
   let loss = (heavy ? 2 : 1)*(source==='contact' && police?1-b.contactReduction:1);
   if(!p.firstHitUsed) {loss*=1-b.firstHitReduction;p.firstHitUsed=true;}
   if(p.hp<=loss && !p.reviveUsed && random()<b.lethalSave) {
-    p.reviveUsed=true;p.hp=.5;p.iFrames=120;engine.toast='¡HOY NO!';engine.toastTimer=90;getContent(engine).damaged=true;return;
+    p.reviveUsed=true;p.hp=.5;p.iFrames=120;engine.toast='¡HOY NO!';engine.toastTimer=90;getContent(engine).damaged=true;sacaDelTupper(engine);return;
   }
   p.hp = Math.max(0, p.hp - loss);if(p.hp<=0)sueltaArma(engine);
   engine.run.dmgTaken += loss;
@@ -5282,6 +5301,7 @@ export function damagePlayer(engine: GameEngine, dmgMul: number, source:'contact
   engine.shakeIntensity = Math.max(engine.shakeIntensity, heavy ? 3 : 1.6);
   spawn(engine, p.x + 7, p.y + 8, 'feather', 7, '#f9e547');
   playHurt();
+  sacaDelTupper(engine);
 }
 
 // ---------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 // Lo que sabe hacer cada compañero de la banda. El motor pregunta aquí; los dibujos están en pintaBanda.ts.
 import { DASH_COOLDOWN } from '../game/constants';
 import type { Enemy, GameEngine } from '../game/types';
+import { FOODS } from '../game/itemRules';
 import { quienEs } from './banda';
 
 // --- Interferencia (Radio) ---------------------------------------------------------------------
@@ -34,3 +35,27 @@ export const esquivePide = (p: Player) => embiste(p) ? EMBESTIDA.recarga : DASH_
 /** Las balas sí lo alcanzan embistiendo; a los demás, su esquive los cuida de todo. */
 export const libraBalas = (p: Player) => p.dashTimer > 0 && !embiste(p);
 export const libraToques = (p: Player) => p.dashTimer > 0 || embiste(p) && p.dashHasteTimer > 120 - EMBESTIDA.cuadros - RESPIRO;
+
+// --- Para llevar (Doña Tupper) -----------------------------------------------------------------
+export const CABEN = 3;
+export const traeTupper = (p: Player) => quienEs(p) === 'tupper';
+const esComida = (id: string) => Object.keys(FOODS).includes(id);
+/** Lo que trae, siempre en una lista limpia: solo comida que existe y no más de la que cabe. */
+export const sanaTupper = (raw: unknown): string[] => Array.isArray(raw) ? raw.filter((id): id is string => typeof id === 'string' && esComida(id)).slice(0, CABEN) : [];
+/** Con la vida llena, la comida que pisa se va al tupper. Falso si no cabe o no es ella. */
+export function guardaComida(e: GameEngine, tipo: string): boolean {
+  const p = e.player, t = p.tupper ??= [];
+  if (!traeTupper(p) || t.length >= CABEN || !esComida(tipo)) return false;
+  t.push(tipo); return true;
+}
+/** Después de un golpe: si quedó en un corazón y sigue en pie, saca lo primero que guardó. Quien llama la cura. */
+export function comeDelTupper(e: GameEngine): string | null {
+  const p = e.player;
+  return traeTupper(p) && p.hp > 0 && p.hp <= 1 && p.hp < p.maxHp ? p.tupper?.shift() ?? null : null;
+}
+
+// --- Mano fina (Ganzúa) ------------------------------------------------------------------------
+/** ¿La próxima puerta con llave de este piso se abre gratis? */
+export const gratis = (e: GameEngine) => quienEs(e.player) === 'ganzua' && !!e.player.manoFina && e.gameMode !== 'endless';
+/** Cuántas cajas hay para escoger en el Atraco sin fin. */
+export const cajasSinFin = (e: GameEngine) => quienEs(e.player) === 'ganzua' ? 4 : 3;

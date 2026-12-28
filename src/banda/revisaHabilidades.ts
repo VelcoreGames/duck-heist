@@ -2,12 +2,12 @@
 import { motorDe, guardia, conGuardado, corre, vida } from '../atraco/pruebas';
 import { ACTIVE_ITEMS } from '../game/data';
 import { ACTIVE_RULES } from '../game/itemRules';
-import { bossPartsFor, confirmActiveSwap, damagePlayer, enterRoom, getContentOf, handleActiveItem, handleDash, restartCurrentMode, resumeHeistGame, rollItem, saveHeistCheckpoint, type GameEngine } from '../game/engine';
-import { GameState, OBSTACLE_BASE, RoomType } from '../game/constants';
-import type { Enemy } from '../game/types';
-import { recargaEsquive } from '../partida/lectura';
+import { bossPartsFor, confirmActiveSwap, damagePlayer, enterRoom, getContentOf, handleActiveItem, handleDash, makeEndlessRewards, restartCurrentMode, resumeHeistGame, rollItem, saveHeistCheckpoint, startEndlessGame, type GameEngine } from '../game/engine';
+import { DIR_VECTORS, DOOR_TILE, GameState, OBSTACLE_BASE, RoomType } from '../game/constants';
+import type { Enemy, PickupType } from '../game/types';
+import { leer, recargaEsquive } from '../partida/lectura';
 import { getIconPixels, ITEM_ART } from '../game/itemArt';
-import { DESCANSO, EMBESTIDA, embiste, esquivePide, interferencia, MAQUINAS, sinCorriente } from './habilidades';
+import { CABEN, DESCANSO, EMBESTIDA, embiste, esquivePide, gratis, interferencia, MAQUINAS, sinCorriente } from './habilidades';
 import type { Quien } from './banda';
 import { con, motor, type Casos } from './revisaBanda';
 
@@ -109,4 +109,66 @@ export const EMBISTE: Casos = {
     return mal;
   }),
   'si una bala lo tumba embistiendo, el siguiente empieza bien': () => conGuardado(() => { const e = enSala('bolillo'); e.player.hp = 1; lanza(e, 'right', 4); bala(e); corre(e, 2); const murio = e.player.hp <= 0; restartCurrentMode(e); return [!murio && 'no murió', !embiste(e.player) && 'el siguiente ya no es Bolillo', (e.player.dashTimer > 0 || e.player.hp !== 6) && 'empezó mal']; }),
+};
+
+/** Le pone comida debajo de las patas y deja pasar un cuadro. */
+function pisa(e: GameEngine, ...comida: string[]) { for (const type of comida) { getContentOf(e).pickups.push({ x: e.player.x + 7, y: e.player.y + 8, type: type as PickupType, value: 1, lifetime: 99999 }); corre(e, 1); } }
+const enElSuelo = (e: GameEngine) => getContentOf(e).pickups.map(p => p.type).join();
+const lleva = (e: GameEngine) => (e.player.tupper ?? []).join();
+const golpe = (e: GameEngine, fuerte = false) => { e.player.iFrames = 0; e.player.firstHitUsed = true; damagePlayer(e, fuerte ? 2 : 1, 'projectile'); };
+/** Baja por la escalera como quien juega. */
+function baja(e: GameEngine) { const c = getContentOf(e), k = e.bindings.interact; c.stairs = { x: 200, y: 160, unlocked: true, glow: 1 }; e.player.x = 209; e.player.y = 168; e.keys[k] = true; const antes = e.map.floorIndex; for (let i = 0; i < 400 && e.map.floorIndex === antes; i++) { e.keys[k] = true; corre(e, 1); } e.keys[k] = false; e.state = GameState.PLAYING; e.floorIntroTimer = 0; return e.map.floorIndex === antes + 1; }
+
+export const PARA_LLEVAR: Casos = {
+  'con la vida llena guarda la comida, hasta tres': () => conGuardado(() => { const e = enSala('tupper'); pisa(e, 'baguette', 'hp', 'croissant', 'torta'); return [CABEN !== 3 && `caben ${CABEN}`, lleva(e) !== 'baguette,hp,croissant' && `lleva ${lleva(e)}`, enElSuelo(e) !== 'torta' && `en el suelo quedó ${enElSuelo(e)}`, e.player.hp !== 7 && 'cambió su vida']; }),
+  'herida se la come como todos': () => conGuardado(() => { const e = enSala('tupper'); e.player.hp = 4; pisa(e, 'baguette'); return [e.player.hp !== 6 && `quedó con ${e.player.hp}`, lleva(e) !== '' && 'la guardó']; }),
+  'nadie más trae tupper': () => conGuardado(() => (['pollito', 'radio', 'bolillo', 'ganzua'] as Quien[]).map(q => { const e = enSala(q); pisa(e, 'hp'); return (lleva(e) || enElSuelo(e) !== 'hp') && `${q} se la llevó`; })),
+  'en un corazón se come la primera': () => conGuardado(() => {
+    const e = enSala('tupper'); e.player.tupper = ['baguette', 'hp']; e.player.hp = 3; golpe(e); const dos = [e.player.hp, lleva(e)].join(' '); golpe(e); const uno = [e.player.hp, lleva(e)].join(' '); golpe(e); golpe(e); const otra = [e.player.hp, lleva(e)].join(' ');
+    return [dos !== '2 baguette,hp' && `en dos corazones: ${dos}`, uno !== '3 hp' && `al llegar a uno: ${uno}`, otra !== '2 ' && `la segunda vez: ${otra}`];
+  }),
+  'el cuernito guardado también acelera': () => conGuardado(() => { const e = enSala('tupper'); e.player.tupper = ['croissant']; e.player.hp = 2; golpe(e); return e.player.speedBoost < 300 && 'no aceleró'; }),
+  'un golpe doble que la tumba no se perdona': () => conGuardado(() => { const e = enSala('tupper'); e.player.tupper = ['torta', 'torta']; e.player.hp = 2; golpe(e, true); return [e.player.hp > 0 && `revivió con ${e.player.hp}`, lleva(e) !== 'torta,torta' && 'comió ya caída']; }),
+  'con Pico de cristal y Sin hora de comer': () => conGuardado(() => {
+    const mal: string[] = [];
+    const e = enSala('tupper'); e.player.maxHp = 3; e.player.hp = 3; pisa(e, 'baguette'); golpe(e); golpe(e); if (e.player.hp !== 3 || lleva(e)) mal.push(`con tres corazones: ${e.player.hp} y lleva ${lleva(e)}`);
+    const u = enSala('tupper'); u.player.maxHp = 1; u.player.hp = 1; u.player.tupper = ['hp']; u.player.shield = 1; golpe(u); if (lleva(u) !== 'hp') mal.push('se la comió con la vida llena');
+    const d = enSala('tupper'); d.gameMode = 'daily'; d.daily.modifiers = ['NO_LUNCH'] as never; d.player.tupper = ['baguette']; d.player.hp = 2; golpe(d); if (Math.abs(d.player.hp - 2.3) > .001) mal.push(`sin hora de comer quedó con ${d.player.hp}`);
+    return mal;
+  }),
+  'pasa de piso y sobrevive a guardar': () => conGuardado(() => {
+    const e = con('tupper', { testing: false }); e.state = GameState.PLAYING; e.floorIntroTimer = 0; e.player.tupper = ['baguette', 'hp']; const bajo = baja(e), tras = lleva(e); saveHeistCheckpoint(e); const m = motor(), ok = resumeHeistGame(m);
+    return [!bajo && 'no bajó', tras !== 'baguette,hp' && `al bajar lleva ${tras}`, !ok && 'no siguió', lleva(m) !== 'baguette,hp' && `al seguir lleva ${lleva(m)}`];
+  }),
+  'un tupper dañado se limpia al seguir': () => conGuardado(() => [['hp', 'nada', null, 7, 'torta', 'hp', 'hp', 'hp'], 'baguette', null, { 0: 'hp' }].flatMap((t, i) => {
+    const e = con('tupper', { testing: false }); e.state = GameState.PLAYING; (e.player as { tupper: unknown }).tupper = t; saveHeistCheckpoint(e); const m = motor(), ok = resumeHeistGame(m), debe = i ? '' : 'hp,torta,hp';
+    return [!ok && `caso ${i}: no siguió`, (!Array.isArray(m.player.tupper) || lleva(m) !== debe) && `caso ${i}: ${JSON.stringify(m.player.tupper)}`];
+  })),
+  'la pantalla lo enseña junto a los corazones': () => conGuardado(() => { const e = enSala('tupper'); e.player.tupper = ['hp']; const f = leer(e), p = leer(enSala('pollito')); return [f.tupper?.join() !== 'hp' && `la foto dice ${f.tupper}`, p.tupper !== null && 'al pollito también le sale']; }),
+};
+
+/** Junto a una puerta con llave de ese tipo, con la sala en calma. */
+function anteUnaPuerta(quien: Quien, tipos: RoomType[], llaves = 0) {
+  const e = enSala(quien), r = e.map.rooms.get(e.currentKey)!, p = e.player; p.bankKeys = llaves; r.cleared = true;
+  r.doors.forEach((d, i) => { const v = DIR_VECTORS[d], q = e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`)!; q.type = tipos[i % tipos.length]; q.keyUnlocked = false; q.revealed = true; q.template = undefined; });
+  const ve = (i: number) => { const t = DOOR_TILE[r.doors[i]]; p.x = Math.max(36, Math.min(r.layout[0].length * 32 - 50, t.x * 32 + 9)); p.y = Math.max(36, Math.min(300, t.y * 32 + 8)); };
+  const abre = () => { e.keys[e.bindings.interact] = true; corre(e, 1); e.keys[e.bindings.interact] = false; }, abiertas = () => r.doors.filter(d => { const v = DIR_VECTORS[d]; return e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`)!.keyUnlocked; }).length;
+  return { e, r, ve, abre, abiertas };
+}
+export const MANO_FINA: Casos = {
+  'la primera puerta con llave es gratis, la segunda cobra': () => conGuardado(() => [RoomType.ITEM, RoomType.SHOP, RoomType.SECRET].flatMap(tipo => {
+    const { e, r, ve, abre, abiertas } = anteUnaPuerta('ganzua', [tipo], 0), n = tipo === RoomType.SECRET ? 2 : 1; if (r.doors.length < 2) return ['la sala de prueba no tiene dos puertas'];
+    ve(0); abre(); const una = abiertas(); ve(1); abre(); const sin = abiertas(); e.player.bankKeys = n; abre(); return [una !== 1 && `${tipo}: no abrió gratis`, gratis(e) && `${tipo}: sigue siendo gratis`, sin !== 1 && `${tipo}: abrió dos gratis`, (abiertas() !== 2 || e.player.bankKeys !== 0) && `${tipo}: la segunda dejó ${e.player.bankKeys} llaves`];
+  })),
+  'no gasta las llaves que ya trae': () => conGuardado(() => { const { e, ve, abre } = anteUnaPuerta('ganzua', [RoomType.ITEM], 2); ve(0); abre(); return e.player.bankKeys !== 2 && `quedó con ${e.player.bankKeys}`; }),
+  'el letrero dice que es gratis hasta que la usa': () => conGuardado(() => {
+    const { e, ve, abre } = anteUnaPuerta('ganzua', [RoomType.SHOP]); ve(0); const a = leer(e).cerca; abre(); ve(1); const b = leer(e).cerca, o = anteUnaPuerta('pollito', [RoomType.SHOP]); o.ve(0); const c = leer(o.e).cerca;
+    return [a?.clase !== 'puerta' && `cerca hay ${a?.clase}`, a?.nota !== 'Gratis con la ganzúa.' && `dice ${a?.nota}`, a?.accion !== 'Abrir' && 'no ofrece abrir', !!a?.precio && 'todavía pide llaves', !b?.precio && 'la segunda no pide llave', !c?.precio && 'al pollito tampoco le cobran'];
+  }),
+  'vuelve a tenerla en cada piso': () => conGuardado(() => { const { e, ve, abre } = anteUnaPuerta('ganzua', [RoomType.ITEM]); ve(0); abre(); const usada = !gratis(e), bajo = baja(e); return [!usada && 'no la gastó', !bajo && 'no bajó', !gratis(e) && 'en el piso nuevo ya no la trae']; }),
+  'guardar no se la devuelve': () => conGuardado(() => { const e = con('ganzua', { testing: false }); e.state = GameState.PLAYING; e.player.manoFina = false; saveHeistCheckpoint(e); const m = motor(); resumeHeistGame(m); return gratis(m) && 'al seguir vuelve a ser gratis'; }),
+  'en el sin fin escoge entre cuatro': () => conGuardado(() => (['ganzua', 'pollito'] as Quien[]).flatMap(q => [3, 5, 7, 8, 10, 13].map(ronda => {
+    const e = con(q); startEndlessGame(e, q); Object.assign(e.endless, { round: ronda, alert: 0 });
+    const o = makeEndlessRewards(e), ids = o.flatMap(x => x.itemId ? [x.itemId] : []); return (o.length !== (q === 'ganzua' ? 4 : 3) || new Set(ids).size !== ids.length) && `${q}, ronda ${ronda}: ${o.map(x => x.itemId ?? x.kind)}`;
+  }))),
 };

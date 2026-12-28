@@ -2,6 +2,7 @@
 // React la escribe solo cuando algo cambia; lo que se mueve en cada cuadro (recarga, vida del jefe,
 // reloj, tarjeta pegada a su objeto) lo escribe `cuadro` directo, sin pasar por React.
 import { aspectoDe } from '../banda/banda';
+import { CABEN } from '../banda/habilidades';
 import '../menus/menus.css';
 import './hud.css';
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -9,6 +10,7 @@ import { ACTIVE_ITEMS, ITEMS } from '../game/data';
 import { DIR_VECTORS, RoomType } from '../game/constants';
 import { visibleRoomKeys } from '../game/floorMap';
 import { FLOOR_NAMES_ES } from '../game/i18n';
+import { FOODS } from '../game/itemRules';
 import { specialRoomLocked } from '../game/keyAccess';
 import { drawHeart } from '../game/sprites';
 import { pintaTrozos } from '../atraco/pintaFuga';
@@ -140,13 +142,15 @@ export default function Hud({ e, cam, reloj, movil, medida, toca }: Props) {
       <div className="pt-vida" data-pieza="vida" role="img" aria-label={`Vida: ${f.vida} de ${f.maxima}${f.escudo ? `. Escudo: ${f.escudo}` : ''}`} data-poca={f.poca || undefined}>
         {Array.from({ length: f.maxima }, (_, i) => <Corazon key={i} ancho={C} v={f.vida >= i + 1 ? 1 : f.vida > i ? .5 : 0} />)}
         {f.escudo > 0 && <span className="pt-escudo"><Escudo ancho={C * .88} />{f.escudo > 1 && <b>{f.escudo}</b>}</span>}
+        {f.tupper && <span className="pt-tupper" role="img" aria-label={`Para llevar: ${f.tupper.length ? f.tupper.map(id => nombre(FOODS[id].name)).join(', ') : 'nada'}. Caben ${CABEN}`}>
+          {Array.from({ length: CABEN }, (_, i) => <i key={i} data-llena={f.tupper![i] ? '' : undefined}>{f.tupper![i] && <Icono id={f.tupper![i]} ancho={amplio ? 28 : 20} />}</i>)}</span>}
         {f.fuga && <span className="pt-pan" role="img" aria-label={`Pan Dorado: ${f.fuga.trozos} de 5 trozos`}><Trozos n={f.fuga.trozos} ancho={amplio ? 147 : 98} /></span>}
         {f.sirenas !== null && <span className="pt-sirenas" role="img" aria-label={`Alerta: ${cuenta(f.sirenas, 'sirena', 'sirenas')} de 5`} data-cambia={f.cambioAlerta ? '' : undefined}>
           {[0, 1, 2, 3, 4].map(i => <Arte key={i} de={i < f.sirenas! ? 'sirena' : 'sirena-apagada'} ancho={amplio ? 25 : 20} alto={amplio ? 20 : 16} />)}</span>}</div>
       {f.modo && ('ronda' in f.modo
         ? <div className="pt-modo" data-pieza="modo"><b>Ronda {f.modo.ronda}</b><span className="pt-llena" data-vivo="presion" role="img" aria-label="Presión"><i /></span></div>
         : <div className="pt-modo" data-pieza="modo"><b>{numero(f.modo.puntos)} puntos</b>{f.modo.medalla !== 'NONE' && <em style={{ background: COLOR_MEDALLA[f.modo.medalla] }}>{MEDALLA[f.modo.medalla]}</em>}</div>)}
-      {f.objetos && <Llevas ids={f.objetos} piso={e.map.floorIndex} activo={p.activeItem} ancho={cam.ancho / u} alto={cam.alto / u - (Math.ceil((f.maxima + (f.escudo ? 2 : 0) + (f.sirenas === null ? 0 : 4)) / (amplio ? 10 : 8)) * (C + 3) + (f.modo ? 42 : 0))} amplio={amplio} />}
+      {f.objetos && <Llevas ids={f.objetos} piso={e.map.floorIndex} activo={p.activeItem} ancho={cam.ancho / u} alto={cam.alto / u - (Math.ceil((f.maxima + (f.escudo ? 2 : 0) + (f.tupper ? 3 : 0) + (f.sirenas === null ? 0 : 4)) / (amplio ? 10 : 8)) * (C + 3) + (f.modo ? 42 : 0))} amplio={amplio} />}
     </div>
 
     <div className="pt-centro">

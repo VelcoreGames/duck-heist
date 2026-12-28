@@ -21,7 +21,7 @@ export default function Recompensa() {
   const ronda = `Ronda ${numero(Math.max(1, s.round))} superada. ${presion(e)}`;
   return <div className="mn-capa mn-recompensa" data-capa tabIndex={-1}><div className="mn-velo" /><div className="mn-marco">
     <header><h1>{s.marketOpen ? 'El mercado abrió un rato' : 'Elige una caja'}</h1><p>{ronda}{s.marketOpen && ` Traes ${cuenta(migajas, 'migaja', 'migajas')}.`}</p></header>
-    <div className="mn-cajas">
+    <div className="mn-cajas" data-n={s.marketOpen ? 3 : s.rewardOptions.length}>
       {s.marketOpen ? endlessMarketOptions(e).map((o, i) => {
         const p = PUESTO[o.id], no = o.id === 'heal' && e.player.hp >= e.player.maxHp ? 'Ya tienes la vida completa' : o.id === 'shield' && e.player.shield >= 2 ? 'Ya traes 2 escudos' : migajas < o.cost ? `Te faltan ${numero(o.cost - migajas)}` : '';
         return <Boton key={o.id} id={'caja-' + i} tipo="limpio" className="mn-caja" principal={i === 0} apagado={!!no} onClick={() => a.tomarRecompensa(i)}>

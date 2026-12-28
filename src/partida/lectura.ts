@@ -11,7 +11,7 @@ import { medalForScore } from '../game/dailyChallenge';
 import { EVENTS } from '../game/events';
 import { visibleRoomKeys } from '../game/floorMap';
 import { FOODS, getBuild } from '../game/itemRules';
-import { esquivePide } from '../banda/habilidades';
+import { CABEN, esquivePide, gratis, traeTupper } from '../banda/habilidades';
 import { specialRoomKeyCost, specialRoomLocked } from '../game/keyAccess';
 import type { MapRoom } from '../game/mapgen';
 import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
@@ -28,6 +28,8 @@ export interface Cerca {
 export interface Etiqueta { x: number; y: number; texto: string; migajas?: boolean; caro?: boolean }
 export interface Foto {
   vida: number; maxima: number; escudo: number; poca: boolean;
+  /** Lo que lleva en el tupper Doña Tupper; `null` con los demás. */
+  tupper: string[] | null;
   /** Cuántas sirenas hay prendidas, o `null` en el Atraco sin fin, que no las usa. */
   sirenas: number | null; cambioAlerta: { nivel: number; sube: boolean; nombre: string; cambia: string; explica: string | null } | null;
   armas: { id: string; enMano: boolean }[]; carga: 'recarga' | 'calor' | 'carga'; ahogada: boolean;
@@ -102,8 +104,8 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
   if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, nombre: 'Escaleras', texto: `Bajan al piso ${e.map.floorIndex + 2}. Ya no podrás regresar.`, accion: 'Bajar' }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
   if (r.cleared && !e.transition.active) for (const { x, y, sala } of puertas(e, r)) {
     if (!specialRoomLocked(sala)) continue;
-    const n = specialRoomKeyCost(sala), falta = Math.max(0, n - p.bankKeys);
-    pon({ clase: 'puerta', id: sala.type, x, y, nombre: nombreSala(sala) ?? 'Puerta cerrada', texto: DENTRO[sala.type] ?? '', precio: { n, de: 'llaves', falta }, nota: falta ? `Te ${falta === 1 ? 'falta' : 'faltan'} ${cuenta(falta, 'llave', 'llaves')}.` : undefined, accion: falta ? null : 'Abrir' }, lejos(e, x, y), 50);
+    const libre = gratis(e), n = specialRoomKeyCost(sala), falta = libre ? 0 : Math.max(0, n - p.bankKeys);
+    pon({ clase: 'puerta', id: sala.type, x, y, nombre: nombreSala(sala) ?? 'Puerta cerrada', texto: DENTRO[sala.type] ?? '', precio: libre ? undefined : { n, de: 'llaves', falta }, nota: libre ? 'Gratis con la ganzúa.' : falta ? `Te ${falta === 1 ? 'falta' : 'faltan'} ${cuenta(falta, 'llave', 'llaves')}.` : undefined, accion: falta ? null : 'Abrir' }, lejos(e, x, y), 50);
   }
   return lista;
 }
@@ -113,7 +115,7 @@ function puertas(e: GameEngine, r: MapRoom) {
 function buscaCerca(e: GameEngine, r: MapRoom, c: RoomContent, calma: boolean): Cerca | null {
   const todas = cosas(e, r, c), toma = todas.find(t => t.d < t.alcance); if (toma) return toma.q;
   if (!calma) return null;
-  for (const f of c.pickups) if (FOODS[f.type]) { const lleno = e.player.hp >= e.player.maxHp; if (lleno) todas.push({ q: { clase: 'comida', id: f.type, x: f.x, y: f.y, ...ficha(f.type), nota: 'Ya tienes la vida completa.', accion: null }, d: lejos(e, f.x, f.y), alcance: 0 }); }
+  for (const f of c.pickups) if (FOODS[f.type]) { const lleno = e.player.hp >= e.player.maxHp; if (lleno) todas.push({ q: { clase: 'comida', id: f.type, x: f.x, y: f.y, ...ficha(f.type), nota: !traeTupper(e.player) ? 'Ya tienes la vida completa.' : (e.player.tupper?.length ?? 0) < CABEN ? 'Pásale por encima y va al tupper.' : 'El tupper va lleno.', accion: null }, d: lejos(e, f.x, f.y), alcance: 0 }); }
   const asoma = todas.filter(t => t.d < Math.max(ASOMA, t.alcance)).sort((a, b) => a.d - b.d)[0];
   return asoma ? { ...asoma.q, accion: null, recicla: undefined } : null;
 }
@@ -129,6 +131,7 @@ const DICHOS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^PELIGRO · (.+)$/, m => `Peligro: ${m[1].toLowerCase()}.`], [/^MÓDULO DESTRUIDO/, () => 'Le rompiste una pieza al jefe.'], [/^ENRAGE · (.+)$/, m => `${nombre(m[1], true)} se enfurece.`], [/^FASE \d · (.+)$/, m => `${nombre(m[1], true)} cambia de ataque.`],
   [/^UNA PALOMA DA EL AVISO$/, () => 'Una paloma da el aviso.'], [/^CÁMARAS DESACTIVADAS$/, () => 'Apagaste las cámaras.'],
   [/^BOTÍN DEL JEFE$/, () => 'El jefe dejó su botín.'], [/^VIDA COMPLETA$/, () => 'Ya tienes la vida completa.'],
+  [/^AL TUPPER · (.+)$/, m => `Al tupper: ${nombre(m[1]).toLowerCase()}.`], [/^SE COMIÓ · (.+)$/, m => `Sacó del tupper: ${nombre(m[1]).toLowerCase()}.`], [/^ABIERTA CON LA GANZÚA$/, () => 'La abriste con la ganzúa, sin gastar llaves.'],
 ];
 /** El motor avisa en mayúsculas y con palabras viejas; aquí se vuelve una frase. */
 export function aviso(t: string): string {
@@ -188,7 +191,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   if (calma && !sinFin && cerca?.clase !== 'puerta') for (const q of puertas(e, r)) { const n = nombreSala(q.sala); if (n && !specialRoomLocked(q.sala) && lejos(e, q.x, q.y) < 80) etiquetas.push({ x: q.x - DIR_VECTORS[q.d].x * 44, y: q.y - DIR_VECTORS[q.d].y * 34, texto: n }); }
   const mapa = todo && !sinFin && !(e.touchMode && cerca), pista = e.tutorialHint?.kind ?? (rastro.porMapa ? 'map' : null); rastro.mapa = mapa;
   return {
-    vida: p.hp, maxima: p.maxHp, escudo: p.shield + p.contactShield + (p.helmetShield ? 1 : 0), poca: p.hp <= 1.5, 
+    vida: p.hp, maxima: p.maxHp, escudo: p.shield + p.contactShield + (p.helmetShield ? 1 : 0), poca: p.hp <= 1.5, tupper: traeTupper(p) ? [...p.tupper ?? []] : null,
     sirenas: conSirenas(e) ? sirenas(e.alert) : null, cambioAlerta: e.letreroAlerta && !(e.touchMode && cerca) ? { ...NIVELES[e.letreroAlerta.nivel], nivel: e.letreroAlerta.nivel, sube: e.letreroAlerta.sube, explica: e.letreroAlerta.explica ? EXPLICA : null } : null,
     armas: p.weapons.flatMap((w, i) => w ? [{ id: w.id, enMano: i === p.activeWeapon }] : []), carga: arma && seCalienta(arma.id) ? 'calor' : arma?.carga ? 'carga' : 'recarga', ahogada: p.overheat > 0,
     activo: p.activeItem ? { id: p.activeItem, listo: p.activeItemCooldown <= 0 } : null, esquivaLista: p.dashCooldown <= 0,
@@ -205,7 +208,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   };
 }
 /** Con esto cambia, la pantalla se vuelve a escribir en ese mismo cuadro y no espera su turno. */
-export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}|${sirenas(e.alert)}|${e.fuga?.trozos}|${e.letreroAlerta ? 1 : 0}`; };
+export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.tupper?.length ?? 0}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}|${sirenas(e.alert)}|${e.fuga?.trozos}|${e.letreroAlerta ? 1 : 0}`; };
 export const jugando = (e: GameEngine) => e.state === GameState.PLAYING && !e.swap && !e.activeSwap;
 /** Cuánto lleva el arma: recarga (de 0 a 1), calor o carga. */
 export function llenado(e: GameEngine): number {

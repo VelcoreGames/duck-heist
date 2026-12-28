@@ -291,9 +291,14 @@ const ESCENAS: Escena[] = [
   { nombre: 'elección', pon: e => { limpia(e); const c = getContentOf(e); c.choices = [0, 1, 2].map(i => ({ x: W / 2 - 108 + 96 * i, y: H / 2 - 14, itemId: [larga(ARMAS, WEAPONS), larga(OBJETOS, ITEMS), 'pan_dorado'][i], isWeapon: i === 0, isFood: i === 2, taken: false, bossLoot: true })) as typeof c.choices; junta(e, W / 2 - 7, H / 2 + 14); } },
   { nombre: 'objeto nuevo', pon: e => { limpia(e); const it = ITEMS[larga(OBJETOS, ITEMS)]; e.pickupCard = { name: it.name, desc: it.description, itemId: it.id, isWeapon: false, rarity: 4, timer: 80, first: true } as GameEngine['pickupCard']; } },
   { nombre: 'aviso, combinación y pista a la vez', pon: e => { limpia(e); e.toast = 'CERRADURA MAESTRA ABIERTA · -2 LLAVES'; e.toastTimer = 60; e.synergyNotice = { name: 'PANADERÍA DE GUERRA', description: '', timer: 60 }; e.tutorialRun = true; e.tutorialHint = { kind: 'wheel', timer: 100 }; e.roomLabelTimer = 60; currentRoomOf(e).type = RoomType.GUN_VAN; } },
+  { nombre: 'Doña Tupper peleando con el tupper lleno', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; esElla(e, ['baguette', 'torta', 'hp']); e.alert = 60; e.player.shield = 2; } },
+  { nombre: 'Doña Tupper en el diario con 20 corazones', pon: e => { diario(e); limpia(e); mapaEntero(e); esElla(e, ['croissant']); e.player.maxHp = e.player.hp = 20; e.player.shield = 2; e.alert = 60; e.player.crumbs = 9999; e.player.items = [...OBJETOS]; e.keys.tab = true; } },
+  { nombre: 'comida que ya no cabe en el tupper', pon: e => { limpia(e); esElla(e, ['baguette', 'torta', 'hp']); getContentOf(e).pickups = [{ x: 250, y: 160, type: 'sandwich', value: 1, lifetime: 99999 }]; junta(e, 262, 170); } },
+  { nombre: 'puerta gratis con la ganzúa', pon: e => { ESCENAS.find(q => q.nombre === 'puerta con llave')!.pon(e); e.player.quien = 'ganzua'; e.player.manoFina = true; e.player.bankKeys = 0; } },
   { nombre: 'mantener R', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.restartHold = 30; } },
 ];
 function enFuga(e: GameEngine, tiempo: number, trozos: number) { e.map.floorIndex = 5; getContentOf(e).pan = { x: W / 2, y: H / 2, luz: 1 }; agarrarPan(e); e.transition.active = false; Object.assign(e.fuga!, { tiempo, trozos }); getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.toastTimer = 0; }
+function esElla(e: GameEngine, tupper: string[]) { e.player.quien = 'tupper'; e.player.maxHp = e.player.hp = 7; e.player.tupper = tupper; }
 function diario(e: GameEngine) { e.gameMode = 'daily'; Object.assign(e.daily, { score: 15980 }); }
 function sinFin(e: GameEngine) { e.gameMode = 'endless'; Object.assign(e.endless, { round: 107, pressure: 78, roundActive: true, threatRank: 'VETERANO', milestone: null }); currentRoomOf(e).cleared = false; e.alert = 60; }
 

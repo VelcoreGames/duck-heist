@@ -18,6 +18,10 @@
 .pt-escudo{display:inline-flex;align-items:center;gap:4px;margin-left:5px}
 .pt-escudo b,.pt-modo b{font:400 25px/1 var(--letra);color:var(--crema);text-shadow:0 2px 0 var(--tinta),2px 0 0 var(--tinta),-2px 0 0 var(--tinta),0 -2px 0 var(--tinta)}
 .pt-sirenas{display:inline-flex;gap:3px;margin-left:8px}
+/* El tupper: tres lugares con tapa junto a los corazones. */
+.pt-tupper{display:inline-flex;margin-left:6px;background:var(--tinta);padding:3px;gap:3px;box-shadow:0 -3px 0 -1px #7fd0c0,0 -5px 0 -1px var(--tinta)}
+.pt-tupper i{display:grid;place-items:center;width:30px;height:28px;background:#2c6f6b}
+.pt-tupper i[data-llena]{background:#c9f0e4}
 .pt-pan{display:block;width:100%;line-height:0;margin:2px 0 1px}
 .pt-pan canvas{image-rendering:pixelated}
 .pt-sirenas[data-cambia]{animation:pt-parpadea .5s steps(2) 4}
@@ -74,6 +78,8 @@
 [data-acomodo=compacto] .pt-cambio{gap:10px;padding:6px 12px 8px 10px}
 [data-acomodo=compacto] .pt-cambio b{font-size:22px}
 [data-acomodo=compacto] .pt-cambio span{font-size:14px;line-height:1.25}
+[data-acomodo=compacto] .pt-tupper{margin-left:4px;padding:2px;gap:2px}
+[data-acomodo=compacto] .pt-tupper i{width:22px;height:20px}
 [data-acomodo=compacto] .pt-sirenas{gap:2px;margin-left:5px}
 
 /* ---- arriba a la derecha */
