@@ -23,8 +23,8 @@ import { drawKawaiiDoor } from './kawaiiRoom';
 import { pintaBala } from './balas';
 import { pintaDudas, pintaLlamada, pintaPuerta, pintaSoborno } from '../atraco/pintaAlerta';
 import { apagado, facha, pintaFrente, pintaMarca, pintaRayos } from '../atraco/pintaGuardias';
-import { sinCorriente } from '../banda/habilidades';
-import { pintaSinCorriente } from '../banda/pintaBanda';
+import { embiste, esquivePide, sinCorriente } from '../banda/habilidades';
+import { pintaEmbestida, pintaMareo, pintaSinCorriente } from '../banda/pintaBanda';
 import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
 import { disco } from './sala/pincel';
@@ -689,7 +689,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
   if(content.refuerzos&&!content.refuerzos.hechos&&content.refuerzos.puerta)pintaPuerta(ctx,content.refuerzos.puerta,f,engine.settings.reduceMotion);
   if(!presenta) { for(const e of content.enemies)pintaMarca(ctx,e,f);pintaRayos(ctx,content,f,engine.settings.reduceMotion); }
-  for (const e of content.enemies) if(!presenta||e.isBoss) { drawEnemy(ctx, e, f, engine); pintaFrente(ctx,e,f); if(sinCorriente(engine,e))pintaSinCorriente(ctx,e,fa,engine.settings.reduceMotion); }
+  for (const e of content.enemies) if(!presenta||e.isBoss) { drawEnemy(ctx, e, f, engine); pintaFrente(ctx,e,f); if(sinCorriente(engine,e))pintaSinCorriente(ctx,e,fa,engine.settings.reduceMotion);else if((e.stunned??0)>4&&e.spawnAnim<=0&&!e.isBoss)pintaMareo(ctx,e,fa); }
   for (const e of content.enemies) if(e.radio)pintaLlamada(ctx,e,fa);else if((content.seDanCuenta??0)>0&&!e.spawnAnim&&e.behavior!=='camera'&&e.behavior!=='turret'&&!sinCorriente(engine,e))pintaDudas(ctx,e,content.seDanCuenta!);
   for(const d of engine.deathEchoes) {
     const floorDeath=d.enemy.isBoss&&!!BOSSES[d.enemy.bossType],subDeath=d.enemy.isBoss&&!!SUBBOSSES[d.enemy.bossType];
@@ -882,7 +882,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     const aspecto=aspectoDe(engine),acento=aspecto===engine.equippedSkin?getSkin(aspecto).accent:ropaDe(aspecto).pluma[1];
     // El anillo se va llenando: completo y fuera de la vista, ya puedes esquivar otra vez.
     if(p.dashCooldown>0){
-      const falta=clamp(p.dashCooldown/Math.max(1,45*b.dashCooldown),0,1);
+      const falta=clamp(p.dashCooldown/Math.max(1,esquivePide(p)*b.dashCooldown),0,1);
       for(const [w,c,fin] of [[3.2,'#1d1026',1],[1.6,'#1fd3c0',1-falta]] as const){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.ellipse(p.x+7,p.y+17,13,5,0,-Math.PI/2,-Math.PI/2+Math.PI*2*fin);ctx.stroke();}
     }
     ctx.save();
@@ -926,6 +926,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     }
     if(engine.fuga)pintaEspalda(ctx,p,false,engine.fuga.trozos);
     drawArmedPlayer(ctx,p,activeWeapon(p),aspecto,aimDir,f);
+    if(p.dashTimer>0&&embiste(p))pintaEmbestida(ctx,p,f);
     if(engine.fuga)pintaEspalda(ctx,p,true,engine.fuga.trozos);
     if(p.iFrames>0&&p.dashTimer<=0&&Math.floor(f*.35)%2===0){
       ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#fff4d8';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(p.x+7,p.y+9,11*PLAYER_ART_SCALE,12*PLAYER_ART_SCALE,0,0,Math.PI*2);ctx.stroke();ctx.restore();

@@ -6,7 +6,7 @@ import { dailyModifiers } from '../game/dailyChallenge';
 import { cuadroPato, ropaDe, type KawaiiDuckPose } from '../game/kawaiiDuck';
 import { kawaiiHandColors } from '../game/sprites';
 import { agarrarPan, createEngine, getContentOf, restartCurrentMode, resumeEndlessGame, resumeHeistGame, salirALaCalle, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, type GameEngine } from '../game/engine';
-import { INTERFERENCIA } from './revisaHabilidades';
+import { EMBISTE, INTERFERENCIA } from './revisaHabilidades';
 import { aspectoDe, BANDA_DESDE, compa, delDia, escoge, libera, libre, presoDe, quienEs, quienVa, sanaBanda, type Quien } from './banda';
 
 export const TODOS: Quien[] = ['pollito', 'radio', 'bolillo', 'tupper', 'ganzua'];
@@ -125,5 +125,5 @@ const DIBUJO: Casos = {
 };
 
 export function revisaBanda(prueba: Prueba) {
-  for (const [n, f] of Object.entries({ ...QUIEN, ...DIBUJO, ...INTERFERENCIA })) prueba(`banda: ${n}`, () => { const r = f(); return Array.isArray(r) ? r.filter(Boolean) as string[] : r; });
+  for (const [n, f] of Object.entries({ ...QUIEN, ...DIBUJO, ...INTERFERENCIA, ...EMBISTE })) prueba(`banda: ${n}`, () => { const r = f(); return Array.isArray(r) ? r.filter(Boolean) as string[] : r; });
 }

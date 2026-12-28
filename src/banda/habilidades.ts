@@ -1,5 +1,7 @@
 // Lo que sabe hacer cada compañero de la banda. El motor pregunta aquí; los dibujos están en pintaBanda.ts.
+import { DASH_COOLDOWN } from '../game/constants';
 import type { Enemy, GameEngine } from '../game/types';
+import { quienEs } from './banda';
 
 // --- Interferencia (Radio) ---------------------------------------------------------------------
 /** Lo que tiene enchufe. A los jefes no los apaga: solo callan sus torretas y cámaras. */
@@ -20,3 +22,15 @@ export function pasoInterferencia(e: GameEngine) { if (e.interferencia > 0) e.in
 export function cortaInterferencia(e: GameEngine) { e.interferencia = Math.min(e.interferencia, DESCANSO); }
 /** Suelta lo que estaba a punto de hacer y se queda quieta. */
 export function duerme(q: Enemy) { q.windup = 0; q.telegraph = 0; q.chargeTimer = 0; q.vx = 0; q.vy = 0; }
+
+// --- Embestida (Bolillo) -----------------------------------------------------------------------
+type Player = GameEngine['player'];
+/** Lo que pega, los cuadros que marea y que dura, y su recarga; el esquive de los demás pide 45. */
+export const EMBESTIDA = { golpe: 12, mareo: 90, cuadros: 13, recarga: 75 };
+/** Cuadros después de embestir en que chocar todavía no lastima: sale de entre los que tumbó. */
+const RESPIRO = 14;
+export const embiste = (p: Player) => quienEs(p) === 'bolillo';
+export const esquivePide = (p: Player) => embiste(p) ? EMBESTIDA.recarga : DASH_COOLDOWN;
+/** Las balas sí lo alcanzan embistiendo; a los demás, su esquive los cuida de todo. */
+export const libraBalas = (p: Player) => p.dashTimer > 0 && !embiste(p);
+export const libraToques = (p: Player) => p.dashTimer > 0 || embiste(p) && p.dashHasteTimer > 120 - EMBESTIDA.cuadros - RESPIRO;

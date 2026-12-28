@@ -11,6 +11,7 @@ import { medalForScore } from '../game/dailyChallenge';
 import { EVENTS } from '../game/events';
 import { visibleRoomKeys } from '../game/floorMap';
 import { FOODS, getBuild } from '../game/itemRules';
+import { esquivePide } from '../banda/habilidades';
 import { specialRoomKeyCost, specialRoomLocked } from '../game/keyAccess';
 import type { MapRoom } from '../game/mapgen';
 import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
@@ -215,7 +216,7 @@ export function llenado(e: GameEngine): number {
 }
 /** De 0 a 1: cuánto se recuperó el objeto activo y el esquive. */
 export const recargaActivo = (e: GameEngine) => entre01(1 - e.player.activeItemCooldown / Math.max(1, e.player.activeItemMaxCooldown));
-export const recargaEsquive = (e: GameEngine) => entre01(1 - e.player.dashCooldown / Math.max(1, 45 * getBuild(e.player).dashCooldown));
+export const recargaEsquive = (e: GameEngine) => entre01(1 - e.player.dashCooldown / Math.max(1, esquivePide(e.player) * getBuild(e.player).dashCooldown));
 const entre01 = (n: number) => Math.max(0, Math.min(1, n));
 /** Dónde está el vendedor, para poner junto lo que dice. */
 export const VENDEDOR = { x: W / 2, y: H * .17 };

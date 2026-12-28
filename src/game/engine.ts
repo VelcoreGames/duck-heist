@@ -1,7 +1,7 @@
 // Motor lógico: DUCK HEIST · EL BANCO DEL PAN
 import {
   TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH,
-  PLAYER_SPEED, DASH_SPEED, DASH_DURATION, DASH_COOLDOWN, RESTART_HOLD_FRAMES, HEIST_INTRO_FRAMES,
+  PLAYER_SPEED, DASH_SPEED, DASH_DURATION, RESTART_HOLD_FRAMES, HEIST_INTRO_FRAMES,
   GameState, RoomType, DIR_VECTORS, DOOR_TILE, OPPOSITE,
   TILE_WALL, TILE_FLOOR, TILE_DOOR, OBSTACLE_BASE, type Dir,
   PLAYER_HIT_RADIUS,
@@ -20,7 +20,7 @@ import {
 import { T } from './i18n';
 import { getBuild, PASSIVE_RULES, ACTIVE_RULES, FOODS } from './itemRules';
 import { compa, delDia, escogido, leeBanda, ponMarca, quienEs, type Quien } from '../banda/banda';
-import { cortaInterferencia, duerme, interferencia, interfiere, pasoInterferencia, sinCorriente } from '../banda/habilidades';
+import { cortaInterferencia, duerme, EMBESTIDA, embiste, esquivePide, libraBalas, libraToques, interferencia, interfiere, pasoInterferencia, sinCorriente } from '../banda/habilidades';
 import { emptyDiscoveries, normalizeProgress, permanentSnapshot, DEFAULT_SETTINGS } from './progress';
 import { DEFAULT_BINDINGS } from './controls';
 import { loadCareer, recordRun, refreshContracts } from './career';
@@ -2416,7 +2416,17 @@ export function updateEngine(engine: GameEngine) {
     const paso=DASH_SPEED*build.dashDistance*(combo(engine,'phantom_dash')?1.15:1);
     player.vx = player.dashDir.x * paso;
     player.vy = player.dashDir.y * paso;
-    if(build.dashDamage>0) for(const enemy of [...content.enemies]) {
+    if(embiste(player)) for(const enemy of [...content.enemies]) {
+      if(enemy.hp<=0||player.dashHitIds.includes(enemy.id)||dist(player.x+7,player.y+8,enemy.x+enemy.size/2,enemy.y+enemy.size/2)>=enemy.size/2+18) continue;
+      player.dashHitIds.push(enemy.id);
+      if(!enemy.isBoss) {
+        if(enemy.speed>0) for(let i=0;i<12;i++) moveEnemy(enemy,room,player.dashDir.x*4,player.dashDir.y*4);
+        enemy.stunned=Math.max(enemy.stunned??0,EMBESTIDA.mareo);duerme(enemy);
+        if(enemy.behavior==='shielded') {enemy.aguante=0;enemy.recover=Math.max(enemy.recover,ESCUDO_ABAJO);}
+      }
+      damageEnemy(engine,enemy,EMBESTIDA.golpe+build.dashDamage*(combo(engine,'steel_ghost')?2:1),false,content);
+      spawn(engine,enemy.x+enemy.size/2,enemy.y+enemy.size/2,'star',5,'#ffe27a');engine.shakeIntensity=Math.max(engine.shakeIntensity,3);playMetal();
+    } else if(build.dashDamage>0) for(const enemy of [...content.enemies]) {
       if(player.dashHitIds.includes(enemy.id)) continue;
       if(dist(player.x+7,player.y+8,enemy.x+enemy.size/2,enemy.y+enemy.size/2)<enemy.size/2+20) {
         player.dashHitIds.push(enemy.id);damageEnemy(engine,enemy,build.dashDamage*(combo(engine,'steel_ghost')?2:1),false,content);
@@ -2592,7 +2602,7 @@ export function updateEngine(engine: GameEngine) {
     if (e.isBoss) updateBossAI(engine, e, room, content);
     else { updateEnemyAI(engine, e, room, content, enemySpeedMult); busqueda = null; }
 
-    if (player.iFrames <= 0 && player.dashTimer <= 0 && e.behavior!=='camera' && e.behavior!=='mobileCam') {
+    if (player.iFrames <= 0 && !libraToques(player) && e.behavior!=='camera' && e.behavior!=='mobileCam') {
       const cx=e.x+e.size/2,cy=e.y+e.size/2;
       const rx=(e.hitboxW ?? e.size)/2+7,ry=(e.hitboxH ?? e.size)/2+7;
       const dx=(player.x+7)-cx,dy=(player.y+8)-cy;
@@ -2619,7 +2629,7 @@ export function updateEngine(engine: GameEngine) {
         if(a.fall===0&&!a.impacted){
           a.impacted=true;a.impact=14;
           const dx=(player.x+7)-a.x,dy=(player.y+8)-a.y;
-          if(player.iFrames<=0&&player.dashTimer<=0&&dx*dx+dy*dy<a.radius*a.radius){
+          if(player.iFrames<=0&&!libraBalas(player)&&dx*dx+dy*dy<a.radius*a.radius){
             damagePlayer(engine,a.damage,'projectile');
           }
           spawn(engine,a.x,a.y,'spark',a.variant==='heavy'?10:6,'#ffd477');
@@ -3705,7 +3715,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         engine.projectiles.splice(i,1);removed=true;break;
       }
       if (removed) return;
-    } else if (player.iFrames <= 0 && player.dashTimer <= 0) {
+    } else if (player.iFrames <= 0 && !libraBalas(player)) {
       if (dist(p.x, p.y, player.x + 7, player.y + 8) < PLAYER_HIT_RADIUS) {
         const pelletDamage=p.type==='buckshot'
           ? p.damage*(.35+.65*clamp(p.lifetime/Math.max(1,p.maxLifetime),0,1))
@@ -5234,7 +5244,7 @@ function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
 
 export function damagePlayer(engine: GameEngine, dmgMul: number, source:'contact'|'projectile'='contact',police=false) {
   const p = engine.player;
-  if (p.iFrames > 0 || p.dashTimer > 0) return;
+  if (p.iFrames > 0 || (source==='projectile' ? libraBalas(p) : libraToques(p))) return;
   const b=getBuild(p);
   if(p.helmetShield || p.shield>0 || (source==='projectile' && p.roomShield>0) || (source==='contact' && p.contactShield>0)) {
     if(p.helmetShield) p.helmetShield=false;
@@ -5294,11 +5304,13 @@ export function handleDash(engine: GameEngine) {
   const l = Math.hypot(dx, dy) || 1;
   p.dashDir = { x: dx / l, y: dy / l };
   p.dashHitIds=[];p.dashHasteTimer=120;completeTutorial(engine,'dash');
-  p.dashTimer = DASH_DURATION;
+  const dura = embiste(p) ? EMBESTIDA.cuadros : DASH_DURATION, extra = combo(engine,'phantom_dash')?30:getBuild(p).ghost?18:0;
+  p.dashTimer = dura;
   p.dashCooldown = Math.round(
-    DASH_COOLDOWN * (1 - (engine.metaLevels.dash ?? 0) * 0.2) * getBuild(p).dashCooldown,
+    esquivePide(p) * (1 - (engine.metaLevels.dash ?? 0) * 0.2) * getBuild(p).dashCooldown,
   );
-  p.iFrames = Math.max(p.iFrames, DASH_DURATION + 4+(combo(engine,'phantom_dash')?30:getBuild(p).ghost?18:0));
+  // Embestir no lo cuida de las balas, salvo que traiga una pluma que lo haga.
+  if(!embiste(p)||extra) p.iFrames = Math.max(p.iFrames, dura + 4 + extra);
   playDash();
   engine.shakeIntensity=Math.max(engine.shakeIntensity,2.4);
   spawn(engine, p.x + 7, p.y + 8, 'feather', 10, '#f9e547');
