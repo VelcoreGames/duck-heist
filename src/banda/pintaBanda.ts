@@ -36,11 +36,12 @@ function quienSale(j: NonNullable<RoomContent['jaula']>, puerta: Dir, quieto: bo
   const va = Math.min(hasta, (n - FIESTA) * PASO), alfa = entre((hasta - va) / 24); if (!alfa) return null;
   return { x: j.x + v.x * (lejos + va), y: y0 + v.y * (lejos + va), anda: true, dir: (v.x > 0 ? 'right' : v.x < 0 ? 'left' : v.y > 0 ? 'down' : 'up') as 'down', alfa };
 }
-/** La jaula con quien esté adentro. (x, y) es el centro de su base. */
-export function pintaJaula(ctx: CanvasRenderingContext2D, j: NonNullable<RoomContent['jaula']>, f: number, quieto: boolean, lista = false) {
+/** La jaula con quien esté adentro. (x, y) es el centro de su base. `quien`: para dibujar a otro, por ejemplo su silueta. */
+export function pintaJaula(ctx: CanvasRenderingContext2D, j: NonNullable<RoomContent['jaula']>, f: number, quieto: boolean, lista = false, quien?: () => void) {
   const x = Math.round(j.x), y = Math.round(j.y), sube = j.abierta ? quieto ? 1 : entre(j.abierta / 16) : 0, caja = (c: string, a: number, b: number, w: number, h: number) => { ctx.fillStyle = c; ctx.fillRect(x + a, y + b, w, h); };
   caja('rgba(15,11,28,.35)', -27, -2, 54, 7); caja('#17131f', -22, -50, 44, 46); caja('#221d31', -20, -48, 40, 42); caja('#2b2640', -22, -6, 44, 9); caja('#666089', -22, -6, 44, 2);
-  if (!j.abierta) { const da = !quieto && f % 260 > 236; drawDuckSkin(ctx, x - 7, y - 21 - (da ? Math.abs(Math.sin(f * .26)) * 3 : 0), quieto ? 0 : f, j.quien, 'down'); }
+  if (!j.abierta && quien) quien();
+  else if (!j.abierta) { const da = !quieto && f % 260 > 236; drawDuckSkin(ctx, x - 7, y - 21 - (da ? Math.abs(Math.sin(f * .26)) * 3 : 0), quieto ? 0 : f, j.quien, 'down'); }
   const largo = Math.round(47 - 41 * sube); for (let i = 0; i < 6; i++) caja('#c3c0dc', -21 + i * 8, -52, 2, largo);
   caja('#3d3752', -24, -56, 48, 6); caja('#8d88b3', -24, -56, 48, 2); caja('#1b172b', -24, -56, 2, 59); caja('#1b172b', 22, -56, 2, 59);
   if (!j.abierta) { // El candado va a un lado para no taparle la cara. Late cuando ya se puede abrir.

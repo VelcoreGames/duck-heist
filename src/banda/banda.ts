@@ -7,8 +7,8 @@ import type { GameEngine } from '../game/types';
 export type Quien = 'pollito' | 'radio' | 'bolillo' | 'tupper' | 'ganzua';
 export interface Compa {
   id: Quien; nombre: string;
-  /** Qué es, en dos o tres palabras. */
-  es: string;
+  /** Cómo se presenta en la pantalla de la banda. */
+  frase: string;
   corazones: number;
   /** Qué tan rápido camina comparado con el pollito. */
   paso: number;
@@ -20,14 +20,14 @@ export interface Compa {
 export interface CajonBanda { liberados: Quien[]; escogido: Quien; marcas: Quien[] }
 
 export const BANDA: Compa[] = [
-  { id: 'pollito', nombre: 'Pollito', es: 'El que empezó todo', corazones: 5, paso: 1, arma: 'quack_blaster', aparato: 'emergency_quack', suyo: null, piso: null },
-  { id: 'radio', nombre: 'Radio', es: 'Cotorra con audífonos', corazones: 5, paso: 1, arma: 'homing_crumbs', aparato: 'interferencia', piso: 1,
+  { id: 'pollito', nombre: 'Pollito', frase: 'El de siempre: hace de todo un poco.', corazones: 5, paso: 1, arma: 'quack_blaster', aparato: 'emergency_quack', suyo: null, piso: null },
+  { id: 'radio', nombre: 'Radio', frase: 'Una cotorra que habla sin parar y se sabe todas las frecuencias del banco.', corazones: 5, paso: 1, arma: 'homing_crumbs', aparato: 'interferencia', piso: 1,
     suyo: { nombre: 'Interferencia', texto: 'Apaga 5 segundos todo lo que tiene enchufe: cámaras, drones, torretas y cajeros. Mientras, su dron pelea contigo.' } },
-  { id: 'bolillo', nombre: 'Bolillo', es: 'Guajolote panadero', corazones: 6, paso: .95, arma: 'breadcrumb_shotgun', aparato: 'emergency_quack', piso: 2,
+  { id: 'bolillo', nombre: 'Bolillo', frase: 'Guajolote, panadero y muy difícil de detener.', corazones: 6, paso: .95, arma: 'breadcrumb_shotgun', aparato: 'emergency_quack', piso: 2,
     suyo: { nombre: 'Embestida', texto: 'Su esquive llega más lejos y pega. Empuja y marea a cada guardia que atraviesa, pero las balas sí le dan.' } },
-  { id: 'tupper', nombre: 'Doña Tupper', es: 'Pata abuela', corazones: 7, paso: .88, arma: 'bread_boomerang', aparato: 'emergency_quack', piso: 3,
+  { id: 'tupper', nombre: 'Doña Tupper', frase: 'Abuela de tiempo completo. Nadie sale con hambre.', corazones: 7, paso: .88, arma: 'bread_boomerang', aparato: 'emergency_quack', piso: 3,
     suyo: { nombre: 'Para llevar', texto: 'Con la vida llena guarda hasta tres comidas. Cuando le queda un corazón, se come la primera.' } },
-  { id: 'ganzua', nombre: 'Ganzúa', es: 'Urraca con boina', corazones: 4, paso: 1.08, arma: 'tactical_toaster', aparato: 'emergency_quack', piso: 4,
+  { id: 'ganzua', nombre: 'Ganzúa', frase: 'Una urraca. Si brilla, ya es suyo.', corazones: 4, paso: 1.08, arma: 'tactical_toaster', aparato: 'emergency_quack', piso: 4,
     suyo: { nombre: 'Mano fina', texto: 'La primera puerta cerrada de cada piso la abre gratis. En el atraco sin fin escoge entre cuatro cajas.' } },
 ];
 const IDS = BANDA.map(c => c.id);

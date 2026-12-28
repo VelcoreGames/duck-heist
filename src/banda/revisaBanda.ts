@@ -7,6 +7,7 @@ import { cuadroPato, ropaDe, type KawaiiDuckPose } from '../game/kawaiiDuck';
 import { kawaiiHandColors } from '../game/sprites';
 import { agarrarPan, createEngine, getContentOf, restartCurrentMode, resumeEndlessGame, resumeHeistGame, salirALaCalle, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, type GameEngine } from '../game/engine';
 import { CELDA, RESCATE } from './revisaCelda';
+import { MUESTRA } from './revisaMuestra';
 import { EMBISTE, INTERFERENCIA, MANO_FINA, PARA_LLEVAR } from './revisaHabilidades';
 import { aspectoDe, BANDA_DESDE, compa, delDia, escoge, libera, libre, presoDe, quienEs, quienVa, sanaBanda, type Quien } from './banda';
 
@@ -126,5 +127,5 @@ const DIBUJO: Casos = {
 };
 
 export function revisaBanda(prueba: Prueba) {
-  for (const [n, f] of Object.entries({ ...QUIEN, ...DIBUJO, ...INTERFERENCIA, ...EMBISTE, ...PARA_LLEVAR, ...MANO_FINA, ...CELDA, ...RESCATE })) prueba(`banda: ${n}`, () => { const r = f(); return Array.isArray(r) ? r.filter(Boolean) as string[] : r; });
+  for (const [n, f] of Object.entries({ ...QUIEN, ...DIBUJO, ...INTERFERENCIA, ...EMBISTE, ...PARA_LLEVAR, ...MANO_FINA, ...CELDA, ...RESCATE, ...MUESTRA })) prueba(`banda: ${n}`, () => { const r = f(); return Array.isArray(r) ? r.filter(Boolean) as string[] : r; });
 }

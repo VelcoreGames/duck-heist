@@ -41,7 +41,7 @@ export function runSelfChecks():CheckReport {
   });
   check('Cada menú del juego tiene su pantalla y el atraco ninguna',()=>{
     const e=createEngine(document.createElement('canvas'),document.createElement('canvas').getContext('2d')!);e.testing=true;
-    const S=GameState,menus=[S.MENU,S.DIFFICULTY,S.DAILY_BRIEF,S.UPGRADES,S.WARDROBE,S.COLLECTION,S.CAREER,S.SETTINGS,S.CONTROLS,S.HOW_TO_PLAY,S.PAUSED,S.RUN_INFO,S.MAP,S.ENDLESS_REWARD,S.ENDLESS_RESUME,S.GAME_OVER,S.VICTORY];
+    const S=GameState,menus=[S.MENU,S.DIFFICULTY,S.DAILY_BRIEF,S.UPGRADES,S.WARDROBE,S.CREW,S.COLLECTION,S.CAREER,S.SETTINGS,S.CONTROLS,S.HOW_TO_PLAY,S.PAUSED,S.RUN_INFO,S.MAP,S.ENDLESS_REWARD,S.ENDLESS_RESUME,S.GAME_OVER,S.VICTORY];
     for(const st of menus){e.state=st;assert(pantallaDe(e),`${st} se quedó sin pantalla`);}
     for(const st of [S.PLAYING,S.HEIST_INTRO,S.FLOOR_INTRO,S.BOSS_INTRO,S.FLOOR_CLEAR]){e.state=st;assert(!pantallaDe(e),`${st} tapa el juego con un menú`);}
   });

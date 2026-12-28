@@ -16,6 +16,7 @@ import Diario from './pantallas/Diario';
 import Confirmar from './pantallas/Confirmar';
 import Mejoras from './pantallas/Mejoras';
 import Armario from './pantallas/Armario';
+import Banda from './pantallas/Banda';
 import Coleccion from './pantallas/Coleccion';
 import Carrera from './pantallas/Carrera';
 import Ajustes from './pantallas/Ajustes';
@@ -30,7 +31,7 @@ import { Ventana } from './piezas';
 import './menus.css';
 
 const PANTALLAS: Record<Pantalla, ComponentType> = { guarida: Guarida, plan: Plan, guardado: Guardado, diario: Diario,
-  mejoras: Mejoras, armario: Armario, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
+  mejoras: Mejoras, armario: Armario, banda: Banda, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
   pausa: Pausa, llevo: Llevo, mapa: Mapa, arma: Cambio, activo: CambioActivo, recompensa: Recompensa, ticket: Ticket };
 
 export interface Medida { w: number; h: number }

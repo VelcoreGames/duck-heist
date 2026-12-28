@@ -1,6 +1,7 @@
 // Todo lo que un menú puede hacerle al juego. Las pantallas llaman estas funciones; ninguna
 // simula teclas ni cambia el motor por su cuenta.
 import { sueltaArma } from '../atraco/armas';
+import { compa, escoge, escogido, libre, type Quien } from '../banda/banda';
 import {
   beginHeist, buyUpgrade, saveSettings, restoreCurrentRoomMusic, restartCurrentMode, abandonCurrentRun, confirmEndlessReward,
   recycleEndlessRewards, resumeEndlessGame, clearEndlessCheckpoint, resumeHeistGame, clearHeistCheckpoint, confirmSwap, cancelSwap,
@@ -16,7 +17,7 @@ import { SKINS } from '../game/data';
 import { pantallaDe } from './estado';
 import { nombre, tecla } from './nombres';
 
-export type Estacion = 'atraco' | 'sinfin' | 'diario' | 'mejoras' | 'armario' | 'coleccion' | 'carrera' | 'ajustes' | 'como';
+export type Estacion = 'atraco' | 'sinfin' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'coleccion' | 'carrera' | 'ajustes' | 'como';
 export type Ajuste = 'muted' | 'master' | 'music' | 'sfx' | 'shake' | 'damageNumbers' | 'fullscreen' | 'brightness' | 'reduceMotion' | 'highContrast' | 'accessPreset';
 
 export type VistaAjustes = 'sonido' | 'pantalla' | 'comodidad' | 'controles' | 'cuenta';
@@ -28,12 +29,12 @@ export const limpiarCodigo = (s: string) => s.toUpperCase().replace(/[^A-Z0-9_-]
 export type Acciones = ReturnType<typeof crearAcciones>;
 
 export function crearAcciones(e: GameEngine, op: Opciones) {
-  // Ajustes y Cómo jugar se abren desde la guarida o desde la pausa, y regresan a donde estabas.
+  // Ajustes y Cómo jugar se abren desde la guarida o desde la pausa; la banda, desde la guarida o desde el plan. Regresan a donde estabas.
   let regreso: GameState = GameState.MENU;
   let avisoTimer = 0;
   const aviso = { texto: '', clave: 0 };
-  /** Pestañas que no viven en el motor. */
-  const vista = { ajustes: 'sonido' as VistaAjustes, como: 'controles' as 'controles' | 'receta' };
+  /** Lo que no vive en el motor: la pestaña abierta y el compañero que estás viendo. */
+  const vista = { ajustes: 'sonido' as VistaAjustes, como: 'controles' as 'controles' | 'receta', banda: 'pollito' as Quien };
 
   const irA = (s: GameState) => {
     const antes = e.state;
@@ -78,6 +79,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       case 'diario': refreshDailyRuntime(e); e.pendingMode = 'daily'; irA(GameState.DAILY_BRIEF); break;
       case 'mejoras': e.upgradeIndex = 0; irA(GameState.UPGRADES); break;
       case 'armario': e.wardrobeIndex = Math.max(0, SKINS.findIndex(s => s.id === e.equippedSkin)); irA(GameState.WARDROBE); break;
+      case 'banda': vista.banda = escogido(e); irA(GameState.CREW); break;
       case 'coleccion': irA(GameState.COLLECTION); break;
       case 'carrera': e.careerTab = 0; irA(GameState.CAREER); break;
       case 'ajustes': e.settingsIndex = 0; vista.ajustes = 'sonido'; irA(GameState.SETTINGS); break;
@@ -116,6 +118,16 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       else if (kind === 'quit') { abandonCurrentRun(e); aGuarida(); }
       else if (kind === 'new_endless') { clearEndlessCheckpoint(e); aDificultad(); }
       else if (kind === 'new_heist') { clearHeistCheckpoint(e); e.pendingMode = 'heist'; aDificultad(); }
+    },
+
+    // ---- la banda
+    bandaDesdePlan() { playUiSelect(); regreso = GameState.DIFFICULTY; vista.banda = escogido(e); irA(GameState.CREW); },
+    verCompa(id: Quien) { if (vista.banda !== id) { vista.banda = id; op.refrescar(); } },
+    /** A quien sigue en su celda no se le puede escoger: lo dice y todo queda igual. Desde el plan, escoger regresa al plan. */
+    escogerCompa(id: Quien): boolean {
+      const c = compa(id);
+      if (!libre(e, id)) { playDeny(); avisar(`${c.nombre} sigue en una celda del piso ${c.piso! + 1}.`); return false; }
+      escoge(e, id); playUiSelect(); if (regreso === GameState.DIFFICULTY) irA(regreso); else op.refrescar(); return true;
     },
 
     // ---- guarida
@@ -182,6 +194,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
         case 'pausa': playUiBack(); irA(GameState.PLAYING); return;
         case 'llevo': playUiBack(); irA(GameState.PAUSED); return;
         case 'ajustes': case 'como': playUiBack(); irA(regreso); return;
+        case 'banda': playUiBack(); if (regreso === GameState.DIFFICULTY) irA(regreso); else aGuarida(); return;
         case 'guarida': case null: return;
         default: playUiBack(); aGuarida();
       }

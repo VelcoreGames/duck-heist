@@ -1,4 +1,4 @@
-import { aspectoDe } from '../../banda/banda';
+import { aspectoDe, compa } from '../../banda/banda';
 import type { ReactNode } from 'react';
 import { GameState } from '../../game/constants';
 import { selloPan } from '../../atraco/fuga';
@@ -25,6 +25,8 @@ function nota(e: GameEngine, gano: boolean) {
   return gano ? 'El banco se quedó sin pan.' : e.newRecord ? 'Es lo más lejos que has llegado.' : 'Lo que traías se quedó en el banco. Tus monedas no.';
 }
 
+const enLista = (l: string[]) => l.length < 2 ? l.join() : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
+
 /** El recibo del atraco: sirve para los cuatro finales (perdido, ganado, sin fin y diario). */
 export default function Ticket() {
   const { e, a, amplio, quieto } = useMenus(), r = e.run, s = e.stats, n = e.endless, d = e.dailyResult, gano = e.state === GameState.VICTORY || (e.state === GameState.CONFIRM && e.confirmReturnState === GameState.VICTORY);
@@ -37,15 +39,16 @@ export default function Ticket() {
     ['Llegaste al piso', `${r.floorReached} de ${TOTAL_FLOORS}`], ['Salas limpias', numero(s.roomsCleared)], ['Guardias derrotados', numero(s.enemiesDefeated)], ['Jefes', numero(r.bosses)],
     ...(diario ? [] : [['Panes robados', numero(s.breadStolen)] as [string, ReactNode]]), ['Tiempo', tiempo(r.time)],
   ];
+  const libres = (r.liberados ?? []).map(id => compa(id).nombre.replace(' ', '\u00a0'));
   const llevabas = [...e.player.weapons.flatMap(w => w ? [{ id: w.id, name: w.name }] : []), ...(e.player.activeItem ? [{ id: e.player.activeItem, name: '' }] : []), ...e.player.items.map(id => ({ id, name: '' }))];
   const caben = amplio ? 12 : 7, ver = llevabas.length > caben ? llevabas.slice(0, caben - 1) : llevabas, ex = amplio ? 3 : 2;
   return <div className="mn-capa mn-fin" data-capa tabIndex={-1}>
     <Escena de="guarida" escala={ex} /><div className="mn-velo" />
     <div className="mn-marco">
-      <section className="mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) + (gano && e.fuga ? 1 : 0) > 6 || undefined}>
+      <section className="mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) + (gano && e.fuga ? 1 : 0) + Math.min(2, libres.length) > 6 || undefined}>
         <header><h2>Banco del Pan</h2><p>Comprobante de atraco · {diario ? 'Desafío diario' : `${sinFin ? 'Sin fin, ' : ''}${sinFin ? DIFICULTAD_DE[e.difficulty].toLowerCase() : DIFICULTAD_DE[e.difficulty]}`}</p></header>
         {diario && d && <div className="mn-recibo-medalla"><i style={{ background: COLOR_MEDALLA[d.medal] }} /><span><b>{MEDALLA[d.medal]}</b>{cuenta(d.score, 'punto', 'puntos')}</span><span><b>{numero(e.dailyProfile.current.bestScore)}</b>Tu mejor marca</span></div>}
-        <dl>{filas.map(([k, v]) => <Dato key={k} nombre={k}>{v}</Dato>)}</dl>
+        <dl>{filas.map(([k, v]) => <Dato key={k} nombre={k}>{v}</Dato>)}{libres.length > 0 && <Dato nombre="Liberaste a" className="es-larga">{enLista(libres)}</Dato>}</dl>
         {encargos.length > 0 && <dl className="es-encargos">{encargos.map(c => <Dato key={c.name} nombre={`Encargo: ${nombre(c.name).toLowerCase()}`}>+{numero(c.reward)}</Dato>)}</dl>}
         {d && d.reward > 0 && <dl className="es-encargos"><Dato nombre={`Premio de ${MEDALLA[e.dailyProfile.current.bestMedal].toLowerCase()}`}>+{numero(d.reward)}</Dato></dl>}
         <dl className="es-total"><Dato nombre="Monedas que te llevas">+{numero(monedas)}</Dato></dl>

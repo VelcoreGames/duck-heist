@@ -1,22 +1,25 @@
+import { compa, escogido } from '../../banda/banda';
 import { DIFFICULTY_MODES } from '../../game/engine';
 import { TOTAL_FLOORS } from '../../game/data';
 import { FLOOR_NAMES_ES } from '../../game/i18n';
 import { LARGO_CODIGO } from '../acciones';
 import { useMenus } from '../contexto';
-import { Arte, Icono, Sirenas } from '../dibujos';
+import { Arte, Icono, Pollito, Sirenas } from '../dibujos';
 import { Boton, Cabeza, Tecla } from '../piezas';
 import { cuenta, nombre, numero } from '../nombres';
 import { DIFICULTAD } from '../textos';
 
-/** Plan del atraco: qué tan difícil, con qué código y a entrar. Sirve igual para el atraco sin fin. */
+/** Plan del atraco: quién entra, qué tan difícil, con qué código y a entrar. Sirve igual para el atraco sin fin. */
 export default function Plan() {
   const { e, a, mando, amplio } = useMenus(), sinFin = e.pendingMode === 'endless';
   const entrar = <Boton id="entrar" tipo="primario" principal onClick={() => a.entrar()}>Entrar al banco<Tecla t="Enter" control="A" /></Boton>;
+  const c = compa(escogido(e)), quien = <Boton id="quien" className="mn-quien-va" aria-label={`Entra ${c.nombre}. Cambiar`} onClick={() => a.bandaDesdePlan()}>
+    <Pollito aspecto={c.id === 'pollito' ? e.equippedSkin : c.id} ancho={amplio ? 54 : 42} /><span>Entra {c.nombre}</span><small>Cambiar</small></Boton>;
   const codigo = !sinFin && <label className="mn-codigo"><span>Código del atraco</span>
     <input data-id="codigo" value={e.seedInput} placeholder="Al azar" maxLength={LARGO_CODIGO} spellCheck={false} autoComplete="off" autoCapitalize="characters" enterKeyHint="done"
       onChange={ev => a.codigo(ev.target.value)} /></label>;
   return <div className="mn-capa mn-madera" data-capa tabIndex={-1}><div className="mn-marco mn-plano">
-    <Cabeza titulo={sinFin ? 'Atraco sin fin' : 'Plan del atraco'} nota={amplio ? '¿Qué tan vigilado quieres encontrar el banco?' : undefined} />
+    <Cabeza titulo={sinFin ? 'Atraco sin fin' : 'Plan del atraco'} lado={quien} />
     <div className={`mn-plan${sinFin ? ' es-sinfin' : ''}`}>
       <div className="mn-dificultades" role="radiogroup" aria-label="Dificultad">
         {DIFFICULTY_MODES.map((modo, i) => {

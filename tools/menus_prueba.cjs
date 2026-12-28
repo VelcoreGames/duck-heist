@@ -6,7 +6,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [, , URL_ = 'http://127.0.0.1:5199', VIEJA] = process.argv;
-const PANTALLA = { como: 'madera', mejoras: 'horno', diario: 'diario', carrera: 'corcho', ajustes: 'radio', coleccion: 'coleccion', armario: 'armario' };
+const PANTALLA = { como: 'madera', mejoras: 'horno', diario: 'diario', carrera: 'corcho', ajustes: 'radio', coleccion: 'coleccion', armario: 'armario', banda: 'banda' };
 
 const CONTROL_FALSO = () => {
   const botones = Array.from({ length: 17 }, () => ({ pressed: false, value: 0, touched: false }));

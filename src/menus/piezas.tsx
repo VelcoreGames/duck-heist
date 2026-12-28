@@ -45,12 +45,13 @@ export function Volver({ texto = 'Volver', id = 'volver' }: { texto?: string; id
 }
 
 /** Título a la izquierda; monedas y Volver siempre arriba a la derecha. */
-export function Cabeza({ titulo, nota, monedas, volver, medio, id }: { titulo: ReactNode; nota?: ReactNode; monedas?: number; volver?: string | null; medio?: ReactNode; id?: string }) {
+export function Cabeza({ titulo, nota, monedas, volver, medio, lado, id }: { titulo: ReactNode; nota?: ReactNode; monedas?: number; volver?: string | null; medio?: ReactNode; lado?: ReactNode; id?: string }) {
   return <header className="mn-cabeza">
     <h1 id={id}>{titulo}</h1>
     {nota && <p>{nota}</p>}
     {medio}
     <span className="mn-hueco" />
+    {lado}
     {monedas !== undefined && <Monedas n={monedas} />}
     {volver !== null && <Volver texto={volver} />}
   </header>;

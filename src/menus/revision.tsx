@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import { GameState, createEngine, startGame, type GameEngine } from '../game/engine';
 import { WEAPONS } from '../game/data';
 import { visibleRoomKeys, knownPath } from '../game/floorMap';
+import { delDia, type Quien } from '../banda/banda';
 import { crearAcciones, type Acciones } from './acciones';
 import { Mando } from './mando';
 import Menus, { type Medida } from './Menus';
@@ -14,20 +15,23 @@ import type { Dir } from './foco';
 const MEDIDAS: [Medida, boolean][] = [[{ w: 667, h: 375 }, true], [{ w: 844, h: 390 }, true], [{ w: 1024, h: 768 }, false],
   [{ w: 1280, h: 720 }, false], [{ w: 1920, h: 1080 }, false], [{ w: 2560, h: 1080 }, false]];
 const S = GameState;
-interface Escena { nombre: string; pon(e: GameEngine, a: Acciones): void; vuelve?: GameState; soloPc?: boolean }
+interface Escena { nombre: string; pon(e: GameEngine, a: Acciones): void; vuelve?: GameState; soloPc?: boolean;
+  /** Lo que esa pantalla tiene que decir o hacer, además de caber. */
+  comprueba?(x: { e: GameEngine; a: Acciones; mando: Mando; caja: HTMLElement; pinta(): void; dice(): string; toca(id: string): void; acomodo(): Promise<string[]> }): (string | false)[] | Promise<(string | false)[]> }
 const enAtraco = (e: GameEngine, modo: 'heist' | 'endless' | 'daily' = 'heist') => {
   startGame(e); e.gameMode = modo;
   e.player.items = ['hot_sauce', 'double_yolk', 'butter', 'fortunate_plume', 'reinforced_shell', 'greasy_wings', 'monocle', 'getaway_map'];
   e.player.weapons[1] = WEAPONS.breadcrumb_shotgun; e.player.activeItem = 'emergency_quack'; e.player.bankKeys = 2; e.player.crumbs = 29;
 };
-const limpio = (e: GameEngine) => { e.swap = null; e.activeSwap = null; e.confirmKind = null; e.controlResetConfirm = false; e.controlCapture = false; e.endless.marketOpen = false; e.dailyResult = null; e.paidContracts = []; };
+const limpio = (e: GameEngine) => { e.swap = null; e.activeSwap = null; e.confirmKind = null; e.controlResetConfirm = false; e.controlCapture = false; e.endless.marketOpen = false; e.dailyResult = null; e.paidContracts = [];
+  e.banda = { liberados: [], escogido: 'pollito', marcas: [] }; e.settings.reduceMotion = false; e.heistCheckpointQuien = e.endlessCheckpointQuien = 'pollito'; };
 const carrera = (tab: number): Escena => ({ nombre: `carrera ${tab + 1}`, vuelve: S.MENU, pon: (e, a) => {
   e.runHistory = Array.from({ length: 9 }, (_, i) => ({ id: `${Date.now() - i * 4e7}-X`, mode: (['heist', 'endless', 'daily'] as const)[i % 3], difficulty: (['normal', 'mad', 'hard'] as const)[i % 3],
     outcome: (['death', 'victory', 'abandoned'] as const)[i % 3], floor: 6, round: i % 3 === 1 ? 123 : 0, time: 60 * 6122, enemies: 1143, bosses: 13, damage: 98123, damageTaken: 17, items: 29, weapons: 3, golden: 336,
     seed: 'PAN-DULCE-CON-CHOCOLATE-2026', weaponIds: [], itemIds: [], activeItemId: null, synergyIds: [], dailyScore: 14200 })) as unknown as GameEngine['runHistory'];
   a.abrir('carrera'); e.careerTab = tab; } });
 const ESCENAS: Escena[] = [
-  { nombre: 'guarida', pon: (_, a) => a.aGuarida() },
+  { nombre: 'guarida', pon: (_, a) => a.aGuarida(), comprueba: ({ caja, mando }) => [caja.querySelectorAll('.mn-compi').length !== 1 && 'el pollito no está solo', !mando.foco.lista().some(b => b.dataset.id === 'banda') && 'falta el letrero de la banda'] },
   { nombre: 'plan', vuelve: S.MENU, pon: (e, a) => { e.heistCheckpointFloor = 0; e.seedInput = 'PAN-DULCE-CON-CHOCOLATE-2026'; a.abrir('atraco'); } },
   { nombre: 'sin fin', vuelve: S.MENU, pon: (e, a) => { e.endlessCheckpointRound = 0; a.abrir('sinfin'); } },
   { nombre: 'guardado', vuelve: S.MENU, pon: (e, a) => { Object.assign(e, { heistCheckpointFloor: 4, heistCheckpointDifficulty: 'mad', heistCheckpointSeed: 'PAN-DULCE-CON-CHOCOLATE-2026' }); a.abrir('atraco'); } },
@@ -69,6 +73,45 @@ const ESCENAS: Escena[] = [
       a.irA(st); } })),
 ];
 
+// ---- la banda
+const TODOS_LIBRES: Quien[] = ['radio', 'bolillo', 'tupper', 'ganzua'], DIAS = Array.from({ length: 28 }, (_, i) => `2027-02-${String(i + 1).padStart(2, '0')}`);
+const liberados = (e: GameEngine, l: Quien[], escogido: Quien = 'pollito', marcas: Quien[] = []) => { e.banda = { liberados: [...l], escogido, marcas: [...marcas] }; };
+const espera = (ms: number) => new Promise(r => setTimeout(r, ms));
+const foto = (caja: HTMLElement) => caja.querySelector<HTMLCanvasElement>('.mn-muestra canvas')?.toDataURL() ?? '';
+const enBanda = (nombre: string, l: Quien[], extra: Partial<Escena> & { va?: Quien; ve?: Quien; marcas?: Quien[] } = {}): Escena => ({ nombre: `la banda ${nombre}`, vuelve: S.MENU,
+  pon: (e, a) => { liberados(e, l, extra.va, extra.marcas); a.abrir('banda'); if (extra.ve) a.verCompa(extra.ve); }, ...extra });
+const BANDAS: Escena[] = [
+  { nombre: 'guarida con dos libres', pon: (e, a) => { liberados(e, ['radio', 'ganzua']); a.aGuarida(); }, comprueba: ({ caja }) => { const n = caja.querySelectorAll('.mn-compi').length; return [n !== 3 && `hay ${n} en la mesa y deben ser 3`]; } },
+  { nombre: 'guarida con la banda completa', pon: (e, a) => { liberados(e, TODOS_LIBRES, 'radio'); a.aGuarida(); }, comprueba: ({ e, caja, toca }) => {
+    const n = caja.querySelectorAll('.mn-compi').length; toca('banda'); return [n !== 5 && `hay ${n} en la mesa y deben ser 5`, e.state !== S.CREW && `tocarlos lleva a ${e.state}`]; } },
+  enBanda('con todos presos', [], { comprueba: ({ e, a, caja, dice, toca, pinta }) => {
+    const mal: (string | false)[] = [caja.querySelectorAll('.mn-compa[data-preso]').length !== 4 && 'no salen cuatro presos'];
+    for (const [id, nombre, piso] of [['radio', 'Radio', '2 · Oficinas de seguridad'], ['bolillo', 'Bolillo', '3 · Almacén de pan'], ['tupper', 'Doña Tupper', '4 · Panadería subterránea'], ['ganzua', 'Ganzúa', '5 · Bóveda de alta seguridad']] as const) {
+      toca(`compa-${id}`); mal.push(!dice().includes(nombre) && `${id}: no dice su nombre`, !dice().includes(`piso ${piso}`) && `${id}: no dice dónde está`);
+      a.aviso.texto = ''; toca('escoger'); mal.push(e.banda.escogido !== 'pollito' && `${id}: se dejó escoger preso`, !a.aviso.texto.includes(nombre) && `${id}: no avisa que sigue preso (${a.aviso.texto})`, e.state !== S.CREW && `${id}: se salió a ${e.state}`);
+    }
+    a.aviso.texto = ''; pinta(); return mal; } }),
+  enBanda('con dos libres', ['radio', 'tupper'], { ve: 'tupper', marcas: ['pollito', 'tupper'], comprueba: ({ e, dice, toca, caja }) => {
+    const antes = e.banda.escogido, ficha = dice(); toca('escoger');
+    return [antes !== 'pollito' && 'verla ya la escogió', !/Para llevar/.test(ficha) && 'no dice su habilidad', !/Búmeran de pan/i.test(ficha) && 'no dice su arma', caja.querySelectorAll('.mn-corazones i').length !== 7 && 'no enseña sus siete corazones',
+      e.banda.escogido !== 'tupper' && `escogerla deja a ${e.banda.escogido}`, !/Ya va a entrar/.test(dice()) && 'no dice que ya va a entrar', caja.querySelectorAll('.mn-compa .mn-panecito').length !== 2 && 'faltan los panecitos de quienes escaparon con el pan']; } }),
+  enBanda('completa', TODOS_LIBRES, { va: 'bolillo', marcas: ['pollito', ...TODOS_LIBRES], comprueba: async ({ e, a, caja, dice, pinta, toca, acomodo }) => {
+    const mal: string[] = []; for (const id of ['pollito', ...TODOS_LIBRES] as Quien[]) for (const suelto of [true, false]) if (suelto || id !== 'pollito') { liberados(e, suelto ? TODOS_LIBRES : [], 'pollito', suelto ? ['pollito', ...TODOS_LIBRES] : []); toca(`compa-${id}`); mal.push(...(await acomodo()).map(x => `${id}${suelto ? '' : ' en su celda'}: ${x}`)); }
+    liberados(e, TODOS_LIBRES, 'bolillo'); a.abrir('banda'); pinta(); const abre = dice(), una = foto(caja); await espera(320); const dos = foto(caja); e.settings.reduceMotion = true; pinta(); await espera(60); const tres = foto(caja); await espera(320); const cuatro = foto(caja); e.settings.reduceMotion = false; pinta();
+    return [...mal, !/Embestida/.test(abre) && 'no abre en quien escogiste', !una && 'no hay muestra', una === dos && 'la muestra no se mueve', tres !== cuatro && 'con menos movimiento la muestra se sigue moviendo']; } }),
+  ...(['heist', 'endless'] as const).map((modo): Escena => ({ nombre: `la banda desde el plan (${modo})`, vuelve: S.DIFFICULTY, pon: (e, a) => { liberados(e, ['radio']); e.heistCheckpointFloor = e.endlessCheckpointRound = 0; a.abrir(modo === 'heist' ? 'atraco' : 'sinfin'); a.elegirDificultad(2); a.bandaDesdePlan(); },
+    comprueba: ({ e, a, toca, dice, pinta }) => { toca('compa-radio'); toca('escoger'); const mal = [e.state !== S.DIFFICULTY && `escoger lleva a ${e.state} y no al plan`, !/Entra Radio/.test(dice()) && 'el plan no dice que entra Radio', e.pendingMode !== modo && `cambió a ${e.pendingMode}`, e.difficultyIndex !== 2 && 'perdió la dificultad que habías escogido'];
+      toca('quien'); mal.push(e.state !== S.CREW && 'Cambiar no abre la banda'); if (e.state !== S.CREW) { a.bandaDesdePlan(); pinta(); } return mal; } })),
+  { nombre: 'plan con doña Tupper', vuelve: S.MENU, pon: (e, a) => { liberados(e, TODOS_LIBRES, 'tupper'); e.heistCheckpointFloor = 0; a.abrir('atraco'); }, comprueba: ({ dice }) => [!/Entra Doña Tupper/.test(dice()) && 'no dice quién entra'] },
+  { nombre: 'sin fin con doña Tupper', vuelve: S.MENU, pon: (e, a) => { liberados(e, TODOS_LIBRES, 'tupper'); e.endlessCheckpointRound = 0; a.abrir('sinfin'); }, comprueba: ({ dice }) => [!/Entra Doña Tupper/.test(dice()) && 'no dice quién entra'] },
+  ...([[false, 'presa'], [true, 'libre']] as const).map(([suelta, como]): Escena => ({ nombre: `diario con doña Tupper ${como}`, vuelve: S.MENU, pon: (e, a) => { liberados(e, suelta ? ['tupper'] : []); a.abrir('diario'); e.daily.key = DIAS.find(k => delDia(k) === 'tupper')!; },
+    comprueba: ({ dice }) => [!/Hoy entra Doña Tupper/.test(dice()) && 'no dice a quién presta', /celda/.test(dice()) === suelta && 'no dice bien si sigue en su celda'] })),
+  { nombre: 'guardado con doña Tupper', vuelve: S.MENU, pon: (e, a) => { liberados(e, ['tupper']); Object.assign(e, { heistCheckpointFloor: 4, heistCheckpointDifficulty: 'mad', heistCheckpointSeed: 'PAN-DULCE-CON-CHOCOLATE-2026', heistCheckpointQuien: 'tupper' }); a.abrir('atraco'); }, comprueba: ({ dice }) => [!/Doña Tupper/.test(dice()) && 'no dice quién va'] },
+  { nombre: 'guardado sin fin con Radio', vuelve: S.MENU, pon: (e, a) => { liberados(e, ['radio']); Object.assign(e, { endlessCheckpointRound: 37, endlessCheckpointDifficulty: 'normal', endlessCheckpointQuien: 'radio' }); a.abrir('sinfin'); }, comprueba: ({ dice }) => [!/Radio/.test(dice()) && 'no dice quién va'] },
+  { nombre: 'ticket con liberados', vuelve: S.MENU, pon: (e, a) => { enAtraco(e); e.player.quien = 'bolillo'; Object.assign(e.run, { floorReached: 6, bosses: 12, goldenEarned: 1336, time: 60 * 7322, liberados: [...TODOS_LIBRES] }); e.paidContracts = [{ name: 'LIMPIEZA GENERAL', reward: 8 }, { name: 'SIN HORA DE SALIDA', reward: 25 }] as GameEngine['paidContracts']; a.irA(S.GAME_OVER); },
+    comprueba: ({ dice }) => [!/Liberaste a.*Radio, Bolillo, Doña Tupper y Ganzúa/.test(dice()) && 'no dice a quién liberaste'] },
+];
+
 /** Lo que está mal en la pantalla que se ve. Lista vacía: todo bien. */
 function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): string[] {
   const mal: string[] = [], caja = raiz.getBoundingClientRect(), capa = mando.foco.capa();
@@ -77,6 +120,8 @@ function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): 
   for (const el of capa.querySelectorAll<HTMLElement>('button,input,h1,h2,p,dt,dd,b,small,li,th,td')) {
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
     if (!el.closest('[data-desliza]') && (r.left < caja.left - 1 || r.top < caja.top - 1 || r.right > caja.left + m.w + 1 || r.bottom > caja.top + m.h + 1)) mal.push(`se sale: ${texto(el)}`);
+    // Lo que se desliza hacia abajo puede seguir después de la orilla, pero nunca hacia los lados.
+    const lista = el.closest('[data-desliza]')?.getBoundingClientRect(); if (lista && (r.left < lista.left - 1 || r.right > lista.right + 1)) mal.push(`se sale de su lista: ${texto(el)}`);
     if (el.matches('button') && getComputedStyle(el).display !== 'inline' && el.scrollWidth > el.clientWidth + 2 && !el.matches('.mn-estacion,.mn-sala')) mal.push(`no cabe el texto: ${texto(el)}`);
   }
   const botones = mando.foco.lista(), sueltos = botones.filter(b => !b.closest('[data-desliza]')), cajas = sueltos.map(b => b.getBoundingClientRect());
@@ -132,8 +177,9 @@ export const revisarMenus = () => (enCurso ??= revisar());
 async function revisar(): Promise<{ passed: number; failures: string[] }> {
   const informe = { passed: 0, failures: [] as string[] };
   await document.fonts.ready;
-  // &medida=2 revisa solo esa, para poder repartir el trabajo en varias pestañas.
+  // &medida=2 revisa solo esa, para poder repartir el trabajo en varias pestañas; &solo=banda, solo las que se llaman así.
   const una = new URLSearchParams(window.location.search).get('medida');
+  const solo = new URLSearchParams(window.location.search).get('solo');
   for (const [m, movil] of una === null ? MEDIDAS : [MEDIDAS[Number(una)]]) {
     const caja = document.createElement('div'); caja.style.cssText = `position:fixed;left:0;top:0;width:${m.w}px;height:${m.h}px;z-index:9999`; document.body.append(caja);
     const lienzo = document.createElement('canvas'), e = createEngine(lienzo, lienzo.getContext('2d')!); e.testing = true;
@@ -141,14 +187,14 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
     const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
     const a = crearAcciones(e, { refrescar: () => {}, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {});
     mando.teclas = true; montado = true;
-    for (const esc of ESCENAS) {
+    for (const esc of [...ESCENAS, ...BANDAS].filter(x => !solo || x.nombre.includes(solo))) {
       if (movil && esc.soloPc) continue;
       const donde = `${esc.nombre} a ${m.w}×${m.h}`;
       const anota = (que: string, mal: string[]) => { if (mal.length) informe.failures.push(`${donde}, ${que}: ${[...new Set(mal)].slice(0, 6).join('; ')}`); else informe.passed++; };
       try {
         limpio(e); e.state = S.PLAYING; pinta(); esc.pon(e, a); pinta(); a.aviso.texto = '';
-        await new Promise(r => requestAnimationFrame(r));
-        for (const an of caja.getAnimations({ subtree: true })) if (an.effect?.getComputedTiming().iterations !== Infinity) an.finish();
+        const asienta = async () => { await new Promise(r => requestAnimationFrame(r)); for (const an of caja.getAnimations({ subtree: true })) if (an.effect?.getComputedTiming().iterations !== Infinity) an.finish(); };
+        await asienta();
         anota('acomodo', problemas(caja.querySelector<HTMLElement>('.mn')!, m, movil, mando));
         const capa = mando.foco.capa(), palabra = capa?.textContent?.match(RETIRADAS)?.[0];
         anota('palabras', palabra ? [palabra] : []);
@@ -156,6 +202,13 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
         const peligro = mando.foco.actual()?.classList.contains('es-peligro');
         anota('al abrir', peligro ? ['empieza en el botón peligroso'] : []);
         if (!esc.nombre.startsWith('colección') || esc.nombre.endsWith('items') === false || !movil) anota('flechas', sinLlegar(mando, pinta));
+        if (esc.comprueba) {
+          // Las flechas ya movieron la selección: se empieza de nuevo.
+          limpio(e); e.state = S.PLAYING; pinta(); esc.pon(e, a); pinta(); a.aviso.texto = '';
+          const toca = (id: string) => { caja.querySelector<HTMLElement>(`[data-id="${id}"]`)?.click(); pinta(); };
+          anota('contenido', (await esc.comprueba({ e, a, mando, caja, pinta, toca, acomodo: async () => { await asienta(); return problemas(caja.querySelector<HTMLElement>('.mn')!, m, movil, mando); }, dice: () => caja.querySelector('.mn')?.textContent?.replace(/\u00a0/g, ' ') ?? '' })).filter((x): x is string => !!x));
+          await asienta(); anota('acomodo después', problemas(caja.querySelector<HTMLElement>('.mn')!, m, movil, mando)); a.aviso.texto = ''; pinta();
+        }
         if (esc.vuelve) { mando.volver(); pinta(); anota('volver', e.state === esc.vuelve ? [] : [`regresa a ${e.state} y no a ${esc.vuelve}`]); }
       } catch (error) { informe.failures.push(`${donde}: ${String(error)}`); }
     }
