@@ -177,9 +177,10 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     const apunta=()=>{if(!raton)return;const p=aMundo(cam,raton.x,raton.y);engine.mouseX=p.x;engine.mouseY=p.y;};
     const ubica=(ev:MouseEvent)=>{const r=wrap.getBoundingClientRect();raton={x:ev.clientX-r.left,y:ev.clientY-r.top};apunta();};
 
+    // En toda la ventana: al cerrar un menú con un clic, la mira ya está donde quedó el ratón.
+    const sigueRaton=(ev:MouseEvent)=>{if(!mobile)ubica(ev);};
     const onMove = (ev: MouseEvent) => {
       if(mobile)return;
-      ubica(ev);
       if(Math.abs(ev.movementX)+Math.abs(ev.movementY)>1)engine.lastInput='keyboard';
       if(engine.state===GameState.PLAYING)setCursor('none');
     };
@@ -219,6 +220,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     window.addEventListener('blur', onBlur);
     window.addEventListener('mouseup', onUp);
     wrap.addEventListener('wheel', onWheel, { passive: false });
+    window.addEventListener('mousemove', sigueRaton);
     wrap.addEventListener('mousemove', onMove);
     wrap.addEventListener('mousedown', onDown);
     wrap.addEventListener('contextmenu', onCtx);
@@ -355,6 +357,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       window.visualViewport?.removeEventListener('scroll',scheduleSize);
       if(resizeRaf)cancelAnimationFrame(resizeRaf);
       wrap.removeEventListener('wheel', onWheel);
+      window.removeEventListener('mousemove', sigueRaton);
       wrap.removeEventListener('mousemove', onMove);
       wrap.removeEventListener('mousedown', onDown);
       wrap.removeEventListener('contextmenu', onCtx);

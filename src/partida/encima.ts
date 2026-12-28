@@ -38,7 +38,7 @@ function mira(ctx: CanvasRenderingContext2D, e: GameEngine) {
   let x = e.mouseX, y = e.mouseY;
   // En celular sale solo mientras disparas, sobre el blanco. Con control la dirección la dice el arma.
   if (e.touchMode) { if (!e.touchAim) return; x = e.touchAim.x; y = e.touchAim.y; } else if (e.lastInput === 'gamepad') return;
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  if (!Number.isFinite(x) || !Number.isFinite(y) || (!x && !y)) return; // (0, 0): el ratón no se ha movido desde que abrió el juego
   const tira = e.player.shootFlash > 0, r = tira ? 5.6 : 7, color = tira ? '#ffe45e' : '#ff4f8b';
   const traza = (w: number, c: string) => {
     ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
