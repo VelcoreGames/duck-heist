@@ -2,6 +2,8 @@ import App from './App';
 import GamePortal from './GamePortal';
 import AccountGate from './cloud/AccountGate';
 import TouchNotice from './TouchNotice';
+import Instalar from './movil/Instalar';
+import { prepararMovil } from './movil/instalar';
 
 function normalizePath(pathname:string){
   const clean=pathname.replace(/\/{2,}/g,'/').replace(/\/$/,'')||'/';
@@ -22,9 +24,10 @@ function NotFound(){
   );
 }
 
-export default function RouteApp(){
-  const path=normalizePath(window.location.pathname);
+const path=normalizePath(window.location.pathname);
+if(path==='/duck-heist-movil')prepararMovil();
 
+export default function RouteApp(){
   if(path==='/duck-heist'){
     document.title='DUCK HEIST · Velcore Games';
     return <TouchNotice><AccountGate><App /></AccountGate></TouchNotice>;
@@ -32,7 +35,7 @@ export default function RouteApp(){
   if(path==='/duck-heist-movil'){
     // Mismo juego, mismo motor y misma cuenta; sólo cambian los controles.
     document.title='Duck Heist Móvil · Velcore Games';
-    return <AccountGate><App mobile /></AccountGate>;
+    return <Instalar><AccountGate><App mobile /></AccountGate></Instalar>;
   }
   if(path==='/'){
     document.title='Velcore Games';

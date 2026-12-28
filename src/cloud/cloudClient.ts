@@ -94,6 +94,12 @@ export async function loadCloudConfig():Promise<CloudConfig|null>{
   return configPromise;
 }
 
+/** Si la nube contesta algo, lo que sea. Sirve para distinguir una sesión vencida de estar sin internet. */
+export async function hayNube(cfg:CloudConfig){
+  if(!navigator.onLine)return false;
+  try{await fetch(cfg.supabaseUrl+'/auth/v1/health',{headers:{apikey:cfg.anonKey},cache:'no-store',signal:AbortSignal.timeout(6000)});return true;}catch{return false;}
+}
+
 function safeJson<T>(raw:string|null):T|null{try{return raw?JSON.parse(raw) as T:null;}catch{return null;}}
 function deviceId(){
   let id=localStorage.getItem(DEVICE_KEY);

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Duck Heist</string>
+    <string name="direccion" translatable="false">https://velcoregames.com/duck-heist-movil/</string>
+    <string name="proveedor" translatable="false">com.velcoregames.duckheist.archivos</string>
+    <string name="sitio_propio" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://velcoregames.com\" } }]</string>
+    <color name="noche">#1d1026</color>
+    <color name="icono">#17707a</color>
+</resources>

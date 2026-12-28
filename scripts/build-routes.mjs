@@ -1,4 +1,5 @@
-import { mkdir, readFile, writeFile, cp, access } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, readdir, writeFile, cp, access } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const dist='dist';
@@ -19,18 +20,27 @@ const routes=[
     title:'Duck Heist Móvil · Velcore Games',
     description:'Juega Duck Heist en tu celular: el mismo atraco con sticks y botones táctiles, puntería asistida y disparo automático.',
     image:'/media/og-velcoregames-v4.jpg',
+    app:true,
   },
 ];
 
 const esc=v=>String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
-function withMeta(html,{title,description,url,image}){
+function withMeta(html,{title,description,url,image,app}){
   const tags=[
     `<title>${esc(title)}</title>`,
     `<meta name="description" content="${esc(description)}" />`,
     `<link rel="canonical" href="${url}" />`,
-    '<meta name="theme-color" content="#17122e" />',
+    `<meta name="theme-color" content="${app?'#1d1026':'#17122e'}" />`,
     '<link rel="icon" type="image/png" href="/media/favicon.png" />',
-    '<link rel="apple-touch-icon" href="/media/favicon.png" />',
+    // Solo Duck Heist Móvil se instala como app.
+    ...(app?[
+      '<link rel="manifest" href="/duck-heist-movil/manifest.webmanifest" />',
+      '<link rel="apple-touch-icon" href="/duck-heist-movil/icono-v1-iphone.png" />',
+      '<meta name="mobile-web-app-capable" content="yes" />',
+      '<meta name="apple-mobile-web-app-capable" content="yes" />',
+      '<meta name="apple-mobile-web-app-title" content="Duck Heist" />',
+      '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />',
+    ]:['<link rel="apple-touch-icon" href="/media/favicon.png" />']),
     '<meta property="og:type" content="website" />',
     '<meta property="og:locale" content="es_MX" />',
     '<meta property="og:site_name" content="Velcore Games" />',
@@ -61,6 +71,22 @@ for(const route of routes){
   const dir=join(dist,route.slug);
   await mkdir(dir,{recursive:true});
   await writeFile(join(dir,'index.html'),withMeta(game,{...route,url:`${SITE}/${route.slug}`}),'utf8');
+}
+
+// La app de Duck Heist Móvil (movil/): manifiesto, iconos y APK, más dos archivos que dependen de esta compilación.
+{
+  const dir=join(dist,'duck-heist-movil'),app=JSON.parse(await readFile('movil/app.json','utf8'));
+  await cp('movil/publico',dir,{recursive:true});
+  const hayApk=await access(join(dir,'descargas',app.archivo)).then(()=>true,()=>false);
+  // version.json: así se entera la app instalada de que hay otro APK.
+  await writeFile(join(dir,'version.json'),JSON.stringify({app:hayApk?app:null})+'\n','utf8');
+  // sw.js: qué guarda el celular para jugar sin internet. Cambia de versión cuando cambia la página o algún archivo.
+  const archivos=(await readdir(join(dist,'assets'))).filter(a=>!a.startsWith('revision-')&&!a.endsWith('.woff')).sort().map(a=>`/assets/${a}`);
+  const version=createHash('sha256').update(await readFile(join(dir,'index.html'))).update(archivos.join()).digest('hex').slice(0,12);
+  const plantilla=await readFile('movil/publico/sw.js','utf8');
+  const sw=plantilla.replace("const VERSION = 'sin-compilar';",`const VERSION = '${version}';`).replace('const ARCHIVOS = [];',`const ARCHIVOS = ${JSON.stringify(archivos)};`);
+  if(!sw.includes(version)||!sw.includes(archivos[0]))throw new Error('No se pudo llenar sw.js');
+  await writeFile(join(dir,'sw.js'),sw,'utf8');
 }
 
 // Sitio de Velcore Games (página principal de velcoregames.com).

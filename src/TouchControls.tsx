@@ -6,6 +6,7 @@ import type { GameEngine } from './game/types';
 import { Icono } from './menus/dibujos';
 import { botones } from './partida/encima';
 import type { Toca } from './partida/Hud';
+import { yaInstalada } from './movil/instalar';
 
 // Controles en pantalla de Duck Heist Móvil:
 //  · izquierda: palanca para moverse; descansa abajo a la izquierda y aparece donde pongas el pulgar.
@@ -98,7 +99,7 @@ export function Dedos({ e, u, toca, arma, otra, carga, ahogada, activo, accion, 
   useLayoutEffect(() => { botones.zonas = [...(caja.current?.parentElement ?? document.body).querySelectorAll<HTMLElement>('[data-tapa]')].map(b => { const r = b.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; }); });
   useEffect(() => () => { botones.zonas = []; }, []);
   // Pantalla completa con el primer toque de la partida, donde el navegador lo permite.
-  const primero = () => { if (pedida.current) return; pedida.current = true; if (!document.fullscreenElement && document.fullscreenEnabled) toca('pantalla'); };
+  const primero = () => { if (pedida.current) return; pedida.current = true; if (!document.fullscreenElement && document.fullscreenEnabled && !yaInstalada) toca('pantalla'); };
   return <div ref={caja} className="pt-dedos" onPointerDownCapture={primero}>
     <Palanca u={u} />
     <Tiro carga={carga} ahogada={ahogada} />
@@ -121,6 +122,6 @@ export default function Girar({ onFullscreen }: { onFullscreen: () => void }) {
     <div className="vg-tc-rotate-phone" aria-hidden="true" />
     <b>Gira tu celular</b>
     <span>Duck Heist se juega en horizontal.</span>
-    <button type="button" onClick={onFullscreen}>Pantalla completa</button>
+    {document.fullscreenEnabled && !yaInstalada && <button type="button" onClick={onFullscreen}>Pantalla completa</button>}
   </div> : null;
 }

@@ -1,0 +1,58 @@
+import groovy.json.JsonSlurper
+
+plugins { id 'com.android.application' version '8.13.2' }
+
+// La versión sale de ../app.json: es la misma que el juego usa para avisar que hay un APK nuevo.
+def version = new JsonSlurper().parse(rootProject.file('../app.json'))
+
+// La llave vive fuera del repositorio. DH_LLAVE es la ruta de su llave.properties.
+def datosLlave = System.getenv('DH_LLAVE') ? file(System.getenv('DH_LLAVE')) : null
+def llave = new Properties()
+if (datosLlave) datosLlave.withInputStream { llave.load(it) }
+
+android {
+    namespace 'com.velcoregames.duckheist'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'com.velcoregames.duckheist'
+        minSdk 24
+        targetSdk 36
+        versionCode version.codigo
+        versionName version.nombre
+    }
+    signingConfigs {
+        if (datosLlave) firma {
+            storeFile new File(datosLlave.parentFile, llave.archivo)
+            storePassword llave.clave
+            keyAlias llave.alias
+            keyPassword llave.clave
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (datosLlave) signingConfig signingConfigs.firma
+        }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    testOptions { unitTests.includeAndroidResources = true }
+    dependenciesInfo { includeInApk false }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.16'
+}
+
+// Deja el APK firmado donde el sitio lo publica y quita los anteriores.
+tasks.register('publicar', Sync) {
+    if (!datosLlave) doFirst { throw new GradleException('Falta DH_LLAVE: sin la llave de siempre, nadie podría actualizar la app.') }
+    dependsOn 'assembleRelease'
+    from(layout.buildDirectory.dir('outputs/apk/release')) { include '*.apk' }
+    into rootProject.file('../publico/descargas')
+    rename { version.archivo }
+}

@@ -3,7 +3,7 @@ import {
   type AccountSession,type CloudConfig,type CloudConflict,
   CloudAuthError,UsernameTakenError,claimUsername,clearLocalGameData,getCachedSession,initialSync,isGuestMode,setGuestMode,
   loadCloudConfig,loginEmail,loginUsername,logoutAccount,parseAuthCallback,resendVerification,resolveConflict,
-  sendPasswordReset,signUpEmail,syncCurrent,updatePassword,validateEmail,validatePassword,validateSession,validateUsername,
+  sendPasswordReset,signUpEmail,hayNube,localOwner,cacheSession,syncCurrent,updatePassword,validateEmail,validatePassword,validateSession,validateUsername,
 } from './cloudClient';
 import AccountFrame from './AccountFrame';
 import { CuentaContexto,type Cuenta } from './cuenta';
@@ -57,7 +57,7 @@ export default function AccountGate({children}:{children:ReactNode}){
     if(audit)return;
     let alive=true;
     void (async()=>{
-      const c=await loadCloudConfig();if(!alive)return;
+      const antes=getCachedSession(),c=await loadCloudConfig();if(!alive)return;
       setCfg(c);
       if(!c){setGate(isGuestMode()?'guest':'auth');setMessage('La cuenta en la nube no está disponible. Puedes jugar como invitado.');return;}
       try{
@@ -71,6 +71,10 @@ export default function AccountGate({children}:{children:ReactNode}){
         if(!cached){setGate(isGuestMode()?'guest':'auth');return;}
         await enterGame(c,cached);
       }catch(e){
+        // Sin señal no se puede revisar la sesión, pero la partida de este equipo es suya: se juega con ella y se guarda en la nube cuando vuelva.
+        const s=getCachedSession()||antes;
+        if(s?.username&&s.userId===localOwner()&&!await hayNube(c)){if(!alive)return;cacheSession(s);setSession(s);setGate('offline');setMessage('Sin conexión: juegas con la copia de este equipo.');return;}
+        if(!alive)return;
         setSession(null);setGate('auth');
         setMessage(e instanceof Error?e.message:'Inicia sesión otra vez.');
       }

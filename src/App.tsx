@@ -20,6 +20,8 @@ import { dibujaEncima } from './partida/encima';
 import Hud, { type Reloj, type Toca } from './partida/Hud';
 import Presentaciones from './partida/Presentaciones';
 import { presentando, saltar, sigue, tapaTodo } from './partida/presenta';
+import { escucharAtras } from './movil/atras';
+import { plataforma, yaInstalada } from './movil/instalar';
 
 export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const worldRef = useRef<HTMLCanvasElement>(null);
@@ -162,6 +164,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(k===' '&&pantallaDe(engine)&&!mando.escribiendo())e.preventDefault();
     };
     const pausar=()=>{engine.pauseIndex=0;playUiBack();acciones.irA(GameState.PAUSED);};
+    const atras=mobile&&yaInstalada&&plataforma==='android'?escucharAtras(()=>engine.state===GameState.MENU,()=>{if(pantallaDe(engine))mando.volver();else if(engine.state===GameState.PLAYING)pausar();}):null;
 
     // La rueda cambia el arma en juego. Las listas de los menús se deslizan solas.
     const onWheel = (e: WheelEvent) => {
@@ -297,6 +300,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       const delta=Math.min(100,Math.max(0,rawDelta));
       accumulator+=delta;
 
+      atras?.revisa();
       if(mobile)touchInput.poll(engine,padAction,(x,y)=>seVe(cam,x,y));
       else if(document.hasFocus())padInput.poll(engine,padAction,ts);
       // El motor abre los cambios de arma y el mercado sin avisar de un cambio de estado.
@@ -343,6 +347,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     return () => {
       cancelAnimationFrame(rafRef.current);
       setMusic('off');
+      atras?.quita();
       padInput.reset(engine);
       document.removeEventListener('fullscreenchange', onFsChange);
       clearFullscreenExitArm();

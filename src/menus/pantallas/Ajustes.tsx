@@ -8,6 +8,7 @@ import { useMenus } from '../contexto';
 import { Arte } from '../dibujos';
 import { Boton, Cabeza, Interruptor, Pasos, Pestanas } from '../piezas';
 import { nombre, tecla } from '../nombres';
+import { DIRECCION, plataforma, yaInstalada } from '../../movil/instalar';
 
 const GRUPOS = [['MOVIMIENTO', 'Moverte'], ['DISPARO', 'Disparar'], ['ACCIONES', 'Acciones']] as const;
 const ACCION: Record<string, string> = {
@@ -31,7 +32,8 @@ export default function Ajustes() {
     <Fila nombre="Sonido del juego"><Interruptor id="muted" nombre="Sonido del juego" on={!s.muted} alCambiar={() => a.ajustar('muted', 1)} principal /></Fila>
     {volumen('master', 'Volumen general')}{volumen('music', 'Música')}{volumen('sfx', 'Efectos')}</>;
   else if (vista === 'pantalla') { const b = Math.round((s.brightness - .6) * 10), t = Math.round(s.shake * 2); dentro = <>
-    {document.fullscreenEnabled && <Fila nombre="Pantalla completa" nota={movil ? undefined : 'También con la tecla F.'}><Interruptor id="fullscreen" nombre="Pantalla completa" on={!!document.fullscreenElement} alCambiar={() => a.ajustar('fullscreen', 1)} /></Fila>}
+    {movil && plataforma !== 'otra' && !yaInstalada && !a.desdePausa() && <Fila nombre="Instalar en mi celular" nota="Queda con su icono, como cualquier app."><Boton id="instalar" onClick={() => location.assign(`${DIRECCION}?instalar`)}>Instalar</Boton></Fila>}
+    {document.fullscreenEnabled && !yaInstalada && <Fila nombre="Pantalla completa" nota={movil ? undefined : 'También con la tecla F.'}><Interruptor id="fullscreen" nombre="Pantalla completa" on={!!document.fullscreenElement} alCambiar={() => a.ajustar('fullscreen', 1)} /></Fila>}
     <Fila nombre="Brillo"><Pasos id="brightness" nombre="Brillo" n={b} de={8} texto={`${Math.round(s.brightness * 100)}%`} alCambiar={d => a.ajustar('brightness', d)} /></Fila>
     <Fila nombre="Temblor de cámara"><Pasos id="shake" nombre="Temblor de cámara" n={t} de={4} texto={`${t} de 4`} alCambiar={d => a.ajustar('shake', d)} /></Fila>
     <Fila nombre="Números de daño"><Interruptor id="damageNumbers" nombre="Números de daño" on={s.damageNumbers} alCambiar={() => a.ajustar('damageNumbers', 1)} /></Fila></>;

@@ -10,7 +10,7 @@ Este repositorio publica **todo velcoregames.com**: la página de Velcore Games 
 |---|---|---|
 | `velcoregames.com/` | Página de Velcore Games (estudio, juegos, contacto) | `sitio/` |
 | `velcoregames.com/duck-heist` | El juego Duck Heist | `src/` |
-| `velcoregames.com/duck-heist-movil` | Duck Heist Móvil, el mismo juego con controles táctiles | `src/RouteApp.tsx` |
+| `velcoregames.com/duck-heist-movil` | Duck Heist Móvil, el mismo juego con controles táctiles. Se instala en el celular | `src/RouteApp.tsx`, `movil/` |
 | `velcoregames.com/eca` | Página de ECA (próximamente) | `sitio/eca/index.html` |
 | Direcciones que no existen | Página 404 del pollito perdido | `sitio/404.html` |
 | `velcoregames.com/me-debes-una` | El juego de cartas Me Debes Una (web y APK para Android) | `juegos/me-debes-una/` |
@@ -98,6 +98,25 @@ Los pisos, las paredes, las salas especiales y los muebles están en `src/game/s
 - Si un jefe cambia de primer ataque, `consejos` falla: hay que corregir su línea.
 
 Resultado de la v0.0.2.7.0: 632 comprobaciones del motor y 1,408 de los menús sin fallas, la revisión de la partida completa sin fallas en los seis tamaños, y los atracos guardados con la v0.0.2.6.0 (historia y sin fin) se retoman igual.
+
+## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
+
+Se instala desde `velcoregames.com/duck-heist-movil/?instalar` (en la página principal, "Instalar en el celular") o desde Ajustes → Pantalla. Hay dos formas: la del navegador y un APK para Android. Las dos abren **el juego publicado**, comparten partida y cuenta con el navegador (en iPhone la partida va aparte, salvo con cuenta) y se actualizan solas al publicar.
+
+- `movil/publico/`: manifiesto, iconos, `sw.js` y `descargas/` con el APK. `scripts/build-routes.mjs` lo copia a `/duck-heist-movil/`, escribe `version.json` y llena `sw.js` con los archivos de esa compilación.
+- `sw.js` guarda el juego en el celular para jugar sin internet. Con internet siempre se abre lo publicado; la copia se cambia sola.
+- `src/movil/`: la pantalla de instalar, el aviso "Actualiza la app" y el botón Atrás de Android, que solo cambia dentro de la app.
+- Iconos: `NODE_PATH=$(npm root -g) node movil/herramientas/iconos.mjs`. Si cambia el dibujo, sube el número en los nombres.
+
+Un APK nuevo solo hace falta si cambia la app misma (icono, nombre, dirección):
+
+1. Sube `codigo`, `nombre` y `archivo` en `movil/app.json` y borra el APK anterior de `movil/publico/descargas/`.
+2. Con el SDK de Android y Gradle 8.14, desde `movil/android/`: `DH_LLAVE=/ruta/fuera/del/repo/llave.properties gradle :app:testReleaseUnitTest :app:publicar`
+3. Sube el APK que quedó en `descargas/`. Quien tenga la app anterior verá "Actualiza la app".
+
+La llave (`duck-heist.jks` y `llave.properties`) **nunca va en este repositorio**, que es público. Es distinta a la de Me Debes Una. Sin ella, quienes ya instalaron la app no pueden actualizarla. Su huella está en `public/.well-known/assetlinks.json`; si no coincide con la del APK, la app se abre con la barra del navegador.
+
+Se comprueba con `npm run build && NODE_PATH=$(npm root -g) node tools/movil_prueba.cjs`: qué se publica, la pantalla de instalar en Android, iPhone y computadora, jugar sin internet, la llegada de una versión nueva y el botón Atrás. Con `ANDROID_HOME` también revisa la firma y los permisos del APK.
 
 ## Publicación
 
