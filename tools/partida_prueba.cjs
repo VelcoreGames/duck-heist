@@ -1,0 +1,114 @@
+// Compara dos versiones del juego (la publicada y la de trabajo) para comprobar que se juega igual.
+//   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs igual  http://127.0.0.1:5211 http://127.0.0.1:5199 [cuadros]
+//   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs tiempo http://127.0.0.1:5211 http://127.0.0.1:5199
+// "igual": un piloto automático juega el mismo atraco en las dos, cuadro por cuadro, y se comparan pollito, enemigos,
+// balas y cuentas. "tiempo": mide cuánto tarda un cuadro en la sala más llena con el procesador frenado cuatro veces.
+const { chromium } = require('playwright');
+const [, , QUE = 'igual', A, B, N = '5400'] = process.argv;
+
+/** El juego espera a que le digan cuándo pasa cada cuadro: así las dos versiones viven los mismos. */
+const RELOJ = () => {
+  localStorage.setItem('vg_guest_duck-heist', '1');
+  window.AudioContext = window.webkitAudioContext = undefined; // el sonido también tira dados y su reloj no se puede frenar
+  let semilla = 7; Math.random = () => { semilla = (semilla + 0x6d2b79f5) | 0; let t = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  window.__siembra = n => { semilla = n; };
+  const real = window.requestAnimationFrame.bind(window); let cola = null, ahora = 0;
+  window.__ahora = performance.now.bind(performance);
+  window.__toma = () => { cola = []; performance.now = () => ahora; Date.now = () => 1.8e12 + ahora; window.requestAnimationFrame = f => { cola.push(f); return cola.length; }; };
+  window.__cuadro = t => { const c = cola; cola = []; ahora = t; for (const f of c) f(t); };
+  window.__real = real;
+};
+
+const JUEGA = async ({ modo, semilla, cuadros }) => {
+  const G = await import('/src/game/engine.ts'), C = await import('/src/game/constants.ts'), e = window.duckHeistEngine, S = C.GameState, T = 32;
+  window.__siembra(semilla.length * 7919);
+  await new Promise(r => { window.__toma(); window.__real(() => window.__real(r)); });
+  window.__cuadro(1e6); window.__siembra(semilla.length * 7919); e.frame = 0; // brinco largo: el juego olvida el tiempo que traía a medias
+  e.seedInput = semilla; if (modo === 'endless') G.startEndlessGame(e); else G.startGame(e);
+  let huella = 2166136261; const marca = s => { for (let i = 0; i < s.length; i++) huella = Math.imul(huella ^ s.charCodeAt(i), 16777619); };
+  const huellas = [], visto = { salas: new Set(), pisos: new Set(), jefes: 0, tiendas: 0 }; let t = 1e6, quieto = 0, antes = '', enSala = 0, rumbo = 0;
+  const tecla = k => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k })); window.dispatchEvent(new KeyboardEvent('keyup', { key: k })); };
+  for (let n = 0; n < cuadros; n++) {
+    const p = e.player, c = e.contents.get(e.currentKey), sala = e.map.rooms.get(e.currentKey), k = e.bindings;
+    if (p.hp < 2) p.hp = p.maxHp;
+    if (e.state === S.PLAYING && !e.swap && !e.activeSwap && c && sala) {
+      visto.salas.add(e.map.floorIndex + ':' + e.currentKey); visto.pisos.add(e.map.floorIndex);
+      const aqui = `${e.map.floorIndex}:${e.currentKey}`; enSala = aqui === antes ? enSala + 1 : 0; antes = aqui;
+      const vivos = c.enemies.filter(q => q.hp > 0), px = p.x + 7, py = p.y + 8;
+      let mx = 0, my = 0; const hacia = (x, y) => { mx = x - px; my = y - py; };
+      const cerca = vivos.map(q => [q, Math.hypot(q.x - px, q.y - py)]).sort((a, b) => a[1] - b[1])[0];
+      e.mouseDown = !!cerca;
+      if (cerca) {
+        const q = cerca[0]; e.mouseX = q.x + q.size / 2; e.mouseY = q.y + q.size / 2;
+        const a = n / 70 + (n % 420 > 210 ? 2 : 0); mx = Math.cos(a) - (cerca[1] < 90 ? (q.x - px) / 90 : 0); my = Math.sin(a) - (cerca[1] < 90 ? (q.y - py) / 90 : 0);
+        if (n % 97 === 0) tecla(k.dash); if (n % 311 === 0) tecla(k.active);
+      } else {
+        const cosa = [c.chest && !c.chest.opened && { x: c.chest.x + 10, y: c.chest.y + 16 }, c.pedestal && !c.pedestal.taken && { x: c.pedestal.x + 12, y: c.pedestal.y + 30 }, ...(c.shopItems ?? []).filter(s => !s.sold && p.crumbs >= s.cost).map(s => ({ x: s.x, y: s.y + 16 })), c.stairs?.unlocked && { x: c.stairs.x + 16, y: c.stairs.y + 14 }].filter(Boolean)[0];
+        if (cosa && enSala < 700) hacia(cosa.x, cosa.y);
+        else {
+          const d = [...sala.doors].map(d => { const v = C.DIR_VECTORS[d], r = e.map.rooms.get(`${sala.gx + v.x},${sala.gy + v.y}`); return { d, r }; }).filter(o => o.r && (o.r.type !== 'SECRET' || o.r.revealed)).sort((a, b) => a.r.visited - b.r.visited)[(rumbo >> 2) % 2 ? 0 : 0];
+          const q = d && C.DOOR_TILE[d.d]; if (q) hacia(q.x * T + 16, q.y * T + 16);
+        }
+        e.keys[k.interact] = n % 24 < 3;
+        if (enSala > 900) { // se atoró: sigue en la sala sin visitar que esté más a la mano
+          const f = [...e.map.rooms].filter(([, r]) => !r.visited && r.type !== 'SECRET')[0]; rumbo++; enSala = 0;
+          if (f) G.enterRoom(e, f[0], null); else { const j = [...e.map.rooms].find(([, r]) => r.type === 'BOSS'); if (j) G.enterRoom(e, j[0], null); }
+        }
+      }
+      const pos = Math.round(p.x) + ',' + Math.round(p.y); quieto = pos === e.__pos ? quieto + 1 : 0; e.__pos = pos;
+      if (quieto > 14) { const a = n * 2.4; mx = Math.cos(a) * 9; my = Math.sin(a) * 9; }
+      e.keys[k.moveLeft] = mx < -2 || (cerca && mx < -.35); e.keys[k.moveRight] = mx > 2 || (cerca && mx > .35); e.keys[k.moveUp] = my < -2 || (cerca && my < -.35); e.keys[k.moveDown] = my > 2 || (cerca && my > .35);
+      if (sala.type === 'SHOP') visto.tiendas++; if (vivos.some(q => q.isBoss)) visto.jefes++;
+    } else if (e.swap || e.activeSwap) { n % 2 && e.swap ? G.confirmSwap(e) : G.cancelSwap(e); }
+    else if (e.state === S.ENDLESS_REWARD) { if (e.endless.marketOpen) G.skipEndlessMarket(e); else G.confirmEndlessReward(e); }
+    else if (e.state === S.GAME_OVER || e.state === S.VICTORY) break;
+    t += 16.667; window.__siembra(n * 31 + 7); window.__cuadro(t);
+    const r = v => typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v, h = e.contents.get(e.currentKey);
+    marca([e.state, e.map.floorIndex, e.currentKey, r(p.x), r(p.y), r(e.player.hp), e.player.crumbs, e.player.bankKeys, e.player.items.length, e.player.weapons.map(w => w?.id), e.player.activeWeapon, r(e.player.activeItemCooldown), r(e.player.dashCooldown), r(e.alert),
+      e.projectiles.map(q => [r(q.x), r(q.y), q.type]), (h?.enemies ?? []).map(q => [q.id, q.type, r(q.x), r(q.y), r(q.hp)]), (h?.pickups ?? []).map(q => [q.type, r(q.x), r(q.y)]), (h?.items ?? []).map(q => q.itemId), e.stats, e.endless?.round, r(e.endless?.pressure ?? 0)].map(x => JSON.stringify(x)).join('|'));
+    if (n % 30 === 29) { huellas.push(huella >>> 0); await new Promise(r => setTimeout(r, 0)); }
+  }
+  return { huellas, resumen: { salas: visto.salas.size, pisos: visto.pisos.size, cuadrosConJefe: visto.jefes, cuadrosEnTienda: visto.tiendas, enemigos: e.stats.enemiesDefeated, objetos: e.player.items.length, estado: e.state } };
+};
+
+const MIDE = async () => {
+  const G = await import('/src/game/engine.ts'), C = await import('/src/game/constants.ts'), M = await import('/src/game/mapgen.ts'), e = window.duckHeistEngine;
+  await new Promise(r => { window.__toma(); window.__real(() => window.__real(r)); });
+  let t = 1e6; window.__cuadro(t); e.frame = 0; e.seedInput = 'GALERIA1'; G.startGame(e); const sale = {};
+  for (const piso of [0, 3, 5]) {
+    e.map = M.generateMap(piso, e.run.seed); e.contents = new Map(); G.enterRoom(e, e.map.startKey, null);
+    const lleno = r => r.layout.flat().filter(q => q >= C.OBSTACLE_BASE).length, k = [...e.map.rooms].filter(([, r]) => r.type === C.RoomType.COMBAT).sort((a, b) => lleno(b[1]) - lleno(a[1]))[0];
+    G.enterRoom(e, k[0], null); e.state = C.GameState.PLAYING; e.onStateChange?.(e.state);
+    const c = e.contents.get(e.currentKey), base = c.enemies[0]; const ms = [], todo = [];
+    for (let n = 0; n < 210; n++) {
+      while (c.enemies.length < 14) c.enemies.push({ ...structuredClone(base), id: 900 + c.enemies.length, x: 60 + (c.enemies.length * 53) % (C.CANVAS_WIDTH - 140), y: 60 + (c.enemies.length * 37) % 220 });
+      for (const q of c.enemies) { q.hp = q.maxHp; q.spawnAnim = 0; } e.player.hp = e.player.maxHp;
+      while (e.projectiles.length < 90) { const i = e.projectiles.length + n; e.projectiles.push({ x: 50 + (i * 71) % (C.CANVAS_WIDTH - 100), y: 50 + (i * 43) % 250, vx: Math.cos(i) * 2, vy: Math.sin(i) * 2, dmg: 0, friendly: i % 3 === 0, type: i % 3 === 0 ? 'pistol_round' : 'enemy_bullet', life: 200, pierce: 0, hit: [] }); }
+      t += 16.667; const a = window.__ahora(); window.__cuadro(t); const b = window.__ahora(); e.ctx.getImageData(0, 0, 1, 1); const d = window.__ahora();
+      if (n > 30) { ms.push(b - a); todo.push(d - a); } if (n % 10 === 0) await new Promise(r => setTimeout(r, 0));
+    }
+    const q = (l, f) => Math.round([...l].sort((a, b) => a - b)[Math.floor(l.length * f)] * 100) / 100; sale[`piso ${piso + 1}`] = { mediana: q(ms, .5), p95: q(ms, .95), conPintado: q(todo, .5), conPintadoP95: q(todo, .95) };
+  }
+  return sale;
+};
+
+(async () => {
+  const nav = await chromium.launch(); const abre = async (base, movil) => {
+    const c = await nav.newContext({ viewport: movil ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: movil, isMobile: movil }), p = await c.newPage(); p.fallas = [];
+    p.on('pageerror', x => p.fallas.push(x.message.slice(0, 200))); await p.addInitScript(RELOJ); await p.goto(base + (movil ? '/duck-heist-movil' : '/duck-heist') + '?auditoria=1');
+    await p.waitForFunction(() => window.duckHeistEngine && window.duckHeistAudit, null, { timeout: 60000 }); return p;
+  };
+  if (QUE === 'igual') {
+    const L = [['heist', 'GALERIA1'], ['heist', 'MIGAJA77'], ['endless', 'SINFIN']]; let mal = 0;
+    await Promise.all(L.map(async ([modo, semilla]) => {
+      const [a, b] = await Promise.all([A, B].filter(Boolean).map(async u => { const p = await abre(u, false), r = await p.evaluate(JUEGA, { modo, semilla, cuadros: +N }); r.fallas = p.fallas; await p.close(); return r; }));
+      const i = b ? a.huellas.findIndex((h, j) => h !== b.huellas[j]) : -1, ok = i < 0 && (!b || a.huellas.length === b.huellas.length); if (!ok) mal++;
+      console.log(`${semilla}: ${b ? ok ? 'IGUAL' : `DISTINTO desde el cuadro ${i * 30}` : 'una sola versión'} · ${a.huellas.length * 30} cuadros · ${JSON.stringify(a.resumen)}${b && !ok ? ' vs ' + JSON.stringify(b.resumen) : ''}${(b ?? a).fallas.length ? ' · errores: ' + (b ?? a).fallas[0] : ''}`);
+    }));
+    process.exitCode = mal ? 1 : 0;
+  } else for (const movil of [true, false]) for (const u of [A, B].filter(Boolean)) {
+    const p = await abre(u, movil), cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    console.log(movil ? 'celular' : 'PC', u, JSON.stringify(await p.evaluate(MIDE)), p.fallas[0] ?? ''); await p.close();
+  }
+  await nav.close();
+})();
