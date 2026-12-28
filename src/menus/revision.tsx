@@ -48,6 +48,7 @@ const ESCENAS: Escena[] = [
   { nombre: 'abandonar', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); a.irA(S.PAUSED); a.confirmar('quit'); } },
   { nombre: 'mapa', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); for (const r of e.map.rooms.values()) r.revealed = true; a.irA(S.PAUSED); a.mapa();
     e.mapView.selected = [...visibleRoomKeys(e)].sort((x, y) => knownPath(e, y).length - knownPath(e, x).length)[0]; } },
+  { nombre: 'mapa con la celda', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); for (const r of e.map.rooms.values()) r.revealed = true; const [k, r] = [...e.map.rooms].find(([k, q]) => q.type === 'COMBAT' && k !== e.currentKey)!; r.preso = 'tupper'; r.visited = r.cleared = true; a.irA(S.PAUSED); a.mapa(); e.mapView.selected = k; } },
   { nombre: 'cambio de arma', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.swap = { itemId: 'rubber_duck_cannon', slot: 0, from: 'floor', srcIndex: 0, worldX: 0, worldY: 0 } as GameEngine['swap']; } },
   { nombre: 'cambio de objeto', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.activeSwap = { itemId: 'bread_grenade', from: 'floor', srcIndex: 0 } as GameEngine['activeSwap']; } },
   { nombre: 'recompensa', vuelve: S.CONFIRM, pon: (e, a) => { enAtraco(e, 'endless'); Object.assign(e.endless, { round: 107, alert: 10, pressure: 96, score: 985210, awaitingReward: true, rewardIndex: 0, rewardOptions: [

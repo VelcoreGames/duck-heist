@@ -41,6 +41,8 @@ const Escalera = ({ ancho }: { ancho: number }) => <Lienzo w={12} ancho={ancho} 
 /** El pan en cinco trozos: uno menos por cada golpe. */
 const Trozos = memo(function Trozos({ n, ancho }: { n: number; ancho: number }) { return <Lienzo w={49} h={7} ancho={ancho} clave={'pan' + n} pinta={c => pintaTrozos(c, n)} />; });
 
+/** Cuatro barrotes: ahí tienen preso a alguien. */
+const Rejas = ({ ancho }: { ancho: number }) => <Lienzo w={11} ancho={ancho} clave="rejas" pinta={c => { c.fillStyle = '#ffc23a'; c.fillRect(0, 0, 11, 2); c.fillRect(0, 9, 11, 2); for (let i = 0; i < 4; i++) c.fillRect(i * 3, 0, 2, 11); }} />;
 const Ojo = ({ ancho }: { ancho: number }) => <Lienzo w={9} ancho={ancho} clave="jefe" pinta={c => { c.fillStyle = '#fff3d8'; c.fillRect(3, 0, 3, 5); c.fillRect(3, 6, 3, 3); }} />;
 
 /** Mapa chico: solo las salas que ya conoces, con un dibujo en las que importan. */
@@ -51,7 +53,7 @@ function Mapita({ e, w, h }: { e: GameEngine; w: number; h: number }) {
   return <div className="pt-mini" style={{ width: cols * cw + 16, height: filas * ch + 16 }}>
     {rs.flatMap(({ k, r }) => r.doors.map(d => { const v = DIR_VECTORS[d]; return ks.includes(`${r.gx + v.x},${r.gy + v.y}`) ? <s key={k + d} style={{ left: 8 + (r.gx - x0 + .5 + Math.min(0, v.x) * .5) * cw - 2, top: 8 + (r.gy - y0 + .5 + Math.min(0, v.y) * .5) * ch - 2, width: Math.abs(v.x) * cw / 2 + 4, height: Math.abs(v.y) * ch / 2 + 4 }} /> : null; }))}
     {rs.map(({ k, r }) => <i key={k} data-aqui={k === e.currentKey || undefined} data-ya={r.visited || undefined} data-jefe={r.type === RoomType.BOSS || undefined} style={{ left: 8 + (r.gx - x0) * cw + g, top: 8 + (r.gy - y0) * ch + g, width: cw - g * 2, height: ch - g * 2 }}>
-      {k === e.currentKey ? <Pollito aspecto={aspectoDe(e)} ancho={ch} /> : e.contents.get(k)?.stairs?.unlocked ? <Escalera ancho={ch * .5} /> : r.type === RoomType.BOSS ? <Ojo ancho={ch * .72} /> : specialRoomLocked(r) ? <Llave ancho={ch * .6} /> : r.type === RoomType.SHOP ? <Migaja ancho={ch * .8} /> : null}</i>)}
+      {k === e.currentKey ? <Pollito aspecto={aspectoDe(e)} ancho={ch} /> : e.contents.get(k)?.stairs?.unlocked ? <Escalera ancho={ch * .5} /> : r.type === RoomType.BOSS ? <Ojo ancho={ch * .72} /> : r.preso && !e.contents.get(k)?.jaula?.abierta ? <Rejas ancho={ch * .6} /> : specialRoomLocked(r) ? <Llave ancho={ch * .6} /> : r.type === RoomType.SHOP ? <Migaja ancho={ch * .8} /> : null}</i>)}
   </div>;
 }
 

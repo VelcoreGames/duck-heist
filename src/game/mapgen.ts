@@ -10,6 +10,8 @@ import {
   type Dir,
 } from './constants';
 import { specialRoomLocked } from './keyAccess';
+import type { Quien } from '../banda/banda';
+import { ponCelda } from '../banda/celda';
 import { seededRandom, gameRandom } from './random';
 
 export function key(gx: number, gy: number): string { return `${gx},${gy}`; }
@@ -41,6 +43,8 @@ export interface MapRoom {
   revealed?:boolean;
   modifier?:'blackout'|'alarm'|'waxed'|'cameras'|'openVault';
   template?:string;
+  /** Aquí tienen encerrado a ese compañero: src/banda/celda.ts. */
+  preso?:Quien;
   /** Puerta especial pagada durante esta run. */
   keyUnlocked?:boolean;
 }
@@ -88,7 +92,7 @@ const LEAF_ONLY_TYPES = new Set<RoomType>([
  *  - Todas las salas alcanzables (por construcción: cada sala nace de una existente)
  *  - Jefe en la sala más lejana; minijefe en otra rama lejana
  */
-export function generateMap(floorIndex: number,seed?:string): GameMap {
+export function generateMap(floorIndex: number,seed?:string,preso?:Quien|null): GameMap {
   const random=seed?seededRandom(`${seed}:${floorIndex}`):Math.random;
   const rInt=(min:number,max:number)=>Math.floor(random()*(max-min+1))+min;
   const pick=<T,>(a:T[])=>a[Math.floor(random()*a.length)];
@@ -279,6 +283,7 @@ export function generateMap(floorIndex: number,seed?:string): GameMap {
     floorIndex,
   };
   abreElPaso(mapa);
+  if (preso) ponCelda(mapa, preso, seed);
   return mapa;
 }
 
@@ -910,9 +915,11 @@ export function validateMap(map:GameMap):string[] {
       if(neighbour&&neighbour.type!==RoomType.COMBAT) issues.push(`start must connect combat ${neighbour.type}`);
     }
   }
+  // La puerta de la celda se agrega al final y no cuenta: el piso se revisa como si no estuviera.
+  const propias=(room:MapRoom)=>room.doors.filter(d=>!map.rooms.get(key(room.gx+DIR_VECTORS[d].x,room.gy+DIR_VECTORS[d].y))?.preso);
   for(const room of map.rooms.values()){
     if(LEAF_ONLY_TYPES.has(room.type)){
-      if(room.doors.length!==1) issues.push(`leaf room ${room.type}`);
+      if(propias(room).length!==1) issues.push(`leaf room ${room.type}`);
       const d=room.doors[0];
       if(d){
         const v=DIR_VECTORS[d],neighbour=map.rooms.get(key(room.gx+v.x,room.gy+v.y));
@@ -925,15 +932,15 @@ export function validateMap(map:GameMap):string[] {
   const boss=[...map.rooms.values()].find(r=>r.type===RoomType.BOSS);
   const subboss=[...map.rooms.values()].find(r=>r.type===RoomType.SUBBOSS);
   if(boss){
-    if(boss.doors.length!==1) issues.push('boss must be terminal');
+    if(propias(boss).length!==1) issues.push('boss must be terminal');
     const d=boss.doors[0],v=d?DIR_VECTORS[d]:null;
     const neighbour=v?map.rooms.get(key(boss.gx+v.x,boss.gy+v.y)):undefined;
     if(neighbour?.type!==RoomType.SUBBOSS) issues.push('boss not behind subboss');
   }
   if(subboss){
-    if(subboss.doors.length!==2) issues.push('subboss chain degree');
+    if(propias(subboss).length!==2) issues.push('subboss chain degree');
     let bossLinks=0,otherLinks=0;
-    for(const d of subboss.doors){
+    for(const d of propias(subboss)){
       const v=DIR_VECTORS[d],neighbour=map.rooms.get(key(subboss.gx+v.x,subboss.gy+v.y));
       if(neighbour?.type===RoomType.BOSS)bossLinks++;else otherLinks++;
     }

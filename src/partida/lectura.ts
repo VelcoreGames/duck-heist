@@ -11,6 +11,8 @@ import { medalForScore } from '../game/dailyChallenge';
 import { EVENTS } from '../game/events';
 import { visibleRoomKeys } from '../game/floorMap';
 import { FOODS, getBuild } from '../game/itemRules';
+import { compa } from '../banda/banda';
+import { ALCANCE_JAULA, DESPEDIDA, lejosDeJaula, REGALO } from '../banda/celda';
 import { CABEN, esquivePide, gratis, traeTupper } from '../banda/habilidades';
 import { specialRoomKeyCost, specialRoomLocked } from '../game/keyAccess';
 import type { MapRoom } from '../game/mapgen';
@@ -18,7 +20,7 @@ import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
 import { PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint } from '../game/worldProps';
 import { cuenta, frase, nombre } from '../menus/nombres';
 
-export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan';
+export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan';
 /** Lo que está a la mano. `accion` solo viene cuando apretar "usar" de verdad hace algo. */
 export interface Cerca {
   clase: Clase; id: string; x: number; y: number; nombre: string; texto: string; nota?: string;
@@ -65,7 +67,7 @@ export const NOMBRE_SALA: Partial<Record<RoomType, string>> = {
   [RoomType.ITEM]: 'Sala del tesoro', [RoomType.TREASURE]: 'Sala del tesoro', [RoomType.SHOP]: 'Tienda', [RoomType.GUN_VAN]: 'Camioneta de armas', [RoomType.CHALLENGE]: 'Desafío',
   [RoomType.CHOICE]: 'Elige un premio', [RoomType.BOSS]: 'Jefe del piso', [RoomType.SUBBOSS]: 'Alguien te cierra el paso', [RoomType.MINIBOSS]: 'Alguien te cierra el paso', [RoomType.EVENT]: 'Un asunto pendiente', [RoomType.SECRET]: 'Bóveda secreta',
 };
-const nombreSala = (r: MapRoom) => r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : NOMBRE_SALA[r.type];
+const nombreSala = (r: MapRoom) => r.preso ? 'Celda' : r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : NOMBRE_SALA[r.type];
 const DENTRO: Partial<Record<RoomType, string>> = {
   [RoomType.ITEM]: 'Adentro hay algo que vale la pena.', [RoomType.TREASURE]: 'Adentro hay algo que vale la pena.', [RoomType.SHOP]: 'Objetos y comida a cambio de migajas.',
   [RoomType.GUN_VAN]: 'Armas a cambio de migajas.', [RoomType.CHOICE]: 'Varios premios: te llevas uno.', [RoomType.EVENT]: 'Comida y un descanso.', [RoomType.SECRET]: 'Nadie debería saber de este lugar.',
@@ -91,6 +93,7 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
     pon({ clase: 'evento', id: ev.kind, x: ev.x + 8, y: ev.y + 8, nombre: nombre(def.name), texto: ev.message && ev.used ? ev.message : def.description, nota: ev.used ? undefined : ev.message || undefined, accion: ev.used ? null : opciones[ev.selected] ?? null, ...(ev.used ? {} : { opciones, elegida: ev.selected }) }, lejos(e, ev.x + 8, ev.y + 8), ev.used ? 0 : 40);
   }
   if (c.chest && !c.chest.opened) pon({ clase: 'cofre', id: 'cofre', x: c.chest.x + 10, y: c.chest.y + 8, nombre: 'Cofre', texto: 'Guarda un objeto y migajas.', accion: 'Abrir' }, lejos(e, c.chest.x + 10, c.chest.y + 8), 28);
+  if (c.jaula && !c.jaula.abierta && r.cleared) pon({ clase: 'jaula', id: c.jaula.quien, x: c.jaula.x, y: c.jaula.y - 26, nombre: `Jaula de ${compa(c.jaula.quien).nombre}`, texto: 'Ábrela y se une a la banda para siempre.', accion: 'Abrir' }, lejosDeJaula(p, c.jaula), ALCANCE_JAULA);
   for (const s of c.shopItems ?? []) {
     if (s.sold) continue;
     const n = shopPrice(e, s), falta = Math.max(0, Math.ceil(n - p.crumbs)), lleno = !!s.isFood && p.hp >= p.maxHp;
@@ -115,7 +118,8 @@ function puertas(e: GameEngine, r: MapRoom) {
 function buscaCerca(e: GameEngine, r: MapRoom, c: RoomContent, calma: boolean): Cerca | null {
   const todas = cosas(e, r, c), toma = todas.find(t => t.d < t.alcance); if (toma) return toma.q;
   if (!calma) return null;
-  for (const f of c.pickups) if (FOODS[f.type]) { const lleno = e.player.hp >= e.player.maxHp; if (lleno) todas.push({ q: { clase: 'comida', id: f.type, x: f.x, y: f.y, ...ficha(f.type), nota: !traeTupper(e.player) ? 'Ya tienes la vida completa.' : (e.player.tupper?.length ?? 0) < CABEN ? 'Pásale por encima y va al tupper.' : 'El tupper va lleno.', accion: null }, d: lejos(e, f.x, f.y), alcance: 0 }); }
+  // Mientras quien salió de la jaula festeja y se va, no se le pone una tarjeta encima.
+  if (!(c.jaula?.abierta && c.jaula.abierta < DESPEDIDA)) for (const f of c.pickups) if (FOODS[f.type]) { const lleno = e.player.hp >= e.player.maxHp; if (lleno) todas.push({ q: { clase: 'comida', id: f.type, x: f.x, y: f.y, ...ficha(f.type), nota: !traeTupper(e.player) ? 'Ya tienes la vida completa.' : (e.player.tupper?.length ?? 0) < CABEN ? 'Pásale por encima y va al tupper.' : 'El tupper va lleno.', accion: null }, d: lejos(e, f.x, f.y), alcance: 0 }); }
   const asoma = todas.filter(t => t.d < Math.max(ASOMA, t.alcance)).sort((a, b) => a.d - b.d)[0];
   return asoma ? { ...asoma.q, accion: null, recicla: undefined } : null;
 }
@@ -131,6 +135,8 @@ const DICHOS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^PELIGRO · (.+)$/, m => `Peligro: ${m[1].toLowerCase()}.`], [/^MÓDULO DESTRUIDO/, () => 'Le rompiste una pieza al jefe.'], [/^ENRAGE · (.+)$/, m => `${nombre(m[1], true)} se enfurece.`], [/^FASE \d · (.+)$/, m => `${nombre(m[1], true)} cambia de ataque.`],
   [/^UNA PALOMA DA EL AVISO$/, () => 'Una paloma da el aviso.'], [/^CÁMARAS DESACTIVADAS$/, () => 'Apagaste las cámaras.'],
   [/^BOTÍN DEL JEFE$/, () => 'El jefe dejó su botín.'], [/^VIDA COMPLETA$/, () => 'Ya tienes la vida completa.'],
+  [/^PRESO · (\w+)$/, m => `Aquí tienen a ${compa(m[1]).nombre}. Acaba con los guardias.`], [/^JAULA CON GUARDIAS$/, () => 'Primero acaba con los guardias.'],
+  [/^LIBRE · (\w+)$/, m => `Liberaste a ${compa(m[1]).nombre}. ${REGALO[compa(m[1]).id].dice}`],
   [/^AL TUPPER · (.+)$/, m => `Al tupper: ${nombre(m[1]).toLowerCase()}.`], [/^SE COMIÓ · (.+)$/, m => `Sacó del tupper: ${nombre(m[1]).toLowerCase()}.`], [/^ABIERTA CON LA GANZÚA$/, () => 'La abriste con la ganzúa, sin gastar llaves.'],
 ];
 /** El motor avisa en mayúsculas y con palabras viejas; aquí se vuelve una frase. */

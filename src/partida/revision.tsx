@@ -1,5 +1,7 @@
 // Revisión de la partida: cámara, pantalla de juego, pisos y presentaciones en seis tamaños de ventana.
 // Solo se carga con ?auditoria=1&partida=1; no viaja con el juego normal.
+import type { Quien } from '../banda/banda';
+import { sitioJaula } from '../banda/celda';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { CANVAS_WIDTH as W, CANVAS_HEIGHT as H, DIR_VECTORS, DOOR_TILE, GameState, RoomType, TILE_SIZE } from '../game/constants';
@@ -185,18 +187,19 @@ function tarjeta(prueba: Prueba) {
       if (d() < .2) c.choices = [0, 1, 2].map(() => { const q = junto(60); return { x: q.x - 12, y: q.y - 18, ...algo(), taken: false }; }) as typeof c.choices;
       if (d() < .2) { const q = junto(54); c.event = { kind: uno(Object.keys(EVENTS)), x: q.x - 8, y: q.y - 8, selected: 1, used: false, message: '' } as unknown as typeof c.event; }
       if (d() < .25) { const q = junto(38); c.chest = { x: q.x - 10, y: q.y - 8, opened: false }; }
+      c.jaula = d() < .2 ? { ...junto(60), quien: 'radio', abierta: d() < .2 ? 300 : 0 } : undefined; e.banda.liberados = ['radio']; // ya libre: abrirla no toca lo guardado
       if (d() < .35) c.shopItems = [0, 1, 2].map(() => { const q = junto(40), a = d() < .25 ? { itemId: 'sandwich', isWeapon: false, isFood: true } : algo(); return { ...q, ...a, cost: 10, sold: d() < .2 }; }) as typeof c.shopItems;
       if (d() < .2) { const q = junto(46); c.soborno = { ...q, usado: false }; e.alert = d() < .6 ? 60 : 20; } else c.soborno = undefined;
       if (d() < .2) { const q = junto(46); c.stairs = { x: q.x - 16, y: q.y - 16, unlocked: true, glow: 1 }; }
-      if (d() < .3) { if (d() < .6) { c.items = []; c.pedestal = c.choices = c.event = c.chest = c.shopItems = c.soborno = c.stairs = undefined; } const dir = r.doors[0], v = DIR_VECTORS[dir], t = DOOR_TILE[dir], sala = e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`)!; sala.type = uno([RoomType.SHOP, RoomType.TREASURE, RoomType.SECRET, RoomType.COMBAT]); sala.revealed = true; sala.keyUnlocked = false; const lejos = { x: t.x * TILE_SIZE + 16 - v.x * 40 - 7, y: t.y * TILE_SIZE + 16 - v.y * 40 - 8 }, dx = lejos.x - p.x, dy = lejos.y - p.y;
-        p.x += dx; p.y += dy; for (const q of [...c.items, c.pedestal, ...(c.choices ?? []), c.event, c.chest, ...(c.shopItems ?? []), c.soborno, c.stairs]) if (q) { q.x += dx; q.y += dy; } }
-      const antes = { items: [...c.items], sala: e.map.floorIndex, tienda: c.shopItems?.map(s => s.sold), llaves: p.bankKeys }, ped = c.pedestal, ev = c.event, cofre = c.chest, tienda = c.shopItems, elige = c.choices;
+      if (d() < .3) { if (d() < .6) { c.items = []; c.pedestal = c.choices = c.event = c.chest = c.shopItems = c.soborno = c.stairs = c.jaula = undefined; } const dir = r.doors[0], v = DIR_VECTORS[dir], t = DOOR_TILE[dir], sala = e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`)!; sala.type = uno([RoomType.SHOP, RoomType.TREASURE, RoomType.SECRET, RoomType.COMBAT]); sala.revealed = true; sala.keyUnlocked = false; const lejos = { x: t.x * TILE_SIZE + 16 - v.x * 40 - 7, y: t.y * TILE_SIZE + 16 - v.y * 40 - 8 }, dx = lejos.x - p.x, dy = lejos.y - p.y;
+        p.x += dx; p.y += dy; for (const q of [...c.items, c.pedestal, ...(c.choices ?? []), c.event, c.chest, ...(c.shopItems ?? []), c.soborno, c.stairs, c.jaula]) if (q) { q.x += dx; q.y += dy; } }
+      const antes = { items: [...c.items], sala: e.map.floorIndex, tienda: c.shopItems?.map(s => s.sold), llaves: p.bankKeys }, ped = c.pedestal, ev = c.event, cofre = c.chest, tienda = c.shopItems, elige = c.choices, jaula = c.jaula, cerrada = jaula?.abierta === 0;
       const dice = leer(e).cerca; e.toast = ''; e.keys[e.bindings.interact] = true; updateEngine(e);
       const toma = (): [string, string] | null => {
         const s = e.swap ?? e.activeSwap; if (s) return [s.from === 'shop' ? 'tienda' : 'objeto', s.itemId];
         const falta = antes.items.find(i => !c.items.includes(i)); if (falta) return ['objeto', falta.itemId];
         if (ped?.taken) return ['objeto', ped.itemId]; if (c.choiceTaken && elige) return ['objeto', '*'];
-        if (ev && (ev.used || ev.message)) return ['evento', ev.kind]; if (cofre?.opened) return ['cofre', 'cofre'];
+        if (ev && (ev.used || ev.message)) return ['evento', ev.kind]; if (cofre?.opened) return ['cofre', 'cofre']; if (cerrada && jaula!.abierta) return ['jaula', 'radio'];
         const v = tienda?.findIndex((x, i) => x.sold !== antes.tienda![i]) ?? -1; if (v >= 0) return ['tienda', tienda![v].itemId]; if (c.soborno?.usado) return ['soborno', 'soborno'];
         if (e.state === GameState.FLOOR_CLEAR || e.map.floorIndex !== antes.sala) return ['escalera', 'escalera']; if (p.bankKeys < antes.llaves) return ['puerta', '*']; return null;
       };
@@ -205,7 +208,7 @@ function tarjeta(prueba: Prueba) {
       if (!hizo !== !puede) mal.push(`caso ${n}: la tarjeta ofrece ${puede ? `${puede.accion} ${puede.nombre}` : 'nada'} y el motor toma ${hizo ?? 'nada'}`);
       else if (hizo && puede && (hizo[0] !== puede.clase || hizo[1] !== '*' && hizo[1] !== puede.id)) mal.push(`caso ${n}: dice ${puede.clase} ${puede.id} y se toma ${hizo}`);
     }
-    for (const k of ['objeto', 'evento', 'cofre', 'tienda', 'soborno', 'escalera', 'puerta', 'nada']) if ((cuenta[k] ?? 0) < 8) mal.push(`solo ${cuenta[k] ?? 0} casos de ${k}`);
+    for (const k of ['objeto', 'evento', 'cofre', 'jaula', 'tienda', 'soborno', 'escalera', 'puerta', 'nada']) if ((cuenta[k] ?? 0) < 8) mal.push(`solo ${cuenta[k] ?? 0} casos de ${k}`);
     return mal;
   });
 }
@@ -291,6 +294,9 @@ const ESCENAS: Escena[] = [
   { nombre: 'elección', pon: e => { limpia(e); const c = getContentOf(e); c.choices = [0, 1, 2].map(i => ({ x: W / 2 - 108 + 96 * i, y: H / 2 - 14, itemId: [larga(ARMAS, WEAPONS), larga(OBJETOS, ITEMS), 'pan_dorado'][i], isWeapon: i === 0, isFood: i === 2, taken: false, bossLoot: true })) as typeof c.choices; junta(e, W / 2 - 7, H / 2 + 14); } },
   { nombre: 'objeto nuevo', pon: e => { limpia(e); const it = ITEMS[larga(OBJETOS, ITEMS)]; e.pickupCard = { name: it.name, desc: it.description, itemId: it.id, isWeapon: false, rarity: 4, timer: 80, first: true } as GameEngine['pickupCard']; } },
   { nombre: 'aviso, combinación y pista a la vez', pon: e => { limpia(e); e.toast = 'CERRADURA MAESTRA ABIERTA · -2 LLAVES'; e.toastTimer = 60; e.synergyNotice = { name: 'PANADERÍA DE GUERRA', description: '', timer: 60 }; e.tutorialRun = true; e.tutorialHint = { kind: 'wheel', timer: 100 }; e.roomLabelTimer = 60; currentRoomOf(e).type = RoomType.GUN_VAN; } },
+  { nombre: 'la celda con guardias junto a la jaula', pelea: true, pon: e => { enCelda(e, 'tupper', 0); getContentOf(e).enemies = [enemigo(e, 300, 150)]; currentRoomOf(e).cleared = false; e.toast = 'PRESO · tupper'; e.toastTimer = 60; } },
+  { nombre: 'la jaula lista para abrirse', pon: e => { enCelda(e, 'tupper', 0); mapaEntero(e); e.player.crumbs = 9999; e.player.bankKeys = 12; } },
+  { nombre: 'Doña Tupper recién liberada', pon: e => { enCelda(e, 'tupper', 50); e.toast = 'LIBRE · tupper'; e.toastTimer = 60; } },
   { nombre: 'Doña Tupper peleando con el tupper lleno', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; esElla(e, ['baguette', 'torta', 'hp']); e.alert = 60; e.player.shield = 2; } },
   { nombre: 'Doña Tupper en el diario con 20 corazones', pon: e => { diario(e); limpia(e); mapaEntero(e); esElla(e, ['croissant']); e.player.maxHp = e.player.hp = 20; e.player.shield = 2; e.alert = 60; e.player.crumbs = 9999; e.player.items = [...OBJETOS]; e.keys.tab = true; } },
   { nombre: 'comida que ya no cabe en el tupper', pon: e => { limpia(e); esElla(e, ['baguette', 'torta', 'hp']); getContentOf(e).pickups = [{ x: 250, y: 160, type: 'sandwich', value: 1, lifetime: 99999 }]; junta(e, 262, 170); } },
@@ -298,6 +304,8 @@ const ESCENAS: Escena[] = [
   { nombre: 'mantener R', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.restartHold = 30; } },
 ];
 function enFuga(e: GameEngine, tiempo: number, trozos: number) { e.map.floorIndex = 5; getContentOf(e).pan = { x: W / 2, y: H / 2, luz: 1 }; agarrarPan(e); e.transition.active = false; Object.assign(e.fuga!, { tiempo, trozos }); getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.toastTimer = 0; }
+/** En una celda con la jaula al lado; `abierta` son los cuadros desde que se abrió. */
+function enCelda(e: GameEngine, quien: Quien, abierta: number) { limpia(e); const r = currentRoomOf(e), v = DIR_VECTORS[r.doors[0]]; r.preso = quien; const j = getContentOf(e).jaula = { ...sitioJaula(r), quien, abierta }; junta(e, j.x + v.x * 40, j.y - 22 + v.y * 42); }
 function esElla(e: GameEngine, tupper: string[]) { e.player.quien = 'tupper'; e.player.maxHp = e.player.hp = 7; e.player.tupper = tupper; }
 function diario(e: GameEngine) { e.gameMode = 'daily'; Object.assign(e.daily, { score: 15980 }); }
 function sinFin(e: GameEngine) { e.gameMode = 'endless'; Object.assign(e.endless, { round: 107, pressure: 78, roundActive: true, threatRank: 'VETERANO', milestone: null }); currentRoomOf(e).cleared = false; e.alert = 60; }

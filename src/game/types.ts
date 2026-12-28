@@ -202,6 +202,8 @@ export interface RoomContent {
   /** HP restante de obstáculos procedurales dañados, indexado como "tx,ty". */
   obstacleHp?: Record<string,number>;
   chest?: { x: number; y: number; opened: boolean };
+  /** La jaula de una celda. `abierta`: 0 cerrada; después, los cuadros que lleva abierta. */
+  jaula?: { x: number; y: number; quien: Quien; abierta: number };
   shopItems?: ShopItem[];
   pedestal?: Pedestal;
   /** escalera hacia el próximo piso (sólo tras matar al jefe) */
@@ -276,6 +278,8 @@ export interface RunStats {
   weaponStats:Record<string,WeaponRunStat>;
   /** El consejo de cambiar de arma: cuántas veces salió en este atraco y desde qué cuadro puede volver. */
   consejoArma?:{veces:number;desde:number};
+  /** A quiénes sacó de la jaula en este atraco. */
+  liberados?:Quien[];
 }
 
 export type DifficultyMode = 'easy' | 'normal' | 'hard' | 'mad';

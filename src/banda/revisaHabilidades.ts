@@ -117,7 +117,7 @@ const enElSuelo = (e: GameEngine) => getContentOf(e).pickups.map(p => p.type).jo
 const lleva = (e: GameEngine) => (e.player.tupper ?? []).join();
 const golpe = (e: GameEngine, fuerte = false) => { e.player.iFrames = 0; e.player.firstHitUsed = true; damagePlayer(e, fuerte ? 2 : 1, 'projectile'); };
 /** Baja por la escalera como quien juega. */
-function baja(e: GameEngine) { const c = getContentOf(e), k = e.bindings.interact; c.stairs = { x: 200, y: 160, unlocked: true, glow: 1 }; e.player.x = 209; e.player.y = 168; e.keys[k] = true; const antes = e.map.floorIndex; for (let i = 0; i < 400 && e.map.floorIndex === antes; i++) { e.keys[k] = true; corre(e, 1); } e.keys[k] = false; e.state = GameState.PLAYING; e.floorIntroTimer = 0; return e.map.floorIndex === antes + 1; }
+export function baja(e: GameEngine) { const c = getContentOf(e), k = e.bindings.interact; c.stairs = { x: 200, y: 160, unlocked: true, glow: 1 }; e.player.x = 209; e.player.y = 168; e.keys[k] = true; const antes = e.map.floorIndex; for (let i = 0; i < 400 && e.map.floorIndex === antes; i++) { e.keys[k] = true; corre(e, 1); } e.keys[k] = false; e.state = GameState.PLAYING; e.floorIntroTimer = 0; return e.map.floorIndex === antes + 1; }
 
 export const PARA_LLEVAR: Casos = {
   'con la vida llena guarda la comida, hasta tres': () => conGuardado(() => { const e = enSala('tupper'); pisa(e, 'baguette', 'hp', 'croissant', 'torta'); return [CABEN !== 3 && `caben ${CABEN}`, lleva(e) !== 'baguette,hp,croissant' && `lleva ${lleva(e)}`, enElSuelo(e) !== 'torta' && `en el suelo quedó ${enElSuelo(e)}`, e.player.hp !== 7 && 'cambió su vida']; }),

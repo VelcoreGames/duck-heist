@@ -1,8 +1,9 @@
+import { cuerpoJaula } from '../banda/celda';
 import { CANVAS_WIDTH, UI_BASE_WIDTH, RoomType, OBSTACLES, OBSTACLES_PER_FLOOR } from './constants';
 import type { RoomContent } from './types';
 
 export type WorldPropKind =
-  | 'chest' | 'pedestal' | 'choice' | 'event'
+  | 'jaula' | 'chest' | 'pedestal' | 'choice' | 'event'
   | 'shop_stand' | 'gun_van' | 'cafe_counter';
 
 export interface WorldRect {
@@ -170,6 +171,7 @@ export function specialSolidRects(roomType:RoomType,content:RoomContent):WorldRe
   if(content.chest) out.push({
     x:content.chest.x+1,y:content.chest.y+10,w:18,h:8,kind:'chest',
   });
+  if(content.jaula) out.push({...cuerpoJaula(content.jaula),kind:'jaula'});
   if(content.pedestal) out.push({...pedestalHitbox(content.pedestal),kind:'pedestal'});
   for(const ped of content.choices ?? []) if(!ped.taken) out.push({...pedestalHitbox(ped),kind:'choice'});
   if(content.event) out.push({

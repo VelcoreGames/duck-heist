@@ -24,7 +24,7 @@ import { pintaBala } from './balas';
 import { pintaDudas, pintaLlamada, pintaPuerta, pintaSoborno } from '../atraco/pintaAlerta';
 import { apagado, facha, pintaFrente, pintaMarca, pintaRayos } from '../atraco/pintaGuardias';
 import { embiste, esquivePide, sinCorriente } from '../banda/habilidades';
-import { pintaEmbestida, pintaMareo, pintaSinCorriente } from '../banda/pintaBanda';
+import { pintaEmbestida, pintaJaula, pintaLiberado, pintaMareo, pintaSinCorriente } from '../banda/pintaBanda';
 import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
 import { disco } from './sala/pincel';
@@ -569,6 +569,10 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
 
   if (content.chest) drawChest(ctx, content.chest.x, content.chest.y, content.chest.opened, f);
+  if (content.jaula) {
+    pintaJaula(ctx,content.jaula,fa,engine.settings.reduceMotion,room.cleared);
+    pintaLiberado(ctx,content.jaula,room.doors[0],fa,engine.settings.reduceMotion);
+  }
   if (content.pan) {
     pintaResplandor(ctx,content.pan.x,content.pan.y,content.pan.luz,fa);
     drawPedestal(ctx,content.pan.x-12,content.pan.y+9,fa,true);

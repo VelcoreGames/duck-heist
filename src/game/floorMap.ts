@@ -120,6 +120,7 @@ export function roomStatus(e:GameEngine,id:string):string {
   if(access>0&&!r.keyUnlocked)return `Cerrada · Requiere ${access} ${access===1?'llave':'llaves'}`;
   if(!r.visited)return 'Descubierta · Sin visitar';
   if(r.type===RoomType.BOSS||r.type===RoomType.SUBBOSS||r.type===RoomType.MINIBOSS) return r.cleared?(c?.stairs?'Derrotado · Escaleras':'Derrotado'):'Pendiente';
+  if(r.preso&&r.cleared) return c?.jaula?.abierta?'Jaula abierta':'Jaula cerrada';
   if(c?.stairs) return 'Escaleras disponibles';
   if(c?.shopItems) return c.shopItems.every(i=>i.sold)?'Agotada':c.shopItems.some(i=>i.sold)?'Visitada · Compra realizada':'Visitada · Abierta';
   if(c?.choices) return c.choiceTaken?'Recompensa recogida':'Elige una recompensa';

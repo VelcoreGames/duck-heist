@@ -17,7 +17,7 @@ const SALA: Record<RoomType, string> = {
   [RoomType.GUN_VAN]: 'Camioneta', [RoomType.MINIBOSS]: 'Minijefe', [RoomType.SUBBOSS]: 'Subjefe', [RoomType.BOSS]: 'Jefe', [RoomType.CHOICE]: 'Premio',
   [RoomType.EVENT]: 'Especial', [RoomType.CHALLENGE]: 'Desafío', [RoomType.SECRET]: 'Secreta',
 };
-const corto = (e: GameEngine, id: string, r: MapRoom) => e.contents.get(id)?.stairs ? 'Escaleras' : r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : SALA[r.type];
+const corto = (e: GameEngine, id: string, r: MapRoom) => e.contents.get(id)?.stairs ? 'Escaleras' : r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : r.preso ? 'Celda' : SALA[r.type];
 const largo = (e: GameEngine, id: string, r: MapRoom) => corto(e, id, r) || 'Sala de guardias';
 
 function estado(e: GameEngine, id: string, r: MapRoom, pasos: number) {
