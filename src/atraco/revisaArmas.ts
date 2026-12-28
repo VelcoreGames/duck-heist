@@ -2,6 +2,7 @@
 import { CANVAS_WIDTH as W, DOOR_TILE, GameState } from '../game/constants';
 import { WEAPONS } from '../game/data';
 import { cycleWeapon, enterRoom, getContentOf, updateEngine, type GameEngine } from '../game/engine';
+import { llenado } from '../partida/lectura';
 import { crearAccionesDePrueba } from './pruebasMenu';
 import { apunta, corre, guardia, mias, motorDe, palanca, vida, type Prueba } from './pruebas';
 
@@ -60,6 +61,13 @@ export function revisaArmas(prueba: Prueba) {
     if (mias(e).length) mal.push('deja balas sueltas');
     for (const [como, f] of [['ratón', apunta], ['palanca', palanca]] as const) { const q = motorDe('quack_laser'); let pausa = 0, seguido = 0, tiros = 0; corre(q, 420, () => { f(q, 450, 176); if (q.player.shotCounter === tiros) pausa = Math.max(pausa, ++seguido); else seguido = 0; tiros = q.player.shotCounter; }); if (pausa < 25) mal.push(`${como}: no se calienta`); if (pausa > 80) mal.push(`${como}: descansa ${pausa} cuadros`); }
     const s = motorDe('quack_laser'), escudo = guardia(s, 300, 176, { type: 'policia_antidisturbios', behavior: 'shielded', recover: 0, shieldAngle: Math.PI }); apunta(s, 300, 176); corre(s, 20); if (vida(escudo)) mal.push('atraviesa el escudo');
+    return mal;
+  });
+  prueba('Láser Cuac: mientras descansa, la otra arma dispara', () => {
+    const e = motorDe('quack_laser'), mal: string[] = []; e.player.weapons[1] = { ...WEAPONS.feather_gun };
+    corre(e, 400, () => { apunta(e, 450, 176); return e.player.overheat > 0; }); if (!(e.player.overheat > 0)) return 'no llegó a calentarse';
+    cycleWeapon(e, 1); const n = e.player.shotCounter; corre(e, 20, () => { apunta(e, 450, 176); }); if (e.player.shotCounter === n) mal.push('las plumas también se quedan calladas'); if (llenado(e) === 1) mal.push('la pantalla marca las plumas como recalentadas');
+    e.player.overheat = 40; cycleWeapon(e, 1); const m = e.player.shotCounter; corre(e, 20, () => { apunta(e, 450, 176); }); if (e.player.shotCounter !== m) mal.push('el láser dispara sin haber descansado');
     return mal;
   });
   prueba('Revólver: mantener pega más, soltar pega menos, y si derriba suelta migajas', () => {

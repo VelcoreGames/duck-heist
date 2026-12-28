@@ -86,7 +86,10 @@ const MIDE = async ({ pisos, tramo }) => {
     if (window.__piso !== piso) { window.__piso = piso; e.map = M.generateMap(piso, e.run.seed); e.contents = new Map(); G.enterRoom(e, e.map.startKey, null);
     const lleno = r => r.layout.flat().filter(q => q >= C.OBSTACLE_BASE).length, k = [...e.map.rooms].filter(([, r]) => r.type === C.RoomType.COMBAT).sort((a, b) => lleno(b[1]) - lleno(a[1]))[0];
     G.enterRoom(e, k[0], null); e.state = C.GameState.PLAYING; e.onStateChange?.(e.state); }
-    const c = e.contents.get(e.currentKey), base = c.enemies[0]; const ms = [], todo = [];
+    const c = e.contents.get(e.currentKey);
+    // Los mismos catorce guardias en las dos versiones: así se compara el juego y no quién salió en la sala.
+    if (!window.__base) { const aqui = e.currentKey; for (const [k] of [...e.map.rooms].filter(([, r]) => r.type === C.RoomType.COMBAT)) { G.enterRoom(e, k, null); const q = e.contents.get(k).enemies.find(x => x.type === 'policia_pato'); if (q) { window.__base = structuredClone(q); break; } } G.enterRoom(e, aqui, null); e.state = C.GameState.PLAYING; }
+    const base = window.__base; for (let i = c.enemies.length; i--;) if (c.enemies[i].type !== base.type) c.enemies.splice(i, 1); const ms = [], todo = [];
     for (let n = 0; n < tramo; n++) {
       while (c.enemies.length < 14) c.enemies.push({ ...structuredClone(base), id: 900 + c.enemies.length, x: 60 + (c.enemies.length * 53) % (C.CANVAS_WIDTH - 140), y: 60 + (c.enemies.length * 37) % 220 });
       for (const q of c.enemies) { q.hp = q.maxHp; q.spawnAnim = 0; } e.player.hp = e.player.maxHp;
@@ -101,7 +104,7 @@ const MIDE = async ({ pisos, tramo }) => {
 
 (async () => {
   // Con el servidor abierto desde antes de una edición, la página carga unos módulos y la prueba otros: hay que reiniciarlo.
-  for (const u of [A, B].filter(Boolean)) if (/\/src\/game\/constants\.ts\?t=/.test(await (await fetch(u + '/src/game/engine.ts')).text())) { console.log(`${u}: reinicia el servidor de pruebas, tiene cambios a medias`); process.exit(2); }
+  for (const u of [A, B].filter(x => /^http/.test(x ?? ''))) if (/\/src\/game\/constants\.ts\?t=/.test(await (await fetch(u + '/src/game/engine.ts')).text())) { console.log(`${u}: reinicia el servidor de pruebas, tiene cambios a medias`); process.exit(2); }
   const nav = await chromium.launch(); const abre = async (base, movil) => {
     const c = await nav.newContext({ viewport: movil ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: movil, isMobile: movil }), p = await c.newPage(); p.fallas = [];
     p.on('pageerror', x => p.fallas.push(x.message.slice(0, 200))); await p.addInitScript(RELOJ); await p.goto(base + (movil ? '/duck-heist-movil' : '/duck-heist') + '?auditoria=1');

@@ -8,6 +8,7 @@ import {
   TILE_FLOOR, TILE_WALL, OBSTACLE_BASE, OBSTACLES_PER_FLOOR,
   type Dir,
 } from './constants';
+import { specialRoomLocked } from './keyAccess';
 import { seededRandom, gameRandom } from './random';
 
 export function key(gx: number, gy: number): string { return `${gx},${gy}`; }
@@ -268,12 +269,33 @@ export function generateMap(floorIndex: number,seed?:string): GameMap {
 
   const bossFinal = [...rooms.values()].find(r => r.type === RoomType.BOSS);
   const itemFinal = [...rooms.values()].find(r => r.type === RoomType.ITEM);
-  return {
+  const mapa = {
     rooms, startKey,
     itemRoomKey: itemFinal ? key(itemFinal.gx,itemFinal.gy) : startKey,
     bossKey: bossFinal ? key(bossFinal.gx, bossFinal.gy) : startKey,
     floorIndex,
   };
+  abreElPaso(mapa);
+  return mapa;
+}
+
+/**
+ * Si la única ruta al jefe cruza una puerta con llave, esa puerta queda abierta: quien ya gastó
+ * sus llaves en otra sala se quedaba sin forma de terminar el piso. Las demás siguen cerradas.
+ */
+export function abreElPaso({ rooms, startKey, bossKey }: GameMap): void {
+  const de = new Map<string, string | null>([[startKey, null]]), cola = [startKey], despues: [string, string][] = [];
+  // Primero todo lo que se alcanza sin llave; solo cuando se acaba se cruza una puerta cerrada.
+  while (!de.has(bossKey) && (cola.length || despues.length)) {
+    if (!cola.length) { const [k, desde] = despues.shift()!; if (de.has(k)) continue; de.set(k, desde); cola.push(k); }
+    const s = rooms.get(cola.shift()!); if (!s) continue; const aqui = key(s.gx, s.gy);
+    for (const d of s.doors) {
+      const k = key(s.gx + DIR_VECTORS[d].x, s.gy + DIR_VECTORS[d].y), r = rooms.get(k); if (!r || de.has(k) || r.type === RoomType.SECRET) continue;
+      if (specialRoomLocked(r)) despues.push([k, aqui]); else { de.set(k, aqui); cola.push(k); }
+    }
+  }
+  if (!de.has(bossKey)) return;
+  for (let k: string | null | undefined = bossKey; k; k = de.get(k)) { const r = rooms.get(k)!; if (specialRoomLocked(r)) r.keyUnlocked = true; }
 }
 
 function bfs(rooms: Map<string, MapRoom>, startKey: string): Map<string, number> {

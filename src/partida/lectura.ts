@@ -209,7 +209,7 @@ export const jugando = (e: GameEngine) => e.state === GameState.PLAYING && !e.sw
 /** Cuánto lleva el arma: recarga (de 0 a 1), calor o carga. */
 export function llenado(e: GameEngine): number {
   const p = e.player, w = p.weapons[p.activeWeapon]; if (!w) return 0;
-  if (seCalienta(w.id)) return p.overheat > 0 ? 1 : Math.min(1, p.heat / 100);
+  if (seCalienta(w.id)) return w.id === 'quack_laser' && p.overheat > 0 ? 1 : Math.min(1, p.heat / 100);
   if (w.carga) return Math.min(1, p.charge / w.carga);
   return w.fireRate < 22 ? 1 : Math.max(0, Math.min(1, 1 - p.fireCooldown / w.fireRate)); // las rápidas parpadearían en cada disparo
 }

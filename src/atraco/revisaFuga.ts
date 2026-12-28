@@ -1,6 +1,6 @@
 // La fuga con el Pan Dorado, jugada con el motor de verdad: el pan, la ruta, el reloj, los trozos, la calle, el pago y retomar a medias.
 import { CANVAS_HEIGHT, CANVAS_WIDTH, DOOR_TILE, GameState, OBSTACLE_BASE, ROOM_WIDTH, RoomType, TILE_FLOOR, TILE_SIZE, TILE_WALL } from '../game/constants';
-import { agarrarPan, createEngine, damageEnemy, damagePlayer, enterRoom, getContentOf, resumeHeistGame, salirALaCalle, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
+import { agarrarPan, createEngine, damageEnemy, damagePlayer, enterRoom, getContentOf, resumeEndlessGame, resumeHeistGame, salirALaCalle, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
 import { FOODS } from '../game/itemRules';
 import { generateMap } from '../game/mapgen';
 import { crearCamara, encuadra, medir } from '../partida/camara';
@@ -92,6 +92,10 @@ const PRUEBAS: Record<string, () => string | (string | false | undefined)[] | fa
   'caminando se sale en menos de un minuto': () => { const t: number[] = []; for (let s = 0; s < 40; s++) t.push(camina(enFuga('BOT' + s)) / 60); const peor = Math.max(...t); return peor >= 60 && `el peor tarda ${peor.toFixed(1)} s`; },
   'la pantalla dice cuánto falta': () => { const e = enFuga(); const a = leer(e), s = cuentaAtras(e).s; irA(e, 3); const b = leer(e); irA(e, 4); const c = leer(e); return [a.fuga?.faltan !== 'Faltan cuatro pisos' && `en la primera: ${a.fuga?.faltan}`, b.fuga?.faltan !== 'Falta un piso' && `en la cuarta: ${b.fuga?.faltan}`, c.fuga?.faltan !== 'La calle está enfrente' && `en la última: ${c.fuga?.faltan}`, a.fuga?.trozos !== 5 && 'no enseña el pan', a.reloj?.texto !== 'Sal del banco' && `el reloj dice ${a.reloj?.texto}`, Math.abs(s - 90) > 1 && `marca ${s}`]; },
   'sin tiempo, la pantalla cuenta para los que vienen': () => { const e = enFuga(); e.player.iFrames = 1e6; e.fuga!.tiempo = 1; corre(e, 62); const q = leer(e), s = cuentaAtras(e).s; return [q.reloj?.texto !== 'Vienen por ti' && `dice ${q.reloj?.texto}`, (s < 3 || s > 5) && `marca ${s}`]; },
+  'dejar la fuga y seguir el atraco sin fin no se lleva el pan': () => conGuardado((): (string | false)[] => {
+    const s = motor(); s.testing = true; startEndlessGame(s); localStorage.setItem('duckheist_endless_checkpoint', JSON.stringify({ version: 1, difficulty: 'normal', player: s.player, endless: { ...s.endless, round: 3 }, run: s.run, stats: s.stats })); const e = enFuga('G', seguro); if (!resumeEndlessGame(e)) return ['no retoma el sin fin'];
+    e.state = GameState.PLAYING; corre(e, 5); return [!!e.fuga && 'sigue en fuga', leer(e).reloj?.texto === 'Sal del banco' && 'la pantalla dice "Sal del banco"'];
+  }),
   'dichos de los pisos': () => { const s = [4, 3, 2, 1, 0].map(dichoPisos).join('|'); return s !== 'Faltan cuatro pisos|Faltan tres pisos|Faltan dos pisos|Falta un piso|La calle está enfrente' && s; },
   'en el celular una flecha señala la salida': () => { const e = enFuga(), c = crearCamara(); medir(c, 844, 390, true); encuadra(c, e, true); getContentOf(e).enemies.length = 0; const f = flechas(c, e, []).find(q => q.salida); junto(e, CANVAS_WIDTH - 60, CANVAS_HEIGHT / 2); encuadra(c, e, true); const cerca = flechas(c, e, []).some(q => q.salida); return [!f && 'no hay flecha', !!f && Math.abs(f.a) > .5 && `señala ${f.a.toFixed(2)}`, cerca && 'sigue con la puerta a la vista']; },
   'la comida que cura todo se llama Pan de fiesta': () => (FOODS.pan_dorado.name !== 'PAN DE FIESTA' || FOODS.pan_dorado.heal !== 99) && FOODS.pan_dorado.name,

@@ -1,4 +1,4 @@
-// Revisión del Atraco: armas, combinaciones, alerta, guardias, fuga y ropa, jugadas con el motor de verdad.
+// Revisión del Atraco: armas, combinaciones, alerta, guardias, fuga, ropa y camino al jefe, jugadas con el motor de verdad.
 // Solo se carga con ?auditoria=1&atraco=1; no viaja con el juego normal. &parte=armas revisa solo esa.
 import type { Informe, Prueba } from './pruebas';
 import { revisaAlerta } from './revisaAlerta';
@@ -6,9 +6,10 @@ import { revisaArmas } from './revisaArmas';
 import { revisaCombos } from './revisaCombos';
 import { revisaFuga } from './revisaFuga';
 import { revisaGuardias } from './revisaGuardias';
+import { revisaMapa } from './revisaMapa';
 import { revisaRopa } from './revisaRopa';
 
-const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas, combos: revisaCombos, alerta: revisaAlerta, guardias: revisaGuardias, fuga: revisaFuga, ropa: revisaRopa };
+const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas, combos: revisaCombos, alerta: revisaAlerta, guardias: revisaGuardias, fuga: revisaFuga, ropa: revisaRopa, mapa: revisaMapa };
 async function revisar(): Promise<Informe> {
   const inf: Informe = { passed: 0, failures: [] }, parte = new URLSearchParams(location.search).get('parte');
   const prueba: Prueba = (nombre, f) => {

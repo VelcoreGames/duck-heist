@@ -93,7 +93,7 @@ La idea: **que el atraco se cuente jugando.** Entras callado, te descubren, agar
 
 **La ruta.** Cinco salas en línea, una por piso, de la 5 a la 1: Bóveda, Panadería, Bodega, Oficinas y Vestíbulo. Cada una con el suelo, los muebles y los guardias de su piso. Entras por un lado, sales por el otro y **las puertas nunca se cierran**: se puede pelear o correr. Una flecha marca la salida.
 
-**El reloj.** 90 segundos, arriba al centro, con "Sal del banco" y los pisos que faltan. Atravesar las cinco salas sin pelear toma unos 40. En Fácil son 120.
+**El reloj.** 90 segundos, arriba al centro, con "Sal del banco" y los pisos que faltan. Atravesar las cinco salas corriendo toma unos 20 y cuesta entre tres y siete golpes; pelear en todas no cabe en los 90. En Fácil son 120.
 
 **Si se acaba,** no pierdes: entran dos guardias cada cinco segundos por la puerta de atrás hasta que salgas o te atrapen.
 

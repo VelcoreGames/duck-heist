@@ -305,7 +305,6 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   if(currentWeapon.id==='feather_gun'){
     const heat=clamp(p.heat/100,0,1);
     if(heat>.35){ctx.fillStyle=heat>.8?'#ff7a8a':'#ffc27a';ctx.globalAlpha=.3+heat*.45;ctx.fillRect(mX-6,mY-1,5,1);ctx.globalAlpha=1;}
-    if(p.overheat>0){ctx.fillStyle='#ff7a8a';ctx.globalAlpha=.55+.25*Math.sin(f*.5);ctx.fillRect(mX-4,mY-3,2,2);ctx.globalAlpha=1;}
   }else if(currentWeapon.id==='quack_laser'){
     const hot=clamp((p.fireCooldown>0?1:0)+(p.shootFlash>0?.5:0),0,1);
     ctx.globalAlpha=.16+.22*hot;ctx.fillStyle='#ffc27a';ctx.fillRect(mX-9,mY-1,7,1);ctx.globalAlpha=1;

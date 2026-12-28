@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.7.0';
+export const GAME_VERSION = '0.0.2.8.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -69,3 +69,7 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           flechas avisan de quien no se ve. Seis pisos con suelo, pared y muebles propios, salas especiales con su
 //           lugar, pantalla de juego que enseña solo lo necesario, tarjeta con lo que tienes cerca, presentaciones con
 //           el banco cortado a la mitad y un consejo por jefe. Se juega igual: mismas reglas, golpes y dificultad.
+// v0.0.2.8.0: el Atraco nuevo en PC y celular: trece armas de panadería que se juegan distinto, 17 combinaciones que hacen lo
+//           que dicen, alerta con cinco sirenas, guardias propios en cada piso y cuatro nuevos, los once aspectos con su ropa
+//           y la fuga: al vencer al último jefe hay que salir del banco con el Pan Dorado. Al jefe siempre se llega sin
+//           llaves. Precios, premios y atracos guardados quedan igual.

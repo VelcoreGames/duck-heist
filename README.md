@@ -99,6 +99,33 @@ Los pisos, las paredes, las salas especiales y los muebles están en `src/game/s
 
 Resultado de la v0.0.2.7.0: 632 comprobaciones del motor y 1,408 de los menús sin fallas, la revisión de la partida completa sin fallas en los seis tamaños, y los atracos guardados con la v0.0.2.6.0 (historia y sin fin) se retoman igual.
 
+## El Atraco (`src/atraco/`)
+
+Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cómo termina. El motor lo usa; aquí están las reglas, los números y sus motivos.
+
+| Archivo | Qué hace |
+|---|---|
+| `armas.ts`, `combos.ts` | Lo que distingue a cada una de las trece armas y qué dos objetos hacen las 17 combinaciones. Soltar uno la apaga |
+| `alerta.ts`, `radio.ts` | Las cinco sirenas: qué las sube, qué las baja (`MOTIVOS`) y qué trae cada una. La paloma y la cámara avisan si no las paras |
+| `guardias.ts` | Las peleas de cada piso (`PELEAS`) y los cuatro guardias nuevos: caja fuerte andante, gemelos láser, guardia real y cisne de gala |
+| `fuga.ts`, `pan.ts` | Levantar el Pan Dorado y salir por cinco salas: reloj, trozos del pan, parejas que llegan al final y qué dice el ticket |
+| `pinta*.ts` | El dibujo de todo lo anterior. No cambia nada de la partida |
+
+- **Ganar es salir.** Al vencer al último jefe aparece el pan; el reloj empieza al levantarlo. Se pagan 50 monedas al levantarlo y 50 en la calle, una sola vez aunque se cierre el juego en medio.
+- **El reloj no es una derrota.** Al acabarse llegan dos guardias cada cinco segundos, con tope de catorce. Correr sin parar toma de 16 a 24 segundos y cuesta entre tres y siete golpes; limpiar cada sala no cabe en los 90.
+- **Al jefe siempre se llega sin llaves.** `abreElPaso` (`src/game/mapgen.ts`) deja abierta la puerta con llave que esté en la única ruta, y también la abre en los atracos guardados antes.
+- **La ropa** de los once aspectos sale de `tools/ropa_gen.py`, que escribe `src/game/ropaData.ts`. No se edita a mano. Todas las pantallas la dibujan con `drawKawaiiDuck`.
+
+### Cómo se comprueba
+
+- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, fuga, ropa y camino al jefe. Con `&parte=armas|combos|alerta|guardias|fuga|ropa|mapa` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
+- `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
+- `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
+- Si la revisión `mapa` falla, alguien puede quedarse sin camino al jefe: no se publica así.
+
+Resultado de la v0.0.2.8.0, en PC y en celular: 185 comprobaciones del Atraco, 632 del motor y 1,822 de la partida sin fallas; los atracos guardados con la v0.0.2.7.0 se retoman igual, y un atraco completo jugado por un piloto sobre la pantalla de verdad, de la primera sala a la calle.
+
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 
 Se instala desde `velcoregames.com/duck-heist-movil/?instalar` (en la página principal, "Instalar en el celular") o desde Ajustes → Pantalla. Hay dos formas: la del navegador y un APK para Android. Las dos abren **el juego publicado**, comparten partida y cuenta con el navegador (en iPhone la partida va aparte, salvo con cuenta) y se actualizan solas al publicar.

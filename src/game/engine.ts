@@ -12,7 +12,7 @@ import {
   META_UPGRADES, ELITE_OK, TOTAL_FLOORS, SKINS, SYNERGIES,
   type WeaponDef, type EnemyDef, type BossDef,
 } from './data';
-import { generateMap, generateRoomLayout, key, freeTiles, type MapRoom } from './mapgen';
+import { abreElPaso, generateMap, generateRoomLayout, key, freeTiles, type MapRoom } from './mapgen';
 import {
   createEndlessMap, endlessRoundKind, endlessScale, endlessSpecial, endlessStage,
   endlessThreatRank, endlessComposition, endlessMilestone, endlessBossMutation, rewardRounds, specialLabel, endlessOverdrive, endlessHazardTiming,
@@ -1345,6 +1345,9 @@ export function resumeHeistGame(engine:GameEngine):boolean {
       const savedW=savedLayoutWidth(engine.map.rooms);
       if(savedW>2&&savedW!==ROOM_WIDTH)migrateCheckpointWidth(engine,savedW);
 
+      // Los atracos guardados antes podían traer la ruta al jefe cerrada con llave.
+      abreElPaso(engine.map);
+
       // En la versión anterior el último jefe dejaba una escalera; ahora deja el Pan Dorado.
       if(!engine.fuga&&engine.map.floorIndex>=TOTAL_FLOORS-1)for(const c of engine.contents.values())if(c.stairs){delete c.stairs;ponerPan(c);}
 
@@ -1467,7 +1470,7 @@ export function resumeEndlessGame(engine:GameEngine):boolean {
     engine.difficulty=cp.difficulty;
     engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(cp.difficulty));
     activeDifficulty=engine.difficulty;
-    engine.gameMode='endless';engine.pendingMode='endless';
+    engine.gameMode='endless';engine.pendingMode='endless';engine.fuga=null;engine.letreroAlerta=null;
     engine.player=cp.player;
     // Checkpoints can travel between PCs with different aspect ratios.
     // Clamp the saved position into the current responsive arena before resuming.
@@ -2426,8 +2429,10 @@ export function updateEngine(engine: GameEngine) {
 
   const nx = player.x + player.vx;
   const ny = player.y + player.vy;
-  if (!boxBlocked(room, nx, player.y, 14, 16)) player.x = nx; else player.vx = 0;
-  if (!boxBlocked(room, player.x, ny, 14, 16)) player.y = ny; else player.vy = 0;
+  // Si algo sólido apareció justo donde estaba parado (el premio del jefe, un cofre), puede salir caminando.
+  const encima = boxBlocked(room, player.x, player.y, 14, 16);
+  if (!boxBlocked(room, nx, player.y, 14, 16, encima)) player.x = nx; else player.vx = 0;
+  if (!boxBlocked(room, player.x, ny, 14, 16, encima)) player.y = ny; else player.vy = 0;
   player.x = clamp(player.x, 4, CANVAS_WIDTH - 18);
   player.y = clamp(player.y, 4, CANVAS_HEIGHT - 20);
   player.moving = Math.hypot(player.vx, player.vy) > 0.35;
@@ -3347,7 +3352,7 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
   const p = engine.player;
   const w = activeWeapon(p);
   const b=getBuild(p);
-  if (p.overheat > 0) return;
+  if (w.id === 'quack_laser' && p.overheat > 0) return;
   const projRadius = b.uranium ? 6 : 3;
   const len = Math.hypot(dx, dy);
   if (!len) return;
