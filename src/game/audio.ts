@@ -902,6 +902,14 @@ export function playDoorStyle(style:string){
   }
 }
 
+/** La Interferencia de Radio: un zumbido que se cae, como cuando se va la luz. */
+export function playApagon(){
+  priorityUntil=performance.now()+260;
+  tone(720,.34,.030,{type:'square',to:58,attack:.003,cutoff:1300});
+  tone(364,.40,.024,{type:'triangle',to:44,attack:.003,cutoff:700});
+  filteredNoise(.10,.020,{type:'bandpass',freq:3200,q:1.4});
+}
+
 export function playDanger(kind:'aim'|'charge'|'camera'='aim'){
   if(!allow(`danger-${kind}`,220))return;
   priorityUntil=performance.now()+420;

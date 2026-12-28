@@ -181,6 +181,7 @@ export const ITEM_ART: Record<string, IconPainter> = {
   red_button: p => { p.poly([[3, 12], [12, 8], [21, 12], [21, 20], [3, 20]], C.steel); p.oval(12, 12, 7, 4, C.wine); p.oval(12, 10, 6, 4, C.red); p.rect(9, 7, 4, 1, C.light); },
   remote_bomb: p => { bread(p, 4, 10, 16, 11); p.rect(8, 6, 8, 5, C.red); p.rect(10, 4, 4, 3, C.steel); p.dot(12, 8, C.light); },
   butter_sprayer: p => { p.rect(6, 6, 10, 14, C.gold); p.rect(8, 3, 6, 4, C.silver); p.rect(16, 10, 5, 3, C.cream); p.rect(4, 18, 14, 3, C.bread); },
+  interferencia: p => { p.rect(4, 11, 16, 11, C.dark); p.rect(5, 12, 14, 9, C.steel); p.rect(6, 14, 6, 5, C.navy); p.line(7, 15, 10, 18, C.silver); p.line(10, 15, 7, 18, C.silver); p.rect(14, 13, 3, 3, C.red); p.rect(14, 18, 4, 2, C.gold); p.line(8, 11, 5, 4, C.silver, 2); p.dot(5, 3, C.red); p.poly([[16, 1], [11, 7], [14, 7], [12, 11], [19, 5], [16, 5], [18, 1]], C.gold); },
   crumb_drone: p => { p.oval(12, 13, 8, 5, C.gold); p.rect(4, 11, 4, 2, C.silver); p.rect(16, 11, 4, 2, C.silver); p.dot(10, 12, C.dark); p.rect(10, 16, 4, 3, C.navy); },
   emergency_bread: p => { bread(p); p.rect(9, 4, 6, 3, C.red); p.rect(11, 2, 2, 7, C.red); spark(p, 5, 4); },
   fake_alarm: p => { bell(p, C.red); p.rect(10, 4, 4, 3, C.silver); p.line(4, 6, 2, 3, C.gold); p.line(20, 6, 22, 3, C.gold); },

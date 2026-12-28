@@ -23,6 +23,8 @@ import { drawKawaiiDoor } from './kawaiiRoom';
 import { pintaBala } from './balas';
 import { pintaDudas, pintaLlamada, pintaPuerta, pintaSoborno } from '../atraco/pintaAlerta';
 import { apagado, facha, pintaFrente, pintaMarca, pintaRayos } from '../atraco/pintaGuardias';
+import { sinCorriente } from '../banda/habilidades';
+import { pintaSinCorriente } from '../banda/pintaBanda';
 import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
 import { disco } from './sala/pincel';
@@ -687,8 +689,8 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
   if(content.refuerzos&&!content.refuerzos.hechos&&content.refuerzos.puerta)pintaPuerta(ctx,content.refuerzos.puerta,f,engine.settings.reduceMotion);
   if(!presenta) { for(const e of content.enemies)pintaMarca(ctx,e,f);pintaRayos(ctx,content,f,engine.settings.reduceMotion); }
-  for (const e of content.enemies) if(!presenta||e.isBoss) { drawEnemy(ctx, e, f, engine); pintaFrente(ctx,e,f); }
-  for (const e of content.enemies) if(e.radio)pintaLlamada(ctx,e,fa);else if((content.seDanCuenta??0)>0&&!e.spawnAnim&&e.behavior!=='camera'&&e.behavior!=='turret')pintaDudas(ctx,e,content.seDanCuenta!);
+  for (const e of content.enemies) if(!presenta||e.isBoss) { drawEnemy(ctx, e, f, engine); pintaFrente(ctx,e,f); if(sinCorriente(engine,e))pintaSinCorriente(ctx,e,fa,engine.settings.reduceMotion); }
+  for (const e of content.enemies) if(e.radio)pintaLlamada(ctx,e,fa);else if((content.seDanCuenta??0)>0&&!e.spawnAnim&&e.behavior!=='camera'&&e.behavior!=='turret'&&!sinCorriente(engine,e))pintaDudas(ctx,e,content.seDanCuenta!);
   for(const d of engine.deathEchoes) {
     const floorDeath=d.enemy.isBoss&&!!BOSSES[d.enemy.bossType],subDeath=d.enemy.isBoss&&!!SUBBOSSES[d.enemy.bossType];
     const familyLife=d.enemy.isBoss?0:d.enemy.type==='dron_policial'||d.enemy.type==='toaster_turret'?28:
@@ -1384,7 +1386,7 @@ function drawEnemyRoleAccent(ctx:CanvasRenderingContext2D,e:Enemy,f:number){
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: GameEngine) {
   const hurt = e.hurtTimer > 0;
   const player = engine.player;
-  const dirX = (player.x + 7) > (e.x + e.size / 2) ? 1 : -1;
+  const dirX = (player.x + 7) > (e.x + e.size / 2) ? 1 : -1, apagada = sinCorriente(engine, e);
 
   if(e.spawnAnim>0){
     const total=e.isBoss?42:Math.max(18,e.spawnAnim);
@@ -1707,7 +1709,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
     const tacticalScale=ENEMY_ART_SCALE;
     ctx.save();ctx.translate(cx+p.dx,cy+p.dy);ctx.rotate(p.rot);ctx.scale(p.sx*tacticalScale,p.sy*tacticalScale);ctx.translate(-cx,-cy);
     const va=facha(e,dirX);if(apagado(getContentOf(engine),e))ctx.globalAlpha*=.45;
-    if(!drawKawaiiEnemy(ctx,va.tipo,e.x,e.y,e.size,f,hurt,va.mira,{moving:Math.hypot(e.vx,e.vy)>.12,telegraph:e.telegraph,seed:e.id}))
+    if(!drawKawaiiEnemy(ctx,va.tipo,e.x,e.y,e.size,f,hurt,va.mira,{moving:Math.hypot(e.vx,e.vy)>.12,telegraph:e.telegraph,seed:e.id,apagada}))
       drawTacticalEnemy(ctx,e.type,e.x,e.y,f,hurt,e.moveAngle,e.telegraph);
     ctx.restore();
     drawEnemyRoleAccent(ctx,e,f);
@@ -1717,7 +1719,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
     ctx.save();ctx.translate(cx+p.dx,cy+p.dy);ctx.rotate(p.rot);ctx.scale(p.sx*regularScale,p.sy*regularScale);ctx.translate(-cx,-cy);
     const kawaiiDrawn=drawKawaiiEnemy(ctx,e.type,e.x,e.y,e.size,f,hurt,
       e.type==='policia_antidisturbios'?(Math.cos(e.shieldAngle)<0?-1:1):dirX,
-      {moving:Math.hypot(e.vx,e.vy)>.12,telegraph:e.telegraph,seed:e.id,
+      {moving:Math.hypot(e.vx,e.vy)>.12,telegraph:e.telegraph,seed:e.id,apagada,
         shield:e.type==='policia_antidisturbios'&&e.recover<=0?{x:Math.cos(e.shieldAngle),y:Math.sin(e.shieldAngle)}:undefined,
         charging:e.type==='policia_antidisturbios'&&e.chargeTimer>0});
     if(!kawaiiDrawn) switch (e.type) {

@@ -6,6 +6,7 @@ import { dailyModifiers } from '../game/dailyChallenge';
 import { cuadroPato, ropaDe, type KawaiiDuckPose } from '../game/kawaiiDuck';
 import { kawaiiHandColors } from '../game/sprites';
 import { agarrarPan, createEngine, getContentOf, restartCurrentMode, resumeEndlessGame, resumeHeistGame, salirALaCalle, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, type GameEngine } from '../game/engine';
+import { INTERFERENCIA } from './revisaHabilidades';
 import { aspectoDe, BANDA_DESDE, compa, delDia, escoge, libera, libre, presoDe, quienEs, quienVa, sanaBanda, type Quien } from './banda';
 
 export const TODOS: Quien[] = ['pollito', 'radio', 'bolillo', 'tupper', 'ganzua'];
@@ -31,7 +32,7 @@ const TABLA: Record<Quien, [number, number, string, string, number | null]> = {
   tupper: [7, .88, 'bread_boomerang', 'emergency_quack', 3], ganzua: [4, 1.08, 'tactical_toaster', 'emergency_quack', 4],
 };
 
-type Casos = Record<string, () => string | null | undefined | false | (string | null | undefined | false)[]>;
+export type Casos = Record<string, () => string | null | undefined | false | (string | null | undefined | false)[]>;
 const QUIEN: Casos = {
   'cada quien empieza con lo suyo': () => conGuardado(() => TODOS.flatMap(id => {
     const [vida, paso, arma, aparato, piso] = TABLA[id], e = con(id), p = e.player, c = compa(id);
@@ -124,5 +125,5 @@ const DIBUJO: Casos = {
 };
 
 export function revisaBanda(prueba: Prueba) {
-  for (const [n, f] of Object.entries({ ...QUIEN, ...DIBUJO })) prueba(`banda: ${n}`, () => { const r = f(); return Array.isArray(r) ? r.filter(Boolean) as string[] : r; });
+  for (const [n, f] of Object.entries({ ...QUIEN, ...DIBUJO, ...INTERFERENCIA })) prueba(`banda: ${n}`, () => { const r = f(); return Array.isArray(r) ? r.filter(Boolean) as string[] : r; });
 }

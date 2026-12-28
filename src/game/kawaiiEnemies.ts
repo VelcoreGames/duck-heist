@@ -40,6 +40,8 @@ function frameCanvas(type:string,index:number){
 export type KawaiiEnemyOpts={
   moving?:boolean; dead?:boolean; telegraph?:number;
   shield?:{x:number;y:number}; charging?:boolean; seed?:number;
+  /** Sin corriente: en gris y con los ojos apagados. */
+  apagada?:boolean;
 };
 
 function px(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,c:string){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
@@ -84,13 +86,23 @@ function drawEyes(ctx:CanvasRenderingContext2D,type:string,eyes:[number,number][
   });
 }
 
+const grises=new Map<string,HTMLCanvasElement>();
+/** El mismo cuadro en gris: una máquina a la que se le fue la luz. */
+function enGris(type:string,index:number,img:HTMLCanvasElement){
+  const key=`${type}|${index}`,ya=grises.get(key);if(ya)return ya;
+  const c=document.createElement('canvas');c.width=img.width;c.height=img.height;const g=c.getContext('2d');if(!g)return img;
+  g.drawImage(img,0,0);const d=g.getImageData(0,0,c.width,c.height);
+  for(let i=0;i<d.data.length;i+=4){const v=(d.data[i]*.3+d.data[i+1]*.59+d.data[i+2]*.11)*.62;d.data[i]=v+12;d.data[i+1]=v+10;d.data[i+2]=v+24;}
+  g.putImageData(d,0,0);grises.set(key,c);return c;
+}
+
 /** Dibuja un enemigo kawaii con la base de su caja (x,y,size) como apoyo. */
 export function drawKawaiiEnemy(ctx:CanvasRenderingContext2D,type:string,x:number,y:number,size:number,f:number,
   hurt:boolean,dirX:number,opts:KawaiiEnemyOpts={}){
   const def=KAWAII_ENEMIES[type];
   if(!def)return false;
   const seed=opts.seed??0;
-  const step=opts.dead?0:opts.moving?Math.floor((f+seed*7)*.2)%4:(Math.floor((f+seed*11)*.045)%2);
+  const step=opts.dead||opts.apagada?0:opts.moving?Math.floor((f+seed*7)*.2)%4:(Math.floor((f+seed*11)*.045)%2);
   const fr=frameCanvas(type,step);
   if(!fr)return false;
   const ax=x+size/2,ay=y+size+1;
@@ -102,8 +114,8 @@ export function drawKawaiiEnemy(ctx:CanvasRenderingContext2D,type:string,x:numbe
   if(dirX<0)ctx.scale(-1,1);
   ctx.translate(-16,-KAWAII_ENEMY_GROUND);
   const prev=ctx.imageSmoothingEnabled;ctx.imageSmoothingEnabled=false;
-  ctx.drawImage(fr.img,0,0);
-  drawEyes(ctx,type,def.eyes[step],f,hurt,!!opts.dead,seed);
+  ctx.drawImage(opts.apagada?enGris(type,step,fr.img):fr.img,0,0);
+  if(!opts.apagada)drawEyes(ctx,type,def.eyes[step],f,hurt,!!opts.dead,seed);
   if(hurt&&!opts.dead&&Math.floor(f*.5)%2===0){
     const a=ctx.globalAlpha;ctx.globalAlpha=a*.7;ctx.drawImage(fr.flash,0,0);ctx.globalAlpha=a;
   }

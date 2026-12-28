@@ -87,6 +87,8 @@ export interface Enemy {
   /** Golpes que ya frenó el escudo; al llenarse, se le baja. */
   aguante?: number;
   stunned?: number;
+  /** Un jefe con la Interferencia de Radio encima: sus torretas y cámaras callan. */
+  sinCorriente?: boolean;
   /** Se mueve sin querer: lo aventaron o pisó un huevo. Si `choca`, la pared lo marea; `cae` es lo que tarda en levantarse. */
   desliza?:{x:number;y:number;t:number;choca:boolean;cae:number};
   /** Cuadros que faltan para que pueda volver a resbalar. */

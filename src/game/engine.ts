@@ -20,6 +20,7 @@ import {
 import { T } from './i18n';
 import { getBuild, PASSIVE_RULES, ACTIVE_RULES, FOODS } from './itemRules';
 import { compa, delDia, escogido, leeBanda, ponMarca, quienEs, type Quien } from '../banda/banda';
+import { cortaInterferencia, duerme, interferencia, interfiere, pasoInterferencia, sinCorriente } from '../banda/habilidades';
 import { emptyDiscoveries, normalizeProgress, permanentSnapshot, DEFAULT_SETTINGS } from './progress';
 import { DEFAULT_BINDINGS } from './controls';
 import { loadCareer, recordRun, refreshContracts } from './career';
@@ -52,7 +53,7 @@ import {
   playEquip, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
   playCoin,playHeal,playRarityPickup,playRoomClear,playCritical,playEnemyDeath,playBossWin,playReturn,playBounce,playFootstep,playDoorStyle,
-  playDanger, playVaultIntroCue, playSirena, playTic, playPatrullas,
+  playApagon, playDanger, playVaultIntroCue, playSirena, playTic, playPatrullas,
   setVolumes, setMusic, setMusicIntensity, initAudio,
 } from './audio';
 
@@ -273,7 +274,7 @@ export function bossPartsFor(bossType:string):BossPartState[] {
 }
 function bossPartAlive(boss:Enemy,id:string) {
   const part=boss.bossParts?.find(p=>p.id===id);
-  return part ? !part.destroyed : true;
+  return part ? !part.destroyed && !(boss.sinCorriente && (part.kind==='turret'||part.kind==='camera')) : true;
 }
 function bossPartTargetAt(boss:Enemy,x:number,y:number,radius:number) {
   if(!boss.bossParts?.length)return undefined;
@@ -907,7 +908,7 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine)) {
   engine.swapSel = 0;
   engine.pickupCard = null;
   engine.mouseDown=false;engine.keys={};engine.hitStop=0;engine.deathEchoes=[];engine.decoy=null;
-  engine.grenades=[];engine.remoteBomb=null;engine.drone=null;engine.coffeeCrash=0;engine.activeSwap=null;
+  engine.grenades=[];engine.remoteBomb=null;engine.drone=null;engine.interferencia=0;engine.coffeeCrash=0;engine.activeSwap=null;
   engine.knownSynergies=[];engine.synergyNotice=null;engine.newRecord=false;engine.runRecorded=false;engine.tooltip={key:'',since:0};
   engine.bossIntroSeen = {};
   engine.overlayLabels = [];
@@ -940,7 +941,7 @@ export function startDailyChallenge(engine:GameEngine) {
   engine.shakeIntensity=0;engine.restartHold=0;engine.bossDefeatTimer=0;engine.rewardDropTimer=0;engine.floorClearTimer=0;
   engine.swap=null;engine.swapGuard=0;engine.swapSel=0;engine.pickupCard=null;
   engine.mouseDown=false;engine.keys={};engine.hitStop=0;engine.deathEchoes=[];engine.decoy=null;
-  engine.grenades=[];engine.remoteBomb=null;engine.drone=null;engine.coffeeCrash=0;engine.activeSwap=null;
+  engine.grenades=[];engine.remoteBomb=null;engine.drone=null;engine.interferencia=0;engine.coffeeCrash=0;engine.activeSwap=null;
   engine.knownSynergies=[];engine.synergyNotice=null;engine.newRecord=false;engine.runRecorded=false;engine.tooltip={key:'',since:0};
   engine.bossIntroSeen={};engine.overlayLabels=[];engine.transition={active:false,timer:0,total:22,dir:null,targetKey:null};
   enterRoom(engine,engine.map.startKey,null);engine.floorIntroTimer=110;engine.state=GameState.FLOOR_INTRO;
@@ -1394,7 +1395,7 @@ export function resumeHeistGame(engine:GameEngine):boolean {
       engine.grenades=Array.isArray(cp.grenades)?cp.grenades:[];
       engine.remoteBomb=cp.remoteBomb??null;
       engine.decoy=cp.decoy??null;
-      engine.drone=cp.drone??null;
+      engine.drone=cp.drone??null;engine.interferencia=0;
       engine.coffeeCrash=Number(cp.coffeeCrash)||0;
       engine.transition=cp.transition&&typeof cp.transition==='object'?cp.transition:{active:false,timer:0,total:22,dir:null,targetKey:null};
       engine.floorIntroTimer=Number(cp.floorIntroTimer)||0;
@@ -1428,7 +1429,7 @@ export function resumeHeistGame(engine:GameEngine):boolean {
     engine.map=generateMap(cp.floorIndex,engine.run.seed);
     engine.contents=new Map();engine.currentKey=engine.map.startKey;
     engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];
-    engine.grenades=[];engine.remoteBomb=null;engine.decoy=null;engine.drone=null;
+    engine.grenades=[];engine.remoteBomb=null;engine.decoy=null;engine.drone=null;engine.interferencia=0;
     engine.swap=null;engine.activeSwap=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
     engine.transition={active:false,timer:0,total:22,dir:null,targetKey:null};
     engine.restartHold=0;engine.bossDefeatTimer=0;engine.rewardDropTimer=0;engine.floorClearTimer=0;
@@ -2072,6 +2073,7 @@ export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {
     revealFrontier(engine);
   }
   engine.decoy=null;engine.tooltip={key:'',since:0};sueltaArma(engine);
+  if(from){if(interferencia(engine))engine.drone=null;cortaInterferencia(engine);}
   for(const enemy of content.enemies) discover(engine,enemy.isBoss?'bosses':'enemies',enemy.type);
 
   if (from) {
@@ -2317,13 +2319,14 @@ export function updateEngine(engine: GameEngine) {
   // Conservamos el contador para feedback visual/eventos, pero nunca bloquea
   // movimiento, proyectiles, IA ni timers del gameplay.
   if(engine.hitStop>0) engine.hitStop--;
+  pasoInterferencia(engine);
   engine.deathEchoes=engine.deathEchoes.filter(d=>--d.life>0);
   for(const d of engine.deathEchoes) {d.enemy.x+=d.vx;d.enemy.y+=d.vy;d.vx*=.88;d.vy*=.88;}
   const build=getBuild(player);
   if(content.securityTimer!==undefined && !content.modifierResolved) {
     const cameras=content.enemies.filter(e=>e.type==='security_camera');
     if(!cameras.length){content.modifierResolved=true;bajaAlerta(engine,'camaras');engine.toast='CÁMARAS DESACTIVADAS';engine.toastTimer=80;}
-    else if(content.securityTimer>0 && --content.securityTimer===0){
+    else if(content.securityTimer>0 && !interferencia(engine) && --content.securityTimer===0){
       content.modifierResolved=true;subeAlerta(engine,'camara');playDanger('camera');
       const spots=freeTiles(room.layout,2);
       for(let i=0;i<2;i++)if(spots[i])content.enemies.push(makeEnemy('policia_pato',floorScale(engine.map.floorIndex,room.distance),spots[i].x,spots[i].y,false));
@@ -2580,6 +2583,8 @@ export function updateEngine(engine: GameEngine) {
     if(e.hp<=0) continue;
     if((e.resbalaEspera ?? 0)>0) e.resbalaEspera!--;
     if(desliza(e,(dx,dy)=>{const x=e.x,y=e.y;moveEnemy(e,room,dx,dy);return Math.abs(e.x-x-dx)<.01&&Math.abs(e.y-y-dy)<.01||Math.hypot(dx,dy)<1.2;},()=>{spawn(engine,e.x+e.size/2,e.y,'star',5,'#ffe27a');engine.shakeIntensity=Math.max(engine.shakeIntensity,1.6);playHit();})) continue;
+    if(e.isBoss) e.sinCorriente=interferencia(engine)>0;
+    if(sinCorriente(engine,e)) { duerme(e);continue; }
     if((e.stunned ?? 0)>0) { e.stunned!--;continue; }
     e.antes={x:e.x,y:e.y};
     if((content.seDanCuenta??0)>0)continue;
@@ -5354,6 +5359,9 @@ export function handleActiveItem(engine: GameEngine) {
     }
     case 'drone':
       engine.drone={x:cx,y:cy,life:rule.duration!,cooldown:0};spawn(engine,cx,cy,'spark',10,'#b7dfe5');playEquip();break;
+    case 'interferencia':
+      if(!interfiere(engine,rule.duration!)) { playDeny();return; }
+      engine.drone={x:cx,y:cy,life:rule.duration!,cooldown:0};p.quackWave=18;spawn(engine,cx,cy,'spark',12,'#8fe0e6');playApagon();break;
     case 'stun': case 'siren':
       for(const enemy of content.enemies) if(rule.action==='stun'||enemy.type.startsWith('policia')||enemy.type==='dron_policial') {enemy.stunned=rule.duration;enemy.chargeTimer=0;enemy.recover=45;}
       p.quackWave=18;playDoorLock();break;
