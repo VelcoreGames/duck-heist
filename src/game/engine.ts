@@ -3793,6 +3793,9 @@ export function tiroLibre(engine: GameEngine, x: number, y: number) {
 }
 /** El pollito al que buscan los guardias en este cuadro y los pasos hasta él. Solo vale mientras piensa un guardia de a pie. */
 let busqueda: { room: MapRoom; x: number; y: number; campo?: Campo } | null = null;
+/** Cuadros que lleva pensando la sala, y el punto al que va cada guardia (nulo: derecho al pollito). */
+let cuadroIA = 0;
+const rutas = new WeakMap<Enemy, { m: { x: number; y: number } | null; hasta: number }>();
 let campoDe: { room: MapRoom; donde: number; muebles: number; campo: Campo } | null = null;
 function campoHacia(room: MapRoom, x: number, y: number): Campo {
   const donde = Math.floor(y / TILE_SIZE) * ROOM_WIDTH + Math.floor(x / TILE_SIZE); let muebles = 0;
@@ -3809,8 +3812,15 @@ function casillaOcupada(room: MapRoom, tx: number, ty: number) {
 function rodea(e: Enemy, room: MapRoom, dx: number, dy: number): [number, number] {
   const b = busqueda; if (!b || b.room !== room || e.flying || e.chargeTimer > 0) return [dx, dy];
   const x0 = e.x + e.size / 2, y0 = e.y + e.size / 2, hx = b.x - x0, hy = b.y - y0, paso = Math.hypot(dx, dy), d = Math.hypot(hx, hy);
-  if (paso < .01 || d < 1 || (dx * hx + dy * hy) / paso / d < .25 || vaDerecho(e, room, b.x, b.y, Math.max(28, e.size))) return [dx, dy]; // 28: entre dos muebles encimados solo cabe un flaco, y no atina
-  const m = siguiente(b.campo ??= campoHacia(room, b.x, b.y), (a, c) => casillaOcupada(room, a, c), x0, y0, (x, y) => vaDerecho(e, room, x, y)), l = m ? dist(m.x, m.y, x0, y0) : 0;
+  if (paso < .01 || d < 1 || (dx * hx + dy * hy) / paso / d < .25) return [dx, dy];
+  // Cada quien repiensa su camino diez veces por segundo, o antes si ya llegó al punto que buscaba.
+  let r = rutas.get(e);
+  if (!r || cuadroIA >= r.hasta || cuadroIA < r.hasta - 6 || r.m && dist(r.m.x, r.m.y, x0, y0) < 5) {
+    // 28: entre dos muebles encimados solo cabe un flaco, y no atina.
+    const m = vaDerecho(e, room, b.x, b.y, Math.max(28, e.size)) ? null : siguiente(b.campo ??= campoHacia(room, b.x, b.y), (a, c) => casillaOcupada(room, a, c), x0, y0, (x, y) => vaDerecho(e, room, x, y));
+    rutas.set(e, r = { m, hasta: cuadroIA + 6 });
+  }
+  const m = r.m, l = m ? dist(m.x, m.y, x0, y0) : 0;
   return m && l > .5 ? [(m.x - x0) / l * paso, (m.y - y0) / l * paso] : [dx, dy];
 }
 
@@ -3860,7 +3870,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
     const dd = Math.hypot(dx, dy);
     if (dd > 0 && dd < gap) moveEnemy(e, room, (dx / dd) * .35, (dy / dd) * .35);
   }
-  busqueda = { room, x: px, y: py };
+  busqueda = { room, x: px, y: py }; cuadroIA++;
 
   if (e.fireCooldown > 0) e.fireCooldown=Math.max(0,e.fireCooldown-((e.buffTimer ?? 0)>0?1.2:1));
   e.moveTimer--;
