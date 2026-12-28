@@ -3,7 +3,7 @@
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { CANVAS_WIDTH as W, CANVAS_HEIGHT as H, DIR_VECTORS, DOOR_TILE, GameState, RoomType, TILE_SIZE } from '../game/constants';
-import { createEngine, startGame, updateEngine, getContentOf, currentRoomOf, type GameEngine } from '../game/engine';
+import { createEngine, startGame, updateEngine, getContentOf, currentRoomOf, cycleWeapon, enterRoom, type GameEngine } from '../game/engine';
 import { ACTIVE_ITEMS, ITEMS, WEAPONS } from '../game/data';
 import { BOSSES } from '../game/bossExpansion';
 import { EVENTS } from '../game/events';
@@ -15,7 +15,8 @@ import Hud, { type Reloj } from './Hud';
 import { revisaMuebles } from './revisaMuebles';
 import { revisaConsejos, revisaLetreros, revisaSaltos } from './revisaPresentaciones';
 import { revisaSala } from './revisaSala';
-import { aviso, leer } from './lectura';
+import { nombre } from '../menus/nombres';
+import { aviso, crearRastro, leer, sigue } from './lectura';
 import { TouchInput, touchState } from '../game/touchInput';
 import { flechas } from './encima';
 import { aMundo, aPantalla, crearCamara, encuadra, medir, seVe, type Camara, origen, tamanoLienzo } from './camara';
@@ -134,6 +135,41 @@ function tarjeta(prueba: Prueba) {
   prueba('tarjeta, el evento no estorba mientras dura su pelea', () => {
     const e = motor(), c = getContentOf(e), p = e.player; c.items = []; currentRoomOf(e).type = RoomType.EVENT; c.event = { kind: 'interrogation', x: p.x, y: p.y, selected: 0, used: false, message: '' } as typeof c.event;
     if (leer(e).cerca?.clase !== 'evento') return 'en calma no sale'; c.dangerEventActive = true; return leer(e).cerca && 'sale en plena pelea, cuando el motor no la deja usar';
+  });
+  prueba('avisos, el consejo del mapa solo sale con el mapa a la vista', () => {
+    const mal: string[] = [];
+    for (const dedo of [false, true]) for (const pelea of [false, true]) {
+      const e = motor(), c = getContentOf(e); e.touchMode = dedo; c.items = []; c.enemies = []; currentRoomOf(e).cleared = !pelea; e.tutorialHint = { kind: 'map', timer: 100 } as GameEngine['tutorialHint'];
+      const f = leer(e); if ((f.pista === 'map') !== f.mapa || f.mapa === pelea) mal.push(`${dedo ? 'celular' : 'PC'} ${pelea ? 'peleando' : 'en calma'}: consejo ${f.pista}, mapa ${f.mapa}`);
+      e.tutorialHint = { kind: 'dash', timer: 100 } as GameEngine['tutorialHint']; if (leer(e).pista !== 'dash') mal.push('se pierde el consejo de esquivar');
+    }
+    // Si le tocó salir a media pelea, espera a que se limpie la sala; y si ya abriste el mapa, no sale.
+    for (const ya of [false, true]) {
+      const e = motor(), c = getContentOf(e), rastro = crearRastro(e); c.items = []; c.enemies = []; currentRoomOf(e).cleared = false; e.tutorial.map = false; e.tutorialHint = { kind: 'map', timer: 3 } as GameEngine['tutorialHint'];
+      sigue(rastro, e); leer(e, rastro); e.tutorialHint = null; for (let i = 0; i < 400; i++) sigue(rastro, e); currentRoomOf(e).cleared = true; e.tutorial.map = ya; sigue(rastro, e);
+      if ((leer(e, rastro).pista === 'map') === ya) mal.push(ya ? 'sale aunque ya abriste el mapa' : 'se pierde si salió a media pelea'); for (let i = 0; i < 400; i++) { sigue(rastro, e); leer(e, rastro); } if (leer(e, rastro).pista) mal.push('no se quita nunca');
+    }
+    return mal;
+  });
+  prueba('tarjeta, distingue lo que ves por primera vez, lo que tomas y el arma que cambias', () => {
+    const mal: string[] = [];
+    for (const [tipo, pelea] of [[RoomType.SHOP, false], [RoomType.SHOP, true]] as [RoomType, boolean][]) {
+      const e = motor(), p = e.player, rastro = crearRastro(e), k = [...e.map.rooms].find(([, r]) => r.type === tipo)![0], que = pelea ? 'peleando' : 'en calma'; e.discovered.items = []; e.discovered.weapons = [];
+      const lee = () => { sigue(rastro, e); return leer(e, rastro); };
+      e.pickupCard = null; enterRoom(e, k, null); e.state = GameState.PLAYING; p.iFrames = 1e6; const c = getContentOf(e); p.x = 60; p.y = 60; updateEngine(e); currentRoomOf(e).cleared = !pelea; c.pickups = []; c.enemies = [];
+      const vio = e.pickupCard as GameEngine['pickupCard'], f = lee(), cosa = vio && c.shopItems!.find(q => q.itemId === vio.itemId);
+      if (!vio?.first || !cosa) { mal.push(`${que}: el motor no enseñó nada nuevo`); continue; }
+      if (/Tomaste/.test(f.aviso ?? '')) mal.push(`${que}: dice "${f.aviso}" y nadie tomó nada`);
+      if (!pelea && (f.cerca?.x !== cosa.x || f.cerca.y !== cosa.y || !f.cerca.precio || f.cerca.accion)) mal.push(`en calma: la tarjeta no sale en la cosa, con su precio (${JSON.stringify(f.cerca)})`);
+      if (pelea && f.cerca) mal.push('peleando: sale una tarjeta');
+      // Ahora sí se toma.
+      e.pickupCard = null; lee(); p.crumbs = 900; p.x = cosa.x - 7; p.y = cosa.y + 8; e.keys[e.bindings.interact] = true; updateEngine(e); if (e.swap || e.activeSwap) { mal.push(`${que}: pidió cambiar`); continue; }
+      currentRoomOf(e).cleared = !pelea; const g = lee(); if (!e.pickupCard) mal.push(`${que}: no se tomó`); else if (pelea ? !/^Tomaste /.test(g.aviso ?? '') : g.cerca?.id !== cosa.itemId || !!g.cerca.precio) mal.push(`${que}: al tomarlo dice ${JSON.stringify([g.aviso, g.cerca?.nombre])}`);
+      // Cambiar de arma solo dice cuál es.
+      p.weapons[1] = { ...WEAPONS[ARMAS.find(q => q !== p.weapons[0]!.id)!] } as typeof p.weapons[1]; p.activeWeapon = 0; e.pickupCard = null; lee(); p.x = 60; p.y = 60; cycleWeapon(e, 1);
+      const h = lee(), arma = nombre(p.weapons[1]!.name); if (h.aviso !== `${arma}.` || h.cerca) mal.push(`${que}: al cambiar a ${arma} dice ${JSON.stringify([h.aviso, h.cerca?.nombre])}`);
+    }
+    return mal;
   });
   prueba('tarjeta, nombra lo que de verdad se toma', () => {
     const mal: string[] = [], cuenta: Record<string, number> = {};

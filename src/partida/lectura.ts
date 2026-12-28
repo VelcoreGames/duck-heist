@@ -138,13 +138,22 @@ export function cuentaAtras(e: GameEngine): { s: number; parte: number } {
 }
 
 /** Ganar o gastar se ve un momento aunque estés peleando. Guarda lo que llevabas en la lectura anterior. */
-export interface Rastro { migajas: number; monedas: number; verMigajas: number; verMonedas: number; ficha: GameEngine['pickupCard']; fx: number; fy: number }
-export const crearRastro = (e: GameEngine): Rastro => ({ migajas: e.player.crumbs, monedas: e.totalGoldenCrumbs, verMigajas: 0, verMonedas: 0, ficha: null, fx: 0, fy: 0 });
+export interface Rastro { migajas: number; monedas: number; verMigajas: number; verMonedas: number; ficha: GameEngine['pickupCard']; deQue: 'tomado' | 'visto' | 'cambio'; fx: number; fy: number; /** Cuadros que le faltan al consejo del mapa, que espera a que el mapa se vea. */ porMapa: number; mapa: boolean }
+export const crearRastro = (e: GameEngine): Rastro => ({ migajas: e.player.crumbs, monedas: e.totalGoldenCrumbs, verMigajas: 0, verMonedas: 0, ficha: null, deQue: 'tomado', fx: 0, fy: 0, porMapa: 0, mapa: false });
 const UN_MOMENTO = 110;
+/** El motor usa la misma ficha para lo que tomas, para lo que ves por primera vez en una sala y para el arma a la que cambias. */
+function deQueEs(e: GameEngine): Rastro['deQue'] {
+  const t = e.pickupCard, p = e.player; if (!t) return 'tomado';
+  if (t.isWeapon && !t.first && t.timer <= 40) return 'cambio';
+  const tuyo = t.isWeapon ? p.weapons.some(w => w?.id === t.itemId) : p.items.includes(t.itemId) || p.activeItem === t.itemId;
+  return tuyo || !enLaSala(e, t.itemId) ? 'tomado' : 'visto';
+}
+const enLaSala = (e: GameEngine, id: string) => { const r = e.map.rooms.get(e.currentKey), c = e.contents.get(e.currentKey); return r && c ? cosas(e, r, c).find(t => t.q.id === id && t.q.clase !== 'evento')?.q : undefined; };
 export function sigue(r: Rastro, e: GameEngine) {
   if (r.migajas !== e.player.crumbs) { r.migajas = e.player.crumbs; r.verMigajas = e.frame + UN_MOMENTO; }
   if (r.monedas !== e.totalGoldenCrumbs) { if (e.totalGoldenCrumbs > r.monedas) r.verMonedas = e.frame + UN_MOMENTO; r.monedas = e.totalGoldenCrumbs; }
-  if (r.ficha !== e.pickupCard) { r.ficha = e.pickupCard; r.fx = e.player.x + 7; r.fy = e.player.y + 8; }
+  if (e.tutorialHint?.kind === 'map') r.porMapa = 240; else if (e.tutorial.map) r.porMapa = 0; else if (r.porMapa && r.mapa) r.porMapa--;
+  if (r.ficha !== e.pickupCard) { r.ficha = e.pickupCard; r.deQue = deQueEs(e); r.fx = e.player.x + 7; r.fy = e.player.y + 8; }
 }
 
 export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
@@ -152,12 +161,15 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   const calma = sinFin ? !e.endless.roundActive : r.cleared && !c.dangerEventActive, tab = !!e.keys.tab && !e.touchMode, todo = calma || tab, jefes = c.enemies.filter(b => b.isBoss && b.hp > 0);
   let cerca = buscaCerca(e, r, c, calma);
   const t = e.pickupCard, etiqueta = e.roomLabelTimer > 0 ? e.roomLabel : '', delJefe = DEL_JEFE.test(etiqueta);
+  const deQue = rastro.ficha === t ? rastro.deQue : deQueEs(e), visto = t && deQue === 'visto' ? enLaSala(e, t.itemId) : undefined;
   // Lo que acabas de tomar se explica en la misma tarjeta, en el lugar donde estaba. Peleando es solo un aviso.
-  if (t && calma && !cerca?.accion) cerca = { clase: 'objeto', id: t.itemId, x: rastro.ficha === t ? rastro.fx : p.x + 7, y: rastro.ficha === t ? rastro.fy : p.y + 8, ...ficha(t.itemId), accion: null, nuevo: t.first };
+  if (t && calma && deQue === 'tomado' && !cerca?.accion) cerca = { clase: 'objeto', id: t.itemId, x: rastro.ficha === t ? rastro.fx : p.x + 7, y: rastro.ficha === t ? rastro.fy : p.y + 8, ...ficha(t.itemId), accion: null, nuevo: t.first };
+  // Lo que ves por primera vez se presenta en su sitio.
+  else if (visto && calma && !cerca) cerca = { ...visto, accion: null, recicla: undefined, nuevo: true };
   const especial = etiqueta && !delJefe && !sinFin && !jefes.length ? r.modifier && !r.cleared && !nombreSala(r) ? MODIFICADORES[r.modifier] : nombreSala(r) : undefined;
   const etiquetas: Etiqueta[] = (c.shopItems ?? []).flatMap(s => s.sold || cerca?.clase === 'tienda' && cerca.x === s.x && cerca.y === s.y ? [] : [{ x: s.x, y: s.y + 17, texto: String(shopPrice(e, s)), migajas: true, caro: p.crumbs < shopPrice(e, s) }]);
   if (calma && !sinFin && cerca?.clase !== 'puerta') for (const q of puertas(e, r)) { const n = nombreSala(q.sala); if (n && !specialRoomLocked(q.sala) && lejos(e, q.x, q.y) < 80) etiquetas.push({ x: q.x - DIR_VECTORS[q.d].x * 44, y: q.y - DIR_VECTORS[q.d].y * 34, texto: n }); }
-  const mapa = todo && !sinFin && !(e.touchMode && cerca);
+  const mapa = todo && !sinFin && !(e.touchMode && cerca), pista = e.tutorialHint?.kind ?? (rastro.porMapa ? 'map' : null); rastro.mapa = mapa;
   return {
     vida: p.hp, maxima: p.maxHp, escudo: p.shield + p.contactShield + (p.helmetShield ? 1 : 0), poca: p.hp <= 1.5, alerta: e.alert >= 60 ? 2 : e.alert >= 5 ? 1 : 0,
     armas: p.weapons.flatMap((w, i) => w ? [{ id: w.id, enMano: i === p.activeWeapon }] : []), carga: arma?.id === 'feather_gun' ? 'calor' : arma && CARGAN.has(arma.id) ? 'carga' : 'recarga', ahogada: p.overheat > 0,
@@ -167,8 +179,8 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     reloj: jefes.length ? null : reloj(r, c),
     modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score) } : null,
     letrero: especial && !(e.touchMode && cerca) ? especial : null,
-    aviso: e.restartHold > 0 ? null : t && !calma ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,
-    pista: e.tutorialHint?.kind ?? null, ayuda: e.tutorialRun && e.map.floorIndex === 0 && !e.touchMode && e.run.time < 60 * 45, reinicia: e.restartHold > 0,
+    aviso: e.restartHold > 0 ? null : t && deQue === 'cambio' ? `${nombre(t.name)}.` : t && !calma && deQue === 'tomado' ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,
+    pista: pista === 'map' && !mapa ? null : pista, ayuda: e.tutorialRun && e.map.floorIndex === 0 && !e.touchMode && e.run.time < 60 * 45, reinicia: e.restartHold > 0,
     cerca, etiquetas, vendedor: c.shopItems && (c.merchantUntil ?? 0) > e.frame && c.merchantLine && !(e.touchMode && cerca) ? c.merchantLine : null,
     objetos: tab ? [...p.items] : null, plano: mapa ? [...visibleRoomKeys(e)].map(k => { const q = e.map.rooms.get(k)!; return `${k}${q.visited ? 1 : 0}${q.cleared ? 1 : 0}${specialRoomLocked(q) ? 1 : 0}${e.contents.get(k)?.stairs?.unlocked ? 1 : 0}`; }).join() + e.currentKey : '',
   };
