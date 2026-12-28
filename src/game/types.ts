@@ -379,8 +379,6 @@ export interface GameEngine {
   testing?:boolean;
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;      // mundo (baja resolución, pixel art)
-  ui: CanvasRenderingContext2D | null; // interfaz (alta resolución, tipografía nítida)
-  uiScale: number;
   state: GameState;
   frame: number;
   mapView:{returnState:GameState;selected:string;frame:number;gpsTarget:'shop'|'boss'|'stairs'|null};
@@ -517,8 +515,6 @@ export interface GameEngine {
   collectionFilter:'all'|'known'|'unknown';
   collectionSort:'default'|'name'|'rarity';
   careerTab:number;
-  wardrobeScroll:number;
-  wardrobeScrollTarget:number;
   tooltip:{key:string;since:number};
 
   difficulty: DifficultyMode;

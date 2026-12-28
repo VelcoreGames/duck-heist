@@ -6,7 +6,7 @@ import { normalizeProgress, permanentSnapshot } from './progress';
 import { createEngine,startGame,updateEngine,cycleWeapon,selectSwapSlot,confirmSwap,cancelSwap,confirmActiveSwap,enterRoom,damageEnemy,damagePlayer,handleActiveItem,handleDash,wardrobeAction,grantItem,shopPrice,changeAlert,rollItem,recycleNearestEndlessFloorItem,cleanupEndlessFloorDrops,beginEndlessFloorSweep,bossPartsFor,damageObstacleTile,obstacleHpAt,GameState,SETTING_ROWS } from './engine';
 import { setAudioTestMode,setVolumes } from './audio';
 import type { GameEngine, RoomContent } from './types';
-import { RoomType,DIR_VECTORS,OPPOSITE,UI_BASE_WIDTH,CANVAS_HEIGHT,HEIST_INTRO_FRAMES,HEIST_INTRO_SKIP_AFTER,OBSTACLES,OBSTACLE_BASE,FLOOR_PROP_NAMES,OBSTACLES_PER_FLOOR,ART_SCALE,ART_PIXEL,CANVAS_WIDTH,type Dir } from './constants';
+import { RoomType,DIR_VECTORS,OPPOSITE,CANVAS_HEIGHT,HEIST_INTRO_FRAMES,HEIST_INTRO_SKIP_AFTER,OBSTACLES,OBSTACLE_BASE,FLOOR_PROP_NAMES,OBSTACLES_PER_FLOOR,ART_SCALE,ART_PIXEL,CANVAS_WIDTH,type Dir } from './constants';
 import { visibleRoomKeys,knownPath,toggleFloorMap,openFloorMap,closeFloorMap,applyMapItemEffects,roomStatus,focusMapDestination } from './floorMap';
 import { EXPANSION_ITEMS } from './expansion';
 import { eligiblePassives,diverseRewards } from './loot';
@@ -17,9 +17,9 @@ import { beginControlCapture, requestControlReset, cancelControlReset, resetCont
 import { endlessRoundKind, rewardRounds, endlessScale, endlessOverdrive, endlessHazardTiming, endlessStage } from './endless';
 import { bossVisualIdentityKey, drawBoss, drawDuckSkin, drawPoliciaPato, drawPoliciaRapido, drawPoliciaEscopeta, drawPoliciaAntidisturbios, drawDronPolicial, drawGuardGoose, drawSecurityPigeon, drawToasterTurret, drawRollingBagel, drawEvilCroissant, drawBankerChicken, drawChest, drawDoor, drawObstacle, drawShopPigeon, drawPedestal, drawParticle, drawProjectile, drawCoin, drawBankKey, drawCrumbCluster } from './sprites';
 import { SPECIAL_ENEMIES, drawTacticalEnemy } from './tacticalSprites';
-import { coverVisibleCanvasRect } from './layout';
 import { pantallaDe } from '../menus/estado';
-import { drawVaultScene } from './titleScene';
+import { acomodo } from '../menus/Menus';
+import { ANCHO,dibujaCorte,encuadre } from '../partida/corte';
 import { pintaFondo } from './sala/suelo';
 import { pintaPared } from './sala/pared';
 import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto } from './sala/especiales';
@@ -38,19 +38,19 @@ export function runSelfChecks():CheckReport {
     assert(Math.abs(ART_PIXEL-1/6)<1e-9,'cada microdetalle debe equivaler a 1/6 de píxel lógico');
   });
   check('Cada menú del juego tiene su pantalla y el atraco ninguna',()=>{
-    const e=createEngine(document.createElement('canvas'),document.createElement('canvas').getContext('2d')!,null);e.testing=true;
+    const e=createEngine(document.createElement('canvas'),document.createElement('canvas').getContext('2d')!);e.testing=true;
     const S=GameState,menus=[S.MENU,S.DIFFICULTY,S.DAILY_BRIEF,S.UPGRADES,S.WARDROBE,S.COLLECTION,S.CAREER,S.SETTINGS,S.CONTROLS,S.HOW_TO_PLAY,S.PAUSED,S.RUN_INFO,S.MAP,S.ENDLESS_REWARD,S.ENDLESS_RESUME,S.GAME_OVER,S.VICTORY];
     for(const st of menus){e.state=st;assert(pantallaDe(e),`${st} se quedó sin pantalla`);}
     for(const st of [S.PLAYING,S.HEIST_INTRO,S.FLOOR_INTRO,S.BOSS_INTRO,S.FLOOR_CLEAR]){e.state=st;assert(!pantallaDe(e),`${st} tapa el juego con un menú`);}
   });
   check('Todos los suelos y paredes, normales y especiales, se pintan sin fallar',()=>{
-    const l=document.createElement('canvas');l.width=CANVAS_WIDTH;l.height=CANVAS_HEIGHT;const c=l.getContext('2d')!,cuarto=createEngine(l,c,null);cuarto.testing=true;startGame(cuarto);
+    const l=document.createElement('canvas');l.width=CANVAS_WIDTH;l.height=CANVAS_HEIGHT;const c=l.getContext('2d')!,cuarto=createEngine(l,c);cuarto.testing=true;startGame(cuarto);
     const layout=cuarto.map.rooms.get(cuarto.currentKey)!.layout;
     for(let piso=0;piso<6;piso++)for(const tipo of Object.values(RoomType)){pintaFondo(c,{layout,piso,semilla:piso,tipo,cafe:piso%2===0});pintaPared(c,{layout,piso,semilla:piso,tipo},piso*40,piso%2===1);}
   });
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!;
   const setup=()=>{
-    const e=createEngine(canvas,ctx,null);e.testing=true;e.metaLevels={};startGame(e);e.state=GameState.PLAYING;return e;
+    const e=createEngine(canvas,ctx);e.testing=true;e.metaLevels={};startGame(e);e.state=GameState.PLAYING;return e;
   };
   const tick=(e:GameEngine,n=1)=>{for(let i=0;i<n;i++) updateEngine(e);};
   const giveWeapon=(e:GameEngine,id:string)=>{
@@ -112,21 +112,19 @@ export function runSelfChecks():CheckReport {
       assert(HEIST_INTRO_FRAMES>=120&&HEIST_INTRO_FRAMES<=180,'duración fuera de rango');
       assert(HEIST_INTRO_SKIP_AFTER>=12&&HEIST_INTRO_SKIP_AFTER<HEIST_INTRO_FRAMES*.35,'skip fuera de rango');
     });
-    check('Escena de bóveda renderiza todas las fases cinematográficas',()=>{
-      const scene=document.createElement('canvas');scene.width=480;scene.height=352;
-      const sceneCtx=scene.getContext('2d')!;
-      for(const phase of [0,.12,.28,.48,.72,.9,1]){
-        sceneCtx.clearRect(0,0,480,352);
-        drawVaultScene(sceneCtx,120,'robber',phase,240,176,phase,'#e6c56f');
+    check('El banco cortado se pinta completo al empezar, en los seis pisos y al dejarlos limpios',()=>{
+      const l=document.createElement('canvas'),c=l.getContext('2d')!,e=createEngine(l,c);e.testing=true;startGame(e);
+      const {amplio,u}=acomodo({w:1280,h:720}),q=encuadre(1280,720,u,amplio,false);l.width=q.w;l.height=q.h;
+      for(const [st,piso] of [[GameState.HEIST_INTRO,0],...[0,1,2,3,4,5].flatMap(n=>[[GameState.FLOOR_INTRO,n],[GameState.FLOOR_CLEAR,n]])] as [GameState,number][])for(const quieto of [true,false]){
+        e.state=st;e.map.floorIndex=piso;c.clearRect(0,0,q.w,q.h);dibujaCorte(c,e,q,quieto);
+        const d=c.getImageData(0,0,q.w,q.h).data;for(let i=3;i<d.length;i+=4)assert(d[i]===255,`${st} piso ${piso+1} dejó un hueco`);
       }
     });
-    check('UI legacy cabe completa en el área segura calculada',()=>{
+    check('El banco cortado cabe en cualquier ventana sin quedar debajo de su ficha',()=>{
       for(const [w,h] of [[1920,1080],[1366,768],[1600,900],[1920,1200],[1280,1024],[2560,1080]]){
-        const safe=coverVisibleCanvasRect(w,h);
-        const scale=Math.min(1,safe.w/UI_BASE_WIDTH,safe.h/CANVAS_HEIGHT);
-        assert(scale>0,'escala segura inválida');
-        assert(UI_BASE_WIDTH*scale<=safe.w+.001,'ancho legacy recortado');
-        assert(CANVAS_HEIGHT*scale<=safe.h+.001,'alto legacy recortado');
+        const {amplio,u}=acomodo({w,h}),q=encuadre(w,h,u,amplio,false),ficha=q.ficha+(amplio?372:262)*u;
+        assert(q.piso*q.esc>=ficha-1,`${w}×${h}: la ficha tapa el banco`);
+        assert((q.piso+ANCHO)*q.esc<=w+1&&q.calle>=0,`${w}×${h}: el banco se sale`);
       }
     });
     check('Los ajustes del juego siguen completos y en sus grupos',()=>{

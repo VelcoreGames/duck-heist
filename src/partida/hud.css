@@ -195,3 +195,48 @@
 .pt-usar i{position:absolute;left:0;right:0;bottom:0;height:0;background:rgba(200,50,74,.55)}
 .pt-usar[data-abajo][data-recicla] i{height:100%;transition:height .42s linear}
 .pt-usar b{position:relative;font-weight:400}
+
+/* ---- presentaciones: empezar, llegar a un piso, dejarlo limpio y el jefe */
+.pt-presenta[data-movil]{pointer-events:auto;touch-action:none}
+.pt-corte{position:absolute;inset:0;overflow:hidden;background:var(--noche)}
+.pt-corte canvas{display:block;image-rendering:pixelated}
+.pt-corte-ficha{position:absolute;left:calc(var(--ficha,0px) / var(--u));top:50%;width:calc(372px + var(--il));transform:translateY(-50%);padding:0 24px 0 calc(44px + var(--il));color:var(--crema);animation:pt-entra .36s steps(6) both}
+.pt-presenta small{display:inline-block;padding:4px 12px 6px;background:var(--oro);color:var(--tinta);font:400 25px/1 var(--letra);box-shadow:0 0 0 4px var(--tinta)}
+/* En el primer piso espera a que la vista deje atrás la calle. */
+.pt-corte-ficha[data-primero]{animation-delay:.36s}
+.pt-corte-ficha[data-limpio] small{background:#8fe0aa}
+.pt-corte-ficha h2{margin:16px 0 12px;font-size:58px;line-height:.92;text-wrap:balance;text-shadow:0 5px 0 var(--tinta)}
+.pt-corte-ficha p{font-size:20px;line-height:1.35;text-shadow:0 2px 0 var(--tinta);text-wrap:pretty}
+.pt-corte-fila b{color:var(--oro-luz);font:400 31px/1.25 var(--letra)}
+.pt-corte-calle{position:absolute;left:0;right:0;top:7%;padding:0 24px;text-align:center;color:var(--crema);animation:pt-aparece .4s steps(5) both}
+.pt-corte-calle h2{font-size:64px;line-height:.95;text-shadow:0 5px 0 var(--tinta)}
+.pt-corte-calle p{margin-top:8px;font-size:20px;text-shadow:0 2px 0 var(--tinta)}
+.pt-jefe{position:absolute;right:0;top:50%;width:52%;transform:translateY(-50%);padding-right:calc(40px + var(--ir));color:var(--crema);animation:pt-entra .3s steps(6) both;--desde:48px}
+.pt-presenta .pt-jefe small{background:var(--rojo);color:var(--crema)}
+.pt-jefe h2{margin:14px 0 12px;font-size:84px;line-height:.86;text-wrap:balance;text-shadow:0 6px 0 var(--tinta)}
+.pt-jefe p{width:fit-content;max-width:440px;padding:11px 15px;background:var(--papel);color:var(--tinta);font-size:20px;line-height:1.35;text-wrap:pretty;box-shadow:0 0 0 4px var(--tinta)}
+.pt-jefe[data-dos]{left:50%;right:auto;top:auto;bottom:70px;width:min(94%,1000px);transform:translateX(-50%);padding:0;text-align:center;animation-name:pt-aparece}
+.pt-jefe[data-dos] h2{margin:10px 0;font-size:52px}
+.pt-jefe[data-dos] p{max-width:600px;margin:0 auto;text-wrap:balance}
+.pt-saltar{position:absolute;right:calc(24px + var(--ir));bottom:calc(20px + var(--ib));display:inline-flex;align-items:center;gap:9px;color:var(--crema);text-shadow:0 3px 0 var(--tinta)}
+.pt-saltar b{font:400 23px/1 var(--letra)}
+.pt-saltar[data-izq]{right:auto;left:calc(var(--ficha,0px) / var(--u) + 44px + var(--il));bottom:calc(30px + var(--ib))}
+@keyframes pt-entra{from{translate:var(--desde,-48px) 0;opacity:0}}
+@keyframes pt-aparece{from{translate:0 -14px;opacity:0}}
+[data-acomodo=compacto].pt-presenta small{padding:2px 9px 4px;font-size:19px;box-shadow:0 0 0 3px var(--tinta)}
+[data-acomodo=compacto] .pt-corte-ficha{width:calc(262px + var(--il));padding:0 14px 0 calc(28px + var(--il))}
+[data-acomodo=compacto] .pt-corte-ficha h2{margin:11px 0 8px;font-size:37px}
+[data-acomodo=compacto] :is(.pt-corte-ficha,.pt-corte-calle) p{font-size:var(--txt)}
+[data-acomodo=compacto] .pt-corte-fila b{font-size:23px}
+[data-acomodo=compacto] .pt-corte-calle{top:4%}
+[data-acomodo=compacto] .pt-corte-calle h2{font-size:38px}
+[data-acomodo=compacto] .pt-corte-calle p{margin-top:3px}
+[data-acomodo=compacto] .pt-jefe{padding-right:calc(22px + var(--ir))}
+[data-acomodo=compacto] .pt-jefe h2{margin:10px 0 9px;font-size:48px}
+[data-acomodo=compacto] .pt-jefe p{max-width:330px;padding:7px 11px;font-size:var(--txt);box-shadow:0 0 0 3px var(--tinta)}
+[data-acomodo=compacto] .pt-jefe[data-dos]{bottom:38px;padding:0}
+[data-acomodo=compacto] .pt-jefe[data-dos] h2{margin:6px 0;font-size:31px}
+[data-acomodo=compacto] .pt-jefe[data-dos] p{max-width:520px}
+[data-acomodo=compacto] .pt-saltar{right:calc(18px + var(--ir));bottom:calc(13px + var(--ib))}
+[data-acomodo=compacto] .pt-saltar b{font-size:18px}
+[data-acomodo=compacto] .pt-saltar[data-izq]{right:auto;left:calc(var(--ficha,0px) / var(--u) + 28px + var(--il));bottom:calc(18px + var(--ib))}

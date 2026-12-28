@@ -1,7 +1,7 @@
 // Motor lógico: DUCK HEIST · EL BANCO DEL PAN
 import {
   TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH,
-  PLAYER_SPEED, DASH_SPEED, DASH_DURATION, DASH_COOLDOWN, RESTART_HOLD_FRAMES, HEIST_INTRO_FRAMES, HEIST_INTRO_SKIP_AFTER,
+  PLAYER_SPEED, DASH_SPEED, DASH_DURATION, DASH_COOLDOWN, RESTART_HOLD_FRAMES, HEIST_INTRO_FRAMES,
   GameState, RoomType, DIR_VECTORS, DOOR_TILE, OPPOSITE,
   TILE_WALL, TILE_FLOOR, TILE_DOOR, OBSTACLE_BASE, type Dir,
   PLAYER_HIT_RADIUS,
@@ -25,7 +25,6 @@ import { loadCareer, recordRun, refreshContracts } from './career';
 import { seededRandom, gameRandom, setGameRandom, setGameRandomSeed, gameRandomSnapshot, restoreGameRandom, resetGameRandom } from './random';
 import { dailyModifiers, dailyScore, ensureDailyProfile, finalizeDaily, loadDailyChallenge } from './dailyChallenge';
 import type { CollectionCategory } from './catalog';
-import { WARDROBE } from './layout';
 import { EVENTS } from './events';
 import { diverseRewards, pickPassive, fallbackActive } from './loot';
 import { applyMapItemEffects } from './floorMap';
@@ -306,7 +305,7 @@ function damageBossPart(engine:GameEngine,boss:Enemy,part:BossPartState,dmg:numb
   return actual;
 }
 
-function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'|'boss', sc: floorIndexScale): Enemy {
+export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'|'boss', sc: floorIndexScale): Enemy {
   const hpMult = tier === 'boss' ? 2.65 : tier === 'sub' ? 1.9 : 1.35;
   const hp = Math.round(def.hp * hpMult * (1 + (sc.hp - 1) * 0.78));
   const tierSpeed = tier === 'boss' ? 1.04 : tier === 'sub' ? 1.08 : 1.12;
@@ -696,7 +695,7 @@ function boxBlocked(room: MapRoom, x: number, y: number, w: number, h: number, f
 // ---------------------------------------------------------------------------
 // CREACIÓN DEL MOTOR
 // ---------------------------------------------------------------------------
-export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D, ui: CanvasRenderingContext2D | null): GameEngine {
+export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): GameEngine {
   ctx.imageSmoothingEnabled = false;
 
   let totalGolden = 0;
@@ -768,7 +767,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
   setVolumes(settings.muted?0:settings.master, settings.music, settings.sfx);
 
   return {
-    canvas, ctx, ui, uiScale: 1,
+    canvas, ctx,
     state: GameState.MENU, frame: 0,
     mapView:{returnState:GameState.PLAYING,selected:'0,0',frame:0,gpsTarget:null},
     lastInput:'keyboard',pad:{connected:false,moveX:0,moveY:0,aimX:0,aimY:0,shoot:false},
@@ -794,7 +793,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
     heistIntroTimer:0,heistIntroSeen:false, hitStop:0, deathEchoes:[], decoy:null,
     grenades:[], remoteBomb:null, drone:null, coffeeCrash:0, activeSwap:null, synergyNotice:null,
     collectionTab:'items',collectionIndex:0,collectionScroll:0,collectionFilter:'all',collectionSort:'default',careerTab:0,
-    wardrobeScroll:0,wardrobeScrollTarget:0,tooltip:{key:'',since:0},
+    tooltip:{key:'',since:0},
     difficulty:'normal',difficultyIndex:1,madUnlocked,
     gameMode:'heist',pendingMode:'heist',endless:emptyEndlessState(),endlessRecords,
     endlessCheckpointRound,endlessCheckpointDifficulty,heistCheckpointFloor,heistCheckpointDifficulty,heistCheckpointSeed,endlessResumeIndex:0,
@@ -2179,16 +2178,7 @@ export function updateEngine(engine: GameEngine) {
     if(elapsed===72) playVaultIntroCue('reveal');
     if(elapsed===108) playVaultIntroCue('ready');
 
-    // La intro siempre puede verse completa, pero nunca obliga al jugador a
-    // esperar: desde ~0.4 s Enter/Espacio/clic la llevan a un cierre corto.
-    const wantsSkip=engine.keys['enter']||engine.keys[' ']||engine.mouseDown;
-    if(wantsSkip&&elapsed>=HEIST_INTRO_SKIP_AFTER&&engine.heistIntroTimer>8){
-      engine.heistIntroTimer=8;
-      engine.mouseDown=false;
-      engine.keys['enter']=false;
-      engine.keys[' ']=false;
-    }
-
+    // Se salta con una tecla nueva, un clic o un toque: src/partida/presenta.ts.
     if(--engine.heistIntroTimer<=0) {
       engine.heistIntroSeen=true;
       if(engine.pendingMode==='endless')startEndlessGame(engine);
@@ -2208,7 +2198,6 @@ export function updateEngine(engine: GameEngine) {
     return;
   }
   if (engine.state === GameState.BOSS_INTRO) {
-    if (engine.keys['enter'] || engine.keys[' ']) engine.bossIntroTimer = Math.min(engine.bossIntroTimer, 6);
     if (--engine.bossIntroTimer <= 0) { engine.state = GameState.PLAYING; engine.onStateChange?.(engine.state); }
     return;
   }
@@ -5311,21 +5300,6 @@ export function buyUpgrade(engine: GameEngine, index: number) {
   saveProgress(engine);
 }
 
-export function menuMove(engine: GameEngine, delta: number, listLength: number, which: 'menu' | 'pause' | 'settings' | 'upgrade' | 'wardrobe') {
-  const field = which === 'menu' ? 'menuIndex' : which === 'pause' ? 'pauseIndex' : which === 'settings' ? 'settingsIndex' : which === 'wardrobe' ? 'wardrobeIndex' : 'upgradeIndex';
-  (engine as unknown as Record<string, number>)[field] = ((engine as unknown as Record<string, number>)[field] + delta + listLength) % listLength;
-  if(which==='wardrobe') ensureSkinVisible(engine);
-  playUiMove();
-}
-
-export function ensureSkinVisible(engine:GameEngine) {
-  const y=Math.floor(engine.wardrobeIndex/3)*(WARDROBE.cellH+WARDROBE.gap);
-  const max=Math.max(0,Math.ceil(SKINS.length/3)*(WARDROBE.cellH+WARDROBE.gap)-WARDROBE.gap-WARDROBE.h);
-  if(y<engine.wardrobeScrollTarget) engine.wardrobeScrollTarget=y;
-  if(y+WARDROBE.cellH>engine.wardrobeScrollTarget+WARDROBE.h) engine.wardrobeScrollTarget=y+WARDROBE.cellH-WARDROBE.h;
-  engine.wardrobeScrollTarget=clamp(engine.wardrobeScrollTarget,0,max);
-}
-
 function safeDrop(room:MapRoom,x:number,y:number) {
   x=clamp(x,36,CANVAS_WIDTH-52);y=clamp(y,36,CANVAS_HEIGHT-52);
   if(!boxBlocked(room,x,y,16,16)) return {x,y};
@@ -5420,5 +5394,5 @@ export function wardrobeAction(engine: GameEngine) {
   else equipSkin(engine, engine.wardrobeIndex);
 }
 
-export { CANVAS_WIDTH, CANVAS_HEIGHT, GameState, HEIST_INTRO_FRAMES, HEIST_INTRO_SKIP_AFTER, dist, clamp };
+export { CANVAS_WIDTH, CANVAS_HEIGHT, GameState, HEIST_INTRO_FRAMES, dist, clamp };
 export type { GameEngine, Enemy, RoomContent };

@@ -1,0 +1,79 @@
+// Lo que sale antes de jugar: empezar el atraco, llegar a un piso, dejarlo limpio y conocer al jefe.
+// Las tres primeras tapan la sala con el banco cortado (corte.ts). La del jefe pasa en la sala misma,
+// a oscuras (render.ts), y aquí solo van sus letreros. Lo que se cuenta y cómo se salta: presenta.ts.
+import '../menus/menus.css';
+import './hud.css';
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { GameState as S } from '../game/constants';
+import { BOSSES, MINIBOSSES, SUBBOSSES } from '../game/bossExpansion';
+import { TOTAL_FLOORS } from '../game/data';
+import { FLOOR_NAMES_ES } from '../game/i18n';
+import type { GameEngine } from '../game/types';
+import { acomodo } from '../menus/Menus';
+import { nombre, numero } from '../menus/nombres';
+import { REGLA_DIA } from '../menus/textos';
+import type { Camara } from './camara';
+import { consejoDe } from './consejos';
+import { dibujaCorte, encuadre } from './corte';
+import type { Reloj } from './Hud';
+import { ganado, presentando, tapaTodo } from './presenta';
+
+interface Props { e: GameEngine; cam: Camara; reloj: Reloj; movil: boolean; salta: () => void; medida?: { w: number; h: number } }
+
+const DATO = ['Cajas, clientes y los primeros guardias.', 'Cámaras y guardias que ya saben que estás adentro.', 'Costales, estantes y cajas por todos lados.', 'Aquí hornean toda la noche para el banco.', 'Acero, rejas y cajas de seguridad.', 'El Pan Dorado está al fondo, y el gran jefe también.'];
+
+function deEntrada(e: GameEngine): [string, string] {
+  if (e.pendingMode === 'endless') return ['Atraco sin fin', 'Una ronda tras otra, hasta que te atrapen.'];
+  if (e.pendingMode === 'daily') { const hoy = e.daily.modifiers.map(r => REGLA_DIA[r].nombre.toLowerCase()); return ['Desafío diario', hoy.length ? `Hoy toca: ${hoy.join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : 'Todos juegan hoy el mismo banco.']; }
+  return ['Banco Central del Pan', 'Seis pisos hacia abajo. El Pan Dorado está en el último.'];
+}
+
+function Limpio({ e }: { e: GameEngine }) {
+  const g = ganado(e), n = e.map.floorIndex, fin = n + 1 >= TOTAL_FLOORS, filas = ([[g.migajas, 'migaja', 'migajas'], [g.enemigos, 'guardia menos', 'guardias menos'], [g.cosas, 'objeto nuevo', 'objetos nuevos']] as const).filter(f => f[0] > 0);
+  return <div className="pt-corte-ficha" data-letrero="ficha" data-limpio=""><small>Piso {n + 1} limpio</small><h2>{fin ? 'El Pan Dorado es tuyo' : nombre(FLOOR_NAMES_ES[n])}</h2>
+    {filas.length ? <><p>{g.entero ? 'Te llevas de aquí:' : 'En todo el atraco llevas:'}</p>{filas.map(([v, uno, varios]) => <p key={uno} className="pt-corte-fila"><b>{numero(v)}</b> {v === 1 ? uno : varios}</p>)}</> : <p>{fin ? 'Ahora sí, a la salida.' : 'Sigue bajando.'}</p>}</div>;
+}
+
+function Jefe({ e }: { e: GameEngine }) {
+  const r = e.map.rooms.get(e.currentKey), jefes = (e.contents.get(e.currentKey)?.enemies ?? []).filter(b => b.isBoss), j = jefes[0]; if (!j) return null;
+  const llama = (b: typeof j) => nombre((BOSSES[b.bossType] ?? SUBBOSSES[b.bossType] ?? MINIBOSSES[b.bossType])?.name ?? '', true);
+  const consejo = consejoDe(j.bossType), quien = e.gameMode === 'endless' ? `Ronda ${numero(e.endless.round)}` : BOSSES[j.bossType] ? `Jefe del piso ${e.map.floorIndex + 1}` : 'Te cierra el paso';
+  return <div className="pt-jefe" data-letrero="jefe" data-dos={jefes.length > 1 || undefined} data-sala={r?.type}><small>{quien}{jefes.length > 1 ? ': vienen dos' : j.mutation ? `: ${j.mutation.toLowerCase()}` : ''}</small><h2>{jefes.map(llama).join(' y ')}</h2><p>{jefes[1] ? <><b>{llama(j)}:</b> {consejo[0].toLowerCase() + consejo.slice(1)}</> : consejo}</p></div>;
+}
+
+export default function Presentaciones({ e, cam, reloj, movil, salta, medida }: Props) {
+  const raiz = useRef<HTMLDivElement>(null), corte = useRef<HTMLDivElement>(null), lienzo = useRef<HTMLCanvasElement>(null), ya = useRef('');
+  const w = cam.ancho || 1280, h = cam.alto || 720, { amplio, u } = acomodo({ w, h }), sale = presentando(e), tapa = tapaTodo(e), s = e.state;
+  const quieto = e.settings.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  const pinta = () => {
+    const l = lienzo.current; if (!l || !tapaTodo(e)) { ya.current = ''; return; }
+    const W = cam.ancho || w, H = cam.alto || h, a = acomodo({ w: W, h: H }), notch = parseFloat(getComputedStyle(l).getPropertyValue('--il')) || 0, q = encuadre(W, H, a.u, a.amplio, movil, notch * a.u), clave = `${W}x${H}|${e.state}|${e.map.floorIndex}|${e.equippedSkin}`;
+    if (quieto && clave === ya.current) return; ya.current = clave;
+    if (l.width !== q.w || l.height !== q.h) { l.width = q.w; l.height = q.h; l.style.width = `${q.w * q.esc}px`; l.style.height = `${q.h * q.esc}px`; }
+    const c = l.getContext('2d')!; c.imageSmoothingEnabled = false; const b = dibujaCorte(c, e, q, quieto).map(v => v * q.esc).join(','), d = corte.current!;
+    if (d.dataset.edificio !== b) d.dataset.edificio = b; const x = `${q.ficha}px`; if (d.parentElement!.style.getPropertyValue('--ficha') !== x) d.parentElement!.style.setProperty('--ficha', x);
+  };
+  const vivo = useRef(pinta); vivo.current = pinta;
+  useLayoutEffect(() => { ya.current = ''; pinta(); });
+  useEffect(() => { const cuadro = () => vivo.current(); reloj.add(cuadro); return () => { reloj.delete(cuadro); }; }, [reloj]);
+  // En celular el dedo que salta no debe "dar clic" en el botón que aparezca debajo al terminar.
+  const saltaYa = useRef(salta); saltaYa.current = salta;
+  useEffect(() => {
+    const el = raiz.current; if (!movil || !sale || !el) return;
+    const toca = (ev: Event) => { ev.preventDefault(); saltaYa.current(); };
+    el.addEventListener('touchstart', toca, { passive: false }); el.addEventListener('mousedown', toca); return () => { el.removeEventListener('touchstart', toca); el.removeEventListener('mousedown', toca); };
+  }, [movil, sale]);
+
+  if (!sale) return null;
+  const tecla = movil ? null : e.lastInput === 'gamepad' ? <kbd data-control="">A</kbd> : <kbd>Espacio</kbd>, n = e.map.floorIndex, calle = s === S.HEIST_INTRO, [titulo, linea] = calle ? deEntrada(e) : ['', ''];
+  return <div ref={raiz} className="mn pt pt-presenta" data-movil={movil || undefined} data-acomodo={amplio ? 'amplio' : 'compacto'} data-quieto={quieto || undefined} data-contraste={e.settings.highContrast || undefined}
+    style={{ ['--u' as string]: u, ...(medida ? { width: medida.w, height: medida.h } : null) }}>
+    {tapa && <div ref={corte} className="pt-corte"><canvas ref={lienzo} aria-hidden="true" /></div>}
+    <div className="mn-lienzo" role="status">
+      {calle ? <div className="pt-corte-calle" data-letrero="titulo"><h2>{titulo}</h2><p>{linea}</p></div>
+        : s === S.FLOOR_INTRO ? <div key={n} className="pt-corte-ficha" data-letrero="ficha" data-primero={!n || undefined}><small>Piso {n + 1} de {TOTAL_FLOORS}</small><h2>{nombre(FLOOR_NAMES_ES[n])}</h2><p>{DATO[n]}</p></div>
+          : s === S.FLOOR_CLEAR ? <Limpio e={e} /> : <Jefe e={e} />}
+      <span className="pt-saltar" data-letrero="seguir" data-izq={tapa && !calle || undefined}>{tecla}<b>{s === S.BOSS_INTRO ? movil ? 'Toca para pelear' : 'Pelear' : movil ? 'Toca para seguir' : 'Seguir'}</b></span>
+    </div></div>;
+}

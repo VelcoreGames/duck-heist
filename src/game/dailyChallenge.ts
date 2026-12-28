@@ -131,7 +131,3 @@ export function finalizeDaily(e:GameEngine,outcome:DailyChallengeResult['outcome
   e.daily.score=score;e.dailyResult=result;
   return result;
 }
-
-export function dailyMedalColor(m:DailyMedal){
-  return m==='PLATINUM'?'#b9f2ff':m==='GOLD'?'#f4d03f':m==='SILVER'?'#b9c2cc':m==='BRONZE'?'#c7834f':'#687b80';
-}

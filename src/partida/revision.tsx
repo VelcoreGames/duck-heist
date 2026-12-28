@@ -13,6 +13,7 @@ import { pocoContraste, RETIRADAS } from '../menus/revision';
 import { acomodo } from '../menus/Menus';
 import Hud, { type Reloj } from './Hud';
 import { revisaMuebles } from './revisaMuebles';
+import { revisaConsejos, revisaLetreros, revisaSaltos } from './revisaPresentaciones';
 import { revisaSala } from './revisaSala';
 import { aviso, leer } from './lectura';
 import { TouchInput, touchState } from '../game/touchInput';
@@ -23,7 +24,7 @@ export interface Informe { passed: number; failures: string[] }
 export const MEDIDAS: [number, number, boolean][] = [[667, 375, true], [844, 390, true], [1024, 768, false], [1280, 720, false], [1920, 1080, false], [2560, 1080, false]];
 
 function motor(): GameEngine {
-  const l = document.createElement('canvas'), e = createEngine(l, l.getContext('2d')!, null);
+  const l = document.createElement('canvas'), e = createEngine(l, l.getContext('2d')!);
   e.testing = true; e.seedInput = 'GALERIA1'; startGame(e); e.floorIntroTimer = 0; e.state = GameState.PLAYING; getContentOf(e).enemies.length = 0; return e;
 }
 const enemigo = (_e: GameEngine, x: number, y: number, jefe = false) => ({ id: Math.round(x * 1000 + y), type: jefe ? 'boss' : 'security_pigeon', x, y, size: 20, hp: 10, maxHp: 10, spawnAnim: 0, isBoss: jefe, bossType: jefe ? 'toaster_9000' : '', telegraph: 0 }) as unknown as ReturnType<typeof getContentOf>['enemies'][number];
@@ -42,10 +43,14 @@ export async function revisarPartida(): Promise<Informe> {
   if (toca('camara')) camara(prueba);
   if (toca('sala')) revisaSala(prueba);
   if (toca('muebles')) revisaMuebles(prueba);
+  if (toca('consejos')) revisaConsejos(prueba);
+  if (toca('presentaciones')) { revisaSaltos(prueba); await revisaLetreros(inf, medidas()); }
   if (toca('tarjeta')) { tarjeta(prueba); avisos(prueba); control(prueba); await dedos(inf); }
   if (toca('pantalla')) await pantalla(inf);
   return inf;
 }
+/** &medida=0..5 deja una sola ventana, para repartir el trabajo. */
+const medidas = () => { const solo = new URLSearchParams(location.search).get('medida'); return MEDIDAS.filter((_, i) => solo === null || Number(solo) === i); };
 type Prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => void;
 
 function camara(prueba: Prueba) {
@@ -255,7 +260,7 @@ function prepara(e: GameEngine, cam: Camara, esc: Escena, w: number, h: number, 
 }
 /** Deja a la vista una escena de la revisión, con su sala dibujada. Sirve para tomar capturas. */
 export function muestra(cual: string, movil: boolean) {
-  const w = innerWidth, h = innerHeight, l = document.createElement('canvas'), e = createEngine(l, l.getContext('2d')!, null), cam = crearCamara(), reloj: Reloj = new Set();
+  const w = innerWidth, h = innerHeight, l = document.createElement('canvas'), e = createEngine(l, l.getContext('2d')!), cam = crearCamara(), reloj: Reloj = new Set();
   e.testing = true; e.seedInput = 'GALERIA1'; startGame(e); e.floorIntroTimer = 0; e.state = GameState.PLAYING; getContentOf(e).enemies.length = 0;
   prepara(e, cam, ESCENAS.find(x => x.nombre === cual)!, w, h, movil);
   const t = tamanoLienzo(cam), o = origen(cam), caja = document.createElement('div'), encima = document.createElement('div'); l.width = t.w; l.height = t.h;
@@ -267,8 +272,8 @@ export function muestra(cual: string, movil: boolean) {
 }
 
 async function pantalla(inf: Informe) {
-  await document.fonts.ready; const solo = new URLSearchParams(location.search).get('medida');
-  for (const [w, h, movil] of MEDIDAS.filter((_, i) => solo === null || Number(solo) === i)) {
+  await document.fonts.ready;
+  for (const [w, h, movil] of medidas()) {
     const caja = document.createElement('div'); caja.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:9999;overflow:hidden`; document.body.append(caja);
     const { u } = acomodo({ w, h }), raiz = createRoot(caja), minimo = movil ? 14 : 16;
     for (const esc of ESCENAS) {

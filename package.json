@@ -10,8 +10,6 @@
     "email:apply": "node scripts/apply-auth-email-templates.mjs"
   },
   "dependencies": {
-    "@fontsource/bungee": "^5.3.0",
-    "@fontsource/chakra-petch": "^5.3.0",
     "@fontsource/figtree": "^6.0.0",
     "@fontsource/jersey-15": "^6.0.0",
     "@fontsource/lilita-one": "^6.0.0",

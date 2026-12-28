@@ -130,7 +130,7 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
   const una = new URLSearchParams(window.location.search).get('medida');
   for (const [m, movil] of una === null ? MEDIDAS : [MEDIDAS[Number(una)]]) {
     const caja = document.createElement('div'); caja.style.cssText = `position:fixed;left:0;top:0;width:${m.w}px;height:${m.h}px;z-index:9999`; document.body.append(caja);
-    const lienzo = document.createElement('canvas'), e = createEngine(lienzo, lienzo.getContext('2d')!, null); e.testing = true;
+    const lienzo = document.createElement('canvas'), e = createEngine(lienzo, lienzo.getContext('2d')!); e.testing = true;
     const raiz = createRoot(caja); let montado = false;
     const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
     const a = crearAcciones(e, { refrescar: () => {}, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {});

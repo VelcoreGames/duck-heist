@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import {
   createEngine, updateEngine, saveSettings, recycleNearestEndlessFloorItem, saveHeistCheckpoint,
   handleDash, handleActiveItem, cycleWeapon, selectEventOption,
-  CANVAS_WIDTH, CANVAS_HEIGHT, HEIST_INTRO_FRAMES, HEIST_INTRO_SKIP_AFTER, GameState,
+  CANVAS_WIDTH, CANVAS_HEIGHT, GameState,
   type GameEngine,
 } from './game/engine';
-import { renderWorld, renderUI } from './game/render';
+import { renderWorld } from './game/render';
 import { initAudio, setMusic, playUiSelect, playUiBack } from './game/audio';
 import { GamepadInput, type PadAction } from './game/gamepad';
 import { TouchInput } from './game/touchInput';
@@ -18,11 +18,11 @@ import { runSelfChecks, type CheckReport } from './game/selftest';
 import { aMundo, crearCamara, encuadra, medir, origen, seVe, tamanoLienzo, type Camara } from './partida/camara';
 import { dibujaEncima } from './partida/encima';
 import Hud, { type Reloj, type Toca } from './partida/Hud';
-
+import Presentaciones from './partida/Presentaciones';
+import { presentando, saltar, sigue, tapaTodo } from './partida/presenta';
 
 export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const worldRef = useRef<HTMLCanvasElement>(null);
-  const uiRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
   const [juego, setJuego] = useState<{ e: GameEngine; a: Acciones; mando: Mando; cam: Camara; reloj: Reloj; toca: Toca } | null>(null);
@@ -32,18 +32,17 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const [audit,setAudit]=useState<CheckReport|null>(null);
 
   useEffect(() => {
-    const wc = worldRef.current, uc = uiRef.current, wrap = wrapRef.current;
-    if (!wc || !uc || !wrap) return;
+    const wc = worldRef.current, wrap = wrapRef.current;
+    if (!wc || !wrap) return;
 
     const wctx = wc.getContext('2d', { alpha: false })!;
-    const uctx = uc.getContext('2d')!;
     const cam = crearCamara();
     if(new URLSearchParams(window.location.search).get('auditoria')==='1') {
       const report=runSelfChecks();setAudit(report);
       (window as Window & {duckHeistAudit?:CheckReport}).duckHeistAudit=report;
     }
 
-    const engine = createEngine(wc, wctx, uctx);
+    const engine = createEngine(wc, wctx);
     if(new URLSearchParams(window.location.search).get('auditoria')==='1'){
       engine.testing=true;
       (window as Window & {duckHeistEngine?:GameEngine}).duckHeistEngine=engine;
@@ -75,9 +74,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       medir(cam,w,h,mobile);
       const t=tamanoLienzo(cam);
       if(wc.width!==t.w)wc.width=t.w;if(wc.height!==t.h)wc.height=t.h;
-      const fit=Math.min(w/CANVAS_WIDTH,h/CANVAS_HEIGHT);
-      uc.width=CANVAS_WIDTH*2;uc.height=CANVAS_HEIGHT*2;engine.uiScale=2;engine.scale=fit;
-      uc.style.cssText+=`;left:${(w-CANVAS_WIDTH*fit)/2}px;top:${(h-CANVAS_HEIGHT*fit)/2}px;width:${CANVAS_WIDTH*fit}px;height:${CANVAS_HEIGHT*fit}px`;
+      engine.scale=Math.min(w/CANVAS_WIDTH,h/CANVAS_HEIGHT);
     };
     let resizeRaf=0;
     const scheduleSize=()=>{if(resizeRaf)cancelAnimationFrame(resizeRaf);resizeRaf=requestAnimationFrame(()=>{resizeRaf=0;applySize();});};
@@ -86,16 +83,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     window.addEventListener('orientationchange',scheduleSize,{passive:true});
     window.visualViewport?.addEventListener('resize',scheduleSize,{passive:true});
     window.visualViewport?.addEventListener('scroll',scheduleSize,{passive:true});
-
-    // fuerza la carga de las tipografías antes del primer texto en canvas
-    if ('fonts' in document) {
-      const ready = (document as Document & { fonts: FontFaceSet }).fonts;
-      Promise.all([
-        ready.load('700 16px "Bungee"'),
-        ready.load('600 12px "Chakra Petch"'),
-        ready.load('700 12px "Chakra Petch"'),
-      ]).then(() => ready.ready).then(() => force(n => n + 1)).catch(() => undefined);
-    }
 
     // ------------------------------------------------------------------
     // ENTRADA
@@ -155,7 +142,8 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(mando.tecla(e))return;
       if(e.repeat)return;
 
-      if(engine.state===GameState.HEIST_INTRO){if(k==='enter'||k===' ')saltarEntrada();return;}
+      // La tecla que salta una presentación no llega a la partida; las de moverse sí.
+      if(presentando(engine)&&(k==='enter'||k===' ')){saltar(engine);return;}
       if(engine.state===GameState.PLAYING){
         if(k==='escape'||k===engine.bindings.pause){pausar();return;}
         if(k===engine.bindings.map){acciones.mapa();return;}
@@ -174,9 +162,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(k===' '&&pantallaDe(engine)&&!mando.escribiendo())e.preventDefault();
     };
     const pausar=()=>{engine.pauseIndex=0;playUiBack();acciones.irA(GameState.PAUSED);};
-    const saltarEntrada=()=>{
-      if(HEIST_INTRO_FRAMES-engine.heistIntroTimer>=HEIST_INTRO_SKIP_AFTER) engine.heistIntroTimer=Math.min(engine.heistIntroTimer,8);
-    };
 
     // La rueda cambia el arma en juego. Las listas de los menús se deslizan solas.
     const onWheel = (e: WheelEvent) => {
@@ -214,7 +199,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if (ev.button !== 0) return;
 
       if(!mobile)ubica(ev);
-      if(engine.state===GameState.HEIST_INTRO){saltarEntrada();return;}
+      if(presentando(engine)){saltar(engine);return;}
       if(engine.state!==GameState.PLAYING||engine.swap||engine.activeSwap)return;
       // En celular un toque suelto en la sala no dispara: los botones son de verdad (Hud.tsx).
       if(mobile)return;
@@ -264,14 +249,14 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       const live = st === GameState.PLAYING || st === GameState.FLOOR_INTRO ||
         st === GameState.BOSS_INTRO || st === GameState.FLOOR_CLEAR || st===GameState.HEIST_INTRO ||
         st===GameState.ENDLESS_REWARD;
-      if(live)updateEngine(engine);
+      if(live){updateEngine(engine);sigue(engine);}
       else if(st===GameState.MAP)engine.mapView.frame++;
       else engine.frame++;
     };
 
     const padAction=(action:PadAction)=>{
-      if(engine.state===GameState.HEIST_INTRO){
-        if(action==='confirm'||action==='interact'||action==='pause'||action==='active')saltarEntrada();
+      if(presentando(engine)){
+        if(action==='confirm'||action==='interact'||action==='pause'||action==='active')saltar(engine);
         return;
       }
       // En los menús el control mueve la selección. Con dedos se tocan los botones de verdad.
@@ -337,6 +322,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
 
       // Detrás de una pantalla que tapa todo no hay nada que dibujar.
       if(esOpaca(engine)){cam.lista=false;return;}
+      if(tapaTodo(engine)){cam.lista=false;reloj.forEach(f=>f());return;}
 
       const quieto=engine.settings.reduceMotion||!!sinMovimiento?.matches;
       encuadra(cam,engine,quieto,updates);
@@ -349,13 +335,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(ultimoZ!==cam.z){ultimoZ=cam.z;wc.style.width=`${wc.width/2*cam.z}px`;wc.style.height=`${wc.height/2*cam.z}px`;}
       wc.style.transform=`translate(${(o.x-cam.x)*cam.z}px,${(o.y-cam.y)*cam.z}px)`;
       reloj.forEach(f=>f());
-
-      const u = engine.ui;
-      if (u) {
-        u.setTransform(1, 0, 0, 1, 0, 0);
-        u.clearRect(0, 0, uc.width, uc.height);
-        renderUI(engine);
-      }
     };
     rafRef.current = requestAnimationFrame(loop);
 
@@ -399,10 +378,9 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       <div ref={wrapRef} className="duck-responsive-stage relative z-10"
         style={{ cursor }}>
         <canvas ref={worldRef} role="application" aria-label="Duck Heist. Usa WASD para moverte, flechas o clic izquierdo para disparar, clic derecho o Shift para esquivar, E para interactuar, M para el mapa y Escape para pausar, reanudar o volver." className="duck-mundo" />
-        <canvas ref={uiRef} aria-hidden="true" className="absolute"
-          style={{ imageRendering: 'auto',outline:'none',pointerEvents:'none' }} />
       </div>
       {juego&&<Hud e={juego.e} cam={juego.cam} reloj={juego.reloj} toca={juego.toca} movil={mobile} />}
+      {juego&&<Presentaciones e={juego.e} cam={juego.cam} reloj={juego.reloj} movil={mobile} salta={() => saltar(juego.e)} />}
       {juego&&<Menus e={juego.e} a={juego.a} mando={juego.mando} movil={mobile} />}
       {mobile&&<Girar onFullscreen={toggleFs} />}
       {audit && <details className="fixed bottom-2 left-2 z-50 max-h-[40vh] max-w-[94vw] overflow-auto border border-[#5b7b72] bg-[#0c1b22] p-3 text-xs">

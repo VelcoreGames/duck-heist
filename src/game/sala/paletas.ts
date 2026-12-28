@@ -1,6 +1,5 @@
 // Colores de los seis pisos. Suelo y pared en tonos medios y apagados: lo vivo se
 // reserva para lo que se mueve o lastima (se mide en src/partida/revisaSala.ts).
-import type { FloorTheme } from '../constants';
 
 export interface Paleta {
   /** Suelo: dos tonos, junta, brillo, cenefa y su sombra. */
@@ -40,6 +39,3 @@ export const PALETAS: Paleta[] = [
     via: '#6e2f49', viaL: '#8f4763', viaS: '#4d1f33', viaF: '#ffd45e' },
 ];
 
-const PISOS = ['lobby', 'security', 'storage', 'bakery', 'vault', 'golden'];
-/** Número de piso (0 a 5) de un tema. */
-export const pisoDe = (tema: FloorTheme) => Math.max(0, PISOS.indexOf(tema.deco));

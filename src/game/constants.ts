@@ -63,7 +63,6 @@ function responsiveRoomWidth(): number {
 export const ROOM_WIDTH = responsiveRoomWidth();
 export const CANVAS_WIDTH = ROOM_WIDTH * TILE_SIZE;
 export const CANVAS_HEIGHT = ROOM_HEIGHT * TILE_SIZE; // 352
-export const UI_OFFSET_X = Math.floor((CANVAS_WIDTH - UI_BASE_WIDTH) / 2);
 export const SCALE = 2;
 
 /**
@@ -142,26 +141,6 @@ export enum GameState {
   HOW_TO_PLAY = 'HOW_TO_PLAY',
   SETTINGS = 'SETTINGS',
 }
-
-/** Tema visual de cada piso */
-export interface FloorTheme {
-  floor: string[]; wall: string[]; trim: string; glow: string; deco: string;
-}
-
-export const FLOOR_THEMES: FloorTheme[] = [
-  // 1 · Gran entrada: piedra gris perla fría, juntas grafito y latón discreto.
-  { floor: ['#9eabb4', '#929fa8', '#687782'], wall: ['#8c9aa4', '#74838d'], trim: '#9a7d49', glow: '#d7e0e5', deco: 'lobby' },
-  // 2 · Administración: piedra gris cálida, roble claro y metal champagne.
-  { floor: ['#aaa79f', '#98958d', '#706f6a'], wall: ['#b7afa4', '#8f887f'], trim: '#a99269', glow: '#e0d0b3', deco: 'security' },
-  // 3 · Administración ejecutiva: piedra humo, nogal y bronce.
-  { floor: ['#817f79', '#706e68', '#4d4c49'], wall: ['#6e665d', '#4e4944'], trim: '#b18d58', glow: '#e0bb78', deco: 'storage' },
-  // 4 · Alta dirección: mármol crema, nogal oscuro y latón pulido.
-  { floor: ['#b7ae9f', '#9e9588', '#6d655d'], wall: ['#54493f', '#352f2a'], trim: '#c59b58', glow: '#e8c17b', deco: 'bakery' },
-  // 5 · Tesorería privada: mármol negro, crema, oro y bóveda de lujo.
-  { floor: ['#383832', '#292a27', '#171816'], wall: ['#454239', '#292821'], trim: '#d7b13e', glow: '#f5d66a', deco: 'vault' },
-  // 6 · Cámara soberana: mármol ónix, oro alto brillo y acentos diamante.
-  { floor: ['#20232a', '#15181e', '#090b0e'], wall: ['#30323a', '#17191e'], trim: '#f0c84e', glow: '#aeeaff', deco: 'golden' },
-];
 
 export enum RoomType {
   START = 'START',

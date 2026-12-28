@@ -10,7 +10,7 @@ import { obstacleProjectileHitbox } from '../game/worldProps';
 
 type Prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => void;
 const lienzo = () => { const l = document.createElement('canvas'); l.width = CANVAS_WIDTH; l.height = 352; return l; };
-const motor = () => { const l = lienzo(), e = createEngine(l, l.getContext('2d')!, null); e.testing = true; startGame(e); e.state = GameState.PLAYING; e.floorIntroTimer = 0; return e; };
+const motor = () => { const l = lienzo(), e = createEngine(l, l.getContext('2d')!); e.testing = true; startGame(e); e.state = GameState.PLAYING; e.floorIntroTimer = 0; return e; };
 const pixeles = (l: HTMLCanvasElement) => l.getContext('2d')!.getImageData(0, 0, 32, 32).data;
 const nombre = (k: number) => `${FLOOR_PROP_NAMES[Math.floor(k / 20)][k % 20]} (piso ${Math.floor(k / 20) + 1})`;
 

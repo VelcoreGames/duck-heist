@@ -14,7 +14,7 @@ export interface Camara {
   base: number; cx: number; cy: number; sala: string; lista: boolean;
 }
 
-const CERCA = 1.5, CON_JEFE = 1.2, PRESENTA_PC = 1.75, PRESENTA_CEL = 2;
+const CERCA = 1.5, CON_JEFE = 1.2, PRESENTA_PC = 1.75, PRESENTA_CEL = 2, PRESENTA_DOS = 1.2;
 /** En celular la vista pasa un poco de las paredes para que el pollito nunca quede debajo de un botón. */
 const LADO = 66, ABAJO = 46, ARRIBA = 14, ARRIBA_JEFE = 46;
 /** Parte de arriba de la pantalla que ocupa la barra del jefe en celular. */
@@ -36,9 +36,12 @@ function fija(c: Camara, cx: number, cy: number, z: number) {
 /** Una vez por cuadro dibujado, después de mover el juego. `pasos` = cuántos cuadros avanzó el juego. */
 export function encuadra(c: Camara, e: GameEngine, quieto: boolean, pasos = 1) {
   const p = e.player, presenta = e.state === GameState.BOSS_INTRO, jefes = (e.contents.get(e.currentKey)?.enemies ?? []).filter(q => q.isBoss), j = jefes[0];
-  const z = c.base * (presenta && j ? c.movil ? PRESENTA_CEL : PRESENTA_PC : !c.movil ? 1 : j ? CON_JEFE : CERCA), vw = c.ancho / z, vh = c.alto / z;
+  const z = c.base * (presenta && j ? jefes[1] ? PRESENTA_DOS : c.movil ? PRESENTA_CEL : PRESENTA_PC : !c.movil ? 1 : j ? CON_JEFE : CERCA), vw = c.ancho / z, vh = c.alto / z;
   let cx = W / 2, cy = H / 2;
-  if (presenta && j) {
+  if (presenta && jefes[1]) {
+    // Dos a la vez: se ven los dos, en la mitad de arriba, y el letrero va abajo.
+    cx = jefes.reduce((s, q) => s + q.x + q.size / 2, 0) / jefes.length; cy = j.y + j.size / 2 + vh * .2;
+  } else if (presenta && j) {
     cx = jefes.reduce((s, q) => s + q.x + q.size / 2, 0) / jefes.length + vw * (c.movil ? .22 : .2); cy = j.y + j.size / 2 - 4;
   } else if (c.movil) {
     const px = p.x + 7, py = p.y + 8;

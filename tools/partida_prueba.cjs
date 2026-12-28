@@ -3,7 +3,9 @@
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs tiempo http://127.0.0.1:5211 http://127.0.0.1:5199 [cel|pc]
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs mira   http://127.0.0.1:5199
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs toca   http://127.0.0.1:5199 [carpeta para capturas]
+//   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs salta  http://127.0.0.1:5199
 // "toca": el juego corre solo y se maneja con teclas y dedos de verdad (varios a la vez) sobre la pantalla de juego.
+// "salta": salta cada presentación con tecla, clic, control y dedo, los deja apretados y comprueba que nada de eso llegue a la partida.
 // "mira": mueve el ratón de verdad por toda la ventana, le cambia el tamaño a media pelea y comprueba que se apunte justo ahí.
 // "igual": un piloto automático juega el mismo atraco en las dos, cuadro por cuadro, y se comparan pollito, enemigos,
 // balas y cuentas. "tiempo": mide cuánto tarda un cuadro en la sala más llena con el procesador frenado cuatro veces.
@@ -131,6 +133,40 @@ const MIDE = async ({ pisos, tramo }) => {
       if (p.fallas.length) { mal++; console.log('  error', p.fallas[0]); } await p.close();
     }));
     console.log(`mira: ${bien} bien, ${mal} mal`); process.exitCode = mal ? 1 : 0;
+  } else if (QUE === 'salta') {
+    let mal = 0, bien = 0; const es = (que, va, debe) => { if (JSON.stringify(va) === JSON.stringify(debe)) bien++; else { mal++; console.log(`  ✗ ${que}: sale ${JSON.stringify(va)} y debe ser ${JSON.stringify(debe)}`); } };
+    // Todo lo que un botón apretado de más podría gastar: balas, objeto activo, esquive y migajas (hay algo a la venta enfrente).
+    const PON = async cual => {
+      const G = await import('/src/game/engine.ts'), D = await import('/src/game/data.ts'), e = window.duckHeistEngine; e.seedInput = 'GALERIA1'; e.pendingMode = 'heist'; e.keys = {}; e.mouseDown = false;
+      if (cual === 'atraco') { e.state = 'HEIST_INTRO'; e.heistIntroTimer = 138; } else {
+        G.startGame(e); const k = [...e.map.rooms].find(([, r]) => r.type === (cual === 'jefe' ? 'BOSS' : 'SHOP'))[0]; e.state = 'PLAYING'; G.enterRoom(e, k, null); const it = e.contents.get(k).shopItems?.find(q => !q.sold); if (it) { e.player.x = it.x - 7; e.player.y = it.y + 8; }
+        if (cual === 'piso') { e.state = 'FLOOR_INTRO'; e.floorIntroTimer = 110; } if (cual === 'limpio') { e.state = 'FLOOR_CLEAR'; e.floorClearTimer = 120; }
+        e.player.crumbs = 900; e.player.activeItem = Object.keys(D.ACTIVE_ITEMS)[0]; e.player.activeItemCooldown = 0;
+      }
+      e.onStateChange?.(e.state); return [e.state, e.frame];
+    }, LEE = () => { const e = window.duckHeistEngine, p = e.player; return { estado: e.state, cuadro: e.frame, gasto: [e.projectiles.filter(q => q.friendly).length, p.activeItemCooldown > 0, p.dashCooldown > 0, p.crumbs, !!(e.swap || e.activeSwap)] }; };
+    const cuadros = (p, n) => p.waitForFunction(n => window.duckHeistEngine.frame >= n, n, { polling: 'raf', timeout: 9000 });
+    const prueba = async (movil, como, aprieta, suelta) => {
+      const p = await abre(A, movil); await aprieta(p, 'prepara');
+      for (const cual of ['atraco', 'piso', 'limpio', 'jefe']) {
+        const [estado, c0] = await p.evaluate(PON, cual), que = `${como}, ${cual}`; await cuadros(p, c0 + 30); const antes = await p.evaluate(LEE); await aprieta(p);
+        await p.waitForFunction(s => window.duckHeistEngine.state !== s, estado, { polling: 'raf', timeout: 4000 }).catch(() => {}); const d = await p.evaluate(LEE);
+        es(`${que}: se salta`, d.estado !== estado && d.cuadro - antes.cuadro < 24, true);
+        // Después del atraco y del piso limpio viene la ficha del piso: el mismo dedo no debe saltarla también.
+        if (d.estado === 'FLOOR_INTRO') { await cuadros(p, d.cuadro + 60); es(`${que}: no salta la que sigue`, (await p.evaluate(LEE)).estado, 'FLOOR_INTRO'); }
+        await p.waitForFunction(() => window.duckHeistEngine.state === 'PLAYING', null, { polling: 'raf', timeout: 9000 }); const j = await p.evaluate(LEE); await cuadros(p, j.cuadro + 30); const f = await p.evaluate(LEE);
+        es(`${que}: 30 cuadros después no gastó nada`, [f.estado, ...f.gasto], ['PLAYING', 0, false, false, j.gasto[3], false]); await suelta(p); await cuadros(p, f.cuadro + 12); es(`${que}: al soltar tampoco`, (await p.evaluate(LEE)).gasto, [0, false, false, j.gasto[3], false]);
+      }
+      es(`${como}: sin errores`, p.fallas, []); await p.close();
+    };
+    const tecla = k => [(p, q) => q || p.keyboard.down(k), p => p.keyboard.up(k)], A_ = v => p => p.evaluate(v => { window.__a = v; }, v);
+    const dedo = (p, type, touchPoints) => (p.cdp ??= p.context().newCDPSession(p)).then(c => c.send('Input.dispatchTouchEvent', { type, touchPoints }));
+    // El dedo cae justo donde después sale el botón de disparar.
+    const tandas = [['Espacio', false, ...tecla('Space')], ['Enter', false, ...tecla('Enter')], ['clic', false, async (p, q) => { await p.mouse.move(700, 300); if (!q) await p.mouse.down(); }, p => p.mouse.up()],
+      ['control', false, (p, q) => q ? p.evaluate(() => { navigator.getGamepads = () => [{ connected: true, index: 0, id: 'x', mapping: 'standard', axes: [0, 0, 0, 0], timestamp: performance.now(), buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 0 && !!window.__a, touched: false, value: i === 0 && window.__a ? 1 : 0 })) }]; }) : A_(true)(p), A_(false)],
+      ['dedo', true, (p, q) => q || dedo(p, 'touchStart', [{ id: 1, x: 763, y: 313 }]), p => dedo(p, 'touchEnd', [{ id: 1, x: 763, y: 313 }])]];
+    for (let i = 0; i < tandas.length; i += 3) await Promise.all(tandas.slice(i, i + 3).map(([c, m, a, s]) => prueba(m, c, a, s)));
+    console.log(`salta: ${bien} bien, ${mal} mal`); process.exitCode = mal ? 1 : 0;
   } else if (QUE === 'toca') {
     let mal = 0, bien = 0; const es = (que, va, debe) => { if (JSON.stringify(va) === JSON.stringify(debe)) bien++; else { mal++; console.log(`  ✗ ${que}: sale ${JSON.stringify(va)} y debe ser ${JSON.stringify(debe)}`); } };
     const foto = (p, n) => B ? p.screenshot({ path: `${B}/${n}.png` }) : null, espera = (p, ms) => p.waitForTimeout(ms), de = (p, f, a) => p.evaluate(f, a);
@@ -140,8 +176,8 @@ const MIDE = async ({ pisos, tramo }) => {
     const limpia = p => de(p, () => { const e = window.duckHeistEngine; e.contents.get(e.currentKey).enemies.length = 0; e.map.rooms.get(e.currentKey).cleared = true; e.projectiles.length = 0; });
     const hay = (p, q) => p.locator(q).count();
     await Promise.all([(async () => { // PC
-      const p = await abre(A, false); await arranca(p); await espera(p, 150); es('PC: en la presentación no sale la pantalla de juego', await hay(p, '.pt'), 0);
-      await juega(p); await espera(p, 250); es('PC: jugando sí sale', await hay(p, '.pt'), 1); await foto(p, 'pc-inicio');
+      const p = await abre(A, false); await arranca(p); await espera(p, 150); es('PC: en la presentación no sale la pantalla de juego', await hay(p, '.pt-izq'), 0);
+      await juega(p); await espera(p, 250); es('PC: jugando sí sale', [await hay(p, '.pt-izq'), await hay(p, '.pt-presenta')], [1, 0]); await foto(p, 'pc-inicio');
       await p.keyboard.down('Tab'); await espera(p, 250); es('PC: Tab enseña todo', await hay(p, '.pt-todo'), 1); await foto(p, 'pc-tab'); await p.keyboard.up('Tab'); await espera(p, 200); es('PC: al soltar Tab se quita', await hay(p, '.pt-todo'), 0);
       await entra(p, 'COMBAT'); await espera(p, 300); await foto(p, 'pc-pelea'); es('PC: en pelea no hay mapa', await hay(p, '.pt-mapa'), 0);
       await p.mouse.move(900, 300); await p.mouse.down(); await espera(p, 200); es('PC: dispara', await de(p, () => window.duckHeistEngine.stats.shotsFired > 0 || window.duckHeistEngine.projectiles.length > 0), true); await p.mouse.up();

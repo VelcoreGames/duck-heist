@@ -1,7 +1,7 @@
 // Renderizador en dos capas:
 //  · MUNDO  → coordenadas lógicas clásicas con backing store 4x para microdetalle
 //  · UI     → presentaciones de piso y jefe. La pantalla de juego es HTML (src/partida/Hud.tsx)
-import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, UI_OFFSET_X, HEIST_INTRO_FRAMES, HEIST_INTRO_SKIP_AFTER, GameState, RoomType, DIR_VECTORS, DOOR_TILE, FLOOR_THEMES, OBSTACLE_BASE } from './constants';
+import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, GameState, RoomType, DIR_VECTORS, DOOR_TILE, OBSTACLE_BASE } from './constants';
 import {
   drawDuck, drawSecurityPigeon, drawGuardGoose, drawToasterTurret,
   drawRollingBagel, drawCoin, drawChest, drawBoss,
@@ -10,19 +10,15 @@ import {
   drawPoliciaRapido, drawDronPolicial, drawPedestal, drawCandle, drawObstacle,
   drawDuckSkin, drawDizzyStars, kawaiiHandColors, drawBankKey, drawCrumbCluster,
 } from './sprites';
-import { WEAPONS, ITEMS, ACTIVE_ITEMS, BOSSES, SUBBOSSES, MINIBOSSES, ENEMIES, RARITY_COLORS, TOTAL_FLOORS, getSkin } from './data';
-import { T, FLOOR_NAMES_ES } from './i18n';
-import { text, titleText, drawPanel, drawMenuScene, drawTitleLogo } from './ui';
-import { wrappedText } from './ui';
-import { activeWeapon, currentRoomOf, getContentOf, difficultyLabel } from './engine';
-import { drawVaultScene } from './titleScene';
-import { visibleCanvasRect, legacyUiTransform } from './layout';
+import { WEAPONS, ITEMS, ACTIVE_ITEMS, BOSSES, SUBBOSSES, MINIBOSSES, ENEMIES, RARITY_COLORS, getSkin } from './data';
+import { activeWeapon, currentRoomOf, getContentOf } from './engine';
 import { drawItemIcon } from './itemArt';
 import { drawHeldWeapon, heldWeapon } from './heldWeapons';
 import { drawKawaiiEnemy } from './kawaiiEnemies';
 import { drawKawaiiDoor } from './kawaiiRoom';
 import { pintaBala } from './balas';
 import { PALETAS } from './sala/paletas';
+import { disco } from './sala/pincel';
 import { pintaSala } from './sala/escenario';
 import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto, type Puesto } from './sala/especiales';
 import { pintaCharco } from './sala/peligros';
@@ -35,7 +31,6 @@ import { grenadeLanding } from './aim';
 import { EVENTS } from './events';
 import { specialRoomKeyCost, specialRoomLocked } from './keyAccess';
 import { drawTacticalEnemy, SPECIAL_ENEMIES } from './tacticalSprites';
-import { pantallaDe } from '../menus/estado';
 import { obstacleHitbox, obstacleCoverRect, obstacleMaxHp, obstacleOccludes, specialSolidRects, type WorldRect } from './worldProps';
 import type { GameEngine, Enemy, RoomContent, Pedestal } from './types';
 
@@ -44,7 +39,6 @@ const duckAimDir=(angle:number):'up'|'down'|'left'|'right'=> {
   const x=Math.cos(angle),y=Math.sin(angle);
   return Math.abs(x)>Math.abs(y)?(x>=0?'right':'left'):(y>=0?'down':'up');
 };
-const easeOutCubic=(v:number)=>1-Math.pow(1-clamp(v,0,1),3);
 // Destello de cuatro puntas en píxeles lógicos (efectos kawaii del pato).
 function kawaiiSparkle(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,color:string,alpha:number){
   if(alpha<=0||r<=0)return;
@@ -91,41 +85,6 @@ const obstacleIntegrity=(content:RoomContent,kind:number,tx:number,ty:number)=>{
 
 
 
-function drawVaultWings(ctx:CanvasRenderingContext2D,frame:number){
-  if(UI_OFFSET_X<=0)return;
-  ctx.save();
-  const coreLeft=UI_OFFSET_X,coreRight=UI_OFFSET_X+UI_BASE_WIDTH;
-  const regions:[[number,number],[number,number]]=[[0,coreLeft],[coreRight,CANVAS_WIDTH]];
-  for(const [left,right] of regions){
-    if(right<=left)continue;
-    ctx.fillStyle='#10191f';ctx.fillRect(left,0,right-left,CANVAS_HEIGHT);
-    for(let row=0;row<13;row++){
-      const y=row*20;
-      for(let x=left-24+(row%2?0:24);x<right;x+=48){
-        ctx.fillStyle=((Math.floor(x/48)+row)&1)?'#17262c':'#1a2a30';
-        ctx.fillRect(x,y,47,19);
-        ctx.fillStyle='#24353a';ctx.fillRect(x+2,y+2,43,1);
-      }
-    }
-    ctx.fillStyle='#172327';ctx.fillRect(left,258,right-left,94);
-    for(let j=0;j<6;j++){
-      const y=259+j*j*3;
-      ctx.fillStyle='#344347';ctx.fillRect(left,y,right-left,1);
-    }
-    for(let x=left+18;x<right;x+=96){
-      ctx.fillStyle='#0c1820';ctx.fillRect(x,0,14,280);
-      ctx.fillStyle='#30434a';ctx.fillRect(x+3,0,8,280);
-      ctx.fillStyle='#526268';ctx.fillRect(x+4,0,2,280);
-      for(let y=15;y<280;y+=36){
-        ctx.fillStyle='#829ba0';ctx.fillRect(x+6,y-1,3,3);
-      }
-      if((Math.floor(x/96)+Math.floor(frame/50))%3===0){
-        ctx.globalAlpha=.13;ctx.fillStyle='#356593';ctx.fillRect(x+14,100,Math.min(55,right-x-14),110);ctx.globalAlpha=1;
-      }
-    }
-  }
-  ctx.restore();
-}
 
 // ===========================================================================
 // CAPA DE MUNDO
@@ -430,88 +389,16 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   }
 }
 
-/** Tiñe la escena del menú (bóveda) hacia ciruela/lavanda para que combine con la interfaz kawaii. */
-function plumWash(ctx:CanvasRenderingContext2D){
-  ctx.save();
-  ctx.globalCompositeOperation='color';ctx.globalAlpha=.4;ctx.fillStyle='#6b55a8';ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-  ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=.3;ctx.fillStyle='#ffd6e8';ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-  ctx.restore();
-}
-
 /** Pedazo de la sala que se ve, en medidas de la sala. Puede pasar de las paredes. */
 export interface Vista {x:number;y:number;w:number;h:number}
 
 export function renderWorld(engine: GameEngine, vista: Vista) {
   const ctx = engine.ctx;
-  const s = engine.state;
   const {x:vx,y:vy,w:vw,h:vh}=vista;
-  if(s===GameState.HEIST_INTRO) {
-    ctx.fillStyle='#10191f';ctx.fillRect(vx,vy,vw,vh);
-    const intro=true;
-    const elapsed=intro?HEIST_INTRO_FRAMES-engine.heistIntroTimer:0;
-    const p=intro?clamp(elapsed/HEIST_INTRO_FRAMES,0,1):0;
-    const opening=intro?easeOutCubic(clamp((p-.24)/.38,0,1)):0;
-    const introAccent=engine.pendingMode==='endless'?'#d86b58':engine.pendingMode==='daily'?'#79b9d2':'#e6c56f';
-
-    ctx.fillStyle='#10191f';ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-    drawVaultWings(ctx,engine.frame);
-
-    ctx.save();
-    if(intro&&!engine.settings.reduceMotion){
-      // Una sola coreografía de cámara: establece la bóveda, acompaña el golpe
-      // mecánico y termina asentada sobre el protagonista.
-      const reveal=smoothStep(.12,.76,p);
-      const zoom=1.072-.072*easeOutCubic(reveal);
-      const offsetY=7*(1-easeOutCubic(smoothStep(0,.46,p)));
-      const panX=-8*(1-smoothStep(.56,.84,p));
-      const unlock=Math.sin(clamp((p-.245)/.095,0,1)*Math.PI);
-      const micro=Math.sin(engine.frame*1.9)*unlock*1.05;
-      ctx.translate(CANVAS_WIDTH/2+panX+micro,CANVAS_HEIGHT/2+offsetY);
-      ctx.scale(zoom,zoom);
-      ctx.translate(-CANVAS_WIDTH/2,-CANVAS_HEIGHT/2);
-    }
-    ctx.translate(UI_OFFSET_X,0);
-    drawVaultScene(ctx,engine.frame,engine.equippedSkin,opening,engine.mouseX||240,engine.mouseY||176,p,introAccent);
-    ctx.restore();
-
-    if(intro){
-      ctx.save();
-
-      // La sala cae ligeramente antes del desbloqueo y la luz cálida gana peso
-      // cuando aparece el interior real de la bóveda.
-      const preOpen=1-smoothStep(.30,.62,p);
-      ctx.fillStyle=`rgba(1,7,10,${.18*preOpen})`;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-
-      const vignette=ctx.createRadialGradient(CANVAS_WIDTH*.58,CANVAS_HEIGHT*.52,76,CANVAS_WIDTH*.58,CANVAS_HEIGHT*.52,Math.max(CANVAS_WIDTH,CANVAS_HEIGHT)*.72);
-      vignette.addColorStop(0,'rgba(2,7,9,0)');
-      vignette.addColorStop(1,`rgba(2,7,9,${.42*(1-smoothStep(.74,.96,p))})`);
-      ctx.fillStyle=vignette;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-
-      // Barrido de acero sincronizado con los cerrojos.
-      const sweep=smoothStep(.26,.61,p);
-      if(sweep>0&&sweep<1){
-        const sx=CANVAS_WIDTH*.30+sweep*CANVAS_WIDTH*.53;
-        const g=ctx.createLinearGradient(sx-54,0,sx+54,0);
-        g.addColorStop(0,'rgba(255,239,179,0)');
-        g.addColorStop(.5,`rgba(255,239,179,${.14*Math.sin(sweep*Math.PI)})`);
-        g.addColorStop(1,'rgba(255,239,179,0)');
-        ctx.fillStyle=g;ctx.fillRect(0,34,CANVAS_WIDTH,CANVAS_HEIGHT-58);
-      }
-
-      // Entrada limpia y transición final al gameplay sin flash blanco.
-      const fadeIn=1-smoothStep(0,.09,p);
-      if(fadeIn>0){ctx.fillStyle=`rgba(2,7,10,${fadeIn})`;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);}
-      const fadeOut=smoothStep(.935,1,p);
-      if(fadeOut>0){ctx.fillStyle=`rgba(4,12,16,${fadeOut*.96})`;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);}
-      ctx.restore();
-    }
-    plumWash(ctx);
-    return;
-  }
-
   const room = currentRoomOf(engine);
   const content = getContentOf(engine);
-  const f = engine.frame;
+  // Con "Menos movimiento" la presentación del jefe es una imagen quieta.
+  const f = engine.state===GameState.BOSS_INTRO&&engine.settings.reduceMotion?0:engine.frame;
 
   const piso=pisoActual(engine);
   // Lo que solo adorna se queda quieto con "Menos movimiento".
@@ -778,7 +665,15 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     }
   }
 
-  for (const e of content.enemies) drawEnemy(ctx, e, f, engine);
+  // Al presentar a un jefe la sala queda a oscuras y la luz le cae a él. Los demás, en la sombra.
+  const presenta=engine.state===GameState.BOSS_INTRO;
+  if(presenta) {
+    for(const e of content.enemies)if(!e.isBoss)drawEnemy(ctx,e,f,engine);
+    ctx.fillStyle='rgba(29,16,38,.72)';ctx.fillRect(vx-20,vy-20,vw+40,vh+40);
+    for(const b of content.enemies)if(b.isBoss)for(const [R,a] of [[104,.1],[84,.13],[62,.17]]){ctx.globalAlpha=a;disco(ctx,Math.round(b.x+b.size/2),Math.round(b.y+b.size*.86),R,'#ffd67a',.5);}
+    ctx.globalAlpha=1;
+  }
+  for (const e of content.enemies) if(!presenta||e.isBoss) drawEnemy(ctx, e, f, engine);
   for(const d of engine.deathEchoes) {
     const floorDeath=d.enemy.isBoss&&!!BOSSES[d.enemy.bossType],subDeath=d.enemy.isBoss&&!!SUBBOSSES[d.enemy.bossType];
     const familyLife=d.enemy.isBoss?0:d.enemy.type==='dron_policial'||d.enemy.type==='toaster_turret'?28:
@@ -1883,388 +1778,3 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
 
   ctx.globalAlpha = 1;
 }
-
-
-function renderHeistIntroUI(engine:GameEngine) {
-  const ctx=engine.ui!;
-  const elapsed=HEIST_INTRO_FRAMES-engine.heistIntroTimer;
-  const p=clamp(elapsed/HEIST_INTRO_FRAMES,0,1);
-  const mode=engine.pendingMode;
-  const cfg=mode==='endless'
-    ? {accent:'#d86b58',title:'ATRACO SIN FIN',meta:'RONDA 1 · SUPERVIVENCIA',status:'PRESIÓN ACTIVADA',kicker:'PROTOCOLO // SIN FIN'}
-    : mode==='daily'
-      ? {accent:'#79b9d2',title:'DESAFÍO DIARIO',meta:'OPERACIÓN DEL DÍA',status:'OPERACIÓN SINCRONIZADA',kicker:'PROTOCOLO // DIARIO'}
-      : {accent:'#e6c56f',title:'EL BANCO DEL PAN',meta:'PISO 1 / 6 · '+difficultyLabel(engine),status:'INFILTRACIÓN AUTORIZADA',kicker:'ATRACO PRINCIPAL'};
-  const cream='#f2e6be';
-
-  ctx.save();
-
-  // Letterbox muy breve: establece tono cinematográfico y desaparece antes
-  // de que aparezca la información importante.
-  const bars=Math.round(16*(1-smoothStep(.06,.40,p)));
-  if(bars>0){
-    ctx.fillStyle='rgba(3,9,12,.86)';
-    ctx.fillRect(0,0,UI_BASE_WIDTH,bars);
-    ctx.fillRect(0,CANVAS_HEIGHT-bars,UI_BASE_WIDTH,bars);
-  }
-
-  // Marca de entrada: rápida, no compite con la bóveda.
-  const logoAlpha=(1-smoothStep(.08,.24,p))*smoothStep(0,.05,p);
-  if(logoAlpha>0){
-    ctx.globalAlpha=logoAlpha;
-    drawTitleLogo(ctx,UI_BASE_WIDTH/2,59,engine.frame);
-    ctx.globalAlpha=1;
-  }
-
-  // Briefing minimalista. Sin una tarjeta pesada: línea, título y estado.
-  const infoIn=smoothStep(.43,.57,p);
-  const infoOut=1-smoothStep(.84,.94,p);
-  const infoAlpha=infoIn*infoOut;
-  if(infoAlpha>0){
-    const x=28,y=145,slide=13*(1-easeOutCubic(infoIn)),w=200;
-    ctx.globalAlpha=infoAlpha;
-
-    const shade=ctx.createLinearGradient(x-slide,y,x+w-slide,y);
-    shade.addColorStop(0,'rgba(4,14,18,.78)');
-    shade.addColorStop(.72,'rgba(4,14,18,.35)');
-    shade.addColorStop(1,'rgba(4,14,18,0)');
-    ctx.fillStyle=shade;ctx.fillRect(x-slide,y-18,w,99);
-
-    ctx.fillStyle=cfg.accent;ctx.globalAlpha=infoAlpha*.88;ctx.fillRect(x-slide,y-18,3,99);
-    ctx.fillRect(x+11-slide,y-8,62,1);
-    ctx.globalAlpha=infoAlpha;
-
-    text(ctx,cfg.kicker,x+12-slide,y,4.35,cfg.accent,'left',true,false);
-    titleText(ctx,cfg.title,x+12-slide,y+31,12.5,cream,'left',false);
-    text(ctx,cfg.meta,x+12-slide,y+51,4.85,'#91a4a3','left',true,false);
-
-    const auth=smoothStep(.64,.75,p);
-    ctx.globalAlpha=infoAlpha*auth;
-    ctx.fillStyle='rgba(120,201,154,.085)';ctx.fillRect(x+12-slide,y+61,166,16);
-    ctx.fillStyle=cfg.accent;ctx.fillRect(x+12-slide,y+61,3,16);
-    text(ctx,cfg.status,x+23-slide,y+72,4.45,mode==='endless'?'#ef8b7a':mode==='daily'?'#9acde2':'#9bd8b4','left',true,false);
-    ctx.globalAlpha=1;
-  }
-
-  // Telemetría superior pequeña, legible pero secundaria.
-  const telemetry=smoothStep(.13,.28,p)*(1-smoothStep(.72,.88,p));
-  if(telemetry>0){
-    ctx.globalAlpha=telemetry;
-    const label=p<.31?'CERROJOS // VERIFICANDO':p<.52?'BÓVEDA // DESBLOQUEANDO':'BÓVEDA // ABIERTA';
-    text(ctx,label,24,27,4.15,'#71878b','left',true,false);
-    const bw=118;
-    ctx.fillStyle='rgba(255,255,255,.07)';ctx.fillRect(24,33,bw,2);
-    ctx.fillStyle=cfg.accent;ctx.fillRect(24,33,bw*smoothStep(.10,.62,p),2);
-    ctx.globalAlpha=1;
-  }
-
-  // Confirmación visual junto a la bóveda al final de la secuencia.
-  const ready=smoothStep(.71,.79,p)*(1-smoothStep(.88,.95,p));
-  if(ready>0){
-    ctx.globalAlpha=ready;
-    const rx=382,ry=112;
-    ctx.fillStyle='rgba(4,15,18,.64)';ctx.fillRect(rx-48,ry-10,96,20);
-    ctx.fillStyle=cfg.accent;ctx.fillRect(rx-48,ry-10,2,20);
-    text(ctx,'ACCESO CONCEDIDO',rx,ry+3,4.15,mode==='endless'?'#ef8b7a':mode==='daily'?'#9acde2':'#a8dab9','center',true,false);
-    ctx.globalAlpha=1;
-  }
-
-  if(elapsed>=HEIST_INTRO_SKIP_AFTER&&p<.88){
-    const a=Math.min(1,(elapsed-HEIST_INTRO_SKIP_AFTER)/10)*(.62+.14*Math.sin(engine.frame*.08));
-    ctx.globalAlpha=a;
-    text(ctx,(TOUCH_UI?'TOCA LA PANTALLA · OMITIR':'ENTER / ESPACIO / CLIC · OMITIR'),UI_BASE_WIDTH/2,CANVAS_HEIGHT-18,4.2,'#879997','center',true,false);
-    ctx.globalAlpha=1;
-  }
-
-  // Pulso localizado al soltar los cerrojos.
-  const flash=Math.sin(clamp((p-.255)/.14,0,1)*Math.PI);
-  if(flash>0){
-    const fg=ctx.createRadialGradient(336,170,20,336,170,125);
-    fg.addColorStop(0,`rgba(255,231,163,${flash*.16})`);
-    fg.addColorStop(1,'rgba(255,231,163,0)');
-    ctx.fillStyle=fg;ctx.fillRect(205,42,275,260);
-  }
-
-  ctx.restore();
-}
-
-/** Duck Heist Móvil: zonas del HUD que se tocan directo (coordenadas del canvas). */
-/** Duck Heist Móvil: textos de menú dicen "TOCA" en vez de "CLIC". */
-let TOUCH_UI=false;
-
-export function renderUI(engine: GameEngine) {
-  TOUCH_UI=!!engine.touchMode;
-  const ctx = engine.ui;
-  if (!ctx) return;
-  if (pantallaDe(engine)) return; // los menús son HTML y viven en src/menus
-  const s = engine.state;
-  ctx.save();
-  ctx.scale(engine.uiScale, engine.uiScale);
-  ctx.imageSmoothingEnabled = true;
-
-  const legacy=(draw:()=>void)=>{
-    const t=legacyUiTransform();
-    ctx.save();
-    ctx.translate(t.x,t.y);
-    ctx.scale(t.scale,t.scale);
-    draw();
-    ctx.restore();
-  };
-  switch (s) {
-    case GameState.HEIST_INTRO: legacy(()=>renderHeistIntroUI(engine)); break;
-    case GameState.FLOOR_INTRO: renderFloorIntroUI(engine); break;
-    case GameState.BOSS_INTRO: renderBossIntroUI(engine); break;
-    case GameState.FLOOR_CLEAR: renderFloorClearUI(engine); break;
-  }
-
-  ctx.restore();
-}
-
-function renderFloorIntroUI(engine: GameEngine) {
-  const ctx=engine.ui!,t=engine.floorIntroTimer,f=engine.frame;
-  const idx=engine.map.floorIndex;
-  const theme=FLOOR_THEMES[idx]??FLOOR_THEMES[0];
-  const accent=theme.trim,glowColor=theme.glow;
-  const a=t>80?(110-t)/30:Math.min(1,t/30);
-  const alpha=clamp(a,0,1);
-  const cx=CANVAS_WIDTH/2;
-  const slide=(1-alpha)*24;
-
-  ctx.save();
-  ctx.fillStyle='rgba(3,6,12,'+(.93*alpha)+')';ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-  const glow=ctx.createRadialGradient(cx,154,12,cx,154,260);
-  glow.addColorStop(0,glowColor+'28');glow.addColorStop(.5,glowColor+'0D');glow.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.globalAlpha=alpha;ctx.fillStyle=glow;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-  for(let y=0;y<CANVAS_HEIGHT;y+=8){ctx.fillStyle='rgba(255,255,255,.015)';ctx.fillRect(0,y,CANVAS_WIDTH,1);}
-
-  const panelW=Math.min(560,CANVAS_WIDTH-56),panelX=cx-panelW/2;
-  ctx.fillStyle='rgba(5,12,18,.92)';ctx.fillRect(panelX,83+slide,panelW,171);
-  ctx.strokeStyle=accent;ctx.globalAlpha=.52;ctx.strokeRect(panelX+.5,83.5+slide,panelW-1,170);ctx.globalAlpha=alpha;
-  ctx.fillStyle=accent;ctx.fillRect(panelX,83+slide,5,171);
-  ctx.fillRect(panelX,83+slide,panelW,2);
-
-  text(ctx,'DESCENSO AL BANCO · SECTOR '+String(idx+1).padStart(2,'0'),panelX+18,106+slide,5.3,accent,'left',true,false);
-  text(ctx,'SEGURIDAD '+(idx===0?'BÁSICA':idx<3?'REFORZADA':idx<5?'ALTA':'MÁXIMA'),panelX+panelW-18,106+slide,5.1,'#8d9fa2','right',true,false);
-
-  const sectorIcon=['crumb','stolen_helmet','baguette','toaster','golden_crumb','pan_dorado'][idx];
-  const iconCx=panelX+40,iconCy=141+slide;
-  ctx.save();
-  const sectorPulse=.5+.5*Math.sin(f*.10);
-  ctx.globalAlpha=.10+.05*sectorPulse;ctx.fillStyle=glowColor;ctx.beginPath();ctx.arc(iconCx,iconCy,30,0,Math.PI*2);ctx.fill();
-  ctx.globalAlpha=.45;ctx.strokeStyle=accent;ctx.lineWidth=1;
-  ctx.beginPath();ctx.arc(iconCx,iconCy,25+sectorPulse*2,0,Math.PI*2);ctx.stroke();
-  for(let i=0;i<4;i++){
-    const a=i*Math.PI/2+Math.PI/4,r=31;
-    ctx.fillStyle=accent;ctx.globalAlpha=.45;ctx.fillRect(Math.round(iconCx+Math.cos(a)*r)-1,Math.round(iconCy+Math.sin(a)*r)-1,2,2);
-  }
-  ctx.restore();
-  drawItemIcon(ctx,panelX+24,125+slide,sectorIcon,32);
-  titleText(ctx,T.floor+' '+(idx+1)+'/6',panelX+68,147+slide,18,accent,'left',false);
-  titleText(ctx,FLOOR_NAMES_ES[idx],panelX+68,176+slide,idx===5?18:20,'#efe5c8','left',true);
-
-  ctx.fillStyle='rgba(255,255,255,.05)';ctx.fillRect(panelX+18,194+slide,panelW-36,1);
-  text(ctx,idx===0?'LA OPERACIÓN COMIENZA AQUÍ':idx===5?'ÚLTIMA CÁMARA · NO HAY MARCHA ATRÁS':'LA SEGURIDAD AUMENTA · ADAPTA TU BUILD',panelX+18,215+slide,6.1,'#9cafaf','left',true,false);
-
-  const progressW=Math.min(250,panelW-60),progressX=panelX+panelW-progressW-20,py=231+slide;
-  ctx.globalAlpha=.22;ctx.fillStyle=accent;ctx.fillRect(panelX+18,py-1,Math.max(42,progressX-panelX-34),1);ctx.globalAlpha=alpha;
-  ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(progressX,py,progressW,4);
-  const segment=progressW/6;
-  for(let i=0;i<6;i++){
-    ctx.fillStyle=i<idx?theme.wall[0]:i===idx?accent:'rgba(255,255,255,.10)';
-    ctx.fillRect(progressX+i*segment+1,py+1,segment-2,2);
-    text(ctx,String(i+1),progressX+i*segment+segment/2,py+15,4.2,i===idx?accent:'#64777c','center',i===idx,false);
-  }
-
-  ctx.globalAlpha=.22+.16*Math.sin(f*.14);ctx.strokeStyle=glowColor;ctx.lineWidth=1;
-  ctx.beginPath();ctx.arc(panelX+40,141+slide,28,0,Math.PI*2);ctx.stroke();
-  ctx.restore();
-}
-function renderBossIntroUI(engine: GameEngine) {
-  const ctx=engine.ui!,t=engine.bossIntroTimer,f=engine.frame;
-  const bosses=getContentOf(engine).enemies.filter((e:Enemy)=>e.isBoss);
-  const introBoss=bosses[0];
-  const def=introBoss?(BOSSES[introBoss.bossType]??SUBBOSSES[introBoss.bossType]??MINIBOSSES[introBoss.bossType]):undefined;
-  const doubleThreat=bosses.length>1;
-  const floorBoss=!!(introBoss&&BOSSES[introBoss.bossType]);
-  const subBoss=!!(introBoss&&SUBBOSSES[introBoss.bossType]);
-  const finalBoss=!!def?.finalBoss;
-  const tierLabel=doubleThreat?'DOBLE AMENAZA':finalBoss?'JEFE FINAL':floorBoss?'JEFE DE PISO':subBoss?'SUBJEFE':'MINIJEFE';
-  const familyLabels:Record<string,string>={
-    command:'MANDO',finance:'FINANZAS',bakery:'HORNO',tech:'SEGURIDAD TECNOLÓGICA',
-    riot:'ANTIDISTURBIOS',war:'MILITAR',wealth:'CAPITAL',vault:'BÓVEDA',
-  };
-  const roleLabels:Record<string,string>={
-    artillery:'ARTILLERÍA',duelist:'DUELISTA',bulwark:'BASTIÓN',swarm:'ENJAMBRE',
-    sniper:'FRANCOTIRADOR',storm:'TORMENTA',warden:'CARCELERO',charger:'ARIETE',
-    vortex:'VÓRTICE',executioner:'EJECUTOR',reactor:'REACTOR',trickster:'EMBOSCADOR',
-  };
-  const attackLabels:Record<string,string>={
-    fan:'ABANICO',ring:'ANILLO',spiral:'ESPIRAL',crossfire:'FUEGO CRUZADO',
-    cage:'CERCO',mines:'MINAS',lanes:'CORREDORES',rush:'EMBESTIDA',
-    summon:'REFUERZOS',sniper:'TIRO DE PRECISIÓN',nova:'NOVA',warp:'TELETRANSPORTE',
-  };
-  const accent=doubleThreat?'#ff6158':(def?.accent??'#f4d03f');
-  const secondary=doubleThreat?'#f4d03f':(def?.secondary??'#e8c99b');
-  const family=doubleThreat?'MULTI-OBJETIVO':def?((familyLabels[def.family]??'SEGURIDAD')+' · '+(roleLabels[def.role]??'ÉLITE')):'SEGURIDAD';
-  const phaseCount=def?.phases??(floorBoss?3:subBoss?2:1);
-  const attackNames=(def?.pattern.sequence??[]).slice(0,3).map(a=>attackLabels[a]??a.toUpperCase());
-  const location=engine.gameMode==='endless'?('RONDA '+engine.endless.round):('PISO '+(engine.map.floorIndex+1)+'/6');
-  const pulse=.5+.5*Math.sin(f*.12);
-  const introAlpha=clamp((170-Math.min(170,t))/18,0,1);
-
-  // Layout fluido: en widescreen el dossier crece de verdad, no queda pegado
-  // a los primeros 480 px del canvas.
-  const safe=visibleCanvasRect(10);
-  const totalW=Math.min(safe.w,620);
-  const x0=safe.x+(safe.w-totalW)/2;
-  const gap=Math.max(12,Math.min(18,totalW*.025));
-  const leftW=Math.round(totalW*.60);
-  const rightW=totalW-leftW-gap;
-  const leftX=x0,rightX=leftX+leftW+gap;
-  const top=50,panelH=244;
-  const portraitCx=rightX+rightW/2,portraitCy=171;
-
-  ctx.save();
-  ctx.fillStyle='rgba(3,5,12,.965)';ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-  const glow=ctx.createRadialGradient(portraitCx,160,10,portraitCx,160,Math.max(220,rightW*1.5));
-  glow.addColorStop(0,accent+'32');glow.addColorStop(.46,accent+'12');glow.addColorStop(1,'rgba(0,0,0,0)');
-  ctx.fillStyle=glow;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-  for(let y=0;y<CANVAS_HEIGHT;y+=7){ctx.fillStyle='rgba(255,255,255,.018)';ctx.fillRect(0,y,CANVAS_WIDTH,1);}
-  ctx.globalAlpha=.10;ctx.strokeStyle=accent;ctx.lineWidth=1;
-  for(let x=-80;x<CANVAS_WIDTH+80;x+=28){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+88,44);ctx.stroke();}
-  ctx.globalAlpha=1;
-
-  // Banda superior de alarma.
-  ctx.fillStyle='rgba(5,10,17,.96)';ctx.fillRect(0,0,CANVAS_WIDTH,34);
-  ctx.fillStyle=accent;ctx.fillRect(0,31,CANVAS_WIDTH,3);
-  ctx.globalAlpha=.16+.1*pulse;ctx.fillStyle=accent;ctx.fillRect(0,0,CANVAS_WIDTH,31);ctx.globalAlpha=1;
-  text(ctx,'PROTOCOLO DE SEGURIDAD // AMENAZA DETECTADA',x0,20,5.7,'#d9e0df','left',true,false);
-  text(ctx,tierLabel,x0+totalW,20,7,accent,'right',true,false);
-
-  // Dossier informativo.
-  drawPanel(ctx,leftX,top,leftW,panelH,'rgba(7,14,21,.965)',accent,'rgba(255,255,255,.035)');
-  ctx.fillStyle=accent;ctx.fillRect(leftX,top,5,panelH);
-  ctx.globalAlpha=.2;ctx.fillStyle=secondary;ctx.fillRect(leftX+5,top+27,leftW-5,1);ctx.globalAlpha=1;
-
-  const name=engine.bossIntroName||def?.name||'AMENAZA DESCONOCIDA';
-  const nameSize=name.length>28?12.5:name.length>22?15:name.length>15?18:21;
-  text(ctx,tierLabel,leftX+16,top+19,5.3,accent,'left',true,false);
-  titleText(ctx,name,leftX+16,top+53,nameSize,secondary,'left',true);
-  wrappedText(ctx,engine.bossIntroSubtitle||def?.subtitle||'',leftX+16,top+69,leftW-32,6.2,9,3,'#b7c3c4',false);
-
-  const infoY=top+104,infoX=leftX+14,infoW=leftW-28,colW=infoW/3;
-  ctx.fillStyle='rgba(255,255,255,.045)';ctx.fillRect(infoX,infoY,infoW,39);
-  text(ctx,'CLASE',infoX+10,infoY+13,4.2,'#60777d','left',false,false);
-  wrappedText(ctx,family,infoX+10,infoY+28,colW-14,5.6,6.3,2,'#e0e6e3',true);
-  text(ctx,'FASES',infoX+colW+8,infoY+13,4.2,'#60777d','left',false,false);
-  text(ctx,String(phaseCount),infoX+colW+8,infoY+29,7.2,secondary,'left',true,false);
-  text(ctx,engine.gameMode==='endless'?'ARENA':'UBICACIÓN',infoX+colW*2+6,infoY+13,4.2,'#60777d','left',false,false);
-  wrappedText(ctx,location,infoX+colW*2+6,infoY+28,colW-12,5.2,6.2,2,'#e0e6e3',true);
-
-  text(ctx,'PATRÓN DE COMBATE',leftX+16,top+161,4.5,'#71898d','left',true,false);
-  const roleName=def?(roleLabels[def.role]??'ÉLITE'):'ATAQUE ESPECIAL';
-  const shown=attackNames.length?[roleName,...attackNames.slice(0,2)]:[roleName,'PRESIÓN DE ÁREA','CAMBIO DE FASE'];
-  shown.forEach((label,i)=>{
-    const y=top+170+i*21;
-    ctx.fillStyle='rgba(255,255,255,.035)';ctx.fillRect(leftX+16,y,leftW-32,17);
-    ctx.fillStyle=i%2?secondary:accent;ctx.fillRect(leftX+16,y,3,17);
-    text(ctx,String(i+1).padStart(2,'0'),leftX+27,y+12,4.4,i%2?secondary:accent,'left',true,false);
-    text(ctx,label,leftX+51,y+12,5.4,'#d7dfdc','left',true,false);
-  });
-
-  // Panel visual del objetivo.
-  drawPanel(ctx,rightX,top,rightW,panelH,'rgba(5,10,17,.93)',secondary,'rgba(255,255,255,.025)');
-  ctx.save();ctx.beginPath();ctx.rect(rightX+1,top+1,rightW-2,panelH-2);ctx.clip();
-  ctx.globalAlpha=.11;ctx.strokeStyle=accent;ctx.lineWidth=1;
-  for(let x=rightX+8;x<rightX+rightW;x+=18){ctx.beginPath();ctx.moveTo(x,top+10);ctx.lineTo(x,top+panelH-8);ctx.stroke();}
-  for(let y=top+12;y<top+panelH-4;y+=18){ctx.beginPath();ctx.moveTo(rightX+5,y);ctx.lineTo(rightX+rightW-5,y);ctx.stroke();}
-  const ring1=Math.min(54,rightW*.28),ring2=Math.min(72,rightW*.38);
-  ctx.globalAlpha=.28+.14*pulse;ctx.strokeStyle=secondary;ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(portraitCx,portraitCy,ring1+pulse*4,0,Math.PI*2);ctx.stroke();
-  ctx.globalAlpha=.18;ctx.beginPath();ctx.arc(portraitCx,portraitCy,ring2-pulse*3,0,Math.PI*2);ctx.stroke();
-  for(let i=0;i<8;i++){
-    const a=i*Math.PI/4+f*.006,r1=ring1+6,r2=ring2;
-    ctx.globalAlpha=.24;ctx.beginPath();ctx.moveTo(portraitCx+Math.cos(a)*r1,portraitCy+Math.sin(a)*r1);ctx.lineTo(portraitCx+Math.cos(a)*r2,portraitCy+Math.sin(a)*r2);ctx.stroke();
-  }
-  ctx.globalAlpha=1;
-
-  // Escáner del expediente: encuadra la silueta sin tapar el arte del jefe.
-  ctx.save();
-  const scanTop=top+18,scanBottom=top+panelH-40;
-  const scanY=scanTop+((f*.72)%(scanBottom-scanTop));
-  const scanGlow=ctx.createLinearGradient(0,scanY-8,0,scanY+8);
-  scanGlow.addColorStop(0,'rgba(255,255,255,0)');
-  scanGlow.addColorStop(.5,accent+'28');
-  scanGlow.addColorStop(1,'rgba(255,255,255,0)');
-  ctx.fillStyle=scanGlow;ctx.fillRect(rightX+7,scanY-8,rightW-14,16);
-  ctx.globalAlpha=.52;ctx.strokeStyle=accent;ctx.lineWidth=1;
-  const br=Math.min(18,rightW*.12),pad=10;
-  ctx.beginPath();
-  ctx.moveTo(rightX+pad,top+pad+br);ctx.lineTo(rightX+pad,top+pad);ctx.lineTo(rightX+pad+br,top+pad);
-  ctx.moveTo(rightX+rightW-pad-br,top+pad);ctx.lineTo(rightX+rightW-pad,top+pad);ctx.lineTo(rightX+rightW-pad,top+pad+br);
-  ctx.moveTo(rightX+pad,top+panelH-pad-br);ctx.lineTo(rightX+pad,top+panelH-pad);ctx.lineTo(rightX+pad+br,top+panelH-pad);
-  ctx.moveTo(rightX+rightW-pad-br,top+panelH-pad);ctx.lineTo(rightX+rightW-pad,top+panelH-pad);ctx.lineTo(rightX+rightW-pad,top+panelH-pad-br);
-  ctx.stroke();
-  ctx.restore();
-
-  if(bosses.length>1){
-    bosses.slice(0,2).forEach((boss,i)=>{
-      const bossFloor=!!BOSSES[boss.bossType],bossSub=!!SUBBOSSES[boss.bossType];
-      const scale=bossFloor?1.42:bossSub?1.25:1.12;
-      const spread=Math.min(42,rightW*.22);
-      ctx.save();ctx.translate(portraitCx+(i===0?-spread:spread),portraitCy);ctx.scale(scale,scale);
-      drawBoss(ctx,-boss.size/2,-boss.size/2,boss.bossType,f,boss.hp,boss.maxHp,false,boss.bossPhase);
-      ctx.restore();
-    });
-  }else if(introBoss){
-    const portraitScale=finalBoss?2.12:floorBoss?1.9:subBoss?1.64:1.46;
-    ctx.save();ctx.translate(portraitCx,portraitCy);ctx.scale(portraitScale,portraitScale);
-    drawBoss(ctx,-introBoss.size/2,-introBoss.size/2,introBoss.bossType,f,introBoss.hp,introBoss.maxHp,false,introBoss.bossPhase);
-    ctx.restore();
-  }
-
-  ctx.globalAlpha=.94;
-  const phaseRailW=Math.min(86,rightW-30),phaseRailX=portraitCx-phaseRailW/2,phaseRailY=top+203;
-  for(let i=0;i<phaseCount;i++){
-    const segW=(phaseRailW-(phaseCount-1)*4)/phaseCount;
-    ctx.fillStyle=i===0?accent:'rgba(255,255,255,.10)';
-    ctx.fillRect(phaseRailX+i*(segW+4),phaseRailY,segW,3);
-    ctx.globalAlpha=i===0?.75:.35;
-    ctx.fillStyle=i===0?secondary:'#607277';ctx.fillRect(phaseRailX+i*(segW+4),phaseRailY,segW,1);
-    ctx.globalAlpha=.94;
-  }
-  text(ctx,doubleThreat?'DOS HOSTILES PRIORITARIOS':'OBJETIVO PRIORITARIO',portraitCx,top+217,5.2,accent,'center',true,false);
-  const threat=finalBoss?'MÁXIMO':floorBoss?'ALTO':subBoss?'ELEVADO':'MODERADO';
-  text(ctx,'AMENAZA · '+threat,portraitCx,top+232,4.4,'#91a2a4','center',true,false);
-  ctx.restore();
-
-  // Pie de presentación alineado a todo el dossier.
-  ctx.globalAlpha=introAlpha;
-  ctx.fillStyle='rgba(3,7,12,.94)';ctx.fillRect(x0,307,totalW,27);
-  ctx.fillStyle=accent;ctx.fillRect(x0,307,totalW,2);
-  const blink=(f%36)<24;
-  text(ctx,blink?'PREPÁRATE · EL COMBATE COMIENZA':'MANTÉN LA DISTANCIA · LEE EL PATRÓN',x0+12,325,5.2,blink?secondary:'#87999b','left',true,false);
-  text(ctx,'ENTER / ESPACIO · SALTAR',x0+totalW-12,325,4.8,'#6f8286','right',true,false);
-  ctx.globalAlpha=1;
-  ctx.restore();
-}
-function renderFloorClearUI(engine: GameEngine) {
-  const ctx = engine.ui!;
-  const t = engine.floorClearTimer;
-  const a = clamp(t / 30, 0, 1) * clamp((120 - t) / 20, 0, 1);
-  ctx.fillStyle = `rgba(4,5,12,${0.92 * clamp(a + 0.2, 0, 1)})`;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-  ctx.globalAlpha = clamp(a, 0, 1);
-  titleText(ctx, T.floorComplete, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 14, 22, '#39d353');
-  text(ctx, T.descending, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 + 8, 12, '#a9b3c4', 'center', true);
-  const dots = '.'.repeat(1 + Math.floor(engine.frame / 14) % 3);
-  text(ctx,engine.map.floorIndex+1>=TOTAL_FLOORS?'SALIDA DEL BANCO':`${T.floor} ${engine.map.floorIndex+2}/6${dots}`,CANVAS_WIDTH/2,206,12,'#f4d03f','center',true);
-  ctx.globalAlpha = 1;
-}
-
-export function fmtTime(frames: number) {
-  const sec = Math.floor(frames / 60);
-  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
-}
-
-export { drawMenuScene };
