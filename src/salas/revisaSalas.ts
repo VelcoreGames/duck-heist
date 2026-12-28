@@ -6,7 +6,7 @@ import { generateMap, generateRoomLayout, key, type MapRoom } from '../game/mapg
 import { variantes } from '../game/sala/muebles';
 import { TouchInput, touchState } from '../game/touchInput';
 import type { Enemy } from '../game/types';
-import { motorDe, type Prueba } from '../atraco/pruebas';
+import { apunta, motorDe, type Prueba } from '../atraco/pruebas';
 import { pon } from '../atraco/revisaGuardias';
 import { acomoda, PLANOS, VOLTEOS } from './planos';
 
@@ -88,6 +88,31 @@ export function revisaSalas(prueba: Prueba) {
       const l = [[1, 1], [ROOM_WIDTH - 2, 1], [1, 9], [ROOM_WIDTH - 2, 9]].map(([x, y]) => { for (let r = 0; r < 4; r++) for (const [a, b] of [[x, y], [x + (x < CX ? r : -r), y], [x, y + (y < 5 ? r : -r)]]) if (s.layout[b][a] < OBSTACLE_BASE) return [a, b]; return [CX, y]; }).map(([x, y]) => pon(e, 'guard_goose', (x + .5) * T, (y + .5) * T, { size: 26, speed: 2.4, fireRate: 9e9, fireCooldown: 9e9 }));
       const falta = new Set(l); for (let i = 0; i < 600 && falta.size; i++) { s.layout.forEach((f, y) => plano[y].forEach((t, x) => { f[x] = t; })); pl.x = (CX + .5) * T - 7; pl.y = 5.5 * T - 8; pl.vx = pl.vy = 0; pl.hp = pl.maxHp; pl.iFrames = 99; updateEngine(e); if (e.state !== GameState.PLAYING) e.state = GameState.PLAYING; for (const q of falta) if (Math.hypot(q.x + q.size / 2 - pl.x - 7, q.y + q.size / 2 - pl.y - 8) < 60) { falta.delete(q); q.hp = 0; } }
       if (falta.size) mal.push(`${id}: ${[...falta].map(q => `${Math.round(q.x / T)},${Math.round(q.y / T)}`).join(' ')}`);
+    }
+    return mal;
+  });
+  prueba('escudos, de frente aguantan un rato, ceden y vuelven a subir', () => {
+    const mal: string[] = [];
+    for (const arma of ['quack_blaster', 'quack_laser', 'breadcrumb_shotgun']) {
+      const e = motorDe(arma), q = pon(e, 'policia_antidisturbios', 300, 176, { speed: 0, hp: 9000, maxHp: 100 }); let bloqueos = 0, cede = 0, sube = 0, letreros = 0;
+      for (let i = 0; i < 60 * 14; i++) {
+        q.x = 300 - q.size / 2; q.y = 176 - q.size / 2; q.shieldAngle = Math.PI; q.moveTimer = 99; q.windup = q.chargeTimer = 0; e.player.iFrames = 99; e.player.x = 236; e.player.y = 168; apunta(e, 300, 176); const v = q.hp, r = q.recover; updateEngine(e);
+        letreros = Math.max(letreros, e.damageNumbers.filter(d => d.value === 0).length); if (e.damageNumbers.some(d => d.value === 0 && d.life > .95)) bloqueos++;
+        if (!cede && q.hp < v) { cede = i; if (r <= 0 && q.recover <= 0) mal.push(`${arma}: le pega sin bajar el escudo`); } if (cede && !sube && r > 0 && q.recover <= 0) sube = i;
+      }
+      if (bloqueos < 3) mal.push(`${arma}: ${bloqueos} bloqueos`); if (!cede) mal.push(`${arma}: nunca cede`); else if (cede < 20 || cede > 60 * 7) mal.push(`${arma}: cede a los ${(cede / 60).toFixed(1)} s`);
+      if (cede && !sube) mal.push(`${arma}: ya no sube`); if (letreros > 1) mal.push(`${arma}: ${letreros} letreros de Bloqueo encimados`);
+    }
+    return mal;
+  });
+  prueba('escudos, por la espalda siguen sin defenderse', () => { const e = motorDe(), q = pon(e, 'policia_antidisturbios', 300, 176, { speed: 0, hp: 9000, maxHp: 100, shieldAngle: 0, moveTimer: 9e9 }); for (let i = 0; i < 40; i++) { q.shieldAngle = 0; apunta(e, 300, 176); e.player.iFrames = 99; updateEngine(e); } return q.hp >= 9000 && 'no le pega'; });
+  prueba('consejos, el de cambiar de arma sale dos veces por atraco y nunca con pelea', () => {
+    const mal: string[] = [];
+    for (const [como, hay] of [['en calma', 0], ['con guardias', 1], ['con un jefe', 2]] as const) {
+      const e = motorDe(); e.tutorialRun = true; e.tutorial = { started: true, map: true, mapShown: true, wheel: false, dash: true }; e.player.weapons[1] = { ...e.player.weapons[0]! }; let veces = 0, antes = false;
+      if (hay) pon(e, 'policia_pato', 60, 60, { speed: 0, hp: 1e9, maxHp: 1e9, isBoss: hay === 2, fireRate: 9e9, fireCooldown: 9e9 });
+      for (let i = 0; i < 60 * 100; i++) { e.player.iFrames = 99; updateEngine(e); const ya = e.tutorialHint?.kind === 'wheel'; if (ya && !antes) veces++; antes = ya; }
+      if (veces !== (hay ? 0 : 2)) mal.push(`${como}: ${veces} veces`);
     }
     return mal;
   });

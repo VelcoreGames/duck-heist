@@ -83,6 +83,8 @@ export interface Enemy {
   dmgMul: number;
   /** ANTIDISTURBIOS: ángulo del escudo + ventana de recuperación */
   shieldAngle: number; recover: number;
+  /** Golpes que ya frenó el escudo; al llenarse, se le baja. */
+  aguante?: number;
   stunned?: number;
   /** Se mueve sin querer: lo aventaron o pisó un huevo. Si `choca`, la pared lo marea; `cae` es lo que tarda en levantarse. */
   desliza?:{x:number;y:number;t:number;choca:boolean;cae:number};
@@ -269,6 +271,8 @@ export interface RunStats {
   weaponIds:string[];
   itemIds:string[];
   weaponStats:Record<string,WeaponRunStat>;
+  /** El consejo de cambiar de arma: cuántas veces salió en este atraco y desde qué cuadro puede volver. */
+  consejoArma?:{veces:number;desde:number};
 }
 
 export type DifficultyMode = 'easy' | 'normal' | 'hard' | 'mad';

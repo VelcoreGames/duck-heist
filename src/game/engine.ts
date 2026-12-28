@@ -3603,8 +3603,19 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
           const dot = Math.cos(e.shieldAngle) * (-p.vx / il) + Math.sin(e.shieldAngle) * (-p.vy / il);
           if (dot > (e.elite ? 0.15 : 0.3)) {
             spawn(engine, p.x, p.y, 'spark', 6, '#9fb0c4');
-            engine.damageNumbers.push({ x: e.x + e.size / 2, y: e.y - 6, value: 0, life: 1, crit: false });
+            // Un solo letrero de Bloqueo por guardia: se renueva en vez de encimarse.
+            const x = e.x + e.size / 2, y = e.y - 6, letrero = engine.damageNumbers.find(n => n.value === 0 && dist(n.x, n.y, x, y) < 34);
+            if (letrero) Object.assign(letrero, { x, y, life: 1 }); else engine.damageNumbers.push({ x, y, value: 0, life: 1, crit: false });
             playHit();
+            if (e.behavior === 'shielded') {
+              // El escudo aguanta golpes por seis décimas de su vida; luego se le baja un rato.
+              e.aguante = (e.aguante ?? 0) + (p.damageScaled ? p.damage : p.damage * player.damageMultiplier) * fuerza(e);
+              if (e.aguante >= e.maxHp * AGUANTE_ESCUDO) {
+                e.aguante = 0; e.recover = ESCUDO_ABAJO; e.windup = 0; e.chargeTimer = 0; e.telegraph = 0;
+                engine.damageNumbers.splice(0, engine.damageNumbers.length, ...engine.damageNumbers.filter(n => n !== letrero));
+                spawn(engine, p.x, p.y, 'spark', 16, '#ffd66b'); playMetal();
+              }
+            }
             if(p.sourceWeapon==='golden_egg_revolver') {
               const amount=Math.round(p.damage*.35),actual=Math.min(e.hp,amount);
               trackWeaponDamage(engine,p.sourceWeapon,actual,amount>=e.hp);
@@ -3763,6 +3774,8 @@ function updateParticles(engine: GameEngine) {
 // ---------------------------------------------------------------------------
 // IA
 // ---------------------------------------------------------------------------
+/** El escudo de los antidisturbios: qué parte de su vida aguanta en golpes, y cuántos cuadros se queda abajo. */
+const AGUANTE_ESCUDO = .6, ESCUDO_ABAJO = 100;
 /** ¿Cabe un cuerpo de ese tamaño en toda la línea, del guardia a ese punto? */
 function vaDerecho(e: Enemy, room: MapRoom, x: number, y: number, cuerpo = e.size) {
   const x0 = e.x + e.size / 2, y0 = e.y + e.size / 2, d = dist(x, y, x0, y0), n = Math.ceil(d / 9);
