@@ -2429,11 +2429,14 @@ export function updateEngine(engine: GameEngine) {
   if (player.dashReadyFlash > 0) player.dashReadyFlash--;
 
   const nx = player.x + player.vx;
-  const ny = player.y + player.vy;
   // Si algo sólido apareció justo donde estaba parado (el premio del jefe, un cofre), puede salir caminando.
   const encima = boxBlocked(room, player.x, player.y, 14, 16);
-  if (!boxBlocked(room, nx, player.y, 14, 16, encima)) player.x = nx; else player.vx = 0;
-  if (!boxBlocked(room, player.x, ny, 14, 16, encima)) player.y = ny; else player.vy = 0;
+  // Si apenas roza la esquina de algo, se desliza hacia el lado libre en vez de pararse en seco.
+  if (!boxBlocked(room, nx, player.y, 14, 16, encima)) player.x = nx;
+  else { if (Math.abs(player.vy) < Math.abs(player.vx) * .3) player.y += roza(room, nx, player.y, 0, 1); player.vx = 0; }
+  const ny = player.y + player.vy;
+  if (!boxBlocked(room, player.x, ny, 14, 16, encima)) player.y = ny;
+  else { if (Math.abs(player.vx) < Math.abs(player.vy) * .3) player.x += roza(room, player.x, ny, 1, 0); player.vy = 0; }
   player.x = clamp(player.x, 4, CANVAS_WIDTH - 18);
   player.y = clamp(player.y, 4, CANVAS_HEIGHT - 20);
   player.moving = Math.hypot(player.vx, player.vy) > 0.35;
@@ -3774,6 +3777,11 @@ function updateParticles(engine: GameEngine) {
 // ---------------------------------------------------------------------------
 // IA
 // ---------------------------------------------------------------------------
+/** Cuánto hacerse a un lado en este cuadro para librar una esquina que se tapa por 7 píxeles o menos; 0 si está de frente. */
+function roza(room: MapRoom, x: number, y: number, ladoX: number, ladoY: number) {
+  for (let d = 1; d <= 7; d++) for (const s of [1, -1]) if (!boxBlocked(room, x + ladoX * d * s, y + ladoY * d * s, 14, 16)) return Math.min(1.5, d) * s;
+  return 0;
+}
 /** El escudo de los antidisturbios: qué parte de su vida aguanta en golpes, y cuántos cuadros se queda abajo. */
 const AGUANTE_ESCUDO = .6, ESCUDO_ABAJO = 100;
 /** ¿Cabe un cuerpo de ese tamaño en toda la línea, del guardia a ese punto? */

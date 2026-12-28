@@ -75,4 +75,4 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           llaves. Precios, premios y atracos guardados quedan igual.
 // v0.0.2.9.0: salas con forma propia en PC y celular: cuarenta y ocho distribuciones, ocho por piso, que no se repiten hasta que
 //           salieron todas. Los guardias rodean los muebles, el celular apunta a quien sí se le puede pegar, los escudos se
-//           cansan y se bajan, y el consejo de cambiar de arma ya no insiste. Precios, premios y guardados quedan igual.
+//           cansan y se bajan, el pollito libra las esquinas y el consejo de cambiar de arma ya no insiste. Precios, premios y guardados quedan igual.

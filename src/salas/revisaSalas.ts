@@ -116,4 +116,25 @@ export function revisaSalas(prueba: Prueba) {
     }
     return mal;
   });
+  /** Camina derecho desde (x, y), de centro a centro, hasta 6 s. Devuelve dónde quedó. */
+  const camina = (e: ReturnType<typeof motorDe>, x: number, y: number, dx: number, dy: number, llega: () => boolean) => {
+    const p = e.player, k = e.bindings; p.x = x - 7; p.y = y - 8; p.vx = p.vy = 0; e.keys = {}; e.keys[k.moveRight] = dx > 0; e.keys[k.moveLeft] = dx < 0; e.keys[k.moveDown] = dy > 0; e.keys[k.moveUp] = dy < 0;
+    for (let i = 0; i < 360 && !llega(); i++) { p.iFrames = 99; updateEngine(e); if (e.state !== GameState.PLAYING) e.state = GameState.PLAYING; } e.keys = {};
+  };
+  prueba('salas, por la orilla del pasillo el pollito no se atora en las esquinas', () => deTodas((p, id) => {
+    const e = motorDe(), s = currentRoomOf(e), pl = e.player, mal: string[] = []; for (const q of acomoda(id, ROOM_WIDTH)) s.layout[q.y][q.x] = OBSTACLE_BASE + p * OBSTACLES_PER_FLOOR + q.f;
+    for (const y of [5.03, 5.12, 5.9, 5.98]) for (const d of [1, -1]) { const fin = () => d > 0 ? pl.x > (ROOM_WIDTH - 2.6) * T : pl.x < 1.8 * T; camina(e, d > 0 ? 1.6 * T : (ROOM_WIDTH - 1.6) * T, y * T, d, 0, fin); if (!fin()) mal.push(`${d > 0 ? 'a la derecha' : 'a la izquierda'} por ${y}`); }
+    return mal.length > 0 && `${id}: ${mal[0]}`;
+  }));
+  prueba('salas, detrás de un mueble siempre hay por dónde salir', () => deTodas((p, id) => {
+    const e = motorDe(), s = currentRoomOf(e), pl = e.player, muebles = acomoda(id, ROOM_WIDTH); for (const q of muebles) s.layout[q.y][q.x] = OBSTACLE_BASE + p * OBSTACLES_PER_FLOOR + q.f;
+    // El hueco de arriba de cada mueble: ahí cabe el pollito. Con una sola dirección sostenida tiene que poder irse.
+    const preso = muebles.find(q => { const x = (q.x + .5) * T, y = (q.y + .1) * T, sale = () => Math.hypot(pl.x + 7 - x, pl.y + 8 - y) > 24; return ![[0, -1], [1, 0], [-1, 0], [0, 1]].some(([dx, dy]) => { camina(e, x, y, dx, dy, sale); return sale(); }); });
+    return !!preso && `${id}: detrás del mueble de ${preso.x},${preso.y}`;
+  }));
+  prueba('salas, de frente un mueble sí lo detiene', () => {
+    const mal: string[] = [];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const e = motorDe(), s = currentRoomOf(e), pl = e.player, mx = CX, my = 5; for (let i = -1; i <= 1; i++) s.layout[my + (dx ? i : 0)][mx + (dy ? i : 0)] = OBSTACLE_BASE; camina(e, (mx + .5 - dx * 2) * T, (my + .75 - dy * 2) * T, dx, dy, () => false); const f = dx ? (pl.x + 7 - (mx + .5) * T) * dx : (pl.y + 8 - (my + .8) * T) * dy; if (f > 0) mal.push(`lo atraviesa hacia ${dx},${dy}`); }
+    return mal;
+  });
 }

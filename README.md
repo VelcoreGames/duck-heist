@@ -122,7 +122,7 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 |---|---|
 | `planos.ts` | Las cuarenta y ocho salas de pelea, dibujadas con letras, y cómo se acomodan al ancho de cada pantalla y se reparten en un piso |
 | `rodeo.ts` | El camino de un guardia alrededor de los muebles |
-| `revisaSalas.ts` | Las reglas: pasillos y puertas libres, nada encerrado, de 10 a 34 muebles, sin repetir, y que un guardia llegue desde cualquier esquina |
+| `revisaSalas.ts` | Las reglas: pasillos y puertas libres, nada encerrado, de 10 a 34 muebles, sin repetir, que un guardia llegue desde cualquier esquina y que el pollito no se atore en la orilla de un mueble ni detrás de él |
 
 Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`: dice qué regla no cumple. No borres ni cambies el nombre de una sala publicada: los atracos guardados la buscan por su nombre. Los jefes chicos y los guardados anteriores a la v0.0.2.9.0 usan las distribuciones viejas de `src/game/mapgen.ts`.
 
@@ -134,7 +134,7 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
 - Si la revisión `mapa` falla, alguien puede quedarse sin camino al jefe: no se publica así.
 
-Resultado de la v0.0.2.9.0, en PC y en celular: 203 comprobaciones del Atraco, 632 del motor y 1,822 de la partida sin fallas; los atracos guardados con la v0.0.2.7.0 se retoman igual, y un atraco completo jugado por un piloto sobre la pantalla de verdad, de la primera sala a la calle.
+Resultado de la v0.0.2.9.0, en PC y en celular: 206 comprobaciones del Atraco, 632 del motor y 1,822 de la partida sin fallas; los atracos guardados con la v0.0.2.7.0 se retoman igual, y un atraco completo jugado por un piloto sobre la pantalla de verdad, de la primera sala a la calle.
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 
