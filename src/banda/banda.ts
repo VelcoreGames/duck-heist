@@ -100,7 +100,7 @@ export const presoDe = (e: GameEngine, piso: number): Quien | null => e.gameMode
 
 // ---- el atraco del día
 /** Desde qué día el diario presta compañeros. Antes, el pollito: las marcas de esos días no cambian. */
-export const BANDA_DESDE = '2026-12-30';
+export const BANDA_DESDE = '2026-12-29';
 const dia = (key: string) => { const [y, m, d] = key.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
 const tanda = (n: number): Quien[] => { const r = seededRandom(`banda:${n}`), l = [...IDS]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
 /** A quién le toca esa fecha, igual para todos. Cada cinco días salen los cinco, y nadie repite dos días seguidos. */
