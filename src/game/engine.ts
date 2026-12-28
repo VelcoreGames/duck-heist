@@ -32,7 +32,8 @@ import { completeTutorial, updateTutorial } from './tutorial';
 import { MODIFIER_LABELS } from './modifiers';
 import { aimVector } from './aim';
 import { throwBreadGrenade, updateGrenades } from './grenades';
-import { avienta, busca, calienta, desliza, fuerzaDe, gatillo, resbala, rompe, sueltaArma, visteBala } from '../atraco/armas';
+import { combo } from '../atraco/combos';
+import { avienta, busca, calienta, desliza, frena, fuerzaDe, gatillo, resbala, rompe, sueltaArma, visteBala } from '../atraco/armas';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { bankKeyDropChance, bankKeyPityAfterAttempt, specialRoomKeyCost, specialRoomLocked, tryUnlockSpecialRoom } from './keyAccess';
@@ -2330,12 +2331,13 @@ export function updateEngine(engine: GameEngine) {
 
   if (player.dashTimer > 0) {
     player.dashTimer--;
-    player.vx = player.dashDir.x * DASH_SPEED * build.dashDistance;
-    player.vy = player.dashDir.y * DASH_SPEED * build.dashDistance;
+    const paso=DASH_SPEED*build.dashDistance*(combo(engine,'phantom_dash')?1.15:1);
+    player.vx = player.dashDir.x * paso;
+    player.vy = player.dashDir.y * paso;
     if(build.dashDamage>0) for(const enemy of [...content.enemies]) {
       if(player.dashHitIds.includes(enemy.id)) continue;
       if(dist(player.x+7,player.y+8,enemy.x+enemy.size/2,enemy.y+enemy.size/2)<enemy.size/2+20) {
-        player.dashHitIds.push(enemy.id);damageEnemy(engine,enemy,build.dashDamage*(build.ghost?2:1),false,content);
+        player.dashHitIds.push(enemy.id);damageEnemy(engine,enemy,build.dashDamage*(combo(engine,'steel_ghost')?2:1),false,content);
       }
     }
     if (player.items.includes('smoke_feather') && engine.frame % 2 === 0) {
@@ -2415,7 +2417,7 @@ export function updateEngine(engine: GameEngine) {
   if (tiro) {
     sx=tiro.x;sy=tiro.y;
     fireWeapon(engine, sx, sy, tiro.carga);
-    const w=activeWeapon(player),synergyRate=w.id==='feather_gun'&&player.items.includes('oxxo_coffee')?1.3:1;
+    const w=activeWeapon(player),synergyRate=w.id==='feather_gun'&&combo(engine,'coffee_feathers')?1.3:1;
     const explosiveRate=w.explode?build.explosiveRate:1;
     player.fireCooldown = Math.max(2,Math.round(w.fireRate/(build.fireRate*explosiveRate*synergyRate*(player.fireBoost>0?player.fireBoostPower:1))));
     player.facingAngle=Math.atan2(sy,sx);
@@ -2457,12 +2459,12 @@ export function updateEngine(engine: GameEngine) {
     child.damage=child.kind==='chicken'?5:child.kind==='guard'?2:i>=build.companion?2:i===0&&player.items.includes('mother_duck')?3:4;
     if(child.cooldown>0) child.cooldown--;
     const target=content.enemies.filter(e=>child.kind!=='chicken'||isPolice(e)).sort((a,b)=>dist(child.x,child.y,a.x,a.y)-dist(child.x,child.y,b.x,b.y))[0];
-    const gang=build.bodyguard>0 && player.items.includes('pocket_duck');
+    const gang=combo(engine,'duck_gang'),pareja=child.kind==='duck'&&combo(engine,'twin_companion');
     if(target && (child.kind!=='guard'||gang) && child.cooldown<=0 && dist(child.x,child.y,target.x,target.y)<210) {
       const a=Math.atan2(target.y-child.y,target.x-child.x);
       const proj=makeProjectile(child.x+8,child.y+8,Math.cos(a)*4,Math.sin(a)*4,'quack',child.damage,true,60);
       engine.projectiles.push(proj);
-      if(random()<build.duplicates) engine.projectiles.push({...proj,vy:proj.vy+.25,hitEnemies:new Set()});
+      if(pareja||random()<build.duplicates) engine.projectiles.push({...proj,vy:proj.vy+.25,hitEnemies:new Set()});
       child.cooldown=(child.kind==='chicken'?60:child.damage===3?32:48)*(gang?.75:1);
     }
   });
@@ -2582,7 +2584,7 @@ export function updateEngine(engine: GameEngine) {
   const magnet=build.magnet;
   if(content.clearAge!==undefined) content.clearAge++;
   const autoMagnet=room.cleared && (content.clearAge ?? -1)>=24;
-  const instantMagnet=player.items.includes('magnetic_crumbs')&&player.items.includes('golden_beak');
+  const instantMagnet=combo(engine,'magnet_beak');
   for (let i = content.pickups.length - 1; i >= 0; i--) {
     const p = content.pickups[i];
     if((p.collectDelay ?? 0)>0) {p.collectDelay!--;continue;}
@@ -3299,7 +3301,7 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
     if (p.items.includes('toaster') && p.shotCounter % 5 === 0) { if(!w.rayo)type = 'toast'; dmg *= 1.5; burning = true; }
     if (b.burn>0 || random()<b.burnChance || (w.id==='baguette_launcher'&&b.burnChance>0)) burning = true;
     p.projectileCounter++;
-    const bounces=w.bounces+b.bounces+(b.fifthBounce && p.projectileCounter%5===0?1:0)+(w.bounces>0 && (p.items.includes('butter') || p.items.includes('industrial_butter'))?2:0);
+    const bounces=w.bounces+b.bounces+(b.fifthBounce && p.projectileCounter%5===0?1:0)+(w.id==='rubber_duck_cannon'&&combo(engine,'rubber_butter')?2:0);
     const speed=w.projectileSpeed*b.projectileSpeed;
     const radius=(w.explode ?? 0)*(b.uranium?1.5:1)*Math.sqrt(b.explosionScale);
 
@@ -3321,8 +3323,9 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
     );
     proj.ricochetBoost=p.items.includes('industrial_butter');
     visteBala(proj,w.id,p.shotCounter,i+k,carga);
-    const salen=[proj];
-    if (random()<b.duplicates) salen.push({ ...proj, principal:false, hitEnemies: new Set(),bounces:proj.bounces, vx: proj.vx + rng(-0.45, 0.45), vy: proj.vy + rng(-0.45, 0.45) });
+    const salen=[proj],gemela=w.id==='golden_egg_revolver'&&combo(engine,'twin_yolk');
+    if(w.id==='feather_gun'&&combo(engine,'steel_storm'))proj.piercing=true;
+    if (gemela||random()<b.duplicates) salen.push({ ...proj, principal:false, hitEnemies: new Set(),damage:proj.damage*(gemela?.5:1),bounces:proj.bounces+(w.id==='rubber_duck_cannon'&&combo(engine,'duck_rain')?1:0), vx: proj.vx + rng(-0.45, 0.45), vy: proj.vy + rng(-0.45, 0.45) });
     if(w.rayo)for(const q of salen)haces.push(trazaRayo(engine,q));
     else engine.projectiles.push(...salen);
     }
@@ -3537,14 +3540,14 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
           else if(p.type==='migaja'&&dist(player.x+7,player.y+8,e.x+e.size/2,e.y+e.size/2)<76)avienta(e,p.vx,p.vy,1.7,14);
         }
         if(p.sourceWeapon==='golden_egg_revolver'&&e.hp<=0)for(const lado of [-6,6])content.pickups.push({x:e.x+e.size/2+lado,y:e.y+e.size/2,type:'crumb',value:1,lifetime:99999});
-        if(p.rayo&&e.hp>0){e.slowTimer=Math.max(e.slowTimer,30);e.slowPower=Math.max(e.slowTimer>0?e.slowPower??0:0,e.isBoss?.12:.3);}
+        if(p.rayo&&e.hp>0){const agua=combo(engine,'wet_laser');frena(e,e.isBoss?(agua?.2:.12):agua?.5:.3,agua?90:30);}
         // El peso del impacto se comunica con recoil, partículas, knockback y cámara,
         // no deteniendo la simulación completa.
 
         // SINERGIAS
         if (p.burning || (crit && build.spicyCrit)) e.burn = Math.max(e.burn, 180);
-        if(build.slow>0) {e.slowTimer=120;e.slowPower=build.slow;}
-        if(build.sticky) {e.stickyStacks=Math.min(.45,(e.stickyStacks ?? 0)+build.sticky*(p.sourceWeapon==='quack_laser'?2:1));e.slowTimer=180;e.slowPower=Math.max(e.slowPower ?? 0,e.stickyStacks);}
+        if(build.slow>0) frena(e,build.slow,120);
+        if(build.sticky) {e.stickyStacks=Math.min(.45,(e.stickyStacks ?? 0)+build.sticky*(p.sourceWeapon==='quack_laser'?2:1));frena(e,e.stickyStacks,180);}
         if(crit && build.goldCrit>0 && random()<.35) content.pickups.push({x:e.x+e.size/2,y:e.y+e.size/2,type:'crumb',value:1,lifetime:99999});
         if(crit && random()<build.critCoinChance) content.pickups.push({x:e.x+e.size/2,y:e.y+e.size/2,type:'crumb',value:1,lifetime:99999});
         if(crit && e.hp<=0 && build.confetti) {
@@ -3589,7 +3592,8 @@ function explode(engine: GameEngine, p: Projectile, content: RoomContent, hurtPl
   spawn(engine, p.x, p.y, 'spark', nuclear?5:6, nuclear?'#b9ef79':'#ff9f43');
 
   if (p.burning) {
-    content.puddles.push({ x: p.x, y: p.y, life: 180, kind:'fire',radius:32 });
+    const infernal=p.sourceWeapon==='baguette_launcher'&&combo(engine,'infernal_bread');
+    content.puddles.push({ x: p.x, y: p.y, life: infernal?300:180, kind:'fire',radius:infernal?46:32 });
     for (let i = 0; i < 3; i++) spawn(engine, p.x + rng(-20, 20), p.y + rng(-20, 20), 'spark', 1, '#ff6b3d');
   }
 
@@ -3623,7 +3627,7 @@ function explode(engine: GameEngine, p: Projectile, content: RoomContent, hurtPl
       trackWeaponDamage(engine,p.sourceWeapon,Math.min(e.hp,amount),amount>=e.hp);
       damageEnemy(engine,e,amount,false,content);
       if (p.burning) e.burn = Math.max(e.burn, 180);
-      if(nuclear) {e.slowTimer=180;e.slowPower=.35;}
+      if(nuclear) frena(e,.35,180);
     }
   }
 
@@ -5095,7 +5099,7 @@ export function handleDash(engine: GameEngine) {
   p.dashCooldown = Math.round(
     DASH_COOLDOWN * (1 - (engine.metaLevels.dash ?? 0) * 0.2) * getBuild(p).dashCooldown,
   );
-  p.iFrames = Math.max(p.iFrames, DASH_DURATION + 4+(getBuild(p).ghost?18:0));
+  p.iFrames = Math.max(p.iFrames, DASH_DURATION + 4+(combo(engine,'phantom_dash')?30:getBuild(p).ghost?18:0));
   playDash();
   engine.shakeIntensity=Math.max(engine.shakeIntensity,2.4);
   spawn(engine, p.x + 7, p.y + 8, 'feather', 10, '#f9e547');

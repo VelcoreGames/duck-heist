@@ -45,6 +45,11 @@ export function calienta(e: GameEngine, id: string): number {
 /** Un toque pega .4 del tiro completo. */
 export const fuerzaDe = (carga: number) => .4 + .6 * carga;
 
+/** Hace lento a un guardia. Se queda con lo más fuerte mientras dure; cuando se le pasa, empieza de cero. */
+export function frena(g: Enemy, poder: number, cuadros: number) {
+  g.slowPower = Math.max(g.slowTimer > 0 ? g.slowPower ?? 0 : 0, poder); g.slowTimer = Math.max(g.slowTimer, cuadros);
+}
+
 /** Lo propio de cada arma sobre la bala recién hecha. `tiro` es el número de disparo y `n` el lugar de la bala en él. */
 export function visteBala(q: Projectile, id: string, tiro: number, n: number, carga: number) {
   const w = WEAPONS[id];
