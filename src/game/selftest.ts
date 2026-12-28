@@ -1,13 +1,14 @@
 import { TIPOS_PAN } from './balasPan';
 import { auditContent, CATALOG, COLLECTION_TABS } from './catalog';
 import { ITEMS, ACTIVE_ITEMS, WEAPONS, SKINS, BOSSES, MINIBOSSES, SUBBOSSES, ENEMIES, FLOOR_BOSS_POOL, FLOOR_MINIBOSS_POOL, FLOOR_SUBBOSS_POOL, FINAL_BOSS_ID } from './data';
+import { acomoda, esPlano, PLANOS } from '../salas/planos';
 import { generateMap, validateMap,generateRoomLayout,ROOM_TEMPLATES,BANK_ROOM_TEMPLATES_BY_FLOOR,BANK_ROOM_TEMPLATES,type MapRoom } from './mapgen';
 import { getBuild, BASE_EFFECTS, PASSIVE_RULES, ACTIVE_RULES } from './itemRules';
 import { normalizeProgress, permanentSnapshot } from './progress';
 import { createEngine,startGame,updateEngine,cycleWeapon,selectSwapSlot,confirmSwap,cancelSwap,confirmActiveSwap,enterRoom,damageEnemy,damagePlayer,handleActiveItem,handleDash,wardrobeAction,grantItem,shopPrice,changeAlert,rollItem,recycleNearestEndlessFloorItem,cleanupEndlessFloorDrops,beginEndlessFloorSweep,bossPartsFor,damageObstacleTile,obstacleHpAt,GameState,SETTING_ROWS } from './engine';
 import { setAudioTestMode,setVolumes } from './audio';
 import type { GameEngine, RoomContent } from './types';
-import { RoomType,DIR_VECTORS,OPPOSITE,CANVAS_HEIGHT,HEIST_INTRO_FRAMES,HEIST_INTRO_SKIP_AFTER,OBSTACLES,OBSTACLE_BASE,FLOOR_PROP_NAMES,OBSTACLES_PER_FLOOR,ART_SCALE,ART_PIXEL,CANVAS_WIDTH,type Dir } from './constants';
+import { RoomType,DIR_VECTORS,OPPOSITE,CANVAS_HEIGHT,HEIST_INTRO_FRAMES,HEIST_INTRO_SKIP_AFTER,OBSTACLES,OBSTACLE_BASE,ROOM_WIDTH,FLOOR_PROP_NAMES,OBSTACLES_PER_FLOOR,ART_SCALE,ART_PIXEL,CANVAS_WIDTH,type Dir } from './constants';
 import { visibleRoomKeys,knownPath,toggleFloorMap,openFloorMap,closeFloorMap,applyMapItemEffects,roomStatus,focusMapDestination } from './floorMap';
 import { EXPANSION_ITEMS } from './expansion';
 import { eligiblePassives,diverseRewards } from './loot';
@@ -278,12 +279,14 @@ export function runSelfChecks():CheckReport {
         }
       }
     });
-    check('Generación normal usa layouts bancarios del piso correspondiente',()=>{
+    check('Generación normal usa las salas dibujadas del piso correspondiente',()=>{
       for(let floor=0;floor<6;floor++){
         const room:MapRoom={gx:2,gy:-1,type:RoomType.COMBAT,doors:['N','S','E','W'],visited:false,cleared:false,generated:false,layout:[],distance:3,floorIndex:floor};
         generateRoomLayout(room,()=>.42);
-        assert((BANK_ROOM_TEMPLATES_BY_FLOOR[floor] as readonly string[]).includes(room.template??''),`piso ${floor+1} usó layout fuera de su zona bancaria: ${room.template}`);
-        assert((BANK_ROOM_TEMPLATES as readonly string[]).includes(room.template??''),`layout ${room.template} no está registrado como bancario`);
+        assert(esPlano(room.template)&&room.template!.split('/')[0] in PLANOS[floor],`piso ${floor+1} usó una sala de otro lado: ${room.template}`);
+        assert(room.layout.length===0&&acomoda(room.template!,ROOM_WIDTH).length>=10,`sala ${room.template} casi sin muebles`);
+        const mini:MapRoom={...room,type:RoomType.MINIBOSS,template:undefined};generateRoomLayout(mini,()=>.42);
+        assert((BANK_ROOM_TEMPLATES as readonly string[]).includes(mini.template??''),`el jefe chico del piso ${floor+1} usó ${mini.template}`);
       }
     });
     check('Layouts bancarios conservan corredores de puerta y centro libres',()=>{

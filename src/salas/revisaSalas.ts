@@ -1,11 +1,14 @@
 // Revisión de las salas: que los guardias rodeen los muebles, y que las distribuciones de cada piso se puedan jugar y no se repitan.
-import { CANVAS_WIDTH, GameState, OBSTACLE_BASE, ROOM_WIDTH, TILE_SIZE } from '../game/constants';
+import { CANVAS_WIDTH, DIR_VECTORS, GameState, OBSTACLE_BASE, OBSTACLES_PER_FLOOR, ROOM_WIDTH, RoomType, TILE_SIZE } from '../game/constants';
 import { ENEMIES } from '../game/data';
 import { currentRoomOf, updateEngine, type GameEngine } from '../game/engine';
+import { generateMap, generateRoomLayout, key, type MapRoom } from '../game/mapgen';
+import { variantes } from '../game/sala/muebles';
 import { TouchInput, touchState } from '../game/touchInput';
 import type { Enemy } from '../game/types';
 import { motorDe, type Prueba } from '../atraco/pruebas';
 import { pon } from '../atraco/revisaGuardias';
+import { acomoda, PLANOS, VOLTEOS } from './planos';
 
 const CX = Math.floor(ROOM_WIDTH / 2), T = TILE_SIZE;
 /** Pone el cajero del piso 1 en cada casilla de la lista. */
@@ -25,6 +28,17 @@ function llega(id: string, cerca: number, segundos: number, l = U) {
   return { mejor, s: Infinity };
 }
 
+const PISOS = [0, 1, 2, 3, 4, 5], ANCHOS = [15, 17, 19, 21, 23, 25, 29, 33, 41];
+const deTodas = (f: (piso: number, id: string) => string | false) => PISOS.flatMap(p => Object.keys(PLANOS[p]).map(id => f(p, id)).filter((x): x is string => !!x));
+/** Las casillas libres a las que no se llega desde el centro. */
+function encerradas(m: Set<string>, ancho: number) {
+  const visto = new Set([`${Math.floor(ancho / 2)},5`]), cola = [[Math.floor(ancho / 2), 5]]; let faltan = 0;
+  while (cola.length) { const [x, y] = cola.pop()!; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const a = x + dx, b = y + dy, k = `${a},${b}`; if (a < 1 || b < 1 || a > ancho - 2 || b > 9 || m.has(k) || visto.has(k)) continue; visto.add(k); cola.push([a, b]); } }
+  for (let y = 1; y <= 9; y++) for (let x = 1; x <= ancho - 2; x++) if (!m.has(`${x},${y}`) && !visto.has(`${x},${y}`)) faltan++;
+  return faltan;
+}
+const PELEA = (r: MapRoom) => r.type === RoomType.COMBAT || r.type === RoomType.CHALLENGE;
+
 export function revisaSalas(prueba: Prueba) {
   prueba('salas, un guardia rodea los muebles para llegar hasta ti', () => CAMINAN.filter(id => ENEMIES[id]).flatMap(id => [U, MOSTRADOR].map(l => { const r = llega(id, 90, 20, l); return r.s === Infinity ? `${id} se queda a ${Math.round(r.mejor)} ${l === U ? 'en la U' : 'tras el mostrador'}` : ''; })).filter(Boolean));
   prueba('salas, sin nada en medio camina derecho', () => {
@@ -37,5 +51,44 @@ export function revisaSalas(prueba: Prueba) {
     const tapado = pon(e, 'policia_pato', (CX + 3.5) * T, 5.5 * T), libre = pon(e, 'policia_pato', (CX - 4) * T, 5.5 * T); void tapado;
     const toca = new TouchInput(); touchState.fire.down = true; touchState.fire.x = touchState.fire.y = 0; e.state = GameState.PLAYING; toca.poll(e, () => {}, () => true); touchState.fire.down = false; const a = e.touchAim; toca.reset(e);
     return !a?.locked ? 'no apuntó' : Math.abs(a.x - libre.x - libre.size / 2) > 4 && `apuntó a ${Math.round(a.x)} de ${CANVAS_WIDTH}, al que está detrás del mueble`;
+  });
+  prueba('salas, ocho distribuciones por piso con muebles que ya tienen dibujo', () => PISOS.flatMap(p => { const n = Object.keys(PLANOS[p]).length, mal = new Set(Object.values(PLANOS[p]).flatMap(d => [...d.join('')]).filter(c => c !== '.' && variantes(p, parseInt(c, 20)) < 2)); return [n < 8 && `piso ${p + 1}: ${n}`, mal.size > 0 && `piso ${p + 1}: ${[...mal]} sin dibujo`].filter((x): x is string => !!x); }));
+  prueba('salas, los dibujos miden 17 por 9 y dejan libres el pasillo, el centro y las puertas', () => deTodas((p, id) => {
+    const d = PLANOS[p][id]; if (d.length !== 9 || d.some(f => f.length !== 17)) return `${id} mide ${d.length} por ${d.map(f => f.length)}`;
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 17; x++) if (d[y][x] !== '.' && (x === 8 || y === 4 || Math.abs(x - 8) < 2 && Math.abs(y - 4) < 2 || Math.abs(x - 8) < 2 && y % 8 === 0 || x % 16 === 0 && Math.abs(y - 4) < 2)) return `${id} estorba en ${x},${y}`;
+    return false;
+  }));
+  prueba('salas, entre 10 y 34 muebles y al menos cuatro para cubrirse', () => deTodas((_, id) => { const l = acomoda(id, 19), lejos = l.filter(q => q.x > 3 && q.x < 15 && q.y > 2 && q.y < 8).length; return (l.length < 10 || l.length > 34 || lejos < 4) && `${id}: ${l.length}, ${lejos} lejos de la pared`; }));
+  prueba('salas, nada queda encerrado en ningún ancho ni volteada', () => deTodas((_, id) => { for (const a of ANCHOS) for (const v of VOLTEOS) { const n = encerradas(new Set(acomoda(id + v, a).map(q => `${q.x},${q.y}`)), a); if (n) return `${id}${v} a ${a}: ${n}`; } return false; }));
+  prueba('salas, en otros anchos conservan casi todos sus muebles', () => deTodas((_, id) => { const n = acomoda(id, 19).length; for (const a of ANCHOS) { const m = acomoda(id, a).length; if (m > n || m < n * (a < 17 ? .7 : .85)) return `${id} a ${a}: ${m} de ${n}`; } return false; }));
+  prueba('salas, no hay dos iguales dentro de un piso', () => PISOS.flatMap(p => { const v = new Map<string, string>(), mal: string[] = []; for (const id of Object.keys(PLANOS[p])) { const k = VOLTEOS.map(t => acomoda(id + t, 19).map(q => `${q.x},${q.y}`).sort().join(' ')).sort()[0]; if (v.has(k)) mal.push(`${id} es ${v.get(k)}`); v.set(k, id); } return mal; }));
+  prueba('salas, un piso no repite hasta que salieron todas y dos vecinas nunca son iguales', () => {
+    const mal: string[] = [];
+    for (const p of PISOS) for (let n = 0; n < 40; n++) {
+      const m = generateMap(p, 'SALA' + n), l = [...m.rooms.values()].filter(PELEA), de = (r: MapRoom) => (r.template ?? '').split('/')[0], cuenta = new Map<string, number>(); for (const r of l) { if (!PLANOS[p][de(r)]) { mal.push(`piso ${p + 1}: salió ${r.template}`); continue; } cuenta.set(de(r), (cuenta.get(de(r)) ?? 0) + 1); }
+      const v = [...cuenta.values()]; if (v.length < Math.min(8, l.length) || Math.max(...v) - Math.min(...v) > 1) mal.push(`piso ${p + 1} SALA${n}: ${l.length} salas, ${v.length} distintas, hasta ${Math.max(...v)} veces`);
+      for (const r of l) for (const d of [DIR_VECTORS.E, DIR_VECTORS.S]) { const o = m.rooms.get(key(r.gx + d.x, r.gy + d.y)); if (o && PELEA(o) && de(o) === de(r)) mal.push(`piso ${p + 1} SALA${n}: ${de(r)} junto a sí misma`); }
+    }
+    return mal;
+  });
+  prueba('salas, la misma semilla da el mismo piso', () => PISOS.filter(p => JSON.stringify([...generateMap(p, 'IGUAL').rooms.values()].map(r => [r.template, r.layout])) !== JSON.stringify([...generateMap(p, 'IGUAL').rooms.values()].map(r => [r.template, r.layout]))).map(p => `piso ${p + 1}`));
+  prueba('salas, cada mueble es del piso y el centro de los jefes chicos sigue despejado', () => {
+    const mal: string[] = [];
+    for (const p of PISOS) for (const r of generateMap(p, 'JEFES').rooms.values()) {
+      for (const f of r.layout) for (const t of f) if (t >= OBSTACLE_BASE && Math.floor((t - OBSTACLE_BASE) / OBSTACLES_PER_FLOOR) !== p) mal.push(`piso ${p + 1}: mueble de otro piso en ${r.type}`);
+      if (r.type === RoomType.MINIBOSS || r.type === RoomType.SUBBOSS) for (let y = 4; y < 7; y++) for (let x = CX - 3; x <= CX + 3; x++) if (r.layout[y][x] >= OBSTACLE_BASE) mal.push(`piso ${p + 1}: ${r.type} con mueble en el centro`);
+    }
+    return mal;
+  });
+  prueba('salas, una guardada con la distribución vieja se vuelve a armar igual', () => { const r: MapRoom = { gx: 1, gy: 0, type: RoomType.COMBAT, doors: ['E', 'W'], visited: false, cleared: false, generated: false, layout: [], distance: 1, floorIndex: 0 }, n = generateRoomLayout(r, () => .4, 'bankLobby').flat().filter(t => t >= OBSTACLE_BASE).length; return (r.template !== 'bankLobby' || n < 8) && `${r.template} con ${n} muebles`; });
+  prueba('salas, desde cualquier esquina un guardia grande llega hasta ti', () => {
+    const mal: string[] = [];
+    for (const p of PISOS) for (const id of Object.keys(PLANOS[p])) {
+      const e = motorDe(), s = currentRoomOf(e), pl = e.player; for (const q of acomoda(id, ROOM_WIDTH)) s.layout[q.y][q.x] = OBSTACLE_BASE + p * OBSTACLES_PER_FLOOR + q.f; const plano = s.layout.map(f => [...f]);
+      const l = [[1, 1], [ROOM_WIDTH - 2, 1], [1, 9], [ROOM_WIDTH - 2, 9]].map(([x, y]) => { for (let r = 0; r < 4; r++) for (const [a, b] of [[x, y], [x + (x < CX ? r : -r), y], [x, y + (y < 5 ? r : -r)]]) if (s.layout[b][a] < OBSTACLE_BASE) return [a, b]; return [CX, y]; }).map(([x, y]) => pon(e, 'guard_goose', (x + .5) * T, (y + .5) * T, { size: 26, speed: 2.4, fireRate: 9e9, fireCooldown: 9e9 }));
+      const falta = new Set(l); for (let i = 0; i < 600 && falta.size; i++) { s.layout.forEach((f, y) => plano[y].forEach((t, x) => { f[x] = t; })); pl.x = (CX + .5) * T - 7; pl.y = 5.5 * T - 8; pl.vx = pl.vy = 0; pl.hp = pl.maxHp; pl.iFrames = 99; updateEngine(e); if (e.state !== GameState.PLAYING) e.state = GameState.PLAYING; for (const q of falta) if (Math.hypot(q.x + q.size / 2 - pl.x - 7, q.y + q.size / 2 - pl.y - 8) < 60) { falta.delete(q); q.hp = 0; } }
+      if (falta.size) mal.push(`${id}: ${[...falta].map(q => `${Math.round(q.x / T)},${Math.round(q.y / T)}`).join(' ')}`);
+    }
+    return mal;
   });
 }

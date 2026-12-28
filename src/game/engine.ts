@@ -3889,7 +3889,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
         moveEnemy(e,room,dx,dy);
         if(e.chargeTimer===0)e.recover=75;
       }
-      else {moveEnemy(e,room,Math.cos(ang)*sp*.7,Math.sin(ang)*sp*.7);if(e.moveTimer<=0){e.moveAngle=ang;e.windup=48;e.moveTimer=170;playDanger('charge');}}
+      else {moveEnemy(e,room,Math.cos(ang)*sp*.7,Math.sin(ang)*sp*.7);if(e.moveTimer<=0&&vaDerecho(e,room,px,py)){e.moveAngle=ang;e.windup=48;e.moveTimer=170;playDanger('charge');}}
       break;
     }
     case 'grenadier': {
@@ -4027,7 +4027,8 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
         e.shieldAngle += da * 0.06;
         if (e.moveTimer <= 0) {
           e.moveTimer = rngInt(140, 240);
-          if (d < 220) {
+          // Con un mueble en medio no embiste: lo rodea.
+          if (d < 220 && vaDerecho(e, room, px, py)) {
             e.moveAngle = e.shieldAngle;   // carga hacia donde ya apunta el escudo
             e.windup=60;
             e.telegraph=.2;

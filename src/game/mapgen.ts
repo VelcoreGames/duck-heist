@@ -2,6 +2,7 @@
 // Cada sala ocupa una celda (gx, gy). Las puertas se derivan de la adyacencia,
 // por lo que SIEMPRE son bidireccionales y consistentes.
 
+import { acomoda, esPlano, PLANOS, reparte, VOLTEOS } from '../salas/planos';
 import {
   ROOM_WIDTH, ROOM_HEIGHT, RoomType,
   DIRS, DIR_VECTORS, DOOR_TILE, OPPOSITE,
@@ -257,6 +258,8 @@ export function generateMap(floorIndex: number,seed?:string): GameMap {
   for(let i=1;i<subbosses.length;i++)subbosses[i].type=RoomType.COMBAT;
 
   // 8) Layouts (obstáculos) por sala.
+  const pelea=(r:MapRoom)=>r.type===RoomType.COMBAT||r.type===RoomType.CHALLENGE;
+  reparte(floorIndex,[...rooms.values()].filter(pelea),random);
   // El subtipo CAFÉ se decide aquí para conocer su costo de acceso antes de entrar.
   for (const room of rooms.values()) {
     if(room.type===RoomType.EVENT) room.template=random()<.38?'cafe':'event';
@@ -264,7 +267,7 @@ export function generateMap(floorIndex: number,seed?:string): GameMap {
       const modifiers=['blackout','alarm','waxed','openVault',...(floorIndex>=1?['cameras']:[])] as NonNullable<MapRoom['modifier']>[];
       room.modifier=pick(modifiers);
     }
-    room.layout = generateRoomLayout(room,random);
+    room.layout = generateRoomLayout(room,random,pelea(room)?room.template:undefined);
   }
 
   const bossFinal = [...rooms.values()].find(r => r.type === RoomType.BOSS);
@@ -413,13 +416,12 @@ export function generateRoomLayout(room: MapRoom,random=Math.random,forcedTempla
 
   const floorTier=Math.max(0,Math.min(5,room.floorIndex ?? 0));
   const bankPool=BANK_ROOM_TEMPLATES_BY_FLOOR[floorTier];
-  const standardFirstFloorRoom=floorTier===0&&room.type===RoomType.COMBAT;
+  // Las peleas usan las salas dibujadas de src/salas/planos.ts. Las distribuciones de aquí abajo quedan para los jefes
+  // chicos, que necesitan el centro despejado, y para los atracos guardados que ya las traían.
   const pattern=forcedTemplate ?? (
-    standardFirstFloorRoom
-      ? bankPool[0]
-      : room.type===RoomType.SUBBOSS || room.type===RoomType.MINIBOSS
-        ? bankPool[2]
-        : pick([...bankPool])
+    room.type===RoomType.SUBBOSS || room.type===RoomType.MINIBOSS
+      ? bankPool[2]
+      : pick(Object.keys(PLANOS[floorTier]))+pick(VOLTEOS)
   );
   room.template=pattern;
   // Cada piso tiene 20 objetos propios. Las familias cambian de nombre,
@@ -446,6 +448,10 @@ export function generateRoomLayout(room: MapRoom,random=Math.random,forcedTempla
   // Los patrones históricos fueron diseñados para 15 tiles. En salas anchas
   // conservamos su escala y silueta alrededor del centro, sin estirar props.
   const lx=(x:number)=>x+Math.floor((ROOM_WIDTH-15)/2);
+  if(esPlano(pattern)){
+    for(const q of acomoda(pattern,ROOM_WIDTH))place(q.x,q.y,prop(q.f));
+    return layout;
+  }
 
   switch (pattern) {
     // ---------------------------------------------------------------------
