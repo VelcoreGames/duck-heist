@@ -46,6 +46,18 @@ El dueño escogió La banda entre tres contenidos (La banda, Se busca, El segund
 
 Las mejoras compradas y la dificultad se suman encima de estos números, igual que hoy con el pollito.
 
+**Ajuste después de medir** (`tools/banda_prueba.cjs vara`, 28 atracos por cabeza). Lo que desbalanceaba no era el
+personaje sino su arma: con la misma pistola, los cuatro quedaban cerca del pollito. Por eso el arma de inicio pega
+distinto en manos de quien la trae de casa; si se cambia por otra, pega como todos. El resto de la tabla quedó igual.
+
+| | Pollito | Radio | Bolillo | Doña Tupper | Ganzúa |
+|---|---|---|---|---|---|
+| Fuerza de su arma de inicio | 100 % | 85 % | 175 %, y abre menos | 70 % | 88 % |
+| Golpes recibidos contra el pollito, PC / celular | igual | +12 % / +3 % | +7 % / +17 % | −10 % / +1 % | −5 % / −4 % |
+| Tiempo de pelea contra el pollito, PC / celular | igual | −12 % / −10 % | −15 % / −8 % | −12 % / −8 % | −2 % / +1 % |
+
+Es el promedio de los seis pisos. Bolillo pelea de cerca: recibe menos en los dos primeros pisos y más en el quinto.
+
 ### Interferencia (Radio)
 
 Aparato que solo tiene Radio, con el botón de siempre. Durante 5 segundos se apaga todo lo que lleva enchufe: cámara de

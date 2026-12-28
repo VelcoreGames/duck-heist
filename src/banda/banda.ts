@@ -13,6 +13,10 @@ export interface Compa {
   /** Qué tan rápido camina comparado con el pollito. */
   paso: number;
   arma: string; aparato: string;
+  /** Cuánto pega su arma de inicio comparada con esa misma arma en otras manos. Sale de tools/banda_prueba.cjs vara. */
+  pega: number;
+  /** Cuánto abre su arma de inicio, si no abre como en otras manos. */
+  abre?: number;
   suyo: { nombre: string; texto: string } | null;
   /** En qué piso está preso, contando desde cero. El pollito nunca lo está. */
   piso: number | null;
@@ -20,14 +24,14 @@ export interface Compa {
 export interface CajonBanda { liberados: Quien[]; escogido: Quien; marcas: Quien[] }
 
 export const BANDA: Compa[] = [
-  { id: 'pollito', nombre: 'Pollito', frase: 'El de siempre: hace de todo un poco.', corazones: 5, paso: 1, arma: 'quack_blaster', aparato: 'emergency_quack', suyo: null, piso: null },
-  { id: 'radio', nombre: 'Radio', frase: 'Una cotorra que habla sin parar y se sabe todas las frecuencias del banco.', corazones: 5, paso: 1, arma: 'homing_crumbs', aparato: 'interferencia', piso: 1,
+  { id: 'pollito', nombre: 'Pollito', frase: 'El de siempre: hace de todo un poco.', corazones: 5, paso: 1, arma: 'quack_blaster', aparato: 'emergency_quack', pega: 1, suyo: null, piso: null },
+  { id: 'radio', nombre: 'Radio', frase: 'Una cotorra que habla sin parar y se sabe todas las frecuencias del banco.', corazones: 5, paso: 1, arma: 'homing_crumbs', aparato: 'interferencia', pega: .85, piso: 1,
     suyo: { nombre: 'Interferencia', texto: 'Apaga 5 segundos todo lo que tiene enchufe: cámaras, drones, torretas y cajeros. Mientras, su dron pelea contigo.' } },
-  { id: 'bolillo', nombre: 'Bolillo', frase: 'Guajolote, panadero y muy difícil de detener.', corazones: 6, paso: .95, arma: 'breadcrumb_shotgun', aparato: 'emergency_quack', piso: 2,
+  { id: 'bolillo', nombre: 'Bolillo', frase: 'Guajolote, panadero y muy difícil de detener.', corazones: 6, paso: .95, arma: 'breadcrumb_shotgun', aparato: 'emergency_quack', pega: 1.75, abre: .3, piso: 2,
     suyo: { nombre: 'Embestida', texto: 'Su esquive llega más lejos y pega. Empuja y marea a cada guardia que atraviesa, pero las balas sí le dan.' } },
-  { id: 'tupper', nombre: 'Doña Tupper', frase: 'Abuela de tiempo completo. Nadie sale con hambre.', corazones: 7, paso: .88, arma: 'bread_boomerang', aparato: 'emergency_quack', piso: 3,
+  { id: 'tupper', nombre: 'Doña Tupper', frase: 'Abuela de tiempo completo. Nadie sale con hambre.', corazones: 7, paso: .88, arma: 'bread_boomerang', aparato: 'emergency_quack', pega: .7, piso: 3,
     suyo: { nombre: 'Para llevar', texto: 'Con la vida llena guarda hasta tres comidas. Cuando le queda un corazón, se come la primera.' } },
-  { id: 'ganzua', nombre: 'Ganzúa', frase: 'Una urraca. Si brilla, ya es suyo.', corazones: 4, paso: 1.08, arma: 'tactical_toaster', aparato: 'emergency_quack', piso: 4,
+  { id: 'ganzua', nombre: 'Ganzúa', frase: 'Una urraca. Si brilla, ya es suyo.', corazones: 4, paso: 1.08, arma: 'tactical_toaster', aparato: 'emergency_quack', pega: .88, piso: 4,
     suyo: { nombre: 'Mano fina', texto: 'La primera puerta cerrada de cada piso la abre gratis. En el atraco sin fin escoge entre cuatro cajas.' } },
 ];
 const IDS = BANDA.map(c => c.id);
@@ -36,6 +40,9 @@ const esQuien = (v: unknown): v is Quien => IDS.includes(v as Quien);
 /** Quien no exista, o venga de un guardado de antes, es el pollito. */
 export const compa = (id?: unknown): Compa => BANDA.find(c => c.id === id) ?? BANDA[0];
 export const quienEs = (p: { quien?: unknown }): Quien => compa(p.quien).id;
+/** Lo que cambia el golpe de esa arma en sus manos: solo la que trae de casa. */
+export const golpeDe = (p: { quien?: unknown }, arma: string): number => { const c = compa(p.quien); return c.arma === arma ? c.pega : 1; };
+export const abreDe = (p: { quien?: unknown }, arma: string): number | undefined => { const c = compa(p.quien); return c.arma === arma ? c.abre : undefined; };
 export const libre = (e: GameEngine, id: Quien) => id === 'pollito' || e.banda.liberados.includes(id);
 
 /** Con quién se va a entrar: en el diario, con quien toque hoy; en lo demás, con quien escogiste. */

@@ -1,6 +1,6 @@
 // La banda, jugada con el motor de verdad: con qué empieza cada quien, qué se guarda, las cuatro habilidades y el rescate.
 import { captureLocalGameSave, hasMeaningfulLocalProgress, restoreLocalGameSave } from '../cloud/cloudClient';
-import { conGuardado, type Prueba } from '../atraco/pruebas';
+import { apunta, conGuardado, corre, mias, motorDe, type Prueba } from '../atraco/pruebas';
 import { PLAYER_SPEED } from '../game/constants';
 import { dailyModifiers } from '../game/dailyChallenge';
 import { cuadroPato, ropaDe, type KawaiiDuckPose } from '../game/kawaiiDuck';
@@ -41,6 +41,15 @@ const QUIEN: Casos = {
     return [c.id !== id && `falta ${id}`, quienEs(p) !== id && `${id}: juega ${quienEs(p)}`, (p.hp !== vida || p.maxHp !== vida) && `${id}: ${p.hp}/${p.maxHp} corazones y deben ser ${vida}`, Math.abs(p.speed - PLAYER_SPEED * paso) > 1e-6 && `${id}: paso ${p.speed / PLAYER_SPEED}`,
       p.weapons[0]?.id !== arma && `${id}: arma ${p.weapons[0]?.id}`, p.activeItem !== aparato && `${id}: aparato ${p.activeItem}`, e.run.weaponIds.join() !== arma && `${id}: la cuenta de armas dice ${e.run.weaponIds}`, c.piso !== piso && `${id}: preso en ${c.piso}`, id !== 'pollito' && !c.suyo && `${id}: sin habilidad`].filter(Boolean) as string[];
   })),
+  'lo que pega su arma de inicio está en la tabla, y con otra pega como todos': () => {
+    const golpe = (id: Quien, arma: string) => { const e = motorDe(arma); e.player.quien = id; apunta(e, e.player.x + 200, e.player.y + 8); corre(e, 3, () => mias(e).length > 0); return mias(e)[0]?.damage ?? 0; };
+    return TODOS.flatMap(id => { const c = compa(id), suya = golpe(id, c.arma) / golpe('pollito', c.arma === 'quack_blaster' ? 'quack_blaster' : c.arma), otra = golpe(id, 'rubber_duck_cannon') / golpe('pollito', 'rubber_duck_cannon');
+      return [!(c.pega > .4 && c.pega < 2) && `${id}: la tabla dice ${c.pega}`, Math.abs(suya - c.pega) > 1e-6 && `${id}: con lo suyo pega ${suya} y la tabla dice ${c.pega}`, Math.abs(otra - 1) > 1e-6 && `${id}: con otra arma pega ${otra}`, id === 'pollito' && c.pega !== 1 && 'el pollito cambió'].filter(Boolean) as string[]; });
+  },
+  'la escopeta de Bolillo abre menos que en otras manos': () => {
+    const abre = (id: Quien) => { const e = motorDe('breadcrumb_shotgun'); e.player.quien = id; apunta(e, e.player.x + 200, e.player.y + 8); corre(e, 3, () => mias(e).length > 0); const a = mias(e).map(b => Math.atan2(b.vy, b.vx)); return [Math.max(...a) - Math.min(...a), a.length]; };
+    const [suya, n] = abre('bolillo'), [otra, m] = abre('pollito'); return [n !== m && `salen ${n} migajas y deben ser ${m}`, !(suya < otra * .6 && suya > otra * .3) && `abre ${suya.toFixed(2)} contra ${otra.toFixed(2)}`];
+  },
   'las mejoras y la dificultad se suman encima': () => conGuardado(() => TODOS.flatMap(id => {
     const e = con(id, { metaLevels: { hp: 2, damage: 1 }, difficulty: 'easy' }), base = con('pollito', { metaLevels: { hp: 2, damage: 1 }, difficulty: 'easy' }), va = e.player.maxHp - TABLA[id][0], debe = base.player.maxHp - 5;
     return [va !== debe && `${id}: ${va} corazones de más y deben ser ${debe}`, e.player.damageMultiplier !== base.player.damageMultiplier && `${id}: otra fuerza`].filter(Boolean) as string[];

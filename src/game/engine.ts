@@ -19,7 +19,7 @@ import {
 } from './endless';
 import { T } from './i18n';
 import { getBuild, PASSIVE_RULES, ACTIVE_RULES, FOODS } from './itemRules';
-import { presoDe, compa, delDia, escogido, leeBanda, ponMarca, quienEs, type Quien } from '../banda/banda';
+import { abreDe, compa, delDia, escogido, golpeDe, leeBanda, ponMarca, presoDe, quienEs, type Quien } from '../banda/banda';
 import { abreJaula, ALCANCE_JAULA, cuerpoJaula, jaulaDe, lejosDeJaula, sitioJaula } from '../banda/celda';
 import { cajasSinFin, comeDelTupper, cortaInterferencia, duerme, EMBESTIDA, embiste, esquivePide, gratis, guardaComida, libraBalas, libraToques, sanaTupper, interferencia, interfiere, pasoInterferencia, sinCorriente } from '../banda/habilidades';
 import { emptyDiscoveries, normalizeProgress, permanentSnapshot, DEFAULT_SETTINGS } from './progress';
@@ -3444,7 +3444,7 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
       if(w.id==='breadcrumb_shotgun'){
         // En escopeta, "spread" es el ancho TOTAL del cono. Los perdigones
         // se distribuyen dentro de ese abanico frontal, todos hacia el mismo lado.
-        const cone=(w.spread||.68)/(b.twinCannon?1.25:1);
+        const cone=(abreDe(p,w.id)??(w.spread||.68))/(b.twinCannon?1.25:1);
         const slot=count===1?0:(i/(count-1)-.5);
         a+=slot*cone+rng(-.018,.018)*b.accuracy;
       }else{
@@ -3455,7 +3455,7 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
     if(w.id!=='breadcrumb_shotgun')a+=rng(-.045,.045)*b.accuracy*(w.carga?1-carga:1)+rng(-abre,abre)*b.accuracy;
 
     let type = w.projectileType;
-    let dmg=(w.damage+b.damage)*b.damageScale*p.damageMultiplier*(b.debt?1+Math.min(.3,Math.floor(p.crumbs/10)*.01):1);
+    let dmg=(w.damage+b.damage)*golpeDe(p,w.id)*b.damageScale*p.damageMultiplier*(b.debt?1+Math.min(.3,Math.floor(p.crumbs/10)*.01):1);
     if(b.twinCannon) dmg*=.7;
     if(b.crown) dmg*=1+Math.min(.3,Math.floor(p.crumbs/25)*.05);
     if(p.chocolateTimer>0) dmg*=1+b.chocolate;
