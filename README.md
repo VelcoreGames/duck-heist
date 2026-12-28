@@ -33,16 +33,16 @@ sitio/
 
 Es HTML estático: no pasa por Vite ni por Tailwind (`src/index.css` excluye `sitio/` y `dist/` con `@source not`). Cambiar la página no cambia el juego.
 
-Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Me Debes Una (sacar cartas), ECA, estudio, contacto y pie.
+Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Me Debes Una (sacar cartas), ECA, estudio, contacto y pie.
 
 Reglas para editarla (personas e IAs):
 
 1. **Edita `sitio/index.html` en su lugar.** No lo conviertas a React ni lo mezcles con `src/`.
-2. **Bilingüe ES/EN.** Cada texto visible va en pares: `<span lang="es">Texto</span><span lang="en">Text</span>`. Si agregas texto, agrega las dos versiones. Los textos que salen del juego (armas, sirenas, aspectos) vienen de `ARTE`; su inglés se escribe a mano en `EN`, dentro del script, y la comprobación avisa si falta alguno.
+2. **Bilingüe ES/EN.** Cada texto visible va en pares: `<span lang="es">Texto</span><span lang="en">Text</span>`. Si agregas texto, agrega las dos versiones. Los textos que salen del juego (la banda, armas, sirenas, aspectos) vienen de `ARTE`; su inglés se escribe a mano en `EN`, dentro del script, y la comprobación avisa si falta alguno.
 3. **Modo oscuro y claro.** Usa las variables de `:root` (oscuro) y `:root[data-mode="light"]` (claro).
 4. **Cada juego tiene su mundo de color:** el del juego en Duck Heist (tinta, papel, oro y rojo, con Jersey 15 y sin esquinas redondas), los colores de las cartas y Lilita One en Me Debes Una, negro en ECA, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
 5. **Botones de jugar.** Los que llevan `data-game` toman la dirección de `GAME_URL` (en el script). Los de WhatsApp usan `data-wa` con los mensajes de `MSG`.
-6. **Si cambia el juego** (dibujos, armas, salas, sirenas o aspectos), corre `npx vite --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de la página. No edites a mano lo que genera. Las cartas se generan con `juegos/me-debes-una/herramientas/cartas-portada.mjs`.
+6. **Si cambia el juego** (dibujos, la banda, armas, salas, sirenas o aspectos), corre `npx vite --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de la página. No edites a mano lo que genera. Las cartas se generan con `juegos/me-debes-una/herramientas/cartas-portada.mjs`.
 7. **Animaciones:** todas pasan por `escena(...)`, que solo trabaja con lo que está en pantalla y respeta "reducir movimiento". No agregues otro `requestAnimationFrame` suelto. Lo que no cambia en cada cuadro (fondos, luces, jefes) se pinta una vez y se guarda: así corre bien en un celular modesto.
 8. Al reemplazar una imagen o un video, cámbiale el nombre (`-v2`, `-v3`): el CDN guarda los anteriores.
 9. No inventes datos del juego (modos, enemigos, plataformas) que no existan en `src/`.
@@ -136,13 +136,46 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, fuga, ropa, camino al jefe y salas. Con `&parte=armas|combos|alerta|guardias|fuga|ropa|mapa|salas` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, fuga, ropa, camino al jefe, salas y la banda. Con `&parte=armas|combos|alerta|guardias|fuga|ropa|mapa|salas|banda` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
 - Si la revisión `mapa` falla, alguien puede quedarse sin camino al jefe: no se publica así.
 
 Resultado de la v0.0.2.9.0, en PC y en celular: 206 comprobaciones del Atraco, 632 del motor y 1,822 de la partida sin fallas; los atracos guardados con la v0.0.2.7.0 se retoman igual, y un atraco completo jugado por un piloto sobre la pantalla de verdad, de la primera sala a la calle.
+
+## La banda (`src/banda/`)
+
+Cuatro compañeros presos, uno en cada piso del 2 al 5. Al abrir su jaula quedan libres para siempre y desde el siguiente atraco se puede entrar con ellos.
+
+| Quién | Dónde está | Empieza con | Lo suyo |
+|---|---|---|---|
+| Pollito | Contigo desde el principio | 5 corazones y la pistola cuac | Los disfraces del Armario son suyos |
+| Radio | Piso 2 | 5 corazones y las migas mensajeras | Interferencia: apaga cinco segundos lo que tiene enchufe |
+| Bolillo | Piso 3 | 6 corazones y la escopeta de migajas | Embestida: su esquive pega, pero las balas sí le dan |
+| Doña Tupper | Piso 4 | 7 corazones y el búmeran de pan | Para llevar: guarda hasta tres comidas |
+| Ganzúa | Piso 5 | 4 corazones y la tostadora táctica | Mano fina: la primera puerta cerrada de cada piso es gratis |
+
+| Archivo | Qué hace |
+|---|---|
+| `banda.ts` | Quién es cada uno con sus números (`BANDA`), a quién liberaste, a quién escogiste y a quién presta el Desafío diario |
+| `habilidades.ts` | Las reglas de las cuatro habilidades |
+| `celda.ts` | Dónde va la celda en el piso, la jaula y lo que deja cada quien al salir |
+| `pintaBanda.ts`, `muestra.ts` | Los efectos, la jaula y las demostraciones que se ven en "La banda" y en la página |
+
+- **Lo liberado no se pierde.** Se guarda en el momento, en `duckheist_banda`, y viaja en la nube con lo demás de la cuenta. Haber liberado a alguien cuenta como avance cuando el juego compara el celular con la nube.
+- **El atraco es de quien lo empezó.** Escoger a otro con un atraco a medias solo cuenta para el siguiente. Los guardados de antes de la v0.0.2.10.0 siguen con el pollito.
+- **La celda usa su propio azar.** El mismo código da el mismo banco a quien ya liberó a alguien y a quien no. Solo sale en el atraco principal.
+- **El diario presta** a quien toque ese día, igual para todos, desde `BANDA_DESDE`. No cambies esa fecha después de publicar: cambiaría a quién le tocó en días que ya se jugaron.
+- **Sus figuras** salen de `tools/banda_gen.py`, que escribe `src/game/bandaData.ts`. No se edita a mano.
+
+### Cómo se comprueba
+
+- La parte `banda` de `/duck-heist?auditoria=1&atraco=1` (o `node tools/atraco_prueba.cjs revisa <dirección> banda`): guardado, habilidades, celda, rescate y demostraciones.
+- `node tools/banda_prueba.cjs vara <dirección> [atracos] [quienes] [cel]`: el mismo piloto juega los seis pisos con cada quien. Nadie debe pasarse de ±20 % del pollito en golpes ni en tiempo. Córrelo si cambias un arma de inicio o un número de `BANDA`.
+- `node tools/banda_prueba.cjs juega <dirección> [carpeta]`: con teclas y dedos de verdad, libera a cada quien, lo escoge, entra con él, usa lo suyo, guarda, recarga la página y sigue.
+
+Resultado de la v0.0.2.10.0, en PC y en celular: 291 comprobaciones del Atraco y la banda, 632 del motor, 350 de los menús en cada tamaño de celular y 363 en cada uno de PC, sin fallas. Sin liberar a nadie, el primer piso y el atraco sin fin se juegan igual que en la v0.0.2.9.0 cuadro por cuadro, y un atraco a medias de esa versión se retoma igual en los dos aparatos.
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 

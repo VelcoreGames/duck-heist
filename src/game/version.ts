@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.9.0';
+export const GAME_VERSION = '0.0.2.10.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -76,3 +76,6 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 // v0.0.2.9.0: salas con forma propia en PC y celular: cuarenta y ocho distribuciones, ocho por piso, que no se repiten hasta que
 //           salieron todas. Los guardias rodean los muebles, el celular apunta a quien sí se le puede pegar, los escudos se
 //           cansan y se bajan, el pollito libra las esquinas y el consejo de cambiar de arma ya no insiste. Precios, premios y guardados quedan igual.
+// v0.0.2.10.0: la banda en PC y celular: cuatro compañeros presos en los pisos 2 a 5 que se liberan y con los que luego se juega,
+//           cada quien con su arma, sus corazones y su habilidad. El diario los presta por turnos. Quien entra se escoge en
+//           "La banda" y se guarda en la cuenta. Precios, premios y guardados quedan igual.
