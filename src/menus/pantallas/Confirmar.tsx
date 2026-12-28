@@ -12,7 +12,7 @@ export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: strin
     };
     case 'new_heist': return {
       titulo: '¿Empezar otro atraco?', borra: true, aceptar: 'Borrar y empezar otro', cancelar: 'Dejarlo guardado',
-      parrafos: [`Se borra el atraco que tienes guardado en el piso ${e.heistCheckpointFloor}.`, quedan],
+      parrafos: [e.heistCheckpointFuga ? 'Se borra el atraco que tienes guardado, con el Pan Dorado ya en la espalda.' : `Se borra el atraco que tienes guardado en el piso ${e.heistCheckpointFloor}.`, quedan],
     };
     case 'new_endless': return {
       titulo: '¿Empezar otro sin fin?', borra: true, aceptar: 'Borrar y empezar otro', cancelar: 'Dejarlo guardado',
@@ -21,7 +21,7 @@ export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: strin
     default:
       if (e.gameMode === 'heist' && e.heistCheckpointFloor > 0) return {
         titulo: '¿Salir a la guarida?', borra: false, aceptar: 'Guardar y salir', cancelar: 'Seguir jugando',
-        parrafos: [`Tu atraco se guarda tal como está, en el piso ${e.map.floorIndex + 1}.`, 'Lo sigues cuando quieras desde la guarida.'],
+        parrafos: [`Tu atraco se guarda tal como está, ${e.fuga ? 'a media fuga' : `en el piso ${e.map.floorIndex + 1}`}.`, 'Lo sigues cuando quieras desde la guarida.'],
       };
       if (e.gameMode === 'endless' && e.endlessCheckpointRound > 0) return {
         titulo: '¿Abandonar el atraco?', borra: true, aceptar: 'Abandonar el atraco', cancelar: 'Seguir jugando',

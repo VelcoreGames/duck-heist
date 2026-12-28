@@ -3,6 +3,7 @@
 import { EXPANSION_ART } from './expansionArt';
 import { ART_SCALE } from './constants';
 import { heldWeaponIconPixels } from './heldWeapons';
+import { COLOR_PAN, PAN } from '../atraco/pan';
 type Pixel = string | undefined;
 export type IconPainter = (p: PixelPainter) => void;
 
@@ -188,6 +189,8 @@ export const ITEM_ART: Record<string, IconPainter> = {
   baguette: p => { p.line(3, 18, 17, 4, C.crust, 4); p.line(4, 16, 16, 4, C.cream, 3); for(let i=0;i<3;i++) p.line(7+i*4,16-i*4,9+i*4,16-i*4,C.bread); },
   croissant: p => { p.poly([[3, 4], [7, 9], [12, 6], [17, 9], [21, 4], [21, 13], [17, 19], [7, 19], [3, 13]], C.bread); p.line(8, 10, 8, 17, C.cream); p.line(13, 9, 14, 17, C.cream); },
   torta: p => { p.rect(3, 9, 18, 12, C.bread); p.rect(3, 12, 18, 3, C.white); p.rect(3, 7, 18, 4, '#ec9bb4'); p.rect(6, 9, 3, 4, '#ec9bb4'); p.line(11, 2, 11, 7, C.gold, 2); p.dot(12, 1, C.red); },
+  // El trofeo del atraco: la misma hogaza que se carga en la fuga. El de abajo es comida.
+  el_pan_dorado: p => { PAN.forEach((l, j) => [...l].forEach((q, i) => { const color = COLOR_PAN[q as keyof typeof COLOR_PAN]; if (color) p.dot(3 + i, 8 + j, color); })); spark(p, 4, 5); spark(p, 20, 4); },
   pan_dorado: p => { bread(p, 3, 6, 18, 15); p.rect(6, 10, 12, 7, C.gold); spark(p, 5, 3); spark(p, 21, 4); p.rect(10, 13, 4, 2, C.light); },
   crumb: p => {
     // Fragmentos con volumen y brillo, coherentes con el HUD premium.

@@ -30,7 +30,7 @@ export default function Plan() {
       </div>
       {amplio ? codigo : null}
       {amplio && !sinFin && <div className="mn-banco" aria-label="Los seis pisos del banco" role="img"><i className="mn-techo" />
-        <ol>{FLOOR_NAMES_ES.map((n, i) => <li key={n}><b>{i + 1}</b><span>{nombre(n)}</span>{i === TOTAL_FLOORS - 1 && <Icono id="pan_dorado" ancho={46} />}</li>)}</ol></div>}
+        <ol>{FLOOR_NAMES_ES.map((n, i) => <li key={n}><b>{i + 1}</b><span>{nombre(n)}</span>{i === TOTAL_FLOORS - 1 && <Icono id="el_pan_dorado" ancho={46} />}</li>)}</ol></div>}
       {amplio && sinFin && <div className="mn-marcas">
         <h2>Tu mejor marca</h2>
         <dl>{DIFFICULTY_MODES.map((modo, i) => { const r = e.endlessRecords[modo]; return <div key={modo}><dt>{DIFICULTAD[i].nombre}</dt><dd>{r?.round ? <>Ronda {numero(r.round)}<small>{cuenta(r.score, 'punto', 'puntos')}</small></> : <small>Todavía no la juegas</small>}</dd></div>; })}</dl>

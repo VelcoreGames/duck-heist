@@ -919,3 +919,26 @@ export function playDanger(kind:'aim'|'charge'|'camera'='aim'){
 
 /* legacy no-op export */
 export function setSoundEnabled(v: boolean) { masterVol = v ? 0.9 : 0; }
+
+/** La alarma del banco: dos vueltas de sirena, la primera al levantar el Pan Dorado. */
+export function playSirena(){
+  if(!allow('sirena',900))return;
+  priorityUntil=performance.now()+700;
+  for(let i=0;i<2;i++){
+    tone(520,.34,.034,{type:'sawtooth',to:860,delay:i*.68,attack:.03,cutoff:1500});
+    tone(860,.34,.034,{type:'sawtooth',to:520,delay:i*.68+.34,attack:.02,cutoff:1500});
+  }
+}
+/** El segundo que pasa, cuando ya queda poco tiempo para salir. */
+export function playTic(){
+  if(!allow('tic',400))return;
+  tone(1180,.05,.02,{type:'square',attack:.002,cutoff:2600});
+}
+/** Las patrullas que llegan tarde a la calle. */
+export function playPatrullas(){
+  if(!allow('patrullas',2000))return;
+  for(let i=0;i<4;i++){
+    tone(700,.22,.02,{type:'triangle',delay:.2+i*.46,attack:.02,cutoff:1400});
+    tone(930,.22,.02,{type:'triangle',delay:.43+i*.46,attack:.02,cutoff:1400});
+  }
+}

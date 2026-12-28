@@ -6,6 +6,7 @@ import './hud.css';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { GameState as S } from '../game/constants';
 import { BOSSES, MINIBOSSES, SUBBOSSES } from '../game/bossExpansion';
+import { dichoCalle } from '../atraco/fuga';
 import { TOTAL_FLOORS } from '../game/data';
 import { FLOOR_NAMES_ES } from '../game/i18n';
 import type { GameEngine } from '../game/types';
@@ -29,9 +30,9 @@ function deEntrada(e: GameEngine): [string, string] {
 }
 
 function Limpio({ e }: { e: GameEngine }) {
-  const g = ganado(e), n = e.map.floorIndex, fin = n + 1 >= TOTAL_FLOORS, filas = ([[g.migajas, 'migaja', 'migajas'], [g.enemigos, 'guardia menos', 'guardias menos'], [g.cosas, 'objeto nuevo', 'objetos nuevos']] as const).filter(f => f[0] > 0);
-  return <div className="pt-corte-ficha" data-letrero="ficha" data-limpio=""><small>Piso {n + 1} limpio</small><h2>{fin ? 'El Pan Dorado es tuyo' : nombre(FLOOR_NAMES_ES[n])}</h2>
-    {filas.length ? <><p>{g.entero ? 'Te llevas de aquí:' : 'En todo el atraco llevas:'}</p>{filas.map(([v, uno, varios]) => <p key={uno} className="pt-corte-fila"><b>{numero(v)}</b> {v === 1 ? uno : varios}</p>)}</> : <p>{fin ? 'Ahora sí, a la salida.' : 'Sigue bajando.'}</p>}</div>;
+  const g = ganado(e), n = e.map.floorIndex, filas = ([[g.migajas, 'migaja', 'migajas'], [g.enemigos, 'guardia menos', 'guardias menos'], [g.cosas, 'objeto nuevo', 'objetos nuevos']] as const).filter(f => f[0] > 0);
+  return <div className="pt-corte-ficha" data-letrero="ficha" data-limpio=""><small>Piso {n + 1} limpio</small><h2>{nombre(FLOOR_NAMES_ES[n])}</h2>
+    {filas.length ? <><p>{g.entero ? 'Te llevas de aquí:' : 'En todo el atraco llevas:'}</p>{filas.map(([v, uno, varios]) => <p key={uno} className="pt-corte-fila"><b>{numero(v)}</b> {v === 1 ? uno : varios}</p>)}</> : <p>Sigue bajando.</p>}</div>;
 }
 
 function Jefe({ e }: { e: GameEngine }) {
@@ -66,7 +67,7 @@ export default function Presentaciones({ e, cam, reloj, movil, salta, medida }: 
   }, [movil, sale]);
 
   if (!sale) return null;
-  const tecla = movil ? null : e.lastInput === 'gamepad' ? <kbd data-control="">A</kbd> : <kbd>Espacio</kbd>, n = e.map.floorIndex, calle = s === S.HEIST_INTRO, [titulo, linea] = calle ? deEntrada(e) : ['', ''];
+  const tecla = movil ? null : e.lastInput === 'gamepad' ? <kbd data-control="">A</kbd> : <kbd>Espacio</kbd>, n = e.map.floorIndex, sales = s === S.FLOOR_CLEAR && !!e.fuga?.fuera, calle = s === S.HEIST_INTRO || sales, [titulo, linea] = sales ? ['Te llevaste el Pan Dorado', dichoCalle(e.fuga!)] : calle ? deEntrada(e) : ['', ''];
   return <div ref={raiz} className="mn pt pt-presenta" data-movil={movil || undefined} data-acomodo={amplio ? 'amplio' : 'compacto'} data-quieto={quieto || undefined} data-contraste={e.settings.highContrast || undefined}
     style={{ ['--u' as string]: u, ...(medida ? { width: medida.w, height: medida.h } : null) }}>
     {tapa && <div ref={corte} className="pt-corte"><canvas ref={lienzo} aria-hidden="true" /></div>}
@@ -74,6 +75,6 @@ export default function Presentaciones({ e, cam, reloj, movil, salta, medida }: 
       {calle ? <div className="pt-corte-calle" data-letrero="titulo"><h2>{titulo}</h2><p>{linea}</p></div>
         : s === S.FLOOR_INTRO ? <div key={n} className="pt-corte-ficha" data-letrero="ficha" data-primero={!n || undefined}><small>Piso {n + 1} de {TOTAL_FLOORS}</small><h2>{nombre(FLOOR_NAMES_ES[n])}</h2><p>{DATO[n]}</p></div>
           : s === S.FLOOR_CLEAR ? <Limpio e={e} /> : <Jefe e={e} />}
-      <span className="pt-saltar" data-letrero="seguir" data-izq={tapa && !calle || undefined}>{tecla}<b>{s === S.BOSS_INTRO ? movil ? 'Toca para pelear' : 'Pelear' : movil ? 'Toca para seguir' : 'Seguir'}</b></span>
+      <span className="pt-saltar" data-letrero="seguir" data-izq={tapa && !calle || undefined}>{tecla}<b>{sales ? movil ? 'Toca para ver el ticket' : 'Ver el ticket' : s === S.BOSS_INTRO ? movil ? 'Toca para pelear' : 'Pelear' : movil ? 'Toca para seguir' : 'Seguir'}</b></span>
     </div></div>;
 }

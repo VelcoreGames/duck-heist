@@ -16,7 +16,8 @@ export default function Guardado() {
       <Arte de="chinche" ancho={amplio ? 30 : 24} alto={amplio ? 30 : 24} className="mn-chinche" />
       <h1>{atraco ? 'Dejaste un atraco a medias' : 'Dejaste un atraco sin fin a medias'}</h1>
       <dl>
-        {atraco ? <Dato nombre="Vas en el piso">{e.heistCheckpointFloor} de {TOTAL_FLOORS}<small>{nombre(FLOOR_NAMES_ES[e.heistCheckpointFloor - 1] ?? '')}</small></Dato>
+        {atraco && e.heistCheckpointFuga ? <Dato nombre="Vas en">La fuga<small>Con el Pan Dorado en la espalda</small></Dato>
+          : atraco ? <Dato nombre="Vas en el piso">{e.heistCheckpointFloor} de {TOTAL_FLOORS}<small>{nombre(FLOOR_NAMES_ES[e.heistCheckpointFloor - 1] ?? '')}</small></Dato>
           : <Dato nombre="Vas en la ronda">{numero(e.endlessCheckpointRound)}</Dato>}
         {dif && <Dato nombre="Dificultad">{DIFICULTAD_DE[dif]}</Dato>}
         {atraco && e.heistCheckpointSeed && <Dato nombre="Código">{e.heistCheckpointSeed}</Dato>}

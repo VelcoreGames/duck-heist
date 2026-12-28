@@ -18,6 +18,8 @@
 .pt-escudo{display:inline-flex;align-items:center;gap:4px;margin-left:5px}
 .pt-escudo b,.pt-modo b{font:400 25px/1 var(--letra);color:var(--crema);text-shadow:0 2px 0 var(--tinta),2px 0 0 var(--tinta),-2px 0 0 var(--tinta),0 -2px 0 var(--tinta)}
 .pt-sirenas{display:inline-flex;gap:3px;margin-left:8px}
+.pt-pan{display:block;width:100%;line-height:0;margin:2px 0 1px}
+.pt-pan canvas{image-rendering:pixelated}
 .pt-sirenas[data-cambia]{animation:pt-parpadea .5s steps(2) 4}
 @keyframes pt-parpadea{50%{opacity:.35}}
 .pt-modo{display:flex;align-items:center;gap:12px;height:32px;padding:0 12px 1px;background:var(--tinta)}
@@ -45,6 +47,9 @@
 .pt-barra small i{width:16px;height:10px;background:#5b2130;box-shadow:0 0 0 3px var(--tinta)}
 .pt-barra small i[data-entera]{background:var(--oro)}
 .pt-reloj{display:flex;align-items:center;gap:12px;max-width:100%;padding:5px 14px 7px;background:var(--papel);box-shadow:var(--orilla)}
+.pt-reloj[data-prisa]{background:var(--peligro);color:var(--crema)}
+.pt-reloj[data-prisa] .pt-llena{background:#7d1c30}
+.pt-reloj[data-prisa] .pt-llena i{background:var(--oro-luz)}
 .pt-reloj b{font:400 24px/1 var(--letra)}
 .pt-reloj .pt-llena{width:120px;background:#e4d2ab}
 .pt-reloj .pt-llena i{background:var(--peligro)}

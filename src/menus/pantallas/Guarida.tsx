@@ -50,7 +50,7 @@ export default function Guarida() {
     <Boton id="atraco" tipo="primario" principal className="mn-punto mn-planear" onClick={() => a.abrir('atraco')}
       style={{ ['--x' as string]: amplio ? 76 : 55, ['--y' as string]: amplio ? 288 : 151 }}>
       <span>{guardado ? 'Seguir el atraco' : 'Planear el atraco'}<Tecla t="Enter" control="A" /></span>
-      {guardado && <small>Piso {e.heistCheckpointFloor}{dif ? ` · ${nombre(DIFFICULTIES[dif].label)}` : ''}</small>}
+      {guardado && <small>{e.heistCheckpointFuga ? 'En la fuga' : `Piso ${e.heistCheckpointFloor}`}{dif ? ` · ${nombre(DIFFICULTIES[dif].label)}` : ''}</small>}
     </Boton>
     <div className="mn-esquina">
       <Monedas n={e.totalGoldenCrumbs} />

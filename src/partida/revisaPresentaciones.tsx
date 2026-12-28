@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { CANVAS_HEIGHT as H, CANVAS_WIDTH as W, GameState as S, HEIST_INTRO_FRAMES, RoomType } from '../game/constants';
 import { BOSSES, MINIBOSSES, SUBBOSSES, type BossDef } from '../game/bossExpansion';
-import { createEngine, currentRoomOf, enterRoom, getContentOf, makeBossEnemy, startGame, updateEngine } from '../game/engine';
+import { agarrarPan, createEngine, currentRoomOf, enterRoom, getContentOf, makeBossEnemy, salirALaCalle, startGame, updateEngine } from '../game/engine';
 import { renderWorld } from '../game/render';
 import type { Enemy, GameEngine } from '../game/types';
 import { acomodo } from '../menus/Menus';
@@ -80,11 +80,12 @@ const pon: Record<string, (e: GameEngine) => void> = {
   piso: e => { e.state = S.FLOOR_INTRO; e.floorIntroTimer = 110; },
   limpio: e => { e.state = S.FLOOR_CLEAR; e.floorClearTimer = 120; },
   jefe: e => { enterRoom(e, e.map.bossKey, null); },
+  calle: e => { e.map.floorIndex = 5; e.state = S.PLAYING; getContentOf(e).pan = { x: W / 2, y: H / 2, luz: 1 }; agarrarPan(e); salirALaCalle(e); },
 };
-const corre = (e: GameEngine, hasta: () => boolean, max = 400) => { let n = 0; while (!hasta() && n < max) { updateEngine(e); sigue(e); n++; } return n; };
+const corre = (e: GameEngine, hasta: () => boolean, max = 500) => { let n = 0; while (!hasta() && n < max) { updateEngine(e); sigue(e); n++; } return n; };
 
 export function revisaSaltos(prueba: Prueba) {
-  const TOPE: Record<string, number> = { atraco: 138, piso: 110, limpio: 65, jefe: 165 };
+  const TOPE: Record<string, number> = { atraco: 138, piso: 110, limpio: 65, jefe: 165, calle: 450 };
   for (const cual of Object.keys(pon)) {
     prueba(`presentación, ${cual}: no dura más que antes`, () => { const e = motor(); pon[cual](e); sigue(e); const s = e.state, n = corre(e, () => e.state !== s); return n > TOPE[cual] && `${n} cuadros y eran ${TOPE[cual]}`; });
     prueba(`presentación, ${cual}: se salta en menos de 10 cuadros y sigue lo mismo`, () => {
@@ -124,6 +125,9 @@ export const ESCENAS_P: EscenaP[] = [
   { nombre: 'piso limpio', tapa: true, pon: e => { e.map.floorIndex = 2; sigue(e); e.stats.breadStolen = 9999; e.stats.enemiesDefeated = 148; e.run.items = 12; pon.limpio(e); } },
   { nombre: 'piso limpio sin nada', tapa: true, pon: e => { sigue(e); pon.limpio(e); } },
   { nombre: 'último piso limpio', tapa: true, pon: e => { e.map.floorIndex = 5; sigue(e); e.stats.breadStolen = 320; e.stats.enemiesDefeated = 31; pon.limpio(e); } },
+  { nombre: 'sales a la calle con el pan entero', tapa: true, pon: e => pon.calle(e) },
+  { nombre: 'sales a la calle por un segundo y casi sin pan', tapa: true, pon: e => { pon.calle(e); Object.assign(e.fuga!, { tiempo: 60, trozos: 1 }); } },
+  { nombre: 'sales a la calle tarde', tapa: true, pon: e => { pon.calle(e); Object.assign(e.fuga!, { tiempo: 0, trozos: 3 }); } },
   { nombre: 'piso limpio retomado', tapa: true, pon: e => { e.state = S.PLAYING; e.map = { ...e.map, floorIndex: 3 }; e.stats.breadStolen = 1204; sigue(e); pon.limpio(e); } },
   { nombre: 'jefe', tapa: false, pon: e => deJefe(e, RoomType.BOSS, 'toaster_9000') },
   { nombre: 'jefe de nombre largo', tapa: false, pon: e => deJefe(e, RoomType.BOSS, largo(BOSSES)) },

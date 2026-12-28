@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { GameState } from '../../game/constants';
+import { selloPan } from '../../atraco/fuga';
 import { TOTAL_FLOORS } from '../../game/data';
 import type { GameEngine } from '../../game/types';
 import { useMenus } from '../contexto';
@@ -13,11 +14,13 @@ const ATRAPADO = ['en la entrada del banco', 'en las oficinas de seguridad', 'en
 function titular(e: GameEngine, gano: boolean) {
   if (e.gameMode === 'endless') return `Aguantaste ${cuenta(Math.max(1, e.endless.round), 'ronda', 'rondas')}`;
   if (gano) return e.gameMode === 'daily' ? 'Completaste el desafío de hoy' : '¡Te llevaste el Pan Dorado!';
+  if (e.fuga) return 'Te atraparon con el pan en las manos';
   return `Te atraparon ${ATRAPADO[Math.min(ATRAPADO.length, Math.max(1, e.run.floorReached)) - 1]}`;
 }
 function nota(e: GameEngine, gano: boolean) {
   if (e.gameMode === 'daily') return e.dailyResult?.newBest ? 'Es tu mejor marca de hoy.' : 'Puedes intentarlo otra vez hoy mismo.';
   if (e.gameMode === 'endless') return e.endlessRecords[e.difficulty].round <= e.endless.round ? 'Es lo más lejos que has llegado.' : 'Esta vez ganó el banco.';
+  if (!gano && e.fuga) return 'Las monedas que ganaste al levantarlo son tuyas.';
   return gano ? 'El banco se quedó sin pan.' : e.newRecord ? 'Es lo más lejos que has llegado.' : 'Lo que traías se quedó en el banco. Tus monedas no.';
 }
 
@@ -38,18 +41,19 @@ export default function Ticket() {
   return <div className="mn-capa mn-fin" data-capa tabIndex={-1}>
     <Escena de="guarida" escala={ex} /><div className="mn-velo" />
     <div className="mn-marco">
-      <section className="mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) > 6 || undefined}>
+      <section className="mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) + (gano && e.fuga ? 1 : 0) > 6 || undefined}>
         <header><h2>Banco del Pan</h2><p>Comprobante de atraco · {diario ? 'Desafío diario' : `${sinFin ? 'Sin fin, ' : ''}${sinFin ? DIFICULTAD_DE[e.difficulty].toLowerCase() : DIFICULTAD_DE[e.difficulty]}`}</p></header>
         {diario && d && <div className="mn-recibo-medalla"><i style={{ background: COLOR_MEDALLA[d.medal] }} /><span><b>{MEDALLA[d.medal]}</b>{cuenta(d.score, 'punto', 'puntos')}</span><span><b>{numero(e.dailyProfile.current.bestScore)}</b>Tu mejor marca</span></div>}
         <dl>{filas.map(([k, v]) => <Dato key={k} nombre={k}>{v}</Dato>)}</dl>
         {encargos.length > 0 && <dl className="es-encargos">{encargos.map(c => <Dato key={c.name} nombre={`Encargo: ${nombre(c.name).toLowerCase()}`}>+{numero(c.reward)}</Dato>)}</dl>}
         {d && d.reward > 0 && <dl className="es-encargos"><Dato nombre={`Premio de ${MEDALLA[e.dailyProfile.current.bestMedal].toLowerCase()}`}>+{numero(d.reward)}</Dato></dl>}
         <dl className="es-total"><Dato nombre="Monedas que te llevas">+{numero(monedas)}</Dato></dl>
+        {gano && e.fuga && <p className="mn-sello">{selloPan(e.fuga.trozos)}</p>}
         <footer>{amplio && <i aria-hidden="true" />}{!sinFin && !diario && <p>Código del atraco: <b>{r.seed}</b></p>}<p>No se aceptan devoluciones.</p></footer>
       </div></section>
       <div className="mn-final">
         <div className="mn-final-quien">
-          <span><Pollito aspecto={e.equippedSkin} ancho={amplio ? 190 : 108} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} />{gano && !diario && <Icono id="pan_dorado" ancho={amplio ? 84 : 48} />}</span>
+          <span><Pollito aspecto={e.equippedSkin} ancho={amplio ? 190 : 108} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} />{gano && !diario && <Icono id="el_pan_dorado" ancho={amplio ? 96 : 54} />}</span>
           <div><h1>{titular(e, gano)}</h1><p>{nota(e, gano)}</p></div>
         </div>
         {llevabas.length > 0 && <div className="mn-final-llevabas"><h3>Lo que llevabas</h3><ul>{ver.map((x, i) => <li key={i} className="mn-casilla"><Icono id={x.id} ancho={amplio ? 48 : 34} /></li>)}

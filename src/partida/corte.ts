@@ -8,6 +8,7 @@ import { ANCHO as MIDE, pintaPieza, type Pieza } from '../game/sala/pared';
 import { azar, letras, r, TINTA, type Pincel } from '../game/sala/pincel';
 import { kawaiiDuckColors } from '../game/sprites';
 import type { GameEngine } from '../game/types';
+import { pintaCalle } from '../atraco/pintaFuga';
 import { transcurrido } from './presenta';
 
 /** Ancho del banco, en puntos del dibujo. */
@@ -82,7 +83,7 @@ const entre = (v: number) => Math.max(0, Math.min(1, v)), suave = (v: number) =>
 
 /** Pinta el momento de ahora y devuelve dónde quedó el banco: izquierda, arriba, derecha y abajo, en puntos del lienzo. */
 export function dibujaCorte(c: Pincel, e: GameEngine, q: Encuadre, quieto: boolean): [number, number, number, number] {
-  const t = quieto ? 1e4 : transcurrido(e), f = quieto ? 0 : e.frame, n = e.map.floorIndex, enCalle = e.state === S.HEIST_INTRO, limpio = e.state === S.FLOOR_CLEAR;
+  const t = quieto ? 1e4 : transcurrido(e), f = quieto ? 0 : e.frame, n = e.map.floorIndex, sale = e.state === S.FLOOR_CLEAR && !!e.fuga?.fuera, enCalle = e.state === S.HEIST_INTRO || sale, limpio = e.state === S.FLOOR_CLEAR && !sale;
   const deCalle = Math.round(q.h * .78), dePiso = (p: number) => q.h / 2 - (BAJO + p * ALTO + ALTO / 2);
   // El elevador baja y la vista baja con él. Al primer piso se llega desde la calle.
   const baja = enCalle ? 0 : limpio ? 1 : suave(t / 42), desde = n ? dePiso(n - 1) : deCalle;
@@ -104,7 +105,8 @@ export function dibujaCorte(c: Pincel, e: GameEngine, q: Encuadre, quieto: boole
     const y = BAJO + 12 + Math.round((n - 1 + baja) * ALTO); c.save(); c.beginPath(); c.rect(CUBO, BAJO + 3, 40, ALTO * 6); c.clip();
     r(c, CUBO + 19, BAJO, 2, y - BAJO, '#a99ac4'); r(c, CUBO + 1, y, 38, 47, TINTA); r(c, CUBO + 3, y + 2, 34, 43, '#ffe2a0'); r(c, CUBO + 3, y + 2, 34, 3, '#fff6d8'); r(c, CUBO + 3, y + 41, 34, 4, '#c98f2e');
     pollo(CUBO + 5, y + 11, 'down', false); for (let g = 0; g < 5; g++) r(c, CUBO + 6 + g * 7, y + 34, 1, 8, '#a9791f'); r(c, CUBO + 3, y + 33, 34, 1, '#a9791f'); c.restore();
-  } else { const anda = entre(t / 92); pollo(Math.round(-34 + anda * (ANCHO / 2 + 20)), -28, anda < 1 ? 'right' : 'up', anda < 1); }
+  } else if (sale) pintaCalle(c, e, ANCHO, x, t, quieto, (px, py, pose, anda) => pollo(px, py, pose, anda));
+  else { const anda = entre(t / 92); pollo(Math.round(-34 + anda * (ANCHO / 2 + 20)), -28, anda < 1 ? 'right' : 'up', anda < 1); }
   c.restore();
   return [x, enCalle ? s - 104 : 0, x + ANCHO, q.h];
 }

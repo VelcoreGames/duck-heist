@@ -9,7 +9,7 @@ const RECETA: [string, string, string][] = [
   ['blessed_bread', 'Cúrate con pan', 'La comida te regresa corazones.'],
   ['broken_alarm', 'Cuida las sirenas', 'Cada una trae más guardias y más migajas.'],
   ['vault_map', 'Gánale al jefe', 'Cuida las escaleras de cada piso.'],
-  ['pan_dorado', 'Baja al siguiente piso', 'Son seis. En el último está el Pan Dorado.'],
+  ['el_pan_dorado', 'Baja al siguiente piso', 'Son seis. En el último está el Pan Dorado: levántalo y corre a la calle.'],
 ];
 const DEDOS: [string, string][] = [
   ['Moverte', 'Desliza el pulgar izquierdo.'], ['Disparar', 'Mantén el botón rosa: apunta solo. Arrástralo para apuntar tú.'], ['Esquivar', 'Pasa entre las balas. Tarda un poco en recargar.'],

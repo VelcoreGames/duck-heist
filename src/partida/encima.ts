@@ -2,12 +2,13 @@
 // avisan de los enemigos que quedaron fuera de la vista. Los textos de la partida son HTML (Hud.tsx).
 import type { GameEngine } from '../game/types';
 import { DOOR_TILE, GameState, TILE_SIZE } from '../game/constants';
+import { SALIDA } from '../atraco/fuga';
 import { pintaRadio } from '../atraco/pintaAlerta';
 import { aMundo, aPantalla, type Camara } from './camara';
 
 export interface Zona { x: number; y: number; w: number; h: number }
 /** `x, y` en pixeles de pantalla; `a` hacia dónde señala; `urge`: ese enemigo está por atacar. */
-export interface Flecha { id: number; x: number; y: number; a: number; urge: boolean; /** Es la paloma y está llamando por radio. */ radio: boolean }
+export interface Flecha { id: number; x: number; y: number; a: number; urge: boolean; /** Es la paloma y está llamando por radio. */ radio: boolean; /** Es la puerta por donde se sale con el pan. */ salida: boolean }
 
 /** Botones del celular, en pixeles de pantalla: tapan lo que tienen debajo. Los apunta TouchControls. */
 export const botones: { zonas: Zona[] } = { zonas: [] };
@@ -18,8 +19,9 @@ export function flechas(c: Camara, e: GameEngine, tapan: Zona[]): Flecha[] {
   const lista: Flecha[] = [], mx = c.ancho / 2, my = c.alto / 2, m = 22;
   const sala = e.contents.get(e.currentKey), r = sala?.refuerzos, t = r && !r.hechos && r.puerta ? DOOR_TILE[r.puerta] : null;
   // La puerta por donde vienen los refuerzos se señala igual que un guardia por atacar.
-  const que = (sala?.enemies ?? []).filter(q => q.hp > 0).map(q => ({ id: q.id, x: q.x + q.size / 2, y: q.y + q.size / 2, urge: q.telegraph > .62 || q.chargeTimer > 0 || !!q.radio, radio: !!q.radio }));
-  if (t) que.push({ id: -1, x: t.x * TILE_SIZE + 16, y: t.y * TILE_SIZE + 16, urge: true, radio: false });
+  const que = (sala?.enemies ?? []).filter(q => q.hp > 0).map(q => ({ id: q.id, x: q.x + q.size / 2, y: q.y + q.size / 2, urge: q.telegraph > .62 || q.chargeTimer > 0 || !!q.radio, radio: !!q.radio, salida: false }));
+  if (t) que.push({ id: -1, x: t.x * TILE_SIZE + 16, y: t.y * TILE_SIZE + 16, urge: true, radio: false, salida: false });
+  if (e.fuga && !e.fuga.fuera) que.push({ id: -2, x: SALIDA.x, y: SALIDA.y, urge: false, radio: false, salida: true });
   for (const q of que) {
     const p = aPantalla(c, q.x, q.y);
     if (p.x >= 0 && p.y >= 0 && p.x <= c.ancho && p.y <= c.alto && !tapan.some(z => dentro(p.x, p.y, z))) continue;
@@ -27,7 +29,7 @@ export function flechas(c: Camara, e: GameEngine, tapan: Zona[]): Flecha[] {
     const dx = p.x - mx, dy = p.y - my; let t = Math.min(1, (mx - m) / Math.max(.01, Math.abs(dx)), (my - m) / Math.max(.01, Math.abs(dy)));
     while (t > .1 && tapan.some(z => dentro(mx + dx * t, my + dy * t, z, 14))) t -= .02;
     const x = mx + dx * t, y = my + dy * t;
-    lista.push({ id: q.id, x, y, a: Math.atan2(p.y - y, p.x - x), urge: q.urge, radio: q.radio });
+    lista.push({ id: q.id, x, y, a: Math.atan2(p.y - y, p.x - x), urge: q.urge, radio: q.radio, salida: q.salida });
   }
   return lista;
 }
@@ -60,9 +62,9 @@ export function dibujaEncima(e: GameEngine, c: Camara, quieto: boolean) {
   ctx.globalAlpha = 1;
   if (p.flash > 6 && p.hp > 0) letrero(ctx, '¡Ay!', p.x + 7, p.y - 12, 14, '#ff8f86');
   if (e.state === GameState.PLAYING && c.movil) for (const f of flechas(c, e, botones.zonas)) {
-    const q = aMundo(c, f.x, f.y), s = (f.urge ? 1.55 : 1) * c.base / c.z * 1.5; if (f.urge && !quieto && Math.floor(e.frame / 8) % 2) ctx.globalAlpha = .55;
+    const q = aMundo(c, f.x, f.y), s = (f.salida ? 1.9 : f.urge ? 1.55 : 1) * c.base / c.z * 1.5; if (f.urge && !quieto && Math.floor(e.frame / 8) % 2) ctx.globalAlpha = .55;
     ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(f.a); ctx.scale(s, s);
-    for (const [k, col] of [[1, TINTA], [.66, f.urge ? '#ffc23a' : '#ff5a5f']] as const) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(9 * k, 0); ctx.lineTo(-6 * k, -8 * k); ctx.lineTo(-6 * k, 8 * k); ctx.fill(); }
+    for (const [k, col] of [[1, TINTA], [.66, f.urge || f.salida ? '#ffc23a' : '#ff5a5f']] as const) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(9 * k, 0); ctx.lineTo(-6 * k, -8 * k); ctx.lineTo(-6 * k, 8 * k); ctx.fill(); }
     ctx.restore(); ctx.globalAlpha = 1;
     if (f.radio) { ctx.save(); ctx.translate(q.x - Math.cos(f.a) * 15 * s, q.y - Math.sin(f.a) * 15 * s); ctx.scale(s * 1.25, s * 1.25); pintaRadio(ctx, -3, -4, quieto ? 0 : e.frame); ctx.restore(); }
   }

@@ -34,6 +34,8 @@ export interface MapRoom {
   layout: number[][];
   distance: number;   // distancia BFS desde el inicio
   floorIndex?:number;
+  /** Solo en la fuga: a qué piso del banco pertenece esta sala. */
+  piso?:number;
   revealed?:boolean;
   modifier?:'blackout'|'alarm'|'waxed'|'cameras'|'openVault';
   template?:string;

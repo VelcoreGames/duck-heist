@@ -3,7 +3,7 @@
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { CANVAS_WIDTH as W, CANVAS_HEIGHT as H, DIR_VECTORS, DOOR_TILE, GameState, RoomType, TILE_SIZE } from '../game/constants';
-import { createEngine, startGame, updateEngine, getContentOf, currentRoomOf, cycleWeapon, enterRoom, type GameEngine } from '../game/engine';
+import { agarrarPan, createEngine, startGame, updateEngine, getContentOf, currentRoomOf, cycleWeapon, enterRoom, type GameEngine } from '../game/engine';
 import { ACTIVE_ITEMS, ITEMS, WEAPONS } from '../game/data';
 import { BOSSES } from '../game/bossExpansion';
 import { EVENTS } from '../game/events';
@@ -284,11 +284,16 @@ const ESCENAS: Escena[] = [
   { nombre: 'cofre', pon: e => { limpia(e); getContentOf(e).chest = { x: 100, y: 100, opened: false }; junta(e, 118, 108); } },
   { nombre: 'puerta con llave', pon: e => { limpia(e); const r = currentRoomOf(e), d = r.doors[0], v = DIR_VECTORS[d], t = DOOR_TILE[d]; const s = e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`)!; s.type = RoomType.GUN_VAN; s.keyUnlocked = false; e.player.bankKeys = 1; junta(e, t.x * 32 + 9 - v.x * 36, t.y * 32 + 8 - v.y * 36); } },
   { nombre: 'escalera', pon: e => { limpia(e); getContentOf(e).stairs = { x: W / 2 - 16, y: H - 83, unlocked: true, glow: 1 }; junta(e, W / 2 + 20, H - 78); } },
+  { nombre: 'el Pan Dorado en su pedestal', pon: e => { limpia(e); getContentOf(e).pan = { x: W / 2, y: H / 2 - 40, luz: 1 }; junta(e, W / 2 - 7, H / 2 - 4); } },
+  { nombre: 'la fuga', pelea: true, pon: e => enFuga(e, 90 * 60, 5) },
+  { nombre: 'la fuga con las últimas migajas y los últimos segundos', pelea: true, pon: e => { enFuga(e, 9 * 60, 1); e.player.maxHp = 20; e.player.hp = 1; } },
+  { nombre: 'la fuga cuando ya vienen por ti', pelea: true, pon: e => { enFuga(e, -200, 0); e.player.maxHp = e.player.hp = 20; e.player.shield = 6; } },
   { nombre: 'elección', pon: e => { limpia(e); const c = getContentOf(e); c.choices = [0, 1, 2].map(i => ({ x: W / 2 - 108 + 96 * i, y: H / 2 - 14, itemId: [larga(ARMAS, WEAPONS), larga(OBJETOS, ITEMS), 'pan_dorado'][i], isWeapon: i === 0, isFood: i === 2, taken: false, bossLoot: true })) as typeof c.choices; junta(e, W / 2 - 7, H / 2 + 14); } },
   { nombre: 'objeto nuevo', pon: e => { limpia(e); const it = ITEMS[larga(OBJETOS, ITEMS)]; e.pickupCard = { name: it.name, desc: it.description, itemId: it.id, isWeapon: false, rarity: 4, timer: 80, first: true } as GameEngine['pickupCard']; } },
   { nombre: 'aviso, combinación y pista a la vez', pon: e => { limpia(e); e.toast = 'CERRADURA MAESTRA ABIERTA · -2 LLAVES'; e.toastTimer = 60; e.synergyNotice = { name: 'PANADERÍA DE GUERRA', description: '', timer: 60 }; e.tutorialRun = true; e.tutorialHint = { kind: 'wheel', timer: 100 }; e.roomLabelTimer = 60; currentRoomOf(e).type = RoomType.GUN_VAN; } },
   { nombre: 'mantener R', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.restartHold = 30; } },
 ];
+function enFuga(e: GameEngine, tiempo: number, trozos: number) { e.map.floorIndex = 5; getContentOf(e).pan = { x: W / 2, y: H / 2, luz: 1 }; agarrarPan(e); e.transition.active = false; Object.assign(e.fuga!, { tiempo, trozos }); getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.toastTimer = 0; }
 function diario(e: GameEngine) { e.gameMode = 'daily'; Object.assign(e.daily, { score: 15980 }); }
 function sinFin(e: GameEngine) { e.gameMode = 'endless'; Object.assign(e.endless, { round: 107, pressure: 78, roundActive: true, threatRank: 'VETERANO', milestone: null }); currentRoomOf(e).cleared = false; e.alert = 60; }
 
@@ -336,7 +341,7 @@ async function pantalla(inf: Informe) {
         const chicas = [...hud.querySelectorAll<HTMLElement>('*')].filter(x => [...x.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()) && x.getClientRects().length && parseFloat(getComputedStyle(x).fontSize) * u < minimo - .1);
         anota('letra', chicas.map(x => `${x.textContent!.trim().slice(0, 24)} (${(parseFloat(getComputedStyle(x).fontSize) * u).toFixed(1)} px)`));
         if (movil) anota('botones', [...hud.querySelectorAll<HTMLElement>('button')].map(x => [x, x.getBoundingClientRect()] as const).filter(([, r]) => r.width && (r.width < 43.5 || r.height < 43.5)).map(([x, r]) => `${x.getAttribute('aria-label') ?? x.textContent} (${Math.round(r.width)}×${Math.round(r.height)})`));
-        if (esc.pelea) anota('en pelea, lo mínimo', [...hud.querySelectorAll<HTMLElement>('[data-pieza=mapa],[data-pieza=cuentas]')].map(x => `sale ${de(x)}`));
+        if (esc.pelea) anota('en pelea, lo mínimo', [...hud.querySelectorAll<HTMLElement>(/fuga/.test(esc.nombre) ? '[data-pieza=mapa] button,[data-pieza=mapa][data-tapa]' : '[data-pieza=mapa],[data-pieza=cuentas]')].map(x => `sale ${de(x)}`));
         else if (!movil && !esc.nombre.includes('sin fin')) anota('con la sala limpia', hud.querySelector('[data-pieza=mapa]') && hud.querySelector('[data-pieza=cuentas]') ? [] : ['faltan mapa o migajas']);
         if (movil && carta && hud.querySelector('[data-pieza=mapa]')) anota('mapa y tarjeta', ['salen a la vez']);
         const texto = hud.innerText, grito = texto.match(/\p{Lu}{4,}/u)?.[0], vieja = texto.match(RETIRADAS)?.[0] ?? texto.match(/\b(migas|llave bancaria|minijefe|subjefe|enrage|HP)\b/)?.[0];

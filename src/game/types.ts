@@ -3,6 +3,7 @@ import type { WeaponDef, EnemyBehavior } from './data';
 import { GameState, RoomType, type Dir } from './constants';
 import type { GameMap, MapRoom } from './mapgen';
 import type { CollectionCategory } from './catalog';
+import type { Fuga } from '../atraco/fuga';
 
 export type DuckDir = 'up' | 'down' | 'left' | 'right';
 
@@ -200,6 +201,8 @@ export interface RoomContent {
   pedestal?: Pedestal;
   /** escalera hacia el próximo piso (sólo tras matar al jefe) */
   stairs?: { x: number; y: number; unlocked: boolean; glow: number };
+  /** El Pan Dorado en su pedestal, en la sala del último jefe. `x, y` es el centro del pan. */
+  pan?: { x: number; y: number; luz: number };
   doorAnim: Record<string, number>;
   /** Estado de cerraduras especiales visto desde cada puerta de la sala actual. */
   keyDoorLocks?:Record<string,boolean>;
@@ -567,6 +570,10 @@ export interface GameEngine {
   endlessCheckpointRound:number;
   endlessCheckpointDifficulty:DifficultyMode|null;
   heistCheckpointFloor:number;
+  /** El atraco guardado se quedó a media fuga. */
+  heistCheckpointFuga:boolean;
+  /** La carrera a la calle con el Pan Dorado (src/atraco/fuga.ts). Se queda puesta para el ticket. */
+  fuga:Fuga|null;
   heistCheckpointDifficulty:DifficultyMode|null;
   heistCheckpointSeed:string;
   endlessResumeIndex:number;

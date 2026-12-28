@@ -4,9 +4,10 @@ import type { Informe, Prueba } from './pruebas';
 import { revisaAlerta } from './revisaAlerta';
 import { revisaArmas } from './revisaArmas';
 import { revisaCombos } from './revisaCombos';
+import { revisaFuga } from './revisaFuga';
 import { revisaGuardias } from './revisaGuardias';
 
-const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas, combos: revisaCombos, alerta: revisaAlerta, guardias: revisaGuardias };
+const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas, combos: revisaCombos, alerta: revisaAlerta, guardias: revisaGuardias, fuga: revisaFuga };
 async function revisar(): Promise<Informe> {
   const inf: Informe = { passed: 0, failures: [] }, parte = new URLSearchParams(location.search).get('parte');
   const prueba: Prueba = (nombre, f) => {

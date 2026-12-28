@@ -10,6 +10,7 @@ import { visibleRoomKeys } from '../game/floorMap';
 import { FLOOR_NAMES_ES } from '../game/i18n';
 import { specialRoomLocked } from '../game/keyAccess';
 import { drawHeart } from '../game/sprites';
+import { pintaTrozos } from '../atraco/pintaFuga';
 import type { GameEngine } from '../game/types';
 import { acomodo } from '../menus/Menus';
 import { Arte, Icono, Lienzo, Moneda, Pollito } from '../menus/dibujos';
@@ -33,6 +34,9 @@ const Escudo = ({ ancho }: { ancho: number }) => <Lienzo w={12} h={13} ancho={an
   r(0, 1, 12, 7, '#3a1d1a'); r(1, 8, 10, 2, '#3a1d1a'); r(2, 10, 8, 1, '#3a1d1a'); r(4, 11, 4, 1, '#3a1d1a'); r(1, 2, 10, 6, '#3f8fd0'); r(2, 8, 8, 1, '#3f8fd0'); r(4, 9, 4, 1, '#3f8fd0'); r(1, 2, 5, 5, '#8fd0f4');
 }} />;
 const Escalera = ({ ancho }: { ancho: number }) => <Lienzo w={12} ancho={ancho} clave="escalera" pinta={c => { c.fillStyle = '#3a1d1a'; for (let i = 0; i < 4; i++) c.fillRect(i * 3, 1 + i * 3, 12 - i * 3, 2); }} />;
+
+/** El pan en cinco trozos: uno menos por cada golpe. */
+const Trozos = memo(function Trozos({ n, ancho }: { n: number; ancho: number }) { return <Lienzo w={49} h={7} ancho={ancho} clave={'pan' + n} pinta={c => pintaTrozos(c, n)} />; });
 
 const Ojo = ({ ancho }: { ancho: number }) => <Lienzo w={9} ancho={ancho} clave="jefe" pinta={c => { c.fillStyle = '#fff3d8'; c.fillRect(3, 0, 3, 5); c.fillRect(3, 6, 3, 3); }} />;
 
@@ -135,6 +139,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca }: Props) {
       <div className="pt-vida" data-pieza="vida" role="img" aria-label={`Vida: ${f.vida} de ${f.maxima}${f.escudo ? `. Escudo: ${f.escudo}` : ''}`} data-poca={f.poca || undefined}>
         {Array.from({ length: f.maxima }, (_, i) => <Corazon key={i} ancho={C} v={f.vida >= i + 1 ? 1 : f.vida > i ? .5 : 0} />)}
         {f.escudo > 0 && <span className="pt-escudo"><Escudo ancho={C * .88} />{f.escudo > 1 && <b>{f.escudo}</b>}</span>}
+        {f.fuga && <span className="pt-pan" role="img" aria-label={`Pan Dorado: ${f.fuga.trozos} de 5 trozos`}><Trozos n={f.fuga.trozos} ancho={amplio ? 147 : 98} /></span>}
         {f.sirenas !== null && <span className="pt-sirenas" role="img" aria-label={`Alerta: ${cuenta(f.sirenas, 'sirena', 'sirenas')} de 5`} data-cambia={f.cambioAlerta ? '' : undefined}>
           {[0, 1, 2, 3, 4].map(i => <Arte key={i} de={i < f.sirenas! ? 'sirena' : 'sirena-apagada'} ancho={amplio ? 25 : 20} alto={amplio ? 20 : 16} />)}</span>}</div>
       {f.modo && ('ronda' in f.modo
@@ -146,7 +151,8 @@ export default function Hud({ e, cam, reloj, movil, medida, toca }: Props) {
     <div className="pt-centro">
       {f.jefes.map(j => <div key={j.id} className="pt-barra" data-pieza={'jefe ' + j.id}><span data-vivo={'jefe' + j.id}><u /><i />{Array.from({ length: j.fases - 1 }, (_, i) => <s key={i} style={{ left: `${(i + 1) / j.fases * 100}%` }} />)}<b>{j.nombre}</b></span>
         {j.piezas.length > 0 && <small role="img" aria-label={`Le quedan ${j.piezas.filter(Boolean).length} piezas`}>{j.piezas.map((v, i) => <i key={i} data-entera={v || undefined} />)}</small>}</div>)}
-      {f.reloj && <div className="pt-reloj" data-pieza="reloj"><b>{f.reloj.texto}</b>{f.reloj.corre && <><span className="pt-llena" data-vivo="tiempo"><i /></span><em data-vivo="segundos" /></>}</div>}
+      {f.reloj && <div className="pt-reloj" data-pieza="reloj" data-prisa={f.reloj.prisa || undefined}><b>{f.reloj.texto}</b>{f.reloj.corre && <><span className="pt-llena" data-vivo="tiempo"><i /></span><em data-vivo="segundos" /></>}</div>}
+      {f.fuga && !(movil && f.cerca) && <div className="pt-letrero es-fuga" data-pieza="faltan">{f.fuga.faltan}</div>}
       {f.letrero && <div className="pt-letrero" data-pieza="letrero">{f.letrero}</div>}
       {f.cambioAlerta && <div key={f.cambioAlerta.nivel + (f.cambioAlerta.sube ? 's' : 'b')} className="pt-cambio" data-pieza="alerta" data-baja={f.cambioAlerta.sube ? undefined : ''} role="status">
         <Arte de={f.cambioAlerta.nivel ? 'sirena' : 'sirena-apagada'} ancho={amplio ? 40 : 30} alto={amplio ? 32 : 24} /><div><b>{f.cambioAlerta.nombre}</b><span>{f.cambioAlerta.cambia}</span>{f.cambioAlerta.explica && <span>{f.cambioAlerta.explica}</span>}</div></div>}
@@ -154,8 +160,9 @@ export default function Hud({ e, cam, reloj, movil, medida, toca }: Props) {
 
     <div className="pt-calma">
       {movil && <button type="button" className="pt-pausa" data-pieza="pausa" data-tapa aria-label="Pausa" onPointerDown={ev => { ev.stopPropagation(); toca('pause'); }}><i /><i /></button>}
-      {f.mapa && (movil ? <button type="button" className="pt-mapa" data-pieza="mapa" data-tapa aria-label="Ver el mapa" onPointerDown={ev => { ev.stopPropagation(); toca('map'); }}><Mapita e={e} w={amplio ? 230 : 170} h={amplio ? 170 : 118} /></button>
-        : <div className="pt-mapa" data-pieza="mapa"><Mapita e={e} w={amplio ? 230 : 170} h={amplio ? 170 : 118} /></div>)}
+      {/* En la fuga el mapa es una tira de cinco salas: solo se mira, no se toca. */}
+      {f.mapa && (movil && !f.fuga ? <button type="button" className="pt-mapa" data-pieza="mapa" data-tapa aria-label="Ver el mapa" onPointerDown={ev => { ev.stopPropagation(); toca('map'); }}><Mapita e={e} w={amplio ? 230 : 170} h={amplio ? 170 : 118} /></button>
+        : <div className="pt-mapa" data-pieza="mapa"><Mapita e={e} w={amplio ? 230 : f.fuga ? 126 : 170} h={amplio ? 170 : 118} /></div>)}
       {(f.migajas !== null || f.monedas !== null || f.llaves) ? <div className="pt-cuentas" data-pieza="cuentas">
         {f.migajas !== null && <span aria-label={cuenta(f.migajas, 'migaja', 'migajas')}><Migaja ancho={amplio ? 30 : 23} />{numero(f.migajas)}</span>}
         {!!f.llaves && <span aria-label={cuenta(f.llaves, 'llave', 'llaves')}><Llave ancho={amplio ? 26 : 20} />{f.llaves}</span>}

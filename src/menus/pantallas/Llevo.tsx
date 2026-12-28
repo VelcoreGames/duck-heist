@@ -1,3 +1,4 @@
+import { dichoPisos } from '../../atraco/fuga';
 import { useState } from 'react';
 import { conSirenas, NIVELES, sirenas } from '../../atraco/alerta';
 import { ACTIVE_ITEMS, ITEMS } from '../../game/data';
@@ -11,7 +12,7 @@ import { DIFICULTAD_DE } from '../textos';
 
 /** "Piso 3 · Almacén de pan" o "Ronda 12". */
 export const dondeVas = (e: GameEngine) => e.gameMode === 'endless' ? `Ronda ${numero(Math.max(1, e.endless.round))}`
-  : `Piso ${e.map.floorIndex + 1} · ${nombre(FLOOR_NAMES_ES[e.map.floorIndex] ?? '')}`;
+  : e.fuga ? `La fuga · ${dichoPisos(e.map.floorIndex)}` : `Piso ${e.map.floorIndex + 1} · ${nombre(FLOOR_NAMES_ES[e.map.floorIndex] ?? '')}`;
 /** La línea de presión del atraco sin fin. */
 export const presion = (e: GameEngine) => `Alerta ${numero(e.endless.alert)}, presión ${numero(e.endless.pressure)}%.`;
 const modo = (e: GameEngine) => e.gameMode === 'daily' ? 'Desafío diario.' : e.gameMode === 'endless' ? `Sin fin, ${DIFICULTAD_DE[e.difficulty].toLowerCase()}. ${presion(e)}`

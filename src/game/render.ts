@@ -1,6 +1,8 @@
 // Renderizador en dos capas:
 //  · MUNDO  → coordenadas lógicas clásicas con backing store 4x para microdetalle
 //  · UI     → presentaciones de piso y jefe. La pantalla de juego es HTML (src/partida/Hud.tsx)
+import { tapiada } from '../atraco/fuga';
+import { pintaAlarma, pintaEspalda, pintaPanGrande, pintaResplandor, pintaRojo, pintaSalida } from '../atraco/pintaFuga';
 import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, GameState, RoomType, DIR_VECTORS, DOOR_TILE, OBSTACLE_BASE } from './constants';
 import {
   drawDuck, drawSecurityPigeon, drawGuardGoose, drawToasterTurret,
@@ -409,6 +411,8 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   ctx.translate(engine.shakeX, engine.shakeY);
 
   drawEscenario(ctx,engine,room,content,piso,fa);
+  const enFuga=!!engine.fuga&&room.piso!==undefined;
+  if(enFuga)pintaRojo(ctx);
   if(room.modifier==='blackout') {
     ctx.fillStyle='rgba(2,10,18,.48)';ctx.fillRect(32,32,CANVAS_WIDTH-64,CANVAS_HEIGHT-64);
   }
@@ -515,6 +519,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
 
   // luces doradas de la escalera
   if (content.stairs) drawStairs(ctx, content.stairs, f);
+  if (enFuga) pintaSalida(ctx, fa);
 
   // puertas
   for (const d of room.doors) {
@@ -523,10 +528,10 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     if(target?.type===RoomType.SECRET && !target.revealed) {
       const t=DOOR_TILE[d];pintaGrieta(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE);continue;
     }
-    const style = target?.type === RoomType.ITEM ? 'gold'
+    const style = target?.type === RoomType.ITEM || enFuga && d==='E' ? 'gold'
       : target?.type === RoomType.BOSS ? 'boss' : target?.type===RoomType.SHOP?'green'
       :target?.type===RoomType.GUN_VAN||target?.type===RoomType.MINIBOSS?'orange':target?.type===RoomType.CHOICE||target?.type===RoomType.TREASURE||target?.type===RoomType.SECRET?'purple':'silver';
-    const t=DOOR_TILE[d],accessLocked=!!target&&specialRoomLocked(target);
+    const t=DOOR_TILE[d],accessLocked=target?specialRoomLocked(target):tapiada(engine,room,d);
     const doorLocked=!room.cleared||accessLocked;
     drawDoorThresholdAccent(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,style,!doorLocked,f);
     drawKawaiiDoor(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,style,doorLocked,content.doorAnim[d]??0,f,piso);
@@ -561,6 +566,11 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
 
   if (content.chest) drawChest(ctx, content.chest.x, content.chest.y, content.chest.opened, f);
+  if (content.pan) {
+    pintaResplandor(ctx,content.pan.x,content.pan.y,content.pan.luz,fa);
+    drawPedestal(ctx,content.pan.x-12,content.pan.y+9,fa,true);
+    pintaPanGrande(ctx,content.pan.x,content.pan.y,fa);
+  }
   if (content.pedestal) drawPedestalFull(ctx, content.pedestal, f, engine);
   for(const ped of content.choices ?? []) if(!ped.taken) drawPedestalFull(ctx,ped,f,engine);
   if(content.event) {
@@ -911,7 +921,9 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       ctx.globalAlpha=.12;ctx.fillStyle='#d9f2df';ctx.beginPath();ctx.ellipse(p.x+7-p.dashDir.x*5,p.y+10-p.dashDir.y*5,10,5,Math.atan2(p.dashDir.y,p.dashDir.x),0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
+    if(engine.fuga)pintaEspalda(ctx,p,false,engine.fuga.trozos);
     drawArmedPlayer(ctx,p,activeWeapon(p),engine.equippedSkin,aimDir,f);
+    if(engine.fuga)pintaEspalda(ctx,p,true,engine.fuga.trozos);
     if(p.iFrames>0&&p.dashTimer<=0&&Math.floor(f*.35)%2===0){
       ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#fff4d8';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(p.x+7,p.y+9,11*PLAYER_ART_SCALE,12*PLAYER_ART_SCALE,0,0,Math.PI*2);ctx.stroke();ctx.restore();
     }
@@ -935,6 +947,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   drawForegroundProps(ctx,engine,room,content,fa);
 
   for (const pt of engine.particles) drawParticle(ctx, pt.x, pt.y, pt.type, pt.life, pt.color);
+  if(enFuga)pintaAlarma(ctx,fa);
 
   ctx.restore();
 

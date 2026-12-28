@@ -59,7 +59,7 @@ export function sobornar(e: GameEngine, aLaMano = false): boolean {
 // ---- Al entrar a una sala
 export const NO_SE_DAN_CUENTA = 60;
 const PELEA = new Set([RoomType.COMBAT, RoomType.CHALLENGE]);
-type Pon = (tipo: string, x: number, y: number) => void;
+export type Pon = (tipo: string, x: number, y: number) => void;
 /** Lo que la alerta le hace a la sala en la que acabas de entrar. */
 export function alEntrar(e: GameEngine, r: MapRoom, c: RoomContent, primera: boolean, pon: Pon) {
   if (!conSirenas(e)) return;
@@ -75,7 +75,7 @@ const COMUNES = ['policia_pato', 'policia_rapido', 'policia_escopeta'], ESPECIAL
 const de = (lista: string[], e: GameEngine, n: number) => lista[(e.frame + n) % lista.length];
 
 /** Las baldosas libres más cercanas a un punto a las que se llega caminando, lejos de encima de ti. */
-function cerca(e: GameEngine, r: MapRoom, a: { x: number; y: number }, n: number) {
+export function cerca(e: GameEngine, r: MapRoom, a: { x: number; y: number }, n: number) {
   const px = Math.floor((e.player.x + 7) / TILE_SIZE), py = Math.floor((e.player.y + 8) / TILE_SIZE), va = new Set<string>(), libres: { x: number; y: number }[] = [], cola = [[px, py], [px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]];
   while (cola.length) { const [x, y] = cola.shift()!, k = `${x},${y}`; if (r.layout[y]?.[x] !== TILE_FLOOR || va.has(k)) continue; va.add(k); libres.push({ x, y }); cola.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
   const d = (t: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(t.x - q.x, t.y - q.y), lejos = libres.filter(t => d(t, { x: px, y: py }) >= 3.2);

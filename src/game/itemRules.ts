@@ -149,5 +149,5 @@ export const FOODS: Record<string,{name:string;heal:number;rarity:number;descrip
   baguette:{name:'BAGUETTE',description:'Recupera 2 corazones.',heal:2,rarity:1,flavor:'Esta no explota.'},
   croissant:{name:'CUERNITO',description:'Recupera 1 vida; +25% velocidad durante 6 s.',heal:1,rarity:1,flavor:'Hojaldre a la fuga.'},
   torta:{name:'PASTEL GIGANTE',description:'Recupera 3 de vida.',heal:3,rarity:2,flavor:'Feliz cumpleaños, prófugo.'},
-  pan_dorado:{name:'PAN DORADO',description:'Recupera todos los corazones.',heal:99,rarity:4,flavor:'La salud no tiene precio.'},
+  pan_dorado:{name:'PAN DE FIESTA',description:'Recupera todos los corazones.',heal:99,rarity:4,flavor:'La salud no tiene precio.'},
 };
