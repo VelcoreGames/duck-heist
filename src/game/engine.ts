@@ -1490,13 +1490,14 @@ export function resumeEndlessGame(engine:GameEngine):boolean {
     engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(cp.difficulty));
     activeDifficulty=engine.difficulty;
     engine.gameMode='endless';engine.pendingMode='endless';engine.fuga=null;engine.letreroAlerta=null;
-    engine.player=cp.player;engine.player.quien=engine.endlessCheckpointQuien=quienEs(cp.player);
+    const quien=quienEs(cp.player);
+    engine.player=cp.player;engine.player.quien=engine.endlessCheckpointQuien=quien;engine.player.tupper=quien==='tupper'?sanaTupper(cp.player.tupper):[];
     // Checkpoints can travel between PCs with different aspect ratios.
     // Clamp the saved position into the current responsive arena before resuming.
     engine.player.x=clamp(Number(engine.player.x)||CANVAS_WIDTH/2-8,TILE_SIZE+4,CANVAS_WIDTH-TILE_SIZE-20);
     engine.player.y=clamp(Number(engine.player.y)||CANVAS_HEIGHT/2-8,TILE_SIZE+4,CANVAS_HEIGHT-TILE_SIZE-22);
     engine.endless={...emptyEndlessState(),...cp.endless,roundActive:false,pendingEnemies:[],spawnCooldown:0,pressure:0};
-    const freshRun=newRunStats(),savedRun=cp.run??{};
+    const freshRun=newRunStats(undefined,compa(quien).arma),savedRun=cp.run??{};
     engine.run={...freshRun,...savedRun,weaponIds:Array.isArray(savedRun.weaponIds)?savedRun.weaponIds:freshRun.weaponIds,
       itemIds:Array.isArray(savedRun.itemIds)?savedRun.itemIds:[],weaponStats:savedRun.weaponStats&&typeof savedRun.weaponStats==='object'?savedRun.weaponStats:{}};
     engine.stats=cp.stats??{breadStolen:0,enemiesDefeated:0,roomsCleared:0,goldenCrumbs:0,floorsCleared:0};
@@ -1507,7 +1508,7 @@ export function resumeEndlessGame(engine:GameEngine):boolean {
     const room=engine.map.rooms.get(engine.currentKey)!;
     engine.contents.set(engine.currentKey,{enemies:[],pickups:[],items:[],puddles:[],doorAnim:{},lockFlash:0,combatTimer:0,ambient:0,magnet:0});
     room.generated=true;room.visited=true;room.cleared=true;
-    engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];engine.grenades=[];engine.remoteBomb=null;engine.decoy=null;
+    engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];engine.grenades=[];engine.remoteBomb=null;engine.decoy=null;engine.drone=null;engine.interferencia=0;
     engine.swap=null;engine.activeSwap=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
     engine.endlessCheckpointRound=engine.endless.round;engine.endlessCheckpointDifficulty=engine.difficulty;
     engine.roomLabel='ATRACO SIN FIN · CONTINUADO';engine.roomLabelTimer=0;

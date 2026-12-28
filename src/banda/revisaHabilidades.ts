@@ -2,7 +2,7 @@
 import { motorDe, guardia, conGuardado, corre, vida } from '../atraco/pruebas';
 import { ACTIVE_ITEMS } from '../game/data';
 import { ACTIVE_RULES } from '../game/itemRules';
-import { bossPartsFor, confirmActiveSwap, damagePlayer, enterRoom, getContentOf, handleActiveItem, handleDash, makeEndlessRewards, restartCurrentMode, resumeHeistGame, rollItem, saveHeistCheckpoint, startEndlessGame, type GameEngine } from '../game/engine';
+import { bossPartsFor, confirmActiveSwap, damagePlayer, enterRoom, getContentOf, handleActiveItem, handleDash, makeEndlessRewards, restartCurrentMode, resumeEndlessGame, resumeHeistGame, rollItem, saveHeistCheckpoint, startEndlessGame, type GameEngine } from '../game/engine';
 import { DIR_VECTORS, DOOR_TILE, GameState, OBSTACLE_BASE, RoomType } from '../game/constants';
 import type { Enemy, PickupType } from '../game/types';
 import { leer, recargaEsquive } from '../partida/lectura';
@@ -144,6 +144,19 @@ export const PARA_LLEVAR: Casos = {
     const e = con('tupper', { testing: false }); e.state = GameState.PLAYING; (e.player as { tupper: unknown }).tupper = t; saveHeistCheckpoint(e); const m = motor(), ok = resumeHeistGame(m), debe = i ? '' : 'hp,torta,hp';
     return [!ok && `caso ${i}: no siguió`, (!Array.isArray(m.player.tupper) || lleva(m) !== debe) && `caso ${i}: ${JSON.stringify(m.player.tupper)}`];
   })),
+  'en el sin fin también se limpia lo dañado y nada sigue prendido': () => conGuardado(() => [
+    ...[['hp', 'nada', 7, 'torta'], 'baguette', 7].flatMap((t, i) => {
+      const e = con('tupper'); e.endless.round = 4; const debe = i ? '' : 'hp,torta';
+      localStorage.setItem('duckheist_endless_checkpoint', JSON.stringify({ version: 1, difficulty: 'normal', player: { ...e.player, tupper: t }, endless: e.endless, run: e.run, stats: e.stats }));
+      const m = motor(), ok = resumeEndlessGame(m); let ve = ''; try { ve = leer(m).tupper?.join() ?? 'nada'; } catch (x) { ve = `se cae: ${(x as Error).message}`; }
+      return [!ok && `caso ${i}: no siguió`, ve !== debe && `caso ${i}: ${ve}`];
+    }),
+    (() => {
+      const e = enSala('radio'); e.endless.round = 4; handleActiveItem(e);
+      localStorage.setItem('duckheist_endless_checkpoint', JSON.stringify({ version: 1, difficulty: 'normal', player: e.player, endless: e.endless, run: e.run, stats: e.stats }));
+      resumeEndlessGame(e); return (interferencia(e) > 0 || !!e.drone) && 'la Interferencia de antes sigue prendida';
+    })(),
+  ]),
   'la pantalla lo enseña junto a los corazones': () => conGuardado(() => { const e = enSala('tupper'); e.player.tupper = ['hp']; const f = leer(e), p = leer(enSala('pollito')); return [f.tupper?.join() !== 'hp' && `la foto dice ${f.tupper}`, p.tupper !== null && 'al pollito también le sale']; }),
 };
 

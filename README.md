@@ -175,7 +175,7 @@ Cuatro compañeros presos, uno en cada piso del 2 al 5. Al abrir su jaula quedan
 - `node tools/banda_prueba.cjs vara <dirección> [atracos] [quienes] [cel]`: el mismo piloto juega los seis pisos con cada quien. Nadie debe pasarse de ±20 % del pollito en golpes ni en tiempo. Córrelo si cambias un arma de inicio o un número de `BANDA`.
 - `node tools/banda_prueba.cjs juega <dirección> [carpeta]`: con teclas y dedos de verdad, libera a cada quien, lo escoge, entra con él, usa lo suyo, guarda, recarga la página y sigue.
 
-Resultado de la v0.0.2.10.0, en PC y en celular: 291 comprobaciones del Atraco y la banda, 632 del motor, 350 de los menús en cada tamaño de celular y 363 en cada uno de PC, sin fallas. Sin liberar a nadie, el primer piso y el atraco sin fin se juegan igual que en la v0.0.2.9.0 cuadro por cuadro, y un atraco a medias de esa versión se retoma igual en los dos aparatos.
+Resultado de la v0.0.2.10.0, en PC y en celular: 292 comprobaciones del Atraco y la banda, 632 del motor, 350 de los menús en cada tamaño de celular y 363 en cada uno de PC, sin fallas. Sin liberar a nadie, el primer piso y el atraco sin fin se juegan igual que en la v0.0.2.9.0 cuadro por cuadro, y un atraco a medias de esa versión se retoma igual en los dos aparatos.
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 
