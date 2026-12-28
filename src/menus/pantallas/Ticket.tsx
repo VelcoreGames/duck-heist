@@ -1,3 +1,4 @@
+import { aspectoDe } from '../../banda/banda';
 import type { ReactNode } from 'react';
 import { GameState } from '../../game/constants';
 import { selloPan } from '../../atraco/fuga';
@@ -53,7 +54,7 @@ export default function Ticket() {
       </div></section>
       <div className="mn-final">
         <div className="mn-final-quien">
-          <span><Pollito aspecto={e.equippedSkin} ancho={amplio ? 190 : 108} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} />{gano && !diario && <Icono id="el_pan_dorado" ancho={amplio ? 96 : 54} />}</span>
+          <span><Pollito aspecto={aspectoDe(e)} ancho={amplio ? 190 : 108} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} />{gano && !diario && <Icono id="el_pan_dorado" ancho={amplio ? 96 : 54} />}</span>
           <div><h1>{titular(e, gano)}</h1><p>{nota(e, gano)}</p></div>
         </div>
         {llevabas.length > 0 && <div className="mn-final-llevabas"><h3>Lo que llevabas</h3><ul>{ver.map((x, i) => <li key={i} className="mn-casilla"><Icono id={x.id} ancho={amplio ? 48 : 34} /></li>)}

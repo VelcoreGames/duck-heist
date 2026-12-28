@@ -1,6 +1,8 @@
 // Renderizador en dos capas:
 //  · MUNDO  → coordenadas lógicas clásicas con backing store 4x para microdetalle
 //  · UI     → presentaciones de piso y jefe. La pantalla de juego es HTML (src/partida/Hud.tsx)
+import { ropaDe } from './kawaiiDuck';
+import { aspectoDe } from '../banda/banda';
 import { tapiada } from '../atraco/fuga';
 import { pintaAlarma, pintaEspalda, pintaPanGrande, pintaResplandor, pintaRojo, pintaSalida } from '../atraco/pintaFuga';
 import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, GameState, RoomType, DIR_VECTORS, DOOR_TILE, OBSTACLE_BASE } from './constants';
@@ -875,7 +877,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   if (p.hp > 0) {
     // Presencia del protagonista: sombra material + acento de la skin. La
     // silueta sigue siendo la misma y no afecta la hitbox.
-    const skinVisual=getSkin(engine.equippedSkin);
+    const aspecto=aspectoDe(engine),acento=aspecto===engine.equippedSkin?getSkin(aspecto).accent:ropaDe(aspecto).pluma[1];
     // El anillo se va llenando: completo y fuera de la vista, ya puedes esquivar otra vez.
     if(p.dashCooldown>0){
       const falta=clamp(p.dashCooldown/Math.max(1,45*b.dashCooldown),0,1);
@@ -885,7 +887,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     ctx.globalAlpha=.34;ctx.fillStyle='#020609';ctx.beginPath();ctx.ellipse(p.x+7,p.y+9+12.6*PLAYER_ART_SCALE,8.2*PLAYER_ART_SCALE,2.7*PLAYER_ART_SCALE,0,0,Math.PI*2);ctx.fill();
     if(p.dashTimer>0||p.interactFlash>0){
       const life=p.dashTimer>0?clamp(p.dashTimer/12,0,1):clamp((p.interactFlash??0)/12,0,1);
-      ctx.globalAlpha=.10+.16*life;ctx.strokeStyle=skinVisual.accent;ctx.lineWidth=1;
+      ctx.globalAlpha=.10+.16*life;ctx.strokeStyle=acento;ctx.lineWidth=1;
       ctx.beginPath();ctx.ellipse(p.x+7,p.y+14,12+life*5,5+life*2,0,0,Math.PI*2);ctx.stroke();
     }
     ctx.restore();
@@ -905,7 +907,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
         ctx.translate(p.x+ox+7,p.y+oy+9);
         const horizontal=Math.abs(p.dashDir.x)>=Math.abs(p.dashDir.y);
         ctx.scale((horizontal?1.12:.9)*PLAYER_ART_SCALE,(horizontal?.88:1.1)*PLAYER_ART_SCALE);
-        drawDuckSkin(ctx,-7,-9,f-i*2,engine.equippedSkin,aimDir,true,false,true,p.shootFlash>0,false,true,p.facingAngle);
+        drawDuckSkin(ctx,-7,-9,f-i*2,aspecto,aimDir,true,false,true,p.shootFlash>0,false,true,p.facingAngle);
         ctx.restore();
       }
       ctx.save();
@@ -921,7 +923,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       ctx.restore();
     }
     if(engine.fuga)pintaEspalda(ctx,p,false,engine.fuga.trozos);
-    drawArmedPlayer(ctx,p,activeWeapon(p),engine.equippedSkin,aimDir,f);
+    drawArmedPlayer(ctx,p,activeWeapon(p),aspecto,aimDir,f);
     if(engine.fuga)pintaEspalda(ctx,p,true,engine.fuga.trozos);
     if(p.iFrames>0&&p.dashTimer<=0&&Math.floor(f*.35)%2===0){
       ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#fff4d8';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(p.x+7,p.y+9,11*PLAYER_ART_SCALE,12*PLAYER_ART_SCALE,0,0,Math.PI*2);ctx.stroke();ctx.restore();
@@ -934,7 +936,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     ctx.translate(p.x+7,p.y+10+fall*5);
     ctx.rotate((p.dir==='left'?-1:1)*fall*.95);
     ctx.scale(PLAYER_ART_SCALE,(.35+death*.65)*PLAYER_ART_SCALE);
-    drawDuckSkin(ctx,-7,-9,f,engine.equippedSkin,p.dir,false,true,false,false);
+    drawDuckSkin(ctx,-7,-9,f,aspectoDe(engine),p.dir,false,true,false,false);
     ctx.restore();
     // Estrellitas de mareo sobre el pato derrotado.
     ctx.save();ctx.globalAlpha=Math.min(1,.35+fall);drawDizzyStars(ctx,p.x+7,p.y-3+fall*7,f,7);ctx.restore();

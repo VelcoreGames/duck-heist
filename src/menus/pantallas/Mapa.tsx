@@ -1,3 +1,4 @@
+import { aspectoDe } from '../../banda/banda';
 import { useEffect, useMemo, useRef } from 'react';
 import { DIR_VECTORS, GameState, RoomType } from '../../game/constants';
 import { knownPath, roomStatus, visibleRoomKeys } from '../../game/floorMap';
@@ -53,7 +54,7 @@ export default function Mapa() {
           data-visitada={r.visited || undefined} aria-pressed={id === elegido} aria-label={`${id === e.currentKey ? 'Tu sala: ' : ''}${largo(e, id, r)}. ${r.visited ? '' : 'Sin visitar.'}`}
           style={{ left: (r.gx - x0) * cw, top: (r.gy - y0) * ch, width: cw, height: ch, fontSize: Math.min(letra, (cw - (amplio ? 16 : 12)) / (.48 * Math.max(1, corto(e, id, r).length))) }}
           onClick={() => a.verSala(id)} onPointerEnter={ev => { if (ev.pointerType === 'mouse') a.verSala(id); }} onFocus={() => { if (mando.teclas) a.verSala(id); }}>
-          <span>{id === e.currentKey ? <Pollito aspecto={e.equippedSkin} ancho={Math.min(ch * .72, amplio ? 74 : 56)} /> : specialRoomLocked(r) && !corto(e, id, r) ? <Llave ancho={26} /> : corto(e, id, r)}
+          <span>{id === e.currentKey ? <Pollito aspecto={aspectoDe(e)} ancho={Math.min(ch * .72, amplio ? 74 : 56)} /> : specialRoomLocked(r) && !corto(e, id, r) ? <Llave ancho={26} /> : corto(e, id, r)}
             {id !== e.currentKey && specialRoomLocked(r) && <em><Llave ancho={amplio ? 24 : 18} /></em>}</span>
         </button>)}
       </div></div>

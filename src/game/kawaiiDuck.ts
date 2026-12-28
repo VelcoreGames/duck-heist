@@ -1,6 +1,7 @@
-// El pollito con su ropa. Los dibujos vienen de ropaData.ts (tools/ropa_gen.py); los ojos se pintan aparte
+// El pollito con su ropa y sus compañeros. Los dibujos vienen de ropaData.ts (tools/ropa_gen.py) y bandaData.ts (tools/banda_gen.py); los ojos se pintan aparte
 // para poder parpadear, poner cara de daño o de mareo sin repetir cuadros.
 import { LETRAS, ROPA, type Ojo, type Vista } from './ropaData';
+import { BANDA_ROPA } from './bandaData';
 
 export type KawaiiDuckPose='down'|'down-right'|'right'|'up-right'|'up'|'up-left'|'left'|'down-left';
 export type KawaiiFace='open'|'blink'|'hurt'|'dizzy';
@@ -15,7 +16,7 @@ const CUADRO=[0,1,2,3,2];
 
 export interface CuadroPato { lienzo:HTMLCanvasElement; ojos:readonly Ojo[]; dx:number; dy:number }
 const cache=new Map<string,CuadroPato|null>();
-export const ropaDe=(aspecto:string)=>ROPA[aspecto]??ROPA.robber;
+export const ropaDe=(aspecto:string)=>ROPA[aspecto]??BANDA_ROPA[aspecto]??ROPA.robber;
 
 /** Renglón de la caja donde empieza lo más alto de un aspecto: negativo si trae sombrero. */
 export const altoPato=(aspecto:string)=>{const ropa=ropaDe(aspecto),filas=ropa.filas.split('|');return ropa.poses.down!.f[0].findIndex(n=>filas[n]!=='')-DY;};

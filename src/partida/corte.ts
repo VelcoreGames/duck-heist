@@ -1,6 +1,7 @@
 // El banco cortado a la mitad: la calle de noche, la fachada y los seis pisos con su elevador.
 // Un solo dibujo para empezar el atraco, llegar a un piso y dejarlo limpio. Lo que no se mueve se
 // pinta una vez y se guarda; en cada cuadro solo cambian las luces, el elevador y el pollito.
+import { aspectoDe } from '../banda/banda';
 import { GameState as S } from '../game/constants';
 import { drawKawaiiDuck } from '../game/kawaiiDuck';
 import { PALETAS } from '../game/sala/paletas';
@@ -99,7 +100,7 @@ export function dibujaCorte(c: Pincel, e: GameEngine, q: Encuadre, quieto: boole
     // La palomita sale de golpe, más grande, y se asienta. En los que ya pasaste se queda.
     const sale = k < piso ? 1 : pasado ? entre((t - 12) / 9) : 0; if (sale > 0) { const g = k < piso ? 1 : Math.round((3.4 - 1.4 * sale) * 2) / 2; c.save(); c.translate(Math.round((ANCHO - 52) / 2 - 6 * g), y + 31 - 5 * g); c.scale(g, g); letras(c, 0, 0, PALOMITA, VERDE); c.restore(); }
   }
-  const pollo = (px: number, py: number, pose: 'down' | 'right' | 'up', moving: boolean) => drawKawaiiDuck(c, px, py, f, pose, { face: 'open', moving, aspecto: e.equippedSkin });
+  const pollo = (px: number, py: number, pose: 'down' | 'right' | 'up', moving: boolean) => drawKawaiiDuck(c, px, py, f, pose, { face: 'open', moving, aspecto: aspectoDe(e) });
   if (!enCalle) {
     const y = BAJO + 12 + Math.round((n - 1 + baja) * ALTO); c.save(); c.beginPath(); c.rect(CUBO, BAJO + 3, 40, ALTO * 6); c.clip();
     r(c, CUBO + 19, BAJO, 2, y - BAJO, '#a99ac4'); r(c, CUBO + 1, y, 38, 47, TINTA); r(c, CUBO + 3, y + 2, 34, 43, '#ffe2a0'); r(c, CUBO + 3, y + 2, 34, 3, '#fff6d8'); r(c, CUBO + 3, y + 41, 34, 4, '#c98f2e');

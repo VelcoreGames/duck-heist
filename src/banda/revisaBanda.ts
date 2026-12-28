@@ -3,6 +3,8 @@ import { captureLocalGameSave, hasMeaningfulLocalProgress, restoreLocalGameSave 
 import { conGuardado, type Prueba } from '../atraco/pruebas';
 import { PLAYER_SPEED } from '../game/constants';
 import { dailyModifiers } from '../game/dailyChallenge';
+import { cuadroPato, ropaDe, type KawaiiDuckPose } from '../game/kawaiiDuck';
+import { kawaiiHandColors } from '../game/sprites';
 import { agarrarPan, createEngine, getContentOf, restartCurrentMode, resumeEndlessGame, resumeHeistGame, salirALaCalle, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, type GameEngine } from '../game/engine';
 import { aspectoDe, BANDA_DESDE, compa, delDia, escoge, libera, libre, presoDe, quienEs, quienVa, sanaBanda, type Quien } from './banda';
 
@@ -111,6 +113,16 @@ const QUIEN: Casos = {
   'nadie más usa disfraz': () => conGuardado(() => { const e = con('pollito', { equippedSkin: 'pirate' }), r = con('radio', { equippedSkin: 'pirate' }); return [aspectoDe(e) !== 'pirate' && `el pollito sale de ${aspectoDe(e)}`, aspectoDe(r) !== 'radio' && `Radio sale de ${aspectoDe(r)}`]; }),
 };
 
+const VISTAS: KawaiiDuckPose[] = ['down', 'down-right', 'right', 'up-right', 'up', 'left', 'down-left', 'up-left'], NUEVOS = TODOS.slice(1);
+const pixeles = (id: string, v: KawaiiDuckPose, n: number) => { const q = cuadroPato(id, v, n)!; return { q, d: q.lienzo.getContext('2d')!.getImageData(0, 0, q.lienzo.width, q.lienzo.height).data, w: q.lienzo.width }; };
+const DIBUJO: Casos = {
+  'los cuatro tienen su dibujo en las ocho vistas': () => NUEVOS.flatMap(id => ropaDe(id) === ropaDe('robber') ? [`${id} se dibuja como el pollito`] : VISTAS.flatMap(v => [0, 1, 2, 3].map(n => { const { d } = pixeles(id, v, n); let t = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) t++; return t < 260 && `${id} ${v} ${n}: ${t} pixeles`; }))),
+  'nadie se confunde con otro': () => TODOS.flatMap((a, i) => TODOS.slice(i + 1).map(b => { const A = pixeles(a === 'pollito' ? 'robber' : a, 'down', 0).d, B = pixeles(b, 'down', 0).d; let t = 0; for (let k = 0; k < A.length; k += 4) if (Math.abs(A[k] - B[k]) + Math.abs(A[k + 1] - B[k + 1]) + Math.abs(A[k + 2] - B[k + 2]) + Math.abs(A[k + 3] - B[k + 3]) > 90) t++; return t < 300 && `${a} y ${b} se parecen: ${t} pixeles distintos`; })),
+  'caminan: los pasos cambian': () => NUEVOS.flatMap(id => VISTAS.map(v => { const A = pixeles(id, v, 0).d, B = pixeles(id, v, 1).d; return A.every((x, i) => x === B[i]) && `${id} ${v} no mueve las patas`; })),
+  'los ojos van aparte para parpadear': () => NUEVOS.flatMap(id => VISTAS.map(v => { const { q, d, w } = pixeles(id, v, 0), debe = /^up/.test(v) ? 0 : /^(right|left)$/.test(v) ? 1 : 2; if (q.ojos.length !== debe) return `${id} ${v}: ${q.ojos.length} ojos`; return q.ojos.map(([x, y]) => { let claro = 0; for (let j = -1; j < 4; j++) for (let i = -1; i < 3; i++) { const k = ((y + q.dy + j) * w + x + q.dx + i) * 4; if (d[k + 3] && d[k] + d[k + 1] + d[k + 2] > 290) claro++; } return claro < 12 && `${id} ${v}: ojo sobre algo oscuro (${claro})`; }).filter(Boolean).join(); })),
+  'las alas que cargan el arma son de su color': () => NUEVOS.map(id => kawaiiHandColors(id).hand === kawaiiHandColors('robber').hand && `${id} trae alas amarillas`),
+};
+
 export function revisaBanda(prueba: Prueba) {
-  for (const [n, f] of Object.entries({ ...QUIEN })) prueba(`banda: ${n}`, () => { const r = f(); return Array.isArray(r) ? r.filter(Boolean) as string[] : r; });
+  for (const [n, f] of Object.entries({ ...QUIEN, ...DIBUJO })) prueba(`banda: ${n}`, () => { const r = f(); return Array.isArray(r) ? r.filter(Boolean) as string[] : r; });
 }

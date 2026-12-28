@@ -1,6 +1,7 @@
 // La pantalla de juego: lo mínimo mientras peleas, mapa y migajas con la sala limpia y todo con Tab.
 // React la escribe solo cuando algo cambia; lo que se mueve en cada cuadro (recarga, vida del jefe,
 // reloj, tarjeta pegada a su objeto) lo escribe `cuadro` directo, sin pasar por React.
+import { aspectoDe } from '../banda/banda';
 import '../menus/menus.css';
 import './hud.css';
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -48,7 +49,7 @@ function Mapita({ e, w, h }: { e: GameEngine; w: number; h: number }) {
   return <div className="pt-mini" style={{ width: cols * cw + 16, height: filas * ch + 16 }}>
     {rs.flatMap(({ k, r }) => r.doors.map(d => { const v = DIR_VECTORS[d]; return ks.includes(`${r.gx + v.x},${r.gy + v.y}`) ? <s key={k + d} style={{ left: 8 + (r.gx - x0 + .5 + Math.min(0, v.x) * .5) * cw - 2, top: 8 + (r.gy - y0 + .5 + Math.min(0, v.y) * .5) * ch - 2, width: Math.abs(v.x) * cw / 2 + 4, height: Math.abs(v.y) * ch / 2 + 4 }} /> : null; }))}
     {rs.map(({ k, r }) => <i key={k} data-aqui={k === e.currentKey || undefined} data-ya={r.visited || undefined} data-jefe={r.type === RoomType.BOSS || undefined} style={{ left: 8 + (r.gx - x0) * cw + g, top: 8 + (r.gy - y0) * ch + g, width: cw - g * 2, height: ch - g * 2 }}>
-      {k === e.currentKey ? <Pollito aspecto={e.equippedSkin} ancho={ch} /> : e.contents.get(k)?.stairs?.unlocked ? <Escalera ancho={ch * .5} /> : r.type === RoomType.BOSS ? <Ojo ancho={ch * .72} /> : specialRoomLocked(r) ? <Llave ancho={ch * .6} /> : r.type === RoomType.SHOP ? <Migaja ancho={ch * .8} /> : null}</i>)}
+      {k === e.currentKey ? <Pollito aspecto={aspectoDe(e)} ancho={ch} /> : e.contents.get(k)?.stairs?.unlocked ? <Escalera ancho={ch * .5} /> : r.type === RoomType.BOSS ? <Ojo ancho={ch * .72} /> : specialRoomLocked(r) ? <Llave ancho={ch * .6} /> : r.type === RoomType.SHOP ? <Migaja ancho={ch * .8} /> : null}</i>)}
   </div>;
 }
 

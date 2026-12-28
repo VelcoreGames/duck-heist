@@ -1,6 +1,7 @@
 // Lo que sale antes de jugar: empezar el atraco, llegar a un piso, dejarlo limpio y conocer al jefe.
 // Las tres primeras tapan la sala con el banco cortado (corte.ts). La del jefe pasa en la sala misma,
 // a oscuras (render.ts), y aquí solo van sus letreros. Lo que se cuenta y cómo se salta: presenta.ts.
+import { aspectoDe } from '../banda/banda';
 import '../menus/menus.css';
 import './hud.css';
 import { useEffect, useLayoutEffect, useRef } from 'react';
@@ -49,7 +50,7 @@ export default function Presentaciones({ e, cam, reloj, movil, salta, medida }: 
 
   const pinta = () => {
     const l = lienzo.current; if (!l || !tapaTodo(e)) { ya.current = ''; return; }
-    const W = cam.ancho || w, H = cam.alto || h, a = acomodo({ w: W, h: H }), notch = parseFloat(getComputedStyle(l).getPropertyValue('--il')) || 0, q = encuadre(W, H, a.u, a.amplio, movil, notch * a.u), clave = `${W}x${H}|${e.state}|${e.map.floorIndex}|${e.equippedSkin}`;
+    const W = cam.ancho || w, H = cam.alto || h, a = acomodo({ w: W, h: H }), notch = parseFloat(getComputedStyle(l).getPropertyValue('--il')) || 0, q = encuadre(W, H, a.u, a.amplio, movil, notch * a.u), clave = `${W}x${H}|${e.state}|${e.map.floorIndex}|${aspectoDe(e)}`;
     if (quieto && clave === ya.current) return; ya.current = clave;
     if (l.width !== q.w || l.height !== q.h) { l.width = q.w; l.height = q.h; l.style.width = `${q.w * q.esc}px`; l.style.height = `${q.h * q.esc}px`; }
     const c = l.getContext('2d')!; c.imageSmoothingEnabled = false; const b = dibujaCorte(c, e, q, quieto).map(v => v * q.esc).join(','), d = corte.current!;

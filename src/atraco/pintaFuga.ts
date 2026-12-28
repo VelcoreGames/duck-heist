@@ -1,5 +1,6 @@
 // Lo que la fuga dibuja: el Pan Dorado en su pedestal y en la espalda del pollito, la alarma roja,
 // la flecha de la salida y la calle con la camioneta que espera.
+import { aspectoDe } from '../banda/banda';
 import { CANVAS_WIDTH, TILE_SIZE } from '../game/constants';
 import { altoPato } from '../game/kawaiiDuck';
 import type { GameEngine } from '../game/types';
@@ -85,7 +86,7 @@ export function pintaCalle(c: Pincel, e: GameEngine, ancho: number, orilla: numb
   if (van < ancho + orilla + 120) camioneta(c, Math.round(van), 2, arranca ? f : 0);
   if (!sube) {
     // Si lleva algo en la cabeza, el pan va encima y no lo tapa.
-    const alto = e.equippedSkin === 'robber' ? 0 : 6 - altoPato(e.equippedSkin);
+    const aspecto = aspectoDe(e), alto = aspecto === 'robber' ? 0 : 6 - altoPato(aspecto);
     const x = Math.round(m + 2 + corre * 18), anda = corre < 1 && !quieto, y = -30, brinca = corre >= 1 && !quieto && t % 24 < 6 ? -2 : 0; pollo(x, y + brinca, corre < 1 ? 'right' : 'down', anda);
     c.save(); c.translate(x + (corre < 1 && !alto ? 6 : 14), y + 3 - alto + brinca); mordido(c, e.fuga?.trozos ?? 5); c.restore();
   }

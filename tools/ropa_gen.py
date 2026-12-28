@@ -194,10 +194,10 @@ VISTAS=['down','down-right','right','up-right','up']
 VISOR=('pink','golden')
 LETRAS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+*!$%&()=?@#~^<>;:,-_'
 
-def datos(id):
+def datos(id,pinta=None):
     pal,filas,poses=[],[],{}
     def cuadro(v,st,zurdo=False):
-        s,ojos=hace(id,v,st,zurdo); idx=[]
+        s,ojos=pinta(id,v,st) if pinta else hace(id,v,st,zurdo); idx=[]
         for y in range(pg.H):
             f=''
             for x in range(pg.W):
@@ -216,6 +216,12 @@ def datos(id):
         poses[nombre]={'f':[i for i,_ in q],'o':[o for _,o in q]}
     return pal,filas,poses
 
+def renglon(id,pluma,pinta=None):
+    """La línea de un personaje en el archivo del juego, y cuántos colores usa. `pinta`: quién lo dibuja, si no es la ropa del pollito."""
+    pal,filas,poses=datos(id,pinta); assert len(pal)<=len(LETRAS),(id,len(pal))
+    p=','.join(json.dumps(n)+':'+json.dumps(q,separators=(',',':')).replace('"f"','f').replace('"o"','o') for n,q in poses.items())
+    return f"  {id}:{{colores:{json.dumps(' '.join(c[1:] for c in pal))},filas:{json.dumps('|'.join(filas))},pluma:{json.dumps(pluma,separators=(',',':'))},{'visor:true,' if id in VISOR else ''}poses:{{{p}}}}},",len(pal)
+
 def escribe(donde):
     t=['// Ropa de los aspectos del pollito. Generado con tools/ropa_gen.py: no se edita a mano.',
        '// Cada cuadro mide 36 × 42 y es una lista de renglones; cada letra es un color de la paleta del aspecto.',
@@ -225,12 +231,8 @@ def escribe(donde):
        'export interface Ropa { colores:string; filas:string; pluma:readonly string[]; visor?:boolean; poses:Partial<Record<Vista,{ f:readonly (readonly number[])[]; o:readonly (readonly Ojo[])[] }>> }',
        f"export const LETRAS={json.dumps(LETRAS)};",
        'export const ROPA:Record<string,Ropa>={']
-    mayor=0
-    for id in IDS:
-        pal,filas,poses=datos(id); mayor=max(mayor,len(pal)); pl=PLUMA.get(id) or [PAL[k] for k in('Y0','Y1','Y2','Y3')]
-        p=','.join(json.dumps(n)+':'+json.dumps(q,separators=(',',':')).replace('"f"','f').replace('"o"','o') for n,q in poses.items())
-        t.append(f"  {id}:{{colores:{json.dumps(' '.join(c[1:] for c in pal))},filas:{json.dumps('|'.join(filas))},pluma:{json.dumps(pl,separators=(',',':'))},{'visor:true,' if id in VISOR else ''}poses:{{{p}}}}},")
-    t.append('};'); assert mayor<=len(LETRAS),mayor
+    r=[renglon(id,PLUMA.get(id) or [PAL[k] for k in('Y0','Y1','Y2','Y3')]) for id in IDS]; mayor=max(n for _,n in r)
+    t+=[x for x,_ in r]+['};']
     open(donde,'w').write('\n'.join(t)+'\n'); print(donde,os.path.getsize(donde),'bytes, hasta',mayor,'colores')
 
 def hoja(donde):
