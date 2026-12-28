@@ -6,7 +6,6 @@ import { drawKawaiiDuck } from '../game/kawaiiDuck';
 import { PALETAS } from '../game/sala/paletas';
 import { ANCHO as MIDE, pintaPieza, type Pieza } from '../game/sala/pared';
 import { azar, letras, r, TINTA, type Pincel } from '../game/sala/pincel';
-import { kawaiiDuckColors } from '../game/sprites';
 import type { GameEngine } from '../game/types';
 import { pintaCalle } from '../atraco/pintaFuga';
 import { transcurrido } from './presenta';
@@ -100,7 +99,7 @@ export function dibujaCorte(c: Pincel, e: GameEngine, q: Encuadre, quieto: boole
     // La palomita sale de golpe, más grande, y se asienta. En los que ya pasaste se queda.
     const sale = k < piso ? 1 : pasado ? entre((t - 12) / 9) : 0; if (sale > 0) { const g = k < piso ? 1 : Math.round((3.4 - 1.4 * sale) * 2) / 2; c.save(); c.translate(Math.round((ANCHO - 52) / 2 - 6 * g), y + 31 - 5 * g); c.scale(g, g); letras(c, 0, 0, PALOMITA, VERDE); c.restore(); }
   }
-  const pollo = (px: number, py: number, pose: 'down' | 'right' | 'up', moving: boolean) => drawKawaiiDuck(c, px, py, f, pose, { face: 'open', moving, colors: kawaiiDuckColors(e.equippedSkin) });
+  const pollo = (px: number, py: number, pose: 'down' | 'right' | 'up', moving: boolean) => drawKawaiiDuck(c, px, py, f, pose, { face: 'open', moving, aspecto: e.equippedSkin });
   if (!enCalle) {
     const y = BAJO + 12 + Math.round((n - 1 + baja) * ALTO); c.save(); c.beginPath(); c.rect(CUBO, BAJO + 3, 40, ALTO * 6); c.clip();
     r(c, CUBO + 19, BAJO, 2, y - BAJO, '#a99ac4'); r(c, CUBO + 1, y, 38, 47, TINTA); r(c, CUBO + 3, y + 2, 34, 43, '#ffe2a0'); r(c, CUBO + 3, y + 2, 34, 3, '#fff6d8'); r(c, CUBO + 3, y + 41, 34, 4, '#c98f2e');

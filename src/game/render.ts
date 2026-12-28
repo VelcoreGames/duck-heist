@@ -5,7 +5,7 @@ import { tapiada } from '../atraco/fuga';
 import { pintaAlarma, pintaEspalda, pintaPanGrande, pintaResplandor, pintaRojo, pintaSalida } from '../atraco/pintaFuga';
 import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, GameState, RoomType, DIR_VECTORS, DOOR_TILE, OBSTACLE_BASE } from './constants';
 import {
-  drawDuck, drawSecurityPigeon, drawGuardGoose, drawToasterTurret,
+  drawSecurityPigeon, drawGuardGoose, drawToasterTurret,
   drawRollingBagel, drawCoin, drawChest, drawBoss,
   drawParticle, drawItem, drawWeaponIcon, drawShopPigeon, drawEvilCroissant,
   drawBankerChicken, drawPoliciaPato, drawPoliciaAntidisturbios, drawPoliciaEscopeta,
@@ -848,7 +848,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   for(const child of p.companions) {
     ctx.save();ctx.translate(child.x+8,child.y+8);ctx.scale(.72,.72);
     if(child.kind==='chicken')drawBankerChicken(ctx,-8,-8,f,false);
-    else {drawDuck(ctx,-8,-8,f*.7,'down',p.moving);if(child.kind==='guard'){ctx.fillStyle=p.guardianCooldown>0?'#4a5f6b':'#b3dce0';ctx.fillRect(3,0,7,9);}}
+    else {drawDuckSkin(ctx,-7,-9,f*.7,'cria','down',p.moving);if(child.kind==='guard'){ctx.fillStyle=p.guardianCooldown>0?'#4a5f6b':'#b3dce0';ctx.fillRect(3,0,7,9);}}
     ctx.restore();
   }
   if(b.aura>0) {

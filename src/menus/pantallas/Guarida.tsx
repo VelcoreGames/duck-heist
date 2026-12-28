@@ -15,7 +15,7 @@ const LUGARES: Lugar[] = [
   { abre: 'como', nombre: 'Cómo jugar', caja: [8, 118, 64, 58], pc: [-522, 204], movil: [-346, 103], corte: 'polygon(20% 2%,70% 2%,72% 40%,98% 42%,98% 98%,45% 98%,42% 92%,2% 92%,2% 32%,20% 30%)' },
   { abre: 'mejoras', nombre: 'Mejoras', caja: [80, 64, 78, 105], pc: [-282, 186], movil: [-188, 103], corte: 'polygon(0 22%,10% 7%,26% 0,74% 0,90% 7%,100% 22%,100% 100%,0 100%)' },
   { abre: 'diario', nombre: 'Desafío diario', corto: 'Diario', caja: [168, 74, 22, 28], pc: [-103, -20], movil: [-68, -3] },
-  { abre: 'carrera', nombre: 'Carrera', caja: [196, 44, 85, 59], pc: [76, -50], movil: [50, -35] },
+  { abre: 'carrera', nombre: 'Carrera', caja: [196, 44, 85, 59], pc: [76, -84], movil: [50, -60] },
   { abre: 'ajustes', nombre: 'Ajustes', caja: [308, 60, 34, 18], pc: [335, -212], movil: [218, -143] },
   { abre: 'coleccion', nombre: 'Colección', caja: [298, 78, 57, 84], pc: [339, 158], movil: [226, 91] },
   { abre: 'armario', nombre: 'Armario', caja: [364, 60, 56, 104], pc: [538, 168], movil: [359, 89], corte: 'polygon(14% 12%,60% 12%,62% 2%,98% 0,100% 16%,100% 100%,0 100%,0 19%,14% 18%)' },

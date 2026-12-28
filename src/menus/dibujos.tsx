@@ -4,7 +4,6 @@
 import { memo, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { drawItemIcon } from '../game/itemArt';
 import { drawKawaiiDuck, type KawaiiDuckPose } from '../game/kawaiiDuck';
-import { kawaiiDuckColors } from '../game/sprites';
 import { pintarFicha } from '../game/collectionUI';
 import type { CatalogEntry } from '../game/catalog';
 import guarida from './arte/guarida.png';
@@ -72,19 +71,22 @@ export const Icono = memo(function Icono({ id, ancho, className, silueta = false
 });
 export const Moneda = ({ ancho }: { ancho: number }) => <Icono id="golden_crumb" ancho={ancho} />;
 
+/** Lo que se asoma el sombrero más alto por encima de la celda. */
+const SOMBRERO = 8;
 const VUELTA: KawaiiDuckPose[] = ['down', 'down-right', 'right', 'up-right', 'up', 'up-left', 'left', 'down-left'];
 /**
- * El pollito con un aspecto puesto. Se dibuja en una celda de 36×36 (el pollito mide 30).
+ * El pollito con un aspecto puesto. Ocupa una celda de 36×36 (el pollito mide 30); el sombrero se asoma
+ * por arriba sin mover nada de lo que está alrededor.
  * `vida`: parpadea y respira. `gira`: da la vuelta como en un espejo.
  */
 export const Pollito = memo(function Pollito({ aspecto, ancho, cara = 'open', vida = false, gira = false, className, style }: {
   aspecto: string; ancho: number; cara?: 'open' | 'dizzy'; vida?: boolean; gira?: boolean; className?: string; style?: CSSProperties;
 }) {
-  return <Lienzo w={144} ancho={ancho} clave={`${aspecto}|${cara}|${vida}|${gira}`} cada={vida || gira ? 140 : 0} className={className} style={style} pinta={(c, n) => {
+  return <Lienzo w={144} h={(36 + SOMBRERO) * 4} ancho={ancho} clave={`${aspecto}|${cara}|${vida}|${gira}`} cada={vida || gira ? 140 : 0} className={className} style={{ marginTop: -ancho * SOMBRERO / 36, ...style }} pinta={(c, n) => {
     const pestanea = vida && n % 30 > 27, pose = gira ? (n % 64 < 34 ? 'down' : VUELTA[Math.floor((n % 64 - 34) / 30 * 8) % 8]) : 'down';
     c.setTransform(4, 0, 0, 4, 0, 0);
     if (vida && n % 12 > 5) { c.translate(0, .5); }
-    drawKawaiiDuck(c, 3, 3, 0, pose, { face: pestanea ? 'blink' : cara, colors: kawaiiDuckColors(aspecto) });
+    drawKawaiiDuck(c, 3, 3 + SOMBRERO, 0, pose, { face: pestanea ? 'blink' : cara, aspecto });
   }} />;
 });
 

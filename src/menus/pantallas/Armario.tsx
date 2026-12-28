@@ -16,7 +16,7 @@ export default function Armario() {
       aria-label={`${nombre(k.name)}: ${traes ? 'puesto' : suyo ? 'tuyo' : cuenta(k.cost, 'moneda', 'monedas')}`}
       onFocus={() => { if (mando.teclas) a.verAspecto(i); }} onClick={() => { a.verAspecto(i); if (mando.teclas) mando.foco.ponerId('usar'); }}>
       <b>{corto(k.id, k.name)}</b>
-      <Pollito aspecto={k.id} ancho={amplio ? 96 : 66} />
+      <Pollito aspecto={k.id} ancho={amplio ? 96 : 60} style={amplio ? undefined : { marginTop: -7, marginBottom: -7 }} />
       <small data-tuyo={suyo || undefined} data-puesto={traes || undefined}>{traes ? 'Puesto' : suyo ? 'Tuyo' : <>{numero(k.cost)}<Moneda ancho={amplio ? 20 : 18} /></>}</small>
     </button>;
   };
