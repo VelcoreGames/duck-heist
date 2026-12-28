@@ -71,8 +71,8 @@ function raton(p) {
 }
 function dedos(p) {
   const toca = async l => { const r = await l.boundingBox(); await p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); };
-  // El botón de pausa se dibuja en el lienzo, pegado a la esquina de arriba a la derecha.
-  const pausa = async () => { const [x, y] = await p.evaluate(() => { const r = [...document.querySelectorAll('canvas')].map(c => c.getBoundingClientRect()).sort((a, b) => b.width - a.width)[0]; return [r.right - 20, r.top + 20]; }); await p.touchscreen.tap(x, y); };
+  // En una presentación todavía no hay botón de pausa: se toca la pantalla para seguir.
+  const pausa = async () => { const l = p.locator('.pt-pausa'); if (await l.count()) await toca(l); else await p.touchscreen.tap(420, 120); };
   return { elige: id => toca(boton(p, id)), atras: async () => toca(p.locator('[data-capa]').last().locator('.mn-volver,[data-id=cancelar]').first()), pausa, mapa: null, salta: () => p.touchscreen.tap(420, 120) };
 }
 async function aJugar(p, x) {

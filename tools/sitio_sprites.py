@@ -1,21 +1,21 @@
 """Genera el arte de píxel de la portada (sitio/media/pixel/) con el arte real del juego.
 
 Uso:  npx vite --port 5199   (en otra terminal)
-      python3 tools/sitio_sprites.py        necesita Playwright y Pillow
+      python3 tools/sitio_sprites.py [carpeta]   necesita Playwright y Pillow
 
 Si cambia el pollito, un enemigo, un arma o una sala en src/game/, vuelve a correrlo:
 la portada queda igual que el juego. No edites a mano los archivos de sitio/media/pixel/.
 """
-import base64, io, json, os
+import base64, io, json, os, sys
 from pathlib import Path
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'sitio/media/pixel'
+OUT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'sitio/media/pixel'  # otra carpeta, para ver antes de cambiar la página
 JS = r'''async () => {
-  const [duck, en, boss, bossDefs, wp, wpd, art, props, room, K] = await Promise.all([
-    'kawaiiDuck', 'kawaiiEnemies', 'kawaiiBosses', 'bossExpansion', 'heldWeapons', 'heldWeaponData', 'itemArt', 'kawaiiProps', 'kawaiiRoom', 'constants',
+  const [duck, en, boss, bossDefs, wp, wpd, art, props, suelo, pared, K] = await Promise.all([
+    'kawaiiDuck', 'kawaiiEnemies', 'kawaiiBosses', 'bossExpansion', 'heldWeapons', 'heldWeaponData', 'itemArt', 'kawaiiProps', 'sala/suelo', 'sala/pared', 'constants',
   ].map(m => import(`/src/game/${m}.ts`)));
   const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
   const out = {}, meta = { duck: {}, enemies: {}, weapons: {}, items: {}, props: {}, bosses: 0 };
@@ -47,14 +47,14 @@ JS = r'''async () => {
   meta.bosses = pick.map(d => d.name);
   pick.forEach((d, i) => [0, 1].forEach(s => { bx.save(); bx.translate(s * B * 3, i * B * 3); bx.scale(3, 3); boss.drawKawaiiBoss(bx, B / 2 - d.size / 2, 46 - d.size / 2, d, 2, s ? 22 : 2, 0, false, 0, 1); bx.restore(); }));
   out.jefes = bc.toDataURL();
-  const W = K.ROOM_WIDTH, H = K.ROOM_HEIGHT;
+  const W = 48, H = K.ROOM_HEIGHT; // sala más ancha que las del juego: en medio no hay orillas y la franja se repite bien
   const layout = [...Array(H)].map((_, y) => Array(W).fill(y ? 0 : 1));
   // Franja de cada piso: pared y piso sin muros laterales, para repetirla a lo ancho.
-  K.FLOOR_THEMES.forEach((th, i) => {
+  for (let i = 0; i < 6; i++) {
     const [c, x] = mk(W * 32, H * 32), h = i ? 128 : 352, [s, sx] = mk(512, h);
-    room.drawKawaiiRoomBackdrop(x, layout, th, 0, true, false);
-    sx.drawImage(c, -64, 0); out['piso-' + (i + 1)] = s.toDataURL();
-  });
+const sala = { layout, piso: i, semilla: 7, tipo: K.RoomType.COMBAT }; suelo.pintaFondo(x, sala); pared.pintaPared(x, sala, 0, false);
+    sx.drawImage(c, -512, 0); out['piso-' + (i + 1)] = s.toDataURL();
+  }
   meta.cell = CELL; meta.cols = COLS; meta.boss = B * 3;
   return { out, meta };
 }'''

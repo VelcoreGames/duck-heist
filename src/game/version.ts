@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.6.0';
+export const GAME_VERSION = '0.0.2.7.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -65,3 +65,7 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           plan, pausa, mapa, cambios y recompensas rediseñados y un ticket al terminar. Se manejan completos con teclado,
 //           control, ratón o dedos. "Guardar y salir" cuando el atraco está guardado, nombres de teclas correctos en
 //           Controles y proyectil del pato de hule corregido. Guardados, precios y dificultad quedan igual.
+// v0.0.2.7.0: la partida nueva en PC y celular: el juego llena la ventana, en celular la cámara sigue al pollito y unas
+//           flechas avisan de quien no se ve. Seis pisos con suelo, pared y muebles propios, salas especiales con su
+//           lugar, pantalla de juego que enseña solo lo necesario, tarjeta con lo que tienes cerca, presentaciones con
+//           el banco cortado a la mitad y un consejo por jefe. Se juega igual: mismas reglas, golpes y dificultad.

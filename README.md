@@ -75,6 +75,30 @@ Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo 
 
 Resultado de la v0.0.2.6.0: 632 comprobaciones del motor y 1,408 de los menús sin fallas, los cuatro recorridos completos, y una partida guardada con la v0.0.2.5.8 abre con sus monedas, aspecto y atraco a medias. Las comprobaciones del motor bajaron de 634 a 632 porque las que medían los menús viejos se cambiaron por las de `src/menus/revision.tsx`.
 
+## La partida (`src/partida/`)
+
+El juego llena toda la ventana. En PC se ve la sala completa; en celular la cámara sigue al pollito de cerca y contra un jefe se aleja para que quepan los dos. El motor (`src/game/engine.ts`) no sabe de cámaras ni de letreros: `src/partida/` solo lee y dibuja, así que la misma semilla con las mismas teclas da el mismo atraco.
+
+| Archivo | Qué hace |
+|---|---|
+| `camara.ts` | Qué pedazo de la sala se ve y a qué punto de la sala corresponde cada punto de la pantalla |
+| `lectura.ts` | Decide qué se enseña en cada momento y lo dice en palabras. Las reglas viven aquí, no en el dibujo |
+| `Hud.tsx`, `hud.css` | Corazones, arma, mapa, migajas, barra del jefe y la tarjeta de lo que tienes cerca |
+| `encima.ts` | Lo que se dibuja sobre la sala: mira, daño y flechas hacia los enemigos que no se ven en celular |
+| `Presentaciones.tsx`, `presenta.ts`, `corte.ts` | Empezar el atraco, llegar a un piso, dejarlo limpio y conocer al jefe, y cómo se saltan |
+| `consejos.ts` | Una línea por jefe con lo primero que hace y cómo esquivarlo |
+
+Los pisos, las paredes, las salas especiales y los muebles están en `src/game/sala/`: `paletas.ts` tiene los colores de los seis pisos y `mueblesDibujos.ts` un dibujo por mueble. Un mueble tiene que cubrir el cuadro donde detiene balas; la revisión lo mide.
+
+### Cómo se comprueba
+
+- `/duck-heist?auditoria=1&partida=1`: cámara, tarjeta, pantalla de juego en seis tamaños, colores y contraste de cada piso, muebles, consejos y presentaciones. Con `&parte=camara|tarjeta|pantalla|sala|muebles|consejos|presentaciones` corre una sola, y con `&medida=0` a `&medida=5` un solo tamaño. El resultado queda en `window.duckHeistPartida`.
+- `node tools/partida_prueba.cjs igual <antes> <ahora>`: juega el mismo atraco en dos versiones y compara cuadro por cuadro. Córrelo siempre que un cambio "solo sea de dibujo".
+- Con la misma herramienta: `tiempo` compara cuánto tarda cada cuadro, `mira` que se apunte a donde señala el ratón, `toca` teclas y dedos de verdad, y `salta` que cada presentación se salte sin disparar ni comprar.
+- Si un jefe cambia de primer ataque, `consejos` falla: hay que corregir su línea.
+
+Resultado de la v0.0.2.7.0: 632 comprobaciones del motor y 1,408 de los menús sin fallas, la revisión de la partida completa sin fallas en los seis tamaños, y los atracos guardados con la v0.0.2.6.0 (historia y sin fin) se retoman igual.
+
 ## Publicación
 
 - Hostinger despliega `main` automáticamente (Node.js 22, `npm run build`, salida `dist/`).
