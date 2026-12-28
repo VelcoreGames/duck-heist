@@ -86,10 +86,10 @@ h1{font-size:clamp(2.6rem,7vw,5.6rem)}
   const cv = document.getElementById('c'), c = cv.getContext('2d'), esc = document.querySelector('.escalera');
   const carga = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = '/media/pixel/' + s; });
   // El arte es un adorno: si no carga, el texto y los botones siguen funcionando.
-  Promise.all([fetch('/media/pixel/arte.json').then(r => r.json()), carga('atlas.webp'), carga('piso-5.webp')]).then(([A, atlas, piso]) => {
+  Promise.all([fetch('/media/pixel/arte-v2.json').then(r => r.json()), carga('atlas-v2.webp'), carga('piso-5-v2.webp')]).then(([A, atlas, piso]) => {
     const C = A.cell, S = 3, p = { x:0, y:0, ox:0, oy:0, izq:false, camina:false, listo:false }; let W = 0, H = 0, t = 0, ultimo = 0, id = 0, quieto = 9, migas = [];
-    const celda = (n, x, y, s, esp) => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(esp ? -s : s, s); c.drawImage(atlas, n % A.cols * C, (n / A.cols | 0) * C, C, C, -C / 2, 2 - C, C, C); c.restore(); };
-    const techo = () => 32 * S + 24, meta = () => { const r = cv.getBoundingClientRect(), e = esc.getBoundingClientRect(); return [e.left - r.left + e.width / 2, e.bottom - r.top - 4]; };
+    const celda = (n, x, y, s, esp) => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(esp ? -s : s, s); c.drawImage(atlas, n % A.cols * C, (n / A.cols | 0) * C, C, C, -C / 2, 4 - C, C, C); c.restore(); };
+    const techo = () => 66 * S, meta = () => { const r = cv.getBoundingClientRect(), e = esc.getBoundingClientRect(); return [e.left - r.left + e.width / 2, e.bottom - r.top - 4]; };
     function mide(){
       const r = cv.getBoundingClientRect(), D = Math.min(devicePixelRatio || 1, 2); W = r.width; H = r.height; cv.width = Math.round(W * D); cv.height = Math.round(H * D); c.setTransform(D, 0, 0, D, 0, 0);
       const [ex, ey] = meta(); if (!p.listo) { p.listo = true; p.x = p.ox = Math.max(48, W * .16); p.y = p.oy = H * .72; }
@@ -98,7 +98,7 @@ h1{font-size:clamp(2.6rem,7vw,5.6rem)}
     }
     function pinta(dt){
       c.imageSmoothingEnabled = false; const an = piso.naturalWidth * S;
-      for (let y = 0, k = 0; y < H; k++) { const sy = k ? 32 : 0, sh = piso.naturalHeight - sy; for (let x = -(an - W % an) / 2 - an; x < W; x += an) c.drawImage(piso, 0, sy, piso.naturalWidth, sh, Math.round(x), y, an, sh * S); y += sh * S; }
+      for (let y = 0, k = 0; y < H; k++) { const sy = k ? 64 : 0, sh = piso.naturalHeight - sy; for (let x = -(an - W % an) / 2 - an; x < W; x += an) c.drawImage(piso, 0, sy, piso.naturalWidth, sh, Math.round(x), y, an, sh * S); y += sh * S; }
       const [ex, ey] = meta(); celda(A.props.stairs, ex, ey, S);
       migas.forEach((m, i) => { if (m.on) { celda(A.items.crumb, m.x, m.y + Math.sin(t * 3 + i) * 2, 1.7); if (Math.hypot(m.x - p.x, m.y - p.y) < 26) m.on = false; } });
       const dx = p.ox - p.x, dy = p.oy - p.y, d = Math.hypot(dx, dy); p.camina = d > 5 && dt > 0;

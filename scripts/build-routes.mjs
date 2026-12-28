@@ -12,14 +12,14 @@ const routes=[
   {
     slug:'duck-heist',
     title:'Duck Heist: El Banco del Pan · Velcore Games',
-    description:'Roguelite de acción en tu navegador: entra al Banco del Pan, arma tu build y roba los seis pisos antes de que la seguridad te cierre el paso.',
-    image:'/media/og-duck-heist-v3.jpg',
+    description:'Entra al Banco del Pan, baja seis pisos a tiros de pan y sal corriendo con el Pan Dorado antes de que lo cierren. Se juega en tu navegador, sin descargar nada.',
+    image:'/media/og-duck-heist-v4.jpg',
   },
   {
     slug:'duck-heist-movil',
     title:'Duck Heist Móvil · Velcore Games',
-    description:'Juega Duck Heist en tu celular: el mismo atraco con sticks y botones táctiles, puntería asistida y disparo automático.',
-    image:'/media/og-velcoregames-v4.jpg',
+    description:'El mismo atraco completo en tu celular, con palanca y botones: si dejas presionado el disparo, apunta solo. Juégalo en el navegador o instálalo.',
+    image:'/media/og-duck-heist-movil-v1.jpg',
     app:true,
   },
 ];

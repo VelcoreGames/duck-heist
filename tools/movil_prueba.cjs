@@ -170,8 +170,8 @@ const PRUEBAS = {
     const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO); await guarida(p); await id(p, 'ajustes').tap(); await p.waitForSelector('.mn-radio'); await p.goBack(); igual(p.url(), 'about:blank', 'dirección');
   },
   'la página principal ofrece los dos juegos': async (nav, s) => {
-    const p = await celular(nav); await p.goto(s.url + '/'); const e = p.getByRole('link', { name: 'Instalar en el celular' }); igual(await e.count(), 2, 'botones de instalar');
-    igual((await e.evaluateAll(l => l.map(x => new URL(x.href).pathname + new URL(x.href).search + (x.offsetHeight >= 44 ? '' : ' chico')))).join(), '/duck-heist-movil/?instalar,/me-debes-una/?instalar', 'a dónde llevan');
+    const p = await celular(nav); await p.goto(s.url + '/'); const e = p.getByRole('link', { name: 'Instalar en el celular' }); igual(await e.count(), 3, 'botones de instalar');   // Duck Heist lo ofrece en su plan y junto a los controles
+    igual((await e.evaluateAll(l => l.map(x => new URL(x.href).pathname + new URL(x.href).search + (x.offsetHeight >= 44 ? '' : ' chico')))).join(), '/duck-heist-movil/?instalar,/duck-heist-movil/?instalar,/me-debes-una/?instalar', 'a dónde llevan');
     const c = await celular(nav, { compu: true }); await c.goto(s.url + '/'); igual(await c.getByRole('link', { name: 'Instalar en el celular' }).count(), 0, 'botones en computadora');
   },
 };
