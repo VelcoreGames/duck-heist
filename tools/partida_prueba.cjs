@@ -83,7 +83,7 @@ const MIDE = async () => {
     for (let n = 0; n < 210; n++) {
       while (c.enemies.length < 14) c.enemies.push({ ...structuredClone(base), id: 900 + c.enemies.length, x: 60 + (c.enemies.length * 53) % (C.CANVAS_WIDTH - 140), y: 60 + (c.enemies.length * 37) % 220 });
       for (const q of c.enemies) { q.hp = q.maxHp; q.spawnAnim = 0; } e.player.hp = e.player.maxHp;
-      while (e.projectiles.length < 90) { const i = e.projectiles.length + n; e.projectiles.push({ x: 50 + (i * 71) % (C.CANVAS_WIDTH - 100), y: 50 + (i * 43) % 250, vx: Math.cos(i) * 2, vy: Math.sin(i) * 2, dmg: 0, friendly: i % 3 === 0, type: i % 3 === 0 ? 'pistol_round' : 'enemy_bullet', life: 200, pierce: 0, hit: [] }); }
+      while (e.projectiles.length < 90) { const i = e.projectiles.length + n; e.projectiles.push({ x: 50 + (i * 71) % (C.CANVAS_WIDTH - 100), y: 50 + (i * 43) % 250, vx: Math.cos(i) * 2, vy: Math.sin(i) * 2, type: i % 3 === 0 ? 'crumb' : 'enemy_bullet', damage: 0, friendly: i % 3 === 0, lifetime: 0, maxLifetime: 200, bounces: 0, piercing: true, boomerang: false, boomerangPhase: 0, hitEnemies: new Set(), burning: false, explode: 0, focusTarget: 0, focusTime: 0 }); }
       t += 16.667; const a = window.__ahora(); window.__cuadro(t); const b = window.__ahora(); e.ctx.getImageData(0, 0, 1, 1); const d = window.__ahora();
       if (n > 30) { ms.push(b - a); todo.push(d - a); } if (n % 10 === 0) await new Promise(r => setTimeout(r, 0));
     }
