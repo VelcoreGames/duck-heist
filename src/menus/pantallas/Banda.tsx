@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { BANDA, compa, escogido, libre, type Compa, type Quien } from '../../banda/banda';
+import { BANDA, compa, escogido, libre, rapidez, type Compa, type Quien } from '../../banda/banda';
 import { DURA, MUESTRA_H, MUESTRA_W, pintaMuestra, pintaPreso, pintaRejas, silueta } from '../../banda/muestra';
 import { WEAPONS } from '../../game/data';
 import { FLOOR_NAMES_ES } from '../../game/i18n';
@@ -11,7 +11,6 @@ import { Barra, Boton, Cabeza } from '../piezas';
 /** Cuántas veces por segundo se mueve la muestra: las mismas que un menú necesita, no las de la partida. */
 const CADA = 40;
 const CUAC = { nombre: 'Cuac de emergencia', texto: 'Un graznido que empuja a los guardias y borra las balas cercanas.' };
-const rapidez = (c: Compa) => c.paso < .9 ? 1 : c.paso < 1 ? 2 : c.paso > 1 ? 4 : 3;
 const celda = (c: Compa) => `En una celda del piso ${c.piso! + 1} · ${nombre(FLOOR_NAMES_ES[c.piso!])}`;
 
 /** Quién entra al banco: los cinco de pie, cómo juega el que estás viendo y el botón para que entre. */

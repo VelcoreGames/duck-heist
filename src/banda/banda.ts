@@ -37,6 +37,9 @@ export const BANDA: Compa[] = [
 const IDS = BANDA.map(c => c.id);
 const esQuien = (v: unknown): v is Quien => IDS.includes(v as Quien);
 
+/** De 1 a 4, para enseñarla con cuadritos. */
+export const rapidez = (c: Compa) => c.paso < .9 ? 1 : c.paso < 1 ? 2 : c.paso > 1 ? 4 : 3;
+
 /** Quien no exista, o venga de un guardado de antes, es el pollito. */
 export const compa = (id?: unknown): Compa => BANDA.find(c => c.id === id) ?? BANDA[0];
 export const quienEs = (p: { quien?: unknown }): Quien => compa(p.quien).id;

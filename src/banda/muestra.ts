@@ -20,7 +20,7 @@ export const MUESTRA_W = 384, MUESTRA_H = 216;
 /** Cuántos segundos dura cada una antes de volver a empezar. */
 export const DURA: Record<Quien, number> = { pollito: 6, radio: 7.4, bolillo: 6.6, tupper: 9, ganzua: 7 };
 /** El momento que mejor la explica: el que se queda cuando pediste menos movimiento. */
-const QUIETA: Record<Quien, number> = { pollito: 3.85, radio: 4.45, bolillo: 3.6, tupper: 2.6, ganzua: 2.9 };
+export const QUIETA: Record<Quien, number> = { pollito: 3.85, radio: 4.45, bolillo: 3.6, tupper: 2.6, ganzua: 2.9 };
 const TINTA = '#1d1026', ORO = '#ffc23a', CLARO = '#ffe08a';
 
 // ---- cuentas

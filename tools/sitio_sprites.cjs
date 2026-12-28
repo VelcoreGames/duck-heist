@@ -41,6 +41,16 @@ const DIBUJA = async v => {
   const s1 = await menu('sirena'), s0 = await menu('sirena-apagada'), [sc, sx] = lienzo(s1.width * 2, s1.height); sx.drawImage(s1, 0, 0); sx.drawImage(s0, s1.width, 0); out[`pixel/sirenas${v}.png`] = png(sc);
   out[`dh-logo${v}.png`] = png(entera(await menu('logo')));
   { const [c, x] = lienzo(44, 58); x.save(); duck.drawKawaiiDuck(x, 7, 18, 0, 'down', {}); x.restore(); const d = x.getImageData(0, 0, 44, 58).data; let x0 = 99, x1 = 0, y0 = 99, y1 = 0; for (let k = 3; k < d.length; k += 4) if (d[k]) { const i = (k >> 2) % 44, j = (k >> 2) / 44 | 0; x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); } const w = x1 - x0 + 1, h = y1 - y0 + 1, [g, gx] = lienzo(w * 8, h * 8); gx.drawImage(c, x0, y0, w, h, 0, 0, w * 8, h * 8); out['pato-frente' + v.replace(/\d+/, n => +n + 1) + '.png'] = png(g); }
+  // ---- La banda: cada quien en su jaula (cerrada, con un brinquito, y abriéndose), de pie (cinco pasos y un parpadeo), y su demostración completa.
+  const [{ BANDA, rapidez }, mue, jau] = await Promise.all(['banda/banda', 'banda/muestra', 'banda/pintaBanda'].map(M)), presos = BANDA.filter(c => c.piso !== null), [JW, JH] = [56, 64], MU = { w: mue.MUESTRA_W, h: mue.MUESTRA_H, cols: 8, cada: 8, celda: [JW, JH] };
+  await document.fonts.load('22px "Jersey 15"', '0');
+  { const [c, x] = lienzo(JW * 11, JH * presos.length), en = (k, i, d) => { x.save(); x.beginPath(); x.rect(k * JW, i * JH, JW, JH); x.clip(); x.translate(k * JW, i * JH); d(); x.restore(); };
+    presos.forEach(({ id }, i) => { const pie = (f, o) => () => duck.drawKawaiiDuck(x, 13, 28, f, 'down', { ...o, aspecto: id }), jaula = (abierta, f) => () => jau.pintaJaula(x, { x: 28, y: 60, quien: id, abierta }, f, false); [jaula(0, 0), jaula(0, 242), jaula(5, 0), jaula(10, 0), jaula(16, 0), ...[0, 1, 2, 3, 4].map(s => pie(paso(s), { moving: s > 0 })), pie(0, { face: 'blink' })].forEach((d, k) => en(k, i, d)); }); out[`pixel/banda${v}.webp`] = webp(c); }
+  a.muestra = MU; a.banda = presos.map(c => {
+    const n = Math.floor(mue.DURA[c.id] * MU.cada), [h, hx] = lienzo(MU.w * MU.cols, MU.h * Math.ceil(n / MU.cols)), [l, lx] = lienzo(MU.w, MU.h), pies = [];
+    for (let i = 0; i < n; i++) { const dice = mue.pintaMuestra(lx, c.id, i / MU.cada, false); if (pies.at(-1)?.[1] !== dice) pies.push([i / MU.cada, dice]); hx.drawImage(l, i % MU.cols * MU.w, (i / MU.cols | 0) * MU.h); } out[`pixel/truco-${c.id}${v}.webp`] = webp(h);
+    return { id: c.id, nombre: c.nombre, frase: c.frase, corazones: c.corazones, rapidez: rapidez(c), arma: texto.nombre(data.WEAPONS[c.arma].name), armaId: c.arma, suyo: c.suyo, piso: c.piso + 1, dura: n / MU.cada, quieta: mue.QUIETA[c.id], pies };
+  });
   // ---- Los datos.
   a.dePiso = guard.DE_PISO; a.pisos = i18n.FLOOR_NAMES_ES.map(n => texto.nombre(n));
   a.armas = Object.values(data.WEAPONS).map(w => ({ id: w.id, nombre: texto.nombre(w.name), dice: texto.frase(w.description), hace: texto.frase(w.special), barras: [w.bars.dmg, w.bars.rate, w.bars.range, w.bars.speed], ruido: w.ruido, tipo: w.projectileType, cad: w.fireRate, vel: w.projectileSpeed, tiros: w.projectileCount, disp: w.spread, carga: w.carga ? 1 : 0 }));
