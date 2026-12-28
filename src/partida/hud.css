@@ -17,8 +17,8 @@
 @keyframes pt-late{50%{transform:scale(1.16)}}
 .pt-escudo{display:inline-flex;align-items:center;gap:4px;margin-left:5px}
 .pt-escudo b,.pt-modo b{font:400 25px/1 var(--letra);color:var(--crema);text-shadow:0 2px 0 var(--tinta),2px 0 0 var(--tinta),-2px 0 0 var(--tinta),0 -2px 0 var(--tinta)}
-.pt-alerta{margin-left:7px}
-.pt-alerta[data-mucha]{animation:pt-parpadea .7s steps(2) infinite}
+.pt-sirenas{display:inline-flex;gap:3px;margin-left:8px}
+.pt-sirenas[data-cambia]{animation:pt-parpadea .5s steps(2) 4}
 @keyframes pt-parpadea{50%{opacity:.35}}
 .pt-modo{display:flex;align-items:center;gap:12px;height:32px;padding:0 12px 1px;background:var(--tinta)}
 .pt-modo b{text-shadow:none;white-space:nowrap}
@@ -51,6 +51,11 @@
 .pt-reloj em{min-width:2ch;text-align:right;font:400 28px/1 var(--letra)}
 .pt-letrero{padding:3px 20px 7px;background:var(--crema);font:400 32px/1 var(--letra);white-space:nowrap;box-shadow:inset 0 -5px 0 var(--crema-sombra),var(--orilla);animation:pt-baja .18s ease-out}
 @keyframes pt-baja{from{transform:translateY(-14px);opacity:0}}
+.pt-cambio{display:flex;align-items:center;gap:13px;max-width:430px;padding:8px 16px 10px 14px;background:var(--tinta);color:var(--crema);box-shadow:inset 0 -4px 0 var(--rojo),0 6px 0 var(--sombra);animation:pt-baja .18s ease-out}
+.pt-cambio[data-baja]{box-shadow:inset 0 -4px 0 #1fd3c0,0 6px 0 var(--sombra)}
+.pt-cambio div{display:grid;gap:3px}
+.pt-cambio b{font:400 27px/1 var(--letra)}
+.pt-cambio span{font-size:16px;line-height:1.3;text-wrap:pretty}
 [data-acomodo=compacto] .pt-centro{top:calc(11px + var(--it));gap:9px}
 [data-acomodo=compacto] .pt-barra span{height:23px}
 [data-acomodo=compacto] .pt-barra b{font-size:20px}
@@ -61,6 +66,10 @@
 [data-acomodo=compacto] .pt-reloj em{font-size:23px}
 [data-acomodo=compacto] .pt-reloj .pt-llena{width:74px;height:8px}
 [data-acomodo=compacto] .pt-letrero{padding:2px 14px 5px;font-size:25px}
+[data-acomodo=compacto] .pt-cambio{gap:10px;padding:6px 12px 8px 10px}
+[data-acomodo=compacto] .pt-cambio b{font-size:22px}
+[data-acomodo=compacto] .pt-cambio span{font-size:14px;line-height:1.25}
+[data-acomodo=compacto] .pt-sirenas{gap:2px;margin-left:5px}
 
 /* ---- arriba a la derecha */
 .pt-calma{position:absolute;right:calc(20px + var(--ir));top:calc(14px + var(--it));display:flex;flex-direction:column;align-items:flex-end;gap:12px}

@@ -10,7 +10,7 @@ export const REGLA_DIA: Record<DailyModifier, { nombre: string; texto: string }>
   SPEED_CHECK: { nombre: 'Respuesta rápida', texto: 'Los guardias se mueven y disparan antes.' },
   GLASS_BEAK: { nombre: 'Pico de cristal', texto: 'Empiezas con 3 corazones, pero haces 25% más daño.' },
   NO_LUNCH: { nombre: 'Sin hora de comer', texto: 'Curarte solo recupera el 65%.' },
-  HOT_START: { nombre: 'Alarma previa', texto: 'Empiezas con la alerta en 25.' },
+  HOT_START: { nombre: 'Alarma previa', texto: 'Empiezas con una sirena encendida.' },
 };
 
 export const DIFICULTAD = [

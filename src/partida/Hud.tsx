@@ -135,11 +135,12 @@ export default function Hud({ e, cam, reloj, movil, medida, toca }: Props) {
       <div className="pt-vida" data-pieza="vida" role="img" aria-label={`Vida: ${f.vida} de ${f.maxima}${f.escudo ? `. Escudo: ${f.escudo}` : ''}`} data-poca={f.poca || undefined}>
         {Array.from({ length: f.maxima }, (_, i) => <Corazon key={i} ancho={C} v={f.vida >= i + 1 ? 1 : f.vida > i ? .5 : 0} />)}
         {f.escudo > 0 && <span className="pt-escudo"><Escudo ancho={C * .88} />{f.escudo > 1 && <b>{f.escudo}</b>}</span>}
-        {f.alerta > 0 && <span className="pt-alerta" data-mucha={f.alerta > 1 || undefined}><Arte de="sirena" ancho={C} alto={C * .8} texto="Los guardias te buscan" /></span>}</div>
+        {f.sirenas !== null && <span className="pt-sirenas" role="img" aria-label={`Alerta: ${cuenta(f.sirenas, 'sirena', 'sirenas')} de 5`} data-cambia={f.cambioAlerta ? '' : undefined}>
+          {[0, 1, 2, 3, 4].map(i => <Arte key={i} de={i < f.sirenas! ? 'sirena' : 'sirena-apagada'} ancho={amplio ? 25 : 20} alto={amplio ? 20 : 16} />)}</span>}</div>
       {f.modo && ('ronda' in f.modo
         ? <div className="pt-modo" data-pieza="modo"><b>Ronda {f.modo.ronda}</b><span className="pt-llena" data-vivo="presion" role="img" aria-label="Presión"><i /></span></div>
         : <div className="pt-modo" data-pieza="modo"><b>{numero(f.modo.puntos)} puntos</b>{f.modo.medalla !== 'NONE' && <em style={{ background: COLOR_MEDALLA[f.modo.medalla] }}>{MEDALLA[f.modo.medalla]}</em>}</div>)}
-      {f.objetos && <Llevas ids={f.objetos} piso={e.map.floorIndex} activo={p.activeItem} ancho={cam.ancho / u} alto={cam.alto / u - (Math.ceil((f.maxima + (f.escudo ? 2 : 0) + (f.alerta ? 1 : 0)) / (amplio ? 10 : 8)) * (C + 3) + (f.modo ? 42 : 0))} amplio={amplio} />}
+      {f.objetos && <Llevas ids={f.objetos} piso={e.map.floorIndex} activo={p.activeItem} ancho={cam.ancho / u} alto={cam.alto / u - (Math.ceil((f.maxima + (f.escudo ? 2 : 0) + (f.sirenas === null ? 0 : 4)) / (amplio ? 10 : 8)) * (C + 3) + (f.modo ? 42 : 0))} amplio={amplio} />}
     </div>
 
     <div className="pt-centro">
@@ -147,6 +148,8 @@ export default function Hud({ e, cam, reloj, movil, medida, toca }: Props) {
         {j.piezas.length > 0 && <small role="img" aria-label={`Le quedan ${j.piezas.filter(Boolean).length} piezas`}>{j.piezas.map((v, i) => <i key={i} data-entera={v || undefined} />)}</small>}</div>)}
       {f.reloj && <div className="pt-reloj" data-pieza="reloj"><b>{f.reloj.texto}</b>{f.reloj.corre && <><span className="pt-llena" data-vivo="tiempo"><i /></span><em data-vivo="segundos" /></>}</div>}
       {f.letrero && <div className="pt-letrero" data-pieza="letrero">{f.letrero}</div>}
+      {f.cambioAlerta && <div key={f.cambioAlerta.nivel + (f.cambioAlerta.sube ? 's' : 'b')} className="pt-cambio" data-pieza="alerta" data-baja={f.cambioAlerta.sube ? undefined : ''} role="status">
+        <Arte de={f.cambioAlerta.nivel ? 'sirena' : 'sirena-apagada'} ancho={amplio ? 40 : 30} alto={amplio ? 32 : 24} /><div><b>{f.cambioAlerta.nombre}</b><span>{f.cambioAlerta.cambia}</span>{f.cambioAlerta.explica && <span>{f.cambioAlerta.explica}</span>}</div></div>}
     </div>
 
     <div className="pt-calma">

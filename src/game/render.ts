@@ -17,6 +17,7 @@ import { drawHeldWeapon, heldWeapon } from './heldWeapons';
 import { drawKawaiiEnemy } from './kawaiiEnemies';
 import { drawKawaiiDoor } from './kawaiiRoom';
 import { pintaBala } from './balas';
+import { pintaDudas, pintaLlamada, pintaPuerta, pintaSoborno } from '../atraco/pintaAlerta';
 import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
 import { disco } from './sala/pincel';
@@ -568,6 +569,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     else drawItemIcon(ctx,event.x-8,event.y-11,EVENTS[event.kind].icon,32);
   }
 
+  if(content.soborno)pintaSoborno(ctx,content.soborno,f,engine.settings.reduceMotion);
   if ((room.type === RoomType.SHOP || room.type === RoomType.GUN_VAN || content.cafe) && content.shopItems) {
     if(room.type===RoomType.GUN_VAN) drawFurgon(ctx,fa);
     else if(content.cafe) drawCafe(ctx,fa);
@@ -671,7 +673,9 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     for(const b of content.enemies)if(b.isBoss)for(const [R,a] of [[104,.1],[84,.13],[62,.17]]){ctx.globalAlpha=a;disco(ctx,Math.round(b.x+b.size/2),Math.round(b.y+b.size*.86),R,'#ffd67a',.5);}
     ctx.globalAlpha=1;
   }
+  if(content.refuerzos&&!content.refuerzos.hechos&&content.refuerzos.puerta)pintaPuerta(ctx,content.refuerzos.puerta,f,engine.settings.reduceMotion);
   for (const e of content.enemies) if(!presenta||e.isBoss) drawEnemy(ctx, e, f, engine);
+  for (const e of content.enemies) if(e.radio)pintaLlamada(ctx,e,fa);else if((content.seDanCuenta??0)>0&&!e.spawnAnim&&e.behavior!=='camera'&&e.behavior!=='turret')pintaDudas(ctx,e,content.seDanCuenta!);
   for(const d of engine.deathEchoes) {
     const floorDeath=d.enemy.isBoss&&!!BOSSES[d.enemy.bossType],subDeath=d.enemy.isBoss&&!!SUBBOSSES[d.enemy.bossType];
     const familyLife=d.enemy.isBoss?0:d.enemy.type==='dron_policial'||d.enemy.type==='toaster_turret'?28:

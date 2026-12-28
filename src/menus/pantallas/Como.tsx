@@ -7,6 +7,7 @@ const RECETA: [string, string, string][] = [
   ['quack_blaster', 'Limpia la sala', 'Las puertas se abren cuando cae el último guardia.'],
   ['crumb_bag', 'Júntate buen equipo', 'Armas y objetos salen en cofres, tiendas y salas especiales.'],
   ['blessed_bread', 'Cúrate con pan', 'La comida te regresa corazones.'],
+  ['broken_alarm', 'Cuida las sirenas', 'Cada una trae más guardias y más migajas.'],
   ['vault_map', 'Gánale al jefe', 'Cuida las escaleras de cada piso.'],
   ['pan_dorado', 'Baja al siguiente piso', 'Son seis. En el último está el Pan Dorado.'],
 ];

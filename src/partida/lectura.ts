@@ -1,5 +1,6 @@
 // Lo que la pantalla de juego necesita saber del motor, ya dicho en palabras. No cambia nada del
 // juego: solo lee. La regla de qué se ve en cada momento vive aquí y no en Hud.tsx.
+import { aceptaSoborno, ALCANCE_SOBORNO, conSirenas, EXPLICA, NIVELES, precioSoborno, sirenas } from '../atraco/alerta';
 import { seCalienta } from '../atraco/armas';
 import { CANVAS_HEIGHT as H, CANVAS_WIDTH as W, DIR_VECTORS, DOOR_TILE, GameState, RoomType, type Dir } from '../game/constants';
 import { shopPrice } from '../game/engine';
@@ -15,7 +16,7 @@ import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
 import { PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint } from '../game/worldProps';
 import { cuenta, frase, nombre } from '../menus/nombres';
 
-export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'puerta' | 'escalera' | 'evento';
+export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'puerta' | 'escalera' | 'evento' | 'soborno';
 /** Lo que está a la mano. `accion` solo viene cuando apretar "usar" de verdad hace algo. */
 export interface Cerca {
   clase: Clase; id: string; x: number; y: number; nombre: string; texto: string; nota?: string;
@@ -24,7 +25,9 @@ export interface Cerca {
 }
 export interface Etiqueta { x: number; y: number; texto: string; migajas?: boolean; caro?: boolean }
 export interface Foto {
-  vida: number; maxima: number; escudo: number; poca: boolean; alerta: 0 | 1 | 2;
+  vida: number; maxima: number; escudo: number; poca: boolean;
+  /** Cuántas sirenas hay prendidas, o `null` en el Atraco sin fin, que no las usa. */
+  sirenas: number | null; cambioAlerta: { nivel: number; sube: boolean; nombre: string; cambia: string; explica: string | null } | null;
   armas: { id: string; enMano: boolean }[]; carga: 'recarga' | 'calor' | 'carga'; ahogada: boolean;
   activo: { id: string; listo: boolean } | null; esquivaLista: boolean;
   calma: boolean; tab: boolean; mapa: boolean; migajas: number | null; monedas: number | null; llaves: number | null;
@@ -87,6 +90,10 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
     const n = shopPrice(e, s), falta = Math.max(0, Math.ceil(n - p.crumbs)), lleno = !!s.isFood && p.hp >= p.maxHp;
     pon({ clase: 'tienda', id: s.itemId, x: s.x, y: s.y, ...ficha(s.itemId), precio: { n, de: 'migajas', falta }, nota: falta ? `Te ${falta === 1 ? 'falta' : 'faltan'} ${cuenta(falta, 'migaja', 'migajas')}.` : lleno ? 'Ya tienes la vida completa.' : undefined, accion: falta || lleno ? null : verbo(e, { itemId: s.itemId, isWeapon: !!s.isWeapon }, 'Comprar') }, lejos(e, s.x, s.y), 26);
   }
+  if (c.soborno && !c.soborno.usado) {
+    const n = precioSoborno(e), falta = Math.max(0, Math.ceil(n - p.crumbs)), busca = aceptaSoborno(e);
+    pon({ clase: 'soborno', id: 'soborno', x: c.soborno.x, y: c.soborno.y, nombre: 'Soborno', texto: 'Por unas migajas aquí nadie te vio. Baja la alerta del banco.', precio: { n, de: 'migajas', falta: busca ? falta : 0 }, nota: !busca ? 'Se acepta desde dos sirenas.' : falta ? `Te ${falta === 1 ? 'falta' : 'faltan'} ${cuenta(falta, 'migaja', 'migajas')}.` : undefined, accion: busca && !falta ? 'Sobornar' : null }, lejos(e, c.soborno.x, c.soborno.y), ALCANCE_SOBORNO);
+  }
   if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, nombre: 'Escaleras', texto: e.map.floorIndex >= 5 ? 'Llegaste hasta el fondo del banco.' : `Bajan al piso ${e.map.floorIndex + 2}. Ya no podrás regresar.`, accion: 'Bajar' }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
   if (r.cleared && !e.transition.active) for (const { x, y, sala } of puertas(e, r)) {
     if (!specialRoomLocked(sala)) continue;
@@ -115,6 +122,7 @@ const DICHOS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^PUERTA ABIERTA/, () => 'Abriste la puerta con 1 llave.'], [/^CERRADURA MAESTRA/, () => 'Abriste la puerta con 2 llaves.'], [/^REQUIERE (\d)/, m => `Necesitas ${plural(m[1], 'llave', 'llaves')}.`],
   [/^SALA PERFECTA$/, () => 'Sala perfecta: no te tocaron.'], [/^(\d) SALAS · /, m => `${m[1]} salas seguidas sin que te toquen.`], [/^OBJETO REPETIDO · \+(\d+)/, m => `Ya lo tenías: ${m[1]} migajas.`], [/^RECOGIENDO/, () => 'Recogiendo el botín…'],
   [/^PELIGRO · (.+)$/, m => `Peligro: ${m[1].toLowerCase()}.`], [/^MÓDULO DESTRUIDO/, () => 'Le rompiste una pieza al jefe.'], [/^ENRAGE · (.+)$/, m => `${nombre(m[1], true)} se enfurece.`], [/^FASE \d · (.+)$/, m => `${nombre(m[1], true)} cambia de ataque.`],
+  [/^UNA PALOMA DA EL AVISO$/, () => 'Una paloma da el aviso.'], [/^CÁMARAS DESACTIVADAS$/, () => 'Apagaste las cámaras.'],
   [/^BOTÍN DEL JEFE$/, () => 'El jefe dejó su botín.'], [/^VIDA COMPLETA$/, () => 'Ya tienes la vida completa.'],
 ];
 /** El motor avisa en mayúsculas y con palabras viejas; aquí se vuelve una frase. */
@@ -172,7 +180,8 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   if (calma && !sinFin && cerca?.clase !== 'puerta') for (const q of puertas(e, r)) { const n = nombreSala(q.sala); if (n && !specialRoomLocked(q.sala) && lejos(e, q.x, q.y) < 80) etiquetas.push({ x: q.x - DIR_VECTORS[q.d].x * 44, y: q.y - DIR_VECTORS[q.d].y * 34, texto: n }); }
   const mapa = todo && !sinFin && !(e.touchMode && cerca), pista = e.tutorialHint?.kind ?? (rastro.porMapa ? 'map' : null); rastro.mapa = mapa;
   return {
-    vida: p.hp, maxima: p.maxHp, escudo: p.shield + p.contactShield + (p.helmetShield ? 1 : 0), poca: p.hp <= 1.5, alerta: e.alert >= 60 ? 2 : e.alert >= 5 ? 1 : 0,
+    vida: p.hp, maxima: p.maxHp, escudo: p.shield + p.contactShield + (p.helmetShield ? 1 : 0), poca: p.hp <= 1.5, 
+    sirenas: conSirenas(e) ? sirenas(e.alert) : null, cambioAlerta: e.letreroAlerta && !(e.touchMode && cerca) ? { ...NIVELES[e.letreroAlerta.nivel], nivel: e.letreroAlerta.nivel, sube: e.letreroAlerta.sube, explica: e.letreroAlerta.explica ? EXPLICA : null } : null,
     armas: p.weapons.flatMap((w, i) => w ? [{ id: w.id, enMano: i === p.activeWeapon }] : []), carga: arma && seCalienta(arma.id) ? 'calor' : arma?.carga ? 'carga' : 'recarga', ahogada: p.overheat > 0,
     activo: p.activeItem ? { id: p.activeItem, listo: p.activeItemCooldown <= 0 } : null, esquivaLista: p.dashCooldown <= 0,
     calma, tab, mapa, migajas: todo || rastro.verMigajas > e.frame ? Math.floor(p.crumbs) : null, monedas: rastro.verMonedas > e.frame ? e.totalGoldenCrumbs : null, llaves: todo && !sinFin ? p.bankKeys : null,
@@ -187,7 +196,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   };
 }
 /** Con esto cambia, la pantalla se vuelve a escribir en ese mismo cuadro y no espera su turno. */
-export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}`; };
+export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}|${sirenas(e.alert)}|${e.letreroAlerta ? 1 : 0}`; };
 export const jugando = (e: GameEngine) => e.state === GameState.PLAYING && !e.swap && !e.activeSwap;
 /** Cuánto lleva el arma: recarga (de 0 a 1), calor o carga. */
 export function llenado(e: GameEngine): number {

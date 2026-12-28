@@ -173,7 +173,7 @@ function tarjeta(prueba: Prueba) {
   });
   prueba('tarjeta, nombra lo que de verdad se toma', () => {
     const mal: string[] = [], cuenta: Record<string, number> = {};
-    for (let n = 0; n < 420; n++) {
+    for (let n = 0; n < 950; n++) {
       const d = dado(n + 1), e = motor(), c = getContentOf(e), r = currentRoomOf(e), p = e.player, uno = <T,>(l: readonly T[]) => l[Math.floor(d() * l.length)];
       r.cleared = true; p.x = 200 + d() * 60; p.y = 150 + d() * 40; p.crumbs = d() < .75 ? 900 : 3; p.bankKeys = d() < .7 ? 3 : 0; p.iFrames = 999; e.swapGuard = d() < .1 ? 5 : 0; p.hp = d() < .5 ? p.maxHp : 1; e.mouseX = p.x + 50; e.mouseY = p.y;
       if (d() < .5) p.weapons[1] = { ...WEAPONS[uno(ARMAS)] } as typeof p.weapons[1]; if (d() < .5) p.activeItem = uno(ACTIVOS);
@@ -186,9 +186,10 @@ function tarjeta(prueba: Prueba) {
       if (d() < .2) { const q = junto(54); c.event = { kind: uno(Object.keys(EVENTS)), x: q.x - 8, y: q.y - 8, selected: 1, used: false, message: '' } as unknown as typeof c.event; }
       if (d() < .25) { const q = junto(38); c.chest = { x: q.x - 10, y: q.y - 8, opened: false }; }
       if (d() < .35) c.shopItems = [0, 1, 2].map(() => { const q = junto(40), a = d() < .25 ? { itemId: 'sandwich', isWeapon: false, isFood: true } : algo(); return { ...q, ...a, cost: 10, sold: d() < .2 }; }) as typeof c.shopItems;
+      if (d() < .2) { const q = junto(46); c.soborno = { ...q, usado: false }; e.alert = d() < .6 ? 60 : 20; } else c.soborno = undefined;
       if (d() < .2) { const q = junto(46); c.stairs = { x: q.x - 16, y: q.y - 16, unlocked: true, glow: 1 }; }
-      if (d() < .3) { if (d() < .6) { c.items = []; c.pedestal = c.choices = c.event = c.chest = c.shopItems = c.stairs = undefined; } const dir = r.doors[0], v = DIR_VECTORS[dir], t = DOOR_TILE[dir], sala = e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`)!; sala.type = uno([RoomType.SHOP, RoomType.TREASURE, RoomType.SECRET, RoomType.COMBAT]); sala.revealed = true; sala.keyUnlocked = false; const lejos = { x: t.x * TILE_SIZE + 16 - v.x * 40 - 7, y: t.y * TILE_SIZE + 16 - v.y * 40 - 8 }, dx = lejos.x - p.x, dy = lejos.y - p.y;
-        p.x += dx; p.y += dy; for (const q of [...c.items, c.pedestal, ...(c.choices ?? []), c.event, c.chest, ...(c.shopItems ?? []), c.stairs]) if (q) { q.x += dx; q.y += dy; } }
+      if (d() < .3) { if (d() < .6) { c.items = []; c.pedestal = c.choices = c.event = c.chest = c.shopItems = c.soborno = c.stairs = undefined; } const dir = r.doors[0], v = DIR_VECTORS[dir], t = DOOR_TILE[dir], sala = e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`)!; sala.type = uno([RoomType.SHOP, RoomType.TREASURE, RoomType.SECRET, RoomType.COMBAT]); sala.revealed = true; sala.keyUnlocked = false; const lejos = { x: t.x * TILE_SIZE + 16 - v.x * 40 - 7, y: t.y * TILE_SIZE + 16 - v.y * 40 - 8 }, dx = lejos.x - p.x, dy = lejos.y - p.y;
+        p.x += dx; p.y += dy; for (const q of [...c.items, c.pedestal, ...(c.choices ?? []), c.event, c.chest, ...(c.shopItems ?? []), c.soborno, c.stairs]) if (q) { q.x += dx; q.y += dy; } }
       const antes = { items: [...c.items], sala: e.map.floorIndex, tienda: c.shopItems?.map(s => s.sold), llaves: p.bankKeys }, ped = c.pedestal, ev = c.event, cofre = c.chest, tienda = c.shopItems, elige = c.choices;
       const dice = leer(e).cerca; e.toast = ''; e.keys[e.bindings.interact] = true; updateEngine(e);
       const toma = (): [string, string] | null => {
@@ -196,7 +197,7 @@ function tarjeta(prueba: Prueba) {
         const falta = antes.items.find(i => !c.items.includes(i)); if (falta) return ['objeto', falta.itemId];
         if (ped?.taken) return ['objeto', ped.itemId]; if (c.choiceTaken && elige) return ['objeto', '*'];
         if (ev && (ev.used || ev.message)) return ['evento', ev.kind]; if (cofre?.opened) return ['cofre', 'cofre'];
-        const v = tienda?.findIndex((x, i) => x.sold !== antes.tienda![i]) ?? -1; if (v >= 0) return ['tienda', tienda![v].itemId];
+        const v = tienda?.findIndex((x, i) => x.sold !== antes.tienda![i]) ?? -1; if (v >= 0) return ['tienda', tienda![v].itemId]; if (c.soborno?.usado) return ['soborno', 'soborno'];
         if (e.state === GameState.FLOOR_CLEAR || e.map.floorIndex !== antes.sala) return ['escalera', 'escalera']; if (p.bankKeys < antes.llaves) return ['puerta', '*']; return null;
       };
       const hizo = toma(), puede = dice?.accion ? dice : null; cuenta[hizo?.[0] ?? 'nada'] = (cuenta[hizo?.[0] ?? 'nada'] ?? 0) + 1;
@@ -204,7 +205,7 @@ function tarjeta(prueba: Prueba) {
       if (!hizo !== !puede) mal.push(`caso ${n}: la tarjeta ofrece ${puede ? `${puede.accion} ${puede.nombre}` : 'nada'} y el motor toma ${hizo ?? 'nada'}`);
       else if (hizo && puede && (hizo[0] !== puede.clase || hizo[1] !== '*' && hizo[1] !== puede.id)) mal.push(`caso ${n}: dice ${puede.clase} ${puede.id} y se toma ${hizo}`);
     }
-    for (const k of ['objeto', 'evento', 'cofre', 'tienda', 'escalera', 'puerta', 'nada']) if ((cuenta[k] ?? 0) < 8) mal.push(`solo ${cuenta[k] ?? 0} casos de ${k}`);
+    for (const k of ['objeto', 'evento', 'cofre', 'tienda', 'soborno', 'escalera', 'puerta', 'nada']) if ((cuenta[k] ?? 0) < 8) mal.push(`solo ${cuenta[k] ?? 0} casos de ${k}`);
     return mal;
   });
 }

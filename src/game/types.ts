@@ -89,6 +89,10 @@ export interface Enemy {
   resbalaEspera?:number;
   /** Dónde estaba el cuadro pasado, para saber hacia dónde caminaba. */
   antes?:{x:number;y:number};
+  /** Paloma: cuadros que lleva llamando por radio (src/atraco/radio.ts). */
+  radio?:number;
+  /** Cámara móvil: ya te vio una vez. */
+  teVio?:boolean;
   slowPower?: number;
   windup?: number;
   stickyStacks?:number;
@@ -196,6 +200,14 @@ export interface RoomContent {
   lockFlash: number;
   combatTimer: number;
   ambient: number;
+  /** Alerta (src/atraco/alerta.ts): con cuántos guardias empezó, cuadros que tardan en darse cuenta y lo que ya pasó en esta sala. */
+  deInicio?:number;
+  seDanCuenta?:number;
+  ruidoContado?:boolean;
+  palomaAviso?:boolean;
+  ronda?:boolean;
+  refuerzos?:{en:number;puerta:Dir|null;hechos:boolean};
+  soborno?:{x:number;y:number;usado:boolean};
   /** retardo antes de que las monedas vuelen solas tras despejar la sala */
   magnet: number;
   clearAge?:number;
@@ -526,6 +538,9 @@ export interface GameEngine {
   remoteBomb:{x:number;y:number;life:number}|null;
   drone:{x:number;y:number;life:number;cooldown:number}|null;
   coffeeCrash:number;
+  /** Letrero de la sirena que se acaba de prender o apagar. */
+  letreroAlerta:{nivel:number;sube:boolean;explica:boolean;timer:number}|null;
+  alertaExplicada:boolean;
   dangerEventMusic?:boolean;
   synergyNotice:{name:string;description:string;timer:number}|null;
   activeSwap:{itemId:string;from:'floor'|'pedestal'|'shop'|'choice'|'endless';srcIndex:number;worldX:number;worldY:number;roomKey:string}|null;

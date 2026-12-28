@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { conSirenas, NIVELES, sirenas } from '../../atraco/alerta';
 import { ACTIVE_ITEMS, ITEMS } from '../../game/data';
 import { FLOOR_NAMES_ES } from '../../game/i18n';
 import type { GameEngine } from '../../game/types';
@@ -49,7 +50,7 @@ export function Equipo() {
 
 /** La misma información, en su propia pantalla, cuando la ventana es chica. */
 export default function Llevo() {
-  const { e } = useMenus(), p = e.player, s = e.stats, r = e.run, activo = p.activeItem ? ACTIVE_ITEMS[p.activeItem] : null;
+  const { e } = useMenus(), p = e.player, s = e.stats, r = e.run, nivel = NIVELES[sirenas(e.alert)], activo = p.activeItem ? ACTIVE_ITEMS[p.activeItem] : null;
   return <div className="mn-capa mn-llevo" data-capa tabIndex={-1}><div className="mn-velo" /><div className="mn-marco">
     <Cabeza titulo="Lo que llevo" nota={dondeVas(e)} />
     <div className="mn-llevo-hojas">
@@ -65,7 +66,9 @@ export default function Llevo() {
       </section>
       <section className="mn-papel mn-desliza" data-desliza>
         <h2>El atraco</h2>
+        {conSirenas(e) && <p><b>{nivel.nombre}.</b> {nivel.cambia}</p>}
         <dl>
+          {conSirenas(e) && <Dato nombre="Sirenas">{sirenas(e.alert)} de 5</Dato>}
           {e.gameMode !== 'endless' && <Dato nombre="Salas limpias">{numero(s.roomsCleared)}</Dato>}
           <Dato nombre="Guardias">{numero(s.enemiesDefeated)}</Dato>
           <Dato nombre="Jefes">{numero(r.bosses)}</Dato>

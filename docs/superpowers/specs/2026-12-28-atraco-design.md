@@ -143,17 +143,17 @@ El número de 0 a 100 se queda. Cada 20 puntos prenden una sirena junto a los co
 | 2 | Te buscan | Un guardia más por pelea |
 | 3 | Llegan refuerzos | A media pelea entran dos más por una puerta, con aviso |
 | 4 | Unidades especiales | Los refuerzos son antidisturbios, granaderos o K9 |
-| 5 | Banco cerrado | Además, hay guardias en salas que ya limpiaste |
+| 5 | Banco cerrado | Además, hay una pareja de ronda en salas que ya limpiaste; las puertas siguen abiertas |
 
 Al prenderse o apagarse una sirena sale un letrero con su nombre y qué cambia. Solo la primera vez en cada atraco lleva la explicación completa.
 
-**Qué la sube** (valores de partida; se ajustan midiendo): bajar de piso +6; una paloma que termina su aviso +12; una cámara que te ve +6; usar un arma escandalosa en una pelea +1.5, una vez por pelea; sala con alarma +3, como hoy.
+**Qué la sube** (valores ya medidos): bajar de piso +18; una paloma que termina su aviso +12; una cámara que te ve +6; usar un arma escandalosa en una pelea +1.5, una vez por pelea; sala con alarma +3, como hoy.
 
-**Qué la baja:** tirar las cámaras de la sala −6; interrogar a un guardia −10; sobornar en la tienda −20 a cambio de migajas; limpiar una sala sin que te toquen −2. Credencial falsa sigue haciendo que suba más lento.
+**Qué la baja:** tirar las cámaras de la sala −6; interrogar a un guardia −10; sobornar en la tienda −15 a cambio de migajas, desde dos sirenas y una vez por tienda; limpiar una sala sin que te toquen −1. Credencial falsa sigue haciendo que suba más lento.
 
 **La paloma con radio.** Al ver una pelea se queda quieta, saca el radio y se llena una barra de cuatro segundos sobre su cabeza. Si la tumbas o la golpeas antes, no avisa. Sale "Una paloma da el aviso". En celular, si está fuera de cuadro, su flecha lleva el radio.
 
-**Lo que ganas:** 10 % más de migajas por sirena en cada pelea y mejor suerte en cofres. Nunca da monedas.
+**Lo que ganas:** 10 % más de migajas por sirena en cada pelea y mejor suerte en cofres. Con una sirena caen las de hoy. Nunca da monedas.
 
 **A qué debe llegar,** medido con 30 atracos por estilo: callado, 1 o 2 sirenas al final; normal, 3; escandaloso, 5. Con juego normal el total de guardias por piso queda a ±10 % del de hoy.
 
