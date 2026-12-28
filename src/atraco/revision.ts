@@ -1,0 +1,17 @@
+// Revisión del Atraco: armas, combinaciones, alerta, guardias, fuga y ropa, jugadas con el motor de verdad.
+// Solo se carga con ?auditoria=1&atraco=1; no viaja con el juego normal. &parte=armas revisa solo esa.
+import type { Informe, Prueba } from './pruebas';
+import { revisaArmas } from './revisaArmas';
+
+const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas };
+async function revisar(): Promise<Informe> {
+  const inf: Informe = { passed: 0, failures: [] }, parte = new URLSearchParams(location.search).get('parte');
+  const prueba: Prueba = (nombre, f) => {
+    let mal: string[]; try { const r = f(); mal = !r ? [] : Array.isArray(r) ? r : [r]; } catch (x) { mal = [String((x as Error).message)]; }
+    if (mal.length) inf.failures.push(`${nombre}: ${[...new Set(mal)].slice(0, 6).join('; ')}`); else inf.passed++;
+  };
+  for (const [n, f] of Object.entries(PARTES)) if (!parte || parte === n) await f(prueba);
+  return inf;
+}
+let corrida: Promise<Informe> | null = null;
+export const revisarAtraco = () => corrida ??= revisar();

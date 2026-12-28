@@ -1,3 +1,4 @@
+import { TIPOS_PAN } from './balasPan';
 import { auditContent, CATALOG, COLLECTION_TABS } from './catalog';
 import { ITEMS, ACTIVE_ITEMS, WEAPONS, SKINS, BOSSES, MINIBOSSES, SUBBOSSES, ENEMIES, FLOOR_BOSS_POOL, FLOOR_MINIBOSS_POOL, FLOOR_SUBBOSS_POOL, FINAL_BOSS_ID } from './data';
 import { generateMap, validateMap,generateRoomLayout,ROOM_TEMPLATES,BANK_ROOM_TEMPLATES_BY_FLOOR,BANK_ROOM_TEMPLATES,type MapRoom } from './mapgen';
@@ -182,7 +183,7 @@ export function runSelfChecks():CheckReport {
       drawCrumbCluster(a,338,174,180,12,false);
       drawCoin(a,365,181,180,true,false);
       drawBankKey(a,386,175,180,14,false);
-      for(const type of ['pistol_round','buckshot_player','enemy_bullet','pistol','buckshot','drone_shot','coin_proj','toast','dough_ball'])drawProjectile(a,320,180,type,180);
+      for(const type of [...TIPOS_PAN,'enemy_bullet','pistol','buckshot','drone_shot','coin_proj','toast','dough_ball'])drawProjectile(a,320,180,type,180);
       for(const type of ['hit','spark','smoke','crumb','coin','feather'])drawParticle(a,360,180,type,.7,'#e6c56f');
     });
     check('Puestos, charcos y grietas se pintan sin fallar',()=>{
@@ -762,11 +763,11 @@ export function runSelfChecks():CheckReport {
         });
       }
     });
-    check('Buckshot conserva identidad real de escopeta',()=>{
+    check('La Escopeta de Migajas sigue siendo un abanico corto',()=>{
       const w=WEAPONS.breadcrumb_shotgun;
-      assert(w.projectileType==='buckshot_player','escopeta de jugador sin proyectil buckshot');
+      assert(w.projectileType==='migaja','la escopeta no dispara migajas');
       assert(w.projectileCount>=7&&w.spread>=.5,'escopeta de jugador sin abanico de perdigones');
-      assert(w.knockback>=3.5&&w.fireRate>=28,'escopeta de jugador sin retroceso/cadencia de escopeta');
+      assert(w.fireRate>=28,'escopeta de jugador sin cadencia de escopeta');
       assert(ENEMIES.policia_escopeta.behavior==='shotgunner'&&ENEMIES.policia_escopeta.projectileType==='buckshot','enemigo escopetero perdió buckshot');
     });
     check('Los 145 encuentros de jerarquía renderizan sin excepción',()=>{

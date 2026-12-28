@@ -1,6 +1,7 @@
 // Balas con contorno. Cada una se dibuja una vez por postura y se guarda: así todas llevan
 // orilla de tinta y centro claro, y se leen igual sobre mármol, madera o acero.
 import { drawProjectile } from './sprites';
+import { esPan } from './balasPan';
 import { TINTA } from './sala/pincel';
 
 /** Pixeles por punto, tamaño del dibujo y posturas por vuelta. */
@@ -32,7 +33,8 @@ function dibuja(tipo: string, postura: number): Bala {
 }
 /** Dibuja la bala con su centro en el origen del lienzo. */
 export function pintaBala(c: CanvasRenderingContext2D, tipo: string, f: number) {
-  const postura = Math.floor(f) % POSTURAS, clave = `${tipo}:${postura}`; let l = guardadas.get(clave);
+  // Las de pan son un solo dibujo: el giro se lo da el lienzo.
+  const postura = esPan(tipo) ? 0 : Math.floor(f) % POSTURAS, clave = `${tipo}:${postura}`; let l = guardadas.get(clave);
   if (!l) guardadas.set(clave, l = dibuja(tipo, postura));
   c.drawImage(l.lienzo, l.x, l.y, l.lienzo.width / DENSO, l.lienzo.height / DENSO);
 }

@@ -52,7 +52,7 @@ const ESCENAS: Escena[] = [
   { nombre: 'cambio de objeto', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.activeSwap = { itemId: 'bread_grenade', from: 'floor', srcIndex: 0 } as GameEngine['activeSwap']; } },
   { nombre: 'recompensa', vuelve: S.CONFIRM, pon: (e, a) => { enAtraco(e, 'endless'); Object.assign(e.endless, { round: 107, alert: 10, pressure: 96, score: 985210, awaitingReward: true, rewardIndex: 0, rewardOptions: [
     { kind: 'item', itemId: 'hot_sauce', label: 'SALSA PICANTE', description: 'Tus disparos queman a los enemigos durante 2 segundos.' },
-    { kind: 'weapon', itemId: 'baguette_sniper', label: 'FUSIL DE CERROJO .308', description: 'Fusil de cerrojo para disparos de máxima precisión.' },
+    { kind: 'weapon', itemId: 'baguette_sniper', label: 'BAGUETTE DE PRECISIÓN', description: 'Atraviesa a todos los de la fila. Mantén el tiro para afinar.' },
     { kind: 'crumbs', amount: 27, label: 'PREMIO DE RIESGO', description: 'Convierte el desafío en migas.' }] }); a.irA(S.ENDLESS_REWARD); } },
   { nombre: 'mercado', vuelve: S.CONFIRM, pon: (e, a) => { enAtraco(e, 'endless'); Object.assign(e.endless, { round: 110, marketOpen: true }); a.irA(S.ENDLESS_REWARD); } },
   ...([['perdido', 'heist', S.GAME_OVER], ['ganado', 'heist', S.VICTORY], ['sin fin perdido', 'endless', S.GAME_OVER], ['diario perdido', 'daily', S.GAME_OVER]] as const).map(([n, modo, st]): Escena => ({

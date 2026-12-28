@@ -1,5 +1,6 @@
 // Lo que la pantalla de juego necesita saber del motor, ya dicho en palabras. No cambia nada del
 // juego: solo lee. La regla de qué se ve en cada momento vive aquí y no en Hud.tsx.
+import { seCalienta } from '../atraco/armas';
 import { CANVAS_HEIGHT as H, CANVAS_WIDTH as W, DIR_VECTORS, DOOR_TILE, GameState, RoomType, type Dir } from '../game/constants';
 import { shopPrice } from '../game/engine';
 import { ACTIVE_ITEMS, ITEMS, WEAPONS } from '../game/data';
@@ -172,7 +173,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   const mapa = todo && !sinFin && !(e.touchMode && cerca), pista = e.tutorialHint?.kind ?? (rastro.porMapa ? 'map' : null); rastro.mapa = mapa;
   return {
     vida: p.hp, maxima: p.maxHp, escudo: p.shield + p.contactShield + (p.helmetShield ? 1 : 0), poca: p.hp <= 1.5, alerta: e.alert >= 60 ? 2 : e.alert >= 5 ? 1 : 0,
-    armas: p.weapons.flatMap((w, i) => w ? [{ id: w.id, enMano: i === p.activeWeapon }] : []), carga: arma?.id === 'feather_gun' ? 'calor' : arma && CARGAN.has(arma.id) ? 'carga' : 'recarga', ahogada: p.overheat > 0,
+    armas: p.weapons.flatMap((w, i) => w ? [{ id: w.id, enMano: i === p.activeWeapon }] : []), carga: arma && seCalienta(arma.id) ? 'calor' : arma?.carga ? 'carga' : 'recarga', ahogada: p.overheat > 0,
     activo: p.activeItem ? { id: p.activeItem, listo: p.activeItemCooldown <= 0 } : null, esquivaLista: p.dashCooldown <= 0,
     calma, tab, mapa, migajas: todo || rastro.verMigajas > e.frame ? Math.floor(p.crumbs) : null, monedas: rastro.verMonedas > e.frame ? e.totalGoldenCrumbs : null, llaves: todo && !sinFin ? p.bankKeys : null,
     jefes: jefes.slice(0, 2).map(b => ({ id: b.id, nombre: nombre(def(b)?.name ?? 'Jefe', true), fases: BOSSES[b.bossType] ? 3 : SUBBOSSES[b.bossType] ? 2 : 1, piezas: (b.bossParts ?? []).filter(q => b.bossPhase >= (q.exposedPhase ?? 0)).map(q => !q.destroyed) })),
@@ -185,15 +186,14 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     objetos: tab ? [...p.items] : null, plano: mapa ? [...visibleRoomKeys(e)].map(k => { const q = e.map.rooms.get(k)!; return `${k}${q.visited ? 1 : 0}${q.cleared ? 1 : 0}${specialRoomLocked(q) ? 1 : 0}${e.contents.get(k)?.stairs?.unlocked ? 1 : 0}`; }).join() + e.currentKey : '',
   };
 }
-const CARGAN = new Set(['plasma_baker', 'golden_egg_revolver', 'baguette_sniper']);
 /** Con esto cambia, la pantalla se vuelve a escribir en ese mismo cuadro y no espera su turno. */
 export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}`; };
 export const jugando = (e: GameEngine) => e.state === GameState.PLAYING && !e.swap && !e.activeSwap;
 /** Cuánto lleva el arma: recarga (de 0 a 1), calor o carga. */
 export function llenado(e: GameEngine): number {
   const p = e.player, w = p.weapons[p.activeWeapon]; if (!w) return 0;
-  if (w.id === 'feather_gun') return Math.min(1, p.heat / 100);
-  if (CARGAN.has(w.id)) return Math.min(1, p.charge / 70);
+  if (seCalienta(w.id)) return p.overheat > 0 ? 1 : Math.min(1, p.heat / 100);
+  if (w.carga) return Math.min(1, p.charge / w.carga);
   return w.fireRate < 22 ? 1 : Math.max(0, Math.min(1, 1 - p.fireCooldown / w.fireRate)); // las rápidas parpadearían en cada disparo
 }
 /** De 0 a 1: cuánto se recuperó el objeto activo y el esquive. */

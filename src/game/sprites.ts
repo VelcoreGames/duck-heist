@@ -1,6 +1,7 @@
 // Pixel art sprite renderer using canvas
 // All sprites are drawn procedurally - no external assets needed
 
+import { dibujaPan, esPan } from './balasPan';
 import { TILE_SIZE, ART_SCALE, ART_PIXEL } from './constants';
 import { getSkin, BOSSES, SUBBOSSES, MINIBOSSES, type DuckPalette, type BossDef } from './data';
 import { drawItemIcon } from './itemArt';
@@ -1539,6 +1540,7 @@ export function drawRollingBagel(ctx: Ctx, x: number, y: number, frame: number, 
 }
 
 export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, frame: number) {
+  if(esPan(type)){dibujaPan(ctx,x,y,type);return;}
   // Balas enemigas kawaii: cometita redonda con contorno, brillo y estela.
   if(type==='pistol'||type==='enemy_bullet'||type==='buckshot'||type==='drone_shot'){
     const small=type==='buckshot',drone=type==='drone_shot';
@@ -1558,98 +1560,7 @@ export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, fra
   const bx = Math.floor(x);
   const by = Math.floor(y);
 
-  const fireShot=(length:number,width=2,hot=true)=>{
-    const half=Math.max(1,Math.floor(width/2));
-    const flick=((frame+bx+by)&1)===0;
-
-    // Cola de fuego pixelada: naranja profundo -> naranja vivo -> ámbar.
-    ctx.globalAlpha=.16;
-    rect(ctx,bx-length-8,by-half-2,length+8,width+4,'#8f4518');
-    ctx.globalAlpha=.32;
-    rect(ctx,bx-length-7,by-half-1,length+7,width+2,'#e87620');
-    ctx.globalAlpha=.64;
-    rect(ctx,bx-length-4,by-half-1,length+4,width+2,'#f27f20');
-
-    // Lenguas de fuego irregulares para acercar la silueta a una llama.
-    ctx.globalAlpha=.86;
-    rect(ctx,bx-length-7,by-(flick?3:2),4,1,'#e87620');
-    rect(ctx,bx-length-5,by+(flick?2:3),3,1,'#f49a25');
-    rect(ctx,bx-length-3,by-(flick?2:3),3,1,'#f9b736');
-
-    // Cuerpo caliente.
-    ctx.globalAlpha=1;
-    rect(ctx,bx-Math.floor(length*.55),by-half,length,width,'#fca12d');
-    if(width>=3)rect(ctx,bx-Math.floor(length*.40),by-half+1,Math.max(3,length-3),Math.max(1,width-2),'#f9b736');
-    else rect(ctx,bx-Math.floor(length*.35),by,Math.max(3,length-3),1,'#f9b736');
-
-    // Núcleo amarillo y punta casi blanca.
-    rect(ctx,bx+Math.max(0,Math.floor(length*.12)),by-half,Math.max(2,Math.floor(length*.42)),width,'#fbd748');
-    rect(ctx,bx+Math.max(1,Math.floor(length*.34)),by-half,2,width,'#fde95b');
-    if(hot) px(ctx,bx+Math.max(1,Math.floor(length*.42)),by,'#fff7b8',1);
-
-    ctx.globalAlpha=1;
-  };
-  
-  // Disparos del pato (v0.0.2.3.27): cápsula de luz dorada con estela de chispas
-  // crema y rosa. Se distinguen a primera vista del fuego naranja enemigo.
-  const sparkShot=(length:number,width=2)=>{
-    const half=Math.max(1,Math.floor(width/2));
-    const tw=((frame+bx+by)>>1)&1;
-    // Estela rosa suave.
-    ctx.globalAlpha=.32;
-    rect(ctx,bx-length-4,by-half-1,length+2,width+2,'#ff8fb5');
-    ctx.globalAlpha=.7;
-    rect(ctx,bx-length-1,by-half,length,width,'#ffb3cf');
-    // Chispitas que se quedan atrás.
-    for(let k=0;k<3;k++){
-      ctx.globalAlpha=.95-k*.25;
-      px(ctx,bx-length-3-k*3,by+(k%2===tw?-half-1:half),k===1?'#ffc6d8':'#fff4cf',1);
-    }
-    // Cuerpo dorado y punta blanca.
-    ctx.globalAlpha=1;
-    rect(ctx,bx-Math.floor(length*.45),by-half,Math.max(3,Math.ceil(length*.75)),width,'#ffcf4d');
-    rect(ctx,bx-Math.floor(length*.15),by-half,Math.max(2,Math.ceil(length*.45)),width,'#ffeaa0');
-    rect(ctx,bx+Math.max(1,Math.floor(length*.25)),by-half,2,width,'#fffbea');
-    if(width>=3)px(ctx,bx,by-half,'#ffffff',1);
-  };
   switch (type) {
-    case 'pistol_round':
-    case 'smg_round':
-      sparkShot(6,2);
-      break;
-    case 'rifle_556':
-    case 'lmg_556':
-    case 'rifle_762':
-      sparkShot(9,2);
-      break;
-    case 'pdw_57':
-    case 'suppressed_45':
-      sparkShot(7,2);
-      break;
-    case 'dmr_round':
-      sparkShot(10,2);
-      break;
-    case 'sniper_308':
-      sparkShot(12,3);
-      break;
-    case 'magnum_round':
-      sparkShot(8,3);
-      break;
-    case 'heavy_50':
-      sparkShot(14,4);
-      break;
-    case 'buckshot_player':
-      sparkShot(4,2);
-      break;
-    case 'grenade_40mm': {
-      ctx.save();ctx.translate(bx,by);ctx.rotate(frame*.05);
-      ctx.globalAlpha=.22;rect(ctx,-8,-5,16,10,'#8f4518');
-      ctx.globalAlpha=.48;rect(ctx,-7,-4,14,8,'#e87620');
-      ctx.globalAlpha=1;rect(ctx,-5,-3,10,6,'#fca12d');
-      rect(ctx,-3,-2,6,4,'#fbd748');rect(ctx,2,-2,3,4,'#fde95b');
-      px(ctx,3,0,'#fff7b8',1);ctx.restore();
-      break;
-    }
     case 'quack': case 'quack_power': {
       const big = type === 'quack_power';
       ctx.fillStyle = 'rgba(249,229,71,.25)';
@@ -1665,71 +1576,9 @@ export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, fra
       px(ctx, bx, by, '#fff0c8', 1);
       break;
     }
-    case 'baguette': {
-      ctx.save(); ctx.translate(bx, by); ctx.rotate(frame * 0.2);
-      rect(ctx, -7, -2, 14, 5, '#a67c52'); rect(ctx, -6, -1, 12, 3, '#e8c99b');
-      rect(ctx, -4, 0, 3, 1, '#d4a574'); ctx.restore();
-      break;
-    }
-    case 'rubber_duck': {
-      ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.fillRect(bx - 3, by + 3, 7, 2);
-      rect(ctx, bx - 3, by - 2, 7, 5, '#f9e547'); rect(ctx, bx + 2, by - 1, 4, 2, '#e67e22');
-      px(ctx, bx - 1, by - 1, '#0a0a0a', 1); px(ctx, bx, by + 1, '#fff3a6', 1);
-      break;
-    }
-    case 'feather': {
-      ctx.fillStyle = '#f0f0f0';
-      ctx.beginPath();
-      ctx.ellipse(bx, by, 4, 1.5, frame * 0.3, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'golden_egg': {
-      ctx.fillStyle = '#f4d03f';
-      ctx.beginPath();
-      ctx.ellipse(bx, by, 3, 4, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#fff8dc';
-      ctx.beginPath();
-      ctx.arc(bx - 1, by - 1, 1, 0, Math.PI * 2);
-      ctx.fill();
-      break;
-    }
-    case 'bread_boomerang': {
-      ctx.save();
-      ctx.translate(bx, by);
-      ctx.rotate(frame * 0.4);
-      rect(ctx, -6, -2, 12, 4, '#d9954a'); rect(ctx, -6, 0, 4, 5, '#d9954a'); rect(ctx, 2, 0, 4, 5, '#d9954a');
-      rect(ctx, -5, -1, 10, 2, '#ffe2b0');
-      ctx.restore();
-      break;
-    }
-    case 'quack_laser': {
-      ctx.fillStyle = `rgba(249,229,71,${.35 + Math.sin(frame * .3) * .2})`;
-      ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#f9e547'; ctx.fillRect(bx - 3, by - 2, 6, 4); ctx.fillStyle = '#fffbe0'; ctx.fillRect(bx - 2, by - 1, 4, 2);
-      break;
-    }
-    case 'homing_crumb': {
-      rect(ctx, bx - 2, by - 2, 4, 4, '#d9954a'); rect(ctx, bx - 1, by - 1, 2, 2, '#fff0c8');
-      break;
-    }
     case 'egg_shell': case 'yolk': {
       ctx.fillStyle = type === 'yolk' ? '#f4d03f' : '#f5e6ca';
       ctx.beginPath(); ctx.ellipse(bx, by, 3, 4, 0, 0, Math.PI * 2); ctx.fill();
-      break;
-    }
-    case 'sniper_baguette': {
-      fireShot(12,3);
-      break;
-    }
-    case 'plasma_bread': {
-      ctx.fillStyle = 'rgba(176,111,232,.35)'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
-      rect(ctx, bx - 4, by - 2, 8, 5, '#c58ae8'); rect(ctx, bx - 3, by - 1, 6, 3, '#f4e2ff');
-      break;
-    }
-    case 'toast_stick': {
-      rect(ctx, bx - 3, by - 3, 6, 7, '#b8703a'); rect(ctx, bx - 2, by - 2, 4, 5, '#ffe2b0'); px(ctx, bx - 1, by - 4, '#e74c3c', 2);
       break;
     }
     case 'coin_proj': {

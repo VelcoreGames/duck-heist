@@ -30,6 +30,16 @@ export interface Projectile {
   originDamage?:number;
   critChance?:number;
   reflectionTested?:boolean;
+  /** Dobla solo hacia el guardia más cercano. */
+  busca?:boolean;
+  /** Es un paso del rayo: toca en el mismo cuadro y no se dibuja como bala. */
+  rayo?:boolean;
+  /** El sexto tiro de la Pistola Cuac: empuja. */
+  graznido?:boolean;
+  /** Lo que deja en el piso donde termina. */
+  alRomper?:'huevo'|'brasa';
+  /** Cuenta para el máximo en el aire. */
+  principal?:boolean;
 }
 
 export interface Particle {
@@ -73,6 +83,12 @@ export interface Enemy {
   /** ANTIDISTURBIOS: ángulo del escudo + ventana de recuperación */
   shieldAngle: number; recover: number;
   stunned?: number;
+  /** Se mueve sin querer: lo aventaron o pisó un huevo. Si `choca`, la pared lo marea; `cae` es lo que tarda en levantarse. */
+  desliza?:{x:number;y:number;t:number;choca:boolean;cae:number};
+  /** Cuadros que faltan para que pueda volver a resbalar. */
+  resbalaEspera?:number;
+  /** Dónde estaba el cuadro pasado, para saber hacia dónde caminaba. */
+  antes?:{x:number;y:number};
   slowPower?: number;
   windup?: number;
   stickyStacks?:number;
@@ -136,7 +152,7 @@ export interface ShopItem {
   isFood?:boolean;
 }
 
-export interface Puddle { x: number; y: number; life: number; kind?:'water'|'butter'|'fire'|'smoke'|'radiation'; radius?:number; }
+export interface Puddle { x: number; y: number; life: number; kind?:'water'|'butter'|'fire'|'smoke'|'radiation'|'huevo'; radius?:number; }
 
 export interface AirStrike {
   x:number;
@@ -431,6 +447,8 @@ export interface GameEngine {
     firstHitUsed:boolean;reviveUsed:boolean;overdraftRemaining:number;
     dashHitIds:number[];guardianCooldown:number;
     heat:number;overheat:number;charge:number;streak:number;
+    /** Hacia dónde apuntaba la carga, con qué arma y en qué cuadro: si algo se corta, la carga se pierde. */
+    cargando?:{x:number;y:number;arma:string;cuadro:number}|null;
   };
 
   map: GameMap;
@@ -438,6 +456,8 @@ export interface GameEngine {
   currentKey: string;
 
   projectiles: Projectile[];
+  /** El rayo del Láser Cuac: por dónde pasó cada haz y cuántos cuadros más se ve. */
+  rayo:{puntos:number[][];vida:number}|null;
   particles: Particle[];
   damageNumbers: DamageNumber[];
 

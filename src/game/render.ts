@@ -17,6 +17,7 @@ import { drawHeldWeapon, heldWeapon } from './heldWeapons';
 import { drawKawaiiEnemy } from './kawaiiEnemies';
 import { drawKawaiiDoor } from './kawaiiRoom';
 import { pintaBala } from './balas';
+import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
 import { disco } from './sala/pincel';
 import { pintaSala } from './sala/escenario';
@@ -48,10 +49,6 @@ function kawaiiSparkle(ctx:CanvasRenderingContext2D,x:number,y:number,r:number,c
   ctx.fillStyle='#ffffff';ctx.fillRect(x-t*.5,y-t*.5,t,t);
   ctx.restore();
 }
-const BALLISTIC_PLAYER_PROJECTILES=new Set([
-  'pistol_round','buckshot_player','smg_round','rifle_556','rifle_762','lmg_556',
-  'magnum_round','suppressed_45','dmr_round','sniper_308','heavy_50','pdw_57','grenade_40mm',
-]);
 const smoothStep=(a:number,b:number,v:number)=>{
   const t=clamp((v-a)/(b-a),0,1);
   return t*t*(3-2*t);
@@ -265,6 +262,7 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   const heavyWeapon=currentWeapon.id==='breadcrumb_shotgun'||currentWeapon.id==='baguette_launcher'||currentWeapon.id==='plasma_baker'||currentWeapon.id==='baguette_sniper';
   const cooldownNorm=currentWeapon.fireRate>0?clamp(p.fireCooldown/currentWeapon.fireRate,0,1):0;
   const postShot=clamp((cooldownNorm-.35)/.65,0,1);
+  const carga=currentWeapon.carga?clamp(p.charge/currentWeapon.carga,0,1):0;
   let actionRot=0,actionX=0,actionY=0,weaponScaleX=1,weaponScaleY=1;
   switch(currentWeapon.id){
     case 'breadcrumb_shotgun':
@@ -276,7 +274,7 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
     case 'golden_egg_revolver':
       actionRot=-postShot*.045;break;
     case 'plasma_baker':
-      weaponScaleX=1+clamp(p.charge/70,0,1)*.055;weaponScaleY=1-clamp(p.charge/70,0,1)*.035;break;
+      weaponScaleX=1+carga*.075;weaponScaleY=1+carga*.05;break;
     case 'feather_gun':
       actionY=Math.sin(f*.9)*Math.min(1,p.heat/100);break;
     case 'quack_laser':
@@ -319,8 +317,8 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
     ctx.fillRect(Math.round(3-shellAge*.8),Math.round(-4-shellAge*.8),currentWeapon.id==='breadcrumb_shotgun'?2:1,1);
     ctx.globalAlpha=1;
   }
-  if(p.charge>0&&(currentWeapon.id==='plasma_baker'||currentWeapon.id==='golden_egg_revolver'||currentWeapon.id==='baguette_sniper')){
-    const q=clamp(p.charge/70,0,1);
+  if(carga>0){
+    const q=carga;
     const chargeCol=currentWeapon.id==='plasma_baker'?'#ffd98a':currentWeapon.id==='baguette_sniper'?'#8ff0d6':'#ffd45e';
     ctx.globalAlpha=.18+q*.28;ctx.strokeStyle=chargeCol;ctx.lineWidth=.8;
     ctx.beginPath();ctx.arc(mX+1,mY,3+q*5,0,Math.PI*2);ctx.stroke();
@@ -757,11 +755,13 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   // legibilidad y separar claramente fuego aliado de fuego enemigo.
   const projectileRoomRatio=Math.max(1,CANVAS_WIDTH/UI_BASE_WIDTH);
   const projectileVisualBase=Math.min(1.42,1+(projectileRoomRatio-1)*.58);
-  for (const p of engine.projectiles) {
+  if(engine.rayo){const q=engine.player,l=14;pintaRayo(ctx,engine.rayo.puntos,engine.rayo.vida,f,q.x+7+Math.cos(q.facingAngle)*l,q.y+8+Math.sin(q.facingAngle)*l);}
+  for (let i=0;i<engine.projectiles.length;i++) {
+    const p=engine.projectiles[i];
     ctx.save();
     ctx.translate(p.x,p.y);
     const speed=Math.hypot(p.vx,p.vy)||1,dx=p.vx/speed,dy=p.vy/speed;
-    const directional=p.friendly&&BALLISTIC_PLAYER_PROJECTILES.has(p.type)||p.type==='enemy_bullet'||p.type==='pistol'||p.type==='buckshot'||p.type==='drone_shot'||p.type==='sniper_baguette';
+    const pan=esPan(p.type),directional=p.type==='enemy_bullet'||p.type==='pistol'||p.type==='buckshot'||p.type==='drone_shot';
     if(directional)ctx.rotate(Math.atan2(p.vy,p.vx));
     const projectileVisualScale=p.friendly?projectileVisualBase:Math.min(1.55,projectileVisualBase*1.08);
     ctx.scale(projectileVisualScale,projectileVisualScale);
@@ -771,14 +771,14 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     if(!p.friendly){
       ctx.globalAlpha=.16;ctx.fillStyle='#ff4f6d';ctx.beginPath();ctx.arc(0,0,p.type==='buckshot'?5.2:6.2,0,Math.PI*2);ctx.fill();
       ctx.globalAlpha=.1;ctx.fillStyle='#ffc2cb';ctx.beginPath();ctx.arc(0,0,p.type==='buckshot'?3.2:4,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-    } else if(BALLISTIC_PLAYER_PROJECTILES.has(p.type)) {
-      // Balas del pato: halo crema y rosa (el fuego enemigo sigue naranja).
-      ctx.globalAlpha=.14;ctx.fillStyle='#ffb3c8';ctx.beginPath();ctx.arc(0,0,p.type==='buckshot_player'?4.2:5.2,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=.16;ctx.fillStyle='#fff1b8';ctx.beginPath();ctx.arc(0,0,p.type==='buckshot_player'?2.8:3.5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+    } else if(pan&&p.type!=='migaja') {
+      // Halo crema: lo tuyo nunca lleva rojo ni azul.
+      const r=Math.max(5.2,(p.radius??3)+3);
+      ctx.globalAlpha=.16;ctx.fillStyle='#fff1b8';ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
     }
 
     // Estela corta y orientada para leer velocidad/dirección sin blur ni filtros.
-    if(speed>1.8&&(directional||p.type==='coin_proj'||p.type==='toast'||p.type==='dough_ball')){
+    if(speed>1.8&&(directional||pan||p.type==='coin_proj'||p.type==='toast'||p.type==='dough_ball')){
       ctx.save();
       if(!directional)ctx.rotate(Math.atan2(p.vy,p.vx));
       const hostile=!p.friendly;
@@ -810,6 +810,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       ctx.scale(1.42,1.42);
     }
 
+    if(pan)acomodaPan(ctx,p.type,p.vx,p.vy,f+(i%7)*5,p.radius??5);
     pintaBala(ctx,p.type,f);
     ctx.restore();
   }

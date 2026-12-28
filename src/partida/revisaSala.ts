@@ -1,5 +1,6 @@
 // Revisión de los escenarios: que todo lo que lastima se distinga del suelo, que cada piso y cada
 // sala especial se reconozcan, y que el fondo no se vuelva a pintar en cada cuadro.
+import { TIPOS_PAN } from '../game/balasPan';
 import { RoomType, TILE_DOOR, TILE_SIZE as T } from '../game/constants';
 import { pintaBala } from '../game/balas';
 import { drawKawaiiEnemy } from '../game/kawaiiEnemies';
@@ -12,8 +13,8 @@ import { pintaSala, repintadas } from '../game/sala/escenario';
 
 type Prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => void;
 type RGB = [number, number, number];
-const BALAS = ['baguette', 'bread_boomerang', 'breadcrumb', 'briefcase', 'buckshot', 'buckshot_player', 'coin_proj', 'dmr_round', 'dough_ball', 'drone_shot', 'egg_shell', 'enemy_bullet', 'feather', 'golden_egg', 'homing_crumb', 'magnum_round', 'pistol', 'pistol_round', 'plasma_bread', 'quack', 'quack_laser', 'quack_power', 'rubber_duck', 'smg_round', 'sniper_baguette', 'toast', 'toast_stick', 'yolk'];
-const CHARCOS: Charco[] = ['fire', 'radiation', 'butter', 'water'];
+const BALAS = [...TIPOS_PAN, 'breadcrumb', 'briefcase', 'buckshot', 'coin_proj', 'dough_ball', 'drone_shot', 'enemy_bullet', 'pistol', 'quack', 'quack_power', 'toast'];
+const CHARCOS: Charco[] = ['fire', 'radiation', 'butter', 'water', 'huevo'];
 
 const hex = (h: string): RGB => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) as RGB;
 const luz = (c: RGB) => { const [a, b, d] = c.map(v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * a + .7152 * b + .0722 * d; };

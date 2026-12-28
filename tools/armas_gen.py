@@ -15,6 +15,16 @@ MAT = {
     'gold':  ('#fff0a3', '#ffd45e', '#e09a2e'),
     'mint':  ('#d4fff2', '#8ff0d6', '#4cb8a4'),
     'cream': ('#fffaf0', '#fff1d6', '#e8cfa8'),
+    # Panadería: pan, miga, hule de patito, pico, lomos y horno.
+    'pan':   ('#ffe2a8', '#f2b765', '#c97f3c'),
+    'miga':  ('#fff6df', '#fbe3b4', '#e0b877'),
+    'hule':  ('#fff3a8', '#ffd84d', '#f0a030'),
+    'pico':  ('#ffc27a', '#ff9a3d', '#e0602c'),
+    'rojo':  ('#ffb3bd', '#f2566d', '#b42f4d'),
+    'cielo': ('#d6ecff', '#8fc3ff', '#5f93d9'),
+    'noche': ('#6d5a8c', '#43325f', '#2c1f42'),
+    'fuego': ('#fff0a3', '#ffab3d', '#f0602c'),
+    'cafe':  ('#d9a77a', '#a87452', '#7d5238'),
 }
 OUTLINE = '#2b1d2e'
 W, H = 26, 12
@@ -66,68 +76,64 @@ class Gun:
         for x, y in out: s.px[y][x] = OUTLINE
 
 def build():
-    G = {}
-    # 1) Pistola 9 mm: corredera redonda, empuñadura caramelo, corazón rosa.
-    g = Gun(); g.box(2, 1, 11, 3, 'metal'); g.box(13, 2, 1, 1, 'dark', False)
-    g.box(3, 4, 7, 1, 'dark', False); g.grip(3, 5, 3, 4, .34, 'wood')
-    g.dot(7, 5, 'dark'); g.dot(8, 5, 'dark'); g.dot(5, 2, 'pink'); g.dot(11, 1, 'mint')
-    G['quack_blaster'] = (g, (4, 6), None, (14, 2))
-    # 2) Escopeta 12: cañón largo, corredera de madera, cartuchos rosas en la culata.
-    g = Gun(); g.box(0, 3, 5, 3, 'wood'); g.box(4, 2, 6, 3, 'dark'); g.box(9, 2, 10, 2, 'metal', False)
-    g.box(10, 4, 8, 1, 'dark', False); g.box(11, 4, 6, 2, 'wood'); g.grip(6, 5, 2, 3, .3, 'dark')
-    g.dot(1, 4, 'pink'); g.dot(2, 4, 'pink'); g.dot(18, 1, 'gold')
-    G['breadcrumb_shotgun'] = (g, (6, 6), (13, 5), (19, 2))
-    # 3) Subfusil: compacto, cargador recto, mira menta.
-    g = Gun(); g.box(0, 2, 3, 2, 'dark', False); g.box(3, 1, 10, 3, 'metal'); g.box(13, 2, 3, 1, 'dark', False)
-    g.box(8, 4, 2, 4, 'pink', False); g.grip(4, 4, 2, 4, .25, 'dark'); g.dot(6, 0, 'mint'); g.dot(7, 0, 'mint')
-    G['feather_gun'] = (g, (5, 5), None, (16, 2))
-    # 4) Carabina 5.56: culata, asa con mira, guardamanos con puntitos menta.
-    g = Gun(); g.box(0, 2, 4, 3, 'dark'); g.box(4, 1, 9, 3, 'metal'); g.box(13, 2, 5, 2, 'dark', False)
-    g.box(18, 2, 1, 1, 'metal', False); g.box(6, 0, 4, 1, 'dark', False); g.grip(5, 4, 2, 3, .3, 'dark')
-    g.grip(10, 4, 2, 3, -.35, 'pink'); g.dot(15, 2, 'mint'); g.dot(17, 2, 'mint')
-    G['bread_boomerang'] = (g, (5, 5), (14, 4), (19, 2))
-    # 5) Fusil 7.62: muebles de madera cálida y cargador oscuro.
-    g = Gun(); g.box(0, 2, 5, 3, 'wood'); g.box(5, 2, 8, 2, 'metal', False); g.box(13, 2, 5, 2, 'wood', False)
-    g.box(18, 2, 2, 1, 'metal', False); g.box(8, 1, 3, 1, 'dark', False); g.grip(6, 4, 2, 3, .3, 'wood')
-    g.grip(10, 4, 2, 4, -.25, 'dark'); g.dot(19, 1, 'gold')
-    G['rubber_duck_cannon'] = (g, (6, 5), (14, 4), (20, 2))
-    # 6) Lanzagranadas 40 mm: tubo gordito con franja rosa.
-    g = Gun(); g.box(0, 3, 5, 3, 'wood'); g.box(4, 2, 4, 3, 'dark'); g.box(7, 1, 10, 5, 'metal')
-    g.box(9, 1, 2, 5, 'pink', False); g.grip(5, 5, 2, 3, .3, 'wood'); g.dot(15, 0, 'gold')
-    G['baguette_launcher'] = (g, (5, 6), (13, 6), (17, 3))
-    # 7) Ametralladora ligera: cañón con camisa, caja de munición menta, bípode.
-    g = Gun(); g.box(0, 2, 3, 3, 'dark'); g.box(3, 1, 10, 4, 'metal'); g.box(13, 2, 6, 2, 'dark', False)
-    for xx in (14, 16): g.dot(xx, 2, 'metal')
-    g.box(19, 2, 1, 1, 'metal', False); g.box(6, 5, 4, 3, 'mint'); g.grip(4, 5, 2, 3, .3, 'dark')
-    g.dot(16, 4, 'dark'); g.dot(15, 5, 'dark'); g.dot(17, 5, 'dark'); g.box(6, 0, 4, 1, 'dark', False)
-    G['quack_laser'] = (g, (4, 6), (14, 4), (20, 2))
-    # 8) Revólver .357: cilindro dorado y empuñadura caramelo.
-    g = Gun(); g.box(8, 1, 7, 2, 'metal', False); g.box(4, 1, 5, 3, 'metal'); g.circle(7.5, 3.5, 2.2, 'gold')
-    g.grip(3, 4, 3, 4, .35, 'wood'); g.dot(14, 0, 'gold'); g.dot(6, 6, 'dark')
-    G['golden_egg_revolver'] = (g, (4, 6), None, (15, 1.5))
-    # 9) Pistola .45 suprimida: silenciador gordito.
-    g = Gun(); g.box(2, 1, 10, 3, 'metal'); g.box(12, 1, 6, 3, 'dark'); g.box(3, 4, 6, 1, 'dark', False)
-    g.grip(3, 5, 3, 4, .34, 'dark'); g.dot(5, 2, 'pink'); g.dot(14, 1, 'metal'); g.dot(15, 1, 'metal')
-    G['tactical_toaster'] = (g, (4, 6), None, (18, 2))
-    # 10) DMR 7.62: mira con lente menta, cañón largo.
-    g = Gun(); g.box(0, 3, 5, 3, 'dark'); g.box(5, 3, 9, 2, 'metal', False); g.box(14, 3, 6, 1, 'metal', False)
-    g.box(6, 0, 7, 2, 'dark'); g.dot(12, 1, 'mint'); g.dot(6, 1, 'mint'); g.box(14, 4, 5, 1, 'dark', False)
-    g.grip(6, 5, 2, 3, .3, 'dark'); g.grip(10, 5, 2, 3, -.3, 'pink'); g.dot(19, 2, 'gold')
-    G['egg_cannon'] = (g, (6, 6), (15, 5), (20, 3))
-    # 11) Fusil de cerrojo .308: madera, mira grande, botón de cerrojo dorado.
-    g = Gun(); g.box(0, 3, 6, 3, 'wood'); g.box(6, 3, 6, 2, 'metal', False); g.box(12, 3, 6, 2, 'wood', False)
-    g.box(18, 3, 3, 1, 'metal', False); g.box(5, 0, 9, 2, 'dark'); g.dot(13, 1, 'mint'); g.dot(5, 1, 'mint')
-    g.dot(9, 5, 'gold'); g.grip(6, 5, 2, 2, .4, 'wood')
-    G['baguette_sniper'] = (g, (6, 6), (15, 5), (21, 3))
-    # 12) Rifle pesado .50: cuerpo grande, freno de boca, caja y bípode.
-    g = Gun(); g.box(0, 2, 4, 4, 'dark'); g.box(4, 1, 11, 5, 'metal'); g.box(15, 2, 5, 2, 'dark', False)
-    g.box(20, 1, 2, 4, 'metal'); g.box(6, 0, 6, 1, 'dark', False); g.dot(11, 0, 'mint')
-    g.box(9, 6, 3, 2, 'pink'); g.grip(5, 6, 2, 3, .3, 'dark'); g.dot(17, 4, 'dark'); g.dot(16, 5, 'dark'); g.dot(18, 5, 'dark')
-    G['plasma_baker'] = (g, (5, 7), (14, 5), (22, 3))
-    # 13) PDW 5.7: bullpup redondito con cargador menta arriba.
-    g = Gun(); g.box(1, 1, 13, 4, 'metal'); g.box(3, 0, 8, 1, 'mint', False); g.box(14, 2, 2, 1, 'dark', False)
-    g.grip(8, 5, 2, 3, .25, 'dark'); g.dot(4, 3, 'pink'); g.dot(1, 2, 'dark'); g.dot(1, 3, 'dark')
-    G['homing_crumbs'] = (g, (8, 6), None, (16, 2))
+    G={}
+    # Pistola Cuac: una cabeza de pato de juguete en la punta
+    g=Gun(); g.box(1,2,10,3,'mint'); g.box(3,5,6,1,'dark',False); g.grip(2,5,3,5,.34,'wood')
+    g.circle(12,3.6,3.1,'hule'); g.box(14,3,4,1,'pico',False); g.box(14,4,3,1,'pico',False); g.dot(12,2,'#20172b'); g.dot(12,3,'#20172b'); g.dot(3,3,'hule'); g.dot(5,3,'hule')
+    G['quack_blaster']=(g,(3,7),None,(18,3))
+    # Escopeta de migajas: culata de bolillo y dos bocas
+    g=Gun(); g.circle(3,5,2.9,'pan'); g.box(3,3,7,4,'pan'); g.dot(5,4,'miga'); g.dot(7,4,'miga'); g.dot(3,3,'miga')
+    g.box(10,2,11,2,'metal',False); g.box(10,4,11,2,'metal',False); g.box(12,5,6,2,'pan'); g.grip(7,6,2,3,.3,'cafe'); g.box(20,1,1,5,'dark',False)
+    G['breadcrumb_shotgun']=(g,(7,7),(14,6),(21,3))
+    # Metralleta de plumas: tambor azul y penacho en la boca
+    g=Gun(); g.box(0,3,3,2,'cielo'); g.box(2,2,11,3,'cielo'); g.circle(8.5,6.6,2.9,'cream'); g.dot(8,6,'cielo'); g.dot(9,7,'cielo')
+    g.box(13,3,4,1,'dark',False); g.grip(3,5,2,4,.25,'dark')
+    for x,y in ((15,1),(16,1),(16,2),(17,2),(17,0),(18,1),(15,5),(16,5),(16,4),(17,4),(18,5),(17,6)): g.dot(x,y,'cream')
+    G['feather_gun']=(g,(4,6),None,(18,3))
+    # Bumeran de pan: dos brazos tostados
+    g=Gun()
+    for i in range(9): g.circle(4+i*1.15,9-i*.62,2.0,'pan')
+    for i in range(8): g.circle(13.2+i*.25,3.6+i*.85,2.0,'pan')
+    for x,y in ((6,7),(8,6),(10,5),(12,3),(14,5),(14,8)): g.dot(x,y,'miga'); g.dot(x+1,y,'miga')
+    G['bread_boomerang']=(g,(5,9),None,(16,5))
+    # Canon de patitos de hule: tubo naranja con un patito asomado
+    g=Gun(); g.box(0,4,5,3,'dark'); g.box(4,2,11,6,'pico'); g.box(7,2,2,6,'cream',False); g.box(14,1,2,8,'dark',False)
+    g.circle(18.4,4.6,3.2,'hule'); g.box(21,4,2,2,'pico',False); g.dot(19,3,'#20172b'); g.dot(19,4,'#20172b'); g.grip(5,7,2,3,.3,'dark')
+    G['rubber_duck_cannon']=(g,(5,8),(12,8),(22,4))
+    # Lanzabaguettes: bazuca con la baguette puesta
+    g=Gun(); g.box(0,2,3,7,'rojo'); g.box(2,3,12,5,'metal'); g.box(5,3,2,5,'rojo',False); g.box(12,2,2,7,'dark',False)
+    g.box(14,3,9,5,'pan'); 
+    for x in (15,18,21): g.dot(x,4,'miga'); g.dot(x+1,5,'miga')
+    g.grip(6,8,2,3,.3,'wood'); g.box(7,1,3,2,'dark',False)
+    G['baguette_launcher']=(g,(6,9),(11,8),(23,5))
+    # Laser Cuac: pila de menta y pico que alumbra
+    g=Gun(); g.box(0,3,4,4,'noche'); g.box(3,2,10,5,'cream'); g.box(5,3,5,3,'mint'); g.dot(6,4,'cream'); g.dot(8,4,'cream')
+    g.box(13,3,3,3,'noche'); g.box(16,2,4,2,'pico',False); g.box(16,5,4,2,'pico',False); g.box(16,4,3,1,'rojo',False); g.dot(9,1,'rojo'); g.dot(9,0,'rojo'); g.grip(4,7,2,3,.3,'noche')
+    G['quack_laser']=(g,(4,8),(12,6),(20,4))
+    # Revolver de huevos de oro
+    g=Gun(); g.box(8,2,9,2,'metal',False); g.box(9,4,5,1,'dark',False); g.box(3,2,5,3,'metal'); g.circle(7.6,4.6,3.2,'gold'); g.dot(6,3,'cream'); g.dot(7,3,'cream')
+    g.grip(2,5,3,5,.35,'wood'); g.dot(16,1,'gold'); g.dot(2,1,'metal')
+    G['golden_egg_revolver']=(g,(3,7),None,(17,2.5))
+    # Tostadora tactica: dos rebanadas listas para salir
+    g=Gun(); g.box(1,1,12,7,'pink'); g.box(12,1,2,7,'dark',False); g.box(14,1,4,3,'pan'); g.box(14,5,4,3,'pan'); g.dot(15,2,'miga'); g.dot(16,2,'miga'); g.dot(15,6,'miga'); g.dot(16,6,'miga')
+    g.box(3,0,4,1,'dark',False); g.dot(4,4,'dark'); g.dot(5,4,'dark'); g.dot(8,4,'dark'); g.grip(4,8,3,3,.3,'dark')
+    G['tactical_toaster']=(g,(4,9),None,(18,4))
+    # Canon de huevos: carton y boca ancha
+    g=Gun(); g.box(0,4,4,4,'cafe'); g.box(3,3,11,5,'cafe'); g.circle(6,3,2,'cream'); g.circle(10,3,2,'cream'); g.box(13,2,3,7,'dark',False); g.circle(17.6,5.4,3,'cream'); g.dot(17,4,'#ffffff'); g.grip(5,8,2,3,.3,'dark')
+    G['egg_cannon']=(g,(5,9),(11,8),(20,5))
+    # Baguette de precision: larga, con mira
+    g=Gun(); g.box(0,4,23,4,'pan'); 
+    for x in (3,7,11,15,19): g.dot(x,5,'miga'); g.dot(x+1,5,'miga'); g.dot(x+1,6,'miga')
+    g.box(6,1,8,2,'dark'); g.dot(8,3,'dark'); g.dot(12,3,'dark'); g.dot(13,1,'mint'); g.dot(13,2,'mint'); g.box(22,5,3,2,'metal',False); g.grip(5,8,2,3,.35,'wood')
+    G['baguette_sniper']=(g,(5,9),(14,8),(25,5.5))
+    # Horno de plasma: ventanita encendida y chimenea
+    g=Gun(); g.box(0,2,4,6,'noche'); g.box(3,1,12,8,'dark'); g.box(5,3,7,4,'fuego'); g.dot(7,4,'cream'); g.dot(8,5,'cream'); g.dot(9,4,'cream'); g.box(15,3,4,4,'metal'); g.box(19,2,3,6,'fuego'); g.dot(5,0,'metal'); g.dot(6,0,'metal'); g.grip(5,9,2,2,.3,'noche')
+    G['plasma_baker']=(g,(5,9.5),(13,8),(22,5))
+    # Migas mensajeras: bolsa de pan con antena
+    g=Gun(); g.box(2,2,9,7,'cafe'); g.box(4,4,4,3,'cream'); g.dot(5,5,'rojo'); g.dot(6,5,'rojo'); g.box(11,3,4,4,'metal'); g.box(15,3,2,4,'dark',False)
+    for x in (2,4,6,8,10): g.dot(x,1,'cafe')
+    g.dot(9,0,'metal'); g.dot(9,1,'metal'); g.dot(10,0,'rojo'); g.circle(17.6,2,1.2,'miga'); g.dot(18,6,'miga'); g.grip(4,9,2,2,.3,'dark')
+    G['homing_crumbs']=(g,(4,9.5),None,(17,5))
     return G
 
 def trim(g):

@@ -62,6 +62,8 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
         if(w.duckHeistAudit){w.duckHeistAudit={...w.duckHeistAudit,passed:w.duckHeistAudit.passed+r.passed,failures:[...w.duckHeistAudit.failures,...r.failures]};setAudit(w.duckHeistAudit);}
         w.duckHeistPartida=r;
       });
+      // &atraco=1 juega armas, combinaciones, alerta, guardias y fuga (src/atraco/revision.ts).
+      if(new URLSearchParams(window.location.search).get('atraco')==='1')void import('./atraco/revision').then(m=>m.revisarAtraco()).then(r=>{(window as Window & {duckHeistAtraco?:Pick<CheckReport,'passed'|'failures'>}).duckHeistAtraco=r;});
     }
     engineRef.current = engine;
     engine.onStateChange = () => {

@@ -32,6 +32,7 @@ import { completeTutorial, updateTutorial } from './tutorial';
 import { MODIFIER_LABELS } from './modifiers';
 import { aimVector } from './aim';
 import { throwBreadGrenade, updateGrenades } from './grenades';
+import { avienta, busca, calienta, desliza, fuerzaDe, gatillo, resbala, rompe, sueltaArma, visteBala } from '../atraco/armas';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { bankKeyDropChance, bankKeyPityAfterAttempt, specialRoomKeyCost, specialRoomLocked, tryUnlockSpecialRoom } from './keyAccess';
@@ -574,7 +575,7 @@ export function damageObstacleTile(
 
 function projectileObstacleDamage(engine:GameEngine,p:Projectile){
   let damage=p.damageScaled?p.damage:p.damage*engine.player.damageMultiplier;
-  if(p.type==='buckshot_player'){
+  if(p.type==='migaja'){
     const lifeRatio=clamp(p.lifetime/Math.max(1,p.maxLifetime),0,1);
     damage*=.28+.72*lifeRatio;
   }
@@ -774,7 +775,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
     tutorial,tutorialRun:false,tutorialHint:null,alert:0,roomStreak:0,seenRoomKeys:[],offeredItems:[],stainedFloor:-1,
     player: createPlayer(metaLevels),
     map: generateMap(0), contents: new Map(), currentKey: '0,0',
-    projectiles: [], particles: [], damageNumbers: [],
+    projectiles: [], rayo: null, particles: [], damageNumbers: [],
     shakeX: 0, shakeY: 0, shakeIntensity: 0,
     keys: {}, mouseX: 0, mouseY: 0, mouseDown: false,
     stats: { breadStolen: 0, enemiesDefeated: 0, roomsCleared: 0, goldenCrumbs: 0, floorsCleared: 0 },
@@ -1119,7 +1120,9 @@ function serializeProjectile(p:Projectile){
 }
 
 function deserializeProjectile(raw:any):Projectile {
-  return {...raw,hitEnemies:new Set<number>(Array.isArray(raw?.hitEnemies)?raw.hitEnemies:[])};
+  // Las balas guardadas con la versión anterior toman el dibujo nuevo de su arma.
+  const de=raw?.friendly?WEAPONS[raw.sourceWeapon]:undefined;
+  return {...raw,type:de&&raw.type!=='toast'&&!raw.graznido?de.projectileType:raw.type,hitEnemies:new Set<number>(Array.isArray(raw?.hitEnemies)?raw.hitEnemies:[])};
 }
 
 export function saveHeistCheckpoint(engine:GameEngine,syncCloud=true) {
@@ -1206,7 +1209,7 @@ function restoreSavedPlayer(engine:GameEngine,saved:any){
     dashHitIds:Array.isArray(savedPlayer.dashHitIds)?savedPlayer.dashHitIds:[],
     vx:Number(savedPlayer.vx)||0,
     vy:Number(savedPlayer.vy)||0,
-    moving:false,
+    moving:false,charge:0,cargando:null,
   };
   if(!engine.player.weapons[0]&&!engine.player.weapons[1])engine.player.weapons[0]={...WEAPONS.quack_blaster};
   if(!engine.player.weapons[engine.player.activeWeapon])engine.player.activeWeapon=engine.player.weapons[0]?0:1;
@@ -1990,7 +1993,7 @@ export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {
   if(getBuild(engine.player).reveal) {
     revealFrontier(engine);
   }
-  engine.decoy=null;engine.tooltip={key:'',since:0};
+  engine.decoy=null;engine.tooltip={key:'',since:0};sueltaArma(engine);
   for(const enemy of content.enemies) discover(engine,enemy.isBoss?'bosses':'enemies',enemy.type);
 
   if (from) {
@@ -2393,8 +2396,6 @@ export function updateEngine(engine: GameEngine) {
   // --- Disparo con el arma activa (sólo click izquierdo o flechas) ---
   if (player.fireCooldown > 0) player.fireCooldown=Math.max(0,player.fireCooldown-build.cooldownRate);
   if (player.overheat > 0) player.overheat--;
-  if (!engine.mouseDown && player.heat > 0) player.heat = Math.max(0, player.heat - 1.2);
-  if (engine.mouseDown && (activeWeapon(player).id === 'plasma_baker' || activeWeapon(player).id === 'golden_egg_revolver' || activeWeapon(player).id === 'baguette_sniper')) player.charge = Math.min(70, player.charge + 1);
   if (engine.coffeeCrash > 0) { engine.coffeeCrash--; player.speedBoost = Math.max(0, player.speedBoost); }
   let sx = 0, sy = 0;
   if (bound(engine,'shootLeft')) sx = -1;
@@ -2408,10 +2409,12 @@ export function updateEngine(engine: GameEngine) {
     const mx = engine.mouseX - (player.x + 7);
     const my = engine.mouseY - (player.y + 8);
     const md = Math.hypot(mx, my);
-    if (md > 6) { sx = mx / md; sy = my / md; }
+    if (md > 6) { sx = mx / md; sy = my / md; } else { sx = Math.cos(player.facingAngle); sy = Math.sin(player.facingAngle); }
   }
-  if ((sx || sy) && player.fireCooldown <= 0 && player.switchAnim <= 6) {
-    fireWeapon(engine, sx, sy);
+  const tiro=gatillo(engine,build,sx,sy);
+  if (tiro) {
+    sx=tiro.x;sy=tiro.y;
+    fireWeapon(engine, sx, sy, tiro.carga);
     const w=activeWeapon(player),synergyRate=w.id==='feather_gun'&&player.items.includes('oxxo_coffee')?1.3:1;
     const explosiveRate=w.explode?build.explosiveRate:1;
     player.fireCooldown = Math.max(2,Math.round(w.fireRate/(build.fireRate*explosiveRate*synergyRate*(player.fireBoost>0?player.fireBoostPower:1))));
@@ -2486,7 +2489,10 @@ export function updateEngine(engine: GameEngine) {
       if (engine.frame % 30 === 0) { damageEnemy(engine,e,2,false,content);spawn(engine,e.x+e.size/2,e.y,'spark',1,'#ff9f43'); }
     }
     if(e.hp<=0) continue;
+    if((e.resbalaEspera ?? 0)>0) e.resbalaEspera!--;
+    if(desliza(e,(dx,dy)=>{const x=e.x,y=e.y;moveEnemy(e,room,dx,dy);return Math.abs(e.x-x-dx)<.01&&Math.abs(e.y-y-dy)<.01||Math.hypot(dx,dy)<1.2;},()=>{spawn(engine,e.x+e.size/2,e.y,'star',5,'#ffe27a');engine.shakeIntensity=Math.max(engine.shakeIntensity,1.6);playHit();})) continue;
     if((e.stunned ?? 0)>0) { e.stunned!--;continue; }
+    e.antes={x:e.x,y:e.y};
     if (e.isBoss) updateBossAI(engine, e, room, content);
     else updateEnemyAI(engine, e, room, content, enemySpeedMult);
 
@@ -2539,7 +2545,8 @@ export function updateEngine(engine: GameEngine) {
     if (p.life <= 0) { content.puddles.splice(i, 1); continue; }
     for (const e of [...content.enemies]) {
       if (dist(p.x, p.y, e.x + e.size / 2, e.y + e.size / 2) < (p.radius ?? 22)) {
-        if(p.kind==='fire'||p.kind==='radiation') {if(engine.frame%30===0) damageEnemy(engine,e,p.kind==='radiation'?4:3,false,content);}
+        if(p.kind==='huevo'){if(resbala(e)){spawn(engine,e.x+e.size/2,e.y+e.size,'hit',4,'#fff3d8');playBounce();}}
+        else if(p.kind==='fire'||p.kind==='radiation') {if(engine.frame%30===0) damageEnemy(engine,e,p.kind==='radiation'?4:3,false,content);}
         else { e.slowTimer=12;e.slowPower=p.kind==='smoke'?.35:Math.min(.7,build.pond?.5+build.wetSocks:build.wetSocks||.5); }
       }
     }
@@ -2922,6 +2929,7 @@ export function updateEngine(engine: GameEngine) {
     }
     recordOutcome(engine,'death');
     if(engine.gameMode==='heist')clearHeistCheckpoint(engine);
+    sueltaArma(engine);
     engine.state = GameState.GAME_OVER;
     engine.swap=null;engine.mouseDown=false;engine.keys={};
     engine.endFrame=engine.frame;
@@ -2980,7 +2988,7 @@ export function cycleWeapon(engine: GameEngine, dir: number) {
   if (owned.length < 2) return;
   const cur = owned.indexOf(p.activeWeapon);
   const next = owned[(cur + (dir > 0 ? 1 : owned.length - 1)) % owned.length];
-  p.activeWeapon = next;
+  p.activeWeapon = next;sueltaArma(engine);
   completeTutorial(engine,'wheel');
   p.switchAnim = 12;
   p.fireCooldown = Math.max(p.fireCooldown, 6);
@@ -3014,7 +3022,7 @@ export function confirmSwap(engine: GameEngine) {
   req.slot=engine.swapSel;
   const old = p.weapons[req.slot];
   p.weapons[req.slot] = { ...WEAPONS[req.itemId] };
-  p.activeWeapon = req.slot;
+  p.activeWeapon = req.slot;sueltaArma(engine);
   p.switchAnim = 14;
   recordWeapon(engine,req.itemId);
 
@@ -3249,22 +3257,21 @@ function trackWeaponDamage(engine:GameEngine,id:string|undefined,actual:number,k
   const stat=weaponRunStat(engine,id);stat.damage+=actual;if(killed)stat.kills++;
 }
 
-function fireWeapon(engine: GameEngine, dx: number, dy: number) {
+function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
   const p = engine.player;
   const w = activeWeapon(p);
   const b=getBuild(p);
-  if (w.id === 'feather_gun' && p.overheat > 0) return;
-  let piercingShot = w.piercing;
-  let projRadius = b.uranium ? 6 : 3;
+  if (p.overheat > 0) return;
+  const projRadius = b.uranium ? 6 : 3;
   const len = Math.hypot(dx, dy);
   if (!len) return;
   dx /= len; dy /= len;
   p.shotCounter++;
   weaponRunStat(engine,w.id).shots++;
 
-  const continuous = w.continuous;
-  const baseCount=(continuous?1:w.projectileCount)+(b.triple&&p.shotCounter%4===0?2:0);
+  const baseCount=w.projectileCount+(b.triple&&p.shotCounter%4===0?2:0);
   const count=baseCount*(b.twinCannon?2:1);
+  const abre=calienta(engine,w.id),haces:number[][]=[];
 
   for (let i = 0; i < count; i++) {
     let a=Math.atan2(dy,dx);
@@ -3279,7 +3286,8 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number) {
         a+=(i-(count-1)/2)*(w.spread||.15)/(b.twinCannon?1.6:1);
       }
     }
-    if(!continuous&&w.id!=='breadcrumb_shotgun')a+=rng(-.045,.045)*b.accuracy;
+    // Sostener la carga afina: el tiro completo sale derecho.
+    if(w.id!=='breadcrumb_shotgun')a+=rng(-.045,.045)*b.accuracy*(w.carga?1-carga:1)+rng(-abre,abre)*b.accuracy;
 
     let type = w.projectileType;
     let dmg=(w.damage+b.damage)*b.damageScale*p.damageMultiplier*(b.debt?1+Math.min(.3,Math.floor(p.crumbs/10)*.01):1);
@@ -3287,29 +3295,9 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number) {
     if(b.crown) dmg*=1+Math.min(.3,Math.floor(p.crumbs/25)*.05);
     if(p.chocolateTimer>0) dmg*=1+b.chocolate;
     let burning = false;
-    if (p.items.includes('toaster') && p.shotCounter % 5 === 0) { type = 'toast'; dmg *= 1.5; burning = true; }
+    if(w.carga) dmg*=fuerzaDe(carga);
+    if (p.items.includes('toaster') && p.shotCounter % 5 === 0) { if(!w.rayo)type = 'toast'; dmg *= 1.5; burning = true; }
     if (b.burn>0 || random()<b.burnChance || (w.id==='baguette_launcher'&&b.burnChance>0)) burning = true;
-    if (w.id === 'feather_gun') {
-      p.heat = Math.min(100, p.heat + 5);
-      a += rng(-.035, .035) * (p.heat / 45);
-      if (p.heat >= 100) { p.overheat = 34; p.heat = 74; }
-    }
-    if (w.id === 'plasma_baker' && p.charge > 20) {
-      const charge = Math.min(1, p.charge / 55);
-      // Rifle pesado .50: sostener la mira representa estabilizar el arma.
-      dmg *= 1 + charge * .55;
-      projRadius = 3 + charge * 2;
-      if (charge > .55) piercingShot = true;
-    }
-    if (w.id === 'golden_egg_revolver' && p.charge > 24) {
-      const steady=Math.min(1,p.charge/55);
-      dmg *= 1 + steady*.30;
-    }
-    if (w.id === 'baguette_sniper' && p.charge > 18) {
-      const steady=Math.min(1,p.charge/55);
-      dmg *= 1 + steady*.22;
-    }
-
     p.projectileCounter++;
     const bounces=w.bounces+b.bounces+(b.fifthBounce && p.projectileCounter%5===0?1:0)+(w.bounces>0 && (p.items.includes('butter') || p.items.includes('industrial_butter'))?2:0);
     const speed=w.projectileSpeed*b.projectileSpeed;
@@ -3319,29 +3307,46 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number) {
     // Esto recupera lectura instantánea del disparo en los pisos más detallados.
     const muzzleForward=w.id==='breadcrumb_shotgun'?12:
       w.id==='baguette_launcher'||w.id==='plasma_baker'||w.id==='baguette_sniper'?10:8;
-    const baseLife=w.boomerang?62:continuous?46:w.projectileType==='buckshot_player'?26:80;
-    const life=scaledProjectileLifetime(baseLife,w.projectileType==='buckshot_player');
+    const corta=w.id==='breadcrumb_shotgun';
+    // El búmeran llega siempre a la misma distancia, sin importar el tamaño de la sala.
+    const life=w.boomerang?44:w.rayo?38:scaledProjectileLifetime(corta?26:80,corta);
+    for(let k=0;k<(w.paralelo??1);k++){
+    const lado=(k-((w.paralelo??1)-1)/2)*9;
     const proj=makeProjectile(
-      p.x+7+dx*muzzleForward,p.y+8+dy*muzzleForward,
+      p.x+7+dx*muzzleForward-Math.sin(a)*lado,p.y+8+dy*muzzleForward+Math.cos(a)*lado,
       Math.cos(a)*speed,Math.sin(a)*speed,
       type, dmg, true, life,
       {bounces,piercing:w.piercing,boomerang:w.boomerang,burning,explode:radius,sourceWeapon:w.id,baseSpeed:speed,
-        penetration:b.penetration+(piercingShot&&w.id==='plasma_baker'?2:0),knockback:w.knockback,orbit:b.spiral?30:b.orbit?21:0,radius:projRadius,nuclear:b.uranium>0,damageScaled:true,bounceBoost:0,originDamage:dmg},
+        penetration:b.penetration,knockback:w.knockback,orbit:w.rayo?0:b.spiral?30:b.orbit?21:0,radius:projRadius,nuclear:b.uranium>0,damageScaled:true,bounceBoost:0,originDamage:dmg},
     );
-    engine.projectiles.push(proj);
     proj.ricochetBoost=p.items.includes('industrial_butter');
-
-    if (random()<b.duplicates) {
-      engine.projectiles.push({ ...proj, hitEnemies: new Set(),bounces:proj.bounces, vx: proj.vx + rng(-0.45, 0.45), vy: proj.vy + rng(-0.45, 0.45) });
+    visteBala(proj,w.id,p.shotCounter,i+k,carga);
+    const salen=[proj];
+    if (random()<b.duplicates) salen.push({ ...proj, principal:false, hitEnemies: new Set(),bounces:proj.bounces, vx: proj.vx + rng(-0.45, 0.45), vy: proj.vy + rng(-0.45, 0.45) });
+    if(w.rayo)for(const q of salen)haces.push(trazaRayo(engine,q));
+    else engine.projectiles.push(...salen);
     }
   }
+  if(w.rayo)engine.rayo={puntos:haces,vida:Math.ceil(w.fireRate)+2};
 
   const muzzleCount=w.id==='breadcrumb_shotgun'?5:w.id==='baguette_launcher'||w.id==='plasma_baker'?4:w.id==='rubber_duck_cannon'||w.id==='baguette_sniper'?3:2;
   const muzzleColor=w.id==='baguette_launcher'?'#ffcf82':w.id==='tactical_toaster'?'#c6baa1':w.id==='plasma_baker'?'#ffe0a3':'#fff1bf';
   spawn(engine,p.x+7+dx*10,p.y+8+dy*10,'spark',muzzleCount,muzzleColor);
   if(w.knockback>=2.4 || w.id==='breadcrumb_shotgun') {p.vx-=dx*.32*w.knockback;p.vy-=dy*.32*w.knockback;}
   if (w.knockback >= 4 || w.id === 'breadcrumb_shotgun') engine.shakeIntensity = Math.max(engine.shakeIntensity,w.id==='plasma_baker'?2.7:w.id==='baguette_launcher'?2.35:w.id==='breadcrumb_shotgun'?2.1:1.8);
-  p.charge = 0;
+}
+
+/** El rayo es una bala que recorre todo su camino en el mismo cuadro. Devuelve por dónde pasó. */
+function trazaRayo(engine:GameEngine,q:Projectile):number[]{
+  const room=currentRoom(engine),content=getContent(engine),otras=engine.projectiles,camino=[q.x,q.y];
+  q.rayo=true;engine.projectiles=[q];
+  for(let n=0;n<240&&engine.projectiles.includes(q);n++){
+    const vx=q.vx,vy=q.vy;pasoBala(engine,room,content,engine.projectiles.indexOf(q));
+    if(q.vx!==vx||q.vy!==vy)camino.push(q.x,q.y);
+  }
+  camino.push(q.x,q.y);
+  engine.projectiles=[...otras,...engine.projectiles.filter(x=>x!==q)];
+  return camino;
 }
 
 function spawnWeaponImpact(engine:GameEngine,p:Projectile,x:number,y:number,surface=false){
@@ -3359,57 +3364,50 @@ function spawnWeaponImpact(engine:GameEngine,p:Projectile,x:number,y:number,surf
 }
 
 function updateProjectiles(engine: GameEngine, room: MapRoom, content: RoomContent) {
+  for (let i = engine.projectiles.length - 1; i >= 0; i--) if(engine.projectiles[i]) pasoBala(engine,room,content,i);
+}
+
+/** Un cuadro de vuelo de una sola bala, del pollito o de un guardia. */
+function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: number) {
   const player = engine.player;
   const build=getBuild(player);
-  for (let i = engine.projectiles.length - 1; i >= 0; i--) {
+  {
     const p = engine.projectiles[i];
     if((p.orbit ?? 0)>0) {
       p.orbit!--;
       const angle=Math.atan2(p.vy,p.vx)+(21-p.orbit!)*.3;
       p.x=player.x+7+Math.cos(angle)*20;p.y=player.y+8+Math.sin(angle)*20;
       if(p.orbit===0 && build.spiral) {const speed=p.baseSpeed ?? 4;p.vx=Math.cos(angle)*speed;p.vy=Math.sin(angle)*speed;}
-      continue;
+      return;
     }
 
     if (p.boomerang) {
       p.lifetime--;
-      if (p.boomerangPhase === 0 && p.lifetime < p.maxLifetime * 0.5) {p.boomerangPhase=1;p.hitEnemies.clear();playReturn();}
+      if (p.boomerangPhase === 0 && p.lifetime < p.maxLifetime * 0.5) {p.boomerangPhase=1;p.lifetime=240;p.hitEnemies.clear();playReturn();}
       if (p.boomerangPhase === 1) {
         const a = Math.atan2(player.y + 8 - p.y, player.x + 7 - p.x);
         p.vx = Math.cos(a) * ((p.baseSpeed ?? 4) + 1.4);
         p.vy = Math.sin(a) * ((p.baseSpeed ?? 4) + 1.4);
-        if (dist(p.x, p.y, player.x + 7, player.y + 8) < 14) { engine.projectiles.splice(i, 1); continue; }
+        if (dist(p.x, p.y, player.x + 7, player.y + 8) < 14) { engine.projectiles.splice(i, 1); return; }
       }
     } else p.lifetime--;
 
-    if (p.type === 'homing_crumb' && p.friendly) {
-      let target:Enemy|undefined,best=Infinity;
-      for(const en of content.enemies){
-        if(en.hp<=0)continue;
-        const dx=en.x+en.size/2-p.x,dy=en.y+en.size/2-p.y,d2=dx*dx+dy*dy;
-        if(d2<best){best=d2;target=en;}
-      }
-      if (target) {
-        const a = Math.atan2(target.y + target.size / 2 - p.y, target.x + target.size / 2 - p.x);
-        p.vx = p.vx * .86 + Math.cos(a) * (p.baseSpeed ?? 3.6) * .14;
-        p.vy = p.vy * .86 + Math.sin(a) * (p.baseSpeed ?? 3.6) * .14;
-      }
-    }
+    if (p.busca && p.friendly) busca(p,content.enemies);
     p.x += p.vx; p.y += p.vy;
     if(!p.friendly && !p.reflectionTested && player.dashTimer>0 && build.reflectChance && dist(p.x,p.y,player.x+7,player.y+8)<25) {
       p.reflectionTested=true;
-      if(random()<build.reflectChance) {p.friendly=true;p.vx*=-1;p.vy*=-1;p.damage=10;p.hitEnemies.clear();spawn(engine,p.x,p.y,'spark',4,'#aad9dd');continue;}
+      if(random()<build.reflectChance) {p.friendly=true;p.vx*=-1;p.vy*=-1;p.damage=10;p.hitEnemies.clear();spawn(engine,p.x,p.y,'spark',4,'#aad9dd');return;}
     }
     if(!p.friendly && build.bodyguard && player.guardianCooldown<=0) {
       const guard=player.companions.find(c=>c.kind==='guard');
       if(guard && (dist(p.x,p.y,guard.x+8,guard.y+8)<20 || dist(p.x,p.y,player.x+7,player.y+8)<20)) {
-        player.guardianCooldown=720;spawn(engine,p.x,p.y,'spark',5,'#b7d2dd');engine.projectiles.splice(i,1);playHit();continue;
+        player.guardianCooldown=720;spawn(engine,p.x,p.y,'spark',5,'#b7d2dd');engine.projectiles.splice(i,1);playHit();return;
       }
     }
-    if(!p.friendly && engine.decoy && dist(p.x,p.y,engine.decoy.x,engine.decoy.y)<13) {engine.projectiles.splice(i,1);continue;}
+    if(!p.friendly && engine.decoy && dist(p.x,p.y,engine.decoy.x,engine.decoy.y)<13) {engine.projectiles.splice(i,1);return;}
     if(!p.friendly && player.trayTimer>0 && dist(p.x,p.y,player.x+7,player.y+8)<30) {
       const angle=Math.atan2(p.y-player.y-8,p.x-player.x-7);
-      if(Math.cos(angle-player.facingAngle)>.05) {spawn(engine,p.x,p.y,'spark',2,'#b9dadd');engine.projectiles.splice(i,1);continue;}
+      if(Math.cos(angle-player.facingAngle)>.05) {spawn(engine,p.x,p.y,'spark',2,'#b9dadd');engine.projectiles.splice(i,1);return;}
     }
 
     const tx = Math.floor(p.x / TILE_SIZE), ty = Math.floor(p.y / TILE_SIZE);
@@ -3418,14 +3416,15 @@ function updateProjectiles(engine: GameEngine, room: MapRoom, content: RoomConte
     const obstacleHit=!outside&&tile>=OBSTACLE_BASE&&pointInRect(
       p.x,p.y,obstacleProjectileHitbox(tile-OBSTACLE_BASE,tx*TILE_SIZE,ty*TILE_SIZE)
     );
-    const solid = outside || obstacleHit || pointBlocked(room,p.x,p.y,false);
+    // De regreso, el búmeran pasa por encima de todo hasta llegar a tus manos.
+    const solid = !(p.boomerang&&p.boomerangPhase===1)&&(outside || obstacleHit || pointBlocked(room,p.x,p.y,false));
     if (solid) {
       if(obstacleHit){
         if(p.explode>0){
           // Explosivos de ambos bandos ya dañan todos los props dentro del radio.
           explode(engine,p,content);
           engine.projectiles.splice(i,1);
-          continue;
+          return;
         }
         const envDamage=p.friendly?projectileObstacleDamage(engine,p):hostileProjectileObstacleDamage(p);
         const destroyed=damageObstacleTile(engine,room,content,tx,ty,envDamage);
@@ -3434,13 +3433,13 @@ function updateProjectiles(engine: GameEngine, room: MapRoom, content: RoomConte
           if(p.friendly){
             // Los disparos penetrantes del jugador pueden continuar cuando la
             // cobertura acaba de desaparecer.
-            if((p.penetration??0)>0){p.penetration!--;continue;}
-            if(p.piercing)continue;
+            if((p.penetration??0)>0){p.penetration!--;return;}
+            if(p.piercing)return;
           }
           // El disparo enemigo se consume rompiendo la cobertura. Esto evita
           // que una misma bala destruya un prop y además golpee al jugador.
           engine.projectiles.splice(i,1);
-          continue;
+          return;
         }
       }
       if(p.friendly && tile===TILE_WALL) {
@@ -3450,27 +3449,32 @@ function updateProjectiles(engine: GameEngine, room: MapRoom, content: RoomConte
           if(secret?.type===RoomType.SECRET && !secret.revealed) {secret.revealed=true;room.layout[ty][tx]=TILE_DOOR;engine.toast='¡BÓVEDA SECRETA!';engine.toastTimer=100;playDoorUnlock();}
         }
       }
-      if (p.explode > 0) { explode(engine, p, content); engine.projectiles.splice(i, 1); continue; }
+      if (p.explode > 0) { explode(engine, p, content); engine.projectiles.splice(i, 1); return; }
       if (p.bounces > 0 && !p.boomerang) {
         p.bounces--;
         if(p.ricochetBoost) {p.damage*=1.2;p.ricochetBoost=false;}
-        if(p.type==='rubber_duck') p.damage *= 1.1;
+        if(p.sourceWeapon==='rubber_duck_cannon') p.damage *= 1.25;
         if(build.bounceDamage) {p.bounceBoost=Math.min(.6,(p.bounceBoost ?? 0)+build.bounceDamage);p.damage=(p.originDamage ?? p.damage)*(1+p.bounceBoost);}
         const prevX = p.x - p.vx, prevY = p.y - p.vy;
         if (Math.floor(prevX / TILE_SIZE) !== tx) p.vx *= -1; else p.vy *= -1;
         p.x = prevX; p.y = prevY;
         spawnWeaponImpact(engine,p,p.x,p.y,true);
-        if(p.type==='rubber_duck') playBounce();
+        if(p.sourceWeapon==='rubber_duck_cannon') playBounce();
+      } else if(p.boomerang) {
+        p.x-=p.vx;p.y-=p.vy;p.lifetime=Math.min(p.lifetime,p.maxLifetime*.5);
+        spawnWeaponImpact(engine,p,p.x,p.y,true);
       } else {
         spawn(engine, p.x, p.y, 'hit', 4, p.friendly ? '#fff3b0' : '#ff9f9f');
+        if(p.alRomper){p.x-=p.vx*.5;p.y-=p.vy*.5;rompe(content,p);}
         engine.projectiles.splice(i, 1);
-        continue;
+        return;
       }
     }
 
     if (p.lifetime <= 0) {
       if (p.explode > 0) explode(engine, p, content);
-      engine.projectiles.splice(i, 1); continue;
+      rompe(content,p);
+      engine.projectiles.splice(i, 1); return;
     }
 
     if (p.friendly) {
@@ -3508,18 +3512,9 @@ function updateProjectiles(engine: GameEngine, room: MapRoom, content: RoomConte
         let dmg = p.damageScaled?p.damage:p.damage*player.damageMultiplier;
         // La escopeta conserva el golpe brutal cerca del cañón, pero pierde
         // energía de forma marcada durante su corta vida útil.
-        if(p.type==='buckshot_player'){
+        if(p.type==='migaja'){
           const lifeRatio=clamp(p.lifetime/Math.max(1,p.maxLifetime),0,1);
           dmg*=.28+.72*lifeRatio;
-        }
-        // LÁSER CUAC: el daño sube mientras el haz se mantiene sobre el mismo objetivo
-        if (p.type === 'quack_laser') {
-          if (player.focusTarget === e.id) player.focusTime = Math.min(90, player.focusTime + 1);
-          else { player.focusTarget = e.id; player.focusTime = 0; }
-          dmg *= 1 + (player.focusTime / 90) * 2.2;
-          if (player.focusTime > 55 && engine.frame % 4 === 0) {
-            spawn(engine, e.x + e.size / 2, e.y, 'spark', 2, '#fff3b0');
-          }
         }
         let crit = false;
         let critChance = p.sourceWeapon==='golden_egg_revolver' ? .18 : p.sourceWeapon==='baguette_sniper'||p.sourceWeapon==='plasma_baker' ? .08 : .05;
@@ -3538,32 +3533,37 @@ function updateProjectiles(engine: GameEngine, room: MapRoom, content: RoomConte
         if((p.knockback ?? 0)>0 && e.hp>0 && !bossPart) {
           const len=Math.hypot(p.vx,p.vy)||1;const k=(p.knockback ?? 1)*(e.isBoss?.4:1.5);
           moveEnemy(e,room,p.vx/len*k,p.vy/len*k);
+          if(p.graznido)avienta(e,p.vx,p.vy,5.5,12);
+          else if(p.type==='migaja'&&dist(player.x+7,player.y+8,e.x+e.size/2,e.y+e.size/2)<76)avienta(e,p.vx,p.vy,1.7,14);
         }
+        if(p.sourceWeapon==='golden_egg_revolver'&&e.hp<=0)for(const lado of [-6,6])content.pickups.push({x:e.x+e.size/2+lado,y:e.y+e.size/2,type:'crumb',value:1,lifetime:99999});
+        if(p.rayo&&e.hp>0){e.slowTimer=Math.max(e.slowTimer,30);e.slowPower=Math.max(e.slowTimer>0?e.slowPower??0:0,e.isBoss?.12:.3);}
         // El peso del impacto se comunica con recoil, partículas, knockback y cámara,
         // no deteniendo la simulación completa.
 
         // SINERGIAS
         if (p.burning || (crit && build.spicyCrit)) e.burn = Math.max(e.burn, 180);
         if(build.slow>0) {e.slowTimer=120;e.slowPower=build.slow;}
-        if(build.sticky) {e.stickyStacks=Math.min(.45,(e.stickyStacks ?? 0)+build.sticky*(p.type==='quack_laser'?2:1));e.slowTimer=180;e.slowPower=Math.max(e.slowPower ?? 0,e.stickyStacks);}
-        if(crit && (build.goldCrit>0 || p.sourceWeapon==='golden_egg_revolver') && random()<.35) content.pickups.push({x:e.x+e.size/2,y:e.y+e.size/2,type:'crumb',value:1,lifetime:99999});
+        if(build.sticky) {e.stickyStacks=Math.min(.45,(e.stickyStacks ?? 0)+build.sticky*(p.sourceWeapon==='quack_laser'?2:1));e.slowTimer=180;e.slowPower=Math.max(e.slowPower ?? 0,e.stickyStacks);}
+        if(crit && build.goldCrit>0 && random()<.35) content.pickups.push({x:e.x+e.size/2,y:e.y+e.size/2,type:'crumb',value:1,lifetime:99999});
         if(crit && random()<build.critCoinChance) content.pickups.push({x:e.x+e.size/2,y:e.y+e.size/2,type:'crumb',value:1,lifetime:99999});
         if(crit && e.hp<=0 && build.confetti) {
           spawn(engine,e.x+e.size/2,e.y+e.size/2,'spark',9,'#ddb0dd');
           for(const other of [...content.enemies]) if(dist(e.x,e.y,other.x,other.y)<58) damageEnemy(engine,other,build.confetti,false,content);
         }
-        if (p.type === 'quack_laser' && player.items.includes('golden_beak') && random() < 0.14) {
+        if (p.rayo && player.items.includes('golden_beak') && random() < 0.14) {
           content.pickups.push({ x: e.x + e.size / 2, y: e.y + e.size / 2, type: 'crumb', value: 1, lifetime: 600 });
         }
         if (p.explode > 0) { explode(engine, p, content); engine.projectiles.splice(i, 1); removed = true; break; }
 
         p.hitEnemies.add(e.id);
-        if (p.piercing) continue;
+        rompe(content,p);
+        if (p.piercing||p.boomerang) continue;
         if((p.penetration ?? 0)>0) {p.penetration!--;continue;}
         spawnWeaponImpact(engine,p,p.x,p.y,false);
         engine.projectiles.splice(i,1);removed=true;break;
       }
-      if (removed) continue;
+      if (removed) return;
     } else if (player.iFrames <= 0 && player.dashTimer <= 0) {
       if (dist(p.x, p.y, player.x + 7, player.y + 8) < PLAYER_HIT_RADIUS) {
         const pelletDamage=p.type==='buckshot'
@@ -5055,7 +5055,7 @@ export function damagePlayer(engine: GameEngine, dmgMul: number, source:'contact
   if(p.hp<=loss && !p.reviveUsed && random()<b.lethalSave) {
     p.reviveUsed=true;p.hp=.5;p.iFrames=120;engine.toast='¡HOY NO!';engine.toastTimer=90;getContent(engine).damaged=true;return;
   }
-  p.hp = Math.max(0, p.hp - loss);
+  p.hp = Math.max(0, p.hp - loss);if(p.hp<=0)sueltaArma(engine);
   engine.run.dmgTaken += loss;
   if(engine.gameMode==='endless'&&engine.endless.roundActive){
     engine.endless.roundDamaged=true;

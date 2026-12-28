@@ -1,5 +1,6 @@
 import { ITEMS, ACTIVE_ITEMS, WEAPONS, ENEMIES, BOSSES, SUBBOSSES, MINIBOSSES, SKINS, FLAVOR, SYNERGIES } from './data';
 import { ITEM_ART, getIconPixels } from './itemArt';
+import { hasHeldWeapon } from './heldWeapons';
 import { ACTIVE_RULES, FOODS, PASSIVE_RULES } from './itemRules';
 
 export type CollectionCategory = 'items' | 'weapons' | 'bosses' | 'enemies' | 'skins' | 'synergies';
@@ -53,7 +54,7 @@ export function auditContent() {
   const issues:string[] = [];
   for(const item of obtainables) {
     for(const field of ['id','name','description','sprite','category','effect','pickup'] as const) if(!item[field]) issues.push(`${item.id}: ${field}`);
-    if (!ITEM_ART[item.id]) issues.push(`${item.id}: missing custom art`);
+    if (!ITEM_ART[item.id] && !hasHeldWeapon(item.id)) issues.push(`${item.id}: missing custom art`);
     if (getIconPixels(item.id).filter(Boolean).length < 16) issues.push(`${item.id}: blank art`);
     if (item.rarity < 0 || item.rarity > 4) issues.push(`${item.id}: invalid rarity`);
   }

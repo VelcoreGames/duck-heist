@@ -3,7 +3,8 @@
 //   NODE_PATH=$(npm root -g) node tools/atraco_prueba.cjs atracos http://127.0.0.1:5211 http://127.0.0.1:5199
 //   NODE_PATH=$(npm root -g) node tools/atraco_prueba.cjs revisa  http://127.0.0.1:5199 [parte]
 // "armas": cada arma dispara sin parar a un guardia que camina en ochos, a tres en bola y a un jefe, de cerca y de lejos,
-// apuntando a donde está y a donde va a estar, y se compara el daño por segundo.
+// apuntando a donde está y a donde va a estar, la mitad con ratón y la mitad con palanca (celular y control),
+// y se compara el daño por segundo.
 // "atracos": un piloto juega atracos completos (callado, normal y escandaloso) y se comparan guardias, tiempo, migajas y sirenas.
 // "revisa": corre la revisión del Atraco (?auditoria=1&atraco=1), en PC y en celular.
 const { chromium } = require('playwright');
@@ -19,19 +20,19 @@ const ARMAS = async ({ ids, segundos }) => {
     s.modifier = undefined; c.enemies.length = 0; c.dangerEventDone = true; c.dangerEventActive = false; c.dangerEventStarted = true; e.player.weapons = [{ ...D.WEAPONS[id] }, null]; e.player.activeWeapon = 0; e.player.items = []; return { e, c, s };
   };
   const quieto = (c, n, jefe) => { for (let i = 0; i < n; i++) c.enemies.push({ id: 5000 + i, type: 'policia_pato', x: 0, y: 0, vx: 0, vy: 0, hp: 1e7, maxHp: 1e7, speed: 0, damage: 0, size: jefe ? 46 : 16, score: 0, behavior: 'camera', flying: true, fireRate: 9999, fireCooldown: 1e9, projectileType: '', hurtTimer: 0, moveAngle: 0, moveTimer: 0, telegraph: 0, chargeTimer: 0, burst: 0, burstDelay: 0, slowTimer: 0, burn: 0, elite: false, isBoss: jefe, bossType: '', bossPhase: 0, attackTimer: 1e9, attackCooldown: 1e9, spawnAnim: 0, dmgMul: 0, shieldAngle: 0, recover: 1e9, stunned: 1e9 }); };
-  const mide = (id, caso, lejos, adelanta) => {
+  const mide = (id, caso, lejos, adelanta, palanca) => {
     const { e, c } = nuevo(id), n = caso === 'tres' ? 3 : 1, jefe = caso === 'jefe'; quieto(c, n, jefe); const px = 200, py = 190; let antes = 0;
     for (let f = 0; f < segundos * 60; f++) {
       e.player.x = px - 7; e.player.y = py - 8; e.player.vx = e.player.vy = 0; e.player.hp = e.player.maxHp; e.player.iFrames = 9; c.pickups.length = 0;
       // Camina en ochos a paso de guardia, a la distancia que toque.
       const v = f * (jefe ? .55 : 1.1) / 60, donde = g => [px + lejos + Math.sin(g * 1.3) * 30, py + Math.sin(g) * 62], [cx, cy] = donde(v);
       c.enemies.forEach((q, i) => { q.stunned = 1e9; q.hp = 1e7; q.x = cx - q.size / 2 + (i ? (i === 1 ? 20 : -6) : 0); q.y = cy - q.size / 2 + (i ? (i === 1 ? 12 : 26) : 0); });
-      const t = adelanta * Math.hypot(cx - px, cy - py) / D.WEAPONS[id].projectileSpeed, [mx, my] = donde(v + t * (jefe ? .55 : 1.1) / 60); e.mouseX = mx; e.mouseY = my; e.mouseDown = true;
+      const t = adelanta * Math.hypot(cx - px, cy - py) / (D.WEAPONS[id].rayo ? 1e9 : D.WEAPONS[id].projectileSpeed), [mx, my] = donde(v + t * (jefe ? .55 : 1.1) / 60); if (palanca) { const l = Math.hypot(mx - px, my - py); Object.assign(e.pad, { connected: true, aimX: (mx - px) / l, aimY: (my - py) / l, shoot: true }); } else { e.mouseX = mx; e.mouseY = my; e.mouseDown = true; }
       G.updateEngine(e); if (e.state !== C.GameState.PLAYING) e.state = C.GameState.PLAYING; if (f === 119) antes = e.run.dmgDealt;
     }
     return (e.run.dmgDealt - antes) / (segundos - 2);
   };
-  return Object.fromEntries(ids.map(id => [id, { nombre: D.WEAPONS[id].name, ...Object.fromEntries(['uno', 'tres', 'jefe'].map(c => [c, [[80, 0], [80, 1], [140, 0], [140, 1]].reduce((o, [d, a]) => o + mide(id, c, d, a) / 4, 0)])) }]));
+  return Object.fromEntries(ids.map(id => [id, { nombre: D.WEAPONS[id].name, ...Object.fromEntries(['uno', 'tres', 'jefe'].map(c => [c, [0, 1].flatMap(p => [[80, 0, p], [80, 1, p], [140, 0, p], [140, 1, p]]).reduce((o, [d, a, p]) => o + mide(id, c, d, a, p) / 8, 0)])) }]));
 };
 
 const ATRACOS = async ({ estilo, desde, cuantos }) => {

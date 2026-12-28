@@ -704,48 +704,28 @@ export function playShoot(weapon='quack_blaster'){
   const rapid=weapon==='feather_gun'||weapon==='quack_laser'||weapon==='homing_crumbs';
   if(!allow(weapon,rapid?42:weapon==='breadcrumb_shotgun'?115:weapon==='plasma_baker'?170:52))return;
 
-  const crack=(high:number,body:number,tail:number,vol:number)=>{
-    filteredNoise(.040,vol*.72,{type:'highpass',freq:high,q:.55});
-    filteredNoise(.075,vol*.48,{type:'bandpass',freq:body,q:.75});
-    tone(tail,.095,vol*.50,{type:'sine',to:Math.max(34,tail*.58),attack:.003,cutoff:520});
-  };
+  // Panadería, no polígono: soplidos, corchos, cáscaras, hule y graznidos cortos.
+  const pop=(de:number,a:number,vol:number,dur=.075)=>tone(de,dur,vol,{type:'sine',to:a,attack:.002,cutoff:2200});
+  const crujido=(freq:number,vol:number,dur=.045)=>filteredNoise(dur,vol,{type:'bandpass',freq,q:.9});
+  const soplido=(freq:number,vol:number,dur=.09)=>filteredNoise(dur,vol,{type:'lowpass',freq,q:.5});
+  const cuac=(base:number,vol:number,dur=.075)=>{tone(base*1.25,dur,vol,{type:'sawtooth',to:base*.72,attack:.004,cutoff:1500});tone(base*2.5,dur*.7,vol*.3,{type:'square',to:base*1.6,attack:.004,cutoff:2100});};
 
   switch(weapon){
-    case 'quack_blaster': // 9 mm
-      crack(3200,1250,118,.047);break;
-    case 'breadcrumb_shotgun': // 12 ga
-      filteredNoise(.13,.082,{type:'lowpass',freq:1650,q:.42});
-      filteredNoise(.060,.045,{type:'highpass',freq:2800,q:.5});
-      lowImpact(68,.070);tone(115,.15,.040,{type:'triangle',to:42,attack:.003,cutoff:520});break;
-    case 'feather_gun': // SMG
-      crack(3900,1550,132,.035);break;
-    case 'bread_boomerang': // 5.56
-      crack(4300,1750,105,.046);tone(620,.045,.010,{type:'triangle',to:410,attack:.002,cutoff:1500});break;
-    case 'rubber_duck_cannon': // 7.62
-      crack(3500,1280,82,.060);lowImpact(55,.027,.005);break;
-    case 'baguette_launcher': // 40 mm
-      filteredNoise(.11,.052,{type:'lowpass',freq:950,q:.5});
-      lowImpact(62,.070);tone(150,.14,.030,{type:'triangle',to:48,attack:.004,cutoff:500});break;
-    case 'quack_laser': // automática pesada
-      crack(3000,1100,76,.052);lowImpact(49,.022);break;
-    case 'golden_egg_revolver': // .357
-      crack(3600,1350,74,.068);lowImpact(48,.034,.004);break;
-    case 'tactical_toaster': // .45 suprimida
-      filteredNoise(.050,.021,{type:'bandpass',freq:780,q:.9});
-      filteredNoise(.030,.010,{type:'highpass',freq:2500,q:.5});
-      tone(96,.080,.025,{type:'sine',to:62,attack:.003,cutoff:360});break;
-    case 'egg_cannon': // DMR 7.62
-      crack(3700,1450,76,.058);tone(410,.060,.011,{type:'triangle',to:290,attack:.003,cutoff:1100});break;
-    case 'baguette_sniper': // .308
-      crack(3300,1120,58,.074);lowImpact(43,.040,.005);tone(230,.13,.014,{type:'triangle',to:95,attack:.004,cutoff:650});break;
-    case 'plasma_baker': // .50
-      filteredNoise(.15,.086,{type:'lowpass',freq:1350,q:.42});
-      filteredNoise(.055,.052,{type:'highpass',freq:2600,q:.55});
-      lowImpact(34,.090);tone(92,.20,.050,{type:'triangle',to:31,attack:.003,cutoff:420});break;
-    case 'homing_crumbs': // PDW
-      crack(4600,1850,145,.032);break;
-    default:
-      crack(3400,1300,105,.040);
+    case 'quack_blaster':cuac(410,.034);crujido(1500,.014,.03);break;
+    case 'breadcrumb_shotgun':soplido(1400,.075,.13);crujido(2600,.045,.09);lowImpact(66,.058);break;
+    case 'feather_gun':soplido(2600,.022,.05);pop(760,420,.012,.04);break;
+    case 'bread_boomerang':soplido(900,.03,.12);pop(300,560,.022,.12);break;
+    case 'rubber_duck_cannon':pop(260,520,.036,.09);cuac(620,.018,.06);break;
+    case 'baguette_launcher':soplido(820,.058,.14);pop(190,62,.055,.16);lowImpact(58,.06);break;
+    // Zumbido de juguete: cada paso se encima con el siguiente y suena continuo.
+    case 'quack_laser':tone(520,.085,.015,{type:'triangle',to:560,attack:.012,cutoff:1500});tone(1040,.07,.006,{type:'sine',to:1120,attack:.012,cutoff:2600});break;
+    case 'golden_egg_revolver':pop(880,300,.04,.09);tone(1760,.12,.012,{type:'sine',to:1500,attack:.002,cutoff:4200});lowImpact(70,.026);break;
+    case 'tactical_toaster':crujido(980,.018,.03);tone(1320,.06,.011,{type:'triangle',to:1300,attack:.002,cutoff:2600});break;
+    case 'egg_cannon':pop(420,150,.045,.1);crujido(3100,.02,.03);break;
+    case 'baguette_sniper':crujido(2100,.05,.05);pop(520,90,.055,.14);lowImpact(50,.04);break;
+    case 'plasma_baker':soplido(1150,.075,.2);tone(140,.24,.045,{type:'triangle',to:52,attack:.006,cutoff:620});lowImpact(40,.07);break;
+    case 'homing_crumbs':pop(980,1420,.014,.05);crujido(2800,.008,.025);break;
+    default:pop(520,240,.03);
   }
 }
 export function playHit(){

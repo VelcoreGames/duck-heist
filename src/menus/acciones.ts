@@ -1,5 +1,6 @@
 // Todo lo que un menú puede hacerle al juego. Las pantallas llaman estas funciones; ninguna
 // simula teclas ni cambia el motor por su cuenta.
+import { sueltaArma } from '../atraco/armas';
 import {
   beginHeist, buyUpgrade, saveSettings, restoreCurrentRoomMusic, restartCurrentMode, abandonCurrentRun, confirmEndlessReward,
   recycleEndlessRewards, resumeEndlessGame, clearEndlessCheckpoint, resumeHeistGame, clearHeistCheckpoint, confirmSwap, cancelSwap,
@@ -36,7 +37,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
 
   const irA = (s: GameState) => {
     const antes = e.state;
-    e.state = s; e.mouseDown = false; e.keys = {};
+    e.state = s; e.mouseDown = false; e.keys = {}; sueltaArma(e);
     e.onStateChange?.(s);
     if (s === GameState.PLAYING) {
       if (antes !== GameState.PAUSED || !resumePauseMusic()) restoreCurrentRoomMusic(e);
