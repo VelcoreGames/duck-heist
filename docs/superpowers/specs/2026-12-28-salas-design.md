@@ -35,7 +35,8 @@ golpes por piso que en el juego publicado.
 7. **La dureza vuelve a su lugar.** En Normal, cada piso pega más que el anterior y ninguno queda en peleas de a dos.
    Cambió al medir: la idea era quedar a 15 % de los golpes del juego publicado, pero ahí una cuarta parte venía de los
    antidisturbios que de frente no se podían vencer (casi la mitad en el piso 6). Eso no era dureza, era un atorón, y no se
-   repone. Queda en 1.9, 4.5, 12, 15.9, 17.4 y 26.7 golpes por piso (publicado: 2.9, 7.6, 16.2, 18.5, 22.8 y 31.4).
+   repone. Queda en 1.6, 3.4, 11.8, 13.4, 15.3 y 26 golpes por piso (publicado: 2.9, 7.6, 16.2, 18.5, 22.8 y 31.4):
+   en total, 28 % menos.
 8. **El pollito libra las esquinas.** Salió al ver jugar al piloto: caminando por la orilla del pasillo, un mueble lo paraba
    en seco por dos píxeles. Detrás de los muebles
    era peor: en uno de cada diez huecos ninguna dirección sostenida lo sacaba. Ahora, si solo roza la esquina, se desliza,
