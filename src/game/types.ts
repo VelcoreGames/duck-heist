@@ -4,6 +4,7 @@ import { GameState, RoomType, type Dir } from './constants';
 import type { GameMap, MapRoom } from './mapgen';
 import type { CollectionCategory } from './catalog';
 import type { Fuga } from '../atraco/fuga';
+import type { CajonBanda, Quien } from '../banda/banda';
 
 export type DuckDir = 'up' | 'down' | 'left' | 'right';
 
@@ -474,6 +475,12 @@ export interface GameEngine {
     heat:number;overheat:number;charge:number;streak:number;
     /** Hacia dónde apuntaba la carga, con qué arma y en qué cuadro: si algo se corta, la carga se pierde. */
     cargando?:{x:number;y:number;arma:string;cuadro:number}|null;
+    /** Quién de la banda juega. Los atracos guardados de antes no lo traen: son del pollito. */
+    quien?:Quien;
+    /** Lo que Doña Tupper lleva guardado, en el orden en que se lo va a comer. */
+    tupper?:string[];
+    /** A Ganzúa todavía le queda su puerta gratis de este piso. */
+    manoFina?:boolean;
   };
 
   map: GameMap;
@@ -576,6 +583,12 @@ export interface GameEngine {
   heistCheckpointFloor:number;
   /** El atraco guardado se quedó a media fuga. */
   heistCheckpointFuga:boolean;
+  /** Con quién se dejó cada atraco guardado. */
+  heistCheckpointQuien:Quien;endlessCheckpointQuien:Quien;
+  /** A quién ya liberaste, a quién escogiste y quién ya escapó con el pan. Vive en su propio cajón: duckheist_banda. */
+  banda:CajonBanda;
+  /** Cuadros que le quedan a la Interferencia de Radio. Mientras, lo que tiene enchufe está apagado. */
+  interferencia:number;
   /** La carrera a la calle con el Pan Dorado (src/atraco/fuga.ts). Se queda puesta para el ticket. */
   fuga:Fuga|null;
   heistCheckpointDifficulty:DifficultyMode|null;

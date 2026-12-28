@@ -31,3 +31,8 @@ export function palanca(e: GameEngine, x: number, y: number, tira = true) { cons
 export function corre(e: GameEngine, cuadros: number, cada?: (i: number) => void | boolean) { for (let i = 0; i < cuadros; i++) { updateEngine(e); if (cada?.(i) === true) return i; } return cuadros; }
 export const vida = (g: Enemy) => 1e6 - g.hp;
 export const mias = (e: GameEngine) => e.projectiles.filter(p => p.friendly);
+/** Guarda de verdad sin tocar lo que ya hubiera en este navegador. */
+export function conGuardado<T>(f: () => T): T {
+  const antes = Object.entries({ ...localStorage }); localStorage.clear();
+  try { return f(); } finally { localStorage.clear(); for (const [k, v] of antes) localStorage.setItem(k, String(v)); }
+}

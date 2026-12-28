@@ -635,6 +635,12 @@ for (const item of [...Object.values(ITEMS), ...Object.values(ACTIVE_ITEMS)]) {
   item.role ??= rule && (rule.damage||rule.damageScale||rule.fireRate||rule.penetration||rule.companion||rule.aura)?'offense':
     rule && (rule.maxHearts||rule.block||rule.floorShield||rule.slow||rule.roomShield)?'defense':'utility';
 }
+// El aparato de Radio no se encuentra en el banco. Va oculto al recorrer la lista: así ni los sorteos, ni las tiendas, ni la
+// Colección lo cuentan, pero quien lo busque por su nombre lo halla como cualquier otro.
+Object.defineProperty(ACTIVE_ITEMS, 'interferencia', { enumerable: false, value: {
+  id: 'interferencia', name: 'INTERFERENCIA', description: 'Apaga 5 s cámaras, drones, torretas y cajeros. Su dron pelea contigo.', rarity: 3, passive: false, cost: 30,
+  flavor: 'Aquí Radio. Cambio y fuera.', sprite: 'interferencia', category: 'active', effect: 'interferencia',
+} satisfies ItemDef });
 
 // ---------------------------------------------------------------------------
 // SINERGIAS

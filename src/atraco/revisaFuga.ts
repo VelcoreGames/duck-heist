@@ -8,7 +8,7 @@ import { flechas } from '../partida/encima';
 import { cuentaAtras, leer } from '../partida/lectura';
 import { DE_PISO } from './guardias';
 import { dichoCalle, dichoPisos, selloPan, TOPE_GUARDIAS, TROZOS } from './fuga';
-import { corre, type Prueba } from './pruebas';
+import { conGuardado, corre, type Prueba } from './pruebas';
 
 const motor = (): GameEngine => { const l = document.createElement('canvas'); return createEngine(l, l.getContext('2d')!); };
 /** Con el jefe de ese piso recién tumbado y su premio ya puesto. */
@@ -28,11 +28,6 @@ function camina(e: GameEngine, tope = 3600, sentido: 1 | -1 = 1, hasta: () => bo
   const K = e.bindings, my = CANVAS_HEIGHT / 2; let i = 0;
   for (; i < tope && !hasta(); i++) { const d = e.player.y + 8 - my; e.keys[K.moveRight] = sentido > 0; e.keys[K.moveLeft] = sentido < 0; e.keys[K.moveUp] = d > 3; e.keys[K.moveDown] = d < -3; e.player.iFrames = 60; e.player.hp = e.player.maxHp; updateEngine(e); }
   e.keys = {}; return i;
-}
-/** Guarda de verdad sin tocar lo que ya hubiera en este navegador. */
-function conGuardado<T>(f: () => T): T {
-  const antes = Object.entries({ ...localStorage }); localStorage.clear();
-  try { return f(); } finally { localStorage.clear(); for (const [k, v] of antes) localStorage.setItem(k, String(v)); }
 }
 /** Los encargos se pagan aparte al terminar: aquí solo importan las monedas del pan. */
 const encargos = (e: GameEngine) => e.paidContracts.reduce((t, c) => t + c.reward, 0);

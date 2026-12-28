@@ -19,6 +19,7 @@ import {
 } from './endless';
 import { T } from './i18n';
 import { getBuild, PASSIVE_RULES, ACTIVE_RULES, FOODS } from './itemRules';
+import { compa, delDia, escogido, leeBanda, ponMarca, quienEs, type Quien } from '../banda/banda';
 import { emptyDiscoveries, normalizeProgress, permanentSnapshot, DEFAULT_SETTINGS } from './progress';
 import { DEFAULT_BINDINGS } from './controls';
 import { loadCareer, recordRun, refreshContracts } from './career';
@@ -726,6 +727,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
   let endlessCheckpointRound=0;
   let endlessCheckpointDifficulty:DifficultyMode|null=null;
   let heistCheckpointFloor=0,heistCheckpointFuga=false;
+  let heistCheckpointQuien:Quien='pollito',endlessCheckpointQuien:Quien='pollito';
   let heistCheckpointDifficulty:DifficultyMode|null=null;
   let heistCheckpointSeed='';
   try {
@@ -751,13 +753,14 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
       if(parsed?.version===1 && parsed?.endless?.round>=1 && DIFFICULTY_MODES.includes(parsed.difficulty)){
         endlessCheckpointRound=parsed.endless.round;
         endlessCheckpointDifficulty=parsed.difficulty;
+        endlessCheckpointQuien=quienEs(parsed.player??{});
       }
     }
     const heistCp=localStorage.getItem('duckheist_heist_checkpoint');
     if(heistCp){
       const parsed=JSON.parse(heistCp);
       if((parsed?.version===1||parsed?.version===2) && Number.isInteger(parsed?.floorIndex) && parsed.floorIndex>=0 && parsed.floorIndex<TOTAL_FLOORS && DIFFICULTY_MODES.includes(parsed.difficulty) && parsed?.player && parsed?.run){
-        heistCheckpointFloor=parsed.floorIndex+1;heistCheckpointFuga=!!parsed.fuga;
+        heistCheckpointFloor=parsed.floorIndex+1;heistCheckpointFuga=!!parsed.fuga;heistCheckpointQuien=quienEs(parsed.player);
         heistCheckpointDifficulty=parsed.difficulty;
         heistCheckpointSeed=typeof parsed.run.seed==='string'?parsed.run.seed:'';
       }
@@ -775,6 +778,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
   }
 
   setVolumes(settings.muted?0:settings.master, settings.music, settings.sfx);
+  const yaGano=madUnlocked||DIFFICULTY_MODES.some(d=>careerData.career.difficulty[d].wins>0);
 
   return {
     canvas, ctx,
@@ -806,7 +810,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
     tooltip:{key:'',since:0},
     difficulty:'normal',difficultyIndex:1,madUnlocked,
     gameMode:'heist',pendingMode:'heist',endless:emptyEndlessState(),endlessRecords,
-    endlessCheckpointRound,endlessCheckpointDifficulty,heistCheckpointFloor,heistCheckpointFuga,fuga:null,heistCheckpointDifficulty,heistCheckpointSeed,endlessResumeIndex:0,
+    endlessCheckpointRound,endlessCheckpointDifficulty,heistCheckpointFloor,heistCheckpointFuga,heistCheckpointQuien,endlessCheckpointQuien,banda:leeBanda(yaGano),interferencia:0,fuga:null,heistCheckpointDifficulty,heistCheckpointSeed,endlessResumeIndex:0,
     seedInput:'',seedEditing:false,
     menuIndex: 0, pauseIndex: 0, runInfoTab:0, confirmIndex:1, confirmKind:null, confirmReturnState:GameState.PAUSED, settingsIndex: 0, upgradeIndex: 0, wardrobeIndex: 0,
     scale: 2,
@@ -817,18 +821,19 @@ export function normalizeRunSeed(value:string) {
   return String(value??'').trim().toUpperCase().replace(/[^A-Z0-9_-]/g,'').slice(0,28);
 }
 
-function newRunStats(seedOverride?:string) {
+function newRunStats(seedOverride?:string,arma='quack_blaster') {
   const normalized=normalizeRunSeed(seedOverride??'');
   const seed=normalized||`PAN-${Math.floor(random()*0xffffffff).toString(16).toUpperCase().padStart(8,'0')}`;
-  return { time: 0, bosses: 0, items: 0, weaponsFound: 1, dmgDealt: 0, dmgTaken: 0, floorReached: 1, goldenEarned: 0,seed,weaponIds:['quack_blaster'],itemIds:[],weaponStats:{} };
+  return { time: 0, bosses: 0, items: 0, weaponsFound: 1, dmgDealt: 0, dmgTaken: 0, floorReached: 1, goldenEarned: 0,seed,weaponIds:[arma],itemIds:[],weaponStats:{} };
 }
 
-function createPlayer(meta: Record<string, number>) {
-  const hpBonus = meta.hp ?? 0;
+function createPlayer(meta: Record<string, number>,quien:Quien='pollito') {
+  const quienJuega=compa(quien),corazones=quienJuega.corazones+(meta.hp ?? 0);
   return {
     x: CANVAS_WIDTH / 2 - 8, y: CANVAS_HEIGHT / 2 - 8, vx: 0, vy: 0,
-    hp: 5 + hpBonus, maxHp: 5 + hpBonus, speed: PLAYER_SPEED,
-    weapons: [{ ...WEAPONS.quack_blaster }, null] as (WeaponDef | null)[],
+    quien:quienJuega.id,tupper:[] as string[],manoFina:quienJuega.id==='ganzua',
+    hp: corazones, maxHp: corazones, speed: PLAYER_SPEED*quienJuega.paso,
+    weapons: [{ ...WEAPONS[quienJuega.arma] }, null] as (WeaponDef | null)[],
     activeWeapon: 0, switchAnim: 0,
     fireCooldown: 0,
     dir: 'down' as DuckDir, moving: false, shootFlash: 0, interactFlash:0,
@@ -836,8 +841,8 @@ function createPlayer(meta: Record<string, number>) {
     dashTimer: 0, dashCooldown: 0, dashDir: { x: 0, y: 0 },
     crumbs: (meta.crumbs ?? 0) * 15, goldenCrumbs: 0,
     bankKeys:0,keyPity:0,keyDropsFloor:0,keyFlash:0,
-    items: [] as string[], activeItem: 'emergency_quack' as string | null,
-    activeItemCooldown: 0, activeItemMaxCooldown: 180,
+    items: [] as string[], activeItem: quienJuega.aparato as string | null,
+    activeItemCooldown: 0, activeItemMaxCooldown: ACTIVE_RULES[quienJuega.aparato].cooldown,
     damageMultiplier: 1 + (meta.damage ?? 0) * 0.1, shotCounter: 0,
     projectileCounter:0,
     focusTarget: -1, focusTime: 0,
@@ -856,7 +861,12 @@ function createPlayer(meta: Record<string, number>) {
 // ---------------------------------------------------------------------------
 // RUN / PISOS
 // ---------------------------------------------------------------------------
-export function startGame(engine: GameEngine) {
+/** Deja vistos en la Colección el arma y el aparato con los que empieza. */
+function conLoSuyo(engine:GameEngine) {
+  const c=compa(engine.player.quien);discover(engine,'weapons',c.arma);discover(engine,'items',c.aparato);
+}
+
+export function startGame(engine: GameEngine, quien:Quien=escogido(engine)) {
   refreshContracts(engine);
   resetGameRandom();activeDailyModifiers=[];
   clearHeistCheckpoint(engine);
@@ -870,11 +880,11 @@ export function startGame(engine: GameEngine) {
   // Una seed escrita por el jugador controla mapa + RNG de toda la run.
   // Con las mismas decisiones/acciones, repetir la seed reproduce la partida.
   const requestedSeed=normalizeRunSeed(engine.seedInput);
-  engine.run=newRunStats(requestedSeed||undefined);
+  engine.run=newRunStats(requestedSeed||undefined,compa(quien).arma);
   setGameRandomSeed(engine.run.seed+':run');
   try { if(requestedSeed)localStorage.setItem('duckheist_last_seed',engine.run.seed); } catch { /* opcional */ }
 
-  engine.player = createPlayer(engine.metaLevels);
+  engine.player = createPlayer(engine.metaLevels,quien);
   const difficulty=DIFFICULTIES[engine.difficulty];
   if(difficulty.startHearts>0) {engine.player.maxHp+=difficulty.startHearts;engine.player.hp+=difficulty.startHearts;}
   engine.tutorialRun=!engine.tutorial.started;
@@ -886,7 +896,7 @@ export function startGame(engine: GameEngine) {
   engine.currentKey = engine.map.startKey;
   engine.projectiles = []; engine.particles = []; engine.damageNumbers = [];
   engine.stats = { breadStolen: 0, enemiesDefeated: 0, roomsCleared: 0, goldenCrumbs: 0, floorsCleared: 0 };
-  discover(engine,'items','emergency_quack');
+  conLoSuyo(engine);
   engine.shakeIntensity = 0;
   engine.restartHold = 0;
   engine.bossDefeatTimer = 0;
@@ -917,15 +927,16 @@ export function startDailyChallenge(engine:GameEngine) {
   activeDifficulty='normal';engine.daily={key:current.key,seed:current.seed,modifiers:dailyModifiers(current.key),score:0};engine.dailyResult=null;
   activeDailyModifiers=[...engine.daily.modifiers];setGameRandom(seededRandom(current.seed+':run'));
   saveProgress(engine);nextEnemyId=0;initAudio();
-  engine.player=createPlayer({});
+  const quien=delDia(current.key);
+  engine.player=createPlayer({},quien);
   if(engine.daily.modifiers.includes('GLASS_BEAK')) {engine.player.maxHp=3;engine.player.hp=3;engine.player.damageMultiplier*=1.25;}
   engine.tutorialRun=false;
   engine.alert=engine.daily.modifiers.includes('HOT_START')?25:0;engine.letreroAlerta=null;engine.alertaExplicada=false;engine.roomStreak=0;engine.seenRoomKeys=[];engine.offeredItems=[];engine.stainedFloor=-1;
   engine.tutorialHint=null;engine.pad={...engine.pad,moveX:0,moveY:0,shoot:false};
-  engine.run=newRunStats(current.seed);engine.map=generateMap(0,current.seed);engine.contents=new Map();engine.currentKey=engine.map.startKey;
+  engine.run=newRunStats(current.seed,compa(quien).arma);engine.map=generateMap(0,current.seed);engine.contents=new Map();engine.currentKey=engine.map.startKey;
   engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];
   engine.stats={breadStolen:0,enemiesDefeated:0,roomsCleared:0,goldenCrumbs:0,floorsCleared:0};
-  discover(engine,'items','emergency_quack');
+  conLoSuyo(engine);
   engine.shakeIntensity=0;engine.restartHold=0;engine.bossDefeatTimer=0;engine.rewardDropTimer=0;engine.floorClearTimer=0;
   engine.swap=null;engine.swapGuard=0;engine.swapSel=0;engine.pickupCard=null;
   engine.mouseDown=false;engine.keys={};engine.hitStop=0;engine.deathEchoes=[];engine.decoy=null;
@@ -1189,7 +1200,7 @@ export function saveHeistCheckpoint(engine:GameEngine,syncCloud=true) {
   };
   try {
     localStorage.setItem('duckheist_heist_checkpoint',JSON.stringify(payload));
-    engine.heistCheckpointFloor=floorIndex+1;engine.heistCheckpointFuga=!!engine.fuga;
+    engine.heistCheckpointFloor=floorIndex+1;engine.heistCheckpointFuga=!!engine.fuga;engine.heistCheckpointQuien=quienEs(engine.player);
     engine.heistCheckpointDifficulty=engine.difficulty;
     engine.heistCheckpointSeed=engine.run.seed;
     if(syncCloud)notifyCloudSave();
@@ -1198,18 +1209,18 @@ export function saveHeistCheckpoint(engine:GameEngine,syncCloud=true) {
 
 export function clearHeistCheckpoint(engine:GameEngine) {
   try {localStorage.removeItem('duckheist_heist_checkpoint');notifyCloudSave();} catch { /* sin almacenamiento */ }
-  engine.heistCheckpointFloor=0;engine.heistCheckpointFuga=false;
+  engine.heistCheckpointFloor=0;engine.heistCheckpointFuga=false;engine.heistCheckpointQuien='pollito';
   engine.heistCheckpointDifficulty=null;
   engine.heistCheckpointSeed='';
 }
 
 function restoreSavedPlayer(engine:GameEngine,saved:any){
-  const basePlayer=createPlayer(engine.metaLevels);
   const savedPlayer=(saved??{}) as Partial<GameEngine['player']>;
+  const quien=quienEs(savedPlayer),basePlayer=createPlayer(engine.metaLevels,quien);
   const savedWeapons=Array.isArray(savedPlayer.weapons)?savedPlayer.weapons:[];
   engine.player={
     ...basePlayer,
-    ...savedPlayer,
+    ...savedPlayer,quien,
     weapons:[0,1].map(i=>{
       const id=(savedWeapons[i] as any)?.id;
       return id&&WEAPONS[id]?{...WEAPONS[id]}:null;
@@ -1235,9 +1246,9 @@ function restoreCommonHeistCheckpoint(engine:GameEngine,cp:any){
 
   restoreSavedPlayer(engine,cp.player);
 
-  const freshRun=newRunStats(cp.run.seed),savedRun=cp.run??{};
+  const freshRun=newRunStats(cp.run.seed,compa(engine.player.quien).arma),savedRun=cp.run??{};
   engine.run={...freshRun,...savedRun,
-    weaponIds:Array.isArray(savedRun.weaponIds)?savedRun.weaponIds:['quack_blaster'],
+    weaponIds:Array.isArray(savedRun.weaponIds)?savedRun.weaponIds:freshRun.weaponIds,
     itemIds:Array.isArray(savedRun.itemIds)?savedRun.itemIds:[],
     weaponStats:savedRun.weaponStats&&typeof savedRun.weaponStats==='object'?savedRun.weaponStats:{},
   };
@@ -1248,7 +1259,7 @@ function restoreCommonHeistCheckpoint(engine:GameEngine,cp:any){
   engine.knownSynergies=Array.isArray(cp.knownSynergies)?cp.knownSynergies:[];
   engine.tutorialRun=cp.tutorialRun===true;
   engine.bossIntroSeen=cp.bossIntroSeen&&typeof cp.bossIntroSeen==='object'?cp.bossIntroSeen:{};
-  engine.heistCheckpointFloor=cp.floorIndex+1;engine.fuga=sanaFuga(cp.fuga,cp.difficulty);engine.heistCheckpointFuga=!!engine.fuga;
+  engine.heistCheckpointFloor=cp.floorIndex+1;engine.fuga=sanaFuga(cp.fuga,cp.difficulty);engine.heistCheckpointFuga=!!engine.fuga;engine.heistCheckpointQuien=quienEs(engine.player);
   engine.heistCheckpointDifficulty=engine.difficulty;
   engine.heistCheckpointSeed=engine.run.seed;
 }
@@ -1452,14 +1463,14 @@ function saveEndlessCheckpoint(engine:GameEngine) {
   try {
     localStorage.setItem('duckheist_endless_checkpoint',JSON.stringify(payload));
     engine.endlessCheckpointRound=engine.endless.round;
-    engine.endlessCheckpointDifficulty=engine.difficulty;
+    engine.endlessCheckpointDifficulty=engine.difficulty;engine.endlessCheckpointQuien=quienEs(engine.player);
     notifyCloudSave();
   } catch { /* sin almacenamiento */ }
 }
 
 export function clearEndlessCheckpoint(engine:GameEngine) {
   try {localStorage.removeItem('duckheist_endless_checkpoint');notifyCloudSave();} catch { /* sin almacenamiento */ }
-  engine.endlessCheckpointRound=0;engine.endlessCheckpointDifficulty=null;
+  engine.endlessCheckpointRound=0;engine.endlessCheckpointDifficulty=null;engine.endlessCheckpointQuien='pollito';
 }
 
 export function resumeEndlessGame(engine:GameEngine):boolean {
@@ -1472,14 +1483,14 @@ export function resumeEndlessGame(engine:GameEngine):boolean {
     engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(cp.difficulty));
     activeDifficulty=engine.difficulty;
     engine.gameMode='endless';engine.pendingMode='endless';engine.fuga=null;engine.letreroAlerta=null;
-    engine.player=cp.player;
+    engine.player=cp.player;engine.player.quien=engine.endlessCheckpointQuien=quienEs(cp.player);
     // Checkpoints can travel between PCs with different aspect ratios.
     // Clamp the saved position into the current responsive arena before resuming.
     engine.player.x=clamp(Number(engine.player.x)||CANVAS_WIDTH/2-8,TILE_SIZE+4,CANVAS_WIDTH-TILE_SIZE-20);
     engine.player.y=clamp(Number(engine.player.y)||CANVAS_HEIGHT/2-8,TILE_SIZE+4,CANVAS_HEIGHT-TILE_SIZE-22);
     engine.endless={...emptyEndlessState(),...cp.endless,roundActive:false,pendingEnemies:[],spawnCooldown:0,pressure:0};
     const freshRun=newRunStats(),savedRun=cp.run??{};
-    engine.run={...freshRun,...savedRun,weaponIds:Array.isArray(savedRun.weaponIds)?savedRun.weaponIds:['quack_blaster'],
+    engine.run={...freshRun,...savedRun,weaponIds:Array.isArray(savedRun.weaponIds)?savedRun.weaponIds:freshRun.weaponIds,
       itemIds:Array.isArray(savedRun.itemIds)?savedRun.itemIds:[],weaponStats:savedRun.weaponStats&&typeof savedRun.weaponStats==='object'?savedRun.weaponStats:{}};
     engine.stats=cp.stats??{breadStolen:0,enemiesDefeated:0,roomsCleared:0,goldenCrumbs:0,floorsCleared:0};
     engine.offeredItems=cp.offeredItems??[];
@@ -1664,16 +1675,16 @@ export function startEndlessRound(engine:GameEngine) {
   }
 }
 
-export function startEndlessGame(engine:GameEngine) {
+export function startEndlessGame(engine:GameEngine,quien:Quien=escogido(engine)) {
   refreshContracts(engine);
   resetGameRandom();activeDailyModifiers=[];engine.dailyResult=null;
   clearEndlessCheckpoint(engine);
   activeDifficulty=engine.difficulty;saveProgress(engine);nextEnemyId=0;initAudio();
-  engine.gameMode='endless';engine.pendingMode='endless';engine.fuga=null;engine.player=createPlayer(engine.metaLevels);
+  engine.gameMode='endless';engine.pendingMode='endless';engine.fuga=null;engine.player=createPlayer(engine.metaLevels,quien);
   const d=DIFFICULTIES[engine.difficulty];
   if(d.startHearts>0){engine.player.maxHp+=d.startHearts;engine.player.hp+=d.startHearts;}
   engine.endless=emptyEndlessState();engine.alert=0;engine.letreroAlerta=null;engine.roomStreak=0;engine.offeredItems=[];
-  engine.run=newRunStats();engine.map=createEndlessMap(0);engine.contents=new Map();engine.currentKey=engine.map.startKey;
+  engine.run=newRunStats(undefined,compa(quien).arma);engine.map=createEndlessMap(0);engine.contents=new Map();engine.currentKey=engine.map.startKey;
   const room=engine.map.rooms.get(engine.currentKey)!;
   engine.contents.set(engine.currentKey,{enemies:[],pickups:[],items:[],puddles:[],doorAnim:{},lockFlash:0,combatTimer:0,ambient:0,magnet:0});
   room.generated=true;room.visited=true;room.cleared=true;
@@ -1691,9 +1702,11 @@ function recordOutcome(engine:GameEngine,outcome:'victory'|'death'|'abandoned') 
 }
 export function restartCurrentMode(engine:GameEngine) {
   recordOutcome(engine,'abandoned');
-  if(engine.gameMode==='endless'||engine.pendingMode==='endless') startEndlessGame(engine);
+  // Otra vez es otra vez: entra quien estaba jugando, aunque en la guarida hayas dejado escogido a alguien más.
+  const quien=quienEs(engine.player);
+  if(engine.gameMode==='endless'||engine.pendingMode==='endless') startEndlessGame(engine,engine.gameMode==='daily'?undefined:quien);
   else if(engine.gameMode==='daily'||engine.pendingMode==='daily') startDailyChallenge(engine);
-  else startGame(engine);
+  else startGame(engine,engine.gameMode==='daily'?undefined:quien);
 }
 
 export function abandonCurrentRun(engine:GameEngine) {
@@ -1876,7 +1889,8 @@ function updateEndlessDirector(engine:GameEngine,room:MapRoom,content:RoomConten
 }
 
 export function discover(engine:GameEngine,category:CollectionCategory,id:string) {
-  if(engine.discovered[category].includes(id)) return false;
+  // El aparato de Radio es suyo: no está en la Colección.
+  if(engine.discovered[category].includes(id)||id==='interferencia') return false;
   engine.discovered[category].push(id);saveProgress(engine);return true;
 }
 
@@ -1928,6 +1942,7 @@ export function salirALaCalle(engine:GameEngine) {
   if(!fuga||fuga.fuera)return;
   fuga.fuera=true;
   if(engine.gameMode!=='daily')pagaMitad(engine);
+  ponMarca(engine);
   recordOutcome(engine,'victory');
   if(engine.gameMode==='heist')clearHeistCheckpoint(engine);
   engine.state=GameState.FLOOR_CLEAR;engine.floorClearTimer=55+CALLE_CUADROS;

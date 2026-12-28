@@ -1,3 +1,4 @@
+import { sanaBanda } from '../banda/banda';
 export const GAME_SLUG='duck-heist';
 
 export interface CloudConfig { supabaseUrl:string; anonKey:string; }
@@ -209,6 +210,7 @@ export function hasMeaningfulLocalProgress(payload=captureLocalGameSave()){
     const d=save.discovered as Record<string,unknown>|undefined;
     if(d&&Object.values(d).some(v=>Array.isArray(v)&&v.length>1))return true;
   }
+  if(sanaBanda(get('duckheist_banda')).liberados.length)return true;
   const career=get('duckheist_career');
   if(career&&Number(career.runs||0)>0)return true;
   if(safeJson<unknown[]>(payload.storage.duckheist_history??null)?.length)return true;
