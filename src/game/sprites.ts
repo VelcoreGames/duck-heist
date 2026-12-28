@@ -4391,8 +4391,8 @@ function drawLuxuryPropOverride(
 }
 
 /** Obstáculos sólidos del banco */
-export function drawObstacle(ctx: Ctx, x: number, y: number, kind: number, frame: number, integrity = 1) {
-  if(drawKawaiiObstacle(ctx,x,y,kind,frame,integrity))return;
+export function drawObstacle(ctx: Ctx, x: number, y: number, kind: number, frame: number, integrity = 1, variante = 0) {
+  if(drawKawaiiObstacle(ctx,x,y,kind,frame,integrity,variante))return;
   const bx=Math.floor(x),by=Math.floor(y),T=TILE_SIZE;
   const tier=Math.max(0,Math.min(5,Math.floor(kind/20))),family=((kind%20)+20)%20;
   // Cada piso tiene un lenguaje material propio: operativo, seguridad, custodia,

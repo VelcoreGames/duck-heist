@@ -26,6 +26,8 @@ import { PALETAS } from './sala/paletas';
 import { pintaSala } from './sala/escenario';
 import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto, type Puesto } from './sala/especiales';
 import { pintaCharco } from './sala/peligros';
+import { varianteEn } from './sala/muebles';
+import { enPelea, pintaMarcas, pintaPapeles, reacciona } from './sala/reacciones';
 import { drawKawaiiExtra } from './kawaiiProps';
 import { PLAYER_ART_SCALE, ENEMY_ART_SCALE } from './constants';
 import { getBuild, FOODS } from './itemRules';
@@ -130,14 +132,11 @@ function drawVaultWings(ctx:CanvasRenderingContext2D,frame:number){
 // ===========================================================================
 
 const pisoActual=(engine:GameEngine)=>clamp(engine.map.floorIndex??0,0,PALETAS.length-1);
-/** Salas donde se pelea: bajan la luz mientras quede alguien en pie. */
-const DE_PELEA=new Set<RoomType>([RoomType.COMBAT,RoomType.CHALLENGE,RoomType.MINIBOSS,RoomType.SUBBOSS,RoomType.BOSS]);
-
 function drawEscenario(ctx:CanvasRenderingContext2D,engine:GameEngine,room:ReturnType<typeof currentRoomOf>,content:RoomContent,piso:number,f:number){
   const ocultas=room.doors.filter(d=>{const v=DIR_VECTORS[d],otra=engine.map.rooms.get(`${room.gx+v.x},${room.gy+v.y}`);return otra?.type===RoomType.SECRET&&!otra.revealed;}).join('');
-  const pelea=!room.cleared&&DE_PELEA.has(room.type);
-  pintaSala(ctx,{layout:room.layout,piso,semilla:room.gx*31+room.gy*17+piso,tipo:room.type,cafe:!!content.cafe,ocultas},f,pelea||!!content.dangerEventActive);
-  if(pelea){ctx.globalAlpha=.13;ctx.fillStyle='#1d1a5a';ctx.fillRect(TILE_SIZE,TILE_SIZE,CANVAS_WIDTH-TILE_SIZE*2,CANVAS_HEIGHT-TILE_SIZE*2);ctx.globalAlpha=1;}
+  const estado=reacciona(engine);
+  pintaSala(ctx,{layout:room.layout,piso,semilla:room.gx*31+room.gy*17+piso,tipo:room.type,cafe:!!content.cafe,ocultas},f,enPelea(room,content),estado.pelea);
+  pintaMarcas(ctx,estado);pintaPapeles(ctx,estado,piso);
 }
 const claseDePuesto=(room:ReturnType<typeof currentRoomOf>,content:RoomContent):Puesto=>room.type===RoomType.GUN_VAN?'van':content.cafe?'cafe':'shop';
 const drawFurgon=(ctx:CanvasRenderingContext2D,f:number)=>{pintaFurgon(ctx,CANVAS_WIDTH/2,f);drawShopPigeon(ctx,CANVAS_WIDTH/2+88,134,f);};
@@ -662,7 +661,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       const t = room.layout[y][x];
       if (t >= OBSTACLE_BASE) {
         const kind=t-OBSTACLE_BASE;
-        drawObstacle(ctx,x*TILE_SIZE,y*TILE_SIZE,kind,f,obstacleIntegrity(content,kind,x,y));
+        drawObstacle(ctx,x*TILE_SIZE,y*TILE_SIZE,kind,fa,obstacleIntegrity(content,kind,x,y),varianteEn(room.layout,x,y));
       }
     }
   }
@@ -1031,7 +1030,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
 
   // Segunda pasada de profundidad: props altos ocultan parcialmente a actores
   // que están detrás, sin taparlos cuando caminan por delante.
-  drawForegroundProps(ctx,engine,room,content,f);
+  drawForegroundProps(ctx,engine,room,content,fa);
 
   for (const pt of engine.particles) drawParticle(ctx, pt.x, pt.y, pt.type, pt.life, pt.color);
 
@@ -1267,7 +1266,7 @@ function drawForegroundProps(
     const bandBottom=Math.min(y+TILE_SIZE,Math.max(y+12,hit.y+5));
     ctx.save();
     ctx.beginPath();ctx.rect(x-2,y-3,TILE_SIZE+4,bandBottom-y+3);ctx.clip();
-    drawObstacle(ctx,x,y,kind,f,obstacleIntegrity(content,kind,tx,ty));
+    drawObstacle(ctx,x,y,kind,f,obstacleIntegrity(content,kind,tx,ty),varianteEn(room.layout,tx,ty));
     ctx.restore();
   }
 

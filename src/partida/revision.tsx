@@ -12,6 +12,7 @@ import { renderWorld } from '../game/render';
 import { pocoContraste, RETIRADAS } from '../menus/revision';
 import { acomodo } from '../menus/Menus';
 import Hud, { type Reloj } from './Hud';
+import { revisaMuebles } from './revisaMuebles';
 import { revisaSala } from './revisaSala';
 import { aviso, leer } from './lectura';
 import { TouchInput, touchState } from '../game/touchInput';
@@ -40,6 +41,7 @@ export async function revisarPartida(): Promise<Informe> {
   const parte = new URLSearchParams(location.search).get('parte'), toca = (x: string) => !parte || parte === x;
   if (toca('camara')) camara(prueba);
   if (toca('sala')) revisaSala(prueba);
+  if (toca('muebles')) revisaMuebles(prueba);
   if (toca('tarjeta')) { tarjeta(prueba); avisos(prueba); control(prueba); await dedos(inf); }
   if (toca('pantalla')) await pantalla(inf);
   return inf;

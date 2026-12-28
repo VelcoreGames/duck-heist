@@ -260,11 +260,11 @@ export const FLOOR_PROP_NAMES = [
 export const OBSTACLES = FLOOR_PROP_NAMES.flat();
 
 // Escala de tamaños del mundo (baldosa = 32 px):
-//   muebles altos 26-30 px · policías ~27 px · pollito ~16 px · jefes 40-55 px.
-// El pollito mide poco más de la mitad de un policía pato, para que se note
-// que es un pollito; los enemigos quedan a la altura de los muebles altos.
-export const PLAYER_ART_SCALE = 0.55;
+//   muebles altos 26-30 px · policías ~27 px · pollito ~21 px · jefes 40-55 px.
+// El pollito mide tres cuartas partes de un policía pato: se nota que es un pollito
+// y se encuentra de un vistazo en celular.
+export const PLAYER_ART_SCALE = 0.74;
 export const ENEMY_ART_SCALE = 1; // los enemigos se generan ya a su tamaño (tools/enemigos_gen.py)
 // Radio de impacto de las balas enemigas sobre el pollito (centro en x+7, y+8).
-// Va de la mano con PLAYER_ART_SCALE para que los golpes coincidan con lo que se ve.
+// No crece con el dibujo: lo que se agranda es el pollito, no el blanco.
 export const PLAYER_HIT_RADIUS = 6;

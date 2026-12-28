@@ -98,6 +98,8 @@ const MIDE = async ({ pisos, tramo }) => {
 };
 
 (async () => {
+  // Con el servidor abierto desde antes de una edición, la página carga unos módulos y la prueba otros: hay que reiniciarlo.
+  for (const u of [A, B].filter(Boolean)) if (/\/src\/game\/constants\.ts\?t=/.test(await (await fetch(u + '/src/game/engine.ts')).text())) { console.log(`${u}: reinicia el servidor de pruebas, tiene cambios a medias`); process.exit(2); }
   const nav = await chromium.launch(); const abre = async (base, movil) => {
     const c = await nav.newContext({ viewport: movil ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: movil, isMobile: movil }), p = await c.newPage(); p.fallas = [];
     p.on('pageerror', x => p.fallas.push(x.message.slice(0, 200))); await p.addInitScript(RELOJ); await p.goto(base + (movil ? '/duck-heist-movil' : '/duck-heist') + '?auditoria=1');

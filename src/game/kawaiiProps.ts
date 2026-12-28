@@ -5,6 +5,8 @@ import {
   KAWAII_PROP_CHARS, KAWAII_PROP_FAMILIES, KAWAII_PROP_LUXURY, KAWAII_PROP_LUXURY_KEYS, KAWAII_PROP_PALETTE,
 } from './kawaiiPropData';
 
+import { mueble, variantes, vida } from './sala/muebles';
+
 const INK='#25203a';
 const TIERS:[string,string][]=[
   ['#b9c4e0','#ffd45e'],['#e3bf9c','#f0c27a'],['#b98a62','#ffd45e'],
@@ -31,16 +33,18 @@ function crack(c:CanvasRenderingContext2D,stage:number,seed:number){
   if(stage>=2){c.globalAlpha=.28;c.fillRect(0,0,32,32);c.globalAlpha=1;}
   c.globalCompositeOperation='source-over';
 }
-function canvasFor(kind:number,stage:number){
-  const {tier,rows,key}=spriteRows(kind);
-  const ck=`${key}|${tier}|${stage}`;
+function canvasFor(kind:number,stage:number,variante:number){
+  const {tier,family,rows,key}=spriteRows(kind),nuevo=mueble(tier,family,variante);
+  if(nuevo&&!stage)return nuevo;
+  const ck=nuevo?`${kind}|${variante%variantes(tier,family)}|${stage}`:`${key}|${tier}|${stage}`;
   if(cache.has(ck))return cache.get(ck)??null;
   let cv:HTMLCanvasElement|null=null;
   try{
     cv=document.createElement('canvas');cv.width=cv.height=32;
     const c=cv.getContext('2d');if(!c)throw new Error('2d');
     const m=ramp(TIERS[tier][0]),a=ramp(TIERS[tier][1]);
-    rows.forEach((row,y)=>{for(let x=0;x<row.length;x++){
+    if(nuevo)c.drawImage(nuevo,0,0);
+    else rows.forEach((row,y)=>{for(let x=0;x<row.length;x++){
       const ch=row[x];if(ch==='.')continue;
       const k='ABCDEFGH'.indexOf(ch);
       c.fillStyle=k>=0?(k<4?m[k]:a[k-4]):KAWAII_PROP_PALETTE[KAWAII_PROP_CHARS.indexOf(ch)];
@@ -52,11 +56,11 @@ function canvasFor(kind:number,stage:number){
 }
 
 /** Dibuja un objeto destructible en su baldosa. Devuelve false si no hay arte. */
-export function drawKawaiiObstacle(ctx:CanvasRenderingContext2D,x:number,y:number,kind:number,frame:number,integrity=1){
+export function drawKawaiiObstacle(ctx:CanvasRenderingContext2D,x:number,y:number,kind:number,frame:number,integrity=1,variante=0){
   const stage=integrity<.38?2:integrity<.7?1:0;
-  const cv=canvasFor(kind,stage);
+  const cv=canvasFor(kind,stage,variante);
   if(!cv)return false;
-  const {family,key}=spriteRows(kind);
+  const {tier,family,key}=spriteRows(kind),propio=variantes(tier,family)>0;
   const bx=Math.floor(x),by=Math.floor(y);
   ctx.save();
   ctx.globalAlpha*=.24;ctx.fillStyle='#0b0f1a';ctx.beginPath();ctx.ellipse(bx+16,by+30,13,2.6,0,0,Math.PI*2);ctx.fill();
@@ -65,14 +69,14 @@ export function drawKawaiiObstacle(ctx:CanvasRenderingContext2D,x:number,y:numbe
   ctx.drawImage(cv,bx,by);
   ctx.imageSmoothingEnabled=prev;
   // Pequeños detalles vivos.
-  if(stage<2){
+  if(propio){if(stage<2)vida(tier,family,variante)?.(ctx,bx,by,frame);}
+  else if(stage<2){
     if(key==='f7'&&Math.floor(frame/18)%2===0){ctx.save();ctx.globalAlpha*=.35;ctx.fillStyle='#ff6b7f';ctx.beginPath();ctx.arc(bx+16,by+7,7,0,Math.PI*2);ctx.fill();ctx.restore();}
     if(key==='f19'){const k=Math.floor(frame/9+kind)%5;ctx.fillStyle='#ffffff';ctx.fillRect(bx+9,by+4+k*5,2,2);}
     if(key==='f0'&&Math.floor(frame/30+kind)%4===0){ctx.fillStyle='#dcfff4';ctx.fillRect(bx+9,by+13,6,1);}
     if(key==='fountain'){ctx.fillStyle='#ffffff';const t=frame%24;ctx.fillRect(bx+16-Math.round(t/5),by+8+Math.round(t/3),1,1);ctx.fillRect(bx+16+Math.round(t/5),by+8+Math.round(t/3),1,1);}
   }
   if(stage===2&&(frame+kind*7)%40<20){ctx.save();ctx.globalAlpha*=.3;ctx.fillStyle='#9a94b8';ctx.fillRect(bx+14+((frame>>3)%3),by+4-((frame>>2)%6),3,3);ctx.restore();}
-  void family;
   return true;
 }
 
