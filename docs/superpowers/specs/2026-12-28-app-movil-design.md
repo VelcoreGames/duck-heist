@@ -1,7 +1,7 @@
 # Duck Heist para celular: app instalable
 
 Fecha: 28 de diciembre de 2026
-Estado: pedido por el dueño ("apóyame realizando lo de APK, que tengamos opción de instalarlo en celular, la versión de móvil con el de las cartas"). Lo que no dijo cómo hacer lo decide quien construye y queda en la sección 6.
+Estado: publicada el 28 de diciembre de 2026 a petición del dueño ("ponla en la página web, como el juego de cartas").
 
 ## 1. Qué se quiere
 

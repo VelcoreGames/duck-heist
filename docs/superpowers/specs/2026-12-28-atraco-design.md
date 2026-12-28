@@ -1,7 +1,7 @@
 # Rediseño de Duck Heist · Etapa 3: el Atraco
 
 Fecha: 28 de diciembre de 2026
-Estado: por aprobar
+Estado: en construcción en la rama de trabajo. El dueño pidió seguir con él; falta su visto bueno para publicar
 Maquetas: <https://claude.ai/artifact/CDsrH1mNARMuk3zepNbvnB>, página "3. Atraco" (privadas, solo las abre el dueño del proyecto)
 Etapas anteriores: [menús](2026-12-27-menus-guarida-design.md) y [partida](2026-12-27-partida-design.md), publicadas
 
