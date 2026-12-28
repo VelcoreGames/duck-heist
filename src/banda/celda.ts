@@ -66,7 +66,7 @@ export const REGALO: Record<Quien, { deja?: 'baguette' | 'torta' | 'bank_key'; d
 export function abreJaula(e: GameEngine): Jaula | null {
   const r = e.map.rooms.get(e.currentKey), c = e.contents.get(e.currentKey), j = c?.jaula; if (!r?.cleared || !c || !j || j.abierta) return null;
   j.abierta = 1; libera(e, j.quien); (e.run.liberados ??= []).push(j.quien);
-  if (REGALO[j.quien].deja) { const v = DIR_VECTORS[r.doors[0]]; c.pickups.push({ x: j.x + v.x * 62, y: j.y - 13 + v.y * 52, type: REGALO[j.quien].deja!, value: 1, lifetime: 99999, collectDelay: 24 }); }
+  if (REGALO[j.quien].deja) { const v = DIR_VECTORS[r.doors[0]]; c.pickups.push({ x: j.x + v.x * 62, y: j.y - 13 + v.y * 52, type: REGALO[j.quien].deja!, value: 1, lifetime: 99999, collectDelay: DESPEDIDA - 20 }); }
   else for (const q of e.map.rooms.values()) if (q.type !== RoomType.SECRET) q.revealed = true;
   return j;
 }

@@ -72,12 +72,17 @@ export const RESCATE: Casos = {
     const { e, r } = enCelda(quien); llega(e, r); const llaves = e.player.bankKeys, vistas = visibleRoomKeys(e).size; e.player.hp = 1; aprieta(e); const dijo = aviso(e.toast), deja = regalos(e), g = getContentOf(e).pickups.find(p => ['baguette', 'torta', 'bank_key'].includes(p.type));
     const debe = { radio: '', bolillo: 'baguette', tupper: 'torta', ganzua: 'bank_key', pollito: '' }[quien], todas = [...e.map.rooms.values()].filter(q => q.type !== RoomType.SECRET).length;
     const mal = [deja !== debe && `${quien}: dejó ${deja || 'nada'}`, !dijo.startsWith(`Liberaste a ${compa(quien).nombre}.`) && `${quien}: dice «${dijo}»`, quien === 'radio' && (vistas >= todas || visibleRoomKeys(e).size < todas) && `radio: de ${vistas} salas pasó a ${visibleRoomKeys(e).size} de ${todas}`, [...e.map.rooms.values()].some(q => q.type === RoomType.SECRET && q.revealed) && `${quien}: enseñó la sala secreta`];
-    if (g) { if (boxBlocked(r, g.x - 7, g.y - 8, 14, 16)) mal.push(`${quien}: el regalo quedó encerrado`); corre(e, 30); e.player.x = g.x - 7; e.player.y = g.y - 8; corre(e, 30); if (quien === 'ganzua' ? e.player.bankKeys !== llaves + 1 : e.player.hp < 2) mal.push(`${quien}: no se pudo tomar`); }
+    if (g) { if (boxBlocked(r, g.x - 7, g.y - 8, 14, 16)) mal.push(`${quien}: el regalo quedó encerrado`); corre(e, 100); e.player.x = g.x - 7; e.player.y = g.y - 8; corre(e, 30); if (quien === 'ganzua' ? e.player.bankKeys !== llaves + 1 : e.player.hp < 2) mal.push(`${quien}: no se pudo tomar`); }
     return mal;
   })),
   'mientras sale, ninguna tarjeta lo tapa y el regalo se llama igual que en su tarjeta': () => conGuardado(() => (['bolillo', 'tupper'] as Quien[]).flatMap(quien => {
     const { e, r } = enCelda(quien); llega(e, r); aprieta(e); const dijo = aviso(e.toast), tapa: string[] = []; corre(e, 100, () => { const q = leer(e).cerca; if (q) tapa.push(q.nombre); }); corre(e, 60); const luego = leer(e).cerca;
     return [tapa.length > 0 && `${quien}: lo tapó «${tapa[0]}»`, luego?.clase !== 'comida' && `${quien}: luego no se explica el regalo`, !!luego && !dijo.toLowerCase().includes(luego.nombre.toLowerCase()) && `${quien}: el aviso dice «${dijo}» y la tarjeta «${luego.nombre}»`];
+  })),
+  'tomar el regalo en cuanto cae no tapa el aviso de a quién liberaste': () => conGuardado(() => PRESOS.flatMap(([, quien]) => {
+    const { e, r } = enCelda(quien); llega(e, r); e.player.hp = 1; aprieta(e); const debe = aviso(e.toast), g = getContentOf(e).pickups.find(q => ['baguette', 'torta', 'bank_key'].includes(q.type)); let cuadros = 0;
+    corre(e, 200, () => { if (g) { e.player.x = g.x - 7; e.player.y = g.y - 8; } if (aviso(e.toast) !== debe || e.toastTimer <= 0) return true; cuadros++; });
+    return [cuadros < 80 && `${quien}: solo se lee ${cuadros} cuadros y luego dice «${aviso(e.toast)}»`].filter(Boolean) as string[];
   })),
   'un segundo toque no da nada': () => conGuardado(() => { const { e, r, c } = enCelda('ganzua'); llega(e, r); aprieta(e); const n = regalos(e); for (let i = 0; i < 12; i++) { aprieta(e); corre(e, 25); } return [(regalos(e) || 'bank_key') !== n && `hay ${regalos(e)}`, e.player.bankKeys > 1 && `${e.player.bankKeys} llaves`, leer(e).cerca?.clase === 'jaula' && 'sigue ofreciendo abrir', !c.jaula!.abierta && 'se volvió a cerrar', e.run.liberados?.length !== 1 && `la cuenta dice ${e.run.liberados}`]; }),
   'no hay celda en el diario, en el sin fin ni con todos libres': () => conGuardado(() => {
