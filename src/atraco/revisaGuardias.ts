@@ -38,14 +38,16 @@ const VARA = [3.62, 5.16, 6.57, 7.69, 8.42, 9.35];
 
 const LISTAS: Record<string, () => string | string[] | false | null | undefined> = {
   'cada pelea es de su piso': () => { const mal: string[] = []; for (let p = 0; p < 6; p++) { if ((PELEAS[p]?.length ?? 0) < 6) { mal.push(`piso ${p + 1}: solo ${PELEAS[p]?.length ?? 0} peleas`); continue; } for (const l of PELEAS[p]) { const suyos = l.filter(t => DE_PISO[p].includes(t)).length; if (suyos * 2 < l.length) mal.push(`piso ${p + 1}: ${l} trae ${suyos} suyos`); for (const t of l) if (!ENEMIES[t]) mal.push(`${t} no existe`); } } return mal; },
+  'nadie pelea en pareja, salvo en la bóveda': () => [0, 1, 2, 3, 5].flatMap(p => PELEAS[p].filter(l => l.length < 3).map(l => `piso ${p + 1}: ${l}`)),
   'los visitantes son de pisos que ya pasaste': () => PELEAS_LLANAS().filter(([p, t]) => !DE_PISO.slice(0, p + 1).some(d => d.includes(t))).map(([p, t]) => `${t} se adelanta al piso ${p + 1}`),
   'salen todos': () => { const vistos = new Set(PELEAS_LLANAS().map(x => x[1])); return Object.keys(ENEMIES).filter(t => t !== 'security_camera' && !vistos.has(t)).map(t => `${t} nunca sale`); },
   'todos los de un piso salen en su piso': () => DE_PISO.flatMap((d, p) => d.filter(t => !PELEAS[p]?.some(l => l.includes(t))).map(t => `${t} no sale en el piso ${p + 1}`)),
   'con refuerzos sigue siendo de su piso': () => { setGameRandomSeed('MITAD'); const mal: string[] = []; for (let i = 0; i < 1200; i++) { const p = i % 6, l = armaPelea(p, i % 4, i % 5 === 0, elige), s = l.filter(t => DE_PISO[p].includes(t)).length; if (s * 2 < l.length) mal.push(`piso ${p + 1}: ${l}`); if (l.length > 10) mal.push(`${l.length} guardias`); } return mal; },
   'nunca dos médicos ni un gemelo suelto': () => { setGameRandomSeed('PAREJA'); const mal: string[] = []; for (let i = 0; i < 1200; i++) { const l = armaPelea(i % 6, i % 4, i % 3 === 0, elige), n = (t: string) => l.filter(x => x === t).length; if (n('policia_medico') > 1) mal.push(`dos médicos: ${l}`); if (n('gemelo_laser') % 2) mal.push(`gemelo suelto: ${l}`); } return mal; },
+  // En los pisos 2 y 6 puede pesar más: antes, un antidisturbios de frente no se podía vencer y pegaba por dos.
   'pesa lo mismo que antes': () => {
     setGameRandomSeed('VARA'); const mal: string[] = [];
-    for (let p = 0; p < 6; p++) { let s = 0; for (let i = 0; i < 4000; i++) { const x = Math.floor((floorScale(p, i % 9).count - 1) * 2.2); s += armaPelea(p, x, false, elige).reduce((a, t) => a + ENEMIES[t].threat, 0); } const m = s / 4000 / VARA[p]; if (!(Math.abs(m - 1) <= .1)) mal.push(`piso ${p + 1}: ${Math.round(m * 100)} %`); }
+    for (let p = 0; p < 6; p++) { let s = 0; for (let i = 0; i < 4000; i++) { const x = Math.floor((floorScale(p, i % 9).count - 1) * 2.2); s += armaPelea(p, x, false, elige).reduce((a, t) => a + ENEMIES[t].threat, 0); } const m = s / 4000 / VARA[p]; const tope = p === 1 || p === 5 ? 1.3 : 1.1; if (!(m >= .9 && m <= tope)) mal.push(`piso ${p + 1}: ${Math.round(m * 100)} %`); }
     return mal;
   },
   'el juego usa estas listas': () => {

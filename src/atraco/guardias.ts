@@ -20,11 +20,11 @@ const P = 'policia_pato', R = 'policia_rapido', PA = 'security_pigeon', PO = 'po
   CU = 'evil_croissant', TT = 'toaster_turret', ME = 'policia_medico', GR = 'policia_granadero', CF = 'caja_fuerte', GL = 'gemelo_laser', RC = 'robot_cajero', TB = 'torreta_banco', CA = 'policia_capitan', GB = 'banker_chicken', RE = 'guardia_real', CI = 'cisne_gala';
 export const PELEAS: Record<number, string[][]> = {
   0: [[P, P, P], [P, P, PO], [R, R, R, P], [PA, PA, P], [PO, R, R], [PA, R, PO]],
-  1: [[DR, DR, P], [CM, DR, R], [AN, P], [FR, R], [DR, CM, PA], [AN, R], [FR, P], [CM, DR, P]],
+  1: [[DR, DR, P], [CM, DR, R], [AN, DR, P], [FR, DR, R], [DR, CM, PA], [AN, CM, R], [FR, CM, P], [CM, DR, P]],
   2: [[RO, RO, GA, P], [GA, ES, R, P], [K9, RO, RO, R], [ES, ES, RO], [GA, GA, R, P], [K9, GA, P], [ES, RO, DR], [RO, RO, RO, PO], [K9, ES, P]],
-  3: [[CU, CU, CU, TT], [TT, TT, GA], [ME, GA, CU], [GR, CU, R, CU], [GR, TT, R], [ME, CU, ES, R], [GR, CU, CU, R], [ME, GR, R, R], [CU, CU, TT, GA], [ME, CU, CU, K9]],
+  3: [[CU, CU, CU, TT], [TT, TT, GA, R], [ME, GA, CU, CU], [GR, CU, R, CU], [GR, TT, R, CU], [ME, CU, ES, R], [GR, CU, CU, R], [ME, GR, R, R], [CU, CU, TT, GA], [ME, CU, CU, K9]],
   4: [[GL, GL, R], [GL, GL, R, P], [CF, R], [CF, DR], [RC, R], [TB, R], [GL, GL, CU, CU], [TB, GA], [CF, CU, RC]],
-  5: [[CA, R], [GB, GB, R], [RE, GB, R], [CI, GB, R], [CA, GB, R], [RE, CI], [CI, GA], [GB, GB, GA], [RE, GA], [CA, RE]],
+  5: [[CA, GB, GA], [GB, GB, CA, R], [RE, GB, R, GA], [CI, GB, R, GA], [CA, GB, R, R], [RE, CI, GB], [CI, GB, GA], [GB, GB, GA, R], [RE, GB, GA], [CA, RE, GB]],
 };
 /** Los ligeros que acompañan cuando la pelea ya tiene suficiente gente de su piso. */
 const VISITAS = [[P, R], [P, R, PA], [P, R, PO], [R, R, GA], [R, CU, P], [R, R, GA]];

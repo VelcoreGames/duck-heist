@@ -31,9 +31,11 @@ golpes por piso que en el juego publicado.
 4. **El celular apunta a quien sí puede pegarle.** La ayuda para apuntar prefiere a los guardias sin un mueble en medio.
 5. **Los escudos ceden.** Los tiros de frente no quitan vida, pero cansan el escudo; cuando no aguanta más, el guardia lo
    baja un momento. Rodearlo sigue siendo lo más rápido. El letrero "Bloqueo" sale una vez, no diez encimadas.
-6. **Los consejos no insisten.** El de cambiar de arma sale dos veces por atraco como mucho y nunca contra un jefe.
-7. **La dureza vuelve a su lugar.** Los golpes por piso del piloto quedan a no más de 15 % de los del juego publicado, en
-   Normal.
+6. **Los consejos no insisten.** El de cambiar de arma sale dos veces por atraco como mucho y nunca a media pelea.
+7. **La dureza vuelve a su lugar.** En Normal, cada piso pega más que el anterior y ninguno queda en peleas de a dos.
+   Cambió al medir: la idea era quedar a 15 % de los golpes del juego publicado, pero ahí una cuarta parte venía de los
+   antidisturbios que de frente no se podían vencer (casi la mitad en el piso 6). Eso no era dureza, era un atorón, y no se
+   repone. Queda en 1.9, 4.5, 12, 15.9, 17.4 y 26.7 golpes por piso (publicado: 2.9, 7.6, 16.2, 18.5, 22.8 y 31.4).
 
 ## Reglas de las salas
 

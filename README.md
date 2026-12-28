@@ -116,15 +116,25 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 - **Al jefe siempre se llega sin llaves.** `abreElPaso` (`src/game/mapgen.ts`) deja abierta la puerta con llave que esté en la única ruta, y también la abre en los atracos guardados antes.
 - **La ropa** de los once aspectos sale de `tools/ropa_gen.py`, que escribe `src/game/ropaData.ts`. No se edita a mano. Todas las pantallas la dibujan con `drawKawaiiDuck`.
 
+### Las salas (`src/salas/`)
+
+| Archivo | Qué hace |
+|---|---|
+| `planos.ts` | Las cuarenta y ocho salas de pelea, dibujadas con letras, y cómo se acomodan al ancho de cada pantalla y se reparten en un piso |
+| `rodeo.ts` | El camino de un guardia alrededor de los muebles |
+| `revisaSalas.ts` | Las reglas: pasillos y puertas libres, nada encerrado, de 10 a 34 muebles, sin repetir, y que un guardia llegue desde cualquier esquina |
+
+Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`: dice qué regla no cumple. No borres ni cambies el nombre de una sala publicada: los atracos guardados la buscan por su nombre. Los jefes chicos y los guardados anteriores a la v0.0.2.9.0 usan las distribuciones viejas de `src/game/mapgen.ts`.
+
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, fuga, ropa y camino al jefe. Con `&parte=armas|combos|alerta|guardias|fuga|ropa|mapa` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, fuga, ropa, camino al jefe y salas. Con `&parte=armas|combos|alerta|guardias|fuga|ropa|mapa|salas` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
 - Si la revisión `mapa` falla, alguien puede quedarse sin camino al jefe: no se publica así.
 
-Resultado de la v0.0.2.8.0, en PC y en celular: 185 comprobaciones del Atraco, 632 del motor y 1,822 de la partida sin fallas; los atracos guardados con la v0.0.2.7.0 se retoman igual, y un atraco completo jugado por un piloto sobre la pantalla de verdad, de la primera sala a la calle.
+Resultado de la v0.0.2.9.0, en PC y en celular: 203 comprobaciones del Atraco, 632 del motor y 1,822 de la partida sin fallas; los atracos guardados con la v0.0.2.7.0 se retoman igual, y un atraco completo jugado por un piloto sobre la pantalla de verdad, de la primera sala a la calle.
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 

@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.8.0';
+export const GAME_VERSION = '0.0.2.9.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -73,3 +73,6 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           que dicen, alerta con cinco sirenas, guardias propios en cada piso y cuatro nuevos, los once aspectos con su ropa
 //           y la fuga: al vencer al último jefe hay que salir del banco con el Pan Dorado. Al jefe siempre se llega sin
 //           llaves. Precios, premios y atracos guardados quedan igual.
+// v0.0.2.9.0: salas con forma propia en PC y celular: cuarenta y ocho distribuciones, ocho por piso, que no se repiten hasta que
+//           salieron todas. Los guardias rodean los muebles, el celular apunta a quien sí se le puede pegar, los escudos se
+//           cansan y se bajan, y el consejo de cambiar de arma ya no insiste. Precios, premios y guardados quedan igual.
