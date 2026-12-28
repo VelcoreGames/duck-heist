@@ -29,14 +29,16 @@ const ASSIST_CONE = Math.cos(34 * Math.PI / 180);
 const AUTO_RANGE = 320;
 const MANUAL_AIM = .32;
 
+type SeVe = (x: number, y: number) => boolean;
 type Target = { x: number; y: number; wx: number; wy: number };
 
-function nearestEnemy(e: GameEngine, dirX = 0, dirY = 0): Target | null {
+/** Le apunta primero a lo que se ve en la pantalla; si no hay nadie a la vista, al más cercano. */
+function nearestEnemy(e: GameEngine, seVe: SeVe | undefined, dirX = 0, dirY = 0): Target | null {
   const room = e.contents.get(e.currentKey);
   if (!room) return null;
   const px = e.player.x + 7, py = e.player.y + 8;
   const useCone = Math.hypot(dirX, dirY) > .2;
-  let best: Target | null = null, bestScore = Infinity;
+  let best: Target | null = null, bestScore = Infinity, bestVisto = false;
   for (const en of room.enemies) {
     if (en.hp <= 0 || (en.spawnAnim ?? 0) > 0) continue;
     const cx = en.x + en.size / 2, cy = en.y + en.size / 2;
@@ -48,13 +50,14 @@ function nearestEnemy(e: GameEngine, dirX = 0, dirY = 0): Target | null {
       if (dot < ASSIST_CONE) continue;
       score = d * (1.6 - dot);
     }
-    if (score < bestScore) { bestScore = score; best = { x: ex / d, y: ey / d, wx: cx, wy: cy }; }
+    const visto = !seVe || seVe(cx, cy);
+    if (visto === bestVisto ? score < bestScore : visto) { bestScore = score; bestVisto = visto; best = { x: ex / d, y: ey / d, wx: cx, wy: cy }; }
   }
   return best;
 }
 
 export class TouchInput {
-  poll(e: GameEngine, act: (action: PadAction) => void) {
+  poll(e: GameEngine, act: (action: PadAction) => void, seVe?: SeVe) {
     const live = e.state === GameState.PLAYING && !e.swap && !e.activeSwap;
     const fire = touchState.fire;
     const moveX = live ? touchState.move.x : 0, moveY = live ? touchState.move.y : 0;
@@ -66,7 +69,7 @@ export class TouchInput {
       const manual = Math.hypot(fire.x, fire.y) > MANUAL_AIM;
       // Arrastrando: apuntas tú, y si hay un enemigo cerca de esa dirección la bala va a él.
       // Sin arrastrar: apunta solo al enemigo más cercano (o hacia donde mira el pollito).
-      const t = manual ? nearestEnemy(e, fire.x, fire.y) : nearestEnemy(e);
+      const t = manual ? nearestEnemy(e, seVe, fire.x, fire.y) : nearestEnemy(e, seVe);
       if (t) { aimX = t.x; aimY = t.y; e.touchAim = { x: t.wx, y: t.wy, locked: true }; }
       else {
         const a = manual ? Math.atan2(fire.y, fire.x) : e.player.facingAngle;

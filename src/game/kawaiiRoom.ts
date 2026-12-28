@@ -37,6 +37,8 @@ const PALS: RoomPal[] = [
 const DECOS = ['lobby', 'security', 'storage', 'bakery', 'vault', 'golden'];
 export function kawaiiRoomTier(theme: FloorTheme) { return Math.max(0, DECOS.indexOf(theme.deco)); }
 
+export const colorMuro = (theme: FloorTheme) => PALS[kawaiiRoomTier(theme)].wallTop;
+
 function h(x: number, y: number, s = 0) {
   let n = (x * 374761393 + y * 668265263 + s * 2147483647) | 0;
   n = (n ^ (n >>> 13)) * 1274126177;

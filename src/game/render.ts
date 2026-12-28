@@ -21,7 +21,7 @@ import { visibleRoomKeys, ROOM_STYLE, drawRoomSymbol } from './floorMap';
 import { drawItemIcon } from './itemArt';
 import { drawHeldWeapon, heldWeapon } from './heldWeapons';
 import { drawKawaiiEnemy } from './kawaiiEnemies';
-import { drawKawaiiRoomBackdrop, drawKawaiiDoor } from './kawaiiRoom';
+import { drawKawaiiRoomBackdrop, drawKawaiiDoor, colorMuro } from './kawaiiRoom';
 import { drawKawaiiExtra } from './kawaiiProps';
 import { PLAYER_ART_SCALE, ENEMY_ART_SCALE } from './constants';
 import { getBuild, FOODS } from './itemRules';
@@ -608,11 +608,16 @@ function plumWash(ctx:CanvasRenderingContext2D){
   ctx.restore();
 }
 
-export function renderWorld(engine: GameEngine) {
+/** Pedazo de la sala que se ve, en medidas de la sala. Puede pasar de las paredes. */
+export interface Vista {x:number;y:number;w:number;h:number}
+
+export function renderWorld(engine: GameEngine, vista: Vista) {
   const ctx = engine.ctx;
   const s = engine.state;
-  if(s===GameState.MENU || s===GameState.DIFFICULTY || s===GameState.DAILY_BRIEF || s===GameState.HEIST_INTRO) {
-    const intro=s===GameState.HEIST_INTRO;
+  const {x:vx,y:vy,w:vw,h:vh}=vista;
+  if(s===GameState.HEIST_INTRO) {
+    ctx.fillStyle='#10191f';ctx.fillRect(vx,vy,vw,vh);
+    const intro=true;
     const elapsed=intro?HEIST_INTRO_FRAMES-engine.heistIntroTimer:0;
     const p=intro?clamp(elapsed/HEIST_INTRO_FRAMES,0,1):0;
     const opening=intro?easeOutCubic(clamp((p-.24)/.38,0,1)):0;
@@ -674,26 +679,11 @@ export function renderWorld(engine: GameEngine) {
     return;
   }
 
-  if (s === GameState.HOW_TO_PLAY || s === GameState.SETTINGS ||
-      s === GameState.WARDROBE || s === GameState.UPGRADES || s===GameState.COLLECTION || s===GameState.CONTROLS || s===GameState.CAREER) {
-    ctx.fillStyle='#10191f';ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-    drawVaultWings(ctx,engine.frame);
-    ctx.save();ctx.translate(UI_OFFSET_X,0);drawVaultScene(ctx,engine.frame,engine.equippedSkin);ctx.restore();
-    plumWash(ctx);
-    ctx.fillStyle = 'rgba(19,15,36,0.86)';
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    return;
-  }
-  if (s === GameState.GAME_OVER || s === GameState.VICTORY) {
-    ctx.fillStyle = '#08060c';
-    ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-    return;
-  }
-
   const room = currentRoomOf(engine);
   const content = getContentOf(engine);
   const f = engine.frame;
 
+  ctx.fillStyle=colorMuro(FLOOR_THEMES[engine.map.floorIndex]??FLOOR_THEMES[0]);ctx.fillRect(vx,vy,vw,vh);
   ctx.save();
   ctx.translate(engine.shakeX, engine.shakeY);
 
@@ -1163,6 +1153,11 @@ export function renderWorld(engine: GameEngine) {
     // Presencia del protagonista: sombra material + acento de la skin. La
     // silueta sigue siendo la misma y no afecta la hitbox.
     const skinVisual=getSkin(engine.equippedSkin);
+    // El anillo se va llenando: completo y fuera de la vista, ya puedes esquivar otra vez.
+    if(p.dashCooldown>0){
+      const falta=clamp(p.dashCooldown/Math.max(1,45*b.dashCooldown),0,1);
+      for(const [w,c,fin] of [[3.2,'#1d1026',1],[1.6,'#1fd3c0',1-falta]] as const){ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();ctx.ellipse(p.x+7,p.y+17,13,5,0,-Math.PI/2,-Math.PI/2+Math.PI*2*fin);ctx.stroke();}
+    }
     ctx.save();
     ctx.globalAlpha=.34;ctx.fillStyle='#020609';ctx.beginPath();ctx.ellipse(p.x+7,p.y+9+12.6*PLAYER_ART_SCALE,8.2*PLAYER_ART_SCALE,2.7*PLAYER_ART_SCALE,0,0,Math.PI*2);ctx.fill();
     if(p.dashTimer>0||p.interactFlash>0){
@@ -1229,66 +1224,40 @@ export function renderWorld(engine: GameEngine) {
 
   ctx.restore();
 
-  // Daño recibido: borde direccional/viñeta en lugar de un baño rojo plano.
+  // Daño recibido: la orilla de la pantalla se enrojece, con el pollito en el centro limpio.
+  const ex=vx+vw/2,ey=vy+vh/2,radio=Math.hypot(vw,vh)/2;
   if(p.flash>0){
     const a=clamp(p.flash/10,0,1);
-    ctx.save();
-    const hurt=ctx.createRadialGradient(p.x+7,p.y+8,18,p.x+7,p.y+8,Math.max(CANVAS_WIDTH,CANVAS_HEIGHT)*.72);
+    const hurt=ctx.createRadialGradient(p.x+7,p.y+8,18,p.x+7,p.y+8,radio*1.1);
     hurt.addColorStop(0,'rgba(150,25,28,0)');
-    hurt.addColorStop(.6,`rgba(150,25,28,${.035*a})`);
-    hurt.addColorStop(1,`rgba(180,28,32,${.22*a})`);
-    ctx.fillStyle=hurt;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-    ctx.globalAlpha=.38*a;ctx.strokeStyle='#ff6c63';ctx.lineWidth=2;
-    ctx.strokeRect(2,2,CANVAS_WIDTH-4,CANVAS_HEIGHT-4);
-    ctx.restore();
+    hurt.addColorStop(.6,`rgba(150,25,28,${.05*a})`);
+    hurt.addColorStop(1,`rgba(180,28,32,${.32*a})`);
+    ctx.fillStyle=hurt;ctx.fillRect(vx,vy,vw,vh);
   }
 
-  // viñeta
-  const vg = ctx.createRadialGradient(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, CANVAS_WIDTH * 0.3,
-    CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, CANVAS_WIDTH * 0.72);
-  vg.addColorStop(0, 'rgba(0,0,0,0)');
-  vg.addColorStop(1, 'rgba(0,0,0,0.5)');
-  ctx.fillStyle = vg;
-  ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
-  if(p.hp<=1) {
-    const danger=ctx.createRadialGradient(CANVAS_WIDTH/2,CANVAS_HEIGHT/2,130,CANVAS_WIDTH/2,CANVAS_HEIGHT/2,Math.max(275,CANVAS_WIDTH*.58));
-    danger.addColorStop(0,'rgba(145,25,32,0)');danger.addColorStop(1,`rgba(145,25,32,${.16+Math.sin(f*.05)*.035})`);
-    ctx.fillStyle=danger;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
+  // Orillas apenas más oscuras: la vista se va al centro.
+  const orilla=ctx.createRadialGradient(ex,ey,radio*.62,ex,ey,radio*1.05);
+  orilla.addColorStop(0,'rgba(29,16,38,0)');orilla.addColorStop(1,'rgba(29,16,38,.42)');
+  ctx.fillStyle=orilla;ctx.fillRect(vx,vy,vw,vh);
+  if(p.hp<=1.5&&p.hp>0) {
+    const late=engine.settings.reduceMotion?0:Math.sin(f*.09)*.06;
+    const danger=ctx.createRadialGradient(ex,ey,radio*.5,ex,ey,radio);
+    danger.addColorStop(0,'rgba(170,20,36,0)');danger.addColorStop(1,`rgba(170,20,36,${.38+late})`);
+    ctx.fillStyle=danger;ctx.fillRect(vx,vy,vw,vh);
   }
 
-  // aviso de bloqueo
-  if (content.lockFlash > 0) {
-    const a = content.lockFlash / 45;
-    ctx.globalAlpha = a * 0.3;
-    ctx.fillStyle = room.cleared ? '#39d353' : '#ff3b30';
-    ctx.fillRect(0, 0, CANVAS_WIDTH, 3);
-    ctx.fillRect(0, CANVAS_HEIGHT - 3, CANVAS_WIDTH, 3);
-    ctx.fillRect(0, 0, 3, CANVAS_HEIGHT);
-    ctx.fillRect(CANVAS_WIDTH - 3, 0, 3, CANVAS_HEIGHT);
-    ctx.globalAlpha = 1;
-  }
-
-  // Transición entre salas como compuerta de bóveda direccional.
+  // Cambio de sala: se cierra y se abre una cortina metálica en la dirección en que caminas.
   if (engine.transition.active) {
     const t=clamp(engine.transition.timer/engine.transition.total,0,1);
     const close=t<.5?smoothStep(0,.5,t):1-smoothStep(.5,1,t);
-    const dir=engine.transition.dir;
+    const dir=engine.transition.dir,lado=dir==='E'||dir==='W';
     ctx.save();
-    ctx.fillStyle=`rgba(2,8,11,${.28+.48*close})`;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-    ctx.fillStyle='#101d22';ctx.globalAlpha=.92;
-    if(dir==='E'||dir==='W'){
-      const shutter=Math.round(CANVAS_WIDTH*.52*close);
-      ctx.fillRect(0,0,shutter,CANVAS_HEIGHT);ctx.fillRect(CANVAS_WIDTH-shutter,0,shutter,CANVAS_HEIGHT);
-      ctx.fillStyle='#496066';ctx.fillRect(shutter-3,0,3,CANVAS_HEIGHT);ctx.fillRect(CANVAS_WIDTH-shutter,0,3,CANVAS_HEIGHT);
-    }else{
-      const shutter=Math.round(CANVAS_HEIGHT*.52*close);
-      ctx.fillRect(0,0,CANVAS_WIDTH,shutter);ctx.fillRect(0,CANVAS_HEIGHT-shutter,CANVAS_WIDTH,shutter);
-      ctx.fillStyle='#496066';ctx.fillRect(0,shutter-3,CANVAS_WIDTH,3);ctx.fillRect(0,CANVAS_HEIGHT-shutter,CANVAS_WIDTH,3);
-    }
-    ctx.globalAlpha=.22*close;ctx.fillStyle='#e6c56f';
-    for(let i=0;i<6;i++){
-      if(dir==='E'||dir==='W')ctx.fillRect(CANVAS_WIDTH/2-2,CANVAS_HEIGHT/2-52+i*20,4,8);
-      else ctx.fillRect(CANVAS_WIDTH/2-52+i*20,CANVAS_HEIGHT/2-2,8,4);
+    ctx.fillStyle=`rgba(29,16,38,${.2+.5*close})`;ctx.fillRect(vx,vy,vw,vh);
+    const largo=Math.round((lado?vw:vh)*.52*close);
+    for(const [c,d] of [['#1d1026',0],['#4a3558',3]] as const){
+      ctx.fillStyle=c;const g=d?d:largo;if(largo<=0)continue;
+      if(lado){ctx.fillRect(vx+(d?largo-d:0),vy,g,vh);ctx.fillRect(vx+vw-largo,vy,g,vh);}
+      else{ctx.fillRect(vx,vy+(d?largo-d:0),vw,g);ctx.fillRect(vx,vy+vh-largo,vw,g);}
     }
     ctx.restore();
   }
@@ -2376,42 +2345,9 @@ export function renderUI(engine: GameEngine) {
       drawHUD(engine);
       renderPrompts(engine);
       if(engine.keys.tab) legacy(()=>renderRunStats(engine));
-      if(s===GameState.PLAYING)drawAimReticle(engine);
       break;
   }
 
-  ctx.restore();
-}
-
-/** Mira kawaii grande: anillo rosa con contorno oscuro grueso, cuatro marcas y
- *  punto central. Se lee sobre pisos claros y oscuros; se encoge al disparar. */
-function drawAimReticle(engine:GameEngine){
-  let x=engine.mouseX,y=engine.mouseY;
-  if(engine.touchMode){
-    // Celular: la mira aparece sólo mientras disparas, sobre el blanco (o hacia donde apuntas).
-    if(!engine.touchAim)return;
-    x=engine.touchAim.x;y=engine.touchAim.y;
-  }else if(engine.lastInput==='gamepad')return;
-  const ctx=engine.ui!;
-  if(!Number.isFinite(x)||!Number.isFinite(y)||x<0||y<0||x>CANVAS_WIDTH||y>CANVAS_HEIGHT)return;
-  const firing=engine.player.shootFlash>0;
-  const r=firing?5.6:7+Math.sin(engine.frame*.12)*.4;
-  const col=firing?'#ffe45e':'#ff4f8b';
-  ctx.save();
-  ctx.lineCap='round';
-  // halo suave para despegar la mira del fondo
-  ctx.globalAlpha=.22;ctx.fillStyle='#130f24';ctx.beginPath();ctx.arc(x,y,r+5,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-  const ring=(w:number,c:string)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.stroke();};
-  const ticks=(w:number,c:string)=>{
-    ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ctx.moveTo(x+dx*(r+3),y+dy*(r+3));ctx.lineTo(x+dx*(r+7.5),y+dy*(r+7.5));}
-    ctx.stroke();
-  };
-  ring(4.2,'#130f24');ticks(4.2,'#130f24');
-  ring(2.2,col);ticks(2.2,col);
-  ctx.globalAlpha=.85;ctx.strokeStyle='#ffffff';ctx.lineWidth=.8;ctx.beginPath();ctx.arc(x,y,r,Math.PI*1.1,Math.PI*1.45);ctx.stroke();ctx.globalAlpha=1;
-  ctx.fillStyle='#130f24';ctx.beginPath();ctx.arc(x,y,2.2,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#ffffff';ctx.beginPath();ctx.arc(x,y,1.1,0,Math.PI*2);ctx.fill();
   ctx.restore();
 }
 
@@ -2623,17 +2559,9 @@ function renderPrompts(engine: GameEngine) {
     const line=engine.touchMode?(hint.kind==='dash'||key===label?`TOCA ${key}`:`TOCA ${key} · ${label}`):`${hint.kind==='wheel'?'USA':'PRESIONA'} ${key} · ${label}`;
     ctx.globalAlpha=Math.min(1,hint.timer/30);text(ctx,line, CANVAS_WIDTH/2,266,8,'#ccddba','center',true);ctx.globalAlpha=1;
   }
-  for(const d of engine.damageNumbers) {
-    ctx.globalAlpha=d.life;text(ctx,d.value===0?T.block:String(Math.round(d.value)),d.x,d.y,d.crit?11:8,d.crit?'#f9d889':'#f0ebd7','center',true);ctx.globalAlpha=1;
-  }
   if(p.combo>=3 && p.comboTimer>0 && !engine.pickupCard) {
     ctx.globalAlpha=Math.min(.85,p.comboTimer/35);
     text(ctx,`${p.combo} · ${p.combo>=10?'ATRACO PERFECTO':p.combo>=6?'IMPARABLE':'RACHA'}`, safeRight,280,7,'#bca969','right');ctx.globalAlpha=1;
-  }
-
-  // tarjeta de daño recibido
-  if (p.flash > 6) {
-    text(ctx, '¡AY!', p.x + 7, p.y - 6, 9, '#ff5b4f', 'center', true);
   }
 
   // indicadora de cambio de arma

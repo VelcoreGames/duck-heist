@@ -42,7 +42,7 @@ export function acomodo({ w, h }: Medida) {
   const u = amplio ? Math.min(2, Math.max(.8, Math.min(w / 1280, h / 720))) : Math.min(2, Math.max(.5, Math.min(w / 844, h / 390)));
   return { amplio, u };
 }
-const ventana = (): Medida => ({ w: document.documentElement.clientWidth || window.innerWidth, h: window.innerHeight });
+export const ventana = (): Medida => ({ w: document.documentElement.clientWidth || window.innerWidth, h: window.innerHeight });
 
 export default function Menus({ e, a, mando, movil = false, medida }: PropsMenus) {
   const raiz = useRef<HTMLDivElement>(null);

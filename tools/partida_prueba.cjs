@@ -1,6 +1,8 @@
 // Compara dos versiones del juego (la publicada y la de trabajo) para comprobar que se juega igual.
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs igual  http://127.0.0.1:5211 http://127.0.0.1:5199 [cuadros]
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs tiempo http://127.0.0.1:5211 http://127.0.0.1:5199
+//   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs mira   http://127.0.0.1:5199
+// "mira": mueve el ratón de verdad por toda la ventana, le cambia el tamaño a media pelea y comprueba que se apunte justo ahí.
 // "igual": un piloto automático juega el mismo atraco en las dos, cuadro por cuadro, y se comparan pollito, enemigos,
 // balas y cuentas. "tiempo": mide cuánto tarda un cuadro en la sala más llena con el procesador frenado cuatro veces.
 const { chromium } = require('playwright');
@@ -96,7 +98,8 @@ const MIDE = async () => {
   const nav = await chromium.launch(); const abre = async (base, movil) => {
     const c = await nav.newContext({ viewport: movil ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: movil, isMobile: movil }), p = await c.newPage(); p.fallas = [];
     p.on('pageerror', x => p.fallas.push(x.message.slice(0, 200))); await p.addInitScript(RELOJ); await p.goto(base + (movil ? '/duck-heist-movil' : '/duck-heist') + '?auditoria=1');
-    await p.waitForFunction(() => window.duckHeistEngine && window.duckHeistAudit, null, { timeout: 60000 }); return p;
+    await p.waitForFunction(() => window.duckHeistEngine && window.duckHeistAudit, null, { timeout: 60000 });
+    await p.addStyleTag({ content: 'details{display:none!important}' }); return p; // el cuadro de la auditoría tapa una esquina
   };
   if (QUE === 'igual') {
     const L = [['heist', 'GALERIA1'], ['heist', 'MIGAJA77'], ['endless', 'SINFIN']]; let mal = 0;
@@ -106,6 +109,23 @@ const MIDE = async () => {
       console.log(`${semilla}: ${b ? ok ? 'IGUAL' : `DISTINTO desde el cuadro ${i * 30}` : 'una sola versión'} · ${a.huellas.length * 30} cuadros · ${JSON.stringify(a.resumen)}${b && !ok ? ' vs ' + JSON.stringify(b.resumen) : ''}${(b ?? a).fallas.length ? ' · errores: ' + (b ?? a).fallas[0] : ''}`);
     }));
     process.exitCode = mal ? 1 : 0;
+  } else if (QUE === 'mira') {
+    // El juego corre solo; se lee el lienzo en pantalla y se compara con lo que el motor cree que señala el ratón.
+    const lee = p => p.evaluate(async () => {
+      const C = await import('/src/game/constants.ts'), e = window.duckHeistEngine, c = document.querySelector('.duck-mundo'), r = c.getBoundingClientRect(), z = r.width / (c.width / 2);
+      await new Promise(f => requestAnimationFrame(() => requestAnimationFrame(f)));
+      return { mx: e.mouseX, my: e.mouseY, izq: r.left, arr: r.top, z, W: C.CANVAS_WIDTH, H: C.CANVAS_HEIGHT, estado: e.state };
+    });
+    let mal = 0, bien = 0;
+    await Promise.all([[1280, 720, 1024, 768], [1920, 1080, 900, 900], [1024, 768, 2560, 1080]].map(async ([w, h, w2, h2]) => {
+      const p = await abre(A, false); await p.setViewportSize({ width: w, height: h });
+      await p.evaluate(async () => { const G = await import('/src/game/engine.ts'), e = window.duckHeistEngine; e.seedInput = 'GALERIA1'; G.startGame(e); e.state = 'PLAYING'; e.onStateChange?.(e.state); e.player.iFrames = 1e9; });
+      const revisa = async (x, y, w, h, que) => { const r = await lee(p), z = Math.min(w / r.W, h / r.H), bx = (x - (w - r.W * z) / 2) / z, by = (y - (h - r.H * z) / 2) / z, d = Math.hypot(r.mx - bx, r.my - by); if (d > .6 || r.estado !== 'PLAYING') { mal++; console.log(`  ✗ ${w}×${h} ${que} en ${x},${y}: apunta a ${r.mx.toFixed(1)},${r.my.toFixed(1)} y debía ser ${bx.toFixed(1)},${by.toFixed(1)} (${r.estado})`); } else bien++; };
+      for (const [fx, fy] of [[.01, .01], [.99, .01], [.01, .99], [.99, .99], [.5, .5], [.31, .77]]) { const x = Math.round(w * fx), y = Math.round(h * fy); await p.mouse.move(x, y); await revisa(x, y, w, h, 'con el ratón'); }
+      const x = Math.round(w2 * .3), y = Math.round(h2 * .3); await p.mouse.move(x, y); await p.setViewportSize({ width: w2, height: h2 }); await p.waitForTimeout(200); await revisa(x, y, w2, h2, 'tras cambiar la ventana sin mover el ratón');
+      if (p.fallas.length) { mal++; console.log('  error', p.fallas[0]); } await p.close();
+    }));
+    console.log(`mira: ${bien} bien, ${mal} mal`); process.exitCode = mal ? 1 : 0;
   } else for (const movil of [true, false]) for (const u of [A, B].filter(Boolean)) {
     const p = await abre(u, movil), cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     console.log(movil ? 'celular' : 'PC', u, JSON.stringify(await p.evaluate(MIDE)), p.fallas[0] ?? ''); await p.close();

@@ -11,13 +11,14 @@ import { inside } from './game/layout';
 import { GamepadInput, type PadAction } from './game/gamepad';
 import { TouchInput } from './game/touchInput';
 import TouchControls from './TouchControls';
-import Menus from './menus/Menus';
+import Menus, { ventana } from './menus/Menus';
 import { crearAcciones, type Acciones } from './menus/acciones';
 import { Mando } from './menus/mando';
 import { esOpaca, pantallaDe } from './menus/estado';
 import { tecla } from './menus/nombres';
 import { runSelfChecks, type CheckReport } from './game/selftest';
-import { ART_SCALE } from './game/constants';
+import { aMundo, crearCamara, encuadra, medir, origen, seVe, tamanoLienzo } from './partida/camara';
+import { dibujaEncima } from './partida/encima';
 
 
 export default function App({ mobile = false }: { mobile?: boolean } = {}) {
@@ -33,76 +34,13 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const [cursor, setCursor] = useState<'none' | 'default' | 'pointer'>('pointer');
   const [audit,setAudit]=useState<CheckReport|null>(null);
 
-  /** Escala responsive del viewport; independiente de la resolución artística 6x. */
-  const computeScale = useCallback(() => {
-    const viewport=window.visualViewport;
-    const fullscreen=!!document.fullscreenElement;
-    // En fullscreen usamos el viewport real de la ventana. Algunos navegadores
-    // tardan un frame en actualizar visualViewport al entrar/salir y eso puede
-    // dejar una franja visible alrededor del canvas.
-    const vw=Math.max(1,fullscreen?window.innerWidth:(viewport?.width ?? window.innerWidth));
-    const vh=Math.max(1,fullscreen?window.innerHeight:(viewport?.height ?? window.innerHeight));
-    const rootStyle=getComputedStyle(document.documentElement);
-    const cssVar=(name:string)=>parseFloat(rootStyle.getPropertyValue(name))||0;
-    const safeX=cssVar('--duck-safe-left')+cssVar('--duck-safe-right');
-    const safeY=cssVar('--duck-safe-top')+cssVar('--duck-safe-bottom');
-    const padX=fullscreen?0:Math.max(2,Math.min(8,vw*.006));
-    const padY=fullscreen?0:Math.max(2,Math.min(7,vh*.008));
-    const footer=fullscreen||mobile?0:vh<440?18:24;
-    const availW=Math.max(1,vw-safeX-padX*2);
-    const availH=Math.max(1,vh-safeY-padY*2-footer);
-    const eng=engineRef.current;
-    const maxScale=fullscreen?8:eng?Math.max(1.25,Math.min(7,eng.settings.uiScale+3)):7;
-    const widthScale=availW/CANVAS_WIDTH;
-    const heightScale=availH/CANVAS_HEIGHT;
-
-    // En fullscreen priorizamos que TODO el canvas sea visible. La arena ya
-    // aproxima el aspect ratio del monitor por tiles, así que sólo queda una
-    // corrección CSS pequeña e independiente por eje. Esto llena 100% del
-    // viewport sin recortar puertas, HUD, minimapa ni controles.
-    const css=fullscreen||mobile
-      ? Math.max(.2,Math.min(widthScale,heightScale))
-      : Math.max(.2,Math.min(widthScale,heightScale,maxScale));
-    // Celular: siempre la misma escala en ambos ejes, para que nada se vea estirado.
-    // Si sobra un poco de pantalla queda un margen del color del fondo.
-    const stretch=fullscreen&&!mobile;
-    const displayW=Math.max(1,stretch?Math.round(availW):Math.floor(CANVAS_WIDTH*css));
-    const displayH=Math.max(1,stretch?Math.round(availH):Math.floor(CANVAS_HEIGHT*css));
-    // El detalle de los sprites está AUTORADO en 6x, pero sus celdas HD
-    // principales son de 1/2 píxel lógico. Un backing store 2x las representa
-    // exactamente con 1 píxel físico por celda. Renderizar el mismo dibujo a
-    // 4x/6x sólo multiplicaba el coste sin añadir detalle artístico real.
-    const world=2;
-    // La UI también se mantiene en 2x: suficiente para texto nítido y mucho
-    // más barata de limpiar/redibujar en cada frame.
-    const ui=2;
-    return {displayW,displayH,css,ui,world};
-  }, []);
-
   useEffect(() => {
-    const wc = worldRef.current, uc = uiRef.current;
-    if (!wc || !uc) return;
+    const wc = worldRef.current, uc = uiRef.current, wrap = wrapRef.current;
+    if (!wc || !uc || !wrap) return;
 
-    // El arte permanece autorado a 6x, pero el runtime usa 2x porque la
-    // subrejilla principal del nuevo sprite es de 1/2 píxel lógico.
-    const initialSizing=computeScale();
-    let preferredWorldScale=initialSizing.world;
-    let worldRenderScale=preferredWorldScale;
-    wc.width = CANVAS_WIDTH * worldRenderScale;
-    wc.height = CANVAS_HEIGHT * worldRenderScale;
     const wctx = wc.getContext('2d', { alpha: false })!;
     const uctx = uc.getContext('2d')!;
-    const applyWorldRenderScale=(next:number)=>{
-      const scale=Math.max(2,Math.min(ART_SCALE,Math.round(next)));
-      if(scale===worldRenderScale&&wc.width===CANVAS_WIDTH*scale&&wc.height===CANVAS_HEIGHT*scale)return;
-      worldRenderScale=scale;
-      wc.width=CANVAS_WIDTH*scale;
-      wc.height=CANVAS_HEIGHT*scale;
-      wctx.setTransform(scale,0,0,scale,0,0);
-      wctx.imageSmoothingEnabled=false;
-    };
-    wctx.setTransform(worldRenderScale, 0, 0, worldRenderScale, 0, 0);
-    wctx.imageSmoothingEnabled = false;
+    const cam = crearCamara();
     if(new URLSearchParams(window.location.search).get('auditoria')==='1') {
       const report=runSelfChecks();setAudit(report);
       (window as Window & {duckHeistAudit?:CheckReport}).duckHeistAudit=report;
@@ -119,6 +57,13 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
         if(w.duckHeistAudit){w.duckHeistAudit={...w.duckHeistAudit,passed:w.duckHeistAudit.passed+r.passed,failures:[...w.duckHeistAudit.failures,...r.failures]};setAudit(w.duckHeistAudit);}
         w.duckHeistMenus=r;
       });
+      // &partida=1 revisa cámara, pantalla de juego, pisos y presentaciones (src/partida/revision.tsx).
+      if(new URLSearchParams(window.location.search).get('partida')==='1')void import('./partida/revision').then(m=>m.revisarPartida()).then(r=>{
+        const w=window as Window & {duckHeistAudit?:CheckReport;duckHeistPartida?:Pick<CheckReport,'passed'|'failures'>};
+        if(w.duckHeistPartida)return;
+        if(w.duckHeistAudit){w.duckHeistAudit={...w.duckHeistAudit,passed:w.duckHeistAudit.passed+r.passed,failures:[...w.duckHeistAudit.failures,...r.failures]};setAudit(w.duckHeistAudit);}
+        w.duckHeistPartida=r;
+      });
     }
     engineRef.current = engine;
     engine.onStateChange = () => {
@@ -127,19 +72,16 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       setCursor(engine.state === GameState.PLAYING ? 'none' : 'pointer');
     };
 
+    /** El lienzo llena la ventana. Solo cambia de tamaño con ella, nunca a media pelea. */
     const applySize = () => {
-      const {displayW,displayH,css,ui,world}=computeScale();
-      preferredWorldScale=world;
-      // Reducir por densidad visible es inmediato; subir se deja al monitor de
-      // rendimiento salvo en menús, donde no hay presión de combate.
-      if(worldRenderScale>preferredWorldScale)applyWorldRenderScale(preferredWorldScale);
-      else if(engine.state===GameState.MENU&&worldRenderScale<preferredWorldScale)applyWorldRenderScale(preferredWorldScale);
-      const wrap=wrapRef.current;
-      if(wrap){wrap.style.width=`${displayW}px`;wrap.style.height=`${displayH}px`;}
-      for(const c of [wc,uc]) {c.style.width=`${displayW}px`;c.style.height=`${displayH}px`;c.style.imageRendering='pixelated';}
-      const uiW=CANVAS_WIDTH*ui,uiH=CANVAS_HEIGHT*ui;
-      if(uc.width!==uiW)uc.width=uiW;if(uc.height!==uiH)uc.height=uiH;
-      engine.uiScale=ui;engine.scale=css;
+      const {w,h}=ventana();
+      if(cam.ancho===w&&cam.alto===h&&cam.movil===mobile&&wc.width>1)return;
+      medir(cam,w,h,mobile);
+      const t=tamanoLienzo(cam);
+      if(wc.width!==t.w)wc.width=t.w;if(wc.height!==t.h)wc.height=t.h;
+      const fit=Math.min(w/CANVAS_WIDTH,h/CANVAS_HEIGHT);
+      uc.width=CANVAS_WIDTH*2;uc.height=CANVAS_HEIGHT*2;engine.uiScale=2;engine.scale=fit;
+      uc.style.cssText+=`;left:${(w-CANVAS_WIDTH*fit)/2}px;top:${(h-CANVAS_HEIGHT*fit)/2}px;width:${CANVAS_WIDTH*fit}px;height:${CANVAS_HEIGHT*fit}px`;
     };
     let resizeRaf=0;
     const scheduleSize=()=>{if(resizeRaf)cancelAnimationFrame(resizeRaf);resizeRaf=requestAnimationFrame(()=>{resizeRaf=0;applySize();});};
@@ -255,17 +197,15 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       cycleWeapon(engine, e.deltaY > 0 ? 1 : -1);
     };
 
-    const toWorld = (ev: MouseEvent) => {
-      const r = wc.getBoundingClientRect();
-      return {
-        x: (ev.clientX - r.left) * (CANVAS_WIDTH / r.width),
-        y: (ev.clientY - r.top) * (CANVAS_HEIGHT / r.height),
-      };
-    };
+    // Se recuerda en qué punto de la pantalla está el ratón: si la cámara se mueve o cambia la
+    // ventana, la mira sigue en ese mismo punto.
+    let raton:{x:number;y:number}|null=null;
+    const apunta=()=>{if(!raton)return;const p=aMundo(cam,raton.x,raton.y);engine.mouseX=p.x;engine.mouseY=p.y;};
+    const ubica=(ev:MouseEvent)=>{const r=wrap.getBoundingClientRect();raton={x:ev.clientX-r.left,y:ev.clientY-r.top};apunta();};
 
     const onMove = (ev: MouseEvent) => {
-      const p = toWorld(ev);
-      engine.mouseX = p.x; engine.mouseY = p.y;
+      if(mobile)return;
+      ubica(ev);
       if(Math.abs(ev.movementX)+Math.abs(ev.movementY)>1)engine.lastInput='keyboard';
       if(engine.state===GameState.PLAYING)setCursor('none');
     };
@@ -284,12 +224,12 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       // Sólo procesamos click izquierdo para interactuar / disparar
       if (ev.button !== 0) return;
 
-      const { x, y } = toWorld(ev);
-      engine.mouseX=x;engine.mouseY=y;
+      if(!mobile)ubica(ev);
       if(engine.state===GameState.HEIST_INTRO){saltarEntrada();return;}
       if(engine.state!==GameState.PLAYING||engine.swap||engine.activeSwap)return;
       if(mobile){
         // Celular: el HUD se toca directo (pausa, mapa y opciones de eventos). Un toque suelto no dispara.
+        const r=uc.getBoundingClientRect(),x=(ev.clientX-r.left)*CANVAS_WIDTH/r.width,y=(ev.clientY-r.top)*CANVAS_HEIGHT/r.height;
         if(TOUCH_HUD.pause&&inside(x,y,TOUCH_HUD.pause)){padAction('pause');return;}
         if(TOUCH_HUD.map&&inside(x,y,TOUCH_HUD.map)){padAction('map');return;}
         const opt=TOUCH_HUD.event.findIndex(r=>inside(x,y,r));
@@ -311,14 +251,10 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     window.addEventListener('mouseup', onUp);
-    wc.addEventListener('wheel', onWheel, { passive: false });
-    uc.addEventListener('wheel', onWheel, { passive: false });
-    wc.addEventListener('mousemove', onMove);
-    uc.addEventListener('mousemove', onMove);
-    wc.addEventListener('mousedown', onDown);
-    uc.addEventListener('mousedown', onDown);
-    wc.addEventListener('contextmenu', onCtx);
-    uc.addEventListener('contextmenu', onCtx);
+    wrap.addEventListener('wheel', onWheel, { passive: false });
+    wrap.addEventListener('mousemove', onMove);
+    wrap.addEventListener('mousedown', onDown);
+    wrap.addEventListener('contextmenu', onCtx);
 
     // Guardado de emergencia: cambiar de pestaña, cerrar o recargar conserva
     // la sala exacta de la run, no sólo el inicio del piso.
@@ -335,8 +271,8 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     let last = performance.now();
     const step = 1000 / 60;
     let accumulator=0;
-    let perfElapsed=0,perfFrames=0;
-    let lastUiScale = engine.settings.uiScale;
+    let ultimoZ=0;
+    const sinMovimiento=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
     let lastBrightness=-1;
     let lastContrast=engine.settings.highContrast;
     let lastDevice=engine.lastInput;
@@ -352,20 +288,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       else engine.frame++;
     };
 
-    const sampleRenderPerformance=(delta:number,ts:number)=>{
-      const gameplay=engine.state===GameState.PLAYING||engine.state===GameState.BOSS_INTRO||
-        engine.state===GameState.FLOOR_INTRO||engine.state===GameState.ENDLESS_REWARD;
-      if(!gameplay||document.hidden||delta<=0||delta>80)return;
-      perfElapsed+=delta;perfFrames++;
-      if(perfFrames<75)return;
-      const average=perfElapsed/perfFrames;
-      perfElapsed=0;perfFrames=0;
-
-      // El runtime queda fijado en 2x. Evitamos cambiar el tamaño físico
-      // del canvas durante una partida, porque esa reasignación provoca tirones
-      // visibles y resetea el contexto 2D.
-      void average; void ts;
-    };
     const padAction=(action:PadAction)=>{
       if(engine.state===GameState.HEIST_INTRO){
         if(action==='confirm'||action==='interact'||action==='pause'||action==='active')saltarEntrada();
@@ -405,27 +327,24 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       const delta=Math.min(100,Math.max(0,rawDelta));
       accumulator+=delta;
 
-      if(mobile)touchInput.poll(engine,padAction);
+      if(mobile)touchInput.poll(engine,padAction,(x,y)=>seVe(cam,x,y));
       else if(document.hasFocus())padInput.poll(engine,padAction,ts);
       if(lastDevice!==engine.lastInput){lastDevice=engine.lastInput;setHint(hintFor(engine));}
       // El motor abre los cambios de arma y el mercado sin avisar de un cambio de estado.
       const vista=`${pantallaDe(engine)}|${engine.endless.marketOpen}|${engine.lastInput}`;
       if(vista!==ultimaVista){ultimaVista=vista;refrescar();}
 
-      if (engine.settings.uiScale !== lastUiScale) {
-        lastUiScale = engine.settings.uiScale;
-        applySize();
-      }
       if(lastBrightness!==engine.settings.brightness||lastContrast!==engine.settings.highContrast) {
         lastBrightness=engine.settings.brightness;lastContrast=engine.settings.highContrast;
-        wc.style.filter=`brightness(${lastBrightness}) contrast(${lastContrast?1.08:1})`;
-        uc.style.filter=lastContrast?'contrast(1.18) saturate(1.05)':'none';
+        // Sin ajustes no se pone filtro: le ahorra al celular una pasada completa por cuadro.
+        wc.style.filter=lastBrightness===1&&!lastContrast?'none':`brightness(${lastBrightness}) contrast(${lastContrast?1.08:1})`;
       }
 
       // La simulación corre a 60 Hz independientemente del FPS de render.
       // Antes se actualizaba una sola vez por frame: si 4x bajaba a 45 FPS,
       // TODO el juego pasaba efectivamente a ~75% de su velocidad.
       let updates=0;
+      apunta();
       while(accumulator>=step&&updates<4){
         advanceSimulation();
         accumulator-=step;
@@ -434,16 +353,19 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(updates===4&&accumulator>step*2)accumulator=step*2;
       if(updates===0)return;
 
-      sampleRenderPerformance(delta,ts);
       // Detrás de una pantalla que tapa todo no hay nada que dibujar.
-      if(esOpaca(engine))return;
+      if(esOpaca(engine)){cam.lista=false;return;}
 
-      const wctx2 = engine.ctx;
-      wctx2.setTransform(1, 0, 0, 1, 0, 0);
-      wctx2.clearRect(0, 0, wc.width, wc.height);
-      wctx2.setTransform(worldRenderScale, 0, 0, worldRenderScale, 0, 0);
-      wctx2.imageSmoothingEnabled = false;
-      renderWorld(engine);
+      const quieto=engine.settings.reduceMotion||!!sinMovimiento?.matches;
+      encuadra(cam,engine,quieto,updates);
+      const o=origen(cam),ancho=Math.min(wc.width,Math.ceil(cam.vw*2)+2),alto=Math.min(wc.height,Math.ceil(cam.vh*2)+2),c=engine.ctx;
+      c.setTransform(1,0,0,1,0,0);c.save();c.beginPath();c.rect(0,0,ancho,alto);c.clip();
+      c.setTransform(2,0,0,2,-o.x*2,-o.y*2);c.imageSmoothingEnabled=false;
+      renderWorld(engine,{x:o.x,y:o.y,w:ancho/2,h:alto/2});
+      dibujaEncima(engine,cam,quieto);
+      c.restore();
+      if(ultimoZ!==cam.z){ultimoZ=cam.z;wc.style.width=`${wc.width/2*cam.z}px`;wc.style.height=`${wc.height/2*cam.z}px`;}
+      wc.style.transform=`translate(${(o.x-cam.x)*cam.z}px,${(o.y-cam.y)*cam.z}px)`;
 
       const u = engine.ui;
       if (u) {
@@ -470,18 +392,14 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       window.visualViewport?.removeEventListener('resize',scheduleSize);
       window.visualViewport?.removeEventListener('scroll',scheduleSize);
       if(resizeRaf)cancelAnimationFrame(resizeRaf);
-      wc.removeEventListener('wheel', onWheel);
-      uc.removeEventListener('wheel', onWheel);
-      wc.removeEventListener('mousemove', onMove);
-      uc.removeEventListener('mousemove', onMove);
-      wc.removeEventListener('mousedown', onDown);
-      uc.removeEventListener('mousedown', onDown);
-      wc.removeEventListener('contextmenu', onCtx);
-      uc.removeEventListener('contextmenu', onCtx);
+      wrap.removeEventListener('wheel', onWheel);
+      wrap.removeEventListener('mousemove', onMove);
+      wrap.removeEventListener('mousedown', onDown);
+      wrap.removeEventListener('contextmenu', onCtx);
       window.removeEventListener('beforeunload',flushHeist);
       document.removeEventListener('visibilitychange',onVisibility);
     };
-  }, [computeScale]);
+  }, [mobile, getEngine]);
 
   const toggleFs = () => {
     const eng = engineRef.current;
@@ -496,12 +414,10 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   return (
     <div className={`duck-responsive-shell${mobile?' duck-mobile':''} relative w-screen h-screen overflow-hidden text-[#c3cbd9] flex flex-col items-center justify-center select-none`}>
       <div ref={wrapRef} className="duck-responsive-stage relative z-10"
-        style={{ width: CANVAS_WIDTH * 2, height: CANVAS_HEIGHT * 2, cursor }}>
-        <canvas ref={worldRef} aria-hidden="true" className="absolute inset-0 h-full w-full"
-          style={{ imageRendering: 'pixelated' }} />
-        <canvas ref={uiRef} role="application" aria-label="Duck Heist. Usa WASD para moverte, flechas o clic izquierdo para disparar, clic derecho o Shift para esquivar, E para interactuar, M para el mapa y Escape para pausar, reanudar o volver." tabIndex={0} className="absolute inset-0 h-full w-full"
-          style={{ imageRendering: 'auto',outline:'none' }} />
-
+        style={{ cursor }}>
+        <canvas ref={worldRef} aria-hidden="true" className="duck-mundo" />
+        <canvas ref={uiRef} role="application" aria-label="Duck Heist. Usa WASD para moverte, flechas o clic izquierdo para disparar, clic derecho o Shift para esquivar, E para interactuar, M para el mapa y Escape para pausar, reanudar o volver." tabIndex={0} className="absolute"
+          style={{ imageRendering: 'auto',outline:'none',pointerEvents:'none' }} />
       </div>
       {mobile&&<TouchControls onFullscreen={toggleFs} getEngine={getEngine} />}
       {juego&&<Menus {...juego} movil={mobile} />}
