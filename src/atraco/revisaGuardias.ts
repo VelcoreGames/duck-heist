@@ -13,7 +13,7 @@ import { apunta, corre, guardia, mias, motorDe, type Prueba } from './pruebas';
 const elige = <T,>(l: readonly T[]) => l[Math.floor(gameRandom() * l.length)];
 const cierra = (e: GameEngine) => { currentRoomOf(e).cleared = false; const c = getContentOf(e); c.clearAge = undefined; c.combatTimer = 0; return c; };
 /** Un guardia con su ficha de verdad (tamaño, conducta, vuelo) y mucha vida, despierto. */
-const pon = (e: GameEngine, id: string, x: number, y: number, con: Partial<Enemy> = {}) => { const d = ENEMIES[id]; if (!d) throw new Error(`falta ${id}`); getContentOf(e).seDanCuenta = 0; return guardia(e, x, y, { type: id, behavior: d.behavior, size: d.size, speed: d.speed, flying: !!d.flying, damage: d.damage, fireRate: d.fireRate, fireCooldown: 60, projectileType: d.projectileType, stunned: 0, moveAngle: 0, recover: 0, ...con }); };
+export const pon = (e: GameEngine, id: string, x: number, y: number, con: Partial<Enemy> = {}) => { const d = ENEMIES[id]; if (!d) throw new Error(`falta ${id}`); getContentOf(e).seDanCuenta = 0; return guardia(e, x, y, { type: id, behavior: d.behavior, size: d.size, speed: d.speed, flying: !!d.flying, damage: d.damage, fireRate: d.fireRate, fireCooldown: 60, projectileType: d.projectileType, stunned: 0, moveAngle: 0, recover: 0, ...con }); };
 const centro = (q: Enemy) => ({ x: q.x + q.size / 2, y: q.y + q.size / 2 });
 /** Le tira un solo balazo desde un ángulo (0 = desde su derecha) y dice cuánto le quitó. */
 function balazo(e: GameEngine, q: Enemy, a: number, antes: () => void = () => {}): number {

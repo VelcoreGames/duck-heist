@@ -3,6 +3,7 @@
 // mismo "control virtual" que usa el gamepad (engine.pad + acciones), así el
 // motor del juego es exactamente el mismo en PC y en celular.
 import { GameState } from './constants';
+import { tiroLibre } from './engine';
 import type { GameEngine } from './types';
 import type { PadAction } from './gamepad';
 
@@ -32,13 +33,13 @@ const MANUAL_AIM = .32;
 type SeVe = (x: number, y: number) => boolean;
 type Target = { x: number; y: number; wx: number; wy: number };
 
-/** Le apunta primero a lo que se ve en la pantalla; si no hay nadie a la vista, al más cercano. */
+/** Le apunta primero a lo que se ve en la pantalla y sin un mueble en medio; luego a lo que solo se ve, y si no, al más cercano. */
 function nearestEnemy(e: GameEngine, seVe: SeVe | undefined, dirX = 0, dirY = 0): Target | null {
   const room = e.contents.get(e.currentKey);
   if (!room) return null;
   const px = e.player.x + 7, py = e.player.y + 8;
   const useCone = Math.hypot(dirX, dirY) > .2;
-  let best: Target | null = null, bestScore = Infinity, bestVisto = false;
+  let best: Target | null = null, bestScore = Infinity, bestVisto = -1;
   for (const en of room.enemies) {
     if (en.hp <= 0 || (en.spawnAnim ?? 0) > 0) continue;
     const cx = en.x + en.size / 2, cy = en.y + en.size / 2;
@@ -50,8 +51,8 @@ function nearestEnemy(e: GameEngine, seVe: SeVe | undefined, dirX = 0, dirY = 0)
       if (dot < ASSIST_CONE) continue;
       score = d * (1.6 - dot);
     }
-    const visto = !seVe || seVe(cx, cy);
-    if (visto === bestVisto ? score < bestScore : visto) { bestScore = score; bestVisto = visto; best = { x: ex / d, y: ey / d, wx: cx, wy: cy }; }
+    const visto = seVe && !seVe(cx, cy) ? 0 : tiroLibre(e, cx, cy) ? 2 : 1;
+    if (visto === bestVisto ? score < bestScore : visto > bestVisto) { bestScore = score; bestVisto = visto; best = { x: ex / d, y: ey / d, wx: cx, wy: cy }; }
   }
   return best;
 }

@@ -35,6 +35,7 @@ import { throwBreadGrenade, updateGrenades } from './grenades';
 import { combo } from '../atraco/combos';
 import { avienta, busca, calienta, desliza, frena, fuerzaDe, gatillo, resbala, rompe, sueltaArma, visteBala } from '../atraco/armas';
 import { ALCANCE_SOBORNO, aceptaSoborno, alEntrar, bajaAlerta, mueveAlerta, pasoAlerta, ruido, sirenasDe, sobornar, suerteDeCofre, suerteDeMigajas, subeAlerta, vienenRefuerzos } from '../atraco/alerta';
+import { mideCampo, siguiente, type Campo } from '../salas/rodeo';
 import { armaPelea, frenaBala, fuerza, NUEVOS, piensaGuardia, RONDA_NUEVOS, sumaUno } from '../atraco/guardias';
 import { pasoRadio } from '../atraco/radio';
 import { alaCalle, ALCANCE_PAN, DUREZA, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada } from '../atraco/fuga';
@@ -2566,7 +2567,7 @@ export function updateEngine(engine: GameEngine) {
     if((content.seDanCuenta??0)>0)continue;
     if(pasoRadio(engine,e,content,()=>{engine.toast='UNA PALOMA DA EL AVISO';engine.toastTimer=130;playDanger('camera');}))continue;
     if (e.isBoss) updateBossAI(engine, e, room, content);
-    else updateEnemyAI(engine, e, room, content, enemySpeedMult);
+    else { updateEnemyAI(engine, e, room, content, enemySpeedMult); busqueda = null; }
 
     if (player.iFrames <= 0 && player.dashTimer <= 0 && e.behavior!=='camera' && e.behavior!=='mobileCam') {
       const cx=e.x+e.size/2,cy=e.y+e.size/2;
@@ -3762,7 +3763,46 @@ function updateParticles(engine: GameEngine) {
 // ---------------------------------------------------------------------------
 // IA
 // ---------------------------------------------------------------------------
+/** ¿Cabe un cuerpo de ese tamaño en toda la línea, del guardia a ese punto? */
+function vaDerecho(e: Enemy, room: MapRoom, x: number, y: number, cuerpo = e.size) {
+  const x0 = e.x + e.size / 2, y0 = e.y + e.size / 2, d = dist(x, y, x0, y0), n = Math.ceil(d / 9);
+  for (let i = 1; i <= n; i++) if (boxBlocked(room, x0 + (x - x0) * i / n - cuerpo / 2, y0 + (y - y0) * i / n - cuerpo / 2, cuerpo, cuerpo)) return false;
+  return true;
+}
+/** ¿Una bala del pollito llega a ese punto sin topar antes con un mueble? */
+export function tiroLibre(engine: GameEngine, x: number, y: number) {
+  const room = currentRoom(engine), x0 = engine.player.x + 7, y0 = engine.player.y + 8, n = Math.ceil(dist(x, y, x0, y0) / 6);
+  for (let i = 1; i < n; i++) {
+    const px = x0 + (x - x0) * i / n, py = y0 + (y - y0) * i / n, tx = Math.floor(px / TILE_SIZE), ty = Math.floor(py / TILE_SIZE), t = room.layout[ty]?.[tx] ?? 0;
+    if (t >= OBSTACLE_BASE && pointInRect(px, py, obstacleProjectileHitbox(t - OBSTACLE_BASE, tx * TILE_SIZE, ty * TILE_SIZE))) return false;
+  }
+  return true;
+}
+/** El pollito al que buscan los guardias en este cuadro y los pasos hasta él. Solo vale mientras piensa un guardia de a pie. */
+let busqueda: { room: MapRoom; x: number; y: number; campo?: Campo } | null = null;
+let campoDe: { room: MapRoom; donde: number; muebles: number; campo: Campo } | null = null;
+function campoHacia(room: MapRoom, x: number, y: number): Campo {
+  const donde = Math.floor(y / TILE_SIZE) * ROOM_WIDTH + Math.floor(x / TILE_SIZE); let muebles = 0;
+  for (const f of room.layout) for (const t of f) if (t >= OBSTACLE_BASE) muebles++;
+  if (!campoDe || campoDe.room !== room || campoDe.donde !== donde || campoDe.muebles !== muebles) campoDe = { room, donde, muebles, campo: mideCampo((a, b) => casillaOcupada(room, a, b), x, y) };
+  return campoDe.campo;
+}
+function casillaOcupada(room: MapRoom, tx: number, ty: number) {
+  if (room.layout[ty][tx] >= OBSTACLE_BASE) return true;
+  const content = collisionContent.get(room), x = tx * TILE_SIZE, y = ty * TILE_SIZE;
+  return !!content && specialSolidRects(room.type, content).some(q => rectsOverlap(x + 5, y + 5, TILE_SIZE - 10, TILE_SIZE - 10, q));
+}
+/** Si camina hacia el pollito y hay un mueble en medio, el mismo paso pero por donde sí se puede. */
+function rodea(e: Enemy, room: MapRoom, dx: number, dy: number): [number, number] {
+  const b = busqueda; if (!b || b.room !== room || e.flying || e.chargeTimer > 0) return [dx, dy];
+  const x0 = e.x + e.size / 2, y0 = e.y + e.size / 2, hx = b.x - x0, hy = b.y - y0, paso = Math.hypot(dx, dy), d = Math.hypot(hx, hy);
+  if (paso < .01 || d < 1 || (dx * hx + dy * hy) / paso / d < .25 || vaDerecho(e, room, b.x, b.y, Math.max(28, e.size))) return [dx, dy]; // 28: entre dos muebles encimados solo cabe un flaco, y no atina
+  const m = siguiente(b.campo ??= campoHacia(room, b.x, b.y), (a, c) => casillaOcupada(room, a, c), x0, y0, (x, y) => vaDerecho(e, room, x, y)), l = m ? dist(m.x, m.y, x0, y0) : 0;
+  return m && l > .5 ? [(m.x - x0) / l * paso, (m.y - y0) / l * paso] : [dx, dy];
+}
+
 function moveEnemy(e: Enemy, room: MapRoom, dx: number, dy: number) {
+  [dx, dy] = rodea(e, room, dx, dy);
   const nx = e.x + dx, ny = e.y + dy;
   if (!boxBlocked(room, nx, e.y, e.size, e.size, e.flying)) e.x = nx;
   else e.moveAngle += Math.PI / 2 + rng(-0.4, 0.4);
@@ -3807,6 +3847,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
     const dd = Math.hypot(dx, dy);
     if (dd > 0 && dd < gap) moveEnemy(e, room, (dx / dd) * .35, (dy / dd) * .35);
   }
+  busqueda = { room, x: px, y: py };
 
   if (e.fireCooldown > 0) e.fireCooldown=Math.max(0,e.fireCooldown-((e.buffTimer ?? 0)>0?1.2:1));
   e.moveTimer--;
