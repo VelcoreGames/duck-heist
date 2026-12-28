@@ -1,10 +1,21 @@
 // Revisión de la partida: cámara, pantalla de juego, pisos y presentaciones en seis tamaños de ventana.
 // Solo se carga con ?auditoria=1&partida=1; no viaja con el juego normal.
-import { CANVAS_WIDTH as W, CANVAS_HEIGHT as H, GameState } from '../game/constants';
-import { createEngine, startGame, getContentOf, type GameEngine } from '../game/engine';
+import { flushSync } from 'react-dom';
+import { createRoot } from 'react-dom/client';
+import { CANVAS_WIDTH as W, CANVAS_HEIGHT as H, DIR_VECTORS, DOOR_TILE, GameState, RoomType, TILE_SIZE } from '../game/constants';
+import { createEngine, startGame, updateEngine, getContentOf, currentRoomOf, type GameEngine } from '../game/engine';
+import { ACTIVE_ITEMS, ITEMS, WEAPONS } from '../game/data';
+import { BOSSES } from '../game/bossExpansion';
+import { EVENTS } from '../game/events';
+import { GamepadInput } from '../game/gamepad';
+import { renderWorld } from '../game/render';
+import { pocoContraste, RETIRADAS } from '../menus/revision';
+import { acomodo } from '../menus/Menus';
+import Hud, { type Reloj } from './Hud';
+import { aviso, leer } from './lectura';
 import { TouchInput, touchState } from '../game/touchInput';
 import { flechas } from './encima';
-import { aMundo, aPantalla, crearCamara, encuadra, medir, seVe, type Camara } from './camara';
+import { aMundo, aPantalla, crearCamara, encuadra, medir, seVe, type Camara, origen, tamanoLienzo } from './camara';
 
 export interface Informe { passed: number; failures: string[] }
 export const MEDIDAS: [number, number, boolean][] = [[667, 375, true], [844, 390, true], [1024, 768, false], [1280, 720, false], [1920, 1080, false], [2560, 1080, false]];
@@ -17,13 +28,18 @@ const enemigo = (_e: GameEngine, x: number, y: number, jefe = false) => ({ id: M
 /** Deja que la cámara termine de acomodarse. */
 const asienta = (c: Camara, e: GameEngine) => { for (let i = 0; i < 240; i++) encuadra(c, e, false); };
 
+export const NOMBRES = () => ESCENAS.map(x => x.nombre);
 export async function revisarPartida(): Promise<Informe> {
   const inf: Informe = { passed: 0, failures: [] };
   const prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => {
     let mal: string[]; try { const r = f(); mal = !r ? [] : Array.isArray(r) ? r : [r]; } catch (x) { mal = [String((x as Error).message)]; }
     if (mal.length) inf.failures.push(`${nombre}: ${[...new Set(mal)].slice(0, 6).join('; ')}`); else inf.passed++;
   };
-  camara(prueba);
+  // &parte=camara o &parte=pantalla revisa solo esa, para repartir el trabajo en varias pestañas.
+  const parte = new URLSearchParams(location.search).get('parte'), toca = (x: string) => !parte || parte === x;
+  if (toca('camara')) camara(prueba);
+  if (toca('tarjeta')) { tarjeta(prueba); avisos(prueba); control(prueba); await dedos(inf); }
+  if (toca('pantalla')) await pantalla(inf);
   return inf;
 }
 type Prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => void;
@@ -97,5 +113,185 @@ function camara(prueba: Prueba) {
       const q = crearCamara(); medir(q, w, h, movil); getContentOf(e).enemies = []; e.player.x = 60; e.player.y = 60; encuadra(q, e, true); e.player.x = W - 90; e.player.y = H - 90; encuadra(q, e, true);
       const [x, y] = [q.x, q.y]; encuadra(q, e, true); return (x !== q.x || y !== q.y) && 'siguió moviéndose sin que nadie se moviera';
     });
+  }
+}
+
+/** Números al azar propios: la revisión siempre prueba los mismos casos. */
+function dado(semilla: number) { let a = semilla; return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const ARMAS = Object.keys(WEAPONS), OBJETOS = Object.keys(ITEMS), ACTIVOS = Object.keys(ACTIVE_ITEMS);
+
+/** La tarjeta nombra justo lo que el motor toma al apretar usar, aunque haya varias cosas juntas. */
+function tarjeta(prueba: Prueba) {
+  prueba('tarjeta, nombra lo que de verdad se toma', () => {
+    const mal: string[] = [], cuenta: Record<string, number> = {};
+    for (let n = 0; n < 420; n++) {
+      const d = dado(n + 1), e = motor(), c = getContentOf(e), r = currentRoomOf(e), p = e.player, uno = <T,>(l: readonly T[]) => l[Math.floor(d() * l.length)];
+      r.cleared = true; p.x = 200 + d() * 60; p.y = 150 + d() * 40; p.crumbs = d() < .75 ? 900 : 3; p.bankKeys = d() < .7 ? 3 : 0; p.iFrames = 999; e.swapGuard = d() < .1 ? 5 : 0; p.hp = d() < .5 ? p.maxHp : 1; e.mouseX = p.x + 50; e.mouseY = p.y;
+      if (d() < .5) p.weapons[1] = { ...WEAPONS[uno(ARMAS)] } as typeof p.weapons[1]; if (d() < .5) p.activeItem = uno(ACTIVOS);
+      const junto = (lejos: number) => { const a = d() * 7, m = d() * lejos; return { x: p.x + 7 + Math.cos(a) * m, y: p.y + 8 + Math.sin(a) * m }; };
+      const algo = () => { const k = d(); return k < .4 ? { itemId: uno(ARMAS), isWeapon: true } : { itemId: uno(k < .75 ? OBJETOS : ACTIVOS), isWeapon: false }; };
+      c.items = []; c.pickups = []; c.enemies = [];
+      if (d() < .45) for (let i = 0; i < 1 + d() * 3; i++) { const q = junto(34), a = algo(); c.items.push({ x: q.x - 8, y: q.y - 8, ...a, isActive: !!ACTIVE_ITEMS[a.itemId] } as typeof c.items[number]); }
+      if (d() < .3) { const q = junto(56); c.pedestal = { x: q.x - 12, y: q.y - 18, ...algo(), taken: false } as typeof c.pedestal; }
+      if (d() < .2) c.choices = [0, 1, 2].map(() => { const q = junto(60); return { x: q.x - 12, y: q.y - 18, ...algo(), taken: false }; }) as typeof c.choices;
+      if (d() < .2) { const q = junto(54); c.event = { kind: uno(Object.keys(EVENTS)), x: q.x - 8, y: q.y - 8, selected: 1, used: false, message: '' } as unknown as typeof c.event; }
+      if (d() < .25) { const q = junto(38); c.chest = { x: q.x - 10, y: q.y - 8, opened: false }; }
+      if (d() < .35) c.shopItems = [0, 1, 2].map(() => { const q = junto(40), a = d() < .25 ? { itemId: 'sandwich', isWeapon: false, isFood: true } : algo(); return { ...q, ...a, cost: 10, sold: d() < .2 }; }) as typeof c.shopItems;
+      if (d() < .2) { const q = junto(46); c.stairs = { x: q.x - 16, y: q.y - 16, unlocked: true, glow: 1 }; }
+      if (d() < .3) { if (d() < .6) { c.items = []; c.pedestal = c.choices = c.event = c.chest = c.shopItems = c.stairs = undefined; } const dir = r.doors[0], v = DIR_VECTORS[dir], t = DOOR_TILE[dir], sala = e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`)!; sala.type = uno([RoomType.SHOP, RoomType.TREASURE, RoomType.SECRET, RoomType.COMBAT]); sala.revealed = true; sala.keyUnlocked = false; const lejos = { x: t.x * TILE_SIZE + 16 - v.x * 40 - 7, y: t.y * TILE_SIZE + 16 - v.y * 40 - 8 }, dx = lejos.x - p.x, dy = lejos.y - p.y;
+        p.x += dx; p.y += dy; for (const q of [...c.items, c.pedestal, ...(c.choices ?? []), c.event, c.chest, ...(c.shopItems ?? []), c.stairs]) if (q) { q.x += dx; q.y += dy; } }
+      const antes = { items: [...c.items], sala: e.map.floorIndex, tienda: c.shopItems?.map(s => s.sold), llaves: p.bankKeys }, ped = c.pedestal, ev = c.event, cofre = c.chest, tienda = c.shopItems, elige = c.choices;
+      const dice = leer(e).cerca; e.toast = ''; e.keys[e.bindings.interact] = true; updateEngine(e);
+      const toma = (): [string, string] | null => {
+        const s = e.swap ?? e.activeSwap; if (s) return [s.from === 'shop' ? 'tienda' : 'objeto', s.itemId];
+        const falta = antes.items.find(i => !c.items.includes(i)); if (falta) return ['objeto', falta.itemId];
+        if (ped?.taken) return ['objeto', ped.itemId]; if (c.choiceTaken && elige) return ['objeto', '*'];
+        if (ev && (ev.used || ev.message)) return ['evento', ev.kind]; if (cofre?.opened) return ['cofre', 'cofre'];
+        const v = tienda?.findIndex((x, i) => x.sold !== antes.tienda![i]) ?? -1; if (v >= 0) return ['tienda', tienda![v].itemId];
+        if (e.state === GameState.FLOOR_CLEAR || e.map.floorIndex !== antes.sala) return ['escalera', 'escalera']; if (p.bankKeys < antes.llaves) return ['puerta', '*']; return null;
+      };
+      const hizo = toma(), puede = dice?.accion ? dice : null; cuenta[hizo?.[0] ?? 'nada'] = (cuenta[hizo?.[0] ?? 'nada'] ?? 0) + 1;
+      // Si no alcanza el dinero o las llaves, el motor avisa y no toma nada: la tarjeta tampoco ofrece la acción.
+      if (!hizo !== !puede) mal.push(`caso ${n}: la tarjeta ofrece ${puede ? `${puede.accion} ${puede.nombre}` : 'nada'} y el motor toma ${hizo ?? 'nada'}`);
+      else if (hizo && puede && (hizo[0] !== puede.clase || hizo[1] !== '*' && hizo[1] !== puede.id)) mal.push(`caso ${n}: dice ${puede.clase} ${puede.id} y se toma ${hizo}`);
+    }
+    for (const k of ['objeto', 'evento', 'cofre', 'tienda', 'escalera', 'puerta', 'nada']) if ((cuenta[k] ?? 0) < 8) mal.push(`solo ${cuenta[k] ?? 0} casos de ${k}`);
+    return mal;
+  });
+}
+
+/** Los avisos del motor vienen en mayúsculas y con palabras viejas: en pantalla salen como frases. */
+function avisos(prueba: Prueba) {
+  prueba('avisos, salen como frases normales', () => ['RONDA 4 LISTA · SIGUE 5', 'MIGAS INSUFICIENTES', 'RECICLADO · +13 MIGAS', 'PRESIÓN 100% · REFUERZOS', '¡REFUERZOS EN CAMINO!', 'LLAVE BANCARIA · 1', 'LLAVES BANCARIAS · 3', 'PUERTA ABIERTA · -1 LLAVE',
+    'CERRADURA MAESTRA ABIERTA · -2 LLAVES', 'REQUIERE 1 LLAVE BANCARIA', '3 SALAS · IMPECABLE', 'OBJETO REPETIDO · +5 MIGAJAS', '¡HOY NO!', 'BOTÍN DEL JEFE', 'RECOGIENDO BOTÍN...', 'MÓDULO DESTRUIDO · LEFT HEATER', 'ENRAGE · CAPITÁN HONK', 'PISO ENCERADO', 'PELIGRO · LÁSER', 'RONDA PERFECTA · +12 MIGAS']
+    .map(t => aviso(t)).filter(t => /\p{Lu}{3}/u.test(t) || / · |ENRAGE|\bmigas\b|heater/i.test(t)).map(t => `mal dicho: ${t}`));
+}
+
+/** Control: View corto abre el mapa; sostenido enseña todo, como Tab. */
+function control(prueba: Prueba) {
+  prueba('control, View corto y sostenido', () => {
+    const e = motor(), g = new GamepadInput(), hizo: string[] = [], mal: string[] = [], de = navigator.getGamepads; let baja = false, t = 1000;
+    const pasa = (ms: number) => { for (const fin = t + ms; t < fin; t += 16) g.poll(e, a => hizo.push(a), t); };
+    navigator.getGamepads = () => [{ connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: i === 8 && baja, value: i === 8 && baja ? 1 : 0 })) }] as unknown as Gamepad[];
+    try {
+      pasa(50); baja = true; pasa(100); if (hizo.length) mal.push('abre el mapa antes de soltar'); baja = false; pasa(50); if (hizo.join() !== 'map') mal.push(`corto: ${hizo.join() || 'nada'}`);
+      hizo.length = 0; baja = true; pasa(600); if (!e.keys.tab) mal.push('sostenido no enseña todo'); baja = false; pasa(50); if (e.keys.tab) mal.push('se queda abierto al soltar'); if (hizo.length) mal.push('sostenido también abre el mapa');
+      baja = true; pasa(600); e.state = GameState.PAUSED; pasa(50); if (e.keys.tab) mal.push('se queda abierto en la pausa');
+    } finally { navigator.getGamepads = de; }
+    return mal;
+  });
+}
+
+/** Cada botón del celular hace lo suyo, y soltar siempre suelta. */
+async function dedos(inf: Informe) {
+  const captura = Element.prototype.setPointerCapture; Element.prototype.setPointerCapture = () => {}; // un dedo de mentira no se puede capturar
+  const caja = document.createElement('div'), raiz = createRoot(caja), pedidos: string[] = []; caja.style.cssText = 'position:fixed;left:0;top:0;width:844px;height:390px;z-index:9999'; document.body.append(caja);
+  const abre = (nombre: string) => { const e = motor(), cam = crearCamara(), reloj: Reloj = new Set(); prepara(e, cam, ESCENAS.find(x => x.nombre === nombre)!, 844, 390, true); flushSync(() => raiz.render(null)); flushSync(() => raiz.render(<Hud e={e} cam={cam} reloj={reloj} movil medida={{ w: 844, h: 390 }} toca={(q, n) => pedidos.push(q + (n ?? ''))} />)); return e; };
+  const dedo = (el: Element, tipo: string, dx = 0, dy = 0) => { const r = el.getBoundingClientRect(); flushSync(() => el.dispatchEvent(new PointerEvent('pointer' + tipo, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: r.left + r.width / 2 + dx, clientY: r.top + r.height / 2 + dy }))); }, b = (q: string) => caja.querySelector(q)!;
+  const es = (que: string, va: unknown, debe: unknown) => { if (JSON.stringify(va) === JSON.stringify(debe)) inf.passed++; else inf.failures.push(`dedos, ${que}: sale ${JSON.stringify(va)} y debe ser ${JSON.stringify(debe)}`); }, cola = () => touchState.queue.splice(0);
+  try {
+    cola(); touchState.pressed.clear(); abre('sin fin entre rondas, con algo que reciclar');
+    for (const [q, accion] of [['.pt-esquivar', 'dash'], ['.pt-cambia', 'nextWeapon'], ['.pt-cuac', 'active']]) { dedo(b(q), 'down'); es(accion, cola(), [accion]); dedo(b(q), 'up'); es(`${accion} al soltar`, [cola(), touchState.pressed.size], [[], 0]); }
+    dedo(b('.pt-usar'), 'down'); es('usar espera a que sueltes', cola(), []); dedo(b('.pt-usar'), 'up'); es('usar', cola(), ['interact']);
+    dedo(b('.pt-usar'), 'down'); await new Promise(r => setTimeout(r, 520)); dedo(b('.pt-usar'), 'up'); es('sostener usar recicla y nada más', cola(), ['recycle']);
+    dedo(b('.pt-usar'), 'down'); dedo(b('.pt-usar'), 'cancel'); es('si el sistema cancela el toque no toma nada', cola(), []);
+    dedo(b('.pt-tiro'), 'down'); es('disparar', touchState.fire.down, true); dedo(b('.pt-tiro'), 'move', 60, 0); es('apuntar a mano', [touchState.fire.x > .9, Math.abs(touchState.fire.y) < .1], [true, true]); dedo(b('.pt-tiro'), 'up'); es('dejar de disparar', touchState.fire, { down: false, x: 0, y: 0 });
+    dedo(b('.pt-zona'), 'down'); const antes = b('.pt-zona').getBoundingClientRect(), nudo = () => b('.pt-palanca').getBoundingClientRect(); es('la palanca sale bajo el pulgar', [Math.round(nudo().left + nudo().width / 2 - antes.left - antes.width / 2), Math.round(nudo().top + nudo().height / 2 - antes.top - antes.height / 2)], [0, 0]);
+    dedo(b('.pt-zona'), 'move', 0, -80); es('caminar', [touchState.move.x, touchState.move.y < -.95], [0, true]); dedo(b('.pt-zona'), 'move', 90, 0);
+    { const r = b('.pt-palanca i').getBoundingClientRect(); es('la palanca se ve completa al jalarla', document.elementsFromPoint(r.right - 4, r.top + r.height / 2).some(x => x === b('.pt-palanca i')), true); }
+    dedo(b('.pt-zona'), 'up'); es('dejar de caminar', touchState.move, { x: 0, y: 0 });
+    dedo(b('.pt-zona'), 'down'); dedo(b('.pt-zona'), 'move', 50, 0); dedo(b('.pt-tiro'), 'down'); flushSync(() => raiz.render(null)); es('si se quita la pantalla se suelta todo', [touchState.move, touchState.fire.down], [{ x: 0, y: 0 }, false]);
+    pedidos.length = 0; abre('sala limpia'); dedo(b('.pt-pausa'), 'down'); dedo(b('.pt-mapa'), 'down'); abre('evento'); dedo(caja.querySelectorAll('.pt-opciones button')[1], 'down'); es('pausa, mapa y opción', pedidos.filter(x => x !== 'pantalla'), ['pause', 'map', 'opcion1']);
+  } catch (error) { inf.failures.push(`dedos: ${String(error)}`); }
+  finally { Element.prototype.setPointerCapture = captura; raiz.unmount(); caja.remove(); cola(); touchState.pressed.clear(); }
+}
+
+type Escena = { nombre: string; pelea?: boolean; pon: (e: GameEngine) => void };
+const larga = (ids: string[], de: Record<string, { name: string; description?: string }>) => [...ids].sort((a, b) => (de[b].name + (de[b].description ?? '')).length - (de[a].name + (de[a].description ?? '')).length)[0];
+const limpia = (e: GameEngine) => { currentRoomOf(e).cleared = true; getContentOf(e).enemies = []; };
+const junta = (e: GameEngine, x: number, y: number) => { e.player.x = x; e.player.y = y; };
+const jefeDe = (e: GameEngine, id: string, x = W / 2) => { const b = enemigo(e, x, 80, true); b.bossType = id; b.size = 40; b.hp = 6; return b; };
+const mapaEntero = (e: GameEngine) => { for (const r of e.map.rooms.values()) { r.visited = true; r.revealed = true; } };
+const JEFE_LARGO = larga(Object.keys(BOSSES), BOSSES as unknown as Record<string, { name: string }>);
+const ESCENAS: Escena[] = [
+  { nombre: 'pelea', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },
+  { nombre: 'pelea con poca vida y alerta', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.player.hp = 1; e.alert = 70; e.player.shield = 3; } },
+  { nombre: 'sala limpia', pon: e => { limpia(e); mapaEntero(e); } },
+  { nombre: 'sala limpia con todo lleno', pon: e => { limpia(e); mapaEntero(e); e.player.maxHp = e.player.hp = 20; e.player.crumbs = 9999; e.player.bankKeys = 12; e.player.shield = 6; e.alert = 90; } },
+  { nombre: 'con Tab y muchos objetos', pon: e => { diario(e); limpia(e); mapaEntero(e); e.player.maxHp = e.player.hp = 20; e.player.shield = 2; e.alert = 60; e.player.crumbs = 9999; e.player.items = [...OBJETOS].sort((a, b) => ITEMS[b].description.length - ITEMS[a].description.length).slice(0, 26); e.keys.tab = true; } },
+  { nombre: 'tienda', pon: e => { limpia(e); currentRoomOf(e).type = RoomType.SHOP; e.player.crumbs = 900; const c = getContentOf(e); c.shopItems = [larga(ARMAS, WEAPONS), larga(OBJETOS, ITEMS), 'sandwich', 'croissant'].map((id, i) => ({ x: W / 2 - 108 + i * 72, y: 170, itemId: id, cost: 40, sold: false, isWeapon: i === 0, isFood: i > 1 })) as typeof c.shopItems; c.merchantLine = 'Mira, pero no toques.'; c.merchantUntil = 1e9; junta(e, W / 2 - 43, 180); } },
+  { nombre: 'tienda sin migajas', pon: e => { ESCENAS[5].pon(e); e.player.crumbs = 3; junta(e, W / 2 + 101, 180); } },
+  { nombre: 'jefe', pelea: true, pon: e => { currentRoomOf(e).type = RoomType.BOSS; getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO)]; e.alert = 50; } },
+  { nombre: 'jefe en diario con 20 corazones', pelea: true, pon: e => { diario(e); getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO)]; e.player.maxHp = e.player.hp = 20; e.alert = 50; } },
+  { nombre: 'evento', pon: e => { limpia(e); getContentOf(e).event = { kind: 'interrogation', x: 220, y: 150, selected: 0, used: false, message: '' } as unknown as ReturnType<typeof getContentOf>['event']; junta(e, 240, 150); } },
+  { nombre: 'sin fin', pelea: true, pon: e => { sinFin(e); getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },
+  { nombre: 'sin fin con dos jefes', pelea: true, pon: e => { sinFin(e); getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO, 180), jefeDe(e, 'toaster_9000', 360)]; } },
+  { nombre: 'sin fin entre rondas, con algo que reciclar', pon: e => { sinFin(e); e.endless.roundActive = false; const c = getContentOf(e); c.items = [{ x: 250, y: 160, itemId: larga(ARMAS, WEAPONS), isWeapon: true, isActive: false }]; junta(e, 262, 160); e.player.crumbs = 9999; } },
+  { nombre: 'diario', pelea: true, pon: e => { diario(e); getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },
+  { nombre: 'diario con la sala limpia', pon: e => { diario(e); limpia(e); mapaEntero(e); e.player.crumbs = 9999; e.player.bankKeys = 12; } },
+  { nombre: 'evento con tiempo', pelea: true, pon: e => { currentRoomOf(e).type = RoomType.EVENT; Object.assign(getContentOf(e), { dangerEventActive: true, dangerEventTimer: 754, dangerEventTotal: 1200, enemies: [enemigo(e, 300, 150)] }); } },
+  { nombre: 'cofre', pon: e => { limpia(e); getContentOf(e).chest = { x: 100, y: 100, opened: false }; junta(e, 118, 108); } },
+  { nombre: 'puerta con llave', pon: e => { limpia(e); const r = currentRoomOf(e), d = r.doors[0], v = DIR_VECTORS[d], t = DOOR_TILE[d]; const s = e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`)!; s.type = RoomType.GUN_VAN; s.keyUnlocked = false; e.player.bankKeys = 1; junta(e, t.x * 32 + 9 - v.x * 36, t.y * 32 + 8 - v.y * 36); } },
+  { nombre: 'escalera', pon: e => { limpia(e); getContentOf(e).stairs = { x: W / 2 - 16, y: H - 83, unlocked: true, glow: 1 }; junta(e, W / 2 + 20, H - 78); } },
+  { nombre: 'elección', pon: e => { limpia(e); const c = getContentOf(e); c.choices = [0, 1, 2].map(i => ({ x: W / 2 - 108 + 96 * i, y: H / 2 - 14, itemId: [larga(ARMAS, WEAPONS), larga(OBJETOS, ITEMS), 'pan_dorado'][i], isWeapon: i === 0, isFood: i === 2, taken: false, bossLoot: true })) as typeof c.choices; junta(e, W / 2 - 7, H / 2 + 14); } },
+  { nombre: 'objeto nuevo', pon: e => { limpia(e); const it = ITEMS[larga(OBJETOS, ITEMS)]; e.pickupCard = { name: it.name, desc: it.description, itemId: it.id, isWeapon: false, rarity: 4, timer: 80, first: true } as GameEngine['pickupCard']; } },
+  { nombre: 'aviso, combinación y pista a la vez', pon: e => { limpia(e); e.toast = 'CERRADURA MAESTRA ABIERTA · -2 LLAVES'; e.toastTimer = 60; e.synergyNotice = { name: 'PANADERÍA DE GUERRA', description: '', timer: 60 }; e.tutorialRun = true; e.tutorialHint = { kind: 'wheel', timer: 100 }; e.roomLabelTimer = 60; currentRoomOf(e).type = RoomType.GUN_VAN; } },
+  { nombre: 'mantener R', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.restartHold = 30; } },
+];
+function diario(e: GameEngine) { e.gameMode = 'daily'; Object.assign(e.daily, { score: 15980 }); }
+function sinFin(e: GameEngine) { e.gameMode = 'endless'; Object.assign(e.endless, { round: 107, pressure: 78, roundActive: true, threatRank: 'VETERANO', milestone: null }); currentRoomOf(e).cleared = false; e.alert = 60; }
+
+function prepara(e: GameEngine, cam: Camara, esc: Escena, w: number, h: number, movil: boolean) {
+  e.touchMode = movil; if (movil) e.lastInput = 'gamepad'; if (esc.pelea) currentRoomOf(e).cleared = false;
+  esc.pon(e); medir(cam, w, h, movil); asienta(cam, e);
+}
+/** Deja a la vista una escena de la revisión, con su sala dibujada. Sirve para tomar capturas. */
+export function muestra(cual: string, movil: boolean) {
+  const w = innerWidth, h = innerHeight, l = document.createElement('canvas'), e = createEngine(l, l.getContext('2d')!, null), cam = crearCamara(), reloj: Reloj = new Set();
+  e.testing = true; e.seedInput = 'GALERIA1'; startGame(e); e.floorIntroTimer = 0; e.state = GameState.PLAYING; getContentOf(e).enemies.length = 0;
+  prepara(e, cam, ESCENAS.find(x => x.nombre === cual)!, w, h, movil);
+  const t = tamanoLienzo(cam), o = origen(cam), caja = document.createElement('div'), encima = document.createElement('div'); l.width = t.w; l.height = t.h;
+  l.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;image-rendering:pixelated;width:${t.w / 2 * cam.z}px;height:${t.h / 2 * cam.z}px;transform:translate(${(o.x - cam.x) * cam.z}px,${(o.y - cam.y) * cam.z}px)`;
+  caja.id = 'muestra'; caja.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:hidden;background:#1d1026'; caja.append(l, encima); document.getElementById('muestra')?.remove(); document.body.append(caja);
+  e.ctx.setTransform(2, 0, 0, 2, -o.x * 2, -o.y * 2); e.ctx.imageSmoothingEnabled = false; renderWorld(e, { x: o.x, y: o.y, w: t.w / 2, h: t.h / 2 });
+  createRoot(encima).render(<Hud e={e} cam={cam} reloj={reloj} movil={movil} medida={{ w, h }} toca={() => {}} />);
+  let n = 0; const va = () => { reloj.forEach(f => f()); if (n++ < 20) requestAnimationFrame(va); }; requestAnimationFrame(va);
+}
+
+async function pantalla(inf: Informe) {
+  await document.fonts.ready; const solo = new URLSearchParams(location.search).get('medida');
+  for (const [w, h, movil] of MEDIDAS.filter((_, i) => solo === null || Number(solo) === i)) {
+    const caja = document.createElement('div'); caja.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${h}px;z-index:9999;overflow:hidden`; document.body.append(caja);
+    const { u } = acomodo({ w, h }), raiz = createRoot(caja), minimo = movil ? 14 : 16;
+    for (const esc of ESCENAS) {
+      const donde = `pantalla, ${esc.nombre} a ${w}×${h}`, anota = (que: string, mal: string[]) => { if (mal.length) inf.failures.push(`${donde}, ${que}: ${[...new Set(mal)].slice(0, 6).join('; ')}`); else inf.passed++; };
+      try {
+        const e = motor(), cam = crearCamara(), reloj: Reloj = new Set(); prepara(e, cam, esc, w, h, movil);
+        flushSync(() => raiz.render(null)); flushSync(() => raiz.render(<Hud e={e} cam={cam} reloj={reloj} movil={movil} medida={{ w, h }} toca={() => {}} />));
+        for (let i = 0; i < 3; i++) { flushSync(() => reloj.forEach(f => f())); await new Promise(r => requestAnimationFrame(r)); }
+        for (const an of caja.getAnimations({ subtree: true })) if (an.effect?.getComputedTiming().iterations !== Infinity) an.finish();
+        const hud = caja.querySelector<HTMLElement>('.pt')!, piezas = [...hud.querySelectorAll<HTMLElement>('[data-pieza]')].filter(x => x.checkVisibility({ visibilityProperty: true })), de = (x: HTMLElement) => x.dataset.pieza!, mal: string[] = [];
+        if (!piezas.some(x => de(x) === 'vida')) throw new Error('no se ve la vida');
+        for (const x of [...piezas, ...hud.querySelectorAll<HTMLElement>('p,b,h3,small,li,em,kbd,button')]) { const r = x.getBoundingClientRect(); if (r.width && x.checkVisibility({ visibilityProperty: true }) && (r.left < -1 || r.top < -1 || r.right > w + 1 || r.bottom > h + 1)) mal.push(`se sale: ${x.dataset.pieza ?? x.textContent}`); }
+        const R = piezas.map(x => x.getBoundingClientRect());
+        for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) if (Math.min(R[i].right, R[j].right) - Math.max(R[i].left, R[j].left) > 2 && Math.min(R[i].bottom, R[j].bottom) - Math.max(R[i].top, R[j].top) > 2) mal.push(`encimados: ${de(piezas[i])} y ${de(piezas[j])}`);
+        // La tarjeta sale junto al objeto sin tapar al pollito.
+        const pollo = aPantalla(cam, e.player.x + 7, e.player.y + 8), carta = piezas.find(x => de(x) === 'tarjeta')?.getBoundingClientRect();
+        if (carta && pollo.x > carta.left && pollo.x < carta.right && pollo.y > carta.top && pollo.y < carta.bottom) mal.push('la tarjeta tapa al pollito');
+        if (['tienda', 'tienda sin migajas', 'evento', 'cofre', 'puerta con llave', 'escalera', 'elección', 'objeto nuevo', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) && !carta) mal.push('falta la tarjeta');
+        const vida = piezas.find(x => de(x) === 'vida')!.getBoundingClientRect(), t = DOOR_TILE.N, a = aPantalla(cam, t.x * 32, 0), b = aPantalla(cam, t.x * 32 + 32, 32);
+        if (!movil && vida.right > a.x && vida.left < b.x && vida.top < b.y && vida.bottom > a.y) mal.push('los corazones tapan la puerta de arriba');
+        anota('acomodo', mal);
+        const chicas = [...hud.querySelectorAll<HTMLElement>('*')].filter(x => [...x.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()) && x.getClientRects().length && parseFloat(getComputedStyle(x).fontSize) * u < minimo - .1);
+        anota('letra', chicas.map(x => `${x.textContent!.trim().slice(0, 24)} (${(parseFloat(getComputedStyle(x).fontSize) * u).toFixed(1)} px)`));
+        if (movil) anota('botones', [...hud.querySelectorAll<HTMLElement>('button')].map(x => [x, x.getBoundingClientRect()] as const).filter(([, r]) => r.width && (r.width < 43.5 || r.height < 43.5)).map(([x, r]) => `${x.getAttribute('aria-label') ?? x.textContent} (${Math.round(r.width)}×${Math.round(r.height)})`));
+        if (esc.pelea) anota('en pelea, lo mínimo', [...hud.querySelectorAll<HTMLElement>('[data-pieza=mapa],[data-pieza=cuentas]')].map(x => `sale ${de(x)}`));
+        else if (!movil && !esc.nombre.includes('sin fin')) anota('con la sala limpia', hud.querySelector('[data-pieza=mapa]') && hud.querySelector('[data-pieza=cuentas]') ? [] : ['faltan mapa o migajas']);
+        if (movil && carta && hud.querySelector('[data-pieza=mapa]')) anota('mapa y tarjeta', ['salen a la vez']);
+        const texto = hud.innerText, grito = texto.match(/\p{Lu}{4,}/u)?.[0], vieja = texto.match(RETIRADAS)?.[0] ?? texto.match(/\b(migas|llave bancaria|minijefe|subjefe|enrage|HP)\b/)?.[0];
+        anota('palabras', [grito, vieja].filter(Boolean).map(x => `dice ${x}`)); anota('contraste', pocoContraste(hud));
+      } catch (error) { inf.failures.push(`${donde}: ${String(error)}`); }
+    }
+    raiz.unmount(); caja.remove();
   }
 }

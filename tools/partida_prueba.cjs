@@ -2,6 +2,8 @@
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs igual  http://127.0.0.1:5211 http://127.0.0.1:5199 [cuadros]
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs tiempo http://127.0.0.1:5211 http://127.0.0.1:5199
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs mira   http://127.0.0.1:5199
+//   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs toca   http://127.0.0.1:5199 [carpeta para capturas]
+// "toca": el juego corre solo y se maneja con teclas y dedos de verdad (varios a la vez) sobre la pantalla de juego.
 // "mira": mueve el ratón de verdad por toda la ventana, le cambia el tamaño a media pelea y comprueba que se apunte justo ahí.
 // "igual": un piloto automático juega el mismo atraco en las dos, cuadro por cuadro, y se comparan pollito, enemigos,
 // balas y cuentas. "tiempo": mide cuánto tarda un cuadro en la sala más llena con el procesador frenado cuatro veces.
@@ -126,6 +128,43 @@ const MIDE = async () => {
       if (p.fallas.length) { mal++; console.log('  error', p.fallas[0]); } await p.close();
     }));
     console.log(`mira: ${bien} bien, ${mal} mal`); process.exitCode = mal ? 1 : 0;
+  } else if (QUE === 'toca') {
+    let mal = 0, bien = 0; const es = (que, va, debe) => { if (JSON.stringify(va) === JSON.stringify(debe)) bien++; else { mal++; console.log(`  ✗ ${que}: sale ${JSON.stringify(va)} y debe ser ${JSON.stringify(debe)}`); } };
+    const foto = (p, n) => B ? p.screenshot({ path: `${B}/${n}.png` }) : null, espera = (p, ms) => p.waitForTimeout(ms), de = (p, f, a) => p.evaluate(f, a);
+    const arranca = async (p, piso = 0) => { await de(p, async () => { const G = await import('/src/game/engine.ts'), e = window.duckHeistEngine; e.seedInput = 'GALERIA1'; G.startGame(e); }); };
+    const juega = p => de(p, () => { const e = window.duckHeistEngine; e.state = 'PLAYING'; e.onStateChange?.(e.state); e.player.iFrames = 1e9; });
+    const entra = (p, tipo) => de(p, async t => { const G = await import('/src/game/engine.ts'), e = window.duckHeistEngine, k = [...e.map.rooms].find(([, r]) => r.type === t); G.enterRoom(e, k[0], null); e.state = 'PLAYING'; e.onStateChange?.(e.state); e.player.iFrames = 1e9; }, tipo);
+    const limpia = p => de(p, () => { const e = window.duckHeistEngine; e.contents.get(e.currentKey).enemies.length = 0; e.map.rooms.get(e.currentKey).cleared = true; e.projectiles.length = 0; });
+    const hay = (p, q) => p.locator(q).count();
+    await Promise.all([(async () => { // PC
+      const p = await abre(A, false); await arranca(p); await espera(p, 150); es('PC: en la presentación no sale la pantalla de juego', await hay(p, '.pt'), 0);
+      await juega(p); await espera(p, 250); es('PC: jugando sí sale', await hay(p, '.pt'), 1); await foto(p, 'pc-inicio');
+      await p.keyboard.down('Tab'); await espera(p, 250); es('PC: Tab enseña todo', await hay(p, '.pt-todo'), 1); await foto(p, 'pc-tab'); await p.keyboard.up('Tab'); await espera(p, 200); es('PC: al soltar Tab se quita', await hay(p, '.pt-todo'), 0);
+      await entra(p, 'COMBAT'); await espera(p, 300); await foto(p, 'pc-pelea'); es('PC: en pelea no hay mapa', await hay(p, '.pt-mapa'), 0);
+      await p.mouse.move(900, 300); await p.mouse.down(); await espera(p, 200); es('PC: dispara', await de(p, () => window.duckHeistEngine.stats.shotsFired > 0 || window.duckHeistEngine.projectiles.length > 0), true); await p.mouse.up();
+      await entra(p, 'SHOP'); await de(p, () => { const e = window.duckHeistEngine, c = e.contents.get(e.currentKey), it = c.shopItems.find(q => !q.sold); e.player.crumbs = 900; e.player.x = it.x - 7; e.player.y = it.y + 8; }); await espera(p, 300); await foto(p, 'pc-tienda');
+      es('PC: sale la tarjeta', await hay(p, '.pt-carta'), 1); const antes = await de(p, () => window.duckHeistEngine.player.crumbs); await p.keyboard.press('e', { delay: 60 }); await espera(p, 250); es('PC: E compra', await de(p, () => window.duckHeistEngine.player.crumbs) < antes, true);
+      await de(p, () => { const e = window.duckHeistEngine; if (e.swap || e.activeSwap) { e.swap = null; e.activeSwap = null; } e.state = 'PLAYING'; e.onStateChange?.(e.state); }); await p.keyboard.press('Escape', { delay: 60 }); await espera(p, 300); es('PC: Esc pausa', await de(p, () => window.duckHeistEngine.state), 'PAUSED'); es('PC: en pausa se esconde la pantalla de juego', await hay(p, '.pt'), 0);
+      es('PC: sin errores', p.fallas, []); await p.close();
+    })(), (async () => { // celular, con dedos de verdad
+      const p = await abre(A, true), cdp = await p.context().newCDPSession(p), puestos = new Map();
+      const manda = (type, suelto) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: suelto ?? [...puestos].map(([id, [x, y]]) => ({ id, x, y })) });
+      const baja = async (id, x, y) => { puestos.set(id, [x, y]); await manda('touchStart'); }, mueve = async (id, x, y) => { puestos.set(id, [x, y]); await manda('touchMove'); }, sube = async id => { const [x, y] = puestos.get(id); puestos.delete(id); await manda('touchEnd', [{ id, x, y }]); }; // al soltar se manda nada más el dedo que se levanta
+      const centro = async q => { const r = await p.locator(q).first().boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+      await arranca(p); await espera(p, 700); await baja(9, 700, 300); await espera(p, 200); await juega(p); await espera(p, 300); // el dedo que saltó la presentación sigue puesto
+      es('celular: el dedo que saltó la presentación no dispara', await de(p, () => [window.duckHeistEngine.pad.shoot, window.duckHeistEngine.projectiles.length]), [false, 0]); await sube(9); await espera(p, 120); await foto(p, 'cel-inicio');
+      await entra(p, 'COMBAT'); await espera(p, 200); const [px, py] = await centro('.pt-palanca'), [tx, ty] = await centro('.pt-tiro'), [ex, ey] = await centro('.pt-esquivar');
+      await de(p, () => { const e = window.duckHeistEngine; e.player.x = 260; e.player.y = 180; });
+      const x0 = await de(p, () => window.duckHeistEngine.player.x); await baja(1, px, py); await mueve(1, px + 45, py); await baja(2, tx, ty); await espera(p, 350);
+      es('celular: camina y dispara a la vez', await de(p, x => { const e = window.duckHeistEngine; return [e.player.x > x + 10, e.pad.shoot]; }, x0), [true, true]); await foto(p, 'cel-pelea');
+      await sube(2); await espera(p, 120); es('celular: suelta el tiro y sigue caminando', await de(p, () => { const q = window.duckHeistEngine.pad; return [q.shoot, q.moveX > .5]; }), [false, true]); await baja(3, ex, ey); await espera(p, 80); await sube(3); await espera(p, 60); es('celular: esquiva', await de(p, () => window.duckHeistEngine.player.dashCooldown > 0), true); await sube(1);
+      await entra(p, 'SHOP'); await limpia(p); await de(p, () => { const e = window.duckHeistEngine, c = e.contents.get(e.currentKey), it = c.shopItems.find(q => !q.sold); e.player.crumbs = 900; e.player.x = it.x - 7; e.player.y = it.y + 8; }); await espera(p, 350); await foto(p, 'cel-tienda');
+      const antes = await de(p, () => window.duckHeistEngine.player.crumbs), [ux, uy] = await centro('.pt-usar'); await baja(4, ux, uy); await espera(p, 90); await sube(4); await espera(p, 200); es('celular: el botón compra', await de(p, () => window.duckHeistEngine.player.crumbs) < antes, true);
+      await de(p, () => { const e = window.duckHeistEngine; e.swap = null; e.activeSwap = null; e.state = 'PLAYING'; e.onStateChange?.(e.state); }); await espera(p, 200); const [mx, my] = await centro('.pt-mapa'); await baja(5, mx, my); await espera(p, 60); await sube(5); await espera(p, 300); es('celular: el mapa se abre al tocarlo', await de(p, () => window.duckHeistEngine.state), 'MAP');
+      await juega(p); await espera(p, 200); const [ax, ay] = await centro('.pt-pausa'); await baja(6, ax, ay); await espera(p, 60); await sube(6); await espera(p, 300); es('celular: pausa', await de(p, () => window.duckHeistEngine.state), 'PAUSED');
+      es('celular: sin errores', p.fallas, []); await p.close();
+    })()]);
+    console.log(`toca: ${bien} bien, ${mal} mal`); process.exitCode = mal ? 1 : 0;
   } else for (const movil of [true, false]) for (const u of [A, B].filter(Boolean)) {
     const p = await abre(u, movil), cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     console.log(movil ? 'celular' : 'PC', u, JSON.stringify(await p.evaluate(MIDE)), p.fallas[0] ?? ''); await p.close();

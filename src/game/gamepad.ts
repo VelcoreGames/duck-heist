@@ -1,6 +1,5 @@
 import { GameState } from './constants';
 import type { GameEngine } from './types';
-import { keyLabel } from './controls';
 
 export function deadzone(value:number,threshold=.2) {
   if(!Number.isFinite(value)||Math.abs(value)<threshold)return 0;
@@ -13,6 +12,9 @@ export class GamepadInput {
   private buttons:boolean[]=[];
   private menuDirection='';
   private repeatAt=0;
+  /** View: cuándo se apretó en la partida y si ya enseña todo. */
+  private vista=0;
+  private viendo=false;
   poll(e:GameEngine,act:(action:PadAction)=>void,now=performance.now()) {
     let pad:Gamepad|null= null;
     try {pad=Array.from(navigator.getGamepads?.() ?? []).find(g=>g?.connected&&g.mapping==='standard') ?? null;}catch{/* Unsupported or blocked by browser policy. */}
@@ -26,8 +28,13 @@ export class GamepadInput {
     e.pad={connected:true,moveX:live?moveX+(pressed[15]?1:0)-(pressed[14]?1:0):0,
       moveY:live?moveY+(pressed[13]?1:0)-(pressed[12]?1:0):0,aimX,aimY,shoot:live&&!!pressed[7]};
     const just=(i:number)=>pressed[i]&&!this.buttons[i];
-    if(just(8))act('map');
-    else if(just(9))act('pause');
+    // En la partida, View corto abre el mapa al soltarlo; sostenido enseña todo lo que llevas, como Tab.
+    if(live&&just(8)){this.vista=now;this.viendo=false;}
+    else if(this.vista){
+      if(live&&pressed[8]){if(!this.viendo&&now-this.vista>260){this.viendo=true;e.keys.tab=true;}}
+      else {const corto=live&&!this.viendo;this.sueltaVista(e);if(corto)act('map');}
+    }else if(just(8))act('map');
+    if(just(9))act('pause');
     else if(just(1))act(live?'dash':'back');
     else if(just(0))act(live?'interact':'confirm');
     else if(just(2)&&live)act('recycle');
@@ -42,38 +49,10 @@ export class GamepadInput {
     }else this.menuDirection='';
     this.buttons=pressed;
   }
+  private sueltaVista(e:GameEngine){if(this.viendo)e.keys.tab=false;this.vista=0;this.viendo=false;}
   reset(e:GameEngine) {
+    this.sueltaVista(e);
     e.pad={connected:false,moveX:0,moveY:0,aimX:0,aimY:0,shoot:false};
     this.buttons=[];this.menuDirection='';
   }
-}
-
-export function actionPrompt(e:GameEngine,key:'interact'|'active'|'dash'|'map'|'pause'|'recycle'|'weapons') {
-  const keys={
-    interact:keyLabel(e.bindings.interact),
-    active:keyLabel(e.bindings.active),
-    dash:keyLabel(e.bindings.dash)+' / CLIC DERECHO',
-    map:keyLabel(e.bindings.map),
-    pause:keyLabel(e.bindings.pause),
-    recycle:keyLabel(e.bindings.recycle),
-    weapons:'RUEDA / '+keyLabel(e.bindings.weapon1)+' / '+keyLabel(e.bindings.weapon2),
-  };
-  const pad={interact:'A',active:'Y',dash:'B',map:'VIEW',pause:'START',recycle:'X',weapons:'LB / RB'};
-  const touch={interact:'USAR',active:'CUAC',dash:'ESQUIVAR',map:'MAPA',pause:'PAUSA',recycle:'MANTÉN',weapons:'ARMA'};
-  if(e.touchMode)return touch[key];
-  return (e.lastInput==='gamepad'?pad:keys)[key];
-}
-/** Móvil: en los avisos del mundo el botón ya dice el verbo, así que "USAR · ABRIR" se muestra como "ABRIR". */
-export function touchPromptLabel(label:string){
-  return label.replace(/^USAR · /,'').replace(/ · USAR · /g,' · ');
-}
-
-/** Móvil: verbo corto para el botón contextual a partir de un aviso ("USAR · BAJAR AL SIGUIENTE PISO" → "BAJAR"). */
-export function touchUseVerb(label:string):string|null{
-  const m=/^USAR · ([^·]+?)(?:\s{2,}|\s·\s|$)/.exec(label);
-  if(!m)return null;
-  const verb=m[1].trim();
-  if(verb.startsWith('BAJAR'))return 'BAJAR';
-  if(verb.startsWith('REEMPLAZAR'))return 'CAMBIAR';
-  return verb.split(' ')[0];
 }

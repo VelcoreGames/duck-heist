@@ -1,23 +1,22 @@
 // Renderizador en dos capas:
 //  · MUNDO  → coordenadas lógicas clásicas con backing store 4x para microdetalle
-//  · UI     → canvas a resolución nativa con tipografía nítida
+//  · UI     → presentaciones de piso y jefe. La pantalla de juego es HTML (src/partida/Hud.tsx)
 import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, UI_OFFSET_X, HEIST_INTRO_FRAMES, HEIST_INTRO_SKIP_AFTER, GameState, RoomType, DIR_VECTORS, DOOR_TILE, FLOOR_THEMES, OBSTACLE_BASE, type FloorTheme } from './constants';
 import {
-  drawDuck, drawHeart, drawSecurityPigeon, drawGuardGoose, drawToasterTurret,
+  drawDuck, drawSecurityPigeon, drawGuardGoose, drawToasterTurret,
   drawRollingBagel, drawProjectile, drawCoin, drawChest, drawBoss,
   drawParticle, drawItem, drawWeaponIcon, drawShopPigeon, drawEvilCroissant,
   drawBankerChicken, drawPoliciaPato, drawPoliciaAntidisturbios, drawPoliciaEscopeta,
   drawPoliciaRapido, drawDronPolicial, drawPedestal, drawCandle, drawObstacle,
   drawDuckSkin, drawDizzyStars, kawaiiHandColors, drawBankKey, drawCrumbCluster,
 } from './sprites';
-import { WEAPONS, ITEMS, ACTIVE_ITEMS, BOSSES, SUBBOSSES, MINIBOSSES, ENEMIES, RARITY_COLORS, RARITY_NAMES, TOTAL_FLOORS, getSkin } from './data';
+import { WEAPONS, ITEMS, ACTIVE_ITEMS, BOSSES, SUBBOSSES, MINIBOSSES, ENEMIES, RARITY_COLORS, TOTAL_FLOORS, getSkin } from './data';
 import { T, FLOOR_NAMES_ES } from './i18n';
-import { text, titleText, drawPanel, drawMenuScene, drawTitleLogo, drawBar, drawMenuBackdrop, drawMenuHeader, drawMenuCard, drawMouseButton, drawSectionLabel } from './ui';
-import { wrappedText, drawMenuFooter } from './ui';
-import { activeWeapon, currentRoomOf, getContentOf, shopPrice, difficultyLabel } from './engine';
+import { text, titleText, drawPanel, drawMenuScene, drawTitleLogo } from './ui';
+import { wrappedText } from './ui';
+import { activeWeapon, currentRoomOf, getContentOf, difficultyLabel } from './engine';
 import { drawVaultScene } from './titleScene';
-import { visibleCanvasRect, legacyUiTransform, SWAP_CANCEL, inside } from './layout';
-import { visibleRoomKeys, ROOM_STYLE, drawRoomSymbol } from './floorMap';
+import { visibleCanvasRect, legacyUiTransform } from './layout';
 import { drawItemIcon } from './itemArt';
 import { drawHeldWeapon, heldWeapon } from './heldWeapons';
 import { drawKawaiiEnemy } from './kawaiiEnemies';
@@ -25,21 +24,14 @@ import { drawKawaiiRoomBackdrop, drawKawaiiDoor, colorMuro } from './kawaiiRoom'
 import { drawKawaiiExtra } from './kawaiiProps';
 import { PLAYER_ART_SCALE, ENEMY_ART_SCALE } from './constants';
 import { getBuild, FOODS } from './itemRules';
-import { nearbyTooltip, type TooltipTarget } from './tooltips';
 import { grenadeLanding } from './aim';
-import { ACTIVE_SWAP } from './layout';
 import { EVENTS } from './events';
-import { MODIFIER_LABELS } from './modifiers';
 import { specialRoomKeyCost, specialRoomLocked } from './keyAccess';
 import { drawTacticalEnemy, SPECIAL_ENEMIES } from './tacticalSprites';
-import { actionPrompt, touchPromptLabel, touchUseVerb } from './gamepad';
 import { pantallaDe } from '../menus/estado';
-import { renderDailyHUD } from './dailyChallengeUI';
-import { endlessStage } from './endless';
-import { obstacleHitbox, obstacleCoverRect, obstacleMaxHp, obstacleOccludes, specialSolidRects, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS, type WorldRect } from './worldProps';
+import { obstacleHitbox, obstacleCoverRect, obstacleMaxHp, obstacleOccludes, specialSolidRects, type WorldRect } from './worldProps';
 import type { GameEngine, Enemy, RoomContent, Pedestal } from './types';
 
-const dist = (x1: number, y1: number, x2: number, y2: number) => Math.hypot(x2 - x1, y2 - y1);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const duckAimDir=(angle:number):'up'|'down'|'left'|'right'=> {
   const x=Math.cos(angle),y=Math.sin(angle);
@@ -84,7 +76,6 @@ function drawGroundLootBase(
   ctx.stroke();
   ctx.restore();
 }
-const menuFrame = (engine:GameEngine) => engine.settings.reduceMotion ? 0 : engine.frame;
 const obstacleIntegrity=(content:RoomContent,kind:number,tx:number,ty:number)=>{
   const hp=content.obstacleHp?.[tx+','+ty];
   return hp===undefined?1:clamp(hp/obstacleMaxHp(kind),0,1);
@@ -576,7 +567,6 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
     const shotgun=currentWeapon.id==='breadcrumb_shotgun';
     const plasma=currentWeapon.id==='plasma_baker'||currentWeapon.id==='quack_laser';
     const bread=currentWeapon.id==='baguette_launcher'||currentWeapon.id==='tactical_toaster';
-    const heavy=plasma||bread||shotgun;
     const flash=shotgun?10:plasma?9:bread?8:currentWeapon.id==='baguette_sniper'||currentWeapon.id==='rubber_duck_cannon'?7:5;
     ctx.globalAlpha=.76;
     ctx.fillStyle=plasma?'#fff0a8':bread?'#ffe0a0':shotgun?'#fff2c2':'#fff4d6';
@@ -885,7 +875,6 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     } else {
       ctx.beginPath();ctx.ellipse(CANVAS_WIDTH/2,CANVAS_HEIGHT/2,92,76,0,0,Math.PI*2);ctx.stroke();
     }
-    ctx.globalAlpha=.78;text(ctx,`PELIGRO · ${e.hazardKind==='laser_cross'?'LÁSER':e.hazardKind==='hot_corners'?'ESQUINAS':'ANILLO'}`,CANVAS_WIDTH/2,42,5.6,'#ffb079','center',true);
     ctx.restore();void t;
   }
 
@@ -928,7 +917,6 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     }
     ctx.restore();
   }
-  let nearestEndlessItem:{x:number;y:number;itemId:string;isWeapon:boolean;isActive:boolean;d:number}|null=null;
   for (const it of content.items) {
     const fy=it.y+Math.sin(f*.07+it.x*.015)*2;
     const def=WEAPONS[it.itemId]??ITEMS[it.itemId]??ACTIVE_ITEMS[it.itemId];
@@ -954,16 +942,6 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       ctx.fillStyle=categoryColor;ctx.globalAlpha=.75;
       ctx.fillRect(it.x-2,fy+1,2,2);ctx.fillRect(it.x+20,fy-3,1,1);ctx.globalAlpha=1;
     }
-    if(engine.gameMode==='endless'){
-      const d=dist(it.x+8,it.y+8,engine.player.x+7,engine.player.y+8);
-      if(d<38&&(!nearestEndlessItem||d<nearestEndlessItem.d))nearestEndlessItem={...it,d};
-    }
-  }  if(nearestEndlessItem){
-    const it=nearestEndlessItem;
-    const def=WEAPONS[it.itemId]??ITEMS[it.itemId]??ACTIVE_ITEMS[it.itemId];
-    text(ctx,it.isWeapon?'ARMA':it.isActive?'ACTIVO':'OBJETO',it.x+8,it.y-15,5.2,it.isWeapon?'#7fd6ff':it.isActive?'#d4a6ff':'#e7d48a','center',true);
-    text(ctx,actionPrompt(engine,'interact')+' · TOMAR   '+actionPrompt(engine,'recycle')+' · RECICLAR',it.x+8,it.y+34,4.8,'#d4d9d2','center');
-    if(def?.name) text(ctx,def.name,it.x+8,it.y-7,4.8,'#c8d0cc','center');
   }
 
   for (const e of content.enemies) drawEnemy(ctx, e, f, engine);
@@ -2311,7 +2289,6 @@ function renderHeistIntroUI(engine:GameEngine) {
 }
 
 /** Duck Heist Móvil: zonas del HUD que se tocan directo (coordenadas del canvas). */
-export const TOUCH_HUD:{pause:{x:number;y:number;w:number;h:number}|null;map:{x:number;y:number;w:number;h:number}|null;event:Array<{x:number;y:number;w:number;h:number}>}={pause:null,map:null,event:[]};
 /** Duck Heist Móvil: textos de menú dicen "TOCA" en vez de "CLIC". */
 let TOUCH_UI=false;
 
@@ -2335,706 +2312,12 @@ export function renderUI(engine: GameEngine) {
   };
   switch (s) {
     case GameState.HEIST_INTRO: legacy(()=>renderHeistIntroUI(engine)); break;
-    case GameState.FLOOR_INTRO:
-      drawHUD(engine); renderFloorIntroUI(engine); break;
-    case GameState.BOSS_INTRO:
-      drawHUD(engine); renderPrompts(engine); renderBossIntroUI(engine); break;
-    case GameState.FLOOR_CLEAR:
-      renderFloorClearUI(engine); break;
-    default:
-      drawHUD(engine);
-      renderPrompts(engine);
-      if(engine.keys.tab) legacy(()=>renderRunStats(engine));
-      break;
+    case GameState.FLOOR_INTRO: renderFloorIntroUI(engine); break;
+    case GameState.BOSS_INTRO: renderBossIntroUI(engine); break;
+    case GameState.FLOOR_CLEAR: renderFloorClearUI(engine); break;
   }
 
   ctx.restore();
-}
-
-// ---------------------------------------------------------------------------
-// PROMPTS Y FICHAS (coordenadas de mundo, tipografía nítida)
-// ---------------------------------------------------------------------------
-function renderRunStats(engine:GameEngine) {
-  const ctx=engine.ui!,r=engine.run,s=engine.stats,p=engine.player,mf=menuFrame(engine);
-  drawMenuBackdrop(ctx,mf,.94,'#79b9d2');
-  drawMenuHeader(ctx,'DOSSIER DE LA RUN','Lectura rápida mientras mantienes TAB.',mf,'#79b9d2','ESTADO DE LA OPERACIÓN');
-
-  const metrics:[string,string,string][]=[
-    [engine.gameMode==='endless'?'RONDA':'PISO',engine.gameMode==='endless'?String(engine.endless.round):r.floorReached+'/'+TOTAL_FLOORS,'#e6c56f'],
-    ['SALAS',String(s.roomsCleared),'#dce7df'],
-    ['ENEMIGOS',String(s.enemiesDefeated),'#dce7df'],
-    ['JEFES',String(r.bosses),'#d86b58'],
-    [engine.gameMode==='endless'?'MIGAS':'MIGAJAS',String(Math.floor(p.crumbs)),'#e1c786'],
-    ['PAN ROBADO',String(s.breadStolen),'#d8b46e'],
-    ['OBJETOS',String(r.items),'#78c99a'],
-    ['ARMAS',String(r.weaponsFound),'#79b9d2'],
-    ['DAÑO HECHO',String(Math.round(r.dmgDealt)),'#78c99a'],
-    ['DAÑO RECIBIDO',String(Math.round(r.dmgTaken*10)/10),'#d85d58'],
-    ['TIEMPO',fmtTime(r.time),'#79b9d2'],
-    ['DIFICULTAD',difficultyLabel(engine),'#e6c56f'],
-  ];
-
-  drawMenuCard(ctx,34,76,412,216,false,'#79b9d2','rgba(8,20,26,.96)');
-  drawSectionLabel(ctx,'RENDIMIENTO EN CURSO',50,96,'#79b9d2');
-  metrics.forEach(([k,v,col],i)=>{
-    const colIdx=i%4,row=Math.floor(i/4),x=52+colIdx*97,y=122+row*51;
-    text(ctx,k,x,y,4.25,'#687d81','left',false,false);
-    text(ctx,v,x,y+17,8.2,col,'left',true,false);
-    ctx.fillStyle='rgba(255,255,255,.035)';ctx.fillRect(x,y+25,78,1);
-  });
-
-  if(engine.gameMode==='endless'){
-    const pressureColor=engine.endless.pressure>=75?'#d85d58':engine.endless.pressure>=50?'#e6a04e':'#78c99a';
-    text(ctx,'PRESIÓN',52,278,4.3,'#687d81','left',false,false);
-    hudMeter(ctx,105,274,190,engine.endless.pressure/100,pressureColor);
-    text(ctx,`${Math.round(engine.endless.pressure)}% · ${engine.endless.threatRank}`,428,279,5,pressureColor,'right',true,false);
-  }else{
-    text(ctx,'SEMILLA · '+r.seed,52,279,4.8,'#708689','left',true,false);
-  }
-  drawMenuFooter(ctx,'SUELTA TAB PARA CERRAR','LECTURA TÁCTICA','#79b9d2');
-}
-
-/** Móvil: acción contextual detectada en este cuadro (alimenta el botón USAR). */
-let PROMPT_USE:string|null=null;
-function prompt(ctx: CanvasRenderingContext2D, x: number, y: number, label: string, color = '#f4d03f') {
-  if(TOUCH_UI){PROMPT_USE??=touchUseVerb(label);label=touchPromptLabel(label);}
-  ctx.save();
-  ctx.font = `700 7.2px ${"'Chakra Petch', sans-serif"}`;
-  const w = Math.min(236,ctx.measureText(label).width + 22),h=18,left=x-w/2,top=y-11;
-  ctx.fillStyle='rgba(3,11,15,.92)';ctx.fillRect(left,top,w,h);
-  ctx.strokeStyle='rgba(113,151,154,.30)';ctx.strokeRect(left+.5,top+.5,w-1,h-1);
-  ctx.fillStyle=color;ctx.fillRect(left,top,3,h);
-  ctx.globalAlpha=.28;ctx.fillRect(left+3,top,w-3,1);ctx.globalAlpha=1;
-  ctx.textAlign='center';ctx.textBaseline='alphabetic';
-  ctx.fillStyle='rgba(0,0,0,.78)';ctx.fillText(label,x+1,y+2);
-  ctx.fillStyle='#f0e6c8';ctx.fillText(label,x,y+2);
-  ctx.fillStyle=color;ctx.fillRect(x-8,top+h-3,16,1);
-  ctx.restore();
-}
-
-function renderPrompts(engine: GameEngine) {
-  const ctx = engine.ui!;
-  const room = currentRoomOf(engine);
-  const content = getContentOf(engine);
-  const p = engine.player;
-  const f = engine.frame;
-  const safe=visibleCanvasRect(8),safeLeft=safe.x,safeRight=safe.x+safe.w;
-  const targets:TooltipTarget[]=[];
-  PROMPT_USE=null;TOUCH_HUD.event=[];
-  for(const ped of [content.pedestal,...(content.choices ?? [])]) {
-    if(!ped || ped.taken) continue;
-    const use=pedestalInteractPoint(ped);
-    const action=`${actionPrompt(engine,'interact')} · ${ped.isWeapon&&isFull(p)?'REEMPLAZAR ARMA':'RECOGER'}`;
-    targets.push({id:ped.itemId,x:use.x,y:use.y,action,header:ped.bossLoot?T.bossLoot:content.choices?'ELIGE SOLO UNO':undefined});
-    if(dist(p.x+7,p.y+8,use.x,use.y)<PEDESTAL_INTERACT_RADIUS+2) prompt(ctx,ped.x+12,ped.y+42,actionPrompt(engine,'interact')+' · '+(content.choices?'ELEGIR':'RECOGER'));
-  }
-  for(const it of content.items) {
-    targets.push({id:it.itemId,x:it.x+8,y:it.y+8,action:`${actionPrompt(engine,'interact')} · ${it.isWeapon&&isFull(p)?'REEMPLAZAR ARMA':'RECOGER'}`});
-    if(dist(p.x+7,p.y+8,it.x+8,it.y+8)<30) prompt(ctx,it.x+8,it.y-10,`${actionPrompt(engine,'interact')} · RECOGER`);
-  }
-  for(const food of content.pickups) if(FOODS[food.type]) targets.push({id:food.type,x:food.x,y:food.y,action:p.hp>=p.maxHp?'VIDA COMPLETA':'ACÉRCATE PARA CURARTE'});
-
-  if (content.chest && !content.chest.opened &&
-      dist(p.x + 7, p.y + 8, content.chest.x + 10, content.chest.y + 8) < 32) {
-    prompt(ctx, content.chest.x + 10, content.chest.y - 12, `${actionPrompt(engine,'interact')} · ABRIR`);
-  }
-
-  if (content.shopItems) {
-    text(ctx, room.type===RoomType.GUN_VAN?'EL PROVEEDOR':content.cafe?'BARISTA MIGAJÓN':'DON MIGAJÓN', CANVAS_WIDTH/2, CANVAS_HEIGHT*.16, 11, room.type===RoomType.GUN_VAN?'#e79a45':content.cafe?'#e7b978':'#f4d03f', 'center', true);
-    if((content.merchantUntil ?? 0)>f) text(ctx,`“${content.merchantLine}”`, CANVAS_WIDTH/2,120,8,'#d5c8a2');
-    for (const s of content.shopItems) {
-      if (s.sold) { text(ctx, T.sold, s.x, s.y + 26, 8, '#5c6472'); continue; }
-      const price=shopPrice(engine,s),near=dist(p.x+7,p.y+8,s.x,s.y)<40;
-      text(ctx,`${price} MIGAJAS`,s.x,s.y+30+(near?Math.sin(f*.12):0),8,(s.deniedUntil ?? 0)>f?'#ff6868':p.crumbs>=price?'#d8bf76':'#ab6b64');
-      targets.push({id:s.itemId,x:s.x,y:s.y,price,action:`${actionPrompt(engine,'interact')} · COMPRAR`});
-      if (dist(p.x + 7, p.y + 8, s.x, s.y) < 30) {
-        const fullWarn = s.isWeapon && isFull(p);
-        prompt(ctx, s.x, s.y - 24,
-          `${actionPrompt(engine,'interact')} · ${fullWarn?'REEMPLAZAR ARMA':'COMPRAR'}`,
-          fullWarn ? '#ff9f43' : '#f4d03f');
-      }
-    }
-  }
-  nearbyTooltip(engine,targets);
-  for(const d of room.doors){
-    const v=DIR_VECTORS[d],target=engine.map.rooms.get(`${room.gx+v.x},${room.gy+v.y}`),tile=DOOR_TILE[d];
-    if(!target||(target.type===RoomType.SECRET&&!target.revealed))continue;
-    if(dist(p.x+7,p.y+8,tile.x*32+16,tile.y*32+16)<50){
-      const xx=clamp(tile.x*32+16,95,CANVAS_WIDTH-95),yy=clamp(tile.y*32+16,48,CANVAS_HEIGHT-67);
-      const cost=specialRoomKeyCost(target),locked=cost>0&&!target.keyUnlocked;
-      if(target.type!==RoomType.COMBAT)text(ctx,ROOM_STYLE[target.type].label,xx,yy,7.2,ROOM_STYLE[target.type].color,'center',true);
-      if(locked){
-        const enough=p.bankKeys>=cost;
-        let label=enough?`${actionPrompt(engine,'interact')} · ABRIR · ${cost} ${cost===1?'LLAVE':'LLAVES'}`:`REQUIERE ${cost} ${cost===1?'LLAVE':'LLAVES'}`;
-        if(TOUCH_UI&&enough){PROMPT_USE??='ABRIR';label=touchPromptLabel(label);}
-        text(ctx,label,xx,yy+12,5.2,enough?'#e6c56f':'#df746d','center',true,false);
-      }
-    }
-  }
-  if(content.event && dist(p.x+7,p.y+8,content.event.x+8,content.event.y+8)<54) {
-    const event=content.event,def=EVENTS[event.kind];
-    // En celular el panel va arriba al centro y sus opciones se tocan.
-    const w=145,h=110,x=TOUCH_UI?Math.round(CANVAS_WIDTH/2-w/2):35,y=TOUCH_UI?40:65;
-    ctx.fillStyle='rgba(9,23,30,.97)';ctx.fillRect(x,y,w,h);ctx.fillStyle='#bd91d5';ctx.fillRect(x,y,2,h);
-    drawItemIcon(ctx,x+9,y+9,def.icon,24);
-    wrappedText(ctx,def.name,x+41,y+20,w-50,9,11,2,'#dfc5e6',true);
-    wrappedText(ctx,event.used?event.message:def.description,x+10,y+53,w-20,8,11,2,'#b9cac0');
-    if(!event.used) {
-      def.options.forEach((s,i)=>{
-        if(TOUCH_UI){
-          const r={x:x+5,y:y+69+i*13,w:w-10,h:13};TOUCH_HUD.event.push(r);
-          if(event.selected===i){ctx.fillStyle='rgba(244,208,63,.14)';ctx.fillRect(r.x,r.y,r.w,r.h);}
-        }
-        text(ctx,`${i+1} · ${s}`,x+11,y+78+i*13,8,event.selected===i?'#f4d03f':'#728c8c','left',event.selected===i);
-      });
-      if(TOUCH_UI){PROMPT_USE??='CONFIRMAR';prompt(ctx,event.x+8,event.y+39,'TOCA UNA OPCIÓN · CONFIRMAR');}
-      else prompt(ctx,event.x+8,event.y+39,'1 / 2 · ELEGIR    '+actionPrompt(engine,'interact')+' · CONFIRMAR');
-    }
-  }
-  if(content.challenge==='alarm' && !room.cleared) text(ctx,`ALARMA · ${Math.ceil((content.alarmTimer ?? 0)/60)} s`, CANVAS_WIDTH/2,64,9,'#e2a477','center',true);
-  if(content.challenge==='flawless' && !room.cleared) text(ctx,content.damaged?'DESAFÍO: SIN BONIFICACIÓN':'DESAFÍO: SIN RECIBIR DAÑO', CANVAS_WIDTH/2,64,8,'#cdaacb');
-  if(room.modifier && !room.cleared && engine.roomLabelTimer<=0) {
-    text(ctx,MODIFIER_LABELS[room.modifier]+(room.modifier==='cameras'&&!content.modifierResolved?` · ${Math.ceil((content.securityTimer ?? 0)/60)} s`:''), CANVAS_WIDTH/2,46,7,'#b9a58d');
-  }
-
-  if (content.stairs) {
-    const st = content.stairs;
-    const near = dist(p.x + 7, p.y + 8, st.x + 16, st.y + 16) < 46;
-    if (near && st.unlocked) {
-      prompt(ctx,st.x+16,st.y-14,`${actionPrompt(engine,'interact')} · BAJAR AL SIGUIENTE PISO`,'#39d353');
-    } else if (!st.unlocked) {
-      text(ctx, T.stairsLocked, CANVAS_WIDTH / 2, CANVAS_HEIGHT - 96, 10, '#ff9f43');
-    }
-  }
-
-  if(TOUCH_UI){
-    engine.touchUse=PROMPT_USE;
-    engine.touchRecycle=engine.gameMode==='endless'&&content.items.some(it=>dist(it.x+8,it.y+8,p.x+7,p.y+8)<38);
-  }
-
-  // aviso de puertas bloqueadas
-  if (content.lockFlash > 0) {
-    const a = clamp(content.lockFlash / 45, 0, 1);
-    ctx.globalAlpha = a;
-      text(ctx, room.cleared ? T.roomClear : T.lockedDoors, CANVAS_WIDTH / 2, 44, 10,
-      room.cleared ? '#39d353' : '#ff5b4f', 'center', true);
-    ctx.globalAlpha = 1;
-  }
-
-  // Etiqueta de sala como identificación operativa, no texto flotante.
-  if(engine.roomLabelTimer>0){
-    const t=engine.roomLabelTimer,endless=engine.gameMode==='endless';
-    const a=endless?Math.min(1,t/14):(t>75?(95-t)/20:Math.min(1,t/25));
-    const alpha=clamp(a,0,1),w=endless?132:178,h=20,x=CANVAS_WIDTH/2-w/2,y=endless?34:43;
-    ctx.save();ctx.globalAlpha=alpha;
-    ctx.fillStyle='rgba(3,11,15,.78)';ctx.fillRect(x,y,w,h);
-    ctx.strokeStyle='rgba(124,157,157,.22)';ctx.strokeRect(x+.5,y+.5,w-1,h-1);
-    ctx.fillStyle=endless?'#a9a17d':'#e3c989';ctx.fillRect(x,y,3,h);
-    text(ctx,endless?'SECTOR SIN FIN':'NUEVO SECTOR',x+10,y+7,3.9,endless?'#777963':'#6f8486','left',true,false);
-    text(ctx,engine.roomLabel,x+w/2,y+16,endless?5.1:6.1,endless?'#b7b18d':'#e3c989','center',true,false);
-    ctx.restore();
-  }
-
-  // ficha de objeto recogido
-  if (engine.pickupCard) {
-    const c = engine.pickupCard;
-    const a = clamp(c.timer / 25, 0, 1);
-    ctx.globalAlpha = a;
-    const x=safeLeft,y=58,w=140,h=c.first?69:55;
-    ctx.fillStyle='rgba(10,22,28,.96)';ctx.fillRect(x,y,w,h);ctx.fillStyle=RARITY_COLORS[c.rarity];ctx.fillRect(x,y,2,h);
-    if(c.first) text(ctx,c.isWeapon?'NUEVA ARMA DESCUBIERTA':'NUEVO OBJETO DESCUBIERTO',x+9,y+12,6.2,'#e5cd8e','left',true);
-    drawItemIcon(ctx,x+8,y+(c.first?24:12),c.itemId,24);
-    wrappedText(ctx,c.name,x+37,y+(c.first?29:17),w-45,8,10,2,'#f0e2b5',true);
-    wrappedText(ctx,c.desc,x+9,y+h-18,w-18,7,9,2,'#aebfb5');
-    ctx.globalAlpha = 1;
-  }
-  if(engine.synergyNotice) {
-    const notice=engine.synergyNotice;ctx.globalAlpha=Math.min(1,notice.timer/20);
-    text(ctx,'SINERGIA · '+notice.name, CANVAS_WIDTH/2,282,10,'#d0a4ec','center',true);ctx.globalAlpha=1;
-  }
-  if(engine.tutorialHint && !engine.pickupCard && !engine.swap) {
-    const hint=engine.tutorialHint;
-    const key=hint.kind==='map'?actionPrompt(engine,'map'):hint.kind==='wheel'?actionPrompt(engine,'weapons'):actionPrompt(engine,'dash');
-    const label=hint.kind==='map'?'ABRIR MAPA':hint.kind==='wheel'?'CAMBIAR ARMA':'ESQUIVAR';
-    const line=engine.touchMode?(hint.kind==='dash'||key===label?`TOCA ${key}`:`TOCA ${key} · ${label}`):`${hint.kind==='wheel'?'USA':'PRESIONA'} ${key} · ${label}`;
-    ctx.globalAlpha=Math.min(1,hint.timer/30);text(ctx,line, CANVAS_WIDTH/2,266,8,'#ccddba','center',true);ctx.globalAlpha=1;
-  }
-  if(p.combo>=3 && p.comboTimer>0 && !engine.pickupCard) {
-    ctx.globalAlpha=Math.min(.85,p.comboTimer/35);
-    text(ctx,`${p.combo} · ${p.combo>=10?'ATRACO PERFECTO':p.combo>=6?'IMPARABLE':'RACHA'}`, safeRight,280,7,'#bca969','right');ctx.globalAlpha=1;
-  }
-
-  // indicadora de cambio de arma
-  if (p.switchAnim > 0) {
-    const a = p.switchAnim / 12;
-    ctx.globalAlpha = a;
-    text(ctx, activeWeapon(p).name, CANVAS_WIDTH / 2, CANVAS_HEIGHT - 76, 13, '#fff6c9', 'center', true);
-    ctx.globalAlpha = 1;
-  }
-
-  // mensaje flotante
-  if (engine.toastTimer > 0 && !engine.pickupCard) {
-    const betweenRounds=engine.gameMode==='endless'&&!engine.endless.roundActive&&engine.endless.nextRoundTimer>0;
-    const a = Math.min(1, engine.toastTimer / (betweenRounds?12:30));
-    ctx.globalAlpha = betweenRounds?Math.min(.78,a):a;
-    text(ctx, engine.toast, CANVAS_WIDTH / 2, betweenRounds?CANVAS_HEIGHT-52:CANVAS_HEIGHT-70, betweenRounds?6.2:9, betweenRounds?'#9aa8a0':'#fff6c9', 'center', !betweenRounds);
-    ctx.globalAlpha = 1;
-  }
-
-  // mantener R
-  if (engine.restartHold > 0) {
-    const pr = engine.restartHold / 48;
-    drawPanel(ctx, CANVAS_WIDTH / 2 - 110, CANVAS_HEIGHT / 2 - 26, 220, 48);
-    text(ctx, T.holdRestart, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2 - 8, 11, '#ff9f43', 'center', true);
-    drawBar(ctx, CANVAS_WIDTH / 2 - 80, CANVAS_HEIGHT / 2 + 2, 160, pr, '#f4d03f');
-  }
-
-  // pista de la rueda
-  if (p.weapons.filter(Boolean).length > 1 && engine.run.time < 620 && engine.frame % 160 < 100) {
-    text(ctx,`${actionPrompt(engine,'weapons')} · CAMBIAR ARMA`, CANVAS_WIDTH/2,244,7,'#8792a5');
-  }
-
-  if (engine.swap) renderSwapUI(engine);
-  if (engine.activeSwap) renderActiveSwapUI(engine);
-}
-
-function renderActiveSwapUI(engine: GameEngine) {
-  const ctx = engine.ui!;
-  const req = engine.activeSwap!;
-  const current = ACTIVE_ITEMS[engine.player.activeItem ?? ''] ?? ACTIVE_ITEMS.emergency_quack;
-  const next = ACTIVE_ITEMS[req.itemId] ?? current;
-  const box = ACTIVE_SWAP;
-  drawMenuBackdrop(ctx,menuFrame(engine),.92,'#c98cff');
-  drawMenuHeader(ctx,'OBJETO ACTIVO','El actual volverá al suelo.',engine.frame,'#c98cff','CAMBIO DE EQUIPO');
-
-  drawMenuCard(ctx,box.x,78,box.w,132,true,'#c98cff','rgba(12,20,30,.97)');
-  drawSectionLabel(ctx,'ENCONTRADO',box.x+18,98,'#c98cff');
-  drawItemIcon(ctx,box.x+28,box.y+56,next.id,36);
-  wrappedText(ctx,next.name,box.x+78,box.y+72,184,11,13,2,'#f3e7ff',true);
-  wrappedText(ctx,next.description,box.x+78,box.y+103,184,7.2,9.5,3,'#a99fbc');
-
-  drawMenuCard(ctx,box.x+18,box.y+132,box.w-36,54,false,'#6c7d87','rgba(8,18,24,.95)');
-  text(ctx,'ACTUAL',box.x+32,box.y+149,5,'#72858c','left',true,false);
-  drawItemIcon(ctx,box.x+32,box.y+154,current.id,24);
-  wrappedText(ctx,current.name,box.x+68,box.y+171,180,8,10,1,'#dfcf9f',true);
-
-  drawMouseButton(ctx,'CAMBIAR',box.confirm.x,box.confirm.y,box.confirm.w,box.confirm.h,inside(engine.mouseX,engine.mouseY,box.confirm),'#c98cff');
-  drawMouseButton(ctx,'CANCELAR',box.cancel.x,box.cancel.y,box.cancel.w,box.cancel.h,inside(engine.mouseX,engine.mouseY,box.cancel),'#6c7d87');
-}
-
-const isFull = (p: GameEngine['player']) => p.weapons.every(w => w !== null);
-
-// ---------------------------------------------------------------------------
-// HUD
-// ---------------------------------------------------------------------------
-function renderDangerEventHUD(engine: GameEngine) {
-  const room=currentRoomOf(engine),content=getContentOf(engine);
-  if(room.type!==RoomType.EVENT || content.cafe || !content.dangerEventActive) return;
-  const ctx=engine.ui!;
-  const enemies=Math.max(0,content.enemies.length);
-  const timer=Math.max(0,content.dangerEventTimer ?? 0);
-  const total=Math.max(1,content.dangerEventTotal ?? 1);
-  const seconds=(timer/60).toFixed(1);
-  const pulse=.55+.45*Math.sin(engine.frame*.13);
-  const x=CANVAS_WIDTH/2-148,y=27,w=296,h=61;
-  ctx.save();
-  ctx.fillStyle='rgba(14,8,10,.90)';ctx.fillRect(x,y,w,h);
-  ctx.strokeStyle=`rgba(255,79,67,${.7+pulse*.3})`;ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,w-2,h-2);
-  ctx.fillStyle='rgba(255,79,67,.16)';ctx.fillRect(x+5,y+5,w-10,11);
-  text(ctx,'EVENTO DE ALTO RIESGO',CANVAS_WIDTH/2,y+13,7.2,'#ff786b','center',true);
-  if(timer>0) titleText(ctx,`SOBREVIVE ${seconds} s`,CANVAS_WIDTH/2,y+36,13.5,'#fff0c2');
-  else titleText(ctx,'ELIMINA A LOS RESTANTES',CANVAS_WIDTH/2,y+36,11.5,'#fff0c2');
-  text(ctx,`SEGURIDAD RESTANTE: ${enemies}`,CANVAS_WIDTH/2,y+49,6.8,enemies>0?'#ffb36b':'#86e3a0','center',true);
-  ctx.fillStyle='rgba(255,255,255,.10)';ctx.fillRect(x+14,y+54,w-28,4);
-  ctx.fillStyle=timer>0?'#e75c4c':'#d7ae4b';ctx.fillRect(x+14,y+54,(w-28)*(timer>0?timer/total:Math.min(1,enemies?0:1)),4);
-  ctx.restore();
-}
-
-function hudPlate(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,accent='#ffd45e',alpha=.66){
-  // Placa kawaii: ciruela translúcida, contorno grueso, sombra sólida y cinta de color.
-  ctx.save();
-  const a=Math.max(.82,alpha+.22);
-  const path=(xx:number,yy:number,ww:number,hh:number,r:number)=>{ctx.beginPath();ctx.roundRect(xx,yy,ww,hh,r);};
-  ctx.fillStyle='rgba(11,8,24,.5)';path(x,y+3,w,h,6);ctx.fill();
-  ctx.fillStyle='#130f24';path(x-1,y-1,w+2,h+2,7);ctx.fill();
-  ctx.fillStyle=`rgba(42,34,71,${a})`;path(x+1,y+1,w-2,h-2,5);ctx.fill();
-  ctx.globalAlpha=.13;ctx.fillStyle='#ffffff';path(x+3,y+2,w-6,Math.min(7,h/3),4);ctx.fill();
-  ctx.globalAlpha=.95;ctx.fillStyle=accent;path(x+7,y,Math.min(w-14,Math.max(22,w*.32)),2,1);ctx.fill();
-  ctx.restore();
-}
-
-function drawResourceHud(
-  ctx:CanvasRenderingContext2D,x:number,y:number,w:number,
-  rows:Array<{kind:'crumb'|'coin'|'key';label:string;value:string;accent:string;flash?:boolean}>,
-  frame:number,
-){
-  const rowH=17,h=rows.length*rowH+6;
-  ctx.save();
-
-  hudPlate(ctx,x,y,w,h,'#ffd45e',.9);
-
-  rows.forEach((row,i)=>{
-    const top=y+3+i*rowH,mid=top+rowH/2;
-    if(i>0){ctx.fillStyle='rgba(200,180,255,.16)';ctx.fillRect(x+6,top,w-12,1);}
-
-    // Área de icono + separador.
-
-
-    if(row.kind==='crumb')drawCrumbCluster(ctx,x+8,top+2,frame,12,false);
-    else if(row.kind==='coin'){
-      ctx.save();ctx.translate(x+14,mid);ctx.scale(.78,.78);drawCoin(ctx,0,0,frame,true,false);ctx.restore();
-    }else drawBankKey(ctx,x+7,top+1,frame,14,false);
-
-    text(ctx,row.label,x+30,top+10.5,4.25,row.kind==='coin'?'#ffe08a':'#c9bfe8','left',row.kind==='coin',false);
-
-    // Cápsula numérica independiente.
-    const boxW=31,boxX=x+w-boxW-5,boxY=top+3;
-    ctx.fillStyle=row.flash?'#fff0a3':'#1b1533';ctx.beginPath();ctx.roundRect(boxX,boxY,boxW,rowH-5,4);ctx.fill();
-    text(ctx,row.value,boxX+boxW-4,top+11.5,row.kind==='coin'?6.5:6.1,row.flash?'#130f24':row.kind==='coin'?'#ffd45e':'#fff1d6','right',true,false);
-  });
-
-  ctx.restore();
-}
-
-function hudMeter(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,value:number,accent:string){
-  ctx.fillStyle='#1b1533';ctx.beginPath();ctx.roundRect(x-1,y-1,w+2,5,2);ctx.fill();
-  ctx.fillStyle=accent;ctx.beginPath();ctx.roundRect(x,y,Math.max(1,Math.round(w*clamp(value,0,1))),3,1.5);ctx.fill();
-  ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x+1,y,Math.max(0,Math.round(w*clamp(value,0,1))-2),1);
-}
-
-function drawHUD(engine: GameEngine) {
-  const ctx=engine.ui!;
-  const safe=visibleCanvasRect(6),safeLeft=safe.x,safeRight=safe.x+safe.w;
-  const p=engine.player;
-
-  // Estado del ladrón: vida, valor numérico y protección en una sola placa.
-  const shieldTotal=p.shield+p.contactShield+(p.helmetShield?1:0);
-  const heartCols=Math.min(p.maxHp,10),heartRows=Math.ceil(p.maxHp/10);
-  const statusW=Math.max(94,heartCols*13+14),statusH=(heartRows>1?35:25)+(shieldTotal>0?10:0);
-  const hpCritical=p.hp<=Math.max(1,Math.ceil(p.maxHp*.3));
-  const hpAccent=hpCritical?'#ff6b7f':'#ffd45e';
-  const hpValue=Number.isInteger(p.hp)?String(p.hp):p.hp.toFixed(1);
-  hudPlate(ctx,safeLeft+4,4,statusW,statusH,hpAccent,.61);
-  const hudSkin=getSkin(engine.equippedSkin);
-  ctx.save();ctx.globalAlpha=.74;ctx.fillStyle=hudSkin.accent;ctx.fillRect(safeLeft+10,8,22,1);ctx.restore();
-  text(ctx,'LADRÓN',safeLeft+11,12,4.1,'#b3a9d6','left',true,false);
-  text(ctx,`${hpValue}/${p.maxHp} HP`,safeLeft+statusW-5,12,4.1,hpCritical?'#ff8d84':'#d8d0f0','right',true,false);
-  for(let i=0;i<p.maxHp;i++) {
-    ctx.save();ctx.imageSmoothingEnabled=false;ctx.translate(safeLeft+9+(i%10)*13,13+Math.floor(i/10)*13);
-    if(hpCritical&&i===0)ctx.globalAlpha=.72+Math.sin(engine.frame*.09)*.26;
-    drawHeart(ctx,0,0,i<p.hp,p.hp>i&&p.hp<i+1);
-    if(p.healFlash>0&&i<p.hp){ctx.globalAlpha=p.healFlash/36;ctx.fillStyle='#badba4';ctx.fillRect(1,13,10,1);}
-    ctx.restore();
-  }
-  if(hpCritical){
-    ctx.save();
-    ctx.globalAlpha=.22+.16*(.5+.5*Math.sin(engine.frame*.09));
-    ctx.strokeStyle='#ff6c63';ctx.lineWidth=1;
-    ctx.strokeRect(safeLeft+2.5,2.5,statusW+3,statusH+3);
-    ctx.restore();
-  }
-  if(p.hurtTimer>0){
-    const hurtA=clamp(p.hurtTimer/22,0,1);
-    ctx.save();ctx.globalAlpha=.2+.30*hurtA;ctx.strokeStyle='#ff6c63';ctx.lineWidth=1;
-    ctx.strokeRect(safeLeft+2.5,2.5,statusW+3,statusH+3);ctx.restore();
-  }
-  if(shieldTotal>0){
-    const shieldY=4+(heartRows>1?35:25),pipCount=Math.min(6,shieldTotal);
-    ctx.fillStyle='rgba(110,199,211,.09)';ctx.fillRect(safeLeft+8,shieldY,statusW-8,8);
-    text(ctx,'PROTECCIÓN',safeLeft+11,shieldY+6,3.7,'#9fe8f0','left',true,false);
-    const pipStart=safeLeft+statusW-8-pipCount*8;
-    for(let i=0;i<pipCount;i++){
-      ctx.fillStyle=i===pipCount-1?'#a7e6ea':'#73c2cb';
-      ctx.fillRect(pipStart+i*8,shieldY+2,6,4);
-      ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(pipStart+i*8+1,shieldY+2,4,1);
-    }
-    if(shieldTotal>6)text(ctx,`+${shieldTotal-6}`,pipStart-3,shieldY+6,3.7,'#a7e6ea','right',true,false);
-  }
-
-  // Expediente de ubicación: reemplaza texto flotante por un único foco central.
-  const modeAccent=engine.gameMode==='endless'?'#d86b58':engine.gameMode==='daily'?'#c98cff':'#ffd45e';
-  const locW=engine.gameMode==='endless'?132:126,locX=CANVAS_WIDTH/2-locW/2;
-  if(engine.touchMode){
-    // Celular: sólo una ficha corta, para no tapar la puerta de arriba.
-    const label=engine.gameMode==='endless'?`RONDA ${Math.max(1,engine.endless.round)}`:`PISO ${engine.map.floorIndex+1}/${TOTAL_FLOORS}`;
-    hudPlate(ctx,CANVAS_WIDTH/2-34,4,68,15,modeAccent,.55);
-    text(ctx,label,CANVAS_WIDTH/2,14,5,modeAccent,'center',true,false);
-  }else{
-  hudPlate(ctx,locX,4,locW,25,modeAccent,.58);
-  if(engine.gameMode==='endless'){
-    text(ctx,'ATRACO SIN FIN',CANVAS_WIDTH/2,13,5.3,modeAccent,'center',true,false);
-    text(ctx,`R${Math.max(1,engine.endless.round)} · ${endlessStage(Math.max(1,engine.endless.round))}`,CANVAS_WIDTH/2,23,4.6,'#c9bfe8','center',true,false);
-  }else{
-    text(ctx,`PISO ${engine.map.floorIndex+1} / ${TOTAL_FLOORS}`,CANVAS_WIDTH/2,13,5.3,modeAccent,'center',true,false);
-    text(ctx,FLOOR_NAMES_ES[engine.map.floorIndex],CANVAS_WIDTH/2,23,4.7,'#c9bfe8','center',true,false);
-  }
-  }
-
-  const touch=!!engine.touchMode;
-  // Móvil: columna izquierda (vida → recursos → objetos → alerta); abajo queda libre para los pulgares.
-  let colY=4+statusH+4;
-  TOUCH_HUD.pause=null;TOUCH_HUD.map=null;
-
-  // Recursos: panel compacto inspirado en caja de seguridad bancaria.
-  const economyW=112,economyX=safeRight-economyW;
-  const resourceRows:Array<{kind:'crumb'|'coin'|'key';label:string;value:string;accent:string;flash?:boolean}>=[
-    {kind:'crumb',label:engine.gameMode==='endless'?'MIGAS':'MIGAJAS',value:String(Math.floor(p.crumbs)),accent:'#d79a4c'},
-    {kind:'coin',label:engine.gameMode==='endless'?'DORADAS':'MONEDAS',value:String(engine.totalGoldenCrumbs),accent:'#ffd45e'},
-  ];
-  if(engine.gameMode!=='endless')resourceRows.push({kind:'key',label:'LLAVES',value:String(p.bankKeys),accent:'#d2ad52',flash:p.keyFlash>0});
-  if(touch){
-    // Una sola fila: ícono + número, debajo de la vida.
-    const cellW=38,rowW=resourceRows.length*cellW+6,rx=safeLeft+4;
-    hudPlate(ctx,rx,colY,rowW,17,'#ffd45e',.62);
-    resourceRows.forEach((row,i)=>{
-      const x=rx+5+i*cellW,top=colY+2;
-      if(row.kind==='crumb')drawCrumbCluster(ctx,x,top+1,engine.frame,11,false);
-      else if(row.kind==='coin'){ctx.save();ctx.translate(x+6,top+6.5);ctx.scale(.62,.62);drawCoin(ctx,0,0,engine.frame,true,false);ctx.restore();}
-      else drawBankKey(ctx,x,top,engine.frame,12,false);
-      text(ctx,row.value,x+15,top+10,5.8,row.flash?'#fff0a3':row.kind==='coin'?'#ffd45e':'#fff1d6','left',true,false);
-    });
-    colY+=21;
-    // Pausa en la esquina y el minimapa a su lado (tocar el minimapa abre el mapa).
-    const pr={x:safeRight-26,y:4,w:26,h:24};
-    hudPlate(ctx,pr.x,pr.y,pr.w,pr.h,'#fff1d6',.7);
-    ctx.fillStyle='#130f24';ctx.fillRect(pr.x+8,pr.y+6,5,13);ctx.fillRect(pr.x+14,pr.y+6,5,13);
-    ctx.fillStyle='#fff1d6';ctx.fillRect(pr.x+9,pr.y+7,3,11);ctx.fillRect(pr.x+15,pr.y+7,3,11);
-    TOUCH_HUD.pause={x:pr.x-8,y:0,w:pr.w+14,h:pr.h+12};
-    if(engine.gameMode!=='endless'){
-      const r=drawMinimap(engine,4,32);
-      if(r)TOUCH_HUD.map={x:r.x-4,y:0,w:r.w+6,h:r.y+r.h+6};
-    }
-  }else{
-    drawResourceHud(ctx,economyX,4,economyW,resourceRows,engine.frame);
-
-    // El mapa ocupa su propia columna debajo de los recursos. Nunca comparte
-    // espacio con monedas/llaves ni invade el loadout inferior.
-    if(engine.gameMode!=='endless'){
-      const resourceH=resourceRows.length*17+6;
-      drawMinimap(engine,4+resourceH+8);
-    }
-  }
-
-  drawBossBar(engine);
-
-  if(touch&&p.items.length){
-    // Objetos pasivos: fila corta en la columna izquierda.
-    const maxShown=7,n=Math.min(p.items.length,maxShown),w=n*14+(p.items.length>maxShown?22:8);
-    hudPlate(ctx,safeLeft+4,colY,w,16,'#6d8589',.46);
-    for(let i=0;i<n;i++)drawItemIcon(ctx,safeLeft+8+i*14,colY+2,p.items[i],12);
-    if(p.items.length>maxShown)text(ctx,`+${p.items.length-maxShown}`,safeLeft+w,colY+11,4.6,'#ffd45e','right',true,false);
-    colY+=20;
-  }
-  if(engine.alert>=5){
-    const alert=Math.round(engine.alert),danger=alert>60,ay=touch?colY-4:statusH+5;
-    hudPlate(ctx,safeLeft+5,ay+4,72,19,danger?'#dc6159':'#c99b66',.56);
-    text(ctx,`ALERTA ${alert}`,safeLeft+12,ay+15,4.8,danger?'#ff8f7f':'#d8b985','left',true,false);
-    hudMeter(ctx,safeLeft+12,ay+19,57,engine.alert/100,danger?'#e45b4f':'#c78868');
-    if(touch)colY+=23;
-  }
-
-  // Arsenal: dos ranuras compactas pero con jerarquía clara del arma activa.
-  // (En celular el arma, el objeto activo y el esquive viven en sus botones.)
-  const slotW=94,slotH=27,baseX=safeLeft+5,baseY=CANVAS_HEIGHT-slotH-5;
-  if(!touch)for(let i=0;i<2;i++){
-    const weapon=p.weapons[i],active=p.activeWeapon===i,x=baseX+i*(slotW+5),y=baseY-(active?2:0);
-    hudPlate(ctx,x,y,slotW,slotH,active?'#ffd45e':'#49626a',active?.74:.48);
-    ctx.fillStyle=active?'#ffd45e':'#53686e';ctx.globalAlpha=active?.9:.42;ctx.fillRect(x,y,3,slotH);ctx.globalAlpha=1;
-
-    const slide=active&&p.switchAnim>0?(1-p.switchAnim/12)*4-4:0;
-    ctx.save();ctx.translate(x+8+slide,y+7);ctx.scale(active?1.05:.90,active?1.05:.90);ctx.globalAlpha=active?1:.48;
-    if(weapon)drawWeaponIcon(ctx,0,0,weapon.id);else{ctx.fillStyle='#202735';ctx.fillRect(3,6,11,4);ctx.fillStyle='#39414f';ctx.fillRect(5,10,3,3);}ctx.restore();
-
-    text(ctx,String(i+1),x+8,y+8,4,'#6f8588','center',true,false);
-    wrappedText(ctx,weapon?weapon.name:T.empty,x+28,y+11,slotW-34,5.45,6,2,weapon?(active?'#f0dfab':'#819195'):'#526066',active);
-    if(weapon&&active){
-      const activeW=activeWeapon(p);
-      if(activeW.id==='feather_gun'){
-        const heat=clamp(p.heat/100,0,1);
-        hudMeter(ctx,x+28,y+21,57,heat,p.overheat>0?'#dc6159':heat>.7?'#e6a04e':'#79b9d2');
-        text(ctx,p.overheat>0?'SOBRECALENTADO':'CALOR',x+85,y+23,3.8,p.overheat>0?'#dc6159':'#71878b','right',true,false);
-      }else if(activeW.id==='plasma_baker'||activeW.id==='golden_egg_revolver'||activeW.id==='baguette_sniper'){
-        const charge=clamp(p.charge/70,0,1);
-        hudMeter(ctx,x+28,y+21,57,charge,charge>.72?'#78c99a':'#ffd45e');
-        if(charge>.05)text(ctx,charge>.72?'ESTABLE':'APUNTANDO',x+85,y+23,3.8,charge>.72?'#78c99a':'#8b9691','right',true,false);
-      }else{
-        const ready=1-p.fireCooldown/Math.max(1,activeW.fireRate);
-        hudMeter(ctx,x+28,y+21,57,ready,ready>=1?'#72c796':'#ffd45e');
-      }
-    }
-  }
-
-  // Objeto activo como tercer bloque del loadout, alineado a la derecha.
-  if(p.activeItem&&!touch){
-    const x=safeRight-91,y=CANVAS_HEIGHT-32,ready=p.activeItemCooldown<=0,flash=p.quackReadyFlash>0;
-    hudPlate(ctx,x,y,91,27,flash?'#f7dda0':ready?'#72c796':'#58696f',.60);
-    ctx.save();ctx.translate(x+8,y+7);ctx.scale(ready?1.05:.92,ready?1.05:.92);ctx.globalAlpha=ready?1:.50;drawItem(ctx,0,0,p.activeItem,engine.frame);ctx.restore();
-    const def=ACTIVE_ITEMS[p.activeItem];
-    wrappedText(ctx,def?.name??'',x+28,y+11,56,5.25,6,2,ready?'#e8e0bd':'#7d8c90',true);
-    if(ready) text(ctx,flash?'¡LISTO!':'LISTO',x+84,y+23,4.9,flash?'#f7dda0':'#72c796','right',true,false);
-    else{
-      const ratio=1-p.activeItemCooldown/p.activeItemMaxCooldown;
-      hudMeter(ctx,x+29,y+22,46,ratio,'#ffd45e');
-      text(ctx,`${(p.activeItemCooldown/(60*getBuild(p).cooldownRate)).toFixed(1)}s`,x+85,y+23,4.5,'#77888c','right',false,false);
-    }
-  }
-
-  // Esquive centrado: icono funcional, no una tercera tarjeta.
-  const dashReady=p.dashCooldown<=0,dashFlash=p.dashReadyFlash>0,dashW=54,dashX=CANVAS_WIDTH/2-dashW/2;
-  if(!touch)hudMeter(ctx,dashX,CANVAS_HEIGHT-13,dashW,1-p.dashCooldown/(45*getBuild(p).dashCooldown),dashFlash?'#a3f0c2':dashReady?'#72c796':'#516168');
-  if(!touch)text(ctx,engine.lastInput==='gamepad'&&!engine.touchMode?'B · ESQUIVE':'ESQUIVE',CANVAS_WIDTH/2,CANVAS_HEIGHT-4,4.8,dashReady?'#83d8a6':'#6d7d82','center',dashFlash,false);
-
-  if(p.items.length&&!touch){
-    const maxShown=10,n=Math.min(p.items.length,maxShown);
-    const w=Math.min(slotW*2+5,n*14+30);
-    const x=safeLeft+5,y=baseY-20;
-    hudPlate(ctx,x,y,w,16,'#6d8589',.46);
-    text(ctx,'OBJ',x+7,y+11,3.8,'#73888d','left',true,false);
-    for(let i=0;i<n;i++)drawItemIcon(ctx,x+25+i*14,y+2,p.items[i],12);
-    if(p.items.length>maxShown)text(ctx,`+${p.items.length-maxShown}`,x+w-5,y+11,4.6,'#ffd45e','right',true,false);
-  }
-
-  renderDangerEventHUD(engine);
-  if(engine.gameMode==='endless'){
-    const e=engine.endless;
-    const pressureColor=e.pressure>=75?'#e55f55':e.pressure>=50?'#e6a04e':'#78b99a';
-    const ey=touch?colY:56;
-    hudPlate(ctx,safeLeft+6,ey,116,42,pressureColor,.64);
-    text(ctx,`RONDA ${Math.max(1,e.round)}`,safeLeft+14,ey+12,6.2,'#f0d88d','left',true,false);
-    text(ctx,`${e.threatRank} · ALERTA ${e.alert}`,safeLeft+14,ey+23,4.6,'#9badab','left',false,false);
-    hudMeter(ctx,safeLeft+14,ey+28,96,e.pressure/100,pressureColor);
-    const pressureState=e.pressure>=75?'CRÍTICO':e.pressure>=50?'PELIGRO':e.pressure>=25?'ALERTA':'CONTROL';
-    text(ctx,`PRESIÓN ${Math.round(e.pressure)}% · ${pressureState}`,safeLeft+14,ey+39,4.2,e.pressure>=75?'#ef8278':'#829698','left',e.pressure>=75,false);
-    if(e.compositionLabel&&e.roundActive&&e.roundKind!=='boss'&&e.roundKind!=='subboss'&&e.roundKind!=='miniboss')text(ctx,e.compositionLabel,safeLeft+14,ey+49,4.3,'#7f9992','left',true,false);
-    if(e.milestone)text(ctx,e.milestone,CANVAS_WIDTH/2,36,5.8,e.round>=100?'#ff6c66':'#ffd45e','center',true,false);
-  }
-  renderDailyHUD(engine);
-}
-
-function drawBossBar(engine: GameEngine) {
-  const ctx=engine.ui!;
-  const content=getContentOf(engine);
-  const boss=content.enemies.find((e:Enemy)=>e.isBoss);
-  if(!boss) return;
-  const isFloorBoss=!!BOSSES[boss.bossType];
-  const isSubBoss=!!SUBBOSSES[boss.bossType];
-  const def=BOSSES[boss.bossType]??SUBBOSSES[boss.bossType]??MINIBOSSES[boss.bossType];
-  const phaseCount=isFloorBoss?3:isSubBoss?2:1;
-  const phase=Math.max(0,boss.bossPhase);
-  const safe=visibleCanvasRect(18);
-  const w=isFloorBoss?Math.min(330,safe.w-40):isSubBoss?Math.min(278,safe.w-54):Math.min(214,safe.w-70);
-  const x=safe.x+(safe.w-w)/2,y=isFloorBoss?35:isSubBoss?36:37;
-  const accent=isFloorBoss?(phase>=2?'#ff5d58':phase===1?'#ef8c63':'#e6a16f'):isSubBoss?(phase>=1?'#ef7667':'#d99a68'):(phase>=1?'#ffd861':'#c9a84d');
-  const tier=isFloorBoss?'JEFE DE PISO':isSubBoss?'SUBJEFE':'MINIJEFE';
-  const phaseText=isFloorBoss?`F${phase+1}/3`:isSubBoss?`F${phase+1}/2`:(phase>=1?'ENRAGE':'');
-  const pct=clamp(boss.hp/boss.maxHp,0,1)*clamp(1-boss.spawnAnim/30,0,1);
-
-  hudPlate(ctx,x,y,w,31,accent,.76);
-  const combatState=(boss.phaseTransition??0)>0?'CAMBIO DE FASE':
-    boss.telegraph>.55?'ATAQUE ENTRANTE':
-    (boss.bossAttackRecovery??0)>0?'RECUPERANDO':'';
-  text(ctx,tier,x+10,y+10,4.1,'#718589','left',true,false);
-  if(phaseText)text(ctx,phaseText,x+w-10,y+10,4.2,accent,'right',true,false);
-  if(combatState&&w>=260)text(ctx,combatState,x+w/2,y+10,3.55,combatState==='ATAQUE ENTRANTE'?'#ff9a87':'#8ea0a2','center',true,false);
-  titleText(ctx,def?.name??'',x+w/2,y+20,isFloorBoss?8.7:isSubBoss?8.1:7.5,'#efe4c8','center',false);
-  ctx.save();
-  ctx.strokeStyle=accent;ctx.lineWidth=1;ctx.globalAlpha=.38;
-  const bk=6;
-  ctx.beginPath();
-  ctx.moveTo(x+2,y+bk);ctx.lineTo(x+2,y+2);ctx.lineTo(x+2+bk,y+2);
-  ctx.moveTo(x+w-2-bk,y+2);ctx.lineTo(x+w-2,y+2);ctx.lineTo(x+w-2,y+bk);
-  ctx.moveTo(x+2,y+31-bk);ctx.lineTo(x+2,y+29);ctx.lineTo(x+2+bk,y+29);
-  ctx.moveTo(x+w-2-bk,y+29);ctx.lineTo(x+w-2,y+29);ctx.lineTo(x+w-2,y+31-bk);
-  ctx.stroke();
-  if(boss.telegraph>.05){
-    ctx.globalAlpha=.10+.16*boss.telegraph;ctx.fillStyle=accent;
-    ctx.fillRect(x+6,y+22,w-12,1);
-  }
-  ctx.restore();
-
-  ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(x+9,y+24,w-18,5);
-  const g=ctx.createLinearGradient(x+9,0,x+w-9,0);
-  g.addColorStop(0,isFloorBoss?'#8d2930':isSubBoss?'#9a4c3b':'#7f672c');g.addColorStop(1,accent);
-  ctx.fillStyle=g;ctx.fillRect(x+9,y+24,(w-18)*pct,5);
-  ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(x+9,y+24,(w-18)*pct,1);
-
-  for(let i=1;i<phaseCount;i++){
-    const sx=x+9+((w-18)/phaseCount)*i;
-    ctx.fillStyle='rgba(3,9,12,.96)';ctx.fillRect(sx,y+23,2,7);
-  }
-
-  // Módulos destructibles se resumen como nodos, sin añadir otra barra completa.
-  if(boss.bossParts?.length){
-    const live=boss.bossParts.filter(p=>!p.destroyed&&phase>=(p.exposedPhase??0));
-    const exposed=boss.bossParts.filter(p=>phase>=(p.exposedPhase??0));
-    const nodeX=x+w-10-exposed.length*5;
-    exposed.forEach((part,i)=>{
-      ctx.fillStyle=part.destroyed?'#4c3334':part.hp<part.maxHp?'#d79558':'#6fa38b';
-      ctx.fillRect(nodeX+i*5,y+6,3,3);
-    });
-    if(exposed.length)text(ctx,`MÓDULOS ${live.length}/${exposed.length}`,x+w-10,y+18,3.7,'#718589','right',false,false);
-  }
-  if(engine.gameMode==='endless'&&boss.mutation)text(ctx,`MUTACIÓN · ${boss.mutation}`,x+10,y+18,3.8,boss.mutation==='TORMENTA'?'#8ecfff':boss.mutation==='BLINDADO'?'#b6c3ce':'#f2a66f','left',true,false);
-}
-function drawMinimap(engine: GameEngine, topY=68, rightInset=0):{x:number;y:number;w:number;h:number}|null {
-  const ctx = engine.ui!;
-  const visible=visibleRoomKeys(engine);
-  const rooms=[...visible].map(id=>engine.map.rooms.get(id)!);
-  if (!rooms.length) return null;
-
-  const minX=Math.min(...rooms.map(r=>r.gx)),maxX=Math.max(...rooms.map(r=>r.gx));
-  const minY=Math.min(...rooms.map(r=>r.gy)),maxY=Math.max(...rooms.map(r=>r.gy));
-  const cols=maxX-minX+1,rows=maxY-minY+1;
-
-  // El minimapa se comprime si la run se extiende. Antes crecía sin límite y
-  // terminaba montándose sobre inventario/recursos en layouts compactos.
-  const maxPanelW=136,maxPanelH=112;
-  const gridMaxW=maxPanelW-12,gridMaxH=maxPanelH-28;
-  const step=Math.max(5,Math.min(12,Math.floor(gridMaxW/Math.max(1,cols)),Math.floor(gridMaxH/Math.max(1,rows))));
-  const cell=Math.max(4,step-2);
-  const gap=step-cell;
-  const gridW=cols*step-gap,gridH=rows*step-gap;
-  const w=gridW+12,h=gridH+28;
-
-  const safe=visibleCanvasRect(6);
-  const ox=safe.x+safe.w-w-rightInset;
-  const maxBottom=CANVAS_HEIGHT-70;
-  const oy=engine.touchMode?topY:Math.max(34,Math.min(topY,maxBottom-h));
-
-  hudPlate(ctx,ox,oy,w,h,'#79b9d2',.66);
-  text(ctx,'MAPA',ox+7,oy+10,4.2,'#78999e','left',true,false);
-  if(!engine.touchMode)text(ctx,actionPrompt(engine,'map'),ox+w-7,oy+10,4.3,'#96b9bd','right',true,false);
-
-  const gx0=ox+6,gy0=oy+15;
-  for (const room of rooms) {
-    const x=gx0+(room.gx-minX)*step;
-    const y=gy0+(room.gy-minY)*step;
-    const cur=`${room.gx},${room.gy}`===engine.currentKey;
-
-    ctx.fillStyle='rgba(180,190,210,.34)';
-    for (const d of room.doors) {
-      const v=DIR_VECTORS[d];
-      if(!visible.has(`${room.gx+v.x},${room.gy+v.y}`))continue;
-      const cx=x+cell/2,cy=y+cell/2;
-      if(v.x!==0)ctx.fillRect(cx+(v.x>0?cell/2:-gap-1),cy,Math.max(2,gap+2),1);
-      else ctx.fillRect(cx,cy+(v.y>0?cell/2:-gap-1),1,Math.max(2,gap+2));
-    }
-
-    ctx.fillStyle=room.visited&&room.cleared?'#182b33':'#223e48';
-    ctx.fillRect(x,y,cell,cell);
-    drawRoomSymbol(ctx,room,x+cell/2,y+cell/2,Math.max(4,cell-2),!!engine.contents.get(`${room.gx},${room.gy}`)?.stairs);
-    if(cur){
-      ctx.strokeStyle='#f3f7f7';ctx.lineWidth=1;
-      ctx.strokeRect(x-1,y-1,cell+2,cell+2);
-    }
-  }
-
-  if(engine.touchMode&&w<58)text(ctx,'TOCA',ox+w/2,oy+h-5,3.8,'#769aa0','center',true,false);
-  else{
-    text(ctx,`${rooms.length} SALAS`,ox+7,oy+h-5,3.8,'#667f84','left',true,false);
-    text(ctx,engine.touchMode?'TOCA':'M · ABRIR',ox+w-7,oy+h-5,3.8,'#769aa0','right',true,false);
-  }
-  return {x:ox,y:oy,w,h};
 }
 
 function renderFloorIntroUI(engine: GameEngine) {
@@ -3277,61 +2560,6 @@ function renderFloorClearUI(engine: GameEngine) {
   const dots = '.'.repeat(1 + Math.floor(engine.frame / 14) % 3);
   text(ctx,engine.map.floorIndex+1>=TOTAL_FLOORS?'SALIDA DEL BANCO':`${T.floor} ${engine.map.floorIndex+2}/6${dots}`,CANVAS_WIDTH/2,206,12,'#f4d03f','center',true);
   ctx.globalAlpha = 1;
-}
-
-function renderSwapUI(engine: GameEngine) {
-  const ctx = engine.ui!;
-  const req = engine.swap!;
-  const p = engine.player;
-  const newW = WEAPONS[req.itemId];
-  const x=35,y=51,w=410;
-
-  drawMenuBackdrop(ctx,menuFrame(engine),.92,'#ff9f43');
-  drawMenuHeader(ctx,'INVENTARIO LLENO','Compara antes de soltar un arma.',menuFrame(engine),'#ff9f43','CAMBIO DE EQUIPO');
-
-  drawMenuCard(ctx,x+16,y+12,w-32,52,true,'#ff9f43','rgba(35,25,18,.97)');
-  text(ctx,'EN EL SUELO',x+28,y+30,5,'#a58162','left',true,false);
-  ctx.save();ctx.translate(x+30,y+35);ctx.scale(1.2,1.2);drawWeaponIcon(ctx,0,0,newW.id);ctx.restore();
-  wrappedText(ctx,newW.name,x+64,y+38,w-112,9,11,1,RARITY_COLORS[newW.rarity],true);
-  wrappedText(ctx,newW.special,x+64,y+53,w-112,5.8,7,1,'#aeb9b4');
-
-  text(ctx,'ELIGE QUÉ ARMA SOLTAR',x+16,y+91,5.4,'#73878b','left',true,false);
-
-  for (let i = 0; i < 2; i++) {
-    const w2 = p.weapons[i]!;
-    const bw = 185;
-    const bx = x + 16 + i * (bw + 8);
-    const by = 171;
-    const sel = engine.swapSel === i;
-
-    drawMenuCard(ctx,bx,by,bw,84,sel,'#ff9f43',sel?'rgba(42,31,21,.98)':'rgba(10,23,29,.96)');
-    text(ctx,'SLOT '+(i+1),bx+10,by+14,4.8,sel?'#ff9f43':'#65797e','left',true,false);
-    text(ctx,RARITY_NAMES[w2.rarity],bx+bw-10,by+14,4.8,RARITY_COLORS[w2.rarity],'right',true,false);
-    ctx.save();ctx.translate(bx+9,by+21);ctx.scale(1.15,1.15);ctx.globalAlpha=sel?1:.72;drawWeaponIcon(ctx,0,0,w2.id);ctx.restore();
-    wrappedText(ctx,w2.name,bx+38,by+28,bw-50,7.5,9,1,sel?'#fff0c2':'#c7d1cc',true);
-
-    const statsComp:[string,number,number][]=[
-      [T.statDmg,newW.bars.dmg,w2.bars.dmg],
-      [T.statRate,newW.bars.rate,w2.bars.rate],
-      [T.statRange,newW.bars.range,w2.bars.range],
-      [T.statSpeed,newW.bars.speed,w2.bars.speed],
-    ];
-    statsComp.forEach(([label,newV,curV],si)=>{
-      const sy=by+40+si*9,diff=newV-curV;
-      text(ctx,label,bx+9,sy+3,4.7,'#7f9397','left',false,false);
-      for(let b=0;b<5;b++){
-        ctx.fillStyle=b<newV?(diff>0?'#78c99a':diff<0?'#d85d58':'#e6c56f'):'rgba(255,255,255,.1)';
-        ctx.fillRect(bx+91+b*9,sy-3,7,5);
-      }
-      text(ctx,diff>0?'+'+diff:diff<0?String(diff):'=',bx+bw-8,sy+3,6,diff>0?'#78c99a':diff<0?'#d85d58':'#788d91','right',true,false);
-    });
-    if(sel) text(ctx,'REEMPLAZAR',bx+bw/2,by+79,5.2,'#ffb465','center',true,false);
-  }
-
-  const old=p.weapons[engine.swapSel];
-  text(ctx,'ACTUAL · '+(old?.description ?? ''),240,271,5.4,'#839799','center',false,false);
-  text(ctx,TOUCH_UI?'Toca el arma que quieres reemplazar.':'Haz clic en el arma que quieres reemplazar.',240,292,5.1,'#9aa9a5','center',false,false);
-  drawMouseButton(ctx,'CANCELAR',SWAP_CANCEL.x,SWAP_CANCEL.y,SWAP_CANCEL.w,SWAP_CANCEL.h,inside(engine.mouseX,engine.mouseY,SWAP_CANCEL),'#ff9f43');
 }
 
 export function fmtTime(frames: number) {

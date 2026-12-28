@@ -1,0 +1,192 @@
+// Lo que la pantalla de juego necesita saber del motor, ya dicho en palabras. No cambia nada del
+// juego: solo lee. La regla de qué se ve en cada momento vive aquí y no en Hud.tsx.
+import { CANVAS_HEIGHT as H, CANVAS_WIDTH as W, DIR_VECTORS, DOOR_TILE, GameState, RoomType, type Dir } from '../game/constants';
+import { shopPrice } from '../game/engine';
+import { ACTIVE_ITEMS, ITEMS, WEAPONS } from '../game/data';
+import { BOSSES, MINIBOSSES, SUBBOSSES } from '../game/bossExpansion';
+import { medalForScore } from '../game/dailyChallenge';
+import { EVENTS } from '../game/events';
+import { visibleRoomKeys } from '../game/floorMap';
+import { FOODS, getBuild } from '../game/itemRules';
+import { specialRoomKeyCost, specialRoomLocked } from '../game/keyAccess';
+import type { MapRoom } from '../game/mapgen';
+import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
+import { PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint } from '../game/worldProps';
+import { cuenta, frase, nombre } from '../menus/nombres';
+
+export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'puerta' | 'escalera' | 'evento';
+/** Lo que está a la mano. `accion` solo viene cuando apretar "usar" de verdad hace algo. */
+export interface Cerca {
+  clase: Clase; id: string; x: number; y: number; nombre: string; texto: string; nota?: string;
+  precio?: { n: number; de: 'migajas' | 'llaves'; falta: number }; accion: string | null;
+  opciones?: string[]; elegida?: number; recicla?: number; nuevo?: boolean;
+}
+export interface Etiqueta { x: number; y: number; texto: string; migajas?: boolean; caro?: boolean }
+export interface Foto {
+  vida: number; maxima: number; escudo: number; poca: boolean; alerta: 0 | 1 | 2;
+  armas: { id: string; enMano: boolean }[]; carga: 'recarga' | 'calor' | 'carga'; ahogada: boolean;
+  activo: { id: string; listo: boolean } | null; esquivaLista: boolean;
+  calma: boolean; tab: boolean; mapa: boolean; migajas: number | null; monedas: number | null; llaves: number | null;
+  jefes: { id: number; nombre: string; fases: number; piezas: boolean[] }[];
+  reloj: { texto: string; corre: boolean } | null;
+  modo: { ronda: number } | { puntos: number; medalla: DailyMedal } | null;
+  letrero: string | null; aviso: string | null; pista: string | null; ayuda: boolean; reinicia: boolean;
+  cerca: Cerca | null; etiquetas: Etiqueta[]; vendedor: string | null;
+  /** Con Tab: lo que llevas. `plano` cambia cuando el mapa chico se tiene que volver a dibujar. */
+  objetos: string[] | null; plano: string;
+}
+
+const lejos = (e: GameEngine, x: number, y: number) => Math.hypot(e.player.x + 7 - x, e.player.y + 8 - y);
+/** Desde dónde se asoma la tarjeta con la sala limpia, antes de poder tomar la cosa. */
+const ASOMA = 46;
+
+function ficha(id: string): { nombre: string; texto: string } {
+  const a = WEAPONS[id], o = a ?? ITEMS[id] ?? ACTIVE_ITEMS[id] ?? FOODS[id];
+  return { nombre: nombre(o?.name ?? id), texto: frase((a ? a.special : o?.description) ?? '') };
+}
+function verbo(e: GameEngine, q: { itemId: string; isWeapon: boolean }, normal: string) {
+  const p = e.player;
+  return q.isWeapon && p.weapons.every(Boolean) || !q.isWeapon && ACTIVE_ITEMS[q.itemId] && p.activeItem && p.activeItem !== q.itemId ? 'Cambiar' : normal;
+}
+/** Lo mismo que paga recycleNearestEndlessFloorItem. */
+const reciclaje = (id: string, arma: boolean) => 4 + Math.max(1, (WEAPONS[id] ?? ITEMS[id] ?? ACTIVE_ITEMS[id])?.rarity ?? 1) * 3 + (arma ? 3 : 0);
+
+export const NOMBRE_SALA: Partial<Record<RoomType, string>> = {
+  [RoomType.ITEM]: 'Sala del tesoro', [RoomType.TREASURE]: 'Sala del tesoro', [RoomType.SHOP]: 'Tienda', [RoomType.GUN_VAN]: 'Camioneta de armas', [RoomType.CHALLENGE]: 'Desafío',
+  [RoomType.CHOICE]: 'Elige un premio', [RoomType.BOSS]: 'Jefe del piso', [RoomType.SUBBOSS]: 'Alguien te cierra el paso', [RoomType.MINIBOSS]: 'Alguien te cierra el paso', [RoomType.EVENT]: 'Un asunto pendiente', [RoomType.SECRET]: 'Bóveda secreta',
+};
+const nombreSala = (r: MapRoom) => r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : NOMBRE_SALA[r.type];
+const DENTRO: Partial<Record<RoomType, string>> = {
+  [RoomType.ITEM]: 'Adentro hay algo que vale la pena.', [RoomType.TREASURE]: 'Adentro hay algo que vale la pena.', [RoomType.SHOP]: 'Objetos y comida a cambio de migajas.',
+  [RoomType.GUN_VAN]: 'Armas a cambio de migajas.', [RoomType.CHOICE]: 'Varios premios: te llevas uno.', [RoomType.EVENT]: 'Comida y un descanso.', [RoomType.SECRET]: 'Nadie debería saber de este lugar.',
+};
+const MODIFICADORES: Record<string, string> = { blackout: 'Se fue la luz', alarm: 'La alarma está encendida', waxed: 'El piso está encerado', cameras: 'Hay cámaras encendidas', openVault: 'Dejaron la bóveda abierta' };
+
+/** Las cosas de la sala en el mismo orden en que el motor decide cuál se toma. */
+function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
+  const lista: { q: Cerca; d: number; alcance: number }[] = [], p = e.player;
+  const pon = (q: Cerca, d: number, alcance: number) => { lista.push({ q, d, alcance }); };
+  for (let i = c.items.length - 1; i >= 0; i--) {
+    const it = c.items[i]; if (it.vacuuming) continue;
+    const x = it.x + 8, y = it.y + 8;
+    pon({ clase: 'objeto', id: it.itemId, x, y, ...ficha(it.itemId), accion: verbo(e, it, 'Tomar'), recicla: e.gameMode === 'endless' && lejos(e, x, y) < 34 ? reciclaje(it.itemId, it.isWeapon) : undefined }, lejos(e, x, y), e.swapGuard > 1 ? 0 : 24);
+  }
+  for (const [ped, elige] of [[c.pedestal, false], ...(c.choiceTaken ? [] : c.choices ?? []).map(x => [x, true])] as [RoomContent['pedestal'], boolean][]) {
+    if (!ped || ped.taken) continue;
+    const u = pedestalInteractPoint(ped);
+    pon({ clase: 'objeto', id: ped.itemId, x: u.x, y: ped.y + 4, ...ficha(ped.itemId), nota: elige ? 'Solo puedes llevarte uno.' : ped.bossLoot ? 'Lo cuidaba el jefe.' : undefined, accion: verbo(e, ped, 'Tomar') }, lejos(e, u.x, u.y), PEDESTAL_INTERACT_RADIUS);
+  }
+  if (c.event) {
+    const ev = c.event, def = EVENTS[ev.kind], opciones = def.options.map(o => nombre(o.replace(' · ', ' por ')));
+    pon({ clase: 'evento', id: ev.kind, x: ev.x + 8, y: ev.y + 8, nombre: nombre(def.name), texto: ev.message && ev.used ? ev.message : def.description, nota: ev.used ? undefined : ev.message || undefined, accion: ev.used ? null : opciones[ev.selected] ?? null, ...(ev.used ? {} : { opciones, elegida: ev.selected }) }, lejos(e, ev.x + 8, ev.y + 8), ev.used ? 0 : 40);
+  }
+  if (c.chest && !c.chest.opened) pon({ clase: 'cofre', id: 'cofre', x: c.chest.x + 10, y: c.chest.y + 8, nombre: 'Cofre', texto: 'Guarda un objeto y migajas.', accion: 'Abrir' }, lejos(e, c.chest.x + 10, c.chest.y + 8), 28);
+  for (const s of c.shopItems ?? []) {
+    if (s.sold) continue;
+    const n = shopPrice(e, s), falta = Math.max(0, Math.ceil(n - p.crumbs)), lleno = !!s.isFood && p.hp >= p.maxHp;
+    pon({ clase: 'tienda', id: s.itemId, x: s.x, y: s.y, ...ficha(s.itemId), precio: { n, de: 'migajas', falta }, nota: falta ? `Te ${falta === 1 ? 'falta' : 'faltan'} ${cuenta(falta, 'migaja', 'migajas')}.` : lleno ? 'Ya tienes la vida completa.' : undefined, accion: falta || lleno ? null : verbo(e, { itemId: s.itemId, isWeapon: !!s.isWeapon }, 'Comprar') }, lejos(e, s.x, s.y), 26);
+  }
+  if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, nombre: 'Escaleras', texto: e.map.floorIndex >= 5 ? 'Llegaste hasta el fondo del banco.' : `Bajan al piso ${e.map.floorIndex + 2}. Ya no podrás regresar.`, accion: 'Bajar' }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
+  if (r.cleared && !e.transition.active) for (const { x, y, sala } of puertas(e, r)) {
+    if (!specialRoomLocked(sala)) continue;
+    const n = specialRoomKeyCost(sala), falta = Math.max(0, n - p.bankKeys);
+    pon({ clase: 'puerta', id: sala.type, x, y, nombre: nombreSala(sala) ?? 'Puerta cerrada', texto: DENTRO[sala.type] ?? '', precio: { n, de: 'llaves', falta }, nota: falta ? `Te ${falta === 1 ? 'falta' : 'faltan'} ${cuenta(falta, 'llave', 'llaves')}.` : undefined, accion: falta ? null : 'Abrir' }, lejos(e, x, y), 50);
+  }
+  return lista;
+}
+function puertas(e: GameEngine, r: MapRoom) {
+  return r.doors.flatMap((d: Dir) => { const v = DIR_VECTORS[d], t = DOOR_TILE[d], sala = e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`); return !sala || sala.type === RoomType.SECRET && !sala.revealed ? [] : [{ d, sala, x: t.x * 32 + 16, y: t.y * 32 + 16 }]; });
+}
+function buscaCerca(e: GameEngine, r: MapRoom, c: RoomContent, calma: boolean): Cerca | null {
+  const todas = cosas(e, r, c), toma = todas.find(t => t.d < t.alcance); if (toma) return toma.q;
+  if (!calma) return null;
+  for (const f of c.pickups) if (FOODS[f.type]) { const lleno = e.player.hp >= e.player.maxHp; if (lleno) todas.push({ q: { clase: 'comida', id: f.type, x: f.x, y: f.y, ...ficha(f.type), nota: 'Ya tienes la vida completa.', accion: null }, d: lejos(e, f.x, f.y), alcance: 0 }); }
+  const asoma = todas.filter(t => t.d < Math.max(ASOMA, t.alcance)).sort((a, b) => a.d - b.d)[0];
+  return asoma ? { ...asoma.q, accion: null, recicla: undefined } : null;
+}
+
+const plural = (n: string, uno: string, varios: string) => cuenta(Number(n), uno, varios);
+const DICHOS: [RegExp, (m: RegExpMatchArray) => string][] = [
+  [/^ATRACO SIN FIN · RONDA 1$/, () => 'Empieza la ronda 1.'], [/^RONDA (\d+) LISTA · SIGUE (\d+)$/, m => `Ronda ${m[1]} lista. Sigue la ${m[2]}.`],
+  [/^RONDA (PERFECTA|SUPERADA)(.*)$/, m => `${m[1] === 'PERFECTA' ? 'Ronda perfecta: no te tocaron.' : 'Pasaste la ronda.'}${/\+(\d+)/.test(m[2]) ? ` Recogiste ${m[2].match(/\+(\d+)/)![1]} migajas.` : ''}`],
+  [/^MIGA(JA)?S INSUFICIENTES$/, () => 'No te alcanzan las migajas.'], [/^MIGAS CONSERVADAS/, () => 'Guardaste tus migajas. Sigue la otra ronda.'], [/^RECICLADO · \+(\d+)/, m => `Lo cambiaste por ${plural(m[1], 'migaja', 'migajas')}.`],
+  [/^PRESIÓN 100%/, () => 'La presión llegó al máximo: vienen refuerzos.'], [/^¡?REFUERZOS? (EN CAMINO|DURANTE)/, () => 'Vienen refuerzos.'], [/^LLAVES? BANCARIAS? · (\d+)$/, m => m[1] === '1' ? 'Encontraste una llave.' : `Encontraste una llave. Llevas ${m[1]}.`],
+  [/^PUERTA ABIERTA/, () => 'Abriste la puerta con 1 llave.'], [/^CERRADURA MAESTRA/, () => 'Abriste la puerta con 2 llaves.'], [/^REQUIERE (\d)/, m => `Necesitas ${plural(m[1], 'llave', 'llaves')}.`],
+  [/^SALA PERFECTA$/, () => 'Sala perfecta: no te tocaron.'], [/^(\d) SALAS · /, m => `${m[1]} salas seguidas sin que te toquen.`], [/^OBJETO REPETIDO · \+(\d+)/, m => `Ya lo tenías: ${m[1]} migajas.`], [/^RECOGIENDO/, () => 'Recogiendo el botín…'],
+  [/^PELIGRO · (.+)$/, m => `Peligro: ${m[1].toLowerCase()}.`], [/^MÓDULO DESTRUIDO/, () => 'Le rompiste una pieza al jefe.'], [/^ENRAGE · (.+)$/, m => `${nombre(m[1], true)} se enfurece.`], [/^FASE \d · (.+)$/, m => `${nombre(m[1], true)} cambia de ataque.`],
+  [/^BOTÍN DEL JEFE$/, () => 'El jefe dejó su botín.'], [/^VIDA COMPLETA$/, () => 'Ya tienes la vida completa.'],
+];
+/** El motor avisa en mayúsculas y con palabras viejas; aquí se vuelve una frase. */
+export function aviso(t: string): string {
+  for (const [r, f] of DICHOS) { const m = t.match(r); if (m) return f(m); }
+  return frase(t).replace(/ · /g, '. ');
+}
+const DEL_JEFE = /^(FASE|ENRAGE|MÓDULO|¡?REFUERZO)/;
+
+function reloj(r: MapRoom, c: RoomContent): Foto['reloj'] {
+  if (c.dangerEventActive) return (c.dangerEventTimer ?? 0) > 0 ? { texto: 'Aguanta', corre: true } : { texto: 'Acaba con los que quedan', corre: false };
+  if (r.cleared) return null;
+  if (c.challenge === 'alarm') return { texto: 'Aguanta la alarma', corre: true };
+  if (c.challenge === 'flawless') return { texto: c.damaged ? 'Te tocaron: ya no hay premio extra' : 'Que nadie te toque', corre: false };
+  return r.modifier === 'cameras' && !c.modifierResolved ? { texto: 'Rompe las cámaras', corre: true } : null;
+}
+/** Segundos que quedan y qué parte del total es. */
+export function cuentaAtras(e: GameEngine): { s: number; parte: number } {
+  const c = e.contents.get(e.currentKey); if (!c) return { s: 0, parte: 0 };
+  const t = c.dangerEventActive ? c.dangerEventTimer ?? 0 : c.challenge === 'alarm' ? c.alarmTimer ?? 0 : c.securityTimer ?? 0, total = c.dangerEventActive ? c.dangerEventTotal ?? 1 : c.challenge === 'alarm' ? 1800 : 540;
+  return { s: Math.ceil(t / 60), parte: Math.max(0, Math.min(1, t / Math.max(1, total))) };
+}
+
+/** Ganar o gastar se ve un momento aunque estés peleando. Guarda lo que llevabas en la lectura anterior. */
+export interface Rastro { migajas: number; monedas: number; verMigajas: number; verMonedas: number; ficha: GameEngine['pickupCard']; fx: number; fy: number }
+export const crearRastro = (e: GameEngine): Rastro => ({ migajas: e.player.crumbs, monedas: e.totalGoldenCrumbs, verMigajas: 0, verMonedas: 0, ficha: null, fx: 0, fy: 0 });
+const UN_MOMENTO = 110;
+export function sigue(r: Rastro, e: GameEngine) {
+  if (r.migajas !== e.player.crumbs) { r.migajas = e.player.crumbs; r.verMigajas = e.frame + UN_MOMENTO; }
+  if (r.monedas !== e.totalGoldenCrumbs) { if (e.totalGoldenCrumbs > r.monedas) r.verMonedas = e.frame + UN_MOMENTO; r.monedas = e.totalGoldenCrumbs; }
+  if (r.ficha !== e.pickupCard) { r.ficha = e.pickupCard; r.fx = e.player.x + 7; r.fy = e.player.y + 8; }
+}
+
+export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
+  const p = e.player, r = e.map.rooms.get(e.currentKey)!, c = e.contents.get(e.currentKey)!, arma = p.weapons[p.activeWeapon], sinFin = e.gameMode === 'endless', def = (b: Enemy) => BOSSES[b.bossType] ?? SUBBOSSES[b.bossType] ?? MINIBOSSES[b.bossType];
+  const calma = sinFin ? !e.endless.roundActive : r.cleared && !c.dangerEventActive, tab = !!e.keys.tab && !e.touchMode, todo = calma || tab, jefes = c.enemies.filter(b => b.isBoss && b.hp > 0);
+  let cerca = buscaCerca(e, r, c, calma);
+  const t = e.pickupCard, etiqueta = e.roomLabelTimer > 0 ? e.roomLabel : '', delJefe = DEL_JEFE.test(etiqueta);
+  // Lo que acabas de tomar se explica en la misma tarjeta, en el lugar donde estaba. Peleando es solo un aviso.
+  if (t && calma && !cerca?.accion) cerca = { clase: 'objeto', id: t.itemId, x: rastro.ficha === t ? rastro.fx : p.x + 7, y: rastro.ficha === t ? rastro.fy : p.y + 8, ...ficha(t.itemId), accion: null, nuevo: t.first };
+  const especial = etiqueta && !delJefe && !sinFin && !jefes.length ? r.modifier && !r.cleared && !nombreSala(r) ? MODIFICADORES[r.modifier] : nombreSala(r) : undefined;
+  const etiquetas: Etiqueta[] = (c.shopItems ?? []).flatMap(s => s.sold || cerca?.clase === 'tienda' && cerca.x === s.x && cerca.y === s.y ? [] : [{ x: s.x, y: s.y + 17, texto: String(shopPrice(e, s)), migajas: true, caro: p.crumbs < shopPrice(e, s) }]);
+  if (calma && !sinFin && cerca?.clase !== 'puerta') for (const q of puertas(e, r)) { const n = nombreSala(q.sala); if (n && !specialRoomLocked(q.sala) && lejos(e, q.x, q.y) < 80) etiquetas.push({ x: q.x - DIR_VECTORS[q.d].x * 44, y: q.y - DIR_VECTORS[q.d].y * 34, texto: n }); }
+  const mapa = todo && !sinFin && !(e.touchMode && cerca);
+  return {
+    vida: p.hp, maxima: p.maxHp, escudo: p.shield + p.contactShield + (p.helmetShield ? 1 : 0), poca: p.hp <= 1.5, alerta: e.alert >= 60 ? 2 : e.alert >= 5 ? 1 : 0,
+    armas: p.weapons.flatMap((w, i) => w ? [{ id: w.id, enMano: i === p.activeWeapon }] : []), carga: arma?.id === 'feather_gun' ? 'calor' : arma && CARGAN.has(arma.id) ? 'carga' : 'recarga', ahogada: p.overheat > 0,
+    activo: p.activeItem ? { id: p.activeItem, listo: p.activeItemCooldown <= 0 } : null, esquivaLista: p.dashCooldown <= 0,
+    calma, tab, mapa, migajas: todo || rastro.verMigajas > e.frame ? Math.floor(p.crumbs) : null, monedas: rastro.verMonedas > e.frame ? e.totalGoldenCrumbs : null, llaves: todo && !sinFin ? p.bankKeys : null,
+    jefes: jefes.slice(0, 2).map(b => ({ id: b.id, nombre: nombre(def(b)?.name ?? 'Jefe', true), fases: BOSSES[b.bossType] ? 3 : SUBBOSSES[b.bossType] ? 2 : 1, piezas: (b.bossParts ?? []).filter(q => b.bossPhase >= (q.exposedPhase ?? 0)).map(q => !q.destroyed) })),
+    reloj: jefes.length ? null : reloj(r, c),
+    modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score) } : null,
+    letrero: especial && !(e.touchMode && cerca) ? especial : null,
+    aviso: e.restartHold > 0 ? null : t && !calma ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,
+    pista: e.tutorialHint?.kind ?? null, ayuda: e.tutorialRun && e.map.floorIndex === 0 && !e.touchMode && e.run.time < 60 * 45, reinicia: e.restartHold > 0,
+    cerca, etiquetas, vendedor: c.shopItems && (c.merchantUntil ?? 0) > e.frame && c.merchantLine && !(e.touchMode && cerca) ? c.merchantLine : null,
+    objetos: tab ? [...p.items] : null, plano: mapa ? [...visibleRoomKeys(e)].map(k => { const q = e.map.rooms.get(k)!; return `${k}${q.visited ? 1 : 0}${q.cleared ? 1 : 0}${specialRoomLocked(q) ? 1 : 0}${e.contents.get(k)?.stairs?.unlocked ? 1 : 0}`; }).join() + e.currentKey : '',
+  };
+}
+const CARGAN = new Set(['plasma_baker', 'golden_egg_revolver', 'baguette_sniper']);
+/** Con esto cambia, la pantalla se vuelve a escribir en ese mismo cuadro y no espera su turno. */
+export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}`; };
+export const jugando = (e: GameEngine) => e.state === GameState.PLAYING && !e.swap && !e.activeSwap;
+/** Cuánto lleva el arma: recarga (de 0 a 1), calor o carga. */
+export function llenado(e: GameEngine): number {
+  const p = e.player, w = p.weapons[p.activeWeapon]; if (!w) return 0;
+  if (w.id === 'feather_gun') return Math.min(1, p.heat / 100);
+  if (CARGAN.has(w.id)) return Math.min(1, p.charge / 70);
+  return w.fireRate < 22 ? 1 : Math.max(0, Math.min(1, 1 - p.fireCooldown / w.fireRate)); // las rápidas parpadearían en cada disparo
+}
+/** De 0 a 1: cuánto se recuperó el objeto activo y el esquive. */
+export const recargaActivo = (e: GameEngine) => entre01(1 - e.player.activeItemCooldown / Math.max(1, e.player.activeItemMaxCooldown));
+export const recargaEsquive = (e: GameEngine) => entre01(1 - e.player.dashCooldown / Math.max(1, 45 * getBuild(e.player).dashCooldown));
+const entre01 = (n: number) => Math.max(0, Math.min(1, n));
+/** Dónde está el vendedor, para poner junto lo que dice. */
+export const VENDEDOR = { x: W / 2, y: H * .17 };

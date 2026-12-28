@@ -1,24 +1,23 @@
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   createEngine, updateEngine, saveSettings, recycleNearestEndlessFloorItem, saveHeistCheckpoint,
   handleDash, handleActiveItem, cycleWeapon, selectEventOption,
   CANVAS_WIDTH, CANVAS_HEIGHT, HEIST_INTRO_FRAMES, HEIST_INTRO_SKIP_AFTER, GameState,
   type GameEngine,
 } from './game/engine';
-import { renderWorld, renderUI, TOUCH_HUD } from './game/render';
+import { renderWorld, renderUI } from './game/render';
 import { initAudio, setMusic, playUiSelect, playUiBack } from './game/audio';
-import { inside } from './game/layout';
 import { GamepadInput, type PadAction } from './game/gamepad';
 import { TouchInput } from './game/touchInput';
-import TouchControls from './TouchControls';
+import Girar from './TouchControls';
 import Menus, { ventana } from './menus/Menus';
 import { crearAcciones, type Acciones } from './menus/acciones';
 import { Mando } from './menus/mando';
 import { esOpaca, pantallaDe } from './menus/estado';
-import { tecla } from './menus/nombres';
 import { runSelfChecks, type CheckReport } from './game/selftest';
-import { aMundo, crearCamara, encuadra, medir, origen, seVe, tamanoLienzo } from './partida/camara';
+import { aMundo, crearCamara, encuadra, medir, origen, seVe, tamanoLienzo, type Camara } from './partida/camara';
 import { dibujaEncima } from './partida/encima';
+import Hud, { type Reloj, type Toca } from './partida/Hud';
 
 
 export default function App({ mobile = false }: { mobile?: boolean } = {}) {
@@ -26,11 +25,9 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const uiRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<GameEngine | null>(null);
-  const getEngine = useCallback(() => engineRef.current, []);
-  const [juego, setJuego] = useState<{ e: GameEngine; a: Acciones; mando: Mando } | null>(null);
+  const [juego, setJuego] = useState<{ e: GameEngine; a: Acciones; mando: Mando; cam: Camara; reloj: Reloj; toca: Toca } | null>(null);
   const rafRef = useRef<number>(0);
   const [, force] = useState(0);
-  const [hint, setHint] = useState('');
   const [cursor, setCursor] = useState<'none' | 'default' | 'pointer'>('pointer');
   const [audit,setAudit]=useState<CheckReport|null>(null);
 
@@ -68,7 +65,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     engineRef.current = engine;
     engine.onStateChange = () => {
       force(n => n + 1);
-      setHint(hintFor(engine));
       setCursor(engine.state === GameState.PLAYING ? 'none' : 'pointer');
     };
 
@@ -86,7 +82,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     let resizeRaf=0;
     const scheduleSize=()=>{if(resizeRaf)cancelAnimationFrame(resizeRaf);resizeRaf=requestAnimationFrame(()=>{resizeRaf=0;applySize();});};
     applySize();
-    setHint(hintFor(engine));
     window.addEventListener('resize',scheduleSize,{passive:true});
     window.addEventListener('orientationchange',scheduleSize,{passive:true});
     window.visualViewport?.addEventListener('resize',scheduleSize,{passive:true});
@@ -108,35 +103,29 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     const refrescar=()=>force(n=>n+1);
     const acciones=crearAcciones(engine,{refrescar,pantallaCompleta:()=>toggleFullscreen(engine,()=>{applySize();refrescar();})});
     const mando=new Mando(engine,acciones,refrescar);
-    setJuego({e:engine,a:acciones,mando});
+    const reloj:Reloj=new Set();
+    // Lo que se toca en la pantalla de juego del celular.
+    const toca:Toca=(que,n=0)=>{
+      if(que==='opcion')selectEventOption(engine,n);
+      else if(que==='pantalla')toggleFullscreen(engine,()=>{applySize();refrescar();});
+      else padAction(que);
+    };
+    setJuego({e:engine,a:acciones,mando,cam,reloj,toca});
 
     type KeyboardLockApi={lock?:(keys?:string[])=>Promise<void>;unlock?:()=>void};
     const keyboardApi=()=>((navigator as Navigator & {keyboard?:KeyboardLockApi}).keyboard);
     let fullscreenEscapeArmedUntil=0;
-    let fullscreenHintTimer=0;
     const lockFullscreenEscape=async()=>{
       if(!document.fullscreenElement)return;
       try{await keyboardApi()?.lock?.(['Escape']);}catch{/* Keyboard Lock no disponible o bloqueado */}
     };
-    const clearFullscreenExitArm=()=>{
-      fullscreenEscapeArmedUntil=0;
-      if(fullscreenHintTimer){window.clearTimeout(fullscreenHintTimer);fullscreenHintTimer=0;}
-    };
+    const clearFullscreenExitArm=()=>{fullscreenEscapeArmedUntil=0;};
     const armFullscreenExit=()=>{
       // Reafirmamos Keyboard Lock en cada primer ESC. Chromium puede liberar
       // el lock al cambiar de estado/foco aunque siga dentro de fullscreen.
       void lockFullscreenEscape();
       fullscreenEscapeArmedUntil=performance.now()+2000;
       acciones.avisar('Esc otra vez para salir de pantalla completa.',2000);
-      setHint('Esc otra vez para salir de pantalla completa');
-      if(fullscreenHintTimer)window.clearTimeout(fullscreenHintTimer);
-      fullscreenHintTimer=window.setTimeout(()=>{
-        fullscreenHintTimer=0;
-        if(document.fullscreenElement&&performance.now()>fullscreenEscapeArmedUntil){
-          fullscreenEscapeArmedUntil=0;
-          setHint(hintFor(engine));
-        }
-      },2050);
     };
 
     const onKeyDown = (e: KeyboardEvent,fromGamepad=false) => {
@@ -227,15 +216,8 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(!mobile)ubica(ev);
       if(engine.state===GameState.HEIST_INTRO){saltarEntrada();return;}
       if(engine.state!==GameState.PLAYING||engine.swap||engine.activeSwap)return;
-      if(mobile){
-        // Celular: el HUD se toca directo (pausa, mapa y opciones de eventos). Un toque suelto no dispara.
-        const r=uc.getBoundingClientRect(),x=(ev.clientX-r.left)*CANVAS_WIDTH/r.width,y=(ev.clientY-r.top)*CANVAS_HEIGHT/r.height;
-        if(TOUCH_HUD.pause&&inside(x,y,TOUCH_HUD.pause)){padAction('pause');return;}
-        if(TOUCH_HUD.map&&inside(x,y,TOUCH_HUD.map)){padAction('map');return;}
-        const opt=TOUCH_HUD.event.findIndex(r=>inside(x,y,r));
-        if(opt>=0)selectEventOption(engine,opt);
-        return;
-      }
+      // En celular un toque suelto en la sala no dispara: los botones son de verdad (Hud.tsx).
+      if(mobile)return;
       engine.mouseDown=true;
     };
     const onUp = (ev: MouseEvent) => {
@@ -275,7 +257,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     const sinMovimiento=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
     let lastBrightness=-1;
     let lastContrast=engine.settings.highContrast;
-    let lastDevice=engine.lastInput;
     let ultimaVista='';
 
     const advanceSimulation=()=>{
@@ -296,6 +277,8 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       // En los menús el control mueve la selección. Con dedos se tocan los botones de verdad.
       if(pantallaDe(engine)){if(!mobile)mando.control(action);return;}
       if(engine.state!==GameState.PLAYING)return;
+      // Junto a un evento, LB y RB eligen la opción igual que 1 y 2 en el teclado.
+      if((action==='previousWeapon'||action==='nextWeapon')&&!mobile&&selectEventOption(engine,action==='nextWeapon'?1:0))return;
       if(action==='previousWeapon'||action==='nextWeapon'){cycleWeapon(engine,action==='nextWeapon'?1:-1);return;}
       const liveKeys:Partial<Record<PadAction,string>>={
         map:engine.bindings.map,pause:engine.bindings.pause,dash:engine.bindings.dash,
@@ -329,7 +312,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
 
       if(mobile)touchInput.poll(engine,padAction,(x,y)=>seVe(cam,x,y));
       else if(document.hasFocus())padInput.poll(engine,padAction,ts);
-      if(lastDevice!==engine.lastInput){lastDevice=engine.lastInput;setHint(hintFor(engine));}
       // El motor abre los cambios de arma y el mercado sin avisar de un cambio de estado.
       const vista=`${pantallaDe(engine)}|${engine.endless.marketOpen}|${engine.lastInput}`;
       if(vista!==ultimaVista){ultimaVista=vista;refrescar();}
@@ -366,6 +348,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       c.restore();
       if(ultimoZ!==cam.z){ultimoZ=cam.z;wc.style.width=`${wc.width/2*cam.z}px`;wc.style.height=`${wc.height/2*cam.z}px`;}
       wc.style.transform=`translate(${(o.x-cam.x)*cam.z}px,${(o.y-cam.y)*cam.z}px)`;
+      reloj.forEach(f=>f());
 
       const u = engine.ui;
       if (u) {
@@ -399,7 +382,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       window.removeEventListener('beforeunload',flushHeist);
       document.removeEventListener('visibilitychange',onVisibility);
     };
-  }, [mobile, getEngine]);
+  }, [mobile]);
 
   const toggleFs = () => {
     const eng = engineRef.current;
@@ -415,19 +398,13 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     <div className={`duck-responsive-shell${mobile?' duck-mobile':''} relative w-screen h-screen overflow-hidden text-[#c3cbd9] flex flex-col items-center justify-center select-none`}>
       <div ref={wrapRef} className="duck-responsive-stage relative z-10"
         style={{ cursor }}>
-        <canvas ref={worldRef} aria-hidden="true" className="duck-mundo" />
-        <canvas ref={uiRef} role="application" aria-label="Duck Heist. Usa WASD para moverte, flechas o clic izquierdo para disparar, clic derecho o Shift para esquivar, E para interactuar, M para el mapa y Escape para pausar, reanudar o volver." tabIndex={0} className="absolute"
+        <canvas ref={worldRef} role="application" aria-label="Duck Heist. Usa WASD para moverte, flechas o clic izquierdo para disparar, clic derecho o Shift para esquivar, E para interactuar, M para el mapa y Escape para pausar, reanudar o volver." className="duck-mundo" />
+        <canvas ref={uiRef} aria-hidden="true" className="absolute"
           style={{ imageRendering: 'auto',outline:'none',pointerEvents:'none' }} />
       </div>
-      {mobile&&<TouchControls onFullscreen={toggleFs} getEngine={getEngine} />}
-      {juego&&<Menus {...juego} movil={mobile} />}
-      {!mobile&&<div className="duck-responsive-footer relative z-10 mt-6 flex max-w-[94vw] items-center gap-4 text-[10px] tracking-[0.12em] font-semibold uppercase">
-        <span className="duck-responsive-hint hidden text-[#6a817f] md:block">{hint}</span>
-        <button onClick={toggleFs}
-          className="duck-responsive-fullscreen pointer-events-auto text-[#7c8494] hover:text-[#f4d03f] transition-colors border border-transparent hover:border-[#f4d03f]/40 px-2 py-0.5">
-          Pantalla completa
-        </button>
-      </div>}
+      {juego&&<Hud e={juego.e} cam={juego.cam} reloj={juego.reloj} toca={juego.toca} movil={mobile} />}
+      {juego&&<Menus e={juego.e} a={juego.a} mando={juego.mando} movil={mobile} />}
+      {mobile&&<Girar onFullscreen={toggleFs} />}
       {audit && <details className="fixed bottom-2 left-2 z-50 max-h-[40vh] max-w-[94vw] overflow-auto border border-[#5b7b72] bg-[#0c1b22] p-3 text-xs">
         <summary className="cursor-pointer text-[#e7d196]">Auditoría: {audit.passed} comprobaciones correctas · {audit.failures.length} fallos · {audit.manifest.count} objetos</summary>
         {audit.failures.map(f=><p key={f} className="my-1 text-red-300">{f}</p>)}
@@ -456,13 +433,4 @@ function toggleFullscreen(engine: GameEngine, after: () => void) {
     engine.settings.fullscreen = !document.fullscreenElement;
     saveSettings(engine);
   } catch { /* no soportado */ }
-}
-
-/** Recordatorio de controles debajo de la partida (solo PC, fuera de pantalla completa). */
-function hintFor(engine: GameEngine): string {
-  if(engine.state!==GameState.PLAYING)return '';
-  if(engine.lastInput==='gamepad')return 'Palanca izquierda: moverte · RT: disparar · B: esquivar · A: usar · Y: objeto · View: mapa · Start: pausa';
-  const b=engine.bindings,t=(...k:string[])=>k.map(tecla).join(' ');
-  const flechas=[b.shootUp,b.shootLeft,b.shootDown,b.shootRight].join()==='arrowup,arrowleft,arrowdown,arrowright'?'flechas':t(b.shootUp,b.shootLeft,b.shootDown,b.shootRight);
-  return `${t(b.moveUp,b.moveLeft,b.moveDown,b.moveRight)}: moverte · Ratón o ${flechas}: disparar · ${t(b.dash)}: esquivar · ${t(b.interact)}: usar · ${t(b.map)}: mapa · ${t(b.pause)}: pausa`;
 }

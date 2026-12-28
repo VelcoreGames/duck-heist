@@ -87,11 +87,11 @@ function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): 
   return mal;
 }
 /** Palabras que ya no se usan en los menús (sección 5 del diseño). */
-const RETIRADAS = /\b(runs?|meta|intentos?|sinergias?|contratos?|protocolo|operaci[oó]n|dossier|expediente de|reciclar \(|seeds?|semilla|stats|buffs?|hitbox|legacy|clic izq)\b/i;
+export const RETIRADAS = /\b(runs?|meta|intentos?|sinergias?|contratos?|protocolo|operaci[oó]n|dossier|expediente de|reciclar \(|seeds?|semilla|stats|buffs?|hitbox|legacy|clic izq)\b/i;
 const tono = (c: string) => { const n = (c.match(/[\d.]+/g) ?? []).map(Number); return c.startsWith('color(') ? [n[0] * 255, n[1] * 255, n[2] * 255, n[3] ?? 1] : [n[0], n[1], n[2], n[3] ?? 1]; };
 const luz = (c: number[]) => { const [r, g, b] = c.map(v => { const x = v / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
 /** Textos con contraste menor a 4.5 a 1 sobre su propio fondo. Si detrás solo hay un dibujo, no se puede medir y se salta. */
-function pocoContraste(capa: HTMLElement): string[] {
+export function pocoContraste(capa: HTMLElement): string[] {
   const mal: string[] = [];
   for (const el of capa.querySelectorAll<HTMLElement>('*')) {
     if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()) || !el.getClientRects().length) continue;
