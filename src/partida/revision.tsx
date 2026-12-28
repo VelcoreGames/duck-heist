@@ -33,7 +33,7 @@ const enemigo = (_e: GameEngine, x: number, y: number, jefe = false) => ({ id: M
 const asienta = (c: Camara, e: GameEngine) => { for (let i = 0; i < 240; i++) encuadra(c, e, false); };
 
 export const NOMBRES = () => ESCENAS.map(x => x.nombre);
-export async function revisarPartida(): Promise<Informe> {
+async function revisar(): Promise<Informe> {
   const inf: Informe = { passed: 0, failures: [] };
   const prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => {
     let mal: string[]; try { const r = f(); mal = !r ? [] : Array.isArray(r) ? r : [r]; } catch (x) { mal = [String((x as Error).message)]; }
@@ -237,9 +237,10 @@ async function dedos(inf: Informe) {
   const caja = document.createElement('div'), raiz = createRoot(caja), pedidos: string[] = []; caja.style.cssText = 'position:fixed;left:0;top:0;width:844px;height:390px;z-index:9999'; document.body.append(caja);
   const abre = (nombre: string) => { const e = motor(), cam = crearCamara(), reloj: Reloj = new Set(); prepara(e, cam, ESCENAS.find(x => x.nombre === nombre)!, 844, 390, true); flushSync(() => raiz.render(null)); flushSync(() => raiz.render(<Hud e={e} cam={cam} reloj={reloj} movil medida={{ w: 844, h: 390 }} toca={(q, n) => pedidos.push(q + (n ?? ''))} />)); return e; };
   const dedo = (el: Element, tipo: string, dx = 0, dy = 0) => { const r = el.getBoundingClientRect(); flushSync(() => el.dispatchEvent(new PointerEvent('pointer' + tipo, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', clientX: r.left + r.width / 2 + dx, clientY: r.top + r.height / 2 + dy }))); }, b = (q: string) => caja.querySelector(q)!;
-  const es = (que: string, va: unknown, debe: unknown) => { if (JSON.stringify(va) === JSON.stringify(debe)) inf.passed++; else inf.failures.push(`dedos, ${que}: sale ${JSON.stringify(va)} y debe ser ${JSON.stringify(debe)}`); }, cola = () => touchState.queue.splice(0);
+  const es = (que: string, va: unknown, debe: unknown) => { if (JSON.stringify(va) === JSON.stringify(debe)) inf.passed++; else inf.failures.push(`dedos, ${que}: sale ${JSON.stringify(va)} y debe ser ${JSON.stringify(debe)}`); }, pide: string[] = [], cola = () => pide.splice(0);
+  touchState.queue.push = (...a) => { pide.push(...a); return 0; }; // se anota al salir: en la página de celular, el juego de fondo vacía la fila en cada cuadro
   try {
-    cola(); touchState.pressed.clear(); abre('sin fin entre rondas, con algo que reciclar');
+    touchState.pressed.clear(); abre('sin fin entre rondas, con algo que reciclar');
     for (const [q, accion] of [['.pt-esquivar', 'dash'], ['.pt-cambia', 'nextWeapon'], ['.pt-cuac', 'active']]) { dedo(b(q), 'down'); es(accion, cola(), [accion]); dedo(b(q), 'up'); es(`${accion} al soltar`, [cola(), touchState.pressed.size], [[], 0]); }
     dedo(b('.pt-usar'), 'down'); es('usar espera a que sueltes', cola(), []); dedo(b('.pt-usar'), 'up'); es('usar', cola(), ['interact']);
     dedo(b('.pt-usar'), 'down'); await new Promise(r => setTimeout(r, 520)); dedo(b('.pt-usar'), 'up'); es('sostener usar recicla y nada más', cola(), ['recycle']);
@@ -252,7 +253,7 @@ async function dedos(inf: Informe) {
     dedo(b('.pt-zona'), 'down'); dedo(b('.pt-zona'), 'move', 50, 0); dedo(b('.pt-tiro'), 'down'); flushSync(() => raiz.render(null)); es('si se quita la pantalla se suelta todo', [touchState.move, touchState.fire.down], [{ x: 0, y: 0 }, false]);
     pedidos.length = 0; abre('sala limpia'); dedo(b('.pt-pausa'), 'down'); dedo(b('.pt-mapa'), 'down'); abre('evento'); dedo(caja.querySelectorAll('.pt-opciones button')[1], 'down'); es('pausa, mapa y opción', pedidos.filter(x => x !== 'pantalla'), ['pause', 'map', 'opcion1']);
   } catch (error) { inf.failures.push(`dedos: ${String(error)}`); }
-  finally { Element.prototype.setPointerCapture = captura; raiz.unmount(); caja.remove(); cola(); touchState.pressed.clear(); }
+  finally { Element.prototype.setPointerCapture = captura; raiz.unmount(); caja.remove(); delete (touchState.queue as { push?: unknown }).push; touchState.pressed.clear(); }
 }
 
 type Escena = { nombre: string; pelea?: boolean; pon: (e: GameEngine) => void };
@@ -344,3 +345,7 @@ async function pantalla(inf: Informe) {
     raiz.unmount(); caja.remove();
   }
 }
+
+/** En desarrollo React monta el juego dos veces: las dos comparten una sola corrida, porque los toques de una se mezclarían con los de la otra. */
+let corrida: Promise<Informe> | null = null;
+export const revisarPartida = () => corrida ??= revisar();
