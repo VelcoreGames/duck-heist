@@ -1,4 +1,5 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH, RoomType } from './constants';
+import { NUEVOS, RONDA_NUEVOS } from '../atraco/guardias';
 import { ENEMIES } from './data';
 import { generateRoomLayout, type GameMap, type MapRoom } from './mapgen';
 import type { DifficultyMode, EndlessRoundKind, EndlessSpecial, EndlessBossMutation } from './types';
@@ -119,15 +120,17 @@ export interface EndlessComposition {
   enemies:string[];
 }
 
-function endlessRolePool(maxFloor:number,role:'assault'|'ranged'|'tank'|'support'|'fast') {
+/** Quién puede salir en el sin fin. Los gemelos láser van siempre en pareja, así que entran aparte. */
+const sale=(e:(typeof ENEMIES)[string],maxFloor:number,round:number)=>e.damage>0&&(NUEVOS.includes(e.id)?round>=RONDA_NUEVOS&&e.id!=='gemelo_laser':e.minFloor<=maxFloor);
+function endlessRolePool(maxFloor:number,round:number,role:'assault'|'ranged'|'tank'|'support'|'fast') {
   const behaviors:Record<typeof role,string[]>={
-    assault:['chaser','chaser_shooter','shotgunner','baton','k9'],
-    ranged:['shooter','sniper','shotgunner','drone','grenadier','turret','atm'],
-    tank:['shielded','atm','captain'],
+    assault:['chaser','chaser_shooter','shotgunner','baton','k9','real'],
+    ranged:['shooter','sniper','shotgunner','drone','grenadier','turret','atm','cisne'],
+    tank:['shielded','atm','captain','caja'],
     support:['medic','captain'],
     fast:['swarmer','roller','k9','baton'],
   };
-  return Object.values(ENEMIES).filter(e=>e.minFloor<=maxFloor&&e.damage>0&&behaviors[role].includes(e.behavior));
+  return Object.values(ENEMIES).filter(e=>sale(e,maxFloor,round)&&behaviors[role].includes(e.behavior));
 }
 
 function pickAffordable(pool:ReturnType<typeof endlessRolePool>,budget:number) {
@@ -140,8 +143,8 @@ export function endlessComposition(round:number,special:EndlessSpecial|null,diff
   const scale=endlessScale(round,difficulty);
   const alert=Math.floor((Math.max(1,round)-1)/10);
   const maxFloor=Math.min(5,Math.floor(alert*.9)+Math.floor((round%10)/4));
-  const all=Object.values(ENEMIES).filter(e=>e.minFloor<=maxFloor&&e.damage>0);
-  const role=(r:'assault'|'ranged'|'tank'|'support'|'fast')=>endlessRolePool(maxFloor,r);
+  const all=Object.values(ENEMIES).filter(e=>sale(e,maxFloor,round));
+  const role=(r:'assault'|'ranged'|'tank'|'support'|'fast')=>endlessRolePool(maxFloor,round,r);
   let label='ASALTO MIXTO';
   let opening:('assault'|'ranged'|'tank'|'support'|'fast')[]=['assault','ranged'];
   if(special==='horde'){label='HORDA DE CHOQUE';opening=['fast','assault','fast','assault'];}
@@ -178,6 +181,7 @@ export function endlessComposition(round:number,special:EndlessSpecial|null,diff
     if(!pick)break;
     enemies.push(pick.id);budget-=Math.max(1,pick.threat);
   }
+  if(round>=RONDA_NUEVOS&&round%5===3&&enemies.length>=4) enemies.splice(-2,2,'gemelo_laser','gemelo_laser');
   return {label,enemies};
 }
 

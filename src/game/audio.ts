@@ -733,6 +733,12 @@ export function playHit(){
   filteredNoise(.040,.026,{type:'bandpass',freq:1150,q:.9});
   tone(145,.055,.018,{type:'sine',to:82,attack:.003,cutoff:520});
 }
+/** Una bala contra algo de metal: rebota. */
+export function playMetal(){
+  if(!allow('metal',60))return;
+  tone(1850,.07,.020,{type:'triangle',to:1420,attack:.001,cutoff:4200});
+  tone(2760,.05,.010,{type:'sine',to:2300,attack:.001,cutoff:5200});
+}
 export function playPickup(){
   filteredNoise(.025,.007,{type:'highpass',freq:3400,q:.5});
   tone(620,.10,.026,{type:'sine',to:980,attack:.004,cutoff:2600});

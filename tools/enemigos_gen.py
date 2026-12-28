@@ -313,8 +313,71 @@ def atm(step):
     s.outline()
     return s, [(12, 11 + bob), (18, 11 + bob)]
 
+
+# ---------------------------------------------------------------- pisos 5 y 6 (boceto)
+BLACK = R('#6a6486', '#3c3654', '#2a2540', '#1c1830')
+SCARLET = R('#ff9aa6', '#e8455a', '#b42f4d', '#7d2340')
+PURPLE = R('#d9b8f5', '#a56bd6', '#7a45ad', '#56307f')
+def bearskin():
+    def f(s, hx, hy, k):
+        s.ell(hx - .2, hy - 6.4 * k, 6.7 * k, 7.6, BLACK, 'hat', clip=lambda x, y: y <= hy - 2.2 * k)
+        s.box(round(hx - 5.6 * k), round(hy - 2.6 * k), round(11 * k), 1, GOLD, 'hat', 0)
+        s.rows(round(hx - 1), round(hy - 7 * k), ['.g.', 'gGg', '.g.'], {'g': GOLD[1], 'G': GOLD[0]})
+    return f
+def sash(s, hx, hy, bx, by, k, step):
+    for i in range(-4, 5):
+        for w in (0, 1):
+            x, y = round(bx + i), round(by + i * .7) + w
+            if s.ok(x, y) and s.px[y][x] is not None: s.put(x, y, GOLD[1] if w == 0 else GOLD[2])
+def halberd(s, bx, by, k, step):
+    x = round(bx + 8.4 * k); y0 = round(by) - 13
+    for j in range(19): s.put(x, y0 + 3 + j, BROWN[1] if j % 5 else BROWN[2])
+    s.rows(x - 3, y0 - 3, ['...g..', '..ggg.', '.gGgg.', 'gGGgg.', 'gGGggg', 'gGGgg.', '.gGg..', '..gg..'], {'g': GOLD[1], 'G': GOLD[0]})
+    s.ell(x - .2, by + 1.2, 1.6, 1.5, WHITE, 'hand')
+def swan(step):
+    s = Spr(); lift = [(-1, 0), (0, 0), (0, -1), (0, 0)][step]; bob = [0, -1, 0, -1][step]
+    feet(s, [(13, GROUND - .6 + lift[0]), (18, GROUND - .6 + lift[1])], BLACK)
+    s.rows(4, 17 + bob, ['w..', 'ww.', 'www', '.ww'], {'w': WHITE[1]}); s.ell(14, 24 + bob, 9, 6, WHITE, 'body')
+    s.ell(11.5, 21.4 + bob - (step % 2), 6.6, 4.4, WHITE, 'wing', bias=.25)
+    for i, (x, y, r) in enumerate(((20, 21, 3.6), (22, 18, 3.2), (22.4, 15, 3), (21.6, 12, 3))): s.ell(x, y + bob, r, r + .5, WHITE, 'neck')
+    s.ell(21.2, 8.6 + bob, 4.6, 4.2, WHITE, 'head')
+    s.box(18, 3 + bob, 7, 2, GOLD, 'hat', 0); s.rows(18, 1 + bob, ['g..g..g', 'gg.g.gg'], {'g': GOLD[1]}); s.put(21, 3 + bob, RED[1])
+    s.rows(18, 19 + bob, ['ppppp', '.ppp.', '..g..'], {'p': PURPLE[1], 'g': GOLD[1]})
+    s.contact('head', 'neck', WHITE[2]); s.contact('wing', 'body', WHITE[2]); s.outline()
+    s.rows(24, 8 + bob, ['kk..', 'kbbb', '.BBb'], {'k': BLACK[2], 'b': BEAK[1], 'B': BEAK[2]})
+    return s, [(19, 7 + bob), (23, 7 + bob)]
+def safe(step, open_=False):
+    s = Spr(); lift = [(-1, 0), (0, 0), (0, -1), (0, 0)][step]; bob = [0, -1, 0, -1][step]
+    feet(s, [(11, GROUND - .6 + lift[0]), (21, GROUND - .6 + lift[1])], BLACK)
+    s.box(4, 6 + bob, 24, 23, STEEL, 'body', 1); s.box(6, 8 + bob, 20, 19, RIOT, 'marco', 1)
+    for x, y in ((5, 7), (26, 7), (5, 27), (26, 27)): s.put(x, y + bob, STEEL[0])
+    if open_:
+        s.box(8, 10 + bob, 17, 15, BLACK, 'hueco', 0); s.box(9, 19 + bob, 15, 6, GOLD, 'oro', 1)
+        for x in (10, 13, 17, 20): s.box(x, 17 + bob + (x % 2), 4, 3, GOLD, 'oro', 1)
+        s.box(24, 7 + bob, 5, 21, STEEL, 'puerta', 1)
+    else:
+        s.box(7, 9 + bob, 18, 17, STEEL, 'puerta', 1); s.ell(16, 17.5 + bob, 6.2, 6.2, RIOT, 'aro'); s.ell(16, 17.5 + bob, 4.6, 4.6, GOLD, 'volante')
+        for a in range(4):
+            dx, dy = [(0, -1), (1, 0), (0, 1), (-1, 0)][a]
+            for r in (2, 3, 4): s.put(15 + dx * r + (step % 2) * dy, 17 + dy * r + bob, DARK[2])
+        s.box(24, 12 + bob, 2, 3, DARK, 'bisagra', 0); s.box(24, 21 + bob, 2, 3, DARK, 'bisagra', 0)
+    s.outline()
+    return s, ([(11, 12 + bob), (18, 12 + bob)] if open_ else [(11, 11 + bob), (19, 11 + bob)])
+def gemelo(step):
+    s = Spr(); cy = 17 + [0, -1, 0, 1][step]
+    s.box(10, cy - 11, 12, 3, GOLD, 'tapa', 1); s.ell(16, cy, 7.4, 8.4, STEEL, 'body'); s.box(9, cy + 5, 14, 3, GOLD, 'base', 1)
+    s.ell(16, cy - 1, 5, 5, BLACK, 'aro'); s.ell(16, cy - 1, 3.2, 3.2, SCARLET, 'lente'); s.put(15, cy - 3, '#ffffff')
+    s.rows(13, cy + 9, ['f.f.f', '.f.f.'], {'f': SKY[1 + step % 2]}); s.outline()
+    return s, [(14, cy), (17, cy)]
+
 # ---------------------------------------------------------------- catálogo
 def make(id_, step):
+    if id_ == 'guardia_real':
+        return bird(step, .94, WHITE, SCARLET, beak='goose', neck=0, hat=bearskin(), extra=sash, prop=halberd)
+    if id_ == 'cisne_gala': return swan(step)
+    if id_ == 'caja_fuerte': return safe(step)
+    if id_ == 'caja_abierta': return safe(step, True)
+    if id_ == 'gemelo_laser': return gemelo(step)
     if id_ == 'policia_pato':
         return bird(step, 1.0, WHITE, NAVY, hat=cap(), extra=suit_badge, prop=gun('pistol'))
     if id_ == 'policia_rapido':
@@ -360,17 +423,18 @@ def make(id_, step):
 
 STYLE = {  # cómo se dibujan los ojos en el juego
     'shop_pigeon': 'friendly', 'toaster_turret': 'led', 'dron_policial': 'led', 'security_camera': 'none',
-    'camara_movil': 'none', 'torreta_banco': 'led', 'robot_cajero': 'led', 'policia_escopeta': 'shades',
+    'camara_movil': 'none', 'torreta_banco': 'led', 'robot_cajero': 'led', 'policia_escopeta': 'shades', 'gemelo_laser': 'none',
 }
 IDS = ['policia_pato', 'policia_rapido', 'policia_escopeta', 'policia_antidisturbios', 'security_pigeon',
        'guard_goose', 'banker_chicken', 'policia_francotirador', 'policia_medico', 'policia_capitan',
        'ganso_k9', 'policia_granadero', 'policia_porra', 'shop_pigeon', 'rolling_bagel', 'evil_croissant',
-       'toaster_turret', 'dron_policial', 'security_camera', 'camara_movil', 'torreta_banco', 'robot_cajero']
-CHARS = ''.join(chr(c) for c in range(35, 127) if chr(c) not in '\\.')
+       'toaster_turret', 'dron_policial', 'security_camera', 'camara_movil', 'torreta_banco', 'robot_cajero',
+       'guardia_real', 'cisne_gala', 'caja_fuerte', 'caja_abierta', 'gemelo_laser']
+CHARS = ''.join(chr(c) for c in range(35, 127) if chr(c) not in '\\.') + ''.join(chr(c) for c in range(0x3b1, 0x3f0))
 
 def main():
     palette = []; data = {}
-    prev = Image.new('RGBA', (8 * (N * 8 + 12), 3 * (N * 4 + 14)), (43, 58, 63, 255))
+    prev = Image.new('RGBA', (8 * (N * 8 + 12), 4 * (N * 4 + 14)), (43, 58, 63, 255))
     for n, id_ in enumerate(IDS):
         frames = []; eyes = []
         for step in range(4):

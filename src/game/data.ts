@@ -288,7 +288,8 @@ export const ACTIVE_ITEMS: Record<string, ItemDef> = {
 export type EnemyBehavior =
   | 'chaser' | 'shooter' | 'turret' | 'roller' | 'chaser_shooter'
   | 'shielded' | 'shotgunner' | 'swarmer' | 'drone' | 'sniper' | 'medic' | 'captain' | 'k9' | 'camera'
-  | 'grenadier' | 'baton' | 'atm' | 'mobileCam';
+  | 'grenadier' | 'baton' | 'atm' | 'mobileCam'
+  | 'caja' | 'gemelo' | 'real' | 'cisne';
 
 export interface EnemyDef {
   id: string;
@@ -369,7 +370,7 @@ export const ENEMIES: Record<string, EnemyDef> = {
   },
   policia_granadero: {
     id: 'policia_granadero', name: 'POLICÍA GRANADERO',
-    hp: 32, speed: .85, damage: 1, behavior: 'grenadier', fireRate: 150,
+    hp: 32, speed: .85, damage: 1, behavior: 'grenadier', fireRate: 105,
     projectileType: 'dough_ball', size: 18, score: 22, minFloor: 2, threat: 3,
   },
   policia_porra: {
@@ -392,6 +393,27 @@ export const ENEMIES: Record<string, EnemyDef> = {
     hp: 20, speed: .9, damage: 0, behavior: 'mobileCam', fireRate: 0,
     projectileType: '', size: 16, score: 12, minFloor: 1, threat: 2,
   },
+  // Los cuatro de los pisos hondos: qué hacen está en src/atraco/guardias.ts.
+  caja_fuerte: {
+    id: 'caja_fuerte', name: 'CAJA FUERTE ANDANTE',
+    hp: 80, speed: .5, damage: 1, behavior: 'caja', fireRate: 0,
+    projectileType: 'coin_proj', size: 22, score: 32, minFloor: 4, threat: 3,
+  },
+  gemelo_laser: {
+    id: 'gemelo_laser', name: 'GEMELO LÁSER',
+    hp: 34, speed: 1, damage: 1, behavior: 'gemelo', fireRate: 0,
+    projectileType: '', size: 18, score: 16, flying: true, minFloor: 4, threat: 2,
+  },
+  guardia_real: {
+    id: 'guardia_real', name: 'GUARDIA REAL',
+    hp: 60, speed: 1.05, damage: 1, behavior: 'real', fireRate: 0,
+    projectileType: '', size: 20, score: 32, minFloor: 5, threat: 3,
+  },
+  cisne_gala: {
+    id: 'cisne_gala', name: 'CISNE DE GALA',
+    hp: 32, speed: 2, damage: 1, behavior: 'cisne', fireRate: 0,
+    projectileType: 'pluma_cisne', size: 20, score: 30, flying: true, minFloor: 5, threat: 3,
+  },
 };
 
 /** Qué puede volverse élite (y qué cambia al serlo) */
@@ -407,32 +429,10 @@ export const ELITE_OK: Record<string, string> = {
   robot_cajero: 'Lanza más monedas',
   policia_francotirador: 'La mira se traba más rápido',
   policia_medico: 'Cura con un escudo breve',
+  caja_fuerte: 'Escupe más monedas',
+  guardia_real: 'Se levanta antes de su embestida',
+  cisne_gala: 'Suelta siete plumas',
 };
-
-export interface Encounter { enemies: string[]; minFloor: number; }
-
-export const ENCOUNTERS: Encounter[] = [
-  {enemies:['policia_francotirador','policia_pato','policia_rapido'],minFloor:2},
-  {enemies:['policia_medico','policia_pato','guard_goose'],minFloor:2},
-  {enemies:['ganso_k9','policia_escopeta','policia_pato'],minFloor:2},
-  {enemies:['policia_capitan','policia_pato','policia_rapido'],minFloor:3},
-  { enemies: ['policia_pato', 'policia_pato', 'policia_pato'], minFloor: 0 },
-  { enemies: ['policia_pato', 'policia_pato', 'policia_escopeta'], minFloor: 0 },
-  { enemies: ['policia_rapido', 'policia_rapido', 'policia_rapido', 'policia_pato'], minFloor: 0 },
-  { enemies: ['security_pigeon', 'security_pigeon', 'policia_pato'], minFloor: 0 },
-  { enemies: ['guard_goose', 'policia_rapido', 'policia_rapido'], minFloor: 0 },
-  { enemies: ['rolling_bagel', 'rolling_bagel', 'policia_pato'], minFloor: 0 },
-  { enemies: ['policia_antidisturbios', 'policia_rapido', 'policia_rapido'], minFloor: 1 },
-  { enemies: ['dron_policial', 'dron_policial', 'policia_pato', 'policia_pato'], minFloor: 1 },
-  { enemies: ['policia_escopeta', 'policia_escopeta', 'toaster_turret'], minFloor: 1 },
-  { enemies: ['policia_antidisturbios', 'policia_escopeta', 'policia_pato'], minFloor: 1 },
-  { enemies: ['dron_policial', 'policia_antidisturbios', 'policia_rapido'], minFloor: 2 },
-  { enemies: ['banker_chicken', 'policia_escopeta', 'dron_policial', 'policia_pato'], minFloor: 2 },
-  { enemies: ['policia_antidisturbios', 'policia_antidisturbios', 'dron_policial'], minFloor: 2 },
-  { enemies: ['evil_croissant', 'evil_croissant', 'policia_rapido', 'policia_pato'], minFloor: 2 },
-  { enemies: ['dron_policial', 'dron_policial', 'policia_escopeta', 'policia_antidisturbios'], minFloor: 3 },
-  { enemies: ['policia_antidisturbios', 'policia_escopeta', 'policia_escopeta', 'policia_rapido'], minFloor: 3 },
-];
 
 export interface DuckCharacter {
   id: string; name: string; description: string;

@@ -18,6 +18,7 @@ import { drawKawaiiEnemy } from './kawaiiEnemies';
 import { drawKawaiiDoor } from './kawaiiRoom';
 import { pintaBala } from './balas';
 import { pintaDudas, pintaLlamada, pintaPuerta, pintaSoborno } from '../atraco/pintaAlerta';
+import { apagado, facha, pintaFrente, pintaMarca, pintaRayos } from '../atraco/pintaGuardias';
 import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
 import { disco } from './sala/pincel';
@@ -674,7 +675,8 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     ctx.globalAlpha=1;
   }
   if(content.refuerzos&&!content.refuerzos.hechos&&content.refuerzos.puerta)pintaPuerta(ctx,content.refuerzos.puerta,f,engine.settings.reduceMotion);
-  for (const e of content.enemies) if(!presenta||e.isBoss) drawEnemy(ctx, e, f, engine);
+  if(!presenta) { for(const e of content.enemies)pintaMarca(ctx,e,f);pintaRayos(ctx,content,f,engine.settings.reduceMotion); }
+  for (const e of content.enemies) if(!presenta||e.isBoss) { drawEnemy(ctx, e, f, engine); pintaFrente(ctx,e,f); }
   for (const e of content.enemies) if(e.radio)pintaLlamada(ctx,e,fa);else if((content.seDanCuenta??0)>0&&!e.spawnAnim&&e.behavior!=='camera'&&e.behavior!=='turret')pintaDudas(ctx,e,content.seDanCuenta!);
   for(const d of engine.deathEchoes) {
     const floorDeath=d.enemy.isBoss&&!!BOSSES[d.enemy.bossType],subDeath=d.enemy.isBoss&&!!SUBBOSSES[d.enemy.bossType];
@@ -765,7 +767,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     ctx.save();
     ctx.translate(p.x,p.y);
     const speed=Math.hypot(p.vx,p.vy)||1,dx=p.vx/speed,dy=p.vy/speed;
-    const pan=esPan(p.type),directional=p.type==='enemy_bullet'||p.type==='pistol'||p.type==='buckshot'||p.type==='drone_shot';
+    const pan=esPan(p.type),directional=p.type==='enemy_bullet'||p.type==='pistol'||p.type==='buckshot'||p.type==='drone_shot'||p.type==='pluma_cisne';
     if(directional)ctx.rotate(Math.atan2(p.vy,p.vx));
     const projectileVisualScale=p.friendly?projectileVisualBase:Math.min(1.55,projectileVisualBase*1.08);
     ctx.scale(projectileVisualScale,projectileVisualScale);
@@ -1690,7 +1692,8 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
     // Sprites a tamaño nativo: escala 1 para que el píxel coincida con el escenario.
     const tacticalScale=ENEMY_ART_SCALE;
     ctx.save();ctx.translate(cx+p.dx,cy+p.dy);ctx.rotate(p.rot);ctx.scale(p.sx*tacticalScale,p.sy*tacticalScale);ctx.translate(-cx,-cy);
-    if(!drawKawaiiEnemy(ctx,e.type,e.x,e.y,e.size,f,hurt,dirX,{moving:Math.hypot(e.vx,e.vy)>.12,telegraph:e.telegraph,seed:e.id}))
+    const va=facha(e,dirX);if(apagado(getContentOf(engine),e))ctx.globalAlpha*=.45;
+    if(!drawKawaiiEnemy(ctx,va.tipo,e.x,e.y,e.size,f,hurt,va.mira,{moving:Math.hypot(e.vx,e.vy)>.12,telegraph:e.telegraph,seed:e.id}))
       drawTacticalEnemy(ctx,e.type,e.x,e.y,f,hurt,e.moveAngle,e.telegraph);
     ctx.restore();
     drawEnemyRoleAccent(ctx,e,f);
@@ -1758,7 +1761,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
   if (e.telegraph > 0.05) {
     const t = e.telegraph;
     const cx = e.x + e.size / 2, cy = e.y + e.size / 2;
-    const ang=e.behavior==='shielded'?e.shieldAngle:e.behavior==='sniper'||e.behavior==='k9'?e.moveAngle:Math.atan2(engine.player.y + 8 - cy, engine.player.x + 7 - cx);
+    const ang=e.behavior==='shielded'||e.behavior==='real'?e.shieldAngle:e.blanco&&e.behavior==='grenadier'?Math.atan2(e.blanco.y-cy,e.blanco.x-cx):e.behavior==='sniper'||e.behavior==='k9'?e.moveAngle:Math.atan2(engine.player.y + 8 - cy, engine.player.x + 7 - cx);
     ctx.save();
     // línea de puntería
     ctx.globalAlpha = 0.18 + t * 0.42;
@@ -1767,7 +1770,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(ang) * (e.size * 0.5), cy + Math.sin(ang) * (e.size * 0.5));
-    const reach=e.behavior==='sniper'?440:e.behavior==='k9'?135:e.behavior==='shielded'?90:e.behavior==='shotgunner'?150:110;
+    const reach=e.behavior==='sniper'?440:e.behavior==='k9'?135:e.behavior==='shielded'||e.behavior==='real'?90:e.behavior==='shotgunner'?150:110;
     ctx.lineTo(cx+Math.cos(ang)*reach*(e.behavior==='sniper'?1:t),cy+Math.sin(ang)*reach*(e.behavior==='sniper'?1:t));
     ctx.stroke();
     ctx.setLineDash([]);

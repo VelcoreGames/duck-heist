@@ -169,17 +169,17 @@ Cada piso tiene su gente. Las listas de pelea se rehacen por piso, con el mismo 
 | 2. Oficinas | Antidisturbios, dron, francotirador | Vuelve la **cámara móvil** |
 | 3. Bodega | Ganso guardia, rosquilla rodante, K9, policía escopeta | — |
 | 4. Panadería | Cuernito malvado, torreta tostadora, médico | Vuelve el **policía granadero** |
-| 5. Bóveda | Los de arriba, menos | **Caja fuerte andante** y **gemelos láser**; vuelven el **robot cajero** y la **torreta del banco** |
+| 5. Bóveda | Acompañan los de arriba | **Caja fuerte andante** y **gemelos láser**; vuelven el **robot cajero** y la **torreta del banco** |
 | 6. Pan Dorado | Capitán, gallina banquera | **Guardia real** y **cisne de gala** |
 
 Desde el piso 2 puede salir alguno de los anteriores, pero al menos la mitad de cada pelea es de su piso.
 
-- **Caja fuerte andante.** Cerrada, las balas rebotan con chispas y sonido de metal. Cada tres segundos se abre para escupir monedas; abierta recibe el doble. Se le ve el oro adentro: ahí es cuando hay que darle. Explosiones y fuego le hacen algo aunque esté cerrada.
+- **Caja fuerte andante.** Cerrada, las balas rebotan con chispas y sonido de metal. Cada tres segundos se abre para escupir monedas; abierta recibe el doble. Se le ve el oro adentro: ahí es cuando hay que darle. Las explosiones le hacen la mitad aunque esté cerrada.
 - **Gemelos láser.** Dos aparatos unidos por un rayo que cruza la sala despacio. El rayo avisa medio segundo antes de prenderse. Si tumbas a uno, el otro se apaga.
 - **Guardia real.** Camina de frente y su alabarda desvía lo que le llega por delante. Hay que darle por los lados o por atrás: esquivar a través de él, rebotar o el búmeran de regreso.
 - **Cisne de gala.** No persigue: cruza la sala en curvas y al girar suelta un abanico de cinco plumas. Tiene poca vida, es difícil de atinar.
 
-Los cuatro entran a la Colección. Ninguno necesita un arma en especial: con la Pistola Cuac se les gana a todos.
+Los cuatro entran a la Colección y al Atraco sin fin desde la ronda 12. Ninguno necesita un arma en especial: con la Pistola Cuac se les gana a todos.
 
 ## 9. La ropa
 

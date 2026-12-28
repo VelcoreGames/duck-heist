@@ -26,6 +26,10 @@ const enemyInfo: Record<string,string> = {
   baton:'Se acerca por un costado y carga. Queda vulnerable al fallar.',
   atm:'Lento. Dispara monedas. Al caer suelta migajas extra.',
   mobileCam:'Recorre las paredes. Si te ve un rato, llama refuerzos.',
+  caja:'Cerrada rebota las balas. Dale cuando se abre a escupir monedas: recibe el doble.',
+  gemelo:'Van en pareja y los une un rayo. Si tumbas a uno, el otro se apaga.',
+  real:'Su alabarda desvía lo que le llega de frente. Dale por los lados, por detrás o cuando la baja.',
+  cisne:'Cruza la sala en curvas y al girar suelta cinco plumas. Aguanta poco, pero cuesta atinarle.',
 };
 export const CATALOG: CatalogEntry[] = [
   ...Object.values({...ITEMS,...ACTIVE_ITEMS}).map(i=>({

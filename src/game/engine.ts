@@ -7,7 +7,7 @@ import {
   PLAYER_HIT_RADIUS,
 } from './constants';
 import {
-  WEAPONS, ITEMS, ACTIVE_ITEMS, ENEMIES, ENCOUNTERS, BOSSES, SUBBOSSES, MINIBOSSES,
+  WEAPONS, ITEMS, ACTIVE_ITEMS, ENEMIES, BOSSES, SUBBOSSES, MINIBOSSES,
   FLOOR_BOSS_POOL, FLOOR_SUBBOSS_POOL, FLOOR_MINIBOSS_POOL,
   META_UPGRADES, ELITE_OK, TOTAL_FLOORS, SKINS, SYNERGIES,
   type WeaponDef, type EnemyDef, type BossDef,
@@ -35,6 +35,7 @@ import { throwBreadGrenade, updateGrenades } from './grenades';
 import { combo } from '../atraco/combos';
 import { avienta, busca, calienta, desliza, frena, fuerzaDe, gatillo, resbala, rompe, sueltaArma, visteBala } from '../atraco/armas';
 import { ALCANCE_SOBORNO, aceptaSoborno, alEntrar, bajaAlerta, mueveAlerta, pasoAlerta, ruido, sirenasDe, sobornar, suerteDeCofre, suerteDeMigajas, subeAlerta, vienenRefuerzos } from '../atraco/alerta';
+import { armaPelea, frenaBala, fuerza, NUEVOS, piensaGuardia, RONDA_NUEVOS, sumaUno } from '../atraco/guardias';
 import { pasoRadio } from '../atraco/radio';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
@@ -43,7 +44,7 @@ import type {
   GameEngine, Enemy, RoomContent, Projectile, DuckDir, EventKind, Pedestal, DifficultyMode, EndlessState, EndlessRewardOption, EndlessHazardKind, BossPartState,
 } from './types';
 import {
-  playShoot, playHit, playPickup, playHurt, playExplosion, playDash,
+  playShoot, playHit, playMetal, playPickup, playHurt, playExplosion, playDash,
   playDoorLock, playDoorUnlock, playUiMove, playUiSelect, playUiBack,
   playEquip, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
@@ -58,7 +59,7 @@ import {
 const random=gameRandom;
 const rng = (min: number, max: number) => random() * (max - min) + min;
 const rngInt = (min: number, max: number) => Math.floor(random() * (max - min + 1)) + min;
-const pick = <T,>(a: T[]): T => a[Math.floor(random() * a.length)];
+const pick = <T,>(a: readonly T[]): T => a[Math.floor(random() * a.length)];
 const dist = (x1: number, y1: number, x2: number, y2: number) => Math.hypot(x2 - x1, y2 - y1);
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -356,17 +357,12 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
   switch (room.type) {
     case RoomType.COMBAT:
     case RoomType.CHALLENGE: {
-      const pool = ENCOUNTERS.filter(e => e.minFloor <= engine.map.floorIndex);
-      let list = [...pick(pool).enemies];
-      if (room.type === RoomType.CHALLENGE) list = [...list, ...pick(pool).enemies].slice(0, 9);
       // más enemigos cuanto más profundo
       // En lo hondo del banco los que faltan los pone la alerta: src/atraco/alerta.ts.
-      const extra = Math.floor((sc.count - 1) * 2.2) - Math.max(0, engine.map.floorIndex - 3);
-      // Dos médicos se curan entre ellos y la pelea no acaba nunca: los que se suman son de los otros.
-      const suma=()=>pick(list.filter(t=>t!=='policia_medico'));
-      for (let i = 0; i < extra && list.length < 9; i++) list.push(suma());
+      const piso = clamp(engine.map.floorIndex, 0, 5), extra = Math.floor((sc.count - 1) * 2.2) - Math.max(0, piso - 3);
+      const list = armaPelea(piso, extra, room.type === RoomType.CHALLENGE, pick);
       if((b.extraEnemy || room.modifier==='alarm')&&list.length<10) list.push('policia_pato');
-      if(sirenasDe(engine)>=2&&list.length<10) list.push(suma());
+      if(sirenasDe(engine)>=2&&list.length<10) list.push(sumaUno(piso,list,pick));
       if(room.modifier==='cameras') {list.push('security_camera');content.securityTimer=540;}
       for (const t of list) {
         const spot = spots.pop();
@@ -1838,7 +1834,7 @@ function updateEndlessDirector(engine:GameEngine,room:MapRoom,content:RoomConten
     }
     if(e.pressure>=100) {
       e.pressure=Math.min(77,62+endlessOverdrive(e.round)*3);playDanger('camera');engine.toast='PRESIÓN 100% · REFUERZOS';engine.toastTimer=70;
-      const pool=Object.values(ENEMIES).filter(x=>x.minFloor<=Math.min(5,e.alert)&&x.damage>0);
+      const pool=Object.values(ENEMIES).filter(x=>x.minFloor<=Math.min(5,e.alert)&&x.damage>0&&x.id!=='gemelo_laser'&&(e.round>=RONDA_NUEVOS||!NUEVOS.includes(x.id)));
       const def=pool[Math.floor(random()*pool.length)];
       const spot=freeTiles(room.layout,2).find(s=>dist(s.x*TILE_SIZE,s.y*TILE_SIZE,engine.player.x,engine.player.y)>120);
       if(def&&spot) content.enemies.push(makeEnemy(def.id,endlessDiffScale(engine),spot.x,spot.y,!!ELITE_OK[def.id]&&random()<.65));
@@ -3436,11 +3432,13 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
     const tx = Math.floor(p.x / TILE_SIZE), ty = Math.floor(p.y / TILE_SIZE);
     const outside = tx < 0 || ty < 0 || tx >= ROOM_WIDTH || ty >= ROOM_HEIGHT;
     const tile = outside ? TILE_WALL : room.layout[ty][tx];
-    const obstacleHit=!outside&&tile>=OBSTACLE_BASE&&pointInRect(
+    // Las plumas del cisne caen desde arriba: pasan sobre los muebles, no sobre las paredes.
+    const vuela=p.type==='pluma_cisne';
+    const obstacleHit=!outside&&!vuela&&tile>=OBSTACLE_BASE&&pointInRect(
       p.x,p.y,obstacleProjectileHitbox(tile-OBSTACLE_BASE,tx*TILE_SIZE,ty*TILE_SIZE)
     );
     // De regreso, el búmeran pasa por encima de todo hasta llegar a tus manos.
-    const solid = !(p.boomerang&&p.boomerangPhase===1)&&(outside || obstacleHit || pointBlocked(room,p.x,p.y,false));
+    const solid = !(p.boomerang&&p.boomerangPhase===1)&&(outside || obstacleHit || pointBlocked(room,p.x,p.y,vuela));
     if (solid) {
       if(obstacleHit){
         if(p.explode>0){
@@ -3513,6 +3511,18 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         const bodyHit=(dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)<=1;
         if (!bodyHit&&!bossPart) continue;
         if(p.explode>0) {explode(engine,p,content);engine.projectiles.splice(i,1);removed=true;break;}
+        // La caja cerrada y la alabarda del guardia real: src/atraco/guardias.ts.
+        const freno=frenaBala(e,p);
+        if(freno) {
+          spawn(engine,p.x,p.y,'spark',6,e.behavior==='caja'?'#dfe8f5':'#ffd66b');playMetal();
+          if(p.sourceWeapon==='golden_egg_revolver') {
+            const amount=Math.max(1,Math.round(p.damage*.35));
+            trackWeaponDamage(engine,p.sourceWeapon,Math.min(e.hp,amount),amount>=e.hp);damageEnemy(engine,e,amount,false,content);
+          }
+          p.hitEnemies.add(e.id);
+          if(freno==='para'&&!p.piercing&&!p.boomerang) {engine.projectiles.splice(i,1);removed=true;}
+          break;
+        }
 
         if ((e.behavior === 'shielded' || (e.bossType === 'ganso_antidisturbios'&&bossPartAlive(e,'riot_shield'))) && e.recover <= 0 && bossPart?.kind!=='shield') {
           const il = Math.hypot(p.vx, p.vy) || 1;
@@ -3545,7 +3555,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         if (random() < critChance) { dmg *= 2; crit = true; }
         if(crit && build.sneeze) {e.stunned=Math.max(e.stunned ?? 0,build.sneeze);e.fireCooldown=Math.max(45,e.fireCooldown);e.windup=0;e.chargeTimer=0;e.recover=40;}
 
-        const final = Math.max(1, Math.floor(dmg));
+        const final = Math.max(1, Math.floor(dmg*fuerza(e)));
         if(bossPart){
           trackWeaponDamage(engine,p.sourceWeapon,Math.min(bossPart.hp,final),final>=bossPart.hp);
           damageBossPart(engine,e,bossPart,final,crit);
@@ -3643,7 +3653,7 @@ function explode(engine: GameEngine, p: Projectile, content: RoomContent, hurtPl
     const rx=radius+(e.hitboxW??e.size)/2,ry=radius+(e.hitboxH??e.size)/2;
     if((dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)<1){
       const shielded=e.behavior==='shielded' && e.recover<=0;
-      const amount=Math.max(1,Math.round(p.damage*(shielded?.4:1)));
+      const amount=Math.max(1,Math.round(p.damage*(shielded?.4:1)*fuerza(e)));
       trackWeaponDamage(engine,p.sourceWeapon,Math.min(e.hp,amount),amount>=e.hp);
       damageEnemy(engine,e,amount,false,content);
       if (p.burning) e.burn = Math.max(e.burn, 180);
@@ -3728,6 +3738,10 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
   if (e.fireCooldown > 0) e.fireCooldown=Math.max(0,e.fireCooldown-((e.buffTimer ?? 0)>0?1.2:1));
   e.moveTimer--;
 
+  if (piensaGuardia(e, content, {
+    mueve: (dx, dy) => moveEnemy(e, room, dx, dy), tira: (a, v, tipo) => enemyShoot(engine, e, a, v, tipo),
+    golpea: () => damagePlayer(engine, e.dmgMul, 'projectile'), avisa: playDanger, x: px, y: py, paso: sp,
+  })) return;
   switch (e.behavior) {
     case 'camera':break;
     case 'sniper': {
@@ -3770,15 +3784,11 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
       else moveEnemy(e, room, Math.cos(ang + Math.PI / 2) * sp * .4, Math.sin(ang + Math.PI / 2) * sp * .4);
       if (e.fireCooldown < 36 && e.fireCooldown > 0) {
         e.telegraph = 1 - e.fireCooldown / 36;
-        const lead = .35;
-        const lx = clamp(px + player.vx * 8 * lead, 40, CANVAS_WIDTH - 40);
-        const ly = clamp(py + player.vy * 8 * lead, 40, CANVAS_HEIGHT - 40);
-        if (e.fireCooldown === 35) { playDanger('aim'); content.puddles.push({ x: lx, y: ly, life: 36, kind: 'smoke', radius: 18 }); }
+        // Marca el suelo una vez y ahí cae: la granada no te sigue.
+        if (!e.blanco) { e.blanco = { x: clamp(px + player.vx * 2.8, 40, CANVAS_WIDTH - 40), y: clamp(py + player.vy * 2.8, 40, CANVAS_HEIGHT - 40) }; playDanger('aim'); }
       }
       if (e.fireCooldown <= 0) {
-        const lead = .35;
-        const lx = clamp(px + player.vx * 8 * lead, 40, CANVAS_WIDTH - 40);
-        const ly = clamp(py + player.vy * 8 * lead, 40, CANVAS_HEIGHT - 40);
+        const { x: lx, y: ly } = e.blanco ?? { x: px, y: py }; e.blanco = undefined;
         explode(engine, makeProjectile(lx, ly, 0, 0, 'dough_ball', e.elite ? 2 : 1, false, 1, { explode: e.elite ? 42 : 32, sourceWeapon: 'grenadier' }), content, true);
         if (e.elite) explode(engine, makeProjectile(lx + 18, ly - 12, 0, 0, 'dough_ball', 1, false, 1, { explode: 22 }), content, true);
         e.fireCooldown = e.fireRate * fireMult; e.telegraph = 0;
@@ -3815,12 +3825,13 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
     case 'mobileCam': {
       if (e.moveTimer <= 0) { e.moveAngle += Math.PI / 2; e.moveTimer = 90; }
       moveEnemy(e, room, Math.cos(e.moveAngle) * sp, Math.sin(e.moveAngle) * sp);
-      const seeing = Math.abs(Math.atan2(py - ey, px - ex) - e.moveAngle) < .7 && d < 160;
+      const seeing = Math.cos(ang - e.moveAngle) > .76 && d < 160;
       e.healTimer = (e.healTimer ?? 0) + (seeing ? 1 : -2);
       if ((e.healTimer ?? 0) > 90) {
         e.healTimer = 0; playDanger('camera');if(!e.teVio){e.teVio=true;subeAlerta(engine,'camara');}
         const spot = freeTiles(room.layout, 2)[0];
-        if (spot && content.enemies.length < 8) content.enemies.push(makeEnemy('policia_pato', floorScale(engine.map.floorIndex, room.distance), spot.x, spot.y, false));
+        // Cada cámara pide ayuda dos veces y ya.
+        if (spot && content.enemies.length < 8 && e.burst++ < 2) content.enemies.push(makeEnemy('policia_pato', floorScale(engine.map.floorIndex, room.distance), spot.x, spot.y, false));
       }
       break;
     }
@@ -3940,15 +3951,16 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
       else if (d > 155) moveEnemy(e, room, Math.cos(ang) * sp * 0.6, Math.sin(ang) * sp * 0.6);
       if (e.fireCooldown <= 14 && e.fireCooldown > 0) e.telegraph = 1 - e.fireCooldown / 14;
       if (e.fireCooldown <= 0) {
-        const shots = e.elite ? 3 : 1;
-        for (let s2 = 0; s2 < shots; s2++) enemyShoot(engine, e, ang + (s2 - 1) * 0.14, 3, e.projectileType || 'coin_proj');
+        // La gallina banquera cuida el piso 6: avienta de a tres.
+        const shots = e.elite || e.type === 'banker_chicken' ? 3 : 1;
+        for (let s2 = 0; s2 < shots; s2++) enemyShoot(engine, e, ang + (shots > 1 ? s2 - 1 : 0) * 0.17, 3, e.projectileType || 'coin_proj');
         e.fireCooldown = e.fireRate * fireMult;
         e.telegraph = 0;
       }
       break;
     }
     case 'turret': {
-      if (e.fireCooldown <= 0) { enemyShoot(engine, e, ang, 3.4, e.projectileType || 'toast'); e.fireCooldown = e.fireRate * fireMult; }
+      if (e.fireCooldown <= 0) { for (const s2 of e.type === 'torreta_banco' ? [-.2, 0, .2] : [-.09, .09]) enemyShoot(engine, e, ang + s2, 3.4, e.projectileType || 'toast'); e.fireCooldown = e.fireRate * fireMult; }
       break;
     }
     case 'roller': {

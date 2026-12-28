@@ -93,6 +93,12 @@ export interface Enemy {
   radio?:number;
   /** Cámara móvil: ya te vio una vez. */
   teVio?:boolean;
+  /** Guardias nuevos (src/atraco/guardias.ts): cuadro en el que va su rutina. */
+  turno?:number;
+  /** Gemelo láser: su pareja, de qué lado va él y si el rayo cruza acostado. */
+  par?:{id:number;lado:0|1;echado:boolean};
+  /** A dónde va el cisne, o dónde va a caer la granada. */
+  blanco?:{x:number;y:number};
   slowPower?: number;
   windup?: number;
   stickyStacks?:number;
