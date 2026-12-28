@@ -1,6 +1,6 @@
 // Compara dos versiones del juego (la publicada y la de trabajo) para comprobar que se juega igual.
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs igual  http://127.0.0.1:5211 http://127.0.0.1:5199 [cuadros]
-//   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs tiempo http://127.0.0.1:5211 http://127.0.0.1:5199
+//   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs tiempo http://127.0.0.1:5211 http://127.0.0.1:5199 [cel|pc]
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs mira   http://127.0.0.1:5199
 //   NODE_PATH=$(npm root -g) node tools/partida_prueba.cjs toca   http://127.0.0.1:5199 [carpeta para capturas]
 // "toca": el juego corre solo y se maneja con teclas y dedos de verdad (varios a la vez) sobre la pantalla de juego.
@@ -75,23 +75,24 @@ const JUEGA = async ({ modo, semilla, cuadros }) => {
   return { huellas, resumen: { salas: visto.salas.size, pisos: visto.pisos.size, cuadrosConJefe: visto.jefes, cuadrosEnTienda: visto.tiendas, enemigos: e.stats.enemiesDefeated, objetos: e.player.items.length, estado: e.state } };
 };
 
-const MIDE = async () => {
+// Las dos versiones se turnan por tramos cortos: así lo que estorbe a la máquina en ese momento les toca a las dos.
+const MIDE = async ({ pisos, tramo }) => {
   const G = await import('/src/game/engine.ts'), C = await import('/src/game/constants.ts'), M = await import('/src/game/mapgen.ts'), e = window.duckHeistEngine;
-  await new Promise(r => { window.__toma(); window.__real(() => window.__real(r)); });
-  let t = 1e6; window.__cuadro(t); e.frame = 0; e.seedInput = 'GALERIA1'; G.startGame(e); const sale = {};
-  for (const piso of [0, 3, 5]) {
-    e.map = M.generateMap(piso, e.run.seed); e.contents = new Map(); G.enterRoom(e, e.map.startKey, null);
+  if (!window.__t) { await new Promise(r => { window.__toma(); window.__real(() => window.__real(r)); }); window.__t = 1e6; window.__cuadro(window.__t); e.frame = 0; e.seedInput = 'GALERIA1'; G.startGame(e); }
+  const sale = {};
+  for (const piso of pisos) {
+    if (window.__piso !== piso) { window.__piso = piso; e.map = M.generateMap(piso, e.run.seed); e.contents = new Map(); G.enterRoom(e, e.map.startKey, null);
     const lleno = r => r.layout.flat().filter(q => q >= C.OBSTACLE_BASE).length, k = [...e.map.rooms].filter(([, r]) => r.type === C.RoomType.COMBAT).sort((a, b) => lleno(b[1]) - lleno(a[1]))[0];
-    G.enterRoom(e, k[0], null); e.state = C.GameState.PLAYING; e.onStateChange?.(e.state);
+    G.enterRoom(e, k[0], null); e.state = C.GameState.PLAYING; e.onStateChange?.(e.state); }
     const c = e.contents.get(e.currentKey), base = c.enemies[0]; const ms = [], todo = [];
-    for (let n = 0; n < 210; n++) {
+    for (let n = 0; n < tramo; n++) {
       while (c.enemies.length < 14) c.enemies.push({ ...structuredClone(base), id: 900 + c.enemies.length, x: 60 + (c.enemies.length * 53) % (C.CANVAS_WIDTH - 140), y: 60 + (c.enemies.length * 37) % 220 });
       for (const q of c.enemies) { q.hp = q.maxHp; q.spawnAnim = 0; } e.player.hp = e.player.maxHp;
       while (e.projectiles.length < 90) { const i = e.projectiles.length + n; e.projectiles.push({ x: 50 + (i * 71) % (C.CANVAS_WIDTH - 100), y: 50 + (i * 43) % 250, vx: Math.cos(i) * 2, vy: Math.sin(i) * 2, type: i % 3 === 0 ? 'crumb' : 'enemy_bullet', damage: 0, friendly: i % 3 === 0, lifetime: 0, maxLifetime: 200, bounces: 0, piercing: true, boomerang: false, boomerangPhase: 0, hitEnemies: new Set(), burning: false, explode: 0, focusTarget: 0, focusTime: 0 }); }
-      t += 16.667; const a = window.__ahora(); window.__cuadro(t); const b = window.__ahora(); e.ctx.getImageData(0, 0, 1, 1); const d = window.__ahora();
-      if (n > 30) { ms.push(b - a); todo.push(d - a); } if (n % 10 === 0) await new Promise(r => setTimeout(r, 0));
+      const t = window.__t += 16.667; const a = window.__ahora(); window.__cuadro(t); const b = window.__ahora(); e.ctx.getImageData(0, 0, 1, 1); const d = window.__ahora();
+      if (n > 11) { ms.push(b - a); todo.push(d - a); } if (n % 10 === 0) await new Promise(r => setTimeout(r, 0));
     }
-    const q = (l, f) => Math.round([...l].sort((a, b) => a - b)[Math.floor(l.length * f)] * 100) / 100; sale[`piso ${piso + 1}`] = { mediana: q(ms, .5), p95: q(ms, .95), conPintado: q(todo, .5), conPintadoP95: q(todo, .95) };
+    sale[piso] = [ms, todo];
   }
   return sale;
 };
@@ -165,9 +166,16 @@ const MIDE = async () => {
       es('celular: sin errores', p.fallas, []); await p.close();
     })()]);
     console.log(`toca: ${bien} bien, ${mal} mal`); process.exitCode = mal ? 1 : 0;
-  } else for (const movil of [true, false]) for (const u of [A, B].filter(Boolean)) {
-    const p = await abre(u, movil), cdp = await p.context().newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    console.log(movil ? 'celular' : 'PC', u, JSON.stringify(await p.evaluate(MIDE)), p.fallas[0] ?? ''); await p.close();
+  } else for (const movil of [true, false].filter(m => !['cel', 'pc'].includes(N) || m === (N === 'cel'))) {
+    const L = []; for (const u of [A, B].filter(Boolean)) { const p = await abre(u, movil); await (await p.context().newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: 4 }); L.push(p); }
+    const q = (l, f) => [...l].sort((a, b) => a - b)[Math.floor(l.length * f)], r = v => Math.round(v * 10) / 10;
+    for (const piso of [0, 3, 5]) {
+      const junta = L.map(() => [[], []]);
+      // Una vuelta para calentar y seis que cuentan; cada vuelta empieza con la otra versión.
+      for (let v = 0; v < 7; v++) for (let k = 0; k < L.length; k++) { const n = (k + v) % L.length, [a, b] = (await L[n].evaluate(MIDE, { pisos: [piso], tramo: 42 }))[piso]; if (v) { junta[n][0].push(...a); junta[n][1].push(...b); } }
+      console.log(`${movil ? 'celular' : 'PC'} piso ${piso + 1}: ` + junta.map(([a, b], n) => `${['antes', 'ahora'][n]} juego ${r(q(a, .5))} (peor 5% ${r(q(a, .95))}) · con pintado ${r(q(b, .5))} (${r(q(b, .95))})`).join('  |  '));
+    }
+    for (const p of L) { if (p.fallas[0]) console.log('error:', p.fallas[0]); await p.close(); }
   }
   await nav.close();
 })();

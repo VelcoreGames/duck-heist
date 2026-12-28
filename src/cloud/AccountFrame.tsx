@@ -1,8 +1,9 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import { CANVAS_HEIGHT, CANVAS_WIDTH, FLOOR_THEMES, ROOM_HEIGHT, ROOM_WIDTH } from '../game/constants';
+import { CANVAS_HEIGHT, CANVAS_WIDTH, ROOM_HEIGHT, ROOM_WIDTH, RoomType } from '../game/constants';
 import { drawKawaiiDuck } from '../game/kawaiiDuck';
 import { drawKawaiiEnemy } from '../game/kawaiiEnemies';
-import { drawKawaiiRoomBackdrop } from '../game/kawaiiRoom';
+import { pintaFondo } from '../game/sala/suelo';
+import { pintaPared } from '../game/sala/pared';
 import { GAME_VERSION_LABEL } from '../game/version';
 import './acceso.css';
 
@@ -19,7 +20,8 @@ function Lobby(){
     const rc=room.getContext('2d');
     if(rc){
       const layout=Array.from({length:ROOM_HEIGHT},(_,y)=>Array.from({length:ROOM_WIDTH},(_,x)=>x===0||y===0||x===ROOM_WIDTH-1||y===ROOM_HEIGHT-1?1:0));
-      drawKawaiiRoomBackdrop(rc,layout,FLOOR_THEMES[0],0,true,false);
+      const sala={layout,piso:0,semilla:3,tipo:RoomType.COMBAT};
+      pintaFondo(rc,sala);pintaPared(rc,sala,0,false);
     }
     let id=0,f=0,last=0;
     const guardia=(tipo:string,vel:number,y:number,fase:number)=>{

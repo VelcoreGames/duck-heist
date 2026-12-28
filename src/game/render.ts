@@ -1,10 +1,10 @@
 // Renderizador en dos capas:
 //  · MUNDO  → coordenadas lógicas clásicas con backing store 4x para microdetalle
 //  · UI     → presentaciones de piso y jefe. La pantalla de juego es HTML (src/partida/Hud.tsx)
-import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, UI_OFFSET_X, HEIST_INTRO_FRAMES, HEIST_INTRO_SKIP_AFTER, GameState, RoomType, DIR_VECTORS, DOOR_TILE, FLOOR_THEMES, OBSTACLE_BASE, type FloorTheme } from './constants';
+import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, UI_OFFSET_X, HEIST_INTRO_FRAMES, HEIST_INTRO_SKIP_AFTER, GameState, RoomType, DIR_VECTORS, DOOR_TILE, FLOOR_THEMES, OBSTACLE_BASE } from './constants';
 import {
   drawDuck, drawSecurityPigeon, drawGuardGoose, drawToasterTurret,
-  drawRollingBagel, drawProjectile, drawCoin, drawChest, drawBoss,
+  drawRollingBagel, drawCoin, drawChest, drawBoss,
   drawParticle, drawItem, drawWeaponIcon, drawShopPigeon, drawEvilCroissant,
   drawBankerChicken, drawPoliciaPato, drawPoliciaAntidisturbios, drawPoliciaEscopeta,
   drawPoliciaRapido, drawDronPolicial, drawPedestal, drawCandle, drawObstacle,
@@ -20,7 +20,12 @@ import { visibleCanvasRect, legacyUiTransform } from './layout';
 import { drawItemIcon } from './itemArt';
 import { drawHeldWeapon, heldWeapon } from './heldWeapons';
 import { drawKawaiiEnemy } from './kawaiiEnemies';
-import { drawKawaiiRoomBackdrop, drawKawaiiDoor, colorMuro } from './kawaiiRoom';
+import { drawKawaiiDoor } from './kawaiiRoom';
+import { pintaBala } from './balas';
+import { PALETAS } from './sala/paletas';
+import { pintaSala } from './sala/escenario';
+import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto, type Puesto } from './sala/especiales';
+import { pintaCharco } from './sala/peligros';
 import { drawKawaiiExtra } from './kawaiiProps';
 import { PLAYER_ART_SCALE, ENEMY_ART_SCALE } from './constants';
 import { getBuild, FOODS } from './itemRules';
@@ -82,112 +87,8 @@ const obstacleIntegrity=(content:RoomContent,kind:number,tx:number,ty:number)=>{
 };
 
 
-function drawGunVanScene(ctx:CanvasRenderingContext2D,f:number) {
-  ctx.save();ctx.translate(CANVAS_WIDTH/2-UI_BASE_WIDTH/2,0);
-  const pulse=.5+.5*Math.sin(f*.07);
-  ctx.globalAlpha=.34;ctx.fillStyle='#020608';ctx.beginPath();ctx.ellipse(240,162,110,16,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
 
-  // Furgón negro reforzado, abierto como armería improvisada.
-  ctx.fillStyle='#05080a';ctx.fillRect(143,88,170,61);
-  ctx.fillStyle='#11181c';ctx.fillRect(152,80,112,10);ctx.fillRect(264,86,53,63);
-  ctx.fillStyle='#2e3a40';ctx.fillRect(269,92,38,22);
-  ctx.fillStyle='#54717a';ctx.globalAlpha=.50;ctx.fillRect(273,96,30,14);ctx.globalAlpha=1;
-  ctx.fillStyle='#020405';ctx.fillRect(161,95,96,45);
-  ctx.fillStyle='#151c20';ctx.fillRect(176,102,65,34);
 
-  // Estantes de armas y luz cálida interna.
-  ctx.globalAlpha=.12+.05*pulse;ctx.fillStyle='#d89143';ctx.fillRect(178,104,61,30);ctx.globalAlpha=1;
-  for(let row=0;row<3;row++){
-    ctx.fillStyle='#4b575b';ctx.fillRect(181,110+row*8,58,2);
-    for(let i=0;i<3;i++){
-      ctx.fillStyle=i===1?'#9c7744':'#69767a';ctx.fillRect(187+i*17,106+row*8,11,2);
-      ctx.fillStyle='#252d31';ctx.fillRect(190+i*17,108+row*8,7,2);
-    }
-  }
-
-  // Puerta lateral, remaches y señal clandestina.
-  ctx.strokeStyle='#3d4b50';ctx.strokeRect(264.5,86.5,48,61);
-  for(let y=93;y<143;y+=12){ctx.fillStyle='#778486';ctx.fillRect(267,y,2,2);}
-  ctx.fillStyle='#a96b2d';ctx.fillRect(213,140,34,4);
-  ctx.fillStyle='#e4b768';ctx.fillRect(221,141,18,1);
-  ctx.fillStyle='#d7e2df';ctx.fillRect(306,105,5,4);ctx.fillStyle='#9e292d';ctx.fillRect(145,109,4,10);
-
-  for(const x of [176,296]){
-    ctx.fillStyle='#020304';ctx.beginPath();ctx.arc(x,150,15,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#465257';ctx.beginPath();ctx.arc(x,150,7,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#879396';ctx.beginPath();ctx.arc(x-2,148,2,0,Math.PI*2);ctx.fill();
-  }
-
-  ctx.globalAlpha=.10+.08*pulse;ctx.fillStyle='#e19b54';ctx.fillRect(165,144,135,2);ctx.globalAlpha=1;
-  drawShopPigeon(ctx,322,119,f);
-  ctx.restore();
-}
-
-function drawCafeScene(ctx:CanvasRenderingContext2D,f:number) {
-  ctx.save();ctx.translate(CANVAS_WIDTH/2-UI_BASE_WIDTH/2,0);
-  const steam=.35+.20*Math.sin(f*.08);
-  // Barra semiclandestina de banco: madera cálida + acero de cocina.
-  ctx.fillStyle='#3d2a22';ctx.fillRect(130,104,218,42);
-  ctx.fillStyle='#82583d';ctx.fillRect(130,104,218,4);
-  ctx.fillStyle='#d9b274';ctx.fillRect(136,111,206,3);
-  ctx.fillStyle='#261b17';ctx.fillRect(142,119,194,19);
-  for(let x=150;x<332;x+=28){ctx.fillStyle='#674634';ctx.fillRect(x,121,20,14);ctx.fillStyle='#b58054';ctx.fillRect(x+2,123,16,2);}
-
-  // Máquina, vitrina y menú.
-  ctx.fillStyle='#1d2529';ctx.fillRect(291,78,41,30);
-  ctx.fillStyle='#839195';ctx.fillRect(296,82,31,13);
-  ctx.fillStyle='#dce5e2';ctx.fillRect(300,85,23,6);
-  ctx.fillStyle='#556366';ctx.fillRect(303,96,18,8);
-  ctx.globalAlpha=steam*.35;ctx.fillStyle='#e7efe9';ctx.beginPath();ctx.ellipse(316,74,5,11,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-
-  ctx.fillStyle='#e6d3aa';ctx.fillRect(146,78,66,25);
-  ctx.fillStyle='#252521';ctx.fillRect(150,82,58,17);
-  ctx.fillStyle='#e6b65f';ctx.fillRect(155,86,25,2);ctx.fillRect(155,91,38,2);ctx.fillRect(155,96,30,1);
-
-  ctx.fillStyle='#8f5d3c';ctx.fillRect(221,101,38,5);ctx.fillStyle='#d8b67a';ctx.fillRect(226,98,28,4);
-  drawShopPigeon(ctx,231,92,f);
-  ctx.fillStyle='#f0ece2';ctx.fillRect(235,110,8,11);
-  ctx.fillStyle='#c7855a';ctx.fillRect(237,111,4,2);
-  ctx.restore();
-}
-
-function drawShopStand(ctx:CanvasRenderingContext2D,x:number,y:number,kind:'van'|'cafe'|'shop') {
-  ctx.save();
-  const pulse=.5+.5*Math.sin((x+y)*.02);
-  ctx.globalAlpha=.32;ctx.fillStyle='#020609';ctx.beginPath();ctx.ellipse(x,y+18,22,5,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
-  const body=kind==='van'?'#101619':kind==='cafe'?'#5a3c2d':'#1d332b';
-  const mid=kind==='van'?'#273136':kind==='cafe'?'#865b41':'#355b4c';
-  const edge=kind==='van'?'#d38b3f':kind==='cafe'?'#dfb77d':'#70c194';
-
-  // Base física de tres capas y soporte central para el producto.
-  ctx.fillStyle=body;ctx.fillRect(x-20,y+8,40,12);
-  ctx.fillStyle=mid;ctx.fillRect(x-18,y+10,36,7);
-  ctx.fillStyle='#090e11';ctx.fillRect(x-17,y+17,34,3);
-  ctx.fillStyle=edge;ctx.fillRect(x-17,y+8,34,2);
-  ctx.globalAlpha=.42;ctx.fillStyle='#f3efe3';ctx.fillRect(x-13,y+9,12,1);ctx.globalAlpha=1;
-  ctx.fillStyle='#1b2326';ctx.fillRect(x-17,y+20,7,2);ctx.fillRect(x+10,y+20,7,2);
-  ctx.fillStyle='#121b1f';ctx.fillRect(x-5,y+4,10,5);
-  ctx.fillStyle=edge;ctx.globalAlpha=.58;ctx.fillRect(x-3,y+4,6,1);ctx.globalAlpha=1;
-
-  // Luz de vitrina: simétrica y horizontal, no parece un marcador direccional.
-  ctx.save();
-  ctx.globalAlpha=.09+.045*pulse;ctx.fillStyle=edge;ctx.beginPath();ctx.ellipse(x,y+5,19,6,0,0,Math.PI*2);ctx.fill();
-  ctx.globalAlpha=.34;ctx.strokeStyle=edge;ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(x,y+8,18,4,0,0,Math.PI*2);ctx.stroke();
-  ctx.restore();
-
-  if(kind==='van'){
-    ctx.fillStyle='#66757a';ctx.fillRect(x-17,y+12,4,4);ctx.fillRect(x+13,y+12,4,4);
-    ctx.fillStyle='#d38b3f';ctx.globalAlpha=.35+.15*pulse;ctx.fillRect(x-2,y+12,4,2);ctx.globalAlpha=1;
-    ctx.fillStyle='#9da9ad';ctx.fillRect(x-14,y+18,8,1);ctx.fillRect(x+6,y+18,8,1);
-  }else if(kind==='cafe'){
-    ctx.fillStyle='#d9c198';ctx.fillRect(x-15,y+12,30,1);ctx.fillStyle='#3f291f';ctx.fillRect(x-4,y+14,8,3);
-    ctx.fillStyle='#f0d8aa';ctx.globalAlpha=.45;ctx.fillRect(x-10,y+18,20,1);ctx.globalAlpha=1;
-  }else{
-    ctx.fillStyle='#87d2a8';ctx.fillRect(x-15,y+13,3,3);ctx.fillRect(x+12,y+13,3,3);ctx.fillStyle='#cdebd9';ctx.fillRect(x-2,y+12,4,1);
-    ctx.globalAlpha=.42;ctx.strokeStyle='#87d2a8';ctx.strokeRect(x-14.5,y+11.5,29,5);ctx.globalAlpha=1;
-  }
-  ctx.restore();
-}
 function drawVaultWings(ctx:CanvasRenderingContext2D,frame:number){
   if(UI_OFFSET_X<=0)return;
   ctx.save();
@@ -227,80 +128,20 @@ function drawVaultWings(ctx:CanvasRenderingContext2D,frame:number){
 // ===========================================================================
 // CAPA DE MUNDO
 // ===========================================================================
-function drawSpecialRoomIdentity(
-  ctx:CanvasRenderingContext2D,
-  room:ReturnType<typeof currentRoomOf>,
-  content:RoomContent,
-  f:number,
-){
-  const cx=CANVAS_WIDTH/2,cy=CANVAS_HEIGHT/2,pulse=.5+.5*Math.sin(f*.045);
-  ctx.save();
-  const ring=(color:string,rx:number,ry:number,alpha=.12)=>{
-    ctx.globalAlpha=alpha*(.82+.18*pulse);ctx.strokeStyle=color;ctx.lineWidth=1;
-    ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2);ctx.stroke();
-  };
-  switch(room.type){
-    case RoomType.START:
-      ctx.globalAlpha=.075;ctx.fillStyle='#e6c56f';
-      ctx.fillRect(cx-70,cy-1,140,2);ctx.fillRect(cx-1,cy-46,2,92);
-      ring('#e6c56f',72,42,.11);
-      break;
-    case RoomType.ITEM:
-      ctx.globalAlpha=.08;ctx.fillStyle='#d8c57d';ctx.fillRect(cx-94,cy-44,188,88);
-      ring('#e6c56f',86,46,.18);ring('#79b9d2',66,34,.07);
-      break;
-    case RoomType.TREASURE:
-      ring('#e6c56f',88,50,.18);ring('#f3dda0',62,34,.10);
-      ctx.globalAlpha=.08;ctx.strokeStyle='#e6c56f';ctx.strokeRect(cx-102.5,cy-61.5,205,123);
-      break;
-    case RoomType.SHOP:
-    case RoomType.GUN_VAN:
-      ctx.globalAlpha=.07;ctx.fillStyle=room.type===RoomType.GUN_VAN?'#d28b52':'#78c99a';
-      ctx.fillRect(58,cy+51,CANVAS_WIDTH-116,2);
-      for(let x=92;x<CANVAS_WIDTH-70;x+=72)ctx.fillRect(x,cy+45,28,1);
-      break;
-    case RoomType.CHALLENGE:
-      ctx.globalAlpha=.14+.04*pulse;ctx.strokeStyle='#79b9d2';ctx.lineWidth=1;
-      ctx.strokeRect(62.5,58.5,CANVAS_WIDTH-125,CANVAS_HEIGHT-117);
-      ctx.globalAlpha=.06;ctx.fillRect(64,cy-1,CANVAS_WIDTH-128,2);
-      break;
-    case RoomType.MINIBOSS:
-      ring('#d88b58',82,50,.16);break;
-    case RoomType.SUBBOSS:
-      ring('#e07562',96,59,.18);ring('#e6c56f',72,42,.07);break;
-    case RoomType.BOSS:
-      ring('#d85d58',112,70,.20);ring('#e6c56f',86,52,.09);
-      ctx.globalAlpha=.07;ctx.strokeStyle='#d85d58';ctx.strokeRect(48.5,48.5,CANVAS_WIDTH-97,CANVAS_HEIGHT-97);
-      break;
-    case RoomType.SECRET:
-      ctx.translate(cx,cy);ctx.rotate(Math.PI/4);
-      ctx.globalAlpha=.12;ctx.strokeStyle='#b986d6';ctx.strokeRect(-45.5,-45.5,91,91);
-      ctx.globalAlpha=.05;ctx.fillStyle='#b986d6';ctx.fillRect(-1,-62,2,124);ctx.fillRect(-62,-1,124,2);
-      break;
-    case RoomType.EVENT:
-      ring('#bd91d5',78,45,.14);
-      ctx.globalAlpha=.06;ctx.fillStyle='#bd91d5';ctx.fillRect(cx-56,cy-1,112,2);
-      break;
-    case RoomType.CHOICE:
-      ctx.globalAlpha=.13;ctx.strokeStyle='#d8b46e';
-      for(const off of [-58,58]){ctx.beginPath();ctx.ellipse(cx+off,cy,34,22,0,0,Math.PI*2);ctx.stroke();}
-      ctx.globalAlpha=.06;ctx.fillStyle='#d8b46e';ctx.fillRect(cx-24,cy-1,48,2);
-      break;
-  }
 
-  // Las salas con loot reciben "zonas limpias": luz suave detrás de cada
-  // objeto para separarlo del fondo sin añadir símbolos que parezcan controles.
-  const lootPoints:{x:number;y:number;color:string}[]=[];
-  if(content.pedestal&&!content.pedestal.taken)lootPoints.push({x:content.pedestal.x+12,y:content.pedestal.y,color:'#e6c56f'});
-  for(const p of content.choices??[])if(!p.taken)lootPoints.push({x:p.x+12,y:p.y,color:'#d8c57d'});
-  for(const it of content.items)lootPoints.push({x:it.x+8,y:it.y+8,color:it.isWeapon?'#79c8ff':it.isActive?'#c995e6':'#d8c57d'});
-  for(const p of lootPoints.slice(0,8)){
-    const g=ctx.createRadialGradient(p.x,p.y,2,p.x,p.y,34);
-    g.addColorStop(0,p.color+'1f');g.addColorStop(1,p.color+'00');
-    ctx.fillStyle=g;ctx.globalAlpha=1;ctx.fillRect(p.x-36,p.y-36,72,72);
-  }
-  ctx.restore();
+const pisoActual=(engine:GameEngine)=>clamp(engine.map.floorIndex??0,0,PALETAS.length-1);
+/** Salas donde se pelea: bajan la luz mientras quede alguien en pie. */
+const DE_PELEA=new Set<RoomType>([RoomType.COMBAT,RoomType.CHALLENGE,RoomType.MINIBOSS,RoomType.SUBBOSS,RoomType.BOSS]);
+
+function drawEscenario(ctx:CanvasRenderingContext2D,engine:GameEngine,room:ReturnType<typeof currentRoomOf>,content:RoomContent,piso:number,f:number){
+  const ocultas=room.doors.filter(d=>{const v=DIR_VECTORS[d],otra=engine.map.rooms.get(`${room.gx+v.x},${room.gy+v.y}`);return otra?.type===RoomType.SECRET&&!otra.revealed;}).join('');
+  const pelea=!room.cleared&&DE_PELEA.has(room.type);
+  pintaSala(ctx,{layout:room.layout,piso,semilla:room.gx*31+room.gy*17+piso,tipo:room.type,cafe:!!content.cafe,ocultas},f,pelea||!!content.dangerEventActive);
+  if(pelea){ctx.globalAlpha=.13;ctx.fillStyle='#1d1a5a';ctx.fillRect(TILE_SIZE,TILE_SIZE,CANVAS_WIDTH-TILE_SIZE*2,CANVAS_HEIGHT-TILE_SIZE*2);ctx.globalAlpha=1;}
 }
+const claseDePuesto=(room:ReturnType<typeof currentRoomOf>,content:RoomContent):Puesto=>room.type===RoomType.GUN_VAN?'van':content.cafe?'cafe':'shop';
+const drawFurgon=(ctx:CanvasRenderingContext2D,f:number)=>{pintaFurgon(ctx,CANVAS_WIDTH/2,f);drawShopPigeon(ctx,CANVAS_WIDTH/2+88,134,f);};
+const drawCafe=(ctx:CanvasRenderingContext2D,f:number)=>pintaCafe(ctx,CANVAS_WIDTH/2,f,()=>drawShopPigeon(ctx,CANVAS_WIDTH/2+30,90,f));
 
 function drawEndlessArenaMood(ctx:CanvasRenderingContext2D,engine:GameEngine,f:number){
   if(engine.gameMode!=='endless')return;
@@ -391,7 +232,7 @@ function drawEndlessArenaMood(ctx:CanvasRenderingContext2D,engine:GameEngine,f:n
     const a=Math.min(.16,(pressure-45)*.0025)*(.78+.22*Math.sin(f*.08));
     const g=ctx.createRadialGradient(CANVAS_WIDTH/2,CANVAS_HEIGHT/2,115,CANVAS_WIDTH/2,CANVAS_HEIGHT/2,275);
     g.addColorStop(0,'rgba(150,28,32,0)');g.addColorStop(1,`rgba(150,28,32,${a})`);
-    ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
+    ctx.globalAlpha=1;ctx.fillStyle=g;ctx.fillRect(32,32,CANVAS_WIDTH-64,CANVAS_HEIGHT-64);
   }
   if(e.milestone){
     ctx.globalAlpha=.08+.03*Math.sin(f*.11);ctx.strokeStyle=e.round>=100?'#ff6c66':'#f4d03f';ctx.lineWidth=2;
@@ -673,12 +514,15 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   const content = getContentOf(engine);
   const f = engine.frame;
 
-  ctx.fillStyle=colorMuro(FLOOR_THEMES[engine.map.floorIndex]??FLOOR_THEMES[0]);ctx.fillRect(vx,vy,vw,vh);
+  const piso=pisoActual(engine);
+  // Lo que solo adorna se queda quieto con "Menos movimiento".
+  const fa=engine.settings.reduceMotion?0:f;
+
+  ctx.fillStyle=PALETAS[piso].tapa;ctx.fillRect(vx,vy,vw,vh);
   ctx.save();
   ctx.translate(engine.shakeX, engine.shakeY);
 
-  drawRoomFloor(ctx, room, content, f, engine.map.floorIndex);
-  drawSpecialRoomIdentity(ctx,room,content,f);
+  drawEscenario(ctx,engine,room,content,piso,fa);
   if(room.modifier==='blackout') {
     ctx.fillStyle='rgba(2,10,18,.48)';ctx.fillRect(32,32,CANVAS_WIDTH-64,CANVAS_HEIGHT-64);
   }
@@ -781,14 +625,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     }
   }
 
-  for (const p of content.puddles) {
-    ctx.globalAlpha = Math.min(0.55, p.life / 200);
-    const fire = p.kind === 'fire';
-    ctx.fillStyle = p.kind==='radiation'?'#9dbf57':fire?'#ec8c42':p.kind==='smoke'?'#879994':p.kind==='butter'?'#e7c95d':p.life < 80 ? '#3d7fb8' : '#2d6fa8';
-    ctx.beginPath(); ctx.ellipse(p.x, p.y, p.radius ?? 16, (p.radius ?? 16) * .45, 0, 0, Math.PI * 2); ctx.fill();
-    if (fire) { ctx.fillStyle = `rgba(255,210,80,${.25 + Math.sin(f * .2) * .1})`; ctx.beginPath(); ctx.ellipse(p.x, p.y - 2, 8, 4, 0, 0, Math.PI * 2); ctx.fill(); }
-    ctx.globalAlpha = 1;
-  }
+  for(const p of content.puddles)pintaCharco(ctx,p.x,p.y,p.radius??16,p.kind??'water',p.life,fa);
 
   // luces doradas de la escalera
   if (content.stairs) drawStairs(ctx, content.stairs, f);
@@ -798,10 +635,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     const v = DIR_VECTORS[d];
     const target = engine.map.rooms.get(`${room.gx + v.x},${room.gy + v.y}`);
     if(target?.type===RoomType.SECRET && !target.revealed) {
-      const t=DOOR_TILE[d],x=t.x*32,y=t.y*32;
-      ctx.fillStyle='#233843';ctx.fillRect(x,y,32,32);
-      ctx.strokeStyle='#0b1c25';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+15,y+2);ctx.lineTo(x+11,y+13);ctx.lineTo(x+18,y+21);ctx.lineTo(x+14,y+29);ctx.stroke();
-      ctx.fillStyle='#a68d57';ctx.fillRect(x+22,y+27,2,2);continue;
+      const t=DOOR_TILE[d];pintaGrieta(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE);continue;
     }
     const style = target?.type === RoomType.ITEM ? 'gold'
       : target?.type === RoomType.BOSS ? 'boss' : target?.type===RoomType.SHOP?'green'
@@ -809,7 +643,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     const t=DOOR_TILE[d],accessLocked=!!target&&specialRoomLocked(target);
     const doorLocked=!room.cleared||accessLocked;
     drawDoorThresholdAccent(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,style,!doorLocked,f);
-    drawKawaiiDoor(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,style,doorLocked,content.doorAnim[d]??0,f,FLOOR_THEMES[Math.min(engine.map.floorIndex??0,FLOOR_THEMES.length-1)]);
+    drawKawaiiDoor(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,style,doorLocked,content.doorAnim[d]??0,f,piso);
     if(room.cleared&&accessLocked&&target){
       const x=t.x*TILE_SIZE,y=t.y*TILE_SIZE,cx=x+16,cy=y+16,cost=specialRoomKeyCost(target);
       ctx.save();
@@ -851,12 +685,13 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
 
   if ((room.type === RoomType.SHOP || room.type === RoomType.GUN_VAN || content.cafe) && content.shopItems) {
-    if(room.type===RoomType.GUN_VAN) drawGunVanScene(ctx,f);
-    else if(content.cafe) drawCafeScene(ctx,f);
+    if(room.type===RoomType.GUN_VAN) drawFurgon(ctx,fa);
+    else if(content.cafe) drawCafe(ctx,fa);
     else drawShopPigeon(ctx, CANVAS_WIDTH / 2 - 8, CANVAS_HEIGHT * 0.22, f);
+    const puesto=claseDePuesto(room,content);
     for (const it of content.shopItems) {
       if (it.sold) continue;
-      drawShopStand(ctx,it.x,it.y,room.type===RoomType.GUN_VAN?'van':content.cafe?'cafe':'shop');
+      pintaPuesto(ctx,it.x,it.y,puesto);
       const shopBob=Math.round(Math.sin(f*.06+it.x*.02));
       drawItemIcon(ctx,it.x-15,it.y-20+shopBob,it.itemId,30);
     }
@@ -1081,7 +916,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       ctx.scale(1.42,1.42);
     }
 
-    drawProjectile(ctx,0,0,p.type,f);
+    pintaBala(ctx,p.type,f);
     ctx.restore();
   }
   for (const g of engine.grenades) {
@@ -1245,52 +1080,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
 // El fondo arquitectónico es estático durante una sala. Se cachea a 2x,
 // exactamente la misma densidad del mundo, y sólo se reconstruye al cambiar de
 // sala/tema. Esto elimina los picos periódicos que se sentían como "trabones".
-const ROOM_BACKDROP_SCALE=2;
-let roomBackdropCanvas:HTMLCanvasElement|null=null;
-let roomBackdropCtx:CanvasRenderingContext2D|null=null;
-let roomBackdropRef:ReturnType<typeof currentRoomOf>|null=null;
-let roomBackdropDeco='';
-let roomBackdropSpecial=false;
 
-function drawRoomBackdropCached(
-  ctx:CanvasRenderingContext2D,
-  room:ReturnType<typeof currentRoomOf>,
-  theme:FloorTheme,
-  f:number,
-  special:boolean,
-){
-  if(!roomBackdropCanvas){
-    roomBackdropCanvas=document.createElement('canvas');
-    roomBackdropCanvas.width=CANVAS_WIDTH*ROOM_BACKDROP_SCALE;
-    roomBackdropCanvas.height=CANVAS_HEIGHT*ROOM_BACKDROP_SCALE;
-    roomBackdropCtx=roomBackdropCanvas.getContext('2d',{alpha:false});
-  }
-  const rebuild=!!roomBackdropCtx&&(
-    roomBackdropRef!==room||
-    roomBackdropDeco!==theme.deco||
-    roomBackdropSpecial!==special
-  );
-  if(rebuild&&roomBackdropCtx&&roomBackdropCanvas){
-    const b=roomBackdropCtx;
-    b.setTransform(1,0,0,1,0,0);
-    b.clearRect(0,0,roomBackdropCanvas.width,roomBackdropCanvas.height);
-    b.setTransform(ROOM_BACKDROP_SCALE,0,0,ROOM_BACKDROP_SCALE,0,0);
-    b.imageSmoothingEnabled=false;
-    const sampledFrame=f;
-    // Escenario kawaii: piso, muros, alfombra y luces en la rejilla de píxel de los personajes.
-    const rugRoom=room.type!==RoomType.COMBAT&&room.type!==RoomType.CHALLENGE||((room.gx+room.gy)&1)===0;
-    drawKawaiiRoomBackdrop(b,room.layout,theme,sampledFrame,room.type!==RoomType.START,rugRoom&&room.type!==RoomType.ITEM);
-    roomBackdropRef=room;
-    roomBackdropDeco=theme.deco;
-    roomBackdropSpecial=special;
-  }
-  if(roomBackdropCanvas){
-    ctx.save();
-    ctx.imageSmoothingEnabled=false;
-    ctx.drawImage(roomBackdropCanvas,0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-    ctx.restore();
-  }
-}
 
 function doorAccentColor(style:string){
   return style==='gold'?'#e6c56f':
@@ -1350,96 +1140,6 @@ function drawDoorThresholdAccent(
 }
 
 
-function drawRoomFloor(ctx: CanvasRenderingContext2D, room: ReturnType<typeof currentRoomOf>, content: RoomContent, f: number, floorIndex: number) {
-  const th=FLOOR_THEMES[Math.min(floorIndex,FLOOR_THEMES.length-1)];
-  const itemRoom=room.type===RoomType.ITEM;
-  const itemTheme={
-    floor:['#29252a','#332d32','#1b181c'],
-    wall:['#40383d','#2d282c'],
-    trim:'#c6a866',
-    glow:'#e2c88b',
-    deco:'vault',
-  };
-  const theme=itemRoom?itemTheme:th;
-
-  drawRoomBackdropCached(ctx,room,theme,f,itemRoom);
-
-  const cx=CANVAS_WIDTH/2,cy=CANVAS_HEIGHT/2;
-  ctx.save();
-
-  if(itemRoom){
-    // Sala privada de inversión/valores: piedra oscura, alfombra borgoña y latón.
-    ctx.fillStyle='rgba(38,18,23,.38)';
-    ctx.fillRect(cx-72,cy-58,144,116);
-    ctx.strokeStyle='rgba(198,168,102,.42)';ctx.lineWidth=1;
-    ctx.strokeRect(cx-72.5,cy-58.5,145,117);
-    ctx.strokeStyle='rgba(226,200,139,.17)';
-    ctx.strokeRect(cx-65.5,cy-51.5,131,103);
-    ctx.fillStyle='rgba(119,40,48,.20)';
-    ctx.fillRect(cx-60,cy-46,120,92);
-
-    // Medallón central muy discreto.
-    ctx.globalAlpha=.18;ctx.strokeStyle='#c6a866';
-    ctx.beginPath();ctx.ellipse(cx,cy,34,18,0,0,Math.PI*2);ctx.stroke();
-    ctx.beginPath();ctx.ellipse(cx,cy,25,12,0,0,Math.PI*2);ctx.stroke();
-    ctx.globalAlpha=1;
-
-    for(let i=0;i<8;i++){
-      const t=(f*.010+i*.125)%1;
-      const px=cx+Math.sin(i*2.1+f*.008)*56;
-      const py=CANVAS_HEIGHT-48-t*170;
-      ctx.globalAlpha=(1-t)*.28;
-      ctx.fillStyle=i%3===0?'#e6c56f':'#d8c7a4';
-      ctx.fillRect(px,py,1+(i%3===0?1:0),1);
-    }
-    ctx.globalAlpha=1;
-  }else if(room.type===RoomType.SHOP){
-    // Oficina privada / corredor de compra: alfombra verde botella con borde de latón.
-    const x=TILE_SIZE+34,y=TILE_SIZE+50,w=CANVAS_WIDTH-TILE_SIZE*2-68,h=CANVAS_HEIGHT-TILE_SIZE*2-76;
-    ctx.fillStyle='rgba(17,43,35,.28)';ctx.fillRect(x,y,w,h);
-    ctx.strokeStyle='rgba(184,149,91,.32)';ctx.strokeRect(x+.5,y+.5,w-1,h-1);
-    ctx.strokeStyle='rgba(213,190,139,.12)';ctx.strokeRect(x+6.5,y+6.5,w-13,h-13);
-  }else if(room.type===RoomType.GUN_VAN){
-    // El furgón sigue siendo clandestino, pero está estacionado sobre suelo bancario real.
-    ctx.fillStyle='rgba(4,7,9,.24)';ctx.fillRect(TILE_SIZE,TILE_SIZE,CANVAS_WIDTH-TILE_SIZE*2,CANVAS_HEIGHT-TILE_SIZE*2);
-    ctx.globalAlpha=.15;ctx.fillStyle='#bd835c';
-    for(let x=90;x<CANVAS_WIDTH-70;x+=70)ctx.fillRect(x,286,34,2);
-    ctx.globalAlpha=1;
-  }else if(room.type===RoomType.BOSS||room.type===RoomType.SUBBOSS){
-    const accent=room.type===RoomType.BOSS?'#b64f48':'#9f7657';
-    ctx.globalAlpha=.08;ctx.strokeStyle=accent;ctx.lineWidth=2;
-    ctx.strokeRect(45,45,CANVAS_WIDTH-90,CANVAS_HEIGHT-90);
-    ctx.globalAlpha=.035;ctx.fillStyle=accent;
-    ctx.fillRect(TILE_SIZE,TILE_SIZE,CANVAS_WIDTH-TILE_SIZE*2,CANVAS_HEIGHT-TILE_SIZE*2);
-    ctx.globalAlpha=1;
-    if(content.stairs){
-      ctx.fillStyle='rgba(230,197,111,'+(0.045+Math.sin(f*.04)*.025)+')';
-      ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-    }
-  }else if(room.type===RoomType.TREASURE||room.type===RoomType.SECRET){
-    const g=ctx.createRadialGradient(cx,cy,8,cx,cy,160);
-    g.addColorStop(0,'rgba(230,197,111,.12)');
-    g.addColorStop(.55,'rgba(184,149,91,.045)');
-    g.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=g;ctx.fillRect(0,0,CANVAS_WIDTH,CANVAS_HEIGHT);
-    ctx.globalAlpha=.20;ctx.strokeStyle='#c6a866';
-    ctx.strokeRect(cx-70.5,cy-48.5,141,97);
-    ctx.globalAlpha=.08;ctx.strokeRect(cx-61.5,cy-40.5,123,81);
-    ctx.globalAlpha=1;
-  }else if(room.type===RoomType.CHOICE){
-    ctx.globalAlpha=.13;ctx.strokeStyle='#a88c62';
-    ctx.beginPath();ctx.ellipse(cx,cy,92,52,0,0,Math.PI*2);ctx.stroke();
-    ctx.beginPath();ctx.ellipse(cx,cy,74,39,0,0,Math.PI*2);ctx.stroke();
-    ctx.globalAlpha=1;
-  }else if(room.type===RoomType.CHALLENGE){
-    // Pista de seguridad integrada en la piedra, sin convertir el suelo en arena genérica.
-    ctx.globalAlpha=.11;ctx.strokeStyle='#8faeb7';ctx.setLineDash([10,7]);
-    ctx.strokeRect(56.5,54.5,CANVAS_WIDTH-113,CANVAS_HEIGHT-109);
-    ctx.setLineDash([]);ctx.globalAlpha=1;
-  }
-
-  ctx.restore();
-}
 
 function drawStairs(ctx: CanvasRenderingContext2D, st: NonNullable<RoomContent['stairs']>, f: number) {
   const px=st.x,py=st.y,glow=.35+Math.sin(f*.06)*.18;
@@ -1613,20 +1313,21 @@ function drawForegroundProps(
   const vanRect=behind('gun_van');
   if(vanRect){
     ctx.save();ctx.beginPath();ctx.rect(vanRect.x-12,72,vanRect.w+24,vanRect.y-66);ctx.clip();
-    drawGunVanScene(ctx,f);ctx.restore();
+    drawFurgon(ctx,f);ctx.restore();
   }
   const cafeRect=behind('cafe_counter');
   if(cafeRect){
     ctx.save();ctx.beginPath();ctx.rect(cafeRect.x-10,72,cafeRect.w+20,cafeRect.y-65);ctx.clip();
-    drawCafeScene(ctx,f);ctx.restore();
+    drawCafe(ctx,f);ctx.restore();
   }
 
+  const puesto=claseDePuesto(room,content);
   for(const it of content.shopItems ?? []){
     if(it.sold)continue;
     const r=rects.find(q=>q.kind==='shop_stand'&&Math.abs((q.x+18)-it.x)<1);
     if(!r||!actorBehindRect(engine,content,r))continue;
     ctx.save();ctx.beginPath();ctx.rect(it.x-24,it.y+5,48,13);ctx.clip();
-    drawShopStand(ctx,it.x,it.y,room.type===RoomType.GUN_VAN?'van':content.cafe?'cafe':'shop');
+    pintaPuesto(ctx,it.x,it.y,puesto);
     if(it.isFood)drawItemIcon(ctx,it.x-12,it.y-12,it.itemId,24);
     else if(it.isWeapon)drawWeaponIcon(ctx,it.x-8,it.y-8,it.itemId);
     else drawItem(ctx,it.x-8,it.y-8,it.itemId,f);

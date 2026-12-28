@@ -76,7 +76,7 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
     const u = pedestalInteractPoint(ped);
     pon({ clase: 'objeto', id: ped.itemId, x: u.x, y: ped.y + 4, ...ficha(ped.itemId), nota: elige ? 'Solo puedes llevarte uno.' : ped.bossLoot ? 'Lo cuidaba el jefe.' : undefined, accion: verbo(e, ped, 'Tomar') }, lejos(e, u.x, u.y), PEDESTAL_INTERACT_RADIUS);
   }
-  if (c.event) {
+  if (c.event && !c.dangerEventActive) {
     const ev = c.event, def = EVENTS[ev.kind], opciones = def.options.map(o => nombre(o.replace(' · ', ' por ')));
     pon({ clase: 'evento', id: ev.kind, x: ev.x + 8, y: ev.y + 8, nombre: nombre(def.name), texto: ev.message && ev.used ? ev.message : def.description, nota: ev.used ? undefined : ev.message || undefined, accion: ev.used ? null : opciones[ev.selected] ?? null, ...(ev.used ? {} : { opciones, elegida: ev.selected }) }, lejos(e, ev.x + 8, ev.y + 8), ev.used ? 0 : 40);
   }

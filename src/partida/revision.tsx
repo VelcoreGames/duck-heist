@@ -12,6 +12,7 @@ import { renderWorld } from '../game/render';
 import { pocoContraste, RETIRADAS } from '../menus/revision';
 import { acomodo } from '../menus/Menus';
 import Hud, { type Reloj } from './Hud';
+import { revisaSala } from './revisaSala';
 import { aviso, leer } from './lectura';
 import { TouchInput, touchState } from '../game/touchInput';
 import { flechas } from './encima';
@@ -38,6 +39,7 @@ export async function revisarPartida(): Promise<Informe> {
   // &parte=camara o &parte=pantalla revisa solo esa, para repartir el trabajo en varias pestañas.
   const parte = new URLSearchParams(location.search).get('parte'), toca = (x: string) => !parte || parte === x;
   if (toca('camara')) camara(prueba);
+  if (toca('sala')) revisaSala(prueba);
   if (toca('tarjeta')) { tarjeta(prueba); avisos(prueba); control(prueba); await dedos(inf); }
   if (toca('pantalla')) await pantalla(inf);
   return inf;
@@ -122,6 +124,10 @@ const ARMAS = Object.keys(WEAPONS), OBJETOS = Object.keys(ITEMS), ACTIVOS = Obje
 
 /** La tarjeta nombra justo lo que el motor toma al apretar usar, aunque haya varias cosas juntas. */
 function tarjeta(prueba: Prueba) {
+  prueba('tarjeta, el evento no estorba mientras dura su pelea', () => {
+    const e = motor(), c = getContentOf(e), p = e.player; c.items = []; currentRoomOf(e).type = RoomType.EVENT; c.event = { kind: 'interrogation', x: p.x, y: p.y, selected: 0, used: false, message: '' } as typeof c.event;
+    if (leer(e).cerca?.clase !== 'evento') return 'en calma no sale'; c.dangerEventActive = true; return leer(e).cerca && 'sale en plena pelea, cuando el motor no la deja usar';
+  });
   prueba('tarjeta, nombra lo que de verdad se toma', () => {
     const mal: string[] = [], cuenta: Record<string, number> = {};
     for (let n = 0; n < 420; n++) {

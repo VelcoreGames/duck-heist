@@ -6,7 +6,7 @@ import { normalizeProgress, permanentSnapshot } from './progress';
 import { createEngine,startGame,updateEngine,cycleWeapon,selectSwapSlot,confirmSwap,cancelSwap,confirmActiveSwap,enterRoom,damageEnemy,damagePlayer,handleActiveItem,handleDash,wardrobeAction,grantItem,shopPrice,changeAlert,rollItem,recycleNearestEndlessFloorItem,cleanupEndlessFloorDrops,beginEndlessFloorSweep,bossPartsFor,damageObstacleTile,obstacleHpAt,GameState,SETTING_ROWS } from './engine';
 import { setAudioTestMode,setVolumes } from './audio';
 import type { GameEngine, RoomContent } from './types';
-import { RoomType,DIR_VECTORS,OPPOSITE,UI_BASE_WIDTH,CANVAS_HEIGHT,HEIST_INTRO_FRAMES,HEIST_INTRO_SKIP_AFTER,OBSTACLES,OBSTACLE_BASE,FLOOR_PROP_NAMES,OBSTACLES_PER_FLOOR,ART_SCALE,ART_PIXEL,FLOOR_THEMES,type Dir } from './constants';
+import { RoomType,DIR_VECTORS,OPPOSITE,UI_BASE_WIDTH,CANVAS_HEIGHT,HEIST_INTRO_FRAMES,HEIST_INTRO_SKIP_AFTER,OBSTACLES,OBSTACLE_BASE,FLOOR_PROP_NAMES,OBSTACLES_PER_FLOOR,ART_SCALE,ART_PIXEL,CANVAS_WIDTH,type Dir } from './constants';
 import { visibleRoomKeys,knownPath,toggleFloorMap,openFloorMap,closeFloorMap,applyMapItemEffects,roomStatus,focusMapDestination } from './floorMap';
 import { EXPANSION_ITEMS } from './expansion';
 import { eligiblePassives,diverseRewards } from './loot';
@@ -20,7 +20,10 @@ import { SPECIAL_ENEMIES, drawTacticalEnemy } from './tacticalSprites';
 import { coverVisibleCanvasRect } from './layout';
 import { pantallaDe } from '../menus/estado';
 import { drawVaultScene } from './titleScene';
-import { drawRoomAtmosphere, drawRichTile } from './roomArt';
+import { pintaFondo } from './sala/suelo';
+import { pintaPared } from './sala/pared';
+import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto } from './sala/especiales';
+import { pintaCharco } from './sala/peligros';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleCoverRect, obstacleOccludes, obstacleMaxHp, obstacleValue, obstacleFloorTier, OBSTACLE_DURABILITY, specialSolidRects, pedestalHitbox, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { bankKeyDropChance, specialRoomKeyCost, tryUnlockSpecialRoom } from './keyAccess';
 
@@ -40,15 +43,10 @@ export function runSelfChecks():CheckReport {
     for(const st of menus){e.state=st;assert(pantallaDe(e),`${st} se quedó sin pantalla`);}
     for(const st of [S.PLAYING,S.HEIST_INTRO,S.FLOOR_INTRO,S.BOSS_INTRO,S.FLOOR_CLEAR]){e.state=st;assert(!pantallaDe(e),`${st} tapa el juego con un menú`);}
   });
-  check('Todas las variantes de suelo y pared renderizan sin referencias inválidas',()=>{
-    const tileCanvas=document.createElement('canvas');
-    tileCanvas.width=32*15;tileCanvas.height=32*11;
-    const tileCtx=tileCanvas.getContext('2d')!;
-    FLOOR_THEMES.forEach((theme,floorIndex)=>{
-      for(let y=0;y<11;y++)for(let x=0;x<15;x++){
-        drawRichTile(tileCtx,x,y,y===0||x===0||x===14||y===10,theme,floorIndex,0,123+floorIndex*17,true);
-      }
-    });
+  check('Todos los suelos y paredes, normales y especiales, se pintan sin fallar',()=>{
+    const l=document.createElement('canvas');l.width=CANVAS_WIDTH;l.height=CANVAS_HEIGHT;const c=l.getContext('2d')!,cuarto=createEngine(l,c,null);cuarto.testing=true;startGame(cuarto);
+    const layout=cuarto.map.rooms.get(cuarto.currentKey)!.layout;
+    for(let piso=0;piso<6;piso++)for(const tipo of Object.values(RoomType)){pintaFondo(c,{layout,piso,semilla:piso,tipo,cafe:piso%2===0});pintaPared(c,{layout,piso,semilla:piso,tipo},piso*40,piso%2===1);}
   });
   const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d')!;
   const setup=()=>{
@@ -189,12 +187,12 @@ export function runSelfChecks():CheckReport {
       for(const type of ['pistol_round','buckshot_player','enemy_bullet','pistol','buckshot','drone_shot','coin_proj','toast','dough_ball'])drawProjectile(a,320,180,type,180);
       for(const type of ['hit','spark','smoke','crumb','coin','feather'])drawParticle(a,360,180,type,.7,'#e6c56f');
     });
-    check('Atmósferas de los seis sectores renderizan sin filtros costosos',()=>{
-      const art=document.createElement('canvas');art.width=480;art.height=352;
-      const artCtx=art.getContext('2d')!;
-      for(const deco of ['lobby','security','storage','bakery','vault','golden']){
-        artCtx.clearRect(0,0,480,352);
-        drawRoomAtmosphere(artCtx,deco,180,deco==='golden');
+    check('Puestos, charcos y grietas se pintan sin fallar',()=>{
+      const l=document.createElement('canvas');l.width=480;l.height=352;const c=l.getContext('2d')!;
+      for(let f=0;f<120;f+=30){
+        pintaFurgon(c,240,f);pintaCafe(c,240,f,()=>{});pintaGrieta(c,0,0);
+        for(const clase of ['van','cafe','shop'] as const)pintaPuesto(c,120,200,clase);
+        for(const tipo of ['fire','radiation','smoke','butter','water'] as const)pintaCharco(c,200,200,32,tipo,f,f);
       }
     });
     check('Catálogo contiene 120 props únicos distribuidos en seis pisos',()=>{

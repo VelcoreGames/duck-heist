@@ -1548,10 +1548,10 @@ export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, fra
     ctx.globalAlpha=.55;ctx.fillStyle=light;ctx.fillRect(bx-r-6,by-1,4,2);
     ctx.globalAlpha=.8;ctx.fillStyle=core;ctx.fillRect(bx-r-3,by-1,3,2);
     ctx.globalAlpha=1;
-    ctx.fillStyle='#25203a';ctx.beginPath();ctx.arc(bx,by,r+1,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=deep;ctx.beginPath();ctx.arc(bx,by,r,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle=core;ctx.beginPath();ctx.arc(bx-.4,by-.4,r-.6,0,Math.PI*2);ctx.fill();
-    ctx.fillStyle='#ffffff';ctx.fillRect(bx-1,by-r+1,1,1);if(!small)ctx.fillRect(bx,by-r+1,1,1);
+    // Aro de color y centro casi blanco: es la seña de lo que lastima.
+    ctx.fillStyle=deep;ctx.beginPath();ctx.arc(bx,by,r+.6,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=core;ctx.beginPath();ctx.arc(bx-.2,by-.2,r,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#fff4f0';ctx.beginPath();ctx.arc(bx,by,small?1.2:1.9,0,Math.PI*2);ctx.fill();
     ctx.restore();
     return;
   }
@@ -1653,7 +1653,7 @@ export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, fra
     case 'quack': case 'quack_power': {
       const big = type === 'quack_power';
       ctx.fillStyle = 'rgba(249,229,71,.25)';
-      ctx.beginPath(); ctx.arc(bx, by, big ? 7 : 5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx, by, big ? 6 : 5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = big ? '#fff3b0' : '#f9e547';
       ctx.beginPath(); ctx.arc(bx, by, big ? 4 : 3, 0, Math.PI * 2); ctx.fill();
       px(ctx, bx - 1, by - 1, '#fff', 2);
@@ -1699,20 +1699,19 @@ export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, fra
       ctx.save();
       ctx.translate(bx, by);
       ctx.rotate(frame * 0.4);
-      rect(ctx, -5, -1, 10, 3, '#d4a574');
-      rect(ctx, -4, -2, 2, 5, '#d4a574');
-      rect(ctx, 2, -2, 2, 5, '#d4a574');
+      rect(ctx, -6, -2, 12, 4, '#d9954a'); rect(ctx, -6, 0, 4, 5, '#d9954a'); rect(ctx, 2, 0, 4, 5, '#d9954a');
+      rect(ctx, -5, -1, 10, 2, '#ffe2b0');
       ctx.restore();
       break;
     }
     case 'quack_laser': {
-      ctx.fillStyle = `rgba(249,229,71,${.45 + Math.sin(frame * .3) * .25})`;
-      ctx.beginPath(); ctx.arc(bx, by, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff8c4'; ctx.fillRect(bx - 1, by - 1, 2, 2);
+      ctx.fillStyle = `rgba(249,229,71,${.35 + Math.sin(frame * .3) * .2})`;
+      ctx.beginPath(); ctx.arc(bx, by, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#f9e547'; ctx.fillRect(bx - 3, by - 2, 6, 4); ctx.fillStyle = '#fffbe0'; ctx.fillRect(bx - 2, by - 1, 4, 2);
       break;
     }
     case 'homing_crumb': {
-      rect(ctx, bx - 2, by - 2, 4, 4, '#d4a574'); px(ctx, bx, by, '#fff0c8', 1);
+      rect(ctx, bx - 2, by - 2, 4, 4, '#d9954a'); rect(ctx, bx - 1, by - 1, 2, 2, '#fff0c8');
       break;
     }
     case 'egg_shell': case 'yolk': {
@@ -1726,11 +1725,11 @@ export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, fra
     }
     case 'plasma_bread': {
       ctx.fillStyle = 'rgba(176,111,232,.35)'; ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
-      rect(ctx, bx - 3, by - 2, 6, 4, '#c58ae8');
+      rect(ctx, bx - 4, by - 2, 8, 5, '#c58ae8'); rect(ctx, bx - 3, by - 1, 6, 3, '#f4e2ff');
       break;
     }
     case 'toast_stick': {
-      rect(ctx, bx - 3, by - 3, 6, 7, '#8B4513'); px(ctx, bx - 1, by - 4, '#e74c3c', 2);
+      rect(ctx, bx - 3, by - 3, 6, 7, '#b8703a'); rect(ctx, bx - 2, by - 2, 4, 5, '#ffe2b0'); px(ctx, bx - 1, by - 4, '#e74c3c', 2);
       break;
     }
     case 'coin_proj': {
@@ -1742,8 +1741,8 @@ export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, fra
       break;
     }
     case 'toast': {
-      rect(ctx, bx - 3, by - 3, 6, 7, '#8B4513');
-      rect(ctx, bx - 2, by - 2, 4, 5, '#a0522d');
+      rect(ctx, bx - 3, by - 3, 7, 7, '#b8703a');
+      rect(ctx, bx - 2, by - 2, 5, 5, '#ffe2b0'); rect(ctx, bx - 1, by, 3, 2, '#efb566');
       // Fire effect
       if (frame % 3 === 0) {
         px(ctx, bx - 2, by - 4, '#e74c3c', 2);
@@ -1751,27 +1750,10 @@ export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, fra
       }
       break;
     }
-    case 'enemy_bullet': {
-      fireShot(7,3);
-      break;
-    }
-    case 'pistol': { // bala de policía
-      fireShot(7,3);
-      break;
-    }
-    case 'buckshot': { // perdigón de escopeta
-      fireShot(4,2,false);
-      break;
-    }
-    case 'drone_shot': { // disparo del dron
-      fireShot(8,2);
-      break;
-    }
     case 'briefcase': {
-      rect(ctx, bx - 4, by - 3, 8, 6, '#5d4037');
-      rect(ctx, bx - 3, by - 2, 6, 4, '#795548');
-      rect(ctx, bx - 1, by - 3, 2, 1, '#424242');
-      px(ctx, bx, by, '#f4d03f', 2);
+      rect(ctx, bx - 5, by - 3, 10, 7, '#a86a3c');
+      rect(ctx, bx - 5, by - 3, 10, 2, '#ffd9a0'); rect(ctx, bx - 2, by - 4, 4, 1, '#ffd9a0');
+      rect(ctx, bx - 1, by - 1, 2, 3, '#fff0b0');
       break;
     }
     case 'dough_ball': {

@@ -8,6 +8,7 @@ import {
 const INK='#20172b';
 const cache=new Map<string,{img:HTMLCanvasElement;flash:HTMLCanvasElement;top:number}|null>();
 
+const oscuro=(h:string)=>[1,3,5].reduce((n,i)=>n+parseInt(h.slice(i,i+2),16),0)<330;
 export function hasKawaiiEnemy(type:string){return !!KAWAII_ENEMIES[type];}
 
 function frameCanvas(type:string,index:number){
@@ -21,9 +22,12 @@ function frameCanvas(type:string,index:number){
     const a=img.getContext('2d'),b=flash.getContext('2d');
     if(!a||!b)throw new Error('sin contexto 2d');
     let top=KAWAII_ENEMY_SIZE;
+    const vacio=(x:number,y:number)=>(rows[y]?.[x]??'.')==='.';
     rows.forEach((row,y)=>{for(let x=0;x<row.length;x++){
       const ch=row[x];if(ch==='.')continue;
-      a.fillStyle=KAWAII_ENEMY_PALETTE[KAWAII_ENEMY_CHARS.indexOf(ch)];a.fillRect(x,y,1,1);
+      // La orilla de afuera va en tinta para despegarse de cualquier suelo; lo claro se respeta.
+      const color=KAWAII_ENEMY_PALETTE[KAWAII_ENEMY_CHARS.indexOf(ch)],orilla=vacio(x-1,y)||vacio(x+1,y)||vacio(x,y-1)||vacio(x,y+1);
+      a.fillStyle=orilla&&oscuro(color)?INK:color;a.fillRect(x,y,1,1);
       b.fillStyle='#fff6f8';b.fillRect(x,y,1,1);
       if(y<top)top=y;
     }});
