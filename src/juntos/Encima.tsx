@@ -43,9 +43,9 @@ export function Encima({ s, estado, tapado, marcas, sal }: { s: Estado; estado: 
 
 /** Cada letrero sigue a su pollito. Si no se ve, se queda en la orilla y la flecha dice para dónde está. */
 export function ubica(m: Map<number, HTMLDivElement>, cam: Camara, p: PartidaJuntos) {
-  if (!m.size) return; const { u } = acomodo({ w: cam.ancho || 1280, h: cam.alto || 720 });
+  if (!m.size) return; const { u } = acomodo({ w: cam.ancho || 1280, h: cam.alto || 720 }), yo = aPantalla(cam, p.yo.x + 7, p.yo.y + 8);
   for (const q of p.letreros) {
     const el = m.get(q.lugar); if (!el) continue; const s = aPantalla(cam, q.x, q.y - 26), r = 34 * u, dentro = seVe(cam, q.x, q.y, -6), x = Math.max(r, Math.min(cam.ancho - r, s.x)), y = Math.max(r * 1.7, Math.min(cam.alto - r, s.y));
-    el.style.transform = `translate(${Math.round(x / u)}px,${Math.round(y / u)}px)`; el.toggleAttribute('data-lejos', !dentro); if (!dentro) el.style.setProperty('--gira', `${Math.atan2(aPantalla(cam, q.x, q.y).y - y, s.x - x)}rad`);
+    el.style.transform = `translate(${Math.round(x / u)}px,${Math.round(y / u)}px)`; el.toggleAttribute('data-lejos', !dentro); el.toggleAttribute('data-tapa', dentro && Math.abs(x - yo.x) < 44 * u && y > yo.y - 26 * u && y < yo.y + 34 * u); if (!dentro) el.style.setProperty('--gira', `${Math.atan2(aPantalla(cam, q.x, q.y).y - y, s.x - x)}rad`);
   }
 }

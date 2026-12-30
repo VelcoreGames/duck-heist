@@ -56,18 +56,19 @@ function mira(ctx: CanvasRenderingContext2D, e: GameEngine) {
 }
 
 /** Se llama después de renderWorld, con el lienzo todavía en medidas de la sala. */
-export function dibujaEncima(e: GameEngine, c: Camara, quieto: boolean) {
+/** `juega`: con amigos el atraco sigue detrás de la pausa, pero ahí ni la mira ni las flechas sirven de nada. */
+export function dibujaEncima(e: GameEngine, c: Camara, quieto: boolean, juega = true) {
   const ctx = e.ctx, p = e.player; ctx.save();
   for (const d of e.damageNumbers) { ctx.globalAlpha = Math.max(0, Math.min(1, d.life)); letrero(ctx, d.value === 0 ? 'Bloqueo' : String(Math.round(d.value)), d.x, d.y, d.crit ? 15 : 11, d.crit ? '#ffc23a' : '#fff'); }
   ctx.globalAlpha = 1;
   if (p.flash > 6 && p.hp > 0) letrero(ctx, '¡Ay!', p.x + 7, p.y - 12, 14, '#ff8f86');
-  if (e.state === GameState.PLAYING && c.movil) for (const f of flechas(c, e, botones.zonas)) {
+  if (juega && e.state === GameState.PLAYING && c.movil) for (const f of flechas(c, e, botones.zonas)) {
     const q = aMundo(c, f.x, f.y), s = (f.salida ? 1.9 : f.urge ? 1.55 : 1) * c.base / c.z * 1.5; if (f.urge && !quieto && Math.floor(e.frame / 8) % 2) ctx.globalAlpha = .55;
     ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(f.a); ctx.scale(s, s);
     for (const [k, col] of [[1, TINTA], [.66, f.urge || f.salida ? '#ffc23a' : '#ff5a5f']] as const) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(9 * k, 0); ctx.lineTo(-6 * k, -8 * k); ctx.lineTo(-6 * k, 8 * k); ctx.fill(); }
     ctx.restore(); ctx.globalAlpha = 1;
     if (f.radio) { ctx.save(); ctx.translate(q.x - Math.cos(f.a) * 15 * s, q.y - Math.sin(f.a) * 15 * s); ctx.scale(s * 1.25, s * 1.25); pintaRadio(ctx, -3, -4, quieto ? 0 : e.frame); ctx.restore(); }
   }
-  if (e.state === GameState.PLAYING && !e.swap && !e.activeSwap) mira(ctx, e);
+  if (juega && e.state === GameState.PLAYING && !e.swap && !e.activeSwap) mira(ctx, e);
   ctx.restore();
 }

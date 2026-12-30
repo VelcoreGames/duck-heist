@@ -43,7 +43,7 @@ export default function Juntos({ movil }: { movil: boolean }) {
 }
 
 function Entrada({ aviso, entra }: { aviso: string; entra: (s: Sala) => void }) {
-  const antes = laDeAntes(), invitado = limpiaCodigo(url.get('juntos') ?? ''), [escrito, setEscrito] = useState(''), [mal, setMal] = useState('');
+  const antes = laDeAntes(), invitado = limpiaCodigo(url.get('juntos') ?? ''), [escrito, setEscrito] = useState(''), [mal, setMal] = useState(url.get('juntos') && !invitado && !aviso ? 'El código de ese enlace no existe. Pídele a tu amigo que te lo mande otra vez.' : '');
   const conEse = (t: string) => { const codigo = limpiaCodigo(t); if (codigo) entra({ codigo, papel: 'entra' }); else setMal('El código tiene 5 letras y números. Revísalo con tu amigo.'); };
   const dice = mal || aviso, abre = () => entra({ codigo: nuevoCodigo(), papel: 'abre' });
   return <AccountFrame title="Jugar con amigos" subtitle="De dos a cuatro en el mismo atraco, cada quien en su PC o su celular. Alguien abre la sala y los demás entran con el código.">
@@ -154,7 +154,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
       const quieto = engine.settings.reduceMotion || poco.matches; encuadra(cam, engine, quieto, Math.max(1, pasos));
       const o = origen(cam), ancho = Math.min(wc.width, Math.ceil(cam.vw * 2) + 2), alto = Math.min(wc.height, Math.ceil(cam.vh * 2) + 2), c = engine.ctx;
       c.setTransform(1, 0, 0, 1, 0, 0); c.save(); c.beginPath(); c.rect(0, 0, ancho, alto); c.clip(); c.setTransform(2, 0, 0, 2, -o.x * 2, -o.y * 2); c.imageSmoothingEnabled = false;
-      renderWorld(engine, { x: o.x, y: o.y, w: ancho / 2, h: alto / 2 }); dibujaEncima(engine, cam, quieto); c.restore();
+      renderWorld(engine, { x: o.x, y: o.y, w: ancho / 2, h: alto / 2 }); dibujaEncima(engine, cam, quieto, !enMenu() && engine.player.hp > 0); c.restore();
       if (z !== cam.z) { z = cam.z; wc.style.width = `${wc.width / 2 * z}px`; wc.style.height = `${wc.height / 2 * z}px`; }
       wc.style.transform = `translate(${(o.x - cam.x) * cam.z}px,${(o.y - cam.y) * cam.z}px)`;
       reloj.forEach(f => f()); ubica(marcas.current, cam, partida);

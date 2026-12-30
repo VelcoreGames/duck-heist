@@ -80,6 +80,7 @@
 .jt-marca b{position:absolute;left:0;bottom:0;translate:-50% 0;padding:0 8px 2px;font:400 19px/1.1 var(--letra);white-space:nowrap;color:var(--noche);background:var(--color)}
 .jt-marca i{display:none;position:absolute;left:-13px;top:4px;width:26px;height:26px;background:var(--color);clip-path:polygon(0 12%,100% 50%,0 88%,26% 50%);rotate:var(--gira)}
 .jt-marca[data-lejos] i{display:block}
+.jt-marca[data-tapa]{opacity:.28}
 .jt-marca[data-caido]{animation:jt-late .9s steps(2) infinite}
 @keyframes jt-late{50%{opacity:.55}}
 .jt-grande{position:absolute;top:19%;left:50%;translate:-50% 0;display:grid;justify-items:center;gap:7px;width:max-content;max-width:min(680px,72%);text-align:center}

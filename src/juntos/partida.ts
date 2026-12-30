@@ -441,7 +441,7 @@ export class PartidaJuntos implements Juntos {
     this.decide();
     const juegan = this.gente.filter((g): g is Gente => !!g && g.sabe && this.presente(g)); this.todosCaidos = p.hp <= 0 && juegan.every(g => g.p.hp <= 0 && g.n === this.n) ? this.todosCaidos + 1 : 0; if (this.todosCaidos > 60) this.acaba('caen');
   }
-  private sueltaPan(p: Pollito) { if (!this.e.fuga || this.panEn) return; this.panEn = { x: Math.max(TILE_SIZE * 1.4, Math.min(W - TILE_SIZE * 1.4, p.x + 7)), y: p.y + 10 }; }
+  private sueltaPan(p: Pollito) { if (!this.e.fuga || this.panEn) return; const x = p.x + 7 + (p.x > W / 2 ? -26 : 26); this.panEn = { x: Math.max(TILE_SIZE * 1.4, Math.min(W - TILE_SIZE * 1.4, x)), y: p.y + 10 }; }
   /** Balas, bombas, charcos y guardias que no estaban en el cuadro pasado. */
   private loNuevo(p: Pollito) {
     const e = this.e, c = this.c, l = this.lugar, nuevas: Projectile[] = [];
