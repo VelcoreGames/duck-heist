@@ -1,6 +1,6 @@
 // Jugar con amigos: situaciones con navegadores de verdad y botones de verdad (uno hace de PC y otro de celular).
 //   NODE_PATH=$(npm root -g) U=http://127.0.0.1:5199 node tools/juntos/prueba.cjs <situación> ['&retraso=60']
-// Situaciones: caidas recarga tarde pan menus oculto quinto version cosas final compartido
+// Situaciones: caidas recarga tarde pan menus oculto atras quinto version cosas final compartido
 // "compartido" va por partes, que tardan: PARTE=pelea|tienda|celda|secreta|muebles. Con AL_REVES=1 abre la sala el celular.
 // "final" acepta N=2..4, CHICO=1, ANCHO, ALTO y NOMBRES=a,b,c,d. Las capturas quedan en CAPTURAS.
 const { equipo, espera, mira } = require('./equipo.cjs'), S = process.env.CAPTURAS || require('os').tmpdir(), [, , QUE, EXTRA = ''] = process.argv; let van = 0, mal = 0;
@@ -78,6 +78,13 @@ PRUEBAS.cosas = async () => {
   await espera(300); await foto(b, 'arma-antes'); await ev(b, async () => { const u = performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/game/touchInput.ts')); (await import(u)).touchState.queue.push('interact'); }); await espera(600); const sw = await ev(b, () => !!window.juntos.engine.swap); ok('celular: pregunta qué arma dejas', sw, await ev(b, () => window.juntos.engine.contents.get(window.juntos.engine.currentKey).items)); await foto(b, 'arma-cel'); const f1 = await cuadro(b); await espera(400); ok('y la partida sigue atrás', (await cuadro(b)) > f1 + 5);
   if (sw) { await enPuerta(a); const s = await hasta(async () => (await mira(b)).sale, 2500); ok('si el otro cruza, avisa antes', !!s, s); ok('el aviso se ve encima del cambio de arma', /Ana va a/.test(await b.locator('.jt-urge').textContent({ timeout: 1500 }).catch(() => ''))); await b.getByText('Dejar esta').first().tap({ timeout: 2000 }).catch(e => console.log('    ' + e.message.slice(0, 120))); await espera(500); ok('escogió y se cerró', !(await ev(b, () => !!window.juntos.engine.swap)), await b.locator('[role=dialog]').innerText().catch(() => '')); ok('se quedó con el arma', await ev(b, () => window.juntos.engine.player.weapons.some(w => w?.id === 'bread_boomerang')), await ev(b, () => window.juntos.engine.player.weapons.map(w => w?.id))); ok('y se van los dos', await hasta(async () => (await mira(b)).n === 2 && (await mira(a)).n === 2)); }
   return q;
+};
+PRUEBAS.atras = async () => { // El botón Atrás de Android dentro de la app, con alguien más jugando.
+  const U = process.env.U || 'http://127.0.0.1:5199', q = await equipo(2, { extra: EXTRA, entran: false }), [a, b] = q.ps, atras = async () => { await espera(150); await b.goBack().catch(() => {}); await espera(500); };
+  await b.goto(`${U}/duck-heist-movil?app=1&juntos=${q.codigo}${EXTRA}`); await b.locator('.vg-account-primary').tap(); await b.waitForSelector('.jt-sala', { timeout: 20000 }); await b.touchscreen.tap(430, 60); await atras();
+  ok('en la sala de espera sale y regresa a la entrada', await b.getByRole('button', { name: 'Abrir una sala' }).isVisible().catch(() => false), b.url()); ok('y quien abrió se entera', await hasta(async () => !(await a.locator('.jt-sala').innerText()).includes('Beto'), 4000));
+  await b.goto(`${U}/duck-heist-movil?app=1&juntos=${q.codigo}${EXTRA}`); await b.locator('.vg-account-primary').tap(); await b.waitForSelector('.jt-sala', { timeout: 20000 }); await empieza(q); await b.touchscreen.tap(430, 60); await atras();
+  ok('jugando abre la pausa', await b.getByRole('button', { name: 'Dejar el atraco' }).isVisible().catch(() => false), b.url()); await b.touchscreen.tap(430, 4); await atras(); ok('otra vez la cierra', !(await b.getByRole('button', { name: 'Dejar el atraco' }).isVisible().catch(() => false))); ok('y sigue en la partida con los demás', (await mira(b)).fase === 'juega' && (await mira(a)).gente.includes('1Beto'), await mira(b).catch(e => e.message)); return q;
 };
 PRUEBAS.final = async () => {
   const q = await equipo(+process.env.N || 4, { extra: EXTRA, chico: !!process.env.CHICO, hd: !!process.env.HD }), T = process.env.T || ''; await espera(700); for (const [i, p] of q.ps.slice(0, 2).entries()) await foto(p, `sala${T}-${i}`); await empieza(q); await espera(300); await foto(q.ps[1], `juega${T}`);

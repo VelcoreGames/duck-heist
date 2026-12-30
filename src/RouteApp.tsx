@@ -37,7 +37,7 @@ if(otraVersion)location.replace(otraVersion+location.search);
 
 export default function RouteApp(){
   if(juntos){
-    document.title='Jugar juntos · Duck Heist';
+    document.title='Jugar con amigos · Duck Heist';
     return otraVersion?null:<Suspense fallback={null}><Juntos movil={path==='/duck-heist-movil'} /></Suspense>;
   }
   if(path==='/duck-heist'){

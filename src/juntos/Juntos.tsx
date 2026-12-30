@@ -15,6 +15,8 @@ import { dibujaEncima } from '../partida/encima';
 import Hud, { type Reloj, type Toca } from '../partida/Hud';
 import Presentaciones from '../partida/Presentaciones';
 import { presentando, saltar, sigue, tapaTodo } from '../partida/presenta';
+import { escucharAtras } from '../movil/atras';
+import { plataforma, yaInstalada } from '../movil/instalar';
 import Girar from '../TouchControls';
 import { Cable, limpiaCodigo, nuevoCodigo, type Papel, type RedMala } from './cable';
 import { Encima, Equipo, ubica } from './Encima';
@@ -128,6 +130,11 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     window.addEventListener('keydown', baja); window.addEventListener('keyup', sube); window.addEventListener('blur', suelta); window.addEventListener('mousemove', mueve); window.addEventListener('mouseup', levanta);
     wrap.addEventListener('mousedown', aprieta); wrap.addEventListener('wheel', rueda, { passive: false }); wrap.addEventListener('contextmenu', menu);
 
+    // Atrás en la app del celular: cierra el menú o abre la pausa, y en la sala de espera sale avisando. Sin esto te sacaría a media partida.
+    const atras = movil && yaInstalada && plataforma === 'android' ? escucharAtras(() => false, () => {
+      if (partida.fase !== 'juega') deja(); else if (pantallaDe(v)) mando.volver(); else if (engine.swap || engine.activeSwap) mandoReal.volver(); else hace('pause'); refrescar();
+    }) : null;
+
     const mandoPad = new GamepadInput(), dedos = new TouchInput(), poco = matchMedia('(prefers-reduced-motion: reduce)');
     const PASO = 1000 / 60; let id = 0, antes = performance.now(), junta = 0, z = 0, dicho = '', vista = '', fase = partida.fase, brillo = -1, contraste = false;
     /** Mueve el atraco lo que haya pasado desde la última vez. Regresa cuántos pasos dio. */
@@ -143,7 +150,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
       return pasos;
     };
     const cuadro = (ts: number) => {
-      id = requestAnimationFrame(cuadro);
+      id = requestAnimationFrame(cuadro); atras?.revisa();
       if (movil) dedos.poll(engine, hace, (x, y) => seVe(cam, x, y)); else if (document.hasFocus()) mandoPad.poll(engine, hace, ts);
       if (raton) { const q = aMundo(cam, raton.x, raton.y); engine.mouseX = q.x; engine.mouseY = q.y; }
       const pasos = avanza(ts); partida.manda();
@@ -164,7 +171,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     const buscando = window.setTimeout(() => setTarda(true), 9000), alIrse = () => { partida.guarda(); cable.cierra(true); }; window.addEventListener('pagehide', alIrse);
     setJuego({ e: engine, v, a: acciones, mando, aReal, mandoReal, cam, reloj, p: partida, cierra: deja, toca: (que, n = 0) => { if (que === 'opcion') selectEventOption(engine, n); else if (que === 'pantalla') completar(); else hace(que); } });
     return () => {
-      cancelAnimationFrame(id); clearInterval(pulso); clearTimeout(buscando); cable.cierra(); dedos.reset(engine); mandoPad.reset(engine); touchState.pressed.clear(); setMusic('off');
+      cancelAnimationFrame(id); clearInterval(pulso); clearTimeout(buscando); cable.cierra(); atras?.quita(); if (atras && (history.state as { dh?: number } | null)?.dh === 1) history.back(); dedos.reset(engine); mandoPad.reset(engine); touchState.pressed.clear(); setMusic('off');
       window.removeEventListener('resize', mide); window.removeEventListener('orientationchange', mide); window.visualViewport?.removeEventListener('resize', mide); document.removeEventListener('visibilitychange', alEsconder); window.removeEventListener('pagehide', alIrse);
       window.removeEventListener('keydown', baja); window.removeEventListener('keyup', sube); window.removeEventListener('blur', suelta); window.removeEventListener('mousemove', mueve); window.removeEventListener('mouseup', levanta);
       wrap.removeEventListener('mousedown', aprieta); wrap.removeEventListener('wheel', rueda); wrap.removeEventListener('contextmenu', menu);

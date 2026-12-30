@@ -160,14 +160,18 @@ const PRUEBAS = {
   },
   'Atrás en la app pausa, regresa y cierra': async (nav, s) => {
     const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO + '?app=1'); await guarida(p);
-    await id(p, 'ajustes').tap(); await p.waitForSelector('.mn-radio'); await p.goBack(); await guarida(p); igual(await p.locator('.mn-radio').count(), 0, 'Ajustes abierto');
+    await id(p, 'ajustes').tap(); await p.waitForSelector('.mn-lista-ajustes'); await p.goBack(); await guarida(p); igual(await p.locator('.mn-lista-ajustes').count(), 0, 'Ajustes abierto');
     await entrar(p); await p.touchscreen.tap(420, 200); await p.waitForTimeout(80); await p.goBack(); await p.waitForSelector('.mn-pausa', { timeout: 4000 });
     await id(p, 'seguir').tap(); await p.waitForSelector('.mn-pausa', { state: 'detached' }); await p.waitForTimeout(80); await p.goBack(); await p.waitForSelector('.mn-pausa', { timeout: 4000 });
     const otra = await celular(nav); await otra.goto('about:blank'); await otra.goto(s.url + JUEGO + '?app=1'); await guarida(otra); await id(otra, 'ajustes').tap(); await otra.locator('.mn-volver').tap(); await guarida(otra); await otra.waitForTimeout(200);
     await otra.goBack(); igual(otra.url(), 'about:blank', 'Atrás en la guarida');
   },
+  'Con amigos abre en la app y Atrás regresa': async (nav, s) => {
+    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO + '?app=1'); await guarida(p); await id(p, 'amigos').tap(); const abre = p.getByRole('button', { name: 'Abrir una sala' }); await abre.waitFor();
+    await p.goBack(); await guarida(p); await id(p, 'amigos').tap(); await abre.waitFor(); await p.getByRole('button', { name: 'Volver al inicio' }).tap(); await guarida(p);
+  },
   'Atrás en el navegador se comporta como siempre': async (nav, s) => {
-    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO); await guarida(p); await id(p, 'ajustes').tap(); await p.waitForSelector('.mn-radio'); await p.goBack(); igual(p.url(), 'about:blank', 'dirección');
+    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO); await guarida(p); await id(p, 'ajustes').tap(); await p.waitForSelector('.mn-lista-ajustes'); await p.goBack(); igual(p.url(), 'about:blank', 'dirección');
   },
   'la página principal ofrece los dos juegos': async (nav, s) => {
     const p = await celular(nav); await p.goto(s.url + '/'); const e = p.getByRole('link', { name: 'Instalar en el celular' }); igual(await e.count(), 3, 'botones de instalar');   // Duck Heist lo ofrece en su plan y junto a los controles
