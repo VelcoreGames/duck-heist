@@ -44,14 +44,39 @@ export function Encima({ s, estado, tapado, marcas, sal }: { s: Estado; estado: 
   </Marco>;
 }
 
-/** Cada letrero sigue a su pollito. Si no se ve, se queda en la orilla y la flecha dice para dónde está. */
+type Caja = { x: number; y: number; d: number; b: number };
+const pisa = (p: Caja, q: Caja) => p.x < q.d && q.x < p.d && p.y < q.b && q.y < p.b;
+let piezas: Caja[] = [], vistas = 0;
+/** Dónde están tu vida, tus amigos, el mapa y los botones. Casi no se mueven: se miden cuatro veces por segundo. */
+function lasPiezas(aire: number) {
+  const t = performance.now(); if (t - vistas < 250) return piezas; vistas = t;
+  return piezas = [...document.querySelectorAll<HTMLElement>('[data-pieza]:not([data-wx]):not([data-pieza=tarjeta])')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0).map(r => ({ x: r.left - aire, y: r.top - aire, d: r.right + aire, b: r.bottom + aire }));
+}
+/** El lugar libre más cercano a donde quería ir. El letrero mide `a` a cada lado, `arriba` hacia arriba y `abajo` hacia abajo (la flecha). */
+function hueco(x: number, y: number, a: number, arriba: number, abajo: number, w: number, h: number, llenas: Caja[]) {
+  const caja = (x: number, y: number): Caja => ({ x: x - a, y: y - arriba, d: x + a, b: y + abajo }), libre = (x: number, y: number) => x >= a && x <= w - a && y >= arriba && y <= h - abajo && !llenas.some(q => pisa(caja(x, y), q));
+  x = Math.max(a, Math.min(w - a, x)); y = Math.max(arriba, Math.min(h - abajo, y)); if (libre(x, y)) return { x, y };
+  const xs = [x, ...llenas.flatMap(q => [q.x - a, q.d + a])], ys = [y, ...llenas.flatMap(q => [q.y - abajo, q.b + arriba])]; let va = { x, y }, menos = Infinity;
+  for (const i of xs) for (const j of ys) { const c = (i - x) ** 2 + (j - y) ** 2; if (c < menos && libre(i, j)) { menos = c; va = { x: i, y: j }; } }
+  return va;
+}
+
+/** Cada letrero sigue a su pollito. Si no se ve, se queda en la orilla, en un lugar libre, y la flecha dice para dónde está. */
 export function ubica(m: Map<number, HTMLDivElement>, cam: Camara, p: PartidaJuntos) {
-  if (!m.size) return; const { u } = acomodo({ w: cam.ancho || 1280, h: cam.alto || 720 }), yo = aPantalla(cam, p.yo.x + 7, p.yo.y + 8);
-  const puestos: { x: number; y: number; a: number }[] = [], alto = 27 * u;
+  if (!m.size) return; const { u } = acomodo({ w: cam.ancho || 1280, h: cam.alto || 720 }), yo = aPantalla(cam, p.yo.x + 7, p.yo.y + 8), alto = 27 * u, puestos: { x: number; y: number; a: number }[] = [], lejos: { el: HTMLDivElement; x: number; y: number; a: number }[] = [];
+  const pon = (el: HTMLDivElement, x: number, y: number) => { el.style.transform = `translate(${Math.round(x / u)}px,${Math.round(y / u)}px)`; };
   for (const q of p.letreros) {
-    const el = m.get(q.lugar); if (!el) continue; const s = aPantalla(cam, q.x, q.y - 26), r = 34 * u, dentro = seVe(cam, q.x, q.y, -6), x = Math.max(r, Math.min(cam.ancho - r, s.x)), a = (12 + (el.textContent?.length ?? 0) * 9) * u / 2; let y = Math.max(r * 1.7, Math.min(cam.alto - r, s.y));
+    const el = m.get(q.lugar); if (!el) continue; const s = aPantalla(cam, q.x, q.y - 26), r = 34 * u, dentro = seVe(cam, q.x, q.y, -6); el.toggleAttribute('data-lejos', !dentro);
+    if (!dentro) { el.removeAttribute('data-tapa'); lejos.push({ el, x: s.x, y: s.y, a: Math.max(16 * u, (el.firstElementChild?.getBoundingClientRect().width ?? 0) / 2 + 2 * u) }); continue; }
+    const x = Math.max(r, Math.min(cam.ancho - r, s.x)), a = (12 + (el.textContent?.length ?? 0) * 9) * u / 2; let y = Math.max(r * 1.7, Math.min(cam.alto - r, s.y));
     // Si dos van muy juntos, el letrero del segundo se sube para que se lean los dos.
-    if (dentro) { for (let n = 0; n < 3; n++) { const c = puestos.find(o => Math.abs(o.x - x) < o.a + a && Math.abs(o.y - y) < alto); if (!c) break; y = c.y - alto; } puestos.push({ x, y, a }); }
-    el.style.transform = `translate(${Math.round(x / u)}px,${Math.round(y / u)}px)`; el.toggleAttribute('data-lejos', !dentro); el.toggleAttribute('data-tapa', dentro && Math.abs(x - yo.x) < 44 * u && y > yo.y - 26 * u && y < yo.y + 34 * u); if (!dentro) el.style.setProperty('--gira', `${Math.atan2(aPantalla(cam, q.x, q.y).y - y, s.x - x)}rad`);
+    for (let n = 0; n < 3; n++) { const c = puestos.find(o => Math.abs(o.x - x) < o.a + a && Math.abs(o.y - y) < alto); if (!c) break; y = c.y - alto; } puestos.push({ x, y, a });
+    pon(el, x, y); el.toggleAttribute('data-tapa', Math.abs(x - yo.x) < 44 * u && y > yo.y - 26 * u && y < yo.y + 34 * u);
+  }
+  if (!lejos.length) return;
+  const llenas = [...lasPiezas(4 * u), ...puestos.map(o => ({ x: o.x - o.a, y: o.y - alto, d: o.x + o.a, b: o.y }))];
+  for (const { el, x, y, a } of lejos) {
+    const v = hueco(x, y, a, alto, 34 * u, cam.ancho, cam.alto, llenas); llenas.push({ x: v.x - a, y: v.y - alto, d: v.x + a, b: v.y + 34 * u });
+    pon(el, v.x, v.y); el.style.setProperty('--gira', `${Math.atan2(y + 26 * cam.z - v.y - 17 * u, x - v.x)}rad`);
   }
 }

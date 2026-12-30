@@ -1,6 +1,6 @@
 // Jugar con amigos: situaciones con navegadores de verdad y botones de verdad (uno hace de PC y otro de celular).
 //   NODE_PATH=$(npm root -g) U=http://127.0.0.1:5199 node tools/juntos/prueba.cjs <situación> ['&retraso=60']
-// Situaciones: caidas recarga tarde pan menus oculto atras quinto version cosas final compartido
+// Situaciones: caidas recarga tarde pan menus oculto atras quinto version cosas letreros final compartido
 // "compartido" va por partes, que tardan: PARTE=pelea|tienda|celda|secreta|muebles. Con AL_REVES=1 abre la sala el celular.
 // "final" acepta N=2..4, CHICO=1, ANCHO, ALTO y NOMBRES=a,b,c,d. Las capturas quedan en CAPTURAS.
 const { equipo, espera, mira } = require('./equipo.cjs'), S = process.env.CAPTURAS || require('os').tmpdir(), [, , QUE, EXTRA = ''] = process.argv; let van = 0, mal = 0;
@@ -85,6 +85,16 @@ PRUEBAS.atras = async () => { // El botón Atrás de Android dentro de la app, c
   ok('en la sala de espera sale y regresa a la entrada', await b.getByRole('button', { name: 'Abrir una sala' }).isVisible().catch(() => false), b.url()); ok('y quien abrió se entera', await hasta(async () => !(await a.locator('.jt-sala').innerText()).includes('Beto'), 4000));
   await b.goto(`${U}/duck-heist-movil?app=1&juntos=${q.codigo}${EXTRA}`); await b.locator('.vg-account-primary').tap(); await b.waitForSelector('.jt-sala', { timeout: 20000 }); await empieza(q); await b.touchscreen.tap(430, 60); await atras();
   ok('jugando abre la pausa', await b.getByRole('button', { name: 'Dejar el atraco' }).isVisible().catch(() => false), b.url()); await b.touchscreen.tap(430, 4); await atras(); ok('otra vez la cierra', !(await b.getByRole('button', { name: 'Dejar el atraco' }).isVisible().catch(() => false))); ok('y sigue en la partida con los demás', (await mira(b)).fase === 'juega' && (await mira(a)).gente.includes('1Beto'), await mira(b).catch(e => e.message)); return q;
+};
+PRUEBAS.letreros = async () => { // El nombre de quien no cabe en la pantalla no se encima con tu vida, los botones ni los otros nombres.
+  const q = await equipo(4, { extra: EXTRA, chico: !!process.env.CHICO }), cel = process.env.CHICO ? 0 : 1; await empieza(q); await espera(600); const E = [[40, 40], [620, 40], [40, 300], [620, 300], [330, 40], [330, 300]], malas = []; let lejos = 0;
+  for (const [n, yo] of E.entries()) for (const giro of [1, 3]) {
+    const otros = q.ps.filter((_, i) => i !== cel), sitio = i => E[(n + giro + i) % 6]; await junto(q.ps[cel], ...yo); await Promise.all(otros.map((p, i) => junto(p, sitio(i)[0], sitio(i)[1]))); await espera(900);
+    const r = await ev(q.ps[cel], () => { const c = e => { const r = e.getBoundingClientRect(); return { n: e.dataset.pieza || e.textContent, x: r.left, y: r.top, d: r.right, b: r.bottom }; }, pisa = (a, b) => a.x < b.d - 1 && b.x < a.d - 1 && a.y < b.b - 1 && b.y < a.b - 1, m = [...document.querySelectorAll('.jt-marca')], v = m.map(e => ({ ...c(e.querySelector('b')), lejos: e.hasAttribute('data-lejos') })), f = [...document.querySelectorAll('[data-pieza]:not([data-wx]):not([data-pieza=tarjeta])')].filter(e => e.offsetWidth).map(c), l = v.filter(e => e.lejos);
+      return { lejos: l.length, mal: l.flatMap(e => [...f, ...v.filter(o => o.n !== e.n)].filter(o => pisa(e, o)).map(o => e.n + ' sobre ' + o.n)).concat(l.filter(e => e.x < 0 || e.y < 0 || e.d > innerWidth || e.b > innerHeight).map(e => e.n + ' se sale')) }; });
+    lejos += r.lejos; if (r.mal.length) { malas.push([n, giro, ...r.mal]); if (malas.length === 1) await foto(q.ps[cel], 'encimados'); }
+  }
+  await foto(q.ps[cel], 'ultimo' + cel); ok('hubo amigos fuera de la pantalla', lejos > 5, lejos); ok('ningún nombre se encima', !malas.length, malas); return q;
 };
 PRUEBAS.final = async () => {
   const q = await equipo(+process.env.N || 4, { extra: EXTRA, chico: !!process.env.CHICO, hd: !!process.env.HD }), T = process.env.T || ''; await espera(700); for (const [i, p] of q.ps.slice(0, 2).entries()) await foto(p, `sala${T}-${i}`); await empieza(q); await espera(300); await foto(q.ps[1], `juega${T}`);
