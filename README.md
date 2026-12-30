@@ -11,7 +11,7 @@ Este repositorio publica **todo velcoregames.com**: la página de Velcore Games 
 | `velcoregames.com/` | Página de Velcore Games (estudio, juegos, contacto) | `sitio/` |
 | `velcoregames.com/duck-heist` | El juego Duck Heist | `src/` |
 | `velcoregames.com/duck-heist-movil` | Duck Heist Móvil, el mismo juego con controles táctiles. Se instala en el celular | `src/RouteApp.tsx`, `movil/` |
-| `velcoregames.com/eca` | Página de ECA (próximamente) | `sitio/eca/index.html` |
+| `retumbo.velcoregames.com` | RETUMBO, supervivencia en primera persona. `velcoregames.com/retumbo` lleva ahí (`public/.htaccess`) | Repositorio `VelcoreGames/retumbo` |
 | Direcciones que no existen | Página 404 del pollito perdido | `sitio/404.html` |
 | `velcoregames.com/me-debes-una` | El juego de cartas Me Debes Una (web y APK para Android) | `juegos/me-debes-una/` |
 
@@ -22,7 +22,6 @@ Este repositorio publica **todo velcoregames.com**: la página de Velcore Games 
 ```
 sitio/
   index.html      Página completa: HTML, CSS y JavaScript en un solo archivo
-  eca/index.html  Página de ECA
   404.html        Página para direcciones que no existen (la activa ErrorDocument en public/.htaccess)
   media/          Logos, cartas, video de partida, favicon e imágenes para compartir
   media/pixel/    Arte real del juego (pollito, guardias, jefes, armas, ropa y pisos). Lo genera tools/sitio_sprites.cjs
@@ -33,19 +32,19 @@ sitio/
 
 Es HTML estático: no pasa por Vite ni por Tailwind (`src/index.css` excluye `sitio/` y `dist/` con `@source not`). Cambiar la página no cambia el juego.
 
-Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, los carteles de `#se-busca`, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Me Debes Una (sacar cartas), ECA, estudio, contacto y pie.
+Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, los carteles de `#se-busca`, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Me Debes Una (sacar cartas), RETUMBO (`#retumbo`: la noche que se escucha y el video), estudio, contacto y pie.
 
 Reglas para editarla (personas e IAs):
 
 1. **Edita `sitio/index.html` en su lugar.** No lo conviertas a React ni lo mezcles con `src/`.
 2. **Bilingüe ES/EN.** Cada texto visible va en pares: `<span lang="es">Texto</span><span lang="en">Text</span>`. Si agregas texto, agrega las dos versiones. Los textos que salen del juego (la banda, armas, sirenas, aspectos) vienen de `ARTE`; su inglés se escribe a mano en `EN`, dentro del script, y la comprobación avisa si falta alguno.
 3. **Modo oscuro y claro.** Usa las variables de `:root` (oscuro) y `:root[data-mode="light"]` (claro).
-4. **Cada juego tiene su mundo de color:** el del juego en Duck Heist (tinta, papel, oro y rojo, con Jersey 15 y sin esquinas redondas), los colores de las cartas y Lilita One en Me Debes Una, negro en ECA, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
+4. **Cada juego tiene su mundo de color:** el del juego en Duck Heist (tinta, papel, oro y rojo, con Jersey 15 y sin esquinas redondas), los colores de las cartas y Lilita One en Me Debes Una, noche, obsidiana y ámbar en RETUMBO, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
 5. **Botones de jugar.** Los que llevan `data-game` toman la dirección de `GAME_URL` (en el script). Los de WhatsApp usan `data-wa` con los mensajes de `MSG`.
 6. **Si cambia el juego** (dibujos, la banda, armas, salas, sirenas o aspectos), corre `npx vite --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de la página. No edites a mano lo que genera. Las cartas se generan con `juegos/me-debes-una/herramientas/cartas-portada.mjs`.
 7. **Animaciones:** todas pasan por `escena(...)`, que solo trabaja con lo que está en pantalla y respeta "reducir movimiento". No agregues otro `requestAnimationFrame` suelto. Lo que no cambia en cada cuadro (fondos, luces, jefes) se pinta una vez y se guarda: así corre bien en un celular modesto.
 8. Al reemplazar una imagen o un video, cámbiale el nombre (`-v2`, `-v3`): el CDN guarda los anteriores.
-9. No inventes datos del juego (modos, enemigos, plataformas) que no existan en `src/`.
+9. No inventes datos de los juegos (modos, enemigos, plataformas): los de Duck Heist están en `src/` y los de RETUMBO en su repositorio, de donde también salen sus fotos y su video (partidas reales).
 10. Velcore trabaja en línea y es global: no lo presentes como agencia de una ciudad.
 11. **Imágenes para compartir** (las que salen al mandar un enlace): `NODE_PATH=$(npm root -g) node tools/sitio_og.cjs` las hace con las escenas de la página. Si cambian, súbeles el número en ese archivo, en `sitio/index.html` y en `scripts/build-routes.mjs`, y conserva las anteriores: hay enlaces ya compartidos que las usan.
 
@@ -54,11 +53,11 @@ Comprobaciones (con `NODE_PATH=$(npm root -g)`), después de cualquier cambio en
 - `node tools/sitio_prueba.cjs datos`: que la página diga y dibuje lo mismo que el juego. Necesita `npx vite --port 5199`.
 - `node tools/sitio_prueba.cjs recorre [parte]`: la usa con ratón, dedos y teclado, en siete tamaños, dos idiomas y los dos modos, también con "reducir movimiento" y sin conexión. Las partes, que pueden correr a la vez, vienen al principio del archivo.
 - `node tools/sitio_prueba.cjs mide`: cuadros por segundo de cada escena con el procesador cuatro veces más lento. Córrelo solo, sin nada más trabajando; ninguna debe bajar de 50.
-- `npm run build && node tools/sitio_prueba.cjs rutas`: direcciones, botones, imágenes para compartir y que las secciones de Me Debes Una, ECA, estudio y contacto sigan igual que en `main`.
+- `npm run build && node tools/sitio_prueba.cjs rutas`: direcciones, botones, imágenes para compartir y que las secciones de Me Debes Una, estudio y contacto sigan igual que en `main`.
 
 ## Rutas del juego
 
-No cambies las direcciones `/duck-heist`, `/duck-heist-movil` ni `/eca`: las cuentas de los jugadores (Supabase) solo funcionan en `https://velcoregames.com` y el correo de verificación regresa a `https://velcoregames.com/duck-heist`.
+No cambies las direcciones `/duck-heist` ni `/duck-heist-movil`: las cuentas de los jugadores (Supabase) solo funcionan en `https://velcoregames.com` y el correo de verificación regresa a `https://velcoregames.com/duck-heist`.
 
 ## Menús del juego (`src/menus/`)
 

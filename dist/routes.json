@@ -1,10 +1,9 @@
 {
-  "generatedAt": "2026-12-30T20:45:33.852Z",
+  "generatedAt": "2026-12-30T22:40:28.624Z",
   "home": "sitio",
   "routes": [
     "/",
     "/duck-heist",
-    "/duck-heist-movil",
-    "/eca"
+    "/duck-heist-movil"
   ]
 }

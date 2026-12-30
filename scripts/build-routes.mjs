@@ -91,7 +91,7 @@ for(const route of routes){
 
 // Sitio de Velcore Games (página principal de velcoregames.com).
 // Todo lo que está en sitio/ se copia a la raíz del build y reemplaza la portada "/".
-// Ahí también viven /eca (sitio/eca/) y la página de "no encontrada" (sitio/404.html).
+// Ahí también vive la página de "no encontrada" (sitio/404.html).
 // Las rutas del juego (/duck-heist, /duck-heist-movil) ya se generaron arriba y no se tocan.
 const site='sitio';
 let hasSite=true;
@@ -110,7 +110,7 @@ if(hasSite){
 const manifest={
   generatedAt:new Date().toISOString(),
   home:hasSite?'sitio':'game-portal',
-  routes:['/',...routes.map(route=>`/${route.slug}`),...(hasSite?['/eca']:[])],
+  routes:['/',...routes.map(route=>`/${route.slug}`)],
 };
 await writeFile(join(dist,'routes.json'),JSON.stringify(manifest,null,2)+'\n','utf8');
 

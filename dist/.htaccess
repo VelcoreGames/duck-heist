@@ -18,5 +18,8 @@
   AddType application/manifest+json .webmanifest
 </IfModule>
 Options -Indexes
+# RETUMBO vive en su propia dirección. /eca ya no existe: lleva a la portada.
+RedirectMatch 301 ^/retumbo/?$ https://retumbo.velcoregames.com/
+RedirectMatch 301 ^/eca(/.*)?$ https://velcoregames.com/
 # Direcciones que no existen: nuestra página, no la del hosting.
 ErrorDocument 404 /404.html
