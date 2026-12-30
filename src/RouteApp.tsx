@@ -1,7 +1,8 @@
+import { lazy, Suspense } from 'react';
 import App from './App';
 import GamePortal from './GamePortal';
 import AccountGate from './cloud/AccountGate';
-import TouchNotice from './TouchNotice';
+import TouchNotice, { isTouchOnly } from './TouchNotice';
 import Instalar from './movil/Instalar';
 import { prepararMovil } from './movil/instalar';
 
@@ -27,7 +28,18 @@ function NotFound(){
 const path=normalizePath(window.location.pathname);
 if(path==='/duck-heist-movil')prepararMovil();
 
+// PRUEBA de jugar juntos: ?juntos en la dirección, en PC y en celular. Un solo enlace sirve para los dos:
+// en el celular se abre la versión de dedos y en la computadora la de teclado.
+const juntos=(path==='/duck-heist'||path==='/duck-heist-movil')&&new URLSearchParams(location.search).has('juntos');
+const Juntos=lazy(()=>import('./juntos/Juntos'));
+const otraVersion=juntos&&(path==='/duck-heist'?isTouchOnly()&&'/duck-heist-movil/':!navigator.maxTouchPoints&&matchMedia('(pointer: fine)').matches&&'/duck-heist');
+if(otraVersion)location.replace(otraVersion+location.search);
+
 export default function RouteApp(){
+  if(juntos){
+    document.title='Jugar juntos · Duck Heist';
+    return otraVersion?null:<Suspense fallback={null}><Juntos movil={path==='/duck-heist-movil'} /></Suspense>;
+  }
   if(path==='/duck-heist'){
     document.title='DUCK HEIST · Velcore Games';
     return <TouchNotice><AccountGate><App /></AccountGate></TouchNotice>;

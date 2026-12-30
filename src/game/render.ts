@@ -45,7 +45,7 @@ import { obstacleHitbox, obstacleCoverRect, obstacleMaxHp, obstacleOccludes, spe
 import type { GameEngine, Enemy, RoomContent, Pedestal } from './types';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const duckAimDir=(angle:number):'up'|'down'|'left'|'right'=> {
+export const duckAimDir=(angle:number):'up'|'down'|'left'|'right'=> {
   const x=Math.cos(angle),y=Math.sin(angle);
   return Math.abs(x)>Math.abs(y)?(x>=0?'right':'left'):(y>=0?'down':'up');
 };
@@ -851,6 +851,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     }
   }
 
+  engine.juntos?.pinta(ctx,f);
   const p = engine.player;
   const aimDir=duckAimDir(p.facingAngle);
   const b=getBuild(p);
@@ -1392,7 +1393,7 @@ function drawEnemyRoleAccent(ctx:CanvasRenderingContext2D,e:Enemy,f:number){
 
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: GameEngine) {
   const hurt = e.hurtTimer > 0;
-  const player = engine.player;
+  const player = engine.juntos?.blanco(e) ?? engine.player;
   const dirX = (player.x + 7) > (e.x + e.size / 2) ? 1 : -1, apagada = sinCorriente(engine, e);
 
   if(e.spawnAnim>0){

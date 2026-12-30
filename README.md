@@ -221,6 +221,17 @@ Diez niveles para quien ya se llevó el Pan Dorado. Se escogen en el plan, antes
 - `node tools/banda_prueba.cjs niveles <dirección> [atracos] [cuáles] [cel]`: el mismo piloto juega los seis pisos en cada nivel. Ninguno debe salir más fácil que el anterior, el 5 anda cerca de Difícil y el 10 cerca de Loco por el pan. Córrelo si cambias `AJUSTE`; con 12 atracos por fila hay ±7% de ruido, así que confirma con 30 o más.
 Resultado de la v0.0.2.12.0, en PC y en celular: 341 comprobaciones del Atraco, la banda y Se busca, 632 del motor, 2,036 de la partida, 477 de los menús en cada tamaño de celular y 490 en cada uno de PC, sin fallas; 412 botones probados con ratón y teclado y 383 con dedos. Con 32 atracos por fila, en celular, la dureza contra Normal queda en ×1.09 en el nivel 1, ×1.22 en el 2, ×2.84 en el 7, ×2.80 en el 8 y ×2.98 en el 10; con 12, el 5 sale en ×1.99 (Difícil, ×1.78) y Loco por el pan en ×2.98. Sin nivel, el atraco se juega igual que en la v0.0.2.11.0 cuadro por cuadro.
 
+## Jugar juntos, prueba (`src/juntos/`)
+
+Es una prueba para sentir la red antes de hacer el cooperativo completo: dos pollitos, un código y una sala con rondas de guardias. No aparece en ningún menú; se llega con `?juntos` en `/duck-heist` o `/duck-heist-movil`. Sin eso el juego no carga nada de esta carpeta.
+
+- `cable.ts`: la conexión. Los dos se encuentran con el código en un canal de Supabase Realtime y luego intentan hablarse directo (WebRTC). Si no se puede, todo sigue por el canal.
+- `red.ts`: qué se manda y cómo se reproduce sin brincos aunque lleguen tarde, en desorden o se pierdan.
+- `partida.ts`: quien abre la sala mueve a los guardias; cada quien mueve a su pollito y cuenta sus propios golpes.
+- `Juntos.tsx`: pantallas de entrada, espera, partida y final, en PC y en celular.
+
+Para probar con mala red: `?juntos&retraso=45&varia=30&pierde=3` (milisegundos de ida, variación y porcentaje perdido) o `&via=servidor`. No guarda nada: ni progreso ni premios.
+
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 
 Se instala desde `velcoregames.com/duck-heist-movil/?instalar` (en la página principal, "Instalar en el celular") o desde Ajustes → Pantalla. Hay dos formas: la del navegador y un APK para Android. Las dos abren **el juego publicado**, comparten partida y cuenta con el navegador (en iPhone la partida va aparte, salvo con cuenta) y se actualizan solas al publicar.

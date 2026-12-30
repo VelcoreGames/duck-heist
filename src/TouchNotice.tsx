@@ -7,7 +7,7 @@ import AccountFrame from './cloud/AccountFrame';
 const DISMISS_KEY='vg_touch_notice_dismissed';
 const GAME_LINK='https://velcoregames.com/duck-heist';
 
-function isTouchOnly(){
+export function isTouchOnly(){
   try{
     const coarse=window.matchMedia('(pointer: coarse)').matches;
     const fine=window.matchMedia('(any-pointer: fine)').matches;

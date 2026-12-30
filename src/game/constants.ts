@@ -18,8 +18,11 @@ export function isMobileRoute(): boolean {
   return /^\/duck-heist-movil\/?$/.test(window.location.pathname);
 }
 
+/** Jugando juntos la sala mide lo mismo en todos los aparatos, sin importar la pantalla. */
+const ANCHO_JUNTOS = 21;
 function responsiveRoomWidth(): number {
   if (typeof window === 'undefined') return BASE_ROOM_WIDTH;
+  if (new URLSearchParams(window.location.search).has('juntos')) return ANCHO_JUNTOS;
 
   const viewport = window.visualViewport;
   const viewportW = Math.max(1, viewport?.width ?? window.innerWidth ?? UI_BASE_WIDTH);

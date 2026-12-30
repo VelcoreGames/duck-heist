@@ -43,6 +43,8 @@ export interface Projectile {
   alRomper?:'huevo'|'brasa';
   /** Cuenta para el máximo en el aire. */
   principal?:boolean;
+  /** Jugando juntos: es de tu amigo. Se ve, pero su golpe lo cuenta el aparato de tu amigo. */
+  deOtro?:boolean;
 }
 
 export interface Particle {
@@ -430,7 +432,21 @@ export interface PickupCard {
   first?:boolean;
 }
 
+/** Dos pollitos en la misma sala, cada uno en su aparato (src/juntos). Sin esto, el juego es de uno. */
+export interface Juntos {
+  /** Este aparato no mueve a los guardias: los ve como se los manda el que abrió la sala. */
+  espejo:boolean;
+  /** A quién busca ese guardia. */
+  blanco(e:Enemy):GameEngine['player'];
+  /** Cada golpe a un guardia pasa por aquí antes de contarse. */
+  pega(e:Enemy,dmg:number,crit:boolean):void;
+  /** Lo que aventaría una bala tuya, cuando a los guardias los mueve el otro aparato. */
+  empuja(e:Enemy,p:Projectile):void;
+  rompe(tx:number,ty:number):void;
+  pinta(ctx:CanvasRenderingContext2D,f:number):void;
+}
 export interface GameEngine {
+  juntos?:Juntos;
   testing?:boolean;
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;      // mundo (baja resolución, pixel art)

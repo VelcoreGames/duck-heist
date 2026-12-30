@@ -189,7 +189,7 @@ export function activeWeapon(p: GameEngine['player']): WeaponDef {
 // ---------------------------------------------------------------------------
 // ENEMIGOS
 // ---------------------------------------------------------------------------
-function makeEnemy(typeKey: string, sc: DiffScale, tx: number, ty: number, elite: boolean): Enemy {
+export function makeEnemy(typeKey: string, sc: DiffScale, tx: number, ty: number, elite: boolean): Enemy {
   const def: EnemyDef = ENEMIES[typeKey];
   const hp = Math.round(def.hp * sc.hp * (elite ? 1.65 : 1));
   return {
@@ -585,7 +585,7 @@ export function damageObstacleTile(
   // Al destruirse, el tile se vuelve suelo inmediatamente: dibujo, colisión,
   // pathing y proyectiles comparten la misma fuente de verdad.
   room.layout[ty][tx]=0;
-  delete content.obstacleHp![key];
+  delete content.obstacleHp![key];engine.juntos?.rompe(tx,ty);
   spawn(engine,cx,cy,'hit',8,debris);
   spawn(engine,cx,cy,'smoke',4,'#606a6c');
   spawn(engine,cx,cy,'spark',5,'#d2c39a');
@@ -1857,7 +1857,7 @@ function updateEndlessHazard(engine:GameEngine,content:RoomContent) {
 
 function updateEndlessDirector(engine:GameEngine,room:MapRoom,content:RoomContent) {
   const e=engine.endless;
-  if(engine.gameMode!=='endless'||engine.state!==GameState.PLAYING) return;
+  if(engine.gameMode!=='endless'||engine.juntos||engine.state!==GameState.PLAYING) return;
   if(!e.roundActive) {
     if(e.nextRoundTimer>0 && --e.nextRoundTimer<=0) startEndlessRound(engine);
     return;
@@ -2603,8 +2603,20 @@ export function updateEngine(engine: GameEngine) {
 
   // --- Enemigos ---
   const enemySpeedMult = build.enemySpeed;
+  const roce=(e:Enemy)=>{
+    if (player.iFrames <= 0 && !libraToques(player) && e.behavior!=='camera' && e.behavior!=='mobileCam') {
+      const cx=e.x+e.size/2,cy=e.y+e.size/2;
+      const rx=(e.hitboxW ?? e.size)/2+7,ry=(e.hitboxH ?? e.size)/2+7;
+      const dx=(player.x+7)-cx,dy=(player.y+8)-cy;
+      if((dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)<1){
+        damagePlayer(engine,e.dmgMul,'contact',isPolice(e));
+      }
+    }
+  };
   for (const e of [...content.enemies]) {
     if(e.hp<=0) continue;
+    // Jugando juntos, el aparato que no abrió la sala solo ve a los guardias: ni los mueve ni los piensa.
+    if(engine.juntos?.espejo) { if(e.hurtTimer>0) e.hurtTimer--; if(e.spawnAnim<=0) roce(e); continue; }
     if (e.hurtTimer > 0) e.hurtTimer--;
     if((e.buffTimer ?? 0)>0) e.buffTimer!--;
     if (e.spawnAnim > 0) { e.spawnAnim--; continue; }
@@ -2622,17 +2634,11 @@ export function updateEngine(engine: GameEngine) {
     e.antes={x:e.x,y:e.y};
     if((content.seDanCuenta??0)>0)continue;
     if(pasoRadio(engine,e,content,()=>{engine.toast='UNA PALOMA DA EL AVISO';engine.toastTimer=130;playDanger('camera');}))continue;
+    if(engine.juntos) engine.player=engine.juntos.blanco(e);
     if (e.isBoss) updateBossAI(engine, e, room, content);
     else { updateEnemyAI(engine, e, room, content, enemySpeedMult); busqueda = null; }
-
-    if (player.iFrames <= 0 && !libraToques(player) && e.behavior!=='camera' && e.behavior!=='mobileCam') {
-      const cx=e.x+e.size/2,cy=e.y+e.size/2;
-      const rx=(e.hitboxW ?? e.size)/2+7,ry=(e.hitboxH ?? e.size)/2+7;
-      const dx=(player.x+7)-cx,dy=(player.y+8)-cy;
-      if((dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)<1){
-        damagePlayer(engine,e.dmgMul,'contact',isPolice(e));
-      }
-    }
+    engine.player=player;
+    roce(e);
   }
 
   // --- Artillería aérea de jefes/subjefes ---
@@ -3091,7 +3097,7 @@ export function updateEngine(engine: GameEngine) {
   }else{engine.shakeX=0;engine.shakeY=0;engine.shakeIntensity=0;}
 
   // --- Muerte ---
-  if (player.hp <= 0) {
+  if (player.hp <= 0 && !engine.juntos) {
     if(engine.gameMode==='endless'){
       engine.endless.score+=engine.endless.round*10;
       saveEndlessRecord(engine);
@@ -3611,7 +3617,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
           return;
         }
         const envDamage=p.friendly?projectileObstacleDamage(engine,p):hostileProjectileObstacleDamage(p);
-        const destroyed=damageObstacleTile(engine,room,content,tx,ty,envDamage);
+        const destroyed=!p.deOtro&&damageObstacleTile(engine,room,content,tx,ty,envDamage);
         if(destroyed){
           spawnWeaponImpact(engine,p,p.x,p.y,true);
           if(p.friendly){
@@ -3673,6 +3679,8 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         const bossPart=e.isBoss?bossPartTargetAt(e,p.x,p.y,pr):undefined;
         const bodyHit=(dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)<=1;
         if (!bodyHit&&!bossPart) continue;
+        // La bala de tu amigo solo se ve chocar: el golpe lo cuenta su aparato.
+        if(p.deOtro) {spawnWeaponImpact(engine,p,p.x,p.y,false);engine.projectiles.splice(i,1);removed=true;break;}
         if(p.explode>0) {explode(engine,p,content);engine.projectiles.splice(i,1);removed=true;break;}
         // La caja cerrada y la alabarda del guardia real: src/atraco/guardias.ts.
         const freno=frenaBala(e,p);
@@ -3738,10 +3746,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
           damageEnemy(engine, e, final, crit, content);
         }
         if((p.knockback ?? 0)>0 && e.hp>0 && !bossPart) {
-          const len=Math.hypot(p.vx,p.vy)||1;const k=(p.knockback ?? 1)*(e.isBoss?.4:1.5);
-          moveEnemy(e,room,p.vx/len*k,p.vy/len*k);
-          if(p.graznido)avienta(e,p.vx,p.vy,5.5,12);
-          else if(p.type==='migaja'&&dist(player.x+7,player.y+8,e.x+e.size/2,e.y+e.size/2)<76)avienta(e,p.vx,p.vy,1.7,14);
+          if(engine.juntos?.espejo) engine.juntos.empuja(e,p); else empujon(player,e,room,p);
         }
         if(p.sourceWeapon==='golden_egg_revolver'&&e.hp<=0)for(const lado of [-6,6])content.pickups.push({x:e.x+e.size/2+lado,y:e.y+e.size/2,type:'crumb',value:1,lifetime:99999});
         if(p.rayo&&e.hp>0){const agua=combo(engine,'wet_laser');frena(e,e.isBoss?(agua?.2:.12):agua?.5:.3,agua?90:30);}
@@ -3782,6 +3787,14 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
       }
     }
   }
+}
+
+/** Lo que una bala avienta a quien le pega. */
+export function empujon(player:GameEngine['player'],e:Enemy,room:MapRoom,p:Pick<Projectile,'vx'|'vy'|'type'|'knockback'|'graznido'>) {
+  const len=Math.hypot(p.vx,p.vy)||1;const k=(p.knockback ?? 1)*(e.isBoss?.4:1.5);
+  moveEnemy(e,room,p.vx/len*k,p.vy/len*k);
+  if(p.graznido)avienta(e,p.vx,p.vy,5.5,12);
+  else if(p.type==='migaja'&&dist(player.x+7,player.y+8,e.x+e.size/2,e.y+e.size/2)<76)avienta(e,p.vx,p.vy,1.7,14);
 }
 
 let lastExplosionSfxFrame=-999;
@@ -5104,6 +5117,7 @@ function updateBossAI(engine: GameEngine, boss: Enemy, room: MapRoom, content: R
 // ---------------------------------------------------------------------------
 export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boolean, content: RoomContent) {
   if(e.hp<=0) return;
+  engine.juntos?.pega(e,dmg,crit);
   const actual=Math.min(e.hp,dmg);
   const repeatedBossHit=e.isBoss&&e.hurtTimer>3;
   e.hp -= dmg;
@@ -5142,7 +5156,7 @@ export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boo
   if (e.hp <= 0) killEnemy(engine, e, content);
 }
 
-function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
+export function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
   const i = content.enemies.indexOf(e);
   if(i<0) return;
   content.enemies.splice(i,1);
