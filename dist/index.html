@@ -268,6 +268,15 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .reloj b{min-width:1.3em;font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
 .rebanadas i{width:18px;height:18px;margin-right:-6px;border:3px solid var(--tinta-dh);background:#ffd045;box-shadow:inset 3px 3px 0 #fff3b0}
 .rebanadas i:last-child{margin-right:0}
+/* Se busca: los diez carteles, que saca tools/sitio_sprites.cjs del menú del juego. Con dedos van en dos filas. */
+.buscan{display:grid;gap:26px;padding-block:clamp(40px,5vw,64px)}
+.buscan .cab h4{font:400 clamp(2.1rem,4vw,3.2rem)/.95 var(--letra)}
+.buscan-fila{--e:2;display:grid;grid-template-columns:repeat(10,calc(46px*var(--e)));justify-content:space-between;gap:14px 0}
+.buscan-fila i{height:calc(58px*var(--e));background:url(media/pixel/buscan-v2.webp) calc(var(--n)*-46px*var(--e)) 0/calc(460px*var(--e)) auto no-repeat;image-rendering:pixelated}
+.buscan-fila i:nth-child(odd){rotate:-2deg}
+.buscan-fila i:nth-child(3n){rotate:2deg}
+@media (max-width:1100px){.buscan-fila{grid-template-columns:repeat(5,calc(46px*var(--e)));justify-content:start;gap:16px clamp(6px,2.4vw,22px)}}
+@media (max-width:620px){.buscan-fila{--e:1.5;justify-content:space-between;gap:12px 0}}
 
 /* La banda: el pasillo de las celdas, la demostración de quien escogiste y su ficha */
 .celdas{position:relative;margin-top:30px;border:4px solid var(--tinta-dh);background:var(--sombra-dh)}
@@ -495,8 +504,8 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   .eca h2 span::after{display:none}
 }
 </style>
-<link rel="prefetch" href="/assets/index-B0hWbqBT.js" as="script" crossorigin>
-<link rel="prefetch" href="/assets/index-Oh93HcLL.css" as="style">
+<link rel="prefetch" href="/assets/index-D2rocgIM.js" as="script" crossorigin>
+<link rel="prefetch" href="/assets/index-B9MYHrjv.css" as="style">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -644,6 +653,11 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
         <p class="hoja" id="f-falta"></p>
         <p class="hoja rebanadas"><i></i><i></i><i></i><i></i><i></i></p>
       </div>
+    </div>
+    <!-- Lo que sigue al ganar -->
+    <div class="caja buscan" id="se-busca">
+      <div class="cab"><h4><span lang="es">¿Escapaste? Ahora te buscan</span><span lang="en">Got away? Now you’re wanted</span></h4><p><span lang="es">Al ganar se abre Se busca: diez niveles, cada uno con una regla más dura encima de las anteriores. Cada vez que escapas ganas una estela nueva para tu esquive, y la recompensa por ti sube hasta un millón de panes.</span><span lang="en">Win once and Wanted (Se busca) opens up: ten levels, each one stacking another tough rule on top of the last. Every escape earns a new trail for your dash, and the bounty on your head climbs to a million loaves.</span></p></div>
+      <div class="buscan-fila" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><i style="--n:9"></i></div>
     </div>
   </div>
 
