@@ -1,6 +1,6 @@
 // Juega solo todo el Atraco, con las mismas teclas, ratón o dedos que una persona. Corre dentro de la página.
 window.piloto = async (movil, o = {}) => {
-  const G = await import('/src/game/engine.ts'), C = await import('/src/game/constants.ts'), M = await import('/src/game/mapgen.ts'), K = await import('/src/game/keyAccess.ts'), Q = await import('/src/game/combatGeometry.ts').catch(() => ({})), T = movil ? (await import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/game/touchInput.ts')) ?? '/src/game/touchInput.ts')).touchState : null;
+  const G = await import('/src/game/engine.ts'), C = await import('/src/game/constants.ts'), M = await import('/src/game/mapgen.ts'), K = await import('/src/game/keyAccess.ts'), T = movil ? (await import(performance.getEntriesByType('resource').map(q => q.name).find(q => q.includes('/game/touchInput.ts')) ?? '/src/game/touchInput.ts')).touchState : null;
   const j = window.juntos, e = j.engine, cam = j.cam, P = j.partida, W = 672, H = 352, abajo = {}; let clic = false, giro = Math.random() < .5 ? 1 : -1, n = 0, camino = [], pena = 0, antesXY = [0, 0], quieto = 0, probe = new Map(); window.vaPiloto = {};
   const manda = (t, k) => window.dispatchEvent(new KeyboardEvent(t, { key: k, bubbles: true })), tecla = (k, v) => { if (!!abajo[k] === v) return; abajo[k] = v; manda(v ? 'keydown' : 'keyup', k); };
   const usa = () => { if (movil) T.queue.push('interact'); else { manda('keydown', e.bindings.interact); manda('keyup', e.bindings.interact); e.keys[e.bindings.interact] = true; } };

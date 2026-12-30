@@ -130,4 +130,4 @@ PRUEBAS.compartido = async () => {
   }
   return q;
 };
-(async () => { const q = await PRUEBAS[QUE](); const e = [...new Set(q.mal)].filter(m => !/404/.test(m)); console.log(QUE, `${van - mal} de ${van}`, e.length ? 'ERRORES ' + e.slice(0, 6).join('\n') : 'sin errores'); await q.cierra(); })().catch(e => { console.log(QUE, 'TRONÓ', e.message.slice(0, 600)); process.exit(1); });
+(async () => { const q = await PRUEBAS[QUE](); const e = [...new Set(q.mal)]; console.log(QUE, `${van - mal} de ${van}`, e.length ? 'ERRORES ' + e.slice(0, 6).join('\n') : 'sin errores'); await q.cierra(); })().catch(e => { console.log(QUE, 'TRONÓ', e.message.slice(0, 600)); process.exit(1); });
