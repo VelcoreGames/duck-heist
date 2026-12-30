@@ -171,7 +171,7 @@ export interface ShopItem {
   isFood?:boolean;
 }
 
-export interface Puddle { x: number; y: number; life: number; kind?:'water'|'butter'|'fire'|'smoke'|'radiation'|'huevo'; radius?:number; }
+export interface Puddle { x: number; y: number; life: number; kind?:'water'|'butter'|'fire'|'smoke'|'radiation'|'huevo'; radius?:number; /** Es de otro jugador: aquí solo se ve. */ ajeno?:boolean; }
 
 export interface AirStrike {
   x:number;
@@ -432,18 +432,60 @@ export interface PickupCard {
   first?:boolean;
 }
 
-/** Dos pollitos en la misma sala, cada uno en su aparato (src/juntos). Sin esto, el juego es de uno. */
+/** De dos a cuatro pollitos en el mismo atraco, cada uno en su aparato (src/juntos). Sin esto, el juego es de uno.
+    Quien abrió la sala manda en los guardias, la alerta, las llaves y las puertas; los demás los ven como él los cuenta. */
 export interface Juntos {
-  /** Este aparato no mueve a los guardias: los ve como se los manda el que abrió la sala. */
-  espejo:boolean;
+  /** Este aparato no mueve a los guardias: los ve como se los manda quien abrió la sala. */
+  readonly espejo:boolean;
+  /** Falta que alguien termine de entrar: nadie pelea todavía. */
+  readonly quietos:boolean;
+  /** El pollito de este aparato, aunque el motor esté pensando por un guardia que va tras otro. */
+  readonly yo:GameEngine['player'];
+  readonly todos:GameEngine['player'][];
+  /** Qué número de jugador es: cero, quien abrió la sala. */
+  readonly lugar:number;
+  /** Para no entrar encimados: qué tan a un lado de la puerta sale este. */
+  readonly lado:number;
+  readonly llevaPan:boolean;
+  /** Si al limpiar esta sala cayó una llave. Lo decide quien abrió. */
+  readonly tocaLlave:boolean;
   /** A quién busca ese guardia. */
   blanco(e:Enemy):GameEngine['player'];
-  /** Cada golpe a un guardia pasa por aquí antes de contarse. */
-  pega(e:Enemy,dmg:number,crit:boolean):void;
-  /** Lo que aventaría una bala tuya, cuando a los guardias los mueve el otro aparato. */
-  empuja(e:Enemy,p:Projectile):void;
+  /** Cada golpe a un guardia, o a una pieza de un jefe, pasa por aquí antes de contarse. */
+  pega(e:Enemy,dmg:number,crit:boolean,pieza?:string):void;
   rompe(tx:number,ty:number):void;
   pinta(ctx:CanvasRenderingContext2D,f:number):void;
+  /** El plano de ese piso si ya lo hizo quien abrió; -1 es la ruta de la fuga. Nulo: lo hace este aparato. */
+  mapa(piso:number):GameMap|null;
+  /** A quién le falta liberar a alguien en ese piso. */
+  preso(piso:number):Quien|null;
+  /** Una sala recién hecha: aquí se pone lo que debe ser igual para todos. */
+  sala(k:string,c:RoomContent):void;
+  entro(k:string,from:Dir|null):void;
+  /** El telón se queda cerrado hasta que llegue lo del otro lado. */
+  espera():boolean;
+  /** Alguien quiere irse por ahí. Cuando toque, se van todos. */
+  pide(que:'puerta'|'escalera'|'pan'|'calle',d?:Dir,k?:string):void;
+  /** ¿Ya quedó limpia la sala? Solo se le pregunta a quien no manda. */
+  despeja():boolean;
+  limpio():void;
+  /** Falso si no le toca a este aparato mover la alerta. */
+  alerta(m:import('../atraco/alerta').Motivo):boolean;
+  /** Las llaves son de todos. Falso si la cuenta otro aparato. */
+  llave():boolean;
+  /** Este aparato abrió una puerta con llave. */
+  abrio(k:string,libre:boolean):void;
+  boveda(d:Dir):void;
+  liberado():void;
+  /** Falso si a esos tres guardias los mete otro aparato. */
+  guardias(m:'caos'|'pleito'):boolean;
+  /** Falso si lo que soltó ese guardia ya se repartió aquí. */
+  cobra(e:Enemy):boolean;
+  /** De quién es esa bala. */
+  dueno(p:Projectile):GameEngine['player'];
+  exploto(p:Projectile,lastima:boolean):void;
+  /** Salieron a la calle y ya se vio. */
+  termina():void;
 }
 export interface GameEngine {
   juntos?:Juntos;
@@ -582,7 +624,7 @@ export interface GameEngine {
   heistIntroSeen:boolean;
   hitStop:number;
   deathEchoes:{enemy:Enemy;life:number;vx:number;vy:number}[];
-  decoy:{x:number;y:number;life:number;explosive:boolean;stunOnExpire?:number}|null;
+  decoy:{x:number;y:number;life:number;explosive:boolean;stunOnExpire?:number;ajeno?:boolean}|null;
   grenades:import('./grenades').ThrownGrenade[];
   remoteBomb:{x:number;y:number;life:number}|null;
   drone:{x:number;y:number;life:number;cooldown:number}|null;

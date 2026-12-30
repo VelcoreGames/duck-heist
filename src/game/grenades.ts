@@ -9,6 +9,8 @@ export interface ThrownGrenade {
   vx: number; vy: number;
   fuse: number; airborne: boolean;
   rot: number; damage: number; radius: number; burning: boolean;
+  /** La aventó otro jugador: aquí solo se ve. */
+  deOtro?: boolean;
 }
 
 export function throwBreadGrenade(e: GameEngine): ThrownGrenade {
@@ -54,7 +56,7 @@ export function updateGrenades(
           x: g.x, y: g.y, vx: 0, vy: 0, type: 'baguette', damage: g.damage, friendly: true,
           lifetime: 1, maxLifetime: 1, bounces: 0, piercing: false, boomerang: false, boomerangPhase: 0,
           hitEnemies: new Set(), burning: g.burning, explode: g.radius, focusTarget: -1, focusTime: 0,
-          sourceWeapon: 'bread_grenade',
+          sourceWeapon: 'bread_grenade', deOtro: g.deOtro,
         }, content, false);
         playExplosion();
         list.splice(i, 1);

@@ -28,13 +28,16 @@ export const conSirenas = (e: GameEngine) => e.gameMode !== 'endless';
 export const sirenasDe = (e: GameEngine) => conSirenas(e) ? sirenas(e.alert) : 0;
 
 export function mueveAlerta(e: GameEngine, n: number) {
-  if (!conSirenas(e)) return;
-  const antes = sirenas(e.alert); e.alert = Math.max(0, Math.min(100, e.alert + n * (n > 0 ? getBuild(e.player).alertGrowth : 1)));
+  if (conSirenas(e)) fijaAlerta(e, e.alert + n * (n > 0 ? getBuild(e.player).alertGrowth : 1));
+}
+/** La deja en ese número y, si cambió la cuenta de sirenas, saca el letrero. */
+export function fijaAlerta(e: GameEngine, n: number) {
+  const antes = sirenas(e.alert); e.alert = Math.max(0, Math.min(100, n));
   const nivel = sirenas(e.alert); if (nivel === antes) return;
   const explica = !e.alertaExplicada; e.alertaExplicada = true;
   e.letreroAlerta = { nivel, sube: nivel > antes, explica, timer: explica ? 330 : 170 };
 }
-export const subeAlerta = (e: GameEngine, m: Motivo) => mueveAlerta(e, MOTIVOS[m]);
+export const subeAlerta = (e: GameEngine, m: Motivo) => { if (!e.juntos || e.juntos.alerta(m)) mueveAlerta(e, MOTIVOS[m]); };
 export const bajaAlerta = subeAlerta;
 
 /** Un arma escandalosa cuenta una vez por pelea. */
@@ -81,7 +84,7 @@ const de = (lista: string[], e: GameEngine, n: number) => lista[(e.frame + n) % 
 export function cerca(e: GameEngine, r: MapRoom, a: { x: number; y: number }, n: number) {
   const px = Math.floor((e.player.x + 7) / TILE_SIZE), py = Math.floor((e.player.y + 8) / TILE_SIZE), va = new Set<string>(), libres: { x: number; y: number }[] = [], cola = [[px, py], [px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]];
   while (cola.length) { const [x, y] = cola.shift()!, k = `${x},${y}`; if (r.layout[y]?.[x] !== TILE_FLOOR || va.has(k)) continue; va.add(k); libres.push({ x, y }); cola.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); }
-  const d = (t: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(t.x - q.x, t.y - q.y), lejos = libres.filter(t => d(t, { x: px, y: py }) >= 3.2);
+  const d = (t: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(t.x - q.x, t.y - q.y), todos = (e.juntos?.todos ?? [e.player]).map(p => ({ x: Math.floor((p.x + 7) / TILE_SIZE), y: Math.floor((p.y + 8) / TILE_SIZE) })), lejos = libres.filter(t => todos.every(p => d(t, p) >= 3.2));
   return (lejos.length >= n ? lejos : libres).sort((p, q) => d(p, a) - d(q, a)).slice(0, n);
 }
 
@@ -94,6 +97,7 @@ export const vienenRefuerzos = (c: RoomContent) => !!c.refuerzos && !c.refuerzos
 export function pasoAlerta(e: GameEngine, r: MapRoom, c: RoomContent, pon: Pon, anuncia: () => void) {
   if (e.letreroAlerta && --e.letreroAlerta.timer <= 0) e.letreroAlerta = null;
   if ((c.seDanCuenta ?? 0) > 0) c.seDanCuenta!--;
+  if (e.juntos?.espejo) { if (c.refuerzos && !c.refuerzos.hechos && --c.refuerzos.en <= 0) c.refuerzos.hechos = true; return; }
   if (!conSirenas(e) || r.cleared || !PELEA.has(r.type)) return;
   if (!c.refuerzos) {
     if (sirenasDe(e) < desdeRefuerzos(e) || !c.deInicio || !c.enemies.length || c.enemies.length > c.deInicio / 2) return;

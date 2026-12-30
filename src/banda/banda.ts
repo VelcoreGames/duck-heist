@@ -80,6 +80,11 @@ function guarda(e: GameEngine, elige?: Quien) {
     try { localStorage.setItem(CAJON, JSON.stringify({ ...b, escogido: elige ?? g.escogido })); notifyCloudSave(); } catch { /* sin almacenamiento */ }
   }
 }
+/** Suma a lo guardado a quienes se liberó jugando con amigos. */
+export function juntaLibres(ids: Quien[]) {
+  const g = leeBanda(), faltan = ids.filter(id => id !== 'pollito' && !g.liberados.includes(id)); if (!faltan.length) return;
+  try { localStorage.setItem(CAJON, JSON.stringify({ ...g, liberados: IDS.filter(id => g.liberados.includes(id) || faltan.includes(id)) })); } catch { /* sin almacenamiento */ }
+}
 /** Verdadero solo la primera vez. Queda guardado en ese momento. */
 export function libera(e: GameEngine, id: Quien): boolean {
   if (id === 'pollito' || e.banda.liberados.includes(id)) return false;

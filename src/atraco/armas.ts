@@ -85,9 +85,9 @@ export function resbala(g: Enemy): boolean {
 
 /** Charco de huevo o brasas donde se rompe la bala. Hay un máximo y no se enciman. */
 export function rompe(content: RoomContent, q: Projectile) {
-  if (!q.alRomper) return;
+  if (!q.alRomper || q.deOtro) return;
   const kind = q.alRomper === 'huevo' ? 'huevo' as const : 'fire' as const, radius = kind === 'huevo' ? 26 : 18, life = kind === 'huevo' ? 300 : 150;
-  const mios = content.puddles.filter(p => p.kind === kind && p.radius === radius), cerca = mios.find(p => Math.hypot(p.x - q.x, p.y - q.y) < radius * 1.5);
+  const mios = content.puddles.filter(p => !p.ajeno && p.kind === kind && p.radius === radius), cerca = mios.find(p => Math.hypot(p.x - q.x, p.y - q.y) < radius * 1.5);
   if (cerca) { cerca.life = life; return; }
   if (mios.length >= 4) content.puddles.splice(content.puddles.indexOf(mios[0]), 1);
   content.puddles.push({ x: q.x, y: q.y, life, kind, radius });

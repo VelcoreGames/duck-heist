@@ -931,10 +931,11 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       ctx.globalAlpha=.12;ctx.fillStyle='#d9f2df';ctx.beginPath();ctx.ellipse(p.x+7-p.dashDir.x*5,p.y+10-p.dashDir.y*5,10,5,Math.atan2(p.dashDir.y,p.dashDir.x),0,Math.PI*2);ctx.fill();
       ctx.restore();
     }
-    if(engine.fuga)pintaEspalda(ctx,p,false,engine.fuga.trozos);
+    const cargando=engine.fuga&&(!engine.juntos||engine.juntos.llevaPan);
+    if(cargando)pintaEspalda(ctx,p,false,engine.fuga!.trozos);
     drawArmedPlayer(ctx,p,activeWeapon(p),aspecto,aimDir,f);
     if(p.dashTimer>0&&embiste(p))pintaEmbestida(ctx,p,f);
-    if(engine.fuga)pintaEspalda(ctx,p,true,engine.fuga.trozos);
+    if(cargando)pintaEspalda(ctx,p,true,engine.fuga!.trozos);
     if(p.iFrames>0&&p.dashTimer<=0&&Math.floor(f*.35)%2===0){
       ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#fff4d8';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(p.x+7,p.y+9,11*PLAYER_ART_SCALE,12*PLAYER_ART_SCALE,0,0,Math.PI*2);ctx.stroke();ctx.restore();
     }
