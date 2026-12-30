@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Velcore Games | Juegos que abren con un clic</title>
-<meta name="description" content="Velcore Games hace juegos que abren directo en el navegador. Juega Duck Heist: El Banco del Pan, un roguelite de acción para PC y celular, y Me Debes Una, un juego de cartas para tu pareja o tus amigos.">
+<meta name="description" content="Velcore Games hace juegos que abren directo en el navegador. Juega Duck Heist: El Banco del Pan, un roguelite de acción; RETUMBO, supervivencia en una isla que te escucha, y Me Debes Una, cartas para tu pareja o tus amigos.">
 <link rel="canonical" href="https://velcoregames.com/">
 <meta name="theme-color" content="#2a2450">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
 <meta property="og:site_name" content="Velcore Games">
 <meta property="og:title" content="Velcore Games | Juegos que abren con un clic">
-<meta property="og:description" content="Juegos que abren con un clic: Duck Heist y Me Debes Una. Sin descargar nada.">
+<meta property="og:description" content="Juegos que abren con un clic: Duck Heist, Me Debes Una y RETUMBO. Sin descargar nada.">
 <meta property="og:url" content="https://velcoregames.com/">
-<meta property="og:image" content="https://velcoregames.com/media/og-velcoregames-v5.jpg">
+<meta property="og:image" content="https://velcoregames.com/media/og-velcoregames-v6.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -24,9 +24,10 @@
 <link rel="preload" as="image" href="media/pixel/atlas-v2.webp">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"Organization","@id":"https://velcoregames.com/#org","name":"Velcore Games","url":"https://velcoregames.com/","logo":"https://velcoregames.com/media/velcore-simbolo.webp","image":"https://velcoregames.com/media/og-velcoregames-v5.jpg","description":"Estudio de videojuegos de Velcore. Juegos que abren directo en el navegador.","email":"contacto@velcore.com.mx","parentOrganization":{"@type":"Organization","name":"Velcore","url":"https://velcore.com.mx/"}},
+{"@type":"Organization","@id":"https://velcoregames.com/#org","name":"Velcore Games","url":"https://velcoregames.com/","logo":"https://velcoregames.com/media/velcore-simbolo.webp","image":"https://velcoregames.com/media/og-velcoregames-v6.jpg","description":"Estudio de videojuegos de Velcore. Juegos que abren directo en el navegador.","email":"contacto@velcore.com.mx","parentOrganization":{"@type":"Organization","name":"Velcore","url":"https://velcore.com.mx/"}},
 {"@type":"VideoGame","name":"Duck Heist: El Banco del Pan","url":"https://velcoregames.com/duck-heist","image":"https://velcoregames.com/media/og-duck-heist-v4.jpg","description":"Roguelite de acción: entra al Banco del Pan, baja seis pisos a tiros de pan y sal con el Pan Dorado antes de que cierren el banco.","genre":["Roguelite","Acción"],"gamePlatform":["Navegador web en PC","Navegador web en celular"],"playMode":"SinglePlayer","inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}},
-{"@type":"VideoGame","name":"Me Debes Una","url":"https://velcoregames.com/me-debes-una/","image":"https://velcoregames.com/me-debes-una/enlace-v1.jpg","description":"Cartas para pedir favores, planes y retos en la vida real, en pareja o con amigos.","genre":["Juego de cartas","Juego social"],"gamePlatform":["Navegador web","Android"],"playMode":"MultiPlayer","numberOfPlayers":{"@type":"QuantitativeValue","minValue":2,"maxValue":10},"inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}}
+{"@type":"VideoGame","name":"Me Debes Una","url":"https://velcoregames.com/me-debes-una/","image":"https://velcoregames.com/me-debes-una/enlace-v1.jpg","description":"Cartas para pedir favores, planes y retos en la vida real, en pareja o con amigos.","genre":["Juego de cartas","Juego social"],"gamePlatform":["Navegador web","Android"],"playMode":"MultiPlayer","numberOfPlayers":{"@type":"QuantitativeValue","minValue":2,"maxValue":10},"inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}},
+{"@type":"VideoGame","name":"RETUMBO","url":"https://retumbo.velcoregames.com/","image":"https://retumbo.velcoregames.com/enlace-v1.jpg","description":"Supervivencia en primera persona en una isla que te escucha: el sonido se ve, la compañía se gana con música y el ruido atrae a quien caza.","genre":["Supervivencia","Aventura"],"gamePlatform":["Navegador web en PC","Navegador web en celular","Android"],"playMode":"SinglePlayer","inLanguage":["es-MX","en"],"publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}}
 ]}
 </script>
 <script>
@@ -52,6 +53,7 @@ if(matchMedia('(pointer: coarse)').matches&&!matchMedia('(any-pointer: fine)').m
   --banco:#1d1026; --banco-2:#321f3f; --banco-tinta:#fff3d8; --banco-tinta-2:#d8c4bd; --oro-texto:#ffc23a;
   --papel:#fffaf0; --papel-s:#e3c795; --tinta-dh:#3a1d1a; --tinta-dh-2:#6b4238; --sombra-dh:#0e0714; --oro:#ffc23a; --oro-s:#d98a1e; --rojo:#c8324a;
   --mesa:#241631; --mesa-2:#3a2650; --mesa-tinta:#fff; --mesa-tinta-2:#d9cbe6;
+  --isla:#14110e; --isla-tinta:#f4ead9; --isla-tinta-2:#cbbda8; --isla-linea:rgba(244,234,217,.2); --ambar:#ffc46b; --ambar-hondo:#a96f1c;
   --titulo:"Sora",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
   --texto:"Roboto",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
   --carta:"Lilita One",Impact,"Sora",sans-serif;
@@ -65,6 +67,7 @@ if(matchMedia('(pointer: coarse)').matches&&!matchMedia('(any-pointer: fine)').m
   --contorno:#20195a;
   --banco:#fff3d8; --banco-2:#f3dcae; --banco-tinta:#3a1d1a; --banco-tinta-2:#6b4238; --oro-texto:#8a4a00;
   --mesa:#ffe9b0; --mesa-2:#fff6dc; --mesa-tinta:#1b1320; --mesa-tinta-2:#5c4736;
+  --isla:#f4ead9; --isla-tinta:#241a12; --isla-tinta-2:#5a4937; --isla-linea:rgba(36,26,18,.2);
   color-scheme:light;
 }
 
@@ -102,6 +105,7 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .btn.chico:active{translate:0 4px;box-shadow:0 0 0 var(--h)}
 .btn.pan{--b:var(--pan);--h:var(--pan-hondo);--t:var(--cafe)}
 .btn.hueso{--b:#fff;--h:#aeb8e6;--t:#0a1b5e}
+.btn.ambar{--b:var(--ambar);--h:var(--ambar-hondo);--t:#14110e}
 .enlace{color:inherit;font-weight:600;text-underline-offset:5px;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);background:none;border:0;padding:0;cursor:pointer;transition:text-decoration-color .2s}
 .enlace:hover{text-decoration-color:currentColor}
 
@@ -113,7 +117,7 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .marca .logo{display:block;width:106px;aspect-ratio:2358/915;background:currentColor;-webkit-mask:url("media/velcore-logo.svg") left center/contain no-repeat;mask:url("media/velcore-logo.svg") left center/contain no-repeat}
 .marca .games{padding:5px 8px;border-radius:7px;background:linear-gradient(90deg,#1e3dff,#00a8ff 33%,#8b5cf6 66%,#d946ef);color:#fff;font:700 .78rem/1 var(--titulo);letter-spacing:.01em}
 .nav{display:flex;gap:4px;margin-inline:auto}
-.nav a{padding:10px 14px;border-radius:10px;font:600 .93rem/1 var(--titulo);letter-spacing:-.01em;color:var(--tinta-2);text-decoration:none;transition:color .2s,background-color .2s}
+.nav a{padding:10px 14px;border-radius:10px;font:600 .93rem/1 var(--titulo);letter-spacing:-.01em;color:var(--tinta-2);text-decoration:none;white-space:nowrap;transition:color .2s,background-color .2s}
 .nav a:hover,.nav a.activo{color:var(--tinta);background:color-mix(in srgb,var(--tinta) 10%,transparent)}
 .util{display:flex;align-items:center;gap:8px}
 .idioma{display:flex;padding:3px;border-radius:11px;background:color-mix(in srgb,var(--tinta) 9%,transparent)}
@@ -130,6 +134,7 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .menu[hidden]{display:none}
 .menu a:not(.btn){display:block;padding:17px 0;border-bottom:1px solid var(--linea);font:700 1.7rem/1.1 var(--titulo);letter-spacing:-.03em;text-decoration:none}
 .menu .btn{margin-top:28px}
+@media (max-width:1120px){.nav a{padding-inline:9px}}
 @media (max-width:1020px){.nav{display:none}.util{margin-left:auto}#menu-btn{display:grid}}
 @media (max-width:620px){.barra .btn{display:none}.marca .logo{width:92px}}
 
@@ -163,13 +168,11 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .abanico img:nth-child(1){--i:-1.5}.abanico img:nth-child(2){--i:1.5}.abanico img:nth-child(3){--i:0}
 .c-mdu:hover .abanico img{rotate:calc(var(--i)*19deg)}
 .c-mdu .pie{background:#241631;border-radius:0 0 8px 8px}
-.c-eca .arte{background:#07080f}
-.c-eca .siglas{position:absolute;left:0;right:0;top:20%;text-align:center;font:800 clamp(1.9rem,4.3vw,4rem)/1 var(--titulo);letter-spacing:.02em;text-shadow:3px 0 #d946ef,-3px 0 #00a8ff}
-.c-eca .tachas{position:absolute;left:12%;right:12%;top:47%;display:grid;gap:7px}
-.c-eca .tachas i{height:9px;background:#3a3f55;transform-origin:left;transition:scale .4s var(--suave)}
-.c-eca .tachas i:nth-child(2){width:70%}.c-eca .tachas i:nth-child(3){width:86%}
-.c-eca:hover .tachas i{scale:.4 1}
-.c-eca .pie{background:#161a2b;border-radius:0 0 8px 8px}
+.c-ret .arte{background:#8d7fb0}
+.c-ret .arte img{width:100%;height:100%;object-fit:cover;transition:scale .6s var(--suave)}
+.c-ret:hover .arte img{scale:1.05}
+.c-ret .nombre{position:absolute;left:9%;top:8%;width:82%;height:auto;aspect-ratio:525/84;color:#fff6e6;filter:drop-shadow(0 2px 5px rgba(44,20,52,.6))}
+.c-ret .pie{background:#14110e;border-radius:0 0 8px 8px}
 
 .atraco{position:relative;height:clamp(330px,46vh,500px);border-block:6px solid var(--contorno);background:#a9b5c9;overflow:hidden}
 .atraco canvas{height:100%;touch-action:pan-y;cursor:crosshair}
@@ -202,7 +205,6 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
   .logrado{bottom:12px;padding:10px 12px;font-size:1.35rem;text-align:center}
   .acciones .btn{flex:1 1 100%}
   .cartel{border-width:3px;aspect-ratio:3/5}.cartel .pie{padding:8px 7px}
-  .c-eca .tachas i{height:6px}
 }
 
 /* ---------- Duck Heist: el atraco de arriba abajo. Papel con borde de tinta, como sus menús; nada redondo ---------- */
@@ -444,19 +446,55 @@ kbd.baja{padding-block:3px 0;background:var(--oro);box-shadow:none}
 .mdu .instalar{display:none}
 @media (hover:none) and (pointer:coarse){.mdu .instalar{display:inline-flex}}
 
-/* ---------- ECA ---------- */
-.eca{background:#07080f;color:#f3f5ff;padding-block:clamp(56px,7vw,96px);overflow:clip}
-.eca .caja{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:28px clamp(32px,6vw,96px)}
-.eca h2{position:relative;font-size:clamp(5rem,17vw,14rem);font-weight:800;letter-spacing:-.02em;line-height:.8}
-.eca h2 span{position:relative;display:inline-block;text-shadow:.022em 0 #d946ef,-.022em 0 #00a8ff}
-.eca h2 span::after{content:"";position:absolute;inset:36% -4% 36%;background:#f3f5ff;transform-origin:right;animation:tacha linear both;animation-timeline:view();animation-range:entry 60% cover 52%}
-.eca h2 span:nth-child(2)::after{animation-range:entry 80% cover 58%}
-.eca h2 span:nth-child(3)::after{animation-range:entry 100% cover 64%}
-@keyframes tacha{to{transform:scaleX(0)}}
-@supports not (animation-timeline:view()){.eca h2 span::after{display:none}}
-.eca p{font-size:1.18rem;max-width:36ch;color:#c3c8de}
-.eca .enlace{display:inline-block;margin-top:14px;color:#fff}
-@media (max-width:760px){.eca .caja{grid-template-columns:1fr}}
+/* ---------- RETUMBO: una noche en la isla. Al escuchar, el pulso corre por el suelo y enciende lo que hay cerca ---------- */
+@property --onda{syntax:"<number>";inherits:true;initial-value:0}
+.ret{background:var(--isla);color:var(--isla-tinta)}
+.oye{--onda:0;position:relative;container-type:inline-size;display:grid;min-height:clamp(600px,54vw,860px);background:#0b1220;color:#f4ead9;overflow:hidden}
+.oye>*{grid-area:1/1}
+.oye picture,.oye .onda{position:absolute;inset:0}
+.oye picture img{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.oye::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(7,11,22,.72),rgba(7,11,22,.5) 34%,transparent 62%)}
+.oye .oido{-webkit-mask-image:radial-gradient(ellipse calc(var(--onda)*96cqw + 1px) calc(var(--onda)*86cqw + 1px) at 50% 100%,#000 84%,transparent);mask-image:radial-gradient(ellipse calc(var(--onda)*96cqw + 1px) calc(var(--onda)*86cqw + 1px) at 50% 100%,#000 84%,transparent);transition:opacity 1.4s}
+.oye .onda{top:52%;opacity:calc((1 - var(--onda))*1.6);background:radial-gradient(ellipse calc(var(--onda)*96cqw + 1px) calc(var(--onda)*86cqw + 1px) at 50% 100%,transparent 70%,rgba(255,206,122,.5) 82%,rgba(255,240,205,.85) 85%,transparent 88%)}
+.oye.suena{animation:onda 1.7s cubic-bezier(.3,.35,.5,1) forwards}
+.oye.calla .oido{opacity:0}
+@keyframes onda{to{--onda:1}}
+.oye>.caja{position:relative;z-index:2;padding-block:clamp(48px,5.4vw,88px) 0}
+.ret h2 .nombre{display:block;width:min(100%,clamp(300px,54vw,760px));aspect-ratio:525/84;overflow:visible}
+.ret .ecos circle{fill:none;stroke:var(--ambar);stroke-width:4;opacity:0;transform-box:fill-box;transform-origin:center}
+.oye.suena .ecos circle{animation:sale 1.5s ease-out both}
+.oye.suena .ecos circle:nth-child(2){animation-delay:.35s}
+@keyframes sale{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.3)}}
+.oye .largo{margin-top:20px;max-width:47ch;font-size:clamp(1.08rem,1.35vw,1.22rem)}
+.ret .btn{--b:var(--ambar);--h:var(--ambar-hondo);--t:#14110e}
+.ret .btn.dos{--b:#f4ead9;--h:#a2947f}
+.ret .instalar{display:none}
+@media (hover:none) and (pointer:coarse){.ret .instalar{display:inline-flex}}
+.oir{position:relative;z-index:2;align-self:end;justify-self:center;display:grid;justify-items:center;gap:14px;width:min(100% - 36px,620px);padding-bottom:clamp(20px,2.4vw,34px);text-align:center}
+.oir button{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:8px 26px 8px 10px;border:2px solid var(--ambar);border-radius:99px;background:rgba(20,17,14,.9);font:700 1.08rem/1 var(--titulo);letter-spacing:-.01em;cursor:pointer;transition:background-color .2s}
+.oir button:hover{background:#332614}
+.oir button svg{width:40px;height:40px}
+.oir button circle{fill:none;stroke:var(--ambar)}
+.oir p{padding:7px 16px;border-radius:12px;background:#14110e;font-weight:500;line-height:1.35;visibility:hidden;opacity:0;transition:opacity .5s}
+.oir p.ya{visibility:visible;opacity:1}
+.ret-abajo{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(30px,4vw,64px);align-items:center;padding-block:clamp(56px,7vw,104px)}
+.peli{position:relative}
+.peli video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:20px;background:#14110e}
+.peli .ver{right:16px;bottom:16px;width:52px;height:52px;border:0;border-radius:50%;background:var(--ambar);color:#14110e}
+.peli:hover .ver{opacity:1}
+.ret-como{display:grid}
+.ret-como div{padding:20px 0;border-bottom:2px solid var(--isla-linea)}
+.ret-como div:first-child{padding-top:0}.ret-como div:last-child{border:0;padding-bottom:0}
+.ret-como dt{font:700 1.4rem/1.15 var(--titulo);letter-spacing:-.03em}
+.ret-como dd{margin-top:7px;max-width:42ch;color:var(--isla-tinta-2)}
+.ret-hoy{grid-column:1/-1;max-width:72ch;font-size:1.1rem;color:var(--isla-tinta-2)}
+.ret-hoy b{color:var(--isla-tinta);font-weight:600}
+@media (max-width:900px){.ret-abajo{grid-template-columns:1fr}}
+@media (max-width:760px){
+  .oye{min-height:min(820px,205cqw)}
+  .oye::before{background:linear-gradient(180deg,rgba(7,11,22,.8),rgba(7,11,22,.6) 46%,transparent 72%)}
+  .ret .btn{flex:1 1 100%}
+}
 
 /* ---------- Estudio y contacto ---------- */
 .estudio{background:var(--azul);color:#fff;padding-block:clamp(72px,9vw,128px)}
@@ -501,7 +539,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition-duration:.01ms!important}
-  .eca h2 span::after{display:none}
+  .oye.suena{--onda:1}
 }
 </style>
 </head>
@@ -513,6 +551,8 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-wa" viewBox="0 0 24 24"><path d="M12 3.2a8.8 8.8 0 0 0-7.6 13.2L3.2 20.8l4.5-1.2A8.8 8.8 0 1 0 12 3.2z"/><path d="M9.1 7.9c.3-.4.8-.4 1.1-.1l.9 1.5c.2.3.1.7-.1.9l-.6.6a5.9 5.9 0 0 0 2.8 2.8l.6-.6c.3-.2.6-.3.9-.1l1.5.9c.3.3.3.8-.1 1.1-.7.7-1.6 1-2.5.7a8.3 8.3 0 0 1-5.3-5.3c-.3-.9 0-1.8.8-2.4z" fill="currentColor" stroke="none"/></symbol>
+  <clipPath id="renglon"><path d="M0 8.5h440v83H0z"/></clipPath>
+  <symbol id="m-ret" viewBox="2 8 525 84"><g fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="square"><path clip-path="url(#renglon)" d="M10 85V15H33a18 18 0 0 1 0 36H10M29 51 57 95M118 15H80V85H118M80 50H112M136 15H192M164 15V85M214 15V61a24 24 0 0 0 48 0V15M290 85V15L319 57 348 15V85M376 15V85H402a18 18 0 0 0 0-36H376M400 49a17 17 0 0 0 0-34H376"/><circle cx="484" cy="50" r="35" stroke="#ffc46b"/></g><circle cx="484" cy="50" r="6" fill="#ffc46b"/></symbol>
 </svg>
 
 <a class="saltar" href="#main"><span lang="es">Saltar al contenido</span><span lang="en">Skip to content</span></a>
@@ -523,7 +563,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     <nav class="nav" aria-label="Principal">
       <a href="#duck-heist">Duck Heist</a>
       <a href="#me-debes-una">Me Debes Una</a>
-      <a href="#eca">ECA</a>
+      <a href="#retumbo">RETUMBO</a>
       <a href="#estudio"><span lang="es">Estudio</span><span lang="en">Studio</span></a>
       <a href="#contacto"><span lang="es">Contacto</span><span lang="en">Contact</span></a>
     </nav>
@@ -541,7 +581,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
 <nav class="menu" id="menu" aria-label="Menú" hidden>
   <a href="#duck-heist">Duck Heist</a>
   <a href="#me-debes-una">Me Debes Una</a>
-  <a href="#eca">ECA</a>
+  <a href="#retumbo">RETUMBO</a>
   <a href="#estudio"><span lang="es">Estudio</span><span lang="en">Studio</span></a>
   <a href="#contacto"><span lang="es">Contacto</span><span lang="en">Contact</span></a>
   <a class="btn" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
@@ -561,6 +601,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
       <div class="acciones">
         <a class="btn" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
         <a class="btn hueso" href="https://velcoregames.com/me-debes-una/"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Me Debes Una</span><span lang="en">Play Me Debes Una</span></a>
+        <a class="btn ambar" href="https://retumbo.velcoregames.com/"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar RETUMBO</span><span lang="en">Play RETUMBO</span></a>
       </div>
     </div>
     <nav class="carteles" id="juegos" aria-label="Juegos / Games">
@@ -572,9 +613,9 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
         <span class="arte" aria-hidden="true"><span class="abanico"><img src="media/mdu-carta-29.webp" width="360" height="540" alt=""><img src="media/mdu-carta-81.webp" width="360" height="540" alt=""><img src="media/mdu-carta-1.webp" width="360" height="540" alt=""></span></span>
         <span class="pie">Me Debes Una<small><span lang="es">Cartas, de 2 a 10 personas</span><span lang="en">Cards, 2 to 10 people</span></small></span>
       </a>
-      <a class="cartel c-eca" href="#eca">
-        <span class="arte" aria-hidden="true"><span class="siglas">ECA</span><span class="tachas"><i></i><i></i><i></i></span></span>
-        <span class="pie">ECA<small><span lang="es">Próximamente</span><span lang="en">Coming soon</span></small></span>
+      <a class="cartel c-ret" href="#retumbo">
+        <span class="arte" aria-hidden="true"><img src="media/ret-cartel-v1.webp" width="600" height="870" alt=""><svg class="nombre"><use href="#m-ret"/></svg></span>
+        <span class="pie">RETUMBO<small><span lang="es">Supervivencia, en PC y celular</span><span lang="en">Survival, on PC and phone</span></small></span>
       </a>
     </nav>
   </div>
@@ -781,14 +822,36 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   </div>
 </section>
 
-<!-- ================= ECA ================= -->
-<section class="eca" id="eca" aria-labelledby="t-eca">
-  <div class="caja">
-    <h2 id="t-eca" aria-label="ECA"><span aria-hidden="true">E</span><span aria-hidden="true">C</span><span aria-hidden="true">A</span></h2>
-    <div>
-      <p><span lang="es">Es lo siguiente que estamos construyendo. Por ahora solo podemos decirte cómo se llama.</span><span lang="en">It’s what we’re building next. For now, all we can tell you is its name.</span></p>
-      <a class="enlace" href="https://velcoregames.com/eca"><span lang="es">Ver la página del proyecto</span><span lang="en">See the project page</span></a>
+<!-- ================= RETUMBO ================= -->
+<section class="ret" id="retumbo" aria-labelledby="t-ret">
+  <div class="oye" id="oye">
+    <picture><source media="(max-width:760px)" srcset="media/ret-noche-cel-v1.webp"><img src="media/ret-noche-v1.webp" width="1920" height="1040" loading="lazy" alt="" role="img" data-di="La isla de RETUMBO de noche: un claro oscuro entre árboles, con el camino al centro|The RETUMBO island at night: a dark clearing among trees, with a path down the middle"></picture>
+    <picture class="oido" aria-hidden="true"><source media="(max-width:760px)" srcset="media/ret-oido-cel-v1.webp"><img src="media/ret-oido-v1.webp" width="1920" height="1040" loading="lazy" alt=""></picture>
+    <i class="onda" aria-hidden="true"></i>
+    <div class="caja">
+      <h2 id="t-ret" aria-label="RETUMBO"><svg class="nombre" viewBox="2 8 525 84" aria-hidden="true"><g class="ecos"><circle cx="484" cy="50" r="35"/><circle cx="484" cy="50" r="35"/></g><use href="#m-ret" x="2" y="8" width="525" height="84"/></svg></h2>
+      <p class="largo"><span lang="es">Despiertas sin nada en una isla que te escucha. Es supervivencia en primera persona: el sonido se ve, la compañía se gana con música y el ruido atrae a quien caza.</span><span lang="en">You wake up with nothing on an island that listens to you. It’s first-person survival: sound can be seen, music makes you friends, and noise draws whatever is hunting.</span></p>
+      <div class="acciones">
+        <a class="btn" href="https://retumbo.velcoregames.com/"><span lang="es">Jugar RETUMBO</span><span lang="en">Play RETUMBO</span></a>
+        <a class="btn dos instalar" href="https://retumbo.velcoregames.com/?instalar"><span lang="es">Instalar en el celular</span><span lang="en">Install on your phone</span></a>
+      </div>
     </div>
+    <div class="oir">
+      <p id="oir-voz" aria-live="polite"><span lang="es">Ahí hay un Murgo. No ve nada: te encuentra por el ruido.</span><span lang="en">There’s a Murgo out there. It can’t see: it finds you by your noise.</span></p>
+      <button type="button" id="oir"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="9" stroke-width="18"/><circle cx="50" cy="50" r="28" stroke-width="11"/><circle cx="50" cy="50" r="45" stroke-width="8"/></svg><span lang="es">Escuchar</span><span lang="en">Listen</span></button>
+    </div>
+  </div>
+  <div class="caja ret-abajo">
+    <figure class="peli">
+      <video id="video-ret" muted loop playsinline preload="none" poster="media/retumbo-partida-v1.webp" width="1280" height="720" data-di="Partida real de RETUMBO: un pulso enciende lo que hay cerca, una criatura aprende a seguirte con música y la noche cae sobre la isla|Real RETUMBO footage: a pulse lights up what is near, a creature learns to follow you through music, and night falls on the island"><source data-src="media/retumbo-partida-v1.mp4" type="video/mp4"></video>
+      <button type="button" class="ver pausa" id="ret-btn" aria-label="Reproducir video"><svg class="ic i-pausa"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></svg><svg class="ic ic-play i-sigue"><use href="#i-play"/></svg></button>
+    </figure>
+    <dl class="ret-como">
+      <div><dt><span lang="es">Escucha antes de moverte</span><span lang="en">Listen before you move</span></dt><dd><span lang="es">Un pulso corre por el suelo y enciende lo que te sirve y lo que te busca.</span><span lang="en">A pulse runs across the ground and lights up what you can use and what is after you.</span></dd></div>
+      <div><dt><span lang="es">Toca su canción</span><span lang="en">Play its song</span></dt><dd><span lang="es">El Cuito te canta cuatro notas. Repítelas con la ocarina y se va contigo.</span><span lang="en">The Cuito sings you four notes. Play them back on the ocarina and it comes with you.</span></dd></div>
+      <div><dt><span lang="es">Prende un fuego</span><span lang="en">Light a fire</span></dt><dd><span lang="es">Alumbra, cocina, endurece el barro y espanta a quien caza.</span><span lang="en">It gives light, cooks, hardens clay and scares off hunters.</span></dd></div>
+    </dl>
+    <p class="ret-hoy"><b><span lang="es">Está en construcción y ya se juega el principio.</span><span lang="en">It’s in the works, and the beginning is ready to play.</span></b> <span lang="es">Haces tu lanza, prendes el fuego, consigues compañía y subes al risco. Es gratis, no pide cuenta y se juega igual en la computadora y en el celular.</span><span lang="en">Make your spear, light the fire, find a companion and climb the cliff. It’s free, needs no account and plays the same on your computer and your phone.</span></p>
   </div>
 </section>
 
@@ -831,7 +894,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
         <a data-game href="https://velcoregames.com/duck-heist">Duck Heist</a>
         <a href="https://velcoregames.com/duck-heist-movil">Duck Heist <span lang="es">Móvil</span><span lang="en">Mobile</span></a>
         <a href="https://velcoregames.com/me-debes-una/">Me Debes Una</a>
-        <a href="https://velcoregames.com/eca">ECA</a>
+        <a href="https://retumbo.velcoregames.com/">RETUMBO</a>
         <a href="https://velcore.com.mx/" target="_blank" rel="noopener">velcore.com.mx</a>
       </nav>
     </div>
@@ -904,7 +967,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     menuBtn.setAttribute('aria-label', menu.hidden ? t.open : t.close);
     $('mazo').setAttribute('aria-label', t.sacar);
     document.querySelectorAll('[data-di]').forEach(x => x.setAttribute('aria-label', x.dataset.di.split('|')[lang() === 'en' ? 1 : 0]));
-    for (const id of ['pausa','video-btn']) $(id).setAttribute('aria-label', $(id).classList.contains('pausa') ? t.sigue : t.pausa);
+    for (const id of ['pausa','video-btn','ret-btn']) $(id).setAttribute('aria-label', $(id).classList.contains('pausa') ? t.sigue : t.pausa);
   }
   function setLang(l){
     root.dataset.lang = l; root.lang = l;
@@ -1485,12 +1548,26 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   ['pointerup','pointercancel'].forEach(n => addEventListener(n, () => tecla('raton', false)));
   let rueda; addEventListener('wheel', () => { tecla('rueda', true); clearTimeout(rueda); rueda = setTimeout(() => tecla('rueda', false), 140); }, { passive:true });
 
-  /* ===== Video: se descarga y corre solo cuando se ve ===== */
-  const video = $('video-dh'), vb = $('video-btn'); let quiere = !QUIETO && !navigator.connection?.saveData;
-  const corre = si => { if (si) { const f = video.querySelector('source'); if (!f.src) { f.src = f.dataset.src; video.load(); } video.play().catch(() => {}); } else video.pause(); };
-  ['play','pause'].forEach(n => video.addEventListener(n, () => { vb.classList.toggle('pausa', video.paused); labels(); }));
-  vb.addEventListener('click', () => { quiere = video.paused; corre(quiere); });
-  new IntersectionObserver(en => { if (quiere) corre(en[0].isIntersecting); }, { threshold:.25 }).observe(video);
+  /* ===== Videos: se descargan y corren solo cuando se ven ===== */
+  for (const [v, b] of [['video-dh','video-btn'], ['video-ret','ret-btn']]) {
+    const video = $(v), vb = $(b); let quiere = !QUIETO && !navigator.connection?.saveData;
+    const corre = si => { if (si) { const f = video.querySelector('source'); if (!f.src) { f.src = f.dataset.src; video.load(); } video.play().catch(() => {}); } else video.pause(); };
+    ['play','pause'].forEach(n => video.addEventListener(n, () => { vb.classList.toggle('pausa', video.paused); labels(); }));
+    vb.addEventListener('click', () => { quiere = video.paused; corre(quiere); });
+    new IntersectionObserver(en => { if (quiere) corre(en[0].isIntersecting); }, { threshold:.25 }).observe(video);
+  }
+
+  /* ===== RETUMBO: escuchar ===== */
+  const oye = $('oye'), voz = $('oir-voz'); let tVoz, tCalla;
+  function escucha(){
+    clearTimeout(tVoz); clearTimeout(tCalla);
+    oye.classList.remove('suena','calla'); voz.classList.remove('ya'); void oye.offsetWidth;
+    oye.classList.add('suena');
+    tVoz = setTimeout(() => voz.classList.add('ya'), QUIETO ? 0 : 1100);
+    tCalla = setTimeout(() => { oye.classList.add('calla'); voz.classList.remove('ya'); }, 9000);
+  }
+  $('oir').addEventListener('click', escucha);
+  if (!QUIETO) new IntersectionObserver((en, o) => { if (en.some(e => e.isIntersecting)) { o.disconnect(); escucha(); } }, { threshold:1 }).observe($('oir'));
 
   /* ===== Me Debes Una: sacar una carta ===== */
   const CARTAS = [

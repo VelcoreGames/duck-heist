@@ -11,7 +11,7 @@ function normalizePath(pathname:string){
   return clean.toLowerCase();
 }
 
-// En velcoregames.com /eca y la página de "no encontrada" salen de sitio/; esto solo se ve al desarrollar.
+// En velcoregames.com la página de "no encontrada" sale de sitio/; esto solo se ve al desarrollar.
 function NotFound(){
   return (
     <main className="vg-page vg-coming">

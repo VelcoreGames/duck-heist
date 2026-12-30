@@ -55,7 +55,7 @@ async function entrar(p) {
 const PRUEBAS = {
   'solo Duck Heist Móvil lleva manifiesto': async () => {
     cierto(lee('duck-heist-movil/index.html').includes('<link rel="manifest" href="/duck-heist-movil/manifest.webmanifest"'), 'falta el manifiesto');
-    for (const r of ['duck-heist/index.html', 'index.html', 'eca/index.html']) cierto(!/rel="manifest"|web-app-capable/.test(lee(r).toString()), `${r} no debería ser instalable`);
+    for (const r of ['duck-heist/index.html', 'index.html']) cierto(!/rel="manifest"|web-app-capable/.test(lee(r).toString()), `${r} no debería ser instalable`);
   },
   'el manifiesto y sus iconos': async () => {
     const m = json('duck-heist-movil/manifest.webmanifest');
@@ -160,18 +160,18 @@ const PRUEBAS = {
   },
   'Atrás en la app pausa, regresa y cierra': async (nav, s) => {
     const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO + '?app=1'); await guarida(p);
-    await id(p, 'ajustes').tap(); await p.waitForSelector('.mn-radio'); await p.goBack(); await guarida(p); igual(await p.locator('.mn-radio').count(), 0, 'Ajustes abierto');
+    await id(p, 'ajustes').tap(); await id(p, 'pestana-pantalla').waitFor(); await p.goBack(); await guarida(p); igual(await id(p, 'pestana-pantalla').count(), 0, 'Ajustes abierto');
     await entrar(p); await p.touchscreen.tap(420, 200); await p.waitForTimeout(80); await p.goBack(); await p.waitForSelector('.mn-pausa', { timeout: 4000 });
     await id(p, 'seguir').tap(); await p.waitForSelector('.mn-pausa', { state: 'detached' }); await p.waitForTimeout(80); await p.goBack(); await p.waitForSelector('.mn-pausa', { timeout: 4000 });
     const otra = await celular(nav); await otra.goto('about:blank'); await otra.goto(s.url + JUEGO + '?app=1'); await guarida(otra); await id(otra, 'ajustes').tap(); await otra.locator('.mn-volver').tap(); await guarida(otra); await otra.waitForTimeout(200);
     await otra.goBack(); igual(otra.url(), 'about:blank', 'Atrás en la guarida');
   },
   'Atrás en el navegador se comporta como siempre': async (nav, s) => {
-    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO); await guarida(p); await id(p, 'ajustes').tap(); await p.waitForSelector('.mn-radio'); await p.goBack(); igual(p.url(), 'about:blank', 'dirección');
+    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO); await guarida(p); await id(p, 'ajustes').tap(); await id(p, 'pestana-pantalla').waitFor(); await p.goBack(); igual(p.url(), 'about:blank', 'dirección');
   },
-  'la página principal ofrece los dos juegos': async (nav, s) => {
-    const p = await celular(nav); await p.goto(s.url + '/'); const e = p.getByRole('link', { name: 'Instalar en el celular' }); igual(await e.count(), 3, 'botones de instalar');   // Duck Heist lo ofrece en su plan y junto a los controles
-    igual((await e.evaluateAll(l => l.map(x => new URL(x.href).pathname + new URL(x.href).search + (x.offsetHeight >= 44 ? '' : ' chico')))).join(), '/duck-heist-movil/?instalar,/duck-heist-movil/?instalar,/me-debes-una/?instalar', 'a dónde llevan');
+  'la página principal ofrece los tres juegos': async (nav, s) => {
+    const p = await celular(nav); await p.goto(s.url + '/'); const e = p.getByRole('link', { name: 'Instalar en el celular' }); igual(await e.count(), 4, 'botones de instalar');   // Duck Heist lo ofrece en su plan y junto a los controles
+    igual((await e.evaluateAll(l => l.map(x => x.href.replace('https://velcoregames.com', '') + (x.offsetHeight >= 44 ? '' : ' chico')))).join(), '/duck-heist-movil/?instalar,/duck-heist-movil/?instalar,/me-debes-una/?instalar,https://retumbo.velcoregames.com/?instalar', 'a dónde llevan');
     const c = await celular(nav, { compu: true }); await c.goto(s.url + '/'); igual(await c.getByRole('link', { name: 'Instalar en el celular' }).count(), 0, 'botones en computadora');
   },
 };
