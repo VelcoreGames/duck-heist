@@ -1,7 +1,7 @@
 // La celda: la sala donde tienen encerrado a un compañero, su jaula y lo que deja al salir.
 import { CANVAS_WIDTH, DIR_VECTORS, DIRS, OPPOSITE, RoomType, TILE_SIZE as T, type Dir } from '../game/constants';
 import { specialRoomLocked } from '../game/keyAccess';
-import { generateRoomLayout, key, type GameMap, type MapRoom } from '../game/mapgen';
+import { generateRoomLayout, key, MAX_PUERTAS, type GameMap, type MapRoom } from '../game/mapgen';
 import { seededRandom } from '../game/random';
 import type { GameEngine, RoomContent } from '../game/types';
 import { acomoda, PLANOS, VOLTEOS } from '../salas/planos';
@@ -16,17 +16,18 @@ function alAlcance(m: GameMap) {
   for (const k of visto) { const s = m.rooms.get(k)!; for (const d of s.doors) { const o = key(s.gx + DIR_VECTORS[d].x, s.gy + DIR_VECTORS[d].y), r = m.rooms.get(o); if (r && r.type !== RoomType.SECRET && !specialRoomLocked(r)) visto.add(o); } }
   return visto;
 }
-/** Junto a qué sala va: una pelea común y, si ninguna tiene lugar, la que siga. La del jefe siempre tiene lugar. */
-const JUNTO_A = [RoomType.COMBAT, RoomType.CHALLENGE, RoomType.MINIBOSS, RoomType.SUBBOSS, RoomType.BOSS];
+/** Dónde cabe: pegada a una sola pelea común a la que se llega sin llaves. Nunca junto a la entrada, a otro cuarto especial ni a la ruta del jefe. */
+export function lugaresDeCelda(m: GameMap) {
+  const hay = (x: number, y: number) => m.rooms.has(key(x, y)), se = alAlcance(m);
+  return [...m.rooms].filter(([k, r]) => r.type === RoomType.COMBAT && se.has(k) && r.doors.length < MAX_PUERTAS).flatMap(([, r]) => DIRS.map(d => ({ r, d, x: r.gx + DIR_VECTORS[d].x, y: r.gy + DIR_VECTORS[d].y })))
+    .filter(q => !hay(q.x, q.y) && Math.abs(q.x) + Math.abs(q.y) > 1 && DIRS.filter(d => hay(q.x + DIR_VECTORS[d].x, q.y + DIR_VECTORS[d].y)).length === 1);
+}
 /**
  * Agrega la celda a un piso ya terminado: un callejón pegado a una sola sala de pelea a la que se llega sin llaves.
  * Usa su propio azar y no toca nada más que la puerta: el mismo código da el mismo banco a quien ya liberó a alguien y a quien no.
  */
 export function ponCelda(m: GameMap, preso: Quien, seed?: string): void {
-  const azar = seed ? seededRandom(`${seed}:${m.floorIndex}:celda`) : Math.random, uno = <X,>(l: X[]) => l[Math.floor(azar() * l.length)], hay = (x: number, y: number) => m.rooms.has(key(x, y)), se = alAlcance(m);
-  const junto = (tipo: RoomType) => [...m.rooms].filter(([k, r]) => r.type === tipo && se.has(k)).flatMap(([, r]) => DIRS.map(d => ({ r, d, x: r.gx + DIR_VECTORS[d].x, y: r.gy + DIR_VECTORS[d].y })))
-    .filter(q => !hay(q.x, q.y) && Math.abs(q.x) + Math.abs(q.y) > 1 && DIRS.filter(d => hay(q.x + DIR_VECTORS[d].x, q.y + DIR_VECTORS[d].y)).length === 1);
-  const lugares = JUNTO_A.reduce<ReturnType<typeof junto>>((l, tipo) => l.length ? l : junto(tipo), []); if (!lugares.length) return;
+  const azar = seed ? seededRandom(`${seed}:${m.floorIndex}:celda`) : Math.random, uno = <X,>(l: X[]) => l[Math.floor(azar() * l.length)], lugares = lugaresDeCelda(m); if (!lugares.length) return;
   // De preferencia sin hacer más grande el plano del piso.
   const todas = [...m.rooms.values()], xs = todas.map(r => r.gx), ys = todas.map(r => r.gy), caben = lugares.filter(q => q.x >= Math.min(...xs) && q.x <= Math.max(...xs) && q.y >= Math.min(...ys) && q.y <= Math.max(...ys));
   const { r: mama, d, x, y } = uno(caben.length ? caben : lugares), base = (r?: MapRoom) => r?.template?.split('/')[0];

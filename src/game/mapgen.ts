@@ -9,9 +9,9 @@ import {
   TILE_FLOOR, TILE_WALL, OBSTACLE_BASE, OBSTACLES_PER_FLOOR,
   type Dir,
 } from './constants';
-import { specialRoomLocked } from './keyAccess';
+import { specialRoomKeyCost, specialRoomLocked } from './keyAccess';
 import type { Quien } from '../banda/banda';
-import { ponCelda } from '../banda/celda';
+import { lugaresDeCelda, ponCelda } from '../banda/celda';
 import { seededRandom, gameRandom } from './random';
 
 export function key(gx: number, gy: number): string { return `${gx},${gy}`; }
@@ -74,6 +74,7 @@ const START_FORBIDDEN_TYPES = new Set<RoomType>([
 
 /** Salas laterales: una sola puerta y regreso por el mismo sitio. */
 const LEAF_ONLY_TYPES = new Set<RoomType>([
+  RoomType.ITEM,
   RoomType.TREASURE,
   RoomType.SHOP,
   RoomType.GUN_VAN,
@@ -81,6 +82,10 @@ const LEAF_ONLY_TYPES = new Set<RoomType>([
   RoomType.SECRET,
   RoomType.CHOICE,
 ]);
+/** Se entra y se sale por la misma puerta. Cuenta cualquier sala que cueste llave, aunque sea de un tipo nuevo. */
+export const esCallejon = (r: Pick<MapRoom, 'type' | 'template' | 'preso'>) => !!r.preso || LEAF_ONLY_TYPES.has(r.type) || specialRoomKeyCost(r) > 0;
+/** Solo la entrada puede tener puertas en los cuatro lados; las demás llegan a tres, para que el piso se alargue. */
+export const MAX_PUERTAS = 3;
 
 /**
  * Genera un mapa válido:
@@ -88,12 +93,26 @@ const LEAF_ONLY_TYPES = new Set<RoomType>([
  *  - START puede conectar en cualquier dirección, incluida la izquierda
  *  - Toda sala conectada directamente con START debe ser COMBAT
  *  - Crecimiento aleatorio con ramificaciones y callejones sin salida
- *  - Una Sala de Objetos distribuida dentro del mapa; 12% de probabilidad de una segunda
+ *  - Solo START puede tener cuatro puertas: las demás salas tienen tres como máximo
+ *  - Nunca hay cuatro salas en cuadro: el piso se alarga en vez de amontonarse
+ *  - Una Sala de Objetos por piso; 12% de probabilidad de una segunda
+ *  - Las salas que cuestan llave, las de premio y la celda son callejones: una sola puerta
  *  - Todas las salas alcanzables (por construcción: cada sala nace de una existente)
- *  - Jefe en la sala más lejana; minijefe en otra rama lejana
+ *  - Al jefe solo se entra desde el subjefe, que tiene una entrada y la puerta del jefe
  */
 export function generateMap(floorIndex: number,seed?:string,preso?:Quien|null): GameMap {
-  const random=seed?seededRandom(`${seed}:${floorIndex}`):Math.random;
+  // Rara vez un piso queda sin lugar para una de las salas de siempre o para la celda: se arma otro con el mismo código.
+  // La celda se cuenta aunque no haya preso, para que el banco sea el mismo para quien ya liberó a su compañero.
+  for (let n = 0; ; n++) {
+    const mapa = armaMapa(floorIndex, seed ? seededRandom(`${seed}:${floorIndex}${n ? ':' + n : ''}`) : Math.random, n < 40);
+    if (!mapa) continue;
+    if (preso) ponCelda(mapa, preso, seed);
+    return mapa;
+  }
+}
+const SIEMPRE = [RoomType.ITEM, RoomType.SHOP, RoomType.TREASURE, RoomType.CHALLENGE, RoomType.MINIBOSS, RoomType.SUBBOSS, RoomType.BOSS];
+/** Un intento. Con `completo`, si al piso le falta algo devuelve null. */
+function armaMapa(floorIndex: number, random: () => number, completo: boolean): GameMap | null {
   const rInt=(min:number,max:number)=>Math.floor(random()*(max-min+1))+min;
   const pick=<T,>(a:T[])=>a[Math.floor(random()*a.length)];
   const rooms = new Map<string, MapRoom>();
@@ -109,6 +128,7 @@ export function generateMap(floorIndex: number,seed?:string,preso?:Quien|null): 
     rooms.set(key(gx, gy), r);
     return r;
   };
+  const vecinas = (gx: number, gy: number) => DIRS.map(d => rooms.get(key(gx + DIR_VECTORS[d].x, gy + DIR_VECTORS[d].y))).filter((r): r is MapRoom => !!r);
 
   // 1) Sala inicial
   makeRoom(0, 0, RoomType.START);
@@ -138,34 +158,22 @@ export function generateMap(floorIndex: number,seed?:string,preso?:Quien|null): 
     if (rooms.has(key(nx, ny))) continue;
 
     // Limitar el número de vecinos para crear pasillos y ramas en vez de un bloque macizo
-    const neighbourCount = DIRS.filter(d => {
-      const dv = DIR_VECTORS[d];
-      return rooms.has(key(nx + dv.x, ny + dv.y));
-    }).length;
-    if (neighbourCount > 1 && !relaxed && random() < 0.75) continue;
+    const pegadas = vecinas(nx, ny);
+    if (pegadas.length > MAX_PUERTAS || pegadas.some(r => (r.gx || r.gy) && vecinas(r.gx, r.gy).length >= MAX_PUERTAS)) continue;
+    if ([1, -1].some(x => [1, -1].some(y => rooms.has(key(nx + x, ny)) && rooms.has(key(nx, ny + y)) && rooms.has(key(nx + x, ny + y))))) continue;
+    if (pegadas.length > 1 && !relaxed && random() < 0.75) continue;
 
     makeRoom(nx, ny, RoomType.COMBAT);
   }
 
   // 3) Derivar puertas a partir de la adyacencia (bidireccional garantizado)
-  for (const room of rooms.values()) {
-    room.doors = [];
-    for (const d of DIRS) {
-      const v = DIR_VECTORS[d];
-      const nKey = key(room.gx + v.x, room.gy + v.y);
-      if (!rooms.has(nKey)) continue;
-      room.doors.push(d);
-    }
-  }
+  const ponPuertas = () => { for (const room of rooms.values()) room.doors = DIRS.filter(d => rooms.has(key(room.gx + DIR_VECTORS[d].x, room.gy + DIR_VECTORS[d].y))); };
+  ponPuertas();
 
   const startKey = key(0, 0);
-  const start = rooms.get(startKey)!;
   if(![...rooms.values()].some(r=>r.doors.length>=3)) {
     const branch=DIRS.find(d=>!rooms.has(key(DIR_VECTORS[d].x,DIR_VECTORS[d].y)));
-    if(branch) {
-      const v=DIR_VECTORS[branch],r=makeRoom(v.x,v.y,RoomType.COMBAT);
-      start.doors.push(branch);r.doors.push(OPPOSITE[branch]);
-    }
+    if(branch) { makeRoom(DIR_VECTORS[branch].x,DIR_VECTORS[branch].y,RoomType.COMBAT); ponPuertas(); }
   }
 
   // 5) BFS de distancias desde el inicio (valida alcanzabilidad)
@@ -188,7 +196,7 @@ export function generateMap(floorIndex: number,seed?:string,preso?:Quien|null): 
     for(let i=out.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
     return out;
   };
-  const leafSlots=(parent:MapRoom)=>shuffledLocal(DIRS).filter(d=>{
+  const leafSlots=(parent:MapRoom)=>parent.doors.length>=MAX_PUERTAS?[]:shuffledLocal(DIRS).filter(d=>{
     const v=DIR_VECTORS[d],nx=parent.gx+v.x,ny=parent.gy+v.y;
     // Las salas especiales creadas como ramas nunca pueden quedar pegadas a START.
     if(Math.abs(nx)+Math.abs(ny)===1)return false;
@@ -232,6 +240,7 @@ export function generateMap(floorIndex: number,seed?:string,preso?:Quien|null): 
   }
 
   // Salas laterales garantizadas: siempre callejones sin salida.
+  claimLeaf(RoomType.ITEM);
   claimLeaf(RoomType.SHOP);
   claimLeaf(RoomType.TREASURE);
   claimLeaf(RoomType.CHALLENGE);
@@ -239,21 +248,18 @@ export function generateMap(floorIndex: number,seed?:string,preso?:Quien|null): 
   // Minijefe: puede estar relativamente cerca, pero nunca conectado a START.
   assignMiddle(awayFromStart(), RoomType.MINIBOSS);
 
-  // Sala de Objetos: una por piso, nunca conectada a START,
-  // con 12% de probabilidad de una segunda.
-  assignRandom(awayFromStart(), RoomType.ITEM,random);
-  if (awayFromStart().length && random() < 0.12) assignRandom(awayFromStart(), RoomType.ITEM,random);
+  // Una segunda Sala de Objetos, de vez en cuando.
+  if (random() < 0.12) claimLeaf(RoomType.ITEM);
 
   // Especiales opcionales, también terminales.
   if (remaining().length > 7 && random() < 0.42) claimLeaf(RoomType.GUN_VAN);
   if (random() < 0.4) claimLeaf(RoomType.SECRET);
-  if(awayFromStart().length>6 && random()<0.38) assignDeadEndOrRandom(awayFromStart(),RoomType.EVENT,random);
-  if(remaining().length>7 && random()<.5) claimLeaf(RoomType.CHOICE);
-
-  // Asegurar un mínimo de salas de combate.
-  if (remaining().length < 5) {
-    // El mapa sigue siendo válido; esta condición sólo documenta la reserva deseada.
+  if(awayFromStart().length>6 && random()<0.38) {
+    // El café cuesta llave y va en un callejón; los demás eventos pueden quedar de paso.
+    if(random()<.38) { const cafe=claimLeaf(RoomType.EVENT); if(cafe) cafe.template='cafe'; }
+    else assignDeadEndOrRandom(awayFromStart(),RoomType.EVENT,random);
   }
+  if(remaining().length>7 && random()<.5) claimLeaf(RoomType.CHOICE);
 
   // 7) Garantías duras de cierre de piso.
   const bosses=[...rooms.values()].filter(r=>r.type===RoomType.BOSS);
@@ -261,35 +267,33 @@ export function generateMap(floorIndex: number,seed?:string,preso?:Quien|null): 
   for(let i=1;i<bosses.length;i++)bosses[i].type=RoomType.COMBAT;
   for(let i=1;i<subbosses.length;i++)subbosses[i].type=RoomType.COMBAT;
 
+  const bossFinal = [...rooms.values()].find(r => r.type === RoomType.BOSS);
+  const itemFinal = [...rooms.values()].find(r => r.type === RoomType.ITEM);
+  const mapa: GameMap = {
+    rooms, startKey,
+    itemRoomKey: itemFinal ? key(itemFinal.gx,itemFinal.gy) : startKey,
+    bossKey: bossFinal ? key(bossFinal.gx, bossFinal.gy) : startKey,
+    floorIndex,
+  };
+  if (completo && (SIEMPRE.some(t => ![...rooms.values()].some(r => r.type === t)) || remaining().length < 5 || !lugaresDeCelda(mapa).length)) return null;
+
   // 8) Layouts (obstáculos) por sala.
   const pelea=(r:MapRoom)=>r.type===RoomType.COMBAT||r.type===RoomType.CHALLENGE;
   reparte(floorIndex,[...rooms.values()].filter(pelea),random);
-  // El subtipo CAFÉ se decide aquí para conocer su costo de acceso antes de entrar.
   for (const room of rooms.values()) {
-    if(room.type===RoomType.EVENT) room.template=random()<.38?'cafe':'event';
+    if(room.type===RoomType.EVENT) room.template??='event';
     if(room.type===RoomType.COMBAT && room.distance>=2 && random()<.22) {
       const modifiers=['blackout','alarm','waxed','openVault',...(floorIndex>=1?['cameras']:[])] as NonNullable<MapRoom['modifier']>[];
       room.modifier=pick(modifiers);
     }
     room.layout = generateRoomLayout(room,random,pelea(room)?room.template:undefined);
   }
-
-  const bossFinal = [...rooms.values()].find(r => r.type === RoomType.BOSS);
-  const itemFinal = [...rooms.values()].find(r => r.type === RoomType.ITEM);
-  const mapa = {
-    rooms, startKey,
-    itemRoomKey: itemFinal ? key(itemFinal.gx,itemFinal.gy) : startKey,
-    bossKey: bossFinal ? key(bossFinal.gx, bossFinal.gy) : startKey,
-    floorIndex,
-  };
-  abreElPaso(mapa);
-  if (preso) ponCelda(mapa, preso, seed);
   return mapa;
 }
 
 /**
- * Si la única ruta al jefe cruza una puerta con llave, esa puerta queda abierta: quien ya gastó
- * sus llaves en otra sala se quedaba sin forma de terminar el piso. Las demás siguen cerradas.
+ * Para los atracos guardados antes de que las salas con llave fueran callejones: si la única ruta al jefe cruza
+ * una de esas puertas, queda abierta, porque quien ya gastó sus llaves no podría terminar el piso. Las demás siguen cerradas.
  */
 export function abreElPaso({ rooms, startKey, bossKey }: GameMap): void {
   const de = new Map<string, string | null>([[startKey, null]]), cola = [startKey], despues: [string, string][] = [];
@@ -350,10 +354,6 @@ function assignDeadEndOrRandom(pool: MapRoom[], type: RoomType,random=Math.rando
   const eligible=deadEnds.length?deadEnds:pool;
   const target=eligible[Math.floor(random()*eligible.length)];
   target.type = type;
-}
-function assignRandom(pool: MapRoom[], type: RoomType,random=Math.random) {
-  if (!pool.length) return;
-  pool[Math.floor(random()*pool.length)].type = type;
 }
 
 // ---------------------------------------------------------------------------
@@ -918,12 +918,13 @@ export function validateMap(map:GameMap):string[] {
   // La puerta de la celda se agrega al final y no cuenta: el piso se revisa como si no estuviera.
   const propias=(room:MapRoom)=>room.doors.filter(d=>!map.rooms.get(key(room.gx+DIR_VECTORS[d].x,room.gy+DIR_VECTORS[d].y))?.preso);
   for(const room of map.rooms.values()){
-    if(LEAF_ONLY_TYPES.has(room.type)){
+    if(room!==start&&room.doors.length>MAX_PUERTAS) issues.push(`too many doors ${room.type}`);
+    if(esCallejon(room)){
       if(propias(room).length!==1) issues.push(`leaf room ${room.type}`);
       const d=room.doors[0];
       if(d){
         const v=DIR_VECTORS[d],neighbour=map.rooms.get(key(room.gx+v.x,room.gy+v.y));
-        if(neighbour&&LEAF_ONLY_TYPES.has(neighbour.type)) issues.push(`leaf adjacency ${room.type} ${neighbour.type}`);
+        if(neighbour&&LEAF_ONLY_TYPES.has(neighbour.type)&&!room.preso) issues.push(`leaf adjacency ${room.type} ${neighbour.type}`);
       }
     }
   }
@@ -950,6 +951,7 @@ export function validateMap(map:GameMap):string[] {
   if((map.rooms.get(map.bossKey)?.distance ?? 0)<2) issues.push('boss depth');
   if(bfs(map.rooms,map.startKey).size!==map.rooms.size) issues.push('disconnected map');
   if(![...map.rooms.values()].some(r=>r.doors.length>=3)) issues.push('no branching');
+  for(const r of map.rooms.values()) if([[1,0],[0,1],[1,1]].every(([x,y])=>map.rooms.has(key(r.gx+x,r.gy+y)))) issues.push(`crowded ${key(r.gx,r.gy)}`);
   for(const room of map.rooms.values()) for(const d of room.doors) {
     const v=DIR_VECTORS[d],other=map.rooms.get(key(room.gx+v.x,room.gy+v.y));
     if(!other?.doors.includes(OPPOSITE[d])) issues.push(`door ${key(room.gx,room.gy)} ${d}`);

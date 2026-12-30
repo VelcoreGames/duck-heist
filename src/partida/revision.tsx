@@ -4,7 +4,7 @@ import type { Quien } from '../banda/banda';
 import { sitioJaula } from '../banda/celda';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { CANVAS_WIDTH as W, CANVAS_HEIGHT as H, DIR_VECTORS, DOOR_TILE, GameState, RoomType, TILE_SIZE } from '../game/constants';
+import { CANVAS_WIDTH as W, CANVAS_HEIGHT as H, DIR_VECTORS, DOOR_TILE, GameState, OPPOSITE, RoomType, TILE_SIZE } from '../game/constants';
 import { agarrarPan, createEngine, startGame, updateEngine, getContentOf, currentRoomOf, cycleWeapon, enterRoom, type GameEngine } from '../game/engine';
 import { ACTIVE_ITEMS, ITEMS, WEAPONS } from '../game/data';
 import { BOSSES } from '../game/bossExpansion';
@@ -34,6 +34,7 @@ const enemigo = (_e: GameEngine, x: number, y: number, jefe = false) => ({ id: M
 /** Deja que la cámara termine de acomodarse. */
 const asienta = (c: Camara, e: GameEngine) => { for (let i = 0; i < 240; i++) encuadra(c, e, false); };
 
+const LADO = { N: 'arriba', S: 'abajo', E: 'a la derecha', W: 'a la izquierda' };
 export const NOMBRES = () => ESCENAS.map(x => x.nombre);
 async function revisar(): Promise<Informe> {
   const inf: Informe = { passed: 0, failures: [] };
@@ -285,7 +286,13 @@ const ESCENAS: Escena[] = [
   { nombre: 'diario con la sala limpia', pon: e => { diario(e); limpia(e); mapaEntero(e); e.player.crumbs = 9999; e.player.bankKeys = 12; } },
   { nombre: 'evento con tiempo', pelea: true, pon: e => { currentRoomOf(e).type = RoomType.EVENT; Object.assign(getContentOf(e), { dangerEventActive: true, dangerEventTimer: 754, dangerEventTotal: 1200, enemies: [enemigo(e, 300, 150)] }); } },
   { nombre: 'cofre', pon: e => { limpia(e); getContentOf(e).chest = { x: 100, y: 100, opened: false }; junta(e, 118, 108); } },
-  { nombre: 'puerta con llave', pon: e => { limpia(e); const r = currentRoomOf(e), d = r.doors[0], v = DIR_VECTORS[d], t = DOOR_TILE[d]; const s = e.map.rooms.get(`${r.gx + v.x},${r.gy + v.y}`)!; s.type = RoomType.GUN_VAN; s.keyUnlocked = false; e.player.bankKeys = 1; junta(e, t.x * 32 + 9 - v.x * 36, t.y * 32 + 8 - v.y * 36); } },
+  ...(['N', 'S', 'E', 'W'] as const).flatMap((d): Escena[] => [
+    { nombre: `puerta con llave ${LADO[d]}`, pon: e => junto(e, d) },
+    { nombre: `puerta con llave ${LADO[d]} y el piso ya visto`, pon: e => { junto(e, d); mapaEntero(e); e.player.crumbs = 9999; e.player.bankKeys = 12; } },
+    { nombre: `puerta gratis con la ganzúa ${LADO[d]}`, pon: e => { junto(e, d); e.player.quien = 'ganzua'; e.player.manoFina = true; e.player.bankKeys = 0; } },
+  ]),
+  { nombre: 'el piso es una tira a lo ancho', pon: e => tira(e, 11, 1) },
+  { nombre: 'el piso es una tira a lo alto', pon: e => tira(e, 1, 11) },
   { nombre: 'escalera', pon: e => { limpia(e); getContentOf(e).stairs = { x: W / 2 - 16, y: H - 83, unlocked: true, glow: 1 }; junta(e, W / 2 + 20, H - 78); } },
   { nombre: 'el Pan Dorado en su pedestal', pon: e => { limpia(e); getContentOf(e).pan = { x: W / 2, y: H / 2 - 40, luz: 1 }; junta(e, W / 2 - 7, H / 2 - 4); } },
   { nombre: 'la fuga', pelea: true, pon: e => enFuga(e, 90 * 60, 5) },
@@ -300,9 +307,15 @@ const ESCENAS: Escena[] = [
   { nombre: 'Doña Tupper peleando con el tupper lleno', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; esElla(e, ['baguette', 'torta', 'hp']); e.alert = 60; e.player.shield = 2; } },
   { nombre: 'Doña Tupper en el diario con 20 corazones', pon: e => { diario(e); limpia(e); mapaEntero(e); esElla(e, ['croissant']); e.player.maxHp = e.player.hp = 20; e.player.shield = 2; e.alert = 60; e.player.crumbs = 9999; e.player.items = [...OBJETOS]; e.keys.tab = true; } },
   { nombre: 'comida que ya no cabe en el tupper', pon: e => { limpia(e); esElla(e, ['baguette', 'torta', 'hp']); getContentOf(e).pickups = [{ x: 250, y: 160, type: 'sandwich', value: 1, lifetime: 99999 }]; junta(e, 262, 170); } },
-  { nombre: 'puerta gratis con la ganzúa', pon: e => { ESCENAS.find(q => q.nombre === 'puerta con llave')!.pon(e); e.player.quien = 'ganzua'; e.player.manoFina = true; e.player.bankKeys = 0; } },
   { nombre: 'mantener R', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.restartHold = 30; } },
 ];
+/** Al lado de la puerta de una sala que pide llave, con la puerta en ese lado. */
+function junto(e: GameEngine, d: 'N' | 'S' | 'E' | 'W') {
+  limpia(e); const r = currentRoomOf(e), v = DIR_VECTORS[d], t = DOOR_TILE[d], k = `${r.gx + v.x},${r.gy + v.y}`; e.map.rooms.set(k, { ...r, gx: r.gx + v.x, gy: r.gy + v.y, type: RoomType.GUN_VAN, doors: [OPPOSITE[d]], visited: false, cleared: false, keyUnlocked: false });
+  r.doors = [...new Set([...r.doors, d])]; e.player.bankKeys = 1; junta(e, t.x * 32 + 9 - v.x * 36, t.y * 32 + 8 - v.y * 36);
+}
+/** Un piso visto completo que solo crece para un lado. */
+function tira(e: GameEngine, ancho: number, alto: number) { limpia(e); const r = currentRoomOf(e), k = e.currentKey; e.map.rooms = new Map([[k, r], ...Array.from({ length: Math.max(ancho, alto) - 1 }, (_, i) => { const gx = r.gx + (ancho > 1 ? i + 1 : 0), gy = r.gy + (alto > 1 ? i + 1 : 0); return [`${gx},${gy}`, { ...r, gx, gy, type: RoomType.COMBAT, visited: true }] as const; })]); }
 function enFuga(e: GameEngine, tiempo: number, trozos: number) { e.map.floorIndex = 5; getContentOf(e).pan = { x: W / 2, y: H / 2, luz: 1 }; agarrarPan(e); e.transition.active = false; Object.assign(e.fuga!, { tiempo, trozos }); getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.toastTimer = 0; }
 /** En una celda con la jaula al lado; `abierta` son los cuadros desde que se abrió. */
 function enCelda(e: GameEngine, quien: Quien, abierta: number) { limpia(e); const r = currentRoomOf(e), v = DIR_VECTORS[r.doors[0]]; r.preso = quien; const j = getContentOf(e).jaula = { ...sitioJaula(r), quien, abierta }; junta(e, j.x + v.x * 40, j.y - 22 + v.y * 42); }
@@ -347,7 +360,7 @@ async function pantalla(inf: Informe) {
         // La tarjeta sale junto al objeto sin tapar al pollito.
         const pollo = aPantalla(cam, e.player.x + 7, e.player.y + 8), carta = piezas.find(x => de(x) === 'tarjeta')?.getBoundingClientRect();
         if (carta && pollo.x > carta.left && pollo.x < carta.right && pollo.y > carta.top && pollo.y < carta.bottom) mal.push('la tarjeta tapa al pollito');
-        if (['tienda', 'tienda sin migajas', 'evento', 'cofre', 'puerta con llave', 'escalera', 'elección', 'objeto nuevo', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) && !carta) mal.push('falta la tarjeta');
+        if ((['tienda', 'tienda sin migajas', 'evento', 'cofre', 'escalera', 'elección', 'objeto nuevo', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) || /^puerta/.test(esc.nombre)) && !carta) mal.push('falta la tarjeta');
         const vida = piezas.find(x => de(x) === 'vida')!.getBoundingClientRect(), t = DOOR_TILE.N, a = aPantalla(cam, t.x * 32, 0), b = aPantalla(cam, t.x * 32 + 32, 32);
         if (!movil && vida.right > a.x && vida.left < b.x && vida.top < b.y && vida.bottom > a.y) mal.push('los corazones tapan la puerta de arriba');
         anota('acomodo', mal);

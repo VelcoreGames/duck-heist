@@ -73,9 +73,10 @@ export function revisaArmas(prueba: Prueba) {
   prueba('Revólver: mantener pega más, soltar pega menos, y si derriba suelta migajas', () => {
     const mal: string[] = [], dano = (sostiene: boolean) => { const e = motorDe('golden_egg_revolver'), g = guardia(e, 260, 176); apunta(e, 260, 176); corre(e, sostiene ? 200 : 1, () => e.player.shotCounter > 0); e.mouseDown = false; corre(e, 60); return vida(g); };
     const [corto, largo] = [dano(false), dano(true)]; if (!corto) mal.push('un toque no dispara'); if (largo < corto * 1.6) mal.push(`suelto ${corto}, sostenido ${largo}`);
-    // Veinte bajas con cada una: lo que suelta el guardia es al azar, lo del revólver va aparte.
-    const botin = (id: string) => { const e = motorDe(id), c = getContentOf(e); let n = 0; for (let i = 0; i < 20; i++) { guardia(e, 260, 176, { hp: 1 }); c.pickups.length = 0; unTiro(e, 260, 176); corre(e, 30, () => !c.enemies.length); n += c.pickups.filter(p => p.type === 'crumb').reduce((s, p) => s + p.value, 0); } return n / 20; };
-    const [con, sin] = [botin('golden_egg_revolver'), botin('quack_blaster')]; if (con < sin + 1.2) mal.push(`suelta ${con} migajas por baja y la pistola ${sin}`);
+    // Veinte bajas con cada una. Lo que suelta el guardia es al azar y se borra pronto; lo del revólver va aparte y se queda.
+    // El retroceso lo iría empujando hasta la puerta: vuelve a su lugar en cada tiro.
+    const botin = (id: string) => { const e = motorDe(id), c = getContentOf(e); let n = 0, bajas = 0; for (let i = 0; i < 20; i++) { e.player.x = 113; e.player.y = 168; guardia(e, 260, 176, { hp: 1 }); c.pickups.length = 0; unTiro(e, 260, 176); corre(e, 30, () => !c.enemies.length); if (!c.enemies.length) bajas++; c.enemies.length = 0; n += c.pickups.filter(p => p.type === 'crumb' && p.lifetime > 1000).reduce((s, p) => s + p.value, 0); } return bajas < 20 ? `${bajas} bajas de 20` : n / bajas; };
+    const [con, sin] = [botin('golden_egg_revolver'), botin('quack_blaster')]; if (con !== 2 || sin !== 0) mal.push(`el revólver agrega ${con} migajas por baja y la pistola ${sin}`);
     return mal;
   });
   prueba('Tostadora: dos panes en paralelo', () => {

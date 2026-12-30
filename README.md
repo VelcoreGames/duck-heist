@@ -127,8 +127,18 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 
 - **Ganar es salir.** Al vencer al último jefe aparece el pan; el reloj empieza al levantarlo. Se pagan 50 monedas al levantarlo y 50 en la calle, una sola vez aunque se cierre el juego en medio.
 - **El reloj no es una derrota.** Al acabarse llegan dos guardias cada cinco segundos, con tope de catorce. Correr sin parar toma de 16 a 24 segundos y cuesta entre tres y siete golpes; limpiar cada sala no cabe en los 90.
-- **Al jefe siempre se llega sin llaves.** `abreElPaso` (`src/game/mapgen.ts`) deja abierta la puerta con llave que esté en la única ruta, y también la abre en los atracos guardados antes.
+- **Al jefe siempre se llega sin llaves.** Ninguna sala con llave queda de paso. `abreElPaso` (`src/game/mapgen.ts`) abre la que estorbe en los atracos guardados antes de esa regla.
 - **La ropa** de los once aspectos sale de `tools/ropa_gen.py`, que escribe `src/game/ropaData.ts`. No se edita a mano. Todas las pantallas la dibujan con `drawKawaiiDuck`.
+
+### Cómo se arma un piso (`src/game/mapgen.ts`)
+
+- **Una sola puerta**, de entrada y de salida: objeto, tesoro, tienda, camioneta, premio, secreta, desafío, café, celda y cualquier sala que cueste llave (`esCallejon` lo saca del precio, así que una sala nueva con llave ya cumple).
+- **Al jefe solo se entra desde el subjefe**, que tiene una entrada y la puerta del jefe. A ninguno de los dos se le pega nada más, ni la celda.
+- **Solo la entrada puede tener cuatro puertas**, y siempre da a peleas comunes. Las demás salas llegan a tres (`MAX_PUERTAS`).
+- **Nunca hay cuatro salas en cuadro**: el piso se alarga en vez de amontonarse.
+- Si a un piso le falta lugar para una sala de siempre o para la celda, se arma otro con el mismo código.
+
+Lo revisa la parte `mapa` (`src/atraco/revisaMapa.ts`) en 1,200 pisos, y `validateMap` en la revisión base. Los eventos sin llave sí pueden quedar de paso.
 
 ### Las salas (`src/salas/`)
 

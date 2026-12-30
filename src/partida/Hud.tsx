@@ -57,7 +57,7 @@ function Mapita({ e, w, h }: { e: GameEngine; w: number; h: number }) {
   </div>;
 }
 
-const CORRE = [0, -.1, .1, -.2, .2, -.3, .3, -.4, .4];
+const CORRE = [0, -.1, .1, -.2, .2, -.3, .3, -.4, .4, -.55, .55, -.7, .7, -.85, .85, -1, 1];
 type Lado = 'arriba' | 'abajo' | 'izq' | 'der';
 type Caja = { x: number; y: number; w: number; h: number };
 const pisa = (a: Caja, b: Caja, m = 0) => Math.max(0, Math.min(a.x + a.w, b.x + b.w + m) - Math.max(a.x, b.x - m)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h + m) - Math.max(a.y, b.y - m));
