@@ -5,6 +5,10 @@ import { Ventana } from '../piezas';
 /** Qué se pierde y qué se queda, según lo que se está confirmando. */
 export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: string[]; aceptar: string; cancelar: string; borra: boolean } {
   const quedan = 'Tus monedas, mejoras y aspectos se quedan contigo.';
+  if (e.juntos) return {
+    titulo: '¿Dejar el atraco?', borra: true, aceptar: 'Dejar el atraco', cancelar: 'Seguir jugando',
+    parrafos: [e.juntos.lugar === 0 ? 'La sala la abriste tú: si te vas, el atraco se acaba para todos.' : 'Tus amigos siguen sin ti. Puedes volver con el mismo código mientras no terminen.', 'Las monedas que ganaste se quedan contigo.'],
+  };
   switch (e.confirmKind) {
     case 'restart': return {
       titulo: '¿Empezar de nuevo?', borra: true, aceptar: 'Empezar de nuevo', cancelar: 'Seguir jugando',

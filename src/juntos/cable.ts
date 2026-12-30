@@ -165,8 +165,9 @@ export class Cable {
     if (h.dc?.readyState === 'open' && h.dc.bufferedAmount < 65536) try { h.dc.send(JSON.stringify(p)); } catch { /* se cerró justo ahora */ }
     if (h.via !== 'directa') this.al(h, { q: 'p', p });
   }
-  cierra() {
-    if (this.cerrado) return; for (const h of this.hilos.values()) this.al(h, { q: 'adios' });
+  /** `callado`: la página se va, pero puede ser que solo se esté recargando; no se despide de nadie. */
+  cierra(callado = false) {
+    if (this.cerrado) return; if (!callado) for (const h of this.hilos.values()) this.al(h, { q: 'adios' });
     this.cerrado = true; this.relojes.forEach(clearInterval); clearTimeout(this.otro); for (const h of this.hilos.values()) h.cuelga(); const ws = this.ws; this.ws = null; window.setTimeout(() => ws?.close(), 200);
   }
 }

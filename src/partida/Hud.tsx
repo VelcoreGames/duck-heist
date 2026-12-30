@@ -28,7 +28,7 @@ import { crearRastro, cuentaAtras, jugando, leer, llenado, recargaActivo, recarg
 /** Lo que se llama una vez por cuadro dibujado, después de mover la cámara. */
 export type Reloj = Set<() => void>;
 export type Toca = (que: 'pause' | 'map' | 'opcion' | 'pantalla', n?: number) => void;
-interface Props { e: GameEngine; cam: Camara; reloj: Reloj; movil: boolean; toca: Toca; medida?: { w: number; h: number } }
+interface Props { e: GameEngine; cam: Camara; reloj: Reloj; movil: boolean; toca: Toca; medida?: { w: number; h: number }; /** Tus amigos, cuando juegas con ellos. */ equipo?: ReactNode }
 
 const Corazon = memo(function Corazon({ v, ancho }: { v: number; ancho: number }) { return <Lienzo w={13} h={13} ancho={ancho} clave={'c' + v} pinta={c => { c.translate(1, 0); drawHeart(c, 0, 0, v > 0, v === .5); }} />; });
 const Migaja = ({ ancho }: { ancho: number }) => <Icono id="crumb_bag" ancho={ancho} />;
@@ -77,7 +77,7 @@ function acomoda(w: number, h: number, q: { x: number; y: number }, pollo: { x: 
   return mejor;
 }
 
-export default function Hud({ e, cam, reloj, movil, medida, toca }: Props) {
+export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Props) {
   const raiz = useRef<HTMLDivElement>(null), rastro = useRef(crearRastro(e));
   const [foto, setFoto] = useState<Foto | null>(() => jugando(e) ? leer(e, rastro.current) : null);
   const partes = useRef<{ fijas: { el: HTMLElement; c: Caja }[]; anclas: { el: HTMLElement; x: number; y: number; w: number; h: number; arriba: boolean }[]; tarjeta: { el: HTMLElement; w: number; h: number } | null; lado: Lado | null; clave: string; de: Map<string, HTMLElement[]>; escrito: WeakMap<HTMLElement, string>; u: number }>({ fijas: [], anclas: [], tarjeta: null, lado: null, clave: '', de: new Map(), escrito: new WeakMap(), u: 1 });
@@ -152,6 +152,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca }: Props) {
       {f.modo && ('ronda' in f.modo
         ? <div className="pt-modo" data-pieza="modo"><b>Ronda {f.modo.ronda}</b><span className="pt-llena" data-vivo="presion" role="img" aria-label="Presión"><i /></span></div>
         : <div className="pt-modo" data-pieza="modo"><b>{numero(f.modo.puntos)} puntos</b>{f.modo.medalla !== 'NONE' && <em style={{ background: COLOR_MEDALLA[f.modo.medalla] }}>{MEDALLA[f.modo.medalla]}</em>}</div>)}
+      {!f.objetos && equipo}
       {f.objetos && <Llevas ids={f.objetos} piso={e.map.floorIndex} activo={p.activeItem} ancho={cam.ancho / u} alto={cam.alto / u - (Math.ceil((f.maxima + (f.escudo ? 2 : 0) + (f.tupper ? 3 : 0) + (f.sirenas === null ? 0 : 4)) / (amplio ? 10 : 8)) * (C + 3) + (f.modo ? 42 : 0))} amplio={amplio} />}
     </div>
 

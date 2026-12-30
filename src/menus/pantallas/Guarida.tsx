@@ -52,6 +52,7 @@ export default function Guarida() {
         <span className="mn-modo-icono"><Signo de="sinfin" ancho={amplio ? 40 : 28} color="#c7a6ff" /></span>
         <b>{amplio ? 'Atraco sin fin' : 'Sin fin'}</b><small>{e.endlessCheckpointRound > 0 ? `Vas en la ronda ${numero(e.endlessCheckpointRound)}` : mejor ? `Tu récord: ${cuantos(mejor, 'ronda', 'rondas')}` : 'Aún sin récord'}</small>
       </Boton>
+      <Boton id="amigos" tipo="limpio" className="mn-modo es-como es-amigos" aria-label="Jugar con amigos" onClick={() => a.conAmigos()}><Signo de="banda" ancho={amplio ? 26 : 18} color="#1d1026" /><b>Con amigos</b></Boton>
       <Boton id="como" tipo="limpio" className="mn-modo es-como" onClick={() => a.abrir('como')}><Signo de="ayuda" ancho={amplio ? 20 : 16} color="#ffc23a" /><b>Cómo jugar</b></Boton>
     </div>
   </div>;

@@ -1,0 +1,51 @@
+// Lo que se ve encima del atraco cuando juegas con amigos: cómo va cada quien, dónde anda, y lo que hay que hacer juntos.
+import { useEffect, useReducer, type ReactNode, type RefObject } from 'react';
+import { GameState } from '../game/constants';
+import { Icono, Pollito } from '../menus/dibujos';
+import { acomodo, ventana } from '../menus/Menus';
+import { aPantalla, seVe, type Camara } from '../partida/camara';
+import type { Estado, PartidaJuntos, Persona } from './partida';
+import { COLORES } from './pinta';
+
+const junta = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
+const VA: Record<string, string> = { puerta: 'pasar a la otra sala', escalera: 'bajar al otro piso', pan: 'tomar el Pan Dorado', calle: 'salir a la calle' };
+
+/** Tus amigos, debajo de tu vida. */
+export function Equipo({ s, amplio }: { s: Estado; amplio: boolean }) {
+  const l = s.gente.filter(g => !g.yo); if (!l.length) return null;
+  return <div className="jt-equipo" data-pieza="equipo">{l.map(g => <div key={g.lugar} data-caido={g.presente && g.aqui && g.vida <= 0 || undefined} data-fuera={!g.presente || !g.aqui || undefined} style={{ ['--color' as string]: g.color }}>
+    <span className="jt-cara"><Pollito aspecto={g.aspecto} ancho={amplio ? 40 : 28} cara={g.vida <= 0 ? 'dizzy' : 'open'} /></span><b>{g.nombre}</b>
+    {!g.presente ? <em>Sin señal</em> : !g.aqui ? <em>Entrando</em> : g.vida <= 0 ? <em>Cayó</em> : <span className="jt-vida" role="img" aria-label={`Vida: ${g.vida} de ${g.vidaMax}`}>{Array.from({ length: g.vidaMax }, (_, i) => <i key={i} data-llena={i < g.vida || undefined} />)}</span>}
+    {g.pan && <Icono id="el_pan_dorado" ancho={amplio ? 30 : 22} />}</div>)}</div>;
+}
+
+/** Medida en píxeles de diseño, igual que la pantalla de juego. */
+export function Marco({ children }: { children: ReactNode }) {
+  const [, otra] = useReducer((n: number) => n + 1, 0); useEffect(() => { window.addEventListener('resize', otra); return () => window.removeEventListener('resize', otra); }, []);
+  const { amplio, u } = acomodo(ventana()); return <div className="mn pt jt" data-acomodo={amplio ? 'amplio' : 'compacto'} style={{ ['--u' as string]: u }}><div className="mn-lienzo">{children}</div></div>;
+}
+
+export type Marcas = RefObject<Map<number, HTMLDivElement>>;
+export function Encima({ s, estado, tapado, marcas, sal }: { s: Estado; estado: GameState; tapado: boolean; marcas: Marcas; sal(): void }) {
+  const otros = s.gente.filter(g => !g.yo), dueño = s.gente.find(g => g.lugar === 0)?.nombre ?? 'tu amigo', enSala = estado === GameState.PLAYING, caidos = otros.filter(g => g.aqui && g.vida <= 0);
+  const seCorto = s.callado === 'cerrada' ? [`${dueño} cerró la sala`, 'Las monedas que ganaste se quedan contigo.'] : s.callado === 'perdido' ? ['Se perdió la conexión', `Si ${dueño} regresa, siguen donde iban.`] : s.callado === 'escondido' ? [`${dueño} salió un momento`, 'El atraco sigue en cuanto regrese.'] : s.callado === 'esperando' ? [`Esperando a ${dueño}`, 'El atraco sigue en cuanto conteste.'] : null;
+  const quien = (l: number): Persona | undefined => s.gente.find(g => g.lugar === l), sale = s.sale;
+  const abajo = !enSala || seCorto || tapado ? '' : s.caido ? s.meAyudan ? 'Te están levantando.' : otros.some(g => g.aqui && g.vida > 0) ? 'Te tumbaron. Un amigo te levanta si se queda junto a ti.' : '' : s.ayudo ? 'No te muevas de aquí.'
+    : s.panTirado ? 'El Pan Dorado está en el piso. Alguien tiene que recogerlo.' : caidos.length ? `${junta(caidos.map(g => g.nombre))} ${caidos.length > 1 ? 'cayeron' : 'cayó'}. Quédate al lado para levantar.` : '';
+  return <Marco>
+    {enSala && !tapado && otros.filter(g => g.aqui).map(g => <div key={g.lugar} ref={el => { const m = marcas.current!; if (el) m.set(g.lugar, el); else m.delete(g.lugar); }} className="jt-marca" data-caido={g.vida <= 0 || undefined} style={{ ['--color' as string]: COLORES[g.lugar] }}><b>{g.nombre}</b><i aria-hidden="true" /></div>)}
+    {seCorto ? <div className="jt-grande es-corto" role="status"><b>{seCorto[0]}</b><span>{seCorto[1]}</span>{(s.callado === 'perdido' || s.callado === 'cerrada') && <button type="button" autoFocus onClick={sal}>Salir</button>}</div>
+      : enSala && !tapado && s.esperan.length > 0 ? <div className="jt-grande" role="status"><b>Esperando a {junta(s.esperan)}</b><span>La sala empieza cuando estén todos.</span></div>
+        : enSala && !tapado && sale ? <div className="jt-grande es-sale" role="status"><b key={sale.falta}>{sale.falta}</b><span>{sale.quien === s.lugar ? `Vas a ${VA[sale.que]}. Alguien todavía tiene algo que tomar.` : `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${VA[sale.que]}. Toma lo que te falte.`}</span></div> : null}
+    {abajo && <p className="jt-abajo" role="status">{abajo}</p>}
+  </Marco>;
+}
+
+/** Cada letrero sigue a su pollito. Si no se ve, se queda en la orilla y la flecha dice para dónde está. */
+export function ubica(m: Map<number, HTMLDivElement>, cam: Camara, p: PartidaJuntos) {
+  if (!m.size) return; const { u } = acomodo({ w: cam.ancho || 1280, h: cam.alto || 720 });
+  for (const q of p.letreros) {
+    const el = m.get(q.lugar); if (!el) continue; const s = aPantalla(cam, q.x, q.y - 26), r = 34 * u, dentro = seVe(cam, q.x, q.y, -6), x = Math.max(r, Math.min(cam.ancho - r, s.x)), y = Math.max(r * 1.7, Math.min(cam.alto - r, s.y));
+    el.style.transform = `translate(${Math.round(x / u)}px,${Math.round(y / u)}px)`; el.toggleAttribute('data-lejos', !dentro); if (!dentro) el.style.setProperty('--gira', `${Math.atan2(aPantalla(cam, q.x, q.y).y - y, s.x - x)}rad`);
+  }
+}

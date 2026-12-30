@@ -9,8 +9,10 @@ const CAJON = 'duckheist_save', SESION = 'dh_juntos_va', NOMBRE = 'dh_juntos_nom
 
 /** Suma lo de esta partida a lo guardado, sin pisar lo que haya cambiado en otra ventana. */
 export class Ganancias {
-  private base: number; private dicho = '';
-  constructor(private e: GameEngine) { this.base = e.totalGoldenCrumbs; }
+  private base: number; private dicho = ''; private inicio: number;
+  constructor(private e: GameEngine) { this.base = this.inicio = e.totalGoldenCrumbs; }
+  /** Monedas doradas de esta partida. */
+  get ganadas() { return Math.max(0, this.e.totalGoldenCrumbs - this.inicio); }
   guarda() {
     const e = this.e, mas = e.totalGoldenCrumbs - this.base, clave = JSON.stringify([e.discovered, e.settings, e.bindings, e.run.liberados ?? []]); if (!mas && clave === this.dicho) return;
     try {

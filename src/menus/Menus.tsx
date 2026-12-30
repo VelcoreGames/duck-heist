@@ -1,6 +1,6 @@
 // Todos los menús, para PC y celular. Elige la pantalla según el estado del motor, mide la
 // ventana y reparte lo que las pantallas necesitan (motor, acciones, tamaño y con qué se juega).
-import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ComponentType } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { GameState } from '../game/constants';
 import { initAudio, setMusic } from '../game/audio';
 import type { GameEngine } from '../game/types';
@@ -37,7 +37,7 @@ const PANTALLAS: Record<Pantalla, ComponentType> = { guarida: Guarida, plan: Pla
   pausa: Pausa, llevo: Llevo, mapa: Mapa, arma: Cambio, activo: CambioActivo, recompensa: Recompensa, ticket: Ticket };
 
 export interface Medida { w: number; h: number }
-export interface PropsMenus { e: GameEngine; a: Acciones; mando: Mando; movil?: boolean; medida?: Medida }
+export interface PropsMenus { e: GameEngine; a: Acciones; mando: Mando; movil?: boolean; medida?: Medida; /** Una pantalla que no sale del estado del motor: la sala de espera y la cuenta final de jugar con amigos. */ propia?: { id: string; va: ReactNode } | null }
 
 /** El marco que señala lo elegido. Es uno solo y se desliza de un botón a otro. */
 function Mira({ mando, quieto }: { mando: Mando; quieto: boolean }) {
@@ -64,7 +64,7 @@ export function acomodo({ w, h }: Medida) {
 }
 export const ventana = (): Medida => ({ w: document.documentElement.clientWidth || window.innerWidth, h: window.innerHeight });
 
-export default function Menus({ e, a, mando, movil = false, medida }: PropsMenus) {
+export default function Menus({ e, a, mando, movil = false, medida, propia }: PropsMenus) {
   const raiz = useRef<HTMLDivElement>(null);
   const [vent, setVent] = useState<Medida>(ventana);
   const [, repintar] = useReducer((n: number) => n + 1, 0);
@@ -76,7 +76,7 @@ export default function Menus({ e, a, mando, movil = false, medida }: PropsMenus
   }, [medida]);
 
   const p = pantallaDe(e), confirmando = e.state === GameState.CONFIRM, reset = p === 'ajustes' && e.controlResetConfirm;
-  const clave = p && (confirmando ? 'confirmar' : reset ? 'reset' : p === 'recompensa' && e.endless.marketOpen ? 'mercado' : p);
+  const clave = propia ? propia.id : p && (confirmando ? 'confirmar' : reset ? 'reset' : p === 'recompensa' && e.endless.marketOpen ? 'mercado' : p);
   mando.raiz = () => raiz.current;
   useLayoutEffect(() => { mando.abrir(clave); }, [clave, mando]);
 
@@ -85,8 +85,8 @@ export default function Menus({ e, a, mando, movil = false, medida }: PropsMenus
   const quieto = e.settings.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const ctx = useMemo<CtxMenus>(() => ({ e, a, mando, movil, amplio, entrada, teclas: mando.teclas, quieto, ancho: tam.w / u, alto: tam.h / u, u }),
     [e, a, mando, movil, amplio, entrada, mando.teclas, quieto, tam.w, tam.h, u]);
-  if (!p) return null;
-  const Actual = PANTALLAS[p];
+  if (!p && !propia) return null;
+  const Actual = p && !propia ? PANTALLAS[p] : null;
 
   // El botón se hunde en cuanto lo tocas y se queda hundido un instante: con el dedo, un toque rápido también se ve.
   const hunde = (t: EventTarget | null) => {
@@ -96,7 +96,7 @@ export default function Menus({ e, a, mando, movil = false, medida }: PropsMenus
   };
   const boton = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('button,input') ?? null;
   return <Ctx.Provider value={ctx}>
-    <div ref={raiz} className="mn" data-acomodo={amplio ? 'amplio' : 'compacto'} data-opaca={esOpaca(e) || undefined}
+    <div ref={raiz} className="mn" data-acomodo={amplio ? 'amplio' : 'compacto'} data-opaca={!propia && esOpaca(e) || undefined}
       data-teclas={mando.teclas || undefined} data-quieto={quieto || undefined} data-contraste={e.settings.highContrast || undefined} data-medida={medida ? '' : undefined}
       style={{ ['--u' as string]: u, ...(medida ? { width: tam.w, height: tam.h } : null) }}
       onContextMenu={ev => ev.preventDefault()}
@@ -111,8 +111,8 @@ export default function Menus({ e, a, mando, movil = false, medida }: PropsMenus
       onClickCapture={ev => { if (mando.enGuardia()) { ev.stopPropagation(); ev.preventDefault(); } }}
       onFocus={() => mando.foco.guardar(mando.pantalla ?? '')}>
       <div className="mn-lienzo">
-        <div key={p} inert={confirmando || reset}><Actual /></div>
-        {confirmando && <Confirmar />}
+        <div key={propia?.id ?? p} inert={!propia && (confirmando || reset)}>{Actual ? <Actual /> : propia?.va}</div>
+        {confirmando && !propia && <Confirmar />}
         {reset && <Ventana titulo="¿Volver a los controles de siempre?" cancelar="Dejar los míos" aceptar="Volver a los de siempre" alCancelar={() => a.cancelarControlesDeSiempre()} alAceptar={() => a.controlesDeSiempre()}>
           <p>Se borran las teclas que cambiaste.</p></Ventana>}
         {mando.teclas && <Mira mando={mando} quieto={quieto} />}

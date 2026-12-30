@@ -22,7 +22,7 @@ export type Estacion = 'atraco' | 'sinfin' | 'diario' | 'mejoras' | 'armario' | 
 export type Ajuste = 'muted' | 'master' | 'music' | 'sfx' | 'shake' | 'damageNumbers' | 'fullscreen' | 'brightness' | 'reduceMotion' | 'highContrast' | 'accessPreset';
 
 export type VistaAjustes = 'sonido' | 'pantalla' | 'comodidad' | 'controles' | 'cuenta';
-export interface Opciones { refrescar(): void; pantallaCompleta(): void }
+export interface Opciones { refrescar(): void; pantallaCompleta(): void; /** Jugando con amigos: qué hacer cuando alguien confirma que se va. */ deja?(): void }
 
 export const LARGO_CODIGO = 28;
 export const limpiarCodigo = (s: string) => s.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, LARGO_CODIGO);
@@ -41,6 +41,8 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     const antes = e.state;
     e.state = s; e.mouseDown = false; e.keys = {}; sueltaArma(e);
     e.onStateChange?.(s);
+    // Con amigos no hay pausa: el atraco sigue atrás del menú, y su música también.
+    if (e.juntos) return;
     if (s === GameState.PLAYING) {
       if (antes !== GameState.PAUSED || !resumePauseMusic()) restoreCurrentRoomMusic(e);
     } else if (s === GameState.PAUSED) enterPauseMusic(e.map.floorIndex);
@@ -94,6 +96,9 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     /** Desde dónde se abrió la pantalla actual. */
     desdePausa: () => regreso === GameState.PAUSED,
 
+    /** Otra dirección del mismo juego: ahí se abre la sala o se entra con un código. */
+    conAmigos() { playUiSelect(); location.assign(`${location.pathname}?juntos`); },
+
     // ---- plan
     elegirDificultad(i: number): boolean {
       if (DIFFICULTY_MODES[i] === 'mad' && !e.madUnlocked) { playDeny(); avisar('Termina un atraco en cualquier dificultad para abrirlo.', 2600, 'no'); return false; }
@@ -115,6 +120,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     empezarOtro() { confirmar(e.pendingMode === 'heist' ? 'new_heist' : 'new_endless'); },
     aceptarConfirmacion() {
       const kind = e.confirmKind; e.confirmKind = null; e.confirmIndex = 1; playUiSelect();
+      if (kind === 'quit' && op.deja) { op.deja(); return; }
       if (kind === 'restart') restartCurrentMode(e);
       else if (kind === 'quit') { abandonCurrentRun(e); aGuarida(); }
       else if (kind === 'new_endless') { clearEndlessCheckpoint(e); aDificultad(); }
