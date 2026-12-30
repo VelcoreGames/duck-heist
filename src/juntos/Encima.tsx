@@ -52,6 +52,11 @@ function lasPiezas(aire: number) {
   const t = performance.now(); if (t - vistas < 250) return piezas; vistas = t;
   return piezas = [...document.querySelectorAll<HTMLElement>('[data-pieza]:not([data-wx]):not([data-pieza=tarjeta])')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0).map(r => ({ x: r.left - aire, y: r.top - aire, d: r.right + aire, b: r.bottom + aire }));
 }
+const anchos = new WeakMap<HTMLElement, { w: number; cuando: number }>();
+/** Lo ancho del nombre. Se mide al mismo tiempo que las piezas, no en cada cuadro. */
+function ancho(el: HTMLElement) {
+  let c = anchos.get(el); if (c?.cuando !== vistas) anchos.set(el, c = { w: el.firstElementChild?.getBoundingClientRect().width ?? 0, cuando: vistas }); return c!.w;
+}
 /** El lugar libre más cercano a donde quería ir. El letrero mide `a` a cada lado, `arriba` hacia arriba y `abajo` hacia abajo (la flecha). */
 function hueco(x: number, y: number, a: number, arriba: number, abajo: number, w: number, h: number, llenas: Caja[]) {
   const caja = (x: number, y: number): Caja => ({ x: x - a, y: y - arriba, d: x + a, b: y + abajo }), libre = (x: number, y: number) => x >= a && x <= w - a && y >= arriba && y <= h - abajo && !llenas.some(q => pisa(caja(x, y), q));
@@ -64,17 +69,18 @@ function hueco(x: number, y: number, a: number, arriba: number, abajo: number, w
 /** Cada letrero sigue a su pollito. Si no se ve, se queda en la orilla, en un lugar libre, y la flecha dice para dónde está. */
 export function ubica(m: Map<number, HTMLDivElement>, cam: Camara, p: PartidaJuntos) {
   if (!m.size) return; const { u } = acomodo({ w: cam.ancho || 1280, h: cam.alto || 720 }), yo = aPantalla(cam, p.yo.x + 7, p.yo.y + 8), alto = 27 * u, puestos: { x: number; y: number; a: number }[] = [], lejos: { el: HTMLDivElement; x: number; y: number; a: number }[] = [];
-  const pon = (el: HTMLDivElement, x: number, y: number) => { el.style.transform = `translate(${Math.round(x / u)}px,${Math.round(y / u)}px)`; };
+  const fijas = lasPiezas(4 * u), pon = (el: HTMLDivElement, x: number, y: number) => { el.style.transform = `translate(${Math.round(x / u)}px,${Math.round(y / u)}px)`; };
   for (const q of p.letreros) {
-    const el = m.get(q.lugar); if (!el) continue; const s = aPantalla(cam, q.x, q.y - 26), r = 34 * u, dentro = seVe(cam, q.x, q.y, -6); el.toggleAttribute('data-lejos', !dentro);
-    if (!dentro) { el.removeAttribute('data-tapa'); lejos.push({ el, x: s.x, y: s.y, a: Math.max(16 * u, (el.firstElementChild?.getBoundingClientRect().width ?? 0) / 2 + 2 * u) }); continue; }
-    const x = Math.max(r, Math.min(cam.ancho - r, s.x)), a = (12 + (el.textContent?.length ?? 0) * 9) * u / 2; let y = Math.max(r * 1.7, Math.min(cam.alto - r, s.y));
+    const el = m.get(q.lugar); if (!el) continue; const s = aPantalla(cam, q.x, q.y - 26), a = Math.max(16 * u, ancho(el) / 2 + 2 * u), x = Math.max(a, Math.min(cam.ancho - a, s.x)); let y = Math.max(alto, Math.min(cam.alto - 8 * u, s.y));
+    // Detrás de tu vida o de un botón es como si no se viera: el letrero se hace a un lado y lo señala.
     // Si dos van muy juntos, el letrero del segundo se sube para que se lean los dos.
-    for (let n = 0; n < 3; n++) { const c = puestos.find(o => Math.abs(o.x - x) < o.a + a && Math.abs(o.y - y) < alto); if (!c) break; y = c.y - alto; } puestos.push({ x, y, a });
-    pon(el, x, y); el.toggleAttribute('data-tapa', Math.abs(x - yo.x) < 44 * u && y > yo.y - 26 * u && y < yo.y + 34 * u);
+    for (let n = 0; n < 3; n++) { const c = puestos.find(o => Math.abs(o.x - x) < o.a + a && Math.abs(o.y - y) < alto); if (!c) break; y = c.y - alto; }
+    const dentro = seVe(cam, q.x, q.y, -6) && y >= alto && !fijas.some(f => pisa({ x: x - a, y: y - alto, d: x + a, b: y }, f)); el.toggleAttribute('data-lejos', !dentro);
+    if (!dentro) { el.removeAttribute('data-tapa'); lejos.push({ el, x: s.x, y: s.y, a }); continue; }
+    puestos.push({ x, y, a }); pon(el, x, y); el.toggleAttribute('data-tapa', Math.abs(x - yo.x) < 44 * u && y > yo.y - 26 * u && y < yo.y + 34 * u);
   }
   if (!lejos.length) return;
-  const llenas = [...lasPiezas(4 * u), ...puestos.map(o => ({ x: o.x - o.a, y: o.y - alto, d: o.x + o.a, b: o.y }))];
+  const llenas = [...fijas, ...puestos.map(o => ({ x: o.x - o.a, y: o.y - alto, d: o.x + o.a, b: o.y }))];
   for (const { el, x, y, a } of lejos) {
     const v = hueco(x, y, a, alto, 34 * u, cam.ancho, cam.alto, llenas); llenas.push({ x: v.x - a, y: v.y - alto, d: v.x + a, b: v.y + 34 * u });
     pon(el, v.x, v.y); el.style.setProperty('--gira', `${Math.atan2(y + 26 * cam.z - v.y - 17 * u, x - v.x)}rad`);
