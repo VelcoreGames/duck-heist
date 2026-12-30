@@ -12,7 +12,8 @@ import { Escenario, Foro } from '../escenario';
 import { Signo } from '../iconos';
 import { Avance, Dato, Pantalla, Pestanas } from '../piezas';
 import { cuenta, nombre, numero, tiempo } from '../nombres';
-import { DIFICULTAD, DIFICULTAD_DE } from '../textos';
+import { TOPE, yaGano } from '../../sebusca/sebusca';
+import { DIFICULTAD, dureza } from '../textos';
 import { Banco } from './Plan';
 
 const HOJAS = [['resumen', 'Resumen'], ['atracos', 'Atracos'], ['records', 'Récords'], ['arsenal', 'Arsenal'], ['encargos', 'Encargos'], ['logros', 'Logros']].map(([id, n]) => ({ id, nombre: n }));
@@ -44,7 +45,7 @@ export default function Carrera() {
   if (hoja === 'resumen') {
     const datos: [string, string][] = [['Atracos', numero(c.runs)], ['Te atraparon', numero(c.deaths)], ['Los dejaste', numero(c.abandoned)], ['Tiempo jugado', tiempo(c.totalPlayFrames)],
       ['Guardias derrotados', numero(c.totalEnemies)], ['Jefes derrotados', numero(c.totalBosses)], ['Salas limpias', numero(c.totalRooms)], ['Daño que hiciste', numero(c.totalDamage)],
-      ['Corazones perdidos', numero(c.totalDamageTaken)], ['Mejor ronda sin fin', c.bestEndlessRound ? numero(c.bestEndlessRound) : '–']];
+      ['Corazones perdidos', numero(c.totalDamageTaken)], ['Mejor ronda sin fin', c.bestEndlessRound ? numero(c.bestEndlessRound) : '–'], ...(yaGano(e) ? [['Se busca', `${e.seBusca.ganados.length} de ${TOPE}`] as [string, string]] : [])];
     dentro = <dl className="mn-resumen">{datos.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>;
     escenario = foro(heroe, <div className="mn-letrero"><small>{c.wins ? 'Pan Dorado' : 'Tu mejor atraco'}</small><b>{c.wins ? `Te lo llevaste ${cuenta(c.wins, 'vez', 'veces')}` : c.bestFloor ? `Llegaste al piso ${c.bestFloor}` : 'Está por venir'}</b>
       <p>{c.wins ? '¡Y va por más!' : c.bestFloor ? `${nombre(FLOOR_NAMES_ES[c.bestFloor - 1])}. El Pan Dorado está en el 6.` : 'Termina uno y aquí lo verás.'}</p></div>, 'resumen');
@@ -56,10 +57,10 @@ export default function Carrera() {
     };
     dentro = !r ? vacio('Todavía no hay atracos. Aquí se guardan los últimos 12.') : <div className="mn-historial mn-desliza" data-desliza>{h.map((x, n) => <button key={x.id} type="button" className="mn-fila mn-atraco" data-id={'atraco-' + n} data-principal={n === i ? '' : undefined} aria-pressed={n === i} {...elige(n)}>
       <Signo de={x.outcome === 'victory' ? 'carrera' : x.mode === 'endless' ? 'sinfin' : x.mode === 'daily' ? 'diario' : 'banda'} ancho={amplio ? 32 : 22} color={n === i ? '#1d1026' : x.outcome === 'victory' ? '#ffc23a' : '#cbb8cf'} />
-      <span><b>{fin(x)}</b><small>{MODO[x.mode]} · {DIFICULTAD_DE[x.difficulty]}</small></span><em>{cuando(x)}</em></button>)}</div>;
+      <span><b>{fin(x)}</b><small>{MODO[x.mode]} · {dureza(x.difficulty, x.nivel)}</small></span><em>{cuando(x)}</em></button>)}</div>;
     escenario = !r ? foro(heroe, <div className="mn-letrero"><b>Sin atracos</b><p>El primero te espera.</p></div>, 'nada')
       : <Escenario fondo={<Foro tono="carrera" color={AZUL} alto={1.3} clave="ficha" />}><section className="mn-detalle mn-desliza" data-desliza key={r.id}>
-        <h2>{fin(r)}</h2><p>{antes ? 'A un lado, la diferencia con el anterior.' : `${MODO[r.mode]} · ${DIFICULTAD_DE[r.difficulty]}`}</p>
+        <h2>{fin(r)}</h2><p>{antes ? 'A un lado, la diferencia con el anterior.' : `${MODO[r.mode]} · ${dureza(r.difficulty, r.nivel)}`}</p>
         <dl>
           <Dato nombre="Tiempo">{tiempo(r.time)}</Dato>
           {r.mode === 'daily' && <Dato nombre="Puntos">{numero(r.dailyScore ?? 0)}</Dato>}

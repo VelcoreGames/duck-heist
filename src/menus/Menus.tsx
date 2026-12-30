@@ -29,10 +29,11 @@ import Ticket from './pantallas/Ticket';
 import { Ventana } from './piezas';
 import { Signo } from './iconos';
 import './menus.css';
+import SeBusca from './pantallas/SeBusca';
 import './pantallas.css';
 
 const PANTALLAS: Record<Pantalla, ComponentType> = { guarida: Guarida, plan: Plan, guardado: Guardado, diario: Diario,
-  mejoras: Mejoras, armario: Armario, banda: Banda, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
+  mejoras: Mejoras, armario: Armario, banda: Banda, sebusca: SeBusca, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
   pausa: Pausa, llevo: Llevo, mapa: Mapa, arma: Cambio, activo: CambioActivo, recompensa: Recompensa, ticket: Ticket };
 
 export interface Medida { w: number; h: number }

@@ -12,7 +12,8 @@ import { Escenario, Foro, Telon } from '../escenario';
 import { pintaCerco } from '../escenas/banco';
 import { cuenta, frase, nombre, numero, tecla, tiempo } from '../nombres';
 import { Pantalla, Pestanas, Tecla } from '../piezas';
-import { DIFICULTAD_DE } from '../textos';
+import { nombreNivel, todas } from '../../sebusca/sebusca';
+import { DIFICULTAD_DE, dureza } from '../textos';
 import { Banco } from './Plan';
 
 /** "Piso 3 · Almacén de pan" o "Ronda 12". */
@@ -21,7 +22,7 @@ export const dondeVas = (e: GameEngine) => e.gameMode === 'endless' ? `Ronda ${n
 /** La línea de presión del atraco sin fin. */
 export const presion = (e: GameEngine) => `Alerta ${numero(e.endless.alert)}, presión ${numero(e.endless.pressure)}%.`;
 const modo = (e: GameEngine) => e.gameMode === 'daily' ? 'Desafío diario.' : e.gameMode === 'endless' ? `Sin fin, ${DIFICULTAD_DE[e.difficulty].toLowerCase()}. ${presion(e)}`
-  : `${DIFICULTAD_DE[e.difficulty]}. Código ${e.run.seed}.`;
+  : `${dureza(e.difficulty, e.nivel)}. Código ${e.run.seed}.`;
 
 /** Los objetos que llevas. Al pasar por uno se lee qué hace. */
 function Objetos({ ids }: { ids: string[] }) {
@@ -70,6 +71,7 @@ export default function Llevo() {
     <Pestanas nombre="Lo que llevo" activa={hoja} lista={[{ id: 'equipo', nombre: 'Tu equipo', icono: 'llevo' }, { id: 'atraco', nombre: 'El atraco', icono: 'banda' }]} alCambiar={h => { playUiMove(); setHoja(h); a.avisar(''); }} />
     {hoja === 'equipo' ? <div className="mn-vitrina mn-desliza" data-desliza>{cosas.map((c, n) => <button key={n} type="button" className="mn-pieza" data-id={'cosa-' + n} data-principal={n === i ? '' : undefined} aria-pressed={n === i} aria-label={`${c.nombre}. ${c.que}`}
       onFocus={() => { if (mando.teclas) ver(n); }} onClick={() => ver(n)}><Icono id={c.id} ancho={amplio ? 76 : 50} /></button>)}</div>
-      : <dl className="mn-resumen">{datos.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>}
+      : <><dl className="mn-resumen">{datos.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>
+        {e.nivel > 0 && e.gameMode === 'heist' && <p className="mn-siguen"><b>{nombreNivel(e.nivel)}:</b> {todas(e.nivel)}.</p>}</>}
   </Pantalla>;
 }

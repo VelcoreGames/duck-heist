@@ -1,14 +1,14 @@
 import type { CSSProperties } from 'react';
 import { BANDA, compa, escogido, libre } from '../../banda/banda';
-import { DIFFICULTIES } from '../../game/engine';
 import { dailyKey } from '../../game/dailyChallenge';
 import { useCuenta } from '../../cloud/cuenta';
 import { useMenus } from '../contexto';
 import { Arte, Escena, Icono, Pollito } from '../dibujos';
 import { Signo } from '../iconos';
 import { Boton, Monedas, Tecla } from '../piezas';
-import { cuenta as cuantos, nombre, numero } from '../nombres';
-import { MEDALLA } from '../textos';
+import { cuenta as cuantos, numero } from '../nombres';
+import { nivelVa, nombreNivel } from '../../sebusca/sebusca';
+import { dureza, MEDALLA } from '../textos';
 import { Riel } from '../Riel';
 
 /** Dónde se para cada quien junto a quien va a entrar: a los lados y un paso atrás. */
@@ -41,7 +41,7 @@ export default function Guarida() {
       <Boton id="atraco" tipo="limpio" principal className="mn-modo es-atraco" onClick={() => a.abrir('atraco')}>
         <Icono id="el_pan_dorado" ancho={amplio ? 144 : 84} />
         <b>{guardado ? 'Seguir el atraco' : 'Planear el atraco'}</b>
-        <small>{guardado ? `${e.heistCheckpointFuga ? 'Vas en la fuga' : `Vas en el piso ${e.heistCheckpointFloor} de 6`}${dif ? ` · ${nombre(DIFFICULTIES[dif].label)}` : ''}` : 'Seis pisos hasta el Pan Dorado'}</small>
+        <small>{guardado ? `${e.heistCheckpointFuga ? 'Vas en la fuga' : `Vas en el piso ${e.heistCheckpointFloor} de 6`}${dif ? ` · ${dureza(dif, e.heistCheckpointNivel)}` : ''}` : nivelVa(e) ? nombreNivel(nivelVa(e)) : 'Seis pisos hasta el Pan Dorado'}</small>
         <Tecla t="Enter" control="A" />
       </Boton>
       <Boton id="diario" tipo="limpio" className="mn-modo es-diario" onClick={() => a.abrir('diario')} aria-label={`Desafío diario${jugadoHoy ? '' : ', no lo has jugado hoy'}`}>

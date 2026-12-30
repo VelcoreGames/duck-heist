@@ -14,6 +14,7 @@ import { CONTROL_ROWS, remapBinding } from '../game/controls';
 import { beginControlCapture, requestControlReset, cancelControlReset, resetControls } from '../game/controlsUI';
 import { refreshDailyRuntime } from '../game/dailyChallenge';
 import { META_UPGRADES, SKINS } from '../game/data';
+import { abierto, cartel, escogeNivel, nivelVa, ponEstela, tieneEstela, TOPE, yaGano } from '../sebusca/sebusca';
 import { pantallaDe } from './estado';
 import { nombre, tecla } from './nombres';
 
@@ -29,12 +30,12 @@ export const limpiarCodigo = (s: string) => s.toUpperCase().replace(/[^A-Z0-9_-]
 export type Acciones = ReturnType<typeof crearAcciones>;
 
 export function crearAcciones(e: GameEngine, op: Opciones) {
-  // Ajustes y Cómo jugar se abren desde la guarida o desde la pausa; la banda, desde la guarida o desde el plan. Regresan a donde estabas.
+  // Ajustes y Cómo jugar se abren desde la guarida o desde la pausa; la banda, desde la guarida o desde el plan. Regresan a donde estabas. Se busca siempre regresa al plan.
   let regreso: GameState = GameState.MENU;
   let avisoTimer = 0;
   const aviso = { texto: '', clave: 0, tono: 'bien' as 'bien' | 'no' };
-  /** Lo que no vive en el motor: la pestaña abierta y el compañero que estás viendo. */
-  const vista = { ajustes: 'sonido' as VistaAjustes, como: 'receta' as 'controles' | 'receta', banda: 'pollito' as Quien };
+  /** Lo que no vive en el motor: la pestaña abierta, el compañero y el cartel que estás viendo. */
+  const vista = { ajustes: 'sonido' as VistaAjustes, como: 'receta' as 'controles' | 'receta', banda: 'pollito' as Quien, nivel: 1 };
 
   const irA = (s: GameState) => {
     const antes = e.state;
@@ -96,7 +97,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     // ---- plan
     elegirDificultad(i: number): boolean {
       if (DIFFICULTY_MODES[i] === 'mad' && !e.madUnlocked) { playDeny(); avisar('Termina un atraco en cualquier dificultad para abrirlo.', 2600, 'no'); return false; }
-      e.difficultyIndex = i; playUiMove(); op.refrescar(); return true;
+      e.difficultyIndex = i; if (e.pendingMode === 'heist') escogeNivel(e, 0); playUiMove(); op.refrescar(); return true;
     },
     entrar() {
       if (e.pendingMode === 'daily') { playUiSelect(); beginHeist(e); return; }
@@ -128,6 +129,19 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       const c = compa(id);
       if (!libre(e, id)) { playDeny(); avisar(`${c.nombre} sigue en una celda del piso ${c.piso! + 1}. Busca su celda en un atraco.`, 2600, 'no'); return false; }
       escoge(e, id); playUiSelect(); avisar(`Listo: entra ${c.nombre}.`); if (regreso === GameState.DIFFICULTY) irA(regreso); return true;
+    },
+
+    // ---- se busca
+    /** Abre en el nivel con el que vas o, si no llevas, en el que te falta. */
+    abrirSeBusca() { if (!yaGano(e) || e.pendingMode !== 'heist') return; playUiSelect(); vista.nivel = nivelVa(e) || abierto(e); irA(GameState.WANTED); },
+    verNivel(n: number) { if (vista.nivel !== n && n >= 1 && n <= TOPE) { vista.nivel = n; op.refrescar(); } },
+    irPorNivel(n: number): boolean {
+      if (n > abierto(e)) { playDeny(); avisar(`Gana el nivel ${n - 1} para abrir este.`, 2600, 'no'); return false; }
+      escogeNivel(e, n); playUiSelect(); irA(GameState.DIFFICULTY); return true;
+    },
+    usarEstela(n: number) {
+      const q = cartel(n)!.estela; if (!tieneEstela(e, q.id)) { playDeny(); avisar(`Gana el nivel ${n} para usar esta estela.`, 2600, 'no'); return; }
+      const quita = e.seBusca.estela === q.id; ponEstela(e, quita ? null : q.id); playUiSelect(); avisar(quita ? 'Vuelves al esquive de siempre.' : `Listo: ${q.nombre.toLowerCase()} al esquivar.`);
     },
 
     // ---- guarida
@@ -220,6 +234,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
         case 'llevo': playUiBack(); irA(GameState.PAUSED); return;
         case 'ajustes': case 'como': playUiBack(); irA(regreso); return;
         case 'banda': playUiBack(); if (regreso === GameState.DIFFICULTY) irA(regreso); else aGuarida(); return;
+        case 'sebusca': playUiBack(); irA(GameState.DIFFICULTY); return;
         case 'guarida': case null: return;
         default: playUiBack(); aGuarida();
       }

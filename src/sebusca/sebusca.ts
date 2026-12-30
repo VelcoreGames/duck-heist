@@ -94,7 +94,7 @@ export function ganaNivel(e: GameEngine) {
 // ---- cómo se dice
 /** "Se busca, nivel 3". */
 export const nombreNivel = (n: number) => `Se busca, nivel ${n}`;
-const enLista = (l: string[]) => l.length < 2 ? l.join() : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
+export const enLista = (l: string[]) => l.length < 2 ? l.join() : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
 /** Las reglas que un nivel trae de los de abajo: "un guardia más por pelea y una sirena desde la entrada". */
 export const heredadas = (n: number) => enLista(CARTELES.slice(0, Math.max(0, n - 1)).map(c => c.corta));
 export const todas = (n: number) => heredadas(n + 1);

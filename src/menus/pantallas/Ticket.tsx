@@ -9,7 +9,9 @@ import { Icono, Pollito } from '../dibujos';
 import { Escenario, Foro } from '../escenario';
 import { cuenta, nombre, numero, tiempo } from '../nombres';
 import { Boton, Dato, Tecla } from '../piezas';
-import { COLOR_MEDALLA, DIFICULTAD_DE, MEDALLA } from '../textos';
+import { cartel, enLista, nivelVa, TOPE } from '../../sebusca/sebusca';
+import { COLOR_MEDALLA, DIFICULTAD_DE, dureza, MEDALLA } from '../textos';
+import { Cartel } from './SeBusca';
 
 const ATRAPADO = ['en la entrada del banco', 'en las oficinas de seguridad', 'en el almacén de pan', 'en la panadería', 'en la bóveda', 'junto al Pan Dorado'];
 
@@ -23,10 +25,10 @@ function nota(e: GameEngine, gano: boolean) {
   if (e.gameMode === 'daily') return e.dailyResult?.newBest ? 'Es tu mejor marca de hoy.' : 'Puedes intentarlo otra vez hoy mismo.';
   if (e.gameMode === 'endless') return e.endlessRecords[e.difficulty].round <= e.endless.round ? 'Es lo más lejos que has llegado.' : 'Esta vez ganó el banco.';
   if (!gano && e.fuga) return 'Las monedas que ganaste al levantarlo son tuyas.';
+  if (gano && e.run.nivelGanado) return `${e.run.nivelGanado === TOPE ? 'Ya no hay cartel que te pare. ' : ''}Ganaste la ${cartel(e.run.nivelGanado)!.estela.nombre.toLowerCase()} y ya la llevas puesta.`;
+  if (gano && e.run.primerPan) return 'Ahora todos te buscan: en el plan se abrió Se busca, con diez niveles.';
   return gano ? 'El banco se quedó sin pan.' : e.newRecord ? 'Es lo más lejos que has llegado.' : 'Lo que traías se quedó en el banco. Tus monedas no.';
 }
-
-const enLista = (l: string[]) => l.length < 2 ? l.join() : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
 
 /** El recibo del atraco: sirve para los cuatro finales (perdido, ganado, sin fin y diario). */
 export default function Ticket() {
@@ -40,12 +42,15 @@ export default function Ticket() {
     ['Llegaste al piso', `${r.floorReached} de ${TOTAL_FLOORS}`], ['Salas limpias', numero(s.roomsCleared)], ['Guardias derrotados', numero(s.enemiesDefeated)], ['Jefes', numero(r.bosses)],
     ...(diario ? [] : [['Panes robados', numero(s.breadStolen)] as [string, ReactNode]]), ['Tiempo', tiempo(r.time)],
   ];
+  // Con un nivel recién ganado, el botón ya va por el que sigue.
+  const ganado = gano && !diario && !sinFin ? r.nivelGanado ?? 0 : 0, sigue = ganado && nivelVa(e) !== e.nivel ? nivelVa(e) : 0;
+  const deNivel = diario || sinFin ? '' : sigue ? `Ir por el nivel ${sigue}` : e.nivel ? `Repetir el nivel ${e.nivel}` : '';
   const libres = (r.liberados ?? []).map(id => compa(id).nombre.replace(' ', '\u00a0'));
   const llevabas = [...e.player.weapons.flatMap(w => w ? [{ id: w.id, name: w.name }] : []), ...(e.player.activeItem ? [{ id: e.player.activeItem, name: '' }] : []), ...e.player.items.map(id => ({ id, name: '' }))];
   const caben = amplio ? 9 : 7, ver = llevabas.length > caben ? llevabas.slice(0, caben - 1) : llevabas;
   return <div className="mn-capa mn-pantalla mn-fin" data-capa data-gano={gano || undefined} tabIndex={-1} style={{ ['--acento' as string]: gano || sinFin || d?.newBest ? '#ffc23a' : '#ff8a7a' }}>
     <section className="mn-panel mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><i className="mn-ranura" aria-hidden="true" /><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) + (gano && e.fuga ? 1 : 0) + Math.min(2, libres.length) > 6 || undefined}>
-        <header><h2>Banco del Pan</h2><p>Comprobante de atraco · {diario ? 'Desafío diario' : `${sinFin ? 'Sin fin, ' : ''}${sinFin ? DIFICULTAD_DE[e.difficulty].toLowerCase() : DIFICULTAD_DE[e.difficulty]}`}</p></header>
+        <header><h2>Banco del Pan</h2><p>Comprobante de atraco · {diario ? 'Desafío diario' : `${sinFin ? 'Sin fin, ' : ''}${sinFin ? DIFICULTAD_DE[e.difficulty].toLowerCase() : dureza(e.difficulty, e.nivel)}`}</p></header>
         {diario && d && <div className="mn-recibo-medalla"><i style={{ background: COLOR_MEDALLA[d.medal] }} /><span><b>{MEDALLA[d.medal]}</b>{cuenta(d.score, 'punto', 'puntos')}</span><span><b>{numero(e.dailyProfile.current.bestScore)}</b>Tu mejor marca</span></div>}
         <dl>{filas.map(([k, v]) => <Dato key={k} nombre={k}>{v}</Dato>)}{libres.length > 0 && <Dato nombre="Liberaste a" className="es-larga">{enLista(libres)}</Dato>}</dl>
         {encargos.length > 0 && <dl className="es-encargos">{encargos.map(c => <Dato key={c.name} nombre={`Encargo: ${nombre(c.name).toLowerCase()}`}>+{numero(c.reward)}</Dato>)}</dl>}
@@ -54,11 +59,11 @@ export default function Ticket() {
         {gano && e.fuga && <p className="mn-sello">{selloPan(e.fuga.trozos)}</p>}
         <footer><i aria-hidden="true" />{!sinFin && !diario && <p>Código del atraco: <b>{r.seed}</b></p>}<p>No se aceptan devoluciones.</p></footer>
     </div></section>
-    <Escenario fondo={<Foro tono={gano ? 'banda' : 'pausa'} color={gano ? '#ffc23a' : '#ff8a7a'} alto={amplio ? .62 : .56}><span className="mn-final-quien"><Pollito aspecto={aspectoDe(e)} ancho={amplio ? 220 : 104} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} style={{ marginBottom: amplio ? -18 : -9 }} />{gano && !diario && <Icono id="el_pan_dorado" ancho={amplio ? 120 : 58} />}</span></Foro>}>
+    <Escenario fondo={<Foro tono={gano ? 'banda' : 'pausa'} color={gano ? '#ffc23a' : '#ff8a7a'} alto={amplio ? .62 : .56}><span className="mn-final-quien"><Pollito aspecto={aspectoDe(e)} ancho={amplio ? 220 : 104} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} style={{ marginBottom: amplio ? -18 : -9 }} />{gano && !diario && <Icono id="el_pan_dorado" ancho={amplio ? 120 : 58} />}{ganado > 0 && <Cartel n={ganado} e={e} ancho={amplio ? 190 : 84} className="mn-cartel mn-final-cartel" />}</span></Foro>}>
       <header className="mn-final-titulo"><h1>{titular(e, gano)}</h1><p>{nota(e, gano)}</p></header>
       {llevabas.length > 0 && <ul className="mn-final-llevabas" aria-label="Lo que llevabas">{ver.map((x, i) => <li key={i}><Icono id={x.id} ancho={amplio ? 52 : 32} /></li>)}{ver.length < llevabas.length && <li>+{llevabas.length - ver.length}</li>}</ul>}
       <div className="mn-final-botones">
-        <Boton id="otro" tipo="primario" principal icono="denuevo" onClick={() => a.otroAtraco()}>{diario ? 'Otro intento' : 'Otro atraco'}<Tecla t="Enter" control="A" /></Boton>
+        <Boton id="otro" tipo="primario" principal icono={deNivel ? undefined : 'denuevo'} onClick={() => a.otroAtraco()}>{deNivel || (diario ? 'Otro intento' : 'Otro atraco')}<Tecla t="Enter" control="A" /></Boton>
         <Boton id="guarida" className="es-grande" icono={amplio ? 'inicio' : undefined} onClick={() => a.terminar()}>Volver al inicio</Boton>
       </div>
     </Escenario>

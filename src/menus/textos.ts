@@ -1,5 +1,6 @@
 // Textos propios de los menús: dicen lo mismo que los datos del juego, con palabras de todos los días.
 import type { DailyMedal, DailyModifier } from '../game/types';
+import { nombreNivel } from '../sebusca/sebusca';
 
 export const MEDALLA: Record<DailyMedal, string> = { NONE: 'Sin medalla', BRONZE: 'Bronce', SILVER: 'Plata', GOLD: 'Oro', PLATINUM: 'Platino' };
 export const COLOR_MEDALLA: Record<DailyMedal, string> = { NONE: '#cdbfae', BRONZE: '#c97f45', SILVER: '#b9c3cf', GOLD: '#f4b92e', PLATINUM: '#8fd6e4' };
@@ -28,5 +29,8 @@ export const MEJORA: Record<string, { texto: string; icono: string }> = {
 };
 
 export const DIFICULTAD_DE: Record<string, string> = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil', mad: 'Loco por el pan' };
+/** Qué tan duro va un atraco: su dificultad o, si es de Se busca, su nivel. */
+export const dureza = (d: string, nivel = 0) => nivel ? nombreNivel(nivel) : DIFICULTAD_DE[d];
+
 /** De común a legendario. Con letra oscura encima: por eso son claros. */
 export const COLOR_RAREZA = ['#cbb8cf', '#8fe07a', '#7ec4ff', '#d3a1ff', '#ffc23a'];

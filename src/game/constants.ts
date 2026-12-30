@@ -139,6 +139,7 @@ export enum GameState {
   UPGRADES = 'UPGRADES',
   WARDROBE = 'WARDROBE',
   CREW = 'CREW',
+  WANTED = 'WANTED',
   HOW_TO_PLAY = 'HOW_TO_PLAY',
   SETTINGS = 'SETTINGS',
 }

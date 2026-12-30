@@ -8,6 +8,7 @@ import { mueble } from '../../game/sala/muebles';
 import { pintaFondo } from '../../game/sala/suelo';
 import { pintaPared } from '../../game/sala/pared';
 import { RoomType } from '../../game/constants';
+import { pintaCartelPared } from '../../sebusca/cartel';
 import { guardada, suerte } from './telon';
 
 const GUARDIA = ['policia_pato', 'policia_rapido', 'guard_goose', 'evil_croissant', 'policia_antidisturbios', 'policia_escopeta'];
@@ -23,7 +24,7 @@ export function corte(w: number, h: number, { izq, abajo }: Tapado) {
 }
 /** Qué tan grande se dibuja la fachada: un número entero, para que no se deforme. */
 const talla = (calle: number) => Math.max(1, Math.round(calle / 40));
-export function pintaBanco(c: Pincel, w: number, h: number, t: number, o: { nivel: number; aspecto: string; piso?: number; tapado: Tapado; /** Ancho de los nombres de los pisos: los guardias rondan después de ellos. */ letrero?: number }) {
+export function pintaBanco(c: Pincel, w: number, h: number, t: number, o: { nivel: number; aspecto: string; piso?: number; tapado: Tapado; /** Nivel de Se busca. */ busca?: number; /** Ancho de los nombres de los pisos: los guardias rondan después de ellos. */ letrero?: number }) {
   const { calle, alto, ancho, x } = corte(w, h, o.tapado), z = talla(calle), W = Math.ceil(w / z), C = Math.floor(calle / z), cx = Math.round((x + ancho / 2) / z);
   c.imageSmoothingEnabled = false;
   c.drawImage(guardada(`banco|${w}|${h}|${x}|${alto}|${o.nivel > 2}`, w, h, q => {
@@ -62,6 +63,7 @@ export function pintaBanco(c: Pincel, w: number, h: number, t: number, o: { nive
     if (on) disco(c, X, y - 2, luz ? 13 : 8, luz ? '#ff4a5a38' : '#ff4a5a18');
     r(c, X - 4, y + 1, 8, 2, '#1d1026'); r(c, X - 3, y - 4, 6, 5, on ? luz ? '#ff8a90' : '#d83a4a' : '#3b4a7a'); r(c, X - 2, y - 5, 4, 1, on ? '#ffb0b0' : '#5a6a9a');
   }
+  if (o.busca) { c.translate(cx + 12, fy + 10); c.scale(.42, .42); c.translate(-11, -2); pintaCartelPared(c, 0, o.busca, o.aspecto); }
   c.restore();
   const lado = alto > 52 ? 48 : 32;
   for (let i = 0; i < 6; i++) {

@@ -3,12 +3,12 @@
 import { GameState } from '../game/constants';
 import type { GameEngine } from '../game/types';
 
-export type Pantalla = 'guarida' | 'plan' | 'guardado' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'coleccion' | 'carrera' | 'ajustes' | 'como'
+export type Pantalla = 'guarida' | 'plan' | 'guardado' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'sebusca' | 'coleccion' | 'carrera' | 'ajustes' | 'como'
   | 'pausa' | 'llevo' | 'mapa' | 'arma' | 'activo' | 'recompensa' | 'ticket';
 
 const POR_ESTADO: Partial<Record<GameState, Pantalla>> = {
   [GameState.MENU]: 'guarida', [GameState.DIFFICULTY]: 'plan', [GameState.ENDLESS_RESUME]: 'guardado', [GameState.DAILY_BRIEF]: 'diario',
-  [GameState.UPGRADES]: 'mejoras', [GameState.WARDROBE]: 'armario', [GameState.CREW]: 'banda', [GameState.COLLECTION]: 'coleccion', [GameState.CAREER]: 'carrera',
+  [GameState.UPGRADES]: 'mejoras', [GameState.WARDROBE]: 'armario', [GameState.CREW]: 'banda', [GameState.WANTED]: 'sebusca', [GameState.COLLECTION]: 'coleccion', [GameState.CAREER]: 'carrera',
   [GameState.SETTINGS]: 'ajustes', [GameState.CONTROLS]: 'ajustes', [GameState.HOW_TO_PLAY]: 'como',
   [GameState.PAUSED]: 'pausa', [GameState.RUN_INFO]: 'llevo', [GameState.MAP]: 'mapa', [GameState.ENDLESS_REWARD]: 'recompensa',
   [GameState.GAME_OVER]: 'ticket', [GameState.VICTORY]: 'ticket',
