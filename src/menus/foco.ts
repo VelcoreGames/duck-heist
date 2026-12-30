@@ -26,6 +26,10 @@ export function masCercano(desde: Caja, cajas: Caja[], dir: Dir): number {
 const SELECTOR = 'button:not([tabindex="-1"]),input,a[href]';
 const cajaDe = (el: Element): Caja => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
 const deslizador = (el: Element) => el.closest('[data-desliza]');
+/** La barra, el panel o el escenario. */
+const region = (el: Element) => el.closest('.mn-riel,.mn-panel,.mn-escenario');
+/** De lado solo cuenta lo que está a la misma altura. */
+const alLado = (a: Caja, b: Caja) => Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) > 0;
 
 /** Lleva la selección de la pantalla activa y recuerda dónde estabas en cada una. */
 export class Foco {
@@ -59,7 +63,10 @@ export class Foco {
       const c = d.getBoundingClientRect(), r = el.getBoundingClientRect(), m = r.top + r.height / 2;
       return m > c.top && m < c.bottom;
     };
-    const grupos = suyo ? [todos.filter(el => deslizador(el) === suyo), todos.filter(el => deslizador(el) !== suyo && visible(el))] : [todos.filter(visible)];
+    // Primero lo de su propia lista, luego lo de su parte de la pantalla y al final lo demás:
+    // así "abajo" desde una lista corta llega a lo que está debajo y no a la barra de al lado.
+    const parte = region(de), vertical = dir === 'arriba' || dir === 'abajo';
+    const grupos = [suyo ? todos.filter(el => deslizador(el) === suyo) : [], parte ? todos.filter(el => region(el) === parte && visible(el) && (vertical || alLado(desde, cajaDe(el)))) : [], todos.filter(visible)];
     for (const g of grupos) {
       const i = masCercano(desde, g.map(cajaDe), dir);
       if (i >= 0) { this.poner(g[i]); return true; }
@@ -72,7 +79,11 @@ export class Foco {
     const a = this.actual(), i = a ? l.indexOf(a) : -1;
     this.poner(l[(i + paso + l.length) % l.length]);
   }
-  aceptar() { const a = this.actual(); if (a) a.click(); else this.inicial(); }
+  aceptar() {
+    const a = this.actual(); if (!a) { this.inicial(); return; }
+    // Con teclado o control también se ve que el botón se hundió.
+    a.classList.add('es-pulsado'); window.setTimeout(() => a.classList.remove('es-pulsado'), 130); a.click();
+  }
   pestana(paso: 1 | -1): boolean {
     const tabs = [...(this.capa()?.querySelectorAll<HTMLElement>('[role="tab"]') ?? [])]; if (!tabs.length) return false;
     const i = tabs.findIndex(t => t.getAttribute('aria-selected') === 'true');

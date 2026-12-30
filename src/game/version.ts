@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.10.0';
+export const GAME_VERSION = '0.0.2.11.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -79,3 +79,6 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 // v0.0.2.10.0: la banda en PC y celular: cuatro compañeros presos en los pisos 2 a 5 que se liberan y con los que luego se juega,
 //           cada quien con su arma, sus corazones y su habilidad. El diario los presta por turnos. Quien entra se escoge en
 //           "La banda" y se guarda en la cuenta. Precios, premios y guardados quedan igual.
+// v0.0.2.11.0: los menús rediseñados en PC y celular: barra para ir de una sección a otra, un color por sección y un escenario que
+//           enseña lo que escoges antes de escogerlo (ajustes incluidos). La entrada y la cuenta hacen juego. Cada botón se hunde al
+//           tocarlo y hace algo que se ve; Volver ya no pierde el toque al abrir una pantalla. Precios, premios y guardados quedan igual.

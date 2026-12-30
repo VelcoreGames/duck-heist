@@ -252,7 +252,7 @@ export default function AccountGate({children}:{children:ReactNode}){
 
   if(gate==='verify')return (
     <AccountFrame title="Revisa tu correo" subtitle={<>Mandamos un enlace a <strong>{emailInput}</strong>. Ábrelo y después eliges tu usuario.</>}>
-      <div className="vg-verify-mark" aria-hidden="true">✉</div>
+      <svg className="vg-verify-mark" viewBox="0 0 18 12" shapeRendering="crispEdges" aria-hidden="true"><path fill="#1d1026" d="M0 0h18v12H0z"/><path fill="#fff3d8" d="M1 1h16v10H1z"/><path fill="#1d1026" d="M1 1h2v1h2v1h2v1h4V3h2V2h2V1h2v1h-1v1h-2v1h-2v1h-2v1H8V5H6V4H4V3H2V2H1z"/><path fill="#ff8a7a" d="M8 7h2v2H8z"/></svg>
       <p className="vg-account-note vg-verify-help">Al volver a esta pestaña lo revisamos solos. Si no pasa nada, usa el botón.</p>
       <button className="vg-account-primary" disabled={busy} onClick={()=>void checkVerification()}>{busy?'Revisando…':'Ya abrí el enlace'}</button>
       <button className="vg-account-secondary" disabled={busy||resendWait>0} onClick={()=>void resend()}>{resendWait>0?`Mandarlo otra vez en ${resendWait} s`:'Mandarlo otra vez'}</button>

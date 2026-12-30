@@ -7,30 +7,15 @@ import { drawKawaiiDuck, type KawaiiDuckPose } from '../game/kawaiiDuck';
 import { pintarFicha } from '../game/collectionUI';
 import type { CatalogEntry } from '../game/catalog';
 import guarida from './arte/guarida.png';
-import horno from './arte/horno.png';
-import armario from './arte/armario.png';
-import espejo from './arte/espejo.png';
-import corcho from './arte/corcho.png';
-import bocina from './arte/bocina.png';
-import tabla from './arte/tabla.png';
 import logo from './arte/logo.png';
 import sirena from './arte/sirena.png';
 import sirenaApagada from './arte/sirena-apagada.png';
-import candado from './arte/candado.png';
-import chinche from './arte/chinche.png';
 
-export const ARTE = { guarida, horno, armario, espejo, corcho, bocina, tabla, logo, sirena, 'sirena-apagada': sirenaApagada, candado, chinche };
-export type NombreArte = keyof typeof ARTE;
-
-/** Carga las demás escenas cuando la guarida ya se ve, para que abrirlas no parpadee. */
-export function precargar() {
-  const cargar = () => { for (const n of ['horno', 'armario', 'espejo', 'corcho', 'bocina'] as const) new Image().src = ARTE[n]; };
-  const w = window as Window & { requestIdleCallback?: (f: () => void) => number };
-  if (w.requestIdleCallback) w.requestIdleCallback(cargar); else window.setTimeout(cargar, 800);
-}
+const ARTE = { guarida, logo, sirena, 'sirena-apagada': sirenaApagada };
+type NombreArte = keyof typeof ARTE;
 
 /** Escena de fondo, centrada en la ventana. Si no carga, queda el color de fondo de la pantalla. */
-export function Escena({ de, escala, dy = 0, children }: { de: 'guarida' | 'horno' | 'armario'; escala: number; dy?: number; children?: ReactNode }) {
+export function Escena({ de, escala, dy = 0, children }: { de: 'guarida'; escala: number; dy?: number; children?: ReactNode }) {
   return <div className={`mn-escena de-${de}`} aria-hidden="true" style={{ ['--img' as string]: `url(${ARTE[de]})`, ['--ex' as string]: escala, ['--dy' as string]: `${dy}px` }}>
     <i /><i /><i />{children}
   </div>;
@@ -91,9 +76,13 @@ export const Pollito = memo(function Pollito({ aspecto, ancho, cara = 'open', vi
 });
 
 /** Pieza de la Colección. Lo que falta por descubrir sale como silueta. */
-export const Ficha = memo(function Ficha({ de, ancho, oculta = false, className }: { de: CatalogEntry; ancho: number; oculta?: boolean; className?: string }) {
+export const Ficha = memo(function Ficha({ de, ancho, oculta = false, className, style }: { de: CatalogEntry; ancho: number; oculta?: boolean; className?: string; style?: CSSProperties }) {
   const w = ancho > 96 ? 288 : 144;
-  return <Lienzo w={w} ancho={ancho} clave={`${de.category}/${de.id}|${w}|${oculta}`} className={className} pinta={c => pintarFicha(c, de, 0, 0, w, 0, oculta)} />;
+  return <Lienzo w={w} ancho={ancho} clave={`${de.category}/${de.id}|${w}|${oculta}`} className={className} style={style} pinta={c => {
+    pintarFicha(c, de, 0, 0, w, 0, false); if (!oculta) return;
+    // Su figura de verdad, llena de un solo color: se antoja saber qué es.
+    c.globalCompositeOperation = 'source-in'; c.fillStyle = ancho > 90 ? '#6a4c88' : '#54406b'; c.fillRect(0, 0, w, w); c.globalCompositeOperation = 'source-over';
+  }} />;
 });
 
 export const Sirenas = ({ cuantas, ancho = 30 }: { cuantas: number; ancho?: number }) => <span className="mn-sirenas" role="img" aria-label={`Vigilancia ${cuantas} de 4`}>

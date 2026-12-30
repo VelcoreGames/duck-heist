@@ -8,12 +8,12 @@ import {
   confirmActiveSwap, selectSwapSlot, adjustSetting, SETTING_ROWS, wardrobeAction, DIFFICULTY_MODES, selectDifficulty, GameState,
   type GameEngine,
 } from '../game/engine';
-import { initAudio, setMusic, enterPauseMusic, resumePauseMusic, playUiSelect, playUiBack, playUiMove, playDeny } from '../game/audio';
+import { initAudio, setMusic, enterPauseMusic, resumePauseMusic, playUiSelect, playUiBack, playUiMove, playDeny, playQuack, playCoin } from '../game/audio';
 import { openFloorMap, closeFloorMap, focusMapDestination } from '../game/floorMap';
 import { CONTROL_ROWS, remapBinding } from '../game/controls';
 import { beginControlCapture, requestControlReset, cancelControlReset, resetControls } from '../game/controlsUI';
 import { refreshDailyRuntime } from '../game/dailyChallenge';
-import { SKINS } from '../game/data';
+import { META_UPGRADES, SKINS } from '../game/data';
 import { pantallaDe } from './estado';
 import { nombre, tecla } from './nombres';
 
@@ -32,9 +32,9 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
   // Ajustes y Cómo jugar se abren desde la guarida o desde la pausa; la banda, desde la guarida o desde el plan. Regresan a donde estabas.
   let regreso: GameState = GameState.MENU;
   let avisoTimer = 0;
-  const aviso = { texto: '', clave: 0 };
+  const aviso = { texto: '', clave: 0, tono: 'bien' as 'bien' | 'no' };
   /** Lo que no vive en el motor: la pestaña abierta y el compañero que estás viendo. */
-  const vista = { ajustes: 'sonido' as VistaAjustes, como: 'controles' as 'controles' | 'receta', banda: 'pollito' as Quien };
+  const vista = { ajustes: 'sonido' as VistaAjustes, como: 'receta' as 'controles' | 'receta', banda: 'pollito' as Quien };
 
   const irA = (s: GameState) => {
     const antes = e.state;
@@ -45,8 +45,8 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     } else if (s === GameState.PAUSED) enterPauseMusic(e.map.floorIndex);
     else if (s === GameState.MENU) setMusic('menu');
   };
-  const avisar = (texto: string, ms = 2600) => {
-    aviso.texto = texto; aviso.clave++;
+  const avisar = (texto: string, ms = 2600, tono: 'bien' | 'no' = 'bien') => {
+    aviso.texto = texto; aviso.tono = tono; aviso.clave++;
     if (avisoTimer) window.clearTimeout(avisoTimer);
     avisoTimer = texto ? window.setTimeout(() => { aviso.texto = ''; op.refrescar(); }, ms) : 0;
     op.refrescar();
@@ -83,7 +83,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       case 'coleccion': irA(GameState.COLLECTION); break;
       case 'carrera': e.careerTab = 0; irA(GameState.CAREER); break;
       case 'ajustes': e.settingsIndex = 0; vista.ajustes = 'sonido'; irA(GameState.SETTINGS); break;
-      case 'como': vista.como = 'controles'; irA(GameState.HOW_TO_PLAY); break;
+      case 'como': vista.como = 'receta'; irA(GameState.HOW_TO_PLAY); break;
     }
   };
 
@@ -95,7 +95,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
 
     // ---- plan
     elegirDificultad(i: number): boolean {
-      if (DIFFICULTY_MODES[i] === 'mad' && !e.madUnlocked) { playDeny(); avisar('Termina un atraco para abrirlo.'); return false; }
+      if (DIFFICULTY_MODES[i] === 'mad' && !e.madUnlocked) { playDeny(); avisar('Termina un atraco en cualquier dificultad para abrirlo.', 2600, 'no'); return false; }
       e.difficultyIndex = i; playUiMove(); op.refrescar(); return true;
     },
     entrar() {
@@ -109,7 +109,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       if (atraco ? resumeHeistGame(e) : resumeEndlessGame(e)) return;
       if (atraco) clearHeistCheckpoint(e); else clearEndlessCheckpoint(e);
       aDificultad();
-      avisar('Ese atraco guardado ya no se pudo abrir. Empieza uno nuevo.', 4200);
+      avisar('Ese atraco guardado ya no se pudo abrir. Empieza uno nuevo.', 4200, 'no');
     },
     empezarOtro() { confirmar(e.pendingMode === 'heist' ? 'new_heist' : 'new_endless'); },
     aceptarConfirmacion() {
@@ -126,18 +126,40 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     /** A quien sigue en su celda no se le puede escoger: lo dice y todo queda igual. Desde el plan, escoger regresa al plan. */
     escogerCompa(id: Quien): boolean {
       const c = compa(id);
-      if (!libre(e, id)) { playDeny(); avisar(`${c.nombre} sigue en una celda del piso ${c.piso! + 1}.`); return false; }
-      escoge(e, id); playUiSelect(); if (regreso === GameState.DIFFICULTY) irA(regreso); else op.refrescar(); return true;
+      if (!libre(e, id)) { playDeny(); avisar(`${c.nombre} sigue en una celda del piso ${c.piso! + 1}. Busca su celda en un atraco.`, 2600, 'no'); return false; }
+      escoge(e, id); playUiSelect(); avisar(`Listo: entra ${c.nombre}.`); if (regreso === GameState.DIFFICULTY) irA(regreso); return true;
     },
 
     // ---- guarida
-    hornear(i: number) { e.upgradeIndex = i; buyUpgrade(e, i); op.refrescar(); },
+    verMejora(i: number) { if (e.upgradeIndex !== i) { e.upgradeIndex = i; op.refrescar(); } },
+    hornear(i: number) {
+      const u = META_UPGRADES[i], antes = e.metaLevels[u.id] ?? 0; e.upgradeIndex = i; buyUpgrade(e, i);
+      if ((e.metaLevels[u.id] ?? 0) > antes) { playCoin(); avisar(`${nombre(u.name)} subió a nivel ${antes + 1}.`); } else op.refrescar();
+    },
     verAspecto(i: number) { if (e.wardrobeIndex !== i) { e.wardrobeIndex = i; op.refrescar(); } },
-    usarAspecto() { wardrobeAction(e); op.refrescar(); },
+    usarAspecto() {
+      const s = SKINS[e.wardrobeIndex], era = e.equippedSkin, tuyo = e.unlockedSkins.includes(s.id); wardrobeAction(e);
+      if (e.equippedSkin !== era || (!tuyo && e.unlockedSkins.includes(s.id))) avisar(tuyo ? `Te pusiste ${nombre(s.name)}.` : `${nombre(s.name)} ya es tuyo.`); else op.refrescar();
+    },
+    /** Lo último que cambió en Ajustes: el escenario lo dice y lo enseña. */
+    ultimoAjuste: { clave: null as Ajuste | null, vez: 0 },
     ajustar(clave: Ajuste, dir: number) {
+      this.ultimoAjuste.clave = clave; this.ultimoAjuste.vez++;
       if (clave === 'fullscreen') { playUiSelect(); op.pantallaCompleta(); }
       else adjustSetting(e, SETTING_ROWS.findIndex(r => r.key === clave), dir);
-      op.refrescar();
+      this.suena(clave); op.refrescar();
+    },
+    /** Al arrastrar una barra: `n` es el cuadro donde quedó. */
+    fijar(clave: 'master' | 'music' | 'sfx' | 'shake' | 'brightness', n: number) {
+      this.ultimoAjuste.clave = clave; this.ultimoAjuste.vez++;
+      e.settings[clave] = clave === 'shake' ? n / 2 : clave === 'brightness' ? Math.round((.6 + n / 10) * 10) / 10 : n / 10;
+      saveSettings(e); playUiMove(); this.suena(clave); op.refrescar();
+    },
+    /** Mover un volumen con el juego callado lo vuelve a prender; los efectos se prueban con un cuac. */
+    suena(clave: Ajuste) {
+      if (clave !== 'master' && clave !== 'music' && clave !== 'sfx' && clave !== 'muted') return;
+      if (clave !== 'muted' && e.settings.muted) { e.settings.muted = false; saveSettings(e); }
+      if (clave !== 'music' && !e.settings.muted) playQuack(0);
     },
     /** Controles es un estado propio del motor; las demás pestañas viven dentro de Ajustes. */
     verAjustes(v: VistaAjustes) {
@@ -149,7 +171,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     capturar(i: number) { beginControlCapture(e, i); playUiSelect(); op.refrescar(); },
     cancelarCaptura() { e.controlCapture = false; playUiBack(); op.refrescar(); },
     asignar(k: string) {
-      if (k === 'f') { playDeny(); avisar('La F siempre es pantalla completa. Elige otra tecla.'); return; }
+      if (k === 'f') { playDeny(); avisar('La F siempre es pantalla completa. Elige otra tecla.', 2600, 'no'); return; }
       const fila = CONTROL_ROWS[e.controlIndex]; if (!fila) return;
       const antes = e.bindings[fila.id], otra = CONTROL_ROWS.find(r => r.id !== fila.id && e.bindings[r.id] === k);
       remapBinding(e.bindings, fila.id, k); e.controlCapture = false; saveSettings(e); playUiSelect();
@@ -163,9 +185,12 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     mapa() { if (e.gameMode !== 'endless') openFloorMap(e); },
     loQueLlevo() { e.runInfoTab = 0; playUiSelect(); irA(GameState.RUN_INFO); },
     ajustesDesdePausa() { playUiSelect(); e.settingsIndex = 0; vista.ajustes = 'sonido'; regreso = GameState.PAUSED; irA(GameState.SETTINGS); },
-    comoDesdePausa() { playUiSelect(); vista.como = 'controles'; regreso = GameState.PAUSED; irA(GameState.HOW_TO_PLAY); },
+    comoDesdePausa() { playUiSelect(); vista.como = 'receta'; regreso = GameState.PAUSED; irA(GameState.HOW_TO_PLAY); },
     verSala(id: string) { if (e.mapView.selected !== id) { e.mapView.selected = id; e.mapView.gpsTarget = null; op.refrescar(); } },
-    irAlAcceso(tipo: 'shop' | 'boss' | 'stairs') { playUiMove(); focusMapDestination(e, tipo); op.refrescar(); },
+    irAlAcceso(tipo: 'shop' | 'boss' | 'stairs') {
+      e.mapView.gpsTarget = null; focusMapDestination(e, tipo);
+      if (e.mapView.gpsTarget) { playUiMove(); op.refrescar(); } else { playDeny(); avisar(`Todavía no encuentras ${{ shop: 'la tienda', boss: 'al jefe', stairs: 'las escaleras' }[tipo]}.`, 2600, 'no'); }
+    },
 
     // ---- a mitad del combate
     dejarArma(slot: number) { selectSwapSlot(e, slot); confirmSwap(e); op.refrescar(); },

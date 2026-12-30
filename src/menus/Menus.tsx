@@ -8,7 +8,6 @@ import type { Acciones } from './acciones';
 import { Ctx, type CtxMenus } from './contexto';
 import { esOpaca, pantallaDe, type Pantalla } from './estado';
 import type { Mando } from './mando';
-import { precargar } from './dibujos';
 import Guarida from './pantallas/Guarida';
 import Plan from './pantallas/Plan';
 import Guardado from './pantallas/Guardado';
@@ -28,7 +27,9 @@ import Cambio, { CambioActivo } from './pantallas/Cambio';
 import Recompensa from './pantallas/Recompensa';
 import Ticket from './pantallas/Ticket';
 import { Ventana } from './piezas';
+import { Signo } from './iconos';
 import './menus.css';
+import './pantallas.css';
 
 const PANTALLAS: Record<Pantalla, ComponentType> = { guarida: Guarida, plan: Plan, guardado: Guardado, diario: Diario,
   mejoras: Mejoras, armario: Armario, banda: Banda, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
@@ -36,6 +37,23 @@ const PANTALLAS: Record<Pantalla, ComponentType> = { guarida: Guarida, plan: Pla
 
 export interface Medida { w: number; h: number }
 export interface PropsMenus { e: GameEngine; a: Acciones; mando: Mando; movil?: boolean; medida?: Medida }
+
+/** El marco que señala lo elegido. Es uno solo y se desliza de un botón a otro. */
+function Mira({ mando, quieto }: { mando: Mando; quieto: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    let id = 0, x = 0, y = 0, w = 0, h = 0, antes: HTMLElement | null = null;
+    const va = () => {
+      id = requestAnimationFrame(va); const m = ref.current, padre = m?.parentElement, b = mando.teclas ? mando.foco.actual() : null; if (!m || !padre) return;
+      if (!b) { m.style.opacity = '0'; antes = null; return; }
+      const p = padre.getBoundingClientRect(), k = p.width / padre.offsetWidth || 1, r = b.getBoundingClientRect(), q = !antes || quieto ? 1 : .34, L = (r.left - p.left) / k, T = (r.top - p.top) / k, W = r.width / k, H = r.height / k;
+      x += (L - x) * q; y += (T - y) * q; w += (W - w) * q; h += (H - h) * q; antes = b;
+      m.style.cssText = `opacity:1;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px;transform:translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+    };
+    va(); return () => cancelAnimationFrame(id);
+  }, [mando, quieto]);
+  return <div ref={ref} className="mn-mira" aria-hidden="true"><i /><i /><i /><i /></div>;
+}
 
 /** Amplio o compacto lo decide la ventana, no la dirección. `u` = cuántos píxeles mide un píxel de diseño. */
 export function acomodo({ w, h }: Medida) {
@@ -53,7 +71,6 @@ export default function Menus({ e, a, mando, movil = false, medida }: PropsMenus
     if (medida) return;
     const medir = () => setVent(v => { const n = ventana(); return n.w === v.w && n.h === v.h ? v : n; });
     medir(); window.addEventListener('resize', medir); window.visualViewport?.addEventListener('resize', medir);
-    precargar();
     return () => { window.removeEventListener('resize', medir); window.visualViewport?.removeEventListener('resize', medir); };
   }, [medida]);
 
@@ -70,13 +87,19 @@ export default function Menus({ e, a, mando, movil = false, medida }: PropsMenus
   if (!p) return null;
   const Actual = PANTALLAS[p];
 
+  // El botón se hunde en cuanto lo tocas y se queda hundido un instante: con el dedo, un toque rápido también se ve.
+  const hunde = (t: EventTarget | null) => {
+    const b = (t as Element | null)?.closest?.<HTMLElement>('button'); if (!b) return;
+    const desde = performance.now(), suelta = () => { window.removeEventListener('pointerup', suelta); window.removeEventListener('pointercancel', suelta); window.setTimeout(() => b.classList.remove('es-pulsado'), Math.max(0, 130 - (performance.now() - desde))); };
+    b.classList.add('es-pulsado'); window.addEventListener('pointerup', suelta); window.addEventListener('pointercancel', suelta);
+  };
   const boton = (t: EventTarget | null) => (t as Element | null)?.closest?.<HTMLElement>('button,input') ?? null;
   return <Ctx.Provider value={ctx}>
     <div ref={raiz} className="mn" data-acomodo={amplio ? 'amplio' : 'compacto'} data-opaca={esOpaca(e) || undefined}
       data-teclas={mando.teclas || undefined} data-quieto={quieto || undefined} data-contraste={e.settings.highContrast || undefined} data-medida={medida ? '' : undefined}
       style={{ ['--u' as string]: u, ...(medida ? { width: tam.w, height: tam.h } : null) }}
       onContextMenu={ev => ev.preventDefault()}
-      onPointerDown={ev => { mando.modo(false); if (ev.pointerType === 'mouse') e.lastInput = 'keyboard'; initAudio(); if (e.state === GameState.MENU) setMusic('menu'); }}
+      onPointerDown={ev => { hunde(ev.target); mando.modo(false); if (ev.pointerType === 'mouse') e.lastInput = 'keyboard'; initAudio(); if (e.state === GameState.MENU) setMusic('menu'); }}
       onPointerMove={ev => {
         // El ratón quieto no roba la selección cuando se abre una pantalla debajo de él.
         if (ev.pointerType !== 'mouse' || Math.abs(ev.movementX) + Math.abs(ev.movementY) < 1) return;
@@ -91,7 +114,8 @@ export default function Menus({ e, a, mando, movil = false, medida }: PropsMenus
         {confirmando && <Confirmar />}
         {reset && <Ventana titulo="¿Volver a los controles de siempre?" cancelar="Dejar los míos" aceptar="Volver a los de siempre" alCancelar={() => a.cancelarControlesDeSiempre()} alAceptar={() => a.controlesDeSiempre()}>
           <p>Se borran las teclas que cambiaste.</p></Ventana>}
-        {a.aviso.texto && <p key={a.aviso.clave} className="mn-aviso" role="status">{a.aviso.texto}</p>}
+        {mando.teclas && <Mira mando={mando} quieto={quieto} />}
+        {a.aviso.texto && <p key={a.aviso.clave} className="mn-aviso" data-tono={a.aviso.tono} role="status"><Signo de={a.aviso.tono === 'no' ? 'no' : 'bien'} ancho={amplio ? 22 : 18} color="#1d1026" /><span>{a.aviso.texto}</span></p>}
       </div>
     </div>
   </Ctx.Provider>;

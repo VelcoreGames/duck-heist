@@ -28,3 +28,5 @@ export const MEJORA: Record<string, { texto: string; icono: string }> = {
 };
 
 export const DIFICULTAD_DE: Record<string, string> = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil', mad: 'Loco por el pan' };
+/** De común a legendario. Con letra oscura encima: por eso son claros. */
+export const COLOR_RAREZA = ['#cbb8cf', '#8fe07a', '#7ec4ff', '#d3a1ff', '#ffc23a'];

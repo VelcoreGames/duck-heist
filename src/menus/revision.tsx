@@ -31,7 +31,7 @@ const carrera = (tab: number): Escena => ({ nombre: `carrera ${tab + 1}`, vuelve
     seed: 'PAN-DULCE-CON-CHOCOLATE-2026', weaponIds: [], itemIds: [], activeItemId: null, synergyIds: [], dailyScore: 14200 })) as unknown as GameEngine['runHistory'];
   a.abrir('carrera'); e.careerTab = tab; } });
 const ESCENAS: Escena[] = [
-  { nombre: 'guarida', pon: (_, a) => a.aGuarida(), comprueba: ({ caja, mando }) => [caja.querySelectorAll('.mn-compi').length !== 1 && 'el pollito no está solo', !mando.foco.lista().some(b => b.dataset.id === 'banda') && 'falta el letrero de la banda'] },
+  { nombre: 'guarida', pon: (_, a) => a.aGuarida(), comprueba: ({ caja, mando }) => [caja.querySelectorAll('.mn-compi').length !== 1 && 'el pollito no está solo en la entrada', !mando.foco.lista().some(b => b.dataset.id === 'equipo') && 'falta la banda en la entrada'] },
   { nombre: 'plan', vuelve: S.MENU, pon: (e, a) => { e.heistCheckpointFloor = 0; e.seedInput = 'PAN-DULCE-CON-CHOCOLATE-2026'; a.abrir('atraco'); } },
   { nombre: 'sin fin', vuelve: S.MENU, pon: (e, a) => { e.endlessCheckpointRound = 0; a.abrir('sinfin'); } },
   { nombre: 'guardado', vuelve: S.MENU, pon: (e, a) => { Object.assign(e, { heistCheckpointFloor: 4, heistCheckpointDifficulty: 'mad', heistCheckpointSeed: 'PAN-DULCE-CON-CHOCOLATE-2026' }); a.abrir('atraco'); } },
@@ -81,9 +81,9 @@ const foto = (caja: HTMLElement) => caja.querySelector<HTMLCanvasElement>('.mn-m
 const enBanda = (nombre: string, l: Quien[], extra: Partial<Escena> & { va?: Quien; ve?: Quien; marcas?: Quien[] } = {}): Escena => ({ nombre: `la banda ${nombre}`, vuelve: S.MENU,
   pon: (e, a) => { liberados(e, l, extra.va, extra.marcas); a.abrir('banda'); if (extra.ve) a.verCompa(extra.ve); }, ...extra });
 const BANDAS: Escena[] = [
-  { nombre: 'guarida con dos libres', pon: (e, a) => { liberados(e, ['radio', 'ganzua']); a.aGuarida(); }, comprueba: ({ caja }) => { const n = caja.querySelectorAll('.mn-compi').length; return [n !== 3 && `hay ${n} en la mesa y deben ser 3`]; } },
+  { nombre: 'guarida con dos libres', pon: (e, a) => { liberados(e, ['radio', 'ganzua']); a.aGuarida(); }, comprueba: ({ caja }) => { const n = caja.querySelectorAll('.mn-compi').length; return [n !== 3 && `hay ${n} en la entrada y deben ser 3`]; } },
   { nombre: 'guarida con la banda completa', pon: (e, a) => { liberados(e, TODOS_LIBRES, 'radio'); a.aGuarida(); }, comprueba: ({ e, caja, toca }) => {
-    const n = caja.querySelectorAll('.mn-compi').length; toca('banda'); return [n !== 5 && `hay ${n} en la mesa y deben ser 5`, e.state !== S.CREW && `tocarlos lleva a ${e.state}`]; } },
+    const n = caja.querySelectorAll('.mn-compi').length; toca('equipo'); return [n !== 5 && `hay ${n} en la entrada y deben ser 5`, e.state !== S.CREW && `tocarlos lleva a ${e.state}`]; } },
   enBanda('con todos presos', [], { comprueba: ({ e, a, caja, dice, toca, pinta }) => {
     const mal: (string | false)[] = [caja.querySelectorAll('.mn-compa[data-preso]').length !== 4 && 'no salen cuatro presos'];
     for (const [id, nombre, piso] of [['radio', 'Radio', '2 · Oficinas de seguridad'], ['bolillo', 'Bolillo', '3 · Almacén de pan'], ['tupper', 'Doña Tupper', '4 · Panadería subterránea'], ['ganzua', 'Ganzúa', '5 · Bóveda de alta seguridad']] as const) {
@@ -94,7 +94,7 @@ const BANDAS: Escena[] = [
   enBanda('con dos libres', ['radio', 'tupper'], { ve: 'tupper', marcas: ['pollito', 'tupper'], comprueba: ({ e, dice, toca, caja }) => {
     const antes = e.banda.escogido, ficha = dice(); toca('escoger');
     return [antes !== 'pollito' && 'verla ya la escogió', !/Para llevar/.test(ficha) && 'no dice su habilidad', !/Búmeran de pan/i.test(ficha) && 'no dice su arma', caja.querySelectorAll('.mn-corazones i').length !== 7 && 'no enseña sus siete corazones',
-      e.banda.escogido !== 'tupper' && `escogerla deja a ${e.banda.escogido}`, !/Ya va a entrar/.test(dice()) && 'no dice que ya va a entrar', caja.querySelectorAll('.mn-compa .mn-panecito').length !== 2 && 'faltan los panecitos de quienes escaparon con el pan']; } }),
+      e.banda.escogido !== 'tupper' && `escogerla deja a ${e.banda.escogido}`, !/Ya va a entrar/.test(dice()) && 'no dice que ya va a entrar', caja.querySelectorAll('.mn-compa-datos .mn-panecito').length !== 1 && 'falta el panecito de que ya escapó con el pan']; } }),
   enBanda('completa', TODOS_LIBRES, { va: 'bolillo', marcas: ['pollito', ...TODOS_LIBRES], comprueba: async ({ e, a, caja, dice, pinta, toca, acomodo }) => {
     const mal: string[] = []; for (const id of ['pollito', ...TODOS_LIBRES] as Quien[]) for (const suelto of [true, false]) if (suelto || id !== 'pollito') { liberados(e, suelto ? TODOS_LIBRES : [], 'pollito', suelto ? ['pollito', ...TODOS_LIBRES] : []); toca(`compa-${id}`); mal.push(...(await acomodo()).map(x => `${id}${suelto ? '' : ' en su celda'}: ${x}`)); }
     liberados(e, TODOS_LIBRES, 'bolillo'); a.abrir('banda'); pinta(); const abre = dice(), una = foto(caja); await espera(320); const dos = foto(caja); e.settings.reduceMotion = true; pinta(); await espera(60); const tres = foto(caja); await espera(320); const cuatro = foto(caja); e.settings.reduceMotion = false; pinta();
@@ -122,13 +122,12 @@ function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): 
     if (!el.closest('[data-desliza]') && (r.left < caja.left - 1 || r.top < caja.top - 1 || r.right > caja.left + m.w + 1 || r.bottom > caja.top + m.h + 1)) mal.push(`se sale: ${texto(el)}`);
     // Lo que se desliza hacia abajo puede seguir después de la orilla, pero nunca hacia los lados.
     const lista = el.closest('[data-desliza]')?.getBoundingClientRect(); if (lista && (r.left < lista.left - 1 || r.right > lista.right + 1)) mal.push(`se sale de su lista: ${texto(el)}`);
-    if (el.matches('button') && getComputedStyle(el).display !== 'inline' && el.scrollWidth > el.clientWidth + 2 && !el.matches('.mn-estacion,.mn-sala')) mal.push(`no cabe el texto: ${texto(el)}`);
+    if (el.matches('button') && getComputedStyle(el).display !== 'inline' && el.scrollWidth > el.clientWidth + 2 && !el.matches('.mn-riel [aria-current]')) mal.push(`no cabe el texto: ${texto(el)}`);
   }
   const botones = mando.foco.lista(), sueltos = botones.filter(b => !b.closest('[data-desliza]')), cajas = sueltos.map(b => b.getBoundingClientRect());
   if (movil) for (const b of botones) {
-    // En la guarida el letrero también es parte del botón.
-    const r = [b, ...b.querySelectorAll('.mn-placa')].map(x => x.getBoundingClientRect());
-    const ancho = Math.max(...r.map(x => x.right)) - Math.min(...r.map(x => x.left)), alto = Math.max(...r.map(x => x.bottom)) - Math.min(...r.map(x => x.top));
+    // Un campo para escribir se toca en toda su fila.
+    const { width: ancho, height: alto } = (b.matches('input') && b.closest('label') || b).getBoundingClientRect();
     if (ancho < 43.5 || alto < 43.5) mal.push(`difícil de tocar: ${texto(b)} (${Math.round(ancho)}×${Math.round(alto)})`);
   }
   for (let i = 0; i < cajas.length; i++) for (let j = i + 1; j < cajas.length; j++) {
@@ -147,7 +146,7 @@ export function pocoContraste(capa: HTMLElement): string[] {
   for (const el of capa.querySelectorAll<HTMLElement>('*')) {
     if (![...el.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()) || !el.getClientRects().length) continue;
     const letra = tono(getComputedStyle(el).color); let fondo: number[] | null = null;
-    for (let x: HTMLElement | null = el; x && !fondo; x = x.parentElement) { const c = getComputedStyle(x), f = tono(c.backgroundColor); if (f[3] > .95) fondo = f; else if (c.backgroundImage !== 'none') break; if (x === capa) break; }
+    for (let x: HTMLElement | null = el; x && !fondo; x = x.parentElement) { const deTras = x.matches('.mn-escenario') && x.firstElementChild, c = getComputedStyle(deTras || x), f = tono(c.backgroundColor); if (f[3] > .95) fondo = f; else if (deTras || c.backgroundImage !== 'none') break; if (x === capa) break; }
     if (!fondo) continue;
     const mezcla = letra.slice(0, 3).map((v, i) => v * letra[3] + fondo![i] * (1 - letra[3])), [a, b] = [luz(mezcla), luz(fondo.slice(0, 3))].sort((p, q) => q - p), c = (a + .05) / (b + .05);
     if (c < 4.5) mal.push(`${el.textContent!.trim().slice(0, 24)} (${c.toFixed(1)})`);
@@ -168,6 +167,17 @@ function sinLlegar(mando: Mando, pinta: () => void): string[] {
     }
   }
   return todos.filter(x => !vistos.has(x)).map(x => `no se llega con flechas: ${x}`);
+}
+
+/** Monta las pantallas sueltas para verlas o fotografiarlas: tools/menus_galeria.cjs. */
+export async function galeria(m: Medida, movil: boolean) {
+  await document.fonts.ready;
+  const caja = document.createElement('div'); caja.style.cssText = `position:fixed;left:0;top:0;width:${m.w}px;height:${m.h}px;z-index:9999;background:#1d1026`; document.body.append(caja);
+  const lienzo = document.createElement('canvas'), e = createEngine(lienzo, lienzo.getContext('2d')!); e.testing = true;
+  const raiz = createRoot(caja); let montado = false; const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
+  const a = crearAcciones(e, { refrescar: pinta, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {}); montado = true;
+  const todas = [...ESCENAS, ...BANDAS].filter(x => !(movil && x.soloPc));
+  return { e, a, mando, pinta, nombres: todas.map(x => x.nombre), ve(nombre: string) { limpio(e); e.state = S.PLAYING; pinta(); todas.find(x => x.nombre === nombre)!.pon(e, a); pinta(); a.aviso.texto = ''; pinta(); } };
 }
 
 let enCurso: Promise<{ passed: number; failures: string[] }> | null = null;

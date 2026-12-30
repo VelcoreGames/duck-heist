@@ -5,7 +5,8 @@ import { selloPan } from '../../atraco/fuga';
 import { TOTAL_FLOORS } from '../../game/data';
 import type { GameEngine } from '../../game/types';
 import { useMenus } from '../contexto';
-import { Escena, Icono, Pollito } from '../dibujos';
+import { Icono, Pollito } from '../dibujos';
+import { Escenario, Foro } from '../escenario';
 import { cuenta, nombre, numero, tiempo } from '../nombres';
 import { Boton, Dato, Tecla } from '../piezas';
 import { COLOR_MEDALLA, DIFICULTAD_DE, MEDALLA } from '../textos';
@@ -41,11 +42,9 @@ export default function Ticket() {
   ];
   const libres = (r.liberados ?? []).map(id => compa(id).nombre.replace(' ', '\u00a0'));
   const llevabas = [...e.player.weapons.flatMap(w => w ? [{ id: w.id, name: w.name }] : []), ...(e.player.activeItem ? [{ id: e.player.activeItem, name: '' }] : []), ...e.player.items.map(id => ({ id, name: '' }))];
-  const caben = amplio ? 12 : 7, ver = llevabas.length > caben ? llevabas.slice(0, caben - 1) : llevabas, ex = amplio ? 3 : 2;
-  return <div className="mn-capa mn-fin" data-capa tabIndex={-1}>
-    <Escena de="guarida" escala={ex} /><div className="mn-velo" />
-    <div className="mn-marco">
-      <section className="mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) + (gano && e.fuga ? 1 : 0) + Math.min(2, libres.length) > 6 || undefined}>
+  const caben = amplio ? 9 : 7, ver = llevabas.length > caben ? llevabas.slice(0, caben - 1) : llevabas;
+  return <div className="mn-capa mn-pantalla mn-fin" data-capa data-gano={gano || undefined} tabIndex={-1} style={{ ['--acento' as string]: gano || sinFin || d?.newBest ? '#ffc23a' : '#ff8a7a' }}>
+    <section className="mn-panel mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><i className="mn-ranura" aria-hidden="true" /><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) + (gano && e.fuga ? 1 : 0) + Math.min(2, libres.length) > 6 || undefined}>
         <header><h2>Banco del Pan</h2><p>Comprobante de atraco · {diario ? 'Desafío diario' : `${sinFin ? 'Sin fin, ' : ''}${sinFin ? DIFICULTAD_DE[e.difficulty].toLowerCase() : DIFICULTAD_DE[e.difficulty]}`}</p></header>
         {diario && d && <div className="mn-recibo-medalla"><i style={{ background: COLOR_MEDALLA[d.medal] }} /><span><b>{MEDALLA[d.medal]}</b>{cuenta(d.score, 'punto', 'puntos')}</span><span><b>{numero(e.dailyProfile.current.bestScore)}</b>Tu mejor marca</span></div>}
         <dl>{filas.map(([k, v]) => <Dato key={k} nombre={k}>{v}</Dato>)}{libres.length > 0 && <Dato nombre="Liberaste a" className="es-larga">{enLista(libres)}</Dato>}</dl>
@@ -53,18 +52,15 @@ export default function Ticket() {
         {d && d.reward > 0 && <dl className="es-encargos"><Dato nombre={`Premio de ${MEDALLA[e.dailyProfile.current.bestMedal].toLowerCase()}`}>+{numero(d.reward)}</Dato></dl>}
         <dl className="es-total"><Dato nombre="Monedas que te llevas">+{numero(monedas)}</Dato></dl>
         {gano && e.fuga && <p className="mn-sello">{selloPan(e.fuga.trozos)}</p>}
-        <footer>{amplio && <i aria-hidden="true" />}{!sinFin && !diario && <p>Código del atraco: <b>{r.seed}</b></p>}<p>No se aceptan devoluciones.</p></footer>
-      </div></section>
-      <div className="mn-final">
-        <div className="mn-final-quien">
-          <span><Pollito aspecto={aspectoDe(e)} ancho={amplio ? 190 : 108} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} />{gano && !diario && <Icono id="el_pan_dorado" ancho={amplio ? 96 : 54} />}</span>
-          <div><h1>{titular(e, gano)}</h1><p>{nota(e, gano)}</p></div>
-        </div>
-        {llevabas.length > 0 && <div className="mn-final-llevabas"><h3>Lo que llevabas</h3><ul>{ver.map((x, i) => <li key={i} className="mn-casilla"><Icono id={x.id} ancho={amplio ? 48 : 34} /></li>)}
-          {ver.length < llevabas.length && <li className="mn-casilla">+{llevabas.length - ver.length}</li>}</ul></div>}
-        <Boton id="otro" tipo="primario" principal onClick={() => a.otroAtraco()}>{diario ? 'Otro intento' : 'Otro atraco'}<Tecla t="Enter" control="A" /></Boton>
-        <Boton id="guarida" onClick={() => a.terminar()}>Volver a la guarida</Boton>
+        <footer><i aria-hidden="true" />{!sinFin && !diario && <p>Código del atraco: <b>{r.seed}</b></p>}<p>No se aceptan devoluciones.</p></footer>
+    </div></section>
+    <Escenario fondo={<Foro tono={gano ? 'banda' : 'pausa'} color={gano ? '#ffc23a' : '#ff8a7a'} alto={amplio ? .62 : .56}><span className="mn-final-quien"><Pollito aspecto={aspectoDe(e)} ancho={amplio ? 220 : 104} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} style={{ marginBottom: amplio ? -18 : -9 }} />{gano && !diario && <Icono id="el_pan_dorado" ancho={amplio ? 120 : 58} />}</span></Foro>}>
+      <header className="mn-final-titulo"><h1>{titular(e, gano)}</h1><p>{nota(e, gano)}</p></header>
+      {llevabas.length > 0 && <ul className="mn-final-llevabas" aria-label="Lo que llevabas">{ver.map((x, i) => <li key={i}><Icono id={x.id} ancho={amplio ? 52 : 32} /></li>)}{ver.length < llevabas.length && <li>+{llevabas.length - ver.length}</li>}</ul>}
+      <div className="mn-final-botones">
+        <Boton id="otro" tipo="primario" principal icono="denuevo" onClick={() => a.otroAtraco()}>{diario ? 'Otro intento' : 'Otro atraco'}<Tecla t="Enter" control="A" /></Boton>
+        <Boton id="guarida" className="es-grande" icono={amplio ? 'inicio' : undefined} onClick={() => a.terminar()}>Volver al inicio</Boton>
       </div>
-    </div>
+    </Escenario>
   </div>;
 }

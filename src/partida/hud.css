@@ -1,5 +1,6 @@
 /* Pantalla de juego. Mismas medidas de diseño y colores que los menús (src/menus/menus.css). */
 .mn.pt{z-index:40;pointer-events:none;--sombra:rgba(29,16,38,.4);--orilla:0 -4px 0 var(--tinta),0 4px 0 var(--tinta),-4px 0 0 var(--tinta),4px 0 0 var(--tinta)}
+.mn.pt[data-acomodo=amplio]{--dedo:46px}
 .mn.pt[data-acomodo=compacto]{--orilla:0 -3px 0 var(--tinta),0 3px 0 var(--tinta),-3px 0 0 var(--tinta),3px 0 0 var(--tinta)}
 .pt button{pointer-events:auto;touch-action:none}
 .pt kbd{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:27px;height:27px;padding:0 7px 2px;background:var(--tinta);color:var(--crema);font:400 21px/1 var(--letra);box-shadow:0 0 0 2px var(--crema)}

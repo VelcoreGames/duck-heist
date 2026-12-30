@@ -92,13 +92,13 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     // ENTRADA
     // ------------------------------------------------------------------
     const refrescar=()=>force(n=>n+1);
-    const acciones=crearAcciones(engine,{refrescar,pantallaCompleta:()=>toggleFullscreen(engine,()=>{applySize();refrescar();})});
+    const acciones=crearAcciones(engine,{refrescar,pantallaCompleta:()=>toggleFullscreen(()=>{applySize();refrescar();},()=>acciones.avisar('Este navegador no dejó poner pantalla completa.',3200,'no'))});
     const mando=new Mando(engine,acciones,refrescar);
     const reloj:Reloj=new Set();
     // Lo que se toca en la pantalla de juego del celular.
     const toca:Toca=(que,n=0)=>{
       if(que==='opcion')selectEventOption(engine,n);
-      else if(que==='pantalla')toggleFullscreen(engine,()=>{applySize();refrescar();});
+      else if(que==='pantalla')acciones.pantallaCompleta();
       else padAction(que);
     };
     setJuego({e:engine,a:acciones,mando,cam,reloj,toca});
@@ -413,12 +413,11 @@ function selectWeaponDirect(engine: GameEngine, i: number) {
   }
 }
 
-function toggleFullscreen(engine: GameEngine, after: () => void) {
+/** El ajuste se guarda en fullscreenchange, cuando de verdad cambió. Si el navegador no deja, se avisa. */
+function toggleFullscreen(after: () => void, falla: () => void) {
   try {
     const el = document.documentElement;
-    if (!document.fullscreenElement) void el.requestFullscreen?.().then(after).catch(() => undefined);
-    else void document.exitFullscreen?.().then(after).catch(() => undefined);
-    engine.settings.fullscreen = !document.fullscreenElement;
-    saveSettings(engine);
-  } catch { /* no soportado */ }
+    const pide = document.fullscreenElement ? document.exitFullscreen() : el.requestFullscreen();
+    void pide.then(after).catch(falla);
+  } catch { falla(); }
 }

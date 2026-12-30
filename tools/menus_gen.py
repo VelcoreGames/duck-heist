@@ -8,7 +8,7 @@ que sobra por los lados, arriba y abajo es más pared, piso o ladrillo, para que
 más ancha o más alta nunca muestre un hueco.
 
 tools/menus_fuente/ trae las hojas de dibujos del propio juego que se usan aquí (objetos,
-guardias y adornos), sacadas del juego en marcha, y el letrero.
+guardias y adornos), sacadas del juego en marcha, el letrero y el corcho de la página.
 """
 import json,math,os,random
 from PIL import Image,ImageDraw
@@ -191,72 +191,6 @@ def ladrillo(d,x0,y0,x1,y1,b='#c25a3f',j='#8f3a29',l='#dd7a58',h=9,w=22):
             if x>=x0: d.line((x,y,x,min(y1,y+h-1)),fill=j)
             if x+3>=x0: d.line((x+3,y+1,min(x1,x+w-8),y+1),fill=l)
             if R.random()<.12: d.rectangle((max(x0,x+1),y+1,min(x1,x+w-1),y+h-2),fill=R.choice(['#b04f37','#cf6a4a']))
-def horno():
-    I=TINTA;im=Lienzo('#c25a3f');d=im;W,H=427+OX,240+OY;ladrillo(d,-OX,-OY,W,H)
-    # arco de cantera
-    d.rounded_rectangle((26,34,400,190),74,fill='#fbe6bf',outline=I);d.rectangle((26,120,400,166),fill='#fbe6bf');d.line((26,120,26,166),fill=I);d.line((400,120,400,166),fill=I)
-    for k in range(13):
-        a=math.pi+k*math.pi/12;cx=213+187*math.cos(a)*.97;cy=112+78*math.sin(a);d.line((cx,cy,213+168*math.cos(a),112+62*math.sin(a)),fill='#d9b27c')
-    d.rounded_rectangle((42,50,384,190),62,fill='#4a1512',outline=I);d.rectangle((42,120,384,166),fill='#4a1512')
-    # fuego al fondo con tramado
-    p=im.im.load()
-    pal=['#4a1512','#7c1f17','#b32d1a','#d9361f','#ff7a1f','#ffb03a','#ffd968']
-    for y in range(52,166):
-        for x in range(44,383):
-            if p[x+OX,y+OY]!=px('#4a1512'): continue
-            u=(x-213)/170;ond=6*math.sin(x*.11)+4*math.sin(x*.23+1)
-            v=(y+ond-62)/104*(1-.62*u*u)*7.4;v=v+BAYER[y%4][x%4]/16-.5
-            p[x+OX,y+OY]=px(pal[max(0,min(6,int(v)))])
-    # charolas
-    for k in range(4):
-        x=62+k*78;d.polygon([(x+4,150),(x+64,150),(x+70,162),(x-2,162)],fill='#4f3f52',outline=I);d.line((x+4,151,x+64,151),fill='#b9a9c4')
-    ladrillo(d,-OX,179,W,H)
-    # repisa
-    d.rectangle((-OX-2,166,W+2,178),fill='#fbe6bf',outline=I);d.line((-OX,167,W,167),fill='#fffaf0');d.rectangle((-OX,174,W,177),fill='#d9b27c')
-    luz(im,'#7a4a72',[(213,130,250,120,(.75,.42,.16),1)])
-    return im.im
-def pared(d,W,H,az,zoc):
-    I=TINTA
-    for _ in range(190):
-        x,y=R.randrange(-OX,W),R.randrange(-OY,az-8);d.rectangle((x,y,x+R.randrange(3,12),y+1),fill=R.choice(['#e28a9c','#cf6b82']))
-    d.rectangle((-OX,az-5,W,az-1),fill='#fbe6bf');d.line((-OX,az-6,W,az-6),fill=I);d.line((-OX,az,W,az),fill=I)
-    for ty in range(az+1,zoc,12):
-        for tx in range(-2-12*9,W,12):
-            d.rectangle((tx,ty,tx+10,ty+10),fill='#fff3d8');k=((tx//12)+(ty//12))%2;c='#1f8f98' if k else '#2f62b8'
-            d.polygon([(tx+5,ty+1),(tx+9,ty+5),(tx+5,ty+9),(tx+1,ty+5)],fill=c);d.rectangle((tx+4,ty+4,tx+6,ty+6),fill='#ffcf56' if k else '#fff3d8')
-    d.rectangle((-OX,zoc,W,zoc+3),fill='#8a4a34');d.line((-OX,zoc,W,zoc),fill=I)
-    for r,y in enumerate(range(zoc+4,H,13)):
-        for c,x in enumerate(range(-120,W,20)): d.rectangle((x,y,x+18,y+11),fill='#c9643f' if (r+c)%2 else '#e3a166')
-def armario():
-    """Solo el cuarto; el espejo y las repisas son piezas aparte para que se acomoden a la ventana."""
-    im=Lienzo('#d9778c');W,H=427+OX,240+OY;pared(im,W,H,150,198)
-    luz(im,'#7a5590',[(82,110,110,120,(.6,.55,.4),1),(290,110,190,130,(.55,.45,.25),1)]);return im.im
-def espejo():
-    W,H=117,188;im=Image.new('RGBA',(W,H),(0,0,0,0));d=ImageDraw.Draw(im);I=TINTA
-    d.rounded_rectangle((0,0,116,187),30,fill='#c98a2e',outline=I);d.rounded_rectangle((4,4,112,183),27,fill='#ffcf56',outline=I);d.rounded_rectangle((9,9,107,178),23,fill='#a9cfdf',outline=I)
-    for y in range(10,178):
-        for x in range(10,107):
-            if im.getpixel((x,y))[:3]==px('#a9cfdf') and y*.9+x*.2-60>BAYER[y%4][x%4]*7: im.putpixel((x,y),px('#8fb4cf')+(255,))
-    for k in range(4): d.line((20+k*3,46+k*10,50+k*3,16+k*10),fill='#dff4f8')
-    d.ellipse((28,148,88,163),fill='#7596b4');return im
-def corcho():
-    im=Image.new('RGB',(128,128),'#d99c5c');d=ImageDraw.Draw(im)
-    for _ in range(300): d.point((R.randrange(128),R.randrange(128)),fill=R.choice(['#c98a4a','#c98a4a','#e8b377']))
-    return im
-def bocina():
-    im=Image.new('RGBA',(82,82),(0,0,0,0));d=ImageDraw.Draw(im);I=TINTA;c=41
-    for q,k in((40,I),(38,'#fbe6bf'),(33,I),(31,'#5a2b2b')): d.ellipse((c-q,c-q,c+q,c+q),fill=k)
-    for a in range(-27,28,6):
-        for b in range(-27,28,6):
-            if a*a+b*b<760: d.rectangle((c+a,c+b,c+a+2,c+b+2),fill='#2a1212')
-    d.ellipse((c-8,c-8,c+8,c+8),fill='#8a4a34',outline=I);return im
-def tabla():
-    """Tabla de madera de la que cuelga el letrero de la guarida."""
-    im=Image.new('RGBA',(208,41),(0,0,0,0));d=ImageDraw.Draw(im);I=TINTA
-    for q in(18,190): d.line((q,0,q,8),fill=I);d.line((q+1,0,q+1,8),fill='#c98a2e')
-    d.rectangle((0,8,207,40),fill=I);d.rectangle((1,9,206,39),fill='#6b3527');d.line((1,9,206,9),fill='#a65d3e');d.line((1,24,206,24),fill='#552820')
-    for q in(4,202): d.rectangle((q,12,q+1,13),fill='#ffcf56');d.rectangle((q,35,q+1,36),fill='#ffcf56')
-    return im
 def dibujito(filas,pal):
     im=Image.new('RGBA',(len(filas[0]),len(filas)),(0,0,0,0))
     for y,f in enumerate(filas):
@@ -264,17 +198,15 @@ def dibujito(filas,pal):
             if c in pal: im.putpixel((x,y),px(pal[c])+(255,))
     return im
 SIRENA=['...kkkk...','..krrrrk..','.krwrrrrk.','.krwrrrdk.','.krrrrrdk.','kkkkkkkkkk','kggggggggk','kkkkkkkkkk']
-CANDADO=['...kkkk...','..kggggk..','..kgkkgk..','..kgkkgk..','kkkkkkkkkk','kooooooook','koookkoook','koookkoook','kooooooook','kkkkkkkkkk']
 CHINCHE=['.kkkk.','krwrrk','krrrrk','krrddk','.kddk.','..kk..']
 def guarda(im,n,colores=192):
     if im.mode=='RGB': im=im.quantize(colores,dither=0)
     r=os.path.join(SALE,n+'.png');im.save(r,optimize=True);print(f'{n:14s} {im.size[0]}x{im.size[1]}  {os.path.getsize(r)/1024:.1f} KB');return os.path.getsize(r)
 if __name__=='__main__':
     os.makedirs(SALE,exist_ok=True)
-    total=sum([guarda(guarida(),'guarida'),guarda(horno(),'horno'),guarda(armario(),'armario'),guarda(espejo(),'espejo'),guarda(corcho(),'corcho',8),guarda(bocina(),'bocina'),guarda(tabla(),'tabla'),
+    total=sum([guarda(guarida(),'guarida'),guarda(Image.open(os.path.join(FUENTE,'corcho.png')).convert('RGB'),'corcho',8),  # lo usa la página
       guarda(Image.open(os.path.join(FUENTE,'logo.png')).convert('RGBA'),'logo'),
       guarda(dibujito(SIRENA,{'k':'#1c1230','r':'#ff3b48','w':'#ffe3e3','d':'#c01f35','g':'#ffcf56'}),'sirena'),
       guarda(dibujito(SIRENA,{'k':'#1c1230','r':'#4a4f80','w':'#6d74ad','d':'#3a3f6c','g':'#6d74ad'}),'sirena-apagada'),
-      guarda(dibujito(CANDADO,{'k':'#3a1d1a','g':'#8d7f95','o':'#d98a1e'}),'candado'),
       guarda(dibujito(CHINCHE,{'k':'#3a1d1a','r':'#e0384f','w':'#ffd0d0','d':'#a3203a'}),'chinche')])
     print(f'total {total/1024:.1f} KB');assert total<300*1024

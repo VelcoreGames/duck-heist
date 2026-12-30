@@ -1,67 +1,91 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { compa, escogido } from '../../banda/banda';
+import { useCuenta } from '../../cloud/cuenta';
+import { nivelAudio, playQuack } from '../../game/audio';
 import { GameState } from '../../game/constants';
 import { CONTROL_ROWS } from '../../game/controls';
 import { GAME_VERSION_LABEL } from '../../game/version';
-import { useCuenta } from '../../cloud/cuenta';
-import type { VistaAjustes } from '../acciones';
-import { useMenus } from '../contexto';
-import { Arte } from '../dibujos';
-import { Boton, Cabeza, Interruptor, Pasos, Pestanas } from '../piezas';
-import { nombre, tecla } from '../nombres';
 import { DIRECCION, plataforma, yaInstalada } from '../../movil/instalar';
+import type { Ajuste, VistaAjustes } from '../acciones';
+import { useMenus } from '../contexto';
+import { Pollito } from '../dibujos';
+import { Escenario, Foro, Telon } from '../escenario';
+import { pintaBocina, pintaPrueba } from '../escenas/prueba';
+import { pintaTelon } from '../escenas/telon';
+import type { NombreIcono } from '../iconos';
+import { Boton, Interruptor, Pantalla, Pasos, Pestanas } from '../piezas';
+import { nombre, tecla } from '../nombres';
+import { ACCION, Teclado } from '../Teclado';
 
 const GRUPOS = [['MOVIMIENTO', 'Moverte'], ['DISPARO', 'Disparar'], ['ACCIONES', 'Acciones']] as const;
-const ACCION: Record<string, string> = {
+const CORTA: Record<string, string> = {
   moveUp: 'Arriba', moveDown: 'Abajo', moveLeft: 'Izquierda', moveRight: 'Derecha', shootUp: 'Arriba', shootDown: 'Abajo', shootLeft: 'Izquierda', shootRight: 'Derecha',
-  interact: 'Usar', dash: 'Esquivar', active: 'Tu objeto', map: 'Mapa', pause: 'Pausa', recycle: 'Reciclar (sin fin)', weapon1: 'Arma 1', weapon2: 'Arma 2',
+  interact: 'Usar', dash: 'Esquivar', active: 'Tu objeto', map: 'Mapa', pause: 'Pausa', recycle: 'Reciclar', weapon1: 'Arma 1', weapon2: 'Arma 2',
 };
+/** El mismo filtro que lleva la sala en la partida. */
+const filtro = (brillo: number, contraste: boolean) => `brightness(${brillo}) contrast(${contraste ? 1.08 : 1})`;
 
 function Fila({ nombre: n, nota, children }: { nombre: string; nota?: string; children: ReactNode }) {
-  return <div className="mn-papel mn-ajuste"><span><b>{n}</b>{nota && <small>{nota}</small>}</span>{children}</div>;
+  return <div className="mn-fila mn-ajuste"><span><b>{n}</b>{nota && <small>{nota}</small>}</span>{children}</div>;
+}
+/** Lo que haces con una tecla, dicho en cuanto la presionas. */
+function Oye() {
+  const { e } = useMenus(), [k, setK] = useState('');
+  useEffect(() => { const va = (ev: KeyboardEvent) => setK(ev.key.toLowerCase()); window.addEventListener('keydown', va, true); return () => window.removeEventListener('keydown', va, true); }, []);
+  const que = (Object.keys(ACCION) as (keyof typeof ACCION)[]).find(a => e.bindings[a] === k);
+  return <div className="mn-letrero" role="status"><b>{e.controlCapture ? 'Presiona la tecla nueva' : k ? tecla(k) : 'Pruébalas aquí'}</b>
+    <p>{e.controlCapture ? `Para ${ACCION[CONTROL_ROWS[e.controlIndex].id].toLowerCase()}. Esc cancela.` : k ? que ? `${ACCION[que]}.` : 'No la usas en la partida.' : 'Presiona una tecla y te digo qué hace.'}</p></div>;
 }
 
+/** Ajustes: a un lado lo que mueves, al otro cómo se oye y cómo se ve con lo que acabas de mover. */
 export default function Ajustes() {
-  const { e, a, movil, amplio } = useMenus(), s = e.settings, cuenta = useCuenta();
+  const { e, a, movil, amplio } = useMenus(), s = e.settings, cuenta = useCuenta(), pausa = a.desdePausa(), quien = compa(escogido(e)), aspecto = quien.id === 'pollito' ? e.equippedSkin : quien.id;
   const vista: VistaAjustes = e.state === GameState.CONTROLS ? 'controles' : a.vista.ajustes === 'controles' ? 'sonido' : a.vista.ajustes;
-  const lista: { id: VistaAjustes; nombre: string }[] = [{ id: 'sonido', nombre: 'Sonido' }, { id: 'pantalla', nombre: 'Pantalla' }, { id: 'comodidad', nombre: 'Comodidad' },
-    ...(movil ? [] : [{ id: 'controles' as const, nombre: 'Controles' }]), ...(cuenta && !a.desdePausa() ? [{ id: 'cuenta' as const, nombre: 'Cuenta' }] : [])];
-  const volumen = (clave: 'master' | 'music' | 'sfx', n: string) => { const v = Math.round(s[clave] * 10);
-    return <Fila nombre={n}><Pasos id={clave} nombre={n} n={v} de={10} texto={`${v * 10}%`} alCambiar={d => a.ajustar(clave, d)} /></Fila>; };
-  let dentro: ReactNode;
-  if (vista === 'sonido') dentro = <>
-    <Fila nombre="Sonido del juego"><Interruptor id="muted" nombre="Sonido del juego" on={!s.muted} alCambiar={() => a.ajustar('muted', 1)} principal /></Fila>
-    {volumen('master', 'Volumen general')}{volumen('music', 'Música')}{volumen('sfx', 'Efectos')}</>;
-  else if (vista === 'pantalla') { const b = Math.round((s.brightness - .6) * 10), t = Math.round(s.shake * 2); dentro = <>
-    {movil && plataforma !== 'otra' && !yaInstalada && !a.desdePausa() && <Fila nombre="Instalar en mi celular" nota="Queda con su icono, como cualquier app."><Boton id="instalar" onClick={() => location.assign(`${DIRECCION}?instalar`)}>Instalar</Boton></Fila>}
-    {document.fullscreenEnabled && !yaInstalada && <Fila nombre="Pantalla completa" nota={movil ? undefined : 'También con la tecla F.'}><Interruptor id="fullscreen" nombre="Pantalla completa" on={!!document.fullscreenElement} alCambiar={() => a.ajustar('fullscreen', 1)} /></Fila>}
-    <Fila nombre="Brillo"><Pasos id="brightness" nombre="Brillo" n={b} de={8} texto={`${Math.round(s.brightness * 100)}%`} alCambiar={d => a.ajustar('brightness', d)} /></Fila>
-    <Fila nombre="Temblor de cámara"><Pasos id="shake" nombre="Temblor de cámara" n={t} de={4} texto={`${t} de 4`} alCambiar={d => a.ajustar('shake', d)} /></Fila>
-    <Fila nombre="Números de daño"><Interruptor id="damageNumbers" nombre="Números de daño" on={s.damageNumbers} alCambiar={() => a.ajustar('damageNumbers', 1)} /></Fila></>;
-  } else if (vista === 'comodidad') dentro = <>
-    <Fila nombre="Menos movimiento" nota="Quita las animaciones de adorno."><Interruptor id="reduceMotion" nombre="Menos movimiento" on={s.reduceMotion} alCambiar={() => a.ajustar('reduceMotion', 1)} /></Fila>
-    <Fila nombre="Más contraste" nota="Todo se lee más marcado."><Interruptor id="highContrast" nombre="Más contraste" on={s.highContrast} alCambiar={() => a.ajustar('highContrast', 1)} /></Fila>
-    <Fila nombre="Poner todo lo cómodo" nota="Las dos de arriba, sin temblor y con más brillo."><Boton id="accessPreset" onClick={() => { a.ajustar('accessPreset', 1); a.avisar('Listo. Puedes cambiar cada cosa cuando quieras.'); }}>Ponerlo</Boton></Fila></>;
-  else if (vista === 'controles') dentro = <div className="mn-teclado">
-    {GRUPOS.map(([g, titulo]) => <section key={g} className={`mn-papel es-${g.toLowerCase()}`}><h2>{titulo}</h2>
-      <ul>{CONTROL_ROWS.map((f, i) => f.group !== g ? null : <li key={f.id}><span>{ACCION[f.id]}</span>
-        <button type="button" data-id={'tecla-' + f.id} className="mn-cambia-tecla" data-esperando={(e.controlCapture && e.controlIndex === i) || undefined}
-          aria-label={`${nombre(f.label)}: ${tecla(e.bindings[f.id])}. Cambiar`} onClick={() => e.controlCapture && e.controlIndex === i ? a.cancelarCaptura() : a.capturar(i)}>
-          {e.controlCapture && e.controlIndex === i ? 'Presiona…' : tecla(e.bindings[f.id])}</button></li>)}</ul></section>)}
-    <footer><p role="status">{e.controlCapture ? 'Presiona la tecla nueva. Esc cancela.' : 'Elige una para cambiarla. El ratón siempre sirve para apuntar, disparar y esquivar.'}</p>
-      <Boton id="de-siempre" onClick={() => a.pedirControlesDeSiempre()}>Volver a los de siempre</Boton></footer>
-  </div>;
-  else if (cuenta) dentro = <>
-    <Fila nombre={cuenta.nombre} nota={cuenta.estado === 'cuenta' ? cuenta.correo : cuenta.estado === 'invitado' ? 'Lo que ganas se queda en este equipo.' : 'Sin conexión: lo que ganas se queda en este equipo.'}>
-      {cuenta.estado !== 'invitado' ? <Boton id="sincronizar" apagado={cuenta.ocupado} onClick={cuenta.sincronizar}>{cuenta.ocupado ? 'Guardando…' : 'Guardar ahora'}</Boton> : null}</Fila>
-    <p className="mn-papel mn-nube" role="status">{cuenta.mensaje || (cuenta.estado === 'cuenta' ? 'Tu partida está guardada en la nube.' : 'Con una cuenta sigues tu partida en cualquier equipo.')}</p>
-    <div className="mn-cuenta-botones">{cuenta.estado !== 'invitado' ? <Boton id="salir" tipo="peligro" apagado={cuenta.ocupado || cuenta.estado === 'sin-conexion'} onClick={cuenta.cerrarSesion}>Cerrar sesión</Boton>
-      : <><Boton id="crear" className="es-oro" principal onClick={cuenta.crearCuenta}>Crear cuenta</Boton><Boton id="entrar" onClick={cuenta.entrar}>Ya tengo cuenta</Boton></>}
-      <span>Duck Heist {GAME_VERSION_LABEL}</span></div></>;
-  return <div className={`mn-capa mn-radio${vista === 'controles' ? ' es-controles' : ''}`} data-capa tabIndex={-1}><div className="mn-marco">
-    <Cabeza titulo="Ajustes" medio={<Pestanas nombre="Ajustes" lista={lista} activa={vista} alCambiar={v => a.verAjustes(v)} />} />
-    <div className="mn-radio-dentro">
-      {vista !== 'controles' && <Arte de="bocina" ancho={82 * (amplio ? 3 : 2)} alto={82 * (amplio ? 3 : 2)} className="mn-bocina" />}
-      <div className="mn-ajustes mn-desliza" data-desliza>{dentro}</div>
-    </div>
-  </div></div>;
+  const lista: { id: VistaAjustes; nombre: string; icono: NombreIcono }[] = [{ id: 'sonido', nombre: 'Sonido', icono: 'sonido' }, { id: 'pantalla', nombre: 'Pantalla', icono: 'pantalla' }, { id: 'comodidad', nombre: 'Comodidad', icono: 'comodidad' },
+    ...(movil ? [] : [{ id: 'controles' as const, nombre: 'Controles', icono: 'controles' as const }]), ...(cuenta && !pausa ? [{ id: 'cuenta' as const, nombre: 'Cuenta', icono: 'cuenta' as const }] : [])];
+  const pasos = (clave: 'master' | 'music' | 'sfx' | 'shake' | 'brightness', n: string, v: number, de: number, texto: string) =>
+    <Fila nombre={n}><Pasos id={clave} nombre={n} n={v} de={de} texto={texto} alCambiar={d => a.ajustar(clave, d)} alFijar={k => a.fijar(clave, k)} /></Fila>;
+  const volumen = (clave: 'master' | 'music' | 'sfx', n: string) => { const v = Math.round(s[clave] * 10); return pasos(clave, n, v, 10, `${v * 10}%`); };
+  const si = (clave: Ajuste, n: string, on: boolean, nota?: string, principal = false) => <Fila nombre={n} nota={nota}><Interruptor id={clave} nombre={n} on={on} alCambiar={() => a.ajustar(clave, 1)} principal={principal} /></Fila>;
+  let dentro: ReactNode, escenario: ReactNode;
+  if (vista === 'sonido') {
+    dentro = <>{si('muted', 'Sonido', !s.muted, undefined, true)}{volumen('master', 'Volumen general')}{volumen('music', 'Música')}{volumen('sfx', 'Efectos')}</>;
+    escenario = <Escenario fondo={<Telon siempre clave={`${s.muted}`} pinta={(c, w, h, t) => { const y = Math.round(h * .6); pintaTelon(c, w, h, t, 'ajustes', w / 2 + 4, y); pintaBocina(c, Math.round(w / 2 + 4), y + 6, nivelAudio('music'), nivelAudio('sfx'), s.muted); }} />}>
+      <div className="mn-letrero"><b>{s.muted ? 'Está callado' : s.master === 0 ? 'Volumen en cero' : 'Así suena'}</b><p>{s.muted ? 'Prende el sonido para oír el juego.' : 'La barra dorada es la música y la verde, los efectos.'}</p></div>
+      <Boton id="probar" icono="sonido" className="es-grande" apagado={s.muted || !s.master || !s.sfx} porque="Sube el volumen general y los efectos para oírlo." onClick={() => playQuack(1)}>Probar un cuac</Boton></Escenario>;
+  } else if (vista === 'pantalla' || vista === 'comodidad') {
+    const b = Math.round((s.brightness - .6) * 10), t4 = Math.round(s.shake * 2);
+    dentro = vista === 'pantalla' ? <>
+      {movil && plataforma !== 'otra' && !yaInstalada && !pausa && <Fila nombre="Instalar en mi celular"><Boton id="instalar" icono="instalar" onClick={() => location.assign(`${DIRECCION}?instalar`)}>Instalar</Boton></Fila>}
+      {document.fullscreenEnabled && !yaInstalada && si('fullscreen', 'Pantalla completa', !!document.fullscreenElement, movil ? undefined : 'También con la tecla F.')}
+      {pasos('brightness', 'Brillo', b, 8, `${Math.round(s.brightness * 100)}%`)}{pasos('shake', 'Temblor de cámara', t4, 4, `${t4} de 4`)}{si('damageNumbers', 'Números de daño', s.damageNumbers)}</>
+      : <>{si('reduceMotion', 'Menos movimiento', s.reduceMotion, 'Quita las animaciones de adorno.', true)}{si('highContrast', 'Más contraste', s.highContrast, 'Todo se lee más marcado.')}
+        <Fila nombre="Poner todo lo cómodo" nota="Las dos de arriba, sin temblor y con más brillo."><Boton id="accessPreset" onClick={() => { a.ajustar('accessPreset', 1); a.avisar('Listo: menos movimiento, más contraste, sin temblor y más brillo.'); }}>Ponerlo</Boton></Fila></>;
+    const dice: Partial<Record<Ajuste, string>> = { brightness: `Brillo al ${Math.round(s.brightness * 100)}%.`, shake: t4 ? `La cámara tiembla ${t4} de 4 con cada explosión.` : 'La cámara ya no tiembla.', damageNumbers: s.damageNumbers ? 'Cada golpe dice cuánto quitó.' : 'Los golpes ya no dicen cuánto quitan.',
+      reduceMotion: s.reduceMotion ? 'Los adornos se quedan quietos.' : 'Todo se mueve como siempre.', highContrast: s.highContrast ? 'Fondos más oscuros y orillas marcadas.' : 'Los colores de siempre.', accessPreset: 'Quedó lo más cómodo.' };
+    const de = a.ultimoAjuste.clave, suyo = vista === 'pantalla' ? ['brightness', 'shake', 'damageNumbers'] : ['reduceMotion', 'highContrast', 'accessPreset'];
+    escenario = <Escenario fondo={<Telon siempre clave={`${s.shake}|${s.damageNumbers}|${s.reduceMotion}`} style={{ filter: filtro(s.brightness, s.highContrast) }} pinta={(c, w, h, t) => pintaPrueba(c, w, h, t, s, aspecto)} />}>
+      <div className="mn-letrero" role="status"><b>Así se ve tu partida</b><p>{(de && suyo.includes(de) && dice[de]) || 'Mueve algo y mira cómo cambia.'}</p></div></Escenario>;
+  } else if (vista === 'controles') {
+    dentro = <div className="mn-teclas-tuyas">{GRUPOS.map(([g, titulo]) => <section key={g} className={`es-${g.toLowerCase()}`}><h2>{titulo}</h2>
+      <ul>{CONTROL_ROWS.map((f, i) => { const espera = e.controlCapture && e.controlIndex === i; return f.group !== g ? null : <li key={f.id}><button type="button" data-id={'tecla-' + f.id} className="mn-fila mn-cambia-tecla" data-esperando={espera || undefined}
+        aria-label={`${nombre(f.label)}: ${tecla(e.bindings[f.id])}. Cambiar`} onClick={() => espera ? a.cancelarCaptura() : a.capturar(i)}><span>{CORTA[f.id]}</span><kbd className="mn-tecla">{espera ? 'Presiona…' : tecla(e.bindings[f.id])}</kbd></button></li>; })}</ul></section>)}</div>;
+    escenario = <Escenario fondo={<Telon clave="teclas" pinta={(c, w, h, t) => pintaTelon(c, w, h, t, 'ajustes', w / 2 + 4, Math.round(h * .74))} />}>
+      <Teclado marca={e.controlCapture ? [e.bindings[CONTROL_ROWS[e.controlIndex].id]] : []} /><Oye />
+      <Boton id="de-siempre" icono="denuevo" onClick={() => a.pedirControlesDeSiempre()}>Volver a los de siempre</Boton></Escenario>;
+  } else if (cuenta) {
+    const invitado = cuenta.estado === 'invitado', nube = cuenta.estado === 'cuenta';
+    dentro = <>
+      <Fila nombre={cuenta.nombre} nota={nube ? cuenta.correo : invitado ? 'Juegas sin cuenta.' : 'Sin conexión por ahora.'}>{!invitado && <Boton id="sincronizar" apagado={cuenta.ocupado} onClick={cuenta.sincronizar}>{cuenta.ocupado ? 'Guardando…' : 'Guardar ahora'}</Boton>}</Fila>
+      <p className="mn-nube" role="status">{cuenta.mensaje || (nube ? 'Tu partida está guardada en la nube.' : invitado ? 'Con una cuenta sigues tu partida en cualquier equipo.' : 'Lo que ganas se queda en este equipo.')}</p>
+      <div className="mn-cuenta-botones">{!invitado ? <Boton id="salir" tipo="peligro" icono="salir" apagado={cuenta.ocupado || cuenta.estado === 'sin-conexion'} porque="Espera un momento y vuelve a intentar." onClick={cuenta.cerrarSesion}>Cerrar sesión</Boton>
+        : <><Boton id="crear" tipo="oro" principal onClick={cuenta.crearCuenta}>Crear cuenta</Boton><Boton id="entrar" onClick={cuenta.entrar}>Ya tengo cuenta</Boton></>}</div>
+      <p className="mn-version">Duck Heist {GAME_VERSION_LABEL}</p></>;
+    escenario = <Escenario fondo={<Foro tono="ajustes" color="#9df07a"><Pollito aspecto={aspecto} ancho={amplio ? 240 : 132} vida style={{ marginBottom: amplio ? -20 : -11 }} /></Foro>}>
+      <div className="mn-letrero"><b>{cuenta.nombre}</b><p>{nube ? 'Tu avance va contigo a cualquier equipo.' : 'Tu avance vive en este equipo.'}</p></div></Escenario>;
+  }
+  return <Pantalla clase="ajustes" acento="#9df07a" riel={pausa ? undefined : 'ajustes'} titulo="Ajustes" escenario={escenario}>
+    <Pestanas nombre="Ajustes" lista={lista} activa={vista} alCambiar={v => a.verAjustes(v)} />
+    <div className="mn-lista-ajustes mn-desliza" data-desliza key={vista}>{dentro}</div>
+  </Pantalla>;
 }

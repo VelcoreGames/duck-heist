@@ -1,39 +1,53 @@
+import { useState } from 'react';
+import { compa, escogido } from '../../banda/banda';
 import { useMenus } from '../contexto';
-import { Icono } from '../dibujos';
-import { Cabeza, Pestanas } from '../piezas';
+import { Escenario, Telon } from '../escenario';
+import { pintaPaso } from '../escenas/golpe';
+import { pintaCelular, pintaControl } from '../escenas/mandos';
+import { pintaTelon } from '../escenas/telon';
+import { Pantalla, Pestanas } from '../piezas';
 import { tecla } from '../nombres';
+import { Teclado } from '../Teclado';
 
-const RECETA: [string, string, string][] = [
-  ['quack_blaster', 'Limpia la sala', 'Las puertas se abren cuando cae el último guardia.'],
-  ['crumb_bag', 'Júntate buen equipo', 'Armas y objetos salen en cofres, tiendas y salas especiales.'],
-  ['blessed_bread', 'Cúrate con pan', 'La comida te regresa corazones.'],
-  ['broken_alarm', 'Cuida las sirenas', 'Cada una trae más guardias y más migajas.'],
-  ['vault_map', 'Gánale al jefe', 'Cuida las escaleras de cada piso.'],
-  ['el_pan_dorado', 'Baja al siguiente piso', 'Son seis. En el último está el Pan Dorado: levántalo y corre a la calle.'],
+const PASOS: [string, string][] = [
+  ['Limpia la sala', 'Las puertas se abren cuando cae el último guardia.'],
+  ['Júntate buen equipo', 'Armas y objetos salen en cofres, tiendas y salas especiales.'],
+  ['Cúrate con pan', 'La comida te regresa corazones.'],
+  ['Cuida las sirenas', 'Cada una trae más guardias y más migajas.'],
+  ['Gánale al jefe', 'Cuida las escaleras de cada piso.'],
+  ['Llévate el Pan Dorado', 'Son seis pisos. En el último está el pan: levántalo y corre a la calle.'],
 ];
 const DEDOS: [string, string][] = [
-  ['Moverte', 'Desliza el pulgar izquierdo.'], ['Disparar', 'Mantén el botón rosa: apunta solo. Arrástralo para apuntar tú.'], ['Esquivar', 'Pasa entre las balas. Tarda un poco en recargar.'],
-  ['Usar', 'Aparece junto a cofres, puertas y tiendas.'], ['Cuac', 'Tu objeto. Úsalo cuando muestre “!”.'], ['Arma', 'Cambia entre tus dos armas.'], ['Mapa y pausa', 'Tócalos en las esquinas de arriba.'],
+  ['Moverte', 'Desliza el pulgar izquierdo.'], ['Disparar', 'Mantén el botón rojo: apunta solo. Arrástralo para apuntar tú.'], ['Esquivar', 'Pasa entre las balas. Tarda un poco en recargar.'],
+  ['Usar', 'Aparece junto a cofres, puertas y tiendas.'], ['Tu objeto', 'Úsalo cuando se ponga dorado.'], ['Arma', 'Cambia entre tus dos armas.'], ['Mapa y pausa', 'Tócalos en las esquinas de arriba.'],
 ];
 const CONTROL: [string, string[]][] = [
   ['Moverte', ['Palanca izquierda']], ['Apuntar', ['Palanca derecha']], ['Disparar', ['RT']], ['Esquivar', ['B']], ['Usar, abrir y comprar', ['A']], ['Tu objeto', ['Y']], ['Cambiar de arma', ['LB', 'RB']], ['Mapa', ['View']], ['Pausa', ['Start']],
 ];
 
+/** Cómo jugar: los seis pasos actuados y los controles señalados en tu teclado, tu control o tu celular. */
 export default function Como() {
-  const { e, a, entrada, amplio } = useMenus(), b = e.bindings, t = (...k: string[]) => k.map(tecla);
+  const { e, a, mando, entrada, amplio } = useMenus(), [paso, setPaso] = useState(0), [boton, setBoton] = useState(0), b = e.bindings;
+  const c = compa(escogido(e)), aspecto = c.id === 'pollito' ? e.equippedSkin : c.id, receta = a.vista.como === 'receta';
   const flechas = [b.shootUp, b.shootLeft, b.shootDown, b.shootRight].join() === 'arrowup,arrowleft,arrowdown,arrowright';
-  const teclado: [string, string[]][] = [
-    ['Moverte', t(b.moveUp, b.moveLeft, b.moveDown, b.moveRight)], ['Disparar', ['Clic', ...(flechas ? ['Flechas'] : t(b.shootUp, b.shootLeft, b.shootDown, b.shootRight))]], ['Esquivar', ['Clic derecho', tecla(b.dash)]],
-    ['Usar, abrir y comprar', t(b.interact)], ['Tu objeto', t(b.active)], ['Cambiar de arma', ['Rueda', ...t(b.weapon1, b.weapon2)]], ['Mapa', t(b.map)], ['Pausa', t(b.pause)], ['Reciclar (sin fin)', t(b.recycle)],
+  const teclado: [string, string[], string[]?][] = [
+    ['Moverte', [b.moveUp, b.moveLeft, b.moveDown, b.moveRight]], ['Disparar', [b.shootUp, b.shootLeft, b.shootDown, b.shootRight], ['Clic', ...(flechas ? ['Flechas'] : [b.shootUp, b.shootLeft, b.shootDown, b.shootRight].map(tecla))]],
+    ['Esquivar', [b.dash], ['Clic derecho', tecla(b.dash)]], ['Usar, abrir y comprar', [b.interact]], ['Tu objeto', [b.active]], ['Cambiar de arma', [b.weapon1, b.weapon2], ['Rueda', tecla(b.weapon1), tecla(b.weapon2)]], ['Mapa', [b.map]], ['Pausa', [b.pause]], ['Reciclar (sin fin)', [b.recycle]],
   ];
-  const controles = <section aria-label="Controles"><h2>Tus controles</h2>
-    {entrada === 'dedos' ? <dl className="mn-dedos">{DEDOS.map(([n, d]) => <div key={n}><dt>{n}</dt><dd>{d}</dd></div>)}</dl>
-      : <dl className="mn-teclas">{(entrada === 'control' ? CONTROL : teclado).map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k.map(x => <kbd key={x} className="mn-tecla">{x}</kbd>)}</dd></div>)}</dl>}
-  </section>;
-  const receta = <section aria-label="Receta"><h2>Receta para un atraco</h2>
-    <ol>{RECETA.map(([id, n, d], i) => <li key={id}><Icono id={id} ancho={amplio ? 60 : 46} /><span><b>{i + 1}. {n}</b><small>{d}</small></span></li>)}</ol></section>;
-  return <div className="mn-capa mn-madera mn-como" data-capa tabIndex={-1}><div className="mn-marco">
-    <Cabeza titulo="Cómo jugar" medio={amplio ? undefined : <Pestanas nombre="Cómo jugar" activa={a.vista.como} lista={[{ id: 'controles', nombre: 'Controles' }, { id: 'receta', nombre: 'Receta' }]} alCambiar={v => a.verComo(v)} />} />
-    <div className="mn-papel mn-recetario">{amplio ? <>{controles}{receta}</> : a.vista.como === 'receta' ? receta : controles}</div>
-  </div></div>;
+  const elige = (i: number, pon: (n: number) => void) => ({ onFocus: () => { if (mando.teclas) pon(i); }, onClick: () => pon(i) });
+  const cuantos = entrada === 'dedos' ? DEDOS.length : teclado.length, cual = Math.min(boton, cuantos - 1), nombreDe = entrada === 'dedos' ? DEDOS[cual][0] : entrada === 'control' ? CONTROL[cual][0] : teclado[cual][0];
+  return <Pantalla clase="como" acento="#ff8ab0" titulo="Cómo jugar" riel={undefined}
+    escenario={receta ? <Escenario fondo={<Telon clave={`paso${paso}`} siempre pinta={(q, w, h, t) => pintaPaso(q, w, h, t, paso, aspecto)} />}>
+      <div className="mn-letrero" key={paso}><small>Paso {paso + 1} de {PASOS.length}</small><b>{PASOS[paso][0]}</b>{!amplio && <p>{PASOS[paso][1]}</p>}</div></Escenario>
+      : <Escenario fondo={<Telon siempre={entrada !== 'teclado'} clave={`${entrada}${cual}`} pinta={(q, w, h, t) => { pintaTelon(q, w, h, t, 'como', w / 2 + 4, Math.round(h * .74)); if (entrada === 'dedos') pintaCelular(q, w, h, t, cual, aspecto, w / 2 + 5); else if (entrada === 'control') pintaControl(q, w, h, t, cual, w / 2 + 5); }} />}>
+        {entrada === 'teclado' && <Teclado marca={teclado[cual][1]} />}
+        <div className="mn-letrero" key={cual}><b>{nombreDe}</b>{entrada === 'dedos' ? <p>{DEDOS[cual][1]}</p> : entrada === 'teclado' && <p>Presiona una tecla y mira cómo se prende.</p>}</div></Escenario>}>
+    <Pestanas nombre="Cómo jugar" activa={a.vista.como} lista={[{ id: 'receta', nombre: 'El atraco', icono: 'banda' }, { id: 'controles', nombre: 'Tus controles', icono: 'controles' }]} alCambiar={v => a.verComo(v)} />
+    {receta ? <div className="mn-lista" role="group" aria-label="Los pasos de un atraco">{PASOS.map(([n, d], i) => <button key={n} type="button" data-id={`paso-${i}`} data-principal={i === paso ? '' : undefined} aria-pressed={i === paso} className="mn-fila mn-paso-fila" {...elige(i, setPaso)}>
+      <strong>{i + 1}</strong><span><b>{n}</b>{amplio && <small>{d}</small>}</span></button>)}</div>
+      : <div className="mn-lista mn-lista-controles" role="group" aria-label="Controles">{entrada === 'dedos'
+        ? DEDOS.map(([n], i) => <button key={n} type="button" data-id={`control-${i}`} data-principal={i === cual ? '' : undefined} aria-pressed={i === cual} className="mn-fila" {...elige(i, setBoton)}><b>{n}</b></button>)
+        : (entrada === 'control' ? CONTROL.map(([n, k]) => [n, k] as const) : teclado.map(([n, k, dice]) => [n, dice ?? k.map(tecla)] as const)).map(([n, k], i) => <button key={n} type="button" data-id={`control-${i}`} data-principal={i === cual ? '' : undefined} aria-pressed={i === cual} className="mn-fila" {...elige(i, setBoton)}>
+          <b>{n}</b><i className="mn-sus-teclas">{k.map(x => <kbd key={x} className="mn-tecla">{x}</kbd>)}</i></button>)}</div>}
+  </Pantalla>;
 }

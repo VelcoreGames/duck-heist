@@ -4,11 +4,16 @@ import { conSirenas, NIVELES, sirenas } from '../../atraco/alerta';
 import { ACTIVE_ITEMS, ITEMS } from '../../game/data';
 import { FLOOR_NAMES_ES } from '../../game/i18n';
 import type { GameEngine } from '../../game/types';
+import { aspectoDe } from '../../banda/banda';
+import { playUiMove } from '../../game/audio';
 import { useMenus } from '../contexto';
 import { Icono } from '../dibujos';
+import { Escenario, Foro, Telon } from '../escenario';
+import { pintaCerco } from '../escenas/banco';
 import { cuenta, frase, nombre, numero, tecla, tiempo } from '../nombres';
-import { Cabeza, Dato, Tecla } from '../piezas';
+import { Pantalla, Pestanas, Tecla } from '../piezas';
 import { DIFICULTAD_DE } from '../textos';
+import { Banco } from './Plan';
 
 /** "Piso 3 · Almacén de pan" o "Ronda 12". */
 export const dondeVas = (e: GameEngine) => e.gameMode === 'endless' ? `Ronda ${numero(Math.max(1, e.endless.round))}`
@@ -21,65 +26,50 @@ const modo = (e: GameEngine) => e.gameMode === 'daily' ? 'Desafío diario.' : e.
 /** Los objetos que llevas. Al pasar por uno se lee qué hace. */
 function Objetos({ ids }: { ids: string[] }) {
   const { mando } = useMenus(), [cual, setCual] = useState(-1), def = ITEMS[ids[cual]];
-  if (!ids.length) return <p>Todavía no encuentras ninguno.</p>;
+  if (!ids.length) return <p className="mn-llevas-efecto">Todavía no encuentras ninguno.</p>;
   return <>
     <ul className="mn-llevas-objetos mn-desliza" data-desliza>
       {ids.map((id, i) => <li key={i}><button type="button" data-id={'objeto-' + i} aria-label={nombre(ITEMS[id]?.name ?? id)} aria-pressed={cual === i}
-        onClick={() => setCual(i)} onPointerEnter={ev => { if (ev.pointerType === 'mouse') setCual(i); }} onFocus={() => { if (mando.teclas) setCual(i); }}><Icono id={id} ancho={48} /></button></li>)}
+        onClick={() => setCual(i)} onPointerEnter={ev => { if (ev.pointerType === 'mouse') setCual(i); }} onFocus={() => { if (mando.teclas) setCual(i); }}><Icono id={id} ancho={56} /></button></li>)}
     </ul>
-    <p className="mn-llevas-efecto" aria-live="polite">{def ? <><b>{nombre(def.name)}.</b> {frase(def.description)}</> : ''}</p>
+    <p className="mn-llevas-efecto" aria-live="polite">{def ? <><b>{nombre(def.name)}.</b> {frase(def.description)}</> : 'Pasa por uno para ver qué hace.'}</p>
   </>;
 }
 
-/** Columna derecha de la pausa en pantallas grandes. */
+/** El lado derecho de la pausa: dónde vas y qué traes. En el celular va lo más importante; lo demás está en "Lo que llevo". */
 export function Equipo() {
-  const { e } = useMenus(), p = e.player, activo = p.activeItem ? ACTIVE_ITEMS[p.activeItem] : null;
+  const { e, amplio } = useMenus(), p = e.player, activo = p.activeItem ? ACTIVE_ITEMS[p.activeItem] : null;
   return <section className="mn-llevas" aria-label="Lo que llevas">
     <header>
       <h2>{dondeVas(e)}</h2>
-      <p>{e.gameMode !== 'endless' && `${cuenta(e.stats.roomsCleared, 'sala limpia', 'salas limpias')}, `}{cuenta(e.stats.enemiesDefeated, 'guardia derrotado', 'guardias derrotados')}, {tiempo(e.run.time)} de atraco.</p>
-      <p>{modo(e)}</p>
+      <p>{e.gameMode !== 'endless' && `${cuenta(e.stats.roomsCleared, 'sala limpia', 'salas limpias')}, `}{cuenta(e.stats.enemiesDefeated, 'guardia derrotado', 'guardias derrotados')}{e.run.time > 60 && `, ${tiempo(e.run.time)} de atraco`}.</p>
+      {amplio && <p>{modo(e)}</p>}
     </header>
-    <div><h3>Armas</h3>
-      <div className="mn-llevas-armas">{p.weapons.map((w, i) => w ? <div key={i}><Icono id={w.id} ancho={60} /><span>{nombre(w.name)}{p.weapons[1] && i === p.activeWeapon && <small>En la mano</small>}</span></div>
-        : <div key={i} className="es-vacia">Lugar libre</div>)}</div></div>
-    <div><h3>Objetos</h3><Objetos ids={p.items} /></div>
-    {activo && <div><h3>Lo usas con <Tecla t={tecla(e.bindings.active)} control="Y" /></h3>
-      <div className="mn-llevas-activo"><span className="mn-casilla"><Icono id={activo.id} ancho={48} /></span><p><b>{nombre(activo.name)}.</b> {frase(activo.description)}</p></div></div>}
+    <div className="mn-llevas-armas">{p.weapons.map((w, i) => w ? <div key={i} data-mano={(p.weapons[1] && i === p.activeWeapon) || undefined}><Icono id={w.id} ancho={amplio ? 84 : 52} /><span>{nombre(w.name)}{p.weapons[1] && i === p.activeWeapon && <small>En la mano</small>}</span></div>
+      : <div key={i} className="es-vacia"><span>Lugar libre</span></div>)}</div>
+    {amplio && <div className="mn-llevas-lista"><h3>{p.items.length ? cuenta(p.items.length, 'objeto', 'objetos') : 'Objetos'}</h3><Objetos ids={p.items} /></div>}
+    {amplio && activo && <div className="mn-llevas-activo"><span className="mn-hueco-icono"><Icono id={activo.id} ancho={60} /></span><p><b>{nombre(activo.name)}</b>{frase(activo.description)}</p><Tecla t={tecla(e.bindings.active)} control="Y" /></div>}
   </section>;
 }
 
-/** La misma información, en su propia pantalla, cuando la ventana es chica. */
+interface Cosa { id: string; nombre: string; texto: string; que: string }
+/** Todo lo que traes, pieza por pieza, y cómo va el atraco. */
 export default function Llevo() {
-  const { e } = useMenus(), p = e.player, s = e.stats, r = e.run, nivel = NIVELES[sirenas(e.alert)], activo = p.activeItem ? ACTIVE_ITEMS[p.activeItem] : null;
-  return <div className="mn-capa mn-llevo" data-capa tabIndex={-1}><div className="mn-velo" /><div className="mn-marco">
-    <Cabeza titulo="Lo que llevo" nota={dondeVas(e)} />
-    <div className="mn-llevo-hojas">
-      <section className="mn-papel mn-desliza" data-desliza>
-        <h2>Armas</h2>
-        <ul className="mn-renglones">{p.weapons.map((w, i) => w && <li key={i}><Icono id={w.id} ancho={44} /><span><b>{nombre(w.name)}</b>{p.weapons[1] && i === p.activeWeapon ? 'En la mano' : frase(w.description)}</span></li>)}
-          {activo && <li><Icono id={activo.id} ancho={40} /><span><b>{nombre(activo.name)}</b>{frase(activo.description)}</span></li>}</ul>
-      </section>
-      <section className="mn-papel mn-desliza" data-desliza>
-        <h2>Objetos</h2>
-        {p.items.length ? <ul className="mn-renglones">{p.items.map((id, i) => ITEMS[id] && <li key={i}><Icono id={id} ancho={40} /><span><b>{nombre(ITEMS[id].name)}</b>{frase(ITEMS[id].description)}</span></li>)}</ul>
-          : <p>Todavía no encuentras ninguno.</p>}
-      </section>
-      <section className="mn-papel mn-desliza" data-desliza>
-        <h2>El atraco</h2>
-        {conSirenas(e) && <p><b>{nivel.nombre}.</b> {nivel.cambia}</p>}
-        <dl>
-          {conSirenas(e) && <Dato nombre="Sirenas">{sirenas(e.alert)} de 5</Dato>}
-          {e.gameMode !== 'endless' && <Dato nombre="Salas limpias">{numero(s.roomsCleared)}</Dato>}
-          <Dato nombre="Guardias">{numero(s.enemiesDefeated)}</Dato>
-          <Dato nombre="Jefes">{numero(r.bosses)}</Dato>
-          <Dato nombre="Daño hecho">{numero(r.dmgDealt)}</Dato>
-          <Dato nombre="Daño recibido">{(Math.round(r.dmgTaken * 10) / 10).toLocaleString('es-MX')}</Dato>
-          <Dato nombre="Migajas">{numero(Math.floor(p.crumbs))}</Dato>
-          <Dato nombre="Tiempo">{tiempo(r.time)}</Dato>
-          {e.gameMode === 'endless' && <><Dato nombre="Alerta">{numero(e.endless.alert)}</Dato><Dato nombre="Presión">{numero(e.endless.pressure)}%</Dato></>}
-        </dl>
-      </section>
-    </div>
-  </div></div>;
+  const { e, a, mando, amplio } = useMenus(), [cual, setCual] = useState(0), [hoja, setHoja] = useState<'equipo' | 'atraco'>('equipo'), p = e.player, s = e.stats, r = e.run, nivel = NIVELES[sirenas(e.alert)], activo = p.activeItem ? ACTIVE_ITEMS[p.activeItem] : null;
+  const cosas: Cosa[] = [...p.weapons.flatMap((w, i) => w ? [{ id: w.id, nombre: nombre(w.name), texto: frase(w.special || w.description), que: p.weapons[1] && i === p.activeWeapon ? 'En la mano' : 'Arma' }] : []),
+    ...(activo ? [{ id: activo.id, nombre: nombre(activo.name), texto: frase(activo.description), que: 'Tu objeto' }] : []),
+    ...p.items.flatMap(id => ITEMS[id] ? [{ id, nombre: nombre(ITEMS[id].name), texto: frase(ITEMS[id].description), que: 'Siempre contigo' }] : [])];
+  const i = Math.min(cual, cosas.length - 1), x = cosas[i], sinFin = e.gameMode === 'endless', aspecto = aspectoDe(e), ver = (n: number) => { if (n !== i) { setCual(n); playUiMove(); } };
+  const datos: [string, string][] = [...(conSirenas(e) ? [['Sirenas', `${sirenas(e.alert)} de 5`] as [string, string]] : []), ...(sinFin ? [] : [['Salas limpias', numero(s.roomsCleared)] as [string, string]]), ['Guardias', numero(s.enemiesDefeated)], ['Jefes', numero(r.bosses)],
+    ['Daño hecho', numero(r.dmgDealt)], ['Daño recibido', (Math.round(r.dmgTaken * 10) / 10).toLocaleString('es-MX')], ['Migajas', numero(Math.floor(p.crumbs))], ['Tiempo', tiempo(r.time)], ...(sinFin ? [['Alerta', numero(e.endless.alert)], ['Presión', `${numero(e.endless.pressure)}%`]] as [string, string][] : [])];
+  return <Pantalla clase="llevo" acento="#ffc23a" titulo="Lo que llevo" nota={dondeVas(e)}
+    escenario={hoja === 'equipo' && x ? <Escenario fondo={<Foro tono="pausa" color="#ffc23a" alto={amplio ? .5 : .42} clave={x.id}><Icono key={i} id={x.id} ancho={amplio ? 176 : 96} /></Foro>}>
+      <div className="mn-letrero" key={i}><small>{x.que}</small><b>{x.nombre}</b><p>{x.texto}</p></div></Escenario>
+      : <Escenario fondo={sinFin ? <Telon pinta={(q, w, h, t) => pintaCerco(q, w, h, t, { nivel: 2, aspecto })} /> : <Banco corto nivel={Math.max(1, sirenas(e.alert))} aspecto={aspecto} piso={e.map.floorIndex} clave={`${e.map.floorIndex}|${aspecto}`} />}>
+        {conSirenas(e) ? <div className="mn-letrero"><b>{nivel.nombre}</b><p>{nivel.cambia}</p></div> : sinFin && <div className="mn-letrero"><b>{dondeVas(e)}</b><p>{presion(e)}</p></div>}</Escenario>}>
+    <Pestanas nombre="Lo que llevo" activa={hoja} lista={[{ id: 'equipo', nombre: 'Tu equipo', icono: 'llevo' }, { id: 'atraco', nombre: 'El atraco', icono: 'banda' }]} alCambiar={h => { playUiMove(); setHoja(h); a.avisar(''); }} />
+    {hoja === 'equipo' ? <div className="mn-vitrina mn-desliza" data-desliza>{cosas.map((c, n) => <button key={n} type="button" className="mn-pieza" data-id={'cosa-' + n} data-principal={n === i ? '' : undefined} aria-pressed={n === i} aria-label={`${c.nombre}. ${c.que}`}
+      onFocus={() => { if (mando.teclas) ver(n); }} onClick={() => ver(n)}><Icono id={c.id} ancho={amplio ? 76 : 50} /></button>)}</div>
+      : <dl className="mn-resumen">{datos.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>}
+  </Pantalla>;
 }

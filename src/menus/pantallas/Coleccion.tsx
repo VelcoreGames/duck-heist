@@ -4,7 +4,9 @@ import { collectionTab, collectionViewEntries, cycleCollectionFilter, cycleColle
 import { RARITY_NAMES, SKINS, SYNERGIES } from '../../game/data';
 import { useMenus } from '../contexto';
 import { Ficha } from '../dibujos';
-import { Boton, Cabeza, Pestanas } from '../piezas';
+import { Escenario, Foro } from '../escenario';
+import { Avance, Boton, Pantalla, Pestanas } from '../piezas';
+import { COLOR_RAREZA } from '../textos';
 import { cuenta, frase, nombre, nombreFicha, tecla } from '../nombres';
 import { playUiMove, playUiSelect } from '../../game/audio';
 
@@ -15,17 +17,16 @@ const DONDE: Record<CollectionCategory, string> = {
 };
 const VER = { all: 'todo', known: 'descubierto', unknown: 'por descubrir' }, ORDEN = { default: 'normal', name: 'A a Z', rarity: 'rareza' };
 const FICHA = new Map(CATALOG.map(c => [c.id, c]));
-const COLOR_RAREZA = ['#6d6257', '#2f7a3b', '#2576ae', '#8a43c4', '#a35a00'];
 
 /** Dibuja la pieza hasta que su lugar se asoma: hay 145 jefes y no hace falta pintarlos todos de golpe. */
-function AlVer({ de, ancho }: { de: CatalogEntry; ancho: number }) {
+function AlVer({ de, ancho, oculta }: { de: CatalogEntry; ancho: number; oculta: boolean }) {
   const ref = useRef<HTMLSpanElement>(null), [visto, setVisto] = useState(false);
   useEffect(() => {
     if (visto || !ref.current) return;
     const o = new IntersectionObserver(v => { if (v.some(x => x.isIntersecting)) setVisto(true); }, { rootMargin: '160px' });
     o.observe(ref.current); return () => o.disconnect();
   }, [visto]);
-  return <span ref={ref} style={{ width: ancho, height: ancho }}>{visto && <Ficha de={de} ancho={ancho} />}</span>;
+  return <span ref={ref} style={{ width: ancho, height: ancho }}>{visto && <Ficha de={de} ancho={ancho} oculta={oculta} />}</span>;
 }
 
 export default function Coleccion() {
@@ -43,34 +44,31 @@ export default function Coleccion() {
     return '';
   };
   const texto = (c: CatalogEntry) => c.category === 'skins' ? 'Solo cambia cómo te ves.' : c.category === 'bosses' ? `“${frase(c.description)}”` : frase(c.description);
-  const filtros = <div className="mn-filtros">
-    <Boton id="ver" aria-label={`Ver: ${VER[e.collectionFilter]}. Cambiar`} onClick={() => { cycleCollectionFilter(e); playUiSelect(); repinta(); }}>Ver: {VER[e.collectionFilter]}</Boton>
-    <Boton id="orden" aria-label={`Orden: ${ORDEN[e.collectionSort]}. Cambiar`} onClick={() => { cycleCollectionSort(e); playUiSelect(); repinta(); }}>Orden: {ORDEN[e.collectionSort]}</Boton>
-  </div>;
-  return <div className="mn-capa mn-coleccion" data-capa tabIndex={-1}><div className="mn-marco">
-    <Cabeza titulo="Colección" nota={amplio ? `Llevas ${total} de ${CATALOG.length} cosas descubiertas.` : `${total} de ${CATALOG.length}`} medio={amplio ? undefined : filtros} />
+  const cambia = (hace: () => void) => { hace(); e.collectionIndex = 0; playUiSelect(); repinta(); };
+  const color = f && sabes ? COLOR_RAREZA[f.rarity] : '#54356f', tab = (id: CollectionCategory) => { const l = CATALOG.filter(c => c.category === id); return `${l.filter(c => known(e, c)).length} de ${l.length}`; };
+  return <Pantalla clase="coleccion" acento="#3fd6c2" riel="coleccion" titulo="Colección" nota={amplio ? `Llevas ${total} de ${CATALOG.length} cosas descubiertas` : undefined}
+    lado={<span className="mn-llevas-tantas" aria-hidden="true"><b>{Math.round(total / CATALOG.length * 100)}%</b><Avance parte={total / CATALOG.length} /></span>}
+    escenario={<Escenario fondo={<Foro tono="coleccion" color={color} alto={amplio ? .46 : .4} clave={f?.id}>{f && <Ficha key={f.id} de={f} ancho={amplio ? 176 : 92} oculta={!sabes} style={{ marginBottom: amplio ? -10 : -6 }} />}</Foro>}>
+      {f && <section className="mn-letrero mn-ficha mn-desliza" data-desliza aria-live="polite">
+        {sabes && f.category !== 'enemies' && f.category !== 'skins' && <span className="mn-rareza" style={{ backgroundColor: COLOR_RAREZA[f.rarity] }}>{nombre(RARITY_NAMES[f.rarity])}</span>}
+        <b>{sabes ? nombreFicha(f) : 'Por descubrir'}</b>
+        <p>{sabes ? texto(f) : DONDE[f.category]}</p>
+        {sabes && como(f) && <p className="mn-como-se-usa">{como(f)}</p>}
+      </section>}
+    </Escenario>}>
     <Pestanas nombre="Qué ver" activa={e.collectionTab} lista={COLLECTION_TABS.map(t => ({ id: t.id, nombre: TITULO[t.id] }))}
       alCambiar={id => { collectionTab(e, COLLECTION_TABS.findIndex(t => t.id === id)); playUiMove(); repinta(); }} />
-    <div className="mn-vitrina-y-ficha">
-      <div className="mn-vitrina mn-desliza" data-desliza key={`${e.collectionTab}${e.collectionFilter}${e.collectionSort}`}>
-        {lista.length === 0 && <p className="mn-vacio">{e.collectionFilter === 'known' ? 'Todavía no descubres nada de esto.' : 'Ya descubriste todo lo de esta repisa.'}</p>}
-        {lista.map((c, i) => { const s = known(e, c); return <button key={c.id} type="button" className="mn-pieza" data-id={'pieza-' + c.id} data-principal={i === e.collectionIndex ? '' : undefined}
-          aria-pressed={i === e.collectionIndex} aria-label={s ? nombreFicha(c) : 'Por descubrir'} onFocus={() => { if (mando.teclas) ver(i); }} onClick={() => ver(i)}>
-          {s ? <AlVer de={c} ancho={amplio ? 78 : 62} /> : <span className="mn-duda">?</span>}
-        </button>; })}
-      </div>
-      <aside>
-        <section className="mn-papel mn-ficha mn-desliza" data-desliza aria-live="polite">
-          {f && <>
-            <div className="mn-ficha-foto">{sabes ? <Ficha de={f} ancho={amplio ? 132 : 78} /> : <span className="mn-duda">?</span>}</div>
-            <h2>{sabes ? nombreFicha(f) : 'Por descubrir'}</h2>
-            {sabes && f.category !== 'enemies' && f.category !== 'skins' && <b className="mn-rareza" style={{ background: COLOR_RAREZA[f.rarity] }}>{nombre(RARITY_NAMES[f.rarity])}</b>}
-            <p>{sabes ? texto(f) : DONDE[f.category]}</p>
-            {sabes && como(f) && <p className="mn-como">{como(f)}</p>}
-          </>}
-        </section>
-        {amplio && filtros}
-      </aside>
+    <div className="mn-vitrina mn-desliza" data-desliza key={`${e.collectionTab}${e.collectionFilter}${e.collectionSort}`}>
+      {lista.length === 0 && <p className="mn-vacio">{e.collectionFilter === 'known' ? 'Todavía no descubres nada de esto.' : 'Ya descubriste todo lo de esta repisa.'}</p>}
+      {lista.map((c, i) => { const s = known(e, c); return <button key={c.id} type="button" className="mn-pieza" data-id={'pieza-' + c.id} data-principal={i === e.collectionIndex ? '' : undefined} data-falta={!s || undefined}
+        style={s ? { ['--r' as string]: COLOR_RAREZA[c.rarity] } : undefined} aria-pressed={i === e.collectionIndex} aria-label={s ? nombreFicha(c) : 'Por descubrir'} onFocus={() => { if (mando.teclas) ver(i); }} onClick={() => ver(i)}>
+        <AlVer de={c} ancho={amplio ? 80 : 54} oculta={!s} />
+      </button>; })}
     </div>
-  </div></div>;
+    <div className="mn-filtros">
+      <span className="mn-cuantas"><b>{tab(e.collectionTab)}</b></span>
+      <Boton id="ver" aria-label={`Ver: ${VER[e.collectionFilter]}. Cambiar`} onClick={() => cambia(() => cycleCollectionFilter(e))}>Ver: {VER[e.collectionFilter]}</Boton>
+      <Boton id="orden" aria-label={`Orden: ${ORDEN[e.collectionSort]}. Cambiar`} onClick={() => cambia(() => cycleCollectionSort(e))}>Orden: {ORDEN[e.collectionSort]}</Boton>
+    </div>
+  </Pantalla>;
 }

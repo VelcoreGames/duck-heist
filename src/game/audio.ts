@@ -50,11 +50,31 @@ export function initAudio() {
   } catch { /* ignorar */ }
 }
 
+// Todo sale por aquí. De paso se mide lo que suena, para el medidor de Ajustes.
+const salidas:Partial<Record<'sfx'|'music',{nodo:GainNode;oido:AnalyserNode}>>={};
+function salida(ctx:AudioContext,kind:'sfx'|'music'){
+  let s=salidas[kind];
+  if(!s){
+    s=salidas[kind]={nodo:ctx.createGain(),oido:ctx.createAnalyser()};
+    s.oido.fftSize=1024;s.nodo.connect(ctx.destination);s.nodo.connect(s.oido);
+  }
+  return s.nodo;
+}
+const muestraAudio=new Uint8Array(1024);
+/** Qué tan fuerte suena ahora mismo la música o los efectos: 0 es silencio, 1 es el tope del medidor. */
+export function nivelAudio(kind:'sfx'|'music'){
+  const s=salidas[kind];if(!s||audioCtx?.state!=='running')return 0;
+  s.oido.getByteTimeDomainData(muestraAudio);
+  let pico=0;for(const v of muestraAudio)pico=Math.max(pico,Math.abs(v-128));
+  // Los sonidos del juego son suaves a propósito: se lee en escala de oído, no de voltaje.
+  return pico<1?0:Math.min(1,Math.pow(pico/36,.6));
+}
+
 function getMusicBus(ctx:AudioContext){
   if(!musicBus){
     musicBus=ctx.createGain();
     musicBus.gain.value=MUSIC_BUS_GAIN;
-    musicBus.connect(ctx.destination);
+    musicBus.connect(salida(ctx,'music'));
   }
   return musicBus;
 }
@@ -63,7 +83,7 @@ function out(vol:number,kind:'sfx'|'music'){
   const ctx=getCtx();
   const g=ctx.createGain();
   g.gain.value=vol*masterVol*(kind==='sfx'?sfxVol:musicVol);
-  g.connect(kind==='music'?getMusicBus(ctx):ctx.destination);
+  g.connect(kind==='music'?getMusicBus(ctx):salida(ctx,'sfx'));
   return g;
 }
 
@@ -357,7 +377,7 @@ export function setMusic(mood:MusicMood,floor=musicFloor,variant='',resumeStep?:
       const ctx=getCtx(),bus=ctx.createGain(),now=ctx.currentTime;
       bus.gain.setValueAtTime(.001,now);
       bus.gain.linearRampToValueAtTime(MUSIC_BUS_GAIN,now+.24);
-      bus.connect(ctx.destination);
+      bus.connect(salida(ctx,'music'));
       musicBus=bus;
     }catch{/* audio bloqueado por navegador */}
     tickMusic(mood,beat,variant);

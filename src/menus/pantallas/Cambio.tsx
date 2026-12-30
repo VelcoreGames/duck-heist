@@ -10,7 +10,7 @@ function Arma({ w, contra, titulo }: { w: WeaponDef; contra?: WeaponDef; titulo:
   const { amplio } = useMenus();
   return <>
     <small>{titulo}</small>
-    <div className="mn-cambio-quien"><Icono id={w.id} ancho={amplio ? 84 : 54} /><h2>{nombre(w.name)}</h2></div>
+    <div className="mn-carta-dibujo"><Icono id={w.id} ancho={amplio ? 128 : 64} /></div><h2>{nombre(w.name)}</h2>
     <dl>{BARRAS.map(([k, texto]) => {
       const dif = contra ? w.bars[k] - contra.bars[k] : 0;
       return <div key={k}><dt>{texto}</dt><dd><Barra n={w.bars[k]} de={5} texto={`${w.bars[k]} de 5`} />
@@ -23,31 +23,31 @@ function Arma({ w, contra, titulo }: { w: WeaponDef; contra?: WeaponDef; titulo:
 export default function Cambio() {
   const { e, a } = useMenus(), nueva = WEAPONS[e.swap?.itemId ?? ''];
   if (!nueva) return null;
-  return <div className="mn-capa mn-cambio" data-capa tabIndex={-1}><div className="mn-velo" /><div className="mn-marco">
-    <Cabeza titulo="¿Cuál dejas aquí?" nota="Solo puedes cargar dos armas." volver="No cambiar" />
-    <div className="mn-cambio-cartas">
-      <section className="mn-papel es-nueva"><Arma w={nueva} titulo="La que encontraste" /><p>{frase(nueva.special)}</p></section>
-      {e.player.weapons.map((w, i) => w && <section key={i} className="mn-papel">
+  return <div className="mn-capa mn-cambio mn-cartas-capa" data-capa tabIndex={-1} style={{ ['--acento' as string]: '#ffc23a' }}><div className="mn-velo" />
+    <Cabeza titulo="¿Cuál dejas aquí?" nota="Solo puedes cargar dos armas." volver="No cambiar" conTexto />
+    <div className="mn-cartas">
+      <section className="mn-carta es-nueva"><Arma w={nueva} titulo="La que encontraste" /><p className="mn-carta-dice">{frase(nueva.special)}</p></section>
+      {e.player.weapons.map((w, i) => w && <section key={i} className="mn-carta">
         <Arma w={w} contra={nueva} titulo={i === e.player.activeWeapon ? 'Llevas en la mano' : 'Llevas guardada'} />
-        <Boton id={'dejar-' + i} className="es-oro" principal={i === 0} aria-label={`Dejar ${nombre(w.name)}`} onClick={() => a.dejarArma(i)}>Dejar esta</Boton>
+        <Boton id={'dejar-' + i} tipo="oro" principal={i === 0} aria-label={`Dejar ${nombre(w.name)}`} onClick={() => a.dejarArma(i)}>Dejar esta</Boton>
       </section>)}
     </div>
-  </div></div>;
+  </div>;
 }
 
 /** Lo mismo con el objeto que se usa con un botón: solo cabe uno. */
 export function CambioActivo() {
   const { e, a, amplio } = useMenus(), nuevo = ACTIVE_ITEMS[e.activeSwap?.itemId ?? ''], mio = ACTIVE_ITEMS[e.player.activeItem ?? ''];
   if (!nuevo || !mio) return null;
-  return <div className="mn-capa mn-cambio es-activo" data-capa tabIndex={-1}><div className="mn-velo" /><div className="mn-marco">
+  return <div className="mn-capa mn-cambio mn-cartas-capa es-activo" data-capa tabIndex={-1} style={{ ['--acento' as string]: '#ffc23a' }}><div className="mn-velo" />
     <Cabeza titulo="¿Con cuál te quedas?" nota="Solo cabe uno. El otro se queda en el suelo." volver={null} />
-    <div className="mn-cambio-cartas">
-      {([[nuevo, 'El que encontraste', 'es-nueva'], [mio, 'El que llevas', '']] as const).map(([x, titulo, clase], i) => <section key={titulo} className={`mn-papel ${clase}`}>
+    <div className="mn-cartas">
+      {([[nuevo, 'El que encontraste', 'es-nueva'], [mio, 'El que llevas', '']] as const).map(([x, titulo, clase], i) => <section key={titulo} className={`mn-carta ${clase}`}>
         <small>{titulo}</small>
-        <Icono id={x.id} ancho={amplio ? 120 : 76} />
+        <div className="mn-carta-dibujo"><Icono id={x.id} ancho={amplio ? 160 : 84} /></div>
         <h2>{nombre(x.name)}</h2><p>{frase(x.description)}</p>
-        {i === 0 ? <Boton id="cambiar" className="es-oro" principal onClick={() => a.cambiarActivo()}>Cambiar</Boton> : <Boton id="mio" onClick={() => a.noCambiar()}>Quedarme con el mío</Boton>}
+        {i === 0 ? <Boton id="cambiar" tipo="oro" principal onClick={() => a.cambiarActivo()}>Cambiar</Boton> : <Boton id="mio" onClick={() => a.noCambiar()}>Quedarme con el mío</Boton>}
       </section>)}
     </div>
-  </div></div>;
+  </div>;
 }
