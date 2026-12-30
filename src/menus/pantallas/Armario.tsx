@@ -26,7 +26,7 @@ export default function Armario() {
       return <button key={k.id} type="button" data-id={'aspecto-' + k.id} data-principal={i === e.wardrobeIndex ? '' : undefined} aria-pressed={i === e.wardrobeIndex} className="mn-percha" data-ajeno={!suyo || undefined}
         aria-label={`${nombre(k.name)}: ${traes ? 'puesto' : suyo ? 'tuyo' : cuenta(k.cost, 'moneda', 'monedas')}`}
         onFocus={() => { if (mando.teclas) a.verAspecto(i); }} onClick={() => { a.verAspecto(i); if (mando.teclas) mando.foco.ponerId('usar'); }}>
-        <Pollito aspecto={k.id} ancho={amplio ? 104 : 62} />
+        <Pollito aspecto={k.id} ancho={amplio ? 96 : 50} />
         <b>{corto(k.id, k.name)}</b>
         <small data-puesto={traes || undefined}>{traes ? <><Signo de="bien" ancho={16} color="#1d1026" />Puesto</> : suyo ? 'Tuyo' : <>{numero(k.cost)}<Moneda ancho={amplio ? 22 : 18} /></>}</small>
       </button>;

@@ -112,6 +112,12 @@ const BANDAS: Escena[] = [
     comprueba: ({ dice }) => [!/Liberaste a.*Radio, Bolillo, Doña Tupper y Ganzúa/.test(dice()) && 'no dice a quién liberaste'] },
 ];
 
+/** Dónde está pintado un dibujo de verdad, sin su orilla transparente. */
+function pintado(c: HTMLCanvasElement): { top: number; bottom: number } | null {
+  const r = c.getBoundingClientRect(), d = c.getContext('2d')?.getImageData(0, 0, c.width, c.height).data; if (!d || !r.height) return null;
+  let de = -1, a = -1; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) { a = Math.floor(i / 4 / c.width); if (de < 0) de = a; }
+  return de < 0 ? null : { top: r.top + de * r.height / c.height, bottom: r.top + (a + 1) * r.height / c.height };
+}
 /** Lo que está mal en la pantalla que se ve. Lista vacía: todo bien. */
 function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): string[] {
   const mal: string[] = [], caja = raiz.getBoundingClientRect(), capa = mando.foco.capa();
@@ -123,6 +129,11 @@ function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): 
     // Lo que se desliza hacia abajo puede seguir después de la orilla, pero nunca hacia los lados.
     const lista = el.closest('[data-desliza]')?.getBoundingClientRect(); if (lista && (r.left < lista.left - 1 || r.right > lista.right + 1)) mal.push(`se sale de su lista: ${texto(el)}`);
     if (el.matches('button') && getComputedStyle(el).display !== 'inline' && el.scrollWidth > el.clientWidth + 2 && !el.matches('.mn-riel [aria-current]')) mal.push(`no cabe el texto: ${texto(el)}`);
+    // Los botones llevan las esquinas recortadas: lo que se pase de su orilla no se ve.
+    if (el.matches('button') && getComputedStyle(el).clipPath !== 'none') for (const x of el.querySelectorAll<HTMLElement>('b,small,span,canvas')) {
+      const q = x instanceof HTMLCanvasElement ? pintado(x) : x.getBoundingClientRect(); if (!q || q.bottom === q.top) continue;
+      if (q.top < r.top - 1 || q.bottom > r.bottom + 1) mal.push(`recortado ${Math.round(Math.max(r.top - q.top, q.bottom - r.bottom))} px: ${texto(el)}, ${x.tagName.toLowerCase()}`);
+    }
   }
   const botones = mando.foco.lista(), sueltos = botones.filter(b => !b.closest('[data-desliza]')), cajas = sueltos.map(b => b.getBoundingClientRect());
   if (movil) for (const b of botones) {
