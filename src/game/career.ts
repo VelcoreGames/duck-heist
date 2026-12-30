@@ -3,6 +3,7 @@ import type {
   DifficultyMode, GameEngine, ItemCareerStat, RunHistoryEntry, WeaponCareerStat,
 } from './types';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
+import { sanaNivel } from '../sebusca/sebusca';
 
 const DIFFICULTIES:DifficultyMode[]=['easy','normal','hard','mad'];
 const METRICS:ContractMetric[]=['runs','wins','enemies','bosses','damage','rooms','endlessRuns'];
@@ -58,7 +59,7 @@ function normalizeHistory(raw:unknown):RunHistoryEntry[]{
       damage:finite(r.damage),damageTaken:finite(r.damageTaken),items:finite(r.items),weapons:finite(r.weapons),
       golden:finite(r.golden),seed:typeof r.seed==='string'?r.seed:'PAN-LEGACY',
       weaponIds:stringList(r.weaponIds),itemIds:stringList(r.itemIds),
-      activeItemId:typeof r.activeItemId==='string'?r.activeItemId:null,synergyIds:stringList(r.synergyIds),dailyScore:finite(r.dailyScore),
+      activeItemId:typeof r.activeItemId==='string'?r.activeItemId:null,synergyIds:stringList(r.synergyIds),dailyScore:finite(r.dailyScore),nivel:mode==='heist'?sanaNivel(r.nivel)||undefined:undefined,
     };
   });
 }
@@ -176,7 +177,7 @@ export function recordRun(engine:GameEngine,outcome:RunHistoryEntry['outcome']) 
     enemies:engine.stats.enemiesDefeated,bosses:engine.run.bosses,damage:Math.round(engine.run.dmgDealt),
     damageTaken:Math.round(engine.run.dmgTaken*10)/10,items:engine.run.items,weapons:engine.run.weaponsFound,
     golden:engine.run.goldenEarned,seed:engine.run.seed,weaponIds,itemIds,activeItemId:engine.player.activeItem,
-    synergyIds:[...engine.knownSynergies],dailyScore:engine.gameMode==='daily'?(engine.dailyResult?.score??engine.daily.score):0,
+    synergyIds:[...engine.knownSynergies],dailyScore:engine.gameMode==='daily'?(engine.dailyResult?.score??engine.daily.score):0,nivel:engine.nivel||undefined,
   };
   engine.runHistory=[entry,...engine.runHistory].slice(0,12);
   const c=engine.career;

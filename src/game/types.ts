@@ -5,6 +5,7 @@ import type { GameMap, MapRoom } from './mapgen';
 import type { CollectionCategory } from './catalog';
 import type { Fuga } from '../atraco/fuga';
 import type { CajonBanda, Quien } from '../banda/banda';
+import type { CajonSeBusca } from '../sebusca/sebusca';
 
 export type DuckDir = 'up' | 'down' | 'left' | 'right';
 
@@ -280,6 +281,10 @@ export interface RunStats {
   consejoArma?:{veces:number;desde:number};
   /** A quiénes sacó de la jaula en este atraco. */
   liberados?:Quien[];
+  /** El nivel de Se busca que se ganó al salir de este atraco. */
+  nivelGanado?:number;
+  /** En este atraco se levantó el Pan Dorado por primera vez. */
+  primerPan?:boolean;
 }
 
 export type DifficultyMode = 'easy' | 'normal' | 'hard' | 'mad';
@@ -372,6 +377,8 @@ export interface RunHistoryEntry {
   floor:number; round:number; time:number; enemies:number; bosses:number; damage:number;
   damageTaken:number; items:number; weapons:number; golden:number; seed:string;
   weaponIds:string[]; itemIds:string[]; activeItemId:string|null; synergyIds:string[]; dailyScore:number;
+  /** El nivel de Se busca, si se jugó con uno. */
+  nivel?:number;
 }
 
 export type ContractMetric='runs'|'wins'|'enemies'|'bosses'|'damage'|'rooms'|'endlessRuns';
@@ -590,9 +597,13 @@ export interface GameEngine {
   /** El atraco guardado se quedó a media fuga. */
   heistCheckpointFuga:boolean;
   /** Con quién se dejó cada atraco guardado. */
-  heistCheckpointQuien:Quien;endlessCheckpointQuien:Quien;
+  heistCheckpointNivel:number;heistCheckpointQuien:Quien;endlessCheckpointQuien:Quien;
   /** A quién ya liberaste, a quién escogiste y quién ya escapó con el pan. Vive en su propio cajón: duckheist_banda. */
   banda:CajonBanda;
+  /** Con qué nivel de Se busca se juega este atraco, de 1 a 10. Cero es sin nivel. */
+  nivel:number;
+  /** Niveles ganados, el escogido y la estela puesta. Vive en su propio cajón: duckheist_sebusca. */
+  seBusca:CajonSeBusca;
   /** Cuadros que le quedan a la Interferencia de Radio. Mientras, lo que tiene enchufe está apagado. */
   interferencia:number;
   /** La carrera a la calle con el Pan Dorado (src/atraco/fuga.ts). Se queda puesta para el ticket. */

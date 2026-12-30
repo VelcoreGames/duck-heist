@@ -1,6 +1,6 @@
 import { dichoPisos } from '../../atraco/fuga';
 import { useState } from 'react';
-import { conSirenas, NIVELES, sirenas } from '../../atraco/alerta';
+import { conSirenas, nivelDeAlerta, sirenas } from '../../atraco/alerta';
 import { ACTIVE_ITEMS, ITEMS } from '../../game/data';
 import { FLOOR_NAMES_ES } from '../../game/i18n';
 import type { GameEngine } from '../../game/types';
@@ -55,7 +55,7 @@ export function Equipo() {
 interface Cosa { id: string; nombre: string; texto: string; que: string }
 /** Todo lo que traes, pieza por pieza, y cómo va el atraco. */
 export default function Llevo() {
-  const { e, a, mando, amplio } = useMenus(), [cual, setCual] = useState(0), [hoja, setHoja] = useState<'equipo' | 'atraco'>('equipo'), p = e.player, s = e.stats, r = e.run, nivel = NIVELES[sirenas(e.alert)], activo = p.activeItem ? ACTIVE_ITEMS[p.activeItem] : null;
+  const { e, a, mando, amplio } = useMenus(), [cual, setCual] = useState(0), [hoja, setHoja] = useState<'equipo' | 'atraco'>('equipo'), p = e.player, s = e.stats, r = e.run, nivel = nivelDeAlerta(e, sirenas(e.alert)), activo = p.activeItem ? ACTIVE_ITEMS[p.activeItem] : null;
   const cosas: Cosa[] = [...p.weapons.flatMap((w, i) => w ? [{ id: w.id, nombre: nombre(w.name), texto: frase(w.special || w.description), que: p.weapons[1] && i === p.activeWeapon ? 'En la mano' : 'Arma' }] : []),
     ...(activo ? [{ id: activo.id, nombre: nombre(activo.name), texto: frase(activo.description), que: 'Tu objeto' }] : []),
     ...p.items.flatMap(id => ITEMS[id] ? [{ id, nombre: nombre(ITEMS[id].name), texto: frase(ITEMS[id].description), que: 'Siempre contigo' }] : [])];

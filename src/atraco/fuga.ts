@@ -4,6 +4,7 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH, DIR_VECTORS, DOOR_TILE, ROOM_HEIGHT, ROOM_
 import { freeTiles, generateRoomLayout, key, type GameMap, type MapRoom } from '../game/mapgen';
 import { gameRandom } from '../game/random';
 import type { DifficultyMode, GameEngine, RoomContent } from '../game/types';
+import { AJUSTE, REGLA } from '../sebusca/sebusca';
 import { cerca, type Pon } from './alerta';
 import { armaPelea } from './guardias';
 
@@ -16,12 +17,12 @@ export const CADA_OLA = 300;
 export const MITAD = 50;
 /** Los guardias de la ruta pegan como los del piso 5, aunque la sala sea del piso 1. */
 export const DUREZA = 4;
-const segundos = (d: DifficultyMode) => d === 'easy' ? 120 : 90;
+const segundos = (d: DifficultyMode, nivel: number) => nivel >= REGLA.reloj ? AJUSTE.reloj : d === 'easy' ? 120 : 90;
 
-export const nuevaFuga = (d: DifficultyMode): Fuga => ({ tiempo: segundos(d) * 60, total: segundos(d) * 60, trozos: TROZOS, pagado: false, ola: 0 });
+export const nuevaFuga = (d: DifficultyMode, nivel = 0): Fuga => ({ tiempo: segundos(d, nivel) * 60, total: segundos(d, nivel) * 60, trozos: TROZOS, pagado: false, ola: 0 });
 /** Lo que venga de un guardado, dentro de lo posible. */
-export function sanaFuga(q: unknown, d: DifficultyMode): Fuga | null {
-  if (!q || typeof q !== 'object') return null; const f = q as Partial<Fuga>, base = nuevaFuga(d), n = (v: unknown, si: number) => Number.isFinite(v) ? Number(v) : si;
+export function sanaFuga(q: unknown, d: DifficultyMode, nivel = 0): Fuga | null {
+  if (!q || typeof q !== 'object') return null; const f = q as Partial<Fuga>, base = nuevaFuga(d, nivel), n = (v: unknown, si: number) => Number.isFinite(v) ? Number(v) : si;
   return { tiempo: Math.min(base.total, n(f.tiempo, base.tiempo)), total: base.total, trozos: Math.max(0, Math.min(TROZOS, Math.round(n(f.trozos, TROZOS)))), pagado: f.pagado === true, ola: Math.max(0, n(f.ola, 0)) };
 }
 
@@ -70,6 +71,6 @@ export function dichoCalle(f: Fuga): string {
   const s = segundosDe(f), con = f.trozos >= TROZOS ? 'el pan entero' : f.trozos > 0 ? 'el pan mordido' : 'puras migajas';
   return s > 0 ? `Saliste con ${s} ${s === 1 ? 'segundo' : 'segundos'} de sobra y ${con}.` : `Saliste cuando ya venían por ti, con ${con}.`;
 }
-export const TARJETA_PAN = (d: DifficultyMode) => `Al levantarlo se cierra el banco. Tienes ${d === 'easy' ? 'dos minutos' : 'minuto y medio'} para salir con él.`;
+export const TARJETA_PAN = (d: DifficultyMode, nivel = 0) => `Al levantarlo se cierra el banco. Tienes ${nivel >= REGLA.reloj ? `${AJUSTE.reloj} segundos` : d === 'easy' ? 'dos minutos' : 'minuto y medio'} para salir con él.`;
 /** Ancho del salón que se ve, para quien pinta. */
 export const SALIDA = { x: (ROOM_WIDTH - 1) * 32 + 16, y: DOOR_TILE.E.y * 32 + 16 };

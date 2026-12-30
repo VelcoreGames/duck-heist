@@ -40,7 +40,7 @@ nivel ganó.
 |---|---|---|---|---|
 | 1 | Más vigilancia | En cada pelea hay un guardia más. | 500 panes | Estela de migajas |
 | 2 | Ya te conocen | Entras con una sirena prendida. | 1,000 | Estela de sirena |
-| 3 | Precios de susto | Comprar en el banco cuesta 25 % más. | 2,500 | Estela de recibos |
+| 3 | Precios de susto | Todas las tiendas cobran 25 % más. | 2,500 | Estela de recibos |
 | 4 | Gente pesada | Salen más guardias de élite. | 5,000 | Estela de insignias |
 | 5 | Sin descanso | Bajar de piso ya no te cura. | 10,000 | Estela de vapor |
 | 6 | Gatillo fácil | Los guardias disparan más seguido. | 25,000 | Estela de chispas |

@@ -20,6 +20,7 @@ import {
 import { T } from './i18n';
 import { getBuild, PASSIVE_RULES, ACTIVE_RULES, FOODS } from './itemRules';
 import { abreDe, compa, delDia, escogido, golpeDe, leeBanda, ponMarca, presoDe, quienEs, type Quien } from '../banda/banda';
+import { AJUSTE, ganaNivel, leeSeBusca, nivelVa, recargo, REGLA, sanaNivel, yaGano as ganoAlguna } from '../sebusca/sebusca';
 import { abreJaula, ALCANCE_JAULA, cuerpoJaula, jaulaDe, lejosDeJaula, sitioJaula } from '../banda/celda';
 import { cajasSinFin, comeDelTupper, cortaInterferencia, duerme, EMBESTIDA, embiste, esquivePide, gratis, guardaComida, libraBalas, libraToques, sanaTupper, interferencia, interfiere, pasoInterferencia, sinCorriente } from '../banda/habilidades';
 import { emptyDiscoveries, normalizeProgress, permanentSnapshot, DEFAULT_SETTINGS } from './progress';
@@ -141,6 +142,9 @@ export const DIFFICULTIES:Record<DifficultyMode,DifficultyDef> = {
 };
 let activeDifficulty:DifficultyMode = 'normal';
 let activeDailyModifiers:import('./types').DailyModifier[]=[];
+/** El nivel de Se busca de la partida en curso; va junto con la dificultad. */
+let activeNivel=0;
+const ponNivel=(engine:GameEngine,n:number)=>{engine.nivel=activeNivel=n;};
 
 export function getDifficulty(engine:GameEngine) { return DIFFICULTIES[engine.difficulty]; }
 export function difficultyLabel(engine:GameEngine) { return getDifficulty(engine).label; }
@@ -173,8 +177,8 @@ export function floorScale(floorIndex: number, roomDistance = 0): DiffScale {
   const eliteAudit=activeDailyModifiers.includes('ELITE_AUDIT');
   return {
     hp:hp*mode.hp*(security?1.18:1),dmg:dmg*mode.dmg*(security?1.12:1),speed:speed*mode.speed*(speedCheck?1.06:1),
-    fire:Math.max(.42,Math.min(1.28,fire*mode.fire*(speedCheck?.86:1))),count:count*mode.count,
-    eliteChance:elite===0?(eliteAudit?.16:0):Math.min(.78,elite*mode.elite+(eliteAudit?.16:0)),pattern:f,
+    fire:Math.max(.42,Math.min(1.28,fire*mode.fire*(speedCheck?.86:1)*(activeNivel>=REGLA.disparo?AJUSTE.disparo:1))),count:count*mode.count,
+    eliteChance:elite===0?(eliteAudit?.16:0):Math.min(.78,elite*mode.elite*(activeNivel>=REGLA.elite?AJUSTE.elite:1)+(eliteAudit?.16:0)),pattern:f,
   };
 }
 
@@ -361,9 +365,13 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
 
   const sc = floorScale(engine.map.floorIndex, room.distance);
   const b=getBuild(engine.player);
-  sc.eliteChance=Math.min(.48,sc.eliteChance+b.eliteChance);
-  if(room.modifier==='openVault') sc.eliteChance=Math.min(.55,sc.eliteChance+.15);
+  const topeElite=activeNivel>=REGLA.elite?AJUSTE.topeElite:.48;
+  sc.eliteChance=Math.min(topeElite,sc.eliteChance+b.eliteChance);
+  if(room.modifier==='openVault') sc.eliteChance=Math.min(topeElite+.07,sc.eliteChance+.15);
   const spots = casillas(room, 2);
+  /** Los guardias que acompañan a un jefe. */
+  const escolta=(cuantos:number,de:()=>string)=>{for(let i=0;i<cuantos;i++){const spot=spots.pop();if(spot)content.enemies.push(makeEnemy(de(),sc,spot.x,spot.y,false));}};
+  const suEscolta=activeNivel>=REGLA.escolta?AJUSTE.escolta:0,delPiso=()=>sumaUno(clamp(engine.map.floorIndex,0,5),[],pick);
 
   switch (room.type) {
     case RoomType.COMBAT:
@@ -374,6 +382,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       const list = armaPelea(piso, extra, room.type === RoomType.CHALLENGE, pick);
       if((b.extraEnemy || room.modifier==='alarm')&&list.length<10) list.push('policia_pato');
       if(sirenasDe(engine)>=2&&list.length<10) list.push(sumaUno(piso,list,pick));
+      if(activeNivel>=REGLA.guardia&&list.length<10) list.push(sumaUno(piso,list,pick));
       if(room.modifier==='cameras') {list.push('security_camera');content.securityTimer=540;}
       for (const t of list) {
         const spot = spots.pop();
@@ -388,23 +397,22 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       const pool = (FLOOR_MINIBOSS_POOL[engine.map.floorIndex] ?? Object.keys(MINIBOSSES)).filter(id => MINIBOSSES[id]);
       const k = pick(pool.length ? pool : Object.keys(MINIBOSSES));
       content.enemies.push(makeBossEnemy(MINIBOSSES[k], k, 'mini', sc));
-      const supportCount = engine.map.floorIndex >= 3 ? 1 : 0;
-      for (let i = 0; i < supportCount; i++) {
-        const spot = spots.pop();
-        if (spot) content.enemies.push(makeEnemy(pick(['policia_pato', 'policia_rapido']), sc, spot.x, spot.y, false));
-      }
+      if(suEscolta)escolta(suEscolta,delPiso);
+      else escolta(engine.map.floorIndex >= 3 ? 1 : 0,()=>pick(['policia_pato', 'policia_rapido']));
       break;
     }
     case RoomType.SUBBOSS: {
       const pool = (FLOOR_SUBBOSS_POOL[engine.map.floorIndex] ?? Object.keys(SUBBOSSES)).filter(id => SUBBOSSES[id]);
       const k = pick(pool.length ? pool : Object.keys(SUBBOSSES));
       content.enemies.push(makeBossEnemy(SUBBOSSES[k], k, 'sub', sc));
+      escolta(suEscolta,delPiso);
       break;
     }
     case RoomType.BOSS: {
       const pool = (FLOOR_BOSS_POOL[engine.map.floorIndex] ?? ['bread_banker']).filter(id => BOSSES[id]);
       const k = pool[Math.floor(((engine.run.seed.charCodeAt(engine.map.floorIndex % engine.run.seed.length) * 17 + engine.map.floorIndex * 31) % 997) / 997 * pool.length)] ?? pool[0];
       content.enemies.push(makeBossEnemy(BOSSES[k], k, 'boss', sc));
+      escolta(suEscolta,delPiso);
       break;
     }
     case RoomType.ITEM: {
@@ -730,7 +738,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
   let endlessCheckpointRound=0;
   let endlessCheckpointDifficulty:DifficultyMode|null=null;
   let heistCheckpointFloor=0,heistCheckpointFuga=false;
-  let heistCheckpointQuien:Quien='pollito',endlessCheckpointQuien:Quien='pollito';
+  let heistCheckpointNivel=0,heistCheckpointQuien:Quien='pollito',endlessCheckpointQuien:Quien='pollito';
   let heistCheckpointDifficulty:DifficultyMode|null=null;
   let heistCheckpointSeed='';
   try {
@@ -763,7 +771,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
     if(heistCp){
       const parsed=JSON.parse(heistCp);
       if((parsed?.version===1||parsed?.version===2) && Number.isInteger(parsed?.floorIndex) && parsed.floorIndex>=0 && parsed.floorIndex<TOTAL_FLOORS && DIFFICULTY_MODES.includes(parsed.difficulty) && parsed?.player && parsed?.run){
-        heistCheckpointFloor=parsed.floorIndex+1;heistCheckpointFuga=!!parsed.fuga;heistCheckpointQuien=quienEs(parsed.player);
+        heistCheckpointFloor=parsed.floorIndex+1;heistCheckpointFuga=!!parsed.fuga;heistCheckpointQuien=quienEs(parsed.player);heistCheckpointNivel=sanaNivel(parsed.nivel);
         heistCheckpointDifficulty=parsed.difficulty;
         heistCheckpointSeed=typeof parsed.run.seed==='string'?parsed.run.seed:'';
       }
@@ -813,7 +821,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
     tooltip:{key:'',since:0},
     difficulty:'normal',difficultyIndex:1,madUnlocked,
     gameMode:'heist',pendingMode:'heist',endless:emptyEndlessState(),endlessRecords,
-    endlessCheckpointRound,endlessCheckpointDifficulty,heistCheckpointFloor,heistCheckpointFuga,heistCheckpointQuien,endlessCheckpointQuien,banda:leeBanda(yaGano),interferencia:0,fuga:null,heistCheckpointDifficulty,heistCheckpointSeed,endlessResumeIndex:0,
+    endlessCheckpointRound,endlessCheckpointDifficulty,heistCheckpointFloor,heistCheckpointFuga,heistCheckpointNivel,heistCheckpointQuien,endlessCheckpointQuien,banda:leeBanda(yaGano),nivel:0,seBusca:leeSeBusca(),interferencia:0,fuga:null,heistCheckpointDifficulty,heistCheckpointSeed,endlessResumeIndex:0,
     seedInput:'',seedEditing:false,
     menuIndex: 0, pauseIndex: 0, runInfoTab:0, confirmIndex:1, confirmKind:null, confirmReturnState:GameState.PAUSED, settingsIndex: 0, upgradeIndex: 0, wardrobeIndex: 0,
     scale: 2,
@@ -869,10 +877,13 @@ function conLoSuyo(engine:GameEngine) {
   const c=compa(engine.player.quien);discover(engine,'weapons',c.arma);discover(engine,'items',c.aparato);
 }
 
-export function startGame(engine: GameEngine, quien:Quien=escogido(engine)) {
+/** `nivel` es el de Se busca; sin decirlo, el que esté escogido. Con nivel siempre se juega sobre Normal. */
+export function startGame(engine: GameEngine, quien:Quien=escogido(engine), nivel=nivelVa(engine)) {
   refreshContracts(engine);
   resetGameRandom();activeDailyModifiers=[];
   clearHeistCheckpoint(engine);
+  ponNivel(engine,nivel);
+  if(nivel) {engine.difficulty='normal';engine.difficultyIndex=DIFFICULTY_MODES.indexOf('normal');}
   engine.gameMode='heist';engine.pendingMode='heist';engine.dailyResult=null;engine.fuga=null;
   engine.seedEditing=false;
   activeDifficulty=engine.difficulty;
@@ -890,8 +901,9 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine)) {
   engine.player = createPlayer(engine.metaLevels,quien);
   const difficulty=DIFFICULTIES[engine.difficulty];
   if(difficulty.startHearts>0) {engine.player.maxHp+=difficulty.startHearts;engine.player.hp+=difficulty.startHearts;}
+  if(nivel>=REGLA.corazon) engine.player.hp=engine.player.maxHp-=AJUSTE.corazon;
   engine.tutorialRun=!engine.tutorial.started;
-  engine.alert=0;engine.letreroAlerta=null;engine.alertaExplicada=false;engine.roomStreak=0;engine.seenRoomKeys=[];engine.offeredItems=[];engine.stainedFloor=-1;
+  engine.alert=nivel>=REGLA.sirena?AJUSTE.sirena:0;engine.letreroAlerta=null;engine.alertaExplicada=false;engine.roomStreak=0;engine.seenRoomKeys=[];engine.offeredItems=[];engine.stainedFloor=-1;
   engine.tutorialHint=null;engine.pad={...engine.pad,moveX:0,moveY:0,shoot:false};
   engine.map = generateMap(0,engine.run.seed);
   if(!engine.tutorial.started) engine.tutorial.started=true;
@@ -926,7 +938,7 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine)) {
 export function startDailyChallenge(engine:GameEngine) {
   refreshContracts(engine);ensureDailyProfile(engine.dailyProfile);
   const current=engine.dailyProfile.current;
-  engine.gameMode='daily';engine.pendingMode='daily';engine.fuga=null;engine.difficulty='normal';engine.difficultyIndex=DIFFICULTY_MODES.indexOf('normal');
+  engine.gameMode='daily';engine.pendingMode='daily';engine.fuga=null;ponNivel(engine,0);engine.difficulty='normal';engine.difficultyIndex=DIFFICULTY_MODES.indexOf('normal');
   activeDifficulty='normal';engine.daily={key:current.key,seed:current.seed,modifiers:dailyModifiers(current.key),score:0};engine.dailyResult=null;
   activeDailyModifiers=[...engine.daily.modifiers];setGameRandom(seededRandom(current.seed+':run'));
   saveProgress(engine);nextEnemyId=0;initAudio();
@@ -1160,6 +1172,7 @@ export function saveHeistCheckpoint(engine:GameEngine,syncCloud=true) {
     floorIndex,
     fuga:engine.fuga,
     difficulty:engine.difficulty,
+    nivel:engine.nivel,
     player:engine.player,
     run:engine.run,
     stats:engine.stats,
@@ -1205,7 +1218,7 @@ export function saveHeistCheckpoint(engine:GameEngine,syncCloud=true) {
   };
   try {
     localStorage.setItem('duckheist_heist_checkpoint',JSON.stringify(payload));
-    engine.heistCheckpointFloor=floorIndex+1;engine.heistCheckpointFuga=!!engine.fuga;engine.heistCheckpointQuien=quienEs(engine.player);
+    engine.heistCheckpointFloor=floorIndex+1;engine.heistCheckpointFuga=!!engine.fuga;engine.heistCheckpointQuien=quienEs(engine.player);engine.heistCheckpointNivel=engine.nivel;
     engine.heistCheckpointDifficulty=engine.difficulty;
     engine.heistCheckpointSeed=engine.run.seed;
     if(syncCloud)notifyCloudSave();
@@ -1214,7 +1227,7 @@ export function saveHeistCheckpoint(engine:GameEngine,syncCloud=true) {
 
 export function clearHeistCheckpoint(engine:GameEngine) {
   try {localStorage.removeItem('duckheist_heist_checkpoint');notifyCloudSave();} catch { /* sin almacenamiento */ }
-  engine.heistCheckpointFloor=0;engine.heistCheckpointFuga=false;engine.heistCheckpointQuien='pollito';
+  engine.heistCheckpointFloor=0;engine.heistCheckpointFuga=false;engine.heistCheckpointQuien='pollito';engine.heistCheckpointNivel=0;
   engine.heistCheckpointDifficulty=null;
   engine.heistCheckpointSeed='';
 }
@@ -1244,7 +1257,7 @@ function restoreSavedPlayer(engine:GameEngine,saved:any){
 function restoreCommonHeistCheckpoint(engine:GameEngine,cp:any){
   engine.difficulty=cp.difficulty;
   engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(cp.difficulty));
-  activeDifficulty=engine.difficulty;
+  activeDifficulty=engine.difficulty;ponNivel(engine,sanaNivel(cp.nivel));
   activeDailyModifiers=[];
   engine.gameMode='heist';engine.pendingMode='heist';engine.dailyResult=null;
   engine.seedEditing=false;engine.seedInput='';
@@ -1264,7 +1277,7 @@ function restoreCommonHeistCheckpoint(engine:GameEngine,cp:any){
   engine.knownSynergies=Array.isArray(cp.knownSynergies)?cp.knownSynergies:[];
   engine.tutorialRun=cp.tutorialRun===true;
   engine.bossIntroSeen=cp.bossIntroSeen&&typeof cp.bossIntroSeen==='object'?cp.bossIntroSeen:{};
-  engine.heistCheckpointFloor=cp.floorIndex+1;engine.fuga=sanaFuga(cp.fuga,cp.difficulty);engine.heistCheckpointFuga=!!engine.fuga;engine.heistCheckpointQuien=quienEs(engine.player);
+  engine.heistCheckpointFloor=cp.floorIndex+1;engine.fuga=sanaFuga(cp.fuga,cp.difficulty,engine.nivel);engine.heistCheckpointNivel=engine.nivel;engine.heistCheckpointFuga=!!engine.fuga;engine.heistCheckpointQuien=quienEs(engine.player);
   engine.heistCheckpointDifficulty=engine.difficulty;
   engine.heistCheckpointSeed=engine.run.seed;
 }
@@ -1488,7 +1501,7 @@ export function resumeEndlessGame(engine:GameEngine):boolean {
     if(cp?.version!==1||!cp?.player||!cp?.endless||cp.endless.round<1||!DIFFICULTY_MODES.includes(cp.difficulty))return false;
     engine.difficulty=cp.difficulty;
     engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(cp.difficulty));
-    activeDifficulty=engine.difficulty;
+    activeDifficulty=engine.difficulty;ponNivel(engine,0);
     engine.gameMode='endless';engine.pendingMode='endless';engine.fuga=null;engine.letreroAlerta=null;
     const quien=quienEs(cp.player);
     engine.player=cp.player;engine.player.quien=engine.endlessCheckpointQuien=quien;engine.player.tupper=quien==='tupper'?sanaTupper(cp.player.tupper):[];
@@ -1687,7 +1700,7 @@ export function startEndlessGame(engine:GameEngine,quien:Quien=escogido(engine))
   refreshContracts(engine);
   resetGameRandom();activeDailyModifiers=[];engine.dailyResult=null;
   clearEndlessCheckpoint(engine);
-  activeDifficulty=engine.difficulty;saveProgress(engine);nextEnemyId=0;initAudio();
+  activeDifficulty=engine.difficulty;ponNivel(engine,0);saveProgress(engine);nextEnemyId=0;initAudio();
   engine.gameMode='endless';engine.pendingMode='endless';engine.fuga=null;engine.player=createPlayer(engine.metaLevels,quien);
   const d=DIFFICULTIES[engine.difficulty];
   if(d.startHearts>0){engine.player.maxHp+=d.startHearts;engine.player.hp+=d.startHearts;}
@@ -1714,7 +1727,8 @@ export function restartCurrentMode(engine:GameEngine) {
   const quien=quienEs(engine.player);
   if(engine.gameMode==='endless'||engine.pendingMode==='endless') startEndlessGame(engine,engine.gameMode==='daily'?undefined:quien);
   else if(engine.gameMode==='daily'||engine.pendingMode==='daily') startDailyChallenge(engine);
-  else startGame(engine,engine.gameMode==='daily'?undefined:quien);
+  // Y es en el mismo nivel de Se busca. Si lo acabas de ganar, sigue el que quedó escogido.
+  else startGame(engine,engine.gameMode==='daily'?undefined:quien,engine.gameMode!=='heist'||engine.run.nivelGanado?undefined:engine.nivel);
 }
 
 export function abandonCurrentRun(engine:GameEngine) {
@@ -1923,9 +1937,10 @@ export function agarrarPan(engine:GameEngine) {
   if(!content.pan||engine.fuga)return;
   delete content.pan;
   engine.stats.floorsCleared++;
-  const fuga=engine.fuga=nuevaFuga(engine.difficulty);
+  const fuga=engine.fuga=nuevaFuga(engine.difficulty,engine.nivel);
   if(engine.gameMode!=='daily'){
     pagaMitad(engine);
+    if(!ganoAlguna(engine))engine.run.primerPan=true;
     engine.madUnlocked=true;
     try {localStorage.setItem('duckheist_mad_bread_unlocked','1');} catch { /* sin almacenamiento */ }
     if(!engine.unlockedSkins.includes('golden')) engine.unlockedSkins.push('golden');
@@ -1950,7 +1965,7 @@ export function salirALaCalle(engine:GameEngine) {
   if(!fuga||fuga.fuera)return;
   fuga.fuera=true;
   if(engine.gameMode!=='daily')pagaMitad(engine);
-  ponMarca(engine);
+  ponMarca(engine);ganaNivel(engine);
   recordOutcome(engine,'victory');
   if(engine.gameMode==='heist')clearHeistCheckpoint(engine);
   engine.state=GameState.FLOOR_CLEAR;engine.floorClearTimer=55+CALLE_CUADROS;
@@ -1996,7 +2011,7 @@ function loadNextFloor(engine: GameEngine) {
   applyFloorPassives(engine);
   engine.run.floorReached = idx + 1;
   // vida restaurada parcialmente entre pisos
-  engine.player.hp=Math.min(engine.player.maxHp,engine.player.hp+DIFFICULTIES[engine.difficulty].floorHeal);
+  if(engine.nivel<REGLA.cura)engine.player.hp=Math.min(engine.player.maxHp,engine.player.hp+DIFFICULTIES[engine.difficulty].floorHeal);
   engine.player.keyPity=0;engine.player.keyDropsFloor=0;engine.player.keyFlash=0;engine.player.manoFina=quienEs(engine.player)==='ganzua';
   enterRoom(engine,engine.map.startKey,null);
   engine.floorIntroTimer = 110;
@@ -5576,7 +5591,7 @@ export function shopPrice(engine:GameEngine,product:{cost:number}) {
   const b=getBuild(engine.player);
   const discount=Math.max(b.coupon>0?.25:0,b.firstDiscount);
   const coupon=!engine.player.couponUsed?1-discount:1;
-  return Math.max(1,Math.ceil(product.cost*b.shop*coupon*(1.25+engine.map.floorIndex*.2)));
+  return Math.max(1,Math.ceil(product.cost*b.shop*coupon*(1.25+engine.map.floorIndex*.2)*recargo(engine)));
 }
 function merchantSpeak(engine:GameEngine,line:string) {
   const room=getContent(engine);room.merchantLine=line;room.merchantUntil=engine.frame+150;

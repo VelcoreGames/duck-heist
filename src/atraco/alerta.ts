@@ -5,6 +5,7 @@ import { WEAPONS } from '../game/data';
 import { getBuild } from '../game/itemRules';
 import type { MapRoom } from '../game/mapgen';
 import type { GameEngine, RoomContent } from '../game/types';
+import { AJUSTE, recargo, REGLA } from '../sebusca/sebusca';
 
 /** Cuánto mueve la alerta cada cosa. Ajustado midiendo atracos: tools/atraco_prueba.cjs atracos. */
 export const MOTIVOS = { piso: 18, paloma: 12, camara: 6, escandalo: 1.5, alarma: 3, pleito: 3, caos: 4, camaras: -6, interroga: -10, soborno: -15, limpia: -1 };
@@ -17,6 +18,8 @@ export const NIVELES: { nombre: string; cambia: string }[] = [
   { nombre: 'Unidades especiales', cambia: 'Los refuerzos son antidisturbios, granaderos o perros.' },
   { nombre: 'Banco cerrado', cambia: 'También hay guardias en las salas que ya limpiaste.' },
 ];
+/** Lo que cambia con esas sirenas en este atraco: en Se busca los refuerzos se adelantan. */
+export const nivelDeAlerta = (e: GameEngine, n: number) => n === 2 && desdeRefuerzos(e) === 2 ? { ...NIVELES[2], cambia: 'Hay un guardia más en cada pelea y a la mitad llegan otros dos.' } : NIVELES[n];
 /** Para la primera vez en cada atraco, debajo del nombre. */
 export const EXPLICA = 'Cada sirena trae más guardias y 10 % más migajas. La bajas en la tienda, tirando cámaras o si nadie te toca.';
 
@@ -46,7 +49,7 @@ export const suerteDeCofre = (e: GameEngine) => sirenasDe(e) * .05;
 // ---- El soborno: en la tienda, junto a quien atiende.
 export const SOBORNO = { x: CANVAS_WIDTH / 2 + 62, y: CANVAS_HEIGHT * .3 };
 export const ALCANCE_SOBORNO = 30;
-export const precioSoborno = (e: GameEngine) => 14 + e.map.floorIndex * 4;
+export const precioSoborno = (e: GameEngine) => Math.ceil((14 + e.map.floorIndex * 4) * recargo(e));
 /** Con menos de dos sirenas nadie te busca todavía: no hay nada que callar. */
 export const aceptaSoborno = (e: GameEngine) => sirenasDe(e) >= 2;
 /** Paga por bajar la alerta. Solo una vez por tienda. */
@@ -84,6 +87,8 @@ export function cerca(e: GameEngine, r: MapRoom, a: { x: number; y: number }, n:
 
 // ---- Refuerzos: a media pelea, con aviso, por la puerta que te queda más lejos.
 export const AVISO_REFUERZOS = 80;
+/** Con cuántas sirenas llegan. */
+export const desdeRefuerzos = (e: GameEngine) => e.nivel >= REGLA.refuerzos ? AJUSTE.refuerzos : 3;
 export const vienenRefuerzos = (c: RoomContent) => !!c.refuerzos && !c.refuerzos.hechos;
 /** Un cuadro de la alerta. `pon` mete un guardia en una baldosa; `anuncia` suena y avisa. */
 export function pasoAlerta(e: GameEngine, r: MapRoom, c: RoomContent, pon: Pon, anuncia: () => void) {
@@ -91,7 +96,7 @@ export function pasoAlerta(e: GameEngine, r: MapRoom, c: RoomContent, pon: Pon, 
   if ((c.seDanCuenta ?? 0) > 0) c.seDanCuenta!--;
   if (!conSirenas(e) || r.cleared || !PELEA.has(r.type)) return;
   if (!c.refuerzos) {
-    if (sirenasDe(e) < 3 || !c.deInicio || !c.enemies.length || c.enemies.length > c.deInicio / 2) return;
+    if (sirenasDe(e) < desdeRefuerzos(e) || !c.deInicio || !c.enemies.length || c.enemies.length > c.deInicio / 2) return;
     const lejos = (d: Dir) => Math.hypot(DOOR_TILE[d].x * TILE_SIZE - e.player.x, DOOR_TILE[d].y * TILE_SIZE - e.player.y);
     c.refuerzos = { en: AVISO_REFUERZOS, puerta: [...r.doors].filter(d => e.map.rooms.get(vecina(r, d))?.revealed !== false).sort((a, b) => lejos(b) - lejos(a))[0] ?? null, hechos: false }; anuncia(); return;
   }
