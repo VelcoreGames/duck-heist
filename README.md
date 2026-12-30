@@ -33,7 +33,7 @@ sitio/
 
 Es HTML estático: no pasa por Vite ni por Tailwind (`src/index.css` excluye `sitio/` y `dist/` con `@source not`). Cambiar la página no cambia el juego.
 
-Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Me Debes Una (sacar cartas), ECA, estudio, contacto y pie.
+Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, los carteles de `#se-busca`, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Me Debes Una (sacar cartas), ECA, estudio, contacto y pie.
 
 Reglas para editarla (personas e IAs):
 
@@ -143,7 +143,7 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, fuga, ropa, camino al jefe, salas y la banda. Con `&parte=armas|combos|alerta|guardias|fuga|ropa|mapa|salas|banda` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|combos|alerta|guardias|fuga|ropa|mapa|salas|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
@@ -183,6 +183,43 @@ Cuatro compañeros presos, uno en cada piso del 2 al 5. Al abrir su jaula quedan
 - `node tools/banda_prueba.cjs juega <dirección> [carpeta]`: con teclas y dedos de verdad, libera a cada quien, lo escoge, entra con él, usa lo suyo, guarda, recarga la página y sigue.
 
 Resultado de la v0.0.2.10.0, en PC y en celular: 292 comprobaciones del Atraco y la banda, 632 del motor, 350 de los menús en cada tamaño de celular y 363 en cada uno de PC, sin fallas. Sin liberar a nadie, el primer piso y el atraco sin fin se juegan igual que en la v0.0.2.9.0 cuadro por cuadro, y un atraco a medias de esa versión se retoma igual en los dos aparatos.
+
+## Se busca (`src/sebusca/`)
+
+Diez niveles para quien ya se llevó el Pan Dorado. Se escogen en el plan, antes de entrar. Cada uno conserva las reglas de los anteriores y agrega una, siempre sobre la dificultad Normal. Escapar en el más alto lo gana: cuelga tu cartel, abre el que sigue y te da una estela para el esquive.
+
+| Nivel | Lo que cambia | Estela |
+|---|---|---|
+| 1 · Ya te conocen | Entras con una sirena prendida | De sirena |
+| 2 · Precios de susto | Las tiendas y el soborno cobran 25% más | De recibos |
+| 3 · Más vigilancia | Un guardia más en cada pelea | De migajas |
+| 4 · Gente pesada | Más guardias de élite | De insignias |
+| 5 · Sin descanso | Bajar de piso ya no cura | De vapor |
+| 6 · Gatillo fácil | Los guardias disparan más seguido | De chispas |
+| 7 · Un corazón menos | Entras con un corazón menos | De corazones |
+| 8 · Radio abierta | Los refuerzos llegan desde la primera sirena | De plumas |
+| 9 · Salida corta | 70 segundos para salir con el pan | De relámpagos |
+| 10 · Nadie se escapa | Cada jefe llega con dos guardias de élite | Dorada |
+
+| Archivo | Qué hace |
+|---|---|
+| `sebusca.ts` | La tabla (`CARTELES`), cuánto pesa cada regla (`AJUSTE`), lo que se guarda y qué pasa al ganar |
+| `cartel.ts` | El cartel grande, el chico y el que aparece pegado en la pared del banco |
+| `estelas.ts` | Lo que deja el esquive con cada estela |
+| `revisaSeBusca.ts` | Las comprobaciones |
+
+- **Cada regla la aplica quien ya manda en eso:** el motor (tiendas, guardias, cura, disparo, corazones), la alerta (sirena y refuerzos) o la fuga (reloj). Aquí solo está cuánto cambia.
+- **Se guarda aparte**, en `duckheist_sebusca`, y viaja en la nube. Al comparar el celular con la nube, ganar un nivel cuenta como avance.
+- **El atraco conserva el nivel con el que empezó**, también si se guarda y se retoma. Los guardados de antes de la v0.0.2.12.0 siguen sin nivel.
+- **Solo existe en el atraco principal.** El Desafío diario y el atraco sin fin no lo usan, y no cambia monedas ni precios del Armario: la recompensa del cartel es un número para presumir.
+- **No cambies el orden de los niveles ni el nombre interno de una estela** después de publicar: lo ganado se guarda por posición.
+
+### Cómo se comprueba
+
+- La parte `sebusca` de `/duck-heist?auditoria=1&atraco=1` (o `node tools/atraco_prueba.cjs revisa <dirección> sebusca`): cada regla sola y junta, guardado, nube, carteles y estelas.
+- La parte `sebusca` de `tools/menus_sirve.cjs`: escoger, cambiar de estela, entrar, ganar, repetir y volver a abrir el juego.
+- `node tools/banda_prueba.cjs niveles <dirección> [atracos] [cuáles] [cel]`: el mismo piloto juega los seis pisos en cada nivel. Ninguno debe salir más fácil que el anterior, el 5 anda cerca de Difícil y el 10 cerca de Loco por el pan. Córrelo si cambias `AJUSTE`; con 12 atracos por fila hay ±7% de ruido, así que confirma con 30 o más.
+Resultado de la v0.0.2.12.0, en PC y en celular: 341 comprobaciones del Atraco, la banda y Se busca, 632 del motor, 2,036 de la partida, 477 de los menús en cada tamaño de celular y 490 en cada uno de PC, sin fallas; 412 botones probados con ratón y teclado y 383 con dedos. Con 32 atracos por fila, en celular, la dureza contra Normal queda en ×1.09 en el nivel 1, ×1.22 en el 2, ×2.84 en el 7, ×2.80 en el 8 y ×2.98 en el 10; con 12, el 5 sale en ×1.99 (Difícil, ×1.78) y Loco por el pan en ×2.98. Sin nivel, el atraco se juega igual que en la v0.0.2.11.0 cuadro por cuadro.
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 

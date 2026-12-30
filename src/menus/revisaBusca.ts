@@ -6,7 +6,7 @@ import type { Mando } from './mando';
 import type { Escena } from './revision';
 
 /** Alguien que ya ganó, con esos niveles ganados. */
-const pone = (e: GameEngine, ganados: number, va = 0, estela: Estela | null = null) => { e.madUnlocked = true; e.seBusca = { ganados: ['robber', 'radio', 'chef', 'tupper', 'robber', 'bolillo', 'pirate', 'ganzua', 'king', 'golden'].slice(0, ganados), va, estela }; };
+const pone = (e: GameEngine, ganados: number, va = 0, estela: Estela | null = null) => { e.madUnlocked = true; e.seBusca = { ganados: ['robber', 'radio', 'baker', 'tupper', 'robber', 'bolillo', 'pirate', 'ganzua', 'king', 'golden'].slice(0, ganados), va, estela }; };
 const alPlan = (nombre: string, ganados: number, va: number, extra: Partial<Escena>, modo: 'atraco' | 'sinfin' = 'atraco'): Escena => ({ nombre, vuelve: S.MENU, pon: (e, a) => { e.heistCheckpointFloor = e.endlessCheckpointRound = 0; pone(e, ganados, va); a.abrir(modo); }, ...extra });
 const enCarteles = (nombre: string, ganados: number, va: number, extra: Partial<Escena>): Escena => alPlan(`se busca ${nombre}`, ganados, va, { vuelve: S.DIFFICULTY, pon: (e, a) => { e.heistCheckpointFloor = 0; pone(e, ganados, va); a.abrir('atraco'); a.abrirSeBusca(); }, ...extra });
 const escogida = (caja: HTMLElement) => [...caja.querySelectorAll<HTMLElement>('[role=radio][aria-checked=true]')].map(b => b.dataset.id).join();

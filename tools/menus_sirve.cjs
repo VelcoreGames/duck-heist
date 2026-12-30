@@ -3,7 +3,7 @@
 // SE VE que sirve (cambió la pantalla y dice lo que debe). Al final avisa si quedó un botón sin probar.
 //   npm run dev -- --port 5199          (en otra terminal; también sirve la versión ya construida)
 //   NODE_PATH=$(npm root -g) node tools/menus_sirve.cjs http://127.0.0.1:5199 [pc|cel] [parte] [parte]…
-// Partes: inicio plan guardado diario mejoras armario banda coleccion carrera sonido pantalla
+// Partes: inicio plan guardado diario mejoras armario banda sebusca coleccion carrera sonido pantalla
 //         controles como pausa mapa cambio recompensa perdido ganado finsinfin findiario cuenta nube
 const { chromium } = require('playwright');
 const { inflateSync } = require('zlib');
@@ -223,6 +223,30 @@ const PARTES = {
     await t.usa('usar', { pasa: (e, a, _, id) => e.equippedSkin === id, dice: /Ya lo traes puesto/, x: otro, que: 'ya puesto' });
     await t.deja((e, a) => { e.totalGoldenCrumbs = 1; const id = window.__ids().filter(i => i.startsWith('aspecto-')).map(i => i.slice(8)).find(i => !e.unlockedSkins.includes(i)); document.querySelector(`[data-id="aspecto-${id}"]`).click(); }); await t.p.waitForTimeout(80);
     await t.usa('usar', { pasa: e => e.totalGoldenCrumbs === 1, dice: /Te faltan .* monedas\. Las ganas en cada atraco/, que: 'sin monedas' }); await t.vuelve('MENU');
+  },
+  async sebusca(t) {
+    const gano = (ganados, va = 0, estela = null) => t.pon((e, a, [n, va, estela]) => { e.madUnlocked = true; e.seBusca = { ganados: ['robber', 'radio', 'tupper', 'baker', 'king'].slice(0, n), va, estela }; localStorage.setItem('duckheist_sebusca', JSON.stringify(e.seBusca)); e.heistCheckpointFloor = 0; e.difficultyIndex = 1; e.difficulty = 'normal'; a.aGuarida(); a.abrir('atraco'); }, [ganados, va, estela]);
+    const cajon = (f, que) => t.p.evaluate(f => (0, eval)(`(${f})`)(JSON.parse(localStorage.getItem('duckheist_sebusca'))), f.toString()).then(b => { if (b) t.bien++; else t.falla(`se busca: no quedó guardado ${que}`); });
+    await gano(3); await t.anota('plan de quien ganó'); for (const i of t.vistos.get(t.donde)) if (i !== 'se-busca') t.da(i); // lo demás ya lo toca la parte del plan
+    await t.usa('se-busca', { pasa: (e, a) => e.state === 'WANTED' && a.vista.nivel === 4, dice: /3 de 10.*Gente pesada/s }); await t.anota('se busca');
+    await t.cada('nivel-', { pasa: (e, a, _, id) => a.vista.nivel === +id.slice(6) && window.__boton(id).getAttribute('aria-pressed') === 'true' });
+    // Cerrado: ni se entra ni se usa su premio, y dice por qué.
+    await t.pon((e, a) => a.verNivel(7)); await t.usa('ir', { pasa: e => e.state === 'WANTED' && e.seBusca.va === 0, dice: /Gana el nivel 6 para abrir este/, que: 'cerrado' }); await t.usa('estela', { pasa: e => e.seBusca.estela === null, dice: /Gana el nivel 7 para usar esta estela/, que: 'cerrada' });
+    await t.pon((e, a) => a.verNivel(2)); await t.usa('estela', { pasa: e => e.seBusca.estela === 'recibos', dice: /Listo: estela de recibos al esquivar.*|Quitar/s, que: 'usar' }); await cajon(g => g.estela === 'recibos', 'la estela');
+    await t.usa('estela', { pasa: e => e.seBusca.estela === null, dice: /Vuelves al esquive de siempre/, que: 'quitar' }); await t.usa('estela', { pasa: e => e.seBusca.estela === 'recibos', que: 'otra vez' });
+    await t.usa('ir', { pasa: e => e.state === 'DIFFICULTY' && e.seBusca.va === 2, dice: /Nivel 2: precios de susto/, que: 'repetir uno ganado' });
+    await t.usa('se-busca', { pasa: (e, a) => e.state === 'WANTED' && a.vista.nivel === 2, que: 'cambiar' }); await t.vuelve('DIFFICULTY', 'sin cambiar nada'); await t.usa('dificultad-hard', { pasa: e => e.seBusca.va === 0 && e.difficultyIndex === 2 && document.querySelectorAll('[role=radio][aria-checked=true]').length === 1, que: 'deja Se busca' }); await cajon(g => g.va === 0 && g.ganados.length === 3, 'que lo dejaste');
+    await t.pon((e, a) => { a.abrirSeBusca(); a.verNivel(4); }); await t.usa('ir', { pasa: e => e.state === 'DIFFICULTY' && e.seBusca.va === 4, dice: /Nivel 4: gente pesada/ }); await cajon(g => g.va === 4, 'el nivel');
+    if (!t.movil) { // Con teclado: Enter en Se busca abre en tu nivel, flechas hasta el 3, Enter pasa a la acción, Enter lo escoge y la selección queda en Entrar.
+      const en = () => t.p.evaluate(() => document.activeElement?.dataset?.id), tecla = async k => { await t.p.keyboard.press(k); await t.p.waitForTimeout(90); }; await t.p.evaluate(() => window.__boton('se-busca').focus()); await tecla('Enter'); await tecla('ArrowLeft'); await tecla('ArrowRight'); await tecla('ArrowLeft');
+      const uno = await en(); await tecla('Enter'); const dos = await en(); await tecla('Enter'); const tres = await en(), va = await t.deja(e => `${e.state} ${e.seBusca.va}`);
+      if (uno !== 'nivel-3' || dos !== 'ir' || tres !== 'entrar' || va !== 'DIFFICULTY 3') t.falla(`se busca con teclado: ${uno}, ${dos}, ${tres}, ${va}`); else t.bien++; await t.pon((e, a) => a.irPorNivel(4));
+    }
+    await t.usa('entrar', { pasa: e => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.nivel === 4 && e.difficulty === 'normal' }); await t.espera(e => e.state === 'PLAYING', null, 'entrar con nivel', 12000);
+    // Al volver a abrir el juego todo sigue: el nivel, la estela y el atraco a medias.
+    await t.pon((e, a) => a.irA('PAUSED')); await t.pon((e, a) => a.loQueLlevo()); await t.pon((e, a) => a.verLlevo?.('atraco')); await t.p.evaluate(() => window.__boton('pestana-atraco')?.click()); await t.p.waitForTimeout(120); if (!/Se busca, nivel 4/.test(await t.dice())) t.falla('se busca: lo que llevas no dice el nivel'); else t.bien++;
+    await t.pon((e, a) => { e.run.nivelGanado = 0; a.irA('GAME_OVER'); }); t.donde = 'ticket con nivel'; t.tocados.set(t.donde, new Set()); await t.p.waitForTimeout(1500); await t.usa('otro', { pasa: e => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.nivel === 4, que: 'repetir el nivel' }); await t.espera(e => e.state === 'PLAYING', null, 'repetir', 12000);
+    await t.p.evaluate(() => { window.__j = null; }); await t.p.reload(); await t.p.waitForSelector('.mn-guarida', { timeout: 40000 }); if (await t.deja(e => e.seBusca.va === 4 && e.seBusca.estela === 'recibos' && e.seBusca.ganados.length === 3)) t.bien++; else t.falla('se busca: al volver a abrir se perdió algo');
   },
   async banda(t) {
     await t.pon((e, a) => { e.banda = { liberados: ['radio', 'ganzua'], escogido: 'pollito', marcas: ['pollito'] }; a.aGuarida(); a.abrir('banda'); }); await t.anota('banda');

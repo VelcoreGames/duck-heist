@@ -50,7 +50,7 @@ export default function Plan() {
           {cerrada ? <Signo de="candado" ancho={amplio ? 30 : 22} color="#cbb8cf" hueco="#2b1939" /> : <Sirenas cuantas={n + 1} ancho={amplio ? 30 : 20} />}
         </button>;
       })}
-      {busca && <button type="button" role="radio" aria-checked={va > 0} data-id="se-busca" className="mn-fila mn-dificultad" onClick={() => a.abrirSeBusca()}>
+      {busca && <button type="button" role="radio" aria-checked={va > 0} data-id="se-busca" className="mn-fila mn-dificultad" onClick={() => { mando.foco.olvidar('sebusca'); a.abrirSeBusca(); }}>
         <span><b>Se busca</b><small>{va ? `Nivel ${va}: ${cartel(va)!.nombre.toLowerCase()}` : 'Diez niveles para quien ya ganó.'}</small></span>
         <em>{va ? 'Cambiar' : 'Ver'}</em><Cartelito n={va || abierto(e)} e={e} ancho={amplio ? 46 : 30} /></button>}
     </div>

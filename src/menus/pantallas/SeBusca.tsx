@@ -28,7 +28,7 @@ export const Cartel = ({ n, ancho, e, className }: { n: number; ancho: number; e
 
 /** Diez niveles que se abren al ganar: a un lado los carteles y su regla; al otro, el cartel en grande y la estela que da. */
 export default function SeBusca() {
-  const { e, a, mando, amplio, quieto } = useMenus(), n = a.vista.nivel, q = cartel(n)!, { estado } = fichaDe(e, n);
+  const { e, a, mando, amplio, quieto } = useMenus(), n = a.vista.nivel, /* Al regresar al plan, lo que sigue es entrar. */ ir = () => { mando.foco.olvidar('plan'); a.irPorNivel(n); }, q = cartel(n)!, { estado } = fichaDe(e, n);
   const suya = tieneEstela(e, q.estela.id), puesta = suya && e.seBusca.estela === q.estela.id, yo = yoVoy(e);
   return <Pantalla clase="sebusca" acento="#ffe3a8" titulo="Se busca" nota={amplio ? `${e.seBusca.ganados.length} de ${TOPE} niveles ganados` : `${e.seBusca.ganados.length} de ${TOPE}`}
     escenario={<Escenario fondo={<div className="mn-foro mn-buscas">
@@ -36,8 +36,8 @@ export default function SeBusca() {
         const y = pintaCallejon(c, w, h, amplio ? .745 : .6), v = muestraEstela(c, q.estela.id, t, w * .16, w * .84, y, quieto); if (quieto || t % VUELTA > .2) drawKawaiiDuck(c, Math.round(v.x - 7), y - 19, t * 60, 'right', { aspecto: yo, moving: v.esquiva });
       }} />
       <Cartel key={n} n={n} e={e} ancho={amplio ? 348 : 152} className="mn-cartel" /></div>}>
-      {estado === 'cerrado' ? <button type="button" data-id="ir" aria-disabled className="mn-boton es-secundario es-grande" onClick={() => a.irPorNivel(n)}>Gana el nivel {n - 1}</button>
-        : <Boton id="ir" tipo="primario" onClick={() => a.irPorNivel(n)}>{estado === 'ganado' ? 'Repetir' : 'Ir por'} el nivel {n}</Boton>}
+      {estado === 'cerrado' ? <button type="button" data-id="ir" aria-disabled className="mn-boton es-secundario es-grande" onClick={ir}>Gana el nivel {n - 1}</button>
+        : <Boton id="ir" tipo="primario" onClick={ir}>{estado === 'ganado' ? 'Repetir' : 'Ir por'} el nivel {n}</Boton>}
     </Escenario>}>
     <div className="mn-cartelitos" role="group" aria-label="Los diez niveles">{CARTELES.map((x, i) => { const f = fichaDe(e, i + 1); return <button key={i} type="button" className="mn-cartelito" data-id={`nivel-${i + 1}`} data-estado={f.estado} data-principal={i + 1 === n ? '' : undefined}
       aria-pressed={i + 1 === n} aria-label={`Nivel ${i + 1}, ${x.nombre.toLowerCase()}, ${f.estado}`} onFocus={() => { if (mando.teclas) a.verNivel(i + 1); }} onClick={() => { a.verNivel(i + 1); if (mando.teclas) mando.foco.ponerId('ir'); }}>

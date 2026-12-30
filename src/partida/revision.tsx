@@ -175,7 +175,7 @@ function tarjeta(prueba: Prueba) {
   });
   prueba('tarjeta, nombra lo que de verdad se toma', () => {
     const mal: string[] = [], cuenta: Record<string, number> = {};
-    for (let n = 0; n < 950; n++) {
+    for (let n = 0; n < 1900; n++) {
       const d = dado(n + 1), e = motor(), c = getContentOf(e), r = currentRoomOf(e), p = e.player, uno = <T,>(l: readonly T[]) => l[Math.floor(d() * l.length)];
       r.cleared = true; p.x = 200 + d() * 60; p.y = 150 + d() * 40; p.crumbs = d() < .75 ? 900 : 3; p.bankKeys = d() < .7 ? 3 : 0; p.iFrames = 999; e.swapGuard = d() < .1 ? 5 : 0; p.hp = d() < .5 ? p.maxHp : 1; e.mouseX = p.x + 50; e.mouseY = p.y;
       if (d() < .5) p.weapons[1] = { ...WEAPONS[uno(ARMAS)] } as typeof p.weapons[1]; if (d() < .5) p.activeItem = uno(ACTIVOS);

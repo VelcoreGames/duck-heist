@@ -51,13 +51,16 @@ const DIBUJA = async v => {
     for (let i = 0; i < n; i++) { const dice = mue.pintaMuestra(lx, c.id, i / MU.cada, false); if (pies.at(-1)?.[1] !== dice) pies.push([i / MU.cada, dice]); hx.drawImage(l, i % MU.cols * MU.w, (i / MU.cols | 0) * MU.h); } out[`pixel/truco-${c.id}${v}.webp`] = webp(h);
     return { id: c.id, nombre: c.nombre, frase: c.frase, corazones: c.corazones, rapidez: rapidez(c), arma: texto.nombre(data.WEAPONS[c.arma].name), armaId: c.arma, suyo: c.suyo, piso: c.piso + 1, dura: n / MU.cada, quieta: mue.QUIETA[c.id], pies };
   });
+  // ---- Se busca: los diez carteles chicos en fila, cada uno con la cara de alguien distinto.
+  const [cart, bus] = await Promise.all(['sebusca/cartel', 'sebusca/sebusca'].map(M)), CARAS = ['robber', 'radio', 'baker', 'bolillo', 'pirate', 'tupper', 'king', 'ganzua', 'ninja', 'golden'], [cc, cx] = lienzo(cart.CARTELITO_W * bus.TOPE, cart.CARTELITO_H);
+  CARAS.forEach((q, i) => { if (![...data.SKINS.map(s => s.id), ...BANDA.map(b => b.id)].includes(q)) throw Error(`ya no existe ${q}`); cx.save(); cx.translate(i * cart.CARTELITO_W, 0); cart.pintaCartelito(cx, i + 1, q, 'abierto'); cx.restore(); }); out[`pixel/buscan${v}.webp`] = webp(cc);
   // ---- Los datos.
   a.dePiso = guard.DE_PISO; a.pisos = i18n.FLOOR_NAMES_ES.map(n => texto.nombre(n));
   a.armas = Object.values(data.WEAPONS).map(w => ({ id: w.id, nombre: texto.nombre(w.name), dice: texto.frase(w.description), hace: texto.frase(w.special), barras: [w.bars.dmg, w.bars.rate, w.bars.range, w.bars.speed], ruido: w.ruido, tipo: w.projectileType, cad: w.fireRate, vel: w.projectileSpeed, tiros: w.projectileCount, disp: w.spread, carga: w.carga ? 1 : 0 }));
   a.niveles = alerta.NIVELES; a.planos = planos.PLANOS.map(p => Object.values(p).map(f => f.map(l => l.replace(/[^.]/g, 'x')).join('/')));
   a.cell = CELDA; a.cols = COLS; a.boss = B * 3;
   const f = reglas.nuevaFuga('normal'), migajas = n => alerta.suerteDeMigajas({ gameMode: 'heist', alert: n * 20 });
-  return { out, arte: a, cuentas: { armas: a.armas.length, salas: a.planos.flat().length, combinaciones: data.SYNERGIES.length, ropa: a.looks.length, pisos: a.pisos.length, reloj: f.total / 60, salasFuga: reglas.SALAS, trozos: reglas.TROZOS, masMigajas: Math.round((migajas(3) - migajas(2)) * 100) } };
+  return { out, arte: a, cuentas: { armas: a.armas.length, salas: a.planos.flat().length, combinaciones: data.SYNERGIES.length, ropa: a.looks.length, pisos: a.pisos.length, niveles: bus.TOPE, tope: bus.CARTELES[bus.TOPE - 1].recompensa, reloj: f.total / 60, salasFuga: reglas.SALAS, trozos: reglas.TROZOS, masMigajas: Math.round((migajas(3) - migajas(2)) * 100) } };
 };
 
 /** Abre el juego en desarrollo y devuelve los dibujos (como archivos), los datos de la página y las cuentas que presume. */

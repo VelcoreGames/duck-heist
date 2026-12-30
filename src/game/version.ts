@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.11.0';
+export const GAME_VERSION = '0.0.2.12.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -82,3 +82,4 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 // v0.0.2.11.0: los menús rediseñados en PC y celular: barra para ir de una sección a otra, un color por sección y un escenario que
 //           enseña lo que escoges antes de escogerlo (ajustes incluidos). La entrada y la cuenta hacen juego. Cada botón se hunde al
 //           tocarlo y hace algo que se ve; Volver ya no pierde el toque al abrir una pantalla. Precios, premios y guardados quedan igual.
+// v0.0.2.12.0: Se busca: diez niveles que se abren al escapar con el Pan Dorado. Cada uno agrega una regla a las anteriores sobre Normal, cuelga tu cartel y da una estela para el esquive. Se escogen en el plan, se ven en el ticket, la carrera, la guarida y la pared del banco, y se guardan en la nube. La página también los cuenta.

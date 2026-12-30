@@ -17,7 +17,7 @@ export interface Cartel {
   estela: { id: Estela; nombre: string };
 }
 /** Cuánto cambia cada regla. Medido con tools/banda_prueba.cjs niveles. */
-export const AJUSTE = { sirena: 20, precio: 1.25, elite: 2, topeElite: .8, disparo: .68, corazon: 1, refuerzos: 1, reloj: 70, escolta: 2 };
+export const AJUSTE = { sirena: 20, precio: 1.25, elite: 2, topeElite: .8, disparo: .62, corazon: 1, refuerzos: 1, reloj: 70, escolta: 2 };
 export const CARTELES: Cartel[] = [
   { nombre: 'Ya te conocen', regla: 'Entras con una sirena prendida.', corta: 'una sirena desde la entrada', recompensa: 500, estela: { id: 'sirena', nombre: 'Estela de sirena' } },
   { nombre: 'Precios de susto', regla: 'Todas las tiendas cobran 25% más.', corta: 'tiendas más caras', recompensa: 1000, estela: { id: 'recibos', nombre: 'Estela de recibos' } },
