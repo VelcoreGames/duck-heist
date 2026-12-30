@@ -1,0 +1,2 @@
+// El reloj de la página corre V veces más rápido: el atraco completo cabe en minutos.
+(V => { const r = performance.now.bind(performance), t0 = r(), raf = window.requestAnimationFrame.bind(window), si = window.setInterval.bind(window); performance.now = () => t0 + (r() - t0) * V; window.requestAnimationFrame = f => raf(() => f(performance.now())); window.setInterval = (f, ms, ...a) => si(f, ms / V, ...a); })(__V__);

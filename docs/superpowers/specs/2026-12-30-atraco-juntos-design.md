@@ -33,8 +33,8 @@ quedó probado: cada quien manda en su pollito, en los golpes que recibe y en lo
 - Sin `engine.juntos`, ni un solo cuadro del juego cambia: lo comprueba `partida_prueba igual` y la huella de los guardados.
 
 ## Dureza
-Con cada jugador de más: un guardia más por pelea, 30 % más vida en los guardias y 75 % más en los jefes. Se ajusta midiendo con
-jugadores automáticos.
+Con cada jugador de más: un guardia más por pelea, 40 % más vida en los guardias y 110 % más en los jefes. Se empezó en 30 % y 75 %, pero
+medido con jugadores automáticos los jefes salían más fáciles entre varios.
 
 ## No entra aquí
 Sin fin de varios, lista de amigos (pide cambios en la base de datos y el visto bueno del dueño) y el Diario, que sigue siendo de uno.

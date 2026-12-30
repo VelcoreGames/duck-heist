@@ -20,9 +20,9 @@ export function Equipo({ s, amplio }: { s: Estado; amplio: boolean }) {
 }
 
 /** Medida en píxeles de diseño, igual que la pantalla de juego. */
-export function Marco({ children }: { children: ReactNode }) {
+export function Marco({ children, sobre }: { children: ReactNode; sobre?: boolean }) {
   const [, otra] = useReducer((n: number) => n + 1, 0); useEffect(() => { window.addEventListener('resize', otra); return () => window.removeEventListener('resize', otra); }, []);
-  const { amplio, u } = acomodo(ventana()); return <div className="mn pt jt" data-acomodo={amplio ? 'amplio' : 'compacto'} style={{ ['--u' as string]: u }}><div className="mn-lienzo">{children}</div></div>;
+  const { amplio, u } = acomodo(ventana()); return <div className="mn pt jt" data-sobre={sobre || undefined} data-acomodo={amplio ? 'amplio' : 'compacto'} style={{ ['--u' as string]: u }}><div className="mn-lienzo">{children}</div></div>;
 }
 
 export type Marcas = RefObject<Map<number, HTMLDivElement>>;
@@ -30,13 +30,16 @@ export function Encima({ s, estado, tapado, marcas, sal }: { s: Estado; estado: 
   const otros = s.gente.filter(g => !g.yo), dueño = s.gente.find(g => g.lugar === 0)?.nombre ?? 'tu amigo', enSala = estado === GameState.PLAYING, caidos = otros.filter(g => g.aqui && g.vida <= 0);
   const seCorto = s.callado === 'cerrada' ? [`${dueño} cerró la sala`, 'Las monedas que ganaste se quedan contigo.'] : s.callado === 'perdido' ? ['Se perdió la conexión', `Si ${dueño} regresa, siguen donde iban.`] : s.callado === 'escondido' ? [`${dueño} salió un momento`, 'El atraco sigue en cuanto regrese.'] : s.callado === 'esperando' ? [`Esperando a ${dueño}`, 'El atraco sigue en cuanto conteste.'] : null;
   const quien = (l: number): Persona | undefined => s.gente.find(g => g.lugar === l), sale = s.sale;
-  const abajo = !enSala || seCorto || tapado ? '' : s.caido ? s.meAyudan ? 'Te están levantando.' : otros.some(g => g.aqui && g.vida > 0) ? 'Te tumbaron. Un amigo te levanta si se queda junto a ti.' : '' : s.ayudo ? 'No te muevas de aquí.'
+  const abajo = !enSala || seCorto ? '' : s.caido ? s.meAyudan ? 'Te están levantando.' : otros.some(g => g.aqui && g.vida > 0) ? 'Te tumbaron. Un amigo te levanta si se queda junto a ti.' : '' : s.ayudo ? 'No te muevas de aquí.'
     : s.panTirado ? 'El Pan Dorado está en el piso. Alguien tiene que recogerlo.' : caidos.length ? `${junta(caidos.map(g => g.nombre))} ${caidos.length > 1 ? 'cayeron' : 'cayó'}. Quédate al lado para levantar.` : '';
+  // Con un menú abierto la partida sigue: lo urgente se dice encima, en una línea.
+  const urge = !tapado ? null : seCorto ? { b: '', t: `${seCorto[0]}. ${seCorto[1]}` } : enSala && sale && sale.quien !== s.lugar ? { b: String(sale.falta), t: `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${VA[sale.que]}.` } : null;
+  if (tapado) return <Marco sobre>{urge && <p className="jt-urge" role="status">{urge.b && <b key={urge.b}>{urge.b}</b>}<span>{urge.t}</span></p>}</Marco>;
   return <Marco>
-    {enSala && !tapado && otros.filter(g => g.aqui).map(g => <div key={g.lugar} ref={el => { const m = marcas.current!; if (el) m.set(g.lugar, el); else m.delete(g.lugar); }} className="jt-marca" data-caido={g.vida <= 0 || undefined} style={{ ['--color' as string]: COLORES[g.lugar] }}><b>{g.nombre}</b><i aria-hidden="true" /></div>)}
+    {enSala && otros.filter(g => g.aqui).map(g => <div key={g.lugar} ref={el => { const m = marcas.current!; if (el) m.set(g.lugar, el); else m.delete(g.lugar); }} className="jt-marca" data-caido={g.vida <= 0 || undefined} style={{ ['--color' as string]: COLORES[g.lugar] }}><b>{g.nombre}</b><i aria-hidden="true" /></div>)}
     {seCorto ? <div className="jt-grande es-corto" role="status"><b>{seCorto[0]}</b><span>{seCorto[1]}</span>{(s.callado === 'perdido' || s.callado === 'cerrada') && <button type="button" autoFocus onClick={sal}>Salir</button>}</div>
-      : enSala && !tapado && s.esperan.length > 0 ? <div className="jt-grande" role="status"><b>Esperando a {junta(s.esperan)}</b><span>La sala empieza cuando estén todos.</span></div>
-        : enSala && !tapado && sale ? <div className="jt-grande es-sale" role="status"><b key={sale.falta}>{sale.falta}</b><span>{sale.quien === s.lugar ? `Vas a ${VA[sale.que]}. Alguien todavía tiene algo que tomar.` : `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${VA[sale.que]}. Toma lo que te falte.`}</span></div> : null}
+      : enSala && s.esperan.length > 0 ? <div className="jt-grande" role="status"><b>Esperando a {junta(s.esperan)}</b><span>La sala empieza cuando estén todos.</span></div>
+        : enSala && sale ? <div className="jt-grande es-sale" role="status"><b key={sale.falta}>{sale.falta}</b><span>{sale.quien === s.lugar ? `Vas a ${VA[sale.que]}. Alguien todavía tiene algo que tomar.` : `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${VA[sale.que]}. Toma lo que te falte.`}</span></div> : null}
     {abajo && <p className="jt-abajo" role="status">{abajo}</p>}
   </Marco>;
 }
@@ -44,8 +47,11 @@ export function Encima({ s, estado, tapado, marcas, sal }: { s: Estado; estado: 
 /** Cada letrero sigue a su pollito. Si no se ve, se queda en la orilla y la flecha dice para dónde está. */
 export function ubica(m: Map<number, HTMLDivElement>, cam: Camara, p: PartidaJuntos) {
   if (!m.size) return; const { u } = acomodo({ w: cam.ancho || 1280, h: cam.alto || 720 }), yo = aPantalla(cam, p.yo.x + 7, p.yo.y + 8);
+  const puestos: { x: number; y: number; a: number }[] = [], alto = 27 * u;
   for (const q of p.letreros) {
-    const el = m.get(q.lugar); if (!el) continue; const s = aPantalla(cam, q.x, q.y - 26), r = 34 * u, dentro = seVe(cam, q.x, q.y, -6), x = Math.max(r, Math.min(cam.ancho - r, s.x)), y = Math.max(r * 1.7, Math.min(cam.alto - r, s.y));
+    const el = m.get(q.lugar); if (!el) continue; const s = aPantalla(cam, q.x, q.y - 26), r = 34 * u, dentro = seVe(cam, q.x, q.y, -6), x = Math.max(r, Math.min(cam.ancho - r, s.x)), a = (12 + (el.textContent?.length ?? 0) * 9) * u / 2; let y = Math.max(r * 1.7, Math.min(cam.alto - r, s.y));
+    // Si dos van muy juntos, el letrero del segundo se sube para que se lean los dos.
+    if (dentro) { for (let n = 0; n < 3; n++) { const c = puestos.find(o => Math.abs(o.x - x) < o.a + a && Math.abs(o.y - y) < alto); if (!c) break; y = c.y - alto; } puestos.push({ x, y, a }); }
     el.style.transform = `translate(${Math.round(x / u)}px,${Math.round(y / u)}px)`; el.toggleAttribute('data-lejos', !dentro); el.toggleAttribute('data-tapa', dentro && Math.abs(x - yo.x) < 44 * u && y > yo.y - 26 * u && y < yo.y + 34 * u); if (!dentro) el.style.setProperty('--gira', `${Math.atan2(aPantalla(cam, q.x, q.y).y - y, s.x - x)}rad`);
   }
 }

@@ -53,8 +53,8 @@ export class Cable {
     void this.conecta();
     this.relojes.push(window.setInterval(() => this.late(), 1000), window.setInterval(() => this.ws?.readyState === 1 && this.crudo('phoenix', 'heartbeat', {}), 20000));
   }
-  /** Donde se tocan la puerta. Después, cada invitado habla en el suyo para no gastarles mensajes a los demás. */
-  private get patio() { return `realtime:juntos${VERSION}-${this.codigo}`; }
+  /** Donde se tocan la puerta. Después, cada invitado habla en el suyo para no gastarles mensajes a los demás. No lleva la versión: si no, dos distintas ni se verían y nadie podría avisarles. */
+  private get patio() { return `realtime:juntos2-${this.codigo}`; }
   private canalDe(id: string) { return `${this.patio}-${id}`; }
   get enCanal() { return !!this.canales.get(this.patio)?.listo; }
   via(id: string): Via { return this.hilos.get(id)?.via ?? 'servidor'; }

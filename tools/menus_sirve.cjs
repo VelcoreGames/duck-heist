@@ -159,6 +159,10 @@ const PARTES = {
       for (const id of [...orden.slice(i + 1), ...orden.slice(0, i)]) { await t.usa(id, { pasa: (e, a, _, s) => e.state === s, x: va[id][0], quieta: true }); await t.pon((e, a, x) => a.abrir(x), de); }
       await t.usa(de, { pasa: (e, a, _, s) => e.state === s, x: va[de][0], quieta: true, que: 'ya estás ahí' }); await t.usa('inicio', { pasa: e => e.state === 'MENU', quieta: i > 1 });
     }
+    // «Con amigos» abre su propia pantalla, y de ahí se regresa a la guarida.
+    await casa(); t.donde = 'inicio'; t.da('amigos'); await t.aprieta('amigos').catch(e => t.falla(`inicio › amigos: ${e.message.split('\n')[0]}`));
+    const abre = await t.p.getByRole('button', { name: 'Abrir una sala' }).waitFor({ timeout: 15000 }).then(() => true, () => false); if (!abre) t.falla('inicio › amigos: no abrió su pantalla');
+    else { await t.p.getByRole('button', { name: 'Volver al inicio' }).click(); if (await t.p.waitForSelector('.mn-guarida', { timeout: 20000 }).then(() => true, () => false)) t.bien += 2; else t.falla('inicio › amigos: no regresa a la guarida'); }
   },
   async plan(t) {
     const abre = (modo, loco = false) => t.pon((e, a, [modo, loco]) => { e.madUnlocked = loco; e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; e.seedInput = ''; e.difficultyIndex = 1; e.difficulty = 'normal'; a.aGuarida(); a.abrir(modo); }, [modo, loco]);

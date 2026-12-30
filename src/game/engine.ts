@@ -150,7 +150,7 @@ const ponNivel=(engine:GameEngine,n:number)=>{engine.nivel=activeNivel=n;};
 let equipo=1;
 export const ponEquipo=(n:number)=>{equipo=Math.max(1,n);};
 /** Por cada jugador de más: un guardia por pelea y esto de vida extra. */
-export const POR_JUGADOR={guardias:1,vida:.3,jefe:.75};
+export const POR_JUGADOR={guardias:1,vida:.4,jefe:1.1};
 
 export function getDifficulty(engine:GameEngine) { return DIFFICULTIES[engine.difficulty]; }
 export function difficultyLabel(engine:GameEngine) { return getDifficulty(engine).label; }

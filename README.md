@@ -221,16 +221,36 @@ Diez niveles para quien ya se llevó el Pan Dorado. Se escogen en el plan, antes
 - `node tools/banda_prueba.cjs niveles <dirección> [atracos] [cuáles] [cel]`: el mismo piloto juega los seis pisos en cada nivel. Ninguno debe salir más fácil que el anterior, el 5 anda cerca de Difícil y el 10 cerca de Loco por el pan. Córrelo si cambias `AJUSTE`; con 12 atracos por fila hay ±7% de ruido, así que confirma con 30 o más.
 Resultado de la v0.0.2.12.0, en PC y en celular: 341 comprobaciones del Atraco, la banda y Se busca, 632 del motor, 2,036 de la partida, 477 de los menús en cada tamaño de celular y 490 en cada uno de PC, sin fallas; 412 botones probados con ratón y teclado y 383 con dedos. Con 32 atracos por fila, en celular, la dureza contra Normal queda en ×1.09 en el nivel 1, ×1.22 en el 2, ×2.84 en el 7, ×2.80 en el 8 y ×2.98 en el 10; con 12, el 5 sale en ×1.99 (Difícil, ×1.78) y Loco por el pan en ×2.98. Sin nivel, el atraco se juega igual que en la v0.0.2.11.0 cuadro por cuadro.
 
-## Jugar juntos, prueba (`src/juntos/`)
+## Jugar con amigos (`src/juntos/`)
 
-Es una prueba para sentir la red antes de hacer el cooperativo completo: dos pollitos, un código y una sala con rondas de guardias. No aparece en ningún menú; se llega con `?juntos` en `/duck-heist` o `/duck-heist-movil`. Sin eso el juego no carga nada de esta carpeta.
+El Atraco completo para dos, tres o cuatro, cada quien en su aparato y PC con celular en la misma partida. Se entra por "Con amigos" en la guarida o por el enlace (`/duck-heist?juntos=CÓDIGO`, también en `/duck-heist-movil`). Sin `?juntos` el juego no carga nada de esta carpeta, y quien juega solo juega igual cuadro por cuadro.
 
-- `cable.ts`: la conexión. Los dos se encuentran con el código en un canal de Supabase Realtime y luego intentan hablarse directo (WebRTC). Si no se puede, todo sigue por el canal.
-- `red.ts`: qué se manda y cómo se reproduce sin brincos aunque lleguen tarde, en desorden o se pierdan.
-- `partida.ts`: quien abre la sala mueve a los guardias; cada quien mueve a su pollito y cuenta sus propios golpes.
-- `Juntos.tsx`: pantallas de entrada, espera, partida y final, en PC y en celular.
+### Las reglas
 
-Para probar con mala red: `?juntos&retraso=45&varia=30&pierde=3` (milisegundos de ida, variación y porcentaje perdido) o `&via=servidor`. No guarda nada: ni progreso ni premios.
+- **Todos van a las mismas salas.** Cruza uno, cruzan todos; los guardias esperan a que estén adentro. Si alguien tiene algo pendiente (un premio, la tienda, un cambio de arma) hay tres segundos de aviso.
+- **Si te tumban, un amigo te levanta** quedándose a tu lado. También te levantas al limpiar la sala. Pierden solo si caen todos.
+- **Es del equipo:** las llaves, la alerta, las puertas abiertas y las salas limpias. **Es de cada quien:** su vida, sus migajas, su premio, su tienda y su ropa.
+- **El Pan Dorado** lo carga quien lo toma. Si cae, queda en el piso y lo recoge otro.
+- **No hay pausa:** el menú, el mapa y el cambio de arma se abren con el atraco corriendo atrás.
+- **Se quedan contigo** las monedas doradas, lo descubierto y los compañeros liberados. La carrera, los encargos, los niveles de Se busca y el atraco guardado son de quien juega solo, y no se tocan.
+- **Dureza** (`POR_JUGADOR` en `engine.ts`): por cada jugador de más, un guardia más por pelea, 40 % más vida en los guardias y 110 % más en los jefes.
+
+### Cómo está hecho
+
+- `cable.ts`: la conexión. Se encuentran con el código en un canal de Supabase Realtime y luego cada invitado habla directo con quien abrió (WebRTC). Si no se puede, sigue por el canal, que es gratis y no guarda nada. Sube `VERSION` si cambia lo que se mandan: a quien traiga otra versión le pide recargar.
+- `red.ts` y `fotos.ts`: qué se manda y cómo se reproduce sin brincos aunque llegue tarde, en desorden o se pierda.
+- `partida.ts`: el atraco entre varios. Quien abrió manda en los guardias; cada quien, en su pollito, en los golpes que da y en los que recibe. El motor avisa por `engine.juntos` donde algo es de todos.
+- `guardado.ts`: lo que se queda cada quien, y lo que hace falta para volver a la misma partida al recargar la página.
+- `Juntos.tsx`, `Sala.tsx`, `Encima.tsx`: la entrada, la sala de espera, la partida y la cuenta final.
+
+### Cómo se comprueba
+
+Con el juego en `http://127.0.0.1:5199` (`U=` para otra dirección). Abre de dos a cuatro navegadores de verdad, unos de PC y otros de celular.
+
+- `node tools/juntos/prueba.cjs <situación>`: caídas, recargar, llegar tarde, irse, el pan, menús, ventana escondida, quinto jugador, otra versión, tienda, llaves, celda, bóveda y final. La lista está al principio del archivo.
+- `node tools/juntos/robots.cjs <cuántos> <segundos> '{"modo":"todo","derecho":true,"dura":true}' ['&via=servidor'] [velocidad] [piso]`: robots que juegan el atraco y avisan si dos pantallas dejan de coincidir más de dos segundos y medio.
+- `node tools/juntos/dureza.cjs <cuántos> <piso> <segundos> <velocidad>`: golpes por persona y duración de cada pelea. Córrelo si cambias `POR_JUGADOR`.
+- Mala red: `?juntos&retraso=45&varia=30&pierde=3` (milisegundos de ida, variación y porcentaje perdido) o `&via=servidor`.
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 

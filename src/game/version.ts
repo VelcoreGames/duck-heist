@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.12.0';
+export const GAME_VERSION = '0.0.2.13.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -83,3 +83,6 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           enseña lo que escoges antes de escogerlo (ajustes incluidos). La entrada y la cuenta hacen juego. Cada botón se hunde al
 //           tocarlo y hace algo que se ve; Volver ya no pierde el toque al abrir una pantalla. Precios, premios y guardados quedan igual.
 // v0.0.2.12.0: Se busca: diez niveles que se abren al escapar con el Pan Dorado. Cada uno agrega una regla a las anteriores sobre Normal, cuelga tu cartel y da una estela para el esquive. Se escogen en el plan, se ven en el ticket, la carrera, la guarida y la pared del banco, y se guardan en la nube. La página también los cuenta.
+// v0.0.2.13.0: jugar con amigos: el Atraco completo para dos, tres o cuatro, con código o enlace, PC y celular en la misma partida. Todos van
+//           a las mismas salas, la dureza cambia según cuántos son, un amigo te levanta si caes y el Pan Dorado lo puede cargar cualquiera.
+//           Está en la guarida, en "Con amigos". Quien juega solo juega igual que antes, y su atraco guardado no se toca.
