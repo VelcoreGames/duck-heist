@@ -17,6 +17,7 @@ import { REGLA_DIA } from '../menus/textos';
 import type { Camara } from './camara';
 import { consejoDe } from './consejos';
 import { dibujaCorte, encuadre } from './corte';
+import { cartel, nivelVa, nombreNivel } from '../sebusca/sebusca';
 import type { Reloj } from './Hud';
 import { ganado, presentando, tapaTodo } from './presenta';
 
@@ -24,9 +25,11 @@ interface Props { e: GameEngine; cam: Camara; reloj: Reloj; movil: boolean; salt
 
 const DATO = ['Cajas, clientes y los primeros guardias.', 'Cámaras y guardias que ya saben que estás adentro.', 'Costales, estantes y cajas por todos lados.', 'Aquí hornean toda la noche para el banco.', 'Acero, rejas y cajas de seguridad.', 'El Pan Dorado está al fondo, y el gran jefe también.'];
 
-function deEntrada(e: GameEngine): [string, string] {
+/** Título y frase con los que empieza. */
+export function deEntrada(e: GameEngine): [string, string] {
   if (e.pendingMode === 'endless') return ['Atraco sin fin', 'Una ronda tras otra, hasta que te atrapen.'];
   if (e.pendingMode === 'daily') { const hoy = e.daily.modifiers.map(r => REGLA_DIA[r].nombre.toLowerCase()); return ['Desafío diario', hoy.length ? `Hoy toca: ${hoy.join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : 'Todos juegan hoy el mismo banco.']; }
+  const n = nivelVa(e); if (n) return [nombreNivel(n), cartel(n)!.regla];
   return ['Banco Central del Pan', 'Seis pisos hacia abajo. El Pan Dorado está en el último.'];
 }
 

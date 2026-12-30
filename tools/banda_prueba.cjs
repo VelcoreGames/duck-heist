@@ -1,5 +1,6 @@
 // La vara de La banda: que nadie sea mucho más fácil ni más difícil que el pollito, y que se pueda jugar con los cinco.
 //   NODE_PATH=$(npm root -g) node tools/banda_prueba.cjs vara  http://127.0.0.1:5199 [atracos] [quienes] [cel]
+//   NODE_PATH=$(npm root -g) node tools/banda_prueba.cjs niveles http://127.0.0.1:5199 [atracos] [cuáles] [cel]
 //   NODE_PATH=$(npm root -g) node tools/banda_prueba.cjs juega http://127.0.0.1:5199 [carpeta para capturas] [quienes] [pc|cel]
 // "vara": el mismo piloto juega los mismos atracos con cada quien, en Normal. Se mueve, esquiva balas (no todas: se le va una de
 // cada tres), guarda la distancia que pide su arma y usa su aparato. Se comparan golpes recibidos y tiempo de pelea por piso
@@ -11,16 +12,16 @@ const [, , QUE = 'vara', U = 'http://127.0.0.1:5199', N = '', SOLO = '', DONDE =
 const CEL = DONDE === 'cel', PC = { viewport: { width: 1280, height: 720 } }, CELULAR = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 const TODOS = ['pollito', 'radio', 'bolillo', 'tupper', 'ganzua'];
 
-const VARA = async ({ quien, desde, cuantos }) => {
-  const G = await import('/src/game/engine.ts'), D = await import('/src/game/data.ts'), M = await import('/src/game/mapgen.ts'), C = await import('/src/game/constants.ts'), At = await import('/src/atraco/alerta.ts'), S = C.GameState;
+const VARA = async ({ quien, desde, cuantos, nivel = 0, dif = 'normal' }) => {
+  const G = await import('/src/game/engine.ts'), D = await import('/src/game/data.ts'), M = await import('/src/game/mapgen.ts'), C = await import('/src/game/constants.ts'), At = await import('/src/atraco/alerta.ts'), { FOODS } = await import('/src/game/itemRules.ts'), S = C.GameState;
   // A qué distancia se pelea con cada arma.
   const GUSTO = { breadcrumb_shotgun: 90, bread_boomerang: 120 };
-  const pisos = [0, 1, 2, 3, 4, 5].map(() => ({ salas: 0, cuadros: 0, golpes: 0 })), atoradas = [], porAtraco = [];
+  const pisos = [0, 1, 2, 3, 4, 5].map(() => ({ salas: 0, cuadros: 0, golpes: 0 })), atoradas = [], porAtraco = []; let vida = 0, cura = 0;
   for (let n = desde; n < desde + cuantos; n++) {
     // La suerte sale del número de atraco: la misma versión del juego da siempre la misma medida.
     let r = n * 7919 + 13; Math.random = () => { r = (r + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    const l = document.createElement('canvas'), e = G.createEngine(l, l.getContext('2d')); e.testing = true; e.metaLevels = {}; e.seedInput = 'BANDA' + n; e.difficulty = 'normal';
-    e.banda = { liberados: ['radio', 'bolillo', 'tupper', 'ganzua'], escogido: quien, marcas: [] }; G.startGame(e, quien); const gusto = GUSTO[e.player.weapons[0].id] ?? 150, todo = [0, 0];
+    const l = document.createElement('canvas'), e = G.createEngine(l, l.getContext('2d')); e.testing = true; e.metaLevels = {}; e.seedInput = 'BANDA' + n; e.difficulty = dif;
+    e.banda = { liberados: ['radio', 'bolillo', 'tupper', 'ganzua'], escogido: quien, marcas: [] }; G.startGame(e, quien, nivel); vida = e.player.maxHp; const gusto = GUSTO[e.player.weapons[0].id] ?? 150, todo = [0, 0];
     for (let piso = 0; piso < 6; piso++) {
       const P = pisos[piso]; if (piso) { e.map = M.generateMap(piso, e.run.seed); e.contents = new Map(); e.projectiles = []; At.subeAlerta(e, 'piso'); G.enterRoom(e, e.map.startKey, null); }
       e.state = S.PLAYING; e.floorIntroTimer = 0;
@@ -50,17 +51,17 @@ const VARA = async ({ quien, desde, cuantos }) => {
           if (p.dashCooldown <= 0 && t) { if (urge) { anda(...urge); G.handleDash(e); } else if (quien === 'bolillo' && t.d > 24 && t.d < 84 && !t.q.isBoss && !e.projectiles.some(b => !b.friendly && Math.hypot(b.x - px, b.y - py) < 70)) { anda(t.x - px, t.y - py); G.handleDash(e); } else if (quien !== 'bolillo' && t.d < 26) { anda(px - t.x, py - t.y); G.handleDash(e); } }
           anda(mx, my);
           const cerca = vivos.filter(o => o.d < 130).length, balas = e.projectiles.filter(b => !b.friendly && Math.hypot(b.x - px, b.y - py) < 84).length; if (p.activeItemCooldown <= 0 && (quien === 'radio' ? vivos.length > 1 || jefe : cerca > 2 || balas > 2)) G.handleActiveItem(e);
-          e.keys[K.interact] = false; e.swap = e.activeSwap = null; G.updateEngine(e); if (e.state !== S.PLAYING) e.state = S.PLAYING; e.transition.active = false; if (e.currentKey !== k) break;
+          e.keys[K.interact] = false; e.swap = e.activeSwap = null; const h0 = p.hp, g1 = e.run.dmgTaken; G.updateEngine(e); cura += Math.max(0, p.hp - h0 + e.run.dmgTaken - g1); if (e.state !== S.PLAYING) e.state = S.PLAYING; e.transition.active = false; if (e.currentKey !== k) break;
           quieto = Math.abs(p.x - ux) + Math.abs(p.y - uy) < .3 ? quieto + 1 : 0; ux = p.x; uy = p.y;
           if (f % 900 === 899) { p.x = C.CANVAS_WIDTH / 2; p.y = 200; }
         }
         if (f >= tope) { atoradas.push(`${n}:${piso + 1}:${s.type}:${c.enemies.map(q => q.type)}`); c.enemies.length = 0; s.cleared = true; }
-        P.salas++; P.cuadros += fin; P.golpes += e.run.dmgTaken - g0; todo[0] += e.run.dmgTaken - g0; todo[1] += fin;
+        cura += c.pickups.reduce((a, q) => a + (FOODS[q.type]?.heal < 9 ? FOODS[q.type].heal : 0), 0); P.salas++; P.cuadros += fin; P.golpes += e.run.dmgTaken - g0; todo[0] += e.run.dmgTaken - g0; todo[1] += fin;
       }
     }
     porAtraco.push(todo);
   }
-  return { pisos, atoradas, porAtraco };
+  return { pisos, atoradas, porAtraco, vida: vida + 5 * (nivel >= 5 ? 0 : G.DIFFICULTIES[dif].floorHeal), cura };
 };
 
 (async () => {
@@ -76,6 +77,20 @@ const VARA = async ({ quien, desde, cuantos }) => {
       console.log(`${ok ? '✓' : '✗'} ${q.padEnd(8)} golpes por piso ${(suma(r, 1) / 6).toFixed(1)} ${pc(dg)} (±${Math.round(error * 100)}) · pelea por piso ${(suma(r, 0) / 360).toFixed(0)} s ${pc(dt)} · por piso: ${r.pisos.map(([t, g]) => `${g.toFixed(1)}/${(t / 60).toFixed(0)}s`).join(' ')}${r.atoradas.length ? ` · sin terminar ${r.atoradas.length}: ${r.atoradas.slice(0, 3).join(' | ')}` : ''}`);
     }
     console.log(`${cuantos} atracos por cabeza · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+  }
+  if (QUE === 'niveles') {
+    // Se busca: el pollito juega los mismos atracos en Normal, Difícil, Loco por el pan y los diez niveles. Lo que se compara son los golpes
+    // que recibe por cada corazón que tiene en todo el atraco: con los que entra, lo que cura bajar de piso y la comida que sueltan.
+    const cuantos = +(N || 12), va = [['Normal', { dif: 'normal' }], ['Difícil', { dif: 'hard' }], ['Loco por el pan', { dif: 'mad' }], ...Array.from({ length: 10 }, (_, i) => [`Nivel ${i + 1}`, { nivel: i + 1 }])].filter(([n]) => !SOLO || SOLO === 'todos' || SOLO.split(',').some(q => n.toLowerCase().includes(q.toLowerCase())) || n === 'Normal'), t0 = Date.now(), pide = [], tramo = 4;
+    for (let i = 0; i < cuantos; i += tramo) for (const [n, c] of va) pide.push([n, i, c]); const da = Object.fromEntries(va.map(([n]) => [n, []]));
+    await Promise.all([0, 1, 2, 3].map(async () => { const c = await nav.newContext(CEL ? CELULAR : PC), p = await c.newPage(); p.on('pageerror', x => { mal++; console.log('error:', x.message.slice(0, 200)); }); await p.addInitScript(() => { window.AudioContext = window.webkitAudioContext = undefined; }); await p.goto(U + '/src/game/constants.ts'); for (let x; (x = pide.shift());) da[x[0]].push(await p.evaluate(VARA, { quien: 'pollito', desde: x[1], cuantos: Math.min(tramo, cuantos - x[1]), ...x[2] })); }));
+    const mide = n => { const por = da[n].flatMap(r => r.porAtraco), g = por.map(x => x[0]), media = g.reduce((a, b) => a + b, 0) / g.length, error = Math.sqrt(g.reduce((a, b) => a + (b - media) ** 2, 0)) / g.length; const vida = da[n][0].vida + da[n].reduce((a, r) => a + r.cura, 0) / g.length; return { golpes: media, vida, dureza: media / vida, error: error / media, pelea: por.reduce((a, x) => a + x[1], 0) / g.length / 3600, atoradas: da[n].flatMap(r => r.atoradas) }; }, base = mide('Normal').dureza;
+    const R = Object.fromEntries(va.map(([n]) => [n, mide(n)])); let antes = 0;
+    for (const [n] of va) { const r = R[n]; console.log(`${n.padEnd(16)} dureza ×${(r.dureza / base).toFixed(2)} (±${Math.round(r.error * 100)}%) · golpes ${r.golpes.toFixed(0)} · corazones ${r.vida.toFixed(0)} · pelea ${r.pelea.toFixed(1)} min${r.atoradas.length ? ` · sin terminar ${r.atoradas.length}: ${r.atoradas.slice(0, 2).join(' | ')}` : ''}`); }
+    // Ningún nivel puede salir más fácil que el de abajo; el margen es el error de la medida.
+    for (const [n] of va) if (/^Nivel/.test(n)) { if (R[n].dureza < antes * .93) { mal++; console.log(`✗ ${n} sale más fácil que el anterior`); } antes = Math.max(antes, R[n].dureza); }
+    if (R['Nivel 10'] && R['Loco por el pan'] && R['Nivel 10'].dureza > R['Loco por el pan'].dureza * 1.25) { mal++; console.log('✗ el nivel 10 pasa por más de un cuarto a Loco por el pan'); }
+    console.log(`${cuantos} atracos por fila · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }
   if (QUE === 'juega') {
     const T = { izq: 'a', der: 'd', arr: 'w', aba: 's' }, V = { izq: [-1, 0], der: [1, 0], arr: [0, -1], aba: [0, 1] }, t0 = Date.now();

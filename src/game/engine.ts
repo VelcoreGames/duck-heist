@@ -370,7 +370,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
   if(room.modifier==='openVault') sc.eliteChance=Math.min(topeElite+.07,sc.eliteChance+.15);
   const spots = casillas(room, 2);
   /** Los guardias que acompañan a un jefe. */
-  const escolta=(cuantos:number,de:()=>string)=>{for(let i=0;i<cuantos;i++){const spot=spots.pop();if(spot)content.enemies.push(makeEnemy(de(),sc,spot.x,spot.y,false));}};
+  const escolta=(cuantos:number,de:()=>string,elite=false)=>{for(let i=0;i<cuantos;i++){const spot=spots.pop(),t=de();if(spot)content.enemies.push(makeEnemy(t,sc,spot.x,spot.y,elite&&!!ELITE_OK[t]));}};
   const suEscolta=activeNivel>=REGLA.escolta?AJUSTE.escolta:0,delPiso=()=>sumaUno(clamp(engine.map.floorIndex,0,5),[],pick);
 
   switch (room.type) {
@@ -397,7 +397,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       const pool = (FLOOR_MINIBOSS_POOL[engine.map.floorIndex] ?? Object.keys(MINIBOSSES)).filter(id => MINIBOSSES[id]);
       const k = pick(pool.length ? pool : Object.keys(MINIBOSSES));
       content.enemies.push(makeBossEnemy(MINIBOSSES[k], k, 'mini', sc));
-      if(suEscolta)escolta(suEscolta,delPiso);
+      if(suEscolta)escolta(suEscolta,delPiso,true);
       else escolta(engine.map.floorIndex >= 3 ? 1 : 0,()=>pick(['policia_pato', 'policia_rapido']));
       break;
     }
@@ -405,14 +405,14 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       const pool = (FLOOR_SUBBOSS_POOL[engine.map.floorIndex] ?? Object.keys(SUBBOSSES)).filter(id => SUBBOSSES[id]);
       const k = pick(pool.length ? pool : Object.keys(SUBBOSSES));
       content.enemies.push(makeBossEnemy(SUBBOSSES[k], k, 'sub', sc));
-      escolta(suEscolta,delPiso);
+      escolta(suEscolta,delPiso,true);
       break;
     }
     case RoomType.BOSS: {
       const pool = (FLOOR_BOSS_POOL[engine.map.floorIndex] ?? ['bread_banker']).filter(id => BOSSES[id]);
       const k = pool[Math.floor(((engine.run.seed.charCodeAt(engine.map.floorIndex % engine.run.seed.length) * 17 + engine.map.floorIndex * 31) % 997) / 997 * pool.length)] ?? pool[0];
       content.enemies.push(makeBossEnemy(BOSSES[k], k, 'boss', sc));
-      escolta(suEscolta,delPiso);
+      escolta(suEscolta,delPiso,true);
       break;
     }
     case RoomType.ITEM: {

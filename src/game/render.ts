@@ -32,6 +32,7 @@ import { pintaSala } from './sala/escenario';
 import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto, type Puesto } from './sala/especiales';
 import { pintaCharco } from './sala/peligros';
 import { varianteEn } from './sala/muebles';
+import { dejaEstela } from '../sebusca/estelas';
 import { enPelea, pintaMarcas, pintaPapeles, reacciona } from './sala/reacciones';
 import { drawKawaiiExtra } from './kawaiiProps';
 import { PLAYER_ART_SCALE, ENEMY_ART_SCALE } from './constants';
@@ -99,7 +100,7 @@ const pisoActual=(engine:GameEngine)=>clamp(engine.map.floorIndex??0,0,PALETAS.l
 function drawEscenario(ctx:CanvasRenderingContext2D,engine:GameEngine,room:ReturnType<typeof currentRoomOf>,content:RoomContent,piso:number,f:number){
   const ocultas=room.doors.filter(d=>{const v=DIR_VECTORS[d],otra=engine.map.rooms.get(`${room.gx+v.x},${room.gy+v.y}`);return otra?.type===RoomType.SECRET&&!otra.revealed;}).join('');
   const estado=reacciona(engine);
-  pintaSala(ctx,{layout:room.layout,piso,semilla:room.gx*31+room.gy*17+piso,tipo:room.type,cafe:!!content.cafe,ocultas},f,enPelea(room,content),estado.pelea);
+  pintaSala(ctx,{layout:room.layout,piso,semilla:room.gx*31+room.gy*17+piso,tipo:room.type,cafe:!!content.cafe,ocultas,busca:engine.nivel>0?{aspecto:aspectoDe(engine),nivel:engine.nivel}:undefined},f,enPelea(room,content),estado.pelea);
   pintaMarcas(ctx,estado);pintaPapeles(ctx,estado,piso);
 }
 const claseDePuesto=(room:ReturnType<typeof currentRoomOf>,content:RoomContent):Puesto=>room.type===RoomType.GUN_VAN?'van':content.cafe?'cafe':'shop';
@@ -425,6 +426,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
   if(room.modifier==='alarm'&&!room.cleared){ctx.globalAlpha=.06+Math.sin(f*.05)*.025;ctx.fillStyle='#e15a4f';ctx.fillRect(32,32,CANVAS_WIDTH-64,CANVAS_HEIGHT-64);ctx.globalAlpha=1;}
   drawEndlessArenaMood(ctx,engine,f);
+  dejaEstela(ctx,engine);
 
   // Ritmo visual del encuentro: alarma periférica, entradas y objetivos.
   if(!room.cleared&&content.enemies.length){
@@ -901,7 +903,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     if(p.dashTimer>0){
       // Rastro de estrellitas detrás del dash.
       const dl=clamp(p.dashTimer/12,0,1);
-      for(let i=0;i<4;i++){
+      if(!engine.seBusca.estela)for(let i=0;i<4;i++){
         const back=8+i*6+(1-dl)*6,wob=Math.sin(f*.6+i*1.9)*3;
         kawaiiSparkle(ctx,p.x+7-p.dashDir.x*back+p.dashDir.y*wob,p.y+9-p.dashDir.y*back-p.dashDir.x*wob,
           1.6+((i+Math.floor(f/3))%2)*.9,i%2?'#ffc6d8':'#fff1a8',(.85-i*.17)*dl);
@@ -919,7 +921,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       ctx.save();
       const dashLife=clamp(p.dashTimer/12,0,1);
       ctx.globalAlpha=.22+.18*dashLife;ctx.strokeStyle='#fff0a6';ctx.lineWidth=1;
-      for(let i=-2;i<=2;i++){
+      if(!engine.seBusca.estela)for(let i=-2;i<=2;i++){
         const side=i*3.2;
         const px=p.x+7-p.dashDir.x*(10+Math.abs(i)*2)+p.dashDir.y*side;
         const py=p.y+8-p.dashDir.y*(10+Math.abs(i)*2)-p.dashDir.x*side;

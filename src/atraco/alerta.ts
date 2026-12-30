@@ -19,7 +19,7 @@ export const NIVELES: { nombre: string; cambia: string }[] = [
   { nombre: 'Banco cerrado', cambia: 'También hay guardias en las salas que ya limpiaste.' },
 ];
 /** Lo que cambia con esas sirenas en este atraco: en Se busca los refuerzos se adelantan. */
-export const nivelDeAlerta = (e: GameEngine, n: number) => n === 2 && desdeRefuerzos(e) === 2 ? { ...NIVELES[2], cambia: 'Hay un guardia más en cada pelea y a la mitad llegan otros dos.' } : NIVELES[n];
+export const nivelDeAlerta = (e: GameEngine, n: number) => (n === 1 || n === 2) && desdeRefuerzos(e) <= n ? { ...NIVELES[n], cambia: n === 1 ? 'A media pelea entran dos guardias más por una puerta.' : 'Hay un guardia más en cada pelea y a la mitad llegan otros dos.' } : NIVELES[n];
 /** Para la primera vez en cada atraco, debajo del nombre. */
 export const EXPLICA = 'Cada sirena trae más guardias y 10 % más migajas. La bajas en la tienda, tirando cámaras o si nadie te toca.';
 

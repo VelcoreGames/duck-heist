@@ -5,7 +5,7 @@ import { ANCHO, reparto } from './pared';
 import { esEspecial, pintaEspecial } from './especiales';
 import { aro, azar, disco, marco, r, TINTA, type Pincel } from './pincel';
 
-export interface DatosSala { layout: number[][]; piso: number; semilla: number; tipo: RoomType; /** Sala de evento que es un café. */ cafe?: boolean; /** Lados con puerta secreta sin descubrir: no se les pinta camino. */ ocultas?: string }
+export interface DatosSala { layout: number[][]; piso: number; semilla: number; tipo: RoomType; /** Sala de evento que es un café. */ cafe?: boolean; /** Lados con puerta secreta sin descubrir: no se les pinta camino. */ ocultas?: string; /** Quién sale en el cartel de Se busca y su nivel: cuelga en la primera sala. */ busca?: { aspecto: string; nivel: number } }
 
 function baldosa(c: Pincel, x: number, y: number, p: Paleta, piso: number) {
   const X = x * T, Y = y * T, k = azar(x, y, piso);

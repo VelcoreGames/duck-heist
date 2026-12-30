@@ -1,6 +1,7 @@
 // La pared del fondo: qué cuelga en cada piso y cómo se mueve. Se pinta aparte del suelo porque
 // tiene vida (cajeros, hornos, monitores) y se repinta ocho veces por segundo.
 import { RoomType, TILE_DOOR, TILE_SIZE as T } from '../constants';
+import { pintaCartelPared } from '../../sebusca/cartel';
 import { PALETAS, type Paleta } from './paletas';
 import { letras, r, TINTA, type Pincel } from './pincel';
 import type { DatosSala } from './suelo';
@@ -147,14 +148,16 @@ const ORDEN: Pieza[][] = [
 const CENTRO: Pieza[] = ['reloj', 'camara', 'luz', 'reloj', 'luz', 'luz'];
 const DE_JEFE = new Set<RoomType>([RoomType.BOSS, RoomType.SUBBOSS, RoomType.MINIBOSS]);
 
+/** El cartel de Se busca toma el lugar de la primera pieza grande a la derecha del elevador. */
+const cartelEn = ({ tipo, busca }: Pick<DatosSala, 'tipo' | 'busca'>) => !!busca && tipo === RoomType.START;
 /** Qué va en la pared y dónde. En las esquinas de arriba quedan libres los corazones y el mapa. */
-export function reparto({ layout, piso, tipo }: DatosSala) {
+export function reparto({ layout, piso, tipo, busca }: DatosSala) {
   const W = layout[0].length, c = (W - 1) / 2, sale: { pieza: Pieza; x: number; n: number }[] = []; let n = 0, a = 1;
   // Contra un jefe el centro se queda libre: ahí va su barra.
   if (layout[0][c] !== TILE_DOOR && !DE_JEFE.has(tipo)) sale.push({ pieza: tipo === RoomType.START ? 'elevador' : CENTRO[piso], x: c * T, n: 9 });
   for (const pieza of ORDEN[piso]) {
     const w = ANCHO[pieza]; if (a + w > c - 1) break;
-    sale.push({ pieza, x: (c + a) * T, n });
+    if (!(cartelEn({ tipo, busca }) && n === 2)) sale.push({ pieza, x: (c + a) * T, n });
     if (c - a - w + 1 >= 4) sale.push({ pieza, x: (c - a - w + 1) * T, n: n + 1 });
     a += w; n += 2;
   }
@@ -162,4 +165,4 @@ export function reparto({ layout, piso, tipo }: DatosSala) {
 }
 export const pintaPieza = (c: Pincel, pieza: Pieza, x: number, piso: number, f: number, alarma: boolean, n: number) => (PIEZAS[pieza].pinta as Pinta)(c, x, { p: PALETAS[piso], t: piso, f, al: alarma, i: n });
 /** Lo que cuelga de la pared, en su estado de este cuadro. */
-export function pintaPared(c: Pincel, sala: DatosSala, f: number, alarma: boolean) { for (const q of reparto(sala)) pintaPieza(c, q.pieza, q.x, sala.piso, f, alarma, q.n); }
+export function pintaPared(c: Pincel, sala: DatosSala, f: number, alarma: boolean) { for (const q of reparto(sala)) pintaPieza(c, q.pieza, q.x, sala.piso, f, alarma, q.n); if (cartelEn(sala)) pintaCartelPared(c, ((sala.layout[0].length - 1) / 2 + 2) * T, sala.busca!.nivel, sala.busca!.aspecto); }

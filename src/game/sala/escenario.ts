@@ -22,7 +22,7 @@ const velo = (c: Pincel, w: number, h: number, k: number) => { c.globalAlpha = .
 
 /** `f` = cuadro del juego (con menos movimiento se manda siempre el mismo); `pelea` = qué tanto bajó la luz, de 0 a 1. */
 export function pintaSala(ctx: Pincel, sala: DatosSala, f: number, alarma: boolean, pelea = 0) {
-  const w = sala.layout[0].length * 32, h = sala.layout.length * 32, clave = `${sala.piso}:${sala.tipo}:${sala.semilla}:${!!sala.cafe}:${sala.ocultas ?? ''}`;
+  const w = sala.layout[0].length * 32, h = sala.layout.length * 32, clave = `${sala.piso}:${sala.tipo}:${sala.semilla}:${!!sala.cafe}:${sala.ocultas ?? ''}:${sala.busca ? sala.busca.aspecto + sala.busca.nivel : ''}`;
   fondo = capa(fondo, (w + MARGEN * 2) * DENSO, (h + MARGEN * 2) * DENSO, false); pared = capa(pared, w * DENSO, ALTO_PARED * DENSO, true);
   if (deQuien !== sala.layout || claveFondo !== clave) {
     fondo.setTransform(DENSO, 0, 0, DENSO, MARGEN * DENSO, MARGEN * DENSO); pintaFondo(fondo, sala);

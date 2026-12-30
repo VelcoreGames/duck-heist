@@ -16,23 +16,23 @@ export interface Cartel {
   recompensa: number;
   estela: { id: Estela; nombre: string };
 }
-/** Cuánto cambia cada regla. Medido con tools/sebusca_prueba.cjs vara. */
-export const AJUSTE = { sirena: 20, precio: 1.25, elite: 1.5, topeElite: .62, disparo: .86, corazon: 1, refuerzos: 2, reloj: 70, escolta: 2 };
+/** Cuánto cambia cada regla. Medido con tools/banda_prueba.cjs niveles. */
+export const AJUSTE = { sirena: 20, precio: 1.25, elite: 2, topeElite: .8, disparo: .68, corazon: 1, refuerzos: 1, reloj: 70, escolta: 2 };
 export const CARTELES: Cartel[] = [
-  { nombre: 'Más vigilancia', regla: 'En cada pelea hay un guardia más.', corta: 'un guardia más por pelea', recompensa: 500, estela: { id: 'migajas', nombre: 'Estela de migajas' } },
-  { nombre: 'Ya te conocen', regla: 'Entras con una sirena prendida.', corta: 'una sirena desde la entrada', recompensa: 1000, estela: { id: 'sirena', nombre: 'Estela de sirena' } },
-  { nombre: 'Precios de susto', regla: 'Todas las tiendas cobran 25% más.', corta: 'tiendas más caras', recompensa: 2500, estela: { id: 'recibos', nombre: 'Estela de recibos' } },
+  { nombre: 'Ya te conocen', regla: 'Entras con una sirena prendida.', corta: 'una sirena desde la entrada', recompensa: 500, estela: { id: 'sirena', nombre: 'Estela de sirena' } },
+  { nombre: 'Precios de susto', regla: 'Todas las tiendas cobran 25% más.', corta: 'tiendas más caras', recompensa: 1000, estela: { id: 'recibos', nombre: 'Estela de recibos' } },
+  { nombre: 'Más vigilancia', regla: 'En cada pelea hay un guardia más.', corta: 'un guardia más por pelea', recompensa: 2500, estela: { id: 'migajas', nombre: 'Estela de migajas' } },
   { nombre: 'Gente pesada', regla: 'Salen más guardias de élite.', corta: 'más guardias de élite', recompensa: 5000, estela: { id: 'insignias', nombre: 'Estela de insignias' } },
   { nombre: 'Sin descanso', regla: 'Bajar de piso ya no te cura.', corta: 'bajar de piso no cura', recompensa: 10000, estela: { id: 'vapor', nombre: 'Estela de vapor' } },
   { nombre: 'Gatillo fácil', regla: 'Los guardias disparan más seguido.', corta: 'disparan más seguido', recompensa: 25000, estela: { id: 'chispas', nombre: 'Estela de chispas' } },
   { nombre: 'Un corazón menos', regla: 'Entras con un corazón menos.', corta: 'un corazón menos', recompensa: 50000, estela: { id: 'corazones', nombre: 'Estela de corazones' } },
-  { nombre: 'Radio abierta', regla: 'Los refuerzos llegan desde la segunda sirena.', corta: 'refuerzos con dos sirenas', recompensa: 100000, estela: { id: 'plumas', nombre: 'Estela de plumas' } },
+  { nombre: 'Radio abierta', regla: 'Los refuerzos llegan desde la primera sirena.', corta: 'refuerzos con una sirena', recompensa: 100000, estela: { id: 'plumas', nombre: 'Estela de plumas' } },
   { nombre: 'Salida corta', regla: `Con el Pan Dorado tienes ${AJUSTE.reloj} segundos para salir.`, corta: `${AJUSTE.reloj} segundos para escapar`, recompensa: 250000, estela: { id: 'relampagos', nombre: 'Estela de relámpagos' } },
-  { nombre: 'Nadie se escapa', regla: 'Cada jefe llega con dos guardias.', corta: 'jefes con dos guardias', recompensa: 1000000, estela: { id: 'dorada', nombre: 'Estela dorada' } },
+  { nombre: 'Nadie se escapa', regla: 'Cada jefe llega con dos guardias de élite.', corta: 'jefes con dos guardias', recompensa: 1000000, estela: { id: 'dorada', nombre: 'Estela dorada' } },
 ];
 export const TOPE = CARTELES.length;
 export const cartel = (n: number): Cartel | undefined => CARTELES[n - 1];
-export const REGLA = { guardia: 1, sirena: 2, precio: 3, elite: 4, cura: 5, disparo: 6, corazon: 7, refuerzos: 8, reloj: 9, escolta: 10 };
+export const REGLA = { sirena: 1, precio: 2, guardia: 3, elite: 4, cura: 5, disparo: 6, corazon: 7, refuerzos: 8, reloj: 9, escolta: 10 };
 /** Lo que cobran de más las tiendas y el soborno. */
 export const recargo = (e: GameEngine) => e.nivel >= REGLA.precio ? AJUSTE.precio : 1;
 /** Lo que no sea un nivel, o venga de un guardado de antes, es no tener nivel. */

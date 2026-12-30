@@ -38,16 +38,16 @@ nivel ganó.
 
 | | Nombre | Regla nueva | Recompensa del cartel | Premio |
 |---|---|---|---|---|
-| 1 | Más vigilancia | En cada pelea hay un guardia más. | 500 panes | Estela de migajas |
-| 2 | Ya te conocen | Entras con una sirena prendida. | 1,000 | Estela de sirena |
-| 3 | Precios de susto | Todas las tiendas cobran 25 % más. | 2,500 | Estela de recibos |
+| 1 | Ya te conocen | Entras con una sirena prendida. | 500 panes | Estela de sirena |
+| 2 | Precios de susto | Todas las tiendas cobran 25 % más. | 1,000 | Estela de recibos |
+| 3 | Más vigilancia | En cada pelea hay un guardia más. | 2,500 | Estela de migajas |
 | 4 | Gente pesada | Salen más guardias de élite. | 5,000 | Estela de insignias |
 | 5 | Sin descanso | Bajar de piso ya no te cura. | 10,000 | Estela de vapor |
 | 6 | Gatillo fácil | Los guardias disparan más seguido. | 25,000 | Estela de chispas |
 | 7 | Un corazón menos | Entras con un corazón menos. | 50,000 | Estela de corazones |
-| 8 | Radio abierta | Los refuerzos llegan desde la segunda sirena. | 100,000 | Estela de plumas |
+| 8 | Radio abierta | Los refuerzos llegan desde la primera sirena. | 100,000 | Estela de plumas |
 | 9 | Salida corta | Con el Pan Dorado tienes 70 segundos para salir. | 250,000 | Estela de relámpagos |
-| 10 | Nadie se escapa | Cada jefe llega con dos guardias. | 1,000,000 | Estela dorada |
+| 10 | Nadie se escapa | Cada jefe llega con dos guardias de élite. | 1,000,000 | Estela dorada |
 
 La recompensa es lo que ofrece el banco por ti: se lee en el cartel y no se cobra. El premio es la **estela**: lo que
 dejas atrás al esquivar. Solo cambia cómo se ve; la distancia, los cuadros sin daño y la recarga son los mismos.
