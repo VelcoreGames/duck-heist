@@ -11,7 +11,7 @@ import { esTren, tramo } from './tren';
 export const VAGONES = 9;
 /** Los vagones con escalera al techo, contando desde la cola. Por eso no llevan compartimento. */
 const CON_ESCALERA = [2, 5];
-export const tieneEscalera = (r: Pick<MapRoom, 'gx' | 'gy' | 'floorIndex'>) => esTren(r.floorIndex ?? -1) && r.gy === 0 && CON_ESCALERA.includes(r.gx);
+export const tieneEscalera = (r: Pick<MapRoom, 'gx' | 'gy' | 'floorIndex' | 'piso'>) => r.piso === undefined && esTren(r.floorIndex ?? -1) && r.gy === 0 && CON_ESCALERA.includes(r.gx);
 /** El compartimento que cambia de un tren a otro. */
 const CAMBIA: [RoomType, string?][] = [[RoomType.CHALLENGE], [RoomType.EVENT, 'cafe'], [RoomType.CHOICE], [RoomType.GUN_VAN], [RoomType.SECRET]];
 

@@ -17,7 +17,7 @@ export function nombre(s: string, propio = false): string {
     const sale = FIJAS[limpia] ? p.replace(limpia, FIJAS[limpia]) : primera || (propio && !CHICAS.has(minus)) ? mayuscula(minus) : minus;
     primera = false;
     return sale;
-  }).join('').replace(/\bpan dorado\b/gi, m => m[0] === 'P' ? 'Pan Dorado' : 'Pan Dorado');
+  }).join('').replace(/\bpan dorado\b/gi, 'Pan Dorado').replace(/\bmasa madre\b/gi, 'Masa Madre');
 }
 
 /** Nombre de una ficha del catálogo: los jefes llevan nombre propio. */

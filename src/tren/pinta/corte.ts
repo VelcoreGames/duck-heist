@@ -11,6 +11,7 @@ import { tramo } from '../tren';
 import { ALTO, alturaTecho, LARGO, PONEN, TOTAL, trenEntero, vagonLado, vapor } from './lado';
 import { paisaje, postes, rieles } from './paisaje';
 import { disco, lienzo, r, TINTA, type Pincel } from './pluma';
+import { pintaSuelta } from './salida';
 
 const PALOMITA = ['.........ooo', '........oggo', '.......oglgo', '.oo...oglgo.', 'oggo.oglgo..', 'oglgoglgo...', '.oglglgo....', '..oglgo.....', '...ogo......', '....o.......'], VERDE = { o: TINTA, g: '#57c785', l: '#b5f0c8' };
 const entre = (v: number) => Math.max(0, Math.min(1, v)), suave = (v: number) => { const t = entre(v); return t * t * (3 - 2 * t); };
@@ -27,6 +28,7 @@ function apagado(c: Pincel, i: number, x: number, riel: number, f: number, cuant
 
 /** Pinta el momento de ahora y devuelve la franja que ocupa el tren: izquierda, arriba, derecha y abajo. */
 export function dibujaCorteTren(c: Pincel, e: GameEngine, q: Encuadre, quieto: boolean): [number, number, number, number] {
+  if (e.fuga?.fuera) return pintaSuelta(c, e, q, quieto);
   const t = quieto ? 1e4 : transcurrido(e), f = quieto ? 40 : e.frame, sube = e.state === S.HEIST_INTRO, limpio = e.state === S.FLOOR_CLEAR, n = tramo(e.map.floorIndex), w = q.w, h = q.h, riel = Math.round(h * .87);
   // Al subir, el tren apenas arranca; ya arriba, va a toda marcha.
   const marcha = sube ? (quieto ? 0 : Math.max(0, t - 50) ** 2 * .012) : f * 3.2, mira = w * (sube ? .5 : .62), va = limpio ? 1 : suave(t / 46), X = Math.round(sube ? mira - centro(0) + (quieto ? 0 : 60 * (1 - suave(t / 90))) : mira - (centro(n) + (centro(n + 1) - centro(n)) * va));

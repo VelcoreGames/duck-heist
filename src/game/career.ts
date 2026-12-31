@@ -4,6 +4,7 @@ import type {
 } from './types';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { sanaNivel } from '../sebusca/sebusca';
+import { leeTren } from '../tren/marcas';
 
 const DIFFICULTIES:DifficultyMode[]=['easy','normal','hard','mad'];
 const METRICS:ContractMetric[]=['runs','wins','enemies','bosses','damage','rooms','endlessRuns'];
@@ -214,12 +215,12 @@ export function recordRun(engine:GameEngine,outcome:RunHistoryEntry['outcome']) 
 
 export interface CareerAchievement {id:string;name:string;description:string;unlocked:boolean;progress:string;}
 export function careerAchievements(engine:GameEngine):CareerAchievement[] {
-  const c=engine.career;
+  const c=engine.career,tren=leeTren(),panes=Math.max(0,c.wins-tren.salidas);
   const discovered=Object.values(engine.discovered).reduce((a,list)=>a+list.length,0);
   const synergyCount=engine.discovered.synergies?.length??0;
   return [
     {id:'first_run',name:'PRIMER EXPEDIENTE',description:'Termina un atraco, como te vaya.',unlocked:c.runs>=1,progress:Math.min(c.runs,1)+'/1'},
-    {id:'first_win',name:'BANCO VACIADO',description:'Completa el atraco principal.',unlocked:c.wins>=1,progress:Math.min(c.wins,1)+'/1'},
+    {id:'first_win',name:'BANCO VACIADO',description:'Escapa del banco con el Pan Dorado.',unlocked:panes>=1,progress:Math.min(panes,1)+'/1'},
     {id:'enemy_100',name:'LISTA NEGRA',description:'Derrota 100 enemigos.',unlocked:c.totalEnemies>=100,progress:Math.min(c.totalEnemies,100)+'/100'},
     {id:'boss_10',name:'PROBLEMA DE GERENCIA',description:'Derrota 10 jefes.',unlocked:c.totalBosses>=10,progress:Math.min(c.totalBosses,10)+'/10'},
     {id:'endless_20',name:'NO HAY SALIDA',description:'Llega a la ronda 20 sin fin.',unlocked:c.bestEndlessRound>=20,progress:Math.min(c.bestEndlessRound,20)+'/20'},
@@ -227,5 +228,9 @@ export function careerAchievements(engine:GameEngine):CareerAchievement[] {
     {id:'archive_40',name:'ARCHIVO ABIERTO',description:'Descubre 40 cosas de la colección.',unlocked:discovered>=40,progress:Math.min(discovered,40)+'/40'},
     {id:'synergy_5',name:'QUÍMICA DELICTIVA',description:'Descubre 5 combinaciones.',unlocked:synergyCount>=5,progress:Math.min(synergyCount,5)+'/5'},
     {id:'runs_25',name:'REINCIDENTE',description:'Termina 25 atracos.',unlocked:c.runs>=25,progress:Math.min(c.runs,25)+'/25'},
+    {id:'tren_maquina',name:'HASTA LA MÁQUINA',description:'Llega al último tramo del tren del pan.',unlocked:tren.tramo>=4,progress:tren.tramo+'/4'},
+    {id:'tren_masa',name:'GOLPE SOBRE RIELES',description:'Suelta el vagón con la Masa Madre adentro.',unlocked:tren.salidas>=1,progress:Math.min(tren.salidas,1)+'/1'},
+    {id:'tren_burbujas',name:'BIEN ESPONJADA',description:'Saca a la Masa Madre con sus cinco burbujas.',unlocked:tren.esponjadas>=1,progress:Math.min(tren.esponjadas,1)+'/1'},
+    {id:'tren_techos',name:'POR LAS NUBES',description:'Limpia 10 vagones del tren por el techo.',unlocked:tren.techos>=10,progress:Math.min(tren.techos,10)+'/10'},
   ];
 }

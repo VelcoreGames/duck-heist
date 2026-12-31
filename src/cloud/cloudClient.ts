@@ -1,5 +1,6 @@
 import { sanaBanda } from '../banda/banda';
 import { sanaSeBusca } from '../sebusca/sebusca';
+import { sanaTren } from '../tren/marcas';
 export const GAME_SLUG='duck-heist';
 
 export interface CloudConfig { supabaseUrl:string; anonKey:string; }
@@ -213,6 +214,7 @@ export function hasMeaningfulLocalProgress(payload=captureLocalGameSave()){
   }
   if(sanaBanda(get('duckheist_banda')).liberados.length)return true;
   if(sanaSeBusca(get('duckheist_sebusca')).ganados.length)return true;
+  if(sanaTren(get('duckheist_tren')).tramo)return true;
   const career=get('duckheist_career');
   if(career&&Number(career.runs||0)>0)return true;
   if(safeJson<unknown[]>(payload.storage.duckheist_history??null)?.length)return true;

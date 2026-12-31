@@ -28,7 +28,7 @@ const enAtraco = (e: GameEngine, modo: 'heist' | 'endless' | 'daily' = 'heist') 
 };
 const limpio = (e: GameEngine) => { sinFingir(); e.swap = null; e.activeSwap = null; e.confirmKind = null; e.controlResetConfirm = false; e.controlCapture = false; e.endless.marketOpen = false; e.dailyResult = null; e.paidContracts = [];
   e.banda = { liberados: [], escogido: 'pollito', marcas: [] }; e.settings.reduceMotion = false; e.heistCheckpointQuien = e.endlessCheckpointQuien = 'pollito';
-  e.madUnlocked = false; e.seBusca = { ganados: [], va: 0, estela: null }; e.nivel = e.heistCheckpointNivel = 0; e.lugar = 'banco'; e.heistCheckpointFuga = false; };
+  e.madUnlocked = false; e.seBusca = { ganados: [], va: 0, estela: null }; e.nivel = e.heistCheckpointNivel = 0; e.lugar = 'banco'; e.heistCheckpointFuga = false; e.fuga = null; };
 const carrera = (tab: number): Escena => ({ nombre: `carrera ${tab + 1}`, vuelve: S.MENU, pon: (e, a) => {
   e.runHistory = Array.from({ length: 9 }, (_, i) => ({ id: `${Date.now() - i * 4e7}-X`, mode: (['heist', 'endless', 'daily'] as const)[i % 3], difficulty: (['normal', 'mad', 'hard'] as const)[i % 3],
     outcome: (['death', 'victory', 'abandoned'] as const)[i % 3], floor: 6, round: i % 3 === 1 ? 123 : 0, time: 60 * 6122, enemies: 1143, bosses: 13, damage: 98123, damageTaken: 17, items: 29, weapons: 3, golden: 336,

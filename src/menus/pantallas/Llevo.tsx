@@ -14,11 +14,13 @@ import { cuenta, frase, nombre, numero, tecla, tiempo } from '../nombres';
 import { Pantalla, Pestanas, Tecla } from '../piezas';
 import { nombreNivel, todas } from '../../sebusca/sebusca';
 import { DIFICULTAD_DE, dureza } from '../textos';
+import { dichoTechos } from '../../tren/salida';
+import { esTren } from '../../tren/tren';
 import { Banco } from './Plan';
 
 /** "Piso 3 · Almacén de pan", "Tramo 2 · Pasajeros" o "Ronda 12". */
 export const dondeVas = (e: GameEngine) => e.gameMode === 'endless' ? `Ronda ${numero(Math.max(1, e.endless.round))}`
-  : e.fuga ? `La fuga · ${dichoPisos(e.map.floorIndex)}` : `${donde(e.map.floorIndex).dice} · ${nombre(donde(e.map.floorIndex).nombre)}`;
+  : e.fuga && esTren(e.map.floorIndex) ? `La salida · ${dichoTechos(e.map.rooms.get(e.currentKey)?.gx ?? 0)}` : e.fuga ? `La fuga · ${dichoPisos(e.map.floorIndex)}` : `${donde(e.map.floorIndex).dice} · ${nombre(donde(e.map.floorIndex).nombre)}`;
 /** La línea de presión del atraco sin fin. */
 export const presion = (e: GameEngine) => `Alerta ${numero(e.endless.alert)}, presión ${numero(e.endless.pressure)}%.`;
 const modo = (e: GameEngine) => e.gameMode === 'daily' ? 'Desafío diario.' : e.gameMode === 'endless' ? `Sin fin${e.juntos ? ' con amigos' : ''}, ${DIFICULTAD_DE[e.difficulty].toLowerCase()}. ${presion(e)}`

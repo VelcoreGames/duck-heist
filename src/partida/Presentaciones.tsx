@@ -8,6 +8,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { GameState as S } from '../game/constants';
 import { BOSSES, MINIBOSSES, SUBBOSSES } from '../game/bossExpansion';
 import { dichoCalle } from '../atraco/fuga';
+import { dichoSalida } from '../tren/salida';
 import { donde, tramo } from '../tren/tren';
 import type { GameEngine } from '../game/types';
 import { acomodo } from '../menus/Menus';
@@ -73,7 +74,7 @@ export default function Presentaciones({ e, cam, reloj, movil, salta, medida }: 
   }, [movil, sale]);
 
   if (!sale) return null;
-  const tecla = movil ? null : e.lastInput === 'gamepad' ? <kbd data-control="">A</kbd> : <kbd>Espacio</kbd>, n = e.map.floorIndex, va = donde(n), sales = s === S.FLOOR_CLEAR && !!e.fuga?.fuera, calle = s === S.HEIST_INTRO || sales, [titulo, linea] = sales ? ['Te llevaste el Pan Dorado', dichoCalle(e.fuga!)] : calle ? deEntrada(e) : ['', ''];
+  const tecla = movil ? null : e.lastInput === 'gamepad' ? <kbd data-control="">A</kbd> : <kbd>Espacio</kbd>, n = e.map.floorIndex, va = donde(n), sales = s === S.FLOOR_CLEAR && !!e.fuga?.fuera, calle = s === S.HEIST_INTRO || sales, [titulo, linea] = sales ? enElTren(e) ? ['Te llevaste a la Masa Madre', dichoSalida(e.fuga!)] : ['Te llevaste el Pan Dorado', dichoCalle(e.fuga!)] : calle ? deEntrada(e) : ['', ''];
   return <div ref={raiz} className="mn pt pt-presenta" data-movil={movil || undefined} data-acomodo={amplio ? 'amplio' : 'compacto'} data-quieto={quieto || undefined} data-contraste={e.settings.highContrast || undefined}
     style={{ ['--u' as string]: u, ...(medida ? { width: medida.w, height: medida.h } : null) }}>
     {tapa && <div ref={corte} className="pt-corte"><canvas ref={lienzo} aria-hidden="true" /></div>}

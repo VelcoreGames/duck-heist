@@ -26,7 +26,7 @@ export class GamepadInput {
     if(activity){e.lastInput='gamepad';e.mouseDown=false;}
     const live=e.state===GameState.PLAYING&&!e.swap&&!e.activeSwap;
     e.pad={connected:true,moveX:live?moveX+(pressed[15]?1:0)-(pressed[14]?1:0):0,
-      moveY:live?moveY+(pressed[13]?1:0)-(pressed[12]?1:0):0,aimX,aimY,shoot:live&&!!pressed[7]};
+      moveY:live?moveY+(pressed[13]?1:0)-(pressed[12]?1:0):0,aimX,aimY,shoot:live&&!!pressed[7],usa:live&&!!pressed[0]};
     const just=(i:number)=>pressed[i]&&!this.buttons[i];
     // En la partida, View corto abre el mapa al soltarlo; sostenido enseña todo lo que llevas, como Tab.
     if(live&&just(8)){this.vista=now;this.viendo=false;}

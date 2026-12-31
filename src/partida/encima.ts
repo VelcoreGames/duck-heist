@@ -5,11 +5,13 @@ import type { GameEngine } from '../game/types';
 import { DOOR_TILE, GameState, TILE_SIZE } from '../game/constants';
 import { SALIDA } from '../atraco/fuga';
 import { pintaRadio } from '../atraco/pintaAlerta';
+import { ENGANCHE } from '../tren/salida';
+import { esTren } from '../tren/tren';
 import { aMundo, aPantalla, type Camara } from './camara';
 
 export interface Zona { x: number; y: number; w: number; h: number }
 /** `x, y` en pixeles de pantalla; `a` hacia dónde señala; `urge`: ese enemigo está por atacar. */
-export interface Flecha { id: number; x: number; y: number; a: number; urge: boolean; /** Es la paloma y está llamando por radio. */ radio: boolean; /** Es la puerta por donde se sale con el pan. */ salida: boolean }
+export interface Flecha { id: number; x: number; y: number; a: number; urge: boolean; /** Es la paloma y está llamando por radio. */ radio: boolean; /** Es por donde se sale con el pan: la puerta o, en el tren, el paso a la cola y el enganche. */ salida: boolean }
 
 /** Botones del celular, en pixeles de pantalla: tapan lo que tienen debajo. Los apunta TouchControls. */
 export const botones: { zonas: Zona[] } = { zonas: [] };
@@ -22,7 +24,8 @@ export function flechas(c: Camara, e: GameEngine, tapan: Zona[]): Flecha[] {
   // La puerta por donde vienen los refuerzos se señala igual que un guardia por atacar.
   const que = (sala?.enemies ?? []).filter(q => q.hp > 0 && !dormido(q) && !q.cosa).map(q => ({ id: q.id, x: q.x + q.size / 2, y: q.y + q.size / 2, urge: q.telegraph > .62 || q.chargeTimer > 0 || !!q.radio, radio: !!q.radio, salida: false }));
   if (t) que.push({ id: -1, x: t.x * TILE_SIZE + 16, y: t.y * TILE_SIZE + 16, urge: true, radio: false, salida: false });
-  if (e.fuga && !e.fuga.fuera) que.push({ id: -2, x: SALIDA.x, y: SALIDA.y, urge: false, radio: false, salida: true });
+  const va = !esTren(e.map.floorIndex) ? SALIDA : e.map.rooms.get(e.currentKey)?.gx ? { x: 16, y: DOOR_TILE.W.y * TILE_SIZE + 16 } : ENGANCHE;
+  if (e.fuga && !e.fuga.fuera) que.push({ id: -2, x: va.x, y: va.y, urge: false, radio: false, salida: true });
   for (const q of que) {
     const p = aPantalla(c, q.x, q.y);
     if (p.x >= 0 && p.y >= 0 && p.x <= c.ancho && p.y <= c.alto && !tapan.some(z => dentro(p.x, p.y, z))) continue;

@@ -979,6 +979,13 @@ export function playTecho(que:'campana'|'viga'|'viento'){
   if(que==='campana')for(const d of [0,.32,.64]){tone(1175,.5,.022,{type:'sine',delay:d,attack:.004,cutoff:4200});tone(2790,.22,.008,{type:'sine',delay:d,attack:.004,cutoff:5200});}
   else{filteredNoise(.5,.034,{type:'lowpass',freq:640,q:.8});tone(210,.45,.04,{type:'sine',to:74,attack:.02,cutoff:520});}
 }
+/** El enganche del último vagón: cada jalón rechina y al final se suelta de golpe. */
+export function playEnganche(que:'jala'|'suelta'){
+  if(!allow(`enganche-${que}`,que==='jala'?260:900))return;
+  if(que==='jala'){tone(180,.16,.03,{type:'sawtooth',to:235,attack:.02,cutoff:900});filteredNoise(.12,.022,{type:'bandpass',freq:1700,q:4});filteredNoise(.04,.02,{delay:.13,type:'lowpass',freq:600,q:1.2});return;}
+  priorityUntil=performance.now()+500;filteredNoise(.08,.05,{type:'bandpass',freq:1300,q:1.6});tone(92,.4,.07,{type:'sine',to:40,attack:.003,cutoff:320});tone(1240,.34,.02,{type:'triangle',to:820,attack:.003,cutoff:4200});
+  filteredNoise(1.1,.02,{delay:.12,type:'highpass',freq:3200,q:.6});for(const d of [.5,.72])tone(587,.18,.014,{type:'triangle',delay:d,attack:.02,cutoff:2400});
+}
 /** Los jefes del tren: maletas, silbato, perforadora, campanas, vapor, freno y caldera. */
 export function playJefe(que:'maletas'|'tope'|'silbatazo'|'perfora'|'campana'|'destapa'|'truena'|'vapor'|'silbato'|'freno'|'caldera'|'palanca'){
   if(!allow(`jefe-${que}`,que==='campana'?90:140))return;

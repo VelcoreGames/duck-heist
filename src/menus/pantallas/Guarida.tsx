@@ -50,7 +50,7 @@ export default function Guarida() {
       <Boton id="atraco" tipo="limpio" principal className="mn-modo es-atraco" onClick={() => a.abrir('atraco')}>
         <Icono id="el_pan_dorado" ancho={amplio ? 144 : 84} />
         <b>{guardado ? 'Seguir el atraco' : 'Planear el atraco'}</b>
-        <small>{guardado ? `${e.heistCheckpointFuga ? 'Vas en la fuga' : dichoDonde(e.heistCheckpointFloor - 1)}${dif ? ` · ${dureza(dif, e.heistCheckpointNivel)}` : ''}` : nivelVa(e) ? nombreNivel(nivelVa(e)) : 'El banco o el tren del pan'}</small>
+        <small>{guardado ? `${e.heistCheckpointFuga ? donde(e.heistCheckpointFloor - 1).tren ? 'Vas en la salida del tren' : 'Vas en la fuga' : dichoDonde(e.heistCheckpointFloor - 1)}${dif ? ` · ${dureza(dif, e.heistCheckpointNivel)}` : ''}` : nivelVa(e) ? nombreNivel(nivelVa(e)) : 'El banco o el tren del pan'}</small>
         <Tecla t="Enter" control="A" />
       </Boton>
       <Boton id="diario" tipo="limpio" className="mn-modo es-diario" onClick={() => a.abrir('diario')} aria-label={`Desafío diario${jugadoHoy ? '' : ', no lo has jugado hoy'}`}>

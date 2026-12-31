@@ -3,7 +3,7 @@
 //  · UI     → presentaciones de piso y jefe. La pantalla de juego es HTML (src/partida/Hud.tsx)
 import { ropaDe } from './kawaiiDuck';
 import { aspectoDe } from '../banda/banda';
-import { tapiada } from '../atraco/fuga';
+import { ALCANCE_PAN, tapiada } from '../atraco/fuga';
 import { pintaAlarma, pintaEspalda, pintaPanGrande, pintaResplandor, pintaRojo, pintaSalida } from '../atraco/pintaFuga';
 import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, GameState, RoomType, DIR_VECTORS, DOOR_TILE, OBSTACLE_BASE } from './constants';
 import {
@@ -30,7 +30,9 @@ import { embiste, esquivePide, sinCorriente } from '../banda/habilidades';
 import { pintaEmbestida, pintaJaula, pintaLiberado, pintaMareo, pintaSinCorriente } from '../banda/pintaBanda';
 import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
-import { nivelMuebles } from '../tren/tren';
+import { esTren, nivelMuebles } from '../tren/tren';
+import { deSalida, esFurgon, jalando } from '../tren/salida';
+import { pintaChispas, pintaEnganche, pintaEspaldaMasa, pintaHaciaCola, pintaJalon, pintaMasaGrande } from '../tren/pinta/salida';
 import { corrido, oscuridad } from '../tren/sucesos';
 import { tieneEscalera } from '../tren/mapa';
 import { pintaEscalera, pintaPaso, pintaSombra, pintaViento, pintaViga } from '../tren/pinta/techo';
@@ -432,7 +434,9 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
 
   drawEscenario(ctx,engine,room,content,piso,fa);
   const enFuga=!!engine.fuga&&room.piso!==undefined;
-  if(enFuga)pintaRojo(ctx);
+  const enSalida=enFuga&&deSalida(room);
+  // Arriba del tren es de noche y no hay focos: el rojo solo entra donde hay paredes.
+  if(enFuga&&!room.techo)pintaRojo(ctx);
   if(room.modifier==='blackout') {
     ctx.fillStyle='rgba(2,10,18,.48)';ctx.fillRect(32,32,CANVAS_WIDTH-64,CANVAS_HEIGHT-64);
   }
@@ -540,7 +544,8 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
 
   // luces doradas de la escalera
   if (content.stairs) drawStairs(ctx, content.stairs, f);
-  if (enFuga) pintaSalida(ctx, fa);
+  if (enSalida) { if(esFurgon(room))pintaEnganche(ctx,fa,engine.fuga!.jala,jalando(engine,room)); else pintaHaciaCola(ctx,fa); }
+  else if (enFuga) pintaSalida(ctx, fa);
 
   // puertas
   for (const d of room.doors) {
@@ -549,15 +554,15 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     if(target?.type===RoomType.SECRET && !target.revealed) {
       const t=DOOR_TILE[d];if(room.techo)pintaPaso(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,true,0,f,true);else pintaGrieta(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE);continue;
     }
-    const style = target?.type === RoomType.ITEM || enFuga && d==='E' ? 'gold'
+    const style = target?.type === RoomType.ITEM || enFuga && d===(enSalida?'W':'E') && !(enSalida&&esFurgon(room)) ? 'gold'
       : target?.type === RoomType.BOSS ? 'boss' : target?.type===RoomType.SHOP?'green'
       :target?.type===RoomType.GUN_VAN||target?.type===RoomType.MINIBOSS?'orange':target?.type===RoomType.CHOICE||target?.type===RoomType.TREASURE||target?.type===RoomType.SECRET?'purple':'silver';
-    const t=DOOR_TILE[d],accessLocked=target?specialRoomLocked(target):tapiada(engine,room,d);
+    const t=DOOR_TILE[d],conLlave=!!target&&specialRoomLocked(target),accessLocked=conLlave||tapiada(engine,room,d);
     const doorLocked=!room.cleared||accessLocked;
     drawDoorThresholdAccent(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,style,!doorLocked,f);
     if(room.techo)pintaPaso(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,doorLocked,content.doorAnim[d]??0,f);
     else drawKawaiiDoor(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,style,doorLocked,content.doorAnim[d]??0,f,piso);
-    if(room.cleared&&accessLocked&&target){
+    if(room.cleared&&conLlave&&target){
       const x=t.x*TILE_SIZE,y=t.y*TILE_SIZE,cx=x+16,cy=y+16,cost=specialRoomKeyCost(target);
       ctx.save();
       ctx.fillStyle='rgba(10,14,16,.88)';ctx.fillRect(cx-6,cy-7,12,14);
@@ -593,9 +598,9 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     pintaLiberado(ctx,content.jaula,room.doors[0],fa,engine.settings.reduceMotion);
   }
   if (content.pan) {
-    pintaResplandor(ctx,content.pan.x,content.pan.y,content.pan.luz,fa);
-    drawPedestal(ctx,content.pan.x-12,content.pan.y+9,fa,true);
-    pintaPanGrande(ctx,content.pan.x,content.pan.y,fa);
+    const masa=esTren(engine.map.floorIndex);if(!masa){pintaResplandor(ctx,content.pan.x,content.pan.y,content.pan.luz,fa);drawPedestal(ctx,content.pan.x-12,content.pan.y+9,fa,true);}
+    if(masa){const q=engine.player;pintaMasaGrande(ctx,content.pan.x,content.pan.y,fa,Math.hypot(q.x+7-content.pan.x,q.y-14-content.pan.y)<ALCANCE_PAN);}
+    else pintaPanGrande(ctx,content.pan.x,content.pan.y,fa);
   }
   if (content.pedestal) drawPedestalFull(ctx, content.pedestal, f, engine);
   for(const ped of content.choices ?? []) if(!ped.taken) drawPedestalFull(ctx,ped,f,engine);
@@ -951,10 +956,11 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       ctx.restore();
     }
     const cargando=engine.fuga&&(!engine.juntos||engine.juntos.llevaPan);
-    if(cargando)pintaEspalda(ctx,p,false,engine.fuga!.trozos);
+    const espalda=(encima:boolean)=>enSalida?pintaEspaldaMasa(ctx,p,encima,engine.fuga!.trozos,fa):pintaEspalda(ctx,p,encima,engine.fuga!.trozos);
+    if(cargando)espalda(false);
     drawArmedPlayer(ctx,p,activeWeapon(p),aspecto,aimDir,f);
     if(p.dashTimer>0&&embiste(p))pintaEmbestida(ctx,p,f);
-    if(cargando)pintaEspalda(ctx,p,true,engine.fuga!.trozos);
+    if(cargando)espalda(true);
     if(p.iFrames>0&&p.dashTimer<=0&&Math.floor(f*.35)%2===0){
       ctx.save();ctx.globalAlpha=.18;ctx.strokeStyle='#fff4d8';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(p.x+7,p.y+9,11*PLAYER_ART_SCALE,12*PLAYER_ART_SCALE,0,0,Math.PI*2);ctx.stroke();ctx.restore();
     }
@@ -979,7 +985,8 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
 
   for (const pt of engine.particles) drawParticle(ctx, pt.x, pt.y, pt.type, pt.life, pt.color);
   if(!presenta) pintaEncimaJefe(ctx,content,f,engine.settings.reduceMotion,{x:engine.player.x+7,y:engine.player.y});
-  if(enFuga)pintaAlarma(ctx,fa);
+  if(enFuga&&!room.techo)pintaAlarma(ctx,fa);
+  if(enSalida){if(room.techo)pintaChispas(ctx,f,engine.settings.reduceMotion);else if(jalando(engine,room)&&!engine.settings.reduceMotion)pintaJalon(ctx,f);}
   if(room.techo){pintaViga(ctx,content.viga);pintaViento(ctx,f,vx-20,vy-20,vw+40,vh+40,engine.settings.reduceMotion);}
   pintaTunel(ctx,engine,content,vx-20,vy-20,vw+40,vh+40,q=>({ang:anguloAviso(engine,q),largo:q.isBoss||q.behavior==='camera'?0:largoAviso(q)*(q.behavior==='sniper'?1:q.telegraph)}));
 

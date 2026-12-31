@@ -7,10 +7,13 @@ import type { DifficultyMode, GameEngine, RoomContent } from '../game/types';
 import { AJUSTE, REGLA } from '../sebusca/sebusca';
 import { cerca, type Pon } from './alerta';
 import { armaPelea } from './guardias';
+import { cerradaEnSalida, deSalida, esFurgon } from '../tren/salida';
 
 /** `tiempo` son los cuadros que quedan; de cero para abajo, los que lleva vencido. `ola` cuenta las parejas que ya entraron. */
-export interface Fuga { tiempo: number; total: number; trozos: number; pagado: boolean; ola: number; /** Ya salió a la calle. */ fuera?: boolean }
+export interface Fuga { tiempo: number; total: number; trozos: number; pagado: boolean; ola: number; /** Solo en el tren: cuánto lleva jalado el enganche, hasta JALA. */ jala: number; /** Ya salió a la calle. */ fuera?: boolean }
 export const SALAS = 5, TROZOS = 5, TOPE_GUARDIAS = 14;
+/** Los cuadros que hay que jalar para soltar el vagón: tres segundos. */
+export const JALA = 180;
 /** Cuadros entre pareja y pareja cuando se acaba el tiempo. */
 export const CADA_OLA = 300;
 /** Lo que paga cada mitad: al levantar el pan y al llegar a la calle. */
@@ -19,11 +22,11 @@ export const MITAD = 50;
 export const DUREZA = 4;
 const segundos = (d: DifficultyMode, nivel: number) => nivel >= REGLA.reloj ? AJUSTE.reloj : d === 'easy' ? 120 : 90;
 
-export const nuevaFuga = (d: DifficultyMode, nivel = 0): Fuga => ({ tiempo: segundos(d, nivel) * 60, total: segundos(d, nivel) * 60, trozos: TROZOS, pagado: false, ola: 0 });
+export const nuevaFuga = (d: DifficultyMode, nivel = 0): Fuga => ({ tiempo: segundos(d, nivel) * 60, total: segundos(d, nivel) * 60, trozos: TROZOS, pagado: false, ola: 0, jala: 0 });
 /** Lo que venga de un guardado, dentro de lo posible. */
 export function sanaFuga(q: unknown, d: DifficultyMode, nivel = 0): Fuga | null {
   if (!q || typeof q !== 'object') return null; const f = q as Partial<Fuga>, base = nuevaFuga(d, nivel), n = (v: unknown, si: number) => Number.isFinite(v) ? Number(v) : si;
-  return { tiempo: Math.min(base.total, n(f.tiempo, base.tiempo)), total: base.total, trozos: Math.max(0, Math.min(TROZOS, Math.round(n(f.trozos, TROZOS)))), pagado: f.pagado === true, ola: Math.max(0, n(f.ola, 0)) };
+  return { tiempo: Math.min(base.total, n(f.tiempo, base.tiempo)), total: base.total, trozos: Math.max(0, Math.min(TROZOS, Math.round(n(f.trozos, TROZOS)))), pagado: f.pagado === true, ola: Math.max(0, n(f.ola, 0)), jala: Math.max(0, Math.min(JALA - 1, Math.round(n(f.jala, 0)))) };
 }
 
 /** Bóveda, Panadería, Bodega, Oficinas y Vestíbulo, de izquierda a derecha. */
@@ -38,12 +41,16 @@ export function mapaFuga(): GameMap {
 /** Llena una sala de la ruta: la gente de su piso, lejos de por donde entras. En los pisos de arriba, que son más blandos, hay más. */
 export function llenaSala(r: MapRoom, c: RoomContent, pon: Pon) {
   Object.assign(c, { dangerEventStarted: true, dangerEventDone: true, ronda: true, clearAge: 60 });
-  const piso = r.piso!, lugares = freeTiles(r.layout, 2).filter(t => t.x >= 6 && t.y < ROOM_HEIGHT - 2);
-  for (const t of armaPelea(piso, piso < 2 ? 2 : 1, false, l => l[Math.floor(gameRandom() * l.length)])) { const l = lugares.pop(); if (l) pon(t, l.x, l.y); }
+  const piso = r.piso!, lugares = freeTiles(r.layout, 2).filter(t => lejosDeEntrar(r, t.x) && t.y < ROOM_HEIGHT - 2), van = armaPelea(piso, piso < 2 ? 2 : 1, false, l => l[Math.floor(gameRandom() * l.length)]);
+  // En el tren hay menos: arriba la mitad, y en el furgón los que caben.
+  if (deSalida(r)) van.length = Math.min(van.length, r.techo ? Math.max(3, Math.ceil(van.length / 2)) : 5);
+  for (const t of van) { const l = lugares.pop(); if (l) pon(t, l.x, l.y); }
 }
+/** Nadie espera junto a la puerta por donde entras: en el banco es la izquierda y en el tren, que se recorre de regreso, la derecha. */
+export const lejosDeEntrar = (r: MapRoom, x: number) => deSalida(r) ? x <= ROOM_WIDTH - 7 : x >= 6;
 /** La puerta de la calle es la única sin sala del otro lado que se puede cruzar; la de atrás de la primera sala está cerrada. */
 export const alaCalle = (e: GameEngine, r: MapRoom, d: Dir) => !!e.fuga && r.piso === 0 && d === 'E';
-export const tapiada = (e: GameEngine, r: MapRoom, d: Dir) => r.piso !== undefined && !alaCalle(e, r, d) && !e.map.rooms.has(key(r.gx + DIR_VECTORS[d].x, r.gy + DIR_VECTORS[d].y));
+export const tapiada = (e: GameEngine, r: MapRoom, d: Dir) => deSalida(r) ? cerradaEnSalida(r, d) : r.piso !== undefined && !alaCalle(e, r, d) && !e.map.rooms.has(key(r.gx + DIR_VECTORS[d].x, r.gy + DIR_VECTORS[d].y));
 
 /** El pedestal del pan va al centro, un poco arriba. */
 export const PAN_Y = CANVAS_HEIGHT / 2 - 40;
@@ -59,7 +66,8 @@ export function pasoFuga(e: GameEngine, r: MapRoom, c: RoomContent, pon: Pon, av
   f.tiempo--; if (f.tiempo === 1800 || f.tiempo === 0) avisa('sirena'); else if (f.tiempo > 0 && f.tiempo <= 600 && f.tiempo % 60 === 0) avisa('tic');
   if (f.tiempo > 0 || -f.tiempo < f.ola * CADA_OLA) return;
   f.ola = Math.floor(-f.tiempo / CADA_OLA) + 1; if (c.enemies.length + 2 > TOPE_GUARDIAS) return;
-  for (const [i, t] of cerca(e, r, { x: 1, y: DOOR_TILE.W.y }, 2).entries()) pon(PERSIGUEN[(f.ola + i) % PERSIGUEN.length], t.x, t.y); if (f.tiempo) avisa('sirena');
+  // Vienen por donde venías. En el furgón, que ya no tiene atrás, entran por la cola.
+  for (const [i, t] of cerca(e, r, { x: deSalida(r) && !esFurgon(r) ? ROOM_WIDTH - 2 : 1, y: DOOR_TILE.W.y }, 2).entries()) pon(PERSIGUEN[(f.ola + i) % PERSIGUEN.length], t.x, t.y); if (f.tiempo) avisa('sirena');
 }
 const PERSIGUEN = ['policia_rapido', 'policia_pato', 'policia_escopeta', 'policia_rapido', 'policia_porra'];
 

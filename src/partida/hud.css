@@ -58,8 +58,15 @@
 .pt-reloj b{font:400 24px/1 var(--letra)}
 .pt-reloj .pt-llena{width:120px;background:#e4d2ab}
 .pt-reloj .pt-llena i{background:var(--peligro)}
+.pt-viaje{position:relative;display:flex;justify-content:flex-end;align-items:flex-end;width:172px;height:30px;box-shadow:inset 0 -3px 0 var(--tinta);line-height:0}
+.pt-viaje i{position:absolute;left:0;bottom:1px;transform:translateX(calc((1 - var(--p,1)) * 98px))}
 .pt-reloj em{min-width:2ch;text-align:right;font:400 28px/1 var(--letra)}
 .pt-letrero{padding:3px 20px 7px;background:var(--crema);font:400 32px/1 var(--letra);white-space:nowrap;box-shadow:inset 0 -5px 0 var(--crema-sombra),var(--orilla);animation:pt-baja .18s ease-out}
+/* En el tren, el letrero se llena conforme jalas el enganche. */
+.pt-letrero.es-fuga{position:relative}
+.pt-letrero.es-fuga i{position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--peligro);transform:scaleX(var(--p,0));transform-origin:0 50%}
+.pt-carta .pt-jala{display:block;width:100%;height:14px;margin:9px 0 2px;background:#e4d2ab}
+.pt-carta .pt-jala i{background:var(--oro)}
 @keyframes pt-baja{from{transform:translateY(-14px);opacity:0}}
 .pt-suceso{display:flex;align-items:center;gap:14px;padding:8px 20px 11px 14px;background:var(--papel);color:var(--tinta);white-space:nowrap;box-shadow:inset 0 -5px 0 #ffb02e,var(--orilla);animation:pt-baja .18s ease-out}
 .pt-suceso[data-ya]{box-shadow:inset 0 -5px 0 var(--rojo),var(--orilla)}
@@ -83,6 +90,8 @@
 [data-acomodo=compacto] .pt-reloj b{font-size:20px}
 [data-acomodo=compacto] .pt-reloj em{font-size:23px}
 [data-acomodo=compacto] .pt-reloj .pt-llena{width:74px;height:8px}
+[data-acomodo=compacto] .pt-viaje{width:112px;height:23px}
+[data-acomodo=compacto] .pt-viaje i{transform:translateX(calc((1 - var(--p,1)) * 55px))}
 [data-acomodo=compacto] .pt-letrero{padding:2px 14px 5px;font-size:25px}
 [data-acomodo=compacto] .pt-cambio{gap:10px;padding:6px 12px 8px 10px}
 [data-acomodo=compacto] .pt-cambio b{font-size:22px}

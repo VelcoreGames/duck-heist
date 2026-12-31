@@ -193,7 +193,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     },
     verAspecto(i: number) { if (e.wardrobeIndex !== i) { e.wardrobeIndex = i; op.refrescar(); } },
     usarAspecto() {
-      const s = SKINS[e.wardrobeIndex], era = e.equippedSkin, tuyo = e.unlockedSkins.includes(s.id); wardrobeAction(e);
+      const s = SKINS[e.wardrobeIndex], era = e.equippedSkin, tuyo = e.unlockedSkins.includes(s.id); wardrobeAction(e); if (s.gana && !tuyo) { avisar(s.gana, 3600, 'no'); return; }
       if (e.equippedSkin !== era || (!tuyo && e.unlockedSkins.includes(s.id))) avisar(tuyo ? `Te pusiste ${nombre(s.name)}.` : `${nombre(s.name)} ya es tuyo.`); else op.refrescar();
     },
     /** Lo último que cambió en Ajustes: el escenario lo dice y lo enseña. */

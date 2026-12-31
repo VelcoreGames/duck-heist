@@ -15,6 +15,7 @@ import { FOODS } from '../game/itemRules';
 import { specialRoomLocked } from '../game/keyAccess';
 import { drawHeart } from '../game/sprites';
 import { pintaTrozos } from '../atraco/pintaFuga';
+import { pintaBurbujas, pintaEstacionChica, pintaTrenecito } from '../tren/pinta/salida';
 import { pintaSuceso } from '../tren/pinta/viaje';
 import type { GameEngine } from '../game/types';
 import { acomodo } from '../menus/Menus';
@@ -25,7 +26,7 @@ import { Llave } from '../menus/piezas';
 import { COLOR_MEDALLA, MEDALLA } from '../menus/textos';
 import { Dedos } from '../TouchControls';
 import { aPantalla, type Camara } from './camara';
-import { crearRastro, cuentaAtras, jugando, leer, llenado, recargaActivo, recargaEsquive, sigue, urge, VENDEDOR, type Cerca, type Foto } from './lectura';
+import { crearRastro, cuentaAtras, jalado, jugando, leer, llenado, recargaActivo, recargaEsquive, sigue, urge, VENDEDOR, type Cerca, type Foto } from './lectura';
 
 /** Lo que se llama una vez por cuadro dibujado, después de mover la cámara. */
 export type Reloj = Set<() => void>;
@@ -42,6 +43,10 @@ const Escalera = ({ ancho }: { ancho: number }) => <Lienzo w={12} ancho={ancho} 
 
 /** El pan en cinco trozos: uno menos por cada golpe. */
 const Trozos = memo(function Trozos({ n, ancho }: { n: number; ancho: number }) { return <Lienzo w={49} h={7} ancho={ancho} clave={'pan' + n} pinta={c => pintaTrozos(c, n)} />; });
+/** Las burbujas de la Masa Madre: se revienta una por cada golpe. */
+const Burbujas = memo(function Burbujas({ n, ancho }: { n: number; ancho: number }) { return <Lienzo w={49} h={7} ancho={ancho} clave={'masa' + n} pinta={c => pintaBurbujas(c, n)} />; });
+/** El tiempo que queda, en vía: el trenecito va de la izquierda a la estación. */
+const Viaje = ({ amplio }: { amplio: boolean }) => <span className="pt-viaje" data-vivo="tiempo" aria-hidden="true"><i><Lienzo w={23} h={11} ancho={amplio ? 46 : 35} clave="trenecito" pinta={pintaTrenecito} /></i><Lienzo w={15} h={13} ancho={amplio ? 30 : 23} clave="estacion" pinta={pintaEstacionChica} /></span>;
 
 /** Cuatro barrotes: ahí tienen preso a alguien. */
 const Rejas = ({ ancho }: { ancho: number }) => <Lienzo w={11} ancho={ancho} clave="rejas" pinta={c => { c.fillStyle = '#ffc23a'; c.fillRect(0, 0, 11, 2); c.fillRect(0, 9, 11, 2); for (let i = 0; i < 4; i++) c.fillRect(i * 3, 0, 2, 11); }} />;
@@ -92,6 +97,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
     const q = partes.current; if (!jugando(e) || !raiz.current) return; const pon = (que: string, f: (el: HTMLElement) => void, v: string) => { for (const el of q.de.get(que) ?? []) if (q.escrito.get(el) !== v) { q.escrito.set(el, v); f(el); } };
     const parte = (que: string, n: number) => { const v = n.toFixed(3); pon(que, el => el.style.setProperty('--p', v), v); };
     parte('arma', llenado(e)); parte('activo', recargaActivo(e)); parte('esquive', recargaEsquive(e)); parte('reinicia', e.restartHold / 48); parte('presion', Math.min(1, e.endless.pressure / 100));
+    parte('jala', jalado(e));
     if (q.de.has('segundos')) { const t = cuentaAtras(e); parte('tiempo', t.parte); pon('segundos', el => { el.textContent = String(t.s); }, String(t.s)); }
     for (const b of e.contents.get(e.currentKey)?.enemies ?? []) if (b.isBoss) parte('jefe' + b.id, Math.max(0, b.hp / b.maxHp));
     const mide = (x: number, y: number) => { const p = aPantalla(cam, x, y); return { x: p.x / q.u, y: p.y / q.u }; }, pollo = mide(e.player.x + 7, e.player.y + 8), r = 17 * cam.z / q.u;
@@ -148,7 +154,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
         {f.escudo > 0 && <span className="pt-escudo"><Escudo ancho={C * .88} />{f.escudo > 1 && <b>{f.escudo}</b>}</span>}
         {f.tupper && <span className="pt-tupper" role="img" aria-label={`Para llevar: ${f.tupper.length ? f.tupper.map(id => nombre(FOODS[id].name)).join(', ') : 'nada'}. Caben ${CABEN}`}>
           {Array.from({ length: CABEN }, (_, i) => <i key={i} data-llena={f.tupper![i] ? '' : undefined}>{f.tupper![i] && <Icono id={f.tupper![i]} ancho={amplio ? 28 : 20} />}</i>)}</span>}
-        {f.fuga && <span className="pt-pan" role="img" aria-label={`Pan Dorado: ${f.fuga.trozos} de 5 trozos`}><Trozos n={f.fuga.trozos} ancho={amplio ? 147 : 98} /></span>}
+        {f.fuga && <span className="pt-pan" role="img" aria-label={f.fuga.masa ? `Masa Madre: ${f.fuga.trozos} de 5 burbujas` : `Pan Dorado: ${f.fuga.trozos} de 5 trozos`}>{f.fuga.masa ? <Burbujas n={f.fuga.trozos} ancho={amplio ? 147 : 98} /> : <Trozos n={f.fuga.trozos} ancho={amplio ? 147 : 98} />}</span>}
         {f.sirenas !== null && <span className="pt-sirenas" role="img" aria-label={`Alerta: ${cuenta(f.sirenas, 'sirena', 'sirenas')} de 5`} data-cambia={f.cambioAlerta ? '' : undefined}>
           {[0, 1, 2, 3, 4].map(i => <Arte key={i} de={i < f.sirenas! ? 'sirena' : 'sirena-apagada'} ancho={amplio ? 25 : 20} alto={amplio ? 20 : 16} />)}</span>}</div>
       {f.modo && ('ronda' in f.modo
@@ -162,8 +168,8 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
     <div className="pt-centro">
       {f.jefes.map(j => <div key={j.id} className="pt-barra" data-pieza={'jefe ' + j.id}><span data-vivo={'jefe' + j.id}><u /><i />{Array.from({ length: j.fases - 1 }, (_, i) => <s key={i} style={{ left: `${(i + 1) / j.fases * 100}%` }} />)}<b>{j.nombre}</b></span>
         {j.piezas.length > 0 && <small role="img" aria-label={`Le quedan ${j.piezas.filter(Boolean).length} piezas`}>{j.piezas.map((v, i) => <i key={i} data-entera={v || undefined} />)}</small>}</div>)}
-      {f.reloj && <div className="pt-reloj" data-pieza="reloj" data-prisa={f.reloj.prisa || undefined}><b>{f.reloj.texto}</b>{f.reloj.corre && <><span className="pt-llena" data-vivo="tiempo"><i /></span><em data-vivo="segundos" /></>}</div>}
-      {f.fuga && !(movil && f.cerca) && <div className="pt-letrero es-fuga" data-pieza="faltan">{f.fuga.faltan}</div>}
+      {f.reloj && <div className="pt-reloj" data-pieza="reloj" data-prisa={f.reloj.prisa || undefined}><b>{f.reloj.texto}</b>{f.reloj.corre && <>{f.reloj.tren ? <Viaje amplio={amplio} /> : <span className="pt-llena" data-vivo="tiempo"><i /></span>}<em data-vivo="segundos" /></>}</div>}
+      {f.fuga && !(movil && f.cerca) && <div className="pt-letrero es-fuga" data-pieza="faltan" data-vivo={f.fuga.masa ? 'jala' : undefined}>{f.fuga.faltan}{f.fuga.masa && <i />}</div>}
       {f.suceso && <Suceso key={f.suceso.que} s={f.suceso} amplio={amplio} movil={movil} />}
       {f.letrero && <div className="pt-letrero" data-pieza="letrero">{f.letrero}</div>}
       {f.cambioAlerta && <div key={f.cambioAlerta.nivel + (f.cambioAlerta.sube ? 's' : 'b')} className="pt-cambio" data-pieza="alerta" data-baja={f.cambioAlerta.sube ? undefined : ''} role="status">
@@ -216,9 +222,10 @@ function Tarjeta({ c, movil, amplio, toca, usar, recicla, numeros }: { c: Cerca;
   return <div className="pt-carta" data-pieza="tarjeta">
     <h3>{c.nombre}{c.nuevo && <small>Nuevo</small>}</h3>
     {c.texto && <p>{c.texto}</p>}
+    {c.sostener && <span className="pt-llena pt-jala" data-vivo="jala"><i /></span>}
     {c.nota && <p className="pt-nota" data-falta={c.precio?.falta ? '' : undefined}>{c.nota}</p>}
     {c.opciones && <div className="pt-opciones">{c.opciones.map((o, i) => <button key={i} type="button" data-elegida={c.elegida === i || undefined} aria-pressed={c.elegida === i} tabIndex={-1} onPointerDown={ev => { ev.stopPropagation(); toca('opcion', i); }}>{numeros[i]}<span>{o}</span>{c.elegida === i && c.accion && usar}</button>)}</div>}
-    {!c.opciones && (c.accion && !movil || c.precio) ? <footer>{c.accion && !movil && <>{usar}<b>{c.accion}</b></>}{Cuesta}</footer> : null}
+    {!c.opciones && (c.accion && !movil || c.precio) ? <footer>{c.accion && !movil && <>{usar}<b>{c.sostener ? `Mantén para ${c.accion.toLowerCase()}` : c.accion}</b></>}{Cuesta}</footer> : null}
     {c.recicla !== undefined && <p className="pt-recicla">{movil ? `Mantén el botón para cambiarla por ${cuenta(c.recicla, 'migaja', 'migajas')}.` : <>{recicla}<span>Cambiar por {cuenta(c.recicla, 'migaja', 'migajas')}</span></>}</p>}
   </div>;
 }

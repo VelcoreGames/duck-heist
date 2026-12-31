@@ -14,6 +14,7 @@ import { salon } from '../escenas/banco';
 import { Signo } from '../iconos';
 import { Boton, Llave, Pantalla } from '../piezas';
 import { nivelMuebles, esTren } from '../../tren/tren';
+import { esFurgon } from '../../tren/salida';
 import { dondeVas } from './Llevo';
 
 const SALA: Record<RoomType, string> = {
@@ -21,7 +22,7 @@ const SALA: Record<RoomType, string> = {
   [RoomType.GUN_VAN]: 'Camioneta', [RoomType.MINIBOSS]: 'Minijefe', [RoomType.SUBBOSS]: 'Subjefe', [RoomType.BOSS]: 'Jefe', [RoomType.CHOICE]: 'Premio',
   [RoomType.EVENT]: 'Especial', [RoomType.CHALLENGE]: 'Desafío', [RoomType.SECRET]: 'Secreta',
 };
-const corto = (e: GameEngine, id: string, r: MapRoom) => e.contents.get(id)?.stairs ? esTren(e.map.floorIndex) ? 'Paso' : 'Escaleras' : r.type === RoomType.START && esTren(e.map.floorIndex) ? 'Cola' : r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : r.preso ? 'Celda' : r.techo ? 'Techo' : SALA[r.type];
+const corto = (e: GameEngine, id: string, r: MapRoom) => esFurgon(r) ? 'Furgón' : e.contents.get(id)?.stairs ? esTren(e.map.floorIndex) ? 'Paso' : 'Escaleras' : r.type === RoomType.START && esTren(e.map.floorIndex) ? 'Cola' : r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : r.preso ? 'Celda' : r.techo ? 'Techo' : SALA[r.type];
 const largo = (e: GameEngine, id: string, r: MapRoom) => corto(e, id, r) || (esTren(e.map.floorIndex) ? 'Vagón de guardias' : 'Sala de guardias');
 
 function estado(e: GameEngine, id: string, r: MapRoom, pasos: number) {
@@ -54,7 +55,7 @@ export default function Mapa() {
       <ul className="mn-mapa-datos">
         <li><Llave ancho={amplio ? 30 : 22} />{cuenta(e.player.bankKeys, 'llave', 'llaves')}</li>
         <li><Signo de="bien" ancho={amplio ? 26 : 18} color="#9df07a" />{tren ? cuenta(limpias, 'vagón limpio', 'vagones limpios') : cuenta(limpias, 'sala limpia', 'salas limpias')}</li>
-        <li><Signo de="mapa" ancho={amplio ? 26 : 18} color="#ff8f8f" />{!jefe ? 'Falta hallar al jefe' : jefe.r.cleared ? 'Le ganaste al jefe' : 'Encontraste al jefe'}</li>
+        <li><Signo de="mapa" ancho={amplio ? 26 : 18} color="#ff8f8f" />{e.fuga ? esTren(e.map.floorIndex) ? 'El enganche está en el furgón' : 'La calle está hasta abajo' : !jefe ? 'Falta hallar al jefe' : jefe.r.cleared ? 'Le ganaste al jefe' : 'Encontraste al jefe'}</li>
       </ul>
       {gps > 0 && <div className="mn-mapa-gps" role="group" aria-label="Buscar en el mapa">{([['shop', 'Tienda'], ['boss', 'Jefe'], ['stairs', tren ? 'Paso' : 'Escaleras']] as const).map(([t, texto]) =>
         <Boton key={t} id={'gps-' + t} aria-pressed={e.mapView.gpsTarget === t} onClick={() => a.irAlAcceso(t)}>{texto}</Boton>)}</div>}

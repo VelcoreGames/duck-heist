@@ -20,7 +20,7 @@ export default function Guardado() {
     </Escenario>}>
     <section className="mn-guardado-donde">
       <small>{atraco ? e.heistCheckpointFuga ? 'Vas en' : `Vas en el ${aqui.palabra.toLowerCase()}` : 'Vas en la ronda'}</small>
-      {atraco && e.heistCheckpointFuga ? <><b>La fuga</b><p>Con el Pan Dorado en la espalda</p></>
+      {atraco && e.heistCheckpointFuga ? aqui.tren ? <><b>La salida</b><p>Con la Masa Madre en la espalda</p></> : <><b>La fuga</b><p>Con el Pan Dorado en la espalda</p></>
         : atraco ? <><b>{aqui.n} de {aqui.de}</b><p>{nombre(aqui.nombre)}</p></>
         : <><b>{numero(e.endlessCheckpointRound)}</b><p>Dejaste un atraco sin fin a medias</p></>}
     </section>

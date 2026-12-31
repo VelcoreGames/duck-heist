@@ -313,6 +313,8 @@ export interface RunStats {
   nivelGanado?:number;
   /** En este atraco se levantó el Pan Dorado por primera vez. */
   primerPan?:boolean;
+  /** El aspecto que se acaba de ganar en este atraco. */
+  ropa?:string;
   /** Fue en el tren del pan. Sin esto, en el banco. */
   lugar?:'tren';
 }
@@ -534,7 +536,7 @@ export interface GameEngine {
   touchMode?:boolean;
   /** Móvil: hacia dónde va el disparo (para dibujar la mira), en coordenadas del mundo. */
   touchAim?:{x:number;y:number;locked:boolean}|null;
-  pad:{connected:boolean;moveX:number;moveY:number;aimX:number;aimY:number;shoot:boolean};
+  pad:{connected:boolean;moveX:number;moveY:number;aimX:number;aimY:number;shoot:boolean;/** El botón de Usar sigue apretado. */usa?:boolean};
   tutorial:{started:boolean;map:boolean;mapShown:boolean;wheel:boolean;dash:boolean};
   tutorialRun:boolean;
   tutorialHint:{kind:'map'|'wheel'|'dash';timer:number}|null;

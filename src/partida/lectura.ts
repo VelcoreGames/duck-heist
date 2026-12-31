@@ -18,17 +18,20 @@ import { specialRoomKeyCost, specialRoomLocked } from '../game/keyAccess';
 import type { MapRoom } from '../game/mapgen';
 import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
 import { PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint } from '../game/worldProps';
+import { ALCANCE_ENGANCHE, dichoTechos, ENGANCHE, esFurgon, JALA, TARJETA_MASA } from '../tren/salida';
 import { donde, esTren } from '../tren/tren';
 import { seAvisa as delVagon } from '../tren/sucesos';
 import { alTecho, ALCANCE_ESCALERA, avisaPuente, ESCALERA } from '../tren/techo';
 import { cuenta, frase, nombre } from '../menus/nombres';
 
-export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan';
+export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan' | 'enganche';
 /** Lo que está a la mano. `accion` solo viene cuando apretar "usar" de verdad hace algo. */
 export interface Cerca {
   clase: Clase; id: string; x: number; y: number; nombre: string; texto: string; nota?: string;
   precio?: { n: number; de: 'migajas' | 'llaves'; falta: number }; accion: string | null;
   opciones?: string[]; elegida?: number; recicla?: number; nuevo?: boolean;
+  /** Se mantiene apretado, no basta un toque. */
+  sostener?: boolean;
 }
 export interface Etiqueta { x: number; y: number; texto: string; migajas?: boolean; caro?: boolean }
 export interface Foto {
@@ -41,9 +44,9 @@ export interface Foto {
   activo: { id: string; listo: boolean } | null; esquivaLista: boolean;
   calma: boolean; tab: boolean; mapa: boolean; migajas: number | null; monedas: number | null; llaves: number | null;
   jefes: { id: number; nombre: string; fases: number; piezas: boolean[] }[];
-  reloj: { texto: string; corre: boolean; /** Quedan diez segundos o menos. */ prisa?: boolean } | null;
-  /** Con el Pan Dorado en la espalda: cuántos trozos le quedan y qué falta para salir. */
-  fuga: { trozos: number; faltan: string } | null;
+  reloj: { texto: string; corre: boolean; /** Quedan diez segundos o menos. */ prisa?: boolean; /** En el tren el tiempo es un trenecito que se acerca a la estación. */ tren?: boolean } | null;
+  /** Con el Pan Dorado o la Masa Madre en la espalda: cuántos trozos (o burbujas) le quedan y qué falta para salir. */
+  fuga: { trozos: number; faltan: string; masa?: boolean } | null;
   modo: { ronda: number } | { puntos: number; medalla: DailyMedal } | null;
   /** En el tren: lo que está por pasar (o pasando) en el vagón. */
   suceso: ReturnType<typeof seAvisa>;
@@ -74,7 +77,7 @@ export const NOMBRE_SALA: Partial<Record<RoomType, string>> = {
 };
 /** Lo que se avisa al viajar: lo del vagón o, arriba, el puente bajo. */
 const seAvisa = (c?: RoomContent) => avisaPuente(c) ? { que: 'puente' as const, lado: 1 as const, ya: false } : delVagon(c);
-const nombreSala = (r: MapRoom) => r.preso ? 'Celda' : r.techo ? 'Techo' : r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : NOMBRE_SALA[r.type];
+const nombreSala = (r: MapRoom) => r.piso !== undefined ? undefined : r.type === RoomType.BOSS && esTren(r.floorIndex ?? 0) ? 'Jefe del tramo' : r.preso ? 'Celda' : r.techo ? 'Techo' : r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : NOMBRE_SALA[r.type];
 const DENTRO: Partial<Record<RoomType, string>> = {
   [RoomType.ITEM]: 'Adentro hay algo que vale la pena.', [RoomType.TREASURE]: 'Adentro hay algo que vale la pena.', [RoomType.SHOP]: 'Objetos y comida a cambio de migajas.',
   [RoomType.GUN_VAN]: 'Armas a cambio de migajas.', [RoomType.CHOICE]: 'Varios premios: te llevas uno.', [RoomType.EVENT]: 'Comida y un descanso.', [RoomType.SECRET]: 'Nadie debería saber de este lugar.',
@@ -110,9 +113,10 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
     const n = precioSoborno(e), falta = Math.max(0, Math.ceil(n - p.crumbs)), busca = aceptaSoborno(e);
     pon({ clase: 'soborno', id: 'soborno', x: c.soborno.x, y: c.soborno.y, nombre: 'Soborno', texto: 'Por unas migajas aquí nadie te vio. Baja la alerta del banco.', precio: { n, de: 'migajas', falta: busca ? falta : 0 }, nota: !busca ? 'Se acepta desde dos sirenas.' : falta ? `Te ${falta === 1 ? 'falta' : 'faltan'} ${cuenta(falta, 'migaja', 'migajas')}.` : undefined, accion: busca && !falta ? 'Sobornar' : null }, lejos(e, c.soborno.x, c.soborno.y), ALCANCE_SOBORNO);
   }
-  if (c.pan) pon({ clase: 'pan', id: 'pan', x: c.pan.x, y: c.pan.y, nombre: 'El Pan Dorado', texto: TARJETA_PAN(e.difficulty, e.nivel), accion: 'Llevártelo' }, lejos(e, c.pan.x, c.pan.y + 22), ALCANCE_PAN);
+  if (c.pan) pon({ clase: 'pan', id: 'pan', x: c.pan.x, y: c.pan.y, ...(esTren(e.map.floorIndex) ? { nombre: 'La Masa Madre', texto: TARJETA_MASA(e.difficulty, e.nivel), accion: 'Llevártela' } : { nombre: 'El Pan Dorado', texto: TARJETA_PAN(e.difficulty, e.nivel), accion: 'Llevártelo' }) }, lejos(e, c.pan.x, c.pan.y + 22), ALCANCE_PAN);
   if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, ...(esTren(e.map.floorIndex) ? { nombre: 'Siguiente tramo', texto: `Es el ${donde(e.map.floorIndex + 1).n}: ${donde(e.map.floorIndex + 1).nombre.toLowerCase()}. Ya no podrás regresar.`, accion: 'Pasar' } : { nombre: 'Escaleras', texto: `Bajan al piso ${e.map.floorIndex + 2}. Ya no podrás regresar.`, accion: 'Bajar' }) }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
   if (!e.transition.active && alTecho(e, r)) pon({ clase: 'escalera', id: 'techo', x: ESCALERA.x, y: ESCALERA.y + 4, nombre: 'Al techo', texto: 'Lleva al vagón que sigue, por arriba: la mitad de los guardias y un tercio de las migajas.', nota: 'Por dentro hay un guardia más y un cofre.', accion: 'Subir' }, lejos(e, ESCALERA.x, ESCALERA.y), ALCANCE_ESCALERA);
+  if (e.fuga && !e.transition.active && esFurgon(r)) pon({ clase: 'enganche', id: 'enganche', x: ENGANCHE.x, y: ENGANCHE.y, nombre: 'El enganche', texto: e.fuga.jala ? 'No lo sueltes. Lo que avanzaste se queda.' : 'Mantén el botón tres segundos y el vagón se suelta.', accion: 'Jalar', sostener: true }, lejos(e, ENGANCHE.x, ENGANCHE.y), ALCANCE_ENGANCHE);
   if (r.cleared && !e.transition.active) for (const { x, y, sala } of puertas(e, r)) {
     if (!specialRoomLocked(sala)) continue;
     const libre = gratis(e), n = specialRoomKeyCost(sala), falta = libre ? 0 : Math.max(0, n - p.bankKeys);
@@ -155,7 +159,7 @@ export function aviso(t: string): string {
 const DEL_JEFE = /^(FASE|ENRAGE|MÓDULO|¡?REFUERZO)/;
 
 function reloj(e: GameEngine, r: MapRoom, c: RoomContent): Foto['reloj'] {
-  if (e.fuga) return { texto: e.fuga.tiempo > 0 ? 'Sal del banco' : 'Vienen por ti', corre: true, prisa: e.fuga.tiempo <= 600 };
+  if (e.fuga) { const tren = esTren(e.map.floorIndex); return { texto: e.fuga.tiempo > 0 ? tren ? 'Suelta el vagón' : 'Sal del banco' : 'Vienen por ti', corre: true, prisa: e.fuga.tiempo <= 600, ...(tren ? { tren } : null) }; }
   if (c.dangerEventActive) return (c.dangerEventTimer ?? 0) > 0 ? { texto: 'Aguanta', corre: true } : { texto: 'Acaba con los que quedan', corre: false };
   if (r.cleared) return null;
   if (c.challenge === 'alarm') return { texto: 'Aguanta la alarma', corre: true };
@@ -170,6 +174,9 @@ export function cuentaAtras(e: GameEngine): { s: number; parte: number } {
   const t = c.dangerEventActive ? c.dangerEventTimer ?? 0 : c.challenge === 'alarm' ? c.alarmTimer ?? 0 : c.securityTimer ?? 0, total = c.dangerEventActive ? c.dangerEventTotal ?? 1 : c.challenge === 'alarm' ? 1800 : 540;
   return { s: Math.ceil(t / 60), parte: Math.max(0, Math.min(1, t / Math.max(1, total))) };
 }
+
+/** Cuánto llevas jalado del enganche, de 0 a 1. */
+export const jalado = (e: GameEngine) => (e.fuga?.jala ?? 0) / JALA;
 
 /** Ganar o gastar se ve un momento aunque estés peleando. Guarda lo que llevabas en la lectura anterior. */
 export interface Rastro { migajas: number; monedas: number; verMigajas: number; verMonedas: number; ficha: GameEngine['pickupCard']; deQue: 'tomado' | 'visto' | 'cambio'; fx: number; fy: number; /** Cuadros que le faltan al consejo del mapa, que espera a que el mapa se vea. */ porMapa: number; mapa: boolean }
@@ -212,7 +219,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     calma, tab, mapa, migajas: todo && !e.fuga || rastro.verMigajas > e.frame ? Math.floor(p.crumbs) : null, monedas: rastro.verMonedas > e.frame ? e.totalGoldenCrumbs : null, llaves: todo && !sinFin && !e.fuga ? p.bankKeys : null,
     jefes: jefes.slice(0, 2).map(b => ({ id: b.id, nombre: nombre(def(b)?.name ?? 'Jefe', true), fases: BOSSES[b.bossType] ? 3 : SUBBOSSES[b.bossType] ? 2 : 1, piezas: (b.bossParts ?? []).filter(q => b.bossPhase >= (q.exposedPhase ?? 0)).map(q => !q.destroyed) })),
     reloj: jefes.length ? null : reloj(e, r, c),
-    fuga: e.fuga && r.piso !== undefined ? { trozos: e.fuga.trozos, faltan: dichoPisos(r.piso) } : null,
+    fuga: e.fuga && r.piso !== undefined ? { trozos: e.fuga.trozos, ...(esTren(r.piso) ? { faltan: dichoTechos(r.gx), masa: true } : { faltan: dichoPisos(r.piso) }) } : null,
     modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score) } : null,
     suceso: seAvisa(c), letrero: especial && !seAvisa(c) && !(e.touchMode && cerca) ? especial : null,
     aviso: e.restartHold > 0 ? null : t && deQue === 'cambio' ? `${nombre(t.name)}.` : t && !calma && deQue === 'tomado' ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,

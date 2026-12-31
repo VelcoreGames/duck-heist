@@ -728,13 +728,15 @@ export interface DuckPalette {
 
 export type SkinOverlay =
   | 'robber' | 'fedora' | 'prison' | 'chef' | 'executive'
-  | 'rose' | 'ninja' | 'undercover' | 'pirate' | 'gold' | 'king';
+  | 'rose' | 'ninja' | 'undercover' | 'pirate' | 'gold' | 'king' | 'engineer' | 'dough';
 
 export interface DuckSkin {
   id: string; name: string; description: string; cost: number;
   palette: DuckPalette; overlay: SkinOverlay;
   /** Colores de identidad usados por ropa, insignias y accesorios. */
   accent: string; trim: string; metal: string;
+  /** No se compra: se gana jugando, y aquí dice cómo. */
+  gana?: string;
 }
 
 export const DEFAULT_PALETTE: DuckPalette = {
@@ -820,6 +822,20 @@ export const SKINS: DuckSkin[] = [
     cost: 750,
     palette: { ...DEFAULT_PALETTE, body: '#fff0b1', dark: '#e6c85e', shade: '#c29e34', mask: '#4a1526', pack: '#6d1830', strap: '#4a1222' },
     overlay: 'king', accent: '#7b2f8f', trim: '#f6f0df', metal: '#ffd861',
+  },
+  {
+    id: 'maquinista', name: 'PATO MAQUINISTA',
+    description: 'Gorra y overol de rayas azules, pañuelo rojo y botones de latón. Sabe dónde está el freno.',
+    cost: 275,
+    palette: { ...DEFAULT_PALETTE, body: '#7fa8e6', dark: '#567cc0', shade: '#3a5690', mask: '#22314f', pack: '#3a5690', strap: '#c98a2e' },
+    overlay: 'engineer', accent: '#e8455a', trim: '#f4eefb', metal: '#f0c052',
+  },
+  {
+    id: 'masa_madre', name: 'PATO MASA MADRE',
+    description: 'Tapa de tela a cuadros con aro de latón y traje de masa amarrado con un cordel. Huele a pan.',
+    cost: 0, gana: 'Se gana sacando a la Masa Madre del tren con sus cinco burbujas.',
+    palette: { ...DEFAULT_PALETTE, body: '#f8e6c2', dark: '#dfbf8a', shade: '#b08a58', mask: '#5d4630', pack: '#8a5a3c', strap: '#653e2a' },
+    overlay: 'dough', accent: '#e8455a', trim: '#fffaf0', metal: '#f0c052',
   },
 ];
 

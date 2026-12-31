@@ -35,7 +35,7 @@ export default function Coleccion() {
   const total = CATALOG.filter(c => known(e, c)).length;
   const ver = (i: number) => { if (e.collectionIndex !== i) { e.collectionIndex = i; repinta(); } };
   const como = (c: CatalogEntry) => {
-    if (c.category === 'skins') { const s = SKINS.find(k => k.id === c.id)!; return s.cost ? `Cuesta ${cuenta(s.cost, 'moneda', 'monedas')} en el armario.` : 'Es el tuyo desde el principio.'; }
+    if (c.category === 'skins') { const s = SKINS.find(k => k.id === c.id)!; return s.gana ? s.gana : s.cost ? `Cuesta ${cuenta(s.cost, 'moneda', 'monedas')} en el armario.` : 'Es el tuyo desde el principio.'; }
     if (c.category === 'synergies') { const r = SYNERGIES.find(s => s.id === c.id)!.requires; return 'Junta ' + r.map(id => { const x = FICHA.get(id); return x ? nombre(x.name) : id; }).join(' con ') + '.'; }
     if (c.category === 'weapons') return 'Llevas dos armas a la vez.';
     if (c.mechanic.startsWith('ACTIVO')) return movil ? 'Lo usas con el botón Cuac.' : `Lo usas con ${tecla(e.bindings.active)}.`;

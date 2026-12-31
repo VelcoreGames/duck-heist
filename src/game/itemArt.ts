@@ -192,6 +192,12 @@ export const ITEM_ART: Record<string, IconPainter> = {
   torta: p => { p.rect(3, 9, 18, 12, C.bread); p.rect(3, 12, 18, 3, C.white); p.rect(3, 7, 18, 4, '#ec9bb4'); p.rect(6, 9, 3, 4, '#ec9bb4'); p.line(11, 2, 11, 7, C.gold, 2); p.dot(12, 1, C.red); },
   // El trofeo del atraco: la misma hogaza que se carga en la fuga. El de abajo es comida.
   el_pan_dorado: p => { PAN.forEach((l, j) => [...l].forEach((q, i) => { const color = COLOR_PAN[q as keyof typeof COLOR_PAN]; if (color) p.dot(3 + i, 8 + j, color); })); spark(p, 4, 5); spark(p, 20, 4); },
+  // El trofeo del tren: la Masa Madre dormida en su frasco.
+  la_masa_madre: p => {
+    p.rect(6, 1, 12, 5, '#b84a5c'); for (let y = 0; y < 5; y++) for (let x = 0; x < 12; x++) if ((x >> 1) + (y >> 1) & 1) p.dot(6 + x, 1 + y, C.white); p.rect(5, 6, 14, 2, C.gold); p.rect(5, 6, 14, 1, '#fff0a3');
+    p.rect(4, 8, 16, 14, '#a9dff0'); p.rect(3, 10, 18, 10, '#a9dff0'); p.rect(5, 10, 14, 11, '#f8e6c2'); p.rect(4, 12, 16, 8, '#f8e6c2'); p.rect(6, 9, 4, 1, C.white); p.rect(4, 10, 1, 7, C.white); p.rect(5, 18, 14, 2, '#dfbf8a'); p.dot(7, 11, C.white); p.dot(16, 12, '#fffaf0'); p.dot(14, 17, '#dfbf8a');
+    p.rect(3, 19, 18, 2, '#8a5a3c'); p.rect(11, 19, 2, 2, C.gold); for (const x of [7, 14]) { p.dot(x, 14, C.dark); p.dot(x + 3, 14, C.dark); p.rect(x + 1, 15, 2, 1, C.dark); } p.rect(11, 16, 2, 1, C.dark); p.dot(6, 16, '#ff9eb2'); p.dot(17, 16, '#ff9eb2');
+  },
   pan_dorado: p => { bread(p, 3, 6, 18, 15); p.rect(6, 10, 12, 7, C.gold); spark(p, 5, 3); spark(p, 21, 4); p.rect(10, 13, 4, 2, C.light); },
   crumb: p => {
     // Fragmentos con volumen y brillo, coherentes con el HUD premium.

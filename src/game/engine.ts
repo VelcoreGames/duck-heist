@@ -44,11 +44,13 @@ import { mideCampo, siguiente, type Campo } from '../salas/rodeo';
 import { armaPelea, frenaBala, fuerza, NUEVOS, piensaGuardia, RONDA_NUEVOS, sumaUno } from '../atraco/guardias';
 import { pasoRadio } from '../atraco/radio';
 import { dondeTeVio, GOLPE, MAREO, pasoSucesos } from '../tren/sucesos';
-import { BALAS as BALAS_TREN, cuidan, despierta, FAROL, noLastima, pasoLumbre, perfora, seOye, vuelve } from '../tren/gente';
+import { BALAS as BALAS_TREN, cuidan, despierta, dormido, FAROL, noLastima, pasoLumbre, perfora, seOye, vuelve } from '../tren/gente';
 import { abierto, ABIERTO, acabaJefe, actoParaTodos, intocable, noPega, noSeApunta, pasoActo, pasoCosa, piensaJefe, preparaJefe, rompeCosa, type Cosa, type ManosJefe } from '../tren/jefes';
 import { DEL_TREN } from '../tren/fichasJefes';
 import { ALCANCE_ESCALERA, alTecho, BOTIN_ARRIBA, enElAire, ESCALERA, pasoTecho, ponTecho, trasEscalera } from '../tren/techo';
-import { alaCalle, ALCANCE_PAN, DUREZA, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada } from '../atraco/fuga';
+import { alaCalle, ALCANCE_PAN, DUREZA, lejosDeEntrar, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada, TROZOS } from '../atraco/fuga';
+import { apuntaSalida, apuntaTecho, apuntaTramo } from '../tren/marcas';
+import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { bankKeyDropChance, bankKeyPityAfterAttempt, specialRoomKeyCost, specialRoomLocked, tryUnlockSpecialRoom } from './keyAccess';
@@ -61,7 +63,7 @@ import {
   playEquip, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
   playCoin,playHeal,playRarityPickup,playRoomClear,playCritical,playEnemyDeath,playBossWin,playReturn,playBounce,playFootstep,playDoorStyle,
-  playApagon, playDanger, playVaultIntroCue, playSirena, playJefe, playViaje, playTecho, playTic, playPatrullas,
+  playApagon, playDanger, playVaultIntroCue, playSirena, playEnganche, playJefe, playViaje, playTecho, playTic, playPatrullas,
   setVolumes, setMusic, setMusicIntensity, initAudio,
 } from './audio';
 
@@ -385,7 +387,9 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
   if(room.piso!==undefined){
     const deFuga=floorScale(DUREZA);
     llenaSala(room,content,(t,x,y)=>content.enemies.push(makeEnemy(t,deFuga,x,y,false)));
-    if(equipo>1){const sitios=casillas(room,2).filter(t=>t.x>=6);for(let i=1;i<equipo;i++){const s=sitios.pop();if(s)content.enemies.push(makeEnemy(sumaUno(room.piso,content.enemies.map(e=>e.type),pick),deFuga,s.x,s.y,false));}}
+    if(equipo>1){const sitios=casillas(room,2).filter(t=>lejosDeEntrar(room,t.x));for(let i=1;i<equipo;i++){const s=sitios.pop();if(s)content.enemies.push(makeEnemy(sumaUno(room.piso,content.enemies.map(e=>e.type),pick),deFuga,s.x,s.y,false));}}
+    // Con el tren sin frenos nadie sigue dormido.
+    for(const q of content.enemies)if(dormido(q))q.turno=1;
     return content;
   }
 
@@ -572,7 +576,7 @@ function getContent(engine: GameEngine, k = engine.currentKey): RoomContent {
   c.keyDoorLocks={};
   for(const d of room.doors){
     const v=DIR_VECTORS[d],target=engine.map.rooms.get(key(room.gx+v.x,room.gy+v.y));
-    c.keyDoorLocks[d]=target?specialRoomLocked(target):tapiada(engine,room,d);
+    c.keyDoorLocks[d]=tapiada(engine,room,d)||!!target&&specialRoomLocked(target);
   }
   collisionContent.set(room,c);
   return c;
@@ -1441,7 +1445,7 @@ export function resumeHeistGame(engine:GameEngine,raw=localStorage.getItem('duck
       abreElPaso(engine.map);
 
       // En la versión anterior el último jefe dejaba una escalera; ahora deja el Pan Dorado.
-      if(!engine.fuga&&esUltimo(engine.map.floorIndex))for(const c of engine.contents.values())if(c.stairs){delete c.stairs;ponerPan(c);}
+      if(!engine.fuga&&esUltimo(engine.map.floorIndex))for(const c of engine.contents.values())if(c.stairs){delete c.stairs;ponerPan(engine,c);}
 
       for(const [roomKey,c] of engine.contents)c.jaula=jaulaDe(engine.map.rooms.get(roomKey)!,c.jaula);
 
@@ -2043,16 +2047,18 @@ function applyFloorPassives(engine:GameEngine) {
   applyMapItemEffects(engine,true);
 }
 
-/** Pone el Pan Dorado en la sala del último jefe, en un lugar que no tape su premio. */
-function ponerPan(content:RoomContent){content.pan=lugarPan(content);}
+const enTren=(engine:GameEngine)=>esTren(engine.map.floorIndex);
+/** Pone lo que viniste a robar en la sala del último jefe, donde no tape su premio: el Pan Dorado o, en el tren, la Masa Madre. */
+function ponerPan(engine:GameEngine,content:RoomContent){content.pan=enTren(engine)?lugarMasa(content):lugarPan(content);}
 
 function pagaMitad(engine:GameEngine){
-  engine.totalGoldenCrumbs+=MITAD;engine.run.goldenEarned+=MITAD;engine.stats.goldenCrumbs+=MITAD;
+  const n=enTren(engine)?MITAD_TREN:MITAD;
+  engine.totalGoldenCrumbs+=n;engine.run.goldenEarned+=n;engine.stats.goldenCrumbs+=n;
 }
 
-/** Levantar el pan cierra el banco: paga la primera mitad, abre lo que abre ganar y empieza la carrera a la calle. */
+/** Levantar el pan cierra el banco: paga la primera mitad, abre lo que abre ganar y empieza la carrera a la calle. Con la Masa Madre es igual, pero de regreso a la cola del tren. */
 export function agarrarPan(engine:GameEngine) {
-  const content=getContent(engine);
+  const content=getContent(engine),tren=enTren(engine),dir:Dir=tren?'W':'E';
   if(!content.pan||engine.fuga)return;
   delete content.pan;
   engine.stats.floorsCleared++;
@@ -2067,33 +2073,41 @@ export function agarrarPan(engine:GameEngine) {
   }
   fuga.pagado=true;
   engine.alert=100;engine.letreroAlerta=null;engine.alertaExplicada=true;
-  engine.map=engine.juntos?.mapa(-1)??mapaFuga();engine.contents=new Map();engine.seenRoomKeys=[];engine.stainedFloor=-1;
+  engine.map=engine.juntos?.mapa(-1)??(tren?mapaSalida(engine.run.seed):mapaFuga());engine.contents=new Map();engine.seenRoomKeys=[];engine.stainedFloor=-1;
   engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.grenades=[];engine.deathEchoes=[];
   engine.remoteBomb=null;engine.swap=null;engine.activeSwap=null;engine.pickupCard=null;engine.toastTimer=0;engine.hitStop=0;
   engine.player.iFrames=Math.max(engine.player.iFrames,70);
   saveProgress(engine);
   // La sala nueva se abre como al cruzar una puerta. Entrar guarda el atraco con el pan ya en la espalda.
-  engine.transition={active:true,timer:11,total:22,dir:'E',targetKey:null};
-  enterRoom(engine,engine.map.startKey,'E');
+  engine.transition={active:true,timer:11,total:22,dir,targetKey:null};
+  enterRoom(engine,engine.map.startKey,dir);
   engine.roomLabelTimer=0;
   playPickup();playSirena();
 }
 
-/** Cruzar la puerta del banco: se paga la otra mitad, se cierra el atraco y se ve la calle. */
+/** Cruzar la puerta del banco o soltar el vagón: se paga la otra mitad, se cierra el atraco y se ve cómo te vas. */
 export function salirALaCalle(engine:GameEngine) {
-  const fuga=engine.fuga;
+  const fuga=engine.fuga,tren=enTren(engine);
   if(!fuga||fuga.fuera)return;
   fuga.fuera=true;
   if(engine.gameMode!=='daily')pagaMitad(engine);
-  if(!engine.juntos){ponMarca(engine);ganaNivel(engine);}
+  if(!engine.juntos){
+    if(tren){apuntaSalida(engine,fuga.trozos>=TROZOS);if(fuga.trozos>=TROZOS)ganaRopa(engine,'masa_madre');}else ponMarca(engine);
+    ganaNivel(engine);
+  }
   recordOutcome(engine,'victory');
   if(engine.gameMode==='heist'&&!engine.juntos)clearHeistCheckpoint(engine);
   engine.state=GameState.FLOOR_CLEAR;engine.floorClearTimer=55+CALLE_CUADROS;
   engine.endFrame=engine.frame;engine.mouseDown=false;engine.keys={};engine.projectiles=[];
   engine.pauseIndex=0;
-  setMusic('treasure',0,'calle');playPatrullas();playQuack();
+  setMusic('treasure',0,'calle');if(tren)playEnganche('suelta');else playPatrullas();playQuack();
   saveProgress(engine);
   engine.onStateChange?.(engine.state);
+}
+/** Un aspecto que no se compra: se gana jugando. */
+function ganaRopa(engine:GameEngine,id:string) {
+  if(engine.unlockedSkins.includes(id))return;
+  engine.unlockedSkins.push(id);engine.run.ropa=id;
 }
 /** Lo que dura la escena de la calle si nadie la salta. */
 const CALLE_CUADROS=390;
@@ -3099,6 +3113,12 @@ export function updateEngine(engine: GameEngine) {
     }
   }
 
+  // --- El enganche del furgón: se mantiene Usar y lo avanzado no se pierde ---
+  if(engine.fuga&&!engine.juntos&&jalando(engine,room)) {
+    player.interactFlash=4;
+    if(jala(engine.fuga,1,()=>playEnganche('jala'))) {salirALaCalle(engine);return;}
+  }
+
   // --- Escalera del jefe ---
   if (content.stairs) {
     content.stairs.glow = Math.min(1, content.stairs.glow + 0.02);
@@ -3137,6 +3157,7 @@ export function updateEngine(engine: GameEngine) {
     content.clearAge=0;engine.hitStop=Math.max(engine.hitStop,2);
     const firstClear=!content.clearCounted;content.clearCounted=true;
     if(firstClear)engine.stats.roomsCleared++;
+    if(firstClear&&room.techo)apuntaTecho(engine);
     content.lockFlash = 45;
     playDoorUnlock();
     playRoomClear();
@@ -3170,7 +3191,7 @@ export function updateEngine(engine: GameEngine) {
 
   for (const d of room.doors) {
     const v=DIR_VECTORS[d],target=engine.map.rooms.get(key(room.gx+v.x,room.gy+v.y));
-    const accessOpen=target?!specialRoomLocked(target):!tapiada(engine,room,d);
+    const accessOpen=!tapiada(engine,room,d)&&!(target&&specialRoomLocked(target));
     if(content.keyDoorLocks)content.keyDoorLocks[d]=!accessOpen;
     content.doorAnim[d]=lerp(content.doorAnim[d]??0,room.cleared&&accessOpen?1:0,.12);
   }
@@ -3191,7 +3212,7 @@ export function updateEngine(engine: GameEngine) {
           {...pedestal,x:CANVAS_WIDTH/2-12,itemId:rollBossRewardItem(engine),isWeapon:false},
           {...pedestal,x:CANVAS_WIDTH/2+84,itemId:'pan_dorado',isWeapon:false,isFood:true}];
       } else content.pedestal=pedestal;
-      if(ultimo)content.pan={x:CANVAS_WIDTH/2,y:PAN_Y,luz:0};
+      if(ultimo)content.pan=enTren(engine)?lugarMasa(content):{x:CANVAS_WIDTH/2,y:PAN_Y,luz:0};
       else content.stairs = { x: CANVAS_WIDTH / 2 - 16, y: CANVAS_HEIGHT - TILE_SIZE * 2.6, unlocked: true, glow: 0 };
       spawn(engine, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, 'spark', 30, '#f4d03f');
       engine.shakeIntensity = Math.max(engine.shakeIntensity, 4);
@@ -3215,7 +3236,7 @@ export function updateEngine(engine: GameEngine) {
 
       const doorX=t.x*TILE_SIZE+16,doorY=t.y*TILE_SIZE+16;
       const nearDoor=dist(cx,cy,doorX,doorY)<50;
-      if(target.type===RoomType.SECRET&&!target.revealed)continue;
+      if(target.type===RoomType.SECRET&&!target.revealed||tapiada(engine,room,d))continue;
 
       if(specialRoomLocked(target)){
         if(nearDoor&&bound(engine,'interact')){
@@ -5751,6 +5772,7 @@ function saveProgress(engine: GameEngine) {
   if(engine.testing) return;
   try {
     if(engine.gameMode!=='daily'&&engine.run.time>0&&engine.run.lugar!=='tren'&&engine.run.floorReached>engine.bestFloor) {engine.bestFloor=engine.run.floorReached;engine.newRecord=true;}
+    apuntaTramo(engine);
     localStorage.setItem('duckheist_save', JSON.stringify(permanentSnapshot(engine)));
     if(engine.gameMode!=='daily'&&engine.stats.breadStolen>(engine.best.breadStolen??0)) {
       engine.newRecord=true;engine.best={...engine.stats};localStorage.setItem('duckheist_best',JSON.stringify(engine.stats));
@@ -5909,6 +5931,7 @@ export function buySkin(engine: GameEngine, index: number) {
   const skin = SKINS[index];
   if (!skin) return;
   if (engine.unlockedSkins.includes(skin.id)) return;
+  if (skin.gana) { playDeny(); return; }
   if (engine.totalGoldenCrumbs < skin.cost) { playDeny(); return; }
   engine.totalGoldenCrumbs -= skin.cost;
   engine.unlockedSkins.push(skin.id);

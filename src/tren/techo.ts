@@ -43,7 +43,8 @@ const quieto = (q: Enemy) => q.behavior === 'turret' || q.behavior === 'camera' 
 
 function puente(e: GameEngine, r: MapRoom, c: RoomContent, m: ManosTecho, ajenos: boolean) {
   const v = c.viga ??= { falta: 240 + Math.floor(seededRandom(`${e.run.seed}:puente:${e.map.floorIndex}:${e.currentKey}`)() * 120), avisa: 0, pasa: 0 };
-  if (r.cleared || !c.enemies.some(q => q.hp > 0)) { v.avisa = v.pasa = 0; return; }
+  // En la salida las puertas no se cierran, así que ahí el puente pasa mientras quede alguien.
+  if (r.cleared && r.piso === undefined || !c.enemies.some(q => q.hp > 0)) { v.avisa = v.pasa = 0; return; }
   if (!ajenos && --v.falta <= 0) { v.falta = CADA_PUENTE; v.avisa = SOMBRA; v.pasa = 0; m.suena('campana'); return; }
   if (v.avisa > 0) { if (--v.avisa) return; v.pasa = PASA; v.dados = []; m.suena('viga'); return; }
   if (v.pasa <= 0) return; v.pasa--; const X = v.x = dondeVa(v.pasa), dados = v.dados ??= [], toca = (x: number, w: number) => x < X + VIGA && x + w > X;

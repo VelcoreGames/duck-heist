@@ -82,7 +82,7 @@ export class TouchInput {
       // Sin disparar: el pollito mira hacia donde camina.
       aimX = moveX; aimY = moveY;
     }
-    e.pad = { connected: true, moveX, moveY, aimX, aimY, shoot };
+    e.pad = { connected: true, moveX, moveY, aimX, aimY, shoot, usa: live && touchState.pressed.has('interact') };
     if (live) { e.lastInput = 'gamepad'; e.mouseDown = false; }
     if (touchState.pressed.size || touchState.queue.length) e.lastInput = 'gamepad';
     const queued = touchState.queue.splice(0);

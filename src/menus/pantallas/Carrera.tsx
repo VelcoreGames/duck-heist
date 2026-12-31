@@ -14,6 +14,7 @@ import { Avance, Dato, Pantalla, Pestanas } from '../piezas';
 import { cuenta, nombre, numero, tiempo } from '../nombres';
 import { TOPE, yaGano } from '../../sebusca/sebusca';
 import { DIFICULTAD, dureza } from '../textos';
+import { leeTren } from '../../tren/marcas';
 import { Banco } from './Plan';
 
 const HOJAS = [['resumen', 'Resumen'], ['atracos', 'Atracos'], ['records', 'Récords'], ['arsenal', 'Arsenal'], ['encargos', 'Encargos'], ['logros', 'Logros']].map(([id, n]) => ({ id, nombre: n }));
@@ -22,7 +23,7 @@ const MODO = { heist: 'Atraco', endless: 'Sin fin', daily: 'Desafío diario' };
 const AZUL = '#7db4ff';
 
 const parte = (r: RunHistoryEntry) => r.lugar ? `el tramo ${r.floor} del tren` : `el piso ${r.floor}`;
-const fin = (r: RunHistoryEntry) => r.outcome === 'victory' ? '¡Te llevaste el Pan Dorado!' : r.mode === 'endless' ? `Llegaste a la ronda ${numero(r.round)}`
+const fin = (r: RunHistoryEntry) => r.outcome === 'victory' ? r.lugar ? '¡Te llevaste a la Masa Madre!' : '¡Te llevaste el Pan Dorado!' : r.mode === 'endless' ? `Llegaste a la ronda ${numero(r.round)}`
   : r.outcome === 'abandoned' ? `Lo dejaste en ${parte(r)}` : `Te atraparon en ${parte(r)}`;
 /** El identificador de cada atraco empieza con la hora en que terminó. */
 const cuando = (r: RunHistoryEntry) => {
@@ -41,15 +42,17 @@ export default function Carrera() {
   const heroe = <Pollito aspecto={aspecto} ancho={amplio ? 216 : 112} vida style={{ marginBottom: amplio ? -18 : -9 }} />;
   const foro = (arriba: ReactNode, abajo: ReactNode, clave: string, color = AZUL) => <Escenario fondo={<Foro tono="carrera" color={color} alto={amplio ? .5 : .44} clave={clave}>{arriba}</Foro>}>{abajo}</Escenario>;
   const vacio = (texto: string) => <p className="mn-vacio">{texto}</p>;
+  // Las veces que ganaste incluyen las del tren, que tienen su propia cuenta.
+  const tren = leeTren(), panes = Math.max(0, c.wins - tren.salidas), veces = (n: number) => cuenta(n, 'vez', 'veces');
   let dentro: ReactNode, escenario: ReactNode;
 
   if (hoja === 'resumen') {
     const datos: [string, string][] = [['Atracos', numero(c.runs)], ['Te atraparon', numero(c.deaths)], ['Los dejaste', numero(c.abandoned)], ['Tiempo jugado', tiempo(c.totalPlayFrames)],
       ['Guardias derrotados', numero(c.totalEnemies)], ['Jefes derrotados', numero(c.totalBosses)], ['Salas limpias', numero(c.totalRooms)], ['Daño que hiciste', numero(c.totalDamage)],
-      ['Corazones perdidos', numero(c.totalDamageTaken)], ['Mejor ronda sin fin', c.bestEndlessRound ? numero(c.bestEndlessRound) : '–'], ...(yaGano(e) ? [['Se busca', `${e.seBusca.ganados.length} de ${TOPE}`] as [string, string]] : [])];
+      ['Corazones perdidos', numero(c.totalDamageTaken)], ['Mejor ronda sin fin', c.bestEndlessRound ? numero(c.bestEndlessRound) : '–'], ...(tren.tramo ? [[tren.salidas ? 'Masa Madre' : 'En el tren', tren.salidas ? veces(tren.salidas) : `Tramo ${tren.tramo} de 4`] as [string, string]] : []), ...(yaGano(e) ? [['Se busca', `${e.seBusca.ganados.length} de ${TOPE}`] as [string, string]] : [])];
     dentro = <dl className="mn-resumen">{datos.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>;
-    escenario = foro(heroe, <div className="mn-letrero"><small>{c.wins ? 'Pan Dorado' : 'Tu mejor atraco'}</small><b>{c.wins ? `Te lo llevaste ${cuenta(c.wins, 'vez', 'veces')}` : c.bestFloor ? `Llegaste al piso ${c.bestFloor}` : 'Está por venir'}</b>
-      <p>{c.wins ? '¡Y va por más!' : c.bestFloor ? `${nombre(FLOOR_NAMES_ES[c.bestFloor - 1])}. El Pan Dorado está en el 6.` : 'Termina uno y aquí lo verás.'}</p></div>, 'resumen');
+    escenario = foro(heroe, <div className="mn-letrero"><small>{panes ? 'Pan Dorado' : tren.salidas ? 'Masa Madre' : 'Tu mejor atraco'}</small><b>{panes ? `Te lo llevaste ${veces(panes)}` : tren.salidas ? `Te la llevaste ${veces(tren.salidas)}` : c.bestFloor ? `Llegaste al piso ${c.bestFloor}` : 'Está por venir'}</b>
+      <p>{panes || tren.salidas ? '¡Y va por más!' : c.bestFloor ? `${nombre(FLOOR_NAMES_ES[c.bestFloor - 1])}. El Pan Dorado está en el 6.` : 'Termina uno y aquí lo verás.'}</p></div>, 'resumen');
   } else if (hoja === 'atracos') {
     const h = e.runHistory, i = cual(h.length), r = h[i], antes = r && h.slice(i + 1).find(x => x.mode === r.mode);
     const compara = (n: number, k: 'enemies' | 'bosses' | 'damage' | 'golden' | 'items') => {
@@ -77,7 +80,7 @@ export default function Carrera() {
     dentro = <div className="mn-lista">{DIFFICULTY_MODES.map((m, n) => { const x = c.difficulty[m]; return <button key={m} type="button" data-id={'record-' + m} data-principal={n === i ? '' : undefined} aria-pressed={n === i} className="mn-fila mn-record" {...elige(n)}>
       <span><b>{DIFICULTAD[n].nombre}</b><small>{x.runs ? `${cuenta(x.runs, 'atraco', 'atracos')}, ${cuenta(x.wins, 'ganado', 'ganados')}` : 'Sin jugar'}</small></span><Sirenas cuantas={n + 1} ancho={amplio ? 30 : 20} /></button>; })}</div>;
     escenario = <Escenario fondo={<Banco corto nivel={i + 1} aspecto={aspecto} piso={d.bestFloor ? d.bestFloor - 1 : undefined} clave={`${i}|${d.bestFloor}|${aspecto}`} />}><dl className="mn-marcas" key={i}>
-      <Dato nombre="Mejor tiempo">{tiempo(d.bestTime)}</Dato><Dato nombre="Sin fin">{d.bestEndlessRound ? `Ronda ${numero(d.bestEndlessRound)}` : '–'}</Dato></dl></Escenario>;
+      <Dato nombre={tren.salidas ? 'Mejor tiempo, banco' : 'Mejor tiempo'}>{tiempo(d.bestTime)}</Dato>{tren.salidas > 0 && <Dato nombre="Mejor tiempo, tren">{tiempo((tren.tiempos[DIFFICULTY_MODES[i]] ?? 0) * 60)}</Dato>}<Dato nombre="Sin fin">{d.bestEndlessRound ? `Ronda ${numero(d.bestEndlessRound)}` : '–'}</Dato></dl></Escenario>;
   } else if (hoja === 'arsenal') {
     const max = amplio ? 10 : 8, armas = Object.entries(c.weapons).sort((x, y) => y[1].runs - x[1].runs || y[1].kills - x[1].kills).slice(0, max);
     const cosas = Object.entries(c.items).filter(([id]) => FICHA.has(id)).sort((x, y) => y[1].runs - x[1].runs).slice(0, max), todo = [...armas.map(([id, w]) => ({ id, veces: w.runs, guardias: w.kills as number | null })), ...cosas.map(([id, w]) => ({ id, veces: w.runs, guardias: null }))];

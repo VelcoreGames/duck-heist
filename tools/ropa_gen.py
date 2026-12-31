@@ -1,4 +1,4 @@
-# La ropa de los once aspectos del pollito, en pixel art. Escribe src/game/ropaData.ts.
+# La ropa de los trece aspectos del pollito, en pixel art. Escribe src/game/ropaData.ts.
 #   python3 tools/ropa_gen.py            genera los datos
 #   python3 tools/ropa_gen.py hoja.png   además pinta una hoja para verlos
 # Cada prenda se dibuja por vista (de frente, de frente a la derecha, de lado, de espaldas a la derecha y de
@@ -36,6 +36,7 @@ class S(pg.Sprite):
             for x in range(pg.W):
                 if s.part[y][x] in part and y-UP>=arriba and (not cond or cond(x-OX,y-UP)) and s.px[y][x] in o: s.px[y][x]=ramp[o[s.px[y][x]]]; s.part[y][x]='ropa'
 LENTE='#eaf6ff'
+MEZCLA=R('#cfe2ff','#7fa8e6','#567cc0','#3a5690'); MASA=R('#fffaf0','#f8e6c2','#dfbf8a','#b08a58'); LATON=R('#fff0a3','#f0c052','#c98a2e','#92601f')
 V={'down':(15,12.3),'down-right':(16,12.4),'right':(16,12.5),'up-right':(14.6,12.4),'up':(15,12.3)}
 FRENTE={'down':0,'down-right':2,'right':5,'up-right':3,'up':0}
 ATRAS=('up','up-right')
@@ -63,6 +64,15 @@ def viste(id,s,v,b,fase,zurdo=False):
         if id=='golden': t(ORO,0,('body','wing','tail'))
         if id=='king':
             t(MORADO,0,('body','wing','tail'))
+        if id=='maquinista':
+            t(BLANCO,0,('wing',)); t(MEZCLA,0,('body','tail'))
+            for x in range(6,25,3):
+                for y in range(16,27):
+                    if s.part[y+b+UP][x+OX]=='ropa' and s.px[y+b+UP][x+OX] in MEZCLA: s.put(x+OX,y+b+UP,BLANCO[1],'ropa')
+        if id=='masa_madre':
+            t(MASA)
+            for x,y in ((10,23),(13,25),(18,24),(20,22),(8,20),(16,22)):
+                if s.part[y+b+UP][x+OX]=='ropa': s.put(x+OX,y+b+UP,MASA[2],'ropa'); s.put(x+OX,y-1+b+UP,MASA[0],'ropa')
     if fase=='cuello':
         y=19+b
         if atras:
@@ -71,6 +81,8 @@ def viste(id,s,v,b,fase,zurdo=False):
             if id in('robber','baker'): s.r(9,y,['.rrrrrrrrrrr.'],{'r':ROJO[2]}); s.r(10,y+1,['RRRRRRRRRR'],{'R':ROJO[1]}); s.r(13 if v=='up' else 10,y,['.RRR.','RRrRR','.R.r.','R...r'],{'R':ROJO[1],'r':ROJO[2]})
             if id=='pirate': s.r(10,y+4,['kkkkkkkkkk'],{'k':NEGRO[2]})
             if id=='ninja': s.r(9,y,['.rrrrrrrrrrr.'],{'r':NEGRO[3]})
+            if id=='maquinista': s.r(9,y,['.yyyyyyyyyyy.'],{'y':ROJO[2]}); s.r(11 if v=='up' else 9,y+1,['a.....a','.a...a.','..aaa..','..aga..'],{'a':MEZCLA[3],'g':LATON[1]})
+            if id=='masa_madre': s.r(8,y,['.mmmmmmmmmmmmm.','mm.mm.mmm.mm.mm'],{'m':MASA[1]}); s.r(9,y+1,['cccccccccccc'],{'c':CAFE[2]})
             return
         x=round(hx-6+f*.3)
         if id in('robber','baker'):
@@ -86,7 +98,26 @@ def viste(id,s,v,b,fase,zurdo=False):
         if id=='pirate': s.r(x,y,['.hRRRRRRRRRr.','.rrrrrrrrrr.'],{'h':CREMA[0],'R':CREMA[1],'r':CREMA[2]}); s.r(cx-5,y+4,['kkkkGGkkkk','kkkkGGkkkk'],{'k':NEGRO[2],'G':ORO[1]})
         if id=='golden': s.r(x,y,['.gggggggggggg.','gGGGGGGGGGGGGg'],{'g':ORO[3],'G':ORO[0]}); s.r(cx-2,y+2,['.rr.','rRRr','.rr.'],{'r':ROJO[2],'R':ROJO[0]}); 
         if id=='king': s.r(x-1,y,['.wwkwwwkwwwkww.','wwwwwkwwwkwwwww','.www.......www.'],{'w':BLANCO[1],'k':NEGRO[1]}); s.r(cx-1,y+2,['GrG','.G.'],{'G':ORO[1],'r':ROJO[1]})
+        if id=='maquinista':
+            s.r(x,y,['.hYYYYYYYYYy.','yYwYYYwYYYwYy'],{'h':ROJO[0],'Y':ROJO[1],'y':ROJO[2],'w':BLANCO[0]}); s.r(cx-1,y+2,['YYY','.y.'],{'Y':ROJO[1],'y':ROJO[2]})
+            s.r(cx-5,y+2,['a........a','aa......aa','.g......g.'],{'a':MEZCLA[3],'g':LATON[1]})
+        if id=='masa_madre':
+            s.r(x-1,y,['.mmmmmmmmmmmmm.','mmmMmmmMmmmMmmm','.m..mm..mm..mm.'],{'m':MASA[1],'M':MASA[0]}); s.r(cx-6,y+3,['ccccccccccccc'],{'c':CAFE[2]}); s.r(cx-3,y+2,['cc.c.cc','.ccccc.','cc.c.cc'],{'c':CAFE[1]}); s.r(cx-1,y+3,['rrr','.r.'],{'r':ROJO[1]})
     if fase=='gorro':
+        if id=='maquinista':
+            s.e(hx-.6,top-1.4,9.8,4.8,MEZCLA,'gorro',clip=lambda x,y:y<=top+1)
+            for xx in range(round(hx-9),round(hx+10)):
+                for yy in range(top-9,top+2):
+                    if s.part[yy+UP][xx+OX]=='gorro' and xx%3==0: s.put(xx+OX,yy+UP,BLANCO[1],'gorro')
+            s.b(round(hx-7),top+1,14,2,MEZCLA[1:]+[MEZCLA[3]],'gorro')
+            if not atras: s.b(round(hx-6+f*1.1),top+3,12,2,NEGRO,'gorro'); s.r(cx-1,top-2,['gGg','GgG','.g.'],{'g':LATON[1],'G':LATON[0]})
+            else: s.r(round(hx)-2,top+1,['LLLL'],{'L':LATON[1]})
+        if id=='masa_madre':
+            s.e(hx,top-1,8.6,4.8,ROJO,'gorro',clip=lambda x,y:y<=top); s.e(hx-1,top-4.4,4.4,2.6,ROJO,'gorro')
+            for xx in range(round(hx-10),round(hx+11)):
+                for yy in range(top-9,top+1):
+                    if s.part[yy+UP][xx+OX]=='gorro' and (xx//2+yy//2)%2==0: s.put(xx+OX,yy+UP,BLANCO[1],'gorro')
+            s.b(round(hx-8),top,16,2,LATON,'gorro'); s.r(round(hx-9),top+2,['rwrrwwrrwwrrwwrrwr','r.r.w.r.w.r.w.r.w.'],{'r':ROJO[1],'w':BLANCO[1]})
         if id=='gangster':
             s.e(hx,top+3,12.6,2.5,GRIS,'gorro'); s.e(hx-.2,top-1,7.4,5.6,GRIS,'gorro',clip=lambda x,y:y<=top+2); s.b(round(hx-7),top+1,14,2,VINO,'gorro'); s.r(round(hx-2),top-6,['dddd'],{'d':GRIS[2]})
         if id=='prisoner':
@@ -189,7 +220,7 @@ def hace(id,v,st,zurdo=False):
         elif zurdo: ojos=[]
     return s,[(x,y+b,l) for x,y,l in ojos]
 
-IDS=['robber','gangster','prisoner','baker','executive','pink','ninja','undercover','pirate','golden','king','cria']
+IDS=['robber','gangster','prisoner','baker','executive','pink','ninja','undercover','pirate','golden','king','maquinista','masa_madre','cria']
 VISTAS=['down','down-right','right','up-right','up']
 VISOR=('pink','golden')
 LETRAS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+*!$%&()=?@#~^<>;:,-_'
@@ -236,7 +267,7 @@ def escribe(donde):
     open(donde,'w').write('\n'.join(t)+'\n'); print(donde,os.path.getsize(donde),'bytes, hasta',mayor,'colores')
 
 def hoja(donde):
-    K=5; W,H=pg.W,pg.H; o=Image.new('RGBA',(W*K*10+20,H*K*6),(196,120,96,255))
+    K=5; W,H=pg.W,pg.H; o=Image.new('RGBA',(W*K*10+20,H*K*((len(IDS)+1)//2)),(196,120,96,255))
     for j,id in enumerate(IDS):
         for i,v in enumerate(VISTAS):
             s,ojos=hace(id,v,None)

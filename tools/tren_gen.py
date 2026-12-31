@@ -1,6 +1,6 @@
 # Gente del tren de Duck Heist, con los mismos pinceles que los guardias del banco (tools/enemigos_gen.py).
 # El lienzo es más ancho: el diablito, el sartén y el farol salen por la derecha. Pies y centro caen en el mismo lugar.
-# Uso: python3 tools/tren_gen.py [muestra.png] -> src/tren/pinta/genteDatos.ts y src/tren/pinta/jefesDatos.ts
+# Uso: python3 tools/tren_gen.py [muestra.png] -> src/tren/pinta/genteDatos.ts, jefesDatos.ts y masaDatos.ts
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
@@ -227,5 +227,32 @@ def main_jefes():
         'export const JEFE_ANCHO = %d;'%B,'export const JEFES_DIBUJO: Record<string, { colores: string[]; frames: string[][]; eyes: [number, number][][] }> = '+json.dumps(datos,separators=(',',':'))+';','']
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','tren','pinta','jefesDatos.ts'),'w').write('\n'.join(ts))
 
-if __name__=='__main__': main(); main_jefes()
+def masa(k):
+    # La Masa Madre: 0 dormida, 1 despierta, 2 inflada. Pies en y=29, centro en x=17.
+    F=34; ancho,g.N=g.N,F; s=g.Spr(F); g.N=ancho; ink='#25203a'; inf=3 if k==2 else 0
+    s.ell(17,20,10,10,GLASS,'vidrio',clip=lambda x,y:y>=11); s.box(8,12,18,16,GLASS,'vidrio',1)
+    s.ell(17,20.5-inf*.6,8.2,8+inf*.7,CREAM,'masa'); s.box(9,20,16,8,CREAM,'masa',1)
+    if inf: s.ell(17,8,8.6,4.6,CREAM,'masa'); s.ell(10,9,2.4,2.2,CREAM,'masa'); s.ell(25,10,2.6,2.4,CREAM,'masa')
+    else:
+        s.box(10,5,14,5,R('#ffd6d6','#e8707a','#b84a5c','#8a3350'),'tela',1); s.box(8,9,18,2,LATON,'aro',1)
+        for x in range(10,24):
+            for y in range(5,9):
+                if (x//2+y//2)%2==0: s.put(x,y,'#fff7ea')
+    s.box(9,25,16,4,BROWN,'cinta',0); s.put(17,26,GOLD[0]); s.put(16,26,GOLD[1]); s.put(17,27,GOLD[1])
+    s.outline(); p=s.put
+    for x in(12,20):
+        if k==0: p(x-1,18,ink);p(x,19,ink);p(x+1,19,ink);p(x+2,18,ink)
+        else: p(x,17,'#ffffff');p(x+1,17,ink);p(x,18,ink);p(x+1,18,ink)
+    p(16,20,ink);p(17,20,ink)
+    if k: p(16,21,'#a8405e');p(17,21,'#a8405e')
+    for x in(10,23): p(x,20,'#ff9eb2');p(x+1,20,'#ff9eb2')
+    for x,y in((13,23),(21,22),(18,16 if k<2 else 14)): p(x,y,CREAM[2])
+    return s
+def main_masa():
+    paleta=[]; cuadros=[filas(masa(k).px,34,paleta) for k in range(3)]; print('masa',len(paleta),'colores')
+    ts=['// Generado por tools/tren_gen.py. No editar a mano.','// La Masa Madre en su frasco: dormida, despierta e inflada. Pies en y=29, centro en x=17.',
+        'export const MASA_ANCHO = 34, MASA_COLORES = %s;'%json.dumps(paleta),'export const MASA: string[][] = '+json.dumps(cuadros,separators=(',',':'))+';','']
+    open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','tren','pinta','masaDatos.ts'),'w').write('\n'.join(ts))
+
+if __name__=='__main__': main(); main_jefes(); main_masa()
 

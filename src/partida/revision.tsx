@@ -19,6 +19,7 @@ import { revisaConsejos, revisaLetreros, revisaSaltos } from './revisaPresentaci
 import { revisaSala } from './revisaSala';
 import { nombre } from '../menus/nombres';
 import { generateMap } from '../game/mapgen';
+import { ENGANCHE, lugarMasa } from '../tren/salida';
 import { ESCALERA } from '../tren/techo';
 import { TREN } from '../tren/tren';
 import { aviso, crearRastro, leer, sigue } from './lectura';
@@ -308,6 +309,12 @@ const ESCENAS: Escena[] = [
   { nombre: 'la fuga', pelea: true, pon: e => enFuga(e, 90 * 60, 5) },
   { nombre: 'la fuga con las últimas migajas y los últimos segundos', pelea: true, pon: e => { enFuga(e, 9 * 60, 1); e.player.maxHp = 20; e.player.hp = 1; } },
   { nombre: 'la fuga cuando ya vienen por ti', pelea: true, pon: e => { enFuga(e, -200, 0); e.player.maxHp = e.player.hp = 20; e.player.shield = 6; } },
+  { nombre: 'la Masa Madre junto a la caldera', pon: e => { enLaMaquina(e); limpia(e); const p = getContentOf(e).pan = { ...lugarMasa(getContentOf(e)), luz: 1 }; junta(e, p.x - 7, p.y + 30); } },
+  { nombre: 'la salida del tren por el techo', pelea: true, pon: e => enSalida(e, 3, 90 * 60, 5) },
+  { nombre: 'la salida del tren con la última burbuja y los últimos segundos', pelea: true, pon: e => { enSalida(e, 1, 9 * 60, 1); e.player.maxHp = 20; e.player.hp = 1; } },
+  { nombre: 'la salida del tren cuando ya vienen por ti, con el puente encima', pelea: true, pon: e => { enSalida(e, 2, -200, 0); e.player.maxHp = e.player.hp = 20; e.player.shield = 6; getContentOf(e).viga = { falta: 500, avisa: 60, pasa: 0 }; } },
+  { nombre: 'junto al enganche del furgón', pelea: true, pon: e => { enSalida(e, 0, 30 * 60, 3); junta(e, ENGANCHE.x - 20, ENGANCHE.y + 6); } },
+  { nombre: 'jalando el enganche del furgón', pelea: true, pon: e => { enSalida(e, 0, 5 * 60, 0); e.fuga!.jala = 100; junta(e, ENGANCHE.x - 20, ENGANCHE.y + 6); e.keys[e.bindings.interact] = true; e.pad.usa = true; } },
   { nombre: 'elección', pon: e => { limpia(e); const c = getContentOf(e); c.choices = [0, 1, 2].map(i => ({ x: W / 2 - 108 + 96 * i, y: H / 2 - 14, itemId: [larga(ARMAS, WEAPONS), larga(OBJETOS, ITEMS), 'pan_dorado'][i], isWeapon: i === 0, isFood: i === 2, taken: false, bossLoot: true })) as typeof c.choices; junta(e, W / 2 - 7, H / 2 + 14); } },
   { nombre: 'objeto nuevo', pon: e => { limpia(e); const it = ITEMS[larga(OBJETOS, ITEMS)]; e.pickupCard = { name: it.name, desc: it.description, itemId: it.id, isWeapon: false, rarity: 4, timer: 80, first: true } as GameEngine['pickupCard']; } },
   { nombre: 'aviso, combinación y pista a la vez', pon: e => { limpia(e); e.toast = 'CERRADURA MAESTRA ABIERTA · -2 LLAVES'; e.toastTimer = 60; e.synergyNotice = { name: 'PANADERÍA DE GUERRA', description: '', timer: 60 }; e.tutorialRun = true; e.tutorialHint = { kind: 'wheel', timer: 100 }; e.roomLabelTimer = 60; currentRoomOf(e).type = RoomType.GUN_VAN; } },
@@ -326,6 +333,9 @@ function junto(e: GameEngine, d: 'N' | 'S' | 'E' | 'W') {
 }
 /** Un piso visto completo que solo crece para un lado. */
 function tira(e: GameEngine, ancho: number, alto: number) { limpia(e); const r = currentRoomOf(e), k = e.currentKey; e.map.rooms = new Map([[k, r], ...Array.from({ length: Math.max(ancho, alto) - 1 }, (_, i) => { const gx = r.gx + (ancho > 1 ? i + 1 : 0), gy = r.gy + (alto > 1 ? i + 1 : 0); return [`${gx},${gy}`, { ...r, gx, gy, type: RoomType.COMBAT, visited: true }] as const; })]); }
+const enLaMaquina = (e: GameEngine) => { e.map = generateMap(TREN + 3, 'TREN1'); e.contents = new Map(); e.run.lugar = 'tren'; enterRoom(e, '8,0', null); e.state = GameState.PLAYING; e.contents.get(e.currentKey)!.enemies.length = 0; };
+/** Con la Masa Madre en la espalda, en el vagón `n` de la salida: el 0 es el furgón. */
+function enSalida(e: GameEngine, n: number, tiempo: number, trozos: number) { enLaMaquina(e); limpia(e); getContentOf(e).pan = { x: W / 2, y: H / 2, luz: 1 }; agarrarPan(e); enterRoom(e, `${n},0`, 'W'); e.transition.active = false; Object.assign(e.fuga!, { tiempo, trozos }); getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.toastTimer = 0; }
 function enFuga(e: GameEngine, tiempo: number, trozos: number) { e.map.floorIndex = 5; getContentOf(e).pan = { x: W / 2, y: H / 2, luz: 1 }; agarrarPan(e); e.transition.active = false; Object.assign(e.fuga!, { tiempo, trozos }); getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.toastTimer = 0; }
 /** En una celda con la jaula al lado; `abierta` son los cuadros desde que se abrió. */
 function enCelda(e: GameEngine, quien: Quien, abierta: number) { limpia(e); const r = currentRoomOf(e), v = DIR_VECTORS[r.doors[0]]; r.preso = quien; const j = getContentOf(e).jaula = { ...sitioJaula(r), quien, abierta }; junta(e, j.x + v.x * 40, j.y - 22 + v.y * 42); }
@@ -370,14 +380,14 @@ async function pantalla(inf: Informe) {
         // La tarjeta sale junto al objeto sin tapar al pollito.
         const pollo = aPantalla(cam, e.player.x + 7, e.player.y + 8), carta = piezas.find(x => de(x) === 'tarjeta')?.getBoundingClientRect();
         if (carta && pollo.x > carta.left && pollo.x < carta.right && pollo.y > carta.top && pollo.y < carta.bottom) mal.push('la tarjeta tapa al pollito');
-        if ((['tienda', 'tienda sin migajas', 'evento', 'cofre', 'cofre cerrado hasta limpiar', 'escalera', 'escalera al techo', 'elección', 'objeto nuevo', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) || /^puerta/.test(esc.nombre)) && !carta) mal.push('falta la tarjeta');
+        if ((['tienda', 'tienda sin migajas', 'evento', 'cofre', 'cofre cerrado hasta limpiar', 'escalera', 'escalera al techo', 'elección', 'objeto nuevo', 'la Masa Madre junto a la caldera', 'junto al enganche del furgón', 'jalando el enganche del furgón', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) || /^puerta/.test(esc.nombre)) && !carta) mal.push('falta la tarjeta');
         const vida = piezas.find(x => de(x) === 'vida')!.getBoundingClientRect(), t = DOOR_TILE.N, a = aPantalla(cam, t.x * 32, 0), b = aPantalla(cam, t.x * 32 + 32, 32);
         if (!movil && vida.right > a.x && vida.left < b.x && vida.top < b.y && vida.bottom > a.y) mal.push('los corazones tapan la puerta de arriba');
         anota('acomodo', mal);
         const chicas = [...hud.querySelectorAll<HTMLElement>('*')].filter(x => [...x.childNodes].some(n => n.nodeType === 3 && n.textContent!.trim()) && x.getClientRects().length && parseFloat(getComputedStyle(x).fontSize) * u < minimo - .1);
         anota('letra', chicas.map(x => `${x.textContent!.trim().slice(0, 24)} (${(parseFloat(getComputedStyle(x).fontSize) * u).toFixed(1)} px)`));
         if (movil) anota('botones', [...hud.querySelectorAll<HTMLElement>('button')].map(x => [x, x.getBoundingClientRect()] as const).filter(([, r]) => r.width && (r.width < 43.5 || r.height < 43.5)).map(([x, r]) => `${x.getAttribute('aria-label') ?? x.textContent} (${Math.round(r.width)}×${Math.round(r.height)})`));
-        if (esc.pelea) anota('en pelea, lo mínimo', [...hud.querySelectorAll<HTMLElement>(/fuga/.test(esc.nombre) ? '[data-pieza=mapa] button,[data-pieza=mapa][data-tapa]' : '[data-pieza=mapa],[data-pieza=cuentas]')].map(x => `sale ${de(x)}`));
+        if (esc.pelea) anota('en pelea, lo mínimo', [...hud.querySelectorAll<HTMLElement>(/fuga|salida|furgón/.test(esc.nombre) ? '[data-pieza=mapa] button,[data-pieza=mapa][data-tapa]' : '[data-pieza=mapa],[data-pieza=cuentas]')].map(x => `sale ${de(x)}`));
         else if (!movil && !esc.nombre.includes('sin fin')) anota('con la sala limpia', hud.querySelector('[data-pieza=mapa]') && hud.querySelector('[data-pieza=cuentas]') ? [] : ['faltan mapa o migajas']);
         if (movil && carta && hud.querySelector('[data-pieza=mapa]')) anota('mapa y tarjeta', ['salen a la vez']);
         const texto = hud.innerText, grito = texto.match(/\p{Lu}{4,}/u)?.[0], vieja = texto.match(RETIRADAS)?.[0] ?? texto.match(/\b(migas|llave bancaria|minijefe|subjefe|enrage|HP)\b/)?.[0];

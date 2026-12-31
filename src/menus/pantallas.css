@@ -240,17 +240,17 @@
 [data-acomodo=compacto] .mn-cambia b i{width:24px;height:18px}
 
 /* ---- armario */
-.mn-perchas{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(156px,1fr);gap:12px}
+.mn-perchas{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(156px,1fr);gap:10px}
 .mn-percha{position:relative;min-width:0;display:grid;justify-items:center;align-content:center;gap:4px;padding:12px 4px 10px;color:var(--crema);background-color:var(--n2);clip-path:var(--muesca)}
 .mn-percha:hover{background-color:var(--n3)}
-.mn-percha b{font:400 25px/1 var(--letra);white-space:nowrap}
+.mn-percha b{font:400 22px/1 var(--letra);white-space:nowrap}
 .mn-percha small{display:flex;align-items:center;gap:6px;height:28px;padding:0 9px 1px;font:400 22px/1 var(--letra);color:var(--tenue)}
 .mn-percha small[data-puesto]{color:var(--noche);background-color:var(--bien)}
 .mn-percha[data-ajeno]>.mn-px{filter:saturate(.45) brightness(.72)}
 .mn-percha[aria-pressed=true]{color:var(--noche);background-color:var(--acento)}
 .mn-percha[aria-pressed=true]>.mn-px{filter:none}
 .mn-percha[aria-pressed=true] small:not([data-puesto]){color:var(--noche)}
-[data-acomodo=compacto] .mn-perchas{grid-auto-rows:minmax(97px,1fr);gap:7px}
+[data-acomodo=compacto] .mn-perchas{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(97px,1fr);gap:7px}
 [data-acomodo=compacto] .mn-percha{gap:0;padding:6px 2px 2px}
 [data-acomodo=compacto] .mn-percha b{font-size:19px}
 [data-acomodo=compacto] .mn-percha small{height:20px;gap:4px;padding:0 6px 1px;font-size:19px}
