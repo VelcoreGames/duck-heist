@@ -733,8 +733,13 @@ await caso('sintonía y puro cuento: pista, mover la marca, escoger verdad o cue
   await x.boton('Le creo').click(); await y.boton('Puro cuento').click(); for (const p of todos) await p.ver('Era puro cuento'); await quien.ver('Engañaste a 1 persona.'); await y.ver('+1 punto para ti'); await x.foto('E6-cuento-final', 1300);
 });
 
+await caso('el menú no se cierra solo cuando el juego avanza mientras está abierto', async () => {
+  const { gente: [lupe, ana] } = await grupo('Palabra prohibida', ['Lupe', 'Ana'], { modo: 'Pareja' }); await ana.ver('Le toca a Lupe'); await abrirMenu(ana); const menu = ana.getByRole('dialog').getByRole('button', { name: 'Cambiar de juego' }); await menu.waitFor();
+  await lupe.boton('Empezar, tienes 1 minuto').click(); await lupe.locator('.palabra-grande').waitFor(); await ana.getByText('Lupe explica. Digan en voz alta lo que crean que es.').waitFor({ state: 'attached' }); await ana.waitForTimeout(400); assert.ok(await menu.isVisible());
+});
+
 await caso('los modos nuevos caben: las palabras, los temas y los extremos más largos en un celular chico', async () => {
-  const { gente: [lupe, ana], codigo } = await grupo('Palabra prohibida', ['Lupe', 'Ana'], { chico: 0, modo: 'Pareja' }); await lupe.boton('Empezar, tienes 1 minuto').click(); await lupe.locator('.palabra-grande').waitFor();
+  const { gente: [lupe, ana], codigo } = await grupo('Palabra prohibida', ['Lupe', 'Ana'], { chico: 0, modo: 'Pareja' }); await ana.ver('Le toca a Lupe'); await lupe.boton('Empezar, tienes 1 minuto').click(); await lupe.locator('.palabra-grande').waitFor();
   const de = m => EL_MAZO.filter(c => c.mazo === m);
   const malas = await lupe.evaluate(({ prohibidas, mimicas }) => {
     const n = document.querySelector('.palabra-grande'), lista = document.querySelector('.prohibidas'), arriba = document.querySelector('.tarjeta-arriba span'), abajo = document.querySelector('.mi-turno .enlace');
