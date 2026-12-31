@@ -2,15 +2,20 @@ package com.velcoregames.duckheist;
 
 import static org.junit.Assert.assertEquals;
 
+import android.content.ComponentName;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.view.WindowManager.LayoutParams;
 import androidx.browser.trusted.TrustedWebActivityDisplayMode.ImmersiveMode;
+import com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity;
 import java.util.function.Function;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.RuntimeEnvironment;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 
@@ -36,6 +41,13 @@ public class InicioTest {
     @Test public void unaDireccionAjenaAbreElJuego() { assertEquals(JUEGO + "?" + APP, abre("https://malo.example/duck-heist-movil/")); }
     @Test public void otraPaginaDelSitioAbreElJuego() { assertEquals(JUEGO + "?" + APP, abre("https://velcoregames.com/duck-heist/")); }
     @Test public void unaCarpetaParecidaAbreElJuego() { assertEquals(JUEGO + "?" + APP, abre("https://velcoregames.com/duck-heist-movil-falsa/")); }
+    /** Al abrir, la biblioteca prende o apaga esta pantalla. Si la app no la declara, Android 7.1 y más nuevos la cierran. */
+    @Test public void declaraLaPantallaQueLaBibliotecaPrendeAlAbrir() throws Exception {
+        PackageManager paquetes = RuntimeEnvironment.getApplication().getPackageManager();
+        ComponentName pantalla = new ComponentName(RuntimeEnvironment.getApplication(), ManageDataLauncherActivity.class);
+        ActivityInfo info = paquetes.getActivityInfo(pantalla, PackageManager.GET_META_DATA | PackageManager.MATCH_DISABLED_COMPONENTS);
+        assertEquals(JUEGO, info.metaData.getString("android.support.customtabs.trusted.MANAGE_SPACE_URL"));
+    }
     @Test public void ocupaTodaLaPantallaTambienJuntoALaCamara() {
         ImmersiveMode modo = (ImmersiveMode) enLaApp(null, Inicio::getDisplayMode);
         assertEquals(LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES, modo.layoutInDisplayCutoutMode());
