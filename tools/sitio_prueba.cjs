@@ -337,7 +337,7 @@ const PARTES = {
     const { JUEGOS } = await import(path.join(RAIZ, 'sitio/juegos.mjs'));
     await Promise.all(JUEGOS.map(async j => {
       const pagina = `/juegos/${j.id}/`, n = j.novedades?.length ?? 0; if (!ok(n > 0, `${j.nombre}: tiene actualizaciones`)) return;
-      if (j.app) ok(j.novedades.some(([, [t], [d]]) => `${t} ${d}`.includes(j.app.replace(/^(\d+\.\d+)\.0$/, '$1'))), `${j.nombre}: cuenta qué trae la ${j.app}`);
+      if (j.unaVersion) ok(j.novedades.some(([, [t], [d]]) => `${t} ${d}`.includes(j.app.replace(/^(\d+\.\d+)\.0$/, '$1'))), `${j.nombre}: cuenta qué trae la ${j.app}`);
       ok(j.novedades.every(([f], i, l) => !i || f <= l[i - 1][0]), `${j.nombre}: la más nueva va primero`);
       for (const [que, o] of [['pc', {}], ['celular', { ve: CEL, dedo: true }], ['inglés', { idioma: 'en' }]]) {
         const p = await abre(nav, { ...o, pagina }), donde = `${j.nombre} ${que}`, llega = () => hasta(p, () => { const r = document.querySelector('#novedades h2').getBoundingClientRect(); return r.top >= document.getElementById('barra').getBoundingClientRect().bottom && r.bottom < innerHeight * .6; }, 5000);
