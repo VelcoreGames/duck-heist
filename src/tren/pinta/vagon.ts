@@ -3,7 +3,7 @@
 import { RoomType, TILE_DOOR, TILE_SIZE as T } from '../../game/constants';
 import { MARGEN, PALETAS, type Paleta } from '../../game/sala/paletas';
 import type { DatosSala } from '../../game/sala/suelo';
-import { CIELOS, paisaje } from './paisaje';
+import { CIELOS, paisaje, paisajeEn } from './paisaje';
 import { pintaAzotea } from './techo';
 import { azar, disco, INK, lienzo, r, TINTA, una, type Pincel } from './pluma';
 
@@ -98,7 +98,7 @@ export function pintaVagon(c: Pincel, sala: DatosSala, especial: () => void) {
 
 /** Lo que corre a los lados del tren, visto desde arriba. `d` es la distancia al vagón. */
 const afuera = (t: number, arriba: boolean) => una(`afuera${t}|${arriba}`, () => {
-  const A = 512, L = MARGEN + 24, c = lienzo(A, L), Y = (d: number, h: number) => arriba ? L - d - h : d, q = (x: number, d: number, w: number, h: number, col: string) => { r(c, x, Y(d, h), w, h, col); if (x + w > A) r(c, x - A, Y(d, h), w, h, col); };
+  const A = 512, L = MARGEN + 24, c = lienzo(A, L, true), Y = (d: number, h: number) => arriba ? L - d - h : d, q = (x: number, d: number, w: number, h: number, col: string) => { r(c, x, Y(d, h), w, h, col); if (x + w > A) r(c, x - A, Y(d, h), w, h, col); };
   q(0, 0, A, L, '#2a2233'); for (let i = 0; i < 620; i++) q(azar(i, 21) * A, azar(i, 22) * 52, 3 + azar(i, 23) * 9, 1, ['#3b3046', '#4a3c50', '#201a29', '#5d4c52'][i % 4]);
   for (let x = 0; x < A; x += 32) { q(x, 0, 14, 7, '#4b3029'); q(x, arriba ? 6 : 0, 14, 1, '#6b473a'); }
   q(0, 0, A, 3, '#17111f');
@@ -112,7 +112,7 @@ const afuera = (t: number, arriba: boolean) => una(`afuera${t}|${arriba}`, () =>
   return c.canvas;
 });
 /** La vía que queda atrás del último vagón y entre uno y otro. */
-const riel = () => una('riel', () => { const c = lienzo(256, 352); r(c, 0, 0, 256, 352, '#2a2233'); for (let i = 0; i < 700; i++) r(c, azar(i, 81) * 256, azar(i, 82) * 352, 3 + azar(i, 83) * 9, 1, ['#3b3046', '#4a3c50', '#201a29', '#5d4c52'][i % 4]);
+const riel = () => una('riel', () => { const c = lienzo(256, 352, true); r(c, 0, 0, 256, 352, '#2a2233'); for (let i = 0; i < 700; i++) r(c, azar(i, 81) * 256, azar(i, 82) * 352, 3 + azar(i, 83) * 9, 1, ['#3b3046', '#4a3c50', '#201a29', '#5d4c52'][i % 4]);
   for (let x = 0; x < 256; x += 32) { r(c, x, 40, 14, 262, '#4b3029'); r(c, x, 40, 1, 262, '#6b473a'); r(c, x + 13, 40, 1, 262, '#2f1d1c'); } for (const y of [88, 246]) { r(c, 0, y, 256, 8, INK); r(c, 0, y + 1, 256, 4, '#8388b0'); r(c, 0, y + 2, 256, 1, '#dfe4f2'); } return c.canvas; });
 /** Los huecos por donde se ve el suelo de afuera. */
 export function huecos(sala: DatosSala): { arriba: Caja[]; abajo: Caja[]; lados: Caja[] } {
@@ -125,7 +125,7 @@ export function huecos(sala: DatosSala): { arriba: Caja[]; abajo: Caja[]; lados:
 function tira(c: Pincel, img: HTMLCanvasElement, [x, y, w, h]: Caja, sy: number, off: number) {
   for (let X = x; X < x + w;) { const sx = (((X + off) % img.width) + img.width) % img.width, n = Math.min(img.width - sx, x + w - X); c.drawImage(img, sx, sy, n, h, X, y, n, h); X += n; }
 }
-/** Lo que se mueve: el suelo de afuera y el paisaje de las ventanas. `off` son los puntos que ya corrió el tren; `ve` es lo que alcanza la cámara. */
+/** Lo que se mueve: el suelo de afuera y el paisaje de las ventanas. `off` son los puntos que ya corrió el tren. */
 export function pintaAfuera(c: Pincel, sala: DatosSala, ventanas: number[], off: number, negro = 0) {
   const t = sala.piso - 6, q = huecos(sala), L = MARGEN + 24, o = Math.round(off * 4);
   const [a, b] = [afuera(t, true), afuera(t, false)];
@@ -134,9 +134,8 @@ export function pintaAfuera(c: Pincel, sala: DatosSala, ventanas: number[], off:
   for (const k of q.abajo) tira(c, b, k, 0, o); for (const k of q.lados) tira(c, riel(), k, k[1] - ARRIBA, o);
   if (negro > 0) { c.globalAlpha = negro; for (const k of [...q.arriba, ...q.abajo, ...q.lados]) r(c, ...k, '#07050f'); c.globalAlpha = 1; }
   if (!ventanas.length) return;
-  c.save(); c.beginPath(); for (const x of ventanas) c.rect(x + VIDRIO.x, VIDRIO.y, VIDRIO.w, VIDRIO.h); c.clip(); const W = sala.layout[0].length * T;
-  if (negro < 1) paisaje(c, 0, -5, W, 30, t, off * 3, false); if (negro > 0) { c.globalAlpha = negro; r(c, 0, 0, W, 30, '#07050f'); for (let x = -((off * 5) % 150); x < W; x += 150) r(c, x, 12, 26, 3, '#ffb84a'); c.globalAlpha = 1; }
-  c.restore();
+  const W = sala.layout[0].length * T; if (negro < 1) paisajeEn(c, ventanas.map(x => x + VIDRIO.x), VIDRIO.w, VIDRIO.y, VIDRIO.h, -5, W, 30, t, off * 3); if (negro <= 0) return;
+  c.save(); c.beginPath(); for (const x of ventanas) c.rect(x + VIDRIO.x, VIDRIO.y, VIDRIO.w, VIDRIO.h); c.clip(); c.globalAlpha = negro; r(c, 0, 0, W, 30, '#07050f'); for (let x = -((off * 5) % 150); x < W; x += 150) r(c, x, 12, 26, 3, '#ffb84a'); c.restore();
 }
 /** Color de la luz que entra por la ventana. */
 export const LUZ_VENTANA = CIELOS.map(f => f[5]);

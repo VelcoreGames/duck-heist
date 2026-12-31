@@ -261,7 +261,9 @@ El segundo golpe del Atraco. Se escoge en el Plan, junto a las dificultades, y e
 - `node tools/juntos/prueba.cjs <situación>` con `trenes`, `trentecho`, `trenpasa`, `trengente`, `trenjefes`, `trenmasa`, `trenvuelve` o `trentarde`: el tren entre amigos, PC con celular.
 - `TREN=1 node tools/juntos/dureza.cjs <cuántos> <tramo> <segundos> <velocidad>`: golpes por persona según cuántos juegan.
 
-Resultado pendiente de la revisión completa.
+- La parte `tren` de `tools/menus_sirve.cjs`: escogerlo, subir, ver su mapa, guardar, recargar la página, seguir y empezar otro, con ratón y con dedos.
+
+Resultado de la v0.0.2.16.0, en PC y en celular: 543 comprobaciones del Atraco, la banda, Se busca y el tren en cada aparato, 632 del motor, 760 de los menús en cada tamaño de celular y 773 en cada uno de PC, sin fallas; 444 botones probados con ratón y teclado y 415 con dedos, y 231 comprobaciones entre amigos. Quien gana el banco la mitad de las veces gana el tren 49, 47, 53 y 49 de cada cien en PC (de Fácil a Loco por el pan) y 50, 53, 51 y 50 en celular. Entre dos, tres o cuatro solo se midieron los golpes por persona: 8.6, 8.7 y 7.6 por tramo. El banco y Sin fin se juegan igual que en la v0.0.2.15.0 cuadro por cuadro. El paisaje cuesta 0.35 ms por cuadro con el procesador cuatro veces más lento.
 
 ## Jugar con amigos (`src/juntos/`)
 
@@ -275,7 +277,7 @@ El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y
 - **El Pan Dorado** lo carga quien lo toma. Si cae, queda en el piso y lo recoge otro.
 - **No hay pausa:** el menú, el mapa y el cambio de arma se abren con el atraco corriendo atrás.
 - **Se quedan contigo** las monedas doradas, lo descubierto y los compañeros liberados. La carrera, los encargos, los niveles de Se busca y el atraco guardado son de quien juega solo, y no se tocan.
-- **Dureza** (`POR_JUGADOR` en `engine.ts`): por cada jugador de más, un guardia más por pelea, 40 % más vida en los guardias y 110 % más en los jefes.
+- **Dureza** (`POR_JUGADOR` en `engine.ts`): por cada jugador de más, un guardia más por pelea, 40 % más vida en los guardias y 110 % más en los jefes (135 % en los del tren).
 
 ### Sin fin entre varios
 

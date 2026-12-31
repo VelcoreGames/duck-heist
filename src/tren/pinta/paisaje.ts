@@ -28,7 +28,7 @@ export const tira = (tipo: number, h: number) => una(`tira${tipo}|${h}`, () => {
   return [lejos.canvas, cerca.canvas];
 });
 export const cielo = (tipo: number, w: number, h: number) => una(`cielo${tipo}|${w}|${h}`, () => {
-  const c = lienzo(w, h), f = CIELOS[tipo], p = h / 6; f.forEach((col, i) => { r(c, 0, i * p, w, p + 1, col); if (i) for (let x = 0; x < w; x += 2) r(c, x + i % 2, i * p - 1, 1, 1, col); });
+  const c = lienzo(w, h, true), f = CIELOS[tipo], p = h / 6; f.forEach((col, i) => { r(c, 0, i * p, w, p + 1, col); if (i) for (let x = 0; x < w; x += 2) r(c, x + i % 2, i * p - 1, 1, 1, col); });
   for (let i = 0; i < w / 6; i++) r(c, azar(i, 1, tipo) * w, azar(i, 2, tipo) * h * .55, 1, 1, i % 3 ? '#fff3d866' : '#fff3d8');
   return c.canvas;
 });
@@ -39,6 +39,12 @@ export function paisaje(c: Pincel, x: number, y: number, w: number, h: number, t
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.drawImage(cielo(tipo, w, h), x, y);
   if (luna && h > 60) { const R = Math.min(16, h * .075), lx = x + w * .84, ly = y + h * (tipo === 2 ? .3 : .2); disco(c, lx, ly, R, tipo === 3 ? '#ffe9b0' : '#fff3d8'); if (tipo !== 3) disco(c, lx + R * .5, ly - R * .25, R * .85, CIELOS[tipo][1]); }
   const [a, b] = tira(tipo, h); corre(c, a, x, y, w, off * .12); corre(c, b, x, y, w, off * .4); c.restore();
+}
+/** El mismo paisaje, pero solo en unos huecos de ancho `ancho` a partir de cada `xs`: se copia nada más lo que se ve. Mide `w` por `h` y empieza en (0, y); los huecos van de `y0`, con alto `alto`. */
+export function paisajeEn(c: Pincel, xs: number[], ancho: number, y0: number, alto: number, y: number, w: number, h: number, tipo: number, off: number) {
+  const [a, b] = tira(tipo, h), sy = y0 - y, ce = cielo(tipo, w, h);
+  for (const x of xs) { c.drawImage(ce, x, sy, ancho, alto, x, y0, ancho, alto);
+    for (const [img, o] of [[a, off * .12], [b, off * .4]] as const) for (let X = 0; X < ancho;) { const sx = (((x + X + Math.round(o)) % ANCHO) + ANCHO) % ANCHO, n = Math.min(ANCHO - sx, ancho - X); c.drawImage(img, sx, sy, n, alto, x + X, y0, n, alto); X += n; } }
 }
 /** Lo que se ve pasar junto a las ruedas. */
 export const vias = () => una('vias', () => { const c = lienzo(256, 30); r(c, 0, 0, 256, 30, '#2a2233'); for (let i = 0; i < 260; i++) r(c, azar(i, 21) * 256, azar(i, 22) * 30, 3 + azar(i, 23) * 9, 1, ['#3b3046', '#4a3c50', '#201a29', '#5d4c52'][i % 4]); for (let x = 0; x < 256; x += 32) { r(c, x, 0, 14, 7, '#4b3029'); r(c, x, 0, 14, 1, '#6b473a'); } return c.canvas; });

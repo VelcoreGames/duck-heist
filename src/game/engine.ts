@@ -158,7 +158,7 @@ const ponNivel=(engine:GameEngine,n:number)=>{engine.nivel=activeNivel=n;};
 let equipo=1;
 export const ponEquipo=(n:number)=>{equipo=Math.max(1,n);};
 /** Por cada jugador de más: un guardia por pelea y esto de vida extra. */
-export const POR_JUGADOR={guardias:1,vida:.4,jefe:1.1};
+export const POR_JUGADOR={guardias:1,vida:.4,jefe:1.1,/** Los del tren persiguen a uno a la vez: entre varios les toca menos a cada quien. */jefeTren:1.35};
 
 /** Qué tan seguido ataca la gente del tren, que lleva su propio reloj: lo mismo que la dificultad y Se busca les hacen a los demás. */
 const seguido=()=>1/(DIFFICULTIES[activeDifficulty].fire*(activeNivel>=REGLA.disparo?AJUSTE.disparo:1));
@@ -344,7 +344,7 @@ export function golpeaPieza(engine:GameEngine,boss:Enemy,id:string,dmg:number,cr
 
 export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'|'boss', sc: floorIndexScale): Enemy {
   const hpMult = tier === 'boss' ? 2.65 : tier === 'sub' ? 1.9 : 1.35;
-  const hp = Math.round(def.hp * hpMult * (1 + (sc.hp - 1) * 0.78) * (1 + (equipo - 1) * POR_JUGADOR.jefe));
+  const hp = Math.round(def.hp * hpMult * (1 + (sc.hp - 1) * 0.78) * (1 + (equipo - 1) * (def.tren === undefined ? POR_JUGADOR.jefe : POR_JUGADOR.jefeTren)));
   const tierSpeed = tier === 'boss' ? 1.04 : tier === 'sub' ? 1.08 : 1.12;
   const tierDamage = tier === 'boss' ? 1.2 : tier === 'sub' ? 1.1 : 1;
   const legacyMoney = bossType === 'tax_collector' || bossType === 'el_auditor' || bossType === 'cajero_3000' || bossType === 'bread_banker';
