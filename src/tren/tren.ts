@@ -13,8 +13,9 @@ export const esTren = (piso: number) => piso >= TREN && piso < TREN + TRAMOS.len
 export const tramo = (piso: number) => Math.max(0, Math.min(TRAMOS.length - 1, piso - TREN));
 /** El piso del banco con la misma dureza, la misma gente y los mismos precios. Uno del banco es él mismo. */
 export const equivale = (piso: number) => esTren(piso) ? EQUIVALE[tramo(piso)] : piso;
-/** Los muebles van de veinte en veinte: seis pisos del banco y luego los cuatro tramos. */
-export const nivelMuebles = (piso: number) => esTren(piso) ? FLOOR_NAMES_ES.length + tramo(piso) : Math.max(0, Math.min(FLOOR_NAMES_ES.length - 1, piso));
+/** Los muebles van de veinte en veinte: seis pisos del banco, los cuatro tramos y al final lo que hay en los techos. */
+export const NIVEL_TECHO = FLOOR_NAMES_ES.length + TRAMOS.length;
+export const nivelMuebles = (piso: number, techo = false) => techo ? NIVEL_TECHO : esTren(piso) ? FLOOR_NAMES_ES.length + tramo(piso) : Math.max(0, Math.min(FLOOR_NAMES_ES.length - 1, piso));
 
 export const lugarDe = (piso: number): Lugar => esTren(piso) ? 'tren' : 'banco';
 export const sanaLugar = (q: unknown): Lugar => q === 'tren' ? 'tren' : 'banco';

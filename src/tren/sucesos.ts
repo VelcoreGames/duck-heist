@@ -6,6 +6,7 @@ import { seededRandom } from '../game/random';
 import { mueveVariante } from '../game/sala/muebles';
 import type { Enemy, GameEngine, RoomContent, Suceso } from '../game/types';
 import { obstacleHitbox, rectsOverlap, specialSolidRects } from '../game/worldProps';
+import { tieneEscalera } from './mapa';
 import { esTren, tramo } from './tren';
 
 export type Que = NonNullable<Suceso['que']>;
@@ -33,7 +34,7 @@ export function sorteo(t: number, semilla: string, sala: string, van: number, ha
 export interface Manos { libre: (x: number, y: number, w: number, h: number) => boolean; golpea: () => void; marea: (q: Enemy) => void; rompe: (x: number, y: number) => void; suena: (que: Que, aviso: boolean) => void }
 
 /** ¿En este vagón pueden pasar cosas? Solo peleando: ni en la entrada, ni en los compartimentos, ni con los jefes. */
-const aplica = (e: GameEngine, r: MapRoom, c: RoomContent) => esTren(e.map.floorIndex) && (r.type === RoomType.COMBAT || r.type === RoomType.MINIBOSS) && !r.cleared && c.enemies.some(q => q.hp > 0);
+const aplica = (e: GameEngine, r: MapRoom, c: RoomContent) => esTren(e.map.floorIndex) && (r.type === RoomType.COMBAT || r.type === RoomType.MINIBOSS) && !r.techo && !r.cleared && c.enemies.some(q => q.hp > 0);
 const camina = (q: Enemy) => q.hp > 0 && !q.flying && !q.isBoss && q.spawnAnim <= 0 && q.behavior !== 'turret' && q.behavior !== 'camera' && q.behavior !== 'mobileCam';
 
 export function pasoSucesos(e: GameEngine, r: MapRoom, c: RoomContent, m: Manos) {
@@ -74,10 +75,11 @@ export function alcance(l: number[][], r: MapRoom) {
 }
 /** La baldosa de adentro de una puerta. */
 const dentro = (t: { x: number; y: number }) => ({ x: Math.max(1, Math.min(W - 2, t.x)), y: Math.max(1, Math.min(H - 2, t.y)) });
-/** Baldosas donde nada puede acabar: junto a las puertas, el centro (ahí sale el cofre) y donde ya hay algo que tomar. */
+/** Baldosas donde nada puede acabar: junto a las puertas, al pie de la escalera, el centro (ahí va el cofre) y donde ya hay algo que tomar. */
 function apartadas(r: MapRoom, c: RoomContent) {
   const no = new Set<number>([(H - 1) / 2 * W + (W - 1) / 2]), caja = (x: number, y: number, w: number, h: number) => { for (let b = Math.floor(y / T); b * T < y + h; b++) for (let a = Math.floor(x / T); a * T < x + w; a++) no.add(b * W + a); };
   for (const d of r.doors) { const q = dentro(DOOR_TILE[d]); for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) no.add((q.y + y) * W + q.x + x); }
+  if (tieneEscalera(r)) for (let x = -1; x < 2; x++) no.add(W + (W - 1) / 2 + x);
   for (const q of specialSolidRects(r.type, c)) caja(q.x, q.y, q.w, q.h); for (const q of c.items) caja(q.x, q.y, 16, 16); return no;
 }
 /** Hasta dónde va a resbalar cada mueble suelto, del primero al último, sin tapar ni encerrar nada. */

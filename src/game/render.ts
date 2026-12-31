@@ -29,6 +29,9 @@ import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
 import { nivelMuebles } from '../tren/tren';
 import { corrido, oscuridad } from '../tren/sucesos';
+import { tieneEscalera } from '../tren/mapa';
+import { pintaEscalera, pintaPaso, pintaSombra, pintaViento, pintaViga } from '../tren/pinta/techo';
+import { alTecho } from '../tren/techo';
 import { pintaFlechas, pintaTunel } from '../tren/pinta/viaje';
 import { disco } from './sala/pincel';
 import { pintaSala } from './sala/escenario';
@@ -103,8 +106,10 @@ const pisoActual=(engine:GameEngine)=>nivelMuebles(engine.map.floorIndex??0);
 function drawEscenario(ctx:CanvasRenderingContext2D,engine:GameEngine,room:ReturnType<typeof currentRoomOf>,content:RoomContent,piso:number,f:number){
   const ocultas=room.doors.filter(d=>{const v=DIR_VECTORS[d],otra=engine.map.rooms.get(`${room.gx+v.x},${room.gy+v.y}`);return otra?.type===RoomType.SECRET&&!otra.revealed;}).join('');
   const estado=reacciona(engine);
-  pintaSala(ctx,{layout:room.layout,piso,semilla:room.gx*31+room.gy*17+piso,tipo:room.type,cafe:!!content.cafe,ocultas,busca:engine.nivel>0?{aspecto:aspectoDe(engine),nivel:engine.nivel}:undefined},f,enPelea(room,content),estado.pelea,oscuridad(content));
+  pintaSala(ctx,{layout:room.layout,piso,semilla:room.gx*31+room.gy*17+piso,tipo:room.type,cafe:!!content.cafe,ocultas,techo:room.techo,escalera:tieneEscalera(room),busca:engine.nivel>0?{aspecto:aspectoDe(engine),nivel:engine.nivel}:undefined},f,enPelea(room,content),estado.pelea,oscuridad(content));
   pintaFlechas(ctx,content.suceso,room.layout,f,engine.settings.reduceMotion);
+  if(room.techo)pintaSombra(ctx,content.viga,room.layout,f,engine.settings.reduceMotion);
+  else if(tieneEscalera(room)){const o=engine.map.rooms.get(`${room.gx+1},${room.gy}`);pintaEscalera(ctx,alTecho(engine,room)?'abierta':o?.visited&&!o.techo?'tapada':'cerrada',f,engine.settings.reduceMotion);}
   pintaMarcas(ctx,estado);pintaPapeles(ctx,estado,piso);
 }
 const claseDePuesto=(room:ReturnType<typeof currentRoomOf>,content:RoomContent):Puesto=>room.type===RoomType.GUN_VAN?'van':content.cafe?'cafe':'shop';
@@ -539,7 +544,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     const v = DIR_VECTORS[d];
     const target = engine.map.rooms.get(`${room.gx + v.x},${room.gy + v.y}`);
     if(target?.type===RoomType.SECRET && !target.revealed) {
-      const t=DOOR_TILE[d];pintaGrieta(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE);continue;
+      const t=DOOR_TILE[d];if(room.techo)pintaPaso(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,true,0,f,true);else pintaGrieta(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE);continue;
     }
     const style = target?.type === RoomType.ITEM || enFuga && d==='E' ? 'gold'
       : target?.type === RoomType.BOSS ? 'boss' : target?.type===RoomType.SHOP?'green'
@@ -547,7 +552,8 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     const t=DOOR_TILE[d],accessLocked=target?specialRoomLocked(target):tapiada(engine,room,d);
     const doorLocked=!room.cleared||accessLocked;
     drawDoorThresholdAccent(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,style,!doorLocked,f);
-    drawKawaiiDoor(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,style,doorLocked,content.doorAnim[d]??0,f,piso);
+    if(room.techo)pintaPaso(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,doorLocked,content.doorAnim[d]??0,f);
+    else drawKawaiiDoor(ctx,t.x*TILE_SIZE,t.y*TILE_SIZE,d,style,doorLocked,content.doorAnim[d]??0,f,piso);
     if(room.cleared&&accessLocked&&target){
       const x=t.x*TILE_SIZE,y=t.y*TILE_SIZE,cx=x+16,cy=y+16,cost=specialRoomKeyCost(target);
       ctx.save();
@@ -968,6 +974,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
 
   for (const pt of engine.particles) drawParticle(ctx, pt.x, pt.y, pt.type, pt.life, pt.color);
   if(enFuga)pintaAlarma(ctx,fa);
+  if(room.techo){pintaViga(ctx,content.viga);pintaViento(ctx,f,vx-20,vy-20,vw+40,vh+40,engine.settings.reduceMotion);}
   pintaTunel(ctx,engine,content,vx-20,vy-20,vw+40,vh+40,q=>({ang:anguloAviso(engine,q),largo:q.isBoss||q.behavior==='camera'?0:largoAviso(q)*(q.behavior==='sniper'?1:q.telegraph)}));
 
   ctx.restore();

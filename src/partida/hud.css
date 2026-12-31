@@ -65,7 +65,7 @@
 .pt-suceso[data-ya]{box-shadow:inset 0 -5px 0 var(--rojo),var(--orilla)}
 .pt-suceso div{display:grid;gap:2px}
 .pt-suceso b{font:400 38px/.95 var(--letra)}
-.pt-suceso span{font-size:18.5px;line-height:1.25}
+.pt-suceso span{font-size:20px;line-height:1.25}
 [data-acomodo=compacto] .pt-suceso{gap:10px;padding:5px 14px 8px 10px}
 [data-acomodo=compacto] .pt-suceso b{font-size:29px}
 [data-acomodo=compacto] .pt-suceso span{font-size:var(--txt)}

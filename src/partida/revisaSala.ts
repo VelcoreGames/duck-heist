@@ -7,6 +7,7 @@ import { drawKawaiiEnemy } from '../game/kawaiiEnemies';
 import { KAWAII_ENEMIES } from '../game/kawaiiEnemyData';
 import { PALETAS } from '../game/sala/paletas';
 import { pintaFondo, type DatosSala } from '../game/sala/suelo';
+import { TABLON } from '../tren/pinta/techo';
 import { ANCHO, pintaPieza, reparto, type Pieza } from '../game/sala/pared';
 import { pintaCharco, type Charco } from '../game/sala/peligros';
 import { pintaSala, repintadas } from '../game/sala/escenario';
@@ -47,6 +48,7 @@ export function revisaSala(prueba: Prueba) {
     ...Object.keys(KAWAII_ENEMIES).map(q => [`enemigo ${q}`, (c: CanvasRenderingContext2D) => { drawKawaiiEnemy(c, q, 38, 38, 20, 30, false, 1, {}); }] as [string, (c: CanvasRenderingContext2D) => void]),
     ...CHARCOS.map(q => [`charco ${q}`, (c: CanvasRenderingContext2D) => pintaCharco(c, 48, 48, 30, q, 160, 30)] as [string, (c: CanvasRenderingContext2D) => void]),
   ];
+  PALETAS.slice(6).forEach((p, i) => prueba(`techo del tramo ${i + 1}, todo se distingue`, () => { const suelos = [p.cara, p.caraS, TABLON].flatMap(h => [hex(h), mezcla(hex(h), hex('#1d1a5a'), .13)]); return cosas.filter(([, f]) => suelos.some(s => seDistingue(f, s) < .12)).map(([n]) => n); }));
   PALETAS.forEach((p, i) => {
     // Con la luz normal y con la sala a media luz de la pelea.
     const suelos = [p.a, p.b, p.via].flatMap(h => [hex(h), mezcla(hex(h), hex('#1d1a5a'), .13)]);
@@ -103,7 +105,13 @@ export function revisaSala(prueba: Prueba) {
   }));
   prueba('una puerta secreta tampoco se delata desde fuera del vagón', () => { const a = marco({ ...salaDe('WEN', 7), ocultas: 'N' }, 90), b = marco(salaDe('WE', 7), 90); return distintos(pixeles(a, 0, 0, 864, 150), pixeles(b, 0, 0, 864, 150)) > 0 && 'se ve el techo del compartimento'; });
   prueba('el paisaje del tren cuesta menos de medio milisegundo', () => {
-    const mide = (p: number) => { const c = lienzo(29 * T + 320, 11 * T + 320), s = salaDe('WENS', p, RoomType.COMBAT, 29); c.translate(160, 160); for (let f = 0; f < 60; f++) pintaSala(c, s, f, false); const t = performance.now(); for (let f = 60; f < 660; f++) pintaSala(c, s, f, false); return (performance.now() - t) / 600; };
-    const banco = Math.min(mide(3), mide(3)); return [6, 7, 8, 9].map(p => [p, Math.min(mide(p), mide(p)) - banco] as const).filter(([, ms]) => ms > .5).map(([p, ms]) => `tramo ${p - 5}: ${ms.toFixed(2)} ms`);
+    const mide = (p: number, techo = false) => { const c = lienzo(29 * T + 320, 11 * T + 320), s = { ...salaDe('WENS', p, RoomType.COMBAT, 29), techo }; c.translate(160, 160); for (let f = 0; f < 60; f++) pintaSala(c, s, f, false); const t = performance.now(); for (let f = 60; f < 660; f++) pintaSala(c, s, f, false); return (performance.now() - t) / 600; };
+    const banco = Math.min(mide(3), mide(3)); return [6, 7, 8, 9].map(p => [p, Math.min(mide(p), mide(p)) - banco] as const).filter(([, ms]) => ms > .5).map(([p, ms]) => `tramo ${p - 5}: ${ms.toFixed(2)} ms`)
+      .concat([6, 7, 8, 9].map(p => [p, Math.min(mide(p, true), mide(p, true)) - banco] as const).filter(([, ms]) => ms > .5).map(([p, ms]) => `techo del tramo ${p - 5}: ${ms.toFixed(2)} ms`));
   });
+  prueba('en el techo se ve pasar el horizonte y el piso se queda quieto', () => [6, 7, 8, 9].flatMap(p => {
+    const s = { ...salaDe('WE', p), techo: true }, a = marco(s, 200), b = marco(s, 224), mal: string[] = [], cambia = (x: number, y: number, w: number, h: number) => distintos(pixeles(a, x + 160, y + 160, w, h), pixeles(b, x + 160, y + 160, w, h));
+    if (cambia(0, -60, 544, 72) < .05) mal.push(`tramo ${p - 5}: horizonte quieto`); if (cambia(0, 11 * T + 20, 544, 40) < .2) mal.push(`tramo ${p - 5}: el suelo de afuera no corre`); if (cambia(T, T, 15 * T, 9 * T) > 0) mal.push(`tramo ${p - 5}: se mueve el techo`); if (reparto(s).length) mal.push('cuelgan cosas de una pared que no hay'); return mal;
+  }));
+  prueba('la escalera al techo tiene libre su pedazo de pared', () => [17, 29].flatMap(W => [6, 7, 8, 9].filter(p => reparto({ ...salaDe('WE', p, RoomType.COMBAT, W), escalera: true }).some(q => Math.abs(q.x / T + (ANCHO[q.pieza] - 1) / 2 - (W - 1) / 2) < (ANCHO[q.pieza] + 1) / 2)).map(p => `tramo ${p - 5} con ${W} de ancho`)));
 }

@@ -6,7 +6,7 @@ import { esEspecial, pintaEspecial } from './especiales';
 import { aro, azar, disco, marco, r, TINTA, type Pincel } from './pincel';
 import { LUZ_VENTANA, pintaVagon } from '../../tren/pinta/vagon';
 
-export interface DatosSala { layout: number[][]; piso: number; semilla: number; tipo: RoomType; /** Sala de evento que es un café. */ cafe?: boolean; /** Lados con puerta secreta sin descubrir: no se les pinta camino. */ ocultas?: string; /** Quién sale en el cartel de Se busca y su nivel: cuelga en la primera sala. */ busca?: { aspecto: string; nivel: number } }
+export interface DatosSala { layout: number[][]; piso: number; semilla: number; tipo: RoomType; /** Sala de evento que es un café. */ cafe?: boolean; /** Lados con puerta secreta sin descubrir: no se les pinta camino. */ ocultas?: string; /** En el tren: el vagón visto por arriba. */ techo?: boolean; /** En el tren: al centro de la pared va la escalera al techo. */ escalera?: boolean; /** Quién sale en el cartel de Se busca y su nivel: cuelga en la primera sala. */ busca?: { aspecto: string; nivel: number } }
 
 function baldosa(c: Pincel, x: number, y: number, p: Paleta, piso: number) {
   const X = x * T, Y = y * T, k = azar(x, y, piso);
@@ -136,7 +136,7 @@ function luces(c: Pincel, sala: DatosSala, p: Paleta) {
 /** Todo lo que no se mueve de una sala, con sus muros hasta MARGEN puntos alrededor. */
 export function pintaFondo(c: Pincel, sala: DatosSala) {
   const { layout, piso, semilla, tipo } = sala, p = PALETAS[piso], W = layout[0].length, H = layout.length;
-  if (piso > 5) { pintaVagon(c, sala, () => { if (esEspecial(tipo)) pintaEspecial(c, sala); }); luces(c, sala, p); return; }
+  if (piso > 5) { pintaVagon(c, sala, () => { if (esEspecial(tipo)) pintaEspecial(c, sala); }); if (!sala.techo) luces(c, sala, p); return; }
   r(c, -MARGEN, -MARGEN, W * T + 2 * MARGEN, H * T + 2 * MARGEN, p.tapa);
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) baldosa(c, x, y, p, piso);
   manchas(c, W, H, piso, semilla); cenefa(c, W, H, p, piso); caminos(c, sala, p);

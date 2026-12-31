@@ -32,6 +32,11 @@ const litera = (abajo: Tono, arriba: Tono, quien: boolean): Dibujo => ({ pinta: 
   for (const x of [3, 27]) { r(c, x, 5, 2, 24, MADERA[1]); r(c, x, 5, 1, 24, MADERA[0]); } r(c, 21, 6, 1, 23, ORO[1]); r(c, 25, 6, 1, 23, ORO[1]); for (let y = 9; y < 29; y += 5) r(c, 21, y, 5, 1, ORO[0]); } });
 const dulces = (t: Tono, k: string[]): Dibujo => ({ pinta: c => { r(c, 5, 5, 23, 2, t[1]); for (let x = 5; x < 28; x += 4) r(c, x, 5, 2, 3, BLANCO); r(c, 5, 7, 1, 11, ORO[1]); r(c, 27, 7, 1, 11, ORO[1]); for (let i = 0; i < 3; i++) { const x = 7 + i * 7; r(c, x, 10, 5, 8, '#dff5f7'); r(c, x, 9, 5, 1, ORO[1]); for (let a = 0; a < 5; a++) for (let b = 0; b < 4; b++) if ((a + b + i) % 2) r(c, x + a, 13 + b, 1, 1, k[(a + b * 2 + i) % k.length]); r(c, x, 10, 1, 5, '#ffffff'); } caja(c, 5, 18, 23, 8, t); r(c, 9, 20, 15, 4, BLANCO); r(c, 11, 21, 11, 1, t[1]); r(c, 12, 23, 8, 1, t[2]); for (const x of [9, 24]) { disco(c, x, 26, 3, K); disco(c, x, 26, 2, ORO[1]); } } });
 
+// ---- Techos ----
+/** El humo se va con el viento, hacia la cola. */
+const chimenea = (t: Tono, tubo: Tono): Dibujo => ({ pinta: c => { caja(c, 8, 8, 16, 17, tubo); r(c, 10, 9, 2, 14, tubo[0]); r(c, 21, 9, 2, 14, tubo[2]); caja(c, 7, 23, 18, 6, tubo); r(c, 9, 25, 1, 1, tubo[0]); r(c, 22, 25, 1, 1, tubo[0]); caja(c, 7, 1, 18, 8, t); r(c, 9, 2, 14, 3, K); r(c, 9, 5, 14, 1, t[2]); }, vive: (c, x, y, f) => { for (let i = 0; i < 3; i++) { const a = (f + i * 17) % 51 / 51, R = 2 + Math.round(a * 4); c.globalAlpha = .42 * (1 - a); disco(c, Math.round(x + 15 - a * 40), Math.round(y + 2 - a * 9), R, '#e6e2f0'); } c.globalAlpha = 1; } });
+const respiradero = (t: Tono): Dibujo => ({ pinta: c => { caja(c, 5, 13, 22, 16, t); r(c, 6, 14, 20, 1, BLANCO); for (let x = 8; x < 25; x += 4) { r(c, x, 17, 2, 8, K); r(c, x + 2, 17, 1, 8, t[2]); } } });
+
 // ---- Comedor ----
 const plato = (c: Pincel, x: number, y: number, k?: string) => { r(c, x + 1, y, 6, 3, '#ffffff'); r(c, x, y + 1, 8, 1, '#ffffff'); r(c, x + 1, y + 3, 6, 1, '#b9c3d2'); if (k) { r(c, x + 2, y - 1, 4, 2, k); r(c, x + 2, y - 1, 2, 1, BLANCO); } };
 const mantel = (t: Tono, cuadros: string, encima: (c: Pincel) => void): Dibujo => ({ pinta: c => { r(c, 5, 27, 3, 2, NOGAL[1]); r(c, 24, 27, 3, 2, NOGAL[1]); caja(c, 2, 14, 28, 14, t); r(c, 3, 12, 26, 3, t[0]); for (let x = 3; x < 29; x += 4) for (let y = 20; y < 27; y += 4) { r(c, x, y, 2, 2, cuadros); r(c, x + 2, y + 2, 2, 2, cuadros); } r(c, 2, 19, 28, 1, t[2]); encima(c); } });
@@ -113,4 +118,7 @@ export const DIBUJOS_TREN: Record<number, Dibujo[]> = {
   197: [tubo(COBRE, ROJO), tubo(PLOMO, ORO)],
   198: [tablero(HOLLIN, [[10, 12, 6, -1.2], [22, 11, 5, .4]], [ROJO[1], VERDE[1], ORO[1], CIELO[1]]), tablero(['#c98a5a', '#8a5632', '#57331f'], [[16, 12, 6, -2], [7, 9, 3, 0], [25, 9, 3, 1]], [ORO[1], ROJO[1], ROJO[1], TEAL[0]])],
   199: [tanque(COBRE, ROJO), tanque(PLOMO, ORO), tanque(['#8fd0a0', '#3f7358', '#1f3d33'], COBRE)],
+  // Techos: chimenea y respiradero, iguales en los cuatro tramos
+  205: [chimenea(PLOMO, HIERRO), chimenea(['#e2667a', '#a83a48', '#6b2430'], ['#d98a68', '#a85a44', '#6d3527'])],
+  209: [respiradero(PLOMO), { pinta: c => { caja(c, 5, 22, 22, 7, HIERRO); disco(c, 16, 18, 9, HIERRO[2], .75); disco(c, 16, 17, 8, PLOMO[1], .75); r(c, 12, 12, 8, 1, PLOMO[0]); for (let x = 9; x < 24; x += 3) r(c, x, 14, 1, 8, HIERRO[2]); }, vive: (c, x, y, f) => { r(c, x + 9 + (f >> 2) % 14, y + 14, 1, 7, PLOMO[0]); } }],
 };

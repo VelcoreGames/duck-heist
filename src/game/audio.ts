@@ -971,6 +971,14 @@ export function playPatrullas(){
   }
 }
 /** El tren: el silbato antes del túnel, las ruedas que chillan en la curva y el frenón con todo encima. */
+/** En el techo: la campana que anuncia el puente, la viga que pasa zumbando y una ráfaga de vez en cuando. */
+export function playTecho(que:'campana'|'viga'|'viento'){
+  if(!allow(`techo-${que}`,300))return;
+  if(que==='viento'){filteredNoise(1.5,.009,{type:'bandpass',freq:520,q:.8});return;}
+  priorityUntil=performance.now()+400;
+  if(que==='campana')for(const d of [0,.32,.64]){tone(1175,.5,.022,{type:'sine',delay:d,attack:.004,cutoff:4200});tone(2790,.22,.008,{type:'sine',delay:d,attack:.004,cutoff:5200});}
+  else{filteredNoise(.5,.034,{type:'lowpass',freq:640,q:.8});tone(210,.45,.04,{type:'sine',to:74,attack:.02,cutoff:520});}
+}
 export function playViaje(que:'tunel'|'curva'|'frenon',aviso:boolean){
   if(!allow(`viaje-${que}-${aviso}`,300))return;
   priorityUntil=performance.now()+500;

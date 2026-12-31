@@ -47,6 +47,8 @@ export interface MapRoom {
   template?:string;
   /** Aquí tienen encerrado a ese compañero: src/banda/celda.ts. */
   preso?:Quien;
+  /** Solo en el tren: a este vagón se pasó por arriba (src/tren/techo.ts). */
+  techo?:boolean;
   /** Puerta especial pagada durante esta run. */
   keyUnlocked?:boolean;
 }
@@ -422,7 +424,7 @@ export function generateRoomLayout(room: MapRoom,random=Math.random,forcedTempla
     return layout;
   }
 
-  const floorTier=nivelMuebles(room.floorIndex ?? 0);
+  const floorTier=nivelMuebles(room.floorIndex ?? 0,room.techo);
   const bankPool=BANK_ROOM_TEMPLATES_BY_FLOOR[floorTier] ?? BANK_ROOM_TEMPLATES_BY_FLOOR[0];
   // Las peleas usan las salas dibujadas de src/salas/planos.ts. Las distribuciones de aquí abajo quedan para los jefes
   // chicos, que necesitan el centro despejado, y para los atracos guardados que ya las traían.

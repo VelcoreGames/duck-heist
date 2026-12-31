@@ -210,6 +210,8 @@ export interface Suceso {
 
 export interface RoomContent {
   suceso?: Suceso;
+  /** El puente bajo, en los techos del tren: lo que falta para el siguiente, lo que le queda a su sombra y a la viga, y dónde va. */
+  viga?: { falta:number; avisa:number; pasa:number; x?:number; dados?:number[] };
   enemies: Enemy[];
   pickups: Pickup[];
   items: ItemPickup[];

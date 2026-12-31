@@ -4,37 +4,39 @@ import { RoomType, TILE_DOOR, TILE_SIZE as T } from '../../game/constants';
 import { MARGEN, PALETAS, type Paleta } from '../../game/sala/paletas';
 import type { DatosSala } from '../../game/sala/suelo';
 import { CIELOS, paisaje } from './paisaje';
+import { pintaAzotea } from './techo';
 import { azar, disco, INK, lienzo, r, TINTA, una, type Pincel } from './pluma';
 
 /** Orillas del vagón: grueso de los muros y separación con el de junto. */
-const MURO = 8, ARRIBA = -8, ABAJO = 10, SEPARA = 26, FUELLE = 23, MEDIO_COMP = 80;
+const MURO = 8, ARRIBA = -8, ABAJO = 10, HORIZONTE = 14, FUELLE = 23, MEDIO_COMP = 80;
+export const SEPARA = 26;
 /** Alto del vidrio de las ventanas, dentro de los 32 puntos de la pared. */
 export const VIDRIO = { y: 7, h: 15, x: 9, w: 46 };
 type Caja = [x: number, y: number, w: number, h: number];
 
-const medidas = ({ layout, ocultas = '', tipo }: DatosSala) => {
+export const medidas = ({ layout, ocultas = '', tipo, techo }: DatosSala) => {
   const W = layout[0].length, H = layout.length, mx = (W - 1) / 2, my = (H - 1) / 2, hay = (d: string, v: number) => v === TILE_DOOR && !ocultas.includes(d);
   const N = hay('N', layout[0][mx]), S = hay('S', layout[H - 1][mx]), O = hay('W', layout[my][0]), E = hay('E', layout[my][W - 1]);
-  return { W, H, N, S, O, E, cx: W * T / 2, cy: H * T / 2, x0: T - MURO, x1: (W - 1) * T + MURO, y0: ARRIBA, y1: (H - 1) * T + ABAJO, ancho: W * T,
+  return { W, H, N, S, O, E, cx: W * T / 2, cy: H * T / 2, x0: T - MURO, x1: (W - 1) * T + MURO, /** Desde el techo el horizonte baja hasta el barandal. */ y0: techo ? HORIZONTE : ARRIBA, y1: (H - 1) * T + ABAJO, ancho: W * T,
     /** Un compartimento cuelga de un vagón: no tiene ni atrás ni adelante. */ suelto: !O && !E && tipo !== RoomType.START && tipo !== RoomType.BOSS, cola: tipo === RoomType.START };
 };
 type Medidas = ReturnType<typeof medidas>;
 
 /** El techo de un vagón visto desde arriba: láminas con remaches, barandal y pasarela de tablas. */
-export function pintaTecho(c: Pincel, x: number, y: number, w: number, h: number, p: Paleta, o: { parado?: boolean; pasarela?: boolean } = {}) {
+export function pintaTecho(c: Pincel, x: number, y: number, w: number, h: number, p: Paleta, o: { parado?: boolean; pasarela?: boolean; /** Dónde va la pasarela, si no es al centro. */ medio?: number } = {}) {
   c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); r(c, x, y, w, h, p.cara);
   const ini = Math.floor(x / 54) * 54;
   if (o.parado) for (let Y = Math.floor(y / 54) * 54; Y < y + h; Y += 54) { r(c, x, Y, w, 2, p.caraS); r(c, x, Y + 2, w, 1, p.caraL); for (let X = x + 8; X < x + w; X += 16) r(c, X, Y - 4, 2, 2, p.caraL); }
   else for (let X = ini; X < x + w; X += 54) { r(c, X, y, 2, h, p.caraS); r(c, X + 2, y, 1, h, p.caraL); for (let Y = y + 8; Y < y + h; Y += 16) { r(c, X - 4, Y, 2, 2, p.caraL); r(c, X + 7, Y, 2, 2, p.caraL); } }
   if (o.pasarela !== false) {
     if (o.parado) { const X = x + w / 2 - 13; r(c, X, y, 26, h, p.caraS); r(c, X, y, 1, h, p.tapa); r(c, X + 25, y, 1, h, p.caraL); for (let Y = Math.floor(y / 12) * 12; Y < y + h; Y += 12) r(c, X + 2, Y, 22, 7, p.zocL); }
-    else { const Y = y + h / 2 - 13; r(c, x, Y, w, 26, p.caraS); r(c, x, Y, w, 1, p.tapa); r(c, x, Y + 25, w, 1, p.caraL); for (let X = Math.floor(x / 12) * 12; X < x + w; X += 12) r(c, X, Y + 2, 7, 22, p.zocL); }
+    else { const Y = (o.medio ?? y + h / 2) - 13; r(c, x, Y, w, 26, p.caraS); r(c, x, Y, w, 1, p.tapa); r(c, x, Y + 25, w, 1, p.caraL); for (let X = Math.floor(x / 12) * 12; X < x + w; X += 12) r(c, X, Y + 2, 7, 22, p.zocL); }
   }
   c.restore();
 }
 /** Un vagón de junto, apagado para que no llame la atención. */
-function vecino(c: Pincel, [x, y, w, h]: Caja, p: Paleta, parado = false) {
-  pintaTecho(c, x, y, w, h, p, { parado }); c.globalAlpha = .52; r(c, x, y, w, h, TINTA); c.globalAlpha = 1;
+function vecino(c: Pincel, [x, y, w, h]: Caja, p: Paleta, parado = false, medio?: number) {
+  pintaTecho(c, x, y, w, h, p, { parado, medio }); c.globalAlpha = .52; r(c, x, y, w, h, TINTA); c.globalAlpha = 1;
   r(c, x, y, w, 2, INK); r(c, x, y + h - 2, w, 2, INK); r(c, x, y, 2, h, INK); r(c, x + w - 2, y, 2, h, INK);
   if (parado) { r(c, x + 3, y, 1, h, p.tapaL); r(c, x + w - 4, y, 1, h, p.tapaL); } else { r(c, x, y + 3, w, 1, p.tapaL); r(c, x, y + h - 4, w, 1, p.tapaL); }
 }
@@ -80,9 +82,10 @@ export function pintaVagon(c: Pincel, sala: DatosSala, especial: () => void) {
   const m = medidas(sala), t = sala.piso - 6, p = PALETAS[sala.piso], fin = m.ancho + MARGEN, alto = m.H * T + MARGEN;
   r(c, -MARGEN, -MARGEN, fin + MARGEN, alto + MARGEN, '#231c2e');
   if (!m.suelto) {
-    if (!m.cola) vecino(c, [-MARGEN, m.y0, m.x0 - SEPARA + MARGEN, m.y1 - m.y0], p); vecino(c, [m.x1 + SEPARA, m.y0, fin - m.x1 - SEPARA, m.y1 - m.y0], p);
+    if (!m.cola) vecino(c, [-MARGEN, m.y0, m.x0 - SEPARA + MARGEN, m.y1 - m.y0], p, false, sala.techo ? m.cy : undefined); vecino(c, [m.x1 + SEPARA, m.y0, fin - m.x1 - SEPARA, m.y1 - m.y0], p, false, sala.techo ? m.cy : undefined);
     if (m.N) vecino(c, [m.cx - MEDIO_COMP, -MARGEN, MEDIO_COMP * 2, MARGEN + m.y0], p, true); if (m.S) vecino(c, [m.cx - MEDIO_COMP, m.y1, MEDIO_COMP * 2, alto - m.y1], p, true);
   } else { if (m.N) vecino(c, [-MARGEN, -MARGEN, fin + MARGEN, MARGEN + m.y0], p); if (m.S) vecino(c, [-MARGEN, m.y1, fin + MARGEN, alto - m.y1], p); }
+  if (sala.techo) { pintaAzotea(c, sala); return; }
   // Muros vistos desde arriba, con las esquinas del vagón.
   r(c, m.x0, m.y0, m.x1 - m.x0, m.y1 - m.y0, INK); r(c, m.x0 + 1, m.y0 + 1, m.x1 - m.x0 - 2, m.y1 - m.y0 - 2, p.tapaL); r(c, m.x0 + 2, m.y0 + 2, m.x1 - m.x0 - 4, m.y1 - m.y0 - 4, p.tapa);
   for (const [x, y] of [[m.x0, m.y0], [m.x1 - 5, m.y0], [m.x0, m.y1 - 5], [m.x1 - 5, m.y1 - 5]]) { r(c, x, y, 5, 5, INK); r(c, x + 1, y + 1, 3, 3, p.filo); }
@@ -125,7 +128,10 @@ function tira(c: Pincel, img: HTMLCanvasElement, [x, y, w, h]: Caja, sy: number,
 /** Lo que se mueve: el suelo de afuera y el paisaje de las ventanas. `off` son los puntos que ya corrió el tren; `ve` es lo que alcanza la cámara. */
 export function pintaAfuera(c: Pincel, sala: DatosSala, ventanas: number[], off: number, negro = 0) {
   const t = sala.piso - 6, q = huecos(sala), L = MARGEN + 24, o = Math.round(off * 4);
-  const [a, b] = [afuera(t, true), afuera(t, false)]; for (const k of q.arriba) tira(c, a, k, L - k[3], o); for (const k of q.abajo) tira(c, b, k, 0, o); for (const k of q.lados) tira(c, riel(), k, k[1] - ARRIBA, o);
+  const [a, b] = [afuera(t, true), afuera(t, false)];
+  // Desde el techo se ve el horizonte: arriba va el paisaje completo y no la orilla de la vía.
+  if (sala.techo) { const w = sala.layout[0].length * T + 2 * MARGEN, alto = 96; c.save(); c.beginPath(); for (const k of q.arriba) c.rect(...k); c.clip(); r(c, -MARGEN, -MARGEN, w, MARGEN, CIELOS[t][0]); paisaje(c, -MARGEN, HORIZONTE - alto, w, alto, t, off * 3); c.restore(); } else for (const k of q.arriba) tira(c, a, k, L - k[3], o);
+  for (const k of q.abajo) tira(c, b, k, 0, o); for (const k of q.lados) tira(c, riel(), k, k[1] - ARRIBA, o);
   if (negro > 0) { c.globalAlpha = negro; for (const k of [...q.arriba, ...q.abajo, ...q.lados]) r(c, ...k, '#07050f'); c.globalAlpha = 1; }
   if (!ventanas.length) return;
   c.save(); c.beginPath(); for (const x of ventanas) c.rect(x + VIDRIO.x, VIDRIO.y, VIDRIO.w, VIDRIO.h); c.clip(); const W = sala.layout[0].length * T;

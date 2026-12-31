@@ -6,6 +6,7 @@ import type { Enemy } from '../game/types';
 import { corre, guardia, motorDe, type Prueba } from '../atraco/pruebas';
 import { generateMap, key } from '../game/mapgen';
 import { alTramo, enTren, juega } from './revisaTren';
+import { tieneEscalera } from './mapa';
 import { AVISO, CADA, corrido, DURA, LEJOS, sorteo, type Que } from './sucesos';
 import { TREN } from './tren';
 
@@ -98,6 +99,7 @@ export function revisaSucesos(prueba: Prueba) {
       const libre0 = muebles(r.layout).map(q => `${q.x},${q.y}`).join(); for (let v = 0; v < 3; v++) { c.suceso = { falta: 0, van: v, que: 'frenon', avisa: 1, dura: DURA.frenon, lado: 1 }; corre(e, 34, () => { quieto(e); e.player.iFrames = 9; }); }
       const l = muebles(r.layout); if (l.map(q => `${q.x},${q.y}`).join() !== libre0) movidos++; if (l.length !== antes) mal.push(`${n}: había ${antes} y quedan ${l.length}`); if (alcanza(r.layout) < llega) mal.push(`${n} ${r.template}: encierra`);
       for (const d of r.doors) { const [dx, dy] = { N: [cx, 1], S: [cx, H - 2], W: [1, cy], E: [W - 2, cy] }[d]; for (const q of l) if (Math.abs(q.x - dx) <= 1 && Math.abs(q.y - dy) <= 1 && !libre0.includes(`${q.x},${q.y}`)) mal.push(`${n}: tapa la puerta ${d}`); } if (r.layout[cy][cx] >= BASE) mal.push(`${n}: tapa el centro`);
+      if (tieneEscalera(r)) for (const q of l) if (q.y === 1 && Math.abs(q.x - cx) <= 1 && !libre0.includes(`${q.x},${q.y}`)) mal.push(`${n}: tapa la escalera`);
     }
     if (movidos < 500) mal.push(`solo se movió algo en ${movidos}`); return mal;
   });

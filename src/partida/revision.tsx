@@ -18,6 +18,9 @@ import { revisaMuebles } from './revisaMuebles';
 import { revisaConsejos, revisaLetreros, revisaSaltos } from './revisaPresentaciones';
 import { revisaSala } from './revisaSala';
 import { nombre } from '../menus/nombres';
+import { generateMap } from '../game/mapgen';
+import { ESCALERA } from '../tren/techo';
+import { TREN } from '../tren/tren';
 import { aviso, crearRastro, leer, sigue } from './lectura';
 import { TouchInput, touchState } from '../game/touchInput';
 import { flechas } from './encima';
@@ -264,6 +267,8 @@ async function dedos(inf: Informe) {
 type Escena = { nombre: string; pelea?: boolean; pon: (e: GameEngine) => void };
 const larga = (ids: string[], de: Record<string, { name: string; description?: string }>) => [...ids].sort((a, b) => (de[b].name + (de[b].description ?? '')).length - (de[a].name + (de[a].description ?? '')).length)[0];
 const limpia = (e: GameEngine) => { currentRoomOf(e).cleared = true; getContentOf(e).enemies = []; };
+/** Un vagón de los que tienen escalera. */
+const enUnTren = (e: GameEngine) => { e.map = generateMap(TREN, 'TREN1'); e.contents = new Map(); enterRoom(e, '2,0', null); };
 const junta = (e: GameEngine, x: number, y: number) => { e.player.x = x; e.player.y = y; };
 const jefeDe = (e: GameEngine, id: string, x = W / 2) => { const b = enemigo(e, x, 80, true); b.bossType = id; b.size = 40; b.hp = 6; return b; };
 const mapaEntero = (e: GameEngine) => { for (const r of e.map.rooms.values()) { r.visited = true; r.revealed = true; } };
@@ -282,6 +287,9 @@ const ESCENAS: Escena[] = [
   { nombre: 'sin fin', pelea: true, pon: e => { sinFin(e); getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },
   { nombre: 'el aviso de la curva en el tren', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; getContentOf(e).suceso = { falta: 900, van: 1, que: 'curva', avisa: 60, dura: 180, lado: -1 }; } },
   { nombre: 'el aviso del frenón con un minijefe', pelea: true, pon: e => { getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO, 180)]; getContentOf(e).suceso = { falta: 900, van: 1, que: 'frenon', avisa: 60, dura: 28, lado: 1, sueltos: [] }; } },
+  { nombre: 'el aviso del puente bajo en el techo del tren', pelea: true, pon: e => { currentRoomOf(e).techo = true; getContentOf(e).enemies = [enemigo(e, 300, 150)]; getContentOf(e).viga = { falta: 500, avisa: 60, pasa: 0 }; } },
+  { nombre: 'escalera al techo', pon: e => { enUnTren(e); limpia(e); junta(e, ESCALERA.x - 7, ESCALERA.y - 4); } },
+  { nombre: 'cofre cerrado hasta limpiar', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; getContentOf(e).chest = { x: 100, y: 100, opened: false }; junta(e, 118, 108); } },
   { nombre: 'sin fin con dos jefes', pelea: true, pon: e => { sinFin(e); getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO, 180), jefeDe(e, 'toaster_9000', 360)]; } },
   { nombre: 'sin fin entre rondas, con algo que reciclar', pon: e => { sinFin(e); e.endless.roundActive = false; const c = getContentOf(e); c.items = [{ x: 250, y: 160, itemId: larga(ARMAS, WEAPONS), isWeapon: true, isActive: false }]; junta(e, 262, 160); e.player.crumbs = 9999; } },
   { nombre: 'diario', pelea: true, pon: e => { diario(e); getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },
@@ -362,7 +370,7 @@ async function pantalla(inf: Informe) {
         // La tarjeta sale junto al objeto sin tapar al pollito.
         const pollo = aPantalla(cam, e.player.x + 7, e.player.y + 8), carta = piezas.find(x => de(x) === 'tarjeta')?.getBoundingClientRect();
         if (carta && pollo.x > carta.left && pollo.x < carta.right && pollo.y > carta.top && pollo.y < carta.bottom) mal.push('la tarjeta tapa al pollito');
-        if ((['tienda', 'tienda sin migajas', 'evento', 'cofre', 'escalera', 'elección', 'objeto nuevo', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) || /^puerta/.test(esc.nombre)) && !carta) mal.push('falta la tarjeta');
+        if ((['tienda', 'tienda sin migajas', 'evento', 'cofre', 'cofre cerrado hasta limpiar', 'escalera', 'escalera al techo', 'elección', 'objeto nuevo', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) || /^puerta/.test(esc.nombre)) && !carta) mal.push('falta la tarjeta');
         const vida = piezas.find(x => de(x) === 'vida')!.getBoundingClientRect(), t = DOOR_TILE.N, a = aPantalla(cam, t.x * 32, 0), b = aPantalla(cam, t.x * 32 + 32, 32);
         if (!movil && vida.right > a.x && vida.left < b.x && vida.top < b.y && vida.bottom > a.y) mal.push('los corazones tapan la puerta de arriba');
         anota('acomodo', mal);

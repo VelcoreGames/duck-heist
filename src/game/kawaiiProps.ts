@@ -18,7 +18,7 @@ function ramp(base:string){return [mix(base,'#fff6e8',.45),base,mix(base,'#3a347
 
 const cache=new Map<string,HTMLCanvasElement|null>();
 function spriteRows(kind:number){
-  const tier=Math.max(0,Math.min(9,Math.floor(kind/20))),family=((kind%20)+20)%20;
+  const tier=Math.max(0,Math.min(10,Math.floor(kind/20))),family=((kind%20)+20)%20;
   const lux=KAWAII_PROP_LUXURY_KEYS[tier*20+family];
   return {tier,family,rows:lux?KAWAII_PROP_LUXURY[lux]:KAWAII_PROP_FAMILIES[family],key:lux??`f${family}`};
 }

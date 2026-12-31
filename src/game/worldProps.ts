@@ -67,9 +67,9 @@ export const OBSTACLE_FAMILY_PHYSICS:ReadonlyArray<ObstacleFamilyPhysics>=[
   {hp:38,material:'reinforced', debris:'#59666d',hitbox:{x:5,y:21,w:22,h:9}, projectile:{x:5,y:0,w:22,h:30},occludes:true }, // 19 server / data vault
 ];
 
-// Los cuatro últimos son los tramos del tren: aguantan y valen como los pisos 2, 3, 5 y 6 del banco.
-const floorHpBonus=[0,2,4,6,8,10,2,4,8,10] as const;
-const floorValueBase=[120,650,2400,9000,32000,120000,650,2400,32000,120000] as const;
+// Después de los seis pisos van los tramos del tren, que aguantan y valen como los pisos 2, 3, 5 y 6 del banco, y al final los techos.
+const floorHpBonus=[0,2,4,6,8,10,2,4,8,10,4] as const;
+const floorValueBase=[120,650,2400,9000,32000,120000,650,2400,32000,120000,2400] as const;
 const familyValueFactor=[
   1.5,.55,1.1,.75,1.7,2.4,2.0,1.0,1.8,.9,
   1.4,1.55,2.1,2.8,1.35,.8,1.0,1.25,2.25,2.65,

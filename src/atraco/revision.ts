@@ -12,9 +12,10 @@ import { revisaSalas, revisaVagones } from '../salas/revisaSalas';
 import { revisaBanda } from '../banda/revisaBanda';
 import { revisaSeBusca } from '../sebusca/revisaSeBusca';
 import { revisaSucesos } from '../tren/revisaSucesos';
+import { revisaTecho } from '../tren/revisaTecho';
 import { revisaTren } from '../tren/revisaTren';
 
-const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas, combos: revisaCombos, alerta: revisaAlerta, guardias: revisaGuardias, fuga: revisaFuga, ropa: revisaRopa, mapa: revisaMapa, salas: revisaSalas, banda: revisaBanda, sebusca: revisaSeBusca, tren: revisaTren, vagones: revisaVagones, sucesos: revisaSucesos };
+const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas, combos: revisaCombos, alerta: revisaAlerta, guardias: revisaGuardias, fuga: revisaFuga, ropa: revisaRopa, mapa: revisaMapa, salas: revisaSalas, banda: revisaBanda, sebusca: revisaSeBusca, tren: revisaTren, vagones: revisaVagones, sucesos: revisaSucesos, techo: revisaTecho };
 async function revisar(): Promise<Informe> {
   const inf: Informe = { passed: 0, failures: [] }, parte = new URLSearchParams(location.search).get('parte');
   const prueba: Prueba = (nombre, f) => {

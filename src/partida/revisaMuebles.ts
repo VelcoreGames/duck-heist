@@ -8,6 +8,7 @@ import { mueble, varianteEn, variantes } from '../game/sala/muebles';
 import { enPelea, reacciona } from '../game/sala/reacciones';
 import type { GameEngine, Projectile } from '../game/types';
 import { obstacleProjectileHitbox } from '../game/worldProps';
+import { ponTecho } from '../tren/techo';
 
 type Prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => void;
 const lienzo = () => { const l = document.createElement('canvas'); l.width = CANVAS_WIDTH; l.height = 352; return l; };
@@ -17,6 +18,7 @@ const nombre = (k: number) => k < 120 ? `${FLOOR_PROP_NAMES[Math.floor(k / 20)][
 
 export function revisaMuebles(prueba: Prueba) {
   const mapas = Array.from({ length: 24 }, (_, s) => [0, 1, 2, 3, 4, 5, 10, 11, 12, 13].map(f => generateMap(f, String((s + 1) * 7919)))).flat();
+  for (const m of mapas) for (const k of ['3,0', '6,0']) if (m.floorIndex >= 10 && k < '4' === m.floorIndex % 2 > 0) ponTecho(m, k, 'MUEBLES'); // y los techos del tren
   const salas = mapas.flatMap(m => [...m.rooms.values()].map(r => r.layout)), salen = new Set(salas.flatMap(l => l.flat()).filter(t => t >= BASE).map(t => t - BASE));
 
   prueba('muebles, los que salen en cada piso son nuevos y tienen variantes', () => [...salen].filter(k => variantes(Math.floor(k / 20), k % 20) < 2).map(nombre));

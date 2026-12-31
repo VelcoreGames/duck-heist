@@ -19,7 +19,8 @@ import type { MapRoom } from '../game/mapgen';
 import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
 import { PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint } from '../game/worldProps';
 import { donde, esTren } from '../tren/tren';
-import { seAvisa } from '../tren/sucesos';
+import { seAvisa as delVagon } from '../tren/sucesos';
+import { alTecho, ALCANCE_ESCALERA, avisaPuente, ESCALERA } from '../tren/techo';
 import { cuenta, frase, nombre } from '../menus/nombres';
 
 export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan';
@@ -71,7 +72,9 @@ export const NOMBRE_SALA: Partial<Record<RoomType, string>> = {
   [RoomType.ITEM]: 'Sala del tesoro', [RoomType.TREASURE]: 'Sala del tesoro', [RoomType.SHOP]: 'Tienda', [RoomType.GUN_VAN]: 'Camioneta de armas', [RoomType.CHALLENGE]: 'Desafío',
   [RoomType.CHOICE]: 'Elige un premio', [RoomType.BOSS]: 'Jefe del piso', [RoomType.SUBBOSS]: 'Alguien te cierra el paso', [RoomType.MINIBOSS]: 'Alguien te cierra el paso', [RoomType.EVENT]: 'Un asunto pendiente', [RoomType.SECRET]: 'Bóveda secreta',
 };
-const nombreSala = (r: MapRoom) => r.preso ? 'Celda' : r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : NOMBRE_SALA[r.type];
+/** Lo que se avisa al viajar: lo del vagón o, arriba, el puente bajo. */
+const seAvisa = (c?: RoomContent) => avisaPuente(c) ? { que: 'puente' as const, lado: 1 as const, ya: false } : delVagon(c);
+const nombreSala = (r: MapRoom) => r.preso ? 'Celda' : r.techo ? 'Techo' : r.type === RoomType.EVENT && r.template === 'cafe' ? 'Café' : NOMBRE_SALA[r.type];
 const DENTRO: Partial<Record<RoomType, string>> = {
   [RoomType.ITEM]: 'Adentro hay algo que vale la pena.', [RoomType.TREASURE]: 'Adentro hay algo que vale la pena.', [RoomType.SHOP]: 'Objetos y comida a cambio de migajas.',
   [RoomType.GUN_VAN]: 'Armas a cambio de migajas.', [RoomType.CHOICE]: 'Varios premios: te llevas uno.', [RoomType.EVENT]: 'Comida y un descanso.', [RoomType.SECRET]: 'Nadie debería saber de este lugar.',
@@ -96,7 +99,7 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
     const ev = c.event, def = EVENTS[ev.kind], opciones = def.options.map(o => nombre(o.replace(' · ', ' por ')));
     pon({ clase: 'evento', id: ev.kind, x: ev.x + 8, y: ev.y + 8, nombre: nombre(def.name), texto: ev.message && ev.used ? ev.message : def.description, nota: ev.used ? undefined : ev.message || undefined, accion: ev.used ? null : opciones[ev.selected] ?? null, ...(ev.used ? {} : { opciones, elegida: ev.selected }) }, lejos(e, ev.x + 8, ev.y + 8), ev.used ? 0 : 40);
   }
-  if (c.chest && !c.chest.opened) pon({ clase: 'cofre', id: 'cofre', x: c.chest.x + 10, y: c.chest.y + 8, nombre: 'Cofre', texto: 'Guarda un objeto y migajas.', accion: 'Abrir' }, lejos(e, c.chest.x + 10, c.chest.y + 8), 28);
+  if (c.chest && !c.chest.opened) pon({ clase: 'cofre', id: 'cofre', x: c.chest.x + 10, y: c.chest.y + 8, nombre: 'Cofre', texto: 'Guarda un objeto y migajas.', nota: r.cleared ? undefined : 'Se abre cuando no quede ningún guardia.', accion: r.cleared ? 'Abrir' : null }, lejos(e, c.chest.x + 10, c.chest.y + 8), 28);
   if (c.jaula && !c.jaula.abierta && r.cleared) pon({ clase: 'jaula', id: c.jaula.quien, x: c.jaula.x, y: c.jaula.y - 26, nombre: `Jaula de ${compa(c.jaula.quien).nombre}`, texto: 'Ábrela y se une a la banda para siempre.', accion: 'Abrir' }, lejosDeJaula(p, c.jaula), ALCANCE_JAULA);
   for (const s of c.shopItems ?? []) {
     if (s.sold) continue;
@@ -109,6 +112,7 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
   }
   if (c.pan) pon({ clase: 'pan', id: 'pan', x: c.pan.x, y: c.pan.y, nombre: 'El Pan Dorado', texto: TARJETA_PAN(e.difficulty, e.nivel), accion: 'Llevártelo' }, lejos(e, c.pan.x, c.pan.y + 22), ALCANCE_PAN);
   if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, ...(esTren(e.map.floorIndex) ? { nombre: 'Siguiente tramo', texto: `Es el ${donde(e.map.floorIndex + 1).n}: ${donde(e.map.floorIndex + 1).nombre.toLowerCase()}. Ya no podrás regresar.`, accion: 'Pasar' } : { nombre: 'Escaleras', texto: `Bajan al piso ${e.map.floorIndex + 2}. Ya no podrás regresar.`, accion: 'Bajar' }) }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
+  if (!e.transition.active && alTecho(e, r)) pon({ clase: 'escalera', id: 'techo', x: ESCALERA.x, y: ESCALERA.y + 4, nombre: 'Al techo', texto: 'Lleva al vagón que sigue, por arriba: la mitad de los guardias y un tercio de las migajas.', nota: 'Por dentro hay un guardia más y un cofre.', accion: 'Subir' }, lejos(e, ESCALERA.x, ESCALERA.y), ALCANCE_ESCALERA);
   if (r.cleared && !e.transition.active) for (const { x, y, sala } of puertas(e, r)) {
     if (!specialRoomLocked(sala)) continue;
     const libre = gratis(e), n = specialRoomKeyCost(sala), falta = libre ? 0 : Math.max(0, n - p.bankKeys);

@@ -44,6 +44,7 @@ import { mideCampo, siguiente, type Campo } from '../salas/rodeo';
 import { armaPelea, frenaBala, fuerza, NUEVOS, piensaGuardia, RONDA_NUEVOS, sumaUno } from '../atraco/guardias';
 import { pasoRadio } from '../atraco/radio';
 import { dondeTeVio, GOLPE, MAREO, pasoSucesos } from '../tren/sucesos';
+import { ALCANCE_ESCALERA, alTecho, BOTIN_ARRIBA, enElAire, ESCALERA, pasoTecho, ponTecho, trasEscalera } from '../tren/techo';
 import { alaCalle, ALCANCE_PAN, DUREZA, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada } from '../atraco/fuga';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
@@ -57,7 +58,7 @@ import {
   playEquip, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
   playCoin,playHeal,playRarityPickup,playRoomClear,playCritical,playEnemyDeath,playBossWin,playReturn,playBounce,playFootstep,playDoorStyle,
-  playApagon, playDanger, playVaultIntroCue, playSirena, playViaje, playTic, playPatrullas,
+  playApagon, playDanger, playVaultIntroCue, playSirena, playViaje, playTecho, playTic, playPatrullas,
   setVolumes, setMusic, setMusicIntensity, initAudio,
 } from './audio';
 
@@ -380,7 +381,10 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
   const topeElite=activeNivel>=REGLA.elite?AJUSTE.topeElite:.48;
   sc.eliteChance=Math.min(topeElite,sc.eliteChance+b.eliteChance);
   if(room.modifier==='openVault') sc.eliteChance=Math.min(topeElite+.07,sc.eliteChance+.15);
-  const spots = casillas(room, 2);
+  const porDentro=trasEscalera(room)&&!room.techo;
+  // Quien no sube al techo encuentra un cofre seguro en medio del vagón.
+  if(porDentro)content.chest={x:CANVAS_WIDTH/2-10,y:CANVAS_HEIGHT/2-8,opened:false};
+  const spots = casillas(room, 2).filter(t=>!porDentro||dist(t.x*TILE_SIZE+16,t.y*TILE_SIZE+16,CANVAS_WIDTH/2,CANVAS_HEIGHT/2)>46);
   /** Los guardias que acompañan a un jefe. */
   const escolta=(cuantos:number,de:()=>string,elite=false)=>{for(let i=0;i<cuantos;i++){const spot=spots.pop(),t=de();if(spot)content.enemies.push(makeEnemy(t,sc,spot.x,spot.y,elite&&!!ELITE_OK[t]));}};
   const delPeligro=equivale(engine.map.floorIndex),suEscolta=activeNivel>=REGLA.escolta?AJUSTE.escolta:0,delPiso=()=>sumaUno(clamp(delPeligro,0,5),[],pick);
@@ -396,6 +400,8 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       if(sirenasDe(engine)>=2&&list.length<10) list.push(sumaUno(piso,list,pick));
       if(activeNivel>=REGLA.guardia&&list.length<10) list.push(sumaUno(piso,list,pick));
       for(let i=1;i<equipo&&list.length<14;i++) list.push(sumaUno(piso,list,pick));
+      if(porDentro&&list.length<10) list.push(sumaUno(piso,list,pick));
+      if(room.techo) list.length=Math.ceil(list.length/2);
       if(room.modifier==='cameras') {list.push('security_camera');content.securityTimer=540;}
       for (const t of list) {
         const spot = spots.pop();
@@ -2600,9 +2606,11 @@ export function updateEngine(engine: GameEngine) {
   player.x = clamp(player.x, 4, CANVAS_WIDTH - 18);
   player.y = clamp(player.y, 4, CANVAS_HEIGHT - 20);
   player.moving = Math.hypot(player.vx, player.vy) > 0.35;
+  const libre=(x:number,y:number,w:number,h:number)=>!boxBlocked(room,x,y,w,h),golpea=()=>damagePlayer(engine,1,'contact',false,.5);
+  const marea=(q:Enemy)=>{q.stunned=Math.max(q.stunned??0,MAREO);duerme(q);damageEnemy(engine,q,GOLPE,false,content);spawn(engine,q.x+q.size/2,q.y,'star',5,'#ffe27a');};
+  if(!quietos&&room.techo)pasoTecho(engine,room,content,{libre,golpea,marea,suena:que=>{playTecho(que);if(que==='viga')engine.shakeIntensity=Math.max(engine.shakeIntensity,3);}},espejo);
   if(!quietos&&!espejo)pasoSucesos(engine,room,content,{
-    libre:(x,y,w,h)=>!boxBlocked(room,x,y,w,h),golpea:()=>damagePlayer(engine,1,'contact',false,.5),rompe:(x,y)=>{damageObstacleTile(engine,room,content,x,y,1e6);},
-    marea:q=>{q.stunned=Math.max(q.stunned??0,MAREO);duerme(q);damageEnemy(engine,q,GOLPE,false,content);spawn(engine,q.x+q.size/2,q.y,'star',5,'#ffe27a');},
+    libre,golpea,marea,rompe:(x,y)=>{damageObstacleTile(engine,room,content,x,y,1e6);},
     suena:(que,aviso)=>{playViaje(que,aviso);if(que==='frenon'&&!aviso)engine.shakeIntensity=Math.max(engine.shakeIntensity,7);},
   });
   if(player.moving && build.wetSocks && engine.frame%18===0) content.puddles.push({x:player.x+7,y:player.y+8,life:180,kind:'water',radius:23});
@@ -2980,7 +2988,7 @@ export function updateEngine(engine: GameEngine) {
   }
 
   // --- Cofre ---
-  if (content.chest && !content.chest.opened) {
+  if (content.chest && !content.chest.opened && room.cleared) {
     const c = content.chest;
     if (dist(player.x + 7, player.y + 8, c.x + 10, c.y + 8) < 28 && bound(engine,'interact')) {
       c.opened = true;
@@ -3067,6 +3075,14 @@ export function updateEngine(engine: GameEngine) {
     }
   }
 
+  // --- Escalera al techo ---
+  const arriba=!engine.transition.active&&alTecho(engine,room);
+  if(arriba&&bound(engine,'interact')&&dist(player.x+7,player.y+8,ESCALERA.x,ESCALERA.y)<ALCANCE_ESCALERA) {
+    clearBound(engine,'interact');player.interactFlash=12;
+    if(engine.juntos) engine.juntos.pide('puerta','E',arriba);
+    else {ponTecho(engine.map,arriba,engine.run.seed);engine.transition={active:true,timer:0,total:22,dir:'E',targetKey:arriba};playDoorUnlock();}
+  }
+
   // Reposition only an enemy actually embedded in geometry, never through it.
   if (!room.cleared) {
     content.combatTimer++;
@@ -3100,7 +3116,7 @@ export function updateEngine(engine: GameEngine) {
     if(firstClear)maybeDropBankKey(engine,room,content);
     spawn(engine, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, 'spark', 16, '#39d353');
     if (room.type === RoomType.COMBAT && random() < .07+getBuild(player).rewardChance*.5+engine.alert*.0003+(room.modifier==='alarm'?.03:0)) {
-      content.items.push({ x: CANVAS_WIDTH / 2 - 8, y: CANVAS_HEIGHT / 2 - 8, itemId: rollItem(engine), isWeapon: false, isActive: false });
+      content.items.push({ x: CANVAS_WIDTH / 2 - (content.chest ? 62 : 8), y: CANVAS_HEIGHT / 2 - 8, itemId: rollItem(engine), isWeapon: false, isActive: false });
     }
     if (room.type === RoomType.CHALLENGE) {
       content.pickups.push({ x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 + 26, type: 'golden_crumb', value: 3, lifetime: 99999 });
@@ -3710,7 +3726,8 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
     } else p.lifetime--;
 
     if (p.busca && p.friendly) busca(p,content.enemies);
-    p.x += p.vx; p.y += p.vy;
+    const aire = room.techo ? enElAire(p.vx, p.vy) : 1;
+    p.x += p.vx * aire; p.y += p.vy * aire;
     if(!p.friendly && !p.reflectionTested && player.dashTimer>0 && build.reflectChance && dist(p.x,p.y,player.x+7,player.y+8)<25) {
       p.reflectionTested=true;
       if(random()<build.reflectChance) {p.friendly=true;p.deOtro=false;p.vx*=-1;p.vy*=-1;p.damage=10;p.hitEnemies.clear();spawn(engine,p.x,p.y,'spark',4,'#aad9dd');return;}
@@ -3774,13 +3791,13 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         if(p.ricochetBoost) {p.damage*=1.2;p.ricochetBoost=false;}
         if(p.sourceWeapon==='rubber_duck_cannon') p.damage *= 1.25;
         if(build.bounceDamage) {p.bounceBoost=Math.min(.6,(p.bounceBoost ?? 0)+build.bounceDamage);p.damage=(p.originDamage ?? p.damage)*(1+p.bounceBoost);}
-        const prevX = p.x - p.vx, prevY = p.y - p.vy;
+        const prevX = p.x - p.vx * aire, prevY = p.y - p.vy * aire;
         if (Math.floor(prevX / TILE_SIZE) !== tx) p.vx *= -1; else p.vy *= -1;
         p.x = prevX; p.y = prevY;
         spawnWeaponImpact(engine,p,p.x,p.y,true);
         if(p.sourceWeapon==='rubber_duck_cannon') playBounce();
       } else if(p.boomerang) {
-        p.x-=p.vx;p.y-=p.vy;p.lifetime=Math.min(p.lifetime,p.maxLifetime*.5);
+        p.x-=p.vx*aire;p.y-=p.vy*aire;p.lifetime=Math.min(p.lifetime,p.maxLifetime*.5);
         spawnWeaponImpact(engine,p,p.x,p.y,true);
       } else {
         spawn(engine, p.x, p.y, 'hit', 4, p.friendly ? '#fff3b0' : '#ff9f9f');
@@ -5429,12 +5446,13 @@ export function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
   const luckBonus = engine.player.items.includes('lucky_feather') ? 1 : 0;
   const coinCount=rngInt(1,3)+bonus+(room.modifier==='openVault'?2:0);
   for (let c = 0; c < coinCount; c++) {
+    if (room.techo && random() >= BOTIN_ARRIBA) continue;
     content.pickups.push({
       x: e.x + e.size / 2 + rng(-14, 14), y: e.y + e.size / 2 + rng(-14, 14),
       type: 'crumb', value: scaledCurrency(rngInt(1,3),build.currencyScale*suerteDeMigajas(engine)), lifetime: 900,
     });
   }
-  if (random() < 0.1 + luckBonus * 0.05 || e.isBoss) {
+  if (random() < (0.1 + luckBonus * 0.05) * (room.techo ? BOTIN_ARRIBA : 1) || e.isBoss) {
     content.pickups.push({
       x: e.x + e.size / 2, y: e.y + e.size / 2,
       type: 'golden_crumb', value: e.isBoss ? rngInt(5, 10) : 1, lifetime: 99999,

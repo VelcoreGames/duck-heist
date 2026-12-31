@@ -3,7 +3,7 @@
 // Se dibujan para la sala de PC (17 por 9 por dentro). En otros anchos cada grupo se mueve entero, sin separarse.
 // Siempre quedan libres la cruz de puerta a puerta, el centro y la entrada de cada puerta.
 
-import { DESPEJADOS, PLANOS_TREN } from '../tren/planos';
+import { DESPEJADOS, PLANOS_TREN, TECHOS } from '../tren/planos';
 import { esTren, tramo } from '../tren/tren';
 
 export const PLANOS: Record<string, string[]>[] = [
@@ -71,7 +71,7 @@ export const PLANOS: Record<string, string[]>[] = [
 
 /** Volteadas: de lado, de arriba abajo, las dos. Van pegadas al nombre de la sala. */
 export const VOLTEOS = ['', '/h', '/v', '/hv'];
-const TODOS: Record<string, string[]> = Object.assign({}, ...PLANOS, ...PLANOS_TREN, ...DESPEJADOS);
+const TODOS: Record<string, string[]> = Object.assign({}, ...PLANOS, ...PLANOS_TREN, ...DESPEJADOS, TECHOS);
 /** Las distribuciones de pelea de un piso del banco o de un tramo del tren. */
 export const planosDe = (piso: number) => esTren(piso) ? PLANOS_TREN[tramo(piso)] : PLANOS[piso];
 export const esPlano = (id?: string) => !!id && id.split('/')[0] in TODOS;

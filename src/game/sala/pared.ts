@@ -160,10 +160,10 @@ const cartelEn = ({ tipo, busca }: Pick<DatosSala, 'tipo' | 'busca'>) => !!busca
 /** Dónde hay ventanas del tren: por ahí se ve pasar el paisaje. */
 export const ventanasDe = (sala: DatosSala) => sala.piso > 5 ? reparto(sala).filter(q => q.pieza === 'ventana').map(q => q.x) : [];
 /** Qué va en la pared y dónde. En las esquinas de arriba quedan libres los corazones y el mapa. */
-export function reparto({ layout, piso, tipo, busca }: DatosSala) {
-  const W = layout[0].length, c = (W - 1) / 2, sale: { pieza: Pieza; x: number; n: number }[] = []; let n = 0, a = 1;
+export function reparto({ layout, piso, tipo, busca, techo, escalera }: DatosSala) {
+  const W = layout[0].length, c = (W - 1) / 2, sale: { pieza: Pieza; x: number; n: number }[] = []; let n = 0, a = 1; if (techo) return sale;
   // Contra un jefe el centro se queda libre: ahí va su barra.
-  if (layout[0][c] !== TILE_DOOR && !DE_JEFE.has(tipo)) sale.push({ pieza: tipo === RoomType.START ? piso > 5 ? 'placa' : 'elevador' : CENTRO[piso], x: c * T, n: 9 });
+  if (layout[0][c] !== TILE_DOOR && !DE_JEFE.has(tipo) && !escalera) sale.push({ pieza: tipo === RoomType.START ? piso > 5 ? 'placa' : 'elevador' : CENTRO[piso], x: c * T, n: 9 });
   for (const pieza of ORDEN[piso]) {
     const w = ANCHO[pieza]; if (a + w > c - 1) break;
     if (!(cartelEn({ tipo, busca }) && n === 2)) sale.push({ pieza, x: (c + a) * T, n });

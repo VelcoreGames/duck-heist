@@ -42,11 +42,15 @@ export function pintaFlechas(c: Pincel, s: Suceso | undefined, plano: number[][]
 }
 
 /** El dibujo del aviso, de 20 por 16: la boca del túnel, la vía que dobla o la maleta que se va. */
-export function pintaSuceso(c: Pincel, que: NonNullable<Suceso['que']>, lado: number) {
+export function pintaSuceso(c: Pincel, que: NonNullable<Suceso['que']> | 'puente', lado: number) {
   const r = (f: string, x: number, y: number, w: number, h: number) => { c.fillStyle = f; c.fillRect(x, y, w, h); }, K = '#3a1d1a';
   if (que === 'tunel') {
     r('#8a7768', 2, 4, 16, 12); r('#8a7768', 4, 2, 12, 2); r('#8a7768', 6, 1, 8, 1); r('#b9a48f', 4, 2, 12, 1); r('#b9a48f', 2, 4, 2, 1); r(K, 5, 6, 10, 10); r(K, 6, 5, 8, 1); r(K, 7, 4, 6, 1);
     r('#6b5a4e', 2, 8, 3, 1); r('#6b5a4e', 15, 8, 3, 1); r('#6b5a4e', 2, 12, 3, 1); r('#6b5a4e', 15, 12, 3, 1); r('#ffd23f', 9, 10, 2, 2); r('#fff3b0', 9, 10, 1, 1); r('#c9b8a8', 7, 14, 1, 2); r('#c9b8a8', 12, 14, 1, 2); return;
+  }
+  if (que === 'puente') { // la viga pasa y el pollito se agacha
+    r(K, 0, 0, 20, 6); r('#6b3f3a', 0, 1, 20, 4); r('#a0645a', 0, 1, 20, 1); for (let x = 2; x < 19; x += 5) r('#ffd23f', x, 3, 1, 1); r(K, 3, 5, 3, 11); r('#6b3f3a', 4, 5, 1, 11);
+    r(K, 9, 10, 8, 6); r('#fff3c4', 10, 11, 6, 4); r('#ff9a3d', 16, 12, 3, 2); r(K, 13, 12, 1, 1); r('#e2483d', 11, 7, 1, 2); r('#e2483d', 13, 7, 1, 2); r('#e2483d', 15, 7, 1, 2); return;
   }
   if (que === 'curva') { // la vía dobla y la flecha dice a qué lado te carga
     const y = (n: number) => lado > 0 ? n : 15 - n; for (let i = 0; i < 10; i++) { const s = Math.round(i * i / 9); r('#a9805a', i, y(3 + s) - 1, 1, 4); r(K, i, y(2 + s), 1, 1); r(K, i, y(5 + s), 1, 1); }

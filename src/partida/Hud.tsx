@@ -201,7 +201,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
   </div></div>;
 }
 
-const SUCESO = { tunel: ['Túnel', 'Casi no se va a ver'], curva: ['Curva', 'Te carga hacia'], frenon: ['Frenón', 'Los muebles se resbalan'] } as const;
+const SUCESO = { tunel: ['Túnel', 'Casi no se va a ver'], curva: ['Curva', 'Te carga hacia'], frenon: ['Frenón', 'Los muebles se resbalan'], puente: ['Puente bajo', 'Esquiva o busca una chimenea'] } as const;
 /** Lo que está por pasar en el vagón: un dibujo, la palabra y qué te hace. En el celular también vibra, cortito. */
 function Suceso({ s, amplio, movil }: { s: NonNullable<Foto['suceso']>; amplio: boolean; movil: boolean }) {
   useEffect(() => { if (movil) try { navigator.vibrate?.(35); } catch { /* opcional */ } }, [movil]);
