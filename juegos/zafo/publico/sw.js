@@ -23,7 +23,7 @@ self.addEventListener('push', e => e.waitUntil((async () => {
   const vistas = await Promise.all((await ventanas()).filter(c => c.visibilityState === 'visible').map(salaDe));
   if (a.sala && vistas.includes(a.sala)) return;
   await self.registration.showNotification(a.titulo || 'Zafo', {
-    body: a.cuerpo || 'Entra a ver qué pasó.', lang: 'es-MX', icon: `${CASA}icono-v2-192.png`, badge: `${CASA}aviso-v1.png`,
+    body: a.cuerpo || 'Entra a ver qué pasó.', lang: 'es-MX', icon: `${CASA}icono-v3-192.png`, badge: `${CASA}aviso-v2.png`,
     tag: a.etiqueta || 'mdu', renotify: true, data: { sala: a.sala || '' },
   });
 })()));

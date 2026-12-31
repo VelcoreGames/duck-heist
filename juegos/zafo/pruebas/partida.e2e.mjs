@@ -466,16 +466,25 @@ await caso('versión nueva del juego: avisa al volver, se actualiza con un toque
   } finally { web.ajustes.version = null; }
 });
 
-await caso('app de Android: avisa si hay un APK nuevo y no ofrece instalarse', async () => {
-  const p = await celular('Lupe', { ua: ANDROID }), real = await publicada(p);
+await caso('una sola versión: el mismo número en la computadora, el celular y la app; y la app pide actualizarse antes que nada', async () => {
+  const p = await celular('Lupe', { ua: ANDROID }), real = await publicada(p), dice = q => q.locator('.version').innerText();
+  assert.equal(real.version, real.app.nombre, 'el juego y la app publicados llevan el mismo número');
   await p.goto(`${DIR}?app=${real.app.codigo}`); await p.ver('Crear una sala'); assert.equal(new URL(p.url()).search, '', 'el dato de la app no se queda en la dirección');
-  assert.equal(await p.boton('Instalar en mi celular').count(), 0);
-  web.ajustes.version = { ...real, app: { codigo: real.app.codigo + 1, nombre: '9.9', archivo: 'zafo-9.9.apk' } };
+  assert.equal(await p.boton('Instalar en mi celular').count(), 0); assert.equal(await dice(p), `Versión ${real.version}`);
+  const otra = { codigo: real.app.codigo + 1, nombre: '9.9', archivo: 'zafo-9.9.apk' }, descarga = '/zafo/descargas/zafo-9.9.apk';
+  web.ajustes.version = { version: '9.9', web: 'otra', app: otra };
   try {
-    await regresar(p); await p.ver('Actualiza la app'); await p.foto('44-app-nueva', 500);
-    assert.equal(await p.getByRole('link', { name: 'Descargar versión 9.9' }).getAttribute('href'), '/zafo/descargas/zafo-9.9.apk');
-    await p.goto(`${DIR}?app=${real.app.codigo + 1}&sala=TACO7`); await p.ver('Te invitaron a la sala TACO7'); await p.waitForTimeout(500); assert.equal(await p.getByText('Actualiza la app').count(), 0);
+    await regresar(p); await p.ver('Actualiza la app'); await p.ver('Ya salió la 9.9.'); await p.foto('44-app-nueva', 500); assert.equal(await p.getByText('Hay una versión nueva').count(), 0, 'primero la app');
+    assert.equal(await p.getByRole('link', { name: 'Descargar versión 9.9' }).getAttribute('href'), descarga);
+    // Si la deja para después, el juego sí se puede poner al día; y la app no insiste hasta que la vuelvan a abrir.
+    await p.boton('Más tarde').click(); await p.ver('Hay una versión nueva'); await p.ver('Es la 9.9.'); await p.boton('Más tarde').click(); await regresar(p); await p.waitForTimeout(500); assert.equal(await p.getByRole('dialog').count(), 0);
+    await p.reload(); await p.ver('Hay una versión nueva'); await p.boton('Más tarde').click(); await p.waitForTimeout(400); assert.equal(await p.getByRole('dialog').count(), 0, 'al recargar tampoco insiste con la app');
+    const liga = p.getByRole('link', { name: 'Actualiza la app a la 9.9' }); assert.equal(await liga.getAttribute('href'), descarga); await p.foto('44-app-atrasada', 300);
+    await p.goto(`${DIR}?app=${real.app.codigo}`); await p.ver('Actualiza la app'); await p.getByRole('link', { name: 'Descargar versión 9.9' }).waitFor();
+    web.ajustes.version = { ...real, app: otra };
+    await p.goto(`${DIR}?app=${otra.codigo}&sala=TACO7`); await p.ver('Te invitaron a la sala TACO7'); await p.waitForTimeout(500); assert.equal(await p.getByText('Actualiza la app').count(), 0);
     const web1 = await celular('Ana', { ua: ANDROID }); await web1.goto(DIR); await web1.ver('Crear una sala'); await web1.waitForTimeout(500); assert.equal(await web1.getByText('Actualiza la app').count(), 0, 'en el navegador no pide actualizar la app');
+    assert.equal(await dice(web1), `Versión ${real.version}`);
   } finally { web.ajustes.version = null; }
 });
 
@@ -972,7 +981,7 @@ await caso('avisos: pregunta una vez, llega el aviso, al tocarlo abre la sala y 
   await lupe.goto('about:blank');
   await entrar(ana, codigo); await cartero();
   const [a] = await lupe.llega();
-  assert.deepEqual(a, { titulo: 'Ana entró a la sala', cuerpo: 'Ya están los dos: empieza cuando quieras.', sala: codigo, marca: `${DIR}aviso-v1.png`, icono: `${DIR}icono-v2-192.png` });
+  assert.deepEqual(a, { titulo: 'Ana entró a la sala', cuerpo: 'Ya están los dos: empieza cuando quieras.', sala: codigo, marca: `${DIR}aviso-v2.png`, icono: `${DIR}icono-v3-192.png` });
   for (const u of [a.marca, a.icono]) assert.equal((await ana.request.get(u)).status(), 200, u);
   await lupe.goto(`${DIR}?sala=${codigo}`); await lupe.ver('Ya están los dos'); await lupe.waitForTimeout(300); assert.deepEqual(await lupe.enBarra(), [], 'al abrir la sala se quita su aviso');
   await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano'); await lupe.ver('Mi mano');

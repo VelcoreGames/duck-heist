@@ -44,7 +44,7 @@ export function datos(j) {
     [['Se juega en', 'Plays on'], ['PC y celular', 'PC and phone']],
     j.control && [['Con control', 'Gamepad'], ['Sí', 'Yes']],
     j.sinInternet && [['Sin internet', 'Offline'], j.jugarCel ? ['En el celular', 'On your phone'] : ['Sí', 'Yes']],
-    j.app && [['App de Android', 'Android app'], [`Versión ${j.app}`, `Version ${j.app}`]],
+    j.app && (j.unaVersion ? [['Versión', 'Version'], [`${j.app} en PC y Android`, `${j.app} on PC and Android`]] : [['App de Android', 'Android app'], [`Versión ${j.app}`, `Version ${j.app}`]]),
     [['Idioma', 'Language'], j.ingles ? ['Español e inglés', 'English and Spanish'] : ['Español', 'Spanish']],
     [['Precio', 'Price'], ['Gratis', 'Free']],
   ].filter(Boolean);
@@ -167,7 +167,7 @@ export function pie(todos, { persecucion, aviso } = {}) {
 export const ORG = { '@type': 'Organization', '@id': `${CASA}/#org`, name: 'Velcore Games', url: `${CASA}/`, logo: `${CASA}/media/velcore-simbolo.webp`, description: 'Estudio de videojuegos de Velcore. Juegos que abren directo en el navegador.', email: 'contacto@velcore.com.mx', parentOrganization: { '@type': 'Organization', name: 'Velcore', url: 'https://velcore.com.mx/' } };
 export const fichaLd = j => ({
   '@type': ['VideoGame', 'WebApplication'], '@id': `${CASA}${pagina(j)}#juego`, name: j.completo, url: CASA + pagina(j), image: entera(j.imagen), description: j.descripcion[0], genre: j.generos,
-  gamePlatform: ['Navegador web en PC', 'Navegador web en celular', ...(j.app ? ['Android'] : [])], operatingSystem: 'Web', applicationCategory: 'GameApplication',
+  gamePlatform: ['Navegador web en PC', 'Navegador web en celular', ...(j.app ? ['Android'] : [])], operatingSystem: 'Web', applicationCategory: 'GameApplication', ...(j.unaVersion ? { softwareVersion: j.app } : {}),
   playMode: [j.personas[0] === 1 && 'SinglePlayer', j.personas[1] > 1 && (j.personas[0] === 1 ? 'CoOp' : 'MultiPlayer')].filter(Boolean),
   numberOfPlayers: { '@type': 'QuantitativeValue', minValue: j.personas[0], maxValue: j.personas[1] }, inLanguage: j.ingles ? ['es-MX', 'en'] : 'es-MX',
   offers: { '@type': 'Offer', price: 0, priceCurrency: 'MXN' }, ...(j.fotos?.length ? { screenshot: j.fotos.slice(0, 3).map(f => `${CASA}/media/fotos/${f[0]}.webp`) } : {}), publisher: { '@id': `${CASA}/#org` }, author: { '@id': `${CASA}/#org` },

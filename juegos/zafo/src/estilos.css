@@ -126,11 +126,11 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { padding: 0
 .f-rojo { --fondo: #fff; --letra: #1b1320; --hondo: #ffc42e; --claro: #d4264a; --oscuro: #1b1320; }
 .lazo { fill: none; stroke: var(--claro); stroke-width: 12; stroke-linejoin: round; } .lazo.atras { stroke: var(--hondo); }
 .reverso { width: 100%; height: 100%; border-radius: 20px; background: #fff; padding: 12px; container-type: inline-size; }
-.reverso div { height: 100%; border-radius: 12px; background: var(--amarillo); color: var(--tinta); display: grid; place-items: center; font: 400 46cqw/1 var(--titulo); } .reverso i, .dorso i { font-style: normal; transform: rotate(-30deg); }
+.reverso div { height: 100%; border-radius: 12px; background: var(--mesa) url(/logo-cuadro-v1.svg) center / 66% no-repeat; }
 
 /* Entrada */
-.portada { display: flex; flex-direction: column; align-items: center; gap: 10px; } .portada[data-chica] { flex-direction: row; gap: 14px; }
-.abanico-portada { flex: none; height: 300px; position: relative; width: 330px; zoom: .8; } .portada[data-chica] .abanico-portada { zoom: .25; }
+.portada { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.abanico-portada { flex: none; height: 300px; position: relative; width: 330px; margin-top: 8px; zoom: .62; }
 .abanico-portada > div { position: absolute; }
 .abanico-portada .p1 { left: -6px; top: 44px; width: 164px; transform: rotate(-13deg); }
 .abanico-portada .p3 { right: -6px; top: 44px; width: 164px; transform: rotate(13deg); }
@@ -140,6 +140,9 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; } legend { padding: 0
 .entrada { gap: 16px; }
 .entrada h1 { font-size: clamp(56px, 18vw, 70px); line-height: .9; text-align: center; } .entrada [data-chica] h1 { font-size: 46px; }
 .panel-titulo { display: block; font-size: 18px; line-height: 1.3; }
+.logo { display: block; width: min(80vw, 320px); overflow: visible; } .portada[data-chica] .logo { width: 200px; }
+.logo-4 { animation: se-zafa .9s cubic-bezier(.3, 1.5, .5, 1) .5s backwards; } @keyframes se-zafa { from { transform: rotate(-15deg) translate(-6.5px, -5px); } 45% { transform: rotate(9deg) translate(1px, 2px); } }
+.version { margin: 0; text-align: center; font-size: 14px; color: var(--suave); } .version a { display: inline-block; padding: 12px 16px; color: var(--amarillo); font-weight: 700; }
 .lema { text-align: center; color: var(--suave); text-wrap: balance; }
 .dos { display: flex; gap: 10px; } .dos label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--suave); }
 .mis-salas { display: flex; flex-direction: column; gap: 8px; }
@@ -293,7 +296,7 @@ fieldset .opciones:has(.modo) { gap: 18px; padding: 6px 8px 8px; }
 .naipe-centro { position: absolute; inset: 0; display: grid; place-items: center; } .naipe-centro > * { grid-area: 1 / 1; } .naipe-centro > svg { width: 60cqw; height: 60cqw; } .naipe-centro > b { font-size: 46cqw; color: var(--oscuro); text-shadow: 2cqw 0 var(--claro), -2cqw 0 var(--claro), 0 2cqw var(--claro), 0 -2cqw var(--claro), 1.5cqw 1.5cqw var(--claro), -1.5cqw 1.5cqw var(--claro), 1.5cqw -1.5cqw var(--claro), -1.5cqw -1.5cqw var(--claro); }
 .cuatro { display: grid; grid-template-columns: 1fr 1fr; width: 66cqw; height: 66cqw; border-radius: 50%; overflow: hidden; } .cuatro > span { display: grid; place-items: center; background: var(--fondo); } .cuatro svg { width: 20cqw; height: 20cqw; }
 .naipe-frase { width: 84cqw; padding: 3cqw 0; border-radius: 5cqw; background: #1b1320; color: #ffc42e; font: 400 17cqw/.92 var(--titulo); text-align: center; transform: rotate(-7deg); }
-.dorso .naipe-papel { background: #fff; padding: 6cqw; box-shadow: none; } .dorso .naipe-papel > span { height: 100%; display: grid; place-items: center; border-radius: 8cqw; background: var(--amarillo); color: var(--tinta); font: 400 42cqw/1 var(--titulo); }
+.dorso .naipe-papel { background: #fff; padding: 6cqw; box-shadow: none; } .dorso .naipe-papel > span { height: 100%; display: block; border-radius: 8cqw; background: var(--mesa) url(/logo-cuadro-v1.svg) center / 74% no-repeat; }
 .ultima { flex: 1; display: flex; flex-direction: column; gap: 10px; }
 .tira { flex: none; display: flex; gap: 4px; overflow-x: auto; margin: 0 -20px; padding: 4px 16px 2px; scrollbar-width: none; } .tira li { flex: 1 0 60px; min-width: 0; max-width: 96px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px 5px; border-radius: 14px; font-size: 13px; font-weight: 700; } .tira li { transition: background .2s, color .2s; } .tira [data-turno] { background: #fff; color: var(--tinta); animation: brinco .4s; }
 .tira-cara { position: relative; } .tira-n { position: absolute; right: -11px; bottom: -4px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 6px; display: grid; place-items: center; background: var(--tinta); color: #fff; font-size: 13px; font-weight: 800; box-shadow: 0 0 0 2px #fff; } .tira-n[data-una] { background: var(--rojo); animation: pulso 1s ease-in-out infinite; } .tira-nombre { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -498,7 +501,7 @@ dialog { color: #fff; border: 0; padding: 0; } dialog::backdrop { background: #1
   .baraja .pano .cartas:not(.poker-mesa) > span, .poker-mia .cartas > span { flex-basis: calc(var(--an, 60px) * .76); width: calc(var(--an, 60px) * .76); } .tira .cara { width: 30px; height: 30px; font-size: 16px; }
   .caballos-escoge { grid-template-columns: repeat(4, 1fr); gap: 6px; } .caballos-escoge button { min-height: 92px; font-size: 15px; border-radius: 16px; } .caballos-escoge .caballo { width: 52px; } .apuesta { gap: 8px; } .apuesta-va { min-height: 44px; } .apuesta-n { font-size: 36px; } .carril { height: 48px; } .carril-anda .caballo { width: min(40px, 100%); } .pista-arriba { min-height: 84px; gap: 10px; } .pista-carta { width: 54px; } .mentirosa-pano { min-height: 120px; } .montonazo { width: 56px; } .rey-carta { width: 120px; } .rey-mesa[data-abierta] .rey-carta { width: 88px; } .loteria-sale { width: 64px; } .baraja .loteria-lado h1 { font-size: 21px; } .loteria-espera { font-size: 46px; } .tabla { gap: 4px; padding: 4px; } .tabla > * { aspect-ratio: 1 / .78; padding: 2px; } .tabla b { font-size: 10px; }
   .manita { --col: 6; } .manita[data-n='muchas'] { --col: 7; }
-  .abanico-portada { zoom: .62; }
+  .abanico-portada { zoom: .5; } .portada:not([data-chica]) .logo { width: min(66vw, 260px); }
   .mesa { overflow: clip; padding-top: calc(12px + env(safe-area-inset-top)); padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
   .abanico { height: 100px; } .abanico button { bottom: -54px; }
   .centro-carta { min-height: 250px; }

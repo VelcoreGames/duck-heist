@@ -1,6 +1,6 @@
 import { ACCIONES, FIGURAS } from '../dibujos';
 import { PALOS, daDe, nombreNaipe, paloDe, valorDe } from '../naipes';
-import { T, U } from '../textos';
+import { U } from '../textos';
 import { Trazos } from './Carta';
 
 /** La figura de un color. Los colores salen de la familia que la rodea. */
@@ -25,4 +25,4 @@ export function Naipe({ n }: { n: number }) {
 }
 
 /** El montón de donde se toma. */
-export const Dorso = () => <span className="naipe dorso" aria-hidden="true"><span className="naipe-papel"><span><i>{T.nombre}</i></span></span></span>;
+export const Dorso = () => <span className="naipe dorso" aria-hidden="true"><span className="naipe-papel"><span /></span></span>;

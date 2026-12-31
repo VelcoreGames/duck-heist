@@ -5,14 +5,15 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 const ruta = (r: string) => fileURLToPath(new URL(r, import.meta.url));
+// Una sola versión para todo: el juego en la computadora y el celular, y la app de Android (ver herramientas/version.mjs).
+const APP = JSON.parse(readFileSync(ruta('app.json'), 'utf8')) as { nombre: string; archivo: string };
 
 // Escribe version.json para que quien tenga el juego abierto, o la app instalada, sepa que hay algo nuevo.
 const version = (): Plugin => ({
   name: 'mdu-version', apply: 'build', enforce: 'post',
   generateBundle(_, bundle) {
     const web = Object.values(bundle).filter(f => (f.type === 'chunk' ? f.isEntry : f.fileName.endsWith('.css'))).map(f => basename(f.fileName)).sort().join(' ');
-    const app = JSON.parse(readFileSync(ruta('app.json'), 'utf8')) as { archivo: string };
-    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ web, app: existsSync(ruta(`publico/descargas/${app.archivo}`)) ? app : null }) });
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: APP.nombre, web, app: existsSync(ruta(`publico/descargas/${APP.archivo}`)) ? APP : null }) });
   },
 });
 
@@ -38,6 +39,7 @@ export default defineConfig({
   root: ruta('.'),
   base: '/zafo/',
   publicDir: 'publico',
+  define: { __VERSION_ZAFO__: JSON.stringify(APP.nombre) },
   plugins: [react(), version(), direccionDeAntes()],
   build: {
     outDir: ruta('../../dist/zafo'),
