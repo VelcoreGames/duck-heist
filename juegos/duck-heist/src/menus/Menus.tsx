@@ -34,6 +34,8 @@ import './pantallas.css';
 import Amigos from './pantallas/Amigos';
 import QuitarAmigo from './pantallas/QuitarAmigo';
 import '../amigos/amigos.css';
+import CaraACara from '../marcas/CaraACara';
+import '../marcas/marcas.css';
 
 const PANTALLAS: Record<Pantalla, ComponentType> = { guarida: Guarida, plan: Plan, guardado: Guardado, diario: Diario,
   mejoras: Mejoras, armario: Armario, banda: Banda, sebusca: SeBusca, amigos: Amigos, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
@@ -79,7 +81,7 @@ export default function Menus({ e, a, mando, movil = false, medida, propia }: Pr
   }, [medida]);
 
   const p = pantallaDe(e), confirmando = e.state === GameState.CONFIRM, reset = p === 'ajustes' && e.controlResetConfirm;
-  const sobre = !a.vista.encima ? null : propia ? propia.encima : a.vista.encima.startsWith('quitar:') ? <QuitarAmigo u={a.vista.encima.slice(7)} /> : null;
+  const sobre = !a.vista.encima ? null : propia ? propia.encima : a.vista.encima.startsWith('quitar:') ? <QuitarAmigo u={a.vista.encima.slice(7)} /> : a.vista.encima.startsWith('cara:') ? <CaraACara u={a.vista.encima.slice(5)} /> : null;
   const clave = propia ? propia.id + (sobre ? ':encima' : '') : sobre ? `${p}:encima` : p && (confirmando ? 'confirmar' : reset ? 'reset' : p === 'recompensa' && e.endless.marketOpen ? 'mercado' : p);
   mando.raiz = () => raiz.current;
   useLayoutEffect(() => { mando.abrir(clave); }, [clave, mando]);

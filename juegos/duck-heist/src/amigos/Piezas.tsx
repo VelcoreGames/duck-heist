@@ -4,15 +4,16 @@ import type { ReactNode } from 'react';
 import { useMenus } from '../menus/contexto';
 import { Pollito } from '../menus/dibujos';
 import { Boton } from '../menus/piezas';
+import { Pasaste } from '../marcas/Piezas';
 import { andaEn, mismo, useAmigos, type Amigo, type Lista } from './amigos';
 
 export const INVITE = { mandada: 'Invitación mandada', viene: 'Ya viene', no: 'Ahora no puede' } as const;
 
-/** Un renglón: su pollito, su nombre, una línea de estado y lo que puedes hacer. */
-export function Renglon({ aspecto, nombre, texto, lejos, tono, children }: { aspecto: string; nombre: string; texto: string; lejos?: boolean; tono?: 'invita' | 'pide'; children: ReactNode }) {
+/** Un renglón: su pollito, su nombre, una línea de estado y lo que puedes hacer. Con `abre`, tocar su nombre enseña sus marcas. */
+export function Renglon({ aspecto, nombre, texto, lejos, tono, abre, children }: { aspecto: string; nombre: string; texto: string; lejos?: boolean; tono?: 'invita' | 'pide'; abre?(): void; children: ReactNode }) {
   const { amplio } = useMenus();
   return <li className="mn-fila am-fila" data-lejos={lejos || undefined} data-tono={tono}>
-    <Pollito aspecto={aspecto} ancho={amplio ? 88 : 58} /><span><b>{nombre}</b><small>{texto}</small></span><div>{children}</div></li>;
+    <Pollito aspecto={aspecto} ancho={amplio ? 88 : 58} /><span>{abre ? <Boton id={'cara-' + nombre} tipo="limpio" className="am-nombre" aria-label={`${nombre}, ${texto.toLowerCase()}. Ver sus marcas`} onClick={abre}><b>{nombre}</b><small>{texto}</small></Boton> : <><b>{nombre}</b><small>{texto}</small></>}</span><div>{children}</div></li>;
 }
 
 /** Quien te invitó, encima de la guarida. */
@@ -59,8 +60,8 @@ export function AgregarA({ gente }: { gente: string[] }) {
     : <Boton key={u} id={'agregar-' + u} aria-label={`${queHace(l, u)} a ${u} como amigo`} onClick={() => void a.agregar(u)}>{queHace(l, u)} a {u}</Boton>)}</div>;
 }
 
-/** A media partida: dice quién te invitó y se quita solo. La tarjeta te espera en la guarida. */
+/** A media partida: dice quién te invitó, o a quién acabas de pasar en Sin fin, y se quita solo. La tarjeta te espera en la guarida. */
 export function Letrero() {
-  const { letrero } = useAmigos(); if (!letrero) return null;
+  const { letrero } = useAmigos(); if (!letrero) return <Pasaste />;
   return <div className="am-letrero" data-pieza="invitacion" role="status"><b>{letrero}</b><span>te invita a su sala. Te espera en la guarida.</span></div>;
 }

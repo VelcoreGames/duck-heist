@@ -52,6 +52,8 @@ export const libre = (e: GameEngine, id: Quien) => id === 'pollito' || e.banda.l
 /** Con quién se va a entrar: en el diario, con quien toque hoy; en lo demás, con quien escogiste. */
 export const quienVa = (e: GameEngine): Quien => e.pendingMode === 'daily' ? delDia(e.daily.key) : escogido(e);
 export const escogido = (e: GameEngine): Quien => libre(e, e.banda.escogido) ? e.banda.escogido : 'pollito';
+/** Cómo te ven tus amigos: quien escogiste o, si es el pollito, con la ropa que trae. */
+export const miAspecto = (e: GameEngine): string => { const q = escogido(e); return q === 'pollito' ? e.equippedSkin : q; };
 
 /** Cómo se dibuja quien está jugando. Los disfraces son del pollito. */
 export function aspectoDe(e: GameEngine): string {

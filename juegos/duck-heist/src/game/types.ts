@@ -444,6 +444,8 @@ export interface DailyChallengeRuntime {
 }
 export interface DailyChallengeResult {
   score:number;medal:DailyMedal;reward:number;newBest:boolean;outcome:'victory'|'death'|'abandoned';
+  /** Tu mejor marca de ese día hasta antes de este intento; null si era el primero. */
+  before:number|null;
 }
 
 export interface SwapRequest {

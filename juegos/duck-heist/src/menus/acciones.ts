@@ -23,6 +23,9 @@ import { abierto, cartel, escogeNivel, nivelVa, ponEstela, tieneEstela, TOPE, ya
 import { equivale, type Lugar } from '../tren/tren';
 import { pantallaDe } from './estado';
 import { nombre, tecla } from './nombres';
+import { DIFICULTAD_DE } from './textos';
+import type { DifficultyMode } from '../game/types';
+import type { Duelo } from '../marcas/tabla';
 
 export type Estacion = 'atraco' | 'sinfin' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'amigos' | 'coleccion' | 'carrera' | 'ajustes' | 'como';
 export type Ajuste = 'muted' | 'master' | 'music' | 'sfx' | 'shake' | 'damageNumbers' | 'fullscreen' | 'brightness' | 'reduceMotion' | 'highContrast' | 'accessPreset';
@@ -47,7 +50,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
   let regreso: GameState = GameState.MENU;
   let avisoTimer = 0;
   const aviso = { texto: '', clave: 0, tono: 'bien' as 'bien' | 'no' };
-  /** Lo que no vive en el motor: la pestaña abierta, el compañero y el cartel que estás viendo. `encima` es la ventana abierta sobre Con amigos o la sala de espera: `lista`, o `quitar:` y a quién. */
+  /** Lo que no vive en el motor: la pestaña abierta, el compañero y el cartel que estás viendo. `encima` es lo que está abierto sobre Con amigos, el Diario o la sala de espera: `lista`, o `quitar:` o `cara:` y a quién. */
   const vista = { encima: '', ajustes: 'sonido' as VistaAjustes, como: 'receta' as 'controles' | 'receta', banda: 'pollito' as Quien, nivel: 1 };
 
   /** La versión que ya salió, mientras se pregunta por ella. */
@@ -70,8 +73,12 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     avisoTimer = texto ? window.setTimeout(() => { aviso.texto = ''; op.refrescar(); }, ms) : 0;
     op.refrescar();
   };
+  /** Vas por la marca de alguien: el plan sale ya puesto como la suya. Si hay un atraco guardado, espera a que empieces otro. */
+  let puesto: { dif: DifficultyMode; lugar?: Lugar; nivel: number } | null = null;
   const aDificultad = () => {
-    e.difficultyIndex = Math.max(0, DIFFICULTY_MODES.indexOf(e.difficulty));
+    const p = puesto; puesto = null;
+    e.difficultyIndex = Math.max(0, DIFFICULTY_MODES.indexOf(p?.dif ?? e.difficulty));
+    if (p?.lugar) e.lugar = p.lugar; if (p && e.pendingMode === 'heist') escogeNivel(e, p.nivel);
     irA(GameState.DIFFICULTY);
   };
   const aGuarida = () => { e.menuIndex = 0; e.pendingMode = 'heist'; irA(GameState.MENU); };
@@ -84,8 +91,8 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
   };
   const seguir = () => { playUiSelect(); irA(GameState.PLAYING); };
 
-  const abrir = (que: Estacion) => {
-    playUiSelect(); initAudio(); regreso = GameState.MENU;
+  const abrir = (que: Estacion, con: typeof puesto = null) => {
+    playUiSelect(); initAudio(); regreso = GameState.MENU; puesto = con;
     switch (que) {
       case 'atraco':
         e.pendingMode = 'heist';
@@ -180,6 +187,17 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       const c = compa(id);
       if (!libre(e, id)) { playDeny(); avisar(`${c.nombre} sigue en una celda del piso ${c.piso! + 1}. Busca su celda en un atraco.`, 2600, 'no'); return false; }
       escoge(e, id); playUiSelect(); avisar(`Listo: entra ${c.nombre}.`); if (regreso === GameState.DIFFICULTY) irA(regreso); return true;
+    },
+
+    /** Abre el modo de esa marca con su dificultad, su lugar y su nivel. Un atraco guardado se queda como está: lo dice y te deja escoger. */
+    irPorMarca(d: Duelo) {
+      if (d.id === 'diario') { abrir('diario'); return; }
+      const cerrada = d.dif === 'mad' && !e.madUnlocked, dif = cerrada ? 'hard' : d.dif, nivel = d.id === 'sebusca' ? Math.min(Math.max(1, d.nivel), abierto(e)) : 0;
+      abrir(d.id === 'sinfin' ? 'sinfin' : 'atraco', { dif: nivel ? 'normal' : dif, nivel, lugar: d.id === 'banco' || d.id === 'tren' ? d.id : undefined });
+      if (e.state === GameState.ENDLESS_RESUME) avisar(`Tienes un atraco guardado. Si empiezas otro, sale ya en ${nivel ? `el nivel ${nivel}` : DIFICULTAD_DE[dif]}.`, 4600);
+      else if (cerrada) avisar('Loco por el pan sigue cerrado. Termina un atraco para abrirlo.', 3600, 'no');
+      else if (d.id === 'sebusca' && !nivel) avisar('Se busca se abre cuando termines un atraco.', 3600, 'no');
+      else if (nivel && nivel < d.nivel) avisar(`Te toca el nivel ${nivel}. Gánalo para acercarte.`, 3600);
     },
 
     // ---- se busca

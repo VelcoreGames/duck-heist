@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { amigos, andaEn, delEnlace, mismo, useAmigos } from '../../amigos/amigos';
 import { Renglon } from '../../amigos/Piezas';
-import { miAspecto } from '../../amigos/acompana';
+import { miAspecto } from '../../banda/banda';
 import { useCuenta } from '../../cloud/cuenta';
+import { useMarcas } from '../../marcas/marcas';
 import { useMenus } from '../contexto';
 import { Pollito } from '../dibujos';
 import { Escenario, Foro } from '../escenario';
@@ -13,7 +14,7 @@ const PIDE_TODO = 'Con una cuenta puedes agregar amigos, ver quién está jugand
 
 /** Con amigos: abrir una sala o entrar con un código, y tu lista para invitar sin dictar nada. */
 export default function Amigos() {
-  const { e, a, amplio } = useMenus(), l = useAmigos(), cuenta = useCuenta(), [codigo, setCodigo] = useState(''), [quien, setQuien] = useState('');
+  const { e, a, amplio } = useMenus(), l = useAmigos(), m = useMarcas(), cuenta = useCuenta(), [codigo, setCodigo] = useState(''), [quien, setQuien] = useState('');
   useEffect(() => { amigos.fresca(); }, []);
   const hay = l.estado === 'lista' || l.estado === 'sin-senal' && l.amigos.length > 0, estan = l.amigos.filter(q => q.haciendo), yo = miAspecto(e);
   const enlace = delEnlace(), nuevo = enlace && !mismo(enlace, l.yo) && !l.amigos.some(q => mismo(q.u, enlace)) ? enlace : '';
@@ -35,15 +36,16 @@ export default function Amigos() {
       <div className="am-agregar"><label className="mn-fila mn-codigo"><small>Agregar por su usuario</small>
         <input data-id="usuario" data-enter="agregar" value={quien} placeholder="Usuario" maxLength={21} spellCheck={false} autoComplete="off" autoCapitalize="none" enterKeyHint="send" onChange={ev => setQuien(ev.target.value)} /></label>
         <Boton id="agregar" onClick={() => void manda()}>Agregar</Boton><Boton id="mi-enlace" onClick={() => void a.mandarMiEnlace(l.yo)}>{amplio ? 'Mandar mi enlace' : 'Mi enlace'}</Boton></div>
-      {nada ? <div className="am-vacia"><h2>Aquí van tus amigos</h2><p>Escribe el usuario de alguien o mándale tu enlace. Cuando te acepte, lo invitas desde aquí.</p></div>
+      {nada ? <div className="am-vacia"><h2>Aquí van tus amigos</h2><p>Escribe el usuario de alguien o mándale tu enlace. Cuando te acepte, se invitan desde aquí y cada quien ve por dónde anda y las marcas del otro.</p></div>
         : <ul className="am-lista mn-desliza" data-desliza aria-label="Tus amigos">
           {l.invitan.map(i => <Renglon key={'i' + i.u} tono="invita" aspecto={i.aspecto} nombre={i.u} texto="Te invita a su sala"><Boton id={'entrar-' + i.u} tipo="oro" onClick={() => void a.contestarInvitacion(i.u, true)}>Entrar</Boton><Boton id={'no-' + i.u} onClick={() => void a.contestarInvitacion(i.u, false)}>Ahora no</Boton></Renglon>)}
           {nuevo && <Renglon tono="pide" aspecto="robber" nombre={nuevo} texto="Abriste su enlace"><Boton id="agregar-enlace" tipo="oro" onClick={() => void a.agregar(nuevo)}>Agregar</Boton><Boton id="no-enlace" onClick={() => a.noAgregar()}>Ahora no</Boton></Renglon>}
           {l.piden.map(q => <Renglon key={'p' + q.u} tono="pide" aspecto={q.aspecto} nombre={q.u} texto="Quiere agregarte"><Boton id={'si-' + q.u} tipo="oro" aria-label={`Aceptar a ${q.u}`} onClick={() => void a.contestar(q.u, true)}>Aceptar</Boton><Boton id={'nop-' + q.u} aria-label={`No aceptar a ${q.u}`} onClick={() => void a.contestar(q.u, false)}>No</Boton></Renglon>)}
-          {l.amigos.filter(q => !l.invitan.some(i => i.u === q.u)).map(q => <Renglon key={q.u} aspecto={q.aspecto} nombre={q.u} texto={l.estado === 'lista' ? andaEn(q.haciendo) : 'Sin conexión'} lejos={!q.haciendo}>
+          {l.amigos.filter(q => !l.invitan.some(i => i.u === q.u)).map(q => <Renglon key={q.u} aspecto={q.aspecto} nombre={q.u} texto={l.estado === 'lista' ? andaEn(q.haciendo) : 'Sin conexión'} lejos={!q.haciendo} abre={m.gente.some(x => x.u === q.u) ? () => a.ver('cara:' + q.u) : undefined}>
             {q.haciendo && <Boton id={'invitar-' + q.u} tipo="oro" aria-label={`Abrir una sala e invitar a ${q.u}`} onClick={() => a.abrirSala(q.u)}>Invitar</Boton>}
             <Boton id={'quitar-' + q.u} aria-label={`Quitar a ${q.u}`} onClick={() => a.ver('quitar:' + q.u)}>Quitar</Boton></Renglon>)}
           {l.pedi.map(u => <Renglon key={'e' + u} lejos aspecto="robber" nombre={u} texto="Todavía no te contesta"><Boton id={'retirar-' + u} aria-label={`Retirar la solicitud a ${u}`} onClick={() => void a.quitarAmigo(u)}>Retirar</Boton></Renglon>)}
+          {l.amigos.length > 0 && <li className="am-privado">Tus amigos ven dónde andas y tus marcas.</li>}
         </ul>}
     </> : <div className="am-vacia">{l.estado === 'cargando' ? <h2>Buscando a tus amigos</h2>
       : l.estado === 'sin-cuenta' ? <><h2>{nuevo ? `${nuevo} te quiere en su lista` : 'Agrega a tus amigos'}</h2><p>{PIDE_TODO}</p>{cuenta && <div><Boton id="crear" tipo="oro" onClick={() => cuenta.crearCuenta()}>Crear cuenta</Boton><Boton id="tengo" onClick={() => cuenta.entrar()}>Ya tengo cuenta</Boton></div>}<p>Sin cuenta también pueden jugar: abre una sala y manda el enlace.</p></>

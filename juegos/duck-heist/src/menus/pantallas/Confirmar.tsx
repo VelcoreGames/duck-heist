@@ -16,7 +16,7 @@ export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: strin
   switch (e.confirmKind) {
     case 'restart': return {
       titulo: '¿Empezar de nuevo?', borra: true, aceptar: 'Empezar de nuevo', cancelar: 'Seguir jugando',
-      parrafos: [e.gameMode === 'daily' ? 'Este intento se cierra con los puntos que llevas y empiezas otro.' : 'Pierdes las armas, los objetos y las migajas que llevas.', quedan],
+      parrafos: [e.gameMode === 'daily' ? 'Esta partida se cierra con los puntos que llevas y empiezas otra.' : 'Pierdes las armas, los objetos y las migajas que llevas.', quedan],
     };
     case 'new_heist': return {
       titulo: '¿Empezar otro atraco?', borra: true, aceptar: 'Borrar y empezar otro', cancelar: 'Dejarlo guardado',
@@ -37,7 +37,7 @@ export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: strin
       };
       return {
         titulo: '¿Abandonar el atraco?', borra: true, aceptar: 'Abandonar el atraco', cancelar: 'Seguir jugando',
-        parrafos: [e.gameMode === 'daily' ? 'Este intento cuenta con los puntos que llevas.' : 'Pierdes las armas, los objetos y las migajas que llevas.', quedan],
+        parrafos: [e.gameMode === 'daily' ? 'Esta partida cuenta con los puntos que llevas.' : 'Pierdes las armas, los objetos y las migajas que llevas.', quedan],
       };
   }
 }

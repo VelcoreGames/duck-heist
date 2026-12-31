@@ -4,6 +4,8 @@ import { Tarjeta } from '../../amigos/Piezas';
 import { BANDA, compa, escogido, libre } from '../../banda/banda';
 import { dailyKey } from '../../game/dailyChallenge';
 import { useCuenta } from '../../cloud/cuenta';
+import { marcas, useMarcas } from '../../marcas/marcas';
+import { enInicio, tabla } from '../../marcas/tabla';
 import { useMenus } from '../contexto';
 import { Arte, Escena, Icono, Pollito } from '../dibujos';
 import { Signo } from '../iconos';
@@ -25,7 +27,8 @@ const dichoDonde = (piso: number) => { const d = donde(piso); return `Vas en el 
 export default function Guarida() {
   const { e, a, amplio } = useMenus(), cuenta = useCuenta(), ex = amplio ? 4 : 2;
   const l = useAmigos(), estan = l.amigos.filter(q => q.haciendo).length, contesta = l.piden.length + l.invitan.length > 0 || !!delEnlace();
-  useEffect(() => { amigos.fresca(); }, []);
+  const m = useMarcas(), pasaron = marcas.pasaron(e), entreAmigos = enInicio(tabla(e, m), pasaron, amplio);
+  useEffect(() => { amigos.fresca(); marcas.fresca(); }, []);
   const guardado = e.heistCheckpointFloor > 0, dif = e.heistCheckpointDifficulty, va = compa(escogido(e));
   const hoy = e.dailyProfile.current, jugadoHoy = hoy.key === dailyKey() && hoy.attempts > 0;
   const mejor = Math.max(0, ...Object.values(e.endlessRecords).map(r => r?.round ?? 0));
@@ -55,9 +58,9 @@ export default function Guarida() {
         <small>{guardado ? `${e.heistCheckpointFuga ? donde(e.heistCheckpointFloor - 1).tren ? 'Vas en la salida del tren' : 'Vas en la fuga' : dichoDonde(e.heistCheckpointFloor - 1)}${dif ? ` · ${dureza(dif, e.heistCheckpointNivel)}` : ''}` : nivelVa(e) ? nombreNivel(nivelVa(e)) : 'El banco o el tren del pan'}</small>
         <Tecla t="Enter" control="A" />
       </Boton>
-      <Boton id="diario" tipo="limpio" className="mn-modo es-diario" onClick={() => a.abrir('diario')} aria-label={`Desafío diario${jugadoHoy ? '' : ', no lo has jugado hoy'}`}>
+      <Boton id="diario" tipo="limpio" className="mn-modo es-diario" onClick={() => a.abrir('diario')} aria-label={`Desafío diario${jugadoHoy ? '' : ', no lo has jugado hoy'}${entreAmigos ? `. ${enInicio(tabla(e, m), pasaron, true)}` : ''}`}>
         <span className="mn-modo-icono"><Signo de="diario" ancho={amplio ? 40 : 28} color="#ff7d74" hueco="#2b1939" /></span>
-        <b>{amplio ? 'Desafío diario' : 'Diario'}</b><small>{jugadoHoy ? hoy.bestMedal === 'NONE' ? `${numero(hoy.bestScore)} puntos hoy` : `${MEDALLA[hoy.bestMedal]} hoy` : 'Hoy sin jugar'}</small>{!jugadoHoy && <i className="mn-punto-rojo" />}
+        <b>{amplio ? 'Desafío diario' : 'Diario'}</b><small>{entreAmigos || (jugadoHoy ? hoy.bestMedal === 'NONE' ? `${numero(hoy.bestScore)} puntos hoy` : `${MEDALLA[hoy.bestMedal]} hoy` : 'Hoy sin jugar')}</small>{(!jugadoHoy || pasaron.length > 0) && <i className="mn-punto-rojo" />}
       </Boton>
       <Boton id="sinfin" tipo="limpio" className="mn-modo es-sinfin" onClick={() => a.abrir('sinfin')}>
         <span className="mn-modo-icono"><Signo de="sinfin" ancho={amplio ? 40 : 28} color="#c7a6ff" /></span>

@@ -26,7 +26,8 @@ interface Respuesta { ok: boolean; code?: string; codigo?: string; amigos?: Amig
 const VACIA: Lista = { estado: 'sin-cuenta', yo: '', amigos: [], piden: [], pedi: [], invitan: [], letrero: '' };
 const ESPERA = 12000, VIENE = 40000, DURA = 570000;
 const ASPECTOS = new Set([...SKINS, ...BANDA].map(q => q.id));
-const ropa = <T extends Persona>(q: T): T => ASPECTOS.has(q.aspecto) ? q : { ...q, aspecto: 'robber' };
+/** Quien trae un aspecto que esta versión no conoce sale con el de siempre. */
+export const ropa = <T extends Persona>(q: T): T => ASPECTOS.has(q.aspecto) ? q : { ...q, aspecto: 'robber' };
 /** Un nombre de usuario como los de las cuentas, o vacío. */
 export const limpiaUsuario = (t: unknown) => typeof t === 'string' && /^@?[A-Za-z0-9_]{3,20}$/.test(t.trim()) ? t.trim().replace('@', '') : '';
 export const mismo = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
@@ -100,8 +101,10 @@ class Amigos {
   avisa(u: string) { clearTimeout(this.quita); this.pon({ letrero: u }); this.quita = window.setTimeout(() => this.pon({ letrero: '' }), 6000); }
 }
 function llama(que: string, args: Record<string, unknown>): Promise<Respuesta | null> {
-  return Promise.race([llamaCuenta<Respuesta>('vg_amigos_' + que, args), new Promise<never>((_, no) => setTimeout(() => no(new Error('tarda')), ESPERA))]);
+  return aTiempo(llamaCuenta<Respuesta>('vg_amigos_' + que, args));
 }
+/** Lo que tarda de más cuenta como que no hay señal. */
+export const aTiempo = <T>(p: Promise<T>): Promise<T> => Promise.race([p, new Promise<never>((_, no) => setTimeout(() => no(new Error('tarda')), ESPERA))]);
 export const amigos = new Amigos();
 export const useAmigos = () => useSyncExternalStore(amigos.suscribe, () => amigos.lista);
 

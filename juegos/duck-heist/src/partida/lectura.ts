@@ -23,6 +23,8 @@ import { donde, esTren } from '../tren/tren';
 import { seAvisa as delVagon } from '../tren/sucesos';
 import { alTecho, ALCANCE_ESCALERA, avisaPuente, ESCALERA } from '../tren/techo';
 import { ALCANCE_MUEBLE, ALCANCE_OLLA, ALCANCE_TAMAL, FIESTA, MIGAJAS, quedaRebanada, REBANADAS, SALEN, sirveTamal, TAMALES, yaHubo } from '../rosca/rosca';
+import { marcas } from '../marcas/marcas';
+import { aSeguir, PRIMERO } from '../marcas/tabla';
 import { cuenta, frase, nombre } from '../menus/nombres';
 
 export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan' | 'enganche' | 'rebanada' | 'olla' | 'tamal';
@@ -52,7 +54,7 @@ export interface Foto {
   rosca: { van: number; /** Peleas que lleva la olla; -1 si la de este piso ya se abrió; nulo si la corona no es tuya. */ olla: number | null } | null;
   /** Acaba de salir el muñequito: a ti o a alguien más. */
   muneco: { tuyo: boolean; de: string; tren: boolean } | null;
-  modo: { ronda: number } | { puntos: number; medalla: DailyMedal } | null;
+  modo: { ronda: number } | { puntos: number; medalla: DailyMedal; /** A qué amigo sigues en la tabla de hoy; sin puntos, ya los pasaste a todos. */ sigo: { u: string; puntos?: number } | null } | null;
   /** En el tren: lo que está por pasar (o pasando) en el vagón. */
   suceso: ReturnType<typeof seAvisa>;
   letrero: string | null; aviso: string | null; pista: string | null; ayuda: boolean; reinicia: boolean;
@@ -191,9 +193,15 @@ export function cuentaAtras(e: GameEngine): { s: number; parte: number } {
 export const jalado = (e: GameEngine) => (e.fuga?.jala ?? 0) / JALA;
 
 /** Ganar o gastar se ve un momento aunque estés peleando. Guarda lo que llevabas en la lectura anterior. */
-export interface Rastro { migajas: number; monedas: number; verMigajas: number; verMonedas: number; ficha: GameEngine['pickupCard']; deQue: 'tomado' | 'visto' | 'cambio'; fx: number; fy: number; /** Cuadros que le faltan al consejo del mapa, que espera a que el mapa se vea. */ porMapa: number; mapa: boolean }
-export const crearRastro = (e: GameEngine): Rastro => ({ migajas: e.player.crumbs, monedas: e.totalGoldenCrumbs, verMigajas: 0, verMonedas: 0, ficha: null, deQue: 'tomado', fx: 0, fy: 0, porMapa: 0, mapa: false });
+export interface Rastro { migajas: number; monedas: number; verMigajas: number; verMonedas: number; ficha: GameEngine['pickupCard']; deQue: 'tomado' | 'visto' | 'cambio'; fx: number; fy: number; /** A qué amigo sigues en este intento del Diario. */ sigo: string; corrida: unknown; /** Cuadros que le faltan al consejo del mapa, que espera a que el mapa se vea. */ porMapa: number; mapa: boolean }
+export const crearRastro = (e: GameEngine): Rastro => ({ migajas: e.player.crumbs, monedas: e.totalGoldenCrumbs, verMigajas: 0, verMonedas: 0, ficha: null, deQue: 'tomado', fx: 0, fy: 0, sigo: '', corrida: null, porMapa: 0, mapa: false });
 const UN_MOMENTO = 110;
+/** El amigo al que sigues en el Diario, si la tabla que se conoce es la del banco que estás jugando. */
+function sigoA(e: GameEngine, r: Rastro): { u: string; puntos?: number } | null {
+  if (r.corrida !== e.run) { r.corrida = e.run; r.sigo = ''; } const m = marcas.marcas; if (m.dia !== e.daily.key) return null;
+  const jugaron = m.gente.filter(q => q.puntos !== undefined); r.sigo = aSeguir(jugaron, e.daily.score, r.sigo);
+  return !r.sigo ? null : r.sigo === PRIMERO ? { u: '' } : { u: r.sigo, puntos: jugaron.find(q => q.u === r.sigo)!.puntos };
+}
 /** El motor usa la misma ficha para lo que tomas, para lo que ves por primera vez en una sala y para el arma a la que cambias. */
 function deQueEs(e: GameEngine): Rastro['deQue'] {
   const t = e.pickupCard, p = e.player; if (!t) return 'tomado';
@@ -236,7 +244,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     fuga: e.fuga && r.piso !== undefined ? { trozos: e.fuga.trozos, ...(esTren(r.piso) ? { faltan: dichoTechos(r.gx), masa: true } : { faltan: dichoPisos(r.piso) }) } : null,
     rosca: e.run.rosca && todo && !e.fuga ? { van: e.run.rosca.van, olla: p.corona ? yaHubo(e) ? -1 : e.run.rosca.calor : null } : null,
     muneco: fiesta && !(e.touchMode && cerca) ? { tuyo: !!p.corona, de: e.juntos?.nombreDe(e.run.rosca!.corona ?? 0) ?? '', tren: esTren(e.map.floorIndex) } : null,
-    modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score) } : null,
+    modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score), sigo: sigoA(e, rastro) } : null,
     suceso: seAvisa(c), letrero: especial && !seAvisa(c) && !(e.touchMode && cerca) ? especial : null,
     aviso: e.restartHold > 0 ? null : t && deQue === 'cambio' ? `${nombre(t.name)}.` : t && !calma && deQue === 'tomado' ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,
     pista: pista === 'map' && !mapa ? null : pista, ayuda: e.tutorialRun && e.map.floorIndex === 0 && !e.touchMode && e.run.time < 60 * 45, reinicia: e.restartHold > 0,

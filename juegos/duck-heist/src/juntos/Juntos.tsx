@@ -1,6 +1,7 @@
 // Jugar con amigos. Se llega con ?juntos en la dirección, desde el inicio o con el enlace que manda quien abrió la sala.
 import { useEffect, useRef, useState } from 'react';
-import { avisos, miAspecto } from '../amigos/acompana';
+import { avisos } from '../amigos/acompana';
+import { miAspecto } from '../banda/banda';
 import { amigos, limpiaUsuario, useAmigos } from '../amigos/amigos';
 import { ListaParaInvitar } from '../amigos/Piezas';
 import AccountFrame from '../cloud/AccountFrame';

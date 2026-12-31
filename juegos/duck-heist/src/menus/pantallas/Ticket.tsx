@@ -7,6 +7,10 @@ import { selloMasa } from '../../tren/salida';
 import { TRAMOS } from '../../tren/tren';
 import { REBANADAS } from '../../rosca/rosca';
 import type { GameEngine } from '../../game/types';
+import { useMarcas, type Marcas } from '../../marcas/marcas';
+import { TablaTicket } from '../../marcas/Piezas';
+import { alTerminar, tabla } from '../../marcas/tabla';
+import { dailyKey } from '../../game/dailyChallenge';
 import { useMenus } from '../contexto';
 import { Icono, Pollito } from '../dibujos';
 import { Escenario, Foro } from '../escenario';
@@ -26,7 +30,11 @@ function titular(e: GameEngine, gano: boolean) {
   const l = e.run.lugar ? EN_TREN : ATRAPADO; return `Te atraparon ${l[Math.min(l.length, Math.max(1, e.run.floorReached)) - 1]}`;
 }
 /** Completar la rosca se dice siempre, hasta si te atraparon. */
-function nota(e: GameEngine, gano: boolean) {
+function nota(e: GameEngine, gano: boolean, m: Marcas) {
+  if (e.gameMode === 'daily' && e.dailyResult) {
+    if (e.daily.key !== dailyKey()) return 'Pasó la medianoche: estos puntos quedan en el desafío de ayer.';
+    const r = alTerminar(tabla(e, m), e.dailyResult.score, e.dailyResult.before); if (r) return r.nota;
+  }
   if (!e.run.rosca?.completa) return notaDelAtraco(e, gano);
   return gano && (e.run.nivelGanado || e.run.ropa || e.run.primerPan) ? `${notaDelAtraco(e, gano)} Y completaste la rosca: el Pato rosca ya es tuyo.` : 'Completaste la rosca. El Pato rosca te espera en el armario.';
 }
@@ -42,7 +50,7 @@ function notaDelAtraco(e: GameEngine, gano: boolean) {
 
 /** El recibo del atraco: sirve para los cuatro finales (perdido, ganado, sin fin y diario). */
 export default function Ticket() {
-  const { e, a, amplio, quieto } = useMenus(), r = e.run, s = e.stats, n = e.endless, d = e.dailyResult, gano = e.state === GameState.VICTORY || (e.state === GameState.CONFIRM && e.confirmReturnState === GameState.VICTORY);
+  const { e, a, amplio, quieto } = useMenus(), marcas = useMarcas(), r = e.run, s = e.stats, n = e.endless, d = e.dailyResult, gano = e.state === GameState.VICTORY || (e.state === GameState.CONFIRM && e.confirmReturnState === GameState.VICTORY);
   const sinFin = e.gameMode === 'endless', diario = e.gameMode === 'daily', encargos = e.paidContracts, monedas = r.goldenEarned + (d?.reward ?? 0) + encargos.reduce((t, c) => t + c.reward, 0);
   const filas: [string, ReactNode][] = sinFin ? [
     ['Puntos', numero(n.score)], ['Tu récord', `Ronda ${numero(e.endlessRecords[e.difficulty].round)}`], ['Guardias derrotados', numero(s.enemiesDefeated)], ['Jefes', numero(r.bosses)],
@@ -63,6 +71,7 @@ export default function Ticket() {
     <section className="mn-panel mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><i className="mn-ranura" aria-hidden="true" /><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) + (gano && e.fuga ? 1 : 0) + (tamales ? 1 : 0) + Math.min(2, libres.length) > 6 || undefined}>
         <header><h2>{r.lugar ? 'Tren del Pan' : 'Banco del Pan'}</h2><p>Comprobante de atraco · {diario ? 'Desafío diario' : `${sinFin ? 'Sin fin, ' : ''}${sinFin ? DIFICULTAD_DE[e.difficulty].toLowerCase() : dureza(e.difficulty, e.nivel)}`}</p></header>
         {diario && d && <div className="mn-recibo-medalla"><i style={{ background: COLOR_MEDALLA[d.medal] }} /><span><b>{MEDALLA[d.medal]}</b>{cuenta(d.score, 'punto', 'puntos')}</span><span><b>{numero(e.dailyProfile.current.bestScore)}</b>Tu mejor marca</span></div>}
+        {diario && d && <TablaTicket />}
         <dl>{filas.map(([k, v]) => <Dato key={k} nombre={k}>{v}</Dato>)}{libres.length > 0 && <Dato nombre="Liberaste a" className="es-larga">{enLista(libres)}</Dato>}</dl>
         {encargos.length > 0 && <dl className="es-encargos">{encargos.map(c => <Dato key={c.name} nombre={`Encargo: ${nombre(c.name).toLowerCase()}`}>+{numero(c.reward)}</Dato>)}</dl>}
         {d && d.reward > 0 && <dl className="es-encargos"><Dato nombre={`Premio de ${MEDALLA[e.dailyProfile.current.bestMedal].toLowerCase()}`}>+{numero(d.reward)}</Dato></dl>}
@@ -72,10 +81,10 @@ export default function Ticket() {
         <footer><i aria-hidden="true" />{!sinFin && !diario && <p>Código del atraco: <b>{r.seed}</b></p>}<p>No se aceptan devoluciones.</p></footer>
     </div></section>
     <Escenario fondo={<Foro tono={gano ? 'banda' : 'pausa'} color={gano ? '#ffc23a' : '#ff8a7a'} alto={amplio ? .62 : .56}><span className="mn-final-quien"><Pollito aspecto={aspectoDe(e)} ancho={amplio ? 220 : 104} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} style={{ marginBottom: amplio ? -18 : -9 }} />{gano && !diario && <Icono id={r.lugar ? 'la_masa_madre' : 'el_pan_dorado'} ancho={amplio ? 120 : 58} />}{ganado > 0 && <Cartel n={ganado} e={e} ancho={amplio ? 190 : 84} className="mn-cartel mn-final-cartel" />}</span></Foro>}>
-      <header className="mn-final-titulo"><h1>{titular(e, gano)}</h1><p>{nota(e, gano)}</p></header>
+      <header className="mn-final-titulo"><h1>{titular(e, gano)}</h1><p role="status">{nota(e, gano, marcas)}</p></header>
       {llevabas.length > 0 && <ul className="mn-final-llevabas" aria-label="Lo que llevabas">{ver.map((x, i) => <li key={i}><Icono id={x.id} ancho={amplio ? 52 : 32} /></li>)}{ver.length < llevabas.length && <li>+{llevabas.length - ver.length}</li>}</ul>}
       <div className="mn-final-botones">
-        <Boton id="otro" tipo="primario" principal icono={deNivel ? undefined : 'denuevo'} onClick={() => a.otroAtraco()}>{deNivel || (diario ? 'Otro intento' : 'Otro atraco')}<Tecla t="Enter" control="A" /></Boton>
+        <Boton id="otro" tipo="primario" principal icono={deNivel ? undefined : 'denuevo'} onClick={() => a.otroAtraco()}>{deNivel || (diario ? 'Jugar otra vez' : 'Otro atraco')}<Tecla t="Enter" control="A" /></Boton>
         <Boton id="guarida" className="es-grande" icono={amplio ? 'inicio' : undefined} onClick={() => a.terminar()}>Volver al inicio</Boton>
       </div>
     </Escenario>

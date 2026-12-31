@@ -1,16 +1,17 @@
-// Une a tus amigos con el juego de quien juega solo: qué les dice de ti y dónde sale lo que llega.
-import { escogido } from '../banda/banda';
+// Une a tus amigos y sus marcas con el juego de quien juega solo: qué les dice de ti y dónde sale lo que llega.
+import { miAspecto } from '../banda/banda';
 import { playQuack } from '../game/audio';
 import type { GameEngine } from '../game/types';
 import type { Acciones } from '../menus/acciones';
 import { enCasa, pantallaDe } from '../menus/estado';
+import { marcas } from '../marcas/marcas';
 import { amigos, type Oye } from './amigos';
 
 const EN = { heist: 'atraco', endless: 'sinfin', daily: 'diario' } as const;
-export const miAspecto = (e: GameEngine) => { const q = escogido(e); return q === 'pollito' ? e.equippedSkin : q; };
 
 export function acompana(e: GameEngine, a: Acciones): () => void {
-  return amigos.prende(() => { const casa = enCasa(e, a.desdePausa()); return { haciendo: casa ? 'guarida' : EN[e.gameMode], aspecto: miAspecto(e), cada: casa ? 8 : 20 }; }, avisos(a, () => pantallaDe(e)));
+  const marcasFuera = marcas.prende(e, { pantalla: () => pantallaDe(e), casa: () => enCasa(e, a.desdePausa()) }), amigosFuera = amigos.prende(() => { const casa = enCasa(e, a.desdePausa()); return { haciendo: casa ? 'guarida' : EN[e.gameMode], aspecto: miAspecto(e), cada: casa ? 8 : 20 }; }, avisos(a, () => pantallaDe(e)));
+  return () => { marcasFuera(); amigosFuera(); };
 }
 /** La invitación sale donde estés: en la guarida y en Con amigos ya hay una tarjeta, en otro menú va un aviso y a media partida un letrero. */
 export function avisos(a: Acciones, pantalla: () => string | null): Oye {

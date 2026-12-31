@@ -105,9 +105,9 @@ function previousDateKey(key:string){
 }
 export function finalizeDaily(e:GameEngine,outcome:DailyChallengeResult['outcome']):DailyChallengeResult|null {
   if(e.gameMode!=='daily')return null;
-  ensureDailyProfile(e.dailyProfile);
-  const record=e.dailyProfile.current,score=dailyScore(e,outcome),medal=medalForScore(score);
-  const newBest=score>record.bestScore;
+  // El intento es del día en que empezó, aunque ya pasó la medianoche: no se cambia de día antes de apuntarlo.
+  const record=e.dailyProfile.current.key===e.daily.key?e.dailyProfile.current:blankRecord(e.daily.key),score=dailyScore(e,outcome),medal=medalForScore(score);
+  const newBest=score>record.bestScore,before=record.attempts?record.bestScore:null;
   record.attempts++;
   record.bestFloor=Math.max(record.bestFloor,e.run.floorReached);
   if(newBest){record.bestScore=score;record.bestMedal=medal;record.bestTime=e.run.time;}
@@ -127,7 +127,7 @@ export function finalizeDaily(e:GameEngine,outcome:DailyChallengeResult['outcome
   const desired=DAILY_REWARD[record.bestMedal],reward=Math.max(0,desired-record.rewardGranted);
   if(reward){record.rewardGranted+=reward;e.totalGoldenCrumbs+=reward;}
   persistDaily(e.dailyProfile);
-  const result={score,medal,reward,newBest,outcome};
+  const result={score,medal,reward,newBest,outcome,before};
   e.daily.score=score;e.dailyResult=result;
   return result;
 }

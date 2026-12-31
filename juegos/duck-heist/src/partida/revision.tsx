@@ -17,6 +17,7 @@ import Hud, { type Reloj } from './Hud';
 import { revisaMuebles } from './revisaMuebles';
 import { revisaConsejos, revisaLetreros, revisaSaltos } from './revisaPresentaciones';
 import { revisaSala } from './revisaSala';
+import { marcas } from '../marcas/marcas';
 import { nombre } from '../menus/nombres';
 import { generateMap } from '../game/mapgen';
 import { ENGANCHE, lugarMasa } from '../tren/salida';
@@ -297,6 +298,10 @@ const ESCENAS: Escena[] = [
   { nombre: 'sin fin entre rondas, con algo que reciclar', pon: e => { sinFin(e); e.endless.roundActive = false; const c = getContentOf(e); c.items = [{ x: 250, y: 160, itemId: larga(ARMAS, WEAPONS), isWeapon: true, isActive: false }]; junta(e, 262, 160); e.player.crumbs = 9999; } },
   { nombre: 'diario', pelea: true, pon: e => { diario(e); getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },
   { nombre: 'diario con la sala limpia', pon: e => { diario(e); limpia(e); mapaEntero(e); e.player.crumbs = 9999; e.player.bankKeys = 12; } },
+  { nombre: 'diario siguiendo a alguien de nombre largo', pelea: true, pon: e => { diario(e); lleva(e, 17420); getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.player.maxHp = e.player.hp = 20; e.player.shield = 2; e.alert = 60; } },
+  { nombre: 'diario en primer lugar con la sala limpia', pon: e => { diario(e); lleva(e, 9000); limpia(e); mapaEntero(e); e.player.crumbs = 9999; e.player.bankKeys = 12; } },
+  { nombre: 'sin fin al pasar a alguien', pelea: true, pon: e => { sinFin(e); marcas.finge({ pasaste: { quienes: ['Mariana'], dice: 'Su récord en Difícil es la ronda 106.' } }); getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },
+  { nombre: 'sin fin al pasar a dos de nombre largo', pelea: true, pon: e => { sinFin(e); marcas.finge({ pasaste: { quienes: [1, 2].map(i => 'Dani_dani_dani_dani' + i), dice: 'Ya vas en la ronda 107.' } }); getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO, 180)]; e.player.maxHp = e.player.hp = 20; } },
   { nombre: 'evento con tiempo', pelea: true, pon: e => { currentRoomOf(e).type = RoomType.EVENT; Object.assign(getContentOf(e), { dangerEventActive: true, dangerEventTimer: 754, dangerEventTotal: 1200, enemies: [enemigo(e, 300, 150)] }); } },
   { nombre: 'cofre', pon: e => { limpia(e); getContentOf(e).chest = { x: 100, y: 100, opened: false }; junta(e, 118, 108); } },
   ...(['N', 'S', 'E', 'W'] as const).flatMap((d): Escena[] => [
@@ -355,10 +360,12 @@ function enFuga(e: GameEngine, tiempo: number, trozos: number) { e.map.floorInde
 function enCelda(e: GameEngine, quien: Quien, abierta: number) { limpia(e); const r = currentRoomOf(e), v = DIR_VECTORS[r.doors[0]]; r.preso = quien; const j = getContentOf(e).jaula = { ...sitioJaula(r), quien, abierta }; junta(e, j.x + v.x * 40, j.y - 22 + v.y * 42); }
 function esElla(e: GameEngine, tupper: string[]) { e.player.quien = 'tupper'; e.player.maxHp = e.player.hp = 7; e.player.tupper = tupper; }
 function diario(e: GameEngine) { e.gameMode = 'daily'; Object.assign(e.daily, { score: 15980 }); }
+/** La tabla de hoy tiene a un amigo con esos puntos. */
+function lleva(e: GameEngine, puntos: number) { marcas.finge({ estado: 'lista', dia: e.daily.key, gente: [{ u: 'Dani_dani_dani_dani1', aspecto: 'king', puntos, piso: 6 }] }); }
 function sinFin(e: GameEngine) { e.gameMode = 'endless'; Object.assign(e.endless, { round: 107, pressure: 78, roundActive: true, threatRank: 'VETERANO', milestone: null }); currentRoomOf(e).cleared = false; e.alert = 60; }
 
 function prepara(e: GameEngine, cam: Camara, esc: Escena, w: number, h: number, movil: boolean) {
-  e.touchMode = movil; if (movil) e.lastInput = 'gamepad'; if (esc.pelea) currentRoomOf(e).cleared = false;
+  e.touchMode = movil; if (movil) e.lastInput = 'gamepad'; if (esc.pelea) currentRoomOf(e).cleared = false; marcas.finge(null);
   esc.pon(e); medir(cam, w, h, movil); asienta(cam, e);
 }
 /** Deja a la vista una escena de la revisión, con su sala dibujada. Sirve para tomar capturas. */
@@ -408,7 +415,7 @@ async function pantalla(inf: Informe) {
         anota('palabras', [grito, vieja].filter(Boolean).map(x => `dice ${x}`)); anota('contraste', pocoContraste(hud));
       } catch (error) { inf.failures.push(`${donde}: ${String(error)}`); }
     }
-    raiz.unmount(); caja.remove();
+    raiz.unmount(); caja.remove(); marcas.finge(null);
   }
 }
 
