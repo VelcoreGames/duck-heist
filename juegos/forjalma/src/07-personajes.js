@@ -97,6 +97,6 @@ function bigPerson(look, view = 'front', size = 64) {
   } else {
     cap(back ? v => 4 : v => Math.abs(v) > 8.6 ? 4 : 21.5 - Math.abs(v) * .25, (y, x) => { const z = -y * .6 + x * .8; return z > .4 ? T3[0] : z > -.2 ? T3[1] : T3[2]; }, 13.4, 14); R.poly([[29, -3], [35, 1], [29, 4]], T3[1]);
   }
-  R.outline(ln); c = R.canvas(); _bp.set(key, c); return c;
+  R.tosco(ln); c = R.canvas(); _bp.set(key, c); return c;
 }
-const shadow = (cx, x, y, rx, ry = rx * .38, a = .28) => { cx.fillStyle = `rgba(16,24,40,${a})`; for (let j = -Math.ceil(ry); j <= ry; j++) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / ry) * (j / ry)))); if (w > 0) cx.fillRect(Math.round(x - w), Math.round(y + j), w * 2, 1); } };
+const shadow = (cx, x, y, rx, ry = rx * .38, a = .28) => { cx.fillStyle = `rgba(16,24,40,${a})`; const n = rx > 8 ? 2 : 1; for (let j = -Math.ceil(ry / n) * n; j <= ry; j += n) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / ry) * (j / ry))) / 2) * 2; if (w > 0) cx.fillRect(Math.round(x) - w, Math.round(y + j), w * 2, n); } };

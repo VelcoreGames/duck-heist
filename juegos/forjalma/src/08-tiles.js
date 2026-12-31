@@ -48,15 +48,15 @@ const Tiles = {
       const D = (i, j) => !same(g, at(i, j)), L = D(-1, 0), Rr = D(1, 0), U = D(0, -1), B = D(0, 1), ul = D(-1, -1), ur = D(1, -1), dl = D(-1, 1), dr = D(1, 1);
       const C = g === 'p' ? PATHC[map.biome] || PATHC.pradera : g === 'w' ? ['#a8e4fc', '#58a8f0', '#3c84dc', '#2c5cb0'] : g === 'l' ? ['#ffe070', '#f88828', '#e05020', '#9c2820'] : ['#ffffff', '#c4ecfc', '#98d0f0', '#68a4d4'];
       const liq = g === 'w' || g === 'l', bank = liq ? [P.rock[1], P.rock[2], P.rock[3]] : null;
-      for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) {
-        let d = 99; const wob = Math.floor(hash2((X + i) >> 1, (Y + j) >> 1, 4) * 2);
-        if (L) d = Math.min(d, i); if (Rr) d = Math.min(d, 15 - i); if (U) d = Math.min(d, liq ? j - 2 : j); if (B) d = Math.min(d, 15 - j);
-        if (!L && !U && ul) d = Math.min(d, Math.max(i, liq ? j - 2 : j)); if (!Rr && !U && ur) d = Math.min(d, Math.max(15 - i, liq ? j - 2 : j)); if (!L && !B && dl) d = Math.min(d, Math.max(i, 15 - j)); if (!Rr && !B && dr) d = Math.min(d, Math.max(15 - i, 15 - j));
-        const rc = (a, b, ci, cj) => { if (a && b) { const dx = ci ? 15 - i : i, dy = cj ? 15 - j : j; if (dx < 7 && dy < 7) d = Math.min(d, 7 - Math.hypot(7 - dx, 7 - dy)); } }; rc(L, U, 0, 0); rc(Rr, U, 1, 0); rc(L, B, 0, 1); rc(Rr, B, 1, 1);
+      for (let j0 = 0; j0 < 16; j0++) for (let i0 = 0; i0 < 16; i0++) {
+        const i = i0 & 14, j = j0 & 14; let d = 99; const wob = Math.floor(hash2((X + i) >> 1, (Y + j) >> 1, 4) * 2);
+        if (L) d = Math.min(d, i); if (Rr) d = Math.min(d, 14 - i); if (U) d = Math.min(d, liq ? j - 2 : j); if (B) d = Math.min(d, 14 - j);
+        if (!L && !U && ul) d = Math.min(d, Math.max(i, liq ? j - 2 : j)); if (!Rr && !U && ur) d = Math.min(d, Math.max(14 - i, liq ? j - 2 : j)); if (!L && !B && dl) d = Math.min(d, Math.max(i, 14 - j)); if (!Rr && !B && dr) d = Math.min(d, Math.max(14 - i, 14 - j));
+        const rc = (a, b, ci, cj) => { if (a && b) { const dx = ci ? 14 - i : i, dy = cj ? 14 - j : j; if (dx + dy < 6) d = Math.min(d, dx + dy - 3); } }; rc(L, U, 0, 0); rc(Rr, U, 1, 0); rc(L, B, 0, 1); rc(Rr, B, 1, 1);
         const lim = liq ? 1 : 1 + wob; if (d < lim) continue; let col;
         if (d < lim + 1) col = liq ? bank[0] : C[3]; else if (liq && d < lim + 2) col = bank[1]; else if (liq && U && j < 7 && d < lim + 4) col = bank[2]; else if (liq && d < lim + 3) col = C[0];
-        else { const h = hash2(X + i, Y + j, 7); if (g === 'p') col = d < lim + 2.2 ? C[2] : h > .985 ? C[2] : h < .02 ? C[0] : C[1]; else if (g === 'x') col = ((X + i + Y + j) % 23 < 2) ? C[0] : ((X + i + Y + j) % 37 < 1) ? C[2] : C[1]; else col = d < lim + 5 ? C[1] : C[2]; }
-        px(c, X + i, Y + j, 1, 1, col);
+        else { const h = hash2(X + i0, Y + j0, 7); if (g === 'p') col = d < lim + 2.2 ? C[2] : h > .985 ? C[2] : h < .02 ? C[0] : C[1]; else if (g === 'x') col = ((X + i + Y + j) % 23 < 2) ? C[0] : ((X + i + Y + j) % 37 < 1) ? C[2] : C[1]; else col = d < lim + 5 ? C[1] : C[2]; }
+        px(c, X + i0, Y + j0, 1, 1, col);
       }
     }
     for (let y = 0; y < map.h; y++) for (let x = 0; x < map.w; x++) if (map.o[y][x] === '#') this.cliff(c, map, x, y);
@@ -99,10 +99,10 @@ const Tiles = {
       } else {
         const big = biome === 'bosque' ? 1.1 : 1; R.strip(-1, 12, 0, 3, 3, (u, d) => d < -.8 ? '#b88450' : d < 1.2 ? '#8c5c38' : '#5c3828'); R.poly([[-1, -5], [4, -2], [4, 2], [-1, 5]], '#7c5034');
         const leaf = (x, y, u, d) => { const z = x * .55 - y * .8, n = hash2(Math.floor(u / 2), Math.floor(d / 2), v + 3) * .5 - .25; const q = z + n; return q > .55 ? T[0] : q > .02 ? T[1] : q > -.5 ? T[2] : T[3]; };
-        if (biome === 'bastion') { R.disc(15, 0, 7, 7.5, leaf); R.disc(27, 0, 6, 6, leaf); R.disc(36, 0, 3.6, 3.6, leaf); }
-        else { R.disc(16, -6, 7.5 * big, 8 * big, leaf); R.disc(16, 7, 7.5 * big, 7.6 * big, leaf); R.disc(23, 0, 11 * big, 11.6 * big, leaf); if (v % 3 === 0 && biome === 'pradera') for (const [u, d] of [[22, -6], [17, 6], [28, 3], [14, -8]]) { R.disc(u, d, 1.3, 1.3, '#f05848'); } }
+        if (biome === 'bastion') { R.octo(15, 0, 7, 7.5, leaf); R.octo(27, 0, 6, 6, leaf); R.octo(36, 0, 3.6, 3.6, leaf); }
+        else { R.octo(15, -7, 6.5 * big, 7.4 * big, leaf); R.octo(15, 7, 6.5 * big, 7.4 * big, leaf); R.octo(20, 0, 7 * big, 12 * big, leaf); R.octo(28, 0, 7 * big, 8.4 * big, leaf); if (v % 3 === 0 && biome === 'pradera') for (const [u, d] of [[22, -6], [17, 6], [28, 3], [14, -8]]) { R.disc(u, d, 1.3, 1.3, '#f05848'); } }
       }
-      R.outline(mix(T[3], '#101828', .45)); c.drawImage(R.canvas(), 0, 0);
+      if (biome === 'ruinas') R.outline(mix(T[3], '#101828', .45)); else R.tosco(mix(T[3], '#101828', .45)); c.drawImage(R.canvas(), 0, 0);
     });
   },
   obj(ch, biome, f = 0) {
@@ -112,8 +112,8 @@ const Tiles = {
       if (ch === 'F') { px(c, 0, 21, 16, 3, o); px(c, 0, 27, 16, 3, o); px(c, 0, 22, 16, 1, '#f0d8b0'); px(c, 0, 28, 16, 1, '#f0d8b0'); for (const x of [2, 10]) { px(c, x, 18, 4, 14, o); px(c, x + 1, 19, 2, 12, '#d8b488'); px(c, x + 1, 19, 1, 12, '#fff0d0'); } }
       if (ch === 'f') { const cs = biome === 'bosque' ? ['#f0e060', '#ffffff'] : biome === 'ruinas' ? ['#90c8f8', '#d8f0ff'] : biome === 'bastion' ? ['#e88cc8', '#fff0f8'] : [['#f06858', '#ffe060'], ['#ffffff', '#ffc840'], ['#c078e8', '#ffe8a0']][f >> 1 & 3] || ['#f06858', '#ffe060']; for (const [x, y] of [[3, 19], [10, 22], [5, 27], [12, 29]]) { const s = f & 1; px(c, x + s, y + 2, 1, 3, G[3]); px(c, x - 1 + s, y, 3, 1, cs[0]); px(c, x + s, y - 1, 1, 3, cs[0]); px(c, x + s, y, 1, 1, cs[1]); } }
       if (ch === 'm') for (const [x, y, q] of [[4, 24, 0], [10, 27, 1]]) { px(c, x - 1, y, 5, 3, o); px(c, x, y - 1, 3, 1, o); px(c, x, y, 3, 2, q ? '#e8a040' : '#d85048'); px(c, x, y, 1, 1, '#fff'); px(c, x, y + 3, 3, 2, '#f0e0c8'); }
-      if (ch === 'B') { const R = new Raster(16, 32), T = PAL[biome].tree; R.grp(8, 31, 90, 1); R.disc(6, 0, 6, 7, (x, y, u, d) => { const z = x * .55 - y * .8 + hash2(u | 0, d | 0, 2) * .4; return z > .7 ? T[0] : z > .1 ? T[1] : T[2]; }); R.outline(T[3]); c.drawImage(R.canvas(), 0, 0); }
-      if (ch === 'r') { const R = new Raster(16, 32); R.grp(8, 31, 90, 1); R.disc(5, 0, 6.4, 7, (x, y) => { const z = x * .55 - y * .8; return z > .5 ? K[0] : z > -.1 ? K[1] : K[2]; }); R.outline(K[3]); c.drawImage(R.canvas(), 0, 0); }
+      if (ch === 'B') { const R = new Raster(16, 32), T = PAL[biome].tree; R.grp(8, 31, 90, 1); R.octo(6, 0, 6, 7, (x, y, u, d) => { const z = x * .55 - y * .8 + hash2(u | 0, d | 0, 2) * .4; return z > .7 ? T[0] : z > .1 ? T[1] : T[2]; }); R.tosco(T[3]); c.drawImage(R.canvas(), 0, 0); }
+      if (ch === 'r') { const R = new Raster(16, 32); R.grp(8, 31, 90, 1); R.octo(5, 0, 6.4, 7, (x, y) => { const z = x * .55 - y * .8; return z > .5 ? K[0] : z > -.1 ? K[1] : K[2]; }); R.tosco(K[3]); c.drawImage(R.canvas(), 0, 0); }
       if (ch === 'L') { px(c, 7, 12, 3, 19, o); px(c, 8, 12, 1, 18, '#707c90'); px(c, 5, 29, 7, 3, o); px(c, 6, 30, 5, 1, '#8890a0'); px(c, 4, 2, 9, 11, o); px(c, 5, 4, 7, 8, f ? '#ffe890' : '#ffd860'); px(c, 7, 5, 3, 6, '#ffffff'); px(c, 5, 3, 7, 1, '#707c90'); px(c, 7, 0, 3, 3, o); }
       if (ch === 'K') { px(c, 2, 2, 12, 30, K[3]); px(c, 3, 3, 10, 28, K[1]); px(c, 4, 3, 2, 28, K[0]); px(c, 10, 3, 3, 28, K[2]); for (const x of [7, 9]) px(c, x, 7, 1, 20, K[2]); px(c, 1, 1, 14, 5, K[3]); px(c, 2, 2, 12, 3, K[0]); px(c, 1, 27, 14, 5, K[3]); px(c, 2, 28, 12, 3, K[1]); }
       if (ch === 'q') { px(c, 2, 25, 12, 7, K[3]); px(c, 3, 26, 10, 5, K[1]); px(c, 3, 26, 10, 1, K[0]); c.drawImage(charSprite({ skin: 0, style: 4, hair: 0, tunic: 5 }, 'down', 0), 0, 6); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .62; px(c, 0, 0, 16, 26, K[1]); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
@@ -128,7 +128,7 @@ const Tiles = {
       if (k === 'anvil') { R.strip(0, 3, 0, 6, 6, '#5c667c'); R.strip(3, 7, 0, 3.4, 3.4, '#48506a'); R.strip(7, 12, 0, 7, 8, (u, d) => u > 11 ? '#e8f0fc' : d < -3 ? '#a8b4cc' : '#7c88a4'); R.poly([[11.8, -7], [9, -11], [8, -7]], '#a8b4cc'); fin(); }
       if (k === 'forge') { R.strip(0, 26, 0, u => u > 16 ? 10 - (u - 16) * .5 : 10.6, u => u > 16 ? 10 - (u - 16) * .5 : 10.6, (u, d) => (Math.floor(u) % 5 === 0 || (Math.floor(d + 20 + (Math.floor(u / 5) & 1) * 4) % 8 === 0)) ? '#5c4448' : d < 0 ? '#a47c74' : '#84605c'); R.disc(6, 0, 6.4, 6.4, '#2c1820'); R.disc(4, 0, 4.4, 5, st ? '#ffe070' : '#ffb040'); R.disc(3, 0, 2.6, 3, '#ffffff'); fin(); px(c, 8 + st, 28, 1, 2, '#f87828'); px(c, 14 - st, 29, 1, 2, '#f87828'); }
       if (k === 'baul') { R.strip(0, 14, 0, 9, 9, (u, d) => Math.floor(u) === 8 ? '#f0c850' : Math.abs(d) > 7 ? '#8090b0' : u > 12 ? '#80a0d8' : d < 0 ? '#5078b8' : '#3c5c94'); fin(); px(c, 11, 29, 3, 4, '#ffe890'); px(c, 12, 30, 1, 2, O); }
-      if (k === 'rock') { R.disc(7, 0, 7.6, 8, (x, y) => { const z = x * .55 - y * .8; return z > .5 ? K[0] : z > -.1 ? K[1] : K[2]; }); fin(K[3]); for (const [x, y] of [[11, 25], [11, 26], [12, 27], [12, 28], [10, 29], [11, 29], [9, 30], [13, 29], [14, 30], [15, 31], [12, 31], [12, 32], [13, 33], [8, 27], [9, 28], [15, 27], [14, 28]]) px(c, x, y, 1, 1, O); }
+      if (k === 'rock') { R.octo(7, 0, 7.6, 8, (x, y) => { const z = x * .55 - y * .8; return z > .5 ? K[0] : z > -.1 ? K[1] : K[2]; }); R.tosco(K[3]); c.drawImage(R.canvas(), 0, 0); for (const [x, y] of [[11, 25], [11, 26], [12, 27], [12, 28], [10, 29], [11, 29], [9, 30], [13, 29], [14, 30], [15, 31], [12, 31], [12, 32], [13, 33], [8, 27], [9, 28], [15, 27], [14, 28]]) px(c, x, y, 1, 1, O); }
       if (k === 'thorn') { for (let i = 0; i < 6; i++) { const a = i * 1.05; R.strip(0, 1, 0, 1, 1, '#2c5c34'); R.ring(6 + Math.sin(a * 2) * 3, Math.cos(a) * 4, 3.4, 4.8, i & 1 ? '#3c7c40' : '#285830', null); } for (const [u, d] of [[13, -4], [12, 5], [8, -8], [6, 8], [3, -7], [14, 1], [2, 5]]) R.poly([[u - 1, d - 1.2], [u + 2.4, d + (d > 0 ? 1.8 : -1.8)], [u - 1, d + 1.2]], '#d8e890'); R.disc(9, 2, 1.7, 1.7, '#d84878'); R.disc(4, -4, 1.7, 1.7, '#d84878'); fin('#14301c'); }
       if (k === 'monolith') { const g = st ? '#8cf8ff' : '#4c5478'; R.poly([[0, -8], [3, -7], [28, -5], [32, 0], [28, 5], [3, 7], [0, 8]], (u, d) => d < -3 ? '#a8a4c8' : d < 2 ? '#7c78a4' : '#585480'); R.ring(20, 0, 2, 3.2, g); R.strip(8, 15, 0, .6, .6, g); R.strip(12, 13, 0, 3, 3, g); R.strip(24, 26, 0, .6, .6, g); fin('#24203c'); }
       if (k === 'vein') { const col = o.c || '#98a0ac'; R.poly([[0, -9], [7, -9], [13, -3], [11, 4], [6, 9], [0, 9]], (u, d) => d < -3 ? K[1] : d < 3 ? K[2] : mix(K[2], K[3], .5)); if (!st) for (const [u, d] of [[4, -5], [8, -1], [3, 2], [6, 6], [9, -5], [2, -1]]) R.poly([[u - 1.6, d], [u, d - 1.6], [u + 2.2, d], [u, d + 1.6]], (a, b) => b < d ? mix(col, '#ffffff', .6) : col); fin(K[3]); }

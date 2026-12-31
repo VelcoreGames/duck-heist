@@ -25,6 +25,8 @@ class Raster {
     this.each((u, v) => { if (u < u0 || u > u1) return; const d = v - C(u), l = Math.max(mn, L(u)), r = Math.max(mn, R(u)); if (d < -l || d > r) return; return typeof tone === 'string' ? tone : tone(u, d, l, r); });
   }
   disc(u, v, ru, rv, tone) { const m = .6 / this.k; ru = Math.max(m, ru); rv = Math.max(m, rv); this.each((a, b) => { const x = (a - u) / ru, y = (b - v) / rv; if (x * x + y * y > 1) return; return typeof tone === 'string' ? tone : tone(x, y, a, b); }); }
+  /* octágono: como un disco, pero de lados rectos */
+  octo(u, v, ru, rv, tone) { this.each((a, b) => { const x = (a - u) / ru, y = (b - v) / rv; if (Math.abs(x) > 1 || Math.abs(y) > 1 || Math.abs(x) + Math.abs(y) > 1.45) return; return typeof tone === 'string' ? tone : tone(x, y, a, b); }); }
   ring(u, v, r0, r1, tone, test) { this.each((a, b) => { const x = a - u, y = b - v, r = Math.hypot(x, y); if (r < r0 || r > r1 || (test && !test(x, y))) return; return typeof tone === 'string' ? tone : tone(x, y, (r - r0) / (r1 - r0)); }); }
   poly(pts, tone) {
     this.each((u, v) => {
@@ -40,6 +42,15 @@ class Raster {
     const add = [];
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (!this.has(x, y) && (this.has(x - 1, y) || this.has(x + 1, y) || this.has(x, y - 1) || this.has(x, y + 1))) add.push([x, y]);
     add.forEach(p => this.set(p[0], p[1], col));
+  }
+  /* Pixel grueso: cada bloque de n×n toma su color más repetido y el contorno se traza en bloques, para que nada salga redondeado */
+  tosco(col, n = 2) {
+    const W = Math.floor(this.w / n), H = Math.floor(this.h / n), S = new Raster(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const v = new Map(); let k = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = ((y * n + j) * this.w + x * n + i) * 4; if (!this.d[q + 3]) continue; k++; const c = this.d[q] << 16 | this.d[q + 1] << 8 | this.d[q + 2]; v.set(c, (v.get(c) || 0) + 1); }
+      if (k * 2 < n * n) continue; let b = 0, m = 0; for (const [c, t] of v) if (t > m) { m = t; b = c; } S.d.set([b >> 16, b >> 8 & 255, b & 255, 255], (y * W + x) * 4);
+    }
+    if (col) S.outline(col); this.d.fill(0); for (let y = 0; y < H * n; y++) for (let x = 0; x < W * n; x++) { const q = (Math.floor(y / n) * W + Math.floor(x / n)) * 4; if (S.d[q + 3]) this.d.set(S.d.subarray(q, q + 4), (y * this.w + x) * 4); }
   }
   canvas() { const c = mk(this.w, this.h), x = c.getContext('2d'), im = x.createImageData(this.w, this.h); im.data.set(this.d); x.putImageData(im, 0, 0); return c; }
 }
@@ -76,6 +87,7 @@ const ballTone = r => (x, y) => { const q = x * .6 - y * .8; return q > .35 ? r[
 
 /* Ojo viviente */
 function eye(R, u, v, r, m, shut) {
+  (R.ojos = R.ojos || []).push([R.at(u, v), m, shut, r * R.k]);
   R.disc(u, v, r + 1.6, r + 1.6, m.tr[2]); R.disc(u, v, r + .7, r + .7, m.tr[0]);
   if (shut) { R.disc(u, v, r, r, m.tr[1]); const [x, y] = R.at(u, v), n = Math.max(1, Math.round(r * R.k * .8)); for (let i = -n; i <= n; i++) R.set(x + i, y, m.o); return; }
   R.disc(u, v, r, r, '#fffaf0'); R.disc(u, v, r * .74, r * .74, m.gem[2]); R.disc(u, v, r * .5, r * .5, m.gem[1]);
@@ -241,7 +253,10 @@ function weaponSprite(w, size = 64, shut = false) {
     const p = a.px || R.at(a[0], a[1]), rows = ORN[t], ww = rows[0].length, hh = rows.length;
     rows.forEach((r, j) => { for (let x = 0; x < ww; x++) { const ch = r[i & 1 ? ww - 1 - x : x]; if (ch !== '.') R.set(p[0] + x - (ww >> 1), p[1] + j - (hh >> 1), TYPES[t].r[+ch]); } });
   });
-  R.outline(T.o); c = R.canvas(); _ws.set(key, c); return c;
+  if (size >= 40) {
+    R.tosco(T.o);                                       // el ojo se repasa en bloques: es lo que le da vida al arma
+    for (const [[x, y], q, no, r] of R.ojos || []) (r > 2.6 ? no ? ['.tt.', 'tttt', 'oooo', '.tt.'] : ['.tt.', 'twot', 'twot', '.tt.'] : no ? ['oo'] : ['wo']).forEach((f, j, l) => { for (let i = 0; i < f.length; i++) if (f[i] !== '.') for (let k = 0; k < 4; k++) R.set((Math.round(x / 2) + i - f.length / 2) * 2 + (k & 1), (Math.round(y / 2) + j - (l.length >> 1)) * 2 + (k >> 1), { t: q.tr[1], w: '#ffffff', o: q.o }[f[i]]); });
+  } else R.outline(T.o); c = R.canvas(); _ws.set(key, c); return c;
 }
 /* Silueta de un color (parpadeos y evolución) */
 const _sil = new Map();

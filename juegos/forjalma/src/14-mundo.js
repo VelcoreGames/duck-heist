@@ -205,11 +205,11 @@ class WorldScene {
   /* La penumbra de Zaah: se pinta una capa oscura, se le abren círculos de luz escalonados y se multiplica sobre el mundo */
   noche(cx, m, cam, W, H, T, [x0, x1, y0, y1], hx, hy) {
     const N = NOCHE[m.biome] || NOCHE.pradera, k = this.sombra; if (!k || k.width !== W || k.height !== H) this.sombra = mk(W, H); const c = this.sombra.getContext('2d'); c.globalCompositeOperation = 'source-over'; px(c, 0, 0, W, H, N[1]); c.globalCompositeOperation = 'lighten';
-    const f = Math.floor(T / 180), luz = (x, y, r, col, i = 0) => { const im = halo(col, r + (OPTS.calm ? 0 : (f + i) % 5 === 0 ? 1 : 0)); c.drawImage(im, Math.round(x - cam.x - im.width / 2), Math.round(y - cam.y - im.height / 2)); };
+    const luz = (x, y, r, col) => { const im = halo(col, r); c.drawImage(im, Math.round(x - cam.x - im.width / 2), Math.round(y - cam.y - im.height / 2)); };
     luz(hx + 8, hy + 6, 62, N[0]);
-    for (let y = Math.max(0, y0 - 3); y <= Math.min(m.h - 1, y1 + 3); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(m.w - 1, x1 + 3); x++) { if (m.o[y][x] === 'L') luz(x * 16 + 8, y * 16 + 2, 48, '#ecc8a4', x + y); if (m.g[y][x] === 'l' && (x + y) % 2 === 0 && !this.frozen.has(x + ',' + y)) luz(x * 16 + 8, y * 16 + 8, 34, '#ffc89c'); }
+    for (let y = Math.max(0, y0 - 3); y <= Math.min(m.h - 1, y1 + 3); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(m.w - 1, x1 + 3); x++) { if (m.o[y][x] === 'L') luz(x * 16 + 8, y * 16 + 2, 48, '#ecc8a4'); if (m.g[y][x] === 'l' && (x + y) % 2 === 0 && !this.frozen.has(x + ',' + y)) luz(x * 16 + 8, y * 16 + 8, 34, '#ffc89c'); }
     for (const q of m.props) if (q.kind === 'house') { const Y = (q.y + q.h) * 16; luz(q.x * 16 + 12, Y - 18, 24, '#e8c4a0'); luz((q.x + q.w) * 16 - 12, Y - 18, 24, '#e8c4a0'); luz((q.x + q.w / 2) * 16, Y, 30, '#e8c4a0'); } else luz((q.x + q.w / 2) * 16, (q.y + q.h) * 16, 52, q.kind === 'temple' ? '#c8f0ff' : '#e8c4a0');
-    for (const e of this.ents) { const l = LUCES[e.k]; if (l) luz(e.x * 16 + 8, e.y * 16 + 4, l[0], l[1], e.x); }
+    for (const e of this.ents) { const l = LUCES[e.k]; if (l) luz(e.x * 16 + 8, e.y * 16 + 4, l[0], l[1]); }
     cx.globalCompositeOperation = 'multiply'; cx.drawImage(this.sombra, cam.x, cam.y); cx.globalCompositeOperation = 'source-over';
   }
   /* Partículas y luz ambiental de cada zona */
@@ -232,6 +232,6 @@ class WorldScene {
 /* Penumbra por zona: [luz junto al Portador, sombra a lo lejos] */
 const NOCHE = { pradera: ['#b4accc', '#8484b4'], bosque: ['#98acb8', '#60789c'], volcan: ['#ccb0b4', '#907090'], ruinas: ['#a8b8dc', '#7888bc'], bastion: ['#b8acc8', '#8474a8'], interior: ['#dcc8bc', '#a48890'], santuario: ['#dcdcf8', '#9094c4'] };
 const LUCES = { forge: [58, '#ffd8a0'], anvil: [28, '#dcb498'], monolith: [40, '#c8f0ff'], rune: [22, '#c8f0ff'], brillo: [26, '#fff4c0'], gate: [26, '#ffe8b8'], throne: [44, '#fff0c8'] };
-const halo = (col, r) => Tiles.get('halo' + col + r, r * 2, r * 2, c => { for (const [k, a] of [[1, .3], [.86, .5], [.72, .68], [.56, .85], [.38, 1]]) { const q = r * k; for (let y = -Math.floor(q); y < q; y++) { const w = Math.round(Math.sqrt(Math.max(0, q * q - y * y))); px(c, r - w, r + y, w * 2, 1, mix('#80789c', col, a)); } } });
+const halo = (col, r) => { r = Math.round(r / 6) * 6; return Tiles.get('halo' + col + r, r * 2, r * 2, c => { for (const [k, a] of [[1, .3], [.82, .52], [.64, .76], [.42, 1]]) { const q = r * k; for (let y = -r; y < r; y += 6) for (let x = -r; x < r; x += 6) { const X = Math.abs(x + 3), Y = Math.abs(y + 3); if (Math.max(X, Y) < q && X + Y < q * 1.42) px(c, r + x, r + y, 6, 6, mix('#80789c', col, a)); } } }); };
 const frozenTile = g => Tiles.get('fz' + g, 16, 16, c => { const p = g === 'w' ? ['#ffffff', '#c8ecfc', '#98d0f0', '#70acd8'] : ['#8c7c84', '#645860', '#4c4048', '#302830']; px(c, 0, 0, 16, 16, p[1]); px(c, 0, 0, 16, 1, p[0]); px(c, 0, 15, 16, 1, p[3]); for (let i = 0; i < 7; i++) { px(c, 2 + i, 10 - i, 2, 1, p[0]); px(c, 7 + i, 13 - i, 1, 1, p[2]); } if (g === 'l') { px(c, 3, 4, 4, 1, '#e86830'); px(c, 7, 5, 1, 3, '#e86830'); px(c, 11, 10, 3, 1, '#c84820'); } });
 const cloudShade = i => Tiles.get('cloud' + i, 180, 90, c => { c.fillStyle = 'rgba(16,40,72,.11)'; const R = mulberry(i + 40), b = Array.from({ length: 6 }, () => [40 + R() * 100, 28 + R() * 34, 22 + R() * 20]); for (let y = 0; y < 90; y += 2) for (let x = 0; x < 180; x += 2) if (b.some(([a, d, r]) => Math.hypot(x - a, (y - d) * 1.7) < r)) c.fillRect(x, y, 2, 2); });

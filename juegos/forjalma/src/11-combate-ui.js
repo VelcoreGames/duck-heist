@@ -16,7 +16,7 @@ function battleBg(id, W, H) {
     }[id] || null, [sky, gr, dk] = S; const n = 12;
     for (let i = 0; i < n; i++) { const t = i / (n - 1) * (sky.length - 1), a = Math.floor(t); px(c, 0, Math.floor(hz * i / n), W, Math.ceil(hz / n) + 1, mix(sky[a], sky[Math.min(a + 1, sky.length - 1)], t - a)); }
     const R = mulberry(id.length * 77 + 5);
-    if (id === 'pradera') { for (let i = 0; i < 5; i++) { const x = R() * W, y = R() * hz * .5 + 4; for (const [dx, dy, w] of [[0, 3, 26], [5, 0, 14], [-4, 6, 34]]) px(c, x + dx, y + dy, w, 3, '#ffffff'); } for (let x = 0; x < W; x++) { const h = 9 + Math.sin(x / 26) * 6 + Math.sin(x / 9) * 1.5; px(c, x, hz - h, 1, h, '#78c890'); const g = 4 + Math.sin(x / 15 + 2) * 3; px(c, x, hz - g, 1, g, '#5cb070'); } }
+    if (id === 'pradera') { for (let i = 0; i < 5; i++) { const x = R() * W, y = R() * hz * .5 + 4; for (const [dx, dy, w] of [[0, 3, 26], [5, 0, 14], [-4, 6, 34]]) px(c, x + dx, y + dy, w, 3, '#ffffff'); } for (let x = 0; x < W; x += 4) { const h = Math.round((9 + Math.sin(x / 26) * 6 + Math.sin(x / 9) * 1.5) / 2) * 2; px(c, x, hz - h, 4, h, '#78c890'); const g = Math.round((4 + Math.sin(x / 15 + 2) * 3) / 2) * 2; px(c, x, hz - g, 4, g, '#5cb070'); } }
     if (id === 'bosque') for (let l = 0; l < 2; l++) for (let x = -8; x < W; x += l ? 17 : 11) { const w = l ? 7 : 4, X = x + R() * 5 | 0; px(c, X, 0, w, hz, l ? '#1c3c34' : '#2c5848'); px(c, X, 0, 1, hz, l ? '#34604c' : '#447860'); for (let k = 0; k < 5; k++) px(c, X - 7 + R() * 14, R() * hz * .4, 9, 5, l ? '#1c5038' : '#387850'); }
     if (id === 'volcan') { const cx = W * .5; for (let y = 0; y < hz - 5; y++) { const w = 9 + y * 1.5; px(c, cx - w, y + 5, w * 2, 1, '#4c2434'); px(c, cx + w * .3, y + 5, w * .7, 1, '#341828'); if (y < 26) px(c, cx - 3 + Math.sin(y / 3) * 3, y + 5, 3, 1, y & 2 ? '#ffd050' : '#f87830'); } px(c, cx - 9, 3, 18, 3, '#ffb040'); for (let i = 0; i < 22; i++) px(c, R() * W, R() * hz, 1, 1, '#ffb050'); }
     if (id === 'ruinas') { for (let x = 0; x < W; x++) { const h = 16 + Math.abs((x * 1.1 % 46) - 23) * .9; px(c, x, hz - h, 1, h, '#8cb0d8'); px(c, x, hz - h, 1, 4, '#ffffff'); } for (const x of [W * .12, W * .4, W * .87]) { px(c, x, hz - 28, 8, 28, '#6c8cb8'); px(c, x, hz - 28, 2, 28, '#b8d4ec'); px(c, x - 2, hz - 30, 12, 3, '#d8ecf8'); } for (let i = 0; i < 26; i++) px(c, R() * W, R() * hz, 1, 1, '#ffffff'); }
@@ -28,7 +28,7 @@ function battleBg(id, W, H) {
     c.globalCompositeOperation = 'multiply'; for (let y = 0; y < H; y += 4) px(c, 0, y, W, 4, mix(mix(NOCHE[id][1], '#181838', .3), mix(NOCHE[id][0], '#ffffff', .2), clamp(y / H * 2.2 - .5, 0, 1)));
   });
 }
-function this_plat(c, x, y, r, gr, dk) { for (let j = -Math.round(r * .26); j <= r * .26; j++) { const w = Math.round(r * Math.sqrt(1 - (j / (r * .27)) ** 2)); px(c, Math.round(x - w), Math.round(y + j), w * 2, 1, j > r * .19 ? dk : j < -r * .23 ? mix(gr[2], '#ffffff', .55) : mix(gr[2], '#ffffff', (j & 3) < 2 ? .26 : .16)); } }
+function this_plat(c, x, y, r, gr, dk) { const ry = Math.round(r * .13) * 2; x = Math.round(x / 2) * 2; y = Math.round(y / 2) * 2; for (let j = -ry; j < ry; j += 2) { const w = Math.round(r * Math.sqrt(Math.max(0, 1 - ((j + 1) / ry) ** 2)) / 4) * 4; if (w) px(c, x - w, y + j, w * 2, 2, j > ry * .7 ? dk : j < -ry * .8 ? mix(gr[2], '#ffffff', .55) : mix(gr[2], '#ffffff', (j & 7) < 4 ? .26 : .16)); } }
 
 /* Sistema de partículas elementales */
 const Parts = {
