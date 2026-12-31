@@ -3,6 +3,9 @@
 // Se dibujan para la sala de PC (17 por 9 por dentro). En otros anchos cada grupo se mueve entero, sin separarse.
 // Siempre quedan libres la cruz de puerta a puerta, el centro y la entrada de cada puerta.
 
+import { DESPEJADOS, PLANOS_TREN } from '../tren/planos';
+import { esTren, tramo } from '../tren/tren';
+
 export const PLANOS: Record<string, string[]>[] = [
   { // Entrada: 0 cajero · 1 cordones · A mostrador · E turnos · F sillón · G planta · H fuente · I escritorio
     'e-ventanillas': ['G...E.......E...G', '.................', '.IAIAI.....IAIAI.', '.................', '.................', '.................', '..1111.....1111..', '.................', '..1111.....1111..'],
@@ -68,7 +71,9 @@ export const PLANOS: Record<string, string[]>[] = [
 
 /** Volteadas: de lado, de arriba abajo, las dos. Van pegadas al nombre de la sala. */
 export const VOLTEOS = ['', '/h', '/v', '/hv'];
-const TODOS: Record<string, string[]> = Object.assign({}, ...PLANOS);
+const TODOS: Record<string, string[]> = Object.assign({}, ...PLANOS, ...PLANOS_TREN, ...DESPEJADOS);
+/** Las distribuciones de pelea de un piso del banco o de un tramo del tren. */
+export const planosDe = (piso: number) => esTren(piso) ? PLANOS_TREN[tramo(piso)] : PLANOS[piso];
 export const esPlano = (id?: string) => !!id && id.split('/')[0] in TODOS;
 
 export interface Mueble { x: number; y: number; f: number }
@@ -105,7 +110,7 @@ function abre(hay: Map<string, Mueble>, ancho: number) {
 
 /** Reparte las distribuciones de un piso: no repite hasta que salieron todas, y dos salas vecinas nunca llevan la misma. */
 export function reparte(piso: number, salas: { gx: number; gy: number; template?: string }[], azar: () => number) {
-  const ids = Object.keys(PLANOS[piso]), junto = (a: { gx: number; gy: number }, b: { gx: number; gy: number }) => Math.abs(a.gx - b.gx) + Math.abs(a.gy - b.gy) === 1; let bolsa: string[] = [];
+  const ids = Object.keys(planosDe(piso)), junto = (a: { gx: number; gy: number }, b: { gx: number; gy: number }) => Math.abs(a.gx - b.gx) + Math.abs(a.gy - b.gy) === 1; let bolsa: string[] = [];
   const mezcla = (l: string[]) => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
   const de = new Map<object, string>();
   for (const s of salas) {

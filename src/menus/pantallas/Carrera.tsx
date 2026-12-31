@@ -21,8 +21,9 @@ const FICHA = new Map(CATALOG.map(c => [c.id, c]));
 const MODO = { heist: 'Atraco', endless: 'Sin fin', daily: 'Desafío diario' };
 const AZUL = '#7db4ff';
 
+const parte = (r: RunHistoryEntry) => r.lugar ? `el tramo ${r.floor} del tren` : `el piso ${r.floor}`;
 const fin = (r: RunHistoryEntry) => r.outcome === 'victory' ? '¡Te llevaste el Pan Dorado!' : r.mode === 'endless' ? `Llegaste a la ronda ${numero(r.round)}`
-  : r.outcome === 'abandoned' ? `Lo dejaste en el piso ${r.floor}` : `Te atraparon en el piso ${r.floor}`;
+  : r.outcome === 'abandoned' ? `Lo dejaste en ${parte(r)}` : `Te atraparon en ${parte(r)}`;
 /** El identificador de cada atraco empieza con la hora en que terminó. */
 const cuando = (r: RunHistoryEntry) => {
   const t = Number(r.id.split('-')[0]); if (!(t > 1e12)) return '';

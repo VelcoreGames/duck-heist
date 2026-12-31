@@ -67,33 +67,36 @@ export const OBSTACLE_FAMILY_PHYSICS:ReadonlyArray<ObstacleFamilyPhysics>=[
   {hp:38,material:'reinforced', debris:'#59666d',hitbox:{x:5,y:21,w:22,h:9}, projectile:{x:5,y:0,w:22,h:30},occludes:true }, // 19 server / data vault
 ];
 
-const floorHpBonus=[0,2,4,6,8,10] as const;
-const floorValueBase=[120,650,2400,9000,32000,120000] as const;
+// Los cuatro últimos son los tramos del tren: aguantan y valen como los pisos 2, 3, 5 y 6 del banco.
+const floorHpBonus=[0,2,4,6,8,10,2,4,8,10] as const;
+const floorValueBase=[120,650,2400,9000,32000,120000,650,2400,32000,120000] as const;
 const familyValueFactor=[
   1.5,.55,1.1,.75,1.7,2.4,2.0,1.0,1.8,.9,
   1.4,1.55,2.1,2.8,1.35,.8,1.0,1.25,2.25,2.65,
 ] as const;
 
-export const obstacleFloorTier=(kind:number)=>Math.max(0,Math.min(5,Math.floor(kind/OBSTACLES_PER_FLOOR)));
+export const obstacleFloorTier=(kind:number)=>Math.max(0,Math.min(floorHpBonus.length-1,Math.floor(kind/OBSTACLES_PER_FLOOR)));
 export const obstacleFamilyIndex=(kind:number)=>((kind%OBSTACLES_PER_FLOOR)+OBSTACLES_PER_FLOOR)%OBSTACLES_PER_FLOOR;
 export const obstacleValue=(kind:number)=>{
   const tier=obstacleFloorTier(kind),family=obstacleFamilyIndex(kind);
   return Math.round(floorValueBase[tier]*familyValueFactor[family]);
 };
 
-export const OBSTACLE_DURABILITY:ReadonlyArray<ObstacleDurability>=OBSTACLES.map((_,kind)=>{
+const dureza=(kind:number):ObstacleDurability=>{
   const family=OBSTACLE_FAMILY_PHYSICS[obstacleFamilyIndex(kind)];
   const tier=obstacleFloorTier(kind);
   return {
     hp:Math.max(6,Math.min(63,family.hp+floorHpBonus[tier])),
-    material:tier>=4&&family.material==='light'?'metal':family.material,
+    material:(tier===4||tier===5)&&family.material==='light'?'metal':family.material,
     debris:family.debris,
   };
-});
+};
+export const OBSTACLE_DURABILITY:ReadonlyArray<ObstacleDurability>=OBSTACLES.map((_,kind)=>dureza(kind));
+const DURABLES=Array.from({length:floorHpBonus.length*OBSTACLES_PER_FLOOR},(_,kind)=>dureza(kind));
 
-export const obstacleMaxHp=(kind:number)=>OBSTACLE_DURABILITY[kind]?.hp??18;
-export const obstacleMaterial=(kind:number)=>OBSTACLE_DURABILITY[kind]?.material??'metal';
-export const obstacleDebrisColor=(kind:number)=>OBSTACLE_DURABILITY[kind]?.debris??'#7a8588';
+export const obstacleMaxHp=(kind:number)=>DURABLES[kind]?.hp??18;
+export const obstacleMaterial=(kind:number)=>DURABLES[kind]?.material??'metal';
+export const obstacleDebrisColor=(kind:number)=>DURABLES[kind]?.debris??'#7a8588';
 
 /**
  * Huella física: sólo la base visible bloquea movimiento. La zona superior

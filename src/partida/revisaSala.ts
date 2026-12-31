@@ -57,9 +57,10 @@ export function revisaSala(prueba: Prueba) {
       return Object.entries(zonas).filter(([d, z]) => distintos(pixeles(pinta(salaDe(d, i)), ...z), pixeles(sin, ...z)) < .04).map(([d]) => `falta el de la puerta ${d}`);
     });
   });
-  prueba('los seis pisos se reconocen', () => {
+  prueba('los seis pisos y los cuatro tramos se reconocen', () => {
     const media = PALETAS.map((_, i) => { const d = pixeles(pinta(salaDe('NSEW', i)), 0, 0, 17 * T, 11 * T), s = [0, 0, 0]; for (let k = 0; k < d.length; k += 4) { s[0] += d[k]; s[1] += d[k + 1]; s[2] += d[k + 2]; } return s.map(v => v / (d.length / 4)); }), mal: string[] = [];
-    media.forEach((a, i) => media.forEach((b, j) => { if (j > i && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 26) mal.push(`${i + 1} y ${j + 1}`); })); return mal;
+    // Dentro de cada lugar se comparan los colores: del banco al tren no se pasa nunca.
+    media.forEach((a, i) => media.forEach((b, j) => { if (j > i && i > 5 === j > 5 && Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 26) mal.push(`${i + 1} y ${j + 1}`); })); return mal;
   });
   prueba('una puerta secreta no se delata con un camino', () => {
     const secreta = { ...salaDe('NE', 0), ocultas: 'E' }, x = 13 * T, y = 4.5 * T, zona = [x, y, 2 * T, 2 * T] as const;
@@ -67,8 +68,8 @@ export function revisaSala(prueba: Prueba) {
     const c = lienzo(17 * T, 11 * T); pintaSala(c, secreta, 0, false); const a = repintadas.fondo; pintaSala(c, { ...secreta, ocultas: '' }, 0, false); return repintadas.fondo === a && 'al descubrirla no aparece el camino';
   });
   prueba('cada sala especial tiene su suelo', () => {
-    const normal = [0, 3, 5].map(p => pinta(salaDe('W', p)));
-    return [RoomType.SHOP, RoomType.ITEM, RoomType.TREASURE, RoomType.GUN_VAN, RoomType.CHALLENGE, RoomType.CHOICE, RoomType.BOSS, RoomType.SUBBOSS, RoomType.MINIBOSS, RoomType.SECRET, RoomType.EVENT].filter(t => [0, 3, 5].some((p, k) => distintos(pixeles(pinta(salaDe('W', p, t)), T, T, 15 * T, 9 * T), pixeles(normal[k], T, T, 15 * T, 9 * T)) < .02));
+    const pisos = [0, 3, 5, 6, 8], normal = pisos.map(p => pinta(salaDe('W', p)));
+    return [RoomType.SHOP, RoomType.ITEM, RoomType.TREASURE, RoomType.GUN_VAN, RoomType.CHALLENGE, RoomType.CHOICE, RoomType.BOSS, RoomType.SUBBOSS, RoomType.MINIBOSS, RoomType.SECRET, RoomType.EVENT].filter(t => pisos.some((p, k) => distintos(pixeles(pinta(salaDe('W', p, t)), T, T, 15 * T, 9 * T), pixeles(normal[k], T, T, 15 * T, 9 * T)) < .02));
   });
   prueba('lo de la pared cabe en la pared', () => {
     const mal: string[] = [];
@@ -81,7 +82,7 @@ export function revisaSala(prueba: Prueba) {
   });
   prueba('nada se encima en la pared', () => {
     const mal: string[] = [];
-    for (let W = 15; W <= 41; W += 2) for (let p = 0; p < 6; p++) for (const puertas of ['N', '']) for (const tipo of [RoomType.COMBAT, RoomType.START, RoomType.BOSS]) {
+    for (let W = 15; W <= 41; W += 2) for (let p = 0; p < 10; p++) for (const puertas of ['N', '']) for (const tipo of [RoomType.COMBAT, RoomType.START, RoomType.BOSS]) {
       const l = reparto(salaDe(puertas, p, tipo, W)), ocupa = new Set<number>(); if (l.length < (W > 19 ? 6 : 4)) mal.push(`pared vacía en el piso ${p + 1} con ${W} de ancho`);
       if (puertas) ocupa.add((W - 1) / 2);
       for (const q of l) for (let i = 0; i < ANCHO[q.pieza]; i++) { const x = q.x / T + i; if (x < 1 || x > W - 2) mal.push(`${q.pieza} en la esquina`); if (ocupa.has(x)) mal.push(`${q.pieza} encimada en el piso ${p + 1} con ${W} de ancho`); ocupa.add(x); }
@@ -92,5 +93,17 @@ export function revisaSala(prueba: Prueba) {
     const c = lienzo(17 * T, 11 * T), s = salaDe('NE'), a = { ...repintadas }; for (let f = 0; f < 120; f++) pintaSala(c, s, f, false);
     const fondo = repintadas.fondo - a.fondo, pared = repintadas.pared - a.pared; if (fondo !== 1) return `el fondo se pintó ${fondo} veces`; if (pared < 12 || pared > 17) return `la pared se pintó ${pared} veces en dos segundos`;
     pintaSala(c, salaDe('S', 3), 121, false); return repintadas.fondo - a.fondo !== 2 && 'al cambiar de sala no se repinta';
+  });
+  const marco = (s: DatosSala, f: number) => { const c = lienzo(s.layout[0].length * T + 320, 11 * T + 320); c.translate(160, 160); pintaSala(c, s, f, false); return c; };
+  prueba('en el tren pasa el paisaje por las ventanas y el suelo por fuera', () => [6, 7, 8, 9].flatMap(p => {
+    const s = salaDe('WE', p), v = reparto(s).filter(q => q.pieza === 'ventana'), a = marco(s, 200), b = marco(s, 212), mal: string[] = []; if (v.length < 3) mal.push(`tramo ${p - 5}: solo ${v.length} ventanas`);
+    const cambia = (x: number, y: number, w: number, h: number) => distintos(pixeles(a, x + 160, y + 160, w, h), pixeles(b, x + 160, y + 160, w, h));
+    if (v.some(q => cambia(q.x + 12, 13, 40, 8) < .05)) mal.push(`tramo ${p - 5}: ventana quieta`); if (cambia(0, -60, 544, 40) < .2 || cambia(0, 11 * T + 20, 544, 40) < .2) mal.push(`tramo ${p - 5}: el suelo de afuera no corre`);
+    if (cambia(T + 4, T + 8, 15 * T - 8, 9 * T - 16) > 0) mal.push(`tramo ${p - 5}: se mueve algo adentro`); return mal;
+  }));
+  prueba('una puerta secreta tampoco se delata desde fuera del vagón', () => { const a = marco({ ...salaDe('WEN', 7), ocultas: 'N' }, 90), b = marco(salaDe('WE', 7), 90); return distintos(pixeles(a, 0, 0, 864, 150), pixeles(b, 0, 0, 864, 150)) > 0 && 'se ve el techo del compartimento'; });
+  prueba('el paisaje del tren cuesta menos de medio milisegundo', () => {
+    const mide = (p: number) => { const c = lienzo(29 * T + 320, 11 * T + 320), s = salaDe('WENS', p, RoomType.COMBAT, 29); c.translate(160, 160); for (let f = 0; f < 60; f++) pintaSala(c, s, f, false); const t = performance.now(); for (let f = 60; f < 660; f++) pintaSala(c, s, f, false); return (performance.now() - t) / 600; };
+    const banco = Math.min(mide(3), mide(3)); return [6, 7, 8, 9].map(p => [p, Math.min(mide(p), mide(p)) - banco] as const).filter(([, ms]) => ms > .5).map(([p, ms]) => `tramo ${p - 5}: ${ms.toFixed(2)} ms`);
   });
 }

@@ -11,12 +11,16 @@ import { Boton, Monedas, Tecla } from '../piezas';
 import { cuenta as cuantos, numero } from '../nombres';
 import { nivelVa, nombreNivel } from '../../sebusca/sebusca';
 import { dureza, MEDALLA } from '../textos';
+import { donde } from '../../tren/tren';
 import { Riel } from '../Riel';
 
 /** Dónde se para cada quien junto a quien va a entrar: a los lados y un paso atrás. */
 const LADO = [-1, 1, -2, 2];
 
 /** Inicio: quién entra, y a un lado los tres modos con cómo vas en cada uno. */
+/** "Vas en el piso 3 de 6" o "Vas en el tramo 2 de 4". */
+const dichoDonde = (piso: number) => { const d = donde(piso); return `Vas en el ${d.palabra.toLowerCase()} ${d.n} de ${d.de}`; };
+
 export default function Guarida() {
   const { e, a, amplio } = useMenus(), cuenta = useCuenta(), ex = amplio ? 4 : 2;
   const l = useAmigos(), estan = l.amigos.filter(q => q.haciendo).length, contesta = l.piden.length + l.invitan.length > 0 || !!delEnlace();
@@ -46,7 +50,7 @@ export default function Guarida() {
       <Boton id="atraco" tipo="limpio" principal className="mn-modo es-atraco" onClick={() => a.abrir('atraco')}>
         <Icono id="el_pan_dorado" ancho={amplio ? 144 : 84} />
         <b>{guardado ? 'Seguir el atraco' : 'Planear el atraco'}</b>
-        <small>{guardado ? `${e.heistCheckpointFuga ? 'Vas en la fuga' : `Vas en el piso ${e.heistCheckpointFloor} de 6`}${dif ? ` · ${dureza(dif, e.heistCheckpointNivel)}` : ''}` : nivelVa(e) ? nombreNivel(nivelVa(e)) : 'Seis pisos hasta el Pan Dorado'}</small>
+        <small>{guardado ? `${e.heistCheckpointFuga ? 'Vas en la fuga' : dichoDonde(e.heistCheckpointFloor - 1)}${dif ? ` · ${dureza(dif, e.heistCheckpointNivel)}` : ''}` : nivelVa(e) ? nombreNivel(nivelVa(e)) : 'El banco o el tren del pan'}</small>
         <Tecla t="Enter" control="A" />
       </Boton>
       <Boton id="diario" tipo="limpio" className="mn-modo es-diario" onClick={() => a.abrir('diario')} aria-label={`Desafío diario${jugadoHoy ? '' : ', no lo has jugado hoy'}`}>

@@ -18,7 +18,7 @@ function ramp(base:string){return [mix(base,'#fff6e8',.45),base,mix(base,'#3a347
 
 const cache=new Map<string,HTMLCanvasElement|null>();
 function spriteRows(kind:number){
-  const tier=Math.max(0,Math.min(5,Math.floor(kind/20))),family=((kind%20)+20)%20;
+  const tier=Math.max(0,Math.min(9,Math.floor(kind/20))),family=((kind%20)+20)%20;
   const lux=KAWAII_PROP_LUXURY_KEYS[tier*20+family];
   return {tier,family,rows:lux?KAWAII_PROP_LUXURY[lux]:KAWAII_PROP_FAMILIES[family],key:lux??`f${family}`};
 }
@@ -42,7 +42,7 @@ function canvasFor(kind:number,stage:number,variante:number){
   try{
     cv=document.createElement('canvas');cv.width=cv.height=32;
     const c=cv.getContext('2d');if(!c)throw new Error('2d');
-    const m=ramp(TIERS[tier][0]),a=ramp(TIERS[tier][1]);
+    const m=ramp(TIERS[tier%6][0]),a=ramp(TIERS[tier%6][1]);
     if(nuevo)c.drawImage(nuevo,0,0);
     else rows.forEach((row,y)=>{for(let x=0;x<row.length;x++){
       const ch=row[x];if(ch==='.')continue;

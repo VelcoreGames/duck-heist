@@ -1,5 +1,7 @@
-// Colores de los seis pisos. Suelo y pared en tonos medios y apagados: lo vivo se
+// Colores de los seis pisos del banco y, después, los de los cuatro tramos del tren. Suelo y pared en tonos medios y apagados: lo vivo se
 // reserva para lo que se mueve o lastima (se mide en src/partida/revisaSala.ts).
+
+import { PALETAS_TREN } from '../../tren/pinta/paletas';
 
 export interface Paleta {
   /** Suelo: dos tonos, junta, brillo, cenefa y su sombra. */
@@ -37,5 +39,6 @@ export const PALETAS: Paleta[] = [
   { a: '#33457a', b: '#2f4072', j: '#26345f', luz: '#46599a', cen: '#c99a45', cen2: '#8f7040',
     tapa: '#11142f', tapaL: '#2a2f5c', cara: '#2c3a72', caraL: '#4a5ca0', caraS: '#212c5a', zoc: '#1a2147', zocL: '#2f3a6c', filo: '#ffd45e', foco: '#ffe9a0',
     via: '#6e2f49', viaL: '#8f4763', viaS: '#4d1f33', viaF: '#ffd45e' },
+  ...PALETAS_TREN,
 ];
 

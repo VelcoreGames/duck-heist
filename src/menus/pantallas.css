@@ -101,6 +101,17 @@
 [data-acomodo=compacto] .mn-quien-va>.mn-px{margin-bottom:-3px}
 [data-acomodo=compacto] .mn-codigo{gap:0}
 [data-acomodo=compacto] .mn-codigo input{height:26px;font-size:21px;border-bottom-width:2px}
+/* Adónde vas: el banco o el tren. En PC, un renglón arriba de las dificultades; en el celular, junto al título. */
+.mn-lugares{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mn-lugar{min-height:64px;padding:4px 24px;gap:16px}
+.mn-lugar b{font-size:36px}
+.mn-lugar[aria-pressed=true]{color:var(--noche);background-color:var(--acento)}
+[data-acomodo=compacto] .mn-lugares{align-self:center;margin-left:auto;grid-template-columns:repeat(2,92px);gap:7px}
+[data-acomodo=compacto] .mn-lugar{justify-content:center;min-height:var(--dedo);padding:0 6px 2px;text-align:center}
+[data-acomodo=compacto] button.mn-lugar:is([aria-pressed=true],[aria-pressed=false]){padding:0 6px 2px}
+[data-acomodo=compacto] .mn-lugar b{font-size:25px}
+.mn-plan-aviso{width:100%;padding:8px 18px;color:var(--crema);background-color:var(--noche);font-size:var(--chico);line-height:1.25;text-align:center;text-wrap:balance}
+[data-acomodo=compacto] .mn-plan-aviso{padding:4px 11px}
 /* Con Se busca son cinco renglones: en el celular el nombre y su frase van en la misma línea. */
 .mn-dificultades[data-cinco]{gap:9px}
 .mn-dificultades[data-cinco] .mn-dificultad{padding-block:4px}
@@ -537,6 +548,10 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-mapa-salas button[aria-pressed=true][data-aqui]>span{background-color:var(--oro)}
 .mn-mapa-salas em{position:absolute;right:16px;top:1px;padding:0 5px;background-color:var(--n1)}
 [data-acomodo=compacto] .mn-mapa-salas em{right:9px;top:0;padding:0 3px}
+/* Cada tramo del tren es una fila de vagones con ruedas; los compartimentos cuelgan arriba y abajo. */
+.mn-mapa-salas button[data-vagon]::before,.mn-mapa-salas button[data-vagon]::after{content:'';position:absolute;z-index:-1;bottom:-1px;width:14px;height:14px;background-color:var(--tenue);box-shadow:inset 0 0 0 4px var(--n4);clip-path:polygon(4px 0,10px 0,14px 4px,14px 10px,10px 14px,4px 14px,0 10px,0 4px)}
+.mn-mapa-salas button[data-vagon]::before{left:14px}.mn-mapa-salas button[data-vagon]::after{right:14px}
+[data-acomodo=compacto] .mn-mapa-salas button[data-vagon]::before{left:9px;bottom:-4px}[data-acomodo=compacto] .mn-mapa-salas button[data-vagon]::after{right:9px;bottom:-4px}
 .mn-mapa-ayuda{flex:none;font-size:var(--chico);color:var(--tenue)}
 .mn-mapa-ficha{width:100%}
 .mn-mapa-datos{width:100%;display:grid;gap:5px}

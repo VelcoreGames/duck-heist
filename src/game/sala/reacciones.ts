@@ -61,7 +61,7 @@ export function reacciona(e: GameEngine): EstadoSala {
 }
 
 /** Lo que hay tirado en cada piso: recibos, hojas, paja, migas, billetes y pétalos dorados. */
-const PAPEL: [string, string][] = [['#f4f8ff', '#7f92bd'], ['#f2fbf8', '#5f8280'], ['#d9bd84', '#6b5232'], ['#f0c79a', '#7d4030'], ['#9fd6a4', '#3d5c57'], ['#e9c466', '#6b5a3a']];
+const PAPEL: [string, string][] = [['#f4f8ff', '#7f92bd'], ['#f2fbf8', '#5f8280'], ['#d9bd84', '#6b5232'], ['#f0c79a', '#7d4030'], ['#9fd6a4', '#3d5c57'], ['#e9c466', '#6b5a3a'], ['#f3e6c4', '#7a6238'], ['#f4e9d8', '#6a4a44'], ['#fffdf0', '#7fa294'], ['#c9c4dc', '#2f2b45']];
 export function pintaPapeles(c: CanvasRenderingContext2D, e: EstadoSala, piso: number) {
   const [claro, sombra] = PAPEL[piso]; c.globalAlpha = .8;
   for (const p of e.papeles) {

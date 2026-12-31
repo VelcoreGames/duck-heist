@@ -6,7 +6,8 @@ import { disco, r, type Pincel } from '../../game/sala/pincel';
 import { PALETAS } from '../../game/sala/paletas';
 import { mueble } from '../../game/sala/muebles';
 import { pintaFondo } from '../../game/sala/suelo';
-import { pintaPared } from '../../game/sala/pared';
+import { pintaPared, ventanasDe } from '../../game/sala/pared';
+import { pintaAfuera } from '../../tren/pinta/vagon';
 import { RoomType } from '../../game/constants';
 import { pintaCartelPared } from '../../sebusca/cartel';
 import { guardada, suerte } from './telon';
@@ -89,7 +90,7 @@ export function salon(c: Pincel, w: number, h: number, piso: number) {
   c.imageSmoothingEnabled = false;
   c.drawImage(guardada(`salon|${piso}|${w}|${h}`, w, h, q => {
     const layout = Array.from({ length: 11 }, (_, y) => Array.from({ length: ancho }, (_, x) => !x || !y || x === ancho - 1 || y === 10 ? 1 : 0)), sala = { layout, piso, semilla: 5, tipo: RoomType.COMBAT };
-    q.setTransform(1, 0, 0, 1, -80, 0); pintaFondo(q, sala); pintaPared(q, sala, 0, false); q.setTransform(1, 0, 0, 1, 0, 0);
+    q.setTransform(1, 0, 0, 1, -80, 0); pintaFondo(q, sala); if (piso > 5) pintaAfuera(q, sala, ventanasDe(sala), 90); pintaPared(q, sala, 0, false); q.setTransform(1, 0, 0, 1, 0, 0);
   }), 0, 0);
 }
 /** El atraco sin fin: ustedes en medio y cada vez más guardias alrededor. */

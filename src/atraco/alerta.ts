@@ -6,6 +6,7 @@ import { getBuild } from '../game/itemRules';
 import type { MapRoom } from '../game/mapgen';
 import type { GameEngine, RoomContent } from '../game/types';
 import { AJUSTE, recargo, REGLA } from '../sebusca/sebusca';
+import { equivale } from '../tren/tren';
 
 /** Cuánto mueve la alerta cada cosa. Ajustado midiendo atracos: tools/atraco_prueba.cjs atracos. */
 export const MOTIVOS = { piso: 18, paloma: 12, camara: 6, escandalo: 1.5, alarma: 3, pleito: 3, caos: 4, camaras: -6, interroga: -10, soborno: -15, limpia: -1 };
@@ -52,7 +53,7 @@ export const suerteDeCofre = (e: GameEngine) => sirenasDe(e) * .05;
 // ---- El soborno: en la tienda, junto a quien atiende.
 export const SOBORNO = { x: CANVAS_WIDTH / 2 + 62, y: CANVAS_HEIGHT * .3 };
 export const ALCANCE_SOBORNO = 30;
-export const precioSoborno = (e: GameEngine) => Math.ceil((14 + e.map.floorIndex * 4) * recargo(e));
+export const precioSoborno = (e: GameEngine) => Math.ceil((14 + equivale(e.map.floorIndex) * 4) * recargo(e));
 /** Con menos de dos sirenas nadie te busca todavía: no hay nada que callar. */
 export const aceptaSoborno = (e: GameEngine) => sirenasDe(e) >= 2;
 /** Paga por bajar la alerta. Solo una vez por tienda. */

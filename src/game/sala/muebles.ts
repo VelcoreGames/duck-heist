@@ -3,13 +3,17 @@
 import { OBSTACLE_BASE } from '../constants';
 import { DIBUJOS } from './mueblesDibujos';
 import { TINTA } from './pincel';
+import { DIBUJOS_TREN } from '../../tren/pinta/muebles';
+import { equivale, TREN } from '../../tren/tren';
 
 const guardados = new Map<string, HTMLCanvasElement | null>();
-export const variantes = (piso: number, familia: number) => DIBUJOS[piso * 20 + familia]?.length ?? 0;
+/** Los dibujos de un nivel de muebles. Lo que en el tren no tenga dibujo propio se ve como en el piso que le equivale. */
+const de = (piso: number, familia: number) => piso < 6 ? DIBUJOS[piso * 20 + familia] : DIBUJOS_TREN[piso * 20 + familia] ?? DIBUJOS[equivale(TREN + piso - 6) * 20 + familia];
+export const variantes = (piso: number, familia: number) => de(piso, familia)?.length ?? 0;
 
 /** Mueble ya con contorno, en su baldosa de 32×32. Sin dibujo propio devuelve `null` y se usa el de antes. */
 export function mueble(piso: number, familia: number, variante: number): HTMLCanvasElement | null {
-  const lista = DIBUJOS[piso * 20 + familia]; if (!lista) return null;
+  const lista = de(piso, familia); if (!lista) return null;
   const v = variante % lista.length, clave = `${piso}:${familia}:${v}`, ya = guardados.get(clave); if (ya !== undefined) return ya;
   const l = document.createElement('canvas'); l.width = l.height = 32; const c = l.getContext('2d', { willReadFrequently: true }); if (!c) { guardados.set(clave, null); return null; }
   lista[v].pinta(c);
@@ -23,7 +27,7 @@ export function mueble(piso: number, familia: number, variante: number): HTMLCan
   guardados.set(clave, final); return final;
 }
 /** Detalle que se mueve (pantalla, horno, agua). Coordenadas de la baldosa. */
-export const vida = (piso: number, familia: number, variante: number) => { const l = DIBUJOS[piso * 20 + familia]; return l?.[variante % l.length].vive; };
+export const vida = (piso: number, familia: number, variante: number) => { const l = de(piso, familia); return l?.[variante % l.length].vive; };
 
 const repartos = new WeakMap<number[][], Map<number, number>>();
 /** Variante que toca en esa baldosa. Se reparte una vez, al entrar: romper un mueble no cambia los demás. */

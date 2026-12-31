@@ -18,6 +18,7 @@ import { amigos, dice, enlaceMio, guardaEnlace, limpiaUsuario } from '../amigos/
 import { limpiaCodigo } from '../juntos/codigo';
 import { vePor } from '../movil/atras';
 import { abierto, cartel, escogeNivel, nivelVa, ponEstela, tieneEstela, TOPE, yaGano } from '../sebusca/sebusca';
+import { equivale, type Lugar } from '../tren/tren';
 import { pantallaDe } from './estado';
 import { nombre, tecla } from './nombres';
 
@@ -54,7 +55,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     if (e.juntos) return;
     if (s === GameState.PLAYING) {
       if (antes !== GameState.PAUSED || !resumePauseMusic()) restoreCurrentRoomMusic(e);
-    } else if (s === GameState.PAUSED) enterPauseMusic(e.map.floorIndex);
+    } else if (s === GameState.PAUSED) enterPauseMusic(equivale(e.map.floorIndex));
     else if (s === GameState.MENU) setMusic('menu');
   };
   const avisar = (texto: string, ms = 2600, tono: 'bien' | 'no' = 'bien') => {
@@ -133,6 +134,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     noAgregar() { playUiBack(); guardaEnlace(''); op.refrescar(); },
 
     // ---- plan
+    elegirLugar(l: Lugar) { if (e.lugar !== l) { e.lugar = l; playUiMove(); } op.refrescar(); },
     elegirDificultad(i: number): boolean {
       if (DIFFICULTY_MODES[i] === 'mad' && !e.madUnlocked) { playDeny(); avisar('Termina un atraco en cualquier dificultad para abrirlo.', 2600, 'no'); return false; }
       e.difficultyIndex = i; if (e.pendingMode === 'heist') escogeNivel(e, 0); playUiMove(); op.refrescar(); return true;

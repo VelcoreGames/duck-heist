@@ -10,7 +10,7 @@ import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } fr
 import { ACTIVE_ITEMS, ITEMS } from '../game/data';
 import { DIR_VECTORS, RoomType } from '../game/constants';
 import { visibleRoomKeys } from '../game/floorMap';
-import { FLOOR_NAMES_ES } from '../game/i18n';
+import { donde } from '../tren/tren';
 import { FOODS } from '../game/itemRules';
 import { specialRoomLocked } from '../game/keyAccess';
 import { drawHeart } from '../game/sprites';
@@ -216,7 +216,7 @@ function Tarjeta({ c, movil, amplio, toca, usar, recicla, numeros }: { c: Cerca;
 function Llevas({ ids, piso, activo, ancho, alto, amplio }: { ids: string[]; piso: number; activo: string | null; ancho: number; alto: number; amplio: boolean }) {
   const col = amplio ? 296 : 232, fila = amplio ? 74 : 62, libre = ancho - (amplio ? 300 : 250), cols = Math.max(1, Math.floor((libre - 24) / col)), filas = Math.max(1, Math.floor((alto - (amplio ? 290 : 230)) / fila)), cuantos = cols * filas, l = ids.filter(id => ITEMS[id]), ver = l.slice(-cuantos).reverse(), sobran = l.length - ver.length, a = activo ? ACTIVE_ITEMS[activo] : null;
   return <div className="pt-todo" data-pieza="objetos">
-    <h3>Piso {piso + 1}: {nombre(FLOOR_NAMES_ES[piso]).toLowerCase().replace('pan dorado', 'Pan Dorado')}</h3>
+    <h3>{donde(piso).dice}: {nombre(donde(piso).nombre).toLowerCase().replace('pan dorado', 'Pan Dorado')}</h3>
     {a && <p><b>{nombre(a.name)}.</b> {frase(a.description)}</p>}
     {ver.length ? <ul style={{ gridTemplateColumns: `repeat(${Math.min(cols, ver.length)},${col - 16}px)` }}>{ver.map((id, i) => <li key={i} style={{ height: fila - 6 }}><Icono id={id} ancho={amplio ? 46 : 34} /><span><b>{nombre(ITEMS[id].name)}</b>{frase(ITEMS[id].description)}</span></li>)}</ul> : <p>Todavía no llevas objetos.</p>}
     {sobran > 0 && <p>Y {cuenta(sobran, 'más', 'más')}. Están todos en la pausa.</p>}

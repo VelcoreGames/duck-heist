@@ -9,7 +9,8 @@ import { ANCHO as MIDE, pintaPieza, type Pieza } from '../game/sala/pared';
 import { azar, letras, r, TINTA, type Pincel } from '../game/sala/pincel';
 import type { GameEngine } from '../game/types';
 import { pintaCalle } from '../atraco/pintaFuga';
-import { transcurrido } from './presenta';
+import { dibujaCorteTren } from '../tren/pinta/corte';
+import { enElTren, transcurrido } from './presenta';
 
 /** Ancho del banco, en puntos del dibujo. */
 export const ANCHO = 286;
@@ -83,6 +84,7 @@ const entre = (v: number) => Math.max(0, Math.min(1, v)), suave = (v: number) =>
 
 /** Pinta el momento de ahora y devuelve dónde quedó el banco: izquierda, arriba, derecha y abajo, en puntos del lienzo. */
 export function dibujaCorte(c: Pincel, e: GameEngine, q: Encuadre, quieto: boolean): [number, number, number, number] {
+  if (enElTren(e)) return dibujaCorteTren(c, e, q, quieto);
   const t = quieto ? 1e4 : transcurrido(e), f = quieto ? 0 : e.frame, n = e.map.floorIndex, sale = e.state === S.FLOOR_CLEAR && !!e.fuga?.fuera, enCalle = e.state === S.HEIST_INTRO || sale, limpio = e.state === S.FLOOR_CLEAR && !sale;
   const deCalle = Math.round(q.h * .78), dePiso = (p: number) => q.h / 2 - (BAJO + p * ALTO + ALTO / 2);
   // El elevador baja y la vista baja con él. Al primer piso se llega desde la calle.

@@ -4,6 +4,7 @@ import { MARGEN, PALETAS, type Paleta } from './paletas';
 import { ANCHO, reparto } from './pared';
 import { esEspecial, pintaEspecial } from './especiales';
 import { aro, azar, disco, marco, r, TINTA, type Pincel } from './pincel';
+import { LUZ_VENTANA, pintaVagon } from '../../tren/pinta/vagon';
 
 export interface DatosSala { layout: number[][]; piso: number; semilla: number; tipo: RoomType; /** Sala de evento que es un café. */ cafe?: boolean; /** Lados con puerta secreta sin descubrir: no se les pinta camino. */ ocultas?: string; /** Quién sale en el cartel de Se busca y su nivel: cuelga en la primera sala. */ busca?: { aspecto: string; nivel: number } }
 
@@ -125,9 +126,9 @@ function muros(c: Pincel, W: number, H: number, p: Paleta, piso: number) {
 function luces(c: Pincel, sala: DatosSala, p: Paleta) {
   const W = sala.layout[0].length, H = sala.layout.length, w = (W - 2) * T, h = (H - 2) * T;
   for (const q of reparto(sala)) {
-    const chica = q.pieza === 'luz', tibia = q.pieza === 'horno'; if (!chica && !tibia && !['caja', 'vitrina', 'persiana'].includes(q.pieza)) continue;
+    const chica = q.pieza === 'luz', tibia = q.pieza === 'horno', cielo = q.pieza === 'ventana'; if (!chica && !tibia && !cielo && !['caja', 'vitrina', 'persiana'].includes(q.pieza)) continue;
     const cx = q.x + ANCHO[q.pieza] * 16, ancho = chica ? 12 : 26, largo = chica ? 90 : 60;
-    for (let y = 0; y < largo; y += 2) { c.globalAlpha = (chica ? .13 : .2) * (1 - y / largo) ** 1.6; const a = ancho + y * .34; r(c, Math.round(cx - a), T + y, Math.round(a * 2), 2, tibia ? '#ff9a3c' : p.foco); }
+    for (let y = 0; y < largo; y += 2) { c.globalAlpha = (chica ? .13 : .2) * (1 - y / largo) ** 1.6; const a = ancho + y * .34; r(c, Math.round(cx - a), T + y, Math.round(a * 2), 2, tibia ? '#ff9a3c' : cielo ? LUZ_VENTANA[sala.piso - 6] : p.foco); }
   }
   c.globalAlpha = .3; r(c, T, T, w, 3, TINTA); c.globalAlpha = .16; r(c, T, T + 3, w, 5, TINTA); r(c, T, T, 3, h, TINTA); r(c, T + w - 3, T, 3, h, TINTA); c.globalAlpha = 1;
 }
@@ -135,6 +136,7 @@ function luces(c: Pincel, sala: DatosSala, p: Paleta) {
 /** Todo lo que no se mueve de una sala, con sus muros hasta MARGEN puntos alrededor. */
 export function pintaFondo(c: Pincel, sala: DatosSala) {
   const { layout, piso, semilla, tipo } = sala, p = PALETAS[piso], W = layout[0].length, H = layout.length;
+  if (piso > 5) { pintaVagon(c, sala, () => { if (esEspecial(tipo)) pintaEspecial(c, sala); }); luces(c, sala, p); return; }
   r(c, -MARGEN, -MARGEN, W * T + 2 * MARGEN, H * T + 2 * MARGEN, p.tapa);
   for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) baldosa(c, x, y, p, piso);
   manchas(c, W, H, piso, semilla); cenefa(c, W, H, p, piso); caminos(c, sala, p);

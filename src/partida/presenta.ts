@@ -2,6 +2,7 @@
 // cómo se saltan y qué había al llegar al piso, para contar lo que ganaste en él.
 import { GameState as S, HEIST_INTRO_SKIP_AFTER } from '../game/constants';
 import type { GameEngine } from '../game/types';
+import { esTren } from '../tren/tren';
 
 /** Reloj del motor que acorta cada una y en cuántos cuadros la deja. Piso limpio cambia de piso al llegar a 55. */
 const CORTE: Partial<Record<S, ['heistIntroTimer' | 'floorIntroTimer' | 'floorClearTimer' | 'bossIntroTimer', number]>> = {
@@ -10,6 +11,9 @@ const CORTE: Partial<Record<S, ['heistIntroTimer' | 'floorIntroTimer' | 'floorCl
 export const presentando = (e: GameEngine) => !!CORTE[e.state];
 /** Las que tapan la sala completa; la del jefe pasa en la misma sala. */
 export const tapaTodo = (e: GameEngine) => presentando(e) && e.state !== S.BOSS_INTRO;
+
+/** Lo que se está presentando pasa en el tren. Al empezar todavía no hay mapa: cuenta lo que escogiste. */
+export const enElTren = (e: GameEngine) => e.state === S.HEIST_INTRO ? e.pendingMode === 'heist' && e.lugar === 'tren' : esTren(e.map.floorIndex);
 
 interface Cuenta { migajas: number; enemigos: number; cosas: number }
 const llevas = (e: GameEngine): Cuenta => ({ migajas: e.stats.breadStolen, enemigos: e.stats.enemiesDefeated, cosas: e.run.items });

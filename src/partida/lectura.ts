@@ -18,6 +18,7 @@ import { specialRoomKeyCost, specialRoomLocked } from '../game/keyAccess';
 import type { MapRoom } from '../game/mapgen';
 import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
 import { PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint } from '../game/worldProps';
+import { donde, esTren } from '../tren/tren';
 import { cuenta, frase, nombre } from '../menus/nombres';
 
 export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan';
@@ -104,7 +105,7 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
     pon({ clase: 'soborno', id: 'soborno', x: c.soborno.x, y: c.soborno.y, nombre: 'Soborno', texto: 'Por unas migajas aquí nadie te vio. Baja la alerta del banco.', precio: { n, de: 'migajas', falta: busca ? falta : 0 }, nota: !busca ? 'Se acepta desde dos sirenas.' : falta ? `Te ${falta === 1 ? 'falta' : 'faltan'} ${cuenta(falta, 'migaja', 'migajas')}.` : undefined, accion: busca && !falta ? 'Sobornar' : null }, lejos(e, c.soborno.x, c.soborno.y), ALCANCE_SOBORNO);
   }
   if (c.pan) pon({ clase: 'pan', id: 'pan', x: c.pan.x, y: c.pan.y, nombre: 'El Pan Dorado', texto: TARJETA_PAN(e.difficulty, e.nivel), accion: 'Llevártelo' }, lejos(e, c.pan.x, c.pan.y + 22), ALCANCE_PAN);
-  if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, nombre: 'Escaleras', texto: `Bajan al piso ${e.map.floorIndex + 2}. Ya no podrás regresar.`, accion: 'Bajar' }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
+  if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, ...(esTren(e.map.floorIndex) ? { nombre: 'Siguiente tramo', texto: `Es el ${donde(e.map.floorIndex + 1).n}: ${donde(e.map.floorIndex + 1).nombre.toLowerCase()}. Ya no podrás regresar.`, accion: 'Pasar' } : { nombre: 'Escaleras', texto: `Bajan al piso ${e.map.floorIndex + 2}. Ya no podrás regresar.`, accion: 'Bajar' }) }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
   if (r.cleared && !e.transition.active) for (const { x, y, sala } of puertas(e, r)) {
     if (!specialRoomLocked(sala)) continue;
     const libre = gratis(e), n = specialRoomKeyCost(sala), falta = libre ? 0 : Math.max(0, n - p.bankKeys);

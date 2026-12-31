@@ -2,7 +2,9 @@
 // Cada sala ocupa una celda (gx, gy). Las puertas se derivan de la adyacencia,
 // por lo que SIEMPRE son bidireccionales y consistentes.
 
-import { acomoda, esPlano, PLANOS, reparte, VOLTEOS } from '../salas/planos';
+import { acomoda, esPlano, planosDe, reparte, VOLTEOS } from '../salas/planos';
+import { armaTramo } from '../tren/mapa';
+import { esTren, nivelMuebles } from '../tren/tren';
 import {
   ROOM_WIDTH, ROOM_HEIGHT, RoomType,
   DIRS, DIR_VECTORS, DOOR_TILE, OPPOSITE,
@@ -101,6 +103,7 @@ export const MAX_PUERTAS = 3;
  *  - Al jefe solo se entra desde el subjefe, que tiene una entrada y la puerta del jefe
  */
 export function generateMap(floorIndex: number,seed?:string,preso?:Quien|null): GameMap {
+  if(esTren(floorIndex))return armaTramo(floorIndex,seed,preso);
   // Rara vez un piso queda sin lugar para una de las salas de siempre o para la celda: se arma otro con el mismo código.
   // La celda se cuenta aunque no haya preso, para que el banco sea el mismo para quien ya liberó a su compañero.
   for (let n = 0; ; n++) {
@@ -419,14 +422,14 @@ export function generateRoomLayout(room: MapRoom,random=Math.random,forcedTempla
     return layout;
   }
 
-  const floorTier=Math.max(0,Math.min(5,room.floorIndex ?? 0));
-  const bankPool=BANK_ROOM_TEMPLATES_BY_FLOOR[floorTier];
+  const floorTier=nivelMuebles(room.floorIndex ?? 0);
+  const bankPool=BANK_ROOM_TEMPLATES_BY_FLOOR[floorTier] ?? BANK_ROOM_TEMPLATES_BY_FLOOR[0];
   // Las peleas usan las salas dibujadas de src/salas/planos.ts. Las distribuciones de aquí abajo quedan para los jefes
   // chicos, que necesitan el centro despejado, y para los atracos guardados que ya las traían.
   const pattern=forcedTemplate ?? (
     room.type===RoomType.SUBBOSS || room.type===RoomType.MINIBOSS
       ? bankPool[2]
-      : pick(Object.keys(PLANOS[floorTier]))+pick(VOLTEOS)
+      : pick(Object.keys(planosDe(room.floorIndex ?? 0)))+pick(VOLTEOS)
   );
   room.template=pattern;
   // Cada piso tiene 20 objetos propios. Las familias cambian de nombre,
@@ -441,8 +444,8 @@ export function generateRoomLayout(room: MapRoom,random=Math.random,forcedTempla
     [2,3,4,8,9,11,12,13,16,17,18],// piso 6 · oro y diamante
   ];
   const prop=(family:number,tier=floorTier)=>
-    OBSTACLE_BASE+Math.max(0,Math.min(5,tier))*OBSTACLES_PER_FLOOR+family;
-  const obstacle=()=>prop(pick(familySets[floorTier]));
+    OBSTACLE_BASE+tier*OBSTACLES_PER_FLOOR+family;
+  const obstacle=()=>prop(pick(familySets[floorTier] ?? familySets[0]));
 
   const place = (x: number, y: number, id?: number) => {
     if (x <= 0 || y <= 0 || x >= ROOM_WIDTH - 1 || y >= ROOM_HEIGHT - 1) return;

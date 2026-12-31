@@ -14,6 +14,7 @@ import type { Reloj } from './Hud';
 import { ganado, saltar, sigue } from './presenta';
 import Presentaciones from './Presentaciones';
 import type { Informe } from './revision';
+import { TREN } from '../tren/tren';
 
 type Prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => void;
 type Rango = 'mini' | 'sub' | 'boss';
@@ -129,6 +130,11 @@ export const ESCENAS_P: EscenaP[] = [
   { nombre: 'sales a la calle por un segundo y casi sin pan', tapa: true, pon: e => { pon.calle(e); Object.assign(e.fuga!, { tiempo: 60, trozos: 1 }); } },
   { nombre: 'sales a la calle tarde', tapa: true, pon: e => { pon.calle(e); Object.assign(e.fuga!, { tiempo: 0, trozos: 3 }); } },
   { nombre: 'piso limpio retomado', tapa: true, pon: e => { e.state = S.PLAYING; e.map = { ...e.map, floorIndex: 3 }; e.stats.breadStolen = 1204; sigue(e); pon.limpio(e); } },
+  { nombre: 'empieza el tren', tapa: true, pon: e => { pon.atraco(e); e.lugar = 'tren'; } },
+  { nombre: 'sin fin con el tren escogido', tapa: true, pon: e => { pon.atraco(e); e.lugar = 'tren'; e.pendingMode = 'endless'; } },
+  ...[0, 1, 2, 3].map(n => ({ nombre: `llegas al tramo ${n + 1} del tren`, tapa: true, pon: (e: GameEngine) => { e.map.floorIndex = TREN + n; pon.piso(e); } })),
+  ...[0, 2, 3].map(n => ({ nombre: `tramo ${n + 1} del tren limpio`, tapa: true, pon: (e: GameEngine) => { e.map.floorIndex = TREN + n; sigue(e); if (n) { e.stats.breadStolen = 9999; e.stats.enemiesDefeated = 148; e.run.items = 12; } pon.limpio(e); } })),
+  { nombre: 'jefe del tren', tapa: false, pon: e => { e.map.floorIndex = TREN + 1; deJefe(e, RoomType.BOSS, 'toaster_9000'); } },
   { nombre: 'jefe', tapa: false, pon: e => deJefe(e, RoomType.BOSS, 'toaster_9000') },
   { nombre: 'jefe de nombre largo', tapa: false, pon: e => deJefe(e, RoomType.BOSS, largo(BOSSES)) },
   { nombre: 'jefe final', tapa: false, pon: e => { e.map.floorIndex = 5; deJefe(e, RoomType.BOSS, 'bread_banker'); } },
@@ -152,9 +158,10 @@ export function monta(esc: EscenaP, w: number, h: number, movil: boolean, quieto
   return { e, cam, o, caja, pinta, quita: () => { raiz.unmount(); caja.remove(); }, avanza: (n: number) => { for (let i = 0; i < n; i++) { updateEngine(e); sigue(e); } pinta(); } };
 }
 
+/** &solo=tren revisa solo las que lleven eso en el nombre. */
 export async function revisaLetreros(inf: Informe, medidas: [number, number, boolean][]) {
-  await document.fonts.ready; const cuadro = () => new Promise(r => requestAnimationFrame(r));
-  for (const [w, h, movil] of medidas) for (const esc of ESCENAS_P) {
+  await document.fonts.ready; const solo = new URLSearchParams(location.search).get('solo') ?? '', cuadro = () => new Promise(r => requestAnimationFrame(r));
+  for (const [w, h, movil] of medidas) for (const esc of ESCENAS_P.filter(x => x.nombre.includes(solo))) {
     const donde = `presentación, ${esc.nombre} a ${w}×${h}`, anota = (que: string, mal: string[]) => { if (mal.length) inf.failures.push(`${donde}, ${que}: ${[...new Set(mal)].slice(0, 5).join('; ')}`); else inf.passed++; };
     let m: ReturnType<typeof monta> | null = null;
     try {

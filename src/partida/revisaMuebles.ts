@@ -2,6 +2,7 @@
 // en fila, y la sala reacciona sin tocar nada del juego.
 import { CANVAS_WIDTH, FLOOR_PROP_NAMES, GameState, OBSTACLE_BASE as BASE, PLAYER_ART_SCALE, PLAYER_HIT_RADIUS, RoomType, TILE_SIZE as T } from '../game/constants';
 import { createEngine, currentRoomOf, getContentOf, startGame } from '../game/engine';
+import { drawKawaiiObstacle } from '../game/kawaiiProps';
 import { generateMap } from '../game/mapgen';
 import { mueble, varianteEn, variantes } from '../game/sala/muebles';
 import { enPelea, reacciona } from '../game/sala/reacciones';
@@ -12,10 +13,10 @@ type Prueba = (nombre: string, f: () => string | string[] | null | undefined | f
 const lienzo = () => { const l = document.createElement('canvas'); l.width = CANVAS_WIDTH; l.height = 352; return l; };
 const motor = () => { const l = lienzo(), e = createEngine(l, l.getContext('2d')!); e.testing = true; startGame(e); e.state = GameState.PLAYING; e.floorIntroTimer = 0; return e; };
 const pixeles = (l: HTMLCanvasElement) => l.getContext('2d')!.getImageData(0, 0, 32, 32).data;
-const nombre = (k: number) => `${FLOOR_PROP_NAMES[Math.floor(k / 20)][k % 20]} (piso ${Math.floor(k / 20) + 1})`;
+const nombre = (k: number) => k < 120 ? `${FLOOR_PROP_NAMES[Math.floor(k / 20)][k % 20]} (piso ${Math.floor(k / 20) + 1})` : `mueble ${'0123456789ABCDEFGHIJ'[k % 20]} (tramo ${Math.floor(k / 20) - 5})`;
 
 export function revisaMuebles(prueba: Prueba) {
-  const mapas = Array.from({ length: 24 }, (_, s) => Array.from({ length: 6 }, (_, f) => generateMap(f, String((s + 1) * 7919)))).flat();
+  const mapas = Array.from({ length: 24 }, (_, s) => [0, 1, 2, 3, 4, 5, 10, 11, 12, 13].map(f => generateMap(f, String((s + 1) * 7919)))).flat();
   const salas = mapas.flatMap(m => [...m.rooms.values()].map(r => r.layout)), salen = new Set(salas.flatMap(l => l.flat()).filter(t => t >= BASE).map(t => t - BASE));
 
   prueba('muebles, los que salen en cada piso son nuevos y tienen variantes', () => [...salen].filter(k => variantes(Math.floor(k / 20), k % 20) < 2).map(nombre));
@@ -36,6 +37,10 @@ export function revisaMuebles(prueba: Prueba) {
     }
     return mal;
   });
+  prueba('muebles, en la partida se dibuja el de su piso', () => [...salen].filter(k => {
+    const c = lienzo().getContext('2d')!; drawKawaiiObstacle(c, 0, 0, k, 7, 1, 1); const a = c.getImageData(0, 0, 32, 32).data, b = pixeles(mueble(Math.floor(k / 20), k % 20, 1)!); let q = 0, n = 0;
+    for (let i = 0; i < a.length; i += 4) if (b[i + 3] > 200) { n++; if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 12) q++; } return q / n > .1;
+  }).map(nombre));
   prueba('muebles, cada variante se nota', () => {
     const mal: string[] = [];
     for (const k of salen) { const n = variantes(Math.floor(k / 20), k % 20); for (let v = 1; v < n; v++) for (let o = 0; o < v; o++) { const a = pixeles(mueble(Math.floor(k / 20), k % 20, v)!), b = pixeles(mueble(Math.floor(k / 20), k % 20, o)!); let q = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) + Math.abs(a[i + 3] - b[i + 3]) > 40) q++; if (q < 70) mal.push(`${nombre(k)}: ${o} y ${v} cambian solo ${q} puntos`); } }

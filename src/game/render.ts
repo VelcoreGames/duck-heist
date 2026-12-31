@@ -27,6 +27,7 @@ import { embiste, esquivePide, sinCorriente } from '../banda/habilidades';
 import { pintaEmbestida, pintaJaula, pintaLiberado, pintaMareo, pintaSinCorriente } from '../banda/pintaBanda';
 import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
+import { nivelMuebles } from '../tren/tren';
 import { disco } from './sala/pincel';
 import { pintaSala } from './sala/escenario';
 import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto, type Puesto } from './sala/especiales';
@@ -96,7 +97,7 @@ const obstacleIntegrity=(content:RoomContent,kind:number,tx:number,ty:number)=>{
 // CAPA DE MUNDO
 // ===========================================================================
 
-const pisoActual=(engine:GameEngine)=>clamp(engine.map.floorIndex??0,0,PALETAS.length-1);
+const pisoActual=(engine:GameEngine)=>nivelMuebles(engine.map.floorIndex??0);
 function drawEscenario(ctx:CanvasRenderingContext2D,engine:GameEngine,room:ReturnType<typeof currentRoomOf>,content:RoomContent,piso:number,f:number){
   const ocultas=room.doors.filter(d=>{const v=DIR_VECTORS[d],otra=engine.map.rooms.get(`${room.gx+v.x},${room.gy+v.y}`);return otra?.type===RoomType.SECRET&&!otra.revealed;}).join('');
   const estado=reacciona(engine);

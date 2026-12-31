@@ -12,6 +12,7 @@ import { Mando } from './mando';
 import Menus, { type Medida } from './Menus';
 import { conAmigos, sinFingir } from './revisaAmigos';
 import { buscas } from './revisaBusca';
+import { trenes } from './revisaTren';
 import type { Dir } from './foco';
 
 const MEDIDAS: [Medida, boolean][] = [[{ w: 667, h: 375 }, true], [{ w: 844, h: 390 }, true], [{ w: 1024, h: 768 }, false],
@@ -27,7 +28,7 @@ const enAtraco = (e: GameEngine, modo: 'heist' | 'endless' | 'daily' = 'heist') 
 };
 const limpio = (e: GameEngine) => { sinFingir(); e.swap = null; e.activeSwap = null; e.confirmKind = null; e.controlResetConfirm = false; e.controlCapture = false; e.endless.marketOpen = false; e.dailyResult = null; e.paidContracts = [];
   e.banda = { liberados: [], escogido: 'pollito', marcas: [] }; e.settings.reduceMotion = false; e.heistCheckpointQuien = e.endlessCheckpointQuien = 'pollito';
-  e.madUnlocked = false; e.seBusca = { ganados: [], va: 0, estela: null }; e.nivel = e.heistCheckpointNivel = 0; };
+  e.madUnlocked = false; e.seBusca = { ganados: [], va: 0, estela: null }; e.nivel = e.heistCheckpointNivel = 0; e.lugar = 'banco'; e.heistCheckpointFuga = false; };
 const carrera = (tab: number): Escena => ({ nombre: `carrera ${tab + 1}`, vuelve: S.MENU, pon: (e, a) => {
   e.runHistory = Array.from({ length: 9 }, (_, i) => ({ id: `${Date.now() - i * 4e7}-X`, mode: (['heist', 'endless', 'daily'] as const)[i % 3], difficulty: (['normal', 'mad', 'hard'] as const)[i % 3],
     outcome: (['death', 'victory', 'abandoned'] as const)[i % 3], floor: 6, round: i % 3 === 1 ? 123 : 0, time: 60 * 6122, enemies: 1143, bosses: 13, damage: 98123, damageTaken: 17, items: 29, weapons: 3, golden: 336,
@@ -190,7 +191,7 @@ export async function galeria(m: Medida, movil: boolean) {
   const lienzo = document.createElement('canvas'), e = createEngine(lienzo, lienzo.getContext('2d')!); e.testing = true;
   const raiz = createRoot(caja); let montado = false; const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
   const a = crearAcciones(e, { refrescar: pinta, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {}); montado = true;
-  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...conAmigos].filter(x => !(movil && x.soloPc));
+  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...conAmigos].filter(x => !(movil && x.soloPc));
   return { e, a, mando, pinta, nombres: todas.map(x => x.nombre), ve(nombre: string) { limpio(e); e.state = S.PLAYING; pinta(); todas.find(x => x.nombre === nombre)!.pon(e, a); pinta(); a.aviso.texto = ''; pinta(); } };
 }
 
@@ -211,7 +212,7 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
     const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
     const a = crearAcciones(e, { refrescar: () => {}, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {});
     mando.teclas = true; montado = true;
-    for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...conAmigos].filter(x => !solo || x.nombre.includes(solo))) {
+    for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...conAmigos].filter(x => !solo || x.nombre.includes(solo))) {
       if (movil && esc.soloPc) continue;
       const donde = `${esc.nombre} a ${m.w}×${m.h}`;
       const anota = (que: string, mal: string[]) => { if (mal.length) informe.failures.push(`${donde}, ${que}: ${[...new Set(mal)].slice(0, 6).join('; ')}`); else informe.passed++; };

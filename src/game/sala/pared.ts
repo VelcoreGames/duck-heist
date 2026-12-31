@@ -5,6 +5,7 @@ import { pintaCartelPared } from '../../sebusca/cartel';
 import { PALETAS, type Paleta } from './paletas';
 import { letras, r, TINTA, type Pincel } from './pincel';
 import type { DatosSala } from './suelo';
+import { PIEZAS_TREN } from '../../tren/pinta/piezas';
 
 /** Colores, piso, cuadro, si hay alarma y número de la pieza en la pared (para que dos iguales no vayan a la par). */
 interface Datos { p: Paleta; t: number; f: number; al: boolean; i: number }
@@ -132,6 +133,7 @@ const PIEZAS = {
     r(c, x + 7, 15, 2, 17, '#e6ecf4'); r(c, x + 17, 15, 2, 17, '#e6ecf4'); r(c, x + 14, 15, 1, 17, '#8d94a8'); r(c, x + 24, 15, 1, 17, '#8d94a8');
     r(c, x + 11, 6, 10, 8, TINTA); for (let k = 0; k < 15; k++) if (CIFRAS[t][k] === '#') r(c, x + 14 + k % 3, 8 + Math.floor(k / 3), 1, 1, '#ffd45e');
   } },
+  ...PIEZAS_TREN,
 } satisfies Record<string, { ancho: number; pinta: Pinta }>;
 
 export type Pieza = keyof typeof PIEZAS;
@@ -144,17 +146,24 @@ const ORDEN: Pieza[][] = [
   ['luz', 'horno', 'luz', 'charolas', 'utensilios', 'luz', 'horno', 'luz', 'charolas', 'luz'],
   ['luz', 'cajitas', 'reja', 'boveda', 'luz', 'cajitas', 'reja', 'cajitas', 'luz', 'boveda', 'reja'],
   ['telon', 'vitrina', 'telon', 'retrato', 'telon', 'vitrina', 'telon', 'retrato', 'telon', 'vitrina', 'telon'],
+  // Los cuatro tramos del tren: ventanas, y entre una y otra lo suyo.
+  ['luz', 'ventana', 'repisa', 'ventana', 'luz', 'ventana', 'repisa', 'ventana', 'luz', 'ventana'],
+  ['luz', 'ventana', 'portaequipaje', 'ventana', 'luz', 'ventana', 'portaequipaje', 'ventana', 'luz', 'ventana'],
+  ['luz', 'ventana', 'platos', 'ventana', 'luz', 'ventana', 'platos', 'ventana', 'luz', 'ventana'],
+  ['luz', 'ventana', 'manometro', 'ventana', 'luz', 'tuberia', 'manometro', 'ventana', 'luz', 'ventana'],
 ];
-const CENTRO: Pieza[] = ['reloj', 'camara', 'luz', 'reloj', 'luz', 'luz'];
+const CENTRO: Pieza[] = ['reloj', 'camara', 'luz', 'reloj', 'luz', 'luz', 'luz', 'reloj', 'reloj', 'manometro'];
 const DE_JEFE = new Set<RoomType>([RoomType.BOSS, RoomType.SUBBOSS, RoomType.MINIBOSS]);
 
 /** El cartel de Se busca toma el lugar de la primera pieza grande a la derecha del elevador. */
 const cartelEn = ({ tipo, busca }: Pick<DatosSala, 'tipo' | 'busca'>) => !!busca && tipo === RoomType.START;
+/** Dónde hay ventanas del tren: por ahí se ve pasar el paisaje. */
+export const ventanasDe = (sala: DatosSala) => sala.piso > 5 ? reparto(sala).filter(q => q.pieza === 'ventana').map(q => q.x) : [];
 /** Qué va en la pared y dónde. En las esquinas de arriba quedan libres los corazones y el mapa. */
 export function reparto({ layout, piso, tipo, busca }: DatosSala) {
   const W = layout[0].length, c = (W - 1) / 2, sale: { pieza: Pieza; x: number; n: number }[] = []; let n = 0, a = 1;
   // Contra un jefe el centro se queda libre: ahí va su barra.
-  if (layout[0][c] !== TILE_DOOR && !DE_JEFE.has(tipo)) sale.push({ pieza: tipo === RoomType.START ? 'elevador' : CENTRO[piso], x: c * T, n: 9 });
+  if (layout[0][c] !== TILE_DOOR && !DE_JEFE.has(tipo)) sale.push({ pieza: tipo === RoomType.START ? piso > 5 ? 'placa' : 'elevador' : CENTRO[piso], x: c * T, n: 9 });
   for (const pieza of ORDEN[piso]) {
     const w = ANCHO[pieza]; if (a + w > c - 1) break;
     if (!(cartelEn({ tipo, busca }) && n === 2)) sale.push({ pieza, x: (c + a) * T, n });

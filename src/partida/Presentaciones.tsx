@@ -8,8 +8,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { GameState as S } from '../game/constants';
 import { BOSSES, MINIBOSSES, SUBBOSSES } from '../game/bossExpansion';
 import { dichoCalle } from '../atraco/fuga';
-import { TOTAL_FLOORS } from '../game/data';
-import { FLOOR_NAMES_ES } from '../game/i18n';
+import { donde, tramo } from '../tren/tren';
 import type { GameEngine } from '../game/types';
 import { acomodo } from '../menus/Menus';
 import { nombre, numero } from '../menus/nombres';
@@ -19,30 +18,33 @@ import { consejoDe } from './consejos';
 import { dibujaCorte, encuadre } from './corte';
 import { cartel, nivelVa, nombreNivel } from '../sebusca/sebusca';
 import type { Reloj } from './Hud';
-import { ganado, presentando, tapaTodo } from './presenta';
+import { enElTren, ganado, presentando, tapaTodo } from './presenta';
 
 interface Props { e: GameEngine; cam: Camara; reloj: Reloj; movil: boolean; salta: () => void; medida?: { w: number; h: number } }
 
 const DATO = ['Cajas, clientes y los primeros guardias.', 'Cámaras y guardias que ya saben que estás adentro.', 'Costales, estantes y cajas por todos lados.', 'Aquí hornean toda la noche para el banco.', 'Acero, rejas y cajas de seguridad.', 'El Pan Dorado está al fondo, y el gran jefe también.'];
+
+const DATO_TREN = ['Maletas, baúles y el Cargador con los brazos llenos.', 'Asientos, equipaje y gente que quiere dormir.', 'Mesas puestas, charolas y una cocina con prisa.', 'Carbón, calor y la Masa Madre al fondo.'];
 
 /** Título y frase con los que empieza. */
 export function deEntrada(e: GameEngine): [string, string] {
   if (e.pendingMode === 'endless') return ['Atraco sin fin', 'Una ronda tras otra, hasta que te atrapen.'];
   if (e.pendingMode === 'daily') { const hoy = e.daily.modifiers.map(r => REGLA_DIA[r].nombre.toLowerCase()); return ['Desafío diario', hoy.length ? `Hoy toca: ${hoy.join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : 'Todos juegan hoy el mismo banco.']; }
   const n = nivelVa(e); if (n) return [nombreNivel(n), cartel(n)!.regla];
+  if (e.lugar === 'tren') return ['El tren del pan', 'Cuatro tramos hasta la máquina. Ahí llevan la Masa Madre.'];
   return ['Banco Central del Pan', 'Seis pisos hacia abajo. El Pan Dorado está en el último.'];
 }
 
 function Limpio({ e }: { e: GameEngine }) {
-  const g = ganado(e), n = e.map.floorIndex, filas = ([[g.migajas, 'migaja', 'migajas'], [g.enemigos, 'guardia menos', 'guardias menos'], [g.cosas, 'objeto nuevo', 'objetos nuevos']] as const).filter(f => f[0] > 0);
-  return <div className="pt-corte-ficha" data-letrero="ficha" data-limpio=""><small>Piso {n + 1} limpio</small><h2>{nombre(FLOOR_NAMES_ES[n])}</h2>
-    {filas.length ? <><p>{g.entero ? 'Te llevas de aquí:' : 'En todo el atraco llevas:'}</p>{filas.map(([v, uno, varios]) => <p key={uno} className="pt-corte-fila"><b>{numero(v)}</b> {v === 1 ? uno : varios}</p>)}</> : <p>Sigue bajando.</p>}</div>;
+  const g = ganado(e), va = donde(e.map.floorIndex), filas = ([[g.migajas, 'migaja', 'migajas'], [g.enemigos, 'guardia menos', 'guardias menos'], [g.cosas, 'objeto nuevo', 'objetos nuevos']] as const).filter(f => f[0] > 0);
+  return <div className="pt-corte-ficha" data-letrero="ficha" data-limpio="" data-tren={va.tren || undefined}><small>{va.dice} limpio</small><h2>{nombre(va.nombre)}</h2>
+    {filas.length ? <><p>{g.entero ? 'Te llevas de aquí:' : 'En todo el atraco llevas:'}</p>{filas.map(([v, uno, varios]) => <p key={uno} className="pt-corte-fila"><b>{numero(v)}</b> {v === 1 ? uno : varios}</p>)}</> : <p>{va.tren ? 'Sigue hacia la máquina.' : 'Sigue bajando.'}</p>}</div>;
 }
 
 function Jefe({ e }: { e: GameEngine }) {
   const r = e.map.rooms.get(e.currentKey), jefes = (e.contents.get(e.currentKey)?.enemies ?? []).filter(b => b.isBoss), j = jefes[0]; if (!j) return null;
   const llama = (b: typeof j) => nombre((BOSSES[b.bossType] ?? SUBBOSSES[b.bossType] ?? MINIBOSSES[b.bossType])?.name ?? '', true);
-  const consejo = consejoDe(j.bossType), quien = e.gameMode === 'endless' ? `Ronda ${numero(e.endless.round)}` : BOSSES[j.bossType] ? `Jefe del piso ${e.map.floorIndex + 1}` : 'Te cierra el paso';
+  const consejo = consejoDe(j.bossType), quien = e.gameMode === 'endless' ? `Ronda ${numero(e.endless.round)}` : BOSSES[j.bossType] ? `Jefe del ${donde(e.map.floorIndex).dice.toLowerCase()}` : 'Te cierra el paso';
   return <div className="pt-jefe" data-letrero="jefe" data-dos={jefes.length > 1 || undefined} data-sala={r?.type}><small>{quien}{jefes.length > 1 ? ': vienen dos' : j.mutation ? `: ${j.mutation.toLowerCase()}` : ''}</small><h2>{jefes.map(llama).join(' y ')}</h2><p>{jefes[1] ? <><b>{llama(j)}:</b> {consejo[0].toLowerCase() + consejo.slice(1)}</> : consejo}</p></div>;
 }
 
@@ -53,7 +55,7 @@ export default function Presentaciones({ e, cam, reloj, movil, salta, medida }: 
 
   const pinta = () => {
     const l = lienzo.current; if (!l || !tapaTodo(e)) { ya.current = ''; return; }
-    const W = cam.ancho || w, H = cam.alto || h, a = acomodo({ w: W, h: H }), notch = parseFloat(getComputedStyle(l).getPropertyValue('--il')) || 0, q = encuadre(W, H, a.u, a.amplio, movil, notch * a.u), clave = `${W}x${H}|${e.state}|${e.map.floorIndex}|${aspectoDe(e)}`;
+    const W = cam.ancho || w, H = cam.alto || h, a = acomodo({ w: W, h: H }), notch = parseFloat(getComputedStyle(l).getPropertyValue('--il')) || 0, q = encuadre(W, H, a.u, a.amplio, movil, notch * a.u), clave = `${W}x${H}|${e.state}|${e.map.floorIndex}|${aspectoDe(e)}|${e.lugar}`;
     if (quieto && clave === ya.current) return; ya.current = clave;
     if (l.width !== q.w || l.height !== q.h) { l.width = q.w; l.height = q.h; l.style.width = `${q.w * q.esc}px`; l.style.height = `${q.h * q.esc}px`; }
     const c = l.getContext('2d')!; c.imageSmoothingEnabled = false; const b = dibujaCorte(c, e, q, quieto).map(v => v * q.esc).join(','), d = corte.current!;
@@ -71,14 +73,14 @@ export default function Presentaciones({ e, cam, reloj, movil, salta, medida }: 
   }, [movil, sale]);
 
   if (!sale) return null;
-  const tecla = movil ? null : e.lastInput === 'gamepad' ? <kbd data-control="">A</kbd> : <kbd>Espacio</kbd>, n = e.map.floorIndex, sales = s === S.FLOOR_CLEAR && !!e.fuga?.fuera, calle = s === S.HEIST_INTRO || sales, [titulo, linea] = sales ? ['Te llevaste el Pan Dorado', dichoCalle(e.fuga!)] : calle ? deEntrada(e) : ['', ''];
+  const tecla = movil ? null : e.lastInput === 'gamepad' ? <kbd data-control="">A</kbd> : <kbd>Espacio</kbd>, n = e.map.floorIndex, va = donde(n), sales = s === S.FLOOR_CLEAR && !!e.fuga?.fuera, calle = s === S.HEIST_INTRO || sales, [titulo, linea] = sales ? ['Te llevaste el Pan Dorado', dichoCalle(e.fuga!)] : calle ? deEntrada(e) : ['', ''];
   return <div ref={raiz} className="mn pt pt-presenta" data-movil={movil || undefined} data-acomodo={amplio ? 'amplio' : 'compacto'} data-quieto={quieto || undefined} data-contraste={e.settings.highContrast || undefined}
     style={{ ['--u' as string]: u, ...(medida ? { width: medida.w, height: medida.h } : null) }}>
     {tapa && <div ref={corte} className="pt-corte"><canvas ref={lienzo} aria-hidden="true" /></div>}
     <div className="mn-lienzo" role="status">
       {calle ? <div className="pt-corte-calle" data-letrero="titulo"><h2>{titulo}</h2><p>{linea}</p></div>
-        : s === S.FLOOR_INTRO ? <div key={n} className="pt-corte-ficha" data-letrero="ficha" data-primero={!n || undefined}><small>Piso {n + 1} de {TOTAL_FLOORS}</small><h2>{nombre(FLOOR_NAMES_ES[n])}</h2><p>{DATO[n]}</p></div>
+        : s === S.FLOOR_INTRO ? <div key={n} className="pt-corte-ficha" data-letrero="ficha" data-primero={va.n === 1 || undefined} data-tren={va.tren || undefined}><small>{va.dice} de {va.de}</small><h2>{nombre(va.nombre)}</h2><p>{va.tren ? DATO_TREN[tramo(n)] : DATO[n]}</p></div>
           : s === S.FLOOR_CLEAR ? <Limpio e={e} /> : <Jefe e={e} />}
-      <span className="pt-saltar" data-letrero="seguir" data-izq={tapa && !calle || undefined}>{tecla}<b>{sales ? movil ? 'Toca para ver el ticket' : 'Ver el ticket' : s === S.BOSS_INTRO ? movil ? 'Toca para pelear' : 'Pelear' : movil ? 'Toca para seguir' : 'Seguir'}</b></span>
+      <span className="pt-saltar" data-letrero="seguir" data-izq={tapa && !calle && !enElTren(e) || undefined}>{tecla}<b>{sales ? movil ? 'Toca para ver el ticket' : 'Ver el ticket' : s === S.BOSS_INTRO ? movil ? 'Toca para pelear' : 'Pelear' : movil ? 'Toca para seguir' : 'Seguir'}</b></span>
     </div></div>;
 }

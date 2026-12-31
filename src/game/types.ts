@@ -6,6 +6,7 @@ import type { CollectionCategory } from './catalog';
 import type { Fuga } from '../atraco/fuga';
 import type { CajonBanda, Quien } from '../banda/banda';
 import type { CajonSeBusca } from '../sebusca/sebusca';
+import type { Lugar } from '../tren/tren';
 
 export type DuckDir = 'up' | 'down' | 'left' | 'right';
 
@@ -287,6 +288,8 @@ export interface RunStats {
   nivelGanado?:number;
   /** En este atraco se levantó el Pan Dorado por primera vez. */
   primerPan?:boolean;
+  /** Fue en el tren del pan. Sin esto, en el banco. */
+  lugar?:'tren';
 }
 
 export type DifficultyMode = 'easy' | 'normal' | 'hard' | 'mad';
@@ -381,6 +384,8 @@ export interface RunHistoryEntry {
   weaponIds:string[]; itemIds:string[]; activeItemId:string|null; synergyIds:string[]; dailyScore:number;
   /** El nivel de Se busca, si se jugó con uno. */
   nivel?:number;
+  /** Dónde fue, si no fue en el banco. */
+  lugar?:'tren';
 }
 
 export type ContractMetric='runs'|'wins'|'enemies'|'bosses'|'damage'|'rooms'|'endlessRuns';
@@ -658,6 +663,8 @@ export interface GameEngine {
   heistCheckpointFloor:number;
   /** El atraco guardado se quedó a media fuga. */
   heistCheckpointFuga:boolean;
+  /** Adónde vas a dar el golpe: lo escoges en el Plan y lo trae el atraco guardado. */
+  lugar:Lugar;
   /** Con quién se dejó cada atraco guardado. */
   heistCheckpointNivel:number;heistCheckpointQuien:Quien;endlessCheckpointQuien:Quien;
   /** A quién ya liberaste, a quién escogiste y quién ya escapó con el pan. Vive en su propio cajón: duckheist_banda. */

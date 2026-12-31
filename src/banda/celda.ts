@@ -4,7 +4,7 @@ import { specialRoomLocked } from '../game/keyAccess';
 import { generateRoomLayout, key, MAX_PUERTAS, type GameMap, type MapRoom } from '../game/mapgen';
 import { seededRandom } from '../game/random';
 import type { GameEngine, RoomContent } from '../game/types';
-import { acomoda, PLANOS, VOLTEOS } from '../salas/planos';
+import { acomoda, planosDe, VOLTEOS } from '../salas/planos';
 import { compa, libera, type Quien } from './banda';
 
 type Jaula = NonNullable<RoomContent['jaula']>;
@@ -33,10 +33,12 @@ export function ponCelda(m: GameMap, preso: Quien, seed?: string): void {
   const { r: mama, d, x, y } = uno(caben.length ? caben : lugares), base = (r?: MapRoom) => r?.template?.split('/')[0];
   const celda: MapRoom = { gx: x, gy: y, type: RoomType.COMBAT, doors: [OPPOSITE[d]], visited: false, cleared: false, generated: false, layout: [], distance: mama.distance + 1, floorIndex: m.floorIndex, preso, keyUnlocked: false };
   // Una de las salas del piso que menos hayan salido, sin muebles encima de la jaula en ninguna pantalla.
-  const veces = (id: string) => todas.filter(r => base(r) === id).length, ids = Object.keys(PLANOS[m.floorIndex]).filter(id => id !== base(mama)), opciones = ids.flatMap(id => VOLTEOS.map(v => id + v)), libres = opciones.filter(id => !estorba(id, OPPOSITE[d])), van = libres.length ? libres : opciones, menos = Math.min(...van.map(id => veces(id.split('/')[0])));
+  const veces = (id: string) => todas.filter(r => base(r) === id).length, ids = Object.keys(planosDe(m.floorIndex)).filter(id => id !== base(mama)), opciones = ids.flatMap(id => VOLTEOS.map(v => id + v)), libres = opciones.filter(id => !estorba(id, OPPOSITE[d])), van = libres.length ? libres : opciones, menos = Math.min(...van.map(id => veces(id.split('/')[0])));
   celda.template = uno(van.filter(id => veces(id.split('/')[0]) === menos)); celda.layout = generateRoomLayout(celda, azar, celda.template);
   mama.doors.push(d); m.rooms.set(key(x, y), celda);
 }
+/** ¿Cabe la jaula con esa distribución, sin muebles encima en ninguna pantalla? */
+export const lugarLibre = (id: string, puerta: Dir) => !estorba(id, puerta);
 const estorba = (id: string, puerta: Dir) => [15, 17, 19, 21, 23, 25, 29, 33, 41].some(ancho => { const q = cuerpoJaula(sitio(puerta, ancho * T)); return acomoda(id, ancho).some(f => f.x * T < q.x + q.w && f.x * T + T > q.x && f.y * T < q.y + q.h + 4 && f.y * T + T > q.y - 8); });
 
 // ---- la jaula

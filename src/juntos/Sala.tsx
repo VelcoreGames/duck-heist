@@ -11,7 +11,7 @@ import { Signo } from '../menus/iconos';
 import { cuenta, numero, tiempo } from '../menus/nombres';
 import { Boton } from '../menus/piezas';
 import { DIFICULTAD_DE } from '../menus/textos';
-import { FLOOR_NAMES_ES } from '../game/i18n';
+import { donde } from '../tren/tren';
 import { nombre as limpio } from '../menus/nombres';
 import { CABEN } from './cable';
 import { guardaNombre, limpiaNombre, nombreDeSiempre } from './guardado';
@@ -58,7 +58,7 @@ export function Final({ s, p, sal }: { s: Estado; p: PartidaJuntos; sal(): void 
   return <div className="mn-capa jt-final" data-capa tabIndex={-1} style={{ ['--acento' as string]: gano ? '#ffc23a' : '#ff7d74' }}><div className="mn-velo" />
     <section>
       <header><Icono id={sinFin ? 'crumb_bag' : 'el_pan_dorado'} ancho={amplio ? 92 : 56} silueta={!gano && !sinFin} /><div><h1>{gano ? '¡Se llevaron el Pan Dorado!' : 'Los atraparon'}</h1>
-        <p>{gano ? `Lo sacaron entre ${junta(s.gente.map(g => g.yo ? 'tú' : g.nombre).sort((x, y) => Number(y === 'tú') - Number(x === 'tú')))}, en ${tiempo(s.tiempo)}.` : sinFin ? `Llegaron a la ronda ${numero(s.ronda)} en ${tiempo(s.tiempo)}. ${marca}` : `Llegaron al piso ${s.piso + 1}, ${limpio(FLOOR_NAMES_ES[s.piso] ?? '')}, en ${tiempo(s.tiempo)}.`}</p></div></header>
+        <p>{gano ? `Lo sacaron entre ${junta(s.gente.map(g => g.yo ? 'tú' : g.nombre).sort((x, y) => Number(y === 'tú') - Number(x === 'tú')))}, en ${tiempo(s.tiempo)}.` : sinFin ? `Llegaron a la ronda ${numero(s.ronda)} en ${tiempo(s.tiempo)}. ${marca}` : `Llegaron al ${donde(s.piso).dice.toLowerCase()}, ${limpio(donde(s.piso).nombre)}, en ${tiempo(s.tiempo)}.`}</p></div></header>
       <table><thead><tr><th scope="col">Pollito</th>{COLUMNAS.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{s.gente.map(g => <tr key={g.lugar} data-yo={g.yo || undefined} style={{ ['--color' as string]: COLORES[g.lugar] }}><th scope="row"><i /><Pollito aspecto={g.aspecto} ancho={amplio ? 44 : 30} cara={gano ? 'open' : 'dizzy'} />{g.yo ? `${g.nombre} (tú)` : g.nombre}</th>{COLUMNAS.map((c, i) => <td key={c} data-mejor={valor(g.cuentas, i) > 0 && i !== 2 && otros.length > 0 && s.gente.every(q => valor(q.cuentas, i) <= valor(g.cuentas, i)) && s.gente.some(q => valor(q.cuentas, i) < valor(g.cuentas, i)) || undefined}>{numero(valor(g.cuentas, i))}</td>)}</tr>)}</tbody></table>
       <footer><AgregarA gente={otros.map(g => g.usuario)} />{s.monedas > 0 && <p className="jt-ganaste"><Moneda ancho={amplio ? 30 : 22} />Te quedas con {cuenta(s.monedas, 'moneda', 'monedas')}.</p>}

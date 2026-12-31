@@ -228,6 +228,9 @@ button.pt-mapa{display:grid;place-items:start end;min-width:var(--dedo);min-heig
 /* En el primer piso espera a que la vista deje atrás la calle. */
 .pt-corte-ficha[data-primero]{animation-delay:.36s}
 .pt-corte-ficha[data-limpio] small{background:#8fe0aa}
+/* En el tren el dibujo va abajo, de orilla a orilla: el letrero sube al cielo y sus cuentas van en un renglón. */
+.pt-corte-ficha[data-tren]{left:0;top:7%;width:auto;max-width:86%;transform:none}
+.pt-corte-ficha[data-tren] .pt-corte-fila{display:inline-block;margin-right:26px}
 .pt-corte-ficha h2{margin:16px 0 12px;font-size:58px;line-height:.92;text-wrap:balance;text-shadow:0 5px 0 var(--tinta)}
 .pt-corte-ficha p{font-size:20px;line-height:1.35;text-shadow:0 2px 0 var(--tinta);text-wrap:pretty}
 .pt-corte-fila b{color:var(--oro-luz);font:400 31px/1.25 var(--letra)}
@@ -248,6 +251,7 @@ button.pt-mapa{display:grid;place-items:start end;min-width:var(--dedo);min-heig
 @keyframes pt-aparece{from{translate:0 -14px;opacity:0}}
 [data-acomodo=compacto].pt-presenta small{padding:2px 9px 4px;font-size:19px;box-shadow:0 0 0 3px var(--tinta)}
 [data-acomodo=compacto] .pt-corte-ficha{width:calc(262px + var(--il));padding:0 14px 0 calc(28px + var(--il))}
+[data-acomodo=compacto] .pt-corte-ficha[data-tren]{width:auto;top:5%}
 [data-acomodo=compacto] .pt-corte-ficha h2{margin:11px 0 8px;font-size:37px}
 [data-acomodo=compacto] :is(.pt-corte-ficha,.pt-corte-calle) p{font-size:var(--txt)}
 [data-acomodo=compacto] .pt-corte-fila b{font-size:23px}
