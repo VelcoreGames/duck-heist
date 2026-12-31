@@ -45,19 +45,19 @@ sitio/
 
 Es HTML estático: no pasa por Vite ni por Tailwind. Cambiar la página no cambia el juego.
 
-Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, los carteles de `#se-busca`, el tren en `#tren`, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Zafo (sacar cartas), RETUMBO (`#retumbo`: la noche que se escucha y el video), estudio, contacto y pie.
+Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, los carteles de `#se-busca`, el tren en `#tren`, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Zafo (sacar cartas), RETUMBO (`#retumbo`: la noche que se escucha y el video), Forjalma (`#forjalma`: la fragua donde se prueban las 120 armas y el video), estudio, contacto y pie.
 
 Reglas para editarla (personas e IAs):
 
 1. **Edita `sitio/index.html` en su lugar.** No lo conviertas a React ni lo mezcles con `juegos/duck-heist/src/`.
 2. **Bilingüe ES/EN.** Cada texto visible va en pares: `<span lang="es">Texto</span><span lang="en">Text</span>`. Si agregas texto, agrega las dos versiones. Los textos que salen del juego (el tren, la banda, armas, sirenas, aspectos) vienen de `ARTE`; su inglés se escribe a mano en `EN`, dentro del script, y la comprobación avisa si falta alguno.
 3. **Modo oscuro y claro.** Usa las variables de `:root` (oscuro) y `:root[data-mode="light"]` (claro).
-4. **Cada juego tiene su mundo de color:** el del juego en Duck Heist (tinta, papel, oro y rojo, con Jersey 15 y sin esquinas redondas), los colores de las cartas y Lilita One en Zafo, noche, obsidiana y ámbar en RETUMBO, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
+4. **Cada juego tiene su mundo de color:** el del juego en Duck Heist (tinta, papel, oro y rojo, con Jersey 15 y sin esquinas redondas), los colores de las cartas y Lilita One en Zafo, noche, obsidiana y ámbar en RETUMBO, cielo en brasas y ventanas de noche con filo de oro en Forjalma, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
 5. **Botones de jugar.** Los que llevan `data-game` toman la dirección de `GAME_URL` (en el script). Los de WhatsApp usan `data-wa` con los mensajes de `MSG`.
-6. **Si cambia el juego** (dibujos, el tren, la banda, armas, salas, sirenas o aspectos), corre `npm run dev -- --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de la página. No edites a mano lo que genera. Las cartas se generan con `juegos/zafo/herramientas/cartas-portada.mjs`.
+6. **Si cambia el juego** (dibujos, el tren, la banda, armas, salas, sirenas o aspectos), corre `npm run dev -- --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de la página. No edites a mano lo que genera. Las cartas se generan con `juegos/zafo/herramientas/cartas-portada.mjs`. Las armas de Forjalma y la constante `FORJA`, con `juegos/forjalma/herramientas/portada.js`; su video, con `partida-portada.js` de la misma carpeta.
 7. **Animaciones:** todas pasan por `escena(...)`, que solo trabaja con lo que está en pantalla y respeta "reducir movimiento". No agregues otro `requestAnimationFrame` suelto. Lo que no cambia en cada cuadro (fondos, luces, jefes) se pinta una vez y se guarda: así corre bien en un celular modesto.
 8. Al reemplazar una imagen o un video, cámbiale el nombre (`-v2`, `-v3`): el CDN guarda los anteriores.
-9. No inventes datos de los juegos (modos, enemigos, plataformas): los de Duck Heist están en `juegos/duck-heist/src/` y los de RETUMBO en su repositorio, de donde también salen sus fotos y su video (partidas reales).
+9. No inventes datos de los juegos (modos, enemigos, plataformas): los de Duck Heist están en `juegos/duck-heist/src/`, los de Forjalma en `juegos/forjalma/src/` y los de RETUMBO en su repositorio, de donde también salen sus fotos y su video (partidas reales).
 10. Velcore trabaja en línea y es global: no lo presentes como agencia de una ciudad.
 11. **Imágenes para compartir** (las que salen al mandar un enlace): `NODE_PATH=$(npm root -g) node tools/sitio_og.cjs` las hace con las escenas de la página. Si cambian, súbeles el número en ese archivo, en `sitio/index.html` y en `scripts/build-routes.mjs`, y conserva las anteriores: hay enlaces ya compartidos que las usan.
 
