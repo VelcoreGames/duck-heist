@@ -105,6 +105,6 @@ await writeFile(join(dist,'routes.json'),JSON.stringify(manifest,null,2)+'\n','u
 
 console.log('Generated game routes:',manifest.routes.join(', '));
 
-// Un enlace a un APK anterior de Zafo baja el de ahora: aquí se pone su nombre (ver public/.htaccess).
-const reglas=join(dist,'.htaccess'),apkZafo=JSON.parse(await readFile('juegos/zafo/app.json','utf8')).archivo;
-await writeFile(reglas,(await readFile(reglas,'utf8')).replaceAll('@APK_ZAFO@',apkZafo));
+// Un enlace a un APK anterior de Zafo o Forjalma baja el de ahora: aquí se pone su nombre (ver public/.htaccess).
+const reglas=join(dist,'.htaccess'),apk=async j=>JSON.parse(await readFile(`juegos/${j}/app.json`,'utf8')).archivo;
+await writeFile(reglas,(await readFile(reglas,'utf8')).replaceAll('@APK_ZAFO@',await apk('zafo')).replaceAll('@APK_FORJALMA@',await apk('forjalma')));

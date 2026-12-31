@@ -4,12 +4,14 @@ const fs = require('fs'), path = require('path'), { createHash } = require('cryp
 const js = fs.readdirSync(src).filter(f => /^\d\d-.*\.js$/.test(f)).sort().map(f => fs.readFileSync(path.join(src, f), 'utf8').trimEnd()).join('\n\n');
 const plantilla = fs.readFileSync(path.join(src, 'pagina.html'), 'utf8'), marca = '/*{{JUEGO}}*/';
 if (plantilla.split(marca).length !== 2) throw new Error('src/pagina.html debe tener una sola marca ' + marca);
-const publico = path.join(__dirname, 'publico'), archivos = fs.readdirSync(publico).filter(f => f !== 'sw.js').sort(), huella = createHash('sha256').update(plantilla).update(js);
+const publico = path.join(__dirname, 'publico'), archivos = fs.readdirSync(publico).filter(f => f !== 'sw.js' && f !== 'descargas').sort();
+/* Un solo número para el juego en la computadora, en el celular y la app de Android: vive en app.json (ver herramientas/version.mjs) */
+const app = JSON.parse(fs.readFileSync(path.join(__dirname, 'app.json'), 'utf8')), huella = createHash('sha256').update(plantilla).update(js).update(app.nombre);
 for (const f of archivos) huella.update(f).update(fs.readFileSync(path.join(publico, f)));
 /* La versión sale del contenido: así el juego sabe si ya se publicó otra y el celular qué copia guardar para jugar sin internet */
 const version = huella.digest('hex').slice(0, 12), pon = (txt, a, b) => { if (txt.split(a).length !== 2) throw new Error('Falta la marca ' + a); return txt.replace(a, () => b); };
-const html = pon(plantilla.replace(marca, () => `(() => {\n'use strict';\n${js}\n})();`), '{{VERSION}}', version);
+const html = pon(pon(plantilla.replace(marca, () => `(() => {\n'use strict';\n${js}\n})();`), '{{VERSION}}', version), '{{NUMERO}}', app.nombre);
 fs.rmSync(sale, { recursive: true, force: true }); fs.cpSync(publico, sale, { recursive: true });
-fs.writeFileSync(path.join(sale, 'index.html'), html); fs.writeFileSync(path.join(sale, 'version.json'), JSON.stringify({ web: version }) + '\n');
-fs.writeFileSync(path.join(sale, 'sw.js'), pon(pon(fs.readFileSync(path.join(publico, 'sw.js'), 'utf8'), '{{VERSION}}', version), "['{{ARCHIVOS}}']", JSON.stringify(archivos.filter(f => !f.startsWith('enlace')).map(f => '/forjalma/' + f))));
-console.log('dist/forjalma/index.html', (html.length / 1024).toFixed(0) + ' KB, versión ' + version);
+fs.writeFileSync(path.join(sale, 'index.html'), html); fs.writeFileSync(path.join(sale, 'version.json'), JSON.stringify({ version: app.nombre, web: version, app: fs.existsSync(path.join(publico, 'descargas', app.archivo)) ? app : null }) + '\n');
+fs.writeFileSync(path.join(sale, 'sw.js'), pon(pon(fs.readFileSync(path.join(publico, 'sw.js'), 'utf8'), '{{VERSION}}', version), "['{{ARCHIVOS}}']", JSON.stringify(archivos.filter(f => !f.startsWith('enlace') && !f.startsWith('icono-v1')).map(f => '/forjalma/' + f))));
+console.log('dist/forjalma/index.html', (html.length / 1024).toFixed(0) + ' KB, versión ' + app.nombre + ' (' + version + ')');

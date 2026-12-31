@@ -8,7 +8,7 @@
   <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css|woff2?|png|webp|jpg|svg)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
-  # Zafo y Duck Heist Móvil: así se enteran el juego y la app de que hay versión nueva.
+  # Zafo, Forjalma y Duck Heist Móvil: así se enteran el juego y la app de que hay versión nueva.
   <FilesMatch "^(version\.json|sw\.js)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
@@ -29,7 +29,8 @@ RedirectMatch 302 ^/(me-debes-una|zafo)/enlace-v[12]\.jpg$ https://velcoregames.
 RedirectMatch 302 ^/(me-debes-una|zafo)/icono-v[12](.*)$ https://velcoregames.com/zafo/icono-v3$2
 RedirectMatch 302 ^/(me-debes-una|zafo)/aviso-v1\.png$ https://velcoregames.com/zafo/aviso-v2.png
 RedirectMatch 301 ^/me-debes-una/((aviso|icono|logo)-.+)$ https://velcoregames.com/zafo/$1
-# Un enlace a un APK anterior baja el de ahora. scripts/build-routes.mjs pone aquí el nombre, que sale de juegos/zafo/app.json.
+# Un enlace a un APK anterior baja el de ahora. scripts/build-routes.mjs pone aquí el nombre, que sale del app.json de cada juego.
 RedirectMatch 302 ^/zafo/descargas/(?!@APK_ZAFO@$).+\.apk$ https://velcoregames.com/zafo/descargas/@APK_ZAFO@
+RedirectMatch 302 ^/forjalma/descargas/(?!@APK_FORJALMA@$).+\.apk$ https://velcoregames.com/forjalma/descargas/@APK_FORJALMA@
 # Direcciones que no existen: nuestra página, no la del hosting.
 ErrorDocument 404 /404.html

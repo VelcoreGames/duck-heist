@@ -14,5 +14,13 @@
       "package_name": "com.velcoregames.duckheist",
       "sha256_cert_fingerprints": ["D7:35:3B:B5:3D:21:36:DD:F9:71:4F:BE:68:9B:4F:23:CA:18:59:50:21:75:F9:28:BC:EC:6C:B0:E2:CF:2A:5C"]
     }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.velcoregames.forjalma",
+      "sha256_cert_fingerprints": ["8C:F3:25:43:BF:75:A3:CA:3B:4E:7B:F7:57:49:5F:2A:EB:F4:63:14:87:AC:6E:24:D6:B3:AB:95:D9:9A:7E:1A"]
+    }
   }
 ]

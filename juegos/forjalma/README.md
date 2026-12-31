@@ -41,7 +41,34 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
 
 ## Cómo se publica
 
-`npm run build` del repositorio corre `construir.js`, que une `src/` en una sola página y la deja en `dist/forjalma/` con lo de `publico/`. También saca la versión del contenido y la escribe en la página, en `version.json` y en `sw.js`. Al subir a `main` se publica solo, igual que Zafo.
+`npm run build` del repositorio corre `construir.js`, que une `src/` en una sola página y la deja en `dist/forjalma/` con lo de `publico/`. Al subir a `main` se publica solo, igual que Zafo.
+
+En la PC se juega en la página; en Android, con la app (o en el navegador del celular), y en iPhone se agrega a la pantalla de inicio desde Safari. Cada lugar enseña solo lo suyo: `LUGAR` en `src/16-aparato.js` dice si es `pc`, `cel` o `app`.
+
+### Una sola versión para todo
+
+El juego en la PC, en el navegador del celular y la app de Android llevan **el mismo número** y se publican juntos. El número vive en `app.json`: el juego lo enseña en el título y en Opciones, el APK lo trae por dentro y la página de Velcore Games lo pone en la ficha. (`construir.js` saca además una huella del contenido, que no se enseña: sirve para saber si la página abierta ya es vieja y qué copia guardar para jugar sin internet.)
+
+Cada vez que cambie el juego:
+
+1. Termina los cambios y sube la versión, con el SDK de Android y Gradle 8.14 instalados. Esto cambia `app.json`, compila la app, la prueba y deja solo el APK nuevo en `publico/descargas/` (el anterior se quita solo):
+
+   ```bash
+   FORJ_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/forjalma/herramientas/version.mjs 1.1
+   ```
+
+2. Agrega la novedad en `sitio/juegos.mjs` y publica todo en el mismo commit.
+3. `node juegos/forjalma/herramientas/version.mjs`, sin número, revisa que todo cuadre.
+
+Quien tenga la app anterior ve "Actualiza la app" cada vez que la abre, con el botón para descargarla; quien tenga el juego abierto en el navegador ve "Versión 1.1: actualizar".
+
+### La app de Android
+
+`android/` abre `https://velcoregames.com/forjalma/` a pantalla completa, parado o acostado, y comparte la partida con el Chrome del mismo celular. Android la reconoce por la huella de su llave en `public/.well-known/assetlinks.json`.
+
+**La llave de firma nunca se sube al repositorio.** La guarda el dueño del juego: `forjalma.jks` y `llave.properties` (con `archivo`, `alias` y `clave`). Sin ella no se puede actualizar la app ya instalada. Los dibujos del icono y la portada se generan con `herramientas/imagenes.js --app`.
+
+### El código
 
 JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen en orden por su número y comparten el mismo espacio de nombres.
 
