@@ -49,9 +49,12 @@ test('el navegador pregunta antes de entrar y le dicen que sí', async () => {
   assert.match(r.headers.get('access-control-allow-methods'), /POST/);
   for (const h of ['apikey', 'content-type']) assert.ok(r.headers.get('access-control-allow-headers').includes(h), h);
 });
+test('también desde la dirección con www', async () => assert.equal((await preguntar('https://www.velcoregames.com')).headers.get('access-control-allow-origin'), 'https://www.velcoregames.com'));
 test('a otra página no le dan permiso', async () => {
-  const r = await preguntar('https://otra-pagina.test');
-  assert.equal(r.status, 204); assert.equal(r.headers.get('access-control-allow-origin'), null);
+  for (const o of ['https://otra-pagina.test', 'http://velcoregames.com', 'https://velcoregames.com.otra.test', 'https://wwwvelcoregames.com', 'null']) {
+    const r = await preguntar(o);
+    assert.equal(r.status, 204); assert.equal(r.headers.get('access-control-allow-origin'), null, o);
+  }
 });
 test('entra con su usuario, sin importar mayúsculas', async () => {
   const r = await entrar('patoladron', CUENTA.clave), b = await r.json();

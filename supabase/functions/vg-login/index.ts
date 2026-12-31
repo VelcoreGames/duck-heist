@@ -18,7 +18,7 @@ const json = (body: unknown, status = 200, origin = "") =>
   });
 
 const allowedOrigin = (origin: string) => {
-  if (origin === "https://velcoregames.com") return origin;
+  if (origin === "https://velcoregames.com" || origin === "https://www.velcoregames.com") return origin;
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
   return "";
 };
