@@ -36,7 +36,7 @@ function saca(anima){
 new IntersectionObserver((en, o) => { if (en[0].isIntersecting) { o.disconnect(); saca(false); } }, { rootMargin:'500px' }).observe(mesa);
 mazo.addEventListener('click', () => saca(true)); $('sacar').addEventListener('click', () => saca(true));
 
-/* ===== Los 26 juegos: al tocar uno sale su captura y cómo va ===== */
+/* ===== Los 44 juegos: al tocar uno sale su captura y cómo va ===== */
 {
   const botones = [...document.querySelectorAll('.modos button')]; let cual = botones[0], tocado = false;
   const foto = b => `/media/zafo/modo-${b.dataset.id}-v2.webp`;

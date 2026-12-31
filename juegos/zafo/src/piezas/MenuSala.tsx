@@ -3,20 +3,23 @@ import { compartir, enlaceSala } from '../compartir';
 import { Guia } from '../pantallas/Guia';
 import { codigoDe } from '../nube';
 import type { Estado } from '../tipos';
-import { R, T, comoVa, esJuntos, mensajeError, modoDe } from '../textos';
+import { R, T, comoVa, esCaliente, esJuntos, mensajeError, modoDe } from '../textos';
+import { M } from '../textosNuevos';
 import type { Conexion } from '../useSala';
 import { AvisosCel } from './AvisosCel';
 import { BorrarSala } from './BorrarSala';
 import { Hoja } from './Hoja';
 import { Icono } from './Icono';
 import { HojaCambiar } from './ListaModos';
+import { HojaNivel, comoVanNiveles } from './Niveles';
 import { HojaNombre } from './NombreSala';
 import { Renglon, Renglones } from './Renglon';
 import { Sonidos } from './Sonidos';
+import { AvisoTragos, HojaTragos, Vaso } from './Tragos';
 import { Version } from './Version';
 import { Falla } from './Falla';
 
-type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar';
+type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar' | 'nivel' | 'tragos';
 
 /** Todo lo que se le puede hacer a la sala, en un solo botón que está igual en la espera, la partida y el final. */
 export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void }) {
@@ -59,6 +62,10 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
           <Renglon icono="lapiz" color="favor" t={sala.nombre ? T.cambiarElNombre : T.ponleNombre} sub={sala.nombre ?? T.nombreSalaCorto} alTocar={() => ver('nombre')} />
           <Renglon icono="libro" color="juntos" t={T.comoSeJuega} sub={modoDe(sala.tipo).t} alTocar={() => ver('reglas')} />
         </Renglones>
+        {sala.estado !== 'terminada' && <Renglones>
+          {sala.modo === 'pareja' && <Renglon icono={<Chile />} color="carino" t={M.extras} sub={comoVanNiveles(estado)} alTocar={() => ver('nivel')} />}
+          {!esCaliente(sala.tipo) && !(jugando && sala.picantes) && <Renglon icono={<Vaso />} color="favor" t={M.tragos} sub={sala.tragos ? M.prendido : M.soloAdultos} alTocar={() => ver('tragos')} />}
+        </Renglones>}
         <Renglones><Sonidos /></Renglones>
         {sala.estado !== 'terminada' && <AvisosCel />}
         <Renglones>
@@ -70,6 +77,9 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
         <Version />
       </Hoja>
     )}
+    <AvisoTragos estado={estado} conexion={conexion} />
+    {vista === 'nivel' && <HojaNivel estado={estado} conexion={conexion} alCerrar={cerrar} />}
+    {vista === 'tragos' && <HojaTragos estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'nombre' && <HojaNombre sala={sala} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'cambiar' && <HojaCambiar estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'reglas' && <Reglas estado={estado} alCerrar={cerrar} verGuia={juntos ? undefined : () => ver('guia')} />}
@@ -84,12 +94,15 @@ function Reglas({ estado: { sala }, alCerrar, verGuia }: { estado: Estado; alCer
   const { tipo } = sala;
   const reglas = tipo === 'verdad' ? T.reglasTurno
     : tipo in R.reglas ? [...R.reglas[tipo as keyof typeof R.reglas], ...R.reglasFin]
-    : sala.picantes ? [...T.reglas, T.reglaPicantes(tipo === 'caliente' ? 'calientes' : 'picantes')] : T.reglas;
+    : sala.picantes ? [...T.reglas, T.reglaPicantes('calientes')] : T.reglas;
   return (
     <Hoja titulo={T.comoSeJuega} alCerrar={alCerrar}>
       <p><strong>{modoDe(tipo).t}.</strong> {comoVa(sala)}</p>
-      <ul className="reglas">{reglas.map(r => <li key={r}>{r}</li>)}</ul>
+      <ul className="reglas">{[...reglas, ...(sala.tragos ? [M.tragosSub, M.nota] : [])].map(r => <li key={r}>{r}</li>)}</ul>
       {verGuia && <button type="button" className="boton oscuro" onClick={verGuia}>{T.verGuia}</button>}
     </Hoja>
   );
 }
+
+/** Dice que son cartas subidas de tono sin enseñar nada. */
+const Chile = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21c-4 0-6.5-2.7-6.5-6.200C5.500 10 10 8.5 10 3c4.5 2 8.5 6.5 8.5 11.5 0 3.7-2.5 6.5-6.5 6.5Z" /></svg>;

@@ -59,7 +59,7 @@ test('cierre: se entiende quién ganó, cuánto y por qué en cada juego', () =>
 });
 
 test('cada juego nuevo tiene su lugar en el menú, sus reglas y una crónica que se puede leer', () => {
-  const enMenu = GRUPOS.flatMap(g => g.modos); assert.equal(enMenu.length, 26); assert.equal(new Set(enMenu).size, 26); assert.equal(MODOS.length, 26);
+  const enMenu = GRUPOS.flatMap(g => g.modos); assert.equal(enMenu.length, 44); assert.equal(new Set(enMenu).size, 44); assert.equal(MODOS.length, 44);
   for (const j of JUEGOS) { assert.ok(enMenu.includes(j), j); assert.ok(REGLAS_BARAJA[j].length >= 3, `${j} tiene reglas`); assert.equal(cronicaMesa(j, null, 'a', x => x ?? ''), ''); }
   assert.deepEqual(JUEGOS.filter(conFichas), ['veintiuna', 'siete', 'poker', 'mayor', 'caballos']);
 });

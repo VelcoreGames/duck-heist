@@ -6,7 +6,7 @@ import { IconoModo } from '../piezas/Carta';
 import { ListaModos } from '../piezas/ListaModos';
 import { Atras } from '../piezas/Renglon';
 import type { Duracion, Modo, Tipo } from '../tipos';
-import { DURACIONES, T, comoVa, mensajeError, minimoDe, modoDe } from '../textos';
+import { DURACIONES, T, comoVa, esCaliente, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
 import { guardarNombre, nombreGuardado } from './Entrada';
 import { Falla } from '../piezas/Falla';
 
@@ -19,7 +19,8 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const soloAmigos = !!tipo && minimoDe(tipo) > 2;
-  const modo = tipo === 'caliente' ? 'pareja' : soloAmigos ? 'amigos' : conQuien;
+  const caliente = !!tipo && esCaliente(tipo), soloPareja = caliente || (!!tipo && maximoDe(tipo) === 2);
+  const modo = soloPareja ? 'pareja' : soloAmigos ? 'amigos' : conQuien;
   const duracion = dura ?? (tipo === 'caliente' ? 'noche' : 'semana');
   const conDuracion = tipo === 'clasico' || tipo === 'caliente';
 
@@ -50,8 +51,8 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
     <main key={tipo} className="pantalla">
       <form className="columna crece cascada" onSubmit={crear} noValidate>
         <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><ModoEscogido tipo={tipo} /></header>
-        <p className="suave">{tipo === 'caliente' ? T.paraDos : tipo === 'clasico' ? T.clasicoSub : comoVa({ tipo, duracion, meta: 20 })}</p>
-        {tipo !== 'caliente' && !soloAmigos && <fieldset>
+        <p className="suave">{caliente ? T.paraDos : tipo === 'clasico' ? T.clasicoSub : comoVa({ tipo, duracion, meta: 20 })}</p>
+        {!soloPareja && !soloAmigos && <fieldset>
           <legend>{T.conQuien}</legend>
           <div className="opciones">
             <button type="button" className="modo pareja" aria-pressed={modo === 'pareja'} onClick={() => setConQuien('pareja')}>

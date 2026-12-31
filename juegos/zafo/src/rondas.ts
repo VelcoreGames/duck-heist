@@ -1,5 +1,6 @@
 import type { Estado, Jugador, Ronda, Tarjeta } from './tipos';
 import { R, lista } from './textos.ts';
+import { esNuevo, resultadoNuevo } from './rondasNuevas.ts';
 
 export const HUECO = '____';
 /** La frase con su respuesta puesta en el hueco, en tres partes: antes, respuesta y después. */
@@ -13,6 +14,7 @@ export interface Resultado { titulo: string; sub: string; filas: Fila[]; }
 
 /** Lo que se ve cuando se revela una carta: quién contestó qué, con lo ganador marcado. */
 export function resultado({ jugadores, yo }: Pick<Estado, 'jugadores' | 'yo'>, r: Ronda, tarjeta: (num: number) => Tarjeta): Resultado {
+  if (esNuevo(r.juego)) return resultadoNuevo({ jugadores, yo }, r);
   const nombre = (id: string) => (id === yo.id ? 'tú' : jugadores.find(j => j.id === id)?.nombre ?? '');
   // "Tú" siempre va primero, para encontrarme rápido.
   const nombres = (ids: string[]) => { const l = [...ids].sort((a, b) => Number(b === yo.id) - Number(a === yo.id)).map(nombre); return l.map((n, i) => (i === 0 && n === 'tú' ? 'Tú' : n)); };

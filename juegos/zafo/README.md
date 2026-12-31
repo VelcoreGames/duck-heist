@@ -13,6 +13,12 @@ Juego de cartas para el celular: pides favores, planes y retos en la vida real, 
 | La mejor respuesta | 3 a 10 | 8 cartas. Completan la frase con una de sus 5 cartas; cada voto es un punto. |
 | Pregunta o reto | 2 a 10 | Por turnos: la carta le sale a todos. Contestar da 1 punto y cumplir un reto da 2. |
 
+Son 44 en total. La lista completa, con cuántas personas pide cada uno, está en `src/textos.ts` (`MODOS` y `GRUPOS`), y las reglas que lee quien juega, en `src/textos.ts`, `src/textosBaraja.ts`, `src/textosNuevos.ts` y `src/textosMesas.ts`.
+
+**Modo tragos.** Un interruptor de la sala que sirve en todos los juegos menos los calientes. Antes de jugar le pregunta a cada quien si es mayor de edad, y si alguien dice que no, se apaga para todos. Quien no toma lo marca y le salen retos. `src/tragos.ts` dice a quién le toca según cómo quedó cada juego.
+
+**Los calientes** (Calientes, Preguntas calientes y Antojos) son para dos personas mayores de edad. Cada quien escoge en secreto su nivel (Coqueto, Caliente o Sin censura) y se juega con el más bajo de los dos; en `cartas.json` y `mazos.json` cada carta dice su `nivel`. Pasar nunca quita puntos, nunca se dice quién no quiso, y ahí no hay modo tragos. Son puro texto: sus dibujos son símbolos neutrales, y ni los avisos ni la página dicen cómo se llaman las cartas.
+
 **Para deberse cartas:**
 
 | Modo | Cómo va |
@@ -20,7 +26,7 @@ Juego de cartas para el celular: pides favores, planes y retos en la vida real, 
 | Clásico | Una noche, una semana o un mes. |
 | Turbo | Cartas rápidas, una nueva cada 5 minutos. Se acaba cuando alguien llega a 20 puntos, o a las 4 horas. |
 | Infinito | Sin final: una carta al día, hasta que alguien termina la partida. |
-| Calientes | Solo pareja, y solo si los dos aceptan. Decir que no nunca quita puntos. |
+| Calientes | Solo pareja, y solo si los dos escogen nivel. Decir que no nunca quita puntos. |
 
 - `src/`: las pantallas. `src/cartas.json` es el catálogo de cartas (`mazo` dice si sale en todos lados, `normal`; también en Turbo, `rapida`; o solo en Pregunta o reto, `turno`), `src/mazos.json` las de los juegos por rondas y `src/textos.ts` tiene todos los textos.
 - `../../supabase/migrations/20261226_me_debes_una.sql` (y las `*_me_debes_una_*.sql` que siguen, en orden): las reglas. El celular solo pregunta y muestra; quién tiene qué carta, los tiempos y los puntos los decide la base de datos.
@@ -101,7 +107,7 @@ Cada vez que cambie el juego:
 1. Termina los cambios y sube la versión, con el SDK de Android y Gradle 8.14 instalados. Esto cambia `app.json`, compila la app, la prueba y deja solo el APK nuevo en `publico/descargas/`:
 
    ```bash
-   MDU_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/zafo/herramientas/version.mjs 1.6
+   MDU_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/zafo/herramientas/version.mjs 1.7
    ```
 
 2. Agrega la novedad en `sitio/juegos.mjs` y publica todo en el mismo commit.

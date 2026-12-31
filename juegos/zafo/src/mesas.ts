@@ -1,5 +1,6 @@
 import type { Asiento, Estado, Mesa } from './tipos';
 import { B } from './textosBaraja.ts';
+import { J, castigos } from './textosMesas.ts';
 import { PALOS_ES, conFichas, cuanto, manoDePoker, vale } from './baraja.ts';
 
 /** Lo que recibe la pantalla de cada juego de baraja. */
@@ -22,7 +23,7 @@ const palo = (a: Asiento) => PALOS_ES[Number(a.jugada)]?.t.toLowerCase() ?? '';
 const pokerDe = (a: Asiento) => (a.jugada && /^[0-9]/.test(a.jugada) ? manoDePoker(a.jugada.split(',').map(Number)) : '');
 
 /** Lo que se lee cuando se cierra una mano: qué pasó, y cómo le fue a cada quien. */
-export function cierre(m: Mesa, yo: string, tu: (id: string | null) => string): CierreMesa {
+export function cierre(m: Mesa, yo: string, tu: (id: string | null) => string, tragos = false): CierreMesa {
   const mio = m.asientos.find(a => a.id === yo), jugaron = m.asientos.filter(a => a.gana !== null), Q = (id: string | null) => { const t = tu(id); return t === 'tú' ? 'Tú' : t; };
   if (conFichas(m.juego)) {
     const g = mio?.gana ?? null, casa = vale(m.juego, m.mesa), v = cuanto(m.juego, casa), ganan = jugaron.filter(a => a.gana! > 0);
@@ -46,7 +47,28 @@ export function cierre(m: Mesa, yo: string, tu: (id: string | null) => string): 
   }
   const puntos = (id: string) => (m.puntos[id] ? B.mas(m.puntos[id]) : ''), van = m.asientos.filter(a => a.juega || m.puntos[a.id]);
   const fila = (a: Asiento, detalle: string, marca = a.id === m.gano): FilaMesa => ({ id: a.id, detalle, n: puntos(a.id), marca, cartas: [] });
+  const por = (de: (a: Asiento) => number) => [...van].sort((a, b) => de(a) - de(b));
   switch (m.juego) {
+    case 'piramide': case 'autobus': return {
+      titulo: m.gano ? J.menosCastigos(tu(m.gano)) : J.parejos, sub: '',
+      filas: por(a => a.ronda).map(a => fila(a, m.juego === 'autobus' && m.dato.bus?.quien === a.id ? `${J.elAutobus}, ${castigos(a.ronda, tragos)}` : castigos(a.ronda, tragos))),
+    };
+    case 'pirinola': return { titulo: J.masFichas(tu(m.gano)), sub: '', filas: por(a => -a.fichas).map(a => fila(a, J.quedoCon(a.fichas))) };
+    case 'presidente': case 'dudo': {
+      const salio = m.dato.salieron ?? [], orden = m.juego === 'presidente' ? salio : [...van.filter(a => !salio.includes(a.id)).map(a => a.id), ...[...salio].reverse()], l = orden.map(id => van.find(a => a.id === id)).filter(a => !!a);
+      return m.juego === 'presidente'
+        ? { titulo: m.gano === yo ? J.eresPresidente : J.esPresidente(tu(m.gano)), sub: '', filas: l.map((a, i) => fila(a, J.puesto(i, l.length))) }
+        : { titulo: J.ultimoEnPie(tu(m.gano)), sub: '', filas: l.map((a, i) => fila(a, a.n ? J.quedaron(a.n, a.id === yo) : J.salioEn(i, l.length))) };
+    }
+    case 'conquian': return { titulo: m.gano ? J.ganoConquian(tu(m.gano)) : J.tablas, sub: '', filas: por(a => -a.ronda).map(a => fila(a, J.llevaBajadas(a.ronda))) };
+    case 'memorama': return { titulo: m.gano ? J.masPares(tu(m.gano)) : J.empatePares, sub: '', filas: por(a => -a.ronda).map(a => fila(a, J.pares(a.ronda))) };
+    case 'papelitos': {
+      const [a, b] = m.dato.puntos ?? [0, 0], equipos = m.dato.equipos ?? [], cual = (x: Asiento) => equipos.findIndex(e => e.includes(x.id)), mas = a === b ? -1 : a > b ? 0 : 1, fin = m.mano >= m.de;
+      return {
+        titulo: !fin ? J.finVuelta(m.mano) : mas < 0 ? J.empate : J.ganoEquipo(J.equipo(mas)), sub: `${J.equipo(0)}: ${a}. ${J.equipo(1)}: ${b}.${fin ? '' : ` ${J.sigueVuelta(J.vueltas[m.mano].t)}.`}`,
+        filas: fin ? por(x => (cual(x) === mas ? 0 : 1 + cual(x))).map(x => fila(x, J.equipo(cual(x)), cual(x) === mas)) : [],
+      };
+    }
     case 'loteria': return { titulo: m.gano ? B.loteriaDe(tu(m.gano)) : B.nadieLoteria, sub: m.gano ? B.ganoCon : '', filas: [] };
     case 'rey': return { titulo: m.debe ? B.masPerdio(tu(m.debe)) : B.nadiePerdio, sub: '', filas: [...van].sort((a, b) => a.fiado - b.fiado).map(a => fila(a, B.haPerdido(a.fiado))) };
     case 'burro': {

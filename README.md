@@ -38,7 +38,7 @@ docs/         Planes de la página. Los de cada juego están en su carpeta
 ```
 sitio/
   juegos.mjs      La ficha de cada juego: nombre, lema, colores, cartel, fotos, controles, novedades y preguntas
-  modos-zafo.mjs  Los 26 juegos de Zafo, con su texto y su color
+  modos-zafo.mjs  Los 44 juegos de Zafo, con su texto y su color
   piezas.mjs      Las piezas que se repiten: encabezado, cartel, fotos, controles, novedades, preguntas y pie
   paginas/        El cuerpo de cada página. juego.html es la que usa un juego que no tiene la suya
   estilo/         Los estilos, uno por tema: base, carteles, inicio, catálogo, juego y uno por juego

@@ -13,11 +13,11 @@ const crear = (p, nombre = 'Lupe', modo = 'amigos', duracion = 'semana') => p.ll
 const unir = (p, codigo, nombre) => p.llamar('unirse', { p_codigo: codigo, p_nombre: nombre });
 
 test('el catálogo de la base es el mismo que ve el celular', async () => {
-  const filas = await db.sql('select num,familia,modo,picante,noche,nombre,mazo from public.mdu_cartas where activa order by num');
-  assert.deepEqual(filas, CARTAS.map(({ texto, ...c }) => c));
+  const filas = await db.sql('select num,familia,modo,picante,nivel,noche,nombre,mazo from public.mdu_cartas where activa order by num');
+  assert.deepEqual(filas, CARTAS.map(({ texto, ...c }) => ({ nivel: 1, ...c })));
   const mazos = JSON.parse(readFileSync(new URL('../src/mazos.json', import.meta.url), 'utf8'));
-  assert.deepEqual(await db.sql('select num,mazo,modo,picante,grupo,nombre from public.mdu_tarjetas where activa order by num'),
-    mazos.map(({ opciones, ...c }) => ({ num: c.num, mazo: c.mazo, modo: c.modo ?? 'todos', picante: c.picante ?? false, grupo: c.grupo ?? null, nombre: c.nombre })));
+  assert.deepEqual(await db.sql('select num,mazo,modo,picante,nivel,grupo,nombre from public.mdu_tarjetas where activa order by num'),
+    mazos.map(({ opciones, ...c }) => ({ num: c.num, mazo: c.mazo, modo: c.modo ?? 'todos', picante: c.picante ?? false, nivel: c.nivel ?? 1, grupo: c.grupo ?? null, nombre: c.nombre })));
 });
 
 test('crear sala da un código de 5 caracteres sin letras confusas', async () => {
@@ -216,7 +216,7 @@ test('no hay acceso directo a tablas ni a funciones internas', async () => {
     } finally { c.release(); }
   }
   const publicas = (await db.sql(`select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and proname like 'mdu\\_%' order by 1`)).map(r => r.proname);
-  assert.deepEqual(publicas, ['mdu_acabar', 'mdu_avisos_apagar', 'mdu_avisos_llave', 'mdu_avisos_prender', 'mdu_borrar', 'mdu_cambiar', 'mdu_confirmar', 'mdu_crear_sala', 'mdu_cumplir', 'mdu_empezar', 'mdu_estado', 'mdu_lanzar', 'mdu_mesa', 'mdu_mis_salas', 'mdu_nombrar', 'mdu_pase_crear', 'mdu_pase_usar', 'mdu_picantes', 'mdu_responder', 'mdu_revancha', 'mdu_ronda', 'mdu_sacar', 'mdu_salir', 'mdu_turno', 'mdu_ultima', 'mdu_unirse']);
+  assert.deepEqual(publicas, ['mdu_acabar', 'mdu_avisos_apagar', 'mdu_avisos_llave', 'mdu_avisos_prender', 'mdu_borrar', 'mdu_cambiar', 'mdu_confirmar', 'mdu_crear_sala', 'mdu_cumplir', 'mdu_empezar', 'mdu_estado', 'mdu_lanzar', 'mdu_mesa', 'mdu_mis_salas', 'mdu_nivel', 'mdu_nombrar', 'mdu_pase_crear', 'mdu_pase_usar', 'mdu_picantes', 'mdu_responder', 'mdu_revancha', 'mdu_ronda', 'mdu_sacar', 'mdu_salir', 'mdu_sin_alcohol', 'mdu_tragos', 'mdu_turno', 'mdu_ultima', 'mdu_unirse']);
   const abiertas = await db.sql(`select n.nspname||'.'||p.proname f, r.rol from pg_proc p join pg_namespace n on n.oid=p.pronamespace, (values('anon'),('authenticated')) r(rol)
     where p.proname like 'mdu\\_%' and has_function_privilege(r.rol,p.oid,'execute') order by 1,2`);
   assert.ok(!abiertas.some(a => a.rol === 'anon'));

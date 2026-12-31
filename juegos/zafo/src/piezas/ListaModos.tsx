@@ -1,7 +1,7 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { codigoDe } from '../nube';
 import type { Estado, Tipo } from '../tipos';
-import { GRUPOS, R, T, mensajeError, minimoDe, modoDe } from '../textos';
+import { GRUPOS, R, T, esCaliente, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
 import type { Conexion } from '../useSala';
 import { quieto, recordarIcono } from '../efectos';
 import { IconoModo } from './Carta';
@@ -38,7 +38,12 @@ export function ListaModos({ soloJuntos = false, escoger, noSePuede = () => '' }
 export function HojaCambiar({ estado: { sala, jugadores }, conexion, alCerrar }: { estado: Estado; conexion: Conexion; alCerrar: () => void }) {
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const pocos = sala.modo === 'pareja' || (sala.estado !== 'espera' && jugadores.filter(j => j.activo).length < 3);
+  const son = jugadores.filter(j => j.activo).length, espera = sala.estado === 'espera';
+  const noSePuede = (t: Tipo) => (t === sala.tipo && sala.estado !== 'terminada' ? R.jugando
+    : esCaliente(t) && sala.modo !== 'pareja' ? R.soloPareja
+    : esCaliente(t) && !espera && !(sala.picantes && sala.nivel) ? R.faltaNivel
+    : minimoDe(t) > (sala.modo === 'pareja' ? 2 : espera ? 10 : son) ? R.deTres
+    : son > maximoDe(t) ? R.sobran : '');
   const cambiar = async (tipo: Tipo) => {
     if (ocupado) return;
     setOcupado(true); setError('');
@@ -50,7 +55,7 @@ export function HojaCambiar({ estado: { sala, jugadores }, conexion, alCerrar }:
     <Hoja titulo={R.cambiar} alCerrar={alCerrar}>
       <p className="suave">{sala.estado === 'espera' ? R.cambiarEspera : sala.estado === 'jugando' ? R.cambiarJugando : R.cambiarFinal}</p>
       {error && <Falla>{error}</Falla>}
-      <ListaModos soloJuntos escoger={cambiar} noSePuede={t => (t === sala.tipo && sala.estado !== 'terminada' ? R.jugando : pocos && minimoDe(t) > 2 ? R.deTres : '')} />
+      <ListaModos soloJuntos escoger={cambiar} noSePuede={noSePuede} />
     </Hoja>
   );
 }

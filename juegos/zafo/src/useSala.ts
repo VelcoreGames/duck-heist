@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { codigoDe, llamar } from './nube';
-import type { Estado } from './tipos';
+import type { Estado, Juego } from './tipos';
 
 const CADA = 2000;
 /** En Última carta y en los juegos de baraja se espera el turno viendo la mesa: ahí se pregunta más seguido. */
 const DE_PRISA = 1000;
+/** Las rondas que se juegan contra el reloj también. */
+const CONTRA_RELOJ = new Set<Juego>(['basta', 'tres']);
 
 /** Mantiene la sala al día: pregunta cada 1 o 2 segundos mientras la pantalla está a la vista. */
 export function useSala(salaId: string) {
@@ -23,7 +25,7 @@ export function useSala(salaId: string) {
         if (!vivo) return;
         fallas = 0; setConectado(true);
         desfase.current = new Date(r.ahora).getTime() - Date.now();
-        if (!r.sinCambios) { rev = r.rev; cada = r.ultima?.fase === 'jugar' || (r.mesa && r.mesa.fase !== 'resultado') ? DE_PRISA : CADA; setEstado(r); }
+        if (!r.sinCambios) { rev = r.rev; cada = r.ultima?.fase === 'jugar' || (r.mesa && r.mesa.fase !== 'resultado') || (r.ronda && CONTRA_RELOJ.has(r.ronda.juego)) ? DE_PRISA : CADA; setEstado(r); }
       } catch (e) {
         if (!vivo) return;
         const c = codigoDe(e);

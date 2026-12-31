@@ -24,7 +24,7 @@ export const varios = (i: number) => VARIOS[i];
 export const nombreEspanol = (n: number) => `${NUMEROS[numEspanol(n)]} de ${PALOS_ES[paloEspanol(n)].t.toLowerCase()}`;
 
 export const conFichas = (j: string) => ['veintiuna', 'siete', 'poker', 'mayor', 'caballos'].includes(j);
-export const deEspanola = (j: string) => ['siete', 'caballos', 'mentirosa', 'burro', 'rey'].includes(j);
+export const deEspanola = (j: string) => ['siete', 'caballos', 'mentirosa', 'burro', 'rey', 'conquian'].includes(j);
 
 /** Cuánto vale una mano. En Siete y media se cuenta en medios: 15 es siete y media. Las tapadas (-1) no cuentan. */
 export function vale(juego: JuegoMesa, cartas: number[]): number {
@@ -71,5 +71,21 @@ export const LINEAS = [[1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15,
 export const linea = (tabla: number[], tiene: (c: number) => boolean) => LINEAS.find(l => l.every(i => tiene(tabla[i - 1]))) ?? null;
 export const cantadas = (total: number, seg: number, d: { cada: number; antes: number }) => Math.max(0, Math.min(total, Math.floor((seg - d.antes) / d.cada) + 1));
 
-/** Mi mano por palo y luego por número, para encontrar las cartas rápido. En Mentirosa importa más el número. */
-export const acomodar = (juego: string, l: number[]) => [...l].sort((a, b) => (juego === 'mentirosa' ? numEspanol(a) - numEspanol(b) || a - b : paloEspanol(a) - paloEspanol(b) || numEspanol(a) - numEspanol(b) || a - b));
+/** En Presidente el 3 es la más baja y el 2 la más alta. */
+export const rango = (n: number) => (numIngles(n) + 12) % 13;
+/** Conquián: 3 o más del mismo número, o seguidas del mismo palo. Es lo mismo que revisa la base (mdu_juego_valido). */
+export const esJuego = (l: number[]) => l.length > 2 && new Set(l).size === l.length && (new Set(l.map(numEspanol)).size === 1 || (new Set(l.map(paloEspanol)).size === 1 && Math.max(...l) - Math.min(...l) === l.length - 1));
+
+/** Conquián: cuáles de mi mano hacen juego con la carta que salió, junto con lo que ya bajé si se le puede agregar. */
+export function hacenJuego(carta: number, mano: number[], bajadas: number[][] = []): number[] {
+  const van = new Set<number>(), pone = (l: number[]) => l.forEach(c => { if (mano.includes(c)) van.add(c); });
+  const corrida = (l: number[]) => { const hay = new Set(l), r = [carta]; for (const paso of [1, -1]) for (let c = carta + paso; hay.has(c) && paloEspanol(c) === paloEspanol(carta); c += paso) r.push(c); return r; };
+  const pares = mano.filter(c => numEspanol(c) === numEspanol(carta)), seguidas = corrida(mano);
+  if (pares.length > 1) pone(pares);
+  if (seguidas.length > 2) pone(seguidas);
+  for (const b of bajadas) { const l = corrida([...mano, ...b]); if (b.every(c => l.includes(c))) pone(l); else if (new Set([...b, carta].map(numEspanol)).size === 1) pone(pares); }
+  return [...van];
+}
+
+/** Mi mano por palo y luego por número, para encontrar las cartas rápido. En Mentirosa y en Presidente importa más el número. */
+export const acomodar = (juego: string, l: number[]) => [...l].sort((a, b) => (juego === 'mentirosa' ? numEspanol(a) - numEspanol(b) || a - b : juego === 'presidente' ? rango(a) - rango(b) || a - b : paloEspanol(a) - paloEspanol(b) || numEspanol(a) - numEspanol(b) || a - b));

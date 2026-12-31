@@ -27,7 +27,7 @@ function textosEn(ua: string, app: boolean): [string, string][] {
     const pc = ${ua === WINDOWS};
     Object.defineProperty(globalThis, 'navigator', { value: { userAgent: ${JSON.stringify(ua)}, maxTouchPoints: pc ? 0 : 5 }, configurable: true });
     globalThis.location = new URL('https://velcoregames.com/zafo/${app ? '?app=6' : ''}'); globalThis.matchMedia = q => ({ matches: /coarse/.test(q) && !pc });
-    const t = await import('${src}textos.ts'), b = await import('${src}textosBaraja.ts'), sale = [];
+    const t = await import('${src}textos.ts'), b = await import('${src}textosBaraja.ts'), n = await import('${src}textosNuevos.ts'), j = await import('${src}textosMesas.ts'), sale = [];
     const junta = (n, x, hondo = 0) => {
       if (typeof x === 'string') sale.push([n, x]);
       else if (typeof x === 'function') { for (const a of [['Ana', 2, 3], [2, 3, 4], [null]]) try { junta(n, x(...a), hondo + 1); } catch { /* pide otra cosa */ } }
@@ -36,6 +36,8 @@ function textosEn(ua: string, app: boolean): [string, string][] {
     for (const k of ['ERRORES', 'MODOS', 'GRUPOS', 'T', 'R', 'U']) junta(k, t[k]);
     for (const m of t.MODOS) junta('comoVa.' + m.id, t.comoVa({ tipo: m.id, duracion: 'semana', modo: 'amigos' }));
     for (const k of ['B', 'REGLAS_BARAJA', 'RETOS']) junta(k, b[k]);
+    for (const k of ['N', 'M', 'COMO_NUEVOS', 'REGLAS_NUEVAS', 'PAPELES']) junta(k, n[k]);
+    for (const k of ['J', 'COMO_MESAS', 'REGLAS_MESAS', 'CARAS_PIRINOLA']) junta(k, j[k]);
     process.stdout.write(JSON.stringify(sale));`], { encoding: 'utf8', maxBuffer: 1 << 26 }));
 }
 const malos = (l: [string, string][], palabras: RegExp, soloAllá: RegExp) => l.filter(([n, t]) => palabras.test(t) && !soloAllá.test(n)).map(([n, t]) => `${n}: ${t}`);

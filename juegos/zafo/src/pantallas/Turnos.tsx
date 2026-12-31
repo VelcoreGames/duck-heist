@@ -7,6 +7,7 @@ import { Carta, IconoModo, Reverso } from '../piezas/Carta';
 import { Cara } from '../piezas/Persona';
 import { aro, coloresDe, estalla } from '../efectos';
 import type { Estado } from '../tipos';
+import { tragoDeJugada } from '../tragos';
 import { T, cronicaTurno, loQueQueda, mensajeError } from '../textos';
 import { useTic, type Conexion } from '../useSala';
 import { cerradasNuevas, sigueDe } from '../utiles';
@@ -30,7 +31,7 @@ export function Turnos({ estado, conexion, alSalir }: { estado: Estado; conexion
   const sigue = sigueDe(jugadores, sala.turno);
 
   useEffect(() => {
-    for (const g of cerradasNuevas(anterior.current, estado)) if (g.para !== yo.id || g.estado === 'vencida') avisar({ texto: cronicaTurno(g, yo.id, nombre, CARTAS[g.carta]), carta: g.carta });
+    for (const g of cerradasNuevas(anterior.current, estado)) if (g.para !== yo.id || g.estado === 'vencida') avisar({ texto: cronicaTurno(g, yo.id, nombre, CARTAS[g.carta]) + tragoDeJugada(g, estado), carta: g.carta });
     anterior.current = estado;
   }, [estado, yo.id, nombre, avisar]);
 
