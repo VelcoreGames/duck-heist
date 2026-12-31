@@ -1,6 +1,8 @@
 // Expansión masiva de jefes para Duck Heist.
 // Cada enemigo nuevo recibe una firma de combate data-driven única.
 
+import { JEFES_TREN } from '../tren/fichasJefes';
+
 export type BossTier='mini'|'sub'|'boss';
 export type BossFamily='command'|'finance'|'bakery'|'tech'|'riot'|'war'|'wealth'|'vault';
 export type BossAttackKind='fan'|'ring'|'spiral'|'crossfire'|'cage'|'mines'|'lanes'|'rush'|'summon'|'sniper'|'nova'|'warp';
@@ -45,6 +47,8 @@ export interface BossDef {
   phaseAttackPlan?:number[][];
   legacy?:boolean;
   finalBoss?:boolean;
+  /** Jefe del tren del pan: su tramo, contando desde cero. No sale en ningún otro lado. */
+  tren?:number;
 }
 
 type Seed=[string,string,BossFamily,string,boolean?];
@@ -1099,7 +1103,7 @@ export const FINAL_BOSS:BossDef={
   },
 };
 
-export const BOSSES:Record<string,BossDef>={...ROTATING_BOSSES,[FINAL_BOSS_ID]:FINAL_BOSS};
+export const BOSSES:Record<string,BossDef>={...ROTATING_BOSSES,[FINAL_BOSS_ID]:FINAL_BOSS,...JEFES_TREN};
 
 function group(ids:string[],band:number){return ids.filter(id=>BOSSES[id]?.floorBand===band);}
 function groupTier(record:Record<string,BossDef>,band:number){return Object.keys(record).filter(id=>record[id].floorBand===band);}

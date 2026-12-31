@@ -1,4 +1,5 @@
 // Tipos compartidos entre motor y renderizador
+import type { Acto, Cosa } from '../tren/jefes';
 import type { WeaponDef, EnemyBehavior } from './data';
 import { GameState, RoomType, type Dir } from './constants';
 import type { GameMap, MapRoom } from './mapgen';
@@ -144,6 +145,8 @@ export interface Enemy {
   stationaryBoss?:boolean;
   /** Módulos independientes para bosses icónicos: absorben daño y alteran el combate al romperse. */
   bossParts?:BossPartState[];
+  /** Jefes del tren (src/tren/jefes.ts): qué está haciendo y cuántos cuadros le quedan abierto. Una `cosa` es algo que sacó un jefe, no un guardia. */
+  hace?:string; abierto?:number; cosa?:Cosa;
 }
 
 export type PickupType =
@@ -218,6 +221,8 @@ export interface RoomContent {
   lumbre?: { x:number; y:number; r:number; avisa:number; total:number; dura:number; de:'crepa'|'brasa'; desde?:{x:number;y:number} }[];
   /** El puente bajo, en los techos del tren: lo que falta para el siguiente, lo que le queda a su sombra y a la viga, y dónde va. */
   viga?: { falta:number; avisa:number; pasa:number; x?:number; dados?:number[] };
+  /** Lo que tiene andando un jefe del tren (src/tren/jefes.ts): el boleto, las campanas que truenan, el vapor, el freno y la caldera. */
+  acto?: Acto;
   enemies: Enemy[];
   pickups: Pickup[];
   items: ItemPickup[];

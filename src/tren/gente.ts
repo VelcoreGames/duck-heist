@@ -75,8 +75,8 @@ export const dormido = (q: Enemy) => q.behavior === 'dormilon' && !q.turno;
 export function despierta(q: Enemy) { if (!dormido(q)) return false; q.turno = 1; q.recover = SUENO.bosteza; return true; }
 /** Un tiro del pollito en ese punto: despierta a los que lo oyen. */
 export const seOye = (c: RoomContent, x: number, y: number) => c.enemies.filter(q => q.hp > 0 && dormido(q) && Math.hypot(q.x + q.size / 2 - x, q.y + q.size / 2 - y) < SUENO.oye && despierta(q));
-/** ¿Queda alguien que cuide la sala? Los dormidos no cuentan. */
-export const cuidan = (c: RoomContent) => c.enemies.some(q => !dormido(q));
+/** ¿Queda alguien que cuide la sala? Ni los dormidos ni las cosas de un jefe cuentan. */
+export const cuidan = (c: RoomContent) => c.enemies.some(q => !dormido(q) && !q.cosa);
 function dormilon(q: Enemy, m: Manos) {
   q.telegraph = 0; if (dormido(q)) return; if (q.recover > 0) { q.recover--; return; }
   const { a } = mira(q, m), { t, pasa } = avanza(q, m), avisa = t >= SUENO.espera; if (pasa(SUENO.espera)) m.avisa('aim'); if (!avisa) { ronda(q, m, 125, .9); return; }
@@ -141,7 +141,7 @@ export function pasoLumbre(c: RoomContent, x: number, y: number, quema: () => vo
 
 // ---- Lo que vuela.
 /** Cuánto dura en el aire y cuántas veces rebota. */
-export const BALAS: Record<string, { vida: number; rebota?: number }> = { carta: { vida: 150 }, plato: { vida: 190, rebota: 1 }, pluma_buho: { vida: 130 } };
+export const BALAS: Record<string, { vida: number; rebota?: number }> = { carta: { vida: 150 }, plato: { vida: 190, rebota: 1 }, pluma_buho: { vida: 130 }, boleto: { vida: 190 }, carbon: { vida: 170 }, palanca: { vida: 190, rebota: 2 } };
 /** La carta pierde vuelo hasta pararse y se regresa por donde vino. */
 export function vuelve(p: Projectile) { p.ida ??= { x: p.vx, y: p.vy }; const k = 2 * p.lifetime / p.maxLifetime - 1; p.vx = p.ida.x * k; p.vy = p.ida.y * k; }
 

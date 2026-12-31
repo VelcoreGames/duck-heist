@@ -12,7 +12,7 @@ import {
   META_UPGRADES, ELITE_OK, SKINS, SYNERGIES,
   type WeaponDef, type EnemyDef, type BossDef,
 } from './data';
-import { donde, equivale, esTren, esUltimo, lugarDe, pisoValido, primerPiso, siguientePiso } from '../tren/tren';
+import { donde, equivale, esTren, esUltimo, lugarDe, pisoValido, primerPiso, siguientePiso, tramo } from '../tren/tren';
 import { abreElPaso, generateMap, generateRoomLayout, key, freeTiles, type MapRoom } from './mapgen';
 import {
   createEndlessMap, endlessRoundKind, endlessScale, endlessSpecial, endlessStage,
@@ -44,7 +44,9 @@ import { mideCampo, siguiente, type Campo } from '../salas/rodeo';
 import { armaPelea, frenaBala, fuerza, NUEVOS, piensaGuardia, RONDA_NUEVOS, sumaUno } from '../atraco/guardias';
 import { pasoRadio } from '../atraco/radio';
 import { dondeTeVio, GOLPE, MAREO, pasoSucesos } from '../tren/sucesos';
-import { BALAS as BALAS_TREN, cuidan, despierta, dormido, FAROL, noLastima, pasoLumbre, perfora, seOye, vuelve } from '../tren/gente';
+import { BALAS as BALAS_TREN, cuidan, despierta, FAROL, noLastima, pasoLumbre, perfora, seOye, vuelve } from '../tren/gente';
+import { abierto, ABIERTO, acabaJefe, actoParaTodos, intocable, noPega, noSeApunta, pasoActo, pasoCosa, piensaJefe, preparaJefe, rompeCosa, type Cosa, type ManosJefe } from '../tren/jefes';
+import { DEL_TREN } from '../tren/fichasJefes';
 import { ALCANCE_ESCALERA, alTecho, BOTIN_ARRIBA, enElAire, ESCALERA, pasoTecho, ponTecho, trasEscalera } from '../tren/techo';
 import { alaCalle, ALCANCE_PAN, DUREZA, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada } from '../atraco/fuga';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
@@ -59,7 +61,7 @@ import {
   playEquip, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
   playCoin,playHeal,playRarityPickup,playRoomClear,playCritical,playEnemyDeath,playBossWin,playReturn,playBounce,playFootstep,playDoorStyle,
-  playApagon, playDanger, playVaultIntroCue, playSirena, playViaje, playTecho, playTic, playPatrullas,
+  playApagon, playDanger, playVaultIntroCue, playSirena, playJefe, playViaje, playTecho, playTic, playPatrullas,
   setVolumes, setMusic, setMusicIntensity, initAudio,
 } from './audio';
 
@@ -359,6 +361,16 @@ export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'
   };
 }
 
+/** Algo que saca un jefe del tren: una maleta, una campana o una palanca. Se le tira como a un guardia, pero no lo es. */
+function naceCosa(content:RoomContent,sc:floorIndexScale,size:number,vida:number,x:number,y:number,cosa:Cosa):Enemy {
+  const hp=Math.round(vida*(1+(sc.hp-1)*.5)*(1+(equipo-1)*POR_JUGADOR.vida)),q:Enemy={
+    id:nextEnemyId++,type:cosa.que,x:x-size/2,y:y-size/2,vx:0,vy:0,hp,maxHp:hp,speed:0,damage:1,size,score:0,behavior:'cosa',flying:true,
+    fireRate:9e9,fireCooldown:9e9,projectileType:'enemy_bullet',hurtTimer:0,moveAngle:0,moveTimer:0,telegraph:0,chargeTimer:0,burst:0,burstDelay:0,slowTimer:0,burn:0,elite:false,
+    isBoss:false,bossType:'',bossPhase:0,attackTimer:0,attackCooldown:9e9,spawnAnim:0,dmgMul:1,shieldAngle:0,recover:0,cosa,
+  };
+  content.enemies.push(q);return q;
+}
+
 // ---------------------------------------------------------------------------
 // CONTENIDO DE SALA (persistente durante la run)
 // ---------------------------------------------------------------------------
@@ -431,6 +443,13 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       break;
     }
     case RoomType.BOSS: {
+      if(esTren(engine.map.floorIndex)) {
+        const def=DEL_TREN[tramo(engine.map.floorIndex)];
+        content.enemies.push(makeBossEnemy(def,def.id,'boss',sc));
+        preparaJefe(def.id,content,(size,vida,x,y,cosa)=>naceCosa(content,sc,size,vida,x,y,cosa));
+        escolta(suEscolta,delPiso,true);
+        break;
+      }
       const pool = (FLOOR_BOSS_POOL[delPeligro] ?? ['bread_banker']).filter(id => BOSSES[id]);
       const k = pool[Math.floor(((engine.run.seed.charCodeAt(engine.map.floorIndex % engine.run.seed.length) * 17 + engine.map.floorIndex * 31) % 997) / 997 * pool.length)] ?? pool[0];
       content.enemies.push(makeBossEnemy(BOSSES[k], k, 'boss', sc));
@@ -1002,11 +1021,13 @@ export function beginHeist(engine:GameEngine) {
 }
 
 
+/** Los que pueden salir en Sin fin. El Gran Jefe va aparte y los del tren solo salen en el tren. */
+export const jefesDelSinFin=(tier:'mini'|'sub'|'boss')=>tier==='mini'?Object.keys(MINIBOSSES):tier==='sub'?Object.keys(SUBBOSSES):Object.keys(BOSSES).filter(id=>id!=='bread_banker'&&BOSSES[id].tren===undefined);
 function endlessBagPick(engine:GameEngine,tier:'mini'|'sub'|'boss'):string {
   const state=engine.endless;
   const keyName=tier==='mini'?'minibossBag':tier==='sub'?'subbossBag':'bossBag';
   let bag=state[keyName];
-  const source=tier==='mini'?Object.keys(MINIBOSSES):tier==='sub'?Object.keys(SUBBOSSES):Object.keys(BOSSES).filter(id=>id!=='bread_banker');
+  const source=jefesDelSinFin(tier);
   if(!bag.length) {
     bag=[...source];
     for(let i=bag.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
@@ -2197,7 +2218,7 @@ export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {
   }
   engine.decoy=null;engine.tooltip={key:'',since:0};sueltaArma(engine);
   if(from){if(interferencia(engine))engine.drone=null;cortaInterferencia(engine);}
-  for(const enemy of content.enemies) discover(engine,enemy.isBoss?'bosses':'enemies',enemy.type);
+  for(const enemy of content.enemies) if(!enemy.cosa)discover(engine,enemy.isBoss?'bosses':'enemies',enemy.type);
 
   if (from) {
     const entry = OPPOSITE[from];
@@ -2704,7 +2725,7 @@ export function updateEngine(engine: GameEngine) {
     child.kind=i<duckCount?'duck':build.chicken&&i===duckCount?'chicken':'guard';
     child.damage=child.kind==='chicken'?5:child.kind==='guard'?2:i>=build.companion?2:i===0&&player.items.includes('mother_duck')?3:4;
     if(child.cooldown>0) child.cooldown--;
-    const target=content.enemies.filter(e=>(child.kind!=='chicken'||isPolice(e))&&!dormido(e)).sort((a,b)=>dist(child.x,child.y,a.x,a.y)-dist(child.x,child.y,b.x,b.y))[0];
+    const target=content.enemies.filter(e=>(child.kind!=='chicken'||isPolice(e))&&!noSeApunta(e)).sort((a,b)=>dist(child.x,child.y,a.x,a.y)-dist(child.x,child.y,b.x,b.y))[0];
     const gang=combo(engine,'duck_gang'),pareja=child.kind==='duck'&&combo(engine,'twin_companion');
     if(target && (child.kind!=='guard'||gang) && child.cooldown<=0 && dist(child.x,child.y,target.x,target.y)<210) {
       const a=Math.atan2(target.y-child.y,target.x-child.x);
@@ -2718,6 +2739,7 @@ export function updateEngine(engine: GameEngine) {
 
   if(build.aura>0 && engine.frame%60===0) {
     for(const enemy of [...content.enemies]) {
+      if(enemy.cosa&&noSeApunta(enemy))continue;
       const near=dist(player.x+7,player.y+8,enemy.x+enemy.size/2,enemy.y+enemy.size/2)<54;
       const nearChild=build.companion>0 && dist(player.ducklingX+8,player.ducklingY+8,enemy.x+enemy.size/2,enemy.y+enemy.size/2)<42;
       if(near || nearChild) damageEnemy(engine,enemy,build.aura,false,content);
@@ -2729,7 +2751,7 @@ export function updateEngine(engine: GameEngine) {
   // --- Enemigos ---
   const enemySpeedMult = build.enemySpeed;
   const roce=(e:Enemy)=>{
-    if (player.iFrames <= 0 && !libraToques(player) && e.behavior!=='camera' && e.behavior!=='mobileCam' && !noLastima(e)) {
+    if (player.iFrames <= 0 && !libraToques(player) && e.behavior!=='camera' && e.behavior!=='mobileCam' && !noLastima(e) && !noPega(e)) {
       const cx=e.x+e.size/2,cy=e.y+e.size/2;
       const rx=(e.hitboxW ?? e.size)/2+7,ry=(e.hitboxH ?? e.size)/2+7;
       const dx=(player.x+7)-cx,dy=(player.y+8)-cy;
@@ -2745,6 +2767,7 @@ export function updateEngine(engine: GameEngine) {
     // Jugando juntos, el aparato que no abrió la sala solo ve a los guardias: ni los mueve ni los piensa.
     if(espejo) { if(e.hurtTimer>0) e.hurtTimer--; if(e.spawnAnim<=0) roce(e); continue; }
     if (e.hurtTimer > 0) e.hurtTimer--;
+    if(e.cosa) { pasoCosa(e,content,manosDeJefe(engine,e,room,content)); if(content.enemies.includes(e))roce(e); continue; }
     if((e.buffTimer ?? 0)>0) e.buffTimer!--;
     if((e.prisa ?? 0)>0) e.prisa!--;
     if (e.spawnAnim > 0) { e.spawnAnim--; continue; }
@@ -2767,6 +2790,14 @@ export function updateEngine(engine: GameEngine) {
     else { updateEnemyAI(engine, e, room, content, enemySpeedMult); busqueda = null; }
     engine.player=player;
     roce(e);
+  }
+
+  // Lo que tiene andando un jefe del tren. Cada aparato revisa a su pollito; a los guardias, quien abrió la sala.
+  if(content.acto&&!quietos) {
+    if(!espejo)actoParaTodos(content,manosDeJefe(engine,null,room,content),(x,y,w,h)=>!boxBlocked(room,x,y,w,h));
+    pasoActo(content,{x:player.x+7,y:player.y+8,golpea:(parte=1)=>damagePlayer(engine,1,'projectile',false,parte),
+      corre:(dx,dy)=>{if(boxBlocked(room,player.x+dx,player.y+dy,14,16))return false;player.x=clamp(player.x+dx,4,CANVAS_WIDTH-18);player.y=clamp(player.y+dy,4,CANVAS_HEIGHT-20);return true;},
+      chispa:(x,y,n,color)=>spawn(engine,x,y,'spark',n,color),suena:playJefe,tiembla:n=>{engine.shakeIntensity=Math.max(engine.shakeIntensity,n);}});
   }
 
   // --- Artillería aérea de jefes/subjefes ---
@@ -2822,7 +2853,7 @@ export function updateEngine(engine: GameEngine) {
   if (engine.drone) {
     const d = engine.drone;
     d.life--;
-    const target = content.enemies.filter(en => en.hp > 0 && !dormido(en)).sort((a,b)=>dist(d.x,d.y,a.x,a.y)-dist(d.x,d.y,b.x,b.y))[0];
+    const target = content.enemies.filter(en => en.hp > 0 && !noSeApunta(en)).sort((a,b)=>dist(d.x,d.y,a.x,a.y)-dist(d.x,d.y,b.x,b.y))[0];
     if (target) {
       d.x += (target.x - d.x) * .04; d.y += (target.y - d.y) * .04;
       if (--d.cooldown <= 0) {
@@ -3525,7 +3556,7 @@ function replaceOwnedOffers(engine:GameEngine,id:string) {
 }
 
 function registerRoomDiscoveries(engine:GameEngine,content:RoomContent) {
-  for(const e of content.enemies) discover(engine,e.isBoss?'bosses':'enemies',e.type);
+  for(const e of content.enemies) if(!e.cosa)discover(engine,e.isBoss?'bosses':'enemies',e.type);
   for(const it of [...content.items,...(content.shopItems ?? []),...(content.choices ?? []),...(content.pedestal?[content.pedestal]:[])]) {
     if('taken'in it && it.taken)continue;
     if(FOODS[it.itemId])continue;
@@ -3732,7 +3763,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
       }
     } else p.lifetime--;
 
-    if (p.busca && p.friendly) busca(p,content.enemies.filter(q=>!dormido(q)));
+    if (p.busca && p.friendly) busca(p,content.enemies.filter(q=>!noSeApunta(q)));
     if (p.type==='carta'&&!p.friendly) vuelve(p);
     const aire = room.techo ? enElAire(p.vx, p.vy) : 1;
     p.x += p.vx * aire; p.y += p.vy * aire;
@@ -3826,7 +3857,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
       for (let ei=content.enemies.length-1;ei>=0;ei--) {
         const e=content.enemies[ei];
         if(!e||e.hp<=0) continue;
-        if (p.hitEnemies.has(e.id)) continue;
+        if (p.hitEnemies.has(e.id)||intocable(e)) continue;
         const ex=e.x+e.size/2,ey=e.y+e.size/2;
         const pr=p.radius ?? 4,dx=p.x-ex,dy=p.y-ey;
         const rx=(e.hitboxW ?? e.size)/2+pr,ry=(e.hitboxH ?? e.size)/2+pr;
@@ -3947,6 +3978,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
 
 /** Lo que una bala avienta a quien le pega. */
 function empujon(player:GameEngine['player'],e:Enemy,room:MapRoom,p:Pick<Projectile,'vx'|'vy'|'type'|'knockback'|'graznido'>) {
+  if(e.cosa)return;
   const len=Math.hypot(p.vx,p.vy)||1;const k=(p.knockback ?? 1)*(e.isBoss?.4:1.5);
   moveEnemy(e,room,p.vx/len*k,p.vy/len*k);
   if(p.graznido)avienta(e,p.vx,p.vy,5.5,12);
@@ -4142,7 +4174,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
   const sp = e.speed * speedMult * slow * ((e.buffTimer ?? 0)>0?1.1:1) * ((e.prisa ?? 0)>0?FAROL.camina:1);
   const fireMult = player.items.includes('donut_bribe') ? 1.5 : 1;
   for (const other of content.enemies) {
-    if (other === e || other.hp <= 0) continue;
+    if (other === e || other.hp <= 0 || other.cosa) continue;
     const gap = (e.size + other.size) * .42;
     const dx = ex - (other.x + other.size / 2), dy = ey - (other.y + other.size / 2);
     const dd = Math.hypot(dx, dy);
@@ -4962,8 +4994,9 @@ function bossPhaseTransition(engine:GameEngine,boss:Enemy,room:MapRoom,def:BossD
   seVeLaFase(engine,boss,def,phase,tier);
   const cx=boss.x+boss.size/2,cy=boss.y+boss.size/2;
   // Los encuentros clásicos cambian de fase con una mecánica propia; el resto
-  // conserva la gramática data-driven por familia/rol.
-  if(def.legacy){
+  // conserva la gramática data-driven por familia/rol. Los del tren traen la suya.
+  if(def.tren!==undefined){/* src/tren/jefes.ts */}
+  else if(def.legacy){
     const px=engine.player.x+7,py=engine.player.y+8;
     switch(def.id){
       case 'captain_honk':
@@ -5053,6 +5086,20 @@ function bossPhaseTransition(engine:GameEngine,boss:Enemy,room:MapRoom,def:BossD
   playBossPhase(tier);
 }
 
+/** Lo que se les presta a los jefes del tren y a sus cosas. */
+function manosDeJefe(engine:GameEngine,boss:Enemy|null,room:MapRoom,content:RoomContent):ManosJefe {
+  const player=engine.player,todos=engine.juntos?.todos??[player],sc=floorScale(engine.map.floorIndex,room.distance);
+  return {
+    x:player.x+7,y:player.y+8,vx:player.vx,vy:player.vy,paso:boss?boss.speed*(boss.slowTimer>0?1-(boss.slowPower??.5):1):0,ritmo:sc.fire,
+    mueve:(dx,dy)=>{if(boss){busqueda=null;moveEnemy(boss,room,dx,dy);}},tira:(a,v,tipo)=>{if(boss&&bossProjectileAllowance(engine,1))enemyShoot(engine,boss,a,v,tipo,0,false);},
+    avisa:playDanger,suena:playJefe,tiembla:n=>{engine.shakeIntensity=Math.max(engine.shakeIntensity,n);},chispa:(x,y,n,color)=>spawn(engine,x,y,'spark',n,color),
+    nace:(size,vida,x,y,cosa)=>naceCosa(content,sc,size,vida,x,y,cosa),
+    llama:(quienes,tope)=>{if(content.enemies.filter(q=>!q.cosa&&!q.isBoss).length<tope)bossSupport(engine,room,content,quienes,99);},
+    lastima:(q,dmg)=>damageEnemy(engine,q,dmg,false,content),herido:todos.some(p=>p.hp<p.maxHp-.4),
+    suelta:(x,y,que)=>{if(que==='corazon')content.pickups.push({x,y,type:'hp',value:1,lifetime:99999});else for(let i=0;i<7;i++)content.pickups.push({x:x+rng(-16,16),y:y+rng(-14,14),type:'crumb',value:scaledCurrency(rngInt(1,3),getBuild(player).currencyScale*suerteDeMigajas(engine)),lifetime:900});},
+  };
+}
+
 function updateBossAI(engine: GameEngine, boss: Enemy, room: MapRoom, content: RoomContent) {
   const player=engine.player;
   if((boss.phaseTransition??0)>0) boss.phaseTransition=Math.max(0,(boss.phaseTransition??0)-1);
@@ -5072,6 +5119,7 @@ function updateBossAI(engine: GameEngine, boss: Enemy, room: MapRoom, content: R
 
   const nextPhase=tier==='boss'?(pct<=.33?2:pct<=.66?1:0):tier==='sub'?(pct<=.5?1:0):(pct<=.35?1:0);
   if(nextPhase>boss.bossPhase) bossPhaseTransition(engine,boss,room,def,nextPhase,tier,content);
+  if(def.tren!==undefined) { piensaJefe(boss,content,manosDeJefe(engine,boss,room,content)); return; }
   if(def.legacy) runIconicBossSequence(engine,boss,room,content);
 
   const phase=boss.bossPhase;
@@ -5298,7 +5346,8 @@ function updateBossAI(engine: GameEngine, boss: Enemy, room: MapRoom, content: R
 // DAÑO
 // ---------------------------------------------------------------------------
 export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boolean, content: RoomContent) {
-  if(e.hp<=0||engine.juntos?.quietos) return;
+  if(e.hp<=0||engine.juntos?.quietos||intocable(e)) return;
+  if(e.isBoss&&abierto(e))dmg=Math.round(dmg*ABIERTO.doble);
   engine.juntos?.pega(e,dmg,crit);despierta(e);
   const actual=Math.min(e.hp,dmg);
   const repeatedBossHit=e.isBoss&&e.hurtTimer>3;
@@ -5336,13 +5385,14 @@ export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boo
     playCritical();
   }
   // A un jefe lo da por vencido quien abrió la sala, para que caiga una sola vez.
-  if(e.hp<=0&&e.isBoss&&engine.juntos?.espejo) e.hp=.01;
+  if(e.hp<=0&&(e.isBoss||e.cosa)&&engine.juntos?.espejo) e.hp=.01;
   if (e.hp <= 0) killEnemy(engine, e, content);
 }
 
 export function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
   const i = content.enemies.indexOf(e);
   if(i<0) return;
+  if(e.cosa) { rompeCosa(content,e,manosDeJefe(engine,e,currentRoom(engine),content)); return; }
   content.enemies.splice(i,1);
   const room = currentRoom(engine);
   engine.stats.enemiesDefeated++;
@@ -5478,7 +5528,7 @@ export function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
 
   if (e.isBoss) {
     // Ningún ataque aéreo pendiente debe caer después de derrotar al jefe.
-    content.airStrikes=[];
+    content.airStrikes=[];if(content.acto)acabaJefe(content);
     spawn(engine, e.x + e.size / 2, e.y + e.size / 2, 'spark', 26, '#f4d03f');
     if(BOSSES[e.bossType]) engine.run.bosses++;
     if (engine.gameMode!=='endless' && room.type !== RoomType.BOSS) {

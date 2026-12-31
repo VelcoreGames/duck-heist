@@ -15,7 +15,7 @@ import { pintaSala, repintadas } from '../game/sala/escenario';
 
 type Prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => void;
 type RGB = [number, number, number];
-const BALAS = [...TIPOS_PAN, 'breadcrumb', 'briefcase', 'buckshot', 'coin_proj', 'dough_ball', 'drone_shot', 'enemy_bullet', 'pistol', 'quack', 'quack_power', 'toast', 'carta', 'plato', 'pluma_buho'];
+const BALAS = [...TIPOS_PAN, 'breadcrumb', 'briefcase', 'buckshot', 'coin_proj', 'dough_ball', 'drone_shot', 'enemy_bullet', 'pistol', 'quack', 'quack_power', 'toast', 'carta', 'plato', 'pluma_buho', 'boleto', 'carbon', 'palanca'];
 const CHARCOS: Charco[] = ['fire', 'radiation', 'butter', 'water', 'huevo'];
 
 const hex = (h: string): RGB => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) as RGB;

@@ -62,8 +62,8 @@ const CIERTO: [RegExp, (h: Hecho) => boolean][] = [
 const COREOGRAFIA: Record<string, number | null> = { head_baker: 1, el_auditor: 1, ganso_antidisturbios: 0, cajero_3000: 1, captain_honk: 2, comisario_pico_duro: 2, toaster_9000: 1, general_ganso: 0, don_levadura: 1, director_seguridad: 2, tax_collector: null, sargento_migajas: null, dron_centinela: null, panadero_loco: null };
 
 export function revisaConsejos(prueba: Prueba) {
-  const lista = TODOS.filter(q => !q.def.legacy), clasicos = TODOS.filter(q => q.def.legacy);
-  prueba('consejos, hay 145 jefes: 131 con lista y 14 clásicos', () => (lista.length !== 131 || clasicos.length !== 14) && `${lista.length} y ${clasicos.length}`);
+  const lista = TODOS.filter(q => !q.def.legacy && q.def.tren === undefined), clasicos = TODOS.filter(q => q.def.legacy);
+  prueba('consejos, hay 149 jefes: 131 con lista, 14 clásicos y 4 del tren', () => (lista.length !== 131 || clasicos.length !== 14 || TODOS.length !== 149) && `${lista.length} y ${clasicos.length} de ${TODOS.length}`);
   prueba('consejos, todos tienen uno de 90 letras o menos', () => TODOS.filter(({ id }) => { const t = consejoDe(id); return !t || t.length > 90 || !/^[A-ZÁÉÍÓÚ].*\.$/.test(t); }).map(({ id }) => `${id}: "${consejoDe(id)}" (${consejoDe(id).length})`));
   prueba('consejos, el primer ataque de los 131 hace lo que dice', () => {
     const mal: string[] = [];

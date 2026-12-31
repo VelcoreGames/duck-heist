@@ -18,7 +18,7 @@ const DONDE: Record<CollectionCategory, string> = {
 const VER = { all: 'todo', known: 'descubierto', unknown: 'por descubrir' }, ORDEN = { default: 'normal', name: 'A a Z', rarity: 'rareza' };
 const FICHA = new Map(CATALOG.map(c => [c.id, c]));
 
-/** Dibuja la pieza hasta que su lugar se asoma: hay 145 jefes y no hace falta pintarlos todos de golpe. */
+/** Dibuja la pieza hasta que su lugar se asoma: hay 149 jefes y no hace falta pintarlos todos de golpe. */
 function AlVer({ de, ancho, oculta }: { de: CatalogEntry; ancho: number; oculta: boolean }) {
   const ref = useRef<HTMLSpanElement>(null), [visto, setVisto] = useState(false);
   useEffect(() => {

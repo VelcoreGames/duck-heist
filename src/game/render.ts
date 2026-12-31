@@ -24,6 +24,7 @@ import { pintaBala } from './balas';
 import { pintaDudas, pintaLlamada, pintaPuerta, pintaSoborno } from '../atraco/pintaAlerta';
 import { dormido } from '../tren/gente';
 import { pintaGesto, pintaPisoGente, pintaVuelo } from '../tren/pinta/gente';
+import { esDelTren, pintaCaldera, pintaCosa, pintaEncimaJefe, pintaJefe, pintaPisoJefe } from '../tren/pinta/jefes';
 import { apagado, facha, pintaFrente, pintaMarca, pintaRayos } from '../atraco/pintaGuardias';
 import { embiste, esquivePide, sinCorriente } from '../banda/habilidades';
 import { pintaEmbestida, pintaJaula, pintaLiberado, pintaMareo, pintaSinCorriente } from '../banda/pintaBanda';
@@ -704,15 +705,16 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   // Al presentar a un jefe la sala queda a oscuras y la luz le cae a él. Los demás, en la sombra.
   const presenta=engine.state===GameState.BOSS_INTRO;
   if(presenta) {
+    pintaCaldera(ctx,content,f,engine.settings.reduceMotion);
     for(const e of content.enemies)if(!e.isBoss)drawEnemy(ctx,e,f,engine);
     ctx.fillStyle='rgba(29,16,38,.72)';ctx.fillRect(vx-20,vy-20,vw+40,vh+40);
     for(const b of content.enemies)if(b.isBoss)for(const [R,a] of [[104,.1],[84,.13],[62,.17]]){ctx.globalAlpha=a;disco(ctx,Math.round(b.x+b.size/2),Math.round(b.y+b.size*.86),R,'#ffd67a',.5);}
     ctx.globalAlpha=1;
   }
   if(content.refuerzos&&!content.refuerzos.hechos&&content.refuerzos.puerta)pintaPuerta(ctx,content.refuerzos.puerta,f,engine.settings.reduceMotion);
-  if(!presenta) { pintaPisoGente(ctx,content,f,engine.settings.reduceMotion);for(const e of content.enemies)pintaMarca(ctx,e,f);pintaRayos(ctx,content,f,engine.settings.reduceMotion); }
-  for (const e of content.enemies) if(!presenta||e.isBoss) { drawEnemy(ctx, e, f, engine); pintaFrente(ctx,e,f); pintaGesto(ctx,e,f,engine.settings.reduceMotion); if(sinCorriente(engine,e))pintaSinCorriente(ctx,e,fa,engine.settings.reduceMotion);else if((e.stunned??0)>4&&e.spawnAnim<=0&&!e.isBoss)pintaMareo(ctx,e,fa); }
-  for (const e of content.enemies) if(e.radio)pintaLlamada(ctx,e,fa);else if((content.seDanCuenta??0)>0&&!e.spawnAnim&&!dormido(e)&&e.behavior!=='camera'&&e.behavior!=='turret'&&!sinCorriente(engine,e))pintaDudas(ctx,e,content.seDanCuenta!);
+  if(!presenta) { pintaPisoJefe(ctx,content,f,engine.settings.reduceMotion);pintaPisoGente(ctx,content,f,engine.settings.reduceMotion);for(const e of content.enemies)pintaMarca(ctx,e,f);pintaRayos(ctx,content,f,engine.settings.reduceMotion); }
+  for (const e of content.enemies) if((!presenta||e.isBoss)&&e.cosa?.que!=='palanca') { drawEnemy(ctx, e, f, engine); pintaFrente(ctx,e,f); pintaGesto(ctx,e,f,engine.settings.reduceMotion); if(sinCorriente(engine,e))pintaSinCorriente(ctx,e,fa,engine.settings.reduceMotion);else if((e.stunned??0)>4&&e.spawnAnim<=0&&!e.isBoss)pintaMareo(ctx,e,fa); }
+  for (const e of content.enemies) if(e.radio)pintaLlamada(ctx,e,fa);else if((content.seDanCuenta??0)>0&&!e.spawnAnim&&!e.cosa&&!dormido(e)&&e.behavior!=='camera'&&e.behavior!=='turret'&&!sinCorriente(engine,e))pintaDudas(ctx,e,content.seDanCuenta!);
   if(content.lumbre)pintaVuelo(ctx,content,f);
   for(const d of engine.deathEchoes) {
     const floorDeath=d.enemy.isBoss&&!!BOSSES[d.enemy.bossType],subDeath=d.enemy.isBoss&&!!SUBBOSSES[d.enemy.bossType];
@@ -976,6 +978,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   drawForegroundProps(ctx,engine,room,content,fa);
 
   for (const pt of engine.particles) drawParticle(ctx, pt.x, pt.y, pt.type, pt.life, pt.color);
+  if(!presenta) pintaEncimaJefe(ctx,content,f,engine.settings.reduceMotion,{x:engine.player.x+7,y:engine.player.y});
   if(enFuga)pintaAlarma(ctx,fa);
   if(room.techo){pintaViga(ctx,content.viga);pintaViento(ctx,f,vx-20,vy-20,vw+40,vh+40,engine.settings.reduceMotion);}
   pintaTunel(ctx,engine,content,vx-20,vy-20,vw+40,vh+40,q=>({ang:anguloAviso(engine,q),largo:q.isBoss||q.behavior==='camera'?0:largoAviso(q)*(q.behavior==='sniper'?1:q.telegraph)}));
@@ -1222,6 +1225,9 @@ function drawForegroundProps(
     return r&&actorBehindRect(engine,content,r)?r:null;
   };
 
+  const horno=behind('caldera');
+  if(horno){ctx.save();ctx.beginPath();ctx.rect(horno.x-4,horno.y-62,horno.w+8,64);ctx.clip();pintaCaldera(ctx,content,f,engine.settings.reduceMotion);ctx.restore();}
+
   const chestRect=behind('chest');
   if(content.chest&&chestRect){
     ctx.save();ctx.beginPath();ctx.rect(content.chest.x-3,content.chest.y-3,26,chestRect.y-content.chest.y+8);ctx.clip();
@@ -1413,10 +1419,12 @@ function drawEnemyRoleAccent(ctx:CanvasRenderingContext2D,e:Enemy,f:number){
 
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: GameEngine) {
   const hurt = e.hurtTimer > 0;
+  if(e.cosa) { pintaCosa(ctx,e,getContentOf(engine),f,hurt,engine.settings.reduceMotion); return; }
   const player = engine.juntos?.blanco(e) ?? engine.player;
   const dirX = (player.x + 7) > (e.x + e.size / 2) ? 1 : -1, apagada = sinCorriente(engine, e);
 
-  if(e.spawnAnim>0){
+  // En su presentación el jefe ya está parado bajo la luz: ahí el rayo de llegada se quedaba congelado.
+  if(e.spawnAnim>0&&engine.state!==GameState.BOSS_INTRO){
     const total=e.isBoss?42:Math.max(18,e.spawnAnim);
     const t=clamp(1-e.spawnAnim/total,0,1);
     const cx=e.x+e.size/2,cy=e.y+e.size/2;
@@ -1533,7 +1541,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
       }
       ctx.restore();
     }
-    if(e.telegraph>.05){
+    if(e.telegraph>.05&&bossDef?.tren===undefined){
       const t=e.telegraph,ang=e.moveAngle;
       const accent=bossDef?.accent??(BOSSES[e.bossType]?'#ff6a63':SUBBOSSES[e.bossType]?'#f1a26f':'#ffd166');
       const secondary=bossDef?.secondary??accent;
@@ -1714,7 +1722,8 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
     // cara sobre el canvas. Como hurtTimer vuelve a 8 en cada impacto, disparar
     // rápido contra un jefe mantenía el filtro activo casi permanentemente y
     // provocaba exactamente la ralentización observada durante jefe/subjefe.
-    drawBoss(ctx, e.x, e.y, e.bossType, f, e.hp, e.maxHp, hurt, e.bossPhase, sequenceActive?wind:e.telegraph, e.bossParts, choreoAttack, e.bossAttackRecovery??0, e.bossAttackRecoveryMax??0);
+    if(esDelTren(e.bossType)) pintaJefe(ctx,e,f,hurt,1);
+    else drawBoss(ctx, e.x, e.y, e.bossType, f, e.hp, e.maxHp, hurt, e.bossPhase, sequenceActive?wind:e.telegraph, e.bossParts, choreoAttack, e.bossAttackRecovery??0, e.bossAttackRecoveryMax??0);
     ctx.restore();
 
     // Feedback de impacto barato: un pulso de contorno en vez de filtrar todos

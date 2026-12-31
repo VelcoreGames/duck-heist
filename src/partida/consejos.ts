@@ -19,6 +19,10 @@ const POR_ATAQUE: Record<string, string> = {
 };
 
 const PROPIO: Record<string, string> = {
+  el_maletero: 'Rómpele una maleta a su pared y pasa por ahí. La que brilla trae premio.',
+  la_inspectora: 'Tu boleto trae una fila: al silbatazo, párate en ella. Perfora todas las demás.',
+  chef_campana: 'Fíjate cuál campana echa humo y no la pierdas: esa rómpela. Las otras truenan.',
+  el_maquinista: 'Tírale a las palancas. El freno lo estampa si está parado frente a la caldera.',
   head_baker: 'Primero explota todo a su alrededor y luego embiste: no te le acerques.',
   el_auditor: 'Marca cuatro círculos a tu alrededor: quédate entre ellos y esquiva sus monedas.',
   ganso_antidisturbios: 'Su escudo detiene tus balas de frente: esquiva la embestida y tírale de lado.',

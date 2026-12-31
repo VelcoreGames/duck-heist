@@ -2,7 +2,7 @@
 // (src/TouchControls.tsx) escriben en touchState; este módulo lo traduce al
 // mismo "control virtual" que usa el gamepad (engine.pad + acciones), así el
 // motor del juego es exactamente el mismo en PC y en celular.
-import { dormido } from '../tren/gente';
+import { intocable, noSeApunta } from '../tren/jefes';
 import { GameState } from './constants';
 import { tiroLibre } from './engine';
 import type { GameEngine } from './types';
@@ -42,7 +42,7 @@ function nearestEnemy(e: GameEngine, seVe: SeVe | undefined, dirX = 0, dirY = 0)
   const useCone = Math.hypot(dirX, dirY) > .2;
   let best: Target | null = null, bestScore = Infinity, bestVisto = -1;
   for (const en of room.enemies) {
-    if (en.hp <= 0 || (en.spawnAnim ?? 0) > 0 || !useCone && dormido(en)) continue;
+    if (en.hp <= 0 || (en.spawnAnim ?? 0) > 0 || intocable(en) || !useCone && noSeApunta(en)) continue;
     const cx = en.x + en.size / 2, cy = en.y + en.size / 2;
     const ex = cx - px, ey = cy - py, d = Math.hypot(ex, ey);
     if (d < 1 || d > AUTO_RANGE) continue;

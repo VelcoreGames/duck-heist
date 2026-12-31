@@ -2,6 +2,7 @@
 // All sprites are drawn procedurally - no external assets needed
 
 import { pintaBalaTren } from '../tren/pinta/gente';
+import { esDelTren, pintaBalaJefe, pintaJefe } from '../tren/pinta/jefes';
 import { pintaPluma } from '../atraco/pintaGuardias';
 import { dibujaPan, esPan } from './balasPan';
 import { TILE_SIZE, ART_SCALE, ART_PIXEL } from './constants';
@@ -449,6 +450,7 @@ export function drawRollingBagel(ctx: Ctx, x: number, y: number, frame: number, 
 export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, frame: number) {
   if(esPan(type)){dibujaPan(ctx,x,y,type);return;}
   if(type==='carta'||type==='plato'||type==='pluma_buho'){ctx.save();ctx.translate(Math.round(x),Math.round(y));pintaBalaTren(ctx,type,frame);ctx.restore();return;}
+  if(type==='boleto'||type==='carbon'||type==='palanca'){ctx.save();ctx.translate(Math.round(x),Math.round(y));pintaBalaJefe(ctx,type,frame);ctx.restore();return;}
   if(type==='pluma_cisne'){ctx.save();ctx.translate(Math.round(x),Math.round(y));pintaPluma(ctx);ctx.restore();return;}
   // Balas enemigas kawaii: cometita redonda con contorno, brillo y estela.
   if(type==='pistol'||type==='enemy_bullet'||type==='buckshot'||type==='drone_shot'){
@@ -2047,6 +2049,7 @@ function drawBossMaterialPassV5(
 }
 
 export function drawBoss(ctx: Ctx, x: number, y: number, bossType: string, frame: number, hp: number, maxHp: number, hurt: boolean, phase = 0, telegraph = 0, parts?:BossPartState[], preparedAttack?:number, recovery=0, recoveryMax=0) {
+  if(esDelTren(bossType)){const size=BOSSES[bossType].size;pintaJefe(ctx,{x,y,size,bossType,bossPhase:phase,telegraph},frame,hurt,maxHp>0?hp/maxHp:1);ctx.globalAlpha=1;return;}
   const visual=bossVisual(bossType);
   const bob=visual ? Math.sin(frame*.075 + bossType.length)*visual.bob : 0;
   const finalRage=phase>=2 ? Math.sin(frame*.65)*.7 : 0;

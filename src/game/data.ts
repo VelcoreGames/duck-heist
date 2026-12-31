@@ -290,7 +290,8 @@ export type EnemyBehavior =
   | 'shielded' | 'shotgunner' | 'swarmer' | 'drone' | 'sniper' | 'medic' | 'captain' | 'k9' | 'camera'
   | 'grenadier' | 'baton' | 'atm' | 'mobileCam'
   | 'caja' | 'gemelo' | 'real' | 'cisne'
-  | 'cargador' | 'cartera' | 'revisor' | 'dormilon' | 'mesero' | 'gallo_sarten' | 'carbonero' | 'guardagujas';
+  | 'cargador' | 'cartera' | 'revisor' | 'dormilon' | 'mesero' | 'gallo_sarten' | 'carbonero' | 'guardagujas'
+  | 'cosa';
 
 export interface EnemyDef {
   id: string;

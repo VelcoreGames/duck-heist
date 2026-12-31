@@ -773,12 +773,12 @@ export function runSelfChecks():CheckReport {
       assert(w.fireRate>=28,'escopeta de jugador sin cadencia de escopeta');
       assert(ENEMIES.policia_escopeta.behavior==='shotgunner'&&ENEMIES.policia_escopeta.projectileType==='buckshot','enemigo escopetero perdió buckshot');
     });
-    check('Los 145 encuentros de jerarquía renderizan sin excepción',()=>{
+    check('Los 149 encuentros de jerarquía renderizan sin excepción',()=>{
       const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
-      assert(all.length===145,'conteo total inesperado');
+      assert(all.length===149,'conteo total inesperado');
       for(const b of all) for(let phase=0;phase<b.phases;phase++) drawBoss(ctx,40,40,b.id,120+phase*7,b.hp,b.hp,false,phase);
     });
-    check('Los 145 encuentros renderizan telegraph, recuperación y daño crítico',()=>{
+    check('Los 149 encuentros renderizan telegraph, recuperación y daño crítico',()=>{
       const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
       for(const b of all){
         const phase=Math.max(0,b.phases-1);
@@ -786,9 +786,9 @@ export function runSelfChecks():CheckReport {
         drawBoss(ctx,72,72,b.id,170,b.hp*.32,b.hp,false,phase,.78,b.legacy?bossPartsFor(b.id):undefined,step,0,14);
         drawBoss(ctx,72,72,b.id,181,b.hp*.18,b.hp,false,phase,0,b.legacy?bossPartsFor(b.id):undefined,undefined,9,14);
       }
-      assert(all.length===145,'catálogo incompleto durante prueba de pose/daño');
+      assert(all.length===149,'catálogo incompleto durante prueba de pose/daño');
     });
-    check('Los 145 encuentros tienen identidad visual estructural única',()=>{
+    check('Los 149 encuentros tienen identidad visual estructural única',()=>{
       const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
       const keys=all.map(b=>bossVisualIdentityKey(b.id));
       assert(keys.every(Boolean),'encuentro sin firma visual');
@@ -849,15 +849,15 @@ export function runSelfChecks():CheckReport {
       const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
       assert(all.every(b=>b.pattern.support.every(id=>!!ENEMIES[id])),'firma invoca un enemigo inexistente');
     });
-    check('Los 145 encuentros pueden dibujarse sin excepción',()=>{
+    check('Los 149 encuentros pueden dibujarse sin excepción',()=>{
       const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
       all.forEach(b=>drawBoss(ctx,80,80,b.id,120,b.hp,b.hp,false,b.phases-1));
-      assert(all.length===145,'catálogo de jerarquía incompleto');
+      assert(all.length===149,'catálogo de jerarquía incompleto');
     });
     check('Pisos 1 a 5 rotan ocho jefes y piso 6 fija al Gran Jefe',()=>{
       assert(FLOOR_BOSS_POOL.length===6,'cantidad de pisos incorrecta');
       assert(FLOOR_BOSS_POOL.slice(0,5).every(pool=>pool.length>=8),'cada piso previo debe tener al menos ocho jefes');
-      const rotating=Object.values(BOSSES).filter(b=>!b.finalBoss).map(b=>b.id);
+      const rotating=Object.values(BOSSES).filter(b=>!b.finalBoss&&b.tren===undefined).map(b=>b.id);
       const accessible=new Set(FLOOR_BOSS_POOL.slice(0,5).flat());
       assert(rotating.every(id=>accessible.has(id)),'jefe rotativo inaccesible');
       assert(FLOOR_BOSS_POOL[5].length===1&&FLOOR_BOSS_POOL[5][0]===FINAL_BOSS_ID,'jefe final no está fijado');

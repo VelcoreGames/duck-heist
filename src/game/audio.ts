@@ -979,6 +979,24 @@ export function playTecho(que:'campana'|'viga'|'viento'){
   if(que==='campana')for(const d of [0,.32,.64]){tone(1175,.5,.022,{type:'sine',delay:d,attack:.004,cutoff:4200});tone(2790,.22,.008,{type:'sine',delay:d,attack:.004,cutoff:5200});}
   else{filteredNoise(.5,.034,{type:'lowpass',freq:640,q:.8});tone(210,.45,.04,{type:'sine',to:74,attack:.02,cutoff:520});}
 }
+/** Los jefes del tren: maletas, silbato, perforadora, campanas, vapor, freno y caldera. */
+export function playJefe(que:'maletas'|'tope'|'silbatazo'|'perfora'|'campana'|'destapa'|'truena'|'vapor'|'silbato'|'freno'|'caldera'|'palanca'){
+  if(!allow(`jefe-${que}`,que==='campana'?90:140))return;
+  switch(que){
+    case 'maletas':for(let i=0;i<3;i++)filteredNoise(.06,.02,{delay:i*.05,type:'lowpass',freq:420-i*60,q:1.4});tone(120,.16,.03,{type:'sine',to:70,attack:.004,cutoff:360});break;
+    case 'tope':filteredNoise(.09,.022,{type:'lowpass',freq:520,q:1});tone(160,.12,.026,{type:'triangle',to:80,attack:.003,cutoff:520});break;
+    case 'silbatazo':for(const d of [0,.13])tone(2150,.1,.018,{type:'square',to:2320,delay:d,attack:.006,cutoff:3600});break;
+    case 'perfora':priorityUntil=performance.now()+300;filteredNoise(.05,.034,{type:'bandpass',freq:1900,q:2});tone(95,.24,.055,{type:'sine',to:44,attack:.003,cutoff:320});filteredNoise(.05,.026,{delay:.07,type:'bandpass',freq:1200,q:2});break;
+    case 'campana':tone(1568,.4,.014,{type:'sine',attack:.003,cutoff:5200});tone(3136,.2,.005,{type:'sine',attack:.003,cutoff:6200});break;
+    case 'destapa':for(const [f,d] of [[1318,0],[1760,.06],[2637,.12]] as const)tone(f,.3,.014,{type:'sine',delay:d,attack:.003,cutoff:6200});break;
+    case 'truena':filteredNoise(.32,.04,{type:'lowpass',freq:760,q:.8});tone(130,.3,.05,{type:'sine',to:42,attack:.003,cutoff:380});break;
+    case 'vapor':filteredNoise(.85,.026,{type:'bandpass',freq:3100,q:.7});filteredNoise(.6,.014,{delay:.1,type:'highpass',freq:4200,q:.6});break;
+    case 'silbato':priorityUntil=performance.now()+400;for(const f of [587,740,880])tone(f,.7,.016,{type:'triangle',attack:.05,cutoff:2600});break;
+    case 'freno':priorityUntil=performance.now()+400;tone(2100,.5,.018,{type:'sawtooth',to:1300,attack:.01,cutoff:2800});filteredNoise(.4,.03,{type:'bandpass',freq:900,q:.9});break;
+    case 'caldera':priorityUntil=performance.now()+400;tone(74,.7,.07,{type:'sine',to:38,attack:.003,cutoff:300});tone(410,.6,.022,{type:'triangle',to:380,attack:.003,cutoff:1400});filteredNoise(.5,.03,{type:'lowpass',freq:900,q:.8});break;
+    case 'palanca':filteredNoise(.05,.02,{type:'bandpass',freq:1100,q:3});tone(310,.09,.022,{type:'square',to:190,attack:.003,cutoff:1300});break;
+  }
+}
 export function playViaje(que:'tunel'|'curva'|'frenon',aviso:boolean){
   if(!allow(`viaje-${que}-${aviso}`,300))return;
   priorityUntil=performance.now()+500;
