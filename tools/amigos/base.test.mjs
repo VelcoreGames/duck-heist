@@ -16,7 +16,7 @@ async function gente(...nombres) {
     const llama = (fn, args) => db.llamarComo('authenticated', id, 'vg_amigos_' + fn, args);
     assert.equal((await db.llamarComo('authenticated', id, 'vg_auth_claim_username', { p_username: u })).ok, true);
     l.push({ id, u, llama, ver: (h = 'guarida', a = 'robber') => llama('ver', { p_haciendo: h, p_aspecto: a }), pedir: q => llama('pedir', { p_usuario: q?.u ?? q }), contestar: (q, si) => llama('contestar', { p_usuario: q.u, p_si: si }),
-      quitar: q => llama('quitar', { p_usuario: q.u }), invitar: (q, c = 'ACDEF', m = 'atraco') => llama('invitar', { p_usuario: q.u, p_codigo: c, p_modo: m }), invitacion: (q, si) => llama('invitacion', { p_usuario: q.u, p_si: si }), cerrar: c => llama('cerrar', { p_codigo: c }) });
+      quitar: q => llama('quitar', { p_usuario: q.u }), invitar: (q, c = 'ACDEF') => llama('invitar', { p_usuario: q.u, p_codigo: c }), invitacion: (q, si) => llama('invitacion', { p_usuario: q.u, p_si: si }), cerrar: c => llama('cerrar', { p_codigo: c }) });
   }
   return l;
 }
@@ -82,8 +82,8 @@ test('quién está y qué hace', async () => {
 });
 
 test('invitar, enterarse y entrar', async () => {
-  const [a, b] = await amigos('Ana', 'Beto'); assert.equal((await a.invitar(b, 'ACDEF', 'sinfin')).code, 'mandada'); assert.equal((await a.ver()).amigos[0].invite, 'mandada');
-  const i = (await b.ver()).invitan; assert.equal(i.length, 1); assert.deepEqual([i[0].u, i[0].codigo, i[0].modo, i[0].aspecto], [a.u, 'ACDEF', 'sinfin', 'robber']); assert.ok(i[0].quedan > 590 && i[0].quedan <= 600);
+  const [a, b] = await amigos('Ana', 'Beto'); assert.equal((await a.invitar(b, 'ACDEF')).code, 'mandada'); assert.equal((await a.ver()).amigos[0].invite, 'mandada');
+  const i = (await b.ver()).invitan; assert.equal(i.length, 1); assert.deepEqual([i[0].u, i[0].codigo, i[0].aspecto], [a.u, 'ACDEF', 'robber']); assert.ok(i[0].quedan > 590 && i[0].quedan <= 600);
   assert.deepEqual(await b.invitacion(a, true), { ok: true, code: 'ok', codigo: 'ACDEF' }); assert.deepEqual((await b.ver()).invitan, []); assert.equal((await a.ver()).amigos[0].invite, null);
 });
 
@@ -98,10 +98,16 @@ test('la invitación se acaba sola o al cerrar la sala', async () => {
   await db.sql(`update public.vg_invitaciones set vence_en=now()-interval '1 second' where para=$1`, [c.id]); assert.deepEqual((await c.ver()).invitan, []); assert.equal((await c.invitacion(a, true)).code, 'vencida'); assert.equal((await a.ver()).amigos.find(q => q.u === c.u).invite, null);
 });
 
+test('si quien invitó ya no está, la invitación no se ve ni se puede aceptar; si regresa, sigue ahí', async () => {
+  const [a, b] = await amigos('Ana', 'Beto'); await db.sql('delete from public.vg_amigos_yo where user_id=$1', [a.id]); await a.invitar(b); assert.equal((await b.ver()).invitan.length, 1);
+  await db.sql(`update public.vg_amigos_yo set visto_en=now()-interval '4 minutes' where user_id=$1`, [a.id]); assert.deepEqual((await b.ver()).invitan, []); assert.equal((await b.invitacion(a, true)).code, 'vencida');
+  await a.ver('juntos'); assert.equal((await b.ver()).invitan.length, 1); assert.equal((await b.invitacion(a, true)).codigo, 'ACDEF');
+});
+
 test('solo un amigo invita, y con un código de verdad', async () => {
   const [a, b, c] = await gente('Ana', 'Beto', 'Caro'); assert.equal((await a.invitar(b)).code, 'no_amigos'); await a.pedir(b); assert.equal((await a.invitar(b)).code, 'no_amigos'); assert.equal((await b.invitar(a)).code, 'no_amigos');
   await b.contestar(a, true); for (const x of ['', 'ACDE', 'ACDEFG', 'acdef', 'ACDE1', '<a>bc', null]) assert.equal((await a.invitar(b, x)).code, 'codigo');
-  await a.invitar(b, 'ACDEF', 'otra cosa'); assert.equal((await b.ver()).invitan[0].modo, 'atraco'); assert.equal((await c.invitacion(a, true)).code, 'vencida');
+  assert.equal((await c.invitacion(a, true)).code, 'vencida');
 });
 
 test('topes', async () => {
@@ -122,7 +128,7 @@ test('cien amigos y ni uno más', async () => {
 });
 
 test('sin sesión, sin usuario o por la puerta de atrás no se puede nada', async () => {
-  const [a, b] = await amigos('Ana', 'Beto'); const FN = [['ver', { p_haciendo: 'guarida', p_aspecto: 'robber' }], ['pedir', { p_usuario: a.u }], ['contestar', { p_usuario: a.u, p_si: true }], ['quitar', { p_usuario: a.u }], ['invitar', { p_usuario: a.u, p_codigo: 'ACDEF', p_modo: 'atraco' }], ['invitacion', { p_usuario: a.u, p_si: true }], ['cerrar', { p_codigo: 'ACDEF' }]];
+  const [a, b] = await amigos('Ana', 'Beto'); const FN = [['ver', { p_haciendo: 'guarida', p_aspecto: 'robber' }], ['pedir', { p_usuario: a.u }], ['contestar', { p_usuario: a.u, p_si: true }], ['quitar', { p_usuario: a.u }], ['invitar', { p_usuario: a.u, p_codigo: 'ACDEF' }], ['invitacion', { p_usuario: a.u, p_si: true }], ['cerrar', { p_codigo: 'ACDEF' }]];
   const nuevo = await db.nuevaCuenta({ anonima: false, email: 'nueva@prueba.test' }), invitado = await db.nuevaCuenta({});
   for (const [fn, args] of FN) {
     await assert.rejects(db.llamarComo('anon', null, 'vg_amigos_' + fn, args), /permission denied/, fn);

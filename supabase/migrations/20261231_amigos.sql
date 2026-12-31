@@ -39,7 +39,6 @@ create table if not exists public.vg_invitaciones (
   de uuid not null references public.vg_auth_profiles(user_id) on delete cascade,
   para uuid not null references public.vg_auth_profiles(user_id) on delete cascade,
   codigo text not null check (codigo ~ '^[ACDEFGHJKMNPQRTUVWXY34679]{5}$'),
-  modo text not null default 'atraco' check (modo in ('atraco','sinfin')),
   estado text not null default 'viva' check (estado in ('viva','no')),
   creada_en timestamptz not null default now(),
   vence_en timestamptz not null default now()+interval '10 minutes',
@@ -121,11 +120,11 @@ begin
       join public.vg_auth_profiles p on p.user_id=case when f.a=v_yo then f.b else f.a end
       where f.pidio=v_yo and (f.a=v_yo or f.b=v_yo) and f.estado<>'amigos' and not f.retirada),'[]'::jsonb),
     'invitan',coalesce((
-      select jsonb_agg(jsonb_build_object('u',p.username,'aspecto',coalesce(y.aspecto,'robber'),'codigo',i.codigo,'modo',i.modo,'quedan',ceil(extract(epoch from i.vence_en-now()))::integer) order by i.creada_en desc)
+      select jsonb_agg(jsonb_build_object('u',p.username,'aspecto',coalesce(y.aspecto,'robber'),'codigo',i.codigo,'quedan',ceil(extract(epoch from i.vence_en-now()))::integer) order by i.creada_en desc)
       from public.vg_invitaciones i
       join public.vg_auth_profiles p on p.user_id=i.de
-      left join public.vg_amigos_yo y on y.user_id=i.de
-      where i.para=v_yo and i.estado='viva' and i.vence_en>now()),'[]'::jsonb));
+      join public.vg_amigos_yo y on y.user_id=i.de
+      where i.para=v_yo and i.estado='viva' and i.vence_en>now() and y.visto_en>now()-interval '3 minutes'),'[]'::jsonb));
 end;
 $$;
 
@@ -224,8 +223,8 @@ begin
 end;
 $$;
 
--- Invita a un amigo a la sala que abriste. Dura diez minutos.
-create or replace function private.vg_amigos_invitar(p_usuario text,p_codigo text,p_modo text)
+-- Invita a un amigo a la sala donde estás. Dura diez minutos y solo se ve mientras quien invita siga ahí.
+create or replace function private.vg_amigos_invitar(p_usuario text,p_codigo text)
 returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare
   v_yo uuid:=auth.uid();
@@ -241,11 +240,11 @@ begin
   insert into public.vg_amigos_yo(user_id) values(v_yo) on conflict do nothing;
   select * into v_mio from public.vg_amigos_yo where user_id=v_yo for update;
   if v_mio.invito_desde>now()-interval '10 minutes' and v_mio.invito_n>=40 then return jsonb_build_object('ok',false,'code','muchas'); end if;
-  update public.vg_amigos_yo set invito_n=case when invito_desde>now()-interval '10 minutes' then invito_n+1 else 1 end,
+  update public.vg_amigos_yo set visto_en=now(),haciendo='juntos',invito_n=case when invito_desde>now()-interval '10 minutes' then invito_n+1 else 1 end,
     invito_desde=case when invito_desde>now()-interval '10 minutes' then invito_desde else now() end where user_id=v_yo;
 
-  insert into public.vg_invitaciones as i(de,para,codigo,modo) values(v_yo,v_otro,p_codigo,case when p_modo='sinfin' then 'sinfin' else 'atraco' end)
-  on conflict(de,para) do update set codigo=excluded.codigo,modo=excluded.modo,estado='viva',creada_en=now(),vence_en=now()+interval '10 minutes';
+  insert into public.vg_invitaciones(de,para,codigo) values(v_yo,v_otro,p_codigo)
+  on conflict(de,para) do update set codigo=excluded.codigo,estado='viva',creada_en=now(),vence_en=now()+interval '10 minutes';
   return jsonb_build_object('ok',true,'code','mandada');
 end;
 $$;
@@ -261,6 +260,7 @@ declare
 begin
   if v_falta is not null then return jsonb_build_object('ok',false,'code',v_falta); end if;
   if coalesce(p_si,false) then
+    if not exists(select 1 from public.vg_amigos_yo where user_id=v_otro and visto_en>now()-interval '3 minutes') then return jsonb_build_object('ok',false,'code','vencida'); end if;
     delete from public.vg_invitaciones where de=v_otro and para=v_yo and estado='viva' and vence_en>now() returning codigo into v_codigo;
   else
     update public.vg_invitaciones set estado='no' where de=v_otro and para=v_yo and estado='viva' and vence_en>now() returning codigo into v_codigo;
@@ -271,7 +271,7 @@ begin
 end;
 $$;
 
--- Quien abrió cerró la sala: sus invitaciones a ella ya no sirven.
+-- Quien invitó salió de la sala: sus invitaciones a ella ya no sirven.
 create or replace function private.vg_amigos_cerrar(p_codigo text)
 returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare
@@ -293,8 +293,8 @@ create or replace function public.vg_amigos_contestar(p_usuario text,p_si boolea
 returns jsonb language sql volatile security invoker set search_path='' as $$ select private.vg_amigos_contestar(p_usuario,p_si) $$;
 create or replace function public.vg_amigos_quitar(p_usuario text)
 returns jsonb language sql volatile security invoker set search_path='' as $$ select private.vg_amigos_quitar(p_usuario) $$;
-create or replace function public.vg_amigos_invitar(p_usuario text,p_codigo text,p_modo text default 'atraco')
-returns jsonb language sql volatile security invoker set search_path='' as $$ select private.vg_amigos_invitar(p_usuario,p_codigo,p_modo) $$;
+create or replace function public.vg_amigos_invitar(p_usuario text,p_codigo text)
+returns jsonb language sql volatile security invoker set search_path='' as $$ select private.vg_amigos_invitar(p_usuario,p_codigo) $$;
 create or replace function public.vg_amigos_invitacion(p_usuario text,p_si boolean)
 returns jsonb language sql volatile security invoker set search_path='' as $$ select private.vg_amigos_invitacion(p_usuario,p_si) $$;
 create or replace function public.vg_amigos_cerrar(p_codigo text)
@@ -303,13 +303,13 @@ returns jsonb language sql volatile security invoker set search_path='' as $$ se
 -- Las piezas no se llaman desde fuera; las demás, solo con sesión.
 revoke all on function private.vg_amigos_falta(),private.vg_amigos_id(text),private.vg_amigos_cuantos(uuid) from public,anon,authenticated;
 revoke all on function private.vg_amigos_ver(text,text),private.vg_amigos_pedir(text),private.vg_amigos_contestar(text,boolean),private.vg_amigos_quitar(text),
-  private.vg_amigos_invitar(text,text,text),private.vg_amigos_invitacion(text,boolean),private.vg_amigos_cerrar(text) from public,anon;
+  private.vg_amigos_invitar(text,text),private.vg_amigos_invitacion(text,boolean),private.vg_amigos_cerrar(text) from public,anon;
 grant execute on function private.vg_amigos_ver(text,text),private.vg_amigos_pedir(text),private.vg_amigos_contestar(text,boolean),private.vg_amigos_quitar(text),
-  private.vg_amigos_invitar(text,text,text),private.vg_amigos_invitacion(text,boolean),private.vg_amigos_cerrar(text) to authenticated;
+  private.vg_amigos_invitar(text,text),private.vg_amigos_invitacion(text,boolean),private.vg_amigos_cerrar(text) to authenticated;
 revoke all on function public.vg_amigos_ver(text,text),public.vg_amigos_pedir(text),public.vg_amigos_contestar(text,boolean),public.vg_amigos_quitar(text),
-  public.vg_amigos_invitar(text,text,text),public.vg_amigos_invitacion(text,boolean),public.vg_amigos_cerrar(text) from public,anon;
+  public.vg_amigos_invitar(text,text),public.vg_amigos_invitacion(text,boolean),public.vg_amigos_cerrar(text) from public,anon;
 grant execute on function public.vg_amigos_ver(text,text),public.vg_amigos_pedir(text),public.vg_amigos_contestar(text,boolean),public.vg_amigos_quitar(text),
-  public.vg_amigos_invitar(text,text,text),public.vg_amigos_invitacion(text,boolean),public.vg_amigos_cerrar(text) to authenticated;
+  public.vg_amigos_invitar(text,text),public.vg_amigos_invitacion(text,boolean),public.vg_amigos_cerrar(text) to authenticated;
 
 comment on table public.vg_amigos is 'Duck Heist: parejas de amigos y solicitudes, una fila por pareja.';
 comment on table public.vg_amigos_yo is 'Duck Heist: dónde anda cada quien y sus topes de solicitudes e invitaciones.';
