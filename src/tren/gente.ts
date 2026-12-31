@@ -114,7 +114,7 @@ function gallo(q: Enemy, c: RoomContent, m: Manos) {
 }
 
 // ---- Carbonero: cinco brasas alrededor de donde estás.
-export const BRASAS = { espera: 138, aviso: 26, dura: 120 };
+export const BRASAS = { espera: 150, aviso: 26, dura: 120 };
 function carbonero(q: Enemy, c: RoomContent, m: Manos) {
   const { a, c: yo } = mira(q, m), { t, pasa } = avanza(q, m); q.telegraph = 0; if (t < BRASAS.espera) { ronda(q, m, 118); return; }
   q.telegraph = (t - BRASAS.espera) / BRASAS.aviso; if (pasa(BRASAS.espera)) m.avisa('aim'); if (!pasa(BRASAS.espera + BRASAS.aviso)) return;

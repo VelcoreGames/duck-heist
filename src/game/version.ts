@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.15.0';
+export const GAME_VERSION = '0.0.2.16.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -95,3 +95,7 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           persona tiene que aceptar. Se ve quién está jugando y se le invita con un toque; a quien invitas le sale una tarjeta en la guarida
 //           o un letrero a media partida, y entra sin escribir el código. La sala para tus amigos en los lugares libres y tu nombre ya es tu
 //           usuario. Sin cuenta todo sigue como antes: abrir una sala, mandar el enlace o escribir el código.
+// v0.0.2.16.0: el tren del pan, un segundo golpe junto al banco, en PC y en celular, solo o con amigos. Cuatro tramos de vagones en fila, por dentro
+//           o por el techo, con túneles, curvas y frenones, ocho guardias y cuatro jefes nuevos. Al final se toma la Masa Madre y se suelta el último
+//           vagón. Trae dos aspectos: el Maquinista y el Masa Madre. Al recargar quien abrió la sala, el menú ya no tapa la partida. El banco, el
+//           diario, Sin fin, sus códigos, los precios y los guardados quedan igual.

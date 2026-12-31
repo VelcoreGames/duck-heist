@@ -5,7 +5,7 @@
 // el CDN guarda los archivos por nombre. No edites a mano los archivos de sitio/media/pixel/.
 // Los textos en inglés se escriben a mano en la constante EN de la página; tools/sitio_prueba.cjs avisa si falta alguno.
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
-const VERSION = 2, V = `-v${VERSION}`, RAIZ = path.resolve(__dirname, '..'), JUEGO = 'http://127.0.0.1:5199';
+const VERSION = 3, V = `-v${VERSION}`, RAIZ = path.resolve(__dirname, '..'), JUEGO = 'http://127.0.0.1:5199';
 
 const DIBUJA = async v => {
   const M = p => import(`/src/${p}.ts`), [duck, en, boss, bossDefs, wp, wpd, art, props, suelo, pared, K, mu, fuga, reglas, planos, data, guard, alerta, balas, texto, i18n, ropa] = await Promise.all(['game/kawaiiDuck', 'game/kawaiiEnemies', 'game/kawaiiBosses', 'game/bossExpansion', 'game/heldWeapons', 'game/heldWeaponData', 'game/itemArt', 'game/kawaiiProps', 'game/sala/suelo', 'game/sala/pared', 'game/constants', 'game/sala/muebles', 'atraco/pintaFuga', 'atraco/fuga', 'salas/planos', 'game/data', 'atraco/guardias', 'atraco/alerta', 'game/balas', 'menus/nombres', 'game/i18n', 'game/ropaData'].map(M));
@@ -23,6 +23,19 @@ const DIBUJA = async v => {
   a.items.pan = add(x => fuga.pintaPan(x, 20, 26, 1));
   for (const id of ['gold_bars', 'stairs', 'pedestal']) a.props[id] = add(x => props.drawKawaiiExtra(x, id, 4, 4));
   a.muebles = [[0, 1, 10, 14, 16, 17], [0, 8, 12, 14, 16, 18], [0, 2, 4, 8, 12, 16], [0, 2, 14, 17, 18, 15], [2, 3, 4, 8], [2, 3, 4, 8]].map((l, p) => l.map(f => { const i = mu.mueble(p, f, 0); if (!i) throw Error(`el piso ${p + 1} ya no tiene el mueble ${f}`); return add(x => x.drawImage(i, 4, 4)); }));
+  // ---- El tren del pan: su gente y la Masa Madre van en el atlas; el tren de lado, sus paisajes, la vía y sus jefes, cada uno en su hoja.
+  const [vag, { GENTE: suya }, { DEL_TREN }, lado, pai, jef, sal, salTren, { CABEN }, { generateMap }] = await Promise.all(['tren/tren', 'tren/gente', 'tren/fichasJefes', 'tren/pinta/lado', 'tren/pinta/paisaje', 'tren/pinta/jefes', 'tren/pinta/salida', 'tren/salida', 'juntos/cable', 'game/mapgen'].map(M));
+  for (const id of suya.flat()) a.enemies[id] = [0, 1, 2, 3].map(s => add(x => en.drawKawaiiEnemy(x, id, 4, 4, 32, (s + .5) / .2 + 20, false, 1, { moving: true })));
+  a.items.masa = add(x => sal.pintaMasa(x, 20, 34, 1));
+  const VAGON = { izq: lado.GANCHO, w: lado.GANCHO + lado.TOTAL + 116, h: lado.ALTO + 14, pies: lado.ALTO + 12, cuadros: 6 }, PAISAJE = { w: 640, h: 160 }, JT = 80, POSTE = 80;
+  { const [c, x] = lienzo(VAGON.w, VAGON.h * VAGON.cuadros); for (let k = 0; k < VAGON.cuadros; k++) { x.save(); x.beginPath(); x.rect(0, k * VAGON.h, VAGON.w, VAGON.h); x.clip(); lado.trenEntero(x, VAGON.izq, k * VAGON.h + VAGON.pies, k * 5, VAGON.w); x.restore(); }
+    const luz = VAGON.w - 114, g = x.createLinearGradient(luz, 0, VAGON.w, 0); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(luz, 0, 114, c.height);   // el faro se apaga poco a poco
+    out[`pixel/tren${v}.webp`] = webp(c); }
+  vag.TRAMOS.forEach((_, k) => { const { w, h } = PAISAJE, [c, x] = lienzo(w, h * 3), [lejos, cerca] = pai.tira(k, h); x.drawImage(pai.cielo(k, w, h), 0, 0); x.drawImage(lejos, 0, h); x.drawImage(cerca, 0, h * 2); out[`pixel/paisaje-${k + 1}${v}.webp`] = webp(c); });
+  { const [c, x] = lienzo(644, 48 + POSTE); x.save(); x.beginPath(); x.rect(0, 0, 644, 48); x.clip(); pai.rieles(x, 644, 0, 0); x.restore(); x.save(); x.beginPath(); x.rect(0, 48, 190, POSTE); x.clip(); pai.postes(x, 190, 48 + POSTE, 0, 74); x.restore(); out[`pixel/via${v}.webp`] = webp(c); }
+  { const [c, x] = lienzo(JT * 4, JT * 2 * DEL_TREN.length), quieto = Math.PI / .06; DEL_TREN.forEach((d, k) => [quieto, quieto * 3].forEach((f, s) => { x.save(); x.translate((s + .5) * JT * 2, k * JT * 2 + 144); x.scale(2 / 1.06, 2 / 1.06); jef.pintaJefe(x, { x: -d.size / 2, y: -17 - d.size / 2, size: d.size, bossType: d.id }, f, false, 1); x.restore(); })); out[`pixel/jefes-tren${v}.webp`] = webp(c); }
+  a.tren = { tramos: vag.TRAMOS.map(n => texto.nombre(n)), jefes: DEL_TREN.map(d => texto.nombre(d.name)), gente: suya, ponen: lado.PONEN, largo: lado.LARGO, alto: lado.ALTO, hoja: VAGON, paisaje: PAISAJE, via: { w: 644, h: 48, cada: 190, poste: POSTE }, cielo: pai.CIELOS.map(q => q[1]),
+    techo: [...Array(lado.TOTAL + 1).keys()].map(q => [q, lado.alturaTecho(q)]).filter(([q, h], k, l) => !k || h !== l[k - 1][1]) };
   const [atlas, ax] = lienzo(CELDA * COLS, CELDA * Math.ceil(celdas.length / COLS));
   celdas.forEach((d, i) => { ax.save(); ax.beginPath(); ax.rect(i % COLS * CELDA, (i / COLS | 0) * CELDA, CELDA, CELDA); ax.clip(); ax.translate(i % COLS * CELDA, (i / COLS | 0) * CELDA); d(ax); ax.restore(); }); out[`pixel/atlas${v}.webp`] = webp(atlas);
   // ---- Un jefe por piso, a 3x: sus proporciones no son enteras.
@@ -59,8 +72,9 @@ const DIBUJA = async v => {
   a.armas = Object.values(data.WEAPONS).map(w => ({ id: w.id, nombre: texto.nombre(w.name), dice: texto.frase(w.description), hace: texto.frase(w.special), barras: [w.bars.dmg, w.bars.rate, w.bars.range, w.bars.speed], ruido: w.ruido, tipo: w.projectileType, cad: w.fireRate, vel: w.projectileSpeed, tiros: w.projectileCount, disp: w.spread, carga: w.carga ? 1 : 0 }));
   a.niveles = alerta.NIVELES; a.planos = planos.PLANOS.map(p => Object.values(p).map(f => f.map(l => l.replace(/[^.]/g, 'x')).join('/')));
   a.cell = CELDA; a.cols = COLS; a.boss = B * 3;
-  const f = reglas.nuevaFuga('normal'), migajas = n => alerta.suerteDeMigajas({ gameMode: 'heist', alert: n * 20 });
-  return { out, arte: a, cuentas: { armas: a.armas.length, salas: a.planos.flat().length, combinaciones: data.SYNERGIES.length, ropa: a.looks.length, pisos: a.pisos.length, niveles: bus.TOPE, tope: bus.CARTELES[bus.TOPE - 1].recompensa, reloj: f.total / 60, salasFuga: reglas.SALAS, trozos: reglas.TROZOS, masMigajas: Math.round((migajas(3) - migajas(2)) * 100) } };
+  const cuantas = (de, n) => [...Array(n).keys()].reduce((s, k) => s + generateMap(de + k, 'PAGINA').rooms.size, 0);
+  const f = reglas.nuevaFuga('normal'), migajas = n => alerta.suerteDeMigajas({ gameMode: 'heist', alert: n * 20, map: { floorIndex: 0 } });
+  return { out, arte: a, cuentas: { armas: a.armas.length, salas: a.planos.flat().length, combinaciones: data.SYNERGIES.length, ropa: a.looks.length, pisos: a.pisos.length, niveles: bus.TOPE, tope: bus.CARTELES[bus.TOPE - 1].recompensa, reloj: f.total / 60, salasFuga: reglas.SALAS, trozos: reglas.TROZOS, masMigajas: Math.round((migajas(3) - migajas(2)) * 100), salasBanco: cuantas(0, 6), tren: { salas: cuantas(vag.TREN, 4), salida: reglas.nuevaFuga('normal').total / 60, techos: salTren.TECHOS_DE_SALIDA, juntos: CABEN } } };
 };
 
 /** Abre el juego en desarrollo y devuelve los dibujos (como archivos), los datos de la página y las cuentas que presume. */

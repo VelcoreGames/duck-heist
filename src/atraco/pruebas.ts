@@ -2,15 +2,15 @@
 import { GameState, OBSTACLE_BASE, RoomType } from '../game/constants';
 import { WEAPONS } from '../game/data';
 import { createEngine, enterRoom, getContentOf, startGame, updateEngine, type GameEngine } from '../game/engine';
-import type { Enemy } from '../game/types';
+import type { DifficultyMode, Enemy } from '../game/types';
 
 export interface Informe { passed: number; failures: string[] }
 export type Prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => void;
 
 /** Un atraco recién empezado, en una sala de pelea vacía y sin muebles, con el arma y los objetos que se pidan. */
-export function motorDe(arma = 'quack_blaster', items: string[] = [], semilla = 'ATRACO1'): GameEngine {
+export function motorDe(arma = 'quack_blaster', items: string[] = [], semilla = 'ATRACO1', dif: DifficultyMode = 'normal', nivel = 0): GameEngine {
   const l = document.createElement('canvas'), e = createEngine(l, l.getContext('2d')!);
-  e.testing = true; e.metaLevels = {}; e.seedInput = semilla; e.difficulty = 'normal'; startGame(e);
+  e.testing = true; e.metaLevels = {}; e.seedInput = semilla; e.difficulty = dif; startGame(e, undefined, nivel);
   enterRoom(e, [...e.map.rooms].find(([, r]) => r.type === RoomType.COMBAT)![0], null); e.floorIntroTimer = 0; e.state = GameState.PLAYING;
   const s = e.map.rooms.get(e.currentKey)!, c = getContentOf(e); s.modifier = undefined; s.cleared = true; c.clearAge = 0;
   for (const f of s.layout) for (let i = 0; i < f.length; i++) if (f[i] >= OBSTACLE_BASE) f[i] = 0;

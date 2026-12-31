@@ -2,9 +2,10 @@
 // Solo la usa la revisión (?auditoria=1&atraco=1&parte=tren).
 import { BANDA } from '../banda/banda';
 import { DIR_VECTORS, DIRS, GameState, OBSTACLE_BASE, OBSTACLES_PER_FLOOR, OPPOSITE, ROOM_WIDTH, RoomType, TILE_SIZE as T, type Dir } from '../game/constants';
-import { createEngine, descendStairs, enterRoom, floorScale, getContentOf, resumeHeistGame, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
+import { createEngine, damageEnemy, descendStairs, enterRoom, floorScale, getContentOf, resumeHeistGame, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
 import { specialRoomKeyCost, specialRoomLocked } from '../game/keyAccess';
 import { generateMap, key, type GameMap, type MapRoom } from '../game/mapgen';
+import { pedestalInteractPoint } from '../game/worldProps';
 import { conGuardado, corre, type Prueba } from '../atraco/pruebas';
 import { donde, equivale, esTren, esUltimo, nivelMuebles, primerPiso, siguientePiso, TREN } from './tren';
 import { tieneEscalera } from './mapa';
@@ -91,6 +92,16 @@ export function revisaTren(prueba: Prueba) {
     }
     return mal;
   });
+  prueba('tren, el compartimento de objeto da a escoger uno de dos', () => PISOS.flatMap(p => { const mal: string[] = [], t = `tramo ${p - TREN + 1}`; for (let n = 0; n < 6; n++) {
+    const e = enTren('DOS' + n); alTramo(e, p); enterRoom(e, e.map.itemRoomKey, null); juega(e); const c = getContentOf(e), l = c.choices ?? []; if (l.length !== 2 || c.pedestal) { mal.push(`${t}: ${l.length} para escoger${c.pedestal ? ' y un pedestal' : ''}`); break; }
+    if (l[0].itemId === l[1].itemId) mal.push(`${t}: dos veces ${l[0].itemId}`); const q = l[n % 2], u = pedestalInteractPoint(q), otro = l[1 - n % 2].itemId, tiene = () => [...e.player.items, e.player.activeItem];
+    e.player.x = u.x - 7; e.player.y = u.y - 8; e.keys[e.bindings.interact] = true; updateEngine(e); e.keys[e.bindings.interact] = false; if (!tiene().includes(q.itemId)) mal.push(`${t}: no se llevó ${q.itemId}`);
+    const o = pedestalInteractPoint(l[1 - n % 2]); e.player.x = o.x - 7; e.player.y = o.y - 8; e.keys[e.bindings.interact] = true; updateEngine(e); e.keys[e.bindings.interact] = false; if (tiene().includes(otro)) mal.push(`${t}: se llevó los dos`);
+  } return mal; }));
+  prueba('tren, en el banco el objeto sigue siendo uno solo', () => { const e = nuevo('UNO'); startGame(e); juega(e); enterRoom(e, e.map.itemRoomKey, null); const c = getContentOf(e); return (!c.pedestal || !!c.choices) && 'cambió el banco'; });
+  prueba('tren, los guardias sueltan el doble de migajas que en el banco', () => { const suma = (lugar: 'banco' | 'tren') => { let n = 0; for (let s = 0; s < 40; s++) { const e = nuevo('MIG' + s, { lugar }); startGame(e); juega(e); if (lugar === 'tren') alTramo(e, TREN); else { e.map = generateMap(1, e.run.seed); e.contents = new Map(); enterRoom(e, e.map.startKey, null); juega(e); }
+    const k = [...e.map.rooms].find(([, r]) => r.type === RoomType.COMBAT && r.gy === 0 || r.type === RoomType.COMBAT && lugar === 'banco')![0]; enterRoom(e, k, null); juega(e); const c = getContentOf(e); c.pickups = []; const q = c.enemies.find(g => !g.isBoss)!; c.enemies = [q]; q.elite = false; q.spawnAnim = 0; e.player.x = 60; e.player.iFrames = 99;
+    damageEnemy(e, q, 1e6, false, c); n += c.pickups.filter(x => x.type === 'crumb').reduce((a, x) => a + x.value, 0) / 40; } return n; }; const b = suma('banco'), t = suma('tren'); return (t / b < 1.7 || t / b > 2.3) && `banco ${b.toFixed(1)}, tren ${t.toFixed(1)}`; });
   prueba('tren, guardar a medio tramo y seguir en el mismo vagón', () => conGuardado(() => {
     const e = enTren('GUARDA', { testing: false }); alTramo(e, TREN + 2); limpia(e); for (let i = 0; i < 3; i++) { cruza(e, 'E'); limpia(e); } saveHeistCheckpoint(e, false); const cp = JSON.parse(localStorage.getItem('duckheist_heist_checkpoint')!), o = nuevo('X', { testing: false });
     if (!resumeHeistGame(o)) return 'no retoma'; return [cp.lugar !== 'tren' && 'el guardado no dice que es del tren', o.map.floorIndex !== TREN + 2 && `retoma en ${o.map.floorIndex}`, o.currentKey !== e.currentKey && `retoma en ${o.currentKey} y no en ${e.currentKey}`, o.lugar !== 'tren' && 'empezar de nuevo lo mandaría al banco', plano(o.map) !== plano(e.map) && 'el tren cambió', o.heistCheckpointFloor !== TREN + 3 && 'el menú no sabe en qué tramo vas'].filter((x): x is string => !!x);

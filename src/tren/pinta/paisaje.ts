@@ -4,7 +4,7 @@ import { azar, disco, INK, lienzo, r, una, type Pincel } from './pluma';
 
 export const CIELOS = [['#2a1a4a', '#43245f', '#6a2f6b', '#9a4462', '#cc6658', '#eb965c'], ['#12123a', '#19194c', '#242660', '#323678', '#454a90', '#5f64a8'], ['#0c1030', '#111a44', '#182a5c', '#224074', '#2d598a', '#3a759c'], ['#2b2350', '#4d3169', '#7d4478', '#b86078', '#ec8e72', '#ffcf8a']];
 const ANCHO = 640;
-const tira = (tipo: number, h: number) => una(`tira${tipo}|${h}`, () => {
+export const tira = (tipo: number, h: number) => una(`tira${tipo}|${h}`, () => {
   const k = h / 130, lejos = lienzo(ANCHO, h), cerca = lienzo(ANCHO, h);
   if (tipo === 0) {
     for (const [c, col, luz, m, s] of [[lejos, '#42204f', '#d98a4e', .62, 1], [cerca, '#241236', '#ffc23a', .4, 2]] as const) for (let x = 0, i = 0; x < ANCHO; i++) {
@@ -27,7 +27,7 @@ const tira = (tipo: number, h: number) => una(`tira${tipo}|${h}`, () => {
   }
   return [lejos.canvas, cerca.canvas];
 });
-const cielo = (tipo: number, w: number, h: number) => una(`cielo${tipo}|${w}|${h}`, () => {
+export const cielo = (tipo: number, w: number, h: number) => una(`cielo${tipo}|${w}|${h}`, () => {
   const c = lienzo(w, h), f = CIELOS[tipo], p = h / 6; f.forEach((col, i) => { r(c, 0, i * p, w, p + 1, col); if (i) for (let x = 0; x < w; x += 2) r(c, x + i % 2, i * p - 1, 1, 1, col); });
   for (let i = 0; i < w / 6; i++) r(c, azar(i, 1, tipo) * w, azar(i, 2, tipo) * h * .55, 1, 1, i % 3 ? '#fff3d866' : '#fff3d8');
   return c.canvas;

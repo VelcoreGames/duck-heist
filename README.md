@@ -32,16 +32,16 @@ sitio/
 
 Es HTML estático: no pasa por Vite ni por Tailwind (`src/index.css` excluye `sitio/` y `dist/` con `@source not`). Cambiar la página no cambia el juego.
 
-Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, los carteles de `#se-busca`, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Me Debes Una (sacar cartas), RETUMBO (`#retumbo`: la noche que se escucha y el video), estudio, contacto y pie.
+Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, los carteles de `#se-busca`, el tren en `#tren`, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Me Debes Una (sacar cartas), RETUMBO (`#retumbo`: la noche que se escucha y el video), estudio, contacto y pie.
 
 Reglas para editarla (personas e IAs):
 
 1. **Edita `sitio/index.html` en su lugar.** No lo conviertas a React ni lo mezcles con `src/`.
-2. **Bilingüe ES/EN.** Cada texto visible va en pares: `<span lang="es">Texto</span><span lang="en">Text</span>`. Si agregas texto, agrega las dos versiones. Los textos que salen del juego (la banda, armas, sirenas, aspectos) vienen de `ARTE`; su inglés se escribe a mano en `EN`, dentro del script, y la comprobación avisa si falta alguno.
+2. **Bilingüe ES/EN.** Cada texto visible va en pares: `<span lang="es">Texto</span><span lang="en">Text</span>`. Si agregas texto, agrega las dos versiones. Los textos que salen del juego (el tren, la banda, armas, sirenas, aspectos) vienen de `ARTE`; su inglés se escribe a mano en `EN`, dentro del script, y la comprobación avisa si falta alguno.
 3. **Modo oscuro y claro.** Usa las variables de `:root` (oscuro) y `:root[data-mode="light"]` (claro).
 4. **Cada juego tiene su mundo de color:** el del juego en Duck Heist (tinta, papel, oro y rojo, con Jersey 15 y sin esquinas redondas), los colores de las cartas y Lilita One en Me Debes Una, noche, obsidiana y ámbar en RETUMBO, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
 5. **Botones de jugar.** Los que llevan `data-game` toman la dirección de `GAME_URL` (en el script). Los de WhatsApp usan `data-wa` con los mensajes de `MSG`.
-6. **Si cambia el juego** (dibujos, la banda, armas, salas, sirenas o aspectos), corre `npx vite --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de la página. No edites a mano lo que genera. Las cartas se generan con `juegos/me-debes-una/herramientas/cartas-portada.mjs`.
+6. **Si cambia el juego** (dibujos, el tren, la banda, armas, salas, sirenas o aspectos), corre `npx vite --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de la página. No edites a mano lo que genera. Las cartas se generan con `juegos/me-debes-una/herramientas/cartas-portada.mjs`.
 7. **Animaciones:** todas pasan por `escena(...)`, que solo trabaja con lo que está en pantalla y respeta "reducir movimiento". No agregues otro `requestAnimationFrame` suelto. Lo que no cambia en cada cuadro (fondos, luces, jefes) se pinta una vez y se guarda: así corre bien en un celular modesto.
 8. Al reemplazar una imagen o un video, cámbiale el nombre (`-v2`, `-v3`): el CDN guarda los anteriores.
 9. No inventes datos de los juegos (modos, enemigos, plataformas): los de Duck Heist están en `src/` y los de RETUMBO en su repositorio, de donde también salen sus fotos y su video (partidas reales).
@@ -128,7 +128,7 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 - **Ganar es salir.** Al vencer al último jefe aparece el pan; el reloj empieza al levantarlo. Se pagan 50 monedas al levantarlo y 50 en la calle, una sola vez aunque se cierre el juego en medio.
 - **El reloj no es una derrota.** Al acabarse llegan dos guardias cada cinco segundos, con tope de catorce. Correr sin parar toma de 16 a 24 segundos y cuesta entre tres y siete golpes; limpiar cada sala no cabe en los 90.
 - **Al jefe siempre se llega sin llaves.** Ninguna sala con llave queda de paso. `abreElPaso` (`src/game/mapgen.ts`) abre la que estorbe en los atracos guardados antes de esa regla.
-- **La ropa** de los once aspectos sale de `tools/ropa_gen.py`, que escribe `src/game/ropaData.ts`. No se edita a mano. Todas las pantallas la dibujan con `drawKawaiiDuck`.
+- **La ropa** de los trece aspectos sale de `tools/ropa_gen.py`, que escribe `src/game/ropaData.ts`. No se edita a mano. Todas las pantallas la dibujan con `drawKawaiiDuck`.
 
 ### Cómo se arma un piso (`src/game/mapgen.ts`)
 
@@ -229,6 +229,39 @@ Diez niveles para quien ya se llevó el Pan Dorado. Se escogen en el plan, antes
 - La parte `sebusca` de `tools/menus_sirve.cjs`: escoger, cambiar de estela, entrar, ganar, repetir y volver a abrir el juego.
 - `node tools/banda_prueba.cjs niveles <dirección> [atracos] [cuáles] [cel]`: el mismo piloto juega los seis pisos en cada nivel. Ninguno debe salir más fácil que el anterior, el 5 anda cerca de Difícil y el 10 cerca de Loco por el pan. Córrelo si cambias `AJUSTE`; con 12 atracos por fila hay ±7% de ruido, así que confirma con 30 o más.
 Resultado de la v0.0.2.12.0, en PC y en celular: 341 comprobaciones del Atraco, la banda y Se busca, 632 del motor, 2,036 de la partida, 477 de los menús en cada tamaño de celular y 490 en cada uno de PC, sin fallas; 412 botones probados con ratón y teclado y 383 con dedos. Con 32 atracos por fila, en celular, la dureza contra Normal queda en ×1.09 en el nivel 1, ×1.22 en el 2, ×2.84 en el 7, ×2.80 en el 8 y ×2.98 en el 10; con 12, el 5 sale en ×1.99 (Difícil, ×1.78) y Loco por el pan en ×2.98. Sin nivel, el atraco se juega igual que en la v0.0.2.11.0 cuadro por cuadro.
+
+## El tren del pan (`src/tren/`)
+
+El segundo golpe del Atraco. Se escoge en el Plan, junto a las dificultades, y está abierto para todos desde el primer día. Cuatro tramos de nueve vagones en fila y cuatro compartimentos: 52 salas contra las 102 a 126 del banco. Al final se toma la Masa Madre, se regresa por cuatro techos y se suelta el último vagón antes de que el tren llegue a la estación.
+
+| Archivo | Qué hace |
+|---|---|
+| `tren.ts` | Los cuatro tramos (pisos 10 a 13 por dentro) y a qué piso del banco iguala cada uno en dureza: 2, 3, 5 y 6 (`equivale`) |
+| `mapa.ts`, `planos.ts` | La fila de vagones con sus compartimentos, y los 32 vagones de pelea dibujados con letras, como en `src/salas/planos.ts` |
+| `techo.ts` | La escalera y el paso por arriba: menos guardias, casi nada de botín, viento y puentes bajos |
+| `sucesos.ts` | Túnel, curva y frenón, cada uno con su aviso |
+| `gente.ts`, `jefes.ts`, `fichasJefes.ts` | Los ocho guardias y los cuatro jefes: El Maletero, La Inspectora, Chef Campana y El Maquinista |
+| `salida.ts` | La Masa Madre, los techos de regreso, el enganche y lo que se paga |
+| `marcas.ts` | Las marcas del tren, en su propio cajón (`duckheist_tren`), que suben a la cuenta con lo demás |
+| `pinta/` | Todo el dibujo. No cambia nada de la partida |
+
+- **El mapa cumple las reglas del banco:** lo especial y lo que lleva llave tiene una sola puerta, al jefe se entra por el subjefe, ningún vagón pasa de tres salidas y nunca hay cuatro salas en cuadro.
+- **Por dentro o por el techo** lleva al mismo vagón siguiente. Entre amigos decide quien cruza primero, y lo que se escogió se queda.
+- **El botín compensa lo corto:** el compartimento de objeto da a escoger uno de dos y las peleas sueltan el doble de migajas (`MIGAJAS` en `src/atraco/alerta.ts`).
+- **Paga 30 monedas** al tomar la Masa Madre y 30 al soltar el vagón (`MITAD_TREN`). En el banco son 50 y 50.
+- **El enganche** se suelta en tres segundos de mantener Usar (`JALA`). Lo avanzado no se pierde, y entre varios se suma.
+- **No toca** el Diario, Sin fin ni los códigos del banco: el mismo código sigue dando el mismo banco. Un atraco guardado sin lugar es del banco.
+- **Con «Menos movimiento»** no tiembla la cámara ni corre el paisaje; los empujones y sus avisos siguen, porque son parte del juego.
+- **Sus figuras** salen de `tools/tren_gen.py`, que escribe `genteDatos.ts`, `jefesDatos.ts` y `masaDatos.ts` en `pinta/`. No se editan a mano.
+
+### Cómo se comprueba
+
+- Las partes `tren`, `vagones`, `techo`, `sucesos`, `gente`, `jefes` y `salida` de `/duck-heist?auditoria=1&atraco=1` (o `node tools/atraco_prueba.cjs revisa <dirección> <parte>`): mil trenes contra las reglas del mapa, cada guardia y cada jefe con su truco, el guardado y la salida.
+- `node tools/tren_prueba.cjs dureza <dirección> [corridas] [dificultades] [cel] [lugares]`: el mismo piloto juega completos el banco y el tren, y dice cuántas veces gana el tren quien gana el banco la mitad de las veces. **La vara son cinco puntos** en cada dificultad. Con 200 corridas hay unos cuatro puntos de ruido. Córrelo si cambias los guardias, los jefes o `REFUERZO` en `engine.ts`.
+- `node tools/juntos/prueba.cjs <situación>` con `trenes`, `trentecho`, `trenpasa`, `trengente`, `trenjefes`, `trenmasa`, `trenvuelve` o `trentarde`: el tren entre amigos, PC con celular.
+- `TREN=1 node tools/juntos/dureza.cjs <cuántos> <tramo> <segundos> <velocidad>`: golpes por persona según cuántos juegan.
+
+Resultado pendiente de la revisión completa.
 
 ## Jugar con amigos (`src/juntos/`)
 

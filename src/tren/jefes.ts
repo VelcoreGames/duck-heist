@@ -24,11 +24,12 @@ export interface Acto {
   /** El silbato que está sonando y de quién es. */ silba?: { t: number; tuyo: boolean };
   caldera?: { x: number; y: number; w: number; h: number }; palancas?: { cual: Palanca; x: number; y: number }[]; sinFreno?: boolean;
   /** Corazones que ya soltaron las maletas. */ corazones?: number;
+  /** Cuadros desde lo último que aventó mientras tanto, y cuántas van. */ fondo?: number; van?: number;
 }
 
 /** Lo que el motor le presta al jefe. */
 export interface ManosJefe {
-  x: number; y: number; /** Hacia dónde va caminando a quien persigue. */ vx: number; vy: number; paso: number; /** Qué tan largo descansa entre una cosa y otra. */ ritmo: number;
+  x: number; y: number; /** Hacia dónde va caminando a quien persigue. */ vx: number; vy: number; paso: number; /** Qué tan largo descansa entre una cosa y otra. */ ritmo: number; /** Qué tan seguido ataca según la dificultad: 1 en Normal. */ prisa: number;
   mueve(dx: number, dy: number): void; tira(ang: number, vel: number, tipo: string): void; avisa(que: 'aim' | 'charge'): void; suena(que: Suena): void; tiembla(n: number): void;
   chispa(x: number, y: number, n: number, color: string): void; nace(size: number, vida: number, x: number, y: number, cosa: Cosa): Enemy; llama(quienes: string[], tope: number): void;
   lastima(q: Enemy, dmg: number): void; suelta(x: number, y: number, que: 'monedas' | 'corazon'): void; /** ¿Le falta vida a alguien? */ herido: boolean;
@@ -62,7 +63,15 @@ const PLAN: Record<string, string[][]> = {
 };
 export const planDe = (tipo: string, fase: number) => PLAN[tipo]?.[fase] ?? [];
 /** Lo que descansa entre una cosa y otra, por fase. */
-export const PAUSA = [48, 38, 30];
+export const PAUSA = [38, 30, 24];
+/** Haga lo que haga, cada tantos cuadros te avienta algo. En Normal, uno cada segundo y medio; en Loco, dos y medio. */
+export const FONDO = { cada: 95, sube: 3.4 };
+export const cadaFondo = (prisa: number) => Math.round(FONDO.cada / Math.max(.4, 1 + FONDO.sube * (prisa - 1)));
+const TIRA: Record<string, string> = { el_maletero: 'carta', la_inspectora: 'boleto', chef_campana: 'plato', el_maquinista: 'carbon' }, CALLA = ['embiste', 'perfora'];
+function fondo(q: Enemy, c: RoomContent, m: ManosJefe) {
+  const a = c.acto!, n = a.fondo = (a.fondo ?? 0) + 1; if (CALLA.includes(q.hace!) || n < cadaFondo(m.prisa)) return; a.fondo = 0; a.van = (a.van ?? 0) + 1;
+  const r = tino(q, m, a.van, 2.9); for (const g of [-.1, .1]) m.tira(r + g, 2.9, TIRA[q.bossType!]);
+}
 /** Con el jefe abierto, cada golpe vale más. */
 export const ABIERTO = { doble: 1.5, campana: 130, caldera: 240 };
 export const abierto = (q: Enemy) => (q.abierto ?? 0) > 0;
@@ -83,8 +92,8 @@ export function piensaJefe(q: Enemy, c: RoomContent, m: ManosJefe) {
   // Abierto se queda abierto: ganarse otra fase no te quita los segundos que te ganaste.
   if (q.abierto) { q.abierto--; q.telegraph = 0; if (!q.abierto) empieza(q, 'pasea'); return; }
   // Fase nueva: guarda lo que traía a medias y arranca de nuevo.
-  if (q.burst !== f || !q.hace) { if (q.burst !== f && q.hace) recoge(c, m); q.burst = f; q.bossAttackIndex = -1; empieza(q, 'pasea'); q.turno = 20; if (f === 2 && q.bossType === 'el_maquinista') sinFreno(c, m); }
-  const t = q.turno = (q.turno ?? 0) + 1;
+  if (q.burst !== f || !q.hace) { if (q.burst !== f && q.hace) recoge(c, m); q.burst = f; q.bossAttackIndex = -1; empieza(q, 'pasea'); if (f === 2 && q.bossType === 'el_maquinista') sinFreno(c, m); }
+  fondo(q, c, m); const t = q.turno = (q.turno ?? 0) + 1;
   if (q.hace === 'pasea') {
     ronda(q, m, 150, .8 + f * .15); q.telegraph = 0; if (t < PAUSA[f] * m.ritmo) return;
     const l = planDe(q.bossType, f); q.bossAttackIndex = (q.bossAttackIndex ?? -1) + 1; empieza(q, l[q.bossAttackIndex % l.length]); return;
@@ -95,8 +104,8 @@ type Hace = (q: Enemy, c: RoomContent, m: ManosJefe, t: number, f: number, acto:
 
 // ---- El Maletero: una pared de maletas que para tus tiros y luego se te viene encima. Rómpele una y pasas; una brilla y trae premio.
 export const PARED = { aviso: 44, espera: [100, 88, 76], vel: [3, 3.2, 3.4], vida: 18, talla: 30, hueco: [2, 1, 1] };
-export const LANZA = { aviso: 26, cada: 20, cuantas: [4, 5, 6], vel: 4.4 };
-export const EMBISTE = { aviso: 38, corre: 40, vel: 4.7, cansa: 58, veces: [1, 2, 2] };
+export const LANZA = { aviso: 26, cada: 20, cuantas: [6, 7, 8], vel: 4.4 };
+export const EMBISTE = { aviso: 38, corre: 40, vel: 4.7, cansa: 58, veces: [2, 2, 3] };
 const FILAS_MALETA = 9, CORAZONES = 2;
 function columna(c: RoomContent, m: ManosJefe, x: number, dir: number, hueco: number, premio: boolean) {
   const en = entero(FILAS_MALETA - hueco + 1), filas = [...Array(FILAS_MALETA).keys()].filter(i => i < en || i >= en + hueco), con = premio ? filas[entero(filas.length)] : -1;
@@ -169,16 +178,16 @@ const campanas: Hace = (q, c, m, t, f, acto) => {
     m.suena('campana');
   }
   if (t === gira) for (const g of l) g.cosa!.hace = 'lista';
-  if (t > 30 && t < gira) { if (t % [58, 50, 42][f] === 0) { const a = tino(q, m, Math.floor(t / 40), 2.7); for (const g of f ? [-.16, .16] : [0]) m.tira(a + g, 2.7, 'plato'); } return; }
-  if (t < gira) return; const va2 = t - gira, tira = [58, 48, 40][f]; ronda(q, m, 190, .6); q.telegraph = va2 % tira > tira - 20 ? (va2 % tira - tira + 20) / 20 : 0;
-  if (va2 % tira === 0 && va2) { const a = tino(q, m, va2 / tira + 1, 2.9); for (const g of f ? [-.28, 0, .28] : [-.14, .14]) m.tira(a + g, 2.9, 'plato'); }
+  if (t > 30 && t < gira) { if (t % [46, 40, 34][f] === 0) { const a = tino(q, m, Math.floor(t / 40), 2.7); for (const g of f ? [-.24, 0, .24] : [-.12, .12]) m.tira(a + g, 2.7, 'plato'); } return; }
+  if (t < gira) return; const va2 = t - gira, tira = [48, 40, 34][f]; ronda(q, m, 190, .6); q.telegraph = va2 % tira > tira - 20 ? (va2 % tira - tira + 20) / 20 : 0;
+  if (va2 % tira === 0 && va2) { const a = tino(q, m, va2 / tira + 1, 2.9); for (const g of f ? [-.36, -.12, .12, .36] : [-.24, 0, .24]) m.tira(a + g, 2.9, 'plato'); }
   // Se acabó el tiempo: la buena se la lleva y las malas truenan.
   if (va2 >= CAMPANAS.lista) { for (const g of l) if (g.cosa!.buena) quita(c, g, m, '#dfe4f2'); else truena(c, g, acto, m); return true; }
   return !l.some(g => g.cosa!.buena);
 };
 function truena(c: RoomContent, g: Enemy, acto: Acto, m: ManosJefe) { const p = medio(g); (acto.truenos ??= []).push({ ...p, r: CAMPANAS.r, avisa: CAMPANAS.avisa, total: CAMPANAS.avisa, dura: 16 }); m.avisa('charge'); fuera(c, g); }
 const crepas: Hace = (q, c, m, t, f) => {
-  const n = 2 + f, i = (t - 30) / 34; q.telegraph = t < 30 ? t / 30 : 0; if (t === 1) m.avisa('aim'); ronda(q, m, 170, .5); if (!(i >= 0 && i < 3 && Number.isInteger(i))) return i >= 4;
+  const n = 2 + f, i = (t - 30) / 34; q.telegraph = t < 30 ? t / 30 : 0; if (t === 1) m.avisa('aim'); ronda(q, m, 170, .5); if (!(i >= 0 && i < 4 && Number.isInteger(i))) return i >= 5;
   const p = medio(q), g = azar() * Math.PI * 2; enciende(c, m.x, m.y, { r: 25, avisa: 46, dura: 170, de: 'crepa', desde: { x: p.x, y: p.y - 16 } });
   for (let k = 1; k < n; k++) enciende(c, m.x + Math.cos(g + k * Math.PI * 2 / (n - 1)) * 78, m.y + Math.sin(g + k * Math.PI * 2 / (n - 1)) * 66, { r: 23, avisa: 46, dura: 170, de: 'crepa', desde: { x: p.x, y: p.y - 16 } });
 };

@@ -1,6 +1,6 @@
 # El tren del pan · Diseño
 
-Fecha: 31 de diciembre de 2026. Estado: **por aprobar**. No se construye nada hasta que el dueño apruebe el diseño.
+Fecha: 31 de diciembre de 2026. Estado: **aprobado y construido** (el dueño escribió «Construir el tren» el mismo día).
 
 ## Pedido
 

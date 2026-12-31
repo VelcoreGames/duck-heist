@@ -6,7 +6,7 @@ import { getBuild } from '../game/itemRules';
 import type { MapRoom } from '../game/mapgen';
 import type { GameEngine, RoomContent } from '../game/types';
 import { AJUSTE, recargo, REGLA } from '../sebusca/sebusca';
-import { equivale } from '../tren/tren';
+import { equivale, esTren } from '../tren/tren';
 
 /** Cuánto mueve la alerta cada cosa. Ajustado midiendo atracos: tools/atraco_prueba.cjs atracos. */
 export const MOTIVOS = { piso: 18, paloma: 12, camara: 6, escandalo: 1.5, alarma: 3, pleito: 3, caos: 4, camaras: -6, interroga: -10, soborno: -15, limpia: -1, /** El revisor del tren: una sirena completa. */ boleto: 20 };
@@ -47,7 +47,9 @@ export function ruido(e: GameEngine, r: MapRoom, c: RoomContent, arma: string) {
   c.ruidoContado = true; subeAlerta(e, 'escandalo');
 }
 /** Con una sirena caen las de siempre; cada otra suma 10 %. */
-export const suerteDeMigajas = (e: GameEngine) => conSirenas(e) ? .9 + sirenasDe(e) * .1 : 1;
+/** En el tren hay la mitad de salas y casi las mismas tiendas: cada guardia suelta el doble. */
+const MIGAJAS = 2;
+export const suerteDeMigajas = (e: GameEngine) => (conSirenas(e) ? .9 + sirenasDe(e) * .1 : 1) * (esTren(e.map.floorIndex) ? MIGAJAS : 1);
 export const suerteDeCofre = (e: GameEngine) => sirenasDe(e) * .05;
 
 // ---- El soborno: en la tienda, junto a quien atiende.

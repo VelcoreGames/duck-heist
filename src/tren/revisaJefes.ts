@@ -5,7 +5,7 @@ import { CATALOG } from '../game/catalog';
 import { CANVAS_HEIGHT as AL, CANVAS_WIDTH as AN, TILE_SIZE as T } from '../game/constants';
 import { FLOOR_BOSS_POOL, rotatingBossIds } from '../game/bossExpansion';
 import { WEAPONS } from '../game/data';
-import { currentRoomOf, damageEnemy, enterRoom, getContentOf, jefesDelSinFin, resumeHeistGame, saveHeistCheckpoint, type GameEngine } from '../game/engine';
+import { boxBlocked, casillas, currentRoomOf, damageEnemy, enterRoom, getContentOf, jefesDelSinFin, resumeHeistGame, saveHeistCheckpoint, type GameEngine } from '../game/engine';
 import { TouchInput, touchState } from '../game/touchInput';
 import type { Enemy, RoomContent } from '../game/types';
 import { consejoDe } from '../partida/consejos';
@@ -20,8 +20,8 @@ type Dice = string | string[] | false | null | undefined;
 const IDS = DEL_TREN.map(d => d.id), VIDA = [1, .6, .3];
 interface Pelea { e: GameEngine; q: Enemy; c: RoomContent }
 /** El vagón de ese jefe, con la pelea ya empezada en la fase que se pida. */
-function pelea(t: number, fase = 0, semilla = 'JEFES1'): Pelea {
-  const e = alTramo(enTren(semilla), TREN + t); enterRoom(e, e.map.bossKey, null); juega(e); const c = getContentOf(e), q = c.enemies.find(x => x.isBoss)!; c.enemies.splice(0, c.enemies.length, ...c.enemies.filter(x => x.isBoss || x.cosa));
+function pelea(t: number, fase = 0, semilla = 'JEFES1', con: Partial<GameEngine> = {}): Pelea {
+  const e = alTramo(enTren(semilla, con), TREN + t); enterRoom(e, e.map.bossKey, null); juega(e); const c = getContentOf(e), q = c.enemies.find(x => x.isBoss)!; c.enemies.splice(0, c.enemies.length, ...c.enemies.filter(x => x.isBoss || x.cosa));
   q.spawnAnim = 0; c.seDanCuenta = 0; e.player.weapons = [{ ...WEAPONS.quack_blaster }, null]; e.player.activeWeapon = 0; e.player.items = []; e.player.x = T * 2.2; e.player.y = AL / 2 - 8; e.player.iFrames = 0; e.player.maxHp = e.player.hp = 60; q.hp = q.maxHp * VIDA[fase];
   if (fase) { corre(e, 1); q.stunned = 0; q.spawnAnim = 0; q.phaseTransition = 0; corre(e, 1); } return { e, q, c };
 }
@@ -46,6 +46,10 @@ const LISTAS: Record<string, () => Dice> = {
 };
 
 const JUEGO: Record<string, () => Dice> = {
+  'entre más difícil, más te avientan mientras tanto': () => IDS.flatMap((id, t) => {
+    const n = (['easy', 'normal', 'hard', 'mad'] as const).map(difficulty => ['A', 'B', 'C'].reduce((suma, s) => { const p = pelea(t, 0, 'FONDO' + s, { difficulty }), ya = new Set<unknown>(); duro(p.e); corre(p.e, 1500, () => { p.q.hp = p.q.maxHp; ve(p.e, 200, 176); for (const b of p.e.projectiles) if (!b.friendly) ya.add(b); for (const g of cosasDe(p.c, 'maleta')) if (g.cosa!.hace === 'vuela' && Math.abs(g.vy) > .01) ya.add(g); }); return suma + ya.size; }, 0));
+    return n[0] < n[1] && n[1] < n[2] && n[2] < n[3] && n[3] > n[1] * 1.25 ? [] : [`${id}: ${n}`];
+  }),
   'cambian de fase y recogen lo que traían a medias': () => IDS.flatMap((id, t) => {
     const p = pelea(t), mal: string[] = []; duro(p.e); haz(p, planDe(id, 0)[0]); corre(p.e, 60);
     for (const f of [1, 2]) { p.q.stunned = 0; p.q.hp = p.q.maxHp * VIDA[f]; corre(p.e, 60); if (p.q.bossPhase !== f) mal.push(`${id} va en la fase ${p.q.bossPhase + 1} y no en la ${f + 1}`); const l = cosasDe(p.c).filter(g => g.cosa!.que !== 'palanca'); if (l.length || p.c.acto?.boleto || p.c.acto?.vapor) mal.push(`${id} dejó ${l.length} cosas de la fase ${f}`); }
@@ -56,6 +60,8 @@ const JUEGO: Record<string, () => Dice> = {
     corre(p.e, 3600, i => { duro(p.e); p.e.player.hp = 60; p.q.hp = 1e6 * VIDA[f]; if (i % 120 === 0) ve(p.e, T * 2.5 + (i * 7) % (AN - T * 6), T * 2 + (i * 5) % (AL - T * 4)); hizo.add(p.q.hace ?? ''); tope = Math.max(tope, p.c.enemies.length + (p.c.lumbre?.length ?? 0)); if (![p.q.x, p.q.y].every(Number.isFinite) || p.q.x < 10 || p.q.y < 10 || p.q.x + p.q.size > AN - 10 || p.q.y + p.q.size > AL - 10) { mal.push(`se salió: ${p.q.x | 0},${p.q.y | 0}`); return true; } });
     for (const a of planDe(id, f)) if (!hizo.has(a)) mal.push(`nunca hizo ${a}`); if (tope > 80) mal.push(`${tope} cosas a la vez`); return mal.map(m => `${id}, fase ${f + 1}: ${m}`);
   })),
+  // Adentro de la caldera no se le puede tirar a nadie, y la puerta nunca abriría.
+  'los que llama no caen adentro de la caldera': () => { const p = pelea(3), r = currentRoomOf(p.e), mal = casillas(r, 1).filter(t => boxBlocked(r, t.x * T + 8, t.y * T + 8, 16, 16)); return mal.map(t => `${t.x},${t.y}`); },
   'al caer se van sus cosas y se abre la puerta': () => IDS.flatMap((id, t) => {
     const p = pelea(t), mal: string[] = []; duro(p.e); haz(p, planDe(id, 0)[0]); corre(p.e, 70); const n = cosasDe(p.c).length; if (t !== 1 && !n) mal.push(`${id} no sacó nada`); rompe(p, p.q); corre(p.e, 4);
     if (cosasDe(p.c).length) mal.push(`${id} dejó ${cosasDe(p.c).length} cosas`); if (!currentRoomOf(p.e).cleared) mal.push(`${id}: la puerta sigue cerrada`); if (p.c.acto?.boleto || p.c.acto?.vapor || p.c.acto?.truenos || p.c.lumbre?.length) mal.push(`${id} siguió atacando`); return mal;
@@ -94,7 +100,7 @@ const MALETERO: Record<string, () => Dice> = {
   },
   'los corazones solo si te falta vida, y dos por pelea': () => { const mal: string[] = []; for (const herido of [false, true]) { const p = pelea(0, 0, 'HERIDA'); let n = 0; for (let i = 0; i < 24; i++) { duro(p.e); p.e.player.hp = herido ? 20 : p.e.player.maxHp; for (const g of cosasDe(p.c)) p.c.enemies.splice(p.c.enemies.indexOf(g), 1); haz(p, 'pared'); corre(p.e, PARED.aviso + 1); n += cosasDe(p.c, 'maleta').filter(g => g.cosa!.premio === 'corazon').length; } if (herido ? n < 1 || n > 2 : n) mal.push(`${herido ? 'herido' : 'sano'}: ${n}`); } return mal; },
   'en la fase tres vienen de los dos lados': () => { const p = pelea(0, 2); duro(p.e); p.q.x = AN * .7; haz(p, 'pared'); corre(p.e, PARED.aviso + 1, () => ve(p.e, AN * .4, AL / 2)); const l = cosasDe(p.c, 'maleta'); return !(l.some(g => g.vx > 0) && l.some(g => g.vx < 0)) && 'todas van para el mismo lado'; },
-  'embiste, topa y se cansa': () => { const p = pelea(0); duro(p.e); p.q.x = AN / 2; p.q.y = AL / 2 - 20; haz(p, 'embiste'); const x = p.q.x; let lejos = 0, cansa = 0; corre(p.e, 160, () => { ve(p.e, T * 2, AL / 2); lejos = Math.max(lejos, x - p.q.x); if (p.q.recover > 0 && p.q.hace === 'embiste') cansa++; return p.q.hace !== 'embiste'; }); return lejos < 100 || cansa < 30 ? `corrió ${lejos | 0} y descansó ${cansa}` : false; },
+  'embiste, topa y se cansa': () => { const p = pelea(0); duro(p.e); p.q.x = AN / 2; p.q.y = AL / 2 - 20; haz(p, 'embiste'); const x = p.q.x; let lejos = 0, cansa = 0; corre(p.e, 320, () => { ve(p.e, T * 2, AL / 2); lejos = Math.max(lejos, x - p.q.x); if (p.q.recover > 0 && p.q.hace === 'embiste') cansa++; return p.q.hace !== 'embiste'; }); return lejos < 100 || cansa < 30 ? `corrió ${lejos | 0} y descansó ${cansa}` : false; },
 };
 
 // ---- La Inspectora

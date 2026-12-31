@@ -160,6 +160,9 @@ export const ponEquipo=(n:number)=>{equipo=Math.max(1,n);};
 /** Por cada jugador de más: un guardia por pelea y esto de vida extra. */
 export const POR_JUGADOR={guardias:1,vida:.4,jefe:1.1};
 
+/** Qué tan seguido ataca la gente del tren, que lleva su propio reloj: lo mismo que la dificultad y Se busca les hacen a los demás. */
+const seguido=()=>1/(DIFFICULTIES[activeDifficulty].fire*(activeNivel>=REGLA.disparo?AJUSTE.disparo:1));
+
 export function getDifficulty(engine:GameEngine) { return DIFFICULTIES[engine.difficulty]; }
 export function difficultyLabel(engine:GameEngine) { return getDifficulty(engine).label; }
 export function selectDifficulty(engine:GameEngine,index:number) {
@@ -174,6 +177,9 @@ export interface DiffScale {
   hp: number; dmg: number; speed: number; fire: number;
   count: number; eliteChance: number; pattern: number;
 }
+
+/** En el tren hay la mitad de salas que en el banco, y por eso viene más gente junta: guardias de más en cada vagón y los que cuidan al subjefe y al jefe. */
+const REFUERZO: Record<DifficultyMode, { vagon: number; sub: number; jefe: number }> = { easy: { vagon: 0, sub: 0, jefe: 0 }, normal: { vagon: 0, sub: 1, jefe: 0 }, hard: { vagon: 1, sub: 1, jefe: 1 }, mad: { vagon: 1, sub: 2, jefe: 1 } };
 
 /** Multiplicadores según piso, profundidad y dificultad elegida. */
 export function floorScale(floorIndex: number, roomDistance = 0): DiffScale {
@@ -405,6 +411,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
   /** Los guardias que acompañan a un jefe. */
   const escolta=(cuantos:number,de:()=>string,elite=false)=>{for(let i=0;i<cuantos;i++){const spot=spots.pop(),t=de();if(spot)content.enemies.push(makeEnemy(t,sc,spot.x,spot.y,elite&&!!ELITE_OK[t]));}};
   const delPeligro=equivale(engine.map.floorIndex),suEscolta=activeNivel>=REGLA.escolta?AJUSTE.escolta:0,deQuien=esTren(engine.map.floorIndex)?engine.map.floorIndex:clamp(delPeligro,0,5),delPiso=()=>sumaUno(deQuien,[],pick);
+  const refuerzo=esTren(engine.map.floorIndex)?REFUERZO[activeDifficulty]:null;
 
   switch (room.type) {
     case RoomType.COMBAT:
@@ -418,6 +425,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       if(activeNivel>=REGLA.guardia&&list.length<10) list.push(sumaUno(piso,list,pick));
       for(let i=1;i<equipo&&list.length<14;i++) list.push(sumaUno(piso,list,pick));
       if(porDentro&&list.length<10) list.push(sumaUno(piso,list,pick));
+      for(let i=0;i<(refuerzo?.vagon??0)&&list.length<10;i++) list.push(sumaUno(piso,list,pick));
       if(room.techo) list.length=Math.ceil(list.length/2);
       if(room.modifier==='cameras') {list.push('security_camera');content.securityTimer=540;}
       for (const t of list) {
@@ -444,6 +452,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       const k = pick(pool.length ? pool : Object.keys(SUBBOSSES));
       content.enemies.push(makeBossEnemy(SUBBOSSES[k], k, 'sub', sc));
       escolta(suEscolta,delPiso,true);
+      if(refuerzo)escolta(refuerzo.sub,delPiso);
       break;
     }
     case RoomType.BOSS: {
@@ -452,6 +461,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
         content.enemies.push(makeBossEnemy(def,def.id,'boss',sc));
         preparaJefe(def.id,content,(size,vida,x,y,cosa)=>naceCosa(content,sc,size,vida,x,y,cosa));
         escolta(suEscolta,delPiso,true);
+        if(refuerzo)escolta(refuerzo.jefe,delPiso);
         break;
       }
       const pool = (FLOOR_BOSS_POOL[delPeligro] ?? ['bread_banker']).filter(id => BOSSES[id]);
@@ -461,6 +471,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       break;
     }
     case RoomType.ITEM: {
+      if(esTren(engine.map.floorIndex)) { content.choices=unoDeDos(engine).map((itemId,i)=>({x:CANVAS_WIDTH/2-12+(i?36:-36),y:CANVAS_HEIGHT/2-14,itemId,isWeapon:false,taken:false})); break; }
       content.pedestal = {
         x: CANVAS_WIDTH / 2 - 12, y: CANVAS_HEIGHT / 2 - 14,
         itemId: rollItem(engine), isWeapon: false, taken: false,
@@ -542,6 +553,12 @@ export function rollItem(engine: GameEngine, suerte = 0): string {
   if(random()<.16) return fallbackActive(engine);
   const b=getBuild(engine.player),special=currentRoom(engine).type!==RoomType.COMBAT;
   return pickPassive(engine,undefined,[],random()<.2+suerte+b.rarityLuck+(special?b.specialReward:0)) ?? fallbackActive(engine);
+}
+
+/** En el tren hay menos salas para armarse: uno para atacar o uno para aguantar, el que quieras. */
+function unoDeDos(engine: GameEngine): string[] {
+  const b=getBuild(engine.player),raro=()=>random()<.2+b.rarityLuck+b.specialReward,a=pickPassive(engine,'offense',[],raro());
+  return [a ?? 'emergency_quack',pickPassive(engine,random()<.5?'defense':'utility',a?[a]:[],raro()) ?? fallbackActive(engine)];
 }
 
 /** Arma aleatoria evitando duplicar las que ya llevas */
@@ -4211,7 +4228,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
   if (piensaGuardia(e, content, {
     mueve: (dx, dy) => moveEnemy(e, room, dx, dy), tira: (a, v, tipo) => enemyShoot(engine, e, a, v, tipo),
     // Entre varios, el rayo de los gemelos lo revisa cada aparato con su pollito.
-    golpea: () => { if (!engine.juntos) damagePlayer(engine, e.dmgMul, 'projectile'); }, avisa: playDanger, x: px, y: py, paso: sp, ritmo: (e.prisa ?? 0) > 0 ? FAROL.dispara : 1,
+    golpea: () => { if (!engine.juntos) damagePlayer(engine, e.dmgMul, 'projectile'); }, avisa: playDanger, x: px, y: py, paso: sp, ritmo: ((e.prisa ?? 0) > 0 ? FAROL.dispara : 1) * (e.telegraph > 0 ? 1 : seguido()),
   })) return;
   switch (e.behavior) {
     case 'camera':break;
@@ -5113,7 +5130,7 @@ function bossPhaseTransition(engine:GameEngine,boss:Enemy,room:MapRoom,def:BossD
 function manosDeJefe(engine:GameEngine,boss:Enemy|null,room:MapRoom,content:RoomContent):ManosJefe {
   const player=engine.player,todos=engine.juntos?.todos??[player],sc=floorScale(engine.map.floorIndex,room.distance);
   return {
-    x:player.x+7,y:player.y+8,vx:player.vx,vy:player.vy,paso:boss?boss.speed*(boss.slowTimer>0?1-(boss.slowPower??.5):1):0,ritmo:sc.fire,
+    x:player.x+7,y:player.y+8,vx:player.vx,vy:player.vy,paso:boss?boss.speed*(boss.slowTimer>0?1-(boss.slowPower??.5):1):0,ritmo:sc.fire,prisa:seguido(),
     mueve:(dx,dy)=>{if(boss){busqueda=null;moveEnemy(boss,room,dx,dy);}},tira:(a,v,tipo)=>{if(boss&&bossProjectileAllowance(engine,1))enemyShoot(engine,boss,a,v,tipo,0,false);},
     avisa:playDanger,suena:playJefe,tiembla:n=>{engine.shakeIntensity=Math.max(engine.shakeIntensity,n);},chispa:(x,y,n,color)=>spawn(engine,x,y,'spark',n,color),
     nace:(size,vida,x,y,cosa)=>naceCosa(content,sc,size,vida,x,y,cosa),
@@ -5859,8 +5876,10 @@ export function buyUpgrade(engine: GameEngine, index: number) {
 }
 
 /** Las casillas libres de una sala, sin contar las que ocupa la jaula. */
-const casillas=(room:MapRoom,margen:number)=>{
-  const libres=freeTiles(room.layout,margen);if(!room.preso)return libres;
+export const casillas=(room:MapRoom,margen:number)=>{
+  const c=collisionContent.get(room),fijos=specialSolidRects(room.type,{chest:c?.chest,acto:c?.acto} as RoomContent);
+  // Adentro de la caldera o encima de un cofre no se puede mover nadie.
+  const libres=freeTiles(room.layout,margen).filter(t=>!fijos.some(q=>rectsOverlap(t.x*TILE_SIZE+8,t.y*TILE_SIZE+8,16,16,q)));if(!room.preso)return libres;
   const q=cuerpoJaula(sitioJaula(room));return libres.filter(t=>!rectsOverlap(t.x*TILE_SIZE-6,t.y*TILE_SIZE-6,TILE_SIZE+12,TILE_SIZE+12,q));
 };
 function safeDrop(room:MapRoom,x:number,y:number) {

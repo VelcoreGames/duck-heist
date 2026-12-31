@@ -12,9 +12,11 @@ import { hasKawaiiEnemy } from '../game/kawaiiEnemies';
 import { generateMap } from '../game/mapgen';
 import { gameRandom, setGameRandomSeed } from '../game/random';
 import { TouchInput, touchState } from '../game/touchInput';
-import type { Enemy, Projectile } from '../game/types';
+import { REGLA } from '../sebusca/sebusca';
+import type { DifficultyMode, Enemy, Projectile } from '../game/types';
 import { tiene, vestidos } from './pinta/gente';
 import { CARGA, conMaletas, dormido, FAROL, GENTE, PELEAS, SARTEN, sartenArriba, TODOS, verde } from './gente';
+import { alTramo, enTren } from './revisaTren';
 import { equivale, TREN } from './tren';
 
 const elige = <T,>(l: readonly T[]) => l[Math.floor(gameRandom() * l.length)];
@@ -83,6 +85,17 @@ const JUEGO: Record<string, () => Dice> = {
     return (b < a * 1.2 || d <= c) && `camina ${a.toFixed(0)} y ${b.toFixed(0)}; dispara ${c} y ${d}`;
   },
   'sin ella, o con el farol rojo, van normal': () => { const e = motorDe(), q = pon(e, 'policia_porra', 460, 176, { moveTimer: 9e9 }), g = pon(e, 'guardagujas', 500, 90, { turno: FAROL.verde + 5 }); firme(e); corre(e, 10); if (verde(g) || (q.prisa ?? 0) > 0) return 'en rojo apura'; g.turno = 1; corre(e, 10); if (!((q.prisa ?? 0) > 0)) return 'en verde no apura'; damageEnemy(e, g, 1e9, false, getContentOf(e)); corre(e, 10); return (q.prisa ?? 0) > 0 && 'ya no está y siguen con prisa'; },
+  'entre más difícil, más gente por vagón y más escolta': () => {
+    const cuenta = (difficulty: DifficultyMode) => { const n = { COMBAT: 0, SUBBOSS: 0, BOSS: 0 }, van = { ...n }; for (let k = 0; k < 12; k++) { const e = enTren('MAS' + k, { difficulty }); for (const p of [TREN, TREN + 1, TREN + 2, TREN + 3]) { alTramo(e, p); for (const [id, r] of e.map.rooms) if (r.type in n && !r.preso) { enterRoom(e, id, null); const t = r.type as keyof typeof n; van[t]++; n[t] += getContentOf(e).enemies.filter(q => !q.isBoss && !q.cosa && q.behavior !== 'camera').length; } } } return [n.COMBAT / van.COMBAT, n.SUBBOSS / van.SUBBOSS, n.BOSS / van.BOSS]; };
+    const [f, n, d, l] = (['easy', 'normal', 'hard', 'mad'] as const).map(cuenta), dice = (q: number[]) => q.map(x => x.toFixed(1)).join(' '), mal = [...f[0] > n[0] || d[0] - n[0] < 1.2 || l[0] < d[0] ? ['vagones'] : [], ...f[1] || n[1] !== 1 || d[1] !== 1 || l[1] !== 2 ? ['subjefes'] : [], ...f[2] || n[2] || d[2] !== 1 || l[2] !== 1 ? ['jefes'] : []];
+    return mal.length ? `${mal}: ${[f, n, d, l].map(dice).join(' / ')}` : false;
+  },
+  // En lo que esperan, no en lo que avisan: el aviso dura lo mismo para todos.
+  'entre más difícil, más seguido atacan': () => {
+    const cuenta = (d: DifficultyMode, nivel = 0) => { const g = motorDe('quack_blaster', [], 'ATRACO1', d, nivel), q = pon(g, 'cartera', 420, 176); firme(g); let n = 0, avisa = 0, dura = 0, antes = 0; corre(g, 1500, () => { lejos(g, 200, 170); if (q.telegraph > 0) avisa++; else if (antes > 0) { n++; dura = Math.max(dura, avisa); avisa = 0; } antes = q.telegraph; }); return { n, dura }; };
+    const l = (['easy', 'normal', 'hard', 'mad'] as const).map(d => cuenta(d)), n = l.map(x => x.n), sello = cuenta('normal', REGLA.disparo).n;
+    return [...n.every((x, i) => !i || x > n[i - 1]) ? [] : [`ataca ${n}`], ...sello > n[1] ? [] : [`con la regla de disparar más seguido ${sello}`], ...l.every(x => Math.abs(x.dura - l[1].dura) <= 1) ? [] : [`avisa ${l.map(x => x.dura)}`]];
+  },
   'la guardagujas no ataca': () => { const e = motorDe(), q = pon(e, 'guardagujas', 300, 176); cierra(e); e.player.hp = e.player.maxHp = 6; e.player.iFrames = 0; corre(e, 300, i => { if (i % 40 === 0) lejos(e, q.x + 3, q.y); return e.player.hp < 6 || suyas(e).length > 0; }); return (e.player.hp < 6 || suyas(e).length > 0) && 'lastima'; },
   'con el dash no te perforan': () => { const e = motorDe(), q = pon(e, 'revisor', 300, 170, { stunned: 1e9 }); cierra(e); e.alert = 5; lejos(e, 250, 170); e.player.iFrames = 0; e.player.facingAngle = 0; e.keys[e.bindings.moveRight] = true; handleDash(e); corre(e, 8); void q; return e.alert !== 5 && `alerta ${e.alert}`; },
 };

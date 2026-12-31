@@ -1,6 +1,6 @@
 // La vara de la página (sitio/index.html): que diga y enseñe el juego de verdad, y que sirva para todos.
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs datos            compara los datos y dibujos con src/ (necesita: npx vite --port 5199)
-//   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs recorre [parte]  la abre y la usa: atraco, atracocel, atracoflechas, banda, armas, alerta, edificio, textos, tamanospc, tamanoscel, contraste, teclado, quieta, sinred, video, retumbo
+//   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs recorre [parte]  la abre y la usa: atraco, atracocel, atracoflechas, banda, tren, armas, alerta, edificio, textos, tamanospc, tamanoscel, contraste, teclado, quieta, sinred, video, retumbo
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs mide             cuadros por segundo de cada escena en un celular lento
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs rutas            direcciones, botones e imágenes para compartir (necesita: npm run build)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm');
@@ -23,7 +23,7 @@ const saca = n => { const m = PAGINA.match(new RegExp(`/\\* ${n}:inicio \\*/([\\
 const SIN_ETIQUETAS = PAGINA.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<!--[\s\S]*?-->/g, '');
 
 /** Cada texto del juego que la página enseña, y por eso lleva traducción. */
-const textosDelJuego = a => [...a.armas.flatMap(w => [w.nombre, w.dice, w.hace]), ...a.niveles.flatMap(n => [n.nombre, n.cambia]), ...a.looks.map(l => l.nombre), ...a.banda.flatMap(c => [c.frase, c.arma, c.suyo.nombre, c.suyo.texto, ...c.pies.map(p => p[1])])];
+const textosDelJuego = a => [...a.armas.flatMap(w => [w.nombre, w.dice, w.hace]), ...a.niveles.flatMap(n => [n.nombre, n.cambia]), ...a.looks.map(l => l.nombre), ...(a.tren?.tramos ?? []), ...a.banda.flatMap(c => [c.frase, c.arma, c.suyo.nombre, c.suyo.texto, ...c.pies.map(p => p[1])])];
 
 async function datos(nav) {
   const { genera, VERSION } = require('./sitio_sprites.cjs'), { dibujos, arte, cuentas } = await genera(nav, JUEGO), suyo = saca('ARTE'), EN = saca('EN') || {};
@@ -38,8 +38,12 @@ async function datos(nav) {
   const dice = (cuanto, es, en, que) => ok(cuanto && SIN_ETIQUETAS.includes(es) && SIN_ETIQUETAS.includes(en), `${que}: el juego dice ${cuanto} y la página "${es}" / "${en}"`);
   dice(cuentas.niveles === 10 && cuentas.tope === 1e6, 'diez niveles', 'ten levels', 'Se busca'); dice(cuentas.tope === 1e6, 'un millón de panes', 'a million loaves', 'la recompensa');
   dice(cuentas.armas === 13, 'Trece armas', 'Thirteen', 'armas'); dice(cuentas.salas === 48, 'cuarenta y ocho salas', 'forty-eight', 'salas'); dice(cuentas.combinaciones === 17, '17 combinaciones', '17 combos', 'combinaciones');
-  dice(JSON.stringify(arte.banda.map(c => c.piso)) === '[2,3,4,5]', 'cuatro de los tuyos, uno en cada piso del 2 al 5', 'four of your friends locked up, one on each floor from 2 to 5', 'la banda'); dice(cuentas.ropa === 11, 'Once maneras', 'Eleven', 'disfraces'); dice(cuentas.pisos === 6, 'Seis pisos', 'Six floors', 'pisos'); dice(cuentas.reloj === 90 && cuentas.salasFuga === 5 && cuentas.trozos === 5, '90 segundos para cruzar cinco pisos', '90 seconds to cross five floors', 'la fuga'); dice(cuentas.masMigajas === 10, '10 % más migajas', '10% more crumbs', 'lo que paga una sirena');
+  dice(JSON.stringify(arte.banda.map(c => c.piso)) === '[2,3,4,5]', 'cuatro de los tuyos, uno en cada piso del 2 al 5', 'four of your friends locked up, one on each floor from 2 to 5', 'la banda'); dice(cuentas.ropa === 13, 'Trece maneras', 'Thirteen ways', 'disfraces'); dice(cuentas.pisos === 6, 'Seis pisos', 'Six floors', 'pisos'); dice(cuentas.reloj === 90 && cuentas.salasFuga === 5 && cuentas.trozos === 5, '90 segundos para cruzar cinco pisos', '90 seconds to cross five floors', 'la fuga'); dice(cuentas.masMigajas === 10, '10 % más migajas', '10% more crumbs', 'lo que paga una sirena');
   const pisos = [...SIN_ETIQUETAS.matchAll(/class="hoja letrero"><b>(\d)<\/b><span><span lang="es">([^<]+)<\/span>/g)].map(m => m[2]); ok(JSON.stringify(pisos) === JSON.stringify(arte.pisos), `los pisos se llaman como en el juego: ${pisos.join(', ')}`);
+  // El tren: sus tramos, sus jefes, cuántas salas tiene y cuánto dura la salida.
+  const tramos = [...SIN_ETIQUETAS.matchAll(/data-tramo="(\d)"[\s\S]*?<b>(\d)<\/b><span lang="es">([^<]+)<\/span>[\s\S]*?<strong><span lang="es">([^<]+)<\/span>/g)].map(m => [+m[1] + 1 === +m[2], m[3], m[4]]);
+  ok(JSON.stringify(tramos).toLowerCase() === JSON.stringify(arte.tren.tramos.map((n, i) => [true, n, arte.tren.jefes[i]])).toLowerCase(), `los tramos y los jefes se llaman como en el juego: ${tramos.join(' · ')}`);
+  dice(cuentas.tren.salida === 90 && cuentas.tren.techos === 4, 'tienes 90 segundos', 'you have 90 seconds', 'la salida del tren'); dice(cuentas.tren.salas * 2 < cuentas.salasBanco, 'menos de la mitad de salas', 'less than half as many rooms', `el tren (${cuentas.tren.salas} de ${cuentas.salasBanco})`); dice(cuentas.tren.juntos === 4, 'con hasta tres amigos', 'with up to three friends', 'jugar con amigos');
   // Los guardias que nombra el letrero de cada piso viven ahí.
   const VIVEN = [['Policías', 'policia_pato', 'palomas', 'security_pigeon'], ['Escudos', 'policia_antidisturbios', 'drones', 'dron_policial', 'cámaras', 'camara_movil'], ['Gansos', 'guard_goose', 'rosquillas', 'rolling_bagel'], ['Cuernitos', 'evil_croissant', 'tostadoras', 'toaster_turret', 'granaderos', 'policia_granadero'], ['Cajas fuertes', 'caja_fuerte', 'gemelos', 'gemelo_laser'], ['guardia real', 'guardia_real', 'cisne', 'cisne_gala']];
   const letreros = [...SIN_ETIQUETAS.matchAll(/class="hoja letrero">[\s\S]*?<small><span lang="es">([^<]+)<\/span>/g)].map(m => m[1]);
@@ -55,7 +59,7 @@ async function abre(nav, { ve = PC, dedo, idioma = 'es', modo = 'dark', quieta, 
   casa ??= await sirve(SITIO);
   const cx = await nav.newContext({ viewport: ve, colorScheme: modo, reducedMotion: quieta ? 'reduce' : 'no-preference', locale: idioma === 'en' ? 'en-US' : 'es-MX', ...(dedo ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) }), p = await cx.newPage();
   p.errores = []; p.pidio = []; p.on('pageerror', e => p.errores.push(e.message)); p.on('request', r => p.pidio.push(r.url()));
-  await p.route(u => u.href.startsWith(casa.url) && u.pathname === '/', async r => { const b = await (await r.fetch()).text(); await r.fulfill({ contentType: 'text/html; charset=utf-8', body: b.replace(/const (G|T|A|F|B) = \{/g, 'const $1 = window.$1 = {').replace('const ARMAS = ', 'const ARMAS = window.ARMAS = ') }); });
+  await p.route(u => u.href.startsWith(casa.url) && u.pathname === '/', async r => { const b = await (await r.fetch()).text(); await r.fulfill({ contentType: 'text/html; charset=utf-8', body: b.replace(/const (G|T|A|F|B|V) = \{/g, 'const $1 = window.$1 = {').replace('const ARMAS = ', 'const ARMAS = window.ARMAS = ') }); });
   if (sin) await p.route(sin, r => r.abort());
   await p.addInitScript(([i, a, m]) => { try { localStorage.setItem('velcore-lang', i); localStorage.setItem('velcore-mode', m); if (a) localStorage.setItem('vg-arma', a); } catch { } }, [idioma, antes?.arma, modo]);
   if (ahorra) await p.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
@@ -144,6 +148,20 @@ const PARTES = {
     }
     const q = await abre(nav); await q.locator('#celdas button').nth(3).focus(); await q.keyboard.press('Enter'); ok(await q.locator('#compa-n').innerText() === banda[3].nombre, 'una celda se abre con Enter'); ok((await q.locator('#celdas button').nth(3).getAttribute('aria-label')).includes(banda[3].nombre), 'cada celda dice de quién es'); await cierra(q, 'banda con teclado');
   },
+  async tren(nav) {
+    const { tren } = saca('ARTE') || {}; for (const [que, o] of [['pc', {}], ['celular', { ve: CEL, dedo: true }], ['inglés', { idioma: 'en' }]]) {
+      const p = await abre(nav, o), botones = p.locator('#tramos button'), marcados = () => p.$$eval('#tramos button', l => l.map(b => b.getAttribute('aria-pressed')).join()), sola = i => [0, 1, 2, 3].map(k => k === i).join(); if (!ok(await botones.count() === 4, `${que}: hay cuatro tramos`)) { await p.context().close(); continue; }
+      ok(!p.pidio.some(u => /\/(tren|paisaje)-/.test(u)), `${que}: el tren no se descarga hasta que te acercas`); await ver(p, '#c-tren'); ok(await hasta(p, () => V.listo), `${que}: llegan sus dibujos`);
+      // Solo, el pollito avanza hacia la máquina.
+      const a = await p.evaluate(() => V.x); await espera(900); ok(await p.evaluate(() => V.x) > a, `${que}: el pollito corre por el techo`); ok(await marcados() === sola(0), `${que}: empieza en el primer tramo (${await marcados()})`);
+      // Tocas un tramo y va para allá, hacia adelante o hacia atrás, y ahí se queda.
+      for (const i of [2, 0, 3, 1]) { if (o.dedo) await botones.nth(i).tap(); else await botones.nth(i).click(); ok(await marcados() === sola(i), `${que}: queda marcado el tramo ${i + 1}`); await ver(p, '#c-tren'); ok(await hasta(p, i => V.tramo === i && Math.abs(V.x - V.meta) < 2, 9000, i), `${que}: llega al tramo ${i + 1}`); ok((await p.locator('#t-dice').innerText()).includes(o.idioma === 'en' ? `Section ${i + 1}` : `Tramo ${i + 1}`), `${que}: el letrero dice dónde va ("${await p.locator('#t-dice').innerText()}")`); }
+      // Por su cuenta: toma la Masa Madre, regresa a la cola, suelta el vagón y vuelve a empezar.
+      await p.evaluate(() => { V.quieto = 0; }); for (const [f, dice] of [[() => V.masa, 'toma la Masa Madre'], [() => V.masa && V.x < 60, 'regresa a la cola'], [() => V.suelta > 1, 'suelta el último vagón'], [() => !V.masa && !V.suelta && V.tramo === 0, 'vuelve a empezar']]) ok(await hasta(p, f, 20000), `${que}: ${dice}`);
+      await cierra(p, `tren ${que}`);
+    }
+    ok(tren?.tramos.length === 4, 'los datos traen los cuatro tramos'); const q = await abre(nav); await q.locator('#tramos button').nth(3).focus(); await q.keyboard.press('Enter'); ok(await q.locator('#tramos button').nth(3).getAttribute('aria-pressed') === 'true', 'un tramo se escoge con Enter'); await cierra(q, 'tren con teclado');
+  },
   async armas(nav) {
     const ARTE = saca('ARTE'), p = await abre(nav), botones = p.locator('#estante button'); ok(await botones.count() === ARTE.armas?.length, `el estante tiene ${ARTE.armas?.length} armas (${await botones.count()})`); if (!await p.locator('#arma-s').count()) { ok(false, 'cada arma dice qué hace'); return p.context().close(); }
     for (const [i, a] of ARTE.armas.entries()) {
@@ -179,7 +197,7 @@ const PARTES = {
   async textos(nav) {
     for (const idioma of ['es', 'en']) for (const [que, o] of [['pc', {}], ['celular', { ve: CEL, dedo: true }]]) {
       const p = await abre(nav, { ...o, idioma }), otro = idioma === 'es' ? 'en' : 'es';
-      const malos = await p.evaluate(otro => { const m = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, e = n.parentElement, t = n.textContent.trim(); if (!/\p{L}{2}/u.test(t) || e.closest('script,style,noscript') || !e.checkVisibility()) continue; if (e.closest(`[lang="${otro}"]`) && e.closest('[lang]') !== document.documentElement) m.push(`en ${otro}: ${t.slice(0, 50)}`); else if (e.closest('.dh,.portada,.ret') && e.closest('[lang]') === document.documentElement && !e.closest('#arma-n,#arma-d,#arma-s,#arma-r,#compa-n,#compa-f,#compa-h,#compa-s,#compa-a,#compa-p,#truco-p,#celdas,#al-n,#al-c,#f-falta,#ropero') && !/^(Duck Heist|El Banco del Pan|Me Debes Una|RETUMBO|Shift|Tab|Esc)$/.test(t)) m.push(`sin idioma: ${t.slice(0, 50)}`); } return m; }, otro);
+      const malos = await p.evaluate(otro => { const m = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (w.nextNode()) { const n = w.currentNode, e = n.parentElement, t = n.textContent.trim(); if (!/\p{L}{2}/u.test(t) || e.closest('script,style,noscript') || !e.checkVisibility()) continue; if (e.closest(`[lang="${otro}"]`) && e.closest('[lang]') !== document.documentElement) m.push(`en ${otro}: ${t.slice(0, 50)}`); else if (e.closest('.dh,.portada,.ret') && e.closest('[lang]') === document.documentElement && !e.closest('#arma-n,#arma-d,#arma-s,#arma-r,#compa-n,#compa-f,#compa-h,#compa-s,#compa-a,#compa-p,#truco-p,#celdas,#al-n,#al-c,#t-dice,#f-falta,#ropero') && !/^(Duck Heist|El Banco del Pan|Me Debes Una|RETUMBO|Shift|Tab|Esc)$/.test(t)) m.push(`sin idioma: ${t.slice(0, 50)}`); } return m; }, otro);
       ok(!malos.length, `${idioma} ${que}: todo el texto está en su idioma (${malos.slice(0, 4).join(' | ')})`);
       const etiq = await p.$$eval('[data-di]', (l, i) => l.filter(e => e.getAttribute('aria-label') !== e.dataset.di.split('|')[i]).length, idioma === 'en' ? 1 : 0); ok(!etiq && await p.locator('[data-di]').count() > 5, `${idioma} ${que}: también lo que oye un lector de pantalla`); await cierra(p, `textos ${idioma} ${que}`);
     }
@@ -208,14 +226,14 @@ const PARTES = {
   },
   async quieta(nav) {
     const p = await abre(nav, { quieta: true }), foto = s => p.locator(s).evaluate(c => c.toDataURL()), pintado = s => p.locator(s).evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, k = new Set(); for (let i = 0; i < d.length; i += 4 * 997) k.add(d[i] << 16 | d[i + 1] << 8 | d[i + 2]); return k.size; });
-    for (const s of ['#c-atraco', '.piso:nth-child(1) canvas', '.piso:nth-child(6) canvas', '#c-salida', '#c-celdas', '#c-truco', '#c-tiro', '#c-alerta', '#c-planos']) { if (!ok(await p.locator(s).count(), `existe ${s}`)) continue; await ver(p, s); await espera(300); const a = await foto(s); await espera(500); ok(a === await foto(s), `${s} se queda quieto`); ok(await pintado(s) > 5, `${s} enseña algo`); }
+    for (const s of ['#c-atraco', '.piso:nth-child(1) canvas', '.piso:nth-child(6) canvas', '#c-salida', '#c-tren', '#c-celdas', '#c-truco', '#c-tiro', '#c-alerta', '#c-planos']) { if (!ok(await p.locator(s).count(), `existe ${s}`)) continue; await ver(p, s); await espera(300); const a = await foto(s); await espera(500); ok(a === await foto(s), `${s} se queda quieto`); ok(await pintado(s) > 5, `${s} enseña algo`); }
     ok(await p.evaluate(() => document.getElementById('video-dh').paused && document.getElementById('video-ret').paused), 'los videos no arrancan solos'); if (await p.locator('#focos button').count()) { await ver(p, '#c-tiro'); const a = await foto('#c-tiro'); await p.locator('#estante button').nth(5).click(); await espera(300); ok(a !== await foto('#c-tiro'), 'al escoger un arma cambia la imagen'); const b = await foto('#c-alerta'); await p.locator('#focos button').nth(4).click(); await ver(p, '#c-alerta'); ok(b !== await foto('#c-alerta') && await p.evaluate(() => A.g.every(g => !g.entra)), 'al prender una sirena ya están todos'); }
     await cierra(p, 'con menos movimiento');
   },
   async sinred(nav) {
     const p = await abre(nav, { sin: /\/pixel\// }); ok(await p.locator('.dh h3').count() > 5 && await p.locator('.dh .bot').first().isVisible(), 'sin dibujos siguen los textos y los botones'); await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { scrollTo({ top: y, behavior: 'instant' }); await new Promise(r => setTimeout(r, 60)); } });
     if (await p.locator('#focos button').count()) { await p.locator('#celdas button').nth(3).click(); await p.locator('#estante button').nth(2).click(); await p.locator('#focos button').nth(4).click(); ok(await p.locator('#al-n').innerText() === 'Banco cerrado', 'sin dibujos se puede tocar todo'); } await cierra(p, 'sin dibujos');
-    for (const que of ['atlas', 'jefes', 'piso-3', 'camioneta', 'banda', 'truco']) { const q = await abre(nav, { sin: new RegExp(`/pixel/${que}`) }); await q.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { scrollTo({ top: y, behavior: 'instant' }); await new Promise(r => setTimeout(r, 60)); } }); await cierra(q, `sin ${que}`); }
+    for (const que of ['atlas', 'jefes-v', 'piso-3', 'camioneta', 'banda', 'truco', 'tren', 'paisaje-2', 'jefes-tren']) { const q = await abre(nav, { sin: new RegExp(`/pixel/${que}`) }); await q.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { scrollTo({ top: y, behavior: 'instant' }); await new Promise(r => setTimeout(r, 60)); } }); await cierra(q, `sin ${que}`); }
   },
   async video(nav) {
     for (const [v, b, nombre] of [['video-dh', 'video-btn', 'dh-partida'], ['video-ret', 'ret-btn', 'retumbo-partida']]) {
@@ -243,7 +261,7 @@ async function recorre(nav, parte) { for (const n of parte ? parte.split(',') : 
 /* ---------- mide: cuadros por segundo de cada escena, en un celular cuatro veces más lento ---------- */
 async function mide(nav) {
   const p = await abre(nav, { ve: CEL, dedo: true }), c = await p.context().newCDPSession(p), vieja = !PAGINA.includes('c-salida'); await c.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-  for (const s of vieja ? ['#c-atraco', '.piso:nth-child(3) canvas', '#c-tiro'] : ['#c-atraco', '.piso:nth-child(1) canvas', '.piso:nth-child(3) canvas', '.piso:nth-child(6) canvas', '#c-salida', '#c-celdas', '#c-truco', '#c-tiro', '#c-alerta']) {
+  for (const s of vieja ? ['#c-atraco', '.piso:nth-child(3) canvas', '#c-tiro'] : ['#c-atraco', '.piso:nth-child(1) canvas', '.piso:nth-child(3) canvas', '.piso:nth-child(6) canvas', '#c-salida', '#c-tren', '#c-celdas', '#c-truco', '#c-tiro', '#c-alerta']) {
     await ver(p, s); await espera(800); const r = await p.evaluate(() => new Promise(listo => { const t = []; const f = ts => { t.push(ts); t[t.length - 1] - t[0] < 3000 ? requestAnimationFrame(f) : listo([(t.length - 1) * 1000 / (t[t.length - 1] - t[0]), Math.max(...t.slice(1).map((x, i) => x - t[i]))]); }; requestAnimationFrame(f); })); ok(r[0] >= 50, `${s}: 50 cuadros o más`); console.log(`  ${s}: ${r[0].toFixed(0)} cuadros por segundo; el más lento, ${r[1].toFixed(0)} ms`);
   }
   await cierra(p, 'medida'); casa.cierra();
