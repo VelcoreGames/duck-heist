@@ -141,7 +141,8 @@ export const JUEGOS = [
     jugar: 'https://retumbo.velcoregames.com/',
     instalar: 'https://retumbo.velcoregames.com/?instalar',
     // RETUMBO vive en su propio repositorio: en cada versión se cambia aquí el número y se agrega qué trae en `novedades`.
-    app: '1.1',
+    app: '0.12.0',
+    unaVersion: true,
     control: true,
     sinInternet: true,
     ingles: true,
@@ -159,11 +160,11 @@ export const JUEGOS = [
     medidaFotos: [1280, 720],
     fotos: [
       ['retumbo/fogata-v1', ['Una fogata, un Cuito y toda la noche por delante', 'A campfire, a Cuito and the whole night ahead']],
+      ['retumbo/fragua-v1', ['Dos fraguas trabajan al anochecer, junto a la casa', 'Two forges at work at dusk, next to the house']],
       ['retumbo/casa-v1', ['Una casa de madera en el claro', 'A wooden house in the clearing']],
       ['retumbo/cascada-v1', ['Un Tamborón toma el sol junto a la cascada', 'A Tamborón basking by the waterfall']],
       ['retumbo/pulso-v1', ['El pulso enseña qué hay cerca y a cuántos metros', 'The pulse shows what is near and how far']],
       ['retumbo/ceiba-v1', ['La ceiba, en medio de la selva', 'The ceiba, deep in the jungle']],
-      ['retumbo/playa-v1', ['La playa donde despiertas', 'The beach where you wake up']],
     ],
     controles: {
       teclado: [
@@ -179,6 +180,7 @@ export const JUEGOS = [
       foto: ['retumbo-cel-v1.webp', 1688, 780, ['RETUMBO en un celular, con la palanca a la izquierda y los botones a la derecha', 'RETUMBO on a phone, with the stick on the left and the buttons on the right']],
     },
     novedades: [
+      ['2026-12-31', ['Versión 0.12: metales y armaduras', 'Version 0.12: metals and armor'], ['Busca vetas con el oído, haz una fragua y sube tus herramientas de piedra a cobre, bronce y metal cantor. Hay cinco tipos de ropa y armadura, y la app de Android ya lleva el mismo número que el juego.', 'Find ore veins by ear, build a forge and take your tools from stone to copper, bronze and singing metal. There are five kinds of clothes and armor, and the Android app now shares the game’s version number.']],
       ['2026-12-31', ['Versión 0.11: ya se construye', 'Version 0.11: building is here'], ['Con el martillo pones pisos, muros, puertas y techos, y luego los mueves o los mejoras. También hay cofres, y comer y beber se ve mordida a mordida.', 'Use the hammer to place floors, walls, doors and roofs, then move or upgrade them. There are chests too, and you eat and drink bite by bite.']],
       ['2026-12-31', ['Versión 0.10: la historia de Nara', 'Version 0.10: Nara’s story'], ['Piedras que cantan guardan doce recuerdos. Seguir la historia es a tu gusto: el mundo sigue sin ella.', 'Singing stones hold twelve memories. Following the story is up to you: the world goes on without it.']],
       ['2026-12-31', ['La selva se rehízo', 'The jungle was rebuilt'], ['Versión 0.9: árboles, agua, nubes y luz nuevos, y pasto que el viento acuesta.', 'Version 0.9: new trees, water, clouds and light, and grass that bends in the wind.']],
@@ -216,14 +218,16 @@ export const JUEGOS = [
     generos: ['RPG', 'Combate por turnos'],
     palabras: 'espada espadas elementos evolucionar coleccionar rol estrategia aventura historia pixel sword swords collect evolve strategy story adventure',
     secciones: [['fragua', 'La fragua', 'The forge'], ['elementos', 'Elementos', 'Elements'], ['mapa', 'Zonas', 'Zones'], ['maestros', 'Maestros', 'Masters'], ['instalar', 'Instalar', 'Install'], ['controles', 'Controles', 'Controls']],
-    video: { archivo: 'forjalma-partida-v5', di: ['Partida real de Forjalma: Aldebaran cruza la pradera, vence y doma una guadaña salvaje, una espada evoluciona, pelea con un mandoble a dos manos, fusiona dos katanas en una sola de fuego y hielo, y desata un ataque combinado contra el Maestro Ignar', 'Real Forjalma footage: Aldebaran crosses the meadow, beats and tames a wild scythe, a sword evolves, he fights with a two-handed greatsword, fuses two katanas into one of fire and ice, and unleashes a combined attack on Master Ignar'] },
+    video: { archivo: 'forjalma-partida-v6', di: ['Partida real de Forjalma: Aldebaran cruza la pradera, vence y doma una guadaña salvaje, una espada evoluciona, pelea con un mandoble a dos manos, fusiona dos katanas en una sola de fuego y hielo, lanza magia de hielo y de tierra, y desata un ataque combinado contra el Maestro Ignar', 'Real Forjalma footage: Aldebaran crosses the meadow, beats and tames a wild scythe, a sword evolves, he fights with a two-handed greatsword, fuses two katanas into one of fire and ice, casts ice and earth magic, and unleashes a combined attack on Master Ignar'] },
     medidaFotos: [1280, 720],
     fotos: [
       ['forjalma/aurelio-v4', ['El duelo con el Gran Maestro Aurelio', 'The duel with Grand Master Aurelio']],
-      ['forjalma/ignar-v4', ['Un ataque combinado contra el Maestro Ignar', 'A combined attack on Master Ignar']],
+      ['forjalma/ignar-v5', ['Un ataque combinado contra el Maestro Ignar', 'A combined attack on Master Ignar']],
+      ['forjalma/sombra-v5', ['Magia de sombra: tres garras abren al Errante', 'Shadow magic: three claws tear into the Errante']],
+      ['forjalma/rayo-v5', ['Un trueno cae sobre el Gran Maestro Aurelio', 'Thunder strikes Grand Master Aurelio']],
       ['forjalma/fusion-v4', ['Dos katanas fusionadas en una sola, de fuego y hielo', 'Two katanas fused into one, of fire and ice']],
-      ['forjalma/almas-v4', ['El arma de dos almas carga su ataque con los dos elementos', 'The two-soul weapon charges its attack with both elements']],
-      ['forjalma/silvana-v4', ['Un mandoble a dos manos contra la Maestra Silvana', 'A two-handed greatsword against Master Silvana']],
+      ['forjalma/almas-v5', ['El arma de dos almas golpea con fuego y hielo a la vez', 'The two-soul weapon strikes with fire and ice at once']],
+      ['forjalma/silvana-v5', ['Un tajo de fuego a dos manos contra la Maestra Silvana', 'A two-handed fire slash against Master Silvana']],
       ['forjalma/salvaje-v4', ['Un Errante: un arma salvaje que mueve su armadura', 'An Errante: a wild weapon that moves its own armor']],
       ['forjalma/estrategia-v4', ['Las ventajas y desventajas de lo que llevas en las manos', 'The pros and cons of what you hold in each hand']],
       ['forjalma/evoluciona-v4', ['Una espada cambia de forma', 'A sword changes shape']],

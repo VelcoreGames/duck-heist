@@ -84,6 +84,7 @@ JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen e
 | `09-mapas.js` | Mapas, rivales y armas salvajes por zona |
 | `10-audio.js` | Música y efectos |
 | `22-fusion.js` | Elegir dos armas, ver el resultado y la escena de la fusión |
+| `23-magia.js` | La magia de cada elemento, cuadro por cuadro (`MAGIA`), y por dónde llega: suelo, cielo o volando |
 | `20-guerrero.js`, `21-poses.js` | Dibujo del guerrero y, aparte, sus poses y los cuadros de cada ataque: `GOLPES` trae los ataques de cada familia (cortes, giros, saltos y grietas) y `GESTO` lo demás |
 | `11-combate-ui.js`, `12-menus.js` | Pantallas de combate, arsenal, tienda, forja y baúl |
 | `13-estado.js` | Partida, guardado y menú de pausa |
