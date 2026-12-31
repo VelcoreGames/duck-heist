@@ -62,6 +62,16 @@ export async function apagarAvisos() {
   revisar();
 }
 
+/** Al salir de la cuenta: este celular deja de recibir sus avisos. Si alguien entra después y abre una sala, se renuevan solos. */
+export async function soltarAvisos() {
+  if (estado !== 'prendidos') return;
+  try {
+    const s = await (await registro()).pushManager.getSubscription();
+    if (s) await llamar('avisos_apagar', { p_direccion: s.endpoint }, { crear: false });
+    renovadoPara = '';
+  } catch { /* sin internet tampoco se puede salir, y ahí se avisa */ }
+}
+
 let renovadoPara = '';
 /** Al abrir una sala: si están prendidos, confirma que este celular sigue apuntado, con la sesión de ahora. */
 export async function renovarAvisos() {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { quitarVistos, renovarAvisos } from './avisos';
+import { vieneDeGoogle, volverDeGoogle } from './google';
 import { avisosSiempre } from './instalar';
 import { codigoDe, haySesion, llamar } from './nube';
 import type { ResumenSala, Tipo } from './tipos';
@@ -28,6 +29,7 @@ export function App() {
   // Con sesión guardada primero se revisa si el enlace es de una sala donde ya estoy.
   const [salas, setSalas] = useState<ResumenSala[] | null>(() => (haySesion() ? null : []));
   const [aviso, setAviso] = useState('');
+  const [volviendo, setVolviendo] = useState(vieneDeGoogle);
   const paso = useRef(0);
 
   const ir = useCallback((r: Ruta, reemplazar = false) => {
@@ -60,7 +62,12 @@ export function App() {
   }, [cargarSalas]);
 
   useEffect(() => {
-    void abrir(leer());
+    const vuelta = volverDeGoogle();
+    if (!vuelta) { setVolviendo(false); void abrir(leer()); }
+    else void vuelta.then(({ sala, mensaje }) => {
+      if (sala) history.replaceState(null, '', `${BASE}?sala=${sala}`);
+      setAviso(mensaje); setVolviendo(false); setRuta(leer()); void abrir(leer());
+    });
     const atras = () => { setAviso(''); void abrir(leer()); };
     window.addEventListener('popstate', atras);
     // Llegó un aviso y sw.js pregunta qué sala se está viendo, o lo tocaron con el juego ya abierto: va a esa sala.
@@ -77,13 +84,14 @@ export function App() {
   const entrarA = useCallback((id: string, codigo: string) => { setAviso(''); ir({ vista: 'sala', codigo, id }); }, [ir]);
   const inicio = useCallback((mensaje = '') => { setAviso(mensaje); ir({ vista: 'inicio', codigo: '' }, true); void cargarSalas(); }, [ir, cargarSalas]);
 
+  if (volviendo) return <Cargando t={T.entrando} />;
   if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} codigo={ruta.codigo} alSalir={inicio} entrarA={entrarA} />;
   if (ruta.vista === 'crear') return <Crear tipo={ruta.tipo} escoger={tipo => ir({ vista: 'crear', tipo })} alCrear={entrarA} alVolver={() => (ruta.tipo ? ir({ vista: 'crear', tipo: null }, true) : inicio())} />;
   if (salas === null && ruta.codigo) return <Cargando />;
   return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas ?? []} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear', tipo: null }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} />;
 }
 
-const Cargando = () => <main className="pantalla centro"><p role="status">{T.cargando}</p></main>;
+const Cargando = ({ t = T.cargando }) => <main className="pantalla centro"><p role="status">{t}</p></main>;
 
 function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: string; alSalir: (mensaje?: string) => void; entrarA: (id: string, codigo: string) => void }) {
   const conexion = useSala(id);

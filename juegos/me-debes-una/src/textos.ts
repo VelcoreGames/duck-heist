@@ -47,6 +47,9 @@ export const ERRORES: Record<string, string> = {
   sin_verde: 'Esta carta ya no se responde con otra verde.',
   pase_invalido: 'Ese pase no sirve o ya se venció. Pide otro.',
   pase_corto: 'El pase tiene 8 letras o números.',
+  google_fallo: 'No se pudo entrar con Google. Intenta otra vez.',
+  google_cancelado: 'No entraste con Google. Todo sigue como estaba.',
+  faltan_salas: 'Ya entraste, pero faltan las salas que tenías en este celular. Se pasan solas la próxima vez que abras el juego.',
   avisos_no_listos: 'Los avisos no están listos todavía. Intenta más tarde.',
   avisos_fallo: 'Tu navegador no pudo prender los avisos. Intenta otra vez.',
 };
@@ -272,6 +275,10 @@ export const T = {
   pasosIphone: ['Abre esta página en Safari.', 'Toca Compartir.', 'Escoge "Agregar a inicio".'], pasoPase: 'Abre el juego desde su icono nuevo, toca "Tengo un pase" y escribe este:',
   pase: 'Tu pase', paseSub: 'Con él pasas tus salas de aquí a la app. Vale 30 minutos y una sola vez.', copiarPase: 'Copiar el pase', paseCopiado: 'Listo, pase copiado',
   tengoPase: 'Tengo un pase', tengoPaseSub: 'Es el que te salió en Safari. Con él sigues tus partidas aquí.', escribePase: 'Escribe tu pase', usarPase: 'Traer mis partidas',
+
+  tuCuenta: 'Tu cuenta', entrarGoogle: 'Entrar con Google', abriendoGoogle: 'Abriendo Google…', googleSub: 'Es opcional. Así no pierdes tus salas si cambias de celular, y nadie más ve tu correo.',
+  googleOtroNavegador: 'Para entrar con Google, abre esta página en Chrome o Safari.', entrasteCon: 'Entraste con Google como ',
+  salirCuenta: 'Salir de la cuenta', salirCuentaSeguro: '¿Salir de tu cuenta?', salirCuentaSub: 'Tus salas se quedan guardadas. Para verlas otra vez, entra con la misma cuenta de Google.',
 
   avisos: 'Avisos', avisosSub: 'Te llegan cuando te lanzan una carta o te toca, aunque tengas el juego cerrado.', recibirAvisos: 'Recibir avisos', avisosIphone: 'En iPhone los avisos llegan solo si el juego está en tu pantalla de inicio.',
   avisosViejo: 'Para recibir avisos, actualiza tu iPhone a iOS 16.4 o más nuevo.',
