@@ -1,7 +1,7 @@
 // Guarda Duck Heist Móvil en el celular para poder jugar sin internet. Con internet siempre se abre lo publicado; la copia es para cuando no hay.
 // scripts/build-routes.mjs llena estas dos líneas con los archivos de cada compilación.
-const VERSION = 'ec8e8b0ebe1f';
-const ARCHIVOS = ["/assets/Juntos-D9K3o7sS.css","/assets/Juntos-DVGettUh.js","/assets/guarida-D-t-Pp91.png","/assets/index-ChstjT_w.js","/assets/index-dWZd1KjK.css","/assets/jersey-15-latin-400-normal-aNWaXnCO.woff2","/assets/nunito-sans-latin-700-normal-oTfKbNch.woff2","/assets/nunito-sans-latin-800-normal-DRZCRSiR.woff2","/assets/roboto-latin-400-normal-BqEyEoaF.woff2","/assets/roboto-latin-500-normal-7RbcRiD8.woff2","/assets/roboto-latin-700-normal-BZpUvMxY.woff2","/assets/sora-latin-600-normal-Cdg4DaK0.woff2","/assets/sora-latin-700-normal-9waGdLWo.woff2"];
+const VERSION = '62f53e21ed59';
+const ARCHIVOS = ["/assets/Juntos-CSPjyUmP.css","/assets/Juntos-M4dPJcCl.js","/assets/guarida-D-t-Pp91.png","/assets/index-BGBHwgru.js","/assets/index-CNjnbp7V.css","/assets/jersey-15-latin-400-normal-aNWaXnCO.woff2","/assets/nunito-sans-latin-700-normal-oTfKbNch.woff2","/assets/nunito-sans-latin-800-normal-DRZCRSiR.woff2","/assets/roboto-latin-400-normal-BqEyEoaF.woff2","/assets/roboto-latin-500-normal-7RbcRiD8.woff2","/assets/roboto-latin-700-normal-BZpUvMxY.woff2","/assets/sora-latin-600-normal-Cdg4DaK0.woff2","/assets/sora-latin-700-normal-9waGdLWo.woff2"];
 const CAJA = `duck-heist-${VERSION}`, PAGINA = '/duck-heist-movil/', NUBE = '/velcore-cloud.json', ESPERA = 5000;
 const guardado = r => caches.match(r, { ignoreSearch: true, ignoreVary: true });
 
