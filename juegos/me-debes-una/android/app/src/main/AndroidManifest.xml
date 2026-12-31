@@ -41,6 +41,10 @@
         </activity>
 
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" android:exported="false" />
+        <!-- La biblioteca la prende o la apaga cada vez que abre el juego: sin declararla, la app se cierra al abrir. -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/direccion" />
+        </activity>
 
         <!-- Los avisos salen a nombre de esta app y no del navegador. La actividad es la que pide permiso en Android 13 y más nuevos. -->
         <service android:name="com.google.androidbrowserhelper.trusted.DelegationService" android:enabled="true" android:exported="true">

@@ -468,13 +468,13 @@ await caso('versión nueva del juego: avisa al volver, se actualiza con un toque
 
 await caso('app de Android: avisa si hay un APK nuevo y no ofrece instalarse', async () => {
   const p = await celular('Lupe', { ua: ANDROID }), real = await publicada(p);
-  await p.goto(`${DIR}?app=4`); await p.ver('Crear una sala'); assert.equal(new URL(p.url()).search, '', 'el dato de la app no se queda en la dirección');
+  await p.goto(`${DIR}?app=${real.app.codigo}`); await p.ver('Crear una sala'); assert.equal(new URL(p.url()).search, '', 'el dato de la app no se queda en la dirección');
   assert.equal(await p.boton('Instalar en mi celular').count(), 0);
-  web.ajustes.version = { ...real, app: { codigo: 5, nombre: '1.4', archivo: 'zafo-1.4.apk' } };
+  web.ajustes.version = { ...real, app: { codigo: real.app.codigo + 1, nombre: '9.9', archivo: 'zafo-9.9.apk' } };
   try {
     await regresar(p); await p.ver('Actualiza la app'); await p.foto('44-app-nueva', 500);
-    assert.equal(await p.getByRole('link', { name: 'Descargar versión 1.4' }).getAttribute('href'), '/zafo/descargas/zafo-1.4.apk');
-    await p.goto(`${DIR}?app=5&sala=TACO7`); await p.ver('Te invitaron a la sala TACO7'); await p.waitForTimeout(500); assert.equal(await p.getByText('Actualiza la app').count(), 0);
+    assert.equal(await p.getByRole('link', { name: 'Descargar versión 9.9' }).getAttribute('href'), '/zafo/descargas/zafo-9.9.apk');
+    await p.goto(`${DIR}?app=${real.app.codigo + 1}&sala=TACO7`); await p.ver('Te invitaron a la sala TACO7'); await p.waitForTimeout(500); assert.equal(await p.getByText('Actualiza la app').count(), 0);
     const web1 = await celular('Ana', { ua: ANDROID }); await web1.goto(DIR); await web1.ver('Crear una sala'); await web1.waitForTimeout(500); assert.equal(await web1.getByText('Actualiza la app').count(), 0, 'en el navegador no pide actualizar la app');
   } finally { web.ajustes.version = null; }
 });
