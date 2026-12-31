@@ -63,7 +63,7 @@ function Entrada({ aviso, entra }: { aviso: string; entra: (s: Sala) => void }) 
   const antes = laDeAntes(), invitado = INVITADO, [escrito, setEscrito] = useState(''), [mal, setMal] = useState(url.get('juntos') && !invitado && !aviso ? 'El código de ese enlace no existe. Pídele a tu amigo que te lo mande otra vez.' : '');
   const conEse = (t: string) => { const codigo = limpiaCodigo(t); if (codigo) entra({ codigo, papel: 'entra' }); else setMal('El código tiene 5 letras y números. Revísalo con tu amigo.'); };
   const dice = mal || aviso, abre = () => entra({ codigo: nuevoCodigo(), papel: 'abre' });
-  return <AccountFrame title="Jugar con amigos" subtitle="De dos a cuatro en el mismo atraco, cada quien en su PC o su celular. Alguien abre la sala y los demás entran con el código.">
+  return <AccountFrame title="Jugar con amigos" subtitle="De dos a cuatro en el mismo atraco, cada quien en su pantalla. Alguien abre la sala y los demás entran con el código.">
     {antes ? <button type="button" className="vg-account-primary" onClick={() => entra(antes)}>Volver a la sala {antes.codigo}</button>
       : invitado && !aviso ? <button type="button" className="vg-account-primary" onClick={() => conEse(invitado)}>Entrar con tus amigos</button>
         : <button type="button" className="vg-account-primary" onClick={abre}>Abrir una sala</button>}
@@ -105,7 +105,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     const mide = () => { const { w, h } = ventana(); if (cam.ancho === w && cam.alto === h && wc.width > 1) return; medir(cam, w, h, movil); const t = tamanoLienzo(cam); wc.width = t.w; wc.height = t.h; engine.scale = Math.min(w / CANVAS_WIDTH, h / CANVAS_HEIGHT); };
     mide(); window.addEventListener('resize', mide); window.addEventListener('orientationchange', mide); window.visualViewport?.addEventListener('resize', mide);
 
-    const refrescar = () => otra(n => n + 1), completar = () => completa(() => acciones.avisar('Este navegador no dejó poner pantalla completa.', 3200, 'no'));
+    const refrescar = () => otra(n => n + 1), completar = () => completa(() => acciones.avisar('No se pudo poner pantalla completa.', 3200, 'no'));
     let saliendo = false; const deja = () => { saliendo = true; amigos.cerrar(sala.codigo); partida.sal(); cable.cierra(); vivo.current.sal(); };
     const acciones: Acciones = crearAcciones(v, { refrescar, movil, pantallaCompleta: completar, deja }), mando = new Mando(v, acciones, refrescar), aReal = crearAcciones(engine, { refrescar, pantallaCompleta: completar }), mandoReal = new Mando(engine, aReal, refrescar);
     engine.onStateChange = refrescar;

@@ -15,11 +15,13 @@ import { buscas } from './revisaBusca';
 import { roscas, sinRosca } from './revisaRosca';
 import { trenes } from './revisaTren';
 import type { Dir } from './foco';
+import { yaInstalada } from '../movil/instalar';
+import ajenas from './ajenas.json';
 
 const MEDIDAS: [Medida, boolean][] = [[{ w: 667, h: 375 }, true], [{ w: 844, h: 390 }, true], [{ w: 1024, h: 768 }, false],
   [{ w: 1280, h: 720 }, false], [{ w: 1920, h: 1080 }, false], [{ w: 2560, h: 1080 }, false]];
 const S = GameState;
-export interface Escena { nombre: string; pon(e: GameEngine, a: Acciones): void; vuelve?: GameState; soloPc?: boolean;
+export interface Escena { nombre: string; pon(e: GameEngine, a: Acciones): void; vuelve?: GameState; soloPc?: boolean; soloCel?: boolean;
   /** Lo que esa pantalla tiene que decir o hacer, además de caber. */
   comprueba?(x: { e: GameEngine; a: Acciones; mando: Mando; caja: HTMLElement; pinta(): void; dice(): string; toca(id: string): void; acomodo(): Promise<string[]> }): (string | false)[] | Promise<(string | false)[]> }
 const enAtraco = (e: GameEngine, modo: 'heist' | 'endless' | 'daily' = 'heist') => {
@@ -37,7 +39,7 @@ const carrera = (tab: number): Escena => ({ nombre: `carrera ${tab + 1}`, vuelve
   a.abrir('carrera'); e.careerTab = tab; } });
 const ESCENAS: Escena[] = [
   { nombre: 'guarida', pon: (_, a) => a.aGuarida(), comprueba: ({ caja, mando }) => [caja.querySelectorAll('.mn-compi').length !== 1 && 'el pollito no está solo en la entrada', !mando.foco.lista().some(b => b.dataset.id === 'equipo') && 'falta la banda en la entrada'] },
-  ...([['app', 'Actualiza la app', 'Descargar la 12.34'], ['web', 'Hay una versión nueva', 'Actualizar']] as const).map(([tipo, titulo, boton]): Escena => ({ nombre: `versión nueva (${tipo})`, vuelve: S.MENU,
+  ...([['app', 'Actualiza la app', 'Descargar la 12.34'], ['web', 'Hay una versión nueva', 'Actualizar']] as const).map(([tipo, titulo, boton]): Escena => ({ nombre: `versión nueva (${tipo})`, vuelve: S.MENU, soloCel: tipo === 'app',
     pon: (_, a) => { a.aGuarida(); a.salioOtra(tipo === 'app' ? { tipo, version: '12.34', app: { codigo: 99, nombre: '12.34', archivo: 'x.apk' } } : { tipo, version: '12.34', huella: 'x' }); },
     comprueba: ({ dice, mando }) => [!dice().includes(titulo) && 'no dice su título', !dice().includes('la 12.34.') && 'no dice qué versión salió', mando.foco.actual()?.dataset.id !== 'aceptar' && 'no empieza en actualizar', !mando.foco.lista().some(b => b.textContent === boton) && `falta el botón ${boton}`] })),
   { nombre: 'plan', vuelve: S.MENU, pon: (e, a) => { e.heistCheckpointFloor = 0; e.seedInput = 'PAN-DULCE-CON-CHOCOLATE-2026'; a.abrir('atraco'); } },
@@ -160,6 +162,12 @@ function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): 
   return mal;
 }
 /** Palabras que ya no se usan en los menús (sección 5 del diseño). */
+/** Todo lo que dice una pantalla, a la vista o al oído, con cada letrero por separado. */
+function todoTexto(capa: HTMLElement) {
+  const l: string[] = [], w = document.createTreeWalker(capa, NodeFilter.SHOW_TEXT); while (w.nextNode()) l.push(w.currentNode.textContent!);
+  for (const x of capa.querySelectorAll('[aria-label],[title],[placeholder]')) for (const k of ['aria-label', 'title', 'placeholder']) l.push(x.getAttribute(k) ?? '');
+  return l.join(' | ');
+}
 export const RETIRADAS = /\b(runs?|meta|intentos?|sinergias?|contratos?|protocolo|operaci[oó]n|dossier|expediente de|reciclar \(|seeds?|semilla|stats|buffs?|hitbox|legacy|clic izq)\b/i;
 const tono = (c: string) => { const n = (c.match(/[\d.]+/g) ?? []).map(Number); return c.startsWith('color(') ? [n[0] * 255, n[1] * 255, n[2] * 255, n[3] ?? 1] : [n[0], n[1], n[2], n[3] ?? 1]; };
 const luz = (c: number[]) => { const [r, g, b] = c.map(v => { const x = v / 255; return x <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * b; };
@@ -199,7 +207,7 @@ export async function galeria(m: Medida, movil: boolean) {
   const lienzo = document.createElement('canvas'), e = createEngine(lienzo, lienzo.getContext('2d')!); e.testing = true;
   const raiz = createRoot(caja); let montado = false; const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
   const a = crearAcciones(e, { refrescar: pinta, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {}); montado = true;
-  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...roscas(enAtraco), ...conAmigos].filter(x => !(movil && x.soloPc));
+  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...roscas(enAtraco), ...conAmigos].filter(x => !(movil ? x.soloPc : x.soloCel));
   return { e, a, mando, pinta, nombres: todas.map(x => x.nombre), ve(nombre: string) { limpio(e); e.state = S.PLAYING; pinta(); todas.find(x => x.nombre === nombre)!.pon(e, a); pinta(); a.aviso.texto = ''; pinta(); } };
 }
 
@@ -221,7 +229,7 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
     const a = crearAcciones(e, { refrescar: () => {}, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {});
     mando.teclas = true; montado = true;
     for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...roscas(enAtraco), ...conAmigos].filter(x => !solo || x.nombre.includes(solo))) {
-      if (movil && esc.soloPc) continue;
+      if (movil ? esc.soloPc : esc.soloCel) continue;
       const donde = `${esc.nombre} a ${m.w}×${m.h}`;
       const anota = (que: string, mal: string[]) => { if (mal.length) informe.failures.push(`${donde}, ${que}: ${[...new Set(mal)].slice(0, 6).join('; ')}`); else informe.passed++; };
       try {
@@ -231,6 +239,9 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
         anota('acomodo', problemas(caja.querySelector<HTMLElement>('.mn')!, m, movil, mando));
         const capa = mando.foco.capa(), palabra = capa?.textContent?.match(RETIRADAS)?.[0];
         anota('palabras', palabra ? [palabra] : []);
+        // Con &app=1 en la dirección se revisa como la app.
+        const lado = !movil ? 'pc' : yaInstalada ? 'app' : 'celular', otra = capa && todoTexto(capa).match(RegExp(ajenas[lado]))?.[0];
+        anota(`cada cosa en su lugar (${lado})`, otra ? [`dice «${otra}»`] : []);
         anota('contraste', capa ? pocoContraste(capa) : []);
         const peligro = mando.foco.actual()?.classList.contains('es-peligro');
         anota('al abrir', peligro ? ['empieza en el botón peligroso'] : []);

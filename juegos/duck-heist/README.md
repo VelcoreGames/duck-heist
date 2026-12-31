@@ -331,6 +331,12 @@ Cada vez que cambie el juego:
 2. Si cambió la app misma (`movil/android/`), instala ese APK en un Android, de verdad o simulado, encima del anterior, y ábrelo. Las pruebas no bastan: la 1.0 las pasaba y se cerraba al abrir.
 3. Agrega la línea de la versión en `src/game/version.ts` y la novedad en `sitio/juegos.mjs`, y publica todo junto.
 
+Si le falta algo a una versión que todavía no se publica, el mismo comando con ese mismo número vuelve a compilar la app. Con una ya publicada no deja: toca subir a la siguiente.
+
+### Cada quien habla de lo suyo
+
+La PC solo dice cosas de PC (teclas, clic, tecla F), el celular solo cosas de celular (toca, desliza) y la app, además, nada de navegador ni de instalar. Lo que no se dice en cada lado está en `src/menus/ajenas.json`, y lo leen dos pruebas: la revisión de los menús (`?auditoria=1&menus=1`; con `&app=3`, como la app) y `tools/movil_prueba.cjs`, que recorre la entrada, la guarida, Ajustes, Cómo jugar, Con amigos, la sala y la partida en los tres.
+
 Quien tenga la app anterior ve "Actualiza la app" cada vez que la abre, con el botón para descargarla; si dice "Más tarde", también la encuentra en Ajustes → Cuenta. Quien tenga el juego abierto en el navegador, en PC o en celular, ve "Hay una versión nueva". Los dos avisos dicen el número y salen en la guarida, nunca a media partida.
 
 `node juegos/duck-heist/movil/herramientas/version.mjs`, sin número, revisa que todo cuadre, y `movil_prueba.cjs` también: falla si el APK trae otra versión o si el juego cambió después de la última. Si una publicación salió incompleta, se corrige subiendo otra versión, no reusando el número.

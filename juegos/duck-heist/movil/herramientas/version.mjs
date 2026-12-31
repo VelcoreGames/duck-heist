@@ -1,6 +1,7 @@
 // Una sola versión para todo Duck Heist: el juego en la PC y el celular, y la app de Android. El número vive en movil/app.json.
 //   node juegos/duck-heist/movil/herramientas/version.mjs        revisa que todo traiga el mismo número
 //   node juegos/duck-heist/movil/herramientas/version.mjs 1.3    sube la versión: cambia el número y compila la app con él (pide DH_LLAVE y el SDK de Android)
+// Con el número que ya tiene, vuelve a compilar la app; solo se puede mientras esa versión no se haya publicado.
 // Quien tenga la app anterior ve "Actualiza la app" al abrirla, y quien tenga el juego abierto ve "Hay una versión nueva".
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -27,9 +28,13 @@ export function revisa() {
   return mal;
 }
 
+/** Una versión está publicada cuando su número ya está en main. Si no se puede saber, se toma como publicada. */
+function publicada(nombre) { try { return JSON.parse(git('show', 'origin/main:./movil/app.json')).nombre === nombre; } catch { return true; } }
+
 function sube(nombre) {
   const antes = lee(), orden = v => v.split('.').map(Number).reduce((s, n) => s * 1000 + n, 0);
-  if (!/^\d+\.\d+$/.test(nombre) || orden(nombre) <= orden(antes.nombre)) throw new Error(`La versión nueva tiene que ser mayor que la ${antes.nombre}, por ejemplo ${antes.nombre.replace(/\d+$/, n => +n + 1)}`);
+  const misma = nombre === antes.nombre && !publicada(nombre);
+  if (!/^\d+\.\d+$/.test(nombre) || (orden(nombre) <= orden(antes.nombre) && !misma)) throw new Error(`La versión nueva tiene que ser mayor que la ${antes.nombre}, por ejemplo ${antes.nombre.replace(/\d+$/, n => +n + 1)}`);
   if (!process.env.DH_LLAVE) throw new Error('Falta DH_LLAVE: sin la llave de siempre nadie podría actualizar la app');
   writeFileSync(APP, `{ "codigo": ${antes.codigo + 1}, "nombre": "${nombre}", "archivo": "duck-heist-${nombre}.apk" }\n`);
   try { execFileSync('gradle', ['--console=plain', '-q', ...(process.env.DH_GRADLE ?? '').split(' ').filter(Boolean), ':app:testReleaseUnitTest', ':app:publicar'], { cwd: join(JUEGO, 'movil/android'), stdio: 'inherit' }); }

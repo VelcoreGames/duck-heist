@@ -25,7 +25,7 @@ export default function Amigos() {
     escenario={<Escenario fondo={<Foro tono="carrera" color="#6cc8ff" alto={amplio ? .5 : .46} clave={yo}><div className="am-foro">
       {lados.map(({ d, q }) => <span key={d} data-vacio={q ? undefined : ''} style={{ ['--d' as string]: d }}>{q ? <Pollito aspecto={q.aspecto} ancho={chico} vida /> : <i>+</i>}</span>)}
       <Pollito aspecto={yo} ancho={grande} vida /></div></Foro>}>
-      <p className="am-dice">{amplio ? 'De dos a cuatro en el mismo atraco, cada quien en su PC o su celular.' : 'De dos a cuatro, cada quien en su PC o su celular.'}</p>
+      <p className="am-dice">{amplio ? 'De dos a cuatro en el mismo atraco, cada quien en su pantalla.' : 'De dos a cuatro, cada quien en su pantalla.'}</p>
       <Boton id="abrir" tipo="primario" principal onClick={() => a.abrirSala()}>Abrir una sala<Tecla t="Enter" control="A" /></Boton>
       <div className="am-codigo"><label className="mn-fila mn-codigo"><small>Entrar con un código</small>
         <input data-id="codigo" data-enter="entrar" value={codigo} placeholder="Código" maxLength={7} spellCheck={false} autoComplete="off" autoCapitalize="characters" enterKeyHint="go" onChange={ev => setCodigo(ev.target.value.toUpperCase())} /></label>

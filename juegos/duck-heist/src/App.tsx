@@ -97,7 +97,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     // ENTRADA
     // ------------------------------------------------------------------
     const refrescar=()=>force(n=>n+1);
-    const acciones=crearAcciones(engine,{refrescar,revisa:()=>novedades.current?.revisa(),movil:mobile,pantallaCompleta:()=>toggleFullscreen(()=>{applySize();refrescar();},()=>acciones.avisar('Este navegador no dejó poner pantalla completa.',3200,'no'))});
+    const acciones=crearAcciones(engine,{refrescar,revisa:()=>novedades.current?.revisa(),movil:mobile,pantallaCompleta:()=>toggleFullscreen(()=>{applySize();refrescar();},()=>acciones.avisar('No se pudo poner pantalla completa.',3200,'no'))});
     const mando=new Mando(engine,acciones,refrescar);
     const reloj:Reloj=new Set();
     // Lo que se toca en la pantalla de juego del celular.
@@ -399,7 +399,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     <div className={`duck-responsive-shell${mobile?' duck-mobile':''} relative w-screen h-screen overflow-hidden text-[#c3cbd9] flex flex-col items-center justify-center select-none`}>
       <div ref={wrapRef} className="duck-responsive-stage relative z-10"
         style={{ cursor }}>
-        <canvas ref={worldRef} role="application" aria-label="Duck Heist. Usa WASD para moverte, flechas o clic izquierdo para disparar, clic derecho o Shift para esquivar, E para interactuar, M para el mapa y Escape para pausar, reanudar o volver." className="duck-mundo" />
+        <canvas ref={worldRef} role="application" aria-label={mobile?'Duck Heist. Desliza el pulgar izquierdo para moverte y mantén el botón rojo para disparar. Hay botones para esquivar y usar cosas, y arriba están el mapa y la pausa.':'Duck Heist. Usa WASD para moverte, flechas o clic izquierdo para disparar, clic derecho o Shift para esquivar, E para interactuar, M para el mapa y Escape para pausar, reanudar o volver.'} className="duck-mundo" />
       </div>
       {juego&&<Hud e={juego.e} cam={juego.cam} reloj={juego.reloj} toca={juego.toca} movil={mobile} />}
       {juego&&<Presentaciones e={juego.e} cam={juego.cam} reloj={juego.reloj} movil={mobile} salta={() => saltar(juego.e)} />}

@@ -108,3 +108,4 @@ export const GAME_VERSION_LABEL = `Versión ${GAME_VERSION}`;
 //           pasar la fecha. El diario, Sin fin, los códigos, los precios y los guardados quedan igual.
 // 1.2: una sola versión para todo. Desde aquí el juego y la app de Android comparten número (antes el juego iba en la 0.0.2.17.0 y la app en la
 //           1.1). La app pide actualizarse al abrirla y quien tiene el juego abierto se entera de que salió otra, nunca a media partida.
+//           Además, cada quien habla de lo suyo: la PC de teclas y clic, el celular de tocar, y la app nunca de navegador ni de instalar.

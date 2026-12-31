@@ -48,6 +48,7 @@ const id = (p, x) => p.locator('[data-capa]').last().locator(`[data-id="${x}"]`)
 const atras = async (p, enGuarida = false) => { await p.waitForFunction(g => !!history.state?.dh !== g, enGuarida, { timeout: 12000 }); await p.goBack(); };
 const instalar = p => p.locator('.mv-app');
 const ventana = p => p.locator('.mn-ventana');
+const AJENAS = require('../src/menus/ajenas.json');
 /** Regresar al juego desde otra app o pestaña: ahí revisa si hay versión nueva. */
 const vuelve = async p => { await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(500); };
 /** El guardado para jugar sin internet ya terminó. */
@@ -166,6 +167,20 @@ const PRUEBAS = {
       await p.waitForFunction(() => { window.dispatchEvent(new Event('blur')); return document.querySelector('.mn-pausa'); }, null, { polling: 300, timeout: 15000 }); await p.waitForTimeout(500); await id(p, 'salir')[compu ? 'click' : 'tap'](); await p.waitForTimeout(150); await id(p, 'aceptar')[compu ? 'click' : 'tap'](); await aviso();
       await p.waitForTimeout(150); const carga = p.waitForEvent('load'); if (compu) await p.keyboard.press('Enter'); else await id(p, 'aceptar').tap(); await carga; await guarida(p); await vuelve(p); igual(await ventana(p).count(), 0, `${que}: aviso después de actualizar`); igual(p.errores.join(), '', `${que}: errores`); await p.context().close();
     }
+  },
+  'cada cosa en su lugar: la PC habla de la PC, el celular del celular y la app de la app': async (nav, s) => {
+    const mal = [], lee_ = async (p, lado, donde) => { const t = await p.evaluate(() => [document.body.innerText, ...[...document.querySelectorAll('[aria-label],[title],[placeholder]')].filter(x => x.checkVisibility()).flatMap(x => ['aria-label', 'title', 'placeholder'].map(k => x.getAttribute(k) ?? ''))].join(' | ')), x = t.match(RegExp(AJENAS[lado])); if (x) mal.push(`${lado}, ${donde}: «${t.slice(Math.max(0, x.index - 40), x.index + 40).replace(/\s+/g, ' ')}»`); };
+    await Promise.all(['pc', 'celular', 'app'].map(async lado => {
+      const compu = lado === 'pc', casa = s.url + (compu ? '/duck-heist/' : JUEGO), con = lado === 'app' ? `?${APP}` : '', toca = async (p, x) => { await p.waitForTimeout(200); await id(p, x)[compu ? 'click' : 'tap'](); }; // al cambiar de pantalla, el juego ignora un instante los toques dobles
+      const q = await celular(nav, { compu, invitado: false }); await q.goto(casa + con); await q.locator('.vg-acceso-invitado').waitFor(); await lee_(q, lado, 'entrada'); await q.context().close();
+      const p = await celular(nav, { compu }); await p.goto(casa + con); await guarida(p); await lee_(p, lado, 'guarida');
+      for (const x of ['pantalla', 'comodidad', 'cuenta']) { await toca(p, 'ajustes'); await toca(p, `pestana-${x}`); await p.waitForTimeout(200); await lee_(p, lado, `Ajustes, ${x}`); }
+      await toca(p, 'volver'); await guarida(p); await toca(p, 'como'); await p.waitForTimeout(300); await lee_(p, lado, 'Cómo jugar'); await toca(p, 'volver'); await guarida(p);
+      await toca(p, 'amigos'); await id(p, 'abrir').waitFor(); await lee_(p, lado, 'Con amigos'); await p.goto(casa + '?juntos'); await p.locator('.jt-codigo').waitFor(); await lee_(p, lado, 'entrar a una sala');
+      await p.goto(casa); await guarida(p); await toca(p, 'amigos'); await toca(p, 'abrir'); await p.waitForSelector('.jt-sala', { timeout: 20000 }); await p.waitForTimeout(400); await lee_(p, lado, 'la sala'); await p.goto(casa); await guarida(p);
+      await toca(p, 'atraco'); await toca(p, 'entrar'); await p.waitForFunction(() => !document.querySelector('[data-capa]'), null, { timeout: 10000 }); for (let n = 0; n < 6; n++) { await p.waitForTimeout(500); await lee_(p, lado, 'la partida'); if (compu) await p.keyboard.press('Enter'); else await p.touchscreen.tap(420, 120); } igual(p.errores.join(), '', `${lado}: errores`); await p.context().close();
+    }));
+    igual([...new Set(mal)].join('\n'), '', 'textos fuera de lugar');
   },
   'sin internet, como invitado': async (nav, s) => {
     const p = await celular(nav); await p.goto(s.url + JUEGO); await guarida(p); await guardado(p);
