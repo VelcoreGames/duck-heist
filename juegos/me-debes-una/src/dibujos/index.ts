@@ -1,0 +1,9 @@
+import type { Dibujo } from './trazo.ts';
+import { NORMALES } from './normales.ts';
+import { RAPIDAS } from './rapidas.ts';
+import { TURNOS } from './turnos.ts';
+
+export { DIBUJO_MODO } from './modos.ts';
+export { trazo, type Dibujo, type Trazo } from './trazo.ts';
+/** Cada carta tiene su propio dibujo. */
+export const DIBUJOS: Record<number, Dibujo> = { ...NORMALES, ...RAPIDAS, ...TURNOS };

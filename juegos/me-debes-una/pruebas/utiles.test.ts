@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, inicial, sigueDe, cerradasNuevas } from '../src/utiles.ts';
 import { comoVa, cronicaTurno, lista, loQueQueda, MODOS } from '../src/textos.ts';
 import { completar, resultado } from '../src/rondas.ts';
+import { DIBUJOS, DIBUJO_MODO, trazo, type Dibujo } from '../src/dibujos/index.ts';
 import type { Estado, Jugada, Jugador, Respuesta, Ronda, Tarjeta } from '../src/tipos.ts';
 
 const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, ...mas });
@@ -115,4 +116,29 @@ test('la mejor respuesta: ganadora, empate, nadie votó y el hueco', () => {
   assert.equal(f({ b: '1', c: '1', a: '2' }).titulo, 'Ganó la tuya'); assert.equal(f({ a: '2', c: '2' }).titulo, 'Ganó la de b'); assert.equal(f({ a: '2', b: '3' }).titulo, 'Empate: b y c'); assert.equal(f({}).titulo, 'Nadie votó esta vez');
   assert.deepEqual(completar('Traje ____ a la fiesta', 'un pato'), ['Traje ', 'un pato', ' a la fiesta']);
   assert.equal(lista(['Ana', 'Iris']), 'Ana e Iris'); assert.equal(lista(['Ana', 'Beto', 'Hilda']), 'Ana, Beto e Hilda'); assert.equal(lista([]), '');
+});
+
+test('cada carta tiene su propio dibujo, y todos están bien escritos', () => {
+  const vistos = new Map<string, number>();
+  const revisar = (d: Dibujo, num: number): number => {
+    let formas = 0;
+    for (const capa of d) {
+      if (typeof capa !== 'string') { assert.ok([capa.x, capa.y, capa.e, capa.g].every(Number.isFinite), `carta ${num}`); formas += revisar(capa.n, num); continue; }
+      const t = trazo(capa);
+      assert.match(t.d, /^[Mm][-+\d\s.,a-zA-Z]+$/, `carta ${num}: ${capa}`);
+      assert.doesNotMatch(t.d, /NaN|undefined|Infinity/, `carta ${num}: ${capa}`);
+      formas++;
+    }
+    return formas;
+  };
+  const cartas = JSON.parse(readFileSync(new URL('../src/cartas.json', import.meta.url), 'utf8')) as { num: number }[];
+  for (const { num } of cartas) {
+    assert.ok(DIBUJOS[num], `la carta ${num} no tiene dibujo`);
+    assert.ok(revisar(DIBUJOS[num], num) >= 2, `carta ${num}`);
+    const huella = JSON.stringify(DIBUJOS[num]);
+    assert.equal(vistos.get(huella), undefined, `las cartas ${vistos.get(huella)} y ${num} comparten dibujo`);
+    vistos.set(huella, num);
+  }
+  assert.equal(Object.keys(DIBUJOS).length, cartas.length);
+  Object.values(DIBUJO_MODO).forEach(d => revisar(d, 0));
 });
