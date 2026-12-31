@@ -82,25 +82,28 @@ const fadeIn = (ms = 260) => tween(ms, t => Fade.a = 1 - t);
 
 /* ---------- Entrada: teclado, ratón y controles táctiles ---------- */
 const Input = {
-  held: {}, rep: { a: null, t: 0 },
+  held: {}, rep: { a: null, t: 0 }, finger: false, padOn: false, padB: {},
   map: {
     ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-    KeyZ: 'a', Enter: 'a', NumpadEnter: 'a', Space: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b', ShiftLeft: 'run', ShiftRight: 'run', KeyM: 'mute'
+    KeyZ: 'a', Enter: 'a', NumpadEnter: 'a', Space: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b', ShiftLeft: 'run', ShiftRight: 'run', KeyM: 'mute', KeyF: 'full'
   },
+  clear() { this.held = {}; this.rep.a = null; },
   init() {
     addEventListener('keydown', e => {
-      const sc = top_();
+      if (Hoja.open) return; const sc = top_();
       if (sc?.char && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') && !e.ctrlKey && !e.metaKey) {
         if (sc.char(e.key)) { e.preventDefault(); return; }
       }
-      const a = this.map[e.code]; if (!a) return;
+      const a = this.map[e.code]; if (!a || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault(); AudioSys.unlock();
       if (e.repeat) return;
       if (a === 'mute') { AudioSys.toggle(); return; }
+      if (a === 'full') { Full.toggle(); return; }
       this.press(a, 'key');
     });
     addEventListener('keyup', e => { const a = this.map[e.code]; if (a) this.release(a); });
-    addEventListener('blur', () => { this.held = {}; this.rep.a = null; });
+    addEventListener('blur', () => this.clear());
+    addEventListener('pointerdown', e => { if (e.pointerType === 'touch') this.finger = true; }, true); for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => this.finger = false, true);
     const cv = View.cv, pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * View.W, (e.clientY - r.top) / r.height * View.H]; };
     const find = (x, y) => { for (let i = Zones.length - 1; i >= 0; i--) { const z = Zones[i]; if (x >= z.x && y >= z.y && x < z.x + z.w && y < z.y + z.h) return z; } };
     cv.addEventListener('pointerdown', e => {
@@ -134,14 +137,22 @@ const Input = {
     document.getElementById('controls').addEventListener('contextmenu', e => e.preventDefault());
   },
   press(a, src) {
-    this.held[a] = src; if (a === 'b' && src === 'touch') this.held.run = src;
+    this.held[a] = src; if (a === 'b' && (src === 'touch' || src === 'pad')) this.held.run = src;
     if (a in DIRS) this.rep = { a, t: 330 };
     if (Fade.a > .5) return;
     top_()?.key?.(a, src);
   },
   release(a) { delete this.held[a]; if (a === 'b') delete this.held.run; if (this.rep.a === a) this.rep.a = null; },
+  /* Control de consola con el acomodo estándar: palanca o cruceta, A acepta, B vuelve o corre, X, Y o Start abren el menú, gatillos corren */
+  padNow() { try { return [...(navigator.getGamepads?.() || [])].find(g => g?.connected && g.mapping === 'standard'); } catch (e) { return null; } },
+  pad() {
+    const g = this.padNow(), now = {}; if (!g && !this.padOn) return;
+    if (g && !document.hidden && !Hoja.open) { const on = i => g.buttons[i]?.pressed || g.buttons[i]?.value > .6, [x = 0, y = 0] = g.axes, far = Math.max(Math.abs(x), Math.abs(y)) > .5, h = Math.abs(x) > Math.abs(y); Object.assign(now, { a: on(0), b: on(1), menu: on(2) || on(3) || on(9), run: on(6) || on(7), up: on(12) || far && !h && y < 0, down: on(13) || far && !h && y > 0, left: on(14) || far && h && x < 0, right: on(15) || far && h && x > 0 }); }
+    if (!!g !== this.padOn) { this.padOn = !!g; Toast.add(g ? 'Control conectado' : 'Control desconectado'); }
+    for (const a of ['up', 'down', 'left', 'right', 'a', 'b', 'menu', 'run']) if (!!now[a] !== !!this.padB[a]) { this.padB[a] = !!now[a]; if (now[a]) { AudioSys.unlock(); this.press(a, 'pad'); } else this.release(a); }
+  },
   update(dt) {
-    if (this.rep.a && this.held[this.rep.a]) { this.rep.t -= dt; if (this.rep.t <= 0) { this.rep.t = 95; if (Fade.a < .5) top_()?.key?.(this.rep.a, 'repeat'); } }
+    this.pad(); if (this.rep.a && this.held[this.rep.a]) { this.rep.t -= dt; if (this.rep.t <= 0) { this.rep.t = 95; if (Fade.a < .5) top_()?.key?.(this.rep.a, 'repeat'); } }
   },
   dir() { for (const d of ['up', 'down', 'left', 'right']) if (this.held[d] && this.rep.a === d) return d; for (const d in DIRS) if (this.held[d]) return d; return null; }
 };

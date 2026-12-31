@@ -102,7 +102,7 @@ class List {
     if (k < 0) k = c > 1 ? this.cur : n - 1; if (k >= n) k = c > 1 ? (this.cur + c >= n && this.cur % c !== (n - 1) % c && Math.floor(this.cur / c) < Math.floor((n - 1) / c) ? n - 1 : this.cur) : 0;
     if (k !== this.cur) { this.cur = k; sfx('move'); this.onMove?.(k); }
   }
-  choose(k) { this.cur = k; const it = this.items[k]; if (it?.off) return sfx('deny'); sfx('ok'); this.onPick?.(it, k); }
+  choose(k) { this.cur = k; const it = this.items[k]; if (it?.off) { sfx('deny'); if (it.why) Toast.add(it.why); return; } sfx('ok'); this.onPick?.(it, k); }
   draw(x, y, w, h) {
     const rh = this.rh || rowH(), c = this.cols, vis = Math.max(1, Math.floor(h / rh)), rows = Math.ceil(this.items.length / c), cw = Math.floor(w / c); this.cur = clamp(this.cur, 0, Math.max(0, this.items.length - 1));
     const r = Math.floor(this.cur / c); if (r < this.scroll) this.scroll = r; if (r >= this.scroll + vis) this.scroll = r - vis + 1; this.scroll = clamp(this.scroll, 0, Math.max(0, rows - vis));

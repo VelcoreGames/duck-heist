@@ -20,14 +20,16 @@ function forgeSky(cx, W, H, gy) {
   }), 0, 0);
 }
 class TitleScene {
-  constructor() { this.save = readSave(); this.t = 0; this.wt = 0; this.pickW(); const it = [{ n: 'Nueva Partida', f: 'new' }, { n: 'Opciones', f: 'opt' }]; if (this.save) it.unshift({ n: 'Continuar', f: 'cont' }); this.list = new List({ items: it, cancel: false, onPick: i => this.pick(i.f), render: (i, x, y, w, h, sel) => button(x + 1, y + 1, w - 2, h - 4, i.n, sel, { c: i.f === 'cont' ? '#3c8c54' : i.f === 'new' ? '#c04c30' : '#6c6078' }) }); }
-  enter() { music('titulo'); fadeIn(700); }
+  constructor() { this.t = 0; this.wt = 0; this.pickW(); this.mk(); }
+  mk() { this.txt = Store.get(SAVE_KEY); this.save = readSave(this.txt); const it = [{ n: 'Nueva Partida', f: 'new' }, { n: 'Opciones', f: 'opt' }]; if (this.save) it.unshift({ n: 'Continuar', f: 'cont' }); this.list = new List({ items: it, cancel: false, onPick: i => this.pick(i.f), render: (i, x, y, w, h, sel) => button(x + 1, y + 1, w - 2, h - 4, i.n, sel, { c: i.f === 'cont' ? '#3c8c54' : i.f === 'new' ? '#c04c30' : '#6c6078' }) }); }
+  enter() { music('titulo'); fadeIn(700); Nueva.look(); Nube.sync(); }
+  chip(s, x, y, c, fn) { const w = textW(s) + 14; button(x, y, w, 15, s, false, { c }); zone(x - 4, y - 5, w + 8, 25, () => { if (!this.lock) { sfx('ok'); fn(); } }); return w; }
   pickW() { const e = pick(TYPE_IDS), b = Math.random() < .3 ? pick(Object.keys(BRANCH)) : null, t = [e]; if (b) { const [p, q] = BRANCH[b].t; t.push(e === p ? q : p); } this.w = { f: this.w ? FAM_IDS[(FAM_IDS.indexOf(this.w.f) + 5) % 12] : 'mandoble', t: this.w ? t : ['fuego'], st: 2, br: this.w ? b : null }; }
   async pick(f) {
-    if (this.lock) return; if (f === 'opt') return run(new OptionsScene()); if (f === 'new' && this.save && await choose('Ya hay una partida guardada. Al empezar otra se reemplazará cuando guardes. ¿Empezar de cero?', ['Volver', 'Empezar de cero']) !== 1) return; this.lock = true; sfx('evo'); await fadeOut(500); this.done(f);
+    if (this.lock) return; if (f === 'opt') { await run(new OptionsScene()); return this.mk(); } if (f === 'new' && this.save && await choose('Ya hay una partida guardada. Al empezar otra se reemplazará cuando guardes. ¿Empezar de cero?', ['Volver', 'Empezar de cero']) !== 1) return; this.lock = true; sfx('evo'); if (f === 'cont' && Nube.busy) await Promise.race([Nube.busy, wait(4000)]); if (f === 'cont' && Nube.clash && !this.asked) { this.lock = false; return; } await fadeOut(500); this.done(f);
   }
   key(a) { this.list.key(a); }
-  update(dt) { this.t += dt; Parts.update(dt); this.wt += dt; if (this.wt > 3400) { this.wt = 0; this.pickW(); this.fl = 1; Parts.burst(this.w.t[0], this.wx, this.wy, 26, 1.5); if (this.w.t[1]) Parts.burst(this.w.t[1], this.wx, this.wy, 16, 1.5); } if (this.fl > 0) this.fl -= dt / 260; if (Math.random() < .3) Parts.add({ x: Math.random() * View.W, y: View.H + 3, vx: 6 - Math.random() * 12, vy: -24 - Math.random() * 34, d: 3600, r: TYPES.fuego.r, s: 1 }); if (Math.random() < .22) Parts.aura(pick(this.w.t), this.wx, this.wy, 44); }
+  update(dt) { this.t += dt; if (!this.lock && top_() === this) { if (Nube.clash && !this.asked) { this.asked = true; Nube.settle().then(() => this.mk()); } else if (this.txt !== Store.get(SAVE_KEY)) this.mk(); } Parts.update(dt); this.wt += dt; if (this.wt > 3400) { this.wt = 0; this.pickW(); this.fl = 1; Parts.burst(this.w.t[0], this.wx, this.wy, 26, 1.5); if (this.w.t[1]) Parts.burst(this.w.t[1], this.wx, this.wy, 16, 1.5); } if (this.fl > 0) this.fl -= dt / 260; if (Math.random() < .3) Parts.add({ x: Math.random() * View.W, y: View.H + 3, vx: 6 - Math.random() * 12, vy: -24 - Math.random() * 34, d: 3600, r: TYPES.fuego.r, s: 1 }); if (Math.random() < .22) Parts.aura(pick(this.w.t), this.wx, this.wy, 44); }
   draw(cx) {
     const W = View.W, H = View.H, por = View.portrait, gy = Math.round(H * (por ? .69 : .84)); forgeSky(cx, W, H, gy); const k = W >= 300 && H > 200 || W >= 340 ? 5 : 4, L1 = bigText('FORJALMA', k, ['#ffffff', '#fff4c0', '#ffd860', '#f8a030', '#e06028', '#b83830']), lx = Math.round((W - L1.width) / 2), ly = por ? Math.round(H * .07) : 5;
     const X = this.wx = por ? W / 2 : Math.round(W * .3), Y = this.wy = por ? Math.round(H * .46) : Math.round(H * .62), sz = por ? 112 : 88, c = TYPES[this.w.t[0]].r[2], c2 = TYPES[this.w.t[1] || this.w.t[0]].r[1]; for (let i = 0; i < 9; i++) { const a = i * .698 + this.t / 2600; cx.fillStyle = i & 1 ? c : c2; for (const q of [70, 130, 460]) { cx.globalAlpha = .07; cx.beginPath(); cx.moveTo(X, Y); cx.lineTo(X + Math.cos(a) * q, Y + Math.sin(a) * q); cx.lineTo(X + Math.cos(a + .32) * q, Y + Math.sin(a + .32) * q); cx.fill(); } } cx.globalAlpha = 1;
@@ -35,6 +37,9 @@ class TitleScene {
     cx.drawImage(L1, lx, ly); const s = 'Crónicas del Acero Vivo', sw = textW(s) + 22, sy = ly + 13 * k - 1; box((W - sw) / 2, sy, sw, 13, '#481c30'); box((W - sw) / 2, sy, sw, 1, '#f0b050'); box((W - sw) / 2, sy + 12, sw, 1, '#f0b050'); textC(s, W / 2, sy + 1, '#ffe8b0', '#28101c');
     const n = this.list.items.length, rh = View.touch ? 27 : 23, bw = por ? Math.min(170, W - 40) : 126, bx = por ? (W - bw) / 2 : Math.round(W * .74 - bw / 2), by = por ? Math.min(H - n * rh - 12, gy + 14) : Math.round(H * .64 - n * rh / 2); this.list.rh = rh; this.list.draw(bx, by, bw, rh * n);
     if (this.save) { const t = `${this.save.name} · ${fmtTime(this.save.time)} · ${this.save.emb.filter(Boolean).length} emblemas`; textC(t, bx + bw / 2, Math.min(H - 12, by + n * rh + 1), '#ffe0b0', '#28101c'); }
+    /* Accesos chicos de la esquina; si hay versión nueva, ese aviso ocupa su lugar */
+    const cy = por ? 4 : H - 19, u = Nube.session(); if (Nueva.v) return void this.chip('Versión nueva: actualizar', 5, cy, '#3c8c54', () => Nueva.go()); let x = 5;
+    if (App.can) x += this.chip('Instalar', x, cy, '#4c6c94', () => App.install()) + 6; if (WEB) this.chip(u ? fit(u.username || 'Cuenta', por || W > 330 ? 80 : 48) : 'Cuenta', x, cy, '#5c4c80', async () => { await Nube.menu(); this.mk(); });
   }
 }
 const ritualAnvil = () => Tiles.get('ritual', 64, 34, c => { const R = new Raster(64, 34); R.grp(32, 33, 90, 1); R.strip(0, 6, 0, 17, 17, (u, d) => u > 4 ? '#7c5868' : d < -8 ? '#5c3c50' : '#442c40'); R.strip(6, 14, 0, u => 10 - (u - 6) * .3, u => 10 - (u - 6) * .3, (u, d) => d < -4 ? '#8c6878' : '#58384c'); R.strip(14, 24, 0, u => 15 + (u - 14) * .7, 17, (u, d) => u > 22 ? '#ffe0b0' : u > 20 ? '#c890a0' : d < -6 ? '#9c7488' : '#684458'); R.poly([[23.6, -20], [19, -30], [15, -16]], '#c890a0'); R.strip(9, 11, 0, 3, 3, '#ffb040'); R.outline('#1c0c18'); c.drawImage(R.canvas(), 0, 0); });
@@ -135,6 +140,6 @@ async function ending(W) { G.flags.fin = 1; await say(['El trono se apaga. Las h
 /* ---------- Bucle de partida ---------- */
 async function playWorld() { const w = new WorldScene(), p = run(w); w.load(G.map, G.x, G.y, G.dir); if (w.solid(w.p.x, w.p.y)) w.goAnvil('aldea'); worldMusic(); fadeIn(400); if (!G.flags.hola) { G.flags.hola = 1; await wait(500); await w.event(async () => { await say(View.touch ? 'Usa la cruceta para caminar, A para hablar y aceptar, B para volver o correr y MENÚ para tu equipo. También puedes tocar el lugar al que quieras ir.' : 'Camina con las flechas o WASD, habla con Z o Enter, corre con Shift y abre el menú con X o Esc. También puedes hacer clic en el lugar al que quieras ir.'); }); } return p; }
 async function gameFlow(resume) {
-  if (resume) { G = resume; await playWorld(); }
-  for (; ;) { const r = await run(new TitleScene()); if (r === 'new') { if (!await newGame()) continue; } else { const s = readSave(); if (!s) continue; G = s; } await playWorld(); }
+  if (resume) { G = resume; Store.mine = Store.get(SAVE_KEY); await playWorld(); }
+  for (; ;) { const r = await run(new TitleScene()); if (r === 'new') { if (!await newGame()) continue; } else { const s = readSave(); if (!s) continue; G = s; Store.mine = Store.get(SAVE_KEY); } await playWorld(); }
 }

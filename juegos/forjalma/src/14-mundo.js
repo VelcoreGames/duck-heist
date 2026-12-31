@@ -17,7 +17,7 @@ const DECOR = { shelf: ['Manuales de temple, aceites y piedras de afilar.', 'Sel
 class WorldScene {
   constructor() { this.busy = false; this.path = null; this.goal = null; this.wipeT = 0; this.sinceBattle = 0; this.runes = []; this.emotes = []; this.turnT = 0; }
   enter() { worldScene = this; }
-  leave() { if (worldScene === this) worldScene = null; }
+  leave() { if (worldScene === this) { worldScene = null; Store.lock = false; } }
 
   /* ---------- carga de mapa ---------- */
   load(id, x, y, dir) {
@@ -145,7 +145,7 @@ class WorldScene {
   }
   async field(e) {
     if (e.k === 'monolith' && G.flags[e.id]) return say('El monolito resuena con una luz serena.'); const K = FIELD[e.k], w = G.arsenal.find(K.ok), hint = e.lava ? K.hint.replace('La corriente no deja cruzar.', 'Un río de lava corta el camino.').replace('detenerla', 'enfriarla') : K.hint; if (!w) return say(hint); if (await choose(K.ask(wName(w)), ['Sí', 'No']) !== 0) return;
-    const X = e.x * 16 + 8, Y = e.y * 16 + 4; this.fx = { w, x: X, y: Y, t: 0 }; await tween(420, t => this.fx.t = t); sfx(K.s); Parts.burst(e.k === 'freeze' ? w.t.find(t => t === 'hielo' || t === 'agua') : K.c, X, Y, 26, 1.8); this.quake = 260; await tween(200, t => this.fx.t = 1 + t); this.fx = null; G.flags[e.id] = 1;
+    const X = e.x * 16 + 8, Y = e.y * 16 + 4; this.fx = { w, x: X, y: Y, t: 0 }; await tween(420, t => this.fx.t = t); sfx(K.s); buzz(60, .7); Parts.burst(e.k === 'freeze' ? w.t.find(t => t === 'hielo' || t === 'agua') : K.c, X, Y, 26, 1.8); this.quake = 260; await tween(200, t => this.fx.t = 1 + t); this.fx = null; G.flags[e.id] = 1;
     if (e.k === 'monolith') { const s = { x: X, y: Y }; for (let i = 0; i < 3; i++) { Parts.burst('luz', s.x, s.y - 10, 16, 1.4); sfx('luz'); await wait(260); } await say(e.msg || 'El monolito despierta. A lo lejos, una puerta de piedra se abre.'); }
     else if (e.k === 'freeze') { for (const [a, b] of e.tiles) { this.frozen.add(a + ',' + b); Parts.burst('hielo', a * 16 + 8, b * 16 + 8, 8, 1); sfx('hielo'); await wait(130); } this.ents = this.ents.filter(q => q !== e); await say(e.lava ? 'La lava se volvió roca oscura. Ya se puede cruzar.' : 'El agua se volvió hielo firme. Ya se puede cruzar.'); }
     else { this.ents = this.ents.filter(q => q !== e); await wait(200); } saveGame(true);
@@ -171,7 +171,7 @@ class WorldScene {
   /* ---------- dibujo ---------- */
   at(o) { const t = o === this.p || o === this.fol ? this.p.t : o.tt ?? 1; return o.mv || o === this.fol ? [lerp(o.ox, o.x, Math.min(1, t)) * 16, lerp(o.oy, o.y, Math.min(1, t)) * 16] : [o.x * 16, o.y * 16]; }
   draw(cx, dt) {
-    const m = this.map, W = View.W, H = View.H, p = this.p, [px0, py0] = this.at(p), mw = m.w * 16, mh = m.h * 16; const cax = mw <= W ? (mw - W) / 2 : clamp(px0 + 8 - W / 2, 0, mw - W), cay = mh <= H ? (mh - H) / 2 : clamp(py0 + 4 - H / 2, 0, mh - H); let qx = 0; if (this.quake > 0) { this.quake -= dt; qx = Math.round(Math.sin(Clock.t / 18) * 2); } const cam = this.cam = { x: Math.round(cax) + qx, y: Math.round(cay) };
+    const m = this.map, W = View.W, H = View.H, p = this.p, [px0, py0] = this.at(p), mw = m.w * 16, mh = m.h * 16; const cax = mw <= W ? (mw - W) / 2 : clamp(px0 + 8 - W / 2, 0, mw - W), cay = mh <= H ? (mh - H) / 2 : clamp(py0 + 4 - H / 2, 0, mh - H); let qx = 0; if (this.quake > 0) { this.quake -= dt; if (!OPTS.calm) qx = Math.round(Math.sin(Clock.t / 18) * 2); } const cam = this.cam = { x: Math.round(cax) + qx, y: Math.round(cay) };
     box(0, 0, W, H, m.indoor ? '#100c18' : '#182818'); cx.save(); cx.translate(-cam.x, -cam.y); const sx = Math.max(0, cam.x), sy = Math.max(0, cam.y), sw = Math.min(mw - sx, W), sh = Math.min(mh - sy, H); if (sw > 0 && sh > 0) cx.drawImage(this.ground, sx, sy, sw, sh, sx, sy, sw, sh);
     const x0 = Math.max(0, Math.floor(cam.x / 16) - 1), x1 = Math.min(m.w - 1, Math.ceil((cam.x + W) / 16) + 1), y0 = Math.max(0, Math.floor(cam.y / 16) - 1), y1 = Math.min(m.h - 1, Math.ceil((cam.y + H) / 16) + 2), L_ = [], T = Clock.t, lf = Math.floor(T / 260) % 8, sway = Math.floor(T / 620);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -206,7 +206,7 @@ class WorldScene {
     if (this.show) { const s = this.show, X = W / 2, Y = H * .34, k = Math.min(1, (T - s.t) / 260); for (let i = 0; i < 10; i++) { const a = i * .628 + T / 1300; cx.fillStyle = `rgba(255,240,170,${.28 * k})`; cx.beginPath(); cx.moveTo(X, Y); cx.lineTo(X + Math.cos(a) * 76 * k, Y + Math.sin(a) * 76 * k); cx.lineTo(X + Math.cos(a + .3) * 76 * k, Y + Math.sin(a + .3) * 76 * k); cx.fill(); } const im = s.w ? weaponSprite(s.w, 64) : s.id ? itemIcon(s.id) : emblemIcon(s.i, true), z = s.w ? 64 : s.id ? 32 : 48; cx.drawImage(im, Math.round(X - z * k / 2), Math.round(Y - z * k / 2 + Math.sin(T / 300) * 2), Math.round(z * k), Math.round(z * k)); }
   }
   wipe(cx, W, H, t) {
-    if (t < .4) { const f = Math.abs(Math.sin(t / .4 * Math.PI * 2)); cx.globalAlpha = f * .85; box(0, 0, W, H, '#ffffff'); cx.globalAlpha = 1; return; } const k = (t - .4) / .6, n = 9, h = Math.ceil(H / n); for (let i = 0; i < n; i++) { const w = Math.min(W, Math.max(0, k * 1.35 - i * .035) * W); box(i & 1 ? W - w : 0, i * h, w, h, '#0c0c18'); if (w > 0 && w < W) box(i & 1 ? W - w - 3 : w, i * h, 3, h, '#ffd860'); }
+    if (OPTS.calm) { cx.globalAlpha = t; box(0, 0, W, H, '#0c0c18'); cx.globalAlpha = 1; return; } if (t < .4) { const f = Math.abs(Math.sin(t / .4 * Math.PI * 2)); cx.globalAlpha = f * .85; box(0, 0, W, H, '#ffffff'); cx.globalAlpha = 1; return; } const k = (t - .4) / .6, n = 9, h = Math.ceil(H / n); for (let i = 0; i < n; i++) { const w = Math.min(W, Math.max(0, k * 1.35 - i * .035) * W); box(i & 1 ? W - w : 0, i * h, w, h, '#0c0c18'); if (w > 0 && w < W) box(i & 1 ? W - w - 3 : w, i * h, 3, h, '#ffd860'); }
   }
 }
 const frozenTile = g => Tiles.get('fz' + g, 16, 16, c => { const p = g === 'w' ? ['#ffffff', '#c8ecfc', '#98d0f0', '#70acd8'] : ['#8c7c84', '#645860', '#4c4048', '#302830']; px(c, 0, 0, 16, 16, p[1]); px(c, 0, 0, 16, 1, p[0]); px(c, 0, 15, 16, 1, p[3]); for (let i = 0; i < 7; i++) { px(c, 2 + i, 10 - i, 2, 1, p[0]); px(c, 7 + i, 13 - i, 1, 1, p[2]); } if (g === 'l') { px(c, 3, 4, 4, 1, '#e86830'); px(c, 7, 5, 1, 3, '#e86830'); px(c, 11, 10, 3, 1, '#c84820'); } });

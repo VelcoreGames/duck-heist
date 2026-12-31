@@ -41,7 +41,7 @@ const addMap = m => MAPS[m.id] = m;
   m.G('w', 10, 24, 4, 2); m.O('T', 28, 14, 4, 1).O('T', 28, 15, 1, 6).O('T', 28, 20, 4, 1); m.E('thorn', 28, 17).E('chest', 30, 17, { loot: { kit: 3, nucleo_natura: 1 } });
   m.O('F', 12, 6, 2, 1).O('F', 19, 6, 2, 1).O('L', 13, 12).O('L', 20, 12).O('L', 13, 16).O('L', 20, 16);
   m.E('sign', 9, 11, { text: 'HERRERÍA DE BRASA\nReparación gratis, Forja y Baúl de Armas.' }).E('sign', 22, 11, { text: 'TIENDA DEL SELLO\nTodo lo que un Portador necesita.' }).E('sign', 19, 3, { text: 'Norte: Pradera del Filo.\n¡No entres en la hierba alta sin un arma!' });
-  m.E('npc', 12, 19, { look: L(1, 1, 3, 3), dir: 'down', wander: 1, talk: 'nina' }).E('npc', 21, 14, { look: L(2, 0, 4, 1), dir: 'left', wander: 1, talk: 'viejo' }).E('npc', 18, 5, { look: L(3, 4, 0, 5), dir: 'down', talk: 'guardia' }).E('barrel', 11, 9).E('barrel', 27, 9);
+  m.E('npc', 12, 19, { look: L(1, 1, 3, 3), dir: 'down', wander: 1, talk: 'nina' }).E('npc', 21, 14, { look: L(2, 0, 4, 1), dir: 'left', wander: 1, talk: 'viejo' }).E('npc', 18, 5, { look: L(3, 4, 0, 5), dir: 'down', talk: 'guardia' }).E('npc', 19, 18, { look: L(2, 3, 4, 7), dir: 'left', talk: 'retadora' }).E('barrel', 11, 9).E('barrel', 27, 9);
   m.scatter('f', 2, 2, 30, 24, .09).scatter('B', 3, 3, 28, 22, .015); addMap(m);
 })();
 const room = (id, name, w, h, back, o = {}) => { const m = new MapB(id, name, w, h, 'interior', 'W', { music: 'aldea', safe: 1, indoor: 1, ...o }); m.O('#', 0, 0, w, 2); const x = w >> 1; m.G('k', x, h - 1).E('warp', x, h - 1, { to: back[0], tx: back[1], ty: back[2], dir: 'down', mat: 1 }); return addMap(m); };

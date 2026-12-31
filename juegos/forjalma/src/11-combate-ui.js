@@ -121,7 +121,7 @@ class BattleScene {
       if (cmd === 0) {
         if (b.noPP(u)) return { type: 'move', mi: -1, tg: 0 };
         for (; ;) {
-          u.lastM = await this.pickList('moves', u.w.mv.map(m => ({ m: MOVES[m.id], pp: m.pp, off: m.pp <= 0 })), (it, x, y, w, h, sel) => { button(x + 1, y + 1, w - 3, h - 3, it.m.n, sel, { c: TYPES[it.m.t].c, off: it.off }); }, 2, true, Math.max(0, u.lastM || 0));
+          u.lastM = await this.pickList('moves', u.w.mv.map(m => ({ m: MOVES[m.id], pp: m.pp, off: m.pp <= 0, why: 'Sin usos. Repara o usa Aceite de Éter.' })), (it, x, y, w, h, sel) => { button(x + 1, y + 1, w - 3, h - 3, it.m.n, sel, { c: TYPES[it.m.t].c, off: it.off }); }, 2, true, Math.max(0, u.lastM || 0));
           if (u.lastM === -1) break; const mi = u.lastM, m = MOVES[u.w.mv[mi].id], f = m.fx;
           if (f.all || (!m.p && !f.st && !f.rst && !f.heal)) return { type: 'move', mi, tg: 0 };
           const side = f.heal ? 0 : 1, c = b.act[side].map((t, i) => b.ok(t) ? i : -1).filter(i => i >= 0); let t = c[0];
@@ -169,7 +169,7 @@ class BattleScene {
         case 'hp': { if (e.heal) { sfx('heal'); const c = this.center(e.u); for (let k = 0; k < 14; k++) Parts.add({ x: c.x + (Math.random() - .5) * c.size, y: c.y + c.size * .4, vy: -40 - Math.random() * 40, d: 600, c: k & 1 ? '#a0ffb0' : '#ffffff', k: 'star' }); if (e.heal > 1) this.pop(e.u, '+' + e.heal, '#90f890'); } else { D.fl = 200; sfx('weak'); this.pop(e.u, e.dm, '#ffffff'); } await this.hpTo(D, e.hp); break; }
         case 'boost': { sfx(e.up ? 'buff' : 'debuff'); const c = this.center(e.u); for (let k = 0; k < 16; k++) Parts.add({ x: c.x + (Math.random() - .5) * c.size * .9, y: c.y + (e.up ? 1 : -1) * c.size * .4, vy: (e.up ? -1 : 1) * (40 + Math.random() * 40), d: 480, s: 3, c: e.up ? '#ff9060' : '#6090ff' }); await this.w(240); break; }
         case 'sta': { if (e.sta) { sfx('sta'); const c = this.center(e.u), t = { quemadura: 'fuego', toxina: 'natura', paralisis: 'rayo', escarcha: 'hielo', fractura: 'tierra', maldicion: 'sombra' }[e.sta]; Parts.burst(t, c.x, c.y, 14, .7); } D.sta = e.pulse ? D.sta : e.sta; await this.w(e.pulse ? 160 : 240); break; }
-        case 'faint': { sfx('faint'); await this.tw(420, t => { D.oy = t * 26; D.vis = 1 - t; }); this.slots[e.s][e.sl] = null; break; }
+        case 'faint': { sfx('faint'); if (!e.s) buzz(140, .8); await this.tw(420, t => { D.oy = t * 26; D.vis = 1 - t; }); this.slots[e.s][e.sl] = null; break; }
         case 'out': { sfx('back'); await this.tw(220, t => D.sc = 1 - t); this.slots[e.s][e.sl] = null; break; }
         case 'in': { D.hp = e.u.w.hp; D.mx = maxHp(e.u.w); D.sta = e.u.w.sta; if (e.s) seeDex(e.u.w, 1); await this.deploy(e.u, e.s, e.sl); break; }
         case 'xp': { if (this.slots[0].includes(e.u)) { sfx('xp'); const a = e.ups ? 1 : e.to; await this.tw(360, t => D.xp = lerp(e.from, a, t)); if (e.ups) D.xp = 0; } else D.xp = e.to; D.xpTo = e.to; break; }
@@ -196,7 +196,7 @@ class BattleScene {
     if (m.p >= 100) { this.shake = 320; this.flash = { c: TYPES[m.t].r[1], t: 180 }; tween(180, t => { if (this.flash) this.flash.t = 180 * (1 - t); }).then(() => this.flash = null); }
   }
   async animHit(e, more) {
-    const D = this.d(e.u); sfx(e.eff > 1 ? 'super' : e.eff < 1 ? 'weak' : 'hit'); if (e.crit) { sfx('crit'); this.shake = 200; } if (e.eff > 1) this.shake = Math.max(this.shake, 180);
+    const D = this.d(e.u); if (!e.u.s) buzz(e.crit || e.eff > 1 ? 60 : 25, e.crit ? .9 : .4); sfx(e.eff > 1 ? 'super' : e.eff < 1 ? 'weak' : 'hit'); if (e.crit) { sfx('crit'); this.shake = 200; } if (e.eff > 1) this.shake = Math.max(this.shake, 180);
     D.fl = 280; this.pop(e.u, e.dm, e.crit ? '#ffe060' : e.eff > 1 ? '#ff9868' : e.eff < 1 ? '#c0c8d0' : '#ffffff'); if (e.crit || e.eff > 1) { const c = this.center(e.u); Parts.burst('forja', c.x, c.y, 10, 1.3); }
     this.tw(180, t => D.ox = Math.sin(t * 18) * 4 * (1 - t)).then(() => D.ox = 0); if (more) { this.hpTo(D, e.hp); await this.w(170); } else { await this.hpTo(D, e.hp); await this.w(90); }
   }
@@ -212,7 +212,7 @@ class BattleScene {
   drawUnit(cx, u, s, k) {
     const D = this.d(u), p = this.pos(s, k); if (D.vis <= 0 || D.sc <= 0) return; const bob = Math.sin(Clock.t / 420 + k * 1.7 + s) * 1.6, shut = D.blink % 4200 < 130; let im = weaponSprite(u.w, p.size, shut);
     const sl = this.slide * (s ? 1 : -1) * View.W * .6; shadow(cx, p.x + D.ox + sl, p.y - 3, p.size * .3 * D.sc, 4, .3 * D.vis);
-    const x = p.x - p.size / 2 + D.ox + sl, y = p.y - p.size - 4 + bob + D.oy; if (D.fl > 0 && Math.floor(D.fl / 45) & 1) im = silhouette(im, '#ffffff'); cx.save(); cx.globalAlpha = clamp(D.vis, 0, 1);
+    const x = p.x - p.size / 2 + D.ox + sl, y = p.y - p.size - 4 + bob + D.oy; if (D.fl > 0 && !OPTS.calm && Math.floor(D.fl / 45) & 1) im = silhouette(im, '#ffffff'); cx.save(); cx.globalAlpha = clamp(D.vis, 0, 1);
     if (D.sc < 1) { cx.translate(Math.round(x + p.size / 2), Math.round(y + p.size)); cx.scale((s ? -1 : 1) * D.sc, D.sc); cx.drawImage(silhouette(im, '#ffffff'), -p.size / 2, -p.size); } else drawFlip(cx, im, x, y, !!s); cx.restore();
   }
   panel(cx, u, x, y, w, h, s) {
@@ -238,7 +238,7 @@ class BattleScene {
     for (const p of this.pops) { const t = p.t / 900, y = p.y - Math.sin(Math.min(1, t * 2) * 1.57) * 16; if (t > .8 && Math.floor(p.t / 40) & 1) continue; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) textC(p.s, p.x + a, y + b, '#28202c'); textC(p.s, p.x, y, p.c); }
   }
   draw(cx) {
-    const W = View.W, SH = this.SH, b = this.b, n = b.n, PH = View.H - SH; cx.save(); if (this.shake > 0) cx.translate(Math.round(Math.sin(this.shake / 14) * 3), Math.round(Math.cos(this.shake / 11) * 2));
+    const W = View.W, SH = this.SH, b = this.b, n = b.n, PH = View.H - SH; cx.save(); if (this.shake > 0 && !OPTS.calm) cx.translate(Math.round(Math.sin(this.shake / 14) * 3), Math.round(Math.cos(this.shake / 11) * 2));
     cx.drawImage(battleBg(this.o.bg, W, SH), 0, 0);
     if (this.o.tr && !(this.foeT.off && this.foeT.x <= 0)) { const im = bigPerson(this.o.tr.look, 'front', 64), x = W * .74 - 32 + (1 - this.foeT.x) * W * .4 + this.slide * W * .6; shadow(cx, x + 32, SH * .5 - 1, 22, 5); cx.drawImage(im, Math.round(x), Math.round(SH * .5 - 64)); }
     const ord = n === 3 ? [1, 2, 0] : n === 2 ? [1, 0] : [0]; for (const k of ord) if (this.slots[1][k]) this.drawUnit(cx, this.slots[1][k], 1, k);
@@ -247,7 +247,7 @@ class BattleScene {
     Parts.draw(cx); this.drawFx(cx);
     const pw = n === 1 ? Math.min(128, W * .5) : Math.min(116, W * .45); let py = this.tight ? 2 : 4; for (let k = 0; k < n; k++) { const u = this.slots[1][k]; if (u) { const h = n === 1 ? 36 : 21; this.panel(cx, u, 4, py, pw, h, 1); if (this.tgt?.side === 1) { const kk = k; zone(4, py, pw, h, () => this.tapT(kk)); } } py += this.tight ? 22 : 23; }
     const ph = n === 1 ? 42 : 25; let qy = this.myTop; for (let k = 0; k < n; k++) { const u = this.slots[0][k]; if (u) { this.panel(cx, u, W - pw - 4, qy, pw, ph, 0); if (this.tgt?.side === 0) { const kk = k; zone(W - pw - 4, qy, pw, ph, () => this.tapT(kk)); } } qy += this.tight ? ph : ph + 1; }
-    if (this.flash) { cx.globalAlpha = this.flash.t / 260; box(0, 0, W, SH, this.flash.c); cx.globalAlpha = 1; } cx.restore();
+    if (this.flash && !OPTS.calm) { cx.globalAlpha = this.flash.t / 260; box(0, 0, W, SH, this.flash.c); cx.globalAlpha = 1; } cx.restore();
     if (this.tgt) for (const k of this.tgt.c) { const p = this.pos(this.tgt.side, k); zone(p.x - p.size / 2, p.y - p.size, p.size, p.size, () => this.tapT(k), () => this.tgt && (this.tgt.i = this.tgt.c.indexOf(k))); if (this.tgt.c[this.tgt.i] === k) textC('▼', p.x, p.y - p.size - 12 + Math.sin(Clock.t / 120) * 2, '#f04830', '#ffffff'); }
     this.drawBottom(0, SH, W, PH); if (this.lvl) this.drawLvl(W, SH);
   }

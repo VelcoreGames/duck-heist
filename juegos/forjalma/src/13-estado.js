@@ -4,16 +4,16 @@
 const SAVE_KEY = 'forjalma.save.v1', OPT_KEY = 'forjalma.opts.v1';
 const oldKey = k => k.replace('forjalma', 'animaforge');   // nombre anterior del juego: sus partidas se siguen leyendo
 const Store = {                                        // localStorage puede faltar o fallar (modo privado)
-  mem: {}, ok: true,
+  mem: {}, ok: true, mine: null, lock: false,           // mine: lo último que esta pestaña guardó o abrió
   get(k) { try { return localStorage.getItem(k) ?? localStorage.getItem(oldKey(k)) ?? this.mem[k] ?? null; } catch (e) { return this.mem[k] ?? null; } },
   set(k, v) { this.mem[k] = v; try { localStorage.setItem(k, v); this.ok = true; } catch (e) { this.ok = false; } return this.ok; }
 };
-const OPTS = { fast: false, run: false, on: true, m: .5, s: .7 };
+const OPTS = { fast: false, run: false, on: true, m: .5, s: .7, vib: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
 let G = null;
 const newState = () => ({
-  v: 1, name: 'Aren', look: { skin: 1, style: 0, hair: 0, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
+  v: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'Aren', look: { skin: 1, style: 0, hair: 0, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
   flags: {}, emb: [0, 0, 0], map: 'herreria', x: 6, y: 6, dir: 'up', steps: 0, repel: 0, time: 0, last: { map: 'herreria', x: 5, y: 5 },
-  vein: {}, dex: {}, count: { caught: 0, evo: 0, forged: 0, won: 0 }, opts: OPTS
+  vein: {}, dex: {}, count: { caught: 0, evo: 0, forged: 0, won: 0 }, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, opts: OPTS
 });
 G = newState();
 
@@ -26,12 +26,27 @@ function readSave(txt = Store.get(SAVE_KEY)) {         // devuelve una partida v
   if (!txt) return null;
   try {
     const d = JSON.parse(txt), b = newState(); if (!d || d.v !== 1 || !Array.isArray(d.arsenal)) return null;
-    const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, opts: OPTS };
+    const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, duelo: { ...b.duelo, ...d.duelo }, id: d.id || 'antes-' + d.name, opts: OPTS };
     s.arsenal = s.arsenal.filter(goodWeapon).slice(0, 5); s.box = (s.box || []).filter(goodWeapon); if (!s.arsenal.length) return null;
     for (const id in s.bag) if (!ITEMS[id] || !(s.bag[id] > 0)) delete s.bag[id]; if (!MAPS[s.map]) Object.assign(s, { map: 'herreria', x: 6, y: 6 }); return s;
   } catch (e) { return null; }
 }
-function saveGame(quiet) { if (!G.arsenal.length) return false; const w = worldScene; if (w?.map) { G.map = w.map.id; G.x = w.p.x; G.y = w.p.y; G.dir = w.p.dir; } const ok = Store.set(SAVE_KEY, packSave()); if (!quiet) Toast.add(ok ? 'Partida guardada' : 'Este navegador no deja guardar'); return ok; }
+/* Copias: hasta tres por partida, una cada diez minutos, y seis en total: así una partida reemplazada no se pierde */
+const Copias = {
+  KEY: 'forjalma.copias.v1', last: 0,
+  raw() { try { const l = JSON.parse(Store.get(this.KEY) || '[]'); return Array.isArray(l) ? l.filter(c => c && typeof c.t === 'string') : []; } catch (e) { return []; } },
+  read() { return this.raw().map(c => ({ ...c, s: readSave(c.t) })).filter(c => c.s); },
+  add(t, force) {
+    const s = readSave(t); if (!s) return; const l = this.raw(), at = s.at || Date.now(), same = l.filter(c => c.id === s.id); if (l.some(c => c.t === t) || !force && same[0] && at - same[0].at < 6e5) return;
+    const seen = {}, keep = [{ id: s.id, at, t }, ...l].sort((a, b) => b.at - a.at).filter(c => (seen[c.id] = (seen[c.id] || 0) + 1) <= 3).slice(0, 6); if (!Store.set(this.KEY, JSON.stringify(keep))) Store.set(this.KEY, JSON.stringify([{ id: s.id, at, t }]));
+  },
+  before() { const p = Store.get(SAVE_KEY); if (!p) return; const force = Store.mine && p !== Store.mine || !p.includes(`"id":"${G.id}"`); if (!force && Date.now() - this.last < 6e5) return; this.last = Date.now(); this.add(p, force); }
+};
+function putSave(txt) { const p = Store.get(SAVE_KEY); if (p && p !== txt) Copias.add(p, true); if (!Store.set(SAVE_KEY, txt)) return false; Store.mine = txt; Store.lock = !!worldScene; return true; }   // cambia la partida guardada por otra
+/* ¿Se puede guardar sola en este momento? Explorando o en el menú sí; a media pelea, plática o viaje no */
+const canAuto = () => { const w = worldScene; return !!w?.map && !Store.lock && (Scenes.some(s => s instanceof PauseScene) || top_() === w && !w.busy) && w.entAt(w.p.x, w.p.y)?.k !== 'warp'; };
+function hideSave() { if (canAuto() && (!Store.mine || Store.get(SAVE_KEY) === Store.mine)) saveGame(true); Nube.sync(true); }   // al cerrar o cambiar de app; no pisa lo que guardó otra pestaña
+function saveGame(quiet) { if (!G.arsenal.length || Store.lock) return false; Copias.before(); const w = worldScene; if (w?.map) { G.map = w.map.id; G.x = w.p.x; G.y = w.p.y; G.dir = w.p.dir; } const txt = packSave(), ok = Store.set(SAVE_KEY, txt); if (ok) { Store.mine = txt; Nube.later(); } if (!quiet) Toast.add(ok ? 'Partida guardada' : 'Este navegador no deja guardar'); return ok; }
 
 /* Códice: 1 = vista, 2 = obtenida */
 function seeDex(w, v) { const k = w.f + '_' + w.t[0]; if ((G.dex[k] || 0) < v) G.dex[k] = v; }
@@ -73,7 +88,7 @@ class PauseScene {
   async pick(i) {
     if (i === 0) await run(new ArsenalScene()); if (i === 1) await run(new BagScene()); if (i === 2) await run(new CodexScene()); if (i === 3) await run(new MapScene(this.w)); if (i === 4) await run(new CardScene());
     if (i === 5) { const ok = saveGame(true); sfx(ok ? 'item' : 'deny'); await say(ok ? `${G.name} guardó la aventura.` : 'Este navegador no permite guardar. La partida seguirá solo mientras la página esté abierta.'); }
-    if (i === 6) await run(new OptionsScene()); if (i === 7) { const c = await choose('¿Volver a la pantalla de título?', ['Guardar y salir', 'Salir sin guardar', 'Seguir jugando']); if (c === 0) saveGame(true); if (c === 0 || c === 1) { this.quit = true; this.done('quit'); } }
+    if (i === 6 && await run(new OptionsScene()) === 'quit') return this.done('quit'); if (i === 7) { const c = await choose('¿Volver a la pantalla de título?', ['Guardar y salir', 'Salir sin guardar', 'Seguir jugando']); if (c === 0) saveGame(true); if (c === 0 || c === 1) { this.quit = true; this.done('quit'); } }
   }
   key(a) { if (a === 'menu') { sfx('back'); return this.done(); } this.list.key(a); }
   tap() { sfx('back'); this.done(); }
@@ -81,6 +96,7 @@ class PauseScene {
     cx.globalAlpha = .45; box(0, 0, View.W, View.H, '#101830'); cx.globalAlpha = 1; const W = View.W, H = View.H, rh = Math.min(26, Math.floor((H - 18) / 8)), w = View.portrait ? 104 : 92, x = W - w - 5; win(x, 4, w, rh * 8 + 12, 'forja'); zone(x, 4, w, rh * 8 + 12, () => { }); this.list.rh = rh; this.list.draw(x + 6, 10, w - 12, rh * 8);
     const pw = Math.min(x - 10, 176); win(5, 4, pw, 84); zone(5, 4, pw, 84, () => { }); cx.drawImage(bigPerson(G.look, 'front', 48), 8, 10); text(fit(G.name, pw - 70), 58, 12); text(`${G.gold} oro`, 58, 25, '#a06818', SH_D); text(fmtTime(G.time), 58, 38, '#686860', SH_D); G.arsenal.forEach((a, i) => { cx.drawImage(weaponSprite(a, 24), 10 + i * Math.min(30, (pw - 14) / 5), 58); });
     const ow = x - 10; const l = wrap(objective(), ow - 18), oh = l.length * 12 + 26; if (92 + oh < H) { win(5, 92, ow, oh, 'noche'); text('Objetivo', 13, 97, GOLD, SH_L); l.forEach((s, i) => text(s, 13, 110 + i * 12, '#ffffff', SH_L)); }
+    if (Nueva.v) { button(5, H - 21, 116, 16, 'Actualizar el juego', false, { c: '#3c8c54' }); zone(3, H - 24, 120, 24, () => { saveGame(true); Nueva.go(); }); }
   }
 }
 
@@ -141,8 +157,27 @@ function emblemIcon(i, on) { return Tiles.get(`emb${i}${on}`, 24, 24, c => { con
 
 /* ---------- Opciones ---------- */
 class OptionsScene {
-  constructor() { this.list = new List({ items: [{ n: 'Música', k: 'm' }, { n: 'Efectos', k: 's' }, { n: 'Audio', k: 'on' }, { n: 'Combate rápido', k: 'fast' }, { n: 'Correr siempre', k: 'run' }], onPick: it => this.ch(it, 1, true), onBack: () => this.done(), render: (it, x, y, w, h, sel) => { if (sel) { box(x, y, w, h, '#e8dcae'); cursor(x + 3, y + (h - 11) / 2); } const ty = y + (h - 11) / 2; text(it.n, x + 12, ty); if (it.k === 'm' || it.k === 's') { const v = Math.round(AudioSys.vol[it.k] * 10); for (let i = 0; i < 10; i++) box(x + w - 86 + i * 8, y + h / 2 + 4 - i * .7 - 2, 6, 3 + i * .7, i < v ? '#e08030' : '#c4c0b0'); } else textR((it.k === 'on' ? AudioSys.on : OPTS[it.k]) ? 'Sí' : 'No', x + w - 8, ty, '#a05020', SH_D); } }); }
-  ch(it, d, wrap_) { if (it.k === 'm' || it.k === 's') { const v = { ...AudioSys.vol }; let n = Math.round(v[it.k] * 10) + d; if (n > 10) n = wrap_ ? 0 : 10; v[it.k] = clamp(n, 0, 10) / 10; AudioSys.setVol(v.m, v.s); } else if (it.k === 'on') AudioSys.setOn(!AudioSys.on); else OPTS[it.k] = !OPTS[it.k]; saveOpts(); sfx('move'); }
+  constructor() { this.mk(); }
+  mk() {
+    const L_ = [{ n: 'Música', k: 'm', d: 'Volumen de la música.' }, { n: 'Efectos', k: 's', d: 'Volumen de golpes, pasos y avisos.' }, { n: 'Audio', k: 'on', d: 'Apaga todo el sonido. Es lo mismo que la bocina o la tecla M.' }, { n: 'Combate rápido', k: 'fast', d: 'Los textos y ataques del combate duran casi la mitad.' }, { n: 'Correr siempre', k: 'run', d: 'Corres sin mantener nada. Si mantienes correr, caminas.' }, { n: 'Menos movimiento', k: 'calm', d: 'Quita los temblores de pantalla y los destellos.' }];
+    if (View.touch && navigator.vibrate || Input.padOn) L_.push({ n: 'Vibración', k: 'vib', d: 'Vibra cuando golpean a tus armas o rompes una roca.' });
+    if (Full.can) L_.push({ n: 'Pantalla completa', k: 'full', d: 'Quita las barras del navegador. En PC también con la tecla F.' });
+    L_.push({ n: 'Partida y copias', k: 'copia', d: 'Llévala a otro aparato en un archivo o vuelve a una copia.' }, { n: 'Cuenta de Velcore', k: 'cuenta', d: 'La misma de Duck Heist. Tu partida te sigue a cualquier aparato.' });
+    if (App.can) L_.push({ n: 'Instalar el juego', k: 'inst', d: 'Queda como una app, a pantalla completa y sin necesitar internet.' }); if (Nueva.v) L_.push({ n: 'Actualizar el juego', k: 'nueva', d: 'Ya hay una versión nueva. Se guarda la partida y se abre.' });
+    this.list = new List({ items: L_, cur: this.list?.cur || 0, onPick: it => this.ch(it, 1, true), onBack: () => this.done(), render: (it, x, y, w, h, sel) => {
+      if (sel) { box(x, y, w, h, '#e8dcae'); cursor(x + 3, y + (h - 11) / 2); } const ty = y + (h - 11) / 2; text(it.n, x + 12, ty);
+      if (it.k === 'm' || it.k === 's') { const v = Math.round(AudioSys.vol[it.k] * 10); for (let i = 0; i < 10; i++) box(x + w - 86 + i * 8, y + h / 2 + 4 - i * .7 - 2, 6, 3 + i * .7, i < v ? '#e08030' : '#c4c0b0'); return; }
+      const v = { on: AudioSys.on, full: Full.on }[it.k] ?? OPTS[it.k], s = Nube.session(); textR(it.k === 'cuenta' ? s ? fit(s.username || 'Abierta', 90) : 'Entrar' : typeof v === 'boolean' ? v ? 'Sí' : 'No' : '►', x + w - 8, ty, '#a05020', SH_D);
+    } });
+  }
+  async ch(it, d, wrap_) {
+    const k = it.k; if (k === 'm' || k === 's') { const v = { ...AudioSys.vol }; let n = Math.round(v[k] * 10) + d; if (n > 10) n = wrap_ ? 0 : 10; v[k] = clamp(n, 0, 10) / 10; AudioSys.setVol(v.m, v.s); } else if (k === 'on') AudioSys.setOn(!AudioSys.on); else if (k in OPTS) { OPTS[k] = !OPTS[k]; if (k === 'vib') buzz(60); }
+    else { if (!wrap_) return; if (k === 'full') return Full.toggle(); if (k === 'inst') return App.install(); if (k === 'nueva') { saveGame(true); return Nueva.go(); } if ((k === 'copia' ? await run(new CopiesScene()) : await Nube.menu()) === 'quit') return this.done('quit'); return this.mk(); }
+    saveOpts(); sfx('move');
+  }
   key(a) { if (a === 'left' || a === 'right') return this.ch(this.list.items[this.list.cur], a === 'left' ? -1 : 1); this.list.key(a); }
-  draw() { menuBg('Opciones', '#5c6880'); backBtn(this); const w = Math.min(View.W - 10, 300), x = (View.W - w) / 2, rh = 24; win(x, 24, w, rh * 5 + 14); this.list.rh = rh; this.list.draw(x + 7, 31, w - 14, rh * 5); const y = 24 + rh * 5 + 20; if (y + 40 < View.H) (View.touch ? ['Mantén B para correr.', 'Toca el suelo para caminar hasta ahí.'] : ['Flechas o WASD: moverse. Shift: correr.', 'Z, Enter o Espacio: aceptar. X o Esc: menú. M: silencio.']).forEach((s, i) => wrap(s, w).forEach((l, j) => textC(l, View.W / 2, y + i * 13 + j * 12, '#ffffff', SH_L))); }
+  draw() {
+    menuBg('Opciones', '#5c6880'); backBtn(this); const n = this.list.items.length, w = Math.min(View.W - 10, 320), x = (View.W - w) / 2, rh = 20, vis = Math.min(n, Math.floor((View.H - 24 - 60) / rh)), y = 24 + rh * vis + 19; win(x, 22, w, rh * vis + 14); this.list.rh = rh; this.list.draw(x + 7, 29, w - 14, rh * vis);
+    win(x, y, w, 42); wrap(this.list.items[this.list.cur]?.d || '', w - 20).slice(0, 2).forEach((l, i) => text(l, x + 10, y + 8 + i * 12)); if (y + 82 < View.H) (View.touch ? ['Mantén B para correr.', 'Toca el suelo para caminar hasta ahí.'] : ['Flechas o WASD: moverse. Shift: correr.', 'Z, Enter o Espacio: aceptar. X o Esc: menú.']).forEach((s, i) => wrap(s, w).forEach((l, j) => textC(l, View.W / 2, y + 50 + i * 13 + j * 12, '#ffffff', SH_L)));
+  }
 }

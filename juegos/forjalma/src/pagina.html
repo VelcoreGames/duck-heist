@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Forjalma: Crónicas del Acero Vivo · Velcore Games</title>
 <meta name="description" content="Aventura de rol en la que las armas están vivas: domas, forjas y evolucionas espadas, arcos y bastones. Se juega gratis en el navegador, en PC y celular.">
 <link rel="canonical" href="https://velcoregames.com/forjalma/">
@@ -39,7 +39,7 @@ body{color-scheme:dark;margin:0;overflow:hidden;background:#8f2433;color:#ffe9d2
 #mute:focus-visible{outline:3px solid #ffd860;outline-offset:2px}
 #mute svg{width:24px;height:24px}#mute .no{display:none}#mute.off{color:#d98a92}#mute.off .no{display:block}#mute.off .si{display:none}
 #controls{display:none}
-.touch{padding:0;gap:0;touch-action:none}
+.touch{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);gap:0;touch-action:none}
 .touch #marca,.touch #teclas{display:none}
 .touch #controls{display:contents}
 .touch #stage{border-radius:0 0 26px 26px;box-shadow:inset 0 3px 8px #0e0910,0 3px 0 #6a1624}
@@ -71,6 +71,14 @@ body{color-scheme:dark;margin:0;overflow:hidden;background:#8f2433;color:#ffe9d2
   .touch #dpad{grid-area:2/1;width:min(19vw,148px)}.touch #ab{grid-area:2/3;width:min(19vw,148px)}
 }
 @media (max-height:520px) and (orientation:landscape){body:not(.touch) #teclas{display:none}}
+#cuenta{width:min(92vw,380px);border:0;border-radius:16px;padding:22px;background:#2b1c28;color:#ffe9d2;box-shadow:0 0 0 3px #b0843c,0 18px 50px #0009;font-size:15px;user-select:text;-webkit-user-select:text;touch-action:auto}
+#cuenta::backdrop{background:#140c18cc}
+#cuenta h2{margin:0 0 6px;font-size:21px}#cuenta p{margin:0 0 14px;color:#e4c6b8}
+#cuenta label{display:block;margin-bottom:12px}#cuenta input{display:block;width:100%;height:46px;margin-top:4px;padding:0 12px;border:2px solid #6d4a5c;border-radius:10px;background:#170f18;color:#fff;font:inherit;font-size:16px}
+#cuenta input:focus-visible,#cuenta button:focus-visible,#cuenta a:focus-visible{outline:3px solid #ffd860;outline-offset:2px}
+#cuenta div{display:flex;gap:10px}#cuenta button{flex:1;height:46px;border:0;border-radius:10px;background:#5c4c80;color:#fff;font:inherit;font-weight:800;cursor:pointer}#cuenta [type=submit]{background:#2f7a45}#cuenta button:disabled{opacity:.6}
+#cuenta [role=status]{min-height:20px;margin:12px 0;color:#ffd860}#cuenta a{color:#ffd860}
+@media (max-height:480px){#cuenta{padding:12px 18px;width:min(92vw,520px)}#cuenta form{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;align-items:end}#cuenta h2,#cuenta p,#cuenta div{grid-column:1/-1}#cuenta p{margin-bottom:8px}#cuenta [role=status]{margin:6px 0}#cuenta form>span{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -82,7 +90,10 @@ body{color-scheme:dark;margin:0;overflow:hidden;background:#8f2433;color:#ffe9d2
 <div id="ab"><button type="button" data-b="b" aria-label="Botón B: volver o correr">B</button><button type="button" data-b="a" aria-label="Botón A: aceptar">A</button></div>
 <button type="button" id="menu" data-b="menu">MENÚ</button>
 </div>
-<p id="teclas"><b>Flechas</b> o <b>WASD</b> mover · <b>Z</b> <b>Enter</b> aceptar · <b>X</b> <b>Esc</b> menú y volver · <b>Shift</b> correr · <b>M</b> silencio</p>
+<p id="teclas"><b>Flechas</b> o <b>WASD</b> mover · <b>Z</b> <b>Enter</b> aceptar · <b>X</b> <b>Esc</b> menú y volver · <b>Shift</b> correr · <b>M</b> silencio · <b>F</b> pantalla completa</p>
+<dialog id="cuenta" aria-labelledby="cuenta-t"><form method="dialog"><h2 id="cuenta-t">Cuenta de Velcore Games</h2><p>La misma de Duck Heist. Tu partida se guarda en la nube y te sigue a cualquier aparato.</p>
+<label>Usuario<input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required></label><label>Contraseña<input name="clave" type="password" autocomplete="current-password" maxlength="128" required></label>
+<div><button type="button" data-x>Cancelar</button><button type="submit">Entrar</button></div><p role="status"></p><span>¿No tienes cuenta? <a href="/duck-heist/" target="_blank" rel="noopener">Créala en Duck Heist</a> y vuelve aquí.</span></form></dialog>
 <script>
 /*{{JUEGO}}*/
 </script>
