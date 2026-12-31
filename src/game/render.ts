@@ -28,6 +28,8 @@ import { pintaEmbestida, pintaJaula, pintaLiberado, pintaMareo, pintaSinCorrient
 import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
 import { nivelMuebles } from '../tren/tren';
+import { corrido, oscuridad } from '../tren/sucesos';
+import { pintaFlechas, pintaTunel } from '../tren/pinta/viaje';
 import { disco } from './sala/pincel';
 import { pintaSala } from './sala/escenario';
 import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto, type Puesto } from './sala/especiales';
@@ -101,7 +103,8 @@ const pisoActual=(engine:GameEngine)=>nivelMuebles(engine.map.floorIndex??0);
 function drawEscenario(ctx:CanvasRenderingContext2D,engine:GameEngine,room:ReturnType<typeof currentRoomOf>,content:RoomContent,piso:number,f:number){
   const ocultas=room.doors.filter(d=>{const v=DIR_VECTORS[d],otra=engine.map.rooms.get(`${room.gx+v.x},${room.gy+v.y}`);return otra?.type===RoomType.SECRET&&!otra.revealed;}).join('');
   const estado=reacciona(engine);
-  pintaSala(ctx,{layout:room.layout,piso,semilla:room.gx*31+room.gy*17+piso,tipo:room.type,cafe:!!content.cafe,ocultas,busca:engine.nivel>0?{aspecto:aspectoDe(engine),nivel:engine.nivel}:undefined},f,enPelea(room,content),estado.pelea);
+  pintaSala(ctx,{layout:room.layout,piso,semilla:room.gx*31+room.gy*17+piso,tipo:room.type,cafe:!!content.cafe,ocultas,busca:engine.nivel>0?{aspecto:aspectoDe(engine),nivel:engine.nivel}:undefined},f,enPelea(room,content),estado.pelea,oscuridad(content));
+  pintaFlechas(ctx,content.suceso,room.layout,f,engine.settings.reduceMotion);
   pintaMarcas(ctx,estado);pintaPapeles(ctx,estado,piso);
 }
 const claseDePuesto=(room:ReturnType<typeof currentRoomOf>,content:RoomContent):Puesto=>room.type===RoomType.GUN_VAN?'van':content.cafe?'cafe':'shop';
@@ -396,6 +399,10 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   }
 }
 
+/** Hacia dónde apunta el aviso de un guardia y qué tan lejos llega su línea. */
+const anguloAviso=(engine:GameEngine,e:Enemy)=>e.behavior==='shielded'||e.behavior==='real'?e.shieldAngle:e.blanco&&e.behavior==='grenadier'?Math.atan2(e.blanco.y-(e.y+e.size/2),e.blanco.x-(e.x+e.size/2)):e.behavior==='sniper'||e.behavior==='k9'?e.moveAngle:Math.atan2((e.visto?.y??engine.player.y+8)-(e.y+e.size/2),(e.visto?.x??engine.player.x+7)-(e.x+e.size/2));
+const largoAviso=(e:Enemy)=>e.behavior==='sniper'?440:e.behavior==='k9'?135:e.behavior==='shielded'||e.behavior==='real'?90:e.behavior==='shotgunner'?150:110;
+
 /** Pedazo de la sala que se ve, en medidas de la sala. Puede pasar de las paredes. */
 export interface Vista {x:number;y:number;w:number;h:number}
 
@@ -559,7 +566,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       const t = room.layout[y][x];
       if (t >= OBSTACLE_BASE) {
         const kind=t-OBSTACLE_BASE;
-        drawObstacle(ctx,x*TILE_SIZE,y*TILE_SIZE,kind,fa,obstacleIntegrity(content,kind,x,y),varianteEn(room.layout,x,y));
+        drawObstacle(ctx,x*TILE_SIZE+corrido(content,x,y),y*TILE_SIZE,kind,fa,obstacleIntegrity(content,kind,x,y),varianteEn(room.layout,x,y));
       }
     }
   }
@@ -961,6 +968,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
 
   for (const pt of engine.particles) drawParticle(ctx, pt.x, pt.y, pt.type, pt.life, pt.color);
   if(enFuga)pintaAlarma(ctx,fa);
+  pintaTunel(ctx,engine,content,vx-20,vy-20,vw+40,vh+40,q=>({ang:anguloAviso(engine,q),largo:q.isBoss||q.behavior==='camera'?0:largoAviso(q)*(q.behavior==='sniper'?1:q.telegraph)}));
 
   ctx.restore();
 
@@ -1187,7 +1195,7 @@ function drawForegroundProps(
   for(let ty=0;ty<ROOM_HEIGHT;ty++)for(let tx=0;tx<ROOM_WIDTH;tx++){
     const tile=room.layout[ty][tx];
     if(tile<OBSTACLE_BASE)continue;
-    const kind=tile-OBSTACLE_BASE,x=tx*TILE_SIZE,y=ty*TILE_SIZE;
+    const kind=tile-OBSTACLE_BASE,x=tx*TILE_SIZE+corrido(content,tx,ty),y=ty*TILE_SIZE;
     if(!obstacleOccludes(kind))continue;
     const hit=obstacleHitbox(kind,x,y),cover=obstacleCoverRect(kind,x,y);
     if(!actorInsideCover(engine,content,cover))continue;
@@ -1787,7 +1795,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
   if (e.telegraph > 0.05) {
     const t = e.telegraph;
     const cx = e.x + e.size / 2, cy = e.y + e.size / 2;
-    const ang=e.behavior==='shielded'||e.behavior==='real'?e.shieldAngle:e.blanco&&e.behavior==='grenadier'?Math.atan2(e.blanco.y-cy,e.blanco.x-cx):e.behavior==='sniper'||e.behavior==='k9'?e.moveAngle:Math.atan2(engine.player.y + 8 - cy, engine.player.x + 7 - cx);
+    const ang=anguloAviso(engine,e);
     ctx.save();
     // línea de puntería
     ctx.globalAlpha = 0.18 + t * 0.42;
@@ -1796,7 +1804,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(ang) * (e.size * 0.5), cy + Math.sin(ang) * (e.size * 0.5));
-    const reach=e.behavior==='sniper'?440:e.behavior==='k9'?135:e.behavior==='shielded'||e.behavior==='real'?90:e.behavior==='shotgunner'?150:110;
+    const reach=largoAviso(e);
     ctx.lineTo(cx+Math.cos(ang)*reach*(e.behavior==='sniper'?1:t),cy+Math.sin(ang)*reach*(e.behavior==='sniper'?1:t));
     ctx.stroke();
     ctx.setLineDash([]);

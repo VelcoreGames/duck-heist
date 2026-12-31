@@ -15,6 +15,7 @@ import { FOODS } from '../game/itemRules';
 import { specialRoomLocked } from '../game/keyAccess';
 import { drawHeart } from '../game/sprites';
 import { pintaTrozos } from '../atraco/pintaFuga';
+import { pintaSuceso } from '../tren/pinta/viaje';
 import type { GameEngine } from '../game/types';
 import { acomodo } from '../menus/Menus';
 import { Arte, Icono, Lienzo, Moneda, Pollito } from '../menus/dibujos';
@@ -163,6 +164,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
         {j.piezas.length > 0 && <small role="img" aria-label={`Le quedan ${j.piezas.filter(Boolean).length} piezas`}>{j.piezas.map((v, i) => <i key={i} data-entera={v || undefined} />)}</small>}</div>)}
       {f.reloj && <div className="pt-reloj" data-pieza="reloj" data-prisa={f.reloj.prisa || undefined}><b>{f.reloj.texto}</b>{f.reloj.corre && <><span className="pt-llena" data-vivo="tiempo"><i /></span><em data-vivo="segundos" /></>}</div>}
       {f.fuga && !(movil && f.cerca) && <div className="pt-letrero es-fuga" data-pieza="faltan">{f.fuga.faltan}</div>}
+      {f.suceso && <Suceso key={f.suceso.que} s={f.suceso} amplio={amplio} movil={movil} />}
       {f.letrero && <div className="pt-letrero" data-pieza="letrero">{f.letrero}</div>}
       {f.cambioAlerta && <div key={f.cambioAlerta.nivel + (f.cambioAlerta.sube ? 's' : 'b')} className="pt-cambio" data-pieza="alerta" data-baja={f.cambioAlerta.sube ? undefined : ''} role="status">
         <Arte de={f.cambioAlerta.nivel ? 'sirena' : 'sirena-apagada'} ancho={amplio ? 40 : 30} alto={amplio ? 32 : 24} /><div><b>{f.cambioAlerta.nombre}</b><span>{f.cambioAlerta.cambia}</span>{f.cambioAlerta.explica && <span>{f.cambioAlerta.explica}</span>}</div></div>}
@@ -197,6 +199,15 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
         : <><span><kbd>{[b.moveUp, b.moveLeft, b.moveDown, b.moveRight].map(tecla).join(' ')}</kbd> Moverte</span><span><kbd>Clic</kbd> Disparar</span><span><kbd>{tecla(b.dash)}</kbd> Esquivar</span><span><kbd>{tecla(b.interact)}</kbd> Usar</span><span><kbd>F</kbd> Pantalla completa</span></>}</div>}
     </div>
   </div></div>;
+}
+
+const SUCESO = { tunel: ['Túnel', 'Casi no se va a ver'], curva: ['Curva', 'Te carga hacia'], frenon: ['Frenón', 'Los muebles se resbalan'] } as const;
+/** Lo que está por pasar en el vagón: un dibujo, la palabra y qué te hace. En el celular también vibra, cortito. */
+function Suceso({ s, amplio, movil }: { s: NonNullable<Foto['suceso']>; amplio: boolean; movil: boolean }) {
+  useEffect(() => { if (movil) try { navigator.vibrate?.(35); } catch { /* opcional */ } }, [movil]);
+  const [palabra, dice] = SUCESO[s.que];
+  return <div className="pt-suceso" data-pieza="suceso" data-ya={s.ya || undefined} role="status"><Lienzo w={20} h={16} ancho={amplio ? 60 : 45} clave={s.que + s.lado} pinta={c => pintaSuceso(c, s.que, s.lado)} />
+    <div><b>{palabra}</b><span>{dice}{s.que === 'curva' ? s.lado > 0 ? ' abajo' : ' arriba' : ''}</span></div></div>;
 }
 
 /** Lo que tienes a la mano: qué es, qué hace, cuánto cuesta y con qué se toma. */

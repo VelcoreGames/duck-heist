@@ -19,6 +19,7 @@ import type { MapRoom } from '../game/mapgen';
 import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
 import { PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint } from '../game/worldProps';
 import { donde, esTren } from '../tren/tren';
+import { seAvisa } from '../tren/sucesos';
 import { cuenta, frase, nombre } from '../menus/nombres';
 
 export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan';
@@ -43,6 +44,8 @@ export interface Foto {
   /** Con el Pan Dorado en la espalda: cuántos trozos le quedan y qué falta para salir. */
   fuga: { trozos: number; faltan: string } | null;
   modo: { ronda: number } | { puntos: number; medalla: DailyMedal } | null;
+  /** En el tren: lo que está por pasar (o pasando) en el vagón. */
+  suceso: ReturnType<typeof seAvisa>;
   letrero: string | null; aviso: string | null; pista: string | null; ayuda: boolean; reinicia: boolean;
   cerca: Cerca | null; etiquetas: Etiqueta[]; vendedor: string | null;
   /** Con Tab: lo que llevas. `plano` cambia cuando el mapa chico se tiene que volver a dibujar. */
@@ -207,7 +210,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     reloj: jefes.length ? null : reloj(e, r, c),
     fuga: e.fuga && r.piso !== undefined ? { trozos: e.fuga.trozos, faltan: dichoPisos(r.piso) } : null,
     modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score) } : null,
-    letrero: especial && !(e.touchMode && cerca) ? especial : null,
+    suceso: seAvisa(c), letrero: especial && !seAvisa(c) && !(e.touchMode && cerca) ? especial : null,
     aviso: e.restartHold > 0 ? null : t && deQue === 'cambio' ? `${nombre(t.name)}.` : t && !calma && deQue === 'tomado' ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,
     pista: pista === 'map' && !mapa ? null : pista, ayuda: e.tutorialRun && e.map.floorIndex === 0 && !e.touchMode && e.run.time < 60 * 45, reinicia: e.restartHold > 0,
     cerca, etiquetas, vendedor: c.shopItems && (c.merchantUntil ?? 0) > e.frame && c.merchantLine && !(e.touchMode && cerca) ? c.merchantLine : null,
@@ -215,7 +218,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   };
 }
 /** Con esto cambia, la pantalla se vuelve a escribir en ese mismo cuadro y no espera su turno. */
-export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.tupper?.length ?? 0}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}|${sirenas(e.alert)}|${e.fuga?.trozos}|${e.letreroAlerta ? 1 : 0}`; };
+export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.tupper?.length ?? 0}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}|${sirenas(e.alert)}|${e.fuga?.trozos}|${e.letreroAlerta ? 1 : 0}|${JSON.stringify(seAvisa(e.contents.get(e.currentKey)))}`; };
 export const jugando = (e: GameEngine) => e.state === GameState.PLAYING && !e.swap && !e.activeSwap;
 /** Cuánto lleva el arma: recarga (de 0 a 1), calor o carga. */
 export function llenado(e: GameEngine): number {

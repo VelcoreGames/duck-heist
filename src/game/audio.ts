@@ -970,3 +970,16 @@ export function playPatrullas(){
     tone(930,.22,.02,{type:'triangle',delay:.43+i*.46,attack:.02,cutoff:1400});
   }
 }
+/** El tren: el silbato antes del túnel, las ruedas que chillan en la curva y el frenón con todo encima. */
+export function playViaje(que:'tunel'|'curva'|'frenon',aviso:boolean){
+  if(!allow(`viaje-${que}-${aviso}`,300))return;
+  priorityUntil=performance.now()+500;
+  if(que==='tunel'){
+    if(aviso)for(const [f,d] of [[587,0],[740,0],[587,.3],[740,.3]] as const)tone(f,d?.5:.2,.02,{type:'triangle',delay:d,attack:.03,cutoff:2200});
+    else{tone(140,.5,.045,{type:'sine',to:58,attack:.02,cutoff:420});filteredNoise(.5,.016,{type:'lowpass',freq:380,q:.8});}
+  }else if(que==='curva'){
+    if(aviso){tone(1480,.16,.016,{type:'triangle',attack:.02,cutoff:2600});tone(1480,.16,.016,{type:'triangle',delay:.24,attack:.02,cutoff:2600});}
+    else{tone(1720,.9,.012,{type:'sine',to:1540,attack:.12,cutoff:2600});filteredNoise(.8,.009,{type:'bandpass',freq:2300,q:3});}
+  }else if(aviso){for(let i=0;i<4;i++)filteredNoise(.05,.016,{delay:i*.13,type:'bandpass',freq:620+i%2*180,q:2});}
+  else{tone(2100,.5,.018,{type:'sawtooth',to:1300,attack:.01,cutoff:2800});filteredNoise(.4,.03,{type:'bandpass',freq:900,q:.9});tone(110,.3,.05,{type:'sine',to:48,delay:.3,attack:.004,cutoff:300});}
+}

@@ -79,6 +79,8 @@ export interface Enemy {
   behavior: EnemyBehavior; flying: boolean;
   fireRate: number; fireCooldown: number; projectileType: string;
   hurtTimer: number; moveAngle: number; moveTimer: number;
+  /** En el túnel, el último lugar donde te vio. */
+  visto?: {x:number;y:number};
   telegraph: number; chargeTimer: number; burst: number; burstDelay: number;
   slowTimer: number; burn: number;
   elite: boolean;
@@ -197,7 +199,17 @@ export interface Pedestal {
 export type EventKind = 'safe'|'bakery'|'vending'|'injured'|'interrogation'|'atm';
 export interface RoomEvent { kind:EventKind; x:number; y:number; used:boolean; selected:number; message:string; }
 
+/** Lo que pasa al viajar en un vagón del tren (src/tren/sucesos.ts). `falta`: cuadros para el siguiente aviso; `van`: cuántos lleva. */
+export interface Suceso {
+  falta:number; van:number; que?:'tunel'|'curva'|'frenon'; avisa:number; dura:number; lado:1|-1;
+  /** Los muebles que resbalan: dónde van, cuántas baldosas les tocan, cuántas llevan y cuánto se asoman de la suya. */
+  sueltos?:{x:number;y:number;meta:number;va:number;px:number;parado?:boolean}[];
+  /** Baldosas a las que se podía llegar antes del frenón, y a quién ya le pegó un mueble. */
+  cabe?:number; dados?:number[];
+}
+
 export interface RoomContent {
+  suceso?: Suceso;
   enemies: Enemy[];
   pickups: Pickup[];
   items: ItemPickup[];

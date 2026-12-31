@@ -280,6 +280,8 @@ const ESCENAS: Escena[] = [
   { nombre: 'jefe en diario con 20 corazones', pelea: true, pon: e => { diario(e); getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO)]; e.player.maxHp = e.player.hp = 20; e.alert = 50; } },
   { nombre: 'evento', pon: e => { limpia(e); getContentOf(e).event = { kind: 'interrogation', x: 220, y: 150, selected: 0, used: false, message: '' } as unknown as ReturnType<typeof getContentOf>['event']; junta(e, 240, 150); } },
   { nombre: 'sin fin', pelea: true, pon: e => { sinFin(e); getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },
+  { nombre: 'el aviso de la curva en el tren', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; getContentOf(e).suceso = { falta: 900, van: 1, que: 'curva', avisa: 60, dura: 180, lado: -1 }; } },
+  { nombre: 'el aviso del frenón con un minijefe', pelea: true, pon: e => { getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO, 180)]; getContentOf(e).suceso = { falta: 900, van: 1, que: 'frenon', avisa: 60, dura: 28, lado: 1, sueltos: [] }; } },
   { nombre: 'sin fin con dos jefes', pelea: true, pon: e => { sinFin(e); getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO, 180), jefeDe(e, 'toaster_9000', 360)]; } },
   { nombre: 'sin fin entre rondas, con algo que reciclar', pon: e => { sinFin(e); e.endless.roundActive = false; const c = getContentOf(e); c.items = [{ x: 250, y: 160, itemId: larga(ARMAS, WEAPONS), isWeapon: true, isActive: false }]; junta(e, 262, 160); e.player.crumbs = 9999; } },
   { nombre: 'diario', pelea: true, pon: e => { diario(e); getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },

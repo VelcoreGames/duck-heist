@@ -43,6 +43,7 @@ import { ALCANCE_SOBORNO, aceptaSoborno, alEntrar, bajaAlerta, mueveAlerta, paso
 import { mideCampo, siguiente, type Campo } from '../salas/rodeo';
 import { armaPelea, frenaBala, fuerza, NUEVOS, piensaGuardia, RONDA_NUEVOS, sumaUno } from '../atraco/guardias';
 import { pasoRadio } from '../atraco/radio';
+import { dondeTeVio, GOLPE, MAREO, pasoSucesos } from '../tren/sucesos';
 import { alaCalle, ALCANCE_PAN, DUREZA, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada } from '../atraco/fuga';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
@@ -56,7 +57,7 @@ import {
   playEquip, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
   playCoin,playHeal,playRarityPickup,playRoomClear,playCritical,playEnemyDeath,playBossWin,playReturn,playBounce,playFootstep,playDoorStyle,
-  playApagon, playDanger, playVaultIntroCue, playSirena, playTic, playPatrullas,
+  playApagon, playDanger, playVaultIntroCue, playSirena, playViaje, playTic, playPatrullas,
   setVolumes, setMusic, setMusicIntensity, initAudio,
 } from './audio';
 
@@ -2599,6 +2600,11 @@ export function updateEngine(engine: GameEngine) {
   player.x = clamp(player.x, 4, CANVAS_WIDTH - 18);
   player.y = clamp(player.y, 4, CANVAS_HEIGHT - 20);
   player.moving = Math.hypot(player.vx, player.vy) > 0.35;
+  if(!quietos&&!espejo)pasoSucesos(engine,room,content,{
+    libre:(x,y,w,h)=>!boxBlocked(room,x,y,w,h),golpea:()=>damagePlayer(engine,1,'contact',false,.5),rompe:(x,y)=>{damageObstacleTile(engine,room,content,x,y,1e6);},
+    marea:q=>{q.stunned=Math.max(q.stunned??0,MAREO);duerme(q);damageEnemy(engine,q,GOLPE,false,content);spawn(engine,q.x+q.size/2,q.y,'star',5,'#ffe27a');},
+    suena:(que,aviso)=>{playViaje(que,aviso);if(que==='frenon'&&!aviso)engine.shakeIntensity=Math.max(engine.shakeIntensity,7);},
+  });
   if(player.moving && build.wetSocks && engine.frame%18===0) content.puddles.push({x:player.x+7,y:player.y+8,life:180,kind:'water',radius:23});
   if(player.moving && player.dashTimer<=0 && engine.frame%12===0) playFootstep();
   if(engine.fuga && player.moving && engine.frame%8===0) spawn(engine,player.x+7-Math.cos(player.facingAngle)*12,player.y+12,'crumb',1,engine.frame%16?'#ffd045':'#fff3b0');
@@ -4040,7 +4046,8 @@ const rutas = new WeakMap<Enemy, { m: { x: number; y: number } | null; hasta: nu
 let campoDe: { room: MapRoom; donde: number; muebles: number; campo: Campo } | null = null;
 function campoHacia(room: MapRoom, x: number, y: number): Campo {
   const donde = Math.floor(y / TILE_SIZE) * ROOM_WIDTH + Math.floor(x / TILE_SIZE); let muebles = 0;
-  for (const f of room.layout) for (const t of f) if (t >= OBSTACLE_BASE) muebles++;
+  // Cuenta también dónde están: en el tren resbalan sin que cambie cuántos son.
+  room.layout.forEach((f, y) => f.forEach((t, x) => { if (t >= OBSTACLE_BASE) muebles = Math.imul(muebles, 31) + y * ROOM_WIDTH + x + 1 | 0; }));
   if (!campoDe || campoDe.room !== room || campoDe.donde !== donde || campoDe.muebles !== muebles) campoDe = { room, donde, muebles, campo: mideCampo((a, b) => casillaOcupada(room, a, b), x, y) };
   return campoDe.campo;
 }
@@ -4097,7 +4104,7 @@ function enemyShoot(engine: GameEngine, e: Enemy, ang: number, speed: number, ty
 
 function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: RoomContent, speedMult: number) {
   const player = engine.player;
-  const px = engine.decoy?.x ?? player.x + 7, py = engine.decoy?.y ?? player.y + 8;
+  const visto = dondeTeVio(content, e, player.x + 7, player.y + 8), px = engine.decoy?.x ?? visto?.x ?? player.x + 7, py = engine.decoy?.y ?? visto?.y ?? player.y + 8;
   const ex = e.x + e.size / 2, ey = e.y + e.size / 2;
   const d = dist(px, py, ex, ey);
   const ang = Math.atan2(py - ey, px - ex);
@@ -5464,7 +5471,7 @@ export function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
   if(suerte)restoreGameRandom(suerte);
 }
 
-export function damagePlayer(engine: GameEngine, dmgMul: number, source:'contact'|'projectile'='contact',police=false) {
+export function damagePlayer(engine: GameEngine, dmgMul: number, source:'contact'|'projectile'='contact',police=false,parte=1) {
   const p = engine.player;
   if (p.iFrames > 0 || (source==='projectile' ? libraBalas(p) : libraToques(p))) return;
   const b=getBuild(p);
@@ -5484,7 +5491,7 @@ export function damagePlayer(engine: GameEngine, dmgMul: number, source:'contact
   }
 
   const heavy = dmgMul >= 1.5;
-  let loss = (heavy ? 2 : 1)*(source==='contact' && police?1-b.contactReduction:1);
+  let loss = (heavy ? 2 : 1)*(source==='contact' && police?1-b.contactReduction:1)*parte;
   if(!p.firstHitUsed) {loss*=1-b.firstHitReduction;p.firstHitUsed=true;}
   if(p.hp<=loss && !p.reviveUsed && random()<b.lethalSave) {
     p.reviveUsed=true;p.hp=.5;p.iFrames=120;engine.toast='¡HOY NO!';engine.toastTimer=90;getContent(engine).damaged=true;sacaDelTupper(engine);return;

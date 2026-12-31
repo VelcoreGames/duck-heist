@@ -30,6 +30,8 @@ export function mueble(piso: number, familia: number, variante: number): HTMLCan
 export const vida = (piso: number, familia: number, variante: number) => { const l = de(piso, familia); return l?.[variante % l.length].vive; };
 
 const repartos = new WeakMap<number[][], Map<number, number>>();
+/** Un mueble que resbala se lleva su variante a la baldosa nueva. */
+export function mueveVariante(layout: number[][], x: number, y: number, a: number) { const m = repartos.get(layout); if (!m) return; m.set(y * 64 + a, m.get(y * 64 + x) ?? 0); m.delete(y * 64 + x); }
 /** Variante que toca en esa baldosa. Se reparte una vez, al entrar: romper un mueble no cambia los demás. */
 export function varianteEn(layout: number[][], x: number, y: number) {
   let m = repartos.get(layout);
