@@ -155,7 +155,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     }) : null;
 
     const mandoPad = new GamepadInput(), dedos = new TouchInput(), poco = matchMedia('(prefers-reduced-motion: reduce)');
-    const PASO = 1000 / 60; let id = 0, antes = performance.now(), junta = 0, z = 0, dicho = '', vista = '', fase = partida.fase, brillo = -1, contraste = false;
+    const PASO = 1000 / 60; let id = 0, antes = performance.now(), junta = 0, z = 0, dicho = '', vista = '', /** Quien abrió y recargó ya viene jugando: se empieza sin fase para que el primer cuadro quite el menú. */ fase: PartidaJuntos['fase'] | '' = '', brillo = -1, contraste = false;
     /** Mueve el atraco lo que haya pasado desde la última vez. Regresa cuántos pasos dio. */
     const avanza = (ts: number) => {
       const d = Math.max(0, ts - antes), escondido = document.hidden; antes = ts; if (d > 250 && !escondido) junta = 0; else junta = Math.min(junta + d, PASO * (escondido ? 8 : 5)); partida.cuadro();
@@ -163,7 +163,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
       const libre = puede(); let pasos = 0;
       while (junta >= PASO && pasos < 8) {
         // El motor estrena sus teclas al cambiar de sala: aquí se le vuelven a dar las que siguen apretadas.
-        engine.keys = libre ? teclas : {}; engine.mouseDown = libre && clic; if (!libre) { engine.pad.moveX = engine.pad.moveY = engine.pad.aimX = engine.pad.aimY = 0; engine.pad.shoot = false; }
+        engine.keys = libre ? teclas : {}; engine.mouseDown = libre && clic; if (!libre) { engine.pad.moveX = engine.pad.moveY = engine.pad.aimX = engine.pad.aimY = 0; engine.pad.shoot = engine.pad.usa = false; }
         if (partida.corre) { partida.antes(); updateEngine(engine); sigue(engine); partida.paso(); } else engine.frame++; if (partida.fase !== 'juega') v.frame = engine.frame; junta -= PASO; pasos++;
       }
       return pasos;

@@ -4,11 +4,14 @@ import { GameState } from '../game/constants';
 import { Icono, Pollito } from '../menus/dibujos';
 import { acomodo, ventana } from '../menus/Menus';
 import { aPantalla, seVe, type Camara } from '../partida/camara';
+import { donde } from '../tren/tren';
 import type { Estado, PartidaJuntos, Persona } from './partida';
 import { COLORES } from './pinta';
 
 const junta = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
-const VA: Record<string, string> = { puerta: 'pasar a la otra sala', escalera: 'bajar al otro piso', pan: 'tomar el Pan Dorado', calle: 'salir a la calle' };
+const VA: Record<string, string> = { puerta: 'pasar a la otra sala', escalera: 'bajar al otro piso', pan: 'tomar el Pan Dorado', calle: 'salir a la calle' }, EN_TREN: Record<string, string> = { puerta: 'pasar al otro vagón', escalera: 'pasar al otro tramo', pan: 'tomar la Masa Madre', calle: 'soltar el vagón' };
+/** Lo que va a hacer quien se quiere ir. */
+const iraA = (s: Estado, q: NonNullable<Estado['sale']>) => q.techo ? 'subir al techo' : (donde(s.piso).tren ? EN_TREN : VA)[q.que];
 
 /** Tus amigos, debajo de tu vida. */
 export function Equipo({ s, amplio }: { s: Estado; amplio: boolean }) {
@@ -16,7 +19,7 @@ export function Equipo({ s, amplio }: { s: Estado; amplio: boolean }) {
   return <div className="jt-equipo" data-pieza="equipo">{l.map(g => <div key={g.lugar} data-caido={g.presente && g.aqui && g.vida <= 0 || undefined} data-fuera={!g.presente || !g.aqui || undefined} style={{ ['--color' as string]: g.color }}>
     <span className="jt-cara"><Pollito aspecto={g.aspecto} ancho={amplio ? 40 : 28} cara={g.vida <= 0 ? 'dizzy' : 'open'} /></span><b>{g.nombre}</b>
     {!g.presente ? <em>Sin señal</em> : !g.aqui ? <em>Entrando</em> : g.vida <= 0 ? <em>Cayó</em> : <span className="jt-vida" role="img" aria-label={`Vida: ${g.vida} de ${g.vidaMax}`}>{Array.from({ length: g.vidaMax }, (_, i) => <i key={i} data-llena={i < g.vida || undefined} />)}</span>}
-    {g.pan && <Icono id="el_pan_dorado" ancho={amplio ? 30 : 22} />}</div>)}</div>;
+    {g.pan && <Icono id={donde(s.piso).tren ? 'la_masa_madre' : 'el_pan_dorado'} ancho={amplio ? 30 : 22} />}</div>)}</div>;
 }
 
 /** Medida en píxeles de diseño, igual que la pantalla de juego. */
@@ -31,16 +34,16 @@ export function Encima({ s, estado, tapado, marcas, sal }: { s: Estado; estado: 
   const seCorto = s.callado === 'cerrada' ? [`${dueño} cerró la sala`, 'Las monedas que ganaste se quedan contigo.'] : s.callado === 'perdido' ? ['Se perdió la conexión', `Si ${dueño} regresa, siguen donde iban.`] : s.callado === 'escondido' ? [`${dueño} salió un momento`, 'El atraco sigue en cuanto regrese.'] : s.callado === 'esperando' ? [`Esperando a ${dueño}`, 'El atraco sigue en cuanto conteste.'] : null;
   const quien = (l: number): Persona | undefined => s.gente.find(g => g.lugar === l), sale = s.sale;
   const abajo = !enSala || seCorto ? '' : s.caido ? s.meAyudan ? 'Te están levantando.' : otros.some(g => g.aqui && g.vida > 0) ? 'Te tumbaron. Un amigo te levanta si se queda junto a ti.' : '' : s.ayudo ? 'No te muevas de aquí.'
-    : s.panTirado ? 'El Pan Dorado está en el piso. Alguien tiene que recogerlo.' : caidos.length ? `${junta(caidos.map(g => g.nombre))} ${caidos.length > 1 ? 'cayeron' : 'cayó'}. Quédate al lado para levantar.` : '';
+    : s.panTirado ? donde(s.piso).tren ? 'La Masa Madre está en el piso. Alguien tiene que recogerla.' : 'El Pan Dorado está en el piso. Alguien tiene que recogerlo.' : caidos.length ? `${junta(caidos.map(g => g.nombre))} ${caidos.length > 1 ? 'cayeron' : 'cayó'}. Quédate al lado para levantar.` : '';
   // Con un menú abierto la partida sigue: lo urgente se dice encima, en una línea.
-  const urge = !tapado ? null : seCorto ? { b: '', t: `${seCorto[0]}. ${seCorto[1]}` } : enSala && sale && sale.quien !== s.lugar ? { b: String(sale.falta), t: `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${VA[sale.que]}.` } : s.escogen?.yo ? { b: String(s.escogen.segundos), t: 'Ya te están esperando. Lo que no escojas se cambia por migajas.' } : null;
+  const urge = !tapado ? null : seCorto ? { b: '', t: `${seCorto[0]}. ${seCorto[1]}` } : enSala && sale && sale.quien !== s.lugar ? { b: String(sale.falta), t: `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${iraA(s, sale)}.` } : s.escogen?.yo ? { b: String(s.escogen.segundos), t: 'Ya te están esperando. Lo que no escojas se cambia por migajas.' } : null;
   if (tapado) return <Marco sobre>{urge && <p className="jt-urge" role="status">{urge.b && <b key={urge.b} aria-hidden={!!s.escogen || undefined}>{urge.b}</b>}<span>{urge.t}</span></p>}</Marco>;
   return <Marco>
     {enSala && otros.filter(g => g.aqui).map(g => <div key={g.lugar} ref={el => { const m = marcas.current!; if (el) m.set(g.lugar, el); else m.delete(g.lugar); }} className="jt-marca" data-caido={g.vida <= 0 || undefined} style={{ ['--color' as string]: COLORES[g.lugar] }}><b>{g.nombre}</b><i aria-hidden="true" /></div>)}
     {seCorto ? <div className="jt-grande es-corto" role="status"><b>{seCorto[0]}</b><span>{seCorto[1]}</span>{(s.callado === 'perdido' || s.callado === 'cerrada') && <button type="button" autoFocus onClick={sal}>Salir</button>}</div>
-      : enSala && s.esperan.length > 0 ? <div className="jt-grande" role="status"><b>Esperando a {junta(s.esperan)}</b><span>{s.modo === 'sinfin' ? 'La ronda' : 'La sala'} empieza cuando estén todos.</span></div>
+      : enSala && s.esperan.length > 0 ? <div className="jt-grande" role="status"><b>Esperando a {junta(s.esperan)}</b><span>{s.modo === 'sinfin' ? 'La ronda' : donde(s.piso).tren ? 'El vagón' : 'La sala'} empieza cuando estén todos.</span></div>
         : enSala && s.escogen && !s.escogen.yo ? <div className="jt-grande" role="status"><b>Esperando a {junta(s.escogen.faltan)}</b><span>{s.escogen.faltan.length > 1 ? 'Están escogiendo.' : 'Está escogiendo.'}<i aria-hidden="true"> {s.escogen.segundos > 0 ? `Le${s.escogen.faltan.length > 1 ? 's' : ''} ${s.escogen.segundos === 1 ? 'queda 1 segundo' : `quedan ${s.escogen.segundos} segundos`}.` : 'Ya mero empieza.'}</i></span></div>
-        : enSala && sale ? <div className="jt-grande es-sale" role="status"><b key={sale.falta}>{sale.falta}</b><span>{sale.quien === s.lugar ? `Vas a ${VA[sale.que]}. Alguien todavía tiene algo que tomar.` : `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${VA[sale.que]}. Toma lo que te falte.`}</span></div> : null}
+        : enSala && sale ? <div className="jt-grande es-sale" role="status"><b key={sale.falta}>{sale.falta}</b><span>{sale.quien === s.lugar ? `Vas a ${iraA(s, sale)}. Alguien todavía tiene algo que tomar.` : `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${iraA(s, sale)}. Toma lo que te falte.`}</span></div> : null}
     {abajo && <p className="jt-abajo" role="status">{abajo}</p>}
   </Marco>;
 }

@@ -214,6 +214,7 @@ export interface Suceso {
   /** Baldosas a las que se podía llegar antes del frenón, y a quién ya le pegó un mueble. */
   cabe?:number; dados?:number[];
 }
+export type Lumbre = NonNullable<RoomContent['lumbre']>[number];
 
 export interface RoomContent {
   suceso?: Suceso;
@@ -479,6 +480,8 @@ export interface Juntos {
   /** Para no entrar encimados: qué tan a un lado de la puerta sale este. */
   readonly lado:number;
   readonly llevaPan:boolean;
+  /** Se está contando algo que hizo otra persona: ya viene multiplicado y no se vuelve a avisar. */
+  readonly ajeno:boolean;
   /** Si al limpiar esta sala cayó una llave. Lo decide quien abrió. */
   readonly tocaLlave:boolean;
   /** A quién busca ese guardia. */
@@ -496,8 +499,8 @@ export interface Juntos {
   entro(k:string,from:Dir|null):void;
   /** El telón se queda cerrado hasta que llegue lo del otro lado. */
   espera():boolean;
-  /** Alguien quiere irse por ahí. Cuando toque, se van todos. */
-  pide(que:'puerta'|'escalera'|'pan'|'calle',d?:Dir,k?:string):void;
+  /** Alguien quiere irse por ahí. Cuando toque, se van todos. `techo`: por la escalera, para pasar por arriba. */
+  pide(que:'puerta'|'escalera'|'pan'|'calle',d?:Dir,k?:string,techo?:boolean):void;
   /** ¿Ya quedó limpia la sala? Solo se le pregunta a quien no manda. */
   despeja():boolean;
   limpio():void;
@@ -516,6 +519,8 @@ export interface Juntos {
   /** De quién es esa bala. */
   dueno(p:Projectile):GameEngine['player'];
   exploto(p:Projectile,lastima:boolean):void;
+  /** Una maleta soltó su premio: a cada quien le cae el suyo. */
+  regala(x:number,y:number,que:'monedas'|'corazon'):void;
   /** Salieron a la calle y ya se vio. */
   termina():void;
   /** Sin fin: empezó otra ronda aquí, en el aparato de quien abrió. */

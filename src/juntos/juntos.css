@@ -39,11 +39,12 @@
 .jt-dureza.es-fija{grid-template-columns:1fr;text-align:left}
 .jt-dureza b{font:400 30px/1 var(--letra);white-space:nowrap}
 .jt-dureza .mn-boton{padding:0 0 3px}
-.jt-modo{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.jt-modo{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:6px}
 .jt-modo button{min-height:var(--dedo);padding:0 6px 4px;font:400 27px/1 var(--letra);white-space:nowrap;color:var(--crema);background:var(--n2);clip-path:var(--muesca)}
 .jt-modo button:hover{background:var(--n3)}
 .jt-modo button[aria-pressed=true]{color:var(--noche);background:var(--oro)}
 .jt-van{font:400 38px/1 var(--letra);color:var(--oro)}
+.jt-aviso{margin:-4px 0;font-size:19px;line-height:1.1;color:var(--tenue)}
 .jt-dureza.es-fija b{font-size:26px}
 .jt-voltea{display:grid;scale:-1 1}
 .jt-arranca small{display:none}
@@ -125,7 +126,8 @@
 [data-acomodo=compacto] .jt-dureza.es-fija b{font-size:20px}
 [data-acomodo=compacto] .jt-modo{gap:4px}
 [data-acomodo=compacto] .jt-modo button{font-size:23px;padding:0 4px 3px}
-[data-acomodo=compacto] .jt-van{font-size:29px}
+[data-acomodo=compacto] .jt-van{font-size:27px}
+[data-acomodo=compacto] .jt-aviso{margin:-2px 0;font-size:16px;line-height:1}
 /* Quien abre tiene tres renglones de botones: el título se queda solo para los lectores de pantalla y así se ven los nombres de arriba. */
 [data-acomodo=compacto] .jt-arranca:has(.jt-modo) h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [data-acomodo=compacto] .jt-arranca .mn-boton.es-primario{min-height:var(--dedo)}

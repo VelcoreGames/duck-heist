@@ -9,19 +9,25 @@ import { frena } from '../atraco/armas';
 import { lugarPan, nuevaFuga } from '../atraco/fuga';
 import { rayos, RAYO } from '../atraco/guardias';
 import { aspectoDe, BANDA, escogido, libre, quienEs, type Quien } from '../banda/banda';
-import { initAudio, playBounce, playDoorUnlock, playExplosion, playPickup, playRarityPickup, playShoot } from '../game/audio';
+import { initAudio, playBounce, playDanger, playDoorUnlock, playEnganche, playExplosion, playJefe, playPickup, playRarityPickup, playShoot, playTecho, playViaje } from '../game/audio';
 import { CANVAS_WIDTH as W, DIR_VECTORS, GameState, OBSTACLE_BASE, TILE_DOOR, TILE_SIZE, type Dir } from '../game/constants';
 import { ITEMS, SKINS, WEAPONS } from '../game/data';
 import {
   agarrarPan, avisaPeligro, cambioDeFase, cancelSwap, caenTres, cierraRonda, createEngine, currentRoomOf, damageEnemy, damageObstacleTile, damagePlayer, descendStairs, discover, enterRoom, estadoDelAtraco, estadoDelSinFin, getContentOf, golpeaPieza, grantItem,
-  killEnemy, moveEnemy, ponEquipo, resumeEndlessGame, resumeHeistGame, rollItem, salirALaCalle, shopPrice, sigueRonda, startEndlessGame, startEndlessRound, startGame, sueltaPreso, truena,
+  killEnemy, moveEnemy, ponEquipo, resumeEndlessGame, resumeHeistGame, rollItem, salirALaCalle, shopPrice, sigueRonda, startEndlessGame, startEndlessRound, startGame, sueltaPremio, sueltaPreso, truena,
 } from '../game/engine';
 import { rewardRounds } from '../game/endless';
 import { specialRoomLocked } from '../game/keyAccess';
 import { key, type GameMap } from '../game/mapgen';
-import type { DifficultyMode, EndlessHazardKind, Enemy, GameEngine, Juntos, Projectile, RoomContent } from '../game/types';
+import type { DifficultyMode, EndlessHazardKind, Enemy, GameEngine, Juntos, Lumbre, Projectile, RoomContent } from '../game/types';
+import { cuidan, perfora, seOye } from '../tren/gente';
+import { otraFase, type Acto } from '../tren/jefes';
+import { alEnganche, esFurgon, jala, jalando, lugarMasa } from '../tren/salida';
+import { CADA, DURA, quedaron, type Que as Viaje } from '../tren/sucesos';
+import { alTecho, CADA_PUENTE, ponTecho, SOMBRA } from '../tren/techo';
+import { donde, equivale, esTren, lugarDe, sanaLugar, TREN, type Lugar } from '../tren/tren';
 import { CABEN, type Cable } from './cable';
-import { abreBoveda, aBalas, aMapa, cuerpo, deBalas, deCampos, deGuardia, deLugar, deMapa, dePollito, ficha, guardia, ponCampos, ponGuardia, ponLugar, ponPollito, r1, r2, type FotoGuardia, type FotoLugar, type FotoMapa, type FotoPollito, type Pollito, type Tanda } from './fotos';
+import { abreBoveda, aBalas, aMapa, aPlano, cuerpo, deBalas, deCampos, deGuardia, deLugar, deMapa, dePlano, dePollito, ficha, guardia, ponCampos, ponGuardia, ponLugar, ponPollito, r1, r2, techar, type FotoGuardia, type FotoLugar, type FotoMapa, type FotoPollito, type Plano, type Pollito, type Tanda } from './fotos';
 import { Ganancias, guardaSesion, leeSesion, ponRonda, type Sesion } from './guardado';
 import { arco, aro, COLORES, pintaAmigo, pintaPanTirado, type Amigo } from './pinta';
 import { Enlace, type Paquete, type Suceso } from './red';
@@ -40,11 +46,13 @@ const DE_VISTA = new Set(['b', 'q', 'rayo', 'boom', 'granada']);
 /** Lo que mueve la alerta por algo que hizo una persona; lo demás lo cuenta quien abrió. */
 const PROPIAS = new Set<Motivo>(['escandalo', 'pleito', 'caos', 'interroga', 'soborno']);
 
-interface Deseo { que: Que; d?: Dir; k?: string; f: number; x: number; y: number }
-type FotoDeseo = [number, string, string];
-/** Lo que manda quien entró: su sala, si ya está jugando, su pollito, si tiene algo pendiente, a dónde quiere ir y sus cuentas. En Sin fin, `r` es la última ronda que ya cerró. */
-interface FotoInvitado { n: number; j: 0 | 1; y: FotoPollito; w: 0 | 1; q?: FotoDeseo; s: number[]; r?: number }
-/** Lo que manda quien abrió. `e`: 1 nadie pelea todavía, 2 sala limpia, 4 cayó una llave. `m`: alerta, llaves, aviso de salida (cuadros, quién, qué). `r`, en Sin fin: presión, peligro que viene y en cuántos cuadros, décimas que quedan para escoger y a quién le falta (un bit por lugar). */
+interface Deseo { que: Que; d?: Dir; k?: string; f: number; x: number; y: number; techo?: boolean }
+/** Qué, por qué puerta, a qué sala y si es por la escalera del techo. */
+type FotoDeseo = [number, string, string, (0 | 1)?];
+type Tanto = NonNullable<RoomContent['suceso']>;
+/** Lo que manda quien entró: su sala, si ya está jugando, su pollito, si tiene algo pendiente, a dónde quiere ir y sus cuentas. En Sin fin, `r` es la última ronda que ya cerró; en el furgón del tren, `h` dice que está jalando el enganche. */
+interface FotoInvitado { h?: 1; n: number; j: 0 | 1; y: FotoPollito; w: 0 | 1; q?: FotoDeseo; s: number[]; r?: number }
+/** Lo que manda quien abrió. `e`: 1 nadie pelea todavía, 2 sala limpia, 4 cayó una llave. `m`: alerta, llaves, aviso de salida (cuadros, quién, qué, si por el techo). `f`, con el pan: reloj, pareja, trozos, quién lo lleva, si está tirado y dónde, y lo jalado del enganche. `r`, en Sin fin: presión, peligro que viene y en cuántos cuadros, décimas que quedan para escoger y a quién le falta (un bit por lugar). */
 interface FotoCasa { n: number; p: number; e: number; y: (FotoPollito | 0)[]; g: FotoGuardia[]; m: number[]; c?: unknown[]; f?: number[]; r?: number[]; s?: number[][] }
 interface FotoPiso { corrida: string; seed: string; dif: DifficultyMode; idx: number; modo: 'empieza' | 'sigue' | 'baja'; mapa: FotoMapa; total: number; sinFin?: boolean }
 
@@ -61,9 +69,9 @@ export interface Persona { lugar: number; nombre: string; usuario: string; quien
 export interface Estado {
   fase: Fase; mando: boolean; lugar: number; codigo: string; gente: Persona[]; dificultad: DifficultyMode; como: Como; unido: boolean;
   callado: 'no' | 'esperando' | 'perdido' | 'escondido' | 'cerrada'; corre: boolean; caido: boolean; meAyudan: number; ayudo: number; esperan: string[];
-  sale: { falta: number; quien: number; que: Que } | null; panTirado: boolean; panLejos: boolean; ms: number; via: 'directa' | 'servidor'; piso: number; tiempo: number; monedas: number; enCanal: boolean;
+  sale: { falta: number; quien: number; que: Que; techo: boolean } | null; panTirado: boolean; panLejos: boolean; ms: number; via: 'directa' | 'servidor'; piso: number; tiempo: number; monedas: number; enCanal: boolean;
   /** Sin fin: en qué ronda van, la mejor marca que tenían juntos, y a quién le falta escoger con los segundos que quedan (`yo`: me falta a mí). */
-  modo: Modo; ronda: number; marca: number; escogen: { faltan: string[]; segundos: number; yo: boolean } | null;
+  modo: Modo; /** A dónde van en el Atraco. */ sitio: Lugar; ronda: number; marca: number; escogen: { faltan: string[]; segundos: number; yo: boolean } | null;
 }
 
 /** Un motor con lo guardado de quien juega: sus mejoras, su compañero y su ropa. No escribe nada por su cuenta. */
@@ -73,7 +81,7 @@ export function motorJuntos(canvas: HTMLCanvasElement, ctx: CanvasRenderingConte
 const azar = () => Math.floor(Math.random() * 2 ** 32).toString(36).toUpperCase().padStart(7, '0');
 
 export class PartidaJuntos implements Juntos {
-  readonly espejo: boolean; lugar = 0; fase: Fase = 'sala'; dificultad: DifficultyMode = 'normal'; modo: Modo = 'atraco'; como: Como = 'caen'; cerrada = false; paraEscoger = PARA_ESCOGER;
+  readonly espejo: boolean; lugar = 0; fase: Fase = 'sala'; dificultad: DifficultyMode = 'normal'; modo: Modo = 'atraco'; sitio: Lugar = 'banco'; como: Como = 'caen'; cerrada = false; paraEscoger = PARA_ESCOGER;
   nombre: string; quien: Quien; private yoMismo: Pollito; private gana: Ganancias;
   gente: (Gente | null)[] = Array(CABEN).fill(null);
   private porId = new Map<string, Gente>(); private eran = new Map<string, number>();
@@ -87,10 +95,12 @@ export class PartidaJuntos implements Juntos {
   private onda = 0; private inter = 0; private llaves = 0; private trozos = 5; private usados = [false, false]; private cebo: unknown = null; private rayoVisto: unknown = null;
   // Mis golpes que quien abrió todavía no cuenta.
   private paso1 = new Map<number, { dmg: number; crit: boolean; piezas: Record<string, number> }>(); private antesDe = new Map<number, Enemy>(); private golpes: { ev: number; de: number; dmg: number; piezas: Record<string, number>; efecto: Partial<Enemy> | null }[] = [];
-  private efectoEn = new Map<number, number>(); private llavesMias: { ev: number; n: number }[] = []; private ajeno = false;
-  private quiero: Deseo | null = null; private sale: { que: Que; k: string; quien: number; en: number } | null = null; private yaEsperaron = new Set<string>();
+  private efectoEn = new Map<number, number>(); private llavesMias: { ev: number; n: number }[] = []; ajeno = false;
+  private quiero: Deseo | null = null; private sale: { que: Que; k: string; quien: number; en: number; techo: boolean } | null = null; private yaEsperaron = new Set<string>();
   private ayuda = 0; private aQuien = -1; private esperaAyuda = 0; private todosCaidos = 0; private caidas = 0; private levante = 0; private tumbe = 0; private tirado = false;
   private mandado = new Map<string, number>(); private guardado = 0; private haceRato = 0;
+  // Del tren: lo que ya se avisó de esta sala (qué viaje va, si viene un puente) y hasta cuál frenón ya quedaron los muebles.
+  private viajeDicho = -1; private resbalan = false; private puenteDicho = false; private quedo = -1;
   // Sin fin: cuándo cerró la ronda el primero, las décimas que quedan para escoger (-1, nadie tiene prisa) y a quién le falta.
   private cierre = 0; private quedan = -1; private faltan = 0; private marca = 0;
 
@@ -128,11 +138,11 @@ export class PartidaJuntos implements Juntos {
   private aspecto() { return this.quien === 'pollito' ? this.e.equippedSkin : this.quien; }
   cambia(nombre: string, quien: Quien) { if (this.fase === 'juega') return; this.nombre = nombre; if (libre(this.e, quien)) this.quien = quien; if (this.espejo) this.soy(); else this.avisaGente(); }
   ponDificultad(d: DifficultyMode) { if (this.espejo || this.fase === 'juega') return; this.dificultad = d; this.avisaGente(); }
-  ponModo(m: Modo) { if (this.espejo || this.fase === 'juega') return; this.modo = m; this.avisaGente(); }
+  ponModo(m: Modo, sitio: Lugar = 'banco') { if (this.espejo || this.fase === 'juega') return; this.modo = m; this.sitio = sitio; this.avisaGente(); }
   private avisaGente() {
     if (this.espejo) return;
     const l = [[0, this.nombre, this.quien, this.aspecto(), 1, this.usuario], ...this.gente.filter((g): g is Gente => !!g && g.sabe).map(g => [g.lugar, g.nombre, g.quien, g.aspecto, g.viene ? 1 : 0, g.usuario])];
-    for (const g of this.porId.values()) g.enlace?.pasa('gente', g.lugar, l, this.dificultad, FASES.indexOf(this.fase), this.como, this.modo);
+    for (const g of this.porId.values()) g.enlace?.pasa('gente', g.lugar, l, this.dificultad, FASES.indexOf(this.fase), this.como, this.modo, this.sitio);
   }
 
   // ---- decir algo a los demás
@@ -143,13 +153,13 @@ export class PartidaJuntos implements Juntos {
   // ---- empezar, seguir y acabar
   empieza() {
     if (this.espejo || this.fase === 'juega' || this.cuantos < 2) return; const e = this.e; initAudio();
-    this.gana.guarda(); this.gana = new Ganancias(e); this.corrida = azar(); this.n = 0; this.limpiaTodo(); e.difficulty = this.dificultad; e.seedInput = `JUNTOS-${this.corrida}`; ponEquipo(this.cuantos); this.fase = 'juega'; this.avisaGente();
+    this.gana.guarda(); this.gana = new Ganancias(e); this.corrida = azar(); this.n = 0; this.limpiaTodo(); e.difficulty = this.dificultad; e.seedInput = `JUNTOS-${this.corrida}`; ponEquipo(this.cuantos); this.fase = 'juega'; e.lugar = this.modo === 'atraco' ? this.sitio : 'banco'; this.avisaGente();
     if (this.modo === 'sinfin') { startEndlessGame(e, this.quien); startEndlessRound(e); } else startGame(e, this.quien, 0);
   }
   private limpiaTodo() { this.cobrados.clear(); this.golpes = []; this.llavesMias = []; this.panDe = 0; this.panEn = null; this.caidas = this.levante = this.tumbe = this.todosCaidos = 0; this.saliendo = false; this.trozos = 5; this.pendientes = []; this.quiero = null; this.sale = null; this.mapaDicho = null; this.yaEsperaron.clear(); this.e.fuga = null; this.cierre = 0; this.quedan = -1; this.faltan = 0; }
   /** Quien abrió recargó la página: sigue con lo que traía, y los demás lo encuentran solos. */
   private retoma(s: Sesion) {
-    if (!this.resucita(s)) return; this.modo = s.sinFin ? 'sinfin' : 'atraco';
+    if (!this.resucita(s)) return; this.modo = s.sinFin ? 'sinfin' : 'atraco'; this.sitio = lugarDe(this.e.map.floorIndex);
     this.corrida = s.corrida; this.n = s.n; this.dificultad = this.e.difficulty; this.fase = 'juega'; this.quien = quienEs(this.e.player); this.e.nivel = 0; this.gana = new Ganancias(this.e);
     for (const [id, lugar] of s.gente) this.eran.set(id, lugar); this.trasEntrar(); this.n++; this.mapaDicho = this.e.map; this.entraEn = performance.now(); this.panDe = 0;
   }
@@ -189,7 +199,7 @@ export class PartidaJuntos implements Juntos {
     const q = this.pisoNuevo; if (!this.espejo || !q) return null;
     const m = this.mapaDicho = aMapa(q.mapa); this.inicio = m.startKey; if (this.datos && m.rooms.has(this.datos.k)) m.startKey = this.datos.k; return m;
   }
-  preso(piso: number): Quien | null { const q = BANDA.find(c => c.piso === piso)?.id; if (!q) return null; return !libre(this.e, q) || this.gente.some(g => g?.sabe && !g.liberados.includes(q)) ? q : null; }
+  preso(piso: number): Quien | null { const q = BANDA.find(c => c.piso === equivale(piso))?.id; if (!q) return null; return !libre(this.e, q) || this.gente.some(g => g?.sabe && !g.liberados.includes(q)) ? q : null; }
   sala(k: string, c: RoomContent) {
     const d = this.datos, e = this.e; if (!this.espejo || !d || d.k !== k) return; this.datos = null; const q = this.pisoNuevo; this.pisoNuevo = null;
     if (q) { e.map.startKey = this.inicio; if (q.idx === -1 && !e.fuga) { e.fuga = { ...nuevaFuga(q.dif), total: q.total, pagado: true }; e.alert = 100; e.alertaExplicada = true; } }
@@ -230,20 +240,23 @@ export class PartidaJuntos implements Juntos {
     this.n = d.n; this.golpes = []; this.pendientes = this.pendientes.filter(s => s[1] >= this.corte); this.foto = null; this.nacio.clear(); this.trasEntrar(true); this.quedan = -1; this.guarda();
   }
   /** En cada sala se empieza de cero con lo que ya se vio y lo que se quería. */
-  private trasEntrar(mismaSala = false) { this.vistas = new WeakSet(); this.conocidos.clear(); this.tras.clear(); this.efectoEn.clear(); this.listos = false; this.quiero = null; this.sale = null; this.saliendo = false; this.llaveCayo = false; this.ayuda = 0; this.desdeCuando = performance.now(); for (const g of this.gente) if (g) { if (!mismaSala) g.aqui = false; g.rayo = null; } this.usados = this.usadosAhora(); for (const c of this.c.puddles) this.vistas.add(c); for (const g of this.c.enemies) this.conocidos.add(g.id); }
+  private trasEntrar(mismaSala = false) { this.vistas = new WeakSet(); this.conocidos.clear(); this.tras.clear(); this.efectoEn.clear(); this.listos = false; this.quiero = null; this.sale = null; this.saliendo = false; this.llaveCayo = false; this.ayuda = 0; this.desdeCuando = performance.now(); for (const g of this.gente) if (g) { if (!mismaSala) g.aqui = false; g.rayo = null; } this.usados = this.usadosAhora(); for (const c of this.c.puddles) this.vistas.add(c); for (const g of this.c.enemies) this.conocidos.add(g.id); this.yaDicho(); }
+  /** Lo que el tren ya tenía andando en esta sala viaja con ella: no se avisa otra vez. */
+  private yaDicho() { const c = this.c; for (const x of [...(c.lumbre ?? []), ...this.delActo(c.acto).map(q => q[1])]) this.vistas.add(x); this.viajeDicho = c.suceso?.que ? c.suceso.van : -1; this.resbalan = c.suceso?.que === 'frenon'; this.puenteDicho = !!c.viga?.avisa; this.quedo = -1; }
+  private delActo(a?: Acto): [string, object][] { return !a ? [] : [...(a.boleto ? [['boleto', a.boleto] as [string, object]] : []), ...(a.truenos ?? []).map((q): [string, object] => ['truenos', q]), ...(a.vapor ?? []).map((q): [string, object] => ['vapor', q]), ...(a.freno ? [['freno', a.freno] as [string, object]] : []), ...(a.silba ? [['silba', a.silba] as [string, object]] : [])]; }
   /** El telón se queda cerrado hasta que llegue lo que hay del otro lado. */
   espera() {
     const e = this.e; if (!this.espejo || this.datos && (!this.cambiaPiso() || this.pisoNuevo)) return false;
     return e.state === GameState.FLOOR_CLEAR ? !e.fuga?.fuera && e.floorClearTimer <= 56 : !!e.transition.targetKey && e.transition.timer >= Math.ceil(e.transition.total / 2) - 1;
   }
   private cambiaPiso() { return this.e.state === GameState.FLOOR_CLEAR; }
-  pide(que: Que, d?: Dir, k?: string) { const p = this.e.player; this.quiero = { que, d, k, f: this.e.frame, x: p.x, y: p.y }; }
+  pide(que: Que, d?: Dir, k?: string, techo?: boolean) { const p = this.e.player; this.quiero = { que, d, k, f: this.e.frame, x: p.x, y: p.y, techo }; }
   pega(g: Enemy, dmg: number, crit: boolean, pieza?: string) {
     if (this.ajeno || !this.espejo) return; let q = this.paso1.get(g.id); if (!q) this.paso1.set(g.id, q = { dmg: 0, crit: false, piezas: {} });
     if (pieza) q.piezas[pieza] = (q.piezas[pieza] ?? 0) + dmg; else q.dmg += dmg; q.crit ||= crit;
   }
   rompe(tx: number, ty: number) { if (!this.ajeno) this.avisa('o', this.n, tx, ty); }
-  despeja() { return !!this.foto && this.foto.n === this.n && !!(this.foto.e & 2) && !this.c.enemies.length; }
+  despeja() { return !!this.foto && this.foto.n === this.n && !!(this.foto.e & 2) && !cuidan(this.c); }
   limpio() { if (this.e.player.hp <= 0) this.arriba(); if (!this.espejo) this.llaveCayo = this.c.pickups.some(p => p.type === 'bank_key'); this.usados = this.usadosAhora(); }
   alerta(m: Motivo) { if (!this.espejo) return true; if (PROPIAS.has(m)) this.avisa('alerta', m); return false; }
   llave() { if (this.espejo) { this.avisa('llave', this.n); return false; } this.avisa('quitaLlave', this.n); return true; }
@@ -253,6 +266,7 @@ export class PartidaJuntos implements Juntos {
   guardias(m: 'caos' | 'pleito') { if (!this.espejo) return true; this.avisa('tres', this.n, m); return false; }
   cobra(g: Enemy) { if (this.cobrados.has(g.id)) return false; this.cobrados.add(g.id); if (!this.ajeno) this.tumbe++; return true; }
   exploto(p: Projectile, lastima: boolean) { if (p.sourceWeapon === 'bread_grenade' && p.friendly) return; this.avisa('boom', this.lugar, r1(p.x), r1(p.y), Math.round(p.explode), p.friendly ? 1 : 0, p.burning ? 1 : 0, lastima ? 1 : 0); }
+  regala(x: number, y: number, que: 'monedas' | 'corazon') { if (!this.espejo) this.avisa('premio', this.lugar, r1(x), r1(y), que); }
 
   // ---- lo que llega
   llega(id: string, p: Paquete) {
@@ -268,17 +282,18 @@ export class PartidaJuntos implements Juntos {
   private oye(s: Suceso) {
     const [que, t, a, b, c, d, x] = s as [string, number, never, never, never, never, never], e = this.e;
     if (que === 'gente') {
-      this.lugar = a; const l = b as [number, string, Quien, string, number, string?][], fase = FASES[d]; this.dificultad = c; this.modo = s[7] as Modo;
+      this.lugar = a; const l = b as [number, string, Quien, string, number, string?][], fase = FASES[d]; this.dificultad = c; this.modo = s[7] as Modo; this.sitio = sanaLugar(s[8]);
       for (let i = 0; i < CABEN; i++) { const q = l.find(z => z[0] === i); if (!q || i === this.lugar) { this.gente[i] = null; continue; } const g = this.gente[i] ?? (this.gente[i] = this.nadie(i, '')); g.sabe = true; g.nombre = q[1]; g.quien = q[2]; g.aspecto = this.ropa(q[3]); g.viene = !!q[4]; g.usuario = limpiaUsuario(q[5]); }
       if (fase === 'sala') this.fase = 'sala'; else if (fase === 'fin' && this.fase !== 'fin' && !this.corrida) { this.fase = 'fin'; this.como = x; }
     } else if (que === 'piso') {
       // Otra partida cuenta sus salas desde el principio: la cuenta de la anterior no sirve para saber qué es nuevo.
       this.pisoNuevo = a; if ((a as FotoPiso).corrida !== this.corrida) { this.n = 0; this.datos = null; }
-    } else if (que === 'va') { if ((a as number) > this.n) this.vamos(b, c, d, x); }
+    } else if (que === 'va') { if ((a as number) > this.n) this.vamos(b, c, d, x, !!s[7]); }
     else if (que === 'esta') { if ((a as FotoLugar).n >= this.n) { this.datos = a; this.corte = t; } }
     else if (que === 'fin') { if (a === 'calle' && e.fuga?.fuera && e.state === GameState.FLOOR_CLEAR) return; this.acaba(a); }
     else if (que === 'arriba') this.arriba();
     else if (que === 'o') this.obstaculo(a, b, c);
+    else if (que === 'quedan') { if ((a as number) === this.n) { this.quedo = b; quedaron(currentRoomOf(e), this.c, aPlano(c as Plano)); } }
     else if (que === 'abre') this.abre(a);
     else if (que === 'boveda') { if ((a as number) === this.n) this.descubre(b); }
     else if (que === 'libre') { if ((a as number) === this.n) this.libreAqui = true; }
@@ -328,6 +343,7 @@ export class PartidaJuntos implements Juntos {
         if (f.slowTimer) frena(q, f.slowPower ?? .5, f.slowTimer); if (f.desliza && !q.desliza) q.desliza = f.desliza;
         for (const k of ['burn', 'stunned', 'recover', 'stickyStacks', 'aguante', 'resbalaEspera'] as const) if (f[k]) q[k] = Math.max(q[k] ?? 0, f[k]!);
         if (f.windup === 0) q.windup = 0; if (f.chargeTimer === 0) q.chargeTimer = 0;
+        if (f.turno === 2 && perfora(q)) subeAlerta(e, 'boleto');
       }
       if (piezas) for (const [k, v] of Object.entries(piezas)) golpeaPieza(e, q, k, v, crit); if (dmg > 0) damageEnemy(e, q, dmg, crit, c);
     });
@@ -341,29 +357,32 @@ export class PartidaJuntos implements Juntos {
   }
   private vigente(): FotoDeseo | undefined {
     const q = this.quiero, e = this.e, p = e.player; if (!q || p.hp <= 0 || !this.enJuego) return;
-    if (q.que === 'puerta' || q.que === 'calle' ? e.frame - q.f > 15 : Math.hypot(p.x - q.x, p.y - q.y) > 44) { this.quiero = null; return; }
-    return [QUES.indexOf(q.que), q.d ?? '', q.k ?? ''];
+    if (q.que === 'puerta' && !q.techo || q.que === 'calle' ? e.frame - q.f > 15 : Math.hypot(p.x - q.x, p.y - q.y) > 44) { this.quiero = null; return; }
+    const f: FotoDeseo = [QUES.indexOf(q.que), q.d ?? '', q.k ?? '']; if (q.techo) f.push(1); return f;
   }
-  private sePuede([i, d, k]: FotoDeseo): boolean {
+  private sePuede([i, d, k, techo]: FotoDeseo): boolean {
     const e = this.e, r = currentRoomOf(e), c = this.c, que = QUES[i];
+    if (que === 'puerta' && techo) return alTecho(e, r) === k;
     if (que === 'puerta') { const t = e.map.rooms.get(k); return r.cleared && !!t && r.doors.includes(d as Dir) && k === key(r.gx + DIR_VECTORS[d as Dir].x, r.gy + DIR_VECTORS[d as Dir].y) && !specialRoomLocked(t); }
     return que === 'escalera' ? !!c.stairs?.unlocked : que === 'pan' ? !!c.pan && !e.fuga : r.cleared && !!e.fuga && r.piso === 0;
   }
   private decide() {
     if (!this.enJuego || !this.listos || this.saliendo) return; const e = this.e, piden: { lugar: number; q: FotoDeseo }[] = [], mio = this.vigente(); if (mio) piden.push({ lugar: 0, q: mio });
     const otros = this.gente.filter((g): g is Gente => !!g && g.aqui && this.presente(g)); for (const g of otros) { const q = g.enlace!.reciente?.q; if (q && g.p.hp > 0) piden.push({ lugar: g.lugar, q }); }
-    const pueden = piden.filter(z => this.sePuede(z.q)), va = pueden.find(z => z.lugar === this.sale?.quien && z.q[2] === this.sale.k && QUES[z.q[0]] === this.sale.que) ?? pueden[0]; if (!va) { this.sale = null; return; }
-    const que = QUES[va.q[0]], k = va.q[2], aqui = `${e.map.floorIndex}:${e.currentKey}`; if (e.fuga && this.panEn) { this.sale = null; return; }
+    const pueden = piden.filter(z => this.sePuede(z.q)), va = pueden.find(z => z.lugar === this.sale?.quien && z.q[2] === this.sale.k && !!z.q[3] === this.sale.techo && QUES[z.q[0]] === this.sale.que) ?? pueden[0]; if (!va) { this.sale = null; return; }
+    const que = QUES[va.q[0]], k = va.q[2], techo = !!va.q[3], aqui = `${e.map.floorIndex}:${e.currentKey}`; if (e.fuga && this.panEn) { this.sale = null; return; }
     const mismo = (l: number) => piden.some(z => z.lugar === l && z.q[0] === va.q[0] && z.q[2] === k), falta = !mismo(0) && this.pendiente() || otros.some(g => !mismo(g.lugar) && !!g.enlace!.reciente?.w);
     if (falta && !e.fuga && !this.yaEsperaron.has(aqui)) {
-      if (this.sale?.k !== k || this.sale.que !== que || this.sale.quien !== va.lugar) this.sale = { que, k, quien: va.lugar, en: AVISO };
+      if (this.sale?.k !== k || this.sale.que !== que || this.sale.quien !== va.lugar || this.sale.techo !== techo) this.sale = { que, k, quien: va.lugar, en: AVISO, techo };
       if (--this.sale.en > 0) return; this.yaEsperaron.add(aqui);
     }
-    this.sale = null; ponEquipo(this.cuantos); this.avisa('va', this.n + 1, que, va.q[1], k, va.lugar); this.vamos(que, va.q[1] as Dir, k, va.lugar);
+    this.sale = null; ponEquipo(this.cuantos); this.seVan(que, va.q[1] as Dir, k, va.lugar, techo);
   }
-  /** Se van todos: baja el telón aquí igual que en los demás aparatos. */
-  private vamos(que: Que, d: Dir, k: string, quien: number) {
+  private seVan(que: Que, d: Dir, k: string, quien: number, techo = false) { this.avisa('va', this.n + 1, que, d, k, quien, techo ? 1 : 0); this.vamos(que, d, k, quien, techo); }
+  /** Se van todos: baja el telón aquí igual que en los demás aparatos. Si fue por la escalera, todos llegan por arriba. */
+  private vamos(que: Que, d: Dir, k: string, quien: number, techo = false) {
     const e = this.e; cancelSwap(e); this.quiero = null; this.sale = null; this.saliendo = true; this.panDe = que === 'pan' ? quien : this.panDe; if (this.espejo && e.state !== GameState.PLAYING) e.state = GameState.PLAYING;
+    if (techo) { ponTecho(e.map, k, e.run.seed); playDoorUnlock(); }
     if (que === 'puerta') { if (!this.espejo || e.map.rooms.has(k)) e.transition = { active: true, timer: 0, total: 22, dir: d, targetKey: k }; }
     else if (que === 'escalera') descendStairs(e);
     else if (que === 'calle') salirALaCalle(e);
@@ -378,11 +397,12 @@ export class PartidaJuntos implements Juntos {
     if (!q && e.transition.active && e.transition.targetKey === d.k) return;
     if (q && !enFuga && e.state === GameState.FLOOR_CLEAR && q.idx === e.map.floorIndex + 1) return;
     cancelSwap(e); e.transition = { active: false, timer: 0, total: 22, dir: null, targetKey: null };
-    if (q && enFuga && !e.fuga) { e.state = GameState.PLAYING; this.c.pan ??= lugarPan(this.c); this.trozos = 5; agarrarPan(e); return; }
+    if (q && enFuga && !e.fuga) { e.state = GameState.PLAYING; this.c.pan ??= esTren(e.map.floorIndex) ? lugarMasa(this.c) : lugarPan(this.c); this.trozos = 5; agarrarPan(e); return; }
     const mismoPiso = !!q && (enFuga ? !!e.fuga : !e.fuga && q.idx === e.map.floorIndex);
     if (q && !mismoPiso) { e.map.floorIndex = q.idx - 1; e.state = GameState.FLOOR_CLEAR; e.floorClearTimer = 56; return; }
     if (q) { for (const [k, r] of aMapa(q.mapa).rooms) { const mia = e.map.rooms.get(k); if (mia) Object.assign(mia, r, { generated: mia.generated }); } this.pisoNuevo = null; }
     if (d.k === e.currentKey && d.de === null) { this.datos = null; ponLugar(d, currentRoomOf(e), this.c); this.n = d.n; this.golpes = []; this.conocidos = new Set(d.g.map(g => g.id!)); this.nacio.clear(); this.foto = null; this.usados = this.usadosAhora(); return; }
+    const r = e.map.rooms.get(d.k); if (r && d.techo) techar(r, d.techo);
     e.state = GameState.PLAYING; enterRoom(e, d.k, d.de); if (!d.de) this.juntoAAlguien();
   }
   private desdeCero(q: FotoPiso) {
@@ -390,10 +410,10 @@ export class PartidaJuntos implements Juntos {
     if (s && s.corrida === q.corrida && !!s.sinFin === !!q.sinFin && this.resucita(s)) { this.corrida = q.corrida; this.quien = quienEs(e.player); this.lugar = s.lugar; this.gana = new Ganancias(e); this.trasEntrar(); return; }
     this.gana.guarda(); this.gana = new Ganancias(e); this.corrida = q.corrida; e.difficulty = q.dif; e.seedInput = q.seed;
     if (q.sinFin) { startEndlessGame(e, this.quien); this.trasEntrar(); if (q.modo !== 'empieza') this.alDia(this.datos?.r?.r ?? 1); return; }
-    startGame(e, this.quien, 0); if (q.modo === 'empieza') return;
+    e.lugar = lugarDe(q.mapa.f); startGame(e, this.quien, 0); if (q.modo === 'empieza') return;
     // Llegó tarde: trae algo de lo que ya se habrían ganado los demás.
-    const piso = q.idx < 0 ? 5 : q.idx, armas = Object.keys(WEAPONS).filter(k => k !== e.player.weapons[0]?.id); for (let i = 0; i < piso; i++) { let id = rollItem(e); for (let n = 0; n < 12 && (!ITEMS[id] || e.player.items.includes(id)); n++) id = rollItem(e); if (ITEMS[id]) grantItem(e, id); }
-    if (piso) e.player.weapons[1] = { ...WEAPONS[armas[Math.floor(Math.random() * armas.length)]] }; e.player.crumbs += piso * 12; e.pickupCard = null; e.run.floorReached = piso + 1; e.state = GameState.PLAYING; e.player.iFrames = 120; this.juntoAAlguien();
+    const tren = esTren(q.mapa.f), piso = q.idx < 0 ? tren ? 3 : 5 : donde(q.idx).n - 1, armas = Object.keys(WEAPONS).filter(k => k !== e.player.weapons[0]?.id); for (let i = 0; i < piso; i++) { let id = rollItem(e); for (let n = 0; n < 12 && (!ITEMS[id] || e.player.items.includes(id)); n++) id = rollItem(e); if (ITEMS[id]) grantItem(e, id); }
+    if (piso) e.player.weapons[1] = { ...WEAPONS[armas[Math.floor(Math.random() * armas.length)]] }; e.player.crumbs += (tren ? equivale(TREN + piso) : piso) * 12; e.pickupCard = null; e.run.floorReached = piso + 1; e.state = GameState.PLAYING; e.player.iFrames = 120; this.juntoAAlguien();
   }
   /** Llegó tarde a Sin fin: trae algo por las cajas que ya escogieron los demás. */
   private alDia(ronda: number) {
@@ -435,16 +455,24 @@ export class PartidaJuntos implements Juntos {
     const e = this.e, c = this.c, lugar = d[0] as number, g = this.gente[lugar] ?? null; if (this.fase !== 'juega') return;
     // Quien abrió les cuenta a los demás lo que hizo este, a la hora en que él lo ve.
     if (de) this.salvo(de.id, que, ...d);
-    if (que === 'n') for (const f of d[0] as Partial<Enemy>[]) { if (this.conocidos.has(f.id!)) continue; this.conocidos.add(f.id!); this.nacio.set(f.id!, t); const q = guardia(f); c.enemies.push(q); discover(e, q.isBoss ? 'bosses' : 'enemies', q.type); }
-    else if (que === 'b') { for (const z of d[1] as Tanda[]) { for (const b of aBalas(z)) { this.vistas.add(b); this.dueños.set(b, lugar); e.projectiles.push(b); } const f = z[0] as Partial<Projectile>; if (f.friendly && f.sourceWeapon) playShoot(f.sourceWeapon); } }
+    if (que === 'n') for (const f of d[0] as Partial<Enemy>[]) { if (this.conocidos.has(f.id!)) continue; this.conocidos.add(f.id!); this.nacio.set(f.id!, t); const q = guardia(f); c.enemies.push(q); if (!q.cosa) discover(e, q.isBoss ? 'bosses' : 'enemies', q.type); }
+    else if (que === 'b') { for (const z of d[1] as Tanda[]) { for (const b of aBalas(z)) { this.vistas.add(b); this.dueños.set(b, lugar); e.projectiles.push(b); } const f = z[0] as Partial<Projectile>; if (f.friendly && f.sourceWeapon) playShoot(f.sourceWeapon); } if (de && (d[1] as Tanda[]).some(z => z[0].friendly)) this.oyen(de); }
     else if (que === 'q') { if (g) { g.p.quackWave = 24; e.projectiles = e.projectiles.filter(b => b.friendly || Math.hypot(b.x - g.p.x - 7, b.y - g.p.y - 8) > 84); } playBounce(); }
     else if (que === 'bomba') (c.airStrikes ??= []).push(...(d[1] as NonNullable<RoomContent['airStrikes']>).map(a => { this.vistas.add(a); return a; }));
     else if (que === 'charco') for (const p of d[1] as RoomContent['puddles']) { const q = { ...p, ajeno: true }; this.vistas.add(q); c.puddles.push(q); }
-    else if (que === 'rayo') { if (g) g.rayo = { puntos: d[1] as number[][], vida: 9 }; if (e.frame % 3 === 0) playShoot('laser_quack'); }
+    else if (que === 'rayo') { if (g) g.rayo = { puntos: d[1] as number[][], vida: 9 }; if (e.frame % 3 === 0) playShoot('laser_quack'); if (de) this.oyen(de); }
     else if (que === 'granada') { const q = { ...(d[1] as GameEngine['grenades'][number]), deOtro: true }; this.vistas.add(q); e.grenades.push(q); }
     else if (que === 'cebo') { if (!e.decoy || e.decoy.ajeno) { const [x, y, life] = d[1] as number[]; e.decoy = { x, y, life, explosive: false, ajeno: true }; this.cebo = e.decoy; } }
     else if (que === 'boom') { const [, x, y, radio, amiga, arde, duele] = d as number[]; truena(e, x, y, radio, !!amiga, !!arde, !!duele); if (!amiga) playExplosion(); }
+    // Del tren.
+    else if (que === 'viaje') { if ((d[0] as number) !== this.n) return; const [cual, lado, van, avisa, sueltos] = d[1] as [Viaje, 1 | -1, number, number, Tanto['sueltos']]; c.suceso = { falta: CADA, van, que: cual, lado, avisa, dura: DURA[cual], sueltos: van <= this.quedo ? [] : sueltos ?? undefined }; playViaje(cual, true); }
+    else if (que === 'puente') { if ((d[0] as number) === this.n) { c.viga = { falta: CADA_PUENTE, avisa: SOMBRA, pasa: 0 }; playTecho('campana'); } }
+    else if (que === 'lumbre') (c.lumbre ??= []).push(...(d[1] as Lumbre[]));
+    else if (que === 'acto') { const a = c.acto ??= {}; for (const [k, q] of d[1] as [string, never][]) { if (k === 'truenos' || k === 'vapor') (a[k] ??= [] as never[]).push(q); else (a as Record<string, unknown>)[k] = q; if (k === 'silba') playJefe('silbato'); else if (k !== 'vapor') playDanger(k === 'boleto' ? 'aim' : 'charge'); } }
+    else if (que === 'premio') sueltaPremio(e, d[1] as number, d[2] as number, d[3] as 'monedas' | 'corazon');
   }
+  /** Disparó un amigo: en el aparato que mueve a los guardias, los dormidos de junto lo oyen. */
+  private oyen(g: Gente) { for (const q of seOye(this.c, g.p.x + 7, g.p.y + 8)) { void q; playDanger('aim'); } }
 
   /** En los demás aparatos, los guardias y lo que es de todos quedan como los cuenta quien abrió. */
   private refleja(a: { t: number; a: number; f: FotoCasa }, b: FotoCasa, k: number) {
@@ -456,15 +484,17 @@ export class PartidaJuntos implements Juntos {
       // Tus golpes que todavía no cuenta quien abrió se restan aquí, para que la vida no brinque.
       const hp = (g[5] as number) - mios.reduce((s, q) => s + q.dmg, 0), q = c.enemies.find(z => z.id === id); if (!q) { if (hp > 0 && this.conocidos.has(id) && this.cobrados.has(id)) this.revive(id, g, hp); continue; }
       if (hp < q.hp - .05) q.hurtTimer = 8; q.hp = Math.max(.01, hp); const fase = q.bossPhase, partes = ponGuardia(q, g, sigue.get(id) ?? g, k); this.tras.set(id, g[6] as number);
-      if (q.isBoss && q.bossPhase > fase) cambioDeFase(e, q, q.bossPhase);
+      if (q.isBoss && q.bossPhase > fase) { cambioDeFase(e, q, q.bossPhase); otraFase(c, q); }
       if (partes && q.bossParts) q.bossParts.forEach((p, i) => { p.hp = Math.max(0, partes![i] - mios.reduce((s, m) => s + (m.piezas[p.id] ?? 0), 0)); if (partes![i] <= 0 && !p.destroyed) { p.destroyed = true; playExplosion(); } });
       for (const m of mios) if (m.efecto) for (const z of ['burn', 'stunned', 'recover', 'resbalaEspera', 'slowTimer', 'slowPower'] as const) if (m.efecto[z]) q[z] = Math.max(q[z] ?? 0, m.efecto[z]!);
     }
     for (const g of [...c.enemies]) if (!vivos.has(g.id) && (this.nacio.get(g.id) ?? -Infinity) <= a.t) { g.hp = 0; this.fichas.set(g.id, g); this.deOtro(() => killEnemy(e, g, c)); }
-    ponCampos(c, f.c ?? []); if (room.cleared && !(f.e & 2) && c.enemies.length) { room.cleared = false; c.clearAge = undefined; }
+    ponCampos(c, f.c ?? []); if (room.cleared && !(f.e & 2) && cuidan(c)) { room.cleared = false; c.clearAge = undefined; }
     const [alerta, llaves] = f.m; if (Math.abs(alerta - e.alert) > .05) fijaAlerta(e, alerta); e.player.bankKeys = Math.max(0, llaves + this.llavesMias.reduce((s, q) => s + q.n, 0)); this.llaves = e.player.bankKeys;
     const s = e.endless, y = f.r; if (y) { [, , , this.quedan, this.faltan] = y; if (s.roundActive) { const que = PELIGROS[y[1]] ?? null, nuevo = !!que && !s.hazardKind; s.pressure = y[0]; s.hazardKind = que; s.hazardWarning = y[2]; if (nuevo) avisaPeligro(e); } }
-    const u = e.fuga, z = f.f; if (u && z) { if (Math.abs(u.tiempo - z[0]) > 20) u.tiempo = z[0]; u.ola = z[1]; u.trozos = Math.min(u.trozos, z[2]); this.trozos = u.trozos; this.panDe = z[3]; this.panEn = z[4] ? { x: z[5], y: z[6] } : null; }
+    const u = e.fuga, z = f.f; if (u && z) { if (Math.abs(u.tiempo - z[0]) > 20) u.tiempo = z[0]; u.ola = z[1]; u.trozos = Math.min(u.trozos, z[2]); this.trozos = u.trozos; this.panDe = z[3]; this.panEn = z[4] ? { x: z[5], y: z[6] } : null; const j = z[7] ?? 0; if (j > u.jala && (!u.jala || Math.floor(j / 30) !== Math.floor(u.jala / 30))) playEnganche('jala'); u.jala = j; }
+    // El boleto lo quita quien mueve a La Inspectora: aquí, en cuanto acabó de pegar.
+    const o = c.acto?.boleto; if (o && o.falta <= 0 && o.pega <= 0) c.acto!.boleto = undefined;
   }
   private fichas = new Map<number, Enemy>(); private nacio = new Map<number, number>();
   /** Aquí ya había caído, pero allá sigue de pie: regresa. */
@@ -502,6 +532,8 @@ export class PartidaJuntos implements Juntos {
     const f = e.fuga; if (f && !f.fuera) {
       const quien = this.panDe === 0 ? { p, aqui: true } : this.gente[this.panDe]; if (!this.panEn && (!quien || quien.aqui && quien.p.hp <= 0)) this.sueltaPan(quien?.p ?? p);
       if (this.panEn) { const z = this.panEn, toma = [{ lugar: 0, p }, ...de].find(q => q.p.hp > 0 && Math.hypot(q.p.x + 7 - z.x, q.p.y + 8 - z.y) < 26); if (toma) { this.panDe = toma.lugar; this.panEn = null; playPickup(); } }
+      // El enganche: se suma quien esté jalando, siempre que el frasco no se haya quedado en el piso.
+      const r = currentRoomOf(e); if (esFurgon(r) && !this.panEn && !this.saliendo && jala(f, Number(jalando(e, r)) + de.filter(g => g.enlace?.reciente?.h && alEnganche(g.p)).length, () => playEnganche('jala'))) { this.seVan('calle', '' as Dir, '', this.panDe); return; }
     }
     this.decide();
     const juegan = this.gente.filter((g): g is Gente => !!g && g.sabe && this.presente(g)); this.todosCaidos = p.hp <= 0 && juegan.every(g => g.p.hp <= 0 && g.n === this.n) ? this.todosCaidos + 1 : 0; if (this.todosCaidos > 60) this.acaba('caen');
@@ -513,13 +545,22 @@ export class PartidaJuntos implements Juntos {
     for (const b of e.projectiles) { if (this.vistas.has(b)) continue; this.vistas.add(b); if (!b.deOtro && (b.friendly || !this.espejo)) nuevas.push(b); }
     if (nuevas.length) this.avisa('b', l, deBalas(nuevas));
     const deEsta = <T extends object>(q: T[] | undefined) => (q ?? []).filter(x => !this.vistas.has(x) && !!this.vistas.add(x));
-    if (!this.espejo) { const b = deEsta(c.airStrikes); if (b.length) this.avisa('bomba', l, b.map(a => ({ ...a, x: r1(a.x), y: r1(a.y) }))); const n = c.enemies.filter(g => !this.conocidos.has(g.id)); if (n.length) { n.forEach(g => this.conocidos.add(g.id)); this.avisa('n', n.map(ficha)); } }
+    if (!this.espejo) { const b = deEsta(c.airStrikes); if (b.length) this.avisa('bomba', l, b.map(a => ({ ...a, x: r1(a.x), y: r1(a.y) }))); const n = c.enemies.filter(g => !this.conocidos.has(g.id)); if (n.length) { n.forEach(g => this.conocidos.add(g.id)); this.avisa('n', n.map(ficha)); } this.delTren(c, l); }
     const h = deEsta(c.puddles).filter(q => !q.ajeno); if (h.length) this.avisa('charco', l, h.map(q => ({ ...q, x: r1(q.x), y: r1(q.y) })));
     const t = deEsta(e.grenades).filter(q => !q.deOtro); for (const q of t) this.avisa('granada', l, q);
     if (p.quackWave > this.onda) this.avisa('q', l); this.onda = p.quackWave;
     if (e.rayo && e.rayo !== this.rayoVisto) this.avisa('rayo', l, e.rayo.puntos.map(q => q.map(r1))); this.rayoVisto = e.rayo;
     if (e.decoy && e.decoy !== this.cebo && !e.decoy.ajeno) this.avisa('cebo', l, [r1(e.decoy.x), r1(e.decoy.y), e.decoy.life]); this.cebo = e.decoy;
     if (e.interferencia > this.inter + 30) this.avisa('int', e.interferencia); this.inter = e.interferencia;
+  }
+  /** Lo del tren que decide quien abrió: el túnel, la curva y el frenón, los puentes, lo que arde y lo que saca un jefe. */
+  private delTren(c: RoomContent, l: number) {
+    const s = c.suceso, nuevo = <T extends object>(x: T) => !this.vistas.has(x) && !!this.vistas.add(x);
+    if (this.resbalan && s?.que !== 'frenon') { this.resbalan = false; this.avisa('quedan', this.n, this.viajeDicho, dePlano(currentRoomOf(this.e).layout)); }
+    if (s?.que && s.van !== this.viajeDicho) { this.viajeDicho = s.van; this.resbalan = s.que === 'frenon'; this.avisa('viaje', this.n, [s.que, s.lado, s.van, s.avisa, s.sueltos]); }
+    const v = !!c.viga?.avisa; if (v && !this.puenteDicho) this.avisa('puente', this.n); this.puenteDicho = v;
+    const b = (c.lumbre ?? []).filter(nuevo); if (b.length) this.avisa('lumbre', l, b.map(q => ({ ...q, x: r1(q.x), y: r1(q.y), ...(q.desde ? { desde: { x: r1(q.desde.x), y: r1(q.desde.y) } } : null) })));
+    const a = this.delActo(c.acto).filter(q => nuevo(q[1])); if (a.length) this.avisa('acto', l, a.map(([k, q]) => [k, { ...q, ...('dados' in q ? { dados: k === 'freno' ? [] : undefined } : null) }]));
   }
   /** Lo que cambió por mano propia y es de todos: llaves gastadas, trozos perdidos, el soborno o el interrogatorio. */
   private cosas(p: Pollito) {
@@ -546,6 +587,7 @@ export class PartidaJuntos implements Juntos {
         const x: Partial<Enemy> = {}, dx = g.x - era.x, dy = g.y - era.y;
         for (const k of ['burn', 'stunned', 'recover', 'stickyStacks', 'aguante', 'resbalaEspera', 'slowTimer'] as const) if ((g[k] ?? 0) > (era[k] ?? 0)) x[k] = r2(g[k]!);
         if (x.slowTimer) x.slowPower = r2(g.slowPower ?? .5); if (g.desliza && !era.desliza) x.desliza = { ...g.desliza }; for (const k of ['windup', 'chargeTimer'] as const) if (era[k] && !g[k]) x[k] = 0;
+        if (g.behavior === 'revisor' && g.turno === 2 && era.turno !== 2) x.turno = 2;
         g.x = era.x; g.y = era.y; g.desliza = undefined; const empuja = Math.hypot(dx, dy) > .2, solo = Object.keys(x).every(k => k === 'slowTimer' || k === 'slowPower');
         // Un charco frena en cada cuadro: con avisar de vez en cuando alcanza.
         if (solo && !empuja && !q && x.slowTimer) { if (f - (this.efectoEn.get(id) ?? -99) < 10) continue; this.efectoEn.set(id, f); x.slowTimer = Math.max(x.slowTimer, 22); }
@@ -561,7 +603,7 @@ export class PartidaJuntos implements Juntos {
     const t = performance.now(), cual = this.fase === 'juega' ? 0 : 200;
     if (this.espejo) {
       const id = this.cable.hilos.keys().next().value; if (!this.casa || id === undefined) return; const via = this.cable.via(id); if (t - (this.mandado.get(id) ?? -1e9) < (aFuerza ? 400 : Math.max(cual, via === 'directa' ? 30 : this.haceRato || 78))) return; this.mandado.set(id, t);
-      const q = this.vigente(); this.cable.manda(id, this.casa.arma({ n: this.n, j: this.enJuego ? 1 : 0, y: this.mio(), w: this.fase === 'juega' && this.pendiente() ? 1 : 0, ...(q ? { q } : null), s: this.cuentas(), ...(this.fase === 'juega' && this.sinFin ? { r: this.cerre } : null) } as never, via)); return;
+      const q = this.vigente(); this.cable.manda(id, this.casa.arma({ n: this.n, j: this.enJuego ? 1 : 0, y: this.mio(), w: this.fase === 'juega' && this.pendiente() ? 1 : 0, ...(q ? { q } : null), ...(this.fase === 'juega' && jalando(this.e, currentRoomOf(this.e)) ? { h: 1 } : null), s: this.cuentas(), ...(this.fase === 'juega' && this.sinFin ? { r: this.cerre } : null) } as never, via)); return;
     }
     const cuantos = this.porId.size, cada = 78 * Math.max(1, this.cable.porServidor); let base: FotoCasa | null = null;
     for (const g of this.porId.values()) {
@@ -576,22 +618,22 @@ export class PartidaJuntos implements Juntos {
     const e = this.e, juega = this.fase === 'juega', y = Array.from({ length: CABEN }, (_, i) => { if (!i) return this.mio(); const g = this.gente[i]; return g?.aqui ? dePollito(g.p, g.levanta, g.aQuien, g.parpadea) : 0; });
     if (!juega) return { n: this.n, p: 0, e: 0, y, g: [], m: [0, 0, 0, 0, 0], s: Array.from({ length: CABEN }, (_, i) => i ? this.gente[i]?.cuentas ?? [] : this.cuentas()) };
     const c = this.c, u = e.fuga, campos = deCampos(c);
-    return { n: this.n, p: 1, e: (this.listos ? 0 : 1) | (currentRoomOf(e).cleared ? 2 : 0) | (this.llaveCayo ? 4 : 0), y, g: c.enemies.filter(g => g.hp > 0).map(g => deGuardia(g, this.tras.get(g.id) ?? 0)), m: [r1(e.alert), e.player.bankKeys, this.sale?.en ?? 0, this.sale?.quien ?? 0, this.sale ? QUES.indexOf(this.sale.que) : 0], ...(campos.length ? { c: campos } : null), ...(u ? { f: [u.tiempo, u.ola, u.trozos, this.panDe, this.panEn ? 1 : 0, Math.round(this.panEn?.x ?? 0), Math.round(this.panEn?.y ?? 0)] } : null), ...(this.sinFin ? { r: [r1(e.endless.pressure), e.endless.hazardKind ? PELIGROS.indexOf(e.endless.hazardKind) : -1, e.endless.hazardWarning, this.quedan, this.faltan] } : null) };
+    return { n: this.n, p: 1, e: (this.listos ? 0 : 1) | (currentRoomOf(e).cleared ? 2 : 0) | (this.llaveCayo ? 4 : 0), y, g: c.enemies.filter(g => g.hp > 0).map(g => deGuardia(g, this.tras.get(g.id) ?? 0)), m: [r1(e.alert), e.player.bankKeys, this.sale?.en ?? 0, this.sale?.quien ?? 0, this.sale ? QUES.indexOf(this.sale.que) : 0, this.sale?.techo ? 1 : 0], ...(campos.length ? { c: campos } : null), ...(u ? { f: [u.tiempo, u.ola, u.trozos, this.panDe, this.panEn ? 1 : 0, Math.round(this.panEn?.x ?? 0), Math.round(this.panEn?.y ?? 0), u.jala] } : null), ...(this.sinFin ? { r: [r1(e.endless.pressure), e.endless.hazardKind ? PELIGROS.indexOf(e.endless.hazardKind) : -1, e.endless.hazardWarning, this.quedan, this.faltan] } : null) };
   }
 
   // ---- lo que se dibuja y lo que se dice
   /** Para los letreros que siguen a cada amigo. */
   get letreros() { return this.gente.filter((g): g is Gente => !!g && g.aqui).map(g => ({ lugar: g.lugar, x: g.p.x + 7, y: g.p.y + 8 })); }
   estado(): Estado {
-    const e = this.e, p = e.player, sale = this.espejo ? this.foto && this.foto.n === this.n && this.foto.m[2] > 0 ? { en: this.foto.m[2], quien: this.foto.m[3], que: QUES[this.foto.m[4]] } : null : this.sale, casa = this.casa, unido = this.espejo ? !!casa && this.gente.some(g => g?.sabe) : true;
+    const e = this.e, p = e.player, sale = this.espejo ? this.foto && this.foto.n === this.n && this.foto.m[2] > 0 ? { en: this.foto.m[2], quien: this.foto.m[3], que: QUES[this.foto.m[4]], techo: !!this.foto.m[5] } : null : this.sale, casa = this.casa, unido = this.espejo ? !!casa && this.gente.some(g => g?.sabe) : true;
     const yo: Persona = { lugar: this.lugar, nombre: this.nombre || 'Tú', usuario: this.usuario, quien: this.quien, aspecto: this.fase === 'juega' ? aspectoDe(e) : this.aspecto(), yo: true, presente: true, aqui: true, vida: Math.ceil(p.hp), vidaMax: p.maxHp, ayuda: 0, color: COLORES[this.lugar], pan: this.llevaPan, cuentas: this.fase === 'fin' ? this.cuentas() : [] };
     const otros = this.gente.filter((g): g is Gente => !!g && g.sabe).map((g): Persona => ({ lugar: g.lugar, nombre: g.nombre, usuario: g.usuario, quien: g.quien, aspecto: g.aspecto, yo: false, presente: this.espejo ? g.aqui || g.viene : this.presente(g), aqui: g.aqui, vida: Math.ceil(g.p.hp), vidaMax: g.p.maxHp, ayuda: 0, color: g.color, pan: !!e.fuga && this.panDe === g.lugar && !this.panEn, cuentas: this.fase === 'fin' ? g.cuentas : [] }));
     const enlace = this.espejo ? casa : [...this.porId.values()].map(g => g.enlace).sort((a, b) => (b?.rtt ?? 0) - (a?.rtt ?? 0))[0], id = this.espejo ? this.cable.hilos.keys().next().value : [...this.porId.values()].find(g => g.enlace === enlace)?.id;
     return {
       fase: this.fase, mando: !this.espejo, lugar: this.lugar, codigo: this.cable.codigo, gente: [yo, ...otros].sort((a, b) => a.lugar - b.lugar), dificultad: this.dificultad, como: this.como, unido, callado: this.callado, corre: this.corre, caido: p.hp <= 0,
       meAyudan: p.hp <= 0 ? Math.max(0, ...this.gente.map(g => g?.aqui && g.aQuien === this.lugar ? g.levanta : 0)) : 0, ayudo: this.ayuda, esperan: this.quietos && this.enJuego && performance.now() - this.desdeCuando > 900 ? otros.filter(g => g.presente && !g.aqui).map(g => g.nombre) : [],
-      sale: sale ? { falta: Math.max(1, Math.ceil(sale.en / 60)), quien: sale.quien, que: sale.que } : null, panTirado: !!e.fuga && !!this.panEn, panLejos: !!e.fuga && !!this.panEn && !!this.quiero, ms: Math.round(enlace?.rtt ?? 0), via: id ? this.cable.via(id) : 'servidor', piso: e.fuga ? 5 : e.map.floorIndex, tiempo: this.fase === 'fin' ? e.run.time : 0, monedas: this.fase === 'fin' ? this.gana.ganadas : 0, enCanal: this.cable.enCanal,
-      modo: this.modo, ronda: e.endless.round, marca: this.marca, escogen: this.escogen(otros),
+      sale: sale ? { falta: Math.max(1, Math.ceil(sale.en / 60)), quien: sale.quien, que: sale.que, techo: sale.techo } : null, panTirado: !!e.fuga && !!this.panEn, panLejos: !!e.fuga && !!this.panEn && !!this.quiero, ms: Math.round(enlace?.rtt ?? 0), via: id ? this.cable.via(id) : 'servidor', piso: e.fuga && !esTren(e.map.floorIndex) ? 5 : e.map.floorIndex, tiempo: this.fase === 'fin' ? e.run.time : 0, monedas: this.fase === 'fin' ? this.gana.ganadas : 0, enCanal: this.cable.enCanal,
+      modo: this.modo, sitio: this.sitio, ronda: e.endless.round, marca: this.marca, escogen: this.escogen(otros),
     };
   }
   private escogen(otros: Persona[]): Estado['escogen'] {
@@ -601,8 +643,8 @@ export class PartidaJuntos implements Juntos {
     return !yo && (!faltan.length || !rewardRounds(z.round) && this.quedan * 100 > this.paraEscoger - 1200) ? null : { faltan, segundos, yo };
   }
   pinta(ctx: CanvasRenderingContext2D, f: number) {
-    if (this.fase === 'sala') return; const u = this.e.fuga; if (u && this.panEn) pintaPanTirado(ctx, this.panEn.x, this.panEn.y, f);
-    for (const g of this.gente) if (g?.aqui) pintaAmigo(ctx, g, f, u && this.panDe === g.lugar && !this.panEn ? u.trozos : null);
+    if (this.fase === 'sala') return; const u = this.e.fuga, tren = esTren(this.e.map.floorIndex); if (u && this.panEn) pintaPanTirado(ctx, this.panEn.x, this.panEn.y, f, tren);
+    for (const g of this.gente) if (g?.aqui) pintaAmigo(ctx, g, f, u && this.panDe === g.lugar && !this.panEn ? u.trozos : null, tren);
     aro(ctx, this.e.player, COLORES[this.lugar]);
     for (const g of this.gente) if (g?.aqui && g.p.hp <= 0) arco(ctx, g.p, Math.max(this.aQuien === g.lugar ? this.ayuda : 0, ...this.gente.map(q => q?.aqui && q.aQuien === g.lugar ? q.levanta : 0)));
     if (this.e.player.hp <= 0) arco(ctx, this.e.player, Math.max(0, ...this.gente.map(q => q?.aqui && q.aQuien === this.lugar ? q.levanta : 0)));

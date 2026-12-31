@@ -31,15 +31,17 @@ export function sorteo(t: number, semilla: string, sala: string, van: number, ha
 }
 
 /** Lo que el motor le presta: saber si algo cabe, lastimar, romper y sonar. */
-export interface Manos { libre: (x: number, y: number, w: number, h: number) => boolean; golpea: () => void; marea: (q: Enemy) => void; rompe: (x: number, y: number) => void; suena: (que: Que, aviso: boolean) => void }
+export interface Manos { libre: (x: number, y: number, w: number, h: number) => boolean; golpea: () => void; marea: (q: Enemy) => void; rompe: (x: number, y: number) => void; suena: (que: Que, aviso: boolean) => void; /** Los demás pollitos: también detienen un mueble, aunque el golpe lo cuente su aparato. */ otros?: { x: number; y: number; hp: number }[] }
 
 /** ¿En este vagón pueden pasar cosas? Solo peleando: ni en la entrada, ni en los compartimentos, ni con los jefes. */
 const aplica = (e: GameEngine, r: MapRoom, c: RoomContent) => esTren(e.map.floorIndex) && (r.type === RoomType.COMBAT || r.type === RoomType.MINIBOSS) && !r.techo && !r.cleared && c.enemies.some(q => q.hp > 0);
 const camina = (q: Enemy) => q.hp > 0 && !q.flying && !q.isBoss && q.spawnAnim <= 0 && q.behavior !== 'turret' && q.behavior !== 'camera' && q.behavior !== 'mobileCam';
 
-export function pasoSucesos(e: GameEngine, r: MapRoom, c: RoomContent, m: Manos) {
+/** Un cuadro del viaje. `ajenos`: qué toca y a los guardias los lleva otro aparato; aquí solo se ve y le pasa a tu pollito. */
+export function pasoSucesos(e: GameEngine, r: MapRoom, c: RoomContent, m: Manos, ajenos = false) {
   const hay = aplica(e, r, c); let s = c.suceso;
   if (!hay && !(s?.que === 'frenon' && s.dura > 0 && !s.avisa)) { if (s?.que) { s.que = undefined; s.avisa = s.dura = 0; s.sueltos = undefined; } return; }
+  if (ajenos && !s?.que) return;
   s ??= c.suceso = { falta: 360 + Math.floor(seededRandom(`${e.run.seed}:reloj:${e.map.floorIndex}:${e.currentKey}`)() * 240), van: 0, avisa: 0, dura: 0, lado: 1 };
   s.falta--;
   if (!s.que) {
@@ -50,20 +52,20 @@ export function pasoSucesos(e: GameEngine, r: MapRoom, c: RoomContent, m: Manos)
   if (s.avisa > 0) {
     if (s.que === 'frenon') s.sueltos ??= planea(r, c);
     if (--s.avisa) return;
-    if (s.que === 'frenon') { s.sueltos = planea(r, c); s.cabe = alcance(r.layout, r); s.dados = []; }
+    if (s.que === 'frenon') { if (!ajenos) s.sueltos = planea(r, c); s.cabe = alcance(r.layout, r); s.dados = []; }
     m.suena(s.que, false); return;
   }
-  if (s.que === 'curva') carga(e, c, s, m); else if (s.que === 'frenon') resbala(e, r, c, s, m);
+  if (s.que === 'curva') carga(e, c, s, m, ajenos); else if (s.que === 'frenon') resbala(e, r, c, s, m, ajenos);
   if (--s.dura > 0) return;
-  if (s.que === 'frenon') acomoda(r, s, m);
+  if (s.que === 'frenon' && !ajenos) acomoda(r, s, m);
   s.que = undefined; s.sueltos = undefined; s.dados = undefined;
 }
 
 /** La curva: a quien va de pie se lo lleva a un lado, a un tercio de tu paso. Los muebles y las paredes lo detienen. */
-function carga(e: GameEngine, c: RoomContent, s: Suceso, m: Manos) {
+function carga(e: GameEngine, c: RoomContent, s: Suceso, m: Manos, ajenos: boolean) {
   const p = e.player, d = s.lado * p.speed * 1.1 / 3 * Math.min(1, (DURA.curva - s.dura + 1) / 10, s.dura / 10);
   if (p.hp > 0 && m.libre(p.x, p.y + d, 14, 16)) p.y += d;
-  for (const q of c.enemies) if (camina(q) && m.libre(q.x, q.y + d, q.size, q.size)) q.y += d;
+  if (!ajenos) for (const q of c.enemies) if (camina(q) && m.libre(q.x, q.y + d, q.size, q.size)) q.y += d;
 }
 
 // ---- el frenón
@@ -93,7 +95,7 @@ function planea(r: MapRoom, c: RoomContent): NonNullable<Suceso['sueltos']> {
   }
   return van;
 }
-function resbala(e: GameEngine, r: MapRoom, c: RoomContent, s: Suceso, m: Manos) {
+function resbala(e: GameEngine, r: MapRoom, c: RoomContent, s: Suceso, m: Manos, ajenos: boolean) {
   const t = Math.min(1, (DURA.frenon - s.dura + 1) / (DURA.frenon - 2)), llega = RESBALA * T * (1 - Math.cos(Math.PI * t)) / 2, l = r.layout, dados = s.dados ??= [];
   for (const q of s.sueltos ?? []) {
     const mueble = l[q.y][q.x]; if (mueble < BASE) { q.parado = true; q.px = 0; continue; } // lo rompieron a medio camino
@@ -102,7 +104,8 @@ function resbala(e: GameEngine, r: MapRoom, c: RoomContent, s: Suceso, m: Manos)
     if (va > 0 && l[q.y][q.x + 1] !== 0) { q.parado = true; continue; }
     const p = e.player; let topo = false;
     if (p.hp > 0 && pega(p.x, p.y, 14, 16)) { topo = true; if (!dados.includes(-1)) { dados.push(-1); m.golpea(); } }
-    for (const g of [...c.enemies]) if (g.hp > 0 && !g.flying && g.spawnAnim <= 0 && pega(g.x, g.y, g.size, g.size)) { topo = true; if (!dados.includes(g.id)) { dados.push(g.id); m.marea(g); } }
+    for (const g of [...c.enemies]) if (g.hp > 0 && !g.flying && g.spawnAnim <= 0 && pega(g.x, g.y, g.size, g.size)) { topo = true; if (!ajenos && !dados.includes(g.id)) { dados.push(g.id); m.marea(g); } }
+    for (const o of m.otros ?? []) if (o.hp > 0 && pega(o.x, o.y, 14, 16)) topo = true;
     if (topo) { q.parado = true; q.px = Math.max(0, antes - 4); continue; }
     q.px = va; if (va < T) continue;
     // Ya llegó a la siguiente baldosa: se lleva su dibujo y los golpes que traía.
@@ -113,6 +116,12 @@ function resbala(e: GameEngine, r: MapRoom, c: RoomContent, s: Suceso, m: Manos)
 /** Al parar: si alguien detuvo un mueble donde estorba el paso, ese mueble se rompe. Nadie se queda encerrado. */
 function acomoda(r: MapRoom, s: Suceso, m: Manos) {
   for (const q of s.sueltos ?? []) { if (alcance(r.layout, r) >= (s.cabe ?? 0)) return; if (q.parado && q.va < q.meta && r.layout[q.y][q.x] >= BASE) m.rompe(q.x, q.y); }
+}
+
+/** Entre varios, así quedaron los muebles con quien abrió la sala: lo que aquí se haya parado en otro lado se acomoda. */
+export function quedaron(r: MapRoom, c: RoomContent, l: number[][]) {
+  for (let y = 0; y < l.length; y++) for (let x = 0; x < l[y].length; x++) if (r.layout[y][x] !== l[y][x]) r.layout[y][x] = l[y][x];
+  if (c.suceso?.que === 'frenon') { c.suceso.que = undefined; c.suceso.sueltos = c.suceso.dados = undefined; c.suceso.avisa = c.suceso.dura = 0; }
 }
 
 // ---- lo que preguntan los demás

@@ -17,7 +17,7 @@ export interface Cosa {
 /** Lo que un jefe tiene andando en la sala y es de todos los que juegan. */
 export interface Acto {
   /** La fila que te tocó, cuánto falta para el silbatazo y cuánto le queda al golpe. `cambio` marca que se acaba de cambiar. */
-  boleto?: { fila: number; falta: number; total: number; pega: number; cambia: number; cambio: number };
+  boleto?: { fila: number; falta: number; total: number; pega: number; cambia: number; cambio: number; /** A qué fila se va a cambiar. Se decide al darlo, para que a todos les cambie a la misma. */ otra?: number };
   /** Campanas malas que ya van a tronar. */ truenos?: { x: number; y: number; r: number; avisa: number; total: number; dura: number }[];
   /** `suyo`: lo soltó él, y a él no le quema. */ vapor?: { lineas: number[]; avisa: number; total: number; dura: number; suyo?: boolean; dados?: number[] }[];
   freno?: { avisa: number; total: number; dura: number; dados?: number[] };
@@ -137,7 +137,7 @@ export const BOLETO = { falta: [165, 135, 150], otra: 104, pega: 26, cambia: .46
 export const filaDe = (y: number) => entre(Math.floor((y - T) / ((AL - T * 2) / FILAS)), 0, FILAS - 1);
 export const altoFila = () => (AL - T * 2) / FILAS;
 const boleto: Hace = (q, _c, m, t, f, acto) => {
-  const dame = (fila: number, falta: number) => { acto.boleto = { fila, falta, total: falta, pega: 0, cambia: f === 2 ? Math.round(falta * BOLETO.cambia) : 0, cambio: 0 }; m.avisa('aim'); };
+  const dame = (fila: number, falta: number) => { acto.boleto = { fila, falta, total: falta, pega: 0, cambia: f === 2 ? Math.round(falta * BOLETO.cambia) : 0, cambio: 0, otra: f < 2 ? undefined : fila === 1 ? (azar() < .5 ? 0 : 2) : 1 }; m.avisa('aim'); };
   if (t === 1) { const ya = filaDe(m.y), otras = [0, 1, 2].filter(i => i !== ya); dame(azar() < .75 ? otras[entero(2)] : ya, Math.round(BOLETO.falta[f] * Math.max(.88, Math.min(1.15, m.ritmo)))); q.recover = 0; return; }
   const b = acto.boleto; if (!b) return true; ronda(q, m, 170, .6); q.telegraph = b.falta > 0 && b.falta < 34 ? 1 - b.falta / 34 : 0;
   // Mientras esperas, te distrae con unos cuantos papelitos.
@@ -251,6 +251,11 @@ export function rompeCosa(c: RoomContent, g: Enemy, m: ManosJefe) {
   if (!k.buena) { truena(c, g, c.acto ??= {}, m); return; }
   m.suena('destapa'); quita(c, g, m, '#ffd45e'); for (const o of cosasDe(c, 'campana')) quita(c, o, m, '#dfe4f2'); if (!jefe) return; m.tiembla(5); m.lastima(jefe, Math.round(jefe.maxHp * CAMPANAS.quita)); if (jefe.hp > 0) abre(jefe, ABIERTO.campana);
 }
+/** En el aparato de un invitado solo se ve cómo desaparece: lo que eso provoca lo cuenta quien abrió la sala. */
+export function seQuita(c: RoomContent, g: Enemy, m: ManosJefe) {
+  const k = g.cosa!; quita(c, g, m, k.que === 'maleta' ? PIEL[k.color ?? 0] : k.que === 'campana' && k.buena ? '#ffd45e' : '#dfe4f2');
+  if (k.que === 'maleta') m.suena('tope'); else if (k.que === 'palanca') m.suena('caldera'); else if (k.buena) m.suena('destapa');
+}
 /** Un cuadro de una cosa. */
 export function pasoCosa(q: Enemy, c: RoomContent, m: ManosJefe) {
   const k = q.cosa!; if (k.que === 'palanca') { if (k.t > 0) k.t--; return; } k.t++; if (k.que === 'maleta') {
@@ -262,8 +267,11 @@ export function pasoCosa(q: Enemy, c: RoomContent, m: ManosJefe) {
 /** Lo que traía a medias se guarda: al cambiar de fase y al caer. Las palancas se quedan. */
 function recoge(c: RoomContent, m?: ManosJefe) {
   for (const g of cosasDe(c)) if (g.cosa!.que !== 'palanca') { if (m) quita(c, g, m, '#dfe4f2'); else fuera(c, g); }
-  if (c.acto) { c.acto.boleto = undefined; c.acto.truenos = undefined; c.acto.vapor = undefined; c.acto.freno = undefined; }
+  limpiaActo(c);
 }
+function limpiaActo(c: RoomContent) { if (c.acto) { c.acto.boleto = undefined; c.acto.truenos = undefined; c.acto.vapor = undefined; c.acto.freno = undefined; } }
+/** El jefe cambió de fase en el aparato que lo mueve: aquí también se corta lo que traía a medias. */
+export function otraFase(c: RoomContent, q: Enemy) { limpiaActo(c); if (c.acto && q.bossType === 'el_maquinista' && q.bossPhase === 2) c.acto.sinFreno = true; }
 export function acabaJefe(c: RoomContent) { recoge(c); for (const g of palancas(c)) fuera(c, g); if (c.acto) c.acto.silba = undefined; c.lumbre = undefined; }
 
 // ---- lo que le toca a cada quien: esto lo revisa cada aparato con su propio pollito
@@ -275,7 +283,7 @@ export function pasoActo(c: RoomContent, m: ManosActo) {
   if (b) {
     if (b.cambio > 0) b.cambio--; if (b.pega > 0) b.pega--;
     else if (b.falta > 0) {
-      b.falta--; if (b.cambia && b.falta === b.cambia) { b.fila = b.fila === 1 ? (azar() < .5 ? 0 : 2) : 1; b.cambio = 30; b.cambia = 0; m.suena('silbatazo'); }
+      b.falta--; if (b.cambia && b.falta === b.cambia) { b.fila = b.otra ?? b.fila; b.cambio = 30; b.cambia = 0; m.suena('silbatazo'); }
       if (b.falta === 0) { b.pega = BOLETO.pega; m.suena('perfora'); m.tiembla(6); if (filaDe(m.y) !== b.fila) m.golpea(); }
     }
   }
