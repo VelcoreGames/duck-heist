@@ -728,7 +728,7 @@ export interface DuckPalette {
 
 export type SkinOverlay =
   | 'robber' | 'fedora' | 'prison' | 'chef' | 'executive'
-  | 'rose' | 'ninja' | 'undercover' | 'pirate' | 'gold' | 'king' | 'engineer' | 'dough';
+  | 'rose' | 'ninja' | 'undercover' | 'pirate' | 'gold' | 'king' | 'engineer' | 'dough' | 'rosca';
 
 export interface DuckSkin {
   id: string; name: string; description: string; cost: number;
@@ -737,6 +737,8 @@ export interface DuckSkin {
   accent: string; trim: string; metal: string;
   /** No se compra: se gana jugando, y aquí dice cómo. */
   gana?: string;
+  /** Solo se puede ganar unos días del año: fuera de ellos la ve nada más quien ya la tiene. No cuenta para la Colección. */
+  temporada?: boolean;
 }
 
 export const DEFAULT_PALETTE: DuckPalette = {
@@ -836,6 +838,13 @@ export const SKINS: DuckSkin[] = [
     cost: 0, gana: 'Se gana sacando a la Masa Madre del tren con sus cinco burbujas.',
     palette: { ...DEFAULT_PALETTE, body: '#f8e6c2', dark: '#dfbf8a', shade: '#b08a58', mask: '#5d4630', pack: '#8a5a3c', strap: '#653e2a' },
     overlay: 'dough', accent: '#e8455a', trim: '#fffaf0', metal: '#f0c052',
+  },
+  {
+    id: 'rosca', name: 'PATO ROSCA',
+    description: 'Una rosca entera de sombrero, con su azúcar, su ate y el muñequito asomado en medio.',
+    cost: 0, temporada: true, gana: 'Se gana juntando doce rebanadas de rosca, del 2 al 10 de enero.',
+    palette: { ...DEFAULT_PALETTE, body: '#e79a45', dark: '#c06f2b', shade: '#86451f', mask: '#5a2f1a', pack: '#a4562a', strap: '#7a3f20' },
+    overlay: 'rosca', accent: '#5fae52', trim: '#fffaf0', metal: '#e8455a',
   },
 ];
 

@@ -76,6 +76,7 @@ export interface Estado {
   callado: 'no' | 'esperando' | 'perdido' | 'escondido' | 'cerrada'; corre: boolean; caido: boolean; meAyudan: number; ayudo: number; esperan: string[];
   sale: { falta: number; quien: number; que: Que; techo: boolean } | null; panTirado: boolean; panLejos: boolean; ms: number; via: 'directa' | 'servidor'; piso: number; tiempo: number; monedas: number; enCanal: boolean;
   /** Sin fin: en qué ronda van, la mejor marca que tenían juntos, y a quién le falta escoger con los segundos que quedan (`yo`: me falta a mí). */
+  /** Al terminar un atraco con Rosca: rebanadas que salieron, a quién le tocó el muñequito y si con esas completaste tu charola. */ rosca: { van: number; pone: string; tuyo: boolean; completa: boolean } | null;
   modo: Modo; /** A dónde van en el Atraco. */ sitio: Lugar; ronda: number; marca: number; escogen: { faltan: string[]; segundos: number; yo: boolean } | null;
 }
 
@@ -673,6 +674,7 @@ export class PartidaJuntos implements Juntos {
       fase: this.fase, mando: !this.espejo, lugar: this.lugar, codigo: this.cable.codigo, gente: [yo, ...otros].sort((a, b) => a.lugar - b.lugar), dificultad: this.dificultad, como: this.como, unido, callado: this.callado, corre: this.corre, caido: p.hp <= 0,
       meAyudan: p.hp <= 0 ? Math.max(0, ...this.gente.map(g => g?.aqui && g.aQuien === this.lugar ? g.levanta : 0)) : 0, ayudo: this.ayuda, esperan: this.quietos && this.enJuego && performance.now() - this.desdeCuando > 900 ? otros.filter(g => g.presente && !g.aqui).map(g => g.nombre) : [],
       sale: sale ? { falta: Math.max(1, Math.ceil(sale.en / 60)), quien: sale.quien, que: sale.que, techo: sale.techo } : null, panTirado: !!e.fuga && !!this.panEn, panLejos: !!e.fuga && !!this.panEn && !!this.quiero, ms: Math.round(enlace?.rtt ?? 0), via: id ? this.cable.via(id) : 'servidor', piso: e.fuga && !esTren(e.map.floorIndex) ? 5 : e.map.floorIndex, tiempo: this.fase === 'fin' ? e.run.time : 0, monedas: this.fase === 'fin' ? this.gana.ganadas : 0, enCanal: this.cable.enCanal,
+      rosca: this.fase === 'fin' && e.run.rosca ? { van: e.run.rosca.van, pone: e.run.rosca.corona === null ? '' : this.nombreDe(e.run.rosca.corona), tuyo: e.run.rosca.corona === this.lugar, completa: !!e.run.rosca.completa } : null,
       modo: this.modo, sitio: this.sitio, ronda: e.endless.round, marca: this.marca, escogen: this.escogen(otros),
     };
   }

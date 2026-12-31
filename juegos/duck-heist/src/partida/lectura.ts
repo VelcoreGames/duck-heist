@@ -158,7 +158,7 @@ const DICHOS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^PRESO · (\w+)$/, m => `Aquí tienen a ${compa(m[1]).nombre}. Acaba con los guardias.`], [/^JAULA CON GUARDIAS$/, () => 'Primero acaba con los guardias.'],
   [/^LIBRE · (\w+)$/, m => `Liberaste a ${compa(m[1]).nombre}. ${REGALO[compa(m[1]).id].dice}`],
   [/^AL TUPPER · (.+)$/, m => `Al tupper: ${nombre(m[1]).toLowerCase()}.`], [/^SE COMIÓ · (.+)$/, m => `Sacó del tupper: ${nombre(m[1]).toLowerCase()}.`], [/^ABIERTA CON LA GANZÚA$/, () => 'La abriste con la ganzúa, sin gastar llaves.'],
-  [/^HOY HAY ROSCA$/, () => 'Hoy hay rosca: ocho rebanadas escondidas.'], [/^HUELE A ROSCA$/, () => HUELE],
+  [/^ROSCA COMPLETA$/, () => 'Completaste la rosca. El Pato rosca te espera en el armario.'], [/^HOY HAY ROSCA$/, () => 'Hoy hay rosca: ocho rebanadas escondidas.'], [/^HUELE A ROSCA$/, () => HUELE],
   [/^OLLA LISTA$/, () => 'Ya están los tamales. Abre la olla.'], [/^OLLA LISTA · DE OTRO$/, () => 'Ya están los tamales.'], [/^REBANADA (\d) · DE (.+)$/, m => `${m[2]} se comió la rebanada ${m[1]} de ${REBANADAS}.`], [/^TAMAL (\d)$/, m => ['Tamal verde: un corazón.', 'Tamal rojo: 25 % más fuerte en la próxima pelea.', 'Tamal de dulce: un escudo.'][Number(m[1])]],
   [/^REBANADA (\d)( · LLENO)?$/, m => `Rebanada ${m[1]} de ${REBANADAS}.${m[2] ? ` Ya estabas completo: ${MIGAJAS} migajas.` : ''}`],
 ];

@@ -5,6 +5,7 @@ import { selloPan } from '../../atraco/fuga';
 import { SKINS, TOTAL_FLOORS } from '../../game/data';
 import { selloMasa } from '../../tren/salida';
 import { TRAMOS } from '../../tren/tren';
+import { REBANADAS } from '../../rosca/rosca';
 import type { GameEngine } from '../../game/types';
 import { useMenus } from '../contexto';
 import { Icono, Pollito } from '../dibujos';
@@ -24,7 +25,12 @@ function titular(e: GameEngine, gano: boolean) {
   if (e.fuga) return e.run.lugar ? 'Te atraparon con la Masa Madre en las manos' : 'Te atraparon con el pan en las manos';
   const l = e.run.lugar ? EN_TREN : ATRAPADO; return `Te atraparon ${l[Math.min(l.length, Math.max(1, e.run.floorReached)) - 1]}`;
 }
+/** Completar la rosca se dice siempre, hasta si te atraparon. */
 function nota(e: GameEngine, gano: boolean) {
+  if (!e.run.rosca?.completa) return notaDelAtraco(e, gano);
+  return gano && (e.run.nivelGanado || e.run.ropa || e.run.primerPan) ? `${notaDelAtraco(e, gano)} Y completaste la rosca: el Pato rosca ya es tuyo.` : 'Completaste la rosca. El Pato rosca te espera en el armario.';
+}
+function notaDelAtraco(e: GameEngine, gano: boolean) {
   if (e.gameMode === 'daily') return e.dailyResult?.newBest ? 'Es tu mejor marca de hoy.' : 'Puedes intentarlo otra vez hoy mismo.';
   if (e.gameMode === 'endless') return e.endlessRecords[e.difficulty].round <= e.endless.round ? 'Es lo más lejos que has llegado.' : 'Esta vez ganó el banco.';
   if (!gano && e.fuga) return 'Las monedas que ganaste al ' + (e.run.lugar ? 'tomarla' : 'levantarlo') + ' son tuyas.';
@@ -44,16 +50,17 @@ export default function Ticket() {
     ['Lo que más te pegó', n.damageBySource.projectile + n.damageBySource.contact === 0 ? 'Nada' : n.damageBySource.projectile >= n.damageBySource.contact ? 'Los disparos' : 'Los golpes'], ['Tiempo', tiempo(r.time)],
   ] : [
     [r.lugar ? 'Llegaste al tramo' : 'Llegaste al piso', `${r.floorReached} de ${r.lugar ? TRAMOS.length : TOTAL_FLOORS}`], ['Salas limpias', numero(s.roomsCleared)], ['Guardias derrotados', numero(s.enemiesDefeated)], ['Jefes', numero(r.bosses)],
-    ...(diario ? [] : [['Panes robados', numero(s.breadStolen)] as [string, ReactNode]]), ['Tiempo', tiempo(r.time)],
+    ...(diario ? [] : [['Panes robados', numero(s.breadStolen)] as [string, ReactNode]]), ...(r.rosca ? [['Rebanadas de rosca', `${r.rosca.van} de ${REBANADAS}`] as [string, ReactNode]] : []), ['Tiempo', tiempo(r.time)],
   ];
   // Con un nivel recién ganado, el botón ya va por el que sigue.
   const ganado = gano && !diario && !sinFin ? r.nivelGanado ?? 0 : 0, sigue = ganado && nivelVa(e) !== e.nivel ? nivelVa(e) : 0;
   const deNivel = diario || sinFin ? '' : sigue ? `Ir por el nivel ${sigue}` : e.nivel ? `Repetir el nivel ${e.nivel}` : '';
+  const tamales = !!r.rosca && !!e.player.corona;
   const libres = (r.liberados ?? []).map(id => compa(id).nombre.replace(' ', '\u00a0'));
   const llevabas = [...e.player.weapons.flatMap(w => w ? [{ id: w.id, name: w.name }] : []), ...(e.player.activeItem ? [{ id: e.player.activeItem, name: '' }] : []), ...e.player.items.map(id => ({ id, name: '' }))];
   const caben = amplio ? 9 : 7, ver = llevabas.length > caben ? llevabas.slice(0, caben - 1) : llevabas;
   return <div className="mn-capa mn-pantalla mn-fin" data-capa data-gano={gano || undefined} tabIndex={-1} style={{ ['--acento' as string]: gano || sinFin || d?.newBest ? '#ffc23a' : '#ff8a7a' }}>
-    <section className="mn-panel mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><i className="mn-ranura" aria-hidden="true" /><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) + (gano && e.fuga ? 1 : 0) + Math.min(2, libres.length) > 6 || undefined}>
+    <section className="mn-panel mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><i className="mn-ranura" aria-hidden="true" /><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) + (gano && e.fuga ? 1 : 0) + (tamales ? 1 : 0) + Math.min(2, libres.length) > 6 || undefined}>
         <header><h2>{r.lugar ? 'Tren del Pan' : 'Banco del Pan'}</h2><p>Comprobante de atraco · {diario ? 'Desafío diario' : `${sinFin ? 'Sin fin, ' : ''}${sinFin ? DIFICULTAD_DE[e.difficulty].toLowerCase() : dureza(e.difficulty, e.nivel)}`}</p></header>
         {diario && d && <div className="mn-recibo-medalla"><i style={{ background: COLOR_MEDALLA[d.medal] }} /><span><b>{MEDALLA[d.medal]}</b>{cuenta(d.score, 'punto', 'puntos')}</span><span><b>{numero(e.dailyProfile.current.bestScore)}</b>Tu mejor marca</span></div>}
         <dl>{filas.map(([k, v]) => <Dato key={k} nombre={k}>{v}</Dato>)}{libres.length > 0 && <Dato nombre="Liberaste a" className="es-larga">{enLista(libres)}</Dato>}</dl>
@@ -61,6 +68,7 @@ export default function Ticket() {
         {d && d.reward > 0 && <dl className="es-encargos"><Dato nombre={`Premio de ${MEDALLA[e.dailyProfile.current.bestMedal].toLowerCase()}`}>+{numero(d.reward)}</Dato></dl>}
         <dl className="es-total"><Dato nombre="Monedas que te llevas">+{numero(monedas)}</Dato></dl>
         {gano && e.fuga && <p className="mn-sello">{(r.lugar ? selloMasa : selloPan)(e.fuga.trozos)}</p>}
+        {tamales && <p className="mn-sello es-tamales">Puso los tamales</p>}
         <footer><i aria-hidden="true" />{!sinFin && !diario && <p>Código del atraco: <b>{r.seed}</b></p>}<p>No se aceptan devoluciones.</p></footer>
     </div></section>
     <Escenario fondo={<Foro tono={gano ? 'banda' : 'pausa'} color={gano ? '#ffc23a' : '#ff8a7a'} alto={amplio ? .62 : .56}><span className="mn-final-quien"><Pollito aspecto={aspectoDe(e)} ancho={amplio ? 220 : 104} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} style={{ marginBottom: amplio ? -18 : -9 }} />{gano && !diario && <Icono id={r.lugar ? 'la_masa_madre' : 'el_pan_dorado'} ancho={amplio ? 120 : 58} />}{ganado > 0 && <Cartel n={ganado} e={e} ancho={amplio ? 190 : 84} className="mn-cartel mn-final-cartel" />}</span></Foro>}>

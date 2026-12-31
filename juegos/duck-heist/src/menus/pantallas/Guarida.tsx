@@ -13,6 +13,7 @@ import { nivelVa, nombreNivel } from '../../sebusca/sebusca';
 import { dureza, MEDALLA } from '../textos';
 import { donde } from '../../tren/tren';
 import { Riel } from '../Riel';
+import { Charola } from '../../rosca/Charola';
 
 /** Dónde se para cada quien junto a quien va a entrar: a los lados y un paso atrás. */
 const LADO = [-1, 1, -2, 2];
@@ -40,6 +41,7 @@ export default function Guarida() {
         <Pollito aspecto={aspecto(va.id)} ancho={grande} vida className="mn-compi es-va" />
         <span className="mn-equipo-letrero"><small>Entra</small>{va.nombre}</span>
       </Boton>
+      <Charola />
       <Tarjeta />
     </div>
     <div className="mn-esquina">

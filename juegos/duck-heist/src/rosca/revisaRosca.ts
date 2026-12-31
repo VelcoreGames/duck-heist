@@ -7,6 +7,9 @@ import { generateMap, type GameMap } from '../game/mapgen';
 import { obstacleMaxHp, rectsOverlap, specialSolidRects } from '../game/worldProps';
 import { leer } from '../partida/lectura';
 import { TREN } from '../tren/tren';
+import { hasMeaningfulLocalProgress } from '../cloud/cloudClient';
+import { SKINS } from '../game/data';
+import { CAJON_ROSCA, COMPLETA, leeCharola, sanaCharola } from './charola';
 import { hayRosca, quedanDias } from './fecha';
 import { cercaTamal, cualTrae, FIESTA, fuerzaTuya, HIERVE, lugarOlla, PAUSA, quedaRebanada, REBANADAS, SALEN, salasConRosca, seLlega } from './rosca';
 
@@ -14,11 +17,13 @@ export type Lugar = 'banco' | 'tren';
 const PISOS = { banco: [0, 1, 2, 3, 4, 5], tren: [0, 1, 2, 3].map(t => TREN + t) };
 const motor = (semilla: string, lugar: Lugar, con: Partial<GameEngine> = {}) => { const l = document.createElement('canvas'), e = createEngine(l, l.getContext('2d')!); e.testing = true; e.metaLevels = {}; e.seedInput = semilla; e.difficulty = 'normal'; if (lugar === 'tren') e.lugar = 'tren'; Object.assign(e, con); return e; };
 export const juega = (e: GameEngine) => { e.state = GameState.PLAYING; e.floorIntroTimer = 0; e.transition = { active: false, timer: 0, total: 22, dir: null, targetKey: null }; };
-/** Con la fecha del aparato en ese día. `f` no puede esperar. */
-export function enFecha<X>(mes: number, dia: number, f: () => X, anio = 2027): X {
+/** Pone la fecha del aparato en ese día. Regresa cómo quitarla. */
+export function ponFecha(mes: number, dia: number, anio = 2027): () => void {
   const D = Date, fijo = new D(anio, mes - 1, dia, 12).getTime(); class F extends D { constructor(...a: unknown[]) { super(...(a.length ? a : [fijo]) as [number]); } static now() { return fijo; } }
-  (globalThis as { Date: unknown }).Date = F; try { return f(); } finally { (globalThis as { Date: unknown }).Date = D; }
+  (globalThis as { Date: unknown }).Date = F; return () => { (globalThis as { Date: unknown }).Date = D; };
 }
+/** Con la fecha del aparato en ese día. `f` no puede esperar. */
+export function enFecha<X>(mes: number, dia: number, f: () => X, anio = 2027): X { const quita = ponFecha(mes, dia, anio); try { return f(); } finally { quita(); } }
 /** Un atraco con rosca, sea el día que sea, en el piso que se pida y ya en juego. */
 export function conRosca(semilla = 'ROSCA1', lugar: Lugar = 'banco', piso = PISOS[lugar][0], con: Partial<GameEngine> = {}): GameEngine {
   const e = enFecha(1, 5, () => { const m = motor(semilla, lugar, con); startGame(m); return m; }); if (piso !== e.map.floorIndex) { e.map = generateMap(piso, e.run.seed); e.contents = new Map(); e.seenRoomKeys = []; enterRoom(e, e.map.startKey, null); } juega(e); return e;
@@ -165,4 +170,35 @@ export async function revisaRosca(prueba: Prueba) {
       localStorage.setItem('duckheist_heist_checkpoint', JSON.stringify(g)); const o = motor('', 'banco', { testing: false }); if (!resumeHeistGame(o)) return 'no se reanuda'; juega(o); const q = o.contents.get(k)?.rebanada; if (!q) { mal.push(`ANCHO${i}: se perdió`); continue; } o.player.iFrames = 9e9; pon(o, T * 1.5, T * 1.5); updateEngine(o); const s = o.map.rooms.get(k)!, [x, y] = en(q); if (q.en === 'mueble') { en1++; if (s.layout[y][x] < BASE) mal.push(`ANCHO${i}: fuera de su mueble`); } else if (!seLlega(s).has(y * W + x)) mal.push(`ANCHO${i}: no se alcanza`); void r; void c;
     } if (en1 < 12) mal.push(`solo ${en1} siguieron en su mueble`); return mal;
   }));
+  // ---- la charola de la guarida
+  const cajon = (van: number, anio = 2027, ganada = false) => localStorage.setItem(CAJON_ROSCA, JSON.stringify({ anio, van, ganada })), hay = () => JSON.parse(localStorage.getItem(CAJON_ROSCA) ?? 'null');
+  const DE_VERDAD = { testing: false }, prueboUna = (e: GameEngine) => { aLaRosca(e); come(e); };
+  prueba('charola, cada rebanada se queda aunque pierdas', () => conGuardado(() => enFecha(1, 5, () => {
+    const e = conRosca('CHAROLA', 'banco', 0, DE_VERDAD); if (hay()) return 'hay cajón sin comer nada'; prueboUna(e); if (hay()?.van !== 1 || hay().anio !== 2027 || hay().ganada) return JSON.stringify(hay());
+    e.player.iFrames = 0; e.player.hp = 0; corre(e, 5); return leeCharola().van === 1 ? null : 'se perdió con el atraco';
+  })));
+  prueba('charola, cerrar el juego después de comer no la repite', () => conGuardado(() => enFecha(1, 5, () => {
+    const e = conRosca('CHAROLA', 'banco', 0, DE_VERDAD); prueboUna(e); const o = motor('', 'banco', DE_VERDAD); if (!resumeHeistGame(o)) return 'no se reanuda'; if (o.run.rosca?.van !== 1) return `sigue con ${o.run.rosca?.van}`; return getContentOf(o).rebanada ? 'la rebanada volvió' : null;
+  })));
+  prueba('charola, con doce se completa una sola vez y deja su ropa', () => conGuardado(() => enFecha(1, 5, () => {
+    cajon(COMPLETA - 1); const e = conRosca('COMPLETA', 'banco', 0, DE_VERDAD); if (e.unlockedSkins.includes('rosca')) return 'ya tenía la ropa'; e.run.rosca!.van = 5; e.run.rosca!.corona = 0; prueboUna(e); const s = e.run.rosca!;
+    if (hay().van !== COMPLETA || !hay().ganada || !s.completa || !e.unlockedSkins.includes('rosca')) return `${JSON.stringify(hay())} ${s.completa}`; if (!/Completaste la rosca/.test(leer(e).aviso ?? '')) return `dice «${leer(e).aviso}»`;
+    delete s.completa; e.toastTimer = 0; const c = getContentOf(e); c.rebanada = { x: 200, y: 200, en: 'piso' } as typeof c.rebanada; pon(e, 200, 200); updateEngine(e); return s.completa || hay().van !== COMPLETA ? 'se completó dos veces' : createEngineDe().unlockedSkins.includes('rosca') ? null : 'la ropa se perdió al abrir otra vez';
+  })));
+  prueba('charola, si la doce trae el muñequito se dicen las dos cosas, una tras otra', () => conGuardado(() => enFecha(1, 5, () => {
+    cajon(COMPLETA - 1); const e = conRosca('COMPLETA', 'banco', 0, DE_VERDAD); e.run.rosca!.van = cualTrae(e.run.seed) - 1; prueboUna(e); const s = e.run.rosca!; if (s.corona !== 0 || !s.completa) return `corona ${s.corona}, completa ${s.completa}`;
+    if (/Completaste/.test(leer(e).aviso ?? '') || !leer(e).muneco) return 'se encima con el muñequito'; corre(e, FIESTA + 5); return /Completaste la rosca/.test(leer(e).aviso ?? '') ? null : `después dice «${leer(e).aviso}»`;
+  })));
+  prueba('charola, cada año empieza vacía y la ropa se queda', () => conGuardado(() => {
+    cajon(7); if (enFecha(1, 5, () => leeCharola().van) !== 7) return 'no lee la de este año'; const o = enFecha(1, 3, () => leeCharola(), 2028); if (o.van || o.ganada) return `en 2028: ${JSON.stringify(o)}`;
+    cajon(COMPLETA, 2027, true); return enFecha(1, 3, () => { const v = leeCharola(), e = conRosca('OTRO', 'banco', 0, DE_VERDAD); return v.van || !v.ganada ? JSON.stringify(v) : e.unlockedSkins.includes('rosca') ? null : 'perdió la ropa'; }, 2028);
+  }));
+  prueba('charola, un cajón dañado no rompe nada', () => conGuardado(() => {
+    const mal: string[] = []; for (const [raro, van] of [['{', 0], ['null', 0], ['[]', 0], ['"x"', 0], ['{"anio":2027,"van":-3}', 0], ['{"anio":2027,"van":"9"}', 0], ['{"anio":2027,"van":4.7}', 4], ['{"anio":2027,"van":99}', COMPLETA]] as const) { localStorage.setItem(CAJON_ROSCA, raro); const v = enFecha(1, 5, () => leeCharola()); if (v.van !== van) mal.push(`${raro}: ${v.van}`); }
+    if (sanaCharola({ van: 3, ganada: 'sí' }).ganada) mal.push('gana la ropa con un dato raro'); return mal;
+  }));
+  prueba('charola, cuenta como avance que hay que cuidar al entrar a la cuenta', () => conGuardado(() => { if (hasMeaningfulLocalProgress()) return 'vacío ya cuenta'; cajon(0); if (hasMeaningfulLocalProgress()) return 'sin rebanadas cuenta'; cajon(1); return hasMeaningfulLocalProgress() ? null : 'una rebanada no cuenta'; }));
+  prueba('charola, las pruebas del juego no le ponen nada', () => conGuardado(() => { const e = conRosca('CHAROLA'); prueboUna(e); return hay() ? JSON.stringify(hay()) : e.run.rosca!.van === 1 ? null : 'no se la comió'; }));
+  prueba('charola, la ropa no se vende', () => { const s = SKINS.filter(q => q.temporada); return s.length !== 1 || s[0].id !== 'rosca' || !s[0].gana || s[0].cost ? JSON.stringify(s.map(q => q.id)) : null; });
 }
+const createEngineDe = () => motor('', 'banco', { testing: false });

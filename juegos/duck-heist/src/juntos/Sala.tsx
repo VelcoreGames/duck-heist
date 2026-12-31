@@ -11,6 +11,8 @@ import { Signo } from '../menus/iconos';
 import { cuenta, numero, tiempo } from '../menus/nombres';
 import { Boton } from '../menus/piezas';
 import { DIFICULTAD_DE } from '../menus/textos';
+import { Trozo } from '../rosca/Piezas';
+import { REBANADAS } from '../rosca/rosca';
 import { donde, type Lugar } from '../tren/tren';
 import { nombre as limpio } from '../menus/nombres';
 import { CABEN } from './cable';
@@ -64,6 +66,7 @@ export function Final({ s, p, sal }: { s: Estado; p: PartidaJuntos; sal(): void 
         <p>{gano ? `${tren ? 'La' : 'Lo'} sacaron entre ${junta(s.gente.map(g => g.yo ? 'tú' : g.nombre).sort((x, y) => Number(y === 'tú') - Number(x === 'tú')))}, en ${tiempo(s.tiempo)}.` : sinFin ? `Llegaron a la ronda ${numero(s.ronda)} en ${tiempo(s.tiempo)}. ${marca}` : `Llegaron al ${donde(s.piso).dice.toLowerCase()}, ${limpio(donde(s.piso).nombre)}, en ${tiempo(s.tiempo)}.`}</p></div></header>
       <table><thead><tr><th scope="col">Pollito</th>{COLUMNAS.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{s.gente.map(g => <tr key={g.lugar} data-yo={g.yo || undefined} style={{ ['--color' as string]: COLORES[g.lugar] }}><th scope="row"><i /><Pollito aspecto={g.aspecto} ancho={amplio ? 44 : 30} cara={gano ? 'open' : 'dizzy'} />{g.yo ? `${g.nombre} (tú)` : g.nombre}</th>{COLUMNAS.map((c, i) => <td key={c} data-mejor={valor(g.cuentas, i) > 0 && i !== 2 && otros.length > 0 && s.gente.every(q => valor(q.cuentas, i) <= valor(g.cuentas, i)) && s.gente.some(q => valor(q.cuentas, i) < valor(g.cuentas, i)) || undefined}>{numero(valor(g.cuentas, i))}</td>)}</tr>)}</tbody></table>
+      {s.rosca && <p className="jt-rosca"><Trozo ancho={amplio ? 48 : 30} /><span>{s.rosca.van ? `Salieron ${s.rosca.van} de ${REBANADAS} rebanadas de rosca.` : 'No salió ninguna rebanada de rosca.'}{s.rosca.pone && ` ${s.rosca.tuyo ? 'A ti te' : `A ${s.rosca.pone} le`} tocaron los tamales.`}{s.rosca.completa && <b> Completaste la rosca: el Pato rosca te espera en el armario.</b>}</span></p>}
       <footer><AgregarA gente={otros.map(g => g.usuario)} />{s.monedas > 0 && <p className="jt-ganaste"><Moneda ancho={amplio ? 30 : 22} />Te quedas con {cuenta(s.monedas, 'moneda', 'monedas')}.</p>}
         <Boton id="salir" tipo="secundario" principal={!s.mando} onClick={sal}>Salir</Boton>
         {s.callado === 'cerrada' ? <p className="jt-espera">{dueño?.nombre ?? 'Tu amigo'} cerró la sala.</p> : s.mando ? <Boton id="otra" tipo="primario" principal onClick={() => p.otraVez()}>Otra vez</Boton> : <p className="jt-espera"><i className="jt-puntos" aria-hidden="true" />{dueño?.nombre ?? 'Tu amigo'} decide si juegan otra.</p>}</footer>

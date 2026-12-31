@@ -1,4 +1,4 @@
-// La Rosca de Reyes con amigos, en navegadores de verdad. Lo usa prueba.cjs: rosca roscaolla roscaseva roscatren
+// La Rosca de Reyes con amigos, en navegadores de verdad. Lo usa prueba.cjs: rosca roscaolla roscaseva roscatren roscafin
 // Solo el aparato que abre la sala está en día de rosca: así se comprueba que la fecha que cuenta es la suya.
 module.exports = ({ equipo, espera, ok, hasta, ev, foto, cae, junto, sinMenu, EXTRA, U }) => {
   const T = {}, los = (q, f, a) => Promise.all(q.ps.map(p => ev(p, f, a)));
@@ -11,7 +11,7 @@ module.exports = ({ equipo, espera, ok, hasta, ev, foto, cae, junto, sinMenu, EX
   const todos = q => Promise.all(q.ps.map(ve)), cuando = async (q, f, ms = 9000) => { let l; const si = await hasta(async () => { l = await todos(q); return f(l); }, ms); l.mal = !si; return l; }, iguales = (l, ...k) => l.every(z => k.every(c => JSON.stringify(z[c]) === JSON.stringify(l[0][c])));
   const modulos = q => los(q, async () => { const l = performance.getEntriesByType('resource').map(q => q.name), u = n => l.find(q => q.includes(n)); window.G = await import(u('/game/engine.ts')); window.R = await import(u('/rosca/rosca.ts')); window.S = await import(u('/tren/sucesos.ts')); });
   const nadieEntra = l => l.every(z => z.fase === 'juega' && z.estado === 'PLAYING' && !z.quietos && !z.va);
-  const abre = async (n, tren) => { const q = await equipo(n, { extra: EXTRA }); await ev(q.ps[0], DIA); if (tren) await q.ps[0].locator('[data-id=modo-tren]').click(); await q.empieza(); const l = await cuando(q, nadieEntra, 14000); await modulos(q); await calma(q);
+  const abre = async (n, tren) => { const q = await equipo(n, { extra: EXTRA, chico: !!process.env.CHICO }); await ev(q.ps[0], DIA); if (tren) await q.ps[0].locator('[data-id=modo-tren]').click(); await q.empieza(); const l = await cuando(q, nadieEntra, 14000); await modulos(q); await calma(q);
     // El código de cada partida es al azar; aquí se cambia, igual en todos, por uno que trae al muñequito en la tercera.
     await los(q, () => { const e = window.juntos.engine; let i = 0; while (window.R.cualTrae(e.run.seed + 'x' + i) !== 3) i++; e.run.seed += 'x' + i; }); return [q, l]; };
   /** Nadie muere mientras se prueba, y todos quietos en su lugar. */
@@ -67,6 +67,17 @@ module.exports = ({ equipo, espera, ok, hasta, ev, foto, cae, junto, sinMenu, EX
       await foto(b, 'frenon-cel'); await vacia(q); await cuando(q, l => l.every(z => z.limpia)); if (movio) break;
     }
     ok('y el frenón sí se la llevó', movio > 0, vagones); return q;
+  };
+  T.roscafin = async () => { // La charola de cada quien crece con lo que coma cualquiera, y la cuenta final dice de quién fueron los tamales.
+    const n = +process.env.N || 2; let [q, l] = await abre(n); const [a, b] = q.ps, cajon = p => ev(p, () => JSON.parse(localStorage.getItem('duckheist_rosca') ?? 'null'));
+    await ev(b, () => localStorage.setItem('duckheist_rosca', JSON.stringify({ anio: new Date().getFullYear(), van: 11, ganada: false }))); await vacia(q); await cuando(q, l => l.every(z => z.limpia)); await aLaQueSigue(q, 0); const z = await libre(q); for (const p of q.ps) await junto(p, 60, 60); await pone(q, z.x, z.y); await espera(400); await junto(a, z.x - 7, z.y - 8);
+    l = await cuando(q, l => l.every(z => z.rosca.van === 1), 5000); await espera(300); let v = await Promise.all(q.ps.map(cajon)); ok('se la come uno y le cuenta a todos', v.every((c, i) => c?.van === (i === 1 ? 12 : 1)), v); const avisos = await Promise.all(q.ps.map(p => p.textContent('.pt', { timeout: 1500 }).catch(() => ''))); await foto(b, 'completa-cel');
+    ok('a quien completa la suya se lo dice, y solo a esa persona', avisos.every((t, i) => /Completaste la rosca/.test(t) === (i === 1)), avisos); ok('y ya tiene su ropa', (await Promise.all(q.ps.map(p => ev(p, () => window.juntos.engine.unlockedSkins.includes('rosca'))))).every((t, i) => t === (i === 1)) && v[1].ganada);
+    l = await leSale(q, 0); await espera(4300); v = await Promise.all(q.ps.map(cajon)); ok('la otra también cuenta, y la completa no se pasa', v.every((c, i) => c.van === (i === 1 ? 12 : 2)), v); await los(q, () => clearInterval(window.__vive)); for (const p of q.ps) await cae(p);
+    const fin = () => Promise.all(q.ps.map(p => p.textContent('.jt-rosca', { timeout: 800 }).catch(() => ''))); let t; await hasta(async () => (t = await fin()).every(Boolean), 9000); await espera(700); await foto(a, 'fin-pc'); await foto(b, 'fin-cel');
+    ok('el final dice cuántas salieron y a quién le tocaron los tamales', t.every((x, i) => /Salieron 3 de 8 rebanadas/.test(x) && (i ? /A Ana le tocaron los tamales/ : /A ti te tocaron los tamales/).test(x) && /Completaste la rosca/.test(x) === (i === 1)), t);
+    const sale = await Promise.all(q.ps.map(p => ev(p, () => [...document.querySelectorAll('.jt-final button, .jt-final h1, .jt-rosca, .jt-rosca span')].filter(x => { const r = x.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1 || !x.closest('section') && (r.top < -1 || r.bottom > innerHeight + 1); }).map(x => x.className + x.textContent.slice(0, 20))))); ok('y nada se sale', sale.every(x => !x.length), sale);
+    await b.evaluate(() => localStorage.setItem('vg_guest_duck-heist', '1')); await b.goto(`${U}/duck-heist-movil`); await b.waitForSelector('.mn-guarida', { timeout: 20000 }); await b.locator('.mn-riel [data-id*=armario]').click(); ok('de regreso, su ropa está en el armario aunque ya no sea día', await hasta(async () => (await b.locator('[data-id=aspecto-rosca]').count()) === 1, 5000)); await foto(b, 'armario-cel'); return q;
   };
   return T;
 };

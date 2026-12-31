@@ -3,7 +3,7 @@
 // Situaciones: caidas recarga tarde pan menus oculto atras quinto version cosas letreros final compartido otra
 // De Sin fin: sinfin cajas rendidos vuelve llega peligro
 // Del tren (tren.cjs): trenes trentecho trenpasa trengente trenjefes trenmasa trenvuelve trentarde. "trenes" acepta N=2..4 y "trenjefes" va por partes: PARTE=0|1|2|3
-// De la Rosca de Reyes (rosca.cjs): rosca roscaolla roscaseva roscatren. Las dos primeras aceptan N=2..4
+// De la Rosca de Reyes (rosca.cjs): rosca roscaolla roscaseva roscatren roscafin. Las dos primeras y la última aceptan N=2..4
 // "compartido" va por partes, que tardan: PARTE=pelea|tienda|celda|secreta|muebles. Con AL_REVES=1 abre la sala el celular.
 // "final" acepta N=2..4, CHICO=1, ANCHO, ALTO y NOMBRES=a,b,c,d. Las capturas quedan en CAPTURAS.
 const { equipo, espera, mira } = require('./equipo.cjs'), S = process.env.CAPTURAS || require('os').tmpdir(), [, , QUE, EXTRA = ''] = process.argv; let van = 0, mal = 0;

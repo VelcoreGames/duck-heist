@@ -1,4 +1,4 @@
-# La ropa de los trece aspectos del pollito, en pixel art. Escribe src/game/ropaData.ts.
+# La ropa de los catorce aspectos del pollito, en pixel art. Escribe src/game/ropaData.ts.
 #   python3 tools/ropa_gen.py            genera los datos
 #   python3 tools/ropa_gen.py hoja.png   además pinta una hoja para verlos
 # Cada prenda se dibuja por vista (de frente, de frente a la derecha, de lado, de espaldas a la derecha y de
@@ -37,9 +37,21 @@ class S(pg.Sprite):
                 if s.part[y][x] in part and y-UP>=arriba and (not cond or cond(x-OX,y-UP)) and s.px[y][x] in o: s.px[y][x]=ramp[o[s.px[y][x]]]; s.part[y][x]='ropa'
 LENTE='#eaf6ff'
 MEZCLA=R('#cfe2ff','#7fa8e6','#567cc0','#3a5690'); MASA=R('#fffaf0','#f8e6c2','#dfbf8a','#b08a58'); LATON=R('#fff0a3','#f0c052','#c98a2e','#92601f')
+PAN=R('#ffd58a','#e79a45','#c06f2b','#86451f'); AZUCAR=R('#fffaf0','#fbe9d2','#e6c4a0','#b98a63'); VERDE=R('#a9e08a','#5fae52','#3d7f3c','#2a5a2c')
 V={'down':(15,12.3),'down-right':(16,12.4),'right':(16,12.5),'up-right':(14.6,12.4),'up':(15,12.3)}
 FRENTE={'down':0,'down-right':2,'right':5,'up-right':3,'up':0}
 ATRAS=('up','up-right')
+def aro(s,cx,cy,rx,ry,gx,gy,frente):
+    """La rosca en perspectiva: masa gordita con tiras de azúcar y de ate. Primero la mitad de atrás; la de enfrente, después de la cabeza."""
+    for y in range(-UP,16):
+        for x in range(-OX,33):
+            nx,ny=(x+.5-cx)/rx,(y+.5-cy)/ry; d=math.hypot(nx,ny)
+            if d>1 or math.hypot((x+.5-cx)/gx,(y+.5-cy+1.2)/gy)<1 or (y+.5>cy)!=frente: continue
+            g=math.degrees(math.atan2(ny,nx))%360; luz=ny if frente else -.5; n=0 if luz<.38 else 1 if luz<.78 else 2
+            t=PAN[n if n else (0 if d>.6 and nx<.2 else 1)]
+            for c,m,w in ((90,AZUCAR,15),(48,ROJO,10),(132,VERDE,10),(14,AZUCAR,10),(166,ROJO,10),(215,VERDE,14),(270,ROJO,16),(325,AZUCAR,14)):
+                if abs((g-c+180)%360-180)<w: t=m[n]
+            s.put(x+OX,y+UP,t,'gorro')
 def viste(id,s,v,b,fase,zurdo=False):
     hx,hy=V[v]; hy+=b; f=FRENTE[v]; atras=v in ATRAS; lado=v=='right'; cx=round(hx+f*.55)
     top=round(hy-8.6)
@@ -73,6 +85,13 @@ def viste(id,s,v,b,fase,zurdo=False):
             t(MASA)
             for x,y in ((10,23),(13,25),(18,24),(20,22),(8,20),(16,22)):
                 if s.part[y+b+UP][x+OX]=='ropa': s.put(x+OX,y+b+UP,MASA[2],'ropa'); s.put(x+OX,y-1+b+UP,MASA[0],'ropa')
+        if id=='rosca':
+            t(PAN)
+            for i,x0 in enumerate((8,13,18,23)):
+                for y in range(17,27):
+                    for q in (x0+(y-17)//3-1,x0+(y-17)//3):
+                        if y+b+UP<pg.H and s.part[y+b+UP][q+OX]=='ropa': s.put(q+OX,y+b+UP,AZUCAR[1] if i%2 else ROJO[1] if i else VERDE[1],'ropa')
+    if fase=='cuello' and id=='rosca': s.r(round(hx-6+f*.3),19+b,['.wwwwwwwwwww.','w.ww.www.ww.w'],{'w':AZUCAR[0]}); return
     if fase=='cuello':
         y=19+b
         if atras:
@@ -104,6 +123,9 @@ def viste(id,s,v,b,fase,zurdo=False):
         if id=='masa_madre':
             s.r(x-1,y,['.mmmmmmmmmmmmm.','mmmMmmmMmmmMmmm','.m..mm..mm..mm.'],{'m':MASA[1],'M':MASA[0]}); s.r(cx-6,y+3,['ccccccccccccc'],{'c':CAFE[2]}); s.r(cx-3,y+2,['cc.c.cc','.ccccc.','cc.c.cc'],{'c':CAFE[1]}); s.r(cx-1,y+3,['rrr','.r.'],{'r':ROJO[1]})
     if fase=='gorro':
+        if id=='rosca':
+            donde=(hx+f*.12,top+1.9,11.4,5.6,4.6,1.7); aro(s,*donde,False)
+            s.r(round(hx+f*.12)-4,top-7,['..pppp...','.ppppppq.']+(['.ppppppq.']*2 if atras else ['.pkppkpq.','.ppPPppq.'])+['p.pppq.p.','pppppqpq.','..pppq...'],{'p':'#ffe9e2','P':'#ff9fa0','q':'#e3a79f','k':'#3a2030'},'gorro'); aro(s,*donde,True)
         if id=='maquinista':
             s.e(hx-.6,top-1.4,9.8,4.8,MEZCLA,'gorro',clip=lambda x,y:y<=top+1)
             for xx in range(round(hx-9),round(hx+10)):
@@ -220,7 +242,7 @@ def hace(id,v,st,zurdo=False):
         elif zurdo: ojos=[]
     return s,[(x,y+b,l) for x,y,l in ojos]
 
-IDS=['robber','gangster','prisoner','baker','executive','pink','ninja','undercover','pirate','golden','king','maquinista','masa_madre','cria']
+IDS=['robber','gangster','prisoner','baker','executive','pink','ninja','undercover','pirate','golden','king','maquinista','masa_madre','rosca','cria']
 VISTAS=['down','down-right','right','up-right','up']
 VISOR=('pink','golden')
 LETRAS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+*!$%&()=?@#~^<>;:,-_'

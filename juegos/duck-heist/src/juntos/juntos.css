@@ -68,6 +68,8 @@
 .jt-final tbody th .mn-px{display:inline-block;margin:-10px 10px 0 0!important;vertical-align:middle}
 .jt-final td{width:112px;text-align:right;font:400 28px/1 var(--letra)}
 .jt-final td[data-mejor]{color:var(--oro)}
+.jt-rosca{display:flex;align-items:center;gap:14px;font-size:max(18px,var(--txt))}
+.jt-rosca b{color:var(--oro)}
 .jt-final footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:14px}
 .jt-ganaste{display:flex;align-items:center;gap:10px;margin-right:auto!important}
 
@@ -141,6 +143,7 @@
 [data-acomodo=compacto] .jt-final tbody th i{height:20px;width:6px;margin-right:8px}
 [data-acomodo=compacto] .jt-final tbody th .mn-px{margin:-7px 6px 0 0!important}
 [data-acomodo=compacto] .jt-final td{width:88px}
+[data-acomodo=compacto] .jt-rosca{gap:9px;font-size:var(--txt);line-height:1.2}
 [data-acomodo=compacto] .jt-equipo{gap:3px}
 [data-acomodo=compacto] .jt-equipo>div{height:24px;gap:6px;padding-right:7px;box-shadow:inset 4px 0 0 var(--color)}
 [data-acomodo=compacto] .jt-equipo b{font-size:17px}

@@ -51,6 +51,7 @@ import { ALCANCE_ESCALERA, alTecho, BOTIN_ARRIBA, enElAire, ESCALERA, pasoTecho,
 import { alaCalle, ALCANCE_PAN, DUREZA, lejosDeEntrar, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada, TROZOS } from '../atraco/fuga';
 import { apuntaSalida, apuntaTecho, apuntaTramo } from '../tren/marcas';
 import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida';
+import { conSuRopa } from '../rosca/charola';
 import { hayRosca } from '../rosca/fecha';
 import { escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA, type ManosRosca } from '../rosca/rosca';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
@@ -846,6 +847,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
       }
     }
   } catch { /* sin almacenamiento */ }
+  unlockedSkins=conSuRopa(unlockedSkins);
   try { madUnlocked=localStorage.getItem('duckheist_mad_bread_unlocked')==='1'||unlockedSkins.includes('golden'); }
   catch { madUnlocked=unlockedSkins.includes('golden'); }
 
@@ -2224,13 +2226,14 @@ export function restoreCurrentRoomMusic(engine:GameEngine){
 function llegaGuardia(engine:GameEngine,room:MapRoom,content:RoomContent,tipo:string,x:number,y:number) {
   content.enemies.push(makeEnemy(tipo,floorScale(engine.map.floorIndex,room.distance),x,y,false));discover(engine,'enemies',tipo);
 }
-/** Lo que la Rosca necesita del motor: el botón de Usar, curar, sonar y sacar chispas. */
+/** Lo que la Rosca necesita del motor: el botón de Usar, curar, sonar, sacar chispas y guardar. */
 export function manosRosca(engine:GameEngine):ManosRosca {
   return {
     usa:()=>{if(!bound(engine,'interact'))return false;clearBound(engine,'interact');engine.player.interactFlash=12;return true;},
     cura:n=>healPlayer(engine,n),
     suena:que=>{if(que==='come')playHeal();else if(que==='no')playDeny();else if(que==='sale')playPickup();else playRosca(que);},
     chispas:(x,y,color,n)=>spawn(engine,x,y,'spark',n,color),
+    guarda:()=>{saveProgress(engine);saveHeistCheckpoint(engine,false);},
   };
 }
 export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {

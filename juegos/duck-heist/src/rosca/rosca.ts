@@ -9,6 +9,7 @@ import { obstacleMaxHp } from '../game/worldProps';
 import { subeAlerta } from '../atraco/alerta';
 import { apartadas } from '../tren/sucesos';
 import { esTren, NIVEL_TECHO } from '../tren/tren';
+import { apuntaRebanada, ROPA } from './charola';
 
 export const REBANADAS = 8;
 /** Cuántas por piso del banco. En el tren son dos por tramo. */
@@ -34,6 +35,7 @@ export interface Rosca {
   /** Peleas ganadas desde la última olla, hasta cuatro. */ calor: number;
   /** Ollas que ya se abrieron. */ ollas: number;
   /** Cuadros que le quedan al anuncio de que salió el muñequito. */ fiesta?: number;
+  /** En este atraco completaste la charola de la guarida. Es solo tuyo: no viaja con amigos. */ completa?: boolean; /** Se completó con la del muñequito: se dice cuando acabe su anuncio. */ espera?: boolean;
 }
 /** La olla de tamales. `(x, y)` es la baldosa donde está; `tres`, a cuánto de ella cae cada tamal. */
 export interface Olla {
@@ -88,10 +90,10 @@ export function escondeRebanada(e: GameEngine, k: string, r: MapRoom, c: RoomCon
 export const quedaRebanada = (e: GameEngine, k: string) => !!e.map.rooms.get(k)?.visited && !!e.contents.get(k)?.rebanada;
 
 /** Lo que el motor le presta. `usa`: apretaron Usar y ya se gastó. */
-export interface ManosRosca { usa: () => boolean; cura: (n: number) => void; suena: (que: 'sale' | 'come' | 'muneco' | 'lista' | 'abre' | 'no') => void; chispas: (x: number, y: number, color: string, n: number) => void }
+export interface ManosRosca { usa: () => boolean; cura: (n: number) => void; suena: (que: 'sale' | 'come' | 'muneco' | 'lista' | 'abre' | 'no') => void; chispas: (x: number, y: number, color: string, n: number) => void; /** Deja escrito el avance, para que cerrar el juego no repita la rebanada. */ guarda: () => void }
 /** Un cuadro de la rosca en la sala donde estás. */
 export function pasoRosca(e: GameEngine, r: MapRoom, c: RoomContent, m: ManosRosca) {
-  const s = e.run.rosca; if (!s) return; if (s.fiesta) s.fiesta--; pasoOlla(e, r, c, m);
+  const s = e.run.rosca; if (!s) return; if (s.fiesta && !--s.fiesta && s.espera) diceCompleta(e); pasoOlla(e, r, c, m);
   const p = e.player, x = p.x + 7, y = p.y + 8, q = c.rebanada, z = s.suelto; if (z && p.hp > 0 && Math.hypot(x - z.x, y - z.y) < ALCANCE_PISO) e.juntos?.rosca('muneco'); if (!q) return;
   const toma = () => { if (e.juntos) e.juntos.rosca('come'); else seComio(e, c, m, 0, true, trae(e)); };
   if (q.en === 'mueble' && !muebleEn(r, q) || q.en === 'espera' && r.cleared) {
@@ -112,8 +114,11 @@ export function seComio(e: GameEngine, c: RoomContent, m: ManosRosca, lugar: num
   const s = e.run.rosca, q = c.rebanada; if (!s || !q) return; const p = e.player, lleno = p.hp >= p.maxHp; delete c.rebanada; s.van++; m.chispas(q.x, q.y - 6, '#ffd58a', 12);
   if (tuya) { if (lleno) { p.crumbs += MIGAJAS; e.stats.breadStolen += MIGAJAS; } else m.cura(1); m.suena('come'); }
   e.toast = `REBANADA ${s.van}${!tuya ? ` · DE ${e.juntos?.nombreDe(lugar) ?? ''}` : lleno ? ' · LLENO' : ''}`; e.toastTimer = 120;
-  if (sale) corona(e, m, lugar, tuya);
+  // La charola de la guarida es de todos los que estaban, coma quien coma.
+  if (apuntaRebanada(e)) { s.completa = true; if (!e.unlockedSkins.includes(ROPA)) e.unlockedSkins.push(ROPA); if (sale) s.espera = true; else { diceCompleta(e); m.suena('muneco'); } }
+  if (sale) corona(e, m, lugar, tuya); m.guarda();
 }
+const diceCompleta = (e: GameEngine) => { delete e.run.rosca!.espera; e.toast = 'ROSCA COMPLETA'; e.toastTimer = 260; };
 /** Le salió el muñequito: corona, un corazón más, completo, y de aquí en adelante le tocan los tamales. */
 export function corona(e: GameEngine, m: ManosRosca, lugar: number, tuya: boolean) {
   const s = e.run.rosca!, p = e.player; s.corona = lugar; s.suelto = null; s.fiesta = FIESTA; e.toastTimer = 0; if (tuya) { p.corona = true; p.maxHp++; p.hp = p.maxHp; } m.suena('muneco');
