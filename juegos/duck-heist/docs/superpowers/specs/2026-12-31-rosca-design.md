@@ -137,9 +137,18 @@ Sale igual en las dos y no hay botones nuevos.
 
 ## Dureza
 
-Ocho rebanadas curan más de lo que hoy hay, y la alerta de la olla lo cobra. La vara: **la probabilidad de ganar con rosca queda a cinco
-puntos o menos de la de hoy**, en cada dificultad y para uno, dos, tres y cuatro. Si se pasa, se mueve primero lo que sube la
-alerta y luego cada cuántas peleas sale la olla. Se mide con los jugadores de prueba de siempre.
+Ocho rebanadas, la corona y los tamales curan más de lo que hoy hay, y algo lo tiene que cobrar. La vara: **la probabilidad de ganar con
+rosca queda a cinco puntos o menos de la de hoy**, en cada dificultad y para uno, dos, tres y cuatro. Se mide con los jugadores de prueba
+de siempre.
+
+**Lo que cambió al medirlo (31 de diciembre de 2026).** Como estaba escrito, quien hoy gana 50 de cada 100 ganaba de 59 a 73: con una olla
+cada cuatro peleas salían unas dieciséis por atraco, y la alerta no lo cobraba porque a media partida ya está en el tope. Quedó así:
+
+- **Una olla por piso o por tramo**, unas seis por atraco. Sigue hirviendo a la cuarta pelea y, si no la abres, se va contigo.
+- **Con la corona puesta, guardias y jefes tiran más seguido.** A solas esperan entre tiro y tiro el 54 % de lo de siempre en Fácil, el
+  68 % en Normal, el 57 % en Difícil y el 48 % en Loco por el pan, y cuatro puntos más por cada amigo, porque entre varios la rosca toca a
+  menos. No aguantan más ni pegan más fuerte. El anuncio del muñequito lo dice.
+- La alerta que sube la olla se queda en media sirena.
 
 ## Guardado y compatibilidad
 

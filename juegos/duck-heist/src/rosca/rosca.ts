@@ -28,7 +28,7 @@ export const SALEN = 40, FIESTA = 240, PAUSA = 60;
 export const PICA = 1.25;
 /** Con la corona puesta los guardias te buscan más: entre tiro y tiro esperan esta parte de lo de siempre, y un poco más por cada amigo, que entre varios
  *  la rosca toca a menos. Es lo que cobra la corona; se midió con `tools/tren_prueba.cjs rosca`. */
-export const TIRAN: Record<DifficultyMode, number> = { easy: .6, normal: .7, hard: .6, mad: .52 }, POR_AMIGO = .03;
+export const TIRAN: Record<DifficultyMode, number> = { easy: .54, normal: .68, hard: .57, mad: .48 }, POR_AMIGO = .04;
 export const TAMALES = [{ nombre: 'Tamal verde', texto: 'Te devuelve un corazón.' }, { nombre: 'Tamal rojo', texto: 'Tus tiros pegan 25 % más en la próxima pelea.' }, { nombre: 'Tamal de dulce', texto: 'Un escudo que aguanta un golpe.' }];
 
 export interface Rosca {

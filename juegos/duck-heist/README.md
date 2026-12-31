@@ -237,14 +237,14 @@ Del **2 al 10 de enero**, con la fecha del aparato, cada atraco del banco y del 
 - **Una rebanada da un corazón**, o diez migajas si estás completo. Con amigos es de quien la agarra primero.
 - **El muñequito** sale una vez por atraco, en una de las primeras cuatro. Quien lo trae lleva la corona, tiene un corazón más y pone los tamales.
 - **Hay una olla por piso o por tramo.** Hierve a la cuarta pelea ganada y cada quien escoge uno de tres tamales. Si no la abres, se va contigo y cuenta para el piso donde la abras. Abrirla sube la alerta media sirena (`tamales` en `MOTIVOS`).
-- **La corona se paga:** mientras alguien la trae, guardias y jefes esperan menos entre tiro y tiro (`TIRAN`), y con amigos la prefieren a ella (`MAS_CERCA` en `src/juntos/partida.ts`).
+- **La corona se paga:** mientras alguien la trae, guardias y jefes esperan menos entre tiro y tiro (`TIRAN`, según la dificultad, y `POR_AMIGO` de rebaja por cada amigo), y con amigos la prefieren a ella (`MAS_CERCA` en `src/juntos/partida.ts`).
 - **La charola** guarda lo de todos tus atracos, ganados o perdidos. Con doce rebanadas da la ropa **Pato rosca**, que no se vende. La cuenta empieza de cero cada enero; la ropa se queda.
 - **Para otra temporada** basta con la fecha. Un aspecto con `temporada: true` en `src/game/data.ts` solo se ve en el Armario esos días, o si ya es tuyo.
 
 ### Cómo se comprueba
 
 - Las partes `rosca` y `roscamil` de `/duck-heist?auditoria=1&atraco=1` (o `node tools/atraco_prueba.cjs revisa <dirección> <parte>`): las reglas, y mil bancos y mil trenes con sus ocho rebanadas al alcance.
-- `node tools/tren_prueba.cjs rosca <dirección> [corridas] [dificultades] [cel] [lugares]`: cuántas veces gana con rosca quien gana sin ella la mitad de las veces, a solas y entre dos, tres y cuatro. **La vara son cinco puntos.** Córrelo si cambias lo que da una rebanada, un tamal o la corona. Con 400 corridas hay unos dos puntos de ruido.
+- `node tools/tren_prueba.cjs rosca <dirección> [corridas] [dificultades] [cel] [lugares]`: cuántas veces gana con rosca quien gana sin ella la mitad de las veces. `GENTE=4` lo mide entre cuatro. **La vara son cinco puntos.** Córrelo si cambias lo que da una rebanada, un tamal o la corona. Con 400 corridas hay unos dos puntos de ruido.
 - `node tools/juntos/prueba.cjs <situación>` con `rosca`, `roscaolla`, `roscaseva`, `roscatren` o `roscafin`: entre amigos, PC con celular.
 - Las demás revisiones tienen que pasar igual con el reloj del navegador puesto en enero.
 

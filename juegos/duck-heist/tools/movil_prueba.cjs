@@ -179,10 +179,12 @@ const PRUEBAS = {
   'Atrás en el navegador se comporta como siempre': async (nav, s) => {
     const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO); await guarida(p); await id(p, 'ajustes').tap(); await id(p, 'pestana-pantalla').waitFor(); await p.goBack(); igual(p.url(), 'about:blank', 'dirección');
   },
-  'la página principal ofrece los tres juegos': async (nav, s) => {
-    const p = await celular(nav); await p.goto(s.url + '/'); const e = p.getByRole('link', { name: 'Instalar en el celular' }); igual(await e.count(), 4, 'botones de instalar');   // Duck Heist lo ofrece en su plan y junto a los controles
-    igual((await e.evaluateAll(l => l.map(x => x.href.replace('https://velcoregames.com', '') + (x.offsetHeight >= 44 ? '' : ' chico')))).join(), '/duck-heist-movil/?instalar,/duck-heist-movil/?instalar,/zafo/?instalar,https://retumbo.velcoregames.com/?instalar', 'a dónde llevan');
-    const c = await celular(nav, { compu: true }); await c.goto(s.url + '/'); igual(await c.getByRole('link', { name: 'Instalar en el celular' }).count(), 0, 'botones en computadora');
+  'la página de cada juego ofrece instalarlo': async (nav, s) => { // Desde diciembre de 2026 cada juego tiene la suya: ahí está el botón, y en computadora no sale.
+    const p = await celular(nav), c = await celular(nav, { compu: true });
+    for (const [juego, lleva] of [['duck-heist', '/duck-heist-movil/?instalar'], ['zafo', '/zafo/?instalar'], ['retumbo', 'https://retumbo.velcoregames.com/?instalar']]) {
+      const botones = async q => { await q.goto(s.url + `/juegos/${juego}/`); return q.locator('a[href$="?instalar"]').evaluateAll(l => l.filter(x => x.offsetHeight).map(x => x.getAttribute('href') + (x.offsetHeight >= 44 ? '' : ' chico'))); };
+      const l = await botones(p); igual(l.length > 0, true, `${juego}: botón de instalar`); igual([...new Set(l)].join(), lleva, `${juego}: a dónde lleva`); igual((await botones(c)).length, 0, `${juego}: botones en computadora`);
+    }
   },
 };
 
