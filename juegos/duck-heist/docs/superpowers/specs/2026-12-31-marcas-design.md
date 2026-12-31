@@ -1,6 +1,6 @@
 # Marcas entre amigos · Diseño
 
-Fecha: 31 de diciembre de 2026. Estado: **por aprobar**.
+Fecha: 31 de diciembre de 2026. Estado: **aprobado**, en construcción.
 
 ## Pedido
 
@@ -114,11 +114,11 @@ dos dejan de verse en ese momento. Con amigos lo dice: «Tus amigos ven dónde a
   - `vg_marcas`: persona, día, puntos, piso y cuándo. Una fila por persona y día. Al guardar se borran las tuyas de más de 14 días.
   - `vg_records`: persona, ronda de Sin fin por dificultad, nivel de Se busca y tiempos de banco y tren por dificultad.
 - **Funciones**, solo con sesión y siempre sobre quien la abrió:
-  - `vg_marcas_poner(dia, puntos, piso, records)`: guarda lo mejor. Mandarlo dos veces no cambia nada.
-  - `vg_marcas_ver(dia)`: tu tabla de ese día y quién ganó el anterior.
-  - `vg_marcas_de(usuario)`: las marcas de un amigo. A quien no lo es le contesta que no.
-- **Topes:** día entre ayer y mañana, piso del 1 al 6, rondas, tiempos y puntos dentro de lo que se puede hacer jugando (se miden al
-  construir) y 60 guardados por hora. Esto para los números absurdos, no a quien sepa programar. Por eso es entre amigos y sin premios.
+  - `vg_marcas_ver(dia)`: tú y tus amigos con sus puntos de ese día, sus demás récords y quién ganó el día anterior.
+  - `vg_marcas_poner(dia, puntos, piso, records)`: guarda lo mejor y regresa la misma tabla, para que el ticket no pregunte dos veces.
+    Mandarlo dos veces no cambia nada. Sin `dia`, solo los récords.
+- **Topes:** día entre anteayer y mañana (la señal pudo volver tarde y en otro huso), piso del 1 al 6, hasta 99,999 puntos y 999
+  rondas, tiempos de un minuto para arriba y 60 guardados por hora. Esto para los números absurdos, no a quien sepa programar. Por eso es entre amigos y sin premios.
 - **Juego:** `src/marcas/` con el estado, los textos y sus piezas. Pregunta al abrir el Diario y cada 20 segundos ahí, cada minuto en el
   inicio y al terminar un intento. Nunca con la ventana escondida ni sin cuenta.
 - **Sin señal:** la marca se queda en el aparato y se manda al volver. El récord de siempre sigue en su lugar y en la nube.

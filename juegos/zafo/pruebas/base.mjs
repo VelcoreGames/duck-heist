@@ -9,7 +9,7 @@ import pg from 'pg';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const MIGRACIONES = join(AQUI, '../../../supabase/migrations');
-// El orden real en que se aplicaron las de cuentas; luego las de este juego y las de amigos de Duck Heist.
+// El orden real en que se aplicaron las de cuentas; luego las de este juego y las de amigos y marcas de Duck Heist.
 export const ORDEN = [
   '20260922_velcore_games_accounts.sql',
   '20260922_harden_account_rpc_boundary.sql',
@@ -27,6 +27,7 @@ export const ORDEN = [
   '20270103_me_debes_una_mas_modos.sql',
   '20270104_me_debes_una_baraja.sql',
   '20261231_amigos.sql',
+  '20270105_marcas.sql',
 ];
 
 function binarios() {
