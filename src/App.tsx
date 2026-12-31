@@ -24,7 +24,7 @@ import Hud, { type Reloj, type Toca } from './partida/Hud';
 import Presentaciones from './partida/Presentaciones';
 import { presentando, saltar, sigue, tapaTodo } from './partida/presenta';
 import { escucharAtras } from './movil/atras';
-import { plataforma, yaInstalada } from './movil/instalar';
+import { enApp } from './movil/instalar';
 
 export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const worldRef = useRef<HTMLCanvasElement>(null);
@@ -169,7 +169,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(k===' '&&pantallaDe(engine)&&!mando.escribiendo())e.preventDefault();
     };
     const pausar=()=>{engine.pauseIndex=0;playUiBack();acciones.irA(GameState.PAUSED);};
-    const atras=mobile&&yaInstalada&&plataforma==='android'?escucharAtras(()=>engine.state===GameState.MENU,()=>{if(pantallaDe(engine))mando.volver();else if(engine.state===GameState.PLAYING)pausar();}):null;
+    const atras=mobile&&enApp?escucharAtras(()=>engine.state===GameState.MENU,()=>{if(pantallaDe(engine))mando.volver();else if(engine.state===GameState.PLAYING)pausar();}):null;
 
     // La rueda cambia el arma en juego. Las listas de los menús se deslizan solas.
     const onWheel = (e: WheelEvent) => {

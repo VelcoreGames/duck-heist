@@ -39,7 +39,7 @@ if(otraVersion)location.replace(otraVersion+location.search);
 // El enlace para que alguien te agregue: se guarda y se quita de la dirección, y en el celular sigue en la versión de dedos.
 const enlace=(path==='/duck-heist'||path==='/duck-heist-movil')&&!juntos?new URLSearchParams(location.search):null;
 const aDedos=!!enlace?.has('amigo')&&path==='/duck-heist'&&isTouchOnly();
-if(enlace?.has('amigo')&&!aDedos){abreEnlace(enlace.get('amigo'));enlace.delete('amigo');history.replaceState(history.state,'',location.pathname+(enlace.size?'?'+enlace:'')+location.hash);}
+if((enlace?.has('amigo')||enlace?.has('amigos'))&&!aDedos){abreEnlace(enlace.get('amigo'));enlace.delete('amigo');enlace.delete('amigos');history.replaceState(history.state,'',location.pathname+(enlace.size?'?'+enlace:'')+location.hash);}
 if(aDedos)location.replace('/duck-heist-movil/'+location.search);
 
 export default function RouteApp(){

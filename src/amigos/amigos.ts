@@ -130,9 +130,9 @@ const ENLACE = 'dh_amigo', VALE = 7 * 864e5;
 export const enlaceMio = (yo: string) => `${location.origin}/duck-heist?amigo=${yo}`;
 export function guardaEnlace(u: string) { try { if (u) localStorage.setItem(ENLACE, JSON.stringify({ u, t: Date.now() })); else localStorage.removeItem(ENLACE); } catch { /* opcional */ } }
 let recienLlega = false;
-/** Lo llama RouteApp cuando la dirección trae ?amigo=. */
-export function abreEnlace(t: string | null) { const u = limpiaUsuario(t); if (u) { guardaEnlace(u); recienLlega = true; } }
-/** Verdadero una sola vez: la primera pantalla después de abrir un enlace. */
+/** Lo llama RouteApp cuando la dirección trae ?amigo=, o ?amigos al salir de una sala. */
+export function abreEnlace(t: string | null) { const u = limpiaUsuario(t); if (u) guardaEnlace(u); recienLlega = true; }
+/** Verdadero una sola vez: la primera pantalla después de abrir un enlace o de salir de una sala. */
 export function llegoEnlace() { const si = recienLlega; recienLlega = false; return si; }
 /** De quién es el enlace que abriste. Espera unos días por si primero tienes que crear tu cuenta. */
 export function delEnlace(): string {

@@ -29,6 +29,6 @@ tercero: una sola llamada dice que estás ahí y trae todo. Cada 8 segundos en l
 nunca con la ventana escondida.
 - **Base**: `vg_amigos` (una fila por pareja), `vg_amigos_yo` (última vez, qué haces, topes) y `vg_invitaciones`. Cerradas a acceso
   directo, igual que las de cuentas; todo pasa por siete funciones `vg_amigos_*` que solo usan `auth.uid()`.
-- **Juego**: `src/amigos/` con la llamada (`nube.ts`), el estado que comparten las pantallas (`amigos.ts`) y sus piezas. La sala
+- **Juego**: `src/amigos/` con el estado que comparten las pantallas (`amigos.ts`), los avisos (`acompana.ts`) y sus piezas (`Piezas.tsx`). La sala
   manda el nombre de usuario de cada quien en su saludo; los aparatos con la versión anterior lo ignoran.
 - Lo de quien juega solo no cambia. Sin cuenta no se hace ninguna llamada.

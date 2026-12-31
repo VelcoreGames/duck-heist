@@ -19,8 +19,8 @@ import { dibujaEncima } from '../partida/encima';
 import Hud, { type Reloj, type Toca } from '../partida/Hud';
 import Presentaciones from '../partida/Presentaciones';
 import { presentando, saltar, sigue, tapaTodo } from '../partida/presenta';
-import { escucharAtras } from '../movil/atras';
-import { plataforma, yaInstalada } from '../movil/instalar';
+import { escucharAtras, vePor } from '../movil/atras';
+import { enApp } from '../movil/instalar';
 import Girar from '../TouchControls';
 import { Cable, type Papel, type RedMala } from './cable';
 import { limpiaCodigo, nuevoCodigo } from './codigo';
@@ -48,8 +48,13 @@ let porInvitar = url.has('abre') ? limpiaUsuario(url.get('invita')) : '';
 if (DIRECTO) { recuerda(DIRECTO); enDireccion(DIRECTO.codigo); }
 
 export default function Juntos({ movil }: { movil: boolean }) {
-  const [sala, setSala] = useState<Sala | null>(DIRECTO), [aviso, setAviso] = useState('');
-  const sal = (porque = '') => { recuerda(null); enDireccion(''); setAviso(porque); setSala(null); setMusic('off'); };
+  const [sala, setSala] = useState<Sala | null>(DIRECTO), [aviso, setAviso] = useState(''), [seVa, setSeVa] = useState(false);
+  // Si no te dejaron entrar, aquí se te dice por qué. Si te vas por tu gusto, regresas a Con amigos; el cuarto de segundo es para despedirse de los demás.
+  const sal = (porque = '') => {
+    recuerda(null); enDireccion(''); setMusic('off'); if (porque) { setAviso(porque); setSala(null); return; }
+    setSeVa(true); window.setTimeout(() => vePor(`${location.pathname}?amigos`, true), 260);
+  };
+  if (seVa) return null;
   if (sala) return <EnSala key={sala.codigo + sala.papel} sala={sala} movil={movil} sal={sal} />;
   return <Entrada aviso={aviso} entra={s => { initAudio(); recuerda(s); enDireccion(s.codigo); setSala(s); }} />;
 }
@@ -69,7 +74,7 @@ function Entrada({ aviso, entra }: { aviso: string; entra: (s: Sala) => void }) 
       <button type="submit" className="vg-account-secondary">Entrar</button>
     </form>
     {dice && <p className="vg-account-message" role="status">{dice}</p>}
-    <button type="button" className="vg-account-link" onClick={() => location.assign(location.pathname)}>Volver al inicio</button>
+    <button type="button" className="vg-account-link" onClick={() => vePor(`${location.pathname}?amigos`, true)}>Volver a Con amigos</button>
   </AccountFrame>;
 }
 
@@ -101,7 +106,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     mide(); window.addEventListener('resize', mide); window.addEventListener('orientationchange', mide); window.visualViewport?.addEventListener('resize', mide);
 
     const refrescar = () => otra(n => n + 1), completar = () => completa(() => acciones.avisar('Este navegador no dejó poner pantalla completa.', 3200, 'no'));
-    const deja = () => { amigos.cerrar(sala.codigo); partida.sal(); cable.cierra(); vivo.current.sal(); };
+    let saliendo = false; const deja = () => { saliendo = true; amigos.cerrar(sala.codigo); partida.sal(); cable.cierra(); vivo.current.sal(); };
     const acciones: Acciones = crearAcciones(v, { refrescar, movil, pantallaCompleta: completar, deja }), mando = new Mando(v, acciones, refrescar), aReal = crearAcciones(engine, { refrescar, pantallaCompleta: completar }), mandoReal = new Mando(engine, aReal, refrescar);
     engine.onStateChange = refrescar;
 
@@ -145,7 +150,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     wrap.addEventListener('mousedown', aprieta); wrap.addEventListener('wheel', rueda, { passive: false }); wrap.addEventListener('contextmenu', menu);
 
     // Atrás en la app del celular: cierra el menú o abre la pausa, y en la sala de espera sale avisando. Sin esto te sacaría a media partida.
-    const atras = movil && yaInstalada && plataforma === 'android' ? escucharAtras(() => false, () => {
+    const atras = movil && enApp ? escucharAtras(() => false, () => {
       if (acciones.vista.encima) mando.volver(); else if (partida.fase !== 'juega') deja(); else if (pantallaDe(v)) mando.volver(); else if (engine.swap || engine.activeSwap) mandoReal.volver(); else hace('pause'); refrescar();
     }) : null;
 
@@ -187,7 +192,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     const sinAmigos = getCachedSession()?.username ? amigos.prende(() => ({ haciendo: 'juntos', aspecto: miAspecto(engine), cada: partida.fase === 'juega' ? 20 : 5 }), avisos(acciones, () => partida.fase === 'juega' ? pantallaDe(v) : partida.fase)) : () => {};
     setJuego({ e: engine, v, a: acciones, mando, aReal, mandoReal, cam, reloj, p: partida, cierra: deja, toca: (que, n = 0) => { if (que === 'opcion') selectEventOption(engine, n); else if (que === 'pantalla') completar(); else hace(que); } });
     return () => {
-      sinAmigos(); cancelAnimationFrame(id); clearInterval(pulso); clearTimeout(buscando); cable.cierra(); atras?.quita(); if (atras && (history.state as { dh?: number } | null)?.dh === 1) history.back(); dedos.reset(engine); mandoPad.reset(engine); touchState.pressed.clear(); setMusic('off');
+      sinAmigos(); cancelAnimationFrame(id); clearInterval(pulso); clearTimeout(buscando); cable.cierra(); atras?.quita(); if (atras && !saliendo && (history.state as { dh?: number } | null)?.dh === 1) history.back(); dedos.reset(engine); mandoPad.reset(engine); touchState.pressed.clear(); setMusic('off');
       window.removeEventListener('resize', mide); window.removeEventListener('orientationchange', mide); window.visualViewport?.removeEventListener('resize', mide); document.removeEventListener('visibilitychange', alEsconder); window.removeEventListener('pagehide', alIrse);
       window.removeEventListener('keydown', baja); window.removeEventListener('keyup', sube); window.removeEventListener('blur', suelta); window.removeEventListener('mousemove', mueve); window.removeEventListener('mouseup', levanta);
       wrap.removeEventListener('mousedown', aprieta); wrap.removeEventListener('wheel', rueda); wrap.removeEventListener('contextmenu', menu);

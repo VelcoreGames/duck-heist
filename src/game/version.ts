@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.14.0';
+export const GAME_VERSION = '0.0.2.15.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -91,3 +91,7 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           las mismas para todos, cada quien escoge su caja y compra en su mercado, y la dureza cambia según cuántos son. Quien cae se levanta
 //           con un amigo o al terminar la ronda. La mejor marca juntos se guarda aparte del récord de quien juega solo. También se corrige que,
 //           al escoger "Otra vez" después de avanzar varias salas, el invitado se quedara en la sala de espera.
+// v0.0.2.15.0: agregar amigos. Con cuenta, en "Con amigos" hay una lista: se agregan por su usuario, con tu enlace o al jugar juntos, y la otra
+//           persona tiene que aceptar. Se ve quién está jugando y se le invita con un toque; a quien invitas le sale una tarjeta en la guarida
+//           o un letrero a media partida, y entra sin escribir el código. La sala para tus amigos en los lugares libres y tu nombre ya es tu
+//           usuario. Sin cuenta todo sigue como antes: abrir una sala, mandar el enlace o escribir el código.

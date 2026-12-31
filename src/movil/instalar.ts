@@ -17,6 +17,8 @@ export const plataforma: 'android' | 'iphone' | 'otra' =
 export let versionApp = 0;
 /** Se revisa solo al abrir: después, la pantalla completa del navegador se ve igual que una app instalada. */
 export let yaInstalada = false;
+/** Dentro de la app de Android, la única con botón Atrás propio. */
+export let enApp = false;
 /** La dirección traía ?instalar y aquí sí se puede. */
 export let pidenInstalar = false;
 
@@ -32,6 +34,7 @@ export function prepararMovil() {
   if (app && /^\d{1,6}$/.test(app)) guardar(APP, app);
   versionApp = Number(leer(APP)) || 0;
   yaInstalada = versionApp > 0 || (plataforma !== 'otra' && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || (navigator as { standalone?: boolean }).standalone === true;
+  enApp = yaInstalada && plataforma === 'android';
   pidenInstalar = url.searchParams.has('instalar') && plataforma !== 'otra' && !yaInstalada;
   if (app !== null || url.searchParams.has('instalar')) {
     url.searchParams.delete('app'); url.searchParams.delete('instalar');

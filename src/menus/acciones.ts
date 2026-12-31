@@ -16,6 +16,7 @@ import { refreshDailyRuntime } from '../game/dailyChallenge';
 import { META_UPGRADES, SKINS } from '../game/data';
 import { amigos, dice, enlaceMio, guardaEnlace, limpiaUsuario } from '../amigos/amigos';
 import { limpiaCodigo } from '../juntos/codigo';
+import { vePor } from '../movil/atras';
 import { abierto, cartel, escogeNivel, nivelVa, ponEstela, tieneEstela, TOPE, yaGano } from '../sebusca/sebusca';
 import { pantallaDe } from './estado';
 import { nombre, tecla } from './nombres';
@@ -107,10 +108,10 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
 
     // ---- con amigos
     /** La sala es otra dirección del mismo juego. `invita`: a quién avisarle en cuanto esté abierta. */
-    abrirSala(invita = '') { playUiSelect(); location.assign(`${location.pathname}?juntos&abre${invita ? `&invita=${invita}` : ''}`); },
+    abrirSala(invita = '') { playUiSelect(); vePor(`${location.pathname}?juntos&abre${invita ? `&invita=${invita}` : ''}`); },
     entrarSala(t: string): boolean {
       const c = limpiaCodigo(t); if (!c) { playDeny(); avisar('El código tiene 5 letras y números. Revísalo con tu amigo.', 3200, 'no'); return false; }
-      playUiSelect(); location.assign(`${location.pathname}?juntos=${c}&ya`); return true;
+      playUiSelect(); vePor(`${location.pathname}?juntos=${c}&ya`); return true;
     },
     ver(encima: string) { playUiSelect(); vista.encima = encima; op.refrescar(); },
     async agregar(t: string): Promise<boolean> {
@@ -126,7 +127,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     /** Entra a la sala de quien te invitó, o dice que ahora no. */
     async contestarInvitacion(u: string, si: boolean) {
       (si ? playUiSelect : playUiBack)(); const r = await amigos.invitacion(u, si);
-      if (si && r.ok && r.codigo) location.assign(`${location.pathname}?juntos=${r.codigo}&ya`); else if (si) avisar(dice(r.code, u), 3600, 'no');
+      if (si && r.ok && r.codigo) vePor(`${location.pathname}?juntos=${r.codigo}&ya`); else if (si) avisar(dice(r.code, u), 3600, 'no');
     },
     async mandarMiEnlace(yo: string) { playUiSelect(); await manda(enlaceMio(yo), 'Agrégame en Duck Heist.', 'Enlace copiado. Quien lo abra te puede agregar.', op.movil, avisar); },
     noAgregar() { playUiBack(); guardaEnlace(''); op.refrescar(); },

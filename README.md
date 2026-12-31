@@ -232,7 +232,7 @@ Resultado de la v0.0.2.12.0, en PC y en celular: 341 comprobaciones del Atraco, 
 
 ## Jugar con amigos (`src/juntos/`)
 
-El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y PC con celular en la misma partida. Se entra por "Con amigos" en la guarida o por el enlace (`/duck-heist?juntos=CÓDIGO`, también en `/duck-heist-movil`). Sin `?juntos` el juego no carga nada de esta carpeta, y quien juega solo juega igual cuadro por cuadro. Quien abre la sala escoge qué juegan y la dificultad. El Desafío diario es solo para uno.
+El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y PC con celular en la misma partida. Se entra por "Con amigos" en la guarida, por una invitación o por el enlace (`/duck-heist?juntos=CÓDIGO`, también en `/duck-heist-movil`). Sin `?juntos` el juego no carga nada de esta carpeta, y quien juega solo juega igual cuadro por cuadro. Quien abre la sala escoge qué juegan y la dificultad. El Desafío diario es solo para uno.
 
 ### Las reglas
 
@@ -271,6 +271,21 @@ Con el juego en `http://127.0.0.1:5199` (`U=` para otra dirección). Abre de dos
 - `node tools/juntos/robots.cjs <cuántos> <segundos> '{"modo":"todo","derecho":true,"dura":true}' ['&via=servidor'] [velocidad] [piso]`: robots que juegan el atraco y avisan si dos pantallas dejan de coincidir más de dos segundos y medio. Con `{"sinfin":true}` juegan Sin fin, y con `RONDA=30` empiezan en esa ronda.
 - `node tools/juntos/dureza.cjs <cuántos> <piso> <segundos> <velocidad>`: golpes por persona y duración de cada pelea. Con `SINFIN=1`, el piso es la ronda en la que empiezan; con `ALCANCE=1` además, dice hasta qué ronda llegan con su vida normal. Córrelo si cambias `POR_JUGADOR` o `RONDA_POR_JUGADOR`.
 - Mala red: `?juntos&retraso=45&varia=30&pierde=3` (milisegundos de ida, variación y porcentaje perdido) o `&via=servidor`.
+
+### Tus amigos (`src/amigos/`)
+
+Con cuenta, "Con amigos" tiene una lista para invitar sin dictar nada. Sin cuenta se juega igual que siempre, con el código o el enlace, y no se hace ninguna llamada.
+
+- **Agregar:** por su usuario, con tu enlace (`/duck-heist?amigo=TuUsuario`) o al jugar juntos, en la sala y en la cuenta final. La otra persona tiene que aceptar. Quitar a alguien lo quita de las dos listas y no se le avisa.
+- **Qué se ve de ti:** solo tus amigos ven tu usuario, tu ropa y si andas en la guarida, en un atraco, en Sin fin, en el diario o en una sala. A los 45 segundos de irte sales sin conexión. Tu correo no se enseña nunca.
+- **Invitar:** desde la lista (abre la sala e invita) o desde la sala, donde tus amigos conectados se paran en los lugares libres. Dura 10 minutos y deja de servir si se cierra la sala.
+- **Topes:** 100 amigos, 30 solicitudes sin contestar, y un límite de solicitudes e invitaciones seguidas.
+
+Las reglas viven en `supabase/migrations/20261231_amigos.sql`: tres tablas cerradas a acceso directo y siete funciones `vg_amigos_*` que solo usan la sesión de quien llama. **El juego funciona aunque la base todavía no las tenga**: la lista dice que no contesta y lo demás sigue. Una sola llamada, `vg_amigos_ver`, dice que estás aquí y trae todo; se repite cada 8 segundos en los menús, cada 5 en la sala y cada 20 jugando, y se detiene si la ventana está escondida.
+
+- `amigos.ts`: la lista que comparten todas las pantallas y lo que se puede hacer con ella. `acompana.ts`: dónde andas y dónde sale cada aviso. `Piezas.tsx`: renglones, tarjeta, lugares de la sala y letrero.
+- `node --test tools/amigos/base.test.mjs`: las reglas, en un Postgres temporal.
+- `node tools/amigos/prueba.cjs [situación…]`: PC y celular con cuentas de prueba sobre esa misma base: agregar, invitar, decir que no, sala cerrada, enlace, sesión vencida, sin conexión, sin cuenta y sin las funciones. No toca ninguna cuenta real.
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 
