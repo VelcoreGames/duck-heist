@@ -1,0 +1,101 @@
+/* ============================================================
+   MÓDULO 3 · ARMAS VIVIENTES: estadísticas, niveles, evolución
+   ============================================================ */
+const STAT_K = ['ps', 'atq', 'def', 'mag', 'res', 'vel'];
+const STAGE_K = [1, 1.22, 1.5], EVO_LV = [10, 22], MAX_LV = 60;
+const xpFor = l => l <= 1 ? 0 : Math.floor(.8 * l * l * l);
+let _uid = 1;
+const stageFor = lv => lv >= EVO_LV[1] ? 2 : lv >= EVO_LV[0] ? 1 : 0;
+
+function mkWeapon(f, el, lv, o = {}) {
+  const w = {
+    uid: Date.now().toString(36) + (_uid++).toString(36), f, t: [el], lv, xp: xpFor(lv),
+    iv: STAT_K.map(() => o.iv != null ? o.iv + ri(0, 7) : ri(0, 24)),
+    st: o.st ?? stageFor(lv), br: null, nick: o.nick || null, relic: !!o.relic, sta: null, staN: 0, mv: [], hp: 1
+  };
+  if (o.br) setBranch(w, o.br);
+  w.mv = (o.mv || defaultMoves(w)).map(id => ({ id, pp: MOVES[id].pp }));
+  w.hp = maxHp(w);
+  return w;
+}
+function setBranch(w, b) {
+  w.br = b; const [p, q] = BRANCH[b].t;
+  w.t = [w.t[0], w.t[0] === p ? q : p];
+}
+function wName(w) {
+  if (w.nick) return w.nick;
+  if (w.br && w.st === 2) return BR_NAMES[w.f][Object.keys(BRANCH).indexOf(w.br)];
+  return FAM[w.f].st[w.st];
+}
+function baseStat(w, k) {
+  const i = STAT_K.indexOf(k), F = FAM[w.f];
+  let b = F.b[i] * STAGE_K[w.st];
+  if (w.br) b *= BRANCH[w.br].up[k] || 1;
+  if (w.relic) b *= 1.06;
+  const v = (2 * b + w.iv[i]) * w.lv / 100;
+  return k === 'ps' ? Math.floor(v) + w.lv + 12 : Math.floor(v) + 5;
+}
+const maxHp = w => baseStat(w, 'ps');
+const critOf = w => FAM[w.f].cr + (w.br ? BRANCH[w.br].cr || 0 : 0);
+const alive = w => w.hp > 0;
+
+/* Técnicas que puede aprender: familia + elemento + segundo elemento */
+function learnset(w) {
+  const l = FAM_MV[w.f].map((m, i) => [m[0], w.f + '_' + i]);
+  w.t.forEach((t, k) => TYPE_MV[t].forEach((m, i) => l.push([m[0] + (k ? 2 : 0), t + '_' + i])));
+  return l.sort((a, b) => a[0] - b[0]);
+}
+function defaultMoves(w) {
+  const ls = learnset(w).filter(m => m[0] <= w.lv).map(m => MOVES[m[1]]);
+  const best = (arr, n) => arr.sort((a, b) => (b.p * (b.fx.hits ? (b.fx.hits[0] + b.fx.hits[1]) / 2 : 1)) - (a.p * (a.fx.hits ? (a.fx.hits[0] + a.fx.hits[1]) / 2 : 1))).slice(0, n);
+  const fam = ls.filter(m => m.src === 'fam' && m.p), out = [];
+  const el = ls.filter(m => m.src === 'type' && m.p && m.t === w.t[0]);
+  const magic = baseStat(w, 'mag') > baseStat(w, 'atq');
+  const elPref = el.filter(m => (m.c === 'mag') === magic);
+  out.push(...best(fam, 1));
+  out.push(...best(elPref.length ? elPref : el, 1));
+  if (w.t[1]) out.push(...best(ls.filter(m => m.t === w.t[1] && m.p), 1));
+  const sup = ls.filter(m => m.c === 'est');
+  if (sup.length) out.push(sup[sup.length - 1]);
+  for (const m of best(ls.filter(m => m.p), 9)) if (out.length < 4 && !out.includes(m)) out.push(m);
+  return [...new Set(out)].slice(0, 4).map(m => m.id);
+}
+const newMovesAt = (w, lv) => learnset(w).filter(m => m[0] === lv && !w.mv.some(x => x.id === m[1])).map(m => m[1]);
+function teach(w, id) { if (w.mv.length < 4 && !w.mv.some(m => m.id === id)) { w.mv.push({ id, pp: MOVES[id].pp }); return true; } return false; }
+
+/* Suma EXP y devuelve los niveles subidos con las técnicas nuevas */
+function gainXp(w, n) {
+  const ups = []; if (w.lv >= MAX_LV) return ups;
+  w.xp += n;
+  while (w.lv < MAX_LV && w.xp >= xpFor(w.lv + 1)) {
+    const old = STAT_K.map(k => baseStat(w, k)); w.lv++;
+    const now = STAT_K.map(k => baseStat(w, k)); if (w.hp > 0) w.hp += now[0] - old[0];
+    ups.push({ lv: w.lv, old, now, moves: newMovesAt(w, w.lv) });
+  }
+  if (w.lv >= MAX_LV) w.xp = xpFor(MAX_LV);
+  return ups;
+}
+const canEvolve = w => w.st < 2 && w.lv >= EVO_LV[w.st];
+const canBranch = w => !w.br && w.lv >= EVO_LV[0];
+function evolve(w, branch) {                          // por nivel o por mineral
+  const r = maxHp(w); if (branch) setBranch(w, branch);
+  if (w.st < 2 && (canEvolve(w) || branch)) w.st++;
+  const m = maxHp(w); if (w.hp > 0) w.hp = Math.min(m, w.hp + Math.max(0, m - r));
+  if (!branch) return [];
+  const opts = learnset(w).filter(x => MOVES[x[1]].t === w.t[1] && MOVES[x[1]].src === 'type' && x[0] <= w.lv && MOVES[x[1]].p && !w.mv.some(q => q.id === x[1]));
+  return opts.length ? [opts[opts.length - 1][1]] : [];
+}
+function repair(w) { w.hp = maxHp(w); w.sta = null; w.staN = 0; w.mv.forEach(m => m.pp = MOVES[m.id].pp); }
+const xpRatio = w => w.lv >= MAX_LV ? 1 : clamp((w.xp - xpFor(w.lv)) / (xpFor(w.lv + 1) - xpFor(w.lv)), 0, 1);
+const catchRate = w => [.5, .34, .22][w.st] * (w.f === 'escudo' ? .85 : 1);
+
+/* Usa un objeto de reparación o mineral sobre un arma. Devuelve texto o null si no tiene efecto */
+function applyCure(w, it) {
+  const n = wName(w), mx = maxHp(w);
+  if (it.revive) { if (w.hp > 0) return null; w.hp = Math.max(1, Math.floor(mx * it.revive)); return `¡${n} volvió a brillar!`; }
+  if (w.hp <= 0) return null;
+  if (it.heal) { if (w.hp >= mx) return null; const g = Math.min(it.heal, mx - w.hp); w.hp += g; return `${n} recuperó ${g} PS.`; }
+  if (it.pp) { if (w.mv.every(m => m.pp >= MOVES[m.id].pp)) return null; w.mv.forEach(m => m.pp = Math.min(MOVES[m.id].pp, m.pp + it.pp)); return `Las técnicas de ${n} recuperaron usos.`; }
+  if (it.cure) { if (!w.sta) return null; w.sta = null; w.staN = 0; return `${n} recuperó su brillo limpio.`; }
+  return null;
+}

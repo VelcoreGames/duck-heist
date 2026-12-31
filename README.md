@@ -14,6 +14,7 @@ Este repositorio publica **todo velcoregames.com**: la página de Velcore Games 
 | `retumbo.velcoregames.com` | RETUMBO, supervivencia en primera persona. `velcoregames.com/retumbo` lleva ahí (`public/.htaccess`) | Repositorio `VelcoreGames/retumbo` |
 | Direcciones que no existen | Página 404 del pollito perdido | `sitio/404.html` |
 | `velcoregames.com/zafo` | El juego de cartas Zafo (web y APK para Android). Antes se llamaba Me Debes Una, y `/me-debes-una` lo sigue abriendo | `juegos/me-debes-una/` |
+| `velcoregames.com/forjalma` | Forjalma, aventura de rol con armas vivas (PC y celular) | `juegos/forjalma/` |
 
 `scripts/build-routes.mjs` arma el resultado: primero genera las rutas del juego y después copia todo `sitio/` a la raíz, de modo que la portada `/` es la página de Velcore Games.
 
