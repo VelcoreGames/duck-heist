@@ -14,7 +14,7 @@ import { DIFICULTAD_DE } from '../menus/textos';
 import { FLOOR_NAMES_ES } from '../game/i18n';
 import { nombre as limpio } from '../menus/nombres';
 import { CABEN } from './cable';
-import { guardaNombre, limpiaNombre } from './guardado';
+import { guardaNombre, limpiaNombre, nombreDeSiempre } from './guardado';
 import type { Estado, Modo, PartidaJuntos } from './partida';
 import { COLORES } from './pinta';
 
@@ -26,7 +26,7 @@ export function Sala({ s, p, manda, sal }: { s: Estado; p: PartidaJuntos; manda(
   // En los lugares libres se paran tus amigos conectados y a quien ya invitaste; el último siempre abre la lista completa.
   const l = useAmigos(), conLista = l.estado === 'lista' || l.estado === 'sin-senal' && l.amigos.length > 0, aqui = s.gente.map(g => g.usuario.toLowerCase());
   const libres = Array.from({ length: CABEN }, (_, i) => i).filter(i => !s.gente.some(g => g.lugar === i)), cerca = l.amigos.filter(q => (q.haciendo || q.invite) && !aqui.includes(q.u.toLowerCase()));
-  const cambia = (n: string, q: Quien) => { guardaNombre(n); p.cambia(n.trim() || 'Pollito', q); };
+  const cambia = (n: string, q: Quien) => { guardaNombre(n); p.cambia(n.trim() || nombreDeSiempre(), q); };
   const dificultad = (d: number) => { const m = DIFFICULTY_MODES[(i + d + DIFFICULTY_MODES.length) % DIFFICULTY_MODES.length]; p.ponDificultad(m === 'mad' && !e.madUnlocked ? DIFFICULTY_MODES[(i + 2 * d + DIFFICULTY_MODES.length) % DIFFICULTY_MODES.length] : m); };
   return <div className="mn-capa jt-sala" data-capa tabIndex={-1}>
     <div className="jt-fondo"><Escena de="guarida" escala={amplio ? 4 : 2} dy={amplio ? -150 : -82} /></div>
@@ -61,8 +61,7 @@ export function Final({ s, p, sal }: { s: Estado; p: PartidaJuntos; sal(): void 
         <p>{gano ? `Lo sacaron entre ${junta(s.gente.map(g => g.yo ? 'tú' : g.nombre).sort((x, y) => Number(y === 'tú') - Number(x === 'tú')))}, en ${tiempo(s.tiempo)}.` : sinFin ? `Llegaron a la ronda ${numero(s.ronda)} en ${tiempo(s.tiempo)}. ${marca}` : `Llegaron al piso ${s.piso + 1}, ${limpio(FLOOR_NAMES_ES[s.piso] ?? '')}, en ${tiempo(s.tiempo)}.`}</p></div></header>
       <table><thead><tr><th scope="col">Pollito</th>{COLUMNAS.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{s.gente.map(g => <tr key={g.lugar} data-yo={g.yo || undefined} style={{ ['--color' as string]: COLORES[g.lugar] }}><th scope="row"><i /><Pollito aspecto={g.aspecto} ancho={amplio ? 44 : 30} cara={gano ? 'open' : 'dizzy'} />{g.yo ? `${g.nombre} (tú)` : g.nombre}</th>{COLUMNAS.map((c, i) => <td key={c} data-mejor={valor(g.cuentas, i) > 0 && i !== 2 && otros.length > 0 && s.gente.every(q => valor(q.cuentas, i) <= valor(g.cuentas, i)) && s.gente.some(q => valor(q.cuentas, i) < valor(g.cuentas, i)) || undefined}>{numero(valor(g.cuentas, i))}</td>)}</tr>)}</tbody></table>
-      <AgregarA gente={otros.map(g => g.usuario)} />
-      <footer>{s.monedas > 0 && <p className="jt-ganaste"><Moneda ancho={amplio ? 30 : 22} />Te quedas con {cuenta(s.monedas, 'moneda', 'monedas')}.</p>}
+      <footer><AgregarA gente={otros.map(g => g.usuario)} />{s.monedas > 0 && <p className="jt-ganaste"><Moneda ancho={amplio ? 30 : 22} />Te quedas con {cuenta(s.monedas, 'moneda', 'monedas')}.</p>}
         <Boton id="salir" tipo="secundario" principal={!s.mando} onClick={sal}>Salir</Boton>
         {s.callado === 'cerrada' ? <p className="jt-espera">{dueño?.nombre ?? 'Tu amigo'} cerró la sala.</p> : s.mando ? <Boton id="otra" tipo="primario" principal onClick={() => p.otraVez()}>Otra vez</Boton> : <p className="jt-espera"><i className="jt-puntos" aria-hidden="true" />{dueño?.nombre ?? 'Tu amigo'} decide si juegan otra.</p>}</footer>
     </section>

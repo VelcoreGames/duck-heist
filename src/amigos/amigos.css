@@ -89,7 +89,9 @@
 [data-acomodo=compacto] .am-ventana{gap:10px;max-height:calc(100% - 16px)}
 [data-acomodo=compacto] .am-ventana .am-lista{max-height:none;margin:0 20px}
 [data-acomodo=compacto] .am-ventana .am-vacia{margin:0 20px}
-.am-final{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.am-final{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-right:auto}
+[data-acomodo=compacto] .am-final{gap:6px}
+[data-acomodo=compacto] .am-final .mn-boton{padding:0 11px 2px}
 .am-final em{font:800 var(--chico)/1.2 'Nunito Sans',sans-serif;color:var(--tenue)}
 
 /* ---- a media partida */

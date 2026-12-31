@@ -94,7 +94,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
       llega: (id, q) => { p!.llega(id, q); if (document.hidden && abre) { avanza(performance.now()); p!.manda(); } },
       noEntra: porque => vivo.current.sal(porque === 'llena' ? 'Esa sala ya está completa: caben cuatro.' : 'Tu amigo tiene otra versión del juego. Recarguen la página los dos y prueben otra vez.'),
     }, redMala());
-    p = new PartidaJuntos(engine, cable, leeNombre() || 'Pollito', limpiaUsuario(getCachedSession()?.username)); const partida = p; engine.touchMode = movil;
+    p = new PartidaJuntos(engine, cable, leeNombre(), limpiaUsuario(getCachedSession()?.username)); const partida = p; engine.touchMode = movil;
     if (import.meta.env.DEV || url.has('retraso')) (window as Window & { juntos?: unknown }).juntos = { partida, engine, cable, cam, v };
 
     const mide = () => { const { w, h } = ventana(); if (cam.ancho === w && cam.alto === h && wc.width > 1) return; medir(cam, w, h, movil); const t = tamanoLienzo(cam); wc.width = t.w; wc.height = t.h; engine.scale = Math.min(w / CANVAS_WIDTH, h / CANVAS_HEIGHT); };

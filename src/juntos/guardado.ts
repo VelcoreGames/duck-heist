@@ -1,6 +1,7 @@
 // Lo que se queda cada quien después de jugar juntos (monedas doradas, lo que descubrió y a quién liberó) y lo que hace
 // falta para regresar a la misma partida si se recarga la página. El atraco a medias de quien juega solo no se toca.
 import { juntaLibres, type Quien } from '../banda/banda';
+import { getCachedSession } from '../cloud/cloudClient';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import type { DifficultyMode, GameEngine } from '../game/types';
 import type { Papel } from './cable';
@@ -33,8 +34,10 @@ export function leeSesion(codigo: string, papel: Papel): Sesion | null {
 
 /** Cómo te ven tus amigos. */
 export const limpiaNombre = (t: string) => t.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 12);
-export function leeNombre(): string { try { return limpiaNombre(localStorage.getItem(NOMBRE) ?? '').trim(); } catch { return ''; } }
-export function guardaNombre(t: string) { try { localStorage.setItem(NOMBRE, limpiaNombre(t).trim()); } catch { /* opcional */ } }
+/** Mientras no escribas otro, es tu usuario; sin cuenta, Pollito. */
+export const nombreDeSiempre = () => limpiaNombre(getCachedSession()?.username ?? '') || 'Pollito';
+export function leeNombre(): string { let n = ''; try { n = limpiaNombre(localStorage.getItem(NOMBRE) ?? '').trim(); } catch { /* opcional */ } return n && n !== 'Pollito' ? n : nombreDeSiempre(); }
+export function guardaNombre(t: string) { const n = limpiaNombre(t).trim(); try { if (n && n !== nombreDeSiempre()) localStorage.setItem(NOMBRE, n); else localStorage.removeItem(NOMBRE); } catch { /* opcional */ } }
 
 /** Hasta qué ronda han llegado juntos en cada dificultad. Es aparte del récord de quien juega solo. Regresa la marca que había. */
 export function ponRonda(dificultad: DifficultyMode, ronda: number): number {

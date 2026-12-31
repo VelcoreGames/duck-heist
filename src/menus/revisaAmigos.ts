@@ -6,7 +6,7 @@ import type { Escena } from './revision';
 
 const LARGO = 'Dani_dani_dani_dani1', amigo = (u: string, haciendo: Amigo['haciendo'], aspecto = 'robber'): Amigo => ({ u, haciendo, aspecto, invite: null });
 const MUCHOS: Partial<Lista> = { estado: 'lista', yo: LARGO, amigos: [amigo('Beto_99', 'guarida', 'radio'), amigo(LARGO, 'diario', 'king'), amigo('Caro', 'atraco', 'tupper'), amigo('Eli', 'juntos', 'bolillo'), ...Array.from({ length: 12 }, (_, i) => amigo(`Lejos_${i}`, ''))],
-  piden: [{ u: 'Nora_pide', aspecto: 'ganzua' }], pedi: ['Memo_no_contesta'], invitan: [{ u: 'Beto_99', aspecto: 'radio', codigo: 'ABCDE' }] };
+  piden: [{ u: 'Nora_pide', aspecto: 'ganzua' }], pedi: ['Memo_no_contesta'], invitan: [{ u: 'Beto_99', aspecto: 'radio', codigo: 'ACDEF' }] };
 const con = (nombre: string, l: Partial<Lista>, extra: Partial<Escena> & { enlace?: string } = {}): Escena => ({ nombre: `amigos ${nombre}`, vuelve: S.MENU, pon: (_, a) => { amigos.finge(l); guardaEnlace(extra.enlace ?? ''); a.abrir('amigos'); }, ...extra });
 const veces = (t: string, q: string) => t.split(q).length - 1;
 
@@ -24,6 +24,6 @@ export const conAmigos: Escena[] = [
   con('sin cuenta y con enlace', { estado: 'sin-cuenta' }, { enlace: LARGO, comprueba: ({ dice }) => [!/te quiere en su lista/.test(dice()) && 'no dice de quién es el enlace'] }),
   con('sin señal', { ...MUCHOS, estado: 'sin-senal' }, { comprueba: ({ dice }) => [/En la guarida|En un atraco/.test(dice()) && 'dice dónde andan sin saberlo'] }),
   con('sin las funciones', { estado: 'no-hay', yo: 'Ana_R' }, { comprueba: ({ dice }) => [!/Tu lista no contesta/.test(dice()) && 'no dice qué pasa'] }),
-  { nombre: 'guarida con amigos que invitan', pon: (_, a) => { amigos.finge({ ...MUCHOS, invitan: [{ u: LARGO, aspecto: 'king', codigo: 'ABCDE' }] }); a.aGuarida(); }, comprueba: ({ dice, caja, toca, e }) => {
+  { nombre: 'guarida con amigos que invitan', pon: (_, a) => { amigos.finge({ ...MUCHOS, invitan: [{ u: LARGO, aspecto: 'king', codigo: 'ACDEF' }] }); a.aGuarida(); }, comprueba: ({ dice, caja, toca, e }) => {
     const mal = [!dice().includes(LARGO) && 'no sale quién invita', !caja.querySelector('[data-id=amigos] .mn-punto-rojo') && 'falta el punto en el botón', caja.querySelector('[data-id=amigos] em')?.textContent !== '4' && 'no cuenta a los conectados']; toca('amigos'); return [...mal, e.state !== S.FRIENDS && `el botón lleva a ${e.state}`]; } },
 ];
