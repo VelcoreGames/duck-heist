@@ -67,6 +67,7 @@ export const JUEGOS = [
       foto: ['dh-movil-v2.webp', 1688, 780, ['Duck Heist en un celular, con la palanca a la izquierda y los botones de disparo, esquivar y objeto a la derecha', 'Duck Heist on a phone, with the stick on the left and the fire, dodge and item buttons on the right']],
     },
     novedades: [
+      ['2026-12-31', ['La Rosca de Reyes', 'The Kings’ Day bread'], ['Del 2 al 10 de enero hay rebanadas de rosca escondidas en el banco y en el tren. Junta doce y te ganas una ropa que no se vende.', 'From January 2 to 10, slices of rosca are hidden in the bank and on the train. Collect twelve and you win an outfit that’s not for sale.']],
       ['2026-12-31', ['El tren del pan', 'The bread train'], ['Un segundo atraco, con cuatro vagones, cuatro jefes y la salida por los techos.', 'A second heist, with four cars, four bosses and a getaway over the roofs.']],
       ['2026-12-31', ['Lista de amigos', 'Friends list'], ['Agrega a tus amigos por su usuario e invítalos a tu sala con un toque.', 'Add friends by username and invite them to your room with one tap.']],
       ['2026-12-31', ['App de Android 1.1', 'Android app 1.1'], ['La primera se cerraba al abrir. Esta ya abre: instálala encima y listo.', 'The first one closed on launch. This one opens: install it right over the old one.']],
