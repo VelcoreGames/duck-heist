@@ -1,7 +1,11 @@
 import lista from './cartas.json';
-import type { DatosCarta, Familia, Tipo } from './tipos';
+import mazos from './mazos.json';
+import type { DatosCarta, Familia, Tarjeta, Tipo } from './tipos';
 
 export const CARTAS: Record<number, DatosCarta> = Object.fromEntries((lista as DatosCarta[]).map(c => [c.num, c]));
+export const TARJETAS: Record<number, Tarjeta> = Object.fromEntries((mazos as Tarjeta[]).map(c => [c.num, c]));
+/** Las palabras del mismo tema, para que el impostor adivine. */
+export const palabrasDe = (grupo: string | null) => (mazos as Tarjeta[]).filter(c => c.mazo === 'palabra' && c.grupo === grupo);
 export const FAMILIAS: Record<Familia, string> = {
   favor: 'Favor', mando: 'Yo mando', juntos: 'Juntos', carino: 'Cariño', reto: 'Reto', verde: 'Respuesta', pregunta: 'Pregunta',
 };
@@ -41,6 +45,11 @@ const RETOS: Dibujo[] = [
 /** Dibujo de cada modo de juego. El de Infinito se traza aparte (ver IconoModo). */
 export const DIBUJO_MODO: Record<Exclude<Tipo, 'infinito'>, Dibujo> = {
   clasico: POR_FAMILIA.favor, turbo: POR_FAMILIA.reto, caliente: CALIENTES[0], verdad: PREGUNTAS[0],
+  impostor: ['M8 98 C10 74 28 68 50 68 C72 68 90 74 92 98 Z', '', 'M50 18 a25 30 0 1 0 .1 0 Z', 'M4 34 Q28 28 30 26 L35 6 Q50 0 65 6 L70 26 Q72 28 96 34 Q92 42 50 41 Q8 42 4 34 Z M24 47 Q50 43 76 47 Q77 63 62 63 Q53 63 50 56 Q47 63 38 63 Q23 63 24 47 Z'],
+  probable: ['M20 34 a14 14 0 1 0 .1 0 Z M80 34 a14 14 0 1 0 .1 0 Z M-2 94 a22 28 0 0 1 44 0 Z M58 94 a22 28 0 0 1 44 0 Z', '', 'M50 8 a19 19 0 1 0 .1 0 Z M18 96 a32 44 0 0 1 64 0 Z', 'M50 58 L55 69 L67 70 L58 78 L61 90 L50 84 L39 90 L42 78 L33 70 L45 69 Z'],
+  nunca: ['M50 4 a46 46 0 1 0 .1 0 Z', '', 'M30 52 V24 a6 6 0 0 1 12 0 V46 H44 V14 a6 6 0 0 1 12 0 V46 H58 V20 a6 6 0 0 1 12 0 V48 H72 V32 a6 6 0 0 1 12 0 V66 C84 84 73 95 57 95 C43 95 37 88 29 77 L15 60 a6.5 6.5 0 0 1 10 -8 L30 57 Z', ''],
+  conoces: ['M56 94 C26 72 14 57 14 42 A21 21 0 0 1 56 35 A21 21 0 0 1 98 42 C98 57 86 72 56 94 Z', '', 'M46 84 C16 62 4 47 4 32 A21 21 0 0 1 46 25 A21 21 0 0 1 88 32 C88 47 76 62 46 84 Z', SIGNO],
+  frase: ['M38 4 L94 16 a5 5 0 0 1 4 6 L84 90 a5 5 0 0 1 -6 4 L22 82 Z', '', 'M10 8 h54 a6 6 0 0 1 6 6 v74 a6 6 0 0 1 -6 6 h-54 a6 6 0 0 1 -6 -6 v-74 a6 6 0 0 1 6 -6 Z', 'M15 22 h44 v8 h-44 Z M15 38 h26 v8 h-26 Z M15 58 h44 v5 h-44 Z M15 74 h20 v8 h-20 Z'],
 };
 
 const PROPIOS: Record<number, Dibujo> = {

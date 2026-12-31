@@ -78,6 +78,9 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 .f-reto { --fondo: #ff8432; --letra: #1b1320; --hondo: #c94a00; --claro: #fff0e4; --oscuro: #1b1320; }
 .f-verde { --fondo: #36cc80; --letra: #1b1320; --hondo: #0b7d47; --claro: #eafff3; --oscuro: #1b1320; }
 .f-pregunta { --fondo: #1fc3d0; --letra: #1b1320; --hondo: #0a7e8c; --claro: #e9fdff; --oscuro: #1b1320; }
+.f-impostor { --fondo: #efe6ff; --letra: #1b1320; --hondo: #d4264a; --claro: #ffd9a8; --oscuro: #1b1320; }
+.f-conoces { --fondo: #ff8fc4; --letra: #1b1320; --hondo: #b81f73; --claro: #fff0f8; --oscuro: #1b1320; }
+.f-frase { --fondo: #d3ea4b; --letra: #1b1320; --hondo: #7a8f00; --claro: #fbffe2; --oscuro: #1b1320; }
 .lazo { fill: none; stroke: var(--claro); stroke-width: 12; stroke-linejoin: round; } .lazo.atras { stroke: var(--hondo); }
 .reverso { width: 100%; height: 100%; border-radius: 20px; background: #fff; padding: 12px; }
 .reverso div { height: 100%; border-radius: 12px; background: var(--amarillo); color: var(--tinta); display: grid; place-items: center; font: 400 48px/.9 var(--titulo); text-align: center; }
@@ -108,7 +111,9 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 .modo span { font-weight: 700; } .modo b { display: block; font: 400 34px/1.1 var(--titulo); }
 .modo svg { flex: none; width: 104px; height: 104px; max-height: 100%; }
 
-.modo-juego { flex: 1 1 88px; min-height: 88px; max-height: 124px; border-radius: 24px; padding: 10px 18px 10px 14px; text-align: left; display: flex; align-items: center; gap: 16px; background: var(--fondo); color: var(--letra); }
+.grupo-modos { margin-top: 6px; } .hoja .modo-juego { flex: none; }
+.modo-juego:disabled { opacity: .5; }
+.modo-juego { flex: none; min-height: 84px; border-radius: 24px; padding: 10px 18px 10px 14px; text-align: left; display: flex; align-items: center; gap: 16px; background: var(--fondo); color: var(--letra); }
 .modo-juego svg { flex: none; width: 66px; height: 66px; } .modo-juego span { font-weight: 600; line-height: 1.25; } .modo-juego b { display: block; font: 400 27px/1.1 var(--titulo); }
 .modo-escogido { display: flex; align-items: center; gap: 14px; border-radius: 24px; padding: 12px 18px 12px 14px; background: var(--fondo); color: var(--letra); } .modo-escogido svg { flex: none; width: 58px; height: 58px; } .modo-escogido h1 { font-size: 36px; line-height: 1; text-wrap: balance; }
 
@@ -166,6 +171,31 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 .elegir { flex: 1; display: flex; flex-direction: column; gap: 14px; }
 .elige { flex: 1 1 150px; max-height: 260px; border-radius: 30px; padding: 16px 20px; display: grid; grid-template-columns: 1fr auto; grid-template-rows: 1fr auto auto; text-align: left; background: var(--fondo); color: var(--letra); font-weight: 700; transition: transform .15s; } .elige:active { transform: scale(.97); }
 .elige svg { grid-column: 2; grid-row: 1 / 4; align-self: center; width: 120px; height: 120px; } .elige b { grid-row: 2; font: 400 40px/1 var(--titulo); } .elige span { grid-row: 3; margin-top: 4px; }
+
+/* Juegos por rondas */
+.ronda { flex: 1; display: flex; flex-direction: column; gap: 14px; } .ronda .boton { flex: none; }
+.tarjeta { border-radius: 24px; padding: 9px; background: var(--fondo); color: var(--letra); box-shadow: 0 12px 28px #0005; animation: tarjeta .6s cubic-bezier(.2, .9, .3, 1.15) backwards; }
+.tarjeta-marco { height: 100%; display: flex; flex-direction: column; gap: 10px; border: 2.5px solid var(--letra); border-radius: 16px; padding: 12px 16px 16px; }
+.tarjeta-arriba { display: flex; align-items: center; justify-content: space-between; min-height: 40px; font-weight: 700; } .tarjeta-arriba svg { width: 46px; height: 46px; margin-right: -4px; }
+.tarjeta-texto { min-height: 96px; font: 400 30px/1.12 var(--titulo); text-wrap: balance; overflow-wrap: break-word; }
+.tarjeta[data-chica] .tarjeta-arriba { min-height: 0; } .tarjeta[data-chica] svg { width: 30px; height: 30px; } .tarjeta[data-chica] .tarjeta-texto { min-height: 0; font-size: 23px; } .tarjeta[data-chica] .tarjeta-marco { gap: 4px; padding: 8px 14px 12px; }
+.tarjeta mark { background: var(--letra); color: var(--fondo); border-radius: 8px; padding: 0 8px 2px; box-decoration-break: clone; -webkit-box-decoration-break: clone; } .hueco { display: inline-block; width: 3.4em; border-bottom: 5px solid var(--letra); }
+.ronda-titulo { text-align: center; } .ronda-titulo h1 { font-size: 28px; line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; } .ronda-titulo p { margin-top: 6px; text-wrap: balance; }
+.personas, .palabras, .par { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .columna-corta { display: flex; flex-direction: column; gap: 8px; }
+.persona, .respuesta, .grandote { min-height: 54px; border-radius: 16px; padding: 8px 12px; background: var(--panel); font-weight: 700; line-height: 1.2; text-align: left; transition: transform .12s, background .15s; }
+.persona { display: flex; align-items: center; gap: 10px; } .persona .nombre { white-space: nowrap; }
+.respuesta { padding: 8px 16px; } .respuesta small { display: block; font-weight: 500; color: var(--suave); } .respuesta:disabled { opacity: .7; }
+.grandote { min-height: 104px; text-align: center; font: 400 30px/1 var(--titulo); }
+.persona:active, .respuesta:active:not(:disabled), .grandote:active { transform: scale(.97); }
+.ronda [aria-pressed='true']:not(.secreta) { background: var(--fondo); color: var(--letra); }
+.pegado { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); box-shadow: 0 0 0 8px var(--mesa); } .pegado:disabled { opacity: 1; background: #7d6a3a; }
+.ronda-abajo { margin-top: auto; display: flex; flex-direction: column; gap: 6px; min-height: 48px; justify-content: flex-end; } .ronda-abajo .suave { min-height: 22px; }
+.filas { display: flex; flex-direction: column; gap: 8px; } .filas li { display: flex; align-items: center; gap: 12px; min-height: 56px; border-radius: 16px; padding: 8px 14px; background: var(--panel); animation: entra .35s ease-out backwards; }
+.fila-texto { flex: 1; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; } .fila-texto b { display: block; } .fila-texto small { font-size: 14px; color: var(--suave); } .fila-n { font: 400 26px/1 var(--titulo); }
+.filas [data-marca] { background: var(--fondo); color: var(--letra); } .filas [data-marca] small { color: inherit; }
+.sumaste { align-self: center; background: var(--verde); color: var(--tinta); border-radius: 999px; padding: 7px 18px; font-weight: 800; animation: golpe .45s .5s cubic-bezier(.3, .9, .4, 1) backwards; }
+.secreta { width: 100%; } .ronda .escena { flex-basis: 260px; min-height: 260px; } .secreta .tapete, .secreta .voltea, .secreta .cara-carta, .secreta .cara-reverso { display: block; } .secreta .voltea { transition: transform .55s cubic-bezier(.3, .8, .3, 1); } .voltea[data-abajo] { transform: rotateY(180deg); }
+.tarjeta.alta { animation: none; border-radius: 22px; } .tarjeta.alta > .tarjeta-marco { display: flex; } .tarjeta.alta .tarjeta-arriba { min-height: 0; font-size: 17px; } .tarjeta.alta svg { flex: 1; min-height: 0; width: 100%; height: auto; } .tarjeta.alta .tarjeta-texto { min-height: 0; font-size: 34px; line-height: 1; } .tarjeta-sub { font-weight: 600; line-height: 1.25; }
 
 /* Pendientes y marcador */
 .pendientes { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
@@ -227,6 +257,7 @@ dialog { color: #fff; border: 0; padding: 0; } dialog::backdrop { background: #1
 @keyframes cambia { from { transform: scale(.9); } }
 @keyframes voltea { from { transform: translateY(-300px) rotateY(180deg) scale(.7); } 60% { transform: translateY(0) rotateY(180deg); } }
 @keyframes guia-lanza { 0%, 18% { opacity: 1; transform: none; } 58% { opacity: 1; transform: translateY(-50cqh) rotate(14deg) scale(.42); } 68%, 78% { opacity: 0; transform: translateY(-54cqh) rotate(16deg) scale(.3); } 79% { opacity: 0; transform: translateY(40px); } 100% { opacity: 1; transform: none; } }
+@keyframes tarjeta { from { opacity: 0; transform: perspective(900px) translateY(-140px) rotateX(-70deg) rotate(-6deg); } }
 @keyframes golpe { from { opacity: 0; transform: scale(2.6) rotate(-30deg); } 70% { transform: scale(.94) rotate(9deg); } }
 @keyframes baila { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg) translateY(-6px); } }
 @keyframes baja { from { opacity: 0; transform: translateY(-80px); } }

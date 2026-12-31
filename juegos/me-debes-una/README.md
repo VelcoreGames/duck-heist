@@ -2,25 +2,37 @@
 
 Juego de cartas para el celular: pides favores, planes y retos en la vida real, en pareja o con amigos (de 2 a 10). Se entra con el código de la sala y un nombre, sin correo.
 
+**Todos juntos, ahorita** (cada quien con su celular; se puede cambiar entre ellos sin salir de la sala):
+
+| Modo | Personas | Cómo va |
+| --- | --- | --- |
+| El Impostor | 3 a 10 | 5 cartas. Todos ven la palabra menos uno. Votar por el impostor da 1; si se escapa gana 3; si lo atrapan y adivina, 2; si falla, 1 más a los demás. |
+| Más probable | 3 a 10 | 12 cartas. Voto secreto; suma quien coincide con la mayoría. |
+| Yo nunca | 2 a 10 | 15 cartas. Contestan a la vez; suma quien dice "Yo sí". |
+| ¿Me conoces? | 2 a 10 | 10 cartas o más, para que a todos les toque igual. Suma quien adivina lo que contestó la persona en turno. |
+| La mejor respuesta | 3 a 10 | 8 cartas. Completan la frase con una de sus 5 cartas; cada voto es un punto. |
+| Pregunta o reto | 2 a 10 | Por turnos: la carta le sale a todos. Contestar da 1 punto y cumplir un reto da 2. |
+
+**Para deberse cartas:**
+
 | Modo | Cómo va |
 | --- | --- |
 | Clásico | Una noche, una semana o un mes. |
 | Turbo | Cartas rápidas, una nueva cada 5 minutos. Se acaba cuando alguien llega a 20 puntos, o a las 4 horas. |
-| Pregunta o reto | Por turnos: la carta le sale a todos. Contestar da 1 punto y cumplir un reto da 2. |
 | Infinito | Sin final: una carta al día, hasta que alguien termina la partida. |
 | Calientes | Solo pareja, y solo si los dos aceptan. Decir que no nunca quita puntos. |
 
-- `src/`: las pantallas. `src/cartas.json` es el catálogo de cartas (`mazo` dice si sale en todos lados, `normal`; también en Turbo, `rapida`; o solo en Pregunta o reto, `turno`) y `src/textos.ts` tiene todos los textos.
+- `src/`: las pantallas. `src/cartas.json` es el catálogo de cartas (`mazo` dice si sale en todos lados, `normal`; también en Turbo, `rapida`; o solo en Pregunta o reto, `turno`), `src/mazos.json` las de los juegos por rondas y `src/textos.ts` tiene todos los textos.
 - `../../supabase/migrations/20261226_me_debes_una.sql` (y las `*_me_debes_una_*.sql` que siguen, en orden): las reglas. El celular solo pregunta y muestra; quién tiene qué carta, los tiempos y los puntos los decide la base de datos.
 - Se compila junto con el sitio (`npm run build`) y queda en `dist/me-debes-una/`.
 
 ## Cambiar una carta
 
-1. Edita `src/cartas.json`.
-2. `node juegos/me-debes-una/herramientas/cartas-a-sql.mjs` copia el catálogo a la migración.
-3. Vuelve a correr en Supabase `20261228_me_debes_una_modos.sql`, que es la que trae el catálogo: se puede repetir sin borrar partidas. Solo esa: las anteriores regresarían reglas viejas.
+1. Edita `src/cartas.json` o `src/mazos.json`.
+2. `node juegos/me-debes-una/herramientas/cartas-a-sql.mjs` copia los dos catálogos a `20270101_me_debes_una_cartas.sql`.
+3. Vuelve a correr en Supabase **solo** esa migración: se puede repetir sin borrar partidas. Las anteriores (sobre todo `20261228_me_debes_una_modos.sql`) regresarían reglas viejas.
 
-Las cartas 1 a 150 conservan su número: son las únicas que reciben las salas creadas antes de los modos.
+Una carta que ya salió no se borra ni cambia de número: hay partidas que la recuerdan. Las cartas 1 a 150 son las únicas que reciben las salas creadas antes de los modos.
 
 ## Supabase
 

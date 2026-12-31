@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
 import { EnlaceBorrar } from '../piezas/BorrarSala';
+import { CambiarJuego } from '../piezas/ListaModos';
 import { IconoModo } from '../piezas/Carta';
 import { Hoja } from '../piezas/Hoja';
 import { NombreSala } from '../piezas/NombreSala';
 import { Cara } from '../piezas/Persona';
 import { Qr } from '../piezas/Qr';
 import type { Estado } from '../tipos';
-import { T, comoVa, mensajeError, modoDe } from '../textos';
+import { R, T, comoVa, esJuntos, mensajeError, minimoDe, modoDe } from '../textos';
 import type { Conexion } from '../useSala';
 
 export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void }) {
@@ -20,6 +21,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
   const otro = jugadores.find(j => j.id !== yo.id);
   const creador = jugadores.find(j => j.creador);
   const caliente = sala.tipo === 'caliente', modo = modoDe(sala.tipo);
+  const juntos = esJuntos(sala.tipo), faltan = minimoDe(sala.tipo) - jugadores.length;
   const faltaAceptar = caliente && !jugadores.every(j => j.aceptaPicantes);
 
   const hacer = async (funcion: string, args: Record<string, unknown> = {}) => {
@@ -70,8 +72,9 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
         <div className="crece" />
         <div className="modo-sala" role="group" aria-label={T.modoSala}><span className={`modo-icono f-${modo.color}`}><IconoModo tipo={sala.tipo} /></span><span><b>{modo.t}</b>{comoVa(sala)}</span></div>
         {sala.soyCreador
-          ? <button type="button" className="boton verde" disabled={ocupado || jugadores.length < 2 || faltaAceptar} onClick={() => hacer('empezar')}>{jugadores.length < 2 ? T.faltaAlguien : faltaAceptar ? T.faltaAceptar : sala.tipo === 'verdad' ? T.empezar : ocupado ? T.repartiendo : T.repartir}</button>
-          : <p className="centrado"><strong>{(sala.tipo === 'verdad' ? T.empiezaA : T.esperaA)(creador?.nombre ?? '')}</strong></p>}
+          ? <button type="button" className="boton verde" disabled={ocupado || faltan > 0 || faltaAceptar} onClick={() => hacer('empezar')}>{faltan > 0 ? (minimoDe(sala.tipo) > 2 ? R.faltanPersonas(faltan) : T.faltaAlguien) : faltaAceptar ? T.faltaAceptar : juntos ? T.empezar : ocupado ? T.repartiendo : T.repartir}</button>
+          : <p className="centrado"><strong>{(juntos ? T.empiezaA : T.esperaA)(creador?.nombre ?? '')}</strong></p>}
+        {juntos && <CambiarJuego estado={estado} conexion={conexion} enlace />}
         <button type="button" className="enlace" onClick={async () => { if (await hacer('salir')) alSalir(); }}>{T.salirSala}</button>
         <EnlaceBorrar id={sala.id} nombre={sala.nombre} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
       </div>

@@ -1,4 +1,4 @@
-import type { Duracion, Familia, Jugada, Sala, Tipo } from './tipos';
+import type { Duracion, Familia, Jugada, Juego, Sala, Tipo } from './tipos';
 import { tiempoRestante } from './utiles.ts';
 
 export const ERRORES: Record<string, string> = {
@@ -34,6 +34,11 @@ export const ERRORES: Record<string, string> = {
   ya_cerrada: 'Esa carta ya se cerró.',
   falta_trato: 'Escribe qué cambias.',
   solo_pareja: 'Este modo es solo para parejas.',
+  solo_amigos: 'Ese juego es de 3 personas o más.',
+  faltan_tres: 'Ese juego es de 3 personas o más.',
+  ronda_cerrada: 'Esa carta ya se cerró.',
+  entras_luego: 'Entras en la siguiente carta.',
+  ya_jugaste: 'Ya jugaste tu carta.',
   falta_aceptar: 'Falta que los dos acepten las cartas calientes.',
   no_es_tu_turno: 'Ya no es tu turno.',
   ya_escogiste: 'Ya escogiste en este turno.',
@@ -43,15 +48,26 @@ export const ERRORES: Record<string, string> = {
 };
 export const mensajeError = (codigo: string) => ERRORES[codigo] ?? ERRORES.servidor;
 
-/** Los modos de juego, en el orden en que se ofrecen. `color` es la familia de carta que les presta el suyo. */
-export const MODOS: { id: Tipo; t: string; sub: string; color: Familia }[] = [
+export type Color = Familia | 'impostor' | 'conoces' | 'frase';
+/**
+ * Los modos de juego, en el orden en que se ofrecen. `color` pinta sus cartas.
+ * `juntos`: todos con su celular en la mano, sin mano de favores; entre esos se puede cambiar a media partida.
+ */
+export const MODOS: { id: Tipo; t: string; sub: string; color: Color; juntos?: boolean; minimo?: number }[] = [
+  { id: 'impostor', t: 'El Impostor', sub: 'Alguien no sabe la palabra. De\u00a03\u00a0a\u00a010.', color: 'impostor', juntos: true, minimo: 3 },
+  { id: 'probable', t: 'Más probable', sub: 'Voten quién lo haría. De\u00a03\u00a0a\u00a010.', color: 'reto', juntos: true, minimo: 3 },
+  { id: 'nunca', t: 'Yo nunca', sub: 'Confiesen todos a la vez. De\u00a02\u00a0a\u00a010.', color: 'verde', juntos: true },
+  { id: 'conoces', t: '¿Me conoces?', sub: 'Adivina qué contestó. De\u00a02\u00a0a\u00a010.', color: 'conoces', juntos: true },
+  { id: 'frase', t: 'La mejor respuesta', sub: 'Completa la frase y voten. De\u00a03\u00a0a\u00a010.', color: 'frase', juntos: true, minimo: 3 },
+  { id: 'verdad', t: 'Pregunta o reto', sub: 'Por turnos: contestas o cumples.', color: 'pregunta', juntos: true },
   { id: 'clasico', t: 'Clásico', sub: 'Favores, planes y retos para varios días.', color: 'favor' },
   { id: 'turbo', t: 'Turbo', sub: 'Para una noche: cartas rápidas hasta 20 puntos.', color: 'mando' },
-  { id: 'verdad', t: 'Pregunta o reto', sub: 'Por turnos: contestas o cumples.', color: 'pregunta' },
   { id: 'infinito', t: 'Infinito', sub: 'Sin final. Una carta nueva cada día.', color: 'juntos' },
   { id: 'caliente', t: 'Calientes', sub: 'Solo para parejas, si los dos quieren.', color: 'carino' },
 ];
-export const modoDe = (t: Tipo) => MODOS.find(m => m.id === t) ?? MODOS[0];
+export const modoDe = (t: Tipo) => MODOS.find(m => m.id === t) ?? MODOS.find(m => m.id === 'clasico')!;
+export const esJuntos = (t: Tipo) => !!modoDe(t).juntos;
+export const minimoDe = (t: Tipo) => modoDe(t).minimo ?? 2;
 
 export const DURACIONES: { id: Duracion; t: string }[] = [
   { id: 'noche', t: 'Una noche' }, { id: 'semana', t: 'Una semana' }, { id: 'mes', t: 'Un mes' },
@@ -65,6 +81,11 @@ export function comoVa({ tipo, duracion, meta }: Pick<Sala, 'tipo' | 'duracion' 
     case 'infinito': return 'No tiene final. Robas una carta al día y se acaba cuando ustedes digan.';
     case 'caliente': return `Puras cartas coquetas. La partida dura ${duracionTexto(duracion)}.`;
     case 'verdad': return 'En tu turno escoges pregunta o reto. Todos ven la carta en su celular.';
+    case 'impostor': return 'Todos ven la misma palabra, menos una persona. Den pistas, voten y descubran quién es.';
+    case 'probable': return 'Cada quien vota en secreto por alguien. Suma quien coincide con la mayoría.';
+    case 'nunca': return 'Contestan en secreto y se revela a la vez. Suma un punto quien sí lo ha hecho.';
+    case 'conoces': return 'Una persona contesta sobre sí misma y las demás le adivinan. Se van turnando.';
+    case 'frase': return 'Completa la frase con una de tus cartas y voten por la mejor. Cada voto es un punto.';
     default: return `La partida dura ${duracionTexto(duracion)}.`;
   }
 }
@@ -74,6 +95,53 @@ export function loQueQueda(s: { tipo: Tipo; termina: string | null; meta?: numbe
   if (s.meta && s.termina && new Date(s.termina).getTime() - ahora > 36e5) return `Meta: ${s.meta} puntos`;
   return `Quedan ${tiempoRestante(s.termina, ahora)}`;
 }
+
+/** "Ana", "Ana y Beto", "Ana, Beto e Iris". */
+export function lista(nombres: string[]): string {
+  const ultimo = nombres[nombres.length - 1] ?? '';
+  return nombres.length < 2 ? ultimo : `${nombres.slice(0, -1).join(', ')} ${/^h?[ií](?!e)/i.test(ultimo) ? 'e' : 'y'} ${ultimo}`;
+}
+const personas = (n: number) => (n === 1 ? '1 persona' : `${n} personas`);
+
+/** Textos de los juegos por rondas. */
+export const R = {
+  carta: (va: number, de: number) => `Carta ${va} de ${de}`,
+  // Qué se hace ahora.
+  impostorVer: 'Toca para ver tu carta', impostorVerSub: 'Que nadie más la vea.', impostorVotar: '¿Quién es el impostor?',
+  probable: '¿Por quién votas?', nunca: '¿Tú qué dices?', conocesMia: 'Contesta sobre ti', conocesOtra: (n: string) => `¿Qué contestó ${n}?`,
+  frase: 'Escoge tu mejor carta', fraseElegir: '¿Cuál es la mejor?', fraseJugada: 'Ya jugaste',
+  adivinaTu: 'Te atraparon. ¿Cuál era la palabra?', adivinaTuSub: 'Si le atinas, ganas 2 puntos.', adivinaOtro: (n: string) => `Atraparon a ${n}`, adivinaOtroSub: 'Tiene una oportunidad de adivinar la palabra.',
+  // La carta secreta.
+  esconder: 'Toca otra vez para esconderla.', eresImpostor: 'Eres el impostor', disimula: (g: string) => `La palabra es de "${g}". Disimula.`, deGrupo: (g: string) => g, secreta: 'Tu carta secreta',
+  empieza: (n: string) => `Empieza ${n}`, empiezasTu: 'Empiezas tú', pistas: 'Por turnos, digan en voz alta una palabra que tenga que ver. Den una o dos vueltas.', aVotar: 'Ya dimos pistas, a votar',
+  // Contestar.
+  yoSi: 'Yo sí', yoNunca: 'Yo nunca', jugarEsta: 'Jugar esta', escogeUna: 'Escoge una de tus cartas', esTuya: 'Es la tuya',
+  faltan: (n: string[]) => (n.length > 3 ? `Faltan ${personas(n.length)}` : `${n.length === 1 ? 'Falta' : 'Faltan'} ${lista(n)}`),
+  puedesCambiar: 'Puedes cambiar tu respuesta mientras tanto.', seguirSin: (n: string[]) => (n.length > 2 ? 'Seguir sin quienes faltan' : `Seguir sin ${lista(n)}`),
+  entrasLuego: 'Entras en la siguiente carta.', seCambio: 'Salió otra carta porque faltaba alguien.', ahoraJuegan: (m: string) => `Ahora juegan ${m}`,
+  // Resultados.
+  nadieHa: 'Nadie lo ha hecho', todosHan: 'Todos lo han hecho', hanN: (n: number, de: number) => `${n} de ${de} sí lo han hecho`,
+  gana: (n: string) => `Ganó ${n}`, ganaste: 'Ganaste tú', empatan: (n: string[]) => `Empate: ${lista(n)}`, sinAcuerdo: 'No se pusieron de acuerdo', sinAcuerdoSub: 'Nadie suma esta vez.',
+  contesto: (n: string) => `Esto contestó ${n}`, contestaste: 'Esto contestaste tú',
+  eraImpostor: (n: string) => `El impostor era ${n}`, erasImpostor: 'El impostor eras tú',
+  escapo: 'Se escapó y gana 3 puntos.', escapaste: 'Te escapaste y ganas 3 puntos.', adivino: 'Pero adivinó la palabra y gana 2 puntos.', adivinaste: 'Adivinaste la palabra y ganas 2 puntos.', atrapado: 'No adivinó la palabra: ganan los demás.', atrapadoTu: 'No le atinaste: ganan los demás.', laPalabra: 'La palabra era',
+  mejor: (n: string) => `Ganó la de ${n}`, mejorTuya: 'Ganó la tuya', sinVotos: 'Nadie votó esta vez',
+  deQuien: (n: string) => `De ${n}`, tuya: 'La tuya', votaron: (n: string[]) => (n.length ? `Votó ${lista(n)}` : ''), votaronVarios: (n: string[]) => `Votaron ${lista(n)}`, dijeron: (n: string[]) => lista(n), voto: (n: number) => (n === 1 ? '1 voto' : `${n} votos`),
+  sumaste: (n: number) => (n === 1 ? '+1 punto para ti' : `+${n} puntos para ti`),
+  siguiente: 'Siguiente carta', verGanador: 'Ver quién ganó',
+  // Cambiar de juego.
+  cambiar: 'Cambiar de juego', cambiarJugando: 'Con la misma gente y sin perder sus puntos.', cambiarFinal: 'Con la misma gente, y los puntos empiezan de cero.', cambiarEspera: 'El código sigue siendo el mismo.', deTres: 'Necesita 3 personas o más.', jugando: 'Es el que están jugando.',
+  otraVez: 'Jugar otra vez', faltanPersonas: (n: number) => (n === 1 ? 'Falta 1 persona' : `Faltan ${n} personas`),
+  invitaMas: (c: string) => `Con el código ${c} entran a la siguiente carta.`,
+  reglas: {
+    impostor: ['Todos reciben la misma palabra, menos el impostor. Él solo sabe de qué tema es.', 'Por turnos dicen una palabra que tenga que ver, sin delatar la suya. Luego votan en secreto.', 'Votar por el impostor da 1 punto. Si lo atrapan y no adivina la palabra, los demás ganan 1 más.', 'El impostor gana 3 si se escapa, también con empate, y 2 si lo atrapan pero adivina.'],
+    probable: ['Sale una pregunta y cada quien vota en secreto. Se vale votar por ti.', 'Suma 1 punto quien votó igual que la mayoría.', 'Si cada quien votó por alguien distinto, nadie suma.'],
+    nunca: ['Sale una frase y cada quien contesta en secreto: "Yo sí" o "Yo nunca".', 'Cada "Yo sí" da 1 punto. Gana quien ha hecho más cosas.', 'Lo mejor es la historia: a quien dijo "Yo sí" le toca contarla.'],
+    conoces: ['En cada carta, una persona contesta sobre sí misma y las demás le adivinan.', 'Atinarle da 1 punto. Se van turnando para que a todos les toque igual.'],
+    frase: ['Cada quien tiene 5 cartas. Escoge la que mejor completa la frase.', 'Luego salen todas sin decir de quién son y cada quien vota por una que no sea la suya.', 'Cada voto que recibe tu carta es 1 punto.'],
+  } as Record<Juego, string[]>,
+  reglasFin: ['Si alguien se distrae, los demás pueden seguir y regresa en la siguiente.', 'Todo es en buena onda. Si algo te incomoda, cambien de carta y ya.'],
+};
 
 export const T = {
   nombre: 'Me Debes Una',
@@ -88,7 +156,7 @@ export const T = {
   porResponder: (n: number) => (n === 1 ? '1 carta por responder' : `${n} cartas por responder`),
   volver: 'Volver', irInicio: 'Ir al inicio (la partida sigue)', cerrar: 'Cerrar',
 
-  aQueJuegan: '¿A qué juegan?', modoSala: 'Modo de juego', paraDos: 'Es para dos personas, mayores de edad. Los dos tienen que aceptar antes de repartir.',
+  aQueJuegan: '¿A qué juegan?', todosJuntos: 'Todos juntos, ahorita', todosJuntosSub: 'Cada quien con su celular.', deberse: 'Para deberse cartas', deberseSub: 'Las lanzas y se cumplen en la vida real.', modoSala: 'Modo de juego', paraDos: 'Es para dos personas, mayores de edad. Los dos tienen que aceptar antes de repartir.',
   conQuien: '¿Con quién juegas?', pareja: 'Pareja', parejaSub: '2 personas', amigos: 'Amigos', amigosSub: 'De 2 a 10 personas',
   cuantoDura: '¿Cuánto dura la partida?', comoTeDicen: '¿Cómo te dicen?', nombreSalaOpcional: 'Nombre de la sala (opcional)', nombreSalaEj: 'Ej. Operación Tacos', crear: 'Crear sala', creando: 'Creando…',
 

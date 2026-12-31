@@ -9,6 +9,7 @@ import { Crear } from './pantallas/Crear';
 import { Espera } from './pantallas/Espera';
 import { Mesa } from './pantallas/Mesa';
 import { Turnos } from './pantallas/Turnos';
+import { Rondas } from './pantallas/Rondas';
 import { Final } from './pantallas/Final';
 
 type Ruta = { vista: 'inicio'; codigo: string } | { vista: 'crear'; tipo: Tipo | null } | { vista: 'sala'; codigo: string; id: string };
@@ -84,6 +85,7 @@ function SalaAbierta({ id, alSalir, entrarA }: { id: string; alSalir: (mensaje?:
       {!estado ? <Cargando />
         : estado.sala.estado === 'espera' ? <Espera estado={estado} conexion={conexion} alSalir={alSalir} />
         : estado.sala.estado === 'jugando' && estado.sala.tipo === 'verdad' ? <Turnos estado={estado} conexion={conexion} alSalir={alSalir} />
+        : estado.sala.estado === 'jugando' && estado.ronda ? <Rondas estado={estado} ronda={estado.ronda} conexion={conexion} alSalir={alSalir} />
         : estado.sala.estado === 'jugando' ? <Mesa estado={estado} conexion={conexion} alSalir={alSalir} />
         : <Final estado={estado} conexion={conexion} alSalir={alSalir} entrarA={entrarA} />}
     </>

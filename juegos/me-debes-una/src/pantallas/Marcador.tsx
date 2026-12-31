@@ -4,10 +4,11 @@ import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
 import { EnlaceBorrar } from '../piezas/BorrarSala';
 import { Hoja } from '../piezas/Hoja';
+import { CambiarJuego } from '../piezas/ListaModos';
 import { NombreSala } from '../piezas/NombreSala';
 import { Cara } from '../piezas/Persona';
 import type { Estado } from '../tipos';
-import { T, comoVa, cronicaTurno, mensajeError, modoDe } from '../textos';
+import { R, T, comoVa, cronicaTurno, esJuntos, mensajeError, modoDe } from '../textos';
 import type { Conexion } from '../useSala';
 import { abierta, lugares, tiempoRestante } from '../utiles';
 import { Guia } from './Guia';
@@ -19,9 +20,9 @@ export function Marcador({ estado, conexion, alSalir }: { estado: Estado; conexi
   const [guia, setGuia] = useState(false);
   const [mensaje, setMensaje] = useState('');
   const activos = jugadores.filter(j => j.activo).length;
-  const porTurnos = sala.tipo === 'verdad';
+  const porTurnos = sala.tipo === 'verdad', juntos = esJuntos(sala.tipo), juego = estado.ronda?.juego;
   const cerradas = porTurnos ? estado.jugadas.filter(g => !abierta(g)) : [];
-  const reglas = porTurnos ? T.reglasTurno : sala.picantes ? [...T.reglas, T.reglaPicantes(sala.tipo === 'caliente' ? 'calientes' : 'picantes')] : T.reglas;
+  const reglas = juego ? [...R.reglas[juego], ...R.reglasFin] : porTurnos ? T.reglasTurno : sala.picantes ? [...T.reglas, T.reglaPicantes(sala.tipo === 'caliente' ? 'calientes' : 'picantes')] : T.reglas;
 
   const salir = async () => {
     try { await conexion.accion('salir', { p_sala: sala.id }); alSalir(); }
@@ -44,19 +45,20 @@ export function Marcador({ estado, conexion, alSalir }: { estado: Estado; conexi
           <li key={j.id} data-yo={j.id === yo.id || undefined}>
             <span className="lugar">{T.lugar(j.lugar)}</span>
             <Cara nombre={j.nombre} i={jugadores.findIndex(x => x.id === j.id)} />
-            <span className="nombre"><b>{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</b><small>{porTurnos ? T.cumplio(j.cumplidas) : T.cartasMano(j.cartas)}{j.escudo ? `, ${T.conEscudo.toLowerCase()}` : ''}</small></span>
+            <span className="nombre"><b>{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</b>{!juego && <small>{porTurnos ? T.cumplio(j.cumplidas) : T.cartasMano(j.cartas)}{j.escudo ? `, ${T.conEscudo.toLowerCase()}` : ''}</small>}</span>
             <span className="puntos">{j.puntos}</span>
           </li>
         ))}
       </ol>
+      {juntos && <CambiarJuego estado={estado} conexion={conexion} />}
       {yo.proximaCarta && estado.mano.length < 10 && <p className="suave centrado">{T.proximaCarta(tiempoRestante(yo.proximaCarta, conexion.ahora()))}</p>}
       {sala.modo === 'amigos' && activos < 10 && (
-        <div className="panel"><strong>{T.invitaMas}</strong><p className="sin-margen">{(porTurnos ? T.invitaMasTurno : T.invitaMasSub)(sala.codigo)}</p><button type="button" className="boton oscuro" onClick={invitar}>{T.compartir}</button></div>
+        <div className="panel"><strong>{T.invitaMas}</strong><p className="sin-margen">{(juego ? R.invitaMas : porTurnos ? T.invitaMasTurno : T.invitaMasSub)(sala.codigo)}</p><button type="button" className="boton oscuro" onClick={invitar}>{T.compartir}</button></div>
       )}
       <p className="mensaje" role="status">{mensaje}</p>
       {cerradas.length > 0 && <section><h2 className="subtitulo">{T.ultimo}</h2><ul className="cronica">{cerradas.slice(0, 8).map(g => <li key={g.id} className={`f-${CARTAS[g.carta].familia}`}>{cronicaTurno(g, yo.id, id => jugadores.find(j => j.id === id)?.nombre ?? '', CARTAS[g.carta])}</li>)}</ul></section>}
       <section><h2 className="subtitulo">{T.comoSeJuega}</h2><p className="reglas"><span><strong>{modoDe(sala.tipo).t}.</strong> {comoVa(sala)}</span></p><ul className="reglas">{reglas.map(r => <li key={r}>{r}</li>)}</ul></section>
-      {!porTurnos && <button type="button" className="boton oscuro" onClick={() => setGuia(true)}>{T.verGuia}</button>}
+      {!juntos && <button type="button" className="boton oscuro" onClick={() => setGuia(true)}>{T.verGuia}</button>}
       <button type="button" className="enlace" onClick={() => alSalir()}>{T.irInicio}</button>
       <button type="button" className="enlace" onClick={() => setTerminando(true)}>{T.terminar}</button>
       <button type="button" className="enlace" onClick={() => setSaliendo(true)}>{T.salirPartida}</button>

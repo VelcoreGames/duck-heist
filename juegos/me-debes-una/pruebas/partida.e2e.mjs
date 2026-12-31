@@ -1,5 +1,5 @@
 // Juega partidas completas con celulares simulados contra la base temporal.
-// Uso: npm run partida, o por partes a la vez: node partida.e2e.mjs 1/3
+// Uso: npm run partida, o por partes a la vez: node partida.e2e.mjs 1/3, o solo unos: MDU_SOLO='turbo|final' npm run partida
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -51,8 +51,8 @@ async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = fa
 async function crearSala(p, { juego = 'Clásico', modo = 'Pareja', dura = 'Una semana' } = {}) {
   await p.goto(DIR);
   await p.boton('Crear una sala').click();
-  await p.boton(new RegExp('^' + juego)).click();
-  if (juego !== 'Calientes') await p.boton(new RegExp('^' + modo)).click();
+  await p.boton(new RegExp('^' + juego.replace(/\?/g, '\\?'))).click();
+  if (!/Calientes|Impostor|probable|mejor/.test(juego)) await p.boton(new RegExp('^' + modo)).click();
   if (/Clásico|Calientes/.test(juego)) await p.boton(dura).click();
   await p.getByLabel('¿Cómo te dicen?').fill(p.quien);
   await p.boton('Crear sala').click();
@@ -77,6 +77,7 @@ const puntos = async codigo => Object.fromEntries((await db.sql('select nombre,p
 const lanzarElegida = async (p, carta, boton) => { await p.locator('.abanico').getByRole('button', { name: carta, exact: true }).click(); await p.boton(boton).click(); };
 
 async function caso(nombre, f) {
+  if (process.env.MDU_SOLO && !new RegExp(process.env.MDU_SOLO).test(nombre)) return;
   if (turno++ % partes !== parte - 1) return;
   const t = Date.now();
   try { await f(); console.log(`ok   ${nombre} (${((Date.now() - t) / 1000).toFixed(1)} s)`); }
@@ -435,7 +436,83 @@ await caso('pregunta o reto: tres personas, turnos, pasar, saltar a quien se dis
   await db.sql(`update public.mdu_salas set turno_desde=turno_desde-interval '2 minutes',rev=rev+1 where codigo=$1`, [codigo]); await lupe.boton('Saltar el turno de Ana').click(); await beto.ver('¡Te toca!');
   await ana.boton('Marcador').click(); await ana.ver(/Tú contestaste|Beto pasó/); await ana.foto('75-turnos-marcador-chico');
   await ana.boton('Salir de la partida').click(); await ana.boton('Sí, salir').click(); await ana.ver('Crear una sala'); await beto.ver('Después sigue Lupe.').catch(() => {}); await beto.boton(/^Pregunta/).click(); await beto.boton(/^Ya contesté/).click(); await lupe.ver('¡Te toca!');
-  await lupe.boton('Marcador').click(); await lupe.boton('Terminar la partida').click(); await lupe.boton('Sí, terminar').click(); await beto.ver('Ganó Lupe'); await beto.boton('Revancha').click(); await beto.ver('En tu turno escoges pregunta o reto.');
+  await lupe.boton('Marcador').click(); await lupe.boton('Terminar la partida').click(); await lupe.boton('Sí, terminar').click(); await beto.ver('Ganó Lupe'); await beto.boton('Jugar otra vez').click(); await lupe.ver(/te toca|Le toca a/i); await beto.ver('0 puntos');
+});
+
+const EL_MAZO = JSON.parse(readFileSync(join(AQUI, '../src/mazos.json'), 'utf8'));
+const rondaDe = async codigo => (await db.sql('select r.*,(select nombre from public.mdu_jugadores where id=r.quien) as quien_nombre from public.mdu_rondas r join public.mdu_salas s on s.id=r.sala_id where s.codigo=$1 order by r.num desc limit 1', [codigo]))[0];
+const atrasarRonda = codigo => db.sql(`update public.mdu_rondas set desde=desde-interval '2 minutes' where sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo]).then(() => db.sql('update public.mdu_salas set rev=rev+1 where codigo=$1', [codigo]));
+async function grupo(juego, nombres, { modo = 'Amigos', chico = 1, empezar = true } = {}) {
+  const gente = []; for (const [i, n] of nombres.entries()) gente.push(await celular(n, { tam: i === chico ? 'chico' : 'grande' }));
+  const codigo = await crearSala(gente[0], { juego, modo });
+  for (const p of gente.slice(1)) await entrar(p, codigo);
+  if (empezar) await gente[0].boton('Empezar').click();
+  return { gente, codigo };
+}
+
+await caso('el impostor: tres mínimo, carta secreta, votar, atrapar y adivinar', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico' }), beto = await celular('Beto'), caro = await celular('Caro'); const gente = [lupe, ana, beto, caro];
+  await lupe.goto(DIR); await lupe.boton('Crear una sala').click(); await lupe.ver('Todos juntos, ahorita'); await lupe.foto('80-modos'); await lupe.evaluate(() => scrollTo(0, 9999)); await lupe.foto('80-modos-abajo', 300);
+  const codigo = await crearSala(lupe, { juego: 'El Impostor' }); assert.ok(await lupe.boton('Faltan 2 personas').isDisabled()); await entrar(ana, codigo); await lupe.boton('Falta 1 persona').waitFor(); await entrar(beto, codigo); await entrar(caro, codigo); await caro.foto('81-impostor-espera');
+  await lupe.boton('Empezar').click(); for (const p of gente) await p.ver('Toca para ver tu carta'); await ana.foto('82-impostor-tapada-chico'); assert.ok(await ana.boton('Ya dimos pistas, a votar').isDisabled());
+  const r = await rondaDe(codigo), palabra = EL_MAZO.find(c => c.num === r.carta).nombre, imp = gente.find(p => p.quien === r.quien_nombre), otros = gente.filter(p => p !== imp);
+  assert.equal(await imp.getByText(palabra, { exact: true }).count(), 0); for (const p of gente) await p.boton('Tu carta secreta').click();
+  await imp.locator('.secreta .tarjeta-texto', { hasText: 'Eres el impostor' }).waitFor(); for (const p of otros) await p.locator('.secreta .tarjeta-texto', { hasText: palabra }).waitFor(); await imp.foto('83-impostor-soy'); await otros[0].foto('83-impostor-palabra'); if (imp !== ana) await ana.foto('83-impostor-palabra-chico');
+  await ana.boton(/Toca otra vez/).click(); await ana.boton('Tu carta secreta').waitFor(); await otros[0].boton('Ya dimos pistas, a votar').click(); for (const p of gente) await p.ver('¿Quién es el impostor?'); await ana.foto('84-impostor-votar-chico');
+  await imp.locator('.persona', { hasText: otros[0].quien }).click(); await imp.ver(/^Faltan /); for (const p of otros) await p.locator('.persona', { hasText: imp.quien }).click();
+  await imp.ver('Te atraparon. ¿Cuál era la palabra?'); await otros[0].ver(`Atraparon a ${imp.quien}`); await imp.foto('85-impostor-adivina'); await otros[0].foto('85-impostor-otros'); await imp.locator('.palabras').getByRole('button', { name: palabra, exact: true }).click();
+  await imp.ver('El impostor eras tú'); await imp.ver('Adivinaste la palabra y ganas 2 puntos.'); await otros[0].ver(`El impostor era ${imp.quien}`); await ana.foto('86-impostor-final-chico', 1300); await imp.foto('86-impostor-final');
+  const p = await puntos(codigo); assert.equal(p[imp.quien], 2); assert.equal(p[otros[1].quien], 1);
+  await ana.boton('Siguiente carta').click(); await lupe.ver('Carta 2 de 5'); await lupe.ver('Toca para ver tu carta');
+  await lupe.boton('Marcador').click(); await lupe.ver(/El Impostor\./); await lupe.foto('87-impostor-marcador');
+});
+
+await caso('más probable: votar, empate de nadie, llegar tarde, seguir sin quien se distrae y salirse', async () => {
+  const { gente, codigo } = await grupo('Más probable', ['Lupe', 'Ana', 'Beto']); const [lupe, ana, beto] = gente, votar = (p, n) => p.locator('.persona', { hasText: n }).click();
+  await ana.ver('¿Por quién votas?'); await ana.foto('88-probable-chico'); await votar(lupe, 'Beto'); await lupe.ver('Faltan Ana y Beto'); assert.equal(await lupe.locator('.persona[aria-pressed=true]').textContent(), 'BBeto'); await lupe.foto('88-probable-espero');
+  await votar(ana, 'Beto'); await votar(beto, 'Lupe'); await lupe.ver('Ganó Beto'); await beto.ver('Ganaste tú'); await lupe.ver('+1 punto para ti'); await ana.foto('89-probable-final-chico', 1300); assert.deepEqual(await puntos(codigo), { Lupe: 1, Ana: 1, Beto: 0 });
+  const dani = await celular('Dani'); await dani.goto(`${DIR}?sala=${codigo}`); await dani.getByLabel('Tu nombre').fill('Dani'); await dani.boton('Entrar a la sala').click(); await dani.ver('Ganó Beto');
+  await lupe.boton('Siguiente carta').click(); for (const p of [...gente, dani]) await p.ver('Carta 2 de 12'); await votar(lupe, 'Lupe'); await votar(ana, 'Ana'); await votar(beto, 'Beto'); await lupe.ver('Falta Dani'); assert.equal(await lupe.boton('Seguir sin Dani').count(), 0);
+  await atrasarRonda(codigo); await lupe.boton('Seguir sin Dani').click(); await dani.ver('No se pusieron de acuerdo'); await dani.boton('Siguiente carta').click(); await dani.ver('¿Por quién votas?'); await dani.ver('Carta 3 de 12');
+  const eva = await celular('Eva'); await eva.goto(`${DIR}?sala=${codigo}`); await eva.getByLabel('Tu nombre').fill('Eva'); await eva.boton('Entrar a la sala').click(); await eva.ver('Entras en la siguiente carta.'); await eva.foto('90-probable-llega-tarde');
+  await dani.boton('Marcador').click(); await dani.boton('Salir de la partida').click(); await dani.boton('Sí, salir').click(); await dani.ver('Crear una sala'); for (const p of gente) await votar(p, 'Ana'); await lupe.ver('Ganó Ana');
+});
+
+await caso('yo nunca y ¿me conoces? en pareja: secreto, revelar, cambiar de juego y picantes', async () => {
+  const { gente: [lupe, ana], codigo } = await grupo('Yo nunca', ['Lupe', 'Ana'], { modo: 'Pareja', empezar: false });
+  for (const p of [lupe, ana]) { await p.getByRole('switch').click(); await p.waitForTimeout(300); } await lupe.ver('Los dos aceptaron.'); await lupe.foto('91-nunca-espera'); await lupe.boton('Empezar').click();
+  await ana.ver('¿Tú qué dices?'); await ana.foto('92-nunca-chico'); await ana.boton('Yo sí').click(); await ana.ver('Falta Lupe'); await ana.boton('Yo nunca').click(); await ana.boton('Yo sí').click(); await lupe.boton('Yo sí').waitFor(); assert.equal(await lupe.getByText(/Ana/).count(), 0);
+  await lupe.boton('Yo nunca').click(); await lupe.ver('1 de 2 sí lo han hecho'); await ana.ver('+1 punto para ti'); await lupe.foto('93-nunca-final', 1300); await ana.foto('93-nunca-final-chico', 100);
+  await lupe.boton('Marcador').click(); await lupe.boton('Cambiar de juego').click(); await lupe.ver('Con la misma gente y sin perder sus puntos.'); assert.ok(await lupe.boton(/^El Impostor/).isDisabled()); assert.ok(await lupe.boton(/^Yo nunca/).isDisabled()); await lupe.foto('94-cambiar'); await lupe.boton(/^¿Me conoces\?/).click();
+  await lupe.ver('Contesta sobre ti'); await ana.ver('¿Qué contestó Lupe?'); await ana.ver('Ahora juegan ¿Me conoces?'); await ana.foto('95-conoces-chico', 5000); await lupe.foto('95-conoces-mia', 100);
+  await lupe.locator('.respuesta').nth(2).click(); await ana.locator('.respuesta').nth(2).click(); await ana.ver('Esto contestó Lupe'); await ana.ver('+1 punto para ti'); await ana.foto('96-conoces-final-chico', 1300); assert.deepEqual(await puntos(codigo), { Lupe: 0, Ana: 2 });
+  await ana.boton('Siguiente carta').click(); await ana.ver('Contesta sobre ti'); await lupe.ver('¿Qué contestó Ana?');
+  await ana.reload(); await ana.ver('Contesta sobre ti');
+});
+
+await caso('la mejor respuesta: escoger, votar sin saber de quién es, terminar y jugar otra vez en la misma sala', async () => {
+  const { gente, codigo } = await grupo('La mejor respuesta', ['Lupe', 'Ana', 'Beto']); const [lupe, ana, beto] = gente;
+  await ana.ver('Escoge tu mejor carta'); await ana.foto('97-frase-chico'); await lupe.foto('97-frase', 100); assert.ok(await ana.boton('Escoge una de tus cartas').isDisabled());
+  const jugadas = {}; for (const p of gente) { const b = p.locator('.respuesta').nth(1); jugadas[p.quien] = await b.textContent(); await b.click(); if (p === ana) await p.foto('98-frase-puesta-chico', 300); await p.boton('Jugar esta').click(); if (p !== beto) await p.ver('Ya jugaste'); if (p === lupe) await p.foto('98-frase-jugada', 300); }
+  for (const p of gente) await p.ver('¿Cuál es la mejor?'); await ana.foto('99-frase-votar-chico'); assert.ok(await ana.boton(jugadas.Ana).isDisabled()); assert.equal(await lupe.getByText(/De Ana|De Beto/).count(), 0);
+  await lupe.boton(jugadas.Ana, { exact: true }).click(); await ana.boton(jugadas.Beto, { exact: true }).click(); await beto.boton(jugadas.Ana, { exact: true }).click(); await lupe.ver('Ganó la de Ana'); await ana.ver('Ganó la tuya'); await ana.ver('+2 puntos para ti'); await ana.foto('99-frase-final-chico', 1300); await lupe.foto('99-frase-final', 100);
+  await db.sql('update public.mdu_rondas set va=de where sala_id=(select id from public.mdu_salas where codigo=$1)', [codigo]); await db.sql('update public.mdu_salas set rev=rev+1 where codigo=$1', [codigo]);
+  await beto.boton('Ver quién ganó').click(); await lupe.ver('Ganó Ana'); await beto.foto('99-rondas-final', 1500); await beto.boton('Cambiar de juego').click(); await beto.ver('los puntos empiezan de cero'); await beto.boton(/^Más probable/).click();
+  for (const p of gente) { await p.ver('Carta 1 de 12'); await p.ver('0 puntos'); }
+});
+
+await caso('diez personas votan en un celular chico, y las palabras largas caben', async () => {
+  const { gente: [lupe, ana], codigo } = await grupo('Más probable', ['Lupe', 'Ana', 'Beto']);
+  const [s] = await db.sql('select id from public.mdu_salas where codigo=$1', [codigo]);
+  for (let i = 0; i < 7; i++) await db.sql('insert into public.mdu_jugadores(sala_id,user_id,nombre,nombre_norm) values($1,$2,$3,$3)', [s.id, await db.nuevaCuenta(), ['Maximiliano José', 'WWWWWWWWWWWWWWWW', 'Mariana', 'Iris', 'Hugo', 'Fernanda', 'Tío Chuy'][i]]);
+  await db.sql('select private.mdu_nueva_ronda($1,2,12)', [s.id]); await db.sql('update public.mdu_salas set rev=rev+1 where id=$1', [s.id]); await ana.ver('Carta 2 de 12'); assert.equal(await ana.locator('.persona').count(), 10); await ana.foto('99-diez-chico');
+  await lupe.locator('.persona').first().click(); await lupe.ver('Faltan 9 personas');
+  await lupe.boton('Marcador').click(); await lupe.boton('Cambiar de juego').click(); await lupe.boton(/^El Impostor/).click(); await ana.ver('Toca para ver tu carta'); await ana.boton('Tu carta secreta').click(); await ana.waitForTimeout(800);
+  const malas = await ana.evaluate(palabras => {
+    const m = document.querySelector('.secreta .tarjeta-marco'), n = m.querySelector('.tarjeta-texto'), svg = m.querySelector('svg');
+    return palabras.filter(x => { n.textContent = x; return m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1 || n.scrollWidth > n.clientWidth + 1 || svg.getBoundingClientRect().height < 40; });
+  }, ['Eres el impostor', ...EL_MAZO.filter(c => c.mazo === 'palabra').map(c => c.nombre)]);
+  assert.deepEqual(malas, []);
 });
 
 await caso('las cartas de todos los mazos caben en un celular chico', async () => {

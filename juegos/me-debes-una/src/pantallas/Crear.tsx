@@ -2,8 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { CORAZON } from '../cartas';
 import { codigoDe, llamar } from '../nube';
 import { IconoModo } from '../piezas/Carta';
+import { ListaModos } from '../piezas/ListaModos';
 import type { Duracion, Modo, Tipo } from '../tipos';
-import { DURACIONES, MODOS, T, comoVa, mensajeError, modoDe } from '../textos';
+import { DURACIONES, MODOS, T, comoVa, mensajeError, minimoDe, modoDe } from '../textos';
 import { guardarNombre, nombreGuardado } from './Entrada';
 
 /** Dos pasos: primero a qué se juega (`tipo` null) y luego con quién y cómo te dicen. */
@@ -14,7 +15,8 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
   const [titulo, setTitulo] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const modo = tipo === 'caliente' ? 'pareja' : conQuien;
+  const soloAmigos = !!tipo && minimoDe(tipo) > 2;
+  const modo = tipo === 'caliente' ? 'pareja' : soloAmigos ? 'amigos' : conQuien;
   const duracion = dura ?? (tipo === 'caliente' ? 'noche' : 'semana');
   const conDuracion = tipo === 'clasico' || tipo === 'caliente';
 
@@ -23,10 +25,11 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
       <div className="columna crece">
         <button type="button" className="volver" onClick={alVolver}>{T.volver}</button>
         <h1 className="titulo">{T.aQueJuegan}</h1>
-        {MODOS.map(m => (
-          <button key={m.id} type="button" className={`modo-juego f-${m.color}`} onClick={() => { setError(''); escoger(m.id); }}>
-            <IconoModo tipo={m.id} /><span><b>{m.t}</b>{m.sub}</span>
-          </button>
+        {([[true, T.todosJuntos, T.todosJuntosSub], [false, T.deberse, T.deberseSub]] as const).map(([juntos, t, sub]) => (
+          <section key={t} className="columna" aria-label={t}>
+            <div className="grupo-modos"><h2 className="subtitulo">{t}</h2><p className="suave">{sub}</p></div>
+            <ListaModos modos={MODOS.filter(m => !!m.juntos === juntos)} escoger={m => { setError(''); escoger(m); }} />
+          </section>
         ))}
       </div>
     </main>
@@ -53,7 +56,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
         <button type="button" className="volver" onClick={alVolver}>{T.volver}</button>
         <div className={`modo-escogido f-${color}`}><IconoModo tipo={tipo} /><h1>{t}</h1></div>
         <p className="suave">{tipo === 'caliente' ? T.paraDos : tipo === 'clasico' ? modoDe(tipo).sub : comoVa({ tipo, duracion, meta: 20 })}</p>
-        {tipo !== 'caliente' && <>
+        {tipo !== 'caliente' && !soloAmigos && <>
           <h2 className="subtitulo">{T.conQuien}</h2>
           <button type="button" className="modo pareja" aria-pressed={modo === 'pareja'} onClick={() => setConQuien('pareja')}>
             <span><b>{T.pareja}</b>{T.parejaSub}</span>

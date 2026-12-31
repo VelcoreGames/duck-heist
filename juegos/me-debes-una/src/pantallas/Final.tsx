@@ -1,9 +1,10 @@
 import { useState, type CSSProperties } from 'react';
 import { codigoDe } from '../nube';
 import { EnlaceBorrar } from '../piezas/BorrarSala';
+import { CambiarJuego } from '../piezas/ListaModos';
 import { Cara } from '../piezas/Persona';
 import type { Estado } from '../tipos';
-import { T, mensajeError } from '../textos';
+import { R, T, esJuntos, mensajeError } from '../textos';
 import type { Conexion } from '../useSala';
 import { colorDe, lugares } from '../utiles';
 
@@ -13,6 +14,7 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
   const { sala, yo, jugadores } = estado;
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
+  const juntos = esJuntos(sala.tipo);
   const orden = lugares(jugadores);
   const primeros = orden.filter(j => j.lugar === 1);
   const titulo = primeros.length > 1 ? T.empate : primeros[0]?.id === yo.id ? T.ganaste : T.gano(primeros[0]?.nombre ?? '');
@@ -23,6 +25,14 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
     if (ocupado) return;
     setOcupado(true); setError('');
     try { const r = await conexion.accion<{ sala: string; codigo: string }>('revancha', { p_sala: sala.id }); entrarA(r.sala, r.codigo); }
+    catch (e) { setError(mensajeError(codigoDe(e))); setOcupado(false); }
+  };
+
+  // En los juegos de todos juntos se sigue en la misma sala: nadie tiene que volver a entrar.
+  const otraVez = async () => {
+    if (ocupado) return;
+    setOcupado(true); setError('');
+    try { await conexion.accion('cambiar', { p_sala: sala.id, p_tipo: sala.tipo, p_estado: 'terminada' }); }
     catch (e) { setError(mensajeError(codigoDe(e))); setOcupado(false); }
   };
 
@@ -44,10 +54,13 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
           })}
         </div>
         {orden.length > 3 && <ol className="marcador">{orden.slice(3).map(j => (
-          <li key={j.id} data-yo={j.id === yo.id || undefined}><span className="lugar">{T.lugar(j.lugar)}</span><Cara nombre={j.nombre} i={jugadores.findIndex(x => x.id === j.id)} /><span className="nombre"><b>{j.nombre}</b><small>{T.cumplio(j.cumplidas)}</small></span><span className="puntos">{j.puntos}</span></li>
+          <li key={j.id} data-yo={j.id === yo.id || undefined}><span className="lugar">{T.lugar(j.lugar)}</span><Cara nombre={j.nombre} i={jugadores.findIndex(x => x.id === j.id)} /><span className="nombre"><b>{j.nombre}</b>{(!juntos || sala.tipo === 'verdad') && <small>{T.cumplio(j.cumplidas)}</small>}</span><span className="puntos">{j.puntos}</span></li>
         ))}</ol>}
         {error && <p className="error" role="alert">{error}</p>}
-        <button type="button" className="boton amarillo" disabled={ocupado} onClick={revancha}>{sala.revancha ? T.revanchaLista : T.revancha}</button>
+        {juntos ? <>
+          <button type="button" className="boton amarillo" disabled={ocupado} onClick={otraVez}>{R.otraVez}</button>
+          <CambiarJuego estado={estado} conexion={conexion} />
+        </> : <button type="button" className="boton amarillo" disabled={ocupado} onClick={revancha}>{sala.revancha ? T.revanchaLista : T.revancha}</button>}
         <button type="button" className="enlace" onClick={() => alSalir()}>{T.inicio}</button>
         <EnlaceBorrar id={sala.id} nombre={sala.nombre} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
       </div>
