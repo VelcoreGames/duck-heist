@@ -119,7 +119,7 @@ class List {
       if (this.render) this.render(this.items[i], ix, iy, cw, rh, sel, i);
       else { if (sel) { box(ix, iy, cw, rh, this.hl || '#40301e'); cursor(ix + 3, iy + (rh - 11) / 2); } text(fit(this.items[i].n, cw - 14), ix + 11, iy + (rh - 11) / 2, this.items[i].off ? '#a8a498' : INK); }
     }
-    if (this.scroll > 0) { textC('▲', x + w / 2, y - 7, '#d84830'); zone(x + w / 2 - 14, y - 10, 28, 12, () => this.key('up')); }
-    if (this.scroll + vis < rows) { textC('▼', x + w / 2, y + vis * rh - 4, '#d84830'); zone(x + w / 2 - 14, y + vis * rh - 4, 28, 12, () => { for (let i = 0; i < 1; i++) this.cur = Math.min(this.items.length - 1, (this.scroll + vis) * c); this.onMove?.(this.cur); }); }
+    if (this.scroll > 0) { textC('▲', x + w / 2, y - 7, '#d84830'); zone(...View.touch ? [x, y - 14, w, 16] : [x + w / 2 - 14, y - 10, 28, 12], () => this.key('up')); }
+    if (this.scroll + vis < rows) { textC('▼', x + w / 2, y + vis * rh - 4, '#d84830'); zone(...View.touch ? [x, y + vis * rh - 3, w, 17] : [x + w / 2 - 14, y + vis * rh - 4, 28, 12], () => { for (let i = 0; i < 1; i++) this.cur = Math.min(this.items.length - 1, (this.scroll + vis) * c); this.onMove?.(this.cur); }); }
   }
 }

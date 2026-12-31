@@ -1,14 +1,16 @@
 /* ============================================================
    MÓDULO 99 · ARRANQUE Y BUCLE PRINCIPAL
    ============================================================ */
+/* Pantallas de lista: su contenido no se mete debajo de la cámara del celular */
+const EN_ORILLA = [ArsenalScene, SheetScene, BagScene, ShopScene, ForgeScene, BoxScene, NameScene, PauseScene, CodexScene, MapScene, CardScene, OptionsScene, CustomizeScene, StarterScene, CopiesScene, QuestScene, EstiloScene, ParejaScene];
 function tick(dt) {
   Clock.t += dt; Clock.frame++;
   for (const o of Clock.timers.slice()) { o.t -= dt; if (o.fn) o.fn(clamp(1 - o.t / o.d, 0, 1)); if (o.t <= 0) { Clock.timers.splice(Clock.timers.indexOf(o), 1); o.r(); } }
-  Input.update(dt); Atras.look(); const s = top_(); if (s) { s.update?.(dt); if (s.overlay) Parts.update(dt); }
+  Input.update(dt); Atras.look(); Mando.mira(); const s = top_(); if (s) { s.update?.(dt); if (s.overlay) Parts.update(dt); }
 }
 function render(dt) {
   const cx = View.cx, W = View.W, H = View.H; cx.imageSmoothingEnabled = false; let i = Scenes.length - 1; while (i > 0 && Scenes[i].overlay) i--; if (i < 0 || !Scenes.length) { box(0, 0, W, H, '#140c18'); Zones = []; }
-  for (; i >= 0 && i < Scenes.length; i++) { Zones = []; Scenes[i].draw(cx, dt); }
+  for (; i >= 0 && i < Scenes.length; i++) { Zones = []; const s = Scenes[i]; if (EN_ORILLA.some(c => s instanceof c)) View.dentro(() => s.draw(cx, dt)); else s.draw(cx, dt); }
   if (Toast.l.length) Toast.draw(dt); if (Fade.a > 0) { cx.globalAlpha = Math.min(1, Fade.a); box(0, 0, W, H, Fade.c); cx.globalAlpha = 1; }
   View.mostrar();
 }
