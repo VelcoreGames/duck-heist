@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.apk': 'application/vnd.android.package-archive', '.woff2': 'font/woff2', '.json': 'application/json' };
-const BASE = '/me-debes-una/';
+const BASE = '/zafo/', ANTES = '/me-debes-una/';
 
 export async function levantarServidor(db, carpeta) {
   const accesos = new Map();       // access_token → { id, vence }
@@ -83,9 +83,10 @@ export async function levantarServidor(db, carpeta) {
       if (ajustes.caido) return req.socket.destroy();
       // Permite fingir que ya se publicó otra versión.
       if (ajustes.version && url.pathname === BASE + 'version.json') return json(200, ajustes.version);
-      if (url.pathname.startsWith(BASE)) {
-        const ruta = normalize(url.pathname.slice(BASE.length)) || 'index.html';
-        const archivo = await readFile(join(carpeta, ruta === '.' ? 'index.html' : ruta));
+      const casa = [BASE, ANTES].find(d => url.pathname.startsWith(d));
+      if (casa) {
+        const ruta = normalize(url.pathname.slice(casa.length)) || 'index.html';
+        const archivo = await readFile(join(carpeta, casa, ruta === '.' ? 'index.html' : ruta));
         res.writeHead(200, { 'Content-Type': TIPOS[extname(ruta)] ?? 'text/html; charset=utf-8' });
         return res.end(archivo);
       }

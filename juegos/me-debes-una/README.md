@@ -1,4 +1,4 @@
-# Me Debes Una
+# Zafo
 
 Juego de cartas para el celular: pides favores, planes y retos en la vida real, en pareja o con amigos (de 2 a 10). Se entra con el código de la sala y un nombre, sin correo.
 
@@ -24,7 +24,17 @@ Juego de cartas para el celular: pides favores, planes y retos en la vida real, 
 
 - `src/`: las pantallas. `src/cartas.json` es el catálogo de cartas (`mazo` dice si sale en todos lados, `normal`; también en Turbo, `rapida`; o solo en Pregunta o reto, `turno`), `src/mazos.json` las de los juegos por rondas y `src/textos.ts` tiene todos los textos.
 - `../../supabase/migrations/20261226_me_debes_una.sql` (y las `*_me_debes_una_*.sql` que siguen, en orden): las reglas. El celular solo pregunta y muestra; quién tiene qué carta, los tiempos y los puntos los decide la base de datos.
-- Se compila junto con el sitio (`npm run build`) y queda en `dist/me-debes-una/`.
+- Se compila junto con el sitio (`npm run build`) y queda en `dist/zafo/`.
+
+## El nombre de antes
+
+Hasta el 31 de diciembre de 2026 el juego se llamó Me Debes Una. Por dentro conserva ese nombre donde cambiarlo rompería algo o no se ve: esta carpeta, el paquete de Android (`com.velcoregames.medebesuna`), lo que empieza con `mdu` y las migraciones.
+
+`velcoregames.com/me-debes-una/` **tiene que seguir abriendo siempre**: está en invitaciones ya mandadas, en la app 1.2 y en iconos de pantallas de inicio. Es la misma página, y la compilación la deja en `dist/me-debes-una/` (`vite.config.ts`).
+
+- En el navegador lleva a `/zafo/` con todo y sala. La app 1.2 y los iconos de antes se quedan ahí, porque solo conocen esa dirección (`src/main.tsx`). Los enlaces que se comparten siempre son los nuevos (`src/casa.ts`).
+- Lo guardado en el celular es del sitio y no de la dirección: sesión, salas y ajustes son los mismos en las dos.
+- Los avisos sí son de cada dirección. Al abrir una sala se pasan a la que se está usando y se apagan los de la otra, para que no lleguen dobles (`src/avisos.ts`).
 
 ## Cambiar una carta
 
@@ -65,7 +75,7 @@ npm run partida   # partidas completas con celulares simulados (necesita Playwri
 
 ## La app de Android
 
-`android/` es una app pequeña que abre `velcoregames.com/me-debes-una` a pantalla completa (Trusted Web Activity). El juego vive en el sitio, así que casi ningún cambio necesita un APK nuevo.
+`android/` es una app pequeña que abre `velcoregames.com/zafo` a pantalla completa (Trusted Web Activity). El juego vive en el sitio, así que casi ningún cambio necesita un APK nuevo.
 
 **Cambios del juego:** se publican como siempre. La compilación escribe `version.json` y quien tenga el juego abierto ve "Hay una versión nueva" con el botón Actualizar.
 

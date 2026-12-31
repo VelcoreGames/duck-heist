@@ -6,14 +6,17 @@ import '@fontsource/figtree/latin-700.css';
 import '@fontsource/figtree/latin-800.css';
 import './estilos.css';
 import { App } from './App';
-import { escucharInstalacion } from './instalar';
+import { BASE, CASA, enLaDeAntes } from './casa';
+import { escucharInstalacion, yaInstalada } from './instalar';
 import { Actualizar } from './piezas/Actualizar';
 import { escucharToques } from './sonidos';
 import { recordarApp } from './version';
 
 recordarApp();
-escucharInstalacion();
-escucharToques();
-if (import.meta.env.PROD) navigator.serviceWorker?.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {});
-
-createRoot(document.getElementById('raiz')!).render(<><App />{import.meta.env.PROD && <Actualizar />}</>);
+if (enLaDeAntes && !yaInstalada()) location.replace(CASA + location.search + location.hash);
+else {
+  escucharInstalacion();
+  escucharToques();
+  if (import.meta.env.PROD) navigator.serviceWorker?.register(`${BASE}sw.js`).catch(() => {});
+  createRoot(document.getElementById('raiz')!).render(<><App />{import.meta.env.PROD && <Actualizar />}</>);
+}

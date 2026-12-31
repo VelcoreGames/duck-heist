@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { quitarVistos, renovarAvisos } from './avisos';
+import { BASE } from './casa';
 import { vieneDeGoogle, volverDeGoogle } from './google';
 import { avisosSiempre } from './instalar';
 import { codigoDe, haySesion, llamar } from './nube';
@@ -25,7 +26,6 @@ import { OirSonidos } from './pantallas/OirSonidos';
 
 type Ruta = { vista: 'inicio'; codigo: string } | { vista: 'crear'; tipo: Tipo | null } | { vista: 'sala'; codigo: string; id: string };
 
-const BASE = import.meta.env.BASE_URL;
 const direccion = (r: Ruta) => (r.vista === 'crear' ? `${BASE}?crear${r.tipo ? `=${r.tipo}` : ''}` : r.vista === 'sala' || r.codigo ? `${BASE}?sala=${r.codigo}` : BASE);
 const leer = (): Ruta => {
   const q = new URLSearchParams(location.search);

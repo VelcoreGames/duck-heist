@@ -185,7 +185,9 @@ test('nadie ve las cartas de otra persona', async () => {
   const e = await a.estado();
   assert.deepEqual(e.mano.map(m => m.carta), [1]);
   assert.ok(!JSON.stringify(e).includes(secreta));
-  assert.ok(!JSON.stringify(e.jugadores).includes('104'));
+  // Sin los identificadores: son al azar y a veces traen "104".
+  const deLosDemas = JSON.stringify(e.jugadores, (k, v) => (typeof v === 'string' && /^[0-9a-f]{8}-/.test(v) ? undefined : v));
+  assert.ok(!deLosDemas.includes('104'), deLosDemas);
   assert.equal(e.jugadores.find(x => x.nombre === 'Ana').cartas, 1);
 });
 

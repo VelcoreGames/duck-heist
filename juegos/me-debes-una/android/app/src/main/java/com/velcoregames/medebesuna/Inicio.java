@@ -8,8 +8,8 @@ public class Inicio extends LauncherActivity {
     @Override
     protected Uri getLaunchingUrl() {
         Uri juego = Uri.parse(getString(R.string.direccion)), pedida = super.getLaunchingUrl();
-        Uri.Builder direccion = (esDelJuego(pedida, juego) ? pedida : juego).buildUpon().clearQuery();
-        if (esDelJuego(pedida, juego)) {
+        Uri.Builder direccion = juego.buildUpon();
+        if (esDelJuego(pedida, juego) || esDelJuego(pedida, Uri.parse(getString(R.string.direccion_de_antes)))) {
             for (String dato : pedida.getQueryParameterNames()) {
                 if (!dato.equals("app")) direccion.appendQueryParameter(dato, pedida.getQueryParameter(dato));
             }

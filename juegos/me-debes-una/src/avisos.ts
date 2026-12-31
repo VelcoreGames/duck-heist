@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { OTRA } from './casa';
 import { plataforma, yaInstalada } from './instalar';
 import { ErrorNube, haySesion, llamar, quienSoy } from './nube';
 
@@ -46,6 +47,17 @@ async function suscribir() {
   catch { throw new ErrorNube('avisos_fallo'); }
   await llamar('avisos_prender', { p_direccion: s.endpoint, p_p256dh: aTexto(s.getKey('p256dh')), p_auth: aTexto(s.getKey('auth')), p_zona: Intl.DateTimeFormat().resolvedOptions().timeZone ?? null }, { crear: false });
   renovadoPara = quienSoy();
+  await apagarLosDeLaOtra().catch(() => { /* llegarían dobles hasta la próxima vez que se abra */ });
+}
+
+/** El juego abre en dos direcciones (casa.ts) y cada una tiene sus avisos: se quedan solo los de la última que se abrió. */
+async function apagarLosDeLaOtra() {
+  const r = await navigator.serviceWorker.getRegistration(OTRA);
+  if (r?.scope.endsWith(OTRA)) await apagarEn(r);
+}
+async function apagarEn(r: ServiceWorkerRegistration) {
+  const s = await r.pushManager.getSubscription();
+  if (s) { await llamar('avisos_apagar', { p_direccion: s.endpoint }, { crear: false }); await s.unsubscribe(); }
 }
 
 /** Pide permiso y prende los avisos. Si la persona dice que no, solo cambia el estado. */
@@ -55,8 +67,8 @@ export async function prenderAvisos() {
   revisar();
 }
 export async function apagarAvisos() {
-  const s = await (await registro()).pushManager.getSubscription();
-  if (s) { await llamar('avisos_apagar', { p_direccion: s.endpoint }, { crear: false }); await s.unsubscribe(); }
+  await apagarEn(await registro());
+  await apagarLosDeLaOtra();
   renovadoPara = '';
   guardar(QUIERO, 'no');
   revisar();
@@ -68,6 +80,7 @@ export async function soltarAvisos() {
   try {
     const s = await (await registro()).pushManager.getSubscription();
     if (s) await llamar('avisos_apagar', { p_direccion: s.endpoint }, { crear: false });
+    await apagarLosDeLaOtra();
     renovadoPara = '';
   } catch { /* sin internet tampoco se puede salir, y ahí se avisa */ }
 }
@@ -82,7 +95,10 @@ export async function renovarAvisos() {
 /** Ya estoy viendo esta sala: quita sus avisos de la barra. */
 export async function quitarVistos(sala: string) {
   if (document.hidden || !('serviceWorker' in navigator)) return;
-  try { for (const n of await (await navigator.serviceWorker.getRegistration())?.getNotifications() ?? []) if ((n.data as { sala?: string } | null)?.sala === sala) n.close(); } catch { /* sin avisos */ }
+  try {
+    for (const r of await navigator.serviceWorker.getRegistrations())
+      for (const n of await r.getNotifications()) if ((n.data as { sala?: string } | null)?.sala === sala) n.close();
+  } catch { /* sin avisos */ }
 }
 
 /**

@@ -19,7 +19,7 @@ test('código: minúsculas, espacios, cero y enlace pegado', () => {
   assert.equal(normalizarCodigo(' taco7 '), 'TACO7');
   assert.equal(normalizarCodigo('tac07'), 'TACO7');
   assert.equal(normalizarCodigo('TA-CO 7'), 'TACO7');
-  assert.equal(normalizarCodigo('Únete: https://velcoregames.com/me-debes-una/?sala=TACO7'), 'TACO7');
+  for (const d of ['zafo', 'me-debes-una']) assert.equal(normalizarCodigo(`Únete: https://velcoregames.com/${d}/?sala=TACO7`), 'TACO7');
   assert.equal(normalizarCodigo('TACO789'), 'TACO7');
 });
 

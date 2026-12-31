@@ -1,6 +1,7 @@
+import { CASA } from './casa';
 import { suena } from './sonidos';
 
-export const enlaceSala = (codigo: string) => `${location.origin}${import.meta.env.BASE_URL}?sala=${codigo}`;
+export const enlaceSala = (codigo: string) => `${location.origin}${CASA}?sala=${codigo}`;
 
 /** Abre el menú de compartir del cel; si no hay, copia el texto. */
 export async function compartir(texto: string, url: string): Promise<'enviado' | 'copiado' | 'cancelado' | 'fallo'> {

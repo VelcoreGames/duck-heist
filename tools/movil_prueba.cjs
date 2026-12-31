@@ -77,7 +77,7 @@ const PRUEBAS = {
     const huella = /SHA-256 digest: ([0-9a-f]{64})/.exec(corre('apksigner', 'verify', '--print-certs', apk))[1].toUpperCase().match(/../g).join(':');
     const enlaces = json('.well-known/assetlinks.json'), mio = enlaces.find(x => x.target.package_name === 'com.velcoregames.duckheist');
     igual(mio?.target.sha256_cert_fingerprints.join(), huella, 'huella de la firma');
-    cierto(enlaces.some(x => x.target.package_name === 'com.velcoregames.medebesuna'), 'se perdió la huella de Me Debes Una');
+    cierto(enlaces.some(x => x.target.package_name === 'com.velcoregames.medebesuna'), 'se perdió la huella de Zafo');
     const q = corre('aapt2', 'dump', 'badging', apk);
     cierto(q.includes(`package: name='com.velcoregames.duckheist' versionCode='${a.codigo}' versionName='${a.nombre}'`), 'paquete o versión');
     cierto(/minSdkVersion:'24'/.test(q) && /application-label:'Duck Heist'/.test(q) && !/debuggable/.test(q), 'versión mínima, nombre o modo de prueba');
@@ -155,7 +155,7 @@ const PRUEBAS = {
   'el resto del sitio no lo toca': async (nav, s) => {
     const p = await celular(nav); await p.goto(s.url + JUEGO); await guarida(p); await guardado(p);
     await p.goto(s.url + '/duck-heist/'); igual(await p.evaluate(() => !!navigator.serviceWorker.controller), false, 'manda en /duck-heist');
-    await p.goto(s.url + '/me-debes-una/'); cierto(await p.evaluate(() => !navigator.serviceWorker.controller || navigator.serviceWorker.controller.scriptURL.endsWith('/me-debes-una/sw.js')), 'manda en Me Debes Una');
+    await p.goto(s.url + '/zafo/'); cierto(await p.evaluate(() => !navigator.serviceWorker.controller || navigator.serviceWorker.controller.scriptURL.endsWith('/zafo/sw.js')), 'manda en Zafo');
     cierto((await p.evaluate(() => caches.keys())).some(k => k.startsWith('duck-heist-')), 'se borró lo guardado');
   },
   'Atrás en la app pausa, regresa y cierra': async (nav, s) => {
@@ -178,7 +178,7 @@ const PRUEBAS = {
   },
   'la página principal ofrece los tres juegos': async (nav, s) => {
     const p = await celular(nav); await p.goto(s.url + '/'); const e = p.getByRole('link', { name: 'Instalar en el celular' }); igual(await e.count(), 4, 'botones de instalar');   // Duck Heist lo ofrece en su plan y junto a los controles
-    igual((await e.evaluateAll(l => l.map(x => x.href.replace('https://velcoregames.com', '') + (x.offsetHeight >= 44 ? '' : ' chico')))).join(), '/duck-heist-movil/?instalar,/duck-heist-movil/?instalar,/me-debes-una/?instalar,https://retumbo.velcoregames.com/?instalar', 'a dónde llevan');
+    igual((await e.evaluateAll(l => l.map(x => x.href.replace('https://velcoregames.com', '') + (x.offsetHeight >= 44 ? '' : ' chico')))).join(), '/duck-heist-movil/?instalar,/duck-heist-movil/?instalar,/zafo/?instalar,https://retumbo.velcoregames.com/?instalar', 'a dónde llevan');
     const c = await celular(nav, { compu: true }); await c.goto(s.url + '/'); igual(await c.getByRole('link', { name: 'Instalar en el celular' }).count(), 0, 'botones en computadora');
   },
 };
