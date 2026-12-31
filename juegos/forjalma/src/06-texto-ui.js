@@ -54,14 +54,13 @@ const WIN = {
 };
 function win(x, y, w, h, st = 'papel') {
   const k = WIN[st]; x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
-  box(x + 1, y, w - 2, h, k.a); box(x, y + 1, w, h - 2, k.a); box(x + 1, y + 1, w - 2, h - 2, k.b); box(x + 1, y + 1, w - 3, 1, k.c); box(x + 1, y + 1, 1, h - 3, k.c);
-  box(x + 3, y + 3, w - 6, h - 6, k.in); box(x + 4, y + 4, w - 8, h - 8, k.bg); box(x + 4, y + h - 6, w - 8, 2, k.bg2);
-  for (const [a, b] of [[x + 1, y + 1], [x + w - 4, y + 1], [x + 1, y + h - 4], [x + w - 4, y + h - 4]]) { box(a, b, 3, 3, k.a); box(a, b, 2, 2, k.c); }
+  box(x + 2, y, w - 4, h, k.a); box(x, y + 2, w, h - 4, k.a); box(x + 2, y + 2, w - 4, h - 4, k.b); box(x + 2, y + 2, w - 4, 2, k.c); box(x + 4, y + 4, w - 8, h - 8, k.bg); box(x + 4, y + h - 6, w - 8, 2, k.bg2);
+  for (const [a, b] of [[x + 2, y + 2], [x + w - 4, y + 2], [x + 2, y + h - 4], [x + w - 4, y + h - 4]]) box(a, b, 2, 2, k.in);
 }
 function button(x, y, w, h, label, sel, o = {}) {
   const c = o.c || '#5c6c88', off = o.off; const base = off ? '#9a9a9a' : c;
-  box(x + 1, y, w - 2, h, '#20242e'); box(x, y + 1, w, h - 2, '#20242e'); box(x + 1, y + 1, w - 2, h - 2, mix(base, '#000000', .28)); box(x + 1, y + 1, w - 2, h - 4, base); box(x + 1, y + 1, w - 2, 1, mix(base, '#ffffff', .45));
-  if (sel) { const p = Math.sin(Clock.t / 140) > 0 ? '#fff2a8' : '#ffc848'; box(x, y - 1, w, 1, p); box(x, y + h, w, 1, p); box(x - 1, y, 1, h, p); box(x + w, y, 1, h, p); box(x + 1, y + 1, w - 2, 1, '#ffffff'); }
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); box(x + 2, y, w - 4, h, '#20242e'); box(x, y + 2, w, h - 4, '#20242e'); box(x + 2, y + 2, w - 4, h - 4, base); box(x + 2, y + h - 4, w - 4, 2, mix(base, '#000000', .28)); box(x + 2, y, w - 4, 2, mix(base, '#ffffff', .4));
+  if (sel) { const p = Math.sin(Clock.t / 140) > 0 ? '#fff2a8' : '#ffc848'; box(x + 2, y - 1, w - 4, 2, p); box(x + 2, y + h - 1, w - 4, 2, p); box(x - 1, y + 2, 2, h - 4, p); box(x + w - 1, y + 2, 2, h - 4, p); }
   if (label) { const t = fit(label, w - 8); if (o.left) text(t, x + 6 + (o.pad || 0), y + (h - 11) / 2 - (o.up || 0), '#ffffff', mix(base, '#000000', .6)); else textC(t, x + w / 2, y + (h - 11) / 2 - (o.up || 0), '#ffffff', mix(base, '#000000', .6)); }
 }
 function typeTag(t, x, y, w = 36) { const c = TYPES[t].c; box(x + 1, y, w - 2, 11, mix(c, '#000000', .35)); box(x, y + 1, w, 9, mix(c, '#000000', .35)); box(x + 1, y + 1, w - 2, 8, c); box(x + 1, y + 1, w - 2, 1, mix(c, '#ffffff', .4)); textC(TYPES[t].n, x + w / 2, y - 1, '#ffffff', mix(c, '#000000', .5)); }
@@ -88,7 +87,7 @@ function itemIcon(id) {
   if (k === 'kit') { R.poly([[4, -7], [4, 7], [-6, 7], [-6, -7]], c); R.poly([[4, -7], [4, 7], [2, 7], [2, -7]], l); R.ring(4, 0, 2, 3.4, d, x => x > 0); R.strip(-4, 1, 0, 1, 1, '#ffffff'); R.strip(-2.2, -.4, 0, 3, 3, '#ffffff'); }
   if (k === 'cloth') { R.poly([[6, -6], [4, 6], [-6, 5], [-3, 0], [-6, -5]], (u, v) => (Math.floor(v + 8) % 4 === 0 ? d : c)); R.poly([[6, -6], [4, 6], [2, 6], [3, -6]], '#ffffff'); }
   if (k === 'spark') { R.poly([[7, 0], [1.5, 1.8], [0, 7], [-1.5, 1.8], [-7, 0], [-1.5, -1.8], [0, -7], [1.5, -1.8]], c); R.disc(0, 0, 2.2, 2.2, '#ffffff'); }
-  R.outline('#282430'); return _ic[id] = R.canvas();
+  R.tosco('#282430'); return _ic[id] = R.canvas();
 }
 
 /* ---------- Lista genérica con teclado, ratón y táctil ---------- */

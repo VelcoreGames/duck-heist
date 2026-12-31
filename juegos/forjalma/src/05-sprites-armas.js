@@ -253,9 +253,9 @@ function weaponSprite(w, size = 64, shut = false) {
     const p = a.px || R.at(a[0], a[1]), rows = ORN[t], ww = rows[0].length, hh = rows.length;
     rows.forEach((r, j) => { for (let x = 0; x < ww; x++) { const ch = r[i & 1 ? ww - 1 - x : x]; if (ch !== '.') R.set(p[0] + x - (ww >> 1), p[1] + j - (hh >> 1), TYPES[t].r[+ch]); } });
   });
-  if (size >= 40) {
+  if (size > 16) {
     R.tosco(T.o);                                       // el ojo se repasa en bloques: es lo que le da vida al arma
-    for (const [[x, y], q, no, r] of R.ojos || []) (r > 2.6 ? no ? ['.tt.', 'tttt', 'oooo', '.tt.'] : ['.tt.', 'twot', 'twot', '.tt.'] : no ? ['oo'] : ['wo']).forEach((f, j, l) => { for (let i = 0; i < f.length; i++) if (f[i] !== '.') for (let k = 0; k < 4; k++) R.set((Math.round(x / 2) + i - f.length / 2) * 2 + (k & 1), (Math.round(y / 2) + j - (l.length >> 1)) * 2 + (k >> 1), { t: q.tr[1], w: '#ffffff', o: q.o }[f[i]]); });
+    for (const [[x, y], q, no, r] of R.ojos || []) (r > 2.4 ? no ? ['.tt.', 'tttt', 'oooo', '.tt.'] : ['.tt.', 'twot', 'twot', '.tt.'] : no ? ['oo'] : ['wo']).forEach((f, j, l) => { for (let i = 0; i < f.length; i++) if (f[i] !== '.') for (let k = 0; k < 4; k++) R.set((Math.round(x / 2) + i - f.length / 2) * 2 + (k & 1), (Math.round(y / 2) + j - (l.length >> 1)) * 2 + (k >> 1), { t: q.tr[1], w: '#ffffff', o: q.o }[f[i]]); });
   } else R.outline(T.o); c = R.canvas(); _ws.set(key, c); return c;
 }
 /* Silueta de un color (parpadeos y evolución) */

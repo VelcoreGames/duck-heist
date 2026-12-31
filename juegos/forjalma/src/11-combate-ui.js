@@ -45,8 +45,8 @@ const Parts = {
   update(dt) { const s = dt / 1000; for (const p of this.l) { p.t += dt; p.vy += p.g * s; p.x += p.vx * s + (p.sw ? Math.sin(p.t / 90) * .4 : 0); p.y += p.vy * s; } this.l = this.l.filter(p => p.t < p.d); },
   draw(cx) {
     for (const p of this.l) {
-      const k = p.t / p.d, c = p.c || p.r[Math.min(4, Math.floor(k * 4.4))], x = Math.round(p.x), y = Math.round(p.y), s = Math.max(1, Math.round(p.s * (1 - k * .6))); cx.fillStyle = c;
-      if (p.k === 'star') { const n = k < .5 ? 2 : 1; cx.fillRect(x - n, y, n * 2 + 1, 1); cx.fillRect(x, y - n, 1, n * 2 + 1); } else if (p.k === 'leaf') { cx.fillRect(x, y, 3, 1); cx.fillRect(x + 1, y + 1, 2, 1); } else if (p.k === 'dash') cx.fillRect(x, y, 3 + s * 2, 1); else if (p.k === 'zap') { cx.fillRect(x, y, 2, 1); cx.fillRect(x + 1, y + 1, 1, 2); cx.fillRect(x + 1, y + 3, 2, 1); } else cx.fillRect(x, y, s, s);
+      const k = p.t / p.d, c = p.c || p.r[Math.min(4, Math.floor(k * 4.4))], x = par(p.x), y = par(p.y), s = Math.max(2, par(p.s * (1 - k * .6))); cx.fillStyle = c;
+      if (p.k === 'star') { const n = k < .5 ? 2 : 1; cx.fillRect(x - n * 2 + 2, y, n * 4 - 2, 2); cx.fillRect(x, y - n * 2 + 2, 2, n * 4 - 2); } else if (p.k === 'leaf') { cx.fillRect(x, y, 4, 2); cx.fillRect(x + 2, y + 2, 2, 2); } else if (p.k === 'dash') cx.fillRect(x, y, 4 + s * 2, 2); else if (p.k === 'zap') { cx.fillRect(x, y, 2, 4); cx.fillRect(x + 2, y + 4, 2, 4); } else cx.fillRect(x, y, s, s);
     }
   }
 };
@@ -213,7 +213,7 @@ class BattleScene {
   drawUnit(cx, u, s, k) {
     const D = this.d(u), p = this.pos(s, k); if (D.vis <= 0 || D.sc <= 0) return; const bob = Math.sin(Clock.t / 420 + k * 1.7 + s) * 1.6, shut = D.blink % 4200 < 130; let im = weaponSprite(u.w, p.size, shut);
     const sl = this.slide * (s ? 1 : -1) * View.W * .6; shadow(cx, p.x + D.ox + sl, p.y - 3, p.size * .3 * D.sc, 4, .3 * D.vis);
-    const x = p.x - p.size / 2 + D.ox + sl, y = p.y - p.size - 4 + bob + D.oy; if (D.fl > 0 && !OPTS.calm && Math.floor(D.fl / 45) & 1) im = silhouette(im, '#ffffff'); cx.save(); cx.globalAlpha = clamp(D.vis, 0, 1);
+    const x = par(p.x - p.size / 2 + D.ox + sl), y = par(p.y - p.size - 4 + bob + D.oy); if (D.fl > 0 && !OPTS.calm && Math.floor(D.fl / 45) & 1) im = silhouette(im, '#ffffff'); cx.save(); cx.globalAlpha = clamp(D.vis, 0, 1);
     if (D.sc < 1) { cx.translate(Math.round(x + p.size / 2), Math.round(y + p.size)); cx.scale((s ? -1 : 1) * D.sc, D.sc); cx.drawImage(silhouette(im, '#ffffff'), -p.size / 2, -p.size); } else drawFlip(cx, im, x, y, !!s); cx.restore();
   }
   panel(cx, u, x, y, w, h, s) {
@@ -226,14 +226,15 @@ class BattleScene {
     } else { const nw = s ? 0 : textW(`${Math.ceil(D.hp)}`) + 4; hpBar(ix + (D.sta ? 23 : 0), y + 15, iw - (D.sta ? 23 : 0) - nw, r, false); if (D.sta) staTag(D.sta, ix, y + 12); if (!s) { textR(String(Math.ceil(D.hp)), ix + iw, y + 10); xpBar(ix, y + h - 5, iw, D.xp); } }
   }
   drawFx(cx) {
+    const box = (x, y, w, h, c) => { cx.fillStyle = c; cx.fillRect(par(x), par(y), Math.max(2, par(w)), Math.max(2, par(h))); };
     for (const f of this.fx) {
       const t = clamp(f.t / f.d, 0, 1), R = f.R || [], x = f.x, y = f.y;
       if (f.k === 'slash') { for (let i = 0; i < 26; i++) { const q = i / 25, a = clamp((t * 1.8 - q) * 3, 0, 1) * clamp((1.5 - t * 1.5 - (1 - q) * .3) * 2, 0, 1); if (a <= 0) continue; const X = x + (q - .5) * f.r * 2 * f.dir, Y = y - (q - .5) * f.r * 1.7 - Math.sin(q * Math.PI) * 9, th = Math.sin(q * Math.PI) * 6 * a; box(X, Y - th / 2, 3, th, R[1]); box(X, Y - th / 5, 3, Math.max(1, th / 2.5), '#ffffff'); } }
-      if (f.k === 'impact') { const r = f.r * (.4 + t * .8); for (let i = 0; i < 8; i++) { const a = i * .785 + .3; for (let k = 0; k < 7; k++) { const q = r * (.35 + k * .1); box(x + Math.cos(a) * q, y + Math.sin(a) * q * .8, 3 - (k >> 1) + (t < .5 ? 1 : 0), 3 - (k >> 1) + (t < .5 ? 1 : 0), k < 3 ? '#ffffff' : R[1]); } } if (t < .4) { cx.fillStyle = '#ffffff'; cx.beginPath(); cx.arc(x, y, r * .32, 0, 7); cx.fill(); } }
+      if (f.k === 'impact') { const r = f.r * (.4 + t * .8); for (let i = 0; i < 8; i++) { const a = i * .785 + .3; for (let k = 0; k < 7; k++) { const q = r * (.35 + k * .1); box(x + Math.cos(a) * q, y + Math.sin(a) * q * .8, 3 - (k >> 1) + (t < .5 ? 1 : 0), 3 - (k >> 1) + (t < .5 ? 1 : 0), k < 3 ? '#ffffff' : R[1]); } } if (t < .4) { const q = par(r * .3); box(x - q, y - q / 2, q * 2, q, '#ffffff'); box(x - q / 2, y - q, q, q * 2, '#ffffff'); } }
       if (f.k === 'thrust') for (let i = -1; i < 2; i++) { const q = clamp(t * 2 - Math.abs(i) * .2, 0, 1), l = f.r * 1.6 * q * (1 - t * .5); for (let k = 0; k < l; k += 2) box(x + (k - f.r * .8) * f.dir, y - (k - f.r * .8) * .6 + i * 8, 3, i ? 1 : 3, k > l * .6 ? '#ffffff' : R[1]); }
       if (f.k === 'orb') { const s = f.r + Math.sin(f.t / 30); for (const [k, c] of [[1.5, R[3]], [1.15, R[2]], [.8, R[1]], [.45, '#ffffff']]) { const q = Math.round(s * k); for (let j = -q; j <= q; j++) { const w = Math.round(Math.sqrt(q * q - j * j)); box(x - w, y + j, w * 2, 1, c); } } }
       if (f.k === 'arrow') { for (let k = 0; k < 16; k++) box(x - k * f.dir, y + k * .5, 2, 1, k < 3 ? R[1] : k > 12 ? R[2] : '#e8d0a0'); box(x - 1, y - 1, 4, 3, '#ffffff'); }
-      if (f.k === 'shield') { cx.strokeStyle = t < .5 ? '#ffffff' : '#90c8ff'; cx.lineWidth = 2; cx.beginPath(); for (let i = 0; i <= 6; i++) cx.lineTo(Math.round(x + Math.cos(i * 1.047 + .52) * f.r * (1 + t * .2)), Math.round(y + Math.sin(i * 1.047 + .52) * f.r * (1 + t * .2))); cx.globalAlpha = 1 - t; cx.stroke(); cx.globalAlpha = 1; }
+      if (f.k === 'shield') { grueso(cx, cx => { cx.strokeStyle = t < .5 ? '#ffffff' : '#90c8ff'; cx.lineWidth = 4; cx.beginPath(); for (let i = 0; i <= 6; i++) cx.lineTo(Math.round(x + Math.cos(i * 1.047 + .52) * f.r * (1 + t * .2)), Math.round(y + Math.sin(i * 1.047 + .52) * f.r * (1 + t * .2))); cx.globalAlpha = 1 - t; cx.stroke(); cx.globalAlpha = 1; }); }
       if (f.k === 'seal') { const im = itemIcon(f.id); cx.save(); cx.translate(Math.round(x), Math.round(y)); cx.rotate(Math.round((f.rot || 0) * 2) / 2 * .4); cx.drawImage(im, -8, -8); cx.restore(); }
     }
     for (const p of this.pops) { const t = p.t / 900, y = p.y - Math.sin(Math.min(1, t * 2) * 1.57) * 16; if (t > .8 && Math.floor(p.t / 40) & 1) continue; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) textC(p.s, p.x + a, y + b, '#28202c'); textC(p.s, p.x, y, p.c); }

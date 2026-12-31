@@ -18,9 +18,27 @@ const PAL = {
 const PATHC = { pradera: ['#fcecbc', '#f0d898', '#d8b470', '#a8844c'], bosque: ['#e4d0a0', '#d0b680', '#b0925c', '#7c6440'], volcan: ['#c09c84', '#a07c6c', '#806058', '#503a3c'], ruinas: ['#d8e8f4', '#bcd0e4', '#94acc8', '#6880a4'], bastion: ['#ece4d8', '#d4c8bc', '#aca098', '#746a70'] };
 const px = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w || 1, h || 1); };
 
+/* Todo el dibujo del juego usa un solo tamaño de pixel: bloques de 2×2. Cada bloque toma el color que más se repite; si empatan, el más oscuro, para no perder contornos */
+function bloques(c) {
+  const x = c.getContext('2d'), w = c.width, h = c.height, im = x.getImageData(0, 0, w, h), d = new Uint32Array(im.data.buffer), v = [0, 0, 0, 0], lum = p => (p & 255) * 3 + (p >> 8 & 255) * 6 + (p >> 16 & 255);
+  for (let j = 0; j < h; j += 2) for (let i = 0; i < w; i += 2) {
+    const a = j * w + i, r = i + 1 < w ? 1 : 0, b = j + 1 < h ? w : 0; v[0] = d[a]; v[1] = d[a + r]; v[2] = d[a + b]; v[3] = d[a + b + r]; let q = v[0], m = -1;
+    for (let k = 0; k < 4; k++) { let t = 0; for (let l = 0; l < 4; l++) if (v[l] === v[k]) t++; if (!(v[k] >>> 24)) t = t > 2 ? 9 : 0; if (t > m || t === m && lum(v[k]) < lum(q)) { m = t; q = v[k]; } }
+    d[a] = d[a + r] = d[a + b] = d[a + b + r] = q;
+  }
+  x.putImageData(im, 0, 0);
+}
+const par = v => Math.round(v / 2) * 2;                      // a la rejilla de 2
+/* Lo que se dibuja libre en cada cuadro (rayos, destellos) pasa por un lienzo a la mitad y se agranda */
+let _gr = null;
+function grueso(cx, fn) {
+  const w = Math.ceil(View.W / 2), h = Math.ceil(View.H / 2); if (!_gr || _gr.width !== w || _gr.height !== h) _gr = mk(w, h);
+  const g = _gr.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w, h); g.setTransform(.5, 0, 0, .5, 0, 0); g.globalAlpha = 1; fn(g);
+  cx.save(); cx.imageSmoothingEnabled = false; cx.drawImage(_gr, 0, 0, w * 2, h * 2); cx.restore();
+}
 const Tiles = {
   cache: {},
-  get(k, w, h, fn) { if (this.cache[k]) return this.cache[k]; const c = mk(w, h); fn(c.getContext('2d'), c); return this.cache[k] = c; },
+  get(k, w, h, fn) { if (this.cache[k]) return this.cache[k]; const c = mk(w, h); fn(c.getContext('2d'), c); if (!/^(vig|halo|big)/.test(k)) bloques(c); return this.cache[k] = c; },
   /* textura de hierba/suelo base en coordenadas de mundo */
   base(c, X, Y, P, soft) {
     px(c, X, Y, 16, 16, P[1]);
@@ -116,7 +134,7 @@ const Tiles = {
       if (ch === 'r') { const R = new Raster(16, 32); R.grp(8, 31, 90, 1); R.octo(5, 0, 6.4, 7, (x, y) => { const z = x * .55 - y * .8; return z > .5 ? K[0] : z > -.1 ? K[1] : K[2]; }); R.tosco(K[3]); c.drawImage(R.canvas(), 0, 0); }
       if (ch === 'L') { px(c, 7, 12, 3, 19, o); px(c, 8, 12, 1, 18, '#707c90'); px(c, 5, 29, 7, 3, o); px(c, 6, 30, 5, 1, '#8890a0'); px(c, 4, 2, 9, 11, o); px(c, 5, 4, 7, 8, f ? '#ffe890' : '#ffd860'); px(c, 7, 5, 3, 6, '#ffffff'); px(c, 5, 3, 7, 1, '#707c90'); px(c, 7, 0, 3, 3, o); }
       if (ch === 'K') { px(c, 2, 2, 12, 30, K[3]); px(c, 3, 3, 10, 28, K[1]); px(c, 4, 3, 2, 28, K[0]); px(c, 10, 3, 3, 28, K[2]); for (const x of [7, 9]) px(c, x, 7, 1, 20, K[2]); px(c, 1, 1, 14, 5, K[3]); px(c, 2, 2, 12, 3, K[0]); px(c, 1, 27, 14, 5, K[3]); px(c, 2, 28, 12, 3, K[1]); }
-      if (ch === 'q') { px(c, 2, 25, 12, 7, K[3]); px(c, 3, 26, 10, 5, K[1]); px(c, 3, 26, 10, 1, K[0]); c.drawImage(charSprite({ skin: 0, style: 4, hair: 0, tunic: 5 }, 'down', 0), 0, 6); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .62; px(c, 0, 0, 16, 26, K[1]); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
+      if (ch === 'q') { px(c, 2, 25, 12, 7, K[3]); px(c, 3, 26, 10, 5, K[1]); px(c, 3, 26, 10, 1, K[0]); c.drawImage(charSprite({ skin: 0, style: 4, hair: 0, tunic: 5 }, 'down', 0), -2, 4); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = .62; px(c, 0, 0, 16, 26, K[1]); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; }
     });
   },
   /* Entidades interactivas. st = estado (abierto, activo...) */

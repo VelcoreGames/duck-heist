@@ -6,59 +6,31 @@ const SKINS = [['#ffe0c0', '#e8b48c'], ['#f8cca0', '#d89868'], ['#d8a070', '#b07
 const HAIRS = [['#6c4428', '#442818'], ['#383440', '#201c28'], ['#e8b840', '#b07c20'], ['#c84830', '#8c2820'], ['#e8e8f0', '#a8a8c0'], ['#4878d0', '#2c4c98'], ['#58a858', '#347040'], ['#d878b0', '#a04c80']];
 const TUNICS = [['#e87868', '#c84038', '#8c2430'], ['#78a8f0', '#3c6cc8', '#284888'], ['#80d080', '#409850', '#286038'], ['#c890e8', '#8850b8', '#583480'], ['#f0c860', '#d09028', '#8c5c18'], ['#a8b0c0', '#687488', '#424c60'], ['#f8f4e8', '#d0c4b0', '#94866c'], ['#606070', '#383848', '#202030']];
 const HSTYLES = ['Corto', 'Largo', 'Puntas', 'Coleta', 'Casco', 'Capucha', 'Cinta'];
-const BODY = {
-  down: ['................', '.....oooooo.....', '...oossssssoo...', '..osssssssssso..', '..osssssssssso..', '..osssssssssso..', '..osssssssssso..', '..ossessssesso..', '..ossessssesso..', '...oSssssssSo...', '....oooooooo....', '...ottlttlTTo...', '..oTttlttltTTo..', '..oTttlttltTTo..', '..osbbbggbbbso..', '...ottttttTTo...', '...oppppppppo...', '...opppoopppo...', '...okkkookkko...', '....ooo..ooo....'],
-  up: ['................', '.....oooooo.....', '...oossssssoo...', '..osssssssssso..', '..osssssssssso..', '..osssssssssso..', '..osssssssssso..', '..osssssssssso..', '..osssssssssso..', '...oSssssssSo...', '....oooooooo....', '...ottttttTTo...', '..oTttttttTTTo..', '..oTttttttTTTo..', '..osbbbbbbbbso..', '...ottttttTTo...', '...oppppppppo...', '...opppoopppo...', '...okkkookkko...', '....ooo..ooo....'],
-  left: ['................', '.....oooooo.....', '...oossssssoo...', '..osssssssssso..', '..osssssssssso..', '..osssssssssso..', '..osssssssssso..', '..ossesssssSso..', '..ossesssssSso..', '...ossssssSSo...', '....oooooooo....', '....ottttTTo....', '....ottTTtTo....', '....ottTTtTo....', '....obbssbbo....', '....ottttTTo....', '....oppppppo....', '....oppppppo....', '....okkkkkko....', '....ooooooo.....']
+/* Personas del mapa: 10×12 bloques, cada uno de 2×2. h/H cabello, s/S piel, e ojo, t/T/l túnica, g oro, p pantalón, k bota, o contorno */
+const CUERPO = {
+  down: ['..oooooo..', '.ohhhhhho.', 'ohhhhhhhHo', 'ohhhhhhhHo', 'ohssssssHo', 'oSsesseSso', '.oSssssSo.', '.olttttTo.', 'osoggggoso', '.ottttTTo.', '.oppoppo..', '.okkokko..'],
+  up: ['..oooooo..', '.ohhhhhho.', 'ohhhhhhhHo', 'ohhhhhhhHo', 'ohhhhhhHHo', 'oHhhhhhHHo', '.oHHHHHHo.', '.olttttTo.', 'osottttoso', '.otttTTTo.', '.oppoppo..', '.okkokko..'],
+  left: ['..oooooo..', '.ohhhhhho.', 'ohhhhhhhHo', 'ohhhhhhHHo', 'ossshhhHHo', 'osesshhHHo', '.osssSHHo.', '..olttTo..', '..ogssgo..', '..ottTTo..', '..oppppo..', '..okkko...']
 };
-const LEGS = {
-  down: [['...oppppppppo...', '...opppoopppo...', '....ooookkko....', '........ooo.....'], ['...oppppppppo...', '...opppoopppo...', '....okkkoooo....', '.....ooo........']],
-  left: [['....oppppppo....', '...opppoopppo...', '..okkko..okkko..', '..oooo....ooo...'], ['....oppppppo....', '.....opppppo....', '....okkkkko.....', '....oooooo......']]
+const PASOS = { down: [['.oppoppo..', '.okko.oo..'], ['.oppoppo..', '..oo.okko.']], left: [['.oppooppo.', '.okko.kko.'], ['..oppppo..', '...okkko..']] }; PASOS.up = PASOS.down;
+/* Cada peinado cambia unas cuantas casillas: fila → texto (el punto deja lo que había) */
+const PEINADO = {
+  1: { down: { 4: 'ohh....hHo', 5: 'oh......Ho', 6: 'oh......Ho', 7: 'oho....oHo', 8: 'oHo....oHo' }, up: { 6: 'ohhhhhhHHo', 7: 'ohhhhhhHHo', 8: 'ohhhhhHHHo', 9: '.oHHHHHHo.' }, left: { 6: '.....hhHHo', 7: '....ohhHHo', 8: '.....ohHo.', 9: '......oo..' } },
+  2: { down: { 0: 'o.oho.oho.', 1: 'ohohhhohho', 4: 'ohs.h.h.Ho' }, up: { 0: 'o.oho.oho.', 1: 'ohohhhohho', 6: 'oHoHHoHHHo' }, left: { 0: '.oho.oho..', 1: 'ohhhohhhoo', 3: 'ohhhhhhHHH' } },
+  3: { down: { 0: '..ohhhho..', 4: 'ohh.....Ho' }, up: { 0: '..ohhhho..', 3: 'ohhhggHhHo', 6: '.oohhHooo.', 7: '...ohHo...', 8: '...ohHo...', 9: '....oo....' }, left: { 2: '........oo', 3: '.......goh', 4: '.......ohH', 5: '........oH', 6: '........oH', 7: '.........o' } },
+  4: { down: { 0: '..oogGoo..', 1: '.ommmmMMo.', 2: 'ommmmmmMMo', 3: 'ogggggggGo', 4: 'omooooooMo', 5: 'omsesseSMo', 6: '.oMssssMo.' }, up: { 0: '..oogGoo..', 1: '.ommmmMMo.', 2: 'ommmmmmMMo', 3: 'ommmmmmMMo', 4: 'ommmmmMMMo', 5: 'ogggggggGo', 6: '.oMMMMMMo.' }, left: { 0: '..oogGoo..', 1: '.ommmmMMo.', 2: 'ommmmmmMMo', 3: 'oggggggGMo', 4: 'oooommmMMo', 5: 'osesommMMo', 6: '.osssoMMo.' } },
+  5: { down: { 1: '.olttttTo.', 2: 'olttttttTo', 3: 'oltTTTTtTo', 4: 'oto....oTo', 5: 'oto....oTo', 6: 'otT....TTo' }, up: { 1: '.olttttTo.', 2: 'olttttttTo', 3: 'oltttttTTo', 4: 'otttttTTTo', 5: 'otttttTTTo', 6: 'oTttTTTTTo' }, left: { 1: '.olttttTo.', 2: 'olttttttTo', 3: 'oTTttttTTo', 4: '...ottttTo', 5: '....ottTTo', 6: '....otTTTo' } },
+  6: { down: { 0: 'o.oho.oho.', 1: 'ohohhhohho', 3: 'ogggwgggGo', 4: 'ohsh.s.hHo' }, up: { 0: 'o.oho.oho.', 1: 'ohohhhohho', 3: 'ogggggggGo', 4: 'ohhhhgGhHo', 5: 'oHhhhgGHHo', 6: '.oHHHHgHo.' }, left: { 0: '.oho.oho..', 1: 'ohhhohhhoo', 3: 'oggggggGgo', 6: '........go' } }
 };
-LEGS.up = LEGS.down;
-/* Cabello / casco por vista; se superpone al cuerpo */
-function hairRows(style, view) {
-  const S = {
-    down: {
-      0: ['', '.....oooooo.....', '...oohhhhhhoo...', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhHo..', '..ohhHhhhHhhHo..', '..oh.h.hh..hHo..'],
-      1: ['', '.....oooooo.....', '...oohhhhhhoo...', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhHo..', '..ohhhH..hhhHo..', '..ohh......hHo..', '..ohh......hHo..', '..ohh......hHo..', '..ohhoo..oohHo..', '..ohHo....ohHo..', '...oo......oo...'],
-      2: ['...o..oo..o.....', '..ohoohhoohoo...', '.oohhhhhhhhhoo..', '..ohhhhhhhhhho..', '.ohhhhhhhhhhhHo.', '..ohhhhhhhhhHo..', '..ohHhhHhhHhHo..', '..oh.h..h..hHo..'],
-      3: ['......oooo......', '.....ohhhho.....', '...oohhhhhhoo...', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhHo..', '..ohhhhhH...Ho..', '..ohh.......Ho..', '..oh........ho..'],
-      4: ['.......gg.......', '.....oogGoo.....', '...oomMmmMoo....', '..ommmmmmmmMMo..', '..ommmmmmmmMMo..', '..omggggggggMo..', '..omoooooooooM..'.slice(0, 13) + 'o..', '..om........Mo..', '..om........Mo..', '..omM......MMo..'],
-      5: ['.....oooooo.....', '...oolttttToo...', '..olttttttttTo..', '.olttttttttttTo.', '.oltttttttttTTo.', '.olttTTTTTTtTTo.', '.oltT......TTTo.', '.olt........TTo.', '.olt........TTo.', '.ooltT....TTToo.', '..oolttttttToo..']
-    },
-    up: {
-      0: ['', '.....oooooo.....', '...oohhhhhhoo...', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhHo..', '..ohhhhhhhhhHo..', '..ohhhhhhhhHHo..', '..oHhhHhhHhHHo..'],
-      1: ['', '.....oooooo.....', '...oohhhhhhoo...', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhHo..', '..ohhhhhhhhhHo..', '..ohhhhhhhhhHo..', '..ohhhhhhhhhHo..', '..ohhhhhhhhHHo..', '..ohhhhhhhhHHo..', '..ohhHhhHhhHHo..', '...oHhhHhhHHo...', '....oooooooo....'],
-      2: ['...o..oo..o.....', '..ohoohhoohoo...', '.oohhhhhhhhhoo..', '..ohhhhhhhhhho..', '.ohhhhhhhhhhhHo.', '..ohhhhhhhhhHo..', '.ohhhhhhhhhhhHo.', '..ohhhhhhhhHHo..', '..oHohHhHhoHHo..'],
-      3: ['......oooo......', '.....ohhhho.....', '...oohhhhhhoo...', '..ohhhhhhhhhho..', '..ohhhhggHhhho..', '..ohhhhhhhhhHo..', '..ohhohhhHohHo..', '..ohhohhhHoHHo..', '..oHhohhhHoHHo..', '.....ohhHHo.....', '.....ohhHo......', '......ohHo......', '.......oo.......'],
-      4: ['.......gg.......', '.....oogGoo.....', '...oomMmmMoo....', '..ommmmmmmmMMo..', '..ommmmmmmmMMo..', '..ommmmmmmmMMo..', '..ommmmmmmmMMo..', '..ommmmmmmMMMo..', '..omggggggggMo..', '..omMMMMMMMMMo..'],
-      5: ['.....oooooo.....', '...oolttttToo...', '..olttttttttTo..', '.olttttttttttTo.', '.oltttttttttTTo.', '.oltttttttttTTo.', '.oltttttttttTTo.', '.oltttttttttTTo.', '.olttttttttTTTo.', '.oolttttttTTToo.', '..ooltttttTToo..']
-    },
-    left: {
-      0: ['', '.....oooooo.....', '...oohhhhhhoo...', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhHo..', '..ohhHhhhhhhHo..', '..o....hhhhHHo..', '.......hhhHHHo..'],
-      1: ['', '.....oooooo.....', '...oohhhhhhoo...', '..ohhhhhhhhhho..', '..ohhhhhhhhhho..', '..ohhhhhhhhhHo..', '..ohhHhhhhhhHo..', '..o....hhhhhHo..', '.......hhhhhHo..', '.......hhhhHHo..', '.......ohhhHHo..', '.......ohhhHo...', '........oHHo....', '.........oo.....'],
-      2: ['....o..oo..o....', '...ohoohhoohoo..', '..oohhhhhhhhho..', '..ohhhhhhhhhhho.', '..ohhhhhhhhhhHo.', '..ohhhhhhhhhhHo.', '..oHhHhhhhhhHHo.', '..o....hhhhHHo..', '.......hhHhHHo..'],
-      3: ['', '.....oooooo.....', '...oohhhhhhoo...', '..ohhhhhhhhhhoo.', '..ohhhhhhhhhhgho', '..ohhhhhhhhhHhho', '..ohhHhhhhhHohho', '..o....hhhHo.oHo', '.......hhHHo.oHo', '.............oo.'],
-      4: ['.......gg.......', '.....oogGoo.....', '...oommmmMoo....', '..ommmmmmmmMMo..', '..ommmmmmmmMMo..', '..oggggggmmMMo..', '..oooooomMmMMo..', '..o....omMmMMo..', '.......mmmMMMo..', '...o...mMMMMo...'],
-      5: ['......oooooo....', '....oolttttToo..', '...oltttttttTTo.', '..olttttttttTTo.', '..olttttttttTTTo', '..otTTttttttTTTo', '..oT..TtttttTTTo', '..o....TttttTTTo', '.......TttttTTo.', '......TttttTTTo.', '....oooottTTTo..']
-    }
-  };
-  if (style === 6) {                                  // puntas con cinta dorada: el peinado de Aldebaran
-    const r = S[view][2].slice(), b = view === 'left' ? '..ogggggggggGo..' : '..ogggggggggGo..'; r[5] = b; if (view === 'down') { r[5] = '..ogggwwggggGo..'; } if (view === 'up') { r[7] = '..ohhhggGhhHHo..'; r[8] = '..oHohgGhhoHHo..'; } if (view === 'left') { r[6] = '..oHhHhhhhhHHgo.'; r[7] = '..o....hhhhHHogo'; } return r;
-  }
-  return S[view][style];
-}
 const _cs = new Map();
 function charSprite(look, dir, frame) {
   const key = [look.skin, look.style, look.hair, look.tunic, dir, frame].join(); let c = _cs.get(key); if (c) return c;
-  const v = dir === 'right' ? 'left' : dir, sk = SKINS[look.skin], hr = HAIRS[look.hair], tu = TUNICS[look.tunic];
-  const pal = { o: '#28202c', s: sk[0], S: sk[1], e: '#28202c', h: hr[0], H: hr[1], t: tu[1], T: tu[2], l: tu[0], b: '#6c4830', g: '#f0c850', G: '#b88420', p: '#4c5470', k: '#5c3c2c', m: '#b8c4d4', M: '#7c8ca4', w: '#ffffff' };
-  c = mk(16, 21); const x = c.getContext('2d'); let rows = BODY[v].slice(); const bob = frame ? 1 : 0;
-  if (frame) LEGS[v][frame - 1].forEach((r, i) => rows[16 + i] = r);
-  const put = (rs, oy) => rs.forEach((r, y) => { for (let i = 0; i < r.length; i++) { const ch = r[i]; if (ch !== '.') { x.fillStyle = pal[ch]; x.fillRect(i, y + oy, 1, 1); } } });
-  put(rows.slice(0, 16), bob); put(rows.slice(16).map(r => r), 16); put(hairRows(look.style, v), bob);
-  if (dir === 'right') { const f = mk(16, 21), q = f.getContext('2d'); q.translate(16, 0); q.scale(-1, 1); q.drawImage(c, 0, 0); c = f; }
+  const v = dir === 'right' ? 'left' : dir, sk = SKINS[look.skin], hr = HAIRS[look.hair], tu = TUNICS[look.tunic], filas = CUERPO[v].slice(), pe = PEINADO[look.style]?.[v] || {};
+  const pal = { o: '#241c2c', s: sk[0], S: sk[1], e: '#181020', h: hr[0], H: hr[1], t: tu[1], T: tu[2], l: tu[0], g: '#f0c850', G: '#b88420', p: '#4c5470', k: '#5c3c2c', m: '#c4d0e0', M: '#7c8ca4', w: '#ffffff' };
+  if (frame) filas.splice(10, 2, ...PASOS[v][frame - 1]);
+  c = mk(20, 26); const x = c.getContext('2d'); filas.forEach((f, j) => { const p = pe[j] || '', bob = frame && j < 10 ? 1 : 0; for (let i = 0; i < 10; i++) { const q = p[i] && p[i] !== '.' ? p[i] : f[i]; if (q !== '.') { x.fillStyle = pal[q]; x.fillRect(i * 2, j * 2 + 2 - bob * 2 + (bob ? 0 : 0), 2, 2); } } });
+  if (frame) { const im = x.getImageData(0, 18, 20, 2); x.putImageData(im, 0, 20); }                       // al dar el paso el cuerpo sube un bloque: se rellena la cintura
+  if (dir === 'right') { const f = mk(20, 26), q = f.getContext('2d'); q.translate(20, 0); q.scale(-1, 1); q.drawImage(c, 0, 0); c = f; }
   _cs.set(key, c); return c;
 }
 
@@ -99,4 +71,4 @@ function bigPerson(look, view = 'front', size = 64) {
   }
   R.tosco(ln); c = R.canvas(); _bp.set(key, c); return c;
 }
-const shadow = (cx, x, y, rx, ry = rx * .38, a = .28) => { cx.fillStyle = `rgba(16,24,40,${a})`; const n = rx > 8 ? 2 : 1; for (let j = -Math.ceil(ry / n) * n; j <= ry; j += n) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / ry) * (j / ry))) / 2) * 2; if (w > 0) cx.fillRect(Math.round(x) - w, Math.round(y + j), w * 2, n); } };
+const shadow = (cx, x, y, rx, ry = rx * .38, a = .28) => { cx.fillStyle = `rgba(16,24,40,${a})`; const n = 2; y = par(y); x = par(x); ry = Math.max(3, ry); for (let j = -Math.ceil(ry / n) * n; j <= ry; j += n) { const w = Math.round(rx * Math.sqrt(Math.max(0, 1 - (j / ry) * (j / ry))) / 2) * 2; if (w > 0) cx.fillRect(Math.round(x) - w, Math.round(y + j), w * 2, n); } };
