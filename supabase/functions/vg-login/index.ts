@@ -4,7 +4,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 type LoginBody = { username?: string; password?: string };
 
 const json = (body: unknown, status = 200, origin = "") =>
-  new Response(JSON.stringify(body), {
+  // 204 es "sin contenido": con cuerpo, Response truena y el navegador no deja entrar.
+  new Response(status === 204 ? null : JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json",
