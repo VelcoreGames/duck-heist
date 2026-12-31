@@ -9,7 +9,7 @@ import { Escenario, Foro } from '../escenario';
 import { cuenta as cuantos } from '../nombres';
 import { Boton, Pantalla, Tecla } from '../piezas';
 
-const PIDE_TODO = 'Con una cuenta puedes agregar amigos, ver quién está jugando e invitarlos con un toque.';
+const PIDE_TODO = 'Con una cuenta puedes agregar amigos, ver quién está jugando e invitarlos desde aquí.';
 
 /** Con amigos: abrir una sala o entrar con un código, y tu lista para invitar sin dictar nada. */
 export default function Amigos() {
@@ -35,7 +35,7 @@ export default function Amigos() {
       <div className="am-agregar"><label className="mn-fila mn-codigo"><small>Agregar por su usuario</small>
         <input data-id="usuario" data-enter="agregar" value={quien} placeholder="Usuario" maxLength={21} spellCheck={false} autoComplete="off" autoCapitalize="none" enterKeyHint="send" onChange={ev => setQuien(ev.target.value)} /></label>
         <Boton id="agregar" onClick={() => void manda()}>Agregar</Boton><Boton id="mi-enlace" onClick={() => void a.mandarMiEnlace(l.yo)}>{amplio ? 'Mandar mi enlace' : 'Mi enlace'}</Boton></div>
-      {nada ? <div className="am-vacia"><h2>Aquí van tus amigos</h2><p>Escribe el usuario de alguien o mándale tu enlace. Cuando te acepte, lo invitas con un toque.</p></div>
+      {nada ? <div className="am-vacia"><h2>Aquí van tus amigos</h2><p>Escribe el usuario de alguien o mándale tu enlace. Cuando te acepte, lo invitas desde aquí.</p></div>
         : <ul className="am-lista mn-desliza" data-desliza aria-label="Tus amigos">
           {l.invitan.map(i => <Renglon key={'i' + i.u} tono="invita" aspecto={i.aspecto} nombre={i.u} texto="Te invita a su sala"><Boton id={'entrar-' + i.u} tipo="oro" onClick={() => void a.contestarInvitacion(i.u, true)}>Entrar</Boton><Boton id={'no-' + i.u} onClick={() => void a.contestarInvitacion(i.u, false)}>Ahora no</Boton></Renglon>)}
           {nuevo && <Renglon tono="pide" aspecto="robber" nombre={nuevo} texto="Abriste su enlace"><Boton id="agregar-enlace" tipo="oro" onClick={() => void a.agregar(nuevo)}>Agregar</Boton><Boton id="no-enlace" onClick={() => a.noAgregar()}>Ahora no</Boton></Renglon>}

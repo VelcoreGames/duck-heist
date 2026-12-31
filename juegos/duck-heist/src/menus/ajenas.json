@@ -1,6 +1,6 @@
 {
   "_": "Lo que no se dice en cada lado: la PC solo habla de la PC, el celular del celular y la app de la app. Lo leen la revisión de los menús (&palabras) y tools/movil_prueba.cjs.",
-  "pc": "\\b([Cc]elular(es)?|APK|Android|iPhone|[Ii]nstala\\w*|[Vv]ibra\\w*|[Dd]edos?|Toca)\\b|\\b(la|esta) app\\b",
+  "pc": "\\b([Cc]elular(es)?|APK|Android|iPhone|[Ii]nstala\\w*|[Vv]ibra\\w*|[Dd]edos?|[Pp]ulgar|[Dd]esliza|con un toque|Toca)\\b|\\b(la|esta) app\\b",
   "celular": "\\b(PC|[Cc]omputadoras?|[Tt]eclado|[Rr]atón|[Cc]lics?|[Tt]eclas?|WASD|Esc|Escape|Enter|Shift)\\b",
   "app": "\\b(PC|[Cc]omputadoras?|[Tt]eclado|[Rr]atón|[Cc]lics?|[Tt]eclas?|WASD|Esc|Escape|Enter|Shift|[Nn]avegador|[Ii]nstalar?)\\b"
 }
