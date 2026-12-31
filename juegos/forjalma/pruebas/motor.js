@@ -1,10 +1,10 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const src=['01-core','02-datos','03-armas','04-combate-motor'].map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n');
 const ctx={console,Math,Date,Object,Set,parseInt,performance};vm.createContext(ctx);
-vm.runInContext(src+`;Object.assign(globalThis,{TYPES,TYPE_IDS,typeMult,FAM,FAM_IDS,famMult,MOVES,describeMove,estiloDe,mkWeapon,maxHp,baseStat,Battle,wName,gainXp,evolve,repair,ITEMS,BRANCH,RND,mulberry,canEvolve,xpFor,learnset,setBranch,alive})`,ctx);
+vm.runInContext(src+`;Object.assign(globalThis,{TYPES,TYPE_IDS,typeMult,FAM,FAM_IDS,famMult,MOVES,describeMove,modoDe,vidaMax,mkWeapon,maxHp,baseStat,Battle,wName,gainXp,evolve,repair,ITEMS,BRANCH,RND,mulberry,canEvolve,xpFor,learnset,setBranch,GRANDE})`,ctx);
 module.exports=ctx;
 if(require.main===module){
- const assert=require('assert');const c=ctx;c.RND.f=c.mulberry(7);
+ const assert=require('assert');const c=ctx;c.RND.f=c.mulberry(7);const R=n=>Math.floor(c.RND.f()*n);
  // tabla de tipos según la especificación
  const spec={fuego:[['hielo','natura'],['agua','tierra']],agua:[['fuego','tierra'],['rayo','natura']],natura:[['agua','tierra','rayo'],['fuego','hielo','viento']],rayo:[['agua','viento'],['tierra','natura']],hielo:[['viento','natura'],['fuego','tierra']],tierra:[['fuego','rayo','hielo'],['agua','natura','viento']],viento:[['tierra','natura'],['rayo','hielo']]};
  for(const t in spec){for(const s of spec[t][0]){assert.equal(c.typeMult(t,[s]),1.5,t+'>'+s);assert.equal(c.typeMult(s,[t]),.5,s+'<'+t);}for(const s of spec[t][1])assert.equal(c.typeMult(s,[t]),1.5,s+'>'+t);
@@ -15,18 +15,38 @@ if(require.main===module){
  assert.equal(c.famMult('katana','mazo'),1.25);assert.equal(c.famMult('mazo','katana'),.8);assert.equal(c.famMult('hacha','lanza'),1.25);assert.equal(c.famMult('lanza','dagas'),1.25);assert.equal(c.famMult('escudo','katana'),1.25);
  for(const a of c.FAM_IDS)for(const b of c.FAM_IDS)assert(!(c.FAM[a].strong.includes(b)&&c.FAM[b].strong.includes(a)),a+b);
  for(const id in c.MOVES)assert(c.describeMove(c.MOVES[id]).length>3);
- // estilos: cada pareja de armas tiene uno, sin importar el orden, y se pierde al quedar una mano vacía
- for(const a of c.FAM_IDS)for(const b of c.FAM_IDS){const e=c.estiloDe({f:a},{f:b});assert(e&&e.n,a+b);assert.equal(e,c.estiloDe({f:b},{f:a}));}
- {const W=(f)=>c.mkWeapon(f,'forja',20,{iv:10}),m=[W('mazo'),W('hacha')],b=new c.Battle({n:2,mine:m,foe:[W('espada')],foeName:'X'}),u=b.act[0][0],con=b.stat(u,'atq');assert.equal(b.estilo(0).n,'Doble martillo');assert.equal(b.estilo(1),null);m[1].hp=0;assert.equal(b.estilo(0),null);assert(Math.abs(con/b.stat(u,'atq')-1.12)<.02,'bono '+con/b.stat(u,'atq'));}
+ // cada pareja tiene modo y ataque combinado, con nombre propio, sin importar el orden
+ const nombres=new Set();for(const a of c.TYPE_IDS)for(const b of c.TYPE_IDS){const m=c.modoDe({f:'espada',t:[a]},{f:'mazo',t:[b]}),q=c.modoDe({f:'mazo',t:[b]},{f:'espada',t:[a]});assert(m.duo.n,a+b);assert.equal(m.duo.n,q.duo.n);assert.equal(m.k,a===b?'resonancia':'sinergia');nombres.add(m.duo.n);}assert.equal(nombres.size,55);
+ for(const f of c.FAM_IDS){const m=c.modoDe({f,t:['fuego']},null);assert.equal(m.k,'una');assert(m.duo.n);}
+ const W=(f,t,lv=20,o={})=>c.mkWeapon(f,t,lv,{iv:10,...o}),B=(m,f,o={})=>new c.Battle({mine:m,foe:f,foeName:'X',...o}),MV=c.MOVES;
+ {// una arma: pega y aguanta más; dos: suman debilidades y premian alternar
+  const e=W('espada','fuego',45),h=W('hacha','agua',45),r=W('lanza','natura',45),una=B([e,h],[r],{manos:1}),dos=B([e,h],[r]),d=(b,w,k,m)=>b.damage(b.g[0],b.g[1],m,w,k).x,T=MV.espada_0;
+  assert(d(una,e,0,T)>d(dos,e,0,T)*1.02,'una arma pega más');assert(una.stat(una.g[0],'def')>dos.stat(dos.g[0],'def'),'y aguanta más');
+  const n=d(dos,e,0,T);dos.g[0].ult=1;assert(d(dos,e,0,T)>n*1.15,'alternar manos en sinergia');
+  const at=(b,t)=>b.eficacia({t,c:'mag'},r,b.g[0]).eff;assert.equal(at(una,'rayo'),1);assert.equal(at(dos,'rayo'),1.5,'la segunda arma trae su debilidad');assert.equal(at(una,'hielo'),.5);
+  const s=B([W('espada','fuego'),W('mazo','fuego')],[r]),s2=B([W('espada','fuego'),W('mazo','agua')],[r]);assert(d(s,s.g[0].d[0],0,MV.fuego_1)>d(s2,s2.g[0].d[0],0,MV.fuego_1)*1.12,'resonancia');
+  assert.equal(una.g[0].mx,dos.g[0].mx,'la vida no cambia al soltar un arma');
+ }
+ {// Ímpetu: tres golpes cargan el combinado y usarlo lo vacía; cubrirse también carga
+  const b=B([W('espada','fuego',30),W('mazo','agua',30)],[W('escudo','forja',60),W('escudo','forja',60)]);b.think=()=>({type:'cubre'});for(let i=0;i<3;i++){assert(b.turn({type:'duo'}).some(e=>e.text==='Falta Ímpetu.'));b.turn({type:'cubre'});}
+  assert.equal(b.g[0].imp,3);const ev=b.turn({type:'duo'});assert(ev.some(e=>e.k==='move'&&e.duo&&e.m.n==='Niebla Hirviente'));assert.equal(b.g[0].imp,0);
+  b.turn({type:'armas',d:[1,-1]});assert.equal(b.g[0].d[0].f,'mazo');assert.equal(b.g[0].d[1],null);
+ }
+ {// domar: quita un arma al Errante y la pelea sigue; con la última se gana. La Chispa levanta una vez
+  const b=B([W('espada','fuego',30)],[W('dagas','agua',5),W('arco','luz',5)],{wild:1,bag:{sello_m:9}});b.think=()=>({type:'cubre'});b.g[1].hp=1;let t=0;while(b.captured.length<1&&t++<9)b.turn({type:'item',id:'sello_m',tg:0});assert.equal(b.g[1].d.filter(Boolean).length,1);assert(!b.over);while(!b.over&&t++<30)b.turn({type:'item',id:'sello_m',tg:0});assert.equal(b.over,'win');assert.equal(b.captured.length,2);
+  const q=B([W('espada','fuego',5)],[W('mazo','agua',50)],{bag:{chispa:3}});let n=0;while(!q.over&&n++<40)q.turn({type:'cubre'});assert.equal(q.over,'lose');assert.equal(q.bag.chispa,2);
+ }
+ {// el rival cambia de armas por partes de su vida
+  const b=B([W('espada','fuego',40)],[W('mazo','agua',20),W('arco','luz',20),W('dagas','luz',20)],{foeManos:1});assert.equal(b.g[1].fases,3);b.g[1].hp=Math.floor(b.g[1].mx*.6);b.turn({type:'cubre'});assert.equal(b.g[1].d[0].f,'arco');b.g[1].hp=2;b.turn({type:'cubre'});assert.equal(b.g[1].d[0].f,'dagas');
+ }
  // simulación masiva
- let stats={};const cnt={win:0,lose:0},turns=[];const fw={};c.FAM_IDS.forEach(f=>fw[f]=[0,0]);
- for(let i=0;i<9000;i++){const n=2,lv=[6,14,26,34][i%4];const mk=()=>{const k=1+i%4;return Array.from({length:k},()=>c.mkWeapon(c.FAM_IDS[Math.floor(c.RND.f()*12)],c.TYPE_IDS[Math.floor(c.RND.f()*10)],lv,lv>=26?{br:Object.keys(c.BRANCH)[Math.floor(c.RND.f()*5)]}:{}))};
-  const A=mk(),B=mk();const b=new c.Battle({n,wild:i%5==0,mine:A,foe:B,foeName:'X',ai:2,heals:1,bag:{sello_b:2,kit:2}});let t=0;
-  while(!b.over&&t++<200){const acts=b.act[0].map((u,k)=>{if(!b.ok(u))return null;if(b.wild&&t==4&&k==0)return{type:'item',id:'sello_b',tg:0};if(t==3&&k==0&&b.bench(0).length)return{type:'swap',to:b.bench(0)[0].i};return b.think(u)});
-   const ev=b.turn(acts);for(const e of ev)if(e.k==='msg')assert(!/undefined|NaN|null/.test(e.text),e.text);
-   if(!b.over)for(const k of b.needs())b.sendIn(0,k,b.bench(0)[0]);b.flush();
-   for(const s of[0,1])for(const u of b.team[s]){assert(u.w.hp>=0&&u.w.hp<=c.maxHp(u.w),'hp '+u.w.hp+'/'+c.maxHp(u.w));assert(Number.isInteger(u.w.hp))}}
-  assert(b.over,'sin fin');if(!b.wild){cnt[b.over]=(cnt[b.over]||0)+1;turns.push(t);if(A.length==1&&B.length==1){fw[A[0].f][b.over==='win'?0:1]++;fw[B[0].f][b.over==='win'?1:0]++}}}
- console.log('OK motor',cnt,'turnos medios',(turns.reduce((a,b)=>a+b)/turns.length).toFixed(1));
- console.log(Object.entries(fw).map(([f,[w,l]])=>f+' '+(100*w/(w+l)).toFixed(0)+'%').join('  '));
+ const cnt={},turns=[],fw={},mw={una:[0,0],resonancia:[0,0],sinergia:[0,0]},gr={};c.FAM_IDS.forEach(f=>fw[f]=[0,0]);
+ for(let i=0;i<9000;i++){const lv=[6,14,26,34][i%4],mk=()=>Array.from({length:1+R(3)+(i%3?1:0)},()=>W(c.FAM_IDS[R(12)],c.TYPE_IDS[R(10)],lv,lv>=26?{br:Object.keys(c.BRANCH)[R(5)]}:{}));
+  const wild=i%5==0,A=mk(),F=wild?mk().slice(0,2):mk().slice(0,2),b=B(A,F,{manos:1+R(2),foeManos:1+R(2),wild,ai:2,heals:wild?0:0,bag:{sello_b:2,kit:2}});if(!wild){b.g[1].fases=1;b.g[1].mx=b.g[1].hp=c.vidaMax(F);}
+  const k0=b.modo(0).k,k1=b.modo(1).k,f0=b.g[0].d[0].f,f1=b.g[1].d[0].f;let t=0;
+  while(!b.over&&t++<200){const u=b.g[0],a=wild&&t===4?{type:'item',id:'sello_b',tg:0}:wild&&t===3&&A.length>1?{type:'armas',d:[A.length-1,0]}:wild&&t===5?{type:'item',id:'kit'}:b.think(u),ev=b.turn(a);
+   for(const e of ev)if(e.k==='msg')assert(!/undefined|NaN|null/.test(e.text),e.text);for(const g of b.g){assert(g.hp>=0&&g.hp<=g.mx&&Number.isInteger(g.hp),'vida '+g.hp+'/'+g.mx);assert(b.over||g.d[0],'sin arma');assert(g.imp>=0&&g.imp<=3);}}
+  if(!b.over)assert(0,'sin fin '+JSON.stringify(b.g.map(g=>[g.hp,g.mx,g.imp,g.sg,g.d.map(w=>w&&w.f+w.t+' '+w.mv.map(m=>m.id+m.pp)),b.think(g)])));if(!wild){cnt[b.over]=(cnt[b.over]||0)+1;turns.push(t);const w=b.over==='win'?0:1;if(k0!==k1){mw[k0][w]++;mw[k1][1-w]++;}if(k0==='una'&&k1==='una'){fw[f0][w]++;fw[f1][1-w]++;}}}
+ const pc=([w,l])=>Math.round(100*w/(w+l))+'%';console.log('OK motor',cnt,'turnos medios',(turns.reduce((a,b)=>a+b)/turns.length).toFixed(1));console.log(Object.entries(mw).map(([k,v])=>k+' '+pc(v)).join('  '));console.log(Object.entries(fw).map(([k,v])=>k+' '+pc(v)).join('  '));
+ for(const k in mw){const v=mw[k][0]/(mw[k][0]+mw[k][1]);assert(v>.4&&v<.6,'modo desbalanceado '+k+' '+v);}
 }

@@ -27,24 +27,24 @@ function typeMult(atk, defTypes) {
 const TYPE_INFO = {
   forja: 'Sin ventajas ni debilidades. Sus golpes físicos hacen un 10% más de daño.',
   fuego: 'Quemadura: daño por turno y menos ataque físico.',
-  agua: 'Fluidez: baja la evasión rival y repara el acero.',
+  agua: 'Fluidez: baja la evasión rival y devuelve vida.',
   natura: 'Toxina: daño que crece cada turno, o drenaje.',
   rayo: 'Parálisis: reduce la velocidad y puede impedir actuar.',
   hielo: 'Escarcha: actúa al final y puede congelarse.',
   tierra: 'Fractura: reduce la defensa física del rival.',
   viento: 'Vendaval: prioridad, crítico y evasión.',
   luz: 'Purificación: limpia estados y ciega al rival.',
-  sombra: 'Maldición: impide repararse; golpes de riesgo.'
+  sombra: 'Maldición: impide sanar; golpes de riesgo.'
 };
 const STATUS = {
   quemadura: { n: 'Quemadura', s: 'QUE', c: '#e2502c', on: 'arde al rojo vivo' },
   toxina:    { n: 'Toxina',    s: 'TOX', c: '#8a48b0', on: 'se corroe por la toxina' },
   paralisis: { n: 'Parálisis', s: 'PAR', c: '#c89814', on: 'quedó en parálisis' },
   escarcha:  { n: 'Escarcha',  s: 'ESC', c: '#4aa8c8', on: 'se cubrió de escarcha' },
-  fractura:  { n: 'Fractura',  s: 'FRA', c: '#8c5c2c', on: 'tiene el filo fracturado' },
+  fractura:  { n: 'Fractura',  s: 'FRA', c: '#8c5c2c', on: 'tiene la armadura fracturada' },
   maldicion: { n: 'Maldición', s: 'MAL', c: '#503080', on: 'cayó bajo una maldición' }
 };
-const STAT_N = { ps: 'PS', atq: 'Ataque', def: 'Defensa', mag: 'Éter', res: 'Resistencia', vel: 'Velocidad', pre: 'Precisión', eva: 'Evasión', crit: 'Crítico' };
+const STAT_N = { ps: 'Vida', atq: 'Ataque', def: 'Defensa', mag: 'Éter', res: 'Resistencia', vel: 'Velocidad', pre: 'Precisión', eva: 'Evasión', crit: 'Crítico' };
 
 /* ---------- 12 familias ----------
    b: [ps, atq, def, mag, res, vel], cr: % crítico, ev: % evasión, strong: ventaja física x1.25 */
@@ -58,8 +58,8 @@ const FAM = {
   mandoble:    { n: 'Mandoble',    cls: 'Impacto Pesado',   b: [65, 74, 53, 38, 46, 34], cr: 7,  ev: 0, strong: ['lanza', 'escudo'], rol: 'Daño masivo y barridos; baja velocidad.', st: ['Mandoble Mellado', 'Claymore', 'Matadragones'] },
   guanteletes: { n: 'Guanteletes', cls: 'Impacto Rápido',   b: [51, 57, 47, 40, 42, 57], cr: 8,  ev: 2, strong: ['escudo', 'arco'], rol: 'Golpes encadenados y ruptura de guardia.', st: ['Guantes Herrados', 'Cestus de Acero', 'Puños de Coloso'] },
   lanza:       { n: 'Lanza',       cls: 'Asta Larga',       b: [54, 60, 57, 46, 51, 50], cr: 7,  ev: 0, strong: ['espada', 'katana', 'dagas', 'guanteletes'], rol: 'Alcance, control y ventaja ante filos rápidos.', st: ['Lanza Ligera', 'Alabarda', 'Pica Celestial'] },
-  escudo:      { n: 'Escudo',      cls: 'Defensa',          b: [72, 42, 80, 44, 68, 26], cr: 3,  ev: 0, strong: ['katana', 'dagas', 'arco'], rol: 'Defensa máxima: bloqueo, provocación y contraataque.', st: ['Broquel', 'Escudo Torre', 'Égida'] },
-  arco:        { n: 'Arco',        cls: 'Distancia',        b: [47, 64, 40, 52, 47, 66], cr: 11, ev: 2, strong: ['katana', 'dagas', 'baston'], rol: 'Alcanza cualquier mano; daño extra a objetivos ágiles.', st: ['Arco Corto', 'Ballesta', 'Arco Celestial'] },
+  escudo:      { n: 'Escudo',      cls: 'Defensa',          b: [72, 42, 80, 44, 68, 26], cr: 3,  ev: 0, strong: ['katana', 'dagas', 'arco'], rol: 'Defensa máxima: aguanta, provoca y contraataca.', st: ['Broquel', 'Escudo Torre', 'Égida'] },
+  arco:        { n: 'Arco',        cls: 'Distancia',        b: [47, 64, 40, 52, 47, 66], cr: 11, ev: 2, strong: ['katana', 'dagas', 'baston'], rol: 'Pasa la guardia; daño extra a objetivos ágiles.', st: ['Arco Corto', 'Ballesta', 'Arco Celestial'] },
   baston:      { n: 'Bastón',      cls: 'Canalizador',      b: [50, 36, 42, 74, 64, 50], cr: 5,  ev: 0, strong: [], rol: 'Potencia elemental máxima, soporte y curación.', st: ['Vara Nudosa', 'Báculo Rúnico', 'Cetro Arcano'] }
 };
 const FAM_IDS = Object.keys(FAM);
@@ -129,28 +129,28 @@ const CAT_N = { fis: 'Físico', mag: 'Éter', est: 'Apoyo' };
 function describeMove(m) {                            // la descripción sale de los efectos reales
   const f = m.fx, o = [];
   const st = d => Object.entries(d).map(([k, v]) => STAT_N[k] + (v > 1 ? ' x' + v : '')).join(' y ');
-  if (f.all) o.push('Barrido: golpea a todos los rivales.');
+  if (f.all) o.push('Barrido: +25% contra quien lleva dos armas.');
   if (f.hits) o.push(f.hits[0] === f.hits[1] ? `Golpea ${f.hits[0]} veces.` : `Golpea de ${f.hits[0]} a ${f.hits[1]} veces.`);
   if (f.prio > 0 && m.p) o.push('Ataca antes que el rival.');
   if (f.protect) o.push('Bloquea todo ataque este turno.');
-  if (f.taunt) o.push('Atrae los ataques rivales este turno.');
-  if (f.counter) o.push('Devuelve x1.5 el daño físico recibido.');
+  if (f.taunt) o.push('Quita 1 de Ímpetu al rival.');
+  if (f.counter) o.push('Devuelve x1.3 el daño físico recibido.');
   if (f.st) o.push(f.st[1] >= 100 ? `Causa ${STATUS[f.st[0]].n}.` : `${f.st[1]}% de causar ${STATUS[f.st[0]].n}.`);
   if (f.rst) o.push('Causa un estado alterado al azar.');
   if (f.dn) o.push(`${f.dnc >= 100 ? 'Baja' : f.dnc + '% de bajar'} ${st(f.dn)}.`);
   if (f.up) o.push(`Sube ${st(f.up)}.`);
-  if (f.upAll) o.push(`Sube ${st(f.upAll)} de tu bando.`);
+  if (f.upAll) o.push(`Sube ${st(f.upAll)}.`);
   if (f.selfDn) o.push(`Baja tu ${st(f.selfDn)}.`);
   if (f.drain) o.push(`Drena el ${f.drain * 100 | 0}% del daño.`);
   if (f.recoil) o.push(`Riesgo: sufres el ${Math.round(f.recoil * 100)}% del daño.`);
   if (f.risk) o.push('Más fuerte contra malditos.');
-  if (f.heal) o.push(`Repara el ${f.heal * 100 | 0}% de los PS de un aliado.`);
-  if (f.healAll) o.push(`Repara el ${Math.round(f.healAll * 100)}% a tu bando.`);
+  if (f.heal) o.push(`Recupera el ${Math.round(f.heal * 70)}% de tu vida.`);
+  if (f.healAll) o.push(`Recupera el ${Math.round(f.healAll * 70)}% de tu vida.`);
   if (f.cureAll) o.push('Limpia los estados alterados.');
   if (f.crit) o.push('Crítico elevado.');
   if (f.exec) o.push('Más daño si el rival tiene menos de media vida.');
   if (f.flinch) o.push(`${f.flinch}% de aturdir.`);
-  if (f.brk) o.push('Rompe el bloqueo.');
+  if (f.brk) o.push('Rompe la guardia.');
   if (f.vsDef) o.push('Letal contra lanzas y escudos.');
   if (f.pierce) o.push('Ignora mejoras de defensa.');
   if (f.noLine) o.push('Ignora la guardia.');
@@ -165,12 +165,12 @@ const ITEMS = {
   sello_b: { n: 'Sello Básico', cat: 'sello', price: 120, mult: 1, d: 'Sello de Ánima que doma armas salvajes debilitadas.', ic: ['seal', '#c86a4a'] },
   sello_t: { n: 'Sello Templado', cat: 'sello', price: 350, mult: 1.7, d: 'Sello de Ánima más firme. Doma mejor.', ic: ['seal', '#4a88c8'] },
   sello_m: { n: 'Sello Maestro', cat: 'sello', price: 1200, mult: 4, d: 'Sello de los Maestros. Casi nunca falla.', ic: ['seal', '#a050c0'] },
-  kit: { n: 'Kit de Afilado', cat: 'cura', price: 80, heal: 40, d: 'Repara 40 PS de un arma.', ic: ['kit', '#58a858'] },
-  kit2: { n: 'Kit Avanzado', cat: 'cura', price: 260, heal: 110, d: 'Repara 110 PS de un arma.', ic: ['kit', '#4888d0'] },
-  kit3: { n: 'Kit Maestro', cat: 'cura', price: 700, heal: 9999, d: 'Repara un arma por completo.', ic: ['kit', '#d8a030'] },
-  aceite: { n: 'Aceite de Éter', cat: 'cura', price: 240, pp: 10, d: 'Recupera 10 usos de cada técnica.', ic: ['bottle', '#9060d0'] },
+  kit: { n: 'Kit de Afilado', cat: 'cura', price: 80, heal: 60, d: 'Venda y afila: recuperas 60 de vida.', ic: ['kit', '#58a858'] },
+  kit2: { n: 'Kit Avanzado', cat: 'cura', price: 260, heal: 170, d: 'Recuperas 170 de vida.', ic: ['kit', '#4888d0'] },
+  kit3: { n: 'Kit Maestro', cat: 'cura', price: 700, heal: 9999, d: 'Recuperas toda tu vida.', ic: ['kit', '#d8a030'] },
+  aceite: { n: 'Aceite de Éter', cat: 'cura', price: 240, pp: 10, d: 'Recupera 10 usos de cada técnica de un arma.', ic: ['bottle', '#9060d0'] },
   pano: { n: 'Paño Purificador', cat: 'cura', price: 100, cure: 1, d: 'Limpia cualquier estado alterado.', ic: ['cloth', '#f0e8d0'] },
-  chispa: { n: 'Chispa Vital', cat: 'cura', price: 600, revive: .5, d: 'Reaviva un arma Desgastada con media vida.', ic: ['spark', '#ffb030'] },
+  chispa: { n: 'Chispa Vital', cat: 'cura', price: 600, revive: .5, d: 'Si caes en combate, se enciende sola y te levanta con media vida. Una vez por pelea.', ic: ['spark', '#ffb030'] },
   humo: { n: 'Humo de Forja', cat: 'uso', price: 150, repel: 150, d: 'Ahuyenta armas salvajes durante 150 pasos.', ic: ['bottle', '#808890'] },
   drusa: { n: 'Drusa de Éter', cat: 'mineral', price: 2400, lvl: 1, d: 'Mineral raro. Sube 1 nivel al instante.', ic: ['druse', '#60d8f0'] },
   hierro: { n: 'Hierro', cat: 'metal', price: 60, tier: 0, d: 'Metal base. Tres lingotes forjan un arma de Nv. 5.', ic: ['ingot', '#98a0ac'] },

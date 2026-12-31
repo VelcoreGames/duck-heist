@@ -11,7 +11,7 @@ const Store = {                                        // localStorage puede fal
 const OPTS = { fast: false, run: false, on: true, m: .5, s: .7, vib: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
 let G = null;
 const newState = () => ({
-  v: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'Aldebaran', look: { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
+  v: 1, manos: 2, vida: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'Aldebaran', look: { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
   flags: {}, emb: [0, 0, 0], map: 'herreria', x: 6, y: 6, dir: 'up', steps: 0, repel: 0, time: 0, last: { map: 'herreria', x: 5, y: 5 },
   vein: {}, dex: {}, count: { caught: 0, evo: 0, forged: 0, won: 0 }, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, opts: OPTS
 });
@@ -27,7 +27,7 @@ function readSave(txt = Store.get(SAVE_KEY)) {         // devuelve una partida v
   try {
     const d = JSON.parse(txt), b = newState(); if (!d || d.v !== 1 || !Array.isArray(d.arsenal)) return null;
     const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, duelo: { ...b.duelo, ...d.duelo }, id: d.id || 'antes-' + d.name, name: d.name === 'Aren' ? 'Aldebaran' : d.name, opts: OPTS };
-    s.arsenal = s.arsenal.filter(goodWeapon).slice(0, 5); s.box = (s.box || []).filter(goodWeapon); if (!s.arsenal.length) return null;
+    s.arsenal = s.arsenal.filter(goodWeapon).slice(0, 5); s.box = (s.box || []).filter(goodWeapon); if (!s.arsenal.length) return null; for (const w of s.arsenal) { w.hp = maxHp(w); w.sta = null; } if (s.manos !== 1) s.manos = 2; if (!(s.vida > 0 && s.vida <= 1)) s.vida = 1;
     for (const id in s.bag) if (!ITEMS[id] || !(s.bag[id] > 0)) delete s.bag[id]; if (!MAPS[s.map]) Object.assign(s, { map: 'herreria', x: 6, y: 6 }); return s;
   } catch (e) { return null; }
 }
@@ -58,7 +58,8 @@ function dropsFor(w) {
   if (w.t[0] !== 'forja' && chance(16)) items['nucleo_' + w.t[0]] = 1; if (chance(2.5)) items.drusa = 1; return { gold: w.lv * 6 + ri(4, 16), items };
 }
 const emblems = () => G.emb.filter(Boolean).length;
-const readyCount = () => G.arsenal.filter(alive).length;
+/* descansar o usar el yunque: vida completa y técnicas llenas */
+const descansa = () => { G.vida = 1; G.arsenal.forEach(repair); };
 const fmtTime = ms => { const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 
 /* ---------- Escena para escribir nombres ---------- */
@@ -101,7 +102,7 @@ class PauseScene {
   tap() { sfx('back'); this.done(); }
   draw(cx) {
     cx.globalAlpha = .45; box(0, 0, View.W, View.H, '#101830'); cx.globalAlpha = 1; const W = View.W, H = View.H, nf = PAUSA.length, rh = Math.min(26, Math.floor((H - 18) / nf)), w = View.portrait ? 104 : 92, x = W - w - 5; win(x, 4, w, rh * nf + 12, 'forja'); zone(x, 4, w, rh * nf + 12, () => { }); this.list.rh = rh; this.list.draw(x + 6, 10, w - 12, rh * nf);
-    const pw = Math.min(x - 10, 176); win(5, 4, pw, 84); zone(5, 4, pw, 84, () => { }); cx.drawImage(bigPerson(G.look, 'front', 48), 8, 10); text(fit(G.name, pw - 70), 58, 12); text(`${G.gold} oro`, 58, 25, '#a06818', SH_D); text(fmtTime(G.time), 58, 38, '#686860', SH_D); G.arsenal.forEach((a, i) => { cx.drawImage(weaponSprite(a, 24), 10 + i * Math.min(30, (pw - 14) / 5), 58); });
+    const pw = Math.min(x - 10, 176); win(5, 4, pw, 84); zone(5, 4, pw, 84, () => { }); cx.drawImage(bigPerson(G.look, 'front', 48), 8, 10); text(fit(G.name, pw - 70), 58, 12); text(`${G.gold} oro`, 58, 25, '#a06818', SH_D); text(fmtTime(G.time), 58, 36, '#686860', SH_D); hpBar(58, 50, pw - 70, G.vida, false); G.arsenal.forEach((a, i) => { cx.drawImage(weaponSprite(a, 24), 10 + i * Math.min(30, (pw - 14) / 5), 58); });
     const ow = x - 10; const l = wrap(objective(), ow - 18), oh = l.length * 12 + 26; if (92 + oh < H) { win(5, 92, ow, oh, 'noche'); text('Objetivo', 13, 97, GOLD, SH_L); l.forEach((s, i) => text(s, 13, 110 + i * 12, '#ffffff', SH_L)); }
     if (Nueva.v) { button(5, H - 21, 116, 16, 'Actualizar el juego', false, { c: '#3c8c54' }); zone(3, H - 24, 120, 24, () => { saveGame(true); Nueva.go(); }); }
   }

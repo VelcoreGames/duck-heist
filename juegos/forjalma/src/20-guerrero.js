@@ -197,12 +197,12 @@ function tronco(l, k, ojos = 1) {
   });
 }
 /* Brazo articulado: i 0 = cercano, 1 = lejano. Incluye la hombrera */
-const HOMBRO = [[-9, -73], [10, -73]], LB = 17, LA = 16.5;
-function brazo(l, k, i, hx, hy) {
-  const [sx, sy] = HOMBRO[i]; let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || .01; const e = d > LB + LA - .6 ? (LB + LA - .6) / d : d < 8 ? 8 / d : 1; hx = Math.round(sx + dx * e); hy = Math.round(sy + dy * e);
-  const c = guarda('b' + lookKey(l) + k + i + '|' + hx + '|' + hy, () => {
-    dx = hx - sx; dy = hy - sy; d = Math.hypot(dx, dy); const a = (LB * LB - LA * LA + d * d) / (2 * d), h = Math.sqrt(Math.max(0, LB * LB - a * a)), bx = sx + dx * a / d, by = sy + dy * a / d, [ex, ey] = [[bx - dy * h / d, by + dx * h / d], [bx + dy * h / d, by - dx * h / d]].sort((p, q) => (q[1] - q[0] * .5) - (p[1] - p[0] * .5))[0];
-    const xa = Math.min(sx - 24, ex - 10, hx - 9), ya = Math.min(sy - 25, ey - 10, hy - 9), xb = Math.max(sx + 17, ex + 10, hx + 9), yb = Math.max(sy + 18, ey + 10, hy + 9), ox = Math.round(-xa * k), oy = Math.round(-ya * k), F = new Figura((xb - xa) * k + 2, (yb - ya) * k + 2, k, ox, oy), T = tonos(l), D = dorso(l), pes = D === 'pesado', tela = D === 'tunica' || D === 'errante', osc = i === 1, O = R => osc ? [R[1], R[2], mix(R[2], R[3], .4), R[3], R[4]] : R, S = [sx, sy], C = [ex, ey], M = [hx, hy];
+const HOMBRO = [[-9, -73], [10, -73]], HOMBRO_E = [[11.5, -72], [-11, -72]], LB = 17, LA = 16.5;
+function brazo(l, k, i, hx, hy, atras = false) {
+  const [sx, sy] = (atras ? HOMBRO_E : HOMBRO)[i]; let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || .01; const e = d > LB + LA - .6 ? (LB + LA - .6) / d : d < 8 ? 8 / d : 1; hx = Math.round(sx + dx * e); hy = Math.round(sy + dy * e);
+  const c = guarda((atras ? 'e' : 'b') + lookKey(l) + k + i + '|' + hx + '|' + hy, () => {
+    dx = hx - sx; dy = hy - sy; d = Math.hypot(dx, dy); const a = (LB * LB - LA * LA + d * d) / (2 * d), h = Math.sqrt(Math.max(0, LB * LB - a * a)), bx = sx + dx * a / d, by = sy + dy * a / d, [ex, ey] = [[bx - dy * h / d, by + dx * h / d], [bx + dy * h / d, by - dx * h / d]].sort((p, q) => { const v = atras && !i ? -.8 : .5; return (q[1] - q[0] * v) - (p[1] - p[0] * v); })[0];
+    const xa = Math.min(sx - 24, ex - 10, hx - 9), ya = Math.min(sy - 25, ey - 10, hy - 9), xb = Math.max(sx + 24, ex + 10, hx + 9), yb = Math.max(sy + 18, ey + 10, hy + 9), ox = Math.round(-xa * k), oy = Math.round(-ya * k), F = new Figura((xb - xa) * k + 2, (yb - ya) * k + 2, k, ox, oy), T = tonos(l), D = dorso(l), pes = D === 'pesado', tela = D === 'tunica' || D === 'errante', osc = i === 1 && !atras, der = atras ? !i : osc, O = R => osc ? [R[1], R[2], mix(R[2], R[3], .4), R[3], R[4]] : R, S = [sx, sy], C = [ex, ey], M = [hx, hy];
     /* punto sobre el hueso a→b: t a lo largo, w hacia el lado de afuera */
     const eje = (a, b) => { const X = b[0] - a[0], Y = b[1] - a[1], n = Math.hypot(X, Y) || 1, s = (-Y * (a[0] - (sx + hx) / 2) + X * (a[1] - (sy + hy) / 2)) >= 0 ? 1 : -1; return (t, w) => [a[0] + X * t - Y / n * w * s, a[1] + Y * t + X / n * w * s]; }, A = eje(S, C), B = eje(C, M), pieza = (q, l1, l2) => [...l1.map(([t, w]) => q(t, w)), ...l2.slice().reverse().map(([t, w]) => q(t, -w))];
     /* brazo: hombro ancho, bíceps marcado y codo delgado */
@@ -218,7 +218,7 @@ function brazo(l, k, i, hx, hy) {
     /* codera: rombo de acero con punta hacia afuera */
     if (!tela && l.style !== 2) { const u = Math.hypot(ex - (sx + hx) / 2, ey - (sy + hy) / 2) || 1, nx = (ex - (sx + hx) / 2) / u, ny = (ey - (sy + hy) / 2) / u, q = (a, b) => [ex + nx * a - ny * b, ey + ny * a + nx * b], g = pes ? 1.1 : .86; F.forma([q(6.4 * g, 0), q(2, 3.9 * g), q(-2.2, 2.9 * g), q(-2.8, 0), q(-2.2, -2.9 * g), q(2, -3.9 * g)], O(ACERO), { orla: OR, so: 2.2, lu: 1.8 }); if (F.fino) F.linea([q(5, 0), q(-2.4, 0)], O(ACERO)[4]).linea([q(4.4, -.6), q(-2, -.6)], O(ACERO)[0]); }
     /* hombrera de láminas: dos fajas que siguen el brazo y una placa alta con cresta y pico hacia atrás */
-    const g = pes ? 1.12 : l.style === 5 ? .84 : .94, m = osc ? -1 : 1, p = q => q.map(([x, y]) => [sx + x * g * m + (osc ? -1 : 0), sy + y * g]), R = O(T.ropa);
+    const g = pes ? 1.12 : l.style === 5 ? .84 : .94, m = der ? -1 : 1, p = q => q.map(([x, y]) => [sx + x * g * m + (osc ? -1 : 0), sy + y * g]), R = O(T.ropa);
     for (const [y, w] of osc ? [[4, 5.2]] : pes ? [[6.8, 5.6], [3.2, 6.8]] : [[4.4, 6]]) F.forma(p([[-w - 1.6, y - 3], [-1.4, y - .6], [w - .6, y - 3.4], [w - .8, y + .8], [-1.2, y + 4], [-w - 1, y + 1.4]]), R, { orla: OR, so: 2 });
     F.forma(p([[-13.6, -4.6], [-9.4, -7.6], [-3.4, -9.8], [2.6, -8.6], [6.6, -4.4], [6.4, .8], [-1.6, 4.4], [-8.6, 2.2], [-10, -1.4]]), R, { orla: OR, so: 3.6, lu: 2.4 }).mancha(p([[-8.6, -5.8], [-3.4, -8.2], [1.6, -7], [-2.4, -4]]), R, 1).mancha(p([[-8.6, 1], [-1.6, 3], [5.4, -.2], [5, -2.6], [-1.6, .4], [-9, -1.4]]), R, 3);
     if (F.fino) { F.linea(p([[-12, -4.4], [-6, -3.4], [-1.6, -2], [5.8, -4]]), R[4]).linea(p([[-11.6, -4.9], [-6, -4], [-1.6, -2.6], [5.4, -4.6]]), R[1]); if (!osc) F.mota(p([[-2, -5.8], [-.6, -3.6], [-2, -.8], [-3.4, -3.6]]), OR[3]).mota(p([[-2, -5.2], [-1, -3.6], [-2, -1.6], [-3, -3.6]]), OR[1]).mota(p([[-2, -5], [-1.6, -3.6], [-2.6, -3]]), OR[0]); }
@@ -233,6 +233,48 @@ function puno(l, k, i, ang = 70, b = null) {
     const F = new Figura(14 * k, 14 * k, k, Math.round(7 * k), Math.round(7 * k)), G = tonos(l).guante, R = i ? [G[1], G[2], mix(G[2], G[3], .4), G[3], G[4]] : G, q = l => l.map(([u, v]) => [u * cs + v * s * sn, -u * sn + v * s * cs]);
     F.forma(q([[-3.4, -2.6], [-3.6, 1], [-2.6, 2.6], [2.8, 2.8], [3.6, 1], [3.4, -2.2], [1.4, -3.6], [-1.8, -3.6]]), R, { so: 2, lu: 1.2 });
     if (F.fino) { [2.9, 3.5, 3.6, 3.1].forEach((v, n) => { const u = -3.5 + n * 1.75; F.forma(q([[u, -1], [u + 1.7, -1], [u + 1.7, v - .7], [u + 1.2, v], [u + .4, v], [u, v - .7]]), R, { so: .9, lu: 1.2 }); }); F.forma(q([[.6, -3.2], [3.2, -2.8], [4, -1.2], [2.8, .4], [.4, .2], [-.6, -1.4]]), R, { so: 1.3, lu: 1.6 }); }
+    return F.canvas();
+  });
+}
+
+/* ---------- De espaldas: así se ve al Portador en combate, con el rival al frente ---------- */
+const NUCA = {
+  0: [[10, -93], [12.4, -99], [8, -103], [6, -107.4], [0, -105], [-5, -107], [-7, -102.6], [-12.4, -101.4], [-10.8, -95.4], [-13.4, -90.4], [-10, -89.4], [-10.4, -83.4], [-6.4, -84.8], [-4, -79.4], [-.4, -83.6], [3, -79.6], [5, -84.4], [8.6, -82.6], [8.2, -87.6], [11, -88.6]],
+  1: [[10, -96], [8.6, -102.6], [2, -105.6], [-6, -104.4], [-11, -98.6], [-12.4, -88], [-13, -76], [-15.4, -63], [-10.4, -65.4], [-9, -56], [-4.6, -61.6], [-1, -54], [2.4, -61.4], [6, -57], [7, -65], [10.6, -64], [9.4, -76], [10, -87]],
+  2: [[10, -95], [12.6, -101], [7.6, -104], [4, -109], [-1, -106.6], [-6, -111], [-8, -105.6], [-14.6, -106.6], [-12.6, -101], [-19, -99], [-14, -95.6], [-18.4, -89.6], [-12.6, -90.4], [-14, -82.6], [-8.6, -85], [-6, -77.6], [-2.4, -82.8], [2, -77.6], [4, -83.8], [9, -80.6], [8.4, -87], [12, -88.4]],
+  3: [[9.6, -96], [8, -102.6], [2, -105], [-6, -104], [-10.6, -98], [-11, -90], [-8.4, -84], [-4, -81.6], [-1, -83.4], [3, -81.6], [6.6, -84], [9, -89]]
+}; NUCA[6] = NUCA[2];
+function espalda(l, k, f) {
+  return guarda('E' + lookKey(l) + k + f, () => {
+    const F = new Figura(116 * k, 128 * k, k, Math.round(62 * k), Math.round(120 * k)), T = tonos(l), O = T.orla, D = dorso(l), pes = D === 'pesado', st = l.style, v = Math.sin(f * 1.5708) * 2.4, w = Math.cos(f * 1.5708) * 1.8, H = T.pelo;
+    /* faldones y cinturón */
+    if (D === 'tunica') F.forma([[-11, -56], [10, -56], [16, -34], [19, -12], [8, -15], [-6, -11], [-19, -14], [-16, -34]], T.ropa, { so: 5, orla: O });
+    else { F.forma([[2, -55], [10.4, -55], [17, -41], [13, -33], [5, -38]], T.ropa, { orla: O, so: 3 }).surco([[6, -50], [12, -37]], T.ropa); F.forma([[-10, -55], [-1, -55], [-3, -38], [-10, -33], [-17, -41]], T.ropa, { orla: O, so: 3 }); F.forma([[-4, -54], [5, -54], [5, -36], [0, -29], [-4, -36]], pes ? LINO5 : CUERO5, { orla: O, so: 2.6 }); }
+    F.forma([[-9, -66], [9.4, -66], [9, -52], [-9, -52]], pes ? T.ropa : NOCHE5, { so: 3 }).trama(pes ? T.ropa : NOCHE5, MALLA);
+    /* espaldar: omóplatos, columna de láminas y lomo */
+    F.forma([[-13, -76], [-5, -80], [7, -80], [13.4, -75], [13, -67], [9.4, -60], [1, -57.4], [-8, -60], [-12.4, -67]], T.ropa, { so: 4.6, lu: 2.2, orla: O }).mancha([[2.6, -76], [9, -74], [10.6, -68], [4, -66]], T.ropa, 1).mancha([[1, -78], [2, -58], [-1, -58], [-1.4, -78]], T.ropa, 4).surco([[3, -65], [8, -63], [11.4, -68]], T.ropa).surco([[4, -61], [9, -60]], T.ropa).remache([[10.6, -74], [11, -67.6], [7.4, -61.6]], O);
+    F.forma([[-9.6, -56], [9.6, -56], [10, -51.4], [-10, -51.4]], CUERO5, { so: 1.6, lu: 1 }).trama(CUERO5, CUERO_T); F.forma([[4.6, -53], [10, -53], [10.4, -45], [5, -45]], CUERO5, { so: 1.8 }).surco([[4.8, -50], [7.4, -48.6], [10, -50]], CUERO5).remache([[7.4, -48.8]], O);
+    /* capa: cae de los hombros y el viento la lleva a la izquierda */
+    const C = [[-12.6, -80], [8, -80.6], [12, -75], [10.4, -60], [8 + v * .2, -42], [7 + v * .4, -26], [9 + v * .6, -13 + w], [3 + v * .7, -16], [-2 + v * .8, -7 - w], [-9 + v, -13], [-16 + v, -4 + w], [-22 + v, -12], [-31 + v, -6 - w], [-33 + v, -16], [-42 + v, -16 + w], [-33, -34], [-22, -56], [-15, -72]];
+    F.forma(C, T.capa, { so: 6, lu: 2.4, orla: O, donde: y => y > -30 });
+    for (const [x0, x1, y1, t] of [[7, 6, -18, 1], [3.6, 1, -14, 3], [0, -4, -12, 1], [-3.6, -9, -14, 3], [-6.6, -15, -9, 1], [-9, -20, -14, 3], [-11, -26, -12, 1], [-12.4, -33, -18, 3]]) F.mancha([[x0, -74], [(x0 + x1) / 2 + 1.7, -44], [x1 + v, y1], [(x0 + x1) / 2 - 1.3, -43]], T.capa, t);
+    F.mancha([[-12, -72], [-20, -50], [-36 + v, -20], [-30 + v, -18], [-17, -48]], T.capa, 3); F.mancha([[9, -72], [7.6, -44], [6 + v * .4, -18], [8.6 + v * .5, -16], [10, -56]], T.capa, 0);
+    /* blasón bordado: la hoja viva */
+    if (F.fino) { const q = p => p.map(([x, y]) => [x - 3.4 - (-54 - y) * -.16, y]); F.mota(q([[0, -68], [1.7, -64.4], [1.2, -50], [0, -47], [-1.2, -50], [-1.7, -64.4]]), O[1]).mota(q([[0, -67], [.7, -64], [.5, -50.6], [0, -48.4]]), O[0]).mota(q([[-6.4, -52.4], [6.4, -52.4], [5, -50.4], [-5, -50.4]]), O[2]).mota(q([[-6, -52.2], [6, -52.2], [5.6, -51.6], [-5.6, -51.6]]), O[0]).mota(q([[-1, -49], [1, -49], [.9, -44.4], [-.9, -44.4]]), CUERO5[1]).mota(q([[0, -45.4], [1.6, -43.6], [0, -41.8], [-1.6, -43.6]]), O[1]); for (const s of [-1, 1]) F.linea(q([[3.4 * s, -63], [6 * s, -59.6], [5.4 * s, -55.4]]), O[2]).linea(q([[4 * s, -62], [6.4 * s, -59.4], [5.8 * s, -55.6]]), O[0]); }
+    /* cuello y hombros */
+    if (st !== 4 && st !== 5) F.forma([[-4.4, -88], [5.4, -88], [6, -79], [-5, -79]], T.piel, { so: 2.2 }).mancha([[-5, -88], [6, -88], [5, -84.6], [-4, -84.6]], T.piel, 4, false);
+    if (D === 'ligero') { const Q = [[-17, -71], [-13.4, -67.6], [-9.4, -66.6], [-5.4, -65.4], [-1, -64.8], [3.4, -65.4], [7.6, -66.6], [12, -67.8], [16.4, -71.4]]; F.forma([[-6, -84.6], [-13, -83], [-17, -77.6], ...Q.flatMap(([x, y], i) => i < Q.length - 1 ? [[x, y], [x + 2.2, y - 3.8]] : [[x, y]]), [17, -77.6], [13, -83], [6, -84.6], [0, -82.8]], LOBO, { so: 3.8, lu: 2 }).hebras(Q, 0, -88, LOBO).hebras(Q.map(([x, y]) => [x * .86 + 1.6, y - 5]), 0, -89, LOBO).hebras(Q.slice(1, -1).map(([x, y]) => [x * .7, y - 9.6]), 0, -92, LOBO); }
+    else F.forma([[-13.4, -77], [-9, -84.6], [0, -82.4], [9, -84.6], [13.4, -77], [8, -71.6], [0, -69.6], [-8, -71.6]], T.capa, { so: 3, lu: 1.8, orla: O, donde: y => y > -74 }).mancha([[-10, -78], [-4, -81], [4, -80.4], [-3, -78]], T.capa, 1).mancha([[-8, -74.6], [0, -72.4], [8, -75], [0, -75.4]], T.capa, 1).mancha([[-9, -80], [0, -77.6], [9, -80], [0, -79.4]], T.capa, 3);
+    /* cabeza de espaldas, apenas girada al rival: oreja, mejilla y nuca */
+    F.testa();
+    if (st === 4) { F.forma([[11, -93], [9.4, -102], [3, -107.4], [-5, -106.8], [-11, -101], [-12, -90], [-9.6, -81.6], [-2, -78.6], [6, -80.4], [10, -86]], T.ropa, { so: 4.6, lu: 2.4, orla: O }).surco([[-1, -107], [-2.6, -94], [-1.4, -80]], T.ropa).surco([[-11, -92], [-2, -89.6], [10.4, -92]], T.ropa).remache([[-9, -88], [-5, -86.4], [2, -86.2], [7, -87.6]], O); F.forma([[-9.6, -84], [-2, -81], [6.4, -83], [8, -78], [-2, -74.6], [-11, -79]], ACERO, { so: 1.8, orla: O }); const R = rampa(HAIRS[l.hair][0], mix(HAIRS[l.hair][0], HAIRS[l.hair][1], .5), HAIRS[l.hair][1]); F.forma([[2, -106], [-2, -113.6], [-10, -115 + w * .5], [-18 + v, -109], [-23 + v, -98 + w], [-25 + v, -86], [-18 + v, -91 + w], [-15 + v, -82], [-11, -93], [-7, -102]], R, { so: 3.4 }).hebras([[-24 + v, -88], [-17 + v, -84], [-20 + v, -98], [-12, -90]], -1, -109, R, 1); return F.canvas(); }
+    if (st === 5) { F.forma([[11, -92], [9, -101.6], [3, -106.6], [-4, -107], [-15, -113], [-12, -103], [-13.4, -91], [-12, -80], [-6, -74.6], [4, -75.4], [10, -81.6]], T.ropa, { so: 5, lu: 2.2, orla: O, donde: y => y > -84 }); if (F.fino) for (const [a, b, c, t] of [[-11, -11, -8, 3], [-7, -7, -5, 1], [-3, -4, -2, 3], [2, 1, 1, 1], [5, 5, 4, 3], [8, 8.4, 7, 1]]) F.mancha([[a, -105], [b + .8, -92], [c, -79], [b - .8, -92]], T.ropa, t); return F.canvas(); }
+    F.forma([[2, -98], [9.4, -97], [10.8, -93], [10.6, -88], [9.2, -83], [6.6, -80], [0, -82]], T.piel, { so: 2.4 }).mancha([[2, -98], [7.6, -97], [7.8, -83], [2, -82]], T.piel, 3, false);
+    F.forma(NUCA[st] || NUCA[0], H, { so: 4, lu: 2 }).hebras((NUCA[st] || NUCA[0]).filter((_, i) => i & 1 || st === 1 && i > 6), 0, st === 1 ? -101 : -97, H, 1);
+    if (F.fino) { /* remolino: mechones que nacen en la coronilla */ F.mancha([[-9, -99], [-4, -103], [3, -103.6], [8, -100.6], [3, -101.4], [-4, -100.6]], H, 0); for (const [a, b, c, d, t] of [[-6, -99, -8.6, -88, 3], [-3, -98, -4.4, -86, 1], [0, -98, -.4, -85, 3], [3, -98, 3.6, -86, 1], [6, -98, 7, -88, 3]]) F.mancha([[a, b], [(a + c) / 2 + .9, (b + d) / 2], [c, d], [(a + c) / 2 - .5, (b + d) / 2]], H, t, false); }
+    if (st !== 1) F.forma([[8, -92.4], [10.4, -92.8], [10.8, -89.6], [9, -87]], T.piel, { so: 1 });
+    if (st === 3) { F.forma([[-4, -97], [2, -97], [2.4, -92.4], [-4.4, -92.4]], O, { so: 1.4 }); F.forma([[-3.4, -93.4], [2, -93.4], [2 + v * .3, -82], [-2 + v * .6, -72], [-8 + v, -60 + w], [-9.6 + v, -68], [-14 + v, -66], [-9 + v * .5, -78]], H, { so: 2.8 }).hebras([[-8 + v, -61 + w], [-12 + v, -67], [-2 + v * .5, -73]], -1, -94, H, 1); }
+    if (st === 6) { F.forma([[-12.4, -98], [-1, -95.6], [10.6, -98], [10.8, -95.4], [-1, -92.8], [-12.6, -95.2]], O, { so: 1.6, lu: 1 }); for (const [y, b, c] of [[0, 1, 0], [4.4, .74, 1.6]]) { const p = []; for (let i = 0; i <= 9; i++) { const t = i / 9; p.push([-3 - t * 36 * b, -94.6 + y * t * 2.2 - Math.sin(t * 5.2 + f * 1.57 + c) * (1.6 + t * 4.6) + t * 8]); } const g = t => 1.6 - t * .8; F.forma(p.map(([x, y], i) => [x, y - g(i / 9)]).concat(p.map(([x, y], i) => [x, y + g(i / 9)]).reverse()), O, { so: 1.4, lu: 1 }); } F.forma([[-5.4, -97], [-2, -95.6], [1.4, -97], [1.2, -91.4], [-2, -92.8], [-5.2, -91.4]], O, { so: 1.2 }); }
     return F.canvas();
   });
 }
@@ -252,27 +294,39 @@ function armaMano(w, k, ang, shut = false, hd = false) {
 const GUARDIA = {
   espada: [[-26, -53, 126], [32, -58, 58]], katana: [[-27, -58, 140], [32, -62, 38]], dagas: [[-24, -60, 146], [32, -63, 40]], guadana: [[-27, -54, 106], [31, -58, 72]], hacha: [[-27, -52, 120], [31, -56, 62]], mazo: [[-27, -50, 126], [31, -54, 56]], mandoble: [[-27, -50, 128], [30, -54, 52]], guanteletes: [[-20, -62, 122], [30, -68, 50]], lanza: [[-27, -52, 100], [30, -56, 32]], escudo: [[-25, -56, 90], [30, -58, 90]], arco: [[-26, -62, 146], [33, -66, 18]], baston: [[-27, -53, 98], [32, -56, 82]]
 };
+/* de espaldas, la mano derecha queda a la derecha y las puntas miran al frente */
+const GUARDIA_E = Object.fromEntries(Object.entries(GUARDIA).map(([f, [c, l]]) => [f, [[l[0], l[1], f === 'escudo' ? 90 : clamp(l[2], 34, 74)], [c[0] - 1, c[1] - 3, f === 'escudo' ? 90 : 90 + (c[2] - 90) * .5]]])); GUARDIA_E.arco[1] = [-25, -64, 46];
+/* un arma sola se toma con las dos manos */
+const DOBLE = ['espada', 'katana', 'hacha', 'mazo', 'mandoble', 'guadana', 'lanza', 'baston'], AGARRE = 8.5;
 const claseArma = f => FILO.includes(f) ? 'tajo' : PESADO.includes(f) ? 'mazazo' : f === 'lanza' ? 'estocada' : f === 'arco' ? 'tiro' : f === 'baston' ? 'conjuro' : 'golpe';
 /* el peleador se dibuja en pixel fino: dos por unidad de pantalla */
 const escala = u => Math.round(u * 40) / 20;
 class Luchador {
-  constructor(look, s) { this.l = look; this.s = s; this.m = s ? -1 : 1; this.ox = this.oy = this.sx = 0; this.vis = 1; this.cae = 0; this.golpe = -1; this.t = s * 900; this.h = [0, 1].map(() => ({ x: 0, y: 0, a: 0 })); this.g = [null, null]; this.est = [[], []]; }
-  guardia(i, w) { return GUARDIA[w ? w.f : 'guanteletes'][i]; }
+  constructor(look, s, atras = false) { this.atras = atras; this.W = [null, null]; this.z = 1; this.blanco = 0; this.l = look; this.s = s; this.m = s ? -1 : 1; this.ox = this.oy = this.sx = 0; this.vis = 1; this.cae = 0; this.golpe = -1; this.t = s * 900; this.h = [0, 1].map(() => ({ x: 0, y: 0, a: 0 })); this.g = [null, null]; this.est = [[], []]; }
+  /* ¿la mano i es la del lado izquierdo de la pantalla? (sin contar el espejo del rival) */
+  izq(i) { return this.atras ? i === 1 : i === 0; }
+  get doble() { const [a, b] = this.W; return a && !b && DOBLE.includes(a.f); }
+  guardia(i, w) { if (!i && w && this.doble) return this.atras ? [21, -57, w.f === 'lanza' ? 40 : 66] : [16, -56, w.f === 'lanza' ? 26 : 58]; return (this.atras ? GUARDIA_E : GUARDIA)[w ? w.f : 'guanteletes'][i]; }
   /* la guardia cambia poco a poco cuando cambia el arma */
-  update(dt, W) { const q = Math.min(1, dt / 110); for (const i of [0, 1]) { const t = this.guardia(i, W[i]), g = this.g[i] ||= [...t]; for (let k = 0; k < 3; k++) g[k] += (t[k] - g[k]) * q; } }
+  update(dt, W) { this.W = W; if (this.blanco > 0) this.blanco -= dt; const q = Math.min(1, dt / 110); for (const i of [0, 1]) { const t = this.guardia(i, W[i]), g = this.g[i] ||= [...t]; for (let k = 0; k < 3; k++) g[k] += (t[k] - g[k]) * q; } }
   /* posición de la mano i en unidades y ángulo del arma */
-  mano(i, w, T = Clock.t) { const t = this.guardia(i, w), g = this.g[i] || t, h = this.h[i], br = OPTS.calm ? 0 : Math.sin((T + this.t) / 430 + i * .7) * .9; return { x: g[0] + h.x, y: g[1] + h.y + br + this.cae * 6, a: g[2] + h.a, base: t[2] }; }
+  mano(i, w, T = Clock.t) {
+    if (i && !w && this.doble && !this.h[1].x && !this.h[1].y) { const p = this.mano(0, this.W[0], T), r = p.a * Math.PI / 180; return { x: p.x - Math.cos(r) * AGARRE, y: p.y + Math.sin(r) * AGARRE, a: p.a, base: p.base }; }
+    const t = this.guardia(i, w), g = this.g[i] || t, h = this.h[i], br = OPTS.calm ? 0 : Math.sin((T + this.t) / 430 + i * .7) * .9; return { x: g[0] + h.x, y: g[1] + h.y + br + this.cae * 6, a: g[2] + h.a, base: t[2] }; }
   /* lleva la mano i a un gesto {x, y, a} */
   mueve(i, to, ms, f = t => t) { const h = this.h[i], a = { ...h }; return tween(ms / (G.opts.fast ? 1.6 : 1), t => { const q = f(t); for (const k of ['x', 'y', 'a']) h[k] = lerp(a[k], to[k] ?? 0, q); }); }
   /* deja listas las piezas para que el primer cuadro no se trabe */
-  prepara(u) { const k = escala(u); if (!this.l.err) for (const p of [0, 1]) piernas(this.l, k, p); for (let f = 0; f < 4; f++) manto(this.l, k, f); tronco(this.l, k, true); tronco(this.l, k, false); }
+  prepara(u) { const k = escala(u); if (!this.l.err) for (const p of [0, 1]) piernas(this.l, k, p); for (let f = 0; f < 4; f++) this.atras ? espalda(this.l, k, f) : manto(this.l, k, f); if (!this.atras) { tronco(this.l, k, true); tronco(this.l, k, false); } }
   dibuja(cx, X, Y, u, W, D) {
     if (this.vis <= 0) return; const k = escala(u), E = !!this.l.err, T = Clock.t + this.t, fase = OPTS.calm ? 0 : Math.floor(T / 190) & 3, corre = Math.abs(this.ox) > 8, pose = this.cae > .4 ? 2 : corre ? 1 : 0, br = OPTS.calm ? 0 : Math.sin(T / 430) * .7 + (E ? Math.sin(T / 620) * 2.4 - 3 : 0), ba = Math.round((br + (corre && !E ? 4 : 0) + this.cae * 16) * k);
-    X = par(X + this.ox + this.sx); Y = par(Y + this.oy); cx.save(); cx.globalAlpha = clamp(this.vis, 0, 1); if (this.cae > 0) { cx.beginPath(); cx.rect(X - 200, Y - 300, 400, 302); cx.clip(); } cx.translate(X, Y); cx.scale(this.m / 2, .5); const pon = (c, ox, oy, dy) => cx.drawImage(c, -Math.round(ox * k), dy - Math.round(oy * k));
-    pon(manto(this.l, k, corre ? (fase | 1) : fase), 64, 120, ba); if (!E) pon(piernas(this.l, k, pose), 44, 56, 0);
-    for (const i of [1, 0]) {
-      const w = W[i], p = this.mano(i, w), b = brazo(this.l, k, i, p.x, p.y), d = w && D[i], hx = Math.round(b.x * k), hy = Math.round(b.y * k) + ba, funda = w && (w.f === 'guanteletes' || w.f === 'escudo'), arma = () => { if (w && d && d.vis > 0 && d.sc > 0) this.arma(cx, w, k, p, hx + (d.ox || 0) * this.m * 2, hy + (d.oy || 0) * 2, d, i); }, pu = () => { const c = puno(this.l, k, i, p.a, b); cx.drawImage(c, hx - Math.round(7 * k), hy - Math.round(7 * k)); };
-      if (!i) pon(tronco(this.l, k, T % 3800 > 130), 32, 120, ba); if (!funda) arma(); cx.drawImage(b.c, -b.ox, ba - b.oy); pu(); if (funda) arma();
+    X = par(X + this.ox + this.sx); Y = par(Y + this.oy); cx.save(); cx.globalAlpha = clamp(this.vis, 0, 1); if (this.cae > 0) { cx.beginPath(); cx.rect(X - 200, Y - 300, 400, 302); cx.clip(); } cx.translate(X, Y); cx.scale(this.m / 2 * this.z, .5 * this.z); if (this.blanco > 0 && !OPTS.calm) cx.filter = 'brightness(1.9)'; const pon = (c, ox, oy, dy) => cx.drawImage(c, -Math.round(ox * k), dy - Math.round(oy * k));
+    const B = this.atras, fv = corre ? fase | 1 : fase; if (!B) pon(manto(this.l, k, fv), 64, 120, ba); if (!E) pon(piernas(this.l, k, pose), 44, 56, 0);
+    /* de espaldas, el brazo que cruza por delante del cuerpo queda detrás de él */
+    const orden = B ? this.doble ? [1, 'c', 0] : ['c', 1, 0] : [1, 'c', 0];
+    for (const i of orden) {
+      if (i === 'c') { if (B) pon(espalda(this.l, k, fv), 62, 120, ba); else pon(tronco(this.l, k, T % 3800 > 130), 32, 120, ba); continue; }
+      const w = W[i], p = this.mano(i, w), b = brazo(this.l, k, i, p.x, p.y, B), d = w && D[i], hx = Math.round(b.x * k), hy = Math.round(b.y * k) + ba, funda = w && (w.f === 'guanteletes' || w.f === 'escudo'), arma = () => { if (w && d && d.vis > 0 && d.sc > 0) this.arma(cx, w, k, p, hx + (d.ox || 0) * this.m * 2, hy + (d.oy || 0) * 2, d, i); }, pu = () => { const c = puno(this.l, k, B ? 0 : i, p.a, b); cx.drawImage(c, hx - Math.round(7 * k), hy - Math.round(7 * k)); };
+      if (!funda) arma(); cx.drawImage(b.c, -b.ox, ba - b.oy); pu(); if (funda) arma();
     } cx.restore();
   }
   arma(cx, w, k, p, x, y, d, i) {
