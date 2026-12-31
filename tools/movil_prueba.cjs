@@ -6,6 +6,8 @@ const { execFileSync } = require('child_process');
 const fs = require('fs'), http = require('http'), path = require('path');
 
 const DIST = path.join(__dirname, '../dist'), JUEGO = '/duck-heist-movil/';
+/** La app al día: con un número menor, el juego pide actualizarla. */
+const APP = `app=${JSON.parse(fs.readFileSync(path.join(__dirname, '../movil/app.json'))).codigo}`;
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.apk': 'application/vnd.android.package-archive' };
 const UA = {
   android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36',
@@ -114,7 +116,7 @@ const PRUEBAS = {
   },
   'en computadora y ya instalada no se ofrece': async (nav, s) => {
     let p = await celular(nav, { compu: true }); await p.goto(s.url + JUEGO + '?instalar'); await guarida(p); igual(await instalar(p).count(), 0, 'pantalla en computadora');
-    p = await celular(nav); await p.goto(s.url + JUEGO + '?instalar&app=1'); await guarida(p); igual(await instalar(p).count(), 0, 'pantalla en la app'); igual(new URL(p.url()).search, '', 'dirección limpia');
+    p = await celular(nav); await p.goto(s.url + JUEGO + `?instalar&${APP}`); await guarida(p); igual(await instalar(p).count(), 0, 'pantalla en la app'); igual(new URL(p.url()).search, '', 'dirección limpia');
     await p.reload(); await guarida(p); await id(p, 'ajustes').tap(); await id(p, 'pestana-pantalla').tap();
     igual(await id(p, 'instalar').count(), 0, 'renglón de instalar'); igual(await id(p, 'fullscreen').count(), 0, 'interruptor de pantalla completa');
   },
@@ -162,14 +164,14 @@ const PRUEBAS = {
     cierto((await p.evaluate(() => caches.keys())).some(k => k.startsWith('duck-heist-')), 'se borró lo guardado');
   },
   'Atrás en la app pausa, regresa y cierra': async (nav, s) => {
-    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO + '?app=1'); await guarida(p);
+    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO + `?${APP}`); await guarida(p);
     await id(p, 'ajustes').tap(); await id(p, 'pestana-pantalla').waitFor(); await atras(p); await guarida(p); igual(await id(p, 'pestana-pantalla').count(), 0, 'Ajustes abierto');
     await entrar(p); await p.touchscreen.tap(420, 200); await atras(p); await p.waitForSelector('.mn-pausa', { timeout: 4000 });
     await id(p, 'seguir').tap(); await p.waitForSelector('.mn-pausa', { state: 'detached' }); await atras(p); await p.waitForSelector('.mn-pausa', { timeout: 4000 });
-    const otra = await celular(nav); await otra.goto('about:blank'); await otra.goto(s.url + JUEGO + '?app=1'); await guarida(otra); await id(otra, 'ajustes').tap(); await otra.locator('.mn-volver').tap(); await guarida(otra); await atras(otra, true); igual(otra.url(), 'about:blank', 'Atrás en la guarida');
+    const otra = await celular(nav); await otra.goto('about:blank'); await otra.goto(s.url + JUEGO + `?${APP}`); await guarida(otra); await id(otra, 'ajustes').tap(); await otra.locator('.mn-volver').tap(); await guarida(otra); await atras(otra, true); igual(otra.url(), 'about:blank', 'Atrás en la guarida');
   },
   'Con amigos abre en la app y Atrás regresa': async (nav, s) => {
-    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO + '?app=1'); await guarida(p); await id(p, 'amigos').tap(); await id(p, 'abrir').waitFor(); await atras(p); await guarida(p); await id(p, 'amigos').tap(); await id(p, 'abrir').waitFor(); await id(p, 'volver').tap(); await guarida(p);
+    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO + `?${APP}`); await guarida(p); await id(p, 'amigos').tap(); await id(p, 'abrir').waitFor(); await atras(p); await guarida(p); await id(p, 'amigos').tap(); await id(p, 'abrir').waitFor(); await id(p, 'volver').tap(); await guarida(p);
     // La sala también: Atrás la cierra y regresa al juego, sin salirse de la app.
     await id(p, 'amigos').tap(); await id(p, 'abrir').tap(); await p.waitForSelector('.jt-sala', { timeout: 20000 }); await id(p, 'nombre').tap(); await atras(p); await id(p, 'abrir').waitFor({ timeout: 12000 });
     await id(p, 'usuario').or(id(p, 'crear')).first().waitFor(); await p.touchscreen.tap(420, 380); await atras(p); await guarida(p); await atras(p, true); igual(p.url(), 'about:blank', 'Atrás en la guarida, después de una sala');

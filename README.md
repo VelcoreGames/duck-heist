@@ -336,7 +336,8 @@ Un APK nuevo solo hace falta si cambia la app misma (icono, nombre, dirección):
 
 1. Sube `codigo`, `nombre` y `archivo` en `movil/app.json` y borra el APK anterior de `movil/publico/descargas/`.
 2. Con el SDK de Android y Gradle 8.14, desde `movil/android/`: `DH_LLAVE=/ruta/fuera/del/repo/llave.properties gradle :app:testReleaseUnitTest :app:publicar`
-3. Sube el APK que quedó en `descargas/`. Quien tenga la app anterior verá "Actualiza la app".
+3. Instala ese APK en un Android, de verdad o simulado, encima del anterior, y ábrelo. Las pruebas no bastan: la 1.0 las pasaba y se cerraba al abrir.
+4. Sube el APK que quedó en `descargas/`. Quien tenga la app anterior verá "Actualiza la app".
 
 La llave (`duck-heist.jks` y `llave.properties`) **nunca va en este repositorio**, que es público. Es distinta a la de Zafo. Sin ella, quienes ya instalaron la app no pueden actualizarla. Su huella está en `public/.well-known/assetlinks.json`; si no coincide con la del APK, la app se abre con la barra del navegador.
 
