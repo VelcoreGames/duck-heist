@@ -307,7 +307,7 @@ Las reglas viven en `supabase/migrations/20261231_amigos.sql`: tres tablas cerra
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 
-Se instala desde `velcoregames.com/duck-heist-movil/?instalar` (en la página principal, "Instalar en el celular") o desde Ajustes → Pantalla. Hay dos formas: la del navegador y un APK para Android. Las dos abren **el juego publicado**, comparten partida y cuenta con el navegador (en iPhone la partida va aparte, salvo con cuenta) y se actualizan solas al publicar.
+Se instala desde `velcoregames.com/duck-heist-movil/?instalar` (en la página del juego, `/juegos/duck-heist/`) o desde Ajustes → Pantalla. Hay dos formas: la del navegador y un APK para Android. Las dos abren **el juego publicado**, comparten partida y cuenta con el navegador (en iPhone la partida va aparte, salvo con cuenta) y se actualizan solas al publicar.
 
 - `movil/publico/`: manifiesto, iconos, `sw.js` y `descargas/` con el APK. `scripts/build-routes.mjs` lo copia a `/duck-heist-movil/`, escribe `version.json` y llena `sw.js` con los archivos de esa compilación.
 - `sw.js` guarda el juego en el celular para jugar sin internet. Con internet siempre se abre lo publicado; la copia se cambia sola.
