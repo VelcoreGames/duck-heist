@@ -4,10 +4,7 @@
 @import "@fontsource/roboto/latin-500.css";
 @import "@fontsource/roboto/latin-700.css";
 @import "tailwindcss";
-/* Tailwind no debe leer la página de velcoregames.com (sitio/), los otros juegos (juegos/) ni el resultado del build (dist/). */
-@source not "../sitio";
-@source not "../juegos";
-@source not "../dist";
+/* Tailwind solo lee esta carpeta (juegos/duck-heist/): es la raíz de su vite.config.ts. */
 
 :root {
   --vg-navy:#0A1B5E;

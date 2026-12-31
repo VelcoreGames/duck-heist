@@ -1,5 +1,5 @@
 // Hoja con las cartas del juego, para revisar los dibujos de un vistazo.
-// Uso: node juegos/me-debes-una/herramientas/hoja-cartas.mjs hoja.png [desde] [hasta] [mini]   (necesita Playwright)
+// Uso: node juegos/zafo/herramientas/hoja-cartas.mjs hoja.png [desde] [hasta] [mini]   (necesita Playwright)
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

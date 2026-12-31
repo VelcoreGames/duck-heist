@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs'), http = require('http'), path = require('path');
 
-const DIST = path.join(__dirname, '../dist'), JUEGO = '/duck-heist-movil/';
+const DIST = path.join(__dirname, '../../../dist'), JUEGO = '/duck-heist-movil/';
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.apk': 'application/vnd.android.package-archive' };
 const UA = {
   android: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36',

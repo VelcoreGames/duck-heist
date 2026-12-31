@@ -1,11 +1,11 @@
 {
-  "name": "react-vite-tailwind",
+  "name": "velcore-games",
   "private": true,
   "version": "2.5.3",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build && node scripts/build-routes.mjs && vite build --config juegos/me-debes-una/vite.config.ts && node juegos/forjalma/construir.js",
+    "dev": "vite --config juegos/duck-heist/vite.config.ts",
+    "build": "vite build --config juegos/duck-heist/vite.config.ts && node scripts/build-routes.mjs && vite build --config juegos/zafo/vite.config.ts && node juegos/forjalma/construir.js",
     "preview": "vite preview",
     "email:apply": "node scripts/apply-auth-email-templates.mjs"
   },

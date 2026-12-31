@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const AQUI = dirname(fileURLToPath(import.meta.url)), PUBLICO = join(AQUI, '../publico'), RES = join(AQUI, '../android/app/src/main/res');
-const pollito = `data:image/png;base64,${readFileSync(join(AQUI, '../../sitio/media/pato-frente-v2.png')).toString('base64')}`;
+const pollito = `data:image/png;base64,${readFileSync(join(AQUI, '../../../../sitio/media/pato-frente-v2.png')).toString('base64')}`;
 // El dibujo mide 22 × 29 cuadros de 12 px y empieza en (12, 28). Cada icono usa cuadros enteros para que el pixelado salga parejo.
 const FONDO = '#17707a', CUADROS = [22, 29];
 

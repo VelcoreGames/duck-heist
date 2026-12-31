@@ -1,5 +1,5 @@
 // Dibuja la imagen que sale al compartir el enlace, con las cartas del juego.
-// Uso: node juegos/me-debes-una/herramientas/imagen-enlace.mjs   (necesita Playwright)
+// Uso: node juegos/zafo/herramientas/imagen-enlace.mjs   (necesita Playwright)
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

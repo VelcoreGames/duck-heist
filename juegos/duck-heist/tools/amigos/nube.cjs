@@ -5,7 +5,7 @@
 //   n.frena = fn → Promise  detiene una llamada hasta que se cumpla · n.vence(ana)  su sesión ya no sirve y hay que renovarla
 const { join } = require('path'), { pathToFileURL } = require('url');
 exports.nube = async () => {
-  const { levantarBase } = await import(pathToFileURL(join(__dirname, '../../juegos/me-debes-una/pruebas/base.mjs'))), db = await levantarBase();
+  const { levantarBase } = await import(pathToFileURL(join(__dirname, '../../../zafo/pruebas/base.mjs'))), db = await levantarBase();
   const n = { db, pedidos: [], sinAmigos: false, caida: false, frena: null, renovadas: 0, repetidas: 0, gente: [] }, cab = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   const persona = u => ({ id: u.id, email: u.correo, email_confirmed_at: '2026-01-01T00:00:00Z' }), da = u => ({ access_token: `t-${u.n}-${u.id}`, refresh_token: `r-${u.n}-${u.id}`, expires_in: 3600, token_type: 'bearer', user: persona(u) });
   n.cuenta = async usuario => {

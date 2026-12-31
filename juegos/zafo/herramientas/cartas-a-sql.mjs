@@ -1,5 +1,5 @@
 // Escribe el catálogo de cartas (src/cartas.json y src/mazos.json) en su propia migración, que se puede repetir sin tocar reglas ni partidas.
-// Uso: node juegos/me-debes-una/herramientas/cartas-a-sql.mjs
+// Uso: node juegos/zafo/herramientas/cartas-a-sql.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +16,7 @@ const bloque = (tabla, columnas, filas) => [
 
 const cartas = leer('../src/cartas.json');
 const mazos = leer('../src/mazos.json').map(c => ({ modo: 'todos', picante: false, grupo: null, ...c }));
-writeFileSync(archivo, `-- Me Debes Una: todas las cartas. Lo escribe juegos/me-debes-una/herramientas/cartas-a-sql.mjs; no se edita a mano.
+writeFileSync(archivo, `-- Me Debes Una: todas las cartas. Lo escribe juegos/zafo/herramientas/cartas-a-sql.mjs; no se edita a mano.
 -- Va después de 20261231_me_debes_una_rondas.sql. Se puede aplicar cuantas veces haga falta: no toca reglas ni partidas.
 begin;
 

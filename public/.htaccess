@@ -21,7 +21,7 @@ Options -Indexes
 # RETUMBO vive en su propia dirección. /eca ya no existe: lleva a la portada.
 RedirectMatch 301 ^/retumbo/?$ https://retumbo.velcoregames.com/
 RedirectMatch 301 ^/eca(/.*)?$ https://velcoregames.com/
-# Zafo se llamaba Me Debes Una. Esa dirección sigue abriendo el juego (juegos/me-debes-una/vite.config.ts), pero en vivo solo
+# Zafo se llamaba Me Debes Una. Esa dirección sigue abriendo el juego (juegos/zafo/vite.config.ts), pero en vivo solo
 # queda lo de la última compilación: lo que piden las páginas, enlaces y avisos de antes se busca en la nueva.
 RedirectMatch 301 ^/me-debes-una/descargas/(zafo-.+)$ https://velcoregames.com/zafo/descargas/$1
 RedirectMatch 302 ^/me-debes-una/descargas/.+$ https://velcoregames.com/zafo/?instalar

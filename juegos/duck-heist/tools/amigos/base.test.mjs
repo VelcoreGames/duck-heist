@@ -1,8 +1,8 @@
 // Amigos: la base de datos, probada en un Postgres temporal con las migraciones del sitio.
-//   (cd juegos/me-debes-una/pruebas && npm ci) && node --test tools/amigos/base.test.mjs
+//   (cd ../zafo/pruebas && npm ci) && node --test tools/amigos/base.test.mjs
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { levantarBase } from '../../juegos/me-debes-una/pruebas/base.mjs';
+import { levantarBase } from '../../../zafo/pruebas/base.mjs';
 
 let db, van = 0;
 before(async () => { db = await levantarBase(); });
@@ -148,5 +148,5 @@ test('no se cuela ningún dato de más, y borrar la cuenta borra todo', async ()
 });
 
 test('la migración se puede aplicar dos veces sin perder nada', async () => {
-  const { readFileSync } = await import('node:fs'); const [a, b] = await amigos('Ana', 'Beto'); await db.pool.query(readFileSync(new URL('../../supabase/migrations/20261231_amigos.sql', import.meta.url), 'utf8')); assert.deepEqual(nombres((await a.ver()).amigos), [b.u]);
+  const { readFileSync } = await import('node:fs'); const [a, b] = await amigos('Ana', 'Beto'); await db.pool.query(readFileSync(new URL('../../../../supabase/migrations/20261231_amigos.sql', import.meta.url), 'utf8')); assert.deepEqual(nombres((await a.ver()).amigos), [b.u]);
 });
