@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { levantarBase } from './base.mjs';
 import { levantarServidor } from './servidor.mjs';
 import { palabraLarga } from '../src/utiles.ts';
+import { repartir } from '../../../supabase/functions/mdu-avisos/repartir.ts';
+import { suscribir } from './navegador-falso.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -25,11 +27,21 @@ const web = await levantarServidor(db, compilado);
 const navegador = await chromium.launch();
 const DIR = `${web.origen}/me-debes-una/`;
 const fallas = [];
+const { clave } = (await db.sql('select clave from private.mdu_buzon'))[0];
+const suscritos = new Map();  // dirección → celular simulado
+/** Hace de cartero y de servicio de avisos: manda lo pendiente y lo entrega al navegador de cada quien. */
+const cartero = () => repartir(clave, (f, d) => db.llamarComo('service_role', null, 'cartero_mdu_' + f, d), async (url, o) => {
+  const p = suscritos.get(url);
+  if (!p) return new Response(null, { status: 410 });
+  await p.cdp.send('ServiceWorker.deliverPushMessage', { origin: web.origen, registrationId: await p.registro, data: JSON.stringify(p.suscripcion.abrir(o.body)) });
+  return new Response(null, { status: 201 });
+});
+await cartero(); // la primera vez crea las llaves
 let abiertos = [];
 
 const TAM = { grande: { width: 390, height: 844 }, chico: { width: 360, height: 640 }, compu: { width: 1280, height: 800 } };
-async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = false, ua } = {}) {
-  const ctx = await navegador.newContext({ viewport: TAM[tam], deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...(ua && { userAgent: ua }), locale: 'es-MX', reducedMotion: quieto ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
+async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = false, ua, en = navegador } = {}) {
+  const ctx = await en.newContext({ viewport: TAM[tam], deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...(ua && { userAgent: ua }), locale: 'es-MX', reducedMotion: quieto ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
   // Casi todas las partidas son de alguien que ya vio la explicación.
   if (!primeraVez) await ctx.addInitScript(() => { try { localStorage.setItem('mdu_guia_v1', '1'); } catch { /* página en blanco */ } });
   const p = await ctx.newPage();
@@ -72,6 +84,33 @@ async function mano(codigo, nombre, cartas) {
   await db.sql('delete from public.mdu_manos where jugador_id=$1', [j.id]);
   for (const [i, c] of cartas.entries()) await db.sql(`insert into public.mdu_manos(sala_id,jugador_id,carta,recibida_en) values($1,$2,$3,now()+$4*interval '1 ms')`, [j.sala_id, j.id, c, i]);
   await db.sql('update public.mdu_salas set rev=rev+1 where id=$1', [j.sala_id]);
+}
+let completo = null;
+/** Un celular que sí puede recibir avisos. El navegador de pruebas no se puede suscribir de verdad: eso se finge, lo demás es real. */
+async function conAvisos(nombre, { contesta = 'granted', app = false, ...o } = {}) {
+  // El navegador recortado que se usa en los demás casos niega los avisos siempre.
+  completo ??= await chromium.launch({ channel: 'chromium' });
+  const p = await celular(nombre, { ...o, en: completo }), ctx = p.context();
+  await ctx.grantPermissions(['notifications', 'clipboard-read', 'clipboard-write'], { origin: web.origen });
+  p.suscripcion = suscribir(); suscritos.set(p.suscripcion.direccion, p);
+  await ctx.addInitScript(({ s, contesta, app }) => {
+    const leer = k => localStorage.getItem('prueba_' + k), bytes = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    if (app) navigator.standalone = true;
+    Object.defineProperty(Notification, 'permission', { get: () => leer('permiso') ?? 'default' });
+    Notification.requestPermission = async () => { if (!leer('permiso')) localStorage.setItem('prueba_permiso', contesta); return Notification.permission; };
+    const suscripcion = llave => ({ endpoint: s.direccion, options: { applicationServerKey: bytes(llave).buffer }, getKey: k => bytes(s[k]).buffer, unsubscribe: async () => { localStorage.removeItem('prueba_llave'); return true; } });
+    PushManager.prototype.getSubscription = async () => (leer('llave') ? suscripcion(leer('llave')) : null);
+    PushManager.prototype.subscribe = async ({ applicationServerKey: k }) => { const t = btoa(String.fromCharCode(...k)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); localStorage.setItem('prueba_llave', t); return suscripcion(t); };
+  }, { s: { direccion: p.suscripcion.direccion, p256dh: p.suscripcion.p256dh, auth: p.suscripcion.auth }, contesta, app });
+  p.cdp = await ctx.newCDPSession(p);
+  p.registro = new Promise(r => p.cdp.on('ServiceWorker.workerRegistrationUpdated', e => { for (const x of e.registrations) if (!x.isDeleted && x.scopeURL.startsWith(DIR)) r(x.registrationId); }));
+  await p.cdp.send('ServiceWorker.enable');
+  p.trabajador = async () => ctx.serviceWorkers().find(w => w.url().endsWith('/sw.js')) ?? ctx.waitForEvent('serviceworker');
+  p.enBarra = async () => (await p.trabajador()).evaluate(async () => (await self.registration.getNotifications()).map(n => ({ titulo: n.title, cuerpo: n.body, sala: n.data.sala, marca: n.badge, icono: n.icon })));
+  /** Lo que hay en la barra, ya que llegó algo: el navegador lo entrega un instante después. */
+  p.llega = async () => { for (let i = 0; i < 40; i++) { const b = await p.enBarra(); if (b.length) return b; await new Promise(r => setTimeout(r, 100)); } return []; };
+  p.tocarAviso = async titulo => (await p.trabajador()).evaluate(async t => { const [n] = (await self.registration.getNotifications()).filter(x => x.title === t); self.dispatchEvent(new NotificationEvent('notificationclick', { notification: n })); }, titulo);
+  return p;
 }
 const puntos = async codigo => Object.fromEntries((await db.sql('select nombre,puntos from public.mdu_jugadores j join public.mdu_salas s on s.id=j.sala_id where codigo=$1', [codigo])).map(x => [x.nombre, x.puntos]));
 const lanzarElegida = async (p, carta, boton) => { await p.locator('.abanico').getByRole('button', { name: carta, exact: true }).click(); await p.boton(boton).click(); };
@@ -539,6 +578,75 @@ await caso('diez personas en el marcador y nombres largos', async () => {
   await db.sql(`update public.mdu_salas set termina_en=now()-interval '1 second' where codigo=$1`, [codigo]); await beto.ver('Se acabó'); await beto.foto('30-diez-final-chico');
 });
 
-await navegador.close(); await web.parar(); await db.parar(); rmSync(compilado, { recursive: true, force: true });
+await caso('avisos: pregunta una vez, llega el aviso, al tocarlo abre la sala y se apagan desde el marcador', async () => {
+  const lupe = await conAvisos('Lupe'), ana = await conAvisos('Ana', { tam: 'chico' });
+  const codigo = await crearSala(lupe); await lupe.boton('Avísame cuando entren').waitFor(); await lupe.foto('60-avisame-entren');
+  await lupe.boton('Avísame cuando entren').click(); await lupe.ver('Te avisamos cuando entren.');
+  await lupe.goto('about:blank');
+  await entrar(ana, codigo); await cartero();
+  const [a] = await lupe.llega();
+  assert.deepEqual(a, { titulo: 'Ana entró a la sala', cuerpo: 'Ya están los dos: empieza cuando quieras.', sala: codigo, marca: `${DIR}aviso-v1.png`, icono: `${DIR}icono-v2-192.png` });
+  for (const u of [a.marca, a.icono]) assert.equal((await ana.request.get(u)).status(), 200, u);
+  await lupe.goto(`${DIR}?sala=${codigo}`); await lupe.ver('Ya están los dos'); await lupe.waitForTimeout(300); assert.deepEqual(await lupe.enBarra(), [], 'al abrir la sala se quita su aviso');
+  await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano'); await lupe.ver('Mi mano');
+  await mano(codigo, 'Lupe', [1, 28, 29, 30]); await mano(codigo, 'Ana', [2, 3]); await db.sql('delete from public.mdu_avisos');
+  const n = Object.fromEntries((await db.sql('select num,nombre from public.mdu_cartas')).map(c => [c.num, c.nombre]));
+  await lupe.waitForFunction(() => document.querySelectorAll('.abanico button').length === 4); await lupe.waitForTimeout(500);
+  await lanzarElegida(lupe, n[1], 'Lanzar a Ana'); await lupe.waitForTimeout(900);
+  assert.equal(await lupe.getByRole('dialog', { name: '¿Te avisamos?' }).count(), 0, 'a quien ya los prendió no se le pregunta');
+  await ana.ver('Lupe te lanzó una carta'); await ana.waitForTimeout(1500); await ana.boton('Va, la cumplo').click(); await ana.boton('Volver a mi mano').click();
+  await ana.getByRole('dialog', { name: '¿Te avisamos?' }).waitFor(); await ana.foto('61-pregunta-chico');
+  await ana.boton('Sí, avísame').click(); await ana.getByRole('dialog').waitFor({ state: 'detached' });
+  assert.equal((await db.sql(`select count(*)::int n from public.mdu_celulares where direccion=$1`, [ana.suscripcion.direccion]))[0].n, 1);
+  await lanzarElegida(ana, n[2], 'Lanzar a Lupe'); await ana.waitForTimeout(900); assert.equal(await ana.getByRole('dialog').count(), 0, 'solo se pregunta una vez');
+  // Con la sala a la vista no sale nada en la barra; desde la entrada sí, y al tocarlo abre la sala.
+  await db.sql('delete from public.mdu_avisos'); await lupe.ver('Ana te lanzó una carta'); await lupe.boton('Cerrar').click();
+  await lanzarElegida(lupe, n[28], 'Lanzar a Ana'); await ana.ver('Lupe te lanzó una carta'); await cartero(); await ana.waitForTimeout(1000); assert.deepEqual(await ana.enBarra(), []);
+  await ana.goto(DIR); await ana.ver('Crear una sala'); await db.sql('delete from public.mdu_avisos');
+  await db.sql('delete from public.mdu_jugadas where sala_id=(select id from public.mdu_salas where codigo=$1)', [codigo]); await db.sql('update public.mdu_salas set rev=rev+1 where codigo=$1', [codigo]);
+  await lanzarElegida(lupe, n[29], 'Lanzar a Ana'); await lupe.waitForTimeout(700); await cartero();
+  assert.deepEqual((await ana.llega()).map(x => x.titulo), ['Lupe te lanzó una carta']);
+  await ana.tocarAviso('Lupe te lanzó una carta'); await ana.waitForURL(`${DIR}?sala=${codigo}`); await ana.ver('Lupe te lanzó una carta'); assert.deepEqual(await ana.enBarra(), []);
+  await ana.reload(); await ana.ver('Lupe te lanzó una carta'); await ana.boton('Cerrar').first().click(); await ana.boton('Marcador').click();
+  const s = ana.getByRole('switch', { name: /Avisos/ }); assert.equal(await s.isChecked(), true); await s.scrollIntoViewIfNeeded(); await ana.foto('62-interruptor-chico');
+  await s.click(); await ana.waitForFunction(() => !document.querySelector('.avisos-cel input').checked);
+  assert.equal((await db.sql(`select count(*)::int n from public.mdu_celulares where direccion=$1`, [ana.suscripcion.direccion]))[0].n, 0);
+  await s.click(); await ana.waitForFunction(() => document.querySelector('.avisos-cel input').checked);
+  assert.equal((await db.sql(`select count(*)::int n from public.mdu_celulares where direccion=$1`, [ana.suscripcion.direccion]))[0].n, 1);
+});
+
+await caso('avisos: quien dice "Ahora no" o los bloquea no se vuelve a topar con la pregunta', async () => {
+  const lupe = await conAvisos('Lupe'), ana = await conAvisos('Ana', { contesta: 'denied' });
+  const codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano'); await lupe.ver('Mi mano');
+  await mano(codigo, 'Lupe', [1, 28]); await mano(codigo, 'Ana', [2, 3]);
+  const n = Object.fromEntries((await db.sql('select num,nombre from public.mdu_cartas')).map(c => [c.num, c.nombre]));
+  for (const p of [lupe, ana]) await p.waitForFunction(() => document.querySelectorAll('.abanico button').length === 2);
+  await lupe.waitForTimeout(500); await lanzarElegida(lupe, n[1], 'Lanzar a Ana'); await lupe.boton('Ahora no').click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' });
+  await lupe.waitForTimeout(600); await lanzarElegida(lupe, n[28], 'Lanzar a Ana'); await lupe.waitForTimeout(900); assert.equal(await lupe.getByRole('dialog').count(), 0);
+  await ana.ver('Lupe te lanzó una carta'); await ana.waitForTimeout(1200); await ana.boton('Cerrar').click(); await ana.boton('Sí, avísame').click();
+  await ana.getByRole('dialog', { name: '¿Te avisamos?' }).waitFor({ state: 'detached' });
+  await ana.waitForTimeout(600); if (await ana.getByRole('dialog').count()) await ana.boton('Cerrar').click();
+  await ana.boton('Marcador').click(); await ana.ver('Los bloqueaste.'); await ana.getByText('Los bloqueaste.').scrollIntoViewIfNeeded(); await ana.foto('63-bloqueados');
+  assert.equal((await db.sql(`select count(*)::int n from public.mdu_celulares where direccion=any($1)`, [[ana, lupe].map(p => p.suscripcion.direccion)]))[0].n, 0);
+});
+
+await caso('avisos en iPhone: en Safari enseña los pasos y el pase, y en la app se siguen las partidas', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana', { ua: IPHONE }), app = await conAvisos('Ana', { ua: IPHONE, app: true });
+  const codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
+  await ana.boton('Marcador').click(); await ana.boton('Recibir avisos').click(); await ana.getByRole('group', { name: 'Tu pase' }).getByText(/^[A-Z0-9]{4} [A-Z0-9]{4}$/).waitFor(); await ana.foto('64-iphone-pase');
+  await ana.boton('Copiar el pase').click(); await ana.ver('Listo, pase copiado'); const pase = await ana.evaluate(() => navigator.clipboard.readText());
+  await app.goto(DIR); await app.ver('Crear una sala'); assert.equal(await app.boton('Instalar en mi celular').count(), 0); await app.boton('Tengo un pase').click();
+  await app.getByRole('textbox', { name: 'Tu pase' }).fill('abcd'); await app.boton('Traer mis partidas').click(); await app.ver('El pase tiene 8 letras o números.');
+  await app.getByRole('textbox', { name: 'Tu pase' }).fill('AAAA AAAA'); await app.boton('Traer mis partidas').click(); await app.ver('Ese pase no sirve o ya se venció.'); await app.foto('65-iphone-escribir-pase', 400);
+  await app.getByRole('textbox', { name: 'Tu pase' }).fill(` ${pase.toLowerCase()} `); await app.boton('Traer mis partidas').click(); await app.getByRole('dialog').waitFor({ state: 'detached' });
+  await app.ver('Tus salas'); await app.foto('66-iphone-app-salas'); await app.locator('.mis-salas button').first().click(); await app.ver('Mi mano');
+  await app.boton('Marcador').click(); await app.getByRole('switch', { name: /Avisos/ }).click(); await app.waitForFunction(() => document.querySelector('.avisos-cel input').checked);
+  await mano(codigo, 'Lupe', [1, 28]); await lupe.waitForFunction(() => document.querySelectorAll('.abanico button').length === 2); await lupe.waitForTimeout(500); await db.sql('delete from public.mdu_avisos');
+  await lanzarElegida(lupe, (await db.sql('select nombre from public.mdu_cartas where num=1'))[0].nombre, 'Lanzar a Ana'); await app.ver('Lupe te lanzó una carta'); await cartero();
+  assert.equal((await app.llega()).length, 1, 'en iPhone siempre se enseña: si no, el sistema apaga los avisos');
+  await ana.ver('Crear una sala');
+});
+
+await navegador.close(); await completo?.close(); await web.parar(); await db.parar(); rmSync(compilado, { recursive: true, force: true });
 console.log(fallas.length ? `\n${fallas.length} fallas:\n- ${fallas.join('\n- ')}` : '\nTodo bien.');
 process.exit(fallas.length ? 1 : 0);

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CARTAS } from '../cartas';
+import { convienePreguntar, yaPregunte } from '../avisos';
 import { codigoDe } from '../nube';
 import { useAvisos } from '../piezas/Avisos';
+import { PreguntaAvisos } from '../piezas/AvisosCel';
 import { Carta } from '../piezas/Carta';
 import type { Estado, Jugada } from '../tipos';
 import { T, cronica, loQueQueda, mensajeError } from '../textos';
@@ -27,6 +29,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   const [nota, setNota] = useState('');
   const [vuela, setVuela] = useState<number | null>(null);
   const [recibe, setRecibe] = useState<Jugada | null>(null);
+  const [pregunta, setPregunta] = useState(false);
   const [avisar, avisos] = useAvisos(pestana !== 'mano');
   const vistas = useRef(new Set<string>());
   const repartidas = useRef(new Set<string>());
@@ -52,6 +55,11 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   const hacer = porHacer(estado);
   const faltan = hacer.responder.length + hacer.cumplir.length + hacer.confirmar.length;
 
+  // Lo que se contesta en minutos se juega con el celular en la mano: ahí no se pregunta.
+  const varios = sala.duracion !== 'noche' && sala.duracion !== 'turbo';
+  const preguntar = useCallback(() => { if (varios && convienePreguntar()) setPregunta(true); }, [varios]);
+  const cerrarPregunta = useCallback(() => { yaPregunte(); setPregunta(false); }, []);
+
   const lanzar = async () => {
     if (!carta || verde || !rival || vuela) return;
     setVuela(carta.carta);
@@ -59,6 +67,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
       await Promise.all([accion('lanzar', { p_sala: sala.id, p_mano: carta.id, p_para: rival.id, p_nota: nota }), pausa(480)]);
       setNota('');
       avisar({ texto: T.lanzada(CARTAS[carta.carta].nombre, rival.nombre), carta: carta.carta });
+      preguntar();
     } catch (e) { avisar({ texto: mensajeError(codigoDe(e)), malo: true }); }
     finally { setVuela(null); }
   };
@@ -66,8 +75,8 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   const cerrarRecibe = useCallback((g: Jugada, aviso?: string) => {
     vistas.current.add(g.id);
     setRecibe(null);
-    if (aviso) avisar({ texto: aviso });
-  }, [avisar]);
+    if (aviso) avisar({ texto: aviso }); else preguntar();
+  }, [avisar, preguntar]);
 
   const mitad = (mano.length - 1) / 2;
   const escudo = yo.escudoHasta && new Date(yo.escudoHasta).getTime() > ahora() ? tiempoRestante(yo.escudoHasta, ahora()) : '';
@@ -131,6 +140,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
 
       {guia && <Guia sala={sala} rival={otros[0]?.nombre ?? ''} alTerminar={() => setGuia(false)} />}
       {recibe && !guia && <Recibe key={recibe.id} jugada={recibe} estado={estado} conexion={conexion} alCerrar={cerrarRecibe} />}
+      {pregunta && !guia && !recibe && <PreguntaAvisos rival={otros.length === 1 ? otros[0].nombre : null} alCerrar={cerrarPregunta} />}
       {avisos}
     </main>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
+import { AvisameCuandoEntren } from '../piezas/AvisosCel';
 import { EnlaceBorrar } from '../piezas/BorrarSala';
 import { CambiarJuego } from '../piezas/ListaModos';
 import { IconoModo } from '../piezas/Carta';
@@ -62,6 +63,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
             </li>
           ))}
         </ul>
+        {sala.soyCreador && faltan > 0 && <AvisameCuandoEntren />}
         {pareja && otro && (
           <label className="panel interruptor">
             <span><strong>{caliente ? T.calientes : T.picantes}</strong><small>{caliente ? T.calientesSub : T.picantesSub}</small>

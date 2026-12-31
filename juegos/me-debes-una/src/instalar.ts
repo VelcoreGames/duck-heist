@@ -17,4 +17,6 @@ export async function instalar(e: EventoInstalar) { await e.prompt(); poner(null
 const ua = navigator.userAgent;
 export const plataforma: 'android' | 'iphone' | 'otra' =
   /Android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'iphone' : 'otra';
+/** Safari exige enseñar todos los avisos, aunque la sala esté en pantalla: si no, los apaga. */
+export const avisosSiempre = /iPhone|iPad|Macintosh/.test(ua) && !/Chrom|Firefox/.test(ua);
 export const yaInstalada = () => versionApp() > 0 || matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CARTAS } from '../cartas';
 import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
+import { AvisosCel } from '../piezas/AvisosCel';
 import { EnlaceBorrar } from '../piezas/BorrarSala';
 import { Hoja } from '../piezas/Hoja';
 import { CambiarJuego } from '../piezas/ListaModos';
@@ -55,6 +56,7 @@ export function Marcador({ estado, conexion, alSalir }: { estado: Estado; conexi
       {sala.modo === 'amigos' && activos < 10 && (
         <div className="panel"><strong>{T.invitaMas}</strong><p className="sin-margen">{(juego ? R.invitaMas : porTurnos ? T.invitaMasTurno : T.invitaMasSub)(sala.codigo)}</p><button type="button" className="boton oscuro" onClick={invitar}>{T.compartir}</button></div>
       )}
+      <AvisosCel />
       <p className="mensaje" role="status">{mensaje}</p>
       {cerradas.length > 0 && <section><h2 className="subtitulo">{T.ultimo}</h2><ul className="cronica">{cerradas.slice(0, 8).map(g => <li key={g.id} className={`f-${CARTAS[g.carta].familia}`}>{cronicaTurno(g, yo.id, id => jugadores.find(j => j.id === id)?.nombre ?? '', CARTAS[g.carta])}</li>)}</ul></section>}
       <section><h2 className="subtitulo">{T.comoSeJuega}</h2><p className="reglas"><span><strong>{modoDe(sala.tipo).t}.</strong> {comoVa(sala)}</span></p><ul className="reglas">{reglas.map(r => <li key={r}>{r}</li>)}</ul></section>

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { BorrarSala } from '../piezas/BorrarSala';
 import { Carta } from '../piezas/Carta';
-import { Instalar } from '../piezas/Instalar';
+import { Instalar, TengoPase } from '../piezas/Instalar';
 import { codigoDe, llamar } from '../nube';
 import type { ResumenSala } from '../tipos';
 import { T, loQueQueda, mensajeError, modoDe } from '../textos';
@@ -81,7 +81,8 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
           <button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.entrando : T.entrar}</button>
           {invitado && <button type="button" className="enlace" onClick={otroCodigo}>{T.otroCodigo}</button>}
         </form>
-        <Instalar />
+        <Instalar tengoSalas={salas.length > 0} />
+        <TengoPase alTraer={alBorrar} />
       </div>
       {borrar && <BorrarSala id={borrar.id} nombre={borrar.nombre} con={borrar.con} alBorrar={() => { setBorrar(null); alBorrar(); }} alCerrar={() => setBorrar(null)} />}
     </main>

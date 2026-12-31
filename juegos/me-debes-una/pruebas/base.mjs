@@ -22,6 +22,7 @@ export const ORDEN = [
   '20261228_me_debes_una_modos.sql',
   '20261231_me_debes_una_rondas.sql',
   '20270101_me_debes_una_cartas.sql',
+  '20270102_me_debes_una_avisos.sql',
   '20261231_amigos.sql',
 ];
 
@@ -75,8 +76,8 @@ export async function levantarBase({ puerto = 0 } = {}) {
       await c.query(`set local role ${rol}`);
       await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(userId ? { sub: userId, role: rol } : { role: rol })]);
       const claves = Object.keys(args);
-      const lista = claves.map((k, i) => `${k.replace(/[^a-z_]/g, '')} => $${i + 1}`).join(', ');
-      const valores = claves.map(k => (args[k] !== null && typeof args[k] === 'object' ? JSON.stringify(args[k]) : args[k]));
+      const lista = claves.map((k, i) => `${k.replace(/[^a-z0-9_]/g, '')} => $${i + 1}`).join(', ');
+      const valores = claves.map(k => (args[k] !== null && typeof args[k] === 'object' && !Array.isArray(args[k]) ? JSON.stringify(args[k]) : args[k]));
       const r = await c.query(`select public.${fn}(${lista}) as r`, valores);
       await c.query('commit');
       return r.rows[0].r;

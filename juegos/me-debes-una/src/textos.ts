@@ -45,6 +45,10 @@ export const ERRORES: Record<string, string> = {
   falta_escoger: 'Primero escoge pregunta o reto.',
   aun_no: 'Dale chance, todavía no se puede saltar.',
   sin_verde: 'Esta carta ya no se responde con otra verde.',
+  pase_invalido: 'Ese pase no sirve o ya se venció. Pide otro.',
+  pase_corto: 'El pase tiene 8 letras o números.',
+  avisos_no_listos: 'Los avisos no están listos todavía. Intenta más tarde.',
+  avisos_fallo: 'Tu navegador no pudo prender los avisos. Intenta otra vez.',
 };
 export const mensajeError = (codigo: string) => ERRORES[codigo] ?? ERRORES.servidor;
 
@@ -265,8 +269,15 @@ export const T = {
   instalar: 'Instalar en mi celular', instalarSub: 'Queda con su icono, como cualquier app, y siempre está al día.', instalarYa: 'Instalar',
   instalarMenu: 'Abre el menú de tu navegador y toca "Agregar a pantalla de inicio".',
   descargarApk: (v: string) => `Descargar el APK (${v})`, apkSub: 'Al abrirlo, Android te pide permiso para instalar apps que no vienen de Play Store.',
-  pasosIphone: ['Abre esta página en Safari.', 'Toca Compartir.', 'Escoge "Agregar a inicio".'],
-  iphoneAntes: 'Instálala antes de entrar a una sala. En iPhone, la app no conserva las salas que abriste en Safari.',
+  pasosIphone: ['Abre esta página en Safari.', 'Toca Compartir.', 'Escoge "Agregar a inicio".'], pasoPase: 'Abre el juego desde su icono nuevo, toca "Tengo un pase" y escribe este:',
+  pase: 'Tu pase', paseSub: 'Con él pasas tus salas de aquí a la app. Vale 30 minutos y una sola vez.', copiarPase: 'Copiar el pase', paseCopiado: 'Listo, pase copiado',
+  tengoPase: 'Tengo un pase', tengoPaseSub: 'Es el que te salió en Safari. Con él sigues tus partidas aquí.', escribePase: 'Escribe tu pase', usarPase: 'Traer mis partidas',
+
+  avisos: 'Avisos', avisosSub: 'Te llegan cuando te lanzan una carta o te toca, aunque tengas el juego cerrado.', recibirAvisos: 'Recibir avisos', avisosIphone: 'En iPhone los avisos llegan solo si el juego está en tu pantalla de inicio.',
+  avisosViejo: 'Para recibir avisos, actualiza tu iPhone a iOS 16.4 o más nuevo.',
+  avisosBloqueados: { app: 'Los bloqueaste. Préndelos en los ajustes de tu celular: Aplicaciones, Me Debes Una, Notificaciones.', iphone: 'Los bloqueaste. Préndelos en los ajustes de tu iPhone: Notificaciones, Me Debes Una.', web: 'Los bloqueaste. Toca el icono junto a la dirección de la página, luego Permisos, y permite las notificaciones.' },
+  avisameEntren: 'Avísame cuando entren', teAviso: 'Te avisamos cuando entren.',
+  teAvisamos: '¿Te avisamos?', teAvisamosSub: (n: string | null) => `Cuando ${n ? `${n} te conteste o te lance` : 'te contesten o te lancen'} una carta, te llega un aviso aunque tengas el juego cerrado.`, siAvisen: 'Sí, avísame', ahoraNo: 'Ahora no',
   sinConexion: 'Sin conexión. Tu partida está a salvo; intento de nuevo.',
   cargando: 'Abriendo tu sala…',
   yaNoEsta: 'Esa carta ya no está en juego.',

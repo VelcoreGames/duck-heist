@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { quitarVistos, renovarAvisos } from './avisos';
+import { avisosSiempre } from './instalar';
 import { codigoDe, haySesion, llamar } from './nube';
 import type { ResumenSala, Tipo } from './tipos';
 import { ERRORES, MODOS, T, mensajeError } from './textos';
@@ -61,13 +63,21 @@ export function App() {
     void abrir(leer());
     const atras = () => { setAviso(''); void abrir(leer()); };
     window.addEventListener('popstate', atras);
-    return () => window.removeEventListener('popstate', atras);
+    // Llegó un aviso y sw.js pregunta qué sala se está viendo, o lo tocaron con el juego ya abierto: va a esa sala.
+    const tocado = (e: MessageEvent) => {
+      const { abrir: sala, queSala } = (e.data ?? {}) as { abrir?: unknown; queSala?: unknown };
+      if (queSala) return e.ports[0]?.postMessage(avisosSiempre ? '' : new URLSearchParams(location.search).get('sala') ?? '');
+      if (typeof sala !== 'string') return;
+      setAviso(''); history.pushState(null, '', sala ? `${BASE}?sala=${sala}` : BASE); void abrir(leer());
+    };
+    navigator.serviceWorker?.addEventListener('message', tocado);
+    return () => { window.removeEventListener('popstate', atras); navigator.serviceWorker?.removeEventListener('message', tocado); };
   }, [abrir]);
 
   const entrarA = useCallback((id: string, codigo: string) => { setAviso(''); ir({ vista: 'sala', codigo, id }); }, [ir]);
   const inicio = useCallback((mensaje = '') => { setAviso(mensaje); ir({ vista: 'inicio', codigo: '' }, true); void cargarSalas(); }, [ir, cargarSalas]);
 
-  if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} alSalir={inicio} entrarA={entrarA} />;
+  if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} codigo={ruta.codigo} alSalir={inicio} entrarA={entrarA} />;
   if (ruta.vista === 'crear') return <Crear tipo={ruta.tipo} escoger={tipo => ir({ vista: 'crear', tipo })} alCrear={entrarA} alVolver={() => (ruta.tipo ? ir({ vista: 'crear', tipo: null }, true) : inicio())} />;
   if (salas === null && ruta.codigo) return <Cargando />;
   return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas ?? []} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear', tipo: null }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} />;
@@ -75,10 +85,17 @@ export function App() {
 
 const Cargando = () => <main className="pantalla centro"><p role="status">{T.cargando}</p></main>;
 
-function SalaAbierta({ id, alSalir, entrarA }: { id: string; alSalir: (mensaje?: string) => void; entrarA: (id: string, codigo: string) => void }) {
+function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: string; alSalir: (mensaje?: string) => void; entrarA: (id: string, codigo: string) => void }) {
   const conexion = useSala(id);
   const { estado, conectado, fuera } = conexion;
   useEffect(() => { if (fuera) alSalir(mensajeError(fuera)); }, [fuera, alSalir]);
+  useEffect(() => {
+    void renovarAvisos();
+    const ver = () => void quitarVistos(codigo);
+    ver();
+    document.addEventListener('visibilitychange', ver);
+    return () => document.removeEventListener('visibilitychange', ver);
+  }, [codigo]);
   return (
     <>
       {!conectado && <div className="sin-conexion" role="status">{T.sinConexion}</div>}

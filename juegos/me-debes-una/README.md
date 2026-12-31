@@ -38,6 +38,21 @@ Una carta que ya salió no se borra ni cambia de número: hay partidas que la re
 
 Necesita la migración aplicada y "Allow anonymous sign-ins" activado (Authentication → Sign In / Providers).
 
+## Avisos al celular
+
+Le llega un aviso a quien le lanzan una carta, le contestan, le toca o se le acaba el tiempo, aunque tenga el juego cerrado.
+
+1. `20270102_me_debes_una_avisos.sql` decide qué se avisa y a quién con disparadores, sin tocar las reglas, y lo guarda en `mdu_avisos`. Si algo falla ahí, la jugada sigue.
+2. La base le toca el timbre (`pg_net`) a la función `supabase/functions/mdu-avisos`, que toma lo pendiente, lo cifra y lo manda al servicio de cada navegador. `pg_cron` corre `private.mdu_recordar()` cada 5 minutos para los plazos vencidos y los recordatorios, que solo salen de 9 de la mañana a 10 de la noche.
+3. `publico/sw.js` lo enseña, y al tocarlo abre la sala. Si esa sala ya está en pantalla, no sale (menos en iPhone, que obliga a enseñarlos todos).
+
+- El nombre de una carta picante nunca va en el aviso.
+- Las llaves con que se firman las crea la función la primera vez y viven en `private.mdu_buzon`. Si se cambian, todos los celulares tienen que volver a abrir el juego para recibir avisos.
+- La función se publica con `verify_jwt` apagado: se identifica con la clave de esa misma tabla.
+- En iPhone los avisos solo llegan con el juego en la pantalla de inicio, y ahí no aparecen las salas abiertas en Safari. Por eso existe el pase: 8 letras que pasan las salas de un lado al otro, una vez y por 30 minutos.
+
+Si no llegan: `select * from net._http_response order by created desc limit 5` dice qué contestó la función, y sus registros en Supabase dicen qué contestó cada servicio.
+
 ## Pruebas
 
 Necesitan PostgreSQL instalado y usan una base temporal; nunca tocan la real.

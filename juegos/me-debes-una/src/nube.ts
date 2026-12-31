@@ -40,6 +40,7 @@ function guardarSesion(s: Sesion | null) {
   try { if (s) localStorage.setItem(CLAVE, JSON.stringify(s)); else localStorage.removeItem(CLAVE); } catch { /* modo privado: se queda en memoria */ }
 }
 export const haySesion = () => !!(leerSesion() ?? enMemoria);
+export const quienSoy = () => (leerSesion() ?? enMemoria)?.userId ?? '';
 
 async function pedirSesion(ruta: string, cuerpo: object): Promise<{ s: Sesion | null; codigo: string; estado: number }> {
   const c = await leerConfig();

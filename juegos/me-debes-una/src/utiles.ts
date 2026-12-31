@@ -3,8 +3,10 @@ import type { Estado, Jugada, Jugador, EnMano } from './tipos.ts';
 /** Deja el código como lo guarda el servidor. También acepta el enlace completo pegado. */
 export function normalizarCodigo(texto: string): string {
   const enlace = /[?&]sala=([^&#\s]+)/i.exec(texto);
-  return (enlace ? enlace[1] : texto).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O').slice(0, 5);
+  return limpio(enlace ? enlace[1] : texto).slice(0, 5);
 }
+export const normalizarPase = (texto: string) => limpio(texto).slice(0, 8);
+const limpio = (texto: string) => texto.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O');
 
 /** "3 días", "5 h", "12 min". Redondea hacia arriba para no prometer menos de lo que queda. */
 export function tiempoRestante(hasta: string | null, ahora: number): string {

@@ -6,6 +6,8 @@ export async function compartir(texto: string, url: string): Promise<'enviado' |
     try { await navigator.share({ text: texto, url }); return 'enviado'; }
     catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return 'cancelado'; }
   }
-  try { await navigator.clipboard.writeText(`${texto} ${url}`); return 'copiado'; }
-  catch { return 'fallo'; }
+  return (await copiar(`${texto} ${url}`)) ? 'copiado' : 'fallo';
+}
+export async function copiar(texto: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(texto); return true; } catch { return false; }
 }

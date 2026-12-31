@@ -134,7 +134,9 @@ fieldset { border: 0; margin: 0; padding: 0; } legend { padding: 0 0 8px; font-w
 .interruptor small { display: block; font-size: 14px; color: var(--suave); } .interruptor .nota-picante { color: #ff9fb1; font-weight: 700; margin-top: 4px; }
 .interruptor input { appearance: none; flex: none; width: 58px; height: 34px; border-radius: 99px; background: #75667f; position: relative; margin: 0; cursor: pointer; transition: background .2s; }
 .interruptor input::after { content: ''; position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s var(--rebote); }
+.pase { background: var(--amarillo); color: var(--tinta); border-radius: 18px; padding: 14px 10px; text-align: center; font: 400 clamp(34px, 11vw, 46px)/1 var(--titulo); letter-spacing: .04em; }
 .interruptor input:checked { background: var(--rojo); } .interruptor input:checked::after { transform: translateX(24px); }
+.avisos-cel { display: flex; gap: 14px; } .avisos-cel input:checked { background: var(--verde); }
 .qr { width: min(100%, 300px); margin: 0 auto; border-radius: 20px; display: block; }
 
 /* Mesa */
