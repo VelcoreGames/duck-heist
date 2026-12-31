@@ -1,21 +1,23 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { codigoDe } from '../nube';
 import type { Estado, Tipo } from '../tipos';
 import { GRUPOS, R, T, mensajeError, minimoDe, modoDe } from '../textos';
 import type { Conexion } from '../useSala';
+import { recordarIcono } from '../efectos';
 import { IconoModo } from './Carta';
 import { Hoja } from './Hoja';
 import { Falla } from './Falla';
 
 /** Los modos de juego en cuadros de color, de dos en dos y por grupos. `noSePuede` explica por qué uno está apagado. */
 export function ListaModos({ soloJuntos = false, escoger, noSePuede = () => '' }: { soloJuntos?: boolean; escoger: (t: Tipo) => void; noSePuede?: (t: Tipo) => string }) {
+  let van = 0;
   return GRUPOS.map(g => ({ ...g, modos: g.modos.map(modoDe).filter(m => m.juntos || !soloJuntos) })).filter(g => g.modos.length).map(g => (
     <section key={g.t} className="columna-corta" aria-label={g.t}>
     <h2 className="subtitulo">{g.t}</h2>
     <div className="modos">{g.modos.map(m => {
       const no = noSePuede(m.id);
       return (
-        <button key={m.id} type="button" className={`modo-juego f-${m.color}`} disabled={!!no} onClick={() => escoger(m.id)}>
+        <button key={m.id} type="button" className={`modo-juego f-${m.color}`} disabled={!!no} style={{ '--i': Math.min(van++, 9) } as CSSProperties} onClick={e => { recordarIcono(e.currentTarget.querySelector('svg')); escoger(m.id); }}>
           <span className="modo-juego-texto"><b>{m.t}</b><small>{no || m.sub}</small></span>
           <span className="modo-juego-gente"><span aria-hidden="true">{m.gente}</span><span className="solo-voz">{T.personas(m.gente)}</span></span>
           <IconoModo tipo={m.id} />

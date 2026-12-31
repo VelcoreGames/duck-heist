@@ -9,7 +9,7 @@ export function Sonidos() {
   return (
     <label className="renglon interruptor">
       <span className="renglon-icono f-reto"><Icono de={si ? 'sonido' : 'silencio'} /></span>
-      <span className="renglon-texto"><b>{T.sonidos}</b></span>
+      <span className="renglon-texto"><b>{T.sonidos}</b>{'vibrate' in navigator && <small>{T.sonidosSub}</small>}</span>
       <input type="checkbox" role="switch" checked={si} onChange={e => { setSi(e.target.checked); ponerSonidos(e.target.checked); }} />
     </label>
   );

@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
+import { estalla } from '../efectos';
 import { AvisameCuandoEntren } from '../piezas/AvisosCel';
 import { CambiarJuego } from '../piezas/ListaModos';
 import { IconoModo } from '../piezas/Carta';
+import { Fondo } from '../piezas/Fondo';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
 import { MenuSala } from '../piezas/MenuSala';
@@ -14,6 +16,7 @@ import { Atras } from '../piezas/Renglon';
 import type { Estado } from '../tipos';
 import { R, T, comoVa, esJuntos, mensajeError, minimoDe, modoDe } from '../textos';
 import type { Conexion } from '../useSala';
+import { colorDe } from '../utiles';
 
 export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void }) {
   const { sala, yo, jugadores } = estado;
@@ -26,6 +29,15 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
   const caliente = sala.tipo === 'caliente', modo = modoDe(sala.tipo);
   const juntos = esJuntos(sala.tipo), faltan = minimoDe(sala.tipo) - jugadores.length;
   const faltaAceptar = caliente && !jugadores.every(j => j.aceptaPicantes);
+
+  // A quien acaba de entrar se le recibe con fiesta.
+  const estaban = useRef(new Set(jugadores.map(j => j.id)));
+  useEffect(() => {
+    const nuevos = jugadores.filter(j => !estaban.current.has(j.id));
+    estaban.current = new Set(jugadores.map(j => j.id));
+    // Cuando su renglón ya casi termina de crecer, para que salga de su cara y no de a medio camino.
+    if (nuevos.length) setTimeout(() => nuevos.forEach(j => estalla(document.querySelector(`[data-j="${j.id}"] .cara`), [colorDe(jugadores.indexOf(j)), '#fff', '#ffc42e'], 24)), 260);
+  }, [jugadores]);
 
   const hacer = async (funcion: string, args: Record<string, unknown> = {}) => {
     if (ocupado) return false;
@@ -48,12 +60,13 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
     );
 
   return (
-    <main className="pantalla entra">
-      <div className="columna crece">
+    <main className="pantalla">
+      <Fondo />
+      <div className="columna crece cascada">
         <header className="barra-arriba"><Atras nombre={T.volver} alTocar={() => alSalir()} /><h1 className="titulo">{T.pasaCodigo}</h1><MenuSala estado={estado} conexion={conexion} alSalir={alSalir} /></header>
         <div className="ficha-codigo">
           <NombreSala sala={sala} conexion={conexion} />
-          <div className="codigo-grande" aria-label={Array.from(sala.codigo).join(' ')}>{sala.codigo}</div>
+          <div className="codigo-grande" aria-label={Array.from(sala.codigo).join(' ')}>{Array.from(sala.codigo).map((l, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{l}</span>)}</div>
           <div className="opciones">
             <button type="button" className="boton oscuro con-icono" onClick={invitar}><Icono de="compartir" />{T.compartir}</button>
             <button type="button" className="boton oscuro con-icono qr-boton" aria-label={T.verQr} onClick={() => setQr(true)}><Icono de="qr" />{T.qr}</button>
@@ -65,7 +78,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
         <h2 className="subtitulo">{pareja ? (jugadores.length === 2 ? T.yaEstanLosDos : T.faltaPareja) : T.vanDe10(jugadores.length)}</h2>
         <ul className="gente">
           {jugadores.map((j, i) => (
-            <li key={j.id} data-largo={Array.from(j.nombre).length > 8 || undefined}>
+            <li key={j.id} data-j={j.id} data-largo={Array.from(j.nombre).length > 8 || undefined}>
               <Cara nombre={j.nombre} i={i} />
               <span className="nombre">{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</span>
               {sala.soyCreador && j.id !== yo.id && <button type="button" className="equis" aria-label={T.sacar(j.nombre)} onClick={() => hacer('sacar', { p_jugador: j.id })}>
@@ -79,7 +92,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
         {!caliente && acepto}
         <div className="pie">
           {sala.soyCreador
-            ? <button type="button" className="boton verde" disabled={ocupado || faltan > 0 || faltaAceptar} onClick={() => hacer('empezar')}>{faltan > 0 ? (minimoDe(sala.tipo) > 2 ? R.faltanPersonas(faltan) : T.faltaAlguien) : faltaAceptar ? T.faltaAceptar : juntos ? T.empezar : ocupado ? T.repartiendo : T.repartir}</button>
+            ? <button type="button" className="boton verde" data-listo={!(ocupado || faltan > 0 || faltaAceptar) || undefined} disabled={ocupado || faltan > 0 || faltaAceptar} onClick={() => hacer('empezar')}>{faltan > 0 ? (minimoDe(sala.tipo) > 2 ? R.faltanPersonas(faltan) : T.faltaAlguien) : faltaAceptar ? T.faltaAceptar : juntos ? T.empezar : ocupado ? T.repartiendo : T.repartir}</button>
             : <p className="pie-texto">{faltaAceptar && faltan <= 0 ? T.faltaAceptar : (juntos ? T.empiezaA : T.esperaA)(creador?.nombre ?? '')}</p>}
         </div>
       </div>

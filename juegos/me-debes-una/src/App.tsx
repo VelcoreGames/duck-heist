@@ -5,9 +5,12 @@ import { avisosSiempre } from './instalar';
 import { codigoDe, haySesion, llamar } from './nube';
 import type { Estado, ResumenSala, Tipo } from './tipos';
 import { ERRORES, MODOS, T, mensajeError } from './textos';
-import { suena } from './sonidos';
+import { sonidosPrendidos, suena } from './sonidos';
 import { sonidosDe } from './sonidosDe';
 import { normalizarCodigo } from './utiles';
+import { quieto } from './efectos';
+import { Cortina } from './piezas/Cortina';
+import { tiembla } from './reloj';
 import { useSala } from './useSala';
 import { Entrada } from './pantallas/Entrada';
 import { Crear } from './pantallas/Crear';
@@ -105,10 +108,23 @@ function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: str
   const conexion = useSala(id);
   const { estado, conectado, fuera } = conexion;
   const antes = useRef<Estado | null>(null);
+  // Se decide mientras se dibuja, para que la pantalla nueva no se alcance a ver antes del telón.
+  const [visto, setVisto] = useState<Estado | null>(null);
+  const [telon, setTelon] = useState<{ tipo: Tipo; num: number; tapa: boolean } | null>(null);
+  if (estado && estado !== visto) {
+    setVisto(estado);
+    if (visto && estado.sala.estado === 'jugando' && (visto.sala.estado !== 'jugando' || visto.sala.tipo !== estado.sala.tipo) && !quieto()) {
+      // De un juego de cartas a otro la pantalla es la misma: sigue ahí detrás, con lo que tenga abierto.
+      setTelon({ tipo: estado.sala.tipo, num: estado.rev, tapa: visto.sala.estado !== 'jugando' || !visto.ronda || !estado.ronda });
+    }
+  }
   useEffect(() => { if (fuera) alSalir(mensajeError(fuera)); }, [fuera, alSalir]);
   useEffect(() => {
     if (!estado) return;
-    for (const x of sonidosDe(antes.current, estado)) suena(x.s, x);
+    for (const x of sonidosDe(antes.current, estado)) {
+      suena(x.s, x);
+      if ((x.s === 'teToca' || x.s === 'llega') && sonidosPrendidos()) setTimeout(() => tiembla(x.s === 'llega' ? [60, 60, 60] : 70), (x.cuando ?? 0) * 1000);
+    }
     antes.current = estado;
   }, [estado]);
   useEffect(() => {
@@ -121,7 +137,9 @@ function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: str
   return (
     <>
       {!conectado && <div className="sin-conexion" role="status">{T.sinConexion}</div>}
+      {telon && <Cortina key={telon.num} tipo={telon.tipo} alAbrir={() => setTelon(t => t && { ...t, tapa: false })} alTerminar={() => setTelon(null)} />}
       {!estado ? <Cargando />
+        : telon?.tapa ? null
         : estado.sala.estado === 'espera' ? <Espera estado={estado} conexion={conexion} alSalir={alSalir} />
         : estado.sala.estado === 'jugando' && estado.sala.tipo === 'verdad' ? <Turnos estado={estado} conexion={conexion} alSalir={alSalir} />
         : estado.sala.estado === 'jugando' && estado.ronda ? <Rondas estado={estado} ronda={estado.ronda} conexion={conexion} alSalir={alSalir} />

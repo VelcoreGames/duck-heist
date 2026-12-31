@@ -5,6 +5,7 @@ import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
 import { Carta, IconoModo, Reverso } from '../piezas/Carta';
 import { Cara } from '../piezas/Persona';
+import { aro, coloresDe, estalla } from '../efectos';
 import type { Estado } from '../tipos';
 import { T, cronicaTurno, loQueQueda, mensajeError } from '../textos';
 import { useTic, type Conexion } from '../useSala';
@@ -53,8 +54,8 @@ export function Turnos({ estado, conexion, alSalir }: { estado: Estado; conexion
             <h1>{mio ? T.teToca : T.leToca(quien)}</h1>
           </div>
           {carta ? (
-            <div className="escena"><div className="tapete">
-              <div key={abierta.id} className="voltea nueva"><div className="cara-carta"><Carta num={carta.num} /></div><div className="cara-reverso"><Reverso /></div></div>
+            <div className="escena"><i className={`rayos f-${carta.familia}`} aria-hidden="true" /><div className="tapete">
+              <div key={abierta.id} className="voltea nueva" onAnimationEnd={e => { if (e.animationName === 'voltea') { const c = e.currentTarget.querySelector('.carta'); aro(c, coloresDe(c)[0], 190); } }}><div className="cara-carta"><Carta num={carta.num} /></div><div className="cara-reverso"><Reverso /></div></div>
             </div></div>
           ) : mio ? (
             <div className="elegir entra">
@@ -66,7 +67,7 @@ export function Turnos({ estado, conexion, alSalir }: { estado: Estado; conexion
           )}
           <div className="columna turno-abajo">
             {mio && carta && <>
-              <button type="button" className="boton amarillo" disabled={ocupado} onClick={() => hacer('listo')}>{carta.familia === 'pregunta' ? T.yaConteste : T.yaLoHice} ({T.masPuntos(carta.familia === 'pregunta' ? 1 : 2)})</button>
+              <button type="button" className="boton amarillo" disabled={ocupado} onClick={e => { estalla(e.currentTarget); void hacer('listo'); }}>{carta.familia === 'pregunta' ? T.yaConteste : T.yaLoHice} ({T.masPuntos(carta.familia === 'pregunta' ? 1 : 2)})</button>
               <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer('paso')}>{T.paso}</button>
             </>}
             {mio && !carta && <p className="suave centrado">{T.escoge}</p>}

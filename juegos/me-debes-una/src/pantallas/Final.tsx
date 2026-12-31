@@ -4,14 +4,14 @@ import { CambiarJuego } from '../piezas/ListaModos';
 import { MenuSala } from '../piezas/MenuSala';
 import { Cara } from '../piezas/Persona';
 import { Atras } from '../piezas/Renglon';
+import { Icono } from '../piezas/Icono';
+import { confeti, estalla, useSube } from '../efectos';
 import { suena } from '../sonidos';
 import type { Estado } from '../tipos';
 import { R, T, esJuntos, mensajeError } from '../textos';
 import type { Conexion } from '../useSala';
 import { colorDe, lugares } from '../utiles';
 import { Falla } from '../piezas/Falla';
-
-const PAPEL = ['#ffc42e', '#2257e8', '#6d3be0', '#d4264a', '#ff8432', '#36cc80'];
 
 export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void; entrarA: (id: string, codigo: string) => void }) {
   const { sala, yo, jugadores } = estado;
@@ -25,6 +25,12 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
   const titulo = equipo ? T.equipo : primeros.length > 1 ? T.empate : primeros[0]?.id === yo.id ? T.ganaste : T.gano(primeros[0]?.nombre ?? '');
   const gane = primeros.some(j => j.id === yo.id);
   useEffect(() => suena(gane ? 'gana' : 'termina', { cuando: 0.3 }), [gane]);
+  // Suben del tercero al primero; cuando sube quien ganó le cae la corona y truena el confeti. Si gané yo, hay más.
+  useEffect(() => {
+    const t = [setTimeout(() => { for (const c of document.querySelectorAll('.escalon .corona')) estalla(c, ['#ffc42e', '#fff', '#ff8432'], 18); confeti(gane ? 120 : 50); }, 1350)];
+    if (gane) t.push(setTimeout(() => confeti(90), 2300), setTimeout(() => confeti(70), 3400));
+    return () => t.forEach(clearTimeout);
+  }, [gane]);
   // En el podio el primer lugar va al centro.
   const podio = orden.length > 2 ? [orden[1], orden[0], orden[2]] : orden;
 
@@ -45,18 +51,18 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
 
   return (
     <main className="pantalla final">
-      <div className="papelitos" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, background: PAPEL[i % 6], animationDelay: `${(i * 0.17) % 1.6}s`, animationDuration: `${2.4 + (i % 5) * 0.35}s` }} />)}</div>
+      <i className="rayos de-podio f-favor" aria-hidden="true" />
       <div className="columna crece">
         <header className="barra-arriba"><Atras nombre={T.irInicio} alTocar={() => alSalir()} /><p>{T.fin(sala.nombre)}</p><MenuSala estado={estado} conexion={conexion} alSalir={alSalir} /></header>
-        <h1 className="titulo centrado">{titulo}</h1>
+        <h1 className="titulo centrado asoma">{titulo}</h1>
         {equipo && <p className="suave centrado">{T.equipoSub(orden[0].puntos + orden[1].puntos)}</p>}
         <div className="podio">
           {podio.map(j => {
             const i = jugadores.findIndex(x => x.id === j.id);
             return (
               <div key={j.id} className="escalon" style={{ '--alto': `${{ 1: 170, 2: 118, 3: 82 }[j.lugar] ?? 82}px`, '--color': colorDe(i), animationDelay: `${(3 - Math.min(j.lugar, 3)) * 0.35}s` } as CSSProperties}>
-                <Cara nombre={j.nombre} i={i} grande /><b className="nombre">{j.nombre}</b>
-                <div className="barra"><span>{j.puntos}</span><small>{T.lugar(j.lugar)}</small></div>
+                <span className="escalon-cara">{j.lugar === 1 && <span className="corona"><Icono de="corona" tam={34} /></span>}<Cara nombre={j.nombre} i={i} grande /></span><b className="nombre">{j.nombre}</b>
+                <div className="barra"><Cuantos n={j.puntos} espera={(3 - Math.min(j.lugar, 3)) * 350 + 200} /><small>{T.lugar(j.lugar)}</small></div>
               </div>
             );
           })}
@@ -75,3 +81,6 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
     </main>
   );
 }
+
+/** Los puntos de alguien, que se cuentan mientras sube su escalón. */
+const Cuantos = ({ n, espera }: { n: number; espera: number }) => <span>{useSube(n, { desde: 0, espera, dura: 800 })}</span>;

@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { CORAZON } from '../cartas';
+import { llegaIcono } from '../efectos';
 import { codigoDe, llamar } from '../nube';
 import { IconoModo } from '../piezas/Carta';
 import { ListaModos } from '../piezas/ListaModos';
@@ -23,8 +24,8 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
   const conDuracion = tipo === 'clasico' || tipo === 'caliente';
 
   if (!tipo) return (
-    <main className="pantalla entra">
-      <div className="columna crece">
+    <main className="pantalla">
+      <div className="columna crece cascada">
         <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><h1 className="titulo">{T.aQueJuegan}</h1></header>
         <ListaModos escoger={m => { setError(''); escoger(m); }} />
       </div>
@@ -44,12 +45,11 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
       alCrear(r.sala, r.codigo);
     } catch (x) { setError(mensajeError(codigoDe(x))); setOcupado(false); }
   };
-  const { t, color } = modoDe(tipo);
 
   return (
-    <main key={tipo} className="pantalla entra">
-      <form className="columna crece" onSubmit={crear} noValidate>
-        <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><div className={`modo-escogido f-${color}`}><h1>{t}</h1><IconoModo tipo={tipo} /></div></header>
+    <main key={tipo} className="pantalla">
+      <form className="columna crece cascada" onSubmit={crear} noValidate>
+        <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><ModoEscogido tipo={tipo} /></header>
         <p className="suave">{tipo === 'caliente' ? T.paraDos : tipo === 'clasico' ? T.clasicoSub : comoVa({ tipo, duracion, meta: 20 })}</p>
         {tipo !== 'caliente' && !soloAmigos && <fieldset>
           <legend>{T.conQuien}</legend>
@@ -80,4 +80,11 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
       </form>
     </main>
   );
+}
+
+/** El modo que escogieron. Su dibujo llega volando desde el cuadro donde lo tocaron. */
+function ModoEscogido({ tipo }: { tipo: Tipo }) {
+  const { t, color } = modoDe(tipo), ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => llegaIcono(ref.current?.querySelector('svg')), []);
+  return <div ref={ref} className={`modo-escogido f-${color}`}><h1>{t}</h1><IconoModo tipo={tipo} /></div>;
 }

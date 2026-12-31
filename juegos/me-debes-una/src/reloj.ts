@@ -23,5 +23,5 @@ export function useDespierto() {
   }, []);
 }
 
-/** Que tiemble el celular, donde se puede. */
-export const tiembla = (como: number | number[]) => { try { navigator.vibrate?.(como); } catch { /* sin permiso */ } };
+/** Que tiemble el celular, donde se puede. El navegador no deja hasta que tocan la pantalla. */
+export const tiembla = (como: number | number[]) => { try { if (navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(como); } catch { /* sin permiso */ } };

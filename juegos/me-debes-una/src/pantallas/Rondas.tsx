@@ -6,8 +6,10 @@ import { useAvisos } from '../piezas/Avisos';
 import { IconoModo, Reverso } from '../piezas/Carta';
 import { Escala } from '../piezas/Escala';
 import { Cara } from '../piezas/Persona';
+import { POR_LA_IZQUIERDA, bum, coloresDe, estalla, sacude, useDespedida } from '../efectos';
 import { useCuenta } from '../reloj';
 import { completar, resultado } from '../rondas';
+import { deResultado } from '../sonidosDe';
 import type { Estado, Ronda } from '../tipos';
 import { R, T, mensajeError, modoDe } from '../textos';
 import { useTic, type Conexion } from '../useSala';
@@ -43,7 +45,17 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
     antes.current = r;
     if (a.num !== r.num || a.carta !== r.carta) setPista('');
     if (a.num !== r.num || a.fase !== r.fase) window.scrollTo(0, 0);
-    if (a.num === r.num) return;
+    if (a.num === r.num) {
+      if (r.fase !== 'resultado' || a.fase === r.fase) return;
+      // Se revela: lo que se ve va a la par de lo que se oye.
+      const como = deResultado(r, yo.id), q = (s: string) => document.querySelector(s);
+      if (r.juego === 'bomba') { bum(q('.pum')); sacude(q('.ronda'), 12, 520); }
+      setTimeout(() => {
+        if (como === 'bien' || como === 'escapa') estalla(q('.sumaste') ?? q('.ronda-titulo h1'), undefined, 26);
+        else if (como === 'mal' && r.juego !== 'bomba') sacude(q('.ronda-titulo'), 8);
+      }, 700);
+      return;
+    }
     if (a.juego !== r.juego) { setMarcador(false); avisar({ texto: R.ahoraJuegan(modoDe(r.juego).t) }); } else if (a.va === r.va && a.fase !== 'resultado') avisar({ texto: R.seCambio });
   }, [r, avisar]);
 
@@ -56,7 +68,7 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
     finally { setOcupado(false); }
   };
   const boton = (valor: string, contenido: ReactNode, clase: string, apagado = false) => (
-    <button key={valor} type="button" data-suena="voto" className={clase} aria-pressed={mia === valor} disabled={apagado} onClick={() => hacer('responder', valor)}>{contenido}</button>
+    <button key={valor} type="button" data-suena="voto" className={clase} aria-pressed={mia === valor} disabled={apagado} onClick={e => { estalla(e.currentTarget, coloresDe(e.currentTarget), 9); void hacer('responder', valor); }}>{contenido}</button>
   );
   const personas = (ids = gente) => <div className="personas">{ids.map(j => boton(j.id, <><Cara nombre={j.nombre} i={jugadores.indexOf(j)} /><span className="nombre">{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</span></>, 'persona'))}</div>;
 
@@ -135,18 +147,19 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
         <section className={`ronda f-${modo.color}`} aria-label={T.juego}>
           {r.fase === 'ver' ? <Secreta key={r.num} ronda={r} empieza={r.empieza === yo.id ? R.empiezasTu : R.empieza(nombre(r.empieza))} ocupado={ocupado} aVotar={() => hacer('votar')} /> : <>
             {conTarjeta && (
-              <div key={`${r.num} ${r.carta}`} className="tarjeta" data-chica={!!fin || undefined}>
+              <Tarjeta key={`${r.num} ${r.carta}`} chica={!!fin}>
                 <div className="tarjeta-marco">
                   <div className="tarjeta-arriba"><span>{r.juego === 'impostor' ? R.laPalabra : modo.t}</span>{!soloDibujo && <IconoModo tipo={r.juego} />}</div>
                   {soloDibujo ? <div className="tarjeta-dibujo"><IconoModo tipo={r.juego} /></div> : r.juego === 'sintonia' ? <>{r.pista && <p className="tarjeta-texto">{R.laPista(r.pista)}</p>}{escala}</> : <p className="tarjeta-texto">{r.juego === 'frase' ? <Frase frase={carta!.nombre} respuesta={ganadora.length === 1 ? ganadora[0].titulo : puesta && TARJETAS[puesta] ? TARJETAS[puesta].nombre : null} /> : carta?.nombre}</p>}
                 </div>
-              </div>
+                {r.juego === 'cuento' && fin && <b className="sello-chico" data-va={r.pista === 'si' || undefined} data-t={r.pista === 'si' ? R.selloVerdad : R.selloCuento} aria-hidden="true" />}
+              </Tarjeta>
             )}
             <div key={aqui} className="ronda-titulo entra" aria-live="polite">
               <h1>{toca!.titulo}</h1>
               {toca!.sub && <p className="suave">{toca!.sub}</p>}
             </div>
-            {r.fase === 'jugar' && actuan && r.voy && <Cuenta hasta={new Date(r.desde).getTime() + MINUTO * 1000} ahora={ahora} />}
+            {r.fase === 'jugar' && actuan && r.voy && <Cuenta key={r.desde} hasta={new Date(r.desde).getTime() + MINUTO * 1000} ahora={ahora} />}
             {fin ? <>
               {r.juego === 'bomba' && <div className="pum" aria-hidden="true"><span>{R.bum}</span></div>}
               <ul className="filas" data-muchas={fin.filas.length > 9 || undefined}>{fin.filas.map((f, i) => (
@@ -162,7 +175,7 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
             </> : <>
               {cuerpo}
               <div className="ronda-abajo">
-                {contesto && faltan.length > 0 && r.fase !== 'preparar' && r.fase !== 'jugar' && <p className="suave centrado">{R.faltan(faltan)}</p>}
+                {contesto && faltan.length > 0 && r.fase !== 'preparar' && r.fase !== 'jugar' && <p className="suave centrado espera-puntos">{R.faltan(faltan)}</p>}
                 {contesto && faltan.length > 0 && r.saltar && new Date(r.saltar).getTime() <= ahora() && <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer('seguir')}>{R.seguirSin(faltan)}</button>}
               </div>
             </>}
@@ -174,15 +187,27 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
   );
 }
 
-/** El minuto de quien está explicando, en el celular de los demás. */
+/** La carta de la ronda. Cuando sale la siguiente, esta se va por la izquierda. */
+function Tarjeta({ chica, children }: { chica: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useDespedida(ref, POR_LA_IZQUIERDA);
+  return <div ref={ref} className="tarjeta" data-chica={chica || undefined}>{children}</div>;
+}
+
+/** El minuto de quien está explicando, en el celular de los demás. El aro se va gastando con el tiempo. */
 function Cuenta({ hasta, ahora }: { hasta: number; ahora: () => number }) {
-  const n = useCuenta(hasta, ahora);
-  return <div className="cuenta grande" role="timer" aria-label={n ? R.segundos(n) : R.seAcabo} data-poco={n <= 10 || undefined}>{n}</div>;
+  const n = useCuenta(hasta, ahora), [lleva] = useState(() => MINUTO - (hasta - ahora()) / 1000);
+  return (
+    <div className="cuenta grande" role="timer" aria-label={n ? R.segundos(n) : R.seAcabo} data-poco={n <= 10 || undefined}>
+      <svg className="cuenta-aro" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" pathLength={1} style={{ animationDuration: `${MINUTO}s`, animationDelay: `${-lleva}s` }} /></svg>
+      <span key={n <= 10 ? n : 'va'} className={n <= 10 ? 'pulso' : undefined}>{n}</span>
+    </div>
+  );
 }
 
 function Frase({ frase, respuesta }: { frase: string; respuesta: string | null }) {
   const [antes, puesta, despues] = completar(frase, respuesta);
-  return <>{antes}{puesta ? <mark>{puesta}</mark> : <i className="hueco" role="img" aria-label="espacio en blanco" />}{despues}</>;
+  return <>{antes}{puesta ? <mark key={puesta}>{puesta}</mark> : <i className="hueco" role="img" aria-label="espacio en blanco" />}{despues}</>;
 }
 
 /** La carta secreta del Impostor: se voltea al tocarla. Se ve igual para todos, para que nadie se delate de reojo. */

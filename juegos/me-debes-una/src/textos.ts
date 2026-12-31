@@ -150,7 +150,7 @@ export const R = {
   yoSi: 'Yo sí', yoNunca: 'Yo nunca', jugarEsta: 'Jugar esta', escogeUna: 'Escoge una de tus cartas', esTuya: 'Es la tuya',
   faltan: (n: string[]) => (n.length > 3 ? `Faltan ${personas(n.length)}` : `${n.length === 1 ? 'Falta' : 'Faltan'} ${lista(n)}`),
   puedesCambiar: 'Puedes cambiar tu respuesta mientras tanto.', seguirSin: (n: string[]) => (n.length > 2 ? 'Seguir sin quienes faltan' : `Seguir sin ${lista(n)}`),
-  entrasLuego: 'Entras en la siguiente carta.', seCambio: 'Salió otra carta porque faltaba alguien.', ahoraJuegan: (m: string) => `Ahora juegan ${m}`,
+  selloVerdad: '¡Verdad!', selloCuento: '¡Cuento!', entrasLuego: 'Entras en la siguiente carta.', seCambio: 'Salió otra carta porque faltaba alguien.', ahoraJuegan: (m: string) => `Ahora juegan ${m}`,
   // Resultados.
   nadieHa: 'Nadie lo ha hecho', todosHan: 'Todos lo han hecho', hanN: (n: number, de: number) => `${n} de ${de} sí lo han hecho`,
   gana: (n: string) => `Ganó ${n}`, ganaste: 'Ganaste tú', empatan: (n: string[]) => `Empate: ${lista(n)}`, sinAcuerdo: 'No se pusieron de acuerdo', sinAcuerdoSub: 'Nadie suma esta vez.',
@@ -208,7 +208,7 @@ export const U = {
   va: (c: string) => `Va ${c}`, queColor: '¿Qué color sigue?', quienToma: '¿Quién toma 3 cartas?',
   ultima: '¡Última carta!', noCanto: (n: string) => `¡A ${n} se le olvidó!`, cachar: 'Que tome 2', saltar: (n: string) => `Saltar a ${n}`,
   ganasteMano: 'Ganaste la mano', ganoMano: (n: string) => `${n} ganó la mano`, teDebe: (n: string) => `${n} se quedó con más cartas y te debe una:`, debes: (n: string) => `Te quedaste con más cartas y le debes una a ${n}:`, leDebe: (a: string, b: string) => `${a} se quedó con más cartas y le debe una a ${b}:`,
-  siguiente: 'Siguiente mano', sinCartas: (mio: boolean) => (mio ? 'Te quedaste sin cartas' : 'Se quedó sin cartas'), mas: (n: number) => `+${n}`,
+  siguiente: 'Siguiente mano', gritos: { salta: '¡Salta!', voltea: '¡Voltea!', color: '¡Cambia!', canto: '¡Última!', cacho: '¡Te vi!' } as Record<string, string>, sinCartas: (mio: boolean) => (mio ? 'Te quedaste sin cartas' : 'Se quedó sin cartas'), mas: (n: number) => `+${n}`,
 };
 /** Lo último que pasó en la mesa. */
 export function cronicaUltima(x: Jugo, yo: string, nombre: (id: string) => string, entreDos: boolean): string {
@@ -229,7 +229,7 @@ export function cronicaUltima(x: Jugo, yo: string, nombre: (id: string) => strin
 }
 
 export const T = {
-  sonidos: 'Sonidos', oirSonidos: 'Los sonidos del juego', oirSonidosSub: 'Toca uno para oírlo.',
+  sonidos: 'Sonidos', sonidosSub: 'Y que vibre cuando te toca', oirSonidos: 'Los sonidos del juego', oirSonidosSub: 'Toca uno para oírlo.',
   nombre: 'Me Debes Una',
   lema: 'Cartas para pedir favores, planes y retos en la vida real.',
   crearSala: 'Crear una sala',

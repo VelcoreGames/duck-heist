@@ -1,6 +1,7 @@
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { CARTAS } from '../cartas';
 import { compartir, enlaceSala } from '../compartir';
+import { useAcomodo } from '../efectos';
 import { Icono } from '../piezas/Icono';
 import { Cara } from '../piezas/Persona';
 import { Renglon, Renglones } from '../piezas/Renglon';
@@ -18,6 +19,9 @@ export function Marcador({ estado, conexion }: { estado: Estado; conexion: Conex
   const cerradas = porTurnos ? estado.jugadas.filter(g => !abierta(g)) : [];
   const orden = lugares(jugadores), mejor = orden[0]?.puntos ?? 0, tope = sala.meta ?? Math.max(mejor, 1);
 
+  const lista = useRef<HTMLOListElement>(null);
+  useAcomodo(lista, orden.map(j => j.id).join());
+
   const invitar = async () => {
     const r = await compartir(T.invitacion(yo.nombre, sala.nombre), enlaceSala(sala.codigo));
     setMensaje(r === 'copiado' ? T.copiado : r === 'fallo' ? T.noCopio(sala.codigo) : '');
@@ -25,9 +29,9 @@ export function Marcador({ estado, conexion }: { estado: Estado; conexion: Conex
 
   return (
     <div className="columna entra">
-      <ol className="marcador">
+      <ol ref={lista} className="marcador">
         {orden.map(j => (
-          <li key={j.id} data-yo={j.id === yo.id || undefined} style={{ '--va': Math.min(1, Math.max(0, j.puntos / tope)) } as CSSProperties}>
+          <li key={j.id} data-k={j.id} data-yo={j.id === yo.id || undefined} style={{ '--va': Math.min(1, Math.max(0, j.puntos / tope)) } as CSSProperties}>
             {mejor > 0 && <span className="lugar">{T.lugar(j.lugar)}</span>}
             <Cara nombre={j.nombre} i={jugadores.findIndex(x => x.id === j.id)} />
             <span className="nombre"><b>{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</b>{!juntos && <small>{porTurnos ? T.cumplio(j.cumplidas) : T.cartasMano(j.cartas)}{j.escudo ? `, ${T.conEscudo.toLowerCase()}` : ''}</small>}</span>

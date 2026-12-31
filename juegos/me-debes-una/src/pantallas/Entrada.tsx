@@ -1,7 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { BorrarSala } from '../piezas/BorrarSala';
 import { Carta, IconoModo } from '../piezas/Carta';
 import { Cuenta } from '../piezas/Cuenta';
+import { quieto } from '../efectos';
+import { Fondo } from '../piezas/Fondo';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
 import { Instalar, TengoPase } from '../piezas/Instalar';
@@ -58,16 +60,13 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
     {error && <Falla>{error}</Falla>}
     <button type="submit" className={`boton ${conSalas || invitado ? 'amarillo' : 'blanco'}`} disabled={ocupado}>{ocupado ? T.entrando : T.entrar}</button>
   </>;
-  const botonCrear = <button type="button" className="boton amarillo con-icono" onClick={crear}><Icono de="mas" />{T.crearSala}</button>;
+  const botonCrear = <button type="button" className="boton amarillo con-icono" data-listo onClick={crear}><Icono de="mas" />{T.crearSala}</button>;
 
   return (
     <main className="pantalla entrada">
+      <Fondo />
       <div className="portada" data-chica={conSalas || undefined}>
-        <div className="abanico-portada" aria-hidden="true">
-          <div className="p1"><div><Carta num={81} mini /></div></div>
-          <div className="p3"><div><Carta num={139} mini /></div></div>
-          <div className="p2"><div><Carta num={1} mini /></div></div>
-        </div>
+        <Portada quieta={conSalas} />
         <h1>{T.nombre}</h1>
         {!conSalas && <p className="lema">{T.lema}</p>}
       </div>
@@ -77,7 +76,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
         <section className="mis-salas" aria-label={T.tusSalas}>
           <div className="entre"><h2 className="subtitulo">{T.tusSalas}</h2>{salas && <button type="button" className="chico" onClick={() => setBorrando(!borrando)}>{borrando ? T.listo : T.borrarSalas}</button>}</div>
           {!salas && <p className="suave" role="status">{T.abriendoSalas}</p>}
-          {salas?.map(s => <FilaSala key={s.id} s={s} abrir={() => entrarA(s.id, s.codigo)} borrar={borrando ? () => setBorrar(s) : undefined} />)}
+          {salas?.map((s, i) => <FilaSala key={s.id} i={i} s={s} abrir={() => entrarA(s.id, s.codigo)} borrar={borrando ? () => setBorrar(s) : undefined} />)}
         </section>
       )}
       {!conSalas && !invitado && botonCrear}
@@ -104,12 +103,31 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
   );
 }
 
+/** Las cartas de la portada. Cada tanto una se voltea y enseña otra, para que se vea de todo lo que hay. */
+const MUESTRA = [[81, 36, 107, 60], [1, 55, 95, 106], [139, 28, 29, 146]];
+function Portada({ quieta }: { quieta: boolean }) {
+  const [van, setVan] = useState(0);
+  useEffect(() => {
+    if (quieta || quieto()) return;
+    const t = setInterval(() => { if (!document.hidden) setVan(n => n + 1); }, 2600);
+    return () => clearInterval(t);
+  }, [quieta]);
+  // La del centro, la izquierda y la derecha se van turnando.
+  const vueltas = (lugar: number) => Math.floor((van + 2 - lugar) / 3);
+  return (
+    <div className="abanico-portada" aria-hidden="true">{([['p1', 0, 1], ['p3', 2, 2], ['p2', 1, 0]] as const).map(([clase, cual, lugar]) => {
+      const n = vueltas(lugar);
+      return <div key={clase} className={clase}><div><div key={n} className={n ? 'otra' : undefined}><Carta num={MUESTRA[cual][n % 4]} mini /></div></div></div>;
+    })}</div>
+  );
+}
+
 /** Una de mis salas: a qué juegan, con quién y si me toca algo. */
-function FilaSala({ s, abrir, borrar }: { s: ResumenSala; abrir: () => void; borrar?: () => void }) {
+function FilaSala({ s, i, abrir, borrar }: { s: ResumenSala; i: number; abrir: () => void; borrar?: () => void }) {
   const modo = modoDe(s.tipo), con = s.con.length ? T.modoCon(modo.t, s.con.join(', ')) : '';
   const toca = s.estado === 'jugando' ? s.porResponder : 0;
   return (
-    <div className="fila-sala-y-borrar">
+    <div className="fila-sala-y-borrar" style={{ '--i': Math.min(i, 9) } as CSSProperties}>
       <button type="button" className="fila-sala" onClick={abrir}>
         <span className={`modo-icono f-${modo.color}`}><IconoModo tipo={s.tipo} /></span>
         <span className="fila-sala-con">

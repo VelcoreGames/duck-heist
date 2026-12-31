@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { bajaHoja } from '../efectos';
 import { siNadaMas, suena } from '../sonidos';
 import type { Sonido } from '../sonidosDe';
 import { T } from '../textos';
@@ -11,6 +12,7 @@ export function Hoja({ titulo, alCerrar, children, completa = false, sinCerrar =
   const ref = useRef<HTMLDialogElement>(null);
   const cerrar = useRef(alCerrar);
   cerrar.current = alCerrar;
+  useLayoutEffect(() => { const d = ref.current!; return () => { if (!completa && d.open) bajaHoja(d); }; }, []);
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();

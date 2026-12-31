@@ -6,6 +6,7 @@ import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
 import { PreguntaAvisos } from '../piezas/AvisosCel';
 import { Carta } from '../piezas/Carta';
+import { chorro, coloresDe, inclinable, quieto } from '../efectos';
 import { suena } from '../sonidos';
 import type { Estado, Jugada } from '../tipos';
 import { T, cronica, loQueQueda, mensajeError } from '../textos';
@@ -17,7 +18,6 @@ import { Pendientes } from './Pendientes';
 import { Recibe } from './Recibe';
 
 type Pestana = 'mano' | 'pendientes' | 'marcador';
-export const quieto = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pausa = (ms: number) => new Promise<void>(r => setTimeout(r, quieto() ? 0 : ms));
 
 export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void }) {
@@ -73,6 +73,9 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
     if (!carta || verde || !rival || vuela) return;
     setVuela(carta.carta);
     suena('lanza');
+    // La carta se agacha un instante y sale disparada: el papel vuela cuando arranca.
+    const c = document.querySelector('.carta-grande');
+    chorro(c, { cuantos: 22, colores: coloresDe(c?.querySelector('.carta')), formas: ['papel', 'papel', 'naipe'], fuerza: [140, 420], hacia: 90, abre: 110, g: 420, espera: 0.14, ancho: true });
     try {
       await Promise.all([accion('lanzar', { p_sala: sala.id, p_mano: carta.id, p_para: rival.id, p_nota: nota }), pausa(480)]);
       setNota('');
@@ -99,8 +102,9 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
       {pestana === 'mano' && !guia && (
         <section className="mi-mano" aria-label={T.miMano}>
           <div className="centro-carta">
+            {(vuela ?? carta) && <i className={`rayos f-${CARTAS[vuela ?? carta!.carta].familia}`} aria-hidden="true" />}
             {vuela ? <div className="carta-grande vuela"><Carta num={vuela} /></div>
-              : carta ? <div className="carta-grande baila"><div key={carta.id} className="cambia"><Carta num={carta.carta} /></div></div>
+              : carta ? <div className="carta-grande baila" {...inclinable}><div key={carta.id} className="cambia"><Carta num={carta.carta} /></div></div>
               : <div className="vacio"><h2>{T.sinCartas}</h2><p>{yo.proximaCarta ? T.proxima(tiempoRestante(yo.proximaCarta, ahora())) : T.robasAlCumplir}</p></div>}
           </div>
           {carta && <>
