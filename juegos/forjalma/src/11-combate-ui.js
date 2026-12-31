@@ -25,6 +25,7 @@ function battleBg(id, W, H) {
     px(c, 0, hz, W, 1, dk); let y = hz + 1, i = 0; while (y < H) { const h = 2 + i; px(c, 0, y, W, h, gr[i % 2 ? 1 : 0]); y += h; i++; if (i > 5) px(c, 0, y, W, 1, gr[2]); }
     for (let k = 0; k < 40; k++) { const X = R() * W | 0, Y = hz + 6 + R() * (H - hz - 6) | 0; px(c, X, Y, 3, 1, gr[2]); px(c, X + 1, Y - 1, 1, 1, gr[2]); }
     this_plat(c, W * .74, H * .5, W * .21, gr, dk); this_plat(c, W * .26, H * .985, W * .25, gr, dk);
+    c.globalCompositeOperation = 'multiply'; for (let y = 0; y < H; y += 4) px(c, 0, y, W, 4, mix(mix(NOCHE[id][1], '#181838', .3), mix(NOCHE[id][0], '#ffffff', .2), clamp(y / H * 2.2 - .5, 0, 1)));
   });
 }
 function this_plat(c, x, y, r, gr, dk) { for (let j = -Math.round(r * .26); j <= r * .26; j++) { const w = Math.round(r * Math.sqrt(1 - (j / (r * .27)) ** 2)); px(c, Math.round(x - w), Math.round(y + j), w * 2, 1, j > r * .19 ? dk : j < -r * .23 ? mix(gr[2], '#ffffff', .55) : mix(gr[2], '#ffffff', (j & 3) < 2 ? .26 : .16)); } }
@@ -94,7 +95,7 @@ class BattleScene {
       music('victoria');
       if (tr) { this.foeT.off = false; await this.tw(300, t => this.foeT.x = t); await this.say(tr.b, 900); const g = tr.gold; G.gold += g; sfx('coin'); await this.say(`¡Ganaste ${g} de oro!`); }
       else if (b.beaten.length) for (const w of b.beaten) { const d = dropsFor(w); G.gold += d.gold; for (const id in d.items) addItem(id, d.items[id]); const l = Object.keys(d.items).map(id => `${ITEMS[id].n}${d.items[id] > 1 ? ' ×' + d.items[id] : ''}`); await this.say(l.length ? `Entre las esquirlas hallaste ${l.join(' y ')}, y ${d.gold} de oro.` : `Recogiste ${d.gold} de oro.`); }
-      for (const w of b.captured) { seeDex(w, 2); G.count.caught++; await this.say(`¡${wName(w)} ahora te reconoce como Portador!`); if (await choose('¿Quieres darle un nombre propio?', ['No', 'Sí']) === 1) { const n = await run(new NameScene('¿Cómo se llamará?', wName(w), 14)); if (n) w.nick = n === FAM[w.f].st[w.st] ? null : n; } const to = giveWeapon(w); if (to === 'box') await this.say('Tu cinturón está lleno. Fue enviada al Baúl de la Herrería.'); }
+      for (const w of b.captured) { seeDex(w, 2); G.count.caught++; await this.say(`¡${wName(w)} ahora te reconoce como Portador!`); await ofreceNombre(w); const to = giveWeapon(w); if (to === 'box') await this.say('Tu cinturón está lleno. Fue enviada al Baúl de la Herrería.'); }
     }
     if (res === 'lose') { await this.say('¡Todas tus armas están desgastadas!', 700); }
     await fadeOut(260); this.done(res);

@@ -71,7 +71,7 @@ room('casa_a', 'Casa del cronista', 8, 8, ['aldea', 24, 22]).E('shelf', 0, 2).E(
   m.scatter('f', 2, 3, 38, 31, .07).scatter('B', 3, 3, 36, 30, .02).scatter('T', 3, 3, 36, 30, .02); addMap(m);
 })();
 const shrine = (id, name, w, h, back, o = {}) => { const m = new MapB(id, name, w, h, 'santuario', 'i', { music: 'ruinas', indoor: 1, bg: 'santuario', ...o }); m.O('#', 0, 0, w, 2).O('#', 0, 0, 1, h).O('#', w - 1, 0, 1, h); const x = w >> 1; m.G('k', x, 3, 1, h - 3).O('#', 0, h - 1, x, 1).O('#', x + 1, h - 1, w - x - 1, 1).E('warp', x, h - 1, { to: back[0], tx: back[1], ty: back[2], dir: 'down', mat: 1 }); return addMap(m); };
-shrine('sant_pradera', 'Santuario de la Pradera', 11, 12, ['pradera', 22, 9]).O('K', 2, 4).O('K', 8, 4).O('K', 2, 7).O('K', 8, 7).E('chest', 5, 3, { c: 'r', weapon: ['espada', 'luz', 14, { nick: 'Tizona', relic: 1 }] }).E('chest', 2, 9, { loot: { drusa: 1 } }).E('sign', 7, 9, { text: 'Cuando el acero recuerda la luz, el valle despierta.' });
+shrine('sant_pradera', 'Santuario de la Pradera', 11, 12, ['pradera', 22, 9]).O('K', 2, 4).O('K', 8, 4).O('K', 2, 7).O('K', 8, 7).E('chest', 5, 3, { c: 'r', weapon: ['espada', 'luz', 14, { nick: 'Tizona', relic: 1 }] }).E('chest', 2, 9, { loot: { drusa: 1 } }).E('sign', 7, 9, { text: 'Cuando el acero recuerda la luz, Zaah despierta.' });
 
 /* ---------- BOSQUE ESMERALDA ---------- */
 (() => {

@@ -7,6 +7,10 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
 - 12 familias de armas × 10 elementos, con 3 etapas de evolución y 5 ramas que dan doble elemento.
 - Cuatro formas de conseguir armas: domarlas con Sellos de Ánima, forjarlas, encontrarlas en santuarios y cofres, y comprar los materiales en la tienda.
 - Rocas, maleza, agua, lava y monolitos que se abren según las armas que lleves.
+- **Historia:** Aldebaran recorre Zaah para vencer a los tres Maestros. Kael, su rival, lo reta en cada zona con un equipo que crece y cambia con lo que pasa entre ellos.
+- **Encargos:** ocho personas con un «!» sobre la cabeza piden ayuda y pagan con premios. Se siguen en Menú → Misiones.
+- **Nombres:** cualquier arma puede tener nombre propio, desde el Arsenal, el Baúl o su ficha, y al domarla o forjarla.
+- Zaah vive en penumbra: cada zona tiene su sombra (`NOCHE`, en `src/14-mundo.js`) y la abren faroles, ventanas, yunques y lava.
 - Todo el arte, la música y los efectos se generan con código. No hay imágenes ni audios de otros.
 
 ## Controles
@@ -61,6 +65,7 @@ Desde esta carpeta. Las que abren el juego usan Playwright.
 | Comando | Qué comprueba |
 |---|---|
 | `NODE_PATH=$(npm root -g) npm test` | Reglas de combate, mundo alcanzable, forja, tienda, guardado y controles en PC y celular |
+| `NODE_PATH=$(npm root -g) node pruebas/misiones.js` | Los ocho encargos, las apariciones de Kael, los nombres de armas y las partidas viejas. También corre con `npm test` |
 | `NODE_PATH=$(npm root -g) node pruebas/campana.js espada fuego` | Juega la partida entera sola, del inicio a los créditos, y dice cuántas veces perdió |
 | `NODE_PATH=$(npm root -g) node pruebas/aparato.js` | Sin internet, versión nueva, copias, archivo, cuenta, control, Atrás y duelo del día. La nube es de mentira: no toca la verdadera. También corre con `npm test`; acepta una parte: `copias`, `internet`, `control` o `cuenta` |
 | `node pruebas/dificultad.js` | Probabilidad de ganar a cada jefe según tu nivel |
