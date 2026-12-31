@@ -22,9 +22,10 @@ import { ALCANCE_ENGANCHE, dichoTechos, ENGANCHE, esFurgon, JALA, TARJETA_MASA }
 import { donde, esTren } from '../tren/tren';
 import { seAvisa as delVagon } from '../tren/sucesos';
 import { alTecho, ALCANCE_ESCALERA, avisaPuente, ESCALERA } from '../tren/techo';
+import { ALCANCE_MUEBLE, MIGAJAS, quedaRebanada, REBANADAS } from '../rosca/rosca';
 import { cuenta, frase, nombre } from '../menus/nombres';
 
-export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan' | 'enganche';
+export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan' | 'enganche' | 'rebanada';
 /** Lo que está a la mano. `accion` solo viene cuando apretar "usar" de verdad hace algo. */
 export interface Cerca {
   clase: Clase; id: string; x: number; y: number; nombre: string; texto: string; nota?: string;
@@ -47,6 +48,8 @@ export interface Foto {
   reloj: { texto: string; corre: boolean; /** Quedan diez segundos o menos. */ prisa?: boolean; /** En el tren el tiempo es un trenecito que se acerca a la estación. */ tren?: boolean } | null;
   /** Con el Pan Dorado o la Masa Madre en la espalda: cuántos trozos (o burbujas) le quedan y qué falta para salir. */
   fuga: { trozos: number; faltan: string; masa?: boolean } | null;
+  /** Con Rosca de Reyes: cuántas rebanadas van. */
+  rosca: { van: number } | null;
   modo: { ronda: number } | { puntos: number; medalla: DailyMedal } | null;
   /** En el tren: lo que está por pasar (o pasando) en el vagón. */
   suceso: ReturnType<typeof seAvisa>;
@@ -117,6 +120,7 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
   if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, ...(esTren(e.map.floorIndex) ? { nombre: 'Siguiente tramo', texto: `Es el ${donde(e.map.floorIndex + 1).n}: ${donde(e.map.floorIndex + 1).nombre.toLowerCase()}. Ya no podrás regresar.`, accion: 'Pasar' } : { nombre: 'Escaleras', texto: `Bajan al piso ${e.map.floorIndex + 2}. Ya no podrás regresar.`, accion: 'Bajar' }) }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
   if (!e.transition.active && alTecho(e, r)) pon({ clase: 'escalera', id: 'techo', x: ESCALERA.x, y: ESCALERA.y + 4, nombre: 'Al techo', texto: 'Lleva al vagón que sigue, por arriba: la mitad de los guardias y un tercio de las migajas.', nota: 'Por dentro hay un guardia más y un cofre.', accion: 'Subir' }, lejos(e, ESCALERA.x, ESCALERA.y), ALCANCE_ESCALERA);
   if (e.fuga && !e.transition.active && esFurgon(r)) pon({ clase: 'enganche', id: 'enganche', x: ENGANCHE.x, y: ENGANCHE.y, nombre: 'El enganche', texto: e.fuga.jala ? 'No lo sueltes. Lo que avanzaste se queda.' : e.juntos ? 'Mantén el botón tres segundos. Si jalan dos, tarda la mitad.' : 'Mantén el botón tres segundos y el vagón se suelta.', accion: 'Jalar', sostener: true }, lejos(e, ENGANCHE.x, ENGANCHE.y), ALCANCE_ENGANCHE);
+  if (c.rebanada?.en === 'mueble' && r.cleared) pon({ clase: 'rebanada', id: 'rebanada', x: c.rebanada.x, y: c.rebanada.y - 4, nombre: 'Rebanada de rosca', texto: `Un corazón. Si estás completo, ${MIGAJAS} migajas.`, accion: 'Sacar' }, lejos(e, c.rebanada.x, c.rebanada.y), ALCANCE_MUEBLE);
   if (r.cleared && !e.transition.active) for (const { x, y, sala } of puertas(e, r)) {
     if (!specialRoomLocked(sala)) continue;
     const libre = gratis(e), n = specialRoomKeyCost(sala), falta = libre ? 0 : Math.max(0, n - p.bankKeys);
@@ -150,7 +154,10 @@ const DICHOS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^PRESO · (\w+)$/, m => `Aquí tienen a ${compa(m[1]).nombre}. Acaba con los guardias.`], [/^JAULA CON GUARDIAS$/, () => 'Primero acaba con los guardias.'],
   [/^LIBRE · (\w+)$/, m => `Liberaste a ${compa(m[1]).nombre}. ${REGALO[compa(m[1]).id].dice}`],
   [/^AL TUPPER · (.+)$/, m => `Al tupper: ${nombre(m[1]).toLowerCase()}.`], [/^SE COMIÓ · (.+)$/, m => `Sacó del tupper: ${nombre(m[1]).toLowerCase()}.`], [/^ABIERTA CON LA GANZÚA$/, () => 'La abriste con la ganzúa, sin gastar llaves.'],
+  [/^HOY HAY ROSCA$/, () => 'Hoy hay rosca: ocho rebanadas escondidas.'], [/^HUELE A ROSCA$/, () => HUELE],
+  [/^REBANADA (\d)( · LLENO)?$/, m => `Rebanada ${m[1]} de ${REBANADAS}.${m[2] ? ` Ya estabas completo: ${MIGAJAS} migajas.` : ''}`],
 ];
+const HUELE = 'Huele a rosca';
 /** El motor avisa en mayúsculas y con palabras viejas; aquí se vuelve una frase. */
 export function aviso(t: string): string {
   for (const [r, f] of DICHOS) { const m = t.match(r); if (m) return f(m); }
@@ -207,7 +214,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   if (t && calma && deQue === 'tomado' && !cerca?.accion) cerca = { clase: 'objeto', id: t.itemId, x: rastro.ficha === t ? rastro.fx : p.x + 7, y: rastro.ficha === t ? rastro.fy : p.y + 8, ...ficha(t.itemId), accion: null, nuevo: t.first };
   // Lo que ves por primera vez se presenta en su sitio.
   else if (visto && calma && !cerca) cerca = { ...visto, accion: null, recicla: undefined, nuevo: true };
-  const especial = etiqueta && !delJefe && !sinFin && !jefes.length ? r.modifier && !r.cleared && !nombreSala(r) ? MODIFICADORES[r.modifier] : nombreSala(r) : undefined;
+  const especial = etiqueta && !delJefe && !sinFin && !jefes.length ? etiqueta === 'HUELE A ROSCA' ? HUELE : r.modifier && !r.cleared && !nombreSala(r) ? MODIFICADORES[r.modifier] : nombreSala(r) : undefined;
   const etiquetas: Etiqueta[] = (c.shopItems ?? []).flatMap(s => s.sold || cerca?.clase === 'tienda' && cerca.x === s.x && cerca.y === s.y ? [] : [{ x: s.x, y: s.y + 17, texto: String(shopPrice(e, s)), migajas: true, caro: p.crumbs < shopPrice(e, s) }]);
   if (calma && !sinFin && cerca?.clase !== 'puerta') for (const q of puertas(e, r)) { const n = nombreSala(q.sala); if (n && !specialRoomLocked(q.sala) && lejos(e, q.x, q.y) < 80) etiquetas.push({ x: q.x - DIR_VECTORS[q.d].x * 44, y: q.y - DIR_VECTORS[q.d].y * 34, texto: n }); }
   const mapa = todo && !sinFin && !(e.touchMode && cerca), pista = e.tutorialHint?.kind ?? (rastro.porMapa ? 'map' : null); rastro.mapa = mapa;
@@ -220,16 +227,17 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     jefes: jefes.slice(0, 2).map(b => ({ id: b.id, nombre: nombre(def(b)?.name ?? 'Jefe', true), fases: BOSSES[b.bossType] ? 3 : SUBBOSSES[b.bossType] ? 2 : 1, piezas: (b.bossParts ?? []).filter(q => b.bossPhase >= (q.exposedPhase ?? 0)).map(q => !q.destroyed) })),
     reloj: jefes.length ? null : reloj(e, r, c),
     fuga: e.fuga && r.piso !== undefined ? { trozos: e.fuga.trozos, ...(esTren(r.piso) ? { faltan: dichoTechos(r.gx), masa: true } : { faltan: dichoPisos(r.piso) }) } : null,
+    rosca: e.run.rosca && todo && !e.fuga ? { van: e.run.rosca.van } : null,
     modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score) } : null,
     suceso: seAvisa(c), letrero: especial && !seAvisa(c) && !(e.touchMode && cerca) ? especial : null,
     aviso: e.restartHold > 0 ? null : t && deQue === 'cambio' ? `${nombre(t.name)}.` : t && !calma && deQue === 'tomado' ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,
     pista: pista === 'map' && !mapa ? null : pista, ayuda: e.tutorialRun && e.map.floorIndex === 0 && !e.touchMode && e.run.time < 60 * 45, reinicia: e.restartHold > 0,
     cerca, etiquetas, vendedor: c.shopItems && (c.merchantUntil ?? 0) > e.frame && c.merchantLine && !(e.touchMode && cerca) ? c.merchantLine : null,
-    objetos: tab ? [...p.items] : null, plano: mapa ? [...visibleRoomKeys(e)].map(k => { const q = e.map.rooms.get(k)!; return `${k}${q.visited ? 1 : 0}${q.cleared ? 1 : 0}${specialRoomLocked(q) ? 1 : 0}${e.contents.get(k)?.stairs?.unlocked ? 1 : 0}`; }).join() + e.currentKey : '',
+    objetos: tab ? [...p.items] : null, plano: mapa ? [...visibleRoomKeys(e)].map(k => { const q = e.map.rooms.get(k)!; return `${k}${q.visited ? 1 : 0}${q.cleared ? 1 : 0}${specialRoomLocked(q) ? 1 : 0}${e.contents.get(k)?.stairs?.unlocked ? 1 : 0}${quedaRebanada(e, k) ? 'r' : ''}`; }).join() + e.currentKey : '',
   };
 }
 /** Con esto cambia, la pantalla se vuelve a escribir en ese mismo cuadro y no espera su turno. */
-export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.tupper?.length ?? 0}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}|${sirenas(e.alert)}|${e.fuga?.trozos}|${e.letreroAlerta ? 1 : 0}|${JSON.stringify(seAvisa(e.contents.get(e.currentKey)))}`; };
+export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.tupper?.length ?? 0}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}|${sirenas(e.alert)}|${e.fuga?.trozos}|${e.letreroAlerta ? 1 : 0}|${e.run.rosca?.van}|${JSON.stringify(seAvisa(e.contents.get(e.currentKey)))}`; };
 export const jugando = (e: GameEngine) => e.state === GameState.PLAYING && !e.swap && !e.activeSwap;
 /** Cuánto lleva el arma: recarga (de 0 a 1), calor o carga. */
 export function llenado(e: GameEngine): number {

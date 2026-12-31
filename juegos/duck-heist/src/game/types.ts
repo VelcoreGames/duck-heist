@@ -218,6 +218,8 @@ export type Lumbre = NonNullable<RoomContent['lumbre']>[number];
 
 export interface RoomContent {
   suceso?: Suceso;
+  /** Del 2 al 10 de enero: la rebanada de rosca escondida en esta sala (src/rosca). Se quita cuando alguien se la come. */
+  rebanada?: import('../rosca/rosca').Rebanada;
   /** Lo que arde en el piso y sí te lastima: crepés y brasas del tren. Mientras `avisa`, viene cayendo. */
   lumbre?: { x:number; y:number; r:number; avisa:number; total:number; dura:number; de:'crepa'|'brasa'; desde?:{x:number;y:number} }[];
   /** El puente bajo, en los techos del tren: lo que falta para el siguiente, lo que le queda a su sombra y a la viga, y dónde va. */
@@ -318,6 +320,8 @@ export interface RunStats {
   ropa?:string;
   /** Fue en el tren del pan. Sin esto, en el banco. */
   lugar?:'tren';
+  /** Este atraco trae Rosca de Reyes: src/rosca. Sin esto no hay nada de ella. */
+  rosca?:import('../rosca/rosca').Rosca;
 }
 
 export type DifficultyMode = 'easy' | 'normal' | 'hard' | 'mad';

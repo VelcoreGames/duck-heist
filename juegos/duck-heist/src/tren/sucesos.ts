@@ -82,7 +82,7 @@ function apartadas(r: MapRoom, c: RoomContent) {
   const no = new Set<number>([(H - 1) / 2 * W + (W - 1) / 2]), caja = (x: number, y: number, w: number, h: number) => { for (let b = Math.floor(y / T); b * T < y + h; b++) for (let a = Math.floor(x / T); a * T < x + w; a++) no.add(b * W + a); };
   for (const d of r.doors) { const q = dentro(DOOR_TILE[d]); for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) no.add((q.y + y) * W + q.x + x); }
   if (tieneEscalera(r)) for (let x = -1; x < 2; x++) no.add(W + (W - 1) / 2 + x);
-  for (const q of specialSolidRects(r.type, c)) caja(q.x, q.y, q.w, q.h); for (const q of c.items) caja(q.x, q.y, 16, 16); return no;
+  for (const q of specialSolidRects(r.type, c)) caja(q.x, q.y, q.w, q.h); for (const q of c.items) caja(q.x, q.y, 16, 16); if (c.rebanada && c.rebanada.en !== 'mueble') caja(c.rebanada.x - 8, c.rebanada.y - 8, 16, 16); return no;
 }
 /** Hasta dónde va a resbalar cada mueble suelto, del primero al último, sin tapar ni encerrar nada. */
 function planea(r: MapRoom, c: RoomContent): NonNullable<Suceso['sueltos']> {
@@ -110,7 +110,7 @@ function resbala(e: GameEngine, r: MapRoom, c: RoomContent, s: Suceso, m: Manos,
     q.px = va; if (va < T) continue;
     // Ya llegó a la siguiente baldosa: se lleva su dibujo y los golpes que traía.
     const de = `${q.x},${q.y}`, a = `${q.x + 1},${q.y}`, vida = c.obstacleHp?.[de]; l[q.y][q.x] = 0; l[q.y][q.x + 1] = mueble; mueveVariante(l, q.x, q.y, q.x + 1);
-    if (vida !== undefined) { delete c.obstacleHp![de]; c.obstacleHp![a] = vida; } q.x++; q.va++; q.px = Math.max(0, va - T);
+    if (vida !== undefined) { delete c.obstacleHp![de]; c.obstacleHp![a] = vida; } const h = c.rebanada; if (h?.en === 'mueble' && Math.floor(h.x / T) === q.x && Math.floor(h.y / T) === q.y) h.x += T; q.x++; q.va++; q.px = Math.max(0, va - T);
   }
 }
 /** Al parar: si alguien detuvo un mueble donde estorba el paso, ese mueble se rompe. Nadie se queda encerrado. */

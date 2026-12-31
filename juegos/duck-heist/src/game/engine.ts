@@ -51,6 +51,8 @@ import { ALCANCE_ESCALERA, alTecho, BOTIN_ARRIBA, enElAire, ESCALERA, pasoTecho,
 import { alaCalle, ALCANCE_PAN, DUREZA, lejosDeEntrar, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada, TROZOS } from '../atraco/fuga';
 import { apuntaSalida, apuntaTecho, apuntaTramo } from '../tren/marcas';
 import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida';
+import { hayRosca } from '../rosca/fecha';
+import { escondeRebanada, nuevaRosca, pasoRosca } from '../rosca/rosca';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { bankKeyDropChance, bankKeyPityAfterAttempt, specialRoomKeyCost, specialRoomLocked, tryUnlockSpecialRoom } from './keyAccess';
@@ -584,6 +586,7 @@ function getContent(engine: GameEngine, k = engine.currentKey): RoomContent {
     if(suerte)setGameRandomSeed(`${engine.run.seed}:sala:${engine.fuga?'fuga':engine.map.floorIndex}:${k}:${engine.juntos!.lugar}`);
     c = buildRoomContent(engine, room);
     if(suerte)restoreGameRandom(suerte);
+    escondeRebanada(engine,k,room,c);
     engine.contents.set(k, c);
     room.generated = true;
     if (!cuidan(c)) room.cleared = true;
@@ -963,6 +966,7 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine), nive
   const requestedSeed=normalizeRunSeed(engine.seedInput);
   engine.run=newRunStats(requestedSeed||undefined,compa(quien).arma);
   if(engine.lugar==='tren')engine.run.lugar='tren';
+  if(hayRosca())engine.run.rosca=nuevaRosca();
   setGameRandomSeed(engine.run.seed+':run');
   try { if(requestedSeed&&!engine.juntos)localStorage.setItem('duckheist_last_seed',engine.run.seed); } catch { /* opcional */ }
 
@@ -998,6 +1002,7 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine), nive
   engine.transition = { active: false, timer: 0, total: 22, dir: null, targetKey: null };
   enterRoom(engine, engine.map.startKey, null);
   engine.floorIntroTimer = 110;
+  if(engine.run.rosca){engine.toast='HOY HAY ROSCA';engine.toastTimer=110+260;}
   engine.state = GameState.FLOOR_INTRO;
   engine.onStateChange?.(engine.state);
   saveProgress(engine);
@@ -2293,6 +2298,7 @@ export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {
     engine.roomLabel=MODIFIER_LABELS[room.modifier];engine.roomLabelTimer=110;
     if(room.modifier==='alarm')subeAlerta(engine,'alarma');
   }
+  if(content.rebanada){if(room.modifier&&firstVisit){engine.toast='HUELE A ROSCA';engine.toastTimer=150;}else{engine.roomLabel='HUELE A ROSCA';engine.roomLabelTimer=110;}}
   if(!engine.juntos?.espejo)alEntrar(engine,room,content,firstVisit,(t,x,y)=>llegaGuardia(engine,room,content,t,x,y));
   applyMapItemEffects(engine,false);
   registerRoomDiscoveries(engine,content);
@@ -3158,6 +3164,14 @@ export function updateEngine(engine: GameEngine) {
     if(engine.juntos) engine.juntos.pide('puerta','E',arriba,true);
     else {ponTecho(engine.map,arriba,engine.run.seed);engine.transition={active:true,timer:0,total:22,dir:'E',targetKey:arriba};playDoorUnlock();}
   }
+
+  // --- La Rosca de Reyes ---
+  pasoRosca(engine,room,content,{
+    usa:()=>{if(!bound(engine,'interact'))return false;clearBound(engine,'interact');player.interactFlash=12;return true;},
+    cura:n=>healPlayer(engine,n),
+    suena:que=>{if(que==='come')playHeal();else playPickup();},
+    chispas:(x,y,color,n)=>spawn(engine,x,y,'spark',n,color),
+  });
 
   // Reposition only an enemy actually embedded in geometry, never through it.
   if (!room.cleared) {

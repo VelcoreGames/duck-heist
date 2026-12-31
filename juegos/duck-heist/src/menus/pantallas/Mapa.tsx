@@ -15,6 +15,8 @@ import { Signo } from '../iconos';
 import { Boton, Llave, Pantalla } from '../piezas';
 import { nivelMuebles, esTren } from '../../tren/tren';
 import { esFurgon } from '../../tren/salida';
+import { Trozo } from '../../rosca/Piezas';
+import { quedaRebanada } from '../../rosca/rosca';
 import { dondeVas } from './Llevo';
 
 const SALA: Record<RoomType, string> = {
@@ -29,7 +31,7 @@ function estado(e: GameEngine, id: string, r: MapRoom, pasos: number) {
   const cuesta = specialRoomKeyCost(r);
   const que = cuesta > 0 && !r.keyUnlocked ? `Está cerrada. Necesitas ${cuenta(cuesta, 'llave', 'llaves')}.` : !r.visited ? 'Sin visitar.' : roomStatus(e, id).replace(' · ', '. ') + '.';
   const donde = id === e.currentKey ? 'Estás aquí.' : pasos > 0 ? `Está a ${esTren(e.map.floorIndex) ? cuenta(pasos, 'vagón', 'vagones') : cuenta(pasos, 'sala', 'salas')} de aquí.` : 'Todavía no conoces el camino.';
-  return `${que} ${donde}`;
+  return `${que}${quedaRebanada(e, id) ? ' Huele a rosca.' : ''} ${donde}`;
 }
 
 /** Plano del piso. Solo orienta: no transporta ni descubre salas. */
@@ -69,6 +71,7 @@ export default function Mapa() {
         onClick={() => a.verSala(id)} onPointerEnter={ev => { if (ev.pointerType === 'mouse') a.verSala(id); }} onFocus={() => { if (mando.teclas) a.verSala(id); }}>
         <span>{id === e.currentKey ? <Pollito aspecto={aspectoDe(e)} ancho={Math.min(ch * .72, amplio ? 78 : 56)} vida /> : specialRoomLocked(r) && !corto(e, id, r) ? <Llave ancho={26} /> : corto(e, id, r)}</span>
         {id !== e.currentKey && specialRoomLocked(r) && !!corto(e, id, r) && <em><Llave ancho={amplio ? 24 : 18} /></em>}
+        {quedaRebanada(e, id) && <em><Trozo ancho={amplio ? 26 : 19} /></em>}
       </button>)}
     </div></div>
     {amplio && <p className="mn-mapa-ayuda">{tren ? 'Elige un vagón para ver qué hay. La máquina va a la derecha.' : 'Elige una sala para ver qué hay. La línea amarilla es el camino.'}</p>}

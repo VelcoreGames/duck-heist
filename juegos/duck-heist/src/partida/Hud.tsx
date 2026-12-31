@@ -14,6 +14,8 @@ import { donde } from '../tren/tren';
 import { FOODS } from '../game/itemRules';
 import { specialRoomLocked } from '../game/keyAccess';
 import { drawHeart } from '../game/sprites';
+import { Rosquita, Trozo } from '../rosca/Piezas';
+import { quedaRebanada, REBANADAS } from '../rosca/rosca';
 import { pintaTrozos } from '../atraco/pintaFuga';
 import { pintaBurbujas, pintaEstacionChica, pintaTrenecito } from '../tren/pinta/salida';
 import { pintaSuceso } from '../tren/pinta/viaje';
@@ -60,7 +62,7 @@ function Mapita({ e, w, h }: { e: GameEngine; w: number; h: number }) {
   return <div className="pt-mini" style={{ width: cols * cw + 16, height: filas * ch + 16 }}>
     {rs.flatMap(({ k, r }) => r.doors.map(d => { const v = DIR_VECTORS[d]; return ks.includes(`${r.gx + v.x},${r.gy + v.y}`) ? <s key={k + d} style={{ left: 8 + (r.gx - x0 + .5 + Math.min(0, v.x) * .5) * cw - 2, top: 8 + (r.gy - y0 + .5 + Math.min(0, v.y) * .5) * ch - 2, width: Math.abs(v.x) * cw / 2 + 4, height: Math.abs(v.y) * ch / 2 + 4 }} /> : null; }))}
     {rs.map(({ k, r }) => <i key={k} data-aqui={k === e.currentKey || undefined} data-ya={r.visited || undefined} data-jefe={r.type === RoomType.BOSS || undefined} style={{ left: 8 + (r.gx - x0) * cw + g, top: 8 + (r.gy - y0) * ch + g, width: cw - g * 2, height: ch - g * 2 }}>
-      {k === e.currentKey ? <Pollito aspecto={aspectoDe(e)} ancho={ch} /> : e.contents.get(k)?.stairs?.unlocked ? <Escalera ancho={ch * .5} /> : r.type === RoomType.BOSS ? <Ojo ancho={ch * .72} /> : r.preso && !e.contents.get(k)?.jaula?.abierta ? <Rejas ancho={ch * .6} /> : specialRoomLocked(r) ? <Llave ancho={ch * .6} /> : r.type === RoomType.SHOP ? <Migaja ancho={ch * .8} /> : null}</i>)}
+      {k === e.currentKey ? <Pollito aspecto={aspectoDe(e)} ancho={ch} /> : e.contents.get(k)?.stairs?.unlocked ? <Escalera ancho={ch * .5} /> : r.type === RoomType.BOSS ? <Ojo ancho={ch * .72} /> : r.preso && !e.contents.get(k)?.jaula?.abierta ? <Rejas ancho={ch * .6} /> : specialRoomLocked(r) ? <Llave ancho={ch * .6} /> : r.type === RoomType.SHOP ? <Migaja ancho={ch * .8} /> : quedaRebanada(e, k) ? <Trozo ancho={ch * .62} /> : null}</i>)}
   </div>;
 }
 
@@ -181,10 +183,11 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
       {/* En la fuga el mapa es una tira de cinco salas: solo se mira, no se toca. */}
       {f.mapa && (movil && !f.fuga ? <button type="button" className="pt-mapa" data-pieza="mapa" data-tapa aria-label="Ver el mapa" onPointerDown={ev => { ev.stopPropagation(); toca('map'); }}><Mapita e={e} w={amplio ? 230 : 170} h={amplio ? 170 : 118} /></button>
         : <div className="pt-mapa" data-pieza="mapa"><Mapita e={e} w={amplio ? 230 : f.fuga ? 126 : 170} h={amplio ? 170 : 118} /></div>)}
-      {(f.migajas !== null || f.monedas !== null || f.llaves) ? <div className="pt-cuentas" data-pieza="cuentas">
+      {(f.migajas !== null || f.monedas !== null || f.llaves || f.rosca) ? <div className="pt-cuentas" data-pieza="cuentas">
         {f.migajas !== null && <span aria-label={cuenta(f.migajas, 'migaja', 'migajas')}><Migaja ancho={amplio ? 30 : 23} />{numero(f.migajas)}</span>}
         {!!f.llaves && <span aria-label={cuenta(f.llaves, 'llave', 'llaves')}><Llave ancho={amplio ? 26 : 20} />{f.llaves}</span>}
-        {f.monedas !== null && <span aria-label={cuenta(f.monedas, 'moneda', 'monedas')}><Moneda ancho={amplio ? 28 : 21} />{numero(f.monedas)}</span>}</div> : null}
+        {f.monedas !== null && <span aria-label={cuenta(f.monedas, 'moneda', 'monedas')}><Moneda ancho={amplio ? 28 : 21} />{numero(f.monedas)}</span>}
+        {f.rosca && <span aria-label={`Rosca: ${f.rosca.van} de ${REBANADAS} rebanadas`}><Rosquita ancho={amplio ? 34 : 26} />{f.rosca.van} de {REBANADAS}</span>}</div> : null}
     </div>
 
     {!movil && <div className="pt-armas" data-pieza="armas">
