@@ -16,11 +16,15 @@
 .mq-fila b>i{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:normal}
 .mq-fila strong{flex:none;display:flex;align-items:center;gap:12px;font:400 38px/1 var(--letra)}
 .mq-fila strong small{font:700 var(--txt)/1 'Nunito Sans',sans-serif}
-.mq-medalla{flex:none;width:26px;height:26px;clip-path:polygon(33% 0,67% 0,67% 17%,83% 17%,83% 33%,100% 33%,100% 67%,83% 67%,83% 83%,67% 83%,67% 100%,33% 100%,33% 83%,17% 83%,17% 67%,0 67%,0 33%,17% 33%,17% 17%,33% 17%)}
+.mq-medalla{position:relative;flex:none;width:26px;height:26px;background:var(--m);clip-path:polygon(33% 0,67% 0,67% 17%,83% 17%,83% 33%,100% 33%,100% 67%,83% 67%,83% 83%,67% 83%,67% 100%,33% 100%,33% 83%,17% 83%,17% 67%,0 67%,0 33%,17% 33%,17% 17%,33% 17%)}
 .mq-fila .mq-ayer{flex:none;display:inline-flex;align-items:center;gap:6px;padding:3px 9px 4px;background-color:var(--n4);font:800 var(--chico)/1 'Nunito Sans',sans-serif;color:var(--oro-luz)}
 li[data-yo] .mq-fila{background-color:var(--acento);color:var(--noche)}
+/* Sobre tu color, la medalla lleva orilla oscura para que se distinga. */
+li[data-yo] .mq-medalla{background:var(--noche)}
+li[data-yo] .mq-medalla::before{content:'';position:absolute;inset:4px;background:var(--m);clip-path:inherit}
 li[data-yo] .mq-fila :is(small:not(.mq-ayer),em){color:var(--noche)}
 .mq-lugar{display:flex;align-items:center;min-height:74px;padding:6px 22px;background:repeating-linear-gradient(90deg,var(--n4) 0 9px,transparent 9px 18px) 0 0/100% 3px no-repeat,repeating-linear-gradient(90deg,var(--n4) 0 9px,transparent 9px 18px) 0 100%/100% 3px no-repeat;color:var(--tenue);font:400 42px/1 var(--letra)}
+.mq-lugar+.mq-lugar{background:repeating-linear-gradient(90deg,var(--n4) 0 9px,transparent 9px 18px) 0 100%/100% 3px no-repeat}
 .mq-invita{display:grid;gap:14px;justify-items:start;padding-top:8px}
 .mq-invita p{max-width:52ch}
 .mq-invita div{display:flex;gap:12px}
@@ -66,6 +70,8 @@ li[data-yo] .mq-fila :is(small:not(.mq-ayer),em){color:var(--noche)}
 [data-acomodo=compacto] .mq-fila strong{font-size:25px;gap:7px}
 [data-acomodo=compacto] .mq-fila strong small{font-size:var(--chico)}
 [data-acomodo=compacto] .mq-medalla{width:18px;height:18px}
+[data-acomodo=compacto] li[data-yo] .mq-medalla{width:22px;height:22px}
+[data-acomodo=compacto] li[data-yo] .mq-medalla::before{inset:3px}
 [data-acomodo=compacto] .mq-lugar{min-height:36px;padding:0 10px;font-size:25px}
 [data-acomodo=compacto] .mq-invita{gap:8px;padding-top:2px}
 [data-acomodo=compacto] .mq-invita div{gap:8px}

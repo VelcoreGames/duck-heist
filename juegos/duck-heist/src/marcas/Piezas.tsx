@@ -12,7 +12,7 @@ import { COLOR_MEDALLA } from '../menus/textos';
 import { marcas, useMarcas } from './marcas';
 import { alTerminar, encabezado, faltanDe, tabla, type Fila } from './tabla';
 
-const Medalla = ({ puntos }: { puntos: number }) => <i className="mq-medalla" style={{ background: COLOR_MEDALLA[medalForScore(puntos)] }} />;
+const Medalla = ({ puntos }: { puntos: number }) => <i className="mq-medalla" style={{ ['--m' as string]: COLOR_MEDALLA[medalForScore(puntos)] }} />;
 
 /** Un renglón. El tuyo no se toca y no se pierde de vista aunque la lista se deslice; los demás abren el cara a cara. */
 function Renglon({ q, n, ayer }: { q: Fila; n: number; ayer: boolean }) {
