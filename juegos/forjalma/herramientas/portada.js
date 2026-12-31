@@ -1,7 +1,7 @@
 /* Saca del juego lo que enseña la portada de velcoregames.com: las armas, el yunque, el nombre, el cartel y la constante FORJA de sitio/codigo/forjalma.js.
    NODE_PATH=$(npm root -g) node juegos/forjalma/herramientas/portada.js   Si cambian los dibujos, sube V aquí: el CDN guarda los anteriores. */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const V = 'v2', LADO = 88, ICONO = 48, src = path.join(__dirname, '../src'), SITIO = path.join(__dirname, '../../../sitio');
+const V = 'v3', LADO = 88, ICONO = 48, src = path.join(__dirname, '../src'), SITIO = path.join(__dirname, '../../../sitio');
 const EN = { espada: 'sword', katana: 'katana', dagas: 'daggers', guadana: 'scythe', hacha: 'axe', mazo: 'hammer', mandoble: 'greatsword', guanteletes: 'gauntlets', lanza: 'spear', escudo: 'shield', arco: 'bow', baston: 'staff', forja: 'Forge', fuego: 'Fire', agua: 'Water', natura: 'Nature', rayo: 'Bolt', hielo: 'Ice', tierra: 'Earth', viento: 'Wind', luz: 'Light', sombra: 'Shadow' };
 const modulos = fs.readdirSync(src).filter(f => f.endsWith('.js') && !f.startsWith('99')).sort().map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
 exports.genera = async nav => {

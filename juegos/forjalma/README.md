@@ -2,7 +2,7 @@
 
 RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son criaturas, sino **armas vivientes**. Combates por turnos de guerrero contra guerrero, con una arma o con una en cada mano, seis zonas para explorar y tres Maestros de Forja. Está en `velcoregames.com/forjalma`.
 
-![Título del juego](publico/enlace-v1.jpg)
+![Título del juego](publico/enlace-v2.jpg)
 
 - 12 familias de armas × 10 elementos, con 3 etapas de evolución y 5 ramas que dan doble elemento.
 - **Combate:** cada guerrero tiene una vida y un turno; las armas que empuña dan sus técnicas y sus debilidades. A ti se te ve de espaldas, atacando al frente.
