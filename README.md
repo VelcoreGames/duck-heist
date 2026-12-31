@@ -232,7 +232,7 @@ Resultado de la v0.0.2.12.0, en PC y en celular: 341 comprobaciones del Atraco, 
 
 ## Jugar con amigos (`src/juntos/`)
 
-El Atraco completo para dos, tres o cuatro, cada quien en su aparato y PC con celular en la misma partida. Se entra por "Con amigos" en la guarida o por el enlace (`/duck-heist?juntos=CÓDIGO`, también en `/duck-heist-movil`). Sin `?juntos` el juego no carga nada de esta carpeta, y quien juega solo juega igual cuadro por cuadro.
+El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y PC con celular en la misma partida. Se entra por "Con amigos" en la guarida o por el enlace (`/duck-heist?juntos=CÓDIGO`, también en `/duck-heist-movil`). Sin `?juntos` el juego no carga nada de esta carpeta, y quien juega solo juega igual cuadro por cuadro. Quien abre la sala escoge qué juegan y la dificultad. El Desafío diario es solo para uno.
 
 ### Las reglas
 
@@ -243,6 +243,16 @@ El Atraco completo para dos, tres o cuatro, cada quien en su aparato y PC con ce
 - **No hay pausa:** el menú, el mapa y el cambio de arma se abren con el atraco corriendo atrás.
 - **Se quedan contigo** las monedas doradas, lo descubierto y los compañeros liberados. La carrera, los encargos, los niveles de Se busca y el atraco guardado son de quien juega solo, y no se tocan.
 - **Dureza** (`POR_JUGADOR` en `engine.ts`): por cada jugador de más, un guardia más por pelea, 40 % más vida en los guardias y 110 % más en los jefes.
+
+### Sin fin entre varios
+
+- **Las mismas rondas que solo:** mini jefe en la 5, subjefe en la 8, jefe en la 10, y así. La ronda empieza cuando ya están todos.
+- **Cada quien escoge su caja y compra en su mercado.** Cuando termina el primero, a los demás les quedan 25 segundos (`PARA_ESCOGER` en `partida.ts`). Lo que no se escogió se cambia por migajas y la ronda empieza.
+- **Quien cae** se levanta con un amigo al lado o al terminar la ronda. Se acaba cuando caen todos.
+- **Quien llega tarde** entra a la ronda en la que van, con objetos por las cajas que ya pasaron.
+- **La mejor marca juntos** se guarda en cada aparato, por dificultad, aparte del récord de quien juega solo (`dh_juntos_rondas`).
+- **Dureza:** lo mismo que en el Atraco, más `RONDA_POR_JUGADOR` en `endless.ts`: por cada jugador de más, la ronda trae la mitad más de guardias, caben dos más a la vez y entran 20 % más seguido. Con jugadores automáticos, su vida normal y empezando en la ronda 5, uno solo cae de costumbre en la ronda 10 (siete partidas), dos en la 9 (seis), tres entre la 11 y la 12 (cuatro) y cuatro en la 10 (cuatro). Son pocas partidas y varían: si cambias los números, junta al menos otras tantas.
+Para la conexión, cada ronda es como una sala: `n` sube en cada una y lleva sus datos en `r` (`FotoRonda` en `fotos.ts`). Quien abrió empieza la siguiente cuando todos avisaron que cerraron la anterior. Si alguien recarga, vuelve a media ronda con sus cajas abiertas.
 
 ### Cómo está hecho
 
@@ -256,9 +266,9 @@ El Atraco completo para dos, tres o cuatro, cada quien en su aparato y PC con ce
 
 Con el juego en `http://127.0.0.1:5199` (`U=` para otra dirección). Abre de dos a cuatro navegadores de verdad, unos de PC y otros de celular.
 
-- `node tools/juntos/prueba.cjs <situación>`: caídas, recargar, llegar tarde, irse, el pan, menús, ventana escondida, quinto jugador, otra versión, tienda, llaves, celda, bóveda y final. La lista está al principio del archivo.
-- `node tools/juntos/robots.cjs <cuántos> <segundos> '{"modo":"todo","derecho":true,"dura":true}' ['&via=servidor'] [velocidad] [piso]`: robots que juegan el atraco y avisan si dos pantallas dejan de coincidir más de dos segundos y medio.
-- `node tools/juntos/dureza.cjs <cuántos> <piso> <segundos> <velocidad>`: golpes por persona y duración de cada pelea. Córrelo si cambias `POR_JUGADOR`.
+- `node tools/juntos/prueba.cjs <situación>`: caídas, recargar, llegar tarde, irse, el pan, menús, ventana escondida, quinto jugador, otra versión, tienda, llaves, celda, bóveda, final, y las de Sin fin: rondas, cajas, caídas, recargar y llegar tarde. La lista está al principio del archivo.
+- `node tools/juntos/robots.cjs <cuántos> <segundos> '{"modo":"todo","derecho":true,"dura":true}' ['&via=servidor'] [velocidad] [piso]`: robots que juegan el atraco y avisan si dos pantallas dejan de coincidir más de dos segundos y medio. Con `{"sinfin":true}` juegan Sin fin, y con `RONDA=30` empiezan en esa ronda.
+- `node tools/juntos/dureza.cjs <cuántos> <piso> <segundos> <velocidad>`: golpes por persona y duración de cada pelea. Con `SINFIN=1`, el piso es la ronda en la que empiezan; con `ALCANCE=1` además, dice hasta qué ronda llegan con su vida normal. Córrelo si cambias `POR_JUGADOR` o `RONDA_POR_JUGADOR`.
 - Mala red: `?juntos&retraso=45&varia=30&pierde=3` (milisegundos de ida, variación y porcentaje perdido) o `&via=servidor`.
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)

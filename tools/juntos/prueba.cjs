@@ -1,7 +1,7 @@
 // Jugar con amigos: situaciones con navegadores de verdad y botones de verdad (uno hace de PC y otro de celular).
 //   NODE_PATH=$(npm root -g) U=http://127.0.0.1:5199 node tools/juntos/prueba.cjs <situación> ['&retraso=60']
 // Situaciones: caidas recarga tarde pan menus oculto atras quinto version cosas letreros final compartido otra
-// De Sin fin: sinfin cajas rendidos vuelve llega guardado
+// De Sin fin: sinfin cajas rendidos vuelve llega peligro
 // "compartido" va por partes, que tardan: PARTE=pelea|tienda|celda|secreta|muebles. Con AL_REVES=1 abre la sala el celular.
 // "final" acepta N=2..4, CHICO=1, ANCHO, ALTO y NOMBRES=a,b,c,d. Las capturas quedan en CAPTURAS.
 const { equipo, espera, mira } = require('./equipo.cjs'), S = process.env.CAPTURAS || require('os').tmpdir(), [, , QUE, EXTRA = ''] = process.argv; let van = 0, mal = 0;
@@ -104,6 +104,14 @@ PRUEBAS.vuelve = async () => {
   const antes = l[0]; await a.reload(); await espera(700); await entra(a); l = await todos(q, z => z.r === 4 && z.activa && z.estado === 'PLAYING' && !z.quietos && z.gente === 2, 20000); ok('quien abrió recarga y siguen en la misma ronda', !l.falla, breve(l)); await espera(900); l = await Promise.all(q.ps.map(ronda)); ok('con los mismos guardias', l[0].g === l[1].g && antes.g.split(',').some(g => l[0].g.includes(g)), [antes.g, ...l.map(z => z.g)]);
   await aguanta(q); await acabaRonda(q); l = await todos(q, z => z.r === 5 && z.activa, 9000); ok('y pasan a la 5', !l.falla, breve(l)); return q;
 };
+PRUEBAS.peligro = async () => {
+  const q = await equipo(2, { extra: EXTRA }), [a, b] = q.ps, arde = p => ev(p, () => { const j = window.juntos, e = j.engine, z = e.endless; return { avisa: z.hazardWarning > 0 && z.hazardKind, dice: e.toastTimer > 0 && /PELIGRO/.test(e.toast), fuego: e.contents.get(e.currentKey).puddles.filter(p => p.kind === 'fire').map(p => [Math.round(p.x), Math.round(p.y), p.radius].join()).sort().join(' ') }; });
+  await sinFin(q); await aguanta(q); await acabaRonda(q, 21); let l = await todos(q, z => z.r === 22 && z.activa && z.estado === 'PLAYING' && !z.quietos, 9000); ok('en la ronda 22', !l.falla, breve(l)); await ev(a, () => { window.juntos.engine.endless.hazardCooldown = 1; });
+  l = null; ok('el aviso de peligro sale en los dos', await hasta(async () => (l = await Promise.all(q.ps.map(arde))).every(z => z.avisa && z.dice) && l[0].avisa === l[1].avisa, 5000), l); await foto(b, 'aviso-cel'); ok('y arde en el mismo lugar', await hasta(async () => (l = await Promise.all(q.ps.map(arde))).every(z => z.fuego) && l[0].fuego === l[1].fuego, 6000), l); await foto(a, 'fuego-pc'); await foto(b, 'fuego-cel');
+  // Con las cajas abiertas, Escape abre el menú de todos y no el de quien juega solo. En el celular esa pantalla no tiene botón de pausa.
+  await acabaRonda(q, 23); l = await todos(q, z => z.estado === 'ENDLESS_REWARD', 9000); await espera(400); await a.keyboard.press('Escape'); ok('el menú se abre encima de las cajas', await hasta(async () => /Con amigos no hay pausa/.test(await a.textContent('body')), 3000)); await espera(500); await foto(a, 'menu-pc'); await a.keyboard.press('Escape'); ok('y al cerrarlo siguen las cajas', await hasta(async () => (await a.locator('[data-id=todo]').count()) > 0 && (await ronda(a)).estado === 'ENDLESS_REWARD', 3000));
+  await toma(a, 'todo'); await toma(b, 'todo'); l = await todos(q, z => z.r === 24 && z.activa, 9000); ok('y siguen a la 24', !l.falla, breve(l)); return q;
+};
 PRUEBAS.llega = async () => {
   const q = await equipo(3, { extra: EXTRA, entran: false }), [a, b, c] = q.ps, dos = { ps: [a, b] }; await q.entra(1); await a.locator('[data-id=modo-sinfin]').click(); await q.empieza(); await todos(q, z => z.r === 1 && z.activa, 9000, [a, b]); await aguanta(dos); await acabaRonda(dos, 7); await todos(dos, z => z.estado === 'ENDLESS_REWARD'); await toma(a, 'todo'); await toma(b, 'todo'); await todos(dos, z => z.r === 8 && z.estado === 'PLAYING' && z.activa, 9000);
   await c.goto(`${process.env.U || 'http://127.0.0.1:5199'}/duck-heist?juntos=${q.codigo}${EXTRA}`); await c.locator('.vg-account-primary').click(); let l = await todos(q, z => z.r === 8 && z.activa && z.estado === 'PLAYING' && z.gente === 3, 15000); ok('llega a media ronda 8 y pelea con ellos', !l.falla, breve(l)); await espera(500); l = await Promise.all(q.ps.map(ronda)); ok('mismos guardias', new Set(l.map(z => z.g)).size === 1, l.map(z => z.g)); ok('no llega con las manos vacías', l[2].cosas.split(',').length >= 2, l[2].cosas); await foto(c, 'llega');
@@ -123,7 +131,7 @@ PRUEBAS.quinto = async () => {
 };
 PRUEBAS.version = async () => {
   const { otro } = require('./equipo.cjs'), U = process.env.U || 'http://127.0.0.1:5199', q = await equipo(2, { extra: EXTRA }), [b, p] = await otro(1, q.mal); let cambio = 0;
-  await p.route(/juntos\/cable\.ts/, async r => { const x = await r.fetch(), t = await x.text(); cambio += t.includes('VERSION = 2') ? 1 : 0; await r.fulfill({ response: x, body: t.replace('VERSION = 2', 'VERSION = 1') }); });
+  await p.route(/juntos\/cable\.ts/, async r => { const x = await r.fetch(), t = await x.text(); cambio += /VERSION = [0-9]+/.test(t) ? 1 : 0; await r.fulfill({ response: x, body: t.replace(/VERSION = [0-9]+/, 'VERSION = 1') }); });
   await p.goto(`${U}/duck-heist?juntos=${q.codigo}${EXTRA}`); await p.locator('.vg-account-primary').click(); await p.getByText('otra versión del juego').waitFor({ timeout: 12000 }).catch(() => {}); ok('se probó con otra versión', cambio > 0); ok('dice que recarguen', /otra versión del juego/.test(await p.textContent('body')), (await p.textContent('body')).slice(0, 200)); await foto(p, 'version'); await b.close(); return q;
 };
 PRUEBAS.cosas = async () => {

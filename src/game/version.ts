@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.13.0';
+export const GAME_VERSION = '0.0.2.14.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -87,3 +87,7 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           a las mismas salas, la dureza cambia según cuántos son, un amigo te levanta si caes y el Pan Dorado lo puede cargar cualquiera.
 //           Está en la guarida, en "Con amigos". El atraco guardado de quien juega solo no se toca. Los pisos nuevos son más largos: solo la
 //           entrada puede tener cuatro puertas, las salas con llave, las de premio y la celda tienen una sola, y al jefe se entra por el subjefe.
+// v0.0.2.14.0: Sin fin con amigos, para dos, tres o cuatro, en PC y en celular. Quien abre la sala escoge entre Atraco y Sin fin. Las rondas son
+//           las mismas para todos, cada quien escoge su caja y compra en su mercado, y la dureza cambia según cuántos son. Quien cae se levanta
+//           con un amigo o al terminar la ronda. La mejor marca juntos se guarda aparte del récord de quien juega solo. También se corrige que,
+//           al escoger "Otra vez" después de avanzar varias salas, el invitado se quedara en la sala de espera.

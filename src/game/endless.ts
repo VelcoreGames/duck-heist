@@ -54,8 +54,8 @@ export interface EndlessScale {
   hp:number; dmg:number; speed:number; fire:number; budget:number; maxActive:number;
   eliteChance:number; spawnDelay:number; pressureGain:number; overdrive:number;
 }
-/** Entre varios (src/juntos), por cada jugador de más: cuánto crece la ronda y cuántos guardias más caben a la vez. */
-export const RONDA_POR_JUGADOR={ronda:.5,juntos:1.5};
+/** Entre varios (src/juntos), por cada jugador de más: cuánto crece la ronda, cuántos guardias más caben a la vez y qué tan seguido entran. */
+export const RONDA_POR_JUGADOR={ronda:.5,juntos:2,entran:.2};
 export function endlessScale(round:number,difficulty:DifficultyMode,jugadores=1):EndlessScale {
   const r=Math.max(1,round),alert=Math.floor((r-1)/10),overdrive=endlessOverdrive(r);
   const difficultyMul={
@@ -82,7 +82,7 @@ export function endlessScale(round:number,difficulty:DifficultyMode,jugadores=1)
   const budget=Math.max(3,Math.round(budgetBase*difficultyMul.count*(1+demas*RONDA_POR_JUGADOR.ronda)));
   const maxActive=Math.min(12,4+Math.floor(r/14)+Math.floor(alert/3))+Math.round(demas*RONDA_POR_JUGADOR.juntos);
   const eliteChance=Math.min(.78,(.025+r*.0065+alert*.02)*difficultyMul.elite);
-  const spawnDelay=Math.max(14,46-Math.floor(r*.22)-alert-overdrive);
+  const spawnDelay=Math.round(Math.max(14,46-Math.floor(r*.22)-alert-overdrive)/(1+demas*RONDA_POR_JUGADOR.entran));
   const pressureGain=Math.min(.18,.04+r*.00055+alert*.0025+overdrive*.006);
   return {hp,dmg,speed,fire,budget,maxActive,eliteChance,spawnDelay,pressureGain,overdrive};
 }

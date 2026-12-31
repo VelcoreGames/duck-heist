@@ -24,7 +24,7 @@ charcos, caídas, recargar, llegar tarde) sirve igual.
 - Quien abrió lleva el director de rondas: qué sale, cuándo, la presión y los peligros. Los demás lo ven.
 - La ronda viaja con su sala (`FotoLugar.r`) y lo que cambia en ella, en cada foto (`FotoCasa.r`).
 - Cada invitado dice cuál es la última ronda que ya cerró (`FotoInvitado.r`). La siguiente empieza cuando todos cerraron.
-- Al recargar, quien abrió repite la ronda en la que iba desde el principio.
+- Al recargar, quien abrió vuelve a media ronda, con los mismos guardias.
 
 ## Dureza
 La vida por jugador es la del Atraco (`POR_JUGADOR`). La cantidad crece con el equipo: más guardias en la ronda y más a la vez.
