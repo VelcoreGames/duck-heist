@@ -4,8 +4,12 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
+import android.content.ComponentName;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.net.Uri;
+import com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
@@ -40,6 +44,13 @@ public class InicioTest {
     @Test public void lasInvitacionesAbrenLaAppYLoDemasDelSitioNo() {
         for (String si : new String[] { JUEGO + "?sala=TACO7", "https://velcoregames.com/zafo?sala=TACO7", ANTES + "?sala=TACO7" }) assertTrue(si, laOfrece(si));
         for (String no : new String[] { "https://velcoregames.com/", "https://velcoregames.com/duck-heist", "https://malo.example/zafo/" }) assertFalse(no, laOfrece(no));
+    }
+    /** Al abrir, la biblioteca prende o apaga esta pantalla. Si la app no la declara, Android 7.1 y más nuevos la cierran. */
+    @Test public void declaraLaPantallaQueLaBibliotecaPrendeAlAbrir() throws Exception {
+        PackageManager paquetes = RuntimeEnvironment.getApplication().getPackageManager();
+        ComponentName pantalla = new ComponentName(RuntimeEnvironment.getApplication(), ManageDataLauncherActivity.class);
+        ActivityInfo info = paquetes.getActivityInfo(pantalla, PackageManager.GET_META_DATA | PackageManager.MATCH_DISABLED_COMPONENTS);
+        assertEquals(JUEGO, info.metaData.getString("android.support.customtabs.trusted.MANAGE_SPACE_URL"));
     }
     @Test public void seLlamaZafo() {
         assertEquals("Zafo", RuntimeEnvironment.getApplication().getApplicationInfo().loadLabel(RuntimeEnvironment.getApplication().getPackageManager()).toString());
