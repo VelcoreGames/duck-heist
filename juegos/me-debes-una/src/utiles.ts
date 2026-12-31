@@ -3,8 +3,10 @@ import type { Estado, Jugada, Jugador, EnMano } from './tipos.ts';
 /** Deja el código como lo guarda el servidor. También acepta el enlace completo pegado. */
 export function normalizarCodigo(texto: string): string {
   const enlace = /[?&]sala=([^&#\s]+)/i.exec(texto);
-  return (enlace ? enlace[1] : texto).toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O').slice(0, 5);
+  return limpio(enlace ? enlace[1] : texto).slice(0, 5);
 }
+export const normalizarPase = (texto: string) => limpio(texto).slice(0, 8);
+const limpio = (texto: string) => texto.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/0/g, 'O');
 
 /** "3 días", "5 h", "12 min". Redondea hacia arriba para no prometer menos de lo que queda. */
 export function tiempoRestante(hasta: string | null, ahora: number): string {
@@ -55,6 +57,9 @@ export function verdesUtiles(e: Estado, g: Jugada): EnMano[] {
 /** Nombres con una palabra que no cabe en la carta al tamaño normal, como "El Rompecabezas". */
 export const palabraLarga = (nombre: string) => nombre.split(' ').some(p => p.length > 11);
 
+/** Letras de la palabra más larga: la carta secreta achica su letra con esto para no partirla. */
+export const letras = (texto: string) => Math.max(1, ...texto.split(' ').map(p => p.length));
+
 /** Pregunta o reto: quién sigue después de `turno`. Los jugadores vienen en el orden en que entraron. */
 export function sigueDe(jugadores: Jugador[], turno: string | null): Jugador | undefined {
   const i = jugadores.findIndex(j => j.id === turno);
@@ -89,5 +94,19 @@ export function novedades(antes: Estado | null, despues: Estado): Jugada[] {
     if (g.de === yo) return g.estado !== 'terminada';
     // A mí solo me avisa lo que decidió la otra persona o el reloj, no lo que acabo de hacer yo.
     return g.para === yo && (g.estado === 'cumplida' || g.estado === 'vencida' || g.estado === 'no_cumplida' || (p.estado === 'por_confirmar' && g.estado === 'aceptada'));
+  });
+}
+
+/** Dónde puso alguien su marca en la escala de Sintonía, de 0 a 100. */
+export interface Marca { id: string; nombre: string; valor: number; color: string; }
+
+/** Los renglones donde va cada marca para que no se encimen las que cayeron cerca. */
+export function acomodar(marcas: Marca[]): (Marca & { piso: number })[] {
+  const hasta: number[] = [];
+  return [...marcas].sort((a, b) => a.valor - b.valor).map(m => {
+    let piso = hasta.findIndex(h => m.valor - h >= 12);
+    if (piso < 0) piso = hasta.length;
+    hasta[piso] = m.valor;
+    return { ...m, piso };
   });
 }

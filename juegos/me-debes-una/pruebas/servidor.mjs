@@ -1,6 +1,6 @@
 // Sirve el juego compilado junto con una imitación de Supabase sobre el Postgres temporal.
 import { createServer } from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 
@@ -10,13 +10,15 @@ const BASE = '/me-debes-una/';
 export async function levantarServidor(db, carpeta) {
   const accesos = new Map();       // access_token → { id, vence }
   const renovaciones = new Map();  // refresh_token → id
-  const ajustes = { invitados: true, duracionSesion: 3600, renovadas: 0, creadas: 0, llamadas: 0, version: null, caido: false };
+  const correos = new Map();       // id → correo, de quien entró con Google
+  const codigos = new Map();       // código de un solo uso → { id, reto }
+  const ajustes = { invitados: true, google: false, salidas: 0, duracionSesion: 3600, renovadas: 0, creadas: 0, llamadas: 0, version: null, caido: false };
 
   const sesion = id => {
     const access_token = randomUUID(), refresh_token = randomUUID();
     accesos.set(access_token, { id, vence: Date.now() + ajustes.duracionSesion * 1000 });
     renovaciones.set(refresh_token, id);
-    return { access_token, refresh_token, expires_in: ajustes.duracionSesion, token_type: 'bearer', user: { id, is_anonymous: true } };
+    return { access_token, refresh_token, expires_in: ajustes.duracionSesion, token_type: 'bearer', user: correos.has(id) ? { id, email: correos.get(id), is_anonymous: false } : { id, email: '', is_anonymous: true } };
   };
   const leer = async req => { let t = ''; for await (const x of req) t += x; return t ? JSON.parse(t) : {}; };
 
@@ -24,13 +26,43 @@ export async function levantarServidor(db, carpeta) {
     const url = new URL(req.url, 'http://localhost');
     const json = (estado, cuerpo) => { res.writeHead(estado, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(cuerpo)); };
     try {
-      if (url.pathname === '/velcore-cloud.json') return json(200, { supabaseUrl: `http://localhost:${servidor.address().port}/sb`, anonKey: 'llave-de-prueba' });
+      if (url.pathname === '/velcore-cloud.json') return json(200, { supabaseUrl: `http://${req.headers.host}/sb`, anonKey: 'llave-de-prueba' });
+      // La página de Google, de mentira: escoges una cuenta o cancelas.
+      if (url.pathname === '/sb/auth/v1/authorize') {
+        const q = url.searchParams, volver = new URL(q.get('redirect_to'));
+        if (q.get('provider') !== 'google' || q.get('code_challenge_method') !== 's256' || volver.host !== `localhost:${servidor.address().port}`) return json(400, { msg: 'mal pedido' });
+        const correo = q.get('cuenta');
+        if (correo || q.has('cancelar')) {
+          if (correo) {
+            let id = [...correos].find(([, c]) => c === correo)?.[0];
+            if (!id) { id = await db.nuevaCuenta({ anonima: false, email: correo }); correos.set(id, correo); }
+            const codigo = randomUUID(); codigos.set(codigo, { id, reto: q.get('code_challenge') });
+            volver.searchParams.set('code', codigo);
+          } else { volver.searchParams.set('error', 'access_denied'); volver.searchParams.set('error_description', 'The user denied access'); }
+          res.writeHead(302, { Location: volver.href }); return res.end();
+        }
+        res.writeHead(200, { 'Content-Type': TIPOS['.html'] });
+        return res.end(`<!doctype html><title>Google</title><h1>Escoge una cuenta</h1>${['ana@ejemplo.com', 'lupe@ejemplo.com'].map(c => `<p><a href="${url.pathname}?${new URLSearchParams([...q, ['cuenta', c]])}">${c}</a></p>`).join('')}<a href="${url.pathname}?${new URLSearchParams([...q, ['cancelar', '1']])}">Cancelar</a>`);
+      }
       if (url.pathname.startsWith('/sb/')) {
         if (req.headers.apikey !== 'llave-de-prueba') return json(401, { message: 'No API key found in request' });
         if (url.pathname === '/sb/auth/v1/signup') {
           if (!ajustes.invitados) return json(422, { code: 422, error_code: 'anonymous_provider_disabled', msg: 'Anonymous sign-ins are disabled' });
           ajustes.creadas++;
           return json(200, sesion(await db.nuevaCuenta()));
+        }
+        if (url.pathname === '/sb/auth/v1/settings') return json(200, { external: { google: ajustes.google, anonymous_users: ajustes.invitados } });
+        if (url.pathname === '/sb/auth/v1/logout') {
+          const id = accesos.get((req.headers.authorization ?? '').replace('Bearer ', ''))?.id;
+          for (const [t, s] of accesos) if (s.id === id) accesos.delete(t);
+          ajustes.salidas++;
+          res.writeHead(204); return res.end();
+        }
+        if (url.pathname === '/sb/auth/v1/token' && url.searchParams.get('grant_type') === 'pkce') {
+          const { auth_code, code_verifier } = await leer(req), c = codigos.get(auth_code);
+          codigos.delete(auth_code);
+          if (!c || createHash('sha256').update(code_verifier).digest('base64url') !== c.reto) return json(400, { code: 400, error_code: 'bad_code_verifier', msg: 'code challenge does not match' });
+          return json(200, sesion(c.id));
         }
         if (url.pathname === '/sb/auth/v1/token') {
           const { refresh_token } = await leer(req), id = renovaciones.get(refresh_token);

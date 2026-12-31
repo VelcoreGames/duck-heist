@@ -1,0 +1,61 @@
+import type { Asiento, Estado, Mesa } from './tipos';
+import { B } from './textosBaraja.ts';
+import { PALOS_ES, conFichas, cuanto, manoDePoker, vale } from './baraja.ts';
+
+/** Lo que recibe la pantalla de cada juego de baraja. */
+export interface DeMesa {
+  estado: Estado; m: Mesa; mio: Asiento | null; ocupado: boolean; ahora: () => number;
+  /** Manda una acción; dice si se pudo. */
+  hacer: (accion: string, valor?: Record<string, unknown>) => Promise<boolean>;
+  nombre: (id: string | null | undefined) => string; tu: (id: string | null | undefined) => string; indice: (id: string) => number;
+}
+
+/** Los nombres de quienes faltan, sin contarme. */
+export const faltanDe = ({ m, estado, nombre }: DeMesa) => m.faltan.filter(id => id !== estado.yo.id).map(nombre);
+/** Las fichas que se enseñan: mientras los caballos corren todavía no se cuenta lo que se ganó. */
+export const fichasDe = (m: Mesa, a: Asiento, corre: boolean) => a.fichas - (corre && m.fase === 'correr' && (a.gana ?? 0) > 0 ? a.gana! + a.apuesta : 0);
+
+export interface FilaMesa { id: string; detalle: string; n: string; marca: boolean; cartas: number[]; }
+export interface CierreMesa { titulo: string; sub: string; filas: FilaMesa[]; }
+
+const palo = (a: Asiento) => PALOS_ES[Number(a.jugada)]?.t.toLowerCase() ?? '';
+const pokerDe = (a: Asiento) => (a.jugada && /^[0-9]/.test(a.jugada) ? manoDePoker(a.jugada.split(',').map(Number)) : '');
+
+/** Lo que se lee cuando se cierra una mano: qué pasó, y cómo le fue a cada quien. */
+export function cierre(m: Mesa, yo: string, tu: (id: string | null) => string): CierreMesa {
+  const mio = m.asientos.find(a => a.id === yo), jugaron = m.asientos.filter(a => a.gana !== null), Q = (id: string | null) => { const t = tu(id); return t === 'tú' ? 'Tú' : t; };
+  if (conFichas(m.juego)) {
+    const g = mio?.gana ?? null, casa = vale(m.juego, m.mesa), v = cuanto(m.juego, casa), ganan = jugaron.filter(a => a.gana! > 0);
+    const que = !jugaron.length ? B.nadieAposto
+      : m.juego === 'veintiuna' || m.juego === 'siete' ? (casa > (m.juego === 'siete' ? 15 : 21) ? B.casaPaso(v) : m.juego === 'veintiuna' && casa === 21 && m.mesa.length === 2 ? B.casaVeintiuna : B.casaTiene(v))
+      : m.juego === 'caballos' ? B.ganoCaballo(PALOS_ES[m.dato.primero ?? 0].t.toLowerCase())
+      : m.juego === 'poker' ? (m.dato.muestra ? ganan.map(a => `${Q(a.id)}: ${pokerDe(a)}`).join('. ') : B.nadieMas) : '';
+    const detalle = (a: Asiento) => {
+      switch (m.juego) {
+        case 'poker': return a.estado === 'fuera' ? B.seFue : m.dato.muestra ? pokerDe(a) : B.nadieMas;
+        case 'caballos': return B.iba(palo(a));
+        case 'mayor': return a.estado === 'planto' ? B.sePlanto(a.apuesta + a.gana!) : B.fallo;
+        default: { const t = cuanto(m.juego, vale(m.juego, a.cartas)); return a.estado === 'natural' ? B.veintiuna : a.estado === 'paso' ? `${B.sePaso} (${t})` : B.vale(t); }
+      }
+    };
+    return {
+      titulo: g === null || !jugaron.length ? que || B.fin : g > 0 ? B.ganaste(g) : g < 0 ? B.perdiste(-g) : B.igual,
+      sub: g === null || !jugaron.length ? '' : que,
+      filas: [...jugaron].sort((a, b) => b.gana! - a.gana!).map(a => ({ id: a.id, detalle: detalle(a), n: B.mas(a.gana!), marca: a.gana! > 0, cartas: ['poker', 'veintiuna', 'siete'].includes(m.juego) ? a.cartas : [] })),
+    };
+  }
+  const puntos = (id: string) => (m.puntos[id] ? B.mas(m.puntos[id]) : ''), van = m.asientos.filter(a => a.juega || m.puntos[a.id]);
+  const fila = (a: Asiento, detalle: string, marca = a.id === m.gano): FilaMesa => ({ id: a.id, detalle, n: puntos(a.id), marca, cartas: [] });
+  switch (m.juego) {
+    case 'loteria': return { titulo: m.gano ? B.loteriaDe(tu(m.gano)) : B.nadieLoteria, sub: m.gano ? B.ganoCon : '', filas: [] };
+    case 'rey': return { titulo: m.debe ? B.masPerdio(tu(m.debe)) : B.nadiePerdio, sub: '', filas: [...van].sort((a, b) => a.fiado - b.fiado).map(a => fila(a, B.haPerdido(a.fiado))) };
+    case 'burro': {
+      const salio = m.dato.salieron ?? [], lugar = (a: Asiento) => (salio.includes(a.id) ? salio.indexOf(a.id) : 99);
+      return { titulo: B.burro(tu(m.debe)), sub: '', filas: [...van].sort((a, b) => lugar(a) - lugar(b)).map(a => fila(a, lugar(a) < 99 ? B.salio(lugar(a)) : B.seQuedo(a.n))) };
+    }
+    default: return { titulo: m.gano === yo ? B.ganasteMano : B.ganoMano(tu(m.gano)), sub: '', filas: [...van].sort((a, b) => a.n - b.n).map(a => fila(a, a.n ? B.seQuedo(a.n) : B.sinCartas)) };
+  }
+}
+
+/** Con cuántas fichas acabó cada quien, ya sin lo que prestó la casa. */
+export const quedaron = (m: Mesa): { id: string; n: number; fiado: number; puntos: number }[] => m.asientos.map(a => ({ id: a.id, n: a.fichas - a.fiado, fiado: a.fiado, puntos: m.puntos[a.id] ?? 0 })).sort((a, b) => b.n - a.n);

@@ -4,7 +4,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 type LoginBody = { username?: string; password?: string };
 
 const json = (body: unknown, status = 200, origin = "") =>
-  new Response(JSON.stringify(body), {
+  // 204 es "sin contenido": con cuerpo, Response truena y el navegador no deja entrar.
+  new Response(status === 204 ? null : JSON.stringify(body), {
     status,
     headers: {
       "Content-Type": "application/json",
@@ -17,7 +18,7 @@ const json = (body: unknown, status = 200, origin = "") =>
   });
 
 const allowedOrigin = (origin: string) => {
-  if (origin === "https://velcoregames.com") return origin;
+  if (origin === "https://velcoregames.com" || origin === "https://www.velcoregames.com") return origin;
   if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return origin;
   return "";
 };

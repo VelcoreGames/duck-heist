@@ -2,29 +2,56 @@
 
 Juego de cartas para el celular: pides favores, planes y retos en la vida real, en pareja o con amigos (de 2 a 10). Se entra con el código de la sala y un nombre, sin correo.
 
+**Todos juntos, ahorita** (cada quien con su celular; se puede cambiar entre ellos sin salir de la sala):
+
+| Modo | Personas | Cómo va |
+| --- | --- | --- |
+| El Impostor | 3 a 10 | 5 cartas. Todos ven la palabra menos uno. Votar por el impostor da 1; si se escapa gana 3; si lo atrapan y adivina, 2; si falla, 1 más a los demás. |
+| Más probable | 3 a 10 | 12 cartas. Voto secreto; suma quien coincide con la mayoría. |
+| Yo nunca | 2 a 10 | 15 cartas. Contestan a la vez; suma quien dice "Yo sí". |
+| ¿Me conoces? | 2 a 10 | 10 cartas o más, para que a todos les toque igual. Suma quien adivina lo que contestó la persona en turno. |
+| La mejor respuesta | 3 a 10 | 8 cartas. Completan la frase con una de sus 5 cartas; cada voto es un punto. |
+| Pregunta o reto | 2 a 10 | Por turnos: la carta le sale a todos. Contestar da 1 punto y cumplir un reto da 2. |
+
+**Para deberse cartas:**
+
 | Modo | Cómo va |
 | --- | --- |
 | Clásico | Una noche, una semana o un mes. |
 | Turbo | Cartas rápidas, una nueva cada 5 minutos. Se acaba cuando alguien llega a 20 puntos, o a las 4 horas. |
-| Pregunta o reto | Por turnos: la carta le sale a todos. Contestar da 1 punto y cumplir un reto da 2. |
 | Infinito | Sin final: una carta al día, hasta que alguien termina la partida. |
 | Calientes | Solo pareja, y solo si los dos aceptan. Decir que no nunca quita puntos. |
 
-- `src/`: las pantallas. `src/cartas.json` es el catálogo de cartas (`mazo` dice si sale en todos lados, `normal`; también en Turbo, `rapida`; o solo en Pregunta o reto, `turno`) y `src/textos.ts` tiene todos los textos.
+- `src/`: las pantallas. `src/cartas.json` es el catálogo de cartas (`mazo` dice si sale en todos lados, `normal`; también en Turbo, `rapida`; o solo en Pregunta o reto, `turno`), `src/mazos.json` las de los juegos por rondas y `src/textos.ts` tiene todos los textos.
 - `../../supabase/migrations/20261226_me_debes_una.sql` (y las `*_me_debes_una_*.sql` que siguen, en orden): las reglas. El celular solo pregunta y muestra; quién tiene qué carta, los tiempos y los puntos los decide la base de datos.
 - Se compila junto con el sitio (`npm run build`) y queda en `dist/me-debes-una/`.
 
 ## Cambiar una carta
 
-1. Edita `src/cartas.json`.
-2. `node juegos/me-debes-una/herramientas/cartas-a-sql.mjs` copia el catálogo a la migración.
-3. Vuelve a correr en Supabase `20261228_me_debes_una_modos.sql`, que es la que trae el catálogo: se puede repetir sin borrar partidas. Solo esa: las anteriores regresarían reglas viejas.
+1. Edita `src/cartas.json` o `src/mazos.json`.
+2. `node juegos/me-debes-una/herramientas/cartas-a-sql.mjs` copia los dos catálogos a `20270101_me_debes_una_cartas.sql`.
+3. Vuelve a correr en Supabase **solo** esa migración: se puede repetir sin borrar partidas. Las anteriores (sobre todo `20261228_me_debes_una_modos.sql`) regresarían reglas viejas.
 
-Las cartas 1 a 150 conservan su número: son las únicas que reciben las salas creadas antes de los modos.
+Una carta que ya salió no se borra ni cambia de número: hay partidas que la recuerdan. Las cartas 1 a 150 son las únicas que reciben las salas creadas antes de los modos.
 
 ## Supabase
 
 Necesita la migración aplicada y "Allow anonymous sign-ins" activado (Authentication → Sign In / Providers).
+
+## Avisos al celular
+
+Le llega un aviso a quien le lanzan una carta, le contestan, le toca o se le acaba el tiempo, aunque tenga el juego cerrado.
+
+1. `20270102_me_debes_una_avisos.sql` decide qué se avisa y a quién con disparadores, sin tocar las reglas, y lo guarda en `mdu_avisos`. Si algo falla ahí, la jugada sigue.
+2. La base le toca el timbre (`pg_net`) a la función `supabase/functions/mdu-avisos`, que toma lo pendiente, lo cifra y lo manda al servicio de cada navegador. `pg_cron` corre `private.mdu_recordar()` cada 5 minutos para los plazos vencidos y los recordatorios, que solo salen de 9 de la mañana a 10 de la noche.
+3. `publico/sw.js` lo enseña, y al tocarlo abre la sala. Si esa sala ya está en pantalla, no sale (menos en iPhone, que obliga a enseñarlos todos).
+
+- El nombre de una carta picante nunca va en el aviso.
+- Las llaves con que se firman las crea la función la primera vez y viven en `private.mdu_buzon`. Si se cambian, todos los celulares tienen que volver a abrir el juego para recibir avisos.
+- La función se publica con `verify_jwt` apagado: se identifica con la clave de esa misma tabla.
+- En iPhone los avisos solo llegan con el juego en la pantalla de inicio, y ahí no aparecen las salas abiertas en Safari. Por eso existe el pase: 8 letras que pasan las salas de un lado al otro, una vez y por 30 minutos.
+
+Si no llegan: `select * from net._http_response order by created desc limit 5` dice qué contestó la función, y sus registros en Supabase dicen qué contestó cada servicio.
 
 ## Pruebas
 

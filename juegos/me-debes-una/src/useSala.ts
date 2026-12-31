@@ -3,8 +3,10 @@ import { codigoDe, llamar } from './nube';
 import type { Estado } from './tipos';
 
 const CADA = 2000;
+/** En Última carta y en los juegos de baraja se espera el turno viendo la mesa: ahí se pregunta más seguido. */
+const DE_PRISA = 1000;
 
-/** Mantiene la sala al día: pregunta cada 2 segundos mientras la pantalla está a la vista. */
+/** Mantiene la sala al día: pregunta cada 1 o 2 segundos mientras la pantalla está a la vista. */
 export function useSala(salaId: string) {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [conectado, setConectado] = useState(true);
@@ -13,7 +15,7 @@ export function useSala(salaId: string) {
   const refrescar = useRef<() => Promise<void>>(async () => {});
 
   useEffect(() => {
-    let vivo = true, reloj: ReturnType<typeof setTimeout> | undefined, rev: number | null = null, fallas = 0;
+    let vivo = true, reloj: ReturnType<typeof setTimeout> | undefined, rev: number | null = null, fallas = 0, cada = CADA;
     let actual: Promise<void> | null = null, otra = false;
     const preguntar = async () => {
       try {
@@ -21,7 +23,7 @@ export function useSala(salaId: string) {
         if (!vivo) return;
         fallas = 0; setConectado(true);
         desfase.current = new Date(r.ahora).getTime() - Date.now();
-        if (!r.sinCambios) { rev = r.rev; setEstado(r); }
+        if (!r.sinCambios) { rev = r.rev; cada = r.ultima?.fase === 'jugar' || (r.mesa && r.mesa.fase !== 'resultado') ? DE_PRISA : CADA; setEstado(r); }
       } catch (e) {
         if (!vivo) return;
         const c = codigoDe(e);
@@ -35,7 +37,7 @@ export function useSala(salaId: string) {
       if (actual) { otra = true; return actual; }
       actual = (async () => { do { otra = false; await preguntar(); } while (otra && vivo); })().finally(() => {
         actual = null;
-        if (vivo && !document.hidden) reloj = setTimeout(vuelta, fallas ? Math.min(CADA * 2 ** (fallas - 1), 15000) : CADA);
+        if (vivo && !document.hidden) reloj = setTimeout(vuelta, fallas ? Math.min(CADA * 2 ** (fallas - 1), 15000) : cada);
       });
       return actual;
     };

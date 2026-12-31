@@ -1,0 +1,65 @@
+import { useRef, useState, type CSSProperties } from 'react';
+import { codigoDe } from '../nube';
+import type { Estado, Tipo } from '../tipos';
+import { GRUPOS, R, T, mensajeError, minimoDe, modoDe } from '../textos';
+import type { Conexion } from '../useSala';
+import { quieto, recordarIcono } from '../efectos';
+import { IconoModo } from './Carta';
+import { Hoja } from './Hoja';
+import { Falla } from './Falla';
+
+/** Los modos de juego en cuadros de color, de dos en dos y por grupos. `noSePuede` explica por qué uno está apagado. */
+export function ListaModos({ soloJuntos = false, escoger, noSePuede = () => '' }: { soloJuntos?: boolean; escoger: (t: Tipo) => void; noSePuede?: (t: Tipo) => string }) {
+  let van = 0;
+  const grupos = GRUPOS.map(g => ({ ...g, modos: g.modos.map(modoDe).filter(m => m.juntos || !soloJuntos) })).filter(g => g.modos.length), secciones = useRef<HTMLDivElement>(null);
+  // Con tantos juegos, estos botones brincan directo a cada grupo.
+  const irA = (i: number) => secciones.current?.children[i]?.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' });
+  return <>
+    {grupos.length > 3 && <nav className="grupos" aria-label={R.grupos}>{grupos.map((g, i) => <button key={g.t} type="button" className="chico" onClick={() => irA(i)}>{g.corto}</button>)}</nav>}
+    <div ref={secciones} className="columna">{grupos.map(g => (
+    <section key={g.t} className="columna-corta grupo" aria-label={g.t}>
+    <h2 className="subtitulo">{g.t}</h2>
+    <div className="modos">{g.modos.map(m => {
+      const no = noSePuede(m.id);
+      return (
+        <button key={m.id} type="button" className={`modo-juego f-${m.color}`} disabled={!!no} style={{ '--i': Math.min(van++, 9) } as CSSProperties} onClick={e => { recordarIcono(e.currentTarget.querySelector('svg')); escoger(m.id); }}>
+          <span className="modo-juego-texto"><b>{m.t}</b><small>{no || m.sub}</small></span>
+          <span className="modo-juego-gente"><span aria-hidden="true">{m.gente}</span><span className="solo-voz">{T.personas(m.gente)}</span></span>
+          <IconoModo tipo={m.id} />
+        </button>
+      );
+    })}</div>
+    </section>
+    ))}</div>
+  </>;
+}
+
+/** Cambia de juego sin salir de la sala: antes de empezar, a media partida o al terminar. */
+export function HojaCambiar({ estado: { sala, jugadores }, conexion, alCerrar }: { estado: Estado; conexion: Conexion; alCerrar: () => void }) {
+  const [error, setError] = useState('');
+  const [ocupado, setOcupado] = useState(false);
+  const pocos = sala.modo === 'pareja' || (sala.estado !== 'espera' && jugadores.filter(j => j.activo).length < 3);
+  const cambiar = async (tipo: Tipo) => {
+    if (ocupado) return;
+    setOcupado(true); setError('');
+    try { await conexion.accion('cambiar', { p_sala: sala.id, p_tipo: tipo, p_estado: sala.estado }); alCerrar(); }
+    catch (e) { setError(mensajeError(codigoDe(e))); }
+    finally { setOcupado(false); }
+  };
+  return (
+    <Hoja titulo={R.cambiar} alCerrar={alCerrar}>
+      <p className="suave">{sala.estado === 'espera' ? R.cambiarEspera : sala.estado === 'jugando' ? R.cambiarJugando : R.cambiarFinal}</p>
+      {error && <Falla>{error}</Falla>}
+      <ListaModos soloJuntos escoger={cambiar} noSePuede={t => (t === sala.tipo && sala.estado !== 'terminada' ? R.jugando : pocos && minimoDe(t) > 2 ? R.deTres : '')} />
+    </Hoja>
+  );
+}
+
+/** El botón de cambiar de juego que está a la vista en la espera y al final. */
+export function CambiarJuego({ estado, conexion, corto = false }: { estado: Estado; conexion: Conexion; corto?: boolean }) {
+  const [abierta, setAbierta] = useState(false);
+  return <>
+    <button type="button" className={corto ? 'chico' : 'boton oscuro'} aria-label={R.cambiar} onClick={() => setAbierta(true)}>{corto ? R.cambiarCorto : R.cambiar}</button>
+    {abierta && <HojaCambiar estado={estado} conexion={conexion} alCerrar={() => setAbierta(false)} />}
+  </>;
+}

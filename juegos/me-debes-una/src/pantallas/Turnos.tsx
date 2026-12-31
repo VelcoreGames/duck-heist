@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CARTAS } from '../cartas';
 import { codigoDe } from '../nube';
+import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
 import { Carta, IconoModo, Reverso } from '../piezas/Carta';
 import { Cara } from '../piezas/Persona';
+import { aro, coloresDe, estalla } from '../efectos';
 import type { Estado } from '../tipos';
 import { T, cronicaTurno, loQueQueda, mensajeError } from '../textos';
 import { useTic, type Conexion } from '../useSala';
@@ -42,25 +44,18 @@ export function Turnos({ estado, conexion, alSalir }: { estado: Estado; conexion
 
   return (
     <main className="pantalla mesa">
-      <header className="mesa-arriba">
-        <span className="mesa-sala">{sala.nombre && <b>{sala.nombre}</b>}<span>{loQueQueda(sala, ahora())}</span></span>
-        <span className="pastilla">{T.puntos(yo.puntos)}</span>
-      </header>
-      <nav className="pestanas">
-        {([[false, T.juego], [true, T.marcador]] as const).map(([es, t]) => (
-          <button key={t} type="button" aria-current={marcador === es ? 'page' : undefined} onClick={() => { setMarcador(es); window.scrollTo(0, 0); }}>{t}</button>
-        ))}
-      </nav>
+      <Arriba estado={estado} conexion={conexion} alSalir={alSalir} sub={loQueQueda(sala, ahora())} />
+      <Pestanas va={marcador ? 'marcador' : 'juego'} ir={p => setMarcador(p === 'marcador')} de={[{ id: 'juego', t: T.juego, icono: 'cartas' }, { id: 'marcador', t: T.marcador, icono: 'copa' }]} />
 
-      {marcador ? <Marcador estado={estado} conexion={conexion} alSalir={alSalir} /> : (
+      {marcador ? <Marcador estado={estado} conexion={conexion} /> : (
         <section className="turno" aria-label={T.juego}>
           <div key={sala.turno} className="turno-quien entra" aria-live="polite">
             <Cara nombre={quien} i={jugadores.findIndex(j => j.id === sala.turno)} grande />
             <h1>{mio ? T.teToca : T.leToca(quien)}</h1>
           </div>
           {carta ? (
-            <div className="escena"><div className="tapete">
-              <div key={abierta.id} className="voltea nueva"><div className="cara-carta"><Carta num={carta.num} /></div><div className="cara-reverso"><Reverso /></div></div>
+            <div className="escena"><i className={`rayos f-${carta.familia}`} aria-hidden="true" /><div className="tapete">
+              <div key={abierta.id} className="voltea nueva" onAnimationEnd={e => { if (e.animationName === 'voltea') { const c = e.currentTarget.querySelector('.carta'); aro(c, coloresDe(c)[0], 190); } }}><div className="cara-carta"><Carta num={carta.num} /></div><div className="cara-reverso"><Reverso /></div></div>
             </div></div>
           ) : mio ? (
             <div className="elegir entra">
@@ -72,7 +67,7 @@ export function Turnos({ estado, conexion, alSalir }: { estado: Estado; conexion
           )}
           <div className="columna turno-abajo">
             {mio && carta && <>
-              <button type="button" className="boton amarillo" disabled={ocupado} onClick={() => hacer('listo')}>{carta.familia === 'pregunta' ? T.yaConteste : T.yaLoHice} ({T.masPuntos(carta.familia === 'pregunta' ? 1 : 2)})</button>
+              <button type="button" className="boton amarillo" disabled={ocupado} onClick={e => { estalla(e.currentTarget); void hacer('listo'); }}>{carta.familia === 'pregunta' ? T.yaConteste : T.yaLoHice} ({T.masPuntos(carta.familia === 'pregunta' ? 1 : 2)})</button>
               <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer('paso')}>{T.paso}</button>
             </>}
             {mio && !carta && <p className="suave centrado">{T.escoge}</p>}

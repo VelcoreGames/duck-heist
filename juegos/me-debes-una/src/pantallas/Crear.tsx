@@ -1,10 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { CORAZON } from '../cartas';
+import { llegaIcono } from '../efectos';
 import { codigoDe, llamar } from '../nube';
 import { IconoModo } from '../piezas/Carta';
+import { ListaModos } from '../piezas/ListaModos';
+import { Atras } from '../piezas/Renglon';
 import type { Duracion, Modo, Tipo } from '../tipos';
-import { DURACIONES, MODOS, T, comoVa, mensajeError, modoDe } from '../textos';
+import { DURACIONES, T, comoVa, mensajeError, minimoDe, modoDe } from '../textos';
 import { guardarNombre, nombreGuardado } from './Entrada';
+import { Falla } from '../piezas/Falla';
 
 /** Dos pasos: primero a qué se juega (`tipo` null) y luego con quién y cómo te dicen. */
 export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null; escoger: (t: Tipo) => void; alCrear: (id: string, codigo: string) => void; alVolver: () => void }) {
@@ -14,20 +18,16 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
   const [titulo, setTitulo] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
-  const modo = tipo === 'caliente' ? 'pareja' : conQuien;
+  const soloAmigos = !!tipo && minimoDe(tipo) > 2;
+  const modo = tipo === 'caliente' ? 'pareja' : soloAmigos ? 'amigos' : conQuien;
   const duracion = dura ?? (tipo === 'caliente' ? 'noche' : 'semana');
   const conDuracion = tipo === 'clasico' || tipo === 'caliente';
 
   if (!tipo) return (
-    <main className="pantalla entra">
-      <div className="columna crece">
-        <button type="button" className="volver" onClick={alVolver}>{T.volver}</button>
-        <h1 className="titulo">{T.aQueJuegan}</h1>
-        {MODOS.map(m => (
-          <button key={m.id} type="button" className={`modo-juego f-${m.color}`} onClick={() => { setError(''); escoger(m.id); }}>
-            <IconoModo tipo={m.id} /><span><b>{m.t}</b>{m.sub}</span>
-          </button>
-        ))}
+    <main className="pantalla">
+      <div className="columna crece cascada">
+        <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><h1 className="titulo">{T.aQueJuegan}</h1></header>
+        <ListaModos escoger={m => { setError(''); escoger(m); }} />
       </div>
     </main>
   );
@@ -45,25 +45,25 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
       alCrear(r.sala, r.codigo);
     } catch (x) { setError(mensajeError(codigoDe(x))); setOcupado(false); }
   };
-  const { t, color } = modoDe(tipo);
 
   return (
-    <main key={tipo} className="pantalla entra">
-      <form className="columna crece" onSubmit={crear} noValidate>
-        <button type="button" className="volver" onClick={alVolver}>{T.volver}</button>
-        <div className={`modo-escogido f-${color}`}><IconoModo tipo={tipo} /><h1>{t}</h1></div>
-        <p className="suave">{tipo === 'caliente' ? T.paraDos : tipo === 'clasico' ? modoDe(tipo).sub : comoVa({ tipo, duracion, meta: 20 })}</p>
-        {tipo !== 'caliente' && <>
-          <h2 className="subtitulo">{T.conQuien}</h2>
-          <button type="button" className="modo pareja" aria-pressed={modo === 'pareja'} onClick={() => setConQuien('pareja')}>
-            <span><b>{T.pareja}</b>{T.parejaSub}</span>
-            <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff" d={CORAZON} /><path fill="#6b0a20" d="M32 34 a5 5 0 1 0 .1 0 Z M68 34 a5 5 0 1 0 .1 0 Z M34 52 h32 a16 14 0 0 1 -32 0 Z" /></svg>
-          </button>
-          <button type="button" className="modo amigos" aria-pressed={modo === 'amigos'} onClick={() => setConQuien('amigos')}>
-            <span><b>{T.amigos}</b>{T.amigosSub}</span>
-            <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#c94a00" d="M22 34 a16 16 0 1 0 .1 0 Z M78 34 a16 16 0 1 0 .1 0 Z M0 92 a22 24 0 0 1 44 0 Z M56 92 a22 24 0 0 1 44 0 Z" /><path fill="#fff0e4" d="M50 16 a19 19 0 1 0 .1 0 Z M22 94 a28 34 0 0 1 56 0 Z" /></svg>
-          </button>
-        </>}
+    <main key={tipo} className="pantalla">
+      <form className="columna crece cascada" onSubmit={crear} noValidate>
+        <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><ModoEscogido tipo={tipo} /></header>
+        <p className="suave">{tipo === 'caliente' ? T.paraDos : tipo === 'clasico' ? T.clasicoSub : comoVa({ tipo, duracion, meta: 20 })}</p>
+        {tipo !== 'caliente' && !soloAmigos && <fieldset>
+          <legend>{T.conQuien}</legend>
+          <div className="opciones">
+            <button type="button" className="modo pareja" aria-pressed={modo === 'pareja'} onClick={() => setConQuien('pareja')}>
+              <span><b>{T.pareja}</b>{T.parejaSub}</span>
+              <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff" d={CORAZON} /><path fill="#6b0a20" d="M32 34 a5 5 0 1 0 .1 0 Z M68 34 a5 5 0 1 0 .1 0 Z M34 52 h32 a16 14 0 0 1 -32 0 Z" /></svg>
+            </button>
+            <button type="button" className="modo amigos" aria-pressed={modo === 'amigos'} onClick={() => setConQuien('amigos')}>
+              <span><b>{T.amigos}</b>{T.amigosSub}</span>
+              <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#c94a00" d="M22 34 a16 16 0 1 0 .1 0 Z M78 34 a16 16 0 1 0 .1 0 Z M0 92 a22 24 0 0 1 44 0 Z M56 92 a22 24 0 0 1 44 0 Z" /><path fill="#fff0e4" d="M50 16 a19 19 0 1 0 .1 0 Z M22 94 a28 34 0 0 1 56 0 Z" /></svg>
+            </button>
+          </div>
+        </fieldset>}
         {conDuracion && <fieldset>
           <legend>{T.cuantoDura}</legend>
           <div className="opciones">
@@ -76,9 +76,15 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
         <label className="etiqueta">{T.nombreSalaOpcional}
           <input className="campo" value={titulo} onChange={e => setTitulo(e.target.value)} maxLength={24} placeholder={T.nombreSalaEj} autoComplete="off" enterKeyHint="go" />
         </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.creando : T.crear}</button>
+        <div className="pie en-columna">{error && <Falla>{error}</Falla>}<button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.creando : T.crear}</button></div>
       </form>
     </main>
   );
+}
+
+/** El modo que escogieron. Su dibujo llega volando desde el cuadro donde lo tocaron. */
+function ModoEscogido({ tipo }: { tipo: Tipo }) {
+  const { t, color } = modoDe(tipo), ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => llegaIcono(ref.current?.querySelector('svg')), []);
+  return <div ref={ref} className={`modo-escogido f-${color}`}><h1>{t}</h1><IconoModo tipo={tipo} /></div>;
 }
