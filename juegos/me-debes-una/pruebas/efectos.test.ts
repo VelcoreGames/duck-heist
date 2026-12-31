@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { valorDe } from '../src/naipes.ts';
 import assert from 'node:assert/strict';
 import { curva, moverGrano, subiendo, viajes, type Grano } from '../src/movimientos.ts';
 import type { Ultima } from '../src/tipos.ts';
@@ -6,16 +7,16 @@ import type { Ultima } from '../src/tipos.ts';
 const mesa = (mas: Partial<Ultima> = {}): Ultima => ({
   mano: 1, de: 3, fase: 'jugar', paso: 1, turno: 'a', sentido: 1, color: 0, mesa: [12], monton: 60, orden: ['a', 'b', 'c'], voy: true,
   cuantas: { a: 3, b: 3, c: 3 }, mias: [2, 4, 30], robada: null, tomo: false, callado: null, cachar: '', saltar: '', ultimo: null,
-  gano: null, debe: null, prenda: null, quedan: {}, puntos: {}, ...mas,
+  gano: null, debe: null, prenda: null, quedan: {}, puntos: {}, pila: 0, fuera: [], ...mas,
 });
 
 test('última carta: al empezar una mano se reparten las mías', () => {
-  assert.deepEqual(viajes(null, mesa()), { reparte: true, puso: null, tomaron: [], mias: [2, 4, 30], grita: null });
+  assert.deepEqual(viajes(null, mesa()), { reparte: true, puso: null, tomaron: [], mias: [2, 4, 30], cambian: [], grita: null });
   assert.equal(viajes(mesa(), mesa({ mano: 2 })).reparte, true);
 });
 
 test('última carta: si no pasó nada, nada se mueve', () => {
-  assert.deepEqual(viajes(mesa(), mesa({ paso: 2 })), { reparte: false, puso: null, tomaron: [], mias: [], grita: null });
+  assert.deepEqual(viajes(mesa(), mesa({ paso: 2 })), { reparte: false, puso: null, tomaron: [], mias: [], cambian: [], grita: null });
 });
 
 test('última carta: la carta sale de quien la puso', () => {
@@ -41,9 +42,18 @@ test('última carta: salta, voltea, cambia color y los que hacen tomar le gritan
   const con = (naipe: number, a: string | null, n?: number, cuantas = { a: 3, b: 3, c: 3 }) => viajes(mesa(), mesa({ paso: 2, mesa: [12, naipe], cuantas, ultimo: { quien: 'a', que: 'jugo', naipe, a, n } }));
   assert.deepEqual(con(18, 'b').grita, { quien: 'b', que: 'salta' });
   assert.deepEqual(con(20, null).grita, { quien: null, que: 'voltea' });
-  assert.deepEqual(con(22, 'b', 2, { a: 2, b: 5, c: 3 }), { reparte: false, puso: { quien: 'a', naipe: 22 }, tomaron: [{ quien: 'b', n: 2 }], mias: [], grita: { quien: 'b', que: 'toma', n: 2 } });
+  assert.deepEqual(con(22, 'b', 2, { a: 2, b: 5, c: 3 }), { reparte: false, puso: { quien: 'a', naipe: 22 }, tomaron: [{ quien: 'b', n: 2 }], mias: [], cambian: [], grita: { quien: 'b', que: 'toma', n: 2 } });
   assert.deepEqual(con(96, null).grita, { quien: null, que: 'color' });
   assert.deepEqual(con(100, 'c', 3, { a: 2, b: 3, c: 6 }).grita, { quien: 'c', que: 'debes', n: 3 });
+});
+
+test('sin piedad: las manos que cambian vuelan de quien a quien, y se grita quién tomó o quién salió', () => {
+  const con = (naipe: number, a: string | null, mas = {}) => viajes(mesa(), mesa({ paso: 2, mesa: [12, naipe], cuantas: { a: 2, b: 5, c: 3 }, ultimo: { quien: 'a', que: 'jugo', naipe, a }, ...mas })), siete = 12, u = mesa();
+  assert.equal(valorDe(siete), 7);
+  assert.deepEqual([con(siete, 'b').cambian, con(siete, 'b').tomaron, con(siete, 'b').grita], [[['a', 'b'], ['b', 'a']], [], { quien: 'b', que: 'cambio' }]);
+  assert.deepEqual(con(siete, null).cambian, [], 'en Última carta el 7 es un número más');
+  assert.deepEqual(viajes(u, mesa({ paso: 2, ultimo: { quien: 'b', que: 'pila', n: 10 } })).grita, { quien: 'b', que: 'toma', n: 10 });
+  assert.deepEqual(viajes(u, mesa({ paso: 2, ultimo: { quien: 'b', que: 'pila', n: 10, fuera: 'b' } })).grita, { quien: 'b', que: 'fuera' });
 });
 
 test('última carta: cantar y cachar', () => {
@@ -57,7 +67,7 @@ test('última carta: lo que tomé son las que no tenía', () => {
 });
 
 test('última carta: al terminar la mano ya no vuela nada', () => {
-  assert.deepEqual(viajes(mesa(), mesa({ paso: 2, fase: 'resultado', mesa: [12, 8] })), { reparte: false, puso: null, tomaron: [], mias: [], grita: null });
+  assert.deepEqual(viajes(mesa(), mesa({ paso: 2, fase: 'resultado', mesa: [12, 8] })), { reparte: false, puso: null, tomaron: [], mias: [], cambian: [], grita: null });
 });
 
 test('una carta que vuela sale de un lugar, sube y llega justo al otro', () => {

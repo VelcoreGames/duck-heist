@@ -1,10 +1,10 @@
 import type { Ultima } from './tipos';
-import { valorDe } from './naipes.ts';
+import { sigueEn, valorDe } from './naipes.ts';
 
 // Las cuentas de lo que se mueve, sin tocar la pantalla. Quien dibuja es efectos.ts.
 
 /** Lo que se le grita a alguien en la mesa de Última carta. Sin `quien`, es para todos. */
-export interface Grito { quien: string | null; que: 'salta' | 'voltea' | 'toma' | 'color' | 'debes' | 'canto' | 'cacho'; n?: number; }
+export interface Grito { quien: string | null; que: 'salta' | 'voltea' | 'toma' | 'color' | 'debes' | 'canto' | 'cacho' | 'cambio' | 'pasan' | 'tira' | 'todos' | 'fuera'; n?: number; }
 export interface Viajes {
   /** Empieza una mano: se reparten todas las mías. */
   reparte: boolean;
@@ -13,34 +13,53 @@ export interface Viajes {
   tomaron: { quien: string; n: number }[];
   /** Las que llegaron a mi mano. */
   mias: number[];
+  /** Sin piedad: las manos que cambiaron de dueño, de quién a quién. */
+  cambian: [string, string][];
   grita: Grito | null;
 }
 
 function gritoDe({ ultimo: x }: Ultima): Grito | null {
+  if (x?.fuera) return { quien: x.fuera, que: 'fuera' };
+  if (x?.que === 'pila') return { quien: x.quien, que: 'toma', n: x.n };
   if (x?.que === 'canto') return { quien: x.quien, que: 'canto' };
   if (x?.que === 'cacho') return { quien: x.a ?? null, que: 'cacho', n: x.n };
   if (x?.que !== 'jugo') return null;
   switch (valorDe(x.naipe!)) {
     case 10: return { quien: x.a ?? null, que: 'salta' };
     case 11: return { quien: null, que: 'voltea' };
-    case 12: return { quien: x.a ?? null, que: 'toma', n: x.n };
+    case 12: case 17: case 18: case 19: return { quien: x.a ?? null, que: 'toma', n: x.n };
+    case 7: return x.a ? { quien: x.a, que: 'cambio' } : null;
+    case 0: return { quien: null, que: 'pasan' };
+    case 15: return { quien: x.quien, que: 'tira' };
+    case 16: return { quien: x.quien, que: 'todos' };
     case 13: return { quien: null, que: 'color' };
     case 14: return { quien: x.a ?? null, que: 'debes', n: x.n };
     default: return null;
   }
 }
 
+/** Quién le dio su mano a quién con el 7 y el 0 de Sin piedad. */
+function cambios(u: Ultima): [string, string][] {
+  const x = u.ultimo;
+  // Si con esa carta se le acabaron, nadie cambia nada.
+  if (x?.que !== 'jugo' || u.fase !== 'jugar') return [];
+  const v = valorDe(x.naipe!);
+  if (v === 7 && x.a) return [[x.quien, x.a], [x.a, x.quien]];
+  return v === 0 ? u.orden.map(de => [de, sigueEn(u, de)!] as [string, string]) : [];
+}
+
 /** Qué cartas viajan entre dos vistas de la mesa de Última carta. */
 export function viajes(a: Ultima | null, u: Ultima): Viajes {
-  const nada: Viajes = { reparte: false, puso: null, tomaron: [], mias: [], grita: null };
+  const nada: Viajes = { reparte: false, puso: null, tomaron: [], mias: [], cambian: [], grita: null };
   if (u.fase !== 'jugar') return nada;
   if (!a || a.mano !== u.mano || a.fase !== 'jugar') return { ...nada, reparte: true, mias: u.mias };
   if (a.paso === u.paso) return nada;
-  const arriba = u.mesa[u.mesa.length - 1], x = u.ultimo;
+  const arriba = u.mesa[u.mesa.length - 1], x = u.ultimo, de = cambios(u);
   return {
     reparte: false,
     puso: arriba === a.mesa[a.mesa.length - 1] ? null : { quien: x?.que === 'jugo' && x.naipe === arriba ? x.quien : null, naipe: arriba },
-    tomaron: u.orden.map(quien => ({ quien, n: (u.cuantas[quien] ?? 0) - (a.cuantas[quien] ?? 0) })).filter(t => t.n > 0),
+    cambian: de,
+    tomaron: de.length ? [] : u.orden.map(quien => ({ quien, n: (u.cuantas[quien] ?? 0) - (a.cuantas[quien] ?? 0) })).filter(t => t.n > 0),
     mias: u.mias.filter(n => !a.mias.includes(n)),
     grita: gritoDe(u),
   };

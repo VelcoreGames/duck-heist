@@ -65,7 +65,7 @@ test('pregunta o reto: quién sigue y qué se cerró', () => {
 
 test('cada modo dice de qué va y cuánto le queda', () => {
   const en = (h: number) => new Date(h * 36e5).toISOString();
-  assert.equal(MODOS.length, 16);
+  assert.equal(MODOS.length, 26);
   assert.deepEqual(GRUPOS.flatMap(g => g.modos).sort(), MODOS.map(m => m.id).sort(), 'cada modo está en un solo grupo del menú');
   for (const g of GRUPOS) assert.equal(g.modos.length % 2, 0, `${g.t}: van de dos en dos`);
   for (const m of MODOS) assert.ok(!/undefined|null/.test(comoVa({ tipo: m.id, duracion: 'semana', meta: 20 })), m.id);
@@ -150,6 +150,10 @@ test('última carta: qué es cada naipe, cuál se puede poner y a quién le sigu
   assert.equal(sePuede({ color: 1, mesa: [98] }, 97), true); assert.equal(sePuede({ color: 1, mesa: [98] }, 0), false);
   assert.deepEqual(ordenar([100, 5, 72, 24]), [5, 24, 72, 100]);
   const o = { orden: ['a', 'b', 'c'], sentido: 1 as const }; assert.equal(sigueEn(o, 'c'), 'a'); assert.equal(sigueEn({ ...o, sentido: -1 }, 'a'), 'c'); assert.equal(sigueEn(o, null), null);
+  // Sin piedad: con cartas juntándose solo se contesta con una que dé lo mismo o más.
+  const dos = [0, 1, 2, 3].map(c => c * 24 + 22), junta = { color: 0, mesa: [dos[0]], pila: 2 };
+  assert.deepEqual(dos.map(valorDe), [12, 12, 12, 12]); assert.deepEqual([dos[1], 0, 96, 136, 140].map(n => sePuede(junta, n)), [true, false, false, true, true]);
+  assert.deepEqual([dos[1], 136, 140].map(n => sePuede({ color: 0, mesa: [136], pila: 6 }, n)), [false, true, true]);
 });
 
 test('última carta: se cuenta bien lo que pasó, visto por cada quien', () => {

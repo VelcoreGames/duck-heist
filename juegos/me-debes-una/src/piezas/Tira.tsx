@@ -1,0 +1,54 @@
+import { useEffect, useRef, type ReactNode } from 'react';
+import { ESPANOLES } from '../dibujos';
+import { PALOS_ES, conFichas, cuanto, vale } from '../baraja';
+import { fichasDe, type DeMesa } from '../mesas';
+import type { Asiento } from '../tipos';
+import { T, U } from '../textos';
+import { B } from '../textosBaraja';
+import { Cuantas } from './Baraja';
+import { Trazos } from './Carta';
+import { Icono } from './Icono';
+import { Cara } from './Persona';
+
+type Tono = 'fichas' | 'listo' | 'mal' | 'una' | 'palo';
+/** Lo que trae cada quien junto a su cara, según el juego y el momento. */
+function globoDe({ m }: DeMesa, a: Asiento): { t: ReactNode; tono?: Tono; voz: string } | null {
+  if (!a.juega) return null;
+  const listo = { t: <Icono de="listo" tam={13} />, tono: 'listo' as const, voz: B.listo };
+  switch (m.juego) {
+    case 'mentirosa': case 'burro': return a.n ? { t: a.n, tono: a.n === 1 ? 'una' : undefined, voz: T.cartasMano(a.n) } : null;
+    case 'veintiuna': case 'siete': {
+      if (m.fase === 'apostar') return a.listo ? { t: a.apuesta, tono: 'fichas', voz: B.apostar(a.apuesta) } : null;
+      if (!a.cartas.length) return null;
+      const v = vale(m.juego, a.cartas), tapada = a.cartas.includes(-1);
+      const t = tapada ? (v ? `?+${cuanto(m.juego, v)}` : '?') : cuanto(m.juego, v);
+      return { t, tono: a.estado === 'paso' ? 'mal' : a.estado === 'natural' ? 'fichas' : a.listo ? 'listo' : undefined, voz: a.estado === 'paso' ? B.sePaso : tapada ? T.cartasMano(a.n) : B.vale(t) };
+    }
+    case 'poker': return m.fase === 'resultado' ? null : a.estado === 'todo' ? { t: B.todoGlobo, tono: 'mal', voz: B.todoGlobo } : a.ronda ? { t: a.ronda, tono: 'fichas', voz: B.apuesta_(a.ronda) } : a.listo ? listo : null;
+    case 'mayor': return m.fase === 'apostar' ? (a.listo ? { t: a.apuesta, tono: 'fichas', voz: B.apuesta_(a.apuesta) } : null)
+      : a.estado === 'perdio' ? { t: '✕', tono: 'mal', voz: B.fallo } : a.estado === 'planto' ? { t: a.apuesta + (a.gana ?? 0), tono: 'fichas', voz: B.sePlanto(a.apuesta + (a.gana ?? 0)) } : a.listo ? listo : null;
+    case 'caballos': return a.jugada === null || (m.fase === 'apostar' && !a.listo) ? null : { t: <span className={`f-${PALOS_ES[Number(a.jugada)].color}`}><Trazos d={ESPANOLES[Number(a.jugada)]} /></span>, tono: 'palo', voz: B.iba(PALOS_ES[Number(a.jugada)].t.toLowerCase()) };
+    case 'rey': return a.fiado ? { t: a.fiado, tono: 'mal', voz: B.haPerdido(a.fiado) } : null;
+    default: return null;
+  }
+}
+
+/** Quién está en la mesa, a quién le toca y cómo va. */
+export function Tira({ d, corre }: { d: DeMesa; corre: boolean }) {
+  const { m, estado: { yo, jugadores } } = d, ref = useRef<HTMLOListElement>(null), casino = conFichas(m.juego);
+  // Con mucha gente se recorre sola para que se vea a quién le toca.
+  useEffect(() => { ref.current?.querySelector('[data-turno]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [m.turno]);
+  return (
+    <ol ref={ref} className="tira" aria-label={U.jugadores}>{m.asientos.filter(a => jugadores.some(j => j.id === a.id && j.activo)).map(a => {
+      const g = globoDe(d, a), i = d.indice(a.id), espera = m.fase !== 'resultado' && m.fase !== 'correr' && m.turno === null && m.juego !== 'loteria' && m.faltan.includes(a.id);
+      return (
+        <li key={a.id} data-j={a.id} data-turno={m.turno === a.id || undefined} data-fuera={!a.juega || a.estado === 'perdio' || undefined} data-falta={espera || undefined}>
+          <span className="tira-cara"><Cara nombre={d.nombre(a.id)} i={i} />{g && <span key={typeof g.t === 'object' ? g.voz : `${g.t}`} className="tira-n" data-tono={g.tono} role="img" aria-label={g.voz}>{g.t}</span>}{m.dato.boton === a.id && <span className="tira-boton" role="img" aria-label={B.boton}>R</span>}</span>
+          <span className="tira-nombre">{a.id === yo.id ? 'Tú' : d.nombre(a.id)}</span>
+          {casino && <small className="tira-sub"><Cuantas n={fichasDe(m, a, corre)} /></small>}
+          {m.juego === 'burro' && a.estado === 'salio' && <small className="tira-sub">{B.salvado}</small>}
+        </li>
+      );
+    })}</ol>
+  );
+}

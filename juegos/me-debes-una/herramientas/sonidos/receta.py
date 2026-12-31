@@ -256,6 +256,13 @@ sonido('escapa', 'aviso', lambda: cuarto(junta((0, 0, frase('A4@0 C5@.1 Eb5@.2 A
 sonido('tic', 'carta', lambda: junta((0, 0, madera(.09, 1.35)), (0, -8, clave(1, .07))), lambda: junta((0, 0, madera(.09, 1.08)), (0, -8, clave(2, .07))))
 sonido('bum', 'fiesta', lambda: cuarto(junta((0, 0, pega(TRUENOS + 'cannon_02.ogg', 1.5, sale=1.0)), (0, -4, cajon(1)), (.02, -14, pandero(.4))), .18, .6))
 
+# ---- la mesa de casino, la baraja y los caballos
+sonido('ficha', 'carta', *[(lambda a, b: lambda: junta((0, 0, pega(c(a), .2)), (.06, -2, pega(c(b), .2)), (0, -6, gota(1.3))))(a, b) for a, b in (('chipLay1', 'chipLay3'), ('chipLay2', 'chipLay1'), ('chipLay3', 'chipLay2'))])
+sonido('fichas', 'aviso', lambda: cuarto(junta((0, 0, pega(c('chipsHandle6'), .5)), (.22, 0, pega(c('chipsCollide1'), .4)), (.3, -5, frase('G5@0 C6@.09 E6@.18', dura=.6)))))
+sonido('baraja', 'aviso', lambda: cuarto(junta((0, 0, pega(c('cardShuffle'), .7, sale=.12)), (.66, 0, pega(c('cardFan2'), .3, sale=.1)), (.8, -3, frase('G4@0 C5@.09 E5@.18 G5@.27', dura=.5)))))
+# Un galope de coco: tres golpes de madera y el último cae más fuerte.
+sonido('galope', 'carta', *[(lambda k: lambda: junta((0, -5, madera(.1, .72 * k)), (.13, -3, madera(.1, .8 * k)), (.27, 0, madera(.12, .62 * k)), (.27, -8, cajon(1, .1))))(k) for k in (1, 1.08)])
+
 # ---- el final: marimba, palmas y pandero, a 140 por minuto
 def fanfarria():
     t = 60 / 140

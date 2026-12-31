@@ -2,20 +2,29 @@ import { useEffect, useRef, useState } from 'react';
 import { brinca, estalla, monedas, sacude, useSube } from '../efectos';
 import type { Estado } from '../tipos';
 import { T, modoDe } from '../textos';
+import { B } from '../textosBaraja';
 import type { Conexion } from '../useSala';
+import { Cuantas } from './Baraja';
 import { Icono, type NombreIcono } from './Icono';
 import { MenuSala } from './MenuSala';
 
 /** Lo de arriba mientras se juega: qué sala es, cómo va, tus puntos y el menú. */
-export function Arriba({ estado, conexion, alSalir, sub, escudo = '' }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void; sub: string; escudo?: string }) {
+export function Arriba({ estado, conexion, alSalir, sub, escudo = '', fichas }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void; sub: string; escudo?: string; fichas?: number }) {
   return (
     <header className="mesa-arriba">
       <span className="mesa-sala"><b>{estado.sala.nombre ?? modoDe(estado.sala.tipo).t}</b><span>{sub}</span></span>
       {escudo && <span className="pastilla escudo" role="img" aria-label={T.escudoMio(escudo)}><Icono de="escudo" tam={17} />{escudo}</span>}
-      <Puntos key={estado.sala.id} n={estado.yo.puntos} />
+      {fichas === undefined ? <Puntos key={estado.sala.id} n={estado.yo.puntos} /> : <Fichas n={fichas} />}
       <MenuSala estado={estado} conexion={conexion} alSalir={alSalir} />
     </header>
   );
+}
+
+/** En los juegos de casino, las fichas que traigo. */
+function Fichas({ n }: { n: number }) {
+  const ref = useRef<HTMLSpanElement>(null), antes = useRef(n), va = useSube(n, { dura: 600 });
+  useEffect(() => { if (n > antes.current) brinca(ref.current); antes.current = n; }, [n]);
+  return <span ref={ref} className="pastilla de-fichas" role="img" aria-label={B.fichas(n)}><Cuantas n={va} /></span>;
 }
 
 /** Mis puntos. Los que gano llegan volando de donde los gané y luego se cuentan. */

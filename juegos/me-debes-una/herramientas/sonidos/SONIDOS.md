@@ -24,11 +24,13 @@ Este archivo lo escribe `receta.py`, que también dice de qué repositorio y de 
 | Ben Burnes, Books, Paper, Writing | Softcover Tap 2.wav | atras, moneda, toque, voto |
 | Ben Burnes, Slide Whistle | Fast Drop.wav | paso |
 | Kenney, Casino Audio | cardFan1.ogg | empieza |
+| Kenney, Casino Audio | cardFan2.ogg | baraja |
 | Kenney, Casino Audio | cardPlace1.ogg | carta, lanza, llega |
 | Kenney, Casino Audio | cardPlace2.ogg | carta, saca, voltea |
 | Kenney, Casino Audio | cardPlace3.ogg | verde |
 | Kenney, Casino Audio | cardPlace4.ogg | saca, voltea |
 | Kenney, Casino Audio | cardShove3.ogg | paso |
+| Kenney, Casino Audio | cardShuffle.ogg | baraja |
 | Kenney, Casino Audio | cardSlide1.ogg | carta, lanza |
 | Kenney, Casino Audio | cardSlide2.ogg | escoge |
 | Kenney, Casino Audio | cardSlide3.ogg | escoge |
@@ -37,7 +39,12 @@ Este archivo lo escribe `receta.py`, que también dice de qué repositorio y de 
 | Kenney, Casino Audio | cardSlide6.ogg | escoge |
 | Kenney, Casino Audio | cardSlide7.ogg | abre |
 | Kenney, Casino Audio | cardSlide8.ogg | cierra |
-| Versilian Community Sample Library | Cajon_hit1_f_rr1.wav | bum, error, gana, lanza, llega, mal, revela, va |
+| Kenney, Casino Audio | chipLay1.ogg | ficha |
+| Kenney, Casino Audio | chipLay2.ogg | ficha |
+| Kenney, Casino Audio | chipLay3.ogg | ficha |
+| Kenney, Casino Audio | chipsCollide1.ogg | fichas |
+| Kenney, Casino Audio | chipsHandle6.ogg | fichas |
+| Versilian Community Sample Library | Cajon_hit1_f_rr1.wav | bum, error, galope, gana, lanza, llega, mal, revela, va |
 | Versilian Community Sample Library | Cajon_hit2_f_rr1.wav | revela |
 | Versilian Community Sample Library | Cajon_hit3_f_rr1.wav | revela |
 | Versilian Community Sample Library | Clap_rr1.wav | empieza, gana |
@@ -52,12 +59,12 @@ Este archivo lo escribe `receta.py`, que también dice de qué repositorio y de 
 | Versilian Community Sample Library | glock_medium_G5_01.wav | copiado, cumplida, gana, puntos, teToca |
 | Versilian Community Sample Library | Guiro_Fast_rr1_Mid.wav | escapa, verde |
 | Versilian Community Sample Library | Marimba_hit_Outrigger_B2_loud_01.wav | gana, termina |
-| Versilian Community Sample Library | Marimba_hit_Outrigger_B4_loud_01.wav | apaga, bien, copiado, empieza, entra, gana, pestana, prende, teToca, va, verde |
-| Versilian Community Sample Library | Marimba_hit_Outrigger_C4_loud_01.wav | atras, boton, cumplida, empieza, entra, error, escapa, lanza, mal, revela, termina, va, vencida, voto |
+| Versilian Community Sample Library | Marimba_hit_Outrigger_B4_loud_01.wav | apaga, bien, copiado, empieza, entra, fichas, gana, pestana, prende, teToca, va, verde |
+| Versilian Community Sample Library | Marimba_hit_Outrigger_C4_loud_01.wav | atras, baraja, boton, cumplida, empieza, entra, error, escapa, lanza, mal, revela, termina, va, vencida, voto |
 | Versilian Community Sample Library | Marimba_hit_Outrigger_C6_loud_01.wav | gana |
-| Versilian Community Sample Library | Marimba_hit_Outrigger_F3_loud_01.wav | empieza, error, gana, mal, revela, sale, termina, vencida |
-| Versilian Community Sample Library | Marimba_hit_Outrigger_F5_loud_01.wav | bien, cumplida, gana, verde |
-| Versilian Community Sample Library | Marimba_hit_Outrigger_G4_loud_01.wav | abre, apaga, atras, bien, boton, cierra, cumplida, empieza, entra, escapa, gana, lanza, leToca, llega, mal, prende, revela, teToca, termina, va, verde |
+| Versilian Community Sample Library | Marimba_hit_Outrigger_F3_loud_01.wav | baraja, empieza, error, gana, mal, revela, sale, termina, vencida |
+| Versilian Community Sample Library | Marimba_hit_Outrigger_F5_loud_01.wav | bien, cumplida, fichas, gana, verde |
+| Versilian Community Sample Library | Marimba_hit_Outrigger_G4_loud_01.wav | abre, apaga, atras, baraja, bien, boton, cierra, cumplida, empieza, entra, escapa, fichas, gana, lanza, leToca, llega, mal, prende, revela, teToca, termina, va, verde |
 | Versilian Community Sample Library | Tamb1_Hit_v2_rr1_Mid.wav | bum, cumplida, empieza, gana, revela, termina |
-| Versilian Community Sample Library | wood_click_ff.wav | entra, tic, voto |
-| Versilian Community Sample Library | wood_click_mp.wav | sale, toque |
+| Versilian Community Sample Library | wood_click_ff.wav | entra, galope, tic, voto |
+| Versilian Community Sample Library | wood_click_mp.wav | ficha, sale, toque |

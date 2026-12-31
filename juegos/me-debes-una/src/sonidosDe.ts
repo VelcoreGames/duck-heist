@@ -1,5 +1,6 @@
 import type mapa from './sonidos/mapa.json';
-import type { Estado, Jugada, Ronda, Ultima } from './tipos.ts';
+import type { Estado, Jugada, Mesa, Ronda, Ultima } from './tipos.ts';
+import { valorDe } from './naipes.ts';
 import { cerradasNuevas, novedades } from './utiles.ts';
 
 export type Sonido = keyof typeof mapa.sonidos;
@@ -32,16 +33,49 @@ export function deResultado(r: Ronda, yo: string): Sonido | null {
 /** Lo que hicieron los demás en la mesa de Última carta. Lo mío ya sonó al tocarlo. */
 export function deUltima(u: Ultima, yo: string): Sonido | null {
   const x = u.ultimo;
+  if (x?.fuera) return x.fuera === yo ? 'mal' : 'vencida';
   if (!x || x.quien === yo) return null;
+  // Sin piedad: las manos cambian de dueño.
+  if (x.que === 'jugo' && (valorDe(x.naipe!) === 0 || (valorDe(x.naipe!) === 7 && x.a))) return 'voltea';
   if (x.a === yo) return x.n ? 'llega' : 'paso';
   return x.que === 'jugo' ? 'carta' : x.que === 'canto' ? 'verde' : x.que === 'cacho' ? 'vencida' : x.n ? 'saca' : 'paso';
 }
 
+/** Lo que pasó en un juego de baraja. Mis toques ya sonaron; aquí va lo de los demás y cómo salió. */
+export function deMesa(a: Mesa, m: Mesa, yo: string): Suena[] {
+  const x = m.ultimo, mio = m.asientos.find(s => s.id === yo), otro = x?.quien !== yo;
+  if (a.mano !== m.mano && m.juego !== 'rey') return [{ s: m.fase === 'apostar' ? 'fichas' : 'baraja' }];
+  if (a.fase !== m.fase && m.fase === 'correr') return [{ s: 'galope' }];
+  if (a.fase !== m.fase && m.fase === 'jugar') return [{ s: 'baraja' }];
+  if (a.fase !== m.fase && m.fase === 'resultado') {
+    const gana = mio?.gana ?? (m.gano === yo ? 1 : m.debe === yo ? -1 : 0);
+    return [{ s: 'revela' }, ...(gana ? [{ s: gana > 0 ? 'bien' : 'mal', cuando: 0.85 } as Suena] : []), ...(gana > 0 && mio?.gana ? [{ s: 'fichas', cuando: 1.2 } as Suena] : [])];
+  }
+  if (a.paso === m.paso) return [];
+  if (m.fase === 'apostar') return m.asientos.some(s => s.id !== yo && s.listo && !a.asientos.find(y => y.id === s.id)?.listo) ? [{ s: 'ficha', db: -5 }] : [];
+  switch (m.juego) {
+    case 'poker': {
+      const l: Suena[] = otro && x ? [{ s: x.que === 'igualar' ? 'ficha' : x.que === 'subir' ? 'fichas' : 'paso' }] : [];
+      return a.mesa.length < m.mesa.length ? [...l, { s: 'saca', cuando: 0.25 }] : l;
+    }
+    case 'mayor': return a.mesa.length === m.mesa.length ? [] : [{ s: 'voltea' }, ...(x?.dijeron?.[yo] ? [{ s: mio?.estado === 'perdio' ? 'mal' : 'verde', cuando: 0.5 } as Suena] : [])];
+    case 'mentirosa': {
+      if (x?.que !== 'mentira') return x?.que === 'puso' && otro ? [{ s: 'carta' }] : [];
+      const pierde = x.era ? x.quien : x.a;
+      return [{ s: 'revela' }, ...(pierde === yo || x.quien === yo ? [{ s: pierde === yo ? 'mal' : 'bien', cuando: 0.7 } as Suena] : [])];
+    }
+    case 'burro': return x?.salio ? [{ s: 'verde' }] : otro && x ? [{ s: x.que === 'tiro' ? 'carta' : x.que === 'tomo' ? 'saca' : 'paso' }] : [];
+    case 'rey': return x?.que === 'volteo' ? (otro ? [{ s: 'voltea' }] : []) : x?.a === yo ? [{ s: 'mal' }] : x?.que === 'perdio' && x.a ? [{ s: 'puntos' }] : [];
+    // Contra la casa cada quien va por su lado: solo se oye que alguien más tomó.
+    default: return m.asientos.some(s => s.id !== yo && s.n > (a.asientos.find(y => y.id === s.id)?.n ?? 0)) ? [{ s: 'saca', db: -6 }] : [];
+  }
+}
+
 /** Lo que tiene que sonar entre dos vistas de la sala. Lo que hago yo suena al tocarlo; aquí va lo que hacen los demás, el turno y las rondas. */
 export function sonidosDe(antes: Estado | null, e: Estado): Suena[] {
-  const { sala, yo, ronda: r, ultima: u } = e;
+  const { sala, yo, ronda: r, ultima: u, mesa: m } = e;
   const preparo = (x: Ronda | null | undefined) => x?.fase === 'preparar' && x.quien === yo.id;
-  const meToca = sala.estado === 'jugando' && (preparo(r) || (u?.fase === 'jugar' && u.turno === yo.id) || (sala.tipo === 'verdad' && sala.turno === yo.id && !e.jugadas.some(g => g.estado === 'aceptada')));
+  const meToca = sala.estado === 'jugando' && (preparo(r) || (u?.fase === 'jugar' && u.turno === yo.id) || (m?.fase === 'jugar' && m.turno === yo.id) || (sala.tipo === 'verdad' && sala.turno === yo.id && !e.jugadas.some(g => g.estado === 'aceptada')));
   if (!antes || antes.sala.id !== sala.id) return meToca ? [{ s: 'teToca' }] : [];
   // El final lo suena su pantalla, que también sale al abrir una partida que ya se acabó.
   if (sala.estado === 'terminada') return [];
@@ -72,6 +106,12 @@ export function sonidosDe(antes: Estado | null, e: Estado): Suena[] {
       if (s) suenan.push({ s, db: s === 'llega' ? 0 : db });
       if (meToca && a.turno !== yo.id) suenan.push({ s: 'teToca', cuando: s ? 0.4 : 0 });
     }
+  } else if (m) {
+    const a = antes.mesa;
+    if (!a) return [...suenan, { s: 'empieza', db }];
+    const l = deMesa(a, m, yo.id);
+    suenan.push(...l.map(x => ({ ...x, db: (x.db ?? 0) + db })));
+    if (meToca && (a.turno !== yo.id || a.mano !== m.mano)) suenan.push({ s: 'teToca', cuando: a.mano !== m.mano && m.juego !== 'rey' ? 1.4 : l.length ? 0.5 : 0 });
   } else if (r) {
     const a = antes.ronda;
     if (!a || a.num !== r.num) suenan.push({ s: 'saca', db }, ...(meToca ? [{ s: 'teToca', cuando: 0.6 } as Suena] : []));

@@ -1,9 +1,9 @@
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { codigoDe } from '../nube';
 import type { Estado, Tipo } from '../tipos';
 import { GRUPOS, R, T, mensajeError, minimoDe, modoDe } from '../textos';
 import type { Conexion } from '../useSala';
-import { recordarIcono } from '../efectos';
+import { quieto, recordarIcono } from '../efectos';
 import { IconoModo } from './Carta';
 import { Hoja } from './Hoja';
 import { Falla } from './Falla';
@@ -11,8 +11,13 @@ import { Falla } from './Falla';
 /** Los modos de juego en cuadros de color, de dos en dos y por grupos. `noSePuede` explica por qué uno está apagado. */
 export function ListaModos({ soloJuntos = false, escoger, noSePuede = () => '' }: { soloJuntos?: boolean; escoger: (t: Tipo) => void; noSePuede?: (t: Tipo) => string }) {
   let van = 0;
-  return GRUPOS.map(g => ({ ...g, modos: g.modos.map(modoDe).filter(m => m.juntos || !soloJuntos) })).filter(g => g.modos.length).map(g => (
-    <section key={g.t} className="columna-corta" aria-label={g.t}>
+  const grupos = GRUPOS.map(g => ({ ...g, modos: g.modos.map(modoDe).filter(m => m.juntos || !soloJuntos) })).filter(g => g.modos.length), secciones = useRef<HTMLDivElement>(null);
+  // Con tantos juegos, estos botones brincan directo a cada grupo.
+  const irA = (i: number) => secciones.current?.children[i]?.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' });
+  return <>
+    {grupos.length > 3 && <nav className="grupos" aria-label={R.grupos}>{grupos.map((g, i) => <button key={g.t} type="button" className="chico" onClick={() => irA(i)}>{g.corto}</button>)}</nav>}
+    <div ref={secciones} className="columna">{grupos.map(g => (
+    <section key={g.t} className="columna-corta grupo" aria-label={g.t}>
     <h2 className="subtitulo">{g.t}</h2>
     <div className="modos">{g.modos.map(m => {
       const no = noSePuede(m.id);
@@ -25,7 +30,8 @@ export function ListaModos({ soloJuntos = false, escoger, noSePuede = () => '' }
       );
     })}</div>
     </section>
-  ));
+    ))}</div>
+  </>;
 }
 
 /** Cambia de juego sin salir de la sala: antes de empezar, a media partida o al terminar. */

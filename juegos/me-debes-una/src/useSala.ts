@@ -3,7 +3,7 @@ import { codigoDe, llamar } from './nube';
 import type { Estado } from './tipos';
 
 const CADA = 2000;
-/** En Última carta se espera el turno viendo la mesa: ahí se pregunta más seguido. */
+/** En Última carta y en los juegos de baraja se espera el turno viendo la mesa: ahí se pregunta más seguido. */
 const DE_PRISA = 1000;
 
 /** Mantiene la sala al día: pregunta cada 1 o 2 segundos mientras la pantalla está a la vista. */
@@ -23,7 +23,7 @@ export function useSala(salaId: string) {
         if (!vivo) return;
         fallas = 0; setConectado(true);
         desfase.current = new Date(r.ahora).getTime() - Date.now();
-        if (!r.sinCambios) { rev = r.rev; cada = r.ultima?.fase === 'jugar' ? DE_PRISA : CADA; setEstado(r); }
+        if (!r.sinCambios) { rev = r.rev; cada = r.ultima?.fase === 'jugar' || (r.mesa && r.mesa.fase !== 'resultado') ? DE_PRISA : CADA; setEstado(r); }
       } catch (e) {
         if (!vivo) return;
         const c = codigoDe(e);

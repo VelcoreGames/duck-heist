@@ -182,6 +182,9 @@ export function trae(e: Element | null | undefined, dorso: Element | null | unde
   mover(e, [{ transform: 'perspective(400px) rotateY(88deg)' }, { transform: 'perspective(400px) rotateY(-14deg)', offset: 0.7 }, { transform: 'perspective(400px) rotateY(0)' }], { duration: 240, delay: espera + dura });
 }
 
+/** Una carta que ya está en su lugar se voltea. */
+export const gira = (e: Element | null | undefined, espera = 0) => mover(e, [{ transform: 'perspective(400px) rotateY(180deg)', filter: 'brightness(.4)' }, { transform: 'perspective(400px) rotateY(-14deg)', offset: 0.75 }, { transform: 'perspective(400px) rotateY(0)' }], { duration: 420, delay: espera, fill: 'backwards' });
+
 /** Algo que se quita de la pantalla se despide: su copia hace el último movimiento. Hay que llamarla antes de que se quite. */
 export function despide(e: Element | null | undefined, cuadros: Keyframe[], dura = 320, { copia, en }: { copia?: HTMLElement; en?: Element } = {}) {
   const r = caja(e);
@@ -204,7 +207,8 @@ export function grita(en: Lugar, texto: string, clase = '') {
   const n = document.createElement('b');
   n.className = `grito ${clase}`; n.dataset.t = texto;
   // Que no se salga por los lados cuando la persona está en la orilla.
-  const m = centro(r), x = Math.min(innerWidth - 74, Math.max(74, m.x)), e = poner(n, new DOMRect(x, r.top, 0, 0));
+  const m = centro(r), e = poner(n, new DOMRect(m.x, r.top, 0, 0)), orilla = n.offsetWidth / 2 + 10;
+  e.style.left = `${Math.min(innerWidth - orilla, Math.max(orilla, m.x))}px`;
   quitar(mover(e, [{ transform: 'scale(.2) rotate(-14deg)', opacity: 0 }, { transform: 'translateY(-10px) scale(1.25) rotate(5deg)', opacity: 1, offset: 0.14 }, { transform: 'translateY(-10px) scale(1) rotate(-4deg)', opacity: 1, offset: 0.24 }, { transform: 'translateY(-14px) scale(1) rotate(-4deg)', opacity: 1, offset: 0.8 }, { transform: 'translateY(-46px) scale(.9) rotate(-4deg)', opacity: 0 }], { duration: 1300, easing: 'linear' }), e);
 }
 

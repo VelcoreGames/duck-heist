@@ -18,7 +18,7 @@ const estado = (sala: Partial<Estado['sala']> = {}, mas: Partial<Estado> = {}): 
 const suenan = (a: Estado | null, b: Estado) => sonidosDe(a, b).map(x => x.s);
 
 test('sonidos: el archivo es ligero y cada recorte cae en su lugar, sin encimarse', () => {
-  assert.ok(statSync(new URL('sonidos/sonidos.mp3', SRC)).size < 450_000);
+  assert.ok(statSync(new URL('sonidos/sonidos.mp3', SRC)).size < 480_000);
   let fin = mapa.clic;
   for (const [n, clips] of Object.entries(mapa.sonidos)) for (const [desde, dura] of clips) {
     assert.ok(desde >= fin + 0.05, `${n} se encima con el anterior`);
@@ -90,7 +90,7 @@ test('sonidos: las rondas', () => {
   assert.deepEqual([como({ juego: 'conoces', quien: 'b', respuestas: conteste }), como({ juego: 'conoces', quien: 'a', respuestas: conteste }), como({ juego: 'nunca' })], ['mal', null, null]);
 });
 
-const ultima = (mas: Partial<Ultima>): Ultima => ({ mano: 1, de: 3, fase: 'jugar', paso: 5, turno: 'b', sentido: 1, color: 0, mesa: [0], monton: 50, orden: ['a', 'b'], voy: true, cuantas: {}, mias: [], robada: null, tomo: false, callado: null, cachar: '', saltar: '', ultimo: null, gano: null, debe: null, prenda: null, quedan: {}, puntos: {}, ...mas });
+const ultima = (mas: Partial<Ultima>): Ultima => ({ mano: 1, de: 3, fase: 'jugar', paso: 5, turno: 'b', sentido: 1, color: 0, mesa: [0], monton: 50, orden: ['a', 'b'], voy: true, cuantas: {}, mias: [], robada: null, tomo: false, callado: null, cachar: '', saltar: '', ultimo: null, gano: null, debe: null, prenda: null, quedan: {}, puntos: {}, pila: 0, fuera: [], ...mas });
 
 test('sonidos: los juegos donde alguien prepara avisan a quien le toca', () => {
   const con = (r: Partial<Ronda>) => estado({ tipo: 'bomba' }, { ronda: ronda({ juego: 'bomba', ...r }) });

@@ -24,6 +24,7 @@ export const ORDEN = [
   '20270101_me_debes_una_cartas.sql',
   '20270102_me_debes_una_avisos.sql',
   '20270103_me_debes_una_mas_modos.sql',
+  '20270104_me_debes_una_baraja.sql',
   '20261231_amigos.sql',
 ];
 
@@ -49,7 +50,7 @@ export async function levantarBase({ puerto = 0 } = {}) {
   const port = puerto || 40000 + Math.floor(Math.random() * 20000);
   const datos = join(dir, 'datos');
   correr('initdb', ['-D', datos, '-U', 'raiz', '-A', 'trust', '-E', 'UTF8', '--locale=C.UTF-8']);
-  correr('pg_ctl', ['-D', datos, '-w', '-l', join(dir, 'log'), '-o', `-p ${port} -k ${dir} -c listen_addresses=127.0.0.1 -c fsync=off -c max_connections=60`, 'start']);
+  correr('pg_ctl', ['-D', datos, '-w', '-l', join(dir, 'log'), '-o', `-p ${port} -k ${dir} -c listen_addresses=127.0.0.1 -c fsync=off -c max_connections=60 -c statement_timeout=20000`, 'start']);
 
   const raiz = new pg.Pool({ host: '127.0.0.1', port, user: 'raiz', database: 'postgres', max: 4 });
   const pool = new pg.Pool({ host: '127.0.0.1', port, user: 'dueno', database: 'postgres', max: 20 });
