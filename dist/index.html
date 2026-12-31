@@ -1536,7 +1536,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     const x = l.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(im, f % MU.cols * MU.w, (f / MU.cols | 0) * MU.h, MU.w, MU.h, 0, 0, l.width, l.height); c.imageSmoothingEnabled = true; c.drawImage(l, 0, 0, w, h);
   });
 
-  /* ===== Estante de armas y banco de pruebas: cada una hace lo suyo, como en src/atraco/armas.ts ===== */
+  /* ===== Estante de armas y banco de pruebas: cada una hace lo suyo, como en juegos/duck-heist/src/atraco/armas.ts ===== */
   const estante = $('estante');
   ARMAS.forEach(a => { const b = document.createElement('button'), i = document.createElement('i'); b.type = 'button'; b.dataset.id = a.id; fondoCelda(i, ARTE.weapons[a.id].cell); b.append(i); b.addEventListener('click', () => ponArma(a)); estante.append(b); });
   document.querySelectorAll('[data-barra]').forEach(d => { d.innerHTML = '<i></i>'.repeat(5); d.setAttribute('role', 'img'); });
