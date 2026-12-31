@@ -1,0 +1,12 @@
+{
+  "name": "forjalma",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "construir": "node construir.js",
+    "imagenes": "node construir.js && node herramientas/imagenes.js",
+    "test": "node construir.js && node pruebas/motor.js && node pruebas/mundo.js && node pruebas/sistemas.js && node pruebas/guardado.js && node pruebas/controles.js pc && node pruebas/controles.js movil && node pruebas/controles.js apaisado"
+  },
+  "description": "Forjalma: Crónicas del Acero Vivo. Los scripts de esta carpeta no necesitan instalar nada; las pruebas que abren el juego usan Playwright."
+}

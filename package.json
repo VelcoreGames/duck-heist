@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build && node scripts/build-routes.mjs && vite build --config juegos/me-debes-una/vite.config.ts",
+    "build": "vite build && node scripts/build-routes.mjs && vite build --config juegos/me-debes-una/vite.config.ts && node juegos/forjalma/construir.js",
     "preview": "vite preview",
     "email:apply": "node scripts/apply-auth-email-templates.mjs"
   },

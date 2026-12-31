@@ -1,0 +1,6 @@
+/* Partida de prueba con arsenal variado para capturas y comprobaciones */
+exports.setup = (p, o = {}) => p.evaluate(async o => {
+  const A = window.AF, S = A.newState(); A.G = S; S.name = 'Luna'; S.look = { skin: 1, style: 3, hair: 3, tunic: 1, cape: 0 }; S.flags = { hola: 1, brasa: 1, salida: 1, anvil_aldea: 1, ...o.flags }; if (o.emb) S.emb = o.emb; S.gold = o.gold ?? 3000;
+  for (const [f, t, lv, x] of o.team || [['katana', 'hielo', 12], ['hacha', 'fuego', 11], ['baston', 'natura', 12, { br: 'solar' }], ['lanza', 'rayo', 23], ['escudo', 'luz', 9]]) A.giveWeapon(A.mkWeapon(f, t, lv, { iv: 14, ...x })); for (const w of o.box || []) S.box.push(A.mkWeapon(...w)); for (const w of S.arsenal.concat(S.box)) S.dex[w.f + '_' + w.t[0]] = 2; Object.assign(S.bag, o.bag || { kit2: 3, sello_t: 4, sello_m: 1, hierro: 6, acero: 4, nucleo_fuego: 2, nucleo_sombra: 1, piedra_astral: 1, drusa: 2, pano: 1, chispa: 1, aceite: 2, humo: 1 });
+  Object.assign(S, { map: 'aldea', x: 16, y: 18, dir: 'down' }, o.at); A.Scenes.length = 0; A.Clock.timers.length = 0; A.playWorld(); await new Promise(r => setTimeout(r, 60)); A.Fade.a = 0; }, o);
+exports.go = (p, m, x, y, d = 'down') => p.evaluate(([m, x, y, d]) => { AF.world.load(m, x, y, d); AF.world.busy = false; AF.Fade.a = 0; }, [m, x, y, d]);

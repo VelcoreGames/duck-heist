@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forjalma: Crónicas del Acero Vivo · Velcore Games</title>
+<meta name="description" content="Aventura de rol en la que las armas están vivas: domas, forjas y evolucionas espadas, arcos y bastones. Se juega gratis en el navegador, en PC y celular.">
+<link rel="canonical" href="https://velcoregames.com/forjalma/">
+<link rel="icon" type="image/png" href="icono-v1-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-v1-iphone.png">
+<meta name="apple-mobile-web-app-title" content="Forjalma">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Velcore Games">
+<meta property="og:url" content="https://velcoregames.com/forjalma/">
+<meta property="og:title" content="Forjalma: Crónicas del Acero Vivo">
+<meta property="og:description" content="Aquí las armas están vivas. Dómalas, fórjalas y vence a los tres Maestros.">
+<!-- Se hace con herramientas/imagenes.js. Si cambia, sube el número: WhatsApp guarda la anterior. -->
+<meta property="og:image" content="https://velcoregames.com/forjalma/enlace-v1.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Título de Forjalma con una espada en llamas sobre un yunque">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#8f2433">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{color-scheme:dark;margin:0;overflow:hidden;background:#8f2433;color:#ffe9d2;font:600 14px/1.3 "Trebuchet MS","Segoe UI",Verdana,sans-serif;display:grid;height:100dvh;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;gap:0 14px;padding:10px 18px 12px;
+  background-image:linear-gradient(#a62d3d,#8f2433 22%,#7a1c2b);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#marca{align-self:center;font-size:17px;font-weight:800;color:#5d1220;text-shadow:0 1px 0 #c75463;margin:0}
+#marca span{font-weight:600;font-size:14px;margin-left:8px}
+#teclas{grid-column:1/-1;margin:0;padding-top:8px;text-align:center;color:#ffd3c4;font-size:14px}
+#teclas b{display:inline-block;min-width:24px;padding:1px 7px;margin:0 2px;border-radius:5px;background:#5d1220;color:#fff;box-shadow:0 2px 0 #430b16}
+#stage{grid-column:1/-1;display:grid;place-items:center;overflow:hidden;border-radius:14px 14px 34px 14px;background:#231a24;box-shadow:inset 0 3px 8px #0e0910,0 2px 0 #c0495a,0 -2px 0 #6a1624}
+#game{display:block;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none;background:#140c18;outline:0}
+#mute{justify-self:end;width:46px;height:44px;margin-bottom:6px;border:0;border-radius:12px;background:#5d1220;color:#ffe9d2;box-shadow:0 3px 0 #430b16;cursor:pointer;display:grid;place-items:center;padding:0;touch-action:manipulation}
+#mute:active{transform:translateY(2px);box-shadow:0 1px 0 #430b16}
+#mute:focus-visible{outline:3px solid #ffd860;outline-offset:2px}
+#mute svg{width:24px;height:24px}#mute .no{display:none}#mute.off{color:#d98a92}#mute.off .no{display:block}#mute.off .si{display:none}
+#controls{display:none}
+.touch{padding:0;gap:0;touch-action:none}
+.touch #marca,.touch #teclas{display:none}
+.touch #controls{display:contents}
+.touch #stage{border-radius:0 0 26px 26px;box-shadow:inset 0 3px 8px #0e0910,0 3px 0 #6a1624}
+#dpad{position:relative;width:min(43vw,172px);aspect-ratio:1;touch-action:none;align-self:center;justify-self:center}
+#dpad i{position:absolute;width:35%;height:35%;background:#2c2630;box-shadow:0 4px 0 #17121b;display:grid;place-items:center}
+#dpad i::after{content:"";border:9px solid transparent;border-bottom-color:#6d6474;margin-top:-9px}
+#dpad .c{left:32.5%;top:32.5%;box-shadow:none;z-index:1}#dpad .c::after{border:0;width:46%;height:46%;border-radius:50%;margin:0;background:#231e27}
+#dpad [data-d=up]{left:32.5%;top:0;border-radius:9px 9px 0 0;height:36%}
+#dpad [data-d=down]{left:32.5%;bottom:0;border-radius:0 0 9px 9px;height:36%}#dpad [data-d=down]::after{transform:translateY(9px) rotate(180deg)}
+#dpad [data-d=left]{left:0;top:32.5%;border-radius:9px 0 0 9px;width:36%}#dpad [data-d=left]::after{transform:rotate(-90deg);margin:0 9px 0 0}
+#dpad [data-d=right]{right:0;top:32.5%;border-radius:0 9px 9px 0;width:36%}#dpad [data-d=right]::after{transform:rotate(90deg);margin:0 0 0 9px}
+#dpad .on{background:#463d4d;box-shadow:0 1px 0 #17121b}
+#ab{position:relative;width:min(43vw,172px);aspect-ratio:1;align-self:center;justify-self:center}
+#controls button{border:0;font:800 23px/1 "Trebuchet MS","Segoe UI",Verdana,sans-serif;color:#fff;touch-action:none;padding:0}
+#ab button{position:absolute;width:47%;height:47%;border-radius:50%;box-shadow:0 5px 0 #17121b,0 0 0 5px #7a1c2b}
+#ab [data-b=a]{right:0;top:9%;background:#e8762c;box-shadow:0 5px 0 #9a4312,0 0 0 5px #7a1c2b}
+#ab [data-b=b]{left:0;bottom:9%;background:#3c7f9c;box-shadow:0 5px 0 #1f4d62,0 0 0 5px #7a1c2b}
+#controls button.on{transform:translateY(3px);filter:brightness(1.15)}
+#controls #menu{width:84px;height:44px;border-radius:22px;background:#5d1220;font-size:15px;color:#ffe9d2;box-shadow:0 3px 0 #430b16;align-self:center;justify-self:center}
+@media (orientation:portrait){
+  .touch{grid-template:minmax(0,1fr) 50px auto 14px/1fr 1fr}
+  .touch #stage{grid-area:1/1/2/3}.touch #menu{grid-area:2/1/3/3}.touch #mute{grid-area:2/2/3/3;margin:0 14px 0 0;align-self:center;height:44px}
+  .touch #dpad{grid-area:3/1}.touch #ab{grid-area:3/2}
+}
+@media (orientation:landscape){
+  .touch{grid-template:54px minmax(0,1fr)/minmax(132px,20vw) minmax(0,1fr) minmax(132px,20vw)}
+  .touch #stage{grid-area:1/2/3/3;border-radius:0;box-shadow:inset 0 0 8px #0e0910,-3px 0 0 #6a1624,3px 0 0 #6a1624}
+  .touch #mute{grid-area:1/1;justify-self:center;align-self:center;margin:0;height:44px}.touch #menu{grid-area:1/3;height:44px}
+  .touch #dpad{grid-area:2/1;width:min(19vw,148px)}.touch #ab{grid-area:2/3;width:min(19vw,148px)}
+}
+@media (max-height:520px) and (orientation:landscape){body:not(.touch) #teclas{display:none}}
+</style>
+</head>
+<body>
+<h1 id="marca">FORJALMA<span>Crónicas del Acero Vivo</span></h1>
+<button id="mute" type="button" aria-pressed="false" aria-label="Silenciar audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5v5h4l5 4.5V5L7 9.5z" fill="currentColor"/><path class="si" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+<main id="stage"><canvas id="game" width="320" height="180" aria-label="Pantalla del juego Forjalma" role="img"></canvas></main>
+<div id="controls">
+<div id="dpad" aria-label="Cruceta"><i data-d="up"></i><i data-d="left"></i><i class="c"></i><i data-d="right"></i><i data-d="down"></i></div>
+<div id="ab"><button type="button" data-b="b" aria-label="Botón B: volver o correr">B</button><button type="button" data-b="a" aria-label="Botón A: aceptar">A</button></div>
+<button type="button" id="menu" data-b="menu">MENÚ</button>
+</div>
+<p id="teclas"><b>Flechas</b> o <b>WASD</b> mover · <b>Z</b> <b>Enter</b> aceptar · <b>X</b> <b>Esc</b> menú y volver · <b>Shift</b> correr · <b>M</b> silencio</p>
+<script>
+/*{{JUEGO}}*/
+</script>
+</body>
+</html>
