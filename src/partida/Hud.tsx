@@ -1,6 +1,7 @@
 // La pantalla de juego: lo mínimo mientras peleas, mapa y migajas con la sala limpia y todo con Tab.
 // React la escribe solo cuando algo cambia; lo que se mueve en cada cuadro (recarga, vida del jefe,
 // reloj, tarjeta pegada a su objeto) lo escribe `cuadro` directo, sin pasar por React.
+import { Letrero } from '../amigos/Piezas';
 import { aspectoDe } from '../banda/banda';
 import { CABEN } from '../banda/habilidades';
 import '../menus/menus.css';
@@ -153,6 +154,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
         ? <div className="pt-modo" data-pieza="modo"><b>Ronda {f.modo.ronda}</b><span className="pt-llena" data-vivo="presion" role="img" aria-label="Presión"><i /></span></div>
         : <div className="pt-modo" data-pieza="modo"><b>{numero(f.modo.puntos)} puntos</b>{f.modo.medalla !== 'NONE' && <em style={{ background: COLOR_MEDALLA[f.modo.medalla] }}>{MEDALLA[f.modo.medalla]}</em>}</div>)}
       {!f.objetos && equipo}
+      {!f.objetos && <Letrero />}
       {f.objetos && <Llevas ids={f.objetos} piso={e.map.floorIndex} activo={p.activeItem} ancho={cam.ancho / u} alto={cam.alto / u - (Math.ceil((f.maxima + (f.escudo ? 2 : 0) + (f.tupper ? 3 : 0) + (f.sirenas === null ? 0 : 4)) / (amplio ? 10 : 8)) * (C + 3) + (f.modo ? 42 : 0))} amplio={amplio} />}
     </div>
 

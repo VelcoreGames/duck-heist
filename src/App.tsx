@@ -12,6 +12,9 @@ import { TouchInput } from './game/touchInput';
 import Girar from './TouchControls';
 import Menus, { ventana } from './menus/Menus';
 import { crearAcciones, type Acciones } from './menus/acciones';
+import { acompana } from './amigos/acompana';
+import { llegoEnlace } from './amigos/amigos';
+import { useCuenta } from './cloud/cuenta';
 import { Mando } from './menus/mando';
 import { esOpaca, pantallaDe } from './menus/estado';
 import { runSelfChecks, type CheckReport } from './game/selftest';
@@ -92,7 +95,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     // ENTRADA
     // ------------------------------------------------------------------
     const refrescar=()=>force(n=>n+1);
-    const acciones=crearAcciones(engine,{refrescar,pantallaCompleta:()=>toggleFullscreen(()=>{applySize();refrescar();},()=>acciones.avisar('Este navegador no dejó poner pantalla completa.',3200,'no'))});
+    const acciones=crearAcciones(engine,{refrescar,movil:mobile,pantallaCompleta:()=>toggleFullscreen(()=>{applySize();refrescar();},()=>acciones.avisar('Este navegador no dejó poner pantalla completa.',3200,'no'))});
     const mando=new Mando(engine,acciones,refrescar);
     const reloj:Reloj=new Set();
     // Lo que se toca en la pantalla de juego del celular.
@@ -372,6 +375,11 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       document.removeEventListener('visibilitychange',onVisibility);
     };
   }, [mobile]);
+
+  // Tus amigos, solo con cuenta. Si abriste el enlace de alguien, empiezas en Con amigos para contestarle.
+  const cuenta=useCuenta(),conCuenta=cuenta&&cuenta.estado!=='invitado'?cuenta.nombre:'';
+  useEffect(()=>{if(juego&&conCuenta)return acompana(juego.e,juego.a);},[juego,conCuenta]);
+  useEffect(()=>{if(juego&&llegoEnlace())juego.a.abrir('amigos');},[juego]);
 
   const toggleFs = () => {
     const eng = engineRef.current;

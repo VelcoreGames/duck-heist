@@ -5,6 +5,7 @@ import AccountGate from './cloud/AccountGate';
 import TouchNotice, { isTouchOnly } from './TouchNotice';
 import Instalar from './movil/Instalar';
 import { prepararMovil } from './movil/instalar';
+import { abreEnlace } from './amigos/amigos';
 
 function normalizePath(pathname:string){
   const clean=pathname.replace(/\/{2,}/g,'/').replace(/\/$/,'')||'/';
@@ -35,7 +36,14 @@ const Juntos=lazy(()=>import('./juntos/Juntos'));
 const otraVersion=juntos&&(path==='/duck-heist'?isTouchOnly()&&'/duck-heist-movil/':!navigator.maxTouchPoints&&matchMedia('(pointer: fine)').matches&&'/duck-heist');
 if(otraVersion)location.replace(otraVersion+location.search);
 
+// El enlace para que alguien te agregue: se guarda y se quita de la dirección, y en el celular sigue en la versión de dedos.
+const enlace=(path==='/duck-heist'||path==='/duck-heist-movil')&&!juntos?new URLSearchParams(location.search):null;
+const aDedos=!!enlace?.has('amigo')&&path==='/duck-heist'&&isTouchOnly();
+if(enlace?.has('amigo')&&!aDedos){abreEnlace(enlace.get('amigo'));enlace.delete('amigo');history.replaceState(history.state,'',location.pathname+(enlace.size?'?'+enlace:'')+location.hash);}
+if(aDedos)location.replace('/duck-heist-movil/'+location.search);
+
 export default function RouteApp(){
+  if(aDedos)return null;
   if(juntos){
     document.title='Jugar con amigos · Duck Heist';
     return otraVersion?null:<Suspense fallback={null}><Juntos movil={path==='/duck-heist-movil'} /></Suspense>;

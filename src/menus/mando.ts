@@ -47,7 +47,10 @@ export class Mando {
     if (!p) return false;
     const k = ev.key.toLowerCase(), dir = DIR_TECLA[k];
     if (this.escribiendo()) {
-      if (k === 'enter' || k === 'escape') { ev.preventDefault(); this.modo(true); this.foco.inicial(); }
+      // Un campo puede decir qué botón se aprieta con Enter.
+      const manda = k === 'enter' ? (document.activeElement as HTMLElement).dataset.enter : undefined;
+      if (manda) { ev.preventDefault(); if (!ev.repeat) { this.modo(true); this.foco.ponerId(manda); this.foco.aceptar(); } }
+      else if (k === 'enter' || k === 'escape') { ev.preventDefault(); this.modo(true); this.foco.inicial(); }
       else if (k === 'tab') { ev.preventDefault(); this.modo(true); this.foco.siguiente(ev.shiftKey ? -1 : 1); }
       else if (k === 'arrowup' || k === 'arrowdown') { ev.preventDefault(); this.modo(true); this.mover(dir); }
       return true;

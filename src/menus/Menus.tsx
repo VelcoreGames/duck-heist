@@ -31,13 +31,16 @@ import { Signo } from './iconos';
 import './menus.css';
 import SeBusca from './pantallas/SeBusca';
 import './pantallas.css';
+import Amigos from './pantallas/Amigos';
+import QuitarAmigo from './pantallas/QuitarAmigo';
+import '../amigos/amigos.css';
 
 const PANTALLAS: Record<Pantalla, ComponentType> = { guarida: Guarida, plan: Plan, guardado: Guardado, diario: Diario,
-  mejoras: Mejoras, armario: Armario, banda: Banda, sebusca: SeBusca, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
+  mejoras: Mejoras, armario: Armario, banda: Banda, sebusca: SeBusca, amigos: Amigos, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
   pausa: Pausa, llevo: Llevo, mapa: Mapa, arma: Cambio, activo: CambioActivo, recompensa: Recompensa, ticket: Ticket };
 
 export interface Medida { w: number; h: number }
-export interface PropsMenus { e: GameEngine; a: Acciones; mando: Mando; movil?: boolean; medida?: Medida; /** Una pantalla que no sale del estado del motor: la sala de espera y la cuenta final de jugar con amigos. */ propia?: { id: string; va: ReactNode } | null }
+export interface PropsMenus { e: GameEngine; a: Acciones; mando: Mando; movil?: boolean; medida?: Medida; /** Una pantalla que no sale del estado del motor: la sala de espera y la cuenta final de jugar con amigos. */ propia?: { id: string; va: ReactNode; /** La ventana que se abre sobre ella con `vista.encima`. */ encima?: ReactNode } | null }
 
 /** El marco que señala lo elegido. Es uno solo y se desliza de un botón a otro. */
 function Mira({ mando, quieto }: { mando: Mando; quieto: boolean }) {
@@ -76,7 +79,8 @@ export default function Menus({ e, a, mando, movil = false, medida, propia }: Pr
   }, [medida]);
 
   const p = pantallaDe(e), confirmando = e.state === GameState.CONFIRM, reset = p === 'ajustes' && e.controlResetConfirm;
-  const clave = propia ? propia.id : p && (confirmando ? 'confirmar' : reset ? 'reset' : p === 'recompensa' && e.endless.marketOpen ? 'mercado' : p);
+  const sobre = !a.vista.encima ? null : propia ? propia.encima : a.vista.encima.startsWith('quitar:') ? <QuitarAmigo u={a.vista.encima.slice(7)} /> : null;
+  const clave = propia ? propia.id + (sobre ? ':encima' : '') : sobre ? `${p}:encima` : p && (confirmando ? 'confirmar' : reset ? 'reset' : p === 'recompensa' && e.endless.marketOpen ? 'mercado' : p);
   mando.raiz = () => raiz.current;
   useLayoutEffect(() => { mando.abrir(clave); }, [clave, mando]);
 
@@ -111,7 +115,8 @@ export default function Menus({ e, a, mando, movil = false, medida, propia }: Pr
       onClickCapture={ev => { if (mando.enGuardia()) { ev.stopPropagation(); ev.preventDefault(); } }}
       onFocus={() => mando.foco.guardar(mando.pantalla ?? '')}>
       <div className="mn-lienzo">
-        <div key={propia?.id ?? p} inert={!propia && (confirmando || reset)}>{Actual ? <Actual /> : propia?.va}</div>
+        <div key={propia?.id ?? p} inert={!!sobre || !propia && (confirmando || reset)}>{Actual ? <Actual /> : propia?.va}</div>
+        {sobre}
         {confirmando && !propia && <Confirmar />}
         {reset && <Ventana titulo="¿Volver a los controles de siempre?" cancelar="Dejar los míos" aceptar="Volver a los de siempre" alCancelar={() => a.cancelarControlesDeSiempre()} alAceptar={() => a.controlesDeSiempre()}>
           <p>Se borran las teclas que cambiaste.</p></Ventana>}

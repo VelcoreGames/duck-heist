@@ -3,12 +3,12 @@
 import { GameState } from '../game/constants';
 import type { GameEngine } from '../game/types';
 
-export type Pantalla = 'guarida' | 'plan' | 'guardado' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'sebusca' | 'coleccion' | 'carrera' | 'ajustes' | 'como'
+export type Pantalla = 'guarida' | 'plan' | 'guardado' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'sebusca' | 'amigos' | 'coleccion' | 'carrera' | 'ajustes' | 'como'
   | 'pausa' | 'llevo' | 'mapa' | 'arma' | 'activo' | 'recompensa' | 'ticket';
 
 const POR_ESTADO: Partial<Record<GameState, Pantalla>> = {
   [GameState.MENU]: 'guarida', [GameState.DIFFICULTY]: 'plan', [GameState.ENDLESS_RESUME]: 'guardado', [GameState.DAILY_BRIEF]: 'diario',
-  [GameState.UPGRADES]: 'mejoras', [GameState.WARDROBE]: 'armario', [GameState.CREW]: 'banda', [GameState.WANTED]: 'sebusca', [GameState.COLLECTION]: 'coleccion', [GameState.CAREER]: 'carrera',
+  [GameState.UPGRADES]: 'mejoras', [GameState.WARDROBE]: 'armario', [GameState.CREW]: 'banda', [GameState.WANTED]: 'sebusca', [GameState.FRIENDS]: 'amigos', [GameState.COLLECTION]: 'coleccion', [GameState.CAREER]: 'carrera',
   [GameState.SETTINGS]: 'ajustes', [GameState.CONTROLS]: 'ajustes', [GameState.HOW_TO_PLAY]: 'como',
   [GameState.PAUSED]: 'pausa', [GameState.RUN_INFO]: 'llevo', [GameState.MAP]: 'mapa', [GameState.ENDLESS_REWARD]: 'recompensa',
   [GameState.GAME_OVER]: 'ticket', [GameState.VICTORY]: 'ticket',
@@ -28,3 +28,6 @@ export function esOpaca(e: GameEngine): boolean {
   const p = pantallaDe(e);
   return !!p && !CON_VELO.has(p);
 }
+/** Se está jugando o se está en la guarida. Los ajustes abiertos desde la pausa son parte de la partida. */
+const EN_CASA = new Set<Pantalla>(['guarida', 'plan', 'guardado', 'diario', 'mejoras', 'armario', 'banda', 'sebusca', 'amigos', 'coleccion', 'carrera', 'ajustes', 'como', 'ticket']);
+export const enCasa = (e: GameEngine, desdePausa: boolean) => { const p = pantallaDe(e); return !!p && EN_CASA.has(p) && !(desdePausa && (p === 'ajustes' || p === 'como')); };

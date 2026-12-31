@@ -1,0 +1,96 @@
+/* Amigos: la pantalla Con amigos, la tarjeta de invitación, los lugares de la sala de espera y el letrero a media partida.
+   Mismas letras, colores y medidas de diseño que los menús (src/menus/menus.css). */
+.mn-amigos{--lado:480px}
+[data-acomodo=compacto] .mn-amigos{--lado:calc(318px + var(--ir))}
+
+/* ---- la lista */
+.am-lista{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.am-fila{flex:none;min-height:72px;padding:6px 12px 6px 16px}
+.am-fila>.mn-px{margin:-14px -6px -8px}
+.am-fila>span:not([class])>:is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.am-fila>div{flex:none;display:flex;align-items:center;gap:8px}
+.am-fila[data-lejos]>.mn-px{opacity:.45}
+.am-fila[data-tono]{background-color:var(--n3);box-shadow:inset 7px 0 0 var(--acento)}
+.am-fila[data-tono=invita]{box-shadow:inset 7px 0 0 var(--oro)}
+.am-fila[data-tono=invita] small{color:var(--oro)}
+.am-fila[data-tono] .mn-boton:not(.es-oro){background-color:var(--n4)}
+.am-fila em{font:800 var(--chico)/1.2 'Nunito Sans',sans-serif;color:var(--oro);white-space:nowrap}
+.am-agregar{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px}
+.am-agregar .mn-boton{min-height:0}
+.am-vacia{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:14px;max-width:560px}
+.am-vacia h2{font-size:44px;line-height:.95;color:var(--acento)}
+.am-vacia p{font-size:max(19px,var(--txt));line-height:1.35;color:var(--crema)}
+.am-vacia div{display:flex;flex-wrap:wrap;gap:12px}
+[data-acomodo=compacto] .am-lista{gap:5px}
+[data-acomodo=compacto] .am-fila{min-height:52px;padding:4px 5px 4px 10px;gap:8px}
+[data-acomodo=compacto] .am-fila>.mn-px{margin:-9px -5px -6px}
+[data-acomodo=compacto] .am-fila>div{gap:5px}
+[data-acomodo=compacto] :is(.am-fila,.am-agregar) .mn-boton{padding:0 11px 2px}
+[data-acomodo=compacto] .am-agregar{gap:6px}
+[data-acomodo=compacto] .am-vacia{gap:8px}
+[data-acomodo=compacto] .am-vacia h2{font-size:30px}
+[data-acomodo=compacto] .am-vacia p{font-size:var(--txt);line-height:1.3}
+[data-acomodo=compacto] .am-vacia div{gap:8px}
+
+/* ---- el escenario: tú y quien esté conectado */
+.am-foro{position:relative;display:grid;justify-items:center}
+.am-foro>.mn-px{position:relative;z-index:1}
+.am-foro>span{position:absolute;left:50%;bottom:26px;translate:calc(-50% + var(--d)*118px) 0;display:grid;place-items:center;filter:brightness(.72)}
+.am-foro>span[data-vacio]{display:none}
+.am-foro i{font:400 60px/1 var(--letra);color:var(--acento)}
+[data-acomodo=compacto] .am-foro>span{bottom:12px;translate:calc(-50% + var(--d)*62px) 0}
+.mn-amigos .am-dice{padding:9px 16px 11px;font-size:var(--txt);line-height:1.3;color:var(--crema);background-color:var(--noche);clip-path:var(--muesca)}
+.am-codigo{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;text-align:left}
+.am-codigo .mn-boton{min-height:0;min-width:112px}
+[data-acomodo=compacto] .mn-amigos .am-dice{padding:5px 10px 7px;font-size:var(--chico);line-height:1.25}
+[data-acomodo=compacto] .am-codigo{gap:6px}
+[data-acomodo=compacto] .am-codigo .mn-boton{min-width:82px}
+
+/* ---- en la guarida */
+.mn-modo.es-amigos em{min-width:28px;padding:0 7px 3px;font:400 23px/1.15 var(--letra);text-align:center;color:#fff3d8;background-color:var(--noche)}
+.mn-modo.es-amigos .mn-punto-rojo{right:9px;top:9px;width:14px;height:14px;background:#c8324a}
+[data-acomodo=compacto] .mn-modo.es-amigos .mn-punto-rojo{right:5px;top:6px;width:10px;height:10px}
+[data-acomodo=compacto] .mn-modo.es-amigos{gap:4px}
+[data-acomodo=compacto] .mn-modo.es-amigos b{font-size:21px}
+[data-acomodo=compacto] .mn-modo.es-amigos em{min-width:18px;padding:0 4px 2px;font-size:18px}
+.am-tarjeta{position:absolute;left:24px;right:24px;bottom:calc(24px + var(--ib));z-index:6;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;padding:12px 20px 14px 22px;color:var(--crema);background-color:var(--n1);clip-path:var(--muesca);box-shadow:inset 0 7px 0 #6cc8ff;animation:am-llega .24s steps(6)}
+@keyframes am-llega{from{translate:0 120%}}
+.am-tarjeta>.mn-px{margin:0 0 -14px;align-self:end}
+.am-tarjeta p{font-size:max(19px,var(--txt));line-height:1.25}
+.am-tarjeta p b{display:block;overflow:hidden;text-overflow:ellipsis;font:400 36px/1 var(--letra);color:#6cc8ff}
+.am-tarjeta div{display:flex;gap:10px}
+[data-acomodo=compacto] .am-tarjeta{left:10px;right:10px;bottom:calc(10px + var(--ib));gap:8px;padding:8px 9px 10px 10px;box-shadow:inset 0 4px 0 #6cc8ff}
+[data-acomodo=compacto] .am-tarjeta>.mn-px{margin-bottom:-10px}
+[data-acomodo=compacto] .am-tarjeta p{font-size:var(--chico)}
+[data-acomodo=compacto] .am-tarjeta p b{font-size:24px}
+[data-acomodo=compacto] .am-tarjeta div{gap:6px}
+[data-acomodo=compacto] .am-tarjeta .mn-boton{padding:0 11px 2px}
+
+/* ---- la sala de espera: el lugar entero es el botón */
+.am-lugar,.am-mas{position:relative;display:grid;justify-items:center;align-content:end;gap:4px;max-width:100%;min-width:150px;min-height:var(--dedo)}
+.am-mas,.am-lugar:has(>.mn-px){height:100%}
+.am-lugar>.mn-px{position:relative;margin-bottom:-6px}
+.jt-lugares li[data-amigo] .mn-px{opacity:.62}
+.jt-lugares li[data-amigo] .am-lugar:hover .mn-px{opacity:1}
+.jt-lugares li[data-libre][data-amigo] b{margin-bottom:0;color:var(--crema);background:var(--n4)}
+.jt-lugares .am-chip{position:relative;z-index:1;margin-bottom:-4px;padding:1px 12px 3px;font-weight:800;color:var(--noche);background:var(--oro);text-shadow:none;clip-path:var(--muesca)}
+.jt-lugares li[data-libre] .am-mas i{color:#6cc8ff}
+.jt-lugares li[data-libre] .am-mas b{color:var(--noche);background:#6cc8ff}
+.jt-lugares li[data-libre] .am-mas:hover b{background:#a5deff}
+[data-acomodo=compacto] :is(.am-lugar,.am-mas){gap:1px;min-width:120px}
+[data-acomodo=compacto] .am-lugar>.mn-px{margin-bottom:-4px}
+[data-acomodo=compacto] .jt-lugares .am-chip{margin-bottom:-3px;padding:0 9px 2px}
+.am-ventana{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:18px;max-height:calc(100% - 40px)}
+.am-ventana .am-lista{max-height:344px;margin:0 32px}
+.am-ventana .am-vacia{margin:0 32px;max-width:none;font-size:max(20px,var(--txt))}
+[data-acomodo=compacto] .am-ventana{gap:10px;max-height:calc(100% - 16px)}
+[data-acomodo=compacto] .am-ventana .am-lista{max-height:none;margin:0 20px}
+[data-acomodo=compacto] .am-ventana .am-vacia{margin:0 20px}
+.am-final{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.am-final em{font:800 var(--chico)/1.2 'Nunito Sans',sans-serif;color:var(--tenue)}
+
+/* ---- a media partida */
+.am-letrero{max-width:290px;padding:6px 13px 9px 16px;color:var(--crema);background:rgba(29,16,38,.86);box-shadow:inset 5px 0 0 #6cc8ff;font:700 var(--chico)/1.25 'Nunito Sans',sans-serif;animation:am-llega .24s steps(6)}
+.am-letrero b{display:block;font:400 25px/1 var(--letra);color:#6cc8ff}
+[data-acomodo=compacto] .am-letrero{max-width:210px;padding:4px 9px 6px 12px}
+[data-acomodo=compacto] .am-letrero b{font-size:20px}

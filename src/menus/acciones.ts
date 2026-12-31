@@ -14,32 +14,40 @@ import { CONTROL_ROWS, remapBinding } from '../game/controls';
 import { beginControlCapture, requestControlReset, cancelControlReset, resetControls } from '../game/controlsUI';
 import { refreshDailyRuntime } from '../game/dailyChallenge';
 import { META_UPGRADES, SKINS } from '../game/data';
+import { amigos, dice, enlaceMio, guardaEnlace, limpiaUsuario } from '../amigos/amigos';
+import { limpiaCodigo } from '../juntos/codigo';
 import { abierto, cartel, escogeNivel, nivelVa, ponEstela, tieneEstela, TOPE, yaGano } from '../sebusca/sebusca';
 import { pantallaDe } from './estado';
 import { nombre, tecla } from './nombres';
 
-export type Estacion = 'atraco' | 'sinfin' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'coleccion' | 'carrera' | 'ajustes' | 'como';
+export type Estacion = 'atraco' | 'sinfin' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'amigos' | 'coleccion' | 'carrera' | 'ajustes' | 'como';
 export type Ajuste = 'muted' | 'master' | 'music' | 'sfx' | 'shake' | 'damageNumbers' | 'fullscreen' | 'brightness' | 'reduceMotion' | 'highContrast' | 'accessPreset';
 
 export type VistaAjustes = 'sonido' | 'pantalla' | 'comodidad' | 'controles' | 'cuenta';
-export interface Opciones { refrescar(): void; pantallaCompleta(): void; /** Jugando con amigos: qué hacer cuando alguien confirma que se va. */ deja?(): void }
+export interface Opciones { refrescar(): void; /** En celular los enlaces se mandan con el menú de compartir. */ movil?: boolean; pantallaCompleta(): void; /** Jugando con amigos: qué hacer cuando alguien confirma que se va. */ deja?(): void }
 
 export const LARGO_CODIGO = 28;
 export const limpiarCodigo = (s: string) => s.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, LARGO_CODIGO);
 
 export type Acciones = ReturnType<typeof crearAcciones>;
 
+/** Manda un enlace: con el menú de compartir del celular o, en la computadora, copiándolo. Si no se puede copiar, lo enseña. */
+export async function manda(url: string, text: string, listo: string, movil: boolean | undefined, avisar: (t: string, ms?: number) => void) {
+  try { if (movil && navigator.share) { await navigator.share({ title: 'Duck Heist', text, url }); return; } await navigator.clipboard.writeText(url); avisar(listo); }
+  catch (er) { if ((er as Error).name !== 'AbortError') avisar(url, 8000); }
+}
+
 export function crearAcciones(e: GameEngine, op: Opciones) {
   // Ajustes y Cómo jugar se abren desde la guarida o desde la pausa; la banda, desde la guarida o desde el plan. Regresan a donde estabas. Se busca siempre regresa al plan.
   let regreso: GameState = GameState.MENU;
   let avisoTimer = 0;
   const aviso = { texto: '', clave: 0, tono: 'bien' as 'bien' | 'no' };
-  /** Lo que no vive en el motor: la pestaña abierta, el compañero y el cartel que estás viendo. */
-  const vista = { ajustes: 'sonido' as VistaAjustes, como: 'receta' as 'controles' | 'receta', banda: 'pollito' as Quien, nivel: 1 };
+  /** Lo que no vive en el motor: la pestaña abierta, el compañero y el cartel que estás viendo. `encima` es la ventana abierta sobre Con amigos o la sala de espera: `lista`, o `quitar:` y a quién. */
+  const vista = { encima: '', ajustes: 'sonido' as VistaAjustes, como: 'receta' as 'controles' | 'receta', banda: 'pollito' as Quien, nivel: 1 };
 
   const irA = (s: GameState) => {
     const antes = e.state;
-    e.state = s; e.mouseDown = false; e.keys = {}; sueltaArma(e);
+    e.state = s; e.mouseDown = false; e.keys = {}; vista.encima = ''; sueltaArma(e);
     e.onStateChange?.(s);
     // Con amigos no hay pausa: el atraco sigue atrás del menú, y su música también.
     if (e.juntos) return;
@@ -83,6 +91,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       case 'mejoras': e.upgradeIndex = 0; irA(GameState.UPGRADES); break;
       case 'armario': e.wardrobeIndex = Math.max(0, SKINS.findIndex(s => s.id === e.equippedSkin)); irA(GameState.WARDROBE); break;
       case 'banda': vista.banda = escogido(e); irA(GameState.CREW); break;
+      case 'amigos': irA(GameState.FRIENDS); break;
       case 'coleccion': irA(GameState.COLLECTION); break;
       case 'carrera': e.careerTab = 0; irA(GameState.CAREER); break;
       case 'ajustes': e.settingsIndex = 0; vista.ajustes = 'sonido'; irA(GameState.SETTINGS); break;
@@ -96,8 +105,31 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     /** Desde dónde se abrió la pantalla actual. */
     desdePausa: () => regreso === GameState.PAUSED,
 
-    /** Otra dirección del mismo juego: ahí se abre la sala o se entra con un código. */
-    conAmigos() { playUiSelect(); location.assign(`${location.pathname}?juntos`); },
+    // ---- con amigos
+    /** La sala es otra dirección del mismo juego. `invita`: a quién avisarle en cuanto esté abierta. */
+    abrirSala(invita = '') { playUiSelect(); location.assign(`${location.pathname}?juntos&abre${invita ? `&invita=${invita}` : ''}`); },
+    entrarSala(t: string): boolean {
+      const c = limpiaCodigo(t); if (!c) { playDeny(); avisar('El código tiene 5 letras y números. Revísalo con tu amigo.', 3200, 'no'); return false; }
+      playUiSelect(); location.assign(`${location.pathname}?juntos=${c}&ya`); return true;
+    },
+    ver(encima: string) { playUiSelect(); vista.encima = encima; op.refrescar(); },
+    async agregar(t: string): Promise<boolean> {
+      const u = limpiaUsuario(t); if (!u) { playDeny(); avisar('Escribe su usuario tal como sale en su cuenta: letras, números o _.', 3600, 'no'); return false; }
+      playUiSelect(); guardaEnlace(''); const r = await amigos.pedir(u); avisar(dice(r.code, u), 3600, r.ok ? 'bien' : 'no'); return r.ok;
+    },
+    async contestar(u: string, si: boolean) { (si ? playUiSelect : playUiBack)(); const r = await amigos.contestar(u, si); if (!r.ok) avisar(dice(r.code, u), 3200, 'no'); else if (si) avisar(dice('amigos', u)); },
+    async quitarAmigo(u: string) { playUiBack(); vista.encima = ''; op.refrescar(); const r = await amigos.quitar(u); if (!r.ok && r.code !== 'no_hay') avisar(dice(r.code, u), 3200, 'no'); },
+    async invitar(u: string, codigo: string) {
+      playUiSelect(); const esta = amigos.lista.amigos.find(q => q.u === u)?.haciendo, r = await amigos.invitar(u, codigo);
+      avisar(!r.ok ? dice(r.code, u) : esta ? `Le avisamos a ${u}.` : `${u} no está conectado. Lo verá si entra en los próximos 10 minutos.`, 3600, r.ok ? 'bien' : 'no');
+    },
+    /** Entra a la sala de quien te invitó, o dice que ahora no. */
+    async contestarInvitacion(u: string, si: boolean) {
+      (si ? playUiSelect : playUiBack)(); const r = await amigos.invitacion(u, si);
+      if (si && r.ok && r.codigo) location.assign(`${location.pathname}?juntos=${r.codigo}&ya`); else if (si) avisar(dice(r.code, u), 3600, 'no');
+    },
+    async mandarMiEnlace(yo: string) { playUiSelect(); await manda(enlaceMio(yo), 'Agrégame en Duck Heist.', 'Enlace copiado. Quien lo abra te puede agregar.', op.movil, avisar); },
+    noAgregar() { playUiBack(); guardaEnlace(''); op.refrescar(); },
 
     // ---- plan
     elegirDificultad(i: number): boolean {
@@ -228,6 +260,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
 
     /** Esc, B del control y el botón Volver: regresa un paso desde donde estés. */
     volver() {
+      if (vista.encima) { vista.encima = ''; playUiBack(); op.refrescar(); return; }
       if (e.controlCapture) { e.controlCapture = false; playUiBack(); op.refrescar(); return; }
       if (e.controlResetConfirm) { cancelControlReset(e); playUiBack(); op.refrescar(); return; }
       const p = pantallaDe(e);

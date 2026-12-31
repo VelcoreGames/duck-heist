@@ -1,6 +1,8 @@
 // Lo que se ve antes y después de jugar con amigos: la sala de espera y la cuenta final. Van dentro de los menús de
 // siempre, así que el teclado, el control y los dedos funcionan igual que en ellos.
 import { useState } from 'react';
+import { useAmigos } from '../amigos/amigos';
+import { AgregarA, Invita, Nombre } from '../amigos/Piezas';
 import { BANDA, libre, type Quien } from '../banda/banda';
 import { DIFFICULTY_MODES } from '../game/engine';
 import { useMenus } from '../menus/contexto';
@@ -20,15 +22,19 @@ const MODOS: { id: Modo; nombre: string }[] = [{ id: 'atraco', nombre: 'Atraco' 
 const junta = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
 
 export function Sala({ s, p, manda, sal }: { s: Estado; p: PartidaJuntos; manda(): void; sal(): void }) {
-  const { e, amplio } = useMenus(), [nombre, setNombre] = useState(p.nombre), yo = s.gente.find(g => g.yo)!, dueño = s.gente.find(g => g.lugar === 0), i = DIFFICULTY_MODES.indexOf(s.dificultad), solo = s.gente.filter(g => g.presente).length < 2;
+  const { e, a, amplio } = useMenus(), [nombre, setNombre] = useState(p.nombre), yo = s.gente.find(g => g.yo)!, dueño = s.gente.find(g => g.lugar === 0), i = DIFFICULTY_MODES.indexOf(s.dificultad), solo = s.gente.filter(g => g.presente).length < 2;
+  // En los lugares libres se paran tus amigos conectados y a quien ya invitaste; el último siempre abre la lista completa.
+  const l = useAmigos(), conLista = l.estado === 'lista' || l.estado === 'sin-senal' && l.amigos.length > 0, aqui = s.gente.map(g => g.usuario.toLowerCase());
+  const libres = Array.from({ length: CABEN }, (_, i) => i).filter(i => !s.gente.some(g => g.lugar === i)), cerca = l.amigos.filter(q => (q.haciendo || q.invite) && !aqui.includes(q.u.toLowerCase()));
   const cambia = (n: string, q: Quien) => { guardaNombre(n); p.cambia(n.trim() || 'Pollito', q); };
   const dificultad = (d: number) => { const m = DIFFICULTY_MODES[(i + d + DIFFICULTY_MODES.length) % DIFFICULTY_MODES.length]; p.ponDificultad(m === 'mad' && !e.madUnlocked ? DIFFICULTY_MODES[(i + 2 * d + DIFFICULTY_MODES.length) % DIFFICULTY_MODES.length] : m); };
   return <div className="mn-capa jt-sala" data-capa tabIndex={-1}>
     <div className="jt-fondo"><Escena de="guarida" escala={amplio ? 4 : 2} dy={amplio ? -150 : -82} /></div>
     <header><Boton id="salir" className="jt-atras" aria-label={s.mando ? 'Cerrar la sala' : 'Salir de la sala'} onClick={sal}><Signo de="atras" ancho={amplio ? 24 : 20} color="#fff3d8" /></Boton><h1>Jugar con amigos</h1>
-      <p role="status">{solo ? 'Mándales el código. Empiezan en cuanto haya dos o más.' : s.mando ? s.gente.length < CABEN ? 'Pueden empezar ya, o esperar a alguien más.' : 'Están completos.' : `${dueño?.nombre ?? 'Tu amigo'} empieza cuando estén listos.`}</p></header>
-    <ol className="jt-lugares" aria-label="Quién está en la sala">{Array.from({ length: CABEN }, (_, l) => { const g = s.gente.find(q => q.lugar === l); return <li key={l} data-libre={!g || undefined} data-fuera={g && !g.presente || undefined} data-yo={g?.yo || undefined} style={{ ['--color' as string]: COLORES[l] }}>
-      {g ? <><Pollito key={g.aspecto} aspecto={g.aspecto} ancho={amplio ? 172 : 92} vida /><b>{g.nombre}</b><small>{g.yo ? 'Tú' : !g.presente ? 'Sin señal' : l === 0 ? 'Abrió la sala' : 'Ya entró'}</small></> : <><i aria-hidden="true">+</i><b>Lugar libre</b></>}</li>; })}</ol>
+      <p role="status">{solo ? `${conLista ? 'Invita a tus amigos o manda' : 'Mándales'} el código. Empiezan en cuanto haya dos o más.` : s.mando ? s.gente.length < CABEN ? 'Pueden empezar ya, o esperar a alguien más.' : 'Están completos.' : `${dueño?.nombre ?? 'Tu amigo'} empieza cuando estén listos.`}</p></header>
+    <ol className="jt-lugares" aria-label="Quién está en la sala">{Array.from({ length: CABEN }, (_, i) => { const g = s.gente.find(q => q.lugar === i), n = libres.indexOf(i), ultimo = n === libres.length - 1, q = !g && conLista && !ultimo ? cerca[n] : undefined; return <li key={i} data-libre={!g || undefined} data-amigo={q ? '' : undefined} data-fuera={g && !g.presente || undefined} data-yo={g?.yo || undefined} style={{ ['--color' as string]: COLORES[i] }}>
+      {g ? <><Pollito key={g.aspecto} aspecto={g.aspecto} ancho={amplio ? 172 : 92} vida /><Nombre u={g.yo ? '' : g.usuario} nombre={g.nombre} texto={g.yo ? 'Tú' : !g.presente ? 'Sin señal' : i === 0 ? 'Abrió la sala' : 'Ya entró'} /></> : q ? <Invita q={q} codigo={s.codigo} />
+        : conLista && ultimo ? <Boton id="mas-amigos" tipo="limpio" className="am-mas" aria-label="Invitar a más amigos" onClick={() => a.ver('lista')}><i aria-hidden="true">+</i><b>Invitar</b></Boton> : <><i aria-hidden="true">+</i><b>Lugar libre</b></>}</li>; })}</ol>
     <div className="jt-mesa">
       <section className="jt-codigo-sala"><h2>Código</h2><p className="jt-clave" aria-label={`Código ${[...s.codigo].join(' ')}`}>{s.codigo}</p>
         <Boton id="mandar" principal={solo && s.mando} onClick={manda}>{s.enCanal || !s.mando ? 'Mandar enlace' : 'Conectando'}</Boton></section>
@@ -55,6 +61,7 @@ export function Final({ s, p, sal }: { s: Estado; p: PartidaJuntos; sal(): void 
         <p>{gano ? `Lo sacaron entre ${junta(s.gente.map(g => g.yo ? 'tú' : g.nombre).sort((x, y) => Number(y === 'tú') - Number(x === 'tú')))}, en ${tiempo(s.tiempo)}.` : sinFin ? `Llegaron a la ronda ${numero(s.ronda)} en ${tiempo(s.tiempo)}. ${marca}` : `Llegaron al piso ${s.piso + 1}, ${limpio(FLOOR_NAMES_ES[s.piso] ?? '')}, en ${tiempo(s.tiempo)}.`}</p></div></header>
       <table><thead><tr><th scope="col">Pollito</th>{COLUMNAS.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{s.gente.map(g => <tr key={g.lugar} data-yo={g.yo || undefined} style={{ ['--color' as string]: COLORES[g.lugar] }}><th scope="row"><i /><Pollito aspecto={g.aspecto} ancho={amplio ? 44 : 30} cara={gano ? 'open' : 'dizzy'} />{g.yo ? `${g.nombre} (tú)` : g.nombre}</th>{COLUMNAS.map((c, i) => <td key={c} data-mejor={valor(g.cuentas, i) > 0 && i !== 2 && otros.length > 0 && s.gente.every(q => valor(q.cuentas, i) <= valor(g.cuentas, i)) && s.gente.some(q => valor(q.cuentas, i) < valor(g.cuentas, i)) || undefined}>{numero(valor(g.cuentas, i))}</td>)}</tr>)}</tbody></table>
+      <AgregarA gente={otros.map(g => g.usuario)} />
       <footer>{s.monedas > 0 && <p className="jt-ganaste"><Moneda ancho={amplio ? 30 : 22} />Te quedas con {cuenta(s.monedas, 'moneda', 'monedas')}.</p>}
         <Boton id="salir" tipo="secundario" principal={!s.mando} onClick={sal}>Salir</Boton>
         {s.callado === 'cerrada' ? <p className="jt-espera">{dueño?.nombre ?? 'Tu amigo'} cerró la sala.</p> : s.mando ? <Boton id="otra" tipo="primario" principal onClick={() => p.otraVez()}>Otra vez</Boton> : <p className="jt-espera"><i className="jt-puntos" aria-hidden="true" />{dueño?.nombre ?? 'Tu amigo'} decide si juegan otra.</p>}</footer>

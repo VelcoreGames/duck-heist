@@ -1,12 +1,16 @@
 // Jugar con amigos. Se llega con ?juntos en la dirección, desde el inicio o con el enlace que manda quien abrió la sala.
 import { useEffect, useRef, useState } from 'react';
+import { avisos, miAspecto } from '../amigos/acompana';
+import { amigos, limpiaUsuario, useAmigos } from '../amigos/amigos';
+import { ListaParaInvitar } from '../amigos/Piezas';
 import AccountFrame from '../cloud/AccountFrame';
+import { getCachedSession } from '../cloud/cloudClient';
 import { initAudio, playUiBack, playUiSelect, setMusic } from '../game/audio';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, cycleWeapon, GameState, handleActiveItem, handleDash, recycleNearestEndlessFloorItem, selectEventOption, updateEngine, type GameEngine } from '../game/engine';
 import { GamepadInput, type PadAction } from '../game/gamepad';
 import { renderWorld } from '../game/render';
 import { TouchInput, touchState } from '../game/touchInput';
-import { crearAcciones, type Acciones } from '../menus/acciones';
+import { crearAcciones, manda as mandaEnlace, type Acciones } from '../menus/acciones';
 import { pantallaDe } from '../menus/estado';
 import { Mando } from '../menus/mando';
 import Menus, { acomodo, ventana } from '../menus/Menus';
@@ -18,7 +22,8 @@ import { presentando, saltar, sigue, tapaTodo } from '../partida/presenta';
 import { escucharAtras } from '../movil/atras';
 import { plataforma, yaInstalada } from '../movil/instalar';
 import Girar from '../TouchControls';
-import { Cable, limpiaCodigo, nuevoCodigo, type Papel, type RedMala } from './cable';
+import { Cable, type Papel, type RedMala } from './cable';
+import { limpiaCodigo, nuevoCodigo } from './codigo';
 import { Encima, Equipo, ubica } from './Encima';
 import { leeNombre } from './guardado';
 import { motorJuntos, PartidaJuntos, type Estado } from './partida';
@@ -37,15 +42,20 @@ const enDireccion = (codigo: string) => history.replaceState(history.state, '', 
 const redMala = (): RedMala => ({ retraso: Number(url.get('retraso')) || 0, varia: Number(url.get('varia')) || 0, pierde: (Number(url.get('pierde')) || 0) / 100, soloServidor: url.get('via') === 'servidor' });
 const enlaceDe = (codigo: string) => `${location.origin}/duck-heist?juntos=${codigo}`;
 
+/** Desde Con amigos se llega ya decidido: `&abre` abre la sala, `&ya` entra a la del código e `&invita=` le avisa a alguien. */
+const INVITADO = limpiaCodigo(url.get('juntos') ?? ''), DIRECTO: Sala | null = url.has('abre') ? { codigo: nuevoCodigo(), papel: 'abre' } : url.has('ya') && INVITADO ? { codigo: INVITADO, papel: 'entra' } : null;
+let porInvitar = url.has('abre') ? limpiaUsuario(url.get('invita')) : '';
+if (DIRECTO) { recuerda(DIRECTO); enDireccion(DIRECTO.codigo); }
+
 export default function Juntos({ movil }: { movil: boolean }) {
-  const [sala, setSala] = useState<Sala | null>(null), [aviso, setAviso] = useState('');
+  const [sala, setSala] = useState<Sala | null>(DIRECTO), [aviso, setAviso] = useState('');
   const sal = (porque = '') => { recuerda(null); enDireccion(''); setAviso(porque); setSala(null); setMusic('off'); };
   if (sala) return <EnSala key={sala.codigo + sala.papel} sala={sala} movil={movil} sal={sal} />;
   return <Entrada aviso={aviso} entra={s => { initAudio(); recuerda(s); enDireccion(s.codigo); setSala(s); }} />;
 }
 
 function Entrada({ aviso, entra }: { aviso: string; entra: (s: Sala) => void }) {
-  const antes = laDeAntes(), invitado = limpiaCodigo(url.get('juntos') ?? ''), [escrito, setEscrito] = useState(''), [mal, setMal] = useState(url.get('juntos') && !invitado && !aviso ? 'El código de ese enlace no existe. Pídele a tu amigo que te lo mande otra vez.' : '');
+  const antes = laDeAntes(), invitado = INVITADO, [escrito, setEscrito] = useState(''), [mal, setMal] = useState(url.get('juntos') && !invitado && !aviso ? 'El código de ese enlace no existe. Pídele a tu amigo que te lo mande otra vez.' : '');
   const conEse = (t: string) => { const codigo = limpiaCodigo(t); if (codigo) entra({ codigo, papel: 'entra' }); else setMal('El código tiene 5 letras y números. Revísalo con tu amigo.'); };
   const dice = mal || aviso, abre = () => entra({ codigo: nuevoCodigo(), papel: 'abre' });
   return <AccountFrame title="Jugar con amigos" subtitle="De dos a cuatro en el mismo atraco, cada quien en su PC o su celular. Alguien abre la sala y los demás entran con el código.">
@@ -84,15 +94,15 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
       llega: (id, q) => { p!.llega(id, q); if (document.hidden && abre) { avanza(performance.now()); p!.manda(); } },
       noEntra: porque => vivo.current.sal(porque === 'llena' ? 'Esa sala ya está completa: caben cuatro.' : 'Tu amigo tiene otra versión del juego. Recarguen la página los dos y prueben otra vez.'),
     }, redMala());
-    p = new PartidaJuntos(engine, cable, leeNombre() || 'Pollito'); const partida = p; engine.touchMode = movil;
+    p = new PartidaJuntos(engine, cable, leeNombre() || 'Pollito', limpiaUsuario(getCachedSession()?.username)); const partida = p; engine.touchMode = movil;
     if (import.meta.env.DEV || url.has('retraso')) (window as Window & { juntos?: unknown }).juntos = { partida, engine, cable, cam, v };
 
     const mide = () => { const { w, h } = ventana(); if (cam.ancho === w && cam.alto === h && wc.width > 1) return; medir(cam, w, h, movil); const t = tamanoLienzo(cam); wc.width = t.w; wc.height = t.h; engine.scale = Math.min(w / CANVAS_WIDTH, h / CANVAS_HEIGHT); };
     mide(); window.addEventListener('resize', mide); window.addEventListener('orientationchange', mide); window.visualViewport?.addEventListener('resize', mide);
 
     const refrescar = () => otra(n => n + 1), completar = () => completa(() => acciones.avisar('Este navegador no dejó poner pantalla completa.', 3200, 'no'));
-    const deja = () => { partida.sal(); cable.cierra(); vivo.current.sal(); };
-    const acciones: Acciones = crearAcciones(v, { refrescar, pantallaCompleta: completar, deja }), mando = new Mando(v, acciones, refrescar), aReal = crearAcciones(engine, { refrescar, pantallaCompleta: completar }), mandoReal = new Mando(engine, aReal, refrescar);
+    const deja = () => { amigos.cerrar(sala.codigo); partida.sal(); cable.cierra(); vivo.current.sal(); };
+    const acciones: Acciones = crearAcciones(v, { refrescar, movil, pantallaCompleta: completar, deja }), mando = new Mando(v, acciones, refrescar), aReal = crearAcciones(engine, { refrescar, pantallaCompleta: completar }), mandoReal = new Mando(engine, aReal, refrescar);
     engine.onStateChange = refrescar;
 
     // Lo que aprietas se apunta aparte: tirado en el piso o con un menú abierto, el motor no recibe nada.
@@ -136,7 +146,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
 
     // Atrás en la app del celular: cierra el menú o abre la pausa, y en la sala de espera sale avisando. Sin esto te sacaría a media partida.
     const atras = movil && yaInstalada && plataforma === 'android' ? escucharAtras(() => false, () => {
-      if (partida.fase !== 'juega') deja(); else if (pantallaDe(v)) mando.volver(); else if (engine.swap || engine.activeSwap) mandoReal.volver(); else hace('pause'); refrescar();
+      if (acciones.vista.encima) mando.volver(); else if (partida.fase !== 'juega') deja(); else if (pantallaDe(v)) mando.volver(); else if (engine.swap || engine.activeSwap) mandoReal.volver(); else hace('pause'); refrescar();
     }) : null;
 
     const mandoPad = new GamepadInput(), dedos = new TouchInput(), poco = matchMedia('(prefers-reduced-motion: reduce)');
@@ -173,20 +183,21 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     id = requestAnimationFrame(cuadro);
     const pulso = window.setInterval(() => { if (document.hidden && abre) avanza(performance.now()); partida.manda(true); }, 500), alEsconder = () => { suelta(); antes = performance.now(); partida.guarda(); partida.manda(true); }; document.addEventListener('visibilitychange', alEsconder);
     const buscando = window.setTimeout(() => setTarda(true), 9000), alIrse = () => { partida.guarda(); cable.cierra(true); }; window.addEventListener('pagehide', alIrse);
+    // Tus amigos: en la sala de espera se pregunta seguido, que ahí es donde se invita.
+    const sinAmigos = getCachedSession()?.username ? amigos.prende(() => ({ haciendo: 'juntos', aspecto: miAspecto(engine), cada: partida.fase === 'juega' ? 20 : 5 }), avisos(acciones, () => partida.fase === 'juega' ? pantallaDe(v) : partida.fase)) : () => {};
     setJuego({ e: engine, v, a: acciones, mando, aReal, mandoReal, cam, reloj, p: partida, cierra: deja, toca: (que, n = 0) => { if (que === 'opcion') selectEventOption(engine, n); else if (que === 'pantalla') completar(); else hace(que); } });
     return () => {
-      cancelAnimationFrame(id); clearInterval(pulso); clearTimeout(buscando); cable.cierra(); atras?.quita(); if (atras && (history.state as { dh?: number } | null)?.dh === 1) history.back(); dedos.reset(engine); mandoPad.reset(engine); touchState.pressed.clear(); setMusic('off');
+      sinAmigos(); cancelAnimationFrame(id); clearInterval(pulso); clearTimeout(buscando); cable.cierra(); atras?.quita(); if (atras && (history.state as { dh?: number } | null)?.dh === 1) history.back(); dedos.reset(engine); mandoPad.reset(engine); touchState.pressed.clear(); setMusic('off');
       window.removeEventListener('resize', mide); window.removeEventListener('orientationchange', mide); window.visualViewport?.removeEventListener('resize', mide); document.removeEventListener('visibilitychange', alEsconder); window.removeEventListener('pagehide', alIrse);
       window.removeEventListener('keydown', baja); window.removeEventListener('keyup', sube); window.removeEventListener('blur', suelta); window.removeEventListener('mousemove', mueve); window.removeEventListener('mouseup', levanta);
       wrap.removeEventListener('mousedown', aprieta); wrap.removeEventListener('wheel', rueda); wrap.removeEventListener('contextmenu', menu);
     };
   }, [sala, movil]);
 
-  const manda = async () => {
-    const enlace = enlaceDe(sala.codigo), a = juego!.a;
-    try { if (movil && navigator.share) { await navigator.share({ title: 'Duck Heist', text: `Entra a mi sala de Duck Heist. Código: ${sala.codigo}`, url: enlace }); return; } await navigator.clipboard.writeText(enlace); a.avisar('Enlace copiado. Mándaselo a tus amigos.'); }
-    catch (er) { if ((er as Error).name !== 'AbortError') a.avisar(enlace, 8000); }
-  };
+  const manda = () => mandaEnlace(enlaceDe(sala.codigo), `Entra a mi sala de Duck Heist. Código: ${sala.codigo}`, 'Enlace copiado. Mándaselo a tus amigos.', movil, juego!.a.avisar);
+  // Quien abrió la sala desde el nombre de un amigo le avisa en cuanto ya se puede entrar.
+  const { estado: listaEsta } = useAmigos(), abierta = !!s?.enCanal && s.mando;
+  useEffect(() => { if (juego && abierta && listaEsta === 'lista' && porInvitar) { const u = porInvitar; porInvitar = ''; void juego.a.invitar(u, sala.codigo); } }, [juego, abierta, listaEsta, sala]);
   const lista = juego && s && s.unido, enJuego = s?.fase === 'juega', menu = juego ? pantallaDe(juego.v) : null, amplio = acomodo(ventana()).amplio, mira = enJuego && !menu && juego?.e.state === GameState.PLAYING && !juego.e.swap && !juego.e.activeSwap;
   // La sala se cerró sin haber empezado: no hay nada que ver aquí.
   useEffect(() => { if (s?.callado === 'cerrada' && s.fase === 'sala') vivo.current.sal('Tu amigo cerró la sala.'); }, [s?.callado, s?.fase]);
@@ -197,7 +208,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
       <Presentaciones e={juego.e} cam={juego.cam} reloj={juego.reloj} movil={movil} salta={() => saltar(juego.e)} />
       <Encima s={s} estado={juego.e.state} tapado={!!menu || !!juego.e.swap || !!juego.e.activeSwap || juego.e.state === GameState.ENDLESS_REWARD} marcas={marcas} sal={juego.cierra} />
       {!menu && <Menus e={juego.e} a={juego.aReal} mando={juego.mandoReal} movil={movil} />}</>}
-    {lista && <Menus e={juego.v} a={juego.a} mando={juego.mando} movil={movil} propia={s.fase === 'sala' ? { id: 'espera', va: <SalaDeEspera s={s} p={juego.p} manda={() => void manda()} sal={juego.cierra} /> } : s.fase === 'fin' ? { id: 'final', va: <Final s={s} p={juego.p} sal={juego.cierra} /> } : null} />}
+    {lista && <Menus e={juego.v} a={juego.a} mando={juego.mando} movil={movil} propia={s.fase === 'sala' ? { id: 'espera', va: <SalaDeEspera s={s} p={juego.p} manda={() => void manda()} sal={juego.cierra} />, encima: <ListaParaInvitar codigo={s.codigo} aqui={s.gente.map(g => g.usuario.toLowerCase())} manda={() => void manda()} /> } : s.fase === 'fin' ? { id: 'final', va: <Final s={s} p={juego.p} sal={juego.cierra} /> } : null} />}
     {movil && <Girar onFullscreen={() => completa()} />}
     {!lista && <div className="jt-antes"><AccountFrame title="Entrando" subtitle={`Buscando la sala ${sala.codigo}.`}>
       <div className="vg-account-loader" aria-hidden="true" />

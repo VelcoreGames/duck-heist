@@ -283,11 +283,30 @@ export async function updatePassword(cfg:CloudConfig,session:AccountSession,pass
   const pe=validatePassword(password);if(pe)throw new Error(pe);
   await authRequest(cfg,'/user',{method:'PUT',headers:{Authorization:'Bearer '+session.accessToken},body:JSON.stringify({password})});
 }
+let renovando:Promise<AccountSession>|null=null;
+/** Una a la vez: el servidor cierra la sesión si le llega dos veces el mismo permiso de renovar. Quien llegue tarde recibe la nueva. */
 export async function refreshSession(cfg:CloudConfig,session:AccountSession){
-  const body=await authRequest<AuthTokenReply>(cfg,'/token?grant_type=refresh_token',{
-    method:'POST',body:JSON.stringify({refresh_token:session.refreshToken}),
-  });
-  const next=sessionFromToken(body,session.username);cacheSession(next);return next;
+  if(renovando)return renovando;
+  const ultima=getCachedSession();if(ultima&&ultima.userId===session.userId&&ultima.expiresAt>session.expiresAt)return ultima;
+  renovando=(async()=>{
+    const body=await authRequest<AuthTokenReply>(cfg,'/token?grant_type=refresh_token',{
+      method:'POST',body:JSON.stringify({refresh_token:session.refreshToken}),
+    });
+    const next=sessionFromToken(body,session.username);cacheSession(next);return next;
+  })().finally(()=>{renovando=null;});
+  return renovando;
+}
+/** Llama una función con la sesión guardada y la renueva si ya venció. Sin cuenta, o si la sesión ya no sirve, regresa null. */
+export async function llamaCuenta<T>(name:string,args:Record<string,unknown>):Promise<T|null>{
+  const cfg=await loadCloudConfig();let s=getCachedSession();if(!cfg||!s?.username)return null;
+  const renueva=async(de:AccountSession)=>{try{return await refreshSession(cfg,de);}catch(e){if(e instanceof CloudAuthError&&e.status>=400&&e.status<404)return null;throw e;}};
+  if(s.expiresAt-Date.now()<90_000)s=await renueva(s);if(!s)return null;
+  try{return await rpc<T>(cfg,name,args,s.accessToken);}
+  catch(e){
+    if(!(e instanceof CloudAuthError&&e.status===401))throw e;
+    // El servidor dice que venció aunque aquí parezca vigente: el reloj de este equipo puede estar mal.
+    const ultima=getCachedSession();s=await renueva(ultima&&ultima.accessToken!==s.accessToken?ultima:s);return s?rpc<T>(cfg,name,args,s.accessToken):null;
+  }
 }
 async function fetchAuthUser(cfg:CloudConfig,session:AccountSession){
   return authRequest<AuthUser>(cfg,'/user',{headers:{Authorization:'Bearer '+session.accessToken}});
@@ -306,6 +325,8 @@ export async function validateSession(cfg:CloudConfig,session:AccountSession){
     const user=await fetchAuthUser(cfg,current);
     if(!emailVerified(user))return null;
     const username=await loadProfile(cfg,current);
+    // Si mientras tanto otra parte del juego renovó la sesión, la buena es esa.
+    const ultima=getCachedSession();if(ultima&&ultima.userId===user.id&&ultima.expiresAt>current.expiresAt)current=ultima;
     const next={...current,userId:user.id,email:user.email||current.email,username};
     cacheSession(next);return next;
   }catch{return null;}

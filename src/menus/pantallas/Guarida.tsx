@@ -1,4 +1,6 @@
-import type { CSSProperties } from 'react';
+import { useEffect, type CSSProperties } from 'react';
+import { amigos, delEnlace, useAmigos } from '../../amigos/amigos';
+import { Tarjeta } from '../../amigos/Piezas';
 import { BANDA, compa, escogido, libre } from '../../banda/banda';
 import { dailyKey } from '../../game/dailyChallenge';
 import { useCuenta } from '../../cloud/cuenta';
@@ -17,6 +19,8 @@ const LADO = [-1, 1, -2, 2];
 /** Inicio: quién entra, y a un lado los tres modos con cómo vas en cada uno. */
 export default function Guarida() {
   const { e, a, amplio } = useMenus(), cuenta = useCuenta(), ex = amplio ? 4 : 2;
+  const l = useAmigos(), estan = l.amigos.filter(q => q.haciendo).length, contesta = l.piden.length + l.invitan.length > 0 || !!delEnlace();
+  useEffect(() => { amigos.fresca(); }, []);
   const guardado = e.heistCheckpointFloor > 0, dif = e.heistCheckpointDifficulty, va = compa(escogido(e));
   const hoy = e.dailyProfile.current, jugadoHoy = hoy.key === dailyKey() && hoy.attempts > 0;
   const mejor = Math.max(0, ...Object.values(e.endlessRecords).map(r => r?.round ?? 0));
@@ -32,6 +36,7 @@ export default function Guarida() {
         <Pollito aspecto={aspecto(va.id)} ancho={grande} vida className="mn-compi es-va" />
         <span className="mn-equipo-letrero"><small>Entra</small>{va.nombre}</span>
       </Boton>
+      <Tarjeta />
     </div>
     <div className="mn-esquina">
       {cuenta && <Boton id="cuenta" tipo="limpio" className="mn-quien" aria-label={`Tu cuenta: ${cuenta.nombre}`} onClick={() => { a.abrir('ajustes'); a.verAjustes('cuenta'); }}><Signo de="cuenta" ancho={amplio ? 20 : 16} /><span>{cuenta.nombre}</span></Boton>}
@@ -52,7 +57,7 @@ export default function Guarida() {
         <span className="mn-modo-icono"><Signo de="sinfin" ancho={amplio ? 40 : 28} color="#c7a6ff" /></span>
         <b>{amplio ? 'Atraco sin fin' : 'Sin fin'}</b><small>{e.endlessCheckpointRound > 0 ? `Vas en la ronda ${numero(e.endlessCheckpointRound)}` : mejor ? `Tu récord: ${cuantos(mejor, 'ronda', 'rondas')}` : 'Aún sin récord'}</small>
       </Boton>
-      <Boton id="amigos" tipo="limpio" className="mn-modo es-como es-amigos" aria-label="Jugar con amigos" onClick={() => a.conAmigos()}><Signo de="banda" ancho={amplio ? 26 : 18} color="#1d1026" /><b>Con amigos</b></Boton>
+      <Boton id="amigos" tipo="limpio" className="mn-modo es-como es-amigos" aria-label={`Jugar con amigos${estan ? `, ${cuantos(estan, 'conectado', 'conectados')}` : ''}${contesta ? ', alguien espera tu respuesta' : ''}`} onClick={() => a.abrir('amigos')}>{estan > 0 ? <em>{estan}</em> : <Signo de="banda" ancho={amplio ? 26 : 16} color="#1d1026" />}<b>Con amigos</b>{contesta && <i className="mn-punto-rojo" />}</Boton>
       <Boton id="como" tipo="limpio" className="mn-modo es-como" onClick={() => a.abrir('como')}><Signo de="ayuda" ancho={amplio ? 20 : 16} color="#ffc23a" /><b>Cómo jugar</b></Boton>
     </div>
   </div>;

@@ -13,7 +13,7 @@
 .jt-sala .mn-boton.jt-atras{width:var(--dedo);padding:0 0 3px}
 .jt-sala h1{padding:6px 26px 12px;font-size:52px;color:var(--noche);background:var(--oro);clip-path:var(--muesca);white-space:nowrap}
 .jt-sala>header p{justify-self:start;padding:8px 16px 10px;font-size:max(19px,var(--txt));line-height:1.25;background:rgba(29,16,38,.86);clip-path:var(--muesca)}
-.jt-lugares{display:grid;grid-template-columns:repeat(4,minmax(0,236px));justify-content:center;align-items:end;gap:18px;min-height:0;padding-bottom:4px}
+.jt-lugares{display:grid;grid-template:minmax(0,1fr)/repeat(4,minmax(0,236px));justify-content:center;align-items:end;gap:18px;min-height:0;padding-bottom:4px}
 .jt-lugares li{position:relative;display:grid;justify-items:center;align-content:end;gap:4px;min-width:0;height:100%;max-height:300px}
 .jt-lugares li::before{content:'';position:absolute;left:50%;bottom:58px;width:172px;height:40px;margin-left:-86px;border-radius:50%;background:rgba(18,10,26,.55);box-shadow:0 0 0 5px var(--color)}
 .jt-lugares li>.mn-px{position:relative;margin-bottom:-6px}

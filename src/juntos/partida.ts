@@ -3,6 +3,7 @@
 // los que da. Así lo tuyo responde al instante y lo que viaja es lo de los demás. El motor es el de siempre y avisa aquí
 // por `engine.juntos` en los puntos donde algo es de todos.
 // En Sin fin no se cambia de sala: cada ronda cuenta como una. La empieza quien abrió, cuando ya todos cerraron la anterior.
+import { limpiaUsuario } from '../amigos/amigos';
 import { fijaAlerta, subeAlerta, type Motivo } from '../atraco/alerta';
 import { frena } from '../atraco/armas';
 import { lugarPan, nuevaFuga } from '../atraco/fuga';
@@ -49,14 +50,14 @@ interface FotoPiso { corrida: string; seed: string; dif: DifficultyMode; idx: nu
 
 /** Otra persona en la partida, como se ve desde aquí. */
 export interface Gente extends Amigo {
-  lugar: number; id: string; nombre: string; quien: Quien; liberados: Quien[];
+  lugar: number; id: string; nombre: string; /** El de su cuenta, si tiene. */ usuario: string; quien: Quien; liberados: Quien[];
   enlace: Enlace<FotoInvitado> | null; pendientes: Suceso[]; mudo: boolean; sabe: boolean;
   /** En qué sala va, si ya juega ahí, si se ve en esta y a quién está levantando. */
   n: number; j: boolean; aqui: boolean; levanta: number; aQuien: number; cuentas: number[]; escondida: number; viene: boolean;
   /** Sin fin: la última ronda que ya cerró. */
   r: number;
 }
-export interface Persona { lugar: number; nombre: string; quien: Quien; aspecto: string; yo: boolean; presente: boolean; aqui: boolean; vida: number; vidaMax: number; ayuda: number; color: string; pan: boolean; cuentas: number[] }
+export interface Persona { lugar: number; nombre: string; usuario: string; quien: Quien; aspecto: string; yo: boolean; presente: boolean; aqui: boolean; vida: number; vidaMax: number; ayuda: number; color: string; pan: boolean; cuentas: number[] }
 export interface Estado {
   fase: Fase; mando: boolean; lugar: number; codigo: string; gente: Persona[]; dificultad: DifficultyMode; como: Como; unido: boolean;
   callado: 'no' | 'esperando' | 'perdido' | 'escondido' | 'cerrada'; corre: boolean; caido: boolean; meAyudan: number; ayudo: number; esperan: string[];
@@ -93,7 +94,7 @@ export class PartidaJuntos implements Juntos {
   // Sin fin: cuándo cerró la ronda el primero, las décimas que quedan para escoger (-1, nadie tiene prisa) y a quién le falta.
   private cierre = 0; private quedan = -1; private faltan = 0; private marca = 0;
 
-  constructor(private e: GameEngine, private cable: Cable, nombre: string) {
+  constructor(private e: GameEngine, private cable: Cable, nombre: string, private usuario = '') {
     this.espejo = cable.papel === 'entra'; this.nombre = nombre; this.quien = escogido(e); this.yoMismo = e.player; this.gana = new Ganancias(e); e.juntos = this;
     if (!this.espejo) { const s = leeSesion(cable.codigo, 'abre'); if (s) this.retoma(s); }
   }
@@ -117,20 +118,20 @@ export class PartidaJuntos implements Juntos {
     }
     g.enlace = new Enlace<FotoInvitado>(sesion); g.enlace.ultimo = performance.now(); g.pendientes = []; g.mudo = false; g.n = g.r = -1; g.j = false;
   }
-  private nadie(lugar: number, id: string): Gente { return { lugar, id, nombre: '', quien: 'pollito', liberados: [], aspecto: 'robber', color: COLORES[lugar], p: cuerpo(this.e.player), parpadea: false, rayo: null, enlace: null, pendientes: [], mudo: false, sabe: false, n: -1, j: false, aqui: false, levanta: 0, aQuien: -1, cuentas: [], escondida: 0, viene: true, r: -1 }; }
+  private nadie(lugar: number, id: string): Gente { return { lugar, id, nombre: '', usuario: '', quien: 'pollito', liberados: [], aspecto: 'robber', color: COLORES[lugar], p: cuerpo(this.e.player), parpadea: false, rayo: null, enlace: null, pendientes: [], mudo: false, sabe: false, n: -1, j: false, aqui: false, levanta: 0, aQuien: -1, cuentas: [], escondida: 0, viene: true, r: -1 }; }
   seFue(id: string) {
     if (this.espejo) { this.cerrada = true; return; }
     const g = this.porId.get(id); if (!g) return; this.porId.delete(id); this.gente[g.lugar] = null; if (this.panDe === g.lugar) this.sueltaPan(g.p); this.avisaGente();
   }
   /** Quien entró se presenta, y otra vez si cambia de compañero o de nombre. */
-  private soy() { this.casa?.pasa('soy', this.nombre, this.quien, this.aspecto(), this.e.banda.liberados); }
+  private soy() { this.casa?.pasa('soy', this.nombre, this.quien, this.aspecto(), this.e.banda.liberados, this.usuario); }
   private aspecto() { return this.quien === 'pollito' ? this.e.equippedSkin : this.quien; }
   cambia(nombre: string, quien: Quien) { if (this.fase === 'juega') return; this.nombre = nombre; if (libre(this.e, quien)) this.quien = quien; if (this.espejo) this.soy(); else this.avisaGente(); }
   ponDificultad(d: DifficultyMode) { if (this.espejo || this.fase === 'juega') return; this.dificultad = d; this.avisaGente(); }
   ponModo(m: Modo) { if (this.espejo || this.fase === 'juega') return; this.modo = m; this.avisaGente(); }
   private avisaGente() {
     if (this.espejo) return;
-    const l = [[0, this.nombre, this.quien, this.aspecto(), 1], ...this.gente.filter((g): g is Gente => !!g && g.sabe).map(g => [g.lugar, g.nombre, g.quien, g.aspecto, g.viene ? 1 : 0])];
+    const l = [[0, this.nombre, this.quien, this.aspecto(), 1, this.usuario], ...this.gente.filter((g): g is Gente => !!g && g.sabe).map(g => [g.lugar, g.nombre, g.quien, g.aspecto, g.viene ? 1 : 0, g.usuario])];
     for (const g of this.porId.values()) g.enlace?.pasa('gente', g.lugar, l, this.dificultad, FASES.indexOf(this.fase), this.como, this.modo);
   }
 
@@ -267,8 +268,8 @@ export class PartidaJuntos implements Juntos {
   private oye(s: Suceso) {
     const [que, t, a, b, c, d, x] = s as [string, number, never, never, never, never, never], e = this.e;
     if (que === 'gente') {
-      this.lugar = a; const l = b as [number, string, Quien, string, number][], fase = FASES[d]; this.dificultad = c; this.modo = s[7] as Modo;
-      for (let i = 0; i < CABEN; i++) { const q = l.find(z => z[0] === i); if (!q || i === this.lugar) { this.gente[i] = null; continue; } const g = this.gente[i] ?? (this.gente[i] = this.nadie(i, '')); g.sabe = true; g.nombre = q[1]; g.quien = q[2]; g.aspecto = this.ropa(q[3]); g.viene = !!q[4]; }
+      this.lugar = a; const l = b as [number, string, Quien, string, number, string?][], fase = FASES[d]; this.dificultad = c; this.modo = s[7] as Modo;
+      for (let i = 0; i < CABEN; i++) { const q = l.find(z => z[0] === i); if (!q || i === this.lugar) { this.gente[i] = null; continue; } const g = this.gente[i] ?? (this.gente[i] = this.nadie(i, '')); g.sabe = true; g.nombre = q[1]; g.quien = q[2]; g.aspecto = this.ropa(q[3]); g.viene = !!q[4]; g.usuario = limpiaUsuario(q[5]); }
       if (fase === 'sala') this.fase = 'sala'; else if (fase === 'fin' && this.fase !== 'fin' && !this.corrida) { this.fase = 'fin'; this.como = x; }
     } else if (que === 'piso') {
       // Otra partida cuenta sus salas desde el principio: la cuenta de la anterior no sirve para saber qué es nuevo.
@@ -289,7 +290,7 @@ export class PartidaJuntos implements Juntos {
   /** Lo que le toca a quien abrió, y lo que pasa a los demás. */
   private oyeA(g: Gente, s: Suceso) {
     const [que, , a, b, c, d, x] = s as [string, number, never, never, never, never, never], e = this.e, aqui = (a as number) === this.n;
-    if (que === 'soy') { const nuevo = !g.sabe; Object.assign(g, { nombre: a || 'Amigo', quien: b, aspecto: this.ropa(c), liberados: d, sabe: true }); this.avisaGente(); if (nuevo || g.n < 0) this.alCorriente(g); }
+    if (que === 'soy') { const nuevo = !g.sabe; Object.assign(g, { nombre: a || 'Amigo', quien: b, aspecto: this.ropa(c), liberados: d, usuario: limpiaUsuario(x), sabe: true }); this.avisaGente(); if (nuevo || g.n < 0) this.alCorriente(g); }
     else if (que === 'g') this.golpeDe(g, a, b, !!c, d, x);
     else if (que === 'o') { if (aqui && this.obstaculo(a, b, c)) this.salvo(g.id, 'o', a, b, c); }
     else if (que === 'arriba') { if ((a as number) === 0) this.arriba(); else this.gente[a]?.enlace?.pasa('arriba'); }
@@ -583,8 +584,8 @@ export class PartidaJuntos implements Juntos {
   get letreros() { return this.gente.filter((g): g is Gente => !!g && g.aqui).map(g => ({ lugar: g.lugar, x: g.p.x + 7, y: g.p.y + 8 })); }
   estado(): Estado {
     const e = this.e, p = e.player, sale = this.espejo ? this.foto && this.foto.n === this.n && this.foto.m[2] > 0 ? { en: this.foto.m[2], quien: this.foto.m[3], que: QUES[this.foto.m[4]] } : null : this.sale, casa = this.casa, unido = this.espejo ? !!casa && this.gente.some(g => g?.sabe) : true;
-    const yo: Persona = { lugar: this.lugar, nombre: this.nombre || 'Tú', quien: this.quien, aspecto: this.fase === 'juega' ? aspectoDe(e) : this.aspecto(), yo: true, presente: true, aqui: true, vida: Math.ceil(p.hp), vidaMax: p.maxHp, ayuda: 0, color: COLORES[this.lugar], pan: this.llevaPan, cuentas: this.fase === 'fin' ? this.cuentas() : [] };
-    const otros = this.gente.filter((g): g is Gente => !!g && g.sabe).map((g): Persona => ({ lugar: g.lugar, nombre: g.nombre, quien: g.quien, aspecto: g.aspecto, yo: false, presente: this.espejo ? g.aqui || g.viene : this.presente(g), aqui: g.aqui, vida: Math.ceil(g.p.hp), vidaMax: g.p.maxHp, ayuda: 0, color: g.color, pan: !!e.fuga && this.panDe === g.lugar && !this.panEn, cuentas: this.fase === 'fin' ? g.cuentas : [] }));
+    const yo: Persona = { lugar: this.lugar, nombre: this.nombre || 'Tú', usuario: this.usuario, quien: this.quien, aspecto: this.fase === 'juega' ? aspectoDe(e) : this.aspecto(), yo: true, presente: true, aqui: true, vida: Math.ceil(p.hp), vidaMax: p.maxHp, ayuda: 0, color: COLORES[this.lugar], pan: this.llevaPan, cuentas: this.fase === 'fin' ? this.cuentas() : [] };
+    const otros = this.gente.filter((g): g is Gente => !!g && g.sabe).map((g): Persona => ({ lugar: g.lugar, nombre: g.nombre, usuario: g.usuario, quien: g.quien, aspecto: g.aspecto, yo: false, presente: this.espejo ? g.aqui || g.viene : this.presente(g), aqui: g.aqui, vida: Math.ceil(g.p.hp), vidaMax: g.p.maxHp, ayuda: 0, color: g.color, pan: !!e.fuga && this.panDe === g.lugar && !this.panEn, cuentas: this.fase === 'fin' ? g.cuentas : [] }));
     const enlace = this.espejo ? casa : [...this.porId.values()].map(g => g.enlace).sort((a, b) => (b?.rtt ?? 0) - (a?.rtt ?? 0))[0], id = this.espejo ? this.cable.hilos.keys().next().value : [...this.porId.values()].find(g => g.enlace === enlace)?.id;
     return {
       fase: this.fase, mando: !this.espejo, lugar: this.lugar, codigo: this.cable.codigo, gente: [yo, ...otros].sort((a, b) => a.lugar - b.lugar), dificultad: this.dificultad, como: this.como, unido, callado: this.callado, corre: this.corre, caido: p.hp <= 0,

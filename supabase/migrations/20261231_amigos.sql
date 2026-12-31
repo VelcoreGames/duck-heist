@@ -120,7 +120,7 @@ begin
       join public.vg_auth_profiles p on p.user_id=case when f.a=v_yo then f.b else f.a end
       where f.pidio=v_yo and (f.a=v_yo or f.b=v_yo) and f.estado<>'amigos' and not f.retirada),'[]'::jsonb),
     'invitan',coalesce((
-      select jsonb_agg(jsonb_build_object('u',p.username,'aspecto',coalesce(y.aspecto,'robber'),'codigo',i.codigo,'quedan',ceil(extract(epoch from i.vence_en-now()))::integer) order by i.creada_en desc)
+      select jsonb_agg(jsonb_build_object('u',p.username,'aspecto',coalesce(y.aspecto,'robber'),'codigo',i.codigo) order by i.creada_en desc)
       from public.vg_invitaciones i
       join public.vg_auth_profiles p on p.user_id=i.de
       join public.vg_amigos_yo y on y.user_id=i.de

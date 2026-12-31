@@ -26,7 +26,7 @@
 .mn-quien{display:inline-flex;align-items:center;gap:9px;min-width:0;max-width:220px;height:var(--dedo);padding:0 15px;color:var(--crema);background-color:var(--n2);font-size:var(--chico);clip-path:var(--muesca)}
 .mn-quien:hover{background-color:var(--n3)}
 .mn-quien span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mn-modos{grid-area:2/3;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(0,1.5fr) minmax(0,1fr) auto;gap:14px;padding:18px calc(24px + var(--ir)) calc(24px + var(--ib)) 20px;animation:mn-escenario .24s steps(7)}
+.mn-modos{grid-area:2/3;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1.5fr) minmax(0,1fr) auto;gap:14px;padding:18px calc(24px + var(--ir)) calc(24px + var(--ib)) 20px;animation:mn-escenario .24s steps(7)}
 .mn-modo{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:18px 20px 20px;color:var(--crema);background-color:var(--n2);text-align:left;clip-path:var(--muesca);transition:background-color .1s}
 .mn-modo:hover{background-color:var(--n3)}
 .mn-modo b{font:400 29px/1 var(--letra)}

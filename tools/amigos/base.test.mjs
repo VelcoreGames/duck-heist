@@ -83,7 +83,7 @@ test('quién está y qué hace', async () => {
 
 test('invitar, enterarse y entrar', async () => {
   const [a, b] = await amigos('Ana', 'Beto'); assert.equal((await a.invitar(b, 'ACDEF')).code, 'mandada'); assert.equal((await a.ver()).amigos[0].invite, 'mandada');
-  const i = (await b.ver()).invitan; assert.equal(i.length, 1); assert.deepEqual([i[0].u, i[0].codigo, i[0].aspecto], [a.u, 'ACDEF', 'robber']); assert.ok(i[0].quedan > 590 && i[0].quedan <= 600);
+  const i = (await b.ver()).invitan; assert.equal(i.length, 1); assert.deepEqual([i[0].u, i[0].codigo, i[0].aspecto], [a.u, 'ACDEF', 'robber']);
   assert.deepEqual(await b.invitacion(a, true), { ok: true, code: 'ok', codigo: 'ACDEF' }); assert.deepEqual((await b.ver()).invitan, []); assert.equal((await a.ver()).amigos[0].invite, null);
 });
 
