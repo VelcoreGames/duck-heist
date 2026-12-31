@@ -1,7 +1,7 @@
 // Saca del juego los dibujos y los datos que enseña la página de Velcore Games (sitio/), para que nunca digan otra cosa.
-//   npx vite --port 5199                                       (en otra terminal)
+//   npm run dev -- --port 5199                                       (en otra terminal)
 //   NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs      escribe sitio/media/ y la constante ARTE de sitio/index.html
-// Si cambia el pollito, un guardia, un arma, un piso o un texto en src/, vuelve a correrlo. Si cambió un dibujo, sube VERSION:
+// Si cambia el pollito, un guardia, un arma, un piso o un texto en juegos/duck-heist/src/, vuelve a correrlo. Si cambió un dibujo, sube VERSION:
 // el CDN guarda los archivos por nombre. No edites a mano los archivos de sitio/media/pixel/.
 // Los textos en inglés se escriben a mano en la constante EN de la página; tools/sitio_prueba.cjs avisa si falta alguno.
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');

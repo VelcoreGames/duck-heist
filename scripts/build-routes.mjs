@@ -73,17 +73,17 @@ for(const route of routes){
   await writeFile(join(dir,'index.html'),withMeta(game,{...route,url:`${SITE}/${route.slug}`}),'utf8');
 }
 
-// La app de Duck Heist Móvil (movil/): manifiesto, iconos y APK, más dos archivos que dependen de esta compilación.
+// La app de Duck Heist Móvil (juegos/duck-heist/movil/): manifiesto, iconos y APK, más dos archivos que dependen de esta compilación.
 {
-  const dir=join(dist,'duck-heist-movil'),app=JSON.parse(await readFile('movil/app.json','utf8'));
-  await cp('movil/publico',dir,{recursive:true});
+  const dir=join(dist,'duck-heist-movil'),app=JSON.parse(await readFile('juegos/duck-heist/movil/app.json','utf8'));
+  await cp('juegos/duck-heist/movil/publico',dir,{recursive:true});
   const hayApk=await access(join(dir,'descargas',app.archivo)).then(()=>true,()=>false);
   // version.json: así se entera la app instalada de que hay otro APK.
   await writeFile(join(dir,'version.json'),JSON.stringify({app:hayApk?app:null})+'\n','utf8');
   // sw.js: qué guarda el celular para jugar sin internet. Cambia de versión cuando cambia la página o algún archivo.
   const archivos=(await readdir(join(dist,'assets'))).filter(a=>!a.startsWith('revision-')&&!a.endsWith('.woff')).sort().map(a=>`/assets/${a}`);
   const version=createHash('sha256').update(await readFile(join(dir,'index.html'))).update(archivos.join()).digest('hex').slice(0,12);
-  const plantilla=await readFile('movil/publico/sw.js','utf8');
+  const plantilla=await readFile('juegos/duck-heist/movil/publico/sw.js','utf8');
   const sw=plantilla.replace("const VERSION = 'sin-compilar';",`const VERSION = '${version}';`).replace('const ARCHIVOS = [];',`const ARCHIVOS = ${JSON.stringify(archivos)};`);
   if(!sw.includes(version)||!sw.includes(archivos[0]))throw new Error('No se pudo llenar sw.js');
   await writeFile(join(dir,'sw.js'),sw,'utf8');
