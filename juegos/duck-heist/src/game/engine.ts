@@ -52,7 +52,7 @@ import { alaCalle, ALCANCE_PAN, DUREZA, lejosDeEntrar, llenaSala, lugarPan, mapa
 import { apuntaSalida, apuntaTecho, apuntaTramo } from '../tren/marcas';
 import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida';
 import { hayRosca } from '../rosca/fecha';
-import { escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA } from '../rosca/rosca';
+import { escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA, type ManosRosca } from '../rosca/rosca';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { bankKeyDropChance, bankKeyPityAfterAttempt, specialRoomKeyCost, specialRoomLocked, tryUnlockSpecialRoom } from './keyAccess';
@@ -966,7 +966,7 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine), nive
   const requestedSeed=normalizeRunSeed(engine.seedInput);
   engine.run=newRunStats(requestedSeed||undefined,compa(quien).arma);
   if(engine.lugar==='tren')engine.run.lugar='tren';
-  if(hayRosca())engine.run.rosca=nuevaRosca();
+  if(engine.juntos?engine.juntos.conRosca:hayRosca())engine.run.rosca=nuevaRosca();
   setGameRandomSeed(engine.run.seed+':run');
   try { if(requestedSeed&&!engine.juntos)localStorage.setItem('duckheist_last_seed',engine.run.seed); } catch { /* opcional */ }
 
@@ -2224,6 +2224,15 @@ export function restoreCurrentRoomMusic(engine:GameEngine){
 function llegaGuardia(engine:GameEngine,room:MapRoom,content:RoomContent,tipo:string,x:number,y:number) {
   content.enemies.push(makeEnemy(tipo,floorScale(engine.map.floorIndex,room.distance),x,y,false));discover(engine,'enemies',tipo);
 }
+/** Lo que la Rosca necesita del motor: el botón de Usar, curar, sonar y sacar chispas. */
+export function manosRosca(engine:GameEngine):ManosRosca {
+  return {
+    usa:()=>{if(!bound(engine,'interact'))return false;clearBound(engine,'interact');engine.player.interactFlash=12;return true;},
+    cura:n=>healPlayer(engine,n),
+    suena:que=>{if(que==='come')playHeal();else if(que==='no')playDeny();else if(que==='sale')playPickup();else playRosca(que);},
+    chispas:(x,y,color,n)=>spawn(engine,x,y,'spark',n,color),
+  };
+}
 export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {
   const room = engine.map.rooms.get(k);
   if (!room) return;
@@ -3168,12 +3177,7 @@ export function updateEngine(engine: GameEngine) {
   }
 
   // --- La Rosca de Reyes ---
-  pasoRosca(engine,room,content,{
-    usa:()=>{if(!bound(engine,'interact'))return false;clearBound(engine,'interact');player.interactFlash=12;return true;},
-    cura:n=>healPlayer(engine,n),
-    suena:que=>{if(que==='come')playHeal();else if(que==='no')playDeny();else if(que==='sale')playPickup();else playRosca(que);},
-    chispas:(x,y,color,n)=>spawn(engine,x,y,'spark',n,color),
-  });
+  pasoRosca(engine,room,content,manosRosca(engine));
 
   // Reposition only an enemy actually embedded in geometry, never through it.
   if (!room.cleared) {

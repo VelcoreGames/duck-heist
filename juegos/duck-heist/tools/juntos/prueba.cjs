@@ -3,6 +3,7 @@
 // Situaciones: caidas recarga tarde pan menus oculto atras quinto version cosas letreros final compartido otra
 // De Sin fin: sinfin cajas rendidos vuelve llega peligro
 // Del tren (tren.cjs): trenes trentecho trenpasa trengente trenjefes trenmasa trenvuelve trentarde. "trenes" acepta N=2..4 y "trenjefes" va por partes: PARTE=0|1|2|3
+// De la Rosca de Reyes (rosca.cjs): rosca roscaolla roscaseva roscatren. Las dos primeras aceptan N=2..4
 // "compartido" va por partes, que tardan: PARTE=pelea|tienda|celda|secreta|muebles. Con AL_REVES=1 abre la sala el celular.
 // "final" acepta N=2..4, CHICO=1, ANCHO, ALTO y NOMBRES=a,b,c,d. Las capturas quedan en CAPTURAS.
 const { equipo, espera, mira } = require('./equipo.cjs'), S = process.env.CAPTURAS || require('os').tmpdir(), [, , QUE, EXTRA = ''] = process.argv; let van = 0, mal = 0;
@@ -212,5 +213,5 @@ PRUEBAS.compartido = async () => {
   }
   return q;
 };
-Object.assign(PRUEBAS, require('./tren.cjs')({ equipo, espera, ok, hasta, ev, foto, cae, junto, sinMenu, EXTRA, U: process.env.U || 'http://127.0.0.1:5199' }));
+for (const f of ['./tren.cjs', './rosca.cjs']) Object.assign(PRUEBAS, require(f)({ equipo, espera, ok, hasta, ev, foto, cae, junto, sinMenu, EXTRA, U: process.env.U || 'http://127.0.0.1:5199' }));
 (async () => { const q = await PRUEBAS[QUE](); const e = [...new Set(q.mal)]; console.log(QUE, `${van - mal} de ${van}`, e.length ? 'ERRORES ' + e.slice(0, 6).join('\n') : 'sin errores'); await q.cierra(); })().catch(e => { console.log(QUE, 'TRONÓ', e.message.slice(0, 600)); process.exit(1); });

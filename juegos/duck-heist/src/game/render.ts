@@ -32,7 +32,7 @@ import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
 import { esTren, nivelMuebles } from '../tren/tren';
 import { deSalida, esFurgon, jalando } from '../tren/salida';
-import { pintaDeSala, pintaFiesta, pintaOllaDeSala } from '../rosca/pinta';
+import { pintaDeSala, pintaFiesta, pintaOllaDeSala, pintaTirado } from '../rosca/pinta';
 import { FIESTA } from '../rosca/rosca';
 import { pintaChispas, pintaEnganche, pintaEspaldaMasa, pintaHaciaCola, pintaJalon, pintaMasaGrande } from '../tren/pinta/salida';
 import { corrido, oscuridad } from '../tren/sucesos';
@@ -588,6 +588,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
 
   if(engine.run.rosca)pintaDeSala(ctx,content,fa,(x,y)=>corrido(content,Math.floor(x/TILE_SIZE),Math.floor(y/TILE_SIZE)),engine.run.rosca.van);
+  if(engine.run.rosca?.suelto)pintaTirado(ctx,engine.run.rosca.suelto.x,engine.run.rosca.suelto.y,engine.settings.reduceMotion?0:f);
 
   if (room.type === RoomType.ITEM) {
     drawCandle(ctx, TILE_SIZE * 3, CANVAS_HEIGHT / 2 - 30, f);

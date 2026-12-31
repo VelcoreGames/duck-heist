@@ -514,6 +514,11 @@ export interface Juntos {
   alerta(m:import('../atraco/alerta').Motivo):boolean;
   /** Las llaves son de todos. Falso si la cuenta otro aparato. */
   llave():boolean;
+  /** La Rosca de Reyes es la misma para todos si la hay el día de quien abrió. */
+  readonly conRosca:boolean;
+  /** Quien abrió decide quién se come la rebanada, quién se queda el muñequito y cuándo hierve o se abre la olla; los demás lo piden. */
+  rosca(que:'come'|'muneco'|'abre'|'olla'|'calor'):void;
+  nombreDe(lugar:number):string;
   /** Este aparato abrió una puerta con llave. */
   abrio(k:string,libre:boolean):void;
   boveda(d:Dir):void;

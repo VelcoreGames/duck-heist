@@ -19,7 +19,7 @@ export interface RedMala { retraso: number; varia: number; pierde: number; soloS
 
 export const CABEN = 4;
 /** Sube cuando cambia lo que se mandan: dos versiones distintas no se entienden. */
-const VERSION = 4, CALLADO = 700, SE_OLVIDA = 60000;
+const VERSION = 5, CALLADO = 700, SE_OLVIDA = 60000;
 
 const STUN: RTCIceServer[] = [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }];
 /** `v` es la versión y `m` la marca de esta carga de la página: si cambia, el otro lado empieza de cero. */

@@ -2,6 +2,7 @@
 import { DOOR_TILE, type Dir, type RoomType } from '../game/constants';
 import { WEAPONS } from '../game/data';
 import { key, type GameMap, type MapRoom } from '../game/mapgen';
+import type { RoscaDeSala } from '../rosca/rosca';
 import type { Enemy, GameEngine, Projectile, RoomContent } from '../game/types';
 import type { Quien } from '../banda/banda';
 import type { Cosa } from '../tren/jefes';
@@ -118,7 +119,9 @@ export function ponCampos(c: RoomContent, l: unknown[]) {
 /** Una sala como la acaba de encontrar quien abrió: `n` es su número, que solo sube. */
 export interface FotoLugar { n: number; k: string; de: Dir | null; lim: boolean; pl: Plano; g: Partial<Enemy>[]; c: unknown[]; sob?: RoomContent['soborno']; ev?: RoomContent['event']; cafe?: boolean; reto?: RoomContent['challenge']; esc?: RoomContent['stairs']; pan?: boolean; charcos?: RoomContent['puddles']; r?: FotoRonda;
   /** Del tren: el plano si es un techo, lo que esté pasando en el viaje, el puente que viene, lo que arde y lo que tiene andando el jefe. */
-  techo?: string; viaje?: RoomContent['suceso']; viga?: RoomContent['viga']; lumbre?: RoomContent['lumbre']; acto?: RoomContent['acto'] }
+  techo?: string; viaje?: RoomContent['suceso']; viga?: RoomContent['viga']; lumbre?: RoomContent['lumbre']; acto?: RoomContent['acto'];
+  /** De la Rosca de Reyes: la rebanada, la olla y cómo va. */
+  rosca?: RoscaDeSala }
 /** Sin fin: qué ronda es, si todavía se pelea y, si va empezando, el jefe que se presenta. */
 export interface FotoRonda { r: number; va: boolean; jefe?: [string, string, number] }
 export const deLugar = (n: number, k: string, de: Dir | null, r: MapRoom, c: RoomContent): FotoLugar => ({ n, k, de, lim: r.cleared, pl: dePlano(r.layout), g: c.enemies.map(ficha), c: deCampos(c), sob: c.soborno, ev: c.event, cafe: c.cafe, reto: c.challenge, esc: c.stairs, pan: !!c.pan, charcos: c.puddles.length ? c.puddles.map(p => ({ ...p, x: r1(p.x), y: r1(p.y) })) : undefined,

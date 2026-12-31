@@ -86,6 +86,11 @@ export function pintaFiesta(c: Pincel, p: GameEngine['player'], queda: number, q
   if (!quieto && t < 44) for (let i = 0; i < 18; i++) { const w = t / 44, a = i / 18 * VUELTA + azar(i, 1), v = 14 + azar(i, 2) * 30; c.globalAlpha = alfa * (1 - w * w); r(c, x + Math.cos(a) * v * w, y - 16 + Math.sin(a) * v * w * .7 + w * w * 16, 2 + i % 2, 2, ['#ffc23a', '#e8455a', '#5fae52', '#fff6e2', '#2f7fd0'][i % 5]); }
   c.globalAlpha = alfa * (1 - fin); c.drawImage(muneco(), Math.round(x - 8), Math.round(y - 8 - suave(u) * 20)); c.restore();
 }
+/** El muñequito tirado: se lo queda el primero que pase. */
+export function pintaTirado(c: Pincel, x: number, y: number, f: number) {
+  c.save(); const g = c.createRadialGradient(x, y, 2, x, y, 26); g.addColorStop(0, '#fff6d8cc'); g.addColorStop(1, '#ffd23f00'); c.fillStyle = g; c.fillRect(x - 26, y - 26, 52, 52); const a = c.globalAlpha; c.globalAlpha = a * .28; disco(c, x, y + 8, 8, '#0b0f1a', .3); c.globalAlpha = a;
+  c.drawImage(muneco(), Math.round(x - 8), Math.round(y - 13 - (f ? Math.abs(Math.sin(f * .07)) * 3 : 0))); c.restore();
+}
 export { corona, muneco };
 
 /** Lo que hay de la rosca en la sala. `corre`: cuánto se corrió su mueble con un frenón. */

@@ -30,6 +30,7 @@ export const TAMALES = [{ nombre: 'Tamal verde', texto: 'Te devuelve un corazón
 export interface Rosca {
   /** Rebanadas que han salido en este atraco, de ocho. */ van: number;
   /** A quién le salió el muñequito: su lugar en la sala, cero a solas. Nulo mientras no sale. */ corona: number | null;
+  /** Con amigos, si se fue quien lo traía: dónde quedó tirado. */ suelto?: { x: number; y: number } | null;
   /** Peleas ganadas desde la última olla, hasta cuatro. */ calor: number;
   /** Ollas que ya se abrieron. */ ollas: number;
   /** Cuadros que le quedan al anuncio de que salió el muñequito. */ fiesta?: number;
@@ -91,29 +92,34 @@ export interface ManosRosca { usa: () => boolean; cura: (n: number) => void; sue
 /** Un cuadro de la rosca en la sala donde estás. */
 export function pasoRosca(e: GameEngine, r: MapRoom, c: RoomContent, m: ManosRosca) {
   const s = e.run.rosca; if (!s) return; if (s.fiesta) s.fiesta--; pasoOlla(e, r, c, m);
-  const p = e.player, x = p.x + 7, y = p.y + 8, q = c.rebanada; if (!q) return;
+  const p = e.player, x = p.x + 7, y = p.y + 8, q = c.rebanada, z = s.suelto; if (z && p.hp > 0 && Math.hypot(x - z.x, y - z.y) < ALCANCE_PISO) e.juntos?.rosca('muneco'); if (!q) return;
+  const toma = () => { if (e.juntos) e.juntos.rosca('come'); else seComio(e, c, m, 0, true, trae(e)); };
   if (q.en === 'mueble' && !muebleEn(r, q) || q.en === 'espera' && r.cleared) {
     // Rompieron su mueble, o se ganó la pelea en una sala sin muebles.
     Object.assign(q, seLlega(r).has(Math.floor(q.y / T) * W + Math.floor(q.x / T)) ? {} : libreCerca(r, q.x, q.y), { en: 'piso', cae: 0 }); m.suena('sale'); m.chispas(q.x, q.y, '#fff6e2', 10);
   }
-  if (q.en === 'piso') { q.cae = Math.min(999, (q.cae ?? 0) + 1); if (p.hp > 0 && q.cae > CAE && Math.hypot(x - q.x, y - q.y) < ALCANCE_PISO) seComio(e, c, m, 0, true); }
-  else if (q.en === 'mueble' && r.cleared && p.hp > 0 && Math.hypot(x - q.x, y - q.y) < ALCANCE_MUEBLE && m.usa()) seComio(e, c, m, 0, true);
+  if (q.en === 'piso') { q.cae = Math.min(999, (q.cae ?? 0) + 1); if (p.hp > 0 && q.cae > CAE && Math.hypot(x - q.x, y - q.y) < ALCANCE_PISO) toma(); }
+  else if (q.en === 'mueble' && r.cleared && p.hp > 0 && Math.hypot(x - q.x, y - q.y) < ALCANCE_MUEBLE && m.usa()) toma();
 }
 /** En cuál de las primeras cuatro rebanadas viene. Lo decide el código del atraco. */
 export const cualTrae = (codigo: string) => 1 + Math.floor(seededRandom(`${codigo}:muneco`)() * 4);
-/** Alguien se comió la de esta sala: `lugar` es quién y `tuya`, si fuiste tú. Un corazón, o migajas si ya estaba completo. */
-export function seComio(e: GameEngine, c: RoomContent, m: ManosRosca, lugar: number, tuya: boolean) {
+/** ¿La que sigue trae al muñequito? */
+export const trae = (e: GameEngine) => { const s = e.run.rosca!; return s.corona === null && !s.suelto && s.van + 1 >= cualTrae(e.run.seed); };
+/** ¿Ya se puede tomar? En el piso, o con la sala limpia. */
+export const seAlcanza = (r: MapRoom, q: Rebanada) => q.en === 'piso' || r.cleared || q.en === 'mueble' && !muebleEn(r, q);
+/** Alguien se comió la de esta sala: `lugar` es quién, `tuya` si fuiste tú y `sale` si traía al muñequito. Un corazón, o migajas si ya estaba completo. */
+export function seComio(e: GameEngine, c: RoomContent, m: ManosRosca, lugar: number, tuya: boolean, sale: boolean) {
   const s = e.run.rosca, q = c.rebanada; if (!s || !q) return; const p = e.player, lleno = p.hp >= p.maxHp; delete c.rebanada; s.van++; m.chispas(q.x, q.y - 6, '#ffd58a', 12);
   if (tuya) { if (lleno) { p.crumbs += MIGAJAS; e.stats.breadStolen += MIGAJAS; } else m.cura(1); m.suena('come'); }
-  e.toast = `REBANADA ${s.van}${tuya && lleno ? ' · LLENO' : ''}`; e.toastTimer = 120;
-  if (s.corona === null && s.van >= cualTrae(e.run.seed)) corona(e, m, lugar, tuya);
+  e.toast = `REBANADA ${s.van}${!tuya ? ` · DE ${e.juntos?.nombreDe(lugar) ?? ''}` : lleno ? ' · LLENO' : ''}`; e.toastTimer = 120;
+  if (sale) corona(e, m, lugar, tuya);
 }
 /** Le salió el muñequito: corona, un corazón más, completo, y de aquí en adelante le tocan los tamales. */
 export function corona(e: GameEngine, m: ManosRosca, lugar: number, tuya: boolean) {
-  const s = e.run.rosca!, p = e.player; s.corona = lugar; s.fiesta = FIESTA; e.toastTimer = 0; if (tuya) { p.corona = true; p.maxHp++; p.hp = p.maxHp; } m.suena('muneco');
+  const s = e.run.rosca!, p = e.player; s.corona = lugar; s.suelto = null; s.fiesta = FIESTA; e.toastTimer = 0; if (tuya) { p.corona = true; p.maxHp++; p.hp = p.maxHp; } m.suena('muneco');
 }
 /** Se ganó una pelea: la olla se calienta y al rojo se le acaba lo picante. */
-export function ganaPelea(e: GameEngine) { const s = e.run.rosca; if (!s) return; e.player.picante = undefined; if (s.corona !== null && s.calor < HIERVE) s.calor++; }
+export function ganaPelea(e: GameEngine) { const s = e.run.rosca; if (!s) return; e.player.picante = undefined; if (e.juntos?.espejo || s.corona === null || s.calor >= HIERVE) return; s.calor++; e.juntos?.rosca('calor'); }
 
 const PASA = new Set([RoomType.START, RoomType.COMBAT, RoomType.CHALLENGE, RoomType.MINIBOSS, RoomType.SUBBOSS]);
 /** La olla sale en salas limpias de paso: ni en las especiales, ni con el jefe, ni en la celda, ni escapando. */
@@ -130,15 +136,18 @@ export function lugarOlla(r: MapRoom, c: RoomContent): Olla {
 function pasoOlla(e: GameEngine, r: MapRoom, c: RoomContent, m: ManosRosca) {
   const s = e.run.rosca!, p = e.player, x = p.x + 7, y = p.y + 8, o = c.olla;
   if (!o) {
-    if (s.corona === null || s.calor < HIERVE || !cabeAqui(e, r, c)) return;
-    // Si la dejaste cerrada en otra sala, es la misma: te la encuentras aquí.
-    for (const q of e.contents.values()) if (q.olla && q.olla.abre === undefined) delete q.olla;
-    const l = c.olla = lugarOlla(r, c); e.toast = 'OLLA LISTA'; e.toastTimer = 170; m.suena('lista'); m.chispas(l.x, l.y - 10, '#fff7ea', 12); return;
+    if (e.juntos?.espejo || s.corona === null && !s.suelto || s.calor < HIERVE || !cabeAqui(e, r, c)) return;
+    poneOlla(e, c, m, lugarOlla(r, c)); e.juntos?.rosca('olla'); return;
   }
-  if (o.abre === undefined) { if (p.hp > 0 && Math.hypot(x - o.x, y - o.y) < ALCANCE_OLLA && m.usa()) abreOlla(e, c, m, true); return; }
+  if (o.abre === undefined) { if (p.corona && p.hp > 0 && Math.hypot(x - o.x, y - o.y) < ALCANCE_OLLA && m.usa()) { if (e.juntos) e.juntos.rosca('abre'); else abreOlla(e, c, m, true); } return; }
   o.abre = Math.min(999, o.abre + 1); if (o.tomado !== undefined) { o.fue = Math.min(99, (o.fue ?? 0) + 1); return; }
   const k = cercaTamal(e, o); if (k >= 0 && p.hp > 0 && m.usa()) comeTamal(e, o, k, m);
 }
+/** Ya hirvió. Si quedó cerrada en otra sala, es la misma: te la encuentras aquí. */
+export function poneOlla(e: GameEngine, c: RoomContent, m: ManosRosca, l: Olla) {
+  soloEsta(e, c); c.olla = l; e.toast = e.player.corona ? 'OLLA LISTA' : 'OLLA LISTA · DE OTRO'; e.toastTimer = 170; m.suena('lista'); m.chispas(l.x, l.y - 10, '#fff7ea', 12);
+}
+const soloEsta = (e: GameEngine, c: RoomContent) => { for (const q of e.contents.values()) if (q !== c && q.olla && q.olla.abre === undefined) delete q.olla; };
 /** `sube`: abrirla hace ruido una sola vez, aunque la vean varios. */
 export function abreOlla(e: GameEngine, c: RoomContent, m: ManosRosca, sube: boolean) {
   const s = e.run.rosca!, o = c.olla; if (!o || o.abre !== undefined) return; o.abre = 0; s.calor = 0; s.ollas++; m.suena('abre'); m.chispas(o.x, o.y - 18, '#fff7ea', 16); if (sube) subeAlerta(e, 'tamales');
@@ -157,3 +166,24 @@ function comeTamal(e: GameEngine, o: Olla, k: number, m: ManosRosca) {
 }
 /** Lo que multiplica tus tiros. */
 export const fuerzaTuya = (p: GameEngine['player']) => p.damageMultiplier * (p.picante ? PICA : 1);
+
+// ---- con amigos: lo que viaja
+/** Rebanadas, quién trae la corona (-1, nadie), lo caliente de la olla, cuántas se han abierto y dónde está tirado el muñequito. */
+export type FotoRosca = [number, number, number, number, ([number, number] | 0)?];
+/** Lo de la rosca en una sala, para quien va entrando. */
+export interface RoscaDeSala { s: FotoRosca; q?: Rebanada; o?: Olla }
+export const deRosca = (s: Rosca): FotoRosca => [s.van, s.corona ?? -1, s.calor, s.ollas, s.suelto ? [s.suelto.x, s.suelto.y] : 0];
+/** Queda como lo cuenta quien abrió. Si la corona ya no es tuya, o ya lo es, tu pollito se entera. */
+export function ponRosca(e: GameEngine, f: FotoRosca, lugar: number) {
+  const s = e.run.rosca, p = e.player; if (!s) return; [s.van, , s.calor, s.ollas] = f; s.corona = f[1] < 0 ? null : f[1]; s.suelto = f[4] ? { x: f[4][0], y: f[4][1] } : null;
+  const mia = s.corona === lugar; if (mia === !!p.corona) return; p.corona = mia || undefined; p.maxHp += mia ? 1 : -1; p.hp = Math.min(p.hp, p.maxHp);
+}
+export const deRoscaSala = (e: GameEngine, c: RoomContent): RoscaDeSala | undefined => e.run.rosca && { s: deRosca(e.run.rosca), q: c.rebanada, o: c.olla && { x: c.olla.x, y: c.olla.y, tres: c.olla.tres, abre: c.olla.abre === undefined ? undefined : 1 } };
+export function ponRoscaSala(e: GameEngine, c: RoomContent, d: RoscaDeSala | undefined, lugar: number) {
+  if (!d || !e.run.rosca) { delete c.rebanada; delete c.olla; return; } const mia = c.olla; c.rebanada = d.q && { ...d.q }; if (!c.rebanada) delete c.rebanada;
+  // Los tamales son de cada quien: si aquí ya te comiste el tuyo, así se queda.
+  if (d.o) { c.olla = { ...d.o, abre: d.o.abre === undefined ? undefined : mia?.abre ?? 99, tomado: mia?.tomado, fue: mia?.fue }; soloEsta(e, c); } else delete c.olla;
+  ponRosca(e, d.s, lugar);
+}
+/** Se fue quien traía la corona: el muñequito queda en el piso, cerca de donde estaba. */
+export function sueltaMuneco(e: GameEngine, r: MapRoom, x = centro(W >> 1), y = centro(H >> 1)) { const s = e.run.rosca!; s.corona = null; s.suelto = libreCerca(r, x, y); }
