@@ -1,0 +1,110 @@
+/* ---------- RETUMBO: una noche en la isla. Al escuchar, el pulso corre por el suelo y enciende lo que hay cerca ---------- */
+@property --onda{syntax:"<number>";inherits:true;initial-value:0}
+:root,:root[data-mode="light"]{
+  --muro:var(--isla); --muro-2:color-mix(in srgb,var(--isla) 90%,var(--isla-tinta)); --tinta:var(--isla-tinta); --tinta-2:var(--isla-tinta-2); --linea:var(--isla-linea);
+  --boton:var(--ambar); --boton-s:var(--ambar-hondo); --boton-t:#14110e; --boton2:#f4ead9; --boton2-s:#a2947f; --boton2-t:#14110e;
+  --letrero-peso:700; --letrero-aire:-.045em;
+}
+.oye{--onda:0;color-scheme:dark;position:relative;container-type:inline-size;display:grid;grid-template-rows:auto 1fr;min-height:min(clamp(600px,54vw,860px),calc(100svh - var(--alto-barra)));background:#0b1220;color:#f4ead9;overflow:hidden}
+.oye picture,.oye .onda{position:absolute;inset:0}
+.oye picture img{width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+.oye::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,rgba(7,11,22,.72),rgba(7,11,22,.5) 34%,transparent 62%)}
+.oye .oido{-webkit-mask-image:radial-gradient(ellipse calc(var(--onda)*96cqw + 1px) calc(var(--onda)*86cqw + 1px) at 50% 100%,#000 84%,transparent);mask-image:radial-gradient(ellipse calc(var(--onda)*96cqw + 1px) calc(var(--onda)*86cqw + 1px) at 50% 100%,#000 84%,transparent);transition:opacity 1.4s}
+.oye .onda{top:52%;opacity:calc((1 - var(--onda))*1.6);background:radial-gradient(ellipse calc(var(--onda)*96cqw + 1px) calc(var(--onda)*86cqw + 1px) at 50% 100%,transparent 70%,rgba(255,206,122,.5) 82%,rgba(255,240,205,.85) 85%,transparent 88%)}
+.oye.suena{animation:onda 1.7s cubic-bezier(.3,.35,.5,1) forwards}
+.oye.calla .oido{opacity:0}
+@keyframes onda{to{--onda:1}}
+.oye>.caja{position:relative;z-index:2;padding-block:clamp(48px,5.4vw,88px) 0}
+.oye h1 .nombre{display:block;width:min(100%,clamp(300px,54vw,760px));aspect-ratio:525/84;overflow:visible}
+.oye .ecos circle{fill:none;stroke:var(--ambar);stroke-width:4;opacity:0;transform-box:fill-box;transform-origin:center}
+.oye.suena .ecos circle{animation:sale 1.5s ease-out both}
+.oye.suena .ecos circle:nth-child(2){animation-delay:.35s}
+@keyframes sale{0%{opacity:.9;transform:scale(1)}100%{opacity:0;transform:scale(2.3)}}
+.oye .largo{margin-top:20px;max-width:47ch;font-size:clamp(1.08rem,1.35vw,1.22rem)}
+.oir{position:relative;z-index:2;align-self:end;justify-self:center;display:grid;justify-items:center;gap:14px;width:min(100% - 36px,620px);padding-top:22px;padding-bottom:clamp(20px,2.4vw,34px);text-align:center}
+.oir button{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:8px 26px 8px 10px;border:2px solid var(--ambar);border-radius:99px;background:rgba(20,17,14,.9);font:700 1.08rem/1 var(--titulo);letter-spacing:-.01em;cursor:pointer;transition:background-color .2s}
+.oir button:hover{background:#332614}
+.oir button svg{width:40px;height:40px}
+.oir button circle{fill:none;stroke:var(--ambar)}
+.oir p{padding:7px 16px;border-radius:12px;background:#14110e;font-weight:500;line-height:1.35;visibility:hidden;opacity:0;transition:opacity .5s}
+.oir p.ya{visibility:visible;opacity:1}
+.oir .dos{display:none}
+@media (min-width:761px){.oir .dos{display:inline}.oir .uno{display:none}}
+@media (prefers-reduced-motion:reduce){.oye.suena{--onda:1}}
+@media (max-width:760px){
+  .oye{min-height:min(820px,205cqw)}
+  .oye::before{background:linear-gradient(180deg,rgba(7,11,22,.8),rgba(7,11,22,.6) 46%,transparent 72%)}
+}
+.ret-abajo>.caja{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(30px,4vw,64px);align-items:center}
+.ret-abajo{padding-top:clamp(28px,3vw,44px)}
+.ret-abajo .datos{grid-column:1/-1}
+.ret-como{display:grid}
+.ret-como div{padding:20px 0;border-bottom:2px solid var(--isla-linea)}
+.ret-como div:first-child{padding-top:0}.ret-como div:last-child{border:0;padding-bottom:0}
+.ret-como dt,.modos-r dt{font:700 1.4rem/1.15 var(--titulo);letter-spacing:-.03em}
+.ret-como dd{margin-top:7px;max-width:42ch;color:var(--isla-tinta-2)}
+.ret-hoy{grid-column:1/-1;max-width:72ch;font-size:1.1rem;color:var(--isla-tinta-2)}
+.ret-hoy b{color:var(--isla-tinta);font-weight:600}
+
+/* La canción del Cuito */
+.cancion{position:relative;color:#fff;background:#3f5a1c;overflow:hidden}
+.cancion .cuito{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 62%;transition:scale 1.2s var(--suave)}
+.cancion.canta .cuito,.cancion.amigo .cuito{scale:1.06}
+.cancion::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(20,30,8,.88),rgba(20,30,8,.62) 42%,rgba(20,30,8,.1) 72%)}
+.cancion>.caja{position:relative;z-index:1;padding-block:clamp(60px,8vw,120px)}
+.cancion .cab>p{color:#eef3dc}
+.ocarina{display:grid;justify-items:start;gap:20px;margin-top:30px}
+.partitura{display:flex;gap:12px}
+.partitura li{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;border:2px dashed rgba(255,255,255,.55)}
+.partitura li[hidden]{display:none}
+.partitura svg{width:30px;height:30px;fill:var(--n)}
+.partitura li.ya{border-style:solid;border-color:var(--n);background:rgba(12,18,4,.72)}
+.partitura li.suena{animation:brinca .4s var(--rebote)}
+@keyframes brinca{40%{transform:scale(1.35)}}
+#canta-voz{min-height:1.6em;font-weight:600;font-size:1.12rem}
+.notas{display:flex;flex-wrap:wrap;gap:12px}
+.notas button{display:grid;place-items:center;width:72px;height:72px;padding:0;border:0;border-radius:22px;background:#14110e;cursor:pointer;transition:translate .12s,background-color .12s}
+.notas svg{width:36px;height:36px;fill:var(--n);transition:fill .12s}
+.notas button:hover{translate:0 -3px}
+.notas button.suena{background:var(--n);translate:0 3px}.notas button.suena svg{fill:#14110e}
+@media (max-width:760px){
+  .cancion .cuito{height:52%;object-position:75% 60%}
+  .cancion::after{background:linear-gradient(180deg,transparent 22%,#2b3f10 52%)}
+  .cancion{background:#2b3f10}
+  .cancion>.caja{padding-top:max(300px,84vw)}
+  .notas{gap:8px}.notas button{width:calc((100vw - 36px - 32px)/5);max-width:72px;height:66px;border-radius:18px}
+}
+
+/* El día: cinco fotos del mismo lugar, una sobre otra */
+.dia{position:relative;display:grid;min-height:clamp(560px,56vw,820px);color:#fff;background:#0b1220;overflow:hidden}
+.dia-cielo,.dia-cielo img{position:absolute;inset:0;width:100%;height:100%}
+.dia-cielo img{object-fit:cover;opacity:0}
+.dia-cielo img:nth-child(2){opacity:1}
+.dia::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,14,28,.72),rgba(9,14,28,.1) 46%,rgba(9,14,28,.1) 62%,rgba(9,14,28,.82))}
+.dia>.caja{position:relative;z-index:1;display:flex;flex-direction:column;justify-content:space-between;gap:260px;padding-block:clamp(48px,6vw,88px) clamp(26px,3vw,44px)}
+.dia .cab>p{color:#fff}
+.sol p{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 16px;min-height:62px}
+.sol b{font:700 1.7rem/1.1 var(--titulo);letter-spacing:-.03em}
+.sol input{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:grab}
+.sol input::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,#e79a8b,#ffe9a8 25%,#ffd27a 50%,#ff7f4d 75%,#26427d)}
+.sol input::-moz-range-track{height:8px;border-radius:8px;background:linear-gradient(90deg,#e79a8b,#ffe9a8 25%,#ffd27a 50%,#ff7f4d 75%,#26427d)}
+.sol input::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;margin-top:-16px;border:5px solid #fff;border-radius:50%;background:var(--ambar)}
+.sol input::-moz-range-thumb{width:30px;height:30px;border:5px solid #fff;border-radius:50%;background:var(--ambar)}
+
+/* Criaturas y mundos */
+.criaturas ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(20px,2.6vw,38px);margin-top:clamp(26px,3vw,42px)}
+.criaturas img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:20px}
+.criaturas h3{margin-top:18px;font-size:1.7rem}
+.criaturas p{margin-top:8px;color:var(--tinta-2);max-width:46ch}
+.mundos{background:var(--muro-2)}
+.mundos>.caja{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:44px clamp(36px,6vw,96px);align-items:start}
+.mundos .largo{margin-top:18px;max-width:46ch;font-size:1.13rem;color:var(--tinta-2)}
+.semilla{margin-top:28px;max-width:500px}
+.semilla label{font-weight:600}
+.semilla div{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.semilla input{flex:1 1 200px;min-width:0;height:54px;padding:0 18px;border:2px solid color-mix(in srgb,var(--tinta) 45%,transparent);border-radius:14px;background:var(--muro);color:var(--tinta);font:600 1.15rem/1 var(--titulo)}
+.modos-r div{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:4px 22px;align-items:baseline;padding:16px 0;border-bottom:2px solid var(--linea)}
+.modos-r div:first-child{padding-top:0}.modos-r div:last-child{border:0}
+.modos-r dd{color:var(--tinta-2)}
+@media (max-width:900px){.ret-abajo>.caja,.mundos>.caja{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.criaturas ul{grid-template-columns:minmax(0,1fr)}.criaturas img{aspect-ratio:16/10}.dia>.caja{gap:300px}.sol p{min-height:84px}.modos-r div{grid-template-columns:minmax(0,1fr)}}

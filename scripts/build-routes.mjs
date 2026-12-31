@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, readdir, writeFile, cp, access } from 'node:fs/promises';
 import { join } from 'node:path';
+import { armaSitio } from './sitio.mjs';
 
 const dist='dist';
 const source=join(dist,'index.html');
@@ -89,30 +90,17 @@ for(const route of routes){
   await writeFile(join(dir,'sw.js'),sw,'utf8');
 }
 
-// Sitio de Velcore Games (página principal de velcoregames.com).
-// Todo lo que está en sitio/ se copia a la raíz del build y reemplaza la portada "/".
-// Ahí también vive la página de "no encontrada" (sitio/404.html).
+// Sitio de Velcore Games: scripts/sitio.mjs arma con sitio/ la portada, el catálogo y la página de cada juego,
+// y reemplaza la portada "/". También copia la página de "no encontrada" (sitio/404.html).
 // Las rutas del juego (/duck-heist, /duck-heist-movil) ya se generaron arriba y no se tocan.
-const site='sitio';
-let hasSite=true;
-try{await access(join(site,'index.html'));}catch{hasSite=false;}
-if(hasSite){
-  await cp(site,dist,{recursive:true,force:true});
-  // La portada precarga el juego en segundo plano: al dar clic en "Jugar" ya está guardado.
-  if(gameAssets.length){
-    const home=join(dist,'index.html');
-    const html=await readFile(home,'utf8');
-    const links=gameAssets.map(a=>`<link rel="prefetch" href="${a}"${a.endsWith('.js')?' as="script" crossorigin':' as="style"'}>`).join('\n');
-    await writeFile(home,html.replace('</head>',`${links}\n</head>`),'utf8');
-  }
-}
+// La página de Duck Heist precarga el juego en segundo plano: al dar clic en "Jugar" ya está guardado.
+const delSitio=await armaSitio(dist,{adelanta:{'duck-heist':gameAssets}});
 
 const manifest={
   generatedAt:new Date().toISOString(),
-  home:hasSite?'sitio':'game-portal',
-  routes:['/',...routes.map(route=>`/${route.slug}`)],
+  home:'sitio',
+  routes:[...delSitio,...routes.map(route=>`/${route.slug}`)],
 };
 await writeFile(join(dist,'routes.json'),JSON.stringify(manifest,null,2)+'\n','utf8');
 
 console.log('Generated game routes:',manifest.routes.join(', '));
-console.log(hasSite?'Home page: sitio/ (Velcore Games website)':'Home page: game portal');

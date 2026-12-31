@@ -77,7 +77,7 @@ function cursor(x, y) { text('►', x + (Math.sin(Clock.t / 130) > 0 ? 1 : 0), y
 /* Iconos de objetos 14x14 */
 const _ic = {};
 function itemIcon(id) {
-  if (_ic[id]) return _ic[id]; const [k, c] = ITEMS[id].ic, R = new Raster(16, 16), l = mix(c, '#ffffff', .55), d = mix(c, '#101020', .4); R.grp(8, 8, 90, 1);
+  if (_ic[id]) return _ic[id]; const [k, c] = ITEMS[id].ic, R = new RasterF(16, 16), l = mix(c, '#ffffff', .55), d = mix(c, '#101020', .4); R.grp(8, 8, 90, 1);
   const b = ballTone([l, c, d]);
   if (k === 'seal') { R.disc(0, 0, 6.4, 6.4, d); R.disc(0, 0, 5.4, 5.4, b); R.poly([[4, 0], [0, 3], [-4, 0], [0, -3]], '#fff4c8'); R.disc(0, 0, 1.2, 1.2, d); }
   if (k === 'orb') { R.disc(0, 0, 6, 6, b); R.disc(2, -2, 1.6, 1.6, '#ffffff'); R.ring(0, 0, 3, 4, l, (x, y) => x < 0); }
@@ -88,7 +88,7 @@ function itemIcon(id) {
   if (k === 'kit') { R.poly([[4, -7], [4, 7], [-6, 7], [-6, -7]], c); R.poly([[4, -7], [4, 7], [2, 7], [2, -7]], l); R.ring(4, 0, 2, 3.4, d, x => x > 0); R.strip(-4, 1, 0, 1, 1, '#ffffff'); R.strip(-2.2, -.4, 0, 3, 3, '#ffffff'); }
   if (k === 'cloth') { R.poly([[6, -6], [4, 6], [-6, 5], [-3, 0], [-6, -5]], (u, v) => (Math.floor(v + 8) % 4 === 0 ? d : c)); R.poly([[6, -6], [4, 6], [2, 6], [3, -6]], '#ffffff'); }
   if (k === 'spark') { R.poly([[7, 0], [1.5, 1.8], [0, 7], [-1.5, 1.8], [-7, 0], [-1.5, -1.8], [0, -7], [1.5, -1.8]], c); R.disc(0, 0, 2.2, 2.2, '#ffffff'); }
-  R.outline('#282430'); return _ic[id] = R.canvas();
+  relieve(R, .06); R.outline('#2c1a24'); return _ic[id] = R.canvas();
 }
 
 /* ---------- Lista genérica con teclado, ratón y táctil ---------- */
@@ -102,7 +102,7 @@ class List {
     if (k < 0) k = c > 1 ? this.cur : n - 1; if (k >= n) k = c > 1 ? (this.cur + c >= n && this.cur % c !== (n - 1) % c && Math.floor(this.cur / c) < Math.floor((n - 1) / c) ? n - 1 : this.cur) : 0;
     if (k !== this.cur) { this.cur = k; sfx('move'); this.onMove?.(k); }
   }
-  choose(k) { this.cur = k; const it = this.items[k]; if (it?.off) return sfx('deny'); sfx('ok'); this.onPick?.(it, k); }
+  choose(k) { this.cur = k; const it = this.items[k]; if (it?.off) { sfx('deny'); if (it.why) Toast.add(it.why); return; } sfx('ok'); this.onPick?.(it, k); }
   draw(x, y, w, h) {
     const rh = this.rh || rowH(), c = this.cols, vis = Math.max(1, Math.floor(h / rh)), rows = Math.ceil(this.items.length / c), cw = Math.floor(w / c); this.cur = clamp(this.cur, 0, Math.max(0, this.items.length - 1));
     const r = Math.floor(this.cur / c); if (r < this.scroll) this.scroll = r; if (r >= this.scroll + vis) this.scroll = r - vis + 1; this.scroll = clamp(this.scroll, 0, Math.max(0, rows - vis));

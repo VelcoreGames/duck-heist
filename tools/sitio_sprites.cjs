@@ -1,6 +1,6 @@
 // Saca del juego los dibujos y los datos que enseña la página de Velcore Games (sitio/), para que nunca digan otra cosa.
 //   npm run dev -- --port 5199                                       (en otra terminal)
-//   NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs      escribe sitio/media/ y la constante ARTE de sitio/index.html
+//   NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs      escribe sitio/media/ y la constante ARTE de sitio/codigo/pixel.js
 // Si cambia el pollito, un guardia, un arma, un piso o un texto en juegos/duck-heist/src/, vuelve a correrlo. Si cambió un dibujo, sube VERSION:
 // el CDN guarda los archivos por nombre. No edites a mano los archivos de sitio/media/pixel/.
 // Los textos en inglés se escriben a mano en la constante EN de la página; tools/sitio_prueba.cjs avisa si falta alguno.
@@ -99,6 +99,6 @@ if (require.main === module) (async () => {
   const nav = await require('playwright').chromium.launch(), { dibujos, arte, cuentas } = await genera(nav, JUEGO), media = path.join(RAIZ, 'sitio/media'); await nav.close(); let total = 0;
   for (const [n, entero] of Object.entries(dibujos)) { const b = aprieta(entero, n.split('.').pop()); fs.writeFileSync(path.join(media, n), b); total += b.length; console.log(String(b.length).padStart(7), n); }
   const json = JSON.stringify(arte); fs.writeFileSync(path.join(media, `pixel/arte${V}.json`), JSON.stringify({ duck: arte.duck, enemies: arte.enemies, items: arte.items, props: arte.props, muebles: arte.muebles, cell: arte.cell, cols: arte.cols }));
-  for (const f of ['index.html', '404.html']) { const r = path.join(RAIZ, 'sitio', f), t = fs.readFileSync(r, 'utf8').replace(/((?:pixel\/|carga\('|img\(['`])[\w${}-]+?)(?:-v\d+)?(\.(?:webp|png|json))/g, `$1${V}$2`).replace(/\/\* ARTE:inicio \*\/[\s\S]*?\/\* ARTE:fin \*\//, () => `/* ARTE:inicio */ const ARTE = ${json}; /* ARTE:fin */`); fs.writeFileSync(r, t); }
+  for (const f of ['404.html', ...['codigo', 'estilo', 'paginas'].flatMap(d => fs.readdirSync(path.join(RAIZ, 'sitio', d)).map(a => `${d}/${a}`))]) { const r = path.join(RAIZ, 'sitio', f), t = fs.readFileSync(r, 'utf8').replace(/((?:pixel\/|carga\('|img\(['`])[\w${}-]+?)(?:-v\d+)?(\.(?:webp|png|json))/g, `$1${V}$2`).replace(/\/\* ARTE:inicio \*\/[\s\S]*?\/\* ARTE:fin \*\//, () => `/* ARTE:inicio */ const ARTE = ${json}; /* ARTE:fin */`); fs.writeFileSync(r, t); }
   console.log(`${(total / 1024).toFixed(0)} KB en dibujos, ${(json.length / 1024).toFixed(0)} KB en datos`, JSON.stringify(cuentas));
 })().catch(e => { console.error(e.message.slice(0, 900)); process.exit(1); });

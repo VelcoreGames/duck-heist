@@ -1,0 +1,12 @@
+<section class="catalogo" aria-labelledby="t-catalogo">
+  <div class="caja">
+    <h1 id="t-catalogo">[[Todos los juegos||All games]]</h1>
+    <form class="busca" id="busca" role="search" hidden>
+      <label class="campo"><span class="sr">[[Buscar un juego||Search for a game]]</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.500 16.500L21 21"/></svg><input type="search" id="q" name="q" autocomplete="off" enterkeyhint="search" data-ph="Nombre, tipo o de qué trata|Name, type or what it’s about"></label>
+      <div class="grupos">{{filtros}}</div>
+    </form>
+    <p class="cuantos" role="status"><span id="cuantos">{{total}}</span><button type="button" class="enlace" id="limpia" hidden>[[Quitar filtros||Clear filters]]</button></p>
+    <div class="carteles {{muchos}}" id="lista">{{lista}}</div>
+    <div class="nada" id="nada" hidden><b>[[Todavía no tenemos un juego así.||We don’t have a game like that yet.]]</b><p>[[Prueba con menos filtros, o||Try fewer filters, or]] <a class="enlace" target="_blank" rel="noopener" href="https://wa.me/5213347216023" data-wa="Hola, me gustaría que hicieran un juego de:|Hi, I’d love it if you made a game about:">[[dinos qué te gustaría jugar||tell us what you’d like to play]]</a>.</p></div>
+  </div>
+</section>

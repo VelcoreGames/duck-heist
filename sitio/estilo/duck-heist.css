@@ -1,0 +1,273 @@
+/* ---------- Duck Heist: el atraco de arriba abajo. Papel con borde de tinta, como sus menús; nada redondo ---------- */
+:root,:root[data-mode="light"]{
+  --muro:var(--banco); --muro-2:var(--banco-2); --tinta:var(--banco-tinta); --tinta-2:var(--banco-tinta-2); --linea:color-mix(in srgb,var(--banco-tinta) 22%,transparent);
+  --boton:var(--oro); --boton-s:var(--oro-s); --boton-t:var(--tinta-dh); --boton2:var(--papel); --boton2-s:var(--papel-s); --boton2-t:var(--tinta-dh);
+  --letrero:var(--letra); --letrero-peso:400; --letrero-tam:clamp(2.9rem,6.2vw,5.4rem); --letrero-alto:.88; --letrero-aire:0; --esquina:0px; --esquina-b:0px;
+}
+main{background:var(--banco);color:var(--banco-tinta)}
+.dh{padding-block:clamp(18px,2.6vw,36px) clamp(56px,7vw,104px)}
+.tramo h3{font-size:1.9rem}
+:focus-visible{border-radius:0}
+.dh .tablero + .cab,.atraco + .caja,.banda,.armas,.alerta,.planos,.ropero,.amigos{margin-top:clamp(72px,9vw,128px)}
+.hoja{background:var(--papel);color:var(--tinta-dh);border:4px solid var(--tinta-dh)}
+.bot,.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:56px;padding:6px 26px 8px;border:4px solid var(--tinta-dh);border-radius:0;background:var(--oro);color:var(--tinta-dh);box-shadow:inset 0 -5px 0 var(--oro-s);font:400 1.75rem/1 var(--letra);letter-spacing:0;text-decoration:none;cursor:pointer}
+.btn.dos{background:var(--papel);box-shadow:inset 0 -5px 0 var(--papel-s)}
+.btn.chico{min-height:44px;padding:2px 14px 5px;border-width:3px;border-radius:0;font-size:1.4rem}
+.btn:is(:hover,:active){translate:none}
+.btn:hover{box-shadow:inset 0 -5px 0 var(--oro-s)}.btn.dos:hover{box-shadow:inset 0 -5px 0 var(--papel-s)}
+.bot.claro{background:var(--papel);box-shadow:inset 0 -5px 0 var(--papel-s)}
+.bot.chico{min-height:48px;padding:4px 18px 6px;font-size:1.5rem}
+.bot:hover{filter:brightness(1.06)}
+.bot:active,.btn:active{box-shadow:none;padding-top:10px;padding-bottom:4px}
+
+/* El corcho con el plan */
+.tablero{position:relative;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.24fr);gap:34px 44px;padding:clamp(22px,3.4vw,44px);background:url("/media/pixel/corcho-v3.webp") 0 0/256px;image-rendering:pixelated;border:8px solid #6e3a24;outline:4px solid #2b1410}
+.tablero>*{image-rendering:auto}
+.tablero .hoja{position:relative;z-index:1}
+.tablero .hoja::before{content:"";position:absolute;z-index:3;left:50%;top:-16px;width:24px;height:24px;translate:-50% 0;background:url("/media/pixel/chinche-v3.png") 0 0/100% 100%;image-rendering:pixelated}
+.recado{align-self:center;padding:30px 28px 24px;rotate:-1deg}
+.recado p{margin-top:16px;font-size:1.1rem;line-height:1.55}
+.recado .nota{font-size:.96rem;color:var(--tinta-dh-2)}
+.recado .acciones{margin-top:20px}
+.dh-logo img{width:min(100%,430px)}
+.dh-logo span{display:block;margin-top:8px;font:400 1.9rem/1 var(--letra);letter-spacing:0;color:var(--rojo)}
+.foto{align-self:center;padding:12px 12px 0;rotate:.8deg}
+.foto figcaption{padding:10px 4px 12px;font:400 1.5rem/1 var(--letra)}
+.foto .peli video{border:4px solid var(--tinta-dh)}
+.ver{border:4px solid var(--tinta-dh);border-radius:0;box-shadow:none}
+.pasos{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.pasos li{display:flex;align-items:center;gap:14px;padding:14px 18px 14px 14px;font-weight:500;line-height:1.35}
+.pasos li:nth-child(1){rotate:.7deg}.pasos li:nth-child(2){rotate:-.6deg}.pasos li:nth-child(3){rotate:.9deg}
+.pasos b,.letrero b{flex:none;display:grid;place-items:center;width:46px;height:46px;background:var(--rojo);color:#fff;font:400 2rem/1 var(--letra)}
+.hilo{position:absolute;z-index:2;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.hilo path{fill:none;stroke:#b3202f;stroke-width:3.5}
+
+/* El edificio, de lado a lado */
+.edificio{margin-top:clamp(28px,4vw,48px);border-block:8px solid var(--sombra-dh);background:var(--sombra-dh)}
+.piso{position:relative;height:clamp(210px,22vw,300px)}
+.piso + .piso{border-top:10px solid var(--sombra-dh)}
+.piso canvas{height:100%}
+.letrero{position:absolute;left:max(18px,calc((100% - 1240px)/2));top:18px;display:flex;align-items:center;gap:12px;max-width:calc(100% - 36px);padding:8px 16px 8px 8px;font:400 1.7rem/1 var(--letra)}
+.piso:nth-child(even) .letrero{left:auto;right:max(18px,calc((100% - 1240px)/2))}
+.letrero small{display:block;margin-top:4px;font:500 .92rem/1.25 var(--texto)}
+
+/* La fuga: la página se pone roja */
+.fuga{padding-top:clamp(48px,6vw,84px);background:#4a0f1c;color:#fff3d8}
+.fuga .cab>p{color:#ffd9cf}
+.corre{position:relative;height:clamp(300px,30vw,420px);margin-top:34px;border-block:8px solid #1c060b;background:#1c060b;overflow:hidden}
+.corre canvas{height:100%}
+.reloj{position:absolute;inset:16px 0 auto;display:flex;flex-wrap:wrap;justify-content:center;gap:10px;pointer-events:none}
+.reloj .hoja{display:flex;align-items:center;gap:12px;padding:5px 14px 7px;font:400 1.6rem/1 var(--letra)}
+.barra-t{display:block;width:clamp(70px,14vw,190px);height:14px;border:3px solid var(--tinta-dh);background:var(--papel-s)}
+.barra-t em{display:block;height:100%;background:var(--rojo);transform-origin:0 0}
+.reloj b{min-width:1.3em;font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
+.rebanadas i{width:18px;height:18px;margin-right:-6px;border:3px solid var(--tinta-dh);background:#ffd045;box-shadow:inset 3px 3px 0 #fff3b0}
+.rebanadas i:last-child{margin-right:0}
+/* Se busca: los diez carteles, que saca tools/sitio_sprites.cjs del menú del juego. Con dedos van en dos filas. */
+.buscan{display:grid;gap:26px;padding-block:clamp(40px,5vw,64px)}
+.buscan .cab h2,.buscan .cab h3{font:400 clamp(2.1rem,4vw,3.2rem)/.95 var(--letra)}
+.buscan-fila{--e:2;display:grid;grid-template-columns:repeat(10,calc(46px*var(--e)));justify-content:space-between;gap:14px 0}
+.buscan-fila i{height:calc(58px*var(--e));background:url(/media/pixel/buscan-v3.webp) calc(var(--n)*-46px*var(--e)) 0/calc(460px*var(--e)) auto no-repeat;image-rendering:pixelated}
+.buscan-fila i:nth-child(odd){rotate:-2deg}
+.buscan-fila i:nth-child(3n){rotate:2deg}
+@media (max-width:1100px){.buscan-fila{grid-template-columns:repeat(5,calc(46px*var(--e)));justify-content:start;gap:16px clamp(6px,2.4vw,22px)}}
+@media (max-width:620px){.buscan-fila{--e:1.5;justify-content:space-between;gap:12px 0}}
+
+/* El tren del pan: de noche, el pollito corre por los techos. Cada tramo es un botón que lo lleva para allá */
+.tren{padding-block:clamp(48px,6vw,84px);background:#191743;color:#fff3d8}
+.tren .cab>p{color:#d3cdf0}
+.via{position:relative;height:clamp(300px,30vw,420px);margin-top:34px;border-block:8px solid #0b0a24;background:#0b0a24;overflow:hidden}
+.via canvas{height:100%}
+.via p{position:absolute;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:calc(100% - 20px);padding:5px 16px 7px;font:400 1.6rem/1 var(--letra);text-align:center}
+.tramos{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:26px}
+.tramos button{display:grid;align-content:start;justify-items:start;gap:4px;min-width:0;padding:0 16px 16px;border:4px solid var(--tinta-dh);background:var(--papel);color:var(--tinta-dh);text-align:left;cursor:pointer;overflow:hidden}
+.tramos button:hover{background:#fff3d8}
+.tramos button[aria-pressed="true"]{background:var(--oro);box-shadow:inset 0 -6px 0 var(--oro-s)}
+.tramos i{--a:160px;justify-self:center;width:var(--a);height:calc(var(--a)*.9375);margin:0 -8px;background:url("/media/pixel/jefes-tren-v3.webp") 0 calc(var(--n)*-1*var(--a))/calc(var(--a)*2) auto no-repeat;image-rendering:pixelated;animation:meneo 1.1s steps(1) infinite}
+@keyframes meneo{50%{background-position-x:calc(var(--a)*-1)}}
+.tramos .t{display:flex;align-items:center;gap:8px;font:400 1.35rem/1 var(--letra);color:var(--tinta-dh-2)}
+.tramos b{display:grid;place-items:center;width:30px;height:30px;background:var(--rojo);color:#fff;font:400 1.4rem/1 var(--letra)}
+.tramos strong{font:400 2rem/.95 var(--letra)}
+.tramos small{font:500 .98rem/1.4 var(--texto)}
+.tramos button[aria-pressed="true"] .t{color:var(--tinta-dh)}
+
+/* La banda: el pasillo de las celdas, la demostración de quien escogiste y su ficha */
+.celdas{position:relative;margin-top:30px;border:4px solid var(--tinta-dh);background:var(--sombra-dh)}
+.celdas canvas{height:clamp(270px,22vw,306px)}
+.celdas div{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr)}
+.celdas button{display:grid;align-content:end;justify-items:center;min-width:0;padding:0 4px 14px;border:0;background:none;cursor:pointer}
+.celdas button:focus-visible{outline-offset:-7px}
+.celdas span{padding:3px 14px 6px;border:4px solid var(--tinta-dh);background:var(--papel);color:var(--tinta-dh);font:400 1.5rem/1 var(--letra)}
+.celdas button:hover span{background:var(--papel-s)}
+.celdas button[aria-pressed="true"] span{background:var(--oro)}
+.truco{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);border:4px solid var(--tinta-dh);border-top:0;background:var(--sombra-dh)}
+.truco canvas{height:auto;aspect-ratio:16/9}
+.demo p{display:grid;place-items:center;min-height:56px;padding:8px 18px 12px;color:#fff3d8;font:400 1.5rem/1.05 var(--letra);text-align:center}
+.truco .ficha{position:static;width:auto;padding:24px 26px;border-width:0 0 0 4px}
+.truco h3{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;font-size:clamp(2.4rem,3.4vw,3rem)}
+.truco .ficha .sello{position:static}
+.truco .hace b{display:block;margin-bottom:3px;font:400 1.65rem/1 var(--letra);color:var(--rojo)}
+.truco .ficha .hace{margin-top:20px;font-size:1.13rem;font-weight:400}
+.truco .ficha .dice{margin-top:8px;font-size:1.06rem}
+.truco .ficha dl{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px 18px;margin-top:22px;font-size:1.04rem}
+.truco .ficha dd{min-height:28px}
+#compa-v i{flex-basis:20px;height:14px}
+#compa-a{font-weight:600}
+#compa-c{gap:4px}
+#compa-c i{flex:0 0 22px;height:20px;background:conic-gradient(var(--rojo) 0 0);clip-path:polygon(18% 0,36% 0,36% 14%,64% 14%,64% 0,82% 0,82% 14%,100% 14%,100% 50%,82% 50%,82% 68%,64% 68%,64% 86%,56% 86%,56% 100%,44% 100%,44% 86%,36% 86%,36% 68%,18% 68%,18% 50%,0 50%,0 14%,18% 14%)}
+#compa-a i{flex:none;width:40px;height:40px;margin:-8px 8px -6px 2px;scale:1.5;translate:4px 2px;background:url("/media/pixel/atlas-v3.webp");image-rendering:pixelated}
+.banda>.suave{margin-top:20px;max-width:62ch}
+
+/* Las armas: estante y banco de pruebas */
+.estante{display:grid;grid-template-columns:repeat(13,1fr);margin-top:30px;border:4px solid var(--tinta-dh);background:#8a5230;box-shadow:inset 0 -10px 0 #5b2e12}
+.estante button{display:grid;place-items:center;height:84px;padding:0;border:0;border-right:4px solid #6e3a24;background:none;cursor:pointer;overflow:hidden}
+.estante button:last-child{border-right:0}
+.estante button:hover{background-color:#a9683e}
+.estante button[aria-pressed="true"]{background-color:var(--oro);box-shadow:inset 0 -10px 0 var(--oro-s)}
+.estante button:focus-visible{outline-offset:-3px}
+.estante i{width:40px;height:40px;translate:6px 4px;scale:2.6;background:url("/media/pixel/atlas-v3.webp");image-rendering:pixelated}
+.tiro{position:relative;border:4px solid var(--tinta-dh);border-top:0;background:var(--sombra-dh)}
+.tiro canvas{height:clamp(330px,34vw,440px)}
+.ficha{position:absolute;right:22px;bottom:22px;width:min(390px,calc(100% - 44px));padding:18px 20px 16px}
+.ficha h3{font:400 2.2rem/.95 var(--letra);letter-spacing:0;word-spacing:0}
+.ficha .dice{margin-top:4px;font-size:.98rem;color:var(--tinta-dh-2)}
+.ficha .hace{margin-top:10px;font-weight:600;font-size:1.04rem;line-height:1.4}
+.ficha dl{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:6px 10px;margin-top:12px;font-size:.94rem}
+.ficha dd{display:flex;gap:min(3px,.8vw);align-items:center;min-width:0}
+.ficha dd i{flex:0 1 12px;height:12px;background:var(--papel-s)}
+.ficha dd i.si{background:var(--rojo)}
+.ficha .sello{position:absolute;right:12px;top:-20px;padding:3px 12px 5px;border:4px solid var(--tinta-dh);background:#cfe8d8;font:400 1.35rem/1 var(--letra)}
+.sello[data-r="normal"]{background:var(--oro)}
+.sello[data-r="escandalosa"]{background:var(--rojo);color:#fff}
+
+/* La alerta */
+.alerta{padding-top:clamp(44px,5vw,72px);background:var(--banco-2)}
+.alerta canvas{height:clamp(300px,30vw,400px);margin-top:32px;border-top:8px solid var(--sombra-dh)}
+.radio{display:flex;flex-wrap:wrap;gap:22px 30px;align-items:stretch;margin-top:28px}
+.focos{display:flex;gap:8px}
+.focos button{width:84px;height:80px;padding:0;border:0;background:url("/media/pixel/sirenas-v3.png") 100% 50%/200% auto no-repeat;image-rendering:pixelated;cursor:pointer}
+.focos button[aria-pressed="true"]{background-position:0 50%;filter:drop-shadow(0 0 14px rgba(255,70,70,.75))}
+.aviso-r{flex:1 1 300px;padding:10px 18px 12px}
+.aviso-r b{font:400 1.9rem/1 var(--letra)}
+
+/* Los planos de las salas */
+.planos canvas{height:auto;aspect-ratio:8.5/3.72;margin-top:30px;border:4px solid var(--tinta-dh);outline:4px solid #1b3f82;background:#234e9c;image-rendering:auto}
+.planos dl,.tren dl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 40px;margin-top:30px}
+.planos dt,.tren dt{font:400 1.8rem/1 var(--letra);color:var(--oro-texto)}
+.planos dd,.tren dd{margin-top:4px;max-width:44ch;color:var(--banco-tinta-2)}
+
+/* De noche siempre: estos no cambian con el modo de la página */
+.tren dt{color:var(--oro)}
+.tren dd{color:#d3cdf0}
+
+/* El armario: dos repisas, y una tabla que tapa el lugar que sobra */
+.ropero ul{display:grid;grid-template-columns:repeat(7,1fr);margin-top:30px;border:4px solid var(--tinta-dh);background:#a9683e}
+.ropero li{display:grid;justify-items:center;align-content:end;min-height:176px;box-shadow:inset 0 -46px 0 #6e3a24;color:#fff3d8;font:400 1.22rem/1 var(--letra);text-align:center}
+.ropero li i{width:40px;height:40px;margin-bottom:4px;scale:2.5;transform-origin:50% 100%;background:url("/media/pixel/atlas-v3.webp");image-rendering:pixelated}
+.ropero li span{display:grid;place-items:center;height:42px}
+.ropero ul::after{content:"";box-shadow:inset 0 -46px 0 #6e3a24}
+
+/* Con amigos: dos fotos clavadas */
+.amigos-fotos{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:34px}
+.foto2{padding:12px 12px 0;rotate:-.7deg}.foto2:nth-child(2){rotate:.6deg}
+.foto2 img{width:100%;aspect-ratio:16/9;object-fit:cover;border:4px solid var(--tinta-dh)}
+.foto2 figcaption{padding:10px 4px 12px;font:400 1.5rem/1 var(--letra)}
+.amigos .suave{margin-top:16px}
+
+/* Lo compartido, con la forma del juego */
+.sobre{grid-column:1/-1;padding:16px 22px 18px;--datos-2:var(--tinta-dh-2)}
+.sobre .datos{justify-content:space-between}
+.sobre .datos dd{font-size:1.6rem}
+kbd{--tecla:var(--papel);--tecla-t:var(--tinta-dh);padding-bottom:4px;border:4px solid var(--tinta-dh);box-shadow:inset 0 -5px 0 var(--papel-s);font-size:1.35rem}
+kbd.baja{translate:none;padding-block:3px 0}
+.cual input + span{font-size:1.4rem;padding:9px 16px 12px}
+.celular{border:4px solid var(--tinta-dh);box-shadow:0 0 0 3px #6e3a24}
+.galeria button{border:4px solid var(--tinta-dh)}
+:root:not([data-mode="light"]) .galeria button{border-color:#0e0714}
+
+/* Mini atraco */
+.prueba-aqui{margin-bottom:28px}
+.atraco{position:relative;height:clamp(330px,46vh,500px);border-block:6px solid var(--contorno);background:#a9b5c9;overflow:hidden}
+.atraco canvas{height:100%;touch-action:pan-y;cursor:crosshair}
+.atraco canvas:focus-visible{outline-offset:-6px;border-radius:0}
+.placa{display:inline-flex;align-items:center;gap:10px;padding:6px 14px 8px;border:4px solid var(--tinta-dh);background:var(--papel);color:var(--tinta-dh);font:400 1.45rem/1 var(--letra)}
+.marcador{position:absolute;inset:14px 0 auto;pointer-events:none}
+.marcador .caja{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
+.marcador .placa b{color:var(--rojo);font-weight:400;font-size:1.7rem;font-variant-numeric:tabular-nums}
+.marcador .mig{width:24px;height:24px;background:url("/media/pixel/atlas-v3.webp") calc(var(--cx)*-1) calc(var(--cy)*-1);image-rendering:pixelated}
+.marcador .placa.salta{animation:salta .3s var(--rebote)}
+@keyframes salta{40%{scale:1.1}}
+.sir{display:flex;gap:4px;margin-left:6px}
+.sir i{width:30px;height:24px;background:url("/media/pixel/sirenas-v3.png") 100% 0/200% 100% no-repeat;image-rendering:pixelated}
+.sir i.si{background-position:0 0}
+.marcador .der{display:flex;gap:8px;align-items:center}
+#pista{transition:opacity .4s}
+#pista.ya{opacity:0}
+.marcador button{pointer-events:auto;width:46px;height:46px;padding:0;justify-content:center;background:var(--oro);cursor:pointer}
+.pausa .i-pausa,.i-sigue{display:none}.pausa .i-sigue{display:block}
+.logrado{position:absolute;left:50%;bottom:22px;translate:-50% 160%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 14px;width:max-content;max-width:calc(100% - 28px);padding:12px 16px;border:4px solid var(--tinta-dh);background:var(--papel);color:var(--tinta-dh);font:400 1.6rem/1.05 var(--letra);visibility:hidden;transition:translate .5s var(--rebote),visibility 0s .5s}
+.logrado.ver-l{translate:-50% 0;visibility:visible;transition:translate .5s var(--rebote)}
+@media (max-width:620px){
+  .atraco{height:350px}
+  .placa{padding:4px 10px 6px;border-width:3px;font-size:1.2rem}
+  .marcador{inset:10px 0 auto}
+  .marcador .placa b{font-size:1.4rem}
+  .sir{gap:2px}.sir i{width:20px;height:16px}
+  #pista{position:absolute;left:50%;top:286px;translate:-50% 0;white-space:nowrap}
+  .logrado{bottom:12px;padding:10px 12px;font-size:1.35rem;text-align:center}
+}
+
+@media (max-width:900px){
+  .tablero{grid-template-columns:1fr}
+  .foto{order:-1}
+  .pasos,.planos dl,.tren dl,.truco,.amigos-fotos{grid-template-columns:1fr}
+  .truco .ficha{border-width:4px 0 0}
+  .pasos{gap:22px}
+  .hilo{display:none}
+  .estante{grid-template-columns:repeat(7,1fr)}
+  .estante button{height:72px;border-bottom:4px solid #6e3a24}
+  .ropero ul{grid-template-columns:repeat(4,1fr)}
+  .ropero ul::after{grid-column:span 3}
+  .tramos{grid-template-columns:1fr 1fr}
+}
+@media (max-width:620px){
+  .tablero{padding:30px 14px 22px;border-width:6px}
+  .recado{padding:24px 18px 20px}
+  .foto{padding:8px 8px 0}
+  .dh :is(.bot,.btn),.fijo .btn{flex:1 1 100%;padding-inline:12px;font-size:1.55rem}
+  .sobre{padding:14px 16px}.sobre .datos{justify-content:flex-start}.sobre .datos dd{font-size:1.4rem}
+  .edificio{border-block-width:6px}
+  .piso{height:264px}
+  .piso .letrero,.piso:nth-child(even) .letrero{left:10px;right:auto;top:10px;gap:9px;max-width:calc(100% - 20px);padding:5px 12px 6px 5px;font-size:1.35rem}
+  .letrero b{width:36px;height:36px;font-size:1.6rem}
+  .letrero small{font-size:.8rem}
+  .corre,.via{height:330px}
+  .via p{top:10px;padding:3px 12px 5px;border-width:3px;font-size:1.35rem}
+  .tramos{gap:10px}
+  .tramos button{padding:0 10px 14px}
+  .tramos i{--a:min(160px,calc(50vw - 56px));margin:0}
+  .tramos .t{gap:6px;font-size:clamp(1rem,5vw,1.35rem)}
+  .tramos strong{font-size:clamp(1.3rem,6.6vw,1.75rem)}
+  .tramos small{font-size:.92rem}
+  .reloj{inset:10px 0 auto;gap:6px}
+  .reloj .hoja{padding:3px 10px 5px;border-width:3px;font-size:1.3rem}
+  .celdas canvas{height:224px}
+  .celdas button{padding:0 2px 9px}
+  .celdas span{padding:2px 6px 5px;border-width:3px;font-size:1.25rem;line-height:.9}
+  .demo p{min-height:62px;padding:6px 14px 10px;font-size:1.35rem}
+  .truco .ficha{padding:18px 16px 22px}
+  .estante{grid-template-columns:repeat(5,1fr)}
+  .estante button{height:62px}
+  .estante i{scale:2.1}
+  .tiro canvas{height:250px}
+  .ficha{position:static;width:100%;padding-bottom:20px;border-width:4px 0 0}
+  .ficha .sello{position:static;display:inline-block;margin-top:14px}
+  .focos{width:100%;justify-content:space-between;gap:4px}
+  .focos button{width:60px;height:60px}
+  .alerta canvas{height:300px}
+  .planos canvas{aspect-ratio:4/7.1}
+  .ropero ul::after{box-shadow:inset 0 -36px 0 #6e3a24}
+  .ropero li{min-height:124px;box-shadow:inset 0 -36px 0 #6e3a24;font-size:1.08rem}
+  .ropero li i{scale:2}
+  .ropero li span{height:36px}
+}

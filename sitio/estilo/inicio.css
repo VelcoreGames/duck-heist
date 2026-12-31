@@ -1,0 +1,38 @@
+/* ---------- El inicio: una pared con los carteles. La luz de la pared toma el color del juego que señalas ---------- */
+@property --luz{syntax:"<color>";inherits:true;initial-value:#4a3fa0}
+.pared{--luz:#4a3fa0;background:radial-gradient(56% 78% at var(--foco,50%) 66%,color-mix(in srgb,var(--luz) 62%,transparent),transparent) var(--muro);padding-block:clamp(26px,4.4vh,54px) clamp(56px,7vw,92px);transition:--luz .5s}
+:root[data-mode="light"] .pared{--luz:#fff}
+.arriba{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:18px clamp(28px,5vw,80px);align-items:end}
+.pared h1{font-size:clamp(2.7rem,6vw,5.4rem);font-weight:800;letter-spacing:-.045em;line-height:.96}
+.pared .entrada{max-width:40ch;padding-bottom:.4em;font-size:clamp(1.06rem,1.35vw,1.22rem);color:var(--tinta-2)}
+.pared .carteles{margin-top:clamp(20px,3.4vh,40px)}
+.pared .carteles.de-1{--cuantos:3}.pared .carteles.de-2{--cuantos:3}.pared .carteles.de-3{--cuantos:3}
+.repisa{margin-top:clamp(52px,6vw,84px)}
+.repisa-cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
+.repisa h2{font-size:clamp(1.5rem,2.4vw,2.1rem);font-weight:800}
+.repisa .carteles{--cuantos:6;gap:36px clamp(10px,1.3vw,18px);margin-top:12px}
+.repisa .cartel .pie b{font-size:1.02rem}.repisa .cartel .pie small{font-size:.86rem}
+.todos{margin-top:clamp(40px,5vw,64px);text-align:center}
+@media (max-width:1020px){.repisa .carteles{--cuantos:4}}
+@media (max-width:860px){
+  .arriba{grid-template-columns:1fr}
+}
+
+/* ---------- Lo nuevo: sale de las novedades de cada ficha ---------- */
+.reciente{background:var(--muro-2);padding-block:clamp(52px,6vw,88px)}
+.reciente .caja{display:grid;grid-template-columns:minmax(0,.55fr) minmax(0,1.45fr);gap:24px clamp(28px,5vw,80px)}
+.reciente h2{font-size:clamp(2.1rem,3.8vw,3.3rem);font-weight:800;letter-spacing:-.04em}
+.reciente li + li{border-top:2px solid var(--linea)}
+.reciente a{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:4px 22px;align-items:center;padding:18px 0;text-decoration:none}
+.reciente li:first-child a{padding-top:4px}
+.mini{position:relative;display:block;width:84px;height:84px;border-radius:14px;background:var(--c);overflow:hidden}
+.mini .arte{position:absolute;inset:0 0 auto;display:block;width:100%;aspect-ratio:3/3.7}
+.mini .arte>img:first-child:not(.logo-dh){width:100%;height:100%;object-fit:cover;object-position:50% 30%}
+.mini .logo-dh,.mini .nombre{display:none}.mini .pollo{top:12%;width:66%}.mini .abanico{top:18%}
+.reciente b{display:block;font:700 1.28rem/1.2 var(--titulo);letter-spacing:-.03em}
+.reciente b em{font-style:normal;color:var(--tinta-2);font-weight:600}
+.reciente a:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
+.reciente p{margin-top:4px;color:var(--tinta-2)}
+.reciente time{color:var(--tinta-2);font-size:.96rem;white-space:nowrap}
+@media (max-width:860px){.reciente .caja{grid-template-columns:1fr}}
+@media (max-width:620px){.reciente a{grid-template-columns:64px minmax(0,1fr);gap:0 16px;align-items:start}.mini{width:64px;height:64px;grid-row:span 2}.reciente time{grid-column:2;margin-top:6px}}

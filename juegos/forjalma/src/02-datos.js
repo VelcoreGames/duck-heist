@@ -59,7 +59,7 @@ const FAM = {
   guanteletes: { n: 'Guanteletes', cls: 'Impacto Rápido',   b: [51, 57, 47, 40, 42, 57], cr: 8,  ev: 2, strong: ['escudo', 'arco'], rol: 'Golpes encadenados y ruptura de guardia.', st: ['Guantes Herrados', 'Cestus de Acero', 'Puños de Coloso'] },
   lanza:       { n: 'Lanza',       cls: 'Asta Larga',       b: [54, 60, 57, 46, 51, 50], cr: 7,  ev: 0, strong: ['espada', 'katana', 'dagas', 'guanteletes'], rol: 'Alcance, control y ventaja ante filos rápidos.', st: ['Lanza Ligera', 'Alabarda', 'Pica Celestial'] },
   escudo:      { n: 'Escudo',      cls: 'Defensa',          b: [72, 42, 80, 44, 68, 26], cr: 3,  ev: 0, strong: ['katana', 'dagas', 'arco'], rol: 'Defensa máxima: bloqueo, provocación y contraataque.', st: ['Broquel', 'Escudo Torre', 'Égida'] },
-  arco:        { n: 'Arco',        cls: 'Distancia',        b: [47, 64, 40, 52, 47, 66], cr: 11, ev: 2, strong: ['katana', 'dagas', 'baston'], rol: 'Ignora la vanguardia; daño extra a objetivos ágiles.', st: ['Arco Corto', 'Ballesta', 'Arco Celestial'] },
+  arco:        { n: 'Arco',        cls: 'Distancia',        b: [47, 64, 40, 52, 47, 66], cr: 11, ev: 2, strong: ['katana', 'dagas', 'baston'], rol: 'Alcanza cualquier mano; daño extra a objetivos ágiles.', st: ['Arco Corto', 'Ballesta', 'Arco Celestial'] },
   baston:      { n: 'Bastón',      cls: 'Canalizador',      b: [50, 36, 42, 74, 64, 50], cr: 5,  ev: 0, strong: [], rol: 'Potencia elemental máxima, soporte y curación.', st: ['Vara Nudosa', 'Báculo Rúnico', 'Cetro Arcano'] }
 };
 const FAM_IDS = Object.keys(FAM);
@@ -153,7 +153,7 @@ function describeMove(m) {                            // la descripción sale de
   if (f.brk) o.push('Rompe el bloqueo.');
   if (f.vsDef) o.push('Letal contra lanzas y escudos.');
   if (f.pierce) o.push('Ignora mejoras de defensa.');
-  if (f.noLine) o.push('Ignora la vanguardia.');
+  if (f.noLine) o.push('Ignora la guardia.');
   if (f.agile) o.push('Más daño a armas ágiles.');
   if (f.useDef) o.push('Usa la Defensa como ataque.');
   if (!m.a && m.p) o.push('Nunca falla.');

@@ -4,16 +4,16 @@
 const SAVE_KEY = 'forjalma.save.v1', OPT_KEY = 'forjalma.opts.v1';
 const oldKey = k => k.replace('forjalma', 'animaforge');   // nombre anterior del juego: sus partidas se siguen leyendo
 const Store = {                                        // localStorage puede faltar o fallar (modo privado)
-  mem: {}, ok: true,
+  mem: {}, ok: true, mine: null, lock: false,           // mine: lo último que esta pestaña guardó o abrió
   get(k) { try { return localStorage.getItem(k) ?? localStorage.getItem(oldKey(k)) ?? this.mem[k] ?? null; } catch (e) { return this.mem[k] ?? null; } },
   set(k, v) { this.mem[k] = v; try { localStorage.setItem(k, v); this.ok = true; } catch (e) { this.ok = false; } return this.ok; }
 };
-const OPTS = { fast: false, run: false, on: true, m: .5, s: .7 };
+const OPTS = { fast: false, run: false, on: true, m: .5, s: .7, vib: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
 let G = null;
 const newState = () => ({
-  v: 1, name: 'Aren', look: { skin: 1, style: 0, hair: 0, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
+  v: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'Aldebaran', look: { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
   flags: {}, emb: [0, 0, 0], map: 'herreria', x: 6, y: 6, dir: 'up', steps: 0, repel: 0, time: 0, last: { map: 'herreria', x: 5, y: 5 },
-  vein: {}, dex: {}, count: { caught: 0, evo: 0, forged: 0, won: 0 }, opts: OPTS
+  vein: {}, dex: {}, count: { caught: 0, evo: 0, forged: 0, won: 0 }, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, opts: OPTS
 });
 G = newState();
 
@@ -26,12 +26,27 @@ function readSave(txt = Store.get(SAVE_KEY)) {         // devuelve una partida v
   if (!txt) return null;
   try {
     const d = JSON.parse(txt), b = newState(); if (!d || d.v !== 1 || !Array.isArray(d.arsenal)) return null;
-    const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, opts: OPTS };
+    const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, duelo: { ...b.duelo, ...d.duelo }, id: d.id || 'antes-' + d.name, name: d.name === 'Aren' ? 'Aldebaran' : d.name, opts: OPTS };
     s.arsenal = s.arsenal.filter(goodWeapon).slice(0, 5); s.box = (s.box || []).filter(goodWeapon); if (!s.arsenal.length) return null;
     for (const id in s.bag) if (!ITEMS[id] || !(s.bag[id] > 0)) delete s.bag[id]; if (!MAPS[s.map]) Object.assign(s, { map: 'herreria', x: 6, y: 6 }); return s;
   } catch (e) { return null; }
 }
-function saveGame(quiet) { if (!G.arsenal.length) return false; const w = worldScene; if (w?.map) { G.map = w.map.id; G.x = w.p.x; G.y = w.p.y; G.dir = w.p.dir; } const ok = Store.set(SAVE_KEY, packSave()); if (!quiet) Toast.add(ok ? 'Partida guardada' : 'Este navegador no deja guardar'); return ok; }
+/* Copias: hasta tres por partida, una cada diez minutos, y seis en total: así una partida reemplazada no se pierde */
+const Copias = {
+  KEY: 'forjalma.copias.v1', last: 0,
+  raw() { try { const l = JSON.parse(Store.get(this.KEY) || '[]'); return Array.isArray(l) ? l.filter(c => c && typeof c.t === 'string') : []; } catch (e) { return []; } },
+  read() { return this.raw().map(c => ({ ...c, s: readSave(c.t) })).filter(c => c.s); },
+  add(t, force) {
+    const s = readSave(t); if (!s) return; const l = this.raw(), at = s.at || Date.now(), same = l.filter(c => c.id === s.id); if (l.some(c => c.t === t) || !force && same[0] && at - same[0].at < 6e5) return;
+    const seen = {}, keep = [{ id: s.id, at, t }, ...l].sort((a, b) => b.at - a.at).filter(c => (seen[c.id] = (seen[c.id] || 0) + 1) <= 3).slice(0, 6); if (!Store.set(this.KEY, JSON.stringify(keep))) Store.set(this.KEY, JSON.stringify([{ id: s.id, at, t }]));
+  },
+  before() { const p = Store.get(SAVE_KEY); if (!p) return; const force = Store.mine && p !== Store.mine || !p.includes(`"id":"${G.id}"`); if (!force && Date.now() - this.last < 6e5) return; this.last = Date.now(); this.add(p, force); }
+};
+function putSave(txt) { const p = Store.get(SAVE_KEY); if (p && p !== txt) Copias.add(p, true); if (!Store.set(SAVE_KEY, txt)) return false; Store.mine = txt; Store.lock = !!worldScene; return true; }   // cambia la partida guardada por otra
+/* ¿Se puede guardar sola en este momento? Explorando o en el menú sí; a media pelea, plática o viaje no */
+const canAuto = () => { const w = worldScene; return !!w?.map && !Store.lock && (Scenes.some(s => s instanceof PauseScene) || top_() === w && !w.busy) && w.entAt(w.p.x, w.p.y)?.k !== 'warp'; };
+function hideSave() { if (canAuto() && (!Store.mine || Store.get(SAVE_KEY) === Store.mine)) saveGame(true); Nube.sync(true); }   // al cerrar o cambiar de app; no pisa lo que guardó otra pestaña
+function saveGame(quiet) { if (!G.arsenal.length || Store.lock) return false; Copias.before(); const w = worldScene; if (w?.map) { G.map = w.map.id; G.x = w.p.x; G.y = w.p.y; G.dir = w.p.dir; } const txt = packSave(), ok = Store.set(SAVE_KEY, txt); if (ok) { Store.mine = txt; Nube.later(); } if (!quiet) Toast.add(ok ? 'Partida guardada' : 'Este navegador no deja guardar'); return ok; }
 
 /* Códice: 1 = vista, 2 = obtenida */
 function seeDex(w, v) { const k = w.f + '_' + w.t[0]; if ((G.dex[k] || 0) < v) G.dex[k] = v; }
@@ -47,40 +62,48 @@ const readyCount = () => G.arsenal.filter(alive).length;
 const fmtTime = ms => { const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
 
 /* ---------- Escena para escribir nombres ---------- */
+const NOMBRES = ['Colmillo', 'Brisa', 'Lucero', 'Trueno', 'Espina', 'Marea', 'Ceniza', 'Vega', 'Rigel', 'Sirio', 'Altair', 'Garra', 'Aurora', 'Eclipse', 'Chispas', 'Tormenta', 'Cometa', 'Canela', 'Don Filo', 'Nube', 'Zarpa', 'Centella', 'Relente', 'Pimienta', 'Trébol', 'Luna'];
+const especie = w => wName({ ...w, nick: null });                // nombre del modelo, aunque tenga nombre propio
+async function bautizar(w, t = `¿Cómo se llamará?`) { const n = await run(new NameScene(t, w.nick || '', 14, w)); if (n) w.nick = n === especie(w) ? null : n; return n; }
+const ofreceNombre = async w => { if (await choose(`¿Quieres ponerle un nombre a ${wName(w)}?`, ['No', 'Sí']) === 1) await bautizar(w); };
 class NameScene {
-  constructor(title, def = '', max = 10) {
+  constructor(title, def = '', max = 10, w = null) {
+    this.w = w;
     this.title = title; this.v = def.slice(0, max); this.max = max; this.fresh = !!def; this.up = true; const k = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZÁÉÍÓÚÜ-\'0123456789'.split('');
-    this.list = new List({ items: k.map(n => ({ n })).concat([{ n: 'Aa', f: 'case', w: 1 }, { n: 'Esp', f: 'sp' }, { n: '←', f: 'del' }, { n: 'OK', f: 'ok' }]), cols: 9, onPick: it => this.pick(it), onBack: () => this.back(), render: (it, x, y, w, h, sel) => { const c = it.f === 'ok' ? '#3c8c54' : it.f ? '#b06838' : '#5c6c88'; button(x + 1, y + 1, w - 2, h - 3, it.f === 'del' || it.f === 'sp' ? '' : it.f ? it.n : this.cs(it.n), sel, { c }); if (it.f === 'sp') { const X = x + w / 2 - 6, Y = y + h / 2; box(X, Y + 1, 12, 1, '#ffffff'); box(X, Y - 2, 1, 3, '#ffffff'); box(X + 11, Y - 2, 1, 3, '#ffffff'); } if (it.f === 'del') { const X = x + w / 2, Y = y + h / 2; text('◄', X - 3, Y - 6, '#ffffff'); } } });
+    this.list = new List({ items: k.map(n => ({ n })).concat([{ n: 'Aa', f: 'case', w: 1 }, { n: 'Esp', f: 'sp' }, { n: '←', f: 'del' }, { n: 'OK', f: 'ok' }, ...(w ? [{ n: View.W < 300 ? '?' : 'Azar', f: 'rnd' }] : [])]), cols: 9, onPick: it => this.pick(it), onBack: () => this.back(), render: (it, x, y, w, h, sel) => { const c = it.f === 'ok' ? '#3c8c54' : it.f ? '#b06838' : '#5c6c88'; button(x + 1, y + 1, w - 2, h - 3, it.f === 'del' || it.f === 'sp' ? '' : it.f ? it.n : this.cs(it.n), sel, { c }); if (it.f === 'sp') { const X = x + w / 2 - 6, Y = y + h / 2; box(X, Y + 1, 12, 1, '#ffffff'); box(X, Y - 2, 1, 3, '#ffffff'); box(X + 11, Y - 2, 1, 3, '#ffffff'); } if (it.f === 'del') { const X = x + w / 2, Y = y + h / 2; text('◄', X - 3, Y - 6, '#ffffff'); } } });
   }
   cs(c) { return this.up ? c : c.toLowerCase(); }
   add(c) { if (this.fresh) { this.v = ''; this.fresh = false; } if (this.v.length < this.max) { this.v += c; if (this.v.length === 1 && c !== c.toLowerCase()) this.up = false; } else sfx('deny'); }
-  pick(it) { if (!it.f) return this.add(this.cs(it.n)); if (it.f === 'case') this.up = !this.up; if (it.f === 'sp' && this.v && !this.fresh) this.add(' '); if (it.f === 'del') this.del(); if (it.f === 'ok') this.finish(); }
+  pick(it) { if (!it.f) return this.add(this.cs(it.n)); if (it.f === 'case') this.up = !this.up; if (it.f === 'sp' && this.v && !this.fresh) this.add(' '); if (it.f === 'del') this.del(); if (it.f === 'ok') this.finish(); if (it.f === 'rnd') { let n; do n = pick(NOMBRES); while (n === this.v); this.v = n; this.fresh = false; this.up = false; } }
   del() { this.fresh = false; this.v = this.v.slice(0, -1); if (!this.v) this.up = true; }
   back() { if (this.v && !this.fresh) this.del(); else this.done(null); }
-  finish() { const n = this.v.trim(); if (!n) return sfx('deny'); sfx('ok'); this.done(n); }
+  finish() { const n = this.v.trim() || (this.w && especie(this.w)); if (!n) return sfx('deny'); sfx('ok'); this.done(n); }
   char(k) { if (k === 'Enter') { this.finish(); return true; } if (k === 'Backspace') { this.del(); sfx('back'); return true; } if (k.length === 1 && GLYPH[k]) { if (k === ' ' && (!this.v || this.fresh)) return true; this.add(k); sfx('text'); return true; } return false; }
   key(a) { this.list.key(a); }
   draw() {
-    menuBg(this.title, '#5c4c80'); backBtn({ key: () => { sfx('back'); this.done(null); } }); const W = Math.min(View.W - 10, 320), x = (View.W - W) / 2; win(x, 21, W, 30); text(this.v, x + 14, 30, this.fresh ? '#a09c88' : INK, SH_D); if (Clock.t % 800 < 480) box(x + 15 + (this.fresh ? 0 : textW(this.v)), 40, 6, 1, '#d84830'); textR(`${this.fresh ? 0 : this.v.length}/${this.max}`, x + W - 12, 30, '#a09c88');
+    menuBg(this.title, '#5c4c80'); backBtn({ key: () => { sfx('back'); this.done(null); } }); const W = Math.min(View.W - 10, 320), x = (View.W - W) / 2; win(x, 20, W, 34); let tx0 = x + 13; if (this.w) { View.cx.drawImage(weaponSprite(this.w, 24, Clock.t % 2600 < 120), x + 7, 24 + (Clock.t % 700 < 350 ? 0 : 1)); tx0 = x + 38; text(fit(especie(this.w), W - 50), x + 38, 23, '#808890', SH_D); }
+    const cw = Math.min(9, Math.floor((W - 50) / this.max)); for (let i = 0; i < this.max; i++) { const c = this.v[i], X = tx0 + i * cw, on = !this.fresh && i === Math.min(this.v.length, this.max - 1); box(X, 49, cw - 2, 1, on && Clock.t % 700 < 400 ? '#d84830' : '#90a0b0'); if (c) textC(c, X + (cw - 2) / 2, 37, this.fresh ? '#a8a8a0' : INK, SH_D); }
     const rows = Math.ceil(this.list.items.length / 9), rh = Math.min(View.portrait ? 40 : 28, Math.floor((View.H - 60) / rows)); this.list.rh = rh; this.list.draw(x, 56, W, rh * rows); if (!View.touch && View.H - 60 - rh * rows > 12) textC('También puedes escribir con el teclado.', View.W / 2, View.H - 13, '#ffffff', SH_L);
   }
 }
 GLYPH['◄'] = { c: [0x20, 0x70, 0xF8, 0x1FC], w: 4 };
 
 /* ---------- Menú de pausa ---------- */
+const PAUSA = [['Arsenal', '#4c9070'], ['Mochila', '#b07838'], ['Códice', '#a05080'], ['Mapa', '#5078b8'], ['Misiones', '#b85c3c'], ['Portador', '#8868b8'], ['Guardar', '#48905c'], ['Opciones', '#707c94'], ['Salir', '#a04c44']];
 class PauseScene {
-  constructor(world) { this.w = world; this.overlay = true; this.list = new List({ items: [['Arsenal', '#4c9070'], ['Mochila', '#b07838'], ['Códice', '#a05080'], ['Mapa', '#5078b8'], ['Portador', '#8868b8'], ['Guardar', '#48905c'], ['Opciones', '#707c94'], ['Salir', '#a04c44']].map(([n, c]) => ({ n, c })), cols: 1, cur: PauseScene.last || 0, onMove: i => PauseScene.last = i, onPick: (it, i) => { PauseScene.last = i; this.pick(i); }, onBack: () => this.done(), render: (it, x, y, w, h, sel) => { button(x + 1, y + 1, w - 2, h - 3, it.n, sel, { c: it.c }); } }); }
-  async pick(i) {
-    if (i === 0) await run(new ArsenalScene()); if (i === 1) await run(new BagScene()); if (i === 2) await run(new CodexScene()); if (i === 3) await run(new MapScene(this.w)); if (i === 4) await run(new CardScene());
-    if (i === 5) { const ok = saveGame(true); sfx(ok ? 'item' : 'deny'); await say(ok ? `${G.name} guardó la aventura.` : 'Este navegador no permite guardar. La partida seguirá solo mientras la página esté abierta.'); }
-    if (i === 6) await run(new OptionsScene()); if (i === 7) { const c = await choose('¿Volver a la pantalla de título?', ['Guardar y salir', 'Salir sin guardar', 'Seguir jugando']); if (c === 0) saveGame(true); if (c === 0 || c === 1) { this.quit = true; this.done('quit'); } }
+  constructor(world) { this.w = world; this.overlay = true; this.list = new List({ items: PAUSA.map(([n, c]) => ({ n, c })), cur: PauseScene.last || 0, onMove: i => PauseScene.last = i, onPick: (it, i) => { PauseScene.last = i; this.pick(it.n); }, onBack: () => this.done(), render: (it, x, y, w, h, sel) => { button(x + 1, y + 1, w - 2, h - 3, it.n === 'Misiones' && Misiones.lista().some(m => m.lista) ? 'Misiones !' : it.n, sel, { c: it.c }); } }); }
+  async pick(n) {
+    const S = { Arsenal: () => new ArsenalScene(), Mochila: () => new BagScene(), 'Códice': () => new CodexScene(), Mapa: () => new MapScene(this.w), Misiones: () => new QuestScene(), Portador: () => new CardScene() }[n]; if (S) await run(S());
+    if (n === 'Guardar') { const ok = saveGame(true); sfx(ok ? 'item' : 'deny'); await say(ok ? `${G.name} guardó la aventura.` : 'Este navegador no permite guardar. La partida seguirá solo mientras la página esté abierta.'); }
+    if (n === 'Opciones' && await run(new OptionsScene()) === 'quit') return this.done('quit'); if (n === 'Salir') { const c = await choose('¿Volver a la pantalla de título?', ['Guardar y salir', 'Salir sin guardar', 'Seguir jugando']); if (c === 0) saveGame(true); if (c === 0 || c === 1) { this.quit = true; this.done('quit'); } }
   }
   key(a) { if (a === 'menu') { sfx('back'); return this.done(); } this.list.key(a); }
   tap() { sfx('back'); this.done(); }
   draw(cx) {
-    cx.globalAlpha = .45; box(0, 0, View.W, View.H, '#101830'); cx.globalAlpha = 1; const W = View.W, H = View.H, rh = Math.min(26, Math.floor((H - 18) / 8)), w = View.portrait ? 104 : 92, x = W - w - 5; win(x, 4, w, rh * 8 + 12, 'forja'); zone(x, 4, w, rh * 8 + 12, () => { }); this.list.rh = rh; this.list.draw(x + 6, 10, w - 12, rh * 8);
+    cx.globalAlpha = .45; box(0, 0, View.W, View.H, '#101830'); cx.globalAlpha = 1; const W = View.W, H = View.H, nf = PAUSA.length, rh = Math.min(26, Math.floor((H - 18) / nf)), w = View.portrait ? 104 : 92, x = W - w - 5; win(x, 4, w, rh * nf + 12, 'forja'); zone(x, 4, w, rh * nf + 12, () => { }); this.list.rh = rh; this.list.draw(x + 6, 10, w - 12, rh * nf);
     const pw = Math.min(x - 10, 176); win(5, 4, pw, 84); zone(5, 4, pw, 84, () => { }); cx.drawImage(bigPerson(G.look, 'front', 48), 8, 10); text(fit(G.name, pw - 70), 58, 12); text(`${G.gold} oro`, 58, 25, '#a06818', SH_D); text(fmtTime(G.time), 58, 38, '#686860', SH_D); G.arsenal.forEach((a, i) => { cx.drawImage(weaponSprite(a, 24), 10 + i * Math.min(30, (pw - 14) / 5), 58); });
     const ow = x - 10; const l = wrap(objective(), ow - 18), oh = l.length * 12 + 26; if (92 + oh < H) { win(5, 92, ow, oh, 'noche'); text('Objetivo', 13, 97, GOLD, SH_L); l.forEach((s, i) => text(s, 13, 110 + i * 12, '#ffffff', SH_L)); }
+    if (Nueva.v) { button(5, H - 21, 116, 16, 'Actualizar el juego', false, { c: '#3c8c54' }); zone(3, H - 24, 120, 24, () => { saveGame(true); Nueva.go(); }); }
   }
 }
 
@@ -101,7 +124,7 @@ class CodexScene {
   }
 }
 
-/* ---------- Mapa del valle y viaje entre yunques ---------- */
+/* ---------- Mapa de Zaah y viaje entre yunques ---------- */
 const REG = { aldea: [.5, .86, 'Aldea Yunque'], pradera: [.5, .6, 'Pradera del Filo'], bosque: [.17, .55, 'Bosque Esmeralda'], volcan: [.84, .55, 'Paso Volcánico'], ruinas: [.2, .19, 'Ruinas Heladas'], bastion: [.62, .2, 'Bastión'] };
 const REG_LINK = [['aldea', 'pradera'], ['pradera', 'bosque'], ['pradera', 'volcan'], ['bosque', 'ruinas'], ['ruinas', 'bastion'], ['bastion', 'pradera', 'puerta_bastion']];
 const regionOf = id => REG[id] ? id : { sant_pradera: 'pradera', sant_ruinas: 'ruinas' }[id] || 'aldea';
@@ -110,10 +133,10 @@ class MapScene {
   key(a) { if (a === 'b') { sfx('back'); return this.done(null); } if (a === 'a') return this.pick(this.cur); const d = DIRS[a]; if (!d) return; const o = REG[this.ids[this.cur]]; let b = -1, bs = 9; this.ids.forEach((id, i) => { if (i === this.cur) return; const r = REG[id], x = r[0] - o[0], y = (r[1] - o[1]) * .7, al = x * d[0] + y * d[1], sd = Math.abs(x * d[1]) + Math.abs(y * d[0]); if (al > .06 && al + sd * 1.6 < bs) { bs = al + sd * 1.6; b = i; } }); if (b >= 0) { this.cur = b; sfx('move'); } }
   pick(i) { this.cur = i; if (!this.travel) return sfx('move'); const id = this.ids[i]; if (!G.flags['anvil_' + id] || id === regionOf(this.w.map.id)) return sfx('deny'); sfx('ok'); this.done(id); }
   draw(cx) {
-    const W = View.W, H = View.H; menuBg(this.travel ? 'Viajar entre yunques' : 'El Valle de Ánima', '#3c6890'); backBtn(this); const mh = Math.min(H - (W > 300 ? 74 : 86), W * .72), x0 = 5, y0 = 20, mw = W - 10; win(x0, y0, mw, mh); const X = x0 + 5, Y = y0 + 5, w = mw - 10, h = mh - 10;
+    const W = View.W, H = View.H; menuBg(this.travel ? 'Viajar entre yunques' : 'Mapa de Zaah', '#3c6890'); backBtn(this); const mh = Math.min(H - (W > 300 ? 74 : 86), W * .72), x0 = 5, y0 = 20, mw = W - 10; win(x0, y0, mw, mh); const X = x0 + 5, Y = y0 + 5, w = mw - 10, h = mh - 10;
     cx.drawImage(this.paint(w, h), X, Y); const at = id => [Math.round(X + REG[id][0] * w), Math.round(Y + REG[id][1] * h)];
     for (const [a, b, f] of REG_LINK) { if (f && !G.flags[f]) continue; const [ax, ay] = at(a), [bx, by] = at(b), n = Math.hypot(bx - ax, by - ay) / 5; for (let i = 1; i < n; i++) box(lerp(ax, bx, i / n), lerp(ay, by, i / n), 2, 2, '#b8402c'); }
-    const here = regionOf(this.w.map.id); this.ids.forEach((id, i) => { const [x, y] = at(id), an = G.flags['anvil_' + id], s = i === this.cur; box(x - 5, y - 5, 11, 11, '#30202c'); box(x - 4, y - 4, 9, 9, an ? '#ffc848' : '#e8e0d0'); box(x - 2, y - 2, 5, 5, an ? '#c05828' : '#a09890'); if (s) { const p = 7 + Math.round(Math.sin(Clock.t / 160)); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { box(x + a * p - (a > 0 ? 3 : 0), y + b * p, 4, 1, '#ffffff'); box(x + a * p, y + b * p - (b > 0 ? 3 : 0), 1, 4, '#ffffff'); } } if (id === here) cx.drawImage(charSprite(G.look, 'down', Math.floor(Clock.t / 300) % 2), x - 8, y - 22); zone(x - 18, y - 16, 36, 32, () => this.pick(i), () => this.cur = i); });
+    const here = regionOf(this.w.map.id); this.ids.forEach((id, i) => { const [x, y] = at(id), an = G.flags['anvil_' + id], s = i === this.cur; box(x - 5, y - 5, 11, 11, '#30202c'); box(x - 4, y - 4, 9, 9, an ? '#ffc848' : '#e8e0d0'); box(x - 2, y - 2, 5, 5, an ? '#c05828' : '#a09890'); if (s) { const p = 7 + Math.round(Math.sin(Clock.t / 160)); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { box(x + a * p - (a > 0 ? 3 : 0), y + b * p, 4, 1, '#ffffff'); box(x + a * p, y + b * p - (b > 0 ? 3 : 0), 1, 4, '#ffffff'); } } if (id === here) cx.drawImage(charSprite(G.look, 'down', Math.floor(Clock.t / 300) % 2), x - 10, y - 26); zone(x - 18, y - 16, 36, 32, () => this.pick(i), () => this.cur = i); });
     const id = this.ids[this.cur], y = y0 + mh + 3; win(5, y, mw, H - y - 3); text(REG[id][2], 13, y + 6); const lv = WILD[id]?.lv; textR(lv ? `Armas de Nv ${lv[0]} a ${lv[1]}` : 'Zona segura', W - 13, y + 6, '#686860', SH_D); const s = this.travel ? (id === here ? 'Ya estás aquí.' : G.flags['anvil_' + id] ? 'Pulsa A para viajar a este yunque.' : 'Aún no has activado el yunque de esta zona.') : `Objetivo: ${objective()}`; wrap(s, mw - 18).slice(0, Math.max(1, Math.floor((H - y - 24) / 12))).forEach((l, i) => text(l, 13, y + 19 + i * 12, '#a05828', SH_D));
   }
   paint(w, h) {
@@ -137,12 +160,31 @@ class CardScene {
     const ey = y + h - 42; box(x + 9, ey - 3, w - 18, 1, '#c9a24a'); EMBLEMS.forEach(([n, c], i) => { const cw = (w - 18) / 3, ex = x + 9 + cw * i + cw / 2; cx.drawImage(emblemIcon(i, !!G.emb[i]), Math.round(ex - 12), ey); textC(G.emb[i] ? n.replace('Emblema ', '').replace(/^de(l| la)? /, '') : '---', ex, ey + 24, G.emb[i] ? mix(c, '#000000', .5) : '#a8a498'); });
   }
 }
-function emblemIcon(i, on) { return Tiles.get(`emb${i}${on}`, 24, 24, c => { const R = new Raster(24, 24), b = on ? EMBLEMS[i][1] : '#a8a8a0', t = [mix(b, '#ffffff', .6), b, mix(b, '#201028', .45)], m = on ? TRIM[2] : ['#c8c8c0', '#a0a098', '#787870']; R.grp(12, 12, 90, 1); R.disc(0, 0, 10, 10, ballTone(m)); R.disc(0, 0, 7.6, 7.6, ballTone(t)); if (i === 0) { R.poly([[6, 0], [0, 4], [-5, 0], [0, -4]], t[0]); R.strip(-6, 5, 0, .6, .6, t[2]); } if (i === 1) { R.poly([[7, 0], [1, 4], [-4, 3], [-5, 0], [-4, -3], [1, -3]], t[0]); R.poly([[2, 0], [-2, 2], [-4, 0], [-2, -2]], '#ffffff'); } if (i === 2) { R.poly([[8, 0], [2, 2], [0, 8], [-2, 2], [-8, 0], [-2, -2], [0, -8], [2, -2]], '#ffffff'); R.disc(0, 0, 2, 2, t[2]); } R.outline('#28202c'); c.drawImage(R.canvas(), 0, 0); }); }
+function emblemIcon(i, on) { return Tiles.hd(`emb${i}${on}`, 24, 24, c => { const R = new RasterF(24, 24), b = on ? EMBLEMS[i][1] : '#a8a8a0', t = [mix(b, '#ffffff', .6), b, mix(b, '#201028', .45)], m = on ? TRIM[2] : ['#c8c8c0', '#a0a098', '#787870']; R.grp(12, 12, 90, 1); R.disc(0, 0, 10, 10, ballTone(m)); R.disc(0, 0, 7.6, 7.6, ballTone(t)); if (i === 0) { R.poly([[6, 0], [0, 4], [-5, 0], [0, -4]], t[0]); R.strip(-6, 5, 0, .6, .6, t[2]); } if (i === 1) { R.poly([[7, 0], [1, 4], [-4, 3], [-5, 0], [-4, -3], [1, -3]], t[0]); R.poly([[2, 0], [-2, 2], [-4, 0], [-2, -2]], '#ffffff'); } if (i === 2) { R.poly([[8, 0], [2, 2], [0, 8], [-2, 2], [-8, 0], [-2, -2], [0, -8], [2, -2]], '#ffffff'); R.disc(0, 0, 2, 2, t[2]); } relieve(R, .05); R.outline('#28202c'); c.drawImage(R.canvas(), 0, 0); }); }
 
 /* ---------- Opciones ---------- */
 class OptionsScene {
-  constructor() { this.list = new List({ items: [{ n: 'Música', k: 'm' }, { n: 'Efectos', k: 's' }, { n: 'Audio', k: 'on' }, { n: 'Combate rápido', k: 'fast' }, { n: 'Correr siempre', k: 'run' }], onPick: it => this.ch(it, 1, true), onBack: () => this.done(), render: (it, x, y, w, h, sel) => { if (sel) { box(x, y, w, h, '#e8dcae'); cursor(x + 3, y + (h - 11) / 2); } const ty = y + (h - 11) / 2; text(it.n, x + 12, ty); if (it.k === 'm' || it.k === 's') { const v = Math.round(AudioSys.vol[it.k] * 10); for (let i = 0; i < 10; i++) box(x + w - 86 + i * 8, y + h / 2 + 4 - i * .7 - 2, 6, 3 + i * .7, i < v ? '#e08030' : '#c4c0b0'); } else textR((it.k === 'on' ? AudioSys.on : OPTS[it.k]) ? 'Sí' : 'No', x + w - 8, ty, '#a05020', SH_D); } }); }
-  ch(it, d, wrap_) { if (it.k === 'm' || it.k === 's') { const v = { ...AudioSys.vol }; let n = Math.round(v[it.k] * 10) + d; if (n > 10) n = wrap_ ? 0 : 10; v[it.k] = clamp(n, 0, 10) / 10; AudioSys.setVol(v.m, v.s); } else if (it.k === 'on') AudioSys.setOn(!AudioSys.on); else OPTS[it.k] = !OPTS[it.k]; saveOpts(); sfx('move'); }
+  constructor() { this.mk(); }
+  mk() {
+    const L_ = [{ n: 'Música', k: 'm', d: 'Volumen de la música.' }, { n: 'Efectos', k: 's', d: 'Volumen de golpes, pasos y avisos.' }, { n: 'Audio', k: 'on', d: 'Apaga todo el sonido. Es lo mismo que la bocina o la tecla M.' }, { n: 'Combate rápido', k: 'fast', d: 'Los textos y ataques del combate duran casi la mitad.' }, { n: 'Correr siempre', k: 'run', d: 'Corres sin mantener nada. Si mantienes correr, caminas.' }, { n: 'Menos movimiento', k: 'calm', d: 'Quita los temblores de pantalla y los destellos.' }];
+    if (View.touch && navigator.vibrate || Input.padOn) L_.push({ n: 'Vibración', k: 'vib', d: 'Vibra cuando golpean a tus armas o rompes una roca.' });
+    if (Full.can) L_.push({ n: 'Pantalla completa', k: 'full', d: 'Quita las barras del navegador. En PC también con la tecla F.' });
+    L_.push({ n: 'Partida y copias', k: 'copia', d: 'Llévala a otro aparato en un archivo o vuelve a una copia.' }, { n: 'Cuenta de Velcore', k: 'cuenta', d: 'La misma de Duck Heist. Tu partida te sigue a cualquier aparato.' });
+    if (App.can) L_.push({ n: 'Instalar el juego', k: 'inst', d: 'Queda como una app, a pantalla completa y sin necesitar internet.' }); if (Nueva.v) L_.push({ n: 'Actualizar el juego', k: 'nueva', d: 'Ya hay una versión nueva. Se guarda la partida y se abre.' });
+    this.list = new List({ items: L_, cur: this.list?.cur || 0, onPick: it => this.ch(it, 1, true), onBack: () => this.done(), render: (it, x, y, w, h, sel) => {
+      if (sel) { box(x, y, w, h, '#e8dcae'); cursor(x + 3, y + (h - 11) / 2); } const ty = y + (h - 11) / 2; text(it.n, x + 12, ty);
+      if (it.k === 'm' || it.k === 's') { const v = Math.round(AudioSys.vol[it.k] * 10); for (let i = 0; i < 10; i++) box(x + w - 86 + i * 8, y + h / 2 + 4 - i * .7 - 2, 6, 3 + i * .7, i < v ? '#e08030' : '#c4c0b0'); return; }
+      const v = { on: AudioSys.on, full: Full.on }[it.k] ?? OPTS[it.k], s = Nube.session(); textR(it.k === 'cuenta' ? s ? fit(s.username || 'Abierta', 90) : 'Entrar' : typeof v === 'boolean' ? v ? 'Sí' : 'No' : '►', x + w - 8, ty, '#a05020', SH_D);
+    } });
+  }
+  async ch(it, d, wrap_) {
+    const k = it.k; if (k === 'm' || k === 's') { const v = { ...AudioSys.vol }; let n = Math.round(v[k] * 10) + d; if (n > 10) n = wrap_ ? 0 : 10; v[k] = clamp(n, 0, 10) / 10; AudioSys.setVol(v.m, v.s); } else if (k === 'on') AudioSys.setOn(!AudioSys.on); else if (k in OPTS) { OPTS[k] = !OPTS[k]; if (k === 'vib') buzz(60); }
+    else { if (!wrap_) return; if (k === 'full') return Full.toggle(); if (k === 'inst') return App.install(); if (k === 'nueva') { saveGame(true); return Nueva.go(); } if ((k === 'copia' ? await run(new CopiesScene()) : await Nube.menu()) === 'quit') return this.done('quit'); return this.mk(); }
+    saveOpts(); sfx('move');
+  }
   key(a) { if (a === 'left' || a === 'right') return this.ch(this.list.items[this.list.cur], a === 'left' ? -1 : 1); this.list.key(a); }
-  draw() { menuBg('Opciones', '#5c6880'); backBtn(this); const w = Math.min(View.W - 10, 300), x = (View.W - w) / 2, rh = 24; win(x, 24, w, rh * 5 + 14); this.list.rh = rh; this.list.draw(x + 7, 31, w - 14, rh * 5); const y = 24 + rh * 5 + 20; if (y + 40 < View.H) (View.touch ? ['Mantén B para correr.', 'Toca el suelo para caminar hasta ahí.'] : ['Flechas o WASD: moverse. Shift: correr.', 'Z, Enter o Espacio: aceptar. X o Esc: menú. M: silencio.']).forEach((s, i) => wrap(s, w).forEach((l, j) => textC(l, View.W / 2, y + i * 13 + j * 12, '#ffffff', SH_L))); }
+  draw() {
+    menuBg('Opciones', '#5c6880'); backBtn(this); const n = this.list.items.length, w = Math.min(View.W - 10, 320), x = (View.W - w) / 2, rh = 20, vis = Math.min(n, Math.floor((View.H - 24 - 60) / rh)), y = 24 + rh * vis + 19; win(x, 22, w, rh * vis + 14); this.list.rh = rh; this.list.draw(x + 7, 29, w - 14, rh * vis);
+    win(x, y, w, 42); wrap(this.list.items[this.list.cur]?.d || '', w - 20).slice(0, 2).forEach((l, i) => text(l, x + 10, y + 8 + i * 12)); if (y + 82 < View.H) (View.touch ? ['Mantén B para correr.', 'Toca el suelo para caminar hasta ahí.'] : ['Flechas o WASD: moverse. Shift: correr.', 'Z, Enter o Espacio: aceptar. X o Esc: menú.']).forEach((s, i) => wrap(s, w).forEach((l, j) => textC(l, View.W / 2, y + 50 + i * 13 + j * 12, '#ffffff', SH_L)));
+  }
 }

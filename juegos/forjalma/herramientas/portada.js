@@ -1,7 +1,7 @@
-/* Saca del juego lo que enseña la portada de velcoregames.com: las armas, el yunque, el nombre, el cartel y la constante FORJA de sitio/index.html.
+/* Saca del juego lo que enseña la portada de velcoregames.com: las armas, el yunque, el nombre, el cartel y la constante FORJA de sitio/codigo/forjalma.js.
    NODE_PATH=$(npm root -g) node juegos/forjalma/herramientas/portada.js   Si cambian los dibujos, sube V aquí: el CDN guarda los anteriores. */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const V = 'v1', LADO = 88, ICONO = 48, src = path.join(__dirname, '../src'), SITIO = path.join(__dirname, '../../../sitio');
+const V = 'v2', LADO = 88, ICONO = 48, src = path.join(__dirname, '../src'), SITIO = path.join(__dirname, '../../../sitio');
 const EN = { espada: 'sword', katana: 'katana', dagas: 'daggers', guadana: 'scythe', hacha: 'axe', mazo: 'hammer', mandoble: 'greatsword', guanteletes: 'gauntlets', lanza: 'spear', escudo: 'shield', arco: 'bow', baston: 'staff', forja: 'Forge', fuego: 'Fire', agua: 'Water', natura: 'Nature', rayo: 'Bolt', hielo: 'Ice', tierra: 'Earth', viento: 'Wind', luz: 'Light', sombra: 'Shadow' };
 const modulos = fs.readdirSync(src).filter(f => f.endsWith('.js') && !f.startsWith('99')).sort().map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
 exports.genera = async nav => {
@@ -19,6 +19,6 @@ exports.genera = async nav => {
 if (require.main === module) (async () => {
   const nav = await chromium.launch(), { d, datos } = await exports.genera(nav); await nav.close();
   for (const [n, b] of Object.entries(d)) { const f = path.join(SITIO, 'media', `forj-${n}-${V}.webp`); execFileSync('python3', ['-c', 'import sys,io;from PIL import Image;i=Image.open(io.BytesIO(sys.stdin.buffer.read()));i=i.resize((i.width*6,i.height*6),0).convert("RGB") if sys.argv[2]=="cartel" else i;i.save(sys.argv[1],lossless=True,quality=100,method=6)', f, n], { input: Buffer.from(b, 'base64') }); console.log(path.basename(f), (fs.statSync(f).size / 1024).toFixed(1) + ' KB'); }
-  const pag = path.join(SITIO, 'index.html'), h = fs.readFileSync(pag, 'utf8'), marca = /\/\* FORJA:inicio \*\/[\s\S]*?\/\* FORJA:fin \*\//; if (!marca.test(h)) return console.log('La página no tiene las marcas FORJA:inicio y FORJA:fin');
+  const pag = path.join(SITIO, 'codigo/forjalma.js'), h = fs.readFileSync(pag, 'utf8'), marca = /\/\* FORJA:inicio \*\/[\s\S]*?\/\* FORJA:fin \*\//; if (!marca.test(h)) return console.log('La página no tiene las marcas FORJA:inicio y FORJA:fin');
   fs.writeFileSync(pag, h.replace(marca, () => `/* FORJA:inicio */ const FORJA = ${JSON.stringify(datos)}; /* FORJA:fin */`));
 })();

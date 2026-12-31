@@ -1,0 +1,116 @@
+/* ---------- Lo que comparten las páginas de los juegos. Cada juego trae sus colores y su letra en su propio archivo ---------- */
+.tramo{padding-block:clamp(60px,7.5vw,112px)}
+.tramo:not(.otro-fondo) + .tramo:not(.otro-fondo,.otros){padding-top:0}
+.tramo h2,.cab h2{font:var(--letrero-peso,800) var(--letrero-tam,clamp(2.2rem,4.6vw,3.9rem))/var(--letrero-alto,1) var(--letrero,var(--titulo));letter-spacing:var(--letrero-aire,-.04em);word-spacing:0}
+.tramo h3{font:var(--letrero-peso,700) clamp(1.35rem,2vw,1.7rem)/1.1 var(--letrero,var(--titulo));letter-spacing:var(--letrero-aire,-.03em);word-spacing:0}
+.cab{display:grid;gap:14px;max-width:64ch}
+.cab>p{font-size:1.13rem;color:var(--tinta-2);max-width:58ch}
+.suave{color:var(--tinta-2)}
+.btn{--b:var(--boton,var(--azul));--h:var(--boton-s,var(--azul-hondo));--t:var(--boton-t,#fff)}
+.btn.dos{--b:var(--boton2,#fff);--h:var(--boton2-s,#aeb8e6);--t:var(--boton2-t,#0a1b5e)}
+
+/* Los datos del juego, en un renglón */
+.datos{display:flex;flex-wrap:wrap;gap:16px clamp(22px,3.2vw,46px)}
+.datos dt{font-size:.92rem;line-height:1.3;color:var(--datos-2,var(--tinta-2))}
+.datos dd{font:var(--letrero-peso,700) clamp(1.1rem,1.5vw,1.32rem)/1.2 var(--letrero,var(--titulo));letter-spacing:var(--letrero-aire,-.025em)}
+
+/* Video: se descarga cuando se ve */
+.peli{position:relative}
+.peli video{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--esquina,20px);background:#000}
+.ver{position:absolute;right:16px;bottom:16px;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:var(--boton,var(--azul));color:var(--boton-t,#fff);cursor:pointer;transition:opacity .25s}
+.ver:not(.pausa){opacity:0}
+.peli:hover .ver,.ver:focus-visible,.dedo .ver{opacity:1}
+.pausa .i-pausa,.i-sigue{display:none}.pausa .i-sigue{display:block}
+
+/* Fotos: la primera va grande. En el celular se deslizan de lado */
+.galeria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1vw,14px);margin-top:clamp(24px,3vw,40px)}
+.galeria li:first-child{grid-area:span 2/span 2}
+.galeria button{position:relative;display:block;width:100%;height:100%;padding:0;border:0;border-radius:var(--esquina,16px);background:#000;overflow:hidden;cursor:zoom-in}
+.galeria img{width:100%;height:100%;aspect-ratio:16/9;object-fit:cover;transition:scale .5s var(--suave)}
+.galeria button:hover img{scale:1.04}
+.galeria.en-pixel img,.visor.en-pixel img{image-rendering:pixelated}
+@media (max-width:760px){
+  .galeria{display:flex;gap:12px;margin-inline:calc((100vw - 100%)/-2);padding-inline:calc((100vw - 100%)/2);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-block:5px}
+  .galeria li{flex:0 0 84%;scroll-snap-align:center}
+}
+.visor{width:100vw;height:100dvh;max-width:none;max-height:none;padding:clamp(12px,3vw,40px);border:0;background:rgba(8,6,14,.95);color:#fff;overflow:hidden}
+.visor[open]{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:14px;place-items:center}
+.visor::backdrop{background:none}
+.visor>img{width:100%;height:100%;object-fit:contain;touch-action:pan-y;user-select:none}
+.visor p{max-width:calc(100% - 130px);min-height:52px;display:grid;place-items:center;font-size:1.06rem;text-align:center;text-wrap:balance}
+.visor button{position:absolute;display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:#fff;color:#14101f;cursor:pointer}
+.visor .antes{left:clamp(12px,3vw,40px);bottom:clamp(12px,3vw,40px)}.visor .sigue{right:clamp(12px,3vw,40px);bottom:clamp(12px,3vw,40px)}
+.visor .cierra{right:clamp(12px,3vw,40px);top:clamp(12px,3vw,40px)}
+
+/* Cómo se maneja: en un celular no salen teclas ni QR */
+.manejo-dos{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:44px clamp(36px,5vw,80px);align-items:start;margin-top:clamp(26px,3vw,42px)}
+.dedo .manejo-dos{grid-template-columns:minmax(0,1fr)}
+.dedo :is(.con-teclas,.qr){display:none}
+.manejo .suave{margin-top:18px;max-width:48ch}
+.cual{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.cual input{position:absolute;opacity:0;pointer-events:none}
+.cual input + span{display:block;padding:12px 18px;border-radius:var(--esquina-b,12px);background:color-mix(in srgb,var(--tinta) 12%,transparent);font:var(--letrero-peso,600) 1.05rem/1 var(--letrero,var(--titulo));letter-spacing:0;cursor:pointer}
+.cual label:hover input + span{background:color-mix(in srgb,var(--tinta) 20%,transparent)}
+.cual label input:checked + span{background:var(--tinta);color:var(--muro)}
+.cual input:focus-visible + span{outline:3px solid #00a8ff;outline-offset:3px}
+.teclas{display:grid;grid-template-columns:1fr 1fr;gap:16px 24px;margin-top:26px}
+.teclas li{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+.teclas .t{display:flex;flex-wrap:wrap;gap:5px}
+.con-teclas:has([value="control"]:checked) :is([data-de="teclado"],.prueba),.con-teclas:not(:has([value="control"]:checked)) [data-de="control"]{display:none}
+kbd{display:inline-grid;place-items:center;min-width:42px;height:42px;padding:0 11px;border-radius:var(--esquina-b,10px);background:var(--tecla,#fff);color:var(--tecla-t,#17122e);box-shadow:0 4px 0 var(--tecla-s,#aeb8e6);font:var(--letrero-peso,600) 1rem/1 var(--letrero,var(--titulo));letter-spacing:0;transition:translate .08s,box-shadow .08s,background-color .08s}
+kbd.baja{translate:0 4px;box-shadow:none;background:var(--boton,var(--azul));color:var(--boton-t,#fff)}
+.celular{margin-top:20px;padding:11px;border-radius:28px;background:#0c0913;box-shadow:0 0 0 2px color-mix(in srgb,var(--tinta) 30%,transparent)}
+.celular img{width:100%;border-radius:18px}
+.qr{display:flex;align-items:center;gap:20px;margin-top:24px}
+.qr-dibujo{flex:none;width:124px;height:124px;border-radius:min(12px,var(--esquina,12px))}
+.manejo .qr p{max-width:30ch}
+@media (max-width:900px){.manejo-dos{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:460px){.teclas{grid-template-columns:1fr}}
+
+/* Lo nuevo y las preguntas */
+.saber>.caja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:56px clamp(36px,6vw,96px);align-items:start}
+.saber>.caja>:only-child{grid-column:1/-1;max-width:820px}
+.nuevo{margin-top:22px}
+.nuevo li{padding:20px 0;border-top:2px solid var(--linea)}
+.nuevo li:first-child{border-top:0;padding-top:0}
+.nuevo time{font-size:.96rem;color:var(--tinta-2)}
+.nuevo h3{margin-top:3px}
+.nuevo p{margin-top:6px;max-width:52ch;color:var(--tinta-2)}
+.preguntas{margin-top:14px}
+.preguntas details{border-bottom:2px solid var(--linea)}
+.preguntas summary{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:18px 0;font:600 1.12rem/1.3 var(--titulo);letter-spacing:-.02em;cursor:pointer;list-style:none}
+.preguntas summary::-webkit-details-marker{display:none}
+.preguntas summary::after{content:"";flex:none;width:11px;height:11px;margin-right:4px;border:solid currentColor;border-width:0 2.5px 2.5px 0;rotate:45deg;translate:0 -3px;transition:rotate .25s,translate .25s}
+.preguntas [open] summary::after{rotate:225deg;translate:0 3px}
+.preguntas details p{padding:0 30px 20px 0;max-width:60ch;color:var(--tinta-2)}
+@media (max-width:900px){.saber>.caja{grid-template-columns:minmax(0,1fr)}}
+
+/* Otros juegos */
+.otros{background:var(--otros,var(--muro-2))}
+.tramo.otros{padding-block:clamp(56px,6.5vw,96px)}
+.otros-cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 24px}
+.otros .carteles{margin-top:14px}
+.otros .carteles.de-3{--cuantos:4}
+.otros .avisa{margin-top:34px;color:var(--tinta-2)}
+.otros .avisa .enlace{color:var(--tinta)}
+.otros .cartel .pie b{letter-spacing:-.02em}
+
+/* En el celular "Jugar" se queda a la mano */
+.fijo{display:none}
+@media (max-width:620px){
+  .fijo{position:fixed;inset:auto 0 0;z-index:50;display:block;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--muro) 38%);translate:0 110%;visibility:hidden;transition:translate .3s var(--suave),visibility 0s .3s}
+  .fijo.sale{translate:0 0;visibility:visible;transition:translate .3s var(--suave)}
+  .fijo .btn{width:100%}
+}
+
+/* ---------- La portada de un juego que todavía no tiene página hecha a la medida ---------- */
+.simple{padding-block:clamp(28px,4vw,56px) clamp(56px,6vw,90px);background:radial-gradient(60% 90% at 80% 40%,color-mix(in srgb,var(--c) 80%,transparent),transparent) var(--muro)}
+.simple>.caja{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:36px clamp(36px,6vw,96px);align-items:center}
+.simple h1{font-size:clamp(3rem,7vw,6rem);font-weight:800;letter-spacing:-.05em;line-height:.94}
+.simple .lema{margin-top:16px;font:700 clamp(1.2rem,1.8vw,1.5rem)/1.3 var(--titulo);letter-spacing:-.02em}
+.simple .largo{margin-top:14px;max-width:52ch;font-size:1.13rem;color:var(--tinta-2)}
+.simple .datos{margin-top:34px}
+.simple .portada-juego{position:relative;justify-self:center;width:min(100%,360px);rotate:1.4deg;border:4px solid var(--contorno);border-radius:16px;overflow:hidden}
+.portada-juego .arte{display:block;aspect-ratio:3/3.7;background:var(--c);position:relative;overflow:hidden}
+.portada-juego .arte>img:first-child:not(.logo-dh){width:100%;height:100%;object-fit:cover;object-position:50% 0}
+@media (max-width:860px){.simple>.caja{grid-template-columns:minmax(0,1fr)}.simple .portada-juego{order:-1;width:min(64%,260px)}}

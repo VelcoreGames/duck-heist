@@ -1,0 +1,90 @@
+/* ---------- Forjalma: la primera fragua. Cielo en brasas del título, ventanas de noche con filo de oro y letra de pixel ---------- */
+:root,:root[data-mode="light"]{
+  --muro:var(--fragua); --muro-2:color-mix(in srgb,var(--fragua) 91%,var(--fragua-tinta)); --tinta:var(--fragua-tinta); --tinta-2:var(--fragua-tinta-2); --linea:color-mix(in srgb,var(--fragua-tinta) 24%,transparent);
+  --boton:#ffc23c; --boton-s:#c2501c; --boton-t:#2a0f18; --boton2:#7a3a4c; --boton2-s:#3d1626; --boton2-t:#ffe8b0;
+  --letrero:var(--letra); --letrero-peso:400; --letrero-aire:0; --letrero-alto:.9; --letrero-tam:clamp(2.8rem,5.8vw,5rem); --esquina:0px; --esquina-b:0px;
+}
+.tramo h3{font-size:1.9rem}
+.fragua{position:relative;background:#3c1840;color:#fff3dc;overflow:hidden}
+.fragua canvas{position:absolute;inset:0;height:100%}
+.fragua .caja{position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);grid-template-areas:"dice arma" "panel arma";grid-template-rows:auto 1fr;gap:clamp(26px,3vw,40px) clamp(36px,5vw,80px);padding-block:clamp(56px,6.5vw,100px)}
+.forj-dice{grid-area:dice}
+.fragua h1 img{width:min(100% + 12px,510px);max-width:none;margin-left:-12px}
+.fragua h1 span{display:block;width:fit-content;margin-top:4px;padding:5px 18px 8px;border-block:3px solid #f0b050;background:#481c30;color:#ffe8b0;font:400 clamp(1.4rem,2vw,1.75rem)/1 var(--letra);letter-spacing:0;word-spacing:0}
+.fragua .largo{margin-top:22px;font-size:clamp(1.08rem,1.35vw,1.2rem)}
+.btn{border-radius:0;font:400 1.7rem/1 var(--letra);letter-spacing:0;padding-bottom:15px}
+.btn.chico{font-size:1.35rem;padding-bottom:12px}
+.ventana{border:4px solid #1c0a14;outline:3px solid #f0b050;outline-offset:-7px;background:#2a1428;padding:20px}
+.forj-panel{grid-area:panel;align-self:start;display:grid;gap:16px}
+.forj-panel h2{margin-bottom:9px;font:400 1.5rem/1 var(--letra);letter-spacing:0;word-spacing:0;color:#ffe8b0}
+.forj-panel button,.etapas button{border:3px solid #1c0a14;border-radius:0;cursor:pointer;font:400 1.3rem/1 var(--letra)}
+.forj-panel button[aria-pressed="true"]{border-color:#fff}
+.elementos{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.elementos button{min-width:0;min-height:44px;padding:4px 2px 8px;background:var(--f);color:#1c0a14}
+.familias{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.familias button{display:grid;place-items:center;min-width:0;height:62px;padding:0;overflow:hidden;background:#4a2440}
+.familias button:hover{background:#63304f}
+.familias button[aria-pressed="true"]{background:#7a3a4c}
+.familias i{width:48px;height:48px;background-image:var(--hoja);background-repeat:no-repeat;image-rendering:pixelated}
+.forj-arma{grid-area:arma;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#yunque{width:min(100%,400px);height:470px;padding:0;border:0;background:none;cursor:pointer}
+.forj-ficha{position:relative;width:min(100%,460px);margin-top:14px;text-align:center}
+.forj-ficha p{display:grid;gap:4px;font:400 1.4rem/1 var(--letra);color:#f7d9a8}
+.forj-ficha b{font-weight:400;font-size:clamp(2.2rem,3.4vw,2.8rem);line-height:.95;color:#fff}
+.etapas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
+.etapas button{min-height:46px;padding:4px 4px 8px;background:#4a2440;color:#ffe8b0}
+.etapas button[aria-pressed="true"]{background:#ffc23c;color:#2a0f18}
+.forj-abajo>.caja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(30px,4vw,64px);align-items:center}
+.forj-abajo .datos{grid-column:1/-1}
+.peli video{border:4px solid #1c0a14;outline:4px solid #f0b050;background:#1c0a14}
+.peli .ver{background:#ffc23c;color:#2a0f18}
+.forj-como{display:grid;gap:26px}
+.forj-como dt{font:400 2.1rem/1 var(--letra)}
+.forj-como dd{margin-top:6px;max-width:42ch;color:var(--fragua-tinta-2)}
+.forj-hoy{grid-column:1/-1;max-width:72ch;font-size:1.1rem;color:var(--fragua-tinta-2)}
+.forj-hoy b{color:var(--fragua-tinta);font-weight:600}
+.px{image-rendering:pixelated}
+.cual input + span,kbd{font-size:1.35rem}
+.cual input + span{padding:9px 16px 12px}
+.celular,.galeria button{border:4px solid #1c0a14;outline:4px solid #f0b050}
+
+/* Quién le gana a quién */
+.ventajas,.maestros{background:var(--muro-2)}
+.ruedas{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(30px,5vw,80px);align-items:center;margin-top:clamp(24px,3vw,44px)}
+.rueda{position:relative;width:min(100%,540px);aspect-ratio:1;justify-self:center}
+.rueda svg{position:absolute;inset:0;width:100%;height:100%}
+.rueda line{stroke:var(--tinta);stroke-width:3;stroke-dasharray:7 6;opacity:.8}
+.rueda line.si{stroke-dasharray:none;stroke-width:6;opacity:1}
+.rueda path{fill:var(--tinta)}
+.rueda button{position:absolute;left:var(--x);top:var(--y);translate:-50% -50%;min-width:19%;min-height:48px;padding:5px clamp(4px,.7vw,9px) 10px;border:4px solid #1c0a14;background:var(--f);color:#1c0a14;font:400 clamp(1.15rem,1.9vw,1.6rem)/1 var(--letra);cursor:pointer;transition:opacity .15s}
+.rueda button[aria-pressed="true"]{outline:4px solid var(--tinta);outline-offset:2px;z-index:1}
+.rueda button.lejos{opacity:.42}
+.gana{color:#fff3dc;padding:26px 28px 28px;min-height:330px}
+.gana h3{font-size:2.8rem;line-height:.95}
+.gana dl{display:grid;gap:16px;margin-top:18px}
+.gana dt{color:#f7d9a8}
+.gana dd{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px;font:400 1.4rem/1 var(--letra)}
+.gana dd i{padding:6px 12px 9px;background:var(--f);color:#1c0a14;font-style:normal}
+.gana p{margin-top:18px;color:#f7d9a8}
+
+/* Las seis zonas */
+.zonas{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(24px,3.4vw,52px);align-items:start;margin-top:clamp(24px,3vw,42px)}
+.zona-ve img{width:100%;border:4px solid #1c0a14;outline:4px solid #f0b050;background:#1c0a14}
+.zona-ve p{margin-top:18px;min-height:3.2em;font-size:1.12rem;max-width:58ch}
+.zonas ol{position:relative;display:grid;gap:10px}
+.zonas button{position:relative;display:block;width:100%;padding:13px 18px 18px;border:4px solid #1c0a14;background:#4a2440;color:#ffe8b0;font:400 1.7rem/1 var(--letra);text-align:left;cursor:pointer}
+.zonas button:hover{background:#63304f}
+.zonas button[aria-pressed="true"]{background:#ffc23c;color:#2a0f18}
+
+/* Los Maestros */
+.maestros ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px clamp(18px,2.4vw,34px);margin-top:clamp(26px,3vw,42px)}
+.maestros img{width:100%;border:4px solid #1c0a14;border-bottom:0;background:#1c0a14}
+.maestros .ventana{color:#fff3dc;padding:20px 22px 24px}
+.maestros li{display:grid;grid-template-rows:auto 1fr}
+.maestros p{margin-top:8px;color:#f7d9a8}
+@media (max-width:900px){.ruedas,.zonas{grid-template-columns:minmax(0,1fr)}.zonas ol{grid-template-columns:1fr 1fr}.zonas button{font-size:1.45rem;padding:11px 12px 15px;height:100%}}
+@media (max-width:760px){.maestros ul{grid-template-columns:minmax(0,1fr)}.gana{min-height:0;padding:20px}}
+@media (max-width:900px){.fragua .caja{grid-template-columns:minmax(0,1fr);grid-template-areas:"dice" "arma" "panel"}.forj-abajo>.caja{grid-template-columns:minmax(0,1fr)}.forj-abajo figure{order:-1}}
+@media (max-width:620px){#yunque{height:352px}.ventana{padding:16px 14px}.elementos,.familias{gap:4px}}
+@media (max-width:460px){.elementos button{padding-inline:0;font-size:1.12rem}}
+@media (max-width:380px){.familias{grid-template-columns:repeat(4,1fr)}.elementos button{font-size:1rem}}
