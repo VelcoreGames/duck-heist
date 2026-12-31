@@ -1,6 +1,6 @@
 # La Rosca de Reyes · Diseño
 
-Fecha: 31 de diciembre de 2026. Estado: **por aprobar**. Nada de esto está en el juego.
+Fecha: 31 de diciembre de 2026. Estado: **aprobado** el 31 de diciembre de 2026; se construye con `docs/superpowers/plans/2026-12-31-rosca.md`.
 
 ## Pedido
 
