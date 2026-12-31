@@ -114,7 +114,7 @@ class BattleScene {
   /* saca el arma de la espalda y la pone en la mano */
   async deploy(u, s, k) {
     const D = this.d(u), L = this.L[s]; this.slots[s][k] = u; Object.assign(D, { sc: 0, vis: 1, oy: 0, ox: 0, gira: 0, fl: 260 }); Object.assign(L.h[k], { x: k ? -2 : -14, y: -26, a: 70 }); const c = this.punto(s, k); sfx('burst'); Parts.burst(u.w.t[0], c.x, c.y, 18, 1.2);
-    await Promise.all([this.tw(200, t => D.sc = t), L.mueve(k, {}, 260, t => 1 - (1 - t) ** 3)]); const e = this.b.estilo(s); if (e && e !== this.modo[s]) { this.modo[s] = e; if (!s) { sfx('buff'); const p = this.donde(0); this.pops.push({ x: p.x + 4, y: p.y - 126 * p.u, s: `¡${e.n}!`, c: '#ffe080', t: -500 }); } } await this.w(60);
+    await Promise.all([this.tw(200, t => D.sc = t), L.mueve(k, {}, 260, t => 1 - (1 - t) ** 3)]); const e = this.b.estilo(s); if (e && e !== this.modo[s]) { this.modo[s] = e; if (!s) sfx('buff'); } await this.w(60);
   }
 
   /* ---------- órdenes ---------- */
