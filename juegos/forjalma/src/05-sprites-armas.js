@@ -1,3 +1,5 @@
+/* Los lienzos marcados hd traen 2 pixeles por unidad: se dibujan con las medidas de siempre */
+{ const D = CanvasRenderingContext2D.prototype, di = D.drawImage; D.drawImage = function (im, ...a) { if (!im.hd) return di.call(this, im, ...a); if (a.length === 2) return di.call(this, im, a[0], a[1], im.width / 2, im.height / 2); if (a.length === 8) for (let i = 0; i < 4; i++) a[i] *= 2; return di.call(this, im, ...a); }; }
 /* ============================================================
    MÓDULO 5 · PIXEL-ART DE ARMAS (12 familias x 3 etapas x tipos)
    Cada parte se define en el eje del arma (u = largo, v = ancho)
@@ -25,8 +27,6 @@ class Raster {
     this.each((u, v) => { if (u < u0 || u > u1) return; const d = v - C(u), l = Math.max(mn, L(u)), r = Math.max(mn, R(u)); if (d < -l || d > r) return; return typeof tone === 'string' ? tone : tone(u, d, l, r); });
   }
   disc(u, v, ru, rv, tone) { const m = .6 / this.k; ru = Math.max(m, ru); rv = Math.max(m, rv); this.each((a, b) => { const x = (a - u) / ru, y = (b - v) / rv; if (x * x + y * y > 1) return; return typeof tone === 'string' ? tone : tone(x, y, a, b); }); }
-  /* octágono: como un disco, pero de lados rectos */
-  octo(u, v, ru, rv, tone) { this.each((a, b) => { const x = (a - u) / ru, y = (b - v) / rv; if (Math.abs(x) > 1 || Math.abs(y) > 1 || Math.abs(x) + Math.abs(y) > 1.45) return; return typeof tone === 'string' ? tone : tone(x, y, a, b); }); }
   ring(u, v, r0, r1, tone, test) { this.each((a, b) => { const x = a - u, y = b - v, r = Math.hypot(x, y); if (r < r0 || r > r1 || (test && !test(x, y))) return; return typeof tone === 'string' ? tone : tone(x, y, (r - r0) / (r1 - r0)); }); }
   poly(pts, tone) {
     this.each((u, v) => {
@@ -42,15 +42,6 @@ class Raster {
     const add = [];
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) if (!this.has(x, y) && (this.has(x - 1, y) || this.has(x + 1, y) || this.has(x, y - 1) || this.has(x, y + 1))) add.push([x, y]);
     add.forEach(p => this.set(p[0], p[1], col));
-  }
-  /* Pixel grueso: cada bloque de n×n toma su color más repetido y el contorno se traza en bloques, para que nada salga redondeado */
-  tosco(col, n = 2) {
-    const W = Math.floor(this.w / n), H = Math.floor(this.h / n), S = new Raster(W, H);
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-      const v = new Map(); let k = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const q = ((y * n + j) * this.w + x * n + i) * 4; if (!this.d[q + 3]) continue; k++; const c = this.d[q] << 16 | this.d[q + 1] << 8 | this.d[q + 2]; v.set(c, (v.get(c) || 0) + 1); }
-      if (k * 2 < n * n) continue; let b = 0, m = 0; for (const [c, t] of v) if (t > m) { m = t; b = c; } S.d.set([b >> 16, b >> 8 & 255, b & 255, 255], (y * W + x) * 4);
-    }
-    if (col) S.outline(col); this.d.fill(0); for (let y = 0; y < H * n; y++) for (let x = 0; x < W * n; x++) { const q = (Math.floor(y / n) * W + Math.floor(x / n)) * 4; if (S.d[q + 3]) this.d.set(S.d.subarray(q, q + 4), (y * this.w + x) * 4); }
   }
   canvas() { const c = mk(this.w, this.h), x = c.getContext('2d'), im = x.createImageData(this.w, this.h); im.data.set(this.d); x.putImageData(im, 0, 0); return c; }
 }
@@ -87,7 +78,6 @@ const ballTone = r => (x, y) => { const q = x * .6 - y * .8; return q > .35 ? r[
 
 /* Ojo viviente */
 function eye(R, u, v, r, m, shut) {
-  (R.ojos = R.ojos || []).push([R.at(u, v), m, shut, r * R.k]);
   R.disc(u, v, r + 1.6, r + 1.6, m.tr[2]); R.disc(u, v, r + .7, r + .7, m.tr[0]);
   if (shut) { R.disc(u, v, r, r, m.tr[1]); const [x, y] = R.at(u, v), n = Math.max(1, Math.round(r * R.k * .8)); for (let i = -n; i <= n; i++) R.set(x + i, y, m.o); return; }
   R.disc(u, v, r, r, '#fffaf0'); R.disc(u, v, r * .74, r * .74, m.gem[2]); R.disc(u, v, r * .5, r * .5, m.gem[1]);
@@ -243,25 +233,22 @@ const _ws = new Map();
 /* Devuelve el canvas del arma. Apunta arriba-derecha; el bando rival se dibuja espejado. */
 function weaponSprite(w, size = 64, shut = false) {
   const key = [w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, size, shut ? 1 : 0].join('|'); let c = _ws.get(key); if (c) return c;
-  const T = TYPES[w.t[0]], T2 = w.t[1] ? TYPES[w.t[1]] : null, R = new Raster(size, size), sc = [.82, .88, .92][w.st], sh = { hacha: 3, mazo: 3.4, baston: 2.6, guadana: 1.6, mandoble: 1, katana: 1 }[w.f] || 0;
+  const T = TYPES[w.t[0]], T2 = w.t[1] ? TYPES[w.t[1]] : null, q = size * 2, R = new Raster(q, q), sc = [.82, .88, .92][w.st], sh = { hacha: 3, mazo: 3.4, baston: 2.6, guadana: 1.6, mandoble: 1, katana: 1 }[w.f] || 0;
   const m = { bl: T.r, b2: T2 ? T2.r : null, hd: HANDLE[HAND_OF[w.f]], tr: w.relic ? TRIM[2] : TRIM[w.st], o: T.o, rune: T2 ? T2.r[1] : w.t[0] === 'forja' ? T.r[3] : T.r[1], gem: w.t[0] === 'forja' ? ['#fff', '#ffb0a0', '#d84838'] : T.r };
   if (w.t[0] === 'forja' && T2) m.gem = T2.r;
-  R.grp(size / 2 - sh * size / 64, size / 2 + sh * size / 64, 45, size / 64 * sc * (size < 40 ? 1.02 : 1));
+  R.grp(q / 2 - sh * q / 64, q / 2 + sh * q / 64, 45, q / 64 * sc * (size < 40 ? 1.02 : 1));
   const an = SHAPE[w.f](R, m, w.st, shut);
   if (size >= 40) an.slice(0, [2, 4, 6][w.st]).forEach((a, i) => {
     const t = T2 && i & 1 ? w.t[1] : w.t[0]; if (t === 'forja') return;
     const p = a.px || R.at(a[0], a[1]), rows = ORN[t], ww = rows[0].length, hh = rows.length;
     rows.forEach((r, j) => { for (let x = 0; x < ww; x++) { const ch = r[i & 1 ? ww - 1 - x : x]; if (ch !== '.') R.set(p[0] + x - (ww >> 1), p[1] + j - (hh >> 1), TYPES[t].r[+ch]); } });
   });
-  if (size > 16) {
-    R.tosco(T.o);                                       // el ojo se repasa en bloques: es lo que le da vida al arma
-    for (const [[x, y], q, no, r] of R.ojos || []) (r > 2.4 ? no ? ['.tt.', 'tttt', 'oooo', '.tt.'] : ['.tt.', 'twot', 'twot', '.tt.'] : no ? ['oo'] : ['wo']).forEach((f, j, l) => { for (let i = 0; i < f.length; i++) if (f[i] !== '.') for (let k = 0; k < 4; k++) R.set((Math.round(x / 2) + i - f.length / 2) * 2 + (k & 1), (Math.round(y / 2) + j - (l.length >> 1)) * 2 + (k >> 1), { t: q.tr[1], w: '#ffffff', o: q.o }[f[i]]); });
-  } else R.outline(T.o); c = R.canvas(); _ws.set(key, c); return c;
+  relieve(R, .07); R.outline(T.o); c = R.canvas(); c.hd = 1; _ws.set(key, c); return c;
 }
 /* Silueta de un color (parpadeos y evolución) */
 const _sil = new Map();
 function silhouette(c, col) {
   let m = _sil.get(c); if (!m) _sil.set(c, m = {}); if (m[col]) return m[col];
-  const o = mk(c.width, c.height), x = o.getContext('2d'); x.drawImage(c, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, o.width, o.height); return m[col] = o;
+  const o = mk(c.width, c.height), x = o.getContext('2d'); o.hd = c.hd; x.drawImage(c, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, o.width, o.height); return m[col] = o;
 }
-function drawFlip(cx, img, x, y, flip) { if (!flip) return cx.drawImage(img, Math.round(x), Math.round(y)); cx.save(); cx.translate(Math.round(x) + img.width, Math.round(y)); cx.scale(-1, 1); cx.drawImage(img, 0, 0); cx.restore(); }
+function drawFlip(cx, img, x, y, flip) { if (!flip) return cx.drawImage(img, par(x), par(y)); cx.save(); cx.translate(par(x) + img.width / (img.hd ? 2 : 1), par(y)); cx.scale(-1, 1); cx.drawImage(img, 0, 0); cx.restore(); }

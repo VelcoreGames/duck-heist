@@ -11,12 +11,13 @@ function bigText(s, k, ramp, line = '#241018') {
 }
 /* Escenario de la primera fragua: cielo en brasas, montañas y yunque ritual */
 function forgeSky(cx, W, H, gy) {
-  cx.drawImage(Tiles.get(`sky${W}_${H}_${gy}`, W, H, c => {
+  cx.drawImage(Tiles.hd(`sky${W}_${H}_${gy}`, W, H, c => {
+    c.scale(.5, .5); W *= 2; H *= 2; gy *= 2;
     const S = ['#1c1030', '#3c1840', '#6c2448', '#a83c40', '#e06838', '#f8a850', '#ffdc88'], hz = Math.round(gy * .86); for (let y = 0; y < hz; y++) { const t = y / hz * (S.length - 1), i = Math.floor(t), f = t - i; for (let x = 0; x < W; x++) px(c, x, y, 1, 1, S[Math.min(S.length - 1, i + ((f - .5) * 1.7 + .5 > ([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(x & 3) + (y & 3) * 4] + .5) / 16 ? 1 : 0))]); }
-    const R = mulberry(7); for (let i = 0; i < 60; i++) { const y = R() * hz * .5; px(c, R() * W | 0, y | 0, 1, 1, R() > .7 ? '#ffffff' : '#e0a8c0'); }
-    const ridge = (base, amp, col, lit, s) => { for (let x = 0; x < W; x++) { const h = base + (Math.sin(x / 23 + s) * .5 + Math.sin(x / 9 + s * 2) * .22 + Math.abs(Math.sin(x / 41 + s * 3)) * .9) * amp; px(c, x, hz - h, 1, h + 40, col); px(c, x, hz - h, 1, 2, lit); } }; ridge(16, 20, '#5c2448', '#a84858', 1); ridge(6, 13, '#3c1838', '#703048', 4);
+    const R = mulberry(7); for (let i = 0; i < 130; i++) { const y = R() * hz * .5; px(c, R() * W | 0, y | 0, 1, 1, R() > .7 ? '#ffffff' : '#e0a8c0'); }
+    const ridge = (base, amp, col, lit, s) => { for (let x = 0; x < W; x++) { const h = base + (Math.sin(x / 46 + s) * .5 + Math.sin(x / 18 + s * 2) * .22 + Math.abs(Math.sin(x / 82 + s * 3)) * .9 + vn(x / 5, s) * .25) * amp * 2; px(c, x, hz - h, 1, h + 80, col); px(c, x, hz - h, 1, 3, lit); for (let q = 6; q < h; q += 3) if (vn(x / 6, q / 9 + s * 5) > .66) px(c, x, hz - h + q, 1, 2, mix(col, lit, .3)); } }; ridge(32, 20, '#5c2448', '#a84858', 1); ridge(12, 13, '#3c1838', '#703048', 4);
     for (let i = 0; i < 8; i++) { const x = (i * 53 + 17) % W, y = hz - 5 - (i % 3) * 3; px(c, x, y, 2, 2, '#ffd060'); px(c, x + 4, y + 1, 1, 1, '#ff9040'); }
-    for (let x = 0; x < W; x++) { const t = Math.round(Math.sin(x / 31) * 3 + Math.pow((x - W / 2) / (W / 2), 2) * 9), y = gy - 9 + t; px(c, x, y, 1, H - y, '#281428'); px(c, x, y, 1, 1, '#c85c48'); px(c, x, y + 1, 1, 2, '#602840'); } for (let i = 0; i < W * .8; i++) { const x = R() * W | 0, y = gy + R() * (H - gy) | 0; px(c, x, y, 2, 1, '#3c1c34'); }
+    for (let x = 0; x < W; x++) { const t = Math.round(Math.sin(x / 62) * 6 + Math.pow((x - W / 2) / (W / 2), 2) * 18 + vn(x / 4, 1) * 4), y = gy - 18 + t; px(c, x, y, 1, H - y, '#281428'); px(c, x, y, 1, 1, '#c85c48'); px(c, x, y + 1, 1, 2, '#602840'); } for (let i = 0; i < W * 2.4; i++) { const x = R() * W | 0, y = gy + R() * (H - gy) | 0; px(c, x, y, 3, 1, i & 1 ? '#3c1c34' : '#1c0e20'); }
   }), 0, 0);
 }
 class TitleScene {
@@ -42,7 +43,7 @@ class TitleScene {
     if (App.can) x += this.chip('Instalar', x, cy, '#4c6c94', () => App.install()) + 6; if (WEB) this.chip(u ? fit(u.username || 'Cuenta', por || W > 330 ? 80 : 48) : 'Cuenta', x, cy, '#5c4c80', async () => { await Nube.menu(); this.mk(); });
   }
 }
-const ritualAnvil = () => Tiles.get('ritual', 64, 34, c => { const R = new Raster(64, 34); R.grp(32, 33, 90, 1); R.strip(0, 6, 0, 17, 17, (u, d) => u > 4 ? '#7c5868' : d < -8 ? '#5c3c50' : '#442c40'); R.strip(6, 14, 0, u => 10 - (u - 6) * .3, u => 10 - (u - 6) * .3, (u, d) => d < -4 ? '#8c6878' : '#58384c'); R.strip(14, 24, 0, u => 15 + (u - 14) * .7, 17, (u, d) => u > 22 ? '#ffe0b0' : u > 20 ? '#c890a0' : d < -6 ? '#9c7488' : '#684458'); R.poly([[23.6, -20], [19, -30], [15, -16]], '#c890a0'); R.strip(9, 11, 0, 3, 3, '#ffb040'); R.outline('#1c0c18'); c.drawImage(R.canvas(), 0, 0); });
+const ritualAnvil = () => Tiles.hd('ritual', 64, 34, c => { const R = new RasterF(64, 34); R.grp(32, 33, 90, 1); R.strip(0, 6, 0, 17, 17, (u, d) => u > 4 ? '#7c5868' : d < -8 ? '#5c3c50' : '#442c40'); R.strip(6, 14, 0, u => 10 - (u - 6) * .3, u => 10 - (u - 6) * .3, (u, d) => d < -4 ? '#8c6878' : '#58384c'); R.strip(14, 24, 0, u => 15 + (u - 14) * .7, 17, (u, d) => u > 22 ? '#ffe0b0' : u > 20 ? '#c890a0' : d < -6 ? '#9c7488' : '#684458'); R.poly([[23.6, -20], [19, -30], [15, -16]], '#c890a0'); R.strip(9, 11, 0, 3, 3, '#ffb040'); R.outline('#1c0c18'); c.drawImage(R.canvas(), 0, 0); });
 
 /* Telón para la introducción */
 class CurtainScene {

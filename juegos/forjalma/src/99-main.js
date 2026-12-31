@@ -10,6 +10,7 @@ function render(dt) {
   const cx = View.cx, W = View.W, H = View.H; cx.imageSmoothingEnabled = false; let i = Scenes.length - 1; while (i > 0 && Scenes[i].overlay) i--; if (i < 0 || !Scenes.length) { box(0, 0, W, H, '#140c18'); Zones = []; }
   for (; i >= 0 && i < Scenes.length; i++) { Zones = []; Scenes[i].draw(cx, dt); }
   if (Toast.l.length) Toast.draw(dt); if (Fade.a > 0) { cx.globalAlpha = Math.min(1, Fade.a); box(0, 0, W, H, Fade.c); cx.globalAlpha = 1; }
+  View.mostrar();
 }
 (() => {
   View.init(); Input.init(); loadOpts(); App.init(); Atras.init(); document.getElementById('mute').addEventListener('click', e => { AudioSys.toggle(); e.currentTarget.blur(); });

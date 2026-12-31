@@ -53,13 +53,19 @@ const View = {
     if (w < 40 || h < 40) return;
     let s = Math.min(w / 240, h / 172);
     if (s >= 2) s = (dpr >= 2 && s >= 3) ? Math.floor(s * 4) / 4 : Math.floor(s);
+    if (s > 6) s = Math.floor(s / 2) * 2;
     let W = Math.floor(w / s), H = Math.floor(h / s);
     H = Math.min(H, Math.round(W * 1.4)); W = Math.min(W, 384, Math.round(H * 2.05));
     this.W = W; this.H = H; this.portrait = H > W * .95;
-    this.cv.width = W; this.cv.height = H;
+    /* El lienzo lleva al menos 2 pixeles por unidad. Si la pantalla no da un múltiplo exacto, se pinta de más y el navegador lo reduce parejo */
+    const e = s >= 2 && s % 2 === 0, k = this.k = e || s < 2 ? 2 : Math.ceil(s / 2) * 2; this.cv.width = W * k; this.cv.height = H * k; this.cv.style.imageRendering = e ? '' : 'auto';
+    /* La escena siempre se pinta a 2 pixeles por unidad; si hace falta más, se amplía una sola vez al final del cuadro */
+    this.fin = this.cv.getContext('2d'); if (k > 2) { const b = document.createElement('canvas'); b.width = W * 2; b.height = H * 2; this.buf = b; this.cx = b.getContext('2d'); } else { this.buf = null; this.cx = this.fin; }
+    this.cx.setTransform(2, 0, 0, 2, 0, 0);
     this.cv.style.width = (W * s / dpr) + 'px'; this.cv.style.height = (H * s / dpr) + 'px';
     this.cx.imageSmoothingEnabled = false;
-  }
+  },
+  mostrar() { if (this.buf) { this.fin.imageSmoothingEnabled = false; this.fin.drawImage(this.buf, 0, 0, this.cv.width, this.cv.height); } }
 };
 
 /* ---------- Pila de escenas y tiempo ---------- */
