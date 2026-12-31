@@ -34,10 +34,11 @@ const huacal = (c: Pincel, x: number, y: number, w: number, h: number) => {
   r(c, x - 1, y - 1, w + 2, h + 2, INK); r(c, x, y, w, h, '#6b3f26'); for (let j = 0; j < h; j += 9) { r(c, x, y + j, w, 7, '#b87a4a'); r(c, x, y + j, w, 1, '#dba468'); r(c, x, y + j + 6, w, 1, '#8a5632'); }
   for (const k of [3, w - 9]) { r(c, x + k, y, 6, h, '#a8683a'); r(c, x + k, y, 1, h, '#dba468'); }
 };
-/** La charola de la guarida sobre su huacal, con las rebanadas que lleves de `n`. `(x, y)` es el centro del plato. */
+/** La charola de la guarida sobre su huacal, con las rebanadas que lleves de `n` y la sombra de las que faltan. `(x, y)` es el centro del plato. */
 export function pintaCharola(c: Pincel, x: number, y: number, van: number, n: number) {
   c.globalAlpha = .4; disco(c, x, y + 23, 32, '#0b0f1a', .3); c.globalAlpha = 1; huacal(c, x - 25, y + 5, 50, 19);
-  disco(c, x, y + 3, 31, INK, .56); disco(c, x, y + 2, 29, '#e9edf6', .56); disco(c, x, y + 2, 25, '#b9c3d8', .55); disco(c, x, y + 2, 23, '#d6ddec', .55); if (van) pintaRosca(c, x, y, 20, n, (1 << n) - 1 & ~((1 << van) - 1));
+  disco(c, x, y + 3, 31, INK, .56); disco(c, x, y + 2, 29, '#e9edf6', .56); disco(c, x, y + 2, 25, '#b9c3d8', .55); disco(c, x, y + 2, 23, '#d6ddec', .55); const hay = (1 << van) - 1;
+  if (van < n) { c.globalAlpha = .26; pintaRosca(c, x, y, 20, n, hay); c.globalAlpha = 1; } if (van) pintaRosca(c, x, y, 20, n, (1 << n) - 1 & ~hay);
 }
 /** Una sola rebanada, recortada. */
 export const rebanada = (R = 24, i = 1): HTMLCanvasElement => una(`s${R}|${i}`, () => {

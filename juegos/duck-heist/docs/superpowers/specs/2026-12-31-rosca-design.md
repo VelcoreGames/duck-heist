@@ -125,7 +125,7 @@ En el ticket: cuántas rebanadas de ocho y, si te tocó, el sello «Puso los tam
 
 Sale igual en las dos y no hay botones nuevos.
 
-- **Guarida:** la charola va al frente a la derecha, sobre un huacal, con «5 de 12» y los días que faltan. Tocarla explica el
+- **Guarida:** la charola va al frente a la derecha, sobre un huacal, con «5 de 12» y los días que faltan (vacía dice «Rosca» y se ve la sombra de lo que falta). Tocarla explica el
   evento en tres líneas. No tapa a la banda, ni el letrero de quién entra, ni las invitaciones.
 - **Al empezar:** en la entrada, «Hoy hay rosca: ocho rebanadas escondidas».
 - **En la partida:** junto a las migajas, la cuenta de rebanadas; quien trae la corona ve también los cuatro puntos de la olla. Como
