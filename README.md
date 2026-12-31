@@ -21,7 +21,6 @@ supabase/     Cuentas y base de datos de los juegos
 scripts/      Arma las direcciones después de compilar
 tools/        Pruebas, dibujos e imágenes para compartir de la página
 docs/         Planes de la página. Los de cada juego están en su carpeta
-dist/         Lo compilado. Se genera solo: no lo edites a mano
 ```
 
 `scripts/build-routes.mjs` genera las direcciones de Duck Heist y después copia todo `sitio/` encima, de modo que la portada `/` es la página de Velcore Games. Zafo y Forjalma se compilan aparte y quedan en `dist/zafo/` y `dist/forjalma/`.
@@ -75,5 +74,5 @@ Comprobaciones (con `NODE_PATH=$(npm root -g)`), después de cualquier cambio en
 - La portada precarga el JS y el CSS de Duck Heist en segundo plano (`build-routes.mjs`), así "Jugar" abre casi al instante.
 - `public/.htaccess` pone caché de un año a los archivos con huella y `no-cache` al HTML.
 - Duck Heist en un solo archivo (offline): `VG_SINGLEFILE=1 npm run build`.
-- La acción de GitHub (`.github/workflows/build.yml`) también compila y guarda `dist/` en el repositorio.
-- `dist/` es generado: no lo edites a mano.
+- `dist/` es lo compilado y no se guarda en el repositorio: aparece en tu copia al correr `npm run build`.
+- La acción de GitHub (`.github/workflows/build.yml`) compila cada subida para avisar si algo se rompió.

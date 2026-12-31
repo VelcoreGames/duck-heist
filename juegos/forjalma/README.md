@@ -24,7 +24,7 @@ La partida se guarda en el navegador donde se juega y no pasa de un aparato a ot
 
 ## Cómo se publica
 
-`npm run build` del repositorio corre `construir.js`, que une `src/` en una sola página y la deja en `dist/forjalma/` con lo de `publico/`. Al subir a `main` se publica solo, igual que Zafo. No edites `dist/` a mano.
+`npm run build` del repositorio corre `construir.js`, que une `src/` en una sola página y la deja en `dist/forjalma/` con lo de `publico/`. Al subir a `main` se publica solo, igual que Zafo.
 
 JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen en orden por su número y comparten el mismo espacio de nombres.
 
