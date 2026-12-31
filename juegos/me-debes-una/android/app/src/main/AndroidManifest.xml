@@ -34,7 +34,9 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="velcoregames.com" android:pathPrefix="/me-debes-una" />
+                <data android:scheme="https" android:host="velcoregames.com" />
+                <data android:pathPrefix="/zafo" />
+                <data android:pathPrefix="/me-debes-una" />
             </intent-filter>
         </activity>
 

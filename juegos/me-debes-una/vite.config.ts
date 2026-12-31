@@ -1,5 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
@@ -16,14 +16,31 @@ const version = (): Plugin => ({
   },
 });
 
-// Me Debes Una se compila aparte de Duck Heist y queda en dist/me-debes-una/.
+/**
+ * El juego se llamaba Me Debes Una y vivía en /me-debes-una/. Esa dirección tiene que seguir abriendo siempre: está en invitaciones
+ * ya mandadas, en la app 1.2 y en iconos de pantallas de inicio. Es la misma página, con sus archivos en /zafo/ (ver src/casa.ts).
+ */
+const direccionDeAntes = (): Plugin => ({
+  name: 'mdu-direccion-de-antes', apply: 'build', enforce: 'post',
+  writeBundle({ dir }) {
+    const antes = join(dir!, '../me-debes-una'), copia = (f: string, cambia = (t: string) => t) => writeFileSync(join(antes, f), cambia(readFileSync(join(dir!, f), 'utf8')));
+    mkdirSync(antes, { recursive: true });
+    copia('index.html', t => t.replace('href="/zafo/manifest.webmanifest"', 'href="/me-debes-una/manifest.webmanifest"'));
+    // Con otro id, inicio o alcance, el celular creería que es otra app y no actualizaría la que ya tiene.
+    copia('manifest.webmanifest', t => JSON.stringify({ ...JSON.parse(t), id: '/me-debes-una/', start_url: '/me-debes-una/', scope: '/me-debes-una/' }, null, 2) + '\n');
+    copia('sw.js');
+    copia('version.json');
+  },
+});
+
+// Zafo se compila aparte de Duck Heist y queda en dist/zafo/.
 export default defineConfig({
   root: ruta('.'),
-  base: '/me-debes-una/',
+  base: '/zafo/',
   publicDir: 'publico',
-  plugins: [react(), version()],
+  plugins: [react(), version(), direccionDeAntes()],
   build: {
-    outDir: ruta('../../dist/me-debes-una'),
+    outDir: ruta('../../dist/zafo'),
     emptyOutDir: true,
   },
 });

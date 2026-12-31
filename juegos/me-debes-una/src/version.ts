@@ -1,3 +1,5 @@
+import { CASA } from './casa';
+
 /** Lo que está publicado ahora. Lo escribe la compilación en version.json. */
 export interface Publicada { web: string; app: DatosApp | null; }
 export interface DatosApp { codigo: number; nombre: string; archivo: string; }
@@ -23,7 +25,7 @@ const cargada = () => [...document.querySelectorAll<HTMLScriptElement | HTMLLink
 
 export async function buscarNovedad(): Promise<Novedad | null> {
   try {
-    const r = await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    const r = await fetch(`${CASA}version.json`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     const p = (await r.json()) as Publicada;
     if (p.web && p.web !== cargada() && p.web !== leer(INTENTADA)) return { tipo: 'web', version: p.web };
     if (p.app && versionApp() && versionApp() < p.app.codigo) return { tipo: 'app', app: p.app };
@@ -31,7 +33,7 @@ export async function buscarNovedad(): Promise<Novedad | null> {
   return null;
 }
 export async function apkPublicado(): Promise<DatosApp | null> {
-  try { return ((await (await fetch(`${import.meta.env.BASE_URL}version.json`, { cache: 'no-store' })).json()) as Publicada).app; } catch { return null; }
+  try { return ((await (await fetch(`${CASA}version.json`, { cache: 'no-store' })).json()) as Publicada).app; } catch { return null; }
 }
 export function recargarCon(version: string) { guardar(INTENTADA, version); location.reload(); }
-export const enlaceApk = (a: DatosApp) => `${import.meta.env.BASE_URL}descargas/${a.archivo}`;
+export const enlaceApk = (a: DatosApp) => `${CASA}descargas/${a.archivo}`;

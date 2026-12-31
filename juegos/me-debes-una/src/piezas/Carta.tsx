@@ -1,6 +1,7 @@
 import { palabraLarga } from '../utiles';
 import { CARTAS, FAMILIAS } from '../cartas';
 import { DIBUJOS, DIBUJO_MODO, trazo, type Dibujo, type Trazo } from '../dibujos';
+import { T } from '../textos';
 import type { Tipo } from '../tipos';
 
 const TONO: Record<string, string> = { h: 'd1', n: 'd2', c: 'd3', f: 'd4' };
@@ -43,5 +44,5 @@ export function Carta({ num, mini = false }: { num: number; mini?: boolean }) {
 }
 
 export function Reverso() {
-  return <div className="reverso" aria-hidden="true"><div>Me<br />Debes<br />Una</div></div>;
+  return <div className="reverso" aria-hidden="true"><div><i>{T.nombre}</i></div></div>;
 }

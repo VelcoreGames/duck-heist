@@ -23,13 +23,13 @@ const html = `<!doctype html><style>
 ${readFileSync(join(JUEGO, 'src/estilos.css'), 'utf8')}
 body { width: 1200px; height: 630px; overflow: hidden; position: relative; }
 .pieza { position: absolute; left: 474px; top: 34px; width: 252px; }
-h1 { position: absolute; inset: auto 0 52px; text-align: center; font-size: 102px; line-height: 1; }
-</style><body>${ABANICO.map(([n, giro, x, y]) => `<div class="pieza" style="transform:translate(${x}px,${y}px) rotate(${giro}deg)">${renderToStaticMarkup(createElement(Carta, { num: n, mini: true }))}</div>`).join('')}<h1>Me Debes Una</h1></body>`;
+h1 { position: absolute; inset: auto 0 26px; text-align: center; font-size: 190px; line-height: 1; }
+</style><body>${ABANICO.map(([n, giro, x, y]) => `<div class="pieza" style="transform:translate(${x}px,${y}px) rotate(${giro}deg)">${renderToStaticMarkup(createElement(Carta, { num: n, mini: true }))}</div>`).join('')}<h1>Zafo</h1></body>`;
 
 const navegador = await chromium.launch();
 const p = await navegador.newPage({ viewport: { width: 1200, height: 630 } });
 await p.setContent(html);
 await p.evaluate(() => document.fonts.ready);
-await p.screenshot({ path: join(JUEGO, 'publico/enlace-v1.jpg'), type: 'jpeg', quality: 90 });
+await p.screenshot({ path: join(JUEGO, 'publico/enlace-v2.jpg'), type: 'jpeg', quality: 90 });
 await navegador.close();
 await vite.close();

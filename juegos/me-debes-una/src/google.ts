@@ -1,4 +1,5 @@
 import { renovarAvisos, soltarAvisos } from './avisos';
+import { BASE } from './casa';
 import { codigoDe, conCandado, ErrorNube, guardarSesion, haySesion, leerConfig, leerSesion, llamar, llamarCon, miCorreo, pedir, pedirSesion, type Sesion } from './nube';
 import { mensajeError } from './textos';
 
@@ -9,7 +10,6 @@ import { mensajeError } from './textos';
  */
 const IDA = 'mdu_google_ida';        // lo que hace falta para terminar al volver
 const INVITADO = 'mdu_invitado_v1';  // la sesión de invitado cuyas salas faltan de pasar a la cuenta
-const BASE = import.meta.env.BASE_URL;
 
 const leer = <R,>(k: string): R | null => { try { return JSON.parse(localStorage.getItem(k) ?? 'null') as R | null; } catch { return null; } };
 const quitar = (k: string) => { try { localStorage.removeItem(k); } catch { /* modo privado */ } };

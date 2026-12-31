@@ -2,6 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { chownSync, mkdtempSync, readFileSync, rmSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
@@ -35,6 +36,14 @@ function binarios() {
   return join(raiz, v, 'bin') + '/';
 }
 
+/** Uno que nadie esté usando, y abajo de los que el sistema reparte solo (desde el 32768). */
+async function puertoLibre() {
+  for (;;) {
+    const p = 20000 + Math.floor(Math.random() * 12000);
+    if (await new Promise(listo => { const s = createServer().once('error', () => listo(false)).listen(p, '127.0.0.1', () => s.close(() => listo(true))); })) return p;
+  }
+}
+
 export async function levantarBase({ puerto = 0 } = {}) {
   const bin = binarios();
   const dir = mkdtempSync(join(process.env.MDU_TMP || tmpdir(), 'mdu-pg-'));
@@ -47,7 +56,7 @@ export async function levantarBase({ puerto = 0 } = {}) {
   const correr = (cmd, args) => esRoot
     ? execFileSync('runuser', ['-u', 'postgres', '--', bin + cmd, ...args], { stdio: 'pipe', cwd: dir })
     : execFileSync(bin + cmd, args, { stdio: 'pipe', cwd: dir });
-  const port = puerto || 40000 + Math.floor(Math.random() * 20000);
+  const port = puerto || await puertoLibre();
   const datos = join(dir, 'datos');
   correr('initdb', ['-D', datos, '-U', 'raiz', '-A', 'trust', '-E', 'UTF8', '--locale=C.UTF-8']);
   correr('pg_ctl', ['-D', datos, '-w', '-l', join(dir, 'log'), '-o', `-p ${port} -k ${dir} -c listen_addresses=127.0.0.1 -c fsync=off -c max_connections=60 -c statement_timeout=20000`, 'start']);

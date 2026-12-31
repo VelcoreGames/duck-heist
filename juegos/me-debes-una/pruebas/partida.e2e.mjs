@@ -20,21 +20,21 @@ const compilado = mkdtempSync(join(process.env.MDU_TMP || tmpdir(), 'mdu-web-'))
 const [parte, partes] = (process.argv[2] ?? '1/1').split('/').map(Number);
 let turno = 0;
 mkdirSync(CAPTURAS, { recursive: true });
-execFileSync('npx', ['vite', 'build', '--config', join(AQUI, '../vite.config.ts'), '--outDir', compilado, '--emptyOutDir', '--logLevel', 'warn'], { cwd: join(AQUI, '../../..'), stdio: 'inherit' });
+execFileSync('npx', ['vite', 'build', '--config', join(AQUI, '../vite.config.ts'), '--outDir', join(compilado, 'zafo'), '--emptyOutDir', '--logLevel', 'warn'], { cwd: join(AQUI, '../../..'), stdio: 'inherit' });
 
 const SONIDOS = JSON.parse(readFileSync(join(AQUI, '../src/sonidos/mapa.json'), 'utf8')).sonidos;
 const db = await levantarBase();
 const web = await levantarServidor(db, compilado);
 const navegador = await chromium.launch();
-const DIR = `${web.origen}/me-debes-una/`;
+const DIR = `${web.origen}/zafo/`, ANTES = `${web.origen}/me-debes-una/`;
 const fallas = [];
 const { clave } = (await db.sql('select clave from private.mdu_buzon'))[0];
-const suscritos = new Map();  // dirección → celular simulado
+const suscritos = new Map();  // dirección → celular simulado, sus llaves y en cuál de las dos direcciones del juego está
 /** Hace de cartero y de servicio de avisos: manda lo pendiente y lo entrega al navegador de cada quien. */
 const cartero = () => repartir(clave, (f, d) => db.llamarComo('service_role', null, 'cartero_mdu_' + f, d), async (url, o) => {
-  const p = suscritos.get(url);
+  const { p, s, casa } = suscritos.get(url) ?? {};
   if (!p) return new Response(null, { status: 410 });
-  await p.cdp.send('ServiceWorker.deliverPushMessage', { origin: web.origen, registrationId: await p.registro, data: JSON.stringify(p.suscripcion.abrir(o.body)) });
+  await p.cdp.send('ServiceWorker.deliverPushMessage', { origin: web.origen, registrationId: await p.registro(casa), data: JSON.stringify(s.abrir(o.body)) });
   return new Response(null, { status: 201 });
 });
 await cartero(); // la primera vez crea las llaves
@@ -113,24 +113,35 @@ async function conAvisos(nombre, { contesta = 'granted', app = false, ...o } = {
   completo ??= await chromium.launch({ channel: 'chromium' });
   const p = await celular(nombre, { ...o, en: completo }), ctx = p.context();
   await ctx.grantPermissions(['notifications', 'clipboard-read', 'clipboard-write'], { origin: web.origen });
-  p.suscripcion = suscribir(); suscritos.set(p.suscripcion.direccion, p);
-  await ctx.addInitScript(({ s, contesta, app }) => {
+  p.suscripcion = suscribir(); suscritos.set(p.suscripcion.direccion, { p, s: p.suscripcion, casa: DIR });
+  p.deAntes = suscribir(); suscritos.set(p.deAntes.direccion, { p, s: p.deAntes, casa: ANTES });
+  const datos = ({ direccion, p256dh, auth }) => ({ direccion, p256dh, auth });
+  await ctx.addInitScript(({ nueva, deAntes, contesta, app }) => {
     const leer = k => localStorage.getItem('prueba_' + k), bytes = t => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
     if (app) navigator.standalone = true;
     Object.defineProperty(Notification, 'permission', { get: () => leer('permiso') ?? 'default' });
     Notification.requestPermission = async () => { if (!leer('permiso')) localStorage.setItem('prueba_permiso', contesta); return Notification.permission; };
-    const suscripcion = llave => ({ endpoint: s.direccion, options: { applicationServerKey: bytes(llave).buffer }, getKey: k => bytes(s[k]).buffer, unsubscribe: async () => { localStorage.removeItem('prueba_llave'); return true; } });
-    PushManager.prototype.getSubscription = async () => (leer('llave') ? suscripcion(leer('llave')) : null);
-    PushManager.prototype.subscribe = async ({ applicationServerKey: k }) => { const t = btoa(String.fromCharCode(...k)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); localStorage.setItem('prueba_llave', t); return suscripcion(t); };
-  }, { s: { direccion: p.suscripcion.direccion, p256dh: p.suscripcion.p256dh, auth: p.suscripcion.auth }, contesta, app });
+    if (!window.ServiceWorkerRegistration) return; // la página en blanco
+    // Como en un navegador de verdad, cada dirección del juego tiene su propia suscripción.
+    Object.defineProperty(ServiceWorkerRegistration.prototype, 'pushManager', { get() {
+      const [s, cual] = this.scope.endsWith('/me-debes-una/') ? [deAntes, 'llave_de_antes'] : [nueva, 'llave'];
+      const suscripcion = llave => ({ endpoint: s.direccion, options: { applicationServerKey: bytes(llave).buffer }, getKey: k => bytes(s[k]).buffer, unsubscribe: async () => { localStorage.removeItem('prueba_' + cual); return true; } });
+      return {
+        getSubscription: async () => (leer(cual) ? suscripcion(leer(cual)) : null),
+        subscribe: async ({ applicationServerKey: k }) => { const t = btoa(String.fromCharCode(...k)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); localStorage.setItem('prueba_' + cual, t); return suscripcion(t); },
+      };
+    } });
+  }, { nueva: datos(p.suscripcion), deAntes: datos(p.deAntes), contesta, app });
   p.cdp = await ctx.newCDPSession(p);
-  p.registro = new Promise(r => p.cdp.on('ServiceWorker.workerRegistrationUpdated', e => { for (const x of e.registrations) if (!x.isDeleted && x.scopeURL.startsWith(DIR)) r(x.registrationId); }));
+  const registros = {};
+  p.cdp.on('ServiceWorker.workerRegistrationUpdated', e => { for (const x of e.registrations) if (!x.isDeleted) registros[x.scopeURL] = x.registrationId; });
+  p.registro = async casa => { while (!registros[casa]) await new Promise(r => setTimeout(r, 50)); return registros[casa]; };
   await p.cdp.send('ServiceWorker.enable');
-  p.trabajador = async () => ctx.serviceWorkers().find(w => w.url().endsWith('/sw.js')) ?? ctx.waitForEvent('serviceworker');
-  p.enBarra = async () => (await p.trabajador()).evaluate(async () => (await self.registration.getNotifications()).map(n => ({ titulo: n.title, cuerpo: n.body, sala: n.data.sala, marca: n.badge, icono: n.icon })));
+  p.trabajador = async (casa = DIR) => ctx.serviceWorkers().find(w => w.url() === `${casa}sw.js`) ?? ctx.waitForEvent('serviceworker', w => w.url() === `${casa}sw.js`);
+  p.enBarra = async casa => (await p.trabajador(casa)).evaluate(async () => (await self.registration.getNotifications()).map(n => ({ titulo: n.title, cuerpo: n.body, sala: n.data.sala, marca: n.badge, icono: n.icon })));
   /** Lo que hay en la barra, ya que llegó algo: el navegador lo entrega un instante después. */
-  p.llega = async () => { for (let i = 0; i < 40; i++) { const b = await p.enBarra(); if (b.length) return b; await new Promise(r => setTimeout(r, 100)); } return []; };
-  p.tocarAviso = async titulo => (await p.trabajador()).evaluate(async t => { const [n] = (await self.registration.getNotifications()).filter(x => x.title === t); self.dispatchEvent(new NotificationEvent('notificationclick', { notification: n })); }, titulo);
+  p.llega = async casa => { for (let i = 0; i < 40; i++) { const b = await p.enBarra(casa); if (b.length) return b; await new Promise(r => setTimeout(r, 100)); } return []; };
+  p.tocarAviso = async (titulo, casa) => (await p.trabajador(casa)).evaluate(async t => { const [n] = (await self.registration.getNotifications()).filter(x => x.title === t); self.dispatchEvent(new NotificationEvent('notificationclick', { notification: n })); }, titulo);
   return p;
 }
 const abrirMenu = p => p.boton('Opciones de la sala').click();
@@ -163,7 +174,7 @@ await caso('pareja: crear, entrar con código, repartir, lanzar, responder, cump
   await lupe.boton('Mostrar QR').click(); await lupe.foto('03-qr'); await lupe.boton('Cerrar').click();
   await lupe.boton('Compartir enlace').click(); await lupe.ver('Listo, enlace copiado');
   const copiado = await lupe.evaluate(() => navigator.clipboard.readText());
-  assert.ok(copiado.endsWith(`/me-debes-una/?sala=${codigo}`), copiado);
+  assert.ok(copiado.endsWith(`/zafo/?sala=${codigo}`), copiado);
   await ana.goto(`${DIR}?sala=${codigo}`); await ana.foto('04-invitada-chico');
   await entrar(ana, codigo, { enlace: true });
   await lupe.ver('Ya están los dos');
@@ -375,7 +386,7 @@ await caso('errores al entrar: código que no existe, nombre repetido, sala llen
   await ana.goto(DIR); await ana.boton('Entrar a la sala').click(); await ana.ver('El código tiene 5 letras o números.');
   await ana.getByLabel('Código').fill('zzzzz'); await ana.boton('Entrar a la sala').click(); await ana.ver('Escribe un nombre de 2 a 16 letras.');
   await ana.getByLabel('Tu nombre').fill('Lupe'); await ana.boton('Entrar a la sala').click(); await ana.ver('Ese código no existe. Revísalo con quien te invitó.');
-  await ana.getByLabel('Código').fill(`https://velcoregames.com/me-debes-una/?sala=${codigo}`); await ana.boton('Entrar a la sala').click(); await ana.ver('Ya hay alguien con ese nombre en la sala. Usa otro.');
+  await ana.getByLabel('Código').fill(`https://velcoregames.com/zafo/?sala=${codigo}`); await ana.boton('Entrar a la sala').click(); await ana.ver('Ya hay alguien con ese nombre en la sala. Usa otro.');
   await ana.getByLabel('Tu nombre').fill('Ana'); await ana.boton('Entrar a la sala').click(); await ana.ver('Pasa el código');
   await otra.goto(`${DIR}?sala=${codigo}`); await otra.getByLabel('Tu nombre').fill('Otra'); await otra.boton('Entrar a la sala').click(); await otra.ver('La sala ya está llena.'); await otra.foto('24-llena-chico');
   await lupe.boton('Sacar a Ana').click(); await ana.ver('Ya no estás en esta sala.'); await ana.foto('25-sacada');
@@ -457,15 +468,47 @@ await caso('versión nueva del juego: avisa al volver, se actualiza con un toque
 
 await caso('app de Android: avisa si hay un APK nuevo y no ofrece instalarse', async () => {
   const p = await celular('Lupe', { ua: ANDROID }), real = await publicada(p);
-  await p.goto(`${DIR}?app=3`); await p.ver('Crear una sala'); assert.equal(new URL(p.url()).search, '', 'el dato de la app no se queda en la dirección');
+  await p.goto(`${DIR}?app=4`); await p.ver('Crear una sala'); assert.equal(new URL(p.url()).search, '', 'el dato de la app no se queda en la dirección');
   assert.equal(await p.boton('Instalar en mi celular').count(), 0);
-  web.ajustes.version = { ...real, app: { codigo: 4, nombre: '1.3', archivo: 'me-debes-una-1.3.apk' } };
+  web.ajustes.version = { ...real, app: { codigo: 5, nombre: '1.4', archivo: 'zafo-1.4.apk' } };
   try {
     await regresar(p); await p.ver('Actualiza la app'); await p.foto('44-app-nueva', 500);
-    assert.equal(await p.getByRole('link', { name: 'Descargar versión 1.3' }).getAttribute('href'), '/me-debes-una/descargas/me-debes-una-1.3.apk');
-    await p.goto(`${DIR}?app=4&sala=TACO7`); await p.ver('Te invitaron a la sala TACO7'); await p.waitForTimeout(500); assert.equal(await p.getByText('Actualiza la app').count(), 0);
+    assert.equal(await p.getByRole('link', { name: 'Descargar versión 1.4' }).getAttribute('href'), '/zafo/descargas/zafo-1.4.apk');
+    await p.goto(`${DIR}?app=5&sala=TACO7`); await p.ver('Te invitaron a la sala TACO7'); await p.waitForTimeout(500); assert.equal(await p.getByText('Actualiza la app').count(), 0);
     const web1 = await celular('Ana', { ua: ANDROID }); await web1.goto(DIR); await web1.ver('Crear una sala'); await web1.waitForTimeout(500); assert.equal(await web1.getByText('Actualiza la app').count(), 0, 'en el navegador no pide actualizar la app');
   } finally { web.ajustes.version = null; }
+});
+
+await caso('la dirección de antes: un enlace viejo lleva a la nueva con todo y sala, y con la sesión que ya tenía', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana'), codigo = await crearSala(lupe);
+  await ana.goto(`${ANTES}?sala=${codigo}`); await ana.waitForURL(`${DIR}?sala=${codigo}`); await ana.ver(`Te invitaron a la sala ${codigo}`); assert.equal(await ana.title(), 'Zafo · Velcore Games');
+  await ana.getByLabel('Tu nombre').fill('Ana'); await ana.boton('Entrar a la sala').click(); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
+  await ana.goto(`${ANTES}?sala=${codigo}`); await ana.waitForURL(`${DIR}?sala=${codigo}`); await ana.ver('Mi mano');
+  await ana.goto(ANTES); await ana.waitForURL(DIR); await ana.ver('Tus salas');
+  await ana.goto(`${ANTES}#google=.${codigo}`); await ana.waitForURL(u => u.pathname === '/zafo/', { timeout: 9000 });
+  // Lo que pide quien tenía abierta la versión de antes, y el icono que ya está en una pantalla de inicio.
+  const lee = async u => (await ana.request.get(u)).json(), m = await lee(ANTES + 'manifest.webmanifest');
+  assert.deepEqual(await lee(ANTES + 'version.json'), await lee(DIR + 'version.json'));
+  assert.deepEqual([m.name, m.short_name, m.id, m.start_url, m.scope], ['Zafo', 'Zafo', '/me-debes-una/', '/me-debes-una/', '/me-debes-una/']);
+  const n = await lee(DIR + 'manifest.webmanifest'); assert.deepEqual([n.name, n.id, n.start_url, n.scope], ['Zafo', '/zafo/', '/zafo/', '/zafo/']);
+  for (const i of [...m.icons, ...n.icons]) assert.equal((await ana.request.get(web.origen + i.src)).status(), 200, i.src);
+});
+
+await caso('la dirección de antes: la app 1.2 y el icono de la pantalla de inicio se quedan ahí, funcionan y comparten la nueva', async () => {
+  const app = await celular('Lupe', { ua: ANDROID }), icono = await celular('Ana', { ua: IPHONE }), real = await publicada(app);
+  await icono.context().addInitScript(() => { navigator.standalone = true; });
+  web.ajustes.version = { ...real, app: { codigo: 4, nombre: '1.3', archivo: 'zafo-1.3.apk' } };
+  try {
+    await app.goto(`${ANTES}?app=3`); await app.ver('Actualiza la app'); assert.equal(app.url(), ANTES);
+    assert.equal(await app.getByRole('link', { name: 'Descargar versión 1.3' }).getAttribute('href'), '/zafo/descargas/zafo-1.3.apk'); await app.boton('Más tarde').click();
+  } finally { web.ajustes.version = null; }
+  await app.boton('Crear una sala').click(); await app.boton(/^Clásico/).click(); await app.boton(/^Pareja/).click(); await app.boton('Una semana').click(); await app.getByLabel('¿Cómo te dicen?').fill('Lupe'); await app.boton('Crear sala').click(); await app.ver('Pasa el código');
+  const codigo = (await app.locator('.codigo-grande').textContent()).trim(); assert.equal(app.url(), `${ANTES}?sala=${codigo}`);
+  await app.evaluate(() => { navigator.share = undefined; }); await app.boton('Compartir enlace').click(); await app.ver('Listo, enlace copiado');
+  const copiado = await app.evaluate(() => navigator.clipboard.readText()); assert.ok(copiado.includes('Zafo') && copiado.endsWith(`${DIR}?sala=${codigo}`), copiado);
+  await icono.goto(ANTES); await icono.ver('Crear una sala'); assert.equal(icono.url(), ANTES);
+  await icono.getByLabel('Código').fill(codigo); await icono.getByLabel('Tu nombre').fill('Ana'); await icono.boton('Entrar a la sala').click(); await app.ver('Ya están los dos'); await app.boton('Repartir cartas').click();
+  await icono.ver('Mi mano'); assert.equal(icono.url(), `${ANTES}?sala=${codigo}`); await icono.reload(); await icono.ver('Mi mano'); await icono.goBack(); await icono.ver('Tus salas'); assert.equal(icono.url(), ANTES);
 });
 
 await caso('instalar: Android con APK, iPhone con instrucciones, computadora sin nada', async () => {
@@ -957,6 +1000,32 @@ await caso('avisos: pregunta una vez, llega el aviso, al tocarlo abre la sala y 
   assert.equal((await db.sql(`select count(*)::int n from public.mdu_celulares where direccion=$1`, [ana.suscripcion.direccion]))[0].n, 0);
   await s.click(); await ana.waitForFunction(() => document.querySelector('.avisos-cel input').checked);
   assert.equal((await db.sql(`select count(*)::int n from public.mdu_celulares where direccion=$1`, [ana.suscripcion.direccion]))[0].n, 1);
+});
+
+await caso('avisos: al pasar de la dirección de antes a la nueva siguen llegando, y no llegan dobles', async () => {
+  const lupe = await celular('Lupe'), ana = await conAvisos('Ana', { app: true });
+  const codigo = await crearSala(lupe), n = Object.fromEntries((await db.sql('select num,nombre from public.mdu_cartas')).map(c => [c.num, c.nombre]));
+  const apuntadas = async () => (await db.sql('select direccion from public.mdu_celulares where direccion=any($1)', [[ana.suscripcion.direccion, ana.deAntes.direccion]])).map(x => x.direccion);
+  const limpia = async () => { await db.sql('delete from public.mdu_jugadas where sala_id=(select id from public.mdu_salas where codigo=$1)', [codigo]); await db.sql('update public.mdu_salas set rev=rev+1 where codigo=$1', [codigo]); await lupe.waitForTimeout(700); await db.sql('delete from public.mdu_avisos'); };
+  // Prende los avisos con el icono de antes.
+  await ana.goto(ANTES); await ana.getByLabel('Código').fill(codigo); await ana.getByLabel('Tu nombre').fill('Ana'); await ana.boton('Entrar a la sala').click(); await ana.ver('Pasa el código');
+  await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
+  await mano(codigo, 'Lupe', [1, 28, 29, 30]); await lupe.waitForFunction(() => document.querySelectorAll('.abanico button').length === 4);
+  await abrirMenu(ana); const s = ana.getByRole('switch', { name: /Avisos/ }); if (!await s.isChecked()) await s.click(); await ana.waitForFunction(() => document.querySelector('.avisos-cel input').checked);
+  assert.deepEqual(await apuntadas(), [ana.deAntes.direccion]);
+  // Ya está en la dirección nueva, pero no ha abierto la sala: todavía le llegan por la de antes, y al tocar el aviso abre la sala.
+  await ana.goto(DIR); await ana.ver('Tus salas'); await limpia(); await lanzarElegida(lupe, n[1], 'Lanzar a Ana'); await lupe.waitForTimeout(700); await cartero();
+  assert.deepEqual((await ana.llega(ANTES)).map(x => x.titulo), ['Lupe te lanzó una carta']);
+  await ana.tocarAviso('Lupe te lanzó una carta', ANTES); await ana.waitForURL(`${DIR}?sala=${codigo}`); await ana.ver('Lupe te lanzó una carta');
+  // Al abrirla, los avisos se pasan a la nueva y se apagan los de la otra.
+  for (let i = 0; i < 40 && (await apuntadas()).join() !== ana.suscripcion.direccion; i++) await ana.waitForTimeout(100);
+  assert.deepEqual(await apuntadas(), [ana.suscripcion.direccion]); assert.deepEqual(await ana.enBarra(ANTES), [], 'lo que ya se vio se quita de la barra aunque haya llegado por la otra');
+  await ana.goto(DIR); await ana.ver('Tus salas'); await limpia(); await lanzarElegida(lupe, n[28], 'Lanzar a Ana'); await lupe.waitForTimeout(700); await cartero();
+  assert.equal((await ana.llega(DIR)).length, 1); assert.equal((await ana.enBarra(ANTES)).length, 0);
+  // Y si vuelve a abrir el icono de antes, al revés.
+  await ana.goto(`${ANTES}?sala=${codigo}`); await ana.ver('Lupe te lanzó una carta'); for (let i = 0; i < 40 && (await apuntadas()).join() !== ana.deAntes.direccion; i++) await ana.waitForTimeout(100);
+  assert.deepEqual(await apuntadas(), [ana.deAntes.direccion]);
+  await ana.boton('Cerrar').first().click(); await abrirMenu(ana); await s.click(); await ana.waitForFunction(() => !document.querySelector('.avisos-cel input').checked); assert.deepEqual(await apuntadas(), []);
 });
 
 await caso('avisos: quien dice "Ahora no" o los bloquea no se vuelve a topar con la pregunta', async () => {

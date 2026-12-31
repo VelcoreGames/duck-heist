@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Velcore Games | Juegos que abren con un clic</title>
-<meta name="description" content="Velcore Games hace juegos que abren directo en el navegador. Juega Duck Heist: El Banco del Pan, un roguelite de acción; RETUMBO, supervivencia en una isla que te escucha, y Me Debes Una, cartas para tu pareja o tus amigos.">
+<meta name="description" content="Velcore Games hace juegos que abren directo en el navegador. Juega Duck Heist: El Banco del Pan, un roguelite de acción; RETUMBO, supervivencia en una isla que te escucha, y Zafo, cartas para tu pareja o tus amigos.">
 <link rel="canonical" href="https://velcoregames.com/">
 <meta name="theme-color" content="#2a2450">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
 <meta property="og:site_name" content="Velcore Games">
 <meta property="og:title" content="Velcore Games | Juegos que abren con un clic">
-<meta property="og:description" content="Juegos que abren con un clic: Duck Heist, Me Debes Una y RETUMBO. Sin descargar nada.">
+<meta property="og:description" content="Juegos que abren con un clic: Duck Heist, Zafo y RETUMBO. Sin descargar nada.">
 <meta property="og:url" content="https://velcoregames.com/">
-<meta property="og:image" content="https://velcoregames.com/media/og-velcoregames-v6.jpg">
+<meta property="og:image" content="https://velcoregames.com/media/og-velcoregames-v7.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -24,9 +24,9 @@
 <link rel="preload" as="image" href="media/pixel/atlas-v2.webp">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
-{"@type":"Organization","@id":"https://velcoregames.com/#org","name":"Velcore Games","url":"https://velcoregames.com/","logo":"https://velcoregames.com/media/velcore-simbolo.webp","image":"https://velcoregames.com/media/og-velcoregames-v6.jpg","description":"Estudio de videojuegos de Velcore. Juegos que abren directo en el navegador.","email":"contacto@velcore.com.mx","parentOrganization":{"@type":"Organization","name":"Velcore","url":"https://velcore.com.mx/"}},
+{"@type":"Organization","@id":"https://velcoregames.com/#org","name":"Velcore Games","url":"https://velcoregames.com/","logo":"https://velcoregames.com/media/velcore-simbolo.webp","image":"https://velcoregames.com/media/og-velcoregames-v7.jpg","description":"Estudio de videojuegos de Velcore. Juegos que abren directo en el navegador.","email":"contacto@velcore.com.mx","parentOrganization":{"@type":"Organization","name":"Velcore","url":"https://velcore.com.mx/"}},
 {"@type":"VideoGame","name":"Duck Heist: El Banco del Pan","url":"https://velcoregames.com/duck-heist","image":"https://velcoregames.com/media/og-duck-heist-v4.jpg","description":"Roguelite de acción: entra al Banco del Pan, baja seis pisos a tiros de pan y sal con el Pan Dorado antes de que cierren el banco.","genre":["Roguelite","Acción"],"gamePlatform":["Navegador web en PC","Navegador web en celular"],"playMode":"SinglePlayer","inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}},
-{"@type":"VideoGame","name":"Me Debes Una","url":"https://velcoregames.com/me-debes-una/","image":"https://velcoregames.com/me-debes-una/enlace-v1.jpg","description":"Cartas para pedir favores, planes y retos en la vida real, en pareja o con amigos.","genre":["Juego de cartas","Juego social"],"gamePlatform":["Navegador web","Android"],"playMode":"MultiPlayer","numberOfPlayers":{"@type":"QuantitativeValue","minValue":2,"maxValue":10},"inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}},
+{"@type":"VideoGame","name":"Zafo","url":"https://velcoregames.com/zafo/","image":"https://velcoregames.com/zafo/enlace-v2.jpg","description":"Cartas para pedir favores, planes y retos en la vida real, en pareja o con amigos.","genre":["Juego de cartas","Juego social"],"gamePlatform":["Navegador web","Android"],"playMode":"MultiPlayer","numberOfPlayers":{"@type":"QuantitativeValue","minValue":2,"maxValue":10},"inLanguage":"es-MX","publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}},
 {"@type":"VideoGame","name":"RETUMBO","url":"https://retumbo.velcoregames.com/","image":"https://retumbo.velcoregames.com/enlace-v1.jpg","description":"Supervivencia en primera persona en una isla que te escucha: el sonido se ve, la compañía se gana con música y el ruido atrae a quien caza.","genre":["Supervivencia","Aventura"],"gamePlatform":["Navegador web en PC","Navegador web en celular","Android"],"playMode":"SinglePlayer","inLanguage":["es-MX","en"],"publisher":{"@id":"https://velcoregames.com/#org"},"author":{"@id":"https://velcoregames.com/#org"}}
 ]}
 </script>
@@ -83,7 +83,8 @@ ul,ol{list-style:none}
 canvas{display:block;width:100%;image-rendering:pixelated}
 .px{image-rendering:pixelated}
 .caja{width:min(100% - clamp(36px,8vw,120px),1240px);margin-inline:auto}
-section[id],[id="controles"],[id="armas"]{scroll-margin-top:var(--alto-barra)}
+section[id],[id="controles"],[id="armas"],#me-debes-una{scroll-margin-top:var(--alto-barra)}
+#me-debes-una{position:absolute;top:0}
 :focus-visible{outline:3px solid #00a8ff;outline-offset:3px;border-radius:6px}
 ::selection{background:var(--azul);color:#fff}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -416,10 +417,10 @@ kbd.baja{padding-block:3px 0;background:var(--oro);box-shadow:none}
   .teclas li{flex-direction:column;align-items:flex-start}
 }
 
-/* ---------- Me Debes Una ---------- */
-.mdu{background:var(--mesa);color:var(--mesa-tinta);padding-block:clamp(72px,9vw,128px);overflow:clip}
+/* ---------- Zafo ---------- */
+.mdu{position:relative;background:var(--mesa);color:var(--mesa-tinta);padding-block:clamp(72px,9vw,128px);overflow:clip}
 .mdu .caja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(36px,5vw,80px);align-items:center}
-.mdu h2{font:400 clamp(3.6rem,8.6vw,7.6rem)/.86 var(--carta);letter-spacing:-.01em;color:#ffc42e}
+.mdu h2{font:400 clamp(6rem,14vw,11.5rem)/.82 var(--carta);letter-spacing:-.01em;color:#ffc42e}
 :root[data-mode="light"] .mdu h2{color:#d4264a}
 .mdu .largo{margin-top:24px;font-size:1.13rem;max-width:44ch;color:var(--mesa-tinta-2)}
 .mdu .btn{--b:#ffc42e;--h:#b97e00;--t:#1b1320;font-family:var(--carta);font-weight:400;font-size:1.22rem;letter-spacing:.005em}
@@ -428,7 +429,8 @@ kbd.baja{padding-block:3px 0;background:var(--oro);box-shadow:none}
 .naipe{position:absolute;top:50%;width:var(--an);aspect-ratio:2/3;translate:0 -50%}
 .mazo{left:0;border:0;padding:0;background:none;cursor:pointer}
 .dorso{position:absolute;inset:0;padding:9px;border-radius:18px;background:#fff;box-shadow:0 2px 0 #b9a6cf}
-.dorso::before{content:"Me\A Debes\A Una";white-space:pre;display:grid;place-items:center;height:100%;border-radius:11px;background:#ffc42e;color:#1b1320;text-align:center;font:400 calc(var(--an)*.19)/.92 var(--carta)}
+.dorso::before{content:"";display:block;height:100%;border-radius:11px;background:#ffc42e}
+.dorso::after{content:"Zafo";position:absolute;inset:0;display:grid;place-items:center;rotate:-30deg;color:#1b1320;font:400 calc(var(--an)*.38)/1 var(--carta)}
 .mazo .dorso:nth-child(1){translate:8px 10px}.mazo .dorso:nth-child(2){translate:4px 5px}
 .mazo .dorso:nth-child(3){transition:translate .3s var(--rebote),rotate .3s var(--rebote)}
 .mazo:hover .dorso:nth-child(3){translate:10px -14px;rotate:4deg}
@@ -564,7 +566,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     <a class="marca" href="#inicio" aria-label="Velcore Games"><span class="logo"></span><span class="games">Games</span></a>
     <nav class="nav" aria-label="Principal">
       <a href="#duck-heist">Duck Heist</a>
-      <a href="#me-debes-una">Me Debes Una</a>
+      <a href="#zafo">Zafo</a>
       <a href="#retumbo">RETUMBO</a>
       <a href="#estudio"><span lang="es">Estudio</span><span lang="en">Studio</span></a>
       <a href="#contacto"><span lang="es">Contacto</span><span lang="en">Contact</span></a>
@@ -582,7 +584,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
 </header>
 <nav class="menu" id="menu" aria-label="Menú" hidden>
   <a href="#duck-heist">Duck Heist</a>
-  <a href="#me-debes-una">Me Debes Una</a>
+  <a href="#zafo">Zafo</a>
   <a href="#retumbo">RETUMBO</a>
   <a href="#estudio"><span lang="es">Estudio</span><span lang="en">Studio</span></a>
   <a href="#contacto"><span lang="es">Contacto</span><span lang="en">Contact</span></a>
@@ -602,7 +604,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
       </p>
       <div class="acciones">
         <a class="btn" data-game href="https://velcoregames.com/duck-heist"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
-        <a class="btn hueso" href="https://velcoregames.com/me-debes-una/"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Me Debes Una</span><span lang="en">Play Me Debes Una</span></a>
+        <a class="btn hueso" href="https://velcoregames.com/zafo/"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar Zafo</span><span lang="en">Play Zafo</span></a>
         <a class="btn ambar" href="https://retumbo.velcoregames.com/"><svg class="ic ic-play"><use href="#i-play"/></svg><span lang="es">Jugar RETUMBO</span><span lang="en">Play RETUMBO</span></a>
       </div>
     </div>
@@ -611,9 +613,9 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
         <span class="arte" aria-hidden="true"><img class="logo-dh px" src="media/dh-logo-v2.png" width="564" height="84" alt=""><img class="pollo px" src="media/pato-frente-v3.png" width="176" height="232" alt=""></span>
         <span class="pie">Duck Heist<small><span lang="es">Acción, en PC y celular</span><span lang="en">Action, on PC and phone</span></small></span>
       </a>
-      <a class="cartel c-mdu" href="#me-debes-una">
+      <a class="cartel c-mdu" href="#zafo">
         <span class="arte" aria-hidden="true"><span class="abanico"><img src="media/mdu-carta-29.webp" width="360" height="540" alt=""><img src="media/mdu-carta-81.webp" width="360" height="540" alt=""><img src="media/mdu-carta-1.webp" width="360" height="540" alt=""></span></span>
-        <span class="pie">Me Debes Una<small><span lang="es">Cartas, de 2 a 10 personas</span><span lang="en">Cards, 2 to 10 people</span></small></span>
+        <span class="pie">Zafo<small><span lang="es">Cartas, de 2 a 10 personas</span><span lang="en">Cards, 2 to 10 people</span></small></span>
       </a>
       <a class="cartel c-ret" href="#retumbo">
         <span class="arte" aria-hidden="true"><img src="media/ret-cartel-v1.webp" width="600" height="870" alt=""><svg class="nombre"><use href="#m-ret"/></svg></span>
@@ -798,15 +800,15 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   </div>
 </section>
 
-<!-- ================= ME DEBES UNA ================= -->
-<section class="mdu" id="me-debes-una" aria-labelledby="t-mdu">
+<!-- ================= ZAFO ================= -->
+<section class="mdu" id="zafo" aria-labelledby="t-zafo"><i id="me-debes-una"></i><!-- el ancla de antes: hay enlaces que la usan -->
   <div class="caja">
     <div>
-      <h2 id="t-mdu">Me Debes Una</h2>
+      <h2 id="t-zafo">Zafo</h2>
       <p class="largo"><span lang="es">Un juego de cartas que se cumple en la vida real: pides favores, armas planes y lanzas retos, en pareja o con amigos. Y para jugar todos juntos en el momento hay juegos de adivinar, actuar, votar y confesar, cada quien en su celular. Creas una sala, pasas el código y empiezan. No pide correo, y si quieres te avisa al celular cuando te toca.</span><span lang="en">A card game you play out in real life: ask for favors, make plans and throw dares, as a couple or with friends. And to play together on the spot there are games to guess, act, vote and confess, each on your own phone. Create a room, share the code and start. No email needed, and it can notify your phone when it's your turn. The cards are in Spanish.</span></p>
       <div class="acciones">
-        <a class="btn" href="https://velcoregames.com/me-debes-una/"><span lang="es">Jugar Me Debes Una</span><span lang="en">Play Me Debes Una</span></a>
-        <a class="btn dos instalar" href="https://velcoregames.com/me-debes-una/?instalar"><span lang="es">Instalar en el celular</span><span lang="en">Install on your phone</span></a>
+        <a class="btn" href="https://velcoregames.com/zafo/"><span lang="es">Jugar Zafo</span><span lang="en">Play Zafo</span></a>
+        <a class="btn dos instalar" href="https://velcoregames.com/zafo/?instalar"><span lang="es">Instalar en el celular</span><span lang="en">Install on your phone</span></a>
       </div>
     </div>
     <div class="mesa" id="mesa">
@@ -906,7 +908,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
       <nav class="pie-links" aria-label="Pie de página">
         <a data-game href="https://velcoregames.com/duck-heist">Duck Heist</a>
         <a href="https://velcoregames.com/duck-heist-movil">Duck Heist <span lang="es">Móvil</span><span lang="en">Mobile</span></a>
-        <a href="https://velcoregames.com/me-debes-una/">Me Debes Una</a>
+        <a href="https://velcoregames.com/zafo/">Zafo</a>
         <a href="https://retumbo.velcoregames.com/">RETUMBO</a>
         <a href="https://velcore.com.mx/" target="_blank" rel="noopener">velcore.com.mx</a>
       </nav>
@@ -928,9 +930,9 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     <p class="upd">Última actualización: diciembre de 2026</p>
     <p>Velcore Games es la división de videojuegos de Velcore, una agencia digital que opera en línea, y es responsable del tratamiento de los datos personales recabados a través de este sitio, de sus juegos y de sus medios de contacto.</p>
     <p>Si creas una cuenta en nuestros juegos, guardamos tu correo electrónico, tu nombre de usuario y el progreso de tus partidas para permitirte iniciar sesión, recuperar tu acceso y continuar en otros equipos. Los juegos también guardan tu progreso en el almacenamiento local de tu navegador.</p>
-    <p>Me Debes Una se puede jugar sin cuenta ni correo. Para que la partida funcione guardamos el nombre que escribas, el código de tu sala, el nombre que le pongan y tus jugadas, incluidos los detalles que agregues a las cartas y lo que contestas y votas. Las personas de tu sala pueden ver tu nombre, las cartas que lanzas y tus respuestas y votos cuando se revelan. Cualquiera de la sala puede borrarla cuando quiera, y las terminadas se borran solas después de unos 30 días. Las del modo Infinito, que no tienen final, se borran si nadie las abre en unos 90 días.</p>
-    <p>Si escoges entrar a Me Debes Una con Google, Google nos comparte tu correo, tu nombre y tu foto de perfil. Los usamos solo para reconocer tu cuenta y guardar ahí tus salas, y así puedas abrirlas en otro celular. Las personas de tu sala no ven tu correo, tu nombre de Google ni tu foto. Puedes salir de la cuenta cuando quieras desde la entrada del juego, y pedirnos que la borremos con el correo de abajo.</p>
-    <p>Si prendes los avisos de Me Debes Una, guardamos la dirección que tu navegador crea para recibirlos y la zona horaria de tu celular, para no mandarte recordatorios de noche. Los avisos viajan cifrados por el servicio de tu navegador (de Google, Apple, Mozilla o Microsoft) y pueden mostrar el nombre de la persona, de la sala y de la carta; el de las cartas picantes nunca aparece. Puedes apagarlos cuando quieras desde el marcador, y con eso borramos esa dirección.</p>
+    <p>Zafo se puede jugar sin cuenta ni correo. Para que la partida funcione guardamos el nombre que escribas, el código de tu sala, el nombre que le pongan y tus jugadas, incluidos los detalles que agregues a las cartas y lo que contestas y votas. Las personas de tu sala pueden ver tu nombre, las cartas que lanzas y tus respuestas y votos cuando se revelan. Cualquiera de la sala puede borrarla cuando quiera, y las terminadas se borran solas después de unos 30 días. Las del modo Infinito, que no tienen final, se borran si nadie las abre en unos 90 días.</p>
+    <p>Si escoges entrar a Zafo con Google, Google nos comparte tu correo, tu nombre y tu foto de perfil. Los usamos solo para reconocer tu cuenta y guardar ahí tus salas, y así puedas abrirlas en otro celular. Las personas de tu sala no ven tu correo, tu nombre de Google ni tu foto. Puedes salir de la cuenta cuando quieras desde la entrada del juego, y pedirnos que la borremos con el correo de abajo.</p>
+    <p>Si prendes los avisos de Zafo, guardamos la dirección que tu navegador crea para recibirlos y la zona horaria de tu celular, para no mandarte recordatorios de noche. Los avisos viajan cifrados por el servicio de tu navegador (de Google, Apple, Mozilla o Microsoft) y pueden mostrar el nombre de la persona, de la sala y de la carta; el de las cartas picantes nunca aparece. Puedes apagarlos cuando quieras desde el marcador, y con eso borramos esa dirección.</p>
     <p>Si nos escribes por correo, WhatsApp o redes sociales, usaremos los datos que nos compartas (como nombre, correo o teléfono) para responder tu mensaje y dar seguimiento a tu solicitud.</p>
     <p>Podemos utilizar proveedores tecnológicos necesarios para alojamiento, almacenamiento, autenticación de cuentas y comunicación.</p>
     <p>Este sitio puede utilizar tecnologías necesarias para recordar preferencias como idioma y modo claro u oscuro. Si posteriormente se incorporan tecnologías de analítica, publicidad o seguimiento no esenciales, deberán implementarse los mecanismos de consentimiento correspondientes.</p>
@@ -1584,7 +1586,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   $('oir').addEventListener('click', escucha);
   if (!QUIETO) new IntersectionObserver((en, o) => { if (en.some(e => e.isIntersecting)) { o.disconnect(); escucha(); } }, { threshold:1 }).observe($('oir'));
 
-  /* ===== Me Debes Una: sacar una carta ===== */
+  /* ===== Zafo: sacar una carta ===== */
   const CARTAS = [
     [1,'El Antojo','Se me antojó algo y tú lo consigues hoy. Yo digo qué, tú dices a qué hora.'],
     [30,'La Rocola','La próxima hora suena lo que yo diga. Se vale cantar.'],

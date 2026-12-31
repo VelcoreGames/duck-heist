@@ -1,3 +1,4 @@
+import { BASE } from '../casa';
 import { Atras } from '../piezas/Renglon';
 import { SONIDOS, suena } from '../sonidos';
 import type { Sonido } from '../sonidosDe';
@@ -18,7 +19,7 @@ export function OirSonidos() {
   return (
     <main className="pantalla">
       <div className="columna">
-        <header className="barra-arriba"><Atras nombre={T.irInicio} alTocar={() => location.assign(import.meta.env.BASE_URL)} /><h1 className="titulo">{T.oirSonidos}</h1></header>
+        <header className="barra-arriba"><Atras nombre={T.irInicio} alTocar={() => location.assign(BASE)} /><h1 className="titulo">{T.oirSonidos}</h1></header>
         <p className="suave">{T.oirSonidosSub}</p>
         <div className="oir">{SONIDOS.map(s => <button key={s} type="button" className="opcion" data-suena="" onClick={() => suena(s)}>{CUANDO[s]}</button>)}</div>
       </div>

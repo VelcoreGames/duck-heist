@@ -275,8 +275,8 @@ export function cronicaUltima(x: Jugo, yo: string, nombre: (id: string) => strin
 
 export const T = {
   sonidos: 'Sonidos', sonidosSub: 'Y que vibre cuando te toca', oirSonidos: 'Los sonidos del juego', oirSonidosSub: 'Toca uno para oírlo.',
-  nombre: 'Me Debes Una',
-  lema: 'Cartas para pedir favores, planes y retos en la vida real.',
+  nombre: 'Zafo',
+  lema: 'Juegos de cartas para tu pareja o tus amigos. El último que diga zafo, pierde.',
   crearSala: 'Crear una sala',
   tienesCodigo: '¿Te pasaron un código?', tienesCodigoSub: 'Entra sin correo ni descargas.',
   teInvitaron: (c: string) => `Te invitaron a la sala ${c}`,
@@ -296,7 +296,7 @@ export const T = {
   pasaCodigo: 'Pasa el código', compartir: 'Compartir enlace', copiado: 'Listo, enlace copiado', verQr: 'Mostrar QR', qr: 'QR', lugarVacio: 'Lugar libre',
   qrSub: 'Que lo escaneen con la cámara del cel.',
   noCopio: (c: string) => `No se pudo copiar. Pásales el código ${c}.`,
-  invitacion: (n: string, sala: string | null) => `${n} te invita a ${sala ? `${sala}, una partida de` : 'jugar'} Me Debes Una. Entra aquí, sin correo ni descargas:`,
+  invitacion: (n: string, sala: string | null) => `${n} te invita a ${sala ? `${sala}, una partida de` : 'jugar'} Zafo. Entra aquí, sin correo ni descargas:`,
   nombreSala: 'Nombre de la sala', ponleNombre: 'Ponle nombre a la sala', cambiarElNombre: 'Cambiar nombre', cambiarNombre: (n: string) => `Cambiar nombre: ${n}`, nombreSalaCorto: 'Lo ven todos', nombreSalaSub: 'Lo ven todos los de la sala y cualquiera lo puede cambiar.', guardar: 'Guardar', guardando: 'Guardando…',
   yaEstanLosDos: 'Ya están los dos', faltaPareja: 'Falta tu pareja', vanDe10: (n: number) => (n === 10 ? 'Sala llena' : `Van ${n} de 10`),
   tu: (n: string) => `${n} (tú)`, sacar: (n: string) => `Sacar a ${n}`,
@@ -348,7 +348,7 @@ export const T = {
   sinResponder: (t: string) => `Le quedan ${t} para contestar`, laVaACumplir: (t: string) => `La va a cumplir. Le quedan ${t}`, teQuedan: (t: string) => `Te quedan ${t}`,
   seConfirma: (t: string) => `Si no contesta en ${t}, cuenta como cumplida`,
   nadaPendiente: 'Nadie te debe nada. Todavía.', nadaPendienteSub: 'Lanza una carta y aquí ves cómo va.',
-  aviso: (c: string) => `Te lancé ${c} en Me Debes Una. Contesta antes de que se venza:`,
+  aviso: (c: string) => `Te lancé ${c} en Zafo. Contesta antes de que se venza:`,
 
   lugar: (n: number) => `${n}º`, cartasMano: (n: number) => (n === 1 ? '1 carta' : `${n} cartas`),
   invitaMasSub: (c: string) => `Con el código ${c} entran y reciben sus cartas.`,
@@ -408,7 +408,7 @@ export const T = {
 
   avisos: 'Avisos', avisosSub: 'Cuando te lancen una carta o te toque, aunque tengas el juego cerrado.', recibirAvisos: 'Recibir avisos', avisosIphone: 'En iPhone los avisos llegan solo si el juego está en tu pantalla de inicio.',
   avisosViejo: 'Para recibir avisos, actualiza tu iPhone a iOS 16.4 o más nuevo.',
-  avisosBloqueados: { app: 'Los bloqueaste. Préndelos en los ajustes de tu celular: Aplicaciones, Me Debes Una, Notificaciones.', iphone: 'Los bloqueaste. Préndelos en los ajustes de tu iPhone: Notificaciones, Me Debes Una.', web: 'Los bloqueaste. Toca el icono junto a la dirección de la página, luego Permisos, y permite las notificaciones.' },
+  avisosBloqueados: { app: (icono: string) => `Los bloqueaste. Préndelos en los ajustes de tu celular: Aplicaciones, ${icono}, Notificaciones.`, iphone: (icono: string) => `Los bloqueaste. Préndelos en los ajustes de tu iPhone: Notificaciones, ${icono}.`, web: () => 'Los bloqueaste. Toca el icono junto a la dirección de la página, luego Permisos, y permite las notificaciones.' },
   avisameEntren: 'Avísame cuando entren', teAviso: 'Te avisamos cuando entren.',
   teAvisamos: '¿Te avisamos?', teAvisamosSub: (n: string | null) => `Cuando ${n ? `${n} te conteste o te lance` : 'te contesten o te lancen'} una carta, te llega un aviso aunque tengas el juego cerrado.`, siAvisen: 'Sí, avísame', ahoraNo: 'Ahora no',
   sinConexion: 'Sin conexión. Tu partida está a salvo; intento de nuevo.',

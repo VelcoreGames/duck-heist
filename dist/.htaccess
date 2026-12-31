@@ -8,7 +8,7 @@
   <FilesMatch "-[A-Za-z0-9_-]{8}\.(js|css|woff2?|png|webp|jpg|svg)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
-  # Me Debes Una y Duck Heist Móvil: así se enteran el juego y la app de que hay versión nueva.
+  # Zafo y Duck Heist Móvil: así se enteran el juego y la app de que hay versión nueva.
   <FilesMatch "^(version\.json|sw\.js)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
@@ -21,5 +21,11 @@ Options -Indexes
 # RETUMBO vive en su propia dirección. /eca ya no existe: lleva a la portada.
 RedirectMatch 301 ^/retumbo/?$ https://retumbo.velcoregames.com/
 RedirectMatch 301 ^/eca(/.*)?$ https://velcoregames.com/
+# Zafo se llamaba Me Debes Una. Esa dirección sigue abriendo el juego (juegos/me-debes-una/vite.config.ts), pero en vivo solo
+# queda lo de la última compilación: lo que piden las páginas, enlaces y avisos de antes se busca en la nueva.
+RedirectMatch 301 ^/me-debes-una/descargas/(zafo-.+)$ https://velcoregames.com/zafo/descargas/$1
+RedirectMatch 302 ^/me-debes-una/descargas/.+$ https://velcoregames.com/zafo/?instalar
+RedirectMatch 302 ^/me-debes-una/enlace-v1\.jpg$ https://velcoregames.com/zafo/enlace-v2.jpg
+RedirectMatch 301 ^/me-debes-una/((aviso|icono)-v.+)$ https://velcoregames.com/zafo/$1
 # Direcciones que no existen: nuestra página, no la del hosting.
 ErrorDocument 404 /404.html

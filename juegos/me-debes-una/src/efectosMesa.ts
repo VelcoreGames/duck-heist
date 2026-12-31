@@ -7,7 +7,7 @@ import { B } from './textosBaraja';
 // Lo que se mueve en los juegos de baraja. Las cartas se reconocen por `data-c` ("zona lugar carta"): una que no estaba llega
 // del mazo, o de la cara de quien dice `data-de`; una que estaba tapada (-1) se voltea en su lugar.
 
-const dorso = () => { const n = document.createElement('span'); n.className = 'naipe dorso'; n.innerHTML = '<span class="naipe-papel"><span>Me<br>Debes<br>Una</span></span>'; return n; };
+const dorso = () => { const n = document.createElement('span'); n.className = 'naipe dorso'; n.innerHTML = '<span class="naipe-papel"><span><i>Zafo</i></span></span>'; return n; };
 /** De dónde sale la carta que acabo de tocar: cuando el servidor contesta ya no está en mi mano. */
 let solte: DOMRect | null = null;
 export const soltar = (e: Element | null | undefined) => { solte = e?.getBoundingClientRect() ?? null; };
