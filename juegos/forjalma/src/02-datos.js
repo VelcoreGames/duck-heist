@@ -89,6 +89,10 @@ const BR_NAMES = {
   baston: ['Cetro Solar', 'Cetro Abisal', 'Cetro Tonante', 'Cetro Astral', 'Cetro Umbrío']
 };
 
+/* ---------- Armas de Dos Almas: la cuarta forma, al fusionar dos con Zaahita ---------- */
+const ALMAS = { ps: 1.12, atq: 1.15, def: 1.12, mag: 1.15, res: 1.12, vel: 1.1, cr: 5 };
+const ALMAS_N = { espada: 'Filo de Zaah', katana: 'Luna Partida', dagas: 'Doble Colmillo', guadana: 'Siega Eterna', hacha: 'Ira del Abismo', mazo: 'Puño del Monte', mandoble: 'Matarreyes', guanteletes: 'Manos del Titán', lanza: 'Aguja Fatal', escudo: 'Última Muralla', arco: 'Ocaso Tenso', baston: 'Voz Primera' };
+
 /* ---------- Técnicas ----------
    [nivel, nombre, categoría(fis|mag|est), potencia, precisión(0 = infalible), usos, efectos] */
 const FAM_MV = {
@@ -173,6 +177,7 @@ const ITEMS = {
   chispa: { n: 'Chispa Vital', cat: 'cura', price: 600, revive: .5, d: 'Si caes en combate, se enciende sola y te levanta con media vida. Una vez por pelea.', ic: ['spark', '#ffb030'] },
   humo: { n: 'Humo de Forja', cat: 'uso', price: 150, repel: 150, d: 'Ahuyenta armas salvajes durante 150 pasos.', ic: ['bottle', '#808890'] },
   drusa: { n: 'Drusa de Éter', cat: 'mineral', price: 2400, lvl: 1, d: 'Mineral raro. Sube 1 nivel al instante.', ic: ['druse', '#60d8f0'] },
+  zaahita: { n: 'Zaahita', cat: 'mineral', price: 4800, une: 1, d: 'Mineral de dos caras, rarísimo. Fusiona dos armas del mismo tipo y distinto elemento.', ic: ['zaah', '#7a4cc8'] },
   hierro: { n: 'Hierro', cat: 'metal', price: 60, tier: 0, d: 'Metal base. Tres lingotes forjan un arma de Nv. 5.', ic: ['ingot', '#98a0ac'] },
   acero: { n: 'Acero', cat: 'metal', price: 220, tier: 1, d: 'Metal base. Tres lingotes forjan un arma de Nv. 12.', ic: ['ingot', '#6c98c8'] },
   mithril: { n: 'Mithril', cat: 'metal', price: 700, tier: 2, d: 'Metal base. Tres lingotes forjan un arma de Nv. 21.', ic: ['ingot', '#78e0d0'] }

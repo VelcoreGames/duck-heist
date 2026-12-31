@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const src=['01-core','02-datos','03-armas','04-combate-motor'].map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n');
 const ctx={console,Math,Date,Object,Set,parseInt,performance};vm.createContext(ctx);
-vm.runInContext(src+`;Object.assign(globalThis,{TYPES,TYPE_IDS,typeMult,FAM,FAM_IDS,famMult,MOVES,describeMove,modoDe,vidaMax,mkWeapon,maxHp,baseStat,Battle,wName,gainXp,evolve,repair,ITEMS,BRANCH,RND,mulberry,canEvolve,xpFor,learnset,setBranch,GRANDE})`,ctx);
+vm.runInContext(src+`;Object.assign(globalThis,{TYPES,TYPE_IDS,typeMult,FAM,FAM_IDS,famMult,MOVES,describeMove,modoDe,vidaMax,mkWeapon,maxHp,baseStat,Battle,wName,gainXp,evolve,repair,ITEMS,BRANCH,RND,mulberry,canEvolve,xpFor,learnset,setBranch,GRANDE,fusiona,hacenPareja,empunadas,learnset})`,ctx);
 module.exports=ctx;
 if(require.main===module){
  const assert=require('assert');const c=ctx;c.RND.f=c.mulberry(7);const R=n=>Math.floor(c.RND.f()*n);
@@ -38,6 +38,15 @@ if(require.main===module){
  }
  {// el rival cambia de armas por partes de su vida
   const b=B([W('espada','fuego',40)],[W('mazo','agua',20),W('arco','luz',20),W('dagas','luz',20)],{foeManos:1});assert.equal(b.g[1].fases,3);b.g[1].hp=Math.floor(b.g[1].mx*.6);b.turn({type:'cubre'});assert.equal(b.g[1].d[0].f,'arco');b.g[1].hp=2;b.turn({type:'cubre'});assert.equal(b.g[1].d[0].f,'dagas');
+ }
+ {// arma de dos almas: mismo tipo, distinto elemento, forma final; siempre sola, mejor que las dos que la forman
+  const L=30,e=W('espada','fuego',L),h=W('espada','hielo',L,{br:'astral'}),P=c.hacenPareja;assert(P(e,h));assert(!P(e,e));assert(!P(e,W('espada','fuego',L)),'mismo elemento');assert(!P(e,W('katana','hielo',L)),'otro tipo');assert(!P(e,W('espada','hielo',15)),'sin forma final');
+  const w=c.fusiona(e,h),m=W('mazo','luz',L),g=c.fusiona(W('mazo','agua',L),W('mazo','luz',L));assert.equal(w.t.join(),'fuego,hielo');assert(!P(w,W('espada','luz',L)),'no se funde dos veces');for(const k of ['ps','atq','def','mag','res','vel'])assert(c.baseStat(w,k)>=Math.max(c.baseStat(e,k),W('espada','hielo',L)&&c.baseStat(W('espada','hielo',L),k)),k);assert(c.baseStat(w,'atq')>c.baseStat(e,'atq')*1.05);
+  assert.equal(c.empunadas([w,m],2)[1],null);assert.equal(c.empunadas([m,w],2)[1],null,'tampoco va de segunda');assert.equal(c.empunadas([m,w,e],2)[1],e);
+  const b=B([w,m,g,e],[m],{manos:2});assert.equal(b.g[0].d[1],null);assert.equal(b.modo(0).k,'una');assert(b.modo(0).almas);for(const d of [[1,0],[0,1],[2,3]]){b.empuna(b.g[0],d);assert(b.g[0].d.filter(Boolean).every(x=>!x.fus)||!b.g[0].d[1],'nunca al lado de otra '+d);}
+  for(const f of c.FAM_IDS)for(let i=0;i<10;i++)for(let j=0;j<10;j++){if(i===j)continue;const q=c.fusiona(W(f,c.TYPE_IDS[i],L),W(f,c.TYPE_IDS[j],L)),D=c.modoDe(q,null).duo;assert(D.n&&D.t2===q.t[1]&&c.describeMove(D).length>3);assert(q.mv.length>=3&&q.t.every(t=>t==='forja'||q.mv.some(x=>c.MOVES[x.id].t===t)),'técnicas de los dos elementos '+f+q.t+q.mv.map(x=>x.id));}
+  let v=0;const N=2400;for(let i=0;i<N;i++){const f=c.FAM_IDS[i%12],a=R(10),q=(a+1+R(9))%10,lv=[26,34,45][i%3],E=[0,1].map(()=>W(c.FAM_IDS[R(12)],c.TYPE_IDS[R(10)],lv,{br:Object.keys(c.BRANCH)[R(5)]})),z=B([c.fusiona(W(f,c.TYPE_IDS[a],lv),W(f,c.TYPE_IDS[q],lv))],E,{manos:1,foeManos:1+i%2,ai:2});z.g[1].fases=1;for(const u of z.g)u.mx=u.hp=c.vidaMax(E);let t=0;while(!z.over&&t++<200)z.turn(z.think(z.g[0]));if(z.over==='win')v++;}
+  console.log('dos almas contra armas con rama:',Math.round(100*v/N)+'%');assert(v/N>.58&&v/N<.78,'la fusión mejora sin romper el juego '+v/N);
  }
  // simulación masiva
  const cnt={},turns=[],fw={},mw={una:[0,0],resonancia:[0,0],sinergia:[0,0]},gr={};c.FAM_IDS.forEach(f=>fw[f]=[0,0]);

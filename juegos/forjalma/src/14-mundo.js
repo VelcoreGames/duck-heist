@@ -137,7 +137,7 @@ class WorldScene {
       case 'rune': return this.rune(e);
       case 'vein': return this.vein(e);
       case 'anvil': return this.anvil(e);
-      case 'forge': await run(new ForgeScene()); return saveGame(true);
+      case 'forge': if (hayFusion()) { const c = await choose('El fuego de la forja está listo. ¿Qué harás?', ['Forjar un arma', 'Fusionar dos armas', 'Nada']); if (c === 1) await fusionar(); if (c !== 0) return saveGame(true); } await run(new ForgeScene()); return saveGame(true);
       case 'baul': await run(new BoxScene()); return saveGame(true);
       case 'bed': if (await choose('Tu cama. ¿Descansar un rato?', ['Sí', 'No']) === 0) { await fadeOut(400); descansa(); sfx('heal'); await wait(700); await fadeIn(400); await say('Descansaste bien. Recuperaste toda tu vida y tus armas están como nuevas.'); } return;
       default: return say(DECOR[e.k] ? DECOR[e.k][(e.x + e.y) % DECOR[e.k].length] : 'No hay nada especial.');
@@ -170,8 +170,8 @@ class WorldScene {
   async anvil(e) {
     const id = e.anvil; G.last = { map: this.map.id, x: this.p.x, y: this.p.y }; if (!G.flags['anvil_' + id]) { G.flags['anvil_' + id] = 1; sfx('anvil'); Parts.burst('fuego', e.x * 16 + 8, e.y * 16, 20, 1.4); await wait(500); await say('El Yunque despierta. Desde ahora puedes viajar entre los yunques que hayas activado.'); }
     for (; ;) {
-      const c = await choose('Yunque de Herrería. ¿Qué necesitas?', ['Reparar y guardar', 'Forjar un arma', 'Baúl de Armas', 'Viajar', 'Nada más']);
-      if (c === 0) await this.repairAll(e); else if (c === 1) await run(new ForgeScene()); else if (c === 2) await run(new BoxScene()); else if (c === 3) { const to = await run(new MapScene(this, true)); if (to) { sfx('evo'); await fadeOut(400, '#ffffff'); this.goAnvil(to); saveGame(true); worldMusic(); await wait(150); await fadeIn(400); return; } } else return;
+      const c = await choose('Yunque de Herrería. ¿Qué necesitas?', ['Reparar y guardar', 'Forjar un arma', 'Baúl de Armas', 'Viajar', ...(hayFusion() ? ['Fusionar dos armas'] : []), 'Nada más']);
+      if (c === 0) await this.repairAll(e); else if (c === 1) await run(new ForgeScene()); else if (c === 2) await run(new BoxScene()); else if (c === 3) { const to = await run(new MapScene(this, true)); if (to) { sfx('evo'); await fadeOut(400, '#ffffff'); this.goAnvil(to); saveGame(true); worldMusic(); await wait(150); await fadeIn(400); return; } } else if (c === 4 && hayFusion()) await fusionar(); else return;
     }
   }
   async repairAll(e) { sfx('heal'); Parts.burst('fuego', e.x * 16 + 8, e.y * 16, 24, 1.6); this.glow = 1; await tween(700, t => this.glow = 1 - t); this.glow = 0; descansa(); const ok = saveGame(true); await say(ok ? 'Recuperaste tu vida y tus armas brillan como nuevas. La partida quedó guardada.' : 'Recuperaste tu vida y tus armas brillan como nuevas.'); }
@@ -199,7 +199,7 @@ class WorldScene {
     this.hud(cx, W, H, T); if (this.wipeT > 0) this.wipe(cx, W, H, this.wipeT);
   }
   person(cx, o) {
-    const [X, Y] = this.at(o), me = o === this.p, look = me ? G.look : o.look, t = me ? o.t : o.tt ?? 1, fr = o.mv && !this.sliding ? (t < .5 ? 1 + ((me ? o.n : o.x + o.y) & 1) : 0) : 0; const A = me ? G.arsenal.slice(0, G.manos) : o.armas ??= armasDe(o); shadow(cx, X + 8, Y + 14, 6, 2); if (A.length) armasMapa(cx, look, A, o.dir, fr, X, Y, true); cx.drawImage(charSprite(look, o.dir, fr, me || A.length > 0), par(X) - 2, par(Y) - 11.5); if (A.length) armasMapa(cx, look, A, o.dir, fr, X, Y, false);
+    const [X, Y] = this.at(o), me = o === this.p, look = me ? G.look : o.look, t = me ? o.t : o.tt ?? 1, fr = o.mv && !this.sliding ? (t < .5 ? 1 + ((me ? o.n : o.x + o.y) & 1) : 0) : 0; const A = me ? empunadas(G.arsenal, G.manos).filter(Boolean) : o.armas ??= armasDe(o); shadow(cx, X + 8, Y + 14, 6, 2); if (A.length) armasMapa(cx, look, A, o.dir, fr, X, Y, true); cx.drawImage(charSprite(look, o.dir, fr, me || A.length > 0), par(X) - 2, par(Y) - 11.5); if (A.length) armasMapa(cx, look, A, o.dir, fr, X, Y, false);
     const gx = Math.round(X / 16), gy = Math.round(Y / 16), c = this.map.o[gy]?.[gx]; if (c === 'H' || c === 'J') cx.drawImage(Tiles.tall(this.map.biome, c === 'J', 1), 0, 11, 16, 7, par(X), par(Y) + 9, 16, 7);
   }
   /* La penumbra de Zaah: se pinta una capa oscura, se le abren círculos de luz escalonados y se multiplica sobre el mundo */
@@ -220,7 +220,7 @@ class WorldScene {
     const v = { bosque: ['rgba(8,40,40,0)', 'rgba(6,30,40,.42)'], volcan: ['rgba(255,120,40,.05)', 'rgba(80,10,20,.38)'], santuario: ['rgba(40,60,140,0)', 'rgba(6,8,32,.6)'], ruinas: ['rgba(200,230,255,0)', 'rgba(60,100,160,.2)'], interior: ['rgba(255,220,160,.06)', 'rgba(40,16,20,.34)'] }[m.biome]; if (v) cx.drawImage(Tiles.get(`vig${m.biome}${W}_${H}`, W, H, c => { const g = c.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, Math.max(W, H) * .68); g.addColorStop(0, v[0]); g.addColorStop(1, v[1]); c.fillStyle = g; c.fillRect(0, 0, W, H); }), 0, 0);
   }
   hud(cx, W, H, T) {
-    if (G.arsenal.length) { box(4, 4, 74, 12, 'rgba(24,28,44,.72)'); G.arsenal.slice(0, G.manos).forEach((w, i) => { box(6 + i * 7, 6, 6, 8, TYPES[w.t[0]].c); if (w.t[1]) box(9 + i * 7, 6, 3, 8, TYPES[w.t[1]].c); }); hpBar(22, 7, 53, G.vida, false); }
+    if (G.arsenal.length) { box(4, 4, 74, 12, 'rgba(24,28,44,.72)'); empunadas(G.arsenal, G.manos).filter(Boolean).forEach((w, i) => { box(6 + i * 7, 6, 6, 8, TYPES[w.t[0]].c); if (w.t[1]) box(9 + i * 7, 6, 3, 8, TYPES[w.t[1]].c); }); hpBar(22, 7, 53, G.vida, false); }
     if (G.repel > 0) { cx.drawImage(itemIcon('humo'), 60, 2); text(String(G.repel), 77, 4, '#ffffff', SH_L); } if (!View.touch && !this.busy) { button(W - 45, 4, 41, 15, 'Menú', false, { c: '#5c4c80' }); zone(W - 47, 2, 45, 19, () => this.openMenu()); }
     if (this.banner != null) { const t = this.banner, k = Math.min(1, t / 260, Math.max(0, (2300 - t) / 260)); if (t > 2300) this.banner = null; else { const w = textW(this.map.name) + 34, x = (W - w) / 2, y = -26 + k * 48; win(x, y, w, 22, 'forja'); textC(this.map.name, W / 2, y + 5, '#fff0d0', '#281820'); } }
     if (this.show) { const s = this.show, X = W / 2, Y = H * .34, k = Math.min(1, (T - s.t) / 260); grueso(cx, cx => { for (let i = 0; i < 10; i++) { const a = i * .628 + T / 1300; cx.fillStyle = `rgba(255,240,170,${.28 * k})`; cx.beginPath(); cx.moveTo(X, Y); cx.lineTo(X + Math.cos(a) * 76 * k, Y + Math.sin(a) * 76 * k); cx.lineTo(X + Math.cos(a + .3) * 76 * k, Y + Math.sin(a + .3) * 76 * k); cx.fill(); } }); const im = s.w ? weaponSprite(s.w, 64) : s.id ? itemIcon(s.id) : emblemIcon(s.i, true), z = s.w ? 64 : s.id ? 32 : 48; cx.drawImage(im, Math.round(X - z * k / 2), Math.round(Y - z * k / 2 + Math.sin(T / 300) * 2), Math.round(z * k), Math.round(z * k)); }

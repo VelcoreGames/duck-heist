@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { OTRA } from './casa';
-import { plataforma, yaInstalada } from './instalar';
+import { yaInstalada } from './instalar';
+import { plataforma } from './lugar';
 import { ErrorNube, haySesion, llamar, quienSoy } from './nube';
 
 /**

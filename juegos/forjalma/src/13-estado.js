@@ -55,7 +55,7 @@ const dexCount = v => Object.values(G.dex).filter(x => x >= v).length;
 /* Botín de un arma salvaje vencida */
 function dropsFor(w) {
   const items = {}, m = w.lv < 9 ? 'hierro' : w.lv < 18 ? (chance(70) ? 'acero' : 'hierro') : chance(60) ? 'mithril' : 'acero'; if (chance(38)) items[m] = 1;
-  if (w.t[0] !== 'forja' && chance(16)) items['nucleo_' + w.t[0]] = 1; if (chance(2.5)) items.drusa = 1; return { gold: w.lv * 6 + ri(4, 16), items };
+  if (w.t[0] !== 'forja' && chance(16)) items['nucleo_' + w.t[0]] = 1; if (chance(2.5)) items.drusa = 1; if (w.lv >= 20 && chance(2)) items.zaahita = 1; return { gold: w.lv * 6 + ri(4, 16), items };
 }
 const emblems = () => G.emb.filter(Boolean).length;
 /* descansar o usar el yunque: vida completa y técnicas llenas */

@@ -8,6 +8,7 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
 - **Combate:** cada guerrero tiene una vida y un turno; las armas que empuña dan sus técnicas y sus debilidades. A ti se te ve de espaldas, atacando al frente.
   - *Una arma:* golpes +20%, defensa +12%, mejor guardia y las debilidades de un solo elemento. A cambio, solo cuatro técnicas.
   - *Dos armas:* ocho técnicas y estilo según las familias, pero se suman las debilidades y los barridos pegan +25%. Del mismo elemento hacen **resonancia** (+20% en ese elemento); distintas hacen **sinergia** (+25% al alternar manos).
+  - *Arma de Dos Almas:* la cuarta forma. Dos armas del mismo tipo, en su forma final y de distinto elemento, se funden en una con **Zaahita** (la regala Brasa con dos emblemas; también en mercados y como botín desde el nivel 20). Tiene los dos elementos, mejores números y su combinado usa ambos, pero siempre se empuña sola. Reglas en `03-armas.js` (`fusiona`, `empunadas`), números en `ALMAS` y pantallas en `22-fusion.js`.
   - *Ímpetu:* se junta al golpear o cubrirse. Con tres se desata el ataque combinado: 55 nombres, uno por cada pareja de elementos, y un golpe maestro por familia para quien pelea con una.
   - Los números están en `04-combate-motor.js` (`UNA`, `DOS`, `FUSION`, `HUELLA`); `pruebas/motor.js` falla si una manera de pelear gana mucho más que las otras.
 - Cuatro formas de conseguir armas: domarlas con Sellos de Ánima, forjarlas, encontrarlas en santuarios y cofres, y comprar los materiales en la tienda.
@@ -53,7 +54,8 @@ JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen e
 | `06-texto-ui.js` | Letra, ventanas y barras |
 | `09-mapas.js` | Mapas, rivales y armas salvajes por zona |
 | `10-audio.js` | Música y efectos |
-| `20-guerrero.js`, `21-poses.js` | Dibujo del guerrero y, aparte, sus poses y los cuadros de cada ataque: para cambiar un golpe basta tocar `GOLPES` o `GESTO` |
+| `22-fusion.js` | Elegir dos armas, ver el resultado y la escena de la fusión |
+| `20-guerrero.js`, `21-poses.js` | Dibujo del guerrero y, aparte, sus poses y los cuadros de cada ataque: `GOLPES` trae los ataques de cada familia (cortes, giros, saltos y grietas) y `GESTO` lo demás |
 | `11-combate-ui.js`, `12-menus.js` | Pantallas de combate, arsenal, tienda, forja y baúl |
 | `13-estado.js` | Partida, guardado y menú de pausa |
 | `14-mundo.js`, `15-historia.js` | Exploración, título, introducción y final |

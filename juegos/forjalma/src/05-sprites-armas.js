@@ -67,8 +67,8 @@ const TRIM = [['#c8ccd4', '#8c94a4', '#565e70'], ['#e4ecf8', '#94a8d0', '#54689c
 
 function bladeTone(m, u0, u1) {
   return (u, d, l, r) => {
-    const t = (u - u0) / (u1 - u0), R = m.b2 && t + ((Math.floor(u) + Math.floor(d) & 1) * .12) > .56 ? m.b2 : m.bl, e = d < 0 ? -d / l : d / r;
-    if (Math.abs(d) < .75) return R[0];
+    const t = (u - u0) / (u1 - u0), R = m.fus && m.b2 ? d < 0 ? m.bl : m.b2 : m.b2 && t + ((Math.floor(u) + Math.floor(d) & 1) * .12) > .56 ? m.b2 : m.bl, e = d < 0 ? -d / l : d / r;
+    if (Math.abs(d) < (m.fus ? 1.1 : .75)) return m.fus ? '#ffffff' : R[0];
     if (e > .66) return d < 0 ? R[1] : R[4];
     return d < 0 ? R[2] : R[3];
   };
@@ -115,7 +115,7 @@ const SHAPE = {
       if (!R.mano) R.grp(H / 2 + dx * H, H / 2 - dx * H * .3 + H * .06, q ? a : a, k);
       const L = [22, 25, 28][s], w = [3.6, 4.2, 4.6][s], cv = u => (q ? 1 : -1) * u * u / 170 * (s ? 1 : .4);
       R.strip(-24, -8, 0, 1.9, 1.9, u => (Math.floor(u) % 3 ? m.hd[1] : m.hd[2]));
-      const tp = u => u > L - 9 ? w * (L - u) / 9 : w; R.strip(-6, L, cv, tp, tp, bladeTone(q ? { ...m, bl: m.b2 || m.bl, b2: null } : { ...m, b2: null }, -6, L));
+      const tp = u => u > L - 9 ? w * (L - u) / 9 : w; R.strip(-6, L, cv, tp, tp, bladeTone(q ? { ...m, bl: m.b2 || m.bl, b2: null } : m.fus && R.mano ? m : { ...m, b2: null }, -6, L));
       if (s === 2) R.poly([[2, 3.5 * (q ? 1 : -1)], [-6, 11 * (q ? 1 : -1)], [-6, 3 * (q ? 1 : -1)]], m.tr[1]);
       R.strip(-8, -5, 0, 6.5 + s, 6.5 + s, u => u > -6.5 ? m.tr[0] : m.tr[2]); R.disc(-25, 0, 2.6, 2.6, ballTone(m.tr));
       eye(R, -6.5, 0, 2.6 + s * .4, m, sh);
@@ -169,11 +169,11 @@ const SHAPE = {
   guanteletes(R, m, s, sh) {
     const H = R.w, k = R.k, out = [], sc = [.95, 1, 1.02][s];
     for (const q of R.mano ? [0] : [0, 1]) {
-      const P = q ? m.b2 || m.bl : m.bl; if (!R.mano) R.grp(H * (q ? .69 : .31), H * (q ? .43 : .6), q ? 58 : 72, k * sc);
+      const P = q ? m.b2 || m.bl : m.bl, N = m.fus && R.mano ? m.b2 : P; if (!R.mano) R.grp(H * (q ? .69 : .31), H * (q ? .43 : .6), q ? 58 : 72, k * sc);
       R.strip(-22, -4, 0, u => 6 + (-u - 4) * .26, u => 6 + (-u - 4) * .26, (u, d, l) => (Math.floor(u) === -21 || Math.floor(u) === -5 ? m.tr[0] : d < -l * .3 ? m.hd[0] : d < l * .4 ? m.hd[1] : m.hd[2]));
       R.disc(4, 0, 11, 10.5, (x, y) => { const z = x * .6 - y * .8; return z > .62 ? P[0] : z > .25 ? P[1] : z > -.35 ? P[2] : P[3]; });
-      for (let i = -1; i < 3; i++) { R.disc(13, -8.2 + (i + 1) * 5.4, 4, 2.8, ballTone([P[1], P[2], P[3]])); if (s) R.poly([[15, -10.4 + (i + 1) * 5.4], [15 + 4 + s * 3, -8.2 + (i + 1) * 5.4], [15, -6 + (i + 1) * 5.4]], m.tr[0]); }
-      R.disc(5, 9.5, 5, 3.4, ballTone([P[1], P[2], P[4]])); if (s === 2) R.poly([[-14, -9], [-26, -17], [-22, -7]], m.tr[1]);
+      for (let i = -1; i < 3; i++) { R.disc(13, -8.2 + (i + 1) * 5.4, 4, 2.8, ballTone([N[1], N[2], N[3]])); if (s) R.poly([[15, -10.4 + (i + 1) * 5.4], [15 + 4 + s * 3, -8.2 + (i + 1) * 5.4], [15, -6 + (i + 1) * 5.4]], m.tr[0]); }
+      R.disc(5, 9.5, 5, 3.4, ballTone([N[1], N[2], N[4]])); if (s === 2) R.poly([[-14, -9], [-26, -17], [-22, -7]], m.tr[1]);
       eye(R, 3, -1, 3.6 + s * .5, m, sh); out.push(R.at(12, -9), R.at(-16, 9), R.at(16, 4));
     }
     R.k = k; return out.map(p => ({ px: p }));
@@ -234,7 +234,15 @@ function matiz(w) {
   const AC = ['#eef0ee', '#a8aeb8', '#6a707e', '#3e424e', '#20222a'], hoja = r => r.map((c, i) => mix(apaga(c, .98, [.98, .86, .76, .68, .6][i]), AC[i], .22)), viejo = r => r.map(c => apaga(c, .62, .72));
   const m = { bl: hoja(T.r), b2: T2 ? hoja(T2.r) : null, hd: viejo(HANDLE[HAND_OF[w.f]]), tr: viejo(w.relic ? TRIM[2] : TRIM[w.st]), o: T.o, rune: T2 ? T2.r[1] : w.t[0] === 'forja' ? T.r[3] : T.r[1], gem: w.t[0] === 'forja' ? ['#fff', '#ffb0a0', '#d84838'] : T.r };
   if (w.t[0] === 'forja' && T2) m.gem = T2.r;
+  /* dos almas: un elemento por filo, costura de luz y guarnición de oro oscuro */
+  if (w.fus) { m.fus = 1; m.tr = ['#ffe9a8', '#c89038', '#5c3a1c']; m.hd = ['#5a4a6a', '#352a44', '#1c1628']; m.gem = ['#ffffff', T.r[1], T2.r[2], T2.r[3], T2.r[4]]; }
   return m;
+}
+/* halo de las armas de dos almas: por fuera del contorno, cada lado con el color de su elemento */
+function halo2(R, w) {
+  if (!w.fus) return; const { w: W, h: H, d } = R, C = w.t.map(t => rgb(TYPES[t].r[1])), l = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] === 255; let n = 0, sx = 0, sy = 0; const P = [];
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (l(x, y)) { n++; sx += x; sy += y; } else if (l(x - 1, y) || l(x + 1, y) || l(x, y - 1) || l(x, y + 1)) P.push([x, y]); } sx /= n; sy /= n;
+  const a = R.eje ?? Math.PI / 4, c = Math.cos(a), s = Math.sin(a); for (const [x, y] of P) { const q = C[(x - sx) * s + (y - sy) * c > 0 ? 1 : 0], i = (y * W + x) * 4; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 200; }
 }
 function adornos(R, w, an) {
   const T2 = w.t[1];
@@ -256,13 +264,13 @@ function volumen(R, L = 13) {
   for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const n = j * w + i; if (l[n] < 0) continue; let v = 0, c = 0; for (const m of [n, n - 1, n + 1, n - w, n + w]) if (l[m] >= 0) { v += s[m]; c++; } const q = Math.round((v / c - .5) * 9) / 9, f = q > 0 ? q * (l[n] > 225 ? .3 : .92) : -q * .44, z = q > 0 ? [16, 12, 34] : [255, 246, 205], k = n * 4; for (let e = 0; e < 3; e++) d[k + e] += (z[e] - d[k + e]) * f; }
 }
 function weaponSprite(w, size = 64, shut = false) {
-  const key = [w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, size, shut ? 1 : 0].join('|'); let c = _ws.get(key); if (c) return c;
+  const key = [w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, w.fus ? 1 : 0, size, shut ? 1 : 0].join('|'); let c = _ws.get(key); if (c) return c;
   const T = TYPES[w.t[0]], q = size * 2, R = new Raster(q, q), sc = [.82, .88, .92][w.st], sh = { hacha: 3, mazo: 3.4, baston: 2.6, guadana: 1.6, mandoble: 1, katana: 1 }[w.f] || 0;
   const m = matiz(w);
   R.grp(q / 2 - sh * q / 64, q / 2 + sh * q / 64, 45, q / 64 * sc * (size < 40 ? 1.02 : 1));
   const an = SHAPE[w.f](R, m, w.st, shut);
   if (size >= 40) adornos(R, w, an);
-  volumen(R); R.outline(T.o); c = R.canvas(); c.hd = 1; _ws.set(key, c); return c;
+  volumen(R); R.outline(T.o); if (size >= 40) halo2(R, w); c = R.canvas(); c.hd = 1; _ws.set(key, c); return c;
 }
 /* Silueta de un color (parpadeos y evolución) */
 const _sil = new WeakMap();
