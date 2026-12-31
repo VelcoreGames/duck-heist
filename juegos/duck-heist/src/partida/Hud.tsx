@@ -190,7 +190,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
         {!!f.llaves && <span aria-label={cuenta(f.llaves, 'llave', 'llaves')}><Llave ancho={amplio ? 26 : 20} />{f.llaves}</span>}
         {f.monedas !== null && <span aria-label={cuenta(f.monedas, 'moneda', 'monedas')}><Moneda ancho={amplio ? 28 : 21} />{numero(f.monedas)}</span>}
         {f.rosca && <span aria-label={`Rosca: ${f.rosca.van} de ${REBANADAS} rebanadas`}><Rosquita ancho={amplio ? 34 : 26} />{f.rosca.van} de {REBANADAS}</span>}
-        {f.rosca && f.rosca.olla !== null && <span aria-label={`Olla de tamales: ${f.rosca.olla} de ${HIERVE} peleas`}><Ollita ancho={amplio ? 32 : 25} /><Calor n={f.rosca.olla} /></span>}</div> : null}
+        {f.rosca && f.rosca.olla !== null && <span className="pt-olla" data-ya={f.rosca.olla < 0 || undefined} aria-label={f.rosca.olla < 0 ? 'Ya abriste la olla de aquí' : `Olla de tamales: ${f.rosca.olla} de ${HIERVE} peleas`}><Ollita ancho={amplio ? 32 : 25} />{f.rosca.olla >= 0 && <Calor n={f.rosca.olla} />}</span>}</div> : null}
     </div>
 
     {!movil && <div className="pt-armas" data-pieza="armas">
@@ -226,7 +226,7 @@ function Suceso({ s, amplio, movil }: { s: NonNullable<Foto['suceso']>; amplio: 
 function Salio({ m, amplio, movil }: { m: NonNullable<Foto['muneco']>; amplio: boolean; movil: boolean }) {
   useEffect(() => { if (movil) try { navigator.vibrate?.([30, 50, 30]); } catch { /* opcional */ } }, [movil]);
   return <div className="pt-cambio" data-pieza="muneco" role="status"><Muneco ancho={amplio ? 44 : 32} />
-    <div><b>{m.tuyo ? '¡Te salió el muñequito!' : `A ${m.de} le salió el muñequito`}</b><span>{m.tuyo ? 'Te tocan los tamales. La olla se calienta con cada pelea que ganes.' : 'Le tocan los tamales para todos.'}</span></div></div>;
+    <div><b>{m.tuyo ? '¡Te salió el muñequito!' : `A ${m.de} le salió el muñequito`}</b><span>{m.tuyo ? 'Te tocan los tamales: hay una olla por piso. Con la corona, los guardias tiran más seguido.' : 'Le tocan los tamales para todos. Los guardias tiran más seguido.'}</span></div></div>;
 }
 
 /** Lo que tienes a la mano: qué es, qué hace, cuánto cuesta y con qué se toma. */

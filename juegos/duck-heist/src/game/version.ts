@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.0.2.16.0';
+export const GAME_VERSION = '0.0.2.17.0';
 export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
@@ -99,3 +99,7 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           o por el techo, con túneles, curvas y frenones, ocho guardias y cuatro jefes nuevos. Al final se toma la Masa Madre y se suelta el último
 //           vagón. Trae dos aspectos: el Maquinista y el Masa Madre. Al recargar quien abrió la sala, el menú ya no tapa la partida. El banco, el
 //           diario, Sin fin, sus códigos, los precios y los guardados quedan igual.
+// v0.0.2.17.0: la Rosca de Reyes, del 2 al 10 de enero, en PC y en celular, solo o con amigos. Ocho rebanadas escondidas en los muebles del banco y
+//           del tren; a quien le sale el muñequito trae corona de papel, un corazón más y pone los tamales: una olla por piso. Con la corona puesta
+//           los guardias tiran más seguido. En la guarida, una charola junta las rebanadas y con doce se gana el Pato rosca. Se quita sola al
+//           pasar la fecha. El diario, Sin fin, los códigos, los precios y los guardados quedan igual.

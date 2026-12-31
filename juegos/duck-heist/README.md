@@ -221,6 +221,33 @@ El segundo golpe del Atraco. Se escoge en el Plan, junto a las dificultades, y e
 
 Resultado de la v0.0.2.16.0, en PC y en celular: 543 comprobaciones del Atraco, la banda, Se busca y el tren en cada aparato, 632 del motor, 760 de los menús en cada tamaño de celular y 773 en cada uno de PC, sin fallas; 444 botones probados con ratón y teclado y 415 con dedos, y 231 comprobaciones entre amigos. Quien gana el banco la mitad de las veces gana el tren 49, 47, 53 y 49 de cada cien en PC (de Fácil a Loco por el pan) y 50, 53, 51 y 50 en celular. Entre dos, tres o cuatro solo se midieron los golpes por persona: 8.6, 8.7 y 7.6 por tramo. El banco y Sin fin se juegan igual que en la v0.0.2.15.0 cuadro por cuadro. El paisaje cuesta 0.35 ms por cuadro con el procesador cuatro veces más lento.
 
+## La Rosca de Reyes (`src/rosca/`)
+
+Del **2 al 10 de enero**, con la fecha del aparato, cada atraco del banco y del tren esconde ocho rebanadas en los muebles de las salas de pelea. Se quita sola: fuera de esos días no cambia ni un cuadro del juego. El atraco que empezó con rosca la conserva aunque se siga después del 10, y con amigos cuenta la fecha de quien abre la sala. El Diario y Sin fin no la traen.
+
+| Archivo | Qué hace |
+|---|---|
+| `fecha.ts` | Qué días hay rosca y cuántos quedan |
+| `rosca.ts` | Las reglas: dónde se esconde cada rebanada, el muñequito, la corona, la olla, los tres tamales y lo que viaja entre amigos |
+| `charola.ts`, `Charola.tsx` | La charola de la guarida: su cajón (`duckheist_rosca`), que sube a la cuenta con lo demás, y su botón |
+| `corona.ts` | La corona de papel y el muñequito. La pinta el pollito mismo, sobre las catorce ropas (`lugarCorona` en `src/game/kawaiiDuck.ts`) |
+| `pinta.ts`, `Piezas.tsx` | El dibujo: rebanadas, azúcar, olla, tamales, y lo mismo para los menús. No cambia nada de la partida |
+
+- **El sorteo tira su propio dado** con el código del atraco: el mismo código da las mismas salas, guardias y premios, haya rosca o no.
+- **Una rebanada da un corazón**, o diez migajas si estás completo. Con amigos es de quien la agarra primero.
+- **El muñequito** sale una vez por atraco, en una de las primeras cuatro. Quien lo trae lleva la corona, tiene un corazón más y pone los tamales.
+- **Hay una olla por piso o por tramo.** Hierve a la cuarta pelea ganada y cada quien escoge uno de tres tamales. Si no la abres, se va contigo y cuenta para el piso donde la abras. Abrirla sube la alerta media sirena (`tamales` en `MOTIVOS`).
+- **La corona se paga:** mientras alguien la trae, guardias y jefes esperan menos entre tiro y tiro (`TIRAN`), y con amigos la prefieren a ella (`MAS_CERCA` en `src/juntos/partida.ts`).
+- **La charola** guarda lo de todos tus atracos, ganados o perdidos. Con doce rebanadas da la ropa **Pato rosca**, que no se vende. La cuenta empieza de cero cada enero; la ropa se queda.
+- **Para otra temporada** basta con la fecha. Un aspecto con `temporada: true` en `src/game/data.ts` solo se ve en el Armario esos días, o si ya es tuyo.
+
+### Cómo se comprueba
+
+- Las partes `rosca` y `roscamil` de `/duck-heist?auditoria=1&atraco=1` (o `node tools/atraco_prueba.cjs revisa <dirección> <parte>`): las reglas, y mil bancos y mil trenes con sus ocho rebanadas al alcance.
+- `node tools/tren_prueba.cjs rosca <dirección> [corridas] [dificultades] [cel] [lugares]`: cuántas veces gana con rosca quien gana sin ella la mitad de las veces, a solas y entre dos, tres y cuatro. **La vara son cinco puntos.** Córrelo si cambias lo que da una rebanada, un tamal o la corona. Con 400 corridas hay unos dos puntos de ruido.
+- `node tools/juntos/prueba.cjs <situación>` con `rosca`, `roscaolla`, `roscaseva`, `roscatren` o `roscafin`: entre amigos, PC con celular.
+- Las demás revisiones tienen que pasar igual con el reloj del navegador puesto en enero.
+
 ## Jugar con amigos (`src/juntos/`)
 
 El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y PC con celular en la misma partida. Se entra por "Con amigos" en la guarida, por una invitación o por el enlace (`/duck-heist?juntos=CÓDIGO`, también en `/duck-heist-movil`). Sin `?juntos` el juego no carga nada de esta carpeta, y quien juega solo juega igual cuadro por cuadro. Quien abre la sala escoge qué juegan y la dificultad. El Desafío diario es solo para uno.

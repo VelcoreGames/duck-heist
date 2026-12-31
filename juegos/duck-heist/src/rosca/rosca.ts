@@ -26,14 +26,16 @@ export const HIERVE = 4, ALCANCE_OLLA = 36, ALCANCE_TAMAL = 24;
 export const SALEN = 40, FIESTA = 240, PAUSA = 60;
 /** Lo que pega de más quien se comió el rojo, hasta ganar su siguiente pelea. */
 export const PICA = 1.25;
+/** Con la corona puesta los guardias te buscan más: entre tiro y tiro esperan esto. Es lo que cobra la corona; se midió con `tools/tren_prueba.cjs rosca`. */
+export const TIRAN = .75;
 export const TAMALES = [{ nombre: 'Tamal verde', texto: 'Te devuelve un corazón.' }, { nombre: 'Tamal rojo', texto: 'Tus tiros pegan 25 % más en la próxima pelea.' }, { nombre: 'Tamal de dulce', texto: 'Un escudo que aguanta un golpe.' }];
 
 export interface Rosca {
   /** Rebanadas que han salido en este atraco, de ocho. */ van: number;
   /** A quién le salió el muñequito: su lugar en la sala, cero a solas. Nulo mientras no sale. */ corona: number | null;
   /** Con amigos, si se fue quien lo traía: dónde quedó tirado. */ suelto?: { x: number; y: number } | null;
-  /** Peleas ganadas desde la última olla, hasta cuatro. */ calor: number;
-  /** Ollas que ya se abrieron. */ ollas: number;
+  /** Peleas ganadas con la olla en la lumbre, hasta cuatro. */ calor: number;
+  /** Ollas que ya se abrieron. */ ollas: number; /** Piso o tramo donde se abrió la última: hay una por piso. */ hecha?: number;
   /** Cuadros que le quedan al anuncio de que salió el muñequito. */ fiesta?: number;
   /** En este atraco completaste la charola de la guarida. Es solo tuyo: no viaja con amigos. */ completa?: boolean; /** Se completó con la del muñequito: se dice cuando acabe su anuncio. */ espera?: boolean;
 }
@@ -123,8 +125,12 @@ const diceCompleta = (e: GameEngine) => { delete e.run.rosca!.espera; e.toast = 
 export function corona(e: GameEngine, m: ManosRosca, lugar: number, tuya: boolean) {
   const s = e.run.rosca!, p = e.player; s.corona = lugar; s.suelto = null; s.fiesta = FIESTA; e.toastTimer = 0; if (tuya) { p.corona = true; p.maxHp++; p.hp = p.maxHp; } m.suena('muneco');
 }
+/** Entre tiro y tiro, cuánto esperan los guardias de lo de siempre. */
+export const entreTiros = (e: GameEngine) => (e.run.rosca?.corona ?? null) === null ? 1 : TIRAN;
+/** En este piso ya se abrió una: la que sigue se pone a calentar en el otro. */
+export const yaHubo = (e: GameEngine) => e.run.rosca?.hecha === e.map.floorIndex;
 /** Se ganó una pelea: la olla se calienta y al rojo se le acaba lo picante. */
-export function ganaPelea(e: GameEngine) { const s = e.run.rosca; if (!s) return; e.player.picante = undefined; if (e.juntos?.espejo || s.corona === null || s.calor >= HIERVE) return; s.calor++; e.juntos?.rosca('calor'); }
+export function ganaPelea(e: GameEngine) { const s = e.run.rosca; if (!s) return; e.player.picante = undefined; if (e.juntos?.espejo || s.corona === null || s.calor >= HIERVE || yaHubo(e)) return; s.calor++; e.juntos?.rosca('calor'); }
 
 const PASA = new Set([RoomType.START, RoomType.COMBAT, RoomType.CHALLENGE, RoomType.MINIBOSS, RoomType.SUBBOSS]);
 /** La olla sale en salas limpias de paso: ni en las especiales, ni con el jefe, ni en la celda, ni escapando. */
@@ -155,7 +161,7 @@ export function poneOlla(e: GameEngine, c: RoomContent, m: ManosRosca, l: Olla) 
 const soloEsta = (e: GameEngine, c: RoomContent) => { for (const q of e.contents.values()) if (q !== c && q.olla && q.olla.abre === undefined) delete q.olla; };
 /** `sube`: abrirla hace ruido una sola vez, aunque la vean varios. */
 export function abreOlla(e: GameEngine, c: RoomContent, m: ManosRosca, sube: boolean) {
-  const s = e.run.rosca!, o = c.olla; if (!o || o.abre !== undefined) return; o.abre = 0; s.calor = 0; s.ollas++; m.suena('abre'); m.chispas(o.x, o.y - 18, '#fff7ea', 16); if (sube) subeAlerta(e, 'tamales');
+  const s = e.run.rosca!, o = c.olla; if (!o || o.abre !== undefined) return; o.abre = 0; s.calor = 0; s.ollas++; s.hecha = e.map.floorIndex; m.suena('abre'); m.chispas(o.x, o.y - 18, '#fff7ea', 16); if (sube) subeAlerta(e, 'tamales');
 }
 /** El tamal que tienes a la mano, o -1. */
 export function cercaTamal(e: GameEngine, o: Olla): number {
@@ -173,14 +179,14 @@ function comeTamal(e: GameEngine, o: Olla, k: number, m: ManosRosca) {
 export const fuerzaTuya = (p: GameEngine['player']) => p.damageMultiplier * (p.picante ? PICA : 1);
 
 // ---- con amigos: lo que viaja
-/** Rebanadas, quién trae la corona (-1, nadie), lo caliente de la olla, cuántas se han abierto y dónde está tirado el muñequito. */
-export type FotoRosca = [number, number, number, number, ([number, number] | 0)?];
+/** Rebanadas, quién trae la corona (-1, nadie), lo caliente de la olla, cuántas se han abierto, dónde está tirado el muñequito y en qué piso se abrió la última. */
+export type FotoRosca = [number, number, number, number, ([number, number] | 0)?, number?];
 /** Lo de la rosca en una sala, para quien va entrando. */
 export interface RoscaDeSala { s: FotoRosca; q?: Rebanada; o?: Olla }
-export const deRosca = (s: Rosca): FotoRosca => [s.van, s.corona ?? -1, s.calor, s.ollas, s.suelto ? [s.suelto.x, s.suelto.y] : 0];
+export const deRosca = (s: Rosca): FotoRosca => [s.van, s.corona ?? -1, s.calor, s.ollas, s.suelto ? [s.suelto.x, s.suelto.y] : 0, s.hecha ?? -1];
 /** Queda como lo cuenta quien abrió. Si la corona ya no es tuya, o ya lo es, tu pollito se entera. */
 export function ponRosca(e: GameEngine, f: FotoRosca, lugar: number) {
-  const s = e.run.rosca, p = e.player; if (!s) return; [s.van, , s.calor, s.ollas] = f; s.corona = f[1] < 0 ? null : f[1]; s.suelto = f[4] ? { x: f[4][0], y: f[4][1] } : null;
+  const s = e.run.rosca, p = e.player; if (!s) return; [s.van, , s.calor, s.ollas] = f; s.corona = f[1] < 0 ? null : f[1]; s.suelto = f[4] ? { x: f[4][0], y: f[4][1] } : null; s.hecha = (f[5] ?? -1) < 0 ? undefined : f[5];
   const mia = s.corona === lugar; if (mia === !!p.corona) return; p.corona = mia || undefined; p.maxHp += mia ? 1 : -1; p.hp = Math.min(p.hp, p.maxHp);
 }
 export const deRoscaSala = (e: GameEngine, c: RoomContent): RoscaDeSala | undefined => e.run.rosca && { s: deRosca(e.run.rosca), q: c.rebanada, o: c.olla && { x: c.olla.x, y: c.olla.y, tres: c.olla.tres, abre: c.olla.abre === undefined ? undefined : 1 } };

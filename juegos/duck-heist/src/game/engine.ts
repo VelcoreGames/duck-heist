@@ -53,7 +53,7 @@ import { apuntaSalida, apuntaTecho, apuntaTramo } from '../tren/marcas';
 import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida';
 import { conSuRopa } from '../rosca/charola';
 import { hayRosca } from '../rosca/fecha';
-import { escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA, type ManosRosca } from '../rosca/rosca';
+import { entreTiros, escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA, type ManosRosca } from '../rosca/rosca';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { bankKeyDropChance, bankKeyPityAfterAttempt, specialRoomKeyCost, specialRoomLocked, tryUnlockSpecialRoom } from './keyAccess';
@@ -164,7 +164,9 @@ export const ponEquipo=(n:number)=>{equipo=Math.max(1,n);};
 export const POR_JUGADOR={guardias:1,vida:.4,jefe:1.1,/** Los del tren persiguen a uno a la vez: entre varios les toca menos a cada quien. */jefeTren:1.35};
 
 /** Qué tan seguido ataca la gente del tren, que lleva su propio reloj: lo mismo que la dificultad y Se busca les hacen a los demás. */
-const seguido=()=>1/(DIFFICULTIES[activeDifficulty].fire*(activeNivel>=REGLA.disparo?AJUSTE.disparo:1));
+const seguido=()=>1/(DIFFICULTIES[activeDifficulty].fire*(activeNivel>=REGLA.disparo?AJUSTE.disparo:1)*corona);
+/** Con la corona de la rosca puesta tiran más seguido (src/rosca). Uno es lo de siempre. */
+let corona=1;
 
 export function getDifficulty(engine:GameEngine) { return DIFFICULTIES[engine.difficulty]; }
 export function difficultyLabel(engine:GameEngine) { return getDifficulty(engine).label; }
@@ -200,7 +202,7 @@ export function floorScale(floorIndex: number, roomDistance = 0): DiffScale {
   const eliteAudit=activeDailyModifiers.includes('ELITE_AUDIT');
   return {
     hp:hp*mode.hp*(security?1.18:1),dmg:dmg*mode.dmg*(security?1.12:1),speed:speed*mode.speed*(speedCheck?1.06:1),
-    fire:Math.max(.42,Math.min(1.28,fire*mode.fire*(speedCheck?.86:1)*(activeNivel>=REGLA.disparo?AJUSTE.disparo:1))),count:count*mode.count,
+    fire:Math.max(.42,Math.min(1.28,fire*mode.fire*(speedCheck?.86:1)*(activeNivel>=REGLA.disparo?AJUSTE.disparo:1)))*corona,count:count*mode.count,
     eliteChance:elite===0?(eliteAudit?.16:0):Math.min(.78,elite*mode.elite*(activeNivel>=REGLA.elite?AJUSTE.elite:1)+(eliteAudit?.16:0)),pattern:f,
   };
 }
@@ -2239,7 +2241,7 @@ export function manosRosca(engine:GameEngine):ManosRosca {
 export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {
   const room = engine.map.rooms.get(k);
   if (!room) return;
-  engine.currentKey = k;
+  engine.currentKey = k;corona=entreTiros(engine);
   if(room.piso!==undefined)engine.map.floorIndex=room.piso;
   const firstVisit=!room.visited;
   if(firstVisit) {
@@ -2456,6 +2458,7 @@ function updateDangerEvent(engine:GameEngine) {
 // BUCLE DE ACTUALIZACIÓN
 // ---------------------------------------------------------------------------
 export function updateEngine(engine: GameEngine) {
+  corona=entreTiros(engine);
   updateDangerEvent(engine);
   if(engine.state===GameState.MAP) return;
   engine.frame++;

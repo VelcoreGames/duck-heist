@@ -2,7 +2,7 @@
 // Solo la usa la revisión (?auditoria=1&atraco=1&parte=rosca y &parte=roscamil).
 import { conGuardado, corre, guardia, type Prueba } from '../atraco/pruebas';
 import { GameState, OBSTACLE_BASE as BASE, ROOM_HEIGHT as H, ROOM_WIDTH as W, RoomType, TILE_SIZE as T } from '../game/constants';
-import { createEngine, damageObstacleTile, descendStairs, enterRoom, getContentOf, resumeHeistGame, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
+import { createEngine, damageObstacleTile, descendStairs, enterRoom, floorScale, getContentOf, resumeHeistGame, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
 import { generateMap, type GameMap } from '../game/mapgen';
 import { obstacleMaxHp, rectsOverlap, specialSolidRects } from '../game/worldProps';
 import { leer } from '../partida/lectura';
@@ -11,7 +11,7 @@ import { hasMeaningfulLocalProgress } from '../cloud/cloudClient';
 import { SKINS } from '../game/data';
 import { CAJON_ROSCA, COMPLETA, leeCharola, sanaCharola } from './charola';
 import { hayRosca, quedanDias } from './fecha';
-import { cercaTamal, cualTrae, FIESTA, fuerzaTuya, HIERVE, lugarOlla, PAUSA, quedaRebanada, REBANADAS, SALEN, salasConRosca, seLlega } from './rosca';
+import { cercaTamal, cualTrae, FIESTA, fuerzaTuya, HIERVE, lugarOlla, PAUSA, quedaRebanada, REBANADAS, SALEN, salasConRosca, seLlega, TIRAN } from './rosca';
 
 export type Lugar = 'banco' | 'tren';
 const PISOS = { banco: [0, 1, 2, 3, 4, 5], tren: [0, 1, 2, 3].map(t => TREN + t) };
@@ -105,6 +105,8 @@ export async function revisaRosca(prueba: Prueba) {
   // ---- el muñequito
   /** Come rebanadas hasta que salga el muñequito y deja pasar el anuncio. */
   const conCorona = (e: GameEngine) => { const s = e.run.rosca!; for (let i = 0; i < 9 && s.corona === null; i++) come(e); if (s.corona === null) throw new Error('no salió el muñequito'); corre(e, FIESTA + 5); return e; };
+  /** Baja de verdad: por una escalera abierta y con todo lo que tarda. */
+  const baja = (e: GameEngine) => { const n = e.map.floorIndex + 1; getContentOf(e).stairs = { x: 300, y: 100, unlocked: true, glow: 1 }; descendStairs(e); corre(e, 400, () => e.map.floorIndex === n); if (e.map.floorIndex !== n) throw new Error('no bajó'); juega(e); };
   /** Se come una más, puesta en el piso de la sala donde está. */
   const come = (e: GameEngine) => { const c = getContentOf(e); c.rebanada = { x: e.player.x + 7, y: e.player.y + 8, en: 'piso', cae: 99 }; updateEngine(e); };
   /** La sala donde está, como recién ganada. */
@@ -118,7 +120,7 @@ export async function revisaRosca(prueba: Prueba) {
     const e = conRosca('PAUSA'), { c } = aLaRosca(e), p = e.player; delete c.rebanada; p.hp = 1; while (e.run.rosca!.corona === null) { p.hp = 1; come(e); } if (!p.corona || p.maxHp !== 6 || p.hp !== 6) return `corona ${p.corona}, ${p.hp} de ${p.maxHp}`;
     const f = leer(e); if (!f.muneco?.tuyo) return 'no se anuncia'; guardia(e, 300, 150); const t = e.run.time, n = corre(e, 400, () => e.run.time > t); if (Math.abs(n - PAUSA) > 2) return `esperó ${n} cuadros`; corre(e, FIESTA); return leer(e).muneco ? 'el anuncio se queda' : null;
   });
-  prueba('muñequito, la corona sigue al bajar de piso y al guardar', () => conGuardado(() => { const e = conCorona((() => { const m = conRosca('BAJA', 'banco', 0, { testing: false }); aLaRosca(m); delete getContentOf(m).rebanada; return m; })()); descendStairs(e); corre(e, 400, () => e.map.floorIndex === 1); juega(e); saveHeistCheckpoint(e, false); const o = motor('', 'banco', { testing: false }); if (!resumeHeistGame(o)) return 'no se reanuda'; return !o.player.corona || o.run.rosca?.corona !== 0 || o.player.maxHp !== 6 ? 'la perdió' : null; }));
+  prueba('muñequito, la corona sigue al bajar de piso y al guardar', () => conGuardado(() => { const e = conCorona((() => { const m = conRosca('BAJA', 'banco', 0, { testing: false }); aLaRosca(m); delete getContentOf(m).rebanada; return m; })()); baja(e); saveHeistCheckpoint(e, false); const o = motor('', 'banco', { testing: false }); if (!resumeHeistGame(o)) return 'no se reanuda'; return !o.player.corona || o.run.rosca?.corona !== 0 || o.player.maxHp !== 6 ? 'la perdió' : null; }));
   // ---- la olla
   prueba('olla, hierve a la cuarta pelea ganada con la corona puesta, ni antes ni sin ella', () => {
     const s = conRosca('SINCORONA'); aLaRosca(s); delete getContentOf(s).rebanada; for (let i = 0; i < 6; i++) gana(s); corre(s, 60); if (s.run.rosca!.calor || getContentOf(s).olla) return 'se calienta sin muñequito';
@@ -146,6 +148,18 @@ export async function revisaRosca(prueba: Prueba) {
   for (const [lugar, n] of CADA) prueba(`olla, en ${n} siempre cabe sin tapar puertas, cofres ni escaleras`, () => {
     const mal: string[] = []; let hay = 0; for (let i = 0; i < 10; i++) for (const p of PISOS[lugar]) { const e = conRosca('CABE' + i, lugar, p); for (const [k, r] of e.map.rooms) { if (![RoomType.START, RoomType.COMBAT, RoomType.CHALLENGE, RoomType.MINIBOSS, RoomType.SUBBOSS].includes(r.type) || r.preso) continue; enterRoom(e, k, null); const c = getContentOf(e), o = lugarOlla(r, c), va = seLlega(r), d = `CABE${i} piso ${p} ${r.type} ${k}`; hay++;
       for (const [x, y] of [[0, 0], ...o.tres].map(([a, b]) => [o.x + a, o.y + b])) if (!va.has(Math.floor(y / T) * W + Math.floor(x / T))) mal.push(`${d}: no se llega`); const caja = { x: o.x - 16, y: o.y - 14, w: 32, h: 28 }; if (specialSolidRects(r.type, c).some(q => rectsOverlap(caja.x, caja.y, caja.w, caja.h, q))) mal.push(`${d}: encima de algo`); } } return mal.length ? mal : hay < 40 ? `solo ${hay} salas` : null;
+  });
+  prueba('olla, una por piso: la que sigue se calienta al bajar, y la que no abriste cuenta para donde la abras', () => {
+    const e = conOlla('UNAPORPISO'), abre = () => { const c = getContentOf(e); if (!c.olla) return false; pon(e, c.olla.x, c.olla.y + 10); usa(e); return c.olla.abre !== undefined; }, sigue = () => { baja(e); aLaRosca(e); delete getContentOf(e).rebanada; };
+    if (!abre()) return 'no se abrió la primera'; for (let i = 0; i < HIERVE + 2; i++) gana(e); corre(e, 60); if (e.run.rosca!.calor || leer(e).rosca?.olla !== -1) return `en el mismo piso se vuelve a calentar: ${e.run.rosca!.calor}`;
+    sigue(); if (leer(e).rosca?.olla !== 0) return `al bajar dice ${leer(e).rosca?.olla}`; for (let i = 0; i < HIERVE; i++) gana(e); corre(e, 60); if (!getContentOf(e).olla) return 'en el segundo piso no hierve';
+    sigue(); corre(e, 60); gana(e); corre(e, 60); if (!abre()) return 'la que no abriste no bajó contigo'; for (let i = 0; i < HIERVE; i++) gana(e); return e.run.rosca!.calor || e.run.rosca!.ollas !== 2 ? 'dos en el mismo piso' : null;
+  });
+  prueba('corona, los guardias y los jefes tiran más seguido mientras alguien la trae', () => {
+    const mal: string[] = []; for (const [lugar, p] of [['banco', 0], ['banco', 4], ['tren', PISOS.tren[1]]] as [Lugar, number][]) {
+      const e = conRosca('SEGUIDO', lugar, p), s = e.run.rosca!, mide = (con: boolean) => { s.corona = con ? 0 : null; updateEngine(e); return [floorScale(p, 2).fire, floorScale(p, 2).hp]; }, [a, vida] = mide(false), [b, vida2] = mide(true);
+      if (Math.abs(b / a - TIRAN) > .001) mal.push(`${lugar} ${p}: ${(b / a).toFixed(3)}`); if (vida !== vida2) mal.push('aguantan distinto'); s.corona = 0; const k = [...e.map.rooms].filter(([k, r]) => r.type === RoomType.COMBAT && k !== e.currentKey)[1][0]; enterRoom(e, k, null); mide(false); if (floorScale(p, 2).fire !== a) mal.push('se queda sin corona');
+    } const l = conRosca('LIBRE'); l.run.rosca = undefined; updateEngine(l); return floorScale(0, 2).fire !== (() => { const e = conRosca('LIBRE'); updateEngine(e); return floorScale(0, 2).fire; })() ? 'cambia sin corona' : mal;
   });
   prueba('olla, ni con el jefe ni en la fuga', () => { const e = conRosca('JEFE'); aLaRosca(e); delete getContentOf(e).rebanada; conCorona(e); e.run.rosca!.calor = HIERVE; const k = e.map.bossKey, r = e.map.rooms.get(k)!; enterRoom(e, k, null); juega(e); getContentOf(e).enemies.length = 0; r.cleared = true; getContentOf(e).clearAge = 99; corre(e, 60); return getContentOf(e).olla ? 'salió con el jefe' : null; });
   // ---- lo que se ve

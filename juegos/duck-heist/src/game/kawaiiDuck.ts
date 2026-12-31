@@ -49,7 +49,7 @@ export function cuadroPato(aspecto:string,pose:KawaiiDuckPose,paso:number):Cuadr
 }
 
 /** Cuánto se encaja la corona en cada cabeza, en renglones. Lo que no está aquí, cinco. */
-const ENCAJA:Record<string,number>={robber:8,radio:10,tupper:6};
+const ENCAJA:Record<string,number>={robber:8,radio:10,tupper:6,rosca:11};
 const coronas=new Map<string,readonly [number,number]>();
 /** Dónde va la corona en la caja de 30×30: sobre lo más alto de ese cuadro, centrada en la cabeza, así que sube y baja con el paso. */
 export function lugarCorona(aspecto:string,pose:KawaiiDuckPose,paso:number):readonly [number,number] {

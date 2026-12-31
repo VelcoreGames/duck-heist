@@ -113,7 +113,7 @@ button.pt-mapa{display:grid;place-items:start end;min-width:var(--dedo);min-heig
 .pt-mini s{position:absolute;background:#9db9ea}
 .pt-cuentas{display:flex;gap:8px}
 .pt-cuentas span{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 12px 1px 8px;background:var(--tinta);color:var(--crema);font:400 27px/1 var(--letra)}
-.pt-calor{display:flex;gap:4px}.pt-calor u{width:10px;height:14px;background:#6b4a48}.pt-calor u[data-llena]{background:#ff8a3c;box-shadow:inset 0 4px 0 #ffd23f}
+.pt-olla[data-ya]>:first-child{opacity:.45}.pt-calor{display:flex;gap:4px}.pt-calor u{width:10px;height:14px;background:#6b4a48}.pt-calor u[data-llena]{background:#ff8a3c;box-shadow:inset 0 4px 0 #ffd23f}
 .pt-pausa{display:flex;align-items:center;justify-content:center;gap:6px;width:max(48px,var(--dedo));height:var(--dedo);background:var(--crema)!important;box-shadow:inset 0 -4px 0 var(--crema-sombra),var(--orilla)}
 .pt-pausa i{width:7px;height:20px;background:var(--tinta)}
 .pt-pausa:active{transform:translateY(2px)}

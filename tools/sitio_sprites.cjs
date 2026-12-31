@@ -15,7 +15,7 @@ const DIBUJA = async v => {
   // ---- El atlas: celdas de 40 con los pies en el renglón 36.
   const CELDA = 40, COLS = 16, celdas = [], add = d => celdas.push(d) - 1, paso = s => s ? (s - .5) * (Math.PI / 2) / .38 : 0;
   for (const pose of ['right', 'down', 'up', 'down-right', 'up-right']) { const pinta = (f, o) => add(x => duck.drawKawaiiDuck(x, 5, 7, f, pose, o)); a.duck[pose] = { walk: [0, 1, 2, 3, 4].map(s => pinta(paso(s), { moving: s > 0 })), blink: pinta(0, { face: 'blink' }), dizzy: pinta(0, { face: 'dizzy' }), hurt: pinta(0, { face: 'hurt' }) }; }
-  for (const s of data.SKINS) a.looks.push({ nombre: texto.nombre(s.name), cell: add(x => duck.drawKawaiiDuck(x, 5, 9, 0, 'down', { aspecto: s.id })) });
+  for (const s of data.SKINS.filter(q => !q.temporada)) a.looks.push({ nombre: texto.nombre(s.name), cell: add(x => duck.drawKawaiiDuck(x, 5, 9, 0, 'down', { aspecto: s.id })) });
   for (const id of new Set(guard.DE_PISO.flat())) a.enemies[id] = [0, 1, 2, 3].map(s => add(x => en.drawKawaiiEnemy(x, id, 4, 4, 32, (s + .5) / .2 + 20, false, 1, { moving: true })));
   for (const [id, w] of Object.entries(wpd.HELD_WEAPONS)) a.weapons[id] = { cell: add(x => { x.translate(8, 20); wp.drawHeldWeapon(x, id); }), muzzle: [w.muzzle[0] - w.grip[0], w.muzzle[1] - w.grip[1]] };
   for (const w of Object.values(data.WEAPONS)) a.balas[w.projectileType] = add(x => { x.translate(20, 20); balas.pintaBala(x, w.projectileType, 0); });

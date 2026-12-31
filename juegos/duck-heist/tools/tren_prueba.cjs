@@ -5,25 +5,29 @@
 // corazón en el orden en que pasaron. Con esa lista se calcula cuántas veces habría ganado alguien que se quita una parte de los golpes.
 // Para cada dificultad se busca al jugador que gana el banco la mitad de las veces, que es donde más se nota una diferencia, y se ve cuántas
 // veces gana el tren. La vara son cinco puntos. También salen los golpes, los corazones y el tiempo de cada tramo contra su piso.
+//   node tools/tren_prueba.cjs rosca <dirección> [corridas] [dificultades] [cel] [lugares]
+// La vara de la Rosca de Reyes: que ganar con ella y sin ella cueste lo mismo. Con rosca, el piloto encuentra las ocho rebanadas, se pone la
+// corona, abre cada olla en cuanto sale y se come el verde si le falta vida o el de dulce si no. Con amigos, cada rebanada y la corona le tocan
+// a uno solo, y los tamales y la alerta que suben, a todos. TIRAN=.7 prueba otra prisa de los guardias con la corona puesta. SIN=archivo usa los atracos sin rosca ya medidos (los guarda GUARDA).
 //   BANCO=archivo usa el banco ya medido (se guarda con GUARDA=archivo); QUIEN=1 dice qué le pegó en cada tramo; DESDE=n empieza en esa corrida.
 const { chromium } = require('playwright');
 const [, , QUE = 'dureza', U = 'http://127.0.0.1:5199', N = '16', DIFS = 'easy,normal,hard,mad', DONDE = 'pc', LUGARES = 'banco,tren'] = process.argv;
 const CEL = DONDE === 'cel', PC = { viewport: { width: 1280, height: 720 } }, CELULAR = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 
-const JUEGA = async ({ lugar, n, dif }) => {
-  const G = await import('/src/game/engine.ts'), D = await import('/src/game/data.ts'), C = await import('/src/game/constants.ts'), K = await import('/src/game/keyAccess.ts'), W = await import('/src/game/worldProps.ts'), T = await import('/src/tren/techo.ts'), J = await import('/src/tren/jefes.ts'), E = await import('/src/tren/salida.ts'), R = await import('/src/tren/tren.ts'), S = C.GameState, L = C.TILE_SIZE, AN = C.CANVAS_WIDTH, AL = C.CANVAS_HEIGHT;
+const JUEGA = async ({ lugar, n, dif, rosca }) => {
+  const G = await import('/src/game/engine.ts'), D = await import('/src/game/data.ts'), C = await import('/src/game/constants.ts'), K = await import('/src/game/keyAccess.ts'), W = await import('/src/game/worldProps.ts'), T = await import('/src/tren/techo.ts'), J = await import('/src/tren/jefes.ts'), E = await import('/src/tren/salida.ts'), R = await import('/src/tren/tren.ts'), Q = await import('/src/rosca/rosca.ts'), S = C.GameState, L = C.TILE_SIZE, AN = C.CANVAS_WIDTH, AL = C.CANVAS_HEIGHT;
   // La suerte sale del número de corrida: la misma versión da siempre la misma medida.
   let r0 = n * 7919 + 13; Math.random = () => { r0 = (r0 + 0x6d2b79f5) | 0; let t = Math.imul(r0 ^ (r0 >>> 15), 1 | r0); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   let q0 = n * 104729 + 7; const suerte = () => { q0 = (q0 + 0x6d2b79f5) | 0; let t = Math.imul(q0 ^ (q0 >>> 15), 1 | q0); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   // Lo que baja cada arma por segundo (tools/atraco_prueba.cjs armas) y a qué distancia se pelea con ella.
   const FUERZA = { quack_blaster: 34, breadcrumb_shotgun: 30, feather_gun: 31, bread_boomerang: 50, rubber_duck_cannon: 51, baguette_launcher: 30, quack_laser: 52, golden_egg_revolver: 48, tactical_toaster: 42, egg_cannon: 51, baguette_sniper: 53, plasma_baker: 55, homing_crumbs: 38 }, GUSTO = { breadcrumb_shotgun: 90, bread_boomerang: 120 };
-  const l = document.createElement('canvas'), e = G.createEngine(l, l.getContext('2d')); e.testing = true; e.metaLevels = {}; e.seedInput = 'TREN' + n; e.difficulty = dif; e.lugar = lugar; e.banda = { liberados: ['radio', 'bolillo', 'tupper', 'ganzua'], escogido: 'pollito', marcas: [] }; G.startGame(e, 'pollito', 0); e.lastInput = 'keyboard';
-  const p = e.player, lista = [], tramos = [], B = e.bindings, vida0 = p.maxHp; let max = p.maxHp, fila = null; const atoradas = [];
+  const l = document.createElement('canvas'), e = G.createEngine(l, l.getContext('2d')); e.testing = true; e.metaLevels = {}; e.seedInput = 'TREN' + n; e.difficulty = dif; e.lugar = lugar; e.banda = { liberados: ['radio', 'bolillo', 'tupper', 'ganzua'], escogido: 'pollito', marcas: [] }; G.startGame(e, 'pollito', 0); e.run.rosca = rosca ? Q.nuevaRosca() : undefined; e.lastInput = 'keyboard';
+  const p = e.player, lista = [], tramos = [], B = e.bindings, vida0 = p.maxHp; let max = p.maxHp, fila = null; const atoradas = [], ollas = [];
   const jugando = () => { e.state = S.PLAYING; e.floorIntroTimer = 0; e.transition.active = false; e.swap = e.activeSwap = null; };
   /** Un cuadro del juego con la vida siempre a medias, para ver lo que quita y lo que da. */
   const cuadro = (hp = Math.max(3, p.maxHp - 1.5)) => {
-    p.hp = Math.min(hp, p.maxHp); const h = p.hp, g = e.run.dmgTaken; balas0 = e.projectiles.filter(b => !b.friendly).map(b => ({ x: b.x + b.vx, y: b.y + b.vy, type: b.type })); G.updateEngine(e); const quita = e.run.dmgTaken - g, da = p.hp - h + quita;
-    if (p.maxHp !== max) { lista.push({ max: p.maxHp }); max = p.maxHp; } else if (da > .01) { lista.push(da); fila.cura += da; } if (quita > 0) { lista.push(-quita); fila.golpes += quita; const de = fila.de; de[fila.donde] = (de[fila.donde] ?? 0) + quita; const q = quien(); fila.quien[q] = (fila.quien[q] ?? 0) + quita; }
+    const van = e.run.rosca?.van, rey = p.corona; p.hp = Math.min(hp, p.maxHp); const h = p.hp, g = e.run.dmgTaken; balas0 = e.projectiles.filter(b => !b.friendly).map(b => ({ x: b.x + b.vx, y: b.y + b.vy, type: b.type })); G.updateEngine(e); const quita = e.run.dmgTaken - g, da = p.hp - h + quita;
+    if (p.corona && !rey) { lista.push({ corona: 1 }); max = p.maxHp; } else if (p.maxHp !== max) { lista.push({ max: p.maxHp - (p.corona ? 1 : 0) }); max = p.maxHp; } else if (da > .01) { lista.push(e.run.rosca?.van !== van ? { rebanada: Math.min(1, da) } : da); fila.cura += da; } if (quita > 0) { lista.push(-quita); fila.golpes += quita; const de = fila.de; de[fila.donde] = (de[fila.donde] ?? 0) + quita; const q = quien(); fila.quien[q] = (fila.quien[q] ?? 0) + quita; }
     if (e.state === S.GAME_OVER) { e.state = S.PLAYING; p.hp = p.maxHp; } if (!e.fuga) e.transition.active = false;
   };
   /** Qué le pegó: lo que arde, la bala que ya no está, o el que tiene encima. */
@@ -47,7 +51,10 @@ const JUEGA = async ({ lugar, n, dif }) => {
     if (c.pedestal && !c.pedestal.taken) { const u = W.pedestalInteractPoint(c.pedestal); for (let k = 0; k < 30; k++) cuadro(1); usa(u.x, u.y + 14); c.pedestal.taken = true; }
     for (let i = 0; i < 8 && c.items.length; i++) { const q = c.items[0], n = c.items.length; if (q.isWeapon) { armaNueva(q.itemId); c.items.shift(); continue; } usa(q.x + 8, q.y + 8); if (c.items.length === n) c.items.shift(); }
     if (c.shopItems) for (const comida of [false, true]) for (const q of [...c.shopItems].sort((a, b) => a.cost - b.cost)) { if (q.sold || !!q.isFood !== comida || p.crumbs < G.shopPrice(e, q) || q.isWeapon && FUERZA[q.itemId] <= Math.max(...p.weapons.map(w => w ? FUERZA[w.id] : 0))) continue; usa(q.x, q.y); }
-    junta(); mejorArma();
+    junta(); mejorArma(); const s = e.run.rosca, r = e.map.rooms.get(e.currentKey); if (!s) return;
+    if (c.rebanada) { Object.assign(c.rebanada, Q.libreCerca(r, c.rebanada.x, c.rebanada.y), { en: 'piso', cae: 99 }); pon(c.rebanada.x, c.rebanada.y); for (let i = 0; i < 90 && (c.rebanada || (s.fiesta ?? 0) > 170); i++) cuadro(1); if (c.rebanada) atoradas.push(`${n}: no alcanza la rebanada`); }
+    for (let i = 0; i < 70 && s.calor >= Q.HIERVE && !c.olla; i++) cuadro(1);
+    if (c.olla && c.olla.abre === undefined) { const a0 = e.alert; usa(c.olla.x, c.olla.y); if (c.olla.abre === undefined) atoradas.push(`${n}: no abre la olla`); else { c.olla.tomado = 0; lista.push({ tamal: 1 }); ollas.push(e.alert - a0); } }
   };
   /** Pelea hasta que `listo` diga. Con `hacia`, camina para allá mientras dispara. */
   const pelea = (s, k, tope, listo, hacia) => {
@@ -112,24 +119,37 @@ const JUEGA = async ({ lugar, n, dif }) => {
       fila.cuadros += pelea(r, k, 60 * 60, () => e.fuga.fuera || e.currentKey !== k, furgon ? [E.ENGANCHE.x - 22, E.ENGANCHE.y, true] : [t.x * L + 16 + DV[d].x * 14, t.y * L + 16 + DV[d].y * 14]); if (e.currentKey === k && !e.fuga.fuera) { atoradas.push(`${n} salida ${k}`); break; }
     }
   }
-  return { n, lista, tramos, atoradas, vida: vida0, objetos: p.items.length, armas: p.weapons.map(w => w?.id), reloj: e.fuga ? Math.round(e.fuga.tiempo / 60) : null, trozos: e.fuga?.trozos ?? null, fuera: !!e.fuga?.fuera, migajas: e.stats.breadStolen };
+  return { n, lista, tramos, atoradas, ollas: ollas.length, rebanadas: e.run.rosca?.van ?? 0, vida: vida0, objetos: p.items.length, armas: p.weapons.map(w => w?.id), reloj: e.fuga ? Math.round(e.fuga.tiempo / 60) : null, trozos: e.fuga?.trozos ?? null, fuera: !!e.fuga?.fuera, migajas: e.stats.breadStolen };
 };
 
 /** De cada cien veces, cuántas gana quien recibe solo esa parte de los golpes. Los corazones de más se pierden, como en el juego. */
-function gana(corridas, parte, veces = 300) {
+function gana(corridas, parte, veces = 300, gente = 1) {
   corridas = corridas.filter(c => c.fuera);
   let si = 0, r = 99; const azar = () => { r = (r + 0x6d2b79f5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  for (const c of corridas) for (let i = 0; i < veces; i++) { let max = c.vida, hp = max, vivo = true; for (const x of c.lista) { if (typeof x === 'object') { hp += Math.max(0, x.max - max); max = x.max; hp = Math.min(hp, max); } else if (x > 0) hp = Math.min(max, hp + x); else if ((hp += x * (Math.floor(parte) + (azar() < parte % 1 ? 1 : 0))) <= 0) { vivo = false; break; } } if (vivo) si++; }
+  for (const c of corridas) for (let i = 0; i < veces; i++) { let max = c.vida, hp = max, vivo = true, rey = 0, escudos = 0; for (const x of c.lista) {
+    if (typeof x !== 'object') { if (x > 0) hp = Math.min(max, hp + x); else { const da = Math.floor(parte) + (azar() < parte % 1 ? 1 : 0); if (da && escudos) escudos--; else if ((hp += x * da) <= 0) { vivo = false; break; } } }
+    else if (x.max) { const m = x.max + rey; hp = Math.min(hp + Math.max(0, m - max), m); max = m; }
+    else if (x.rebanada) { if (gente === 1 || azar() < 1 / gente) hp = Math.min(max, hp + x.rebanada); }
+    else if (x.corona) { if (gente === 1 || azar() < 1 / gente) { rey = 1; hp = ++max; } }
+    else if (hp <= max - 1) hp++; else escudos++; } if (vivo) si++; }
   return si / corridas.length / veces;
 }
 const busca = (corridas, meta) => { let a = 0, b = 4; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (gana(corridas, m, 120) > meta) a = m; else b = m; } return (a + b) / 2; };
 
 (async () => {
-  const nav = await chromium.launch(); let mal = 0; const BANCO = process.env.BANCO && JSON.parse(require('fs').readFileSync(process.env.BANCO)), t0 = Date.now(), pide = [], da = {};
-  for (let n = +(process.env.DESDE ?? 0); n < +(process.env.DESDE ?? 0) + +N; n++) for (const dif of DIFS.split(',')) for (const lugar of LUGARES.split(',')) pide.push({ lugar, n, dif });
-  await Promise.all([0, 1, 2, 3].map(async () => { const c = await nav.newContext(CEL ? CELULAR : PC), p = await c.newPage(); p.on('pageerror', x => { mal++; console.log('error:', x.message.slice(0, 200)); }); await p.addInitScript(() => { window.AudioContext = window.webkitAudioContext = undefined; }); await p.goto(U + '/src/game/constants.ts'); for (let x; (x = pide.shift());) (da[x.dif + x.lugar] ??= []).push(await p.evaluate(JUEGA, x)); }));
+  const nav = await chromium.launch(), ROSCA = QUE === 'rosca', SIN = process.env.SIN && JSON.parse(require('fs').readFileSync(process.env.SIN)); let mal = 0; const BANCO = process.env.BANCO && JSON.parse(require('fs').readFileSync(process.env.BANCO)), t0 = Date.now(), pide = [], da = {};
+  for (let n = +(process.env.DESDE ?? 0); n < +(process.env.DESDE ?? 0) + +N; n++) for (const dif of DIFS.split(',')) for (const lugar of LUGARES.split(',')) for (const rosca of ROSCA ? SIN ? [true] : [false, true] : [false]) pide.push({ lugar, n, dif, rosca });
+  await Promise.all([0, 1, 2, 3].map(async () => { const c = await nav.newContext(CEL ? CELULAR : PC), p = await c.newPage(); p.on('pageerror', x => { mal++; console.log('error:', x.message.slice(0, 200)); }); await p.addInitScript(() => { window.AudioContext = window.webkitAudioContext = undefined; }); if (process.env.TIRAN) await p.route('**/src/rosca/rosca.ts*', async r => { const a = await r.fetch(), t = await a.text(), b = t.replace(/TIRAN = [\d.]+/, 'TIRAN = ' + process.env.TIRAN); if (b === t && !t.includes('TIRAN = ' + process.env.TIRAN)) throw new Error('no está TIRAN'); await r.fulfill({ response: a, body: b }); }); await p.goto(U + '/src/game/constants.ts'); for (let x; (x = pide.shift());) (da[x.dif + x.lugar + (x.rosca ? '+' : '')] ??= []).push(await p.evaluate(JUEGA, x)); }));
   await nav.close(); if (process.env.GUARDA) require('fs').writeFileSync(process.env.GUARDA, JSON.stringify(da));
   const NOMBRE = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil', mad: 'Loco por el pan' }, med = (l, f) => l.reduce((a, x) => a + f(x), 0) / l.length, pc = v => Math.round(v * 100);
+  if (ROSCA) {
+    for (const dif of DIFS.split(',')) for (const lugar of LUGARES.split(',')) {
+      const sin = da[dif + lugar] ?? SIN[dif + lugar], con = da[dif + lugar + '+'], pelado = con.map(c => ({ ...c, lista: c.lista.filter(x => !(x.rebanada || x.corona || x.tamal)) })), golpes = l => med(l, x => x.tramos.reduce((a, t) => a + t.golpes, 0)).toFixed(1), p = [.25, .5, .75].map(m => busca(sin, m));
+      const va = gana(con, p[1]), ok = Math.abs(va - .5) <= .05, at = con.flatMap(x => x.atoradas); if (!ok) mal++;
+      console.log(`${ok ? '✓' : '✗'} ${NOMBRE[dif]}, ${lugar}: de 50, ${pc(va)} · de 25, ${pc(gana(con, p[0]))} · de 75, ${pc(gana(con, p[2]))} · entre 2, 3 y 4: ${[2, 3, 4].map(g => pc(gana(con, p[1], 300, g))).join(', ')} · solo por la alerta ${pc(gana(pelado, p[1]))} | golpes ${golpes(sin)} y ${golpes(con)}, rebanadas ${med(con, x => x.rebanadas).toFixed(1)}, ollas ${med(con, x => x.ollas).toFixed(1)}, salen ${con.filter(c => c.fuera).length} de ${con.length} y ${sin.filter(c => c.fuera).length} de ${sin.length}${at.length ? ` | ${at.length} atoradas: ${at.slice(0, 3).join(' | ')}` : ''}`);
+    }
+    console.log(`\n${N} corridas por fila · ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exitCode = mal ? 1 : 0; return;
+  }
   for (const dif of DIFS.split(',')) {
     console.log(`\n== ${NOMBRE[dif]}`);
     for (const lugar of LUGARES.split(',')) { const l = da[dif + lugar], filas = Math.max(...l.map(x => x.tramos.length)); console.log(`${lugar.padEnd(5)} golpes ${med(l, x => x.tramos.reduce((a, t) => a + t.golpes, 0)).toFixed(0)} · corazones ${med(l, x => x.vida + x.tramos.reduce((a, t) => a + t.cura, 0)).toFixed(0)} · pelea ${med(l, x => x.tramos.reduce((a, t) => a + t.cuadros, 0) / 3600).toFixed(1)} min · objetos ${med(l, x => x.objetos).toFixed(1)} · migajas ${med(l, x => x.migajas).toFixed(0)} · reloj ${med(l, x => x.reloj ?? 0).toFixed(0)} s · trozos ${med(l, x => x.trozos ?? 0).toFixed(1)}`);
