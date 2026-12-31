@@ -140,8 +140,7 @@ export const JUEGOS = [
     jugar: 'https://retumbo.velcoregames.com/',
     instalar: 'https://retumbo.velcoregames.com/?instalar',
     // RETUMBO vive en su propio repositorio: en cada versión se cambia aquí el número y se agrega qué trae en `novedades`.
-    app: '0.12.0',
-    unaVersion: true,
+    app: '1.1',
     control: true,
     sinInternet: true,
     ingles: true,
@@ -159,11 +158,11 @@ export const JUEGOS = [
     medidaFotos: [1280, 720],
     fotos: [
       ['retumbo/fogata-v1', ['Una fogata, un Cuito y toda la noche por delante', 'A campfire, a Cuito and the whole night ahead']],
-      ['retumbo/fragua-v1', ['Dos fraguas trabajan al anochecer, junto a la casa', 'Two forges at work at dusk, next to the house']],
       ['retumbo/casa-v1', ['Una casa de madera en el claro', 'A wooden house in the clearing']],
       ['retumbo/cascada-v1', ['Un Tamborón toma el sol junto a la cascada', 'A Tamborón basking by the waterfall']],
       ['retumbo/pulso-v1', ['El pulso enseña qué hay cerca y a cuántos metros', 'The pulse shows what is near and how far']],
       ['retumbo/ceiba-v1', ['La ceiba, en medio de la selva', 'The ceiba, deep in the jungle']],
+      ['retumbo/playa-v1', ['La playa donde despiertas', 'The beach where you wake up']],
     ],
     controles: {
       teclado: [
@@ -179,7 +178,6 @@ export const JUEGOS = [
       foto: ['retumbo-cel-v1.webp', 1688, 780, ['RETUMBO en un celular, con la palanca a la izquierda y los botones a la derecha', 'RETUMBO on a phone, with the stick on the left and the buttons on the right']],
     },
     novedades: [
-      ['2026-12-31', ['Versión 0.12: metales y armaduras', 'Version 0.12: metals and armor'], ['Busca vetas con el oído, haz una fragua y sube tus herramientas de piedra a cobre, bronce y metal cantor. Hay cinco tipos de ropa y armadura, y la app de Android ya lleva el mismo número que el juego.', 'Find ore veins by ear, build a forge and take your tools from stone to copper, bronze and singing metal. There are five kinds of clothes and armor, and the Android app now shares the game’s version number.']],
       ['2026-12-31', ['Versión 0.11: ya se construye', 'Version 0.11: building is here'], ['Con el martillo pones pisos, muros, puertas y techos, y luego los mueves o los mejoras. También hay cofres, y comer y beber se ve mordida a mordida.', 'Use the hammer to place floors, walls, doors and roofs, then move or upgrade them. There are chests too, and you eat and drink bite by bite.']],
       ['2026-12-31', ['Versión 0.10: la historia de Nara', 'Version 0.10: Nara’s story'], ['Piedras que cantan guardan doce recuerdos. Seguir la historia es a tu gusto: el mundo sigue sin ella.', 'Singing stones hold twelve memories. Following the story is up to you: the world goes on without it.']],
       ['2026-12-31', ['La selva se rehízo', 'The jungle was rebuilt'], ['Versión 0.9: árboles, agua, nubes y luz nuevos, y pasto que el viento acuesta.', 'Version 0.9: new trees, water, clouds and light, and grass that bends in the wind.']],
