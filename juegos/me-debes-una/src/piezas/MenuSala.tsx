@@ -12,6 +12,8 @@ import { Icono } from './Icono';
 import { HojaCambiar } from './ListaModos';
 import { HojaNombre } from './NombreSala';
 import { Renglon, Renglones } from './Renglon';
+import { Sonidos } from './Sonidos';
+import { Falla } from './Falla';
 
 type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar';
 
@@ -40,7 +42,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
   const seguro = (titulo: string, sub: string, no: string, si: string, f: 'salir' | 'acabar') => (
     <Hoja titulo={titulo} alCerrar={cerrar}>
       <p>{sub}</p>
-      {mensaje && <p className="error" role="alert">{mensaje}</p>}
+      {mensaje && <Falla>{mensaje}</Falla>}
       <div className="opciones"><button type="button" className="boton amarillo" onClick={cerrar}>{no}</button><button type="button" className="boton rojo" disabled={ocupado} onClick={() => hacer(f)}>{si}</button></div>
     </Hoja>
   );
@@ -56,6 +58,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
           <Renglon icono="lapiz" color="favor" t={sala.nombre ? T.cambiarElNombre : T.ponleNombre} sub={sala.nombre ?? T.nombreSalaCorto} alTocar={() => ver('nombre')} />
           <Renglon icono="libro" color="juntos" t={T.comoSeJuega} sub={modoDe(sala.tipo).t} alTocar={() => ver('reglas')} />
         </Renglones>
+        <Renglones><Sonidos /></Renglones>
         {sala.estado !== 'terminada' && <AvisosCel />}
         <Renglones>
           <Renglon icono="casa" t={T.irInicio} sub={jugando ? T.irInicioSub : undefined} alTocar={() => alSalir()} />

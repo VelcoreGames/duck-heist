@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Carta } from '../piezas/Carta';
 import { Hoja } from '../piezas/Hoja';
 import { Cara } from '../piezas/Persona';
+import { suena } from '../sonidos';
 import type { Sala } from '../tipos';
 import { T } from '../textos';
 
@@ -13,6 +14,8 @@ const marcarVista = () => { try { localStorage.setItem(CLAVE, '1'); } catch { /*
 export function Guia({ sala, rival, alTerminar, repaso = false }: { sala: Pick<Sala, 'tipo' | 'duracion'>; rival: string; alTerminar: () => void; repaso?: boolean }) {
   const [paso, setPaso] = useState(0);
   const terminar = () => { marcarVista(); alTerminar(); };
+  // Al ritmo de lo que se ve en cada paso: la carta que vuela, la verde que cae y los puntos.
+  useEffect(() => suena((['lanza', 'verde', 'puntos'] as const)[paso], { cuando: [0.7, 0.55, 0.2][paso] }), [paso]);
   const g = T.guia;
   const ultimo = paso === g.pasos.length - 1;
   const { titulo, texto } = g.pasos[paso];

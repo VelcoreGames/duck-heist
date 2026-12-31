@@ -7,6 +7,7 @@ import { Atras } from '../piezas/Renglon';
 import type { Duracion, Modo, Tipo } from '../tipos';
 import { DURACIONES, MODOS, T, comoVa, mensajeError, minimoDe, modoDe } from '../textos';
 import { guardarNombre, nombreGuardado } from './Entrada';
+import { Falla } from '../piezas/Falla';
 
 /** Dos pasos: primero a qué se juega (`tipo` null) y luego con quién y cómo te dicen. */
 export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null; escoger: (t: Tipo) => void; alCrear: (id: string, codigo: string) => void; alVolver: () => void }) {
@@ -80,7 +81,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
         <label className="etiqueta">{T.nombreSalaOpcional}
           <input className="campo" value={titulo} onChange={e => setTitulo(e.target.value)} maxLength={24} placeholder={T.nombreSalaEj} autoComplete="off" enterKeyHint="go" />
         </label>
-        <div className="pie en-columna">{error && <p className="error" role="alert">{error}</p>}<button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.creando : T.crear}</button></div>
+        <div className="pie en-columna">{error && <Falla>{error}</Falla>}<button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.creando : T.crear}</button></div>
       </form>
     </main>
   );

@@ -22,6 +22,7 @@ let turno = 0;
 mkdirSync(CAPTURAS, { recursive: true });
 execFileSync('npx', ['vite', 'build', '--config', join(AQUI, '../vite.config.ts'), '--outDir', compilado, '--emptyOutDir', '--logLevel', 'warn'], { cwd: join(AQUI, '../../..'), stdio: 'inherit' });
 
+const SONIDOS = JSON.parse(readFileSync(join(AQUI, '../src/sonidos/mapa.json'), 'utf8')).sonidos;
 const db = await levantarBase();
 const web = await levantarServidor(db, compilado);
 const navegador = await chromium.launch();
@@ -44,8 +45,11 @@ async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = fa
   const ctx = await en.newContext({ viewport: TAM[tam], deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...(ua && { userAgent: ua }), locale: 'es-MX', reducedMotion: quieto ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
   // Casi todas las partidas son de alguien que ya vio la explicación.
   if (!primeraVez) await ctx.addInitScript(() => { try { localStorage.setItem('mdu_guia_v1', '1'); } catch { /* página en blanco */ } });
+  // Anota todo lo que suena y para cuándo.
+  await ctx.addInitScript(() => { window.oido = []; const toca = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (t, desde, dura) { window.oido.push([desde, t - this.context.currentTime]); return toca.call(this, t, desde, dura); }; });
   const p = await ctx.newPage();
   p.setDefaultTimeout(9000);
+  p.oye = async () => (await p.evaluate(() => window.oido.splice(0))).map(([desde]) => Object.entries(SONIDOS).flatMap(([n, c]) => c.map(([t]) => [Math.abs(t - desde), n])).sort((x, y) => x[0] - y[0])[0][1]);
   p.on('pageerror', e => fallas.push(`${nombre}: ${e.message}`));
   p.on('console', m => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|status of 4|ERR_FAILED/.test(m.text())) fallas.push(`${nombre}: ${m.text()}`); });
   p.quien = nombre;
@@ -270,6 +274,51 @@ await caso('menús: la explicación desde el inicio, el menú de la sala en cada
   for (let i = 0; i < 5; i++) await crearSala(ana, { juego: ['Turbo', 'Infinito', 'Clásico', 'Yo nunca', '¿Me conoces?'][i], modo: 'Amigos' });
   await ana.goto(DIR); await ana.waitForFunction(() => document.querySelectorAll('.fila-sala').length === 6); await aLaVista(ana, 'Crear una sala'); await aLaVista(ana, 'Tengo un código'); await ana.foto('38-seis-salas-chico');
   await ana.boton('Tengo un código').click(); await ana.boton('Entrar a la sala').click(); await ana.ver('El código tiene 5 letras o números.'); await ana.foto('39-codigo-chico', 500); await ana.boton('Cerrar').click(); await ana.getByRole('dialog').waitFor({ state: 'detached' });
+});
+
+await caso('sonidos: cada toque suena una vez, la partida se oye en los dos celulares y se apagan desde el menú', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico' });
+  await lupe.goto(DIR); await lupe.waitForLoadState('networkidle'); await lupe.waitForTimeout(500); assert.deepEqual(await lupe.oye(), [], 'nada suena antes de tocar');
+  await lupe.boton('Cómo se juega').click(); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['abre', 'lanza']);
+  await lupe.boton('Siguiente').click(); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['verde']);
+  await lupe.boton('Cerrar').click(); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['cierra']);
+  await lupe.boton('Crear una sala').click(); await lupe.waitForTimeout(200); await lupe.boton('Volver').click(); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['boton', 'atras']);
+  const codigo = await crearSala(lupe); await lupe.oye();
+  await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.waitForTimeout(100); assert.deepEqual(await lupe.oye(), ['entra']);
+  await ana.oye(); await lupe.boton('Repartir cartas').click(); await lupe.ver('Mi mano'); await ana.ver('Mi mano'); await ana.waitForTimeout(300);
+  for (const p of [lupe, ana]) { const o = await p.oye(); assert.deepEqual([o.filter(x => x === 'carta').length, o.filter(x => x === 'empieza').length], [6, 1], o.join()); }
+  await mano(codigo, 'Lupe', [1, 28]); await mano(codigo, 'Ana', [146, 73]);
+  const n = Object.fromEntries((await db.sql('select num,nombre from public.mdu_cartas')).map(x => [x.num, x.nombre]));
+  await lupe.waitForFunction(() => document.querySelectorAll('.abanico button').length === 2); await lupe.waitForTimeout(500); await lupe.oye(); await ana.oye();
+  await lanzarElegida(lupe, n[1], 'Lanzar a Ana'); await lupe.ver(`${n[1]} va para Ana`); assert.deepEqual(await lupe.oye(), ['escoge', 'lanza']);
+  await ana.ver('Lupe te lanzó una carta'); await ana.waitForTimeout(1300); assert.deepEqual(await ana.oye(), ['llega']);
+  await ana.boton('Va, la cumplo').click(); await ana.ver('Cuando la cumplas'); await ana.waitForTimeout(100); assert.deepEqual(await ana.oye(), ['boton', 'va']); await lupe.ver(`Ana aceptó ${n[1]}`); assert.deepEqual(await lupe.oye(), ['va']);
+  await ana.boton('Volver a mi mano').click(); await ana.waitForTimeout(200); await ana.oye();
+  await lanzarElegida(lupe, n[28], 'Lanzar a Ana'); await ana.ver('Lupe te lanzó una carta'); await ana.waitForTimeout(1300); await ana.oye(); await ana.boton(`Responder con ${n[146]}`).click(); await ana.waitForTimeout(300); await ana.boton(`Usar ${n[146]}`).click();
+  await ana.locator('.moneda').waitFor(); await ana.waitForTimeout(100); const volado = await ana.oye(); assert.equal(volado.at(-2), 'moneda'); assert.match(volado.at(-1), /bien|mal/);
+  await ana.boton('Volver a mi mano').click(); await ana.waitForTimeout(300); await ana.oye();
+  // Se apagan en el menú, y así se quedan al volver a abrir. Al prenderlos se oye que ya están.
+  await abrirMenu(ana); await ana.foto('80-menu-sonidos-chico'); const s = ana.getByRole('switch', { name: 'Sonidos' }); assert.equal(await s.isChecked(), true); await ana.oye();
+  await s.click(); await ana.boton('Cerrar').click(); await ana.boton('Marcador').click(); await ana.waitForTimeout(200); assert.deepEqual(await ana.oye(), []);
+  await ana.goto(DIR); await ana.getByRole('heading', { name: 'Tus salas' }).waitFor(); await ana.locator('.fila-sala').first().click(); await ana.ver('Mi mano'); await ana.waitForTimeout(500); assert.deepEqual(await ana.oye(), []);
+  await ana.goto(DIR); const casa = ana.getByRole('switch', { name: 'Sonidos' }); await casa.scrollIntoViewIfNeeded(); assert.equal(await casa.isChecked(), false); await ana.foto('81-entrada-sonidos-chico');
+  await casa.click(); await ana.waitForTimeout(900); assert.deepEqual(await ana.oye(), ['prende']);
+});
+
+await caso('sonidos: por rondas se oye el voto, la respuesta, la carta nueva y el final, y hay una página para oírlos', async () => {
+  const [lupe, ana, beto] = await Promise.all(['Lupe', 'Ana', 'Beto'].map(x => celular(x)));
+  const codigo = await crearSala(lupe, { juego: 'Más probable' }); await entrar(ana, codigo); await entrar(beto, codigo);
+  await lupe.boton('Empezar').click(); for (const p of [lupe, ana, beto]) await p.locator('.persona').first().waitFor();
+  await lupe.waitForTimeout(300); assert.ok((await lupe.oye()).includes('empieza')); await ana.oye(); await beto.oye();
+  await lupe.locator('.persona').first().click(); await lupe.waitForTimeout(400); assert.deepEqual(await lupe.oye(), ['voto']);
+  await ana.locator('.persona').first().click(); await beto.locator('.persona').first().click();
+  for (const p of [lupe, ana, beto]) await p.boton('Siguiente carta').waitFor(); await lupe.waitForTimeout(200);
+  assert.equal((await lupe.oye())[0], 'revela');
+  await lupe.boton('Siguiente carta').click(); await ana.locator('.persona').first().waitFor(); await ana.waitForTimeout(200); assert.ok((await ana.oye()).includes('saca'));
+  await db.sql(`update public.mdu_salas set estado='terminada',rev=rev+1 where codigo=$1`, [codigo]);
+  await lupe.boton('Jugar otra vez').waitFor(); await lupe.waitForTimeout(200); assert.match((await lupe.oye()).at(-1), /gana|termina/);
+  await lupe.goto(`${DIR}?sonidos`); await lupe.boton('Volado').waitFor(); assert.equal(await lupe.locator('.oir button').count(), Object.keys(SONIDOS).length); await lupe.foto('82-oir-sonidos');
+  await lupe.boton('Volado').click(); await lupe.waitForTimeout(600); assert.deepEqual(await lupe.oye(), ['moneda']);
 });
 
 await caso('nombre de la sala: se pone al crear, lo ven los dos y cualquiera lo cambia', async () => {

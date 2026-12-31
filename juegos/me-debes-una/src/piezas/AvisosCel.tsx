@@ -8,6 +8,7 @@ import { Hoja } from './Hoja';
 import { Icono } from './Icono';
 import { PasosIphone } from './Instalar';
 import { Renglon, Renglones } from './Renglon';
+import { Falla } from './Falla';
 
 /** Prende o apaga y guarda lo que salió mal. */
 function useAvisosCel() {
@@ -41,7 +42,7 @@ export function AvisosCel() {
         {texto(T.avisosSub)}
         <input type="checkbox" role="switch" checked={estado === 'prendidos'} disabled={ocupado} onChange={e => void (e.target.checked ? prender() : apagar())} />
       </label>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <Falla>{error}</Falla>}
     </Renglones>
   );
 }
@@ -55,7 +56,7 @@ export function AvisameCuandoEntren() {
   return (
     <>
       <button type="button" className="boton oscuro" disabled={ocupado} onClick={() => (estado === 'instalar' ? setPasos(true) : void prender())}>{T.avisameEntren}</button>
-      {error && <p className="error centrado" role="alert">{error}</p>}
+      {error && <Falla centrado>{error}</Falla>}
       {pasos && <HojaIphone alCerrar={() => setPasos(false)} />}
     </>
   );
@@ -71,7 +72,7 @@ export function PreguntaAvisos({ rival, alCerrar }: { rival: string | null; alCe
   return (
     <Hoja titulo={T.teAvisamos} sinCerrar alCerrar={alCerrar}>
       <p>{T.teAvisamosSub(rival)}</p>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <Falla>{error}</Falla>}
       <button type="button" className="boton amarillo" disabled={ocupado} onClick={() => (estado === 'instalar' ? setPasos(true) : void prender())}>{T.siAvisen}</button>
       <button type="button" className="enlace" onClick={alCerrar}>{T.ahoraNo}</button>
     </Hoja>

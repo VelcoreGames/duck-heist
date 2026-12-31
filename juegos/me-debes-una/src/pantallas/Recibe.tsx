@@ -3,10 +3,12 @@ import { CARTAS } from '../cartas';
 import { codigoDe } from '../nube';
 import { Carta, Reverso } from '../piezas/Carta';
 import { Hoja } from '../piezas/Hoja';
+import { suena } from '../sonidos';
 import type { Estado, Jugada } from '../tipos';
 import { T, mensajeError } from '../textos';
 import type { Conexion } from '../useSala';
 import { esVerde, impedimento, suplentes, tiempoRestante, verdesUtiles } from '../utiles';
+import { Falla } from '../piezas/Falla';
 
 type Resultado = { tipo: 'va' } | { tipo: 'no' } | { tipo: 'verde'; num: number; volado: 'gana' | 'pierde' | null };
 
@@ -30,6 +32,15 @@ export function Recibe({ jugada: g, estado, conexion, alCerrar }: { jugada: Juga
   // Si se venció o la cancelaron mientras la veía, se cierra sola.
   const sigue = estado.jugadas.find(x => x.id === g.id)?.estado === 'lanzada';
   useEffect(() => { if (!sigue && !enviada.current && !resultado) alCerrar(g, T.yaNoEsta); }, [sigue, resultado, alCerrar, g]);
+
+  useEffect(() => {
+    if (!resultado) return;
+    if (resultado.tipo === 'no') return suena('paso');
+    if (resultado.tipo === 'va') return suena('va', { cuando: 0.22 });
+    if (!resultado.volado) return suena('verde', { cuando: 0.2 });
+    suena('moneda');
+    suena(resultado.volado === 'gana' ? 'bien' : 'mal', { cuando: 1.5 });
+  }, [resultado]);
 
   const responder = async (accion: 'acepto' | 'no' | 'verde') => {
     if (ocupado) return;
@@ -55,7 +66,7 @@ export function Recibe({ jugada: g, estado, conexion, alCerrar }: { jugada: Juga
       <div className="lista-verdes">
         {verdes.map(m => (
           <div key={m.id} className="verde-opcion" data-elegida={verde?.id === m.id || undefined}>
-            <button type="button" className="verde-boton" aria-pressed={verde?.id === m.id} onClick={() => { setElegida(m.id); setError(''); }}>
+            <button type="button" className="verde-boton" data-suena="escoge" aria-pressed={verde?.id === m.id} onClick={() => { setElegida(m.id); setError(''); }}>
               <span className="mini-carta" aria-hidden="true"><Carta num={m.carta} mini /></span>
               <span><b>{CARTAS[m.carta].nombre}</b>{CARTAS[m.carta].texto}</span>
             </button>
@@ -64,13 +75,13 @@ export function Recibe({ jugada: g, estado, conexion, alCerrar }: { jugada: Juga
           </div>
         ))}
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <Falla>{error}</Falla>}
       <button type="button" className="boton verde" disabled={!verde || faltaDato || ocupado} onClick={() => responder('verde')}>{verde ? T.usar(CARTAS[verde.carta].nombre) : T.escogeVerde}</button>
     </Hoja>
   );
 
   return (
-    <Hoja key="carta" titulo={T.teLanzo(de)} completa sinCerrar={!!resultado} alCerrar={() => alCerrar(g)}>
+    <Hoja key="carta" titulo={T.teLanzo(de)} completa alAbrir={volteada.current ? null : 'llega'} sinCerrar={!!resultado} alCerrar={() => alCerrar(g)}>
       <div className="escena">
         <div className="tapete" data-apagada={resultado && !(resultado.tipo === 'va') ? true : undefined}>
           <div className={volteada.current ? 'voltea' : 'voltea nueva'} onAnimationEnd={() => { volteada.current = true; }}><div className="cara-carta"><Carta num={g.carta} /></div><div className="cara-reverso"><Reverso /></div></div>
@@ -82,7 +93,7 @@ export function Recibe({ jugada: g, estado, conexion, alCerrar }: { jugada: Juga
       {g.nota && <p className="globo-nota">{g.nota}</p>}
       {!resultado ? (
         <div className="columna">
-          {error && <p className="error" role="alert">{error}</p>}
+          {error && <Falla>{error}</Falla>}
           <button type="button" className="boton amarillo" disabled={ocupado} onClick={() => responder('acepto')}>{T.vaLaCumplo}</button>
           {verdes.length > 0
             ? <button type="button" className="boton verde" disabled={ocupado} onClick={() => { volteada.current = true; setEligiendo(true); }}>{verdes.length === 1 ? T.respCon(CARTAS[verdes[0].carta].nombre) : T.respVerde}</button>

@@ -5,6 +5,7 @@ import { MODOS, R, T, mensajeError } from '../textos';
 import type { Conexion } from '../useSala';
 import { IconoModo } from './Carta';
 import { Hoja } from './Hoja';
+import { Falla } from './Falla';
 
 /** Los modos de juego en cuadros de color, de dos en dos. `noSePuede` explica por qué uno está apagado. */
 export function ListaModos({ modos, escoger, noSePuede = () => '' }: { modos: typeof MODOS; escoger: (t: Tipo) => void; noSePuede?: (t: Tipo) => string }) {
@@ -37,7 +38,7 @@ export function HojaCambiar({ estado: { sala, jugadores }, conexion, alCerrar }:
   return (
     <Hoja titulo={R.cambiar} alCerrar={alCerrar}>
       <p className="suave">{sala.estado === 'espera' ? R.cambiarEspera : sala.estado === 'jugando' ? R.cambiarJugando : R.cambiarFinal}</p>
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && <Falla>{error}</Falla>}
       <ListaModos modos={MODOS.filter(m => m.juntos)} escoger={cambiar} noSePuede={t => (t === sala.tipo && sala.estado !== 'terminada' ? R.jugando : pocos && MODOS.find(m => m.id === t)?.minimo ? R.deTres : '')} />
     </Hoja>
   );

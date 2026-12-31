@@ -16,6 +16,7 @@ const LINEAS = {
   boleto: 'M4 7h16v3.5a1.5 1.5 0 0 0 0 3V17H4v-3.5a1.5 1.5 0 0 0 0-3V7ZM14 7.5v1.5M14 11.3v1.4M14 15v1.5',
   gente: 'M9 5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7ZM2.5 20a6.5 6 0 0 1 13 0M16 5.5a3.3 3.3 0 0 1 0 6.2M18 14.5a6 6 0 0 1 3.5 5.5',
   escudo: 'M12 3.5 5 6v5.5c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-2.5Z',
+  sonido: 'M4 9.5v5h3.5L12.5 19V5L7.5 9.5H4ZM16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11', silencio: 'M4 9.5v5h3.5L12.5 19V5L7.5 9.5H4ZM16.5 9.5l5 5M21.5 9.5l-5 5',
   corona: 'M4 18h16M4.5 15 3.5 7l5 4L12 5l3.5 6 5-4-1 8h-15Z',
 };
 export type NombreIcono = keyof typeof LINEAS;

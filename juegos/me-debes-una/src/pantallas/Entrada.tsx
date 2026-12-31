@@ -6,11 +6,13 @@ import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
 import { Instalar, TengoPase } from '../piezas/Instalar';
 import { Renglon, Renglones } from '../piezas/Renglon';
+import { Sonidos } from '../piezas/Sonidos';
 import { codigoDe, llamar } from '../nube';
 import type { ResumenSala } from '../tipos';
 import { T, loQueQueda, mensajeError, modoDe } from '../textos';
 import { normalizarCodigo } from '../utiles';
 import { Guia } from './Guia';
+import { Falla } from '../piezas/Falla';
 
 const NOMBRE = 'mdu_nombre';
 export const nombreGuardado = () => { try { return localStorage.getItem(NOMBRE) ?? ''; } catch { return ''; } };
@@ -53,7 +55,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
         <input className="campo" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={16} autoComplete="nickname" enterKeyHint="go" />
       </label>
     </div>
-    {error && <p className="error" role="alert">{error}</p>}
+    {error && <Falla>{error}</Falla>}
     <button type="submit" className={`boton ${conSalas || invitado ? 'amarillo' : 'blanco'}`} disabled={ocupado}>{ocupado ? T.entrando : T.entrar}</button>
   </>;
   const botonCrear = <button type="button" className="boton amarillo con-icono" onClick={crear}><Icono de="mas" />{T.crearSala}</button>;
@@ -69,7 +71,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
         <h1>{T.nombre}</h1>
         {!conSalas && <p className="lema">{T.lema}</p>}
       </div>
-      {aviso && <p className="error centrado" role="alert">{aviso}</p>}
+      {aviso && <Falla centrado>{aviso}</Falla>}
 
       {conSalas && (
         <section className="mis-salas" aria-label={T.tusSalas}>
@@ -89,6 +91,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
       <Cuenta sala={codigoInicial} alSalir={alBorrar} />
       <Renglones>
         <Renglon icono="libro" t={T.comoSeJuega} sub={T.guiaSub} alTocar={() => setHoja('guia')} />
+        <Sonidos />
         <TengoPase alTraer={alBorrar} />
         <Instalar tengoSalas={!!salas?.length} />
       </Renglones>

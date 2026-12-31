@@ -49,6 +49,7 @@ a.boton { display: grid; place-items: center; text-align: center; text-decoratio
 .opcion[aria-pressed='true'] { background: #fff; color: var(--tinta); }
 .opcion:disabled { color: #a996bb; }
 .verde-opcion .opcion:not([aria-pressed='true']) { background: var(--tinta); }
+.oir { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .opcion small { display: block; font-size: 12px; font-weight: 600; line-height: 1.1; }
 .campo { width: 100%; height: 48px; border: 0; border-radius: 12px; padding: 0 14px; background: #fff; color: var(--tinta); font-weight: 700; font-size: 16px; }
 .campo::placeholder { color: #75667f; font-weight: 500; }
@@ -163,7 +164,7 @@ fieldset .opciones:has(.modo) { gap: 18px; padding: 6px 8px 8px; }
 .interruptor input::after { content: ''; position: absolute; left: 4px; top: 4px; width: 26px; height: 26px; border-radius: 50%; background: #fff; transition: transform .2s var(--rebote); }
 .pase { background: var(--amarillo); color: var(--tinta); border-radius: 18px; padding: 14px 10px; text-align: center; font: 400 clamp(34px, 11vw, 46px)/1 var(--titulo); letter-spacing: .04em; }
 .interruptor input:checked { background: var(--rojo); } .interruptor input:checked::after { transform: translateX(24px); }
-.avisos-cel { flex-direction: row; } .avisos-cel .renglon-texto { flex: 1; } .avisos-cel input:checked { background: var(--verde); } .renglones .error { margin: 0 10px 10px; }
+.renglon.interruptor { justify-content: flex-start; } .renglon.interruptor .renglon-texto { flex: 1; } .renglon.interruptor input:checked { background: var(--verde); } .renglones .error { margin: 0 10px 10px; }
 .qr { width: min(100%, 300px); margin: 0 auto; border-radius: 20px; display: block; }
 
 /* Mesa */

@@ -20,7 +20,7 @@ export function Pestanas<P extends string>({ de, va, ir }: { de: readonly { id: 
   return (
     <nav className="pestanas">
       {de.map(({ id, t, icono, n = 0 }) => (
-        <button key={id} type="button" aria-current={va === id ? 'page' : undefined} onClick={() => { ir(id); window.scrollTo(0, 0); }}>
+        <button key={id} type="button" data-suena="pestana" aria-current={va === id ? 'page' : undefined} onClick={() => { ir(id); window.scrollTo(0, 0); }}>
           <Icono de={icono} /><span>{t}</span>{n > 0 && <span className="globo">{n}</span>}
         </button>
       ))}

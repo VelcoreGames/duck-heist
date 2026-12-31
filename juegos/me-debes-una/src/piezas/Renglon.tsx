@@ -16,4 +16,4 @@ export function Renglon({ icono, color, t, sub, alTocar, href, peligro = false, 
 export const Renglones = ({ children, nombre }: { children: ReactNode; nombre?: string }) => <div className="renglones" role="group" aria-label={nombre}>{children}</div>;
 
 /** El botón redondo de regresar, arriba a la izquierda. */
-export const Atras = ({ nombre, alTocar }: { nombre: string; alTocar: () => void }) => <button type="button" className="redondo" aria-label={nombre} onClick={alTocar}><Icono de="atras" tam={24} /></button>;
+export const Atras = ({ nombre, alTocar }: { nombre: string; alTocar: () => void }) => <button type="button" className="redondo" data-suena="atras" aria-label={nombre} onClick={alTocar}><Icono de="atras" tam={24} /></button>;

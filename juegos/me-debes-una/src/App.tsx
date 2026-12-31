@@ -3,8 +3,10 @@ import { quitarVistos, renovarAvisos } from './avisos';
 import { vieneDeGoogle, volverDeGoogle } from './google';
 import { avisosSiempre } from './instalar';
 import { codigoDe, haySesion, llamar } from './nube';
-import type { ResumenSala, Tipo } from './tipos';
+import type { Estado, ResumenSala, Tipo } from './tipos';
 import { ERRORES, MODOS, T, mensajeError } from './textos';
+import { suena } from './sonidos';
+import { sonidosDe } from './sonidosDe';
 import { normalizarCodigo } from './utiles';
 import { useSala } from './useSala';
 import { Entrada } from './pantallas/Entrada';
@@ -14,6 +16,7 @@ import { Mesa } from './pantallas/Mesa';
 import { Turnos } from './pantallas/Turnos';
 import { Rondas } from './pantallas/Rondas';
 import { Final } from './pantallas/Final';
+import { OirSonidos } from './pantallas/OirSonidos';
 
 type Ruta = { vista: 'inicio'; codigo: string } | { vista: 'crear'; tipo: Tipo | null } | { vista: 'sala'; codigo: string; id: string };
 
@@ -23,6 +26,9 @@ const leer = (): Ruta => {
   const q = new URLSearchParams(location.search);
   return q.has('crear') ? { vista: 'crear', tipo: MODOS.find(m => m.id === q.get('crear'))?.id ?? null } : { vista: 'inicio', codigo: normalizarCodigo(q.get('sala') ?? '') };
 };
+
+// ?sonidos: una página aparte para oír cada sonido del juego.
+const OIR = new URLSearchParams(location.search).has('sonidos');
 
 export function App() {
   const [ruta, setRuta] = useState<Ruta>(leer);
@@ -84,6 +90,7 @@ export function App() {
   const entrarA = useCallback((id: string, codigo: string) => { setAviso(''); ir({ vista: 'sala', codigo, id }); }, [ir]);
   const inicio = useCallback((mensaje = '') => { setAviso(mensaje); ir({ vista: 'inicio', codigo: '' }, true); void cargarSalas(); }, [ir, cargarSalas]);
 
+  if (OIR) return <OirSonidos />;
   if (volviendo) return <Cargando t={T.entrando} />;
   if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} codigo={ruta.codigo} alSalir={inicio} entrarA={entrarA} />;
   if (ruta.vista === 'crear') return <Crear tipo={ruta.tipo} escoger={tipo => ir({ vista: 'crear', tipo })} alCrear={entrarA} alVolver={() => (ruta.tipo ? ir({ vista: 'crear', tipo: null }, true) : inicio())} />;
@@ -96,7 +103,13 @@ const Cargando = ({ t = T.cargando }) => <main className="pantalla centro"><p ro
 function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: string; alSalir: (mensaje?: string) => void; entrarA: (id: string, codigo: string) => void }) {
   const conexion = useSala(id);
   const { estado, conectado, fuera } = conexion;
+  const antes = useRef<Estado | null>(null);
   useEffect(() => { if (fuera) alSalir(mensajeError(fuera)); }, [fuera, alSalir]);
+  useEffect(() => {
+    if (!estado) return;
+    for (const x of sonidosDe(antes.current, estado)) suena(x.s, x);
+    antes.current = estado;
+  }, [estado]);
   useEffect(() => {
     void renovarAvisos();
     const ver = () => void quitarVistos(codigo);

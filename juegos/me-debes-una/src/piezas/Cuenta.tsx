@@ -3,6 +3,7 @@ import { hayGoogle, irAGoogle, navegadorDeOtraApp, salirDeGoogle } from '../goog
 import { codigoDe, miCorreo } from '../nube';
 import { T, mensajeError } from '../textos';
 import { Hoja } from './Hoja';
+import { Falla } from './Falla';
 
 const LogoGoogle = () => (
   <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true">
@@ -40,7 +41,7 @@ export function Cuenta({ sala, alSalir }: { sala: string; alSalir: () => void })
       {salir && (
         <Hoja titulo={T.salirCuentaSeguro} alCerrar={() => setSalir(false)}>
           <p>{T.salirCuentaSub}</p>
-          {error && <p className="error" role="alert">{error}</p>}
+          {error && <Falla>{error}</Falla>}
           <div className="opciones"><button type="button" className="boton amarillo" onClick={() => setSalir(false)}>{T.meQuedo}</button><button type="button" className="boton rojo" disabled={ocupado} onClick={hacer(async () => { await salirDeGoogle(); setSalir(false); setOcupado(false); alSalir(); })}>{T.siSalir}</button></div>
         </Hoja>
       )}
@@ -52,7 +53,7 @@ export function Cuenta({ sala, alSalir }: { sala: string; alSalir: () => void })
       {navegadorDeOtraApp ? <p className="suave">{T.googleOtroNavegador}</p> : <>
         <button type="button" className="boton blanco google" disabled={ocupado} onClick={hacer(() => irAGoogle(sala))}><LogoGoogle />{ocupado ? T.abriendoGoogle : T.entrarGoogle}</button>
         <p className="suave">{T.googleSub}</p>
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && <Falla>{error}</Falla>}
       </>}
     </section>
   );

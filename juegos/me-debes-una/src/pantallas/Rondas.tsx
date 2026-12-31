@@ -50,7 +50,7 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
     finally { setOcupado(false); }
   };
   const boton = (valor: string, contenido: ReactNode, clase: string, apagado = false) => (
-    <button key={valor} type="button" className={clase} aria-pressed={mia === valor} disabled={apagado} onClick={() => hacer('responder', valor)}>{contenido}</button>
+    <button key={valor} type="button" data-suena="voto" className={clase} aria-pressed={mia === valor} disabled={apagado} onClick={() => hacer('responder', valor)}>{contenido}</button>
   );
   const personas = (ids = gente) => <div className="personas">{ids.map(j => boton(j.id, <><Cara nombre={j.nombre} i={jugadores.indexOf(j)} /><span className="nombre">{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</span></>, 'persona'))}</div>;
 
@@ -68,8 +68,8 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
         if (r.jugue !== null) return { titulo: R.fraseJugada };
         const lista = elegida.aqui === aqui ? elegida.carta : null;
         return { titulo: R.frase, cuerpo: <>
-          <div className="columna-corta">{r.mano?.map(n => <button key={n} type="button" className="respuesta" aria-pressed={lista === n} onClick={() => setElegida({ aqui, carta: n })}>{TARJETAS[n].nombre}</button>)}</div>
-          <button type="button" className="boton amarillo pegado" disabled={ocupado || lista === null} onClick={() => hacer('responder', String(lista))}>{lista === null ? R.escogeUna : R.jugarEsta}</button>
+          <div className="columna-corta">{r.mano?.map(n => <button key={n} type="button" data-suena="escoge" className="respuesta" aria-pressed={lista === n} onClick={() => setElegida({ aqui, carta: n })}>{TARJETAS[n].nombre}</button>)}</div>
+          <button type="button" className="boton amarillo pegado" data-suena="voto" disabled={ocupado || lista === null} onClick={() => hacer('responder', String(lista))}>{lista === null ? R.escogeUna : R.jugarEsta}</button>
         </> };
       }
     }
@@ -142,7 +142,7 @@ function Secreta({ ronda: r, empieza, ocupado, aVotar }: { ronda: Ronda; empieza
   const palabra = r.soyImpostor ? R.eresImpostor : TARJETAS[r.carta!].nombre;
   return <>
     <div className="ronda-titulo" aria-live="polite"><h1>{ya ? empieza : R.impostorVer}</h1><p className="suave">{ya ? R.pistas : R.impostorVerSub}</p></div>
-    <button type="button" className="escena secreta" aria-pressed={vista} aria-label={vista ? `${palabra}. ${R.esconder}` : R.secreta} onClick={() => { setVista(v => !v); setYa(true); }}>
+    <button type="button" className="escena secreta" data-suena="voltea" aria-pressed={vista} aria-label={vista ? `${palabra}. ${R.esconder}` : R.secreta} onClick={() => { setVista(v => !v); setYa(true); }}>
       <span className="tapete"><span className="voltea" data-abajo={!vista || undefined}>
         <span className="cara-carta tarjeta alta"><span className="tarjeta-marco">
           <span className="tarjeta-arriba"><span>{r.grupo}</span></span><IconoModo tipo="impostor" />

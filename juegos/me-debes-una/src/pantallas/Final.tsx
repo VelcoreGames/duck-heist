@@ -1,13 +1,15 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { codigoDe } from '../nube';
 import { CambiarJuego } from '../piezas/ListaModos';
 import { MenuSala } from '../piezas/MenuSala';
 import { Cara } from '../piezas/Persona';
 import { Atras } from '../piezas/Renglon';
+import { suena } from '../sonidos';
 import type { Estado } from '../tipos';
 import { R, T, esJuntos, mensajeError } from '../textos';
 import type { Conexion } from '../useSala';
 import { colorDe, lugares } from '../utiles';
+import { Falla } from '../piezas/Falla';
 
 const PAPEL = ['#ffc42e', '#2257e8', '#6d3be0', '#d4264a', '#ff8432', '#36cc80'];
 
@@ -19,6 +21,8 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
   const orden = lugares(jugadores);
   const primeros = orden.filter(j => j.lugar === 1);
   const titulo = primeros.length > 1 ? T.empate : primeros[0]?.id === yo.id ? T.ganaste : T.gano(primeros[0]?.nombre ?? '');
+  const gane = primeros.some(j => j.id === yo.id);
+  useEffect(() => suena(gane ? 'gana' : 'termina', { cuando: 0.3 }), [gane]);
   // En el podio el primer lugar va al centro.
   const podio = orden.length > 2 ? [orden[1], orden[0], orden[2]] : orden;
 
@@ -58,7 +62,7 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
           <li key={j.id} data-yo={j.id === yo.id || undefined}><span className="lugar">{T.lugar(j.lugar)}</span><Cara nombre={j.nombre} i={jugadores.findIndex(x => x.id === j.id)} /><span className="nombre"><b>{j.nombre}</b>{(!juntos || sala.tipo === 'verdad') && <small>{T.cumplio(j.cumplidas)}</small>}</span><span className="puntos">{j.puntos}</span></li>
         ))}</ol>}
         <div className="pie en-columna">
-          {error && <p className="error" role="alert">{error}</p>}
+          {error && <Falla>{error}</Falla>}
           {juntos ? <>
             <button type="button" className="boton amarillo" disabled={ocupado} onClick={otraVez}>{R.otraVez}</button>
             <CambiarJuego estado={estado} conexion={conexion} />

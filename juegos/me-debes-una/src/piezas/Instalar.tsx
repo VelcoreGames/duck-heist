@@ -7,6 +7,7 @@ import { normalizarPase } from '../utiles';
 import { apkPublicado, enlaceApk, type DatosApp } from '../version';
 import { Hoja } from './Hoja';
 import { Renglon } from './Renglon';
+import { Falla } from './Falla';
 
 /** Cómo ponerlo en la pantalla de inicio del iPhone. La app no ve lo que se abrió en Safari: con el pase, las salas se pasan. */
 export function PasosIphone({ conPase }: { conPase: boolean }) {
@@ -55,7 +56,7 @@ export function TengoPase({ alTraer }: { alTraer: () => void }) {
           <p>{T.tengoPaseSub}</p>
           <form className="columna" onSubmit={usar} noValidate>
             <input className="campo codigo" value={pase} onChange={e => setPase(normalizarPase(e.target.value))} aria-label={T.pase} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="go" />
-            {error && <p className="error" role="alert">{error}</p>}
+            {error && <Falla>{error}</Falla>}
             <button type="submit" className="boton amarillo" disabled={ocupado}>{T.usarPase}</button>
           </form>
         </Hoja>

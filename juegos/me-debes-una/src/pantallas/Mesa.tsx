@@ -6,6 +6,7 @@ import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
 import { PreguntaAvisos } from '../piezas/AvisosCel';
 import { Carta } from '../piezas/Carta';
+import { suena } from '../sonidos';
 import type { Estado, Jugada } from '../tipos';
 import { T, cronica, loQueQueda, mensajeError } from '../textos';
 import { useTic, type Conexion } from '../useSala';
@@ -34,6 +35,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   const [avisar, avisos] = useAvisos(pestana !== 'mano');
   const vistas = useRef(new Set<string>());
   const repartidas = useRef(new Set<string>());
+  const oidas = useRef(new Set<string>());
   const anterior = useRef<Estado | null>(null);
 
   const nombre = useCallback((id: string) => jugadores.find(j => j.id === id)?.nombre ?? '', [jugadores]);
@@ -46,6 +48,12 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
     anterior.current = estado;
     setRecibe(r => r ?? estado.jugadas.filter(g => g.estado === 'lanzada' && g.para === yo.id && !vistas.current.has(g.id)).at(-1) ?? null);
   }, [estado, yo.id, nombre, avisar]);
+
+  // Cada carta que me reparten suena al caer en su lugar.
+  useEffect(() => {
+    if (pestana !== 'mano' || guia) return;
+    mano.forEach((m, i) => { if (!oidas.current.has(m.id)) suena('carta', { cuando: 0.3 + Math.min(i, 9) * 0.09, db: -3 }); oidas.current.add(m.id); });
+  }, [mano, pestana, guia]);
 
   const otros = useMemo(() => jugadores.filter(j => j.activo && j.id !== yo.id), [jugadores, yo.id]);
   const carta = mano.find(m => m.id === elegida) ?? mano.find(m => !esVerde(m.carta)) ?? mano[0];
@@ -64,6 +72,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   const lanzar = async () => {
     if (!carta || verde || !rival || vuela) return;
     setVuela(carta.carta);
+    suena('lanza');
     try {
       await Promise.all([accion('lanzar', { p_sala: sala.id, p_mano: carta.id, p_para: rival.id, p_nota: nota }), pausa(480)]);
       setNota('');
@@ -117,7 +126,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
               const sel = m.id === carta?.id, lejos = mitad ? Math.abs(i - mitad) / mitad : 0;
               return (
                 <button
-                  key={m.id} type="button" aria-label={CARTAS[m.carta].nombre} aria-pressed={sel} onClick={() => setElegida(m.id)}
+                  key={m.id} type="button" data-suena="escoge" aria-label={CARTAS[m.carta].nombre} aria-pressed={sel} onClick={() => setElegida(m.id)}
                   style={{ '--i': i - mitad, transform: `translateY(${lejos * 13 - (sel ? 26 : 0)}px) rotate(${(i - mitad) * Math.min(5, 32 / mano.length)}deg)` } as CSSProperties}
                 >
                   <div className={repartidas.current.has(m.id) ? undefined : 'reparte'} style={{ animationDelay: `${Math.min(i, 9) * 0.09}s` }} onAnimationEnd={() => repartidas.current.add(m.id)}><Carta num={m.carta} mini /></div>

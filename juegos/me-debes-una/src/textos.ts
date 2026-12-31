@@ -151,6 +151,7 @@ export const R = {
 };
 
 export const T = {
+  sonidos: 'Sonidos', oirSonidos: 'Los sonidos del juego', oirSonidosSub: 'Toca uno para oírlo.',
   nombre: 'Me Debes Una',
   lema: 'Cartas para pedir favores, planes y retos en la vida real.',
   crearSala: 'Crear una sala',

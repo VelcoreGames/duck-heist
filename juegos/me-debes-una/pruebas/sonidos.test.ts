@@ -1,0 +1,91 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { deJugada, deResultado, sonidosDe, type Sonido } from '../src/sonidosDe.ts';
+import type { Estado, EstadoJugada, Jugada, Jugador, Ronda } from '../src/tipos.ts';
+
+const SRC = new URL('../src/', import.meta.url);
+const mapa = JSON.parse(readFileSync(new URL('sonidos/mapa.json', SRC), 'utf8')) as { clic: number; sonidos: Record<string, [number, number][]> };
+const nombres = Object.keys(mapa.sonidos);
+
+const jugador = (id: string, activo = true): Jugador => ({ id, nombre: id, puntos: 0, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo, aceptaPicantes: false });
+const jugada = (mas: Partial<Jugada>): Jugada => ({ id: 'g', carta: 1, de: 'a', para: 'b', nota: '', estado: 'lanzada', respuesta: null, sinVerde: false, trato: '', volado: null, rechazos: 0, creada: '', vence: '', cerrada: null, ...mas });
+const ronda = (mas: Partial<Ronda>): Ronda => ({ num: 1, juego: 'probable', fase: 'responder', va: 1, de: 8, carta: 1, grupo: null, van: ['a', 'b', 'c'], voy: true, soyImpostor: false, quien: null, empieza: null, saltar: null, faltan: [], mia: null, jugue: null, mano: null, opciones: null, respuestas: [], puntos: {}, ...mas });
+const estado = (sala: Partial<Estado['sala']> = {}, mas: Partial<Estado> = {}): Estado => ({
+  rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'clasico', meta: null, turno: null, saltar: null, duracion: 'semana', estado: 'jugando', picantes: false, empezada: null, termina: null, soyCreador: true, revancha: null, ...sala },
+  yo: { id: 'a', nombre: 'a', puntos: 0, aceptaPicantes: false, escudoHasta: null, proximaCarta: null }, jugadores: [jugador('a'), jugador('b')], mano: [], jugadas: [], ...mas,
+});
+const suenan = (a: Estado | null, b: Estado) => sonidosDe(a, b).map(x => x.s);
+
+test('sonidos: el archivo es ligero y cada recorte cae en su lugar, sin encimarse', () => {
+  assert.ok(statSync(new URL('sonidos/sonidos.mp3', SRC)).size < 450_000);
+  let fin = mapa.clic;
+  for (const [n, clips] of Object.entries(mapa.sonidos)) for (const [desde, dura] of clips) {
+    assert.ok(desde >= fin + 0.05, `${n} se encima con el anterior`);
+    assert.ok(dura > 0.05 && dura < 3, `${n} dura ${dura}`);
+    fin = desde + dura;
+  }
+});
+
+test('sonidos: todo nombre que usa el juego existe y ninguno sobra', () => {
+  const codigo = ['', 'pantallas/', 'piezas/'].flatMap(d => readdirSync(new URL(d, SRC)).filter(f => /\.tsx?$/.test(f) && f !== 'OirSonidos.tsx').map(f => readFileSync(new URL(d + f, SRC), 'utf8'))).join('\n');
+  for (const [, n] of codigo.matchAll(/data-suena="(\w+)"/g)) assert.ok(nombres.includes(n), `data-suena="${n}" no existe`);
+  for (const n of nombres) assert.match(codigo, new RegExp(`['"]${n}['"]`), `nadie usa ${n}`);
+});
+
+test('sonidos: al abrir la sala no suena lo que ya había pasado, solo si me toca', () => {
+  assert.deepEqual(suenan(null, estado({}, { jugadas: [jugada({ estado: 'cumplida' })] })), []);
+  assert.deepEqual(suenan(null, estado({ tipo: 'verdad', turno: 'a' })), ['teToca']);
+  assert.deepEqual(suenan(null, estado({ tipo: 'verdad', turno: 'b' })), []);
+  assert.deepEqual(suenan(estado({ id: 'otra' }), estado()), []);
+});
+
+test('sonidos: la gente entra y sale, y el juego empieza', () => {
+  const sola = estado({ estado: 'espera' }, { jugadores: [jugador('a')] }), dos = estado({ estado: 'espera' });
+  assert.deepEqual(suenan(sola, dos), ['entra']);
+  assert.deepEqual(suenan(dos, sola), ['sale']);
+  assert.deepEqual(suenan(estado(), estado({}, { jugadores: [jugador('a'), jugador('b', false)] })), ['sale']);
+  assert.deepEqual(suenan(dos, estado()), ['empieza']);
+  assert.deepEqual(suenan(estado({ estado: 'terminada', tipo: 'verdad' }), estado({ tipo: 'verdad', turno: 'a' })), ['empieza', 'teToca']);
+  assert.deepEqual(suenan(estado(), estado({ estado: 'terminada' })), []);
+  assert.deepEqual(suenan(dos, dos), []);
+});
+
+test('sonidos: con más de dos personas, lo que es de todos baja', () => {
+  const tres = { jugadores: [jugador('a'), jugador('b'), jugador('c')] };
+  assert.equal(sonidosDe(estado({ estado: 'espera' }, tres), estado({}, tres))[0].db, -4);
+  assert.equal(sonidosDe(estado({ estado: 'espera' }), estado())[0].db, 0);
+});
+
+test('sonidos: cada final de carta tiene el suyo', () => {
+  const mio = (e: EstadoJugada, respuesta: number | null = null) => deJugada(jugada({ estado: e, respuesta }), 'a'), suyo = (e: EstadoJugada) => deJugada(jugada({ estado: e }), 'b');
+  assert.deepEqual([mio('aceptada'), mio('aceptada', 144), mio('por_confirmar'), mio('cumplida'), mio('cancelada'), mio('rebotada'), mio('suplida'), mio('pasada'), mio('vencida'), mio('no_cumplida')],
+    ['va', 'verde', 'cumplida', 'cumplida', 'verde', 'verde', 'verde', 'paso', 'vencida', 'vencida']);
+  assert.deepEqual([suyo('cumplida'), suyo('aceptada'), suyo('vencida'), suyo('no_cumplida')], ['puntos', 'paso', 'vencida', 'vencida']);
+  const antes = estado({}, { jugadas: [jugada({ id: '1' }), jugada({ id: '2' })] });
+  assert.deepEqual(suenan(antes, estado({}, { jugadas: [jugada({ id: '1', estado: 'vencida' }), jugada({ id: '2', estado: 'aceptada' })] })), ['va'], 'de dos a la vez suena una');
+});
+
+test('sonidos: pregunta o reto', () => {
+  const v = (turno: string, jugadas: Jugada[] = []) => estado({ tipo: 'verdad', turno }, { jugadas });
+  const abierta = jugada({ estado: 'aceptada', de: 'b', para: 'b' });
+  assert.deepEqual(suenan(v('b'), v('b', [abierta])), ['saca']);
+  assert.deepEqual(suenan(v('b', [abierta]), v('a', [{ ...abierta, estado: 'cumplida' }])), ['puntos', 'teToca']);
+  assert.deepEqual(suenan(v('a', [abierta]), v('b', [{ ...abierta, estado: 'pasada' }])), ['paso', 'leToca']);
+  assert.deepEqual(suenan(v('b'), v('a')), ['teToca']);
+});
+
+test('sonidos: las rondas', () => {
+  const con = (r: Partial<Ronda>) => estado({ tipo: r.juego ?? 'probable' }, { ronda: ronda(r) });
+  assert.deepEqual(suenan(con({}), con({ num: 2 })), ['saca']);
+  assert.deepEqual(suenan(con({}), con({ faltan: ['b'] })), [], 'que alguien conteste no suena');
+  assert.deepEqual(suenan(con({}), con({ fase: 'resultado', puntos: { a: 1 } })), ['revela', 'bien']);
+  assert.deepEqual(suenan(con({}), con({ fase: 'resultado', puntos: { b: 1 } })), ['revela']);
+  const i = (mas: Partial<Ronda>) => con({ juego: 'impostor', ...mas });
+  assert.deepEqual(suenan(i({ fase: 'ver' }), i({ fase: 'votar' })), ['leToca']);
+  assert.deepEqual(suenan(i({ fase: 'votar' }), i({ fase: 'adivinar', quien: 'a' })), ['teToca']);
+  const como = (r: Partial<Ronda>): Sonido | null => deResultado(ronda(r), 'a');
+  assert.deepEqual([como({ juego: 'impostor', quien: 'a', puntos: { a: 3 } }), como({ juego: 'impostor', quien: 'a', puntos: { b: 1 } }), como({ juego: 'impostor', quien: 'b', puntos: { b: 3 } }), como({ juego: 'impostor', quien: 'b', puntos: { a: 1 } })], ['bien', 'mal', 'escapa', 'bien']);
+  const conteste = [{ jugador: 'a', fase: 'responder' as const, valor: '1' }];
+  assert.deepEqual([como({ juego: 'conoces', quien: 'b', respuestas: conteste }), como({ juego: 'conoces', quien: 'a', respuestas: conteste }), como({ juego: 'nunca' })], ['mal', null, null]);
+});

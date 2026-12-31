@@ -56,7 +56,7 @@ export function Pendientes({ estado, conexion, ver, fallo }: { estado: Estado; c
         <button type="button" className="boton verde" disabled={!!ocupada} onClick={() => hacer(g, 'confirmar', { p_ok: true })}>{T.siCumplio}</button>
         {g.rechazos === 0 && <button type="button" className="boton oscuro" disabled={!!ocupada} onClick={() => hacer(g, 'confirmar', { p_ok: false })}>{T.todaviaNo}</button>}
       </>)))}
-      {grupo(T.tocaCumplir, cumplir.map(g => fila(g, T.de(nombre(g.de)), T.teQuedan(queda(g)), <button type="button" className="boton amarillo" disabled={!!ocupada} onClick={() => hacer(g, 'cumplir')}>{T.yaCumpli}</button>)))}
+      {grupo(T.tocaCumplir, cumplir.map(g => fila(g, T.de(nombre(g.de)), T.teQuedan(queda(g)), <button type="button" className="boton amarillo" data-suena="va" disabled={!!ocupada} onClick={() => hacer(g, 'cumplir')}>{T.yaCumpli}</button>)))}
       {grupo(T.falta, falta.map(g => fila(g, T.de(nombre(g.de)), T.seConfirma(queda(g)))))}
       {grupo(T.esperandoA, mias.map(g => fila(g, T.para(nombre(g.para)), g.estado === 'lanzada' ? T.sinResponder(queda(g)) : T.laVaACumplir(queda(g)),
         g.estado === 'lanzada' ? <button type="button" className="boton oscuro" onClick={() => avisarle(g)}>{T.avisar}</button> : undefined)))}

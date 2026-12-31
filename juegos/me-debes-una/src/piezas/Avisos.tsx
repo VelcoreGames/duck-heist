@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { suena } from '../sonidos';
 import { Carta } from './Carta';
 
 interface Aviso { id: number; texto: string; carta?: number; malo?: boolean; }
@@ -8,7 +9,7 @@ export type Avisar = (a: Omit<Aviso, 'id'>) => void;
 export function useAvisos(abajo = false): [Avisar, ReactNode] {
   const [avisos, setAvisos] = useState<Aviso[]>([]);
   const cuenta = useRef(0);
-  const avisar = useCallback<Avisar>(a => setAvisos(l => [...l.slice(-3), { ...a, id: ++cuenta.current }]), []);
+  const avisar = useCallback<Avisar>(a => { if (a.malo) suena('error'); setAvisos(l => [...l.slice(-3), { ...a, id: ++cuenta.current }]); }, []);
   useEffect(() => {
     if (!avisos.length) return;
     const t = setTimeout(() => setAvisos(l => l.slice(1)), 4500);

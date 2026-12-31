@@ -1,10 +1,12 @@
 import { useEffect, useRef, type ReactNode } from 'react';
+import { siNadaMas, suena } from '../sonidos';
+import type { Sonido } from '../sonidosDe';
 import { T } from '../textos';
 import { Icono } from './Icono';
 
 /** Ventana que sube desde abajo (o llena la pantalla). Usa <dialog>: atrapa el foco y cierra con Escape o "atrás". */
-export function Hoja({ titulo, alCerrar, children, completa = false, sinCerrar = false }: {
-  titulo: string; alCerrar: () => void; children: ReactNode; completa?: boolean; sinCerrar?: boolean;
+export function Hoja({ titulo, alCerrar, children, completa = false, sinCerrar = false, alAbrir = 'abre' }: {
+  titulo: string; alCerrar: () => void; children: ReactNode; completa?: boolean; sinCerrar?: boolean; alAbrir?: Sonido | null;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const cerrar = useRef(alCerrar);
@@ -12,7 +14,8 @@ export function Hoja({ titulo, alCerrar, children, completa = false, sinCerrar =
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
-    return () => d.close();
+    if (alAbrir) suena(alAbrir);
+    return () => { d.close(); siNadaMas('cierra'); };
   }, []);
   return (
     <dialog

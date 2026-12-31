@@ -5,6 +5,7 @@ import { T, mensajeError } from '../textos';
 import type { Conexion } from '../useSala';
 import { Hoja } from './Hoja';
 import { Icono } from './Icono';
+import { Falla } from './Falla';
 
 /** El nombre de la sala con su lápiz. Cualquiera de adentro lo puede cambiar. */
 export function NombreSala({ sala, conexion }: { sala: Sala; conexion: Conexion }) {
@@ -36,7 +37,7 @@ export function HojaNombre({ sala, conexion, alCerrar }: { sala: Sala; conexion:
       <form className="columna" onSubmit={guardar} noValidate>
         <input ref={campo} className="campo" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={24} placeholder={T.nombreSalaEj} aria-label={T.nombreSala} autoComplete="off" enterKeyHint="done" />
         <p className="suave">{T.nombreSalaSub}</p>
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && <Falla>{error}</Falla>}
         <button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.guardando : T.guardar}</button>
       </form>
     </Hoja>
