@@ -9,8 +9,7 @@ Las rutas y los comandos de este documento son **desde esta carpeta** (`juegos/d
 | `src/` | El juego. `RouteApp.tsx` decide si se abre la versión de PC o la de celular |
 | `movil/` | La app de Duck Heist Móvil: iconos, manifiesto y Android |
 | `tools/` | Pruebas y generadores de dibujos |
-| `docs/` | Diseños y planes de cada parte |
-| `antiguo/` | Restos de versiones viejas. Nada los usa |
+| `docs/` | Diseños y planes de cada parte, la dirección musical y qué revisa `?auditoria=1` |
 
 ## Rutas del juego
 

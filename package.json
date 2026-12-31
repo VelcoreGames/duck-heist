@@ -16,11 +16,9 @@
     "@fontsource/nunito-sans": "^6.0.1",
     "@fontsource/roboto": "^5.2.6",
     "@fontsource/sora": "^5.2.6",
-    "clsx": "2.1.1",
     "qrcode-generator": "^2.0.4",
     "react": "19.2.6",
-    "react-dom": "19.2.6",
-    "tailwind-merge": "3.4.0"
+    "react-dom": "19.2.6"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.1.17",
