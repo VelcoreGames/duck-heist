@@ -2,10 +2,10 @@
 // falta para regresar a la misma partida si se recarga la página. El atraco a medias de quien juega solo no se toca.
 import { juntaLibres, type Quien } from '../banda/banda';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
-import type { GameEngine } from '../game/types';
+import type { DifficultyMode, GameEngine } from '../game/types';
 import type { Papel } from './cable';
 
-const CAJON = 'duckheist_save', SESION = 'dh_juntos_va', NOMBRE = 'dh_juntos_nombre';
+const CAJON = 'duckheist_save', SESION = 'dh_juntos_va', NOMBRE = 'dh_juntos_nombre', RONDAS = 'dh_juntos_rondas';
 
 /** Suma lo de esta partida a lo guardado, sin pisar lo que haya cambiado en otra ventana. */
 export class Ganancias {
@@ -25,7 +25,7 @@ export class Ganancias {
 }
 
 /** Una partida a medias, en esta pestaña nada más. */
-export interface Sesion { codigo: string; papel: Papel; corrida: string; n: number; lugar: number; gente: [string, number, string, Quien, string, Quien[]][]; atraco: string }
+export interface Sesion { codigo: string; papel: Papel; corrida: string; n: number; lugar: number; gente: [string, number, string, Quien, string, Quien[]][]; atraco: string; sinFin?: boolean }
 export function guardaSesion(s: Sesion | null) { try { if (s) sessionStorage.setItem(SESION, JSON.stringify(s)); else sessionStorage.removeItem(SESION); } catch { /* opcional */ } }
 export function leeSesion(codigo: string, papel: Papel): Sesion | null {
   try { const s = JSON.parse(sessionStorage.getItem(SESION) ?? 'null') as Sesion | null; return s && s.codigo === codigo && s.papel === papel && typeof s.atraco === 'string' ? s : null; } catch { return null; }
@@ -35,3 +35,11 @@ export function leeSesion(codigo: string, papel: Papel): Sesion | null {
 export const limpiaNombre = (t: string) => t.replace(/[^\p{L}\p{N} ._-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 12);
 export function leeNombre(): string { try { return limpiaNombre(localStorage.getItem(NOMBRE) ?? '').trim(); } catch { return ''; } }
 export function guardaNombre(t: string) { try { localStorage.setItem(NOMBRE, limpiaNombre(t).trim()); } catch { /* opcional */ } }
+
+/** Hasta qué ronda han llegado juntos en cada dificultad. Es aparte del récord de quien juega solo. Regresa la marca que había. */
+export function ponRonda(dificultad: DifficultyMode, ronda: number): number {
+  try {
+    const v = JSON.parse(localStorage.getItem(RONDAS) ?? '{}') as Record<string, unknown> | null, l = v && typeof v === 'object' && !Array.isArray(v) ? v : {}, antes = Math.max(0, Math.floor(Number(l[dificultad]) || 0));
+    if (ronda > antes) localStorage.setItem(RONDAS, JSON.stringify({ ...l, [dificultad]: ronda })); return antes;
+  } catch { return 0; }
+}

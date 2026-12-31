@@ -486,6 +486,10 @@ export interface Juntos {
   exploto(p:Projectile,lastima:boolean):void;
   /** Salieron a la calle y ya se vio. */
   termina():void;
+  /** Sin fin: empezó otra ronda aquí, en el aparato de quien abrió. */
+  ronda():void;
+  /** Sin fin: ¿ya cerraron todos la ronda, con su caja escogida? */
+  siguen():boolean;
 }
 export interface GameEngine {
   juntos?:Juntos;

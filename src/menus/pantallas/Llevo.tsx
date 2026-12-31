@@ -21,7 +21,7 @@ export const dondeVas = (e: GameEngine) => e.gameMode === 'endless' ? `Ronda ${n
   : e.fuga ? `La fuga · ${dichoPisos(e.map.floorIndex)}` : `Piso ${e.map.floorIndex + 1} · ${nombre(FLOOR_NAMES_ES[e.map.floorIndex] ?? '')}`;
 /** La línea de presión del atraco sin fin. */
 export const presion = (e: GameEngine) => `Alerta ${numero(e.endless.alert)}, presión ${numero(e.endless.pressure)}%.`;
-const modo = (e: GameEngine) => e.gameMode === 'daily' ? 'Desafío diario.' : e.gameMode === 'endless' ? `Sin fin, ${DIFICULTAD_DE[e.difficulty].toLowerCase()}. ${presion(e)}`
+const modo = (e: GameEngine) => e.gameMode === 'daily' ? 'Desafío diario.' : e.gameMode === 'endless' ? `Sin fin${e.juntos ? ' con amigos' : ''}, ${DIFICULTAD_DE[e.difficulty].toLowerCase()}. ${presion(e)}`
   : e.juntos ? `Con amigos, ${DIFICULTAD_DE[e.difficulty].toLowerCase()}.` : `${dureza(e.difficulty, e.nivel)}. Código ${e.run.seed}.`;
 
 /** Los objetos que llevas. Al pasar por uno se lee qué hace. */

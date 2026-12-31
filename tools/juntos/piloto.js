@@ -19,7 +19,7 @@ window.piloto = async (movil, o = {}) => {
   const meta = () => {
     const c = e.contents.get(e.currentKey), r = sala(), x = e.player.x + 7, y = e.player.y + 8, yo = P.lugar, va = window.vaPiloto;
     const caido = P.gente.find(g => g?.aqui && g.p.hp <= 0); if (caido) return ['levanta', caido.p.x + 7, caido.p.y + 8, 10];
-    if (!r.cleared) return null; const prueba = (k, m) => { const v = probe.get(k) ?? 0; probe.set(k, v + 1); return v < m; };
+    if (!r.cleared || e.gameMode === 'endless') return null; const prueba = (k, m) => { const v = probe.get(k) ?? 0; probe.set(k, v + 1); return v < m; };
     if (!e.fuga && !o.derecho) {
       const lk = c.pickups.find(q => q.type === 'bank_key'); if (lk && prueba('l' + e.currentKey, 600)) return ['llave', lk.x + 6, lk.y + 6, 4];
       if (c.choices && !c.choiceTaken) { const q = c.choices[yo % c.choices.length]; if (prueba('c' + e.map.floorIndex + e.currentKey, 900)) return ['escoge', q.x + 12, q.y + 44, 14, true]; }
@@ -33,7 +33,8 @@ window.piloto = async (movil, o = {}) => {
   };
   const id = setInterval(() => {
     n++; Object.assign(o, window.pilotoOpciones ?? {}); const p = e.player; if (P.fase !== 'juega') return; if (o.fuerza) p.damageMultiplier = o.fuerza; if (o.crece) p.damageMultiplier = (1 + e.map.floorIndex * .22) * (['MINIBOSS', 'SUBBOSS', 'BOSS'].includes(sala()?.type) ? 2 : 1); if (o.dura && p.hp > 0 && p.hp < p.maxHp) p.hp = p.maxHp;
-    if (e.swap || e.activeSwap) { if (n % 20 === 0) manda('keydown', n % 40 ? 'Escape' : 'Enter'); return; } if (['HEIST_INTRO', 'FLOOR_INTRO', 'FLOOR_CLEAR', 'BOSS_INTRO'].includes(e.state)) { if (n % 15 === 0) { if (movil) caja.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })); else manda('keydown', 'Enter'); } return; }
+    if (e.swap || e.activeSwap) { if (n % 20 === 0) manda('keydown', n % 40 ? 'Escape' : 'Enter'); return; } if (e.state === 'ENDLESS_REWARD') { if (n % 45 === 0) document.querySelector(`[data-id=${e.endless.marketOpen ? 'todo' : 'caja-' + Math.floor(Math.random() * 3)}]`)?.click(); return; }
+    if (['HEIST_INTRO', 'FLOOR_INTRO', 'FLOOR_CLEAR', 'BOSS_INTRO'].includes(e.state)) { if (n % 15 === 0) { if (movil) caja.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true })); else manda('keydown', 'Enter'); } return; }
     const x = p.x + 7, y = p.y + 8, c = e.contents.get(e.currentKey), gs = o.pacifico ? [] : c.enemies.filter(g => g.hp > 0 && !g.spawnAnim).map(q => ({ q, x: q.x + q.size / 2, y: q.y + q.size / 2, d: Math.hypot(q.x + q.size / 2 - x, q.y + q.size / 2 - y) })).sort((a, b) => a.d - b.d), t = gs[0]; let mx = 0, my = 0, tiro = false;
     const m = o.quieto ? null : meta(); window.vaPiloto = { meta: m?.[0] ?? null, quieto };
     if (m) { const [, X, Y, cerca, usar] = m; if (Math.hypot(X - x, Y - y) <= cerca + 6 && usar && n % 12 === 0) usa(); if (Math.hypot(X - x, Y - y) > cerca) { if (n % 8 === 0 || !camino.length) camino = ruta(x, y, X, Y); while (camino.length && Math.hypot(camino[0][0] - x, camino[0][1] - y) < 7) camino.shift(); const q = camino[0] ?? [X, Y]; mx = q[0] - x; my = q[1] - y; } }

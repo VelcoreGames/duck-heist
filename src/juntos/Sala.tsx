@@ -13,9 +13,10 @@ import { FLOOR_NAMES_ES } from '../game/i18n';
 import { nombre as limpio } from '../menus/nombres';
 import { CABEN } from './cable';
 import { guardaNombre, limpiaNombre } from './guardado';
-import type { Estado, PartidaJuntos } from './partida';
+import type { Estado, Modo, PartidaJuntos } from './partida';
 import { COLORES } from './pinta';
 
+const MODOS: { id: Modo; nombre: string }[] = [{ id: 'atraco', nombre: 'Atraco' }, { id: 'sinfin', nombre: 'Sin fin' }];
 const junta = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
 
 export function Sala({ s, p, manda, sal }: { s: Estado; p: PartidaJuntos; manda(): void; sal(): void }) {
@@ -25,7 +26,7 @@ export function Sala({ s, p, manda, sal }: { s: Estado; p: PartidaJuntos; manda(
   return <div className="mn-capa jt-sala" data-capa tabIndex={-1}>
     <div className="jt-fondo"><Escena de="guarida" escala={amplio ? 4 : 2} dy={amplio ? -150 : -82} /></div>
     <header><Boton id="salir" className="jt-atras" aria-label={s.mando ? 'Cerrar la sala' : 'Salir de la sala'} onClick={sal}><Signo de="atras" ancho={amplio ? 24 : 20} color="#fff3d8" /></Boton><h1>Jugar con amigos</h1>
-      <p role="status">{solo ? 'Mándales el código. Empiezan en cuanto haya dos o más.' : s.mando ? s.gente.length < CABEN ? 'Pueden empezar ya, o esperar a alguien más.' : 'Están completos.' : `${dueño?.nombre ?? 'Tu amigo'} empieza el atraco cuando estén listos.`}</p></header>
+      <p role="status">{solo ? 'Mándales el código. Empiezan en cuanto haya dos o más.' : s.mando ? s.gente.length < CABEN ? 'Pueden empezar ya, o esperar a alguien más.' : 'Están completos.' : `${dueño?.nombre ?? 'Tu amigo'} empieza cuando estén listos.`}</p></header>
     <ol className="jt-lugares" aria-label="Quién está en la sala">{Array.from({ length: CABEN }, (_, l) => { const g = s.gente.find(q => q.lugar === l); return <li key={l} data-libre={!g || undefined} data-fuera={g && !g.presente || undefined} data-yo={g?.yo || undefined} style={{ ['--color' as string]: COLORES[l] }}>
       {g ? <><Pollito key={g.aspecto} aspecto={g.aspecto} ancho={amplio ? 172 : 92} vida /><b>{g.nombre}</b><small>{g.yo ? 'Tú' : !g.presente ? 'Sin señal' : l === 0 ? 'Abrió la sala' : 'Ya entró'}</small></> : <><i aria-hidden="true">+</i><b>Lugar libre</b></>}</li>; })}</ol>
     <div className="jt-mesa">
@@ -34,9 +35,10 @@ export function Sala({ s, p, manda, sal }: { s: Estado; p: PartidaJuntos; manda(
       <section className="jt-tu"><h2><label htmlFor="jt-nombre">Tu nombre</label></h2>
         <input id="jt-nombre" data-id="nombre" value={nombre} maxLength={12} autoComplete="off" spellCheck={false} onChange={ev => { const n = limpiaNombre(ev.target.value); setNombre(n); cambia(n, yo.quien); }} />
         <div className="jt-quien" role="group" aria-label="Con quién entras">{BANDA.map(c => <Boton key={c.id} id={'quien-' + c.id} tipo="limpio" aria-label={c.nombre} aria-pressed={yo.quien === c.id} apagado={!libre(e, c.id)} porque={`${c.nombre} sigue en una celda. Busca su celda en un atraco.`} onClick={() => cambia(nombre, c.id)}><Pollito aspecto={c.id === 'pollito' ? e.equippedSkin : c.id} ancho={amplio ? 58 : 40} /></Boton>)}</div></section>
-      <section className="jt-arranca"><h2>Dificultad</h2>
+      <section className="jt-arranca"><h2>Qué juegan</h2>
+        {s.mando ? <div className="jt-modo" role="group" aria-label="Qué juegan">{MODOS.map(m => <Boton key={m.id} id={'modo-' + m.id} tipo="limpio" aria-pressed={s.modo === m.id} onClick={() => p.ponModo(m.id)}>{m.nombre}</Boton>)}</div> : <p className="jt-van">{MODOS.find(m => m.id === s.modo)!.nombre}</p>}
         {s.mando ? <div className="jt-dureza"><Boton id="menos" aria-label="Otra dificultad" onClick={() => dificultad(-1)}><Signo de="atras" ancho={amplio ? 20 : 16} color="#fff3d8" /></Boton><b aria-live="polite">{DIFICULTAD_DE[s.dificultad]}</b><Boton id="mas" aria-label="Siguiente dificultad" onClick={() => dificultad(1)}><span className="jt-voltea"><Signo de="atras" ancho={amplio ? 20 : 16} color="#fff3d8" /></span></Boton></div>
-          : <div className="jt-dureza es-fija"><b>{DIFICULTAD_DE[s.dificultad]}</b></div>}
+          : <div className="jt-dureza es-fija"><b>Dificultad: {DIFICULTAD_DE[s.dificultad].toLowerCase()}</b></div>}
         {s.mando ? <Boton id="empezar" tipo="primario" principal={!solo} apagado={solo} porque="Falta al menos un amigo." onClick={() => p.empieza()}>Empezar</Boton> : <p className="jt-espera"><i className="jt-puntos" aria-hidden="true" />Esperando</p>}
       </section>
     </div>
@@ -44,12 +46,13 @@ export function Sala({ s, p, manda, sal }: { s: Estado; p: PartidaJuntos; manda(
 }
 
 export function Final({ s, p, sal }: { s: Estado; p: PartidaJuntos; sal(): void }) {
-  const { amplio } = useMenus(), gano = s.como === 'calle', dueño = s.gente.find(g => g.lugar === 0), otros = s.gente.filter(g => !g.yo);
+  const { amplio } = useMenus(), gano = s.como === 'calle', sinFin = s.modo === 'sinfin', dueño = s.gente.find(g => g.lugar === 0), otros = s.gente.filter(g => !g.yo);
+  const d = DIFICULTAD_DE[s.dificultad].toLowerCase(), marca = s.ronda > s.marca ? `Es su mejor marca juntos en ${d}.` : s.ronda === s.marca ? `Igualaron su mejor marca juntos en ${d}.` : `Su mejor marca juntos en ${d} es la ronda ${numero(s.marca)}.`;
   const COLUMNAS = ['Guardias', 'Migajas', 'Caídas', 'Levantó'], valor = (c: number[], i: number) => c[[0, 2, 3, 4][i]] ?? 0;
   return <div className="mn-capa jt-final" data-capa tabIndex={-1} style={{ ['--acento' as string]: gano ? '#ffc23a' : '#ff7d74' }}><div className="mn-velo" />
     <section>
-      <header><Icono id="el_pan_dorado" ancho={amplio ? 92 : 56} silueta={!gano} /><div><h1>{gano ? '¡Se llevaron el Pan Dorado!' : 'Los atraparon'}</h1>
-        <p>{gano ? `Lo sacaron entre ${junta(s.gente.map(g => g.yo ? 'tú' : g.nombre).sort((x, y) => Number(y === 'tú') - Number(x === 'tú')))}, en ${tiempo(s.tiempo)}.` : `Llegaron al piso ${s.piso + 1}, ${limpio(FLOOR_NAMES_ES[s.piso] ?? '')}, en ${tiempo(s.tiempo)}.`}</p></div></header>
+      <header><Icono id={sinFin ? 'crumb_bag' : 'el_pan_dorado'} ancho={amplio ? 92 : 56} silueta={!gano && !sinFin} /><div><h1>{gano ? '¡Se llevaron el Pan Dorado!' : 'Los atraparon'}</h1>
+        <p>{gano ? `Lo sacaron entre ${junta(s.gente.map(g => g.yo ? 'tú' : g.nombre).sort((x, y) => Number(y === 'tú') - Number(x === 'tú')))}, en ${tiempo(s.tiempo)}.` : sinFin ? `Llegaron a la ronda ${numero(s.ronda)} en ${tiempo(s.tiempo)}. ${marca}` : `Llegaron al piso ${s.piso + 1}, ${limpio(FLOOR_NAMES_ES[s.piso] ?? '')}, en ${tiempo(s.tiempo)}.`}</p></div></header>
       <table><thead><tr><th scope="col">Pollito</th>{COLUMNAS.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead>
         <tbody>{s.gente.map(g => <tr key={g.lugar} data-yo={g.yo || undefined} style={{ ['--color' as string]: COLORES[g.lugar] }}><th scope="row"><i /><Pollito aspecto={g.aspecto} ancho={amplio ? 44 : 30} cara={gano ? 'open' : 'dizzy'} />{g.yo ? `${g.nombre} (tú)` : g.nombre}</th>{COLUMNAS.map((c, i) => <td key={c} data-mejor={valor(g.cuentas, i) > 0 && i !== 2 && otros.length > 0 && s.gente.every(q => valor(q.cuentas, i) <= valor(g.cuentas, i)) && s.gente.some(q => valor(q.cuentas, i) < valor(g.cuentas, i)) || undefined}>{numero(valor(g.cuentas, i))}</td>)}</tr>)}</tbody></table>
       <footer>{s.monedas > 0 && <p className="jt-ganaste"><Moneda ancho={amplio ? 30 : 22} />Te quedas con {cuenta(s.monedas, 'moneda', 'monedas')}.</p>}

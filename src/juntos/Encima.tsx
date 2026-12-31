@@ -33,12 +33,13 @@ export function Encima({ s, estado, tapado, marcas, sal }: { s: Estado; estado: 
   const abajo = !enSala || seCorto ? '' : s.caido ? s.meAyudan ? 'Te están levantando.' : otros.some(g => g.aqui && g.vida > 0) ? 'Te tumbaron. Un amigo te levanta si se queda junto a ti.' : '' : s.ayudo ? 'No te muevas de aquí.'
     : s.panTirado ? 'El Pan Dorado está en el piso. Alguien tiene que recogerlo.' : caidos.length ? `${junta(caidos.map(g => g.nombre))} ${caidos.length > 1 ? 'cayeron' : 'cayó'}. Quédate al lado para levantar.` : '';
   // Con un menú abierto la partida sigue: lo urgente se dice encima, en una línea.
-  const urge = !tapado ? null : seCorto ? { b: '', t: `${seCorto[0]}. ${seCorto[1]}` } : enSala && sale && sale.quien !== s.lugar ? { b: String(sale.falta), t: `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${VA[sale.que]}.` } : null;
-  if (tapado) return <Marco sobre>{urge && <p className="jt-urge" role="status">{urge.b && <b key={urge.b}>{urge.b}</b>}<span>{urge.t}</span></p>}</Marco>;
+  const urge = !tapado ? null : seCorto ? { b: '', t: `${seCorto[0]}. ${seCorto[1]}` } : enSala && sale && sale.quien !== s.lugar ? { b: String(sale.falta), t: `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${VA[sale.que]}.` } : s.escogen?.yo ? { b: String(s.escogen.segundos), t: 'Ya te están esperando. Lo que no escojas se cambia por migajas.' } : null;
+  if (tapado) return <Marco sobre>{urge && <p className="jt-urge" role="status">{urge.b && <b key={urge.b} aria-hidden={!!s.escogen || undefined}>{urge.b}</b>}<span>{urge.t}</span></p>}</Marco>;
   return <Marco>
     {enSala && otros.filter(g => g.aqui).map(g => <div key={g.lugar} ref={el => { const m = marcas.current!; if (el) m.set(g.lugar, el); else m.delete(g.lugar); }} className="jt-marca" data-caido={g.vida <= 0 || undefined} style={{ ['--color' as string]: COLORES[g.lugar] }}><b>{g.nombre}</b><i aria-hidden="true" /></div>)}
     {seCorto ? <div className="jt-grande es-corto" role="status"><b>{seCorto[0]}</b><span>{seCorto[1]}</span>{(s.callado === 'perdido' || s.callado === 'cerrada') && <button type="button" autoFocus onClick={sal}>Salir</button>}</div>
-      : enSala && s.esperan.length > 0 ? <div className="jt-grande" role="status"><b>Esperando a {junta(s.esperan)}</b><span>La sala empieza cuando estén todos.</span></div>
+      : enSala && s.esperan.length > 0 ? <div className="jt-grande" role="status"><b>Esperando a {junta(s.esperan)}</b><span>{s.modo === 'sinfin' ? 'La ronda' : 'La sala'} empieza cuando estén todos.</span></div>
+        : enSala && s.escogen && !s.escogen.yo ? <div className="jt-grande" role="status"><b>Esperando a {junta(s.escogen.faltan)}</b><span>{s.escogen.faltan.length > 1 ? 'Están escogiendo.' : 'Está escogiendo.'}<i aria-hidden="true"> {s.escogen.segundos > 0 ? `Le${s.escogen.faltan.length > 1 ? 's' : ''} ${s.escogen.segundos === 1 ? 'queda 1 segundo' : `quedan ${s.escogen.segundos} segundos`}.` : 'Ya mero empieza.'}</i></span></div>
         : enSala && sale ? <div className="jt-grande es-sale" role="status"><b key={sale.falta}>{sale.falta}</b><span>{sale.quien === s.lugar ? `Vas a ${VA[sale.que]}. Alguien todavía tiene algo que tomar.` : `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${VA[sale.que]}. Toma lo que te falte.`}</span></div> : null}
     {abajo && <p className="jt-abajo" role="status">{abajo}</p>}
   </Marco>;

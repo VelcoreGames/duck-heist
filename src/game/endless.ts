@@ -54,7 +54,9 @@ export interface EndlessScale {
   hp:number; dmg:number; speed:number; fire:number; budget:number; maxActive:number;
   eliteChance:number; spawnDelay:number; pressureGain:number; overdrive:number;
 }
-export function endlessScale(round:number,difficulty:DifficultyMode):EndlessScale {
+/** Entre varios (src/juntos), por cada jugador de más: cuánto crece la ronda y cuántos guardias más caben a la vez. */
+export const RONDA_POR_JUGADOR={ronda:.5,juntos:1.5};
+export function endlessScale(round:number,difficulty:DifficultyMode,jugadores=1):EndlessScale {
   const r=Math.max(1,round),alert=Math.floor((r-1)/10),overdrive=endlessOverdrive(r);
   const difficultyMul={
     easy:{hp:.82,dmg:.75,speed:.92,fire:1.18,count:.92,elite:.55},
@@ -76,8 +78,9 @@ export function endlessScale(round:number,difficulty:DifficultyMode):EndlessScal
   const budgetBase=r<=100
     ? 3+r*.46+alert*1.25
     : 60.25+(r-100)*.20+Math.max(0,alert-9)*.55;
-  const budget=Math.max(3,Math.round(budgetBase*difficultyMul.count));
-  const maxActive=Math.min(12,4+Math.floor(r/14)+Math.floor(alert/3));
+  const demas=jugadores-1;
+  const budget=Math.max(3,Math.round(budgetBase*difficultyMul.count*(1+demas*RONDA_POR_JUGADOR.ronda)));
+  const maxActive=Math.min(12,4+Math.floor(r/14)+Math.floor(alert/3))+Math.round(demas*RONDA_POR_JUGADOR.juntos);
   const eliteChance=Math.min(.78,(.025+r*.0065+alert*.02)*difficultyMul.elite);
   const spawnDelay=Math.max(14,46-Math.floor(r*.22)-alert-overdrive);
   const pressureGain=Math.min(.18,.04+r*.00055+alert*.0025+overdrive*.006);
@@ -139,8 +142,8 @@ function pickAffordable(pool:ReturnType<typeof endlessRolePool>,budget:number) {
   return source.length?source[Math.floor(Math.random()*source.length)]:null;
 }
 
-export function endlessComposition(round:number,special:EndlessSpecial|null,difficulty:DifficultyMode='normal'):EndlessComposition {
-  const scale=endlessScale(round,difficulty);
+export function endlessComposition(round:number,special:EndlessSpecial|null,difficulty:DifficultyMode='normal',jugadores=1):EndlessComposition {
+  const scale=endlessScale(round,difficulty,jugadores);
   const alert=Math.floor((Math.max(1,round)-1)/10);
   const maxFloor=Math.min(5,Math.floor(alert*.9)+Math.floor((round%10)/4));
   const all=Object.values(ENEMIES).filter(e=>sale(e,maxFloor,round));

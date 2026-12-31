@@ -19,7 +19,7 @@ export interface RedMala { retraso: number; varia: number; pierde: number; soloS
 
 export const CABEN = 4;
 /** Sube cuando cambia lo que se mandan: dos versiones distintas no se entienden. */
-const VERSION = 2, LETRAS = 'ACDEFGHJKMNPQRTUVWXY34679', LARGO = 5, CALLADO = 700, SE_OLVIDA = 60000;
+const VERSION = 3, LETRAS = 'ACDEFGHJKMNPQRTUVWXY34679', LARGO = 5, CALLADO = 700, SE_OLVIDA = 60000;
 export const nuevoCodigo = () => Array.from(crypto.getRandomValues(new Uint32Array(LARGO)), n => LETRAS[n % LETRAS.length]).join('');
 /** Lo que escribió la persona, como código. Vacío si no lo es. */
 export const limpiaCodigo = (t: string) => { const c = t.toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === LARGO && [...c].every(l => LETRAS.includes(l)) ? c : ''; };

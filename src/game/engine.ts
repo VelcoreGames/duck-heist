@@ -1122,9 +1122,16 @@ function spawnEndlessBoss(engine:GameEngine,tier:'mini'|'sub'|'boss') {
   engine.bossIntroName=doubleThreat?'DOBLE AMENAZA':names[0];
   engine.bossIntroSubtitle=doubleThreat?names.join(' + '):`${engine.endless.threatRank} · ${endlessStage(engine.endless.round)}`;
   engine.bossIntroTimer=doubleThreat?150:tier==='boss'?122:tier==='sub'?104:82;
-  const musicDef=tier==='mini'?MINIBOSSES[ids[0]]:tier==='sub'?SUBBOSSES[ids[0]]:BOSSES[ids[0]];
-  const musicVariant=musicDef?`${ids.join('+')}|${musicDef.family}|${musicDef.role}|0`:ids.join('+');
-  playBossRoar();setMusic(tier==='boss'?'boss':tier==='sub'?'subboss':'miniboss',engine.map.floorIndex,musicVariant);
+  presentaJefe(engine);
+}
+function musicaDeRonda(engine:GameEngine) {
+  const ids=engine.endless.roundActive?getContent(engine).enemies.filter(b=>b.isBoss).map(b=>b.bossType):[];
+  if(!ids.length){setMusic('run',Math.min(5,engine.endless.alert));return;}
+  const def=MINIBOSSES[ids[0]]??SUBBOSSES[ids[0]]??BOSSES[ids[0]];
+  setMusic(BOSSES[ids[0]]?'boss':SUBBOSSES[ids[0]]?'subboss':'miniboss',engine.map.floorIndex,def?`${ids.join('+')}|${def.family}|${def.role}|0`:ids.join('+'));
+}
+function presentaJefe(engine:GameEngine) {
+  playBossRoar();musicaDeRonda(engine);
   engine.state=GameState.BOSS_INTRO;engine.onStateChange?.(engine.state);
 }
 
@@ -1487,21 +1494,25 @@ export function resumeHeistGame(engine:GameEngine,raw=localStorage.getItem('duck
 }
 
 function saveEndlessRecord(engine:GameEngine) {
+  if(engine.juntos)return;
   const cur=engine.endlessRecords[engine.difficulty];
   const next={round:Math.max(cur.round,engine.endless.round),score:Math.max(cur.score,Math.round(engine.endless.score)),alert:Math.max(cur.alert,engine.endless.alert)};
   engine.endlessRecords[engine.difficulty]=next;
   try {localStorage.setItem('duckheist_endless_records',JSON.stringify(engine.endlessRecords));notifyCloudSave();} catch { /* sin almacenamiento */ }
 }
 
+const loDelSinFin=(engine:GameEngine)=>({
+  version:1,difficulty:engine.difficulty,
+  player:engine.player,endless:engine.endless,run:engine.run,stats:engine.stats,
+  offeredItems:engine.offeredItems,knownSynergies:engine.knownSynergies,
+});
+/** Entre varios se sigue a media ronda: además de lo tuyo, va la arena con sus guardias. */
+export const estadoDelSinFin=(engine:GameEngine)=>({...loDelSinFin(engine),arena:{plano:currentRoom(engine).layout,limpia:currentRoom(engine).cleared,contenido:getContent(engine),nextEnemyId}});
+
 function saveEndlessCheckpoint(engine:GameEngine) {
-  if(engine.gameMode!=='endless'||engine.endless.round<1)return;
-  const payload={
-    version:1,difficulty:engine.difficulty,
-    player:engine.player,endless:engine.endless,run:engine.run,stats:engine.stats,
-    offeredItems:engine.offeredItems,knownSynergies:engine.knownSynergies,
-  };
+  if(engine.gameMode!=='endless'||engine.endless.round<1||engine.juntos)return;
   try {
-    localStorage.setItem('duckheist_endless_checkpoint',JSON.stringify(payload));
+    localStorage.setItem('duckheist_endless_checkpoint',JSON.stringify(loDelSinFin(engine)));
     engine.endlessCheckpointRound=engine.endless.round;
     engine.endlessCheckpointDifficulty=engine.difficulty;engine.endlessCheckpointQuien=quienEs(engine.player);
     notifyCloudSave();
@@ -1513,9 +1524,8 @@ export function clearEndlessCheckpoint(engine:GameEngine) {
   engine.endlessCheckpointRound=0;engine.endlessCheckpointDifficulty=null;engine.endlessCheckpointQuien='pollito';
 }
 
-export function resumeEndlessGame(engine:GameEngine):boolean {
+export function resumeEndlessGame(engine:GameEngine,raw=localStorage.getItem('duckheist_endless_checkpoint')):boolean {
   try {
-    const raw=localStorage.getItem('duckheist_endless_checkpoint');
     if(!raw)return false;
     const cp=JSON.parse(raw);
     if(cp?.version!==1||!cp?.player||!cp?.endless||cp.endless.round<1||!DIFFICULTY_MODES.includes(cp.difficulty))return false;
@@ -1543,6 +1553,17 @@ export function resumeEndlessGame(engine:GameEngine):boolean {
     room.generated=true;room.visited=true;room.cleared=true;
     engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];engine.grenades=[];engine.remoteBomb=null;engine.decoy=null;engine.drone=null;engine.interferencia=0;
     engine.swap=null;engine.activeSwap=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
+    if(cp.arena) {
+      // Entre varios: la arena y la ronda, tal como iban.
+      const {plano,limpia,contenido}=cp.arena,antes=cp.endless as EndlessState;
+      Object.assign(engine.endless,{roundActive:antes.roundActive,pendingEnemies:antes.pendingEnemies??[],spawnCooldown:antes.spawnCooldown,pressure:antes.pressure});
+      room.layout=plano;room.cleared=limpia;nextEnemyId=cp.arena.nextEnemyId;engine.contents.set(engine.currentKey,contenido);
+      if(contenido.endlessSweep)contenido.endlessSweep.started=engine.frame;
+      engine.roomLabelTimer=0;setGameRandomSeed(`${engine.run.seed}:sigue:${engine.juntos?.lugar??0}:${engine.run.time}`);
+      if(engine.endless.awaitingReward||engine.endless.marketOpen)engine.state=GameState.ENDLESS_REWARD;
+      else {engine.state=GameState.PLAYING;if(!engine.endless.roundActive)engine.endless.nextRoundTimer=42;}
+      musicaDeRonda(engine);engine.onStateChange?.(engine.state);return true;
+    }
     engine.endlessCheckpointRound=engine.endless.round;engine.endlessCheckpointDifficulty=engine.difficulty;
     engine.roomLabel='ATRACO SIN FIN · CONTINUADO';engine.roomLabelTimer=0;
     setMusic('run',Math.min(5,engine.endless.alert));
@@ -1644,7 +1665,7 @@ function finishEndlessRound(engine:GameEngine) {
     content.puddles=[];content.choices=undefined;
     content.pedestal=undefined;content.chest=undefined;content.stairs=undefined;content.shopItems=undefined;
     engine.projectiles=[];engine.grenades=[];engine.remoteBomb=null;engine.deathEchoes=[];
-    room.cleared=true;
+    room.cleared=true;engine.juntos?.limpio();
   }
 
   const sweep=content.endlessSweep!;
@@ -1673,9 +1694,49 @@ function finishEndlessRound(engine:GameEngine) {
   }
 }
 
+/** Entre varios: se acabó el tiempo, o ya empezó la otra ronda. Lo que faltaba por escoger se cambia por migajas. */
+export function cierraRonda(engine:GameEngine) {
+  const e=engine.endless;cancelSwap(engine);
+  if(e.roundActive) {
+    cleanupEndlessFloorDrops(engine);getContent(engine).endlessSweep=undefined;currentRoom(engine).cleared=true;e.roundActive=false;engine.juntos?.limpio();
+    if(rewardRounds(e.round)){const n=10+e.alert*4;engine.player.crumbs+=n;engine.stats.breadStolen+=n;}
+  }
+  if(e.awaitingReward||e.marketOpen)engine.state=GameState.ENDLESS_REWARD;
+  if(e.awaitingReward)recycleEndlessRewards(engine);
+  if(e.marketOpen)skipEndlessMarket(engine);
+  if(engine.state===GameState.ENDLESS_REWARD){engine.state=GameState.PLAYING;engine.onStateChange?.(engine.state);}
+}
+
 export function startEndlessRound(engine:GameEngine) {
   const e=engine.endless;
-  e.round++;e.alert=Math.floor((e.round-1)/10);e.pressure=0;e.roundDamaged=false;e.killedThisRound=0;
+  preparaRonda(engine,e.round+1);
+  if(e.roundKind==='miniboss') spawnEndlessBoss(engine,'mini');
+  else if(e.roundKind==='subboss') spawnEndlessBoss(engine,'sub');
+  else if(e.roundKind==='boss') spawnEndlessBoss(engine,'boss');
+  else {
+    const composition=endlessComposition(e.round,e.special,engine.difficulty,equipo);
+    e.compositionLabel=composition.label;
+    e.pendingEnemies=[...composition.enemies];
+    if(e.special==='cameras'){
+      e.pendingEnemies.unshift('security_camera');
+      if(e.alert>=4)e.pendingEnemies.unshift('camara_movil');
+    }
+    e.enemiesThisRound=e.pendingEnemies.length;
+    engine.state=GameState.PLAYING;setMusic('run',Math.min(5,e.alert));engine.onStateChange?.(engine.state);
+  }
+  engine.juntos?.ronda();
+}
+/** La ronda que ya empezó en el aparato de quien abrió. Los guardias los pone `src/juntos`. */
+export function sigueRonda(engine:GameEngine,ronda:number,activa:boolean,pon:()=>void,jefe?:[string,string,number]) {
+  const e=engine.endless;
+  preparaRonda(engine,ronda);pon();e.roundActive=activa;
+  if(jefe&&activa) {[engine.bossIntroName,engine.bossIntroSubtitle,engine.bossIntroTimer]=jefe;for(const b of getContent(engine).enemies)if(b.isBoss)discover(engine,'bosses',b.bossType);presentaJefe(engine);}
+  else {engine.state=GameState.PLAYING;musicaDeRonda(engine);engine.onStateChange?.(engine.state);}
+}
+
+function preparaRonda(engine:GameEngine,ronda:number) {
+  const e=engine.endless;
+  e.round=ronda;e.alert=Math.floor((e.round-1)/10);e.pressure=0;e.roundDamaged=false;e.killedThisRound=0;
   e.roundKind=endlessRoundKind(e.round);e.special=e.roundKind==='special'?endlessSpecial(e.round):null;
   e.threatRank=e.round%50===0?'NÉMESIS':endlessThreatRank(e.round);
   e.milestone=endlessMilestone(e.round);
@@ -1688,7 +1749,7 @@ export function startEndlessRound(engine:GameEngine) {
   // Solo la primera ronda coloca al jugador. Después conserva su posición exacta
   // para que se sienta como una única sala continua.
   if(e.round===1){
-    engine.player.x=CANVAS_WIDTH/2-8;
+    engine.player.x=CANVAS_WIDTH/2-8+(engine.juntos?.lado??0);
     engine.player.y=CANVAS_HEIGHT*.70;
   } else {
     engine.player.x=clamp(engine.player.x,TILE_SIZE+4,CANVAS_WIDTH-TILE_SIZE-20);
@@ -1700,32 +1761,21 @@ export function startEndlessRound(engine:GameEngine) {
   engine.roomLabel=e.milestone?`${e.milestone} · RONDA ${e.round}`:`RONDA ${e.round} · ${title}`;
   engine.roomLabelTimer=e.milestone?92:48;
   if(e.milestone){engine.toast=e.round===50?'EL BANCO ACTIVA FUERZA TOTAL':e.round===100?'DOS JEFES · UNA SOLA ARENA':'EL BANCO YA NO TIENE REGLAS';engine.toastTimer=110;playDanger('camera');}
-  if(e.roundKind==='miniboss') spawnEndlessBoss(engine,'mini');
-  else if(e.roundKind==='subboss') spawnEndlessBoss(engine,'sub');
-  else if(e.roundKind==='boss') spawnEndlessBoss(engine,'boss');
-  else {
-    const composition=endlessComposition(e.round,e.special,engine.difficulty);
-    e.compositionLabel=composition.label;
-    e.pendingEnemies=[...composition.enemies];
-    if(e.special==='cameras'){
-      e.pendingEnemies.unshift('security_camera');
-      if(e.alert>=4)e.pendingEnemies.unshift('camara_movil');
-    }
-    e.enemiesThisRound=e.pendingEnemies.length;
-    engine.state=GameState.PLAYING;setMusic('run',Math.min(5,e.alert));engine.onStateChange?.(engine.state);
-  }
 }
 
 export function startEndlessGame(engine:GameEngine,quien:Quien=escogido(engine)) {
-  refreshContracts(engine);
+  if(!engine.juntos)refreshContracts(engine);
   resetGameRandom();activeDailyModifiers=[];engine.dailyResult=null;
-  clearEndlessCheckpoint(engine);
+  if(!engine.juntos)clearEndlessCheckpoint(engine);
   activeDifficulty=engine.difficulty;ponNivel(engine,0);saveProgress(engine);nextEnemyId=0;initAudio();
   engine.gameMode='endless';engine.pendingMode='endless';engine.fuga=null;engine.player=createPlayer(engine.metaLevels,quien);
   const d=DIFFICULTIES[engine.difficulty];
   if(d.startHearts>0){engine.player.maxHp+=d.startHearts;engine.player.hp+=d.startHearts;}
   engine.endless=emptyEndlessState();engine.alert=0;engine.letreroAlerta=null;engine.roomStreak=0;engine.offeredItems=[];
-  engine.run=newRunStats(undefined,compa(quien).arma);engine.map=createEndlessMap(0);engine.contents=new Map();engine.currentKey=engine.map.startKey;
+  // Entre varios la semilla es una para todos: lo que suelta cada guardia sale igual en cada aparato.
+  engine.run=newRunStats(engine.juntos?engine.seedInput:undefined,compa(quien).arma);engine.map=engine.juntos?.mapa(0)??createEndlessMap(0);
+  if(engine.juntos)setGameRandomSeed(`${engine.run.seed}:run:${engine.juntos.lugar}`);
+  engine.contents=new Map();engine.currentKey=engine.map.startKey;
   const room=engine.map.rooms.get(engine.currentKey)!;
   engine.contents.set(engine.currentKey,{enemies:[],pickups:[],items:[],puddles:[],doorAnim:{},lockFlash:0,combatTimer:0,ambient:0,magnet:0});
   room.generated=true;room.visited=true;room.cleared=true;
@@ -1831,14 +1881,14 @@ function chooseEndlessHazard(engine:GameEngine):EndlessHazardKind {
 }
 
 function triggerEndlessHazard(engine:GameEngine,content:RoomContent,kind:EndlessHazardKind) {
-  const px=engine.player.x+7,py=engine.player.y+8;
+  const pollitos=engine.juntos?.todos??[engine.player];
   if(kind==='laser_cross') {
     const horizontal=engine.endless.round%2===0;
     const points:number[]=[];
     for(let v=64;v<=(horizontal?CANVAS_WIDTH:CANVAS_HEIGHT)-64;v+=32)points.push(v);
     for(const v of points){
       const x=horizontal?v:CANVAS_WIDTH/2,y=horizontal?CANVAS_HEIGHT/2:v;
-      if(dist(x,y,px,py)<42)continue;
+      if(pollitos.some(p=>dist(x,y,p.x+7,p.y+8)<42))continue;
       content.puddles.push({x,y,life:135,kind:'fire',radius:13});
     }
   } else if(kind==='hot_corners') {
@@ -1870,20 +1920,34 @@ function updateEndlessHazard(engine:GameEngine,content:RoomContent) {
   if(e.hazardCooldown>0){e.hazardCooldown--;return;}
   e.hazardKind=chooseEndlessHazard(engine);
   e.hazardWarning=endlessHazardTiming(e.round,!!e.milestone).warning;
-  engine.toast=`PELIGRO · ${endlessHazardLabel(e.hazardKind)}`;
+  avisaPeligro(engine);
+}
+export function avisaPeligro(engine:GameEngine) {
+  engine.toast=`PELIGRO · ${endlessHazardLabel(engine.endless.hazardKind!)}`;
   engine.toastTimer=50;
   playDanger('camera');
 }
 
+/** Dónde puede entrar un guardia sin caerle encima a nadie. Con varios regados por la arena, la distancia cede. */
+function casillasLejos(engine:GameEngine,room:MapRoom,lejos:number) {
+  const todas=casillas(room,2),pollitos=engine.juntos?.todos??[engine.player],de=(d:number)=>todas.filter(s=>pollitos.every(p=>dist(s.x*TILE_SIZE,s.y*TILE_SIZE,p.x,p.y)>d));
+  let l=de(lejos);for(let d=lejos-15;engine.juntos&&!l.length&&d>40;d-=15)l=de(d);return l;
+}
+
 function updateEndlessDirector(engine:GameEngine,room:MapRoom,content:RoomContent) {
   const e=engine.endless;
-  if(engine.gameMode!=='endless'||engine.juntos||engine.state!==GameState.PLAYING) return;
+  if(engine.gameMode!=='endless'||engine.state!==GameState.PLAYING) return;
+  const varios=engine.juntos;
   if(!e.roundActive) {
+    // Entre varios, la ronda la empieza quien abrió la sala y hasta que todos cerraron la anterior.
+    if(varios?.espejo||e.nextRoundTimer===1&&varios&&!varios.siguen()) return;
     if(e.nextRoundTimer>0 && --e.nextRoundTimer<=0) startEndlessRound(engine);
     return;
   }
   if(content.endlessSweep){finishEndlessRound(engine);return;}
-  const scale=endlessScale(e.round,engine.difficulty);
+  if(varios?.espejo){if(varios.despeja())finishEndlessRound(engine);return;}
+  if(varios?.quietos) return;
+  const scale=endlessScale(e.round,engine.difficulty,equipo);
   updateEndlessHazard(engine,content);
   if(e.roundKind==='combat'||e.roundKind==='special') {
     e.pressure=Math.min(100,e.pressure+scale.pressureGain);
@@ -1891,7 +1955,7 @@ function updateEndlessDirector(engine:GameEngine,room:MapRoom,content:RoomConten
     const pressureBoost=e.pressure>=75?2:e.pressure>=50?1:0;
     if(e.pendingEnemies.length&&content.enemies.length<scale.maxActive+pressureBoost&&e.spawnCooldown<=0) {
       const id=e.pendingEnemies.shift()!;
-      const spots=casillas(room,2).filter(s=>dist(s.x*TILE_SIZE,s.y*TILE_SIZE,engine.player.x,engine.player.y)>105);
+      const spots=casillasLejos(engine,room,105);
       const spot=spots[Math.floor(random()*Math.max(1,spots.length))]??casillas(room,2)[0];
       if(spot) {
         const sc=endlessDiffScale(engine);
@@ -1905,7 +1969,7 @@ function updateEndlessDirector(engine:GameEngine,room:MapRoom,content:RoomConten
       e.pressure=Math.min(77,62+endlessOverdrive(e.round)*3);playDanger('camera');engine.toast='PRESIÓN 100% · REFUERZOS';engine.toastTimer=70;
       const pool=Object.values(ENEMIES).filter(x=>x.minFloor<=Math.min(5,e.alert)&&x.damage>0&&x.id!=='gemelo_laser'&&(e.round>=RONDA_NUEVOS||!NUEVOS.includes(x.id)));
       const def=pool[Math.floor(random()*pool.length)];
-      const spot=casillas(room,2).find(s=>dist(s.x*TILE_SIZE,s.y*TILE_SIZE,engine.player.x,engine.player.y)>120);
+      const spot=casillasLejos(engine,room,120)[0];
       if(def&&spot) content.enemies.push(makeEnemy(def.id,endlessDiffScale(engine),spot.x,spot.y,!!ELITE_OK[def.id]&&random()<.65));
     }
   }
@@ -1919,7 +1983,7 @@ function updateEndlessDirector(engine:GameEngine,room:MapRoom,content:RoomConten
       e.pressure=45;
       const pool=['policia_pato','policia_rapido',...(e.alert>=6?['dron_policial','policia_escopeta']:[])];
       const id=pool[Math.floor(random()*pool.length)];
-      const spot=casillas(room,2).find(s=>dist(s.x*TILE_SIZE,s.y*TILE_SIZE,engine.player.x,engine.player.y)>125);
+      const spot=casillasLejos(engine,room,125)[0];
       if(spot) {
         const elite=!!ELITE_OK[id]&&e.alert>=8&&random()<Math.min(.6,scale.eliteChance);
         content.enemies.push(makeEnemy(id,endlessDiffScale(engine),spot.x,spot.y,elite));

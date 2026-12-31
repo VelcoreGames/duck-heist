@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AccountFrame from '../cloud/AccountFrame';
 import { initAudio, playUiBack, playUiSelect, setMusic } from '../game/audio';
-import { CANVAS_HEIGHT, CANVAS_WIDTH, cycleWeapon, GameState, handleActiveItem, handleDash, selectEventOption, updateEngine, type GameEngine } from '../game/engine';
+import { CANVAS_HEIGHT, CANVAS_WIDTH, cycleWeapon, GameState, handleActiveItem, handleDash, recycleNearestEndlessFloorItem, selectEventOption, updateEngine, type GameEngine } from '../game/engine';
 import { GamepadInput, type PadAction } from '../game/gamepad';
 import { renderWorld } from '../game/render';
 import { TouchInput, touchState } from '../game/touchInput';
@@ -99,23 +99,27 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     const teclas: Record<string, boolean> = {}; let clic = false, raton: { x: number; y: number } | null = null;
     const enMenu = () => partida.fase !== 'juega' || v.state !== GameState.PLAYING, puede = () => partida.corre && engine.player.hp > 0 && !enMenu() && !engine.swap && !engine.activeSwap;
     const escoge = (i: number) => { const q = engine.player; if (q.weapons[i] && q.activeWeapon !== i) { q.activeWeapon = i; q.switchAnim = 12; q.fireCooldown = Math.max(q.fireCooldown, 6); playUiSelect(); } };
+    const recicla = () => { if (engine.gameMode === 'endless') recycleNearestEndlessFloorItem(engine); }, enCajas = () => engine.state === GameState.ENDLESS_REWARD && !engine.swap && !enMenu();
     const hace = (a: PadAction) => {
       if (enMenu()) { if (!movil) mando.control(a); return; } if (engine.swap || engine.activeSwap) { if (!movil) mandoReal.control(a); return; }
+      if (enCajas() && a !== 'pause') { if (!movil && a !== 'back') mandoReal.control(a); return; }
       if (presentando(engine)) { if (a === 'confirm' || a === 'interact' || a === 'pause' || a === 'active') saltar(engine); return; }
       if (a === 'pause') { suelta(); playUiBack(); v.pauseIndex = 0; acciones.irA(GameState.PAUSED); return; } if (a === 'map') { suelta(); acciones.mapa(); refrescar(); return; }
       if (!puede() || engine.state !== GameState.PLAYING) return;
-      if (a === 'dash') handleDash(engine); else if (a === 'active') handleActiveItem(engine); else if (a === 'interact' || a === 'confirm') teclas[engine.bindings.interact] = true;
+      if (a === 'dash') handleDash(engine); else if (a === 'active') handleActiveItem(engine); else if (a === 'recycle') recicla(); else if (a === 'interact' || a === 'confirm') teclas[engine.bindings.interact] = true;
       else if (a === 'nextWeapon' || a === 'previousWeapon') { if (movil || !selectEventOption(engine, a === 'nextWeapon' ? 1 : 0)) cycleWeapon(engine, a === 'nextWeapon' ? 1 : -1); }
     };
     const baja = (ev: KeyboardEvent) => {
       if (ev.ctrlKey || ev.metaKey || ev.altKey) return; const k = ev.key.toLowerCase(), b = engine.bindings; initAudio(); engine.lastInput = 'keyboard'; const escribe = mando.escribiendo();
       if (k === 'f' && !ev.repeat && !escribe && !v.controlCapture) { ev.preventDefault(); return completar(); }
+      // Con las cajas abiertas, Esc abre tu pausa: abandonar solo este motor dejaría a los demás esperando.
+      if (enCajas() && (k === 'escape' || k === b.pause)) { ev.preventDefault(); if (!ev.repeat) hace('pause'); return; }
       if (mando.tecla(ev) || partida.fase === 'juega' && v.state === GameState.PLAYING && mandoReal.tecla(ev)) return refrescar();
       if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' ', 'tab', 'enter'].includes(k) && partida.fase === 'juega') ev.preventDefault(); if (ev.repeat || partida.fase !== 'juega') return;
       if (presentando(engine) && (k === 'enter' || k === ' ')) { saltar(engine); return; }
       if (k === 'escape' || k === b.pause) return hace('pause'); if (k === b.map) return hace('map');
       teclas[k] = k !== 'r'; if (!puede() || engine.state !== GameState.PLAYING) return;
-      if (k === b.dash) handleDash(engine); else if (k === b.active) handleActiveItem(engine); else if (k === b.weapon1) { if (!selectEventOption(engine, 0)) escoge(0); } else if (k === b.weapon2) { if (!selectEventOption(engine, 1)) escoge(1); }
+      if (k === b.dash) handleDash(engine); else if (k === b.active) handleActiveItem(engine); else if (k === b.recycle) recicla(); else if (k === b.weapon1) { if (!selectEventOption(engine, 0)) escoge(0); } else if (k === b.weapon2) { if (!selectEventOption(engine, 1)) escoge(1); }
     };
     const sube = (ev: KeyboardEvent) => { const k = ev.key.toLowerCase(); teclas[k] = false; if (k === ' ' && (pantallaDe(v) || pantallaDe(engine)) && !mando.escribiendo()) ev.preventDefault(); };
     const suelta = () => { for (const k of Object.keys(teclas)) teclas[k] = false; clic = false; };
@@ -191,7 +195,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     {lista && enJuego && <>
       {!menu && <Hud e={juego.e} cam={juego.cam} reloj={juego.reloj} toca={juego.toca} movil={movil} equipo={<Equipo s={s} amplio={amplio} />} />}
       <Presentaciones e={juego.e} cam={juego.cam} reloj={juego.reloj} movil={movil} salta={() => saltar(juego.e)} />
-      <Encima s={s} estado={juego.e.state} tapado={!!menu || !!juego.e.swap || !!juego.e.activeSwap} marcas={marcas} sal={juego.cierra} />
+      <Encima s={s} estado={juego.e.state} tapado={!!menu || !!juego.e.swap || !!juego.e.activeSwap || juego.e.state === GameState.ENDLESS_REWARD} marcas={marcas} sal={juego.cierra} />
       {!menu && <Menus e={juego.e} a={juego.aReal} mando={juego.mandoReal} movil={movil} />}</>}
     {lista && <Menus e={juego.v} a={juego.a} mando={juego.mando} movil={movil} propia={s.fase === 'sala' ? { id: 'espera', va: <SalaDeEspera s={s} p={juego.p} manda={() => void manda()} sal={juego.cierra} /> } : s.fase === 'fin' ? { id: 'final', va: <Final s={s} p={juego.p} sal={juego.cierra} /> } : null} />}
     {movil && <Girar onFullscreen={() => completa()} />}

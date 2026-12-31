@@ -114,7 +114,9 @@ export function ponCampos(c: RoomContent, l: unknown[]) {
   DE_LA_SALA.forEach((k, i) => { if (!hay.has(i) && q[k]) q[k] = typeof q[k] === 'number' ? 0 : typeof q[k] === 'boolean' ? false : undefined; });
 }
 /** Una sala como la acaba de encontrar quien abrió: `n` es su número, que solo sube. */
-export interface FotoLugar { n: number; k: string; de: Dir | null; lim: boolean; pl: Plano; g: Partial<Enemy>[]; c: unknown[]; sob?: RoomContent['soborno']; ev?: RoomContent['event']; cafe?: boolean; reto?: RoomContent['challenge']; esc?: RoomContent['stairs']; pan?: boolean; charcos?: RoomContent['puddles'] }
+export interface FotoLugar { n: number; k: string; de: Dir | null; lim: boolean; pl: Plano; g: Partial<Enemy>[]; c: unknown[]; sob?: RoomContent['soborno']; ev?: RoomContent['event']; cafe?: boolean; reto?: RoomContent['challenge']; esc?: RoomContent['stairs']; pan?: boolean; charcos?: RoomContent['puddles']; r?: FotoRonda }
+/** Sin fin: qué ronda es, si todavía se pelea y, si va empezando, el jefe que se presenta. */
+export interface FotoRonda { r: number; va: boolean; jefe?: [string, string, number] }
 export const deLugar = (n: number, k: string, de: Dir | null, r: MapRoom, c: RoomContent): FotoLugar => ({ n, k, de, lim: r.cleared, pl: dePlano(r.layout), g: c.enemies.map(ficha), c: deCampos(c), sob: c.soborno, ev: c.event, cafe: c.cafe, reto: c.challenge, esc: c.stairs, pan: !!c.pan, charcos: c.puddles.length ? c.puddles.map(p => ({ ...p, x: r1(p.x), y: r1(p.y) })) : undefined });
 export function ponLugar(f: FotoLugar, r: MapRoom, c: RoomContent) {
   r.layout = aPlano(f.pl); r.cleared = f.lim; c.obstacleHp = undefined; c.enemies = f.g.map(guardia); c.airStrikes = []; ponCampos(c, f.c); c.cafe = f.cafe; c.challenge = f.reto; c.soborno = f.sob;
