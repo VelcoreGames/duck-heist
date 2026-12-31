@@ -5,7 +5,7 @@ import { Icono } from '../piezas/Icono';
 import { Cara } from '../piezas/Persona';
 import { Renglon, Renglones } from '../piezas/Renglon';
 import type { Estado } from '../tipos';
-import { R, T, cronicaTurno } from '../textos';
+import { R, T, cronicaTurno, esJuntos } from '../textos';
 import type { Conexion } from '../useSala';
 import { abierta, lugares, tiempoRestante } from '../utiles';
 
@@ -14,7 +14,7 @@ export function Marcador({ estado, conexion }: { estado: Estado; conexion: Conex
   const { sala, yo, jugadores } = estado;
   const [mensaje, setMensaje] = useState('');
   const activos = jugadores.filter(j => j.activo).length;
-  const porTurnos = sala.tipo === 'verdad', juego = estado.ronda?.juego;
+  const porTurnos = sala.tipo === 'verdad', juntos = esJuntos(sala.tipo) && !porTurnos;
   const cerradas = porTurnos ? estado.jugadas.filter(g => !abierta(g)) : [];
   const orden = lugares(jugadores), mejor = orden[0]?.puntos ?? 0, tope = sala.meta ?? Math.max(mejor, 1);
 
@@ -30,14 +30,14 @@ export function Marcador({ estado, conexion }: { estado: Estado; conexion: Conex
           <li key={j.id} data-yo={j.id === yo.id || undefined} style={{ '--va': Math.min(1, Math.max(0, j.puntos / tope)) } as CSSProperties}>
             {mejor > 0 && <span className="lugar">{T.lugar(j.lugar)}</span>}
             <Cara nombre={j.nombre} i={jugadores.findIndex(x => x.id === j.id)} />
-            <span className="nombre"><b>{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</b>{!juego && <small>{porTurnos ? T.cumplio(j.cumplidas) : T.cartasMano(j.cartas)}{j.escudo ? `, ${T.conEscudo.toLowerCase()}` : ''}</small>}</span>
+            <span className="nombre"><b>{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</b>{!juntos && <small>{porTurnos ? T.cumplio(j.cumplidas) : T.cartasMano(j.cartas)}{j.escudo ? `, ${T.conEscudo.toLowerCase()}` : ''}</small>}</span>
             {j.lugar === 1 && mejor > 0 && <span className="corona"><Icono de="corona" tam={26} /></span>}
             <span className="puntos">{j.puntos}</span>
           </li>
         ))}
       </ol>
       {yo.proximaCarta && estado.mano.length < 10 && <p className="suave centrado">{T.proximaCarta(tiempoRestante(yo.proximaCarta, conexion.ahora()))}</p>}
-      {sala.modo === 'amigos' && activos < 10 && <Renglones><Renglon icono="compartir" color="verde" t={T.invitarMas} sub={(juego ? R.invitaMas : porTurnos ? T.invitaMasTurno : T.invitaMasSub)(sala.codigo)} alTocar={invitar} /></Renglones>}
+      {sala.modo === 'amigos' && activos < 10 && <Renglones><Renglon icono="compartir" color="verde" t={T.invitarMas} sub={(juntos ? R.invitaMas : porTurnos ? T.invitaMasTurno : T.invitaMasSub)(sala.codigo, sala.tipo)} alTocar={invitar} /></Renglones>}
       <p className="mensaje" role="status">{mensaje}</p>
       {cerradas.length > 0 && <section><h2 className="subtitulo">{T.ultimo}</h2><ul className="cronica">{cerradas.slice(0, 8).map(g => <li key={g.id} className={`f-${CARTAS[g.carta].familia}`}>{cronicaTurno(g, yo.id, id => jugadores.find(j => j.id === id)?.nombre ?? '', CARTAS[g.carta])}</li>)}</ul></section>}
     </div>

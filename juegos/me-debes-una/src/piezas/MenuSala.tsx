@@ -53,7 +53,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
       <Hoja titulo={sala.nombre ?? T.menuSala} alCerrar={cerrar}>
         <p className="mensaje" role="status">{mensaje}</p>
         <Renglones>
-          {jugando && sala.modo === 'amigos' && activos.length < 10 && <Renglon icono="compartir" color="verde" t={T.invitarMas} sub={(juntos && sala.tipo !== 'verdad' ? R.invitaMas : sala.tipo === 'verdad' ? T.invitaMasTurno : T.invitaMasSub)(sala.codigo)} alTocar={invitar} />}
+          {jugando && sala.modo === 'amigos' && activos.length < 10 && <Renglon icono="compartir" color="verde" t={T.invitarMas} sub={(sala.tipo === 'verdad' ? T.invitaMasTurno : juntos ? R.invitaMas : T.invitaMasSub)(sala.codigo, sala.tipo)} alTocar={invitar} />}
           {juntos && <Renglon icono="cambiar" color="mando" t={R.cambiar} sub={R.ahorita(modoDe(sala.tipo).t)} alTocar={() => ver('cambiar')} />}
           <Renglon icono="lapiz" color="favor" t={sala.nombre ? T.cambiarElNombre : T.ponleNombre} sub={sala.nombre ?? T.nombreSalaCorto} alTocar={() => ver('nombre')} />
           <Renglon icono="libro" color="juntos" t={T.comoSeJuega} sub={modoDe(sala.tipo).t} alTocar={() => ver('reglas')} />

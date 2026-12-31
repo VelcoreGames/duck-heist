@@ -1,4 +1,5 @@
-import type { Duracion, Familia, Jugada, Juego, Sala, Tipo } from './tipos';
+import type { Duracion, Familia, Jugada, Jugo, Juego, Sala, Tipo } from './tipos';
+import { PALOS, nombreNaipe, valorDe } from './naipes.ts';
 import { tiempoRestante } from './utiles.ts';
 
 export const ERRORES: Record<string, string> = {
@@ -45,6 +46,11 @@ export const ERRORES: Record<string, string> = {
   falta_escoger: 'Primero escoge pregunta o reto.',
   aun_no: 'Dale chance, todavía no se puede saltar.',
   sin_verde: 'Esta carta ya no se responde con otra verde.',
+  mano_cerrada: 'Esa mano ya se acabó.',
+  ya_tomaste: 'Ya tomaste una. Juégala o pasa.',
+  toma_primero: 'Primero toma una carta.',
+  no_se_puede: 'Esa carta no va: tiene que ser del mismo color o número.',
+  falta_color: 'Escoge qué color sigue.',
   pase_invalido: 'Ese pase no sirve o ya se venció. Pide otro.',
   pase_corto: 'El pase tiene 8 letras o números.',
   google_fallo: 'No se pudo entrar con Google. Intenta otra vez.',
@@ -55,22 +61,35 @@ export const ERRORES: Record<string, string> = {
 };
 export const mensajeError = (codigo: string) => ERRORES[codigo] ?? ERRORES.servidor;
 
-export type Color = Familia | 'impostor' | 'conoces' | 'frase';
+export type Color = Familia | 'impostor' | 'conoces' | 'frase' | 'ultima' | 'bomba' | 'prohibida' | 'mimica' | 'sintonia' | 'cuento';
 /**
  * Los modos de juego, en el orden en que se ofrecen. `color` pinta sus cartas.
  * `juntos`: todos con su celular en la mano, sin mano de favores; entre esos se puede cambiar a media partida.
  */
 export const MODOS: { id: Tipo; t: string; sub: string; gente: string; color: Color; juntos?: boolean; minimo?: number }[] = [
+  { id: 'ultima', t: 'Última carta', sub: 'Quédate sin cartas', gente: '2 a 10', color: 'ultima', juntos: true },
+  { id: 'bomba', t: 'La bomba', sub: 'Contesta y pasa el cel', gente: '2 a 10', color: 'bomba', juntos: true },
   { id: 'impostor', t: 'El Impostor', sub: 'Alguien no sabe la palabra', gente: '3 a 10', color: 'impostor', juntos: true, minimo: 3 },
-  { id: 'probable', t: 'Más probable', sub: 'Voten quién lo haría', gente: '3 a 10', color: 'reto', juntos: true, minimo: 3 },
-  { id: 'nunca', t: 'Yo nunca', sub: 'Confiesen todos a la vez', gente: '2 a 10', color: 'verde', juntos: true },
+  { id: 'prohibida', t: 'Palabra prohibida', sub: 'Explica sin decirla', gente: '2 a 10', color: 'prohibida', juntos: true },
+  { id: 'mimica', t: 'Mímica', sub: 'Actúa sin hablar', gente: '2 a 10', color: 'mimica', juntos: true },
+  { id: 'sintonia', t: 'Sintonía', sub: 'Una pista, un punto', gente: '2 a 10', color: 'sintonia', juntos: true },
+  { id: 'cuento', t: 'Puro cuento', sub: '¿Le crees o no?', gente: '2 a 10', color: 'cuento', juntos: true },
   { id: 'conoces', t: '¿Me conoces?', sub: 'Adivinen qué contestó', gente: '2 a 10', color: 'conoces', juntos: true },
-  { id: 'frase', t: 'La mejor respuesta', sub: 'Completen la frase y voten', gente: '3 a 10', color: 'frase', juntos: true, minimo: 3 },
+  { id: 'nunca', t: 'Yo nunca', sub: 'Confiesen todos a la vez', gente: '2 a 10', color: 'verde', juntos: true },
   { id: 'verdad', t: 'Pregunta o reto', sub: 'Contestas o cumples', gente: '2 a 10', color: 'pregunta', juntos: true },
+  { id: 'probable', t: 'Más probable', sub: 'Voten quién lo haría', gente: '3 a 10', color: 'reto', juntos: true, minimo: 3 },
+  { id: 'frase', t: 'La mejor respuesta', sub: 'Completen la frase y voten', gente: '3 a 10', color: 'frase', juntos: true, minimo: 3 },
   { id: 'clasico', t: 'Clásico', sub: 'Favores, planes y retos', gente: '2 a 10', color: 'favor' },
   { id: 'turbo', t: 'Turbo', sub: 'Rápido, a 20 puntos', gente: '2 a 10', color: 'mando' },
   { id: 'infinito', t: 'Infinito', sub: 'Una carta nueva cada día', gente: '2 a 10', color: 'juntos' },
   { id: 'caliente', t: 'Calientes', sub: 'Solo si los dos quieren', gente: '2', color: 'carino' },
+];
+/** Cómo se acomodan en el menú. Van de dos en dos, así que cada grupo es par. */
+export const GRUPOS: { t: string; modos: Tipo[] }[] = [
+  { t: 'Rápidos', modos: ['ultima', 'bomba'] },
+  { t: 'Para adivinar', modos: ['impostor', 'prohibida', 'mimica', 'sintonia', 'cuento', 'conoces'] },
+  { t: 'Para confesar', modos: ['nunca', 'verdad', 'probable', 'frase'] },
+  { t: 'Para deberse favores', modos: ['clasico', 'turbo', 'infinito', 'caliente'] },
 ];
 export const modoDe = (t: Tipo) => MODOS.find(m => m.id === t) ?? MODOS.find(m => m.id === 'clasico')!;
 export const esJuntos = (t: Tipo) => !!modoDe(t).juntos;
@@ -93,6 +112,12 @@ export function comoVa({ tipo, duracion, meta }: Pick<Sala, 'tipo' | 'duracion' 
     case 'nunca': return 'Contestan en secreto y se revela a la vez. Suma un punto quien sí lo ha hecho.';
     case 'conoces': return 'Una persona contesta sobre sí misma y las demás le adivinan. Se van turnando.';
     case 'frase': return 'Completa la frase con una de tus cartas y voten por la mejor. Cada voto es un punto.';
+    case 'ultima': return 'Pones una carta del mismo color o número. Gana quien se queda sin cartas, y quien acaba con más le debe un favor.';
+    case 'bomba': return 'Sale un tema. Cada quien dice algo y pasa el celular antes de que explote.';
+    case 'prohibida': return 'Una persona explica palabras sin decir las prohibidas. Tiene un minuto para que le adivinen.';
+    case 'mimica': return 'Una persona actúa sin hablar. Tiene un minuto para que le adivinen.';
+    case 'sintonia': return 'Una persona ve un punto entre dos extremos y da una pista. Las demás lo buscan.';
+    case 'cuento': return 'Una persona cuenta algo, de verdad o inventado, y las demás dicen si le creen.';
     default: return `La partida dura ${duracionTexto(duracion)}.`;
   }
 }
@@ -112,7 +137,7 @@ const personas = (n: number) => (n === 1 ? '1 persona' : `${n} personas`);
 
 /** Textos de los juegos por rondas. */
 export const R = {
-  carta: (va: number, de: number) => `Carta ${va} de ${de}`,
+  carta: (va: number, de: number, j: Juego) => `${j === 'prohibida' || j === 'mimica' ? 'Turno' : 'Carta'} ${va} de ${de}`,
   // Qué se hace ahora.
   impostorVer: 'Toca para ver tu carta', impostorVerSub: 'Que nadie más la vea.', impostorVotar: '¿Quién es el impostor?',
   probable: '¿Por quién votas?', nunca: '¿Tú qué dices?', conocesMia: 'Contesta sobre ti', conocesOtra: (n: string) => `¿Qué contestó ${n}?`,
@@ -135,20 +160,73 @@ export const R = {
   mejor: (n: string) => `Ganó la de ${n}`, mejorTuya: 'Ganó la tuya', sinVotos: 'Nadie votó esta vez',
   deQuien: (n: string) => `De ${n}`, tuya: 'La tuya', votaron: (n: string[]) => (n.length ? `Votó ${lista(n)}` : ''), votaronVarios: (n: string[]) => `Votaron ${lista(n)}`, dijeron: (n: string[]) => lista(n), voto: (n: number) => (n === 1 ? '1 voto' : `${n} votos`),
   sumaste: (n: number) => (n === 1 ? '+1 punto para ti' : `+${n} puntos para ti`),
-  siguiente: 'Siguiente carta', verGanador: 'Ver quién ganó',
+  siguiente: (j: Juego) => (j === 'prohibida' || j === 'mimica' ? 'Siguiente turno' : 'Siguiente carta'), verGanador: 'Ver quién ganó',
+  // Los juegos donde una persona prepara primero.
+  leToca: (n: string) => `Le toca a ${n}`, otroTema: 'Otro tema', cuentame: 'Cuéntalo en voz alta',
+  teTocaExplicar: 'Te toca explicar', teTocaActuar: 'Te toca actuar', preparense: 'Prepárense para adivinar.',
+  explicaTu: 'Explica cada palabra sin decirla y sin decir las 4 prohibidas.', actuaTu: 'Actúa lo que te salga, sin hablar y sin hacer sonidos.',
+  explica: (n: string) => `${n} explica. Digan en voz alta lo que crean que es.`, actua: (n: string) => `${n} actúa. Digan en voz alta lo que crean que es.`,
+  minuto: 'Empezar, tienes 1 minuto', adivinen: 'Adivinen', segundos: (n: number) => (n === 1 ? 'Queda 1 segundo' : `Quedan ${n} segundos`), seAcabo: 'Se acabó el tiempo',
+  sinDecir: 'Sin decir', quienAtino: '¿Quién le atinó?', leAtino: '¡Le atinó!', pasar: 'Pasar esta', deshacer: 'Deshacer', llevas: (n: number) => (n === 1 ? 'Va 1' : `Van ${n}`),
+  laUltima: (p: string) => `¿Alcanzaron a decir ${p}?`, laUltimaSi: 'Sí, le atinó', laUltimaNo: 'No, nadie', contando: 'Contando los puntos…', otraVezEnviar: 'Intentar otra vez',
+  adivinaron: (n: number) => (n === 0 ? 'No adivinaron ninguna' : n === 1 ? 'Adivinaron 1' : `Adivinaron ${n}`), explico: (n: string) => `Explicó ${n}.`, actuo: (n: string) => `Actuó ${n}.`, explicaste: 'Explicaste tú.', actuaste: 'Actuaste tú.',
+  leAtinoA: (n: string) => (n === 'tú' ? 'Le atinaste tú' : `Le atinó ${n}`), nadieAtino: 'Nadie le atinó',
+  tienesBomba: 'Tienes la bomba', tieneBomba: (n: string) => `${n} tiene la bomba`, bombaTu: 'Di algo del tema y pasa este celular. A quien le explote, pierde.', bombaOtros: 'Júntense: la bomba es su celular.',
+  prender: 'Prender la mecha', diYPasa: 'Di algo y pasa el celular', sinRepetir: 'Sin repetir lo que ya dijeron.', laBombaEs: (n: string) => `La bomba es el celular de ${n}`, bum: '¡Pum!', aQuienExploto: '¿A quién le explotó?',
+  leExploto: (n: string) => `Le explotó a ${n}`, teExploto: 'Te explotó a ti', demasGanan: 'Los demás ganan 1 punto.',
+  daPista: 'Da una pista', daPistaSub: 'Que lleguen a la marca. No se vale decir números.', tuPista: 'Tu pista', tuPistaEj: 'Una palabra o frase corta', mandarPista: 'Mandar la pista',
+  pensandoPista: (n: string) => `${n} está pensando su pista`, dondeVa: '¿Dónde va?', dondeVaSub: (n: string) => `Mueve la marca a donde crees que lo puso ${n}.`, aqui: 'Aquí va', moverla: 'Cambiarla', laPista: (p: string) => `“${p}”`, buscando: 'Están buscando tu marca',
+  sintoniaDe: (n: number) => (n === 3 ? '¡En sintonía!' : n === 2 ? 'Muy cerca' : n === 1 ? 'Cerca' : 'En otro canal'), lejos: (n: number) => (n === 0 ? 'Justo en la marca' : `A ${n} de la marca`), laPistaDe: (n: string) => (n === 'tú' ? 'La pista fue tuya.' : `La pista fue de ${n}.`), marcaDe: (n: string, v: number) => `${n}: ${v} de 100`, laMarca: (v: number) => `La marca está en ${v} de 100`,
+  quePasa: '¿Qué les vas a contar?', quePasaSub: 'Escoge sin que te vean.', seraVerdad: 'Una verdad', seraCuento: 'Un cuento', pensandoCuento: (n: string) => `${n} está pensando qué contar`,
+  cuentaVerdad: 'Escogiste contar una verdad.', cuentaCuento: 'Escogiste contar un cuento. Que te crean.', leCrees: (n: string) => `¿Le crees a ${n}?`, leCreesSub: 'Oye su historia y pregúntale lo que quieras.', leCreo: 'Le creo', puroCuento: 'Puro cuento',
+  eraVerdad: 'Era verdad', eraCuento: 'Era puro cuento', engano: (n: string, k: number) => (k ? `${n} engañó a ${personas(k)}.` : `${n} no engañó a nadie.`), enganaste: (k: number) => (k ? `Engañaste a ${personas(k)}.` : 'No engañaste a nadie.'), leCreyeron: 'Le creyeron', noLeCreyeron: 'No le creyeron',
   // Cambiar de juego.
   cambiar: 'Cambiar de juego', ahorita: (m: string) => `Ahorita: ${m}`, cambiarCorto: 'Cambiar', cambiarJugando: 'Con la misma gente y sin perder sus puntos.', cambiarFinal: 'Con la misma gente, y los puntos empiezan de cero.', cambiarEspera: 'El código sigue siendo el mismo.', deTres: 'Faltan personas', jugando: 'Es el de ahorita',
   otraVez: 'Jugar otra vez', faltanPersonas: (n: number) => (n === 1 ? 'Falta 1 persona' : `Faltan ${n} personas`),
-  invitaMas: (c: string) => `Con el código ${c} entran a la siguiente carta.`,
+  invitaMas: (c: string, t: Tipo) => `Con el código ${c} entran a la siguiente ${t === 'ultima' ? 'mano' : 'carta'}.`,
   reglas: {
     impostor: ['Todos reciben la misma palabra, menos el impostor. Él solo sabe de qué tema es.', 'Por turnos dicen una palabra que tenga que ver, sin delatar la suya. Luego votan en secreto.', 'Votar por el impostor da 1 punto. Si lo atrapan y no adivina la palabra, los demás ganan 1 más.', 'El impostor gana 3 si se escapa, también con empate, y 2 si lo atrapan pero adivina.'],
     probable: ['Sale una pregunta y cada quien vota en secreto. Se vale votar por ti.', 'Suma 1 punto quien votó igual que la mayoría.', 'Si cada quien votó por alguien distinto, nadie suma.'],
     nunca: ['Sale una frase y cada quien contesta en secreto: "Yo sí" o "Yo nunca".', 'Cada "Yo sí" da 1 punto. Gana quien ha hecho más cosas.', 'Lo mejor es la historia: a quien dijo "Yo sí" le toca contarla.'],
     conoces: ['En cada carta, una persona contesta sobre sí misma y las demás le adivinan.', 'Atinarle da 1 punto. Se van turnando para que a todos les toque igual.'],
     frase: ['Cada quien tiene 5 cartas. Escoge la que mejor completa la frase.', 'Luego salen todas sin decir de quién son y cada quien vota por una que no sea la suya.', 'Cada voto que recibe tu carta es 1 punto.'],
-  } as Record<Juego, string[]>,
+    ultima: ['En tu turno pones una carta del mismo color o del mismo número. Si no tienes, tomas una.', 'Hay cartas que saltan a quien sigue, cambian la dirección, dan 2 cartas o cambian el color. Entre dos, la de dirección te da otro turno.', 'Con "Me debes una" escoges el color y a quién le tocan 3 cartas.', 'Cuando te quede una, toca "¡Última carta!". Si se te olvida y te cachan, tomas 2.', 'Quedarte sin cartas da 3 puntos. Desde 3 personas, quien queda con menos gana 1. Son 3 manos.', 'Quien acaba con más cartas le debe a quien ganó el favor que salga, y lo cumple ahí mismo.'],
+    bomba: ['Sale un tema. Quien tiene la bomba prende la mecha, dice algo del tema y pasa ese mismo celular.', 'Va de mano en mano, sin repetir respuestas, hasta que explota. Nadie sabe cuánto dura.', 'Los demás ganan 1 punto. A quien le explotó, nada.'],
+    prohibida: ['A quien le toca ve una palabra y la explica sin decirla y sin decir las 4 prohibidas.', 'Cuando alguien le atina, toca su nombre y sale otra. Tiene 1 minuto.', 'Cada palabra da 1 punto a quien la explica y 1 a quien le atina.', 'Si se te sale una prohibida, esa no cuenta: pásala.'],
+    mimica: ['A quien le toca actúa lo que le sale, sin hablar y sin hacer sonidos. Se vale decir de qué tipo es.', 'Cuando alguien le atina, toca su nombre y sale otra. Tiene 1 minuto.', 'Cada una da 1 punto a quien actúa y 1 a quien le atina.'],
+    sintonia: ['Una persona ve una marca secreta entre dos extremos, como Frío y Caliente, y da una pista corta.', 'Las demás mueven la suya a donde creen que está.', 'Entre más cerca, más puntos: 3, 2 o 1. Quien dio la pista gana lo mismo que quien quedó más cerca.'],
+    cuento: ['Sale un tema y a quien le toca escoge en secreto si cuenta una verdad o un cuento.', 'Lo cuenta en voz alta y se vale hacerle preguntas. Luego cada quien dice si le cree.', 'Atinarle da 1 punto. Quien cuenta gana 1 por cada persona que engañó.'],
+  } as Record<Juego | 'ultima', string[]>,
   reglasFin: ['Si alguien se distrae, los demás pueden seguir y regresa en la siguiente.', 'Todo es en buena onda. Si algo te incomoda, cambien de carta y ya.'],
 };
+
+/** Textos de Última carta. */
+export const U = {
+  mano: (va: number, de: number) => `Mano ${va} de ${de}`, jugadores: 'Quién juega', mesa: 'La mesa', tuMano: 'Tus cartas', quedan: (n: string, k: number) => `${n}: ${T.cartasMano(k)}`,
+  teToca: 'Te toca', leToca: (n: string) => `Le toca a ${n}`, sigue: (n: string) => (n === 'tú' ? 'Después sigues tú.' : `Después sigue ${n}.`), entras: 'Entras en la siguiente mano.',
+  tomar: 'Tomar una', monton: (k: number) => `Tomar una carta. Quedan ${k} en el montón`, noTienes: 'No tienes con qué. Toma una.', escoge: 'Toca una carta que se pueda poner.', teSalio: (c: string) => `Te salió ${c}. Tócala para jugarla.`, quedarmela: 'Quedármela y pasar',
+  va: (c: string) => `Va ${c}`, queColor: '¿Qué color sigue?', quienToma: '¿Quién toma 3 cartas?',
+  ultima: '¡Última carta!', noCanto: (n: string) => `¡A ${n} se le olvidó!`, cachar: 'Que tome 2', saltar: (n: string) => `Saltar a ${n}`,
+  ganasteMano: 'Ganaste la mano', ganoMano: (n: string) => `${n} ganó la mano`, teDebe: (n: string) => `${n} se quedó con más cartas y te debe una:`, debes: (n: string) => `Te quedaste con más cartas y le debes una a ${n}:`, leDebe: (a: string, b: string) => `${a} se quedó con más cartas y le debe una a ${b}:`,
+  siguiente: 'Siguiente mano', sinCartas: (mio: boolean) => (mio ? 'Te quedaste sin cartas' : 'Se quedó sin cartas'), mas: (n: number) => `+${n}`,
+};
+/** Lo último que pasó en la mesa. */
+export function cronicaUltima(x: Jugo, yo: string, nombre: (id: string) => string, entreDos: boolean): string {
+  const mio = x.quien === yo, q = mio ? 'Tú' : nombre(x.quien), a = x.a === yo ? 'tú' : nombre(x.a ?? ''), toma = x.a === yo ? 'tomas' : 'toma';
+  const v = (tu: string, otro: string) => (mio ? tu : otro);
+  switch (x.que) {
+    case 'jugo': {
+      const n = x.naipe!, valor = valorDe(n), va = `${q} ${v('pusiste', 'puso')} ${nombreNaipe(n)}`;
+      return valor === 10 ? `${va}. ${x.a === yo ? 'Pierdes tu turno' : `${a} pierde su turno`}.` : valor === 11 ? `${va}. ${entreDos ? `${v('Juegas', 'Juega')} otra vez` : 'Cambia la dirección'}.`
+        : valor === 12 ? `${va}. ${a === 'tú' ? 'Tú' : a} ${toma} ${x.n}.` : valor === 13 ? `${va}. Sigue ${PALOS[x.color!].t}.` : valor === 14 ? `${q} ${v('pusiste', 'puso')} Me debes una. ${a === 'tú' ? 'Tú' : a} ${toma} ${x.n}.` : `${va}.`;
+    }
+    case 'tomo': return `${q} ${v('tomaste', 'tomó')} una carta.`;
+    case 'paso': return x.n ? `${q} ${v('tomaste', 'tomó')} una y ${v('pasas', 'pasa')}.` : `${q} ${v('pasaste', 'pasó')}.`;
+    case 'salto': return `${mio ? 'Te saltaron el turno' : `A ${q} le saltaron el turno`}.`;
+    case 'canto': return `${q} ${v('dijiste', 'dijo')} ¡Última carta!`;
+    case 'cacho': return x.a === yo ? `${q} te cachó: tomas ${x.n}.` : `${q} ${v('cachaste', 'cachó')} a ${a}: toma ${x.n}.`;
+  }
+}
 
 export const T = {
   sonidos: 'Sonidos', oirSonidos: 'Los sonidos del juego', oirSonidosSub: 'Toca uno para oírlo.',
@@ -166,7 +244,7 @@ export const T = {
   tengoCodigo: 'Tengo un código', entrarConCodigo: 'Entrar con un código', abriendoSalas: 'Abriendo tus salas…', borrarSalas: 'Borrar salas', listo: 'Listo', guiaSub: 'En tres pasos',
   menuSala: 'Opciones de la sala', invitarMas: 'Invitar a más',
 
-  aQueJuegan: '¿A qué juegan?', todosJuntos: 'Todos juntos, ahorita', personas: (n: string) => `, ${n} personas`, deberse: 'Para deberse favores', modoSala: 'Modo de juego', paraDos: 'Es para dos personas, mayores de edad. Los dos tienen que aceptar antes de repartir.',
+  aQueJuegan: '¿A qué juegan?', personas: (n: string) => `, ${n} personas`, modoSala: 'Modo de juego', paraDos: 'Es para dos personas, mayores de edad. Los dos tienen que aceptar antes de repartir.',
   conQuien: '¿Con quién juegas?', pareja: 'Pareja', parejaSub: 'Son dos', amigos: 'Amigos', amigosSub: 'De 2 a 10', clasicoSub: 'Lanzas cartas con favores, planes y retos, y se cumplen en la vida real.',
   cuantoDura: '¿Cuánto dura la partida?', comoTeDicen: '¿Cómo te dicen?', nombreSalaOpcional: 'Nombre de la sala (opcional)', nombreSalaEj: 'Ej. Operación Tacos', crear: 'Crear sala', creando: 'Creando…',
 
@@ -268,7 +346,7 @@ export const T = {
   terminar: 'Terminar la partida', terminarSeguro: '¿Terminar la partida?', terminarSub: 'Se acaba para todos y sale quién ganó. Lo que quedó pendiente ya no cuenta.', siTerminar: 'Sí, terminar', seguimos: 'Seguimos jugando',
   salirPartida: 'Salir de la partida', salirSeguro: '¿Salir de la partida?', salirSub: 'Pierdes tus cartas y ya no puedes volver a esta sala.', siSalir: 'Sí, salir', meQuedo: 'Me quedo',
 
-  fin: (n: string | null) => (n ? `Se acabó ${n}` : 'Se acabó'), gano: (n: string) => `Ganó ${n}`, ganaste: '¡Ganaste!', empate: 'Empate', cumplio: (n: number) => (n === 1 ? 'Cumplió 1 carta' : `Cumplió ${n} cartas`),
+  fin: (n: string | null) => (n ? `Se acabó ${n}` : 'Se acabó'), gano: (n: string) => `Ganó ${n}`, ganaste: '¡Ganaste!', empate: 'Empate', equipo: '¡Qué buen equipo!', equipoSub: (n: number) => `Entre los dos juntaron ${n} puntos.`, cumplio: (n: number) => (n === 1 ? 'Cumplió 1 carta' : `Cumplió ${n} cartas`),
   revancha: 'Revancha', revanchaLista: 'Entrar a la revancha',
   versionNueva: 'Hay una versión nueva', versionNuevaSub: 'Tarda un segundo y tu partida sigue igual.', actualizar: 'Actualizar', masTarde: 'Más tarde',
   appNueva: 'Actualiza la app', appNuevaSub: 'Se descarga un archivo. Ábrelo cuando termine y toca Actualizar. Tu partida sigue igual.', descargarVersion: (v: string) => `Descargar versión ${v}`,

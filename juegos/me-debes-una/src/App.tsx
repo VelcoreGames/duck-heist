@@ -15,6 +15,7 @@ import { Espera } from './pantallas/Espera';
 import { Mesa } from './pantallas/Mesa';
 import { Turnos } from './pantallas/Turnos';
 import { Rondas } from './pantallas/Rondas';
+import { Ultima } from './pantallas/Ultima';
 import { Final } from './pantallas/Final';
 import { OirSonidos } from './pantallas/OirSonidos';
 
@@ -124,6 +125,7 @@ function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: str
         : estado.sala.estado === 'espera' ? <Espera estado={estado} conexion={conexion} alSalir={alSalir} />
         : estado.sala.estado === 'jugando' && estado.sala.tipo === 'verdad' ? <Turnos estado={estado} conexion={conexion} alSalir={alSalir} />
         : estado.sala.estado === 'jugando' && estado.ronda ? <Rondas estado={estado} ronda={estado.ronda} conexion={conexion} alSalir={alSalir} />
+        : estado.sala.estado === 'jugando' && estado.ultima ? <Ultima estado={estado} ultima={estado.ultima} conexion={conexion} alSalir={alSalir} />
         : estado.sala.estado === 'jugando' ? <Mesa estado={estado} conexion={conexion} alSalir={alSalir} />
         : <Final estado={estado} conexion={conexion} alSalir={alSalir} entrarA={entrarA} />}
     </>

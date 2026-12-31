@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, inicial, sigueDe, cerradasNuevas } from '../src/utiles.ts';
-import { comoVa, cronicaTurno, lista, loQueQueda, MODOS } from '../src/textos.ts';
+import { acomodar, normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, inicial, sigueDe, cerradasNuevas } from '../src/utiles.ts';
+import { comoVa, cronicaTurno, cronicaUltima, GRUPOS, lista, loQueQueda, MODOS } from '../src/textos.ts';
+import { nombreNaipe, ordenar, paloDe, sePuede, sigueEn, valorDe } from '../src/naipes.ts';
 import { completar, resultado } from '../src/rondas.ts';
 import { DIBUJOS, DIBUJO_MODO, trazo, type Dibujo } from '../src/dibujos/index.ts';
 import type { Estado, Jugada, Jugador, Respuesta, Ronda, Tarjeta } from '../src/tipos.ts';
@@ -64,7 +65,9 @@ test('pregunta o reto: quién sigue y qué se cerró', () => {
 
 test('cada modo dice de qué va y cuánto le queda', () => {
   const en = (h: number) => new Date(h * 36e5).toISOString();
-  assert.equal(MODOS.length, 10);
+  assert.equal(MODOS.length, 16);
+  assert.deepEqual(GRUPOS.flatMap(g => g.modos).sort(), MODOS.map(m => m.id).sort(), 'cada modo está en un solo grupo del menú');
+  for (const g of GRUPOS) assert.equal(g.modos.length % 2, 0, `${g.t}: van de dos en dos`);
   for (const m of MODOS) assert.ok(!/undefined|null/.test(comoVa({ tipo: m.id, duracion: 'semana', meta: 20 })), m.id);
   assert.equal(loQueQueda({ tipo: 'infinito', termina: null }, 0), 'Sin límite');
   assert.equal(loQueQueda({ tipo: 'turbo', termina: en(3), meta: 20 }, 0), 'Meta: 20 puntos');
@@ -83,11 +86,11 @@ test('inicial aguanta acentos y emojis', () => { assert.equal(inicial('óscar'),
 
 const ronda = (mas: Partial<Ronda>): Ronda => ({
   num: 1, juego: 'probable', fase: 'resultado', va: 1, de: 12, carta: 501, grupo: null, van: ['a', 'b', 'c'], voy: true, soyImpostor: false, quien: null,
-  empieza: null, saltar: null, faltan: [], mia: null, jugue: null, mano: null, opciones: null, respuestas: [], puntos: {}, ...mas,
+  empieza: null, saltar: null, faltan: [], mia: null, jugue: null, mano: null, opciones: null, respuestas: [], puntos: {}, desde: '', cartas: null, dato: null, pista: null, ...mas,
 });
 const votos = (fase: Respuesta['fase'], v: Record<string, string>): Respuesta[] => Object.entries(v).map(([jugador, valor]) => ({ jugador, fase, valor }));
 const tarjeta = (num: number): Tarjeta => ({ num, mazo: 'conoces', nombre: `carta ${num}`, opciones: ['w', 'x', 'y', 'z'] });
-const ver = (yo: string, mas: Partial<Ronda>) => resultado(estado(yo, []), ronda(mas), tarjeta);
+const ver = (yo: string, mas: Partial<Ronda>) => resultado(estado(yo, [], { jugadores: ['a', 'b', 'c', 'd'].map(x => jugador(x)) }), ronda(mas), tarjeta);
 
 test('más probable: mayoría, empate y sin acuerdo', () => {
   const gana = ver('a', { respuestas: votos('responder', { a: 'b', b: 'b', c: 'a' }) });
@@ -116,6 +119,54 @@ test('la mejor respuesta: ganadora, empate, nadie votó y el hueco', () => {
   assert.equal(f({ b: '1', c: '1', a: '2' }).titulo, 'Ganó la tuya'); assert.equal(f({ a: '2', c: '2' }).titulo, 'Ganó la de b'); assert.equal(f({ a: '2', b: '3' }).titulo, 'Empate: b y c'); assert.equal(f({}).titulo, 'Nadie votó esta vez');
   assert.deepEqual(completar('Traje ____ a la fiesta', 'un pato'), ['Traje ', 'un pato', ' a la fiesta']);
   assert.equal(lista(['Ana', 'Iris']), 'Ana e Iris'); assert.equal(lista(['Ana', 'Beto', 'Hilda']), 'Ana, Beto e Hilda'); assert.equal(lista([]), '');
+});
+
+test('puro cuento y sintonía: qué ve cada quien al final', () => {
+  const cuento = (yo: string, pista: string) => ver(yo, { juego: 'cuento', quien: 'a', pista, puntos: { c: 1, a: 1 }, respuestas: votos('responder', { b: 'si', c: 'no' }) });
+  assert.equal(cuento('b', 'no').titulo, 'Era puro cuento'); assert.equal(cuento('b', 'no').sub, 'a engañó a 1 persona.'); assert.equal(cuento('a', 'no').sub, 'Engañaste a 1 persona.');
+  assert.deepEqual(cuento('b', 'no').filas.map(f => [f.titulo, f.detalle, f.marca]), [['Le creyeron', 'Tú', false], ['No le creyeron', 'c', true]]);
+  assert.equal(cuento('b', 'si').titulo, 'Era verdad'); assert.equal(cuento('c', 'si').filas[0].marca, true);
+  assert.equal(ver('b', { juego: 'cuento', quien: 'a', pista: 'si', respuestas: votos('responder', { b: 'si' }) }).sub, 'a no engañó a nadie.');
+  const s = (yo: string) => ver(yo, { juego: 'sintonia', quien: 'a', dato: 40, pista: 'pan', puntos: { a: 3, b: 3, c: 1 }, respuestas: votos('responder', { c: '57', b: '43', d: '90' }) });
+  assert.deepEqual(s('b').filas.map(f => [f.titulo, f.detalle, f.n]), [['Tú', 'A 3 de la marca', 3], ['c', 'A 17 de la marca', 1], ['d', 'A 50 de la marca', 0]]);
+  assert.deepEqual(['a', 'b', 'c', 'd'].map(y => s(y).titulo), ['¡En sintonía!', '¡En sintonía!', 'Cerca', 'En otro canal']); assert.equal(s('a').sub, 'La pista fue tuya.');
+  assert.deepEqual(acomodar([['a', 50], ['b', 55], ['c', 70], ['d', 56]].map(([id, valor]) => ({ id: String(id), nombre: '', color: '', valor: Number(valor) }))).map(m => [m.id, m.piso]), [['a', 0], ['b', 1], ['d', 2], ['c', 0]]);
+});
+
+test('palabra prohibida, mímica y la bomba: quién le atinó y a quién le explotó', () => {
+  const p = (yo: string, valor: string) => ver(yo, { juego: 'prohibida', quien: 'a', cartas: [1, 2, 3], respuestas: votos('jugar', { a: valor }) });
+  assert.equal(p('b', 'b,,c').titulo, 'Adivinaron 2'); assert.equal(p('b', 'b,,c').sub, 'Explicó a.'); assert.equal(p('a', ',,').titulo, 'No adivinaron ninguna'); assert.equal(p('a', ',,').sub, 'Explicaste tú.');
+  assert.deepEqual(p('b', 'b,,c').filas.map(f => [f.titulo, f.detalle, f.marca]), [['carta 1', 'Le atinaste tú', true], ['carta 2', 'Nadie le atinó', false], ['carta 3', 'Le atinó c', true]]);
+  assert.equal(ver('a', { juego: 'mimica', quien: 'a', cartas: [1], respuestas: votos('jugar', { a: 'b' }) }).sub, 'Actuaste tú.');
+  assert.equal(ver('a', { juego: 'bomba', quien: 'a', respuestas: votos('jugar', { a: 'b' }) }).titulo, 'Le explotó a b'); assert.equal(ver('b', { juego: 'bomba', quien: 'a', respuestas: votos('jugar', { a: 'b' }) }).titulo, 'Te explotó a ti');
+});
+
+test('última carta: qué es cada naipe, cuál se puede poner y a quién le sigue', () => {
+  const todos = Array.from({ length: 104 }, (_, i) => i);
+  assert.deepEqual([0, 24, 48, 72].map(paloDe), [0, 1, 2, 3]); assert.equal(paloDe(96), null); assert.deepEqual([0, 1, 2, 17, 18, 20, 23, 96, 99, 100, 103].map(valorDe), [1, 1, 2, 9, 10, 11, 12, 13, 13, 14, 14]);
+  assert.equal(new Set(todos.map(nombreNaipe)).size, 4 * 12 + 2); assert.equal(nombreNaipe(36), '7 de Luna'); assert.equal(nombreNaipe(90), 'Salta de Sol'); assert.equal(nombreNaipe(100), 'Me debes una');
+  const u = { color: 2, mesa: [0, 36] }; // hay un 7 de Luna y el color que va es Hoja
+  assert.deepEqual([12, 48, 36, 24, 97].map(n => sePuede(u, n)), [true, true, true, false, true]);
+  assert.equal(sePuede({ color: 1, mesa: [98] }, 97), true); assert.equal(sePuede({ color: 1, mesa: [98] }, 0), false);
+  assert.deepEqual(ordenar([100, 5, 72, 24]), [5, 24, 72, 100]);
+  const o = { orden: ['a', 'b', 'c'], sentido: 1 as const }; assert.equal(sigueEn(o, 'c'), 'a'); assert.equal(sigueEn({ ...o, sentido: -1 }, 'a'), 'c'); assert.equal(sigueEn(o, null), null);
+});
+
+test('última carta: se cuenta bien lo que pasó, visto por cada quien', () => {
+  const di = (x: Parameters<typeof cronicaUltima>[0], yo = 'yo', dos = false) => cronicaUltima(x, yo, id => (id === 'yo' ? 'Lupe' : id === 'a' ? 'Ana' : 'Beto'), dos);
+  assert.equal(di({ quien: 'a', que: 'jugo', naipe: 36 }), 'Ana puso 7 de Luna.'); assert.equal(di({ quien: 'yo', que: 'jugo', naipe: 90, a: 'a' }), 'Tú pusiste Salta de Sol. Ana pierde su turno.'); assert.equal(di({ quien: 'a', que: 'jugo', naipe: 18, a: 'yo' }), 'Ana puso Salta de Corazón. Pierdes tu turno.');
+  assert.equal(di({ quien: 'a', que: 'jugo', naipe: 20 }), 'Ana puso Voltea de Corazón. Cambia la dirección.'); assert.equal(di({ quien: 'yo', que: 'jugo', naipe: 20 }, 'yo', true), 'Tú pusiste Voltea de Corazón. Juegas otra vez.');
+  assert.equal(di({ quien: 'a', que: 'jugo', naipe: 22, a: 'yo', n: 2 }), 'Ana puso Toma dos de Corazón. Tú tomas 2.'); assert.equal(di({ quien: 'a', que: 'jugo', naipe: 97, color: 3 }), 'Ana puso Cambia color. Sigue Sol.'); assert.equal(di({ quien: 'a', que: 'jugo', naipe: 101, color: 3, a: 'b', n: 3 }), 'Ana puso Me debes una. Beto toma 3.');
+  assert.equal(di({ quien: 'a', que: 'cacho', a: 'yo', n: 2 }), 'Ana te cachó: tomas 2.'); assert.equal(di({ quien: 'yo', que: 'cacho', a: 'b', n: 2 }), 'Tú cachaste a Beto: toma 2.'); assert.equal(di({ quien: 'yo', que: 'canto' }), 'Tú dijiste ¡Última carta!'); assert.equal(di({ quien: 'yo', que: 'salto' }), 'Te saltaron el turno.');
+});
+
+test('los mazos nuevos vienen completos', () => {
+  const mazo = JSON.parse(readFileSync(new URL('../src/mazos.json', import.meta.url), 'utf8')) as Tarjeta[], de = (m: string) => mazo.filter(c => c.mazo === m);
+  assert.equal(new Set(mazo.map(c => c.num)).size, mazo.length); const limpia = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  for (const [m, n] of [['prohibida', 120], ['mimica', 134], ['bomba', 78], ['cuento', 59], ['sintonia', 64]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
+  for (const c of de('prohibida')) { assert.equal(c.opciones?.length, 4, c.nombre); assert.equal(new Set([c.nombre, ...c.opciones!].map(limpia)).size, 5, `${c.nombre} se repite entre sus prohibidas`); }
+  for (const c of de('sintonia')) assert.equal(c.opciones?.length, 2, c.nombre);
+  for (const c of de('mimica')) assert.ok(c.grupo, c.nombre);
 });
 
 test('cada carta tiene su propio dibujo, y todos están bien escritos', () => {

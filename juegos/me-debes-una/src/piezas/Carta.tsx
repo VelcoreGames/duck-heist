@@ -13,7 +13,7 @@ function Capas({ d }: { d: Dibujo }) {
     return <path key={i} className={t.grosor ? `${TONO[t.tono]} linea` : TONO[t.tono]} strokeWidth={t.grosor || undefined} d={t.d} />;
   });
 }
-const Trazos = ({ d }: { d: Dibujo }) => <svg viewBox="0 0 100 100" aria-hidden="true"><Capas d={d} /></svg>;
+export const Trazos = ({ d }: { d: Dibujo }) => <svg viewBox="0 0 100 100" aria-hidden="true"><Capas d={d} /></svg>;
 
 /** El dibujo de un modo de juego; toma los colores de la familia que lo rodea. */
 export function IconoModo({ tipo }: { tipo: Tipo }) {

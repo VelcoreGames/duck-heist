@@ -27,7 +27,34 @@ export function resultado({ jugadores, yo }: Pick<Estado, 'jugadores' | 'yo'>, r
     });
   };
 
+  const mio = r.quien === yo.id, quien = r.quien ? nombre(r.quien) : '';
+  const cara = (id: string) => jugadores.find(j => j.id === id);
+  const unos = (id: string, titulo: string, ids: string[], marca: boolean): Fila => ({ id, titulo, detalle: lista(nombres(ids)), n: ids.length, marca });
+
   switch (r.juego) {
+    case 'cuento': {
+      const si = quienes('responder', 'si'), no = quienes('responder', 'no'), verdad = r.pista === 'si', caidos = (verdad ? no : si).length;
+      return {
+        titulo: verdad ? R.eraVerdad : R.eraCuento, sub: mio ? R.enganaste(caidos) : R.engano(quien, caidos),
+        filas: [unos('si', R.leCreyeron, si, verdad), unos('no', R.noLeCreyeron, no, !verdad)].filter(f => f.n),
+      };
+    }
+    case 'sintonia': {
+      const filas = de('responder').map(a => { const n = r.puntos[a.jugador] ?? 0; return { id: a.jugador, cara: cara(a.jugador), titulo: a.jugador === yo.id ? 'Tú' : nombre(a.jugador), detalle: R.lejos(Math.abs(Number(a.valor) - r.dato!)), n, marca: n > 0 }; })
+        .sort((a, b) => b.n - a.n);
+      return { titulo: R.sintoniaDe(r.puntos[yo.id] ?? 0), sub: R.laPistaDe(quien), filas };
+    }
+    case 'prohibida': case 'mimica': {
+      const atinaron = (de('jugar')[0]?.valor ?? '').split(','), actua = r.juego === 'mimica';
+      return {
+        titulo: R.adivinaron(atinaron.filter(Boolean).length), sub: mio ? (actua ? R.actuaste : R.explicaste) : (actua ? R.actuo : R.explico)(quien),
+        filas: (r.cartas ?? []).map((num, i) => { const id = atinaron[i] ?? ''; return { id: String(num), cara: cara(id), titulo: tarjeta(num).nombre, detalle: id ? R.leAtinoA(nombre(id)) : R.nadieAtino, n: 0, marca: !!id }; }),
+      };
+    }
+    case 'bomba': {
+      const id = de('jugar')[0]?.valor ?? '';
+      return { titulo: id === yo.id ? R.teExploto : R.leExploto(nombre(id)), sub: R.demasGanan, filas: [] };
+    }
     case 'nunca': {
       const si = quienes('responder', 'si'), no = quienes('responder', 'no');
       return {
@@ -49,7 +76,7 @@ export function resultado({ jugadores, yo }: Pick<Estado, 'jugadores' | 'yo'>, r
       };
     }
     case 'impostor': {
-      const mio = r.quien === yo.id, gano = r.puntos[r.quien ?? ''] ?? 0;
+      const gano = r.puntos[r.quien ?? ''] ?? 0;
       return {
         titulo: mio ? R.erasImpostor : R.eraImpostor(nombre(r.quien ?? '')),
         sub: gano === 3 ? (mio ? R.escapaste : R.escapo) : gano === 2 ? (mio ? R.adivinaste : R.adivino) : mio ? R.atrapadoTu : R.atrapado,

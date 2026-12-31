@@ -25,6 +25,7 @@ LIBROS = 'lav/bb - Books, Paper, Writing (Jan 2021)/'
 AIRE = 'lav/Micro Pack - Organic Wooshes/'
 SILBATO = 'lav/bb - Slide Whistle (Aug 2021)/'
 RPG = 'lav/80-CC0-RPG-SFX/'
+TRUENOS = 'lav/25-CC0-bang-sfx/'
 PERC = 'vcsl/Idiophones/Struck Idiophones/'
 
 usados, guardados = {}, {}
@@ -251,6 +252,10 @@ sonido('bien', 'aviso', lambda: cuarto(junta((0, 0, frase('E5@0 G5@.09 C6@.18 E6
 sonido('mal', 'aviso', lambda: cuarto(junta((0, 0, frase('E5@0 Eb5@.16 D5@.32', dura=.5)), (.5, 0, frase('G4@0 B4@0', dura=.8)), (.5, -6, cajon(1)))))
 sonido('escapa', 'aviso', lambda: cuarto(junta((0, 0, frase('A4@0 C5@.1 Eb5@.2 A5@.34 Ab5@.46', dura=.6)), (.34, -7, guiro('Fast', .3)), (0, -8, clave(2)), (.2, -8, clave(2)))))
 
+# ---- la bomba: un reloj de madera (tic y tac, que se turnan) y un trueno con golpe de cajón
+sonido('tic', 'carta', lambda: junta((0, 0, madera(.09, 1.35)), (0, -8, clave(1, .07))), lambda: junta((0, 0, madera(.09, 1.08)), (0, -8, clave(2, .07))))
+sonido('bum', 'fiesta', lambda: cuarto(junta((0, 0, pega(TRUENOS + 'cannon_02.ogg', 1.5, sale=1.0)), (0, -4, cajon(1)), (.02, -14, pandero(.4))), .18, .6))
+
 # ---- el final: marimba, palmas y pandero, a 140 por minuto
 def fanfarria():
     t = 60 / 140
@@ -291,7 +296,7 @@ print('\n'.join(informe))
 print(f'{len(SONIDOS)} sonidos, {len(informe)} clips, {len(todo) / SR:.1f} s, {os.path.getsize(os.path.join(SALIDA, "sonidos.mp3")) / 1024:.0f} KB')
 
 # ---- la lista de grabaciones
-AUTOR = {'lav/kenney_casinoaudio': 'Kenney, Casino Audio', 'lav/bb - Books': 'Ben Burnes, Books, Paper, Writing', 'lav/Micro Pack - Organic': 'Ben Burnes, Organic Wooshes', 'lav/bb - Slide': 'Ben Burnes, Slide Whistle', 'lav/80-CC0-RPG': 'rubberduck, 80 CC0 RPG SFX', 'vcsl/': 'Versilian Community Sample Library'}
+AUTOR = {'lav/kenney_casinoaudio': 'Kenney, Casino Audio', 'lav/bb - Books': 'Ben Burnes, Books, Paper, Writing', 'lav/Micro Pack - Organic': 'Ben Burnes, Organic Wooshes', 'lav/bb - Slide': 'Ben Burnes, Slide Whistle', 'lav/25-CC0-bang': 'rubberduck, 25 CC0 bang SFX', 'lav/80-CC0-RPG': 'rubberduck, 80 CC0 RPG SFX', 'vcsl/': 'Versilian Community Sample Library'}
 filas = [f'| {next(a for k, a in AUTOR.items() if r.startswith(k))} | {os.path.basename(r)} | {", ".join(sorted(q))} |' for r, q in sorted(usados.items())]
 with open(os.path.join(AQUI, 'SONIDOS.md'), 'w') as f:
     f.write('# De dónde salieron los sonidos\n\nTodas las grabaciones son CC0 (dominio público): se pueden usar, cambiar y vender sin permiso ni crédito. Aquí van los créditos de todos modos.\n'

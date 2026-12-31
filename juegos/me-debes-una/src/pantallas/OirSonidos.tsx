@@ -9,7 +9,7 @@ const CUANDO: Record<Sonido, string> = {
   entra: 'Alguien entra a la sala', sale: 'Alguien se va', empieza: 'Empieza el juego', teToca: 'Te toca', leToca: 'Le toca a alguien más',
   carta: 'Te reparten una carta', escoge: 'Escoger una carta', voltea: 'Voltear la carta secreta', saca: 'Sale una carta nueva', lanza: 'Lanzas una carta', llega: 'Te lanzan una carta',
   va: 'Va, la cumplo', verde: 'Responder con una verde', paso: 'Esta no, o paso', cumplida: 'Alguien cumplió', puntos: 'Ganas puntos', vencida: 'Se acabó el tiempo', moneda: 'Volado',
-  voto: 'Votar o contestar', revela: 'Se revela la respuesta', bien: 'Le atinaste', mal: 'Fallaste', escapa: 'El impostor se escapó', gana: 'Ganaste la partida', termina: 'Ganó alguien más',
+  voto: 'Votar o contestar', revela: 'Se revela la respuesta', bien: 'Le atinaste', mal: 'Fallaste', escapa: 'El impostor se escapó', tic: 'La bomba y los últimos segundos', bum: 'La bomba explota', gana: 'Ganaste la partida', termina: 'Ganó alguien más',
 };
 
 /** Página aparte (?sonidos) para oír uno por uno y decir cuál cambiar. */

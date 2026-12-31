@@ -8,6 +8,7 @@ Este archivo lo escribe `receta.py`, que también dice de qué repositorio y de 
 
 | Colección | Grabación | Se usa en |
 |---|---|---|
+| rubberduck, 25 CC0 bang SFX | cannon_02.ogg | bum |
 | rubberduck, 80 CC0 RPG SFX | item_coins_01.ogg | moneda |
 | rubberduck, 80 CC0 RPG SFX | item_coins_02.ogg | puntos |
 | rubberduck, 80 CC0 RPG SFX | item_coins_03.ogg | moneda |
@@ -36,7 +37,7 @@ Este archivo lo escribe `receta.py`, que también dice de qué repositorio y de 
 | Kenney, Casino Audio | cardSlide6.ogg | escoge |
 | Kenney, Casino Audio | cardSlide7.ogg | abre |
 | Kenney, Casino Audio | cardSlide8.ogg | cierra |
-| Versilian Community Sample Library | Cajon_hit1_f_rr1.wav | error, gana, lanza, llega, mal, revela, va |
+| Versilian Community Sample Library | Cajon_hit1_f_rr1.wav | bum, error, gana, lanza, llega, mal, revela, va |
 | Versilian Community Sample Library | Cajon_hit2_f_rr1.wav | revela |
 | Versilian Community Sample Library | Cajon_hit3_f_rr1.wav | revela |
 | Versilian Community Sample Library | Clap_rr1.wav | empieza, gana |
@@ -44,8 +45,8 @@ Este archivo lo escribe `receta.py`, que también dice de qué repositorio y de 
 | Versilian Community Sample Library | Clap_rr3.wav | gana, termina |
 | Versilian Community Sample Library | Clap_rr4.wav | gana, verde |
 | Versilian Community Sample Library | Clap_rr5.wav | gana, termina |
-| Versilian Community Sample Library | Claves1_Hit_v3_rr1_Mid.wav | cumplida, teToca |
-| Versilian Community Sample Library | Claves2_Hit_v3_rr1_Mid.wav | escapa, vencida |
+| Versilian Community Sample Library | Claves1_Hit_v3_rr1_Mid.wav | cumplida, teToca, tic |
+| Versilian Community Sample Library | Claves2_Hit_v3_rr1_Mid.wav | escapa, tic, vencida |
 | Versilian Community Sample Library | glock_medium_C5_01.wav | puntos |
 | Versilian Community Sample Library | glock_medium_C6_01.wav | bien, gana |
 | Versilian Community Sample Library | glock_medium_G5_01.wav | copiado, cumplida, gana, puntos, teToca |
@@ -57,6 +58,6 @@ Este archivo lo escribe `receta.py`, que también dice de qué repositorio y de 
 | Versilian Community Sample Library | Marimba_hit_Outrigger_F3_loud_01.wav | empieza, error, gana, mal, revela, sale, termina, vencida |
 | Versilian Community Sample Library | Marimba_hit_Outrigger_F5_loud_01.wav | bien, cumplida, gana, verde |
 | Versilian Community Sample Library | Marimba_hit_Outrigger_G4_loud_01.wav | abre, apaga, atras, bien, boton, cierra, cumplida, empieza, entra, escapa, gana, lanza, leToca, llega, mal, prende, revela, teToca, termina, va, verde |
-| Versilian Community Sample Library | Tamb1_Hit_v2_rr1_Mid.wav | cumplida, empieza, gana, revela, termina |
-| Versilian Community Sample Library | wood_click_ff.wav | entra, voto |
+| Versilian Community Sample Library | Tamb1_Hit_v2_rr1_Mid.wav | bum, cumplida, empieza, gana, revela, termina |
+| Versilian Community Sample Library | wood_click_ff.wav | entra, tic, voto |
 | Versilian Community Sample Library | wood_click_mp.wav | sale, toque |

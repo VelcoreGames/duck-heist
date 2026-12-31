@@ -5,7 +5,7 @@ import { IconoModo } from '../piezas/Carta';
 import { ListaModos } from '../piezas/ListaModos';
 import { Atras } from '../piezas/Renglon';
 import type { Duracion, Modo, Tipo } from '../tipos';
-import { DURACIONES, MODOS, T, comoVa, mensajeError, minimoDe, modoDe } from '../textos';
+import { DURACIONES, T, comoVa, mensajeError, minimoDe, modoDe } from '../textos';
 import { guardarNombre, nombreGuardado } from './Entrada';
 import { Falla } from '../piezas/Falla';
 
@@ -26,12 +26,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
     <main className="pantalla entra">
       <div className="columna crece">
         <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><h1 className="titulo">{T.aQueJuegan}</h1></header>
-        {([[true, T.todosJuntos], [false, T.deberse]] as const).map(([juntos, t]) => (
-          <section key={t} className="columna" aria-label={t}>
-            <h2 className="subtitulo">{t}</h2>
-            <ListaModos modos={MODOS.filter(m => !!m.juntos === juntos)} escoger={m => { setError(''); escoger(m); }} />
-          </section>
-        ))}
+        <ListaModos escoger={m => { setError(''); escoger(m); }} />
       </div>
     </main>
   );

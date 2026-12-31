@@ -570,7 +570,7 @@ async function grupo(juego, nombres, { modo = 'Amigos', chico = 1, empezar = tru
 
 await caso('el impostor: tres mínimo, carta secreta, votar, atrapar y adivinar', async () => {
   const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico' }), beto = await celular('Beto'), caro = await celular('Caro'); const gente = [lupe, ana, beto, caro];
-  await lupe.goto(DIR); await lupe.boton('Crear una sala').click(); await lupe.ver('Todos juntos, ahorita'); await lupe.foto('80-modos'); await lupe.evaluate(() => scrollTo(0, 9999)); await lupe.foto('80-modos-abajo', 300);
+  await lupe.goto(DIR); await lupe.boton('Crear una sala').click(); await lupe.ver('Para adivinar'); assert.equal(await lupe.locator('.modos button').count(), 16); await lupe.foto('80-modos'); await lupe.evaluate(() => scrollTo(0, 700)); await lupe.foto('80-modos-medio', 300); await lupe.evaluate(() => scrollTo(0, 9999)); await lupe.foto('80-modos-abajo', 300);
   const codigo = await crearSala(lupe, { juego: 'El Impostor' }); assert.ok(await lupe.boton('Faltan 2 personas').isDisabled()); await entrar(ana, codigo); await lupe.boton('Falta 1 persona').waitFor(); await entrar(beto, codigo); await entrar(caro, codigo); await caro.foto('81-impostor-espera');
   await lupe.boton('Empezar').click(); for (const p of gente) await p.ver('Toca para ver tu carta'); await ana.foto('82-impostor-tapada-chico'); assert.ok(await ana.boton('Ya dimos pistas, a votar').isDisabled());
   const r = await rondaDe(codigo), palabra = EL_MAZO.find(c => c.num === r.carta).nombre, imp = gente.find(p => p.quien === r.quien_nombre), otros = gente.filter(p => p !== imp);
@@ -641,6 +641,112 @@ await caso('diez personas votan en un celular chico, y las palabras largas caben
     });
   }, { palabras: palabras.map(c => [c.nombre, letras(c.nombre)]), grupo: grupo_ });
   assert.deepEqual(malas, []);
+});
+
+/** Le quita segundos a la fase de ahora, como si ya hubieran pasado. */
+const adelantar = (codigo, segundos) => db.sql(`update public.mdu_rondas set desde=desde-$2*interval '1 second' where sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo, segundos]).then(() => db.sql('update public.mdu_salas set rev=rev+1 where codigo=$1', [codigo]));
+/** Deja la mesa de Última carta como se necesita: `manos` por nombre, la carta de arriba, y a quién le toca. */
+async function acomodarMesa(codigo, { manos, arriba, color, turno }) {
+  const [s] = await db.sql('select id from public.mdu_salas where codigo=$1', [codigo]), quien = Object.fromEntries((await db.sql('select id,nombre from public.mdu_jugadores where sala_id=$1', [s.id])).map(j => [j.nombre, j.id]));
+  const fuera = new Set([...Object.values(manos).flat(), arriba]), monton = Array.from({ length: 104 }, (_, i) => i).filter(n => !fuera.has(n));
+  for (const [n, l] of Object.entries(manos)) await db.sql('update public.mdu_naipes set cartas=$2 where jugador_id=$1', [quien[n], l]);
+  await db.sql(`update public.mdu_ultimas set mesa=$2,monton=$3,color=$4,turno=$5,robada=null,callado=null,ultimo=null,desde=now(),paso=paso+1 where sala_id=$1`, [s.id, [arriba], monton, color, quien[turno]]);
+  await db.sql('update public.mdu_salas set rev=rev+1 where id=$1', [s.id]);
+}
+
+await caso('última carta: poner, tomar, escoger color y persona, cantar, cachar, ganar la mano y deber una', async () => {
+  const { gente: [lupe, ana, beto], codigo } = await grupo('Última carta', ['Lupe', 'Ana', 'Beto']); for (const p of [lupe, ana, beto]) await p.ver('Mano 1 de 3');
+  // Quién empieza la primera mano es al azar.
+  await db.sql(`update public.mdu_ultimas set turno=(select id from public.mdu_jugadores where sala_id=mdu_ultimas.sala_id and nombre='Lupe'),paso=paso+1 where sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo]); await db.sql('update public.mdu_salas set rev=rev+1 where codigo=$1', [codigo]);
+  await lupe.ver('Te toca'); await ana.ver('Le toca a Lupe'); assert.equal(await ana.locator('.manita button').count(), 7); await lupe.foto('A1-ultima'); await ana.foto('A1-ultima-chico', 100);
+  // Lupe: 7 de Corazón, Salta de Corazón, 3 de Hoja, Cambia color y Me debes una. Va el 7 de Luna.
+  await acomodarMesa(codigo, { manos: { Lupe: [12, 18, 52, 96, 100], Ana: [24, 26, 60], Beto: [72, 74, 76, 5] }, arriba: 36, color: 1, turno: 'Lupe' });
+  const naipe = (p, n) => p.locator('.manita').getByRole('button', { name: n, exact: true });
+  await naipe(lupe, 'Me debes una').waitFor(); assert.ok(await naipe(lupe, '3 de Hoja').isDisabled()); assert.ok(await naipe(lupe, 'Salta de Corazón').isDisabled()); await lupe.foto('A2-ultima-mi-turno'); await lupe.oye();
+  await naipe(lupe, 'Me debes una').click(); await lupe.ver('¿Qué color sigue?'); await lupe.foto('A3-ultima-color', 500); await lupe.getByRole('dialog').getByRole('button', { name: 'Hoja' }).click(); await lupe.ver('¿Quién toma 3 cartas?'); await lupe.foto('A3-ultima-quien', 500); await lupe.getByRole('dialog').getByRole('button', { name: /Beto/ }).click();
+  await ana.ver('Te toca'); await ana.ver('Lupe puso Me debes una. Beto toma 3.'); await beto.ver('Lupe puso Me debes una. Tú tomas 3.'); assert.equal(await beto.locator('.manita button').count(), 7); assert.ok((await beto.oye()).includes('llega'));
+  // Ana sí tiene Hoja (60 es el 7 de Hoja): la juega. Antes, Beto no puede hacer nada.
+  assert.equal(await beto.locator('.manita button:enabled').count(), 0); await naipe(ana, '7 de Hoja').click(); await beto.ver('Te toca'); await beto.ver('Ana puso 7 de Hoja.');
+  // Beto se queda sin nada que poner: toma una y pasa o la juega.
+  await acomodarMesa(codigo, { manos: { Lupe: [12, 18], Ana: [24, 26], Beto: [72, 74, 76] }, arriba: 60, color: 2, turno: 'Beto' }); await beto.ver('No tienes con qué. Toma una.'); await beto.foto('A4-ultima-tomar');
+  await db.sql(`update public.mdu_ultimas set monton=array_prepend(48::smallint,array_remove(monton,48::smallint)) where sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo]);
+  await beto.locator('.monton').click(); await beto.waitForFunction(() => document.querySelectorAll('.manita button').length === 4); await beto.foto('A5-ultima-tomada', 500); await beto.boton('Quedármela y pasar').click(); await lupe.ver('Te toca'); await lupe.ver('Beto pasó.');
+  // Lupe se queda con una y canta; Ana se queda con una, no canta y la cachan.
+  await naipe(lupe, '7 de Corazón').click(); await lupe.boton('¡Última carta!').waitFor(); await lupe.foto('A6-ultima-cantar'); await lupe.boton('¡Última carta!').click(); await ana.ver('Lupe dijo ¡Última carta!'); await ana.ver('Te toca');
+  await acomodarMesa(codigo, { manos: { Lupe: [18], Ana: [2, 26], Beto: [72, 74, 76, 48] }, arriba: 12, color: 0, turno: 'Ana' }); await naipe(ana, '2 de Corazón').click(); await ana.boton('¡Última carta!').waitFor(); await ana.foto('A6-ultima-cantar-chico', 300);
+  assert.equal(await lupe.boton(/se le olvidó/).count(), 0); await lupe.boton('¡A Ana se le olvidó! Que tome 2').waitFor(); await lupe.foto('A7-ultima-cachar', 200); await lupe.boton(/se le olvidó/).click(); await ana.ver('Lupe te cachó: tomas 2.'); assert.equal(await ana.locator('.manita button').count(), 3);
+  // Lupe gana la mano con su última carta y quien tiene más le debe una.
+  await acomodarMesa(codigo, { manos: { Lupe: [18], Ana: [24, 26, 28], Beto: [72, 74, 76, 48, 50] }, arriba: 12, color: 0, turno: 'Lupe' }); await lupe.oye(); await beto.oye(); await naipe(lupe, 'Salta de Corazón').click();
+  await lupe.ver('Ganaste la mano'); await beto.ver('Lupe ganó la mano'); await lupe.ver('Beto se quedó con más cartas y te debe una:'); await beto.ver('Te quedaste con más cartas y le debes una a Lupe:'); await ana.ver('Beto se quedó con más cartas y le debe una a Lupe:'); await lupe.ver('+3 puntos para ti'); await ana.ver('+1 punto para ti');
+  await lupe.foto('A8-ultima-gane', 1300); await ana.foto('A8-ultima-fin-chico', 100); assert.ok((await lupe.oye()).includes('bien')); assert.ok((await beto.oye()).includes('mal')); assert.deepEqual(await puntos(codigo), { Lupe: 3, Ana: 1, Beto: 0 });
+  await ana.boton('Siguiente mano').click(); await lupe.ver('Mano 2 de 3'); assert.equal(await lupe.locator('.manita button').count(), 7); await lupe.boton('Marcador').click(); await lupe.foto('A9-ultima-marcador'); await lupe.boton('Juego').click();
+  // Quien se tarda se puede saltar, y quien llega tarde entra en la siguiente mano.
+  const [t] = await db.sql(`select j.nombre from public.mdu_ultimas u join public.mdu_salas s on s.id=u.sala_id join public.mdu_jugadores j on j.id=u.turno where s.codigo=$1`, [codigo]), otro = [lupe, ana, beto].find(p => p.quien !== t.nombre);
+  await db.sql(`update public.mdu_ultimas set desde=desde-interval '1 minute' where sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo]); await db.sql('update public.mdu_salas set rev=rev+1 where codigo=$1', [codigo]); await otro.boton(`Saltar a ${t.nombre}`).click(); await otro.ver(`A ${t.nombre} le saltaron el turno.`);
+  const dani = await celular('Dani'); await dani.goto(`${DIR}?sala=${codigo}`); await dani.getByLabel('Tu nombre').fill('Dani'); await dani.boton('Entrar a la sala').click(); await dani.ver('Entras en la siguiente mano.'); await dani.foto('A9-ultima-llega-tarde');
+});
+
+await caso('última carta: diez personas y manos enormes en un celular chico', async () => {
+  const { gente: [lupe, ana], codigo } = await grupo('Última carta', ['Lupe', 'Ana'], { modo: 'Pareja' }); await ana.ver('Mano 1 de 3');
+  await acomodarMesa(codigo, { manos: { Lupe: [20], Ana: Array.from({ length: 24 }, (_, i) => i * 4) }, arriba: 40, color: 1, turno: 'Ana' }); await ana.ver('Te toca'); await ana.foto('B1-ultima-24-chico'); await ana.evaluate(() => scrollTo(0, 9999)); await ana.foto('B1-ultima-24-chico-abajo', 300);
+  for (const b of await ana.locator('.manita button').all()) assert.ok((await b.boundingBox()).width >= 40);
+  const [s] = await db.sql('select id from public.mdu_salas where codigo=$1', [codigo]);
+  for (const n of ['Maximiliano José', 'WWWWWWWWWWWWWWWW', 'Mariana', 'Iris', 'Hugo', 'Fernanda', 'Tío Chuy', 'Ññandú 🌮']) await db.sql('insert into public.mdu_jugadores(sala_id,user_id,nombre,nombre_norm) values($1,$2,$3,$3)', [s.id, await db.nuevaCuenta(), n]);
+  await enMenu(ana, 'Cambiar de juego'); await ana.boton(/^Yo nunca/).click(); await ana.ver('¿Tú qué dices?'); await enMenu(ana, 'Cambiar de juego'); await ana.boton(/^Última carta/).click(); await ana.ver('Mano 1 de 3'); assert.equal(await ana.locator('.tira li').count(), 10); await ana.foto('B2-ultima-diez-chico');
+  await db.sql(`update public.mdu_ultimas set turno=(select id from public.mdu_jugadores where sala_id=$1 and nombre='WWWWWWWWWWWWWWWW'),paso=paso+1 where sala_id=$1`, [s.id]); await db.sql('update public.mdu_salas set rev=rev+1 where id=$1', [s.id]); await ana.ver('Le toca a WWWWWWWWWWWWWWWW'); await ana.foto('B2-ultima-diez-turno-chico');
+});
+
+await caso('palabra prohibida y mímica: explicar un minuto, atinar, pasar, deshacer, recargar y el tiempo', async () => {
+  const { gente: [lupe, ana, beto], codigo } = await grupo('Palabra prohibida', ['Lupe', 'Ana', 'Beto'], { chico: 0 }); await lupe.ver('Te toca explicar'); await ana.ver('Le toca a Lupe'); await ana.ver('Turno 1 de 6'); await lupe.foto('C1-prohibida-preparar-chico'); await ana.foto('C1-prohibida-esperar', 100);
+  await lupe.boton('Empezar, tienes 1 minuto').click(); await lupe.ver('¿Quién le atinó?'); await ana.ver('Lupe explica. Digan en voz alta lo que crean que es.'); const r = await rondaDe(codigo), cartas = r.cartas.map(n => EL_MAZO.find(c => c.num === n)); await lupe.ver(cartas[0].nombre); for (const x of cartas[0].opciones) await lupe.locator('.prohibidas').getByText(x, { exact: true }).waitFor();
+  assert.equal(await ana.getByText(cartas[0].nombre, { exact: true }).count(), 0); await lupe.foto('C2-prohibida-explica-chico'); await ana.foto('C2-prohibida-adivinan', 100);
+  const toca = n => lupe.locator('.persona', { hasText: n }).click(), va = i => lupe.locator('.palabra-grande', { hasText: cartas[i].nombre }).waitFor();
+  await toca('Ana'); await va(1); await toca('Ana'); await va(2); await lupe.ver('Van 2'); await lupe.boton('Deshacer').click(); await va(1); await lupe.boton('Pasar esta').click(); await va(2); await toca('Beto'); await va(3); await lupe.ver('Van 2');
+  await lupe.reload(); await va(3); await lupe.ver('Van 2'); await lupe.boton('Deshacer').click(); await va(2); await toca('Beto'); await va(3); await lupe.oye(); await adelantar(codigo, 53 - (await lupe.locator('.cuenta').textContent().then(t => 60 - Number(t)))); await lupe.locator('.cuenta[data-poco]').waitFor(); await ana.locator('.cuenta[data-poco]').waitFor(); await ana.foto('C3-prohibida-ultimos', 100);
+  await lupe.ver('Se acabó el tiempo'); await lupe.foto('C3-prohibida-tiempo-chico', 200); const o = await lupe.oye(); assert.ok(o.includes('tic') && o.includes('vencida'), o.join()); await toca('Ana');
+  for (const p of [lupe, ana, beto]) await p.ver('Adivinaron 3'); await lupe.ver('Explicaste tú.'); await ana.ver('Le atinaste tú'); await lupe.ver('+3 puntos para ti'); assert.deepEqual(await puntos(codigo), { Lupe: 3, Ana: 2, Beto: 1 }); await lupe.foto('C4-prohibida-final-chico', 1300); await ana.foto('C4-prohibida-final', 100);
+  await beto.boton('Siguiente turno').click(); await ana.ver('Te toca explicar'); await enMenu(beto, 'Cambiar de juego'); await beto.boton(/^Mímica/).click(); await lupe.ver('Te toca actuar').catch(() => {}); const m = await rondaDe(codigo), actua = [lupe, ana, beto].find(p => p.quien === m.quien_nombre); await actua.foto('C5-mimica-preparar'); await actua.boton('Empezar, tienes 1 minuto').click();
+  await actua.locator('.palabra-grande', { hasText: EL_MAZO.find(c => c.num === m.cartas[0]).nombre }).waitFor(); await actua.foto('C6-mimica-actua'); const mira = [lupe, ana, beto].find(p => p !== actua); await mira.ver(`${actua.quien} actúa. Digan en voz alta lo que crean que es.`);
+  await adelantar(codigo, 61); await actua.ver('Se acabó el tiempo'); await actua.boton('No, nadie').click(); await mira.ver('No adivinaron ninguna'); await mira.foto('C7-mimica-final', 1300);
+});
+
+await caso('mímica en pareja: un solo botón, y al final son equipo', async () => {
+  const { gente: [lupe, ana], codigo } = await grupo('Mímica', ['Lupe', 'Ana'], { modo: 'Pareja' }); await ana.ver('Le toca a Lupe'); await lupe.boton('Empezar, tienes 1 minuto').click(); await lupe.boton('¡Le atinó!').click(); await lupe.ver('Va 1'); await lupe.foto('C8-mimica-pareja'); await lupe.boton('¡Le atinó!').click(); await adelantar(codigo, 61); await lupe.boton('Sí, le atinó').click(); await ana.ver('Adivinaron 3'); assert.deepEqual(await puntos(codigo), { Lupe: 3, Ana: 3 });
+  await db.sql('update public.mdu_rondas set va=de where sala_id=(select id from public.mdu_salas where codigo=$1)', [codigo]); await db.sql('update public.mdu_salas set rev=rev+1 where codigo=$1', [codigo]); await ana.boton('Ver quién ganó').click(); await lupe.ver('¡Qué buen equipo!'); await lupe.ver('Entre los dos juntaron 6 puntos.'); await lupe.foto('C9-equipo-final', 1500);
+});
+
+await caso('la bomba: tic, tac, explota y se dice a quién', async () => {
+  const { gente: [lupe, ana, beto], codigo } = await grupo('La bomba', ['Lupe', 'Ana', 'Beto'], { chico: 0 }); await lupe.ver('Tienes la bomba'); await ana.ver('Lupe tiene la bomba'); const tema = () => rondaDe(codigo).then(r => EL_MAZO.find(c => c.num === r.carta).nombre), t1 = await tema(); await lupe.ver(t1); assert.equal(await ana.getByText(t1).count(), 0); await lupe.foto('D1-bomba-preparar-chico'); await ana.foto('D1-bomba-esperar', 100);
+  await lupe.boton('Otro tema').click(); await lupe.waitForFunction(t => !document.body.textContent.includes(t), t1); const t2 = await tema(); await lupe.ver(t2); await lupe.oye(); await lupe.boton('Prender la mecha').click(); await lupe.ver('Di algo y pasa el celular'); await ana.ver('La bomba es el celular de Lupe'); await ana.ver(t2); await lupe.foto('D2-bomba-viva-chico'); await ana.foto('D2-bomba-otros', 100); await lupe.waitForTimeout(1200); const o = await lupe.oye(); assert.ok(o.filter(x => x === 'tic').length >= 2, o.join());
+  const { dato } = await rondaDe(codigo); await adelantar(codigo, dato - 3); await lupe.ver('¿A quién le explotó?'); await lupe.foto('D3-bomba-pum-chico', 150); assert.ok((await lupe.oye()).includes('bum')); await lupe.locator('.persona:enabled', { hasText: 'Beto' }).click();
+  await ana.ver('Le explotó a Beto'); await beto.ver('Te explotó a ti'); await ana.ver('+1 punto para ti'); await beto.foto('D4-bomba-final', 1300); await lupe.foto('D4-bomba-final-chico', 100); assert.deepEqual(await puntos(codigo), { Lupe: 1, Ana: 1, Beto: 0 }); await beto.boton('Siguiente carta').click(); await ana.ver('Tienes la bomba');
+});
+
+await caso('sintonía y puro cuento: pista, mover la marca, escoger verdad o cuento y quién cayó', async () => {
+  const { gente: [lupe, ana, beto], codigo } = await grupo('Sintonía', ['Lupe', 'Ana', 'Beto'], { chico: 0 }); await lupe.ver('Da una pista'); await ana.ver('Lupe está pensando su pista'); await db.sql('update public.mdu_rondas set dato=30 where sala_id=(select id from public.mdu_salas where codigo=$1)', [codigo]); await db.sql('update public.mdu_salas set rev=rev+1 where codigo=$1', [codigo]); await lupe.locator('.escala-meta[style*="30%"]').waitFor(); await lupe.foto('E1-sintonia-pista-chico'); await ana.foto('E1-sintonia-esperar', 100); assert.equal(await ana.locator('.escala-meta').count(), 0);
+  assert.ok(await lupe.boton('Mandar la pista').isDisabled()); await lupe.getByLabel('Tu pista').fill('Café de la oficina'); await lupe.boton('Mandar la pista').click(); await ana.ver('¿Dónde va?'); await ana.ver('“Café de la oficina”'); await lupe.ver('Están buscando tu marca'); assert.equal(await ana.locator('.escala-meta').count(), 0);
+  // Se arrastra con el dedo, no solo con el teclado.
+  const riel = await ana.getByRole('slider').boundingBox(); await ana.touchscreen.tap(riel.x + 22 + (riel.width - 44) * 0.33, riel.y + riel.height / 2); const puse = Number(await ana.getByRole('slider').inputValue()); assert.ok(Math.abs(puse - 33) <= 3, `quedó en ${puse}`); await ana.foto('E2-sintonia-mover'); await ana.boton('Aquí va').click(); await ana.ver('Falta Beto'); await ana.getByRole('slider').fill('31'); await ana.boton('Cambiarla').click();
+  await beto.getByRole('slider').fill('77'); await beto.boton('Aquí va').click(); for (const p of [lupe, ana]) await p.ver('¡En sintonía!'); await beto.ver('En otro canal'); await ana.ver('A 1 de la marca'); await lupe.foto('E3-sintonia-final-chico', 1300); await beto.foto('E3-sintonia-final', 100); assert.deepEqual(await puntos(codigo), { Lupe: 3, Ana: 3, Beto: 0 });
+  await enMenu(ana, 'Cambiar de juego'); await ana.boton(/^Puro cuento/).click(); await ana.waitForTimeout(2500); const r = await rondaDe(codigo), todos = [lupe, ana, beto], quien = todos.find(p => p.quien === r.quien_nombre), [x, y] = todos.filter(p => p !== quien);
+  await quien.ver('¿Qué les vas a contar?'); await x.ver(`${quien.quien} está pensando qué contar`); await quien.foto('E4-cuento-escoger'); await quien.boton('Un cuento').click(); await quien.ver('Escogiste contar un cuento. Que te crean.'); await x.ver(`¿Le crees a ${quien.quien}?`); await quien.foto('E5-cuento-cuenta', 300); await x.foto('E5-cuento-creer', 100); assert.equal(await x.getByText(/Escogiste/).count(), 0);
+  await x.boton('Le creo').click(); await y.boton('Puro cuento').click(); for (const p of todos) await p.ver('Era puro cuento'); await quien.ver('Engañaste a 1 persona.'); await y.ver('+1 punto para ti'); await x.foto('E6-cuento-final', 1300);
+});
+
+await caso('los modos nuevos caben: las palabras, los temas y los extremos más largos en un celular chico', async () => {
+  const { gente: [lupe, ana], codigo } = await grupo('Palabra prohibida', ['Lupe', 'Ana'], { chico: 0, modo: 'Pareja' }); await lupe.boton('Empezar, tienes 1 minuto').click(); await lupe.locator('.palabra-grande').waitFor();
+  const de = m => EL_MAZO.filter(c => c.mazo === m);
+  const malas = await lupe.evaluate(({ prohibidas, mimicas }) => {
+    const n = document.querySelector('.palabra-grande'), lista = document.querySelector('.prohibidas'), arriba = document.querySelector('.tarjeta-arriba span'), abajo = document.querySelector('.mi-turno .enlace');
+    n.style.overflowWrap = 'normal'; for (const li of lista.children) li.style.overflowWrap = 'normal';
+    const cabe = () => [n, ...lista.children].every(e => e.scrollWidth <= e.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth && abajo.getBoundingClientRect().bottom <= innerHeight;
+    const pone = c => { n.textContent = c.nombre; n.toggleAttribute('data-larga', c.nombre.length > 16); };
+    const a = prohibidas.filter(c => { pone(c); [...lista.children].forEach((li, i) => { li.textContent = c.opciones[i]; }); return !cabe(); }); lista.style.display = 'none';
+    return [...a, ...mimicas.filter(c => { pone(c); arriba.textContent = c.grupo; return !cabe(); })].map(c => c.nombre);
+  }, { prohibidas: de('prohibida'), mimicas: de('mimica') });
+  assert.deepEqual(malas, []);
+  await enMenu(ana, 'Cambiar de juego'); await ana.boton(/^Sintonía/).click(); await lupe.locator('.escala-extremos, .ronda-titulo').first().waitFor(); const p = await lupe.boton('Mandar la pista').count() ? lupe : ana; await p.locator('.escala-extremos').waitFor();
+  assert.deepEqual(await p.evaluate(l => { const [a, b] = document.querySelectorAll('.escala-extremos span'); return l.filter(c => { a.textContent = c.opciones[0]; b.textContent = c.opciones[1]; return [a, b].some(e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().height > 44); }).map(c => c.nombre); }, de('sintonia')), []);
 });
 
 await caso('las cartas de todos los mazos caben en un celular chico', async () => {

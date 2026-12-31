@@ -96,3 +96,17 @@ export function novedades(antes: Estado | null, despues: Estado): Jugada[] {
     return g.para === yo && (g.estado === 'cumplida' || g.estado === 'vencida' || g.estado === 'no_cumplida' || (p.estado === 'por_confirmar' && g.estado === 'aceptada'));
   });
 }
+
+/** Dónde puso alguien su marca en la escala de Sintonía, de 0 a 100. */
+export interface Marca { id: string; nombre: string; valor: number; color: string; }
+
+/** Los renglones donde va cada marca para que no se encimen las que cayeron cerca. */
+export function acomodar(marcas: Marca[]): (Marca & { piso: number })[] {
+  const hasta: number[] = [];
+  return [...marcas].sort((a, b) => a.valor - b.valor).map(m => {
+    let piso = hasta.findIndex(h => m.valor - h >= 12);
+    if (piso < 0) piso = hasta.length;
+    hasta[piso] = m.valor;
+    return { ...m, piso };
+  });
+}

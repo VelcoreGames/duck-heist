@@ -437,7 +437,7 @@ kbd.baja{padding-block:3px 0;background:var(--oro);box-shadow:none}
 .salida img{position:absolute;inset:0;width:100%;height:100%}
 .salida .dorso{transform:rotateY(180deg)}
 .sacar{position:absolute;left:0;bottom:-8px}
-.modos{grid-column:1/-1;display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.modos{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .modos li{padding:18px;border-radius:18px;background:var(--f);color:var(--l);font-weight:500;line-height:1.35}
 .modos b{display:block;margin-bottom:6px;font:400 1.5rem/1 var(--carta)}
 @media (max-width:1020px){.modos{grid-template-columns:repeat(2,1fr)}}
@@ -801,7 +801,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   <div class="caja">
     <div>
       <h2 id="t-mdu">Me Debes Una</h2>
-      <p class="largo"><span lang="es">Un juego de cartas que se cumple en la vida real: pides favores, armas planes y lanzas retos, en pareja o con amigos. Y para jugar todos juntos en el momento, votan, adivinan y confiesan cada quien en su celular. Creas una sala, pasas el código y empiezan. No pide correo, y si quieres te avisa al celular cuando te toca.</span><span lang="en">A card game you play out in real life: ask for favors, make plans and throw dares, as a couple or with friends. And to play together on the spot, everyone votes, guesses and confesses on their own phone. Create a room, share the code and start. No email needed, and it can notify your phone when it's your turn. The cards are in Spanish.</span></p>
+      <p class="largo"><span lang="es">Un juego de cartas que se cumple en la vida real: pides favores, armas planes y lanzas retos, en pareja o con amigos. Y para jugar todos juntos en el momento hay juegos de adivinar, actuar, votar y confesar, cada quien en su celular. Creas una sala, pasas el código y empiezan. No pide correo, y si quieres te avisa al celular cuando te toca.</span><span lang="en">A card game you play out in real life: ask for favors, make plans and throw dares, as a couple or with friends. And to play together on the spot there are games to guess, act, vote and confess, each on your own phone. Create a room, share the code and start. No email needed, and it can notify your phone when it's your turn. The cards are in Spanish.</span></p>
       <div class="acciones">
         <a class="btn" href="https://velcoregames.com/me-debes-una/"><span lang="es">Jugar Me Debes Una</span><span lang="en">Play Me Debes Una</span></a>
         <a class="btn dos instalar" href="https://velcoregames.com/me-debes-una/?instalar"><span lang="es">Instalar en el celular</span><span lang="en">Install on your phone</span></a>
@@ -813,12 +813,18 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
       <button type="button" class="btn dos sacar" id="sacar"><span lang="es">Saca una carta</span><span lang="en">Draw a card</span></button>
     </div>
     <ul class="modos" aria-label="Modos de juego">
+      <li style="--f:#fff;--l:#1b1320"><b>Última carta</b><span lang="es">Quédate sin cartas antes que los demás.</span><span lang="en">Get rid of your cards before anyone else.</span></li>
+      <li style="--f:#ffb68a;--l:#1b1320"><b>La bomba</b><span lang="es">Contesta y pasa el celular antes de que explote.</span><span lang="en">Answer and pass the phone before it blows up.</span></li>
       <li style="--f:#efe6ff;--l:#1b1320"><b>El Impostor</b><span lang="es">Todos saben la palabra menos uno. Descúbranlo.</span><span lang="en">Everyone knows the word but one. Find them.</span></li>
-      <li style="--f:#ff8630;--l:#1b1320"><b>Más probable</b><span lang="es">Voten en secreto quién lo haría.</span><span lang="en">Vote in secret on who would do it.</span></li>
-      <li style="--f:#36cd80;--l:#1b1320"><b>Yo nunca</b><span lang="es">Todos confiesan a la vez.</span><span lang="en">Everyone confesses at once.</span></li>
+      <li style="--f:#a01a55;--l:#fff"><b>Palabra prohibida</b><span lang="es">Explica la palabra sin decirla.</span><span lang="en">Explain the word without saying it.</span></li>
+      <li style="--f:#8fd0ff;--l:#1b1320"><b>Mímica</b><span lang="es">Actúa sin hablar y que adivinen.</span><span lang="en">Act it out, no talking.</span></li>
+      <li style="--f:#a8f0dc;--l:#1b1320"><b>Sintonía</b><span lang="es">Una pista para dar con el punto secreto.</span><span lang="en">One clue to find the secret spot.</span></li>
+      <li style="--f:#0d7a5f;--l:#fff"><b>Puro cuento</b><span lang="es">Cuenta algo. ¿Te creen o no?</span><span lang="en">Tell a story. Do they buy it?</span></li>
       <li style="--f:#ff8fc4;--l:#1b1320"><b>¿Me conoces?</b><span lang="es">Adivina qué contestó la otra persona.</span><span lang="en">Guess what the other person answered.</span></li>
-      <li style="--f:#d3ea4b;--l:#1b1320"><b>La mejor respuesta</b><span lang="es">Completa la frase y voten la mejor.</span><span lang="en">Fill in the blank and vote for the best.</span></li>
+      <li style="--f:#36cd80;--l:#1b1320"><b>Yo nunca</b><span lang="es">Todos confiesan a la vez.</span><span lang="en">Everyone confesses at once.</span></li>
       <li style="--f:#1fc3d0;--l:#1b1320"><b>Pregunta o reto</b><span lang="es">Por turnos: contestas o cumples.</span><span lang="en">Take turns: truth or dare.</span></li>
+      <li style="--f:#ff8630;--l:#1b1320"><b>Más probable</b><span lang="es">Voten en secreto quién lo haría.</span><span lang="en">Vote in secret on who would do it.</span></li>
+      <li style="--f:#d3ea4b;--l:#1b1320"><b>La mejor respuesta</b><span lang="es">Completa la frase y voten la mejor.</span><span lang="en">Fill in the blank and vote for the best.</span></li>
       <li style="--f:#ffc42e;--l:#1b1320"><b>Clásico</b><span lang="es">Favores, planes y retos para varios días.</span><span lang="en">Favors, plans and dares over several days.</span></li>
       <li style="--f:#2257e8;--l:#fff"><b>Turbo</b><span lang="es">Para una noche: cartas rápidas hasta 20 puntos.</span><span lang="en">For one night: quick cards up to 20 points.</span></li>
       <li style="--f:#6d3be0;--l:#fff"><b>Infinito</b><span lang="es">Sin final. Una carta nueva cada día.</span><span lang="en">No ending. A new card every day.</span></li>

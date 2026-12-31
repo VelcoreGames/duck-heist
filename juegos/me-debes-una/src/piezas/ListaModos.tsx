@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { codigoDe } from '../nube';
 import type { Estado, Tipo } from '../tipos';
-import { MODOS, R, T, mensajeError } from '../textos';
+import { GRUPOS, R, T, mensajeError, minimoDe, modoDe } from '../textos';
 import type { Conexion } from '../useSala';
 import { IconoModo } from './Carta';
 import { Hoja } from './Hoja';
 import { Falla } from './Falla';
 
-/** Los modos de juego en cuadros de color, de dos en dos. `noSePuede` explica por qué uno está apagado. */
-export function ListaModos({ modos, escoger, noSePuede = () => '' }: { modos: typeof MODOS; escoger: (t: Tipo) => void; noSePuede?: (t: Tipo) => string }) {
-  return (
-    <div className="modos">{modos.map(m => {
+/** Los modos de juego en cuadros de color, de dos en dos y por grupos. `noSePuede` explica por qué uno está apagado. */
+export function ListaModos({ soloJuntos = false, escoger, noSePuede = () => '' }: { soloJuntos?: boolean; escoger: (t: Tipo) => void; noSePuede?: (t: Tipo) => string }) {
+  return GRUPOS.map(g => ({ ...g, modos: g.modos.map(modoDe).filter(m => m.juntos || !soloJuntos) })).filter(g => g.modos.length).map(g => (
+    <section key={g.t} className="columna-corta" aria-label={g.t}>
+    <h2 className="subtitulo">{g.t}</h2>
+    <div className="modos">{g.modos.map(m => {
       const no = noSePuede(m.id);
       return (
         <button key={m.id} type="button" className={`modo-juego f-${m.color}`} disabled={!!no} onClick={() => escoger(m.id)}>
@@ -20,7 +22,8 @@ export function ListaModos({ modos, escoger, noSePuede = () => '' }: { modos: ty
         </button>
       );
     })}</div>
-  );
+    </section>
+  ));
 }
 
 /** Cambia de juego sin salir de la sala: antes de empezar, a media partida o al terminar. */
@@ -39,7 +42,7 @@ export function HojaCambiar({ estado: { sala, jugadores }, conexion, alCerrar }:
     <Hoja titulo={R.cambiar} alCerrar={alCerrar}>
       <p className="suave">{sala.estado === 'espera' ? R.cambiarEspera : sala.estado === 'jugando' ? R.cambiarJugando : R.cambiarFinal}</p>
       {error && <Falla>{error}</Falla>}
-      <ListaModos modos={MODOS.filter(m => m.juntos)} escoger={cambiar} noSePuede={t => (t === sala.tipo && sala.estado !== 'terminada' ? R.jugando : pocos && MODOS.find(m => m.id === t)?.minimo ? R.deTres : '')} />
+      <ListaModos soloJuntos escoger={cambiar} noSePuede={t => (t === sala.tipo && sala.estado !== 'terminada' ? R.jugando : pocos && minimoDe(t) > 2 ? R.deTres : '')} />
     </Hoja>
   );
 }

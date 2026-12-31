@@ -1,5 +1,5 @@
 import type { Tipo } from '../tipos.ts';
-import type { Dibujo } from './trazo.ts';
+import { en, type Dibujo } from './trazo.ts';
 
 /** Dibujo de cada modo de juego. El de Infinito se traza aparte (ver IconoModo). */
 export const DIBUJO_MODO: Record<Exclude<Tipo, 'infinito'>, Dibujo> = {
@@ -11,5 +11,25 @@ export const DIBUJO_MODO: Record<Exclude<Tipo, 'infinito'>, Dibujo> = {
   probable: ['h M20 34 a14 14 0 1 0 .1 0 Z M80 34 a14 14 0 1 0 .1 0 Z M-2 94 a22 28 0 0 1 44 0 Z M58 94 a22 28 0 0 1 44 0 Z', 'c M50 8 a19 19 0 1 0 .1 0 Z M18 96 a32 44 0 0 1 64 0 Z', 'n M50 58 L55 69 L67 70 L58 78 L61 90 L50 84 L39 90 L42 78 L33 70 L45 69 Z'],
   nunca: ['h M50 4 a46 46 0 1 0 .1 0 Z', 'c M30 52 V24 a6 6 0 0 1 12 0 V46 H44 V14 a6 6 0 0 1 12 0 V46 H58 V20 a6 6 0 0 1 12 0 V48 H72 V32 a6 6 0 0 1 12 0 V66 C84 84 73 95 57 95 C43 95 37 88 29 77 L15 60 a6.5 6.5 0 0 1 10 -8 L30 57 Z'],
   conoces: ['h M56 94 C26 72 14 57 14 42 A21 21 0 0 1 56 35 A21 21 0 0 1 98 42 C98 57 86 72 56 94 Z', 'c M46 84 C16 62 4 47 4 32 A21 21 0 0 1 46 25 A21 21 0 0 1 88 32 C88 47 76 62 46 84 Z', 'n M31 30 A15 14 0 1 1 52 42 C49 44 49 46 49 49 H40 C40 42 42 39 46 36 A6 6 0 1 0 40 30 Z M40 53 H49 V61 H40 Z'],
+  ultima: ['h r10 16 46 68 8@-14', 'c r38 12 50 76 9@8', 'n s64 50 19 12 0.7', 'c o64 50 8', 'n o47 26 4;o79 74 4'],
+  bomba: ['n o44 60 36', 'n r54 18 20 16 4@38', 'h7 M70 20 C76 8 88 10 90 22', 'c s91 26 11 8 0.4', 'c7 M22 58 A24 24 0 0 1 36 40', 'f p40 52 54 52 48 62 57 62 38 80 43 67 34 67'],
+  prohibida: ['c r6 8 74 52 12;p22 56 44 56 24 78', 'h6 M20 26 H66 M20 42 H50', 'n o68 66 30', 'f o68 66 21', 'n8 M52 82 L84 50'],
+  mimica: ['c o50 48 40 44', 'n o33 40 6 9;o67 40 6 9', 'n5 M22 24 Q32 15 42 23 M58 23 Q68 15 78 24', 'n6 M34 66 Q50 80 66 66', 'h g30 70 6;o50 56 7'],
+  sintonia: ['c5 M8 74 A42 42 0 0 1 92 74', 'h M50 74 L62 33.7 A42 42 0 0 1 82 46.5 Z', 'n7 M50 74 L73 38', 'n o50 74 10', 'c o50 74 4', 'h4 M10 88 H90'],
+  cuento: ['c M8 24 C22 14 38 16 50 26 C62 16 78 14 92 24 V82 C78 74 62 76 50 86 C38 76 22 74 8 82 Z', 'n4 M50 26 V86', 'h4 M18 38 Q30 33 41 40 M18 50 Q30 45 41 52 M18 62 Q30 57 41 64', 'h s71 50 17 5 0.42@8', en(80, 14, 0.2, 14, 'c s0 0 50 4 0.3')],
   frase: ['h M38 4 L94 16 a5 5 0 0 1 4 6 L84 90 a5 5 0 0 1 -6 4 L22 82 Z', 'c M10 8 h54 a6 6 0 0 1 6 6 v74 a6 6 0 0 1 -6 6 h-54 a6 6 0 0 1 -6 -6 v-74 a6 6 0 0 1 6 -6 Z', 'n M15 22 h44 v8 h-44 Z M15 38 h26 v8 h-26 Z M15 58 h44 v5 h-44 Z M15 74 h20 v8 h-20 Z'],
+};
+
+/** Las figuras de los cuatro colores de Última carta: corazón, luna, hoja y sol. */
+export const FIGURAS: Dibujo[] = [
+  ['c a50 53 45'],
+  ['c M66 6 A46 46 0 1 0 94 68 A38 38 0 1 1 66 6 Z'],
+  ['c M50 3 C88 24 92 66 50 97 C8 66 12 24 50 3 Z', 'f4 M50 26 V97 M50 54 L68 40 M50 70 L32 56'],
+  ['c s50 50 49 12 0.74'],
+];
+/** Lo que hacen las cartas especiales: 10 salta, 11 voltea y 12 toma dos. */
+export const ACCIONES: Record<number, Dibujo> = {
+  10: ['c o50 78 14', 'h o14 78 8;o86 78 8', 'c9 M14 58 C18 16 74 10 84 42', 'c p68 40 99 34 88 63'],
+  11: ['c p8 20 58 20 58 4 94 32 58 60 58 44 8 44', 'h p92 62 42 62 42 48 6 74 42 98 42 86 92 86'],
+  12: ['h r12 14 46 68 7@-12', 'c r40 16 46 68 7@8'],
 };

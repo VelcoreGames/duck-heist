@@ -1,9 +1,9 @@
 export type Familia = 'favor' | 'mando' | 'juntos' | 'carino' | 'reto' | 'verde' | 'pregunta';
 export type Modo = 'pareja' | 'amigos';
-/** Los juegos por rondas: una carta que contestan todos a la vez. */
-export type Juego = 'impostor' | 'probable' | 'nunca' | 'conoces' | 'frase';
+/** Los juegos por rondas. En los primeros contestan todos a la vez; en los demás, `quien` prepara o actúa primero. */
+export type Juego = 'impostor' | 'probable' | 'nunca' | 'conoces' | 'frase' | 'cuento' | 'sintonia' | 'prohibida' | 'mimica' | 'bomba';
 /** El modo de juego. */
-export type Tipo = 'clasico' | 'turbo' | 'infinito' | 'caliente' | 'verdad' | Juego;
+export type Tipo = 'clasico' | 'turbo' | 'infinito' | 'caliente' | 'verdad' | 'ultima' | Juego;
 /** El ritmo: turbo e infinito traen el suyo; los demás se escogen al crear. */
 export type Duracion = 'noche' | 'semana' | 'mes' | 'turbo' | 'infinito';
 
@@ -14,10 +14,12 @@ export interface DatosCarta {
 }
 /** Carta de los juegos por rondas (mazos.json). */
 export interface Tarjeta {
-  num: number; mazo: 'nunca' | 'probable' | 'conoces' | 'palabra' | 'frase' | 'remate'; nombre: string;
-  modo?: Modo; picante?: boolean; grupo?: string; opciones?: string[];
+  num: number; mazo: 'nunca' | 'probable' | 'conoces' | 'palabra' | 'frase' | 'remate' | 'prohibida' | 'mimica' | 'bomba' | 'cuento' | 'sintonia'; nombre: string;
+  modo?: Modo; picante?: boolean; grupo?: string;
+  /** Las respuestas de ¿Me conoces?, las 4 palabras prohibidas o los dos extremos de Sintonía. */
+  opciones?: string[];
 }
-export type Fase = 'ver' | 'responder' | 'votar' | 'adivinar' | 'elegir' | 'resultado';
+export type Fase = 'preparar' | 'jugar' | 'ver' | 'responder' | 'votar' | 'adivinar' | 'elegir' | 'resultado';
 export interface Respuesta { jugador: string; fase: Fase; valor: string; }
 /** La ronda como me toca verla: lo secreto llega hasta que se revela. */
 export interface Ronda {
@@ -33,6 +35,31 @@ export interface Ronda {
   quien: string | null;
   empieza: string | null; saltar: string | null; faltan: string[]; mia: string | null; jugue: number | null;
   mano: number[] | null; opciones: number[] | null; respuestas: Respuesta[]; puntos: Record<string, number>;
+  /** Cuándo empezó esta fase. */
+  desde: string;
+  /** Las palabras de Palabra prohibida y Mímica: solo las ve quien las explica, y al final todos. */
+  cartas: number[] | null;
+  /** Sintonía: el punto secreto. La bomba: los segundos que dura. */
+  dato: number | null;
+  /** Sintonía: la pista. Puro cuento: 'si' era verdad, 'no' era cuento. */
+  pista: string | null;
+}
+/** Lo último que pasó en la mesa de Última carta. `a`: a quién le tocó, `n`: cuántas cartas tomó. */
+export interface Jugo { quien: string; que: 'jugo' | 'tomo' | 'paso' | 'salto' | 'canto' | 'cacho'; naipe?: number; color?: number; a?: string | null; n?: number; }
+/** La mesa de Última carta como me toca verla: de las demás manos solo se sabe cuántas cartas son. */
+export interface Ultima {
+  mano: number; de: number; fase: 'jugar' | 'resultado';
+  /** Sube con cada jugada: sirve para no cachar ni saltar algo que ya pasó. */
+  paso: number;
+  turno: string | null; sentido: 1 | -1; color: number;
+  /** Las tres de hasta arriba; la última es la que manda. */
+  mesa: number[]; monton: number;
+  orden: string[]; voy: boolean; cuantas: Record<string, number>; mias: number[];
+  /** La que acabo de tomar y todavía puedo jugar. */
+  robada: number | null; tomo: boolean;
+  /** A quién le queda una y no la ha cantado, y desde cuándo se le puede cachar. */
+  callado: string | null; cachar: string; saltar: string; ultimo: Jugo | null;
+  gano: string | null; debe: string | null; prenda: number | null; quedan: Record<string, number>; puntos: Record<string, number>;
 }
 export interface Sala {
   id: string; codigo: string; nombre: string | null; modo: Modo; tipo: Tipo; duracion: Duracion; estado: 'espera' | 'jugando' | 'terminada';
@@ -60,7 +87,7 @@ export interface Jugada {
 }
 export interface Estado {
   rev: number; ahora: string; sala: Sala; yo: Yo; jugadores: Jugador[]; mano: EnMano[]; jugadas: Jugada[];
-  ronda?: Ronda | null;
+  ronda?: Ronda | null; ultima?: Ultima | null;
 }
 export interface ResumenSala {
   id: string; codigo: string; nombre: string | null; modo: Modo; tipo: Tipo; duracion: Duracion; estado: Sala['estado']; termina: string | null;

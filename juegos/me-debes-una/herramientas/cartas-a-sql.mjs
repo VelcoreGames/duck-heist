@@ -22,6 +22,9 @@ begin;
 
 ${bloque('mdu_cartas', ['num', 'familia', 'modo', 'picante', 'noche', 'nombre', 'mazo'], cartas)}
 
+alter table public.mdu_tarjetas drop constraint if exists mdu_tarjetas_mazo_check, add constraint mdu_tarjetas_mazo_check
+  check (mazo in (${[...new Set(mazos.map(c => c.mazo))].map(t).join(',')}));
+
 ${bloque('mdu_tarjetas', ['num', 'mazo', 'modo', 'picante', 'grupo', 'nombre'], mazos)}
 
 commit;

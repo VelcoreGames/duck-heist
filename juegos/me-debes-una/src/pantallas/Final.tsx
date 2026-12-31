@@ -20,7 +20,9 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
   const juntos = esJuntos(sala.tipo);
   const orden = lugares(jugadores);
   const primeros = orden.filter(j => j.lugar === 1);
-  const titulo = primeros.length > 1 ? T.empate : primeros[0]?.id === yo.id ? T.ganaste : T.gano(primeros[0]?.nombre ?? '');
+  // Entre dos, en los juegos de adivinarle al otro los dos ganan lo mismo: es un equipo.
+  const equipo = orden.length === 2 && primeros.length === 2 && primeros[0].puntos > 0 && ['prohibida', 'mimica', 'sintonia'].includes(sala.tipo);
+  const titulo = equipo ? T.equipo : primeros.length > 1 ? T.empate : primeros[0]?.id === yo.id ? T.ganaste : T.gano(primeros[0]?.nombre ?? '');
   const gane = primeros.some(j => j.id === yo.id);
   useEffect(() => suena(gane ? 'gana' : 'termina', { cuando: 0.3 }), [gane]);
   // En el podio el primer lugar va al centro.
@@ -47,6 +49,7 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
       <div className="columna crece">
         <header className="barra-arriba"><Atras nombre={T.irInicio} alTocar={() => alSalir()} /><p>{T.fin(sala.nombre)}</p><MenuSala estado={estado} conexion={conexion} alSalir={alSalir} /></header>
         <h1 className="titulo centrado">{titulo}</h1>
+        {equipo && <p className="suave centrado">{T.equipoSub(orden[0].puntos + orden[1].puntos)}</p>}
         <div className="podio">
           {podio.map(j => {
             const i = jugadores.findIndex(x => x.id === j.id);
