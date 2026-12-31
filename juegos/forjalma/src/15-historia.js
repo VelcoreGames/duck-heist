@@ -64,7 +64,7 @@ class CustomizeScene {
   }
   draw(cx) {
     const W = View.W, H = View.H, por = View.portrait, T = TUNICS[G.look.tunic]; menuBg('Crea a tu Portador', '#80404c'); backBtn(this); const nar = !por && W < 300, pw = por ? W - 12 : nar ? 82 : 126, ph = por ? Math.min(132, H - 190) : H - 24, x = 6, y = 20; win(x, y, pw, ph); for (let i = 0; i < ph - 12; i += 6) box(x + 6, y + 6 + i, pw - 12, Math.min(6, ph - 12 - i), mix(mix(T[0], '#ffffff', .4), T[2], i / ph)); const s = Math.min(nar ? 84 : 112, ph - 14), fx = por ? x + pw * .36 : x + pw / 2; shadow(cx, fx, y + ph - 14, 26, 5); cx.drawImage(bigPerson(G.look, Math.floor(this.t / 3200) % 4 === 3 ? 'back' : 'front', s), Math.round(fx - s / 2), Math.round(y + ph - 12 - s));
-    const d = ['down', 'left', 'up', 'right'][Math.floor(this.t / 900) % 4], fr = [0, 1, 0, 2][Math.floor(this.t / 150) % 4], q = charSprite(G.look, d, fr), zx = por ? x + pw * .74 : nar ? x + pw / 2 - 16 : x + pw - 40, zy = nar ? y + 12 : y + ph - 52; shadow(cx, zx + 16, zy + 40, 12, 3); cx.drawImage(q, Math.round(zx) - 4, zy - 10, 40, 52);
+    const d = ['down', 'left', 'up', 'right'][Math.floor(this.t / 900) % 4], fr = [0, 1, 0, 2][Math.floor(this.t / 150) % 4], q = charSprite(G.look, d, fr); if (por) { const zx = Math.round(x + pw * .74), zy = y + ph - 12; shadow(cx, zx + 16, zy - 2, 12, 3); cx.drawImage(q, zx - 4, zy - 54, 40, 56); } else { const zx = x + pw - 32, zy = y + 12; shadow(cx, zx + 10, zy + 26, 6, 2); cx.drawImage(q, zx, zy); }
     const lx = por ? 6 : pw + 10, ly = por ? y + ph + 3 : 20, lw = W - lx - 6, lh = H - ly - 4; win(lx, ly, lw, lh); const rh = Math.min(26, Math.floor((lh - 12) / 8)); this.list.rh = rh; this.list.draw(lx + 6, ly + 6, lw - 12, rh * 8);
   }
 }

@@ -1,198 +1,198 @@
 /* ============================================================
    MÓDULO 20 · GUERREROS: personajes grandes que empuñan sus armas.
-   Se pintan por piezas con volumen (piernas, tronco, brazos) y las
-   manos se mueven con articulación; el arma cuelga del puño.
+   Pixel art de sombras planas: cada pieza es un contorno relleno por
+   zonas (luz, base, sombra, fondo), con línea negra y ribete.
+   Todo mira a la derecha; quien está enfrente se voltea al pintar.
    Medidas en unidades: 100 = estatura, y negativa hacia arriba,
    (0,0) = entre los pies.
    ============================================================ */
-const r5 = (a, b, c, k = '#140c22') => [mix(a, '#fff6e0', .5), a, b, c, mix(c, k, .5)];
-const ACERO = ['#ffffff', '#c4d0e4', '#8494b4', '#4c5878', '#262c48'], ORO5 = ['#fff8c8', '#f8cc58', '#c08828', '#7c4c18', '#40240f'], CUERO5 = ['#d8a070', '#a06c44', '#70442c', '#48281e', '#28141a'], PANT5 = ['#8890b0', '#5c6488', '#40466a', '#282c4a', '#16182e'];
+const LINEA = '#130e1c';
+/* rampa de 5 tonos: brillo, luz, base, sombra (se va al morado) y fondo */
+const rampa = (a, b, c) => [mix(a, '#fffbe0', .6), a, b, mix(c, '#3c1c68', .22), mix(c, '#160c34', .58)];
+const ACERO = ['#ffffff', '#dfe6f2', '#a9b4cf', '#6c7399', '#3c3d62'], ORO5 = ['#fffbd0', '#f6d878', '#d0a040', '#8c5c34', '#4c2c2c'], CUERO5 = ['#e0a878', '#a87048', '#784830', '#502c2c', '#2c1822'], LINO5 = ['#ffffff', '#f4f0ec', '#cfc6d2', '#9488ac', '#584c78'], NOCHE5 = ['#8890b4', '#5c6488', '#3c4264', '#282a48', '#17162c'];
 class Figura {
-  constructor(w, h, k, ox, oy, ln = '#180e1c') { this.P = new Pin(Math.ceil(w), Math.ceil(h)); this.k = k; this.ox = ox; this.oy = oy; this.ln = ln; this.nx = this.ny = 0; }
-  /* dist devuelve la distancia al borde (negativa adentro) y deja la normal en nx, ny */
-  forma(x0, y0, x1, y1, dist, R, o = {}) {
-    const { P, k, ox, oy } = this, C = R.map(u32), g = o.g ?? 1.15, L = o.line === null ? 0 : u32(o.line || this.ln), rim = o.rim === null ? 0 : u32(o.rim || mix(R[1], '#a8c8ff', .5)), tex = o.tex ?? .12, m = g / k;
-    const a = Math.max(0, Math.floor(ox + (x0 - m) * k)), b = Math.min(P.w - 1, Math.ceil(ox + (x1 + m) * k)), c = Math.max(0, Math.floor(oy + (y0 - m) * k)), d = Math.min(P.h - 1, Math.ceil(oy + (y1 + m) * k));
-    for (let j = c; j <= d; j++) for (let i = a; i <= b; i++) {
-      const x = (i + .5 - ox) / k, y = (j + .5 - oy) / k; if (o.clip && !o.clip(x, y)) continue; const e = dist(x, y); if (e > m) continue; if (e > 0) { if (L) P.d[j * P.w + i] = L; continue; }
-      const nx = this.nx, ny = this.ny, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); let v = -nx * .5 - ny * .56 + nz * .52 + (rn(i, j) - .5) * tex + ((i + j) & 1 ? .025 : -.025); if (o.f) v += o.f(x, y, nx, ny);
-      if (rim && nx > .55 && e > -1.7 / k && v < .4) { P.d[j * P.w + i] = rim; continue; }
-      P.d[j * P.w + i] = C[v > .84 ? 0 : v > .56 ? 1 : v > .24 ? 2 : v > -.08 ? 3 : 4];
-    } return this;
+  constructor(w, h, k, ox, oy) { this.P = new Pin(Math.ceil(w), Math.ceil(h)); this.k = k; this.ox = ox; this.oy = oy; }
+  px(p) { return [this.ox + p[0] * this.k, this.oy + p[1] * this.k]; }
+  /* o: suave (curva), so/lu anchos de sombra y luz, orla (rampa del ribete), donde(y) limita el ribete, ln null = sin línea, dentro = solo sobre la pieza anterior */
+  forma(pts, R, o = {}) {
+    if (pts.length < 3) return this;
+    const P = this.P, k = this.k; let q = pts.map(p => this.px(p)); if (o.suave) { const s = []; for (let i = 0, n = q.length; i < n; i++) { const a = q[(i + n - 1) % n], b = q[i], c = q[(i + 1) % n], d = q[(i + 2) % n]; for (let t = 0; t < 1; t += .2) { const u = t * t, v = u * t, f = z => .5 * (2 * b[z] + (c[z] - a[z]) * t + (2 * a[z] - 5 * b[z] + 4 * c[z] - d[z]) * u + (3 * b[z] - a[z] - 3 * c[z] + d[z]) * v); s.push([f(0), f(1)]); } } q = s; }
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of q) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } x0 = Math.floor(x0) - 1; y0 = Math.floor(y0) - 1; x1 = Math.ceil(x1) + 1; y1 = Math.ceil(y1) + 1;
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, M = new Uint8Array(w * h), en = (x, y) => x >= 0 && y >= 0 && x < w && y < h && M[y * w + x];
+    for (let j = 0; j < h; j++) { const y = y0 + j + .5, c = []; for (let i = 0, l = q.length - 1; i < q.length; l = i++) { const [a, b] = q[i], [d, e] = q[l]; if ((b > y) !== (e > y)) c.push((d - a) * (y - b) / (e - b) + a); } c.sort((a, b) => a - b); for (let i = 0; i + 1 < c.length; i += 2) for (let x = Math.max(0, Math.ceil(c[i] - .5 - x0)); x < w && x0 + x + .5 <= c[i + 1]; x++) M[j * w + x] = 1; }
+    const V = this.M, old = o.dentro && V, C = R.map(u32), G = o.orla && o.orla.map(u32), L = o.ln === null ? 0 : u32(o.ln || LINEA), so = Math.max(1, Math.round((o.so ?? 3) * k)), fo = Math.max(1, Math.round((o.so ?? 3) * k * .45)), lu = Math.round((o.lu ?? 1.4) * k);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const X = x0 + i, Y = y0 + j; if (X < 0 || Y < 0 || X >= P.w || Y >= P.h) continue; if (old && !(X >= V.x && Y >= V.y && X < V.x + V.w && Y < V.y + V.h && V.m[(Y - V.y) * V.w + X - V.x])) continue;
+      if (!M[j * w + i]) { if (L && (en(i - 1, j) || en(i + 1, j) || en(i, j - 1) || en(i, j + 1))) P.d[Y * P.w + X] = L; continue; }
+      if (o.plano != null) { P.d[Y * P.w + X] = C[o.plano]; continue; }
+      const abajo = !en(i + Math.round(so * .7), j + Math.round(so * .75)), hondo = abajo && !en(i + Math.ceil(fo * .7), j + Math.ceil(fo * .75)), luz = lu > 0 && !en(i - Math.ceil(lu * .6), j - Math.ceil(lu * .8));
+      if (G && (!o.donde || o.donde((Y - this.oy) / k)) && (!en(i - 1, j) || !en(i + 1, j) || !en(i, j - 1) || !en(i, j + 1))) { P.d[Y * P.w + X] = G[luz ? 1 : hondo ? 3 : 2]; continue; }
+      P.d[Y * P.w + X] = C[luz && !abajo ? 1 : hondo && so > 1 ? 4 : abajo ? 3 : 2];
+    }
+    if (!o.dentro) this.M = { m: M, x: x0, y: y0, w, h }; return this;
   }
-  cap(x0, y0, r0, x1, y1, r1, R, o) {
-    const dx = x1 - x0, dy = y1 - y0, l = dx * dx + dy * dy || 1, r = Math.max(r0, r1);
-    return this.forma(Math.min(x0 - r, x1 - r), Math.min(y0 - r, y1 - r), Math.max(x0 + r, x1 + r), Math.max(y0 + r, y1 + r), (x, y) => { const t = clamp(((x - x0) * dx + (y - y0) * dy) / l, 0, 1), a = x - x0 - dx * t, b = y - y0 - dy * t, q = r0 + (r1 - r0) * t; this.nx = a / q; this.ny = b / q; return Math.hypot(a, b) - q; }, R, o);
-  }
-  ell(cx, cy, rx, ry, R, o = {}) { const a = o.rot || 0, c = Math.cos(a), s = Math.sin(a), r = Math.max(rx, ry), n = Math.min(rx, ry); return this.forma(cx - r, cy - r, cx + r, cy + r, (x, y) => { const X = ((x - cx) * c + (y - cy) * s) / rx, Y = ((y - cy) * c - (x - cx) * s) / ry; this.nx = X * c - Y * s; this.ny = X * s + Y * c; return (Math.hypot(X, Y) - 1) * n; }, R, o); }
-  poly(p, R, o = {}) {
-    let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const [x, y] of p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } const mx = (a + c) / 2, my = (b + d) / 2, bu = o.bulto ?? .75;
-    return this.forma(a, b, c, d, (x, y) => { let q = 1e9, inn = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [x1, y1] = p[i], [x2, y2] = p[j], ex = x2 - x1, ey = y2 - y1, t = clamp(((x - x1) * ex + (y - y1) * ey) / (ex * ex + ey * ey || 1), 0, 1); q = Math.min(q, Math.hypot(x - x1 - ex * t, y - y1 - ey * t)); if ((y1 > y) !== (y2 > y) && x < ex * (y - y1) / (ey || 1e-6) + x1) inn = !inn; } this.nx = (x - mx) / (c - a || 1) * 2 * bu; this.ny = (y - my) / (d - b || 1) * 2 * bu * .6; return inn ? -q : q; }, R, o);
-  }
-  /* mechón o punta: tira curva que se afina */
-  mecha(x0, y0, x1, y1, g, R, c = 0, o) { const mx = (x0 + x1) / 2 - (y1 - y0) * c, my = (y0 + y1) / 2 + (x1 - x0) * c; this.cap(x1, y1, .25, mx, my, g * .7, R, o); this.cap(mx, my, g * .7, x0, y0, g, R, { ...o, line: null }); return this; }
-  pt(x, y, w, h, c) { this.P.rect(Math.round(this.ox + x * this.k), Math.round(this.oy + y * this.k), Math.max(1, Math.round(w * this.k)), Math.max(1, Math.round(h * this.k)), c); return this; }
-  canvas() { return this.P.canvas(); }
+  /* mancha de sombra o luz sobre la última pieza */
+  mancha(pts, R, tono, suave = true) { return this.forma(pts, R, { dentro: 1, plano: tono, ln: null, suave }); }
+  linea(pts, c, g = 1) { for (let i = 0; i + 1 < pts.length; i++) { const a = this.px(pts[i]), b = this.px(pts[i + 1]); this.P.line(Math.floor(a[0]), Math.floor(a[1]), Math.floor(b[0]), Math.floor(b[1]), c, g); } return this; }
+  /* puntos sueltos en píxeles, medidos desde una unidad */
+  pix(x, y, l) { const X = Math.round(this.ox + x * this.k), Y = Math.round(this.oy + y * this.k); for (const [a, b, w, h, c] of l) this.P.rect(X + a, Y + b, w, h, c); return this; }
+  canvas(hd) { const c = this.P.canvas(); if (!hd) c.hd = 0; return c; }
 }
 const _gt = new Map(), guarda = (k, f) => { let c = _gt.get(k); if (c) _gt.delete(k); else { if (_gt.size > 700) _gt.delete(_gt.keys().next().value); c = f(); } _gt.set(k, c); return c; };
 const lookKey = l => [l.skin, l.style, l.hair, l.tunic, l.cape ?? '', l.err || ''].join();
 function tonos(l) {
-  if (l.err) { const T = TYPES[l.err].r, t = q => mix(q, T[3], .28); return { piel: ['#3c3450', '#2c2440', '#1c1830', '#120e20', '#0a0814'], pelo: r5(t('#5c5878'), t('#3c3854'), t('#262238')), ropa: r5(t('#686488'), t('#444060'), t('#2a2640')), capa: r5(t('#5c5478'), t('#3a3454'), t('#221e36')), met: ACERO.map((c, i) => mix(mix(c, '#4c4468', .5), T[2], .18)), oro: [T[0], T[1], T[2], T[3], mix(T[3], '#100818', .5)] }; }
-  const S = SKINS[l.skin], H = HAIRS[l.hair], U = TUNICS[l.tunic], Q = l.cape != null ? TUNICS[l.cape] : [mix(U[1], '#fff0c0', .2), mix(U[2], '#803020', .25), mix(U[2], '#201020', .5)];
-  return { piel: [mix(S[0], '#fff4e0', .55), S[0], mix(S[0], S[1], .55), S[1], mix(S[1], '#401828', .5)], pelo: r5(H[0], mix(H[0], H[1], .55), H[1]), ropa: r5(U[0], U[1], U[2]), capa: r5(Q[0], Q[1], Q[2]), met: ACERO, oro: ORO5 };
+  if (l.err) { const T = TYPES[l.err].r, t = q => mix(q, T[3], .22); return { piel: NOCHE5, pelo: NOCHE5, ropa: rampa(t('#7c78a0'), t('#4c4870'), t('#2c2848')), capa: rampa(t('#5c5480'), t('#38325a'), t('#201c38')), forro: rampa(t('#3c3458'), t('#262040'), t('#161228')), pant: NOCHE5, orla: [T[0], T[0], T[1], T[2], T[3]], guante: ACERO.map(c => mix(c, '#4c4468', .55)), bota: NOCHE5 }; }
+  const S = SKINS[l.skin], H = HAIRS[l.hair], U = TUNICS[l.tunic], Q = l.cape != null ? TUNICS[l.cape] : [mix(U[1], '#c04858', .3), mix(U[2], '#702048', .35), mix(U[2], '#201038', .5)], cla = [4, 5, 6].includes(l.tunic);
+  return { piel: [mix(S[0], '#fffaf0', .6), S[0], mix(S[0], S[1], .4), S[1], mix(S[1], '#4c1c3c', .5)], pelo: rampa(mix(H[0], '#ffffff', .18), H[0], H[1]), ropa: rampa(U[0], U[1], U[2]), capa: rampa(Q[0], Q[1], Q[2]), forro: rampa(mix(Q[1], '#e06040', .35), mix(Q[2], '#90285c', .45), mix(Q[2], '#401048', .6)), pant: cla ? NOCHE5 : LINO5, orla: l.tunic === 4 ? ACERO : ORO5, guante: l.style === 4 ? ACERO : CUERO5, bota: cla ? CUERO5 : rampa(mix(U[1], '#8c94b8', .3), mix(U[2], '#343858', .3), mix(U[2], '#1c1838', .5)) };
 }
-const pliegue = (n, a, f = 0) => (x, y) => Math.sin(x * n + f + Math.sin(y * .11 + f) * 1.1) * a;
+const dorso = l => l.err ? 'errante' : l.style === 4 ? 'pesado' : l.style === 5 ? 'tunica' : 'ligero';
 
-/* Piernas: van aparte para que el tronco respire sin mover los pies */
-function piernas(l, k, espalda) {
-  return guarda('p' + lookKey(l) + k + espalda, () => {
-    const F = new Figura(64 * k, 60 * k, k, 32 * k, 55 * k), T = tonos(l); if (l.err) return F.canvas();
-    for (const q of espalda ? [-1, 1] : [1, -1]) {
-      const h = q * 6.4, r = q * 11, p = q * 14.5; F.cap(h, -45, 6.6, r, -25, 5, PANT5, { f: pliegue(.9, .12, q) }).cap(r, -25, 4.8, p, -9, 3.8, PANT5);
-      F.cap(r + q * .8, -20, 5.4, p, -6, 4.4, CUERO5).ell(p + q * (espalda ? .6 : 2), -2.6, 6.4, 3.4, CUERO5); F.poly([[p - 5, -20], [p + 4, -20], [p + 3.4, -8], [p, -5.6], [p - 4, -8]].map(([x, y]) => [x - q * 1.4, y]), T.met, { bulto: .95 }); F.ell(r, -24.5, 4.6, 4.4, T.met); F.pt(r - 1.2, -26, 2, 1, T.met[0]); F.cap(p - 5 - q, -18.6, .7, p + 4 - q, -18.6, .7, T.oro, { line: null });
-    } return F.canvas();
-  });
-}
-function peinado(F, l, T, back, hx, hy) {
-  const st = l.style, H = T.pelo, M = (a, b, c, d, g, q = 0) => F.mecha(hx + a, hy + b, hx + c, hy + d, g, H, q), casco = (rx, ry, clip, R = H, o) => F.ell(hx, hy - 1.5, rx, ry, R, { clip: (x, y) => clip(x - hx, y - hy), ...o }), hebra = (x, y) => (rn(Math.floor((x - hx) * 1.7 + (y - hy) * .15) + 40, 9) - .5) * .55;
-  if (st === 7) return;
-  if (st === 4) {
-    F.mecha(hx, hy - 9, hx + (back ? -13 : 15), hy - 5, 4, r5(HAIRS[l.hair][0], mix(HAIRS[l.hair][0], HAIRS[l.hair][1], .5), HAIRS[l.hair][1]), .5).mecha(hx, hy - 10, hx + (back ? -9 : 11), hy - 14, 3.6, r5(HAIRS[l.hair][0], HAIRS[l.hair][0], HAIRS[l.hair][1]), .4);
-    casco(9.8, 11.4, back ? (x, y) => y < 8 : (x, y) => y < -1.4 || (Math.abs(x) > 4.6 && y < 8.5) || Math.abs(x) < 1.2 && y < 3, T.met); F.cap(hx - 9, hy - 2.4, 1.2, hx + 9, hy - 2.4, 1.2, T.oro); F.cap(hx, hy - 12.5, 1, hx, hy - 3, .9, T.oro); for (const q of [-1, 1]) F.mecha(hx + q * 8.6, hy - 4, hx + q * 15, hy - 14, 2.6, T.oro, -q * .25); return;
-  }
-  if (st === 5) { F.mecha(hx, hy - 9, hx + (back ? -10 : 11), hy - 14, 5, T.ropa, .2); F.ell(hx, hy - .5, 11.4, 13, T.ropa, { clip: back ? null : (x, y) => Math.hypot((x - hx) / 7.2, (y - hy - 1.6) / 8.8) > 1, f: pliegue(.7, .14, 1) }); if (!back) for (const q of [-1, 1]) F.cap(hx + q * 6.6, hy - 4, 1.1, hx + q * 6.4, hy + 7, 1, T.oro, { line: null }); return; }
-  const largo = back ? 8.5 : 0;
-  if (back) {
-    if (st === 1) { F.poly([[hx - 9.6, hy - 2], [hx + 9.6, hy - 2], [hx + 11, hy + 22], [hx + 5, hy + 28], [hx - 1, hy + 25], [hx - 6, hy + 29], [hx - 11, hy + 22]], H, { f: hebra }); }
-    casco(10, 11.6, (x, y) => y < largo, H, { f: hebra }); for (let i = -3; i <= 3; i++) M(i * 2.7, 5, i * 3.1, 10 + (i & 1 ? 2.4 : 0) - Math.abs(i) * .7, 2.2);
-    if (st === 3) { F.cap(hx, hy - 4, 3, hx, hy, 2.6, T.oro); F.mecha(hx, hy, hx - 7, hy + 30, 5.4, H, .12).mecha(hx + 1, hy + 1, hx + 3, hy + 24, 4, H, -.1); }
-    if (st === 2 || st === 6) for (const [a, b, c, d] of [[-5, -4, -9, 4], [4, -5, 9, 3], [0, -6, -1, 5]]) M(a, b, c, d, 3.4);
-  } else {
-    casco(9.8, 11.2, (x, y) => y < -4.6 || Math.abs(x) > 6.8 && y < 1, H, { f: hebra });
-    if (st === 1) for (const q of [-1, 1]) { M(q * 7.6, -4, q * 9.6, 22, 3.6, q * .05); M(q * 6.6, -5, q * 7.6, 12, 2.4); }
-    const fl = st === 1 ? [[-1, -9, -7.6, 1], [1, -9, 7.6, 1], [-1, -9, -4, -3]] : st === 3 ? [[2, -9, -7, -1], [2, -9, -2.5, -2], [3, -9, 7.4, -1]] : st === 0 ? [[3, -9, -6.4, -1], [3, -9, -1.8, -1.6], [2, -9, 3, -2], [3, -8, 7.6, 0]] : [[-3, -9, -7.6, 1], [-1, -9, -3, -.6], [1, -9, 2, -1.4], [3, -9, 7.6, 1]]; for (const [a, b, c, d] of fl) M(a, b, c, d, 3);
-    if (st === 3) { F.ell(hx + 7.4, hy - 10, 3.6, 3.6, H); F.ell(hx + 5, hy - 8.4, 1.6, 1.8, T.oro); }
-  }
-  if (st === 6) {
-    F.forma(hx - 10.4, hy - 7.6, hx + 10.4, hy - 3.6, (x, y) => { this_nx(F, (x - hx) / 10.4); return Math.max(Math.abs(y - hy + 5.6 + (back ? 1 : -1) * (1 - ((x - hx) / 10.4) ** 2) * .8) - 1.6, Math.abs(x - hx) - 10); }, T.oro);
-    if (back) F.mecha(hx, hy - 4, hx - 13, hy + 15, 2.6, T.oro, .14).mecha(hx, hy - 4, hx + 5, hy + 18, 2.6, T.oro, -.12).ell(hx, hy - 4.6, 2.4, 2.4, T.oro);
-    else { F.mecha(hx + 9, hy - 5, hx + 20, hy + 4, 2.2, T.oro, .2); F.poly([[hx, hy - 9.6], [hx + 1.5, hy - 6.2], [hx + 4, hy - 5], [hx + 1.5, hy - 3.8], [hx, hy - .6], [hx - 1.5, hy - 3.8], [hx - 4, hy - 5], [hx - 1.5, hy - 6.2]], ['#ffffff', '#e8f8ff', '#a8d8f8', '#68a0d8', '#385c98']); }
-  }
-}
-/* picos del cabello: salen de dentro de la cabeza, así que van antes que la cara */
-function picos(F, l, T, hx, hy) { if (l.style === 2 || l.style === 6) for (const [a, c, d] of [[.5, -14, 5], [.5, 14.5, 5], [0, -18, -4], [0, 18, -5], [-2, -15.5, -13], [-2, 16, -14], [-3, -9, -20], [-3, 11, -20], [-3, 1.5, -24]]) F.mecha(hx + c * .22, hy + a, hx + c, hy + d, 5.6, T.pelo, c * .006); }
-const this_nx = (F, a) => { F.nx = a; F.ny = 0; };
-/* Tronco, capa y cabeza. fase 0-3 mueve la capa con el viento */
-function tronco(l, k, back, fase = 0, ojos = 1, capa = false) {
-  return guarda('t' + lookKey(l) + k + back + fase + (capa || ojos) + capa, () => {
-    const F = new Figura(84 * k, 124 * k, k, 42 * k, 119 * k), T = tonos(l), v = Math.sin(fase * 1.5708) * 2.4, w = Math.cos(fase * 1.5708) * 1.8, hx = back ? 1.5 : -1, hy = -89, fp = pliegue(.62, .34, fase * 1.5708), E = l.err, G = E && TYPES[E].r;
-    const vuelo = E ? [[-13, -78], [13, -78], [20, -50], [26 + v, -16], [21 + v, -20], [19, -5 + w], [13, -14], [9 + v, 1], [4, -9], [-1 + w, 3], [-6, -9], [-11 + v, 1], [-15, -13], [-20, -4 + w], [-22, -19], [-27 + v, -15], [-20, -50]] : [[-13, -79], [13, -79], [19, -52], [25 + v, -14 + w], [18 + v, -10], [11 + v * .8, -13 - w], [3 + v * .6, -9], [-5 + v * .8, -12 + w], [-13 + v, -8], [-22 + v, -13 - w], [-18, -52]];
-    const orla = (x, y) => y > -19 + Math.sin(x * .5 + fase) * 2 ? .3 : 0;
-    if (capa) {
-      F.poly(vuelo, T.capa.map(c => mix(c, '#100818', .22)), { f: fp, bulto: .5 }); if (l.style === 1) F.poly([[hx - 10, hy], [hx + 10, hy], [hx + 12, hy + 28], [hx, hy + 31], [hx - 12, hy + 28]], T.pelo.map(c => mix(c, '#100818', .3))); if (l.style === 3) F.mecha(hx + 7, hy - 9, hx + 21, hy + 20, 5, T.pelo, .2);
-      picos(F, l, T, hx, hy); return F.canvas();
-    }
-    if (!back) {
-      /* faldón, peto con dos placas, banda y cinturón */
-      if (E) F.poly([[-11, -56], [11, -56], [15, -28], [9, -12 + w], [4, -22], [-2, -6 + w], [-7, -21], [-14, -14]], T.ropa, { f: pliegue(.8, .3, fase) });
-      else { F.poly([[-10.5, -52], [10.5, -52], [15, -33], [8, -29], [2.5, -35], [-2.5, -35], [-8, -29], [-15, -33]], T.ropa, { f: pliegue(.8, .26) }); for (const q of [-1, 1]) F.poly([[q * 4, -50], [q * 12.4, -50], [q * 15, -38], [q * 9, -34]], T.met, { bulto: .8 }); }
-      F.poly([[-9.6, -58], [9.6, -58], [10.6, -48], [-10.6, -48]], T.ropa, { f: pliegue(.9, .2) }); F.poly([[-13, -77], [-5, -79], [5, -79], [13, -77], [13.6, -66], [9.6, -56.5], [0, -53.5], [-9.6, -56.5], [-13.6, -66]], T.met, { bulto: .7, f: (x, y) => { const q = Math.hypot((Math.abs(x) - 6) / 6.6, (y + 69) / 7.4); return (q < 1 ? .16 - q * .3 : -.12) - (Math.abs(x) < .5 ? .5 : 0); } });
-      F.cap(-12.5, -76.5, .9, -9.4, -57, .8, T.oro, { line: null }).cap(12.5, -76.5, .9, 9.4, -57, .8, T.oro, { line: null }).cap(-9.4, -57, .8, 0, -54, .9, T.oro, { line: null }).cap(9.4, -57, .8, 0, -54, .9, T.oro, { line: null });
-      F.ell(0, -68, 3, 3.4, E ? [G[0], G[0], G[1], G[2], G[3]] : T.oro); if (E) F.pt(-.6, -69, 1.2, 1.4, '#ffffff'); else F.ell(0, -68, 1.5, 1.8, T.ropa, { line: null });
-      F.poly([[-11, -51.6], [11, -51.6], [11.4, -47], [-11.4, -47]], CUERO5); F.poly([[-3.2, -52.6], [3.2, -52.6], [3.2, -46], [-3.2, -46]], T.oro); F.pt(-1.4, -50.4, 2.8, 2.2, T.oro[4]); F.poly([[7, -48], [11.6, -48], [11.8, -41], [7.2, -41]], CUERO5);
-      if (!E) F.cap(hx + .6, -82, 4.2, 0, -77, 4.6, T.piel.slice(1).concat(T.piel[4]));
-      F.poly([[-11, -79], [0, -82], [11, -79], [8, -74], [0, -71.5], [-8, -74]], T.capa, { f: pliegue(.7, .3, 2) });
-    } else {
-      F.poly([[-10, -58], [10, -58], [13, -34], [-13, -34]], T.ropa, { f: pliegue(.8, .2) }); F.poly([[-13, -78], [13, -78], [11, -52], [-11, -52]], T.met);
-      F.poly(vuelo, T.capa, { f: (x, y) => fp(x, y) + (y < -68 ? .12 : 0) + orla(x, y), bulto: .62 }); if (!E) { const p = [[25 + v, -14 + w], [18 + v, -10], [11 + v * .8, -13 - w], [3 + v * .6, -9], [-5 + v * .8, -12 + w], [-13 + v, -8], [-22 + v, -13 - w]]; for (let i = 0; i < p.length - 1; i++) F.cap(p[i][0] * .97, p[i][1] - 2.4, .75, p[i + 1][0] * .97, p[i + 1][1] - 2.4, .75, T.oro, { line: null, rim: null }); }
-      /* emblema del yunque en la capa */
-      if (!E) { const e = { line: null, rim: null, f: (x, y) => fp(x, y) * .7 }; F.poly([[-7, -59], [6, -59], [6, -56], [2.4, -54.6], [2.4, -51], [5, -48.4], [-5, -48.4], [-2.4, -51], [-2.4, -54.6], [-5.4, -56]], T.oro, e); F.poly([[0, -70], [1.8, -65.6], [5, -64], [1.8, -62.6], [0, -61], [-1.8, -62.6], [-5, -64], [-1.8, -65.6]], T.oro, e); }
-      F.poly([[-11, -81], [0, -83], [11, -81], [12, -75], [0, -72], [-12, -75]], T.capa, { f: pliegue(.7, .3, 1) });
-    }
-    /* hombreras de dos placas */
-    for (const q of [-1, 1]) { const x = q * 15.4; F.ell(x + q * 1.8, -70, 6.6, 5.6, T.met).ell(x, -74.6, 8.2, 6.4, T.met, { rot: q * .3 }); F.cap(x - 7.4, -73 + (q > 0 ? -2 : 2), .8, x + 7.4, -73 + (q > 0 ? 2 : -2), .8, T.oro, { line: null }); F.mecha(x + q * 4, -79, x + q * 11, -87, 2.8, T.oro, -q * .2); F.pt(x - 3.4, -78.6, 2.4, 1, '#ffffff'); }
-    /* cabeza */
-    if (E) {
-      F.mecha(hx, hy - 8, hx + 8, hy - 18, 5, T.capa, .2).mecha(hx - 6, hy - 6, hx - 15, hy - 16, 3, T.oro, .2).mecha(hx + 6, hy - 6, hx + 15, hy - 16, 3, T.oro, -.2); F.ell(hx, hy, 11, 12.6, T.capa, { f: pliegue(.7, .16) });
-      if (!back) { F.ell(hx, hy + 1.6, 7.4, 9, ['#1c1430', '#140e24', '#0c0818', '#080510', '#05030a'], { rim: null }); for (const q of [-1, 1]) { F.poly([[hx + q * 1.4, hy + 1.6], [hx + q * 5.8, hy - 1.6], [hx + q * 5.2, hy + 2.2], [hx + q * 2.6, hy + 3]], [G[0], G[0], G[1], G[1], G[2]], { line: G[3], rim: null }); F.pt(hx + q * 3.7 - .4, hy, 1, 1, '#ffffff'); } }
-    } else if (!back) {
-      if (l.style < 4 || l.style === 6) for (const q of [-1, 1]) F.ell(hx + q * 8, hy + 1, 1.8, 2.8, T.piel); F.poly([[hx - 8, hy - 8], [hx + 8, hy - 8], [hx + 8.2, hy + 2], [hx + 5.6, hy + 7.4], [hx + 1.4, hy + 9.8], [hx - 1.4, hy + 9.8], [hx - 5.6, hy + 7.4], [hx - 8.2, hy + 2]], T.piel, { bulto: .62, tex: .04, f: (x, y) => y < hy - 3 ? -.2 : .14 });
-      const iris = ['#6cc8f8', '#8ce08c', '#f0b050', '#c890f8', '#e07040'][(l.hair + l.tunic) % 5]; for (const q of [-1, 1]) { const x = hx - .8 + q * 3.7; if (ojos) { F.pt(x - 1.9, hy - .8, 3.8, 3, '#fffaf4'); F.pt(x - .9 - (q > 0 ? .3 : -.1), hy - .8, 1.9, 3, mix(iris, '#101830', .6)); F.pt(x - .5, hy + .6, 1.1, 1.4, iris); F.pt(x - .9, hy - .8, .7, .8, '#ffffff'); } F.pt(x - 2.2, hy - 1.7, 4.4, 1.1, '#241420'); F.pt(x + (q < 0 ? -2.4 : 1.6), hy - 1, .8, 1.4, '#241420'); F.pt(x - 2.2 + (q > 0 ? .4 : 0), hy - 4 + (q < 0 ? 0 : .3), 4, 1, T.pelo[3]); F.pt(x + q * -1.6 - .7, hy - 3.4, 1.4, 1, T.pelo[3]); }
-      F.pt(hx - 1.4, hy + 3.4, .9, 1.2, T.piel[3]); F.pt(hx - 2.6, hy + 6, 3.8, .7, mix(T.piel[4], '#a03838', .3)); F.pt(hx - 1.6, hy + 7.2, 2, .6, T.piel[3]);
-      peinado(F, l, T, false, hx, hy);
-    } else { F.cap(hx, -84, 4.4, 0, -79, 5, T.piel); F.ell(hx, hy, 8.6, 10, T.piel); picos(F, l, T, hx, hy); peinado(F, l, T, true, hx, hy); F.poly([[-9, -80], [0, -81.4], [9, -80], [8, -76], [0, -74], [-8, -76]], T.capa, { f: pliegue(.7, .3, 1) }); }
+/* Capa y cintas: 4 fases de viento */
+function manto(l, k, f) {
+  return guarda('m' + lookKey(l) + k + f, () => {
+    const F = new Figura(100 * k, 128 * k, k, Math.round(64 * k), Math.round(120 * k)), T = tonos(l), v = Math.sin(f * 1.5708) * 2.6, w = Math.cos(f * 1.5708) * 2, E = l.err, or = { orla: T.orla, donde: y => y > -34 };
+    F.forma([[4, -78], [13, -72], [19, -54], [26 + v * .5, -34], [30 + v, -20 + w], [23 + v, -25], [19 + v, -15 + w], [12, -26], [6, -44]], T.forro, { suave: 0, so: 5 }).mancha([[14, -66], [18, -50], [20, -28], [15, -44]], T.forro, 4);
+    if (E) F.forma([[-8, -80], [8, -80], [8, -50], [4, -22], [-3, -4 + w], [-6, -15], [-13 + v, 1], [-17, -12], [-26 + v, -2 + w], [-27, -17], [-39 + v, -11], [-35, -26], [-47 + v, -26 + w], [-34, -44], [-20, -66]], T.capa, { so: 6 });
+    else F.forma([[-8, -80], [6, -80], [5, -58], [0, -32], [-3 + v * .4, -13 + w], [-9 + v * .6, -17], [-14 + v * .8, -8 - w], [-20 + v, -14], [-27 + v, -6 + w], [-32 + v, -14], [-41 + v, -10 - w], [-43 + v, -19], [-53 + v, -23 + w], [-45, -35], [-34, -50], [-21, -68]], T.capa, { so: 5, ...or });
+    F.mancha([[-6, -74], [-13, -50], [-20 + v, -12], [-16 + v, -11], [-8, -44]], T.capa, 3).mancha([[-14, -70], [-26, -46], [-37 + v, -14], [-32 + v, -13], [-20, -44]], T.capa, 3).mancha([[-10, -70], [-17, -52], [-27 + v, -16], [-25 + v, -15], [-14, -48]], T.capa, 1).mancha([[-20, -66], [-34, -46], [-46 + v, -22], [-40 + v, -26], [-28, -48]], T.capa, 1).mancha([[-4, -66], [-10, -40], [-12 + v, -12], [-9 + v, -14], [-5, -40]], T.capa, 4);
+    if (!E) F.forma([[2, -62], [4, -42], [0, -26], [-3 + v * .4, -14 + w], [-9 + v * .6, -18], [-11, -30], [-7, -50]], T.forro, { so: 4 }).mancha([[-2, -54], [-7, -34], [-8 + v * .5, -18], [-3, -30]], T.forro, 4);
+    if (l.style === 6 || l.style === 2) { const R = l.style === 6 ? T.orla : T.capa; for (const [a, b, c] of [[0, 1, 0], [6, .75, 1.6]]) { const p = []; for (let i = 0; i <= 9; i++) { const t = i / 9; p.push([-7 - t * 36 * b, -96 + a * t * 2 - Math.sin(t * 5.2 + f * 1.57 + c) * (2 + t * 5) + t * 4]); } const g = t => 1.7 - t * .8, up = p.map(([x, y], i) => [x, y - g(i / 9)]), dn = p.map(([x, y], i) => [x, y + g(i / 9)]).reverse(); F.forma(up.concat(dn), R, { so: 1.4, lu: 1 }); } }
+    if (l.style === 3) F.forma([[-6, -103], [-15, -107], [-25, -103 + w * .5], [-30 + v, -91], [-37 + v, -81 + w], [-28 + v, -84], [-31 + v, -72 + w], [-23 + v, -80], [-19, -92], [-11, -96]], T.pelo, { so: 3 }).mancha([[-12, -103], [-22, -99], [-28 + v, -85], [-21, -95]], T.pelo, 1);
+    if (l.style === 4) F.forma([[2, -106], [-6, -114], [-17, -114 + w * .5], [-27 + v, -106], [-31 + v, -95 + w], [-22 + v, -100], [-20 + v, -92], [-13, -101], [-7, -102]], rampa(HAIRS[l.hair][0], mix(HAIRS[l.hair][0], HAIRS[l.hair][1], .5), HAIRS[l.hair][1]), { so: 3 });
     return F.canvas();
   });
 }
-/* Brazo con codo: recibe hombro y mano, devuelve la imagen y dónde quedó el puño */
-const LB = 15.5, LA = 15;
-function brazo(l, k, lado, hx, hy, q = .5) {
-  const sx = lado * 15.4, sy = -72; let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || .01; const mx = LB + LA - .6; if (d > mx) { dx *= mx / d; dy *= mx / d; d = mx; } if (d < 7) { dx *= 7 / d; dy *= 7 / d; d = 7; } hx = Math.round((sx + dx) / q) * q; hy = Math.round((sy + dy) / q) * q; dx = hx - sx; dy = hy - sy; d = Math.hypot(dx, dy);
-  const r = guarda('b' + lookKey(l) + k + lado + '|' + hx + '|' + hy, () => {
-    const a = (LB * LB - LA * LA + d * d) / (2 * d), h = Math.sqrt(Math.max(0, LB * LB - a * a)), bx = sx + dx * a / d, by = sy + dy * a / d, c = [[bx - dy * h / d, by + dx * h / d], [bx + dy * h / d, by - dx * h / d]].sort((p, q) => (q[0] * lado * .7 + q[1]) - (p[0] * lado * .7 + p[1]))[0], [ex, ey] = c;
-    const x0 = Math.min(sx, ex, hx) - 9, y0 = Math.min(sy, ey, hy) - 9, x1 = Math.max(sx, ex, hx) + 9, y1 = Math.max(sy, ey, hy) + 9, ox = Math.round(-x0 * k), oy = Math.round(-y0 * k), F = new Figura((x1 - x0) * k, (y1 - y0) * k, k, ox, oy), T = tonos(l), tr = t => [ex + (hx - ex) * t, ey + (hy - ey) * t];
-    F.cap(sx, sy, 5.2, ex, ey, 4.3, T.ropa, { f: pliegue(.8, .16, 1) }); F.cap(ex, ey, 4.4, ...tr(.8), 3.6, T.ropa); F.cap(...tr(.22), 4.9, ...tr(.8), 4, T.met); F.cap(...tr(.2), 5, ...tr(.24), 5, T.oro, { line: null }); F.cap(...tr(.8), 4.2, ...tr(.84), 4.2, T.oro, { line: null }); F.ell(ex, ey, 3.8, 3.8, T.met); return { c: F.canvas(), ox, oy };
-  }); return { ...r, x: hx, y: hy };
+/* Piernas. pose 0 guardia, 1 zancada, 2 rodilla en tierra */
+const PASOS = [{ l: [[6, -50], [16, -28], [17, -5]], c: [[-4, -50], [-10, -28], [-17, -5]] }, { l: [[7, -46], [24, -31], [24, -5]], c: [[-4, -46], [-15, -25], [-31, -7]] }, { l: [[6, -34], [19, -25], [18, -5]], c: [[-4, -34], [-7, -7], [-24, -5]] }];
+function piernas(l, k, pose = 0) {
+  return guarda('p' + lookKey(l) + k + pose, () => {
+    const F = new Figura(84 * k, 62 * k, k, Math.round(44 * k), Math.round(56 * k)), T = tonos(l), pes = dorso(l) === 'pesado', J = PASOS[pose];
+    for (const n of ['l', 'c']) {
+      const [h, r, p] = J[n], osc = n === 'l', O = R => osc ? [R[1], R[2], R[2], R[3], R[4]] : R, tira = (a, b, g) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, x = -dy / d, y = dx / d, m = t => [a[0] + dx * t, a[1] + dy * t], q = (t, w) => { const [X, Y] = m(t); return [X + x * w, Y + y * w]; }; return [q(-.04, g[0]), q(.4, g[1]), q(1, g[2]), q(1.02, -g[2]), q(.4, -g[1]), q(-.04, -g[0])]; };
+      F.forma(tira(h, r, [6, 6.4, 4.6]), O(T.pant), { suave: 1, so: 3.4 }).mancha([[h[0] - 1, h[1] + 4], [(h[0] + r[0]) / 2 + 1, (h[1] + r[1]) / 2], [r[0] + 1, r[1] - 3], [(h[0] + r[0]) / 2 + 3, (h[1] + r[1]) / 2 + 2]], O(T.pant), 3);
+      if (pes) { const m = [h[0] + (r[0] - h[0]) * .45, h[1] + (r[1] - h[1]) * .45]; F.forma([[m[0] - 6, m[1] - 5], [m[0] + 6, m[1] - 5], [m[0] + 5, m[1] + 6], [m[0], m[1] + 8], [m[0] - 5, m[1] + 6]], O(T.ropa), { orla: T.orla }); }
+      F.forma(tira(r, p, [5, 5.2, 3.8]), O(T.bota), { suave: 1, so: 3 }); const d = pose === 2 && n === 'c';
+      if (d) F.forma([[p[0] - 8, -8], [p[0] - 1, -9], [p[0] + 1, .5], [p[0] - 7, .5]], O(T.bota)); else F.forma([[p[0] - 4.6, p[1] - 3], [p[0] + 3.4, p[1] - 3], [p[0] + 5, -3.6], [p[0] + 10.5, -1.6], [p[0] + 10.5, .5], [p[0] - 5, .5]], O(T.bota), { so: 2 }).linea([[p[0] - 4.6, -.4], [p[0] + 10, -.4]], T.bota[4]);
+      if (!d) { const m = t => [r[0] + (p[0] - r[0]) * t, r[1] + (p[1] - r[1]) * t], [a, b] = m(.3), [c, e] = m(.86); F.forma([[a - 2, b - 1], [a + 5, b - 1], [c + 4.4, e - 2], [c + 1.6, e + 2], [c - 1.6, e - 2]], O(ACERO), { orla: O(T.orla), so: 2 }); }
+      F.forma([[r[0] - 4.6, r[1] - 4], [r[0] + 1, r[1] - 7], [r[0] + 5.6, r[1] - 3], [r[0] + 4.6, r[1] + 3], [r[0] + .6, r[1] + 6], [r[0] - 4, r[1] + 2]], O(pes ? T.ropa : ACERO), { orla: O(T.orla), so: 2 });
+    } return F.canvas();
+  });
 }
-const puno = (l, k) => guarda('u' + lookKey(l) + k, () => { const F = new Figura(12 * k, 12 * k, k, 6 * k, 6 * k), T = tonos(l), R = l.err ? T.met : T.piel; F.ell(0, 0, 4.2, 3.9, R); for (let i = -1; i < 2; i++) F.pt(i * 2.1 - .3, -.6, .6, 2.6, R[3]); F.pt(-2.8, -2.6, 2.2, .8, R[0]); return F.canvas(); });
+/* Cabello por peinado: masa de atrás y flequillo (contornos con puntas) */
+const PELOS = {
+  0: { m: [[10.5, -96], [12, -101], [7, -103], [5, -107], [0, -104.5], [-5, -106], [-7, -102], [-12, -101], [-10.5, -95], [-13, -90], [-9, -89], [-9, -83], [-5, -85], [-2, -89], [0, -95]], f: [[-3, -102], [7, -103], [12.4, -97], [11.6, -91.5], [9.4, -95], [6.6, -92], [4.4, -95.6], [1.6, -90.5], [0, -94], [-2, -86.5], [-4.6, -92]] },
+  1: { m: [[10, -97], [9, -102.5], [2, -105.5], [-6, -104], [-11, -98], [-12.5, -88], [-12, -76], [-16, -64], [-11.5, -66], [-12, -57], [-7, -62], [-4, -59], [-3, -72], [-1, -88]], f: [[-3, -102], [6, -104], [12, -98], [12.4, -90], [12, -82], [10, -89], [8, -96], [4, -97.5], [1, -92], [0, -83], [-1.6, -76], [-4.6, -86]] },
+  2: { m: [[10, -95], [16, -100], [10.5, -100.5], [12.5, -108], [6, -104.5], [4, -112], [-1, -105.5], [-8, -111], [-8.5, -103.5], [-17, -105], [-12, -98], [-19, -95], [-12, -92], [-16, -85], [-9.6, -87], [-9, -81], [-5, -85], [-1, -91], [1, -96]], f: [[-3, -102], [5, -104], [12, -99], [12.6, -91], [9.6, -95.4], [7.6, -90.6], [5, -95.6], [2.4, -89.6], [.6, -94.6], [-1.6, -86], [-4.6, -92.6]] }
+}; PELOS[3] = { m: [[10, -97], [8.5, -102.5], [2, -105], [-6, -104], [-10.5, -98], [-10.5, -91], [-7, -86], [-3, -88], [0, -95]], f: [[-4, -101], [6, -103.5], [12, -98], [12.4, -90], [10.4, -84], [9.6, -91], [7.4, -96], [3, -97], [0, -92], [-1.6, -83], [-4, -91]] }; PELOS[6] = PELOS[2];
+function cabeza(F, l, T, ojos) {
+  const E = l.err, st = l.style, P = T.piel, H = T.pelo;
+  if (E) {
+    F.forma([[-6, -100], [-13, -112], [-3, -105], [2, -114], [5, -105], [13, -111], [10, -99]], T.orla, { so: 2 }); F.forma([[12, -92], [11, -101], [4, -107], [-6, -106], [-14, -98], [-14, -86], [-10, -78], [2, -75], [11, -80]], T.capa, { suave: 1, so: 4 }).mancha([[-8, -102], [-11, -90], [-7, -80], [-5, -90]], T.capa, 3); F.forma([[11, -92], [9, -99], [3, -101], [-3, -96], [-4, -87], [0, -80], [7, -79], [11, -85]], ['#241c3c', '#1a142e', '#100c1e', '#0a0814', '#06050c'], { suave: 1, so: 3 });
+    const G = TYPES[E].r; F.pix(3, -91, [[-2, -1, 1, 1, G[1]], [-1, 0, 3, 1, G[0]], [-1, 1, 3, 1, G[1]], [0, 0, 1, 1, '#ffffff']]).pix(9, -91, [[0, 0, 2, 1, G[0]], [-1, 1, 2, 1, G[1]], [1, -1, 1, 1, G[1]]]); return;
+  }
+  const pl = PELOS[st]; if (pl) { F.forma(pl.m, H, { so: 3.2, lu: 1.8 }); if (st === 1) F.mancha([[-7, -98], [-9, -80], [-9, -62], [-6, -80]], H, 3); else F.mancha([[-6, -103], [-9, -95], [-7, -86], [-4, -94]], H, 3); }
+  F.forma([[-3, -98], [7, -99], [10.6, -95], [10.6, -90.4], [11.8, -88.4], [10.4, -87.2], [9.8, -84.4], [6.8, -82], [2, -83.6], [-2.6, -87.6]], P, { so: 2.2, lu: 0 }).mancha([[-3, -98], [11, -99], [11, -95], [-2, -93]], P, 3, false);
+  if (st !== 4 && st !== 5) F.forma([[-4, -91.4], [-1.6, -92], [-1.4, -87.4], [-3.4, -87]], P, { so: 1 });
+  const iris = ['#58b8f0', '#70d078', '#f0a848', '#b480f0', '#e06848'][(l.hair + l.tunic) % 5], z = '#1c1424', bl = '#ffffff', c = H[3];
+  /* cejas, ojos, nariz y boca: píxel a píxel */
+  if (ojos) F.pix(4.6, -91, [[-2, 0, 4, 1, z], [-1, 1, 1, 2, bl], [0, 1, 1, 2, mix(iris, z, .45)], [1, 1, 1, 2, iris], [0, 3, 2, 1, P[3]]]).pix(9.4, -91, [[-1, 0, 2, 1, z], [-1, 1, 1, 2, mix(iris, z, .35)], [0, 1, 1, 2, bl]]); else F.pix(4.6, -91, [[-2, 2, 4, 1, z]]).pix(9.4, -91, [[-1, 2, 2, 1, z]]);
+  F.pix(4.6, -91, [[-2, -2, 2, 1, c], [0, -1 - (F.k > 1.05 ? 1 : 0), 2, 1, c]]).pix(9.4, -91, [[-1, -1 - (F.k > 1.05 ? 1 : 0), 2, 1, c]]).pix(8.4, -85.4, [[-2, 0, 3, 1, mix(P[4], '#a03848', .35)]]).pix(10, -88.6, [[-1, 0, 1, 1, P[3]]]);
+  if (pl) F.forma(pl.f, H, { so: 2, lu: 1.6 }).mancha([[-1, -100], [5, -102], [9, -99], [3, -99]], H, 0);
+  if (st === 6) { F.forma([[-10.4, -98.4], [1, -97.6], [12.6, -99], [12.8, -95.6], [1, -94], [-10.4, -94.8]], T.orla, { so: 1.6, lu: 1 }); F.forma([[7.6, -100.6], [9.2, -97.6], [11.6, -96.4], [9.2, -95.2], [7.6, -92], [6, -95.2], [3.6, -96.4], [6, -97.6]], ['#ffffff', '#ffffff', '#c8ecff', '#78b8f0', '#4878c0'], { so: 2 }); }
+  if (st === 4) { F.forma([[12.4, -94], [11.4, -102], [4, -107.6], [-5, -106.6], [-11.6, -100], [-12, -89], [-9, -81.6], [-3, -80.6], [-1.4, -87], [1, -92.6]], T.ropa, { suave: 0, so: 4, lu: 2.4, orla: T.orla }); F.forma([[1, -96.6], [12.8, -96.4], [13.6, -92.8], [1, -92.4], [-1.6, -87.6], [-3.6, -90]], ACERO, { so: 1.6 }); F.forma([[-6, -100], [-13, -108], [-14, -117], [-7, -110], [-1, -104]], T.orla, { so: 2 }); F.linea([[5, -107], [9, -97]], T.orla[1]); }
+  if (st === 5) { F.forma([[12.6, -95], [10, -103], [3, -107.4], [-6, -107], [-17, -111], [-13, -102], [-13.6, -90], [-10, -80], [-2, -78.6], [-2.6, -87], [0, -94], [5, -98.6]], T.ropa, { so: 4, lu: 2, orla: T.orla }).mancha([[-6, -103], [-10, -92], [-7, -81], [-5, -92]], T.ropa, 3); }
+}
+/* Tronco, faldón y cabeza */
+function tronco(l, k, ojos = 1) {
+  return guarda('t' + lookKey(l) + k + ojos, () => {
+    const F = new Figura(64 * k, 126 * k, k, Math.round(32 * k), Math.round(120 * k)), T = tonos(l), D = dorso(l), O = T.orla, pes = D === 'pesado', E = l.err;
+    if (D === 'errante') { F.forma([[-10, -54], [9, -54], [15, -30], [19, -12], [12, -17], [9, -3], [3, -15], [-3, -1], [-7, -14], [-15, -5], [-16, -28]], T.ropa, { so: 4 }).mancha([[-3, -52], [-7, -26], [-5, -8], [0, -28]], T.ropa, 4).mancha([[5, -52], [8, -28], [9, -10], [12, -28]], T.ropa, 3); }
+    else if (D === 'tunica') { F.forma([[2, -54], [9, -54], [16, -32], [20, -14], [10, -17], [5, -34]], T.ropa, { so: 4, orla: O }); F.forma([[-10, -54], [4, -54], [2, -34], [-3, -14], [-20, -11], [-16, -32]], T.ropa, { so: 5, orla: O }).mancha([[-7, -50], [-12, -28], [-14, -14], [-8, -30]], T.ropa, 3); }
+    else {
+      F.forma([[5, -53], [10, -53], [18, -40], [14, -33], [8, -38]], T.ropa, { orla: O }); F.forma([[-1, -53], [7, -53], [8, -40], [4, -29], [-1, -36]], pes ? LINO5 : T.capa, { so: 2.6, orla: O });
+      F.forma(pes ? [[-11, -54], [1, -54], [1, -41], [-6, -31], [-18, -37]] : [[-10, -53], [0, -53], [-1, -41], [-8, -35], [-16, -40]], T.ropa, { so: 3.6, lu: 2, orla: O }); if (pes) F.linea([[-14, -45], [0, -46]], O[2]);
+    }
+    F.forma([[-8, -64], [8, -64], [8, -52], [-9, -52]], E ? T.capa : pes ? T.ropa : NOCHE5, { so: 3 }).linea([[-7, -59], [7, -59]], E ? T.capa[4] : pes ? T.ropa[4] : NOCHE5[4]);
+    /* peto en tres cuartos: el centro queda hacia el frente */
+    F.forma([[-12, -76], [-5, -80], [7, -80], [12, -75], [12, -68], [8.4, -61], [3.4, -58.6], [-6, -61], [-11.6, -67]], T.ropa, { so: 4.4, lu: 2.2, orla: O }).mancha([[-9, -74], [-3, -76], [1, -72], [-3, -69], [-8, -70]], T.ropa, 1).mancha([[6, -76], [9, -74], [10, -70], [7, -70]], T.ropa, 1).linea([[4.4, -78], [4, -60]], T.ropa[4]).linea([[-10, -67.4], [-2, -64.4], [4, -65], [10, -68]], T.ropa[4]); if (pes || l.style === 6) F.linea([[-10, -66], [-2, -63], [4, -63.6], [9.4, -66.6]], O[2]);
+    F.forma([[4, -75.6], [7, -71.6], [4, -67], [1, -71.6]], E ? [TYPES[E].r[0], TYPES[E].r[0], TYPES[E].r[1], TYPES[E].r[2], TYPES[E].r[3]] : ['#ffffff', '#c8f4ff', '#68c0f0', '#3870b8', '#24407c'], { so: 1.6, lu: 1.6 });
+    F.forma([[-9.4, -56], [8.6, -56], [9.4, -51], [-10, -51]], CUERO5, { so: 1.6, lu: 1 }); F.forma([[1.6, -57], [6.6, -57], [6.6, -50], [1.6, -50]], O, { so: 2 }).pix(4, -54, [[0, 0, 1, 2, CUERO5[4]]]); if (!E) F.forma([[-9, -52], [-4.6, -52], [-4.4, -45.6], [-9.4, -45.6]], CUERO5, { so: 1.6 });
+    /* cuello alto */
+    if (!E) F.forma([[-1, -88], [6, -86], [6, -78], [-2, -78]], T.piel, { so: 2 }).mancha([[-1, -88], [7, -86], [6, -81], [-1, -83]], T.piel, 3, false); F.forma([[-12, -78], [-8, -84], [-2, -82.6], [5, -79.6], [9, -82], [12, -77], [6, -73], [-2, -73.6], [-9, -74]], T.capa, { so: 2.6, lu: 1.6 }).mancha([[-6, -80], [0, -78], [4, -76], [-2, -76]], T.capa, 3);
+    cabeza(F, l, T, ojos); return F.canvas();
+  });
+}
+/* Brazo articulado: i 0 = cercano, 1 = lejano. Incluye la hombrera */
+const HOMBRO = [[-9, -73], [10, -73]], LB = 15.5, LA = 15;
+function brazo(l, k, i, hx, hy) {
+  const [sx, sy] = HOMBRO[i]; let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || .01; const e = d > LB + LA - .6 ? (LB + LA - .6) / d : d < 8 ? 8 / d : 1; hx = Math.round(sx + dx * e); hy = Math.round(sy + dy * e);
+  const c = guarda('b' + lookKey(l) + k + i + '|' + hx + '|' + hy, () => {
+    dx = hx - sx; dy = hy - sy; d = Math.hypot(dx, dy); const a = (LB * LB - LA * LA + d * d) / (2 * d), h = Math.sqrt(Math.max(0, LB * LB - a * a)), bx = sx + dx * a / d, by = sy + dy * a / d, [ex, ey] = [[bx - dy * h / d, by + dx * h / d], [bx + dy * h / d, by - dx * h / d]].sort((p, q) => (q[1] - q[0] * .5) - (p[1] - p[0] * .5))[0];
+    const F = new Figura(100 * k, 124 * k, k, Math.round(50 * k), Math.round(118 * k)), T = tonos(l), pes = dorso(l) === 'pesado', osc = i === 1, O = R => osc ? [R[1], R[2], R[2], R[3], R[4]] : R, tira = (a, b, g, t0 = 0, t1 = 1) => { const X = b[0] - a[0], Y = b[1] - a[1], D = Math.hypot(X, Y) || 1, x = -Y / D, y = X / D, q = (t, w) => [a[0] + X * t + x * w, a[1] + Y * t + y * w]; return [q(t0, g[0]), q((t0 + t1) / 2, g[1]), q(t1, g[2]), q(t1, -g[2]), q((t0 + t1) / 2, -g[1]), q(t0, -g[0])]; }, S = [sx, sy], C = [ex, ey], M = [hx, hy];
+    F.forma(tira(S, C, [4.4, 5, 4], 0, 1.08), O(l.style === 5 || l.err || pes ? T.ropa : l.style === 2 ? T.piel : T.pant), { suave: 1, so: 2.6 }); F.forma(tira(C, M, [3.6, 4, 3], -.08, 1), O(l.err ? T.ropa : T.piel), { suave: 1, so: 2.4 });
+    F.forma(tira(C, M, [4.2, 4.8, 3.6], .14, .84), O(pes ? T.ropa : ACERO), { orla: O(T.orla), so: 2.6 }); if (pes) F.forma([[ex - 4, ey - 3], [ex + 1, ey - 5], [ex + 5, ey], [ex, ey + 5], [ex - 5, ey + 2]], O(ACERO), { orla: O(T.orla), so: 2 });
+    const g = pes ? 1.28 : l.style === 5 ? .85 : 1, p = q => q.map(([x, y]) => [sx + x * g, sy + y * g]);
+    if (osc) F.forma(p([[-3, -7], [4, -8.6], [9.6, -4], [9, 4], [1, 4.6], [-3, 1]]), O(T.ropa), { orla: T.orla, so: 3 });
+    else { F.forma(p([[-9.4, 2], [5, 2.4], [4, 8], [-1, 10.6], [-7.6, 8.4]]), T.ropa, { orla: T.orla, so: 2.6 }); F.forma(p([[-11, 1], [-9, -6.6], [-2, -10.4], [5, -7.4], [7.6, -1], [4, 4], [-5, 4.6]]), T.ropa, { orla: T.orla, so: 4, lu: 2.4 }).mancha(p([[-6, -5], [-1, -7.6], [2, -5], [-3, -2]]), T.ropa, 1); if (l.err) F.forma(p([[-7, -7], [-13, -18], [-1, -9]]), T.orla, { so: 2 }); if (pes) F.forma(p([[-10, -4], [-15, -13], [-4, -9.6]]), T.orla, { so: 2 }); }
+    return F.canvas();
+  }); return { c, x: hx, y: hy };
+}
+const puno = (l, k, i) => guarda('u' + lookKey(l) + k + i, () => { const F = new Figura(14 * k, 14 * k, k, Math.round(7 * k), Math.round(7 * k)), G = tonos(l).guante, R = i ? [G[1], G[2], G[2], G[3], G[4]] : G; F.forma([[-3.4, -2.6], [0, -3.8], [3.4, -2.4], [3.8, 1.4], [1, 3.8], [-3, 3]], R, { so: 2.2, lu: 1.4 }).linea([[-.6, -.4], [-1, 2]], R[4]).linea([[1.8, -.6], [1.4, 1.6]], R[4]); return F.canvas(); });
 
 /* ---------- Arma en la mano: se dibuja en el ángulo pedido con el puño como ancla ---------- */
 const EMPUNE = { espada: -20, katana: -21, dagas: -16, guadana: -8, hacha: -18, mazo: -20, mandoble: -24, guanteletes: -4, lanza: -8, escudo: 0, arco: 13, baston: -10 };
 const PESO_V = { espada: 1.02, katana: 1.02, dagas: 1.02, guadana: 1.04, hacha: 1, mazo: .98, mandoble: 1.14, guanteletes: .52, lanza: 1.16, escudo: .74, arco: .92, baston: 1.04 }, ANCHO_V = { guadana: 34, escudo: 40, arco: 38, mazo: 30, hacha: 28, baston: 25, mandoble: 24, dagas: 16, guanteletes: 18 };
-function armaMano(w, k, ang, shut = false) {
+function armaMano(w, k, ang, shut = false, hd = false) {
   ang = Math.round(ang); k = Math.round(k * PESO_V[w.f] * 20) / 20;
-  return guarda(['a', w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, k, ang, shut ? 1 : 0].join('|'), () => {
+  return guarda(['a', w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, k, ang, shut ? 1 : 0, hd].join('|'), () => {
     const a = ang * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), sc = [.82, .88, .92][w.st], kk = k * sc, g = EMPUNE[w.f], V = ANCHO_V[w.f] || 21, U = w.f === 'dagas' ? [-30, 34] : w.f === 'guanteletes' ? [-28, 34] : w.f === 'escudo' ? [-40, 42] : [-49, 52]; let x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     for (const u of U) for (const v of [-V, V]) { const x = ((u - g) * cs + v * sn) * kk, y = (-(u - g) * sn + v * cs) * kk; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const ax = Math.ceil(4 - x0), ay = Math.ceil(4 - y0);
-    const R = new Raster(Math.ceil(ax + x1 + 4), Math.ceil(ay + y1 + 4)); R.mano = 1; R.grp(ax - g * cs * kk, ay + g * sn * kk, ang, kk); const m = matiz(w), an = SHAPE[w.f](R, m, w.st, shut); if (kk > .9) adornos(R, w, an); relieve(R, .07); R.outline(m.o); const c = R.canvas(); c.hd = 1; return { c, ax, ay, ang };
+    const R = new Raster(Math.ceil(ax + x1 + 4), Math.ceil(ay + y1 + 4)); R.mano = 1; R.grp(ax - g * cs * kk, ay + g * sn * kk, ang, kk); const m = matiz(w), an = SHAPE[w.f](R, m, w.st, shut); if (kk > 1.1) adornos(R, w, an); R.outline(LINEA); const c = R.canvas(); c.hd = hd ? 1 : 0; return { c, ax, ay, ang };
   });
 }
-/* Ángulos y manos en guardia, con el rival a la derecha: [mano cercana, mano lejana] */
+/* Guardia [cercana, lejana]: mano en unidades y ángulo del arma, con el rival a la derecha */
 const GUARDIA = {
-  espada: [[30, -56, 62], [-27, -52, 118]], katana: [[29, -62, 28], [-28, -60, 128]], dagas: [[31, -60, 40], [-24, -60, 142]], guadana: [[29, -58, 72], [-29, -54, 104]], hacha: [[29, -54, 66], [-29, -52, 118]], mazo: [[28, -50, 58], [-29, -50, 124]], mandoble: [[27, -52, 52], [-28, -50, 126]], guanteletes: [[27, -67, 58], [-24, -66, 118]], lanza: [[27, -54, 34], [-29, -52, 98]], escudo: [[27, -58, 90], [-28, -56, 90]], arco: [[31, -64, 24], [-30, -60, 142]], baston: [[30, -54, 84], [-29, -52, 97]]
+  espada: [[-26, -53, 126], [32, -58, 58]], katana: [[-27, -58, 140], [32, -62, 38]], dagas: [[-24, -60, 146], [32, -63, 40]], guadana: [[-27, -54, 106], [31, -58, 72]], hacha: [[-27, -52, 120], [31, -56, 62]], mazo: [[-27, -50, 126], [31, -54, 56]], mandoble: [[-27, -50, 128], [30, -54, 52]], guanteletes: [[-20, -62, 122], [30, -68, 50]], lanza: [[-27, -52, 100], [30, -56, 32]], escudo: [[-25, -56, 90], [30, -58, 90]], arco: [[-26, -62, 146], [33, -66, 18]], baston: [[-27, -53, 98], [32, -56, 82]]
 };
 const claseArma = f => FILO.includes(f) ? 'tajo' : PESADO.includes(f) ? 'mazazo' : f === 'lanza' ? 'estocada' : f === 'arco' ? 'tiro' : f === 'baston' ? 'conjuro' : 'golpe';
+const escala = u => Math.round(u * 20) / 20;
 class Luchador {
   constructor(look, s) { this.l = look; this.s = s; this.m = s ? -1 : 1; this.ox = this.oy = this.sx = 0; this.vis = 1; this.cae = 0; this.golpe = -1; this.t = s * 900; this.h = [0, 1].map(() => ({ x: 0, y: 0, a: 0 })); this.g = [null, null]; this.est = [[], []]; }
   guardia(i, w) { return GUARDIA[w ? w.f : 'guanteletes'][i]; }
   /* la guardia cambia poco a poco cuando cambia el arma */
   update(dt, W) { const q = Math.min(1, dt / 110); for (const i of [0, 1]) { const t = this.guardia(i, W[i]), g = this.g[i] ||= [...t]; for (let k = 0; k < 3; k++) g[k] += (t[k] - g[k]) * q; } }
   /* posición de la mano i en unidades y ángulo del arma */
-  mano(i, w, T = Clock.t) { const t = this.guardia(i, w), g = this.g[i] || t, h = this.h[i], br = OPTS.calm ? 0 : Math.sin((T + this.t) / 430 + i * .7) * .9, a = g[2] + h.a; return { x: this.m * (g[0] + h.x), y: g[1] + h.y + br + this.cae * 8, a: this.m > 0 ? a : 180 - a, base: this.m > 0 ? t[2] : 180 - t[2] }; }
+  mano(i, w, T = Clock.t) { const t = this.guardia(i, w), g = this.g[i] || t, h = this.h[i], br = OPTS.calm ? 0 : Math.sin((T + this.t) / 430 + i * .7) * .9; return { x: g[0] + h.x, y: g[1] + h.y + br + this.cae * 6, a: g[2] + h.a, base: t[2] }; }
   /* lleva la mano i a un gesto {x, y, a} */
   mueve(i, to, ms, f = t => t) { const h = this.h[i], a = { ...h }; return tween(ms / (G.opts.fast ? 1.6 : 1), t => { const q = f(t); for (const k of ['x', 'y', 'a']) h[k] = lerp(a[k], to[k] ?? 0, q); }); }
   /* deja listas las piezas para que el primer cuadro no se trabe */
-  prepara(u) { const k = Math.round(u * 40) / 20, back = !this.s; if (!this.l.err) piernas(this.l, k, back); for (let f = 0; f < 4; f++) { if (!back) tronco(this.l, k, false, f, 1, true); tronco(this.l, k, back, f, true); } }
+  prepara(u) { const k = escala(u); if (!this.l.err) for (const p of [0, 1]) piernas(this.l, k, p); for (let f = 0; f < 4; f++) manto(this.l, k, f); tronco(this.l, k, true); tronco(this.l, k, false); }
   dibuja(cx, X, Y, u, W, D) {
-    if (this.vis <= 0) return; const k = Math.round(u * 40) / 20, f = k / 2, E = !!this.l.err, back = !this.s, T = Clock.t + this.t, fase = OPTS.calm ? 0 : Math.floor(T / 210) & 3, br = OPTS.calm ? 0 : Math.sin(T / 430) * .7 + (E ? Math.sin(T / 620) * 2.4 - 3 : 0), ba = br * f + this.cae * 15 * f;
-    X = par(X + this.ox + this.sx); Y = par(Y + this.oy); cx.save(); cx.globalAlpha = clamp(this.vis, 0, 1); const pon = (c, ox, oy, dy) => cx.drawImage(c, par(X - ox / 2), par(Y - oy / 2 + dy));
-    const manto = Math.round(42 * k); if (!back) pon(tronco(this.l, k, false, fase, 1, true), manto, Math.round(119 * k), ba);
-    if (!E) pon(piernas(this.l, k, back), Math.round(32 * k), Math.round(55 * k), 0); const cuerpo = () => pon(tronco(this.l, k, back, fase, T % 3800 > 130), Math.round(42 * k), Math.round(119 * k), ba);
-    if (!back) cuerpo();
-    for (const i of back ? [1, 0] : [1, 0]) {
-      const w = W[i], p = this.mano(i, w), b = brazo(this.l, k, this.m * (i ? -1 : 1), p.x, p.y, this.golpe >= 0 ? 1.5 : .5), d = w && D[i], hx = X + b.x * f, hy = Y + b.y * f + ba;
-      const arma = () => { if (!w || !d || d.vis <= 0 || d.sc <= 0) return; this.arma(cx, w, k, p, hx + (d.ox || 0), hy + (d.oy || 0), d, i); }, funda = w && (w.f === 'guanteletes' || w.f === 'escudo');
-      if (!funda) arma(); if (!funda || back) pon(puno(this.l, k), Math.round(6 * k) - b.x * k, Math.round(6 * k) - b.y * k, ba); pon(b.c, b.ox, b.oy, ba); if (funda) arma(); if (!funda && !back) pon(puno(this.l, k), Math.round(6 * k) - b.x * k, Math.round(6 * k) - b.y * k, ba);
-    }
-    if (back) cuerpo(); cx.restore();
+    if (this.vis <= 0) return; const k = escala(u), E = !!this.l.err, T = Clock.t + this.t, fase = OPTS.calm ? 0 : Math.floor(T / 190) & 3, corre = Math.abs(this.ox) > 8, pose = this.cae > .4 ? 2 : corre ? 1 : 0, br = OPTS.calm ? 0 : Math.sin(T / 430) * .7 + (E ? Math.sin(T / 620) * 2.4 - 3 : 0), ba = Math.round((br + (corre && !E ? 4 : 0) + this.cae * 16) * k);
+    X = Math.round(X + this.ox + this.sx); Y = Math.round(Y + this.oy); cx.save(); cx.globalAlpha = clamp(this.vis, 0, 1); if (this.cae > 0) { cx.beginPath(); cx.rect(X - 200, Y - 300, 400, 302); cx.clip(); } cx.translate(X, Y); if (this.m < 0) cx.scale(-1, 1); const pon = (c, ox, oy, dy) => cx.drawImage(c, -Math.round(ox * k), dy - Math.round(oy * k));
+    pon(manto(this.l, k, corre ? (fase | 1) : fase), 64, 120, ba); if (!E) pon(piernas(this.l, k, pose), 44, 56, 0);
+    for (const i of [1, 0]) {
+      const w = W[i], p = this.mano(i, w), b = brazo(this.l, k, i, p.x, p.y), d = w && D[i], hx = Math.round(b.x * k), hy = Math.round(b.y * k) + ba, funda = w && (w.f === 'guanteletes' || w.f === 'escudo'), arma = () => { if (w && d && d.vis > 0 && d.sc > 0) this.arma(cx, w, k, p, hx + (d.ox || 0) * this.m, hy + (d.oy || 0), d, i); }, pu = () => { const c = puno(this.l, k, i); cx.drawImage(c, hx - Math.round(7 * k), hy - Math.round(7 * k)); };
+      if (!i) pon(tronco(this.l, k, T % 3800 > 130), 32, 120, ba); if (!funda) arma(); pon(b.c, 50, 118, ba); pu(); if (funda) arma();
+    } cx.restore();
   }
   arma(cx, w, k, p, x, y, d, i) {
-    const S = armaMano(w, k, p.base, (d.blink || 0) % 4200 < 130), gira = p.a - p.base + (d.gira || 0), pinta = (im, gr, al) => { cx.save(); cx.globalAlpha *= al; cx.translate(par(x), par(y)); if (gr) cx.rotate(-gr * Math.PI / 180); if (d.sc < 1) cx.scale(d.sc, d.sc); cx.drawImage(im, -S.ax / 2, -S.ay / 2); cx.restore(); };
+    const S = armaMano(w, k, p.base, (d.blink || 0) % 4200 < 130), gira = p.a - p.base + (d.gira || 0), pinta = (im, gr, al) => { cx.save(); cx.globalAlpha *= al; cx.translate(Math.round(x), Math.round(y)); if (gr) cx.rotate(-gr * Math.PI / 180); if (d.sc < 1) cx.scale(d.sc, d.sc); cx.drawImage(im, -S.ax, -S.ay); cx.restore(); };
     /* estela del golpe */
     const e = this.est[i]; if (this.golpe === i && !OPTS.calm) { const c = silhouette(S.c, TYPES[w.t[0]].r[1]); e.forEach((g, n) => pinta(c, g, .12 + n * .1)); e.push(gira); if (e.length > 5) e.shift(); } else if (e.length) e.length = 0;
     pinta(d.sc < 1 || (d.fl > 0 && !OPTS.calm && Math.floor(d.fl / 45) & 1) ? silhouette(S.c, '#ffffff') : S.c, gira, clamp(d.vis, 0, 1));
   }
 }
-/* Retrato de cuerpo entero (menús, creación, presentación). armas = [arma, arma] opcional */
+/* Retrato de cuerpo entero (menús, creación, presentación). view 'back' = mirando al otro lado; armas = [arma, arma] opcional */
 const _bp = new Map();
 function bigPerson(look, view = 'front', size = 64, armas = []) {
   const key = lookKey(look) + view + size + armas.map(w => w ? [w.f, w.t, w.st].join() : '').join('/'); let c = _bp.get(key); if (c) return c; if (_bp.size > 60) _bp.clear();
-  const k = Math.round(size * 2 / 113 * 20) / 20, back = view === 'back', q = size * 2, X = size, Y = q - 3, x = (c = mk(q, q)).getContext('2d'); c.hd = 1; const pon = (im, ox, oy) => x.drawImage(im, Math.round(X - ox), Math.round(Y - oy), im.width, im.height), cu = () => pon(tronco(look, k, back), Math.round(42 * k), Math.round(119 * k));
-  if (!back) pon(tronco(look, k, false, 0, 1, true), Math.round(42 * k), Math.round(119 * k)); pon(piernas(look, k, back), Math.round(32 * k), Math.round(55 * k)); if (!back) cu(); for (const i of [1, 0]) { const m = (back ? 1 : -1) * (i ? -1 : 1), b = brazo(look, k, m, m * 24, -46), w = armas[i]; if (w) { const a = armaMano(w, k, m > 0 ? 62 : 118); pon(a.c, a.ax - b.x * k, a.ay - b.y * k); } if (back) pon(puno(look, k), 6 * k - b.x * k, 6 * k - b.y * k); pon(b.c, b.ox, b.oy); if (!back) pon(puno(look, k), 6 * k - b.x * k, 6 * k - b.y * k); } if (back) cu(); _bp.set(key, c); return c;
+  const hd = size < 60 ? 2 : 1, q = size * hd, k = Math.floor((q - 3) / 114 * 20) / 20, x = (c = mk(q, q)).getContext('2d'); c.hd = hd - 1; x.translate(Math.round(q * .53), q - 2); if (view === 'back') { x.translate(-Math.round(q * .06), 0); x.scale(-1, 1); } const pon = (im, ox, oy) => x.drawImage(im, -Math.round(ox * k), -Math.round(oy * k));
+  pon(manto(look, k, 0), 64, 120); if (!look.err) pon(piernas(look, k), 44, 56); for (const i of [1, 0]) { const w = armas[i], g = w ? GUARDIA[w.f][i] : [[-21, -49], [26, -50]][i], b = brazo(look, k, i, g[0], g[1]), hx = Math.round(b.x * k), hy = Math.round(b.y * k); if (!i) pon(tronco(look, k), 32, 120); if (w) { const a = armaMano(w, k, g[2]); x.drawImage(a.c, hx - a.ax, hy - a.ay); } pon(b.c, 50, 118); x.drawImage(puno(look, k, i), hx - Math.round(7 * k), hy - Math.round(7 * k)); } _bp.set(key, c); return c;
 }
 
 /* ---------- Armas en las manos sobre el mapa ---------- */
-const MANO_MAPA = { down: [[3.2, 8.4, 122], [12.8, 8.4, 58]], up: [[12.8, 8.4, 58], [3.2, 8.4, 122]], left: [[7.6, 8.8, 142], [10, 8, 112]], right: [[8.4, 8.8, 38], [6, 8, 68]] };
+const MANO_MAPA = { down: [[3.2, 8.4, 122], [12.8, 8.4, 58]], up: [[12.8, 8.4, 58], [3.2, 8.4, 122]], left: [[7.6, 8.8, 142], [11.5, 8.4, 46]], right: [[8.4, 8.8, 38], [4.5, 8.4, 134]] };
 function armasMapa(cx, look, W, dir, fr, X, Y, atras) {
-  const P = MANO_MAPA[dir], lado = dir === 'left' || dir === 'right'; for (const i of [1, 0]) { const w = W[i]; if (!w || (lado ? (i === 1) !== atras : atras !== (dir === 'up'))) continue; const p = P[i], paso = fr === 1 ? 1 : fr === 2 ? -1 : 0, mx = lado ? (dir === 'left' ? -1 : 1) * paso * (i ? -1.5 : 1.5) : 0, x = par(X + p[0] + mx), y = par(Y + p[1] - (fr ? .5 : 0)), a = armaMano(w, .68, w.f === 'escudo' ? 90 : p[2]); cx.drawImage(a.c, x - Math.round(a.ax) / 2, y - Math.round(a.ay) / 2); if (!atras && w.f !== 'escudo' && w.f !== 'guanteletes') { const S = SKINS[look.skin]; cx.fillStyle = '#2c1a20'; cx.fillRect(x - 1.5, y - 1.5, 3, 3); cx.fillStyle = S[0]; cx.fillRect(x - 1, y - 1, 2, 2); cx.fillStyle = S[1]; cx.fillRect(x - 1, y + .5, 2, .5); } }
+  const P = MANO_MAPA[dir], lado = dir === 'left' || dir === 'right'; for (const i of [1, 0]) { const w = W[i]; if (!w || (lado ? (i === 1) !== atras : atras !== (dir === 'up'))) continue; const p = P[i], paso = fr === 1 ? 1 : fr === 2 ? -1 : 0, mx = lado ? (dir === 'left' ? -1 : 1) * paso * (i ? -1.5 : 1.5) : 0, x = par(X + p[0] + mx), y = par(Y + p[1] - (fr ? .5 : 0)), a = armaMano(w, .68, w.f === 'escudo' ? 90 : p[2], false, true); cx.drawImage(a.c, x - Math.round(a.ax) / 2, y - Math.round(a.ay) / 2); if (!atras && w.f !== 'escudo' && w.f !== 'guanteletes') { const S = SKINS[look.skin]; cx.fillStyle = '#2c1a20'; cx.fillRect(x - 1.5, y - 1.5, 3, 3); cx.fillStyle = S[0]; cx.fillRect(x - 1, y - 1, 2, 2); cx.fillStyle = S[1]; cx.fillRect(x - 1, y + .5, 2, .5); } }
 }

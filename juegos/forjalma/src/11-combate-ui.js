@@ -62,7 +62,7 @@ class BattleScene {
     this.o = o; const n = o.n; Parts.l = [];
     this.b = new Battle({ n, wild: !o.tr, mine: G.arsenal, foe: o.foe, foeName: o.tr?.n, ai: o.tr ? o.tr.ai ?? 1 : 0, heals: o.tr?.heals || 0, bag: G.bag });
     this.slots = [Array(n).fill(null), Array(n).fill(null)]; this.disp = new Map(); this.msg = ''; this.typed = 0; this.mode = 'msg'; this.shake = 0; this.fx = []; this.pops = []; this.slide = 1; this.pt = this.pt2 = 0; this.telon = 0; this.modo = [null, null];
-    /* quien pelea: el Portador de espaldas; enfrente, otro Portador o un Errante (armadura vacía que las armas mueven) */
+    /* quien pelea: el Portador a la izquierda; enfrente, otro Portador o un Errante (armadura vacía que las armas mueven) */
     this.L = [new Luchador(G.look, 0), new Luchador(o.tr ? o.tr.look : { skin: 0, style: 7, hair: 1, tunic: 7, err: o.foe[0].t[0] }, 1)]; this.L.forEach((l, s) => l.prepara(this.donde(s).u));
     this.b.team.flat().forEach(u => this.disp.set(u, { hp: u.w.hp, mx: maxHp(u.w), lv: u.w.lv, xp: xpRatio(u.w), sta: u.w.sta, ox: 0, oy: 0, vis: 1, sc: 1, fl: 0, blink: Math.random() * 4000 }));
   }
@@ -72,7 +72,7 @@ class BattleScene {
   get SH() { return View.portrait ? Math.round(View.H * .58) : View.H - (View.touch ? 60 : 54); }
   get myTop() { return this.SH - 55; }
   /* pies y escala de cada peleador (u = píxeles por unidad; 100 unidades = estatura) */
-  donde(s) { const W = View.W, H = this.SH, y = pisoRival(H), u = clamp((y - 3) / 118, .5, Math.min(.98, W * .27 / 74)) * (this.o.tr && !this.o.tr.boss ? .97 : 1); return s ? { x: Math.round(W * .74), y, u } : { x: Math.round(W * .27), y: H + Math.round(9 * u), u: Math.min(1.2, u * 1.24) }; }
+  donde(s) { const W = View.W, H = this.SH, y = pisoRival(H), u = clamp((y - 3) / 118, .5, Math.min(.98, W * .27 / 74)) * (this.o.tr && !this.o.tr.boss ? .97 : 1); return s ? { x: Math.round(W * .74), y, u } : { x: Math.round(W * .27), y: H - 3, u: Math.min(1.2, u * 1.24) }; }
   /* centro del arma en la mano k; ahí caen los golpes y las marcas */
   punto(s, k) { const p = this.donde(s), w = this.slots[s][k]?.w, g = this.L[s].guardia(k, w), a = g[2] * Math.PI / 180, l = !w || w.f === 'escudo' || w.f === 'guanteletes' || w.f === 'arco' ? 4 : 20, m = s ? -1 : 1; return { x: p.x + m * (g[0] + Math.cos(a) * l) * p.u, y: p.y + (g[1] - Math.sin(a) * l) * p.u, size: 52 * p.u }; }
   center(u) { return this.punto(u.s, Math.max(0, this.slots[u.s].indexOf(u))); }
@@ -114,7 +114,7 @@ class BattleScene {
   /* saca el arma de la espalda y la pone en la mano */
   async deploy(u, s, k) {
     const D = this.d(u), L = this.L[s]; this.slots[s][k] = u; Object.assign(D, { sc: 0, vis: 1, oy: 0, ox: 0, gira: 0, fl: 260 }); Object.assign(L.h[k], { x: k ? -2 : -14, y: -26, a: 70 }); const c = this.punto(s, k); sfx('burst'); Parts.burst(u.w.t[0], c.x, c.y, 18, 1.2);
-    await Promise.all([this.tw(200, t => D.sc = t), L.mueve(k, {}, 260, t => 1 - (1 - t) ** 3)]); const e = this.b.estilo(s); if (e && e !== this.modo[s]) { this.modo[s] = e; if (!s) { sfx('buff'); const p = this.donde(0); this.pops.push({ x: p.x + 4, y: p.y - 66 * p.u, s: `¡${e.n}!`, c: '#ffe080', t: -500 }); } } await this.w(60);
+    await Promise.all([this.tw(200, t => D.sc = t), L.mueve(k, {}, 260, t => 1 - (1 - t) ** 3)]); const e = this.b.estilo(s); if (e && e !== this.modo[s]) { this.modo[s] = e; if (!s) { sfx('buff'); const p = this.donde(0); this.pops.push({ x: p.x + 4, y: p.y - 126 * p.u, s: `¡${e.n}!`, c: '#ffe080', t: -500 }); } } await this.w(60);
   }
 
   /* ---------- órdenes ---------- */
@@ -200,22 +200,22 @@ class BattleScene {
   pop(u, t, c) { const p = this.center(u); this.pops.push({ x: p.x, y: p.y - 8, s: String(t), c, t: 0 }); }
   /* Cada oficio pega a su manera. Gestos de la mano: carga y remate; el ángulo del remate es absoluto */
   async animMove({ u, m, tg }) {
-    const L = this.L[u.s], i = Math.max(0, this.slots[u.s].indexOf(u)), g = L.guardia(i, u.w), cl = claseArma(u.w.f), foes = tg.filter(t => t.s !== u.s), dir = u.s ? -1 : 1, me = this.donde(u.s), ot = this.donde(1 - u.s), a = v => v - g[2], dentro = i ? 30 : 0, mv = (to, ms, f) => L.mueve(i, to, ms, f), sua = t => 1 - (1 - t) ** 3; if (L.rec) await L.rec;
+    const L = this.L[u.s], i = Math.max(0, this.slots[u.s].indexOf(u)), g = L.guardia(i, u.w), cl = claseArma(u.w.f), foes = tg.filter(t => t.s !== u.s), dir = u.s ? -1 : 1, me = this.donde(u.s), ot = this.donde(1 - u.s), a = v => v - g[2], dentro = i ? 0 : 30, mv = (to, ms, f) => L.mueve(i, to, ms, f), sua = t => 1 - (1 - t) ** 3; if (L.rec) await L.rec;
     const vuelve = ms => { L.rec = Promise.all([mv({}, ms, sua), this.tw(ms, t => { L.ox = lerp(L.ox, 0, t); L.oy = lerp(L.oy, 0, t); })]).then(() => { L.ox = L.oy = 0; L.rec = null; }); };
     if (m.c === 'est' && !foes.length) { sfx(m.t === 'forja' ? 'buff' : m.t); mv({ x: -4, y: -24, a: a(90) }, 200, sua); await this.w(170); for (const t of tg) { const c = this.center(t); Parts.burst(m.t, c.x, c.y, 18, .8); } await this.w(260); vuelve(200); return; }
     if (m.c === 'fis' && !m.fx.far) {
-      const fin = u.s ? -34 : 14, G_ = { tajo: [{ x: -14, y: -24, a: a(128) }, { x: 12 + dentro, y: u.s ? 10 : -6, a: a(fin) }, 130, 85], mazazo: [{ x: -16, y: -34, a: a(142) }, { x: 10 + dentro, y: u.s ? 16 : 2, a: a(fin - 14) }, 220, 95], estocada: [{ x: -22, y: -4, a: a(u.s ? -14 : 24) }, { x: 14 + dentro, y: -4, a: a(u.s ? -14 : 24) }, 150, 70], golpe: [{ x: -20, y: 2, a: u.w.f === 'escudo' ? 0 : a(30) }, { x: 16 + dentro, y: u.s ? 2 : -10, a: u.w.f === 'escudo' ? 0 : a(u.s ? -10 : 22) }, 130, 70], conjuro: [{ x: -10, y: -26, a: a(120) }, { x: 10 + dentro, y: 0, a: a(fin + 20) }, 160, 90], tiro: [{ x: -14, y: -14, a: 60 }, { x: 14 + dentro, y: 0, a: a(fin + 14) }, 130, 85] }[cl], [car, rem, tc, tr] = G_; /* de espaldas, la izquierda pega por encima del hombro para que se vea */ if (i && !u.s) { rem.x = 33; rem.y = -98 - g[1]; if (u.w.f !== 'escudo') rem.a = a(24); }
+      const fin = -20, G_ = { tajo: [{ x: -14, y: -24, a: a(128) }, { x: 12 + dentro, y: 6, a: a(fin) }, 130, 85], mazazo: [{ x: -16, y: -34, a: a(142) }, { x: 10 + dentro, y: 12, a: a(fin - 14) }, 220, 95], estocada: [{ x: -22, y: -4, a: a(2) }, { x: 14 + dentro, y: -6, a: a(2) }, 150, 70], golpe: [{ x: -20, y: 2, a: u.w.f === 'escudo' ? 0 : a(30) }, { x: 16 + dentro, y: -6, a: u.w.f === 'escudo' ? 0 : a(4) }, 130, 70], conjuro: [{ x: -10, y: -26, a: a(120) }, { x: 10 + dentro, y: 0, a: a(fin + 20) }, 160, 90], tiro: [{ x: -14, y: -14, a: 60 }, { x: 14 + dentro, y: 0, a: a(fin + 14) }, 130, 85] }[cl], [car, rem, tc, tr] = G_;
       const DX = (ot.x - me.x) - dir * 58 * me.u, DY = u.s ? 16 : (ot.y - me.y) * .55; mv(car, tc, sua); await this.tw(tc, t => { L.ox = -dir * 6 * t; }); sfx('throw'); for (let q = 0; q < 8; q++) Parts.add({ x: me.x + (Math.random() - .5) * 26, y: Math.min(me.y, this.SH - 4), vx: -dir * (20 + Math.random() * 50), vy: -10 - Math.random() * 24, d: 380, s: 4, c: q & 1 ? '#b8a890' : '#80705c' });
       await this.tw(cl === 'mazazo' ? 170 : 120, t => { const q = t * t; L.ox = lerp(-dir * 6, DX, q); L.oy = DY * q - Math.sin(t * Math.PI) * (cl === 'mazazo' ? 26 : 8); }); L.golpe = i; const R = TYPES[m.t === 'forja' ? u.w.t[0] : m.t].r;
       await mv(rem, tr, t => t * t); const marca = (q, esp) => { for (const t of foes) { const c = this.center(t); this.fx.push({ k: cl === 'mazazo' || cl === 'golpe' ? 'impact' : cl === 'estocada' ? 'thrust' : 'slash', x: c.x, y: c.y, r: c.size * q, t: 0, d: 280, R, dir: esp ? -dir : dir }); if (m.t !== 'forja') Parts.burst(m.t, c.x, c.y, 16); else Parts.burst('forja', c.x, c.y, 8, 1.1); } }; marca(.85); sfx(m.t); if (m.p >= 100 || cl === 'mazazo') this.shake = m.p >= 100 ? 280 : 140;
       /* con las dos manos listas, la otra remata en cruz los golpes fuertes o la danza de filos */
-      const j = 1 - i, otra = this.slots[u.s][j], es = this.b.estilo(u.s); if (otra && es && (m.p >= 80 || es === ESTILOS['filo+filo'])) { const g2 = L.guardia(j, otra.w); L.golpe = j; await L.mueve(j, { x: 8 + (j ? 25 : 0), y: u.s ? 6 : j ? -98 - g2[1] : -10, a: fin + 16 - g2[2] }, 90, t => t * t); marca(.7, true); L.mueve(j, {}, 260, sua); }
+      const j = 1 - i, otra = this.slots[u.s][j], es = this.b.estilo(u.s); if (otra && es && (m.p >= 80 || es === ESTILOS['filo+filo'])) { const g2 = L.guardia(j, otra.w); L.golpe = j; await L.mueve(j, { x: 8 + (j ? 0 : 30), y: j ? -4 : 4, a: fin + 26 - g2[2] }, 90, t => t * t); marca(.7, true); L.mueve(j, {}, 260, sua); }
       await this.w(m.p >= 100 ? 130 : 80); L.golpe = -1; vuelve(240); return;
     }
     /* a distancia: apunta con el arco o alza el arma, junta fuerza y dispara */
-    const tiro = m.fx.far, from = this.center(u); mv(tiro ? { x: 6 + dentro, y: -10, a: a(u.s ? -8 : 26) } : { x: -2, y: -30, a: a(86) }, 200, sua); if (tiro && u.w.f === 'arco' && !this.slots[u.s][1 - i]) L.mueve(1 - i, { x: 24, y: -8 }, 200, sua);
+    const tiro = m.fx.far, from = this.center(u); mv(tiro ? { x: 6 + dentro, y: -10, a: a(6) } : { x: -2, y: -30, a: a(86) }, 200, sua); if (tiro && u.w.f === 'arco' && !this.slots[u.s][1 - i]) L.mueve(1 - i, { x: 24, y: -8 }, 200, sua);
     for (let q = 0; q < 16; q++) { const v = Math.random() * 6.28; Parts.add({ x: from.x + Math.cos(v) * 34, y: from.y - 14 * me.u + Math.sin(v) * 34, vx: -Math.cos(v) * 100, vy: -Math.sin(v) * 100, d: 320, r: TYPES[m.t].r, s: 2 }); }
-    await this.w(290); L.golpe = i; mv(tiro ? { x: -4, y: -8, a: a(u.s ? 0 : 36) } : { x: 10 + dentro, y: -8, a: a(u.s ? -10 : 28) }, 90); this.tw(110, t => { L.ox = (tiro ? -5 : 7) * dir * t; }); sfx(m.t);
+    await this.w(290); L.golpe = i; mv(tiro ? { x: -4, y: -8, a: a(14) } : { x: 10 + dentro, y: -8, a: a(6) }, 90); this.tw(110, t => { L.ox = (tiro ? -5 : 7) * dir * t; }); sfx(m.t);
     await Promise.all(foes.map(t => { const c = this.center(t), f = { k: tiro ? 'arrow' : 'orb', x: from.x, y: from.y, r: m.p >= 100 ? 10 : 7, t: 0, d: 9999, R: TYPES[m.t === 'forja' && tiro ? u.w.t[0] : m.t].r, dir }; this.fx.push(f); return this.tw(tiro ? 200 : 300, q => { f.x = lerp(from.x, c.x, q); f.y = lerp(from.y, c.y, q) - Math.sin(q * Math.PI) * (tiro ? 6 : 16); if (!tiro) Parts.add({ x: f.x, y: f.y, r: TYPES[m.t].r, d: 260, s: 3, vx: (Math.random() - .5) * 20, vy: (Math.random() - .5) * 20 }); }).then(() => { f.d = 0; Parts.burst(m.t, c.x, c.y, m.p >= 100 ? 34 : 20, m.p >= 100 ? 1.5 : 1); }); }));
     L.golpe = -1; if (tiro) L.mueve(1 - i, {}, 200); vuelve(220); if (m.p >= 100) { this.shake = 320; this.flash = { c: TYPES[m.t].r[1], t: 180 }; tween(180, t => { if (this.flash) this.flash.t = 180 * (1 - t); }).then(() => this.flash = null); }
   }
@@ -236,7 +236,7 @@ class BattleScene {
 
   /* ---------- dibujo ---------- */
   peleador(cx, s) {
-    const L = this.L[s], p = this.donde(s), sl = this.slide * (s ? 1 : -1) * View.W * .6, U = this.slots[s]; shadow(cx, p.x + L.ox + L.sx + sl, Math.min(p.y - 1, this.SH - 3) + (s ? 0 : L.oy * .6), 30 * p.u, 6 * p.u, .34 * L.vis);
+    const L = this.L[s], p = this.donde(s), sl = this.slide * (s ? 1 : -1) * View.W * .6, U = this.slots[s]; shadow(cx, p.x + L.ox + L.sx + sl, Math.min(p.y - 1, this.SH - 3) + L.oy, 30 * p.u, 6 * p.u, .34 * L.vis);
     L.dibuja(cx, p.x + sl, p.y, p.u, U.map(u => u && u.w), U.map(u => u && this.d(u)));
   }
   /* presentación del duelo: franjas de cine y nombre del rival */

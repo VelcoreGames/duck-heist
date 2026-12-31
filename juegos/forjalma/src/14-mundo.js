@@ -199,7 +199,7 @@ class WorldScene {
     this.hud(cx, W, H, T); if (this.wipeT > 0) this.wipe(cx, W, H, this.wipeT);
   }
   person(cx, o) {
-    const [X, Y] = this.at(o), me = o === this.p, look = me ? G.look : o.look, t = me ? o.t : o.tt ?? 1, fr = o.mv && !this.sliding ? (t < .5 ? 1 + ((me ? o.n : o.x + o.y) & 1) : 0) : 0; const A = me ? G.arsenal.filter(alive) : o.armas ??= armasDe(o); shadow(cx, X + 8, Y + 14, 6, 2); if (A.length) armasMapa(cx, look, A, o.dir, fr, X, Y, true); cx.drawImage(charSprite(look, o.dir, fr), par(X) - 2, par(Y) - 11.5); if (A.length) armasMapa(cx, look, A, o.dir, fr, X, Y, false);
+    const [X, Y] = this.at(o), me = o === this.p, look = me ? G.look : o.look, t = me ? o.t : o.tt ?? 1, fr = o.mv && !this.sliding ? (t < .5 ? 1 + ((me ? o.n : o.x + o.y) & 1) : 0) : 0; const A = me ? G.arsenal.filter(alive) : o.armas ??= armasDe(o); shadow(cx, X + 8, Y + 14, 6, 2); if (A.length) armasMapa(cx, look, A, o.dir, fr, X, Y, true); cx.drawImage(charSprite(look, o.dir, fr, me || A.length > 0), par(X) - 2, par(Y) - 11.5); if (A.length) armasMapa(cx, look, A, o.dir, fr, X, Y, false);
     const gx = Math.round(X / 16), gy = Math.round(Y / 16), c = this.map.o[gy]?.[gx]; if (c === 'H' || c === 'J') cx.drawImage(Tiles.tall(this.map.biome, c === 'J', 1), 0, 11, 16, 7, par(X), par(Y) + 9, 16, 7);
   }
   /* La penumbra de Zaah: se pinta una capa oscura, se le abren círculos de luz escalonados y se multiplica sobre el mundo */
