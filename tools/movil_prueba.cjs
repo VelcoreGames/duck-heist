@@ -42,6 +42,8 @@ async function celular(nav, { ua = 'android', compu = false, sesion, invitado = 
 }
 const guarida = p => p.waitForSelector('.mn-guarida', { timeout: 12000 });
 const id = (p, x) => p.locator('[data-capa]').last().locator(`[data-id="${x}"]`).first();
+/** Atrás, como lo aprieta una persona: cuando la app ya guardó su paso (lo hace en el siguiente cuadro) o, en la guarida, cuando ya lo quitó. */
+const atras = async (p, enGuarida = false) => { await p.waitForFunction(g => !!history.state?.dh !== g, enGuarida, { timeout: 12000 }); await p.goBack(); };
 const instalar = p => p.locator('.mv-app');
 /** El guardado para jugar sin internet ya terminó. */
 const guardado = p => p.evaluate(() => navigator.serviceWorker.ready.then(async r => { while (r.installing || r.waiting) await new Promise(l => setTimeout(l, 50)); while (!navigator.serviceWorker.controller) await new Promise(l => setTimeout(l, 50)); }));
@@ -149,7 +151,8 @@ const PRUEBAS = {
     const nueva = '<!doctype html><title>nueva</title><script type="module" src="/assets/nueva.js"></script>', sw = lee('duck-heist-movil/sw.js').toString();
     s.cambia[JUEGO] = nueva; s.cambia['/assets/nueva.js'] = 'document.body.dataset.version="nueva"'; s.cambia[JUEGO + 'sw.js'] = sw.replace(/const VERSION = '[^']+'/, "const VERSION = 'nueva'").replace(/const ARCHIVOS = \[[^\]]*\]/, 'const ARCHIVOS = ["/assets/nueva.js"]');
     await p.reload(); igual(await p.title(), 'nueva', 'página después de publicar');
-    await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); }); await p.waitForFunction(async () => { const k = await caches.keys(); return k.length === 1 && k[0].endsWith('nueva'); }, null, { timeout: 8000 });
+    await p.evaluate(async () => { const r = await navigator.serviceWorker.getRegistration(); await r.update(); }); // waitForFunction no espera a una función async: da por buena la promesa. Por eso la espera va adentro.
+    igual(await p.evaluate(async () => { for (let n = 0; n < 160; n++) { const k = await caches.keys(), r = await navigator.serviceWorker.getRegistration(); if (k.length === 1 && k[0].endsWith('nueva') && !r.installing && !r.waiting && r.active?.state === 'activated') return true; await new Promise(l => setTimeout(l, 50)); } return false; }), true, 'la versión nueva quedó guardada');
     await p.context().setOffline(true); await p.reload(); await p.waitForFunction(() => document.body.dataset.version === 'nueva', null, { timeout: 5000 });
   },
   'el resto del sitio no lo toca': async (nav, s) => {
@@ -160,18 +163,16 @@ const PRUEBAS = {
   },
   'Atrás en la app pausa, regresa y cierra': async (nav, s) => {
     const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO + '?app=1'); await guarida(p);
-    await id(p, 'ajustes').tap(); await id(p, 'pestana-pantalla').waitFor(); await p.waitForTimeout(80); await p.goBack(); await guarida(p); igual(await id(p, 'pestana-pantalla').count(), 0, 'Ajustes abierto');
-    await entrar(p); await p.touchscreen.tap(420, 200); await p.waitForTimeout(80); await p.goBack(); await p.waitForSelector('.mn-pausa', { timeout: 4000 });
-    await id(p, 'seguir').tap(); await p.waitForSelector('.mn-pausa', { state: 'detached' }); await p.waitForTimeout(80); await p.goBack(); await p.waitForSelector('.mn-pausa', { timeout: 4000 });
-    const otra = await celular(nav); await otra.goto('about:blank'); await otra.goto(s.url + JUEGO + '?app=1'); await guarida(otra); await id(otra, 'ajustes').tap(); await otra.locator('.mn-volver').tap(); await guarida(otra); await otra.waitForTimeout(200);
-    await otra.goBack(); igual(otra.url(), 'about:blank', 'Atrás en la guarida');
+    await id(p, 'ajustes').tap(); await id(p, 'pestana-pantalla').waitFor(); await atras(p); await guarida(p); igual(await id(p, 'pestana-pantalla').count(), 0, 'Ajustes abierto');
+    await entrar(p); await p.touchscreen.tap(420, 200); await atras(p); await p.waitForSelector('.mn-pausa', { timeout: 4000 });
+    await id(p, 'seguir').tap(); await p.waitForSelector('.mn-pausa', { state: 'detached' }); await atras(p); await p.waitForSelector('.mn-pausa', { timeout: 4000 });
+    const otra = await celular(nav); await otra.goto('about:blank'); await otra.goto(s.url + JUEGO + '?app=1'); await guarida(otra); await id(otra, 'ajustes').tap(); await otra.locator('.mn-volver').tap(); await guarida(otra); await atras(otra, true); igual(otra.url(), 'about:blank', 'Atrás en la guarida');
   },
   'Con amigos abre en la app y Atrás regresa': async (nav, s) => {
-    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO + '?app=1'); await guarida(p); await id(p, 'amigos').tap(); await id(p, 'abrir').waitFor(); await p.waitForTimeout(80);
-    await p.goBack(); await guarida(p); await id(p, 'amigos').tap(); await id(p, 'abrir').waitFor(); await id(p, 'volver').tap(); await guarida(p);
+    const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO + '?app=1'); await guarida(p); await id(p, 'amigos').tap(); await id(p, 'abrir').waitFor(); await atras(p); await guarida(p); await id(p, 'amigos').tap(); await id(p, 'abrir').waitFor(); await id(p, 'volver').tap(); await guarida(p);
     // La sala también: Atrás la cierra y regresa al juego, sin salirse de la app.
-    await id(p, 'amigos').tap(); await id(p, 'abrir').tap(); await p.waitForSelector('.jt-sala', { timeout: 20000 }); await id(p, 'nombre').tap(); await p.waitForTimeout(120); await p.goBack(); await id(p, 'abrir').waitFor({ timeout: 12000 });
-    await id(p, 'usuario').or(id(p, 'crear')).first().waitFor(); await p.touchscreen.tap(420, 380); await p.waitForTimeout(120); await p.goBack(); await guarida(p); await p.waitForTimeout(250); await p.goBack(); igual(p.url(), 'about:blank', 'Atrás en la guarida, después de una sala');
+    await id(p, 'amigos').tap(); await id(p, 'abrir').tap(); await p.waitForSelector('.jt-sala', { timeout: 20000 }); await id(p, 'nombre').tap(); await atras(p); await id(p, 'abrir').waitFor({ timeout: 12000 });
+    await id(p, 'usuario').or(id(p, 'crear')).first().waitFor(); await p.touchscreen.tap(420, 380); await atras(p); await guarida(p); await atras(p, true); igual(p.url(), 'about:blank', 'Atrás en la guarida, después de una sala');
   },
   'Atrás en el navegador se comporta como siempre': async (nav, s) => {
     const p = await celular(nav); await p.goto('about:blank'); await p.goto(s.url + JUEGO); await guarida(p); await id(p, 'ajustes').tap(); await id(p, 'pestana-pantalla').waitFor(); await p.goBack(); igual(p.url(), 'about:blank', 'dirección');
