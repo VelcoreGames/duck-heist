@@ -21,12 +21,3 @@ export function BorrarSala({ id, nombre, con, alBorrar, alCerrar }: { id: string
     </Hoja>
   );
 }
-
-/** El enlace "Borrar la sala" que va dentro de una sala abierta. */
-export function EnlaceBorrar({ id, nombre, con, alSalir }: { id: string; nombre: string | null; con: string[]; alSalir: () => void }) {
-  const [abierta, setAbierta] = useState(false);
-  return <>
-    <button type="button" className="enlace" onClick={() => setAbierta(true)}>{T.borrarSala}</button>
-    {abierta && <BorrarSala id={id} nombre={nombre} con={con} alBorrar={alSalir} alCerrar={() => setAbierta(false)} />}
-  </>;
-}

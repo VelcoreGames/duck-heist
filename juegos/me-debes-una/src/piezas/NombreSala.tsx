@@ -4,20 +4,21 @@ import type { Sala } from '../tipos';
 import { T, mensajeError } from '../textos';
 import type { Conexion } from '../useSala';
 import { Hoja } from './Hoja';
+import { Icono } from './Icono';
 
-/** El nombre de la sala con su lápiz. Cualquiera de adentro lo puede cambiar. `corto`: donde el nombre ya se ve arriba, solo ofrece cambiarlo. */
-export function NombreSala({ sala, conexion, corto = false }: { sala: Sala; conexion: Conexion; corto?: boolean }) {
+/** El nombre de la sala con su lápiz. Cualquiera de adentro lo puede cambiar. */
+export function NombreSala({ sala, conexion }: { sala: Sala; conexion: Conexion }) {
   const [abierta, setAbierta] = useState(false);
   return <>
-    <button type="button" className="nombre-sala" data-enlace={corto || !sala.nombre || undefined} aria-label={sala.nombre ? T.cambiarNombre(sala.nombre) : undefined} onClick={() => setAbierta(true)}>
-      <span>{!sala.nombre ? T.ponleNombre : corto ? T.cambiarElNombre : sala.nombre}</span>
-      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8.5 19 4 20ZM14 6.5l3.5 3.5" /></svg>
+    <button type="button" className="nombre-sala" data-enlace={!sala.nombre || undefined} aria-label={sala.nombre ? T.cambiarNombre(sala.nombre) : undefined} onClick={() => setAbierta(true)}>
+      <span>{sala.nombre ?? T.ponleNombre}</span>
+      <Icono de="lapiz" tam={20} />
     </button>
-    {abierta && <Cambiar sala={sala} conexion={conexion} alCerrar={() => setAbierta(false)} />}
+    {abierta && <HojaNombre sala={sala} conexion={conexion} alCerrar={() => setAbierta(false)} />}
   </>;
 }
 
-function Cambiar({ sala, conexion, alCerrar }: { sala: Sala; conexion: Conexion; alCerrar: () => void }) {
+export function HojaNombre({ sala, conexion, alCerrar }: { sala: Sala; conexion: Conexion; alCerrar: () => void }) {
   const [nombre, setNombre] = useState(sala.nombre ?? '');
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');

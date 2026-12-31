@@ -5,7 +5,9 @@ import { codigoDe } from '../nube';
 import { T, mensajeError } from '../textos';
 import { versionApp } from '../version';
 import { Hoja } from './Hoja';
+import { Icono } from './Icono';
 import { PasosIphone } from './Instalar';
+import { Renglon, Renglones } from './Renglon';
 
 /** Prende o apaga y guarda lo que salió mal. */
 function useAvisosCel() {
@@ -22,27 +24,25 @@ function useAvisosCel() {
 }
 const HojaIphone = ({ alCerrar }: { alCerrar: () => void }) => <Hoja titulo={T.recibirAvisos} alCerrar={alCerrar}><p>{T.avisosIphone}</p><PasosIphone conPase /></Hoja>;
 
-/** El interruptor de los avisos, en el marcador. */
+/** El interruptor de los avisos, en el menú de la sala. */
 export function AvisosCel() {
   const { estado, ocupado, error, prender, apagar } = useAvisosCel();
   const [pasos, setPasos] = useState(false);
   if (estado === 'no') return null;
-  if (estado === 'apagados' || estado === 'prendidos') return (
-    <div className="panel">
-      <label className="interruptor avisos-cel">
-        <span><strong>{T.avisos}</strong><small>{T.avisosSub}</small></span>
+  const texto = (sub: string) => <><span className="renglon-icono f-pregunta"><Icono de="campana" /></span><span className="renglon-texto"><b>{T.avisos}</b><small>{sub}</small></span></>;
+  if (estado === 'instalar') return <>
+    <Renglones><Renglon icono="campana" color="pregunta" t={T.recibirAvisos} sub={T.avisosSub} alTocar={() => setPasos(true)} /></Renglones>
+    {pasos && <HojaIphone alCerrar={() => setPasos(false)} />}
+  </>;
+  if (estado !== 'apagados' && estado !== 'prendidos') return <Renglones><div className="renglon">{texto(estado === 'viejo' ? T.avisosViejo : T.avisosBloqueados[plataforma === 'iphone' ? 'iphone' : versionApp() ? 'app' : 'web'])}</div></Renglones>;
+  return (
+    <Renglones>
+      <label className="renglon interruptor avisos-cel">
+        {texto(T.avisosSub)}
         <input type="checkbox" role="switch" checked={estado === 'prendidos'} disabled={ocupado} onChange={e => void (e.target.checked ? prender() : apagar())} />
       </label>
       {error && <p className="error" role="alert">{error}</p>}
-    </div>
-  );
-  return (
-    <div className="panel">
-      <strong>{T.avisos}</strong>
-      <p className="sin-margen suave">{estado === 'instalar' ? T.avisosSub : estado === 'viejo' ? T.avisosViejo : T.avisosBloqueados[plataforma === 'iphone' ? 'iphone' : versionApp() ? 'app' : 'web']}</p>
-      {estado === 'instalar' && <button type="button" className="boton oscuro" onClick={() => setPasos(true)}>{T.recibirAvisos}</button>}
-      {pasos && <HojaIphone alCerrar={() => setPasos(false)} />}
-    </div>
+    </Renglones>
   );
 }
 

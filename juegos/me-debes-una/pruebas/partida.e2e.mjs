@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { levantarBase } from './base.mjs';
 import { levantarServidor } from './servidor.mjs';
-import { palabraLarga } from '../src/utiles.ts';
+import { letras, palabraLarga } from '../src/utiles.ts';
 import { repartir } from '../../../supabase/functions/mdu-avisos/repartir.ts';
 import { suscribir } from './navegador-falso.mjs';
 
@@ -55,6 +55,8 @@ async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = fa
     await p.waitForTimeout(espera);
     const sobra = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (sobra > 0) fallas.push(`${n}: se desborda ${sobra}px a lo ancho`);
+    const cortados = await p.evaluate(() => [...(document.querySelector('dialog[open]') ?? document).querySelectorAll('button:not(.rivales *, .abanico *), input, h1, h2, a')].filter(e => { const c = e.getBoundingClientRect(); return c.width && (c.left < -1 || c.right > innerWidth + 1); }).map(e => e.textContent || e.className));
+    if (cortados.length) fallas.push(`${n}: se corta a los lados: ${cortados.join(' | ')}`);
     await p.screenshot({ path: join(CAPTURAS, `${n}.png`) });
   };
   abiertos.push(ctx);
@@ -73,7 +75,13 @@ async function crearSala(p, { juego = 'Clásico', modo = 'Pareja', dura = 'Una s
 }
 async function entrar(p, codigo, { enlace = false } = {}) {
   await p.goto(enlace ? `${DIR}?sala=${codigo}` : DIR);
-  if (!enlace) await p.getByLabel('Código').fill(codigo.toLowerCase());
+  // Quien ya tiene salas entra con el botón de abajo; quien no, tiene el formulario a la vista.
+  if (!enlace) {
+    const boton = p.boton('Tengo un código');
+    await p.getByRole('textbox', { name: 'Código' }).or(boton).first().waitFor();
+    if (await boton.count()) await boton.click();
+    await p.getByRole('textbox', { name: 'Código' }).fill(codigo.toLowerCase());
+  }
   await p.getByLabel('Tu nombre').fill(p.quien);
   await p.boton('Entrar a la sala').click();
   await p.ver('Pasa el código');
@@ -112,6 +120,9 @@ async function conAvisos(nombre, { contesta = 'granted', app = false, ...o } = {
   p.tocarAviso = async titulo => (await p.trabajador()).evaluate(async t => { const [n] = (await self.registration.getNotifications()).filter(x => x.title === t); self.dispatchEvent(new NotificationEvent('notificationclick', { notification: n })); }, titulo);
   return p;
 }
+const abrirMenu = p => p.boton('Opciones de la sala').click();
+/** Abre el menú de la sala y toca un renglón. */
+const enMenu = async (p, t) => { await abrirMenu(p); await p.getByRole('dialog').getByRole('button', { name: t }).click(); };
 const puntos = async codigo => Object.fromEntries((await db.sql('select nombre,puntos from public.mdu_jugadores j join public.mdu_salas s on s.id=j.sala_id where codigo=$1', [codigo])).map(x => [x.nombre, x.puntos]));
 const lanzarElegida = async (p, carta, boton) => { await p.locator('.abanico').getByRole('button', { name: carta, exact: true }).click(); await p.boton(boton).click(); };
 
@@ -228,7 +239,7 @@ await caso('recargar, volver atrás, sesión vencida y quedarse sin internet', a
   const codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
   await ana.reload(); await ana.ver('Mi mano');
   await ana.goBack(); await ana.ver('Tus salas'); await ana.foto('22-tus-salas'); await ana.locator('.fila-sala').click(); await ana.ver('Mi mano');
-  await ana.boton('Marcador').click(); await ana.boton('Ir al inicio (la partida sigue)').click(); await ana.ver('Tus salas');
+  await enMenu(ana, 'Ir al inicio'); await ana.ver('Tus salas');
   assert.equal(new URL(ana.url()).search, ''); await ana.locator('.fila-sala').click(); await ana.ver('Mi mano');
   // Quien llegó por el enlace sale del juego con un solo "atrás".
   const nuevo = await celular('Nuevo'), otro = await celular('Otro'), c2 = await crearSala(otro);
@@ -243,6 +254,22 @@ await caso('recargar, volver atrás, sesión vencida y quedarse sin internet', a
   await lupe.context().setOffline(false); await lupe.getByText('Sin conexión. Tu partida').waitFor({ state: 'detached', timeout: 20000 });
   await lupe.boton('Lanzar a Ana').click(); await ana.ver('Lupe te lanzó una carta');
   await ana.boton('Cerrar').click(); await ana.boton(/^Pendientes/).click(); await ana.boton('Ver carta').click(); await ana.ver('Lupe te lanzó una carta');
+});
+
+await caso('menús: la explicación desde el inicio, el menú de la sala en cada pantalla y los botones siempre a la vista', async () => {
+  const lupe = await celular('Lupe', { tam: 'chico' }), ana = await celular('Ana', { tam: 'chico' });
+  const aLaVista = async (p, t) => { await p.waitForTimeout(450); const c = await p.boton(t).boundingBox(); assert.ok(c && c.y >= 0 && c.y + c.height <= 640 && c.x >= 0 && c.x + c.width <= 360, `"${t}" se ve completo sin recorrer la pantalla`); };
+  await lupe.goto(DIR); await lupe.foto('31-entrada-chico'); await lupe.boton(/^Cómo se juega/).click(); await lupe.ver('Lanza una carta'); await lupe.boton('Siguiente').click(); await lupe.boton('Siguiente').click(); await lupe.boton('Listo').click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' });
+  await lupe.boton('Crear una sala').click(); await lupe.ver('¿A qué juegan?'); await lupe.foto('32-juegos-chico'); await lupe.boton(/^Yo nunca/).click(); await aLaVista(lupe, 'Crear sala'); await aLaVista(lupe, /^Pareja/); await aLaVista(lupe, /^Amigos/); await lupe.foto('33-crear-chico');
+  const codigo = await crearSala(lupe, { juego: 'Yo nunca', modo: 'Amigos' }); await aLaVista(lupe, 'Falta que entre alguien'); await lupe.foto('34-espera-chico');
+  await abrirMenu(lupe); await lupe.foto('35-menu-espera-chico', 500); assert.equal(await lupe.boton('Terminar la partida').count(), 0); await lupe.boton('Cerrar').click();
+  await lupe.boton('Cambiar de juego').click(); await lupe.foto('36-cambiar-chico', 500); await lupe.boton(/^Pregunta o reto/).click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' }); await lupe.ver('Contestas o cumples');
+  await entrar(ana, codigo); await lupe.boton('Sacar a Ana').waitFor(); await lupe.boton('Empezar').click(); await ana.ver(/te toca|Le toca a/i);
+  await abrirMenu(ana); await ana.foto('37-menu-partida-chico', 500); await ana.boton(/^Invitar a más/).click(); await ana.ver('Listo, enlace copiado'); await ana.boton('Cerrar').click();
+  // Con salas guardadas, crear y entrar con código siguen a la mano aunque la lista sea larga.
+  for (let i = 0; i < 5; i++) await crearSala(ana, { juego: ['Turbo', 'Infinito', 'Clásico', 'Yo nunca', '¿Me conoces?'][i], modo: 'Amigos' });
+  await ana.goto(DIR); await ana.waitForFunction(() => document.querySelectorAll('.fila-sala').length === 6); await aLaVista(ana, 'Crear una sala'); await aLaVista(ana, 'Tengo un código'); await ana.foto('38-seis-salas-chico');
+  await ana.boton('Tengo un código').click(); await ana.boton('Entrar a la sala').click(); await ana.ver('El código tiene 5 letras o números.'); await ana.foto('39-codigo-chico', 500); await ana.boton('Cerrar').click(); await ana.getByRole('dialog').waitFor({ state: 'detached' });
 });
 
 await caso('nombre de la sala: se pone al crear, lo ven los dos y cualquiera lo cambia', async () => {
@@ -260,10 +287,10 @@ await caso('nombre de la sala: se pone al crear, lo ven los dos y cualquiera lo 
   await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano'); await ana.locator('.mesa-arriba').getByText('WWWWWWWW WWWWWWW WWWWWWW').waitFor(); await ana.foto('64-mesa-nombre-largo-chico', 1500);
   assert.ok(await ana.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   // Desde el marcador, y la lista del inicio lo enseña.
-  await lupe.boton('Marcador').click(); await lupe.boton(/^Cambiar nombre: WWW/).click(); await lupe.getByRole('textbox', { name: 'Nombre de la sala' }).fill('Tú y yo ❤️‍🔥'); await lupe.foto('65-cambiar-en-partida', 500); await lupe.boton('Guardar').click();
-  await ana.locator('.mesa-arriba').getByText('Tú y yo ❤️‍🔥').waitFor(); await lupe.foto('66-marcador-nombre'); await ana.foto('67-mesa-nombre-chico');
+  await enMenu(lupe, /^Cambiar nombre/); await lupe.getByRole('textbox', { name: 'Nombre de la sala' }).fill('Tú y yo ❤️‍🔥'); await lupe.foto('65-cambiar-en-partida', 500); await lupe.boton('Guardar').click();
+  await ana.locator('.mesa-arriba').getByText('Tú y yo ❤️‍🔥').waitFor(); await lupe.boton('Marcador').click(); await lupe.foto('66-marcador-nombre'); await ana.foto('67-mesa-nombre-chico');
   await ana.goto(DIR); await ana.locator('.fila-sala').getByText('Tú y yo ❤️‍🔥').waitFor(); await ana.locator('.fila-sala').getByText('Lupe').waitFor(); await ana.foto('68-tus-salas-nombre-chico');
-  await ana.boton('Borrar Tú y yo ❤️‍🔥').click(); await ana.ver('¿Borrar Tú y yo ❤️‍🔥?'); await ana.boton('Mejor no').click(); await ana.locator('.fila-sala').click(); await ana.ver('Mi mano');
+  await ana.boton('Borrar salas').click(); await ana.boton('Borrar Tú y yo ❤️‍🔥').click(); await ana.ver('¿Borrar Tú y yo ❤️‍🔥?'); await ana.boton('Mejor no').click(); await ana.locator('.fila-sala').click(); await ana.ver('Mi mano');
   await db.sql(`update public.mdu_salas set termina_en=now()-interval '1 second' where codigo=$1`, [codigo]); await ana.ver('Se acabó Tú y yo ❤️‍🔥'); await ana.foto('69-final-nombre-chico', 1200);
   // Sin nombre se invita a ponerlo; vacío lo quita; sin internet no se pierde lo escrito.
   await crearSala(lupe); await lupe.boton('Ponle nombre a la sala').click(); await lupe.getByRole('textbox', { name: 'Nombre de la sala' }).fill('Uno');
@@ -301,22 +328,23 @@ await caso('borrar la sala: desde el inicio, la espera, la partida y el final, y
   const hay = async codigo => (await db.sql('select count(*)::int n from public.mdu_salas where codigo=$1', [codigo]))[0].n;
   // En la espera, sin haberla creado. "Mejor no" no borra nada.
   let codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos');
-  await ana.boton('Borrar la sala').click(); await ana.ver('Se borra también para Lupe, con cartas y puntos. No se puede recuperar.'); await ana.foto('50-borrar-espera-chico', 500);
+  await enMenu(ana, 'Borrar la sala'); await ana.ver('Se borra también para Lupe, con cartas y puntos. No se puede recuperar.'); await ana.foto('50-borrar-espera-chico', 500);
   await ana.boton('Mejor no').click(); await ana.ver('Pasa el código'); assert.equal(await hay(codigo), 1);
-  await ana.boton('Borrar la sala').click(); await ana.boton('Sí, borrarla').click(); await ana.ver('Crear una sala'); assert.equal(await hay(codigo), 0);
+  await enMenu(ana, 'Borrar la sala'); await ana.boton('Sí, borrarla').click(); await ana.ver('Crear una sala'); assert.equal(await hay(codigo), 0);
   assert.equal(await ana.getByRole('alert').count(), 0, 'a quien la borró no se le regaña');
   await lupe.ver('Alguien borró la sala.'); await lupe.foto('51-la-borraron'); assert.equal(await lupe.getByText('Tus salas').count(), 0);
   // A media partida, desde el marcador.
   codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
-  await ana.boton('Marcador').click(); await ana.foto('52-borrar-marcador-chico'); await ana.boton('Borrar la sala').click(); await ana.boton('Sí, borrarla').click(); await ana.ver('Crear una sala'); await lupe.ver('Alguien borró la sala.');
+  await ana.boton('Marcador').click(); await ana.foto('52-borrar-marcador-chico'); await enMenu(ana, 'Borrar la sala'); await ana.boton('Sí, borrarla').click(); await ana.ver('Crear una sala'); await lupe.ver('Alguien borró la sala.');
   // Al final.
   codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
   await db.sql(`update public.mdu_salas set termina_en=now()-interval '1 second' where codigo=$1`, [codigo]); await ana.ver('Se acabó'); await ana.foto('53-borrar-final-chico', 1200);
-  await ana.boton('Borrar la sala').click(); await ana.boton('Sí, borrarla').click(); await ana.ver('Crear una sala'); await lupe.ver('Alguien borró la sala.');
+  await enMenu(ana, 'Borrar la sala'); await ana.boton('Sí, borrarla').click(); await ana.ver('Crear una sala'); await lupe.ver('Alguien borró la sala.');
   // Desde "Tus salas", sin abrirla, y solo esa.
   const una = await crearSala(lupe), dos = await crearSala(lupe); await entrar(ana, dos); await lupe.ver('Ya están los dos');
-  await lupe.goto(DIR); await lupe.ver('Tus salas'); assert.equal(await lupe.locator('.fila-sala').count(), 2); await lupe.foto('54-tus-salas-borrar');
-  await lupe.boton('Borrar la sala con Ana').click(); await lupe.ver('Se borra también para Ana'); await lupe.foto('55-borrar-inicio', 500);
+  await lupe.goto(DIR); await lupe.ver('Tus salas'); assert.equal(await lupe.locator('.fila-sala').count(), 2); await lupe.foto('54-tus-salas');
+  assert.equal(await lupe.boton('Borrar la sala con Ana').count(), 0, 'para borrar primero hay que pedirlo');
+  await lupe.boton('Borrar salas').click(); await lupe.foto('54-tus-salas-borrar', 300); await lupe.boton('Borrar la sala con Ana').click(); await lupe.ver('Se borra también para Ana'); await lupe.foto('55-borrar-inicio', 500);
   await lupe.context().setOffline(true); await lupe.boton('Sí, borrarla').click(); await lupe.ver('No hay conexión. Revisa tu internet.'); await lupe.context().setOffline(false); assert.equal(await hay(dos), 1);
   await lupe.boton('Sí, borrarla').click(); await lupe.waitForFunction(() => document.querySelectorAll('.fila-sala').length === 1);
   assert.equal(await hay(dos), 0); assert.equal(await hay(una), 1); await ana.ver('Alguien borró la sala.');
@@ -336,7 +364,7 @@ await caso('primera vez: la explicación sale una sola vez y la carta espera a q
   await ana.boton('Siguiente').click(); await ana.ver('Gana quien tenga más puntos cuando se acabe la semana.'); await ana.foto('42-guia-3-chico'); assert.equal(await alto('Ver mis cartas'), y1, 'el botón no brinca en el último paso');
   await ana.boton('Ver mis cartas').click(); await ana.ver('Lupe te lanzó una carta'); await ana.boton('Va, la cumplo').click(); await ana.boton('Volver a mi mano').click();
   await ana.reload(); await ana.ver('Mi mano'); await ana.locator('.abanico button').first().waitFor(); assert.equal(await ana.getByText('Lanza una carta').count(), 0, 'ya no vuelve a salir');
-  await ana.boton('Marcador').click(); await ana.boton('Ver la explicación').click(); await ana.ver('Lanza una carta'); await ana.boton('Cerrar').click(); await ana.ver('Cómo se juega');
+  await enMenu(ana, /^Cómo se juega/); await ana.foto('30-reglas'); await ana.boton('Ver la explicación').click(); await ana.ver('Lanza una carta'); await ana.boton('Cerrar').click(); await ana.ver('Cómo se juega');
 });
 
 await caso('el enlace compartido enseña la imagen del juego', async () => {
@@ -440,10 +468,10 @@ await caso('infinito: sin límite, y cualquiera la termina con aviso', async () 
   const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico', primeraVez: true });
   const codigo = await crearSala(lupe, { juego: 'Infinito' }); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await lupe.ver('Mi mano'); await lupe.ver('Sin límite');
   await ana.boton('Siguiente').click(); await ana.boton('Siguiente').click(); await ana.ver('Aquí no hay final'); await ana.foto('64-infinito-guia-chico'); await ana.boton('Ver mis cartas').click();
-  await lupe.boton('Marcador').click(); await lupe.boton('Ir al inicio (la partida sigue)').click(); await lupe.ver('Infinito con Ana'); await lupe.ver('Sin límite'); await lupe.foto('65-infinito-inicio');
-  await lupe.boton(/Infinito con Ana/).first().click(); await lupe.boton('Marcador').click(); await lupe.boton('Terminar la partida').click(); await lupe.ver('Se acaba para todos'); await lupe.foto('66-terminar');
+  await enMenu(lupe, 'Ir al inicio'); await lupe.ver('Infinito con Ana'); await lupe.ver('Sin límite'); await lupe.foto('65-infinito-inicio');
+  await lupe.boton(/Infinito con Ana/).first().click(); await lupe.boton('Marcador').click(); await enMenu(lupe, 'Terminar la partida'); await lupe.ver('Se acaba para todos'); await lupe.foto('66-terminar');
   await lupe.boton('Seguimos jugando').click(); assert.equal((await db.sql('select estado from public.mdu_salas where codigo=$1', [codigo]))[0].estado, 'jugando');
-  await lupe.boton('Terminar la partida').click(); await lupe.boton('Sí, terminar').click(); await lupe.ver('Empate'); await ana.ver('Empate');
+  await enMenu(lupe, 'Terminar la partida'); await lupe.boton('Sí, terminar').click(); await lupe.ver('Empate'); await ana.ver('Empate');
 });
 
 await caso('calientes: solo pareja, los dos aceptan y pasar es gratis', async () => {
@@ -461,21 +489,23 @@ await caso('calientes: solo pareja, los dos aceptan y pasar es gratis', async ()
 
 await caso('pregunta o reto: tres personas, turnos, pasar, saltar a quien se distrae y salirse', async () => {
   const gente = [await celular('Lupe'), await celular('Ana', { tam: 'chico' }), await celular('Beto', { quieto: true })];
-  const codigo = await crearSala(gente[0], { juego: 'Pregunta o reto', modo: 'Amigos' }); await gente[0].ver('En tu turno escoges pregunta o reto.');
+  const codigo = await crearSala(gente[0], { juego: 'Pregunta o reto', modo: 'Amigos' }); await gente[0].ver('Contestas o cumples');
   await entrar(gente[1], codigo); await gente[1].ver('Lupe empieza cuando estén todos.'); await entrar(gente[2], codigo); await gente[0].ver('Van 3 de 10'); await gente[0].foto('71-turnos-espera');
   // Empieza Ana, para ver el celular chico.
-  await gente[0].boton('Empezar').click(); await db.sql(`update public.mdu_salas s set rev=rev+1,turno_id=(select id from public.mdu_jugadores where sala_id=s.id and nombre='Ana') where codigo=$1`, [codigo]);
+  await gente[0].boton('Empezar').click(); await gente[0].ver(/te toca|Le toca a/i); await db.sql(`update public.mdu_salas s set rev=rev+1,turno_id=(select id from public.mdu_jugadores where sala_id=s.id and nombre='Ana') where codigo=$1`, [codigo]);
   const [lupe, ana, beto] = gente;
-  await ana.ver('¡Te toca!'); await ana.foto('72-turnos-escoge-chico'); await lupe.ver('Ana está escogiendo…'); await beto.ver('Después sigues tú.'); await lupe.foto('72-turnos-espera-turno'); assert.equal(await lupe.boton(/^Saltar/).count(), 0);
-  await ana.boton(/^Pregunta/).click(); await ana.boton(/^Ya contesté/).waitFor(); await lupe.locator('.carta.f-pregunta').waitFor(); await ana.foto('73-turnos-carta-chico', 1500); await lupe.foto('73-turnos-carta', 300);
+  await ana.ver('¡Te toca!'); await ana.foto('72-turnos-escoge-chico'); const pista = await ana.getByText('Escoge una. Si la carta').boundingBox(); assert.ok(pista.y + pista.height <= 640, 'la pista de escoger se ve completa'); await lupe.ver('Ana está escogiendo…'); await beto.ver('Después sigues tú.'); await lupe.foto('72-turnos-espera-turno'); assert.equal(await lupe.boton(/^Saltar/).count(), 0);
+  await ana.boton(/^Pregunta/).click(); await ana.boton(/^Ya contesté/).waitFor(); await lupe.locator('.carta.f-pregunta').waitFor(); await ana.foto('73-turnos-carta-chico', 1500);
+  const paso = await ana.boton('Paso, sin perder puntos').boundingBox(); assert.ok(paso.y + paso.height <= 640, 'los dos botones del turno se ven sin recorrer la pantalla');
+  await lupe.foto('73-turnos-carta', 300);
   assert.equal(await lupe.locator('.carta-nombre').first().textContent(), await ana.locator('.carta-nombre').first().textContent());
   await ana.boton(/^Ya contesté/).click(); await beto.ver('¡Te toca!'); await lupe.ver(/^Ana contestó /);
   await beto.boton(/^Reto/).click(); await beto.boton('Paso, sin perder puntos').click(); await lupe.ver('¡Te toca!'); await lupe.boton(/^Reto/).click(); await lupe.foto('74-turnos-reto', 1500); await lupe.boton(/^Ya lo hice/).click();
   await ana.ver('¡Te toca!'); assert.deepEqual(await puntos(codigo), { Lupe: 2, Ana: 1, Beto: 0 });
   await db.sql(`update public.mdu_salas set turno_desde=turno_desde-interval '2 minutes',rev=rev+1 where codigo=$1`, [codigo]); await lupe.boton('Saltar el turno de Ana').click(); await beto.ver('¡Te toca!');
   await ana.boton('Marcador').click(); await ana.ver(/Tú contestaste|Beto pasó/); await ana.foto('75-turnos-marcador-chico');
-  await ana.boton('Salir de la partida').click(); await ana.boton('Sí, salir').click(); await ana.ver('Crear una sala'); await beto.ver('Después sigue Lupe.').catch(() => {}); await beto.boton(/^Pregunta/).click(); await beto.boton(/^Ya contesté/).click(); await lupe.ver('¡Te toca!');
-  await lupe.boton('Marcador').click(); await lupe.boton('Terminar la partida').click(); await lupe.boton('Sí, terminar').click(); await beto.ver('Ganó Lupe'); await beto.boton('Jugar otra vez').click(); await lupe.ver(/te toca|Le toca a/i); await beto.ver('0 puntos');
+  await enMenu(ana, 'Salir de la partida'); await ana.boton('Sí, salir').click(); await ana.ver('Crear una sala'); await beto.ver('Después sigue Lupe.').catch(() => {}); await beto.boton(/^Pregunta/).click(); await beto.boton(/^Ya contesté/).click(); await lupe.ver('¡Te toca!');
+  await lupe.boton('Marcador').click(); await enMenu(lupe, 'Terminar la partida'); await lupe.boton('Sí, terminar').click(); await beto.ver('Ganó Lupe'); await beto.boton('Jugar otra vez').click(); await lupe.ver(/te toca|Le toca a/i); await beto.ver('0 puntos');
 });
 
 const EL_MAZO = JSON.parse(readFileSync(join(AQUI, '../src/mazos.json'), 'utf8'));
@@ -503,7 +533,7 @@ await caso('el impostor: tres mínimo, carta secreta, votar, atrapar y adivinar'
   await imp.ver('El impostor eras tú'); await imp.ver('Adivinaste la palabra y ganas 2 puntos.'); await otros[0].ver(`El impostor era ${imp.quien}`); await ana.foto('86-impostor-final-chico', 1300); await imp.foto('86-impostor-final');
   const p = await puntos(codigo); assert.equal(p[imp.quien], 2); assert.equal(p[otros[1].quien], 1);
   await ana.boton('Siguiente carta').click(); await lupe.ver('Carta 2 de 5'); await lupe.ver('Toca para ver tu carta');
-  await lupe.boton('Marcador').click(); await lupe.ver(/El Impostor\./); await lupe.foto('87-impostor-marcador');
+  await lupe.boton('Marcador').click(); await lupe.foto('87-impostor-marcador'); await enMenu(lupe, /^Cómo se juega/); await lupe.ver(/El Impostor\./); await lupe.foto('87-impostor-reglas');
 });
 
 await caso('más probable: votar, empate de nadie, llegar tarde, seguir sin quien se distrae y salirse', async () => {
@@ -514,7 +544,7 @@ await caso('más probable: votar, empate de nadie, llegar tarde, seguir sin quie
   await lupe.boton('Siguiente carta').click(); for (const p of [...gente, dani]) await p.ver('Carta 2 de 12'); await votar(lupe, 'Lupe'); await votar(ana, 'Ana'); await votar(beto, 'Beto'); await lupe.ver('Falta Dani'); assert.equal(await lupe.boton('Seguir sin Dani').count(), 0);
   await atrasarRonda(codigo); await lupe.boton('Seguir sin Dani').click(); await dani.ver('No se pusieron de acuerdo'); await dani.boton('Siguiente carta').click(); await dani.ver('¿Por quién votas?'); await dani.ver('Carta 3 de 12');
   const eva = await celular('Eva'); await eva.goto(`${DIR}?sala=${codigo}`); await eva.getByLabel('Tu nombre').fill('Eva'); await eva.boton('Entrar a la sala').click(); await eva.ver('Entras en la siguiente carta.'); await eva.foto('90-probable-llega-tarde');
-  await dani.boton('Marcador').click(); await dani.boton('Salir de la partida').click(); await dani.boton('Sí, salir').click(); await dani.ver('Crear una sala'); for (const p of gente) await votar(p, 'Ana'); await lupe.ver('Ganó Ana');
+  await dani.boton('Marcador').click(); await enMenu(dani, 'Salir de la partida'); await dani.boton('Sí, salir').click(); await dani.ver('Crear una sala'); for (const p of gente) await votar(p, 'Ana'); await lupe.ver('Ganó Ana');
 });
 
 await caso('yo nunca y ¿me conoces? en pareja: secreto, revelar, cambiar de juego y picantes', async () => {
@@ -522,7 +552,7 @@ await caso('yo nunca y ¿me conoces? en pareja: secreto, revelar, cambiar de jue
   for (const p of [lupe, ana]) { await p.getByRole('switch').click(); await p.waitForTimeout(300); } await lupe.ver('Los dos aceptaron.'); await lupe.foto('91-nunca-espera'); await lupe.boton('Empezar').click();
   await ana.ver('¿Tú qué dices?'); await ana.foto('92-nunca-chico'); await ana.boton('Yo sí').click(); await ana.ver('Falta Lupe'); await ana.boton('Yo nunca').click(); await ana.boton('Yo sí').click(); await lupe.boton('Yo sí').waitFor(); assert.equal(await lupe.getByText(/Ana/).count(), 0);
   await lupe.boton('Yo nunca').click(); await lupe.ver('1 de 2 sí lo han hecho'); await ana.ver('+1 punto para ti'); await lupe.foto('93-nunca-final', 1300); await ana.foto('93-nunca-final-chico', 100);
-  await lupe.boton('Marcador').click(); await lupe.boton('Cambiar de juego').click(); await lupe.ver('Con la misma gente y sin perder sus puntos.'); assert.ok(await lupe.boton(/^El Impostor/).isDisabled()); assert.ok(await lupe.boton(/^Yo nunca/).isDisabled()); await lupe.foto('94-cambiar'); await lupe.boton(/^¿Me conoces\?/).click();
+  await enMenu(lupe, 'Cambiar de juego'); await lupe.ver('Con la misma gente y sin perder sus puntos.'); assert.ok(await lupe.boton(/^El Impostor/).isDisabled()); assert.ok(await lupe.boton(/^Yo nunca/).isDisabled()); await lupe.foto('94-cambiar'); await lupe.boton(/^¿Me conoces\?/).click();
   await lupe.ver('Contesta sobre ti'); await ana.ver('¿Qué contestó Lupe?'); await ana.ver('Ahora juegan ¿Me conoces?'); await ana.foto('95-conoces-chico', 5000); await lupe.foto('95-conoces-mia', 100);
   await lupe.locator('.respuesta').nth(2).click(); await ana.locator('.respuesta').nth(2).click(); await ana.ver('Esto contestó Lupe'); await ana.ver('+1 punto para ti'); await ana.foto('96-conoces-final-chico', 1300); assert.deepEqual(await puntos(codigo), { Lupe: 0, Ana: 2 });
   await ana.boton('Siguiente carta').click(); await ana.ver('Contesta sobre ti'); await lupe.ver('¿Qué contestó Ana?');
@@ -544,13 +574,23 @@ await caso('diez personas votan en un celular chico, y las palabras largas caben
   const { gente: [lupe, ana], codigo } = await grupo('Más probable', ['Lupe', 'Ana', 'Beto']);
   const [s] = await db.sql('select id from public.mdu_salas where codigo=$1', [codigo]);
   for (let i = 0; i < 7; i++) await db.sql('insert into public.mdu_jugadores(sala_id,user_id,nombre,nombre_norm) values($1,$2,$3,$3)', [s.id, await db.nuevaCuenta(), ['Maximiliano José', 'WWWWWWWWWWWWWWWW', 'Mariana', 'Iris', 'Hugo', 'Fernanda', 'Tío Chuy'][i]]);
-  await db.sql('select private.mdu_nueva_ronda($1,2,12)', [s.id]); await db.sql('update public.mdu_salas set rev=rev+1 where id=$1', [s.id]); await ana.ver('Carta 2 de 12'); assert.equal(await ana.locator('.persona').count(), 10); await ana.foto('99-diez-chico');
+  await db.sql('select private.mdu_nueva_ronda($1,2,12)', [s.id]); await db.sql('update public.mdu_salas set rev=rev+1 where id=$1', [s.id]); await ana.ver('Carta 2 de 12'); assert.equal(await ana.locator('.persona').count(), 10); await ana.foto('99-diez-chico'); await lupe.ver('Carta 2 de 12');
   await lupe.locator('.persona').first().click(); await lupe.ver('Faltan 9 personas');
-  await lupe.boton('Marcador').click(); await lupe.boton('Cambiar de juego').click(); await lupe.boton(/^El Impostor/).click(); await ana.ver('Toca para ver tu carta'); await ana.boton('Tu carta secreta').click(); await ana.waitForTimeout(800);
-  const malas = await ana.evaluate(palabras => {
-    const m = document.querySelector('.secreta .tarjeta-marco'), n = m.querySelector('.tarjeta-texto'), svg = m.querySelector('svg');
-    return palabras.filter(x => { n.textContent = x; return m.scrollHeight > m.clientHeight + 1 || m.scrollWidth > m.clientWidth + 1 || n.scrollWidth > n.clientWidth + 1 || svg.getBoundingClientRect().height < 40; });
-  }, ['Eres el impostor', ...EL_MAZO.filter(c => c.mazo === 'palabra').map(c => c.nombre)]);
+  await enMenu(lupe, 'Cambiar de juego'); await lupe.boton(/^El Impostor/).click(); await ana.ver('Toca para ver tu carta'); await ana.boton('Tu carta secreta').click(); await ana.waitForTimeout(800);
+  // Se mide el peor caso, sin depender de a quién le tocó empezar ni de quién es el impostor: el nombre más largo arriba y la pista del grupo más largo abajo.
+  const palabras = EL_MAZO.filter(c => c.mazo === 'palabra'), grupo_ = palabras.map(c => c.grupo).sort((a, b) => b.length - a.length)[0];
+  const malas = await ana.evaluate(({ palabras, grupo }) => {
+    const m = document.querySelector('.secreta .tarjeta-marco'), n = m.querySelector('.tarjeta-texto'), svg = m.querySelector('svg'), titulo = document.querySelector('.ronda-titulo h1');
+    n.style.overflowWrap = 'normal'; // que una palabra partida cuente como que no cabe
+    const cabe = x => { n.textContent = x[0]; n.style.setProperty('--letras', x[1]); return m.scrollHeight <= m.clientHeight + 1 && m.scrollWidth <= m.clientWidth + 1 && n.scrollWidth <= n.clientWidth + 1 && svg.getBoundingClientRect().height >= 40; };
+    const sub = document.createElement('span'); sub.className = 'tarjeta-sub'; sub.textContent = `La palabra es de "${grupo}". Disimula.`;
+    m.querySelector('.tarjeta-sub')?.remove(); m.querySelector('.tarjeta-arriba span').textContent = grupo;
+    return ['Empieza Ana', 'Empieza WWWWWWWWWWWWWWWW'].flatMap(t => {
+      titulo.textContent = t; sub.remove(); if (m.querySelector('.tarjeta-arriba').getBoundingClientRect().height > 28) return [`${t}: el tema se parte`];
+      const no = palabras.filter(x => !cabe(x)); m.append(sub);
+      return [...no, ...(cabe(['Eres el impostor', 8]) ? [] : [['Eres el impostor']])].map(x => `${t}: ${x[0]}`);
+    });
+  }, { palabras: palabras.map(c => [c.nombre, letras(c.nombre)]), grupo: grupo_ });
   assert.deepEqual(malas, []);
 });
 
@@ -607,7 +647,7 @@ await caso('avisos: pregunta una vez, llega el aviso, al tocarlo abre la sala y 
   await lanzarElegida(lupe, n[29], 'Lanzar a Ana'); await lupe.waitForTimeout(700); await cartero();
   assert.deepEqual((await ana.llega()).map(x => x.titulo), ['Lupe te lanzó una carta']);
   await ana.tocarAviso('Lupe te lanzó una carta'); await ana.waitForURL(`${DIR}?sala=${codigo}`); await ana.ver('Lupe te lanzó una carta'); assert.deepEqual(await ana.enBarra(), []);
-  await ana.reload(); await ana.ver('Lupe te lanzó una carta'); await ana.boton('Cerrar').first().click(); await ana.boton('Marcador').click();
+  await ana.reload(); await ana.ver('Lupe te lanzó una carta'); await ana.boton('Cerrar').first().click(); await abrirMenu(ana);
   const s = ana.getByRole('switch', { name: /Avisos/ }); assert.equal(await s.isChecked(), true); await s.scrollIntoViewIfNeeded(); await ana.foto('62-interruptor-chico');
   await s.click(); await ana.waitForFunction(() => !document.querySelector('.avisos-cel input').checked);
   assert.equal((await db.sql(`select count(*)::int n from public.mdu_celulares where direccion=$1`, [ana.suscripcion.direccion]))[0].n, 0);
@@ -626,21 +666,21 @@ await caso('avisos: quien dice "Ahora no" o los bloquea no se vuelve a topar con
   await ana.ver('Lupe te lanzó una carta'); await ana.waitForTimeout(1200); await ana.boton('Cerrar').click(); await ana.boton('Sí, avísame').click();
   await ana.getByRole('dialog', { name: '¿Te avisamos?' }).waitFor({ state: 'detached' });
   await ana.waitForTimeout(600); if (await ana.getByRole('dialog').count()) await ana.boton('Cerrar').click();
-  await ana.boton('Marcador').click(); await ana.ver('Los bloqueaste.'); await ana.getByText('Los bloqueaste.').scrollIntoViewIfNeeded(); await ana.foto('63-bloqueados');
+  await abrirMenu(ana); await ana.ver('Los bloqueaste.'); await ana.getByText('Los bloqueaste.').scrollIntoViewIfNeeded(); await ana.foto('63-bloqueados');
   assert.equal((await db.sql(`select count(*)::int n from public.mdu_celulares where direccion=any($1)`, [[ana, lupe].map(p => p.suscripcion.direccion)]))[0].n, 0);
 });
 
 await caso('avisos en iPhone: en Safari enseña los pasos y el pase, y en la app se siguen las partidas', async () => {
   const lupe = await celular('Lupe'), ana = await celular('Ana', { ua: IPHONE }), app = await conAvisos('Ana', { ua: IPHONE, app: true });
   const codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
-  await ana.boton('Marcador').click(); await ana.boton('Recibir avisos').click(); await ana.getByRole('group', { name: 'Tu pase' }).getByText(/^[A-Z0-9]{4} [A-Z0-9]{4}$/).waitFor(); await ana.foto('64-iphone-pase');
+  await abrirMenu(ana); await ana.boton('Recibir avisos').click(); await ana.getByRole('group', { name: 'Tu pase' }).getByText(/^[A-Z0-9]{4} [A-Z0-9]{4}$/).waitFor(); await ana.foto('64-iphone-pase');
   await ana.boton('Copiar el pase').click(); await ana.ver('Listo, pase copiado'); const pase = await ana.evaluate(() => navigator.clipboard.readText());
   await app.goto(DIR); await app.ver('Crear una sala'); assert.equal(await app.boton('Instalar en mi celular').count(), 0); await app.boton('Tengo un pase').click();
   await app.getByRole('textbox', { name: 'Tu pase' }).fill('abcd'); await app.boton('Traer mis partidas').click(); await app.ver('El pase tiene 8 letras o números.');
   await app.getByRole('textbox', { name: 'Tu pase' }).fill('AAAA AAAA'); await app.boton('Traer mis partidas').click(); await app.ver('Ese pase no sirve o ya se venció.'); await app.foto('65-iphone-escribir-pase', 400);
   await app.getByRole('textbox', { name: 'Tu pase' }).fill(` ${pase.toLowerCase()} `); await app.boton('Traer mis partidas').click(); await app.getByRole('dialog').waitFor({ state: 'detached' });
-  await app.ver('Tus salas'); await app.foto('66-iphone-app-salas'); await app.locator('.mis-salas button').first().click(); await app.ver('Mi mano');
-  await app.boton('Marcador').click(); await app.getByRole('switch', { name: /Avisos/ }).click(); await app.waitForFunction(() => document.querySelector('.avisos-cel input').checked);
+  await app.ver('Tus salas'); await app.foto('66-iphone-app-salas'); await app.locator('.fila-sala').first().click(); await app.ver('Mi mano');
+  await abrirMenu(app); await app.getByRole('switch', { name: /Avisos/ }).click(); await app.waitForFunction(() => document.querySelector('.avisos-cel input').checked); await app.boton('Cerrar').click();
   await mano(codigo, 'Lupe', [1, 28]); await lupe.waitForFunction(() => document.querySelectorAll('.abanico button').length === 2); await lupe.waitForTimeout(500); await db.sql('delete from public.mdu_avisos');
   await lanzarElegida(lupe, (await db.sql('select nombre from public.mdu_cartas where num=1'))[0].nombre, 'Lanzar a Ana'); await app.ver('Lupe te lanzó una carta'); await cartero();
   assert.equal((await app.llega()).length, 1, 'en iPhone siempre se enseña: si no, el sistema apaga los avisos');
@@ -653,7 +693,7 @@ const mesas = async correo => (await db.sql('select s.codigo from public.mdu_jug
 await caso('google: el botón sale cuando está prendido, el invitado se lleva sus salas y sus avisos, y las ve en otro celular', async () => {
   const lupe = await celular('Lupe'), ana = await conAvisos('Ana'), otro = await celular('Ana', { tam: 'chico' });
   const codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await ana.ver('Mi mano');
-  await ana.boton('Marcador').click(); await ana.getByRole('switch', { name: /Avisos/ }).click(); await ana.waitForFunction(() => document.querySelector('.avisos-cel input').checked);
+  await abrirMenu(ana); await ana.getByRole('switch', { name: /Avisos/ }).click(); await ana.waitForFunction(() => document.querySelector('.avisos-cel input').checked);
   await ana.goto(DIR); await ana.getByRole('heading', { name: 'Tus salas' }).waitFor(); await ana.waitForTimeout(500); assert.equal(await ana.boton('Entrar con Google').count(), 0, 'apagado en Supabase: no sale');
   web.ajustes.google = true;
   await ana.reload(); await ana.boton('Entrar con Google').waitFor(); await ana.foto('70-google-entrada'); await otro.goto(DIR); await otro.boton('Entrar con Google').scrollIntoViewIfNeeded(); await otro.foto('70-google-chico');
@@ -662,8 +702,8 @@ await caso('google: el botón sale cuando está prendido, el invitado se lleva s
   assert.deepEqual(await mesas('ana@ejemplo.com'), [codigo]);
   assert.equal((await db.sql('select u.email from public.mdu_celulares c join auth.users u on u.id=c.user_id where c.direccion=$1', [ana.suscripcion.direccion]))[0]?.email, 'ana@ejemplo.com', 'los avisos siguen a la cuenta');
   assert.equal(await ana.evaluate(() => localStorage.getItem('mdu_invitado_v1') ?? localStorage.getItem('mdu_google_ida')), null);
-  await conGoogle(otro, 'ana@ejemplo.com'); await otro.locator('.mis-salas button').first().click(); await otro.ver('Mi mano'); assert.equal(await otro.locator('.abanico button').count(), 6);
-  await ana.locator('.mis-salas button').first().click(); await ana.ver('Mi mano');
+  await conGoogle(otro, 'ana@ejemplo.com'); await otro.locator('.fila-sala').first().click(); await otro.ver('Mi mano'); assert.equal(await otro.locator('.abanico button').count(), 6);
+  await ana.locator('.fila-sala').first().click(); await ana.ver('Mi mano');
   // La cuenta sigue ahí cuando la sesión se renueva.
   web.vencerSesiones(); await otro.goto(DIR); await otro.getByRole('heading', { name: 'Tus salas' }).waitFor(); await otro.ver('Entraste con Google como ana@ejemplo.com');
   // Salir: las salas y los avisos dejan de estar en este celular, y al volver a entrar regresan.

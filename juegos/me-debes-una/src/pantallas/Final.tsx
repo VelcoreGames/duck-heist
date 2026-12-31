@@ -1,8 +1,9 @@
 import { useState, type CSSProperties } from 'react';
 import { codigoDe } from '../nube';
-import { EnlaceBorrar } from '../piezas/BorrarSala';
 import { CambiarJuego } from '../piezas/ListaModos';
+import { MenuSala } from '../piezas/MenuSala';
 import { Cara } from '../piezas/Persona';
+import { Atras } from '../piezas/Renglon';
 import type { Estado } from '../tipos';
 import { R, T, esJuntos, mensajeError } from '../textos';
 import type { Conexion } from '../useSala';
@@ -40,7 +41,7 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
     <main className="pantalla final">
       <div className="papelitos" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ left: `${(i * 37) % 100}%`, background: PAPEL[i % 6], animationDelay: `${(i * 0.17) % 1.6}s`, animationDuration: `${2.4 + (i % 5) * 0.35}s` }} />)}</div>
       <div className="columna crece">
-        <p className="centrado suave">{T.fin(sala.nombre)}</p>
+        <header className="barra-arriba"><Atras nombre={T.irInicio} alTocar={() => alSalir()} /><p>{T.fin(sala.nombre)}</p><MenuSala estado={estado} conexion={conexion} alSalir={alSalir} /></header>
         <h1 className="titulo centrado">{titulo}</h1>
         <div className="podio">
           {podio.map(j => {
@@ -56,13 +57,13 @@ export function Final({ estado, conexion, alSalir, entrarA }: { estado: Estado; 
         {orden.length > 3 && <ol className="marcador">{orden.slice(3).map(j => (
           <li key={j.id} data-yo={j.id === yo.id || undefined}><span className="lugar">{T.lugar(j.lugar)}</span><Cara nombre={j.nombre} i={jugadores.findIndex(x => x.id === j.id)} /><span className="nombre"><b>{j.nombre}</b>{(!juntos || sala.tipo === 'verdad') && <small>{T.cumplio(j.cumplidas)}</small>}</span><span className="puntos">{j.puntos}</span></li>
         ))}</ol>}
-        {error && <p className="error" role="alert">{error}</p>}
-        {juntos ? <>
-          <button type="button" className="boton amarillo" disabled={ocupado} onClick={otraVez}>{R.otraVez}</button>
-          <CambiarJuego estado={estado} conexion={conexion} />
-        </> : <button type="button" className="boton amarillo" disabled={ocupado} onClick={revancha}>{sala.revancha ? T.revanchaLista : T.revancha}</button>}
-        <button type="button" className="enlace" onClick={() => alSalir()}>{T.inicio}</button>
-        <EnlaceBorrar id={sala.id} nombre={sala.nombre} con={jugadores.filter(j => j.activo && j.id !== yo.id).map(j => j.nombre)} alSalir={alSalir} />
+        <div className="pie en-columna">
+          {error && <p className="error" role="alert">{error}</p>}
+          {juntos ? <>
+            <button type="button" className="boton amarillo" disabled={ocupado} onClick={otraVez}>{R.otraVez}</button>
+            <CambiarJuego estado={estado} conexion={conexion} />
+          </> : <button type="button" className="boton amarillo" disabled={ocupado} onClick={revancha}>{sala.revancha ? T.revanchaLista : T.revancha}</button>}
+        </div>
       </div>
     </main>
   );

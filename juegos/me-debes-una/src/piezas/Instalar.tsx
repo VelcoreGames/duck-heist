@@ -6,6 +6,7 @@ import { T, mensajeError } from '../textos';
 import { normalizarPase } from '../utiles';
 import { apkPublicado, enlaceApk, type DatosApp } from '../version';
 import { Hoja } from './Hoja';
+import { Renglon } from './Renglon';
 
 /** Cómo ponerlo en la pantalla de inicio del iPhone. La app no ve lo que se abrió en Safari: con el pase, las salas se pasan. */
 export function PasosIphone({ conPase }: { conPase: boolean }) {
@@ -48,7 +49,7 @@ export function TengoPase({ alTraer }: { alTraer: () => void }) {
   };
   return (
     <>
-      <button type="button" className="enlace" onClick={() => setAbierta(true)}>{T.tengoPase}</button>
+      <Renglon icono="boleto" t={T.tengoPase} sub={T.tengoPaseCorto} alTocar={() => setAbierta(true)} />
       {abierta && (
         <Hoja titulo={T.escribePase} alCerrar={() => setAbierta(false)}>
           <p>{T.tengoPaseSub}</p>
@@ -73,7 +74,7 @@ export function Instalar({ tengoSalas }: { tengoSalas: boolean }) {
   if (plataforma === 'otra' || yaInstalada()) return null;
   return (
     <>
-      <button type="button" className="enlace" onClick={() => setAbierta(true)}>{T.instalar}</button>
+      <Renglon icono="celular" t={T.instalar} sub={T.instalarCorto} alTocar={() => setAbierta(true)} />
       {abierta && (
         <Hoja titulo={T.instalar} alCerrar={() => setAbierta(false)}>
           {plataforma === 'iphone' ? <PasosIphone conPase={tengoSalas} /> : <>

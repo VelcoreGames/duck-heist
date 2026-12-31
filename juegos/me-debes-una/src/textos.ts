@@ -60,17 +60,17 @@ export type Color = Familia | 'impostor' | 'conoces' | 'frase';
  * Los modos de juego, en el orden en que se ofrecen. `color` pinta sus cartas.
  * `juntos`: todos con su celular en la mano, sin mano de favores; entre esos se puede cambiar a media partida.
  */
-export const MODOS: { id: Tipo; t: string; sub: string; color: Color; juntos?: boolean; minimo?: number }[] = [
-  { id: 'impostor', t: 'El Impostor', sub: 'Alguien no sabe la palabra. De\u00a03\u00a0a\u00a010.', color: 'impostor', juntos: true, minimo: 3 },
-  { id: 'probable', t: 'Más probable', sub: 'Voten quién lo haría. De\u00a03\u00a0a\u00a010.', color: 'reto', juntos: true, minimo: 3 },
-  { id: 'nunca', t: 'Yo nunca', sub: 'Confiesen todos a la vez. De\u00a02\u00a0a\u00a010.', color: 'verde', juntos: true },
-  { id: 'conoces', t: '¿Me conoces?', sub: 'Adivina qué contestó. De\u00a02\u00a0a\u00a010.', color: 'conoces', juntos: true },
-  { id: 'frase', t: 'La mejor respuesta', sub: 'Completa la frase y voten. De\u00a03\u00a0a\u00a010.', color: 'frase', juntos: true, minimo: 3 },
-  { id: 'verdad', t: 'Pregunta o reto', sub: 'Por turnos: contestas o cumples.', color: 'pregunta', juntos: true },
-  { id: 'clasico', t: 'Clásico', sub: 'Favores, planes y retos para varios días.', color: 'favor' },
-  { id: 'turbo', t: 'Turbo', sub: 'Para una noche: cartas rápidas hasta 20 puntos.', color: 'mando' },
-  { id: 'infinito', t: 'Infinito', sub: 'Sin final. Una carta nueva cada día.', color: 'juntos' },
-  { id: 'caliente', t: 'Calientes', sub: 'Solo para parejas, si los dos quieren.', color: 'carino' },
+export const MODOS: { id: Tipo; t: string; sub: string; gente: string; color: Color; juntos?: boolean; minimo?: number }[] = [
+  { id: 'impostor', t: 'El Impostor', sub: 'Alguien no sabe la palabra', gente: '3 a 10', color: 'impostor', juntos: true, minimo: 3 },
+  { id: 'probable', t: 'Más probable', sub: 'Voten quién lo haría', gente: '3 a 10', color: 'reto', juntos: true, minimo: 3 },
+  { id: 'nunca', t: 'Yo nunca', sub: 'Confiesen todos a la vez', gente: '2 a 10', color: 'verde', juntos: true },
+  { id: 'conoces', t: '¿Me conoces?', sub: 'Adivinen qué contestó', gente: '2 a 10', color: 'conoces', juntos: true },
+  { id: 'frase', t: 'La mejor respuesta', sub: 'Completen la frase y voten', gente: '3 a 10', color: 'frase', juntos: true, minimo: 3 },
+  { id: 'verdad', t: 'Pregunta o reto', sub: 'Contestas o cumples', gente: '2 a 10', color: 'pregunta', juntos: true },
+  { id: 'clasico', t: 'Clásico', sub: 'Favores, planes y retos', gente: '2 a 10', color: 'favor' },
+  { id: 'turbo', t: 'Turbo', sub: 'Rápido, a 20 puntos', gente: '2 a 10', color: 'mando' },
+  { id: 'infinito', t: 'Infinito', sub: 'Una carta nueva cada día', gente: '2 a 10', color: 'juntos' },
+  { id: 'caliente', t: 'Calientes', sub: 'Solo si los dos quieren', gente: '2', color: 'carino' },
 ];
 export const modoDe = (t: Tipo) => MODOS.find(m => m.id === t) ?? MODOS.find(m => m.id === 'clasico')!;
 export const esJuntos = (t: Tipo) => !!modoDe(t).juntos;
@@ -137,7 +137,7 @@ export const R = {
   sumaste: (n: number) => (n === 1 ? '+1 punto para ti' : `+${n} puntos para ti`),
   siguiente: 'Siguiente carta', verGanador: 'Ver quién ganó',
   // Cambiar de juego.
-  cambiar: 'Cambiar de juego', cambiarJugando: 'Con la misma gente y sin perder sus puntos.', cambiarFinal: 'Con la misma gente, y los puntos empiezan de cero.', cambiarEspera: 'El código sigue siendo el mismo.', deTres: 'Necesita 3 personas o más.', jugando: 'Es el que están jugando.',
+  cambiar: 'Cambiar de juego', ahorita: (m: string) => `Ahorita: ${m}`, cambiarCorto: 'Cambiar', cambiarJugando: 'Con la misma gente y sin perder sus puntos.', cambiarFinal: 'Con la misma gente, y los puntos empiezan de cero.', cambiarEspera: 'El código sigue siendo el mismo.', deTres: 'Faltan personas', jugando: 'Es el de ahorita',
   otraVez: 'Jugar otra vez', faltanPersonas: (n: number) => (n === 1 ? 'Falta 1 persona' : `Faltan ${n} personas`),
   invitaMas: (c: string) => `Con el código ${c} entran a la siguiente carta.`,
   reglas: {
@@ -154,24 +154,26 @@ export const T = {
   nombre: 'Me Debes Una',
   lema: 'Cartas para pedir favores, planes y retos en la vida real.',
   crearSala: 'Crear una sala',
-  tienesCodigo: '¿Te pasaron un código? Entra sin correo',
+  tienesCodigo: '¿Te pasaron un código?', tienesCodigoSub: 'Entra sin correo ni descargas.',
   teInvitaron: (c: string) => `Te invitaron a la sala ${c}`,
   otroCodigo: 'Tengo otro código',
   codigo: 'Código', tuNombre: 'Tu nombre', entrar: 'Entrar a la sala', entrando: 'Entrando…',
   tusSalas: 'Tus salas',
   salaSola: 'Sala nueva', esperando: 'Sin empezar', terminada: 'Terminada', modoCon: (m: string, con: string) => `${m} con ${con}`,
   porResponder: (n: number) => (n === 1 ? '1 carta por responder' : `${n} cartas por responder`),
-  volver: 'Volver', irInicio: 'Ir al inicio (la partida sigue)', cerrar: 'Cerrar',
+  volver: 'Volver', irInicio: 'Ir al inicio', irInicioSub: 'La partida sigue', cerrar: 'Cerrar',
+  tengoCodigo: 'Tengo un código', entrarConCodigo: 'Entrar con un código', abriendoSalas: 'Abriendo tus salas…', borrarSalas: 'Borrar salas', listo: 'Listo', guiaSub: 'En tres pasos',
+  menuSala: 'Opciones de la sala', invitarMas: 'Invitar a más',
 
-  aQueJuegan: '¿A qué juegan?', todosJuntos: 'Todos juntos, ahorita', todosJuntosSub: 'Cada quien con su celular.', deberse: 'Para deberse cartas', deberseSub: 'Las lanzas y se cumplen en la vida real.', modoSala: 'Modo de juego', paraDos: 'Es para dos personas, mayores de edad. Los dos tienen que aceptar antes de repartir.',
-  conQuien: '¿Con quién juegas?', pareja: 'Pareja', parejaSub: '2 personas', amigos: 'Amigos', amigosSub: 'De 2 a 10 personas',
+  aQueJuegan: '¿A qué juegan?', todosJuntos: 'Todos juntos, ahorita', personas: (n: string) => `, ${n} personas`, deberse: 'Para deberse favores', modoSala: 'Modo de juego', paraDos: 'Es para dos personas, mayores de edad. Los dos tienen que aceptar antes de repartir.',
+  conQuien: '¿Con quién juegas?', pareja: 'Pareja', parejaSub: 'Son dos', amigos: 'Amigos', amigosSub: 'De 2 a 10', clasicoSub: 'Lanzas cartas con favores, planes y retos, y se cumplen en la vida real.',
   cuantoDura: '¿Cuánto dura la partida?', comoTeDicen: '¿Cómo te dicen?', nombreSalaOpcional: 'Nombre de la sala (opcional)', nombreSalaEj: 'Ej. Operación Tacos', crear: 'Crear sala', creando: 'Creando…',
 
-  pasaCodigo: 'Pasa el código', compartir: 'Compartir enlace', copiado: 'Listo, enlace copiado', verQr: 'Mostrar QR',
+  pasaCodigo: 'Pasa el código', compartir: 'Compartir enlace', copiado: 'Listo, enlace copiado', verQr: 'Mostrar QR', qr: 'QR', lugarVacio: 'Lugar libre',
   qrSub: 'Que lo escaneen con la cámara del cel.',
   noCopio: (c: string) => `No se pudo copiar. Pásales el código ${c}.`,
   invitacion: (n: string, sala: string | null) => `${n} te invita a ${sala ? `${sala}, una partida de` : 'jugar'} Me Debes Una. Entra aquí, sin correo ni descargas:`,
-  nombreSala: 'Nombre de la sala', ponleNombre: 'Ponle nombre a la sala', cambiarElNombre: 'Cambiar nombre', cambiarNombre: (n: string) => `Cambiar nombre: ${n}`, nombreSalaSub: 'Lo ven todos los de la sala y cualquiera lo puede cambiar.', guardar: 'Guardar', guardando: 'Guardando…',
+  nombreSala: 'Nombre de la sala', ponleNombre: 'Ponle nombre a la sala', cambiarElNombre: 'Cambiar nombre', cambiarNombre: (n: string) => `Cambiar nombre: ${n}`, nombreSalaCorto: 'Lo ven todos', nombreSalaSub: 'Lo ven todos los de la sala y cualquiera lo puede cambiar.', guardar: 'Guardar', guardando: 'Guardando…',
   yaEstanLosDos: 'Ya están los dos', faltaPareja: 'Falta tu pareja', vanDe10: (n: number) => (n === 10 ? 'Sala llena' : `Van ${n} de 10`),
   tu: (n: string) => `${n} (tú)`, sacar: (n: string) => `Sacar a ${n}`,
   repartir: 'Repartir cartas', empezar: 'Empezar', repartiendo: 'Repartiendo…', faltaAlguien: 'Falta que entre alguien',
@@ -225,7 +227,7 @@ export const T = {
   aviso: (c: string) => `Te lancé ${c} en Me Debes Una. Contesta antes de que se venza:`,
 
   lugar: (n: number) => `${n}º`, cartasMano: (n: number) => (n === 1 ? '1 carta' : `${n} cartas`),
-  invitaMas: 'Todavía caben más', invitaMasSub: (c: string) => `Con el código ${c} entran y reciben sus cartas.`,
+  invitaMasSub: (c: string) => `Con el código ${c} entran y reciben sus cartas.`,
   invitaMasTurno: (c: string) => `Con el código ${c} entran y agarran turno.`,
   proximaCarta: (t: string) => `Tu próxima carta llega en ${t}.`,
   comoSeJuega: 'Cómo se juega', verGuia: 'Ver la explicación',
@@ -266,21 +268,21 @@ export const T = {
   salirPartida: 'Salir de la partida', salirSeguro: '¿Salir de la partida?', salirSub: 'Pierdes tus cartas y ya no puedes volver a esta sala.', siSalir: 'Sí, salir', meQuedo: 'Me quedo',
 
   fin: (n: string | null) => (n ? `Se acabó ${n}` : 'Se acabó'), gano: (n: string) => `Ganó ${n}`, ganaste: '¡Ganaste!', empate: 'Empate', cumplio: (n: number) => (n === 1 ? 'Cumplió 1 carta' : `Cumplió ${n} cartas`),
-  revancha: 'Revancha', revanchaLista: 'Entrar a la revancha', inicio: 'Ir al inicio',
+  revancha: 'Revancha', revanchaLista: 'Entrar a la revancha',
   versionNueva: 'Hay una versión nueva', versionNuevaSub: 'Tarda un segundo y tu partida sigue igual.', actualizar: 'Actualizar', masTarde: 'Más tarde',
   appNueva: 'Actualiza la app', appNuevaSub: 'Se descarga un archivo. Ábrelo cuando termine y toca Actualizar. Tu partida sigue igual.', descargarVersion: (v: string) => `Descargar versión ${v}`,
-  instalar: 'Instalar en mi celular', instalarSub: 'Queda con su icono, como cualquier app, y siempre está al día.', instalarYa: 'Instalar',
+  instalar: 'Instalar en mi celular', instalarCorto: 'Con su icono, como una app', instalarSub: 'Queda con su icono, como cualquier app, y siempre está al día.', instalarYa: 'Instalar',
   instalarMenu: 'Abre el menú de tu navegador y toca "Agregar a pantalla de inicio".',
   descargarApk: (v: string) => `Descargar el APK (${v})`, apkSub: 'Al abrirlo, Android te pide permiso para instalar apps que no vienen de Play Store.',
   pasosIphone: ['Abre esta página en Safari.', 'Toca Compartir.', 'Escoge "Agregar a inicio".'], pasoPase: 'Abre el juego desde su icono nuevo, toca "Tengo un pase" y escribe este:',
   pase: 'Tu pase', paseSub: 'Con él pasas tus salas de aquí a la app. Vale 30 minutos y una sola vez.', copiarPase: 'Copiar el pase', paseCopiado: 'Listo, pase copiado',
-  tengoPase: 'Tengo un pase', tengoPaseSub: 'Es el que te salió en Safari. Con él sigues tus partidas aquí.', escribePase: 'Escribe tu pase', usarPase: 'Traer mis partidas',
+  tengoPase: 'Tengo un pase', tengoPaseCorto: 'Trae tus partidas de Safari', tengoPaseSub: 'Es el que te salió en Safari. Con él sigues tus partidas aquí.', escribePase: 'Escribe tu pase', usarPase: 'Traer mis partidas',
 
   tuCuenta: 'Tu cuenta', entrarGoogle: 'Entrar con Google', abriendoGoogle: 'Abriendo Google…', googleSub: 'Es opcional. Así no pierdes tus salas si cambias de celular, y nadie más ve tu correo.',
   googleOtroNavegador: 'Para entrar con Google, abre esta página en Chrome o Safari.', entrasteCon: 'Entraste con Google como ',
   salirCuenta: 'Salir de la cuenta', salirCuentaSeguro: '¿Salir de tu cuenta?', salirCuentaSub: 'Tus salas se quedan guardadas. Para verlas otra vez, entra con la misma cuenta de Google.',
 
-  avisos: 'Avisos', avisosSub: 'Te llegan cuando te lanzan una carta o te toca, aunque tengas el juego cerrado.', recibirAvisos: 'Recibir avisos', avisosIphone: 'En iPhone los avisos llegan solo si el juego está en tu pantalla de inicio.',
+  avisos: 'Avisos', avisosSub: 'Cuando te lancen una carta o te toque, aunque tengas el juego cerrado.', recibirAvisos: 'Recibir avisos', avisosIphone: 'En iPhone los avisos llegan solo si el juego está en tu pantalla de inicio.',
   avisosViejo: 'Para recibir avisos, actualiza tu iPhone a iOS 16.4 o más nuevo.',
   avisosBloqueados: { app: 'Los bloqueaste. Préndelos en los ajustes de tu celular: Aplicaciones, Me Debes Una, Notificaciones.', iphone: 'Los bloqueaste. Préndelos en los ajustes de tu iPhone: Notificaciones, Me Debes Una.', web: 'Los bloqueaste. Toca el icono junto a la dirección de la página, luego Permisos, y permite las notificaciones.' },
   avisameEntren: 'Avísame cuando entren', teAviso: 'Te avisamos cuando entren.',

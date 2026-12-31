@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react';
 import { TARJETAS, palabrasDe } from '../cartas';
 import { codigoDe } from '../nube';
+import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
 import { IconoModo, Reverso } from '../piezas/Carta';
 import { Cara } from '../piezas/Persona';
@@ -8,6 +9,7 @@ import { completar, resultado } from '../rondas';
 import type { Estado, Ronda } from '../tipos';
 import { R, T, mensajeError, modoDe } from '../textos';
 import { useTic, type Conexion } from '../useSala';
+import { letras } from '../utiles';
 import { Marcador } from './Marcador';
 
 /** Los juegos por rondas: sale una carta, todos contestan en secreto en su celular y se revela a la vez. */
@@ -83,17 +85,10 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
 
   return (
     <main className="pantalla mesa">
-      <header className="mesa-arriba">
-        <span className="mesa-sala"><b>{sala.nombre ?? modo.t}</b><span>{R.carta(r.va, r.de)}</span></span>
-        <span className="pastilla">{T.puntos(yo.puntos)}</span>
-      </header>
-      <nav className="pestanas">
-        {([[false, T.juego], [true, T.marcador]] as const).map(([es, t]) => (
-          <button key={t} type="button" aria-current={marcador === es ? 'page' : undefined} onClick={() => { setMarcador(es); window.scrollTo(0, 0); }}>{t}</button>
-        ))}
-      </nav>
+      <Arriba estado={estado} conexion={conexion} alSalir={alSalir} sub={R.carta(r.va, r.de)} />
+      <Pestanas va={marcador ? 'marcador' : 'juego'} ir={p => setMarcador(p === 'marcador')} de={[{ id: 'juego', t: T.juego, icono: 'cartas' }, { id: 'marcador', t: T.marcador, icono: 'copa' }]} />
 
-      {marcador ? <Marcador estado={estado} conexion={conexion} alSalir={alSalir} /> : (
+      {marcador ? <Marcador estado={estado} conexion={conexion} /> : (
         <section className={`ronda f-${modo.color}`} aria-label={T.juego}>
           {r.fase === 'ver' ? <Secreta key={r.num} ronda={r} empieza={r.empieza === yo.id ? R.empiezasTu : R.empieza(nombre(r.empieza))} ocupado={ocupado} aVotar={() => hacer('votar')} /> : <>
             {(r.juego !== 'impostor' || fin) && (
@@ -151,7 +146,7 @@ function Secreta({ ronda: r, empieza, ocupado, aVotar }: { ronda: Ronda; empieza
       <span className="tapete"><span className="voltea" data-abajo={!vista || undefined}>
         <span className="cara-carta tarjeta alta"><span className="tarjeta-marco">
           <span className="tarjeta-arriba"><span>{r.grupo}</span></span><IconoModo tipo="impostor" />
-          <span className="tarjeta-texto">{vista ? palabra : ''}</span>{vista && r.soyImpostor && <span className="tarjeta-sub">{R.disimula(r.grupo ?? '')}</span>}
+          <span className="tarjeta-texto" style={{ '--letras': letras(palabra) } as CSSProperties}>{vista ? palabra : ''}</span>{vista && r.soyImpostor && <span className="tarjeta-sub">{R.disimula(r.grupo ?? '')}</span>}
         </span></span>
         <span className="cara-reverso"><Reverso /></span>
       </span></span>

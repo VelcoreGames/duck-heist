@@ -9,8 +9,8 @@ const CLAVE = 'mdu_guia_v1';
 export const guiaVista = () => { try { return !!localStorage.getItem(CLAVE); } catch { return true; } };
 const marcarVista = () => { try { localStorage.setItem(CLAVE, '1'); } catch { /* opcional */ } };
 
-/** Explicación en tres pasos. Sale sola la primera vez que te reparten y después se abre desde el marcador. */
-export function Guia({ sala, rival, alTerminar, repaso = false }: { sala: Sala; rival: string; alTerminar: () => void; repaso?: boolean }) {
+/** Explicación en tres pasos. Sale sola la primera vez que te reparten y después se abre desde el inicio o desde el menú de la sala. */
+export function Guia({ sala, rival, alTerminar, repaso = false }: { sala: Pick<Sala, 'tipo' | 'duracion'>; rival: string; alTerminar: () => void; repaso?: boolean }) {
   const [paso, setPaso] = useState(0);
   const terminar = () => { marcarVista(); alTerminar(); };
   const g = T.guia;

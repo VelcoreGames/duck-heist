@@ -88,7 +88,7 @@ export function App() {
   if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} codigo={ruta.codigo} alSalir={inicio} entrarA={entrarA} />;
   if (ruta.vista === 'crear') return <Crear tipo={ruta.tipo} escoger={tipo => ir({ vista: 'crear', tipo })} alCrear={entrarA} alVolver={() => (ruta.tipo ? ir({ vista: 'crear', tipo: null }, true) : inicio())} />;
   if (salas === null && ruta.codigo) return <Cargando />;
-  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas ?? []} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear', tipo: null }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} />;
+  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear', tipo: null }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} />;
 }
 
 const Cargando = ({ t = T.cargando }) => <main className="pantalla centro"><p role="status">{t}</p></main>;

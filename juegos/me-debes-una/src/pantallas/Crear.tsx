@@ -3,6 +3,7 @@ import { CORAZON } from '../cartas';
 import { codigoDe, llamar } from '../nube';
 import { IconoModo } from '../piezas/Carta';
 import { ListaModos } from '../piezas/ListaModos';
+import { Atras } from '../piezas/Renglon';
 import type { Duracion, Modo, Tipo } from '../tipos';
 import { DURACIONES, MODOS, T, comoVa, mensajeError, minimoDe, modoDe } from '../textos';
 import { guardarNombre, nombreGuardado } from './Entrada';
@@ -23,11 +24,10 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
   if (!tipo) return (
     <main className="pantalla entra">
       <div className="columna crece">
-        <button type="button" className="volver" onClick={alVolver}>{T.volver}</button>
-        <h1 className="titulo">{T.aQueJuegan}</h1>
-        {([[true, T.todosJuntos, T.todosJuntosSub], [false, T.deberse, T.deberseSub]] as const).map(([juntos, t, sub]) => (
+        <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><h1 className="titulo">{T.aQueJuegan}</h1></header>
+        {([[true, T.todosJuntos], [false, T.deberse]] as const).map(([juntos, t]) => (
           <section key={t} className="columna" aria-label={t}>
-            <div className="grupo-modos"><h2 className="subtitulo">{t}</h2><p className="suave">{sub}</p></div>
+            <h2 className="subtitulo">{t}</h2>
             <ListaModos modos={MODOS.filter(m => !!m.juntos === juntos)} escoger={m => { setError(''); escoger(m); }} />
           </section>
         ))}
@@ -53,20 +53,21 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
   return (
     <main key={tipo} className="pantalla entra">
       <form className="columna crece" onSubmit={crear} noValidate>
-        <button type="button" className="volver" onClick={alVolver}>{T.volver}</button>
-        <div className={`modo-escogido f-${color}`}><IconoModo tipo={tipo} /><h1>{t}</h1></div>
-        <p className="suave">{tipo === 'caliente' ? T.paraDos : tipo === 'clasico' ? modoDe(tipo).sub : comoVa({ tipo, duracion, meta: 20 })}</p>
-        {tipo !== 'caliente' && !soloAmigos && <>
-          <h2 className="subtitulo">{T.conQuien}</h2>
-          <button type="button" className="modo pareja" aria-pressed={modo === 'pareja'} onClick={() => setConQuien('pareja')}>
-            <span><b>{T.pareja}</b>{T.parejaSub}</span>
-            <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff" d={CORAZON} /><path fill="#6b0a20" d="M32 34 a5 5 0 1 0 .1 0 Z M68 34 a5 5 0 1 0 .1 0 Z M34 52 h32 a16 14 0 0 1 -32 0 Z" /></svg>
-          </button>
-          <button type="button" className="modo amigos" aria-pressed={modo === 'amigos'} onClick={() => setConQuien('amigos')}>
-            <span><b>{T.amigos}</b>{T.amigosSub}</span>
-            <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#c94a00" d="M22 34 a16 16 0 1 0 .1 0 Z M78 34 a16 16 0 1 0 .1 0 Z M0 92 a22 24 0 0 1 44 0 Z M56 92 a22 24 0 0 1 44 0 Z" /><path fill="#fff0e4" d="M50 16 a19 19 0 1 0 .1 0 Z M22 94 a28 34 0 0 1 56 0 Z" /></svg>
-          </button>
-        </>}
+        <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><div className={`modo-escogido f-${color}`}><h1>{t}</h1><IconoModo tipo={tipo} /></div></header>
+        <p className="suave">{tipo === 'caliente' ? T.paraDos : tipo === 'clasico' ? T.clasicoSub : comoVa({ tipo, duracion, meta: 20 })}</p>
+        {tipo !== 'caliente' && !soloAmigos && <fieldset>
+          <legend>{T.conQuien}</legend>
+          <div className="opciones">
+            <button type="button" className="modo pareja" aria-pressed={modo === 'pareja'} onClick={() => setConQuien('pareja')}>
+              <span><b>{T.pareja}</b>{T.parejaSub}</span>
+              <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#fff" d={CORAZON} /><path fill="#6b0a20" d="M32 34 a5 5 0 1 0 .1 0 Z M68 34 a5 5 0 1 0 .1 0 Z M34 52 h32 a16 14 0 0 1 -32 0 Z" /></svg>
+            </button>
+            <button type="button" className="modo amigos" aria-pressed={modo === 'amigos'} onClick={() => setConQuien('amigos')}>
+              <span><b>{T.amigos}</b>{T.amigosSub}</span>
+              <svg viewBox="0 0 100 100" aria-hidden="true"><path fill="#c94a00" d="M22 34 a16 16 0 1 0 .1 0 Z M78 34 a16 16 0 1 0 .1 0 Z M0 92 a22 24 0 0 1 44 0 Z M56 92 a22 24 0 0 1 44 0 Z" /><path fill="#fff0e4" d="M50 16 a19 19 0 1 0 .1 0 Z M22 94 a28 34 0 0 1 56 0 Z" /></svg>
+            </button>
+          </div>
+        </fieldset>}
         {conDuracion && <fieldset>
           <legend>{T.cuantoDura}</legend>
           <div className="opciones">
@@ -79,8 +80,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
         <label className="etiqueta">{T.nombreSalaOpcional}
           <input className="campo" value={titulo} onChange={e => setTitulo(e.target.value)} maxLength={24} placeholder={T.nombreSalaEj} autoComplete="off" enterKeyHint="go" />
         </label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.creando : T.crear}</button>
+        <div className="pie en-columna">{error && <p className="error" role="alert">{error}</p>}<button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.creando : T.crear}</button></div>
       </form>
     </main>
   );

@@ -57,6 +57,9 @@ export function verdesUtiles(e: Estado, g: Jugada): EnMano[] {
 /** Nombres con una palabra que no cabe en la carta al tamaño normal, como "El Rompecabezas". */
 export const palabraLarga = (nombre: string) => nombre.split(' ').some(p => p.length > 11);
 
+/** Letras de la palabra más larga: la carta secreta achica su letra con esto para no partirla. */
+export const letras = (texto: string) => Math.max(1, ...texto.split(' ').map(p => p.length));
+
 /** Pregunta o reto: quién sigue después de `turno`. Los jugadores vienen en el orden en que entraron. */
 export function sigueDe(jugadores: Jugador[], turno: string | null): Jugador | undefined {
   const i = jugadores.findIndex(j => j.id === turno);

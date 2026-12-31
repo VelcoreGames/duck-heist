@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { CARTAS } from '../cartas';
 import { convienePreguntar, yaPregunte } from '../avisos';
 import { codigoDe } from '../nube';
+import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
 import { PreguntaAvisos } from '../piezas/AvisosCel';
 import { Carta } from '../piezas/Carta';
@@ -83,17 +84,8 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
 
   return (
     <main className="pantalla mesa">
-      <header className="mesa-arriba">
-        <span className="mesa-sala">{sala.nombre && <b>{sala.nombre}</b>}<span>{loQueQueda(sala, ahora())}</span></span>
-        <span className="fila">{escudo && <span className="pastilla escudo">{T.escudoMio(escudo)}</span>}<span className="pastilla">{T.puntos(yo.puntos)}</span></span>
-      </header>
-      <nav className="pestanas">
-        {([['mano', T.miMano], ['pendientes', T.pendientes], ['marcador', T.marcador]] as const).map(([id, t]) => (
-          <button key={id} type="button" aria-current={pestana === id ? 'page' : undefined} onClick={() => { setPestana(id); window.scrollTo(0, 0); }}>
-            {t}{id === 'pendientes' && faltan > 0 && <span className="globo">{faltan}</span>}
-          </button>
-        ))}
-      </nav>
+      <Arriba estado={estado} conexion={conexion} alSalir={alSalir} sub={loQueQueda(sala, ahora())} escudo={escudo} />
+      <Pestanas va={pestana} ir={setPestana} de={[{ id: 'mano', t: T.miMano, icono: 'cartas' }, { id: 'pendientes', t: T.pendientes, icono: 'reloj', n: faltan }, { id: 'marcador', t: T.marcador, icono: 'copa' }]} />
 
       {pestana === 'mano' && !guia && (
         <section className="mi-mano" aria-label={T.miMano}>
@@ -136,7 +128,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
         </section>
       )}
       {pestana === 'pendientes' && <Pendientes estado={estado} conexion={conexion} ver={setRecibe} fallo={m => avisar({ texto: m, malo: true })} />}
-      {pestana === 'marcador' && <Marcador estado={estado} conexion={conexion} alSalir={alSalir} />}
+      {pestana === 'marcador' && <Marcador estado={estado} conexion={conexion} />}
 
       {guia && <Guia sala={sala} rival={otros[0]?.nombre ?? ''} alTerminar={() => setGuia(false)} />}
       {recibe && !guia && <Recibe key={recibe.id} jugada={recibe} estado={estado} conexion={conexion} alCerrar={cerrarRecibe} />}
