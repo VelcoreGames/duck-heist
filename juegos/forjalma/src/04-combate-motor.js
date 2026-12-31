@@ -41,8 +41,11 @@ const IMPETU = 3;
 /* Todo lo que cambia según lo que lleves en las manos */
 const _modo = new Map();
 function modoDe(a, b) {
-  if (!a) [a, b] = [b, null]; if (!a) return null; const key = [a, b].map(w => w ? w.f + w.t : '').join('|'); let r = _modo.get(key); if (r) return r;
-  if (!b) {
+  if (!a) [a, b] = [b, null]; if (!a) return null; const key = [a, b].map(w => w ? w.f + w.t + (w.fus || '') : '').join('|'); let r = _modo.get(key); if (r) return r;
+  if (!b && a.fus) {
+    const [p, q] = a.t, fx = { brk: 1, crit: 15 }; for (const t of a.t) { const h = HUELLA[t]; if (h.st) { if (fx.st) fx.st2 = [h.st, 50]; else fx.st = [h.st, 50]; } if (h.dn) { fx.dn = { ...fx.dn, ...h.dn }; fx.dnc = 100; } if (h.drain) fx.drain = h.drain; if (h.crit) fx.crit += h.crit; }
+    r = { k: 'una', almas: 1, n: 'Arma de Dos Almas', d: `Dos elementos en un solo acero: golpes +${Math.round((UNA.atq - 1) * 100)}% y mejor defensa.`, duo: { id: 'duo', n: FUSION[[p, q].sort().join('+')], c: 'mejor', p: 125, a: 95, pp: 1, t: p, t2: q, src: 'duo', fx } };
+  } else if (!b) {
     r = { k: 'una', n: 'Una sola arma', d: `Golpes +${Math.round((UNA.atq - 1) * 100)}%, mejor defensa y menos debilidades.`, duo: { id: 'duo', n: MAESTRO[a.f], c: 'mejor', p: 115, a: 95, pp: 1, t: a.t[0], src: 'duo', fx: { brk: 1, crit: 15 } } };
   } else {
     const c = a.t.find(t => b.t.includes(t)), par = c ? [c, c] : [a.t[0], b.t[0]], fx = { crit: 0 }, es = estiloDe(a, b);
@@ -65,7 +68,7 @@ class Battle {
     this.o = o; this.wild = !!o.wild; this.ai = o.ai ?? (o.wild ? 0 : 1); this.heals = o.heals || 0; this.bag = o.bag || {};
     this.ev = []; this.over = null; this.turnN = 0; this.runs = 0; this.captured = []; this.beaten = []; this.chispa = 0;
     const fm = o.foeManos || 2, F = this.wild ? 1 : Math.ceil(o.foe.length / fm);
-    const lado = (ws, s, m, k, v) => { const mx = vidaMax(ws, k); return { s, belt: ws.slice(), d: [ws[0], m > 1 && ws[1] || null], mx, hp: Math.max(1, Math.round(mx * v)), sg: {}, v: {}, sta: null, staN: 0, imp: 0, ult: -1, usadas: new Set() }; };
+    const lado = (ws, s, m, k, v) => { const mx = vidaMax(ws, k); return { s, belt: ws.slice(), d: empunadas(ws, m), mx, hp: Math.max(1, Math.round(mx * v)), sg: {}, v: {}, sta: null, staN: 0, imp: 0, ult: -1, usadas: new Set() }; };
     this.g = [lado(o.mine, 0, o.manos || 2, 1, o.vida ?? 1), lado(o.foe, 1, fm, (AGUANTE[F - 1] || 2) * (o.foeK || 1), 1)];
     Object.assign(this.g[1], { fases: F, fase: 0, m: fm }); this.mark();
   }
@@ -239,7 +242,7 @@ class Battle {
   }
   ponArmas(g, d) { g.d = d; g.ult = -1; this.mark(); this.emit('armas', { u: g, d: d.slice() }); }
   /* cambiar lo que empuñas gasta el turno; d = [índice derecha, índice izquierda o -1] */
-  empuna(g, [i, j]) { const a = g.belt[i], b = j >= 0 && j !== i ? g.belt[j] : null; if (!a) return; this.ponArmas(g, [a, b]); this.msg(b ? `Empuñas ${wName(a)} y ${wName(b)}.` : `Empuñas ${wName(a)} a dos manos.`); }
+  empuna(g, [i, j]) { const a = g.belt[i], b = j >= 0 && j !== i && a && !a.fus && !g.belt[j]?.fus ? g.belt[j] : null; if (!a) return; this.ponArmas(g, [a, b]); this.msg(b ? `Empuñas ${wName(a)} y ${wName(b)}.` : `Empuñas ${wName(a)}${a.fus ? '' : ' a dos manos'}.`); }
   tryRun() {
     if (!this.wild) return this.msg('¡No puedes huir de un duelo!'); const [a, b] = this.g.map(g => this.stat(g, 'vel'));
     if (chance(45 + 40 * a / b + 25 * this.runs++)) { this.over = 'flee'; this.emit('sfx', { s: 'run' }); this.msg('¡Escapaste sin problemas!'); } else this.msg('¡No lograste escapar!');

@@ -24,6 +24,7 @@ function setBranch(w, b) {
 }
 function wName(w) {
   if (w.nick) return w.nick;
+  if (w.fus) return ALMAS_N[w.f];
   if (w.br && w.st === 2) return BR_NAMES[w.f][Object.keys(BRANCH).indexOf(w.br)];
   return FAM[w.f].st[w.st];
 }
@@ -32,11 +33,12 @@ function baseStat(w, k) {
   let b = F.b[i] * STAGE_K[w.st];
   if (w.br) b *= BRANCH[w.br].up[k] || 1;
   if (w.relic) b *= 1.06;
+  if (w.fus) b *= ALMAS[k];
   const v = (2 * b + w.iv[i]) * w.lv / 100;
   return k === 'ps' ? Math.floor(v) + w.lv + 12 : Math.floor(v) + 5;
 }
 const maxHp = w => baseStat(w, 'ps');
-const critOf = w => FAM[w.f].cr + (w.br ? BRANCH[w.br].cr || 0 : 0);
+const critOf = w => FAM[w.f].cr + (w.br ? BRANCH[w.br].cr || 0 : 0) + (w.fus ? ALMAS.cr : 0);
 const alive = w => w.hp > 0;
 
 /* Técnicas que puede aprender: familia + elemento + segundo elemento */
@@ -76,7 +78,7 @@ function gainXp(w, n) {
   return ups;
 }
 const canEvolve = w => w.st < 2 && w.lv >= EVO_LV[w.st];
-const canBranch = w => !w.br && w.lv >= EVO_LV[0];
+const canBranch = w => !w.br && !w.fus && w.lv >= EVO_LV[0];
 function evolve(w, branch) {                          // por nivel o por mineral
   const r = maxHp(w); if (branch) setBranch(w, branch);
   if (w.st < 2 && (canEvolve(w) || branch)) w.st++;
@@ -85,6 +87,17 @@ function evolve(w, branch) {                          // por nivel o por mineral
   const opts = learnset(w).filter(x => MOVES[x[1]].t === w.t[1] && MOVES[x[1]].src === 'type' && x[0] <= w.lv && MOVES[x[1]].p && !w.mv.some(q => q.id === x[1]));
   return opts.length ? [opts[opts.length - 1][1]] : [];
 }
+/* Fusión: dos armas del mismo tipo, en su forma final y de distinto elemento, se vuelven una de dos elementos.
+   Esa arma siempre se empuña sola: tiene las ventajas de pelear con una, y ya no se puede separar. */
+const fusionable = w => w.st === 2 && !w.fus;
+const hacenPareja = (a, b) => a !== b && fusionable(a) && fusionable(b) && a.f === b.f && a.t[0] !== b.t[0];
+function fusiona(a, b) {
+  const lv = Math.max(a.lv, b.lv), w = mkWeapon(a.f, a.t[0], lv, { st: 2, relic: a.relic || b.relic });
+  w.xp = Math.max(a.xp, b.xp); w.t = [a.t[0], b.t[0]]; w.fus = 1; w.iv = a.iv.map((v, i) => Math.max(v, b.iv[i]));
+  w.mv = defaultMoves(w).map(id => ({ id, pp: MOVES[id].pp })); w.hp = maxHp(w); return w;
+}
+/* Lo que se lleva en las manos: un arma de dos almas no admite otra al lado */
+function empunadas(ws, manos) { const a = ws[0]; return [a, manos > 1 && a && !a.fus && ws.find((w, i) => i && !w.fus) || null]; }
 function repair(w) { w.hp = maxHp(w); w.sta = null; w.staN = 0; w.mv.forEach(m => m.pp = MOVES[m.id].pp); }
 const xpRatio = w => w.lv >= MAX_LV ? 1 : clamp((w.xp - xpFor(w.lv)) / (xpFor(w.lv + 1) - xpFor(w.lv)), 0, 1);
 const catchRate = w => [.5, .34, .22][w.st] * (w.f === 'escudo' ? .85 : 1);

@@ -140,7 +140,7 @@ class BattleScene {
   ordenes() {
     const b = this.b, g = b.g[0], dos = g.d[0] && g.d[1], M = b.modo(0), full = g.imp >= IMPETU;
     return [...g.d.map((w, h) => w && { k: 'mano', h, n: dos ? `${'DI'[h]}: ${w.nick || FAM[w.f].n}` : 'Atacar', c: TYPES[w.t[0]].c }).filter(Boolean),
-      { k: 'duo', n: full ? M.duo.n : dos ? `Combinado ${g.imp}/${IMPETU}` : `Maestro ${g.imp}/${IMPETU}`, c: full ? '#c8861c' : '#5c5448', off: !full, full, why: 'Falta Ímpetu: se junta al golpear y al cubrirte' }, { k: 'cubre', n: 'Cubrirse', c: '#4870b0' },
+      { k: 'duo', n: full ? M.duo.n : dos || M.almas ? `Combinado ${g.imp}/${IMPETU}` : `Maestro ${g.imp}/${IMPETU}`, c: full ? '#c8861c' : '#5c5448', off: !full, full, why: 'Falta Ímpetu: se junta al golpear y al cubrirte' }, { k: 'cubre', n: 'Cubrirse', c: '#4870b0' },
       { k: 'armas', n: 'Armas', c: '#3c8c54' }, { k: 'bolsa', n: 'Mochila', c: '#9a6c28' }, { k: 'info', n: 'Detalles', c: '#74589c' }, { k: 'huir', n: 'Huir', c: '#5c6470', off: !b.wild, why: 'No puedes huir de un duelo' }];
   }
   async ask() {
@@ -242,7 +242,7 @@ class BattleScene {
         this.tw(70, t => L.oy = DY - 20 * AL * ot.u * (1 - t)); await K(CRUCE.final, 80, ace); L.oy = DY; marca(0, 1.3, tx[1]); marca(0, 1.15, tx[0], 1); sfx(tx[0]); this.estalla(tx[1], c); suelo();
       } else {
         let yA = yG, cortes = 0; const total = A.golpe.filter(q => q[0].c != null).length; for (const [f, ms] of A.golpe) {
-          if (f.c != null) { cortes++; const ult = cortes === total; if (cruza) { this.negro = 0; this.mira(1.14, c.x, c.y); } marca(f.c, (grande ? 1.05 : .86) * (ult ? 1.1 : .9), cortes & 1 ? tx[0] : tx[1] || tx[0]); sfx(ult ? tx[0] : 'throw'); tiembla(ult ? 8 : 4); if (f.j) L.golpe = dos ? 1 - i : i; else L.golpe = i; if (ult && una) { this.rayas = 260; this.estalla(tx[0], c); } }
+          if (f.c != null) { cortes++; const ult = cortes === total; if (cruza) { this.negro = 0; this.mira(1.14, c.x, c.y); } marca(f.c, (grande ? 1.05 : .86) * (ult ? 1.1 : .9), cortes & 1 ? tx[0] : tx[1] || tx[0]); sfx(ult ? tx[0] : 'throw'); tiembla(ult ? 8 : 4); if (f.j) L.golpe = dos ? 1 - i : i; else L.golpe = i; if (ult && una) { this.rayas = 260; if (m.t2) { marca(f.c === 2 ? 0 : f.c, 1.25, m.t2, 1); sfx(m.t2); } this.estalla(tx[0], c); } }
           const y1 = (f.y || 0) * AL, y2 = yA, xa = L.ox, xb = DX + dir * (f.x || 0) * ot.u; if (y1 !== y2 || xa !== xb) this.tw(ms, t => { L.oy = DY + lerp(y2, y1, t) * ot.u; L.ox = lerp(xa, xb, t); }); yA = y1; const cae = A.grieta && y2 < 0 && !y1; await K(f, ms, ms > 60 ? sua : t => t); if (cae) { suelo(); this.shake = grande ? 320 : 220; sfx('bump'); }
         }
         L.oy = DY + yA * ot.u; if (grande) this.shake = Math.max(this.shake, 280); if (fuerte && !A.grieta) polvo(c.x, ot.y, 14, 1.3);
@@ -361,7 +361,7 @@ const pickR = a => a[Math.floor(Math.random() * a.length)];
 const pc_ = x => Math.round(x * 100) + '%';
 function ventajas([a, b]) {
   const m = modoDe(a, b), l = [a, b].filter(Boolean), g = l.filter(w => GRANDE.includes(w.f)), si = [], no = [];
-  if (m.k === 'una') { si.push(`Golpes +${pc_(UNA.atq - 1)}`, `Defensa +${pc_(UNA.def - 1)}, velocidad +${pc_(UNA.vel - 1)}`, `Cubrirte frena el ${pc_(1 - UNA.cubre)} del daño`); no.push('Solo cuatro técnicas y sin alternar manos'); }
+  if (m.k === 'una') { si.push(`Golpes +${pc_(UNA.atq - 1)}`, `Defensa +${pc_(UNA.def - 1)}, velocidad +${pc_(UNA.vel - 1)}`, `Cubrirte frena el ${pc_(1 - UNA.cubre)} del daño`); if (m.almas) { si.unshift('Tus dos elementos en un arma; el combinado usa ambos', `Cuarta forma: números hasta +${pc_(ALMAS.atq - 1)} y crítico +${ALMAS.cr}%`); no.push('No admite otra arma al lado', 'Tiene las debilidades de sus dos elementos'); } no.push('Solo cuatro técnicas y sin alternar manos'); }
   else { si.push(`Ocho técnicas y un combinado: ${m.duo.n}`, m.d); if (m.es) si.push(`${m.es.n}: ${m.es.d.toLowerCase()}`); if (m.gem) si.push('Armas gemelas: +8% de crítico'); no.push('Sumas las debilidades de las dos', 'Los barridos te pegan +25%'); if (g.length) no.push(`Arma grande a una mano: más lento`); }
   const T = tiposDe(l), r = TYPE_IDS.map(t => [t, typeMult(t, T)]); return { m, si, no, debil: r.filter(x => x[1] > 1).map(x => x[0]), fuerte: r.filter(x => x[1] < 1).map(x => x[0]) };
 }
@@ -375,6 +375,6 @@ class EstiloScene {
     const lista = (l, s, c, X, ww, y) => { for (const t of l) for (const [i, q] of wrap(t, ww - 10).entries()) { if (y > bajo - 12) return y; if (!i) text(s, X, y, c, SH_D); text(q, X + 10, y); y += 12; } return y; };
     if (dos) y = Math.max(lista(v.si, '+', '#78c868', X, iw * .54, y), lista(v.no, '-', '#e07858', X + iw * .56, iw * .44, y)) + 3; else y = lista(v.no, '-', '#e07858', X, iw, lista(v.si, '+', '#78c868', X, iw, y)) + 3;
     for (const [n, l] of [['Débil contra', v.debil], ['Resiste', v.fuerte]]) { if (y > bajo - 12) return; text(n, X, y, '#686860', SH_D); let q = X + 68; if (!l.length) text('nada', q, y); for (const t of l) { if (q + 36 > X + iw) { q = X + 68; y += 13; } typeTag(t, q, y + 1, 34); q += 37; } y += 14; }
-    if (y < bajo - 12) { text(fit(`${v.m.k === 'una' ? 'Golpe maestro' : 'Combinado'}: ${v.m.duo.n}`, iw), X, y, '#ffb838', SH_D); y += 12; const f = v.m.duo; wrap(`Cuesta ${IMPETU} de Ímpetu. Potencia ${f.p}. ${describeMove(f)}`, iw).slice(0, Math.floor((bajo - y) / 12)).forEach((l, i) => text(l, X, y + i * 12, '#686860', SH_D)); }
+    if (y < bajo - 12) { text(fit(`${v.m.k === 'una' && !v.m.almas ? 'Golpe maestro' : 'Combinado'}: ${v.m.duo.n}`, iw), X, y, '#ffb838', SH_D); y += 12; const f = v.m.duo; wrap(`Cuesta ${IMPETU} de Ímpetu. Potencia ${f.p}. ${describeMove(f)}`, iw).slice(0, Math.floor((bajo - y) / 12)).forEach((l, i) => text(l, X, y + i * 12, '#686860', SH_D)); }
   }
 }
