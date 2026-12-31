@@ -146,7 +146,7 @@ cada cuatro peleas salían unas dieciséis por atraco, y la alerta no lo cobraba
 
 - **Una olla por piso o por tramo**, unas seis por atraco. Sigue hirviendo a la cuarta pelea y, si no la abres, se va contigo.
 - **Con la corona puesta, guardias y jefes tiran más seguido.** A solas esperan entre tiro y tiro el 54 % de lo de siempre en Fácil, el
-  65 % en Normal, el 53 % en Difícil y el 45 % en Loco por el pan, y cinco puntos más por cada amigo, porque entre varios la rosca toca
+  65 % en Normal, el 57 % en Difícil y el 45 % en Loco por el pan, y cinco puntos más por cada amigo, porque entre varios la rosca toca
   a menos. No aguantan más ni pegan más fuerte. El anuncio del muñequito lo dice.
 - La alerta que sube la olla se queda en media sirena.
 
