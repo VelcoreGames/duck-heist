@@ -150,7 +150,7 @@ const PARTES = {
     const casa = () => t.pon((e, a) => { e.banda = { liberados: ['radio', 'tupper'], escogido: 'pollito', marcas: [] }; e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; a.aGuarida(); });
     await casa(); await t.anota('inicio');
     await t.usa('inicio', { pasa: e => e.state === 'MENU', quieta: true, que: 'ya estás ahí' });
-    for (const [id, [s, dice]] of Object.entries({ ...va, atraco: ['DIFFICULTY', /Plan del atraco/], sinfin: ['DIFFICULTY', /Atraco sin fin/], diario: ['DAILY_BRIEF', /Desafío diario/], como: ['HOW_TO_PLAY', /Cómo jugar/], equipo: ['CREW', /La banda/], cuenta: ['SETTINGS', /Crear cuenta/] })) {
+    for (const [id, [s, dice]] of Object.entries({ ...va, atraco: ['DIFFICULTY', /Plan del atraco/], sinfin: ['DIFFICULTY', /Atraco sin fin/], diario: ['DAILY_BRIEF', /Desafío diario/], como: ['HOW_TO_PLAY', /Cómo jugar/], equipo: ['CREW', /La banda/], amigos: ['FRIENDS', /Con amigos/], cuenta: ['SETTINGS', /Crear cuenta/] })) {
       t.donde = 'inicio'; await t.usa(id, { pasa: (e, a, _, s) => e.state === s, dice, x: s }); t.donde = 'inicio'; t.da('volver'); await t.vuelve('MENU', `desde ${id}`);
     }
     // La barra lleva a cualquier sección desde cualquier otra, y Inicio siempre regresa.
@@ -159,10 +159,6 @@ const PARTES = {
       for (const id of [...orden.slice(i + 1), ...orden.slice(0, i)]) { await t.usa(id, { pasa: (e, a, _, s) => e.state === s, x: va[id][0], quieta: true }); await t.pon((e, a, x) => a.abrir(x), de); }
       await t.usa(de, { pasa: (e, a, _, s) => e.state === s, x: va[de][0], quieta: true, que: 'ya estás ahí' }); await t.usa('inicio', { pasa: e => e.state === 'MENU', quieta: i > 1 });
     }
-    // «Con amigos» abre su propia pantalla, y de ahí se regresa a la guarida.
-    await casa(); t.donde = 'inicio'; t.da('amigos'); await t.aprieta('amigos').catch(e => t.falla(`inicio › amigos: ${e.message.split('\n')[0]}`));
-    const abre = await t.p.getByRole('button', { name: 'Abrir una sala' }).waitFor({ timeout: 15000 }).then(() => true, () => false); if (!abre) t.falla('inicio › amigos: no abrió su pantalla');
-    else { await t.p.getByRole('button', { name: 'Volver al inicio' }).click(); if (await t.p.waitForSelector('.mn-guarida', { timeout: 20000 }).then(() => true, () => false)) t.bien += 2; else t.falla('inicio › amigos: no regresa a la guarida'); }
   },
   async plan(t) {
     const abre = (modo, loco = false) => t.pon((e, a, [modo, loco]) => { e.madUnlocked = loco; e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; e.seedInput = ''; e.difficultyIndex = 1; e.difficulty = 'normal'; a.aGuarida(); a.abrir(modo); }, [modo, loco]);

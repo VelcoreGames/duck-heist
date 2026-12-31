@@ -28,7 +28,7 @@ export default function Guarida() {
   const grande = amplio ? 270 : 146, chico = amplio ? 178 : 98;
   return <div className="mn-capa mn-pantalla mn-guarida" data-capa data-riel="inicio" tabIndex={-1} style={{ ['--acento' as string]: '#ffc23a' }}>
     <Riel activa="inicio" />
-    <div className="mn-sala">
+    <div className="mn-sala" data-invita={l.invitan.length ? '' : undefined}>
       <div className="mn-sala-fondo"><Escena de="guarida" escala={ex} dy={amplio ? 40 : 0} /><i className="mn-brasa" /></div>
       <h1 className="mn-logo"><Arte de="logo" ancho={amplio ? 564 : 282} alto={amplio ? 84 : 42} texto="Duck Heist" /></h1>
       <Boton id="equipo" tipo="limpio" className="mn-equipo" aria-label={`Entra ${va.nombre}. Cambiar`} onClick={() => a.abrir('banda')}>

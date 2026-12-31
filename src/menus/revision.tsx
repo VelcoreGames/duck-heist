@@ -10,6 +10,7 @@ import { delDia, type Quien } from '../banda/banda';
 import { crearAcciones, type Acciones } from './acciones';
 import { Mando } from './mando';
 import Menus, { type Medida } from './Menus';
+import { conAmigos, sinFingir } from './revisaAmigos';
 import { buscas } from './revisaBusca';
 import type { Dir } from './foco';
 
@@ -24,7 +25,7 @@ const enAtraco = (e: GameEngine, modo: 'heist' | 'endless' | 'daily' = 'heist') 
   e.player.items = ['hot_sauce', 'double_yolk', 'butter', 'fortunate_plume', 'reinforced_shell', 'greasy_wings', 'monocle', 'getaway_map'];
   e.player.weapons[1] = WEAPONS.breadcrumb_shotgun; e.player.activeItem = 'emergency_quack'; e.player.bankKeys = 2; e.player.crumbs = 29;
 };
-const limpio = (e: GameEngine) => { e.swap = null; e.activeSwap = null; e.confirmKind = null; e.controlResetConfirm = false; e.controlCapture = false; e.endless.marketOpen = false; e.dailyResult = null; e.paidContracts = [];
+const limpio = (e: GameEngine) => { sinFingir(); e.swap = null; e.activeSwap = null; e.confirmKind = null; e.controlResetConfirm = false; e.controlCapture = false; e.endless.marketOpen = false; e.dailyResult = null; e.paidContracts = [];
   e.banda = { liberados: [], escogido: 'pollito', marcas: [] }; e.settings.reduceMotion = false; e.heistCheckpointQuien = e.endlessCheckpointQuien = 'pollito';
   e.madUnlocked = false; e.seBusca = { ganados: [], va: 0, estela: null }; e.nivel = e.heistCheckpointNivel = 0; };
 const carrera = (tab: number): Escena => ({ nombre: `carrera ${tab + 1}`, vuelve: S.MENU, pon: (e, a) => {
@@ -189,7 +190,7 @@ export async function galeria(m: Medida, movil: boolean) {
   const lienzo = document.createElement('canvas'), e = createEngine(lienzo, lienzo.getContext('2d')!); e.testing = true;
   const raiz = createRoot(caja); let montado = false; const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
   const a = crearAcciones(e, { refrescar: pinta, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {}); montado = true;
-  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco)].filter(x => !(movil && x.soloPc));
+  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...conAmigos].filter(x => !(movil && x.soloPc));
   return { e, a, mando, pinta, nombres: todas.map(x => x.nombre), ve(nombre: string) { limpio(e); e.state = S.PLAYING; pinta(); todas.find(x => x.nombre === nombre)!.pon(e, a); pinta(); a.aviso.texto = ''; pinta(); } };
 }
 
@@ -210,7 +211,7 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
     const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
     const a = crearAcciones(e, { refrescar: () => {}, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {});
     mando.teclas = true; montado = true;
-    for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco)].filter(x => !solo || x.nombre.includes(solo))) {
+    for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...conAmigos].filter(x => !solo || x.nombre.includes(solo))) {
       if (movil && esc.soloPc) continue;
       const donde = `${esc.nombre} a ${m.w}×${m.h}`;
       const anota = (que: string, mal: string[]) => { if (mal.length) informe.failures.push(`${donde}, ${que}: ${[...new Set(mal)].slice(0, 6).join('; ')}`); else informe.passed++; };
@@ -235,7 +236,7 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
         if (esc.vuelve) { mando.volver(); pinta(); anota('volver', e.state === esc.vuelve ? [] : [`regresa a ${e.state} y no a ${esc.vuelve}`]); }
       } catch (error) { informe.failures.push(`${donde}: ${String(error)}`); }
     }
-    raiz.unmount(); caja.remove();
+    sinFingir(); raiz.unmount(); caja.remove();
   }
   return informe;
 }
