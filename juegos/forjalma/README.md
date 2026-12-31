@@ -53,6 +53,7 @@ JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen e
 | `06-texto-ui.js` | Letra, ventanas y barras |
 | `09-mapas.js` | Mapas, rivales y armas salvajes por zona |
 | `10-audio.js` | Música y efectos |
+| `20-guerrero.js`, `21-poses.js` | Dibujo del guerrero y, aparte, sus poses y los cuadros de cada ataque: para cambiar un golpe basta tocar `GOLPES` o `GESTO` |
 | `11-combate-ui.js`, `12-menus.js` | Pantallas de combate, arsenal, tienda, forja y baúl |
 | `13-estado.js` | Partida, guardado y menú de pausa |
 | `14-mundo.js`, `15-historia.js` | Exploración, título, introducción y final |

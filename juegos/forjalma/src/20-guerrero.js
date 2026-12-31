@@ -70,7 +70,7 @@ class Figura {
   canvas(hd) { if (!hd && this.k > 1.01) this.contra(); if (this.fino) this.P.outline(LINEA); const c = this.P.canvas(); if (!hd) c.hd = 0; return c; }
 }
 const MALLA = (x, y) => { const f = y >> 1, q = (x + (f & 1) * 2) & 3; return y & 1 ? (q === 0 ? 2 : 0) : q === 1 ? -1.6 : q === 3 ? 1.4 : 0; }, CUERO_T = (x, y) => (x * 7 + y * 13) % 11 === 0 ? .9 : 0;
-const _gt = new Map(), guarda = (k, f) => { let c = _gt.get(k); if (c) _gt.delete(k); else { if (_gt.size > 360) _gt.delete(_gt.keys().next().value); c = f(); } _gt.set(k, c); return c; };
+const _gt = new Map(), guarda = (k, f) => { let c = _gt.get(k); if (c) _gt.delete(k); else { if (_gt.size > 440) _gt.delete(_gt.keys().next().value); c = f(); } _gt.set(k, c); return c; };
 const lookKey = l => [l.skin, l.style, l.hair, l.tunic, l.cape ?? '', l.err || ''].join();
 function tonos(l) {
   if (l.err) { const T = TYPES[l.err].r, t = q => mix(q, T[3], .22); return { piel: NOCHE5, pelo: NOCHE5, ropa: rampa(t('#7c78a0'), t('#4c4870'), t('#2c2848')), capa: rampa(t('#5c5480'), t('#38325a'), t('#201c38')), forro: rampa(t('#3c3458'), t('#262040'), t('#161228')), pant: NOCHE5, orla: [T[0], T[0], T[1], T[2], T[3]], guante: ACERO.map(c => mix(c, '#4c4468', .55)), bota: NOCHE5 }; }
@@ -95,11 +95,15 @@ function manto(l, k, f) {
     return F.canvas();
   });
 }
-/* Piernas. pose 0 guardia, 1 zancada, 2 rodilla en tierra */
-const PASOS = [{ l: [[6, -50], [18.5, -30], [17.5, -5]], c: [[-4, -50], [-11, -29], [-20, -5]] }, { l: [[7, -46], [25, -31], [24, -5]], c: [[-4, -46], [-15, -25], [-32, -7]] }, { l: [[6, -34], [19, -25], [18, -5]], c: [[-4, -34], [-7, -7], [-24, -5]] }];
+/* Piernas: 0 firme, 1 y 2 zancada y rodilla, 3 guardia abierta, 4 carga, 5 a fondo, 6 salto, 7 remate bajo, 8 otra zancada, 9 cede */
+const PASOS = [{ l: [[6, -50], [18.5, -30], [17.5, -5]], c: [[-4, -50], [-11, -29], [-20, -5]] }, { l: [[7, -46], [25, -31], [24, -5]], c: [[-4, -46], [-15, -25], [-32, -7]] }, { l: [[6, -34], [19, -25], [18, -5]], c: [[-4, -34], [-7, -7], [-24, -5]] },
+  { l: [[6, -46], [22, -29], [24, -5]], c: [[-4, -46], [-17, -26], [-30, -5]] }, { l: [[4, -45], [20, -28], [31, -5]], c: [[-6, -45], [-20, -26], [-20, -5]] }, { l: [[8, -38], [31, -30], [33, -5]], c: [[-3, -38], [-21, -22], [-41, -5]] }, { l: [[6, -50], [25, -37], [15, -16]], c: [[-4, -50], [-17, -30], [-35, -20]] },
+  { l: [[6, -34], [28, -28], [28, -5]], c: [[-4, -34], [-16, -12], [-37, -5]] }, { l: [[6, -47], [15, -25], [3, -5]], c: [[-4, -47], [-3, -24], [-23, -17]] }, { l: [[4, -47], [22, -32], [30, -5]], c: [[-6, -47], [-22, -29], [-25, -5]] }];
+/* la cadera de cada postura mueve al tronco */
+const CADERA = PASOS.map(({ l, c }) => [(l[0][0] + c[0][0]) / 2 - 1, l[0][1] + 50]);
 function piernas(l, k, pose = 0) {
   return guarda('p' + lookKey(l) + k + pose, () => {
-    const F = new Figura(84 * k, 62 * k, k, Math.round(44 * k), Math.round(56 * k)), T = tonos(l), pes = dorso(l) === 'pesado', J = PASOS[pose];
+    const F = new Figura(108 * k, 62 * k, k, Math.round(56 * k), Math.round(56 * k)), T = tonos(l), pes = dorso(l) === 'pesado', J = PASOS[pose];
     for (const n of ['l', 'c']) {
       const [h, r, p] = J[n], osc = n === 'l', O = R => osc ? [R[1], R[2], R[2], R[3], R[4]] : R, tira = (a, b, g) => { const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, x = -dy / d, y = dx / d, m = t => [a[0] + dx * t, a[1] + dy * t], q = (t, w) => { const [X, Y] = m(t); return [X + x * w, Y + y * w]; }; return [q(-.04, g[0]), q(.4, g[1]), q(1, g[2]), q(1.02, -g[2]), q(.4, -g[1]), q(-.04, -g[0])]; };
       /* muslo ancho que se cierra en la rodilla; pantorrilla con curva y tobillo delgado */
@@ -302,39 +306,55 @@ const claseArma = f => FILO.includes(f) ? 'tajo' : PESADO.includes(f) ? 'mazazo'
 /* el peleador se dibuja en pixel fino: dos por unidad de pantalla */
 const escala = u => Math.round(u * 40) / 20;
 class Luchador {
-  constructor(look, s, atras = false) { this.atras = atras; this.W = [null, null]; this.z = 1; this.blanco = 0; this.l = look; this.s = s; this.m = s ? -1 : 1; this.ox = this.oy = this.sx = 0; this.vis = 1; this.cae = 0; this.golpe = -1; this.t = s * 900; this.h = [0, 1].map(() => ({ x: 0, y: 0, a: 0 })); this.g = [null, null]; this.est = [[], []]; }
+  constructor(look, s, atras = false) { this.atras = atras; this.W = [null, null]; this.z = 1; this.blanco = 0; this.l = look; this.s = s; this.m = s ? -1 : 1; this.ox = this.oy = this.sx = 0; this.vis = 1; this.cae = 0; this.golpe = -1; this.t = s * 900; this.h = [0, 1].map(() => ({ x: 0, y: 0, a: 0 })); this.g = [null, null]; this.est = [[], []]; this.inc = 0; this.p = null; this.cad = [0, 0]; this.cansa = 0; this.fan = null; }
+  get estampa() { const w = this.W[0] || this.W[1]; return this.l.err || !w ? [3, 4] : ESTAMPA[w.f]; }
+  get postura() { return this.cae > .4 ? 2 : this.p ?? this.estampa[0]; }
+  /* cuánto se movió el hombro i por la cadera y la inclinación */
+  hombro(i) { const [sx, sy] = (this.atras ? HOMBRO_E : HOMBRO)[i], r = this.inc * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), y = sy + 52; return [sx * c - y * s - sx + this.cad[0], sx * s + y * c - y + this.cad[1]]; }
   /* ¿la mano i es la del lado izquierdo de la pantalla? (sin contar el espejo del rival) */
   izq(i) { return this.atras ? i === 1 : i === 0; }
   get doble() { const [a, b] = this.W; return a && !b && DOBLE.includes(a.f); }
-  guardia(i, w) { if (!i && w && this.doble) return this.atras ? [21, -57, w.f === 'lanza' ? 40 : 66] : [16, -56, w.f === 'lanza' ? 26 : 58]; return (this.atras ? GUARDIA_E : GUARDIA)[w ? w.f : 'guanteletes'][i]; }
+  guardia(i, w) { if (w && w.f === 'arco' && !this.atras && !i && !this.W[1]) return [16, -64, 14]; if (!i && w && this.doble) return this.atras ? [21, -57, w.f === 'lanza' ? 40 : 66] : [16, -56, w.f === 'lanza' ? 26 : 58]; return (this.atras ? GUARDIA_E : GUARDIA)[w ? w.f : 'guanteletes'][i]; }
   /* la guardia cambia poco a poco cuando cambia el arma */
-  update(dt, W) { this.W = W; if (this.blanco > 0) this.blanco -= dt; const q = Math.min(1, dt / 110); for (const i of [0, 1]) { const t = this.guardia(i, W[i]), g = this.g[i] ||= [...t]; for (let k = 0; k < 3; k++) g[k] += (t[k] - g[k]) * q; } }
+  update(dt, W) { this.W = W; if (this.blanco > 0) this.blanco -= dt; const C = CADERA[this.l.err ? 0 : this.postura], qc = Math.min(1, dt / 40), e = this.estampa; for (const z of [0, 1]) this.cad[z] += (C[z] - this.cad[z]) * qc; if (this.p === null) this.inc += (e[1] + this.cansa * 8 - this.inc) * Math.min(1, dt / 90); const q = Math.min(1, dt / 110); for (const i of [0, 1]) { const t = this.guardia(i, W[i]), g = this.g[i] ||= [...t]; for (let k = 0; k < 3; k++) g[k] += (t[k] - g[k]) * q; } }
   /* posición de la mano i en unidades y ángulo del arma */
   mano(i, w, T = Clock.t) {
-    if (i && !w && this.doble && !this.h[1].x && !this.h[1].y) { const p = this.mano(0, this.W[0], T), r = p.a * Math.PI / 180; return { x: p.x - Math.cos(r) * AGARRE, y: p.y + Math.sin(r) * AGARRE, a: p.a, base: p.base }; }
-    const t = this.guardia(i, w), g = this.g[i] || t, h = this.h[i], br = OPTS.calm ? 0 : Math.sin((T + this.t) / 430 + i * .7) * .9; return { x: g[0] + h.x, y: g[1] + h.y + br + this.cae * 6, a: g[2] + h.a, base: t[2] }; }
+    if (i && !w && this.doble && !this.h[1].x && !this.h[1].y) { const p = this.mano(0, this.W[0], T), r = p.a * Math.PI / 180, A = this.hombro(0), B = this.hombro(1); return { x: p.x - Math.cos(r) * AGARRE + A[0] - B[0], y: p.y + Math.sin(r) * AGARRE + A[1] - B[1], a: p.a, base: p.base }; }
+    const t = this.guardia(i, w), g = this.g[i] || t, h = this.h[i], br = OPTS.calm ? 0 : Math.sin((T + this.t) / 430 + i * .7) * .9; return { x: g[0] + h.x, y: g[1] + h.y + br, a: g[2] + h.a, base: t[2] }; }
+  /* un cuadro de la animación: manos, cuerpo y piernas a la vez (ver 21-poses.js) */
+  cuadro(i, f, ms, e = t => t) {
+    const meta = (k, v) => { if (!v) return null; const w = this.W[k], g = this.guardia(k, w), [sx, sy] = (this.atras ? HOMBRO_E : HOMBRO)[k], dob = this.doble && k === 0 ? .68 : 1, fijo = w && w.f === 'escudo', vx = f.abre && !this.atras ? k ? 13 : -13 : v[0]; return { x: sx + vx * dob - g[0], y: sy + v[1] - g[1], a: fijo ? clamp((v[2] - 60) * .14, -14, 14) : v[2] - g[2] }; };
+    const A = meta(i, f.m), j = 1 - i, B = this.doble ? null : meta(j, f.o), a = { ...this.h[i] }, b = { ...this.h[j] }, c = this.inc; if (f.p != null) this.p = f.p;
+    return tween(ms / (G.opts.fast ? 1.6 : 1), t => { const q = e(t); for (const k of ['x', 'y', 'a']) { if (A) this.h[i][k] = lerp(a[k], A[k], q); if (B) this.h[j][k] = lerp(b[k], B[k], q); } if (f.inc != null) this.inc = lerp(c, f.inc, q); });
+  }
+  /* regresa a la guardia */
+  suelta(ms, e = t => 1 - (1 - t) ** 3) { this.p = null; return Promise.all([0, 1].map(i => this.mueve(i, {}, ms, e))); }
+  async gesto(i, f, ms, queda, vuelve = 240) { const n = this.gn = (this.gn || 0) + 1; await this.cuadro(i, f, ms, t => 1 - (1 - t) ** 3); await tween(queda, () => {}); if (this.gn === n && !this.rec) await this.suelta(vuelve); }
   /* lleva la mano i a un gesto {x, y, a} */
   mueve(i, to, ms, f = t => t) { const h = this.h[i], a = { ...h }; return tween(ms / (G.opts.fast ? 1.6 : 1), t => { const q = f(t); for (const k of ['x', 'y', 'a']) h[k] = lerp(a[k], to[k] ?? 0, q); }); }
   /* deja listas las piezas para que el primer cuadro no se trabe */
-  prepara(u) { const k = escala(u); if (!this.l.err) for (const p of [0, 1]) piernas(this.l, k, p); for (let f = 0; f < 4; f++) this.atras ? espalda(this.l, k, f) : manto(this.l, k, f); if (!this.atras) { tronco(this.l, k, true); tronco(this.l, k, false); } }
+  prepara(u) { const k = escala(u); if (!this.l.err) for (let p = 0; p < PASOS.length; p++) piernas(this.l, k, p); for (let f = 0; f < 4; f++) this.atras ? espalda(this.l, k, f) : manto(this.l, k, f); if (!this.atras) { tronco(this.l, k, true); tronco(this.l, k, false); } }
   dibuja(cx, X, Y, u, W, D) {
-    if (this.vis <= 0) return; const k = escala(u), E = !!this.l.err, T = Clock.t + this.t, fase = OPTS.calm ? 0 : Math.floor(T / 190) & 3, corre = Math.abs(this.ox) > 8, pose = this.cae > .4 ? 2 : corre ? 1 : 0, br = OPTS.calm ? 0 : Math.sin(T / 430) * .7 + (E ? Math.sin(T / 620) * 2.4 - 3 : 0), ba = Math.round((br + (corre && !E ? 4 : 0) + this.cae * 16) * k);
+    if (this.vis <= 0) return; const k = escala(u), E = !!this.l.err, T = Clock.t + this.t, corre = Math.abs(this.ox) > 8, fase = OPTS.calm ? 0 : Math.floor(T / (corre ? 90 : 190)) & 3, pose = this.postura, br = OPTS.calm ? 0 : Math.sin(T / (this.cansa ? 260 : 430)) * (.7 + this.cansa * .6) + (E ? Math.sin(T / 620) * 2.4 - 3 : 0), ba = Math.round(br * k), cx0 = Math.round(this.cad[0] * k), cy0 = Math.round(this.cad[1] * k), H0 = [0, 1].map(i => this.hombro(i).map(v => Math.round(v * k)));
     X = par(X + this.ox + this.sx); Y = par(Y + this.oy); cx.save(); cx.globalAlpha = clamp(this.vis, 0, 1); if (this.cae > 0) { cx.beginPath(); cx.rect(X - 200, Y - 300, 400, 302); cx.clip(); } cx.translate(X, Y); cx.scale(this.m / 2 * this.z, .5 * this.z); if (this.blanco > 0 && !OPTS.calm) cx.filter = 'brightness(1.9)'; const pon = (c, ox, oy, dy) => cx.drawImage(c, -Math.round(ox * k), dy - Math.round(oy * k));
-    const B = this.atras, fv = corre ? fase | 1 : fase; if (!B) pon(manto(this.l, k, fv), 64, 120, ba); if (!E) pon(piernas(this.l, k, pose), 44, 56, 0);
+    const B = this.atras, fv = corre ? fase | 1 : fase, ladea = f => { cx.save(); cx.translate(cx0, cy0 - Math.round(52 * k)); cx.rotate(Math.round(this.inc) * Math.PI / 180); cx.translate(0, Math.round(52 * k)); f(); cx.restore(); };
+    /* al correr deja su sombra atrás */
+    if (this.fan) { const a = cx.globalAlpha; for (const [n, g] of this.fan.entries()) { cx.save(); cx.globalAlpha = a * (.1 + n * .09); cx.translate((g.x - this.ox) * this.m * 2 / this.z, (g.y - this.oy) * 2 / this.z); cx.scale(g.z / this.z, g.z / this.z); if (!E) pon(piernas(this.l, k, g.p), 56, 56, 0); ladea(() => B ? pon(espalda(this.l, k, fv), 62, 120, 0) : pon(manto(this.l, k, fv), 64, 120, 0)); cx.restore(); } this.fan.push({ x: this.ox, y: this.oy, z: this.z, p: pose }); if (this.fan.length > 3) this.fan.shift(); }
+    if (!B) ladea(() => pon(manto(this.l, k, fv), 64, 120, ba)); if (!E) pon(piernas(this.l, k, pose), 56, 56, 0);
     /* de espaldas, el brazo que cruza por delante del cuerpo queda detrás de él */
     const orden = B ? this.doble ? [1, 'c', 0] : ['c', 1, 0] : [1, 'c', 0];
     for (const i of orden) {
-      if (i === 'c') { if (B) pon(espalda(this.l, k, fv), 62, 120, ba); else pon(tronco(this.l, k, T % 3800 > 130), 32, 120, ba); continue; }
-      const w = W[i], p = this.mano(i, w), b = brazo(this.l, k, i, p.x, p.y, B), d = w && D[i], hx = Math.round(b.x * k), hy = Math.round(b.y * k) + ba, funda = w && (w.f === 'guanteletes' || w.f === 'escudo'), arma = () => { if (w && d && d.vis > 0 && d.sc > 0) this.arma(cx, w, k, p, hx + (d.ox || 0) * this.m * 2, hy + (d.oy || 0) * 2, d, i); }, pu = () => { const c = puno(this.l, k, B ? 0 : i, p.a, b); cx.drawImage(c, hx - Math.round(7 * k), hy - Math.round(7 * k)); };
-      if (!funda) arma(); cx.drawImage(b.c, -b.ox, ba - b.oy); pu(); if (funda) arma();
+      if (i === 'c') { ladea(() => B ? pon(espalda(this.l, k, fv), 62, 120, ba) : pon(tronco(this.l, k, T % 3800 > 130), 32, 120, ba)); continue; }
+      const w = W[i], p = this.mano(i, w), b = brazo(this.l, k, i, p.x, p.y, B), d = w && D[i], [qx, qy] = H0[i], hx = Math.round(b.x * k) + qx, hy = Math.round(b.y * k) + ba + qy, funda = w && (w.f === 'guanteletes' || w.f === 'escudo'), arma = () => { if (w && d && d.vis > 0 && d.sc > 0) this.arma(cx, w, k, p, hx + (d.ox || 0) * this.m * 2, hy + (d.oy || 0) * 2, d, i); }, pu = () => { const c = puno(this.l, k, B ? 0 : i, p.a, b); cx.drawImage(c, hx - Math.round(7 * k), hy - Math.round(7 * k)); };
+      if (!funda) arma(); cx.drawImage(b.c, qx - b.ox, qy + ba - b.oy); pu(); if (funda) arma();
     } cx.restore();
   }
   arma(cx, w, k, p, x, y, d, i) {
-    const S = armaMano(w, k, p.base, (d.blink || 0) % 4200 < 130), gira = p.a - p.base + (d.gira || 0), pinta = (im, gr, al) => { cx.save(); cx.globalAlpha *= al; cx.translate(Math.round(x), Math.round(y)); if (gr) cx.rotate(-gr * Math.PI / 180); if (d.sc < 1) cx.scale(d.sc, d.sc); cx.drawImage(im, -S.ax, -S.ay); cx.restore(); };
+    const S = armaMano(w, k, p.base, (d.blink || 0) % 4200 < 130), gira = p.a - p.base + (d.gira || 0), pinta = (im, gr, al, X = x, Y = y) => { cx.save(); cx.globalAlpha *= al; cx.translate(Math.round(X), Math.round(Y)); if (gr) cx.rotate(-gr * Math.PI / 180); if (d.sc < 1) cx.scale(d.sc, d.sc); cx.drawImage(im, -S.ax, -S.ay); cx.restore(); };
     /* el arma alumbra: resplandor de su elemento a media hoja */
     if (d.vis > .5 && d.sc >= 1) { const g = p.a * Math.PI / 180, n = w.f === 'escudo' || w.f === 'guanteletes' ? 0 : w.f === 'arco' ? 8 : 24, im = resplandor(TYPES[w.t[0]].r[2], 30), q = Math.round(74 * k); cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha *= OPTS.calm ? .42 : .42 + Math.sin(Clock.t / 340 + i * 2) * .07; cx.drawImage(im, Math.round(x + Math.cos(g) * n * k - q / 2), Math.round(y - Math.sin(g) * n * k - q / 2), q, q); cx.restore(); }
     /* estela del golpe */
-    const e = this.est[i]; if (this.golpe === i && !OPTS.calm) { const c = silhouette(S.c, TYPES[w.t[0]].r[1]); e.forEach((g, n) => pinta(c, g, .12 + n * .1)); e.push(gira); if (e.length > 5) e.shift(); } else if (e.length) e.length = 0;
+    const e = this.est[i]; if ((this.golpe === i || this.golpe === 2) && !OPTS.calm) { const c = silhouette(S.c, TYPES[w.t[0]].r[1]); e.forEach(([g, X, Y], n) => { const [b, U, V] = e[n + 1] || [gira, x, y]; pinta(c, g, .1 + n * .09, X, Y); pinta(c, (g + b) / 2, .13 + n * .09, (X + U) / 2, (Y + V) / 2); }); e.push([gira, x, y]); if (e.length > 5) e.shift(); } else if (e.length) e.length = 0;
     pinta(d.sc < 1 || (d.fl > 0 && !OPTS.calm && Math.floor(d.fl / 45) & 1) ? silhouette(S.c, '#ffffff') : S.c, gira, clamp(d.vis, 0, 1));
   }
 }
@@ -343,7 +363,7 @@ const _bp = new Map();
 function bigPerson(look, view = 'front', size = 64, armas = []) {
   const key = lookKey(look) + view + size + armas.map(w => w ? [w.f, w.t, w.st].join() : '').join('/'); let c = _bp.get(key); if (c) return c; if (_bp.size > 60) _bp.clear();
   const q = size * 2, k = Math.floor((q - 3) / 108 * 20) / 20, x = (c = mk(q, q)).getContext('2d'); c.hd = 1; x.translate(Math.round(q * .53), q - 2); if (view === 'back') { x.translate(-Math.round(q * .06), 0); x.scale(-1, 1); } const pon = (im, ox, oy) => x.drawImage(im, -Math.round(ox * k), -Math.round(oy * k));
-  pon(manto(look, k, 0), 64, 120); if (!look.err) pon(piernas(look, k), 44, 56); for (const i of [1, 0]) { const w = armas[i], g = w ? GUARDIA[w.f][i] : [[-21, -49], [26, -50]][i], b = brazo(look, k, i, g[0], g[1]), hx = Math.round(b.x * k), hy = Math.round(b.y * k); if (!i) pon(tronco(look, k), 32, 120); if (w) { const a = armaMano(w, k, g[2]); x.drawImage(a.c, hx - a.ax, hy - a.ay); } x.drawImage(b.c, -b.ox, -b.oy); x.drawImage(puno(look, k, i, w ? g[2] : i ? 60 : 110, b), hx - Math.round(7 * k), hy - Math.round(7 * k)); } _bp.set(key, c); return c;
+  pon(manto(look, k, 0), 64, 120); if (!look.err) pon(piernas(look, k), 56, 56); for (const i of [1, 0]) { const w = armas[i], g = w ? GUARDIA[w.f][i] : [[-21, -49], [26, -50]][i], b = brazo(look, k, i, g[0], g[1]), hx = Math.round(b.x * k), hy = Math.round(b.y * k); if (!i) pon(tronco(look, k), 32, 120); if (w) { const a = armaMano(w, k, g[2]); x.drawImage(a.c, hx - a.ax, hy - a.ay); } x.drawImage(b.c, -b.ox, -b.oy); x.drawImage(puno(look, k, i, w ? g[2] : i ? 60 : 110, b), hx - Math.round(7 * k), hy - Math.round(7 * k)); } _bp.set(key, c); return c;
 }
 
 /* ---------- Armas en las manos sobre el mapa ---------- */
