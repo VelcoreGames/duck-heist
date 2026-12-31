@@ -240,6 +240,7 @@ export const JUEGOS = [
       foto: ['forjalma-cel-v4.webp', 1688, 780, ['Forjalma en un celular, con la cruceta a la izquierda y los botones a la derecha', 'Forjalma on a phone, with the D-pad on the left and the buttons on the right']],
     },
     novedades: [
+      ['2026-12-31', ['Versión 1.2: magia y golpes nuevos', 'Version 1.2: new magic and attacks'], ['es', 'en']],
       ['2026-12-31', ['Versión 1.1: a pantalla completa', 'Version 1.1: edge to edge'], ['El juego ya llena la pantalla en la PC y en el celular. En el celular se juega acostado, con la cruceta y los botones encima; en menús y combates tocas directo lo que quieres.', 'The game now fills the screen on PC and phone. On your phone you play in landscape, with the D-pad and buttons over the game; in menus and combat you just tap what you want.']],
       ['2026-12-31', ['Versión 1.0, ahora también en app', 'Version 1.0, now as an app too'], ['Forjalma ya tiene app de Android. El juego en la PC y la app llevan el mismo número de versión y reciben los mismos cambios.', 'Forjalma now has an Android app. The PC game and the app share one version number and get the same changes.']],
       ['2026-12-31', ['Arma de Dos Almas', 'Two-Soul Weapon'], ['Con Zaahita unes dos armas del mismo tipo y distinto elemento en una sola, más fuerte y con los dos poderes. Siempre se empuña sola.', 'Use Zaahita to fuse two weapons of the same type and different elements into one stronger weapon with both powers. It’s always wielded alone.']],
