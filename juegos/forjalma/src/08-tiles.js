@@ -17,6 +17,9 @@ const PAL = {
   interior: { g: ['#e0b884', '#c89868', '#a87848', '#7c5434', '#543422'], d: ['#dcac68', '#c89450', '#b07c40', '#885830', '#5c3820'], tree: ['#a4c44c', '#74a43c', '#4c8438', '#306434', '#1c442c'], rock: ['#e4d4b8', '#c4ac8c', '#9c8068', '#6c5448', '#443230'], tall: ['#c4d85c', '#84b040', '#508838', '#305c30', '#1c3c28'] },
   santuario: { g: ['#8088b4', '#646c98', '#4e547c', '#383c60', '#242844'], d: ['#8088b4', '#646c98', '#4e547c', '#383c60', '#242844'], tree: ['#a4c44c', '#74a43c', '#4c8438', '#306434', '#1c442c'], rock: ['#a8b0dc', '#7880b0', '#565c8c', '#383c64', '#202444'], tall: ['#c4d85c', '#84b040', '#508838', '#305c30', '#1c3c28'] }
 };
+/* mundo sobrio: se quita color y luz a la paleta de cada zona */
+const apaga = (h, s = .66, l = .84) => { const p = rgb(h), g = p[0] * .3 + p[1] * .59 + p[2] * .11; return hex(p.map((v, i) => clamp((g + (v - g) * s) * l + [2, 0, 5][i], 0, 255))); };
+for (const z in PAL) for (const q in PAL[z]) PAL[z][q] = PAL[z][q].map(c => apaga(c));
 const MADERA = ['#dca468', '#b87c48', '#905a34', '#643c26', '#40241a'], PIEDRA = ['#d4d0cc', '#b0aaa8', '#8a8488', '#625c66', '#403a48'], TINTA = '#2c1a1c';
 const px = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w || 1, h || 1); };
 const par = v => Math.round(v * 2) / 2;                      // a la rejilla fina

@@ -79,10 +79,9 @@ const ballTone = r => (x, y) => { const q = x * .6 - y * .8; return q > .35 ? r[
 /* Ojo viviente */
 function eye(R, u, v, r, m, shut) {
   R.disc(u, v, r + 1.6, r + 1.6, m.tr[2]); R.disc(u, v, r + .7, r + .7, m.tr[0]);
-  if (shut) { R.disc(u, v, r, r, m.tr[1]); const [x, y] = R.at(u, v), n = Math.max(1, Math.round(r * R.k * .8)); for (let i = -n; i <= n; i++) R.set(x + i, y, m.o); return; }
-  R.disc(u, v, r, r, '#fffaf0'); R.disc(u, v, r * .74, r * .74, m.gem[2]); R.disc(u, v, r * .5, r * .5, m.gem[1]);
-  const [x, y] = R.at(u, v), h = Math.max(0, Math.round(r * R.k * .34)); for (let i = -h; i <= h; i++) R.set(x, y + i, '#181020');
-  R.set(x - 1, y - Math.max(1, h), '#ffffff');
+  if (shut) { R.disc(u, v, r, r, '#120c12'); const [x, y] = R.at(u, v), n = Math.max(1, Math.round(r * R.k * .6)); for (let i = -n; i <= n; i++) R.set(x + i, y, Math.abs(i) < n * .6 ? m.gem[2] : m.gem[3] || m.gem[2]); return; }
+  R.disc(u, v, r, r, '#120c12'); R.disc(u, v, r * .82, r * .56, mix(m.gem[4] || m.gem[2], '#120c12', .3)); R.disc(u, v, r * .62, r * .5, m.gem[2]); R.disc(u, v, r * .34, r * .34, m.gem[1]);
+  const [x, y] = R.at(u, v), h = Math.max(0, Math.round(r * R.k * .5)); for (let i = -h; i <= h; i++) R.set(x, y + i, '#181020');
 }
 
 /* Cada familia dibuja su cuerpo y devuelve anclas para adornos: [u, v] */
@@ -231,7 +230,9 @@ const SHAPE = {
 const HAND_OF = { espada: 'cuero', katana: 'rojo', dagas: 'negro', guadana: 'negro', hacha: 'madera', mazo: 'madera', mandoble: 'azul', guanteletes: 'cuero', lanza: 'madera', escudo: 'cuero', arco: 'madera', baston: 'madera' };
 function matiz(w) {
   const T = TYPES[w.t[0]], T2 = w.t[1] ? TYPES[w.t[1]] : null;
-  const m = { bl: T.r, b2: T2 ? T2.r : null, hd: HANDLE[HAND_OF[w.f]], tr: w.relic ? TRIM[2] : TRIM[w.st], o: T.o, rune: T2 ? T2.r[1] : w.t[0] === 'forja' ? T.r[3] : T.r[1], gem: w.t[0] === 'forja' ? ['#fff', '#ffb0a0', '#d84838'] : T.r };
+  /* hojas de acero teñido por su elemento: el color vivo queda para el filo, las runas y el ojo */
+  const AC = ['#eef0ee', '#a8aeb8', '#6a707e', '#3e424e', '#20222a'], hoja = r => r.map((c, i) => mix(apaga(c, .98, [.98, .86, .76, .68, .6][i]), AC[i], .22)), viejo = r => r.map(c => apaga(c, .62, .72));
+  const m = { bl: hoja(T.r), b2: T2 ? hoja(T2.r) : null, hd: viejo(HANDLE[HAND_OF[w.f]]), tr: viejo(w.relic ? TRIM[2] : TRIM[w.st]), o: T.o, rune: T2 ? T2.r[1] : w.t[0] === 'forja' ? T.r[3] : T.r[1], gem: w.t[0] === 'forja' ? ['#fff', '#ffb0a0', '#d84838'] : T.r };
   if (w.t[0] === 'forja' && T2) m.gem = T2.r;
   return m;
 }
@@ -252,7 +253,7 @@ function volumen(R, L = 13) {
   for (let j = 1; j < h; j++) for (let i = 1; i < w; i++) { const n = j * w + i; if (l[n] >= 0) A[n] = Math.min(L, 1 + .6 * (une(n, n - w - 1) ? A[n - w - 1] : 0) + .4 * (une(n, n - w) ? A[n - w] : 0)); }
   for (let j = h - 2; j >= 0; j--) for (let i = w - 2; i >= 0; i--) { const n = j * w + i; if (l[n] >= 0) B[n] = Math.min(L, 1 + .6 * (une(n, n + w + 1) ? B[n + w + 1] : 0) + .4 * (une(n, n + w) ? B[n + w] : 0)); }
   for (let n = 0; n < N; n++) if (l[n] >= 0) T[n] = A[n] / (A[n] + B[n]); const s = T.slice();
-  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const n = j * w + i; if (l[n] < 0) continue; let v = 0, c = 0; for (const m of [n, n - 1, n + 1, n - w, n + w]) if (l[m] >= 0) { v += s[m]; c++; } const q = Math.round((v / c - .5) * 9) / 9, f = q > 0 ? q * (l[n] > 225 ? .3 : .92) : -q * .62, z = q > 0 ? [44, 20, 92] : [255, 246, 205], k = n * 4; for (let e = 0; e < 3; e++) d[k + e] += (z[e] - d[k + e]) * f; }
+  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const n = j * w + i; if (l[n] < 0) continue; let v = 0, c = 0; for (const m of [n, n - 1, n + 1, n - w, n + w]) if (l[m] >= 0) { v += s[m]; c++; } const q = Math.round((v / c - .5) * 9) / 9, f = q > 0 ? q * (l[n] > 225 ? .3 : .92) : -q * .44, z = q > 0 ? [16, 12, 34] : [255, 246, 205], k = n * 4; for (let e = 0; e < 3; e++) d[k + e] += (z[e] - d[k + e]) * f; }
 }
 function weaponSprite(w, size = 64, shut = false) {
   const key = [w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, size, shut ? 1 : 0].join('|'); let c = _ws.get(key); if (c) return c;
