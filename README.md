@@ -252,6 +252,7 @@ El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y
 - **Quien llega tarde** entra a la ronda en la que van, con objetos por las cajas que ya pasaron.
 - **La mejor marca juntos** se guarda en cada aparato, por dificultad, aparte del récord de quien juega solo (`dh_juntos_rondas`).
 - **Dureza:** lo mismo que en el Atraco, más `RONDA_POR_JUGADOR` en `endless.ts`: por cada jugador de más, la ronda trae la mitad más de guardias, caben dos más a la vez y entran 20 % más seguido. Con jugadores automáticos, su vida normal y empezando en la ronda 5, uno solo cae de costumbre en la ronda 10 (siete partidas), dos en la 9 (seis), tres entre la 11 y la 12 (cuatro) y cuatro en la 10 (cuatro). Son pocas partidas y varían: si cambias los números, junta al menos otras tantas.
+
 Para la conexión, cada ronda es como una sala: `n` sube en cada una y lleva sus datos en `r` (`FotoRonda` en `fotos.ts`). Quien abrió empieza la siguiente cuando todos avisaron que cerraron la anterior. Si alguien recarga, vuelve a media ronda con sus cajas abiertas.
 
 ### Cómo está hecho

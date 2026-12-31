@@ -183,5 +183,5 @@ const PRUEBAS = {
 (async () => {
   const nav = await chromium.launch(), filtro = process.argv[2], lista = Object.entries(PRUEBAS).filter(([n]) => !filtro || n.includes(filtro)); let mal = 0;
   const corre = async () => { for (let x; (x = lista.shift());) { const [n, f] = x, s = await sitio(); try { const nota = await Promise.race([f(nav, s), new Promise((_, no) => setTimeout(() => no(new Error('tardó más de 40 s')), 40000).unref())]); console.log(`✓ ${n}${nota ? ` (${nota})` : ''}`); } catch (e) { mal++; console.log(`✗ ${n}: ${e.message.split('\n')[0]}`); } s.cierra(); } };
-  await Promise.all(Array.from({ length: 4 }, corre)); await nav.close(); console.log(mal ? `${mal} fallas` : 'Todo bien'); process.exit(mal ? 1 : 0);
+  await Promise.all(Array.from({ length: 2 }, corre)); await nav.close(); console.log(mal ? `${mal} fallas` : 'Todo bien'); process.exit(mal ? 1 : 0);
 })();
