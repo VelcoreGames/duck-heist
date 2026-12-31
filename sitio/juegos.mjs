@@ -164,8 +164,6 @@ export const JUEGOS = [
       ['retumbo/cascada-v1', ['Un Tamborón toma el sol junto a la cascada', 'A Tamborón basking by the waterfall']],
       ['retumbo/pulso-v1', ['El pulso enseña qué hay cerca y a cuántos metros', 'The pulse shows what is near and how far']],
       ['retumbo/ceiba-v1', ['La ceiba, en medio de la selva', 'The ceiba, deep in the jungle']],
-      ['retumbo/pradera-v1', ['Un Cuito te sale al paso en la pradera', 'A Cuito crosses your path in the meadow']],
-      ['retumbo/playa-v1', ['La playa donde despiertas', 'The beach where you wake up']],
     ],
     controles: {
       teclado: [
