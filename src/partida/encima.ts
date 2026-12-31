@@ -1,5 +1,6 @@
 // Lo que se dibuja encima de la sala, en el mismo lienzo: mira, números de daño y las flechas que
 // avisan de los enemigos que quedaron fuera de la vista. Los textos de la partida son HTML (Hud.tsx).
+import { dormido } from '../tren/gente';
 import type { GameEngine } from '../game/types';
 import { DOOR_TILE, GameState, TILE_SIZE } from '../game/constants';
 import { SALIDA } from '../atraco/fuga';
@@ -19,7 +20,7 @@ export function flechas(c: Camara, e: GameEngine, tapan: Zona[]): Flecha[] {
   const lista: Flecha[] = [], mx = c.ancho / 2, my = c.alto / 2, m = 22;
   const sala = e.contents.get(e.currentKey), r = sala?.refuerzos, t = r && !r.hechos && r.puerta ? DOOR_TILE[r.puerta] : null;
   // La puerta por donde vienen los refuerzos se señala igual que un guardia por atacar.
-  const que = (sala?.enemies ?? []).filter(q => q.hp > 0).map(q => ({ id: q.id, x: q.x + q.size / 2, y: q.y + q.size / 2, urge: q.telegraph > .62 || q.chargeTimer > 0 || !!q.radio, radio: !!q.radio, salida: false }));
+  const que = (sala?.enemies ?? []).filter(q => q.hp > 0 && !dormido(q)).map(q => ({ id: q.id, x: q.x + q.size / 2, y: q.y + q.size / 2, urge: q.telegraph > .62 || q.chargeTimer > 0 || !!q.radio, radio: !!q.radio, salida: false }));
   if (t) que.push({ id: -1, x: t.x * TILE_SIZE + 16, y: t.y * TILE_SIZE + 16, urge: true, radio: false, salida: false });
   if (e.fuga && !e.fuga.fuera) que.push({ id: -2, x: SALIDA.x, y: SALIDA.y, urge: false, radio: false, salida: true });
   for (const q of que) {

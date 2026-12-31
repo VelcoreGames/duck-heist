@@ -1,6 +1,7 @@
 // Pixel art sprite renderer using canvas
 // All sprites are drawn procedurally - no external assets needed
 
+import { pintaBalaTren } from '../tren/pinta/gente';
 import { pintaPluma } from '../atraco/pintaGuardias';
 import { dibujaPan, esPan } from './balasPan';
 import { TILE_SIZE, ART_SCALE, ART_PIXEL } from './constants';
@@ -447,6 +448,7 @@ export function drawRollingBagel(ctx: Ctx, x: number, y: number, frame: number, 
 
 export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, frame: number) {
   if(esPan(type)){dibujaPan(ctx,x,y,type);return;}
+  if(type==='carta'||type==='plato'||type==='pluma_buho'){ctx.save();ctx.translate(Math.round(x),Math.round(y));pintaBalaTren(ctx,type,frame);ctx.restore();return;}
   if(type==='pluma_cisne'){ctx.save();ctx.translate(Math.round(x),Math.round(y));pintaPluma(ctx);ctx.restore();return;}
   // Balas enemigas kawaii: cometita redonda con contorno, brillo y estela.
   if(type==='pistol'||type==='enemy_bullet'||type==='buckshot'||type==='drone_shot'){

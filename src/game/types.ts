@@ -42,6 +42,8 @@ export interface Projectile {
   graznido?:boolean;
   /** Lo que deja en el piso donde termina. */
   alRomper?:'huevo'|'brasa';
+  /** La carta del tren: con qué salió, para regresarse por el mismo camino. */
+  ida?:{x:number;y:number};
   /** Cuenta para el máximo en el aire. */
   principal?:boolean;
   /** Jugando juntos: es de tu amigo. Se ve, pero su golpe lo cuenta el aparato de tu amigo. */
@@ -116,6 +118,8 @@ export interface Enemy {
   stickyStacks?:number;
   healTimer?:number;
   buffTimer?:number;
+  /** Cuadros que le quedan con prisa: hay un farol verde en la sala (src/tren/gente.ts). */
+  prisa?:number;
   mutation?:EndlessBossMutation|null;
   mutationCounter?:number;
   phaseTransition?:number;
@@ -210,6 +214,8 @@ export interface Suceso {
 
 export interface RoomContent {
   suceso?: Suceso;
+  /** Lo que arde en el piso y sí te lastima: crepés y brasas del tren. Mientras `avisa`, viene cayendo. */
+  lumbre?: { x:number; y:number; r:number; avisa:number; total:number; dura:number; de:'crepa'|'brasa'; desde?:{x:number;y:number} }[];
   /** El puente bajo, en los techos del tren: lo que falta para el siguiente, lo que le queda a su sombra y a la viga, y dónde va. */
   viga?: { falta:number; avisa:number; pasa:number; x?:number; dados?:number[] };
   enemies: Enemy[];

@@ -1,4 +1,5 @@
 // Los guardias de cada piso: quién sale dónde, cuánto pesa cada pelea y cómo se juegan los cuatro nuevos.
+import { TODOS as DEL_TREN } from '../tren/gente';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, GameState, OBSTACLE_BASE, RoomType, TILE_SIZE } from '../game/constants';
 import { CATALOG } from '../game/catalog';
 import { ENEMIES } from '../game/data';
@@ -11,19 +12,19 @@ import { armaPelea, cajaAbierta, DE_PISO, NUEVOS, PELEAS, rayos } from './guardi
 import { apunta, corre, guardia, mias, motorDe, type Prueba } from './pruebas';
 
 const elige = <T,>(l: readonly T[]) => l[Math.floor(gameRandom() * l.length)];
-const cierra = (e: GameEngine) => { currentRoomOf(e).cleared = false; const c = getContentOf(e); c.clearAge = undefined; c.combatTimer = 0; return c; };
+export const cierra = (e: GameEngine) => { currentRoomOf(e).cleared = false; const c = getContentOf(e); c.clearAge = undefined; c.combatTimer = 0; return c; };
 /** Un guardia con su ficha de verdad (tamaño, conducta, vuelo) y mucha vida, despierto. */
 export const pon = (e: GameEngine, id: string, x: number, y: number, con: Partial<Enemy> = {}) => { const d = ENEMIES[id]; if (!d) throw new Error(`falta ${id}`); getContentOf(e).seDanCuenta = 0; return guardia(e, x, y, { type: id, behavior: d.behavior, size: d.size, speed: d.speed, flying: !!d.flying, damage: d.damage, fireRate: d.fireRate, fireCooldown: 60, projectileType: d.projectileType, stunned: 0, moveAngle: 0, recover: 0, ...con }); };
-const centro = (q: Enemy) => ({ x: q.x + q.size / 2, y: q.y + q.size / 2 });
+export const centro = (q: Enemy) => ({ x: q.x + q.size / 2, y: q.y + q.size / 2 });
 /** Le tira un solo balazo desde un ángulo (0 = desde su derecha) y dice cuánto le quitó. */
-function balazo(e: GameEngine, q: Enemy, a: number, antes: () => void = () => {}): number {
+export function balazo(e: GameEngine, q: Enemy, a: number, antes: () => void = () => {}): number {
   const { x, y } = centro(q), v = q.hp; e.projectiles.length = 0; e.player.iFrames = 1e6; e.player.x = x + Math.cos(a) * 70 - 7; e.player.y = y + Math.sin(a) * 70 - 8; e.player.fireCooldown = 0;
   for (let i = 0; i < 30 && !mias(e).length; i++) { antes(); apunta(e, x, y); updateEngine(e); } apunta(e, x, y, false);
   for (let i = 0; i < 40 && mias(e).length && q.hp === v; i++) { antes(); updateEngine(e); }
   return v - q.hp;
 }
 /** Un piloto con la Pistola Cuac: camina en círculo alrededor del más cercano y dispara. Devuelve los segundos que tardó. */
-function gana(e: GameEngine, segundos: number): number {
+export function gana(e: GameEngine, segundos: number): number {
   const c = getContentOf(e), K = e.bindings;
   for (let f = 0; f < segundos * 60; f++) {
     const p = e.player, vivos = c.enemies.filter(q => q.hp > 0); if (!vivos.length) return f / 60; if (p.hp < 3) p.hp = p.maxHp;
@@ -34,13 +35,13 @@ function gana(e: GameEngine, segundos: number): number {
   return Infinity;
 }
 /** Peso medio de una pelea con las listas publicadas, sin sirenas: es la vara de cada piso. */
-const VARA = [3.62, 5.16, 6.57, 7.69, 8.42, 9.35];
+export const VARA = [3.62, 5.16, 6.57, 7.69, 8.42, 9.35];
 
 const LISTAS: Record<string, () => string | string[] | false | null | undefined> = {
   'cada pelea es de su piso': () => { const mal: string[] = []; for (let p = 0; p < 6; p++) { if ((PELEAS[p]?.length ?? 0) < 6) { mal.push(`piso ${p + 1}: solo ${PELEAS[p]?.length ?? 0} peleas`); continue; } for (const l of PELEAS[p]) { const suyos = l.filter(t => DE_PISO[p].includes(t)).length; if (suyos * 2 < l.length) mal.push(`piso ${p + 1}: ${l} trae ${suyos} suyos`); for (const t of l) if (!ENEMIES[t]) mal.push(`${t} no existe`); } } return mal; },
   'nadie pelea en pareja, salvo en la bóveda': () => [0, 1, 2, 3, 5].flatMap(p => PELEAS[p].filter(l => l.length < 3).map(l => `piso ${p + 1}: ${l}`)),
   'los visitantes son de pisos que ya pasaste': () => PELEAS_LLANAS().filter(([p, t]) => !DE_PISO.slice(0, p + 1).some(d => d.includes(t))).map(([p, t]) => `${t} se adelanta al piso ${p + 1}`),
-  'salen todos': () => { const vistos = new Set(PELEAS_LLANAS().map(x => x[1])); return Object.keys(ENEMIES).filter(t => t !== 'security_camera' && !vistos.has(t)).map(t => `${t} nunca sale`); },
+  'salen todos': () => { const vistos = new Set(PELEAS_LLANAS().map(x => x[1])); return Object.keys(ENEMIES).filter(t => t !== 'security_camera' && !DEL_TREN.includes(t) && !vistos.has(t)).map(t => `${t} nunca sale`); },
   'todos los de un piso salen en su piso': () => DE_PISO.flatMap((d, p) => d.filter(t => !PELEAS[p]?.some(l => l.includes(t))).map(t => `${t} no sale en el piso ${p + 1}`)),
   'con refuerzos sigue siendo de su piso': () => { setGameRandomSeed('MITAD'); const mal: string[] = []; for (let i = 0; i < 1200; i++) { const p = i % 6, l = armaPelea(p, i % 4, i % 5 === 0, elige), s = l.filter(t => DE_PISO[p].includes(t)).length; if (s * 2 < l.length) mal.push(`piso ${p + 1}: ${l}`); if (l.length > 10) mal.push(`${l.length} guardias`); } return mal; },
   'nunca dos médicos ni un gemelo suelto': () => { setGameRandomSeed('PAREJA'); const mal: string[] = []; for (let i = 0; i < 1200; i++) { const l = armaPelea(i % 6, i % 4, i % 3 === 0, elige), n = (t: string) => l.filter(x => x === t).length; if (n('policia_medico') > 1) mal.push(`dos médicos: ${l}`); if (n('gemelo_laser') % 2) mal.push(`gemelo suelto: ${l}`); } return mal; },

@@ -4,20 +4,23 @@
 import {
   KAWAII_ENEMIES, KAWAII_ENEMY_CHARS, KAWAII_ENEMY_GROUND, KAWAII_ENEMY_PALETTE, KAWAII_ENEMY_SIZE,
 } from './kawaiiEnemyData';
+import { GENTE, GENTE_ANCHO, GENTE_COLORES } from '../tren/pinta/genteDatos';
 
 const INK='#20172b';
 const cache=new Map<string,{img:HTMLCanvasElement;flash:HTMLCanvasElement;top:number}|null>();
 
 const oscuro=(h:string)=>[1,3,5].reduce((n,i)=>n+parseInt(h.slice(i,i+2),16),0)<330;
-export function hasKawaiiEnemy(type:string){return !!KAWAII_ENEMIES[type];}
+/** Los del banco y la gente del tren, que se guarda aparte y es más ancha. */
+const dibujoDe=(type:string)=>KAWAII_ENEMIES[type]??GENTE[type];
+export function hasKawaiiEnemy(type:string){return !!dibujoDe(type);}
 
 function frameCanvas(type:string,index:number){
   const key=`${type}|${index}`;
   if(cache.has(key))return cache.get(key)??null;
   let out:{img:HTMLCanvasElement;flash:HTMLCanvasElement;top:number}|null=null;
   try{
-    const rows=KAWAII_ENEMIES[type].frames[index];
-    const mk=()=>{const c=document.createElement('canvas');c.width=c.height=KAWAII_ENEMY_SIZE;return c;};
+    const rows=dibujoDe(type).frames[index],tren=!KAWAII_ENEMIES[type],paleta=tren?GENTE_COLORES:KAWAII_ENEMY_PALETTE;
+    const mk=()=>{const c=document.createElement('canvas');c.width=tren?GENTE_ANCHO:KAWAII_ENEMY_SIZE;c.height=KAWAII_ENEMY_SIZE;return c;};
     const img=mk(),flash=mk();
     const a=img.getContext('2d'),b=flash.getContext('2d');
     if(!a||!b)throw new Error('sin contexto 2d');
@@ -26,7 +29,7 @@ function frameCanvas(type:string,index:number){
     rows.forEach((row,y)=>{for(let x=0;x<row.length;x++){
       const ch=row[x];if(ch==='.')continue;
       // La orilla de afuera va en tinta para despegarse de cualquier suelo; lo claro se respeta.
-      const color=KAWAII_ENEMY_PALETTE[KAWAII_ENEMY_CHARS.indexOf(ch)],orilla=vacio(x-1,y)||vacio(x+1,y)||vacio(x,y-1)||vacio(x,y+1);
+      const color=paleta[KAWAII_ENEMY_CHARS.indexOf(ch)],orilla=vacio(x-1,y)||vacio(x+1,y)||vacio(x,y-1)||vacio(x,y+1);
       a.fillStyle=orilla&&oscuro(color)?INK:color;a.fillRect(x,y,1,1);
       b.fillStyle='#fff6f8';b.fillRect(x,y,1,1);
       if(y<top)top=y;
@@ -47,7 +50,7 @@ export type KawaiiEnemyOpts={
 function px(ctx:CanvasRenderingContext2D,x:number,y:number,w:number,h:number,c:string){ctx.fillStyle=c;ctx.fillRect(x,y,w,h);}
 
 function drawEyes(ctx:CanvasRenderingContext2D,type:string,eyes:[number,number][],f:number,hurt:boolean,dead:boolean,seed:number){
-  const style=KAWAII_ENEMIES[type].style;
+  const style=dibujoDe(type).style;
   if(style==='none')return;
   const blink=!hurt&&!dead&&((f+seed*37)%210)<7;
   eyes.forEach(([x,y],i)=>{
@@ -75,6 +78,7 @@ function drawEyes(ctx:CanvasRenderingContext2D,type:string,eyes:[number,number][
       else{px(ctx,x+1,y-1,1,1,INK);px(ctx,x,y,1,1,INK);px(ctx,x+1,y+1,1,1,INK);}
       return;
     }
+    if(style==='dormido'){px(ctx,x-1,y,1,1,INK);px(ctx,x,y+1,2,1,INK);px(ctx,x+2,y,1,1,INK);return;}
     if(blink){px(ctx,x,y+1,2,1,INK);}
     else{px(ctx,x,y,2,2,INK);px(ctx,x,y,1,1,'#ffffff');}
     if(style==='angry'){ // ceja inclinada hacia el pico
@@ -99,7 +103,7 @@ function enGris(type:string,index:number,img:HTMLCanvasElement){
 /** Dibuja un enemigo kawaii con la base de su caja (x,y,size) como apoyo. */
 export function drawKawaiiEnemy(ctx:CanvasRenderingContext2D,type:string,x:number,y:number,size:number,f:number,
   hurt:boolean,dirX:number,opts:KawaiiEnemyOpts={}){
-  const def=KAWAII_ENEMIES[type];
+  const def=dibujoDe(type);
   if(!def)return false;
   const seed=opts.seed??0;
   const step=opts.dead||opts.apagada?0:opts.moving?Math.floor((f+seed*7)*.2)%4:(Math.floor((f+seed*11)*.045)%2);

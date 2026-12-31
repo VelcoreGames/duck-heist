@@ -2,6 +2,8 @@
 import { CANVAS_HEIGHT, CANVAS_WIDTH, TILE_SIZE } from '../game/constants';
 import { gameRandom } from '../game/random';
 import type { Enemy, Projectile, RoomContent } from '../game/types';
+import { DE_MAS, frenaGente, GENTE, NO_SUMAN as NO_SUMAN_TREN, PELEAS as PELEAS_TREN, piensaGente, VISITAS as VISITAS_TREN } from '../tren/gente';
+import { esTren, tramo } from '../tren/tren';
 
 /** La gente de cada piso. La mitad o más de cada pelea sale de aquí. */
 export const DE_PISO: string[][] = [
@@ -31,22 +33,25 @@ const VISITAS = [[P, R], [P, R, PA], [P, R, PO], [R, R, GA], [R, CU, P], [R, R, 
 /** Con estos no se rellena: dos médicos se curan entre ellos y un gemelo sin pareja no hace nada. */
 const NO_SUMAN = [ME, GL];
 
+/** Quién cuida ese piso o ese tramo, sus peleas y quién los visita. */
+const mesa = (piso: number) => esTren(piso) ? { suyos: GENTE[tramo(piso)], peleas: PELEAS_TREN[tramo(piso)], visitas: VISITAS_TREN[tramo(piso)], solos: NO_SUMAN_TREN } : { suyos: DE_PISO[piso], peleas: PELEAS[piso], visitas: VISITAS[piso], solos: NO_SUMAN };
 /** Arma la pelea de una sala: una lista del piso (dos si es reto) y los que se suman, siempre con la mitad o más de ese piso. */
 export function armaPelea(piso: number, suma: number, reto: boolean, elige: <T>(l: readonly T[]) => T): string[] {
-  const suyos = DE_PISO[piso], l = [...elige(PELEAS[piso])]; if (reto) l.push(...elige(PELEAS[piso]));
+  const { suyos, peleas } = mesa(piso), l = [...elige(peleas)]; if (reto) l.push(...elige(peleas));
   for (let i = l.lastIndexOf(ME); i > l.indexOf(ME); i = l.lastIndexOf(ME)) l[i] = CU;
+  for (const [t, { tope, otro }] of Object.entries(DE_MAS)) for (let n = l.filter(x => x === t).length; n > tope; n--) l[l.lastIndexOf(t)] = otro;
   for (let i = 0; i < suma && l.length < 9; i++) l.push(sumaUno(piso, l, elige));
   return l.length > 9 ? l.filter((t, i) => i < 9 || suyos.includes(t)) : l;
 }
 /** Uno más para esa pelea, del piso o de visita según haga falta. */
 export function sumaUno(piso: number, l: readonly string[], elige: <T>(l: readonly T[]) => T): string {
-  const suyos = DE_PISO[piso], n = l.filter(t => suyos.includes(t)).length;
-  if (n * 2 > l.length) return elige(VISITAS[piso]);
-  const ya = l.filter(t => suyos.includes(t) && !NO_SUMAN.includes(t)); return elige(ya.length ? ya : suyos.filter(t => !NO_SUMAN.includes(t)));
+  const { suyos, visitas, solos } = mesa(piso), n = l.filter(t => suyos.includes(t)).length;
+  if (n * 2 > l.length) return elige(visitas);
+  const ya = l.filter(t => suyos.includes(t) && !solos.includes(t)); return elige(ya.length ? ya : suyos.filter(t => !solos.includes(t)));
 }
 
 /** Lo que un guardia puede hacer en la sala; se lo presta el motor. */
-export interface Manos { mueve(dx: number, dy: number): void; tira(ang: number, vel: number, tipo: string): void; golpea(): void; avisa(que: 'aim' | 'charge'): void; x: number; y: number; paso: number }
+export interface Manos { mueve(dx: number, dy: number): void; tira(ang: number, vel: number, tipo: string): void; golpea(): void; avisa(que: 'aim' | 'charge'): void; x: number; y: number; paso: number; /** Qué tan rápido corre su reloj: más con el farol verde del tren. */ ritmo?: number }
 
 const gira = (a: number, b: number) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 const entre = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -138,13 +143,14 @@ function cisne(q: Enemy, m: Manos) {
 
 /** Un cuadro de los guardias nuevos. Devuelve `false` si ese guardia lo lleva el motor de siempre. */
 export function piensaGuardia(q: Enemy, c: RoomContent, m: Manos): boolean {
-  if (q.behavior === 'caja') caja(q, m); else if (q.behavior === 'gemelo') gemelo(q, c, m); else if (q.behavior === 'real') real(q, m); else if (q.behavior === 'cisne') cisne(q, m); else return false;
+  if (q.behavior === 'caja') caja(q, m); else if (q.behavior === 'gemelo') gemelo(q, c, m); else if (q.behavior === 'real') real(q, m); else if (q.behavior === 'cisne') cisne(q, m); else return piensaGente(q, c, m);
   return true;
 }
 /** Cuánto le hace un golpe a la caja fuerte: abierta, el doble; cerrada, la mitad (solo le llegan las explosiones). */
 export const fuerza = (q: Enemy) => q.behavior !== 'caja' ? 1 : cajaAbierta(q) ? 2 : .5;
 /** ¿Lo tapa? La caja cerrada tapa todo; el guardia real, lo que le llega de frente. La bala sencilla sale rebotada y dura poco. */
-export function frenaBala(q: Enemy, p: Projectile): false | 'para' | 'rebota' {
+export function frenaBala(q: Enemy, p: Projectile): false | 'para' | 'rebota' | 'regresa' {
+  if (q.behavior === 'cargador' || q.behavior === 'gallo_sarten') return frenaGente(q, p);
   const v = Math.hypot(p.vx, p.vy) || 1;
   if (q.behavior === 'caja') { if (cajaAbierta(q)) return false; }
   else if (q.behavior !== 'real' || q.recover > 0 || (Math.cos(q.shieldAngle) * -p.vx + Math.sin(q.shieldAngle) * -p.vy) / v <= FRENTE) return false;

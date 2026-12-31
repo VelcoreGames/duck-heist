@@ -44,6 +44,7 @@ import { mideCampo, siguiente, type Campo } from '../salas/rodeo';
 import { armaPelea, frenaBala, fuerza, NUEVOS, piensaGuardia, RONDA_NUEVOS, sumaUno } from '../atraco/guardias';
 import { pasoRadio } from '../atraco/radio';
 import { dondeTeVio, GOLPE, MAREO, pasoSucesos } from '../tren/sucesos';
+import { BALAS as BALAS_TREN, cuidan, despierta, dormido, FAROL, noLastima, pasoLumbre, perfora, seOye, vuelve } from '../tren/gente';
 import { ALCANCE_ESCALERA, alTecho, BOTIN_ARRIBA, enElAire, ESCALERA, pasoTecho, ponTecho, trasEscalera } from '../tren/techo';
 import { alaCalle, ALCANCE_PAN, DUREZA, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada } from '../atraco/fuga';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
@@ -387,14 +388,14 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
   const spots = casillas(room, 2).filter(t=>!porDentro||dist(t.x*TILE_SIZE+16,t.y*TILE_SIZE+16,CANVAS_WIDTH/2,CANVAS_HEIGHT/2)>46);
   /** Los guardias que acompañan a un jefe. */
   const escolta=(cuantos:number,de:()=>string,elite=false)=>{for(let i=0;i<cuantos;i++){const spot=spots.pop(),t=de();if(spot)content.enemies.push(makeEnemy(t,sc,spot.x,spot.y,elite&&!!ELITE_OK[t]));}};
-  const delPeligro=equivale(engine.map.floorIndex),suEscolta=activeNivel>=REGLA.escolta?AJUSTE.escolta:0,delPiso=()=>sumaUno(clamp(delPeligro,0,5),[],pick);
+  const delPeligro=equivale(engine.map.floorIndex),suEscolta=activeNivel>=REGLA.escolta?AJUSTE.escolta:0,deQuien=esTren(engine.map.floorIndex)?engine.map.floorIndex:clamp(delPeligro,0,5),delPiso=()=>sumaUno(deQuien,[],pick);
 
   switch (room.type) {
     case RoomType.COMBAT:
     case RoomType.CHALLENGE: {
       // más enemigos cuanto más profundo
       // En lo hondo del banco los que faltan los pone la alerta: src/atraco/alerta.ts.
-      const piso = clamp(delPeligro, 0, 5), extra = Math.floor((sc.count - 1) * 2.2) - Math.max(0, piso - 3);
+      const piso = deQuien, extra = Math.floor((sc.count - 1) * 2.2) - Math.max(0, clamp(delPeligro, 0, 5) - 3);
       const list = armaPelea(piso, extra, room.type === RoomType.CHALLENGE, pick);
       if((b.extraEnemy || room.modifier==='alarm')&&list.length<10) list.push('policia_pato');
       if(sirenasDe(engine)>=2&&list.length<10) list.push(sumaUno(piso,list,pick));
@@ -409,6 +410,8 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
         const canElite = !!ELITE_OK[t] && delPeligro >= 1;
         content.enemies.push(makeEnemy(t, sc, spot.x, spot.y, canElite && random() < sc.eliteChance));
       }
+      // En el tren nunca toca una pelea de puros dormidos.
+      if(content.enemies.length&&!cuidan(content)) content.enemies[0].turno=1;
       if(room.type===RoomType.CHALLENGE) {content.challenge=random()<.5?'flawless':'alarm';if(content.challenge==='alarm') content.alarmTimer=1800;}
       break;
     }
@@ -543,7 +546,7 @@ function getContent(engine: GameEngine, k = engine.currentKey): RoomContent {
     if(suerte)restoreGameRandom(suerte);
     engine.contents.set(k, c);
     room.generated = true;
-    if (c.enemies.length === 0) room.cleared = true;
+    if (!cuidan(c)) room.cleared = true;
   }
   // Sincroniza las cerraduras desde la perspectiva de esta sala para que
   // colisión, animación y transición compartan la misma fuente de verdad.
@@ -2701,7 +2704,7 @@ export function updateEngine(engine: GameEngine) {
     child.kind=i<duckCount?'duck':build.chicken&&i===duckCount?'chicken':'guard';
     child.damage=child.kind==='chicken'?5:child.kind==='guard'?2:i>=build.companion?2:i===0&&player.items.includes('mother_duck')?3:4;
     if(child.cooldown>0) child.cooldown--;
-    const target=content.enemies.filter(e=>child.kind!=='chicken'||isPolice(e)).sort((a,b)=>dist(child.x,child.y,a.x,a.y)-dist(child.x,child.y,b.x,b.y))[0];
+    const target=content.enemies.filter(e=>(child.kind!=='chicken'||isPolice(e))&&!dormido(e)).sort((a,b)=>dist(child.x,child.y,a.x,a.y)-dist(child.x,child.y,b.x,b.y))[0];
     const gang=combo(engine,'duck_gang'),pareja=child.kind==='duck'&&combo(engine,'twin_companion');
     if(target && (child.kind!=='guard'||gang) && child.cooldown<=0 && dist(child.x,child.y,target.x,target.y)<210) {
       const a=Math.atan2(target.y-child.y,target.x-child.x);
@@ -2726,12 +2729,13 @@ export function updateEngine(engine: GameEngine) {
   // --- Enemigos ---
   const enemySpeedMult = build.enemySpeed;
   const roce=(e:Enemy)=>{
-    if (player.iFrames <= 0 && !libraToques(player) && e.behavior!=='camera' && e.behavior!=='mobileCam') {
+    if (player.iFrames <= 0 && !libraToques(player) && e.behavior!=='camera' && e.behavior!=='mobileCam' && !noLastima(e)) {
       const cx=e.x+e.size/2,cy=e.y+e.size/2;
       const rx=(e.hitboxW ?? e.size)/2+7,ry=(e.hitboxH ?? e.size)/2+7;
       const dx=(player.x+7)-cx,dy=(player.y+8)-cy;
       if((dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)<1){
         damagePlayer(engine,e.dmgMul,'contact',isPolice(e));
+        if(perfora(e))subeAlerta(engine,'boleto');
       }
     }
   };
@@ -2742,6 +2746,7 @@ export function updateEngine(engine: GameEngine) {
     if(espejo) { if(e.hurtTimer>0) e.hurtTimer--; if(e.spawnAnim<=0) roce(e); continue; }
     if (e.hurtTimer > 0) e.hurtTimer--;
     if((e.buffTimer ?? 0)>0) e.buffTimer!--;
+    if((e.prisa ?? 0)>0) e.prisa!--;
     if (e.spawnAnim > 0) { e.spawnAnim--; continue; }
     if (e.slowTimer > 0) e.slowTimer--;
     if (e.burn > 0) {
@@ -2811,12 +2816,13 @@ export function updateEngine(engine: GameEngine) {
     }
   }
 
+  if(content.lumbre)pasoLumbre(content,player.x+7,player.y+8,()=>damagePlayer(engine,1,'projectile',false,.5));
   updateProjectiles(engine, room, content);
   updateGrenades(engine, room, content, explode);
   if (engine.drone) {
     const d = engine.drone;
     d.life--;
-    const target = content.enemies.filter(en => en.hp > 0).sort((a,b)=>dist(d.x,d.y,a.x,a.y)-dist(d.x,d.y,b.x,b.y))[0];
+    const target = content.enemies.filter(en => en.hp > 0 && !dormido(en)).sort((a,b)=>dist(d.x,d.y,a.x,a.y)-dist(d.x,d.y,b.x,b.y))[0];
     if (target) {
       d.x += (target.x - d.x) * .04; d.y += (target.y - d.y) * .04;
       if (--d.cooldown <= 0) {
@@ -3095,8 +3101,8 @@ export function updateEngine(engine: GameEngine) {
   }
 
   // --- Sala despejada ---
-  if (engine.gameMode!=='endless' && !room.cleared && (espejo ? engine.juntos!.despeja() : !content.dangerEventActive && content.enemies.length === 0 && (content.alarmTimer ?? 0)<=0 && !vienenRefuerzos(content))) {
-    room.cleared = true;
+  if (engine.gameMode!=='endless' && !room.cleared && (espejo ? engine.juntos!.despeja() : !content.dangerEventActive && !cuidan(content) && (content.alarmTimer ?? 0)<=0 && !vienenRefuerzos(content))) {
+    room.cleared = true;content.lumbre=undefined;
     content.clearAge=0;engine.hitStop=Math.max(engine.hitStop,2);
     const firstClear=!content.clearCounted;content.clearCounted=true;
     if(firstClear)engine.stats.roomsCleared++;
@@ -3597,6 +3603,7 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
   if (!len) return;
   dx /= len; dy /= len;
   p.shotCounter++;ruido(engine,currentRoom(engine),getContent(engine),w.id);
+  for(const q of seOye(getContent(engine),p.x+7,p.y+8)){spawn(engine,q.x+q.size/2,q.y-4,'star',4,'#ffe27a');playDanger('aim');}
   weaponRunStat(engine,w.id).shots++;
 
   const baseCount=w.projectileCount+(b.triple&&p.shotCounter%4===0?2:0);
@@ -3725,7 +3732,8 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
       }
     } else p.lifetime--;
 
-    if (p.busca && p.friendly) busca(p,content.enemies);
+    if (p.busca && p.friendly) busca(p,content.enemies.filter(q=>!dormido(q)));
+    if (p.type==='carta'&&!p.friendly) vuelve(p);
     const aire = room.techo ? enElAire(p.vx, p.vy) : 1;
     p.x += p.vx * aire; p.y += p.vy * aire;
     if(!p.friendly && !p.reflectionTested && player.dashTimer>0 && build.reflectChance && dist(p.x,p.y,player.x+7,player.y+8)<25) {
@@ -3790,7 +3798,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         p.bounces--;
         if(p.ricochetBoost) {p.damage*=1.2;p.ricochetBoost=false;}
         if(p.sourceWeapon==='rubber_duck_cannon') p.damage *= 1.25;
-        if(build.bounceDamage) {p.bounceBoost=Math.min(.6,(p.bounceBoost ?? 0)+build.bounceDamage);p.damage=(p.originDamage ?? p.damage)*(1+p.bounceBoost);}
+        if(build.bounceDamage&&p.friendly) {p.bounceBoost=Math.min(.6,(p.bounceBoost ?? 0)+build.bounceDamage);p.damage=(p.originDamage ?? p.damage)*(1+p.bounceBoost);}
         const prevX = p.x - p.vx * aire, prevY = p.y - p.vy * aire;
         if (Math.floor(prevX / TILE_SIZE) !== tx) p.vx *= -1; else p.vy *= -1;
         p.x = prevX; p.y = prevY;
@@ -3835,6 +3843,10 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
           if(p.sourceWeapon==='golden_egg_revolver') {
             const amount=Math.max(1,Math.round(p.damage*.35));
             trackWeaponDamage(engine,p.sourceWeapon,Math.min(e.hp,amount),amount>=e.hp);damageEnemy(engine,e,amount,false,content);
+          }
+          // El sartén la regresa: ahora es de ellos, y va hacia ti.
+          if(freno==='regresa') {
+            const a=Math.atan2(player.y+8-p.y,player.x+7-p.x);engine.projectiles[i]=makeProjectile(p.x,p.y,Math.cos(a)*3.1,Math.sin(a)*3.1,'enemy_bullet',1,false,110);removed=true;break;
           }
           p.hitEnemies.add(e.id);
           if(freno==='para'&&!p.piercing&&!p.boomerang) {engine.projectiles.splice(i,1);removed=true;}
@@ -4112,7 +4124,8 @@ function enemyShoot(engine: GameEngine, e: Enemy, ang: number, speed: number, ty
   const muzzleDistance=Math.max(7,e.size*.42);
   const muzzleX=e.x+e.size/2+Math.cos(a)*muzzleDistance;
   const muzzleY=e.y+e.size/2+Math.sin(a)*muzzleDistance;
-  engine.projectiles.push(makeProjectile(muzzleX,muzzleY,Math.cos(a)*speed,Math.sin(a)*speed,type,damage,false,life));
+  const suya=BALAS_TREN[type];
+  engine.projectiles.push(makeProjectile(muzzleX,muzzleY,Math.cos(a)*speed,Math.sin(a)*speed,type,damage,false,suya?.vida??life,suya?.rebota?{bounces:suya.rebota}:undefined));
   // En ráfagas de jefes no generamos partículas por CADA proyectil. Antes una
   // espiral de 18 balas podía crear 36 partículas en el mismo frame, causando
   // un pico de trabajo perceptible como "trabón" aunque las balas sean pequeñas.
@@ -4126,7 +4139,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
   const d = dist(px, py, ex, ey);
   const ang = Math.atan2(py - ey, px - ex);
   const slow = e.slowTimer > 0 ? 1-(e.slowPower ?? .5) : 1;
-  const sp = e.speed * speedMult * slow * ((e.buffTimer ?? 0)>0?1.1:1);
+  const sp = e.speed * speedMult * slow * ((e.buffTimer ?? 0)>0?1.1:1) * ((e.prisa ?? 0)>0?FAROL.camina:1);
   const fireMult = player.items.includes('donut_bribe') ? 1.5 : 1;
   for (const other of content.enemies) {
     if (other === e || other.hp <= 0) continue;
@@ -4137,13 +4150,13 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
   }
   busqueda = { room, x: px, y: py }; cuadroIA++;
 
-  if (e.fireCooldown > 0) e.fireCooldown=Math.max(0,e.fireCooldown-((e.buffTimer ?? 0)>0?1.2:1));
+  if (e.fireCooldown > 0) e.fireCooldown=Math.max(0,e.fireCooldown-((e.prisa ?? 0)>0?FAROL.dispara:(e.buffTimer ?? 0)>0?1.2:1));
   e.moveTimer--;
 
   if (piensaGuardia(e, content, {
     mueve: (dx, dy) => moveEnemy(e, room, dx, dy), tira: (a, v, tipo) => enemyShoot(engine, e, a, v, tipo),
     // Entre varios, el rayo de los gemelos lo revisa cada aparato con su pollito.
-    golpea: () => { if (!engine.juntos) damagePlayer(engine, e.dmgMul, 'projectile'); }, avisa: playDanger, x: px, y: py, paso: sp,
+    golpea: () => { if (!engine.juntos) damagePlayer(engine, e.dmgMul, 'projectile'); }, avisa: playDanger, x: px, y: py, paso: sp, ritmo: (e.prisa ?? 0) > 0 ? FAROL.dispara : 1,
   })) return;
   switch (e.behavior) {
     case 'camera':break;
@@ -5286,7 +5299,7 @@ function updateBossAI(engine: GameEngine, boss: Enemy, room: MapRoom, content: R
 // ---------------------------------------------------------------------------
 export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boolean, content: RoomContent) {
   if(e.hp<=0||engine.juntos?.quietos) return;
-  engine.juntos?.pega(e,dmg,crit);
+  engine.juntos?.pega(e,dmg,crit);despierta(e);
   const actual=Math.min(e.hp,dmg);
   const repeatedBossHit=e.isBoss&&e.hurtTimer>3;
   e.hp -= dmg;

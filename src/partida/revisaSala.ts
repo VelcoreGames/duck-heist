@@ -5,6 +5,7 @@ import { RoomType, TILE_DOOR, TILE_SIZE as T } from '../game/constants';
 import { pintaBala } from '../game/balas';
 import { drawKawaiiEnemy } from '../game/kawaiiEnemies';
 import { KAWAII_ENEMIES } from '../game/kawaiiEnemyData';
+import { GENTE } from '../tren/pinta/genteDatos';
 import { PALETAS } from '../game/sala/paletas';
 import { pintaFondo, type DatosSala } from '../game/sala/suelo';
 import { TABLON } from '../tren/pinta/techo';
@@ -14,7 +15,7 @@ import { pintaSala, repintadas } from '../game/sala/escenario';
 
 type Prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => void;
 type RGB = [number, number, number];
-const BALAS = [...TIPOS_PAN, 'breadcrumb', 'briefcase', 'buckshot', 'coin_proj', 'dough_ball', 'drone_shot', 'enemy_bullet', 'pistol', 'quack', 'quack_power', 'toast'];
+const BALAS = [...TIPOS_PAN, 'breadcrumb', 'briefcase', 'buckshot', 'coin_proj', 'dough_ball', 'drone_shot', 'enemy_bullet', 'pistol', 'quack', 'quack_power', 'toast', 'carta', 'plato', 'pluma_buho'];
 const CHARCOS: Charco[] = ['fire', 'radiation', 'butter', 'water', 'huevo'];
 
 const hex = (h: string): RGB => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) as RGB;
@@ -45,7 +46,7 @@ function seDistingue(dibuja: (c: CanvasRenderingContext2D) => void, fondo: RGB) 
 export function revisaSala(prueba: Prueba) {
   const cosas: [string, (c: CanvasRenderingContext2D) => void][] = [
     ...BALAS.map(b => [`bala ${b}`, (c: CanvasRenderingContext2D) => { c.translate(48, 48); pintaBala(c, b, 30); }] as [string, (c: CanvasRenderingContext2D) => void]),
-    ...Object.keys(KAWAII_ENEMIES).map(q => [`enemigo ${q}`, (c: CanvasRenderingContext2D) => { drawKawaiiEnemy(c, q, 38, 38, 20, 30, false, 1, {}); }] as [string, (c: CanvasRenderingContext2D) => void]),
+    ...[...Object.keys(KAWAII_ENEMIES), ...Object.keys(GENTE)].map(q => [`enemigo ${q}`, (c: CanvasRenderingContext2D) => { drawKawaiiEnemy(c, q, 38, 38, 20, 30, false, 1, {}); }] as [string, (c: CanvasRenderingContext2D) => void]),
     ...CHARCOS.map(q => [`charco ${q}`, (c: CanvasRenderingContext2D) => pintaCharco(c, 48, 48, 30, q, 160, 30)] as [string, (c: CanvasRenderingContext2D) => void]),
   ];
   PALETAS.slice(6).forEach((p, i) => prueba(`techo del tramo ${i + 1}, todo se distingue`, () => { const suelos = [p.cara, p.caraS, TABLON].flatMap(h => [hex(h), mezcla(hex(h), hex('#1d1a5a'), .13)]); return cosas.filter(([, f]) => suelos.some(s => seDistingue(f, s) < .12)).map(([n]) => n); }));

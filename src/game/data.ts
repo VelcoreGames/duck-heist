@@ -289,7 +289,8 @@ export type EnemyBehavior =
   | 'chaser' | 'shooter' | 'turret' | 'roller' | 'chaser_shooter'
   | 'shielded' | 'shotgunner' | 'swarmer' | 'drone' | 'sniper' | 'medic' | 'captain' | 'k9' | 'camera'
   | 'grenadier' | 'baton' | 'atm' | 'mobileCam'
-  | 'caja' | 'gemelo' | 'real' | 'cisne';
+  | 'caja' | 'gemelo' | 'real' | 'cisne'
+  | 'cargador' | 'cartera' | 'revisor' | 'dormilon' | 'mesero' | 'gallo_sarten' | 'carbonero' | 'guardagujas';
 
 export interface EnemyDef {
   id: string;
@@ -414,6 +415,47 @@ export const ENEMIES: Record<string, EnemyDef> = {
     hp: 32, speed: 2, damage: 1, behavior: 'cisne', fireRate: 0,
     projectileType: 'pluma_cisne', size: 20, score: 30, flying: true, minFloor: 5, threat: 3,
   },
+  // La gente del tren. Qué hacen está en src/tren/gente.ts; su piso pasa de cinco para que nunca salgan en el banco ni en el sin fin.
+  cargador: {
+    id: 'cargador', name: 'CARGADOR',
+    hp: 44, speed: 0.95, damage: 1, behavior: 'cargador', fireRate: 0,
+    projectileType: '', size: 22, score: 30, minFloor: 10, threat: 3,
+  },
+  cartera: {
+    id: 'cartera', name: 'CARTERA',
+    hp: 22, speed: 1.3, damage: 1, behavior: 'cartera', fireRate: 0,
+    projectileType: 'carta', size: 16, score: 16, flying: true, minFloor: 10, threat: 1,
+  },
+  revisor: {
+    id: 'revisor', name: 'REVISOR',
+    hp: 32, speed: 1.25, damage: 1, behavior: 'revisor', fireRate: 0,
+    projectileType: '', size: 18, score: 20, minFloor: 11, threat: 2,
+  },
+  dormilon: {
+    id: 'dormilon', name: 'DORMILÓN',
+    hp: 40, speed: 1, damage: 1, behavior: 'dormilon', fireRate: 0,
+    projectileType: 'pluma_buho', size: 20, score: 20, minFloor: 11, threat: 2,
+  },
+  mesero: {
+    id: 'mesero', name: 'MESERO',
+    hp: 42, speed: 1.1, damage: 1, behavior: 'mesero', fireRate: 0,
+    projectileType: 'plato', size: 20, score: 22, minFloor: 12, threat: 2,
+  },
+  gallo_sarten: {
+    id: 'gallo_sarten', name: 'GALLO DEL SARTÉN',
+    hp: 54, speed: 0.9, damage: 1, behavior: 'gallo_sarten', fireRate: 0,
+    projectileType: '', size: 20, score: 30, minFloor: 12, threat: 3,
+  },
+  carbonero: {
+    id: 'carbonero', name: 'CARBONERO',
+    hp: 30, speed: 1.3, damage: 1, behavior: 'carbonero', fireRate: 0,
+    projectileType: '', size: 16, score: 20, minFloor: 13, threat: 2,
+  },
+  guardagujas: {
+    id: 'guardagujas', name: 'GUARDAGUJAS',
+    hp: 36, speed: 0.95, damage: 1, behavior: 'guardagujas', fireRate: 0,
+    projectileType: '', size: 18, score: 24, minFloor: 13, threat: 2,
+  },
 };
 
 /** Qué puede volverse élite (y qué cambia al serlo) */
@@ -432,6 +474,12 @@ export const ELITE_OK: Record<string, string> = {
   caja_fuerte: 'Escupe más monedas',
   guardia_real: 'Se levanta antes de su embestida',
   cisne_gala: 'Suelta siete plumas',
+  cargador: 'Embiste dos veces seguidas',
+  cartera: 'Lanza cuatro cartas',
+  dormilon: 'Suelta siete plumas',
+  mesero: 'Lanza tres platos',
+  gallo_sarten: 'Su crepé deja más lumbre',
+  carbonero: 'Avienta siete brasas',
 };
 
 export interface DuckCharacter {

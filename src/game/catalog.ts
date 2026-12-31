@@ -1,3 +1,4 @@
+import { TODOS as GENTE_DEL_TREN } from '../tren/gente';
 import { ITEMS, ACTIVE_ITEMS, WEAPONS, ENEMIES, BOSSES, SUBBOSSES, MINIBOSSES, SKINS, FLAVOR, SYNERGIES } from './data';
 import { ITEM_ART, getIconPixels } from './itemArt';
 import { hasHeldWeapon } from './heldWeapons';
@@ -30,6 +31,14 @@ const enemyInfo: Record<string,string> = {
   gemelo:'Van en pareja y los une un rayo. Si tumbas a uno, el otro se apaga.',
   real:'Su alabarda desvía lo que le llega de frente. Dale por los lados, por detrás o cuando la baja.',
   cisne:'Cruza la sala en curvas y al girar suelta cinco plumas. Aguanta poco, pero cuesta atinarle.',
+  cargador:'Empuja sus maletas por delante y embiste. Aguantan cinco tiros; o dale por la espalda.',
+  cartera:'Sus cartas van y regresan por el mismo camino. Hazte a un lado dos veces.',
+  revisor:'Corre a perforarte el boleto: además del golpe, prende una sirena. Tírale antes de que llegue.',
+  dormilon:'Duerme en su lugar. Si disparas cerca, despierta y suelta plumas. Dormido no cierra la puerta.',
+  mesero:'Se barre de panza en línea recta y lanza platos que rebotan una vez. Al frenar queda tirado un segundo.',
+  gallo_sarten:'Con el sartén arriba te regresa las balas. Tírale cuando lo baja, y no pises su crepé.',
+  carbonero:'Avienta cinco brasas que se quedan dos segundos en el piso. No te quedes quieto.',
+  guardagujas:'No ataca. Con su farol verde los demás corren y disparan más. Primero a ella.',
 };
 export const CATALOG: CatalogEntry[] = [
   ...Object.values({...ITEMS,...ACTIVE_ITEMS}).map(i=>({
@@ -40,7 +49,7 @@ export const CATALOG: CatalogEntry[] = [
     category:'items' as const,sprite:id,mechanic:'COMIDA · Recupera corazones al recoger'})),
   ...Object.values(WEAPONS).map(w=>({id:w.id,name:w.name,description:w.special,flavor:FLAVOR[w.id] ?? '',rarity:w.rarity,category:'weapons' as const,sprite:w.id,mechanic:'ARMA · Cambia con la rueda'})),
   ...Object.values({...BOSSES,...SUBBOSSES,...MINIBOSSES}).map(b=>({id:b.id,name:b.name,description:b.subtitle,flavor:BOSSES[b.id]?'El banco tiene un problema contigo.':'Un problema menor. Con peor humor.',rarity:BOSSES[b.id]?4:SUBBOSSES[b.id]?3:2,category:'bosses' as const,sprite:b.id,mechanic:BOSSES[b.id]?'JEFE DE PISO · 3 fases · Botín garantizado':SUBBOSSES[b.id]?'SUBJEFE · 2 fases · Encuentro de alto riesgo':'MINIJEFE · Enrage · Riesgo y recompensa'})),
-  ...Object.values(ENEMIES).map(e=>({id:e.id,name:e.name,description:enemyInfo[e.behavior],flavor:'Empleado del mes. En detenciones.',rarity:0,category:'enemies' as const,sprite:e.id,mechanic:'SEGURIDAD DEL BANCO'})),
+  ...Object.values(ENEMIES).map(e=>({id:e.id,name:e.name,description:enemyInfo[e.behavior],flavor:'Empleado del mes. En detenciones.',rarity:0,category:'enemies' as const,sprite:e.id,mechanic:GENTE_DEL_TREN.includes(e.id)?'GENTE DEL TREN':'SEGURIDAD DEL BANCO'})),
   ...SKINS.map(s=>({id:s.id,name:s.name,description:s.description,flavor:'Solo cambia tu estilo, nunca tus estadísticas.',rarity:s.cost>=500?4:1,category:'skins' as const,sprite:s.id,mechanic:`COSMÉTICO · ${s.cost} monedas doradas`})),
   ...SYNERGIES.map(s=>({id:s.id,name:s.name,description:s.flavor,flavor:'Combina piezas concretas durante una partida para activarla.',rarity:3,category:'synergies' as const,sprite:s.requires[0] ?? 'mystery',mechanic:'SINERGIA · '+s.requires.join(' + ')})),
 ];

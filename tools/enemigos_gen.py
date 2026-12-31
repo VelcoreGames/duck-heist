@@ -469,7 +469,7 @@ def main():
           'export const KAWAII_ENEMY_SIZE=%d;' % N, 'export const KAWAII_ENEMY_GROUND=%d;' % GROUND,
           'export const KAWAII_ENEMY_CHARS=' + json.dumps(CHARS) + ';',
           'export const KAWAII_ENEMY_PALETTE=' + json.dumps(palette) + ';',
-          "export type KawaiiEnemyEyes='angry'|'friendly'|'led'|'none'|'shades';",
+          "export type KawaiiEnemyEyes='angry'|'friendly'|'led'|'none'|'shades'|'dormido';",
           'export const KAWAII_ENEMIES:Record<string,{frames:string[][];eyes:[number,number][][];style:KawaiiEnemyEyes}>=' +
           json.dumps(data, separators=(',', ':')) + ';', '']
     open('src/game/kawaiiEnemyData.ts', 'w').write('\n'.join(ts))

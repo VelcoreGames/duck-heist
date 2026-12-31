@@ -1,6 +1,7 @@
 // Lo que los cuatro guardias nuevos y el granadero dibujan en la sala: el rayo de los gemelos, el lado que tapa la alabarda,
 // las plumas del cisne y la marca donde va a caer la granada.
 import type { Enemy, RoomContent } from '../game/types';
+import { vestido } from '../tren/pinta/gente';
 import { FRENTE, cajaAbierta, gemeloApagado, rayos } from './guardias';
 
 const TINTA = '#3a1d1a', ORO = '#ffc23a', ROJO = '#c8324a', CREMA = '#fff3d8';
@@ -9,6 +10,7 @@ const caja = (c: Pincel, color: string, x: number, y: number, w: number, h: numb
 
 /** Con qué dibujo y hacia dónde mira cada uno ahora. */
 export function facha(q: Enemy, mira: number): { tipo: string; mira: number } {
+  const tren = vestido(q, mira); if (tren) return tren;
   return { tipo: cajaAbierta(q) ? 'caja_abierta' : q.type, mira: q.behavior === 'real' || q.behavior === 'cisne' ? (Math.cos(q.shieldAngle) < 0 ? -1 : 1) : mira };
 }
 /** El gemelo sin pareja queda a oscuras. */
