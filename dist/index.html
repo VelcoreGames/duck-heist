@@ -20,8 +20,8 @@
 <link rel="icon" type="image/png" href="media/favicon.png">
 <link rel="apple-touch-icon" href="media/favicon.png">
 <link rel="preload" as="font" type="font/woff2" href="media/fuentes/sora-latin-800-normal.woff2" crossorigin>
-<link rel="preload" as="image" href="media/pixel/piso-1-v2.webp">
-<link rel="preload" as="image" href="media/pixel/atlas-v2.webp">
+<link rel="preload" as="image" href="media/pixel/piso-1-v3.webp">
+<link rel="preload" as="image" href="media/pixel/atlas-v3.webp">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@graph":[
 {"@type":"Organization","@id":"https://velcoregames.com/#org","name":"Velcore Games","url":"https://velcoregames.com/","logo":"https://velcoregames.com/media/velcore-simbolo.webp","image":"https://velcoregames.com/media/og-velcoregames-v7.jpg","description":"Estudio de videojuegos de Velcore. Juegos que abren directo en el navegador.","email":"contacto@velcore.com.mx","parentOrganization":{"@type":"Organization","name":"Velcore","url":"https://velcore.com.mx/"}},
@@ -182,11 +182,11 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .marcador{position:absolute;inset:14px 0 auto;pointer-events:none}
 .marcador .caja{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
 .marcador .placa b{color:var(--rojo);font-weight:400;font-size:1.7rem;font-variant-numeric:tabular-nums}
-.marcador .mig{width:24px;height:24px;background:url("media/pixel/atlas-v2.webp") calc(var(--cx)*-1) calc(var(--cy)*-1);image-rendering:pixelated}
+.marcador .mig{width:24px;height:24px;background:url("media/pixel/atlas-v3.webp") calc(var(--cx)*-1) calc(var(--cy)*-1);image-rendering:pixelated}
 .marcador .placa.salta{animation:salta .3s var(--rebote)}
 @keyframes salta{40%{scale:1.1}}
 .sir{display:flex;gap:4px;margin-left:6px}
-.sir i{width:30px;height:24px;background:url("media/pixel/sirenas-v2.png") 100% 0/200% 100% no-repeat;image-rendering:pixelated}
+.sir i{width:30px;height:24px;background:url("media/pixel/sirenas-v3.png") 100% 0/200% 100% no-repeat;image-rendering:pixelated}
 .sir i.si{background-position:0 0}
 .marcador .der{display:flex;gap:8px;align-items:center}
 #pista{transition:opacity .4s}
@@ -227,10 +227,10 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .dedo :is(.qr,.teclas,.solo-pc){display:none}
 
 /* El corcho con el plan */
-.tablero{position:relative;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.24fr);gap:34px 44px;padding:clamp(22px,3.4vw,44px);background:url("media/pixel/corcho-v2.webp") 0 0/256px;image-rendering:pixelated;border:8px solid #6e3a24;outline:4px solid #2b1410}
+.tablero{position:relative;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.24fr);gap:34px 44px;padding:clamp(22px,3.4vw,44px);background:url("media/pixel/corcho-v3.webp") 0 0/256px;image-rendering:pixelated;border:8px solid #6e3a24;outline:4px solid #2b1410}
 .tablero>*{image-rendering:auto}
 .tablero .hoja{position:relative;z-index:1}
-.tablero .hoja::before{content:"";position:absolute;z-index:3;left:50%;top:-16px;width:24px;height:24px;translate:-50% 0;background:url("media/pixel/chinche-v2.png") 0 0/100% 100%;image-rendering:pixelated}
+.tablero .hoja::before{content:"";position:absolute;z-index:3;left:50%;top:-16px;width:24px;height:24px;translate:-50% 0;background:url("media/pixel/chinche-v3.png") 0 0/100% 100%;image-rendering:pixelated}
 .recado{align-self:center;padding:30px 28px 24px;rotate:-1deg}
 .recado p{margin-top:16px;font-size:1.1rem;line-height:1.55}
 .recado .nota{font-size:.96rem;color:var(--tinta-dh-2)}
@@ -275,11 +275,29 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .buscan{display:grid;gap:26px;padding-block:clamp(40px,5vw,64px)}
 .buscan .cab h4{font:400 clamp(2.1rem,4vw,3.2rem)/.95 var(--letra)}
 .buscan-fila{--e:2;display:grid;grid-template-columns:repeat(10,calc(46px*var(--e)));justify-content:space-between;gap:14px 0}
-.buscan-fila i{height:calc(58px*var(--e));background:url(media/pixel/buscan-v2.webp) calc(var(--n)*-46px*var(--e)) 0/calc(460px*var(--e)) auto no-repeat;image-rendering:pixelated}
+.buscan-fila i{height:calc(58px*var(--e));background:url(media/pixel/buscan-v3.webp) calc(var(--n)*-46px*var(--e)) 0/calc(460px*var(--e)) auto no-repeat;image-rendering:pixelated}
 .buscan-fila i:nth-child(odd){rotate:-2deg}
 .buscan-fila i:nth-child(3n){rotate:2deg}
 @media (max-width:1100px){.buscan-fila{grid-template-columns:repeat(5,calc(46px*var(--e)));justify-content:start;gap:16px clamp(6px,2.4vw,22px)}}
 @media (max-width:620px){.buscan-fila{--e:1.5;justify-content:space-between;gap:12px 0}}
+
+/* El tren del pan: de noche, el pollito corre por los techos. Cada tramo es un botón que lo lleva para allá */
+.tren{padding-block:clamp(48px,6vw,84px);background:#191743;color:#fff3d8}
+.tren .cab>p{color:#d3cdf0}
+.via{position:relative;height:clamp(300px,30vw,420px);margin-top:34px;border-block:8px solid #0b0a24;background:#0b0a24;overflow:hidden}
+.via canvas{height:100%}
+.via p{position:absolute;left:50%;top:14px;translate:-50% 0;width:max-content;max-width:calc(100% - 20px);padding:5px 16px 7px;font:400 1.6rem/1 var(--letra);text-align:center}
+.tramos{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:26px}
+.tramos button{display:grid;align-content:start;justify-items:start;gap:4px;min-width:0;padding:0 16px 16px;border:4px solid var(--tinta-dh);background:var(--papel);color:var(--tinta-dh);text-align:left;cursor:pointer;overflow:hidden}
+.tramos button:hover{background:#fff3d8}
+.tramos button[aria-pressed="true"]{background:var(--oro);box-shadow:inset 0 -6px 0 var(--oro-s)}
+.tramos i{--a:160px;justify-self:center;width:var(--a);height:calc(var(--a)*.9375);margin:0 -8px;background:url("media/pixel/jefes-tren-v3.webp") 0 calc(var(--n)*-1*var(--a))/calc(var(--a)*2) auto no-repeat;image-rendering:pixelated;animation:meneo 1.1s steps(1) infinite}
+@keyframes meneo{50%{background-position-x:calc(var(--a)*-1)}}
+.tramos .t{display:flex;align-items:center;gap:8px;font:400 1.35rem/1 var(--letra);color:var(--tinta-dh-2)}
+.tramos b{display:grid;place-items:center;width:30px;height:30px;background:var(--rojo);color:#fff;font:400 1.4rem/1 var(--letra)}
+.tramos strong{font:400 2rem/.95 var(--letra)}
+.tramos small{font:500 .98rem/1.4 var(--texto)}
+.tramos button[aria-pressed="true"] .t{color:var(--tinta-dh)}
 
 /* La banda: el pasillo de las celdas, la demostración de quien escogiste y su ficha */
 .celdas{position:relative;margin-top:30px;border:4px solid var(--tinta-dh);background:var(--sombra-dh)}
@@ -305,7 +323,7 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 #compa-a{font-weight:600}
 #compa-c{gap:4px}
 #compa-c i{flex:0 0 22px;height:20px;background:conic-gradient(var(--rojo) 0 0);clip-path:polygon(18% 0,36% 0,36% 14%,64% 14%,64% 0,82% 0,82% 14%,100% 14%,100% 50%,82% 50%,82% 68%,64% 68%,64% 86%,56% 86%,56% 100%,44% 100%,44% 86%,36% 86%,36% 68%,18% 68%,18% 50%,0 50%,0 14%,18% 14%)}
-#compa-a i{flex:none;width:40px;height:40px;margin:-8px 8px -6px 2px;scale:1.5;translate:4px 2px;background:url("media/pixel/atlas-v2.webp");image-rendering:pixelated}
+#compa-a i{flex:none;width:40px;height:40px;margin:-8px 8px -6px 2px;scale:1.5;translate:4px 2px;background:url("media/pixel/atlas-v3.webp");image-rendering:pixelated}
 .banda>.suave{margin-top:20px;max-width:62ch}
 
 /* Las armas: estante y banco de pruebas */
@@ -315,7 +333,7 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .estante button:hover{background-color:#a9683e}
 .estante button[aria-pressed="true"]{background-color:var(--oro);box-shadow:inset 0 -10px 0 var(--oro-s)}
 .estante button:focus-visible{outline-offset:-3px}
-.estante i{width:40px;height:40px;translate:6px 4px;scale:2.6;background:url("media/pixel/atlas-v2.webp");image-rendering:pixelated}
+.estante i{width:40px;height:40px;translate:6px 4px;scale:2.6;background:url("media/pixel/atlas-v3.webp");image-rendering:pixelated}
 .tiro{position:relative;border:4px solid var(--tinta-dh);border-top:0;background:var(--sombra-dh)}
 .tiro canvas{height:clamp(330px,34vw,440px)}
 .ficha{position:absolute;right:22px;bottom:22px;width:min(390px,calc(100% - 44px));padding:18px 20px 16px}
@@ -335,22 +353,27 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .alerta canvas{height:clamp(300px,30vw,400px);margin-top:32px;border-top:8px solid var(--sombra-dh)}
 .radio{display:flex;flex-wrap:wrap;gap:22px 30px;align-items:stretch;margin-top:28px}
 .focos{display:flex;gap:8px}
-.focos button{width:84px;height:80px;padding:0;border:0;background:url("media/pixel/sirenas-v2.png") 100% 50%/200% auto no-repeat;image-rendering:pixelated;cursor:pointer}
+.focos button{width:84px;height:80px;padding:0;border:0;background:url("media/pixel/sirenas-v3.png") 100% 50%/200% auto no-repeat;image-rendering:pixelated;cursor:pointer}
 .focos button[aria-pressed="true"]{background-position:0 50%;filter:drop-shadow(0 0 14px rgba(255,70,70,.75))}
 .aviso-r{flex:1 1 300px;padding:10px 18px 12px}
 .aviso-r b{font:400 1.9rem/1 var(--letra)}
 
 /* Los planos de las salas */
 .planos canvas{height:auto;aspect-ratio:8.5/3.72;margin-top:30px;border:4px solid var(--tinta-dh);outline:4px solid #1b3f82;background:#234e9c;image-rendering:auto}
-.planos dl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 40px;margin-top:30px}
-.planos dt{font:400 1.8rem/1 var(--letra);color:var(--oro-texto)}
-.planos dd{margin-top:4px;max-width:44ch;color:var(--banco-tinta-2)}
+.planos dl,.tren dl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 40px;margin-top:30px}
+.planos dt,.tren dt{font:400 1.8rem/1 var(--letra);color:var(--oro-texto)}
+.planos dd,.tren dd{margin-top:4px;max-width:44ch;color:var(--banco-tinta-2)}
 
-/* El armario */
-.ropero ul{display:grid;grid-template-columns:repeat(11,1fr);margin-top:30px;border:4px solid var(--tinta-dh);background:#a9683e}
+/* De noche siempre: estos no cambian con el modo de la página */
+.tren dt{color:var(--oro)}
+.tren dd{color:#d3cdf0}
+
+/* El armario: dos repisas, y una tabla que tapa el lugar que sobra */
+.ropero ul{display:grid;grid-template-columns:repeat(7,1fr);margin-top:30px;border:4px solid var(--tinta-dh);background:#a9683e}
 .ropero li{display:grid;justify-items:center;align-content:end;min-height:176px;box-shadow:inset 0 -46px 0 #6e3a24;color:#fff3d8;font:400 1.22rem/1 var(--letra);text-align:center}
-.ropero li i{width:40px;height:40px;margin-bottom:4px;scale:2.5;transform-origin:50% 100%;background:url("media/pixel/atlas-v2.webp");image-rendering:pixelated}
+.ropero li i{width:40px;height:40px;margin-bottom:4px;scale:2.5;transform-origin:50% 100%;background:url("media/pixel/atlas-v3.webp");image-rendering:pixelated}
 .ropero li span{display:grid;place-items:center;height:42px}
+.ropero ul::after{content:"";box-shadow:inset 0 -46px 0 #6e3a24}
 
 /* Controles y celular */
 .jugar-en{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,5vw,80px);align-items:start}
@@ -371,14 +394,15 @@ kbd.baja{padding-block:3px 0;background:var(--oro);box-shadow:none}
 @media (max-width:900px){
   .tablero{grid-template-columns:1fr}
   .foto{order:-1}
-  .pasos,.planos dl,.jugar-en,.truco{grid-template-columns:1fr}
+  .pasos,.planos dl,.tren dl,.jugar-en,.truco{grid-template-columns:1fr}
   .truco .ficha{border-width:4px 0 0}
   .pasos{gap:22px}
   .hilo{display:none}
   .estante{grid-template-columns:repeat(7,1fr)}
   .estante button{height:72px;border-bottom:4px solid #6e3a24}
   .ropero ul{grid-template-columns:repeat(4,1fr)}
-  .ropero ul::after{content:"";box-shadow:inset 0 -46px 0 #6e3a24}
+  .ropero ul::after{grid-column:span 3}
+  .tramos{grid-template-columns:1fr 1fr}
 }
 @media (max-width:620px){
   .tablero{padding:30px 14px 22px;border-width:6px}
@@ -391,7 +415,14 @@ kbd.baja{padding-block:3px 0;background:var(--oro);box-shadow:none}
   .piso .letrero,.piso:nth-child(even) .letrero{left:10px;right:auto;top:10px;gap:9px;max-width:calc(100% - 20px);padding:5px 12px 6px 5px;font-size:1.35rem}
   .letrero b{width:36px;height:36px;font-size:1.6rem}
   .letrero small{font-size:.8rem}
-  .corre{height:330px}
+  .corre,.via{height:330px}
+  .via p{top:10px;padding:3px 12px 5px;border-width:3px;font-size:1.35rem}
+  .tramos{gap:10px}
+  .tramos button{padding:0 10px 14px}
+  .tramos i{--a:min(160px,calc(50vw - 56px));margin:0}
+  .tramos .t{gap:6px;font-size:clamp(1rem,5vw,1.35rem)}
+  .tramos strong{font-size:clamp(1.3rem,6.6vw,1.75rem)}
+  .tramos small{font-size:.92rem}
   .reloj{inset:10px 0 auto;gap:6px}
   .reloj .hoja{padding:3px 10px 5px;border-width:3px;font-size:1.3rem}
   .celdas canvas{height:224px}
@@ -544,8 +575,8 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   .oye.suena{--onda:1}
 }
 </style>
-<link rel="prefetch" href="/assets/index-BGBHwgru.js" as="script" crossorigin>
-<link rel="prefetch" href="/assets/index-CNjnbp7V.css" as="style">
+<link rel="prefetch" href="/assets/index-CeRKHjYs.js" as="script" crossorigin>
+<link rel="prefetch" href="/assets/index-BeZp9WLP.css" as="style">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -610,7 +641,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     </div>
     <nav class="carteles" id="juegos" aria-label="Juegos / Games">
       <a class="cartel c-duck" href="#duck-heist">
-        <span class="arte" aria-hidden="true"><img class="logo-dh px" src="media/dh-logo-v2.png" width="564" height="84" alt=""><img class="pollo px" src="media/pato-frente-v3.png" width="176" height="232" alt=""></span>
+        <span class="arte" aria-hidden="true"><img class="logo-dh px" src="media/dh-logo-v3.png" width="564" height="84" alt=""><img class="pollo px" src="media/pato-frente-v4.png" width="176" height="232" alt=""></span>
         <span class="pie">Duck Heist<small><span lang="es">Acción, en PC y celular</span><span lang="en">Action, on PC and phone</span></small></span>
       </a>
       <a class="cartel c-mdu" href="#zafo">
@@ -654,7 +685,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     <div class="tablero" id="tablero">
       <svg class="hilo" aria-hidden="true"><path id="hilo"/></svg>
       <div class="hoja recado">
-        <h2 class="dh-logo" id="t-dh"><img class="px" src="media/dh-logo-v2.png" width="564" height="84" alt="Duck Heist"><span>El Banco del Pan</span></h2>
+        <h2 class="dh-logo" id="t-dh"><img class="px" src="media/dh-logo-v3.png" width="564" height="84" alt="Duck Heist"><span>El Banco del Pan</span></h2>
         <p><span lang="es">¡El precio del pan es un robo! Así que este pollito se los va a regresar: entra al banco, baja seis pisos, carga con el Pan Dorado y sal corriendo antes de que lo cierren.</span><span lang="en">The price of bread is daylight robbery! So this chick is returning the favor: break into the bank, go down six floors, grab the Golden Bread and run out before they lock the place down.</span></p>
         <div class="acciones">
           <a class="bot" data-game href="https://velcoregames.com/duck-heist"><span lang="es">Jugar ahora</span><span lang="en">Play now</span></a>
@@ -704,7 +735,29 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     </div>
   </div>
 
-  <!-- 4. La banda -->
+  <!-- 4. El tren del pan -->
+  <div class="tren" id="tren">
+    <div class="caja"><div class="cab"><h3><span lang="es">¿Y si el pan va en tren?</span><span lang="en">What if the bread takes the train?</span></h3><p><span lang="es">El banco manda la Masa Madre, de la que sale todo el pan de la ciudad, a otra sucursal en su propio tren. Súbete por la cola y ábrete paso hasta la máquina. Pega fuerte desde el primer vagón, pero tiene menos de la mitad de salas que el banco y está abierto para todos desde el primer día. Entras solo o con hasta tres amigos.</span><span lang="en">The bank is moving Mother Dough, the starter behind every loaf in the city, on its own private train. Climb on at the tail and fight your way to the engine. It hits hard from the very first car, but it has less than half as many rooms as the bank and it’s open to everyone from day one. Go in alone or with up to three friends.</span></p></div></div>
+    <div class="via">
+      <canvas id="c-tren" role="img" data-di="El pollito corre por el techo del tren, de la cola a la máquina, mientras afuera pasan la ciudad, los trigales, un puente y la sierra|The chick runs along the roof of the train, from the tail to the engine, while the city, wheat fields, a bridge and the mountains go by"></canvas>
+      <p class="hoja" id="t-dice" aria-hidden="true"></p>
+    </div>
+    <div class="caja">
+      <div class="tramos" id="tramos" role="group" data-di="Tramos del tren|Sections of the train">
+        <button type="button" data-tramo="0" aria-pressed="true"><i style="--n:0" aria-hidden="true"></i><span class="t"><b>1</b><span lang="es">Equipaje</span><span lang="en">Baggage</span></span><strong><span lang="es">El Maletero</span><span lang="en">The Porter</span></strong><small><span lang="es">Levanta paredes de maletas y te las avienta. Una trae premio.</span><span lang="en">Builds walls of suitcases and throws them at you. One hides a prize.</span></small></button>
+        <button type="button" data-tramo="1" aria-pressed="false"><i style="--n:1" aria-hidden="true"></i><span class="t"><b>2</b><span lang="es">Pasajeros</span><span lang="en">Passengers</span></span><strong><span lang="es">La Inspectora</span><span lang="en">The Inspector</span></strong><small><span lang="es">Te da un boleto con tu fila. Al silbatazo, más te vale estar en ella.</span><span lang="en">Hands you a ticket with your row on it. When the whistle blows, you’d better be in it.</span></small></button>
+        <button type="button" data-tramo="2" aria-pressed="false"><i style="--n:2" aria-hidden="true"></i><span class="t"><b>3</b><span lang="es">Comedor</span><span lang="en">Dining car</span></span><strong><span lang="es">Chef Campana</span><span lang="en">Chef Cloche</span></strong><small><span lang="es">Revuelve tres campanas de plata. Rompe la que echaba humo.</span><span lang="en">Shuffles three silver cloches. Smash the one that was steaming.</span></small></button>
+        <button type="button" data-tramo="3" aria-pressed="false"><i style="--n:3" aria-hidden="true"></i><span class="t"><b>4</b><span lang="es">Máquina</span><span lang="en">Engine</span></span><strong><span lang="es">El Maquinista</span><span lang="en">The Engine Driver</span></strong><small><span lang="es">Vapor, freno y silbato: él mueve las palancas, y tú también puedes.</span><span lang="en">Steam, brake and whistle: he pulls the levers, and so can you.</span></small></button>
+      </div>
+      <dl>
+        <div><dt><span lang="es">Por dentro o por el techo</span><span lang="en">Inside or over the roof</span></dt><dd><span lang="es">Adentro hay más guardias y mejor botín. Arriba hay menos gente, pero hace viento y pasan puentes bajos.</span><span lang="en">Inside there are more guards and better loot. Up top it’s quieter, but there’s wind and there are low bridges.</span></dd></div>
+        <div><dt><span lang="es">El tren se mueve</span><span lang="en">The train moves too</span></dt><dd><span lang="es">En el túnel casi no ves, en la curva todo se carga a un lado y en el frenón resbalan hasta los muebles.</span><span lang="en">You can barely see in the tunnel, the curve pulls everything to one side, and when it brakes even the furniture slides.</span></dd></div>
+        <div><dt><span lang="es">Suelta el último vagón</span><span lang="en">Cut the last car loose</span></dt><dd><span lang="es">Al tomar la Masa Madre tienes 90 segundos para regresar a la cola por los techos, antes de que el tren llegue a la estación.</span><span lang="en">Once you grab Mother Dough you have 90 seconds to run back over the roofs to the tail, before the train reaches the station.</span></dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <!-- 5. La banda -->
   <div class="caja banda" id="banda">
     <div class="cab"><h3><span lang="es">Saca a tu banda</span><span lang="en">Break out your crew</span></h3><p><span lang="es">El banco tiene presos a cuatro de los tuyos, uno en cada piso del 2 al 5. Acaba con sus guardias, abre la jaula y en el siguiente atraco entras con quien quieras. Toca una celda para ver qué sabe hacer cada quien.</span><span lang="en">The bank has four of your friends locked up, one on each floor from 2 to 5. Beat their guards, open the cage, and next heist you go in as anyone you like. Tap a cell to see what each one can do.</span></p></div>
     <div class="celdas">
@@ -727,7 +780,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     <p class="suave"><span lang="es">¿No aguantas la espera? El Desafío diario te presta a quien toque ese día, aunque siga en su celda.</span><span lang="en">Can’t wait? The Daily challenge lends you whoever’s turn it is that day, even if they’re still locked up.</span></p>
   </div>
 
-  <!-- 5. Las armas -->
+  <!-- 6. Las armas -->
   <div class="caja armas" id="armas">
     <div class="cab"><h3><span lang="es">Trece armas de panadería</span><span lang="en">Thirteen bakery weapons</span></h3><p><span lang="es">Llevas dos a la vez y ninguna dispara como otra. Escoge una: el pollito la prueba aquí y se la lleva al mini atraco de arriba.</span><span lang="en">You carry two at a time and no two shoot alike. Pick one: the chick tests it here and takes it to the mini heist above.</span></p></div>
     <div class="estante" id="estante" role="group" data-di="Armas|Weapons"></div>
@@ -746,7 +799,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     </div>
   </div>
 
-  <!-- 6. La alerta -->
+  <!-- 7. La alerta -->
   <div class="alerta" id="alerta">
     <div class="caja">
       <div class="cab"><h3><span lang="es">Haz ruido y verás</span><span lang="en">Make some noise</span></h3><p><span lang="es">Las armas escandalosas, las cámaras y las palomas prenden sirenas. Cada una trae más guardias, pero también 10 % más migajas. Prende las que quieras.</span><span lang="en">Loud weapons, cameras and pigeons set off sirens. Each one brings more guards, but also 10% more crumbs. Light up as many as you like.</span></p></div>
@@ -756,7 +809,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   </div>
 
   <div class="caja">
-    <!-- 7. Las salas -->
+    <!-- 8. Las salas -->
     <div class="planos">
       <div class="cab"><h3><span lang="es">Ningún atraco sale igual</span><span lang="en">No two heists play the same</span></h3><p><span lang="es">Estas son las cuarenta y ocho salas de pelea, ocho por piso. En cada atraco se reparten distinto, y a veces hasta volteadas.</span><span lang="en">These are the forty-eight fight rooms, eight per floor. Every heist deals them out differently, sometimes even flipped around.</span></p></div>
       <canvas id="c-planos" role="img" data-di="Los planos de las cuarenta y ocho salas, ocho por piso|Blueprints of the forty-eight rooms, eight per floor"></canvas>
@@ -767,13 +820,13 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
       </dl>
     </div>
 
-    <!-- 8. Los disfraces -->
+    <!-- 9. Los disfraces -->
     <div class="ropero">
-      <div class="cab"><h3><span lang="es">Once maneras de disfrazarse</span><span lang="en">Eleven ways to dress up</span></h3><p><span lang="es">El de ladrón ya es tuyo. Los demás se compran en el Armario con las monedas que ganas jugando.</span><span lang="en">The robber outfit is already yours. Buy the rest in the Closet with the coins you earn by playing.</span></p></div>
+      <div class="cab"><h3><span lang="es">Trece maneras de disfrazarse</span><span lang="en">Thirteen ways to dress up</span></h3><p><span lang="es">El de ladrón ya es tuyo. Los demás se compran en el Armario con las monedas que ganas jugando, menos el de Masa Madre: ese se gana en el tren.</span><span lang="en">The robber outfit is already yours. Buy the rest in the Closet with the coins you earn by playing, except Mother Dough: that one you win on the train.</span></p></div>
       <ul id="ropero"></ul>
     </div>
 
-    <!-- 9. Cómo se juega: en celular va primero la captura y no salen teclas ni QR -->
+    <!-- 10. Cómo se juega: en celular va primero la captura y no salen teclas ni QR -->
     <div class="jugar-en" id="controles">
       <div class="con-teclas">
         <h3><span lang="es">En la computadora</span><span lang="en">On your computer</span></h3>
@@ -1020,7 +1073,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   links.forEach(a => ioNav.observe(document.querySelector(a.hash)));
 
   /* ===== Dibujos y datos del juego: los escribe tools/sitio_sprites.cjs, no se editan a mano ===== */
-  /* ARTE:inicio */ const ARTE = {"duck":{"right":{"walk":[0,1,2,3,4],"blink":5,"dizzy":6,"hurt":7},"down":{"walk":[8,9,10,11,12],"blink":13,"dizzy":14,"hurt":15},"up":{"walk":[16,17,18,19,20],"blink":21,"dizzy":22,"hurt":23},"down-right":{"walk":[24,25,26,27,28],"blink":29,"dizzy":30,"hurt":31},"up-right":{"walk":[32,33,34,35,36],"blink":37,"dizzy":38,"hurt":39}},"looks":[{"nombre":"Pato ladrón","cell":40},{"nombre":"Pato gánster","cell":41},{"nombre":"Pato presidiario","cell":42},{"nombre":"Pato panadero","cell":43},{"nombre":"Pato ejecutivo","cell":44},{"nombre":"Pato rosa","cell":45},{"nombre":"Pato ninja","cell":46},{"nombre":"Pato policía infiltrado","cell":47},{"nombre":"Pato pirata","cell":48},{"nombre":"Pato dorado","cell":49},{"nombre":"Pato rey del pan","cell":50}],"enemies":{"policia_pato":[51,52,53,54],"policia_rapido":[55,56,57,58],"security_pigeon":[59,60,61,62],"policia_porra":[63,64,65,66],"policia_antidisturbios":[67,68,69,70],"dron_policial":[71,72,73,74],"policia_francotirador":[75,76,77,78],"camara_movil":[79,80,81,82],"guard_goose":[83,84,85,86],"rolling_bagel":[87,88,89,90],"ganso_k9":[91,92,93,94],"policia_escopeta":[95,96,97,98],"evil_croissant":[99,100,101,102],"toaster_turret":[103,104,105,106],"policia_medico":[107,108,109,110],"policia_granadero":[111,112,113,114],"caja_fuerte":[115,116,117,118],"gemelo_laser":[119,120,121,122],"robot_cajero":[123,124,125,126],"torreta_banco":[127,128,129,130],"policia_capitan":[131,132,133,134],"banker_chicken":[135,136,137,138],"guardia_real":[139,140,141,142],"cisne_gala":[143,144,145,146]},"weapons":{"quack_blaster":{"cell":147,"muzzle":[15,-4]},"breadcrumb_shotgun":{"cell":148,"muzzle":[14,-4]},"feather_gun":{"cell":149,"muzzle":[14,-3]},"bread_boomerang":{"cell":150,"muzzle":[11,-4]},"rubber_duck_cannon":{"cell":151,"muzzle":[17,-4]},"baguette_launcher":{"cell":152,"muzzle":[17,-4]},"quack_laser":{"cell":153,"muzzle":[16,-4]},"golden_egg_revolver":{"cell":154,"muzzle":[14,-4.5]},"tactical_toaster":{"cell":155,"muzzle":[14,-5]},"egg_cannon":{"cell":156,"muzzle":[15,-4]},"baguette_sniper":{"cell":157,"muzzle":[20,-3.5]},"plasma_baker":{"cell":158,"muzzle":[17,-4.5]},"homing_crumbs":{"cell":159,"muzzle":[13,-4.5]}},"balas":{"cuac":160,"migaja":161,"pluma":162,"bumeran":163,"patito":164,"baguette":165,"rayo":166,"huevo_oro":167,"tostada":168,"huevo":169,"larga":170,"plasma":171,"alada":172},"items":{"crumb":173,"golden_crumb":174,"pan":175},"props":{"gold_bars":176,"stairs":177,"pedestal":178},"muebles":[[179,180,181,182,183,184],[185,186,187,188,189,190],[191,192,193,194,195,196],[197,198,199,200,201,202],[203,204,205,206],[207,208,209,210]],"muestra":{"w":384,"h":216,"cols":8,"cada":8,"celda":[56,64]},"banda":[{"id":"radio","nombre":"Radio","frase":"Una cotorra que habla sin parar y se sabe todas las frecuencias del banco.","corazones":5,"rapidez":3,"arma":"Migas mensajeras","armaId":"homing_crumbs","suyo":{"nombre":"Interferencia","texto":"Apaga 5 segundos todo lo que tiene enchufe: cámaras, drones, torretas y cajeros. Mientras, su dron pelea contigo."},"piso":2,"dura":7.375,"quieta":4.45,"pies":[[0,"Cámara, dron y torreta la están viendo."],[1.75,"Manda la señal…"],[2.75,"…y todo lo que lleva enchufe se apaga cinco segundos."]]},{"id":"bolillo","nombre":"Bolillo","frase":"Guajolote, panadero y muy difícil de detener.","corazones":6,"rapidez":2,"arma":"Escopeta de migajas","armaId":"breadcrumb_shotgun","suyo":{"nombre":"Embestida","texto":"Su esquive llega más lejos y pega. Empuja y marea a cada guardia que atraviesa, pero las balas sí le dan."},"piso":3,"dura":6.5,"quieta":3.6,"pies":[[0,"Tres guardias en fila."],[1.25,"Toma vuelo…"],[1.75,"…y los tumba. Se quedan viendo estrellas."],[4.375,"Tiempo de sobra para rematar."]]},{"id":"tupper","nombre":"Doña Tupper","frase":"Abuela de tiempo completo. Nadie sale con hambre.","corazones":7,"rapidez":1,"arma":"Búmeran de pan","armaId":"bread_boomerang","suyo":{"nombre":"Para llevar","texto":"Con la vida llena guarda hasta tres comidas. Cuando le queda un corazón, se come la primera."},"piso":4,"dura":9,"quieta":2.6,"pies":[[0,"Tiene la vida llena, así que guarda la comida."],[2.75,"Más tarde, la cosa se pone fea."],[5.25,"Con un corazón, se come una sola."],[6.875,"Y sigue peleando."]]},{"id":"ganzua","nombre":"Ganzúa","frase":"Una urraca. Si brilla, ya es suyo.","corazones":4,"rapidez":4,"arma":"Tostadora táctica","armaId":"tactical_toaster","suyo":{"nombre":"Mano fina","texto":"La primera puerta cerrada de cada piso la abre gratis. En el atraco sin fin escoge entre cuatro cajas."},"piso":5,"dura":7,"quieta":2.9,"pies":[[0,"Una sala cerrada y cero llaves."],[2,"Saca la ganzúa…"],[3.5,"…y listo. Una gratis en cada piso."],[5.625,"Lo de adentro es tuyo."]]}],"dePiso":[["policia_pato","policia_rapido","security_pigeon","policia_porra"],["policia_antidisturbios","dron_policial","policia_francotirador","camara_movil"],["guard_goose","rolling_bagel","ganso_k9","policia_escopeta"],["evil_croissant","toaster_turret","policia_medico","policia_granadero"],["caja_fuerte","gemelo_laser","robot_cajero","torreta_banco"],["policia_capitan","banker_chicken","guardia_real","cisne_gala"]],"pisos":["Entrada del banco","Oficinas de seguridad","Almacén de pan","Panadería subterránea","Bóveda de alta seguridad","La cámara del Pan Dorado"],"armas":[{"id":"quack_blaster","nombre":"Pistola cuac","dice":"Una cabeza de pato de juguete que grazna en serio.","hace":"Tiro recto. Cada sexto tiro es un graznido que empuja.","barras":[2,3,3,4],"ruido":"normal","tipo":"cuac","cad":11,"vel":8.5,"tiros":1,"disp":0.035,"carga":0},{"id":"breadcrumb_shotgun","nombre":"Escopeta de migajas","dice":"Culata de bolillo y dos bocas llenas de pan duro.","hace":"Ocho migajas en abanico. De cerca, avienta al guardia contra la pared.","barras":[5,1,1,3],"ruido":"escandalosa","tipo":"migaja","cad":34,"vel":6.2,"tiros":8,"disp":0.68,"carga":0},{"id":"feather_gun","nombre":"Metralleta de plumas","dice":"Un tambor de almohadas que nadie ha revisado.","hace":"Muchas plumas y muy rápido. Si se calienta, se abre el tiro.","barras":[1,5,2,4],"ruido":"normal","tipo":"pluma","cad":5,"vel":8.2,"tiros":1,"disp":0.13,"carga":0},{"id":"bread_boomerang","nombre":"Búmeran de pan","dice":"Un cuerno del día anterior, duro como piedra.","hace":"Va, regresa a donde estés y pega dos veces. Hasta dos en el aire.","barras":[3,3,3,5],"ruido":"callada","tipo":"bumeran","cad":12,"vel":10,"tiros":1,"disp":0.045,"carga":0},{"id":"rubber_duck_cannon","nombre":"Cañón de patitos","dice":"Lanza patitos de hule. Vienen enojados.","hace":"Rebota tres veces y pega más fuerte en cada rebote.","barras":[4,3,4,4],"ruido":"normal","tipo":"patito","cad":11,"vel":8.5,"tiros":1,"disp":0.065,"carga":0},{"id":"baguette_launcher","nombre":"Lanzabaguettes","dice":"Una bazuca con la baguette ya puesta.","hace":"Explota y alcanza a todos los que estén cerca.","barras":[5,1,3,2],"ruido":"escandalosa","tipo":"baguette","cad":48,"vel":4,"tiros":1,"disp":0.02,"carga":0},{"id":"quack_laser","nombre":"Láser cuac","dice":"Un pato, dos pilas y ninguna precaución.","hace":"Un rayo sin pausa que hace lento al que toca. Se calienta.","barras":[2,5,3,5],"ruido":"normal","tipo":"rayo","cad":4,"vel":9,"tiros":1,"disp":0.03,"carga":0},{"id":"golden_egg_revolver","nombre":"Revólver de huevos de oro","dice":"Seis huevos de oro en el tambor.","hace":"Mantén el tiro para afinar y pegar más. Si derriba, suelta migajas.","barras":[4,2,4,5],"ruido":"normal","tipo":"huevo_oro","cad":16,"vel":10,"tiros":1,"disp":0.025,"carga":1},{"id":"tactical_toaster","nombre":"Tostadora táctica","dice":"Dos ranuras, cero migajas en la escena.","hace":"Dos panes tostados a la vez, en paralelo. Hace poco ruido.","barras":[3,3,3,4],"ruido":"callada","tipo":"tostada","cad":13,"vel":8.3,"tiros":1,"disp":0.04,"carga":0},{"id":"egg_cannon","nombre":"Cañón de huevos","dice":"Huevos frescos a toda velocidad.","hace":"El huevo se rompe y deja un charco donde los guardias resbalan.","barras":[4,2,5,5],"ruido":"normal","tipo":"huevo","cad":19,"vel":11,"tiros":1,"disp":0.018,"carga":0},{"id":"baguette_sniper","nombre":"Baguette de precisión","dice":"Una baguette larga con mira de panadero.","hace":"Atraviesa a todos los de la fila. Mantén el tiro para afinar.","barras":[5,1,5,5],"ruido":"escandalosa","tipo":"larga","cad":20,"vel":12,"tiros":1,"disp":0.005,"carga":1},{"id":"plasma_baker","nombre":"Horno de plasma","dice":"Un horno industrial con correa para el hombro.","hace":"Mantén el tiro: la bola crece y deja el piso ardiendo.","barras":[5,1,4,4],"ruido":"escandalosa","tipo":"plasma","cad":22,"vel":9.5,"tiros":1,"disp":0.004,"carga":1},{"id":"homing_crumbs","nombre":"Migas mensajeras","dice":"Migajas con alas y muy mala leche.","hace":"Buscan solas al guardia más cercano. Hacen poco ruido.","barras":[1,5,3,4],"ruido":"callada","tipo":"alada","cad":5,"vel":7.5,"tiros":1,"disp":0.09,"carga":0}],"niveles":[{"nombre":"Tranquilo","cambia":"Al entrar a una sala tardan un segundo en darse cuenta."},{"nombre":"Sospechan","cambia":"Los guardias reaccionan en cuanto entras."},{"nombre":"Te buscan","cambia":"Hay un guardia más en cada pelea."},{"nombre":"Llegan refuerzos","cambia":"A media pelea entran dos guardias más por una puerta."},{"nombre":"Unidades especiales","cambia":"Los refuerzos son antidisturbios, granaderos o perros."},{"nombre":"Banco cerrado","cambia":"También hay guardias en las salas que ya limpiaste."}],"planos":[["x...x.......x...x/................./.xxxxx.....xxxxx./................./................./................./..xxxx.....xxxx../................./..xxxx.....xxxx..","x.x...........x.x/................./..xx.xx...xx.xx../....x.......x..../................./....x.......x..../..xx.xx...xx.xx../................./x...............x","..x...........x../................./..x...x...x...x../....x.......x..../................./....x.......x..../..x...x...x...x../................./..x...........x..","x...............x/................./...xx..x.x..xx.../...xx.......xx.../................./...xx.......xx.../...xx..x.x..xx.../................./x...............x","......x....x.x.x./.x.............../..xx.......xx..../....xx......x..../................./....x......xx..../....xx.......xx../...............x./.x.x.x....x......",".x.x.x.....x...x./................./..xxxx......x.x../..x..........x.../................./..x..........x.../..xxxx......x.x../................./.x.x.x.....x...x.","................./..x..x.....x..x../................./...xx.......xx.../................./...xx.......xx.../................./..x..x.....x..x../.................","...........xxxxx./..xxxx.........../................./...xxxx....x.x.../................./...x.x....xxxx.../................./...........xxxx../.xxxxx..........."],["................./..xxxx.....xxxx../..x.x.......x.x../.....x.....x...../................./.....x.....x...../..xxxx.....xxxx../..x.x.......x.x../.................","x...............x/..x..x.....x..x../..x..x.....x..x../..x..x.....x..x../................./..x..x.....x..x../..x..x.....x..x../..x..x.....x..x../x...............x",".x.............x./................./..xxx.x...x.xxx../..xxx.......xxx../................./..xxx.......xxx../..xxx.x...x.xxx../................./x.....x...x.....x","x.....x...x.....x/..xx.......xx..../....x........x.../.....x........x../................./..x........x...../...x........x..../....xx.......xx../x.....x...x.....x","x.x...........x.x/................./....x.x...x.x..../..x...........x../................./..x...........x../....x.x...x.x..../................./x.x...........x.x","xx.xx......xxxxx./................./xx.xx......x...../...........x...../................./...........x...../xx.xx......x...../................./xx.xx......xxxxx.","x...............x/................./.xxx.......xxx.../....xx.......xx../................./..xx.......xx..../...xxx.......xxx./................./x...............x","x...............x/...x...x.x...x.../................./..x..x.....x..x../................./..x..x.....x..x../................./...x...x.x...x.../x...............x"],["................./..xxxx.....xxxx../................./...xxxx...xxxx.../................./...xxxx...xxxx.../................./..xxxx.....xxxx../.................","xx.............xx/x...............x/....xx.....xx..../....x.......x..../................./....x.......x..../....xx.....xx..../x...............x/xx.............xx","xxxx.........x.x./xx.............../...xx......x.x.../...xx............/................./............xx.../...x.x......xx.../...............xx/.x.x.........xxxx","....x.......x..../....x..x.x..x..../....x.......x..../.x.............x./................./.x.............x./....x.......x..../....x..x.x..x..../....x.......x....","......x...x....../.xxxx.......xxx../....x......x...../....x......x...../................./.....x......x..../.....x......x..../..xxx.......xxxx./......x...x......","x.x...........x.x/................./..xxxx.....xxxx../..x..x.....x..x../................./..x..x.....x..x../..xxxx.....xxxx../................./x.x...........x.x","x...............x/....x.......x..../...xxx.....xxx.../....x.......x..../................./....x.......x..../...xxx.....xxx.../....x.......x..../x...............x","x.....x...x.....x/xx.............xx/.xx...........xx./..xx.........xx../................./..xx.........xx../.xx...........xx./xx.............xx/x.....x...x.....x"],["................./..xxxx.....xxxx../................./....x.x...x.x..../................./....x.x...x.x..../................./..xxxx.....xxxx../.................","x...............x/................./...xx..x.x..xx.../...xx.......xx.../................./...xx.......xx.../...xx..x.x..xx.../................./x...............x","................./..xxxx.....xxxx../..x...........x../..x..x.....x..x../................./..x..x.....x..x../..x...........x../..xxxx.....xxxx../.................","x.x...........x.x/....x.......x..../..x...x...x...x../....x.......x..../................./....x.......x..../..x...x...x...x../....x.......x..../x.x...........x.x",".xxxxx.....x...x./................./.....x.....x.x.../..x..x......x.x../................./..x..x......x.x../.....x.....x.x.../................./.xxxxx.....x...x.","................./.x.x.x.....x.x.x./................./.xxxxx.....xxxxx./................./.xxxxx.....xxxxx./................./.x.x.x.....x.x.x./.................","x.....x...x.....x/...x.........x.../....x.......x..../.....x.....x...../................./.....x.....x...../....x.......x..../...x.........x.../x.....x...x.....x","..x..x.....x..x../................./....x.......x..../..xx..x...x..xx../................./..xx..x...x..xx../....x.......x..../................./..x..x.....x..x.."],["x.x...........x.x/................./...xxx.....xxx.../...xxx.....xxx.../................./...xxx.....xxx.../...xxx.....xxx.../................./x.x...........x.x","................./.xxxxx.....xxxxx./................./..x..x.....x..x../................./..x..x.....x..x../................./.xxxxx.....xxxxx./.................","x...............x/..x..x.....x..x../................./..x..x.....x..x../................./..x..x.....x..x../................./..x..x.....x..x../x...............x","x...............x/....xx.....xx..../...x.........x.../...x..x...x..x.../................./...x..x...x..x.../...x.........x.../....xx.....xx..../x...............x","..x..x.....x..x../..x..x.....x..x../..x..x.....x..x../................./................./................./..x..x.....x..x../..x..x.....x..x../..x..x.....x..x..","x.x...........x.x/................./...xxx.....xxx.../......x...x....../................./......x...x....../...xxx.....xxx.../................./x.x...........x.x","xxx.........x.x../x................/....xx......x..../......x.....x..../................./....x.....x....../....x......xx..../................x/..x.x.........xxx","x...............x/..xxx......xxx.../................./....xxx......xxx./................./.xxx......xxx..../................./...xxx......xxx../x...............x"],["x.x.x.......x.x.x/................./..x.x.......x.x../......x...x....../................./......x...x....../..x.x.......x.x../................./x.x.x.......x.x.x","x...............x/..x...x...x...x../................./....x.......x..../................./....x.......x..../................./..x...x...x...x../x...............x","......x...x....../................./..xxx.......xxx../..x..x.....x..x../................./..x..x.....x..x../..xxx.......xxx../................./......x...x......","................./.xxxxx.....xxxxx./................./...x.x.....x.x.../................./...x.x.....x.x.../................./.xxxxx.....xxxxx./.................","....x.......x..../...x.........x.../..x...x...x...x../.x.............x./................./.x.............x./..x...x...x...x../...x.........x.../....x.......x....","................./...x.........x.../.x...x.....x...x./......x...x....../................./......x...x....../.x...x.....x...x./...x.........x.../.................",".x.x.x.....x.x.x./................./..xxxx......x..../..x.........x..../................./..x.........x..../..xxxx......x..../................./.x.x.x.....x.x.x.","x...............x/..xxx.......xxx../....x.......x..../..x...........x../................./..x...........x../....x.......x..../..xxx.......xxx../x...............x"]],"cell":40,"cols":16,"boss":252}; /* ARTE:fin */
+  /* ARTE:inicio */ const ARTE = {"duck":{"right":{"walk":[0,1,2,3,4],"blink":5,"dizzy":6,"hurt":7},"down":{"walk":[8,9,10,11,12],"blink":13,"dizzy":14,"hurt":15},"up":{"walk":[16,17,18,19,20],"blink":21,"dizzy":22,"hurt":23},"down-right":{"walk":[24,25,26,27,28],"blink":29,"dizzy":30,"hurt":31},"up-right":{"walk":[32,33,34,35,36],"blink":37,"dizzy":38,"hurt":39}},"looks":[{"nombre":"Pato ladrón","cell":40},{"nombre":"Pato gánster","cell":41},{"nombre":"Pato presidiario","cell":42},{"nombre":"Pato panadero","cell":43},{"nombre":"Pato ejecutivo","cell":44},{"nombre":"Pato rosa","cell":45},{"nombre":"Pato ninja","cell":46},{"nombre":"Pato policía infiltrado","cell":47},{"nombre":"Pato pirata","cell":48},{"nombre":"Pato dorado","cell":49},{"nombre":"Pato rey del pan","cell":50},{"nombre":"Pato maquinista","cell":51},{"nombre":"Pato Masa Madre","cell":52}],"enemies":{"policia_pato":[53,54,55,56],"policia_rapido":[57,58,59,60],"security_pigeon":[61,62,63,64],"policia_porra":[65,66,67,68],"policia_antidisturbios":[69,70,71,72],"dron_policial":[73,74,75,76],"policia_francotirador":[77,78,79,80],"camara_movil":[81,82,83,84],"guard_goose":[85,86,87,88],"rolling_bagel":[89,90,91,92],"ganso_k9":[93,94,95,96],"policia_escopeta":[97,98,99,100],"evil_croissant":[101,102,103,104],"toaster_turret":[105,106,107,108],"policia_medico":[109,110,111,112],"policia_granadero":[113,114,115,116],"caja_fuerte":[117,118,119,120],"gemelo_laser":[121,122,123,124],"robot_cajero":[125,126,127,128],"torreta_banco":[129,130,131,132],"policia_capitan":[133,134,135,136],"banker_chicken":[137,138,139,140],"guardia_real":[141,142,143,144],"cisne_gala":[145,146,147,148],"cargador":[213,214,215,216],"cartera":[217,218,219,220],"revisor":[221,222,223,224],"dormilon":[225,226,227,228],"mesero":[229,230,231,232],"gallo_sarten":[233,234,235,236],"carbonero":[237,238,239,240],"guardagujas":[241,242,243,244]},"weapons":{"quack_blaster":{"cell":149,"muzzle":[15,-4]},"breadcrumb_shotgun":{"cell":150,"muzzle":[14,-4]},"feather_gun":{"cell":151,"muzzle":[14,-3]},"bread_boomerang":{"cell":152,"muzzle":[11,-4]},"rubber_duck_cannon":{"cell":153,"muzzle":[17,-4]},"baguette_launcher":{"cell":154,"muzzle":[17,-4]},"quack_laser":{"cell":155,"muzzle":[16,-4]},"golden_egg_revolver":{"cell":156,"muzzle":[14,-4.5]},"tactical_toaster":{"cell":157,"muzzle":[14,-5]},"egg_cannon":{"cell":158,"muzzle":[15,-4]},"baguette_sniper":{"cell":159,"muzzle":[20,-3.5]},"plasma_baker":{"cell":160,"muzzle":[17,-4.5]},"homing_crumbs":{"cell":161,"muzzle":[13,-4.5]}},"balas":{"cuac":162,"migaja":163,"pluma":164,"bumeran":165,"patito":166,"baguette":167,"rayo":168,"huevo_oro":169,"tostada":170,"huevo":171,"larga":172,"plasma":173,"alada":174},"items":{"crumb":175,"golden_crumb":176,"pan":177,"masa":245},"props":{"gold_bars":178,"stairs":179,"pedestal":180},"muebles":[[181,182,183,184,185,186],[187,188,189,190,191,192],[193,194,195,196,197,198],[199,200,201,202,203,204],[205,206,207,208],[209,210,211,212]],"tren":{"tramos":["Equipaje","Pasajeros","Comedor","Máquina"],"jefes":["El maletero","La inspectora","Chef campana","El maquinista"],"gente":[["cargador","cartera"],["revisor","dormilon"],["mesero","gallo_sarten"],["carbonero","guardagujas"]],"ponen":[0,85,200,315,430,593],"largo":[78,108,108,108,156],"alto":56,"hoja":{"izq":7,"w":709,"h":70,"pies":68,"cuadros":6},"paisaje":{"w":640,"h":160,"desde":[[57,91],[43,117],[96,29],[47,111]]},"via":{"w":644,"h":48,"cada":190,"poste":80},"cielo":["#43245f","#19194c","#111a44","#4d3169"],"techo":[[0,50],[21,62],[58,50],[79,56],[429,40],[470,56],[517,41]]},"muestra":{"w":384,"h":216,"cols":8,"cada":8,"celda":[56,64]},"banda":[{"id":"radio","nombre":"Radio","frase":"Una cotorra que habla sin parar y se sabe todas las frecuencias del banco.","corazones":5,"rapidez":3,"arma":"Migas mensajeras","armaId":"homing_crumbs","suyo":{"nombre":"Interferencia","texto":"Apaga 5 segundos todo lo que tiene enchufe: cámaras, drones, torretas y cajeros. Mientras, su dron pelea contigo."},"piso":2,"dura":7.375,"quieta":4.45,"pies":[[0,"Cámara, dron y torreta la están viendo."],[1.75,"Manda la señal…"],[2.75,"…y todo lo que lleva enchufe se apaga cinco segundos."]]},{"id":"bolillo","nombre":"Bolillo","frase":"Guajolote, panadero y muy difícil de detener.","corazones":6,"rapidez":2,"arma":"Escopeta de migajas","armaId":"breadcrumb_shotgun","suyo":{"nombre":"Embestida","texto":"Su esquive llega más lejos y pega. Empuja y marea a cada guardia que atraviesa, pero las balas sí le dan."},"piso":3,"dura":6.5,"quieta":3.6,"pies":[[0,"Tres guardias en fila."],[1.25,"Toma vuelo…"],[1.75,"…y los tumba. Se quedan viendo estrellas."],[4.375,"Tiempo de sobra para rematar."]]},{"id":"tupper","nombre":"Doña Tupper","frase":"Abuela de tiempo completo. Nadie sale con hambre.","corazones":7,"rapidez":1,"arma":"Búmeran de pan","armaId":"bread_boomerang","suyo":{"nombre":"Para llevar","texto":"Con la vida llena guarda hasta tres comidas. Cuando le queda un corazón, se come la primera."},"piso":4,"dura":9,"quieta":2.6,"pies":[[0,"Tiene la vida llena, así que guarda la comida."],[2.75,"Más tarde, la cosa se pone fea."],[5.25,"Con un corazón, se come una sola."],[6.875,"Y sigue peleando."]]},{"id":"ganzua","nombre":"Ganzúa","frase":"Una urraca. Si brilla, ya es suyo.","corazones":4,"rapidez":4,"arma":"Tostadora táctica","armaId":"tactical_toaster","suyo":{"nombre":"Mano fina","texto":"La primera puerta cerrada de cada piso la abre gratis. En el atraco sin fin escoge entre cuatro cajas."},"piso":5,"dura":7,"quieta":2.9,"pies":[[0,"Una sala cerrada y cero llaves."],[2,"Saca la ganzúa…"],[3.5,"…y listo. Una gratis en cada piso."],[5.625,"Lo de adentro es tuyo."]]}],"dePiso":[["policia_pato","policia_rapido","security_pigeon","policia_porra"],["policia_antidisturbios","dron_policial","policia_francotirador","camara_movil"],["guard_goose","rolling_bagel","ganso_k9","policia_escopeta"],["evil_croissant","toaster_turret","policia_medico","policia_granadero"],["caja_fuerte","gemelo_laser","robot_cajero","torreta_banco"],["policia_capitan","banker_chicken","guardia_real","cisne_gala"]],"pisos":["Entrada del banco","Oficinas de seguridad","Almacén de pan","Panadería subterránea","Bóveda de alta seguridad","La cámara del Pan Dorado"],"armas":[{"id":"quack_blaster","nombre":"Pistola cuac","dice":"Una cabeza de pato de juguete que grazna en serio.","hace":"Tiro recto. Cada sexto tiro es un graznido que empuja.","barras":[2,3,3,4],"ruido":"normal","tipo":"cuac","cad":11,"vel":8.5,"tiros":1,"disp":0.035,"carga":0},{"id":"breadcrumb_shotgun","nombre":"Escopeta de migajas","dice":"Culata de bolillo y dos bocas llenas de pan duro.","hace":"Ocho migajas en abanico. De cerca, avienta al guardia contra la pared.","barras":[5,1,1,3],"ruido":"escandalosa","tipo":"migaja","cad":34,"vel":6.2,"tiros":8,"disp":0.68,"carga":0},{"id":"feather_gun","nombre":"Metralleta de plumas","dice":"Un tambor de almohadas que nadie ha revisado.","hace":"Muchas plumas y muy rápido. Si se calienta, se abre el tiro.","barras":[1,5,2,4],"ruido":"normal","tipo":"pluma","cad":5,"vel":8.2,"tiros":1,"disp":0.13,"carga":0},{"id":"bread_boomerang","nombre":"Búmeran de pan","dice":"Un cuerno del día anterior, duro como piedra.","hace":"Va, regresa a donde estés y pega dos veces. Hasta dos en el aire.","barras":[3,3,3,5],"ruido":"callada","tipo":"bumeran","cad":12,"vel":10,"tiros":1,"disp":0.045,"carga":0},{"id":"rubber_duck_cannon","nombre":"Cañón de patitos","dice":"Lanza patitos de hule. Vienen enojados.","hace":"Rebota tres veces y pega más fuerte en cada rebote.","barras":[4,3,4,4],"ruido":"normal","tipo":"patito","cad":11,"vel":8.5,"tiros":1,"disp":0.065,"carga":0},{"id":"baguette_launcher","nombre":"Lanzabaguettes","dice":"Una bazuca con la baguette ya puesta.","hace":"Explota y alcanza a todos los que estén cerca.","barras":[5,1,3,2],"ruido":"escandalosa","tipo":"baguette","cad":48,"vel":4,"tiros":1,"disp":0.02,"carga":0},{"id":"quack_laser","nombre":"Láser cuac","dice":"Un pato, dos pilas y ninguna precaución.","hace":"Un rayo sin pausa que hace lento al que toca. Se calienta.","barras":[2,5,3,5],"ruido":"normal","tipo":"rayo","cad":4,"vel":9,"tiros":1,"disp":0.03,"carga":0},{"id":"golden_egg_revolver","nombre":"Revólver de huevos de oro","dice":"Seis huevos de oro en el tambor.","hace":"Mantén el tiro para afinar y pegar más. Si derriba, suelta migajas.","barras":[4,2,4,5],"ruido":"normal","tipo":"huevo_oro","cad":16,"vel":10,"tiros":1,"disp":0.025,"carga":1},{"id":"tactical_toaster","nombre":"Tostadora táctica","dice":"Dos ranuras, cero migajas en la escena.","hace":"Dos panes tostados a la vez, en paralelo. Hace poco ruido.","barras":[3,3,3,4],"ruido":"callada","tipo":"tostada","cad":13,"vel":8.3,"tiros":1,"disp":0.04,"carga":0},{"id":"egg_cannon","nombre":"Cañón de huevos","dice":"Huevos frescos a toda velocidad.","hace":"El huevo se rompe y deja un charco donde los guardias resbalan.","barras":[4,2,5,5],"ruido":"normal","tipo":"huevo","cad":19,"vel":11,"tiros":1,"disp":0.018,"carga":0},{"id":"baguette_sniper","nombre":"Baguette de precisión","dice":"Una baguette larga con mira de panadero.","hace":"Atraviesa a todos los de la fila. Mantén el tiro para afinar.","barras":[5,1,5,5],"ruido":"escandalosa","tipo":"larga","cad":20,"vel":12,"tiros":1,"disp":0.005,"carga":1},{"id":"plasma_baker","nombre":"Horno de plasma","dice":"Un horno industrial con correa para el hombro.","hace":"Mantén el tiro: la bola crece y deja el piso ardiendo.","barras":[5,1,4,4],"ruido":"escandalosa","tipo":"plasma","cad":22,"vel":9.5,"tiros":1,"disp":0.004,"carga":1},{"id":"homing_crumbs","nombre":"Migas mensajeras","dice":"Migajas con alas y muy mala leche.","hace":"Buscan solas al guardia más cercano. Hacen poco ruido.","barras":[1,5,3,4],"ruido":"callada","tipo":"alada","cad":5,"vel":7.5,"tiros":1,"disp":0.09,"carga":0}],"niveles":[{"nombre":"Tranquilo","cambia":"Al entrar a una sala tardan un segundo en darse cuenta."},{"nombre":"Sospechan","cambia":"Los guardias reaccionan en cuanto entras."},{"nombre":"Te buscan","cambia":"Hay un guardia más en cada pelea."},{"nombre":"Llegan refuerzos","cambia":"A media pelea entran dos guardias más por una puerta."},{"nombre":"Unidades especiales","cambia":"Los refuerzos son antidisturbios, granaderos o perros."},{"nombre":"Banco cerrado","cambia":"También hay guardias en las salas que ya limpiaste."}],"planos":[["x...x.......x...x/................./.xxxxx.....xxxxx./................./................./................./..xxxx.....xxxx../................./..xxxx.....xxxx..","x.x...........x.x/................./..xx.xx...xx.xx../....x.......x..../................./....x.......x..../..xx.xx...xx.xx../................./x...............x","..x...........x../................./..x...x...x...x../....x.......x..../................./....x.......x..../..x...x...x...x../................./..x...........x..","x...............x/................./...xx..x.x..xx.../...xx.......xx.../................./...xx.......xx.../...xx..x.x..xx.../................./x...............x","......x....x.x.x./.x.............../..xx.......xx..../....xx......x..../................./....x......xx..../....xx.......xx../...............x./.x.x.x....x......",".x.x.x.....x...x./................./..xxxx......x.x../..x..........x.../................./..x..........x.../..xxxx......x.x../................./.x.x.x.....x...x.","................./..x..x.....x..x../................./...xx.......xx.../................./...xx.......xx.../................./..x..x.....x..x../.................","...........xxxxx./..xxxx.........../................./...xxxx....x.x.../................./...x.x....xxxx.../................./...........xxxx../.xxxxx..........."],["................./..xxxx.....xxxx../..x.x.......x.x../.....x.....x...../................./.....x.....x...../..xxxx.....xxxx../..x.x.......x.x../.................","x...............x/..x..x.....x..x../..x..x.....x..x../..x..x.....x..x../................./..x..x.....x..x../..x..x.....x..x../..x..x.....x..x../x...............x",".x.............x./................./..xxx.x...x.xxx../..xxx.......xxx../................./..xxx.......xxx../..xxx.x...x.xxx../................./x.....x...x.....x","x.....x...x.....x/..xx.......xx..../....x........x.../.....x........x../................./..x........x...../...x........x..../....xx.......xx../x.....x...x.....x","x.x...........x.x/................./....x.x...x.x..../..x...........x../................./..x...........x../....x.x...x.x..../................./x.x...........x.x","xx.xx......xxxxx./................./xx.xx......x...../...........x...../................./...........x...../xx.xx......x...../................./xx.xx......xxxxx.","x...............x/................./.xxx.......xxx.../....xx.......xx../................./..xx.......xx..../...xxx.......xxx./................./x...............x","x...............x/...x...x.x...x.../................./..x..x.....x..x../................./..x..x.....x..x../................./...x...x.x...x.../x...............x"],["................./..xxxx.....xxxx../................./...xxxx...xxxx.../................./...xxxx...xxxx.../................./..xxxx.....xxxx../.................","xx.............xx/x...............x/....xx.....xx..../....x.......x..../................./....x.......x..../....xx.....xx..../x...............x/xx.............xx","xxxx.........x.x./xx.............../...xx......x.x.../...xx............/................./............xx.../...x.x......xx.../...............xx/.x.x.........xxxx","....x.......x..../....x..x.x..x..../....x.......x..../.x.............x./................./.x.............x./....x.......x..../....x..x.x..x..../....x.......x....","......x...x....../.xxxx.......xxx../....x......x...../....x......x...../................./.....x......x..../.....x......x..../..xxx.......xxxx./......x...x......","x.x...........x.x/................./..xxxx.....xxxx../..x..x.....x..x../................./..x..x.....x..x../..xxxx.....xxxx../................./x.x...........x.x","x...............x/....x.......x..../...xxx.....xxx.../....x.......x..../................./....x.......x..../...xxx.....xxx.../....x.......x..../x...............x","x.....x...x.....x/xx.............xx/.xx...........xx./..xx.........xx../................./..xx.........xx../.xx...........xx./xx.............xx/x.....x...x.....x"],["................./..xxxx.....xxxx../................./....x.x...x.x..../................./....x.x...x.x..../................./..xxxx.....xxxx../.................","x...............x/................./...xx..x.x..xx.../...xx.......xx.../................./...xx.......xx.../...xx..x.x..xx.../................./x...............x","................./..xxxx.....xxxx../..x...........x../..x..x.....x..x../................./..x..x.....x..x../..x...........x../..xxxx.....xxxx../.................","x.x...........x.x/....x.......x..../..x...x...x...x../....x.......x..../................./....x.......x..../..x...x...x...x../....x.......x..../x.x...........x.x",".xxxxx.....x...x./................./.....x.....x.x.../..x..x......x.x../................./..x..x......x.x../.....x.....x.x.../................./.xxxxx.....x...x.","................./.x.x.x.....x.x.x./................./.xxxxx.....xxxxx./................./.xxxxx.....xxxxx./................./.x.x.x.....x.x.x./.................","x.....x...x.....x/...x.........x.../....x.......x..../.....x.....x...../................./.....x.....x...../....x.......x..../...x.........x.../x.....x...x.....x","..x..x.....x..x../................./....x.......x..../..xx..x...x..xx../................./..xx..x...x..xx../....x.......x..../................./..x..x.....x..x.."],["x.x...........x.x/................./...xxx.....xxx.../...xxx.....xxx.../................./...xxx.....xxx.../...xxx.....xxx.../................./x.x...........x.x","................./.xxxxx.....xxxxx./................./..x..x.....x..x../................./..x..x.....x..x../................./.xxxxx.....xxxxx./.................","x...............x/..x..x.....x..x../................./..x..x.....x..x../................./..x..x.....x..x../................./..x..x.....x..x../x...............x","x...............x/....xx.....xx..../...x.........x.../...x..x...x..x.../................./...x..x...x..x.../...x.........x.../....xx.....xx..../x...............x","..x..x.....x..x../..x..x.....x..x../..x..x.....x..x../................./................./................./..x..x.....x..x../..x..x.....x..x../..x..x.....x..x..","x.x...........x.x/................./...xxx.....xxx.../......x...x....../................./......x...x....../...xxx.....xxx.../................./x.x...........x.x","xxx.........x.x../x................/....xx......x..../......x.....x..../................./....x.....x....../....x......xx..../................x/..x.x.........xxx","x...............x/..xxx......xxx.../................./....xxx......xxx./................./.xxx......xxx..../................./...xxx......xxx../x...............x"],["x.x.x.......x.x.x/................./..x.x.......x.x../......x...x....../................./......x...x....../..x.x.......x.x../................./x.x.x.......x.x.x","x...............x/..x...x...x...x../................./....x.......x..../................./....x.......x..../................./..x...x...x...x../x...............x","......x...x....../................./..xxx.......xxx../..x..x.....x..x../................./..x..x.....x..x../..xxx.......xxx../................./......x...x......","................./.xxxxx.....xxxxx./................./...x.x.....x.x.../................./...x.x.....x.x.../................./.xxxxx.....xxxxx./.................","....x.......x..../...x.........x.../..x...x...x...x../.x.............x./................./.x.............x./..x...x...x...x../...x.........x.../....x.......x....","................./...x.........x.../.x...x.....x...x./......x...x....../................./......x...x....../.x...x.....x...x./...x.........x.../.................",".x.x.x.....x.x.x./................./..xxxx......x..../..x.........x..../................./..x.........x..../..xxxx......x..../................./.x.x.x.....x.x.x.","x...............x/..xxx.......xxx../....x.......x..../..x...........x../................./..x...........x../....x.......x..../..xxx.......xxx../x...............x"]],"cell":40,"cols":16,"boss":252}; /* ARTE:fin */
   /* EN:inicio */ const EN = {
     'Pistola cuac':'Quack pistol', 'Una cabeza de pato de juguete que grazna en serio.':'A toy duck head that quacks for real.', 'Tiro recto. Cada sexto tiro es un graznido que empuja.':'Shoots straight. Every sixth shot is a quack that shoves guards back.',
     'Escopeta de migajas':'Crumb shotgun', 'Culata de bolillo y dos bocas llenas de pan duro.':'A bread-roll stock and two barrels full of stale bread.', 'Ocho migajas en abanico. De cerca, avienta al guardia contra la pared.':'Eight crumbs in a fan. Up close, it throws the guard against the wall.',
@@ -1041,6 +1094,8 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     'Llegan refuerzos':'Backup arrives', 'A media pelea entran dos guardias más por una puerta.':'Halfway through a fight, two more guards come in through a door.',
     'Unidades especiales':'Special units', 'Los refuerzos son antidisturbios, granaderos o perros.':'Backup is now riot police, grenadiers or guard dogs.',
     'Banco cerrado':'Bank on lockdown', 'También hay guardias en las salas que ya limpiaste.':'There are guards even in the rooms you already cleared.',
+    'Equipaje':'Baggage', 'Pasajeros':'Passengers', 'Comedor':'Dining car', 'Máquina':'Engine',
+    'Pato maquinista':'Engine driver duck', 'Pato Masa Madre':'Mother Dough duck',
     'Pato ladrón':'Robber duck', 'Pato gánster':'Gangster duck', 'Pato presidiario':'Convict duck', 'Pato panadero':'Baker duck', 'Pato ejecutivo':'Executive duck', 'Pato rosa':'Pink duck', 'Pato ninja':'Ninja duck', 'Pato policía infiltrado':'Undercover cop duck', 'Pato pirata':'Pirate duck', 'Pato dorado':'Golden duck', 'Pato rey del pan':'Bread king duck',
     'Una cotorra que habla sin parar y se sabe todas las frecuencias del banco.':'A parrot who never stops talking and knows every radio frequency in the bank.', 'Interferencia':'Interference', 'Apaga 5 segundos todo lo que tiene enchufe: cámaras, drones, torretas y cajeros. Mientras, su dron pelea contigo.':'Shuts down everything with a plug for 5 seconds: cameras, drones, turrets and ATMs. Meanwhile, her drone fights by your side.',
     'Cámara, dron y torreta la están viendo.':'A camera, a drone and a turret are watching her.', 'Manda la señal…':'She sends the signal…', '…y todo lo que lleva enchufe se apaga cinco segundos.':'…and everything with a plug goes dark for five seconds.',
@@ -1056,7 +1111,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   const di = (es, en) => lang() === 'en' ? en : es;
 
   const img = src => { const i = new Image(); i.onload = () => repintar(); i.src = 'media/pixel/' + src; return i; };
-  const atlas = img('atlas-v2.webp'), jefes = img('jefes-v2.webp'), pisos = [1,2,3,4,5,6].map(n => img(`piso-${n}-v2.webp`));
+  const atlas = img('atlas-v3.webp'), jefes = img('jefes-v3.webp'), pisos = [1,2,3,4,5,6].map(n => img(`piso-${n}-v3.webp`));
   const C = ARTE.cell, COL = ARTE.cols;
   const lista = i => i.complete && i.naturalWidth > 0;
   /** Recorta la celda n y la pone en (x, y) sin moverla ni escalarla. */
@@ -1089,8 +1144,8 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
       if (izq) c.scale(-1, 1);
       c.rotate(izq ? Math.PI - ang : ang); c.translate(-(o.culatazo || 0) * 3 * s, 0); c.scale(s, s); recorta(c, arma.cell, -8, -20); c.restore();
     };
-    if (o.pan && lista(atlas)) {   // el Pan Dorado, a la espalda
-      c.save(); c.translate(x - (izq ? -9 : 9) * s, y - 15 * s); c.rotate(izq ? .35 : -.35); c.scale(s, s); brillo(c, 0, 0, 26, '255,226,122', .5); recorta(c, ARTE.items.pan, -C / 2, -26); c.restore();
+    if ((o.pan || o.masa) && lista(atlas)) {   // el Pan Dorado o la Masa Madre, a la espalda
+      c.save(); c.translate(x - (izq ? -9 : 9) * s, y - 15 * s); c.rotate(izq ? .35 : -.35); c.scale(s, s); brillo(c, 0, 0, 26, '255,226,122', .5); recorta(c, o.masa ? ARTE.items.masa : ARTE.items.pan, -C / 2, -26); c.restore();
     }
     if (v < -.35) { conArma(); celda(c, n, x, y, s, izq); } else { celda(c, n, x, y, s, izq); conArma(); }
   }
@@ -1333,7 +1388,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   });
 
   /* ===== La fuga: cinco pisos, del 5 al 1, y la calle ===== */
-  const van = img('camioneta-v2.webp'), patrulla = img('patrulla-v2.webp');
+  const van = img('camioneta-v3.webp'), patrulla = img('patrulla-v3.webp');
   const F = { x:QUIETO ? 640 : 40, van:0, ch:[], base:[], salas:[], dolor:0, trozos:5, dice:null }, SALA = 330, FIN = SALA * 5, ALTO = 210;
   const FALTAN = [['Faltan cinco pisos','Five floors to go'], ['Faltan cuatro pisos','Four floors to go'], ['Faltan tres pisos','Three floors to go'], ['Faltan dos pisos','Two floors to go'], ['Ya casi: falta uno','Almost: one to go'], ['¡A la camioneta!','To the van!']];
   const luz = lienzo(180, 180, c => brillo(c, 90, 90, 90, '255,60,70', 1));
@@ -1383,8 +1438,61 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
     document.querySelectorAll('.rebanadas i').forEach((x, i) => x.classList.toggle('no', i >= F.trozos));
   }
 
+  /* ===== El tren del pan: el pollito corre por los techos hasta la máquina, toma la Masa Madre, regresa a la cola y suelta el vagón.
+     Si tocas un tramo, va para allá y se queda un rato. Sus dibujos se bajan hasta que te acercas ===== */
+  const TR = ARTE.tren, botonesT = [...$('tramos').children], centroT = i => TR.ponen[i] + TR.largo[i] / 2, techoT = x => TR.techo.findLast(q => q[0] <= Math.max(0, x))[1];
+  const V = { x:centroT(0), meta:centroT(1), tramo:0, quieto:2.4, masa:false, suelta:0, sep:0, off:0, dir:1, de:0, mezcla:1, cayo:{}, ch:[], listo:false, dice:null }, dibT = {};
+  const RIEL = 190, humo = [], cielosT = [], bola = (c, x, y, r, col) => { c.fillStyle = col; for (let j = -r; j <= r; j++) { const m = Math.round(Math.sqrt(Math.max(0, r * r - j * j))); if (m) c.fillRect(x - m, y + j, m * 2, 1); } };
+  const pideTren = () => { dibT.tren = img('tren-v3.webp'); dibT.via = img('via-v3.webp'); dibT.fondo = [1, 2, 3, 4].map(n => img(`paisaje-${n}-v3.webp`)); };
+  function ponTramo(k, espera = 2.4){
+    if (k !== V.tramo) { V.de = V.tramo; V.mezcla = 0; } Object.assign(V, { tramo:k, meta:centroT(k + 1), quieto:espera, masa:false, suelta:0, sep:0 }); if (QUIETO) Object.assign(V, { x:V.meta, mezcla:1 });
+    botonesT.forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); marcaTren(); repintar();
+  }
+  function marcaTren(){ const n = V.tramo + 1, dice = V.suelta ? di('¡Vagón suelto!', 'Car cut loose!') : V.masa ? di('Con la Masa Madre, ¡a la cola!', 'Mother Dough in hand: back to the tail!') : di(`Tramo ${n}: ${TR.tramos[V.tramo]}`, `Section ${n}: ${tr(TR.tramos[V.tramo])}`); if (dice !== V.dice) $('t-dice').textContent = V.dice = dice; }
+  botonesT.forEach((b, i) => b.addEventListener('click', () => ponTramo(i, 14)));
+  /** Una tira que se repite a lo ancho y se recorre. */
+  function corre(c, im, sy, alto, ancho, y, w, off){ for (let x = -((Math.round(off) % ancho + ancho) % ancho); x < w; x += ancho) c.drawImage(im, 0, sy, ancho, alto, x, y, ancho, alto); }
+  function paisajeT(c, k, w, riel, off){
+    const im = dibT.fondo[k], { w:an, h:al } = TR.paisaje, y = riel - al;
+    // El cielo y la luna no se mueven: se arman una vez, al tamaño de la pantalla, y se copian de un jalón.
+    const z = c.getTransform().a, W = Math.ceil(w * z), H = riel * z, mide = `${W}|${H}`; if (cielosT.mide !== mide) { cielosT.length = 0; cielosT.mide = mide; }
+    if (!cielosT[k]) { const l = cielosT[k] = document.createElement('canvas'), g = Object.assign(l, { width:W, height:H }).getContext('2d', { alpha:false }); g.imageSmoothingEnabled = false; g.scale(z, z); const mx = Math.round(w * .84), my = Math.round(riel * (k === 2 ? .3 : .22)); corre(g, im, 0, al, an, y, w, 0); bola(g, mx, my, 11, k === 3 ? '#ffe9b0' : '#fff3d8'); if (k !== 3) bola(g, mx + 6, my - 3, 9, TR.cielo[k]); }
+    c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(cielosT[k], 0, 0); c.restore();
+    TR.paisaje.desde[k].forEach((q, i) => corre(c, im, al * (i + 1) + q, al - q, an, y + q, w, off * [.12, .4][i]));
+  }
+  function avanzaTren(dt){
+    const d = V.meta - V.x, va = Math.min(Math.abs(d), dt * (V.masa ? 175 : 112)); V.x += Math.sign(d) * va; V.anda = Math.abs(d) > .5; if (V.anda) V.dir = Math.sign(d); V.mezcla = Math.min(1, V.mezcla + dt * 1.6);
+    const freno = V.suelta ? Math.max(0, 1 - V.suelta / 2.6) : 1; V.off += RIEL * freno * dt; V.sep += RIEL * (1 - freno) * dt; if (V.suelta) V.suelta += dt;
+    if (!V.anda && !V.suelta && (V.quieto -= dt) <= 0) {
+      if (V.masa) { V.suelta = dt; chispas(V.ch, 6 + TR.largo[0], -10, 22, ['#ffe08a','#ff9a3d','#fff'], .8); }
+      else if (V.tramo < 3) ponTramo(V.tramo + 1); else { Object.assign(V, { masa:true, meta:centroT(0), quieto:.5 }); chispas(V.ch, V.x + 26, -TR.alto - 2, 18, ['#fffaf0','#ffe9b8','#ffb7c5'], .7); }
+    }
+    if (V.suelta > 6.5) { V.x = centroT(0); V.cayo = {}; ponTramo(0); }
+  }
+  escena($('c-tren'), (e, dt) => {
+    if (!dibT.tren) pideTren(); marcaTren(); if (!lista(atlas) || ![dibT.tren, dibT.via, ...dibT.fondo].every(lista)) return;
+    if (!V.listo) { V.listo = true; if (QUIETO) V.x = V.meta; } avanzaTren(dt);
+    const c = e.c, s = pixel(e, 150), w = e.w / s, h = e.h / s, riel = Math.round(h * .83), H = TR.hoja, X = Math.round(w / 2 - V.x), cuadroT = Math.floor(V.off / 16) % H.cuadros, sep = Math.round(V.sep), corte = H.izq + TR.largo[0];
+    c.save(); c.scale(s, s); paisajeT(c, V.mezcla < 1 ? V.de : V.tramo, w, riel, V.off); if (V.mezcla < 1) { c.globalAlpha = V.mezcla; paisajeT(c, V.tramo, w, riel, V.off); c.globalAlpha = 1; }
+    const q = TR.via; corre(c, dibT.via, q.h, q.poste, q.cada, riel - q.poste, w, V.off * .8); corre(c, dibT.via, 0, q.h, q.w, riel, w, V.off);
+    // El humo de la chimenea, de la máquina hacia la cola.
+    const boca = X + sep + TR.ponen[4] + 125; if (boca > -160 && boca < w + 260) for (let i = 12; i > 0; i--) { const v = ((e.t * 30 + i * 9) % 108) / 108, r = Math.round(3 + v * 11), k = v < .35 ? 0 : v < .7 ? 1 : 2, l = humo[r * 3 + k] ??= lienzo(r * 2 + 2, r * 2 + 2, g => bola(g, r + 1, r + 1, r, ['#fff3d8','#d9c4d4','#a58fb4'][k])); c.drawImage(l, Math.round(boca - v * 238 - i % 3 * 3 - r), Math.round(riel - TR.alto - 13 - Math.sqrt(v * 108) * 3.4 - r)); }
+    const pinta = (sx, an, x) => { if (x < w && x + an > 0) c.drawImage(dibT.tren, sx, cuadroT * H.h, an, H.h, x, riel - H.pies, an, H.h); }; pinta(corte, H.w - corte, X + sep + TR.largo[0]); pinta(0, corte, X - H.izq);
+    // La gente de cada tramo cuida el techo: el que se topa con el pollito sale volando hacia la cola.
+    TR.gente.forEach((par, k) => par.forEach((tipo, j) => {
+      const id = k * 2 + j, gx = centroT(k + 1) + (k === 3 ? [-70, -48] : [-32, 36])[j], x = X + sep + gx, cerca = V.x - gx, cayo = V.cayo[id];
+      if (cayo === undefined) { if (Math.abs(cerca) < 13 && dt) { V.cayo[id] = 0; chispas(V.ch, gx, -techoT(gx) - 14, 12, GOLPE, .8); } } else { V.cayo[id] += dt; if (cayo > 1.2 && Math.abs(cerca) > w * .5 + 40) delete V.cayo[id]; }
+      if (x < -40 || x > w + 160 || cayo > 1.1) return; const y = riel - techoT(gx) + 1;
+      if (cayo !== undefined) { c.save(); c.translate(x - cayo * 210, y - 14 - Math.sin(cayo * 2.6) * 46 + cayo * cayo * 60); c.rotate(-cayo * 9); celda(c, ARTE.enemies[tipo][0], 0, 14, 1); c.restore(); return; }
+      guardia(c, tipo, x, y, 1, e.t + id, cerca < 0); if (Math.abs(cerca) < 60 && V.anda) globo(c, x, y - 33, 1, '!');
+    }));
+    if (V.tramo === 3 && !V.masa) { const mx = X + sep + centroT(4) + 26, my = riel - techoT(centroT(4) + 26) + 1; brillo(c, mx, my - 14, 34, '255,233,184', .5 + .15 * Math.sin(e.t * 4)); celda(c, ARTE.items.masa, mx, my, 1); }
+    pollito(c, X + V.x, riel - techoT(V.x) + 1, 1, { dx:V.dir, dy:0, camina:V.anda, t:e.t, arma:V.masa ? null : arma.id, masa:V.masa });
+    c.translate(X, riel); pintaChispas(c, V.ch, dt, .6); c.restore();
+  });
+
   /* ===== La banda: cuatro celdas, y la demostración que saca tools/sitio_sprites.cjs de la pantalla "La banda" del juego ===== */
-  const BANDA = ARTE.banda, MU = ARTE.muestra, celdas = $('celdas'), jaulas = img('banda-v2.webp');
+  const BANDA = ARTE.banda, MU = ARTE.muestra, celdas = $('celdas'), jaulas = img('banda-v3.webp');
   const B = { q:0, fuera:BANDA.map((_, i) => !i), sale:BANDA.map((_, i) => i ? 0 : 9), t:0, pide:null, lista:null, img:null, pintado:null, dice:null };
   BANDA.forEach((q, i) => { const b = document.createElement('button'), n = document.createElement('span'); b.type = 'button'; b.dataset.id = q.id; n.textContent = q.nombre; b.append(n); b.addEventListener('click', () => ponCompa(i)); celdas.append(b); });
   /** Dibuja la figura k de quien va en el renglón i, con los pies en (x, y): 0 y 1 en su jaula, 2 a 4 la jaula abriéndose, 5 a 9 de pie y caminando, 10 parpadea. */
@@ -1392,7 +1500,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   /** Baja la demostración de quien escogiste. Solo se queda una en memoria: abiertas las cuatro pesan mucho para un celular. */
   function pideTruco(){
     const { id } = BANDA[B.q]; if (B.pide === id) return; Object.assign(B, { pide:id, lista:null, img:null });
-    const i = new Image(); i.onload = () => { if (B.pide !== id) return; Object.assign(B, { img:i, lista:id, t:0 }); repintar(); }; i.src = `media/pixel/truco-${id}-v2.webp`;
+    const i = new Image(); i.onload = () => { if (B.pide !== id) return; Object.assign(B, { img:i, lista:id, t:0 }); repintar(); }; i.src = `media/pixel/truco-${id}-v3.webp`;
   }
   function ponCompa(i){
     const q = BANDA[i], visto = B.pide; if (!B.fuera[i]) { B.fuera[i] = true; B.sale[i] = QUIETO ? 9 : 0; }
@@ -1548,7 +1656,7 @@ dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
   /* ===== El armario ===== */
   const ropero = ARTE.looks.map(l => { const q = document.createElement('li'), i = document.createElement('i'), b = document.createElement('span'); fondoCelda(i, l.cell); q.append(i, b); $('ropero').append(q); return [b, l.nombre]; });
 
-  alCambiarIdioma.push(() => { ponArma(arma); ponCompa(B.q); ponAlerta(A.n); marcaFuga(); ropero.forEach(([b, n]) => { b.textContent = tr(n); }); });
+  alCambiarIdioma.push(() => { ponArma(arma); ponCompa(B.q); ponAlerta(A.n); marcaFuga(); marcaTren(); ropero.forEach(([b, n]) => { b.textContent = tr(n); }); });
 
   /* ===== El hilo rojo que une las tres notas ===== */
   new ResizeObserver(() => {
