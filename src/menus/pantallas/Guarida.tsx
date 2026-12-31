@@ -57,7 +57,7 @@ export default function Guarida() {
         <span className="mn-modo-icono"><Signo de="sinfin" ancho={amplio ? 40 : 28} color="#c7a6ff" /></span>
         <b>{amplio ? 'Atraco sin fin' : 'Sin fin'}</b><small>{e.endlessCheckpointRound > 0 ? `Vas en la ronda ${numero(e.endlessCheckpointRound)}` : mejor ? `Tu récord: ${cuantos(mejor, 'ronda', 'rondas')}` : 'Aún sin récord'}</small>
       </Boton>
-      <Boton id="amigos" tipo="limpio" className="mn-modo es-como es-amigos" aria-label={`Jugar con amigos${estan ? `, ${cuantos(estan, 'conectado', 'conectados')}` : ''}${contesta ? ', alguien espera tu respuesta' : ''}`} onClick={() => a.abrir('amigos')}>{estan > 0 ? <em>{estan}</em> : <Signo de="banda" ancho={amplio ? 26 : 16} color="#1d1026" />}<b>Con amigos</b>{contesta && <i className="mn-punto-rojo" />}</Boton>
+      <Boton id="amigos" tipo="limpio" className="mn-modo es-como es-amigos" aria-label={`Jugar con amigos${estan ? `, ${cuantos(estan, 'conectado', 'conectados')}` : ''}${contesta ? ', alguien espera tu respuesta' : ''}`} onClick={() => a.abrir('amigos')}><span className="am-cuantos">{estan > 0 ? <em>{estan}</em> : <Signo de="banda" ancho={amplio ? 26 : 16} color="#1d1026" />}{contesta && <i className="mn-punto-rojo" />}</span><b>Con amigos</b></Boton>
       <Boton id="como" tipo="limpio" className="mn-modo es-como" onClick={() => a.abrir('como')}><Signo de="ayuda" ancho={amplio ? 20 : 16} color="#ffc23a" /><b>Cómo jugar</b></Boton>
     </div>
   </div>;

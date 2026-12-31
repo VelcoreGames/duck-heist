@@ -3,6 +3,8 @@
 import { amigos, guardaEnlace, type Amigo, type Lista } from '../amigos/amigos';
 import { GameState as S } from '../game/engine';
 import type { Escena } from './revision';
+/** El punto rojo de "Con amigos", contra las letras del botón. */
+const encima = (caja: Element) => { const p = caja.querySelector('[data-id=amigos] .mn-punto-rojo')?.getBoundingClientRect(), b = caja.querySelector('[data-id=amigos] b'); if (!p || !b) return false; const r = document.createRange(); r.selectNodeContents(b); const t = r.getBoundingClientRect(); return p.left < t.right && p.right > t.left && p.top < t.bottom && p.bottom > t.top; };
 
 const LARGO = 'Dani_dani_dani_dani1', amigo = (u: string, haciendo: Amigo['haciendo'], aspecto = 'robber'): Amigo => ({ u, haciendo, aspecto, invite: null });
 const MUCHOS: Partial<Lista> = { estado: 'lista', yo: LARGO, amigos: [amigo('Beto_99', 'guarida', 'radio'), amigo(LARGO, 'diario', 'king'), amigo('Caro', 'atraco', 'tupper'), amigo('Eli', 'juntos', 'bolillo'), ...Array.from({ length: 12 }, (_, i) => amigo(`Lejos_${i}`, ''))],
@@ -25,5 +27,5 @@ export const conAmigos: Escena[] = [
   con('sin señal', { ...MUCHOS, estado: 'sin-senal' }, { comprueba: ({ dice }) => [/En la guarida|En un atraco/.test(dice()) && 'dice dónde andan sin saberlo'] }),
   con('sin las funciones', { estado: 'no-hay', yo: 'Ana_R' }, { comprueba: ({ dice }) => [!/Tu lista no contesta/.test(dice()) && 'no dice qué pasa'] }),
   { nombre: 'guarida con amigos que invitan', pon: (_, a) => { amigos.finge({ ...MUCHOS, invitan: [{ u: LARGO, aspecto: 'king', codigo: 'ACDEF' }] }); a.aGuarida(); }, comprueba: ({ dice, caja, toca, e }) => {
-    const mal = [!dice().includes(LARGO) && 'no sale quién invita', !caja.querySelector('[data-id=amigos] .mn-punto-rojo') && 'falta el punto en el botón', caja.querySelector('[data-id=amigos] em')?.textContent !== '4' && 'no cuenta a los conectados']; toca('amigos'); return [...mal, e.state !== S.FRIENDS && `el botón lleva a ${e.state}`]; } },
+    const mal = [!dice().includes(LARGO) && 'no sale quién invita', encima(caja) && 'el punto rojo tapa las letras de Con amigos', !caja.querySelector('[data-id=amigos] .mn-punto-rojo') && 'falta el punto en el botón', caja.querySelector('[data-id=amigos] em')?.textContent !== '4' && 'no cuenta a los conectados']; toca('amigos'); return [...mal, e.state !== S.FRIENDS && `el botón lleva a ${e.state}`]; } },
 ];

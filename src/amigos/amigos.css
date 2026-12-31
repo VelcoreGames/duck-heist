@@ -49,8 +49,9 @@
 
 /* ---- en la guarida */
 .mn-modo.es-amigos em{min-width:28px;padding:0 7px 3px;font:400 23px/1.15 var(--letra);text-align:center;color:#fff3d8;background-color:var(--noche)}
-.mn-modo.es-amigos .mn-punto-rojo{right:9px;top:9px;width:14px;height:14px;background:#c8324a}
-[data-acomodo=compacto] .mn-modo.es-amigos .mn-punto-rojo{right:5px;top:6px;width:10px;height:10px}
+.am-cuantos{position:relative;display:grid;flex:none}
+.am-cuantos .mn-punto-rojo{right:auto;left:-8px;top:-7px;width:14px;height:14px;background:#c8324a}
+[data-acomodo=compacto] .am-cuantos .mn-punto-rojo{right:auto;left:-4px;top:-5px;width:10px;height:10px}
 [data-acomodo=compacto] .mn-modo.es-amigos{gap:4px}
 [data-acomodo=compacto] .mn-modo.es-amigos b{font-size:21px}
 [data-acomodo=compacto] .mn-modo.es-amigos em{min-width:18px;padding:0 4px 2px;font-size:18px}
