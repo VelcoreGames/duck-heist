@@ -8,31 +8,45 @@
    ============================================================ */
 const LINEA = '#130e1c';
 /* rampa de 5 tonos: brillo, luz, base, sombra (se va al morado) y fondo */
-const rampa = (a, b, c) => [mix(a, '#fffbe0', .6), a, b, mix(c, '#3c1c68', .22), mix(c, '#160c34', .58)];
+const rampa = (a, b, c) => [mix(a, '#ffe696', .5), mix(a, b, .22), b, mix(c, '#3c1c68', .22), mix(c, '#160c34', .58)];
 const ACERO = ['#ffffff', '#dfe6f2', '#a9b4cf', '#6c7399', '#3c3d62'], ORO5 = ['#fffbd0', '#f6d878', '#d0a040', '#8c5c34', '#4c2c2c'], CUERO5 = ['#e0a878', '#a87048', '#784830', '#502c2c', '#2c1822'], LINO5 = ['#ffffff', '#f4f0ec', '#cfc6d2', '#9488ac', '#584c78'], NOCHE5 = ['#8890b4', '#5c6488', '#3c4264', '#282a48', '#17162c'];
+/* Escala larga: de 5 tonos clave salen 9 (la luz tira a cálido y la sombra a violeta) más uno de rebote */
+const _esc = new Map();
+function escala9(R) {
+  const key = R.join(); let e = _esc.get(key); if (e) return e; const c = []; for (let i = 0; i < 9; i++) { const a = i >> 1, m = i & 1 ? mix(R[a], R[a + 1], .5) : R[a]; c.push(i & 1 ? mix(m, i < 4 ? '#ffd890' : '#4830a0', i < 4 ? .1 : .1) : i === 6 ? mix(m, '#3c2c98', .1) : m); }
+  e = c.map(u32); e.rebote = u32(mix(mix(R[2], R[3], .55), '#80a0ff', .3)); e.borde = u32(mix(R[4], LINEA, .5)); _esc.set(key, e); return e;
+}
 class Figura {
-  constructor(w, h, k, ox, oy) { this.P = new Pin(Math.ceil(w), Math.ceil(h)); this.k = k; this.ox = ox; this.oy = oy; }
+  constructor(w, h, k, ox, oy) { this.P = new Pin(Math.ceil(w), Math.ceil(h)); this.k = k; this.ox = ox; this.oy = oy; this.piso = oy > 20 * k; }
   px(p) { return [this.ox + p[0] * this.k, this.oy + p[1] * this.k]; }
-  /* o: suave (curva), so/lu anchos de sombra y luz, orla (rampa del ribete), donde(y) limita el ribete, ln null = sin línea, dentro = solo sobre la pieza anterior */
+  /* o: suave (curva), so/lu alcance de sombra y luz, orla (rampa del ribete), donde(y) limita el ribete, ln null = sin línea, tono (aclara u oscurece la pieza anterior) */
   forma(pts, R, o = {}) {
     if (pts.length < 3) return this;
     const P = this.P, k = this.k; let q = pts.map(p => this.px(p)); if (o.suave) { const s = []; for (let i = 0, n = q.length; i < n; i++) { const a = q[(i + n - 1) % n], b = q[i], c = q[(i + 1) % n], d = q[(i + 2) % n]; for (let t = 0; t < 1; t += .2) { const u = t * t, v = u * t, f = z => .5 * (2 * b[z] + (c[z] - a[z]) * t + (2 * a[z] - 5 * b[z] + 4 * c[z] - d[z]) * u + (3 * b[z] - a[z] - 3 * c[z] + d[z]) * v); s.push([f(0), f(1)]); } } q = s; }
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [x, y] of q) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); } x0 = Math.floor(x0) - 1; y0 = Math.floor(y0) - 1; x1 = Math.ceil(x1) + 1; y1 = Math.ceil(y1) + 1;
     const w = x1 - x0 + 1, h = y1 - y0 + 1, M = new Uint8Array(w * h), en = (x, y) => x >= 0 && y >= 0 && x < w && y < h && M[y * w + x];
     for (let j = 0; j < h; j++) { const y = y0 + j + .5, c = []; for (let i = 0, l = q.length - 1; i < q.length; l = i++) { const [a, b] = q[i], [d, e] = q[l]; if ((b > y) !== (e > y)) c.push((d - a) * (y - b) / (e - b) + a); } c.sort((a, b) => a - b); for (let i = 0; i + 1 < c.length; i += 2) for (let x = Math.max(0, Math.ceil(c[i] - .5 - x0)); x < w && x0 + x + .5 <= c[i + 1]; x++) M[j * w + x] = 1; }
-    const V = this.M, old = o.dentro && V, C = R.map(u32), G = o.orla && o.orla.map(u32), L = o.ln === null ? 0 : u32(o.ln || LINEA), so = Math.max(1, Math.round((o.so ?? 3) * k)), fo = Math.max(1, Math.round((o.so ?? 3) * k * .45)), lu = Math.round((o.lu ?? 1.4) * k);
+    const C = escala9(R), en_ = (X, Y) => X >= 0 && Y >= 0 && X < P.w && Y < P.h;
+    /* mancha: mueve el tono de la pieza anterior, con orilla suave */
+    if (o.tono != null) { const V = this.M; if (V) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { if (!M[j * w + i]) continue; const X = x0 + i, Y = y0 + j, vi = (Y - V.y) * V.w + X - V.x; if (!en_(X, Y) || X < V.x || Y < V.y || X >= V.x + V.w || Y >= V.y + V.h || !V.m[vi] || V.m[vi] > 1) continue; const orilla = o.seco || en(i - 1, j) && en(i + 1, j) ? 1 : .5; V.t[vi] = clamp(V.t[vi] + o.tono * orilla, 0, 8); P.d[Y * P.w + X] = C[Math.round(V.t[vi])]; } return this; }
+    /* cuánta pieza hay hacia la luz (a) y hacia la sombra (b) */
+    const A = new Float32Array(w * h), B = new Float32Array(w * h), U = new Float32Array(w * h), D = new Float32Array(w * h), T = new Float32Array(w * h), L = Math.max(4, (o.so ?? 3) * 3.4 * k), lu = o.lu ?? 1.4, G = o.orla && escala9(o.orla);
+    for (let j = 1; j < h; j++) for (let i = 1; i < w; i++) { const n = j * w + i; if (M[n]) { A[n] = A[n - w - 1] + 1.4; U[n] = U[n - w] + 1; } } for (let j = h - 2; j >= 0; j--) for (let i = w - 2; i >= 0; i--) { const n = j * w + i; if (M[n]) { B[n] = B[n + w + 1] + 1.4; D[n] = D[n + w] + 1; } }
+    for (let n = 0; n < w * h; n++) if (M[n]) { const a = Math.min(L, A[n] * .62 + U[n] * .38), b = Math.min(L, B[n] * .62 + D[n] * .38); T[n] = a / (a + b); }
+    for (let z = 0; z < 2; z++) { const s = T.slice(); for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const n = j * w + i; if (!M[n]) continue; let v = 0, c = 0; for (const m of [n, n - 1, n + 1, n - w, n + w]) if (M[m]) { v += s[m]; c++; } T[n] = v / c; } }
+    /* sombra que esta pieza deja sobre lo que ya estaba */
+    const sc = o.ln === null ? 0 : Math.max(1, Math.round(1.7 * k)); for (let j = 0; j < h + sc; j++) for (let i = 0; i < w + sc; i++) { const X = x0 + i, Y = y0 + j; if (!en_(X, Y) || en(i, j) || !P.d[Y * P.w + X]) continue; if (sc && en(i - Math.ceil(sc * .6), j - sc)) { const c = P.d[Y * P.w + X]; P.d[Y * P.w + X] = ((c & 0xff000000) | ((c >> 16 & 255) * .74 + 6) << 16 | (c >> 8 & 255) * .62 << 8 | (c & 255) * .64) >>> 0; } }
     for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const X = x0 + i, Y = y0 + j; if (X < 0 || Y < 0 || X >= P.w || Y >= P.h) continue; if (old && !(X >= V.x && Y >= V.y && X < V.x + V.w && Y < V.y + V.h && V.m[(Y - V.y) * V.w + X - V.x])) continue;
-      if (!M[j * w + i]) { if (L && (en(i - 1, j) || en(i + 1, j) || en(i, j - 1) || en(i, j + 1))) P.d[Y * P.w + X] = L; continue; }
-      if (o.plano != null) { P.d[Y * P.w + X] = C[o.plano]; continue; }
-      const abajo = !en(i + Math.round(so * .7), j + Math.round(so * .75)), hondo = abajo && !en(i + Math.ceil(fo * .7), j + Math.ceil(fo * .75)), luz = lu > 0 && !en(i - Math.ceil(lu * .6), j - Math.ceil(lu * .8));
-      if (G && (!o.donde || o.donde((Y - this.oy) / k)) && (!en(i - 1, j) || !en(i + 1, j) || !en(i, j - 1) || !en(i, j + 1))) { P.d[Y * P.w + X] = G[luz ? 1 : hondo ? 3 : 2]; continue; }
-      P.d[Y * P.w + X] = C[luz && !abajo ? 1 : hondo && so > 1 ? 4 : abajo ? 3 : 2];
+      const X = x0 + i, Y = y0 + j, n = j * w + i; if (!en_(X, Y)) continue; const z = Y * P.w + X;
+      if (!M[n]) { if (o.ln !== null && (en(i - 1, j) || en(i + 1, j) || en(i, j - 1) || en(i, j + 1))) P.d[z] = P.d[z] ? C.borde : u32(LINEA); continue; }
+      const filo = !en(i - 1, j) || !en(i + 1, j) || !en(i, j - 1) || !en(i, j + 1), ar = Math.min(A[n], U[n]) < 1.5 && T[n] < .5, ab = !en(i + 1, j + 1) || !en(i, j + 1); let t = .55 + T[n] * 6.9 - (ar ? lu * .7 : 0); if (!lu) t = Math.max(2.2, t - .6); if (this.piso) t += clamp((Y - this.oy) / k / 60 + 1, 0, 1) * 1.1 - .3; t = clamp(t, 0, 8); T[n] = t;
+      if (G && (!o.donde || o.donde((Y - this.oy) / k)) && filo) { M[n] = 2; P.d[z] = G[Math.round(clamp(t * 1.05 - .6, 0, 7))]; continue; }
+      P.d[z] = ab && T[n] > 5 && A[n] + B[n] > 9 && lu ? C.rebote : C[Math.round(t)];
     }
-    if (!o.dentro) this.M = { m: M, x: x0, y: y0, w, h }; return this;
+    this.M = { m: M, t: T, x: x0, y: y0, w, h }; return this;
   }
-  /* mancha de sombra o luz sobre la última pieza */
-  mancha(pts, R, tono, suave = true) { return this.forma(pts, R, { dentro: 1, plano: tono, ln: null, suave }); }
+  /* mancha de sombra (3, 4) o luz (0, 1) sobre la última pieza */
+  mancha(pts, R, tono, suave = true) { return this.forma(pts, R, { tono: [-3, -1.8, 0, 1.7, 3][tono], suave, seco: this.k < 1 }); }
   linea(pts, c, g = 1) { for (let i = 0; i + 1 < pts.length; i++) { const a = this.px(pts[i]), b = this.px(pts[i + 1]); this.P.line(Math.floor(a[0]), Math.floor(a[1]), Math.floor(b[0]), Math.floor(b[1]), c, g); } return this; }
   /* puntos sueltos en píxeles, medidos desde una unidad */
   pix(x, y, l) { const X = Math.round(this.ox + x * this.k), Y = Math.round(this.oy + y * this.k); for (const [a, b, w, h, c] of l) this.P.rect(X + a, Y + b, w, h, c); return this; }
@@ -43,7 +57,7 @@ const lookKey = l => [l.skin, l.style, l.hair, l.tunic, l.cape ?? '', l.err || '
 function tonos(l) {
   if (l.err) { const T = TYPES[l.err].r, t = q => mix(q, T[3], .22); return { piel: NOCHE5, pelo: NOCHE5, ropa: rampa(t('#7c78a0'), t('#4c4870'), t('#2c2848')), capa: rampa(t('#5c5480'), t('#38325a'), t('#201c38')), forro: rampa(t('#3c3458'), t('#262040'), t('#161228')), pant: NOCHE5, orla: [T[0], T[0], T[1], T[2], T[3]], guante: ACERO.map(c => mix(c, '#4c4468', .55)), bota: NOCHE5 }; }
   const S = SKINS[l.skin], H = HAIRS[l.hair], U = TUNICS[l.tunic], Q = l.cape != null ? TUNICS[l.cape] : [mix(U[1], '#c04858', .3), mix(U[2], '#702048', .35), mix(U[2], '#201038', .5)], cla = [4, 5, 6].includes(l.tunic);
-  return { piel: [mix(S[0], '#fffaf0', .6), S[0], mix(S[0], S[1], .4), S[1], mix(S[1], '#4c1c3c', .5)], pelo: rampa(mix(H[0], '#ffffff', .18), H[0], H[1]), ropa: rampa(U[0], U[1], U[2]), capa: rampa(Q[0], Q[1], Q[2]), forro: rampa(mix(Q[1], '#e06040', .35), mix(Q[2], '#90285c', .45), mix(Q[2], '#401048', .6)), pant: cla ? NOCHE5 : LINO5, orla: l.tunic === 4 ? ACERO : ORO5, guante: l.style === 4 ? ACERO : CUERO5, bota: cla ? CUERO5 : rampa(mix(U[1], '#8c94b8', .3), mix(U[2], '#343858', .3), mix(U[2], '#1c1838', .5)) };
+  return { piel: [mix(S[0], '#fffaf0', .6), S[0], mix(S[0], S[1], .4), S[1], mix(S[1], '#4c1c3c', .5)], pelo: rampa(mix(H[0], '#ffe0a0', .16), H[0], H[1]), ropa: rampa(U[0], U[1], U[2]), capa: rampa(Q[0], Q[1], Q[2]), forro: rampa(mix(Q[1], '#e06040', .35), mix(Q[2], '#90285c', .45), mix(Q[2], '#401048', .6)), pant: cla ? NOCHE5 : LINO5, orla: l.tunic === 4 ? ACERO : ORO5, guante: l.style === 4 ? ACERO : CUERO5, bota: cla ? CUERO5 : rampa(mix(U[1], '#8c94b8', .3), mix(U[2], '#343858', .3), mix(U[2], '#1c1838', .5)) };
 }
 const dorso = l => l.err ? 'errante' : l.style === 4 ? 'pesado' : l.style === 5 ? 'tunica' : 'ligero';
 
@@ -147,7 +161,7 @@ function armaMano(w, k, ang, shut = false, hd = false) {
   return guarda(['a', w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, k, ang, shut ? 1 : 0, hd].join('|'), () => {
     const a = ang * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), sc = [.82, .88, .92][w.st], kk = k * sc, g = EMPUNE[w.f], V = ANCHO_V[w.f] || 21, U = w.f === 'dagas' ? [-30, 34] : w.f === 'guanteletes' ? [-28, 34] : w.f === 'escudo' ? [-40, 42] : [-49, 52]; let x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     for (const u of U) for (const v of [-V, V]) { const x = ((u - g) * cs + v * sn) * kk, y = (-(u - g) * sn + v * cs) * kk; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const ax = Math.ceil(4 - x0), ay = Math.ceil(4 - y0);
-    const R = new Raster(Math.ceil(ax + x1 + 4), Math.ceil(ay + y1 + 4)); R.mano = 1; R.grp(ax - g * cs * kk, ay + g * sn * kk, ang, kk); const m = matiz(w), an = SHAPE[w.f](R, m, w.st, shut); if (kk > 1.1) adornos(R, w, an); R.outline(LINEA); const c = R.canvas(); c.hd = hd ? 1 : 0; return { c, ax, ay, ang };
+    const R = new Raster(Math.ceil(ax + x1 + 4), Math.ceil(ay + y1 + 4)); R.mano = 1; R.grp(ax - g * cs * kk, ay + g * sn * kk, ang, kk); const m = matiz(w), an = SHAPE[w.f](R, m, w.st, shut); if (kk > 1.1) adornos(R, w, an); volumen(R); R.outline(LINEA); const c = R.canvas(); c.hd = hd ? 1 : 0; return { c, ax, ay, ang };
   });
 }
 /* Guardia [cercana, lejana]: mano en unidades y ángulo del arma, con el rival a la derecha */
