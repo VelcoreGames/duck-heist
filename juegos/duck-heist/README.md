@@ -307,6 +307,24 @@ Las reglas viven en `supabase/migrations/20261231_amigos.sql`: tres tablas cerra
 - `node --test tools/amigos/base.test.mjs`: las reglas, en un Postgres temporal.
 - `node tools/amigos/prueba.cjs [situación…]`: PC y celular con cuentas de prueba sobre esa misma base: agregar, invitar, decir que no, sala cerrada, enlace, sesión vencida, sin conexión, sin cuenta y sin las funciones. No toca ninguna cuenta real.
 
+### Marcas entre amigos (`src/marcas/`)
+
+Con cuenta y amigos, el Diario abre en una tabla: quién lleva más puntos hoy en el mismo banco. Las reglas del Diario, su banco, sus puntos y sus premios no cambian.
+
+- **La tabla:** en el Diario, junto a "Reglas y medallas". Al terminar, el ticket dice en qué lugar quedaste y cuánto te faltó; en la guarida, la tarjeta del Diario avisa si te pasaron. Quien ganó ayer trae el Pan de ayer. A la medianoche empieza otra; una partida que ya iba cuenta para el día en que empezó.
+- **Mientras juegas:** en el Diario se ve a quién sigues y cuánto lleva, sin preguntarle nada a la base. En Sin fin sale un letrero al pasar el récord de alguien.
+- **Cara a cara:** al tocar un nombre en la tabla o en "Con amigos". Compara el Diario de hoy y los récords de Sin fin, banco, tren y Se busca. "Ir por su marca" deja el plan puesto en ese lugar y esa dificultad.
+- **Quién lo ve:** solo tus amigos. Los puntos de cada día se borran a las dos semanas y todo se borra con la cuenta. Las marcas las manda el aparato de cada quien: son para jugar entre conocidos, no para repartir premios.
+
+Las reglas viven en `supabase/migrations/20270105_marcas.sql`: dos tablas cerradas a acceso directo y dos funciones, `vg_marcas_ver` y `vg_marcas_poner`. **El juego funciona aunque la base todavía no las tenga**: la tabla enseña solo lo tuyo. Sin señal guarda lo que falta por mandar y lo manda al volver, aunque se haya cerrado el juego.
+
+- `tabla.ts`: las cuentas (lugares, empates, qué decir). `marcas.ts`: lo que se sabe de todos, cuándo se pregunta y qué falta por mandar. `Piezas.tsx` y `CaraACara.tsx`: lo que se ve.
+- `node --test tools/marcas/base.test.mjs`: las reglas, en un Postgres temporal.
+- `node tools/marcas/prueba.cjs [situación…]`, con el servidor de desarrollo prendido: `tabla`, `partida`, `cara`, `sinSenal`, `sinBase`, `sinCuenta`, `medianoche` y `otraPersona`, con PC y celular a la vez. No toca ninguna cuenta real.
+- `/duck-heist?auditoria=1&atraco=1&parte=marcas`: las cuentas dentro del juego.
+
+Resultado de la 1.3, en PC y en celular: 597 comprobaciones del Atraco y lo demás en cada aparato, 632 del motor, 3,574 de la partida, 1,154 de los menús en cada tamaño de celular y 1,160 en cada uno de PC, sin fallas; 12 de la base y ocho situaciones con dos cuentas a la vez.
+
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 
 Se instala desde `velcoregames.com/duck-heist-movil/?instalar` (en la página del juego, `/juegos/duck-heist/`) o desde Ajustes → Pantalla. Hay dos formas: la del navegador y un APK para Android. Las dos abren **el juego publicado**, comparten partida y cuenta con el navegador (en iPhone la partida va aparte, salvo con cuenta). El juego se actualiza solo al publicar; la app de Android además pide actualizarse, para que las dos lleven siempre el mismo número.

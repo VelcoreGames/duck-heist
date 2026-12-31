@@ -109,3 +109,6 @@ export const GAME_VERSION_LABEL = `Versión ${GAME_VERSION}`;
 // 1.2: una sola versión para todo. Desde aquí el juego y la app de Android comparten número (antes el juego iba en la 0.0.2.17.0 y la app en la
 //           1.1). La app pide actualizarse al abrirla y quien tiene el juego abierto se entera de que salió otra, nunca a media partida.
 //           Además, cada quien habla de lo suyo: la PC de teclas y clic, el celular de tocar, y la app nunca de navegador ni de instalar.
+// 1.3: marcas entre amigos, en PC y en celular. El Diario trae una tabla con los puntos de hoy de tus amigos, el ticket dice en qué lugar quedaste y la
+//           guarida avisa si te pasaron. Al tocar a alguien se comparan sus récords y se puede ir por ellos; en Sin fin sale a quién pasaste. Una partida
+//           del Diario que cruza la medianoche ya cuenta para el día en que empezó. Los códigos, los precios, los premios y los guardados quedan igual.
