@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { copiar } from '../compartir';
-import { instalar, plataforma, useInstalacion, yaInstalada } from '../instalar';
+import { instalar, useInstalacion, yaInstalada } from '../instalar';
+import { plataforma } from '../lugar';
 import { codigoDe, llamar } from '../nube';
 import { T, mensajeError } from '../textos';
 import { normalizarPase } from '../utiles';

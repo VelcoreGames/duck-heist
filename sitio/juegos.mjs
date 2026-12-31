@@ -112,6 +112,7 @@ export const JUEGOS = [
     palabras: 'baraja naipes casino blackjack veintiuna fiesta reunión pareja novios verdad reto preguntas mímica me debes una party deck truth dare couple',
     secciones: [['como', 'Cómo se juega', 'How it works'], ['juegos', 'Los 26 juegos', 'The 26 games'], ['instalar', 'En tu celular', 'On your phone'], ['novedades', 'Novedades', 'What’s new'], ['preguntas', 'Preguntas', 'Questions']],
     novedades: [
+      ['2026-12-31', ['Versión 1.6: cada quien con lo suyo', 'Version 1.6: made for where you play'], ['En la PC ya solo salen ajustes de PC, con un botón para copiar el enlace de tu sala. En la app, solo los de la app.', 'On a PC you now see only PC settings, with a button to copy your room link. In the app, only the app’s own.']],
       ['2026-12-31', ['Versión 1.5, con logo nuevo', 'Version 1.5, with a new logo'], ['Cuatro cartas, y la última se zafa. Desde hoy el juego y la app de Android llevan el mismo número de versión.', 'Four cards, and the last one slips away. From today the game and the Android app share one version number.']],
       ['2026-12-31', ['Diez juegos con baraja', 'Ten games with a deck'], ['Póker, Veintiuna, Lotería, Mentirosa, Burro castigado y otros cinco, con baraja inglesa y española.', 'Poker, Blackjack, Lotería, Liar, Burro castigado and five more, with French and Spanish decks.']],
       ['2026-12-31', ['Ahora se llama Zafo', 'It’s called Zafo now'], ['Antes era Me Debes Una. Tus salas siguen donde estaban.', 'It used to be Me Debes Una. Your rooms are still where you left them.']],

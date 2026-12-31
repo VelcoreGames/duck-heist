@@ -48,6 +48,21 @@ Una carta que ya salió no se borra ni cambia de número: hay partidas que la re
 
 Necesita la migración aplicada y "Allow anonymous sign-ins" activado (Authentication → Sign In / Providers).
 
+## Cada versión, solo lo suyo
+
+La PC enseña solo cosas de PC, el navegador del celular solo cosas de celular, y la app de Android solo cosas de la app. `src/lugar.ts` decide en dónde se está jugando (`pc`, `cel` o `app`) y `segun({ pc, cel, app })` escoge el texto o el ajuste:
+
+| | PC | Navegador del celular | App de Android |
+| --- | --- | --- | --- |
+| Sonidos | Solo suena | Suena y vibra | Suena y vibra |
+| Invitar | Copia el enlace | Abre el menú de compartir | Abre el menú de compartir |
+| Avisos bloqueados | Icono junto a la dirección | Icono junto a la dirección | Ajustes del celular |
+| Instalar y descargar el APK | No sale | Sí | No sale |
+| Actualizar la app | No sale | No sale | Sí |
+| La bomba | Dice quién sigue | Se pasa el celular | Se pasa el celular |
+
+Un texto nuevo que diga "celular", "toca", "vibre" o "haz clic" va con `segun`, o con `TOCA` y `ESTE`. `pruebas/lugar.test.ts` lee todos los textos en los tres lados y falla si uno se cuela donde no va.
+
 ## Avisos al celular
 
 Le llega un aviso a quien le lanzan una carta, le contestan, le toca o se le acaba el tiempo, aunque tenga el juego cerrado.

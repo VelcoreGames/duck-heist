@@ -42,7 +42,7 @@ let abiertos = [];
 
 const TAM = { grande: { width: 390, height: 844 }, chico: { width: 360, height: 640 }, compu: { width: 1280, height: 800 } };
 async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = false, ua, en = navegador } = {}) {
-  const ctx = await en.newContext({ viewport: TAM[tam], deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...(ua && { userAgent: ua }), locale: 'es-MX', reducedMotion: quieto ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
+  const ctx = await en.newContext({ viewport: TAM[tam], deviceScaleFactor: 2, isMobile: tam !== 'compu', hasTouch: tam !== 'compu', ...(ua && { userAgent: ua }), locale: 'es-MX', reducedMotion: quieto ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
   // Casi todas las partidas son de alguien que ya vio la explicación.
   if (!primeraVez) await ctx.addInitScript(() => { try { localStorage.setItem('mdu_guia_v1', '1'); } catch { /* página en blanco */ } });
   // Anota todo lo que suena y para cuándo.
@@ -447,6 +447,7 @@ await caso('el enlace compartido enseña la imagen del juego', async () => {
 });
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
+const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 const publicada = async p => (await p.request.get(DIR + 'version.json')).json();
 const regresar = p => p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -913,9 +914,36 @@ await caso('mímica en pareja: un solo botón, y al final son equipo', async () 
 
 await caso('la bomba: tic, tac, explota y se dice a quién', async () => {
   const { gente: [lupe, ana, beto], codigo } = await grupo('La bomba', ['Lupe', 'Ana', 'Beto'], { chico: 0 }); await lupe.ver('Tienes la bomba'); await ana.ver('Lupe tiene la bomba'); const tema = () => rondaDe(codigo).then(r => EL_MAZO.find(c => c.num === r.carta).nombre), t1 = await tema(); await lupe.ver(t1); assert.equal(await ana.getByText(t1).count(), 0); await lupe.foto('D1-bomba-preparar-chico'); await ana.foto('D1-bomba-esperar', 100);
-  await lupe.boton('Otro tema').click(); await lupe.waitForFunction(t => !document.body.textContent.includes(t), t1); const t2 = await tema(); await lupe.ver(t2); await lupe.oye(); await lupe.boton('Prender la mecha').click(); await lupe.ver('Di algo y pasa el celular'); await ana.ver('La bomba es el celular de Lupe'); await ana.ver(t2); await lupe.foto('D2-bomba-viva-chico'); await ana.foto('D2-bomba-otros', 100); await lupe.waitForTimeout(1200); const o = await lupe.oye(); assert.ok(o.filter(x => x === 'tic').length >= 2, o.join());
+  await lupe.boton('Otro tema').click(); await lupe.waitForFunction(t => !document.body.textContent.includes(t), t1); const t2 = await tema(); await lupe.ver(t2); await lupe.oye(); await lupe.boton('Prender la mecha').click(); await lupe.ver('Di algo y pasa el celular'); await ana.ver('La bomba está con Lupe'); await ana.ver(t2); await lupe.foto('D2-bomba-viva-chico'); await ana.foto('D2-bomba-otros', 100); await lupe.waitForTimeout(1200); const o = await lupe.oye(); assert.ok(o.filter(x => x === 'tic').length >= 2, o.join());
   const { dato } = await rondaDe(codigo); await adelantar(codigo, dato - 3); await lupe.ver('¿A quién le explotó?'); await lupe.foto('D3-bomba-pum-chico', 150); assert.ok((await lupe.oye()).includes('bum')); await lupe.locator('.persona:enabled', { hasText: 'Beto' }).click();
   await ana.ver('Le explotó a Beto'); await beto.ver('Te explotó a ti'); await ana.ver('+1 punto para ti'); await beto.foto('D4-bomba-final', 1300); await lupe.foto('D4-bomba-final-chico', 100); assert.deepEqual(await puntos(codigo), { Lupe: 1, Ana: 1, Beto: 0 }); await beto.boton('Siguiente carta').click(); await ana.ver('Tienes la bomba');
+});
+
+await caso('cada quien con lo suyo: la computadora, el navegador del celular y la app solo enseñan cosas de ahí', async () => {
+  const pc = await celular('Compu', { tam: 'compu', ua: WINDOWS }), cel = await celular('Lupe', { ua: ANDROID }), app = await celular('Ana', { ua: ANDROID });
+  const { app: { codigo: n } } = await publicada(pc);
+  // Hasta en la computadora hay navegadores que dicen saber vibrar y compartir: ahí no se usan.
+  for (const p of [pc, cel, app]) await p.context().addInitScript(() => { window.uso = []; navigator.vibrate = () => { window.uso.push('vibra'); return true; }; navigator.share = async () => { window.uso.push('comparte'); }; });
+  const lee = async p => (await p.evaluate(() => (document.querySelector('dialog[open]') ?? document.body).innerText)).replace(/\s+/g, ' ');
+  const AJENO = new Map([[pc, /celular|\bcel\b|vibr|instalar|APK|\bapp\b|Toca |tócala/i], [cel, /computadora|\bclic\b/i], [app, /computadora|\bclic\b|navegador|instalar|APK/i]]);
+  const revisa = async (p, donde) => { const t = await lee(p), m = t.match(AJENO.get(p)); assert.ok(!m, `${p.quien}, ${donde}: dice "${m?.[0]}" en "${t.slice(Math.max(0, (m?.index ?? 0) - 40), (m?.index ?? 0) + 60)}"`); return t; };
+  const entrada = { [pc.quien]: `${DIR}`, [cel.quien]: DIR, [app.quien]: `${DIR}?app=${n}` };
+  for (const p of [pc, cel, app]) { await p.goto(entrada[p.quien]); await p.ver('Crear una sala'); await p.waitForTimeout(300); const t = await revisa(p, 'entrada'); assert.equal(/vibre/.test(t), p !== pc); assert.equal(/Instalar en mi celular/.test(t), p === cel); }
+  await pc.foto('70-entrada-pc'); await app.foto('71-entrada-app');
+  await pc.goto(`${DIR}?instalar`); await pc.ver('Crear una sala'); assert.equal(await pc.getByRole('dialog').count(), 0);
+  // La misma sala desde los tres lados.
+  const codigo = await crearSala(pc, { juego: 'La bomba', modo: 'Amigos' }); await revisa(pc, 'espera');
+  await pc.boton('Copiar enlace').click(); await pc.ver('Listo, enlace copiado'); assert.ok((await pc.evaluate(() => navigator.clipboard.readText())).includes(`?sala=${codigo}`)); assert.deepEqual(await pc.evaluate(() => window.uso), []); await pc.foto('72-espera-pc');
+  await cel.goto(`${DIR}?sala=${codigo}`); await cel.getByLabel('Tu nombre').fill('Lupe'); await cel.boton('Entrar a la sala').click(); await cel.ver('Pasa el código');
+  await app.goto(`${DIR}?app=${n}&sala=${codigo}`); await app.getByLabel('Tu nombre').fill('Ana'); await app.boton('Entrar a la sala').click(); await app.ver('Pasa el código');
+  await cel.boton('Compartir enlace').click(); assert.deepEqual(await cel.evaluate(() => window.uso), ['comparte']);
+  const avisos = { [pc.quien]: 'Haz clic en el icono junto a la dirección', [cel.quien]: 'Toca el icono junto a la dirección', [app.quien]: 'Préndelos en los ajustes de tu celular' };
+  for (const p of [pc, cel, app]) { await abrirMenu(p); const t = await revisa(p, 'menú'); assert.ok(t.includes(avisos[p.quien]), `${p.quien}: ${t}`); assert.equal(/vibre/.test(t), p !== pc); if (p !== cel) await p.foto(p === pc ? '73-menu-pc' : '74-menu-app', 500); await p.boton(/^Cómo se juega/).click(); await p.ver('prende la mecha'); await revisa(p, 'reglas'); await p.boton('Cerrar').click(); }
+  // Quien tenga la bomba en la computadora no la puede pasar de mano en mano: dice quién sigue.
+  await pc.boton('Empezar').click(); await pc.ver('Tienes la bomba'); await app.ver('Compu tiene la bomba'); for (const p of [pc, cel, app]) await revisa(p, 'la bomba');
+  await pc.boton('Prender la mecha').click(); await pc.ver('Di algo y di quién sigue'); await app.ver('La bomba está con Compu'); for (const p of [pc, cel, app]) await revisa(p, 'la bomba prendida'); await pc.foto('75-bomba-pc');
+  await adelantar(codigo, (await rondaDe(codigo)).dato); await pc.ver('¿A quién le explotó?'); await pc.locator('.persona:enabled', { hasText: 'Ana' }).click(); await app.ver('Te explotó a ti');
+  await pc.waitForTimeout(300); assert.ok(!(await pc.evaluate(() => window.uso)).includes('vibra'), 'la computadora no vibra');
 });
 
 await caso('sintonía y puro cuento: pista, mover la marca, escoger verdad o cuento y quién cayó', async () => {
