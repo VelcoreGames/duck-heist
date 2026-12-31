@@ -245,6 +245,15 @@ function adornos(R, w, an) {
 }
 const _ws = new Map();
 /* Devuelve el canvas del arma. Apunta arriba-derecha; el bando rival se dibuja espejado. */
+/* Profundidad del arma: cada parte recibe su propia escala de luz (arriba a la izquierda, cálida) a sombra (violeta), en escalones */
+function volumen(R, L = 13) {
+  const { w, h, d } = R, N = w * h, l = new Float32Array(N).fill(-1), A = new Float32Array(N), B = new Float32Array(N), T = new Float32Array(N); for (let n = 0; n < N; n++) if (d[n * 4 + 3]) l[n] = d[n * 4] * .3 + d[n * 4 + 1] * .59 + d[n * 4 + 2] * .11;
+  const une = (n, m) => l[m] >= 0 && Math.abs(l[n] - l[m]) + Math.abs(d[n * 4] - d[m * 4]) * .4 + Math.abs(d[n * 4 + 2] - d[m * 4 + 2]) * .4 < 95;
+  for (let j = 1; j < h; j++) for (let i = 1; i < w; i++) { const n = j * w + i; if (l[n] >= 0) A[n] = Math.min(L, 1 + .6 * (une(n, n - w - 1) ? A[n - w - 1] : 0) + .4 * (une(n, n - w) ? A[n - w] : 0)); }
+  for (let j = h - 2; j >= 0; j--) for (let i = w - 2; i >= 0; i--) { const n = j * w + i; if (l[n] >= 0) B[n] = Math.min(L, 1 + .6 * (une(n, n + w + 1) ? B[n + w + 1] : 0) + .4 * (une(n, n + w) ? B[n + w] : 0)); }
+  for (let n = 0; n < N; n++) if (l[n] >= 0) T[n] = A[n] / (A[n] + B[n]); const s = T.slice();
+  for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const n = j * w + i; if (l[n] < 0) continue; let v = 0, c = 0; for (const m of [n, n - 1, n + 1, n - w, n + w]) if (l[m] >= 0) { v += s[m]; c++; } const q = Math.round((v / c - .5) * 9) / 9, f = q > 0 ? q * (l[n] > 225 ? .3 : .92) : -q * .62, z = q > 0 ? [44, 20, 92] : [255, 246, 205], k = n * 4; for (let e = 0; e < 3; e++) d[k + e] += (z[e] - d[k + e]) * f; }
+}
 function weaponSprite(w, size = 64, shut = false) {
   const key = [w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, size, shut ? 1 : 0].join('|'); let c = _ws.get(key); if (c) return c;
   const T = TYPES[w.t[0]], q = size * 2, R = new Raster(q, q), sc = [.82, .88, .92][w.st], sh = { hacha: 3, mazo: 3.4, baston: 2.6, guadana: 1.6, mandoble: 1, katana: 1 }[w.f] || 0;
@@ -252,7 +261,7 @@ function weaponSprite(w, size = 64, shut = false) {
   R.grp(q / 2 - sh * q / 64, q / 2 + sh * q / 64, 45, q / 64 * sc * (size < 40 ? 1.02 : 1));
   const an = SHAPE[w.f](R, m, w.st, shut);
   if (size >= 40) adornos(R, w, an);
-  relieve(R, .07); R.outline(T.o); c = R.canvas(); c.hd = 1; _ws.set(key, c); return c;
+  volumen(R); R.outline(T.o); c = R.canvas(); c.hd = 1; _ws.set(key, c); return c;
 }
 /* Silueta de un color (parpadeos y evolución) */
 const _sil = new WeakMap();
