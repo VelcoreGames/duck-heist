@@ -429,6 +429,7 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 
 /* ---- ajustes */
 .mn-ajustes{--lado:540px}
+[data-acomodo=amplio] .mn-ajustes .mn-pestana{padding:0 8px 3px}
 .mn-lista-ajustes{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
 .mn-ajuste{flex:none;min-height:84px;padding:8px 20px 10px}
 .mn-ajuste>span:first-child{flex:1;min-width:0;display:grid;gap:3px}

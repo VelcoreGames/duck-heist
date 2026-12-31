@@ -74,7 +74,7 @@ export default function AccountFrame({title,subtitle,children}:{title:string;sub
       <header><a className="vg-account-brand" href="/" aria-label="Volver a Velcore Games"><b>Duck Heist</b><small>Velcore Games</small></a>
       <h1 key={title}><span>{title}</span></h1><p className="vg-account-sub">{subtitle}</p></header>
       <div className="vg-account-body">{children}</div>
-      <p className="vg-account-version">Duck Heist {GAME_VERSION_LABEL}</p>
+      <p className="vg-account-version">{GAME_VERSION_LABEL}</p>
     </section>
   </main>;
 }

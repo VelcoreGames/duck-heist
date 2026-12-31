@@ -47,6 +47,9 @@ const id = (p, x) => p.locator('[data-capa]').last().locator(`[data-id="${x}"]`)
 /** Atrás, como lo aprieta una persona: cuando la app ya guardó su paso (lo hace en el siguiente cuadro) o, en la guarida, cuando ya lo quitó. */
 const atras = async (p, enGuarida = false) => { await p.waitForFunction(g => !!history.state?.dh !== g, enGuarida, { timeout: 12000 }); await p.goBack(); };
 const instalar = p => p.locator('.mv-app');
+const ventana = p => p.locator('.mn-ventana');
+/** Regresar al juego desde otra app o pestaña: ahí revisa si hay versión nueva. */
+const vuelve = async p => { await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(500); };
 /** El guardado para jugar sin internet ya terminó. */
 const guardado = p => p.evaluate(() => navigator.serviceWorker.ready.then(async r => { while (r.installing || r.waiting) await new Promise(l => setTimeout(l, 50)); while (!navigator.serviceWorker.controller) await new Promise(l => setTimeout(l, 50)); }));
 async function entrar(p) {
@@ -125,12 +128,44 @@ const PRUEBAS = {
     await p.getByRole('button', { name: 'Jugar en el navegador' }).tap(); await guarida(p);
     const c = await celular(nav, { compu: true }); await c.goto(s.url + '/duck-heist/'); await guarida(c); await id(c, 'ajustes').click(); await id(c, 'pestana-pantalla').click(); igual(await id(c, 'instalar').count(), 0, 'renglón en la versión de computadora');
   },
-  'la app vieja pide actualizarse una vez': async (nav, s) => {
-    const v = json('duck-heist-movil/version.json'); s.cambia[JUEGO + 'version.json'] = JSON.stringify({ app: { codigo: v.app.codigo + 1, nombre: '9.9', archivo: 'duck-heist-9.9.apk' } });
-    const p = await celular(nav); await p.goto(s.url + JUEGO + `?app=${v.app.codigo}`); await p.getByRole('heading', { name: 'Actualiza la app' }).waitFor();
-    igual(await p.getByRole('link', { name: /9\.9/ }).getAttribute('href'), JUEGO + 'descargas/duck-heist-9.9.apk', 'descarga');
-    await p.getByRole('button', { name: 'Más tarde' }).tap(); await p.reload(); await guarida(p); await p.waitForTimeout(600); igual(await instalar(p).count(), 0, 'aviso repetido');
-    const q = await celular(nav); await q.goto(s.url + JUEGO + `?app=${v.app.codigo + 1}`); await guarida(q); await q.waitForTimeout(600); igual(await instalar(q).count(), 0, 'aviso en la app al día');
+  'una sola versión en PC, celular y app': async (nav, s) => {
+    const { revisa } = await import('../movil/herramientas/version.mjs'), v = json('duck-heist-movil/version.json'), a = JSON.parse(fs.readFileSync(path.join(__dirname, '../movil/app.json')));
+    igual(revisa().join('\n'), '', 'version.mjs'); igual(v.version, a.nombre, 'número del juego publicado'); igual(v.app.nombre, a.nombre, 'número de la app publicada');
+    for (const r of ['duck-heist', 'duck-heist-movil']) { const h = lee(`${r}/index.html`).toString(); cierto(v.web && v.web.split(' ').every(f => h.includes(`/assets/${f}"`)), `${r} no carga lo que dice version.json (${v.web})`); }
+    for (const compu of [true, false]) {
+      const p = await celular(nav, { compu }); await p.goto(s.url + (compu ? '/duck-heist/' : JUEGO)); await guarida(p); await id(p, 'cuenta')[compu ? 'click' : 'tap']();
+      igual(await p.locator('.mn-version').innerText(), `Versión ${a.nombre}`, compu ? 'Ajustes en PC' : 'Ajustes en celular'); await p.waitForTimeout(400); igual(await ventana(p).count(), 0, 'aviso con todo al día');
+      const q = await celular(nav, { compu, invitado: false }); await q.goto(s.url + (compu ? '/duck-heist/' : JUEGO)); igual(await q.locator('.vg-account-version').innerText(), `Versión ${a.nombre}`, 'pantalla de entrar');
+    }
+  },
+  'la app vieja pide actualizarse cada vez que se abre': async (nav, s) => {
+    const v = json('duck-heist-movil/version.json'), vieja = `?app=${v.app.codigo}`, apk = JUEGO + 'descargas/duck-heist-9.9.apk';
+    s.cambia[JUEGO + 'version.json'] = JSON.stringify({ ...v, version: '9.9', web: 'otra', app: { codigo: v.app.codigo + 1, nombre: '9.9', archivo: 'duck-heist-9.9.apk' } }); s.cambia[apk] = 'app nueva';
+    const p = await celular(nav), pide = () => p.getByRole('heading', { name: 'Actualiza la app' }).waitFor();
+    await p.goto(s.url + JUEGO + vieja); await pide(); cierto((await ventana(p).textContent()).includes('Ya salió la 9.9.'), 'no dice cuál salió');
+    igual(await p.getByText('Hay una versión nueva').count(), 0, 'primero la app');
+    // Más tarde: ese rato ya no insiste con la app. Sigue el juego, que sí puede ponerse al día.
+    await p.waitForTimeout(150); await id(p, 'cancelar').tap(); await p.getByRole('heading', { name: 'Hay una versión nueva' }).waitFor(); await id(p, 'cancelar').tap(); await guarida(p); await vuelve(p); igual(await ventana(p).count(), 0, 'aviso repetido');
+    await id(p, 'cuenta').tap(); await id(p, 'actualizar-app').waitFor(); igual(await id(p, 'actualizar-app').innerText(), 'Actualiza la app a la 9.9', 'Ajustes');
+    let baja = p.waitForEvent('download'); await id(p, 'actualizar-app').tap(); igual(new URL((await baja).url()).pathname, apk, 'descarga desde Ajustes');
+    await p.goto(s.url + JUEGO + vieja); await pide(); baja = p.waitForEvent('download'); await id(p, 'aceptar').tap(); igual(new URL((await baja).url()).pathname, apk, 'descarga'); igual(p.errores.join(), '', 'errores');
+    s.cambia[JUEGO + 'version.json'] = JSON.stringify({ ...v, app: { codigo: v.app.codigo + 1, nombre: '9.9', archivo: 'duck-heist-9.9.apk' } });
+    for (const [q, que] of [[`?app=${v.app.codigo + 1}`, 'la app al día'], ['', 'el navegador']]) { const o = await celular(nav); await o.goto(s.url + JUEGO + q); await guarida(o); await vuelve(o); igual(await ventana(o).count(), 0, `aviso en ${que}`); }
+  },
+  'quien tiene el juego abierto se entera de la versión nueva': async (nav, s) => {
+    const v = json('duck-heist-movil/version.json'), sale = h => { s.cambia[JUEGO + 'version.json'] = JSON.stringify({ ...v, version: '9.9', web: h }); };
+    for (const compu of [true, false]) {
+      delete s.cambia[JUEGO + 'version.json']; const p = await celular(nav, { compu }), aviso = () => p.getByRole('heading', { name: 'Hay una versión nueva' }).waitFor({ timeout: 5000 }), que = compu ? 'PC' : 'celular';
+      await p.goto(s.url + (compu ? '/duck-heist/' : JUEGO)); await guarida(p); await vuelve(p); igual(await ventana(p).count(), 0, `${que}: aviso con todo al día`);
+      sale('una'); await vuelve(p); await aviso(); cierto((await ventana(p).textContent()).includes('Es la 9.9.'), `${que}: no dice cuál es`);
+      // Más tarde: no insiste con esa; con otra más nueva, sí.
+      await p.waitForTimeout(150); if (compu) await p.keyboard.press('Escape'); else await id(p, 'cancelar').tap(); await guarida(p); await vuelve(p); igual(await ventana(p).count(), 0, `${que}: insiste después de "Más tarde"`);
+      // A media partida se espera: sale hasta regresar a la guarida.
+      if (compu) { await p.keyboard.press('Enter'); await id(p, 'entrar').waitFor(); await id(p, 'entrar').click(); } else { await id(p, 'atraco').tap(); await id(p, 'entrar').tap(); }
+      await p.waitForFunction(() => !document.querySelector('[data-capa]'), null, { timeout: 10000 }); sale('dos'); await vuelve(p); await p.waitForTimeout(1500); igual(await p.getByText('Hay una versión nueva').count(), 0, `${que}: aviso a media partida`);
+      await p.waitForFunction(() => { window.dispatchEvent(new Event('blur')); return document.querySelector('.mn-pausa'); }, null, { polling: 300, timeout: 15000 }); await p.waitForTimeout(500); await id(p, 'salir')[compu ? 'click' : 'tap'](); await p.waitForTimeout(150); await id(p, 'aceptar')[compu ? 'click' : 'tap'](); await aviso();
+      await p.waitForTimeout(150); const carga = p.waitForEvent('load'); if (compu) await p.keyboard.press('Enter'); else await id(p, 'aceptar').tap(); await carga; await guarida(p); await vuelve(p); igual(await ventana(p).count(), 0, `${que}: aviso después de actualizar`); igual(p.errores.join(), '', `${que}: errores`); await p.context().close();
+    }
   },
   'sin internet, como invitado': async (nav, s) => {
     const p = await celular(nav); await p.goto(s.url + JUEGO); await guarida(p); await guardado(p);

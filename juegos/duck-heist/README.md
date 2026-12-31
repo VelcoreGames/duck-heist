@@ -309,20 +309,32 @@ Las reglas viven en `supabase/migrations/20261231_amigos.sql`: tres tablas cerra
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 
-Se instala desde `velcoregames.com/duck-heist-movil/?instalar` (en la página del juego, `/juegos/duck-heist/`) o desde Ajustes → Pantalla. Hay dos formas: la del navegador y un APK para Android. Las dos abren **el juego publicado**, comparten partida y cuenta con el navegador (en iPhone la partida va aparte, salvo con cuenta) y se actualizan solas al publicar.
+Se instala desde `velcoregames.com/duck-heist-movil/?instalar` (en la página del juego, `/juegos/duck-heist/`) o desde Ajustes → Pantalla. Hay dos formas: la del navegador y un APK para Android. Las dos abren **el juego publicado**, comparten partida y cuenta con el navegador (en iPhone la partida va aparte, salvo con cuenta). El juego se actualiza solo al publicar; la app de Android además pide actualizarse, para que las dos lleven siempre el mismo número.
 
-- `movil/publico/`: manifiesto, iconos, `sw.js` y `descargas/` con el APK. `scripts/build-routes.mjs` lo copia a `/duck-heist-movil/`, escribe `version.json` y llena `sw.js` con los archivos de esa compilación.
+- `movil/publico/`: manifiesto, iconos, `sw.js` y `descargas/` con el APK. `scripts/build-routes.mjs` lo copia a `/duck-heist-movil/`, escribe `version.json` (el número, los archivos con los que abre el juego y el APK) y llena `sw.js` con los archivos de esa compilación.
 - `sw.js` guarda el juego en el celular para jugar sin internet. Con internet siempre se abre lo publicado; la copia se cambia sola.
-- `src/movil/`: la pantalla de instalar, el aviso "Actualiza la app" y el botón Atrás de Android, que solo cambia dentro de la app.
+- `src/movil/`: la pantalla de instalar, los avisos de versión nueva (`novedades.ts`, también en PC) y el botón Atrás de Android, que solo cambia dentro de la app.
 - Iconos: `NODE_PATH=$(npm root -g) node movil/herramientas/iconos.mjs`. Si cambia el dibujo, sube el número en los nombres.
 
-Un APK nuevo solo hace falta si cambia la app misma (icono, nombre, dirección):
+### Una sola versión para todo
 
-1. Sube `codigo`, `nombre` y `archivo` en `movil/app.json` y borra el APK anterior de `movil/publico/descargas/`.
-2. Con el SDK de Android y Gradle 8.14, desde `movil/android/`: `DH_LLAVE=/ruta/fuera/del/repo/llave.properties gradle :app:testReleaseUnitTest :app:publicar`
-3. Instala ese APK en un Android, de verdad o simulado, encima del anterior, y ábrelo. Las pruebas no bastan: la 1.0 las pasaba y se cerraba al abrir.
-4. Sube el APK que quedó en `descargas/`. Quien tenga la app anterior verá "Actualiza la app".
+El juego en la PC, en el celular y la app de Android llevan **el mismo número** y se publican juntos, igual que en Zafo. El número vive en `movil/app.json` y de ahí lo toman todos: el juego lo enseña al entrar y en Ajustes → Cuenta, el APK lo trae por dentro y la página de Velcore Games lo pone en la ficha.
+
+Cada vez que cambie el juego:
+
+1. Termina los cambios y sube la versión, con el SDK de Android y Gradle 8.14 instalados. Esto cambia `movil/app.json`, compila la app, la prueba y deja solo el APK nuevo en `movil/publico/descargas/`:
+
+   ```bash
+   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 1.3
+   ```
+
+2. Si cambió la app misma (`movil/android/`), instala ese APK en un Android, de verdad o simulado, encima del anterior, y ábrelo. Las pruebas no bastan: la 1.0 las pasaba y se cerraba al abrir.
+3. Agrega la línea de la versión en `src/game/version.ts` y la novedad en `sitio/juegos.mjs`, y publica todo junto.
+
+Quien tenga la app anterior ve "Actualiza la app" cada vez que la abre, con el botón para descargarla; si dice "Más tarde", también la encuentra en Ajustes → Cuenta. Quien tenga el juego abierto en el navegador, en PC o en celular, ve "Hay una versión nueva". Los dos avisos dicen el número y salen en la guarida, nunca a media partida.
+
+`node juegos/duck-heist/movil/herramientas/version.mjs`, sin número, revisa que todo cuadre, y `movil_prueba.cjs` también: falla si el APK trae otra versión o si el juego cambió después de la última. Si una publicación salió incompleta, se corrige subiendo otra versión, no reusando el número.
 
 La llave (`duck-heist.jks` y `llave.properties`) **nunca va en este repositorio**, que es público. Es distinta a la de Zafo. Sin ella, quienes ya instalaron la app no pueden actualizarla. Su huella está en `public/.well-known/assetlinks.json`; si no coincide con la del APK, la app se abre con la barra del navegador.
 
-Se comprueba con `npm run build && NODE_PATH=$(npm root -g) node tools/movil_prueba.cjs`: qué se publica, la pantalla de instalar en Android, iPhone y computadora, jugar sin internet, la llegada de una versión nueva y el botón Atrás. Con `ANDROID_HOME` también revisa la firma y los permisos del APK.
+Se comprueba con `npm run build && NODE_PATH=$(npm root -g) node tools/movil_prueba.cjs`: qué se publica, la pantalla de instalar en Android, iPhone y computadora, jugar sin internet, que todo lleve el mismo número, los avisos de versión nueva y el botón Atrás. Con `ANDROID_HOME` también revisa la firma y los permisos del APK.

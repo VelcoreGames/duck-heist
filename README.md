@@ -67,7 +67,7 @@ Reglas para editarla (personas e IAs):
 9. No inventes datos de los juegos (modos, enemigos, plataformas): los de Duck Heist están en `juegos/duck-heist/src/`, los de Forjalma en `juegos/forjalma/src/` y los de RETUMBO en su repositorio, de donde también salen sus fotos y su video (partidas reales).
 10. Velcore trabaja en línea y es global: no lo presentes como agencia de una ciudad.
 11. **Imágenes para compartir** (las que salen al mandar un enlace): `NODE_PATH=$(npm root -g) node tools/sitio_og.cjs` las hace con las escenas de la página. Si cambian, súbeles el número en ese archivo y en donde se piden (`sitio/juegos.mjs`, `scripts/sitio.mjs` y `scripts/build-routes.mjs`), y conserva las anteriores: hay enlaces ya compartidos que las usan.
-12. **Una sola versión por juego.** El juego en la PC, en el celular y su app de Android llevan el mismo número y se publican juntos, y la app pide actualizarse. La página toma el número de `app.json`; no lo escribas a mano. En Zafo lo hace y lo revisa `juegos/zafo/herramientas/version.mjs`.
+12. **Una sola versión por juego.** El juego en la PC, en el celular y su app de Android llevan el mismo número y se publican juntos, y la app pide actualizarse. La página toma el número de `app.json`; no lo escribas a mano. Lo hacen y lo revisan `juegos/zafo/herramientas/version.mjs` y `juegos/duck-heist/movil/herramientas/version.mjs`.
 
 Comprobaciones (con `NODE_PATH=$(npm root -g)`), después de cualquier cambio en `sitio/`:
 

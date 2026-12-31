@@ -32,6 +32,7 @@ export async function instalar(e: EventoInstalar) { await e.prompt(); poner(null
 export function prepararMovil() {
   const url = new URL(location.href), app = url.searchParams.get('app');
   if (app && /^\d{1,6}$/.test(app)) guardar(APP, app);
+  if (app !== null) guardar(DESPUES, ''); // cada vez que se abre la app, vuelve a pedir la actualización
   versionApp = Number(leer(APP)) || 0;
   yaInstalada = versionApp > 0 || (plataforma !== 'otra' && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) || (navigator as { standalone?: boolean }).standalone === true;
   enApp = yaInstalada && plataforma === 'android';
@@ -48,7 +49,4 @@ export function prepararMovil() {
 export async function apkPublicado(): Promise<DatosApp | null> {
   try { return ((await (await fetch(`${DIRECCION}version.json`, { cache: 'no-store', signal: AbortSignal.timeout(5000) })).json()) as { app: DatosApp | null }).app; } catch { return null; }
 }
-/** El APK nuevo, si esta app es más vieja y no han dicho "Más tarde". */
-export async function appNueva() { const a = versionApp && !leer(DESPUES) ? await apkPublicado() : null; return a && a.codigo > versionApp ? a : null; }
-export const masTarde = () => guardar(DESPUES, '1');
 export const enlaceApk = (a: DatosApp) => `${DIRECCION}descargas/${a.archivo}`;

@@ -734,7 +734,7 @@ export interface GameEngine {
   pauseIndex: number;
   runInfoTab: number;
   confirmIndex: number;
-  confirmKind: 'restart'|'quit'|'new_endless'|'new_heist'|null;
+  confirmKind: 'restart'|'quit'|'new_endless'|'new_heist'|'version'|null;
   confirmReturnState: GameState;
   settingsIndex: number;
   upgradeIndex: number;

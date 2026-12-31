@@ -25,6 +25,7 @@ import Presentaciones from './partida/Presentaciones';
 import { presentando, saltar, sigue, tapaTodo } from './partida/presenta';
 import { escucharAtras } from './movil/atras';
 import { enApp } from './movil/instalar';
+import { vigila } from './movil/novedades';
 
 export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const worldRef = useRef<HTMLCanvasElement>(null);
@@ -32,6 +33,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const engineRef = useRef<GameEngine | null>(null);
   const [juego, setJuego] = useState<{ e: GameEngine; a: Acciones; mando: Mando; cam: Camara; reloj: Reloj; toca: Toca } | null>(null);
   const rafRef = useRef<number>(0);
+  const novedades = useRef<ReturnType<typeof vigila> | null>(null);
   const [, force] = useState(0);
   const [cursor, setCursor] = useState<'none' | 'default' | 'pointer'>('pointer');
   const [audit,setAudit]=useState<CheckReport|null>(null);
@@ -95,7 +97,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     // ENTRADA
     // ------------------------------------------------------------------
     const refrescar=()=>force(n=>n+1);
-    const acciones=crearAcciones(engine,{refrescar,movil:mobile,pantallaCompleta:()=>toggleFullscreen(()=>{applySize();refrescar();},()=>acciones.avisar('Este navegador no dejó poner pantalla completa.',3200,'no'))});
+    const acciones=crearAcciones(engine,{refrescar,revisa:()=>novedades.current?.revisa(),movil:mobile,pantallaCompleta:()=>toggleFullscreen(()=>{applySize();refrescar();},()=>acciones.avisar('Este navegador no dejó poner pantalla completa.',3200,'no'))});
     const mando=new Mando(engine,acciones,refrescar);
     const reloj:Reloj=new Set();
     // Lo que se toca en la pantalla de juego del celular.
@@ -380,6 +382,8 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const cuenta=useCuenta(),conCuenta=cuenta&&cuenta.estado!=='invitado'?cuenta.nombre:'';
   useEffect(()=>{if(juego&&conCuenta)return acompana(juego.e,juego.a);},[juego,conCuenta]);
   useEffect(()=>{if(juego&&llegoEnlace())juego.a.abrir('amigos');},[juego]);
+  // Si ya salió otra versión, lo pregunta en la guarida: nunca a media partida.
+  useEffect(()=>{if(!juego)return;const v=novedades.current=vigila(()=>juego.e.state===GameState.MENU&&!juego.a.vista.encima,n=>juego.a.salioOtra(n));return()=>v.quita();},[juego]);
 
   const toggleFs = () => {
     const eng = engineRef.current;

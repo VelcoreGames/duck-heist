@@ -113,15 +113,15 @@ export function Pasos({ id, nombre, n, de, texto, alCambiar, alFijar }: { id: st
 
 export const Dato = ({ nombre, children, className = '' }: { nombre: ReactNode; children: ReactNode; className?: string }) => <div className={`mn-dato ${className}`}><dt>{nombre}</dt><dd>{children}</dd></div>;
 
-/** Ventana chica encima de la pantalla en la que estabas. La selección empieza en cancelar. */
-export function Ventana({ titulo, children, cancelar, aceptar, borra = true, alCancelar, alAceptar }: { titulo: string; children: ReactNode; borra?: boolean; cancelar: string; aceptar: string; alCancelar(): void; alAceptar(): void }) {
+/** Ventana chica encima de la pantalla en la que estabas. La selección empieza en cancelar, salvo que aceptar no quite nada y sea lo que conviene. */
+export function Ventana({ titulo, children, cancelar, aceptar, borra = true, primeroAceptar = false, alCancelar, alAceptar }: { titulo: string; children: ReactNode; borra?: boolean; primeroAceptar?: boolean; cancelar: string; aceptar: string; alCancelar(): void; alAceptar(): void }) {
   return <div className="mn-velo mn-encima" data-capa tabIndex={-1}>
     <section className="mn-ventana" data-borra={borra || undefined} role="alertdialog" aria-modal="true" aria-labelledby="mn-ventana-titulo">
       <h2 id="mn-ventana-titulo">{titulo}</h2>
       <div className="mn-ventana-texto">{children}</div>
       <footer>
-        <Boton id="cancelar" principal onClick={alCancelar}>{cancelar}<Tecla t="Esc" control="B" /></Boton>
-        <Boton id="aceptar" tipo={borra ? 'peligro' : 'oro'} onClick={alAceptar}>{aceptar}</Boton>
+        <Boton id="cancelar" principal={!primeroAceptar} onClick={alCancelar}>{cancelar}<Tecla t="Esc" control="B" /></Boton>
+        <Boton id="aceptar" tipo={borra ? 'peligro' : 'oro'} principal={primeroAceptar} onClick={alAceptar}>{aceptar}</Boton>
       </footer>
     </section>
   </div>;

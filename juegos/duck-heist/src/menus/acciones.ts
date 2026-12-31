@@ -17,6 +17,8 @@ import { META_UPGRADES, SKINS } from '../game/data';
 import { amigos, dice, enlaceMio, guardaEnlace, limpiaUsuario } from '../amigos/amigos';
 import { limpiaCodigo } from '../juntos/codigo';
 import { vePor } from '../movil/atras';
+import { actualiza, bajaApk, pospone, type Novedad } from '../movil/novedades';
+import type { DatosApp } from '../movil/instalar';
 import { abierto, cartel, escogeNivel, nivelVa, ponEstela, tieneEstela, TOPE, yaGano } from '../sebusca/sebusca';
 import { equivale, type Lugar } from '../tren/tren';
 import { pantallaDe } from './estado';
@@ -26,8 +28,9 @@ export type Estacion = 'atraco' | 'sinfin' | 'diario' | 'mejoras' | 'armario' | 
 export type Ajuste = 'muted' | 'master' | 'music' | 'sfx' | 'shake' | 'damageNumbers' | 'fullscreen' | 'brightness' | 'reduceMotion' | 'highContrast' | 'accessPreset';
 
 export type VistaAjustes = 'sonido' | 'pantalla' | 'comodidad' | 'controles' | 'cuenta';
-export interface Opciones { refrescar(): void; /** En celular los enlaces se mandan con el menú de compartir. */ movil?: boolean; pantallaCompleta(): void; /** Jugando con amigos: qué hacer cuando alguien confirma que se va. */ deja?(): void }
+export interface Opciones { refrescar(): void; /** En celular los enlaces se mandan con el menú de compartir. */ movil?: boolean; pantallaCompleta(): void; /** Jugando con amigos: qué hacer cuando alguien confirma que se va. */ deja?(): void; /** Vuelve a buscar si hay versión nueva. */ revisa?(): void }
 
+const BAJANDO = 'Se está descargando. Ábrelo cuando termine y toca Actualizar.';
 export const LARGO_CODIGO = 28;
 export const limpiarCodigo = (s: string) => s.toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, LARGO_CODIGO);
 
@@ -46,6 +49,9 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
   const aviso = { texto: '', clave: 0, tono: 'bien' as 'bien' | 'no' };
   /** Lo que no vive en el motor: la pestaña abierta, el compañero y el cartel que estás viendo. `encima` es la ventana abierta sobre Con amigos o la sala de espera: `lista`, o `quitar:` y a quién. */
   const vista = { encima: '', ajustes: 'sonido' as VistaAjustes, como: 'receta' as 'controles' | 'receta', banda: 'pollito' as Quien, nivel: 1 };
+
+  /** La versión que ya salió, mientras se pregunta por ella. */
+  const novedad = { es: null as Novedad | null };
 
   const irA = (s: GameState) => {
     const antes = e.state;
@@ -73,8 +79,8 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     e.confirmKind = kind; e.confirmIndex = 1; e.confirmReturnState = e.state; playUiSelect(); irA(GameState.CONFIRM);
   };
   const cancelar = () => {
-    const back = e.confirmReturnState;
-    e.confirmKind = null; e.confirmIndex = 1; playUiBack(); irA(back);
+    const back = e.confirmReturnState, n = e.confirmKind === 'version' ? novedad.es : null; if (n) pospone(n);
+    e.confirmKind = null; e.confirmIndex = 1; playUiBack(); irA(back); if (n) op.revisa?.();
   };
   const seguir = () => { playUiSelect(); irA(GameState.PLAYING); };
 
@@ -102,7 +108,10 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
   };
 
   return {
-    aviso, avisar, vista, irA, abrir, seguir, confirmar, cancelar, aGuarida,
+    aviso, avisar, vista, irA, abrir, seguir, confirmar, cancelar, aGuarida, novedad,
+    /** Ya salió otra versión: lo pregunta sobre la guarida. */
+    salioOtra(n: Novedad) { novedad.es = n; confirmar('version'); },
+    bajarApp(a: DatosApp) { playUiSelect(); bajaApk(a); avisar(BAJANDO, 6000); },
     pantallaCompleta: op.pantallaCompleta,
     /** Desde dónde se abrió la pantalla actual. */
     desdePausa: () => regreso === GameState.PAUSED,
@@ -156,6 +165,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     aceptarConfirmacion() {
       const kind = e.confirmKind; e.confirmKind = null; e.confirmIndex = 1; playUiSelect();
       if (kind === 'quit' && op.deja) { op.deja(); return; }
+      if (kind === 'version') { const n = novedad.es!; irA(GameState.MENU); actualiza(n); if (n.tipo === 'app') avisar(BAJANDO, 6000); return; }
       if (kind === 'restart') restartCurrentMode(e);
       else if (kind === 'quit') { abandonCurrentRun(e); aGuarida(); }
       else if (kind === 'new_endless') { clearEndlessCheckpoint(e); aDificultad(); }

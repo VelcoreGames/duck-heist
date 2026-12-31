@@ -37,6 +37,9 @@ const carrera = (tab: number): Escena => ({ nombre: `carrera ${tab + 1}`, vuelve
   a.abrir('carrera'); e.careerTab = tab; } });
 const ESCENAS: Escena[] = [
   { nombre: 'guarida', pon: (_, a) => a.aGuarida(), comprueba: ({ caja, mando }) => [caja.querySelectorAll('.mn-compi').length !== 1 && 'el pollito no está solo en la entrada', !mando.foco.lista().some(b => b.dataset.id === 'equipo') && 'falta la banda en la entrada'] },
+  ...([['app', 'Actualiza la app', 'Descargar la 12.34'], ['web', 'Hay una versión nueva', 'Actualizar']] as const).map(([tipo, titulo, boton]): Escena => ({ nombre: `versión nueva (${tipo})`, vuelve: S.MENU,
+    pon: (_, a) => { a.aGuarida(); a.salioOtra(tipo === 'app' ? { tipo, version: '12.34', app: { codigo: 99, nombre: '12.34', archivo: 'x.apk' } } : { tipo, version: '12.34', huella: 'x' }); },
+    comprueba: ({ dice, mando }) => [!dice().includes(titulo) && 'no dice su título', !dice().includes('la 12.34.') && 'no dice qué versión salió', mando.foco.actual()?.dataset.id !== 'aceptar' && 'no empieza en actualizar', !mando.foco.lista().some(b => b.textContent === boton) && `falta el botón ${boton}`] })),
   { nombre: 'plan', vuelve: S.MENU, pon: (e, a) => { e.heistCheckpointFloor = 0; e.seedInput = 'PAN-DULCE-CON-CHOCOLATE-2026'; a.abrir('atraco'); } },
   { nombre: 'sin fin', vuelve: S.MENU, pon: (e, a) => { e.endlessCheckpointRound = 0; a.abrir('sinfin'); } },
   { nombre: 'guardado', vuelve: S.MENU, pon: (e, a) => { Object.assign(e, { heistCheckpointFloor: 4, heistCheckpointDifficulty: 'mad', heistCheckpointSeed: 'PAN-DULCE-CON-CHOCOLATE-2026' }); a.abrir('atraco'); } },
@@ -140,6 +143,7 @@ function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): 
       if (q.top < r.top - 1 || q.bottom > r.bottom + 1) mal.push(`recortado ${Math.round(Math.max(r.top - q.top, q.bottom - r.bottom))} px: ${texto(el)}, ${x.tagName.toLowerCase()}`);
     }
   }
+  for (const f of capa.querySelectorAll('.mn-pestanas')) if (f.scrollWidth > f.clientWidth + 1) mal.push(`las pestañas se salen ${f.scrollWidth - f.clientWidth} px: ${texto(f)}`);
   const botones = mando.foco.lista(), sueltos = botones.filter(b => !b.closest('[data-desliza]')), cajas = sueltos.map(b => b.getBoundingClientRect());
   if (movil) for (const b of botones) {
     // Un campo para escribir se toca en toda su fila.

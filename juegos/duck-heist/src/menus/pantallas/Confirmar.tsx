@@ -1,5 +1,6 @@
 import type { GameEngine } from '../../game/types';
 import { donde } from '../../tren/tren';
+import type { Novedad } from '../../movil/novedades';
 import { useMenus } from '../contexto';
 import { Ventana } from '../piezas';
 
@@ -40,9 +41,13 @@ export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: strin
       };
   }
 }
+/** Ya salió otra versión. Aquí lo primero es actualizar. */
+const textoVersion = (n: Novedad) => n.tipo === 'app'
+  ? { titulo: 'Actualiza la app', aceptar: `Descargar la ${n.version}`, parrafos: [`Ya salió la ${n.version}. Se descarga un archivo: ábrelo cuando termine y toca Actualizar.`, 'Tu partida sigue igual.'] }
+  : { titulo: 'Hay una versión nueva', aceptar: 'Actualizar', parrafos: [`Es la ${n.version}. Tarda un segundo y tu partida sigue igual.`] };
 export default function Confirmar() {
-  const { e, a } = useMenus(), t = textoConfirmar(e);
-  return <Ventana titulo={t.titulo} cancelar={t.cancelar} aceptar={t.aceptar} borra={t.borra} alCancelar={() => a.cancelar()} alAceptar={() => a.aceptarConfirmacion()}>
+  const { e, a } = useMenus(), n = e.confirmKind === 'version' ? a.novedad.es : null, t = n ? { ...textoVersion(n), cancelar: 'Más tarde', borra: false } : textoConfirmar(e);
+  return <Ventana titulo={t.titulo} cancelar={t.cancelar} aceptar={t.aceptar} borra={t.borra} primeroAceptar={!!n} alCancelar={() => a.cancelar()} alAceptar={() => a.aceptarConfirmacion()}>
     {t.parrafos.map(p => <p key={p}>{p}</p>)}
   </Ventana>;
 }

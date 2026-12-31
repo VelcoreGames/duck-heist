@@ -5,7 +5,8 @@ import { nivelAudio, playQuack } from '../../game/audio';
 import { GameState } from '../../game/constants';
 import { CONTROL_ROWS } from '../../game/controls';
 import { GAME_VERSION_LABEL } from '../../game/version';
-import { DIRECCION, plataforma, yaInstalada } from '../../movil/instalar';
+import { DIRECCION, plataforma, yaInstalada, type DatosApp } from '../../movil/instalar';
+import { appNueva } from '../../movil/novedades';
 import type { Ajuste, VistaAjustes } from '../acciones';
 import { useMenus } from '../contexto';
 import { Pollito } from '../dibujos';
@@ -27,6 +28,12 @@ const filtro = (brillo: number, contraste: boolean) => `brightness(${brillo}) co
 
 function Fila({ nombre: n, nota, children }: { nombre: string; nota?: string; children: ReactNode }) {
   return <div className="mn-fila mn-ajuste"><span><b>{n}</b>{nota && <small>{nota}</small>}</span>{children}</div>;
+}
+/** El número de versión, el mismo en la PC, el celular y la app. Si la app se quedó atrás, aquí mismo se actualiza. */
+function Version() {
+  const { a } = useMenus(), [app, setApp] = useState<DatosApp | null>(null);
+  useEffect(() => { let vivo = true; void appNueva().then(x => { if (vivo) setApp(x); }); return () => { vivo = false; }; }, []);
+  return app ? <div className="mn-cuenta-botones"><Boton id="actualizar-app" tipo="oro" icono="instalar" onClick={() => a.bajarApp(app)}>Actualiza la app a la {app.nombre}</Boton></div> : <p className="mn-version">{GAME_VERSION_LABEL}</p>;
 }
 /** Lo que haces con una tecla, dicho en cuanto la presionas. */
 function Oye() {
@@ -80,12 +87,13 @@ export default function Ajustes() {
       <p className="mn-nube" role="status">{cuenta.mensaje || (nube ? 'Tu partida está guardada en la nube.' : invitado ? 'Con una cuenta sigues tu partida en cualquier equipo.' : 'Lo que ganas se queda en este equipo.')}</p>
       <div className="mn-cuenta-botones">{!invitado ? <Boton id="salir" tipo="peligro" icono="salir" apagado={cuenta.ocupado || cuenta.estado === 'sin-conexion'} porque="Espera un momento y vuelve a intentar." onClick={cuenta.cerrarSesion}>Cerrar sesión</Boton>
         : <><Boton id="crear" tipo="oro" principal onClick={cuenta.crearCuenta}>Crear cuenta</Boton><Boton id="entrar" onClick={cuenta.entrar}>Ya tengo cuenta</Boton></>}</div>
-      <p className="mn-version">Duck Heist {GAME_VERSION_LABEL}</p></>;
+      <Version /></>;
     escenario = <Escenario fondo={<Foro tono="ajustes" color="#9df07a"><Pollito aspecto={aspecto} ancho={amplio ? 240 : 132} vida style={{ marginBottom: amplio ? -20 : -11 }} /></Foro>}>
       <div className="mn-letrero"><b>{cuenta.nombre}</b><p>{nube ? 'Tu avance va contigo a cualquier equipo.' : 'Tu avance vive en este equipo.'}</p></div></Escenario>;
   }
   return <Pantalla clase="ajustes" acento="#9df07a" riel={pausa ? undefined : 'ajustes'} titulo="Ajustes" escenario={escenario}>
-    <Pestanas nombre="Ajustes" lista={lista} activa={vista} alCambiar={v => a.verAjustes(v)} />
+    {/* Con las cinco pestañas no caben los dibujos: van solo con su nombre. */}
+    <Pestanas nombre="Ajustes" lista={lista.length > 4 ? lista.map(({ id, nombre }) => ({ id, nombre })) : lista} activa={vista} alCambiar={v => a.verAjustes(v)} />
     <div className="mn-lista-ajustes mn-desliza" data-desliza key={vista}>{dentro}</div>
   </Pantalla>;
 }

@@ -29,7 +29,8 @@ RedirectMatch 302 ^/(me-debes-una|zafo)/enlace-v[12]\.jpg$ https://velcoregames.
 RedirectMatch 302 ^/(me-debes-una|zafo)/icono-v[12](.*)$ https://velcoregames.com/zafo/icono-v3$2
 RedirectMatch 302 ^/(me-debes-una|zafo)/aviso-v1\.png$ https://velcoregames.com/zafo/aviso-v2.png
 RedirectMatch 301 ^/me-debes-una/((aviso|icono|logo)-.+)$ https://velcoregames.com/zafo/$1
-# Un enlace a un APK anterior baja el de ahora. scripts/build-routes.mjs pone aquí el nombre, que sale de juegos/zafo/app.json.
+# Un enlace a un APK anterior baja el de ahora. scripts/build-routes.mjs pone aquí el nombre, que sale del app.json de cada juego.
 RedirectMatch 302 ^/zafo/descargas/(?!@APK_ZAFO@$).+\.apk$ https://velcoregames.com/zafo/descargas/@APK_ZAFO@
+RedirectMatch 302 ^/duck-heist-movil/descargas/(?!@APK_DUCK@$).+\.apk$ https://velcoregames.com/duck-heist-movil/descargas/@APK_DUCK@
 # Direcciones que no existen: nuestra página, no la del hosting.
 ErrorDocument 404 /404.html

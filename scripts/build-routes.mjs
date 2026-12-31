@@ -79,8 +79,10 @@ for(const route of routes){
   const dir=join(dist,'duck-heist-movil'),app=JSON.parse(await readFile('juegos/duck-heist/movil/app.json','utf8'));
   await cp('juegos/duck-heist/movil/publico',dir,{recursive:true});
   const hayApk=await access(join(dir,'descargas',app.archivo)).then(()=>true,()=>false);
-  // version.json: así se entera la app instalada de que hay otro APK.
-  await writeFile(join(dir,'version.json'),JSON.stringify({app:hayApk?app:null})+'\n','utf8');
+  // version.json: el número, los archivos con los que abre el juego (en PC y en celular son los mismos) y el APK. Así se enteran quien lo tiene abierto y la app instalada.
+  const web=[...rawGame.matchAll(/<script type="module"[^>]*src="\/assets\/([^"]+)"|<link rel="stylesheet"[^>]*href="\/assets\/([^"]+)"/g)].map(m=>m[1]||m[2]).sort().join(' ');
+  if(!web)throw new Error('No se encontraron los archivos con los que abre el juego');
+  await writeFile(join(dir,'version.json'),JSON.stringify({version:app.nombre,web,app:hayApk?app:null})+'\n','utf8');
   // sw.js: qué guarda el celular para jugar sin internet. Cambia de versión cuando cambia la página o algún archivo.
   const archivos=(await readdir(join(dist,'assets'))).filter(a=>!a.startsWith('revision-')&&!a.endsWith('.woff')).sort().map(a=>`/assets/${a}`);
   const version=createHash('sha256').update(await readFile(join(dir,'index.html'))).update(archivos.join()).digest('hex').slice(0,12);
@@ -105,6 +107,6 @@ await writeFile(join(dist,'routes.json'),JSON.stringify(manifest,null,2)+'\n','u
 
 console.log('Generated game routes:',manifest.routes.join(', '));
 
-// Un enlace a un APK anterior de Zafo baja el de ahora: aquí se pone su nombre (ver public/.htaccess).
-const reglas=join(dist,'.htaccess'),apkZafo=JSON.parse(await readFile('juegos/zafo/app.json','utf8')).archivo;
-await writeFile(reglas,(await readFile(reglas,'utf8')).replaceAll('@APK_ZAFO@',apkZafo));
+// Un enlace a un APK anterior de Zafo o de Duck Heist baja el de ahora: aquí se pone su nombre (ver public/.htaccess).
+const reglas=join(dist,'.htaccess'),apk=async r=>JSON.parse(await readFile(`juegos/${r}/app.json`,'utf8')).archivo;
+await writeFile(reglas,(await readFile(reglas,'utf8')).replaceAll('@APK_ZAFO@',await apk('zafo')).replaceAll('@APK_DUCK@',await apk('duck-heist/movil')));

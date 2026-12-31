@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import AccountFrame from '../cloud/AccountFrame';
-import { appNueva, apkPublicado, enlaceApk, instalar, masTarde, pidenInstalar, plataforma, useOferta, type DatosApp } from './instalar';
+import { apkPublicado, enlaceApk, instalar, pidenInstalar, plataforma, useOferta, type DatosApp } from './instalar';
 import './instalar.css';
 
 /** Pantalla para instalar el juego en el celular. Sale con ?instalar, antes de entrar. */
@@ -23,23 +23,7 @@ function Pantalla({ jugar }: { jugar: () => void }) {
   </AccountFrame>;
 }
 
-/** Aviso de que hay otro APK. El juego se actualiza solo; esto es nada más cuando cambia la app misma. */
-function Aviso() {
-  const [apk, setApk] = useState<DatosApp | null>(null);
-  useEffect(() => { let vivo = true; void appNueva().then(a => { if (vivo && a) { window.dispatchEvent(new Event('blur')); setApk(a); } }); return () => { vivo = false; }; }, []);
-  if (!apk) return null;
-  const cerrar = () => { masTarde(); setApk(null); };
-  return <div className="mv-encima" role="dialog" aria-modal="true" aria-label="Actualiza la app">
-    <AccountFrame title="Actualiza la app" subtitle="Se descarga un archivo. Ábrelo cuando termine y toca Actualizar. Tu partida sigue igual.">
-      <div className="mv-app">
-        <a className="vg-account-primary" href={enlaceApk(apk)} download onClick={cerrar}>Descargar la {apk.nombre}</a>
-        <button type="button" className="vg-account-secondary" onClick={cerrar}>Más tarde</button>
-      </div>
-    </AccountFrame>
-  </div>;
-}
-
 export default function Instalar({ children }: { children: ReactNode }) {
   const [abierta, setAbierta] = useState(pidenInstalar);
-  return abierta ? <Pantalla jugar={() => setAbierta(false)} /> : <>{children}<Aviso /></>;
+  return abierta ? <Pantalla jugar={() => setAbierta(false)} /> : <>{children}</>;
 }

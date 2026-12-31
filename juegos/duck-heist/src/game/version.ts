@@ -1,5 +1,8 @@
-export const GAME_VERSION = '0.0.2.17.0';
-export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
+import { nombre } from '../../movil/app.json';
+
+/** El número de versión, el mismo en la PC, el celular y la app de Android. Vive en movil/app.json; lo sube movil/herramientas/version.mjs. */
+export const GAME_VERSION = nombre;
+export const GAME_VERSION_LABEL = `Versión ${GAME_VERSION}`;
 
 // v0.0.2.3.18: rebalance visual del protagonista frente a la utilería.
 // v0.0.2.3.19: silueta frontal reautorizada fila por fila desde la referencia.
@@ -103,3 +106,5 @@ export const GAME_VERSION_LABEL = `v${GAME_VERSION}`;
 //           del tren; a quien le sale el muñequito trae corona de papel, un corazón más y pone los tamales: una olla por piso. Con la corona puesta
 //           los guardias tiran más seguido. En la guarida, una charola junta las rebanadas y con doce se gana el Pato rosca. Se quita sola al
 //           pasar la fecha. El diario, Sin fin, los códigos, los precios y los guardados quedan igual.
+// 1.2: una sola versión para todo. Desde aquí el juego y la app de Android comparten número (antes el juego iba en la 0.0.2.17.0 y la app en la
+//           1.1). La app pide actualizarse al abrirla y quien tiene el juego abierto se entera de que salió otra, nunca a media partida.
