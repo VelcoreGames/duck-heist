@@ -246,8 +246,8 @@ function adornos(R, w, an) {
 const _ws = new Map();
 /* Devuelve el canvas del arma. Apunta arriba-derecha; el bando rival se dibuja espejado. */
 /* Profundidad del arma: cada parte recibe su propia escala de luz (arriba a la izquierda, cálida) a sombra (violeta), en escalones */
-function volumen(R) {
-  const { w, h, d } = R, N = w * h, l = new Float32Array(N).fill(-1), A = new Float32Array(N), B = new Float32Array(N), T = new Float32Array(N), L = 13; for (let n = 0; n < N; n++) if (d[n * 4 + 3]) l[n] = d[n * 4] * .3 + d[n * 4 + 1] * .59 + d[n * 4 + 2] * .11;
+function volumen(R, L = 13) {
+  const { w, h, d } = R, N = w * h, l = new Float32Array(N).fill(-1), A = new Float32Array(N), B = new Float32Array(N), T = new Float32Array(N); for (let n = 0; n < N; n++) if (d[n * 4 + 3]) l[n] = d[n * 4] * .3 + d[n * 4 + 1] * .59 + d[n * 4 + 2] * .11;
   const une = (n, m) => l[m] >= 0 && Math.abs(l[n] - l[m]) + Math.abs(d[n * 4] - d[m * 4]) * .4 + Math.abs(d[n * 4 + 2] - d[m * 4 + 2]) * .4 < 95;
   for (let j = 1; j < h; j++) for (let i = 1; i < w; i++) { const n = j * w + i; if (l[n] >= 0) A[n] = Math.min(L, 1 + .6 * (une(n, n - w - 1) ? A[n - w - 1] : 0) + .4 * (une(n, n - w) ? A[n - w] : 0)); }
   for (let j = h - 2; j >= 0; j--) for (let i = w - 2; i >= 0; i--) { const n = j * w + i; if (l[n] >= 0) B[n] = Math.min(L, 1 + .6 * (une(n, n + w + 1) ? B[n + w + 1] : 0) + .4 * (une(n, n + w) ? B[n + w] : 0)); }
