@@ -30,9 +30,12 @@ function atlas(col) {
   return _atlas[col] = c;
 }
 const textW = s => { let w = 0; for (const ch of String(s)) w += (GLYPH[ch] || GLYPH['?']).w + 1; return Math.max(0, w - 1); };
-const INK = '#30303c', PAPER = '#f8f6ee', SH_D = '#c9c5b6', SH_L = '#20242e', GOLD = '#ffd866';
+const INK = '#e8dec8', PAPER = '#1d1a22', SH_D = '#07060a', SH_L = '#20242e', GOLD = '#ffd866';
 /* y = borde superior de la línea (las mayúsculas empiezan en y+2) */
+/* sobre las placas oscuras, los colores apagados se aclaran para que se lean */
+const _cla = {}; const claro = c => _cla[c] ??= (() => { let q = c; for (let i = 0; i < 12; i++) { const [r, g, b] = rgb(q); if (r * .3 + g * .59 + b * .11 > 138) break; q = mix(q, '#ffe6c0', .12); } return q; })();
 function text(s, x, y, col = INK, sh = col === INK ? SH_D : null, max = 1e9) {
+  if (sh === SH_D) col = claro(col); else if (!sh) { const [r, g, b] = rgb(col), l = r * .3 + g * .59 + b * .11; if (l > 62 && l < 130) col = claro(col); }
   const cx = View.cx || text.cx; x = Math.round(x); y = Math.round(y);
   const go = (a, ox, oy) => { let px = x + ox, n = 0; for (const ch of String(s)) { if (n++ >= max) break; const g = GLYPH[ch] || GLYPH['?']; if (ch !== ' ') cx.drawImage(a, g.x, 0, g.w, 11, px, y + oy, g.w, 11); px += g.w + 1; } };
   if (sh) { const a = atlas(sh); go(a, 1, 0); go(a, 1, 1); go(a, 0, 1); }
@@ -48,9 +51,9 @@ const box = (x, y, w, h, c) => { const cx = View.cx; cx.fillStyle = c; cx.fillRe
 
 /* Ventanas con marco de acero y remaches */
 const WIN = {
-  papel: { bg: PAPER, bg2: '#ece8da', a: '#3a4458', b: '#8ea0bc', c: '#d8e2f0', in: '#c9a24a' },
-  noche: { bg: '#2c4454', bg2: '#243a4a', a: '#1a1e2a', b: '#b0843c', c: '#f0cc74', in: '#4c6c80' },
-  forja: { bg: '#4a3038', bg2: '#3c262e', a: '#1c1218', b: '#a0583c', c: '#f0a860', in: '#6e4648' }
+  papel: { bg: PAPER, bg2: '#15131a', a: '#07060a', b: '#5e4a34', c: '#a8865a', in: '#34291f' },
+  noche: { bg: '#161a22', bg2: '#10131a', a: '#07060a', b: '#6e5430', c: '#c09a58', in: '#2a303c' },
+  forja: { bg: '#24161a', bg2: '#1a1014', a: '#07060a', b: '#6e3a28', c: '#c07848', in: '#40262a' }
 };
 function win(x, y, w, h, st = 'papel') {
   const k = WIN[st]; x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
@@ -58,20 +61,23 @@ function win(x, y, w, h, st = 'papel') {
   box(x + 3, y + 3, w - 6, h - 6, k.in); box(x + 4, y + 4, w - 8, h - 8, k.bg); box(x + 4, y + h - 6, w - 8, 2, k.bg2);
   for (const [a, b] of [[x + 1, y + 1], [x + w - 4, y + 1], [x + 1, y + h - 4], [x + w - 4, y + h - 4]]) { box(a, b, 3, 3, k.a); box(a, b, 2, 2, k.c); }
 }
+/* botón: placa de hierro teñida, con canto de bronce; el elegido se enciende */
 function button(x, y, w, h, label, sel, o = {}) {
-  const c = o.c || '#5c6c88', off = o.off; const base = off ? '#9a9a9a' : c;
-  box(x + 1, y, w - 2, h, '#20242e'); box(x, y + 1, w, h - 2, '#20242e'); box(x + 1, y + 1, w - 2, h - 2, mix(base, '#000000', .28)); box(x + 1, y + 1, w - 2, h - 4, base); box(x + 1, y + 1, w - 2, 1, mix(base, '#ffffff', .45));
-  if (sel) { const p = Math.sin(Clock.t / 140) > 0 ? '#fff2a8' : '#ffc848'; box(x, y - 1, w, 1, p); box(x, y + h, w, 1, p); box(x - 1, y, 1, h, p); box(x + w, y, 1, h, p); box(x + 1, y + 1, w - 2, 1, '#ffffff'); }
-  if (label) { const t = fit(label, w - 8); if (o.left) text(t, x + 6 + (o.pad || 0), y + (h - 11) / 2 - (o.up || 0), '#ffffff', mix(base, '#000000', .6)); else textC(t, x + w / 2, y + (h - 11) / 2 - (o.up || 0), '#ffffff', mix(base, '#000000', .6)); }
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h); const c = o.c || '#5c6c88', off = o.off, base = off ? '#26242a' : mix(c, '#141118', sel ? .42 : .64), n = Math.max(2, h - 4);
+  box(x + 1, y, w - 2, h, '#07060a'); box(x, y + 1, w, h - 2, '#07060a'); box(x + 1, y + 1, w - 2, h - 2, sel ? '#d8a850' : off ? '#3a363c' : '#5e4a34'); box(x + 2, y + 2, w - 4, n, base);
+  box(x + 2, y + 2, w - 4, Math.ceil(n * .4), mix(base, '#fff0d0', .07)); box(x + 2, y + 2 + Math.floor(n * .7), w - 4, n - Math.floor(n * .7), mix(base, '#000000', .28)); box(x + 2, y + 2, w - 4, 1, mix(base, '#fff0d0', .2));
+  for (const X of [x + 1, x + w - 2]) for (const Y of [y + 1, y + h - 2]) box(X, Y, 1, 1, sel ? '#fff0c0' : '#a8865a');
+  if (sel) { const p = Math.sin(Clock.t / 200) > 0 ? '#f0c870' : '#a87830'; box(x, y - 1, w, 1, p); box(x, y + h, w, 1, p); box(x - 1, y, 1, h, p); box(x + w, y, 1, h, p); }
+  if (label) { const t = fit(label, w - 8), k = off ? '#8c8478' : sel ? '#fff4d8' : '#ddd0b8'; if (o.left) text(t, x + 6 + (o.pad || 0), y + (h - 11) / 2 - (o.up || 0), k, '#07060a'); else textC(t, x + w / 2, y + (h - 11) / 2 - (o.up || 0), k, '#07060a'); }
 }
-function typeTag(t, x, y, w = 36) { const c = TYPES[t].c; box(x + 1, y, w - 2, 11, mix(c, '#000000', .35)); box(x, y + 1, w, 9, mix(c, '#000000', .35)); box(x + 1, y + 1, w - 2, 8, c); box(x + 1, y + 1, w - 2, 1, mix(c, '#ffffff', .4)); textC(TYPES[t].n, x + w / 2, y - 1, '#ffffff', mix(c, '#000000', .5)); }
+function typeTag(t, x, y, w = 36) { const c = mix(TYPES[t].c, '#1a141c', .38); box(x + 1, y, w - 2, 11, mix(c, '#000000', .35)); box(x, y + 1, w, 9, mix(c, '#000000', .35)); box(x + 1, y + 1, w - 2, 8, c); box(x + 1, y + 1, w - 2, 1, mix(c, '#ffffff', .4)); textC(TYPES[t].n, x + w / 2, y - 1, '#ffffff', mix(c, '#000000', .5)); }
 function staTag(s, x, y) { const k = STATUS[s]; box(x, y, 21, 9, mix(k.c, '#000000', .3)); box(x + 1, y, 19, 8, k.c); textC(k.s, x + 11, y - 2, '#ffffff', mix(k.c, '#000000', .45)); }
-const hpColor = r => r > .5 ? ['#58d868', '#30a848'] : r > .2 ? ['#f8d030', '#c89018'] : ['#f86048', '#b83028'];
+const hpColor = r => r > .5 ? ['#7fa85a', '#4c7040'] : r > .2 ? ['#cf9a3c', '#8c6024'] : ['#c04434', '#7c2420'];
 function hpBar(x, y, w, r, lab = true) {
-  x = Math.round(x); y = Math.round(y); if (lab) { box(x, y - 2, 13, 9, '#48505c'); text('PS', x + 1, y - 3, '#ffd870'); x += 13; w -= 13; }
-  box(x, y - 1, w, 6, '#48505c'); box(x + 1, y, w - 2, 4, '#d8dcd0'); const n = r > 0 ? Math.max(1, Math.round((w - 2) * r)) : 0, c = hpColor(r); box(x + 1, y, n, 4, c[0]); box(x + 1, y + 3, n, 1, c[1]);
+  x = Math.round(x); y = Math.round(y); if (lab) { box(x, y - 2, 13, 9, '#4a3e34'); text('PS', x + 1, y - 3, '#ffd870'); x += 13; w -= 13; }
+  box(x, y - 1, w, 6, '#4a3e34'); box(x + 1, y, w - 2, 4, '#120f16'); const n = r > 0 ? Math.max(1, Math.round((w - 2) * r)) : 0, c = hpColor(r); box(x + 1, y, n, 4, c[0]); box(x + 1, y + 3, n, 1, c[1]);
 }
-function xpBar(x, y, w, r) { box(x, y, w, 3, '#48505c'); box(x + 1, y + 1, w - 2, 1, '#c8ccc8'); box(x + 1, y + 1, Math.round((w - 2) * r), 1, '#40a0f8'); }
+function xpBar(x, y, w, r) { box(x, y, w, 3, '#4a3e34'); box(x + 1, y + 1, w - 2, 1, '#120f16'); box(x + 1, y + 1, Math.round((w - 2) * r), 1, '#5c86b0'); }
 function cursor(x, y) { text('►', x + (Math.sin(Clock.t / 130) > 0 ? 1 : 0), y, '#d84830', SH_D); }
 
 /* Iconos de objetos 14x14 */
@@ -110,7 +116,7 @@ class List {
       const ix = x + (i % c) * cw, iy = y + (Math.floor(i / c) - this.scroll) * rh, sel = i === this.cur && !this.blur; 
       zone(ix, iy, cw, rh, () => this.choose(i), () => { if (this.cur !== i) { this.cur = i; this.onMove?.(i); } });
       if (this.render) this.render(this.items[i], ix, iy, cw, rh, sel, i);
-      else { if (sel) { box(ix, iy, cw, rh, this.hl || '#e8dcae'); cursor(ix + 3, iy + (rh - 11) / 2); } text(fit(this.items[i].n, cw - 14), ix + 11, iy + (rh - 11) / 2, this.items[i].off ? '#a8a498' : INK); }
+      else { if (sel) { box(ix, iy, cw, rh, this.hl || '#40301e'); cursor(ix + 3, iy + (rh - 11) / 2); } text(fit(this.items[i].n, cw - 14), ix + 11, iy + (rh - 11) / 2, this.items[i].off ? '#a8a498' : INK); }
     }
     if (this.scroll > 0) { textC('▲', x + w / 2, y - 7, '#d84830'); zone(x + w / 2 - 14, y - 10, 28, 12, () => this.key('up')); }
     if (this.scroll + vis < rows) { textC('▼', x + w / 2, y + vis * rh - 4, '#d84830'); zone(x + w / 2 - 14, y + vis * rh - 4, 28, 12, () => { for (let i = 0; i < 1; i++) this.cur = Math.min(this.items.length - 1, (this.scroll + vis) * c); this.onMove?.(this.cur); }); }
