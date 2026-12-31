@@ -1,22 +1,34 @@
-# Duck Heist · Velcore Games
+# Velcore Games
 
-Source deployment repository for DUCK HEIST: El Banco del Pan.
+La página de [velcoregames.com](https://velcoregames.com) y sus juegos, cada uno en su carpeta. Lo que se sube a `main` se compila (`npm run build`) y se publica solo.
 
-Este repositorio publica **todo velcoregames.com**: la página de Velcore Games y el juego. Hostinger lo compila (`npm run build`) y lo publica automáticamente cada vez que se sube un cambio a `main`.
+## Los juegos
 
-## Qué hay en cada dirección
+| Juego | Qué es | Se juega en | Carpeta |
+|---|---|---|---|
+| **Duck Heist** | Atraco al Banco del Pan, solo o con amigos. En PC, y en celular como Duck Heist Móvil | [/duck-heist](https://velcoregames.com/duck-heist) y [/duck-heist-movil](https://velcoregames.com/duck-heist-movil) | [`juegos/duck-heist/`](juegos/duck-heist) |
+| **Zafo** | Juegos de cartas para tu pareja o tus amigos, cada quien en su celular. Antes se llamaba Me Debes Una, y `/me-debes-una` lo sigue abriendo | [/zafo](https://velcoregames.com/zafo/) | [`juegos/zafo/`](juegos/zafo) |
+| **Forjalma** | Aventura de rol en la que las armas están vivas, en PC y celular | [/forjalma](https://velcoregames.com/forjalma/) | [`juegos/forjalma/`](juegos/forjalma) |
+| **RETUMBO** | Supervivencia en primera persona | [retumbo.velcoregames.com](https://retumbo.velcoregames.com). `/retumbo` lleva ahí | Repositorio `VelcoreGames/retumbo` |
 
-| Dirección | Qué es | Dónde se edita |
-|---|---|---|
-| `velcoregames.com/` | Página de Velcore Games (estudio, juegos, contacto) | `sitio/` |
-| `velcoregames.com/duck-heist` | El juego Duck Heist | `src/` |
-| `velcoregames.com/duck-heist-movil` | Duck Heist Móvil, el mismo juego con controles táctiles. Se instala en el celular | `src/RouteApp.tsx`, `movil/` |
-| `retumbo.velcoregames.com` | RETUMBO, supervivencia en primera persona. `velcoregames.com/retumbo` lleva ahí (`public/.htaccess`) | Repositorio `VelcoreGames/retumbo` |
-| Direcciones que no existen | Página 404 del pollito perdido | `sitio/404.html` |
-| `velcoregames.com/zafo` | El juego de cartas Zafo (web y APK para Android). Antes se llamaba Me Debes Una, y `/me-debes-una` lo sigue abriendo | `juegos/me-debes-una/` |
-| `velcoregames.com/forjalma` | Forjalma, aventura de rol con armas vivas (PC y celular) | `juegos/forjalma/` |
+## Cómo está acomodado
 
-`scripts/build-routes.mjs` arma el resultado: primero genera las rutas del juego y después copia todo `sitio/` a la raíz, de modo que la portada `/` es la página de Velcore Games.
+```
+juegos/       Un juego por carpeta, con su código, sus pruebas y su README
+sitio/        La página de Velcore Games: portada, estudio, contacto y la 404
+public/       Lo que comparten todos: caché y redirecciones (.htaccess), conexión a la nube y permiso de las apps
+supabase/     Cuentas y base de datos de los juegos
+scripts/      Arma las direcciones después de compilar
+tools/        Pruebas, dibujos e imágenes para compartir de la página
+docs/         Planes de la página. Los de cada juego están en su carpeta
+dist/         Lo compilado. Se genera solo: no lo edites a mano
+```
+
+`scripts/build-routes.mjs` genera las direcciones de Duck Heist y después copia todo `sitio/` encima, de modo que la portada `/` es la página de Velcore Games. Zafo y Forjalma se compilan aparte y quedan en `dist/zafo/` y `dist/forjalma/`.
+
+**Para agregar un juego:** crea `juegos/<nombre>/`, haz que su compilación salga en `dist/<nombre>/`, agrégala a `build` en `package.json` y pon su fila en esta tabla y su dirección en `sitio/sitemap.xml`.
+
+**No cambies las direcciones publicadas.** Las partidas guardadas, las cuentas, las apps de Android y los enlaces ya compartidos dependen de ellas.
 
 ## Página de Velcore Games (`sitio/`)
 
@@ -31,324 +43,37 @@ sitio/
   sitemap.xml     Mapa del sitio para Google
 ```
 
-Es HTML estático: no pasa por Vite ni por Tailwind (`src/index.css` excluye `sitio/` y `dist/` con `@source not`). Cambiar la página no cambia el juego.
+Es HTML estático: no pasa por Vite ni por Tailwind. Cambiar la página no cambia el juego.
 
 Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, los carteles de `#se-busca`, el tren en `#tren`, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Zafo (sacar cartas), RETUMBO (`#retumbo`: la noche que se escucha y el video), estudio, contacto y pie.
 
 Reglas para editarla (personas e IAs):
 
-1. **Edita `sitio/index.html` en su lugar.** No lo conviertas a React ni lo mezcles con `src/`.
+1. **Edita `sitio/index.html` en su lugar.** No lo conviertas a React ni lo mezcles con `juegos/duck-heist/src/`.
 2. **Bilingüe ES/EN.** Cada texto visible va en pares: `<span lang="es">Texto</span><span lang="en">Text</span>`. Si agregas texto, agrega las dos versiones. Los textos que salen del juego (el tren, la banda, armas, sirenas, aspectos) vienen de `ARTE`; su inglés se escribe a mano en `EN`, dentro del script, y la comprobación avisa si falta alguno.
 3. **Modo oscuro y claro.** Usa las variables de `:root` (oscuro) y `:root[data-mode="light"]` (claro).
 4. **Cada juego tiene su mundo de color:** el del juego en Duck Heist (tinta, papel, oro y rojo, con Jersey 15 y sin esquinas redondas), los colores de las cartas y Lilita One en Zafo, noche, obsidiana y ámbar en RETUMBO, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
 5. **Botones de jugar.** Los que llevan `data-game` toman la dirección de `GAME_URL` (en el script). Los de WhatsApp usan `data-wa` con los mensajes de `MSG`.
-6. **Si cambia el juego** (dibujos, el tren, la banda, armas, salas, sirenas o aspectos), corre `npx vite --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de la página. No edites a mano lo que genera. Las cartas se generan con `juegos/me-debes-una/herramientas/cartas-portada.mjs`.
+6. **Si cambia el juego** (dibujos, el tren, la banda, armas, salas, sirenas o aspectos), corre `npm run dev -- --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de la página. No edites a mano lo que genera. Las cartas se generan con `juegos/zafo/herramientas/cartas-portada.mjs`.
 7. **Animaciones:** todas pasan por `escena(...)`, que solo trabaja con lo que está en pantalla y respeta "reducir movimiento". No agregues otro `requestAnimationFrame` suelto. Lo que no cambia en cada cuadro (fondos, luces, jefes) se pinta una vez y se guarda: así corre bien en un celular modesto.
 8. Al reemplazar una imagen o un video, cámbiale el nombre (`-v2`, `-v3`): el CDN guarda los anteriores.
-9. No inventes datos de los juegos (modos, enemigos, plataformas): los de Duck Heist están en `src/` y los de RETUMBO en su repositorio, de donde también salen sus fotos y su video (partidas reales).
+9. No inventes datos de los juegos (modos, enemigos, plataformas): los de Duck Heist están en `juegos/duck-heist/src/` y los de RETUMBO en su repositorio, de donde también salen sus fotos y su video (partidas reales).
 10. Velcore trabaja en línea y es global: no lo presentes como agencia de una ciudad.
 11. **Imágenes para compartir** (las que salen al mandar un enlace): `NODE_PATH=$(npm root -g) node tools/sitio_og.cjs` las hace con las escenas de la página. Si cambian, súbeles el número en ese archivo, en `sitio/index.html` y en `scripts/build-routes.mjs`, y conserva las anteriores: hay enlaces ya compartidos que las usan.
 
 Comprobaciones (con `NODE_PATH=$(npm root -g)`), después de cualquier cambio en `sitio/`:
 
-- `node tools/sitio_prueba.cjs datos`: que la página diga y dibuje lo mismo que el juego. Necesita `npx vite --port 5199`.
+- `node tools/sitio_prueba.cjs datos`: que la página diga y dibuje lo mismo que el juego. Necesita `npm run dev -- --port 5199`.
 - `node tools/sitio_prueba.cjs recorre [parte]`: la usa con ratón, dedos y teclado, en siete tamaños, dos idiomas y los dos modos, también con "reducir movimiento" y sin conexión. Las partes, que pueden correr a la vez, vienen al principio del archivo.
 - `node tools/sitio_prueba.cjs mide`: cuadros por segundo de cada escena con el procesador cuatro veces más lento. Córrelo solo, sin nada más trabajando; ninguna debe bajar de 50.
 - `npm run build && node tools/sitio_prueba.cjs rutas`: direcciones, botones, imágenes para compartir y que las secciones de Zafo, estudio y contacto sigan igual que en `main`.
 
-## Rutas del juego
-
-No cambies las direcciones `/duck-heist` ni `/duck-heist-movil`: las cuentas de los jugadores (Supabase) solo funcionan en `https://velcoregames.com` y el correo de verificación regresa a `https://velcoregames.com/duck-heist`.
-
-## Menús del juego (`src/menus/`)
-
-A un lado eliges y al otro lo ves pasar. Cada pantalla tiene una barra para ir de una sección a otra, un panel con las opciones y un escenario que enseña lo que escoges antes de escogerlo: el banco por dentro en el plan, la mejora en el horno, el aspecto dando la vuelta, o una sala de prueba donde se ven el brillo, el temblor y los números de daño. Son botones de verdad encima de los dibujos, los mismos en PC y celular, con dos acomodos: amplio (desde 1000×600) y compacto (celulares y ventanas chicas).
-
-| Archivo | Qué hace |
-|---|---|
-| `Menus.tsx`, `estado.ts` | Eligen la pantalla según el estado del juego y la escalan a la ventana |
-| `pantallas/` | Una por archivo: guarida, plan, mejoras, armario, colección, carrera, ajustes, pausa, mapa, ticket… |
-| `Riel.tsx`, `piezas.tsx`, `iconos.tsx` | La barra de secciones, los botones, interruptores y ventanas, y los signos |
-| `escenario.tsx`, `escenas/` | El escenario de la derecha: la tarima, el banco, el horno, la bocina, la sala de prueba |
-| `Teclado.tsx` | El teclado de Ajustes que prende la tecla que presionas |
-| `mando.ts`, `foco.ts` | Teclado y control: mover la selección, aceptar, volver y cambiar de pestaña |
-| `acciones.ts` | Lo que hace cada botón, con las reglas del motor |
-| `nombres.ts`, `textos.ts` | Convierten los nombres y descripciones del motor (en mayúsculas) a texto normal |
-| `arte/` | Dibujos que genera `tools/menus_gen.py` a partir de `tools/menus_fuente/` |
-
-Reglas al cambiar un menú: todo lo que se toca contesta en pantalla (un botón que no se puede usar se sacude y dice por qué), el dorado es solo para la acción principal, cada sección tiene su color, y nada tarda más de un cuarto de segundo. Con "Menos movimiento" todo queda quieto.
-
-Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo (`acceso.css`).
-
-### Cómo se comprueban
-
-- `/duck-heist?auditoria=1`: comprobaciones del motor. El resultado queda en `window.duckHeistAudit`.
-- `/duck-heist?auditoria=1&menus=1`: además abre cada pantalla en seis tamaños y revisa que todo quepa, que nada se encime, que los botones de celular midan 44 px o más, que se llegue a cada botón con flechas, que Volver regrese a donde debe, el contraste del texto y que no aparezcan palabras retiradas. Tarda cerca de un minuto; `&medida=0` a `&medida=5` revisa un solo tamaño.
-- `node tools/menus_sirve.cjs <dirección> [pc|cel] [partes…]`: toca cada botón de cada menú con ratón y teclado en PC y con dedos en celular, y exige dos cosas de cada uno: que haga lo suyo en el juego y que se vea en la pantalla. Avisa si quedó un botón sin probar. La cuenta se prueba con una nube de mentiras (`tools/nube_falsa.cjs`), nunca con la de verdad. Las partes vienen al principio del archivo; corre pocas a la vez, porque con la máquina muy cargada algunas no alcanzan a tiempo.
-- `node tools/menus_prueba.cjs <dirección> [partida_vieja.json]`: recorre los menús solo con teclado, solo con control, solo con ratón y solo con dedos, y toca Volver de prisa, en cuanto se abre cada pantalla. Con el segundo dato abre también una partida guardada con otra versión.
-- `node tools/menus_galeria.cjs <carpeta> [pc|cel]`: fotografía todas las pantallas para verlas de un jalón.
-
-Resultado de la v0.0.2.11.0: 383 comprobaciones de botones en PC y 355 en celular, 350 de acomodo en cada tamaño de celular y 363 en cada uno de PC, y 632 del motor en los dos, sin fallas. Los ocho recorridos salen completos, y una partida guardada con la v0.0.2.5.8 abre con sus monedas, aspecto y atraco a medias. La partida se juega igual que en la v0.0.2.10.0, cuadro por cuadro.
-
-## La partida (`src/partida/`)
-
-El juego llena toda la ventana. En PC se ve la sala completa; en celular la cámara sigue al pollito de cerca y contra un jefe se aleja para que quepan los dos. El motor (`src/game/engine.ts`) no sabe de cámaras ni de letreros: `src/partida/` solo lee y dibuja, así que la misma semilla con las mismas teclas da el mismo atraco.
-
-| Archivo | Qué hace |
-|---|---|
-| `camara.ts` | Qué pedazo de la sala se ve y a qué punto de la sala corresponde cada punto de la pantalla |
-| `lectura.ts` | Decide qué se enseña en cada momento y lo dice en palabras. Las reglas viven aquí, no en el dibujo |
-| `Hud.tsx`, `hud.css` | Corazones, arma, mapa, migajas, barra del jefe y la tarjeta de lo que tienes cerca |
-| `encima.ts` | Lo que se dibuja sobre la sala: mira, daño y flechas hacia los enemigos que no se ven en celular |
-| `Presentaciones.tsx`, `presenta.ts`, `corte.ts` | Empezar el atraco, llegar a un piso, dejarlo limpio y conocer al jefe, y cómo se saltan |
-| `consejos.ts` | Una línea por jefe con lo primero que hace y cómo esquivarlo |
-
-Los pisos, las paredes, las salas especiales y los muebles están en `src/game/sala/`: `paletas.ts` tiene los colores de los seis pisos y `mueblesDibujos.ts` un dibujo por mueble. Un mueble tiene que cubrir el cuadro donde detiene balas; la revisión lo mide.
-
-### Cómo se comprueba
-
-- `/duck-heist?auditoria=1&partida=1`: cámara, tarjeta, pantalla de juego en seis tamaños, colores y contraste de cada piso, muebles, consejos y presentaciones. Con `&parte=camara|tarjeta|pantalla|sala|muebles|consejos|presentaciones` corre una sola, y con `&medida=0` a `&medida=5` un solo tamaño. El resultado queda en `window.duckHeistPartida`.
-- `node tools/partida_prueba.cjs igual <antes> <ahora>`: juega el mismo atraco en dos versiones y compara cuadro por cuadro. Córrelo siempre que un cambio "solo sea de dibujo".
-- Con la misma herramienta: `tiempo` compara cuánto tarda cada cuadro, `mira` que se apunte a donde señala el ratón, `toca` teclas y dedos de verdad, y `salta` que cada presentación se salte sin disparar ni comprar.
-- Si un jefe cambia de primer ataque, `consejos` falla: hay que corregir su línea.
-
-Resultado de la v0.0.2.7.0: 632 comprobaciones del motor y 1,408 de los menús sin fallas, la revisión de la partida completa sin fallas en los seis tamaños, y los atracos guardados con la v0.0.2.6.0 (historia y sin fin) se retoman igual.
-
-## El Atraco (`src/atraco/`)
-
-Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cómo termina. El motor lo usa; aquí están las reglas, los números y sus motivos.
-
-| Archivo | Qué hace |
-|---|---|
-| `armas.ts`, `combos.ts` | Lo que distingue a cada una de las trece armas y qué dos objetos hacen las 17 combinaciones. Soltar uno la apaga |
-| `alerta.ts`, `radio.ts` | Las cinco sirenas: qué las sube, qué las baja (`MOTIVOS`) y qué trae cada una. La paloma y la cámara avisan si no las paras |
-| `guardias.ts` | Las peleas de cada piso (`PELEAS`) y los cuatro guardias nuevos: caja fuerte andante, gemelos láser, guardia real y cisne de gala |
-| `fuga.ts`, `pan.ts` | Levantar el Pan Dorado y salir por cinco salas: reloj, trozos del pan, parejas que llegan al final y qué dice el ticket |
-| `pinta*.ts` | El dibujo de todo lo anterior. No cambia nada de la partida |
-
-- **Ganar es salir.** Al vencer al último jefe aparece el pan; el reloj empieza al levantarlo. Se pagan 50 monedas al levantarlo y 50 en la calle, una sola vez aunque se cierre el juego en medio.
-- **El reloj no es una derrota.** Al acabarse llegan dos guardias cada cinco segundos, con tope de catorce. Correr sin parar toma de 16 a 24 segundos y cuesta entre tres y siete golpes; limpiar cada sala no cabe en los 90.
-- **Al jefe siempre se llega sin llaves.** Ninguna sala con llave queda de paso. `abreElPaso` (`src/game/mapgen.ts`) abre la que estorbe en los atracos guardados antes de esa regla.
-- **La ropa** de los trece aspectos sale de `tools/ropa_gen.py`, que escribe `src/game/ropaData.ts`. No se edita a mano. Todas las pantallas la dibujan con `drawKawaiiDuck`.
-
-### Cómo se arma un piso (`src/game/mapgen.ts`)
-
-- **Una sola puerta**, de entrada y de salida: objeto, tesoro, tienda, camioneta, premio, secreta, desafío, café, celda y cualquier sala que cueste llave (`esCallejon` lo saca del precio, así que una sala nueva con llave ya cumple).
-- **Al jefe solo se entra desde el subjefe**, que tiene una entrada y la puerta del jefe. A ninguno de los dos se le pega nada más, ni la celda.
-- **Solo la entrada puede tener cuatro puertas**, y siempre da a peleas comunes. Las demás salas llegan a tres (`MAX_PUERTAS`).
-- **Nunca hay cuatro salas en cuadro**: el piso se alarga en vez de amontonarse.
-- Si a un piso le falta lugar para una sala de siempre o para la celda, se arma otro con el mismo código.
-
-Lo revisa la parte `mapa` (`src/atraco/revisaMapa.ts`) en 1,200 pisos, y `validateMap` en la revisión base. Los eventos sin llave sí pueden quedar de paso.
-
-### Las salas (`src/salas/`)
-
-| Archivo | Qué hace |
-|---|---|
-| `planos.ts` | Las cuarenta y ocho salas de pelea, dibujadas con letras, y cómo se acomodan al ancho de cada pantalla y se reparten en un piso |
-| `rodeo.ts` | El camino de un guardia alrededor de los muebles |
-| `revisaSalas.ts` | Las reglas: pasillos y puertas libres, nada encerrado, de 10 a 34 muebles, sin repetir, que un guardia llegue desde cualquier esquina y que el pollito no se atore en la orilla de un mueble ni detrás de él |
-
-Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`: dice qué regla no cumple. No borres ni cambies el nombre de una sala publicada: los atracos guardados la buscan por su nombre. Los jefes chicos y los guardados anteriores a la v0.0.2.9.0 usan las distribuciones viejas de `src/game/mapgen.ts`.
-
-### Cómo se comprueba
-
-- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|combos|alerta|guardias|fuga|ropa|mapa|salas|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
-- `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
-- `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
-- `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
-- Si la revisión `mapa` falla, alguien puede quedarse sin camino al jefe: no se publica así.
-
-Resultado de la v0.0.2.9.0, en PC y en celular: 206 comprobaciones del Atraco, 632 del motor y 1,822 de la partida sin fallas; los atracos guardados con la v0.0.2.7.0 se retoman igual, y un atraco completo jugado por un piloto sobre la pantalla de verdad, de la primera sala a la calle.
-
-## La banda (`src/banda/`)
-
-Cuatro compañeros presos, uno en cada piso del 2 al 5. Al abrir su jaula quedan libres para siempre y desde el siguiente atraco se puede entrar con ellos.
-
-| Quién | Dónde está | Empieza con | Lo suyo |
-|---|---|---|---|
-| Pollito | Contigo desde el principio | 5 corazones y la pistola cuac | Los disfraces del Armario son suyos |
-| Radio | Piso 2 | 5 corazones y las migas mensajeras | Interferencia: apaga cinco segundos lo que tiene enchufe |
-| Bolillo | Piso 3 | 6 corazones y la escopeta de migajas | Embestida: su esquive pega, pero las balas sí le dan |
-| Doña Tupper | Piso 4 | 7 corazones y el búmeran de pan | Para llevar: guarda hasta tres comidas |
-| Ganzúa | Piso 5 | 4 corazones y la tostadora táctica | Mano fina: la primera puerta cerrada de cada piso es gratis |
-
-| Archivo | Qué hace |
-|---|---|
-| `banda.ts` | Quién es cada uno con sus números (`BANDA`), a quién liberaste, a quién escogiste y a quién presta el Desafío diario |
-| `habilidades.ts` | Las reglas de las cuatro habilidades |
-| `celda.ts` | Dónde va la celda en el piso, la jaula y lo que deja cada quien al salir |
-| `pintaBanda.ts`, `muestra.ts` | Los efectos, la jaula y las demostraciones que se ven en "La banda" y en la página |
-
-- **Lo liberado no se pierde.** Se guarda en el momento, en `duckheist_banda`, y viaja en la nube con lo demás de la cuenta. Haber liberado a alguien cuenta como avance cuando el juego compara el celular con la nube.
-- **El atraco es de quien lo empezó.** Escoger a otro con un atraco a medias solo cuenta para el siguiente. Los guardados de antes de la v0.0.2.10.0 siguen con el pollito.
-- **La celda usa su propio azar.** El mismo código da el mismo banco a quien ya liberó a alguien y a quien no. Solo sale en el atraco principal.
-- **El diario presta** a quien toque ese día, igual para todos, desde `BANDA_DESDE`. No cambies esa fecha después de publicar: cambiaría a quién le tocó en días que ya se jugaron.
-- **Sus figuras** salen de `tools/banda_gen.py`, que escribe `src/game/bandaData.ts`. No se edita a mano.
-
-### Cómo se comprueba
-
-- La parte `banda` de `/duck-heist?auditoria=1&atraco=1` (o `node tools/atraco_prueba.cjs revisa <dirección> banda`): guardado, habilidades, celda, rescate y demostraciones.
-- `node tools/banda_prueba.cjs vara <dirección> [atracos] [quienes] [cel]`: el mismo piloto juega los seis pisos con cada quien. Nadie debe pasarse de ±20 % del pollito en golpes ni en tiempo. Córrelo si cambias un arma de inicio o un número de `BANDA`.
-- `node tools/banda_prueba.cjs juega <dirección> [carpeta]`: con teclas y dedos de verdad, libera a cada quien, lo escoge, entra con él, usa lo suyo, guarda, recarga la página y sigue.
-
-Resultado de la v0.0.2.10.0, en PC y en celular: 292 comprobaciones del Atraco y la banda, 632 del motor, 350 de los menús en cada tamaño de celular y 363 en cada uno de PC, sin fallas. Sin liberar a nadie, el primer piso y el atraco sin fin se juegan igual que en la v0.0.2.9.0 cuadro por cuadro, y un atraco a medias de esa versión se retoma igual en los dos aparatos.
-
-## Se busca (`src/sebusca/`)
-
-Diez niveles para quien ya se llevó el Pan Dorado. Se escogen en el plan, antes de entrar. Cada uno conserva las reglas de los anteriores y agrega una, siempre sobre la dificultad Normal. Escapar en el más alto lo gana: cuelga tu cartel, abre el que sigue y te da una estela para el esquive.
-
-| Nivel | Lo que cambia | Estela |
-|---|---|---|
-| 1 · Ya te conocen | Entras con una sirena prendida | De sirena |
-| 2 · Precios de susto | Las tiendas y el soborno cobran 25% más | De recibos |
-| 3 · Más vigilancia | Un guardia más en cada pelea | De migajas |
-| 4 · Gente pesada | Más guardias de élite | De insignias |
-| 5 · Sin descanso | Bajar de piso ya no cura | De vapor |
-| 6 · Gatillo fácil | Los guardias disparan más seguido | De chispas |
-| 7 · Un corazón menos | Entras con un corazón menos | De corazones |
-| 8 · Radio abierta | Los refuerzos llegan desde la primera sirena | De plumas |
-| 9 · Salida corta | 70 segundos para salir con el pan | De relámpagos |
-| 10 · Nadie se escapa | Cada jefe llega con dos guardias de élite | Dorada |
-
-| Archivo | Qué hace |
-|---|---|
-| `sebusca.ts` | La tabla (`CARTELES`), cuánto pesa cada regla (`AJUSTE`), lo que se guarda y qué pasa al ganar |
-| `cartel.ts` | El cartel grande, el chico y el que aparece pegado en la pared del banco |
-| `estelas.ts` | Lo que deja el esquive con cada estela |
-| `revisaSeBusca.ts` | Las comprobaciones |
-
-- **Cada regla la aplica quien ya manda en eso:** el motor (tiendas, guardias, cura, disparo, corazones), la alerta (sirena y refuerzos) o la fuga (reloj). Aquí solo está cuánto cambia.
-- **Se guarda aparte**, en `duckheist_sebusca`, y viaja en la nube. Al comparar el celular con la nube, ganar un nivel cuenta como avance.
-- **El atraco conserva el nivel con el que empezó**, también si se guarda y se retoma. Los guardados de antes de la v0.0.2.12.0 siguen sin nivel.
-- **Solo existe en el atraco principal.** El Desafío diario y el atraco sin fin no lo usan, y no cambia monedas ni precios del Armario: la recompensa del cartel es un número para presumir.
-- **No cambies el orden de los niveles ni el nombre interno de una estela** después de publicar: lo ganado se guarda por posición.
-
-### Cómo se comprueba
-
-- La parte `sebusca` de `/duck-heist?auditoria=1&atraco=1` (o `node tools/atraco_prueba.cjs revisa <dirección> sebusca`): cada regla sola y junta, guardado, nube, carteles y estelas.
-- La parte `sebusca` de `tools/menus_sirve.cjs`: escoger, cambiar de estela, entrar, ganar, repetir y volver a abrir el juego.
-- `node tools/banda_prueba.cjs niveles <dirección> [atracos] [cuáles] [cel]`: el mismo piloto juega los seis pisos en cada nivel. Ninguno debe salir más fácil que el anterior, el 5 anda cerca de Difícil y el 10 cerca de Loco por el pan. Córrelo si cambias `AJUSTE`; con 12 atracos por fila hay ±7% de ruido, así que confirma con 30 o más.
-Resultado de la v0.0.2.12.0, en PC y en celular: 341 comprobaciones del Atraco, la banda y Se busca, 632 del motor, 2,036 de la partida, 477 de los menús en cada tamaño de celular y 490 en cada uno de PC, sin fallas; 412 botones probados con ratón y teclado y 383 con dedos. Con 32 atracos por fila, en celular, la dureza contra Normal queda en ×1.09 en el nivel 1, ×1.22 en el 2, ×2.84 en el 7, ×2.80 en el 8 y ×2.98 en el 10; con 12, el 5 sale en ×1.99 (Difícil, ×1.78) y Loco por el pan en ×2.98. Sin nivel, el atraco se juega igual que en la v0.0.2.11.0 cuadro por cuadro.
-
-## El tren del pan (`src/tren/`)
-
-El segundo golpe del Atraco. Se escoge en el Plan, junto a las dificultades, y está abierto para todos desde el primer día. Cuatro tramos de nueve vagones en fila y cuatro compartimentos: 52 salas contra las 102 a 126 del banco. Al final se toma la Masa Madre, se regresa por cuatro techos y se suelta el último vagón antes de que el tren llegue a la estación.
-
-| Archivo | Qué hace |
-|---|---|
-| `tren.ts` | Los cuatro tramos (pisos 10 a 13 por dentro) y a qué piso del banco iguala cada uno en dureza: 2, 3, 5 y 6 (`equivale`) |
-| `mapa.ts`, `planos.ts` | La fila de vagones con sus compartimentos, y los 32 vagones de pelea dibujados con letras, como en `src/salas/planos.ts` |
-| `techo.ts` | La escalera y el paso por arriba: menos guardias, casi nada de botín, viento y puentes bajos |
-| `sucesos.ts` | Túnel, curva y frenón, cada uno con su aviso |
-| `gente.ts`, `jefes.ts`, `fichasJefes.ts` | Los ocho guardias y los cuatro jefes: El Maletero, La Inspectora, Chef Campana y El Maquinista |
-| `salida.ts` | La Masa Madre, los techos de regreso, el enganche y lo que se paga |
-| `marcas.ts` | Las marcas del tren, en su propio cajón (`duckheist_tren`), que suben a la cuenta con lo demás |
-| `pinta/` | Todo el dibujo. No cambia nada de la partida |
-
-- **El mapa cumple las reglas del banco:** lo especial y lo que lleva llave tiene una sola puerta, al jefe se entra por el subjefe, ningún vagón pasa de tres salidas y nunca hay cuatro salas en cuadro.
-- **Por dentro o por el techo** lleva al mismo vagón siguiente. Entre amigos decide quien cruza primero, y lo que se escogió se queda.
-- **El botín compensa lo corto:** el compartimento de objeto da a escoger uno de dos y las peleas sueltan el doble de migajas (`MIGAJAS` en `src/atraco/alerta.ts`).
-- **Paga 30 monedas** al tomar la Masa Madre y 30 al soltar el vagón (`MITAD_TREN`). En el banco son 50 y 50.
-- **El enganche** se suelta en tres segundos de mantener Usar (`JALA`). Lo avanzado no se pierde, y entre varios se suma.
-- **No toca** el Diario, Sin fin ni los códigos del banco: el mismo código sigue dando el mismo banco. Un atraco guardado sin lugar es del banco.
-- **Con «Menos movimiento»** no tiembla la cámara ni corre el paisaje; los empujones y sus avisos siguen, porque son parte del juego.
-- **Sus figuras** salen de `tools/tren_gen.py`, que escribe `genteDatos.ts`, `jefesDatos.ts` y `masaDatos.ts` en `pinta/`. No se editan a mano.
-
-### Cómo se comprueba
-
-- Las partes `tren`, `vagones`, `techo`, `sucesos`, `gente`, `jefes` y `salida` de `/duck-heist?auditoria=1&atraco=1` (o `node tools/atraco_prueba.cjs revisa <dirección> <parte>`): mil trenes contra las reglas del mapa, cada guardia y cada jefe con su truco, el guardado y la salida.
-- `node tools/tren_prueba.cjs dureza <dirección> [corridas] [dificultades] [cel] [lugares]`: el mismo piloto juega completos el banco y el tren, y dice cuántas veces gana el tren quien gana el banco la mitad de las veces. **La vara son cinco puntos** en cada dificultad. Con 200 corridas hay unos cuatro puntos de ruido. Córrelo si cambias los guardias, los jefes o `REFUERZO` en `engine.ts`.
-- `node tools/juntos/prueba.cjs <situación>` con `trenes`, `trentecho`, `trenpasa`, `trengente`, `trenjefes`, `trenmasa`, `trenvuelve` o `trentarde`: el tren entre amigos, PC con celular.
-- `TREN=1 node tools/juntos/dureza.cjs <cuántos> <tramo> <segundos> <velocidad>`: golpes por persona según cuántos juegan.
-
-- La parte `tren` de `tools/menus_sirve.cjs`: escogerlo, subir, ver su mapa, guardar, recargar la página, seguir y empezar otro, con ratón y con dedos.
-
-Resultado de la v0.0.2.16.0, en PC y en celular: 543 comprobaciones del Atraco, la banda, Se busca y el tren en cada aparato, 632 del motor, 760 de los menús en cada tamaño de celular y 773 en cada uno de PC, sin fallas; 444 botones probados con ratón y teclado y 415 con dedos, y 231 comprobaciones entre amigos. Quien gana el banco la mitad de las veces gana el tren 49, 47, 53 y 49 de cada cien en PC (de Fácil a Loco por el pan) y 50, 53, 51 y 50 en celular. Entre dos, tres o cuatro solo se midieron los golpes por persona: 8.6, 8.7 y 7.6 por tramo. El banco y Sin fin se juegan igual que en la v0.0.2.15.0 cuadro por cuadro. El paisaje cuesta 0.35 ms por cuadro con el procesador cuatro veces más lento.
-
-## Jugar con amigos (`src/juntos/`)
-
-El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y PC con celular en la misma partida. Se entra por "Con amigos" en la guarida, por una invitación o por el enlace (`/duck-heist?juntos=CÓDIGO`, también en `/duck-heist-movil`). Sin `?juntos` el juego no carga nada de esta carpeta, y quien juega solo juega igual cuadro por cuadro. Quien abre la sala escoge qué juegan y la dificultad. El Desafío diario es solo para uno.
-
-### Las reglas
-
-- **Todos van a las mismas salas.** Cruza uno, cruzan todos; los guardias esperan a que estén adentro. Si alguien tiene algo pendiente (un premio, la tienda, un cambio de arma) hay tres segundos de aviso.
-- **Si te tumban, un amigo te levanta** quedándose a tu lado. También te levantas al limpiar la sala. Pierden solo si caen todos.
-- **Es del equipo:** las llaves, la alerta, las puertas abiertas y las salas limpias. **Es de cada quien:** su vida, sus migajas, su premio, su tienda y su ropa.
-- **El Pan Dorado** lo carga quien lo toma. Si cae, queda en el piso y lo recoge otro.
-- **No hay pausa:** el menú, el mapa y el cambio de arma se abren con el atraco corriendo atrás.
-- **Se quedan contigo** las monedas doradas, lo descubierto y los compañeros liberados. La carrera, los encargos, los niveles de Se busca y el atraco guardado son de quien juega solo, y no se tocan.
-- **Dureza** (`POR_JUGADOR` en `engine.ts`): por cada jugador de más, un guardia más por pelea, 40 % más vida en los guardias y 110 % más en los jefes (135 % en los del tren).
-
-### Sin fin entre varios
-
-- **Las mismas rondas que solo:** mini jefe en la 5, subjefe en la 8, jefe en la 10, y así. La ronda empieza cuando ya están todos.
-- **Cada quien escoge su caja y compra en su mercado.** Cuando termina el primero, a los demás les quedan 25 segundos (`PARA_ESCOGER` en `partida.ts`). Lo que no se escogió se cambia por migajas y la ronda empieza.
-- **Quien cae** se levanta con un amigo al lado o al terminar la ronda. Se acaba cuando caen todos.
-- **Quien llega tarde** entra a la ronda en la que van, con objetos por las cajas que ya pasaron.
-- **La mejor marca juntos** se guarda en cada aparato, por dificultad, aparte del récord de quien juega solo (`dh_juntos_rondas`).
-- **Dureza:** lo mismo que en el Atraco, más `RONDA_POR_JUGADOR` en `endless.ts`: por cada jugador de más, la ronda trae la mitad más de guardias, caben dos más a la vez y entran 20 % más seguido. Con jugadores automáticos, su vida normal y empezando en la ronda 5, uno solo cae de costumbre en la ronda 10 (siete partidas), dos en la 9 (seis), tres entre la 11 y la 12 (cuatro) y cuatro en la 10 (cuatro). Son pocas partidas y varían: si cambias los números, junta al menos otras tantas.
-
-Para la conexión, cada ronda es como una sala: `n` sube en cada una y lleva sus datos en `r` (`FotoRonda` en `fotos.ts`). Quien abrió empieza la siguiente cuando todos avisaron que cerraron la anterior. Si alguien recarga, vuelve a media ronda con sus cajas abiertas.
-
-### Cómo está hecho
-
-- `cable.ts`: la conexión. Se encuentran con el código en un canal de Supabase Realtime y luego cada invitado habla directo con quien abrió (WebRTC). Si no se puede, sigue por el canal, que es gratis y no guarda nada. Sube `VERSION` si cambia lo que se mandan: a quien traiga otra versión le pide recargar.
-- `red.ts` y `fotos.ts`: qué se manda y cómo se reproduce sin brincos aunque llegue tarde, en desorden o se pierda.
-- `partida.ts`: el atraco entre varios. Quien abrió manda en los guardias; cada quien, en su pollito, en los golpes que da y en los que recibe. El motor avisa por `engine.juntos` donde algo es de todos.
-- `guardado.ts`: lo que se queda cada quien, y lo que hace falta para volver a la misma partida al recargar la página.
-- `Juntos.tsx`, `Sala.tsx`, `Encima.tsx`: la entrada, la sala de espera, la partida y la cuenta final.
-
-### Cómo se comprueba
-
-Con el juego en `http://127.0.0.1:5199` (`U=` para otra dirección). Abre de dos a cuatro navegadores de verdad, unos de PC y otros de celular.
-
-- `node tools/juntos/prueba.cjs <situación>`: caídas, recargar, llegar tarde, irse, el pan, menús, ventana escondida, quinto jugador, otra versión, tienda, llaves, celda, bóveda, final, y las de Sin fin: rondas, cajas, caídas, recargar y llegar tarde. La lista está al principio del archivo.
-- `node tools/juntos/robots.cjs <cuántos> <segundos> '{"modo":"todo","derecho":true,"dura":true}' ['&via=servidor'] [velocidad] [piso]`: robots que juegan el atraco y avisan si dos pantallas dejan de coincidir más de dos segundos y medio. Con `{"sinfin":true}` juegan Sin fin, y con `RONDA=30` empiezan en esa ronda.
-- `node tools/juntos/dureza.cjs <cuántos> <piso> <segundos> <velocidad>`: golpes por persona y duración de cada pelea. Con `SINFIN=1`, el piso es la ronda en la que empiezan; con `ALCANCE=1` además, dice hasta qué ronda llegan con su vida normal. Córrelo si cambias `POR_JUGADOR` o `RONDA_POR_JUGADOR`.
-- Mala red: `?juntos&retraso=45&varia=30&pierde=3` (milisegundos de ida, variación y porcentaje perdido) o `&via=servidor`.
-
-### Tus amigos (`src/amigos/`)
-
-Con cuenta, "Con amigos" tiene una lista para invitar sin dictar nada. Sin cuenta se juega igual que siempre, con el código o el enlace, y no se hace ninguna llamada.
-
-- **Agregar:** por su usuario, con tu enlace (`/duck-heist?amigo=TuUsuario`) o al jugar juntos, en la sala y en la cuenta final. La otra persona tiene que aceptar. Quitar a alguien lo quita de las dos listas y no se le avisa.
-- **Qué se ve de ti:** solo tus amigos ven tu usuario, tu ropa y si andas en la guarida, en un atraco, en Sin fin, en el diario o en una sala. A los 45 segundos de irte sales sin conexión. Tu correo no se enseña nunca.
-- **Invitar:** desde la lista (abre la sala e invita) o desde la sala, donde tus amigos conectados se paran en los lugares libres. Dura 10 minutos y deja de servir si se cierra la sala.
-- **Topes:** 100 amigos, 30 solicitudes sin contestar, y un límite de solicitudes e invitaciones seguidas.
-
-Las reglas viven en `supabase/migrations/20261231_amigos.sql`: tres tablas cerradas a acceso directo y siete funciones `vg_amigos_*` que solo usan la sesión de quien llama. **El juego funciona aunque la base todavía no las tenga**: la lista dice que no contesta y lo demás sigue. Una sola llamada, `vg_amigos_ver`, dice que estás aquí y trae todo; se repite cada 8 segundos en los menús, cada 5 en la sala y cada 20 jugando, y se detiene si la ventana está escondida.
-
-- `amigos.ts`: la lista que comparten todas las pantallas y lo que se puede hacer con ella. `acompana.ts`: dónde andas y dónde sale cada aviso. `Piezas.tsx`: renglones, tarjeta, lugares de la sala y letrero.
-- `node --test tools/amigos/base.test.mjs`: las reglas, en un Postgres temporal.
-- `node tools/amigos/prueba.cjs [situación…]`: PC y celular con cuentas de prueba sobre esa misma base: agregar, invitar, decir que no, sala cerrada, enlace, sesión vencida, sin conexión, sin cuenta y sin las funciones. No toca ninguna cuenta real.
-
-## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
-
-Se instala desde `velcoregames.com/duck-heist-movil/?instalar` (en la página principal, "Instalar en el celular") o desde Ajustes → Pantalla. Hay dos formas: la del navegador y un APK para Android. Las dos abren **el juego publicado**, comparten partida y cuenta con el navegador (en iPhone la partida va aparte, salvo con cuenta) y se actualizan solas al publicar.
-
-- `movil/publico/`: manifiesto, iconos, `sw.js` y `descargas/` con el APK. `scripts/build-routes.mjs` lo copia a `/duck-heist-movil/`, escribe `version.json` y llena `sw.js` con los archivos de esa compilación.
-- `sw.js` guarda el juego en el celular para jugar sin internet. Con internet siempre se abre lo publicado; la copia se cambia sola.
-- `src/movil/`: la pantalla de instalar, el aviso "Actualiza la app" y el botón Atrás de Android, que solo cambia dentro de la app.
-- Iconos: `NODE_PATH=$(npm root -g) node movil/herramientas/iconos.mjs`. Si cambia el dibujo, sube el número en los nombres.
-
-Un APK nuevo solo hace falta si cambia la app misma (icono, nombre, dirección):
-
-1. Sube `codigo`, `nombre` y `archivo` en `movil/app.json` y borra el APK anterior de `movil/publico/descargas/`.
-2. Con el SDK de Android y Gradle 8.14, desde `movil/android/`: `DH_LLAVE=/ruta/fuera/del/repo/llave.properties gradle :app:testReleaseUnitTest :app:publicar`
-3. Instala ese APK en un Android, de verdad o simulado, encima del anterior, y ábrelo. Las pruebas no bastan: la 1.0 las pasaba y se cerraba al abrir.
-4. Sube el APK que quedó en `descargas/`. Quien tenga la app anterior verá "Actualiza la app".
-
-La llave (`duck-heist.jks` y `llave.properties`) **nunca va en este repositorio**, que es público. Es distinta a la de Zafo. Sin ella, quienes ya instalaron la app no pueden actualizarla. Su huella está en `public/.well-known/assetlinks.json`; si no coincide con la del APK, la app se abre con la barra del navegador.
-
-Se comprueba con `npm run build && NODE_PATH=$(npm root -g) node tools/movil_prueba.cjs`: qué se publica, la pantalla de instalar en Android, iPhone y computadora, jugar sin internet, la llegada de una versión nueva y el botón Atrás. Con `ANDROID_HOME` también revisa la firma y los permisos del APK.
-
 ## Publicación
 
 - Hostinger despliega `main` automáticamente (Node.js 22, `npm run build`, salida `dist/`).
-- El juego se publica en archivos separados con huella (`/assets/index-XXXX.js`, `.css`, fuentes `woff2`). El CDN de Hostinger y el navegador los guardan; el HTML de cada ruta pesa pocos KB. No vuelvas a meter todo en un solo HTML en la web: el CDN no guarda HTML y tardaba más de 20 s en bajar.
-- La portada precarga el JS y el CSS del juego en segundo plano (`build-routes.mjs`), así "Jugar" abre casi al instante.
+- Duck Heist se publica en archivos separados con huella (`/assets/index-XXXX.js`, `.css`, fuentes `woff2`). El CDN de Hostinger y el navegador los guardan; el HTML de cada ruta pesa pocos KB. No vuelvas a meter todo en un solo HTML en la web: el CDN no guarda HTML y tardaba más de 20 s en bajar.
+- La portada precarga el JS y el CSS de Duck Heist en segundo plano (`build-routes.mjs`), así "Jugar" abre casi al instante.
 - `public/.htaccess` pone caché de un año a los archivos con huella y `no-cache` al HTML.
-- Versión de un solo archivo (offline): `VG_SINGLEFILE=1 npm run build`.
+- Duck Heist en un solo archivo (offline): `VG_SINGLEFILE=1 npm run build`.
 - La acción de GitHub (`.github/workflows/build.yml`) también compila y guarda `dist/` en el repositorio.
 - `dist/` es generado: no lo edites a mano.

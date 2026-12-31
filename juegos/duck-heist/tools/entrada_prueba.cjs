@@ -26,7 +26,7 @@ function createClient() {
 
 test.before(async () => {
   const { outputFiles: [f] } = await build({
-    entryPoints: [path.join(__dirname, '../supabase/functions/vg-login/index.ts')], bundle: true, write: false, format: 'iife', logLevel: 'error',
+    entryPoints: [path.join(__dirname, '../../../supabase/functions/vg-login/index.ts')], bundle: true, write: false, format: 'iife', logLevel: 'error',
     plugins: [{ name: 'supabase-falso', setup(b) {
       b.onResolve({ filter: /^(jsr|npm):/ }, a => ({ path: a.path, namespace: 'falso' }));
       b.onLoad({ filter: /./, namespace: 'falso' }, () => ({ contents: 'export const createClient = globalThis.createClientFalso;' }));

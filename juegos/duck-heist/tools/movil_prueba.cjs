@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const { execFileSync } = require('child_process');
 const fs = require('fs'), http = require('http'), path = require('path');
 
-const DIST = path.join(__dirname, '../dist'), JUEGO = '/duck-heist-movil/';
+const DIST = path.join(__dirname, '../../../dist'), JUEGO = '/duck-heist-movil/';
 /** La app al día: con un número menor, el juego pide actualizarla. */
 const APP = `app=${JSON.parse(fs.readFileSync(path.join(__dirname, '../movil/app.json'))).codigo}`;
 const TIPO = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.woff': 'font/woff', '.webp': 'image/webp', '.apk': 'application/vnd.android.package-archive' };

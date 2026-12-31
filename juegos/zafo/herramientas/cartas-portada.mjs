@@ -1,5 +1,5 @@
 // Dibuja las cartas sueltas (con fondo transparente) que salen en la portada de Velcore Games.
-// Uso: node juegos/me-debes-una/herramientas/cartas-portada.mjs   (necesita Playwright y ImageMagick)
+// Uso: node juegos/zafo/herramientas/cartas-portada.mjs   (necesita Playwright y ImageMagick)
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';

@@ -39,7 +39,7 @@ Hasta el 31 de diciembre de 2026 el juego se llamó Me Debes Una. Por dentro con
 ## Cambiar una carta
 
 1. Edita `src/cartas.json` o `src/mazos.json`.
-2. `node juegos/me-debes-una/herramientas/cartas-a-sql.mjs` copia los dos catálogos a `20270101_me_debes_una_cartas.sql`.
+2. `node juegos/zafo/herramientas/cartas-a-sql.mjs` copia los dos catálogos a `20270101_me_debes_una_cartas.sql`.
 3. Vuelve a correr en Supabase **solo** esa migración: se puede repetir sin borrar partidas. Las anteriores (sobre todo `20261228_me_debes_una_modos.sql`) regresarían reglas viejas.
 
 Una carta que ya salió no se borra ni cambia de número: hay partidas que la recuerdan. Las cartas 1 a 150 son las únicas que reciben las salas creadas antes de los modos.
@@ -68,7 +68,7 @@ Si no llegan: `select * from net._http_response order by created desc limit 5` d
 Necesitan PostgreSQL instalado y usan una base temporal; nunca tocan la real.
 
 ```bash
-cd juegos/me-debes-una/pruebas && npm install
+cd juegos/zafo/pruebas && npm install
 npm test          # reglas
 npm run partida   # partidas completas con celulares simulados (necesita Playwright)
 ```

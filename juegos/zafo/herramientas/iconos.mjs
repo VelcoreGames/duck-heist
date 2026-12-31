@@ -1,4 +1,4 @@
-// Saca los iconos en PNG, los del sitio y los de la app de Android, a partir de publico/icono-v2.svg. Si cambia el dibujo, sube el número en todos los nombres: los celulares guardan el icono anterior. Uso: node juegos/me-debes-una/herramientas/iconos.mjs (necesita Playwright)
+// Saca los iconos en PNG, los del sitio y los de la app de Android, a partir de publico/icono-v2.svg. Si cambia el dibujo, sube el número en todos los nombres: los celulares guardan el icono anterior. Uso: node juegos/zafo/herramientas/iconos.mjs (necesita Playwright)
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

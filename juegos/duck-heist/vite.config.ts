@@ -16,6 +16,10 @@ const singleFile = process.env.VG_SINGLEFILE === "1";
 
 // https://vite.dev/config/
 export default defineConfig({
+  // El juego vive en esta carpeta; lo que comparte con el resto del sitio (public/) y lo compilado (dist/) están en la raíz del repositorio.
+  root: __dirname,
+  publicDir: path.resolve(__dirname, "../../public"),
+  build: { outDir: path.resolve(__dirname, "../../dist"), emptyOutDir: true },
   plugins: [react(), tailwindcss(), ...(singleFile ? [viteSingleFile()] : [])],
   resolve: {
     alias: {
