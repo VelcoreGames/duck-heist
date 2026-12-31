@@ -1,0 +1,60 @@
+<section class="mdu" aria-labelledby="t-zafo">
+  <div class="caja">
+    <div>
+      <h1 id="t-zafo">Zafo</h1>
+      <p class="lema-z">[[26 juegos de cartas para tu pareja o tus amigos, cada quien en su celular.||26 card games for couples or friends, each on your own phone.]]</p>
+      <p class="largo">[[Crean una sala, pasan el código y empiezan. Hay juegos para una fiesta, de casino, de adivinar y de confesar, y otros donde los favores que pierdes se cumplen de verdad.||Create a room, share the code and start. There are party, casino, guessing and confession games, and others where the favors you lose are ones you really have to do.]]</p>
+      <div class="acciones principal">{{jugar}}{{instalar}}</div>
+    </div>
+    <div class="mesa" id="mesa">
+      <button type="button" class="naipe mazo" id="mazo" data-di="Sacar una carta|Draw a card"><span class="dorso"></span><span class="dorso"></span><span class="dorso"></span></button>
+      <p class="sr" id="carta-voz" aria-live="polite"></p>
+      <button type="button" class="btn dos sacar" id="sacar">[[Saca una carta||Draw a card]]</button>
+    </div>
+    {{datos}}
+  </div>
+</section>
+
+<section class="tramo" id="como" aria-labelledby="t-como">
+  <div class="caja">
+    <h2 id="t-como">[[Empiezan en un minuto||Playing in a minute]]</h2>
+    <ol class="pasos-z">
+      <li><div class="cel-z"><img src="/media/zafo/paso-crear-v1.webp" width="520" height="1125" loading="lazy" alt="" data-alt="Pantalla para crear una sala: con quién juegas, cuánto dura y cómo te dicen|Screen to create a room: who you play with, how long and your name"></div><div><h3>[[Crea la sala||Create the room]]</h3><p>[[Escoge el juego, escribe cómo te dicen y, si quieren, pónganle nombre a la sala.||Pick the game, type your name and, if you like, give the room a name.]]</p></div></li>
+      <li><div class="cel-z"><img src="/media/zafo/paso-codigo-v1.webp" width="520" height="1125" loading="lazy" alt="" data-alt="Pantalla con el código de la sala, el botón de compartir y el de QR|Screen with the room code, the share button and the QR button"></div><div><h3>[[Pasa el código||Share the code]]</h3><p>[[Manda el enlace, dicta cinco letras o enseña el QR. Nadie tiene que instalar nada ni dar su correo.||Send the link, read out five letters or show the QR. Nobody has to install anything or give an email.]]</p></div></li>
+      <li><div class="cel-z"><img src="/media/zafo/paso-mano-v1.webp" width="520" height="1125" loading="lazy" alt="" data-alt="Tu mano de cartas, con El Sazón lista para lanzarse|Your hand of cards, with El Sazón ready to play"></div><div><h3>[[Cada quien ve lo suyo||Everyone sees their own]]</h3><p>[[Tus cartas están en tu celular y nadie más las ve. El juego reparte, cuenta los puntos y avisa a quién le toca.||Your cards are on your phone and nobody else sees them. The game deals, keeps score and says whose turn it is.]]</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="tramo otro-fondo escoge" id="juegos" aria-labelledby="t-juegos">
+  <div class="caja">
+    <div class="cab"><h2 id="t-juegos">[[¿A qué juegan hoy?||What are you playing tonight?]]</h2><p>[[Toca un juego para ver cómo va y cómo se ve en tu celular. A media partida pueden cambiar a otro sin salirse de la sala.||Tap a game to see how it goes and what it looks like on your phone. You can switch games mid-session without leaving the room.]]</p></div>
+    <div class="cual" id="cuantas" role="group" data-di="Cuántas personas son|How many of you there are"><label><input type="radio" name="gente" value="0" checked><span>[[Todos||All]]</span></label><label><input type="radio" name="gente" value="2"><span>[[Somos dos||Two of us]]</span></label><label><input type="radio" name="gente" value="3"><span>[[Somos tres o más||Three or more]]</span></label></div>
+    <div class="escoge-dos">
+      <div class="modo-ve" id="modo-ve" aria-live="polite">
+        <div class="cel-z"><img id="modo-foto" src="/media/zafo/modo-ultima-v1.webp" width="520" height="1125" loading="lazy" alt=""></div>
+        <div class="modo-dice"><h3 id="modo-n">Última carta</h3><p id="modo-c"></p><p class="gente" id="modo-g"></p></div>
+      </div>
+      <div class="modos">{{modos}}</div>
+    </div>
+  </div>
+</section>
+
+<section class="tramo" id="instalar" aria-labelledby="t-instalar">
+  <div class="caja instala">
+    <div>
+      <h2 id="t-instalar">[[Llévalo en tu celular||Take it with you]]</h2>
+      <p class="largo">[[Se juega en el navegador. Si lo instalas, queda con su icono, abre en pantalla completa y se actualiza solo.||It plays in the browser. Install it and you get an icon, full screen and automatic updates.]]</p>
+      {{conqr}}
+      <div class="acciones">{{instalar}}</div>
+    </div>
+    <dl class="rasgos">
+      <div><dt>[[Te avisa cuando te toca||It tells you when you’re up]]</dt><dd>[[Prende los avisos y te llega uno cuando te lanzan una carta o es tu turno. De noche no manda recordatorios.||Turn on notifications and you’ll get one when someone plays a card on you or it’s your turn. No reminders at night.]]</dd></div>
+      <div><dt>[[Tus salas te esperan||Your rooms wait for you]]</dt><dd>[[Una partida puede durar una noche o un mes. Al volver, tus salas siguen ahí con el nombre que les pusieron.||A game can last a night or a month. When you come back, your rooms are there with the names you gave them.]]</dd></div>
+      <div><dt>[[Y se borran cuando quieran||And you can delete them anytime]]</dt><dd>[[Cualquiera de la sala puede borrarla con todo lo que tiene.||Anyone in the room can delete it with everything in it.]]</dd></div>
+    </dl>
+  </div>
+</section>
+
+{{novedades}}
+{{otros}}

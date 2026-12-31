@@ -1,0 +1,7 @@
+/* Aviso de privacidad */
+dialog.aviso{width:min(720px,calc(100% - 32px));max-height:min(80vh,760px);padding:0;border:4px solid #17122e;border-radius:20px;background:var(--muro);color:var(--tinta)}
+dialog.aviso::backdrop{background:rgba(12,8,28,.72)}
+.aviso-head{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 22px;border-bottom:1px solid var(--linea);background:var(--muro)}
+.aviso-head h2{font-size:1.4rem}
+.aviso-body{padding:20px 22px 28px;display:grid;gap:14px;color:var(--tinta-2);font-size:1rem}
+.aviso-body .upd{font-size:.92rem}

@@ -1,0 +1,190 @@
+<div class="dh">
+  <!-- El plan, clavado en el corcho -->
+  <div class="caja">
+    <div class="tablero" id="tablero">
+      <svg class="hilo" aria-hidden="true"><path id="hilo"/></svg>
+      <div class="hoja recado">
+        <h1 class="dh-logo" id="t-dh"><img class="px" src="/media/dh-logo-v3.png" width="564" height="84" alt="Duck Heist"><span>El Banco del Pan</span></h1>
+        <p>[[¡El precio del pan es un robo! Así que este pollito se los va a regresar: entra al banco, baja seis pisos, carga con el Pan Dorado y sal corriendo antes de que lo cierren.||The price of bread is daylight robbery! So this chick is returning the favor: break into the bank, go down six floors, grab the Golden Bread and run out before they lock the place down.]]</p>
+        <div class="acciones principal">
+          {{jugar}}
+          {{instalar}}
+        </div>
+        <p class="nota">[[Entras como invitado, sin descargar nada. Con una cuenta, tu progreso se guarda en la nube.||Play as a guest, nothing to download. With an account, your progress is saved in the cloud.]]</p>
+      </div>
+      <figure class="hoja foto">
+        {{video}}
+        <figcaption>[[Así se ve la fuga||This is the getaway]]</figcaption>
+      </figure>
+      <ol class="pasos">
+        <li class="hoja"><b>1</b><span>[[Entras por la puerta principal, a tiros de pan.||Walk in through the front door, bread blazing.]]</span></li>
+        <li class="hoja"><b>2</b><span>[[Bajas seis pisos. Cada uno lo cuida gente distinta.||Go down six floors. Each one has its own guards.]]</span></li>
+        <li class="hoja"><b>3</b><span>[[Levantas el Pan Dorado y se cierra el banco. Corre.||Lift the Golden Bread and the bank locks down. Run.]]</span></li>
+      </ol>
+      <div class="hoja sobre">{{datos}}</div>
+    </div>
+
+    <!-- El mini atraco: se juega aquí mismo -->
+    <div class="cab prueba-aqui"><h2>[[Calienta aquí mismo||Warm up right here]]</h2><p>[[Róbate las migajas antes de que te alcance la policía. Cada diez se prende una sirena, y con las cinco sale el Pan Dorado.||Steal the crumbs before the cops catch you. Every ten sets off a siren, and with all five the Golden Bread comes out.]]</p></div>
+  </div>
+  <div class="atraco" id="atraco">
+    <canvas id="c-atraco" tabindex="0" role="application" data-di="Mini juego: un pollito ladrón junta migajas mientras lo persigue la policía pato. También se juega con las flechas|Mini game: a robber chick collects crumbs while the duck police chase it. You can also play with the arrow keys"></canvas>
+    <div class="marcador">
+      <div class="caja">
+        <p class="placa" id="placa-mig"><span class="mig" id="ico-mig"></span><span><b id="n-mig">0</b> [[migajas||crumbs]]</span><span class="sir" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></p>
+        <div class="der">
+          <p class="placa" id="pista" role="status">
+            <span data-pista="raton">[[Mueve el mouse para correr y haz clic para disparar||Move the mouse to run, click to shoot]]</span>
+            <span data-pista="dedo" hidden>[[Toca el piso para correr||Tap the floor to run]]</span>
+            <span data-pista="sirena" hidden>[[¡Otra sirena! Viene un guardia más||Another siren! One more guard is coming]]</span>
+            <span data-pista="pan" hidden>[[¡El Pan Dorado! Agárralo||The Golden Bread! Grab it]]</span>
+          </p>
+          <button type="button" class="placa" id="pausa" data-pausa aria-label="Pausar"><svg class="ic i-pausa"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></svg><svg class="ic ic-play i-sigue"><use href="#i-play"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="logrado" id="logrado" role="status">
+      <span>[[¡Te llevaste el Pan Dorado! Ahora sal del banco.||You got the Golden Bread! Now get out of the bank.]]</span>
+      <a class="bot chico" href="/duck-heist" data-cel="/duck-heist-movil">[[Jugar el atraco completo||Play the full heist]]</a>
+      <button type="button" class="bot chico claro" id="otra">[[Otra vez||Again]]</button>
+    </div>
+  </div>
+  <div class="caja">
+    <!-- El edificio: al bajar la página, el pollito baja los seis pisos -->
+    <div class="cab"><h2>[[Seis pisos para abajo||Six floors down]]</h2><p>[[Baja por la página y el pollito baja contigo. En cada piso cambian los guardias, los muebles y el jefe.||Scroll down and the chick goes down with you. Every floor has different guards, furniture and boss.]]</p></div>
+  </div>
+  <ol class="edificio" id="edificio">
+    <li class="piso"><canvas aria-hidden="true"></canvas><div class="hoja letrero"><b>1</b><span>[[Entrada del banco||Bank entrance]]<small>[[Policías de ronda y palomas que dan el aviso||Cops on patrol and pigeons that raise the alarm]]</small></span></div></li>
+    <li class="piso"><canvas aria-hidden="true"></canvas><div class="hoja letrero"><b>2</b><span>[[Oficinas de seguridad||Security offices]]<small>[[Escudos, drones y cámaras que caminan||Shields, drones and cameras that walk]]</small></span></div></li>
+    <li class="piso"><canvas aria-hidden="true"></canvas><div class="hoja letrero"><b>3</b><span>[[Almacén de pan||Bread warehouse]]<small>[[Gansos entrenados y rosquillas rodantes||Trained geese and rolling bagels]]</small></span></div></li>
+    <li class="piso"><canvas aria-hidden="true"></canvas><div class="hoja letrero"><b>4</b><span>[[Panadería subterránea||Underground bakery]]<small>[[Cuernitos malvados, tostadoras y granaderos||Evil croissants, toasters and grenadiers]]</small></span></div></li>
+    <li class="piso"><canvas aria-hidden="true"></canvas><div class="hoja letrero"><b>5</b><span>[[Bóveda de alta seguridad||High-security vault]]<small>[[Cajas fuertes que caminan y gemelos láser||Walking safes and laser twins]]</small></span></div></li>
+    <li class="piso"><canvas aria-hidden="true"></canvas><div class="hoja letrero"><b>6</b><span>[[La cámara del Pan Dorado||The Golden Bread chamber]]<small>[[La guardia real, un cisne de gala y El Gran Jefe del Banco||The royal guard, a swan in full dress and The Big Boss of the Bank]]</small></span></div></li>
+  </ol>
+
+  <!-- La fuga -->
+  <div class="fuga" id="fuga">
+    <div class="caja"><div class="cab"><h2>[[Y ahora, para afuera||Now get out]]</h2><p>[[Al levantar el Pan Dorado suena la alarma y tienes 90 segundos para cruzar cinco pisos hasta la calle. Cada golpe le arranca una rebanada.||Lift the Golden Bread and the alarm goes off: you have 90 seconds to cross five floors to the street. Every hit knocks off a slice.]]</p></div></div>
+    <div class="corre">
+      <canvas id="c-salida" role="img" data-di="El pollito corre con el Pan Dorado en la espalda por los pisos del banco hasta la camioneta de la panadería|The chick runs through the bank with the Golden Bread on its back until it reaches the bakery van"></canvas>
+      <div class="caja reloj" aria-hidden="true">
+        <p class="hoja">[[Sal del banco||Get out]]<i class="barra-t"><em id="f-barra"></em></i><b id="f-reloj">90</b></p>
+        <p class="hoja" id="f-falta"></p>
+        <p class="hoja rebanadas"><i></i><i></i><i></i><i></i><i></i></p>
+      </div>
+    </div>
+    <!-- Lo que sigue al ganar -->
+    <div class="caja buscan" id="se-busca">
+      <div class="cab"><h3>[[¿Escapaste? Ahora te buscan||Got away? Now you’re wanted]]</h3><p>[[Al ganar se abre Se busca: diez niveles, cada uno con una regla más dura encima de las anteriores. Cada vez que escapas ganas una estela nueva para tu esquive, y la recompensa por ti sube hasta un millón de panes.||Win once and Wanted (Se busca) opens up: ten levels, each one stacking another tough rule on top of the last. Every escape earns a new trail for your dash, and the bounty on your head climbs to a million loaves.]]</p></div>
+      <div class="buscan-fila" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><i style="--n:9"></i></div>
+    </div>
+  </div>
+
+  <!-- El tren del pan -->
+  <div class="tren" id="tren">
+    <div class="caja"><div class="cab"><h2>[[¿Y si el pan va en tren?||What if the bread takes the train?]]</h2><p>[[El banco manda la Masa Madre, de la que sale todo el pan de la ciudad, a otra sucursal en su propio tren. Súbete por la cola y ábrete paso hasta la máquina. Pega fuerte desde el primer vagón, pero tiene menos de la mitad de salas que el banco y está abierto para todos desde el primer día. Entras solo o con hasta tres amigos.||The bank is moving Mother Dough, the starter behind every loaf in the city, on its own private train. Climb on at the tail and fight your way to the engine. It hits hard from the very first car, but it has less than half as many rooms as the bank and it’s open to everyone from day one. Go in alone or with up to three friends.]]</p></div></div>
+    <div class="via">
+      <canvas id="c-tren" role="img" data-di="El pollito corre por el techo del tren, de la cola a la máquina, mientras afuera pasan la ciudad, los trigales, un puente y la sierra|The chick runs along the roof of the train, from the tail to the engine, while the city, wheat fields, a bridge and the mountains go by"></canvas>
+      <p class="hoja" id="t-dice" aria-hidden="true"></p>
+    </div>
+    <div class="caja">
+      <div class="tramos" id="tramos" role="group" data-di="Tramos del tren|Sections of the train">
+        <button type="button" data-tramo="0" aria-pressed="true"><i style="--n:0" aria-hidden="true"></i><span class="t"><b>1</b>[[Equipaje||Baggage]]</span><strong>[[El Maletero||The Porter]]</strong><small>[[Levanta paredes de maletas y te las avienta. Una trae premio.||Builds walls of suitcases and throws them at you. One hides a prize.]]</small></button>
+        <button type="button" data-tramo="1" aria-pressed="false"><i style="--n:1" aria-hidden="true"></i><span class="t"><b>2</b>[[Pasajeros||Passengers]]</span><strong>[[La Inspectora||The Inspector]]</strong><small>[[Te da un boleto con tu fila. Al silbatazo, más te vale estar en ella.||Hands you a ticket with your row on it. When the whistle blows, you’d better be in it.]]</small></button>
+        <button type="button" data-tramo="2" aria-pressed="false"><i style="--n:2" aria-hidden="true"></i><span class="t"><b>3</b>[[Comedor||Dining car]]</span><strong>[[Chef Campana||Chef Cloche]]</strong><small>[[Revuelve tres campanas de plata. Rompe la que echaba humo.||Shuffles three silver cloches. Smash the one that was steaming.]]</small></button>
+        <button type="button" data-tramo="3" aria-pressed="false"><i style="--n:3" aria-hidden="true"></i><span class="t"><b>4</b>[[Máquina||Engine]]</span><strong>[[El Maquinista||The Engine Driver]]</strong><small>[[Vapor, freno y silbato: él mueve las palancas, y tú también puedes.||Steam, brake and whistle: he pulls the levers, and so can you.]]</small></button>
+      </div>
+      <dl>
+        <div><dt>[[Por dentro o por el techo||Inside or over the roof]]</dt><dd>[[Adentro hay más guardias y mejor botín. Arriba hay menos gente, pero hace viento y pasan puentes bajos.||Inside there are more guards and better loot. Up top it’s quieter, but there’s wind and there are low bridges.]]</dd></div>
+        <div><dt>[[El tren se mueve||The train moves too]]</dt><dd>[[En el túnel casi no ves, en la curva todo se carga a un lado y en el frenón resbalan hasta los muebles.||You can barely see in the tunnel, the curve pulls everything to one side, and when it brakes even the furniture slides.]]</dd></div>
+        <div><dt>[[Suelta el último vagón||Cut the last car loose]]</dt><dd>[[Al tomar la Masa Madre tienes 90 segundos para regresar a la cola por los techos, antes de que el tren llegue a la estación.||Once you grab Mother Dough you have 90 seconds to run back over the roofs to the tail, before the train reaches the station.]]</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  <!-- La banda -->
+  <div class="caja banda" id="banda">
+    <div class="cab"><h2>[[Saca a tu banda||Break out your crew]]</h2><p>[[El banco tiene presos a cuatro de los tuyos, uno en cada piso del 2 al 5. Acaba con sus guardias, abre la jaula y en el siguiente atraco entras con quien quieras. Toca una celda para ver qué sabe hacer cada quien.||The bank has four of your friends locked up, one on each floor from 2 to 5. Beat their guards, open the cage, and next heist you go in as anyone you like. Tap a cell to see what each one can do.]]</p></div>
+    <div class="celdas">
+      <canvas id="c-celdas" aria-hidden="true"></canvas>
+      <div id="celdas" role="group" data-di="Celdas|Cells"></div>
+    </div>
+    <div class="truco">
+      <div class="demo"><canvas id="c-truco" aria-hidden="true"></canvas><p id="truco-p" aria-hidden="true"></p></div>
+      <div class="hoja ficha" aria-live="polite">
+        <h3><span id="compa-n"></span><span class="sello" id="compa-p"></span></h3>
+        <p class="dice" id="compa-f"></p>
+        <p class="hace"><b id="compa-h"></b><span id="compa-s"></span></p>
+        <dl>
+          <dt>[[Corazones||Hearts]]</dt><dd id="compa-c" role="img"></dd>
+          <dt>[[Velocidad||Speed]]</dt><dd id="compa-v" role="img"></dd>
+          <dt>[[Empieza con||Starts with]]</dt><dd id="compa-a"></dd>
+        </dl>
+      </div>
+    </div>
+    <p class="suave">[[¿No aguantas la espera? El Desafío diario te presta a quien toque ese día, aunque siga en su celda.||Can’t wait? The Daily challenge lends you whoever’s turn it is that day, even if they’re still locked up.]]</p>
+  </div>
+
+  <!-- Las armas -->
+  <div class="caja armas" id="armas">
+    <div class="cab"><h2>[[Trece armas de panadería||Thirteen bakery weapons]]</h2><p>[[Llevas dos a la vez y ninguna dispara como otra. Escoge una: el pollito la prueba aquí y se la lleva al mini atraco de arriba.||You carry two at a time and no two shoot alike. Pick one: the chick tests it here and takes it to the mini heist above.]]</p></div>
+    <div class="estante" id="estante" role="group" data-di="Armas|Weapons"></div>
+    <div class="tiro">
+      <canvas id="c-tiro" aria-hidden="true"></canvas>
+      <div class="hoja ficha" aria-live="polite">
+        <h3 id="arma-n"></h3><p class="dice" id="arma-d"></p><p class="hace" id="arma-s"></p>
+        <dl>
+          <dt>[[Daño||Damage]]</dt><dd data-barra="0"></dd>
+          <dt>[[Cadencia||Fire rate]]</dt><dd data-barra="1"></dd>
+          <dt>[[Alcance||Range]]</dt><dd data-barra="2"></dd>
+          <dt>[[Velocidad||Speed]]</dt><dd data-barra="3"></dd>
+        </dl>
+        <p class="sello" id="arma-r"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- La alerta -->
+  <div class="alerta" id="alerta">
+    <div class="caja">
+      <div class="cab"><h2>[[Haz ruido y verás||Make some noise]]</h2><p>[[Las armas escandalosas, las cámaras y las palomas prenden sirenas. Cada una trae más guardias, pero también 10 % más migajas. Prende las que quieras.||Loud weapons, cameras and pigeons set off sirens. Each one brings more guards, but also 10% more crumbs. Light up as many as you like.]]</p></div>
+      <div class="radio"><div class="focos" id="focos" role="group" data-di="Sirenas|Sirens"></div><div class="hoja aviso-r" aria-live="polite"><b id="al-n"></b><p id="al-c"></p></div></div>
+    </div>
+    <canvas id="c-alerta" aria-hidden="true"></canvas>
+  </div>
+
+  <div class="caja">
+    <!-- Las salas -->
+    <div class="planos">
+      <div class="cab"><h2>[[Ningún atraco sale igual||No two heists play the same]]</h2><p>[[Estas son las cuarenta y ocho salas de pelea, ocho por piso. En cada atraco se reparten distinto, y a veces hasta volteadas.||These are the forty-eight fight rooms, eight per floor. Every heist deals them out differently, sometimes even flipped around.]]</p></div>
+      <canvas id="c-planos" role="img" data-di="Los planos de las cuarenta y ocho salas, ocho por piso|Blueprints of the forty-eight rooms, eight per floor"></canvas>
+      <dl>
+        <div><dt>[[17 combinaciones||17 combos]]</dt><dd>[[Dos objetos que se llevan bien hacen algo que ninguno hace solo.||Two items that get along do something neither one does alone.]]</dd></div>
+        <div><dt>[[Desafío diario||Daily challenge]]</dt><dd>[[Un reto nuevo cada día, aparte del atraco principal.||A new challenge every day, separate from the main heist.]]</dd></div>
+        <div><dt>[[Atraco sin fin||Endless heist]]</dt><dd>[[Rondas que no se acaban, con récords, encargos y logros.||Rounds that never stop, with records, jobs and achievements.]]</dd></div>
+      </dl>
+    </div>
+
+    <!-- Los disfraces -->
+    <div class="ropero">
+      <div class="cab"><h2>[[Trece maneras de disfrazarse||Thirteen ways to dress up]]</h2><p>[[El de ladrón ya es tuyo. Los demás se compran en el Armario con las monedas que ganas jugando, menos el de Masa Madre: ese se gana en el tren.||The robber outfit is already yours. Buy the rest in the Closet with the coins you earn by playing, except Mother Dough: that one you win on the train.]]</p></div>
+      <ul id="ropero"></ul>
+    </div>
+
+    <!-- Con amigos -->
+    <div class="amigos" id="amigos">
+      <div class="cab"><h2>[[Entre cuatro se carga más pan||Four beaks carry more bread]]</h2><p>[[Abre una sala, manda el enlace y entran de dos a cuatro, cada quien en su aparato: unos en computadora y otros en celular.||Open a room, send the link and two to four of you join in, each on your own device: some on computers, some on phones.]]</p></div>
+      <div class="amigos-fotos">
+        <figure class="hoja foto2"><img src="/media/fotos/duck-heist/sala-v1-chica.webp" srcset="/media/fotos/duck-heist/sala-v1-chica.webp 640w, /media/fotos/duck-heist/sala-v1.webp 1600w" sizes="(max-width:900px) 90vw, 600px" width="1600" height="900" loading="lazy" alt="" data-alt="La sala de espera de Duck Heist con tres patos listos, el código de la sala y un lugar libre|The Duck Heist waiting room with three ducks ready, the room code and one free spot"><figcaption>[[La sala, con su código||The room, with its code]]</figcaption></figure>
+        <figure class="hoja foto2"><img src="/media/fotos/duck-heist/juntos-v1-chica.webp" srcset="/media/fotos/duck-heist/juntos-v1-chica.webp 640w, /media/fotos/duck-heist/juntos-v1.webp 1600w" sizes="(max-width:900px) 90vw, 600px" width="1600" height="900" loading="lazy" alt="" data-alt="Tres patos en la misma pelea, cada uno con su nombre|Three ducks in the same fight, each with their name"><figcaption>[[El almacén, entre tres||The warehouse, for three]]</figcaption></figure>
+      </div>
+      <div class="acciones"><a class="btn" href="/duck-heist?juntos" data-cel="/duck-heist-movil?juntos">[[Abrir una sala||Open a room]]</a></div>
+      <p class="suave">[[Si tienen cuenta, se agregan como amigos y se invitan con un toque.||With accounts, you can add each other as friends and invite with one tap.]]</p>
+    </div>
+  </div>
+</div>
+
+{{fotos}}
+{{controles}}
+{{novedades}}
+{{otros}}

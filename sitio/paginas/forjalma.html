@@ -1,0 +1,77 @@
+<section class="fragua" id="fragua" aria-labelledby="t-forj">
+    <canvas id="c-fragua" aria-hidden="true"></canvas>
+    <div class="caja">
+      <div class="forj-dice">
+        <h1 id="t-forj"><img class="px" src="/media/forj-nombre-v1.webp" width="510" height="130" fetchpriority="high" alt="Forjalma"><span>Crónicas del Acero Vivo</span></h1>
+        <p class="largo ventana">[[En este valle las armas están vivas. Las domas, las entrenas y las ves cambiar de forma, en un RPG de combates por turnos. Prueba aquí las doce familias con los diez elementos.||In this valley, weapons are alive. You tame them, train them and watch them change shape in a turn-based RPG. Try all twelve families with all ten elements right here.]]</p>
+        <div class="acciones principal">{{jugar}}</div>
+      </div>
+      <div class="forj-arma" id="forj-arma">
+        <button type="button" id="yunque" data-di="Golpear el yunque: el arma pasa a su siguiente etapa|Strike the anvil: the weapon moves to its next stage"></button>
+        <div class="forj-ficha">
+          <p id="forj-ficha"><b id="forj-n"></b><span id="forj-q"></span></p>
+          <div class="etapas" id="f-etapas" role="group" data-di="Etapa del arma|Weapon stage"></div>
+        </div>
+      </div>
+      <div class="forj-panel ventana">
+        <div><h2>[[Elemento||Element]]</h2><div class="elementos" id="f-elementos" role="group" data-di="Elemento|Element"></div></div>
+        <div><h2>[[Familia||Family]]</h2><div class="familias" id="f-familias" role="group" data-di="Familia|Family"></div></div>
+      </div>
+    </div>
+</section>
+
+<section class="tramo forj-abajo">
+  <div class="caja">
+    <dl class="forj-como">
+      <div><dt>[[Dómalas en la hierba alta||Tame them in the tall grass]]</dt><dd>[[Debilita un arma salvaje y lánzale un Sello de Ánima. También puedes forjarlas tú o hallarlas en santuarios y cofres.||Weaken a wild weapon and throw a Soul Seal at it. You can also forge your own or find them in shrines and chests.]]</dd></div>
+      <div><dt>[[Hazlas evolucionar||Make them evolve]]</dt><dd>[[Cada arma tiene tres etapas, y con el mineral correcto gana un segundo elemento.||Every weapon has three stages, and the right mineral gives it a second element.]]</dd></div>
+      <div><dt>[[Ponles nombre||Give them names]]</dt><dd>[[Tu abuelo decía que así dejan de ser hierro y se vuelven familia.||Your grandfather used to say that’s when they stop being iron and become family.]]</dd></div>
+    </dl>
+    <figure>{{video}}</figure>
+    {{datos}}
+    <p class="forj-hoy"><b>[[Está completo, con sus seis zonas y su final.||It’s complete, with all six zones and an ending.]]</b> [[Tu partida se guarda en el navegador donde juegas. Si entras con tu cuenta de Velcore Games, también en la nube.||Your progress is saved in the browser you play in. Sign in with your Velcore Games account and it’s saved in the cloud too.]]</p>
+  </div>
+</section>
+
+<section class="tramo otro-fondo ventajas" id="elementos" aria-labelledby="t-elementos">
+  <div class="caja">
+    <div class="cab"><h2 id="t-elementos">[[¿Quién le gana a quién?||What beats what?]]</h2><p>[[Un golpe con ventaja pega la mitad más fuerte. Escoge un elemento y arma tu cinturón con eso en mente.||A hit with the advantage lands half again as hard. Pick an element and plan your belt around it.]]</p></div>
+    <div class="ruedas">
+      <div class="rueda" id="rueda" role="group" data-di="Elemento que ataca|Attacking element"><svg viewBox="0 0 400 400" aria-hidden="true" id="flechas"></svg></div>
+      <div class="ventana gana" id="gana" aria-live="polite"><h3 id="gana-n"></h3><dl><div><dt>[[Les pega más fuerte a||Hits harder on]]</dt><dd id="gana-si"></dd></div><div><dt>[[Le pegan más fuerte||Takes more from]]</dt><dd id="gana-no"></dd></div></dl><p id="gana-tip"></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="tramo zaah" id="mapa" aria-labelledby="t-mapa">
+  <div class="caja">
+    <div class="cab"><h2 id="t-mapa">[[El camino por Zaah||The road through Zaah]]</h2><p>[[Seis zonas unidas a pie. En cada una viven armas distintas, y Kael, tu rival, te espera con un equipo que crece contigo.||Six connected zones to walk through. Different weapons live in each, and Kael, your rival, waits for you with a team that grows as yours does.]]</p></div>
+    <div class="zonas">
+      <div class="zona-ve"><img id="zona-foto" class="px" src="/media/forjalma/mapa-aldea-v1.webp" width="960" height="540" loading="lazy" alt=""><p id="zona-dice" aria-live="polite"></p></div>
+      <ol id="zonas">
+        <li><button type="button" data-zona="aldea" aria-pressed="true" data-dice="Aquí vives con tu abuela, y aquí el herrero Brasa te da tu primera arma.|You live here with your grandmother, and here Brasa the blacksmith gives you your first weapon.">Aldea Yunque</button></li>
+        <li><button type="button" data-zona="pradera" aria-pressed="false" data-dice="La primera hierba alta, un santuario y el camino a todo lo demás.|The first tall grass, a shrine and the road to everywhere else.">Pradera del Filo</button></li>
+        <li><button type="button" data-zona="bosque" aria-pressed="false" data-dice="Al oeste está el claro de la Maestra Silvana.|Master Silvana’s clearing lies to the west.">Bosque Esmeralda</button></li>
+        <li><button type="button" data-zona="volcan" aria-pressed="false" data-dice="La lava cierra el paso. Solo la enfría el Hielo o el Agua de un arma evolucionada.|Lava blocks the way. Only the Ice or Water of an evolved weapon can cool it.">Paso Volcánico</button></li>
+        <li><button type="button" data-zona="ruinas" aria-pressed="false" data-dice="Piedra vieja y nieve, camino al Bastión.|Old stone and snow on the way to the Bastión.">Ruinas Heladas</button></li>
+        <li><button type="button" data-zona="bastion" aria-pressed="false" data-dice="Tres guardias en el patio y, tras la puerta norte, el Gran Maestro.|Three guards in the courtyard and, beyond the north gate, the Grand Master.">Bastión de los Maestros</button></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="tramo otro-fondo maestros" id="maestros" aria-labelledby="t-maestros">
+  <div class="caja">
+    <h2 id="t-maestros">[[Tres Maestros, tres pruebas||Three Masters, three trials]]</h2>
+    <ul>
+      <li><img class="px" src="/media/forjalma/silvana-v1.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>Maestra Silvana</h3><p>[[Uno contra uno, en su claro del bosque. Pelea con Natura y Viento.||One on one in her forest clearing. She fights with Nature and Wind.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/ignar-v1.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>Maestro Ignar</h3><p>[[Dos contra dos al borde del cráter. Escoge armas que se cubran entre sí.||Two on two at the edge of the crater. Pick weapons that cover for each other.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/aurelio-v1.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>Gran Maestro Aurelio</h3><p>[[Tres armas a la vez y cinco en su equipo. Es el combate final.||Three weapons at once and five on his team. This is the final fight.]]</p></div></li>
+    </ul>
+  </div>
+</section>
+
+{{fotos}}
+{{controles}}
+{{novedades}}
+{{otros}}

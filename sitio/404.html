@@ -65,7 +65,7 @@ h1{font-size:clamp(2.6rem,7vw,5.6rem)}
     <p><span lang="es">La dirección que abriste no lleva a ningún lado. Sigue las migajas hasta la escalera para volver al inicio.</span><span lang="en">The address you opened doesn’t lead anywhere. Follow the crumbs to the stairs to get back to the home page.</span></p>
     <div class="acciones">
       <a class="btn" href="/"><span lang="es">Volver al inicio</span><span lang="en">Back to home</span></a>
-      <a class="btn hueso" data-jugar href="/duck-heist"><span lang="es">Jugar Duck Heist</span><span lang="en">Play Duck Heist</span></a>
+      <a class="btn hueso" href="/juegos/"><span lang="es">Ver los juegos</span><span lang="en">See the games</span></a>
     </div>
   </div>
   <div class="piso"><canvas id="c" aria-hidden="true"></canvas><a class="escalera" href="/"><span><span lang="es" style="all:unset">Al inicio</span><span lang="en" style="all:unset">Home</span></span></a></div>
@@ -82,7 +82,6 @@ h1{font-size:clamp(2.6rem,7vw,5.6rem)}
   document.querySelectorAll('[data-setlang]').forEach(b => b.addEventListener('click', () => setLang(b.dataset.setlang)));
   setLang(root.dataset.lang === 'en' ? 'en' : 'es');
 
-  try { if (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) document.querySelector('[data-jugar]').href = '/duck-heist-movil'; } catch(e){}
   const cv = document.getElementById('c'), c = cv.getContext('2d'), esc = document.querySelector('.escalera');
   const carga = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = '/media/pixel/' + s; });
   // El arte es un adorno: si no carga, el texto y los botones siguen funcionando.

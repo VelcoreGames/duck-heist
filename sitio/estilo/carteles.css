@@ -1,0 +1,38 @@
+/* ---------- Los carteles: la portada de cada juego, colgada de un hilo. Su dibujo sale de la ficha en juegos.mjs ---------- */
+.carteles{--cuantos:4;display:grid;grid-template-columns:repeat(var(--cuantos),minmax(0,1fr));gap:36px clamp(12px,1.9vw,26px);padding-top:30px}
+.cartel{position:relative;display:flex;flex-direction:column;border:4px solid var(--contorno);border-radius:14px;background:var(--l);color:#fff;transform-origin:50% -26px;transition:rotate .5s var(--rebote)}
+.cartel::before{content:"";position:absolute;left:50%;top:-30px;width:46px;height:26px;translate:-50% 0;background:linear-gradient(to top right,transparent 46%,var(--contorno) 47% 54%,transparent 55%) left/50% 100% no-repeat,linear-gradient(to top left,transparent 46%,var(--contorno) 47% 54%,transparent 55%) right/50% 100% no-repeat}
+:root:not([data-mode="light"]) .cartel::before{filter:brightness(4)}
+.cartel:nth-child(4n+1){rotate:-1.2deg}.cartel:nth-child(4n+2){rotate:.9deg}.cartel:nth-child(4n+3){rotate:-.6deg}.cartel:nth-child(4n){rotate:1.1deg}
+.cartel:is(:hover,:focus-within){rotate:2deg}
+.cartel:nth-child(even):is(:hover,:focus-within){rotate:-2deg}
+.cartel .ir{display:flex;flex-direction:column;flex:1;border-radius:9px 9px 0 0;text-decoration:none;overflow:hidden}
+.cartel .arte{position:relative;display:block;aspect-ratio:3/3.7;background:var(--c);overflow:hidden}
+.cartel .arte>img:only-child,.cartel .arte>img:first-child:not(.logo-dh){width:100%;height:100%;object-fit:cover;object-position:50% 0;transition:scale .6s var(--suave)}
+.cartel:is(:hover,:focus-within) .arte>img:first-child:not(.logo-dh){scale:1.05}
+.cartel .pie{display:grid;align-content:start;gap:5px;flex:1;padding:13px clamp(10px,1.1vw,15px) 14px;letter-spacing:-.02em;word-spacing:0;text-wrap:wrap}
+.cartel .pie b{font:700 clamp(1.05rem,1.45vw,1.3rem)/1.1 var(--titulo)}
+.cartel .pie small{font:400 clamp(.88rem,1vw,.98rem)/1.35 var(--texto);letter-spacing:0;color:rgba(255,255,255,.84)}
+.cartel .jugar{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;border-radius:0 0 9px 9px;background:var(--a);color:var(--l);font:700 1.02rem/1 var(--titulo);letter-spacing:-.015em;text-decoration:none;transition:filter .2s}
+.cartel .jugar:hover{filter:brightness(1.12)}
+.cartel .jugar .ic{width:17px;height:17px}
+.cartel :focus-visible{outline-offset:-5px}
+/* El arte de cada uno */
+.c-duck-heist .arte{background:radial-gradient(70% 42% at 50% 62%,#ffd45e,#c8324a 62%,#7d1b30)}
+.logo-dh{position:absolute;left:8%;top:9%;width:84%}
+.pollo{position:absolute;left:50%;top:25%;width:60%;translate:-50% 0;transition:translate .35s var(--rebote)}
+.c-duck-heist:is(:hover,:focus-within) .pollo{translate:-50% -7%}
+.c-zafo .arte{background:#6d3be0}
+.abanico{position:absolute;left:50%;top:14%;width:50%;aspect-ratio:2/3;translate:-50% 0}
+.abanico img{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 130%;rotate:calc(var(--i)*13deg);transition:rotate .5s var(--rebote)}
+.abanico img:nth-child(1){--i:-1.5}.abanico img:nth-child(2){--i:1.5}.abanico img:nth-child(3){--i:0}
+.c-zafo:is(:hover,:focus-within) .abanico img{rotate:calc(var(--i)*19deg)}
+.c-retumbo .nombre{position:absolute;left:9%;top:8%;width:82%;height:auto;aspect-ratio:525/84;color:#fff6e6;filter:drop-shadow(0 2px 5px rgba(8,14,30,.6))}
+@media (max-width:860px){.carteles{--cuantos:4!important}}
+@media (max-width:700px){.carteles{--cuantos:2!important;max-width:620px}}
+@media (max-width:620px){.carteles{gap:32px 12px}.cartel{border-width:3px}.cartel .pie{padding:10px 10px 12px}.cartel .pie b{font-size:1.08rem}.cartel .pie small{font-size:.86rem}}
+/* Una fila que en el celular se desliza de lado, para no hacer la página eterna */
+@media (max-width:860px){
+  .carteles.desliza{display:flex;max-width:none;margin-inline:calc((100vw - 100%)/-2);padding-inline:calc((100vw - 100%)/2);overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;padding-bottom:10px}
+  .desliza .cartel{flex:0 0 min(42vw,200px);scroll-snap-align:center}
+}

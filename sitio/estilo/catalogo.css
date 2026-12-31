@@ -1,0 +1,40 @@
+/* ---------- Todos los juegos, con buscador y filtros ---------- */
+.catalogo{padding-block:clamp(24px,4vh,48px) clamp(72px,9vw,120px);min-height:70vh}
+.catalogo h1{font-size:clamp(2.4rem,5vw,4.4rem);font-weight:800;letter-spacing:-.045em}
+.busca{display:grid;gap:18px;margin-top:26px}
+.busca[hidden]{display:none}
+.busca .campo{position:relative;max-width:560px}
+.busca .campo .ic{position:absolute;left:18px;top:50%;translate:0 -50%;pointer-events:none;color:var(--tinta-2)}
+.busca input{width:100%;height:58px;padding:0 20px 0 52px;border:2px solid var(--linea);border-radius:14px;background:var(--muro-2);color:var(--tinta);font:500 1.1rem/1 var(--texto)}
+.busca input::placeholder{color:var(--tinta-2);opacity:1}
+.busca input:focus{outline:3px solid #00a8ff;outline-offset:2px}
+.grupos{display:flex;flex-wrap:wrap;gap:14px 34px}
+.grupos fieldset{display:flex;flex-wrap:wrap;gap:8px;min-width:0;margin:0;padding:0;border:0}
+.grupos fieldset[hidden]{display:none}
+.grupos legend{float:left;width:100%;margin-bottom:8px;padding:0;font:600 .95rem/1 var(--titulo);color:var(--tinta-2)}
+.ficha-f{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:color-mix(in srgb,var(--tinta) 11%,transparent);color:var(--tinta);font:600 .98rem/1 var(--titulo);letter-spacing:-.01em;cursor:pointer;transition:background-color .2s}
+.ficha-f:hover{background:color-mix(in srgb,var(--tinta) 20%,transparent)}
+.ficha-f span.n{font-weight:500;color:var(--tinta-2);font-variant-numeric:tabular-nums}
+.ficha-f[aria-pressed="true"]{background:var(--tinta);color:var(--muro)}
+.ficha-f[aria-pressed="true"] span.n{color:inherit;opacity:.75}
+.ficha-f:disabled{opacity:.42;cursor:default}
+.cuantos{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;min-height:32px;margin-top:22px;color:var(--tinta-2);font-size:1.08rem}
+.cuantos b{color:var(--tinta);font-weight:600}
+.catalogo .carteles{margin-top:12px}
+.catalogo .carteles.muchos{--cuantos:5}
+.cartel[hidden]{display:none}
+.nada{margin-top:34px;padding:34px;border:3px dashed var(--linea);border-radius:18px;font-size:1.1rem;text-align:center}
+.nada[hidden]{display:none}
+.nada b{display:block;margin-bottom:6px;font:700 1.5rem/1.2 var(--titulo);letter-spacing:-.03em}
+@media (max-width:1100px){.catalogo .carteles.muchos{--cuantos:4}}
+@media (max-width:700px){.catalogo .carteles{max-width:none}}
+@media (min-width:621px) and (max-width:700px){.catalogo .carteles{--cuantos:3!important}}
+/* En el celular los filtros van en un solo renglón que se desliza */
+@media (max-width:620px){
+  .busca{gap:14px;margin-top:20px}
+  .grupos{flex-wrap:nowrap;gap:8px;margin-inline:calc((100vw - 100%)/-2);padding:4px calc((100vw - 100%)/2);overflow-x:auto;scrollbar-width:none}
+  .grupos fieldset{flex:none;flex-wrap:nowrap}
+  .grupos legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .ficha-f{padding-inline:14px;font-size:.96rem;white-space:nowrap}
+  .cuantos{margin-top:14px}
+}

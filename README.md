@@ -15,17 +15,21 @@ La página de [velcoregames.com](https://velcoregames.com) y sus juegos, cada un
 
 ```
 juegos/       Un juego por carpeta, con su código, sus pruebas y su README
-sitio/        La página de Velcore Games: portada, estudio, contacto y la 404
+sitio/        La página de Velcore Games: inicio, catálogo, la página de cada juego y la 404
 public/       Lo que comparten todos: caché y redirecciones (.htaccess), conexión a la nube y permiso de las apps
 supabase/     Cuentas y base de datos de los juegos
-scripts/      Arma las direcciones después de compilar
+scripts/      Arma la página y las direcciones después de compilar
 tools/        Pruebas, dibujos e imágenes para compartir de la página
 docs/         Planes de la página. Los de cada juego están en su carpeta
 ```
 
-`scripts/build-routes.mjs` genera las direcciones de Duck Heist y después copia todo `sitio/` encima, de modo que la portada `/` es la página de Velcore Games. Zafo y Forjalma se compilan aparte y quedan en `dist/zafo/` y `dist/forjalma/`.
+`scripts/build-routes.mjs` genera las direcciones de Duck Heist y llama a `scripts/sitio.mjs`, que arma la página de Velcore Games: el inicio `/`, el catálogo `/juegos/` y `/juegos/<juego>/`. Zafo y Forjalma se compilan aparte y quedan en `dist/zafo/` y `dist/forjalma/`.
 
-**Para agregar un juego:** crea `juegos/<nombre>/`, haz que su compilación salga en `dist/<nombre>/`, agrégala a `build` en `package.json` y pon su fila en esta tabla y su dirección en `sitio/sitemap.xml`.
+**Para agregar un juego:**
+
+1. Crea `juegos/<nombre>/`, haz que su compilación salga en `dist/<nombre>/` y agrégala a `build` en `package.json` (si vive en otro repositorio, como RETUMBO, este paso no hace falta).
+2. Agrega su ficha en `sitio/juegos.mjs` y sus imágenes en `sitio/media/`. Con eso ya sale en el inicio, en el catálogo con sus filtros, en las novedades, en el mapa del sitio y en los datos para Google, y tiene su propia página.
+3. Pon su fila en esta tabla y su dirección en `TODAS`, en `tools/sitio_prueba.cjs`.
 
 **No cambies las direcciones publicadas.** Las partidas guardadas, las cuentas, las apps de Android y los enlaces ya compartidos dependen de ellas.
 
@@ -33,39 +37,43 @@ docs/         Planes de la página. Los de cada juego están en su carpeta
 
 ```
 sitio/
-  index.html      Página completa: HTML, CSS y JavaScript en un solo archivo
+  juegos.mjs      La ficha de cada juego: nombre, lema, colores, cartel, fotos, controles, novedades y preguntas
+  modos-zafo.mjs  Los 26 juegos de Zafo, con su texto y su color
+  piezas.mjs      Las piezas que se repiten: encabezado, cartel, fotos, controles, novedades, preguntas y pie
+  paginas/        El cuerpo de cada página. juego.html es la que usa un juego que no tiene la suya
+  estilo/         Los estilos, uno por tema: base, carteles, inicio, catálogo, juego y uno por juego
+  codigo/         El JavaScript, igual de separado
   404.html        Página para direcciones que no existen (la activa ErrorDocument en public/.htaccess)
-  media/          Logos, cartas, video de partida, favicon e imágenes para compartir
-  media/pixel/    Arte real del juego (pollito, guardias, jefes, armas, ropa y pisos). Lo genera tools/sitio_sprites.cjs
+  media/          Logos, cartas, fotos, videos, favicon e imágenes para compartir
+  media/pixel/    Arte real de Duck Heist (pollito, guardias, jefes, armas, ropa y pisos). Lo genera tools/sitio_sprites.cjs
   media/fuentes/  Sora, Roboto, Jersey 15 y Lilita One (alojadas aquí, sin Google Fonts)
   robots.txt      Indicaciones para buscadores
-  sitemap.xml     Mapa del sitio para Google
 ```
 
-Es HTML estático: no pasa por Vite ni por Tailwind. Cambiar la página no cambia el juego.
+`scripts/sitio.mjs` junta esas partes en páginas de HTML estático: cada una lleva solo los estilos y el código que usa, comprimidos y con huella en el nombre. También escribe el mapa del sitio. No pasa por Vite ni por Tailwind, y cambiar la página no cambia los juegos. Para verla sin compilar todo: `node scripts/sitio.mjs <carpeta>`; con un número al final (`node scripts/sitio.mjs <carpeta> 40`) agrega juegos de mentira para ver cómo se acomoda cuando haya muchos.
 
-Secciones, en orden: portada con mini atraco jugable (`#atraco`), Duck Heist contado como un atraco (el plan con video, seis pisos que el pollito baja con el scroll, la fuga, los carteles de `#se-busca`, el tren en `#tren`, la banda en `#banda`, las trece armas en `#armas`, las sirenas, los planos de las salas, los aspectos y `#controles`), Zafo (sacar cartas), RETUMBO (`#retumbo`: la noche que se escucha y el video), Forjalma (`#forjalma`: la fragua donde se prueban las 120 armas y el video), estudio, contacto y pie.
+**El inicio** enseña hasta ocho juegos en carteles grandes. Con más, deja arriba los que tienen `destacado` y pone una repisa por tipo con el enlace al catálogo. **El catálogo** tiene buscador (sin acentos y con las `palabras` de la ficha) y filtros con su cuenta; lo que escoges queda en la dirección. **La página de un juego** lleva video, fotos, cómo se maneja, el código para abrirlo en el celular, novedades, preguntas y otros juegos; las de hoy suman algo para probar ahí mismo: el mini atraco de Duck Heist, sacar cartas y escoger entre los 26 juegos en Zafo, escuchar, la canción, el día y la semilla en RETUMBO, y la fragua, los elementos y las zonas en Forjalma.
 
 Reglas para editarla (personas e IAs):
 
-1. **Edita `sitio/index.html` en su lugar.** No lo conviertas a React ni lo mezcles con `juegos/duck-heist/src/`.
-2. **Bilingüe ES/EN.** Cada texto visible va en pares: `<span lang="es">Texto</span><span lang="en">Text</span>`. Si agregas texto, agrega las dos versiones. Los textos que salen del juego (el tren, la banda, armas, sirenas, aspectos) vienen de `ARTE`; su inglés se escribe a mano en `EN`, dentro del script, y la comprobación avisa si falta alguno.
+1. **Edita las partes en `sitio/`, nunca lo que sale en `dist/`.** No lo conviertas a React ni lo mezcles con `juegos/duck-heist/src/`. Los datos de un juego van en su ficha, no escritos en una página.
+2. **Bilingüe ES/EN.** Cada texto visible va en pares: `[[Texto||Text]]` en las páginas y las piezas, `['Texto', 'Text']` en las fichas. Lo que no se ve usa `data-alt="es|en"` y `data-di="es|en"`. Los textos que salen del juego (el tren, la banda, armas, sirenas, aspectos) vienen de `ARTE`; su inglés se escribe a mano en `EN`, en `sitio/codigo/`, y la comprobación avisa si falta alguno.
 3. **Modo oscuro y claro.** Usa las variables de `:root` (oscuro) y `:root[data-mode="light"]` (claro).
 4. **Cada juego tiene su mundo de color:** el del juego en Duck Heist (tinta, papel, oro y rojo, con Jersey 15 y sin esquinas redondas), los colores de las cartas y Lilita One en Zafo, noche, obsidiana y ámbar en RETUMBO, cielo en brasas y ventanas de noche con filo de oro en Forjalma, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
-5. **Botones de jugar.** Los que llevan `data-game` toman la dirección de `GAME_URL` (en el script). Los de WhatsApp usan `data-wa` con los mensajes de `MSG`.
-6. **Si cambia el juego** (dibujos, el tren, la banda, armas, salas, sirenas o aspectos), corre `npm run dev -- --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de la página. No edites a mano lo que genera. Las cartas se generan con `juegos/zafo/herramientas/cartas-portada.mjs`. Las armas de Forjalma y la constante `FORJA`, con `juegos/forjalma/herramientas/portada.js`; su video, con `partida-portada.js` de la misma carpeta.
+5. **Botones de jugar.** Salen de `jugar`, `jugarCel` e `instalar` de la ficha; en un celular abren `jugarCel`. Los de WhatsApp usan los mensajes de su pieza.
+6. **Si cambia el juego** (dibujos, el tren, la banda, armas, salas, sirenas o aspectos), corre `npm run dev -- --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de `sitio/codigo/pixel.js`. No edites a mano lo que genera. Las cartas se generan con `juegos/zafo/herramientas/cartas-portada.mjs`. Las armas de Forjalma y la constante `FORJA`, con `juegos/forjalma/herramientas/portada.js`; su video, con `partida-portada.js` de la misma carpeta.
 7. **Animaciones:** todas pasan por `escena(...)`, que solo trabaja con lo que está en pantalla y respeta "reducir movimiento". No agregues otro `requestAnimationFrame` suelto. Lo que no cambia en cada cuadro (fondos, luces, jefes) se pinta una vez y se guarda: así corre bien en un celular modesto.
 8. Al reemplazar una imagen o un video, cámbiale el nombre (`-v2`, `-v3`): el CDN guarda los anteriores.
 9. No inventes datos de los juegos (modos, enemigos, plataformas): los de Duck Heist están en `juegos/duck-heist/src/`, los de Forjalma en `juegos/forjalma/src/` y los de RETUMBO en su repositorio, de donde también salen sus fotos y su video (partidas reales).
 10. Velcore trabaja en línea y es global: no lo presentes como agencia de una ciudad.
-11. **Imágenes para compartir** (las que salen al mandar un enlace): `NODE_PATH=$(npm root -g) node tools/sitio_og.cjs` las hace con las escenas de la página. Si cambian, súbeles el número en ese archivo, en `sitio/index.html` y en `scripts/build-routes.mjs`, y conserva las anteriores: hay enlaces ya compartidos que las usan.
+11. **Imágenes para compartir** (las que salen al mandar un enlace): `NODE_PATH=$(npm root -g) node tools/sitio_og.cjs` las hace con las escenas de la página. Si cambian, súbeles el número en ese archivo y en donde se piden (`sitio/juegos.mjs`, `scripts/sitio.mjs` y `scripts/build-routes.mjs`), y conserva las anteriores: hay enlaces ya compartidos que las usan.
 
 Comprobaciones (con `NODE_PATH=$(npm root -g)`), después de cualquier cambio en `sitio/`:
 
 - `node tools/sitio_prueba.cjs datos`: que la página diga y dibuje lo mismo que el juego. Necesita `npm run dev -- --port 5199`.
-- `node tools/sitio_prueba.cjs recorre [parte]`: la usa con ratón, dedos y teclado, en siete tamaños, dos idiomas y los dos modos, también con "reducir movimiento" y sin conexión. Las partes, que pueden correr a la vez, vienen al principio del archivo.
+- `node tools/sitio_prueba.cjs recorre [parte]`: la usa con ratón, dedos y teclado, en ocho tamaños, dos idiomas y los dos modos, también con "reducir movimiento" y sin conexión. Las partes, que pueden correr a la vez, vienen al principio del archivo.
 - `node tools/sitio_prueba.cjs mide`: cuadros por segundo de cada escena con el procesador cuatro veces más lento. Córrelo solo, sin nada más trabajando; ninguna debe bajar de 50.
-- `npm run build && node tools/sitio_prueba.cjs rutas`: direcciones, botones, imágenes para compartir y que las secciones de Zafo, estudio y contacto sigan igual que en `main`.
+- `npm run build && node tools/sitio_prueba.cjs rutas`: direcciones, enlaces, botones, imágenes para compartir, mapa del sitio y datos para buscadores.
 
 ## Publicación
 
