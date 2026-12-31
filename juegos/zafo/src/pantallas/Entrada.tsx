@@ -7,8 +7,10 @@ import { Fondo } from '../piezas/Fondo';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
 import { Instalar, TengoPase } from '../piezas/Instalar';
+import { Logo } from '../piezas/Logo';
 import { Renglon, Renglones } from '../piezas/Renglon';
 import { Sonidos } from '../piezas/Sonidos';
+import { Version } from '../piezas/Version';
 import { codigoDe, llamar } from '../nube';
 import type { ResumenSala } from '../tipos';
 import { T, loQueQueda, mensajeError, modoDe } from '../textos';
@@ -66,8 +68,8 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
     <main className="pantalla entrada">
       <Fondo />
       <div className="portada" data-chica={conSalas || undefined}>
-        <Portada quieta={conSalas} />
-        <h1>{T.nombre}</h1>
+        <h1><Logo /></h1>
+        {!conSalas && <Portada />}
         {!conSalas && <p className="lema">{T.lema}</p>}
       </div>
       {aviso && <Falla centrado>{aviso}</Falla>}
@@ -94,6 +96,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
         <TengoPase alTraer={alBorrar} />
         <Instalar tengoSalas={!!salas?.length} />
       </Renglones>
+      <Version />
       {conSalas && <div className="pie">{botonCrear}<button type="button" className="boton blanco" onClick={() => setHoja('codigo')}>{T.tengoCodigo}</button></div>}
 
       {hoja === 'codigo' && <Hoja titulo={T.entrarConCodigo} alCerrar={() => { setHoja(null); setError(''); }}><form className="columna" onSubmit={entrar} noValidate>{campos}</form></Hoja>}
@@ -105,13 +108,13 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
 
 /** Las cartas de la portada. Cada tanto una se voltea y enseña otra, para que se vea de todo lo que hay. */
 const MUESTRA = [[81, 36, 107, 60], [1, 55, 95, 106], [139, 28, 29, 146]];
-function Portada({ quieta }: { quieta: boolean }) {
+function Portada() {
   const [van, setVan] = useState(0);
   useEffect(() => {
-    if (quieta || quieto()) return;
+    if (quieto()) return;
     const t = setInterval(() => { if (!document.hidden) setVan(n => n + 1); }, 2600);
     return () => clearInterval(t);
-  }, [quieta]);
+  }, []);
   // La del centro, la izquierda y la derecha se van turnando.
   const vueltas = (lugar: number) => Math.floor((van + 2 - lugar) / 3);
   return (

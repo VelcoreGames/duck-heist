@@ -34,7 +34,7 @@ function simula(cuantos) {
   const t = Object.keys(TIPOS), nombres = ['Órbita', 'Lodo', 'Faro Seis', 'Mercado Negro', 'Tropel', 'Vía Libre', 'Casa Abierta', 'Marea Alta', 'Brujas S.A.', 'Kilómetro Cero', 'Panal', 'Último Tren'], fondos = [['#0d7a5f', '#ffd45e', '#10231c'], ['#a01a55', '#ffb3d1', '#2a0a18'], ['#1d4f91', '#8fd0ff', '#0a1b33'], ['#8a4a00', '#ffe8b0', '#2a1600'], ['#4b2a8f', '#d3ea4b', '#170c2e'], ['#c2501c', '#fff0c9', '#2b0f04']];
   return Array.from({ length: Math.max(0, cuantos - JUEGOS.length) }, (_, i) => {
     const [muro, acento, letra] = fondos[i % 6], nombre = `${nombres[i % 12]}${i > 11 ? ` ${Math.floor(i / 12) + 1}` : ''}`;
-    return { id: `prueba-${i}`, nombre, completo: nombre, tipo: t[(i * 7 + (i >> 2)) % t.length], lema: ['Un juego de mentira para probar la página.', 'A made-up game to test the page.'], descripcion: ['Juego de mentira.', 'Made-up game.'], personas: i % 3 ? [1, 1] : [2, 6], jugar: `/juegos/prueba-${i}/`, control: i % 2 > 0, sinInternet: i % 4 > 0, ingles: i % 5 === 0, colores: { muro, acento, letra }, imagen: '/media/og-velcoregames-v10.jpg', generos: [], desde: '2026-01-01',
+    return { id: `prueba-${i}`, nombre, completo: nombre, tipo: t[(i * 7 + (i >> 2)) % t.length], lema: ['Un juego de mentira para probar la página.', 'A made-up game to test the page.'], descripcion: ['Juego de mentira.', 'Made-up game.'], personas: i % 3 ? [1, 1] : [2, 6], jugar: `/juegos/prueba-${i}/`, control: i % 2 > 0, sinInternet: i % 4 > 0, ingles: i % 5 === 0, colores: { muro, acento, letra }, imagen: '/media/og-velcoregames-v11.jpg', generos: [], desde: '2026-01-01',
       cartel: `<svg viewBox="0 0 30 37" width="300" height="370" style="width:100%;height:100%"><circle cx="${8 + i % 5 * 4}" cy="${12 + i % 7 * 2}" r="${5 + i % 4 * 2}" fill="${acento}"/><path d="M0 ${24 + i % 6}L30 ${20 + i % 9}V37H0z" fill="${letra}"/></svg>`, novedades: [], preguntas: [] };
   });
 }
@@ -81,7 +81,7 @@ export async function armaSitio(salida, { simular = 0, adelanta = {}, entero = f
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/png" href="/media/favicon.png">
+${juego?.icono ? `<link rel="icon" type="image/svg+xml" href="${juego.icono}">` : '<link rel="icon" type="image/png" href="/media/favicon.png">'}
 <link rel="apple-touch-icon" href="/media/favicon.png">
 <script>${antes ? `var a=${JSON.stringify(antes)}[location.hash.slice(1)];if(a)location.replace(a);\n` : ''}${ARRANCA}</script>
 <link rel="preload" as="font" type="font/woff2" href="/media/fuentes/sora-latin-800-normal.woff2" crossorigin>
@@ -111,7 +111,7 @@ ${juego ? `<div class="fijo" id="fijo">${P.jugar(juego, '', [`Jugar ${juego.nomb
   const rutas = [];
   rutas.push(await pagina({
     ruta: '/', plantilla: 'inicio', nombre: 'inicio', titulo: ['Velcore Games | Juegos que abren con un clic', 'Velcore Games | Games that open with one click'],
-    descripcion: `Velcore Games hace juegos que abren directo en el navegador, gratis y sin descargar nada: ${y(nombres.slice(0, 5))}.`, imagen: '/media/og-velcoregames-v10.jpg',
+    descripcion: `Velcore Games hace juegos que abren directo en el navegador, gratis y sin descargar nada: ${y(nombres.slice(0, 5))}.`, imagen: '/media/og-velcoregames-v11.jpg',
     ld: [P.ORG, { '@type': 'WebSite', '@id': `${P.CASA}/#sitio`, name: 'Velcore Games', url: `${P.CASA}/`, inLanguage: ['es-MX', 'en'], publisher: { '@id': `${P.CASA}/#org` } }, { '@type': 'ItemList', name: 'Juegos', itemListElement: todos.map((j, i) => ({ '@type': 'ListItem', position: i + 1, name: j.nombre, url: P.CASA + P.pagina(j) })) }],
     piezas: { pared: P.pared(todos), reciente: P.reciente(todos) }, css: ['base', 'carteles', 'inicio', 'estudio', 'aviso'], masCss: `\n${P.luces(todos)}`, js: ['pixel', 'inicio', 'pie'],
     nav: [['/juegos/', 'Juegos', 'Games'], ['#nuevo', 'Lo nuevo', 'What’s new'], ['#estudio', 'Estudio', 'Studio'], ['#contacto', 'Contacto', 'Contact']], persecucion: true, aviso: true,
@@ -120,7 +120,7 @@ ${juego ? `<div class="fijo" id="fijo">${P.jugar(juego, '', [`Jugar ${juego.nomb
 
   rutas.push(await pagina({
     ruta: '/juegos/', plantilla: 'juegos', nombre: 'catalogo', titulo: ['Todos los juegos | Velcore Games', 'All games | Velcore Games'],
-    descripcion: `Los ${todos.length} juegos de Velcore Games: busca por nombre o por tipo, y encuentra los que se juegan con amigos, con control o sin internet.`, imagen: '/media/og-velcoregames-v10.jpg',
+    descripcion: `Los ${todos.length} juegos de Velcore Games: busca por nombre o por tipo, y encuentra los que se juegan con amigos, con control o sin internet.`, imagen: '/media/og-velcoregames-v11.jpg',
     ld: [P.ORG, { '@type': 'CollectionPage', name: 'Todos los juegos', url: `${P.CASA}/juegos/`, isPartOf: { '@id': `${P.CASA}/#sitio` } }, P.migas([['Velcore Games', '/'], ['Juegos', '/juegos/']])],
     piezas: { filtros: P.filtros(todos), total: P.di(`${todos.length} juegos`, `${todos.length} games`), muchos: todos.length > P.CABEN ? 'muchos' : `de-${todos.length}`, lista: todos.map(j => P.cartel(j, { dice: 'catalogo' })).join('\n') },
     css: ['base', 'carteles', 'catalogo'], js: ['catalogo'], nav: [['/', 'Inicio', 'Home'], ['/#nuevo', 'Lo nuevo', 'What’s new'], ['/#estudio', 'Estudio', 'Studio'], ['/#contacto', 'Contacto', 'Contact']],
@@ -132,7 +132,7 @@ ${juego ? `<div class="fijo" id="fijo">${P.jugar(juego, '', [`Jugar ${juego.nomb
     rutas.push(await pagina({
       ruta: P.pagina(j), plantilla: propia ? j.id : 'juego', nombre: j.id, titulo: [`${j.completo} | Velcore Games`, `${j.completo} | Velcore Games`], descripcion: j.descripcion[0], imagen: j.imagen,
       ld: [P.ORG, P.fichaLd(j), P.migas([['Velcore Games', '/'], ['Juegos', '/juegos/'], [j.nombre, P.pagina(j)]])], juego: j, persecucion: extra.persecucion,
-      piezas: { id: j.id, nombre: j.nombre, lema: P.di(...j.lema), descripcion: P.di(...j.descripcion), arte: j.cartel, colores: `--c:${muro};--a:${acento};--l:${letra}`, jugar: P.jugar(j), instalar: P.instalar(j), datos: P.datos(j), video: j.video ? P.video(j) : '', videogrande: j.video ? `<section class="tramo"><div class="caja">${P.video(j)}</div></section>` : '', fotos: P.fotos(j), controles: P.controles(j), novedades: P.novedades(j), otros: P.otros(j, todos), conqr: P.conQr(j), modos: j.id === 'zafo' ? P.modos(GRUPOS) : '' },
+      piezas: { id: j.id, nombre: j.nombre, lema: P.di(...j.lema), descripcion: P.di(...j.descripcion), arte: j.cartel, logo: j.logo || '', colores: `--c:${muro};--a:${acento};--l:${letra}`, jugar: P.jugar(j), instalar: P.instalar(j), datos: P.datos(j), video: j.video ? P.video(j) : '', videogrande: j.video ? `<section class="tramo"><div class="caja">${P.video(j)}</div></section>` : '', fotos: P.fotos(j), controles: P.controles(j), novedades: P.novedades(j), otros: P.otros(j, todos), conqr: P.conQr(j), modos: j.id === 'zafo' ? P.modos(GRUPOS) : '' },
       css: ['base', 'carteles', 'juego', ...mio('estilo', 'css')], js: extra.codigo || mio('codigo', 'js'), nav: [['/juegos/', 'Juegos', 'Games'], ...(j.secciones || []).map(([a, es, en]) => [`#${a}`, es, en])],
       cabeza: (adelanta[j.id] || []).map(a => `<link rel="prefetch" href="${a}"${a.endsWith('.js') ? ' as="script" crossorigin' : ' as="style"'}>\n`).join(''),
     }));

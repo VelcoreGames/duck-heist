@@ -13,6 +13,7 @@ import { HojaCambiar } from './ListaModos';
 import { HojaNombre } from './NombreSala';
 import { Renglon, Renglones } from './Renglon';
 import { Sonidos } from './Sonidos';
+import { Version } from './Version';
 import { Falla } from './Falla';
 
 type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar';
@@ -66,6 +67,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
           {sala.estado !== 'terminada' && <Renglon icono="salir" t={jugando ? T.salirPartida : T.salirSala} apagado={ocupado} alTocar={() => (jugando ? ver('salir') : void hacer('salir'))} />}
           <Renglon icono="basura" t={T.borrarSala} peligro alTocar={() => ver('borrar')} />
         </Renglones>
+        <Version />
       </Hoja>
     )}
     {vista === 'nombre' && <HojaNombre sala={sala} conexion={conexion} alCerrar={cerrar} />}

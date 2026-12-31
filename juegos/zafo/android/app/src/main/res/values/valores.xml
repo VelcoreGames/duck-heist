@@ -7,5 +7,5 @@
     <string name="proveedor" translatable="false">com.velcoregames.medebesuna.archivos</string>
     <string name="sitio_propio" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://velcoregames.com\" } }]</string>
     <color name="noche">#241631</color>
-    <color name="icono">#2257e8</color>
+    <color name="icono">#241631</color>
 </resources>

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --test-concurrency=1 salas.test.mjs jugadas.test.mjs modos.test.mjs rondas.test.mjs masmodos.test.mjs baraja.test.mjs avisos.test.mjs cifrado.test.mjs utiles.test.ts sonidos.test.ts mesas.test.ts efectos.test.ts",
+    "test": "node --test --test-concurrency=1 salas.test.mjs jugadas.test.mjs modos.test.mjs rondas.test.mjs masmodos.test.mjs baraja.test.mjs avisos.test.mjs cifrado.test.mjs utiles.test.ts sonidos.test.ts mesas.test.ts efectos.test.ts version.test.mjs",
     "partida": "node partida.e2e.mjs"
   },
   "devDependencies": {

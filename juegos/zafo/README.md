@@ -75,21 +75,28 @@ npm run partida   # partidas completas con celulares simulados (necesita Playwri
 
 ## La app de Android
 
-`android/` es una app pequeña que abre `velcoregames.com/zafo` a pantalla completa (Trusted Web Activity). El juego vive en el sitio, así que casi ningún cambio necesita un APK nuevo.
+`android/` es una app pequeña que abre `velcoregames.com/zafo` a pantalla completa (Trusted Web Activity). El juego vive en el sitio y la app lo enseña.
 
-**Cambios del juego:** se publican como siempre. La compilación escribe `version.json` y quien tenga el juego abierto ve "Hay una versión nueva" con el botón Actualizar.
+### Una sola versión para todo
 
-**Cambios de la app misma** (icono, nombre, permisos):
+El juego en la computadora, en el navegador del celular y la app de Android llevan **el mismo número**, y se publican juntos. El número vive en `app.json` y de ahí lo toman todos: el juego lo enseña al final de la entrada y en el menú de la sala, el APK lo trae por dentro, y la página de Velcore Games lo pone en la ficha.
 
-1. En `app.json`, sube `codigo` en uno y cambia `nombre` y `archivo`.
-2. Con el SDK de Android y Gradle 8.14, desde `android/`:
+Cada vez que cambie el juego:
+
+1. Termina los cambios y sube la versión, con el SDK de Android y Gradle 8.14 instalados. Esto cambia `app.json`, compila la app, la prueba y deja solo el APK nuevo en `publico/descargas/`:
 
    ```bash
-   MDU_LLAVE=/ruta/fuera/del/repo/llave.properties gradle :app:testReleaseUnitTest :app:publicar
+   MDU_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/zafo/herramientas/version.mjs 1.6
    ```
 
-3. Sube el APK que quedó en `publico/descargas/`. Quien tenga la app anterior verá "Actualiza la app".
+2. Agrega la novedad en `sitio/juegos.mjs` y publica todo en el mismo commit.
+
+Quien tenga la app anterior ve "Actualiza la app" cada vez que la abre, con el botón para descargarla; quien tenga el juego abierto en el navegador ve "Hay una versión nueva". Ambos avisos dicen el número.
+
+`node juegos/zafo/herramientas/version.mjs`, sin número, revisa que todo cuadre, y `npm test` también: falla si el APK trae otra versión o si el juego cambió después de la última. Si una publicación salió incompleta, se corrige subiendo otra versión, no reusando el número.
 
 La llave (`me-debes-una.jks` y `llave.properties`) **nunca va en este repositorio**, que es público. Sin ella, quienes ya instalaron la app no pueden actualizarla. Su huella está en `public/.well-known/assetlinks.json`: si no coincide con la del APK, la app se abre con la barra del navegador.
 
-`herramientas/iconos.mjs` saca los iconos del sitio y de la app a partir de `publico/icono-v2.svg`, y `herramientas/imagen-enlace.mjs` la imagen que sale al compartir el enlace.
+## El logo
+
+Son cuatro cartas sobre la noche (`#241631`) y la última se zafa. El dibujo está en `src/logo.json` y `herramientas/logo.mjs`; de ahí salen el nombre en la entrada, el reverso de las cartas y su imagen en la página. `herramientas/iconos.mjs` saca los iconos del sitio y de la app, y `herramientas/imagen-enlace.mjs` la imagen que sale al compartir el enlace. Los nombres de esos archivos llevan número: súbelo si cambia el dibujo.

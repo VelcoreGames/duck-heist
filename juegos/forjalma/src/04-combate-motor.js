@@ -1,314 +1,283 @@
 /* ============================================================
-   MÓDULO 4 · MOTOR DE COMBATE A DOS MANOS
-   Cada bando es un Portador con un arma por mano (0 = derecha).
+   MÓDULO 4 · MOTOR DE COMBATE: guerrero contra guerrero
+   Cada bando es UN peleador con una vida y un turno. Las armas que
+   empuña (una o dos) dan sus técnicas, sus números y sus debilidades.
    Lógica pura: resuelve turnos y emite una lista de eventos que
    la interfaz anima después. No dibuja nada (se prueba en Node).
    ============================================================ */
 const IMMUNE = { fuego: 'quemadura', natura: 'toxina', rayo: 'paralisis', hielo: 'escarcha', tierra: 'fractura', luz: 'maldicion', sombra: 'maldicion' };
-const immuneTo = (w, s) => w.t.some(t => IMMUNE[t] === s);
+/* tipos de lo que se empuña: ahí están las debilidades */
+const tiposDe = d => [...new Set(d.filter(Boolean).flatMap(w => w.t))];
+const immuneTo = (g, s) => tiposDe(g.d).some(t => IMMUNE[t] === s);
 
-/* Estilo: lo que da pelear con cierta pareja de armas. Solo cuenta mientras las dos sigan en pie */
+/* Estilo: lo que da pelear con cierta pareja de familias */
 const oficio = f => FILO.includes(f) ? 'filo' : PESADO.includes(f) || f === 'guanteletes' ? 'peso' : f === 'escudo' || f === 'lanza' ? 'guardia' : 'arte';
 const ESTILOS = {
-  'filo+filo': { n: 'Danza de filos', d: 'Más velocidad', k: { vel: 1.15, atq: 1.03 } }, 'peso+peso': { n: 'Doble martillo', d: 'Más ataque', k: { atq: 1.12 } },
-  'guardia+guardia': { n: 'Muralla', d: 'Más defensa y resistencia', k: { def: 1.12, res: 1.12 } }, 'arte+arte': { n: 'Tormenta gemela', d: 'Más éter', k: { mag: 1.12, atq: 1.04 } },
-  'filo+peso': { n: 'Corte y quiebre', d: 'Más ataque y velocidad', k: { atq: 1.07, vel: 1.06 } }, 'filo+guardia': { n: 'Filo y guardia', d: 'Más defensa y velocidad', k: { def: 1.08, vel: 1.08 } },
-  'arte+filo': { n: 'Filo arcano', d: 'Más ataque y éter', k: { atq: 1.06, mag: 1.06 } }, 'guardia+peso': { n: 'Bastión andante', d: 'Más ataque y defensa', k: { atq: 1.06, def: 1.08 } },
-  'arte+peso': { n: 'Fuerza rúnica', d: 'Más ataque y éter', k: { atq: 1.06, mag: 1.06 } }, 'arte+guardia': { n: 'Centinela', d: 'Más éter y resistencia', k: { mag: 1.06, res: 1.08 } }
+  'filo+filo': { n: 'Danza de filos', d: 'Más velocidad', k: { vel: 1.12 } }, 'peso+peso': { n: 'Doble martillo', d: 'Más ataque', k: { atq: 1.08 } },
+  'guardia+guardia': { n: 'Muralla', d: 'Más defensa y resistencia', k: { def: 1.1, res: 1.1 } }, 'arte+arte': { n: 'Tormenta gemela', d: 'Más éter', k: { mag: 1.1, atq: 1.03 } },
+  'filo+peso': { n: 'Corte y quiebre', d: 'Más ataque y velocidad', k: { atq: 1.05, vel: 1.06 } }, 'filo+guardia': { n: 'Filo y guardia', d: 'Más defensa y velocidad', k: { def: 1.08, vel: 1.06 } },
+  'arte+filo': { n: 'Filo arcano', d: 'Más ataque y éter', k: { atq: 1.05, mag: 1.05 } }, 'guardia+peso': { n: 'Bastión andante', d: 'Más ataque y defensa', k: { atq: 1.04, def: 1.08 } },
+  'arte+peso': { n: 'Fuerza rúnica', d: 'Más ataque y éter', k: { atq: 1.05, mag: 1.05 } }, 'arte+guardia': { n: 'Centinela', d: 'Más éter y resistencia', k: { mag: 1.05, res: 1.08 } }
 };
 const estiloDe = (a, b) => a && b ? ESTILOS[[oficio(a.f), oficio(b.f)].sort().join('+')] : null;
+/* Armas grandes: en pareja estorban y hacen más lento */
+const GRANDE = ['hacha', 'mazo', 'mandoble', 'guadana', 'lanza', 'arco', 'baston'];
+const UNA = { atq: 1.2, def: 1.12, vel: 1.06, cubre: .3 }, DOS = { def: .97, lastre: .93, cubre: .45, resuena: 1.2, cadena: 1.25, alterna: 1.1 };
+
+/* Fusiones: el ataque combinado de cada pareja de elementos */
+const FUSION = {
+  'forja+fuego': 'Acero al Rojo', 'agua+forja': 'Temple Profundo', 'forja+natura': 'Raíz de Hierro', 'forja+rayo': 'Pararrayos', 'forja+hielo': 'Yunque Helado', 'forja+tierra': 'Veta Madre', 'forja+viento': 'Vendaval de Hojas', 'forja+luz': 'Acero Consagrado', 'forja+sombra': 'Hierro Maldito',
+  'agua+fuego': 'Niebla Hirviente', 'fuego+natura': 'Incendio Voraz', 'fuego+rayo': 'Plasma', 'fuego+hielo': 'Choque Térmico', 'fuego+tierra': 'Erupción', 'fuego+viento': 'Tornado de Fuego', 'fuego+luz': 'Llamarada Solar', 'fuego+sombra': 'Fuego Fatuo',
+  'agua+natura': 'Pantano Vivo', 'agua+rayo': 'Mar Electrizado', 'agua+hielo': 'Iceberg', 'agua+tierra': 'Alud de Lodo', 'agua+viento': 'Tifón', 'agua+luz': 'Marea Sagrada', 'agua+sombra': 'Fosa Abisal',
+  'natura+rayo': 'Zarza Eléctrica', 'hielo+natura': 'Flor de Escarcha', 'natura+tierra': 'Bosque Despierto', 'natura+viento': 'Tormenta de Espinas', 'luz+natura': 'Primavera Eterna', 'natura+sombra': 'Jardín Marchito',
+  'hielo+rayo': 'Aurora Rota', 'rayo+tierra': 'Magnetita', 'rayo+viento': 'Ojo de Tormenta', 'luz+rayo': 'Relámpago Divino', 'rayo+sombra': 'Trueno Negro',
+  'hielo+tierra': 'Glaciar', 'hielo+viento': 'Ventisca Cortante', 'hielo+luz': 'Prisma Helado', 'hielo+sombra': 'Invierno Sin Fin',
+  'tierra+viento': 'Tormenta de Arena', 'luz+tierra': 'Pilar del Alba', 'sombra+tierra': 'Tumba Abierta', 'luz+viento': 'Alas del Cielo', 'sombra+viento': 'Susurro Letal', 'luz+sombra': 'Eclipse Total'
+};
+const RESONANCIA = { forja: 'Coro de Acero', fuego: 'Corazón de Volcán', agua: 'Marea Gemela', natura: 'Selva Voraz', rayo: 'Doble Relámpago', hielo: 'Era de Hielo', tierra: 'Quiebra Mundos', viento: 'Huracán Gemelo', luz: 'Doble Amanecer', sombra: 'Noche Absoluta' };
+const MAESTRO = { espada: 'Corte del Soberano', katana: 'Un Solo Corte', dagas: 'Beso Mortal', guadana: 'Siega de Almas', hacha: 'Hendir la Tierra', mazo: 'Caída del Titán', mandoble: 'Fin de Dragones', guanteletes: 'Puño del Coloso', lanza: 'Lanza del Cielo', escudo: 'Baluarte Aplastante', arco: 'Flecha del Destino', baston: 'Verbo Primordial' };
+const HUELLA = { forja: { dn: { def: 1 } }, fuego: { st: 'quemadura' }, agua: { dn: { vel: 1 } }, natura: { drain: .3 }, rayo: { st: 'paralisis' }, hielo: { st: 'escarcha' }, tierra: { st: 'fractura' }, viento: { crit: 30 }, luz: { dn: { pre: 1 } }, sombra: { st: 'maldicion' } };
+const IMPETU = 3;
+/* Todo lo que cambia según lo que lleves en las manos */
+const _modo = new Map();
+function modoDe(a, b) {
+  if (!a) [a, b] = [b, null]; if (!a) return null; const key = [a, b].map(w => w ? w.f + w.t : '').join('|'); let r = _modo.get(key); if (r) return r;
+  if (!b) {
+    r = { k: 'una', n: 'Una sola arma', d: `Golpes +${Math.round((UNA.atq - 1) * 100)}%, mejor defensa y menos debilidades.`, duo: { id: 'duo', n: MAESTRO[a.f], c: 'mejor', p: 115, a: 95, pp: 1, t: a.t[0], src: 'duo', fx: { brk: 1, crit: 15 } } };
+  } else {
+    const c = a.t.find(t => b.t.includes(t)), par = c ? [c, c] : [a.t[0], b.t[0]], fx = { crit: 0 }, es = estiloDe(a, b);
+    for (const t of new Set(par)) { const h = HUELLA[t]; if (h.st) { if (fx.st) fx.st2 = [h.st, 50]; else fx.st = [h.st, c ? 70 : 50]; } if (h.dn) { fx.dn = { ...fx.dn, ...h.dn }; fx.dnc = 100; } if (h.drain) fx.drain = h.drain * (c ? 1.5 : 1); if (h.crit) fx.crit += h.crit; }
+    if (!fx.crit) delete fx.crit;
+    r = { k: c ? 'resonancia' : 'sinergia', t: c, es, gem: a.f === b.f, n: c ? `Resonancia de ${TYPES[c].n}` : `Sinergia ${TYPES[par[0]].n} y ${TYPES[par[1]].n}`,
+      d: c ? `Tus ataques de ${TYPES[c].n} pegan +20% y dejan estados más seguido.` : 'Alterna las manos: cada cambio de mano pega +25%.',
+      duo: { id: 'duo', n: c ? RESONANCIA[c] : FUSION[par.slice().sort().join('+')], c: 'mejor', p: c ? 125 : 120, a: 95, pp: 1, t: par[0], t2: c ? undefined : par[1], src: 'duo', fx } };
+  }
+  if (_modo.size > 400) _modo.clear(); _modo.set(key, r); return r;
+}
+/* Vida del guerrero: la dan sus dos armas más resistentes, las empuñe o no */
+const vidaMax = (ws, k = 1) => { const l = ws.map(maxHp).sort((a, b) => b - a), m = l.length > 1 ? (l[0] + l[1]) / 2 : l[0] || 20; return Math.round(m * 2.7 * k); };
+/* Un rival con más armas aguanta más: saca las siguientes al perder parte de su vida */
+const AGUANTE = [1, 1, 1.05, 1.1, 1.2];
 
 class Battle {
-  /* o: {n, wild, mine:[armas], foe:[armas], foeName, ai:0|1|2, heals, bag} */
+  /* o: {wild, mine:[armas], foe:[armas], manos:1|2, vida:0..1, foeManos, foeName, foeK, ai:0|1|2, heals, bag} */
   constructor(o) {
     this.o = o; this.wild = !!o.wild; this.ai = o.ai ?? (o.wild ? 0 : 1); this.heals = o.heals || 0; this.bag = o.bag || {};
-    const side = (ws, s) => ws.map((w, i) => ({ w, s, i, sg: {}, v: {}, seen: new Set() }));
-    this.team = [side(o.mine, 0), side(o.foe, 1)];
-    this.n = o.n; this.act = [[], []]; this.ev = []; this.over = null; this.turnN = 0; this.runs = 0; this.captured = []; this.beaten = [];
-    for (const s of [0, 1]) for (let k = 0; k < this.n; k++) this.act[s][k] = this.bench(s)[0] || null;
-    this.mark();
+    this.ev = []; this.over = null; this.turnN = 0; this.runs = 0; this.captured = []; this.beaten = []; this.chispa = 0;
+    const fm = o.foeManos || 2, F = this.wild ? 1 : Math.ceil(o.foe.length / fm);
+    const lado = (ws, s, m, k, v) => { const mx = vidaMax(ws, k); return { s, belt: ws.slice(), d: [ws[0], m > 1 && ws[1] || null], mx, hp: Math.max(1, Math.round(mx * v)), sg: {}, v: {}, sta: null, staN: 0, imp: 0, ult: -1, usadas: new Set() }; };
+    this.g = [lado(o.mine, 0, o.manos || 2, 1, o.vida ?? 1), lado(o.foe, 1, fm, (AGUANTE[F - 1] || 2) * (o.foeK || 1), 1)];
+    Object.assign(this.g[1], { fases: F, fase: 0, m: fm }); this.mark();
   }
   /* --- consultas --- */
-  onField(u) { return this.act[u.s].includes(u); }
-  ok(u) { return u && u.w.hp > 0 && !u.gone; }
-  bench(s) { return this.team[s].filter(u => this.ok(u) && !this.act[s].includes(u)); }
-  field(s) { return this.act[s].filter(u => this.ok(u)); }
-  estilo(s) { const [a, b] = this.act[s]; return this.n === 2 && this.ok(a) && this.ok(b) ? estiloDe(a.w, b.w) : null; }
-  slot(u) { return this.act[u.s].indexOf(u); }
-  nm(u) { return wName(u.w) + (u.s ? (this.wild ? ' salvaje' : ' rival') : ''); }
-  mark() { for (const f of this.field(1)) for (const m of this.field(0)) f.seen.add(m); }
+  ok(g) { return g.hp > 0; }
+  modo(s) { return modoDe(...this.g[s].d); }
+  nm(g) { return g.s ? (this.wild ? 'El Errante' : this.o.foeName) : this.o.name || 'Tu guerrero'; }
+  mark() { for (const g of this.g) for (const w of g.d) if (w) g.usadas.add(w); }
   emit(k, d = {}) { this.ev.push({ k, ...d }); }
   msg(text) { this.emit('msg', { text }); }
   flush() { const e = this.ev; this.ev = []; return e; }
 
-  stat(u, k, o = {}) {
-    let s = u.sg[k] || 0; if (o.noNeg && s < 0) s = 0; if (o.noPos && s > 0) s = 0;
-    let v = baseStat(u.w, k) * (s >= 0 ? (2 + s) / 2 : 2 / (2 - s));
-    const st = u.w.sta, es = this.estilo(u.s); if (es && es.k[k] && this.onField(u)) v *= es.k[k];
-    if (k === 'vel') v *= st === 'paralisis' ? .5 : st === 'escarcha' ? .3 : 1;
-    if (k === 'atq' && st === 'quemadura') v *= .65;
-    if (k === 'def' && st === 'fractura') v *= .65;
+  /* w = arma con la que se golpea; sin ella (defensa, velocidad) cuentan las dos manos */
+  stat(g, k, o = {}) {
+    let s = g.sg[k] || 0; if (o.noNeg && s < 0) s = 0; if (o.noPos && s > 0) s = 0;
+    const l = g.d.filter(Boolean), m = modoDe(...g.d); let v = o.w ? baseStat(o.w, k) : l.reduce((x, w) => x + baseStat(w, k), 0) / l.length;
+    v *= s >= 0 ? (2 + s) / 2 : 2 / (2 - s); if (m.es && m.es.k[k]) v *= m.es.k[k];
+    if (k === 'def' || k === 'res') v *= m.k === 'una' ? UNA.def : DOS.def;
+    if (k === 'vel') { v *= m.k === 'una' ? UNA.vel : l.reduce((x, w) => GRANDE.includes(w.f) ? x * DOS.lastre : x, 1); v *= g.sta === 'paralisis' ? .5 : g.sta === 'escarcha' ? .3 : 1; }
+    if (k === 'atq' && g.sta === 'quemadura') v *= .65;
+    if (k === 'def' && g.sta === 'fractura') v *= .65;
     return Math.max(1, v);
   }
-  moveOf(u, i) { const m = u.w.mv[i]; return m && m.pp > 0 ? MOVES[m.id] : MOVES.embate; }
-  noPP(u) { return u.w.mv.every(m => m.pp <= 0); }
-  behind(d) { const l = this.act[d.s]; return this.n > 1 && l.indexOf(d) > 0 && this.ok(l[0]); }
-
-  damage(a, d, m, o = {}) {
-    const fis = m.c === 'fis', A = m.fx.useDef ? this.stat(a, 'def') : this.stat(a, fis ? 'atq' : 'mag', { noNeg: o.crit });
-    const D = this.stat(d, fis ? 'def' : 'res', { noPos: o.crit || m.fx.pierce });
-    let x = (2 * a.w.lv / 5 + 2) * m.p * A / D / 50 + 2;
-    const eff = typeMult(m.t, d.w.t), tri = fis ? famMult(a.w.f, d.w.f) : 1;
-    x *= eff * tri;
-    if (a.w.t.includes(m.t)) x *= 1.2;                       // afinidad
-    if (fis && a.w.t.includes('forja')) x *= 1.1;            // pasiva de Forja Pura
+  moveOf(g, h, i) { const m = g.d[h]?.mv[i]; return m && m.pp > 0 ? MOVES[m.id] : MOVES.embate; }
+  sinUsos(g, h) { return g.d[h].mv.every(m => m.pp <= 0); }
+  noPP(g) { return g.d.every((w, h) => !w || this.sinUsos(g, h)); }
+  /* el ataque combinado usa la mejor mano y el mejor de sus dos caminos (físico o éter) */
+  duo(g) { const m = modoDe(...g.d); let b = null; for (const w of g.d) if (w) for (const c of ['fis', 'mag']) { const v = baseStat(w, c === 'fis' ? 'atq' : 'mag'); if (!b || v > b.v) b = { v, w, c }; } return { w: b.w, m: { ...m.duo, c: b.c } }; }
+  /* eficacia contra lo que el otro empuña */
+  eficacia(m, w, d) {
+    const T = tiposDe(d.d), e = t => clamp(typeMult(t, T), .5, 2), eff = m.t2 ? Math.max(e(m.t), e(m.t2)) : e(m.t);
+    return { eff, tri: m.c === 'fis' ? clamp(d.d.filter(Boolean).reduce((x, q) => x * famMult(w.f, q.f), 1), .8, 1.25) : 1 };
+  }
+  damage(a, d, m, w, h, o = {}) {
+    const fis = m.c === 'fis', A = m.fx.useDef ? baseStat(w, 'def') * (1 + .5 * clamp(a.sg.def || 0, 0, 4)) : this.stat(a, fis ? 'atq' : 'mag', { w, noNeg: o.crit });
+    const D = this.stat(d, fis ? 'def' : 'res', { noPos: o.crit || m.fx.pierce }), M = modoDe(...a.d), f = m.fx;
+    let x = (2 * w.lv / 5 + 2) * m.p * A / D / 50 + 2; const { eff, tri } = this.eficacia(m, w, d); x *= eff * tri;
+    if (w.t.includes(m.t) || m.t2) x *= 1.2;                 // afinidad
+    if (fis && w.t.includes('forja')) x *= 1.1;              // pasiva de Forja Pura
+    if (M.k === 'una') x *= UNA.atq;
+    if (M.k === 'resonancia' && m.t === M.t) x *= DOS.resuena;
+    if (h >= 0 && a.ult >= 0 && a.ult !== h) x *= M.k === 'sinergia' ? DOS.cadena : M.k === 'resonancia' ? DOS.alterna : 1;   // cambio de mano
+    if (a.s && this.wild) x *= .8;                           // los Errantes pegan más suave que un Portador
     if (o.crit) x *= 1.5;
-    if (o.spread) x *= .75;
-    if (fis && !m.fx.noLine && !o.spread && this.behind(d)) x *= .75;   // la vanguardia cubre
-    if (m.fx.vsDef && (d.w.f === 'escudo' || d.w.f === 'lanza')) x *= m.fx.vsDef;
-    if (m.fx.agile && (AGIL.includes(d.w.f) || d.w.t.includes('viento'))) x *= m.fx.agile;
-    if (m.fx.exec && d.w.hp <= maxHp(d.w) / 2) x *= m.fx.exec;
-    if (m.fx.risk && d.w.sta === 'maldicion') x *= m.fx.risk;
+    if (f.all && d.d[0] && d.d[1]) x *= 1.25;                // el barrido castiga a quien lleva dos armas
+    if (d.v.cubre && !f.brk && !f.noLine) x *= d.d[1] && d.d[0] ? DOS.cubre : UNA.cubre;
+    if (f.vsDef && d.d.some(q => q && (q.f === 'escudo' || q.f === 'lanza'))) x *= f.vsDef;
+    if (f.agile && d.d.some(q => q && (AGIL.includes(q.f) || q.t.includes('viento')))) x *= f.agile;
+    if (f.exec && d.hp <= d.mx / 2) x *= f.exec;
+    if (f.risk && d.sta === 'maldicion') x *= f.risk;
     return { x: Math.max(1, Math.floor(x * (o.r ?? 1))), eff, tri };
   }
   hitChance(a, d, m) {
-    if (!m.a) return 100;
-    const s = clamp((a.sg.pre || 0) - (d.sg.eva || 0), -5, 5);
-    return m.a * (s >= 0 ? (3 + s) / 3 : 3 / (3 - s)) - FAM[d.w.f].ev;
+    if (!m.a) return 100; const s = clamp((a.sg.pre || 0) - (d.sg.eva || 0), -5, 5), l = d.d.filter(Boolean);
+    return m.a * (s >= 0 ? (3 + s) / 3 : 3 / (3 - s)) - l.reduce((x, w) => x + FAM[w.f].ev, 0) / l.length;
   }
 
-  /* --- turno completo --- */
-  turn(actions) {
+  /* --- turno completo: una orden por guerrero --- */
+  turn(act) {
     this.turnN++; const q = [];
-    for (const s of [0, 1]) this.act[s].forEach((u, k) => {
-      if (!this.ok(u)) return;
-      u.v.protect = u.v.taunt = u.v.counter = u.v.flinch = false;
-      const a = s ? this.think(u) : actions[k]; if (!a) return;
-      let pr = 0; if (a.type === 'run') pr = 12; else if (a.type === 'swap') pr = 10; else if (a.type === 'item') pr = 9;
-      else pr = this.moveOf(u, a.mi).fx.prio || 0;
-      q.push({ u, a, pr, v: this.stat(u, 'vel') + rnd() });
-    });
+    for (const g of this.g) {
+      g.v.protect = g.v.counter = g.v.flinch = g.v.cubre = false; const a = g.s ? this.think(g) : act; if (!a) continue;
+      const pr = { run: 12, armas: 10, item: 9, heal: 9, cubre: 8, duo: 0 }[a.type] ?? (this.moveOf(g, a.h, a.mi).fx.prio || 0);
+      q.push({ g, a, pr, v: this.stat(g, 'vel') * (.92 + rnd() * .16) });
+    }
     q.sort((x, y) => y.pr - x.pr || y.v - x.v);
-    for (const { u, a } of q) { if (this.over) break; if (this.ok(u) && this.onField(u)) this.exec(u, a); }
-    if (!this.over) this.endTurn();
-    return this.flush();
+    for (const { g, a } of q) { if (this.over) break; if (this.ok(g)) this.exec(g, a); }
+    if (!this.over) this.endTurn(); return this.flush();
   }
-  exec(u, a) {
+  exec(g, a) {
     if (a.type === 'run') return this.tryRun();
-    if (a.type === 'swap') return this.swap(u, a.to);
-    if (a.type === 'item') return this.useItem(u, a);
-    if (a.type === 'heal') { this.heals--; this.msg(`¡${this.o.foeName} usó un Kit Maestro!`); return this.heal(u, .6); }
-    if (u.v.flinch) return this.msg(`¡${this.nm(u)} está en aturdimiento y no pudo actuar!`);
-    if (u.w.sta === 'paralisis' && chance(22)) { this.emit('sta', { u, sta: 'paralisis', pulse: 1 }); return this.msg(`¡${this.nm(u)} no puede moverse por la parálisis!`); }
-    if (u.w.sta === 'escarcha' && chance(28)) { this.emit('sta', { u, sta: 'escarcha', pulse: 1 }); return this.msg(`¡El hielo inmoviliza a ${this.nm(u)}!`); }
-    this.useMove(u, a);
+    if (a.type === 'armas') return this.empuna(g, a.d);
+    if (a.type === 'item') return this.useItem(g, a);
+    if (a.type === 'heal') { this.heals--; this.msg(`¡${this.nm(g)} usó un Kit Maestro!`); return this.heal(g, .25); }
+    if (a.type === 'cubre') { g.v.cubre = true; this.emit('cubre', { u: g }); this.msg(`${this.nm(g)} se cubre y junta Ímpetu.`); return this.impulso(g, 1); }
+    if (g.v.flinch) return this.msg(`¡${this.nm(g)} quedó en aturdimiento y no pudo actuar!`);
+    if (g.sta === 'paralisis' && chance(22)) { this.emit('sta', { u: g, sta: 'paralisis', pulse: 1 }); return this.msg(`¡La parálisis no deja moverse a ${this.nm(g)}!`); }
+    if (g.sta === 'escarcha' && chance(28)) { this.emit('sta', { u: g, sta: 'escarcha', pulse: 1 }); return this.msg(`¡El hielo inmoviliza a ${this.nm(g)}!`); }
+    this.useMove(g, a);
   }
-  useMove(u, a) {
-    const slot = u.w.mv[a.mi], m = this.moveOf(u, a.mi); if (slot && m.id !== 'embate') slot.pp--;
-    const es = 1 - u.s, f = m.fx; let tg = [];
-    if (m.p || f.st || f.rst) {
-      if (f.all) tg = this.field(es);
-      else {
-        let t = this.act[es][a.tg ?? 0]; if (!this.ok(t)) t = this.field(es)[0];
-        const p = this.field(es).find(x => x.v.taunt); if (p && !f.noLine) t = p;
-        if (t) tg = [t];
-      }
-      if (!tg.length) { this.msg(`${this.nm(u)} usó ${m.n}, pero no hay objetivo.`); return; }
-    } else if (f.heal) { let t = this.act[u.s][a.al ?? this.slot(u)]; if (!this.ok(t)) t = u; tg = [t]; }
-    else if (f.healAll || f.upAll) tg = this.field(u.s);
-    else tg = [u];
-    this.msg(`¡${this.nm(u)} usó ${m.n}!`);
-    this.emit('move', { u, m, tg: tg.slice() });
-    if (m.p) { let tot = 0; for (const t of tg) if (this.ok(t) && this.ok(u)) tot += this.strike(u, t, m, tg.length > 1 && f.all); this.after(u, m, tot); }
-    else this.support(u, m, tg);
+  impulso(g, n) { const v = clamp(g.imp + n, 0, IMPETU); if (v === g.imp) return; g.imp = v; this.emit('imp', { u: g, imp: v }); }
+  useMove(g, a) {
+    const duo = a.type === 'duo'; let w, m, h = a.h ?? 0; if (duo) { if (g.imp < IMPETU) return this.msg('Falta Ímpetu.'); ({ w, m } = this.duo(g)); h = -1; this.impulso(g, -IMPETU); } else { if (!g.d[h]) h = 1 - h; w = g.d[h]; m = this.moveOf(g, h, a.mi); const sl = w.mv[a.mi]; if (sl && m.id !== 'embate') sl.pp--; }
+    const f = m.fx, d = this.g[1 - g.s], hostil = !!(m.p || f.st || f.rst);
+    this.msg(duo ? `¡${this.nm(g)} desata ${m.n}!` : g.s ? `¡${this.nm(g)} usó ${m.n}!` : `¡${m.n} con ${wName(w)}!`); this.emit('move', { u: g, m, w, h, duo, hostil });
+    if (m.p) { const cad = h >= 0 && g.ult >= 0 && g.ult !== h && modoDe(...g.d).k !== 'una', tot = this.strike(g, d, m, w, h); if (tot && cad && modoDe(...g.d).k === 'sinergia') this.emit('cadena', { u: g }); this.after(g, m, tot); if (tot && !duo) this.impulso(g, 1); if (h >= 0) g.ult = h; }
+    else this.support(g, m, d);
     this.sweep();
   }
-  strike(a, d, m, spread) {
-    const f = m.fx;
-    if (d.v.protect) {
-      if (!f.brk) { this.emit('block', { u: d }); this.msg(`¡${this.nm(d)} bloqueó el golpe!`); return 0; }
-      d.v.protect = false; this.msg(`¡La guardia de ${this.nm(d)} se hizo añicos!`);
-    }
+  strike(a, d, m, w, h) {
+    const f = m.fx, M = modoDe(...a.d);
+    if (d.v.protect) { if (!f.brk) { this.emit('block', { u: d }); this.msg(`¡${this.nm(d)} bloqueó el golpe!`); return 0; } d.v.protect = false; this.msg(`¡La guardia de ${this.nm(d)} se hizo añicos!`); }
+    else if (d.v.cubre && f.brk) this.msg('¡El golpe rompe la guardia!');
     if (!chance(this.hitChance(a, d, m))) { this.emit('miss', { u: d }); this.msg(`¡${this.nm(d)} esquivó el ataque!`); return 0; }
     const hits = f.hits ? ri(f.hits[0], f.hits[1]) : 1; let tot = 0, last, n = 0, anyC = false;
     for (let i = 0; i < hits && this.ok(d); i++) {
-      const crit = chance(critOf(a.w) + (f.crit || 0) + 12 * (a.sg.crit || 0)); anyC ||= crit;
-      last = this.damage(a, d, m, { crit, spread, r: .86 + rnd() * .14 });
-      const dm = Math.min(last.x, d.w.hp); d.w.hp -= dm; tot += dm; n++;
-      this.emit('hit', { u: d, a, hp: d.w.hp, dm, eff: last.eff, crit, t: m.t, c: m.c });
+      const crit = chance(critOf(w) + (f.crit || 0) + 12 * (a.sg.crit || 0) + (M.gem ? 8 : 0)); anyC ||= crit;
+      last = this.damage(a, d, m, w, h, { crit, r: .88 + rnd() * .12 }); const dm = Math.min(last.x, d.hp); d.hp -= dm; tot += dm; n++;
+      this.emit('hit', { u: d, a, hp: d.hp, dm, eff: last.eff, crit, t: m.t, c: m.c });
     }
     if (anyC) this.msg('¡Golpe crítico!');
-    if (last.eff > 1) this.msg(spread ? `¡Es súper eficaz contra ${this.nm(d)}!` : '¡Es súper eficaz!');
-    else if (last.eff < 1) this.msg(spread ? `No es muy eficaz contra ${this.nm(d)}...` : 'No es muy eficaz...');
+    if (last.eff > 1) { this.msg('¡Es súper eficaz!'); if (this.ok(d)) this.impulso(d, 1); } else if (last.eff < 1) this.msg('No es muy eficaz...');
     if (hits > 1) this.msg(`¡Golpeó ${n} ${n === 1 ? 'vez' : 'veces'}!`);
     if (this.ok(d)) {
-      if (f.st && chance(f.st[1])) this.setSta(d, f.st[0]);
-      if (f.dn && chance(f.dnc || 100)) for (const k in f.dn) this.boost(d, k, -f.dn[k]);
+      const k = M.k === 'resonancia' && m.t === M.t && m.id !== 'duo' ? 1.5 : 1;
+      if (f.st && chance(f.st[1] * k)) this.setSta(d, f.st[0]); if (f.st2 && !d.sta && chance(f.st2[1])) this.setSta(d, f.st2[0]);
+      if (f.dn && chance(f.dnc || 100)) for (const q in f.dn) this.boost(d, q, -f.dn[q]);
       if (f.flinch && chance(f.flinch)) d.v.flinch = true;
     }
-    if (d.v.counter && m.c === 'fis' && tot && this.ok(a) && this.ok(d)) {
-      const r = Math.min(a.w.hp, Math.floor(tot * 1.5)); a.w.hp -= r;
-      this.msg(`¡${this.nm(d)} contraataca!`); this.emit('hit', { u: a, a: d, hp: a.w.hp, dm: r, eff: 1, t: 'forja', c: 'fis' });
-    }
+    if (d.v.counter && m.c === 'fis' && tot && this.ok(a) && this.ok(d)) { const r = Math.min(a.hp, Math.floor(tot * 1.3)); a.hp -= r; this.msg(`¡${this.nm(d)} contraataca!`); this.emit('hit', { u: a, a: d, hp: a.hp, dm: r, eff: 1, t: 'forja', c: 'fis' }); }
     return tot;
   }
-  after(u, m, tot) {
-    const f = m.fx; if (!tot || !this.ok(u)) return;
-    if (f.drain) this.heal(u, 0, Math.max(1, Math.floor(tot * f.drain)), 'drenó energía');
-    if (f.recoil) { const r = Math.min(u.w.hp, Math.max(1, Math.floor(tot * f.recoil))); u.w.hp -= r; this.emit('hp', { u, hp: u.w.hp, dm: r }); this.msg(`${this.nm(u)} sufre por el retroceso.`); }
-    if (f.selfDn && this.ok(u)) for (const k in f.selfDn) this.boost(u, k, -f.selfDn[k]);
+  after(g, m, tot) {
+    const f = m.fx; if (!tot || !this.ok(g)) return;
+    if (f.drain) this.heal(g, 0, Math.max(1, Math.floor(tot * f.drain)), 'absorbió vida');
+    if (f.recoil) { const r = Math.min(g.hp, Math.max(1, Math.floor(tot * f.recoil))); g.hp -= r; this.emit('hp', { u: g, hp: g.hp, dm: r }); this.msg(`${this.nm(g)} sufre por el retroceso.`); }
+    if (f.selfDn && this.ok(g)) for (const k in f.selfDn) this.boost(g, k, -f.selfDn[k]);
   }
-  support(u, m, tg) {
+  support(g, m, d) {
     const f = m.fx;
-    if (f.protect) {
-      const c = u.v.prot || 0; u.v.prot = this.turnN === u.v.protT + 1 ? c + 1 : 1; u.v.protT = this.turnN;
-      if (u.v.prot > 1 && !chance(100 / (1 << (u.v.prot - 1)))) return this.msg('¡Pero falló!');
-      u.v.protect = true; this.msg(`${this.nm(u)} se cubre por completo.`);
-    }
-    if (f.taunt) { u.v.taunt = true; this.msg(`¡${this.nm(u)} atrae todos los ataques!`); }
-    if (f.counter) { u.v.counter = true; this.msg(`${this.nm(u)} espera el golpe...`); }
-    if (f.up) for (const k in f.up) this.boost(u, k, f.up[k]);
-    if (f.upAll) for (const t of tg) for (const k in f.upAll) this.boost(t, k, f.upAll[k]);
-    if (f.cureAll) for (const t of tg) if (t.w.sta) { t.w.sta = null; t.w.staN = 0; this.emit('sta', { u: t, sta: null }); this.msg(`${this.nm(t)} quedó sin estados alterados.`); }
-    if (f.heal) this.heal(tg[0], f.heal);
-    if (f.healAll) for (const t of tg) this.heal(t, f.healAll);
+    if (f.protect) { const c = g.v.prot || 0; g.v.prot = this.turnN === g.v.protT + 1 ? c + 1 : 1; g.v.protT = this.turnN; if (g.v.prot > 1 && !chance(100 / (1 << (g.v.prot - 1)))) return this.msg('¡Pero falló!'); g.v.protect = true; this.msg(`${this.nm(g)} levanta una guardia perfecta.`); }
+    if (f.taunt) { this.msg(`¡${this.nm(g)} provoca a su rival!`); if (d.imp) { this.impulso(d, -1); this.msg(`${this.nm(d)} perdió Ímpetu.`); } }
+    if (f.counter) { g.v.counter = true; this.msg(`${this.nm(g)} espera el golpe...`); }
+    for (const up of [f.up, f.upAll]) if (up) for (const k in up) this.boost(g, k, up[k]);
+    if (f.cureAll && g.sta) { g.sta = null; g.staN = 0; this.emit('sta', { u: g, sta: null }); this.msg(`${this.nm(g)} quedó sin estados alterados.`); }
+    if (f.heal || f.healAll) this.heal(g, (f.heal || f.healAll) * .7);
     if (f.st || f.rst) {
-      const s = f.rst ? pick(Object.keys(STATUS)) : f.st[0];
-      for (const d of tg) {
-        if (d.v.protect) { this.emit('block', { u: d }); this.msg(`¡${this.nm(d)} bloqueó el efecto!`); continue; }
-        if (!chance(this.hitChance(u, d, m))) { this.emit('miss', { u: d }); this.msg(`¡${this.nm(d)} lo esquivó!`); continue; }
-        this.setSta(d, s, true);
-      }
+      const s = f.rst ? pick(Object.keys(STATUS)) : f.st[0]; if (d.v.protect) { this.emit('block', { u: d }); return this.msg(`¡${this.nm(d)} bloqueó el efecto!`); }
+      if (!chance(this.hitChance(g, d, m))) { this.emit('miss', { u: d }); return this.msg(`¡${this.nm(d)} lo esquivó!`); } this.setSta(d, s, true);
     }
   }
-  setSta(u, s, loud) {
-    if (u.w.sta || immuneTo(u.w, s)) { if (loud) this.msg(u.w.sta ? `${this.nm(u)} ya sufre un estado alterado.` : `¡${this.nm(u)} es inmune a ${STATUS[s].n}!`); return false; }
-    u.w.sta = s; u.w.staN = s === 'escarcha' ? ri(2, 4) : 0;
-    this.emit('sta', { u, sta: s }); this.msg(`¡${this.nm(u)} ${STATUS[s].on}!`); return true;
+  setSta(g, s, loud) {
+    if (g.sta || immuneTo(g, s)) { if (loud) this.msg(g.sta ? `${this.nm(g)} ya sufre un estado alterado.` : `¡Sus armas protegen a ${this.nm(g)} de ${STATUS[s].n}!`); return false; }
+    g.sta = s; g.staN = s === 'escarcha' ? ri(2, 4) : 0; this.emit('sta', { u: g, sta: s }); this.msg(`¡${this.nm(g)} ${STATUS[s].on}!`); return true;
   }
-  boost(u, k, n) {
-    const o = u.sg[k] || 0, v = clamp(o + n, -4, 4);
-    if (v === o) return this.msg(`${STAT_N[k]} de ${this.nm(u)} no puede ${n > 0 ? 'subir' : 'bajar'} más.`);
-    u.sg[k] = v; this.emit('boost', { u, up: n > 0 });
-    this.msg(`${STAT_N[k]} de ${this.nm(u)} ${n > 0 ? 'subió' : 'bajó'}${Math.abs(n) > 1 ? ' mucho' : ''}.`);
+  boost(g, k, n) {
+    const o = g.sg[k] || 0, v = clamp(o + n, -4, 4); if (v === o) return this.msg(`${STAT_N[k]} de ${this.nm(g)} no puede ${n > 0 ? 'subir' : 'bajar'} más.`);
+    g.sg[k] = v; this.emit('boost', { u: g, up: n > 0 }); this.msg(`${STAT_N[k]} de ${this.nm(g)} ${n > 0 ? 'subió' : 'bajó'}${Math.abs(n) > 1 ? ' mucho' : ''}.`);
   }
-  heal(u, frac, abs, why) {
-    const mx = maxHp(u.w);
-    if (u.w.sta === 'maldicion') return this.msg(`¡La maldición impide reparar a ${this.nm(u)}!`);
-    if (u.w.hp >= mx) { if (!abs) this.msg(`${this.nm(u)} ya está al máximo.`); return; }
-    const g = Math.min(mx - u.w.hp, abs || Math.floor(mx * frac)); u.w.hp += g;
-    this.emit('hp', { u, hp: u.w.hp, heal: g }); this.msg(`${this.nm(u)} ${why || 'recuperó PS'}.`);
+  heal(g, frac, abs, why) {
+    if (g.sta === 'maldicion') return this.msg(`¡La maldición no deja sanar a ${this.nm(g)}!`); if (g.hp >= g.mx) { if (!abs) this.msg(`${this.nm(g)} ya tiene toda su vida.`); return; }
+    const n = Math.max(1, Math.min(g.mx - g.hp, abs || Math.floor(g.mx * frac))); g.hp += n; this.emit('hp', { u: g, hp: g.hp, heal: n }); this.msg(`${this.nm(g)} ${why || 'recuperó vida'}.`);
   }
 
   /* --- caídas, EXP y final --- */
   sweep() {
-    for (const s of [1, 0]) this.act[s].forEach((u, k) => {
-      if (!u || u.gone || u.w.hp > 0) return;
-      this.act[s][k] = null; this.emit('faint', { u, s, sl: k }); this.msg(`¡${this.nm(u)} se desgastó!`);
-      if (s) { this.beaten.push(u.w); this.award(u); }
-    });
-    this.check();
+    if (this.over) return; const [a, b] = this.g;
+    if (a.hp <= 0 && this.bag.chispa > 0 && !this.chispa) { this.chispa = 1; this.bag.chispa--; a.hp = Math.floor(a.mx / 2); a.sta = null; this.emit('sta', { u: a, sta: null }); this.emit('hp', { u: a, hp: a.hp, heal: a.hp }); this.msg('¡Tu Chispa Vital se enciende y te pone de pie!'); }
+    for (const g of [b, a]) if (g.hp <= 0 && !g.caido) { g.caido = 1; this.emit('faint', { u: g }); this.msg(g.s && this.wild ? '¡El Errante se deshizo!' : `¡${this.nm(g)} cayó de rodillas!`); }
+    if (b.hp <= 0) { this.over = 'win'; for (const w of b.belt) { this.beaten.push(w); this.award(w, b.belt.length); } } else if (a.hp <= 0) this.over = 'lose';
   }
-  check() {
-    if (this.over) return;
-    if (!this.team[0].some(u => this.ok(u))) this.over = 'lose';
-    else if (!this.team[1].some(u => this.ok(u))) this.over = 'win';
-  }
-  award(foe) {
-    const L = foe.w.lv, base = 15 * STAGE_K[foe.w.st] * L * (this.wild ? this.n > 1 && this.team[1].length > 1 ? .7 : 1 : 1.5);
-    const part = [...foe.seen].filter(u => this.ok(u)), div = Math.sqrt(part.length || 1);
-    for (const u of this.team[0]) {
-      if (!this.ok(u) || u.w.lv >= MAX_LV) continue;
-      const k = Math.pow((2 * L + 10) / (L + u.w.lv + 10), 2.4), p = part.includes(u);
-      const xp = Math.max(1, Math.floor(base * k * (p ? 1 / div : .45))), from = xpRatio(u.w), ups = gainXp(u.w, xp);
-      if (p) this.msg(`${wName(u.w)} ganó ${xp} de EXP.`);
-      this.emit('xp', { u, from, to: xpRatio(u.w), ups: ups.length, lv: u.w.lv });
-      for (const up of ups) {
-        this.emit('lvl', { u, up, hp: u.w.hp }); this.msg(`¡${wName(u.w)} subió al nivel ${up.lv}!`);
-        for (const id of up.moves) { if (teach(u.w, id)) { this.emit('sfx', { s: 'learn' }); this.msg(`¡${wName(u.w)} aprendió ${MOVES[id].n}!`); } else this.emit('learn', { w: u.w, id }); }
-      }
-    }
+  /* todas las armas del cinturón aprenden; las que empuñaste, más */
+  award(f, n = 1) {
+    const L = f.lv, base = 15 * STAGE_K[f.st] * L * (this.wild ? n > 1 ? .7 : 1 : 1.5), part = this.g[0].usadas, div = Math.sqrt(part.size || 1), msgs = [];
+    for (const w of this.g[0].belt) {
+      if (w.lv >= MAX_LV) continue; const k = Math.pow((2 * L + 10) / (L + w.lv + 10), 2.4), p = part.has(w), xp = Math.max(1, Math.floor(base * k * (p ? 1 / div : .45))), from = xpRatio(w), ups = gainXp(w, xp);
+      if (p) this.msg(`${wName(w)} ganó ${xp} de EXP.`); this.emit('xp', { w, from, to: xpRatio(w), ups: ups.length, lv: w.lv });
+      for (const up of ups) { this.emit('lvl', { w, up }); this.msg(`¡${wName(w)} subió al nivel ${up.lv}!`); for (const id of up.moves) { if (teach(w, id)) { this.emit('sfx', { s: 'learn' }); this.msg(`¡${wName(w)} aprendió ${MOVES[id].n}!`); } else this.emit('learn', { w, id }); } }
+    } return msgs;
   }
   endTurn() {
-    for (const s of [0, 1]) for (const u of this.field(s)) {
-      const mx = maxHp(u.w), st = u.w.sta; let d = 0;
-      if (st === 'quemadura') d = mx / 14;
-      if (st === 'toxina') { u.w.staN = Math.min(5, u.w.staN + 1); d = mx * u.w.staN / 18; }
-      if (st === 'escarcha' && --u.w.staN <= 0) { u.w.sta = null; this.emit('sta', { u, sta: null }); this.msg(`El hielo de ${this.nm(u)} se derritió.`); }
-      if (d) {
-        d = Math.min(u.w.hp, Math.max(1, Math.floor(d))); u.w.hp -= d;
-        this.emit('sta', { u, sta: st, pulse: 1 }); this.emit('hp', { u, hp: u.w.hp, dm: d }); this.msg(`${this.nm(u)} sufre por ${STATUS[st].n}.`);
-      }
+    for (const g of this.g) {
+      const st = g.sta; let d = 0; if (!this.ok(g)) continue;
+      if (st === 'quemadura') d = g.mx / 16; if (st === 'toxina') { g.staN = Math.min(5, g.staN + 1); d = g.mx * g.staN / 26; }
+      if (st === 'escarcha' && --g.staN <= 0) { g.sta = null; this.emit('sta', { u: g, sta: null }); this.msg(`El hielo de ${this.nm(g)} se derritió.`); }
+      if (d) { d = Math.min(g.hp, Math.max(1, Math.floor(d))); g.hp -= d; this.emit('sta', { u: g, sta: st, pulse: 1 }); this.emit('hp', { u: g, hp: g.hp, dm: d }); this.msg(`${this.nm(g)} sufre por ${STATUS[st].n}.`); }
     }
     this.sweep(); if (this.over) return;
-    this.act[1].forEach((u, k) => { if (!u) { const b = this.bench(1); if (b.length) this.sendIn(1, k, this.bestIn(b)); } });
-    this.mark();
+    /* el rival cambia de armas al perder cada parte de su vida */
+    const f = this.g[1]; if (f.fase < f.fases - 1 && f.hp <= f.mx * (1 - (f.fase + 1) / f.fases)) { while (f.fase < f.fases - 1 && f.hp <= f.mx * (1 - (f.fase + 1) / f.fases)) f.fase++; const i = f.fase * f.m; this.ponArmas(f, [f.belt[i], f.m > 1 && f.belt[i + 1] || null]); this.msg(`¡${this.nm(f)} cambia de armas: ${f.d.filter(Boolean).map(wName).join(' y ')}!`); }
   }
-  /* Huecos de mi bando que puedo rellenar */
-  needs() { const b = this.bench(0).length; return this.act[0].map((u, k) => u ? -1 : k).filter(k => k >= 0).slice(0, b); }
-  sendIn(s, k, u) {
-    u.sg = {}; u.v = {}; this.act[s][k] = u; this.mark();
-    this.emit('in', { u, s, sl: k }); this.msg(s ? (this.wild ? `¡Apareció ${this.nm(u)}!` : `¡${this.o.foeName} empuña a ${wName(u.w)}!`) : `¡Adelante, ${wName(u.w)}!`);
-  }
-  bestIn(list) {
-    const foes = this.field(0); if (!foes.length || this.ai < 1) return list[0];
-    const val = u => Math.max(...foes.map(f => Math.max(...u.w.mv.map(m => MOVES[m.id].p ? this.damage(u, f, MOVES[m.id], { r: .9 }).x / f.w.hp : 0)))) - Math.max(...foes.map(f => typeMult(f.w.t[0], u.w.t))) * .3;
-    return list.slice().sort((a, b) => val(b) - val(a))[0];
-  }
-  swap(u, to) {
-    const k = this.slot(u), n = this.team[u.s][to]; if (!this.ok(n) || this.onField(n)) return;
-    this.msg(`¡${wName(u.w)}, a la funda!`); this.emit('out', { u, s: u.s, sl: k }); this.act[u.s][k] = null; this.sendIn(u.s, k, n);
-  }
+  ponArmas(g, d) { g.d = d; g.ult = -1; this.mark(); this.emit('armas', { u: g, d: d.slice() }); }
+  /* cambiar lo que empuñas gasta el turno; d = [índice derecha, índice izquierda o -1] */
+  empuna(g, [i, j]) { const a = g.belt[i], b = j >= 0 && j !== i ? g.belt[j] : null; if (!a) return; this.ponArmas(g, [a, b]); this.msg(b ? `Empuñas ${wName(a)} y ${wName(b)}.` : `Empuñas ${wName(a)} a dos manos.`); }
   tryRun() {
-    if (!this.wild) return this.msg('¡No puedes huir de un duelo!');
-    const mv = Math.max(...this.field(0).map(u => this.stat(u, 'vel'))), fv = Math.max(...this.field(1).map(u => this.stat(u, 'vel')));
-    if (chance(45 + 40 * mv / fv + 25 * this.runs++)) { this.over = 'flee'; this.emit('sfx', { s: 'run' }); this.msg('¡Escapaste sin problemas!'); }
-    else this.msg('¡No lograste escapar!');
+    if (!this.wild) return this.msg('¡No puedes huir de un duelo!'); const [a, b] = this.g.map(g => this.stat(g, 'vel'));
+    if (chance(45 + 40 * a / b + 25 * this.runs++)) { this.over = 'flee'; this.emit('sfx', { s: 'run' }); this.msg('¡Escapaste sin problemas!'); } else this.msg('¡No lograste escapar!');
   }
-  useItem(u, a) {
+  useItem(g, a) {
     const it = ITEMS[a.id]; if (!(this.bag[a.id] > 0)) return this.msg('No queda ninguno.');
-    if (it.cat === 'sello') {
-      let f = this.act[1][a.tg ?? 0]; if (!this.ok(f)) f = this.field(1)[0]; if (!f) return this.msg('No hay arma que domar.');
-      this.bag[a.id]--; return this.seal(f, it, a.id);
-    }
-    const t = this.team[0][a.to]; this.bag[a.id]--;
-    if (it.heal && t.w.sta === 'maldicion') { this.bag[a.id]++; return this.msg('¡La maldición impide la reparación!'); }
-    const r = applyCure(t.w, it); if (!r) { this.bag[a.id]++; return this.msg('No tuvo efecto.'); }
-    this.msg(`Usaste ${it.n}.`); this.emit('hp', { u: t, hp: t.w.hp, heal: 1 }); this.emit('sta', { u: t, sta: t.w.sta }); this.msg(r);
+    if (it.cat === 'sello') { const f = this.g[1], w = f.d[a.tg ?? 0] || f.d[1 - (a.tg ?? 0)]; this.bag[a.id]--; return this.seal(w, it, a.id); }
+    if (it.pp) { const w = g.belt[a.to], r = w && applyCure(w, it); if (!r) return this.msg('No tuvo efecto.'); this.bag[a.id]--; this.msg(`Usaste ${it.n}.`); return this.msg(r); }
+    if (it.heal) { if (g.sta === 'maldicion') return this.msg('¡La maldición no deja sanar!'); if (g.hp >= g.mx) return this.msg('No tuvo efecto.'); this.bag[a.id]--; this.msg(`Usaste ${it.n}.`); return this.heal(g, 0, it.heal); }
+    if (it.cure) { if (!g.sta) return this.msg('No tuvo efecto.'); this.bag[a.id]--; g.sta = null; g.staN = 0; this.emit('sta', { u: g, sta: null }); return this.msg(`Usaste ${it.n}. ¡Te sientes como nuevo!`); }
+    this.msg('No tuvo efecto.');
   }
-  sealChance(f, it) {
-    const mx = maxHp(f.w), st = f.w.sta;
-    return clamp(catchRate(f.w) * it.mult * (1.25 - f.w.hp / mx) * (st === 'escarcha' || st === 'paralisis' ? 1.8 : st ? 1.5 : 1), .03, 1);
-  }
-  seal(f, it, id) {
-    const p = this.sealChance(f, it), ok = rnd() < p; let sh = 3;
-    if (!ok) { sh = 0; const q = Math.cbrt(p); while (sh < 2 && rnd() < q) sh++; }
-    this.msg(`¡Lanzaste un ${it.n}!`); this.emit('seal', { u: f, ok, sh, id });
-    if (!ok) return this.msg(['¡El arma rompió el sello al instante!', '¡Casi! El sello cedió.', '¡Por poco! ¡Solo faltó un latido!'][sh]);
-    const k = this.slot(f); this.act[1][k] = null; f.gone = true; this.captured.push(f.w); f.w.mv.forEach(m => m.pp = MOVES[m.id].pp);
-    this.msg(`¡${wName(f.w)} aceptó tu voluntad!`); this.award(f); this.check();
+  sealChance(w, it) { const f = this.g[1], st = f.sta; return clamp(catchRate(w) * it.mult * (1.25 - f.hp / f.mx) * (st === 'escarcha' || st === 'paralisis' ? 1.8 : st ? 1.5 : 1), .03, 1); }
+  seal(w, it, id) {
+    const f = this.g[1], p = this.sealChance(w, it), ok = rnd() < p, h = f.d.indexOf(w); let sh = 3; if (!ok) { sh = 0; const q = Math.cbrt(p); while (sh < 2 && rnd() < q) sh++; }
+    this.msg(`¡Lanzaste un ${it.n}!`); this.emit('seal', { u: f, h, w, ok, sh, id }); if (!ok) return this.msg(['¡El arma rompió el sello al instante!', '¡Casi! El sello cedió.', '¡Por poco! ¡Solo faltó un latido!'][sh]);
+    f.d[h] = null; f.belt.splice(f.belt.indexOf(w), 1); f.ult = -1; this.captured.push(w); w.mv.forEach(m => m.pp = MOVES[m.id].pp); this.msg(`¡${wName(w)} aceptó tu voluntad!`); this.award(w);
+    if (!f.belt.length) { this.over = 'win'; return; } if (!f.d[0]) f.d = [f.d[1] || f.belt[0], null]; this.emit('armas', { u: f, d: f.d.slice(), quieto: 1 }); this.msg('Al Errante le queda una sola arma.');
   }
 
   /* --- inteligencia rival --- */
-  think(u, side = u.s) {
-    if (side === 1 && this.heals > 0 && u.w.hp < maxHp(u.w) * .33 && u.w.sta !== 'maldicion' && chance(60)) return { type: 'heal' };
-    if (this.noPP(u)) return { type: 'move', mi: -1, tg: 0 };
-    const foes = this.act[1 - u.s], al = this.field(u.s), noise = [.5, .18, .06][side ? this.ai : 2]; let best = null, bs = -1;
-    u.w.mv.forEach((sl, mi) => {
-      if (sl.pp <= 0) return; const m = MOVES[sl.id], f = m.fx;
-      const add = (s, o) => { s *= 1 + (rnd() * 2 - 1) * noise; if (s > bs) { bs = s; best = { type: 'move', mi, ...o }; } };
-      if (m.p) {
-        const est = (t, spread) => { const h = f.hits ? (f.hits[0] + f.hits[1]) / 2 : 1, d = this.damage(u, t, m, { r: .92, spread }).x * h; return (Math.min(1, d / t.w.hp) * 100 + (d >= t.w.hp ? 35 : 0) + (f.st && !t.w.sta ? f.st[1] / 5 : 0) + (f.drain && u.w.hp < maxHp(u.w) * .7 ? 12 : 0)) * Math.min(100, this.hitChance(u, t, m)) / 100; };
-        if (f.all) { const l = foes.filter(t => this.ok(t)); add(l.reduce((s, t) => s + est(t, l.length > 1), 0), { tg: 0 }); }
-        else foes.forEach((t, k) => { if (this.ok(t)) add(est(t), { tg: k }); });
-      } else if (f.st || f.rst) foes.forEach((t, k) => { if (this.ok(t)) add(t.w.sta || (f.st && immuneTo(t.w, f.st[0])) ? 1 : 34 * (t.w.hp / maxHp(t.w)), { tg: k }); });
-      else if (f.heal) this.act[u.s].forEach((t, k) => { if (this.ok(t)) add(t.w.sta === 'maldicion' ? 0 : t.w.hp < maxHp(t.w) * .5 ? 70 : 2, { al: k }); });
-      else if (f.healAll) add(al.reduce((s, t) => s + (1 - t.w.hp / maxHp(t.w)) * 45 + (t.w.sta && f.cureAll ? 16 : 0), 0), {});
-      else if (f.protect) add(u.v.protT === this.turnN - 1 ? 0 : 14, {});
-      else if (f.taunt) add(al.length > 1 ? 34 : 4, {});
-      else if (f.counter) add(foes.some(t => this.ok(t) && t.w.mv.some(x => MOVES[x.id].c === 'fis' && MOVES[x.id].p)) ? 22 : 1, {});
-      else { const up = f.up || f.upAll, s = Object.keys(up).reduce((x, k) => x + (u.sg[k] || 0), 0); add(s < 2 && u.w.hp > maxHp(u.w) * .6 ? 36 : 4, {}); }
-    });
-    return best;
+  think(g, side = g.s) {
+    if (side === 1 && this.heals > 0 && g.hp < g.mx * .33 && g.sta !== 'maldicion' && chance(60)) return { type: 'heal' };
+    const d = this.g[1 - g.s], noise = [.5, .18, .06][side ? this.ai : 2], low = g.hp / g.mx; let best = null, bs = -1;
+    const add = (s, o) => { s *= 1 + (rnd() * 2 - 1) * noise; if (s > bs) { bs = s; best = o; } };
+    const est = (m, w, h) => { const f = m.fx, n = f.hits ? (f.hits[0] + f.hits[1]) / 2 : 1, x = this.damage(g, d, m, w, h, { r: .94 }).x * n; return (Math.min(1, x / d.hp) * 100 + (x >= d.hp ? 35 : 0) + (f.st && !d.sta && !immuneTo(d, f.st[0]) ? f.st[1] / 8 : 0) + (f.drain && low < .7 ? 8 : 0)) * Math.min(100, this.hitChance(g, d, m)) / 100; };
+    if (g.imp >= IMPETU && (side === 0 || this.ai > 0 || chance(50))) { const { w, m } = this.duo(g); add(est(m, w, -1), { type: 'duo' }); }
+    g.d.forEach((w, h) => w && w.mv.forEach((sl, mi) => {
+      if (sl.pp <= 0) return; const m = MOVES[sl.id], f = m.fx, o = { type: 'move', h, mi };
+      if (m.p) return add(est(m, w, h), o);
+      if (f.st || f.rst) return add(d.sta || (f.st && immuneTo(d, f.st[0])) ? 1 : 24 * (d.hp / d.mx), o);
+      if (f.heal || f.healAll) return add(g.sta === 'maldicion' ? 0 : low < .55 ? 42 : g.sta && f.cureAll ? 20 : 2, o);
+      if (f.protect) return add(g.v.protT === this.turnN - 1 ? 0 : d.imp >= IMPETU ? 26 : 6, o);
+      if (f.taunt) return add(d.imp >= 2 ? 22 : 5, o);
+      if (f.counter) return add(d.d.some(q => q && oficio(q.f) !== 'arte') ? 15 : 1, o);
+      const up = f.up || f.upAll, s = Object.keys(up).reduce((x, k) => x + (g.sg[k] || 0), 0); add(s < 2 && low > .6 ? 22 : 3, o);
+    }));
+    if (this.ai > 0 || side === 0) add(d.imp >= IMPETU && g.v.cubT !== this.turnN - 1 ? 20 : 1, { type: 'cubre' });
+    if (!best || this.noPP(g) && best.type === 'move') return { type: 'move', h: g.d[0] ? 0 : 1, mi: -1 }; if (best.type === 'cubre') g.v.cubT = this.turnN; return best;
   }
 }

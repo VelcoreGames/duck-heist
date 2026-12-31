@@ -22,11 +22,9 @@
 .logo-dh{position:absolute;left:8%;top:9%;width:84%}
 .pollo{position:absolute;left:50%;top:25%;width:60%;translate:-50% 0;transition:translate .35s var(--rebote)}
 .c-duck-heist:is(:hover,:focus-within) .pollo{translate:-50% -7%}
-.c-zafo .arte{background:#6d3be0}
-.abanico{position:absolute;left:50%;top:14%;width:50%;aspect-ratio:2/3;translate:-50% 0}
-.abanico img{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 130%;rotate:calc(var(--i)*13deg);transition:rotate .5s var(--rebote)}
-.abanico img:nth-child(1){--i:-1.5}.abanico img:nth-child(2){--i:1.5}.abanico img:nth-child(3){--i:0}
-.c-zafo:is(:hover,:focus-within) .abanico img{rotate:calc(var(--i)*19deg)}
+.logo-zafo{position:absolute;left:50%;top:50%;width:76%;height:auto;translate:-50% -50%;overflow:visible}
+.logo-zafo .z4>g{transition:transform .5s var(--rebote)}
+.c-zafo:is(:hover,:focus-within) .z4>g{transform:translate(3px,3px) rotate(14deg)}
 .c-retumbo .nombre{position:absolute;left:9%;top:8%;width:82%;height:auto;aspect-ratio:525/84;color:#fff6e6;filter:drop-shadow(0 2px 5px rgba(8,14,30,.6))}
 @media (max-width:860px){.carteles{--cuantos:4!important}}
 @media (max-width:700px){.carteles{--cuantos:2!important;max-width:620px}}

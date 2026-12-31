@@ -1,10 +1,15 @@
 # Forjalma: Crónicas del Acero Vivo
 
-RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son criaturas, sino **armas vivientes**. Combates por turnos con un arma en cada mano, seis zonas para explorar y tres Maestros de Forja. Está en `velcoregames.com/forjalma`.
+RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son criaturas, sino **armas vivientes**. Combates por turnos de guerrero contra guerrero, con una arma o con una en cada mano, seis zonas para explorar y tres Maestros de Forja. Está en `velcoregames.com/forjalma`.
 
 ![Título del juego](publico/enlace-v1.jpg)
 
 - 12 familias de armas × 10 elementos, con 3 etapas de evolución y 5 ramas que dan doble elemento.
+- **Combate:** cada guerrero tiene una vida y un turno; las armas que empuña dan sus técnicas y sus debilidades. A ti se te ve de espaldas, atacando al frente.
+  - *Una arma:* golpes +20%, defensa +12%, mejor guardia y las debilidades de un solo elemento. A cambio, solo cuatro técnicas.
+  - *Dos armas:* ocho técnicas y estilo según las familias, pero se suman las debilidades y los barridos pegan +25%. Del mismo elemento hacen **resonancia** (+20% en ese elemento); distintas hacen **sinergia** (+25% al alternar manos).
+  - *Ímpetu:* se junta al golpear o cubrirse. Con tres se desata el ataque combinado: 55 nombres, uno por cada pareja de elementos, y un golpe maestro por familia para quien pelea con una.
+  - Los números están en `04-combate-motor.js` (`UNA`, `DOS`, `FUSION`, `HUELLA`); `pruebas/motor.js` falla si una manera de pelear gana mucho más que las otras.
 - Cuatro formas de conseguir armas: domarlas con Sellos de Ánima, forjarlas, encontrarlas en santuarios y cofres, y comprar los materiales en la tienda.
 - Rocas, maleza, agua, lava y monolitos que se abren según las armas que lleves.
 - **Historia:** Aldebaran recorre Zaah para vencer a los tres Maestros. Kael, su rival, lo reta en cada zona con un equipo que crece y cambia con lo que pasa entre ellos.
@@ -48,6 +53,7 @@ JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen e
 | `06-texto-ui.js` | Letra, ventanas y barras |
 | `09-mapas.js` | Mapas, rivales y armas salvajes por zona |
 | `10-audio.js` | Música y efectos |
+| `20-guerrero.js`, `21-poses.js` | Dibujo del guerrero y, aparte, sus poses y los cuadros de cada ataque: para cambiar un golpe basta tocar `GOLPES` o `GESTO` |
 | `11-combate-ui.js`, `12-menus.js` | Pantallas de combate, arsenal, tienda, forja y baúl |
 | `13-estado.js` | Partida, guardado y menú de pausa |
 | `14-mundo.js`, `15-historia.js` | Exploración, título, introducción y final |

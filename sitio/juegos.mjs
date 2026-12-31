@@ -7,8 +7,15 @@
  *
  * `palabras` son otras maneras de buscarlo en el catálogo: no se ven, solo las usa el buscador.
  * Cada texto va en los dos idiomas: ['español', 'english']. No inventes datos: todos salen del código de cada juego.
+ * `app` es la versión de la app de Android. Si vive en este repositorio, sale de su app.json para que la página nunca diga otra; con
+ * `unaVersion`, el juego en la PC y la app llevan el mismo número.
  * El orden de la lista es el orden en que se enseñan. Cuando haya más de ocho, los que llevan `destacado` van grandes en el inicio.
  */
+
+import { readFileSync } from 'node:fs';
+import { logo as logoZafo } from '../juegos/zafo/herramientas/logo.mjs';
+
+const version = carpeta => JSON.parse(readFileSync(new URL(`../juegos/${carpeta}/app.json`, import.meta.url), 'utf8')).nombre;
 
 /** Los tipos de juego. Agrega aquí el que haga falta; en los filtros solo salen los que tienen algún juego. */
 export const TIPOS = {
@@ -30,7 +37,7 @@ export const JUEGOS = [
     jugar: '/duck-heist',
     jugarCel: '/duck-heist-movil',
     instalar: '/duck-heist-movil/?instalar',
-    app: '1.1',
+    app: version('duck-heist/movil'),
     control: true,
     sinInternet: true,
     destacado: true,
@@ -91,17 +98,21 @@ export const JUEGOS = [
     personas: [2, 10],
     jugar: '/zafo/',
     instalar: '/zafo/?instalar',
-    app: '1.4',
+    app: version('zafo'),
+    unaVersion: true,
+    icono: '/media/zafo/icono-v3.svg',
+    logo: logoZafo('fila', { extra: ' role="img" aria-label="Zafo"' }),
     destacado: true,
     pagina: true,
     desde: '2026-12-27',
-    colores: { muro: '#4b2a8f', acento: '#ffc42e', letra: '#1b1320' },
-    cartel: '<span class="abanico"><img src="/media/mdu-carta-29.webp" width="360" height="540" alt=""><img src="/media/mdu-carta-81.webp" width="360" height="540" alt=""><img src="/media/mdu-carta-1.webp" width="360" height="540" alt=""></span>',
-    imagen: '/zafo/enlace-v2.jpg',
+    colores: { muro: '#241631', acento: '#ffc42e', letra: '#1b1320' },
+    cartel: logoZafo('cuadro', { extra: ' class="logo-zafo"' }),
+    imagen: '/zafo/enlace-v3.jpg',
     generos: ['Juego de cartas', 'Juego social'],
     palabras: 'baraja naipes casino blackjack veintiuna fiesta reunión pareja novios verdad reto preguntas mímica me debes una party deck truth dare couple',
     secciones: [['como', 'Cómo se juega', 'How it works'], ['juegos', 'Los 26 juegos', 'The 26 games'], ['instalar', 'En tu celular', 'On your phone'], ['novedades', 'Novedades', 'What’s new'], ['preguntas', 'Preguntas', 'Questions']],
     novedades: [
+      ['2026-12-31', ['Versión 1.5, con logo nuevo', 'Version 1.5, with a new logo'], ['Cuatro cartas, y la última se zafa. Desde hoy el juego y la app de Android llevan el mismo número de versión.', 'Four cards, and the last one slips away. From today the game and the Android app share one version number.']],
       ['2026-12-31', ['Diez juegos con baraja', 'Ten games with a deck'], ['Póker, Veintiuna, Lotería, Mentirosa, Burro castigado y otros cinco, con baraja inglesa y española.', 'Poker, Blackjack, Lotería, Liar, Burro castigado and five more, with French and Spanish decks.']],
       ['2026-12-31', ['Ahora se llama Zafo', 'It’s called Zafo now'], ['Antes era Me Debes Una. Tus salas siguen donde estaban.', 'It used to be Me Debes Una. Your rooms are still where you left them.']],
       ['2026-12-31', ['App de Android 1.4', 'Android app 1.4'], ['La anterior se cerraba al abrir en algunos celulares. Esta ya abre.', 'The previous one closed on launch on some phones. This one opens.']],

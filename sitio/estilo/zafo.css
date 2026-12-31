@@ -1,15 +1,17 @@
-/* ---------- Zafo: el fieltro morado y las cartas de colores del juego ---------- */
+/* ---------- Zafo: la noche y las cuatro cartas de su logo ---------- */
 :root,:root[data-mode="light"]{
   --muro:var(--mesa); --muro-2:var(--mesa-2); --tinta:var(--mesa-tinta); --tinta-2:var(--mesa-tinta-2);
-  --boton:#ffc42e; --boton-s:#b97e00; --boton-t:#1b1320; --boton2:#6d3be0; --boton2-s:#43209a; --boton2-t:#fff;
+  --boton:#ffc42e; --boton-s:#b97e00; --boton-t:#1b1320; --boton2:#fff; --boton2-s:#b9a6cf; --boton2-t:#1b1320;
   --letrero:var(--carta); --letrero-peso:400; --letrero-aire:-.005em; --letrero-alto:.98; --letrero-tam:clamp(2.5rem,5.2vw,4.4rem);
 }
+:root[data-mode="light"]{--boton2:#241631;--boton2-s:#0d0714;--boton2-t:#fff}
 .btn{font-family:var(--carta);font-weight:400;font-size:1.22rem;letter-spacing:.005em}
 .btn.chico{font-size:1.05rem}
-.mdu{padding-block:clamp(28px,4vw,56px) clamp(48px,6vw,84px);overflow:clip}
+.mdu{--boton2:#fff;--boton2-s:#b9a6cf;--boton2-t:#1b1320;--tinta:#fff;--tinta-2:#d9cbe6;--linea:rgba(255,255,255,.16);background:#241631;color:var(--tinta);padding-block:clamp(28px,4vw,56px) clamp(48px,6vw,84px);overflow:clip}
 .mdu .caja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(30px,4vw,56px) clamp(36px,5vw,80px);align-items:center}
-.mdu h1{font:400 clamp(6rem,14vw,11.5rem)/.82 var(--carta);letter-spacing:-.01em;color:#ffc42e}
-:root[data-mode="light"] .mdu h1{color:#d4264a}
+.mdu h1 svg{display:block;width:min(100%,540px);height:auto;overflow:visible}
+@media (prefers-reduced-motion:no-preference){.mdu h1 .z4>g{animation:se-zafa .9s cubic-bezier(.3,1.5,.5,1) .5s backwards}}
+@keyframes se-zafa{from{transform:rotate(-15deg) translate(-6.5px,-5px)}45%{transform:rotate(9deg) translate(1px,2px)}}
 .lema-z{margin-top:22px;font:400 clamp(1.45rem,2.2vw,1.95rem)/1.15 var(--carta);max-width:24ch;text-wrap:balance}
 .mdu .largo{margin-top:14px;font-size:1.13rem;max-width:46ch;color:var(--tinta-2)}
 .mdu .datos{grid-column:1/-1}
@@ -17,8 +19,7 @@
 .naipe{position:absolute;top:calc(50% - 18px);width:var(--an);aspect-ratio:2/3;translate:0 -50%}
 .mazo{left:0;border:0;padding:0;background:none;cursor:pointer}
 .dorso{position:absolute;inset:0;padding:9px;border-radius:18px;background:#fff;box-shadow:0 2px 0 #b9a6cf}
-.dorso::before{content:"";display:block;height:100%;border-radius:11px;background:#ffc42e}
-.dorso::after{content:"Zafo";position:absolute;inset:0;display:grid;place-items:center;rotate:-30deg;color:#1b1320;font:400 calc(var(--an)*.38)/1 var(--carta)}
+.dorso::before{content:"";display:block;height:100%;border-radius:11px;background:#241631 url(/media/zafo/logo-cuadro-v1.svg) center/66% no-repeat}
 .mazo .dorso:nth-child(1){translate:8px 10px}.mazo .dorso:nth-child(2){translate:4px 5px}
 .mazo .dorso:nth-child(3){transition:translate .3s var(--rebote),rotate .3s var(--rebote)}
 .mazo:hover .dorso:nth-child(3){translate:10px -14px;rotate:4deg}
@@ -56,6 +57,7 @@
 
 /* En el celular */
 .instala{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px clamp(36px,6vw,96px);align-items:start}
+.icono-app{display:block;margin-bottom:22px;border-radius:22px;box-shadow:0 0 0 2px color-mix(in srgb,var(--tinta) 26%,transparent)}
 .instala .largo{margin-top:16px;font-size:1.13rem;max-width:44ch;color:var(--tinta-2)}
 .instala .qr p{max-width:26ch}
 .rasgos div{padding:20px 0;border-bottom:2px solid var(--linea)}

@@ -89,13 +89,7 @@ function repair(w) { w.hp = maxHp(w); w.sta = null; w.staN = 0; w.mv.forEach(m =
 const xpRatio = w => w.lv >= MAX_LV ? 1 : clamp((w.xp - xpFor(w.lv)) / (xpFor(w.lv + 1) - xpFor(w.lv)), 0, 1);
 const catchRate = w => [.5, .34, .22][w.st] * (w.f === 'escudo' ? .85 : 1);
 
-/* Usa un objeto de reparación o mineral sobre un arma. Devuelve texto o null si no tiene efecto */
+/* Aceite de Éter sobre un arma. Devuelve texto o null si no tiene efecto */
 function applyCure(w, it) {
-  const n = wName(w), mx = maxHp(w);
-  if (it.revive) { if (w.hp > 0) return null; w.hp = Math.max(1, Math.floor(mx * it.revive)); return `¡${n} volvió a brillar!`; }
-  if (w.hp <= 0) return null;
-  if (it.heal) { if (w.hp >= mx) return null; const g = Math.min(it.heal, mx - w.hp); w.hp += g; return `${n} recuperó ${g} PS.`; }
-  if (it.pp) { if (w.mv.every(m => m.pp >= MOVES[m.id].pp)) return null; w.mv.forEach(m => m.pp = Math.min(MOVES[m.id].pp, m.pp + it.pp)); return `Las técnicas de ${n} recuperaron usos.`; }
-  if (it.cure) { if (!w.sta) return null; w.sta = null; w.staN = 0; return `${n} recuperó su brillo limpio.`; }
-  return null;
+  if (!it.pp || w.mv.every(m => m.pp >= MOVES[m.id].pp)) return null; w.mv.forEach(m => m.pp = Math.min(MOVES[m.id].pp, m.pp + it.pp)); return `Las técnicas de ${wName(w)} recuperaron usos.`;
 }
