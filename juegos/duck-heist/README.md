@@ -248,6 +248,8 @@ Del **2 al 10 de enero**, con la fecha del aparato, cada atraco del banco y del 
 - `node tools/juntos/prueba.cjs <situación>` con `rosca`, `roscaolla`, `roscaseva`, `roscatren` o `roscafin`: entre amigos, PC con celular.
 - Las demás revisiones tienen que pasar igual con el reloj del navegador puesto en enero.
 
+Resultado de la v0.0.2.17.0, en PC y en celular: 587 comprobaciones del Atraco, la banda, Se busca, el tren y la rosca en cada aparato, 632 del motor, 3,448 de la partida, 859 de los menús en cada tamaño de celular y 872 en cada uno de PC, hoy y con el reloj en enero, sin fallas; 445 botones probados con ratón y teclado y 415 con dedos, y 39 comprobaciones de la rosca entre amigos. Quien gana sin rosca la mitad de las veces gana con ella 46, 52, 52 y 55 de cada cien en el banco (de Fácil a Loco por el pan) y 52, 49, 51 y 52 en el tren. Entre cuatro, 48, 53, 48 y 50 en el banco y 52, 49, 47 y 49 en el tren, medido con `POR_AMIGO` en .04. En celular, el banco a solas contra el mismo banco en celular: 42, 46, 59 y 56 con 100 corridas, unos cinco puntos de ruido. Todo eso se midió con Difícil en .57; por lo del celular bajó a .53, y **ese valor falta medirlo**. Fuera de esos días, el banco y el tren se juegan golpe por golpe igual que en la v0.0.2.16.0.
+
 ## Jugar con amigos (`src/juntos/`)
 
 El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y PC con celular en la misma partida. Se entra por "Con amigos" en la guarida, por una invitación o por el enlace (`/duck-heist?juntos=CÓDIGO`, también en `/duck-heist-movil`). Sin `?juntos` el juego no carga nada de esta carpeta, y quien juega solo juega igual cuadro por cuadro. Quien abre la sala escoge qué juegan y la dificultad. El Desafío diario es solo para uno.
