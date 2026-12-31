@@ -33,7 +33,7 @@ const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
 /* ---------- Vista: resolución lógica adaptable ---------- */
 const View = {
-  W: 320, H: 180, cv: null, cx: null, touch: false, portrait: false,
+  W: 320, H: 180, sl: 0, sr: 0, ox: 0, cv: null, cx: null, touch: false, portrait: false,
   init() {
     this.cv = document.getElementById('game');
     this.cx = this.cv.getContext('2d');
@@ -54,8 +54,11 @@ const View = {
     let s = Math.min(w / 240, h / 172);
     if (s >= 2) s = (dpr >= 2 && s >= 3) ? Math.floor(s * 4) / 4 : Math.floor(s);
     if (s > 6) s = Math.floor(s / 2) * 2;
-    let W = Math.floor(w / s), H = Math.floor(h / s);
-    H = Math.min(H, Math.round(W * 1.4)); W = Math.min(W, 384, Math.round(H * 2.05));
+    s = Math.max(s, w / 480);
+    /* Llena la pantalla: lo que sobra de un cuadro se reparte y se corta en las orillas. Solo una ventana larguísima deja franjas */
+    let W = Math.ceil(w / s - .01), H = Math.ceil(h / s - .01); H = Math.min(H, Math.round(W * 1.4)); W = Math.min(W, Math.round(H * 2.5)); W += W & 1;
+    /* Lo que tapa la cámara del celular acostado, en unidades del juego */
+    const o = getComputedStyle(document.getElementById('orilla')), q = v => Math.ceil((parseFloat(v) || 0) * dpr / s); this.sl = q(o.paddingLeft); this.sr = q(o.paddingRight);
     this.W = W; this.H = H; this.portrait = H > W * .95;
     /* El lienzo lleva al menos 2 pixeles por unidad. Si la pantalla no da un múltiplo exacto, se pinta de más y el navegador lo reduce parejo */
     const e = s >= 2 && s % 2 === 0, k = this.k = e || s < 2 ? 2 : Math.ceil(s / 2) * 2; this.cv.width = W * k; this.cv.height = H * k; this.cv.style.imageRendering = e ? '' : 'auto';
@@ -65,6 +68,8 @@ const View = {
     this.cv.style.width = (W * s / dpr) + 'px'; this.cv.style.height = (H * s / dpr) + 'px';
     this.cx.imageSmoothingEnabled = false;
   },
+  /* Dibuja dentro de lo que no tapa la cámara; el fondo sí llega a la orilla */
+  dentro(fn) { const { sl, sr, W } = this; if (!sl && !sr) return fn(); this.cx.save(); this.cx.translate(sl, 0); this.ox = sl; this.W = W - sl - sr; fn(); this.W = W; this.ox = 0; this.cx.restore(); },
   mostrar() { if (this.buf) { this.fin.imageSmoothingEnabled = false; this.fin.drawImage(this.buf, 0, 0, this.cv.width, this.cv.height); } }
 };
 
@@ -81,7 +86,7 @@ function run(scene) {                                 // muestra una escena y es
 }
 const wait = ms => new Promise(r => Clock.timers.push({ t: ms, r }));
 const tween = (ms, fn) => new Promise(r => { fn(0); Clock.timers.push({ t: ms, d: ms, fn, r }); });
-const zone = (x, y, w, h, tap, hover) => Zones.push({ x, y, w, h, tap, hover });
+const zone = (x, y, w, h, tap, hover) => Zones.push({ x: x + View.ox, y, w, h, tap, hover });
 const Fade = { a: 0, c: '#000000' };
 const fadeOut = (ms = 260, c = '#000000') => { Fade.c = c; return tween(ms, t => Fade.a = t); };
 const fadeIn = (ms = 260) => tween(ms, t => Fade.a = 1 - t);
@@ -140,7 +145,7 @@ const Input = {
       b.addEventListener('pointerdown', e => { e.preventDefault(); AudioSys.unlock(); b.classList.add('on'); this.press(a, 'touch'); });
       for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => { b.classList.remove('on'); this.release(a); });
     });
-    document.getElementById('controls').addEventListener('contextmenu', e => e.preventDefault());
+    document.getElementById('controls').addEventListener('contextmenu', e => e.preventDefault()); Mando.init();
   },
   press(a, src) {
     this.held[a] = src; if (a === 'b' && (src === 'touch' || src === 'pad')) this.held.run = src;
@@ -158,7 +163,24 @@ const Input = {
     for (const a of ['up', 'down', 'left', 'right', 'a', 'b', 'menu', 'run']) if (!!now[a] !== !!this.padB[a]) { this.padB[a] = !!now[a]; if (now[a]) { AudioSys.unlock(); this.press(a, 'pad'); } else this.release(a); }
   },
   update(dt) {
-    this.pad(); if (this.rep.a && this.held[this.rep.a]) { this.rep.t -= dt; if (this.rep.t <= 0) { this.rep.t = 95; if (Fade.a < .5) top_()?.key?.(this.rep.a, 'repeat'); } }
+    this.pad(); if (this.rep.a && this.held[this.rep.a] && (this.held[this.rep.a] !== 'touch' || Mando.en === 'mundo')) { this.rep.t -= dt; if (this.rep.t <= 0) { this.rep.t = 95; if (Fade.a < .5) top_()?.key?.(this.rep.a, 'repeat'); } }
   },
   dir() { for (const d of ['up', 'down', 'left', 'right']) if (this.held[d] && this.rep.a === d) return d; for (const d in DIRS) if (this.held[d]) return d; return null; }
+};
+
+/* ---------- Controles del celular: cuándo salen y qué dicen ---------- */
+const Mando = {
+  en: null, dice: '',
+  letra(b, s, k, z = 1.9) { const c = bigText(s, k, ['#fff8e8', '#ffe8b0', '#ffd890'], '#1c0a14'); c.style.width = `calc(${c.width / k * z}*var(--u))`; b.replaceChildren(c); },
+  init() {
+    const $ = id => document.getElementById(id); this.usar = $('usar'); this.letra($('ba'), 'A', 5, 4); this.letra($('bb'), 'B', 4, 2.8); this.letra($('menu'), 'MENÚ', 2);
+    const g = document.querySelector('#gira button'); g.hidden = !Full.can; g.addEventListener('click', () => this.llena());
+    /* pantalla completa con el primer toque, donde el navegador lo permite; quien la quita, así se queda */
+    addEventListener('touchend', () => { if (!this.pedida && View.touch && Full.can && !Full.on) this.llena(); }, true);
+  },
+  llena() { this.pedida = true; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { /* se juega igual */ }); },
+  mira() {
+    const s = top_(), en = s instanceof WorldScene && !s.busy ? 'mundo' : s instanceof TitleScene ? 'titulo' : 'otro'; if (en !== this.en) document.body.dataset.en = this.en = en;
+    if (!View.touch || en !== 'mundo' || s.p.mv) return; const d = s.enfrente(); if (d === this.dice) return; this.dice = d; this.usar.hidden = !d; if (d) { this.usar.setAttribute('aria-label', d); this.letra(this.usar, d, 2); }
+  }
 };

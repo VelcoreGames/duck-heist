@@ -7,8 +7,9 @@
   "start_url": "/forjalma/",
   "scope": "/forjalma/",
   "display": "standalone",
-  "background_color": "#8f2433",
-  "theme_color": "#8f2433",
+  "orientation": "landscape",
+  "background_color": "#140c18",
+  "theme_color": "#140c18",
   "icons": [
     { "src": "/forjalma/icono-v2-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/forjalma/icono-v2-512.png", "sizes": "512x512", "type": "image/png" },

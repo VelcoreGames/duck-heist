@@ -38,6 +38,11 @@ class WorldScene {
   key(a, src) {
     if (this.busy) return; if (a === 'menu' || (a === 'b' && src === 'key')) return this.openMenu(); if (a in DIRS) { this.path = null; this.goal = null; return; } if (a === 'a' && !this.p.mv) { this.path = null; this.act(); }
   }
+  /* Lo que haría A con lo de enfrente, para el botón que lo dice */
+  enfrente() {
+    const [a, b] = DIRS[this.p.dir], x = this.p.x + a, y = this.p.y + b; const e = this.entAt(x, y); if (!e || e.k === 'warp') return '';
+    return e.look ? 'Hablar' : { npc: 'Hablar', counter: 'Hablar', chest: 'Abrir', gate: 'Abrir', forge: 'Forjar', anvil: 'Yunque', baul: 'Baúl', bed: 'Dormir', sign: 'Leer', brillo: 'Tomar', vein: 'Picar', rock: 'Romper', thorn: 'Cortar', freeze: 'Usar', monolith: 'Usar', rune: 'Tocar' }[e.k] || 'Ver';
+  }
   async openMenu() { if (this.p.mv) { this.wantMenu = true; return; } this.busy = true; this.path = null; sfx('ok'); const r = await run(new PauseScene(this)); this.busy = false; if (r === 'quit') { this.busy = true; await fadeOut(300); this.done('quit'); } }
   tap(sx, sy) {
     if (this.busy) return; const X = sx + this.cam.x, Y = sy + this.cam.y, tx = Math.floor(X / 16), ty = Math.floor(Y / 16); let e = this.ents.find(q => q.k !== 'warp' && q.x === tx && (q.y === ty || (q.y === ty + 1 && !['freeze', 'counter'].includes(q.k)))); if (!e) { const w = this.entAt(tx, ty); if (w?.k === 'warp' && this.solid(tx, ty)) e = w; }
@@ -220,8 +225,8 @@ class WorldScene {
     const v = { bosque: ['rgba(8,40,40,0)', 'rgba(6,30,40,.42)'], volcan: ['rgba(255,120,40,.05)', 'rgba(80,10,20,.38)'], santuario: ['rgba(40,60,140,0)', 'rgba(6,8,32,.6)'], ruinas: ['rgba(200,230,255,0)', 'rgba(60,100,160,.2)'], interior: ['rgba(255,220,160,.06)', 'rgba(40,16,20,.34)'] }[m.biome]; if (v) cx.drawImage(Tiles.get(`vig${m.biome}${W}_${H}`, W, H, c => { const g = c.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, Math.max(W, H) * .68); g.addColorStop(0, v[0]); g.addColorStop(1, v[1]); c.fillStyle = g; c.fillRect(0, 0, W, H); }), 0, 0);
   }
   hud(cx, W, H, T) {
-    if (G.arsenal.length) { box(4, 4, 74, 12, 'rgba(24,28,44,.72)'); empunadas(G.arsenal, G.manos).filter(Boolean).forEach((w, i) => { box(6 + i * 7, 6, 6, 8, TYPES[w.t[0]].c); if (w.t[1]) box(9 + i * 7, 6, 3, 8, TYPES[w.t[1]].c); }); hpBar(22, 7, 53, G.vida, false); }
-    if (G.repel > 0) { cx.drawImage(itemIcon('humo'), 60, 2); text(String(G.repel), 77, 4, '#ffffff', SH_L); } if (!View.touch && !this.busy) { button(W - 45, 4, 41, 15, 'Menú', false, { c: '#5c4c80' }); zone(W - 47, 2, 45, 19, () => this.openMenu()); }
+    cx.save(); cx.translate(View.sl, 0); if (G.arsenal.length) { box(4, 4, 74, 12, 'rgba(24,28,44,.72)'); empunadas(G.arsenal, G.manos).filter(Boolean).forEach((w, i) => { box(6 + i * 7, 6, 6, 8, TYPES[w.t[0]].c); if (w.t[1]) box(9 + i * 7, 6, 3, 8, TYPES[w.t[1]].c); }); hpBar(22, 7, 53, G.vida, false); }
+    if (G.repel > 0) { cx.drawImage(itemIcon('humo'), 60, 2); text(String(G.repel), 77, 4, '#ffffff', SH_L); } cx.restore(); if (!View.touch && !this.busy) { button(W - 45, 4, 41, 15, 'Menú', false, { c: '#5c4c80' }); zone(W - 47, 2, 45, 19, () => this.openMenu()); }
     if (this.banner != null) { const t = this.banner, k = Math.min(1, t / 260, Math.max(0, (2300 - t) / 260)); if (t > 2300) this.banner = null; else { const w = textW(this.map.name) + 34, x = (W - w) / 2, y = -26 + k * 48; win(x, y, w, 22, 'forja'); textC(this.map.name, W / 2, y + 5, '#fff0d0', '#281820'); } }
     if (this.show) { const s = this.show, X = W / 2, Y = H * .34, k = Math.min(1, (T - s.t) / 260); grueso(cx, cx => { for (let i = 0; i < 10; i++) { const a = i * .628 + T / 1300; cx.fillStyle = `rgba(255,240,170,${.28 * k})`; cx.beginPath(); cx.moveTo(X, Y); cx.lineTo(X + Math.cos(a) * 76 * k, Y + Math.sin(a) * 76 * k); cx.lineTo(X + Math.cos(a + .3) * 76 * k, Y + Math.sin(a + .3) * 76 * k); cx.fill(); } }); const im = s.w ? weaponSprite(s.w, 64) : s.id ? itemIcon(s.id) : emblemIcon(s.i, true), z = s.w ? 64 : s.id ? 32 : 48; cx.drawImage(im, Math.round(X - z * k / 2), Math.round(Y - z * k / 2 + Math.sin(T / 300) * 2), Math.round(z * k), Math.round(z * k)); }
   }

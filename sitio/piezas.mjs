@@ -48,7 +48,9 @@ export function datos(j) {
     [['Idioma', 'Language'], j.ingles ? ['Español e inglés', 'English and Spanish'] : ['Español', 'Spanish']],
     [['Precio', 'Price'], ['Gratis', 'Free']],
   ].filter(Boolean);
-  return `<dl class="datos">${l.map(([k, v]) => `<div><dt>${di(...k)}</dt><dd>${di(...v)}</dd></div>`).join('')}</dl>`;
+  // La versión lleva a lo que trae.
+  const va = (k, v) => k[0] === 'Versión' && j.novedades?.length ? `<a href="#novedades">${v}</a>` : v;
+  return `<dl class="datos">${l.map(([k, v]) => `<div><dt>${di(...k)}</dt><dd>${va(k, di(...v))}</dd></div>`).join('')}</dl>`;
 }
 
 export function video(j) {
@@ -100,10 +102,14 @@ ${conQr(j)}
 </div></div></section>`;
 }
 
+/** Cuántas actualizaciones se ven sin desplegar las demás. */
+const A_LA_VISTA = 4;
+/** El lugar de actualizaciones de cada juego: sale de `novedades` en su ficha, la más nueva primero. */
 export function novedades(j) {
   const n = j.novedades || [], p = j.preguntas || []; if (!n.length && !p.length) return '';
+  const lista = l => `<ol class="nuevo">${l.map(([f, t, d]) => `<li>${fecha(f)}<h3>${di(...t)}</h3><p>${di(...d)}</p></li>`).join('')}</ol>`;
   return `<section class="tramo saber"><div class="caja">
-${n.length ? `<div id="novedades"><h2>${di('Lo nuevo', 'What’s new')}</h2><ol class="nuevo">${n.map(([f, t, d]) => `<li>${fecha(f)}<h3>${di(...t)}</h3><p>${di(...d)}</p></li>`).join('')}</ol></div>` : ''}
+${n.length ? `<div id="novedades"><h2>${di('Actualizaciones', 'Updates')}</h2>${j.app && j.unaVersion ? `<p class="va-en">${di(`Hoy va en la versión ${j.app}, en PC y Android.`, `Now on version ${j.app}, on PC and Android.`)}</p>` : ''}${lista(n.slice(0, A_LA_VISTA))}${n.length > A_LA_VISTA ? `<details class="antes"><summary>${di('Ver las anteriores', 'See earlier ones')}</summary>${lista(n.slice(A_LA_VISTA))}</details>` : ''}</div>` : ''}
 ${p.length ? `<div id="preguntas"><h2>${di('Preguntas', 'Questions')}</h2><div class="preguntas">${p.map(([q, r]) => `<details name="preguntas"><summary>${di(...q)}</summary><p>${di(...r)}</p></details>`).join('')}</div></div>` : ''}
 </div></section>`;
 }
@@ -123,7 +129,7 @@ const MARCA = '<a class="marca" href="/" aria-label="Velcore Games"><span class=
 
 export function barra(enlaces, j) {
   const l = enlaces.map(([h, es, en]) => `<a href="${h}">${di(es, en)}</a>`).join('\n      ');
-  return `<header class="barra" id="barra">
+  return `<header class="barra${j ? ' de-juego' : ''}" id="barra">
   <div class="caja">
     ${MARCA}
     <nav class="nav" aria-label="Principal">

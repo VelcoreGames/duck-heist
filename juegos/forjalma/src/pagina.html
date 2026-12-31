@@ -22,55 +22,66 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Título de Forjalma con una espada en llamas sobre un yunque">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#8f2433">
+<meta name="theme-color" content="#140c18">
 <style>
 *{box-sizing:border-box;min-width:0}
+:root{--il:env(safe-area-inset-left,0px);--ir:env(safe-area-inset-right,0px);--ib:env(safe-area-inset-bottom,0px);--it:env(safe-area-inset-top,0px);
+  --px:polygon(0 25%,7% 25%,7% 14%,14% 14%,14% 7%,25% 7%,25% 0,75% 0,75% 7%,86% 7%,86% 14%,93% 14%,93% 25%,100% 25%,100% 75%,93% 75%,93% 86%,86% 86%,86% 93%,75% 93%,75% 100%,25% 100%,25% 93%,14% 93%,14% 86%,7% 86%,7% 75%,0 75%)}
 html,body{height:100%}
-body{color-scheme:dark;margin:0;overflow:hidden;background:#8f2433;color:#ffe9d2;font:600 14px/1.3 "Trebuchet MS","Segoe UI",Verdana,sans-serif;display:grid;height:100dvh;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr) auto;gap:0 14px;padding:10px 18px 12px;
-  background-image:linear-gradient(#a62d3d,#8f2433 22%,#7a1c2b);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-#marca{align-self:center;font-size:17px;font-weight:800;color:#5d1220;text-shadow:0 1px 0 #c75463;margin:0}
-#marca span{font-weight:600;font-size:14px;margin-left:8px}
-#teclas{grid-column:1/-1;margin:0;padding-top:8px;text-align:center;color:#ffd3c4;font-size:14px}
-#teclas b{display:inline-block;min-width:24px;padding:1px 7px;margin:0 2px;border-radius:5px;background:#5d1220;color:#fff;box-shadow:0 2px 0 #430b16}
-#stage{grid-column:1/-1;display:grid;place-items:center;overflow:hidden;border-radius:14px 14px 34px 14px;background:#231a24;box-shadow:inset 0 3px 8px #0e0910,0 2px 0 #c0495a,0 -2px 0 #6a1624}
+body{color-scheme:dark;margin:0;overflow:hidden;background:#140c18;color:#ffe9d2;font:600 14px/1.3 "Trebuchet MS","Segoe UI",Verdana,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#marca{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+/* El juego llena la pantalla, de orilla a orilla */
+#stage{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden}
 #game{display:block;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none;background:#140c18;outline:0}
-#mute{justify-self:end;width:46px;height:44px;margin-bottom:6px;border:0;border-radius:12px;background:#5d1220;color:#ffe9d2;box-shadow:0 3px 0 #430b16;cursor:pointer;display:grid;place-items:center;padding:0;touch-action:manipulation}
-#mute:active{transform:translateY(2px);box-shadow:0 1px 0 #430b16}
-#mute:focus-visible{outline:3px solid #ffd860;outline-offset:2px}
+#orilla{position:fixed;visibility:hidden;padding-left:var(--il);padding-right:var(--ir)}
+button{touch-action:manipulation}
+#mute{position:fixed;z-index:2;right:calc(14px + var(--ir));bottom:calc(14px + var(--ib));width:48px;height:48px;border:0;background:#140c18a8;clip-path:var(--px);color:#ffe9d2;cursor:pointer;display:none;place-items:center;padding:0}
+[data-en=titulo] #mute{display:grid}
+#mute:active{background:#481c30}
+#mute:focus-visible{background:#8f2433}
 #mute svg{width:24px;height:24px}#mute .no{display:none}#mute.off{color:#d98a92}#mute.off .no{display:block}#mute.off .si{display:none}
-#controls{display:none}
-.touch{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);gap:0;touch-action:none}
-.touch #marca,.touch #teclas{display:none}
-.touch #controls{display:contents}
-.touch #stage{border-radius:0 0 26px 26px;box-shadow:inset 0 3px 8px #0e0910,0 3px 0 #6a1624}
-#dpad{position:relative;width:min(43vw,172px);aspect-ratio:1;touch-action:none;align-self:center;justify-self:center}
-#dpad i{position:absolute;width:35%;height:35%;background:#2c2630;box-shadow:0 4px 0 #17121b;display:grid;place-items:center}
-#dpad i::after{content:"";border:9px solid transparent;border-bottom-color:#6d6474;margin-top:-9px}
-#dpad .c{left:32.5%;top:32.5%;box-shadow:none;z-index:1}#dpad .c::after{border:0;width:46%;height:46%;border-radius:50%;margin:0;background:#231e27}
-#dpad [data-d=up]{left:32.5%;top:0;border-radius:9px 9px 0 0;height:36%}
-#dpad [data-d=down]{left:32.5%;bottom:0;border-radius:0 0 9px 9px;height:36%}#dpad [data-d=down]::after{transform:translateY(9px) rotate(180deg)}
-#dpad [data-d=left]{left:0;top:32.5%;border-radius:9px 0 0 9px;width:36%}#dpad [data-d=left]::after{transform:rotate(-90deg);margin:0 9px 0 0}
-#dpad [data-d=right]{right:0;top:32.5%;border-radius:0 9px 9px 0;width:36%}#dpad [data-d=right]::after{transform:rotate(90deg);margin:0 0 0 9px}
-#dpad .on{background:#463d4d;box-shadow:0 1px 0 #17121b}
-#ab{position:relative;width:min(43vw,172px);aspect-ratio:1;align-self:center;justify-self:center}
-#controls button{border:0;font:800 23px/1 "Trebuchet MS","Segoe UI",Verdana,sans-serif;color:#fff;touch-action:none;padding:0}
-#ab button{position:absolute;width:47%;height:47%;border-radius:50%;box-shadow:0 5px 0 #17121b,0 0 0 5px #7a1c2b}
-#ab [data-b=a]{right:0;top:9%;background:#e8762c;box-shadow:0 5px 0 #9a4312,0 0 0 5px #7a1c2b}
-#ab [data-b=b]{left:0;bottom:9%;background:#3c7f9c;box-shadow:0 5px 0 #1f4d62,0 0 0 5px #7a1c2b}
-#controls button.on{transform:translateY(3px);filter:brightness(1.15)}
-#controls #menu{width:84px;height:44px;border-radius:22px;background:#5d1220;font-size:15px;color:#ffe9d2;box-shadow:0 3px 0 #430b16;align-self:center;justify-self:center}
+/* Controles del celular: encima del juego y solo al andar por Zaah; en menús y combates se toca directo la pantalla. --u: medida según el alto */
+#controls{position:fixed;inset:0;--u:clamp(.8px,100vh/390,1.45px);--u:clamp(.8px,100dvh/390,1.45px);pointer-events:none;opacity:0;visibility:hidden;transition:opacity .14s .1s,visibility 0s .26s}
+.touch[data-en=mundo] #controls{opacity:1;visibility:visible;transition:opacity .14s}
+.touch[data-en=mundo] #controls>*{pointer-events:auto}
+#controls>*{position:absolute;touch-action:none}
+#controls button{border:0;padding:0;background:none;display:grid;place-items:center}
+#controls canvas{position:relative;image-rendering:pixelated;pointer-events:none}
+#dpad{left:calc(26*var(--u) + var(--il));bottom:calc(20*var(--u) + var(--ib));width:calc(158*var(--u));height:calc(158*var(--u))}
+#dpad::before{content:"";position:absolute;inset:calc(-18*var(--u))}
+#dpad::after{content:"";position:absolute;inset:0;z-index:-1;background:#140c1852;clip-path:var(--px)}
+#dpad i{position:absolute;width:34%;height:34%;background:#1c0a14;display:grid;place-items:center;opacity:.86}
+#dpad i::before{content:"";position:absolute;inset:calc(3*var(--u));background:linear-gradient(#5a3048 0 84%,#3a1a2e 84%)}
+#dpad i::after{content:"";position:relative;width:46%;height:46%;background:#ffe0a8;clip-path:polygon(40% 12%,60% 12%,60% 28%,76% 28%,76% 46%,92% 46%,92% 64%,8% 64%,8% 46%,24% 46%,24% 28%,40% 28%)}
+#dpad .c{left:33%;top:33%}#dpad .c::before{inset:0;background:#5a3048}#dpad .c::after{width:36%;height:36%;background:#3a1a2e;clip-path:none}
+#dpad [data-d=up]{left:33%;top:3%}#dpad [data-d=down]{left:33%;bottom:3%}#dpad [data-d=left]{left:3%;top:33%}#dpad [data-d=right]{right:3%;top:33%}
+#dpad [data-d=down]::after{transform:rotate(180deg)}#dpad [data-d=left]::after{transform:rotate(-90deg)}#dpad [data-d=right]::after{transform:rotate(90deg)}
+#dpad .on{opacity:1}#dpad .on::before{background:#e8762c}
+#controls button::before,#controls button::after{content:"";position:absolute;inset:0;background:#1c0a14;clip-path:var(--px)}
+#controls button::after{inset:calc(4*var(--u))}
+#controls button canvas{z-index:1}
+#controls button.on{filter:brightness(1.2)}#controls button.on canvas{transform:scale(.92)}
+#ba{right:calc(30*var(--u) + var(--ir));bottom:calc(26*var(--u) + var(--ib));width:calc(98*var(--u));height:calc(98*var(--u))}
+#controls #ba::after{background:linear-gradient(#ec7a5a 0 8%,#c4452c 8% 88%,#84261c 88%)}
+#bb{right:calc(142*var(--u) + var(--ir));bottom:calc(20*var(--u) + var(--ib));width:calc(66*var(--u));height:calc(66*var(--u))}
+#controls #bb::after{background:linear-gradient(#5a3048 0 86%,#3a1a2e 86%)}
+#controls #menu{right:calc(16px + var(--ir));top:calc(12px + var(--it));width:calc(86*var(--u));height:calc(44*var(--u))}
+#controls #menu::before,#controls #menu::after,#controls #usar::before,#controls #usar::after{clip-path:none}
+#controls #menu::before,#controls #usar::before{inset:0}
+#controls #menu::after,#controls #usar::after{inset:calc(3*var(--u));background:linear-gradient(#5a3048 0 86%,#3a1a2e 86%)}
+/* aparece solo cuando hay algo enfrente */
+#usar{right:calc(30*var(--u) + var(--ir));bottom:calc(136*var(--u) + var(--ib));min-width:calc(98*var(--u));height:calc(44*var(--u))}
+#controls #usar{padding:0 calc(14*var(--u))}#controls #usar[hidden]{display:none}
+#controls #usar::after{background:linear-gradient(#ffdc88 0 8%,#f0b050 8% 86%,#b8742c 86%)}
+#gira{display:none}
 @media (orientation:portrait){
-  .touch{grid-template:minmax(0,1fr) 50px auto 14px/1fr 1fr}
-  .touch #stage{grid-area:1/1/2/3}.touch #menu{grid-area:2/1/3/3}.touch #mute{grid-area:2/2/3/3;margin:0 14px 0 0;align-self:center;height:44px}
-  .touch #dpad{grid-area:3/1}.touch #ab{grid-area:3/2}
+  .touch #gira{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;background:linear-gradient(#1c1030,#3c1840 45%,#6c2448);font-size:17px}
+  #gira i{width:74px;height:126px;margin-bottom:30px;border:8px solid #ffe8b0;background:linear-gradient(#6c2448,#e06838 70%,#281428 70%);box-shadow:0 0 0 5px #1c0a14;animation:gira 2.4s steps(12) infinite}
+  #gira b{font-size:30px;line-height:1.1;color:#ffd860}
+  #gira button{min-height:52px;margin-top:10px;padding:0 24px;border:4px solid #1c0a14;outline:3px solid #f0b050;outline-offset:-7px;background:#8f3a34;color:#fff;font:inherit;font-weight:800}#gira button[hidden]{display:none}
 }
-@media (orientation:landscape){
-  .touch{grid-template:54px minmax(0,1fr)/minmax(132px,20vw) minmax(0,1fr) minmax(132px,20vw)}
-  .touch #stage{grid-area:1/2/3/3;border-radius:0;box-shadow:inset 0 0 8px #0e0910,-3px 0 0 #6a1624,3px 0 0 #6a1624}
-  .touch #mute{grid-area:1/1;justify-self:center;align-self:center;margin:0;height:44px}.touch #menu{grid-area:1/3;height:44px}
-  .touch #dpad{grid-area:2/1;width:min(19vw,148px)}.touch #ab{grid-area:2/3;width:min(19vw,148px)}
-}
-@media (max-height:520px) and (orientation:landscape){body:not(.touch) #teclas{display:none}}
+@keyframes gira{0%,25%{transform:none}60%,100%{transform:rotate(-90deg)}}
+@media (prefers-reduced-motion:reduce){#gira i{animation:none;transform:rotate(-90deg)}}
 #cuenta{width:min(92vw,380px);border:0;border-radius:16px;padding:22px;background:#2b1c28;color:#ffe9d2;box-shadow:0 0 0 3px #b0843c,0 18px 50px #0009;font-size:15px;user-select:text;-webkit-user-select:text;touch-action:auto}
 #cuenta::backdrop{background:#140c18cc}
 #cuenta h2{margin:0 0 6px;font-size:21px}#cuenta p{margin:0 0 14px;color:#e4c6b8}
@@ -85,12 +96,15 @@ body{color-scheme:dark;margin:0;overflow:hidden;background:#8f2433;color:#ffe9d2
 <h1 id="marca">FORJALMA<span>Crónicas del Acero Vivo</span></h1>
 <button id="mute" type="button" aria-pressed="false" aria-label="Silenciar audio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9.5v5h4l5 4.5V5L7 9.5z" fill="currentColor"/><path class="si" d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.3a8 8 0 0 1 0 11.4"/><path class="no" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
 <main id="stage"><canvas id="game" width="320" height="180" aria-label="Pantalla del juego Forjalma" role="img"></canvas></main>
+<div id="orilla"></div>
 <div id="controls">
 <div id="dpad" aria-label="Cruceta"><i data-d="up"></i><i data-d="left"></i><i class="c"></i><i data-d="right"></i><i data-d="down"></i></div>
-<div id="ab"><button type="button" data-b="b" aria-label="Botón B: volver o correr">B</button><button type="button" data-b="a" aria-label="Botón A: aceptar">A</button></div>
-<button type="button" id="menu" data-b="menu">MENÚ</button>
+<button type="button" id="usar" data-b="a" hidden></button>
+<button type="button" id="bb" data-b="b" aria-label="Botón B: mantener para correr"></button>
+<button type="button" id="ba" data-b="a" aria-label="Botón A: hablar y usar"></button>
+<button type="button" id="menu" data-b="menu" aria-label="Menú"></button>
 </div>
-<p id="teclas"><b>Flechas</b> o <b>WASD</b> mover · <b>Z</b> <b>Enter</b> aceptar · <b>X</b> <b>Esc</b> menú y volver · <b>Shift</b> correr · <b>M</b> silencio · <b>F</b> pantalla completa</p>
+<div id="gira" role="dialog" aria-label="Gira tu celular"><i aria-hidden="true"></i><b>Gira tu celular</b><span>Forjalma se juega acostado.</span><button type="button" hidden>Pantalla completa</button></div>
 <dialog id="cuenta" aria-labelledby="cuenta-t"><form method="dialog"><h2 id="cuenta-t">Cuenta de Velcore Games</h2><p>La misma de Duck Heist. Tu partida se guarda en la nube y te sigue a cualquier aparato.</p>
 <label>Usuario<input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" required></label><label>Contraseña<input name="clave" type="password" autocomplete="current-password" maxlength="128" required></label>
 <div><button type="button" data-x>Cancelar</button><button type="submit">Entrar</button></div><p role="status"></p><span>¿No tienes cuenta? <a href="/duck-heist/" target="_blank" rel="noopener">Créala en Duck Heist</a> y vuelve aquí.</span></form></dialog>

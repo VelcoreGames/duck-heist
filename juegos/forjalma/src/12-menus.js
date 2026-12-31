@@ -21,8 +21,8 @@ const Toast = { l: [], add(t) { const o = this.l.find(o => o.t === t); if (o) o.
 
 /* Fondo de menú: placas de acero remachadas */
 function menuBg(title, hue = '#4c5c78') {
-  const W = View.W, H = View.H; hue = mix(hue, '#1a1620', .6); box(0, 0, W, H, mix(hue, '#08070c', .45)); for (let y = 0; y < H; y += 24) for (let x = (y / 24 & 1) * -24; x < W; x += 48) { box(x + 1, y + 1, 46, 22, mix(hue, '#0c0a10', .25)); box(x + 1, y + 1, 46, 1, mix(hue, '#ffffff', .1)); box(x + 3, y + 3, 1, 1, mix(hue, '#ffffff', .3)); box(x + 44, y + 20, 1, 1, mix(hue, '#ffffff', .3)); }
-  box(0, 0, W, 17, '#20242e'); box(0, 0, W, 15, mix(hue, '#000000', .3)); box(0, 15, W, 1, '#a8865a'); text(title, 8, 2, '#ffffff', '#181c28');
+  const o = View.ox, W = View.cv.width / View.k, H = View.H, cx = View.cx; cx.save(); cx.translate(-o, 0); hue = mix(hue, '#1a1620', .6); box(0, 0, W, H, mix(hue, '#08070c', .45)); for (let y = 0; y < H; y += 24) for (let x = (y / 24 & 1) * -24; x < W; x += 48) { box(x + 1, y + 1, 46, 22, mix(hue, '#0c0a10', .25)); box(x + 1, y + 1, 46, 1, mix(hue, '#ffffff', .1)); box(x + 3, y + 3, 1, 1, mix(hue, '#ffffff', .3)); box(x + 44, y + 20, 1, 1, mix(hue, '#ffffff', .3)); }
+  box(0, 0, W, 17, '#20242e'); box(0, 0, W, 15, mix(hue, '#000000', .3)); box(0, 15, W, 1, '#a8865a'); cx.restore(); text(title, 8, 2, '#ffffff', '#181c28');
 }
 const backBtn = sc => { const w = 44; button(View.W - w - 5, 1, w, 13, 'Volver', false, { c: '#68768e' }); zone(View.W - w - 14, 0, w + 14, 18, () => sc.key('b')); };
 function weaponRow(w, x, y, wd, h, sel, o = {}) {

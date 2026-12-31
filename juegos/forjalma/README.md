@@ -45,6 +45,8 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
 
 En la PC se juega en la página; en Android, con la app (o en el navegador del celular), y en iPhone se agrega a la pantalla de inicio desde Safari. Cada lugar enseña solo lo suyo: `LUGAR` en `src/16-aparato.js` dice si es `pc`, `cel` o `app`.
 
+El juego llena la pantalla de orilla a orilla (`View.resize` en `src/01-core.js`): lo ancho cambia con cada pantalla y el alto es de 172 unidades o más. En el celular se juega acostado; parado, pide girarlo. La cruceta y los botones van encima y solo salen al andar (`Mando`, en el mismo archivo): en menús y combates se toca directo, así que **todo lo que se pueda hacer con una tecla debe tener su zona para tocar**. `View.sl` y `View.sr` son lo que tapa la cámara a cada lado.
+
 ### Una sola versión para todo
 
 El juego en la PC, en el navegador del celular y la app de Android llevan **el mismo número** y se publican juntos. El número vive en `app.json`: el juego lo enseña en el título y en Opciones, el APK lo trae por dentro y la página de Velcore Games lo pone en la ficha. (`construir.js` saca además una huella del contenido, que no se enseña: sirve para saber si la página abierta ya es vieja y qué copia guardar para jugar sin internet.)
@@ -64,7 +66,7 @@ Quien tenga la app anterior ve "Actualiza la app" cada vez que la abre, con el b
 
 ### La app de Android
 
-`android/` abre `https://velcoregames.com/forjalma/` a pantalla completa, parado o acostado, y comparte la partida con el Chrome del mismo celular. Android la reconoce por la huella de su llave en `public/.well-known/assetlinks.json`.
+`android/` abre `https://velcoregames.com/forjalma/` a pantalla completa y acostado, y comparte la partida con el Chrome del mismo celular. Android la reconoce por la huella de su llave en `public/.well-known/assetlinks.json`.
 
 **La llave de firma nunca se sube al repositorio.** La guarda el dueño del juego: `forjalma.jks` y `llave.properties` (con `archivo`, `alias` y `clave`). Sin ella no se puede actualizar la app ya instalada. Los dibujos del icono y la portada se generan con `herramientas/imagenes.js --app`.
 

@@ -102,7 +102,9 @@ function manto(l, k, f) {
 const PASOS = [{ l: [[6, -50], [18.5, -30], [17.5, -5]], c: [[-4, -50], [-11, -29], [-20, -5]] }, { l: [[7, -46], [25, -31], [24, -5]], c: [[-4, -46], [-15, -25], [-32, -7]] }, { l: [[6, -34], [19, -25], [18, -5]], c: [[-4, -34], [-7, -7], [-24, -5]] },
   { l: [[6, -46], [22, -29], [24, -5]], c: [[-4, -46], [-17, -26], [-30, -5]] }, { l: [[4, -45], [20, -28], [31, -5]], c: [[-6, -45], [-20, -26], [-20, -5]] }, { l: [[8, -38], [31, -30], [33, -5]], c: [[-3, -38], [-21, -22], [-41, -5]] }, { l: [[6, -50], [25, -37], [15, -16]], c: [[-4, -50], [-17, -30], [-35, -20]] },
   { l: [[6, -34], [28, -28], [28, -5]], c: [[-4, -34], [-16, -12], [-37, -5]] }, { l: [[6, -47], [15, -25], [3, -5]], c: [[-4, -47], [-3, -24], [-23, -17]] }, { l: [[4, -47], [22, -32], [30, -5]], c: [[-6, -47], [-22, -29], [-25, -5]] },
-  { l: [[6, -48], [14, -27], [7, -5]], c: [[-4, -48], [-1, -26], [-13, -7]] }, { l: [[7, -50], [25, -45], [17, -26]], c: [[-3, -50], [11, -39], [-5, -25]] }, { l: [[10, -33], [35, -31], [38, -5]], c: [[-2, -33], [-23, -18], [-46, -5]] }, { l: [[7, -48], [28, -47], [39, -29]], c: [[-4, -48], [-22, -39], [-41, -31]] }, { l: [[6, -43], [25, -29], [33, -5]], c: [[-4, -43], [-24, -27], [-34, -5]] }];
+  { l: [[6, -48], [14, -27], [7, -5]], c: [[-4, -48], [-1, -26], [-13, -7]] }, { l: [[7, -50], [25, -45], [17, -26]], c: [[-3, -50], [11, -39], [-5, -25]] }, { l: [[10, -33], [35, -31], [38, -5]], c: [[-2, -33], [-23, -18], [-46, -5]] }, { l: [[7, -48], [28, -47], [39, -29]], c: [[-4, -48], [-22, -39], [-41, -31]] }, { l: [[6, -43], [25, -29], [33, -5]], c: [[-4, -43], [-24, -27], [-34, -5]] },
+  /* 15 patada, 16 paso cruzado */
+  { l: [[6, -49], [24, -41], [43, -44]], c: [[-4, -49], [-10, -27], [-15, -5]] }, { l: [[6, -44], [16, -22], [-6, -5]], c: [[-4, -44], [14, -29], [27, -5]] }];
 /* la cadera de cada postura mueve al tronco */
 const CADERA = PASOS.map(({ l, c }) => [(l[0][0] + c[0][0]) / 2 - 1, l[0][1] + 50]);
 function piernas(l, k, pose = 0) {
@@ -312,7 +314,7 @@ const escala = u => Math.round(u * 40) / 20;
 class Luchador {
   constructor(look, s, atras = false) { this.atras = atras; this.W = [null, null]; this.z = 1; this.blanco = 0; this.l = look; this.s = s; this.m = s ? -1 : 1; this.base = atras; this.vol = 0; this.aire = 0; this.barre = 0; this.ox = this.oy = this.sx = 0; this.vis = 1; this.cae = 0; this.golpe = -1; this.t = s * 900; this.h = [0, 1].map(() => ({ x: 0, y: 0, a: 0 })); this.g = [null, null]; this.est = [[], []]; this.inc = 0; this.p = null; this.cad = [0, 0]; this.cansa = 0; this.fan = null; }
   get estampa() { const w = this.W[0] || this.W[1]; return this.l.err || !w ? [3, 4] : ESTAMPA[w.f]; }
-  get postura() { return this.cae > .4 ? 2 : this.p ?? this.estampa[0]; }
+  get postura() { return this.cae > .4 ? 2 : this.p ?? (this.cansa && !this.l.err ? 7 : this.estampa[0]); }
   /* cuánto se movió el hombro i por la cadera y la inclinación */
   hombro(i) { const [sx, sy] = (this.atras ? HOMBRO_E : HOMBRO)[i], r = this.inc * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), y = sy + 52; return [sx * c - y * s - sx + this.cad[0], sx * s + y * c - y + this.cad[1]]; }
   /* ¿la mano i es la del lado izquierdo de la pantalla? (sin contar el espejo del rival) */
