@@ -1,6 +1,6 @@
 // La vara de velcoregames.com (sitio/): que cada página diga y enseñe el juego de verdad, y que sirva para todos.
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs datos            compara los datos y dibujos con juegos/duck-heist/src/ (necesita: npm run dev -- --port 5199)
-//   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs recorre [parte]  la abre y la usa: inicio, catalogo, muchos, fotos, zafo, atraco, atracocel, atracoflechas, banda, tren, armas, alerta, edificio, textos, tam1920, tam1440, tam1024, tam1180, tam820, tam844, tam390, tam360, contraste, teclado, quieta, sinred, video, retumbo, isla, forjalma, zaah
+//   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs recorre [parte]  la abre y la usa: inicio, catalogo, muchos, fotos, zafo, actualizaciones, atraco, atracocel, atracoflechas, banda, tren, armas, alerta, edificio, textos, tam1920, tam1440, tam1024, tam1180, tam820, tam844, tam390, tam360, contraste, teclado, quieta, sinred, video, retumbo, isla, forjalma, zaah
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs mide             cuadros por segundo de cada escena en un celular lento
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs rutas            direcciones, botones e imágenes para compartir (necesita: npm run build)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm');
@@ -125,7 +125,7 @@ async function unTamano(nav, w, h, dedo, pagina, idioma) {
       rotas: [...document.images].filter(i => i.checkVisibility() && i.complete && !i.naturalWidth).map(i => i.src), juego: !!document.querySelector('.datos') }; });
   ok(m.ancho <= 0, `${que}: nada se sale de lado (${m.ancho} px)`); ok(!m.salen.length, `${que}: todo cabe (${m.salen.join(' | ')})`); ok(!m.fuera.length, `${que}: nada se sale de su papel (${m.fuera.join(' | ')})`); ok(!m.cortados.length, `${que}: ningún texto cortado (${m.cortados.join(' | ')})`); if (dedo) ok(!m.chicos.length, `${que}: botones de 44 px o más (${m.chicos.join(' | ')})`); ok(!m.encima.length, `${que}: ningún botón encima de otro (${m.encima.join(' | ')})`); ok(!m.rotas.length, `${que}: todas las imágenes cargan (${m.rotas.join(' ')})`);
   ok(await p.evaluate(() => new Set([...document.querySelectorAll('.nav a')].map(a => a.offsetTop + ' ' + a.offsetHeight)).size <= 1), `${que}: el menú cabe en un renglón`);
-  if (m.juego) { const alguno = s => p.locator(s).evaluateAll(l => l.some(e => e.checkVisibility() && e.getClientRects().length > 0)); ok(await alguno('main a[href*="?instalar"],main a[href*="descargas"]') === (!!dedo && pagina !== FORJ), `${que}: ${dedo ? 'ofrece' : 'no ofrece'} instalar`); ok(await alguno('.qr') === !dedo, `${que}: ${dedo ? 'no enseña' : 'enseña'} el código para abrirlo en el celular`); }
+  if (m.juego) { const alguno = s => p.locator(s).evaluateAll(l => l.some(e => e.checkVisibility() && e.getClientRects().length > 0)); ok(await alguno('main a[href*="?instalar"],main a[href*="descargas"]') === !!dedo, `${que}: ${dedo ? 'ofrece' : 'no ofrece'} instalar`); ok(await alguno('.qr') === !dedo, `${que}: ${dedo ? 'no enseña' : 'enseña'} el código para abrirlo en el celular`); }
   await cierra(p, que);
 }
 
@@ -331,6 +331,24 @@ const PARTES = {
       await p.locator(b).click(); ok(await parado(), `${nombre}: el botón lo pausa`); ok(await hasta(p, b => /reproducir|reanudar/i.test(document.querySelector(b).getAttribute('aria-label')), 2000, b), `${nombre}: y dice que lo reanuda`); await p.locator(b).click(); ok(await corre(), `${nombre}: el botón lo sigue`); await p.evaluate(() => { const v = document.querySelector('.peli video').getBoundingClientRect(); scrollBy({ top: v.top > 1500 ? -1e6 : 2500, behavior: 'instant' }); }); await espera(100); ok(await parado(), `${nombre}: se detiene al irse`); await cierra(p, nombre);
       const q = await abre2({ ahorra: true }); await ver(q, v); await espera(900); ok(!q.pidio.some(u => /\.mp4/.test(u)), `${nombre}: con ahorro de datos no se descarga solo`); await q.locator(b).click(); ok(await hasta(q, v => !document.querySelector(v).paused, 8000, v), `${nombre}: pero sí al pedirlo`); await cierra(q, `${nombre} con ahorro de datos`);
     }
+  },
+  /** Cada juego tiene su lugar de actualizaciones: se llega desde el menú y desde su versión, y dice qué trae la de ahora. */
+  async actualizaciones(nav) {
+    const { JUEGOS } = await import(path.join(RAIZ, 'sitio/juegos.mjs'));
+    await Promise.all(JUEGOS.map(async j => {
+      const pagina = `/juegos/${j.id}/`, n = j.novedades?.length ?? 0; if (!ok(n > 0, `${j.nombre}: tiene actualizaciones`)) return;
+      if (j.app) ok(j.novedades.some(([, [t], [d]]) => `${t} ${d}`.includes(j.app.replace(/^(\d+\.\d+)\.0$/, '$1'))), `${j.nombre}: cuenta qué trae la ${j.app}`);
+      ok(j.novedades.every(([f], i, l) => !i || f <= l[i - 1][0]), `${j.nombre}: la más nueva va primero`);
+      for (const [que, o] of [['pc', {}], ['celular', { ve: CEL, dedo: true }], ['inglés', { idioma: 'en' }]]) {
+        const p = await abre(nav, { ...o, pagina }), donde = `${j.nombre} ${que}`, llega = () => hasta(p, () => { const r = document.querySelector('#novedades h2').getBoundingClientRect(); return r.top >= document.getElementById('barra').getBoundingClientRect().bottom && r.bottom < innerHeight * .6; }, 5000);
+        if (o.dedo) { await p.locator('#menu-btn').tap(); await p.locator('#menu a[href="#novedades"]').tap(); } else await p.locator('.nav a[href="#novedades"]').click(); ok(await llega(), `${donde}: el menú lleva a sus actualizaciones`);
+        if (j.unaVersion) { await p.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); await p.locator('.datos a[href="#novedades"]').first().click(); ok(await llega(), `${donde}: su versión también`); ok((await p.locator('.va-en').innerText()).includes(j.app), `${donde}: y dice en cuál va`); }
+        const ven = () => p.locator('#novedades li').evaluateAll(l => l.filter(e => e.checkVisibility() && e.getClientRects().length).length); ok(await ven() === Math.min(n, 4), `${donde}: se ven las últimas (${await ven()} de ${n})`);
+        if (n > 4) { await p.locator('.antes summary').click(); ok(await ven() === n, `${donde}: y las anteriores se despliegan (${await ven()} de ${n})`); } await cierra(p, `actualizaciones ${donde}`);
+      }
+    }));
+    // La barra de un juego, con todos sus enlaces, cabe en las pantallas donde se enseña.
+    await mideTamanos(nav, [[1280, 720], [1366, 768], [1200, 800]], JUEGOS.map(j => `/juegos/${j.id}/`));
   },
   async retumbo(nav) {
     for (const [que, o] of [['pc', {}], ['celular', { ve: CEL, dedo: true }], ['inglés', { idioma: 'en' }], ['quieta', { quieta: true }]]) {

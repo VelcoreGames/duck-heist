@@ -57,7 +57,8 @@ function toggleMenu(open){
 menuBtn.addEventListener('click', () => toggleMenu(menu.hidden));
 menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => toggleMenu(false)));
 addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { toggleMenu(false); menuBtn.focus(); } });
-addEventListener('resize', () => { if (innerWidth > 1140 && !menu.hidden) toggleMenu(false); });
+// Se cierra solo cuando la barra ya enseña los enlaces: el ancho depende de cuántos lleva.
+addEventListener('resize', () => { if (!menu.hidden && getComputedStyle($('menu-btn')).display === 'none') toggleMenu(false); });
 { // La parte de la página en la que vas se marca en la barra
   const links = [...document.querySelectorAll('.nav a[href^="#"]')];
   const ve = new IntersectionObserver(es => es.forEach(en => { const a = links.find(x => x.hash === '#' + en.target.id); if (a) a.classList.toggle('activo', en.isIntersecting); }), { rootMargin:'-45% 0px -54% 0px' });

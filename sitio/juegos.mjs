@@ -112,7 +112,7 @@ export const JUEGOS = [
     imagen: '/zafo/enlace-v3.jpg',
     generos: ['Juego de cartas', 'Juego social'],
     palabras: 'baraja naipes casino blackjack veintiuna fiesta reunión pareja novios verdad reto preguntas mímica me debes una party deck truth dare couple',
-    secciones: [['como', 'Cómo se juega', 'How it works'], ['juegos', 'Los 26 juegos', 'The 26 games'], ['instalar', 'En tu celular', 'On your phone'], ['novedades', 'Novedades', 'What’s new'], ['preguntas', 'Preguntas', 'Questions']],
+    secciones: [['como', 'Cómo se juega', 'How it works'], ['juegos', 'Los 26 juegos', 'The 26 games'], ['instalar', 'En tu celular', 'On your phone'], ['preguntas', 'Preguntas', 'Questions']],
     novedades: [
       ['2026-12-31', ['Versión 1.6: cada quien con lo suyo', 'Version 1.6: made for where you play'], ['En la PC ya solo salen ajustes de PC, con un botón para copiar el enlace de tu sala. En la app, solo los de la app.', 'On a PC you now see only PC settings, with a button to copy your room link. In the app, only the app’s own.']],
       ['2026-12-31', ['Versión 1.5, con logo nuevo', 'Version 1.5, with a new logo'], ['Cuatro cartas, y la última se zafa. Desde hoy el juego y la app de Android llevan el mismo número de versión.', 'Four cards, and the last one slips away. From today the game and the Android app share one version number.']],
@@ -139,7 +139,9 @@ export const JUEGOS = [
     personas: [1, 1],
     jugar: 'https://retumbo.velcoregames.com/',
     instalar: 'https://retumbo.velcoregames.com/?instalar',
-    app: '1.1',
+    // RETUMBO vive en su propio repositorio: en cada versión se cambia aquí el número y se agrega qué trae en `novedades`.
+    app: '0.12.0',
+    unaVersion: true,
     control: true,
     sinInternet: true,
     ingles: true,
@@ -157,6 +159,8 @@ export const JUEGOS = [
     medidaFotos: [1280, 720],
     fotos: [
       ['retumbo/fogata-v1', ['Una fogata, un Cuito y toda la noche por delante', 'A campfire, a Cuito and the whole night ahead']],
+      ['retumbo/fragua-v1', ['Dos fraguas trabajan al anochecer, junto a la casa', 'Two forges at work at dusk, next to the house']],
+      ['retumbo/casa-v1', ['Una casa de madera en el claro', 'A wooden house in the clearing']],
       ['retumbo/cascada-v1', ['Un Tamborón toma el sol junto a la cascada', 'A Tamborón basking by the waterfall']],
       ['retumbo/pulso-v1', ['El pulso enseña qué hay cerca y a cuántos metros', 'The pulse shows what is near and how far']],
       ['retumbo/ceiba-v1', ['La ceiba, en medio de la selva', 'The ceiba, deep in the jungle']],
@@ -167,7 +171,7 @@ export const JUEGOS = [
       teclado: [
         [['w', 'a', 's', 'd'], 'Caminar', 'Walk'], [['shift'], 'Correr', 'Run'], [[' '], 'Brincar', 'Jump'], [['c'], 'Agacharte', 'Crouch'],
         [['q'], 'Escuchar', 'Listen'], [['e'], 'Tomar y usar', 'Pick up and use'], [['raton'], 'Pegar', 'Hit'], [['derecho'], 'Cubrirte', 'Block'],
-        [['f'], 'Llamar a tu compañía', 'Call your companion'], [['1–5'], 'Notas de la ocarina', 'Ocarina notes'], [['tab'], 'Morral', 'Bag'], [['m'], 'Mapa', 'Map'],
+        [['f'], 'Llamar a tu compañía', 'Call your companion'], [['1–5'], 'Notas de la ocarina', 'Ocarina notes'], [['b'], 'Construir', 'Build'], [['tab'], 'Morral', 'Bag'], [['m'], 'Mapa', 'Map'],
       ],
       control: [
         [['Palanca izquierda|Left stick'], 'Caminar', 'Walk'], [['Palanca derecha|Right stick'], 'Mirar', 'Look'], [['R3'], 'Escuchar', 'Listen'], [['A'], 'Brincar', 'Jump'],
@@ -177,12 +181,15 @@ export const JUEGOS = [
       foto: ['retumbo-cel-v1.webp', 1688, 780, ['RETUMBO en un celular, con la palanca a la izquierda y los botones a la derecha', 'RETUMBO on a phone, with the stick on the left and the buttons on the right']],
     },
     novedades: [
+      ['2026-12-31', ['Versión 0.12: metales y armaduras', 'Version 0.12: metals and armor'], ['Busca vetas con el oído, haz una fragua y sube tus herramientas de piedra a cobre, bronce y metal cantor. Hay cinco tipos de ropa y armadura, y la app de Android ya lleva el mismo número que el juego.', 'Find ore veins by ear, build a forge and take your tools from stone to copper, bronze and singing metal. There are five kinds of clothes and armor, and the Android app now shares the game’s version number.']],
+      ['2026-12-31', ['Versión 0.11: ya se construye', 'Version 0.11: building is here'], ['Con el martillo pones pisos, muros, puertas y techos, y luego los mueves o los mejoras. También hay cofres, y comer y beber se ve mordida a mordida.', 'Use the hammer to place floors, walls, doors and roofs, then move or upgrade them. There are chests too, and you eat and drink bite by bite.']],
+      ['2026-12-31', ['Versión 0.10: la historia de Nara', 'Version 0.10: Nara’s story'], ['Piedras que cantan guardan doce recuerdos. Seguir la historia es a tu gusto: el mundo sigue sin ella.', 'Singing stones hold twelve memories. Following the story is up to you: the world goes on without it.']],
       ['2026-12-31', ['La selva se rehízo', 'The jungle was rebuilt'], ['Versión 0.9: árboles, agua, nubes y luz nuevos, y pasto que el viento acuesta.', 'Version 0.9: new trees, water, clouds and light, and grass that bends in the wind.']],
       ['2026-12-31', ['Un mundo sin orilla', 'A world without edges'], ['Versión 0.8: cada partida es un mundo distinto que puedes compartir con su semilla.', 'Version 0.8: every game is a different world you can share with its seed.']],
       ['2026-12-31', ['Todo suena de verdad', 'Real sounds everywhere'], ['Versión 0.7: pasos, criaturas, ocarina, mar y aves salen de grabaciones.', 'Version 0.7: footsteps, creatures, ocarina, sea and birds all come from recordings.']],
     ],
     preguntas: [
-      [['¿Ya está terminado?', 'Is it finished?'], ['Todavía no. Está en construcción y ya se juega el principio: haces tu lanza, prendes el fuego, consigues compañía y subes al risco.', 'Not yet. It’s in the works, and the beginning is ready to play: make your spear, light the fire, find a companion and climb the cliff.']],
+      [['¿Ya está terminado?', 'Is it finished?'], ['Todavía no. Está en construcción y ya se juega el principio: haces tu lanza, prendes el fuego, consigues compañía, levantas tu casa y sigues la historia si quieres.', 'Not yet. It’s in the works, and the beginning is ready to play: make your spear, light the fire, find a companion, build your home and follow the story if you like.']],
       [['¿Cuesta algo o pide cuenta?', 'Does it cost anything or need an account?'], ['Ninguna de las dos cosas.', 'Neither.']],
       [['¿Dónde se guardan mis partidas?', 'Where are my games saved?'], ['En el aparato donde juegas. Caben doce.', 'On the device you play on. There’s room for twelve.']],
       [['¿Mi celular lo aguanta?', 'Will my phone run it?'], ['El juego empieza con una calidad que le quede a tu aparato y la puedes cambiar en los ajustes.', 'The game starts at a quality level that suits your device, and you can change it in settings.']],

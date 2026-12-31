@@ -39,6 +39,13 @@ function simula(cuantos) {
   });
 }
 
+/** El menú de un juego: sus secciones y, si tiene novedades, sus actualizaciones. Van antes de las preguntas, como en la página. */
+function menuDe(j) {
+  const s = (j.secciones || []).map(([a, es, en]) => [`#${a}`, es, en]);
+  if (j.novedades?.length) { const i = s.findIndex(([a]) => a === '#preguntas'); s.splice(i < 0 ? s.length : i, 0, ['#novedades', 'Actualizaciones', 'Updates']); }
+  return [['/juegos/', 'Juegos', 'Games'], ...s];
+}
+
 /** `adelanta`: archivos que la página de un juego baja con calma. `entero`: el código sin apretar, para las pruebas. */
 export async function armaSitio(salida, { simular = 0, adelanta = {}, entero = false } = {}) {
   const todos = [...JUEGOS, ...simula(simular)], ids = todos.map(j => j.id);
@@ -133,7 +140,7 @@ ${juego ? `<div class="fijo" id="fijo">${P.jugar(juego, '', [`Jugar ${juego.nomb
       ruta: P.pagina(j), plantilla: propia ? j.id : 'juego', nombre: j.id, titulo: [`${j.completo} | Velcore Games`, `${j.completo} | Velcore Games`], descripcion: j.descripcion[0], imagen: j.imagen,
       ld: [P.ORG, P.fichaLd(j), P.migas([['Velcore Games', '/'], ['Juegos', '/juegos/'], [j.nombre, P.pagina(j)]])], juego: j, persecucion: extra.persecucion,
       piezas: { id: j.id, nombre: j.nombre, lema: P.di(...j.lema), descripcion: P.di(...j.descripcion), arte: j.cartel, logo: j.logo || '', colores: `--c:${muro};--a:${acento};--l:${letra}`, jugar: P.jugar(j), instalar: P.instalar(j), datos: P.datos(j), video: j.video ? P.video(j) : '', videogrande: j.video ? `<section class="tramo"><div class="caja">${P.video(j)}</div></section>` : '', fotos: P.fotos(j), controles: P.controles(j), novedades: P.novedades(j), otros: P.otros(j, todos), conqr: P.conQr(j), modos: j.id === 'zafo' ? P.modos(GRUPOS) : '' },
-      css: ['base', 'carteles', 'juego', ...mio('estilo', 'css')], js: extra.codigo || mio('codigo', 'js'), nav: [['/juegos/', 'Juegos', 'Games'], ...(j.secciones || []).map(([a, es, en]) => [`#${a}`, es, en])],
+      css: ['base', 'carteles', 'juego', ...mio('estilo', 'css')], js: extra.codigo || mio('codigo', 'js'), nav: menuDe(j),
       cabeza: (adelanta[j.id] || []).map(a => `<link rel="prefetch" href="${a}"${a.endsWith('.js') ? ' as="script" crossorigin' : ' as="style"'}>\n`).join(''),
     }));
   }
