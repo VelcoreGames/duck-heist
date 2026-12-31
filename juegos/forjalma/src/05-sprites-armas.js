@@ -112,8 +112,8 @@ const SHAPE = {
   },
   dagas(R, m, s, sh) {
     const base = { ...R.g }, k = R.k, H = R.w; const out = [];
-    for (const [dx, a, q] of [[-.13, 68, 0], [.13, 22, 1]]) {
-      R.grp(H / 2 + dx * H, H / 2 - dx * H * .3 + H * .06, q ? a : a, k);
+    for (const [dx, a, q] of R.mano ? [[0, 0, 0]] : [[-.13, 68, 0], [.13, 22, 1]]) {
+      if (!R.mano) R.grp(H / 2 + dx * H, H / 2 - dx * H * .3 + H * .06, q ? a : a, k);
       const L = [22, 25, 28][s], w = [3.6, 4.2, 4.6][s], cv = u => (q ? 1 : -1) * u * u / 170 * (s ? 1 : .4);
       R.strip(-24, -8, 0, 1.9, 1.9, u => (Math.floor(u) % 3 ? m.hd[1] : m.hd[2]));
       const tp = u => u > L - 9 ? w * (L - u) / 9 : w; R.strip(-6, L, cv, tp, tp, bladeTone(q ? { ...m, bl: m.b2 || m.bl, b2: null } : { ...m, b2: null }, -6, L));
@@ -169,8 +169,8 @@ const SHAPE = {
   },
   guanteletes(R, m, s, sh) {
     const H = R.w, k = R.k, out = [], sc = [.95, 1, 1.02][s];
-    for (const q of [0, 1]) {
-      const P = q ? m.b2 || m.bl : m.bl; R.grp(H * (q ? .69 : .31), H * (q ? .43 : .6), q ? 58 : 72, k * sc);
+    for (const q of R.mano ? [0] : [0, 1]) {
+      const P = q ? m.b2 || m.bl : m.bl; if (!R.mano) R.grp(H * (q ? .69 : .31), H * (q ? .43 : .6), q ? 58 : 72, k * sc);
       R.strip(-22, -4, 0, u => 6 + (-u - 4) * .26, u => 6 + (-u - 4) * .26, (u, d, l) => (Math.floor(u) === -21 || Math.floor(u) === -5 ? m.tr[0] : d < -l * .3 ? m.hd[0] : d < l * .4 ? m.hd[1] : m.hd[2]));
       R.disc(4, 0, 11, 10.5, (x, y) => { const z = x * .6 - y * .8; return z > .62 ? P[0] : z > .25 ? P[1] : z > -.35 ? P[2] : P[3]; });
       for (let i = -1; i < 3; i++) { R.disc(13, -8.2 + (i + 1) * 5.4, 4, 2.8, ballTone([P[1], P[2], P[3]])); if (s) R.poly([[15, -10.4 + (i + 1) * 5.4], [15 + 4 + s * 3, -8.2 + (i + 1) * 5.4], [15, -6 + (i + 1) * 5.4]], m.tr[0]); }
@@ -189,7 +189,7 @@ const SHAPE = {
     return [[32, -w], [28, w], [L - 5, 1], [6, 3], [18, -8], [-8, -3]];
   },
   escudo(R, m, s, sh) {
-    const H = R.w; R.grp(H / 2, H / 2, 90, R.k); const P = m.bl, Q = m.b2 || m.bl;
+    const H = R.w; if (!R.mano) R.grp(H / 2, H / 2, 90, R.k); const P = m.bl, Q = m.b2 || m.bl;
     if (s === 0) {
       R.disc(0, 0, 24, 24, m.tr[2]); R.disc(0, 0, 23, 23, (x, y) => x * .6 - y * .8 > 0 ? m.tr[0] : m.tr[1]);
       R.disc(0, 0, 18.5, 18.5, (x, y, u, v) => { const z = x * .6 - y * .8; return Math.abs(u) < 1.4 || Math.abs(v) < 1.4 ? P[4] : z > .5 ? P[1] : z > -.3 ? P[2] : P[3]; });
@@ -229,24 +229,33 @@ const SHAPE = {
   }
 };
 const HAND_OF = { espada: 'cuero', katana: 'rojo', dagas: 'negro', guadana: 'negro', hacha: 'madera', mazo: 'madera', mandoble: 'azul', guanteletes: 'cuero', lanza: 'madera', escudo: 'cuero', arco: 'madera', baston: 'madera' };
-const _ws = new Map();
-/* Devuelve el canvas del arma. Apunta arriba-derecha; el bando rival se dibuja espejado. */
-function weaponSprite(w, size = 64, shut = false) {
-  const key = [w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, size, shut ? 1 : 0].join('|'); let c = _ws.get(key); if (c) return c;
-  const T = TYPES[w.t[0]], T2 = w.t[1] ? TYPES[w.t[1]] : null, q = size * 2, R = new Raster(q, q), sc = [.82, .88, .92][w.st], sh = { hacha: 3, mazo: 3.4, baston: 2.6, guadana: 1.6, mandoble: 1, katana: 1 }[w.f] || 0;
+function matiz(w) {
+  const T = TYPES[w.t[0]], T2 = w.t[1] ? TYPES[w.t[1]] : null;
   const m = { bl: T.r, b2: T2 ? T2.r : null, hd: HANDLE[HAND_OF[w.f]], tr: w.relic ? TRIM[2] : TRIM[w.st], o: T.o, rune: T2 ? T2.r[1] : w.t[0] === 'forja' ? T.r[3] : T.r[1], gem: w.t[0] === 'forja' ? ['#fff', '#ffb0a0', '#d84838'] : T.r };
   if (w.t[0] === 'forja' && T2) m.gem = T2.r;
-  R.grp(q / 2 - sh * q / 64, q / 2 + sh * q / 64, 45, q / 64 * sc * (size < 40 ? 1.02 : 1));
-  const an = SHAPE[w.f](R, m, w.st, shut);
-  if (size >= 40) an.slice(0, [2, 4, 6][w.st]).forEach((a, i) => {
+  return m;
+}
+function adornos(R, w, an) {
+  const T2 = w.t[1];
+  an.slice(0, [2, 4, 6][w.st]).forEach((a, i) => {
     const t = T2 && i & 1 ? w.t[1] : w.t[0]; if (t === 'forja') return;
     const p = a.px || R.at(a[0], a[1]), rows = ORN[t], ww = rows[0].length, hh = rows.length;
     rows.forEach((r, j) => { for (let x = 0; x < ww; x++) { const ch = r[i & 1 ? ww - 1 - x : x]; if (ch !== '.') R.set(p[0] + x - (ww >> 1), p[1] + j - (hh >> 1), TYPES[t].r[+ch]); } });
   });
+}
+const _ws = new Map();
+/* Devuelve el canvas del arma. Apunta arriba-derecha; el bando rival se dibuja espejado. */
+function weaponSprite(w, size = 64, shut = false) {
+  const key = [w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, size, shut ? 1 : 0].join('|'); let c = _ws.get(key); if (c) return c;
+  const T = TYPES[w.t[0]], q = size * 2, R = new Raster(q, q), sc = [.82, .88, .92][w.st], sh = { hacha: 3, mazo: 3.4, baston: 2.6, guadana: 1.6, mandoble: 1, katana: 1 }[w.f] || 0;
+  const m = matiz(w);
+  R.grp(q / 2 - sh * q / 64, q / 2 + sh * q / 64, 45, q / 64 * sc * (size < 40 ? 1.02 : 1));
+  const an = SHAPE[w.f](R, m, w.st, shut);
+  if (size >= 40) adornos(R, w, an);
   relieve(R, .07); R.outline(T.o); c = R.canvas(); c.hd = 1; _ws.set(key, c); return c;
 }
 /* Silueta de un color (parpadeos y evolución) */
-const _sil = new Map();
+const _sil = new WeakMap();
 function silhouette(c, col) {
   let m = _sil.get(c); if (!m) _sil.set(c, m = {}); if (m[col]) return m[col];
   const o = mk(c.width, c.height), x = o.getContext('2d'); o.hd = c.hd; x.drawImage(c, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, o.width, o.height); return m[col] = o;

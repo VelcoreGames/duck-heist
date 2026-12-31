@@ -47,13 +47,13 @@ for (const t in DA) { const antes = TALK[t]; TALK[t] = async (W, e) => { if (t =
 /* ---------- Kael, el rival ---------- */
 const KAEL = L(1, 1, 4, 7, 3), premio = async (it, t) => { for (const k in it) addItem(k, it[k]); sfx('item'); saveGame(true); await say(`Kael te dio ${Object.keys(it).map(k => `${ITEMS[k].n} ×${it[k]}`).join(' y ')}.`); };
 Object.assign(TR, {
-  k1: { n: 'Kael', look: KAEL, n_: 1, party: [['katana', 'sombra', 6]], gold: 200, b: 'Tch... Suerte de principiante.',
+  k1: { n: 'Kael', look: KAEL, n_: 2, party: [['katana', 'sombra', 6], ['escudo', 'forja', 5]], gold: 200, b: 'Tch... Suerte de principiante.',
     a: () => [`Así que tú eres ${G.name}. Brasa te dio un arma y ya sales a los caminos.`, 'Soy Kael. Voy a vencer a los tres Maestros de Zaah antes que nadie. A ver qué traes.'], r: 'Sabía que volverías. Mi katana sigue afilada.',
     async luego() { await say([`¿Le hablas a tu ${wName(G.arsenal[0])}? ¿En serio?`, 'La mía no tiene nombre. Es una herramienta: corta y ya.', 'Ten, a mí me sobran. Nos veremos en el Bosque.'], 'Kael'); await premio({ sello_b: 5 }); } },
-  k2: { n: 'Kael', look: KAEL, n_: 1, ai: 1, party: [['escudo', 'forja', 10], ['katana', 'sombra', 11]], gold: 420, b: 'No... ¿Por qué no me responde?',
+  k2: { n: 'Kael', look: KAEL, n_: 2, ai: 1, party: [['escudo', 'forja', 10], ['katana', 'sombra', 11]], gold: 420, b: 'No... ¿Por qué no me responde?',
     a: ['Llegas tarde. Silvana no quiso pelear conmigo.', 'Dice que mi katana está cansada y que yo no la escucho. ¡Las armas no se cansan! Te lo voy a demostrar.'], r: 'Otra vez. Y ahora sin excusas.',
     async luego() { const w = G.arsenal.find(w => w.nick); await say(['Dime algo. ¿Por qué tus armas se levantan cuando ya no pueden más?', w ? `${w.nick}... Hasta nombre le pusiste. Y te mira como si lo entendiera.` : 'Ni siquiera les has puesto nombre y aun así te siguen.', 'Silvana está al fondo del claro. Ve tú. Yo tengo que entrenar más duro.'], 'Kael'); await premio({ kit2: 2 }); } },
-  k4: { n: 'Kael', look: KAEL, n_: 1, ai: 1, party: [['arco', 'rayo', 22], ['katana', 'sombra', 24]], gold: 1100, b: 'Basta. Ya no le pidas más. Yo tampoco se lo voy a pedir.',
+  k4: { n: 'Kael', look: KAEL, n_: 2, ai: 1, party: [['arco', 'rayo', 22], ['katana', 'sombra', 24]], gold: 1100, b: 'Basta. Ya no le pidas más. Yo tampoco se lo voy a pedir.',
     a: ['No te acerques. Quise despertarla a la fuerza, aquí, en el hielo... y casi dejó de brillar.', 'Necesito saber si la rompí. ¡Pelea en serio!'], r: 'Sigue encendida, apenas. Una vez más.',
     async luego() { await say(['Se estaba apagando por mi culpa. Tantos combates, y nunca le pregunté nada.'], 'Kael'); const c = await choose('¿Qué le dices a Kael?', ['Ponle un nombre', 'Pregúntale qué quiere'], { cancel: false }); await say([c === 0 ? '¿Un nombre? ... Tiene que ser uno bueno. Uno que se haya ganado.' : '¿Preguntarle a ella? ... Mira. Brilló. Brilló tantito.', 'Voy a llevarla a descansar. En el Bastión te diré cómo se llama.'], 'Kael'); await premio({ drusa: 1, chispa: 1 }); } },
   k5: { n: 'Kael', look: KAEL, n_: 2, ai: 2, party: [['escudo', 'forja', 27], ['katana', 'sombra', 29, { nick: 'Antares', br: 'umbria' }], ['arco', 'rayo', 27]], gold: 2100, b: '¡Eso fue hermoso! ¿Lo sentiste, Antares?',

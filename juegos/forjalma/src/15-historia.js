@@ -48,7 +48,7 @@ const ritualAnvil = () => Tiles.hd('ritual', 64, 34, c => { const R = new Raster
 /* Telón para la introducción */
 class CurtainScene {
   constructor() { this.t = 0; this.k = 0; } update(dt) { this.t += dt; }
-  draw(cx) { const W = View.W, H = View.H, t = Clock.t, gy = Math.round(H * .62); forgeSky(cx, W, H, gy); cx.globalAlpha = .35; box(0, 0, W, H, '#180c20'); cx.globalAlpha = 1; if (this.k === 1) return cx.drawImage(bigPerson({ skin: 3, style: 3, hair: 3, tunic: 4 }, 'front', 96), W / 2 - 48, gy - 80); [['espada', 'fuego'], ['lanza', 'natura'], ['escudo', 'hielo'], ['guadana', 'sombra'], ['arco', 'rayo']].forEach(([f, e], i) => { const a = t / 2600 + i * 1.257, z = Math.sin(a), im = weaponSprite({ f, t: [e], st: 1 }, 56); cx.globalAlpha = .65 + z * .3; cx.drawImage(z > -.2 ? im : silhouette(im, TYPES[e].r[3]), Math.round(W / 2 + Math.cos(a) * W * .32 - 28), Math.round(gy * .55 + z * 16 - 28)); }); cx.globalAlpha = 1; }
+  draw(cx) { const W = View.W, H = View.H, t = Clock.t, gy = Math.round(H * .62); forgeSky(cx, W, H, gy); cx.globalAlpha = .35; box(0, 0, W, H, '#180c20'); cx.globalAlpha = 1; if (this.k === 1) return cx.drawImage(bigPerson({ skin: 3, style: 3, hair: 3, tunic: 4 }, 'front', 96, [{ f: 'mazo', t: ['forja'], st: 0 }]), W / 2 - 48, gy - 80); [['espada', 'fuego'], ['lanza', 'natura'], ['escudo', 'hielo'], ['guadana', 'sombra'], ['arco', 'rayo']].forEach(([f, e], i) => { const a = t / 2600 + i * 1.257, z = Math.sin(a), im = weaponSprite({ f, t: [e], st: 1 }, 56); cx.globalAlpha = .65 + z * .3; cx.drawImage(z > -.2 ? im : silhouette(im, TYPES[e].r[3]), Math.round(W / 2 + Math.cos(a) * W * .32 - 28), Math.round(gy * .55 + z * 16 - 28)); }); cx.globalAlpha = 1; }
 }
 
 /* ---------- Creación del Portador ---------- */
@@ -93,23 +93,29 @@ class StarterScene {
     const dy = H - dh - 3; win(5, dy, W - 10, dh); tl.slice(0, two ? 2 : 1).forEach((l, i) => text(l, 14, dy + 5 + i * 12)); const q = two ? 13 : 0; const n = f => TYPE_IDS.filter(f).map(t => TYPES[t].n).join(', '); text(fit('Fuerte: ' + n(t => typeMult(el, [t]) > 1), W - 30), 14, dy + 18 + q, '#2c7c40', SH_D); text(fit('Débil: ' + n(t => typeMult(t, [el]) > 1), W - 30), 14, dy + 31 + q, '#a83c2c', SH_D);
   }
 }
+/* Se pelea con un arma por mano: Brasa da la que falta (también a partidas viejas con una sola) */
+async function segundaArma() {
+  const a = G.arsenal[0], f = a && a.f === 'escudo' ? 'espada' : 'escudo', w = mkWeapon(f, 'forja', clamp(a ? a.lv : 5, 5, 20), { iv: 14 });
+  await say([`Un Portador pelea con las dos manos. Toma: ${wName(w)}, para tu mano izquierda.`, 'Las dos primeras armas de tu arsenal son las que empuñas. Cambia la pareja y cambiará tu estilo de pelea.'], 'Brasa'); giveWeapon(w); seeDex(w, 2); sfx('item');
+}
 async function newGame() {
   G = newState(); const st = new CurtainScene(); run(st); await fadeIn(500);
   await say(['En Zaah, el acero respira.', 'Hace mil años, la primera fragua dio alma a las armas. Desde entonces brotan de la hierba, de la lava y del hielo, buscando una mano digna.', 'Quien aprende a escucharlas se llama Portador. Hoy, la fragua de Aldea Yunque espera a Aldebaran.']);
   await fadeOut(250); const ok = run(new CustomizeScene()); fadeIn(250); if (!await ok) { await fadeOut(200); st.done(); return false; } st.k = 1;
-  await say([`${G.name}, ¿eh? Yo soy Brasa, la herrera. Llegas justo a tiempo.`, 'Tengo tres armas dormidas en Forja Pura. Elige una y dale un alma elemental. Será tu primera compañera.'], 'Brasa'); await fadeOut(250); const p = run(new StarterScene()); music('ruinas'); fadeIn(250); const w = await p; giveWeapon(w); seeDex(w, 2); st.done(); return true;
+  await say([`${G.name}, ¿eh? Yo soy Brasa, la herrera. Llegas justo a tiempo.`, 'Tengo tres armas dormidas en Forja Pura. Elige una y dale un alma elemental. Será tu primera compañera.'], 'Brasa'); await fadeOut(250); const p = run(new StarterScene()); music('ruinas'); fadeIn(250); const w = await p; giveWeapon(w); seeDex(w, 2); music('aldea'); await fadeIn(200); await segundaArma(); st.done(); return true;
 }
 
 /* ---------- Diálogos ---------- */
 const TALK = {
   async brasa(W) {
-    const F = G.flags, B = 'Brasa'; if (!F.brasa) { F.brasa = 1; await say([`¡Mírala! ${wName(G.arsenal[0])} ya te sigue a todas partes.`, 'Toma estos Sellos de Ánima y Kits. Debilita a las armas salvajes y lánzales un Sello para domarlas.', 'Este Yunque repara gratis, y desde aquí puedes forjar armas con tres metales y un núcleo. El Baúl azul guarda todo lo que no quepa en tu cinturón de cinco.', 'Tres Maestros de Forja custodian los Emblemas de Zaah: Silvana en el Bosque, Ignar en el Volcán y Aurelio en el Bastión. ¡Que el acero te escuche!'], B); return saveGame(true); }
+    const F = G.flags, B = 'Brasa'; if (!F.brasa) { F.brasa = 1; await say([`¡Mírala! ${wName(G.arsenal[0])} ya se siente a gusto en tu mano.`, 'Toma estos Sellos de Ánima y Kits. Debilita a las armas salvajes y lánzales un Sello para domarlas.', 'Este Yunque repara gratis, y desde aquí puedes forjar armas con tres metales y un núcleo. El Baúl azul guarda todo lo que no quepa en tu cinturón de cinco.', 'Tres Maestros de Forja custodian los Emblemas de Zaah: Silvana en el Bosque, Ignar en el Volcán y Aurelio en el Bastión. ¡Que el acero te escuche!'], B); return saveGame(true); }
+    if (G.arsenal.length + G.box.length < 2) { await segundaArma(); return saveGame(true); }
     if (!F.regalo && G.count.caught > 0) { F.regalo = 1; addItem('hierro', 3); addItem('nucleo_viento'); sfx('item'); return say(['¡Ya domaste tu primera arma! Te ganaste esto: Hierro ×3 y un Núcleo de Viento.', 'Examina el Yunque y elige "Forjar un arma". Tú decides el chasis.'], B); }
-    return say(F.fin ? 'Gran Portador... y yo te conocí sin saber por dónde se agarra un hacha.' : emblems() === 2 ? 'Dos emblemas. Aurelio pelea con tres armas a la vez: lleva cinco buenas y cuida a la vanguardia.' : emblems() === 1 ? 'Contra Ignar piensa en parejas: un ataque de barrido golpea a sus dos armas.' : 'Las armas evolucionan al nivel 10 y al 22. Con una Piedra también pueden cambiar de rama y ganar un segundo tipo.', B);
+    return say(F.fin ? 'Gran Portador... y yo te conocí sin saber por dónde se agarra un hacha.' : emblems() === 2 ? 'Dos emblemas. Aurelio cambia de arma sin parar: lleva cinco buenas y cuida tu mano derecha.' : emblems() === 1 ? 'Contra Ignar piensa en las dos manos: un ataque de barrido golpea a sus dos armas.' : 'Las armas evolucionan al nivel 10 y al 22. Con una Piedra también pueden cambiar de rama y ganar un segundo tipo.', B);
   },
   async tienda() { await say('¡Bienvenido a la Tienda del Sello! Mira con calma.'.replace('Bienvenido', 'Te doy la bienvenida'), 'Tendera'); await run(new ShopScene(shopStock())); saveGame(true); },
   async mercader() { await say('Viajo con la forja a cuestas. ¿Compras o vendes?', 'Mercader'); await run(new ShopScene(shopStock())); saveGame(true); },
-  async nina() { return say(G.flags.fin ? '¡Yo te vi salir de la aldea con una sola arma! ¡Y ahora mira!' : emblems() ? '¿Es un emblema de verdad? ¡Brilla más que mi cuchara!' : pick(['¡Las armas de la hierba oscura salen de dos en dos!', 'Mi hermano dice que las Dagas atacan dos veces. ¡Yo quiero unas!']), 'Mila'); },
+  async nina() { return say(G.flags.fin ? '¡Yo te vi salir de la aldea con una sola arma! ¡Y ahora mira!' : emblems() ? '¿Es un emblema de verdad? ¡Brilla más que mi cuchara!' : pick(['¡En la hierba hay Errantes! Son armaduras vacías que las armas mueven solas.', 'Mi hermano dice que las Dagas atacan dos veces. ¡Yo quiero unas!']), 'Mila'); },
   async viejo() { return say(pick([['Filo Rápido vence a Impacto Pesado. Impacto Pesado quiebra Astas y Escudos. Astas y Escudos frenan al Filo Rápido. Con eso ganas medio combate.'], ['Un arma con estado alterado se deja domar más fácil. La Escarcha y la Parálisis son las mejores.'], ['Detrás de cada roca agrietada hay algo que alguien no quiso compartir.']]), 'Viejo Tomás'); },
   async guardia() { return say(G.flags.t_m1 ? 'Venciste a Silvana... El paso del este de la Pradera ya es tuyo.' : 'Al norte está la Pradera del Filo. Si tus armas se desgastan, vuelve al yunque: reparar es gratis.', 'Guardia'); },
   async abuela() { if (!G.flags.abuela) { G.flags.abuela = 1; addItem('kit', 3); addItem('pano', 1); sfx('item'); return say(['¿Te vas a los caminos? Llévate esto: Kit de Afilado ×3 y un Paño Purificador.', 'Y si te cansas, tu cama siempre está hecha. Descansar también repara el acero.'], 'Abuela'); } return say('Come algo antes de salir. Las armas no comen, pero tú sí.', 'Abuela'); },
@@ -123,8 +129,8 @@ const TALK = {
 function objective() {
   const F = G.flags, [a, b, c] = G.emb; if (F.fin) return 'Completa el Códice, busca las reliquias y pide la revancha a los tres Maestros.';
   if (!F.brasa) return 'Habla con Brasa, la herrera.'; if (!F.anvil_pradera && !a) return 'Sal de la aldea por el norte y explora la Pradera del Filo. Doma armas en la hierba alta.';
-  if (!a) return 'Ve al oeste, al Bosque Esmeralda, y vence a la Maestra Silvana (duelo 1 contra 1).'; if (!b) return 'El guardia al este de la Pradera te dejará pasar. Vence al Maestro Ignar en el Paso Volcánico (combate doble).';
-  return 'Sube por el norte del Bosque a las Ruinas Heladas, cruza al Bastión y vence al Gran Maestro Aurelio (combate triple).';
+  if (!a) return 'Ve al oeste, al Bosque Esmeralda, y vence a la Maestra Silvana.'; if (!b) return 'El guardia al este de la Pradera te dejará pasar. Vence al Maestro Ignar en el Paso Volcánico.';
+  return 'Sube por el norte del Bosque a las Ruinas Heladas, cruza al Bastión y vence al Gran Maestro Aurelio.';
 }
 
 /* ---------- Final ---------- */

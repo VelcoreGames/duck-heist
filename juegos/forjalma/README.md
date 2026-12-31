@@ -1,6 +1,6 @@
 # Forjalma: Crónicas del Acero Vivo
 
-RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son criaturas, sino **armas vivientes**. Combates por turnos 1 contra 1, dobles y triples, seis zonas para explorar y tres Maestros de Forja. Está en `velcoregames.com/forjalma`.
+RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son criaturas, sino **armas vivientes**. Combates por turnos con un arma en cada mano, seis zonas para explorar y tres Maestros de Forja. Está en `velcoregames.com/forjalma`.
 
 ![Título del juego](publico/enlace-v1.jpg)
 

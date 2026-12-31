@@ -44,41 +44,4 @@ function charSprite(look, dir, frame) {
   _cs.set(key, c); return c;
 }
 
-/* Retrato grande para combate y creación (front/back) */
-const _bp = new Map();
-function bigPerson(look, view = 'front', size = 64) {
-  const key = [look.skin, look.style, look.hair, look.tunic, view, size, look.cape ?? ''].join(); let c = _bp.get(key); if (c) return c;
-  const R = new RasterF(size, size), sk = SKINS[look.skin], hr = HAIRS[look.hair], tu = TUNICS[look.tunic], back = view === 'back', cp = look.cape != null ? TUNICS[look.cape] : [mix(tu[1], '#fff0c0', .25), mix(tu[2], '#803020', .3), mix(tu[2], '#201020', .45)];
-  R.grp(size / 2, size / 2 + 3 * size / 64, 90, size / 64 * .93); const H3 = [mix(hr[0], '#ffffff', .3), hr[0], hr[1]], S3 = [sk[0], sk[0], sk[1]], T3 = tu, met = ['#e8eef8', '#a0aec4', '#64728c'], gold = TRIM[2], ln = '#28202c';
-  const shade = (r, a = -.2, b = .45) => (u, d, l, w) => { const e = d / (d < 0 ? l : w); return e < a ? r[0] : e < b ? r[1] : r[2]; };
-  // capa
-  R.strip(-28, 6, 0, u => 13 + (6 - u) * .22, u => 13 + (6 - u) * .22, (u, d, l) => { if (u < -25.5) return u < -27 ? '#b88028' : '#f0c848'; const z = Math.sin(d * .95 + Math.sin(u / 9) * .7) - d / l * .35 + (6 - u) * .006; return z > .62 ? mix(cp[0], cp[1], .35) : z > -.1 ? cp[1] : z > -.7 ? cp[2] : mix(cp[2], '#180818', .4); });
-  if (!back) {
-    for (const q of [-1, 1]) { R.strip(-29, -14, q * 5, 4.4, 4.4, shade(['#6c7898', '#4c5470', '#343a52'])); R.strip(-31, -23, q * 5.4, 5, 5, shade(['#8c6044', '#5c3c2c', '#3c241c'])); }
-    R.strip(-18, 7, 0, u => 10 + (7 - u) * .1, u => 10 + (7 - u) * .1, shade(T3)); R.strip(-18, 6, 0, 2, 2, T3[0]); R.strip(-9, -5.5, 0, 11, 11, '#6c4830'); R.disc(-7, 0, 2.6, 2.6, gold[1]); R.disc(-7, 0, 1.2, 1.2, gold[2]);
-    for (const q of [-1, 1]) { R.strip(-10, 4, q * 13, 3.6, 3.6, shade(T3)); R.disc(-11, q * 13.4, 3.4, 3.2, ballTone(S3)); R.strip(-9, -5, q * 13.2, 4, 4, shade(met)); R.disc(4.5, q * 12, 5.4, 6, ballTone(met)); }
-    R.strip(5, 9, 0, 4, 4, sk[1]); R.disc(17, 0, 10.5, 11, ballTone([sk[0], sk[0], sk[1]]));
-    for (const q of [-1, 1]) { R.strip(13, 18, q * 4.6, 1.4, 1.4, '#28202c'); R.strip(16.4, 18, q * 4.6 - .5, .6, .6, '#ffffff'); R.strip(19.5, 20.6, q * 4.8, 2.2, 2.2, hr[1]); }
-    R.strip(9.6, 10.6, 0, 1.8, 1.8, sk[1]);
-  } else {
-    for (const q of [-1, 1]) R.disc(4.5, q * 12.5, 5.6, 6.4, ballTone(met));
-    R.strip(4, 9, 0, 9, 9, (u, d) => d < 2 ? cp[0] : cp[1]); R.disc(17, 0, 10.5, 11, ballTone(S3)); for (const q of [-1, 1]) R.strip(-10, 1, q * 15.5, 3.2, 3.2, shade(T3));
-  }
-  // cabello
-  const st = look.style, cap = (lim, tone, ru = 12, rv = 12.4) => R.each((u, v) => { const x = (u - 18) / ru, y = v / rv; if (x * x + y * y > 1 || u < lim(v)) return; return tone(y, x, u, v); }), ht = r => (y, x, u, v) => { const z = -y * .5 + x * .8; const q = z + (rn(Math.floor(v * 2.2 + 60 + u * .12), 17) - .5) * .85; return q > .72 ? r[0] : q > .3 ? mix(r[0], r[1], .55) : q > -.25 ? r[1] : q > -.6 ? r[2] : mix(r[2], '#180818', .35); };
-  if (st <= 3 || st === 6) {
-    if (st === 1) { if (back) R.strip(-6, 16, 0, 12, 12, shade(H3)); else for (const q of [-1, 1]) R.strip(-3, 18, q * 11, 2.8, 2.8, shade(H3)); }
-    if (st === 3) { R.disc(29, 2, 3.6, 5, ballTone(H3)); if (back) R.poly([[24, -4], [24, 4], [4, 5], [-4, 0], [6, -4]], (u, v) => v < 0 ? H3[0] : H3[1]); }
-    cap(back ? v => 7 + Math.abs(v) * .1 + (Math.floor(v + 20) % 5) * .5 : v => 21 - Math.abs(v) * .1 - (Math.floor(v + 21) % 6) * .7 - (Math.abs(v) > 9 ? 9 : 0), ht(H3));
-    if (st === 2 || st === 6) for (let i = -3; i <= 3; i++) { const a = i * .42, q = 11; R.poly([[18 + Math.cos(a - .24) * q, Math.sin(a - .24) * q], [18 + Math.cos(a + .1) * (q + 8), Math.sin(a + .1) * (q + 8)], [18 + Math.cos(a + .24) * q, Math.sin(a + .24) * q]], i < 1 ? H3[0] : H3[1]); }
-    if (st === 6) { R.strip(20.4, 23.4, 0, 11.6, 11.6, (u, d) => d < -4 ? gold[0] : d < 5 ? gold[1] : gold[2]); if (back) { R.poly([[22, 1], [20, 4], [8, 8], [9, 3]], gold[1]); R.poly([[22, -1], [20, 0], [6, 2], [8, -2]], gold[0]); } else R.poly([[25.4, 0], [22.6, 1.2], [21.9, 3.6], [21.2, 1.2], [18.6, 0], [21.2, -1.2], [21.9, -3.6], [22.6, -1.2]], '#ffffff'); }
-  } else if (st === 4) {
-    cap(back ? v => 6 : v => Math.abs(v) > 8 ? 8 : 20.5, (y, x) => { const z = -y * .6 + x * .8; return z > .4 ? met[0] : z > -.3 ? met[1] : met[2]; }, 12.6, 13);
-    R.strip(19, 21.5, 0, 12.4, 12.4, (u, d) => d < 0 ? gold[0] : gold[1]); R.poly([[29, -2], [38, 3], [30, 2]], hr[0]); R.poly([[29, -2], [36, -6], [38, 3], [30, 2]], hr[0]); R.poly([[29, 0], [35, 5], [28, 4]], hr[1]);
-    for (const q of [-1, 1]) R.poly([[20, q * 12], [30, q * 18], [24, q * 12]], gold[1]);
-  } else {
-    cap(back ? v => 4 : v => Math.abs(v) > 8.6 ? 4 : 21.5 - Math.abs(v) * .25, (y, x) => { const z = -y * .6 + x * .8; return z > .4 ? T3[0] : z > -.2 ? T3[1] : T3[2]; }, 13.4, 14); R.poly([[29, -3], [35, 1], [29, 4]], T3[1]);
-  }
-  relieve(R, .06); R.outline(ln); c = R.canvas(); _bp.set(key, c); return c;
-}
 const shadow = (cx, x, y, rx, ry = rx * .38, a = .34) => { cx.fillStyle = `rgba(28,16,36,${a})`; x = par(x); y = par(y); ry = par(Math.max(1.5, ry)); for (let j = -ry; j < ry; j += .5) { const w = par(rx * Math.sqrt(Math.max(0, 1 - ((j + .25) / ry) ** 2))); if (w > 0) cx.fillRect(x - w, y + j, w * 2, .5); } };

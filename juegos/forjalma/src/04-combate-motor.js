@@ -1,10 +1,22 @@
 /* ============================================================
-   MÓDULO 4 · MOTOR DE COMBATE 1v1 / 2v2 / 3v3
+   MÓDULO 4 · MOTOR DE COMBATE A DOS MANOS
+   Cada bando es un Portador con un arma por mano (0 = derecha).
    Lógica pura: resuelve turnos y emite una lista de eventos que
    la interfaz anima después. No dibuja nada (se prueba en Node).
    ============================================================ */
 const IMMUNE = { fuego: 'quemadura', natura: 'toxina', rayo: 'paralisis', hielo: 'escarcha', tierra: 'fractura', luz: 'maldicion', sombra: 'maldicion' };
 const immuneTo = (w, s) => w.t.some(t => IMMUNE[t] === s);
+
+/* Estilo: lo que da pelear con cierta pareja de armas. Solo cuenta mientras las dos sigan en pie */
+const oficio = f => FILO.includes(f) ? 'filo' : PESADO.includes(f) || f === 'guanteletes' ? 'peso' : f === 'escudo' || f === 'lanza' ? 'guardia' : 'arte';
+const ESTILOS = {
+  'filo+filo': { n: 'Danza de filos', d: 'Más velocidad', k: { vel: 1.15, atq: 1.03 } }, 'peso+peso': { n: 'Doble martillo', d: 'Más ataque', k: { atq: 1.12 } },
+  'guardia+guardia': { n: 'Muralla', d: 'Más defensa y resistencia', k: { def: 1.12, res: 1.12 } }, 'arte+arte': { n: 'Tormenta gemela', d: 'Más éter', k: { mag: 1.12, atq: 1.04 } },
+  'filo+peso': { n: 'Corte y quiebre', d: 'Más ataque y velocidad', k: { atq: 1.07, vel: 1.06 } }, 'filo+guardia': { n: 'Filo y guardia', d: 'Más defensa y velocidad', k: { def: 1.08, vel: 1.08 } },
+  'arte+filo': { n: 'Filo arcano', d: 'Más ataque y éter', k: { atq: 1.06, mag: 1.06 } }, 'guardia+peso': { n: 'Bastión andante', d: 'Más ataque y defensa', k: { atq: 1.06, def: 1.08 } },
+  'arte+peso': { n: 'Fuerza rúnica', d: 'Más ataque y éter', k: { atq: 1.06, mag: 1.06 } }, 'arte+guardia': { n: 'Centinela', d: 'Más éter y resistencia', k: { mag: 1.06, res: 1.08 } }
+};
+const estiloDe = (a, b) => a && b ? ESTILOS[[oficio(a.f), oficio(b.f)].sort().join('+')] : null;
 
 class Battle {
   /* o: {n, wild, mine:[armas], foe:[armas], foeName, ai:0|1|2, heals, bag} */
@@ -21,6 +33,7 @@ class Battle {
   ok(u) { return u && u.w.hp > 0 && !u.gone; }
   bench(s) { return this.team[s].filter(u => this.ok(u) && !this.act[s].includes(u)); }
   field(s) { return this.act[s].filter(u => this.ok(u)); }
+  estilo(s) { const [a, b] = this.act[s]; return this.n === 2 && this.ok(a) && this.ok(b) ? estiloDe(a.w, b.w) : null; }
   slot(u) { return this.act[u.s].indexOf(u); }
   nm(u) { return wName(u.w) + (u.s ? (this.wild ? ' salvaje' : ' rival') : ''); }
   mark() { for (const f of this.field(1)) for (const m of this.field(0)) f.seen.add(m); }
@@ -31,7 +44,7 @@ class Battle {
   stat(u, k, o = {}) {
     let s = u.sg[k] || 0; if (o.noNeg && s < 0) s = 0; if (o.noPos && s > 0) s = 0;
     let v = baseStat(u.w, k) * (s >= 0 ? (2 + s) / 2 : 2 / (2 - s));
-    const st = u.w.sta;
+    const st = u.w.sta, es = this.estilo(u.s); if (es && es.k[k] && this.onField(u)) v *= es.k[k];
     if (k === 'vel') v *= st === 'paralisis' ? .5 : st === 'escarcha' ? .3 : 1;
     if (k === 'atq' && st === 'quemadura') v *= .65;
     if (k === 'def' && st === 'fractura') v *= .65;
@@ -202,7 +215,7 @@ class Battle {
     else if (!this.team[1].some(u => this.ok(u))) this.over = 'win';
   }
   award(foe) {
-    const L = foe.w.lv, base = 15 * STAGE_K[foe.w.st] * L * (this.wild ? 1 : 1.5);
+    const L = foe.w.lv, base = 15 * STAGE_K[foe.w.st] * L * (this.wild ? this.n > 1 && this.team[1].length > 1 ? .7 : 1 : 1.5);
     const part = [...foe.seen].filter(u => this.ok(u)), div = Math.sqrt(part.length || 1);
     for (const u of this.team[0]) {
       if (!this.ok(u) || u.w.lv >= MAX_LV) continue;
@@ -235,7 +248,7 @@ class Battle {
   needs() { const b = this.bench(0).length; return this.act[0].map((u, k) => u ? -1 : k).filter(k => k >= 0).slice(0, b); }
   sendIn(s, k, u) {
     u.sg = {}; u.v = {}; this.act[s][k] = u; this.mark();
-    this.emit('in', { u, s, sl: k }); this.msg(s ? (this.wild ? `¡Apareció ${this.nm(u)}!` : `¡${this.o.foeName} saca a ${wName(u.w)}!`) : `¡Adelante, ${wName(u.w)}!`);
+    this.emit('in', { u, s, sl: k }); this.msg(s ? (this.wild ? `¡Apareció ${this.nm(u)}!` : `¡${this.o.foeName} empuña a ${wName(u.w)}!`) : `¡Adelante, ${wName(u.w)}!`);
   }
   bestIn(list) {
     const foes = this.field(0); if (!foes.length || this.ai < 1) return list[0];
@@ -244,7 +257,7 @@ class Battle {
   }
   swap(u, to) {
     const k = this.slot(u), n = this.team[u.s][to]; if (!this.ok(n) || this.onField(n)) return;
-    this.msg(`¡${wName(u.w)}, regresa!`); this.emit('out', { u, s: u.s, sl: k }); this.act[u.s][k] = null; this.sendIn(u.s, k, n);
+    this.msg(`¡${wName(u.w)}, a la funda!`); this.emit('out', { u, s: u.s, sl: k }); this.act[u.s][k] = null; this.sendIn(u.s, k, n);
   }
   tryRun() {
     if (!this.wild) return this.msg('¡No puedes huir de un duelo!');

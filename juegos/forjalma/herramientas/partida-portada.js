@@ -21,7 +21,7 @@ const TRAMOS = [['camino', .2, 2.3], ['salvaje', .1, 1], ['salvaje', 3.4, 6.2], 
     await p.evaluate(([m, hace]) => {
       const A = window.AF, W = A.world, a = A.MAPS[m].ents.find(q => q.k === 'anvil'); A.Clock.speed = 0; window.requestAnimationFrame = () => 0; W.load(m, a.x, a.y + 1, 'down'); W.busy = false; W.sinceBattle = -1e9; A.Fade.a = 0;
       if (hace === 'camina') { let mejor = null; for (let y = 0; y < W.map.h; y++) for (let x = 0; x < W.map.w; x++) { const c = W.find(x, y, false); if (c && c.length > 24 && c.length < 40 && (!mejor || c.length > mejor.length)) mejor = c; } W.path = mejor; A.Input.held.run = 'key'; }
-      if (hace === 'salvaje') W.battle({ n: 1, foe: [A.mkWeapon('guadana', 'sombra', 9)] });
+      if (hace === 'salvaje') W.battle({ n: 2, foe: [A.mkWeapon("guadana", "sombra", 9), A.mkWeapon("espada", "fuego", 9)] });
       if (hace === 'maestro') { const t = A.TR.m2; W.battle({ n: 2, tr: t, foe: t.party.map(([f, ty, l, o]) => A.mkWeapon(f, ty, l, { iv: 20, ...o })) }); }
       if (hace === 'evoluciona') A.run(new A.EvolveScene(A.G.arsenal[0]));
       let espera = 0, turno = 0; const nap = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });

@@ -104,11 +104,11 @@ class WorldScene {
   async defeat() {
     const loss = Math.floor(G.gold * .1); G.gold -= loss; G.arsenal.forEach(repair); const l = G.last; this.load(l.map, l.x, l.y, 'up'); worldMusic(); saveGame(true); await wait(500); await fadeIn(500); sfx('heal'); await say([`${G.name} despertó junto al último Yunque. El fuego de la forja reparó sus cinco armas.`.replace('sus cinco armas', G.arsenal.length > 1 ? 'todas sus armas' : 'su arma'), loss ? `En la retirada se perdieron ${loss} de oro.` : 'Por suerte, no se perdió nada de oro.']);
   }
-  wildWeapon() { const z = WILD[this.map.id], lv = ri(z.lv[0], z.lv[1]), w = mkWeapon(wpick(z.f), wpick(z.t), lv); return w; }
-  async wild(dark) { let n = 1; if (dark) { const r = readyCount(); n = r >= 3 && this.map.id === 'bastion' && chance(45) ? 3 : r >= 2 ? 2 : 1; } const r = await this.battle({ n, foe: Array.from({ length: n }, () => this.wildWeapon()) }); if (r === 'win') { Misiones.gano(this.map.id); saveGame(true); } }
+  wildWeapon(mas = 0) { const z = WILD[this.map.id], lv = ri(z.lv[0], z.lv[1]) + mas, w = mkWeapon(wpick(z.f), wpick(z.t), lv); return w; }
+  async wild(dark) { const n = readyCount() >= 2 ? 2 : 1, el = this.map.id; const r = await this.battle({ n: 2, dark, foe: Array.from({ length: n }, () => this.wildWeapon(dark ? 1 : 0)) }); if (r === 'win') { Misiones.gano(el); saveGame(true); } }
   async duel(e) {
     let tr = TR[e.t]; const done = G.flags['t_' + e.t]; if (done) { if (!tr.boss || !G.flags.fin) return say(tr.c, tr.n); if (await choose(`${tr.c} ¿Quieres la revancha?`, ['¡Adelante!', 'Ahora no'], { who: tr.n }) !== 0) return; }
-    if (readyCount() < tr.n_) return say(`Mi reto es de ${tr.n_} contra ${tr.n_}. Vuelve cuando tengas al menos ${tr.n_} armas listas en el cinturón.`, tr.n); if (!done) { await say(tx(G.flags['r_' + e.t] && tr.r || tr.a), tr.n); if (tr.r) G.flags['r_' + e.t] = 1; }
+    if (readyCount() < tr.n_) return say(`Aquí se pelea con un arma en cada mano. Vuelve cuando tengas al menos dos armas listas.`, tr.n); if (!done) { await say(tx(G.flags['r_' + e.t] && tr.r || tr.a), tr.n); if (tr.r) G.flags['r_' + e.t] = 1; }
     const top = done ? Math.max(...G.arsenal.map(w => w.lv)) + 1 - Math.max(...tr.party.map(p => p[2])) : 0; if (done) tr = { ...tr, gold: Math.round(tr.gold * .4) }; const foe = tr.party.map(([f, t, lv, o]) => mkWeapon(f, t, clamp(lv + Math.max(0, top), 1, MAX_LV), { iv: tr.boss ? 20 : 10, ...o }));
     if (await this.battle({ n: tr.n_, tr, foe }) !== 'win' || done) return; G.flags['t_' + e.t] = 1; if (tr.emblem != null) await this.emblem(tr); saveGame(true); if (tr.emblem === 2) await ending(this); else if (tr.luego) { await tr.luego(this, e); if (e.zona) await this.vanish(e); saveGame(true); } else if (!tr.boss) await say(tr.c, tr.n);
   }
@@ -190,8 +190,8 @@ class WorldScene {
     for (const q of m.props) { const im = q.kind === 'house' ? Tiles.house(q.w, q.h, q.dx, q.roof, q.icon) : q.kind === 'temple' ? Tiles.temple(!!G.flags[q.flag], m.biome) : Tiles.keep(); L_.push([(q.y + q.h) * 16 - 1, 0, im, q.x * 16 - 2, q.kind === 'house' ? q.y * 16 - 12 : q.kind === 'temple' ? q.y * 16 + 2 : q.y * 16 - 16]); }
     if (this.mark && this.mark.t < 500) { const r = 7 - this.mark.t / 120, X = this.mark.x * 16 + 8, Y = this.mark.y * 16 + 8; cx.fillStyle = '#ffffff'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cx.fillRect(Math.round(X + a * r - 1), Math.round(Y + b * r - 1), 2, 2); }
     for (const e of this.ents) { if (e.k === 'warp' || e.x < x0 - 1 || e.x > x1 + 1 || e.y < y0 - 1 || e.y > y1 + 2) continue; if (e.look) L_.push([this.at(e)[1] + 16, 1, e]); else { const st = e.k === 'chest' || e.k === 'monolith' ? +!!G.flags[e.id] : e.k === 'vein' ? +((G.vein[e.id] || 0) > G.steps) : e.k === 'rune' ? +(!!G.flags.puerta_runas || this.runes.includes(e.n)) : e.k === 'forge' || e.k === 'freeze' ? sway & 1 : 0; L_.push([e.y * 16 + 16, 0, Tiles.ent(e.k, st, m.biome, { c: e.k === 'vein' ? ITEMS[e.metal].ic[1] : e.k === 'rune' ? e.t : e.c, t: e.t }), e.x * 16 - 4, e.y * 16 - 24]); } }
-    const F = this.at(this.fol); if (G.arsenal[0] && (this.fol.x !== p.x || this.fol.y !== p.y || p.mv)) L_.push([F[1] + 15, 2, F]); L_.push([py0 + 16.5, 1, p]); L_.sort((a, b) => a[0] - b[0]);
-    for (const l of L_) { if (l[1] === 0) cx.drawImage(l[2], l[3], l[4]); else if (l[1] === 1) this.person(cx, l[2]); else { const [X, Y] = l[2], b = Math.round(Math.sin(T / 260) * 2); shadow(cx, X + 8, Y + 13, 5, 2, .22); const w = G.arsenal[0]; cx.drawImage(weaponSprite(w, 28, T % 3600 < 120), par(X - 6), par(Y - 15 + b)); } }
+    L_.push([py0 + 16.5, 1, p]); L_.sort((a, b) => a[0] - b[0]);
+    for (const l of L_) { if (l[1] === 0) cx.drawImage(l[2], l[3], l[4]); else this.person(cx, l[2]); }
     Parts.draw(cx); if (this.fx) { const f = this.fx, im = weaponSprite(f.w, 40), t = f.t; cx.save(); cx.translate(f.x, f.y - 6); cx.rotate(t < 1 ? -1.3 + t * t * 1.9 : .6); if (t > 1) cx.globalAlpha = 2 - t; cx.drawImage(im, -14, -34); cx.restore(); }
     this.noche(cx, m, cam, W, H, T, [x0, x1, y0, y1], px0, py0);
     for (const e of this.ents) { const s = e.k === 'npc' && Misiones.signo(e); if (!s) continue; const [X, Y] = this.at(e), y = Y - 24 + (T % 900 < 450 ? 0 : 1); box(X + 4, y, 9, 11, '#485870'); box(X + 3, y + 1, 11, 9, '#485870'); box(X + 4, y + 1, 9, 9, '#ffffff'); box(X + 7, y + 11, 3, 1, '#485870'); textC(s, X + 9, y - 1, s === '!' ? '#d84830' : '#3080c0', null); }
@@ -199,7 +199,7 @@ class WorldScene {
     this.hud(cx, W, H, T); if (this.wipeT > 0) this.wipe(cx, W, H, this.wipeT);
   }
   person(cx, o) {
-    const [X, Y] = this.at(o), me = o === this.p, look = me ? G.look : o.look, t = me ? o.t : o.tt ?? 1, fr = o.mv && !this.sliding ? (t < .5 ? 1 + ((me ? o.n : o.x + o.y) & 1) : 0) : 0; shadow(cx, X + 8, Y + 14, 6, 2); cx.drawImage(charSprite(look, o.dir, fr), par(X) - 2, par(Y) - 11.5);
+    const [X, Y] = this.at(o), me = o === this.p, look = me ? G.look : o.look, t = me ? o.t : o.tt ?? 1, fr = o.mv && !this.sliding ? (t < .5 ? 1 + ((me ? o.n : o.x + o.y) & 1) : 0) : 0; const A = me ? G.arsenal.filter(alive) : o.armas ??= armasDe(o); shadow(cx, X + 8, Y + 14, 6, 2); if (A.length) armasMapa(cx, look, A, o.dir, fr, X, Y, true); cx.drawImage(charSprite(look, o.dir, fr), par(X) - 2, par(Y) - 11.5); if (A.length) armasMapa(cx, look, A, o.dir, fr, X, Y, false);
     const gx = Math.round(X / 16), gy = Math.round(Y / 16), c = this.map.o[gy]?.[gx]; if (c === 'H' || c === 'J') cx.drawImage(Tiles.tall(this.map.biome, c === 'J', 1), 0, 11, 16, 7, par(X), par(Y) + 9, 16, 7);
   }
   /* La penumbra de Zaah: se pinta una capa oscura, se le abren círculos de luz escalonados y se multiplica sobre el mundo */
@@ -231,6 +231,8 @@ class WorldScene {
 }
 /* Penumbra por zona: [luz junto al Portador, sombra a lo lejos] */
 const NOCHE = { pradera: ['#ece0dc', '#a8a4c8'], bosque: ['#d8e0d4', '#8498ac'], volcan: ['#f0d8d0', '#a88498'], ruinas: ['#dce4f8', '#98a8d4'], bastion: ['#e8dcec', '#a094c0'], interior: ['#fff0e0', '#b8988c'], santuario: ['#ececff', '#9ca4d8'] };
+/* los rivales también traen sus dos armas en las manos */
+const armasDe = o => (TR[o.t]?.party || []).slice(0, 2).map(([f, t, lv, x]) => ({ f, t: [t], st: x?.st ?? stageFor(lv), relic: !!x?.relic }));
 /* mezcla de árboles por zona: sobre todo verdes, algunos dorados, con fruta o en flor */
 const arbol = (b, h) => b === 'pradera' ? h < .3 ? 0 : h < .58 ? 1 : h < .7 ? 4 : h < .78 ? 5 : h < .89 ? 6 : 7 : b === 'bosque' ? h < .8 ? Math.floor(h * 5) : 4 : Math.floor(h * 4);
 const LUCES = { forge: [58, '#ffd8a0'], anvil: [28, '#dcb498'], monolith: [40, '#c8f0ff'], rune: [22, '#c8f0ff'], brillo: [26, '#fff4c0'], gate: [26, '#ffe8b8'], throne: [44, '#fff0c8'] };
