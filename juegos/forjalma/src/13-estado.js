@@ -167,11 +167,11 @@ function emblemIcon(i, on) { return Tiles.hd(`emb${i}${on}`, 24, 24, c => { cons
 class OptionsScene {
   constructor() { this.mk(); }
   mk() {
-    const L_ = [{ n: 'Música', k: 'm', d: 'Volumen de la música.' }, { n: 'Efectos', k: 's', d: 'Volumen de golpes, pasos y avisos.' }, { n: 'Audio', k: 'on', d: 'Apaga todo el sonido. Es lo mismo que la bocina o la tecla M.' }, { n: 'Combate rápido', k: 'fast', d: 'Los textos y ataques del combate duran casi la mitad.' }, { n: 'Correr siempre', k: 'run', d: 'Corres sin mantener nada. Si mantienes correr, caminas.' }, { n: 'Menos movimiento', k: 'calm', d: 'Quita los temblores de pantalla y los destellos.' }];
+    const L_ = [{ n: 'Música', k: 'm', d: 'Volumen de la música.' }, { n: 'Efectos', k: 's', d: 'Volumen de golpes, pasos y avisos.' }, { n: 'Audio', k: 'on', d: LUGAR === 'pc' ? 'Apaga todo el sonido. Es lo mismo que la bocina o la tecla M.' : 'Apaga todo el sonido. Es lo mismo que la bocina.' }, { n: 'Combate rápido', k: 'fast', d: 'Los textos y ataques del combate duran casi la mitad.' }, { n: 'Correr siempre', k: 'run', d: 'Corres sin mantener nada. Si mantienes correr, caminas.' }, { n: 'Menos movimiento', k: 'calm', d: 'Quita los temblores de pantalla y los destellos.' }];
     if (View.touch && navigator.vibrate || Input.padOn) L_.push({ n: 'Vibración', k: 'vib', d: 'Vibra cuando golpean a tus armas o rompes una roca.' });
-    if (Full.can) L_.push({ n: 'Pantalla completa', k: 'full', d: 'Quita las barras del navegador. En PC también con la tecla F.' });
+    if (Full.can) L_.push({ n: 'Pantalla completa', k: 'full', d: LUGAR === 'pc' ? 'Quita las barras del navegador. También con la tecla F.' : 'Quita las barras del navegador.' });
     L_.push({ n: 'Partida y copias', k: 'copia', d: 'Llévala a otro aparato en un archivo o vuelve a una copia.' }, { n: 'Cuenta de Velcore', k: 'cuenta', d: 'La misma de Duck Heist. Tu partida te sigue a cualquier aparato.' });
-    if (App.can) L_.push({ n: 'Instalar el juego', k: 'inst', d: 'Queda como una app, a pantalla completa y sin necesitar internet.' }); if (Nueva.v) L_.push({ n: 'Actualizar el juego', k: 'nueva', d: 'Ya hay una versión nueva. Se guarda la partida y se abre.' });
+    if (App.can) L_.push({ n: 'Instalar el juego', k: 'inst', d: 'Queda como una app, a pantalla completa y sin necesitar internet.' }); if (Nueva.app) L_.push({ n: 'Actualizar la app', k: 'app', d: `Ya salió la versión ${Nueva.app.nombre}. Se instala encima de la que tienes.` }); else if (Nueva.v) L_.push({ n: 'Actualizar el juego', k: 'nueva', d: 'Ya hay una versión nueva. Se guarda la partida y se abre.' });
     this.list = new List({ items: L_, cur: this.list?.cur || 0, onPick: it => this.ch(it, 1, true), onBack: () => this.done(), render: (it, x, y, w, h, sel) => {
       if (sel) { box(x, y, w, h, '#40301e'); cursor(x + 3, y + (h - 11) / 2); } const ty = y + (h - 11) / 2; text(it.n, x + 12, ty);
       if (it.k === 'm' || it.k === 's') { const v = Math.round(AudioSys.vol[it.k] * 10); for (let i = 0; i < 10; i++) box(x + w - 86 + i * 8, y + h / 2 + 4 - i * .7 - 2, 6, 3 + i * .7, i < v ? '#e08030' : '#34291f'); return; }
@@ -180,12 +180,12 @@ class OptionsScene {
   }
   async ch(it, d, wrap_) {
     const k = it.k; if (k === 'm' || k === 's') { const v = { ...AudioSys.vol }; let n = Math.round(v[k] * 10) + d; if (n > 10) n = wrap_ ? 0 : 10; v[k] = clamp(n, 0, 10) / 10; AudioSys.setVol(v.m, v.s); } else if (k === 'on') AudioSys.setOn(!AudioSys.on); else if (k in OPTS) { OPTS[k] = !OPTS[k]; if (k === 'vib') buzz(60); }
-    else { if (!wrap_) return; if (k === 'full') return Full.toggle(); if (k === 'inst') return App.install(); if (k === 'nueva') { saveGame(true); return Nueva.go(); } if ((k === 'copia' ? await run(new CopiesScene()) : await Nube.menu()) === 'quit') return this.done('quit'); return this.mk(); }
+    else { if (!wrap_) return; if (k === 'full') return Full.toggle(); if (k === 'inst') return App.install(); if (k === 'app') return Nueva.pide(); if (k === 'nueva') { saveGame(true); return Nueva.go(); } if ((k === 'copia' ? await run(new CopiesScene()) : await Nube.menu()) === 'quit') return this.done('quit'); return this.mk(); }
     saveOpts(); sfx('move');
   }
   key(a) { if (a === 'left' || a === 'right') return this.ch(this.list.items[this.list.cur], a === 'left' ? -1 : 1); this.list.key(a); }
   draw() {
-    menuBg('Opciones', '#5c6880'); backBtn(this); const n = this.list.items.length, w = Math.min(View.W - 10, 320), x = (View.W - w) / 2, rh = 20, vis = Math.min(n, Math.floor((View.H - 24 - 60) / rh)), y = 24 + rh * vis + 19; win(x, 22, w, rh * vis + 14); this.list.rh = rh; this.list.draw(x + 7, 29, w - 14, rh * vis);
+    menuBg('Opciones', '#5c6880'); textR(`Versión ${NUMERO}`, View.W - 60, 2, GOLD, '#181c28'); backBtn(this); const n = this.list.items.length, w = Math.min(View.W - 10, 320), x = (View.W - w) / 2, rh = 20, vis = Math.min(n, Math.floor((View.H - 24 - 60) / rh)), y = 24 + rh * vis + 19; win(x, 22, w, rh * vis + 14); this.list.rh = rh; this.list.draw(x + 7, 29, w - 14, rh * vis);
     win(x, y, w, 42); wrap(this.list.items[this.list.cur]?.d || '', w - 20).slice(0, 2).forEach((l, i) => text(l, x + 10, y + 8 + i * 12)); if (y + 82 < View.H) (View.touch ? ['Mantén B para correr.', 'Toca el suelo para caminar hasta ahí.'] : ['Flechas o WASD: moverse. Shift: correr.', 'Z, Enter o Espacio: aceptar. X o Esc: menú.']).forEach((s, i) => wrap(s, w).forEach((l, j) => textC(l, View.W / 2, y + 50 + i * 13 + j * 12, '#ffffff', SH_L)));
   }
 }

@@ -88,3 +88,15 @@
 @media (max-width:620px){#yunque{height:352px}.ventana{padding:16px 14px}.elementos,.familias{gap:4px}}
 @media (max-width:460px){.elementos button{padding-inline:0;font-size:1.12rem}}
 @media (max-width:380px){.familias{grid-template-columns:repeat(4,1fr)}.elementos button{font-size:1rem}}
+
+/* La misma partida en la PC y en el celular */
+.instala{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px clamp(36px,6vw,96px);align-items:start}
+.icono-app{display:block;margin-bottom:22px}
+.instala .largo{margin-top:16px;font-size:1.13rem;max-width:44ch;color:var(--tinta-2)}
+.instala .qr p{max-width:26ch}
+.rasgos div{padding:20px 0;border-bottom:3px solid var(--linea)}
+.rasgos div:first-child{padding-top:0}.rasgos div:last-child{border:0}
+.rasgos dt{font:400 2.1rem/1 var(--letra)}
+.rasgos dd{margin-top:6px;max-width:50ch;color:var(--tinta-2)}
+@media (max-width:860px){.instala{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1180px){.nav{display:none}.util{margin-left:auto}#menu-btn{display:grid}}

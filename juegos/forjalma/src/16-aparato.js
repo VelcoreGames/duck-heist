@@ -3,6 +3,7 @@
    pantalla completa, vibración y botón Atrás de Android
    ============================================================ */
 const VERSION = '{{VERSION}}';                         // la llena construir.js
+const NUMERO = '{{NUMERO}}';                           // la que ve la gente: la misma en la PC, el celular y la app
 const UA = navigator.userAgent, ANDROID = /Android/i.test(UA), IPHONE = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
 const WEB = location.protocol.startsWith('http');      // abierto como archivo no hay instalación, copia ni cuenta
 const calmo = () => OPTS.calm;
@@ -17,26 +18,50 @@ const Full = {
   get can() { return !!document.documentElement.requestFullscreen && document.fullscreenEnabled && !App.on; }, get on() { return !!document.fullscreenElement; },
   toggle() { if (!this.can) return; conDedo(() => { const p = this.on ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }); p?.catch?.(() => Toast.add('Aquí no se puede usar pantalla completa')); }); }
 };
-const App = {                                          // instalar el juego como app
-  ev: null, on: false,
+/* La app de Android abre el juego con ?app=N, su número; dura mientras siga abierta */
+const APP_N = (() => {
+  const u = new URL(location.href), n = u.searchParams.get('app'), K = 'forjalma.app'; let g = 0;
+  try { if (/^\d{1,6}$/.test(n || '')) sessionStorage.setItem(K, n); g = +sessionStorage.getItem(K) || 0; } catch (e) { g = +n || 0; }
+  if (n !== null && WEB) { u.searchParams.delete('app'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } return g;
+})();
+/* Dónde se juega: cada lugar enseña solo lo suyo. pc: computadora; cel: navegador del celular; app: la app de Android */
+const LUGAR = APP_N ? 'app' : ANDROID || IPHONE ? 'cel' : 'pc';
+const publicada = async () => (await fetch('version.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) })).json();
+const baja = a => conDedo(() => { const e = document.createElement('a'); e.href = 'descargas/' + a.archivo; e.download = a.archivo; e.click(); });
+const App = {                                          // instalar el juego en el celular
+  ev: null, on: false, pide: false,
   init() {
-    this.on = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; if (!WEB) return;
+    this.on = !!APP_N || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; if (!WEB) return;
+    const u = new URL(location.href); if (u.searchParams.has('instalar')) { this.pide = this.can; u.searchParams.delete('instalar'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
     addEventListener('beforeinstallprompt', e => { e.preventDefault(); this.ev = e; }); addEventListener('appinstalled', () => { this.ev = null; this.on = true; });
     navigator.serviceWorker?.register('sw.js').catch(() => { /* sin copia para jugar sin internet */ });
   },
-  get can() { return WEB && !this.on && !!(this.ev || IPHONE); },
+  get can() { return WEB && !this.on && LUGAR === 'cel'; },
   async install() {
-    if (this.ev) return conDedo(() => { const e = this.ev; this.ev = null; e?.prompt?.()?.catch?.(() => { }); });
-    await say(['En Safari, toca el botón Compartir y luego "Agregar a inicio".', 'Se abre como una app, sin las barras del navegador, y también sin internet. En iPhone la app guarda aparte: lleva tu partida con tu cuenta o con un archivo.']);
+    if (IPHONE) return say(['En Safari, toca el botón Compartir y luego "Agregar a inicio".', 'Se abre como una app, sin las barras del navegador, y también sin internet. En iPhone la app guarda aparte: lleva tu partida con tu cuenta o con un archivo.']);
+    let a = null; try { a = (await publicada()).app; } catch (e) { /* sin internet */ } const ev = this.ev, L = [...(a ? [[`Descargar la app ${a.nombre}`, 1]] : []), ...(ev ? [['Agregar desde el navegador', 2]] : []), ['Ahora no', 0]];
+    if (L.length < 2) return say('Para instalar hace falta internet. Inténtalo otra vez en un momento.');
+    const c = L[await choose('Forjalma en tu celular: con su icono, a pantalla completa y con la misma versión que la PC.', L.map(l => l[0]))]?.[1];
+    if (c === 2) return conDedo(() => { this.ev = null; ev.prompt?.()?.catch?.(() => { }); });
+    if (c === 1) { baja(a); await say(['Abre el archivo que se descargó y toca Instalar. Si Android pregunta, permite instalar desde tu navegador.', 'Si aquí juegas en Chrome, la app abre tu misma partida. Con otro navegador, llévala con tu cuenta o con un archivo.']); }
   }
 };
-const Nueva = {                                        // aviso de que ya se publicó otra versión
-  v: null, last: 0,
+const Nueva = {                                        // aviso de que ya se publicó otra versión, del juego o de la app
+  v: null, n: '', app: null, asked: false, last: 0,
   async look() {
     if (!WEB || this.v || Date.now() - this.last < 6e4) return; this.last = Date.now();
-    try { const r = await fetch('version.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) }), v = (await r.json()).web; let tried = ''; try { tried = sessionStorage.getItem('forjalma.version') || ''; } catch (e) { /* opcional */ } if (typeof v === 'string' && v && v !== VERSION && v !== tried) this.v = v; } catch (e) { /* sin internet: se revisa después */ }
+    try {
+      const p = await publicada(), v = p.web; let tried = ''; try { tried = sessionStorage.getItem('forjalma.version') || ''; } catch (e) { /* opcional */ }
+      this.app = APP_N && p.app && APP_N < p.app.codigo ? p.app : null; if (typeof v === 'string' && v && v !== VERSION && v !== tried) { this.n = p.version || ''; this.v = v; }
+    } catch (e) { /* sin internet: se revisa después */ }
   },
-  go() { try { sessionStorage.setItem('forjalma.version', this.v); } catch (e) { /* opcional */ } location.reload(); }
+  get dice() { return this.n && this.n !== NUMERO ? `Versión ${this.n}: actualizar` : 'Versión nueva: actualizar'; },
+  go() { try { sessionStorage.setItem('forjalma.version', this.v); } catch (e) { /* opcional */ } location.reload(); },
+  /* la app pide actualizarse cada vez que se abre, hasta que se instale la nueva */
+  async pide() {
+    this.asked = true; const a = this.app; if (await choose(`Actualiza la app: ya salió la versión ${a.nombre}. Se instala encima de la que tienes y tu partida se queda como está.`, [`Descargar la ${a.nombre}`, 'Más tarde']) !== 0) return;
+    baja(a); await say('Abre el archivo que se descargó y toca Actualizar.');
+  }
 };
 /* Atrás de Android: hace lo mismo que B; en el título sale. Se gasta un paso extra del historial, que se repone al siguiente toque */
 const Atras = {
