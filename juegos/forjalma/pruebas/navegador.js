@@ -1,6 +1,6 @@
 /* Abre el juego compilado. Con ENLACE=https://velcoregames.com/forjalma/ prueba lo publicado. */
 const { chromium } = require('playwright'); const path = require('path');
-const VP = { pc: { viewport: { width: 1280, height: 760 } }, movil: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true }, apaisado: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } };
+const VP = { pc: { viewport: { width: 1280, height: 760 } }, movil: { viewport: { width: 667, height: 375 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }, apaisado: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true, isMobile: true } };
 exports.open = async (kind = 'pc', o = {}) => { const b = await chromium.launch(), c = await b.newContext({ ...VP[kind], ...o }), p = await c.newPage(), err = []; p.on('pageerror', e => err.push(e.stack || e.message)); p.on('console', m => { if (m.type() === 'error') err.push(m.text()); }); await p.goto((process.env.ENLACE || 'file://' + path.join(__dirname, '../../../dist/forjalma/index.html')) + '#prueba'); await p.waitForFunction(() => window.AF && AF.top); return { b, c, p, err }; };
 exports.shot = (p, n) => p.screenshot({ path: path.join(__dirname, 'fotos', n + '.png') });
 /* Ayudas para jugar solo: pulsa teclas y avanza diálogos */

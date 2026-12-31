@@ -101,7 +101,7 @@ class PauseScene {
   key(a) { if (a === 'menu') { sfx('back'); return this.done(); } this.list.key(a); }
   tap() { sfx('back'); this.done(); }
   draw(cx) {
-    cx.globalAlpha = .45; box(0, 0, View.W, View.H, '#101830'); cx.globalAlpha = 1; const W = View.W, H = View.H, nf = PAUSA.length, rh = Math.min(26, Math.floor((H - 18) / nf)), w = View.portrait ? 104 : 92, x = W - w - 5; win(x, 4, w, rh * nf + 12, 'forja'); zone(x, 4, w, rh * nf + 12, () => { }); this.list.rh = rh; this.list.draw(x + 6, 10, w - 12, rh * nf);
+    cx.globalAlpha = .45; box(-View.ox, 0, View.cv.width / View.k, View.H, '#101830'); cx.globalAlpha = 1; const W = View.W, H = View.H, nf = PAUSA.length, rh = Math.min(26, Math.floor((H - 18) / nf)), w = View.portrait ? 104 : 92, x = W - w - 5; win(x, 4, w, rh * nf + 12, 'forja'); zone(x, 4, w, rh * nf + 12, () => { }); this.list.rh = rh; this.list.draw(x + 6, 10, w - 12, rh * nf);
     const pw = Math.min(x - 10, 176); win(5, 4, pw, 84); zone(5, 4, pw, 84, () => { }); cx.drawImage(bigPerson(G.look, 'front', 48), 8, 10); text(fit(G.name, pw - 70), 58, 12); text(`${G.gold} oro`, 58, 25, '#a06818', SH_D); text(fmtTime(G.time), 58, 36, '#686860', SH_D); hpBar(58, 50, pw - 70, G.vida, false); G.arsenal.forEach((a, i) => { cx.drawImage(weaponSprite(a, 24), 10 + i * Math.min(30, (pw - 14) / 5), 58); });
     const ow = x - 10; const l = wrap(objective(), ow - 18), oh = l.length * 12 + 26; if (92 + oh < H) { win(5, 92, ow, oh, 'noche'); text('Objetivo', 13, 97, GOLD, SH_L); l.forEach((s, i) => text(s, 13, 110 + i * 12, '#ffffff', SH_L)); }
     if (Nueva.v) { button(5, H - 21, 116, 16, 'Actualizar el juego', false, { c: '#3c8c54' }); zone(3, H - 24, 120, 24, () => { saveGame(true); Nueva.go(); }); }

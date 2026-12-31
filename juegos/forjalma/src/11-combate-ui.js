@@ -335,15 +335,15 @@ class BattleScene {
     Parts.draw(cx); this.drawFx(cx); cx.restore();
     /* rayas de fuerza que apuntan al choque */
     if (this.rayas > 0 && !OPTS.calm) { const p = this.center(this.b.g[1 - Math.max(0, this.ataca)]), n = Clock.t / 45 | 0; cx.fillStyle = '#ffffff'; for (let i = 0; i < 34; i++) { const a = i * .185 + rn(i, n) * .16, r = Math.min(W, SH * 1.6) * (.42 + rn(n, i) * .2), g = .012 + rn(i + 7, n) * .016; cx.globalAlpha = .16 + rn(i, 3 + n) * .3; cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); cx.lineTo(p.x + Math.cos(a - g) * W * 1.3, p.y + Math.sin(a - g) * W * 1.3); cx.lineTo(p.x + Math.cos(a + g) * W * 1.3, p.y + Math.sin(a + g) * W * 1.3); cx.fill(); } cx.globalAlpha = 1; }
-    const pw = Math.min(136, Math.round(W * (View.portrait ? .56 : W < 330 ? .47 : .4))), h0 = this.altoPlaca(0), y0 = SH - h0 - 3; const lj = this.L[0], sube = lj.vis > 0 && (Math.abs(lj.ox) > 8 || this.negro > .15 || this.ataca === 0); this.velo = clamp((this.velo || 0) + (sube ? .12 : -.12), 0, .65); cx.globalAlpha = 1 - this.velo; this.panel(1, 4, 4, pw); cx.globalAlpha = 1; this.panel(0, W - pw - 4, y0, pw);
-    if (1 - this.slide > .9) { const m = modoDe(...this.slots[0]); if (m) textR(fit(m.es && this.mode !== 'msg' && Math.floor(Clock.t / 2400) & 1 ? m.es.n : m.n, pw + 20), W - 6, y0 - 13, '#ffe8a0', '#1c1018'); }
+    const pw = Math.min(136, Math.round(W * (View.portrait ? .56 : W < 330 ? .47 : .4))), h0 = this.altoPlaca(0), y0 = SH - h0 - 3; const lj = this.L[0], sube = lj.vis > 0 && (Math.abs(lj.ox) > 8 || this.negro > .15 || this.ataca === 0); this.velo = clamp((this.velo || 0) + (sube ? .12 : -.12), 0, .65); cx.globalAlpha = 1 - this.velo; this.panel(1, 4 + View.sl, 4, pw); cx.globalAlpha = 1; this.panel(0, W - pw - 4 - View.sr, y0, pw);
+    if (1 - this.slide > .9) { const m = modoDe(...this.slots[0]); if (m) textR(fit(m.es && this.mode !== 'msg' && Math.floor(Clock.t / 2400) & 1 ? m.es.n : m.n, pw + 20), W - 6 - View.sr, y0 - 13, '#ffe8a0', '#1c1018'); }
     if (this.flash && !OPTS.calm) { cx.globalAlpha = this.flash.t / 420; box(0, 0, W, SH, this.flash.c); cx.globalAlpha = 1; } cx.restore();
     if (this.tgt) for (const k of this.tgt.c) { const p = this.punto(1, k); zone(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size, () => this.tapT(k), () => this.tgt && (this.tgt.i = this.tgt.c.indexOf(k))); if (this.tgt.c[this.tgt.i] === k) textC('▼', p.x, p.y - p.size / 2 - 12 + Math.sin(Clock.t / 120) * 2, '#f04830', '#ffffff'); }
-    this.drawBottom(0, SH, W, PH); if (this.telon > 0) this.drawTelon(cx, W, View.H); if (this.lvl) this.drawLvl(W, SH);
+    win(0, SH, W, PH, 'noche'); View.dentro(() => this.drawBottom(0, SH, View.W, PH)); if (this.telon > 0) this.drawTelon(cx, W, View.H); if (this.lvl) this.drawLvl(W, SH);
   }
   tapT(k) { const T = this.tgt; if (!T) return; T.i = T.c.indexOf(k); sfx('ok'); T.res(k); }
   drawBottom(x, y, w, h) {
-    win(x, y, w, h, 'noche'); const L = '#f8f8f0', S = '#16222c', tall = h > 80, back = (X, Y, W, H) => { button(X, Y, W, H, 'Volver', false, { c: '#5c6470' }); zone(X, Y, W, H, () => this.key('b')); };
+    const L = '#f8f8f0', S = '#16222c', tall = h > 80, back = (X, Y, W, H) => { button(X, Y, W, H, 'Volver', false, { c: '#5c6470' }); zone(X, Y, W, H, () => this.key('b')); };
     if (this.mode === 'msg') { let k = Math.floor(this.typed); wrap(this.msg, w - 24).slice(0, 5).forEach((l, i) => { text(l, 12, y + 9 + i * 14, L, S, Math.max(0, k)); k -= l.length + 1; }); return; }
     if (this.mode === 'cmd' && this.list) { if (tall) text('Tu turno: elige una acción', 12, y + 6, L, S); const t = tall ? 20 : 5; this.list.rh = Math.floor((h - t - 6) / Math.ceil(this.list.items.length / this.list.cols)); this.list.draw(5, y + t, w - 9, h - t - 5); }
     if (this.mode === 'moves' && this.list) {
