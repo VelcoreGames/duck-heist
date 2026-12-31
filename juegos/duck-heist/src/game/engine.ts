@@ -2241,7 +2241,7 @@ export function manosRosca(engine:GameEngine):ManosRosca {
 export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {
   const room = engine.map.rooms.get(k);
   if (!room) return;
-  engine.currentKey = k;corona=entreTiros(engine);
+  engine.currentKey = k;corona=entreTiros(engine,equipo);
   if(room.piso!==undefined)engine.map.floorIndex=room.piso;
   const firstVisit=!room.visited;
   if(firstVisit) {
@@ -2458,7 +2458,7 @@ function updateDangerEvent(engine:GameEngine) {
 // BUCLE DE ACTUALIZACIÓN
 // ---------------------------------------------------------------------------
 export function updateEngine(engine: GameEngine) {
-  corona=entreTiros(engine);
+  corona=entreTiros(engine,equipo);
   updateDangerEvent(engine);
   if(engine.state===GameState.MAP) return;
   engine.frame++;

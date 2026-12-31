@@ -23,7 +23,8 @@ function sube(e: GameEngine) { alaEscalera(e); usar(e); const antes = e.currentK
 /** Arriba, sin nadie, con un guardia que no estorba y el primer puente todavía lejos. */
 function arriba(semilla = 'TECHO', piso = TREN, con: { vacio?: boolean } = {}): GameEngine {
   const e = alPie(semilla, piso); sube(e); const c = getContentOf(e), r = sala(e); c.enemies.length = 0; r.cleared = false; c.seDanCuenta = 0;
-  if (con.vacio) for (const f of r.layout) for (let i = 0; i < f.length; i++) if (f[i] >= BASE) f[i] = 0;
+  // En días de rosca, la rebanada se quitaría de su mueble y estorbaría en el piso.
+  if (con.vacio) { delete getContentOf(e).rebanada; for (const f of r.layout) for (let i = 0; i < f.length; i++) if (f[i] >= BASE) f[i] = 0; }
   guardia(e, 60, 60, { speed: 0, behavior: 'turret' }); corre(e, 2, () => quieto(e)); c.viga!.falta = 9999; e.player.iFrames = 0; return e;
 }
 const tipos = (r: MapRoom) => r.layout.flatMap((f, y) => f.flatMap((t, x) => t >= BASE ? [{ x, y, n: Math.floor((t - BASE) / POR), f: (t - BASE) % POR }] : []));

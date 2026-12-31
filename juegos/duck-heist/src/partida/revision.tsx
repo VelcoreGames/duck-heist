@@ -329,6 +329,7 @@ const ESCENAS: Escena[] = [
   { nombre: 'rosca, una rebanada en su mueble', pon: e => { conRosca(e, 7, null); getContentOf(e).rebanada = { x: 240, y: 144, en: 'mueble' }; junta(e, 233, 160); } },
   { nombre: 'rosca, todo lleno y la olla caliente', pon: e => { conRosca(e, 8, 4); mapaEntero(e); e.player.maxHp = e.player.hp = 20; e.player.crumbs = 9999; e.player.bankKeys = 12; e.player.shield = 6; e.alert = 90; } },
   { nombre: 'rosca, la olla de este piso ya se abrió', pon: e => { conRosca(e, 6, 0); mapaEntero(e); e.run.rosca!.hecha = e.map.floorIndex; e.player.crumbs = 9999; e.player.bankKeys = 12; } },
+  { nombre: 'rosca, el nombre de una sala especial con todo lleno', pon: e => { conRosca(e, 7, 3); mapaEntero(e); e.player.crumbs = 9999; e.player.bankKeys = 12; e.toast = 'CERRADURA MAESTRA ABIERTA · -2 LLAVES'; e.toastTimer = 60; e.roomLabelTimer = 60; currentRoomOf(e).type = RoomType.GUN_VAN; } },
   { nombre: 'rosca, salió el muñequito', pon: e => { conRosca(e, 4, 0); mapaEntero(e); e.run.rosca!.fiesta = 200; e.player.crumbs = 9999; e.player.bankKeys = 12; } },
   { nombre: 'rosca, al abrir la olla subió la alerta', pon: e => { conRosca(e, 6, 0); mapaEntero(e); e.player.crumbs = 9999; e.player.bankKeys = 12; e.alert = 15; subeAlerta(e, 'tamales'); } },
   { nombre: 'olla de tamales', pon: e => { conRosca(e, 5, 4); const o = getContentOf(e).olla = lugarOlla(currentRoomOf(e), getContentOf(e)); junta(e, o.x - 34, o.y - 4); e.toast = 'OLLA LISTA'; e.toastTimer = 60; } },

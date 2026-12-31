@@ -4,7 +4,7 @@
 import { DOOR_TILE, OBSTACLE_BASE as BASE, OBSTACLES_PER_FLOOR as POR, ROOM_HEIGHT as H, ROOM_WIDTH as W, RoomType, TILE_SIZE as T } from '../game/constants';
 import type { GameMap, MapRoom } from '../game/mapgen';
 import { seededRandom } from '../game/random';
-import type { GameEngine, RoomContent } from '../game/types';
+import type { DifficultyMode, GameEngine, RoomContent } from '../game/types';
 import { obstacleMaxHp } from '../game/worldProps';
 import { subeAlerta } from '../atraco/alerta';
 import { apartadas } from '../tren/sucesos';
@@ -26,8 +26,9 @@ export const HIERVE = 4, ALCANCE_OLLA = 36, ALCANCE_TAMAL = 24;
 export const SALEN = 40, FIESTA = 240, PAUSA = 60;
 /** Lo que pega de más quien se comió el rojo, hasta ganar su siguiente pelea. */
 export const PICA = 1.25;
-/** Con la corona puesta los guardias te buscan más: entre tiro y tiro esperan esto. Es lo que cobra la corona; se midió con `tools/tren_prueba.cjs rosca`. */
-export const TIRAN = .75;
+/** Con la corona puesta los guardias te buscan más: entre tiro y tiro esperan esta parte de lo de siempre, y un poco más por cada amigo, que entre varios
+ *  la rosca toca a menos. Es lo que cobra la corona; se midió con `tools/tren_prueba.cjs rosca`. */
+export const TIRAN: Record<DifficultyMode, number> = { easy: .6, normal: .7, hard: .6, mad: .52 }, POR_AMIGO = .03;
 export const TAMALES = [{ nombre: 'Tamal verde', texto: 'Te devuelve un corazón.' }, { nombre: 'Tamal rojo', texto: 'Tus tiros pegan 25 % más en la próxima pelea.' }, { nombre: 'Tamal de dulce', texto: 'Un escudo que aguanta un golpe.' }];
 
 export interface Rosca {
@@ -126,7 +127,7 @@ export function corona(e: GameEngine, m: ManosRosca, lugar: number, tuya: boolea
   const s = e.run.rosca!, p = e.player; s.corona = lugar; s.suelto = null; s.fiesta = FIESTA; e.toastTimer = 0; if (tuya) { p.corona = true; p.maxHp++; p.hp = p.maxHp; } m.suena('muneco');
 }
 /** Entre tiro y tiro, cuánto esperan los guardias de lo de siempre. */
-export const entreTiros = (e: GameEngine) => (e.run.rosca?.corona ?? null) === null ? 1 : TIRAN;
+export const entreTiros = (e: GameEngine, cuantos = 1) => (e.run.rosca?.corona ?? null) === null ? 1 : TIRAN[e.difficulty] + POR_AMIGO * (cuantos - 1);
 /** En este piso ya se abrió una: la que sigue se pone a calentar en el otro. */
 export const yaHubo = (e: GameEngine) => e.run.rosca?.hecha === e.map.floorIndex;
 /** Se ganó una pelea: la olla se calienta y al rojo se le acaba lo picante. */

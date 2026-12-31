@@ -184,8 +184,8 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
       {/* En la fuga el mapa es una tira de cinco salas: solo se mira, no se toca. */}
       {f.mapa && (movil && !f.fuga ? <button type="button" className="pt-mapa" data-pieza="mapa" data-tapa aria-label="Ver el mapa" onPointerDown={ev => { ev.stopPropagation(); toca('map'); }}><Mapita e={e} w={amplio ? 230 : 170} h={amplio ? 170 : 118} /></button>
         : <div className="pt-mapa" data-pieza="mapa"><Mapita e={e} w={amplio ? 230 : f.fuga ? 126 : 170} h={amplio ? 170 : 118} /></div>)}
-      {/* En el celular, con la rosca la cuenta es ancha: mientras sale un anuncio arriba, se guarda. */}
-      {(f.migajas !== null || f.monedas !== null || f.llaves || f.rosca) && !(movil && f.rosca && (f.muneco || f.cambioAlerta)) ? <div className="pt-cuentas" data-pieza="cuentas">
+      {/* En el celular, con la rosca la cuenta es ancha: mientras sale arriba un anuncio o el nombre de una sala especial, se guarda. */}
+      {(f.migajas !== null || f.monedas !== null || f.llaves || f.rosca) && !(movil && f.rosca && (f.muneco || f.cambioAlerta || f.letrero)) ? <div className="pt-cuentas" data-pieza="cuentas">
         {f.migajas !== null && <span aria-label={cuenta(f.migajas, 'migaja', 'migajas')}><Migaja ancho={amplio ? 30 : 23} />{numero(f.migajas)}</span>}
         {!!f.llaves && <span aria-label={cuenta(f.llaves, 'llave', 'llaves')}><Llave ancho={amplio ? 26 : 20} />{f.llaves}</span>}
         {f.monedas !== null && <span aria-label={cuenta(f.monedas, 'moneda', 'monedas')}><Moneda ancho={amplio ? 28 : 21} />{numero(f.monedas)}</span>}
@@ -226,7 +226,7 @@ function Suceso({ s, amplio, movil }: { s: NonNullable<Foto['suceso']>; amplio: 
 function Salio({ m, amplio, movil }: { m: NonNullable<Foto['muneco']>; amplio: boolean; movil: boolean }) {
   useEffect(() => { if (movil) try { navigator.vibrate?.([30, 50, 30]); } catch { /* opcional */ } }, [movil]);
   return <div className="pt-cambio" data-pieza="muneco" role="status"><Muneco ancho={amplio ? 44 : 32} />
-    <div><b>{m.tuyo ? '¡Te salió el muñequito!' : `A ${m.de} le salió el muñequito`}</b><span>{m.tuyo ? 'Te tocan los tamales: hay una olla por piso. Con la corona, los guardias tiran más seguido.' : 'Le tocan los tamales para todos. Los guardias tiran más seguido.'}</span></div></div>;
+    <div><b>{m.tuyo ? '¡Te salió el muñequito!' : `A ${m.de} le salió el muñequito`}</b><span>{m.tuyo ? `Te tocan los tamales: hay una olla por ${m.tren ? 'tramo' : 'piso'}. Con la corona, los guardias tiran más seguido.` : 'Le tocan los tamales para todos. Los guardias tiran más seguido.'}</span></div></div>;
 }
 
 /** Lo que tienes a la mano: qué es, qué hace, cuánto cuesta y con qué se toma. */

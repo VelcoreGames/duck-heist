@@ -51,7 +51,7 @@ export interface Foto {
   /** Con Rosca de Reyes: cuántas rebanadas van y, si te salió el muñequito, qué tan caliente está tu olla. */
   rosca: { van: number; /** Peleas que lleva la olla; -1 si la de este piso ya se abrió; nulo si la corona no es tuya. */ olla: number | null } | null;
   /** Acaba de salir el muñequito: a ti o a alguien más. */
-  muneco: { tuyo: boolean; de: string } | null;
+  muneco: { tuyo: boolean; de: string; tren: boolean } | null;
   modo: { ronda: number } | { puntos: number; medalla: DailyMedal } | null;
   /** En el tren: lo que está por pasar (o pasando) en el vagón. */
   suceso: ReturnType<typeof seAvisa>;
@@ -235,7 +235,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     reloj: jefes.length ? null : reloj(e, r, c),
     fuga: e.fuga && r.piso !== undefined ? { trozos: e.fuga.trozos, ...(esTren(r.piso) ? { faltan: dichoTechos(r.gx), masa: true } : { faltan: dichoPisos(r.piso) }) } : null,
     rosca: e.run.rosca && todo && !e.fuga ? { van: e.run.rosca.van, olla: p.corona ? yaHubo(e) ? -1 : e.run.rosca.calor : null } : null,
-    muneco: fiesta && !(e.touchMode && cerca) ? { tuyo: !!p.corona, de: e.juntos?.nombreDe(e.run.rosca!.corona ?? 0) ?? '' } : null,
+    muneco: fiesta && !(e.touchMode && cerca) ? { tuyo: !!p.corona, de: e.juntos?.nombreDe(e.run.rosca!.corona ?? 0) ?? '', tren: esTren(e.map.floorIndex) } : null,
     modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score) } : null,
     suceso: seAvisa(c), letrero: especial && !seAvisa(c) && !(e.touchMode && cerca) ? especial : null,
     aviso: e.restartHold > 0 ? null : t && deQue === 'cambio' ? `${nombre(t.name)}.` : t && !calma && deQue === 'tomado' ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,

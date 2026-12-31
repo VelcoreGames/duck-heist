@@ -15,7 +15,8 @@ const muebles = (l: number[][]) => l.flatMap((f, y) => f.flatMap((t, x) => t >= 
 function vagon(piso = TREN, que?: Que, con: { vacio?: boolean; lado?: 1 | -1 } = {}): GameEngine {
   const e = alTramo(enTren('VIAJE'), piso), k = [...e.map.rooms].find(([, r]) => r.type === RoomType.COMBAT)![0]; enterRoom(e, k, null); juega(e);
   const r = e.map.rooms.get(k)!, c = getContentOf(e); r.cleared = false; r.modifier = undefined; c.enemies.length = 0; c.dangerEventDone = true; c.dangerEventStarted = true; c.seDanCuenta = 0;
-  if (con.vacio) for (const f of r.layout) for (let i = 0; i < f.length; i++) if (f[i] >= BASE) f[i] = 0;
+  // En días de rosca, la rebanada se quitaría de su mueble y estorbaría en el piso.
+  if (con.vacio) { delete getContentOf(e).rebanada; for (const f of r.layout) for (let i = 0; i < f.length; i++) if (f[i] >= BASE) f[i] = 0; }
   guardia(e, 60, 60, { speed: 0 }); e.player.iFrames = 0; e.player.x = 300; e.player.y = 160;
   if (que) { updateEngine(e); Object.assign(c.suceso!, { falta: 0, que, avisa: 1, dura: DURA[que], lado: con.lado ?? 1, sueltos: undefined }); }
   return e;

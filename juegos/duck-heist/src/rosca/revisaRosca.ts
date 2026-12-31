@@ -2,7 +2,7 @@
 // Solo la usa la revisión (?auditoria=1&atraco=1&parte=rosca y &parte=roscamil).
 import { conGuardado, corre, guardia, type Prueba } from '../atraco/pruebas';
 import { GameState, OBSTACLE_BASE as BASE, ROOM_HEIGHT as H, ROOM_WIDTH as W, RoomType, TILE_SIZE as T } from '../game/constants';
-import { createEngine, damageObstacleTile, descendStairs, enterRoom, floorScale, getContentOf, resumeHeistGame, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
+import { createEngine, damageObstacleTile, descendStairs, enterRoom, floorScale, getContentOf, ponEquipo, resumeHeistGame, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
 import { generateMap, type GameMap } from '../game/mapgen';
 import { obstacleMaxHp, rectsOverlap, specialSolidRects } from '../game/worldProps';
 import { leer } from '../partida/lectura';
@@ -11,7 +11,7 @@ import { hasMeaningfulLocalProgress } from '../cloud/cloudClient';
 import { SKINS } from '../game/data';
 import { CAJON_ROSCA, COMPLETA, leeCharola, sanaCharola } from './charola';
 import { hayRosca, quedanDias } from './fecha';
-import { cercaTamal, cualTrae, FIESTA, fuerzaTuya, HIERVE, lugarOlla, PAUSA, quedaRebanada, REBANADAS, SALEN, salasConRosca, seLlega, TIRAN } from './rosca';
+import { cercaTamal, cualTrae, FIESTA, fuerzaTuya, HIERVE, lugarOlla, PAUSA, quedaRebanada, REBANADAS, SALEN, POR_AMIGO, salasConRosca, seLlega, TIRAN } from './rosca';
 
 export type Lugar = 'banco' | 'tren';
 const PISOS = { banco: [0, 1, 2, 3, 4, 5], tren: [0, 1, 2, 3].map(t => TREN + t) };
@@ -156,9 +156,9 @@ export async function revisaRosca(prueba: Prueba) {
     sigue(); corre(e, 60); gana(e); corre(e, 60); if (!abre()) return 'la que no abriste no bajó contigo'; for (let i = 0; i < HIERVE; i++) gana(e); return e.run.rosca!.calor || e.run.rosca!.ollas !== 2 ? 'dos en el mismo piso' : null;
   });
   prueba('corona, los guardias y los jefes tiran más seguido mientras alguien la trae', () => {
-    const mal: string[] = []; for (const [lugar, p] of [['banco', 0], ['banco', 4], ['tren', PISOS.tren[1]]] as [Lugar, number][]) {
-      const e = conRosca('SEGUIDO', lugar, p), s = e.run.rosca!, mide = (con: boolean) => { s.corona = con ? 0 : null; updateEngine(e); return [floorScale(p, 2).fire, floorScale(p, 2).hp]; }, [a, vida] = mide(false), [b, vida2] = mide(true);
-      if (Math.abs(b / a - TIRAN) > .001) mal.push(`${lugar} ${p}: ${(b / a).toFixed(3)}`); if (vida !== vida2) mal.push('aguantan distinto'); s.corona = 0; const k = [...e.map.rooms].filter(([k, r]) => r.type === RoomType.COMBAT && k !== e.currentKey)[1][0]; enterRoom(e, k, null); mide(false); if (floorScale(p, 2).fire !== a) mal.push('se queda sin corona');
+    const mal: string[] = []; for (const dif of ['easy', 'normal', 'hard', 'mad'] as const) for (const [lugar, p] of [['banco', 0], ['banco', 4], ['tren', PISOS.tren[1]]] as [Lugar, number][]) {
+      const e = conRosca('SEGUIDO', lugar, p, { difficulty: dif }), s = e.run.rosca!, mide = (con: boolean) => { s.corona = con ? 0 : null; updateEngine(e); return [floorScale(p, 2).fire, floorScale(p, 2).hp]; }, [a, vida] = mide(false), [b, vida2] = mide(true);
+      if (Math.abs(b / a - TIRAN[dif]) > .001) mal.push(`${dif} ${lugar} ${p}: ${(b / a).toFixed(3)}`); ponEquipo(4); const entre4 = mide(true)[0] / a; ponEquipo(1); if (Math.abs(entre4 - TIRAN[dif] - 3 * POR_AMIGO) > .001) mal.push(`${dif} entre cuatro: ${entre4.toFixed(3)}`); if (vida !== vida2) mal.push('aguantan distinto'); s.corona = 0; const k = [...e.map.rooms].filter(([k, r]) => r.type === RoomType.COMBAT && k !== e.currentKey)[1][0]; enterRoom(e, k, null); mide(false); if (floorScale(p, 2).fire !== a) mal.push('se queda sin corona');
     } const l = conRosca('LIBRE'); l.run.rosca = undefined; updateEngine(l); return floorScale(0, 2).fire !== (() => { const e = conRosca('LIBRE'); updateEngine(e); return floorScale(0, 2).fire; })() ? 'cambia sin corona' : mal;
   });
   prueba('olla, ni con el jefe ni en la fuga', () => { const e = conRosca('JEFE'); aLaRosca(e); delete getContentOf(e).rebanada; conCorona(e); e.run.rosca!.calor = HIERVE; const k = e.map.bossKey, r = e.map.rooms.get(k)!; enterRoom(e, k, null); juega(e); getContentOf(e).enemies.length = 0; r.cleared = true; getContentOf(e).clearAge = 99; corre(e, 60); return getContentOf(e).olla ? 'salió con el jefe' : null; });

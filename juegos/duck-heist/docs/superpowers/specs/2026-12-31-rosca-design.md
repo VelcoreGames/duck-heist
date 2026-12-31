@@ -92,13 +92,14 @@ Se calienta con cada pelea ganada. A la **cuarta** está lista y aparece en el p
 
 - **El olor sube la alerta media sirena.** Por eso abrirla es decisión de quien trae la corona: ahora o antes del jefe.
 - Si te vas sin abrirla, se guarda sola y sale en la siguiente sala limpia. Mientras no se abra, no se calienta otra.
-- En el banco tocan unas dos ollas por piso; en el tren, una por tramo.
+- Hay una olla por piso o por tramo. Al abrirla, la siguiente se calienta en el que sigue. (Eran unas dos por piso; cambió al medir: ver «Dureza».)
 
 ### Los guardias lo buscan más
 
 - **Con amigos:** cada guardia mide a quién tiene más cerca. A quien trae la corona lo cuentan **40 % más cerca** de lo que está, así
   que lo prefieren aunque haya otro al lado. Los demás le tiran por la espalda. Se vuelve un puesto en el equipo.
-- **Jugando solo** ya te persiguen a ti: lo que pesa es la alerta que sube cada vez que abres la olla.
+- **Jugando solo** ya te persiguen a ti: lo que pesa es que, con la corona puesta, tiran más seguido. Con amigos también, mientras alguien la
+  traiga. (Iba a pesar solo la alerta; cambió al medir: ver «Dureza».)
 
 ### Con amigos
 
