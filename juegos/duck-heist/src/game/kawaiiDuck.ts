@@ -2,6 +2,7 @@
 // para poder parpadear, poner cara de daño o de mareo sin repetir cuadros.
 import { LETRAS, ROPA, type Ojo, type Vista } from './ropaData';
 import { BANDA_ROPA } from './bandaData';
+import { corona } from '../rosca/corona';
 
 export type KawaiiDuckPose='down'|'down-right'|'right'|'up-right'|'up'|'up-left'|'left'|'down-left';
 export type KawaiiFace='open'|'blink'|'hurt'|'dizzy';
@@ -47,6 +48,21 @@ export function cuadroPato(aspecto:string,pose:KawaiiDuckPose,paso:number):Cuadr
   return cuadro;
 }
 
+/** Cuánto se encaja la corona en cada cabeza, en renglones. Lo que no está aquí, cinco. */
+const ENCAJA:Record<string,number>={robber:8,radio:10,tupper:6};
+const coronas=new Map<string,readonly [number,number]>();
+/** Dónde va la corona en la caja de 30×30: sobre lo más alto de ese cuadro, centrada en la cabeza, así que sube y baja con el paso. */
+export function lugarCorona(aspecto:string,pose:KawaiiDuckPose,paso:number):readonly [number,number] {
+  const key=`${aspecto}|${pose}|${CUADRO[paso]}`,ya=coronas.get(key);if(ya)return ya;
+  const cuadro=cuadroPato(aspecto,pose,paso);let q:readonly [number,number]=[7,-6];
+  if(cuadro){
+    const d=cuadro.lienzo.getContext('2d')!.getImageData(0,0,W,H).data,fila=(y:number)=>{let a=W,b=-1;for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]){a=Math.min(a,x);b=Math.max(b,x);}return [a,b] as const;};
+    let alto=0;while(alto<H-1&&fila(alto)[1]<0)alto++;
+    const encaja=ENCAJA[aspecto]??5,[a,b]=fila(Math.min(H-1,alto+encaja));q=[Math.round((a+b+1)/2-8.5)-DX,alto-DY-11+encaja];
+  }
+  coronas.set(key,q);return q;
+}
+
 function drawEye(ctx:CanvasRenderingContext2D,x:number,y:number,mira:'L'|'R',face:KawaiiFace){
   ctx.fillStyle=INK;
   switch(face){
@@ -74,6 +90,8 @@ export interface KawaiiDuckDrawOptions{
   face?:KawaiiFace;
   /** Id del aspecto que lleva puesto. Sin él, el Pato ladrón. */
   aspecto?:string;
+  /** Le salió el muñequito: corona de papel encima de lo que traiga. */
+  corona?:boolean;
 }
 
 /**
@@ -97,5 +115,6 @@ export function drawKawaiiDuck(ctx:CanvasRenderingContext2D,x:number,y:number,fr
     drawEye(ctx,ex,ey,lado,face);
     ctx.restore();
   }
+  if(opts.corona){const [cx,cy]=lugarCorona(aspecto,pose,paso);ctx.imageSmoothingEnabled=false;ctx.drawImage(corona(),cx,cy);ctx.imageSmoothingEnabled=smooth;}
   ctx.restore();
 }

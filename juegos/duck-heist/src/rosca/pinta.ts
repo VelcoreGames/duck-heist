@@ -1,16 +1,11 @@
-// Los dibujos de la Rosca: el aro de masa con azúcar y ate, sus rebanadas y el azúcar que sube del mueble donde se esconden.
+// Los dibujos de la Rosca: el aro de masa con azúcar y ate, sus rebanadas y el azúcar que sube del mueble donde se esconden,
+// la olla de peltre con sus tres tamales y el estallido cuando sale el muñequito.
 import { azar, disco, INK, lienzo, r, type Pincel } from '../tren/pinta/pluma';
-import type { RoomContent } from '../game/types';
-import { CAE } from './rosca';
+import type { GameEngine, RoomContent } from '../game/types';
+import { corona, filas, muneco, orilla } from './corona';
+import { CAE, FIESTA, SALEN, type Olla } from './rosca';
 
 const guardados = new Map<string, unknown>(), una = <X,>(k: string, f: () => X): X => { if (!guardados.has(k)) guardados.set(k, f()); return guardados.get(k) as X; };
-/** Orilla oscura alrededor de lo ya pintado. */
-export function orilla(c: Pincel) {
-  const { width: w, height: h } = c.canvas, im = c.getImageData(0, 0, w, h), d = im.data, lleno = new Uint8Array(w * h), t = [1, 3, 5].map(i => parseInt(INK.slice(i, i + 2), 16));
-  for (let i = 0; i < w * h; i++) lleno[i] = d[i * 4 + 3] ? 1 : 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (lleno[i] || !(x && lleno[i - 1] || x < w - 1 && lleno[i + 1] || y && lleno[i - w] || y < h - 1 && lleno[i + w])) continue; d.set([...t, 255], i * 4); }
-  c.putImageData(im, 0, 0); return c;
-}
 
 const MASA = ['#ffd58a', '#eda551', '#c9762f', '#8f4b20'], MIGA = ['#fff2cf', '#f6dba4', '#dbb374'], VUELTA = Math.PI * 2, ACHATA = .58;
 /** Las tiras de encima: azúcar, ate rojo, verde y amarillo. */
@@ -53,9 +48,49 @@ export function azucar(c: Pincel, x: number, y: number, t: number, n = 9) {
   c.restore();
 }
 
+// ---- la olla y los tamales
+/** Verde, rojo y de dulce: claro, medio y oscuro. */
+const SABOR = [['#a9e08a', '#5fae52', '#3d7f3c'], ['#ff8c97', '#e8455a', '#b42f4d'], ['#ffd3e2', '#ff9cc0', '#d96a98']];
+export const tamal = (k: number): HTMLCanvasElement => una(`t${k}`, () => {
+  // Abierto en su hoja: la masa con su salsa encima; el de dulce, con la masa rosa.
+  const c = lienzo(26, 17), [a, s, b] = SABOR[k]; return orilla(filas(c, 2, 3, ['.h..................H.', '.hh....wwwwwwwww...HH.', '..hh.wwsssssssssm.Hd..', '..hrwwssaassssssbmrd..', '..hrwsssssssssssbmrd..', '...hwwsswwssswwsmmd...', '...hrwwwwwwwwwwmmrd...', '....hrHHrHHHrHHrHd....', '......ddddddddddd.....'], { h: '#fff3c9', H: '#ecd08c', d: '#b98f4a', r: '#cfae66', w: k === 2 ? '#ffd9e6' : '#fffaf0', m: k === 2 ? '#f0a9c4' : '#e9d3b4', a, s, b })).canvas as HTMLCanvasElement;
+});
+const cuerpo = () => una('olla', () => {
+  const o = lienzo(46, 36); r(o, 5, 6, 36, 26, '#2f5fb8'); r(o, 6, 32, 34, 1, '#1f3f86'); r(o, 7, 4, 32, 3, '#4f82d6'); r(o, 5, 6, 3, 24, '#5f93e6'); r(o, 36, 6, 5, 26, '#234a96'); r(o, 5, 28, 36, 4, '#234a96'); r(o, 5, 5, 36, 2, '#f2f6ff');
+  for (const k of [1, 41]) { r(o, k, 12, 4, 3, '#1f3f86'); r(o, k, 18, 4, 3, '#1f3f86'); r(o, k === 1 ? 1 : 43, 12, 2, 9, '#1f3f86'); } for (let i = 0; i < 46; i++) r(o, 6 + azar(i, 3) * 33, 9 + azar(i, 4) * 21, 1 + (azar(i, 5) > .7 ? 1 : 0), 1, '#dbe8ff'); return orilla(o).canvas as HTMLCanvasElement;
+});
+const tapa = () => una('tapa', () => { const o = lienzo(42, 12); disco(o, 21, 9, 18, '#3c6fc8', .3); r(o, 3, 9, 36, 2, '#f2f6ff'); r(o, 18, 1, 6, 3, '#f2f6ff'); r(o, 8, 5, 12, 1, '#7fa8f0'); return orilla(o).canvas as HTMLCanvasElement; });
+/** Olla de peltre azul, de pie en `(x, y)`. `abierta` de 0 a 1. Con `t` en cero ni la tapa brinca ni se mueve el vapor; con -1 no hay vapor. */
+export function pintaOlla(c: Pincel, x: number, y: number, abierta: number, t: number) {
+  x = Math.round(x); y = Math.round(y); c.save(); const alfa = c.globalAlpha; c.globalAlpha = alfa * .28; disco(c, x, y - 1, 21, '#0b0f1a', .3); c.globalAlpha = alfa;
+  // Abierta se asoman las hojas de los que quedan.
+  if (abierta > .2) { r(c, x - 17, y - 34, 34, 6, '#3a2030'); [[-13, 1], [-6, 0], [1, 2], [8, 1], [-9, 2], [5, 0]].forEach(([k, s], i) => { const Y = y - 40 + (i > 3 ? 3 : 0) + (1 - abierta) * 8; r(c, x + k - 1, Y - 1, 8, 13, INK); r(c, x + k, Y, 6, 12, '#f1dc9c'); r(c, x + k, Y, 2, 12, '#fff3c9'); r(c, x + k, Y + 4, 6, 2, SABOR[s][1]); }); }
+  c.drawImage(cuerpo(), x - 23, y - 34); const brinco = abierta || t < 1 ? 0 : Math.abs(Math.sin(t * .35)) * 1.6;
+  c.drawImage(tapa(), Math.round(x + abierta * 27 - 21), Math.round(y - 43 - brinco + abierta * 33));
+  if (t >= 0) for (let i = 0; i < (abierta ? 7 : 4); i++) { const v = ((t || 30) * .9 + i * 23) % 70; c.globalAlpha = alfa * (1 - v / 70) * .7; disco(c, x + Math.sin(v * .12 + i * 2) * 5 + (i % 3 - 1) * 8, y - 42 - v * .55, 2.5 + v * .06, '#fff7ea'); } c.restore();
+}
+const suave = (u: number) => u * u * (3 - 2 * u);
+/** La olla con sus tamales. `encima`: solo la olla, para taparle los pies a quien está detrás. */
+export function pintaOllaDeSala(c: Pincel, o: Olla, f: number, encima = false) {
+  const a = o.abre ?? 0, u = o.abre === undefined ? 0 : suave(Math.min(1, a / 14)); pintaOlla(c, o.x, o.y + 12, u, f); if (encima || o.abre === undefined) return;
+  // Los tres brincan de la olla a su lugar; al escoger uno, los otros dos se guardan.
+  o.tres.forEach(([dx, dy], k) => {
+    const s = Math.max(0, Math.min(1, (a - 10 - k * 4) / (SALEN - 18))), queda = o.tomado === undefined ? 1 : Math.max(0, 1 - (o.fue ?? 99) / 18); if (s <= 0 || !queda) return; const w = suave(s), x = o.x + dx * w, y = o.y + 6 + (dy + 4) * w - Math.sin(s * Math.PI) * 34, q = tamal(k);
+    c.save(); c.globalAlpha *= queda; if (s === 1) { const al = c.globalAlpha; c.globalAlpha = al * .28; disco(c, x, y, 11, '#0b0f1a', .3); c.globalAlpha = al; } c.drawImage(q, Math.round(x - 13), Math.round(y - 15 - (o.tomado === k ? (1 - queda) * 14 : 0) - (s === 1 && f ? Math.abs(Math.sin(f * .06 + k)) * 1.5 : 0))); c.restore();
+  });
+}
+/** El muñequito sale de la rebanada, sube y le cae la corona a quien le tocó. */
+export function pintaFiesta(c: Pincel, p: GameEngine['player'], queda: number, quieto: boolean) {
+  const t = FIESTA - queda, x = p.x + 7, y = p.y - 16; if (t > 74) return; c.save(); const alfa = c.globalAlpha, u = quieto ? 1 : Math.min(1, t / 16), fin = Math.max(0, (t - 58) / 16);
+  const g = c.createRadialGradient(x, y - 16, 4, x, y - 16, 46); g.addColorStop(0, '#fff6d8'); g.addColorStop(1, '#ffd23f00'); c.globalAlpha = alfa * .6 * (1 - fin); c.fillStyle = g; c.fillRect(x - 46, y - 62, 92, 92);
+  if (!quieto && t < 44) for (let i = 0; i < 18; i++) { const w = t / 44, a = i / 18 * VUELTA + azar(i, 1), v = 14 + azar(i, 2) * 30; c.globalAlpha = alfa * (1 - w * w); r(c, x + Math.cos(a) * v * w, y - 16 + Math.sin(a) * v * w * .7 + w * w * 16, 2 + i % 2, 2, ['#ffc23a', '#e8455a', '#5fae52', '#fff6e2', '#2f7fd0'][i % 5]); }
+  c.globalAlpha = alfa * (1 - fin); c.drawImage(muneco(), Math.round(x - 8), Math.round(y - 8 - suave(u) * 20)); c.restore();
+}
+export { corona, muneco };
+
 /** Lo que hay de la rosca en la sala. `corre`: cuánto se corrió su mueble con un frenón. */
 export function pintaDeSala(c: Pincel, s: RoomContent, f: number, corre: (x: number, y: number) => number, van: number) {
-  const q = s.rebanada; if (!q || q.en === 'espera') return;
+  if (s.olla) pintaOllaDeSala(c, s.olla, f); const q = s.rebanada; if (!q || q.en === 'espera') return;
   if (q.en === 'mueble') {
     // Un calorcito dorado alrededor del mueble, para que el azúcar se note también en los pisos claros.
     const x = q.x + corre(q.x, q.y), g = c.createRadialGradient(x, q.y - 6, 3, x, q.y - 6, 30); g.addColorStop(0, '#ffd23f'); g.addColorStop(1, '#ffd23f00'); c.save(); c.globalAlpha *= .3 + (f ? Math.sin(f * .06) * .07 : 0); c.fillStyle = g; c.fillRect(x - 30, q.y - 36, 60, 60); c.restore();

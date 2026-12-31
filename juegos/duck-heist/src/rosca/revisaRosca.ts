@@ -1,14 +1,14 @@
 // Revisión de la Rosca de Reyes, jugada con el motor de verdad: la fecha, el sorteo, las rebanadas, el guardado y que lo demás siga igual.
 // Solo la usa la revisión (?auditoria=1&atraco=1&parte=rosca y &parte=roscamil).
-import { conGuardado, corre, type Prueba } from '../atraco/pruebas';
+import { conGuardado, corre, guardia, type Prueba } from '../atraco/pruebas';
 import { GameState, OBSTACLE_BASE as BASE, ROOM_HEIGHT as H, ROOM_WIDTH as W, RoomType, TILE_SIZE as T } from '../game/constants';
 import { createEngine, damageObstacleTile, descendStairs, enterRoom, getContentOf, resumeHeistGame, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
 import { generateMap, type GameMap } from '../game/mapgen';
-import { obstacleMaxHp } from '../game/worldProps';
+import { obstacleMaxHp, rectsOverlap, specialSolidRects } from '../game/worldProps';
 import { leer } from '../partida/lectura';
 import { TREN } from '../tren/tren';
 import { hayRosca, quedanDias } from './fecha';
-import { quedaRebanada, REBANADAS, salasConRosca, seLlega } from './rosca';
+import { cercaTamal, cualTrae, FIESTA, fuerzaTuya, HIERVE, lugarOlla, PAUSA, quedaRebanada, REBANADAS, SALEN, salasConRosca, seLlega } from './rosca';
 
 export type Lugar = 'banco' | 'tren';
 const PISOS = { banco: [0, 1, 2, 3, 4, 5], tren: [0, 1, 2, 3].map(t => TREN + t) };
@@ -97,6 +97,52 @@ export async function revisaRosca(prueba: Prueba) {
       const [x, y] = en(q), t = r.layout[y][x]; c.suceso = { que: 'frenon', falta: 999, van: 1, avisa: 2, dura: 28, lado: 1 }; const va = () => { for (const g of c.enemies) g.fireCooldown = 9e9; }; corre(e, 2, va); const s = c.suceso.sueltos?.find(o => o.x === x && o.y === y); if (!s) continue; corre(e, 40, va);
       const [a, b] = en(q); if (q.en !== 'mueble' || r.layout[b][a] !== t || a !== x + s.va) return `FRE${i}: su mueble fue de ${x} a ${x + s.va} y ella a ${a}`; if (s.va && ++van === 6) return null; } return `solo ${van} frenones movieron su mueble`;
   });
+  // ---- el muñequito
+  /** Come rebanadas hasta que salga el muñequito y deja pasar el anuncio. */
+  const conCorona = (e: GameEngine) => { const s = e.run.rosca!; for (let i = 0; i < 9 && s.corona === null; i++) come(e); if (s.corona === null) throw new Error('no salió el muñequito'); corre(e, FIESTA + 5); return e; };
+  /** Se come una más, puesta en el piso de la sala donde está. */
+  const come = (e: GameEngine) => { const c = getContentOf(e); c.rebanada = { x: e.player.x + 7, y: e.player.y + 8, en: 'piso', cae: 99 }; updateEngine(e); };
+  /** La sala donde está, como recién ganada. */
+  const gana = (e: GameEngine) => { const r = e.map.rooms.get(e.currentKey)!, c = getContentOf(e); r.cleared = false; c.clearCounted = false; c.clearAge = undefined; c.enemies.length = 0; c.challenge = undefined; c.alarmTimer = undefined; c.pickups.length = 0; corre(e, 3); if (!r.cleared) throw new Error('no se ganó la pelea'); c.items.length = 0; c.pickups.length = 0; };
+  const conOlla = (semilla = 'OLLA1', lugar: Lugar = 'banco', con: Partial<GameEngine> = {}) => { const e = conRosca(semilla, lugar, PISOS[lugar][0], con); aLaRosca(e); delete getContentOf(e).rebanada; conCorona(e); for (let i = 0; i < HIERVE; i++) gana(e); corre(e, 60); return e; };
+  prueba('muñequito, sale una sola vez, en las primeras cuatro, y siempre en la misma con el mismo código', () => {
+    const veces = [0, 0, 0, 0], mal: string[] = []; for (let i = 0; i < 400; i++) { const n = cualTrae('M' + i); if (n < 1 || n > 4 || n !== cualTrae('M' + i)) return `M${i}: ${n}`; veces[n - 1]++; } if (veces.some(v => v < 60)) mal.push(`mal repartido: ${veces}`);
+    for (let i = 0; i < 12; i++) { const e = conRosca('SALE' + i); aLaRosca(e); delete getContentOf(e).rebanada; let en1 = 0; for (let j = 1; j <= 8; j++) { const antes = e.run.rosca!.corona; come(e); if (antes === null && e.run.rosca!.corona !== null) { if (en1) mal.push('dos muñequitos'); en1 = j; } corre(e, FIESTA + 2); } if (en1 !== cualTrae(e.run.seed)) mal.push(`SALE${i}: en la ${en1}`); if (e.player.maxHp !== 6) mal.push(`SALE${i}: ${e.player.maxHp} corazones`); } return mal;
+  });
+  prueba('muñequito, corona, un corazón más y todo espera un segundo', () => {
+    const e = conRosca('PAUSA'), { c } = aLaRosca(e), p = e.player; delete c.rebanada; p.hp = 1; while (e.run.rosca!.corona === null) { p.hp = 1; come(e); } if (!p.corona || p.maxHp !== 6 || p.hp !== 6) return `corona ${p.corona}, ${p.hp} de ${p.maxHp}`;
+    const f = leer(e); if (!f.muneco?.tuyo) return 'no se anuncia'; guardia(e, 300, 150); const t = e.run.time, n = corre(e, 400, () => e.run.time > t); if (Math.abs(n - PAUSA) > 2) return `esperó ${n} cuadros`; corre(e, FIESTA); return leer(e).muneco ? 'el anuncio se queda' : null;
+  });
+  prueba('muñequito, la corona sigue al bajar de piso y al guardar', () => conGuardado(() => { const e = conCorona((() => { const m = conRosca('BAJA', 'banco', 0, { testing: false }); aLaRosca(m); delete getContentOf(m).rebanada; return m; })()); descendStairs(e); corre(e, 400, () => e.map.floorIndex === 1); juega(e); saveHeistCheckpoint(e, false); const o = motor('', 'banco', { testing: false }); if (!resumeHeistGame(o)) return 'no se reanuda'; return !o.player.corona || o.run.rosca?.corona !== 0 || o.player.maxHp !== 6 ? 'la perdió' : null; }));
+  // ---- la olla
+  prueba('olla, hierve a la cuarta pelea ganada con la corona puesta, ni antes ni sin ella', () => {
+    const s = conRosca('SINCORONA'); aLaRosca(s); delete getContentOf(s).rebanada; for (let i = 0; i < 6; i++) gana(s); corre(s, 60); if (s.run.rosca!.calor || getContentOf(s).olla) return 'se calienta sin muñequito';
+    const e = conRosca('CALOR'); aLaRosca(e); delete getContentOf(e).rebanada; conCorona(e); for (let i = 1; i <= HIERVE; i++) { gana(e); if (e.run.rosca!.calor !== i || leer(e).rosca?.olla !== i) return `tras ${i} peleas va en ${e.run.rosca!.calor}`; corre(e, 60); if (!!getContentOf(e).olla !== (i === HIERVE)) return `con ${i} peleas ${getContentOf(e).olla ? 'ya salió' : 'no sale'}`; }
+    for (let i = 0; i < 3; i++) gana(e); return e.run.rosca!.calor !== HIERVE ? 'calienta otra sin abrir la primera' : null;
+  });
+  prueba('olla, se abre con Usar, sube media sirena y salen tres tamales a la mano', () => {
+    const e = conOlla(), c = getContentOf(e), o = c.olla!, a = e.alert; pon(e, T * 1.5, T * 1.5); usa(e); if (o.abre !== undefined) return 'se abrió de lejos'; pon(e, o.x, o.y + 10); updateEngine(e); if (leer(e).cerca?.nombre !== 'Olla de tamales') return `cerca dice ${leer(e).cerca?.nombre}`; usa(e); if (o.abre === undefined) return 'no se abrió'; if (e.alert - a !== 10) return `la alerta subió ${e.alert - a}`; if (e.run.rosca!.calor || e.run.rosca!.ollas !== 1) return 'la olla no se vació';
+    corre(e, SALEN + 2); const mal: string[] = []; for (let k = 0; k < 3; k++) { pon(e, o.x + o.tres[k][0], o.y + o.tres[k][1]); if (cercaTamal(e, o) !== k) mal.push(`el ${k} no se alcanza`); if (leer(e).cerca?.id !== 'tamal' + k) mal.push(`la tarjeta del ${k} dice ${leer(e).cerca?.id}`); } return mal;
+  });
+  const conTamal = (k: number, antes?: (e: GameEngine) => void) => { const e = conOlla(), o = getContentOf(e).olla!; pon(e, o.x, o.y + 10); usa(e); corre(e, SALEN + 2); antes?.(e); pon(e, o.x + o.tres[k][0], o.y + o.tres[k][1]); e.player.vx = e.player.vy = 0; usa(e); return { e, o, p: e.player }; };
+  prueba('tamal verde, un corazón; con la vida completa no se gasta', () => { const { p, o } = conTamal(0, e => { e.player.hp = 2; }); if (p.hp !== 3 || o.tomado !== 0) return `quedó en ${p.hp}`; const l = conTamal(0); return l.o.tomado !== undefined || !/completa/.test(leer(l.e).aviso ?? '') ? 'se gastó de más' : null; });
+  prueba('tamal rojo, 25 % más hasta ganar la siguiente pelea', () => {
+    const { e, p, o } = conTamal(1); if (o.tomado !== 1 || fuerzaTuya(p) !== p.damageMultiplier * 1.25) return 'no pega más'; const c = getContentOf(e);
+    // El menor de quince tiros: así un golpe crítico no engaña.
+    const mide = (con: boolean) => Math.min(...Array.from({ length: 15 }, () => { p.picante = con || undefined; p.weapons = [{ ...p.weapons[0]! }, null]; p.items = []; p.fireCooldown = 0; e.projectiles = []; c.enemies.length = 0; e.map.rooms.get(e.currentKey)!.cleared = false; const g = guardia(e, p.x + 90, p.y); e.mouseX = g.x + 8; e.mouseY = g.y + 8; e.mouseDown = true; updateEngine(e); e.mouseDown = false; const d = e.projectiles.find(q => q.friendly)?.damage ?? 0; corre(e, 25); return d; }));
+    const a = mide(false), b = mide(true); if (!a || Math.abs(b / a - 1.25) > .001) return `pega ${a} y con chile ${b}`; p.picante = true; gana(e); return p.picante ? 'no se le acaba' : null;
+  });
+  prueba('tamal de dulce, un escudo que aguanta', () => { const { p, o } = conTamal(2); return o.tomado !== 2 || p.shield !== 1 ? `escudo ${p.shield}` : null; });
+  prueba('olla, uno por persona: los otros dos se guardan', () => { const { e, o, p } = conTamal(2); corre(e, 30); pon(e, o.x + o.tres[1][0], o.y + o.tres[1][1]); usa(e); return p.picante || o.tomado !== 2 ? 'se comió dos' : leer(e).cerca?.clase === 'tamal' ? 'la tarjeta sigue' : null; });
+  prueba('olla, si te vas sin abrirla te la encuentras en la que sigue; abierta se queda', () => {
+    const e = conOlla(), a = e.currentKey, b = salasConRosca(e.map, e.run.seed)[1], limpia = (k: string) => { enterRoom(e, k, null); juega(e); const c = getContentOf(e), r = e.map.rooms.get(k)!; delete c.rebanada; c.enemies.length = 0; c.items.length = 0; r.modifier = undefined; r.cleared = true; c.clearCounted = true; c.clearAge = 99; c.dangerEventDone = c.dangerEventStarted = true; corre(e, 60); return c; };
+    const d = limpia(b); if (!d.olla || e.contents.get(a)!.olla) return 'no te siguió o quedaron dos'; const t = [...e.map.rooms].find(([, r]) => r.type === RoomType.SHOP)![0]; if (limpia(t).olla) return 'salió en la tienda'; enterRoom(e, b, null); juega(e); pon(e, d.olla.x, d.olla.y + 10); usa(e); limpia(a); return !e.contents.get(b)!.olla || e.contents.get(a)!.olla ? 'la abierta no se quedó en su lugar' : null;
+  });
+  for (const [lugar, n] of CADA) prueba(`olla, en ${n} siempre cabe sin tapar puertas, cofres ni escaleras`, () => {
+    const mal: string[] = []; let hay = 0; for (let i = 0; i < 10; i++) for (const p of PISOS[lugar]) { const e = conRosca('CABE' + i, lugar, p); for (const [k, r] of e.map.rooms) { if (![RoomType.START, RoomType.COMBAT, RoomType.CHALLENGE, RoomType.MINIBOSS, RoomType.SUBBOSS].includes(r.type) || r.preso) continue; enterRoom(e, k, null); const c = getContentOf(e), o = lugarOlla(r, c), va = seLlega(r), d = `CABE${i} piso ${p} ${r.type} ${k}`; hay++;
+      for (const [x, y] of [[0, 0], ...o.tres].map(([a, b]) => [o.x + a, o.y + b])) if (!va.has(Math.floor(y / T) * W + Math.floor(x / T))) mal.push(`${d}: no se llega`); const caja = { x: o.x - 16, y: o.y - 14, w: 32, h: 28 }; if (specialSolidRects(r.type, c).some(q => rectsOverlap(caja.x, caja.y, caja.w, caja.h, q))) mal.push(`${d}: encima de algo`); } } return mal.length ? mal : hay < 40 ? `solo ${hay} salas` : null;
+  });
+  prueba('olla, ni con el jefe ni en la fuga', () => { const e = conRosca('JEFE'); aLaRosca(e); delete getContentOf(e).rebanada; conCorona(e); e.run.rosca!.calor = HIERVE; const k = e.map.bossKey, r = e.map.rooms.get(k)!; enterRoom(e, k, null); juega(e); getContentOf(e).enemies.length = 0; r.cleared = true; getContentOf(e).clearAge = 99; corre(e, 60); return getContentOf(e).olla ? 'salió con el jefe' : null; });
   // ---- lo que se ve
   prueba('rosca, huele al entrar y se cuenta al empezar', () => {
     const e = enFecha(1, 5, () => { const m = motor('ROSCA1', 'banco'); startGame(m); return m; }); for (let i = 0; i < 400 && e.state !== GameState.PLAYING; i++) updateEngine(e); updateEngine(e); if (leer(e).aviso !== 'Hoy hay rosca: ocho rebanadas escondidas.') return `al empezar: ${leer(e).aviso}`;

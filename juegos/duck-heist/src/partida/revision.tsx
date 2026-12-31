@@ -22,6 +22,8 @@ import { generateMap } from '../game/mapgen';
 import { ENGANCHE, lugarMasa } from '../tren/salida';
 import { ESCALERA } from '../tren/techo';
 import { TREN } from '../tren/tren';
+import { subeAlerta } from '../atraco/alerta';
+import { lugarOlla, nuevaRosca } from '../rosca/rosca';
 import { aviso, crearRastro, leer, sigue } from './lectura';
 import { TouchInput, touchState } from '../game/touchInput';
 import { flechas } from './encima';
@@ -324,8 +326,18 @@ const ESCENAS: Escena[] = [
   { nombre: 'Doña Tupper peleando con el tupper lleno', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; esElla(e, ['baguette', 'torta', 'hp']); e.alert = 60; e.player.shield = 2; } },
   { nombre: 'Doña Tupper en el diario con 20 corazones', pon: e => { diario(e); limpia(e); mapaEntero(e); esElla(e, ['croissant']); e.player.maxHp = e.player.hp = 20; e.player.shield = 2; e.alert = 60; e.player.crumbs = 9999; e.player.items = [...OBJETOS]; e.keys.tab = true; } },
   { nombre: 'comida que ya no cabe en el tupper', pon: e => { limpia(e); esElla(e, ['baguette', 'torta', 'hp']); getContentOf(e).pickups = [{ x: 250, y: 160, type: 'sandwich', value: 1, lifetime: 99999 }]; junta(e, 262, 170); } },
+  { nombre: 'rosca, una rebanada en su mueble', pon: e => { conRosca(e, 7, null); getContentOf(e).rebanada = { x: 240, y: 144, en: 'mueble' }; junta(e, 233, 160); } },
+  { nombre: 'rosca, todo lleno y la olla caliente', pon: e => { conRosca(e, 8, 4); mapaEntero(e); e.player.maxHp = e.player.hp = 20; e.player.crumbs = 9999; e.player.bankKeys = 12; e.player.shield = 6; e.alert = 90; } },
+  { nombre: 'rosca, salió el muñequito', pon: e => { conRosca(e, 4, 0); mapaEntero(e); e.run.rosca!.fiesta = 200; e.player.crumbs = 9999; e.player.bankKeys = 12; } },
+  { nombre: 'rosca, al abrir la olla subió la alerta', pon: e => { conRosca(e, 6, 0); mapaEntero(e); e.player.crumbs = 9999; e.player.bankKeys = 12; e.alert = 15; subeAlerta(e, 'tamales'); } },
+  { nombre: 'olla de tamales', pon: e => { conRosca(e, 5, 4); const o = getContentOf(e).olla = lugarOlla(currentRoomOf(e), getContentOf(e)); junta(e, o.x - 34, o.y - 4); e.toast = 'OLLA LISTA'; e.toastTimer = 60; } },
+  { nombre: 'olla abierta, el tamal rojo', pon: e => { conRosca(e, 5, 0); const o = getContentOf(e).olla = { ...lugarOlla(currentRoomOf(e), getContentOf(e)), abre: 99 }; junta(e, o.x + o.tres[1][0] - 7, o.y + o.tres[1][1] + 2); } },
+  { nombre: 'olla abierta, el tamal verde con la vida completa', pon: e => { conRosca(e, 5, 0); const o = getContentOf(e).olla = { ...lugarOlla(currentRoomOf(e), getContentOf(e)), abre: 99 }; junta(e, o.x + o.tres[0][0] - 7, o.y + o.tres[0][1] + 2); } },
+  { nombre: 'rosca, peleando con corona', pelea: true, pon: e => { conRosca(e, 5, 2); currentRoomOf(e).cleared = false; getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.player.picante = true; } },
   { nombre: 'mantener R', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.restartHold = 30; } },
 ];
+/** Con la sala limpia y `van` rebanadas; con `calor`, le salió el muñequito. */
+function conRosca(e: GameEngine, van: number, calor: number | null) { limpia(e); e.run.rosca = { ...nuevaRosca(), van, corona: calor === null ? null : 0, calor: calor ?? 0 }; if (calor !== null) { e.player.corona = true; e.player.maxHp++; e.player.hp++; } }
 /** Al lado de la puerta de una sala que pide llave, con la puerta en ese lado. */
 function junto(e: GameEngine, d: 'N' | 'S' | 'E' | 'W') {
   limpia(e); const r = currentRoomOf(e), v = DIR_VECTORS[d], t = DOOR_TILE[d], k = `${r.gx + v.x},${r.gy + v.y}`; e.map.rooms.set(k, { ...r, gx: r.gx + v.x, gy: r.gy + v.y, type: RoomType.GUN_VAN, doors: [OPPOSITE[d]], visited: false, cleared: false, keyUnlocked: false });
@@ -380,7 +392,7 @@ async function pantalla(inf: Informe) {
         // La tarjeta sale junto al objeto sin tapar al pollito.
         const pollo = aPantalla(cam, e.player.x + 7, e.player.y + 8), carta = piezas.find(x => de(x) === 'tarjeta')?.getBoundingClientRect();
         if (carta && pollo.x > carta.left && pollo.x < carta.right && pollo.y > carta.top && pollo.y < carta.bottom) mal.push('la tarjeta tapa al pollito');
-        if ((['tienda', 'tienda sin migajas', 'evento', 'cofre', 'cofre cerrado hasta limpiar', 'escalera', 'escalera al techo', 'elección', 'objeto nuevo', 'la Masa Madre junto a la caldera', 'junto al enganche del furgón', 'jalando el enganche del furgón', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) || /^puerta/.test(esc.nombre)) && !carta) mal.push('falta la tarjeta');
+        if ((['tienda', 'tienda sin migajas', 'evento', 'cofre', 'cofre cerrado hasta limpiar', 'escalera', 'escalera al techo', 'elección', 'objeto nuevo', 'la Masa Madre junto a la caldera', 'junto al enganche del furgón', 'jalando el enganche del furgón', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) || /^puerta|^olla|mueble$/.test(esc.nombre)) && !carta) mal.push('falta la tarjeta');
         const vida = piezas.find(x => de(x) === 'vida')!.getBoundingClientRect(), t = DOOR_TILE.N, a = aPantalla(cam, t.x * 32, 0), b = aPantalla(cam, t.x * 32 + 32, 32);
         if (!movil && vida.right > a.x && vida.left < b.x && vida.top < b.y && vida.bottom > a.y) mal.push('los corazones tapan la puerta de arriba');
         anota('acomodo', mal);

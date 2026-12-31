@@ -6,6 +6,8 @@ import type { GameMap, MapRoom } from '../game/mapgen';
 import { seededRandom } from '../game/random';
 import type { GameEngine, RoomContent } from '../game/types';
 import { obstacleMaxHp } from '../game/worldProps';
+import { subeAlerta } from '../atraco/alerta';
+import { apartadas } from '../tren/sucesos';
 import { esTren, NIVEL_TECHO } from '../tren/tren';
 
 export const REBANADAS = 8;
@@ -17,9 +19,26 @@ export const MIGAJAS = 10;
 export const ALCANCE_MUEBLE = 38, ALCANCE_PISO = 17;
 /** Cuadros que tarda en caer del mueble. */
 export const CAE = 20;
+/** Peleas ganadas para que hierva la olla, y desde qué tan lejos se abre y se toma un tamal. */
+export const HIERVE = 4, ALCANCE_OLLA = 36, ALCANCE_TAMAL = 24;
+/** Cuadros que tardan los tamales en salir, y lo que dura el anuncio del muñequito. Jugando a solas, el primer segundo todo espera. */
+export const SALEN = 40, FIESTA = 240, PAUSA = 60;
+/** Lo que pega de más quien se comió el rojo, hasta ganar su siguiente pelea. */
+export const PICA = 1.25;
+export const TAMALES = [{ nombre: 'Tamal verde', texto: 'Te devuelve un corazón.' }, { nombre: 'Tamal rojo', texto: 'Tus tiros pegan 25 % más en la próxima pelea.' }, { nombre: 'Tamal de dulce', texto: 'Un escudo que aguanta un golpe.' }];
 
 export interface Rosca {
   /** Rebanadas que han salido en este atraco, de ocho. */ van: number;
+  /** A quién le salió el muñequito: su lugar en la sala, cero a solas. Nulo mientras no sale. */ corona: number | null;
+  /** Peleas ganadas desde la última olla, hasta cuatro. */ calor: number;
+  /** Ollas que ya se abrieron. */ ollas: number;
+  /** Cuadros que le quedan al anuncio de que salió el muñequito. */ fiesta?: number;
+}
+/** La olla de tamales. `(x, y)` es la baldosa donde está; `tres`, a cuánto de ella cae cada tamal. */
+export interface Olla {
+  x: number; y: number; tres: [number, number][];
+  /** Cuadros desde que se abrió. */ abre?: number;
+  /** Cuál escogiste: 0 verde, 1 rojo, 2 de dulce. */ tomado?: number; /** Cuadros desde que lo escogiste. */ fue?: number;
 }
 /** La rebanada de una sala. `(x, y)` es el centro de su mueble o el punto del piso donde quedó. */
 export interface Rebanada {
@@ -28,7 +47,7 @@ export interface Rebanada {
   en: 'mueble' | 'espera' | 'piso';
   /** Cuadros que lleva en el piso. */ cae?: number;
 }
-export const nuevaRosca = (): Rosca => ({ van: 0 });
+export const nuevaRosca = (): Rosca => ({ van: 0, corona: null, calor: 0, ollas: 0 });
 
 const cuantas = (piso: number) => esTren(piso) ? POR_TRAMO : POR_PISO[piso] ?? 0;
 const sirve = (r: MapRoom) => r.type === RoomType.COMBAT && !r.preso && r.piso === undefined;
@@ -68,20 +87,73 @@ export function escondeRebanada(e: GameEngine, k: string, r: MapRoom, c: RoomCon
 export const quedaRebanada = (e: GameEngine, k: string) => !!e.map.rooms.get(k)?.visited && !!e.contents.get(k)?.rebanada;
 
 /** Lo que el motor le presta. `usa`: apretaron Usar y ya se gastó. */
-export interface ManosRosca { usa: () => boolean; cura: (n: number) => void; suena: (que: 'sale' | 'come') => void; chispas: (x: number, y: number, color: string, n: number) => void }
+export interface ManosRosca { usa: () => boolean; cura: (n: number) => void; suena: (que: 'sale' | 'come' | 'muneco' | 'lista' | 'abre' | 'no') => void; chispas: (x: number, y: number, color: string, n: number) => void }
 /** Un cuadro de la rosca en la sala donde estás. */
 export function pasoRosca(e: GameEngine, r: MapRoom, c: RoomContent, m: ManosRosca) {
-  if (!e.run.rosca) return; const p = e.player, x = p.x + 7, y = p.y + 8, q = c.rebanada; if (!q) return;
+  const s = e.run.rosca; if (!s) return; if (s.fiesta) s.fiesta--; pasoOlla(e, r, c, m);
+  const p = e.player, x = p.x + 7, y = p.y + 8, q = c.rebanada; if (!q) return;
   if (q.en === 'mueble' && !muebleEn(r, q) || q.en === 'espera' && r.cleared) {
     // Rompieron su mueble, o se ganó la pelea en una sala sin muebles.
     Object.assign(q, seLlega(r).has(Math.floor(q.y / T) * W + Math.floor(q.x / T)) ? {} : libreCerca(r, q.x, q.y), { en: 'piso', cae: 0 }); m.suena('sale'); m.chispas(q.x, q.y, '#fff6e2', 10);
   }
-  if (q.en === 'piso') { q.cae = Math.min(999, (q.cae ?? 0) + 1); if (p.hp > 0 && q.cae > CAE && Math.hypot(x - q.x, y - q.y) < ALCANCE_PISO) tomaRebanada(e, c, m); }
-  else if (q.en === 'mueble' && r.cleared && p.hp > 0 && Math.hypot(x - q.x, y - q.y) < ALCANCE_MUEBLE && m.usa()) tomaRebanada(e, c, m);
+  if (q.en === 'piso') { q.cae = Math.min(999, (q.cae ?? 0) + 1); if (p.hp > 0 && q.cae > CAE && Math.hypot(x - q.x, y - q.y) < ALCANCE_PISO) seComio(e, c, m, 0, true); }
+  else if (q.en === 'mueble' && r.cleared && p.hp > 0 && Math.hypot(x - q.x, y - q.y) < ALCANCE_MUEBLE && m.usa()) seComio(e, c, m, 0, true);
 }
-/** Se la come: un corazón, o migajas si ya estaba completo. */
-export function tomaRebanada(e: GameEngine, c: RoomContent, m: ManosRosca) {
-  const s = e.run.rosca, q = c.rebanada; if (!s || !q) return; const p = e.player, lleno = p.hp >= p.maxHp; delete c.rebanada; s.van++;
-  if (lleno) { p.crumbs += MIGAJAS; e.stats.breadStolen += MIGAJAS; } else m.cura(1);
-  e.toast = `REBANADA ${s.van}${lleno ? ' · LLENO' : ''}`; e.toastTimer = 120; m.suena('come'); m.chispas(q.x, q.y - 6, '#ffd58a', 12);
+/** En cuál de las primeras cuatro rebanadas viene. Lo decide el código del atraco. */
+export const cualTrae = (codigo: string) => 1 + Math.floor(seededRandom(`${codigo}:muneco`)() * 4);
+/** Alguien se comió la de esta sala: `lugar` es quién y `tuya`, si fuiste tú. Un corazón, o migajas si ya estaba completo. */
+export function seComio(e: GameEngine, c: RoomContent, m: ManosRosca, lugar: number, tuya: boolean) {
+  const s = e.run.rosca, q = c.rebanada; if (!s || !q) return; const p = e.player, lleno = p.hp >= p.maxHp; delete c.rebanada; s.van++; m.chispas(q.x, q.y - 6, '#ffd58a', 12);
+  if (tuya) { if (lleno) { p.crumbs += MIGAJAS; e.stats.breadStolen += MIGAJAS; } else m.cura(1); m.suena('come'); }
+  e.toast = `REBANADA ${s.van}${tuya && lleno ? ' · LLENO' : ''}`; e.toastTimer = 120;
+  if (s.corona === null && s.van >= cualTrae(e.run.seed)) corona(e, m, lugar, tuya);
 }
+/** Le salió el muñequito: corona, un corazón más, completo, y de aquí en adelante le tocan los tamales. */
+export function corona(e: GameEngine, m: ManosRosca, lugar: number, tuya: boolean) {
+  const s = e.run.rosca!, p = e.player; s.corona = lugar; s.fiesta = FIESTA; e.toastTimer = 0; if (tuya) { p.corona = true; p.maxHp++; p.hp = p.maxHp; } m.suena('muneco');
+}
+/** Se ganó una pelea: la olla se calienta y al rojo se le acaba lo picante. */
+export function ganaPelea(e: GameEngine) { const s = e.run.rosca; if (!s) return; e.player.picante = undefined; if (s.corona !== null && s.calor < HIERVE) s.calor++; }
+
+const PASA = new Set([RoomType.START, RoomType.COMBAT, RoomType.CHALLENGE, RoomType.MINIBOSS, RoomType.SUBBOSS]);
+/** La olla sale en salas limpias de paso: ni en las especiales, ni con el jefe, ni en la celda, ni escapando. */
+const cabeAqui = (e: GameEngine, r: MapRoom, c: RoomContent) => r.cleared && PASA.has(r.type) && !r.preso && r.piso === undefined && !e.fuga && !c.enemies.length && (c.clearAge ?? 99) > 50;
+/** Cerca del centro, con lugar para tres tamales, sin tapar puertas, cofres, premios ni escaleras. */
+export function lugarOlla(r: MapRoom, c: RoomContent): Olla {
+  const no = apartadas(r, c), va = [...seLlega(r)].filter(k => !no.has(k)), libre = new Set(va), cx = (W - 1) / 2, cy = (H - 1) / 2; let mejor: Olla | null = null, pena = 1e9;
+  for (const k of va) {
+    const x = k % W, y = Math.floor(k / W), tres = [[-1, 1], [0, 1], [1, 1], [-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1]].filter(([a, b]) => libre.has((y + b) * W + x + a)).slice(0, 3); if (tres.length < 3) continue;
+    const n = Math.hypot(x - cx, y - cy) + tres.filter(([, b]) => b < 1).length * 1.5 + [-1, 1].filter(a => !libre.has(y * W + x + a)).length; if (n < pena) { pena = n; mejor = { x: centro(x), y: centro(y), tres: tres.map(([a, b]) => [a * T, b * T]) }; }
+  }
+  return mejor ?? { ...libreCerca(r, centro(W >> 1), centro(H >> 1)), tres: [[-20, 20], [0, 26], [20, 20]] };
+}
+function pasoOlla(e: GameEngine, r: MapRoom, c: RoomContent, m: ManosRosca) {
+  const s = e.run.rosca!, p = e.player, x = p.x + 7, y = p.y + 8, o = c.olla;
+  if (!o) {
+    if (s.corona === null || s.calor < HIERVE || !cabeAqui(e, r, c)) return;
+    // Si la dejaste cerrada en otra sala, es la misma: te la encuentras aquí.
+    for (const q of e.contents.values()) if (q.olla && q.olla.abre === undefined) delete q.olla;
+    const l = c.olla = lugarOlla(r, c); e.toast = 'OLLA LISTA'; e.toastTimer = 170; m.suena('lista'); m.chispas(l.x, l.y - 10, '#fff7ea', 12); return;
+  }
+  if (o.abre === undefined) { if (p.hp > 0 && Math.hypot(x - o.x, y - o.y) < ALCANCE_OLLA && m.usa()) abreOlla(e, c, m, true); return; }
+  o.abre = Math.min(999, o.abre + 1); if (o.tomado !== undefined) { o.fue = Math.min(99, (o.fue ?? 0) + 1); return; }
+  const k = cercaTamal(e, o); if (k >= 0 && p.hp > 0 && m.usa()) comeTamal(e, o, k, m);
+}
+/** `sube`: abrirla hace ruido una sola vez, aunque la vean varios. */
+export function abreOlla(e: GameEngine, c: RoomContent, m: ManosRosca, sube: boolean) {
+  const s = e.run.rosca!, o = c.olla; if (!o || o.abre !== undefined) return; o.abre = 0; s.calor = 0; s.ollas++; m.suena('abre'); m.chispas(o.x, o.y - 18, '#fff7ea', 16); if (sube) subeAlerta(e, 'tamales');
+}
+/** El tamal que tienes a la mano, o -1. */
+export function cercaTamal(e: GameEngine, o: Olla): number {
+  if (o.abre === undefined || o.abre < SALEN || o.tomado !== undefined) return -1; const x = e.player.x + 7 - o.x, y = e.player.y + 8 - o.y;
+  return o.tres.map(([a, b], k) => ({ k, d: Math.hypot(x - a, y - b) })).filter(q => q.d < ALCANCE_TAMAL).sort((a, b) => a.d - b.d)[0]?.k ?? -1;
+}
+/** Con la vida completa el verde no sirve: se dice y no se gasta. */
+export const sirveTamal = (e: GameEngine, k: number) => k !== 0 || e.player.hp < e.player.maxHp;
+function comeTamal(e: GameEngine, o: Olla, k: number, m: ManosRosca) {
+  const p = e.player; if (!sirveTamal(e, k)) { e.toast = 'VIDA COMPLETA'; e.toastTimer = 60; m.suena('no'); return; }
+  if (k === 0) m.cura(1); else if (k === 1) p.picante = true; else p.shield++;
+  o.tomado = k; o.fue = 0; e.toast = `TAMAL ${k}`; e.toastTimer = 150; m.suena('come'); m.chispas(o.x + o.tres[k][0], o.y + o.tres[k][1], ['#a9e08a', '#ff8c97', '#ffd3e2'][k], 12);
+}
+/** Lo que multiplica tus tiros. */
+export const fuerzaTuya = (p: GameEngine['player']) => p.damageMultiplier * (p.picante ? PICA : 1);

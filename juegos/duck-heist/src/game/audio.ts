@@ -986,6 +986,13 @@ export function playEnganche(que:'jala'|'suelta'){
   priorityUntil=performance.now()+500;filteredNoise(.08,.05,{type:'bandpass',freq:1300,q:1.6});tone(92,.4,.07,{type:'sine',to:40,attack:.003,cutoff:320});tone(1240,.34,.02,{type:'triangle',to:820,attack:.003,cutoff:4200});
   filteredNoise(1.1,.02,{delay:.12,type:'highpass',freq:3200,q:.6});for(const d of [.5,.72])tone(587,.18,.014,{type:'triangle',delay:d,attack:.02,cutoff:2400});
 }
+/** La Rosca de Reyes: el muñequito, la olla que hierve y la tapa que se abre. */
+export function playRosca(que:'muneco'|'lista'|'abre'){
+  if(!allow(`rosca-${que}`,400))return;
+  if(que==='muneco'){priorityUntil=performance.now()+700;[523,659,784,1047,1319].forEach((f,i)=>tone(f,.22,.022,{type:'triangle',delay:i*.085,attack:.004,cutoff:5200}));tone(2093,.5,.008,{type:'sine',delay:.42,attack:.01,cutoff:6200});return;}
+  if(que==='lista'){for(let i=0;i<4;i++)tone(330+i%2*70,.05,.018,{type:'square',delay:i*.09,attack:.003,cutoff:1500});filteredNoise(.5,.012,{delay:.1,type:'highpass',freq:3400,q:.6});return;}
+  tone(880,.16,.022,{type:'triangle',to:620,attack:.003,cutoff:3600});filteredNoise(.7,.024,{type:'bandpass',freq:2600,q:.7});for(const [f,d] of [[659,.12],[784,.2],[988,.28]] as const)tone(f,.16,.016,{type:'triangle',delay:d,attack:.004,cutoff:4200});
+}
 /** Los jefes del tren: maletas, silbato, perforadora, campanas, vapor, freno y caldera. */
 export function playJefe(que:'maletas'|'tope'|'silbatazo'|'perfora'|'campana'|'destapa'|'truena'|'vapor'|'silbato'|'freno'|'caldera'|'palanca'){
   if(!allow(`jefe-${que}`,que==='campana'?90:140))return;

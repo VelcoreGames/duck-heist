@@ -22,10 +22,10 @@ import { ALCANCE_ENGANCHE, dichoTechos, ENGANCHE, esFurgon, JALA, TARJETA_MASA }
 import { donde, esTren } from '../tren/tren';
 import { seAvisa as delVagon } from '../tren/sucesos';
 import { alTecho, ALCANCE_ESCALERA, avisaPuente, ESCALERA } from '../tren/techo';
-import { ALCANCE_MUEBLE, MIGAJAS, quedaRebanada, REBANADAS } from '../rosca/rosca';
+import { ALCANCE_MUEBLE, ALCANCE_OLLA, ALCANCE_TAMAL, FIESTA, MIGAJAS, quedaRebanada, REBANADAS, SALEN, sirveTamal, TAMALES } from '../rosca/rosca';
 import { cuenta, frase, nombre } from '../menus/nombres';
 
-export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan' | 'enganche' | 'rebanada';
+export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'pan' | 'enganche' | 'rebanada' | 'olla' | 'tamal';
 /** Lo que está a la mano. `accion` solo viene cuando apretar "usar" de verdad hace algo. */
 export interface Cerca {
   clase: Clase; id: string; x: number; y: number; nombre: string; texto: string; nota?: string;
@@ -48,8 +48,10 @@ export interface Foto {
   reloj: { texto: string; corre: boolean; /** Quedan diez segundos o menos. */ prisa?: boolean; /** En el tren el tiempo es un trenecito que se acerca a la estación. */ tren?: boolean } | null;
   /** Con el Pan Dorado o la Masa Madre en la espalda: cuántos trozos (o burbujas) le quedan y qué falta para salir. */
   fuga: { trozos: number; faltan: string; masa?: boolean } | null;
-  /** Con Rosca de Reyes: cuántas rebanadas van. */
-  rosca: { van: number } | null;
+  /** Con Rosca de Reyes: cuántas rebanadas van y, si te salió el muñequito, qué tan caliente está tu olla. */
+  rosca: { van: number; olla: number | null } | null;
+  /** Acaba de salir el muñequito: a ti o a alguien más. */
+  muneco: { tuyo: boolean; de: string } | null;
   modo: { ronda: number } | { puntos: number; medalla: DailyMedal } | null;
   /** En el tren: lo que está por pasar (o pasando) en el vagón. */
   suceso: ReturnType<typeof seAvisa>;
@@ -120,6 +122,8 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
   if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, ...(esTren(e.map.floorIndex) ? { nombre: 'Siguiente tramo', texto: `Es el ${donde(e.map.floorIndex + 1).n}: ${donde(e.map.floorIndex + 1).nombre.toLowerCase()}. Ya no podrás regresar.`, accion: 'Pasar' } : { nombre: 'Escaleras', texto: `Bajan al piso ${e.map.floorIndex + 2}. Ya no podrás regresar.`, accion: 'Bajar' }) }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
   if (!e.transition.active && alTecho(e, r)) pon({ clase: 'escalera', id: 'techo', x: ESCALERA.x, y: ESCALERA.y + 4, nombre: 'Al techo', texto: 'Lleva al vagón que sigue, por arriba: la mitad de los guardias y un tercio de las migajas.', nota: 'Por dentro hay un guardia más y un cofre.', accion: 'Subir' }, lejos(e, ESCALERA.x, ESCALERA.y), ALCANCE_ESCALERA);
   if (e.fuga && !e.transition.active && esFurgon(r)) pon({ clase: 'enganche', id: 'enganche', x: ENGANCHE.x, y: ENGANCHE.y, nombre: 'El enganche', texto: e.fuga.jala ? 'No lo sueltes. Lo que avanzaste se queda.' : e.juntos ? 'Mantén el botón tres segundos. Si jalan dos, tarda la mitad.' : 'Mantén el botón tres segundos y el vagón se suelta.', accion: 'Jalar', sostener: true }, lejos(e, ENGANCHE.x, ENGANCHE.y), ALCANCE_ENGANCHE);
+  if (c.olla && c.olla.abre === undefined) pon({ clase: 'olla', id: 'olla', x: c.olla.x, y: c.olla.y - 6, nombre: 'Olla de tamales', texto: `Escoges un tamal de tres${e.juntos ? ', cada quien el suyo' : ''}.`, nota: 'Al abrirla el olor sube la alerta media sirena.', accion: 'Abrir' }, lejos(e, c.olla.x, c.olla.y), ALCANCE_OLLA);
+  if (c.olla && (c.olla.abre ?? 0) >= SALEN && c.olla.tomado === undefined) for (const { x, y, k } of c.olla.tres.map(([a, b], k) => ({ x: c.olla!.x + a, y: c.olla!.y + b, k })).sort((a, b) => lejos(e, a.x, a.y) - lejos(e, b.x, b.y))) pon({ clase: 'tamal', id: 'tamal' + k, x, y, ...TAMALES[k], nota: sirveTamal(e, k) ? 'Solo puedes comerte uno.' : 'Ya tienes la vida completa.', accion: sirveTamal(e, k) ? 'Comer' : null }, lejos(e, x, y), ALCANCE_TAMAL);
   if (c.rebanada?.en === 'mueble' && r.cleared) pon({ clase: 'rebanada', id: 'rebanada', x: c.rebanada.x, y: c.rebanada.y - 4, nombre: 'Rebanada de rosca', texto: `Un corazón. Si estás completo, ${MIGAJAS} migajas.`, accion: 'Sacar' }, lejos(e, c.rebanada.x, c.rebanada.y), ALCANCE_MUEBLE);
   if (r.cleared && !e.transition.active) for (const { x, y, sala } of puertas(e, r)) {
     if (!specialRoomLocked(sala)) continue;
@@ -155,6 +159,7 @@ const DICHOS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^LIBRE · (\w+)$/, m => `Liberaste a ${compa(m[1]).nombre}. ${REGALO[compa(m[1]).id].dice}`],
   [/^AL TUPPER · (.+)$/, m => `Al tupper: ${nombre(m[1]).toLowerCase()}.`], [/^SE COMIÓ · (.+)$/, m => `Sacó del tupper: ${nombre(m[1]).toLowerCase()}.`], [/^ABIERTA CON LA GANZÚA$/, () => 'La abriste con la ganzúa, sin gastar llaves.'],
   [/^HOY HAY ROSCA$/, () => 'Hoy hay rosca: ocho rebanadas escondidas.'], [/^HUELE A ROSCA$/, () => HUELE],
+  [/^OLLA LISTA$/, () => 'Ya están los tamales. Abre la olla.'], [/^TAMAL (\d)$/, m => ['Tamal verde: un corazón.', 'Tamal rojo: 25 % más fuerte en la próxima pelea.', 'Tamal de dulce: un escudo.'][Number(m[1])]],
   [/^REBANADA (\d)( · LLENO)?$/, m => `Rebanada ${m[1]} de ${REBANADAS}.${m[2] ? ` Ya estabas completo: ${MIGAJAS} migajas.` : ''}`],
 ];
 const HUELE = 'Huele a rosca';
@@ -207,7 +212,9 @@ export function sigue(r: Rastro, e: GameEngine) {
 export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   const p = e.player, r = e.map.rooms.get(e.currentKey)!, c = e.contents.get(e.currentKey)!, arma = p.weapons[p.activeWeapon], sinFin = e.gameMode === 'endless', def = (b: Enemy) => BOSSES[b.bossType] ?? SUBBOSSES[b.bossType] ?? MINIBOSSES[b.bossType];
   const calma = sinFin ? !e.endless.roundActive : r.cleared && !c.dangerEventActive, tab = !!e.keys.tab && !e.touchMode, todo = calma || tab, jefes = c.enemies.filter(b => b.isBoss && b.hp > 0);
-  let cerca = buscaCerca(e, r, c, calma);
+  // En el celular no caben el anuncio del muñequito y una tarjeta: primero el anuncio, dos segundos y medio.
+  const fiesta = e.run.rosca?.fiesta ?? 0, primero = e.touchMode && fiesta > FIESTA - 150;
+  let cerca = primero ? null : buscaCerca(e, r, c, calma);
   const t = e.pickupCard, etiqueta = e.roomLabelTimer > 0 ? e.roomLabel : '', delJefe = DEL_JEFE.test(etiqueta);
   const deQue = rastro.ficha === t ? rastro.deQue : deQueEs(e), visto = t && deQue === 'visto' ? enLaSala(e, t.itemId) : undefined;
   // Lo que acabas de tomar se explica en la misma tarjeta, en el lugar donde estaba. Peleando es solo un aviso.
@@ -227,7 +234,8 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     jefes: jefes.slice(0, 2).map(b => ({ id: b.id, nombre: nombre(def(b)?.name ?? 'Jefe', true), fases: BOSSES[b.bossType] ? 3 : SUBBOSSES[b.bossType] ? 2 : 1, piezas: (b.bossParts ?? []).filter(q => b.bossPhase >= (q.exposedPhase ?? 0)).map(q => !q.destroyed) })),
     reloj: jefes.length ? null : reloj(e, r, c),
     fuga: e.fuga && r.piso !== undefined ? { trozos: e.fuga.trozos, ...(esTren(r.piso) ? { faltan: dichoTechos(r.gx), masa: true } : { faltan: dichoPisos(r.piso) }) } : null,
-    rosca: e.run.rosca && todo && !e.fuga ? { van: e.run.rosca.van } : null,
+    rosca: e.run.rosca && todo && !e.fuga ? { van: e.run.rosca.van, olla: p.corona ? e.run.rosca.calor : null } : null,
+    muneco: fiesta && !(e.touchMode && cerca) ? { tuyo: !!p.corona, de: '' } : null,
     modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score) } : null,
     suceso: seAvisa(c), letrero: especial && !seAvisa(c) && !(e.touchMode && cerca) ? especial : null,
     aviso: e.restartHold > 0 ? null : t && deQue === 'cambio' ? `${nombre(t.name)}.` : t && !calma && deQue === 'tomado' ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,
@@ -237,7 +245,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   };
 }
 /** Con esto cambia, la pantalla se vuelve a escribir en ese mismo cuadro y no espera su turno. */
-export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.tupper?.length ?? 0}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}|${sirenas(e.alert)}|${e.fuga?.trozos}|${e.letreroAlerta ? 1 : 0}|${e.run.rosca?.van}|${JSON.stringify(seAvisa(e.contents.get(e.currentKey)))}`; };
+export const urge = (e: GameEngine) => { const p = e.player; return `${e.state}|${p.hp}|${p.maxHp}|${p.shield + p.contactShield}|${p.tupper?.length ?? 0}|${p.helmetShield}|${p.activeWeapon}|${p.weapons[0]?.id}|${p.weapons[1]?.id}|${p.activeItem}|${p.activeItemCooldown <= 0}|${p.dashCooldown <= 0}|${e.keys.tab}|${e.currentKey}|${e.swap ? 1 : 0}${e.activeSwap ? 1 : 0}|${sirenas(e.alert)}|${e.fuga?.trozos}|${e.letreroAlerta ? 1 : 0}|${e.run.rosca ? `${e.run.rosca.van},${e.run.rosca.calor},${e.run.rosca.corona},${e.run.rosca.fiesta ? 1 : 0}` : ''}|${JSON.stringify(seAvisa(e.contents.get(e.currentKey)))}`; };
 export const jugando = (e: GameEngine) => e.state === GameState.PLAYING && !e.swap && !e.activeSwap;
 /** Cuánto lleva el arma: recarga (de 0 a 1), calor o carga. */
 export function llenado(e: GameEngine): number {

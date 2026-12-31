@@ -52,7 +52,7 @@ import { alaCalle, ALCANCE_PAN, DUREZA, lejosDeEntrar, llenaSala, lugarPan, mapa
 import { apuntaSalida, apuntaTecho, apuntaTramo } from '../tren/marcas';
 import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida';
 import { hayRosca } from '../rosca/fecha';
-import { escondeRebanada, nuevaRosca, pasoRosca } from '../rosca/rosca';
+import { escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA } from '../rosca/rosca';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { bankKeyDropChance, bankKeyPityAfterAttempt, specialRoomKeyCost, specialRoomLocked, tryUnlockSpecialRoom } from './keyAccess';
@@ -65,7 +65,7 @@ import {
   playEquip, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
   playCoin,playHeal,playRarityPickup,playRoomClear,playCritical,playEnemyDeath,playBossWin,playReturn,playBounce,playFootstep,playDoorStyle,
-  playApagon, playDanger, playVaultIntroCue, playSirena, playEnganche, playJefe, playViaje, playTecho, playTic, playPatrullas,
+  playApagon, playDanger, playVaultIntroCue, playSirena, playRosca, playEnganche, playJefe, playViaje, playTecho, playTic, playPatrullas,
   setVolumes, setMusic, setMusicIntensity, initAudio,
 } from './audio';
 
@@ -664,7 +664,7 @@ export function damageObstacleTile(
 }
 
 function projectileObstacleDamage(engine:GameEngine,p:Projectile){
-  let damage=p.damageScaled?p.damage:p.damage*engine.player.damageMultiplier;
+  let damage=p.damageScaled?p.damage:p.damage*fuerzaTuya(engine.player);
   if(p.type==='migaja'){
     const lifeRatio=clamp(p.lifetime/Math.max(1,p.maxLifetime),0,1);
     damage*=.28+.72*lifeRatio;
@@ -2490,6 +2490,8 @@ export function updateEngine(engine: GameEngine) {
 
   // Menú de reemplazo de arma u objeto activo abierto → el mundo espera
   if ((engine.swap || engine.activeSwap) && !engine.juntos) return;
+  // Salió el muñequito: jugando a solas, todo espera un segundo.
+  if((engine.run.rosca?.fiesta??0)>FIESTA-PAUSA&&!engine.juntos){engine.run.rosca!.fiesta!--;updateParticles(engine);return;}
 
   const player = engine.player;
   const room = currentRoom(engine);
@@ -3169,7 +3171,7 @@ export function updateEngine(engine: GameEngine) {
   pasoRosca(engine,room,content,{
     usa:()=>{if(!bound(engine,'interact'))return false;clearBound(engine,'interact');player.interactFlash=12;return true;},
     cura:n=>healPlayer(engine,n),
-    suena:que=>{if(que==='come')playHeal();else playPickup();},
+    suena:que=>{if(que==='come')playHeal();else if(que==='no')playDeny();else if(que==='sale')playPickup();else playRosca(que);},
     chispas:(x,y,color,n)=>spawn(engine,x,y,'spark',n,color),
   });
 
@@ -3189,7 +3191,7 @@ export function updateEngine(engine: GameEngine) {
     room.cleared = true;content.lumbre=undefined;
     content.clearAge=0;engine.hitStop=Math.max(engine.hitStop,2);
     const firstClear=!content.clearCounted;content.clearCounted=true;
-    if(firstClear)engine.stats.roomsCleared++;
+    if(firstClear){engine.stats.roomsCleared++;ganaPelea(engine);}
     if(firstClear&&room.techo)apuntaTecho(engine);
     content.lockFlash = 45;
     playDoorUnlock();
@@ -3712,7 +3714,7 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
     if(w.id!=='breadcrumb_shotgun')a+=rng(-.045,.045)*b.accuracy*(w.carga?1-carga:1)+rng(-abre,abre)*b.accuracy;
 
     let type = w.projectileType;
-    let dmg=(w.damage+b.damage)*golpeDe(p,w.id)*b.damageScale*p.damageMultiplier*(b.debt?1+Math.min(.3,Math.floor(p.crumbs/10)*.01):1);
+    let dmg=(w.damage+b.damage)*golpeDe(p,w.id)*b.damageScale*fuerzaTuya(p)*(b.debt?1+Math.min(.3,Math.floor(p.crumbs/10)*.01):1);
     if(b.twinCannon) dmg*=.7;
     if(b.crown) dmg*=1+Math.min(.3,Math.floor(p.crumbs/25)*.05);
     if(p.chocolateTimer>0) dmg*=1+b.chocolate;
@@ -3949,7 +3951,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
             playHit();
             if (e.behavior === 'shielded') {
               // El escudo aguanta golpes por seis décimas de su vida; luego se le baja un rato.
-              e.aguante = (e.aguante ?? 0) + (p.damageScaled ? p.damage : p.damage * player.damageMultiplier) * fuerza(e);
+              e.aguante = (e.aguante ?? 0) + (p.damageScaled ? p.damage : p.damage * fuerzaTuya(player)) * fuerza(e);
               if (e.aguante >= e.maxHp * AGUANTE_ESCUDO) {
                 e.aguante = 0; e.recover = ESCUDO_ABAJO; e.windup = 0; e.chargeTimer = 0; e.telegraph = 0;
                 engine.damageNumbers.splice(0, engine.damageNumbers.length, ...engine.damageNumbers.filter(n => n !== letrero));
@@ -3967,7 +3969,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
           }
         }
 
-        let dmg = p.damageScaled?p.damage:p.damage*player.damageMultiplier;
+        let dmg = p.damageScaled?p.damage:p.damage*fuerzaTuya(player);
         // La escopeta conserva el golpe brutal cerca del cañón, pero pierde
         // energía de forma marcada durante su corta vida útil.
         if(p.type==='migaja'){

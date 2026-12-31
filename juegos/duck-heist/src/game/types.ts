@@ -220,6 +220,8 @@ export interface RoomContent {
   suceso?: Suceso;
   /** Del 2 al 10 de enero: la rebanada de rosca escondida en esta sala (src/rosca). Se quita cuando alguien se la come. */
   rebanada?: import('../rosca/rosca').Rebanada;
+  /** La olla de tamales, cuando ya hirvió. */
+  olla?: import('../rosca/rosca').Olla;
   /** Lo que arde en el piso y sí te lastima: crepés y brasas del tren. Mientras `avisa`, viene cayendo. */
   lumbre?: { x:number; y:number; r:number; avisa:number; total:number; dura:number; de:'crepa'|'brasa'; desde?:{x:number;y:number} }[];
   /** El puente bajo, en los techos del tren: lo que falta para el siguiente, lo que le queda a su sombra y a la viga, y dónde va. */
@@ -570,6 +572,8 @@ export interface GameEngine {
     items: string[]; activeItem: string | null;
     activeItemCooldown: number; activeItemMaxCooldown: number;
     damageMultiplier: number; shotCounter: number;
+    /** Le salió el muñequito de la Rosca: trae corona de papel. */ corona?: boolean;
+    /** Se comió el tamal rojo: pega más hasta ganar su siguiente pelea. */ picante?: boolean;
     projectileCounter:number;
     focusTarget: number; focusTime: number;
     ducklingX: number; ducklingY: number; ducklingFireCooldown: number;

@@ -32,7 +32,8 @@ import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
 import { esTren, nivelMuebles } from '../tren/tren';
 import { deSalida, esFurgon, jalando } from '../tren/salida';
-import { pintaDeSala } from '../rosca/pinta';
+import { pintaDeSala, pintaFiesta, pintaOllaDeSala } from '../rosca/pinta';
+import { FIESTA } from '../rosca/rosca';
 import { pintaChispas, pintaEnganche, pintaEspaldaMasa, pintaHaciaCola, pintaJalon, pintaMasaGrande } from '../tren/pinta/salida';
 import { corrido, oscuridad } from '../tren/sucesos';
 import { tieneEscalera } from '../tren/mapa';
@@ -222,7 +223,7 @@ function drawEndlessArenaMood(ctx:CanvasRenderingContext2D,engine:GameEngine,f:n
 
 // Pato armado: cuerpo, manos y arma en la dirección de apuntado.
 // Separado de renderWorld para poder revisarlo en una hoja de sprites.
-export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['player'],weapon:ReturnType<typeof activeWeapon>,skinId:string,aimDir:'up'|'down'|'left'|'right',f:number){
+export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['player'],weapon:ReturnType<typeof activeWeapon>,skinId:string,aimDir:'up'|'down'|'left'|'right',f:number,conCorona=!!p.corona){
   const currentWeapon=weapon;
   const recoilPower=currentWeapon.id==='plasma_baker'?3.15:currentWeapon.id==='baguette_launcher'?2.8:
     currentWeapon.id==='breadcrumb_shotgun'?2.55:currentWeapon.id==='baguette_sniper'?2.25:
@@ -260,7 +261,7 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
     // se mantiene detallado, pero ya no domina visualmente la habitación.
     ctx.scale(sx*(1+interact*.025)*heroScale,sy*(1-interact*.045)*heroScale);
     drawDuckSkin(ctx,-7,-9,f,skinId,aimDir,p.moving,
-      p.hurtTimer>0,p.dashTimer>0,p.shootFlash>0,false,true,p.facingAngle);
+      p.hurtTimer>0,p.dashTimer>0,p.shootFlash>0,false,true,p.facingAngle,conCorona);
     ctx.restore();
   };
 
@@ -961,7 +962,9 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     const cargando=engine.fuga&&(!engine.juntos||engine.juntos.llevaPan);
     const espalda=(encima:boolean)=>enSalida?pintaEspaldaMasa(ctx,p,encima,engine.fuga!.trozos,fa):pintaEspalda(ctx,p,encima,engine.fuga!.trozos);
     if(cargando)espalda(false);
-    drawArmedPlayer(ctx,p,activeWeapon(p),aspecto,aimDir,f);
+    const fiesta=engine.run.rosca?.fiesta??0;
+    drawArmedPlayer(ctx,p,activeWeapon(p),aspecto,aimDir,f,!!p.corona&&fiesta<FIESTA-40);
+    if(fiesta&&p.corona)pintaFiesta(ctx,p,fiesta,engine.settings.reduceMotion);
     if(p.dashTimer>0&&embiste(p))pintaEmbestida(ctx,p,f);
     if(cargando)espalda(true);
     if(p.iFrames>0&&p.dashTimer<=0&&Math.floor(f*.35)%2===0){
@@ -975,7 +978,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     ctx.translate(p.x+7,p.y+10+fall*5);
     ctx.rotate((p.dir==='left'?-1:1)*fall*.95);
     ctx.scale(PLAYER_ART_SCALE,(.35+death*.65)*PLAYER_ART_SCALE);
-    drawDuckSkin(ctx,-7,-9,f,aspectoDe(engine),p.dir,false,true,false,false);
+    drawDuckSkin(ctx,-7,-9,f,aspectoDe(engine),p.dir,false,true,false,false,false,false,undefined,!!p.corona);
     ctx.restore();
     // Estrellitas de mareo sobre el pato derrotado.
     ctx.save();ctx.globalAlpha=Math.min(1,.35+fall);drawDizzyStars(ctx,p.x+7,p.y-3+fall*7,f,7);ctx.restore();
@@ -1228,6 +1231,8 @@ function drawForegroundProps(
     drawObstacle(ctx,x,y,kind,f,obstacleIntegrity(content,kind,tx,ty),varianteEn(room.layout,tx,ty));
     ctx.restore();
   }
+
+  if(content.olla&&engine.player.y+16<content.olla.y+12)pintaOllaDeSala(ctx,content.olla,f,true);
 
   const rects=specialSolidRects(room.type,content);
   const behind=(kind:WorldRect['kind'])=>{

@@ -9,7 +9,7 @@ import { AJUSTE, recargo, REGLA } from '../sebusca/sebusca';
 import { equivale, esTren } from '../tren/tren';
 
 /** Cuánto mueve la alerta cada cosa. Ajustado midiendo atracos: tools/atraco_prueba.cjs atracos. */
-export const MOTIVOS = { piso: 18, paloma: 12, camara: 6, escandalo: 1.5, alarma: 3, pleito: 3, caos: 4, camaras: -6, interroga: -10, soborno: -15, limpia: -1, /** El revisor del tren: una sirena completa. */ boleto: 20 };
+export const MOTIVOS = { piso: 18, paloma: 12, camara: 6, escandalo: 1.5, alarma: 3, pleito: 3, caos: 4, camaras: -6, interroga: -10, soborno: -15, limpia: -1, /** El revisor del tren: una sirena completa. */ boleto: 20, /** Abrir la olla de tamales: huele hasta la calle. */ tamales: 10 };
 export type Motivo = keyof typeof MOTIVOS;
 export const NIVELES: { nombre: string; cambia: string }[] = [
   { nombre: 'Tranquilo', cambia: 'Al entrar a una sala tardan un segundo en darse cuenta.' },

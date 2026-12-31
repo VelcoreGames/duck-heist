@@ -14,8 +14,8 @@ import { donde } from '../tren/tren';
 import { FOODS } from '../game/itemRules';
 import { specialRoomLocked } from '../game/keyAccess';
 import { drawHeart } from '../game/sprites';
-import { Rosquita, Trozo } from '../rosca/Piezas';
-import { quedaRebanada, REBANADAS } from '../rosca/rosca';
+import { Calor, Muneco, Ollita, Rosquita, Trozo } from '../rosca/Piezas';
+import { HIERVE, quedaRebanada, REBANADAS } from '../rosca/rosca';
 import { pintaTrozos } from '../atraco/pintaFuga';
 import { pintaBurbujas, pintaEstacionChica, pintaTrenecito } from '../tren/pinta/salida';
 import { pintaSuceso } from '../tren/pinta/viaje';
@@ -174,6 +174,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
       {f.fuga && !(movil && f.cerca) && <div className="pt-letrero es-fuga" data-pieza="faltan" data-vivo={f.fuga.masa ? 'jala' : undefined}>{f.fuga.faltan}{f.fuga.masa && <i />}</div>}
       {f.suceso && <Suceso key={f.suceso.que} s={f.suceso} amplio={amplio} movil={movil} />}
       {f.letrero && <div className="pt-letrero" data-pieza="letrero">{f.letrero}</div>}
+      {f.muneco && <Salio m={f.muneco} amplio={amplio} movil={movil} />}
       {f.cambioAlerta && <div key={f.cambioAlerta.nivel + (f.cambioAlerta.sube ? 's' : 'b')} className="pt-cambio" data-pieza="alerta" data-baja={f.cambioAlerta.sube ? undefined : ''} role="status">
         <Arte de={f.cambioAlerta.nivel ? 'sirena' : 'sirena-apagada'} ancho={amplio ? 40 : 30} alto={amplio ? 32 : 24} /><div><b>{f.cambioAlerta.nombre}</b><span>{f.cambioAlerta.cambia}</span>{f.cambioAlerta.explica && <span>{f.cambioAlerta.explica}</span>}</div></div>}
     </div>
@@ -183,11 +184,13 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
       {/* En la fuga el mapa es una tira de cinco salas: solo se mira, no se toca. */}
       {f.mapa && (movil && !f.fuga ? <button type="button" className="pt-mapa" data-pieza="mapa" data-tapa aria-label="Ver el mapa" onPointerDown={ev => { ev.stopPropagation(); toca('map'); }}><Mapita e={e} w={amplio ? 230 : 170} h={amplio ? 170 : 118} /></button>
         : <div className="pt-mapa" data-pieza="mapa"><Mapita e={e} w={amplio ? 230 : f.fuga ? 126 : 170} h={amplio ? 170 : 118} /></div>)}
-      {(f.migajas !== null || f.monedas !== null || f.llaves || f.rosca) ? <div className="pt-cuentas" data-pieza="cuentas">
+      {/* En el celular, con la rosca la cuenta es ancha: mientras sale un anuncio arriba, se guarda. */}
+      {(f.migajas !== null || f.monedas !== null || f.llaves || f.rosca) && !(movil && f.rosca && (f.muneco || f.cambioAlerta)) ? <div className="pt-cuentas" data-pieza="cuentas">
         {f.migajas !== null && <span aria-label={cuenta(f.migajas, 'migaja', 'migajas')}><Migaja ancho={amplio ? 30 : 23} />{numero(f.migajas)}</span>}
         {!!f.llaves && <span aria-label={cuenta(f.llaves, 'llave', 'llaves')}><Llave ancho={amplio ? 26 : 20} />{f.llaves}</span>}
         {f.monedas !== null && <span aria-label={cuenta(f.monedas, 'moneda', 'monedas')}><Moneda ancho={amplio ? 28 : 21} />{numero(f.monedas)}</span>}
-        {f.rosca && <span aria-label={`Rosca: ${f.rosca.van} de ${REBANADAS} rebanadas`}><Rosquita ancho={amplio ? 34 : 26} />{f.rosca.van} de {REBANADAS}</span>}</div> : null}
+        {f.rosca && <span aria-label={`Rosca: ${f.rosca.van} de ${REBANADAS} rebanadas`}><Rosquita ancho={amplio ? 34 : 26} />{f.rosca.van} de {REBANADAS}</span>}
+        {f.rosca && f.rosca.olla !== null && <span aria-label={`Olla de tamales: ${f.rosca.olla} de ${HIERVE} peleas`}><Ollita ancho={amplio ? 32 : 25} /><Calor n={f.rosca.olla} /></span>}</div> : null}
     </div>
 
     {!movil && <div className="pt-armas" data-pieza="armas">
@@ -217,6 +220,13 @@ function Suceso({ s, amplio, movil }: { s: NonNullable<Foto['suceso']>; amplio: 
   const [palabra, dice] = SUCESO[s.que];
   return <div className="pt-suceso" data-pieza="suceso" data-ya={s.ya || undefined} role="status"><Lienzo w={20} h={16} ancho={amplio ? 60 : 45} clave={s.que + s.lado} pinta={c => pintaSuceso(c, s.que, s.lado)} />
     <div><b>{palabra}</b><span>{dice}{s.que === 'curva' ? s.lado > 0 ? ' abajo' : ' arriba' : ''}</span></div></div>;
+}
+
+/** Salió el muñequito: a quién y qué le toca. En el celular vibra, cortito. */
+function Salio({ m, amplio, movil }: { m: NonNullable<Foto['muneco']>; amplio: boolean; movil: boolean }) {
+  useEffect(() => { if (movil) try { navigator.vibrate?.([30, 50, 30]); } catch { /* opcional */ } }, [movil]);
+  return <div className="pt-cambio" data-pieza="muneco" role="status"><Muneco ancho={amplio ? 44 : 32} />
+    <div><b>{m.tuyo ? '¡Te salió el muñequito!' : `A ${m.de} le salió el muñequito`}</b><span>{m.tuyo ? 'Te tocan los tamales. La olla se calienta con cada pelea que ganes.' : 'Le tocan los tamales para todos.'}</span></div></div>;
 }
 
 /** Lo que tienes a la mano: qué es, qué hace, cuánto cuesta y con qué se toma. */

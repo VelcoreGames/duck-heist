@@ -234,12 +234,12 @@ export function drawFood(ctx: Ctx, x: number, y: number, kind: string, frame: nu
 export function drawDuckSkin(
   ctx: Ctx, x: number, y: number, frame: number,
   skinId: string, dir: DuckDir = 'down', moving = false, hurt = false,
-  dashing = false, _shooting = false, dead = false, _aiming = false, facingAngle?: number,
+  dashing = false, _shooting = false, dead = false, _aiming = false, facingAngle?: number, corona = false,
 ) {
   // La caja de 30×30 va centrada en bx+7, con las patas donde siempre han estado.
   const bx=Math.floor(x),by=Math.floor(y),ox=bx-8,oy=by-6;
   if(dead){
-    drawKawaiiDuck(ctx,ox,oy,frame,'down',{face:'dizzy',aspecto:skinId});
+    drawKawaiiDuck(ctx,ox,oy,frame,'down',{face:'dizzy',aspecto:skinId,corona});
     drawDizzyStars(ctx,bx+7,by-4,frame,8);
     return;
   }
@@ -247,7 +247,7 @@ export function drawDuckSkin(
   ctx.save();
   if(hurt&&Math.floor(frame*.5)%2===0)ctx.globalAlpha*=.55;
   else if(dashing)ctx.globalAlpha*=.88;
-  drawKawaiiDuck(ctx,ox,oy,frame,duckVisualPose(facingAngle,dir),{moving,face,aspecto:skinId});
+  drawKawaiiDuck(ctx,ox,oy,frame,duckVisualPose(facingAngle,dir),{moving,face,aspecto:skinId,corona});
   ctx.restore();
 }
 

@@ -18,7 +18,7 @@ export function pintaAmigo(ctx: Ctx, g: Amigo, f: number, trozos: number | null,
   if (p.quackWave > 0) { ctx.save(); ctx.strokeStyle = '#f4d384'; ctx.globalAlpha = p.quackWave / 24; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx, p.y + 8, 10 + (24 - p.quackWave) * 4, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
   aro(ctx, p, g.color);
   if (p.hp <= 0) {
-    ctx.save(); ctx.globalAlpha = .6; ctx.translate(cx, p.y + 15); ctx.rotate((p.dir === 'left' ? -1 : 1) * .95); ctx.scale(k, .6 * k); drawDuckSkin(ctx, -7, -9, f, g.aspecto, p.dir, false, true, false, false); ctx.restore(); drawDizzyStars(ctx, cx, p.y + 4, f, 7); return;
+    ctx.save(); ctx.globalAlpha = .6; ctx.translate(cx, p.y + 15); ctx.rotate((p.dir === 'left' ? -1 : 1) * .95); ctx.scale(k, .6 * k); drawDuckSkin(ctx, -7, -9, f, g.aspecto, p.dir, false, true, false, false, false, false, undefined, !!p.corona); ctx.restore(); drawDizzyStars(ctx, cx, p.y + 4, f, 7); return;
   }
   if (p.dashTimer > 0) for (let i = 3; i >= 1; i--) { ctx.save(); ctx.globalAlpha = .06 + i * .04; ctx.translate(cx - p.dashDir.x * (i * 5 + 3), p.y + 9 - p.dashDir.y * (i * 5 + 3)); ctx.scale(k, k); drawDuckSkin(ctx, -7, -9, f - i * 2, g.aspecto, dir, true, false, true, false, false, true, p.facingAngle); ctx.restore(); }
   espalda(false);

@@ -78,7 +78,7 @@ export function alcance(l: number[][], r: MapRoom) {
 /** La baldosa de adentro de una puerta. */
 const dentro = (t: { x: number; y: number }) => ({ x: Math.max(1, Math.min(W - 2, t.x)), y: Math.max(1, Math.min(H - 2, t.y)) });
 /** Baldosas donde nada puede acabar: junto a las puertas, al pie de la escalera, el centro (ahí va el cofre) y donde ya hay algo que tomar. */
-function apartadas(r: MapRoom, c: RoomContent) {
+export function apartadas(r: MapRoom, c: RoomContent) {
   const no = new Set<number>([(H - 1) / 2 * W + (W - 1) / 2]), caja = (x: number, y: number, w: number, h: number) => { for (let b = Math.floor(y / T); b * T < y + h; b++) for (let a = Math.floor(x / T); a * T < x + w; a++) no.add(b * W + a); };
   for (const d of r.doors) { const q = dentro(DOOR_TILE[d]); for (let y = -1; y < 2; y++) for (let x = -1; x < 2; x++) no.add((q.y + y) * W + q.x + x); }
   if (tieneEscalera(r)) for (let x = -1; x < 2; x++) no.add(W + (W - 1) / 2 + x);
