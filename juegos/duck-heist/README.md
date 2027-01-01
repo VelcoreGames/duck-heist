@@ -112,13 +112,48 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|combos|alerta|guardias|fuga|ropa|mapa|salas|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|combos|alerta|guardias|pelea|fuga|ropa|mapa|salas|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
 - Si la revisión `mapa` falla, alguien puede quedarse sin camino al jefe: no se publica así.
 
 Resultado de la v0.0.2.9.0, en PC y en celular: 206 comprobaciones del Atraco, 632 del motor y 1,822 de la partida sin fallas; los atracos guardados con la v0.0.2.7.0 se retoman igual, y un atraco completo jugado por un piloto sobre la pantalla de verdad, de la primera sala a la calle.
+
+
+## Los jefes (`src/jefes/`)
+
+Mini jefes, subjefes, jefes, el Gran Jefe del Banco y los cuatro del tren están hechos de partes que se mueven (cabeza, torso, brazos, piernas, arma, capa), no de cuadros fijos. Cada uno es de un **estilo**, y el estilo manda en cómo se ve, cómo se mueve y qué ataques se sabe.
+
+| Estilo | Quiénes son | Ataques (`ataques/`) |
+| --- | --- | --- |
+| Pesos pesados | Grandotes de saco y uniforme | Pisotón, mazazo, brinco, embestida de hombro, aventón, grito que llama ayuda |
+| Guardia de Acero | Con armadura, capa y escudo | Tajo, estocada, muro de lanzas, lluvia, guardia, molinete |
+| Máquinas de guerra | Con cañón, garra y motor que se rompen | Ráfaga, misiles, láser, garra, arrolla, drones |
+| Maldición del Pan | Monstruos de costra y masa | Zarpazo, grietas de lava, escupe, manos del piso, aparece, absorbe |
+| Rudos del ring | Con máscara, capa y cinturón | Reto, plancha, rebote, silla, relevo |
+
+| Archivo | Qué hace |
+| --- | --- |
+| `estilos.ts` | La ficha de cada jefe (estilo, cabeza, ropa, arma), su tamaño y su cuerpo para los tiros |
+| `mente.ts` | Qué ataque sigue, cuánto descansa y qué pasa al cambiar de fase |
+| `golpes.ts` | Cada golpe: su aviso en el piso, cuándo pega y a quién. Cada aparato revisa a su propio pollito |
+| `manos.ts`, `ataques/*.ts` | Lo que un jefe puede hacer, y los ataques de cada estilo |
+| `rig.ts`, `pinta/` | El cuerpo, el piso, lo que vuela, las balas y el retrato de los menús y de la página |
+| `caidas.ts` | Lo que se le cae al romperse una pieza o cambiar de fase |
+
+- **Todo lo que lastima se ve antes.** Ningún golpe pega sin su marca en el piso.
+- **Se cansan.** Después de un ataque grande se quedan mareados unos segundos y ahí duele más.
+- **El Gran Jefe del Banco cambia dos veces:** primero su máquina, luego él a pie y al final lo que traía adentro.
+- **Nadie mete la cabeza en la pared:** `techoDe` dice qué tan arriba puede pararse cada uno para que se vea completo debajo de su barra.
+- Para cambiar a un jefe de estilo basta su renglón en `estilos.ts`. Para un ataque nuevo: escríbelo en `ataques/`, ponlo en el `plan` de su estilo y dale su consejo en `src/partida/consejos.ts`.
+
+Para verlos y probarlos, con el juego en el puerto 5199:
+
+- `?auditoria=1&atraco=1&parte=pelea` (los del banco) y `&parte=jefes` (los del tren): que cada uno haga todo lo suyo sin trabarse, sin golpes sin aviso y en un tiempo razonable.
+- `node tools/jefes/ve.cjs <salida.png> <jefe> <ataque|pelea|entra|muere|fase>`: la pelea cuadro por cuadro. `node tools/jefes/foto.cjs <carpeta> <jefe> <ataque> <cuadros>`: fotos de 1600×900 con la pantalla completa, para la galería de la página.
+- `node tools/jefes_prueba.cjs dureza <dirección> [veces] [dificultad] [pc|cel]`: cuántos golpes recibe el mismo piloto contra cada uno y cuánto dura. Córrelo si cambias un ataque: no debe subir.
+- `node tools/juntos/prueba.cjs jefes` con `PARTE=pesados|acero|maquinas|maldicion|lucha|final`: la misma pelea entre amigos, PC con celular.
 
 ## La banda (`src/banda/`)
 
@@ -212,7 +247,7 @@ El segundo golpe del Atraco. Se escoge en el Plan, junto a las dificultades, y e
 - **El enganche** se suelta en tres segundos de mantener Usar (`JALA`). Lo avanzado no se pierde, y entre varios se suma.
 - **No toca** el Diario, Sin fin ni los códigos del banco: el mismo código sigue dando el mismo banco. Un atraco guardado sin lugar es del banco.
 - **Con «Menos movimiento»** no tiembla la cámara ni corre el paisaje; los empujones y sus avisos siguen, porque son parte del juego.
-- **Sus figuras** salen de `tools/tren_gen.py`, que escribe `genteDatos.ts`, `jefesDatos.ts` y `masaDatos.ts` en `pinta/`. No se editan a mano.
+- **Sus figuras** salen de `tools/tren_gen.py`, que escribe `genteDatos.ts` y `masaDatos.ts` en `pinta/`. No se editan a mano. Los jefes se dibujan con los del banco, en `src/jefes/`.
 
 ### Cómo se comprueba
 

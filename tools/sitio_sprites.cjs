@@ -5,10 +5,10 @@
 // el CDN guarda los archivos por nombre. No edites a mano los archivos de sitio/media/pixel/.
 // Los textos en inglés se escriben a mano en la constante EN de la página; tools/sitio_prueba.cjs avisa si falta alguno.
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
-const VERSION = 3, V = `-v${VERSION}`, RAIZ = path.resolve(__dirname, '..'), JUEGO = 'http://127.0.0.1:5199';
+const VERSION = 4, V = `-v${VERSION}`, RAIZ = path.resolve(__dirname, '..'), JUEGO = 'http://127.0.0.1:5199';
 
 const DIBUJA = async v => {
-  const M = p => import(`/src/${p}.ts`), [duck, en, boss, bossDefs, wp, wpd, art, props, suelo, pared, K, mu, fuga, reglas, planos, data, guard, alerta, balas, texto, i18n, ropa] = await Promise.all(['game/kawaiiDuck', 'game/kawaiiEnemies', 'game/kawaiiBosses', 'game/bossExpansion', 'game/heldWeapons', 'game/heldWeaponData', 'game/itemArt', 'game/kawaiiProps', 'game/sala/suelo', 'game/sala/pared', 'game/constants', 'game/sala/muebles', 'atraco/pintaFuga', 'atraco/fuga', 'salas/planos', 'game/data', 'atraco/guardias', 'atraco/alerta', 'game/balas', 'menus/nombres', 'game/i18n', 'game/ropaData'].map(M));
+  const M = p => import(`/src/${p}.ts`), [duck, en, boss, bossDefs, wp, wpd, art, props, suelo, pared, K, mu, fuga, reglas, planos, data, guard, alerta, balas, texto, i18n, ropa] = await Promise.all(['game/kawaiiDuck', 'game/kawaiiEnemies', 'jefes/pinta/retrato', 'game/bossExpansion', 'game/heldWeapons', 'game/heldWeaponData', 'game/itemArt', 'game/kawaiiProps', 'game/sala/suelo', 'game/sala/pared', 'game/constants', 'game/sala/muebles', 'atraco/pintaFuga', 'atraco/fuga', 'salas/planos', 'game/data', 'atraco/guardias', 'atraco/alerta', 'game/balas', 'menus/nombres', 'game/i18n', 'game/ropaData'].map(M));
   const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
   const foto = async u => { const i = new Image(); i.src = u; await i.decode(); return i; }, webp = c => c.toDataURL('image/webp', 1), png = c => c.toDataURL('image/png');
   const out = {}, a = { duck: {}, looks: [], enemies: {}, weapons: {}, balas: {}, items: {}, props: {}, muebles: [] };
@@ -24,24 +24,27 @@ const DIBUJA = async v => {
   for (const id of ['gold_bars', 'stairs', 'pedestal']) a.props[id] = add(x => props.drawKawaiiExtra(x, id, 4, 4));
   a.muebles = [[0, 1, 10, 14, 16, 17], [0, 8, 12, 14, 16, 18], [0, 2, 4, 8, 12, 16], [0, 2, 14, 17, 18, 15], [2, 3, 4, 8], [2, 3, 4, 8]].map((l, p) => l.map(f => { const i = mu.mueble(p, f, 0); if (!i) throw Error(`el piso ${p + 1} ya no tiene el mueble ${f}`); return add(x => x.drawImage(i, 4, 4)); }));
   // ---- El tren del pan: su gente y la Masa Madre van en el atlas; el tren de lado, sus paisajes, la vía y sus jefes, cada uno en su hoja.
-  const [vag, { GENTE: suya }, { DEL_TREN }, lado, pai, jef, sal, salTren, { CABEN }, { generateMap }] = await Promise.all(['tren/tren', 'tren/gente', 'tren/fichasJefes', 'tren/pinta/lado', 'tren/pinta/paisaje', 'tren/pinta/jefes', 'tren/pinta/salida', 'tren/salida', 'juntos/cable', 'game/mapgen'].map(M));
+  const [vag, { GENTE: suya }, { DEL_TREN }, lado, pai, est, sal, salTren, { CABEN }, { generateMap }] = await Promise.all(['tren/tren', 'tren/gente', 'tren/fichasJefes', 'tren/pinta/lado', 'tren/pinta/paisaje', 'jefes/estilos', 'tren/pinta/salida', 'tren/salida', 'juntos/cable', 'game/mapgen'].map(M));
   for (const id of suya.flat()) a.enemies[id] = [0, 1, 2, 3].map(s => add(x => en.drawKawaiiEnemy(x, id, 4, 4, 32, (s + .5) / .2 + 20, false, 1, { moving: true })));
   a.items.masa = add(x => sal.pintaMasa(x, 20, 34, 1));
-  const VAGON = { izq: lado.GANCHO, w: lado.GANCHO + lado.TOTAL + 116, h: lado.ALTO + 14, pies: lado.ALTO + 12, cuadros: 6 }, PAISAJE = { w: 640, h: 160 }, JT = 80, POSTE = 80;
+  const VAGON = { izq: lado.GANCHO, w: lado.GANCHO + lado.TOTAL + 116, h: lado.ALTO + 14, pies: lado.ALTO + 12, cuadros: 6 }, PAISAJE = { w: 640, h: 160 }, POSTE = 80;
+  // Los jefes van punto por punto, a 170 de alto: dos cuadros de pie y, si hace falta, uno ya vencido.
+  const DE_PIE = [{ t: .4 }, { t: 1.5 }], VENCIDO = { t: 1, gesto: 'tirado', k: .5 }, JEFE = { w: 300, h: 270, cx: 150, pies: 212, alto: 170 }, DEL_VAGON = { w: 252, h: 212, cx: 140, pies: 204, alto: 170 };
+  const deJefes = (l, m, poses) => { const [c, x] = lienzo(m.w * poses.length, m.h * l.length); l.forEach((id, i) => poses.forEach((con, s) => { x.save(); x.beginPath(); x.rect(s * m.w, i * m.h, m.w, m.h); x.clip(); boss.pintaEntero(x, id, s * m.w + m.cx, i * m.h + m.pies, m.alto, con); x.restore(); })); return webp(c); };
   { const [c, x] = lienzo(VAGON.w, VAGON.h * VAGON.cuadros); for (let k = 0; k < VAGON.cuadros; k++) { x.save(); x.beginPath(); x.rect(0, k * VAGON.h, VAGON.w, VAGON.h); x.clip(); lado.trenEntero(x, VAGON.izq, k * VAGON.h + VAGON.pies, k * 5, VAGON.w); x.restore(); }
     const luz = VAGON.w - 114, g = x.createLinearGradient(luz, 0, VAGON.w, 0); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000'); x.globalCompositeOperation = 'destination-out'; x.fillStyle = g; x.fillRect(luz, 0, 114, c.height);   // el faro se apaga poco a poco
     out[`pixel/tren${v}.webp`] = webp(c); }
   // `desde`: en qué renglón empieza a haber algo en lo lejano y en lo cercano; la página no copia lo que está vacío.
   const desde = []; vag.TRAMOS.forEach((_, k) => { const { w, h } = PAISAJE, [c, x] = lienzo(w, h * 3), [lejos, cerca] = pai.tira(k, h); x.drawImage(pai.cielo(k, w, h), 0, 0); x.drawImage(lejos, 0, h); x.drawImage(cerca, 0, h * 2); desde.push([h, h * 2].map(y => Math.floor(x.getImageData(0, y, w, h).data.findIndex((v, i) => i % 4 === 3 && v) / 4 / w))); out[`pixel/paisaje-${k + 1}${v}.webp`] = webp(c); });
   { const [c, x] = lienzo(644, 48 + POSTE); x.save(); x.beginPath(); x.rect(0, 0, 644, 48); x.clip(); pai.rieles(x, 644, 0, 0); x.restore(); x.save(); x.beginPath(); x.rect(0, 48, 190, POSTE); x.clip(); pai.postes(x, 190, 48 + POSTE, 0, 74); x.restore(); out[`pixel/via${v}.webp`] = webp(c); }
-  { const [c, x] = lienzo(JT * 4, JT * 2 * DEL_TREN.length), quieto = Math.PI / .06; DEL_TREN.forEach((d, k) => [quieto, quieto * 3].forEach((f, s) => { x.save(); x.translate((s + .5) * JT * 2, k * JT * 2 + 144); x.scale(2 / 1.06, 2 / 1.06); jef.pintaJefe(x, { x: -d.size / 2, y: -17 - d.size / 2, size: d.size, bossType: d.id }, f, false, 1); x.restore(); })); out[`pixel/jefes-tren${v}.webp`] = webp(c); }
+  out[`pixel/jefes-tren${v}.webp`] = deJefes(DEL_TREN.map(d => d.id), DEL_VAGON, DE_PIE);
   a.tren = { tramos: vag.TRAMOS.map(n => texto.nombre(n)), jefes: DEL_TREN.map(d => texto.nombre(d.name)), gente: suya, ponen: lado.PONEN, largo: lado.LARGO, alto: lado.ALTO, hoja: VAGON, paisaje: { ...PAISAJE, desde }, via: { w: 644, h: 48, cada: 190, poste: POSTE }, cielo: pai.CIELOS.map(q => q[1]),
     techo: [...Array(lado.TOTAL + 1).keys()].map(q => [q, lado.alturaTecho(q)]).filter(([q, h], k, l) => !k || h !== l[k - 1][1]) };
   const [atlas, ax] = lienzo(CELDA * COLS, CELDA * Math.ceil(celdas.length / COLS));
   celdas.forEach((d, i) => { ax.save(); ax.beginPath(); ax.rect(i % COLS * CELDA, (i / COLS | 0) * CELDA, CELDA, CELDA); ax.clip(); ax.translate(i % COLS * CELDA, (i / COLS | 0) * CELDA); d(ax); ax.restore(); }); out[`pixel/atlas${v}.webp`] = webp(atlas);
-  // ---- Un jefe por piso, a 3x: sus proporciones no son enteras.
-  const B = 84, [bc, bx] = lienzo(B * 6, B * 18), usados = new Set(), elige = bossDefs.FLOOR_BOSS_POOL.map(p => { const l = p.map(i => bossDefs.BOSSES[i]), e = l.find(b => !usados.has(b.family) && b.role !== 'swarm') || l[0]; usados.add(e.family); return e; });
-  elige.forEach((d, i) => [0, 1].forEach(s => { bx.save(); bx.translate(s * B * 3, i * B * 3); bx.scale(3, 3); boss.drawKawaiiBoss(bx, B / 2 - d.size / 2, 46 - d.size / 2, d, 2, s ? 22 : 2, 0, false, 0, 1); bx.restore(); })); out[`pixel/jefes${v}.webp`] = webp(bc);
+  // ---- Un jefe por piso, cada uno de un estilo distinto, y al fondo el Gran Jefe.
+  const usados = new Set(), elige = bossDefs.FLOOR_BOSS_POOL.map(p => { const q = p.find(id => !usados.has(est.fichaDe(id).estilo)) ?? p[0]; usados.add(est.fichaDe(q).estilo); return q; });
+  out[`pixel/jefes${v}.webp`] = deJefes(elige, JEFE, [...DE_PIE, VENCIDO]);
   // ---- Franja de cada piso, sin orillas, para repetirla a lo ancho.
   const ANCHO = 48, layout = [...Array(K.ROOM_HEIGHT)].map((_, y) => Array(ANCHO).fill(y ? 0 : 1));
   for (let i = 0; i < 6; i++) { const [c, x] = lienzo(ANCHO * 32, K.ROOM_HEIGHT * 32), alto = 352, [s, sx] = lienzo(512, alto), sala = { layout, piso: i, semilla: 7, tipo: K.RoomType.COMBAT }; suelo.pintaFondo(x, sala); pared.pintaPared(x, sala, 0, false); sx.drawImage(c, -512, 0); out[`pixel/piso-${i + 1}${v}.webp`] = webp(s); }
@@ -72,7 +75,7 @@ const DIBUJA = async v => {
   a.dePiso = guard.DE_PISO; a.pisos = i18n.FLOOR_NAMES_ES.map(n => texto.nombre(n));
   a.armas = Object.values(data.WEAPONS).map(w => ({ id: w.id, nombre: texto.nombre(w.name), dice: texto.frase(w.description), hace: texto.frase(w.special), barras: [w.bars.dmg, w.bars.rate, w.bars.range, w.bars.speed], ruido: w.ruido, tipo: w.projectileType, cad: w.fireRate, vel: w.projectileSpeed, tiros: w.projectileCount, disp: w.spread, carga: w.carga ? 1 : 0 }));
   a.niveles = alerta.NIVELES; a.planos = planos.PLANOS.map(p => Object.values(p).map(f => f.map(l => l.replace(/[^.]/g, 'x')).join('/')));
-  a.cell = CELDA; a.cols = COLS; a.boss = B * 3;
+  a.cell = CELDA; a.cols = COLS; a.boss = JEFE;
   const cuantas = (de, n) => [...Array(n).keys()].reduce((s, k) => s + generateMap(de + k, 'PAGINA').rooms.size, 0);
   const f = reglas.nuevaFuga('normal'), migajas = n => alerta.suerteDeMigajas({ gameMode: 'heist', alert: n * 20, map: { floorIndex: 0 } });
   return { out, arte: a, cuentas: { armas: a.armas.length, salas: a.planos.flat().length, combinaciones: data.SYNERGIES.length, ropa: a.looks.length, pisos: a.pisos.length, niveles: bus.TOPE, tope: bus.CARTELES[bus.TOPE - 1].recompensa, reloj: f.total / 60, salasFuga: reglas.SALAS, trozos: reglas.TROZOS, masMigajas: Math.round((migajas(3) - migajas(2)) * 100), salasBanco: cuantas(0, 6), tren: { salas: cuantas(vag.TREN, 4), salida: reglas.nuevaFuga('normal').total / 60, techos: salTren.TECHOS_DE_SALIDA, juntos: CABEN } } };

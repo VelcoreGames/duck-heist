@@ -21,10 +21,10 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .bot:active,.btn:active{box-shadow:none;padding-top:10px;padding-bottom:4px}
 
 /* El corcho con el plan */
-.tablero{position:relative;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.24fr);gap:34px 44px;padding:clamp(22px,3.4vw,44px);background:url("/media/pixel/corcho-v3.webp") 0 0/256px;image-rendering:pixelated;border:8px solid #6e3a24;outline:4px solid #2b1410}
+.tablero{position:relative;display:grid;grid-template-columns:minmax(0,.86fr) minmax(0,1.24fr);gap:34px 44px;padding:clamp(22px,3.4vw,44px);background:url("/media/pixel/corcho-v4.webp") 0 0/256px;image-rendering:pixelated;border:8px solid #6e3a24;outline:4px solid #2b1410}
 .tablero>*{image-rendering:auto}
 .tablero .hoja{position:relative;z-index:1}
-.tablero .hoja::before{content:"";position:absolute;z-index:3;left:50%;top:-16px;width:24px;height:24px;translate:-50% 0;background:url("/media/pixel/chinche-v3.png") 0 0/100% 100%;image-rendering:pixelated}
+.tablero .hoja::before{content:"";position:absolute;z-index:3;left:50%;top:-16px;width:24px;height:24px;translate:-50% 0;background:url("/media/pixel/chinche-v4.png") 0 0/100% 100%;image-rendering:pixelated}
 .recado{align-self:center;padding:30px 28px 24px;rotate:-1deg}
 .recado p{margin-top:16px;font-size:1.1rem;line-height:1.55}
 .recado .nota{font-size:.96rem;color:var(--tinta-dh-2)}
@@ -67,7 +67,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .buscan{display:grid;gap:26px;padding-block:clamp(40px,5vw,64px)}
 .buscan .cab h2,.buscan .cab h3{font:400 clamp(2.1rem,4vw,3.2rem)/.95 var(--letra)}
 .buscan-fila{--e:2;display:grid;grid-template-columns:repeat(10,calc(46px*var(--e)));justify-content:space-between;gap:14px 0}
-.buscan-fila i{height:calc(58px*var(--e));background:url(/media/pixel/buscan-v3.webp) calc(var(--n)*-46px*var(--e)) 0/calc(460px*var(--e)) auto no-repeat;image-rendering:pixelated}
+.buscan-fila i{height:calc(58px*var(--e));background:url(/media/pixel/buscan-v4.webp) calc(var(--n)*-46px*var(--e)) 0/calc(460px*var(--e)) auto no-repeat;image-rendering:pixelated}
 .buscan-fila i:nth-child(odd){rotate:-2deg}
 .buscan-fila i:nth-child(3n){rotate:2deg}
 @media (max-width:1100px){.buscan-fila{grid-template-columns:repeat(5,calc(46px*var(--e)));justify-content:start;gap:16px clamp(6px,2.4vw,22px)}}
@@ -83,7 +83,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .tramos button{display:grid;align-content:start;justify-items:start;gap:4px;min-width:0;padding:0 16px 16px;border:4px solid var(--tinta-dh);background:var(--papel);color:var(--tinta-dh);text-align:left;cursor:pointer;overflow:hidden}
 .tramos button:hover{background:#fff3d8}
 .tramos button[aria-pressed="true"]{background:var(--oro);box-shadow:inset 0 -6px 0 var(--oro-s)}
-.tramos i{--a:160px;justify-self:center;width:var(--a);height:calc(var(--a)*.9375);margin:0 -8px;background:url("/media/pixel/jefes-tren-v3.webp") 0 calc(var(--n)*-1*var(--a))/calc(var(--a)*2) auto no-repeat;image-rendering:pixelated;animation:meneo 1.1s steps(1) infinite}
+.tramos i{--a:200px;justify-self:center;width:var(--a);height:calc(var(--a)*.8413);margin:0 -8px;background:url("/media/pixel/jefes-tren-v4.webp") 0 calc(var(--n)*-.8413*var(--a))/calc(var(--a)*2) auto no-repeat;animation:meneo 1.1s steps(1) infinite}
 @keyframes meneo{50%{background-position-x:calc(var(--a)*-1)}}
 .tramos .t{display:flex;align-items:center;gap:8px;font:400 1.35rem/1 var(--letra);color:var(--tinta-dh-2)}
 .tramos b{display:grid;place-items:center;width:30px;height:30px;background:var(--rojo);color:#fff;font:400 1.4rem/1 var(--letra)}
@@ -115,7 +115,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 #compa-a{font-weight:600}
 #compa-c{gap:4px}
 #compa-c i{flex:0 0 22px;height:20px;background:conic-gradient(var(--rojo) 0 0);clip-path:polygon(18% 0,36% 0,36% 14%,64% 14%,64% 0,82% 0,82% 14%,100% 14%,100% 50%,82% 50%,82% 68%,64% 68%,64% 86%,56% 86%,56% 100%,44% 100%,44% 86%,36% 86%,36% 68%,18% 68%,18% 50%,0 50%,0 14%,18% 14%)}
-#compa-a i{flex:none;width:40px;height:40px;margin:-8px 8px -6px 2px;scale:1.5;translate:4px 2px;background:url("/media/pixel/atlas-v3.webp");image-rendering:pixelated}
+#compa-a i{flex:none;width:40px;height:40px;margin:-8px 8px -6px 2px;scale:1.5;translate:4px 2px;background:url("/media/pixel/atlas-v4.webp");image-rendering:pixelated}
 .banda>.suave{margin-top:20px;max-width:62ch}
 
 /* Las armas: estante y banco de pruebas */
@@ -125,7 +125,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .estante button:hover{background-color:#a9683e}
 .estante button[aria-pressed="true"]{background-color:var(--oro);box-shadow:inset 0 -10px 0 var(--oro-s)}
 .estante button:focus-visible{outline-offset:-3px}
-.estante i{width:40px;height:40px;translate:6px 4px;scale:2.6;background:url("/media/pixel/atlas-v3.webp");image-rendering:pixelated}
+.estante i{width:40px;height:40px;translate:6px 4px;scale:2.6;background:url("/media/pixel/atlas-v4.webp");image-rendering:pixelated}
 .tiro{position:relative;border:4px solid var(--tinta-dh);border-top:0;background:var(--sombra-dh)}
 .tiro canvas{height:clamp(330px,34vw,440px)}
 .ficha{position:absolute;right:22px;bottom:22px;width:min(390px,calc(100% - 44px));padding:18px 20px 16px}
@@ -145,7 +145,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .alerta canvas{height:clamp(300px,30vw,400px);margin-top:32px;border-top:8px solid var(--sombra-dh)}
 .radio{display:flex;flex-wrap:wrap;gap:22px 30px;align-items:stretch;margin-top:28px}
 .focos{display:flex;gap:8px}
-.focos button{width:84px;height:80px;padding:0;border:0;background:url("/media/pixel/sirenas-v3.png") 100% 50%/200% auto no-repeat;image-rendering:pixelated;cursor:pointer}
+.focos button{width:84px;height:80px;padding:0;border:0;background:url("/media/pixel/sirenas-v4.png") 100% 50%/200% auto no-repeat;image-rendering:pixelated;cursor:pointer}
 .focos button[aria-pressed="true"]{background-position:0 50%;filter:drop-shadow(0 0 14px rgba(255,70,70,.75))}
 .aviso-r{flex:1 1 300px;padding:10px 18px 12px}
 .aviso-r b{font:400 1.9rem/1 var(--letra)}
@@ -163,7 +163,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 /* El armario: dos repisas, y una tabla que tapa el lugar que sobra */
 .ropero ul{display:grid;grid-template-columns:repeat(7,1fr);margin-top:30px;border:4px solid var(--tinta-dh);background:#a9683e}
 .ropero li{display:grid;justify-items:center;align-content:end;min-height:176px;box-shadow:inset 0 -46px 0 #6e3a24;color:#fff3d8;font:400 1.22rem/1 var(--letra);text-align:center}
-.ropero li i{width:40px;height:40px;margin-bottom:4px;scale:2.5;transform-origin:50% 100%;background:url("/media/pixel/atlas-v3.webp");image-rendering:pixelated}
+.ropero li i{width:40px;height:40px;margin-bottom:4px;scale:2.5;transform-origin:50% 100%;background:url("/media/pixel/atlas-v4.webp");image-rendering:pixelated}
 .ropero li span{display:grid;place-items:center;height:42px}
 .ropero ul::after{content:"";box-shadow:inset 0 -46px 0 #6e3a24}
 
@@ -194,11 +194,11 @@ kbd.baja{translate:none;padding-block:3px 0}
 .marcador{position:absolute;inset:14px 0 auto;pointer-events:none}
 .marcador .caja{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
 .marcador .placa b{color:var(--rojo);font-weight:400;font-size:1.7rem;font-variant-numeric:tabular-nums}
-.marcador .mig{width:24px;height:24px;background:url("/media/pixel/atlas-v3.webp") calc(var(--cx)*-1) calc(var(--cy)*-1);image-rendering:pixelated}
+.marcador .mig{width:24px;height:24px;background:url("/media/pixel/atlas-v4.webp") calc(var(--cx)*-1) calc(var(--cy)*-1);image-rendering:pixelated}
 .marcador .placa.salta{animation:salta .3s var(--rebote)}
 @keyframes salta{40%{scale:1.1}}
 .sir{display:flex;gap:4px;margin-left:6px}
-.sir i{width:30px;height:24px;background:url("/media/pixel/sirenas-v3.png") 100% 0/200% 100% no-repeat;image-rendering:pixelated}
+.sir i{width:30px;height:24px;background:url("/media/pixel/sirenas-v4.png") 100% 0/200% 100% no-repeat;image-rendering:pixelated}
 .sir i.si{background-position:0 0}
 .marcador .der{display:flex;gap:8px;align-items:center}
 #pista{transition:opacity .4s}

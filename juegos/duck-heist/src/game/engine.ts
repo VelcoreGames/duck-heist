@@ -300,7 +300,7 @@ export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'
   const tierDamage = tier === 'boss' ? 1.2 : tier === 'sub' ? 1.1 : 1;
   const legacyMoney = bossType === 'tax_collector' || bossType === 'el_auditor' || bossType === 'cajero_3000' || bossType === 'bread_banker';
   const legacyTech = bossType === 'dron_centinela' || bossType === 'director_seguridad' || bossType === 'cajero_3000';
-  const medida=medidaDe(bossType),pies=Math.max(CANVAS_HEIGHT*.36,medida.alto+8);
+  const medida=medidaDe(bossType),pies=Math.max(CANVAS_HEIGHT*.36,medida.alto*1.04+8);
   return {
     id: nextEnemyId++, type: bossType,
     x: CANVAS_WIDTH / 2 - medida.pisa / 2, y: pies - medida.pisa * .8,
@@ -4510,6 +4510,8 @@ function bossPhaseTransition(engine:GameEngine,boss:Enemy,def:BossDef,phase:numb
 }
 
 /** Lo que se les presta a los jefes del tren y a sus cosas. */
+/** Que no se le meta la cabeza en la pared: si quedó muy arriba (creció, o lo empujaron), baja unos pasos. */
+function bajaDelTecho(q:Enemy,paso:number){const t=techoDe(q);if(q.y<t&&!volando(q))q.y=Math.min(t,q.y+paso);}
 function manosDeJefe(engine:GameEngine,boss:Enemy|null,room:MapRoom,content:RoomContent):ManosJefe {
   const player=engine.player,todos=engine.juntos?.todos??[player],sc=floorScale(engine.map.floorIndex,room.distance);
   return {
@@ -4538,9 +4540,9 @@ function updateBossAI(engine: GameEngine, boss: Enemy, room: MapRoom, content: R
   const pct=clamp(boss.hp/boss.maxHp,0,1),nextPhase=tier==='boss'?(pct<=.33?2:pct<=.66?1:0):tier==='sub'?(pct<=.5?1:0):(pct<=.35?1:0);
   if(nextPhase>boss.bossPhase){bossPhaseTransition(engine,boss,def,nextPhase,tier);if(boss.stunned&&def.tren===undefined)return;}
   const manos=manosDeJefe(engine,boss,room,content);
-  if(def.tren!==undefined) { piensaJefe(boss,content,manos);/* Que no se le meta la cabeza en la pared. */if(boss.y<techoDe(boss))boss.y=techoDe(boss); return; }
+  if(def.tren!==undefined) { piensaJefe(boss,content,manos);bajaDelTecho(boss,1e3); return; }
   const piso=engine.gameMode==='endless'?Math.min(5,engine.endless.alert):clamp(equivale(engine.map.floorIndex),0,5),cabe=(x:number,y:number)=>!boxBlocked(room,x-boss.size/2,y-boss.size/2,boss.size,boss.size);
-  const techo=techoDe(boss);
+  bajaDelTecho(boss,2); const techo=techoDe(boss);
   peleaJefe(boss,content,{...manos,piso,avisa:q=>{playDanger(q);engine.juntos?.suena(q);},ritmo:boss.attackCooldown/(tier==='boss'?82:tier==='sub'?72:64),
     camina:(dx,dy)=>{const x=boss.x,y=boss.y;if(dy<0&&y+dy<techo)dy=Math.min(0,techo-y);busqueda=null;moveEnemy(boss,room,dx,dy);return Math.abs(boss.x-x-dx)+Math.abs(boss.y-y-dy)<.3||Math.abs(dx)+Math.abs(dy)<.3;},
     sitio:(x,y)=>{x=clamp(x,TILE_SIZE+boss.size/2,CANVAS_WIDTH-TILE_SIZE-boss.size/2);y=clamp(y,techo+boss.size/2,CANVAS_HEIGHT-TILE_SIZE-boss.size/2);for(let r=0;r<160;r+=12)for(let i=0;i<(r?12:1);i++){const X=x+Math.cos(i*.5236)*r,Y=y+Math.sin(i*.5236)*r;if(Y>=techo+boss.size/2&&cabe(X,Y))return{x:X,y:Y};}return{x:boss.x+boss.size/2,y:boss.y+boss.size/2};},

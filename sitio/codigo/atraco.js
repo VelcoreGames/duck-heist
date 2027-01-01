@@ -1,5 +1,5 @@
 /* ===== Los pisos y los jefes: solo se bajan en la página de Duck Heist ===== */
-const jefes = img('jefes-v3.webp'), pisos = [1,2,3,4,5,6].map(n => img(`piso-${n}-v3.webp`));
+const jefes = img('jefes-v4.webp'), pisos = [1,2,3,4,5,6].map(n => img(`piso-${n}-v4.webp`));
 
 /* ===== Mini atraco: cada 10 migajas prende una sirena y entra otro guardia; con las cinco sale el Pan Dorado ===== */
 const G = { listo:false, pol:[], mig:[], balas:[], ch:[], teclas:new Set(), n:0, pan:null, fin:0, quieto:0, entrada:false, pausa:false };

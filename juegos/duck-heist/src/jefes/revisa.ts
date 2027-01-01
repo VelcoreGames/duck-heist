@@ -22,7 +22,7 @@ interface Pelea { e: GameEngine; q: Enemy; c: RoomContent }
 /** Ese jefe, solo en una sala sin muebles, con el pollito enfrente. */
 export function pelea(id: string, fase = 0, dif: DifficultyMode = 'normal', piso = 0): Pelea {
   const e = motorDe('quack_blaster', [], 'JEFES7', dif, 0), c = getContentOf(e), q = makeBossEnemy(fichaJuego(id), id, rango(id), { hp: 1, dmg: 1, speed: 1, fire: 1, pattern: 1 }); if (piso) e.map.floorIndex = piso;
-  currentRoomOf(e).cleared = false; c.clearAge = undefined; c.enemies = [q]; q.x = AN / 2 - q.size / 2; q.y = 130; q.spawnAnim = 0; e.player.x = AN / 2 + 60; e.player.y = AL - 110; e.player.maxHp = e.player.hp = 60; e.player.iFrames = 1e6;
+  currentRoomOf(e).cleared = false; c.clearAge = undefined; c.enemies = [q]; q.x = AN / 2 - q.size / 2; q.y = Math.max(130, techoDe(q)); q.spawnAnim = 0; e.player.x = AN / 2 + 60; e.player.y = AL - 110; e.player.maxHp = e.player.hp = 60; e.player.iFrames = 1e6;
   c.seDanCuenta = 0; if (fase) for (let i = 0; i < 90 && q.bossPhase < fase; i++) { q.stunned = 0; q.hp = q.maxHp * VIDA[rango(id)][fase]; corre(e, 1); } return { e, q, c };
 }
 const fijo = (p: Pelea, i: number) => { const P = p.e.player; P.iFrames = 1e6; P.hp = 60; if (i % 100 === 0) { P.x = 70 + (i * 7) % (AN - 150); P.y = 70 + (i * 3) % (AL - 150); } };

@@ -22,10 +22,10 @@ document.querySelectorAll('.piso').forEach((el, i) => {
       E.caidos[k] = cayo; if (cayo) celda(c, ARTE.items.crumb, x, y + 2 * s, s * .6); else guardia(c, gente[k], x, y, s, e.t + k, der);
     });
     if (lista(jefes)) {   // el jefe, junto a la escalera; vencido, queda tumbado
-      const B = ARTE.boss, k = s * (i === 5 ? 1.05 : .95) / 3, bx = X(cel ? (i === 5 ? .66 : .72) : i === 5 ? .82 : .85), vencido = E.a > (cel ? .76 : i === 5 ? .84 : .86), cd = Math.floor(e.t * 2.6) % 2;
-      c.save(); c.translate(bx, y + s); if (der) c.scale(-1, 1); if (vencido) { c.translate(0, -19 * s); c.rotate(-1.4); }
-      const n = Math.round(B * k * e.d); if (E.lado !== n) { E.lado = n; E.jefe = [0, 1].map(v => lienzo(n, n, l => { l.imageSmoothingQuality = 'high'; l.drawImage(jefes, v * B, i * B, B, B, 0, 0, n, n); })); }   // ya achicado, para no achicarlo en cada cuadro
-      c.imageSmoothingEnabled = vencido; c.drawImage(E.jefe[vencido ? 0 : cd], -B / 2 * k, -B * (vencido ? .53 : .765) * k, B * k, B * k); c.restore();
+      const B = ARTE.boss, k = s * (cel ? i === 5 ? 64 : 72 : i === 5 ? 102 : 94) / B.alto, bx = X(cel ? (i === 5 ? .66 : .72) : i === 5 ? .82 : .85), vencido = E.a > (cel ? .76 : i === 5 ? .84 : .86), cd = Math.floor(e.t * 2.6) % 2;
+      c.save(); c.translate(bx, y + s); if (der) c.scale(-1, 1); const q = vencido ? 2 : cd;
+      const n = Math.round(B.w * k * e.d), alto = Math.round(B.h * k * e.d); if (E.lado !== n) { E.lado = n; E.jefe = [0, 1, 2].map(v => { const g = lienzo(B.w * 3, B.h * 3, l => { l.imageSmoothingEnabled = false; l.drawImage(jefes, v * B.w, i * B.h, B.w, B.h, 0, 0, B.w * 3, B.h * 3); }); return lienzo(n, alto, l => { l.imageSmoothingQuality = 'high'; l.drawImage(g, 0, 0, n, alto); }); }); }   // ya a su tamaño, para no achicarlo en cada cuadro
+      c.imageSmoothingEnabled = false; c.drawImage(E.jefe[q], -B.cx * k, -(B.pies - (q > 1 ? 14 : 0)) * k, B.w * k, B.h * k); c.restore();
     }
     if (i === 5 && !loTiene) { const gx = X(.96), gy = y - 20 * s; celda(c, ARTE.props.pedestal, gx, y + s, s); celda(c, ARTE.items.pan, gx, gy + (Math.sin(e.t * 3) * 2 + 4) * s, s * 1.5); }
     if (E.aqui || (i === 0 && E.meta === 0)) {
@@ -38,7 +38,7 @@ document.querySelectorAll('.piso').forEach((el, i) => {
 });
 
 /* ===== La fuga: cinco pisos, del 5 al 1, y la calle ===== */
-const van = img('camioneta-v3.webp'), patrulla = img('patrulla-v3.webp');
+const van = img('camioneta-v4.webp'), patrulla = img('patrulla-v4.webp');
 const F = { x:QUIETO ? 640 : 40, van:0, ch:[], base:[], salas:[], dolor:0, trozos:5, dice:null }, SALA = 330, FIN = SALA * 5, ALTO = 210;
 const FALTAN = [['Faltan cinco pisos','Five floors to go'], ['Faltan cuatro pisos','Four floors to go'], ['Faltan tres pisos','Three floors to go'], ['Faltan dos pisos','Two floors to go'], ['Ya casi: falta uno','Almost: one to go'], ['¡A la camioneta!','To the van!']];
 const luz = lienzo(180, 180, c => brillo(c, 90, 90, 90, '255,60,70', 1));
@@ -93,7 +93,7 @@ function marcaFuga(){
 const TR = ARTE.tren, botonesT = [...$('tramos').children], centroT = i => TR.ponen[i] + TR.largo[i] / 2, techoT = x => TR.techo.findLast(q => q[0] <= Math.max(0, x))[1];
 const V = { x:centroT(0), meta:centroT(1), tramo:0, quieto:2.4, masa:false, suelta:0, sep:0, off:0, dir:1, de:0, mezcla:1, cayo:{}, ch:[], listo:false, dice:null }, dibT = {};
 const RIEL = 190, humo = [], cielosT = [], bola = (c, x, y, r, col) => { c.fillStyle = col; for (let j = -r; j <= r; j++) { const m = Math.round(Math.sqrt(Math.max(0, r * r - j * j))); if (m) c.fillRect(x - m, y + j, m * 2, 1); } };
-const pideTren = () => { dibT.tren = img('tren-v3.webp'); dibT.via = img('via-v3.webp'); dibT.fondo = [1, 2, 3, 4].map(n => img(`paisaje-${n}-v3.webp`)); };
+const pideTren = () => { dibT.tren = img('tren-v4.webp'); dibT.via = img('via-v4.webp'); dibT.fondo = [1, 2, 3, 4].map(n => img(`paisaje-${n}-v4.webp`)); };
 function ponTramo(k, espera = 2.4){
   if (k !== V.tramo) { V.de = V.tramo; V.mezcla = 0; } Object.assign(V, { tramo:k, meta:centroT(k + 1), quieto:espera, masa:false, suelta:0, sep:0 }); if (QUIETO) Object.assign(V, { x:V.meta, mezcla:1 });
   botonesT.forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); marcaTren(); repintar();
@@ -142,7 +142,7 @@ escena($('c-tren'), (e, dt) => {
 });
 
 /* ===== La banda: cuatro celdas, y la demostración que saca tools/sitio_sprites.cjs de la pantalla "La banda" del juego ===== */
-const BANDA = ARTE.banda, MU = ARTE.muestra, celdas = $('celdas'), jaulas = img('banda-v3.webp');
+const BANDA = ARTE.banda, MU = ARTE.muestra, celdas = $('celdas'), jaulas = img('banda-v4.webp');
 const B = { q:0, fuera:BANDA.map((_, i) => !i), sale:BANDA.map((_, i) => i ? 0 : 9), t:0, pide:null, lista:null, img:null, pintado:null, dice:null };
 BANDA.forEach((q, i) => { const b = document.createElement('button'), n = document.createElement('span'); b.type = 'button'; b.dataset.id = q.id; n.textContent = q.nombre; b.append(n); b.addEventListener('click', () => ponCompa(i)); celdas.append(b); });
 /** Dibuja la figura k de quien va en el renglón i, con los pies en (x, y): 0 y 1 en su jaula, 2 a 4 la jaula abriéndose, 5 a 9 de pie y caminando, 10 parpadea. */
@@ -150,7 +150,7 @@ function preso(c, i, k, x, y, s){ const [w, h] = MU.celda; if (lista(jaulas)) c.
 /** Baja la demostración de quien escogiste. Solo se queda una en memoria: abiertas las cuatro pesan mucho para un celular. */
 function pideTruco(){
   const { id } = BANDA[B.q]; if (B.pide === id) return; Object.assign(B, { pide:id, lista:null, img:null });
-  const i = new Image(); i.onload = () => { if (B.pide !== id) return; Object.assign(B, { img:i, lista:id, t:0 }); repintar(); }; i.src = `/media/pixel/truco-${id}-v3.webp`;
+  const i = new Image(); i.onload = () => { if (B.pide !== id) return; Object.assign(B, { img:i, lista:id, t:0 }); repintar(); }; i.src = `/media/pixel/truco-${id}-v4.webp`;
 }
 function ponCompa(i){
   const q = BANDA[i], visto = B.pide; if (!B.fuera[i]) { B.fuera[i] = true; B.sale[i] = QUIETO ? 9 : 0; }
