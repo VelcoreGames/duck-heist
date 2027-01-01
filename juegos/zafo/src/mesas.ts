@@ -1,5 +1,5 @@
 import type { Asiento, Estado, Mesa } from './tipos';
-import { R } from './textos.ts';
+import { R, lista } from './textos.ts';
 import { B } from './textosBaraja.ts';
 import { J, castigos } from './textosMesas.ts';
 import { PALOS_ES, conFichas, cuanto, manoDePoker, vale } from './baraja.ts';
@@ -84,5 +84,12 @@ export function cierre(m: Mesa, yo: string, tu: (id: string | null) => string, t
   }
 }
 
-/** Con cuántas fichas acabó cada quien, ya sin lo que prestó la casa. */
-export const quedaron = (m: Mesa): { id: string; n: number; fiado: number; puntos: number }[] => m.asientos.map(a => ({ id: a.id, n: a.fichas - a.fiado, fiado: a.fiado, puntos: m.puntos[a.id] ?? 0 })).sort((a, b) => b.n - a.n);
+/** Si ya no hay otra mano: era la última o, con fichas, alguien se quedó sin nada. */
+export const ultimaMano = (m: Mesa) => m.mano >= m.de || !!m.dato.sin;
+/** Quién se quedó sin fichas y quién gana por tener más: "Ana se quedó sin fichas. Gana Lupe." */
+export const porFichas = (m: Mesa, tu: (id: string) => string) => {
+  const n = (m.dato.sin ?? []).map(tu).sort((a, b) => Number(a === 'tú') - Number(b === 'tú'));
+  return n.length ? `${B.sinFichas(lista(n), n.length > 1)} ${m.gano ? B.ganaMesa(tu(m.gano)) : `${B.empatados}.`}` : '';
+};
+/** Con cuántas fichas acabó cada quien. */
+export const quedaron = (m: Mesa): { id: string; n: number; puntos: number }[] => m.asientos.map(a => ({ id: a.id, n: a.fichas, puntos: m.puntos[a.id] ?? 0 })).sort((a, b) => b.n - a.n);

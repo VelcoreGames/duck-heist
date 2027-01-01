@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { conFichas } from '../baraja';
 import { confeti, estalla, quieto, sacude } from '../efectos';
 import { useEfectosMesa } from '../efectosMesa';
-import { cierre, fichasDe, quedaron, type DeMesa } from '../mesas';
+import { cierre, fichasDe, porFichas, quedaron, ultimaMano, type DeMesa } from '../mesas';
 import { codigoDe } from '../nube';
 import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
@@ -86,14 +86,14 @@ export function Baraja({ estado, mesa: m, conexion, alSalir }: { estado: Estado;
 
 /** Lo que pasó en la mano y, en la última, cuántos puntos valieron las fichas y quién le debe a quién. */
 function FinDeMesa({ d }: { d: DeMesa }) {
-  const { m, estado: { yo, sala }, tu, nombre, indice } = d, c = cierre(m, yo.id, tu, sala.tragos), ultima = conFichas(m.juego) && m.mano >= m.de;
+  const { m, estado: { yo, sala }, tu, nombre, indice } = d, c = cierre(m, yo.id, tu, sala.tragos), ultima = conFichas(m.juego) && ultimaMano(m);
   const gane = conFichas(m.juego) ? (d.mio?.gana ?? 0) > 0 : m.juego === 'papelitos' ? m.puntos[yo.id] === 5 : m.gano === yo.id, Q = (id: string) => (id === yo.id ? 'Tú' : nombre(id));
   // La carrera la termina cada celular con su reloj, así que el resultado suena aquí.
   useEffect(() => { if (m.fase === 'correr' && d.mio?.gana) suena(gane ? 'bien' : 'mal'); }, []);
   useEffect(() => { if (gane && !quieto()) { confeti(ultima || !conFichas(m.juego) ? 80 : 34, 0.25); estalla(document.querySelector('.cierre h1'), undefined, 18, 0.25); } }, []);
   return (
     <div className="ronda cierre">
-      <div className="ronda-titulo entra" role="status"><h1>{c.titulo}</h1>{c.sub && <p className="suave">{c.sub}</p>}</div>
+      <div className="ronda-titulo entra" role="status"><h1>{c.titulo}</h1>{c.sub && <p className="suave">{c.sub}</p>}{m.dato.sin && <p className="parejo"><strong>{porFichas(m, tu)}</strong></p>}</div>
       {(m.juego === 'veintiuna' || m.juego === 'siete') && m.mesa.length > 0 && <div className="pano chico-pano"><b>{B.casa}</b><span className="cartas">{m.mesa.map((n, i) => <span key={i} data-c={`casa ${i} ${n}`}><CartaDe juego={m.juego} n={n} /></span>)}</span></div>}
       {m.juego === 'poker' && m.mesa.length > 0 && <div className="pano chico-pano"><span className="cartas">{m.mesa.map((n, i) => <span key={i} data-c={`mesa ${i} ${n}`}><CartaDe juego={m.juego} n={n} /></span>)}</span></div>}
       {m.juego === 'mentirosa' && m.ultimo && <p className="centrado parejo">{cronicaMesa(m.juego, m.ultimo, yo.id, nombre)}</p>}
@@ -113,7 +113,7 @@ function FinDeMesa({ d }: { d: DeMesa }) {
         <h2 className="subtitulo centrado">{m.gano ? B.ganoMesa(tu(m.gano)) : B.empatados}</h2>
         {(m.puntos[yo.id] ?? 0) > 0 && <p className="sumaste">{R.sumaste(m.puntos[yo.id])}</p>}
         <ul className="filas" aria-label={B.acabo}>{quedaron(m).map(x => (
-          <li key={x.id} data-marca={x.id === m.gano || undefined}><Cara nombre={nombre(x.id)} i={indice(x.id)} /><span className="fila-texto"><b>{Q(x.id)}</b><small><Cuantas n={x.n} />{x.fiado > 0 && ` ${B.debia(x.fiado)}`}</small></span>{x.puntos > 0 && <span className="fila-n">{B.mas(x.puntos)}</span>}</li>
+          <li key={x.id} data-marca={x.id === m.gano || undefined}><Cara nombre={nombre(x.id)} i={indice(x.id)} /><span className="fila-texto"><b>{Q(x.id)}</b><small><Cuantas n={x.n} /></small></span>{x.puntos > 0 && <span className="fila-n">{B.mas(x.puntos)}</span>}</li>
         ))}</ul>
       </>}
       {m.debe && m.prenda !== null && m.gano && <>
@@ -122,8 +122,8 @@ function FinDeMesa({ d }: { d: DeMesa }) {
       </>}
       <Reparte estado={d.estado} />
       <div className="crece" />
-      {conFichas(m.juego) && m.mano === m.de - 1 && <p className="suave centrado">{B.yaCasi}</p>}
-      <button type="button" className="boton amarillo pegado" disabled={d.ocupado} onClick={() => d.hacer('siguiente')}>{m.mano < m.de ? (m.juego === 'caballos' ? B.otraCarrera : m.juego === 'loteria' ? B.otraTabla : J.sigue[m.juego] ?? B.siguiente) : R.verGanador}</button>
+      {conFichas(m.juego) && !ultima && m.mano === m.de - 1 && <p className="suave centrado">{B.yaCasi}</p>}
+      <button type="button" className="boton amarillo pegado" disabled={d.ocupado} onClick={() => d.hacer('siguiente')}>{!ultimaMano(m) ? (m.juego === 'caballos' ? B.otraCarrera : m.juego === 'loteria' ? B.otraTabla : J.sigue[m.juego] ?? B.siguiente) : R.verGanador}</button>
     </div>
   );
 }

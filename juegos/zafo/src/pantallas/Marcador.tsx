@@ -24,7 +24,7 @@ export function Marcador({ estado, conexion }: { estado: Estado; conexion: Conex
 
   // En los de casino los puntos se dan hasta la última mano: mientras, se ve cuántas fichas trae cada quien.
   const m = estado.mesa, corre = !!m && m.fase === 'correr' && new Date(m.saltar).getTime() > conexion.ahora();
-  const fichas = m && conFichas(m.juego) ? Object.fromEntries(m.asientos.map(a => [a.id, fichasDe(m, a, corre) - a.fiado])) : null;
+  const fichas = m && conFichas(m.juego) ? Object.fromEntries(m.asientos.map(a => [a.id, fichasDe(m, a, corre)])) : null;
 
   const lista = useRef<HTMLOListElement>(null);
   useAcomodo(lista, orden.map(j => j.id).join());

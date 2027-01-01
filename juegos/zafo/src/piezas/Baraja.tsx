@@ -76,7 +76,8 @@ export const Cuantas = ({ n }: { n: number }) => <span className="cuantas-fichas
 
 /** Para escoger cuánto apostar. Se puede cambiar mientras alguien falte. */
 export function Apuesta({ tengo, puesta, listo, ocupado, apostar, puede = true, nota, sola }: { tengo: number; puesta: number; listo: boolean; ocupado: boolean; apostar: (n: number) => void; puede?: boolean; nota?: string; sola?: boolean }) {
-  const hay = tengo + puesta;
+  // Lo menos son 5; con menos que eso se apuesta todo lo que queda.
+  const hay = tengo + puesta, menos = Math.min(5, hay);
   const [n, setN] = useState(() => puesta || Math.min(10, hay)), [cambia, setCambia] = useState(false);
   useEffect(() => { if (listo) { setCambia(false); setN(puesta); } }, [listo, puesta]);
   if (listo && !cambia) return (
@@ -91,7 +92,7 @@ export function Apuesta({ tengo, puesta, listo, ocupado, apostar, puede = true, 
         <button type="button" data-suena="paso" className="ficha-boton texto" disabled={n === 0} onClick={() => setN(0)}>{B.quitar}</button>
       </div>
       {nota && <p className="suave centrado">{nota}</p>}
-      <button type="button" className="boton amarillo" data-suena="ficha" disabled={ocupado || n < 5 || !puede} onClick={() => apostar(n)}>{B.apostar(n)}</button>
+      <button type="button" className="boton amarillo" data-suena="ficha" disabled={ocupado || n < menos || !n || !puede} onClick={() => apostar(n)}>{B.apostar(n)}</button>
     </div>
   );
 }
