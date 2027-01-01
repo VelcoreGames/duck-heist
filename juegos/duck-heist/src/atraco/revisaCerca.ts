@@ -66,7 +66,8 @@ export function revisaCerca(prueba: Prueba) {
     return [tope < ini * 1.6 || tope > ini * 2.5 ? `empieza en ${ini} y llega a ${tope}` : '', otra > ini * 1.5 ? `tras parar sigue en ${otra}` : ''].filter(Boolean);
   });
   prueba('Tenedor: ensarta a tres en fila y no al que está a un lado', () => {
-    const e = motorDe('giant_fork'), g = [guardia(e, X + 28, Y), guardia(e, X + 48, Y), guardia(e, X + 66, Y)], lado = guardia(e, X + 40, Y + 34); unGolpe(e, 400, Y); return [g.some(q => !vida(q)) ? `toca a ${g.filter(q => vida(q)).length} de 3` : '', vida(lado) ? 'también le da al de al lado' : ''].filter(Boolean);
+    // El cuerpo va de los pies a la cabeza: el de abajo tiene que estar más lejos para no asomarse a la fila.
+    const e = motorDe('giant_fork'), g = [guardia(e, X + 28, Y), guardia(e, X + 48, Y), guardia(e, X + 66, Y)], lados = [guardia(e, X + 40, Y + 62), guardia(e, X + 40, Y - 34)]; unGolpe(e, 400, Y); return [g.some(q => !vida(q)) ? `toca a ${g.filter(q => vida(q)).length} de 3` : '', lados.some(vida) ? 'también le da al de al lado' : ''].filter(Boolean);
   });
   prueba('Batidora: tritura seguido, se calienta y descansa', () => {
     const e = motorDe('mixer_saw'), g = guardia(e, X + 28, Y, { isBoss: true, size: 20 }); let pausa = 0, seguido = 0, tiros = 0, n = 0, h = g.hp; apunta(e, 400, Y); corre(e, 420, () => { e.player.x = 113; if (g.hp < h) { n++; h = g.hp; } if (e.player.shotCounter === tiros) pausa = Math.max(pausa, ++seguido); else seguido = 0; tiros = e.player.shotCounter; }); return [n < 50 ? `solo pega ${n} veces en 7 s` : '', pausa < 30 ? 'nunca descansa' : ''].filter(Boolean);
