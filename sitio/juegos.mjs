@@ -159,7 +159,7 @@ export const JUEGOS = [
     jugar: 'https://retumbo.velcoregames.com/',
     instalar: 'https://retumbo.velcoregames.com/?instalar',
     // RETUMBO vive en su propio repositorio: en cada versión se cambia aquí el número y se agrega qué trae en `novedades`.
-    app: '0.13.0',
+    app: '0.14.0',
     unaVersion: true,
     control: true,
     sinInternet: true,
@@ -198,6 +198,7 @@ export const JUEGOS = [
       foto: ['retumbo-cel-v1.webp', 1688, 780, ['RETUMBO en un celular, con la palanca a la izquierda y los botones a la derecha', 'RETUMBO on a phone, with the stick on the left and the buttons on the right']],
     },
     novedades: [
+      ['2027-01-01', ['Versión 0.14: la selva se cerró', 'Version 0.14: the jungle closed in'], ['Árboles altos, sol entre las copas, neblina entre los troncos y noches oscuras de verdad. Herramientas, muebles, ropa y manos están hechos de nuevo, y ya nada flota.', 'Tall trees, sun through the canopy, mist between the trunks and nights that are truly dark. Tools, furniture, clothes and hands were all remade, and nothing floats anymore.']],
       ['2027-01-01', ['Versión 0.13: tus mundos te siguen', 'Version 0.13: your worlds follow you'], ['Entra con Google y sigue en el celular el mundo que empezaste en la computadora. Si no quieres, toca «Ahora no» y todo sigue igual. Y al entrar, el juego te avisa si hay versión nueva.', 'Sign in with Google and pick up on your phone the world you started on your computer. If you would rather not, tap “Not now” and nothing changes. The game also tells you at the start when there is a new version.']],
       ['2026-12-31', ['Versión 0.12: metales y armaduras', 'Version 0.12: metals and armor'], ['Busca vetas con el oído, haz una fragua y sube tus herramientas de piedra a cobre, bronce y metal cantor. Hay cinco tipos de ropa y armadura, y la app de Android ya lleva el mismo número que el juego.', 'Find ore veins by ear, build a forge and take your tools from stone to copper, bronze and singing metal. There are five kinds of clothes and armor, and the Android app now shares the game’s version number.']],
       ['2026-12-31', ['Versión 0.11: ya se construye', 'Version 0.11: building is here'], ['Con el martillo pones pisos, muros, puertas y techos, y luego los mueves o los mejoras. También hay cofres, y comer y beber se ve mordida a mordida.', 'Use the hammer to place floors, walls, doors and roofs, then move or upgrade them. There are chests too, and you eat and drink bite by bite.']],
