@@ -9,6 +9,8 @@
 .i-panadero{position:absolute;right:calc(1.2rem + var(--sd));top:calc(1.2rem + var(--si));display:flex;align-items:center;gap:.6rem;text-align:left;padding:.1rem .4rem .1rem .1rem}.i-panadero span{display:flex;flex-direction:column}.i-panadero b{font:400 1.5rem/1 var(--letra)}.i-panadero small{color:#ccbbaf}.i-panadero:hover{filter:brightness(1.2)}
 .i-pie{position:absolute;left:calc(4.5rem + var(--sz));right:calc(1.4rem + var(--sd));bottom:calc(.8rem + var(--sa));display:flex;gap:1.4rem;color:#e4d3bd;font-size:.88rem;text-shadow:0 1px 0 #1c1411}.i-pie span:first-child{flex:1}.i-pie a{color:inherit;text-underline-offset:.2em}
 .descarga{font-size:1.4rem}
+/* En un celular acostado, el botón de descargar va en la otra esquina: debajo de los demás, el logo se cortaba. */
+:root:not([data-forma=parado]) a.descarga{position:fixed;right:calc(1.4rem + var(--sd));bottom:calc(3rem + var(--sa));width:auto;padding-inline:1.2rem}
 [data-forma=parado] .fondo::after{background:linear-gradient(rgb(18 12 34/.5),rgb(18 12 34/0) 34%,rgb(18 12 34/0) 46%,rgb(18 12 34/.72))}
 [data-forma=parado] .inicio{width:100%;align-items:center;justify-content:space-between;padding:calc(6.1rem + var(--si)) 1.3rem calc(3.2rem + var(--sa));text-align:center}[data-forma=parado] .inicio header{width:100%}[data-forma=parado] .logo{display:grid;place-items:center}[data-forma=parado] .i-botones{width:100%}
 [data-forma=parado] .i-pie{left:1.3rem;right:1.3rem}
