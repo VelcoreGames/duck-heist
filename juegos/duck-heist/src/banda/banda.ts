@@ -26,7 +26,7 @@ export interface CajonBanda { liberados: Quien[]; escogido: Quien; marcas: Quien
 
 export const BANDA: Compa[] = [
   { id: 'pollito', nombre: 'Pollito', frase: 'El de siempre: hace de todo un poco.', corazones: 5, paso: 1, arma: 'quack_blaster', aparato: 'emergency_quack', pega: 1, suyo: null, piso: null },
-  { id: 'radio', nombre: 'Radio', frase: 'Una cotorra que habla sin parar y se sabe todas las frecuencias del banco.', corazones: 5, paso: 1, arma: 'homing_crumbs', aparato: 'interferencia', pega: .48, piso: 1,
+  { id: 'radio', nombre: 'Radio', frase: 'Una cotorra que habla sin parar y se sabe todas las frecuencias del banco.', corazones: 5, paso: 1, arma: 'homing_crumbs', aparato: 'interferencia', pega: .52, piso: 1,
     suyo: { nombre: 'Interferencia', texto: 'Apaga 5 segundos todo lo que tiene enchufe: cámaras, drones, torretas y cajeros. Mientras, su dron pelea contigo.' } },
   { id: 'bolillo', nombre: 'Bolillo', frase: 'Guajolote, panadero y muy difícil de detener.', corazones: 6, paso: .95, arma: 'breadcrumb_shotgun', aparato: 'emergency_quack', pega: .46, abre: .22, piso: 2,
     suyo: { nombre: 'Embestida', texto: 'Su esquive llega más lejos y pega. Empuja y marea a cada guardia que atraviesa, pero las balas sí le dan.' } },

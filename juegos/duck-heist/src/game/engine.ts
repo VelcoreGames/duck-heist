@@ -158,8 +158,8 @@ export const DIFFICULTY_MODES:DifficultyMode[] = ['easy','normal','hard','mad'];
 export const DIFFICULTIES:Record<DifficultyMode,DifficultyDef> = {
   easy:{label:'FÁCIL',desc:'Más margen para aprender. Enemigos más lentos y menos agresivos.',hp:.7,dmg:.72,speed:.92,fire:1.24,count:.86,elite:.55,startHearts:1,floorHeal:2},
   normal:{label:'NORMAL',desc:'La experiencia actual de Duck Heist. Equilibrada y recomendada.',hp:1,dmg:1,speed:1,fire:1,count:1,elite:1,startHearts:0,floorHeal:1},
-  hard:{label:'DIFÍCIL',desc:'Más presión, enemigos más resistentes y ataques más frecuentes.',hp:1.15,dmg:1.18,speed:1.06,fire:.88,count:1.1,elite:1.35,startHearts:0,floorHeal:.5},
-  mad:{label:'LOCO POR EL PAN',desc:'El banco va a por ti. Máxima presión, más élites y casi sin respiro.',hp:1.17,dmg:1.24,speed:1.08,fire:.8,count:1.14,elite:1.55,startHearts:0,floorHeal:.5},
+  hard:{label:'DIFÍCIL',desc:'Más presión, enemigos más resistentes y ataques más frecuentes.',hp:1.18,dmg:1.18,speed:1.06,fire:.88,count:1.1,elite:1.35,startHearts:0,floorHeal:.5},
+  mad:{label:'LOCO POR EL PAN',desc:'El banco va a por ti. Máxima presión, más élites y casi sin respiro.',hp:1.21,dmg:1.24,speed:1.08,fire:.8,count:1.14,elite:1.55,startHearts:0,floorHeal:.5},
 };
 let activeDifficulty:DifficultyMode = 'normal';
 let activeDailyModifiers:import('./types').DailyModifier[]=[];
@@ -201,8 +201,8 @@ export function floorScale(floorIndex: number, roomDistance = 0): DiffScale {
   const depth=Math.min(roomDistance,8)*.06;
   const mode=DIFFICULTIES[activeDifficulty];
   // El primer piso se juega con la pistola, que es la peor arma, y limpiar salas ya no regala objetos: por eso la vida empieza abajo y sube despacio.
-  // El tren regalaba menos objetos y es más corto: sus guardias conservan más vida.
-  const tren=esTren(floorIndex),hp=.78+f*.06+(tren?(f-1)*.08:0)+depth*.4;
+  // Al último piso ahora se llega con menos objetos, y ahí la vida se queda en la de siempre. El tren es más corto: sus guardias conservan más.
+  const tren=esTren(floorIndex),hp=.8+f*.04+(tren?(f-1)*.1:0)+depth*.4;
   const dmg=1+f*.09;
   const speed=1+f*.05;
   const fire=Math.max(.55,1-f*.07);
