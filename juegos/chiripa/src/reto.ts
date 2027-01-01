@@ -10,7 +10,7 @@ export const NIVELES = ['Fácil', 'Normal', 'Difícil'];
 const DIAS = 120;
 
 /** De qué sale cada uno. Solo los que se ganan y que empiezan igual con el mismo azar: en Buscaminas, por ejemplo, el campo depende de dónde se toca primero. */
-const BOLSAS: [string, string][][] = [
+export const BOLSAS: [string, string][][] = [
   [['cuatro', 'facil'], ['memoria', 'facil'], ['tubos', 'facil'], ['sopa', 'facil'], ['reversi', 'facil'], ['quince', 'facil'], ['senku', 'facil'], ['nono', 'facil'], ['adivina', 'normal'], ['mahjong', 'facil'], ['hanoi', 'normal'], ['brisca', 'facil'], ['timbiriche', 'facil'], ['trece', 'facil']],
   [['sudoku', 'facil'], ['damas', 'facil'], ['nono', 'normal'], ['solitario', 'facil'], ['tubos', 'normal'], ['mancala', 'normal'], ['mahjong', 'normal'], ['cinco', 'normal'], ['sopa', 'normal'], ['escoba', 'normal'], ['memoria', 'normal'], ['cuatro', 'normal'], ['senku', 'normal'], ['brisca', 'normal'], ['reversi', 'normal'], ['blanca', 'facil'], ['picos', 'normal']],
   [['sudoku', 'normal'], ['solitario', 'normal'], ['mahjong', 'dificil'], ['hanoi', 'dificil'], ['damas', 'normal'], ['tubos', 'dificil'], ['blanca', 'normal'], ['nono', 'dificil'], ['memoria', 'dificil'], ['molino', 'normal'], ['sopa', 'dificil'], ['quince', 'normal'], ['trece', 'normal'], ['sudoku', 'dificil'], ['spider', 'normal'], ['ajedrez', 'facil'], ['cinco', 'dificil'], ['picos', 'dificil'], ['mancala', 'dificil']],

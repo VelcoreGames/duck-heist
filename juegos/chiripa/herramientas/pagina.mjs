@@ -1,9 +1,11 @@
-// Pone los 39 mosaicos en la página de Chiripa (sitio/paginas/chiripa.html, entre sus dos marcas) y dibuja su cartel, con los mismos dibujos, nombres y colores del juego.
+// Pone los mosaicos, las caras y los retos en la página de Chiripa (sitio/paginas/chiripa.html, entre sus marcas, y sitio/codigo/chiripa.js) y dibuja su cartel, con los mismos dibujos, nombres y colores del juego.
 // Uso: node juegos/chiripa/herramientas/pagina.mjs. Si cambia el cartel, súbele el número aquí y en sitio/juegos.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { AMARILLO, MARCA } from '../src/dibujos/marca.ts';
 import { ICONO } from '../src/dibujos/juegos.ts';
+import { CARAS } from '../src/dibujos/caras.ts';
+import { BOLSAS } from '../src/reto.ts';
 import { GRUPOS, juegoDe } from './lista.mjs';
 
 const de = r => fileURLToPath(new URL(r, import.meta.url)), SITIO = de('../../../sitio/');
@@ -15,9 +17,12 @@ const par = (es, en) => es === en ? es : `[[${es}||${en}]]`;
 // Lo mismo que el menú del juego: el título ocupa lo que sobra del renglón y los mosaicos van en damero.
 const ocupa = (n, col) => col - (n % col), tono = (k, n, col) => { const c = k + ocupa(n, col); return (Math.floor(c / col) + (c % col)) % 2; };
 const mosaicos = GRUPOS.map(({ g, corto, l }) => `<section class="ch-piso ch-${g}" style="--s3:${ocupa(l.length, 3)};--s6:${ocupa(l.length, 6)};--s9:${ocupa(l.length, 9)}"><h3 class="a${ocupa(l.length, 3)} b${ocupa(l.length, 9)}">${par(corto, GEN[g])}<small>${l.length} [[juegos||games]]</small></h3>${l.map((id, k) => `<a class="losa" href="/chiripa/?juego=${id}" data-id="${id}"${[3, 6, 9].map(c => tono(k, l.length, c) ? ` data-t${c}` : '').join('')}><svg viewBox="0 0 100 100" aria-hidden="true">${ICONO[id]}</svg><b>${par(juegoDe(id).t, EN[id] ?? (() => { throw new Error(`Falta el inglés de ${id}`); })())}</b></a>`).join('')}</section>`).join('\n');
-const pagina = `${SITIO}paginas/chiripa.html`, [antes, , despues] = readFileSync(pagina, 'utf8').split(/<!-- mosaicos:.*?-->/);
-if (despues === undefined) throw new Error('A sitio/paginas/chiripa.html le faltan las dos marcas de los mosaicos');
-writeFileSync(pagina, `${antes}<!-- mosaicos: los pone herramientas/pagina.mjs -->\n${mosaicos}\n<!-- mosaicos: fin -->${despues}`);
+/** Cambia lo que va entre la marca y su fin. */
+const entre = (archivo, abre, cierra, nuevo) => { const t = readFileSync(archivo, 'utf8'), i = t.indexOf(abre), j = t.indexOf(cierra); if (i < 0 || j < i) throw new Error(`A ${archivo} le falta ${abre}`); writeFileSync(archivo, `${t.slice(0, i + abre.length)}\n${nuevo}\n${t.slice(j)}`); };
+const pagina = `${SITIO}paginas/chiripa.html`;
+entre(pagina, '<!-- mosaicos: los pone herramientas/pagina.mjs -->', '<!-- mosaicos: fin -->', mosaicos);
+entre(pagina, '<!-- caras: las pone herramientas/pagina.mjs -->', '<!-- caras: fin -->', Object.values(CARAS).map(c => `<svg viewBox="0 0 100 100">${c.d}</svg>`).join(''));
+entre(`${SITIO}codigo/chiripa.js`, '  /* retos: los pone herramientas/pagina.mjs */', '  /* retos: fin */', `  const BOLSAS = ${JSON.stringify(BOLSAS.map(b => b.map(([id]) => id)))};`);
 
 const css = readFileSync(de('../src/casa.css'), 'utf8'), color = (g, otro) => css.match(new RegExp(`^\\.g-${g} \\{.*?--${otro ? 'otro' : 'fondo'}: (#\\w+)`, 'm'))[1];
 const LADO = [['ajedrez', 'tableros', 2, 0], ['poker', 'cartas', 3, 0], ['sudoku', 'pensar', 2, 1], ['solitario', 'solitarios', 3, 1], ['bloques', 'mana', 0, 2], ['domino', 'tableros', 1, 2], ['secreta', 'palabras', 2, 2], ['brisca', 'cartas', 3, 2], ['blanca', 'solitarios', 0, 3], ['senku', 'pensar', 1, 3], ['mahjong', 'mana', 2, 3], ['damas', 'tableros', 3, 3], ['minas', 'pensar', 0, 4], ['ultima', 'cartas', 1, 4], ['picos', 'solitarios', 2, 4], ['memoria', 'mana', 3, 4]];
