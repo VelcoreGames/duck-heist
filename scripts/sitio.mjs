@@ -124,7 +124,7 @@ ${juego ? `<div class="fijo" id="fijo">${P.jugar(juego, '', [`Jugar ${juego.nomb
     ruta: '/', plantilla: 'inicio', nombre: 'inicio', titulo: ['Velcore Games | Juegos que abren con un clic', 'Velcore Games | Games that open with one click'],
     descripcion: `Velcore Games hace juegos que abren directo en el navegador, gratis y sin descargar nada: ${y(nombres.slice(0, 5))}.`, imagen: '/media/og-velcoregames-v11.jpg',
     ld: [P.ORG, { '@type': 'WebSite', '@id': `${P.CASA}/#sitio`, name: 'Velcore Games', url: `${P.CASA}/`, inLanguage: ['es-MX', 'en'], publisher: { '@id': `${P.CASA}/#org` } }, { '@type': 'ItemList', name: 'Juegos', itemListElement: todos.map((j, i) => ({ '@type': 'ListItem', position: i + 1, name: j.nombre, url: P.CASA + P.pagina(j) })) }],
-    piezas: { pared: P.pared(todos), reciente: P.reciente(todos) }, css: ['base', 'carteles', 'inicio', 'estudio', 'aviso'], masCss: `\n${P.luces(todos)}`, js: ['pixel', 'inicio', 'pie'],
+    piezas: { escenario: P.escenario(todos), pared: P.pared(todos), reciente: P.reciente(todos) }, css: ['base', 'carteles', 'inicio', 'estudio', 'aviso'], masCss: `\n${P.luces(todos)}`, js: ['pixel', 'inicio', 'pie'],
     nav: [['/juegos/', 'Juegos', 'Games'], ['#nuevo', 'Lo nuevo', 'What’s new'], ['#estudio', 'Estudio', 'Studio'], ['#contacto', 'Contacto', 'Contact']], persecucion: true, aviso: true,
     antes: Object.fromEntries(JUEGOS.flatMap(j => [[j.id, P.pagina(j)], ...(ANTES[j.id] || []).map(a => [a, a === 'me-debes-una' ? P.pagina(j) : `${P.pagina(j)}#${a}`])])),
   }));
