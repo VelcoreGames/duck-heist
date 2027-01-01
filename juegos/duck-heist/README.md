@@ -343,7 +343,7 @@ El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y
 - **El Pan Dorado** lo carga quien lo toma. Si cae, queda en el piso y lo recoge otro.
 - **No hay pausa:** el menú, el mapa y el cambio de arma se abren con el atraco corriendo atrás.
 - **Se quedan contigo** las monedas doradas, lo descubierto y los compañeros liberados. La carrera, los encargos, los niveles de Se busca y el atraco guardado son de quien juega solo, y no se tocan.
-- **Dureza** (`POR_JUGADOR` en `engine.ts`): por cada jugador de más, un guardia más por pelea, 40 % más vida en los guardias y 110 % más en los jefes (135 % en los del tren).
+- **Dureza** (`POR_JUGADOR` en `engine.ts`): por cada jugador de más, un guardia más por pelea, 50 % más vida en los guardias y 140 % más en los jefes (165 % en los del tren). Medido en la 1.8 con `seguido.cjs`, un jefe contra el mismo jefe: entre dos dura de 10 a 30 % más que uno solo y entre cuatro de 34 a 45 % más. En las peleas normales a cada quien le pegan lo mismo o menos entre dos que a uno solo, y entre cuatro cerca de 40 % más (0.22 golpes contra 0.15 con las armas del piso, 0.36 contra 0.28 con las de cerca). Con 60 % de vida, en la única corrida que se hizo, con las armas del piso ya era el doble entre cuatro: por eso quedó en 50.
 
 ### Sin fin entre varios
 

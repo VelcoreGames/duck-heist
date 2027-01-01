@@ -175,7 +175,7 @@ let equipo=1;
 let facha:EstiloGuardia='nueva';
 export const ponEquipo=(n:number)=>{equipo=Math.max(1,n);};
 /** Por cada jugador de más: un guardia por pelea y esto de vida extra. */
-export const POR_JUGADOR={guardias:1,vida:.4,jefe:1.1,/** Los del tren persiguen a uno a la vez: entre varios les toca menos a cada quien. */jefeTren:1.35};
+export const POR_JUGADOR={guardias:1,vida:.5,jefe:1.4,/** Los del tren persiguen a uno a la vez: entre varios les toca menos a cada quien. */jefeTren:1.65};
 
 /** Qué tan seguido ataca la gente del tren, que lleva su propio reloj: lo mismo que la dificultad y Se busca les hacen a los demás. */
 const seguido=()=>1/(DIFFICULTIES[activeDifficulty].fire*(activeNivel>=REGLA.disparo?AJUSTE.disparo:1)*corona);
