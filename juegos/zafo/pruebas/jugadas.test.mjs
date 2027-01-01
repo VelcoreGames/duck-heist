@@ -88,12 +88,14 @@ test('"Esta no" cuesta un punto, sin bajar de cero, y la carta regresa', async (
 test('dos respuestas al mismo tiempo: solo cuenta una', async () => {
   const j = await partida(db); const [a, b] = j.gente;
   await db.sql('update public.mdu_jugadores set puntos=5 where id=$1', [b.jugador]);
+  // El reparto es al azar: la carta 1 ya puede estar en la mano.
+  const unos = async () => (await j.mano(a)).filter(m => m.carta === 1).length, tenia = await unos();
   const id = await j.lanzar(a, b);
   const r = await Promise.all(Array.from({ length: 8 }, () => j.responder(b, id, 'no')));
   assert.equal(r.filter(x => x.ok).length, 1);
   assert.ok(r.filter(x => !x.ok).every(x => x.code === 'ya_respondida'));
   assert.equal((await j.puntos()).Ana, 4);
-  assert.equal((await j.mano(a)).filter(m => m.carta === 1).length, 1 + 0);
+  assert.equal(await unos(), tenia + 1);
 });
 
 test('lanzar dos veces la misma carta al mismo tiempo: solo sale una', async () => {

@@ -2,6 +2,8 @@ import type { Duracion, Familia, Jugada, Jugo, Juego, JuegoMesa, Sala, Tipo } fr
 import { ESTE, TOCA, Toca, segun } from './lugar.ts';
 import { PALOS, nombreNaipe, valorDe } from './naipes.ts';
 import { REGLAS_BARAJA } from './textosBaraja.ts';
+import { COMO_MESAS } from './textosMesas.ts';
+import { COMO_NUEVOS, QUE_VA, REGLAS_NUEVAS, SIGUE_CON } from './textosNuevos.ts';
 import { tiempoRestante } from './utiles.ts';
 
 export const ERRORES: Record<string, string> = {
@@ -36,13 +38,28 @@ export const ERRORES: Record<string, string> = {
   ya_respondida: 'Esa carta ya se respondió o se venció.',
   ya_cerrada: 'Esa carta ya se cerró.',
   falta_trato: 'Escribe qué cambias.',
-  solo_pareja: 'Este modo es solo para parejas.',
+  solo_pareja: 'Ese juego es solo para una sala de pareja.',
   solo_amigos: 'Ese juego es de 3 personas o más.',
   faltan_tres: 'Ese juego es de 3 personas o más.',
+  faltan_cuatro: 'Ese juego es de 4 personas o más.',
+  faltan_cinco: 'Ese juego es de 5 personas o más.',
+  sobran: 'Son demasiadas personas para ese juego.',
+  tragos_no: 'Con las cartas calientes no se juega con tragos.',
+  cambia_de_juego: 'Primero cambien de juego: este es de cartas calientes.',
+  datos_invalidos: 'Eso no se puede ahorita. Intenta otra vez.',
+  falta_llenar: 'Todavía te falta llenar.',
+  abre_tu: 'Abres tú, así que no puedes pasar.',
+  todas_iguales: 'Tienen que ser del mismo número.',
+  misma_cantidad: 'Tira la misma cantidad que hay en la mesa.',
+  mas_alta: 'Tiene que ser más alta que la de la mesa.',
+  sube_mas: 'Tienes que decir más que eso.',
+  falta_tirar: 'Primero tira una de tus cartas.',
+  no_es_juego: 'Eso no es un juego: 3 o más iguales, o seguidas del mismo palo.',
+  ya_volteada: 'Esa ya está volteada.',
   ronda_cerrada: 'Esa carta ya se cerró.',
   entras_luego: 'Todavía no juegas. Entras en la que sigue.',
   ya_jugaste: 'Ya jugaste. Espera a los demás.',
-  falta_aceptar: 'Falta que los dos acepten las cartas calientes.',
+  falta_aceptar: 'Falta que los dos escojan hasta dónde llegar.',
   no_es_tu_turno: 'Ya no es tu turno.',
   ya_escogiste: 'Ya escogiste en este turno.',
   falta_escoger: 'Primero escoge pregunta o reto.',
@@ -73,25 +90,38 @@ export const ERRORES: Record<string, string> = {
 };
 export const mensajeError = (codigo: string) => ERRORES[codigo] ?? ERRORES.servidor;
 
-export type Color = Familia | 'impostor' | 'conoces' | 'frase' | 'ultima' | 'bomba' | 'prohibida' | 'mimica' | 'sintonia' | 'cuento' | 'piedad' | JuegoMesa;
+export type Color = Familia | 'ultima' | 'piedad' | JuegoMesa | Exclude<Juego, 'nunca' | 'probable'>;
 /**
  * Los modos de juego, en el orden en que se ofrecen. `color` pinta sus cartas.
  * `juntos`: todos con su celular en la mano, sin mano de favores; entre esos se puede cambiar a media partida.
+ * `minimo` y `maximo`: para cuántas personas es, si no es de 2 a 10. `adultos`: de cama, solo en pareja y solo si los dos quieren.
  */
-export const MODOS: { id: Tipo; t: string; sub: string; gente: string; color: Color; juntos?: boolean; minimo?: number }[] = [
+export const MODOS: { id: Tipo; t: string; sub: string; gente: string; color: Color; juntos?: boolean; minimo?: number; /** Para el encabezado, cuando el nombre completo no cabe. */ corto?: string; maximo?: number; adultos?: boolean }[] = [
   { id: 'ultima', t: 'Última carta', sub: 'Quédate sin cartas', gente: '2 a 10', color: 'ultima', juntos: true },
   { id: 'piedad', t: 'Sin piedad', sub: 'La salvaje: +10 y fuera', gente: '2 a 10', color: 'piedad', juntos: true },
   { id: 'mentirosa', t: 'Mentirosa', sub: 'Miente sin que te cachen', gente: '3 a 10', color: 'mentirosa', juntos: true, minimo: 3 },
   { id: 'burro', t: 'Burro castigado', sub: 'Sigue el palo o toma', gente: '2 a 10', color: 'burro', juntos: true },
+  { id: 'presidente', t: 'Presidente', sub: 'Sal primero y mandas', gente: '3 a 10', color: 'presidente', juntos: true, minimo: 3 },
+  { id: 'conquian', t: 'Conquián', sub: 'Baja 9 cartas en juegos', gente: '2 a 3', color: 'conquian', juntos: true, maximo: 3 },
   { id: 'veintiuna', t: 'Veintiuna', sub: 'Blackjack contra la casa', gente: '2 a 10', color: 'veintiuna', juntos: true },
   { id: 'poker', t: 'Póker', sub: 'Texas, con fichas', gente: '2 a 10', color: 'poker', juntos: true },
   { id: 'siete', t: 'Siete y media', sub: 'Con baraja española', gente: '2 a 10', color: 'siete', juntos: true },
   { id: 'mayor', t: 'Mayor o menor', sub: 'Adivina la que sigue', gente: '2 a 10', color: 'mayor', juntos: true },
+  { id: 'piramide', t: 'La pirámide', sub: 'Reparte castigos, o miente', gente: '3 a 10', color: 'piramide', juntos: true, minimo: 3 },
+  { id: 'autobus', t: 'El autobús', sub: 'Adivina o te subes', gente: '2 a 10', color: 'autobus', juntos: true },
+  { id: 'pirinola', t: 'La pirinola', sub: 'Toma, pon o toma todo', gente: '2 a 10', color: 'pirinola', juntos: true },
+  { id: 'dudo', t: 'Dudo', sub: 'Dados tapados y mentiras', gente: '2 a 10', color: 'dudo', juntos: true },
   { id: 'loteria', t: 'Lotería', sub: 'Tu tabla y tus frijolitos', gente: '2 a 10', color: 'loteria', juntos: true },
   { id: 'caballos', t: 'Carrera de caballos', sub: 'Apuéstale a uno', gente: '2 a 10', color: 'caballos', juntos: true },
   { id: 'rey', t: 'El Rey manda', sub: 'Cada carta es un reto', gente: '2 a 10', color: 'rey', juntos: true },
   { id: 'bomba', t: 'La bomba', sub: 'Contesta y pasa la bomba', gente: '2 a 10', color: 'bomba', juntos: true },
+  { id: 'basta', t: '¡Basta!', sub: 'Una letra, cinco palabras', gente: '2 a 10', color: 'basta', juntos: true },
+  { id: 'tres', t: 'Di 3 en 5', sub: 'Tres cosas en 5 segundos', gente: '2 a 10', color: 'tres', juntos: true },
+  { id: 'piensen', t: 'Piensen igual', sub: 'Contesta como la mayoría', gente: '3 a 10', color: 'piensen', juntos: true, minimo: 3 },
+  { id: 'dibujado', t: 'Teléfono dibujado', sub: 'Dibuja lo que te llegue', gente: '3 a 10', color: 'dibujado', juntos: true, minimo: 3 },
+  { id: 'papelitos', t: 'Papelitos', sub: 'En equipos, tres vueltas', gente: '4 a 10', color: 'papelitos', juntos: true, minimo: 4 },
   { id: 'impostor', t: 'El Impostor', sub: 'Alguien no sabe la palabra', gente: '3 a 10', color: 'impostor', juntos: true, minimo: 3 },
+  { id: 'lobo', t: 'El lobo', sub: 'Descubran quién es', gente: '5 a 10', color: 'lobo', juntos: true, minimo: 5 },
   { id: 'prohibida', t: 'Palabra prohibida', sub: 'Explica sin decirla', gente: '2 a 10', color: 'prohibida', juntos: true },
   { id: 'mimica', t: 'Mímica', sub: 'Actúa sin hablar', gente: '2 a 10', color: 'mimica', juntos: true },
   { id: 'sintonia', t: 'Sintonía', sub: 'Una pista, un punto', gente: '2 a 10', color: 'sintonia', juntos: true },
@@ -100,24 +130,35 @@ export const MODOS: { id: Tipo; t: string; sub: string; gente: string; color: Co
   { id: 'nunca', t: 'Yo nunca', sub: 'Confiesen todos a la vez', gente: '2 a 10', color: 'verde', juntos: true },
   { id: 'verdad', t: 'Pregunta o reto', sub: 'Contestas o cumples', gente: '2 a 10', color: 'pregunta', juntos: true },
   { id: 'probable', t: 'Más probable', sub: 'Voten quién lo haría', gente: '3 a 10', color: 'reto', juntos: true, minimo: 3 },
+  { id: 'paranoia', t: 'Paranoia', sub: '¿Por qué dijo tu nombre?', gente: '3 a 10', color: 'paranoia', juntos: true, minimo: 3 },
+  { id: 'telepatia', t: 'Telepatía', sub: 'Piensen lo mismo', gente: '2', color: 'telepatia', juntos: true, maximo: 2 },
+  { id: 'fondo', t: 'Más a fondo', sub: 'Preguntas para conocerse', gente: '2 a 10', color: 'fondo', juntos: true },
+  { id: 'ardientes', t: 'Preguntas calientes', sub: 'De cama y sin rodeos', gente: '2', color: 'ardientes', juntos: true, maximo: 2, adultos: true },
+  { id: 'antojos', t: 'Antojos', sub: 'Solo se ve si coinciden', gente: '2', color: 'antojos', juntos: true, maximo: 2, adultos: true },
+  { id: 'memorama', t: 'Memorama con premio', corto: 'Memorama', sub: 'Cada par es un favor', gente: '2 a 4', color: 'memorama', juntos: true, maximo: 4 },
   { id: 'frase', t: 'La mejor respuesta', sub: 'Completen la frase y voten', gente: '3 a 10', color: 'frase', juntos: true, minimo: 3 },
   { id: 'clasico', t: 'Clásico', sub: 'Favores, planes y retos', gente: '2 a 10', color: 'favor' },
   { id: 'turbo', t: 'Turbo', sub: 'Rápido, a 20 puntos', gente: '2 a 10', color: 'mando' },
   { id: 'infinito', t: 'Infinito', sub: 'Una carta nueva cada día', gente: '2 a 10', color: 'juntos' },
-  { id: 'caliente', t: 'Calientes', sub: 'Solo si los dos quieren', gente: '2', color: 'carino' },
+  { id: 'caliente', t: 'Calientes', sub: 'Retos de cama para los dos', gente: '2', color: 'carino', maximo: 2, adultos: true },
 ];
 /** Cómo se acomodan en el menú. Van de dos en dos, así que cada grupo es par. */
 export const GRUPOS: { t: string; corto: string; modos: Tipo[] }[] = [
-  { t: 'Quédate sin cartas', corto: 'Cartas', modos: ['ultima', 'piedad', 'mentirosa', 'burro'] },
+  { t: 'Quédate sin cartas', corto: 'Cartas', modos: ['ultima', 'piedad', 'mentirosa', 'burro', 'presidente', 'conquian'] },
   { t: 'De casino', corto: 'Casino', modos: ['veintiuna', 'poker', 'siete', 'mayor'] },
-  { t: 'De fiesta', corto: 'Fiesta', modos: ['loteria', 'caballos', 'rey', 'bomba'] },
-  { t: 'Para adivinar', corto: 'Adivinar', modos: ['impostor', 'prohibida', 'mimica', 'sintonia', 'cuento', 'conoces'] },
-  { t: 'Para confesar', corto: 'Confesar', modos: ['nunca', 'verdad', 'probable', 'frase'] },
-  { t: 'Para deberse favores', corto: 'Favores', modos: ['clasico', 'turbo', 'infinito', 'caliente'] },
+  { t: 'Para la peda', corto: 'Peda', modos: ['piramide', 'autobus', 'pirinola', 'dudo', 'rey', 'caballos'] },
+  { t: 'De fiesta', corto: 'Fiesta', modos: ['loteria', 'bomba', 'basta', 'tres', 'dibujado', 'papelitos', 'piensen', 'frase'] },
+  { t: 'Para adivinar', corto: 'Adivinar', modos: ['impostor', 'lobo', 'prohibida', 'mimica', 'sintonia', 'cuento'] },
+  { t: 'Para confesar', corto: 'Confesar', modos: ['nunca', 'verdad', 'probable', 'paranoia'] },
+  { t: 'De novios', corto: 'Pareja', modos: ['telepatia', 'conoces', 'fondo', 'caliente', 'ardientes', 'antojos'] },
+  { t: 'Para deberse favores', corto: 'Favores', modos: ['clasico', 'turbo', 'infinito', 'memorama'] },
 ];
 export const modoDe = (t: Tipo) => MODOS.find(m => m.id === t) ?? MODOS.find(m => m.id === 'clasico')!;
 export const esJuntos = (t: Tipo) => !!modoDe(t).juntos;
 export const minimoDe = (t: Tipo) => modoDe(t).minimo ?? 2;
+export const maximoDe = (t: Tipo) => modoDe(t).maximo ?? 10;
+/** Los que hablan de cama: solo en pareja, solo si los dos quieren, y nunca con tragos. */
+export const esCaliente = (t: Tipo) => !!modoDe(t).adultos;
 
 export const DURACIONES: { id: Duracion; t: string }[] = [
   { id: 'noche', t: 'Una noche' }, { id: 'semana', t: 'Una semana' }, { id: 'mes', t: 'Un mes' },
@@ -126,10 +167,12 @@ const duracionTexto = (d: Duracion) => ({ noche: 'una noche', semana: 'una seman
 
 /** De qué se trata la partida, en una o dos frases. */
 export function comoVa({ tipo, duracion, meta }: Pick<Sala, 'tipo' | 'duracion' | 'meta'>): string {
+  if (tipo in COMO_NUEVOS) return COMO_NUEVOS[tipo as keyof typeof COMO_NUEVOS];
+  if (tipo in COMO_MESAS) return COMO_MESAS[tipo as keyof typeof COMO_MESAS];
   switch (tipo) {
     case 'turbo': return `Contestas en 3 minutos y cumples en 10. Se acaba cuando alguien llega a ${meta} puntos.`;
     case 'infinito': return 'No tiene final. Robas una carta al día y se acaba cuando ustedes digan.';
-    case 'caliente': return `Puras cartas coquetas. La partida dura ${duracionTexto(duracion)}.`;
+    case 'caliente': return `Favores y retos de cama, hasta donde quieran los dos. La partida dura ${duracionTexto(duracion)}.`;
     case 'verdad': return 'En tu turno escoges pregunta o reto. Todos ven la carta en su pantalla.';
     case 'impostor': return 'Todos ven la misma palabra, menos una persona. Den pistas, voten y descubran quién es.';
     case 'probable': return 'Cada quien vota en secreto por alguien. Suma quien coincide con la mayoría.';
@@ -169,9 +212,11 @@ export function lista(nombres: string[]): string {
 }
 const personas = (n: number) => (n === 1 ? '1 persona' : `${n} personas`);
 
+/** A qué entra quien llega a media partida, si no es a la siguiente mano ni a la siguiente carta. */
+const ENTRAN_A: Partial<Record<Tipo, string>> = { caballos: 'carrera', pirinola: 'partida', dudo: 'partida', lobo: 'partida', dibujado: 'vuelta', papelitos: 'vuelta', basta: 'letra' };
 /** Textos de los juegos por rondas. */
 export const R = {
-  carta: (va: number, de: number, j: Juego) => `${j === 'prohibida' || j === 'mimica' ? 'Turno' : 'Carta'} ${va} de ${de}`,
+  carta: (va: number, de: number, j: Juego) => `${QUE_VA[j] ?? 'Carta'} ${va} de ${de}`,
   // Qué se hace ahora.
   impostorVer: segun({ pc: 'Haz clic para ver tu carta', cel: 'Toca para ver tu carta' }), impostorVerSub: 'Que nadie más la vea.', impostorVotar: '¿Quién es el impostor?',
   probable: '¿Por quién votas?', nunca: '¿Tú qué dices?', conocesMia: 'Contesta sobre ti', conocesOtra: (n: string) => `¿Qué contestó ${n}?`,
@@ -194,7 +239,7 @@ export const R = {
   mejor: (n: string) => `Ganó la de ${n}`, mejorTuya: 'Ganó la tuya', sinVotos: 'Nadie votó esta vez',
   deQuien: (n: string) => `De ${n}`, tuya: 'La tuya', votaron: (n: string[]) => (n.length ? `Votó ${lista(n)}` : ''), votaronVarios: (n: string[]) => `Votaron ${lista(n)}`, dijeron: (n: string[]) => lista(n), voto: (n: number) => (n === 1 ? '1 voto' : `${n} votos`),
   sumaste: (n: number) => (n === 1 ? '+1 punto para ti' : `+${n} puntos para ti`),
-  siguiente: (j: Juego) => (j === 'prohibida' || j === 'mimica' ? 'Siguiente turno' : 'Siguiente carta'), verGanador: 'Ver quién ganó',
+  siguiente: (j: Juego) => SIGUE_CON[j] ?? 'Siguiente carta', verGanador: 'Ver quién ganó',
   // Los juegos donde una persona prepara primero.
   leToca: (n: string) => `Le toca a ${n}`, otroTema: 'Otro tema', cuentame: 'Cuéntalo en voz alta',
   teTocaExplicar: 'Te toca explicar', teTocaActuar: 'Te toca actuar', preparense: 'Prepárense para adivinar.',
@@ -215,9 +260,9 @@ export const R = {
   cuentaVerdad: 'Escogiste contar una verdad.', cuentaCuento: 'Escogiste contar un cuento. Que te crean.', leCrees: (n: string) => `¿Le crees a ${n}?`, leCreesSub: 'Oye su historia y pregúntale lo que quieras.', leCreo: 'Le creo', puroCuento: 'Puro cuento',
   eraVerdad: 'Era verdad', eraCuento: 'Era puro cuento', engano: (n: string, k: number) => (k ? `${n} engañó a ${personas(k)}.` : `${n} no engañó a nadie.`), enganaste: (k: number) => (k ? `Engañaste a ${personas(k)}.` : 'No engañaste a nadie.'), leCreyeron: 'Le creyeron', noLeCreyeron: 'No le creyeron',
   // Cambiar de juego.
-  grupos: 'Tipos de juego', cambiar: 'Cambiar de juego', ahorita: (m: string) => `Ahorita: ${m}`, cambiarCorto: 'Cambiar', cambiarJugando: 'Con la misma gente y sin perder sus puntos.', cambiarFinal: 'Con la misma gente, y los puntos empiezan de cero.', cambiarEspera: 'El código sigue siendo el mismo.', deTres: 'Faltan personas', jugando: 'Es el de ahorita',
+  grupos: 'Tipos de juego', cambiar: 'Cambiar de juego', ahorita: (m: string) => `Ahorita: ${m}`, cambiarCorto: 'Cambiar', cambiarJugando: 'Con la misma gente y sin perder sus puntos.', cambiarFinal: 'Con la misma gente, y los puntos empiezan de cero.', cambiarEspera: 'El código sigue siendo el mismo.', deTres: 'Faltan personas', sobran: 'Son demasiados', soloPareja: 'Solo en pareja', faltaNivel: 'Primero escojan su nivel en el menú', caben: (n: number) => `Este juego es de hasta ${n} personas`, jugando: 'Es el de ahorita',
   otraVez: 'Jugar otra vez', faltanPersonas: (n: number) => (n === 1 ? 'Falta 1 persona' : `Faltan ${n} personas`),
-  invitaMas: (c: string, t: Tipo) => `Con el código ${c} entran a la siguiente ${GRUPOS[0].modos.includes(t) || GRUPOS[1].modos.includes(t) || t === 'loteria' ? 'mano' : t === 'caballos' ? 'carrera' : 'carta'}.`,
+  invitaMas: (c: string, t: Tipo) => `Con el código ${c} entran a la siguiente ${ENTRAN_A[t] ?? (t === 'ultima' || t in REGLAS_BARAJA ? 'mano' : 'carta')}.`,
   reglas: {
     impostor: ['Todos reciben la misma palabra, menos el impostor. Él solo sabe de qué tema es.', 'Por turnos dicen una palabra que tenga que ver, sin delatar la suya. Luego votan en secreto.', 'Votar por el impostor da 1 punto. Si lo atrapan y no adivina la palabra, los demás ganan 1 más.', 'El impostor gana 3 si se escapa, también con empate, y 2 si lo atrapan pero adivina.'],
     probable: ['Sale una pregunta y cada quien vota en secreto. Se vale votar por ti.', 'Suma 1 punto quien votó igual que la mayoría.', 'Si cada quien votó por alguien distinto, nadie suma.'],
@@ -230,7 +275,7 @@ export const R = {
     mimica: ['A quien le toca actúa lo que le sale, sin hablar y sin hacer sonidos. Se vale decir de qué tipo es.', `Cuando alguien le atina, ${TOCA} su nombre y sale otra. Tiene 1 minuto.`, 'Cada una da 1 punto a quien actúa y 1 a quien le atina.'],
     sintonia: ['Una persona ve una marca secreta entre dos extremos, como Frío y Caliente, y da una pista corta.', 'Las demás mueven la suya a donde creen que está.', 'Entre más cerca, más puntos: 3, 2 o 1. Quien dio la pista gana lo mismo que quien quedó más cerca.'],
     cuento: ['Sale un tema y a quien le toca escoge en secreto si cuenta una verdad o un cuento.', 'Lo cuenta en voz alta y se vale hacerle preguntas. Luego cada quien dice si le cree.', 'Atinarle da 1 punto. Quien cuenta gana 1 por cada persona que engañó.'],
-    ...REGLAS_BARAJA,
+    ...REGLAS_NUEVAS, ...REGLAS_BARAJA,
   } as Record<Juego | 'ultima' | 'piedad' | JuegoMesa, string[]>,
   reglasFin: ['Si alguien se distrae, los demás pueden seguir y regresa en la siguiente.', 'Todo es en buena onda. Si algo te incomoda, cambien de carta y ya.'],
 };
@@ -292,7 +337,7 @@ export const T = {
   tengoCodigo: 'Tengo un código', entrarConCodigo: 'Entrar con un código', abriendoSalas: 'Abriendo tus salas…', borrarSalas: 'Borrar salas', listo: 'Listo', guiaSub: 'En tres pasos',
   menuSala: 'Opciones de la sala', invitarMas: 'Invitar a más',
 
-  aQueJuegan: '¿A qué juegan?', personas: (n: string) => `, ${n} personas`, modoSala: 'Modo de juego', paraDos: 'Es para dos personas, mayores de edad. Los dos tienen que aceptar antes de repartir.',
+  aQueJuegan: '¿A qué juegan?', personas: (n: string) => `, ${n} personas`, modoSala: 'Modo de juego', paraDos: 'Es para dos personas mayores de edad. Antes de empezar, cada quien escoge en secreto hasta dónde quiere llegar.',
   conQuien: '¿Con quién juegas?', pareja: 'Pareja', parejaSub: 'Son dos', amigos: 'Amigos', amigosSub: 'De 2 a 10', clasicoSub: 'Lanzas cartas con favores, planes y retos, y se cumplen en la vida real.',
   cuantoDura: '¿Cuánto dura la partida?', comoTeDicen: '¿Cómo te dicen?', nombreSalaOpcional: 'Nombre de la sala (opcional)', nombreSalaEj: 'Ej. Operación Tacos', crear: 'Crear sala', creando: 'Creando…',
 
@@ -305,9 +350,7 @@ export const T = {
   tu: (n: string) => `${n} (tú)`, sacar: (n: string) => `Sacar a ${n}`,
   repartir: 'Repartir cartas', empezar: 'Empezar', repartiendo: 'Repartiendo…', faltaAlguien: 'Falta que entre alguien',
   esperaA: (n: string) => `${n} reparte cuando estén todos.`, empiezaA: (n: string) => `${n} empieza cuando estén todos.`,
-  picantes: 'Cartas picantes', picantesSub: 'Coquetas, no explícitas. Salen solo si los dos aceptan. Al activarlas dices que eres mayor de edad.',
-  picantesFalta: (n: string) => `Falta que ${n} acepte.`, picantesListas: 'Los dos aceptaron.', picantesElla: (n: string) => `${n} ya aceptó.`,
-  calientes: 'Cartas calientes', calientesSub: 'Coquetas, no explícitas. Los dos tienen que aceptar para empezar. Al activarlas dices que eres mayor de edad.', faltaAceptar: 'Falta que los dos acepten',
+  faltaAceptar: 'Falta que los dos escojan',
   salirSala: 'Salir de la sala',
   borrarSala: 'Borrar la sala', borrarSeguro: (n: string | null) => `¿Borrar ${n ?? 'la sala'}?`, siBorrar: 'Sí, borrarla', borrando: 'Borrando…', mejorNo: 'Mejor no',
   borrarSub: (con: string[]) => `${con.length === 0 ? '' : con.length === 1 ? `Se borra también para ${con[0]}, con cartas y puntos. ` : `Se borra también para las otras ${con.length} personas, con cartas y puntos. `}No se puede recuperar.`,

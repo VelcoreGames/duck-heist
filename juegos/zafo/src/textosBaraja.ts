@@ -1,6 +1,7 @@
 import type { JuegoMesa, UltimoMesa } from './tipos';
 import { NUMEROS, nombreEspanol, tantos, varios } from './baraja.ts';
 import { TOCA, Toca, segun } from './lugar.ts';
+import { J, REGLAS_MESAS, cronicaNueva, esMesaNueva } from './textosMesas.ts';
 
 const fichas = (n: number) => (n === 1 ? '1 ficha' : `${n} fichas`);
 const cartas = (n: number) => (n === 1 ? '1 carta' : `${n} cartas`);
@@ -49,7 +50,7 @@ export const B = {
   volteaTu: 'Te toca voltear', volteaOtro: (n: string) => `${n} va a voltear`, tocaVoltear: `${Toca} la carta`, quienPerdio: '¿Quién perdió?', aQuien: '¿A quién escoges?', nadie: 'Nadie', diceQuien: (n: string) => `${n} dice quién perdió.`, ponRegla: (n: string) => `${n} va a poner una regla.`, pierdesTu: 'Ni modo, pierdo yo', escribeRegla: 'Tu regla', ejRegla: 'Ej. No se vale decir "no"', poner_: 'Poner la regla', laRegla: 'La regla', pusoRegla: (n: string) => (n === 'tú' ? 'La pusiste tú' : `La puso ${n}`), rompio: '¡La rompió!', quienRompio: '¿Quién rompió la regla?', rompioSub: 'Pierde 1 punto.', haPerdido: (n: number) => (n === 0 ? 'No ha perdido' : n === 1 ? 'Perdió 1 vez' : `Perdió ${n} veces`), masPerdio: (n: string) => (n === 'tú' ? 'Tú perdiste más veces' : `${n} perdió más veces`), nadiePerdio: 'Quedaron igual', carta: (va: number, de: number) => `Carta ${va} de ${de}`,
   // Resultado.
   fin: 'Se acabó la mano', ganaste: (n: number) => `¡Ganaste ${n}!`, perdiste: (n: number) => `Perdiste ${n}`, igual: 'Quedaste igual', ganasteMano: 'Ganaste la mano', ganoMano: (n: string) => `${n} ganó la mano`, sinCartas: 'Se quedó sin cartas', acabo: 'Así acabaron las fichas', debia: (n: number) => `Ya sin las ${n} que prestó la casa`,
-  va: { loteria: (a: number, b: number) => `Juego ${a} de ${b}`, caballos: (a: number, b: number) => `Carrera ${a} de ${b}`, rey: (a: number, b: number) => `Carta ${a} de ${b}` } as Partial<Record<JuegoMesa, (a: number, b: number) => string>>,
+  va: { ...J.va, loteria: (a: number, b: number) => `Juego ${a} de ${b}`, caballos: (a: number, b: number) => `Carrera ${a} de ${b}`, rey: (a: number, b: number) => `Carta ${a} de ${b}` } as Partial<Record<JuegoMesa, (a: number, b: number) => string>>,
   ganoMesa: (n: string) => (n === 'tú' ? '¡Te llevaste la mesa!' : `${n} se llevó la mesa`), leDebe: (a: string, b: string) => (a === 'tú' ? `Le debes una a ${b}:` : b === 'tú' ? `${a} te debe una:` : `${a} le debe una a ${b}:`), empatados: 'Quedaron empatados',
   fichasPuntos: 'Las fichas se vuelven puntos en la última mano: 5, 3 y 1.', yaCasi: 'La última mano reparte los puntos: 5, 3 y 1.',
 };
@@ -58,8 +59,9 @@ const deTi = (yo: string, nombre: (id: string) => string) => ({
   q: (id?: string | null) => (id === yo ? 'Tú' : nombre(id ?? '')), a: (id?: string | null) => (id === yo ? 'tú' : nombre(id ?? '')), v: (id: string | null | undefined, tu: string, otro: string) => (id === yo ? tu : otro),
 });
 /** Lo último que pasó en la mesa, en una frase. */
-export function cronicaMesa(juego: JuegoMesa, x: UltimoMesa | null, yo: string, nombre: (id: string) => string): string {
+export function cronicaMesa(juego: JuegoMesa, x: UltimoMesa | null, yo: string, nombre: (id: string) => string, tragos = false): string {
   if (!x) return '';
+  if (esMesaNueva(juego)) return cronicaNueva(juego, x, yo, nombre, tragos);
   const { q, a, v } = deTi(yo, nombre), s = x.quien;
   switch (x.que) {
     case 'pasar': return `${q(s)} ${v(s, 'pasaste', 'pasó')}.`;
@@ -83,6 +85,7 @@ export function cronicaMesa(juego: JuegoMesa, x: UltimoMesa | null, yo: string, 
 }
 
 export const REGLAS_BARAJA: Record<JuegoMesa | 'piedad', string[]> = {
+  ...REGLAS_MESAS,
   piedad: ['Se juega como Última carta: pones una del mismo color o número. Pero si no tienes, tomas hasta que te salga una y la juegas.', 'Las de tomar (+2, +4, +6 y +10) se van juntando. Contesta con una que sume lo mismo o más, o tómalas todas.', 'El 7 cambia tu mano por la de quien escojas. El 0 pasa todas las manos a quien sigue.', '"Tira tu color" se lleva de una vez todas tus cartas de ese color. "Salta a todos" te da otro turno.', 'Si juntas 25 cartas quedas fuera de la mano.', `Cuando te quede una, ${TOCA} "¡Última carta!". Si se te olvida y te cachan, tomas 2.`, 'Ganar la mano da 3 puntos. Desde 3 personas, quien queda con menos gana 1. Son 2 manos.', 'Quien acaba con más cartas, o queda fuera, le debe a quien ganó el favor que salga.'],
   mentirosa: ['Por turnos se ponen de 1 a 4 cartas tapadas. Los números van en orden: ases, doses, treses… hasta reyes.', 'Tienes que decir el número que toca, aunque no lo tengas. O sea: miente.', `Si no le crees a alguien, ${TOCA} "¡Mentirosa!" antes de que ponga quien sigue. Se destapan sus cartas.`, 'Si mentía, se lleva todo el montón. Si era verdad, te lo llevas tú.', 'Gana quien se queda sin cartas: 3 puntos. Quien queda con menos gana 1. Son 2 manos.', 'Quien acaba con más cartas le debe a quien ganó el favor que salga.'],
   burro: ['Quien abre tira la carta que quiera, y los demás tiran una del mismo palo.', 'Si no tienes de ese palo, tomas del montón hasta que te salga.', 'La carta más alta gana la vuelta y abre la siguiente. El rey es la más alta y el as la más baja.', 'Quien se queda sin cartas se salva. La última persona con cartas es el burro.', 'Salir primero da 3 puntos y salir segundo 1. Son 3 manos.', 'El burro le debe a quien salió primero el favor que salga.'],

@@ -12,7 +12,7 @@ import { MenuSala } from './MenuSala';
 export function Arriba({ estado, conexion, alSalir, sub, escudo = '', fichas }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void; sub: string; escudo?: string; fichas?: number }) {
   return (
     <header className="mesa-arriba">
-      <span className="mesa-sala"><b>{estado.sala.nombre ?? modoDe(estado.sala.tipo).t}</b><span>{sub}</span></span>
+      <span className="mesa-sala"><b>{estado.sala.nombre ?? modoDe(estado.sala.tipo).corto ?? modoDe(estado.sala.tipo).t}</b><span>{sub}</span></span>
       {escudo && <span className="pastilla escudo" role="img" aria-label={T.escudoMio(escudo)}><Icono de="escudo" tam={17} />{escudo}</span>}
       {fichas === undefined ? <Puntos key={estado.sala.id} n={estado.yo.puntos} /> : <Fichas n={fichas} />}
       <MenuSala estado={estado} conexion={conexion} alSalir={alSalir} />

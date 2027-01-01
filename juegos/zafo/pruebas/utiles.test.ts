@@ -8,11 +8,11 @@ import { completar, resultado } from '../src/rondas.ts';
 import { DIBUJOS, DIBUJO_MODO, trazo, type Dibujo } from '../src/dibujos/index.ts';
 import type { Estado, Jugada, Jugador, Respuesta, Ronda, Tarjeta } from '../src/tipos.ts';
 
-const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, ...mas });
+const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, ...mas });
 const jugada = (mas: Partial<Jugada>): Jugada => ({ id: 'g', carta: 1, de: 'a', para: 'b', nota: '', estado: 'lanzada', respuesta: null, sinVerde: false, trato: '', volado: null, rechazos: 0, creada: '', vence: '', cerrada: null, ...mas });
 const estado = (yo: string, jugadas: Jugada[], mas: Partial<Estado> = {}): Estado => ({
-  rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'clasico', meta: null, turno: null, saltar: null, duracion: 'semana', estado: 'jugando', picantes: false, empezada: null, termina: null, soyCreador: true, revancha: null },
-  yo: { id: yo, nombre: yo, puntos: 0, aceptaPicantes: false, escudoHasta: null, proximaCarta: null }, jugadores: ['a', 'b', 'c'].map(x => jugador(x)), mano: [], jugadas, ...mas,
+  rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'clasico', meta: null, turno: null, saltar: null, duracion: 'semana', estado: 'jugando', picantes: false, nivel: 0, tragos: false, empezada: null, termina: null, soyCreador: true, revancha: null },
+  yo: { id: yo, nombre: yo, puntos: 0, aceptaPicantes: false, nivel: 1, sinAlcohol: false, escudoHasta: null, proximaCarta: null }, jugadores: ['a', 'b', 'c'].map(x => jugador(x)), mano: [], jugadas, ...mas,
 });
 
 test('código: minúsculas, espacios, cero y enlace pegado', () => {
@@ -65,7 +65,7 @@ test('pregunta o reto: quién sigue y qué se cerró', () => {
 
 test('cada modo dice de qué va y cuánto le queda', () => {
   const en = (h: number) => new Date(h * 36e5).toISOString();
-  assert.equal(MODOS.length, 26);
+  assert.equal(MODOS.length, 44);
   assert.deepEqual(GRUPOS.flatMap(g => g.modos).sort(), MODOS.map(m => m.id).sort(), 'cada modo está en un solo grupo del menú');
   for (const g of GRUPOS) assert.equal(g.modos.length % 2, 0, `${g.t}: van de dos en dos`);
   for (const m of MODOS) assert.ok(!/undefined|null/.test(comoVa({ tipo: m.id, duracion: 'semana', meta: 20 })), m.id);
@@ -78,7 +78,7 @@ test('cada modo dice de qué va y cuánto le queda', () => {
 test('las verdes son justo las de la familia verde', () => {
   const cartas = JSON.parse(readFileSync(new URL('../src/cartas.json', import.meta.url), 'utf8')) as { num: number; familia: string; texto: string; nombre: string }[];
   for (const c of cartas) assert.equal(esVerde(c.num), c.familia === 'verde', c.nombre);
-  assert.equal(cartas.length, 340);
+  assert.equal(cartas.length, 430);
   assert.equal(new Set(cartas.map(c => c.nombre.toLowerCase())).size, cartas.length, 'no hay dos cartas con el mismo nombre');
 });
 
@@ -86,8 +86,8 @@ test('inicial aguanta acentos y emojis', () => { assert.equal(inicial('óscar'),
 
 const ronda = (mas: Partial<Ronda>): Ronda => ({
   num: 1, juego: 'probable', fase: 'resultado', va: 1, de: 12, carta: 501, grupo: null, van: ['a', 'b', 'c'], voy: true, soyImpostor: false, quien: null,
-  empieza: null, saltar: null, faltan: [], mia: null, jugue: null, mano: null, opciones: null, respuestas: [], puntos: {}, desde: '', cartas: null, dato: null, pista: null, ...mas,
-});
+  empieza: null, saltar: null, faltan: [], mia: null, jugue: null, mano: null, opciones: null, respuestas: [], puntos: {}, desde: '', cartas: null, dato: null, pista: null, mas: null, clave: mas.fase ?? 'resultado', ...mas,
+} as Ronda);
 const votos = (fase: Respuesta['fase'], v: Record<string, string>): Respuesta[] => Object.entries(v).map(([jugador, valor]) => ({ jugador, fase, valor }));
 const tarjeta = (num: number): Tarjeta => ({ num, mazo: 'conoces', nombre: `carta ${num}`, opciones: ['w', 'x', 'y', 'z'] });
 const ver = (yo: string, mas: Partial<Ronda>) => resultado(estado(yo, [], { jugadores: ['a', 'b', 'c', 'd'].map(x => jugador(x)) }), ronda(mas), tarjeta);
@@ -167,7 +167,7 @@ test('última carta: se cuenta bien lo que pasó, visto por cada quien', () => {
 test('los mazos nuevos vienen completos', () => {
   const mazo = JSON.parse(readFileSync(new URL('../src/mazos.json', import.meta.url), 'utf8')) as Tarjeta[], de = (m: string) => mazo.filter(c => c.mazo === m);
   assert.equal(new Set(mazo.map(c => c.num)).size, mazo.length); const limpia = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  for (const [m, n] of [['prohibida', 120], ['mimica', 134], ['bomba', 78], ['cuento', 59], ['sintonia', 64]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
+  for (const [m, n] of [['prohibida', 120], ['mimica', 134], ['bomba', 90], ['cuento', 71], ['sintonia', 76]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
   for (const c of de('prohibida')) { assert.equal(c.opciones?.length, 4, c.nombre); assert.equal(new Set([c.nombre, ...c.opciones!].map(limpia)).size, 5, `${c.nombre} se repite entre sus prohibidas`); }
   for (const c of de('sintonia')) assert.equal(c.opciones?.length, 2, c.nombre);
   for (const c of de('mimica')) assert.ok(c.grupo, c.nombre);

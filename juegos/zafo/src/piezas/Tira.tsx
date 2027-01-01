@@ -4,17 +4,19 @@ import { PALOS_ES, conFichas, cuanto, vale } from '../baraja';
 import { fichasDe, type DeMesa } from '../mesas';
 import type { Asiento } from '../tipos';
 import { T, U } from '../textos';
+import { J, castigos, dados } from '../textosMesas';
 import { B } from '../textosBaraja';
 import { Cuantas } from './Baraja';
 import { Trazos } from './Carta';
+import { Equipo } from './Equipo';
 import { Icono } from './Icono';
 import { Cara } from './Persona';
 
 type Tono = 'fichas' | 'listo' | 'mal' | 'una' | 'palo';
 /** Lo que trae cada quien junto a su cara, según el juego y el momento. */
-function globoDe({ m }: DeMesa, a: Asiento): { t: ReactNode; tono?: Tono; voz: string } | null {
+function globoDe({ m, ahora, estado: { sala } }: DeMesa, a: Asiento): { t: ReactNode; tono?: Tono; voz: string } | null {
   if (!a.juega) return null;
-  const listo = { t: <Icono de="listo" tam={13} />, tono: 'listo' as const, voz: B.listo };
+  const listo = { t: <Icono de="listo" tam={13} />, tono: 'listo' as const, voz: B.listo }, fuera = { t: '✕', tono: 'mal' as const, voz: J.quedoFuera };
   switch (m.juego) {
     case 'mentirosa': case 'burro': return a.n ? { t: a.n, tono: a.n === 1 ? 'una' : undefined, voz: T.cartasMano(a.n) } : null;
     case 'veintiuna': case 'siete': {
@@ -29,6 +31,20 @@ function globoDe({ m }: DeMesa, a: Asiento): { t: ReactNode; tono?: Tono; voz: s
       : a.estado === 'perdio' ? { t: '✕', tono: 'mal', voz: B.fallo } : a.estado === 'planto' ? { t: a.apuesta + (a.gana ?? 0), tono: 'fichas', voz: B.sePlanto(a.apuesta + (a.gana ?? 0)) } : a.listo ? listo : null;
     case 'caballos': return a.jugada === null || (m.fase === 'apostar' && !a.listo) ? null : { t: <span className={`f-${PALOS_ES[Number(a.jugada)].color}`}><Trazos d={ESPANOLES[Number(a.jugada)]} /></span>, tono: 'palo', voz: B.iba(PALOS_ES[Number(a.jugada)].t.toLowerCase()) };
     case 'rey': return a.fiado ? { t: a.fiado, tono: 'mal', voz: B.haPerdido(a.fiado) } : null;
+    case 'piramide': case 'autobus': return a.ronda ? { t: a.ronda, tono: 'mal', voz: castigos(a.ronda, sala.tragos) } : m.dato.que === 'adivinar' && a.listo ? listo : null;
+    case 'pirinola': return a.estado === 'salio' ? fuera : { t: m.dato.giro && ahora() < new Date(m.desde).getTime() + 1700 ? '…' : a.fichas, tono: 'fichas', voz: J.fichasN(a.fichas) };
+    case 'presidente': {
+      const lugar = m.dato.salieron?.indexOf(a.id) ?? -1;
+      return lugar >= 0 ? { t: `${lugar + 1}.º`, tono: 'listo', voz: J.puesto(lugar, m.asientos.filter(x => x.juega).length) } : { t: a.n, tono: a.n === 1 ? 'una' : a.listo ? 'mal' : undefined, voz: `${T.cartasMano(a.n)}${a.listo ? `, ${J.paso.toLowerCase()}` : ''}` };
+    }
+    case 'dudo': return a.estado === 'salio' ? fuera : { t: a.n, tono: m.dato.quien === a.id && !m.dato.abierto ? 'fichas' : a.n === 1 ? 'una' : undefined, voz: `${J.dadosN(a.n)}${m.dato.quien === a.id && m.dato.n && m.dato.cara ? `, ${dados(m.dato.n, m.dato.cara)}` : ''}` };
+    case 'conquian': return a.ronda ? { t: a.ronda, tono: 'listo', voz: J.llevaBajadas(a.ronda) } : null;
+    case 'memorama': return a.ronda ? { t: a.ronda, tono: 'fichas', voz: J.pares(a.ronda) } : null;
+    case 'papelitos': {
+      if (m.dato.que === 'escribir' && a.listo) return listo;
+      const e = m.dato.equipos?.findIndex(x => x.includes(a.id)) ?? -1;
+      return e < 0 ? null : { t: <Equipo de={e} />, tono: 'palo', voz: J.equipo(e) };
+    }
     default: return null;
   }
 }
@@ -43,7 +59,7 @@ export function Tira({ d, corre }: { d: DeMesa; corre: boolean }) {
       const g = globoDe(d, a), i = d.indice(a.id), espera = m.fase !== 'resultado' && m.fase !== 'correr' && m.turno === null && m.juego !== 'loteria' && m.faltan.includes(a.id);
       return (
         <li key={a.id} data-j={a.id} data-turno={m.turno === a.id || undefined} data-fuera={!a.juega || a.estado === 'perdio' || undefined} data-falta={espera || undefined}>
-          <span className="tira-cara"><Cara nombre={d.nombre(a.id)} i={i} />{g && <span key={typeof g.t === 'object' ? g.voz : `${g.t}`} className="tira-n" data-tono={g.tono} role="img" aria-label={g.voz}>{g.t}</span>}{m.dato.boton === a.id && <span className="tira-boton" role="img" aria-label={B.boton}>R</span>}</span>
+          <span className="tira-cara"><Cara nombre={d.nombre(a.id)} i={i} />{g && <span key={typeof g.t === 'object' ? g.voz : `${g.t}`} className="tira-n" data-tono={g.tono} role="img" aria-label={g.voz}>{g.t}</span>}{m.juego === 'presidente' && m.dato.puestos?.[0] === a.id && <span className="tira-corona" role="img" aria-label={J.puesto(0, 9)}><Icono de="corona" tam={18} /></span>}{m.dato.boton === a.id && <span className="tira-boton" role="img" aria-label={B.boton}>R</span>}</span>
           <span className="tira-nombre">{a.id === yo.id ? 'Tú' : d.nombre(a.id)}</span>
           {casino && <small className="tira-sub"><Cuantas n={fichasDe(m, a, corre)} /></small>}
           {m.juego === 'burro' && a.estado === 'salio' && <small className="tira-sub">{B.salvado}</small>}

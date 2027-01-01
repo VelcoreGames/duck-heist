@@ -10,11 +10,13 @@ import { CartaDe, Cuantas } from '../piezas/Baraja';
 import { Carta } from '../piezas/Carta';
 import { Cara } from '../piezas/Persona';
 import { Tira } from '../piezas/Tira';
+import { Reparte } from '../piezas/Tragos';
 import { useCuenta, useDespierto } from '../reloj';
 import { suena } from '../sonidos';
 import type { Estado, Mesa } from '../tipos';
 import { R, T, U, mensajeError, modoDe } from '../textos';
 import { B, cronicaMesa } from '../textosBaraja';
+import { J, esMesaNueva } from '../textosMesas';
 import { useTic, type Conexion } from '../useSala';
 import { Marcador } from './Marcador';
 import { Caballos } from './MesaCaballos';
@@ -22,9 +24,13 @@ import { Casa, Escalera } from './MesaCasino';
 import { Loteria, TablaGanadora } from './MesaLoteria';
 import { Burro, Mentirosa } from './MesaManos';
 import { Poker } from './MesaPoker';
+import { Favores, Memorama } from './MesaMemorama';
+import { Conquian, Presidente } from './MesaNaipes';
+import { Papelitos } from './MesaPapelitos';
+import { Autobus, Dudo, Piramide, Pirinola, TodosLosDados } from './MesaPeda';
 import { ElRey } from './MesaRey';
 
-const JUEGOS = { veintiuna: Casa, siete: Casa, mayor: Escalera, poker: Poker, caballos: Caballos, mentirosa: Mentirosa, burro: Burro, loteria: Loteria, rey: ElRey };
+const JUEGOS = { veintiuna: Casa, siete: Casa, mayor: Escalera, poker: Poker, caballos: Caballos, mentirosa: Mentirosa, burro: Burro, loteria: Loteria, rey: ElRey, piramide: Piramide, autobus: Autobus, pirinola: Pirinola, presidente: Presidente, dudo: Dudo, conquian: Conquian, memorama: Memorama, papelitos: Papelitos };
 
 /** Los juegos de baraja y de casino. Aquí va lo que comparten; lo de cada juego está en su archivo Mesa*.tsx. */
 export function Baraja({ estado, mesa: m, conexion, alSalir }: { estado: Estado; mesa: Mesa; conexion: Conexion; alSalir: (m?: string) => void }) {
@@ -42,7 +48,7 @@ export function Baraja({ estado, mesa: m, conexion, alSalir }: { estado: Estado;
   const mio = m.asientos.find(a => a.id === yo.id) ?? null, Juego = JUEGOS[m.juego];
 
   useEffect(() => { if (cerrada) window.scrollTo(0, 0); }, [cerrada, m.mano]);
-  useEfectosMesa(marco, m, yo.id, marcador);
+  useEfectosMesa(marco, m, yo.id, marcador, sala.tragos);
 
   const nombre = (id: string | null | undefined) => jugadores.find(j => j.id === id)?.nombre ?? '';
   const d: DeMesa = {
@@ -68,6 +74,7 @@ export function Baraja({ estado, mesa: m, conexion, alSalir }: { estado: Estado;
           <Tira d={d} corre={corre} />
           {cerrada ? <FinDeMesa key={m.mano} d={d} /> : <>
             <Juego key={m.mano} d={d} />
+            <Reparte estado={estado} />
             {seguir && <button type="button" className="enlace" disabled={ocupado} onClick={() => d.hacer('seguir')}>{m.juego === 'loteria' ? B.cerrar : R.seguirSin(faltan.map(nombre))}</button>}
           </>}
         </section>
@@ -79,8 +86,8 @@ export function Baraja({ estado, mesa: m, conexion, alSalir }: { estado: Estado;
 
 /** Lo que pasó en la mano y, en la última, cuántos puntos valieron las fichas y quién le debe a quién. */
 function FinDeMesa({ d }: { d: DeMesa }) {
-  const { m, estado: { yo }, tu, nombre, indice } = d, c = cierre(m, yo.id, tu), ultima = conFichas(m.juego) && m.mano >= m.de;
-  const gane = conFichas(m.juego) ? (d.mio?.gana ?? 0) > 0 : m.gano === yo.id, Q = (id: string) => (id === yo.id ? 'Tú' : nombre(id));
+  const { m, estado: { yo, sala }, tu, nombre, indice } = d, c = cierre(m, yo.id, tu, sala.tragos), ultima = conFichas(m.juego) && m.mano >= m.de;
+  const gane = conFichas(m.juego) ? (d.mio?.gana ?? 0) > 0 : m.juego === 'papelitos' ? m.puntos[yo.id] === 5 : m.gano === yo.id, Q = (id: string) => (id === yo.id ? 'Tú' : nombre(id));
   // La carrera la termina cada celular con su reloj, así que el resultado suena aquí.
   useEffect(() => { if (m.fase === 'correr' && d.mio?.gana) suena(gane ? 'bien' : 'mal'); }, []);
   useEffect(() => { if (gane && !quieto()) { confeti(ultima || !conFichas(m.juego) ? 80 : 34, 0.25); estalla(document.querySelector('.cierre h1'), undefined, 18, 0.25); } }, []);
@@ -91,6 +98,8 @@ function FinDeMesa({ d }: { d: DeMesa }) {
       {m.juego === 'poker' && m.mesa.length > 0 && <div className="pano chico-pano"><span className="cartas">{m.mesa.map((n, i) => <span key={i} data-c={`mesa ${i} ${n}`}><CartaDe juego={m.juego} n={n} /></span>)}</span></div>}
       {m.juego === 'mentirosa' && m.ultimo && <p className="centrado parejo">{cronicaMesa(m.juego, m.ultimo, yo.id, nombre)}</p>}
       {m.juego === 'loteria' && m.gano && <TablaGanadora m={m} />}
+      {esMesaNueva(m.juego) && m.juego !== 'memorama' && m.ultimo && <p className="centrado parejo">{cronicaMesa(m.juego, m.ultimo, yo.id, nombre, sala.tragos)}</p>}
+      {m.juego === 'dudo' && m.dato.abierto && <div className="pano dudo-pano"><b>{J.hubo(m.dato.abierto.hubo, m.dato.abierto.cara)}</b><TodosLosDados d={d} /></div>}
       {!conFichas(m.juego) && (m.puntos[yo.id] ?? 0) > 0 && <p className="sumaste">{R.sumaste(m.puntos[yo.id])}</p>}
       {c.filas.length > 0 && <ul className="filas" data-muchas={c.filas.length > 6 || undefined}>{c.filas.map((f, i) => (
         <li key={f.id} data-marca={f.marca || undefined} style={{ animationDelay: `${0.08 * i}s` }}>
@@ -99,6 +108,7 @@ function FinDeMesa({ d }: { d: DeMesa }) {
           {f.n && <span className="fila-n">{f.n}</span>}
         </li>
       ))}</ul>}
+      {m.juego === 'memorama' && <Favores d={d} />}
       {ultima && <>
         <h2 className="subtitulo centrado">{m.gano ? B.ganoMesa(tu(m.gano)) : B.empatados}</h2>
         {(m.puntos[yo.id] ?? 0) > 0 && <p className="sumaste">{R.sumaste(m.puntos[yo.id])}</p>}
@@ -110,9 +120,10 @@ function FinDeMesa({ d }: { d: DeMesa }) {
         <p className="centrado parejo"><strong>{B.leDebe(tu(m.debe), tu(m.gano))}</strong></p>
         <div className="prenda brillo"><Carta num={m.prenda} /></div>
       </>}
+      <Reparte estado={d.estado} />
       <div className="crece" />
       {conFichas(m.juego) && m.mano === m.de - 1 && <p className="suave centrado">{B.yaCasi}</p>}
-      <button type="button" className="boton amarillo pegado" disabled={d.ocupado} onClick={() => d.hacer('siguiente')}>{m.mano < m.de ? (m.juego === 'caballos' ? B.otraCarrera : m.juego === 'loteria' ? B.otraTabla : B.siguiente) : R.verGanador}</button>
+      <button type="button" className="boton amarillo pegado" disabled={d.ocupado} onClick={() => d.hacer('siguiente')}>{m.mano < m.de ? (m.juego === 'caballos' ? B.otraCarrera : m.juego === 'loteria' ? B.otraTabla : J.sigue[m.juego] ?? B.siguiente) : R.verGanador}</button>
     </div>
   );
 }

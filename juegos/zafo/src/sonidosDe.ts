@@ -25,6 +25,11 @@ export function deResultado(r: Ronda, yo: string): Sonido | null {
     return r.quien === yo ? (libre ? 'bien' : 'mal') : libre ? 'escapa' : 'bien';
   }
   if ((r.puntos[yo] ?? 0) > 0) return 'bien';
+  if (r.juego === 'antojos') return r.mas?.coinciden ? 'bien' : null;
+  if (r.juego === 'lobo' || r.juego === 'telepatia') return r.voy ? 'mal' : null;
+  if (r.juego === 'piensen') return (r.puntos[yo] ?? 0) < 0 ? 'mal' : null;
+  if (r.juego === 'tres') return r.quien === yo ? 'mal' : null;
+  if (r.juego === 'paranoia') return r.mas?.nombro === yo ? 'mal' : null;
   if (r.juego === 'bomba') return r.respuestas.some(a => a.fase === 'jugar' && a.valor === yo) ? 'mal' : null;
   if (r.juego === 'cuento' || r.juego === 'sintonia') return r.voy ? 'mal' : null;
   return r.juego === 'conoces' && r.quien !== yo && r.respuestas.some(a => a.jugador === yo) ? 'mal' : null;
@@ -48,12 +53,27 @@ export function deMesa(a: Mesa, m: Mesa, yo: string): Suena[] {
   if (a.fase !== m.fase && m.fase === 'correr') return [{ s: 'galope' }];
   if (a.fase !== m.fase && m.fase === 'jugar') return [{ s: 'baraja' }];
   if (a.fase !== m.fase && m.fase === 'resultado') {
-    const gana = mio?.gana ?? (m.gano === yo ? 1 : m.debe === yo ? -1 : 0);
+    const gana = m.juego === 'papelitos' ? Math.sign((m.puntos[yo] ?? 0) - 3) : mio?.gana ?? (m.gano === yo ? 1 : m.debe === yo ? -1 : 0);
     return [{ s: 'revela' }, ...(gana ? [{ s: gana > 0 ? 'bien' : 'mal', cuando: 0.85 } as Suena] : []), ...(gana > 0 && mio?.gana ? [{ s: 'fichas', cuando: 1.2 } as Suena] : [])];
   }
   if (a.paso === m.paso) return [];
   if (m.fase === 'apostar') return m.asientos.some(s => s.id !== yo && s.listo && !a.asientos.find(y => y.id === s.id)?.listo) ? [{ s: 'ficha', db: -5 }] : [];
+  const pierde = (id?: string | null): Suena[] => (id === yo ? [{ s: 'mal', cuando: 0.7 }] : x?.quien === yo || x?.a === yo ? [{ s: 'bien', cuando: 0.7 }] : []);
   switch (m.juego) {
+    case 'piramide':
+      if (x?.que === 'volteo') return otro ? [{ s: 'voltea' }] : [];
+      if (x?.que === 'verdad' || x?.que === 'mentira') return [{ s: 'revela' }, ...pierde(x.que === 'verdad' ? x.a : x.quien)];
+      return x?.que === 'dio' && otro ? [{ s: x.a === yo ? 'llega' : 'carta' }] : x?.que === 'duda' ? [{ s: x.quien === yo ? 'vencida' : 'lanza' }] : [];
+    case 'autobus':
+      if (a.dato.va === m.dato.va) return [];
+      if (x?.que === 'bus') return [{ s: 'voltea' }, { s: x.era ? 'verde' : 'vencida', cuando: 0.45 }];
+      return [{ s: 'saca' }, ...(m.dato.ult?.[yo] ? [{ s: m.dato.ult[yo].bien ? 'verde' : 'mal', cuando: 0.5 } as Suena] : [])];
+    case 'pirinola': return x?.que === 'giro' && otro ? [{ s: 'moneda' }] : [];
+    case 'presidente': return x?.que === 'tiro' ? [...(otro ? [{ s: 'carta' } as Suena] : []), ...(x.salio ? [{ s: 'verde', cuando: 0.3 } as Suena] : [])] : x?.que === 'pasar' && otro ? [{ s: 'paso' }] : [];
+    case 'dudo': return x?.que === 'dudo' ? [{ s: 'revela' }, ...pierde(m.dato.abierto?.pierde)] : x?.que === 'pujo' ? (otro ? [{ s: 'ficha' }] : []) : a.dato.vuelta !== m.dato.vuelta ? [{ s: 'baraja' }] : [];
+    case 'conquian': return !x ? [] : x.que === 'bajo' ? [{ s: 'verde' }] : x.que === 'muerta' ? [{ s: 'saca' }] : otro ? [{ s: x.que === 'tiro' ? 'carta' : 'paso' }] : [];
+    case 'memorama': return !x ? [] : x.que === 'par' ? [{ s: 'puntos', cuando: 0.25 }] : [...(otro ? [{ s: 'voltea' } as Suena] : []), ...(x.que === 'fallo' ? [{ s: 'paso', cuando: 0.5 } as Suena] : [])];
+    case 'papelitos': return x?.que === 'leyo' && a.dato.que === 'corre' && m.dato.que !== 'corre' ? [{ s: x.n ? 'cumplida' : 'paso' }] : a.dato.que !== 'corre' && m.dato.que === 'corre' && m.turno !== yo ? [{ s: 'leToca' }] : [];
     case 'poker': {
       const l: Suena[] = otro && x ? [{ s: x.que === 'igualar' ? 'ficha' : x.que === 'subir' ? 'fichas' : 'paso' }] : [];
       return a.mesa.length < m.mesa.length ? [...l, { s: 'saca', cuando: 0.25 }] : l;
@@ -115,12 +135,13 @@ export function sonidosDe(antes: Estado | null, e: Estado): Suena[] {
   } else if (r) {
     const a = antes.ronda;
     if (!a || a.num !== r.num) suenan.push({ s: 'saca', db }, ...(meToca ? [{ s: 'teToca', cuando: 0.6 } as Suena] : []));
-    else if (a.fase !== r.fase) {
+    else if (a.clave !== r.clave) {
       if (r.fase === 'resultado') {
         suenan.push({ s: 'revela', db });
         const como = deResultado(r, yo.id);
         if (como) suenan.push({ s: como, cuando: 0.85, db });
-      } else if (r.fase === 'adivinar' && r.quien === yo.id) suenan.push({ s: 'teToca' });
+      } else if (r.fase === 'adivinar' && (r.juego === 'paranoia' ? r.mas?.nombro : r.quien) === yo.id) suenan.push({ s: 'teToca' });
+      else if (r.fase === 'entregar') suenan.push({ s: 'cumplida', db });
       // Quien acaba de preparar ya oyó su propio botón.
       else if (!preparo(a)) suenan.push({ s: 'leToca', db });
     }

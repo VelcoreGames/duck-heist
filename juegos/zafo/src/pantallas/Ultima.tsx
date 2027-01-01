@@ -10,6 +10,7 @@ import { aro, brinca, chorro, coloresDe, confeti, daVuelta, estalla, grita, lleg
 import { viajes } from '../movimientos';
 import { PALOS, daDe, nombreNaipe, ordenar, paloDe, sePuede, sigueEn, valorDe } from '../naipes';
 import { useDespierto } from '../reloj';
+import { Reparte } from '../piezas/Tragos';
 import type { Estado, Ultima as Mesa } from '../tipos';
 import { R, T, U, cronicaUltima, mensajeError, modoDe } from '../textos';
 import { useTic, type Conexion } from '../useSala';
@@ -154,7 +155,8 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
 }
 
 /** Quién ganó la mano, con cuántas cartas se quedó cada quien y el favor que sale debiendo quien acabó con más. */
-function FinDeMano({ u, estado: { sala, yo, jugadores }, ocupado, seguir }: { u: Mesa; estado: Estado; ocupado: boolean; seguir: () => void }) {
+function FinDeMano({ u, estado, ocupado, seguir }: { u: Mesa; estado: Estado; ocupado: boolean; seguir: () => void }) {
+  const { sala, yo, jugadores } = estado;
   const nombre = (id: string | null) => jugadores.find(j => j.id === id)?.nombre ?? '';
   const filas = Object.entries(u.quedan).sort((a, b) => a[1] - b[1]);
   useEffect(() => { if (u.gano === yo.id) confeti(70, 0.25); }, []);
@@ -172,6 +174,7 @@ function FinDeMano({ u, estado: { sala, yo, jugadores }, ocupado, seguir }: { u:
         </li>
       ))}</ul>
       <div className="crece" />
+      <Reparte estado={estado} />
       <button type="button" className="boton amarillo pegado" disabled={ocupado} onClick={seguir}>{u.mano < u.de ? U.siguiente : R.verGanador}</button>
     </section>
   );

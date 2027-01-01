@@ -15,7 +15,10 @@ import { Cara } from '../piezas/Persona';
 import { Qr } from '../piezas/Qr';
 import { Atras } from '../piezas/Renglon';
 import type { Estado } from '../tipos';
-import { R, T, comoVa, esJuntos, mensajeError, minimoDe, modoDe } from '../textos';
+import { PanelNivel } from '../piezas/Niveles';
+import { HojaTragos, Vaso } from '../piezas/Tragos';
+import { R, T, comoVa, esCaliente, esJuntos, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
+import { M } from '../textosNuevos';
 import type { Conexion } from '../useSala';
 import { colorDe } from '../utiles';
 
@@ -25,10 +28,10 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
   const [qr, setQr] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   const pareja = sala.modo === 'pareja';
-  const otro = jugadores.find(j => j.id !== yo.id);
   const creador = jugadores.find(j => j.creador);
-  const caliente = sala.tipo === 'caliente', modo = modoDe(sala.tipo);
+  const caliente = esCaliente(sala.tipo), modo = modoDe(sala.tipo);
   const juntos = esJuntos(sala.tipo), faltan = minimoDe(sala.tipo) - jugadores.length;
+  const [tragos, setTragos] = useState(false), sobran = jugadores.length > maximoDe(sala.tipo);
   const faltaAceptar = caliente && !jugadores.every(j => j.aceptaPicantes);
 
   // A quien acaba de entrar se le recibe con fiesta.
@@ -52,13 +55,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
     setMensaje(r === 'copiado' ? T.copiado : r === 'fallo' ? T.noCopio(sala.codigo) : '');
   };
 
-  const acepto = pareja && otro && (
-      <label className="panel interruptor">
-        <span><strong>{caliente ? T.calientes : T.picantes}</strong><small>{caliente ? T.calientesSub : T.picantesSub}</small>
-          {(yo.aceptaPicantes || otro.aceptaPicantes) && <small className="nota-picante">{yo.aceptaPicantes && otro.aceptaPicantes ? T.picantesListas : yo.aceptaPicantes ? T.picantesFalta(otro.nombre) : T.picantesElla(otro.nombre)}</small>}</span>
-        <input type="checkbox" role="switch" checked={yo.aceptaPicantes} disabled={ocupado} onChange={e => hacer('picantes', { p_acepto: e.target.checked })} />
-      </label>
-    );
+  const niveles = pareja && <PanelNivel estado={estado} conexion={conexion} />, apagado = ocupado || faltan > 0 || sobran || faltaAceptar;
 
   return (
     <main className="pantalla">
@@ -74,7 +71,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
           </div>
         </div>
         <p className="mensaje" role="status">{mensaje}</p>
-        {caliente && acepto}
+        {caliente && niveles}
         <div className="modo-sala" role="group" aria-label={T.modoSala}><span className={`modo-icono f-${modo.color}`}><IconoModo tipo={sala.tipo} /></span><span className="crece"><b>{modo.t}</b>{juntos ? modo.sub : comoVa(sala)}</span>{juntos && <CambiarJuego estado={estado} conexion={conexion} corto />}</div>
         <h2 className="subtitulo">{pareja ? (jugadores.length === 2 ? T.yaEstanLosDos : T.faltaPareja) : T.vanDe10(jugadores.length)}</h2>
         <ul className="gente">
@@ -90,13 +87,15 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
           {Array.from({ length: Math.max(faltan, 0) }, (_, i) => <li key={i} className="lugar-vacio" aria-hidden="true"><Icono de="mas" tam={20} />{T.lugarVacio}</li>)}
         </ul>
         {sala.soyCreador && faltan > 0 && <AvisameCuandoEntren />}
-        {!caliente && acepto}
+        {!caliente && niveles}
+        {!caliente && <button type="button" className="panel interruptor" aria-haspopup="dialog" onClick={() => setTragos(true)}><span className="con-icono al-lado"><Vaso tam={26} /><span><strong>{M.tragos}</strong><small>{sala.tragos ? (yo.sinAlcohol ? M.sinAlcohol : M.tragosSub) : M.soloAdultos}</small></span></span><b className="estado-llave" data-si={sala.tragos || undefined}>{sala.tragos ? M.prendido : M.apagado}</b></button>}
         <div className="pie">
           {sala.soyCreador
-            ? <button type="button" className="boton verde" data-listo={!(ocupado || faltan > 0 || faltaAceptar) || undefined} disabled={ocupado || faltan > 0 || faltaAceptar} onClick={() => hacer('empezar')}>{faltan > 0 ? (minimoDe(sala.tipo) > 2 ? R.faltanPersonas(faltan) : T.faltaAlguien) : faltaAceptar ? T.faltaAceptar : juntos ? T.empezar : ocupado ? T.repartiendo : T.repartir}</button>
+            ? <button type="button" className="boton verde" data-listo={!apagado || undefined} disabled={apagado} onClick={() => hacer('empezar')}>{faltan > 0 ? (minimoDe(sala.tipo) > 2 ? R.faltanPersonas(faltan) : T.faltaAlguien) : sobran ? R.sobran : faltaAceptar ? T.faltaAceptar : juntos ? T.empezar : ocupado ? T.repartiendo : T.repartir}</button>
             : <p className="pie-texto">{faltaAceptar && faltan <= 0 ? T.faltaAceptar : (juntos ? T.empiezaA : T.esperaA)(creador?.nombre ?? '')}</p>}
         </div>
       </div>
+      {tragos && <HojaTragos estado={estado} conexion={conexion} alCerrar={() => setTragos(false)} />}
       {qr && <Hoja titulo={sala.codigo} alCerrar={() => setQr(false)}><Qr texto={enlaceSala(sala.codigo)} titulo={T.verQr} /><p className="centrado">{T.qrSub}</p></Hoja>}
     </main>
   );

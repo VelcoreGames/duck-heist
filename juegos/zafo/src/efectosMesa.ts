@@ -3,17 +3,20 @@ import { ESCALONES, tantos, vale } from './baraja';
 import { brinca, coloresDe, estalla, gira, grita, llega, sacude, trae, vuela } from './efectos';
 import type { Mesa } from './tipos';
 import { B } from './textosBaraja';
+import { J, castigos, dados } from './textosMesas';
 
 // Lo que se mueve en los juegos de baraja. Las cartas se reconocen por `data-c` ("zona lugar carta"): una que no estaba llega
 // del mazo, o de la cara de quien dice `data-de`; una que estaba tapada (-1) se voltea en su lugar.
 
 const dorso = () => { const n = document.createElement('span'); n.className = 'naipe dorso'; n.innerHTML = '<span class="naipe-papel"><span></span></span>'; return n; };
+/** Donde no hay mazo a la vista, las cartas salen de en medio de la fila de personas, de su tamaño. */
+const arribaDe = (e: Element | null) => { const c = e?.getBoundingClientRect(); return c && { x: c.left + c.width / 2, y: c.top + c.height / 2 }; };
 /** De dónde sale la carta que acabo de tocar: cuando el servidor contesta ya no está en mi mano. */
 let solte: DOMRect | null = null;
 export const soltar = (e: Element | null | undefined) => { solte = e?.getBoundingClientRect() ?? null; };
 
 /** Lo que alguien dice en la mesa, para que salga junto a su cara. */
-function dice(a: Mesa, m: Mesa): { quien: string; t: string; como: string }[] {
+function dice(a: Mesa, m: Mesa, tragos: boolean): { quien: string; t: string; como: string }[] {
   const x = m.ultimo, l: { quien: string; t: string; como: string }[] = [];
   if (m.juego === 'veintiuna' || m.juego === 'siete') {
     for (const s of m.asientos) {
@@ -26,6 +29,18 @@ function dice(a: Mesa, m: Mesa): { quien: string; t: string; como: string }[] {
   }
   if (!x?.quien) return l;
   const di = (t: string, como = 'neutro', quien = x.quien!) => l.push({ quien, t, como });
+  switch (`${m.juego} ${x.que}`) {
+    case 'piramide dio': di(castigos(x.n!, tragos), 'feliz'); return l;
+    case 'piramide duda': di(J.dudo, 'malo', x.a!); return l;
+    case 'piramide verdad': di(J.eraVerdad, 'feliz'); return l;
+    case 'piramide mentira': di(J.eraMentira, 'malo'); return l;
+    case 'autobus bus': if (!x.era) di(B.ouch, 'malo'); return l;
+    case 'dudo pujo': di(dados(x.n!, x.carta!)); return l;
+    case 'dudo dudo': di(J.dudo, 'malo'); return l;
+    case 'conquian bajo': di(J.meSirve, 'feliz'); return l;
+    case 'memorama par': di(J.par, 'feliz'); return l;
+    case 'papelitos leyo': if (x.n) di(`+${x.n}`, 'feliz'); return l;
+  }
   switch (x.que) {
     case 'pasar': di(B.pasar); break;
     case 'igualar': di(x.todo ? B.conTodo_ : B.igualo, x.todo ? 'malo' : 'neutro'); break;
@@ -41,7 +56,7 @@ function dice(a: Mesa, m: Mesa): { quien: string; t: string; como: string }[] {
   return l;
 }
 
-export function useEfectosMesa(marco: RefObject<HTMLElement | null>, m: Mesa, yo: string, tapado: boolean) {
+export function useEfectosMesa(marco: RefObject<HTMLElement | null>, m: Mesa, yo: string, tapado: boolean, tragos = false) {
   const antes = useRef<{ m: Mesa; cartas: Set<string> } | null>(null);
   useLayoutEffect(() => {
     const r = marco.current;
@@ -49,17 +64,20 @@ export function useEfectosMesa(marco: RefObject<HTMLElement | null>, m: Mesa, yo
     const cartas = new Set<string>(), a = antes.current, nuevas: HTMLElement[] = [], cara = (id?: string | null) => r.querySelector(`[data-j="${id}"] .cara`), t: ReturnType<typeof setTimeout>[] = [];
     for (const e of r.querySelectorAll<HTMLElement>('[data-c]')) { cartas.add(e.dataset.c!); if (!a?.cartas.has(e.dataset.c!)) nuevas.push(e); }
     antes.current = { m, cartas };
-    const otra = !a || a.m.mano !== m.mano, base = !a && document.querySelector('.cortina') ? 500 : 60, mazo = r.querySelector('.mazo .naipe') ?? r.querySelector('.tira'), van: Record<string, number> = {};
+    const otra = !a || a.m.mano !== m.mano, base = !a && document.querySelector('.cortina') ? 500 : 60, mazo = r.querySelector('.mazo .naipe') ?? arribaDe(r.querySelector('.tira')), van: Record<string, number> = {};
     for (const e of nuevas) {
       const [zona, i] = e.dataset.c!.split(' '), c = e.firstElementChild, n = (van[zona] = (van[zona] ?? -1) + 1), de = e.dataset.de;
       // Al abrir el marcador y volver no se reparte otra vez.
       if (tapado || document.querySelector('dialog[open]')) continue;
-      if (zona === 'reclamo' || a?.cartas.has(`${zona} ${i} -1`)) gira(c, 120 + n * 160);
+      if (zona === 'memo' && a && !otra) gira(c, 40);
+      else if (zona === 'reclamo' || a?.cartas.has(`${zona} ${i} -1`)) gira(c, 120 + n * 160);
+      // Las mías que se tapan ya las tenía enfrente.
+      else if (zona === 'mia' && a && !otra && e.dataset.c!.endsWith(' -1')) gira(c, n * 90);
       else if (de) { llega(e, de === yo && solte ? solte : cara(de), { dura: 400, alto: 36, giro: 50, espera: n * 40, alLlegar: () => brinca(c, 1.08) }); if (de === yo) solte = null; }
       else trae(e, dorso(), mazo, base + Math.min(n, 12) * (zona === 'casa' ? 420 : zona === 'mesa' ? 190 : 75));
     }
     if (a && !otra && a.m.paso !== m.paso && !document.querySelector('dialog[open]')) {
-      for (const [i, x] of dice(a.m, m).slice(0, 4).entries()) t.push(setTimeout(() => { grita(cara(x.quien), x.t, x.como); if (x.como === 'malo') sacude(cara(x.quien), 7); if (x.como === 'feliz') estalla(cara(x.quien), ['#ffc42e', '#fff'], 14); }, (m.fase === 'resultado' && a.m.fase !== 'resultado' ? 700 : 80) + i * 260));
+      for (const [i, x] of dice(a.m, m, tragos).slice(0, 4).entries()) t.push(setTimeout(() => { grita(cara(x.quien), x.t, x.como); if (x.como === 'malo') sacude(cara(x.quien), 7); if (x.como === 'feliz') estalla(cara(x.quien), ['#ffc42e', '#fff'], 14); }, (m.fase === 'resultado' && a.m.fase !== 'resultado' ? 700 : 80) + i * 260));
       // Las fichas van de cada quien al centro, y al cerrar regresan a quien ganó.
       const ficha = r.querySelector('.tira .ficha'), bote = r.querySelector('.bote') ?? r.querySelector('.pano') ?? r.querySelector('.cierre h1');
       if (ficha && bote) for (const s of m.asientos) {

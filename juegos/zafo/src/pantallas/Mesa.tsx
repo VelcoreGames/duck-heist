@@ -8,6 +8,7 @@ import { PreguntaAvisos } from '../piezas/AvisosCel';
 import { Carta } from '../piezas/Carta';
 import { chorro, coloresDe, inclinable, quieto } from '../efectos';
 import { suena } from '../sonidos';
+import { tragoDeJugada } from '../tragos';
 import type { Estado, Jugada } from '../tipos';
 import { T, cronica, loQueQueda, mensajeError } from '../textos';
 import { useTic, type Conexion } from '../useSala';
@@ -43,7 +44,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   // Avisa lo que cambió y abre la carta que me acaban de lanzar.
   useEffect(() => {
     for (const g of novedades(anterior.current, estado).reverse()) {
-      avisar({ texto: cronica(g, yo.id, nombre, n => CARTAS[n].nombre), carta: g.estado === 'cumplida' ? g.carta : g.respuesta ?? g.carta });
+      avisar({ texto: cronica(g, yo.id, nombre, n => CARTAS[n].nombre) + tragoDeJugada(g, estado), carta: g.estado === 'cumplida' ? g.carta : g.respuesta ?? g.carta });
     }
     anterior.current = estado;
     setRecibe(r => r ?? estado.jugadas.filter(g => g.estado === 'lanzada' && g.para === yo.id && !vistas.current.has(g.id)).at(-1) ?? null);

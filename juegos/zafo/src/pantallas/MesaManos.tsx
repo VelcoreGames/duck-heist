@@ -1,29 +1,16 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { ESPANOLES } from '../dibujos';
-import { PALOS_ES, acomodar, numEspanol, paloEspanol, tantos } from '../baraja';
-import { useAcomodo } from '../efectos';
+import { PALOS_ES, numEspanol, paloEspanol, tantos } from '../baraja';
 import { soltar } from '../efectosMesa';
 import type { DeMesa } from '../mesas';
 import { CartaEspanola, Titulo } from '../piezas/Baraja';
 import { Trazos } from '../piezas/Carta';
+import { MiMano } from '../piezas/MiMano';
 import { Dorso } from '../piezas/Naipe';
 import { Cara } from '../piezas/Persona';
 import { useCuenta } from '../reloj';
 import { U } from '../textos';
 import { B, cronicaMesa } from '../textosBaraja';
-
-/** Mi mano de baraja española. `sirve` dice cuáles se pueden tocar. */
-function MiMano({ d, sirve, elegidas = [], tocar, suena = 'escoge' }: { d: DeMesa; sirve: (n: number) => boolean; elegidas?: number[]; tocar: (n: number, e: Element) => void; suena?: string }) {
-  const { m, mio, ocupado, estado: { yo } } = d, ref = useRef<HTMLDivElement>(null), l = acomodar(m.juego, mio?.cartas ?? []);
-  useAcomodo(ref, l.join());
-  return (
-    <div ref={ref} className="manita" role="group" aria-label={U.tuMano} data-turno={m.turno === yo.id || undefined} data-n={l.length > 21 ? 'todas' : l.length > 18 ? 'muchas' : l.length > 10 ? 'varias' : undefined}>{l.map((n, i) => (
-      <button key={n} type="button" data-suena={suena} data-k={n} data-voy={elegidas.includes(n) || undefined} aria-pressed={m.juego === 'mentirosa' ? elegidas.includes(n) : undefined} style={{ '--i': i } as CSSProperties} data-sirve={sirve(n) || undefined} disabled={!sirve(n) || ocupado} onClick={e => tocar(n, e.currentTarget)}>
-        <span data-c={`mano ${n} ${n}`}><CartaEspanola n={n} /></span>
-      </button>
-    ))}</div>
-  );
-}
 
 /** Mentirosa: se ponen cartas tapadas diciendo que son del número que toca. */
 export function Mentirosa({ d }: { d: DeMesa }) {
