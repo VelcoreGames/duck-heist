@@ -2,7 +2,7 @@
 // todos miran a la izquierda. Las medidas van en puntos de la sala; el cero está entre los pies, y lo de arriba es negativo.
 export type Rampa = readonly number[];
 /** Un color o sus seis tonos. */ export type Color = string;
-const n = (h: string) => parseInt(h.slice(1, 7), 16), r_ = (c: number) => c >> 16 & 255, g_ = (c: number) => c >> 8 & 255, b_ = (c: number) => c & 255;
+const n = (h: string) => parseInt(h.length === 4 ? h[1] + h[1] + h[2] + h[2] + h[3] + h[3] : h.slice(1, 7), 16), r_ = (c: number) => c >> 16 & 255, g_ = (c: number) => c >> 8 & 255, b_ = (c: number) => c & 255;
 const mezN = (a: number, b: number, t: number) => Math.round(r_(a) + (r_(b) - r_(a)) * t) << 16 | Math.round(g_(a) + (g_(b) - g_(a)) * t) << 8 | Math.round(b_(a) + (b_(b) - b_(a)) * t);
 export const hex = (c: number) => '#' + c.toString(16).padStart(6, '0');
 export const mezcla = (a: Color, b: Color, t: number): Color => hex(mezN(n(a), n(b), t));
@@ -27,12 +27,12 @@ type P2 = readonly [number, number];
 
 export class Pieza {
   readonly W: number; readonly H: number; private ox: number; private oy: number; private k = 0; private cap: Uint16Array; private col: Int32Array; private ram: Uint8Array; private ton: Uint8Array; private rs: Rampa[] = [];
-  /** `a`: cuánto mide de los pies a cada lado. `t`: de dónde a dónde de alto. `z`: a qué tamaño se dibuja. */
-  constructor(a: number, t: number, g: number, readonly z = 1) {
+  /** `a`: cuánto mide de los pies a cada lado. `t`: de dónde a dónde de alto. `z`: a qué tamaño se dibuja. `cx`, `cy`: dónde quedan los pies en las medidas de quien dibuja. */
+  constructor(a: number, t: number, g: number, readonly z = 1, private cx = 0, private cy = 0) {
     this.ox = Math.ceil(a * z) + 2; this.oy = Math.ceil(-t * z) + 2; this.W = this.ox * 2; this.H = this.oy + Math.ceil(g * z) + 4; const l = this.W * this.H; this.cap = new Uint16Array(l); this.col = new Int32Array(l).fill(-1); this.ram = new Uint8Array(l); this.ton = new Uint8Array(l);
   }
-  private X(x: number) { return x * this.z + this.ox; } private Y(y: number) { return y * this.z + this.oy; }
-  private rx = (x: number) => (x - this.ox) / this.z; private ry = (y: number) => (y - this.oy) / this.z;
+  private X(x: number) { return (x - this.cx) * this.z + this.ox; } private Y(y: number) { return (y - this.cy) * this.z + this.oy; }
+  private rx = (x: number) => (x - this.ox) / this.z + this.cx; private ry = (y: number) => (y - this.oy) / this.z + this.cy;
   private cual(r: Rampa) { let i = this.rs.indexOf(r); if (i < 0) { i = this.rs.length; this.rs.push(r); } return i; }
   hay(x: number, y: number) { const X = Math.floor(this.X(x)), Y = Math.floor(this.Y(y)); return X >= 0 && Y >= 0 && X < this.W && Y < this.H && this.cap[Y * this.W + X] > 0; }
   private luz(i: number, x: number, y: number, nx: number, ny: number, nz: number, r: number, o: Op, tono: (d: number) => number) {
