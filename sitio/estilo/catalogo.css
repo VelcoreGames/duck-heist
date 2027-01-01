@@ -1,5 +1,7 @@
 /* ---------- Todos los juegos, con buscador y filtros ---------- */
-.catalogo{padding-block:clamp(24px,4vh,48px) clamp(72px,9vw,120px);min-height:70vh}
+@property --luz{syntax:"<color>";inherits:true;initial-value:#4a3fa0}
+.catalogo{--luz:#4a3fa0;padding-block:clamp(24px,4vh,48px) clamp(72px,9vw,120px);min-height:70vh;background:radial-gradient(62vw 560px at var(--foco,50%) 62%,color-mix(in srgb,var(--luz) 62%,transparent),transparent) var(--muro);transition:--luz .5s}
+:root[data-mode="light"] .catalogo{--luz:#fff}
 .catalogo h1{font-size:clamp(2.4rem,5vw,4.4rem);font-weight:800;letter-spacing:-.045em}
 .busca{display:grid;gap:18px;margin-top:26px}
 .busca[hidden]{display:none}
@@ -12,21 +14,29 @@
 .grupos fieldset{display:flex;flex-wrap:wrap;gap:8px;min-width:0;margin:0;padding:0;border:0}
 .grupos fieldset[hidden]{display:none}
 .grupos legend{float:left;width:100%;margin-bottom:8px;padding:0;font:600 .95rem/1 var(--titulo);color:var(--tinta-2)}
-.ficha-f{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:color-mix(in srgb,var(--tinta) 11%,transparent);color:var(--tinta);font:600 .98rem/1 var(--titulo);letter-spacing:-.01em;cursor:pointer;transition:background-color .2s}
-.ficha-f:hover{background:color-mix(in srgb,var(--tinta) 20%,transparent)}
+.ficha-f{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:9px 16px;border:2px solid var(--linea);border-radius:11px;background:none;color:var(--tinta);font:700 1rem/1.1 var(--titulo);letter-spacing:-.02em;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.ficha-f:not(:disabled):hover{border-color:currentColor}
 .ficha-f span.n{font-weight:500;color:var(--tinta-2);font-variant-numeric:tabular-nums}
-.ficha-f[aria-pressed="true"]{background:var(--tinta);color:var(--muro)}
+.ficha-f[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--muro)}
 .ficha-f[aria-pressed="true"] span.n{color:inherit;opacity:.75}
 .ficha-f:disabled{opacity:.42;cursor:default}
 .cuantos{display:flex;flex-wrap:wrap;align-items:center;gap:8px 22px;min-height:32px;margin-top:22px;color:var(--tinta-2);font-size:1.08rem}
 .cuantos b{color:var(--tinta);font-weight:600}
 .catalogo .carteles{margin-top:12px}
-.catalogo .carteles.muchos{--cuantos:5}
+.catalogo .carteles:is(.muchos,.de-5){--cuantos:5}
+/* La partida se abre sobre el cartel, desde donde está el ratón */
+.partida{position:absolute;inset:0;z-index:2;width:100%;height:100%;object-fit:cover;background:var(--c);clip-path:circle(0 at var(--px,50%) var(--py,50%));transition:clip-path .55s var(--suave)}
+.partida.va{clip-path:circle(150% at var(--px,50%) var(--py,50%))}
+/* Al abrir, los carteles caen y se mecen */
+@media (prefers-reduced-motion:no-preference){.catalogo .cartel{animation:cuelga .9s var(--suave) backwards}.catalogo .cartel:nth-child(2){animation-delay:70ms}.catalogo .cartel:nth-child(3){animation-delay:140ms}.catalogo .cartel:nth-child(4){animation-delay:210ms}.catalogo .cartel:nth-child(n+5){animation-delay:280ms}}
+@keyframes cuelga{0%{opacity:0;transform:translateY(-46px) rotate(-7deg)}45%{opacity:1;transform:rotate(5deg)}72%{transform:rotate(-2.4deg)}100%{transform:none}}
 .cartel[hidden]{display:none}
 .nada{margin-top:34px;padding:34px;border:3px dashed var(--linea);border-radius:18px;font-size:1.1rem;text-align:center}
 .nada[hidden]{display:none}
 .nada b{display:block;margin-bottom:6px;font:700 1.5rem/1.2 var(--titulo);letter-spacing:-.03em}
+@media (min-width:1101px){.busca:not([hidden]){display:flex;flex-wrap:wrap;gap:12px 20px;margin-top:20px}.busca .campo{flex:1 1 300px}.busca input{height:46px;padding-left:48px;border-radius:11px;font-size:1rem}.busca .campo .ic{left:16px}.grupos{flex:0 1 auto;gap:8px}.grupos legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}.cuantos{margin-top:12px}}
 @media (max-width:1100px){.catalogo .carteles.muchos{--cuantos:4}}
+@media (min-width:701px) and (max-width:860px){.catalogo .carteles.de-5{--cuantos:3!important}}
 @media (max-width:700px){.catalogo .carteles{max-width:none}}
 @media (min-width:621px) and (max-width:700px){.catalogo .carteles{--cuantos:3!important}}
 /* En el celular los filtros van en un solo renglón que se desliza */
