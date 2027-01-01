@@ -24,9 +24,6 @@
 .cuantos b{color:var(--tinta);font-weight:600}
 .catalogo .carteles{margin-top:12px}
 .catalogo .carteles:is(.muchos,.de-5){--cuantos:5}
-/* La partida se abre sobre el cartel, desde donde está el ratón */
-.partida{position:absolute;inset:0;z-index:2;width:100%;height:100%;object-fit:cover;background:var(--c);clip-path:circle(0 at var(--px,50%) var(--py,50%));transition:clip-path .55s var(--suave)}
-.partida.va{clip-path:circle(150% at var(--px,50%) var(--py,50%))}
 /* Al abrir, los carteles caen y se mecen */
 @media (prefers-reduced-motion:no-preference){.catalogo .cartel{animation:cuelga .9s var(--suave) backwards}.catalogo .cartel:nth-child(2){animation-delay:70ms}.catalogo .cartel:nth-child(3){animation-delay:140ms}.catalogo .cartel:nth-child(4){animation-delay:210ms}.catalogo .cartel:nth-child(n+5){animation-delay:280ms}}
 @keyframes cuelga{0%{opacity:0;transform:translateY(-46px) rotate(-7deg)}45%{opacity:1;transform:rotate(5deg)}72%{transform:rotate(-2.4deg)}100%{transform:none}}

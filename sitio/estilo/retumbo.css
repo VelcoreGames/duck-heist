@@ -33,15 +33,26 @@
   .oye{min-height:min(820px,205cqw)}
   .oye::before{background:linear-gradient(180deg,rgba(7,11,22,.8),rgba(7,11,22,.6) 46%,transparent 72%)}
 }
-.ret-abajo>.caja{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:clamp(30px,4vw,64px);align-items:center}
+/* La partida, a lo ancho de la pantalla */
+.ret-peli{background:#0b0f14}
+.ret-peli video{aspect-ratio:auto;height:clamp(300px,46vw,76svh);border-radius:0}
+.ret-peli .ver{right:max(18px,calc((100% - 1240px)/2))}
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+  .ret-peli video{animation:abre-ojo linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+  .ret-como div,.modos-r div{animation:llega linear both;animation-timeline:view();animation-range:entry 0% entry 100%}
+}}
+@keyframes abre-ojo{from{clip-path:ellipse(30% 20% at 50% 30%);filter:brightness(1.7)}to{clip-path:ellipse(75% 75% at 50% 50%);filter:none}}
+@keyframes llega{from{opacity:.05;filter:blur(7px);transform:translateY(26px)}to{opacity:1;filter:none;transform:none}}
 .ret-abajo{padding-top:clamp(28px,3vw,44px)}
-.ret-abajo .datos{grid-column:1/-1}
-.ret-como{display:grid}
-.ret-como div{padding:20px 0;border-bottom:2px solid var(--isla-linea)}
-.ret-como div:first-child{padding-top:0}.ret-como div:last-child{border:0;padding-bottom:0}
+.ret-abajo>.caja{display:grid;gap:clamp(30px,3.6vw,52px)}
+.ret-como{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px clamp(20px,2.6vw,38px)}
+.ret-como dt{position:relative;padding-top:26px}
+.ret-como dt::before{content:"";position:absolute;left:0;top:0;width:13px;height:13px;border-radius:50%;background:var(--ambar);box-shadow:0 0 0 5px color-mix(in srgb,var(--ambar) 34%,transparent)}
 .ret-como dt,.modos-r dt{font:700 1.4rem/1.15 var(--titulo);letter-spacing:-.03em}
 .ret-como dd{margin-top:7px;max-width:42ch;color:var(--isla-tinta-2)}
-.ret-hoy{grid-column:1/-1;max-width:72ch;font-size:1.1rem;color:var(--isla-tinta-2)}
+@media (max-width:1000px){.ret-como{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.ret-como{grid-template-columns:minmax(0,1fr)}}
+.ret-hoy{max-width:72ch;font-size:1.1rem;color:var(--isla-tinta-2)}
 .ret-hoy b{color:var(--isla-tinta);font-weight:600}
 
 /* La canción del coatí */
@@ -90,10 +101,32 @@
 .sol input::-moz-range-thumb{width:30px;height:30px;border:5px solid #fff;border-radius:50%;background:var(--ambar)}
 
 /* Criaturas y mundos */
-.criaturas ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(20px,2.6vw,38px);margin-top:clamp(26px,3vw,42px)}
-.criaturas img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:20px}
-.criaturas h3{margin-top:18px;font-size:1.7rem}
-.criaturas p{margin-top:8px;color:var(--tinta-2);max-width:46ch}
+.vitrina{margin-top:clamp(24px,2.8vw,38px)}
+#fauna>ul>li{position:relative}
+#fauna:not(.lista)>ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px}
+#fauna li img{width:100%;aspect-ratio:4/3;object-fit:cover}
+#fauna h3{margin-top:12px;font-size:clamp(2.2rem,4.4vw,3.9rem);line-height:1;letter-spacing:-.045em}
+#fauna li div>p:last-child{margin-top:12px;max-width:40ch;font-size:1.13rem}
+.doma{display:inline-flex;align-items:center;gap:9px;font-weight:600;color:var(--ambar)}
+.doma::before{content:"";width:12px;height:12px;border-radius:50%;background:currentColor;box-shadow:0 0 0 4px color-mix(in srgb,currentColor 30%,transparent)}
+.doma.no{color:#ff8a70}
+#fauna.lista{position:relative;border-radius:26px;background:#261f17;color:#f4ead9;overflow:hidden}
+#fauna.lista>ul>li{display:grid;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr)}
+#fauna.lista li img{height:clamp(420px,44vw,580px);aspect-ratio:auto}
+#fauna.lista li>div{align-self:start;padding:clamp(26px,3.4vw,50px) clamp(24px,3.4vw,50px) 200px}
+/* Cada animal aparece como lo encuentra el pulso: una onda que sale de él */
+#fauna.cambia li.va img{animation:lo-halla .95s cubic-bezier(.3,.4,.4,1) both}
+#fauna.cambia li.va>div{animation:llega .6s .12s ease-out both}
+#fauna.cambia li.va::after{content:"";position:absolute;left:28.5%;top:50%;width:60px;height:60px;margin:-30px;border:5px solid #ffce7a;border-radius:50%;opacity:0;animation:eco .95s ease-out both;pointer-events:none}
+@keyframes lo-halla{from{clip-path:circle(4% at 50% 50%);filter:brightness(2.1) saturate(.3)}60%{filter:brightness(1.35) saturate(.7)}to{clip-path:circle(76% at 50% 50%);filter:none}}
+@keyframes eco{from{opacity:1;scale:.6}to{opacity:0;scale:13}}
+#fauna .vit-botones{position:absolute;right:clamp(20px,3vw,44px);bottom:clamp(20px,2.6vw,36px);width:calc(43.1% - clamp(48px,6.4vw,94px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+#fauna .vit-botones button{aspect-ratio:1;border-radius:14px;background:#000;overflow:hidden;transition:scale .2s var(--rebote)}
+#fauna .vit-botones img{display:block;width:100%;height:100%;object-fit:cover;opacity:.62;transition:opacity .2s}
+#fauna .vit-botones button:hover img,#fauna .vit-botones [aria-pressed="true"] img{opacity:1}
+#fauna .vit-botones button:hover{scale:1.05}
+#fauna .vit-botones [aria-pressed="true"]{outline:3px solid var(--ambar);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){#fauna.cambia li.va :is(img,div),#fauna.cambia li.va::after{animation:none}}
 .mundos{background:var(--muro-2)}
 .mundos>.caja{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:44px clamp(36px,6vw,96px);align-items:start}
 .mundos .largo{margin-top:18px;max-width:46ch;font-size:1.13rem;color:var(--tinta-2)}
@@ -104,8 +137,15 @@
 .modos-r div{display:grid;grid-template-columns:minmax(0,.62fr) minmax(0,1fr);gap:4px 22px;align-items:baseline;padding:16px 0;border-bottom:2px solid var(--linea)}
 .modos-r div:first-child{padding-top:0}.modos-r div:last-child{border:0}
 .modos-r dd{color:var(--tinta-2)}
-@media (max-width:900px){.ret-abajo>.caja,.mundos>.caja{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:760px){.dia-cielo img{object-position:76% 50%}.criaturas ul{grid-template-columns:minmax(0,1fr)}.criaturas img{aspect-ratio:16/10}.dia>.caja{gap:300px}.sol p{min-height:84px}.modos-r div{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.mundos>.caja{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:760px){.dia-cielo img{object-position:76% 50%}.dia>.caja{gap:300px}.sol p{min-height:84px}.modos-r div{grid-template-columns:minmax(0,1fr)}}
 
+@media (max-width:860px){
+  #fauna.lista>ul>li{grid-template-columns:minmax(0,1fr);align-content:start}
+  #fauna.lista li img{height:auto;aspect-ratio:16/11}
+  #fauna.lista li>div{padding:20px 20px 4px}
+  #fauna.cambia li.va::after{left:50%;top:130px}
+  #fauna .vit-botones{position:static;width:auto;grid-template-columns:repeat(9,minmax(54px,1fr));padding:14px 20px 20px;gap:8px;overflow-x:auto;scrollbar-width:none}
+}
 /* Lo que va suelto encima del paisaje, con fondo para que se lea */
 .aqui :is(.aqui-donde,.llevar summary,.pasos-app){width:fit-content;padding:7px 12px;border-radius:var(--esquina-b,10px);background:rgba(20,10,26,.74);color:#fff;opacity:1}

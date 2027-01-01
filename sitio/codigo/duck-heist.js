@@ -331,8 +331,31 @@ const ropero = ARTE.looks.map(l => { const q = document.createElement('li'), i =
 
 alCambiarIdioma.push(() => { ponArma(arma); ponCompa(B.q); ponAlerta(A.n); marcaFuga(); marcaTren(); ropero.forEach(([b, n]) => { b.textContent = tr(n); }); });
 
+/* ===== Se busca: los diez carteles, con la regla y la recompensa de cada nivel (salen de juegos/duck-heist/src/sebusca/sebusca.ts) ===== */
+{
+  const NIVELES = [
+    [500,'Ya te conocen','They know you','Entras con una sirena prendida.','You walk in with one siren already on.','sirena','siren'],
+    [1000,'Precios de susto','Scary prices','Todas las tiendas cobran 25% más.','Every shop charges 25% more.','recibos','receipt'],
+    [2500,'Más vigilancia','More eyes on you','En cada pelea hay un guardia más.','There’s one more guard in every fight.','migajas','crumb'],
+    [5000,'Gente pesada','Heavy hitters','Salen más guardias de élite.','More elite guards show up.','insignias','badge'],
+    [10000,'Sin descanso','No rest','Bajar de piso ya no te cura.','Going down a floor no longer heals you.','vapor','steam'],
+    [25000,'Gatillo fácil','Trigger-happy','Los guardias disparan más seguido.','Guards shoot more often.','chispas','spark'],
+    [50000,'Un corazón menos','One heart short','Entras con un corazón menos.','You start with one heart less.','corazones','heart'],
+    [100000,'Radio abierta','Open radio','Los refuerzos llegan desde la primera sirena.','Backup arrives from the very first siren.','plumas','feather'],
+    [250000,'Salida corta','Short way out','Con el Pan Dorado tienes 70 segundos para salir.','With the Golden Bread you have 70 seconds to get out.','relámpagos','lightning'],
+    [1000000,'Nadie se escapa','No one gets away','Cada jefe llega con dos guardias de élite.','Every boss brings two elite guards.','dorada','golden'],
+  ], fila = $('buscan'); let va = 0;
+  const botones = NIVELES.map((_, n) => { const b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--n', n); b.addEventListener('click', () => { va = n; pinta(); }); fila.append(b); return b; });
+  function pinta(){
+    const [panes, n, en, r, ren, e, een] = NIVELES[va], miles = panes.toLocaleString(di('es-MX', 'en-US'));
+    $('bu-n').textContent = `${va + 1}. ${di(n, en)}`; $('bu-r').textContent = `${di(r, ren)} ${di(e === 'dorada' ? 'Ganas la estela dorada.' : `Ganas la estela de ${e}.`, `You earn the ${een} trail.`)}`; $('bu-g').textContent = di(`${miles} panes por ti`, `${miles} loaves for you`);
+    botones.forEach((b, i) => { b.setAttribute('aria-pressed', String(i === va)); b.setAttribute('aria-label', di(`Nivel ${i + 1}: ${NIVELES[i][1]}`, `Level ${i + 1}: ${NIVELES[i][2]}`)); });
+  }
+  pinta(); alCambiarIdioma.push(pinta);
+}
+
 /* ===== El hilo rojo que une las tres notas ===== */
 new ResizeObserver(() => {
-  const r = $('tablero').getBoundingClientRect(), p = [...document.querySelectorAll('.pasos .hoja')].map(h => { const x = h.getBoundingClientRect(); return [x.left - r.left + x.width / 2 - 8, x.top - r.top + 1]; });
+  const p = [...document.querySelectorAll('.pasos .hoja')].map(h => [h.offsetLeft + h.offsetWidth / 2, h.offsetTop - 2]);
   $('hilo').setAttribute('d', `M${p[0]}` + p.slice(1).map((a, i) => `Q${(p[i][0] + a[0]) / 2} ${Math.max(p[i][1], a[1]) + 16} ${a}`).join(''));
 }).observe($('tablero'));

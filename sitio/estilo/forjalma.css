@@ -28,7 +28,7 @@
 .familias button:hover{background:#63304f}
 .familias button[aria-pressed="true"]{background:#7a3a4c}
 .familias i{width:48px;height:48px;background-image:var(--hoja);background-repeat:no-repeat;image-rendering:pixelated}
-.forj-arma{grid-area:arma;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.forj-arma{grid-area:arma;align-self:start;display:flex;flex-direction:column;align-items:center}
 #yunque{width:min(100%,400px);height:470px;padding:0;border:0;background:none;cursor:pointer}
 .forj-ficha{position:relative;width:min(100%,460px);margin-top:14px;text-align:center}
 .forj-ficha p{display:grid;gap:4px;font:400 1.4rem/1 var(--letra);color:#f7d9a8}
@@ -36,14 +36,18 @@
 .etapas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:14px}
 .etapas button{min-height:46px;padding:4px 4px 8px;background:#4a2440;color:#ffe8b0}
 .etapas button[aria-pressed="true"]{background:#ffc23c;color:#2a0f18}
-.forj-abajo>.caja{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:clamp(30px,4vw,64px);align-items:center}
-.forj-abajo .datos{grid-column:1/-1}
+.forj-abajo>.caja{display:grid;gap:clamp(30px,3.4vw,50px)}
+.forj-abajo figure{order:-1}
+.forj-abajo video{aspect-ratio:2/1}
+.forj-abajo .forj-como{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px clamp(20px,2.6vw,38px)}
+@media (max-width:1000px){.forj-abajo .forj-como{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.forj-abajo .forj-como{grid-template-columns:minmax(0,1fr)}.forj-abajo video{aspect-ratio:16/10}}
 .peli video{border:4px solid #1c0a14;outline:4px solid #f0b050;background:#1c0a14}
 .peli .ver{background:#ffc23c;color:#2a0f18}
 .forj-como{display:grid;gap:26px}
 .forj-como dt{font:400 2.1rem/1 var(--letra)}
 .forj-como dd{margin-top:6px;max-width:42ch;color:var(--fragua-tinta-2)}
-.forj-hoy{grid-column:1/-1;max-width:72ch;font-size:1.1rem;color:var(--fragua-tinta-2)}
+.forj-hoy{max-width:72ch;font-size:1.1rem;color:var(--fragua-tinta-2)}
 .forj-hoy b{color:var(--fragua-tinta);font-weight:600}
 .px{image-rendering:pixelated}
 .cual input + span,kbd{font-size:1.35rem}
@@ -53,19 +57,60 @@
 /* El combate: la foto del aro a un lado y, debajo, lo que se puede ajustar */
 .forj-combate{padding-top:8px}
 .forj-combate .caja{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:center}
-.forj-combate img{width:100%;border:4px solid #1c0a14;outline:4px solid #f0b050;background:#1c0a14}
+/* El duelo: el aro grande se cierra sobre el chico y hay que tocar justo ahí */
+.duelo{position:relative;border:4px solid #1c0a14;outline:4px solid #f0b050;background:#1c0a14;overflow:hidden}
+.duelo img{display:block;width:100%;height:auto;aspect-ratio:1020/762}
+.duelo canvas{position:absolute;inset:0;width:100%;height:auto;aspect-ratio:340/254;image-rendering:pixelated;pointer-events:none}
+.duelo #pega{position:absolute;inset:0;z-index:2;display:grid;place-items:center;width:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none}
+.duelo #pega:focus-visible{outline-offset:-8px}
+#pega span{margin-top:12%;padding:10px 30px 16px;border:4px solid #1c0a14;background:#ffc23c;box-shadow:inset 0 -5px 0 #c2501c;color:#2a0f18;font:400 2.1rem/1 var(--letra)}
+#pega:hover span{background:#ffd56e}
+.duelo.va #pega span{visibility:hidden}
+.forj-combate #duelo-voz{position:relative;max-width:none;min-height:78px;margin:0;padding:18px 22px;border-width:4px 0 0;outline-width:3px;color:#fff3dc;font:400 1.6rem/1.05 var(--letra)}
+.vida{position:absolute;z-index:1;top:14px;left:14px;width:min(38%,210px);padding:6px 10px 10px;border:3px solid #1c0a14;outline:2px solid #f0b050;outline-offset:-5px;background:rgba(26,12,24,.92);color:#fff3dc}
+.vida-tu{left:auto;right:14px}
+.vida b{display:block;font:400 1.3rem/1 var(--letra)}
+.vida i{display:block;height:9px;margin-top:5px;background:#4a2440}
+.vida em{display:block;height:100%;background:#7ac45c;transform-origin:0 0;transition:transform .25s steps(5)}
+.vida em.poca{background:#e8503a}
+.duelo.golpe img{animation:duele .34s steps(4)}
+.duelo.recibe{animation:tiembla .3s steps(4)}
+.duelo.cae img{filter:grayscale(1) brightness(.45);transition:filter .6s steps(6)}
+@keyframes duele{0%{filter:brightness(5);transform:translateX(-7px)}50%{filter:brightness(1.6);transform:translateX(6px)}100%{filter:none;transform:none}}
+@keyframes tiembla{25%{translate:-7px 4px}50%{translate:6px -4px}75%{translate:-3px 2px}}
+@media (prefers-reduced-motion:reduce){.duelo.golpe img,.duelo.recibe{animation:none}}
 .forj-combate p{margin-top:18px;max-width:52ch;font-size:1.12rem;color:var(--fragua-tinta-2)}
 .forj-combate dl{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
 @media (max-width:900px){.forj-combate .caja,.forj-combate dl{grid-template-columns:minmax(0,1fr)}}
 
 /* Las leyendas: cada arma en su vitrina, con su nombre y de dónde viene */
-.forj-leyendas ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px clamp(14px,2vw,28px);margin-top:clamp(26px,3vw,42px)}
-.forj-leyendas i{display:grid;place-items:center;aspect-ratio:1.35;border:4px solid #1c0a14;outline:4px solid #f0b050;background:#2a1428}
-.forj-leyendas i::before{content:"";width:128px;height:128px;background:url("/media/forj-leyendas-v2.webp") calc(var(--n)*-128px) 0/1536px 128px no-repeat;image-rendering:pixelated}
-.forj-leyendas h3{margin-top:18px;font-size:clamp(1.55rem,2.1vw,1.9rem);line-height:1}
-.forj-leyendas li p{margin-top:5px;color:var(--fragua-tinta-2)}
-@media (max-width:860px){.forj-leyendas ul{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:620px){.forj-leyendas ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 18px}}
+.forj-leyendas .vitrina{margin-top:clamp(26px,3vw,42px)}
+.forj-leyendas .vitrina:not(.lista)>ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px}
+.forj-leyendas li>i{--e:1;position:relative;display:block;width:calc(128px*var(--e));height:calc(128px*var(--e));background:url("/media/forj-leyendas-v2.webp") calc(var(--n)*-128px*var(--e)) 0/calc(1536px*var(--e)) calc(128px*var(--e)) no-repeat;image-rendering:pixelated}
+.vitrina.lista>ul>li{display:grid}
+/* El arma sobre su altar, con rayos que giran a saltos, como en el juego */
+.forj-leyendas .lista{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:4px solid #1c0a14;outline:4px solid #f0b050;background:#1c0a14;color:#fff3dc}
+.forj-leyendas .lista>ul{position:relative;overflow:hidden;background:#3a1630}
+.forj-leyendas .lista>ul::before{content:"";position:absolute;left:50%;top:42%;width:1100px;height:1100px;margin:-550px;background:repeating-conic-gradient(#6b2540 0 15deg,transparent 0 30deg);-webkit-mask-image:radial-gradient(closest-side,#000 20%,transparent);mask-image:radial-gradient(closest-side,#000 20%,transparent)}
+.forj-leyendas .lista li{position:relative;grid-template-rows:1fr auto;justify-items:center;align-items:center;padding:28px 24px 30px;text-align:center}
+.forj-leyendas .lista li>i{--e:3}
+.forj-leyendas .lista h3{font-size:clamp(2.4rem,3.8vw,3.5rem);line-height:.95;color:#ffe8b0}
+.forj-leyendas .lista li p{margin-top:8px;font-size:1.12rem;color:#f7d9a8}
+.forj-leyendas .vit-botones{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-left:4px solid #1c0a14}
+.forj-leyendas .vit-botones button{display:grid;place-items:center;min-height:118px;background:#2a1428;overflow:hidden}
+.forj-leyendas .vit-botones button:hover{background:#4a2440}
+.forj-leyendas .vit-botones [aria-pressed="true"]{background:#7a3a4c;box-shadow:inset 0 0 0 4px #ffc23c}
+.forj-leyendas .vit-botones i{width:96px;height:96px;background:url("/media/forj-leyendas-v2.webp") calc(var(--n)*-96px) 0/1152px 96px no-repeat;image-rendering:pixelated}
+@media (prefers-reduced-motion:no-preference){
+  .forj-leyendas .lista>ul::before{animation:gira 9s steps(48) infinite}
+  .forj-leyendas .lista li.va>i{animation:flota 2.4s steps(6) infinite alternate}
+  .forj-leyendas .cambia li.va>i{animation:surge .5s steps(7) both,flota 2.4s .5s steps(6) infinite alternate}
+}
+@keyframes gira{to{rotate:360deg}}
+@keyframes flota{from{translate:0 6px}to{translate:0 -10px}}
+@keyframes surge{from{transform:scale(.4);filter:brightness(6)}60%{transform:scale(1.14);filter:brightness(2)}to{transform:none;filter:none}}
+@media (max-width:900px){.forj-leyendas .lista{grid-template-columns:minmax(0,1fr)}.forj-leyendas .vit-botones{border:0;border-top:4px solid #1c0a14;grid-template-columns:repeat(6,1fr)}.forj-leyendas .lista li>i{--e:2}.forj-leyendas .vit-botones button{min-height:60px;height:clamp(60px,15vw,110px)}.forj-leyendas .vit-botones i{width:64px;height:64px;background-position:calc(var(--n)*-64px) 0;background-size:768px 64px}}
+@media (max-width:420px){.forj-leyendas .vit-botones i{width:48px;height:48px;background-position:calc(var(--n)*-48px) 0;background-size:576px 48px}}
 
 /* Después del final */
 .forj-final{background:var(--muro-2)}
@@ -118,15 +163,21 @@
 .zonas button[aria-pressed="true"]{background:#ffc23c;color:#2a0f18}
 
 /* Los Corrompidos: el último, Vhorr, ocupa su propia fila. En el celular se deslizan de lado */
-.maestros ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:30px clamp(18px,2.4vw,34px);margin-top:clamp(26px,3vw,42px)}
+.maestros .pasa{margin-top:clamp(26px,3vw,42px)}
+.maestros .pasa>ul{padding-block:4px}
+.maestros li{display:grid;grid-template-rows:auto 1fr;width:min(480px,84vw)}
 .maestros img{width:100%;border:4px solid #1c0a14;border-bottom:0;background:#1c0a14}
 .maestros .ventana{color:#fff3dc;padding:20px 22px 24px}
-.maestros li{display:grid;grid-template-rows:auto 1fr}
 .maestros p{margin-top:8px;color:#f7d9a8}
-@media (min-width:761px){.maestros li:last-child{grid-column:1/-1;grid-template:auto/minmax(0,1fr) minmax(0,1fr)}.maestros li:last-child img{height:100%;border-bottom:4px solid #1c0a14;border-right:0;object-fit:cover}.maestros li:last-child .ventana{display:flex;flex-direction:column;justify-content:center;padding:clamp(24px,4vw,56px)}.maestros li:last-child h3{font-size:clamp(2.2rem,3.6vw,3.2rem);line-height:1}.maestros li:last-child p{margin-top:14px;font-size:1.15rem}}
+.pasa-n button{border:3px solid #1c0a14}
+/* Al llegar, las cosas entran a saltos, como cuadros de pixel */
+@supports (animation-timeline:view()){@media (prefers-reduced-motion:no-preference){
+  .forj-dos>div,.forj-historia img,.reac li,.forj-abajo figure,.forj-como>div{animation:forja steps(9) both;animation-timeline:view();animation-range:entry 0% entry 85%}
+}}
+@keyframes forja{from{transform:translateY(48px);filter:brightness(2.6) sepia(1) saturate(3);opacity:0}45%{opacity:1}to{transform:none;filter:none;opacity:1}}
 @media (max-width:900px){.ruedas,.zonas{grid-template-columns:minmax(0,1fr)}.forj-historia .caja{grid-template-columns:minmax(0,1fr)}.zonas ol{grid-template:repeat(2,auto)/none;grid-auto-flow:column;grid-auto-columns:max-content;margin-inline:calc((100vw - 100%)/-2);padding:5px calc((100vw - 100%)/2);overflow-x:auto;scrollbar-width:none}.zonas button{font-size:1.45rem;padding:11px 14px 15px}.zona-ve p{min-height:4.6em}}
-@media (max-width:760px){.maestros ul{display:flex;gap:14px;margin-inline:calc((100vw - 100%)/-2);padding-inline:calc((100vw - 100%)/2);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.maestros li{flex:0 0 82%;scroll-snap-align:center}.gana{min-height:0;padding:20px}}
-@media (max-width:900px){.fragua .caja{grid-template-columns:minmax(0,1fr);grid-template-areas:"dice" "arma" "panel"}.forj-abajo>.caja{grid-template-columns:minmax(0,1fr)}.forj-abajo figure{order:-1}}
+@media (max-width:760px){.gana{min-height:0;padding:20px}}
+@media (max-width:900px){.fragua .caja{grid-template-columns:minmax(0,1fr);grid-template-areas:"dice" "arma" "panel"}}
 @media (max-width:620px){#yunque{height:352px}.ventana{padding:16px 14px}.elementos,.familias{gap:4px}}
 @media (max-width:460px){.elementos button{padding-inline:0;font-size:1.12rem}}
 @media (max-width:380px){.reac li{gap:7px;padding-inline:8px;font-size:1.15rem}.familias{grid-template-columns:repeat(4,1fr)}.elementos button{font-size:1rem}}

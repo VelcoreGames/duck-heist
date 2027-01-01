@@ -1,18 +1,19 @@
 <div class="dh">
-  <!-- El plan, clavado en el corcho -->
-  <div class="caja">
-    <div class="tablero" id="tablero">
-      <svg class="hilo" aria-hidden="true"><path id="hilo"/></svg>
+  <!-- El golpe: la partida corre en la pared y el plan está clavado en el corcho -->
+  <section class="golpe" aria-labelledby="t-dh">
+    <div class="golpe-peli">{{video}}</div>
+    <div class="caja">
       <div class="hoja recado">
         <h1 class="dh-logo" id="t-dh"><img class="px" src="/media/dh-logo-v5.png" width="564" height="84" alt="Duck Heist"><span>El Banco del Pan</span></h1>
         <p>[[¡El precio del pan es un robo! Así que este pollito se los va a regresar: entra al banco, baja seis pisos, carga con el Pan Dorado y sal corriendo antes de que lo cierren.||The price of bread is daylight robbery! So this chick is returning the favor: break into the bank, go down six floors, grab the Golden Bread and run out before they lock the place down.]]</p>
         {{aqui}}
         <p class="nota">[[Entras como invitado. Con una cuenta, tu progreso se guarda en la nube.||Play as a guest. With an account, your progress is saved in the cloud.]]</p>
       </div>
-      <figure class="hoja foto">
-        {{video}}
-        <figcaption>[[Así se juega||This is how it plays]]</figcaption>
-      </figure>
+    </div>
+  </section>
+  <div class="tablero" id="tablero">
+    <svg class="hilo" aria-hidden="true"><path id="hilo" pathLength="1"/></svg>
+    <div class="caja">
       <ol class="pasos">
         <li class="hoja"><b>1</b><span>[[Entras por la puerta principal, a tiros de pan.||Walk in through the front door, bread blazing.]]</span></li>
         <li class="hoja"><b>2</b><span>[[Bajas seis pisos. Cada uno lo cuida gente distinta.||Go down six floors. Each one has its own guards.]]</span></li>
@@ -20,7 +21,9 @@
       </ol>
       <div class="hoja sobre">{{datos}}</div>
     </div>
+  </div>
 
+  <div class="caja">
     <!-- El mini atraco: se juega aquí mismo -->
     <div class="cab prueba-aqui"><h2>[[Calienta aquí mismo||Warm up right here]]</h2><p>[[Róbate las migajas antes de que te alcance la policía. Cada diez se prende una sirena, y con las cinco sale el Pan Dorado.||Steal the crumbs before the cops catch you. Every ten sets off a siren, and with all five the Golden Bread comes out.]]</p></div>
   </div>
@@ -73,7 +76,8 @@
     <!-- Lo que sigue al ganar -->
     <div class="caja buscan" id="se-busca">
       <div class="cab"><h3>[[¿Escapaste? Ahora te buscan||Got away? Now you’re wanted]]</h3><p>[[Al ganar se abre Se busca: diez niveles, cada uno con una regla más dura encima de las anteriores. Cada vez que escapas ganas una estela nueva para tu esquive, y la recompensa por ti sube hasta un millón de panes.||Win once and Wanted (Se busca) opens up: ten levels, each one stacking another tough rule on top of the last. Every escape earns a new trail for your dash, and the bounty on your head climbs to a million loaves.]]</p></div>
-      <div class="buscan-fila" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i><i style="--n:3"></i><i style="--n:4"></i><i style="--n:5"></i><i style="--n:6"></i><i style="--n:7"></i><i style="--n:8"></i><i style="--n:9"></i></div>
+      <div class="buscan-fila" id="buscan" role="group" data-di="Niveles de Se busca|Wanted levels"></div>
+      <div class="hoja buscan-dice" aria-live="polite"><b id="bu-n"></b><p id="bu-r"></p><p class="bu-gana" id="bu-g"></p></div>
     </div>
   </div>
 
