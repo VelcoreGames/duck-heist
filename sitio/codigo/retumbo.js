@@ -10,7 +10,7 @@ function escucha(){
 $('oir').addEventListener('click', escucha);
 if (!QUIETO) new IntersectionObserver((en, o) => { if (en.some(e => e.isIntersecting)) { o.disconnect(); escucha(); } }, { threshold:1 }).observe($('oir'));
 
-/* ===== La canción del Cuito: las cinco notas de la ocarina del juego. Empieza con dos y cada vuelta agrega una ===== */
+/* ===== La canción del coatí: las cinco notas de la ocarina del juego. Empieza con dos y cada vuelta agrega una ===== */
 {
   const TONOS = [293.66, 349.23, 392, 440, 523.25], CANCION = [2, 4, 3, 1], PASO = 550, caja = $('cancion'), botones = [...$('notas').children], lugares = [...$('partitura').children];
   let audio, largo = 2, van = 0, canta = false, estado = 'espera', reloj = [];
@@ -23,7 +23,7 @@ if (!QUIETO) new IntersectionObserver((en, o) => { if (en.some(e => e.isIntersec
   }
   const VOCES = {
     espera:['Toca «Que cante» y pon atención.','Press “Let it sing” and pay attention.'], canta:['Está cantando…','It’s singing…'], repite:['Ahora tú.','Your turn.'],
-    mas:['¡Eso! Ahora con una nota más.','That’s it! Now with one more note.'], mal:['Esa no era. Escúchala otra vez.','Not that one. Listen again.'], amigo:['¡Se va contigo! Ya sabes la canción del Cuito.','It’s coming with you! You know the Cuito’s song now.'],
+    mas:['¡Eso! Ahora con una nota más.','That’s it! Now with one more note.'], mal:['Esa no era. Escúchala otra vez.','Not that one. Listen again.'], amigo:['¡Se va contigo! Ya sabes la canción del coatí.','It’s coming with you! You know the coati’s song now.'],
   };
   const voz2 = () => { $('canta-voz').textContent = di(...VOCES[estado]); }, pon = e => { estado = e; voz2(); caja.classList.toggle('canta', e === 'canta'); caja.classList.toggle('amigo', e === 'amigo'); };
   const luego = (f, ms) => reloj.push(setTimeout(f, ms)), brinca = (x, ms = 300) => { x.classList.remove('suena'); void x.offsetWidth; x.classList.add('suena'); setTimeout(() => x.classList.remove('suena'), ms); };
@@ -50,7 +50,7 @@ if (!QUIETO) new IntersectionObserver((en, o) => { if (en.some(e => e.isIntersec
   const fotos = [...$('dia-cielo').children], barraSol = $('hora'); let visto = 1, tocado = false;
   const HORAS = [
     [['Amanece','Dawn'],['La luz entra de lado y todavía se ven estrellas.','Light comes in sideways and there are still stars out.']], [['Mediodía','Noon'],['Es buen momento para juntar ramas, fibra y piedra.','A good time to gather branches, fiber and stone.']],
-    [['Tarde','Afternoon'],['Ve pensando en la leña.','Start thinking about firewood.']], [['Atardece','Dusk'],['Te queda poco para prender un fuego.','Not long left to light a fire.']], [['Noche','Night'],['Escucha antes de dar un paso: algo chasquea en la selva.','Listen before you take a step: something is clicking in the jungle.']],
+    [['Tarde','Afternoon'],['Ve pensando en la leña.','Start thinking about firewood.']], [['Atardece','Dusk'],['Te queda poco para prender un fuego.','Not long left to light a fire.']], [['Noche','Night'],['Escucha antes de dar un paso: algo gruñe en la selva.','Listen before you take a step: something is growling in the jungle.']],
   ];
   const pinta = () => {
     const v = +barraSol.value, i = Math.round(v); fotos.forEach((f, k) => { f.style.opacity = k <= v ? 1 : Math.max(0, 1 - (k - v)); });

@@ -130,8 +130,8 @@ async function unTamano(nav, w, h, dedo, pagina, idioma) {
   await cierra(p, que);
 }
 
-/** Dónde quedó el Murgo en las fotos de la noche de RETUMBO, de 0 a 1. */
-const MURGO = { ancho: [.59, .61], alto: [.55, .62] };
+/** Dónde quedó el jaguar en las fotos de la noche de RETUMBO, de 0 a 1. */
+const JAGUAR = { ancho: [.565, .7], alto: [.51, .68] };
 
 const PARTES = {
   /** En cada aparato, solo lo suyo: jugar en la PC, la app en Android y el inicio en iPhone. */
@@ -255,7 +255,7 @@ const PARTES = {
   /** RETUMBO: la canción, el día y la semilla. */
   async isla(nav) {
     casa ??= await sirve(SITIO); await Promise.all([['pc', {}], ['celular', { ve: CEL, dedo: true }], ['quieta', { quieta: true }]].map(async ([que, o]) => {
-      const p = await abre(nav, { ...o, pagina: RET }), toca = l => o.dedo ? l.tap() : l.click(), nota = n => toca(p.locator('#notas button').nth(n)), voz = () => p.locator('#canta-voz').innerText(); await ver(p, '#ocarina'); await toca(p.locator('#canta')); ok(await hasta(p, () => document.getElementById('canta-voz').textContent === 'Ahora tú.', 6000), `${que}: el Cuito canta y te toca`);
+      const p = await abre(nav, { ...o, pagina: RET }), toca = l => o.dedo ? l.tap() : l.click(), nota = n => toca(p.locator('#notas button').nth(n)), voz = () => p.locator('#canta-voz').innerText(); await ver(p, '#ocarina'); await toca(p.locator('#canta')); ok(await hasta(p, () => document.getElementById('canta-voz').textContent === 'Ahora tú.', 6000), `${que}: el coatí canta y te toca`);
       await nota(0); ok(await voz() === 'Esa no era. Escúchala otra vez.', `${que}: si te equivocas te lo repite`); for (const largo of [2, 3, 4]) { ok(await hasta(p, () => document.getElementById('canta-voz').textContent === 'Ahora tú.', 9000), `${que}: canta ${largo} notas`); for (const n of [2, 4, 3, 1].slice(0, largo)) { await nota(n); await espera(60); } }
       ok(await hasta(p, () => document.getElementById('cancion').classList.contains('amigo'), 3000), `${que}: con toda la canción se va contigo`); await ver(p, '#hora'); await p.locator('#hora').fill('4'); await p.locator('#hora').dispatchEvent('input'); ok(await p.locator('#hora-n').innerText() === 'Noche' && await p.evaluate(() => [...document.getElementById('dia-cielo').children].every(f => +getComputedStyle(f).opacity > .9 || f.style.opacity !== '')), `${que}: el sol se mueve hasta la noche`);
       await ver(p, '#semilla'); await p.locator('#semilla').fill('Mi Isla 7'); await p.route('https://retumbo.velcoregames.com/**', r => r.fulfill({ body: 'ok', contentType: 'text/html' })); await p.locator('#semilla').press('Enter'); ok(await hasta(p, () => location.host === 'retumbo.velcoregames.com' && new URLSearchParams(location.search).get('semilla') === 'Mi Isla 7', 5000), `${que}: la semilla abre ese mundo (${p.url()})`); await p.context().close();
@@ -419,10 +419,10 @@ const PARTES = {
       const p = await abre(nav, { ...o, pagina: RET }), va = () => p.evaluate(() => +getComputedStyle(document.getElementById('oye')).getPropertyValue('--onda')), voz = p.locator('#oir-voz'), prende = () => hasta(p, () => +getComputedStyle(document.getElementById('oye')).getPropertyValue('--onda') === 1 && getComputedStyle(document.getElementById('oir-voz')).opacity === '1', 6000);
       if (que === 'quieta') ok(await va() === 0 && !await voz.isVisible(), 'quieta: empieza en silencio'); await ver(p, '#oir'); ok(await hasta(p, () => [...document.querySelectorAll('.oye img')].every(i => i.complete && i.naturalWidth), 6000), `${que}: llegan las dos noches`); ok(p.pidio.filter(u => /ret-(noche|oido)-(cel-)?v/.test(u)).every(u => u.includes('-cel-') === (que === 'celular')), `${que}: solo baja las de su tamaño`);
       if (que === 'quieta') { await espera(1500); ok(await va() === 0, 'quieta: no suena sola'); await p.locator('#oir').click(); } else ok(await hasta(p, () => document.getElementById('oye').classList.contains('suena')), `${que}: al llegar suena una vez`);
-      ok(await prende(), `${que}: el pulso enciende todo y sale el aviso`); ok(await hasta(p, () => document.getElementById('oir-voz').innerText.includes('Murgo'), 1000), `${que}: dice lo que hay`);;
+      ok(await prende(), `${que}: el pulso enciende todo y sale el aviso`); ok(await hasta(p, () => document.getElementById('oir-voz').innerText.toLowerCase().includes('jaguar'), 1000), `${que}: dice lo que hay`);;
       if (que === 'pc') { ok(await hasta(p, () => document.getElementById('oye').classList.contains('calla'), 11000) && await hasta(p, () => getComputedStyle(document.querySelector('.oido')).opacity === '0'), 'pc: después vuelve a la calma'); await p.locator('#oir').click(); ok(await prende() && await p.evaluate(() => getComputedStyle(document.querySelector('.oido')).opacity === '1'), 'pc: el botón vuelve a escuchar'); await p.locator('#oir').focus(); await p.keyboard.press('Enter'); ok(await va() < 1, 'pc: también con Enter'); }
-      // El Murgo encendido queda a la vista: ni el botón ni el aviso lo tapan.
-      const tapa = await p.evaluate(([x, y]) => { const c = document.getElementById('oye').getBoundingClientRect(), i = document.querySelector('.oye img'), k = Math.max(c.width / i.naturalWidth, c.height / i.naturalHeight), px = c.left + c.width / 2 + (x - .5) * i.naturalWidth * k, py = c.bottom - (1 - y) * i.naturalHeight * k; return px < c.left + 20 || px > c.right - 20 ? 'se sale' : [...document.querySelectorAll('.oir button,.oir p,.oye h2,.oye .largo,.oye .acciones a')].filter(e => e.checkVisibility()).find(e => { const r = e.getBoundingClientRect(); return px > r.left - 8 && px < r.right + 8 && py > r.top - 8 && py < r.bottom + 8; })?.className ?? ''; }, que === 'celular' ? MURGO.alto : MURGO.ancho); ok(!tapa, `${que}: nada tapa al Murgo (${tapa})`);
+      // El jaguar encendido queda a la vista: ni el botón ni el aviso lo tapan.
+      const tapa = await p.evaluate(([x, y]) => { const c = document.getElementById('oye').getBoundingClientRect(), i = document.querySelector('.oye img'), k = Math.max(c.width / i.naturalWidth, c.height / i.naturalHeight), px = c.left + c.width / 2 + (x - .5) * i.naturalWidth * k, py = c.bottom - (1 - y) * i.naturalHeight * k; return px < c.left + 20 || px > c.right - 20 ? 'se sale' : [...document.querySelectorAll('.oir button,.oir p,.oye h2,.oye .largo,.oye .acciones a')].filter(e => e.checkVisibility()).find(e => { const r = e.getBoundingClientRect(); return px > r.left - 8 && px < r.right + 8 && py > r.top - 8 && py < r.bottom + 8; })?.className ?? ''; }, que === 'celular' ? JAGUAR.alto : JAGUAR.ancho); ok(!tapa, `${que}: nada tapa al jaguar (${tapa})`);
       await cierra(p, `retumbo ${que}`);
     }
   },
