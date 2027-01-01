@@ -17,7 +17,8 @@ import { T,LOCALE } from './i18n';
 import { DEFAULT_BINDINGS, normalizeBindings, remapBinding, keyLabel } from './controls';
 import { beginControlCapture, requestControlReset, cancelControlReset, resetControls } from './controlsUI';
 import { endlessRoundKind, rewardRounds, endlessScale, endlessOverdrive, endlessHazardTiming, endlessStage } from './endless';
-import { bossVisualIdentityKey, drawBoss, drawDuckSkin, drawPoliciaPato, drawPoliciaRapido, drawPoliciaEscopeta, drawPoliciaAntidisturbios, drawDronPolicial, drawGuardGoose, drawSecurityPigeon, drawToasterTurret, drawRollingBagel, drawEvilCroissant, drawBankerChicken, drawChest, drawDoor, drawObstacle, drawShopPigeon, drawPedestal, drawParticle, drawProjectile, drawCoin, drawBankKey, drawCrumbCluster } from './sprites';
+import { drawDuckSkin, drawPoliciaPato, drawPoliciaRapido, drawPoliciaEscopeta, drawPoliciaAntidisturbios, drawDronPolicial, drawGuardGoose, drawSecurityPigeon, drawToasterTurret, drawRollingBagel, drawEvilCroissant, drawBankerChicken, drawChest, drawDoor, drawObstacle, drawShopPigeon, drawPedestal, drawParticle, drawProjectile, drawCoin, drawBankKey, drawCrumbCluster } from './sprites';
+import { fichaDe, medidaDe, TODOS } from '../jefes/estilos';
 import { SPECIAL_ENEMIES, drawTacticalEnemy } from './tacticalSprites';
 import { pantallaDe } from '../menus/estado';
 import { acomodo } from '../menus/Menus';
@@ -707,64 +708,15 @@ export function runSelfChecks():CheckReport {
       drawDronPolicial(ctx,140,80,180,true);
       drawRollingBagel(ctx,170,80,180,true);
     });
-    check('Los diez bosses icónicos tienen módulos destructibles manuales',()=>{
-      const ids=['captain_honk','comisario_pico_duro','toaster_9000','general_ganso','don_levadura','director_seguridad','head_baker','el_auditor','ganso_antidisturbios','cajero_3000'];
-      for(const id of ids){
+    check('Solo las máquinas grandes traen piezas que se rompen',()=>{
+      for(const id of ['toaster_9000','director_seguridad','cajero_3000','bread_banker']){
         const parts=bossPartsFor(id);
-        assert(parts.length>0,id+' sin módulos destructibles');
-        assert(new Set(parts.map(p=>p.id)).size===parts.length,id+' repite IDs de módulo');
-        assert(parts.every(p=>p.hp===p.maxHp&&p.maxHp>0&&p.w>0&&p.h>0),id+' tiene módulo inválido');
-        assert(parts.every(p=>(p.exposedPhase??0)>=0&&(p.exposedPhase??0)<=2),id+' tiene exposición de fase inválida');
+        assert(parts.length>=2&&parts[0].id==='canon',id+' sin su cañón');
+        assert(new Set(parts.map(p=>p.id)).size===parts.length,id+' repite piezas');
+        assert(parts.every(p=>p.hp===p.maxHp&&p.maxHp>0&&p.w>0&&p.h>0),id+' tiene una pieza inválida');
       }
-      assert(bossPartsFor('director_seguridad').filter(p=>p.kind==='turret').length===2,'Director sin dos torretas independientes');
-      assert(bossPartsFor('ganso_antidisturbios').some(p=>p.kind==='shield'),'Antidisturbios sin escudo destructible');
-      assert(bossPartsFor('toaster_9000').filter(p=>p.kind==='reactor').length===2,'Dron de asalto sin reactores independientes');
-      const finalParts=bossPartsFor('bread_banker');
-      assert(finalParts.length===5,'Jefe final sin cinco módulos destructibles');
-      assert(finalParts.filter(p=>p.kind==='turret').length===2,'Jefe final sin drones destruibles');
-      assert(finalParts.some(p=>p.id==='vault_core'&&p.exposedPhase===1),'núcleo final sin exposición por fase');
-    });
-    check('Jefe final renderiza sus módulos intactos y destruidos en las tres fases',()=>{
-      const def=BOSSES.bread_banker;
-      const alive=bossPartsFor('bread_banker');
-      const broken=alive.map(p=>({...p,hp:0,destroyed:true}));
-      for(let phase=0;phase<3;phase++){
-        drawBoss(ctx,80,80,'bread_banker',260+phase*7,def.hp,def.hp,false,phase,.65,alive,phase,0,20);
-        drawBoss(ctx,80,80,'bread_banker',280+phase*7,def.hp,def.hp,false,phase,.65,broken,phase,0,20);
-      }
-    });
-    check('Estados destruidos de bosses icónicos siguen siendo renderizables',()=>{
-      const ids=['captain_honk','comisario_pico_duro','toaster_9000','general_ganso','don_levadura','director_seguridad','head_baker','el_auditor','ganso_antidisturbios','cajero_3000'];
-      for(const id of ids){
-        const def=BOSSES[id]??SUBBOSSES[id]??MINIBOSSES[id];
-        const parts=bossPartsFor(id).map(p=>({...p,hp:0,destroyed:true}));
-        drawBoss(ctx,80,80,id,180,def.hp,def.hp,false,Math.min(2,def.phases-1),.85,parts);
-      }
-    });
-    check('Coreografía manual renderiza windup, ataque y recuperación por boss icónico',()=>{
-      const ids=['captain_honk','comisario_pico_duro','toaster_9000','general_ganso','don_levadura','director_seguridad','head_baker','el_auditor','ganso_antidisturbios','cajero_3000'];
-      for(const id of ids){
-        const def=BOSSES[id]??SUBBOSSES[id]??MINIBOSSES[id];
-        const parts=bossPartsFor(id);
-        for(let atk=0;atk<Math.min(5,def.phases+2);atk++){
-          drawBoss(ctx,80,80,id,210+atk*3,def.hp,def.hp,false,Math.min(def.phases-1,1),.72,parts,atk,0,18);
-          drawBoss(ctx,80,80,id,230+atk*3,def.hp,def.hp,false,Math.min(def.phases-1,1),0,parts,undefined,12,18);
-        }
-      }
-    });
-    check('Subjefes y jefes icónicos tienen coreografía propia por fase',()=>{
-      const ids=['captain_honk','comisario_pico_duro','toaster_9000','general_ganso','don_levadura','director_seguridad','head_baker','el_auditor','ganso_antidisturbios','cajero_3000'];
-      for(const id of ids){
-        const def=BOSSES[id]??SUBBOSSES[id];
-        assert(!!def,'encuentro icónico ausente: '+id);
-        assert(def.phaseAttackPlan?.length===def.phases,'plan de fases incompleto: '+id);
-        def.phaseAttackPlan!.forEach((plan,phase)=>{
-          const maxAttack=2+phase;
-          assert(plan.length>=3,'fase sin rotación suficiente: '+id+' p'+phase);
-          assert(plan.every(atk=>Number.isInteger(atk)&&atk>=0&&atk<=maxAttack),'ataque fuera de rango: '+id+' p'+phase);
-          if(phase>0)assert(plan[0]===maxAttack,'la fase no abre con su ataque nuevo: '+id+' p'+phase);
-        });
-      }
+      for(const id of ['captain_honk','ganso_antidisturbios','head_baker','tax_collector'])assert(!bossPartsFor(id).length,id+' no es máquina y trae piezas');
+      assert(bossPartsFor('bread_banker',900,0).length===3&&!bossPartsFor('bread_banker',900,1).length&&!bossPartsFor('bread_banker',900,2).length,'el Gran Jefe solo trae piezas mientras va en su máquina');
     });
     check('La Escopeta de Migajas sigue siendo un abanico corto',()=>{
       const w=WEAPONS.breadcrumb_shotgun;
@@ -773,36 +725,12 @@ export function runSelfChecks():CheckReport {
       assert(w.fireRate>=28,'escopeta de jugador sin cadencia de escopeta');
       assert(ENEMIES.policia_escopeta.behavior==='shotgunner'&&ENEMIES.policia_escopeta.projectileType==='buckshot','enemigo escopetero perdió buckshot');
     });
-    check('Los 149 encuentros de jerarquía renderizan sin excepción',()=>{
+    // Cómo se ven, cómo pelean y que no haya dos iguales lo revisa src/jefes/revisa.ts.
+    check('Los 149 jefes tienen estilo, cuerpo y tamaño',()=>{
       const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
-      assert(all.length===149,'conteo total inesperado');
-      for(const b of all) for(let phase=0;phase<b.phases;phase++) drawBoss(ctx,40,40,b.id,120+phase*7,b.hp,b.hp,false,phase);
-    });
-    check('Los 149 encuentros renderizan telegraph, recuperación y daño crítico',()=>{
-      const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
-      for(const b of all){
-        const phase=Math.max(0,b.phases-1);
-        const step=2;
-        drawBoss(ctx,72,72,b.id,170,b.hp*.32,b.hp,false,phase,.78,b.legacy?bossPartsFor(b.id):undefined,step,0,14);
-        drawBoss(ctx,72,72,b.id,181,b.hp*.18,b.hp,false,phase,0,b.legacy?bossPartsFor(b.id):undefined,undefined,9,14);
-      }
-      assert(all.length===149,'catálogo incompleto durante prueba de pose/daño');
-    });
-    check('Los 149 encuentros tienen identidad visual estructural única',()=>{
-      const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
-      const keys=all.map(b=>bossVisualIdentityKey(b.id));
-      assert(keys.every(Boolean),'encuentro sin firma visual');
-      assert(new Set(keys).size===all.length,'dos encuentros comparten la misma firma visual estructural');
-      assert(bossVisualIdentityKey(FINAL_BOSS_ID)==='final:bread_banker:imperial-vault','firma final incorrecta');
-    });
-    check('Jefes usan proporciones e hitboxes realmente diversas',()=>{
-      const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES).filter(b=>!b.finalBoss)];
-      const proportions=new Set(all.map(b=>`${b.scaleX.toFixed(2)}x${b.scaleY.toFixed(2)}`));
-      assert(proportions.size>=6,'faltan perfiles corporales distintos');
-      assert(all.every(b=>b.hitboxW>0&&b.hitboxH>0),'hurtbox inválida');
-      assert(all.some(b=>b.hitboxW>b.hitboxH*1.35),'falta jefe claramente ancho');
-      assert(all.some(b=>b.hitboxH>b.hitboxW*1.35),'falta jefe claramente alto');
-      assert(all.some(b=>b.stationary),'faltan jefes-fortaleza estáticos');
+      assert(all.length===149&&TODOS.length===149,'conteo total inesperado');
+      for(const b of all){const f=fichaDe(b.id),m=medidaDe(b.id,0);assert(f.nivel===(b.id===FINAL_BOSS_ID?'final':BOSSES[b.id]?'boss':SUBBOSSES[b.id]?'sub':'mini'),b.id+' trae el tamaño de otro');assert(m.pisa>20&&m.alto>60,b.id+' sin medida');}
+      assert(new Set(all.map(b=>fichaDe(b.id).estilo)).size===5,'falta un estilo');
     });
     check('Todos los subjefes y jefes cubren doce roles de combate',()=>{
       const expected=['artillery','duelist','bulwark','swarm','sniper','storm','warden','charger','vortex','executioner','reactor','trickster'];
@@ -848,11 +776,6 @@ export function runSelfChecks():CheckReport {
     check('Todos los apoyos de las firmas de jefe existen',()=>{
       const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
       assert(all.every(b=>b.pattern.support.every(id=>!!ENEMIES[id])),'firma invoca un enemigo inexistente');
-    });
-    check('Los 149 encuentros pueden dibujarse sin excepción',()=>{
-      const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
-      all.forEach(b=>drawBoss(ctx,80,80,b.id,120,b.hp,b.hp,false,b.phases-1));
-      assert(all.length===149,'catálogo de jerarquía incompleto');
     });
     check('Pisos 1 a 5 rotan ocho jefes y piso 6 fija al Gran Jefe',()=>{
       assert(FLOOR_BOSS_POOL.length===6,'cantidad de pisos incorrecta');

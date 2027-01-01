@@ -59,8 +59,10 @@ const PIEZAS = [{ id: 'canon', kind: 'cannon' as const, x: -.9, y: -.4, w: .66, 
 /** Lo que le quita romperle una. */
 export const PIEZA_ROTA = .05;
 const traePiezas = (q: Pick<Enemy, 'bossType' | 'bossPhase'>) => { const { f } = formaDe(q.bossType, q.bossPhase); return f.estilo === 'maquinas' && f.nivel !== 'mini' ? f : null; };
+/** A las que vuelan el cañón les cuelga debajo. */
+const cuelga = (f: { cuerpo: string }, id: string) => f.cuerpo === 'vuela' && id === 'canon';
 export function piezasDe(tipo: string, vida: number, fase = 0): BossPartState[] {
-  const f = traePiezas({ bossType: tipo, bossPhase: fase }); if (!f) return []; const m = MEDIDA[f.nivel]; return PIEZAS.filter(p => f.cuerpo !== 'vuela' || p.id !== 'garra').map(p => { const hp = Math.max(20, Math.round(vida * p.vida)); return { id: p.id, kind: p.kind, offsetX: Math.round(p.x * m.ancho * (f.cuerpo === 'vuela' && p.id === 'canon' ? .35 : 1)), offsetY: Math.round(p.y * m.alto * (f.cuerpo === 'vuela' && p.id === 'canon' ? .6 : 1) + m.pisa * .3), w: Math.round(p.w * m.ancho), h: Math.round(p.h * m.alto), hp, maxHp: hp, destroyed: false }; });
+  const f = traePiezas({ bossType: tipo, bossPhase: fase }); if (!f) return []; const m = MEDIDA[f.nivel]; return PIEZAS.filter(p => f.cuerpo !== 'vuela' || p.id !== 'garra').map(p => { const hp = Math.max(20, Math.round(vida * p.vida)); return { id: p.id, kind: p.kind, offsetX: Math.round((cuelga(f, p.id) ? -.3 : p.x) * m.ancho), offsetY: Math.round((cuelga(f, p.id) ? -.27 : p.y) * m.alto + m.pisa * .3), w: Math.round(p.w * m.ancho), h: Math.round(p.h * m.alto), hp, maxHp: hp, destroyed: false }; });
 }
 /** Lo deja con el tamaño y las piezas de la forma en la que va. Sirve también para un atraco guardado de antes. */
 export function acomoda(q: Enemy) {

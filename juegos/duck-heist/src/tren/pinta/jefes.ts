@@ -1,41 +1,12 @@
-// Los cuatro jefes del tren y lo que sacan: las maletas, el boleto con sus filas, las tres campanas y la cabina con su caldera.
+// Lo que sacan los cuatro jefes del tren (ellos se dibujan en src/jefes/): las maletas, el boleto con sus filas, las tres campanas y la cabina con su caldera.
 // Lo que va a lastimar se avisa en el piso con orilla roja y con forma, no solo con color.
 import { CANVAS_HEIGHT as AL, CANVAS_WIDTH as AN, TILE_SIZE as T } from '../../game/constants';
 import type { Enemy, RoomContent } from '../../game/types';
 import { altoFila, altoLinea, CAMPANAS, filaDe, FILAS, PALANCA, PARED, SILBATO, VAPOR, type Palanca } from '../jefes';
-import { JEFE_ANCHO, JEFES_DIBUJO } from './jefesDatos';
-import { KAWAII_ENEMY_CHARS as LETRA } from '../../game/kawaiiEnemyData';
 import { caja, disco, INK, lienzo, r, TINTA, una, type Pincel } from './pluma';
 
 const ROJO = '#c8324a', ROSA = '#ff6b7f', CREMA = '#fff3d8', ORO = '#ffc23a', LUZ = '#ffe98a', PLATA = ['#ffffff', '#dfe4f2', '#a9b0cc', '#767d9e'], LATON = ['#fff0a3', '#f0c052', '#c98a2e'];
 const elipse = (c: Pincel, x: number, y: number, rx: number, ry: number, color: string) => { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, Math.PI * 2); c.fill(); };
-export const esDelTren = (tipo: string) => !!JEFES_DIBUJO[tipo];
-
-// ---- los jefes
-const cuadro = (tipo: string, paso: number, blanco: boolean) => una(`jefe:${tipo}:${paso}:${blanco}`, () => {
-  const l = lienzo(JEFE_ANCHO, JEFE_ANCHO), d = JEFES_DIBUJO[tipo]; d.frames[paso].forEach((fila, y) => { for (let x = 0; x < fila.length; x++) if (fila[x] !== '.') { l.fillStyle = blanco ? '#fff6f8' : d.colores[LETRA.indexOf(fila[x])]; l.fillRect(x, y, 1, 1); } }); return l.canvas;
-}, 48);
-function ojos(c: Pincel, tipo: string, paso: number, f: number, fase: number, cara: 'normal' | 'golpe' | 'mareado' | 'caido') {
-  const cierra = cara === 'normal' && f % 230 < 8; JEFES_DIBUJO[tipo].eyes[paso].forEach(([x, y], i) => {
-    if (cara === 'caido' || cara === 'mareado') { const g = cara === 'mareado' && Math.floor(f / 9) % 2 ? 1 : 0; for (const [a, b] of g ? [[1, -1], [1, 3], [-1, 1], [3, 1], [1, 1]] : [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) r(c, x + a, y + b, 1, 1, INK); return; }
-    if (cara === 'golpe') { for (const [a, b] of i ? [[2, 0], [1, 1], [0, 1], [2, 2]] : [[0, 0], [1, 1], [2, 1], [0, 2]]) r(c, x + a, y + b, 1, 1, INK); return; }
-    if (cierra) r(c, x, y + 2, 3, 1, INK); else { r(c, x, y, 3, 3, INK); r(c, x, y, 1, 1, '#ffffff'); r(c, x + (fase > 1 ? 1 : 2), y + (fase > 1 ? 1 : 2), 1, 1, fase > 1 ? '#ff5a72' : '#7d74a8'); }
-    const s = fase ? 1 : 0; if (i) { r(c, x + 2, y - 3 - s, 2, 1, INK); r(c, x, y - 2 - s, 2, 1, INK); r(c, x - 1, y - 1, 1, 1, INK); } else { r(c, x - 1, y - 3 - s, 2, 1, INK); r(c, x + 1, y - 2 - s, 2, 1, INK); r(c, x + 3, y - 1, 1, 1, INK); }
-  });
-}
-type Visto = Pick<Enemy, 'x' | 'y' | 'size' | 'bossType'> & Partial<Pick<Enemy, 'bossPhase' | 'telegraph' | 'hace' | 'abierto' | 'moveAngle' | 'stunned'>>;
-/** El jefe, con los pies donde caen los del banco. Voltea hacia donde va cuando embiste. */
-export function pintaJefe(c: Pincel, q: Visto, f: number, herido: boolean, vida: number) {
-  const fase = q.bossPhase ?? 0, prepara = q.telegraph ?? 0, muerto = vida <= 0, flojo = (q.abierto ?? 0) > 0 || (q.stunned ?? 0) > 0, x = Math.round(q.x + q.size / 2), piso = Math.round(q.y + q.size / 2 + 17), paso = Math.floor(f * .05) % 2, liso = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false;
-  if (fase && !muerto) { c.save(); c.globalAlpha *= .2 + .07 * Math.sin(f * .16); elipse(c, x, piso - 21, 25 + fase * 5, 20 + fase * 4, fase > 1 ? '#ff3b45' : '#ff8a55'); c.restore(); }
-  c.save(); c.globalAlpha *= .42; elipse(c, x, piso - 1, 19, 5, '#0b0f1a'); c.restore(); c.save(); c.translate(x, piso);
-  const lado = (q.hace === 'embiste' || q.hace === 'perfora') && Math.cos(q.moveAngle ?? 0) < 0 && q.bossType === 'la_inspectora' ? -1 : 1, baja = prepara > .3 && !muerto ? .05 : flojo && !muerto ? .06 + .02 * Math.sin(f * .2) : 0; c.scale(1.06 * (1 + baja) * lado, 1.06 * (1 - baja + Math.sin(f * .06) * .012)); c.translate(-36, -62);
-  c.drawImage(cuadro(q.bossType, flojo ? 0 : paso, false), 0, 0); ojos(c, q.bossType, flojo ? 0 : paso, f, fase, muerto ? 'caido' : flojo ? 'mareado' : herido ? 'golpe' : 'normal');
-  if (herido && !muerto && Math.floor(f * .5) % 2 === 0) { c.save(); c.globalAlpha *= .65; c.drawImage(cuadro(q.bossType, flojo ? 0 : paso, true), 0, 0); c.restore(); }
-  c.restore();
-  if (prepara > .3 && !muerto) { const y = piso - 76 - Math.round(Math.abs(Math.sin(f * .35)) * 2); r(c, x - 3, y, 7, 10, '#fff7fb'); r(c, x - 4, y + 1, 9, 8, '#fff7fb'); r(c, x - 1, y + 1, 2, 5, '#ff4f6d'); r(c, x - 1, y + 7, 2, 2, '#ff4f6d'); }
-  c.imageSmoothingEnabled = liso;
-}
 
 // ---- las letras del boleto y los dibujos de las palancas
 const LETRAS: Record<string, string[]> = { A: ['.##.', '#..#', '####', '#..#', '#..#'], B: ['###.', '#..#', '###.', '#..#', '###.'], C: ['.###', '#...', '#...', '#...', '.###'] };

@@ -7,10 +7,10 @@ const reta: Hace = o => { const { t, f, n, m } = o; haz(o, 'pose', t / 62); ve(o
 /** Corre a las cuerdas, se sube y se echa plancha. Si no te agarra, se queda tirado en la lona. */
 const plancha: Hace = o => {
   const { t, f, n, m, q } = o, baja = 16, aire = 48 - f * 3, sigue = aire - 26, veces = n > 1 && f > 1 ? 2 : 1; if (t === 1) { m.avisa('charge'); q.recover = 0; }
-  if (!q.recover) { const X = o.m.x > AN / 2 ? T + q.size * .6 : AN - T - q.size * .6; ve(o, Math.atan2(0, X - o.x)); haz(o, 'corre', .5); if (!anda(o, Math.sign(X - o.x) * 4.6, 0) || Math.abs(X - o.x) < 6 || t > 70) { q.recover = t; m.ruido('lona', o.x); } return; }
+  if (!q.recover) { const X = o.m.x > AN / 2 ? T + q.size * .6 : AN - T - q.size * .6; ve(o, Math.atan2(0, X - o.x)); if (t === 1) carril(o, 18, 'cuerda'); if (t <= 18) { haz(o, 'rasca', t / 18); q.telegraph = t / 18; return; } q.telegraph = 0; haz(o, 'corre', .5); if (!anda(o, Math.sign(X - o.x) * 4.6, 0) || Math.abs(X - o.x) < 6 || t > 88) { q.recover = t; m.ruido('lona', o.x); } return; }
   const k = t - q.recover; if (k <= baja) { haz(o, 'agacha', k / baja); ve(o); q.telegraph = k / baja; if (k === baja) { q.flying = true; q.vx = m.x; q.vy = m.y; } return; } q.telegraph = 0; const v = k - baja;
   if (v <= aire) { const s = v / aire; haz(o, s > .55 ? 'clavado' : 'vuela', s); q.alto = Math.sin(s * Math.PI) * [70, 88, 108][Math.min(n, 2)] + (1 - s) * 10; const ya = v > sigue, p = m.sitio(ya ? q.vx : m.x + m.vx * 8, ya ? q.vy : m.y + m.vy * 8); if (!ya) { q.vx = p.x; q.vy = p.y; } if (v === sigue) golpe(o, { k: 'disco', fx: 'lona', x: q.vx, y: q.vy, avisa: aire - sigue, r: [42, 52, 62][Math.min(n, 2)], dura: 22 }); const falta = Math.max(1, aire - v + 1); anda(o, (q.vx - o.x) / falta, (q.vy - o.y) / falta); return; }
-  q.alto = 0; q.flying = false; m.tiembla(6); m.ruido('lona', o.x); if (n || f) onda(o, { pasos: n > 1 ? 3 : 2, vel: 2.6 + m.piso * .06, hasta: n > 1 ? 280 : 170 }); q.veces = (q.veces ?? 0) + 1; if (q.veces < veces) { q.recover = 0; q.turno = 1; return; } q.veces = 0; q.recover = 0; abre(o, 72 - f * 6, 'tirado'); return true;
+  q.alto = 0; q.flying = false; m.tiembla(6); m.ruido('lona', o.x); if (n || f) onda(o, { pasos: n > 1 ? 3 : 2, vel: 2.6 + m.piso * .06, hasta: n > 1 ? 280 : 170 }); q.veces = (q.veces ?? 0) + 1; if (q.veces < veces) { q.recover = 0; q.turno = 0; return; } q.veces = 0; q.recover = 0; abre(o, 72 - f * 6, 'tirado'); return true;
 };
 /** De cuerda en cuerda, cada vez más rápido. */
 const rebote: Hace = o => {
@@ -29,4 +29,4 @@ const relevo: Hace = o => {
 export const LUCHA: Repertorio = { hace: { reta, plancha, rebote, silla, relevo }, calla: ['plancha', 'rebote'], plan: [
   [['silla', 'rebote', 'reta', 'plancha'], ['rebote', 'silla', 'plancha', 'reta', 'relevo']],
   [['silla', 'rebote', 'reta', 'plancha'], ['plancha', 'relevo', 'rebote', 'silla', 'reta']],
-  [['reta', 'silla', 'rebote', 'plancha', 'relevo'], ['plancha', 'relevo', 'silla', 'rebote', 'reta'], ['relevo', 'plancha', 'rebote', 'silla', 'reta']]] };
+  [['reta', 'silla', 'rebote', 'plancha'], ['plancha', 'relevo', 'silla', 'rebote', 'reta'], ['relevo', 'plancha', 'rebote', 'silla', 'reta']]] };

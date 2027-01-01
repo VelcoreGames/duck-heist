@@ -9,6 +9,7 @@ import { Avance, Boton, Pantalla, Pestanas } from '../piezas';
 import { COLOR_RAREZA } from '../textos';
 import { cuenta, frase, nombre, nombreFicha, tecla } from '../nombres';
 import { playUiMove, playUiSelect } from '../../game/audio';
+import { enTurno } from '../../jefes/pinta/retrato';
 
 const TITULO: Record<CollectionCategory, string> = { items: 'Objetos', weapons: 'Armas', enemies: 'Guardias', bosses: 'Jefes', skins: 'Aspectos', synergies: 'Combinaciones' };
 const DONDE: Record<CollectionCategory, string> = {
@@ -26,7 +27,9 @@ function AlVer({ de, ancho, oculta }: { de: CatalogEntry; ancho: number; oculta:
     const o = new IntersectionObserver(v => { if (v.some(x => x.isIntersecting)) setVisto(true); }, { rootMargin: '160px' });
     o.observe(ref.current); return () => o.disconnect();
   }, [visto]);
-  return <span ref={ref} style={{ width: ancho, height: ancho }}>{visto && <Ficha de={de} ancho={ancho} oculta={oculta} />}</span>;
+  // Los jefes son dibujos grandes: salen de a pocos para que la lista no se trabe.
+  const jefe = de.category === 'bosses', [toca, setToca] = useState(!jefe); useEffect(() => visto && !toca ? enTurno(() => setToca(true)) : undefined, [visto, toca]);
+  return <span ref={ref} style={{ width: ancho, height: ancho }}>{visto && toca && <Ficha de={de} ancho={ancho} oculta={oculta} />}</span>;
 }
 
 export default function Coleccion() {

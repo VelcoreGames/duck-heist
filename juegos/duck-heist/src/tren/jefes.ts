@@ -323,10 +323,10 @@ export function pasoActo(c: RoomContent, m: ManosActo) {
 /** ¿A esa altura pega el vapor? Entre línea y línea queda un hueco donde cabes. */
 export const enVapor = (lineas: number[], y: number) => lineas.some(i => Math.abs(y - (T + (i + .5) * altoLinea())) < VAPOR.alto / 2 - 2);
 
-/** Lo mismo, para los que cuida quien abrió la sala: el vapor y el freno también le tocan al jefe y a los guardias. */
+/** Lo mismo, para los que cuida quien abrió la sala: el vapor y el freno también le tocan al jefe y a los guardias. El jefe está grande y no cabe entre dos líneas. */
 export function actoParaTodos(c: RoomContent, m: ManosJefe, libre: (x: number, y: number, w: number, h: number) => boolean) {
   const a = c.acto; if (!a) return;
-  for (const v of a.vapor ?? []) if (v.avisa <= 0) for (const q of [...c.enemies]) { const ya = v.dados ??= []; if (q.cosa || q.hp <= 0 || v.suyo && q.isBoss || ya.includes(q.id) || !enVapor(v.lineas, medio(q).y)) continue; ya.push(q.id); const p = medio(q); m.chispa(p.x, p.y, 8, '#e8fbff'); if (!q.isBoss) q.stunned = Math.max(q.stunned ?? 0, 40); m.lastima(q, q.isBoss ? Math.round(q.maxHp * VAPOR.jefe) : VAPOR.guardia); }
+  for (const v of a.vapor ?? []) if (v.avisa <= 0) for (const q of [...c.enemies]) { const ya = v.dados ??= []; if (q.cosa || q.hp <= 0 || v.suyo && q.isBoss || ya.includes(q.id) || !(q.isBoss ? [-12, 0, 12] : [0]).some(d => enVapor(v.lineas, medio(q).y + d))) continue; ya.push(q.id); const p = medio(q); m.chispa(p.x, p.y, 8, '#e8fbff'); if (!q.isBoss) q.stunned = Math.max(q.stunned ?? 0, 40); m.lastima(q, q.isBoss ? Math.round(q.maxHp * VAPOR.jefe) : VAPOR.guardia); }
   const f = a.freno; if (!f || f.avisa > 0) return;
   for (const q of [...c.enemies]) {
     if (q.cosa || q.hp <= 0 || f.dados!.includes(q.id)) continue; const fuerte = q.isBoss && frenteCaldera(q, a) || q.hace === 'resbala', v = fuerte ? FRENO.jefe : FRENO.vel * Math.min(1, f.dura / 10); if (fuerte) q.hace = 'resbala';
