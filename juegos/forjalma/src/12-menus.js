@@ -46,7 +46,7 @@ function weaponRow(w, x, y, wd, h, sel, o = {}) {
 class ArsenalScene {
   constructor(o = {}) { this.o = { mode: 'view', ...o }; this.mk(); }
   mk() { const cur = this.list?.cur || 0; this.list = new List({ items: G.arsenal, cur, cancel: !this.o.force, render: (w, x, y, cw, h, sel, i) => weaponRow(w, x, y + 1, cw, h - 1.5 | 0, sel || this.mv === i, { dim: this.o.ban?.includes(i), mano: this.manoDe(i) }), onPick: (w, i) => this.pick(w, i), onBack: () => { if (this.mv != null) this.mv = null; else this.done(-1); } }); }
-  manoDe(i) { const o = this.o; if (o.mode === 'swap') return o.d[0] === i ? o.d[1] < 0 ? G.arsenal[i].fus ? '1' : '2' : 'D' : o.d[1] === i ? 'I' : ''; if (o.mode !== 'view') return ''; const [a, b] = empunadas(G.arsenal, G.manos), w = G.arsenal[i]; return w === a ? b ? 'D' : a.fus ? '1' : '2' : w === b ? 'I' : ''; }
+  manoDe(i) { const o = this.o; if (o.mode === 'swap') return o.d[0] === i ? o.d[1] < 0 ? G.arsenal[i].fus ? '1' : '2' : ($E ? 'R' : 'D') : o.d[1] === i ? ($E ? 'L' : 'I') : ''; if (o.mode !== 'view') return ''; const [a, b] = empunadas(G.arsenal, G.manos), w = G.arsenal[i]; return w === a ? b ? ($E ? 'R' : 'D') : a.fus ? '1' : '2' : w === b ? ($E ? 'L' : 'I') : ''; }
   /* con una o con dos armas: cada quien elige su manera de pelear */
   cambia() { if (G.arsenal[0].fus) { sfx('deny'); return Toast.add(`${fit(wName(G.arsenal[0]), 110)} siempre se empuña sola`); } G.manos = G.manos === 1 ? 2 : 1; sfx('ok'); Toast.add(G.manos === 1 ? 'Pelearás con una sola arma' : 'Pelearás con un arma en cada mano'); }
   async pick(w, i) {

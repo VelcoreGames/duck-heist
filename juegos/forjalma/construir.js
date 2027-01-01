@@ -2,7 +2,8 @@
    Lo corre `npm run build` del repositorio; también se puede correr solo: node juegos/forjalma/construir.js */
 const fs = require('fs'), path = require('path'), { createHash } = require('crypto'), src = path.join(__dirname, 'src'), sale = path.join(__dirname, '../../dist/forjalma');
 const arte = path.join(__dirname, 'arte'), piezas = `/* piezas esculpidas de los personajes: ver arte/ */\nconst ARTE_IDX = ${fs.readFileSync(path.join(arte, 'piezas.json'), 'utf8')}, ARTE_IMG = '${fs.readFileSync(path.join(arte, 'piezas.webp')).toString('base64')}', ICO_IMG = '${fs.readFileSync(path.join(arte, 'iconos.webp')).toString('base64')}';`;
-const js = [piezas, ...fs.readdirSync(src).filter(f => /^\d\d-.*\.js$/.test(f)).sort().map(f => fs.readFileSync(path.join(src, f), 'utf8').trimEnd())].join('\n\n');
+const idioma = require('./herramientas/idioma.js'), dic = idioma.diccionario();
+const js = [piezas, ...fs.readdirSync(src).filter(f => /^\d\d-.*\.js$/.test(f)).sort().map(f => idioma.traduce(fs.readFileSync(path.join(src, f), 'utf8').trimEnd(), dic))].join('\n\n');
 new (require('vm').Script)(js, { filename: 'forjalma.js' });   // un error de sintaxis detiene la compilación
 const plantilla = fs.readFileSync(path.join(src, 'pagina.html'), 'utf8'), marca = '/*{{JUEGO}}*/';
 if (plantilla.split(marca).length !== 2) throw new Error('src/pagina.html debe tener una sola marca ' + marca);

@@ -190,7 +190,7 @@ class WorldScene {
   async anvil(e) {
     const id = e.anvil; G.last = { map: this.map.id, x: this.p.x, y: this.p.y }; if (!G.flags['anvil_' + id]) { G.flags['anvil_' + id] = 1; sfx('anvil'); Parts.burst('fuego', e.x * 16 + 8, e.y * 16, 20, 1.4); await wait(500); await say('El Yunque despierta. Desde ahora puedes viajar entre los yunques que hayas activado.'); }
     for (; ;) {
-      const c = await choose(`Yunque${this.map.name.startsWith('Fragua') ? this.map.name.slice(6) : ''}. ¿Qué necesitas?`, ['Reparar y guardar', 'Forjar un arma', 'Cofre de Armas', 'Viajar', 'Mejorar un arma', ...(hayFusion() ? ['Fusionar dos armas'] : []), ...(G.flags.fin ? ['Partida Plus'] : []), 'Nada más']);
+      const c = await choose(`Yunque${!$E && this.map.name.startsWith('Fragua') ? this.map.name.slice(6) : ''}. ¿Qué necesitas?`, ['Reparar y guardar', 'Forjar un arma', 'Cofre de Armas', 'Viajar', 'Mejorar un arma', ...(hayFusion() ? ['Fusionar dos armas'] : []), ...(G.flags.fin ? ['Partida Plus'] : []), 'Nada más']);
       if (c === 0) await this.repairAll(e); else if (c === 1) await run(new ForgeScene()); else if (c === 2) await run(new BoxScene()); else if (c === 3) { const to = await run(new MapScene(this, true)); if (to) { sfx('evo'); await fadeOut(400, '#ffffff'); this.goAnvil(to); saveGame(true); worldMusic(); await wait(150); await fadeIn(400); return; } } else if (c === 4) await mejorar(); else if (c === 5 && hayFusion()) await fusionar(); else if (G.flags.fin && c === 5 + hayFusion()) { if (await ofrecePlus(this)) return; } else return;
     }
   }

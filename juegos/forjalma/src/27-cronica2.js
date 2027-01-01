@@ -60,7 +60,7 @@ async function vozVhorr(W, tr) {
 }
 /* Con algunos Juramentados se elige: dejarlos ir o quitarles un arma */
 async function perdona(W, e, tr, foe) {
-  const n = tr.n.replace(/^Juramentad[oa] /, ''), c = await choose(`${n} baja las manos. Lo que pase ahora lo decides tú.`, [`Perdonar a ${n}`, 'Quitarle un arma'], { cancel: false });
+  const n = tr.n.replace(/^(?:Juramentad[oa]|Sworn) /, ''), c = await choose(`${n} baja las manos. Lo que pase ahora lo decides tú.`, [`Perdonar a ${n}`, 'Quitarle un arma'], { cancel: false });
   if (c === 1) return reclama(tr, foe); G.flags['perdon_' + e.t] = 1; sfx('luz'); await say(tr.perdon, n); await W.vanish(e); await say(`${n} va camino a Aldea Yunque. No va a olvidar esto.`);
 }
 const PERDONADOS = ['vo3', 'ca4', 'mi4', 'ru3'];
@@ -105,7 +105,7 @@ Object.assign(TALK, {
   async nona() { return say(G.flags.orbe_tierra ? 'Le sigo sirviendo su plato. Se enfría, lo caliento, se enfría. Así se espera a la gente.' : 'Tarek come parado. Dice que sentado se le viene encima el techo. Ni techo tenemos.', 'Nona'); },
   async pipo() { return say('De grande voy a ser como tú, pero con sombrero.', 'Pipo'); },
   async ulises() { return say(G.flags.orbe_hielo ? 'Seis lugares que nadie había pisado en mil años. Y tú con esas botas.' : 'Estudio mapas viejos. En todos hay seis puntitos que nadie explica, y los seis están en lugares donde no se puede entrar. Todavía.', 'Ulises, el cartógrafo'); },
-  async perdonado(W, e) { return say({ vo3: 'Brasa me contrató. Sin sueldo y a gritos. Hacía años que no estaba tan contento.', ca4: '¡Aquí el pozo está lleno! ¡Lleno! Puedo cargar agua el día entero.', mi4: 'Arreglé tres techos. No se van a caer. Los revisé catorce veces.', ru3: 'Ya trajeron a cuatro dormidos. Les hablo todo el día. Uno apretó mi mano.' }[e.quien], TR[e.quien].n.replace(/^Juramentad[oa] /, '')); }
+  async perdonado(W, e) { return say({ vo3: 'Brasa me contrató. Sin sueldo y a gritos. Hacía años que no estaba tan contento.', ca4: '¡Aquí el pozo está lleno! ¡Lleno! Puedo cargar agua el día entero.', mi4: 'Arreglé tres techos. No se van a caer. Los revisé catorce veces.', ru3: 'Ya trajeron a cuatro dormidos. Les hablo todo el día. Uno apretó mi mano.' }[e.quien], TR[e.quien].n.replace(/^(?:Juramentad[oa]|Sworn) /, '')); }
 });
 /* los perdonados viven en la aldea */
 PERDONADOS.forEach((t, i) => MAPS.aldea.E('npc', ...[[13, 5], [20, 3], [6, 24], [27, 24]][i], { look: { ...TR[t].look, tunic: [4, 1, 2, 6][i] }, dir: 'down', talk: 'perdonado', quien: t, when: F_('perdon_' + t) }));

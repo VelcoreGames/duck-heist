@@ -93,15 +93,16 @@ GLYPH['◄'] = { c: [0x20, 0x70, 0xF8, 0x1FC], w: 4 };
 const PAUSA = [['Arsenal', '#3f7a60', 'arsenal'], ['Mochila', '#9c6a34', 'mochila'], ['Códice', '#8c3c50', 'codice'], ['Mapa', '#466a9c', 'mapa'], ['Misiones', '#a05434', 'misiones'], ['Portador', '#6c5498', 'portador'], ['Guardar', '#3e7a50', 'guardar'], ['Opciones', '#5c687c', 'opciones'], ['Salir', '#8c4038', 'salir']];
 class PauseScene {
   constructor(world) {
-    this.w = world; this.overlay = true; this.list = new List({ items: PAUSA.map(([n, c, ic]) => ({ n, c, ic })), cols: 3, cur: PauseScene.last || 0, onMove: i => PauseScene.last = i, onPick: (it, i) => { PauseScene.last = i; this.pick(it.n); }, onBack: () => this.done(), render: (it, x, y, w, h, sel) => {
-      const av = it.n === 'Misiones' && Misiones.lista().some(m => m.lista), al = h > 37; button(x + 1, y + 1, w - 2, h - 3, '', sel, { c: it.c }); icono(it.ic, x + w / 2 - (al ? 12 : 8), y + (al ? 2 : 3) - (sel && !calmo() ? Math.abs(Math.sin(Clock.t / 220)) * 1.5 : 0), al ? 24 : 16); textC(fit(it.n, w - 6), x + w / 2, y + h - 15, sel ? '#fff8e0' : '#e4d8c0', '#07060a');
+    this.w = world; this.overlay = true; this.list = new List({ items: PAUSA.map(([n, c, ic]) => ({ n, c, ic })), cols: 3, cur: PauseScene.last || 0, onMove: i => PauseScene.last = i, onPick: (it, i) => { PauseScene.last = i; this.pick(it.ic); }, onBack: () => this.done(), render: (it, x, y, w, h, sel) => {
+      const av = it.ic === 'misiones' && Misiones.lista().some(m => m.lista), al = h > 37; button(x + 1, y + 1, w - 2, h - 3, '', sel, { c: it.c }); icono(it.ic, x + w / 2 - (al ? 12 : 8), y + (al ? 2 : 3) - (sel && !calmo() ? Math.abs(Math.sin(Clock.t / 220)) * 1.5 : 0), al ? 24 : 16); textC(fit(it.n, w - 6), x + w / 2, y + h - 15, sel ? '#fff8e0' : '#e4d8c0', '#07060a');
       if (av) { box(x + w - 15, y + 4, 9, 11, '#07060a'); box(x + w - 14, y + 5, 7, 9, '#e0a030'); textC('!', x + w - 10.5, y + 4, '#241208', null); }
     } });
   }
+  /* n: nombre del dibujo, igual en todos los idiomas */
   async pick(n) {
-    const S = { Arsenal: () => new ArsenalScene(), Mochila: () => new BagScene(), 'Códice': () => new CodexScene(), Mapa: () => new MapScene(this.w), Misiones: () => new QuestScene(), Portador: () => new CardScene() }[n]; if (S) await run(S());
-    if (n === 'Guardar') { const ok = saveGame(true); sfx(ok ? 'item' : 'deny'); await say(ok ? `${G.name} guardó la aventura.` : 'Este navegador no permite guardar. La partida seguirá solo mientras la página esté abierta.'); }
-    if (n === 'Opciones' && await run(new OptionsScene()) === 'quit') return this.done('quit'); if (n === 'Salir') { const c = await choose('¿Volver a la pantalla de título?', ['Guardar y salir', 'Salir sin guardar', 'Seguir jugando']); if (c === 0) saveGame(true); if (c === 0 || c === 1) { this.quit = true; this.done('quit'); } }
+    const S = { arsenal: () => new ArsenalScene(), mochila: () => new BagScene(), codice: () => new CodexScene(), mapa: () => new MapScene(this.w), misiones: () => new QuestScene(), portador: () => new CardScene() }[n]; if (S) await run(S());
+    if (n === 'guardar') { const ok = saveGame(true); sfx(ok ? 'item' : 'deny'); await say(ok ? `${G.name} guardó la aventura.` : 'Este navegador no permite guardar. La partida seguirá solo mientras la página esté abierta.'); }
+    if (n === 'opciones' && await run(new OptionsScene()) === 'quit') return this.done('quit'); if (n === 'salir') { const c = await choose('¿Volver a la pantalla de título?', ['Guardar y salir', 'Salir sin guardar', 'Seguir jugando']); if (c === 0) saveGame(true); if (c === 0 || c === 1) { this.quit = true; this.done('quit'); } }
   }
   key(a) { if (a === 'menu') { sfx('back'); return this.done(); } this.list.key(a); }
   tap() { sfx('back'); this.done(); }
@@ -114,7 +115,7 @@ class PauseScene {
     const tx = nx + s + 6, tw = 5 + lw - tx - 7; text(fit(G.name, tw), tx, 27, INK, SH_D); icono('mercado', tx - 2, 39, 16); text(fit(String(G.gold), tw - 15), tx + 15, 42, GOLD, SH_D); text(fit(`${emblems()} orbes`, tw), tx, 57, '#b8a890', SH_D); text(fit(fmtTime(G.time), tw), tx, 69, '#b8a890', SH_D);
     const vy = 27 + s + 6; text('Vida', nx, vy - 3, '#b8a890', SH_D); hpBar(nx + 26, vy, lw - 41, G.vida, false); const ay = vy + 7, ah = 20 + hero - ay - 6, aw = Math.floor((lw - 14) / 5); G.arsenal.forEach((a, i) => { const z = Math.min(24, ah); if (z > 13) cx.drawImage(weaponSprite(a, 24), nx + i * aw + Math.round((aw - z) / 2), ay + Math.round((ah - z) / 2), z, z); });
     /* objetivo */
-    const oy = H - oh - 2, ow = W - 10, ox = Nueva.v ? 126 : 5; win(ox, oy, ow - (ox - 5), oh, 'noche'); const ic = ow - (ox - 5) > 170 ? 24 : 0; if (ic) icono('misiones', ox + 7, oy + oh / 2 - 12); const X = ox + 9 + (ic ? 28 : 0), l = wrap(`Objetivo: ${objective()}`, ox + ow - (ox - 5) - 8 - X), n = Math.floor((oh - 11) / 12), y0 = oy + Math.round((oh - Math.min(n, l.length) * 12) / 2) - 1; l.slice(0, n).forEach((s, i) => { s = i === n - 1 && l.length > n ? fit(s + ' …', 999) : s; if (!i) { text('Objetivo:', X, y0, GOLD, SH_D); text(s.slice(9), X + textW('Objetivo:') + 1, y0, INK, SH_D); } else text(s, X, y0 + i * 12, INK, SH_D); });
+    const oy = H - oh - 2, ow = W - 10, ox = Nueva.v ? 126 : 5; win(ox, oy, ow - (ox - 5), oh, 'noche'); const ic = ow - (ox - 5) > 170 ? 24 : 0; if (ic) icono('misiones', ox + 7, oy + oh / 2 - 12); const X = ox + 9 + (ic ? 28 : 0), l = wrap(`Objetivo: ${objective()}`, ox + ow - (ox - 5) - 8 - X), n = Math.floor((oh - 11) / 12), y0 = oy + Math.round((oh - Math.min(n, l.length) * 12) / 2) - 1; l.slice(0, n).forEach((s, i) => { s = i === n - 1 && l.length > n ? fit(s + ' …', 999) : s; if (!i) { text('Objetivo:', X, y0, GOLD, SH_D); text(s.slice('Objetivo:'.length), X + textW('Objetivo:') + 1, y0, INK, SH_D); } else text(s, X, y0 + i * 12, INK, SH_D); });
     if (Nueva.v) { button(5, oy + Math.round((oh - 18) / 2), 116, 18, 'Actualizar el juego', false, { c: '#3c8c54' }); zone(3, oy + Math.round((oh - 26) / 2), 120, 26, () => { saveGame(true); Nueva.go(); }); }
     if (puedeReto(G)) { const s = W > 300 ? 'Reto del día' : 'Reto', w = textW(s) + 16, x = W - w - 54, av = avisoReto(G); button(x, 2, w, 15, s, false, { c: av ? '#a03c2c' : '#5c4850' }); if (av && Clock.t % 1100 < 700) { box(x + w - 5, 0, 7, 8, '#07060a'); box(x + w - 4, 1, 5, 6, '#ffb838'); } zone(x - 3, 0, w + 6, 20, () => { sfx('ok'); this.reto(); }); }
     backBtn({ key: () => this.tap() });
@@ -216,6 +217,7 @@ class OptionsScene {
       { t: 1, c: 'lista', n: 'Golpes a tiempo', k: 'tino', get d() { return ['Sin aros: siempre cuentan como un buen golpe y una buena defensa.', 'Presiona cuando el aro se cierre. Fallar no te castiga.', 'El aro te da más tiempo para acertar.'][OPTS.tino]; } },
       { t: 1, c: 'lista', n: 'Ritmo del combate', k: 'fast', get d() { return ['Los ataques y los textos duran lo de siempre.', 'Ataques y textos casi al doble de rápido.', 'Ataques y textos casi al triple de rápido.'][OPTS.fast]; } },
       ...(Full.can ? [{ t: 2, c: 'si', n: 'Pantalla completa', k: 'full', d: pc ? 'Quita las barras del navegador. También con la tecla F.' : 'Quita las barras del navegador. El juego recuerda cómo la dejas.' }] : []),
+      { t: 2, c: 'ir', n: $E ? 'Language · Idioma' : 'Idioma · Language', k: 'lengua', d: $E ? 'Cambia el juego a español. Tu partida se guarda antes.' : 'Play in English. Your game is saved first.' },
       { t: 2, c: 'si', n: 'Menos movimiento', k: 'calm', d: 'Quita los temblores de pantalla y los destellos.' },
       { t: 3, c: 'si', n: 'Correr siempre', k: 'run', d: pc ? 'Corres sin mantener nada. Al mantener Shift, caminas.' : 'Corres sin mantener nada. Al mantener B, caminas.' },
       ...(View.touch && navigator.vibrate || Input.padOn ? [{ t: 3, c: 'si', n: 'Vibración', k: 'vib', d: 'Vibra cuando golpean a tus armas o rompes una roca.' }] : []),
@@ -245,12 +247,12 @@ class OptionsScene {
     if (it.c === 'lista') {
       const bw = Math.min(104, w - 122), bx = R - bw; nicho(bx, my - 8, bw, 16, '#34262a', '#16111a'); textC(fit(this.valor(it.k), bw - 26), bx + bw / 2, ty, '#ffd890', SH_D); for (const [d, X] of [[-1, bx], [1, bx + bw - 13]]) { button(X, my - 8, 13, 16, '', false, { c: '#8c5c34' }); text(d < 0 ? '◄' : '►', X + 5, ty, '#ffe0a0', '#07060a'); zone(X - 8, y, 30, h, () => { aqui(); this.ch(it, d, true); }, aqui); } return;
     }
-    const s = it.k === 'cuenta' && Nube.session(); textR('►', R, ty, '#ffb040', SH_D); if (it.k === 'cuenta') textR(s ? fit(s.username || 'Abierta', 90) : 'Entrar', R - 10, ty, s ? '#a8e088' : '#ffd890', SH_D);
+    const s = it.k === 'cuenta' && Nube.session(); textR('►', R, ty, '#ffb040', SH_D); if (it.k === 'lengua') textR($E ? 'English' : 'Español', R - 10, ty, '#ffd890', SH_D); if (it.k === 'cuenta') textR(s ? fit(s.username || 'Abierta', 90) : 'Entrar', R - 10, ty, s ? '#a8e088' : '#ffd890', SH_D);
   }
   pon(k, n) { n = clamp(n, 0, 10) / 10; const v = { ...AudioSys.vol }; if (v[k] === n) return; v[k] = n; AudioSys.setVol(v.m, v.s); saveOpts(); sfx('move'); }
   async ch(it, d, gira) {
     const k = it.k; if (it.c === 'barra') { const n = Math.round(AudioSys.vol[k] * 10) + d; return this.pon(k, gira && n > 10 ? 0 : n); }
-    if (it.c === 'ir') { if (!gira) return; if (k === 'inst') return App.install(); if (k === 'app') return Nueva.pide(); if (k === 'nueva') { saveGame(true); return Nueva.go(); } if ((k === 'copia' ? await run(new CopiesScene()) : await Nube.menu()) === 'quit') return this.done('quit'); return this.mk(); }
+    if (it.c === 'ir') { if (!gira) return; if (k === 'lengua') { if (canAuto()) saveGame(true); return cambiaIdioma($E ? 'es' : 'en'); } if (k === 'inst') return App.install(); if (k === 'app') return Nueva.pide(); if (k === 'nueva') { saveGame(true); return Nueva.go(); } if ((k === 'copia' ? await run(new CopiesScene()) : await Nube.menu()) === 'quit') return this.done('quit'); return this.mk(); }
     if (k === 'full') return Full.toggle(); if (k === 'on') AudioSys.setOn(!AudioSys.on); else if (k === 'dif') { G.dif = (G.dif + d + 3) % 3; if (canAuto()) saveGame(true); } else if (it.c === 'lista') OPTS[k] = (OPTS[k] + d + 3) % 3; else { OPTS[k] = !OPTS[k]; if (k === 'vib') buzz(60); }
     saveOpts(); sfx('move');
   }
