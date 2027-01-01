@@ -49,7 +49,7 @@ class TitleScene {
     if (this.save) { const t = `${this.save.name} · ${fmtTime(this.save.time)} · ${Object.keys(this.save.orbes).length} orbes${this.save.plus ? ' · Plus' + (this.save.plus > 1 ? ' ' + this.save.plus : '') : ''}`; textC(t, bx + bw / 2, Math.min(H - 12, by + n * rh + 1), '#ffe0b0', '#28101c'); }
     /* Accesos chicos de la esquina; si hay versión nueva, ese aviso ocupa su lugar */
     const cy = por ? 4 : H - 19, u = Nube.session(); if (!this.limpia) textR(NUMERO, W - 6, 5, '#ffe0b0', '#28101c'); if (Nueva.app) return void this.chip(`Actualiza la app: ${Nueva.app.nombre}`, 5, cy, '#3c8c54', () => Nueva.pide()); if (Nueva.v) return void this.chip(Nueva.dice, 5, cy, '#3c8c54', () => Nueva.go()); let x = 5;
-    if (App.can) x += this.chip('Instalar', x, cy, '#4c6c94', () => App.install()) + 6; if (WEB) this.ficha(u, x, por ? cy : H - 32);
+    if (App.can) x += this.chip('Instalar', x, cy, '#4c6c94', () => App.install()) + 6; if (WEB) this.ficha(u, x, por ? cy : H - 32); if (puedeReto(this.save)) { const av = avisoReto(this.save), s = av ? '¡Reto del día!' : 'Reto del día', w = textW(s) + 14; this.chip(s, W - w - 6, por ? 20 : 19, av ? '#a03c2c' : '#5c4850', () => this.pick('reto')); }
   }
 }
 const HEROE = { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 };
@@ -141,5 +141,5 @@ class CreditsScene {
 async function playWorld() { const w = new WorldScene(), p = run(w); w.load(G.map, G.x, G.y, G.dir); if (w.solid(w.p.x, w.p.y)) w.goAnvil('aldea'); worldMusic(); fadeIn(400); if (!G.flags.hola) { G.flags.hola = 1; await wait(500); await w.event(async () => { await say(View.touch ? 'Camina con la cruceta o toca el lugar al que quieras ir. A es para hablar, mantén B para correr y en MENÚ está tu equipo. En menús y combates, toca directo la pantalla.' : 'Camina con las flechas o WASD, habla con Z o Enter, corre con Shift y abre el menú con X o Esc. También puedes hacer clic en el lugar al que quieras ir.'); }); } return p; }
 async function gameFlow(resume) {
   if (resume) { G = resume; Store.mine = Store.get(SAVE_KEY); await playWorld(); }
-  for (; ;) { const r = await run(new TitleScene()); if (r === 'new') { if (!await newGame()) continue; } else { const s = readSave(); if (!s) continue; G = s; Store.mine = Store.get(SAVE_KEY); } const q = playWorld(); if (r === 'plus') worldScene.event(() => ofrecePlus(worldScene)); await q; }
+  for (; ;) { const r = await run(new TitleScene()); if (r === 'new') { if (!await newGame()) continue; } else { const s = readSave(); if (!s) continue; G = s; Store.mine = Store.get(SAVE_KEY); } const q = playWorld(); if (r === 'plus') worldScene.event(() => ofrecePlus(worldScene)); if (r === 'reto') { const w = worldScene; wait(450).then(() => w.event(() => abreReto(w))); } await q; }
 }

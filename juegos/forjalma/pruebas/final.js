@@ -1,0 +1,12 @@
+// jugador de verdad: 6 armas elegidas de 16, cambia de arma si conviene, 5 kits maestros y 2 chispas
+/* Los últimos jefes contra alguien que sí usa kits y elige armas: node pruebas/final.js vhorr brasa … (K cambia valores para probar) */
+const fs=require('fs'),D=require("path").join(__dirname,"..")+"/";let s=fs.readFileSync(D+'pruebas/dificultad.js','utf8').split('const pide =')[0].replace(/__dirname/g,JSON.stringify(D+'pruebas')).replace("'31-cronica4'","'31-cronica4','34-plus'").replace("VHORR = []","VHORR = [], TRUENO = []");
+const Q=+process.env.Q||3;s=s.replace('quienes = () => []',`quienes = () => Array(${Q})`);
+eval(s+`
+const LY=fs.readFileSync(D+'src/33-leyendas.js','utf8').split('/* ---------- Materiales')[0].replace(/(^|;)const /gm,'\$1var ');
+const K=eval(process.env.K||'({})');if(c.TR.vhorr2===undefined){const t=fs.readFileSync(D+'src/34-plus.js','utf8').match(/TR\\.vhorr2 = \\{[\\s\\S]*?\\n\\};/)[0];try{vm.runInContext('var TR2;'+LY+';G.manos=2;'+t,c)}catch(e){console.log(e.message)}}vm.runInContext('G.manos=2;G.bag={};G.arsenal=[]',c);
+for(const t in K)for(const k in K[t])Object.defineProperty(c.TR[t],k,{value:K[t][k]});
+const N=+process.env.N||200;
+function corre(t,L,kits,ch){const tr=c.TR[t];let win=0,T=0,us=0,quita=0;for(let i=0;i<N;i++){const pool=Array.from({length:16},()=>c.mkWeapon(c.FAM_IDS[rnd(12)],c.TYPE_IDS[rnd(10)],L,{br:Object.keys(c.BRANCH)[rnd(5)]})),T0=new Set(),mine=[];for(const w of pool){if(mine.length<6&&!T0.has(w.t[0])){T0.add(w.t[0]);mine.push(w)}}
+const foe=tr.party.map(([f,y,lv,o])=>c.mkWeapon(f,y,Math.min(100,lv),{iv:20,...o})),bag={kit3:kits,chispa:ch},b=new c.Battle({manos:2,mine,foe,foeManos:tr.n_,foeK:tr.k,foeName:'X',ai:2,heals:tr.heals,evol:tr.evol,suelta:tr.suelta,foeF:tr.f,bag});let q=0;while(!b.over&&q++<250){const g=b.g[0];let a;if(bag.kit3>0&&g.hp<g.mx*.34)a={type:'item',id:'kit3',w:0};else a=b.think(g);b.turn(a)}T+=q;if(b.over==='win')win++;else quita+=b.g[1].hp/b.g[1].mx;us+=kits-(bag.kit3||0)}return Math.round(win/N*100)+'% '+(T/N).toFixed(0)+'t k'+(us/N).toFixed(1)}
+for(const t of process.argv.slice(2)){const top=Math.max(...c.TR[t].party.map(p=>p[2]));console.log(t.padEnd(9),'k',c.TR[t].k,'f',c.TR[t].f||1,'cura',c.TR[t].heals,[-3,0,4].map(d=>'| Nv'+Math.min(100,top+d)+' sin '+corre(t,Math.min(100,top+d),0,0)+' con3 '+corre(t,Math.min(100,top+d),3,1)+' con5 '+corre(t,Math.min(100,top+d),5,2)).join(' '))}`);

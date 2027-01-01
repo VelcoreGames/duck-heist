@@ -62,7 +62,7 @@ const VOCES = {
   natura: ['El orbe late como un corazón. La voz ya no suena tan lejos:', '«Dos. La Cazadora, la Segadora. ¿Te fijaste? Nunca los obligo. Solo les pregunto qué quieren salvar».', '«¿Y tú, qué quieres salvar?»'],
   agua: ['El agua del orbe refleja una cara que no es la tuya. Es un hombre cansado, con manos de herrero.', '«Tres. Ya no eres un accidente. Mandaré a alguien a esperarte».', '«Me llamo Vhorr. Te lo digo porque el acero ya me dijo cómo te llamas tú».']
 };
-async function daOrbe(W, tr) { const t = tr.orbe; G.orbes[t] = 1; G.flags['orbe_' + t] = 1; music('evolucion'); sfx('evo'); W.show = { orbe: t, t: Clock.t }; await say([`¡Obtuviste el Orbe de ${TYPES[t].n}!`, `Orbes reunidos: ${emblems()} de 10.`]); W.show = null; if (!OPTS.calm) W.quake = 500; sfx('sombra'); await say(VOCES[t]); worldMusic(); if (PODER[t]) await say(PODER[t]); G.vida = 1; G.arsenal.forEach(repair); }
+async function daOrbe(W, tr) { const t = tr.orbe; G.orbes[t] = 1; G.flags['orbe_' + t] = 1; music('evolucion'); sfx('evo'); W.show = { orbe: t, t: Clock.t }; await say([`¡Obtuviste el Orbe de ${TYPES[t].n}!`, `Orbes reunidos: ${emblems()} de 10.`]); W.show = null; if (!OPTS.calm) W.quake = 500; sfx('sombra'); music('abismo'); await cine(sombraVhorr(t), [() => wait(900), 1, VOCES[t]]); worldMusic(); if (PODER[t]) await say(PODER[t]); G.vida = 1; G.arsenal.forEach(repair); }
 /* Mejoras de la fragua: +2% a todo por cada una. El tope sube con cada orbe */
 const topeMejora = () => Math.min(10, 2 + emblems()), costoMejora = w => { const n = (w.tp || 0) + 1, m = n < 4 ? 'hierro' : n < 7 ? 'acero' : 'mithril'; return { n, m, k: 2 + (n - 1) % 3, oro: 120 * n * n + 80 }; };
 async function mejorar() {

@@ -78,4 +78,4 @@ function paleta(l) {
   P.ojo = E || V ? tono9(V ? ['#c01828', '#ff3848', '#ffb0a8'] : [TYPES[l.err].r[2], TYPES[l.err].r[1], '#ffffff']) : tono9(['#2c1a20', '#2c1a20', '#70a0b8', '#f0ece4', '#ffffff']); if (E) { const R = TYPES[l.err].r; P[10] = tono9([R[3], R[2], R[1], R[0], '#ffffff']); P[18] = P[10]; }
   _pal.set(k, P); return P;
 }
-const traje = l => ({ ligero: 0, pesado: 1, tunica: 2, errante: 1 })[dorso(l)];
+const traje = l => l.cue ?? ({ ligero: 0, pesado: 1, tunica: 2, errante: 1 })[dorso(l)];

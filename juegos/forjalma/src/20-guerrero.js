@@ -71,7 +71,7 @@ class Figura {
 }
 const MALLA = (x, y) => { const f = y >> 1, q = (x + (f & 1) * 2) & 3; return y & 1 ? (q === 0 ? 2 : 0) : q === 1 ? -1.6 : q === 3 ? 1.4 : 0; }, CUERO_T = (x, y) => (x * 7 + y * 13) % 11 === 0 ? .9 : 0;
 const _gt = new Map(), guarda = (k, f) => { let c = _gt.get(k); if (c) _gt.delete(k); else { if (_gt.size > 640) _gt.delete(_gt.keys().next().value); c = f(); } _gt.set(k, c); return c; };
-const lookKey = l => [l.skin, l.style, l.hair, l.tunic, l.cape ?? '', l.err || '', l.dor || '', l.tinte || ''].join();
+const lookKey = l => [l.skin, l.style, l.hair, l.tunic, l.cape ?? '', l.err || '', l.dor || '', l.tinte || '', l.cab ?? '', l.cue ?? '', l.esp ?? ''].join();
 function tonos(l) {
   if (l.err) { const T = TYPES[l.err].r, t = q => mix(q, T[l.tinte ? 2 : 3], l.tinte || .22); return { piel: NOCHE5, lobo: NOCHE5, pelo: NOCHE5, ropa: rampa(t('#7c78a0'), t('#4c4870'), t('#2c2848')), capa: rampa(t('#5c5480'), t('#38325a'), t('#201c38')), forro: rampa(t('#3c3458'), t('#262040'), t('#161228')), pant: NOCHE5, orla: [T[0], T[0], T[1], T[2], T[3]], guante: ACERO.map(c => mix(c, '#4c4468', .55)), bota: NOCHE5 }; }
   const S = SKINS[l.skin], H = HAIRS[l.hair], U = TUNICS[l.tunic], Q = l.cape != null ? TUNICS[l.cape] : [mix(U[1], '#6c3838', .3), mix(U[2], '#3a1c28', .35), mix(U[2], '#0e0a14', .5)], cla = [4, 5, 6].includes(l.tunic);
@@ -84,11 +84,11 @@ const dorso = l => l.err ? 'errante' : l.style === 4 ? 'pesado' : l.style === 5 
 /* f trae el cuadro del viento (0-3) y, de 4 en 4, cuánto levanta la capa el movimiento (0 quieta, 1 al correr, 2 en el aire o al caer, 3 barrida al frente).
    inc inclina el cuerpo desde la cadera, de 6 en 6 grados */
 const INC = inc => Math.round(inc / 6) * 6, pivote = (R, ids, inc, o) => { const a = inc * Math.PI / 180, x = -52 * Math.sin(a), y = 52 * Math.cos(a) - 52; for (const id of ids) R.pon(id, x, y, -inc, o); return R; };
-const pieza = (k, f) => guarda(k + ESPEJO, f), coronaDe = l => l.tinte ? 0 : 1;
-function manto(l, k, f, inc = 0) { inc = INC(inc); return pieza('m' + lookKey(l) + k + '|' + f + '|' + inc, () => l.err ? new Relieve(2, 2, k, 1, 1).canvas([paleta(l)], { linea: 0 }) : pivote(new Relieve(170, 150, k, 100, 128), ['c' + f + 'f'], inc).canvas([paleta(l)])); }
-function tronco(l, k, ojos = 1, inc = 0, f = 0) { inc = INC(inc); return pieza('t' + lookKey(l) + k + '|' + (ojos ? 1 : 0) + '|' + inc + '|' + (l.err ? f & 3 : ''), () => l.err ? pivote(new Relieve(130, 134, k, 65, 124), ['s' + coronaDe(l) + (f & 3)], inc).canvas([paleta(l)], { ojos, ex: 1.25 }) : pivote(new Relieve(120, 132, k, 56, 124), ['t' + traje(l) + 'f', 'pf', 'k' + l.style + 'f'], inc).canvas([paleta(l)], { ojos })); }
-function espalda(l, k, f, inc = 0) { inc = INC(inc); return pieza('E' + lookKey(l) + k + '|' + f + '|' + inc, () => l.err ? tronco(l, k, 0, inc, f) : pivote(new Relieve(190, 150, k, 95, 128), ['t' + traje(l) + 'e', 'c' + f + 'e', 'pe', 'k' + l.style + 'e'], inc).canvas([paleta(l)])); }
-function piernas(l, k, pose = 0, atras = 0) { return pieza('p' + lookKey(l) + k + '|' + pose + (atras ? 'e' : 'f'), () => new Relieve(116, 72, k, 58, 64).pon('l' + (traje(l) === 2 ? 2 : 0) + (atras ? 'e' : 'f') + pose).canvas([paleta(l)])); }
+const pieza = (k, f) => guarda(k + ESPEJO, f), coronaDe = l => l.esp ?? (l.tinte ? 0 : 1), cabDe = l => l.cab ?? l.style, sinCuello = l => l.cue > 4, cuello_ = (l, v) => sinCuello(l) ? 'nada' : 'p' + v;
+function manto(l, k, f, inc = 0) { inc = INC(inc); return pieza('m' + lookKey(l) + k + '|' + f + '|' + inc, () => l.err || l.cue === 6 ? new Relieve(2, 2, k, 1, 1).canvas([paleta(l)], { linea: 0 }) : pivote(new Relieve(170, 150, k, 100, 128), ['c' + f + 'f'], inc).canvas([paleta(l)])); }
+function tronco(l, k, ojos = 1, inc = 0, f = 0) { inc = INC(inc); return pieza('t' + lookKey(l) + k + '|' + (ojos ? 1 : 0) + '|' + inc + '|' + (l.err ? f & 3 : ''), () => l.err ? pivote(new Relieve(...(l.esp ? [156, 148, k, 76, 138] : [130, 134, k, 65, 124])), ['s' + coronaDe(l) + (f & 3)], inc).canvas([paleta(l)], { ojos, ex: 1.25 }) : pivote(new Relieve(132, 142, k, 62, 134), ['t' + traje(l) + 'f', cuello_(l, 'f'), 'k' + cabDe(l) + 'f'], inc).canvas([paleta(l)], { ojos })); }
+function espalda(l, k, f, inc = 0) { inc = INC(inc); return pieza('E' + lookKey(l) + k + '|' + f + '|' + inc, () => l.err ? tronco(l, k, 0, inc, f) : pivote(new Relieve(190, 150, k, 95, 128), ['t' + traje(l) + 'e', l.cue === 6 ? 'nada' : 'c' + f + 'e', cuello_(l, 'e'), 'k' + cabDe(l) + 'e'], inc).canvas([paleta(l)])); }
+function piernas(l, k, pose = 0, atras = 0) { return pieza('p' + lookKey(l) + k + '|' + pose + (atras ? 'e' : 'f'), () => new Relieve(116, 72, k, 58, 64).pon('l' + (traje(l) === 2 || traje(l) === 6 ? 2 : 0) + (atras ? 'e' : 'f') + pose).canvas([paleta(l)])); }
 /* Piernas: 0 firme, 1 y 2 zancada y rodilla, 3 guardia abierta, 4 carga, 5 a fondo, 6 salto, 7 remate bajo, 8 otra zancada, 9 cede */
 const PASOS = [{ l: [[6, -50], [18.5, -30], [17.5, -5]], c: [[-4, -50], [-11, -29], [-20, -5]] }, { l: [[7, -46], [25, -31], [24, -5]], c: [[-4, -46], [-15, -25], [-32, -7]] }, { l: [[6, -34], [19, -25], [18, -5]], c: [[-4, -34], [-7, -7], [-24, -5]] },
   { l: [[6, -46], [22, -29], [24, -5]], c: [[-4, -46], [-17, -26], [-30, -5]] }, { l: [[4, -45], [20, -28], [31, -5]], c: [[-6, -45], [-20, -26], [-20, -5]] }, { l: [[8, -38], [31, -30], [33, -5]], c: [[-3, -38], [-21, -22], [-41, -5]] }, { l: [[6, -50], [25, -37], [15, -16]], c: [[-4, -50], [-17, -30], [-35, -20]] },
@@ -143,7 +143,7 @@ const escala = u => Math.round(u * 40) / 20;
 const ESTELA = ['espada', 'katana', 'dagas', 'guadana', 'hacha', 'mazo', 'mandoble', 'lanza', 'baston'];
 class Luchador {
   constructor(look, s, atras = false) { this.atras = atras; this.W = [null, null]; this.z = 1; this.blanco = 0; this.l = look; this.s = s; this.m = s ? -1 : 1; this.base = atras; this.vol = 0; this.aire = 0; this.barre = 0; this.ox = this.oy = this.sx = 0; this.vis = 1; this.cae = 0; this.golpe = -1; this.t = s * 900; this.h = [0, 1].map(() => ({ x: 0, y: 0, a: 0 })); this.g = [null, null]; this.est = [[], []]; this.inc = 0; this.p = null; this.cad = [0, 0]; this.cansa = 0; this.fan = null; }
-  get estampa() { const w = this.W[0] || this.W[1]; return this.l.err || !w ? [3, 4] : ESTAMPA[w.f]; }
+  get estampa() { const w = this.W[0] || this.W[1]; const e = this.l.err || !w ? [3, 4] : ESTAMPA[w.f]; return this.l.jor ? [e[0], e[1] + this.l.jor] : e; }
   get postura() { return this.cae > .4 ? 2 : this.p ?? (this.cansa && !this.l.err ? 7 : this.estampa[0]); }
   /* cuánto se movió el hombro i por la cadera y la inclinación */
   hombro(i) { const [sx, sy] = (this.atras ? HOMBRO_E : HOMBRO)[i], r = this.inc * Math.PI / 180, c = Math.cos(r), s = Math.sin(r), y = sy + 52; return [sx * c - y * s - sx + this.cad[0], sx * s + y * c - y + this.cad[1]]; }

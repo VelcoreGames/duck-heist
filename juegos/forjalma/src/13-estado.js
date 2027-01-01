@@ -13,7 +13,7 @@ let G = null;
 const newState = () => ({
   v: 1, manos: 2, vida: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'Aldebaran', look: { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
   flags: {}, hist: 2, orbes: {}, map: 'herreria', x: 6, y: 6, dir: 'up', steps: 0, repel: 0, time: 0, last: { map: 'herreria', x: 5, y: 5 },
-  vein: {}, dex: {}, leyes: {}, plus: 0, base: 0, count: { doble: 0, caught: 0, evo: 0, forged: 0, won: 0, perf: 0, reac: 0, duo: 0 }, dif: 1, haz: {}, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, opts: OPTS
+  vein: {}, dex: {}, leyes: {}, plus: 0, base: 0, count: { doble: 0, caught: 0, evo: 0, forged: 0, won: 0, perf: 0, reac: 0, duo: 0 }, dif: 1, haz: {}, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, reto: { dia: '', racha: 0, mejor: 0, ganados: 0, estrellas: 0, hoy: {} }, opts: OPTS
 });
 G = newState();
 
@@ -26,7 +26,7 @@ function readSave(txt = Store.get(SAVE_KEY)) {         // devuelve una partida v
   if (!txt) return null;
   try {
     const d = JSON.parse(txt), b = newState(); if (!d || d.v !== 1 || !Array.isArray(d.arsenal)) return null;
-    const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, duelo: { ...b.duelo, ...d.duelo }, id: d.id || 'antes-' + d.name, name: d.name === 'Aren' ? 'Aldebaran' : d.name, opts: OPTS };
+    const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, duelo: { ...b.duelo, ...d.duelo }, reto: { ...b.reto, ...d.reto }, id: d.id || 'antes-' + d.name, name: d.name === 'Aren' ? 'Aldebaran' : d.name, opts: OPTS };
     s.arsenal = s.arsenal.filter(goodWeapon).slice(0, 5); s.box = (s.box || []).filter(goodWeapon); if (!s.arsenal.length) return null; for (const w of s.arsenal) { w.hp = maxHp(w); w.sta = null; } if (s.manos !== 1) s.manos = 2; if (!(s.plus > 0)) s.plus = 0; else if (!(s.base >= 1)) s.base = 90; if (!(s.vida > 0 && s.vida <= 1)) s.vida = 1;
     for (const id in s.bag) if (!ITEMS[id] || !(s.bag[id] > 0)) delete s.bag[id]; if (!(d.hist >= 2)) renueva(s); s.orbes = Object.fromEntries(Object.keys(s.orbes || {}).filter(t => TYPES[t]).map(t => [t, 1])); if (!MAPS[s.map]) Object.assign(s, { map: 'herreria', x: 6, y: 6 }); return s;
   } catch (e) { return null; }
@@ -116,8 +116,10 @@ class PauseScene {
     /* objetivo */
     const oy = H - oh - 2, ow = W - 10, ox = Nueva.v ? 126 : 5; win(ox, oy, ow - (ox - 5), oh, 'noche'); const ic = ow - (ox - 5) > 170 ? 24 : 0; if (ic) icono('misiones', ox + 7, oy + oh / 2 - 12); const X = ox + 9 + (ic ? 28 : 0), l = wrap(`Objetivo: ${objective()}`, ox + ow - (ox - 5) - 8 - X), n = Math.floor((oh - 11) / 12), y0 = oy + Math.round((oh - Math.min(n, l.length) * 12) / 2) - 1; l.slice(0, n).forEach((s, i) => { s = i === n - 1 && l.length > n ? fit(s + ' …', 999) : s; if (!i) { text('Objetivo:', X, y0, GOLD, SH_D); text(s.slice(9), X + textW('Objetivo:') + 1, y0, INK, SH_D); } else text(s, X, y0 + i * 12, INK, SH_D); });
     if (Nueva.v) { button(5, oy + Math.round((oh - 18) / 2), 116, 18, 'Actualizar el juego', false, { c: '#3c8c54' }); zone(3, oy + Math.round((oh - 26) / 2), 120, 26, () => { saveGame(true); Nueva.go(); }); }
+    if (puedeReto(G)) { const s = W > 300 ? 'Reto del día' : 'Reto', w = textW(s) + 16, x = W - w - 54, av = avisoReto(G); button(x, 2, w, 15, s, false, { c: av ? '#a03c2c' : '#5c4850' }); if (av && Clock.t % 1100 < 700) { box(x + w - 5, 0, 7, 8, '#07060a'); box(x + w - 4, 1, 5, 6, '#ffb838'); } zone(x - 3, 0, w + 6, 20, () => { sfx('ok'); this.reto(); }); }
     backBtn({ key: () => this.tap() });
   }
+  async reto() { if (this.lock) return; this.lock = true; const w = this.w; this.done(); await wait(30); if (!w.busy) w.event(() => abreReto(w)); }
 }
 
 /* ---------- Códice: formas descubiertas y tabla de tipos ---------- */
