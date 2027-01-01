@@ -118,10 +118,10 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
         <section className="ultima" aria-label={T.juego}>
           <ol ref={tira} className="tira" aria-label={U.jugadores}>{u.orden.map(id => (
             <li key={id} data-j={id} data-turno={u.turno === id || undefined} aria-label={U.quedan(id === yo.id ? T.tu(yo.nombre) : nombre(id), u.cuantas[id] ?? 0)}>
-              <span className="tira-cara"><Cara nombre={nombre(id)} i={jugadores.findIndex(j => j.id === id)} /><span className="tira-n" data-una={u.cuantas[id] === 1 || undefined}>{u.cuantas[id] ?? 0}</span></span>
+              <span className="tira-cara"><Cara i={jugadores.findIndex(j => j.id === id)} /><span className="tira-n" data-una={u.cuantas[id] === 1 || undefined}>{u.cuantas[id] ?? 0}</span></span>
               <span className="tira-nombre">{id === yo.id ? 'Tú' : nombre(id)}</span>
             </li>
-          ))}{u.fuera?.map(id => <li key={id} data-j={id} data-fuera aria-label={`${nombre(id)}: ${U.quedoFuera}`}><span className="tira-cara"><Cara nombre={nombre(id)} i={jugadores.findIndex(j => j.id === id)} /></span><span className="tira-nombre">{U.fuera}</span></li>)}</ol>
+          ))}{u.fuera?.map(id => <li key={id} data-j={id} data-fuera aria-label={`${nombre(id)}: ${U.quedoFuera}`}><span className="tira-cara"><Cara i={jugadores.findIndex(j => j.id === id)} /></span><span className="tira-nombre">{U.fuera}</span></li>)}</ol>
 
           <div className="ronda-titulo" aria-live="polite">
             <h1 key={u.turno} className="asoma">{mio ? U.teToca : U.leToca(nombre(u.turno))}</h1>
@@ -148,7 +148,7 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
 
       {pide && (pide.color === null && paloDe(pide.naipe) === null
         ? <Hoja titulo={U.queColor} alCerrar={() => setPide(null)}><div className="colores">{PALOS.map((p, i) => <button key={p.t} type="button" data-suena="escoge" className={`f-${p.color}`} onClick={() => jugar(pide.naipe, i)}><Figura palo={i} /><b>{p.t}</b></button>)}</div></Hoja>
-        : <Hoja titulo={valorDe(pide.naipe) === 7 ? U.conQuien : U.quienToma} alCerrar={() => setPide(null)}><div className="personas">{otros.map(id => <button key={id} type="button" className="persona" data-suena="lanza" onClick={() => jugar(pide.naipe, pide.color, id)}><Cara nombre={nombre(id)} i={jugadores.findIndex(j => j.id === id)} /><span className="nombre">{nombre(id)}</span><small className="persona-n">{T.cartasMano(u.cuantas[id] ?? 0)}</small></button>)}</div></Hoja>)}
+        : <Hoja titulo={valorDe(pide.naipe) === 7 ? U.conQuien : U.quienToma} alCerrar={() => setPide(null)}><div className="personas">{otros.map(id => <button key={id} type="button" className="persona" data-suena="lanza" onClick={() => jugar(pide.naipe, pide.color, id)}><Cara i={jugadores.findIndex(j => j.id === id)} /><span className="nombre">{nombre(id)}</span><small className="persona-n">{T.cartasMano(u.cuantas[id] ?? 0)}</small></button>)}</div></Hoja>)}
       {avisos}
     </main>
   );
@@ -170,7 +170,7 @@ function FinDeMano({ u, estado, ocupado, seguir }: { u: Mesa; estado: Estado; oc
       </>}
       <ul className="filas">{filas.map(([id, n], i) => (
         <li key={id} data-marca={id === u.gano || undefined} style={{ animationDelay: `${0.12 * i}s` }}>
-          <Cara nombre={nombre(id)} i={jugadores.findIndex(j => j.id === id)} /><span className="fila-texto"><b>{id === yo.id ? 'Tú' : nombre(id)}</b><small>{u.fuera?.includes(id) ? U.quedoFuera : n ? T.cartasMano(n) : U.sinCartas(id === yo.id)}</small></span>{(u.puntos[id] ?? 0) > 0 && <span className="fila-n">{U.mas(u.puntos[id])}</span>}
+          <Cara i={jugadores.findIndex(j => j.id === id)} /><span className="fila-texto"><b>{id === yo.id ? 'Tú' : nombre(id)}</b><small>{u.fuera?.includes(id) ? U.quedoFuera : n ? T.cartasMano(n) : U.sinCartas(id === yo.id)}</small></span>{(u.puntos[id] ?? 0) > 0 && <span className="fila-n">{U.mas(u.puntos[id])}</span>}
         </li>
       ))}</ul>
       <div className="crece" />

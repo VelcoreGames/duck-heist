@@ -39,7 +39,7 @@ export function Piramide({ d }: { d: DeMesa }) {
       <div className="pano piramide">
         <div className="pisos">{PISOS.map((p, f) => <div key={f}>{p.map(i => <span key={i} className="piso-carta" data-va={i === va - 1 || undefined} data-c={`pir ${i} ${m.mesa[i]}`}><CartaInglesa n={m.mesa[i]} /></span>)}</div>)}</div>
         {va > 0 && !paraMi && <b className="piramide-vale">{J.valeFila(n)}</b>}
-        {tiros.some(x => x.naipe != null) && <ul className="ensenadas">{tiros.filter(x => x.naipe != null).map(x => <li key={x.de} data-va={x.e === 'verdad' || undefined}><Cara nombre={nombre(x.de)} i={d.indice(x.de)} /><CartaInglesa n={x.naipe!} chica /></li>)}</ul>}
+        {tiros.some(x => x.naipe != null) && <ul className="ensenadas">{tiros.filter(x => x.naipe != null).map(x => <li key={x.de} data-va={x.e === 'verdad' || undefined}><Cara i={d.indice(x.de)} /><CartaInglesa n={x.naipe!} chica /></li>)}</ul>}
       </div>
       <p className="ultima-paso" role="status">{m.ultimo && m.ultimo.que !== 'volteo' && !paraMi ? cronicaMesa(m.juego, m.ultimo, yo.id, nombre, sala.tragos) : ''}</p>
       {paraMi && <><div className="mandos"><button type="button" className="boton verde" data-suena="voto" disabled={ocupado} onClick={() => hacer('acepto', { de: paraMi.de })}>{J.leCreo}</button><button type="button" className="boton rojo" data-suena="lanza" disabled={ocupado} onClick={() => hacer('dudo', { de: paraMi.de })}>{J.loDudo}</button></div><p className="suave centrado">{J.dobleSi}</p></>}
@@ -83,7 +83,7 @@ export function Autobus({ d }: { d: DeMesa }) {
           <button key={v} type="button" data-suena="voto" className={`boton ${v === 'rojo' ? 'rojo' : v === 'negro' ? 'oscuro' : 'flecha'}${va === 4 ? ` f-${i % 2 ? 'rojo' : 'negro'} de-palo` : ''}`} aria-pressed={mio.jugada === v} disabled={ocupado} onClick={() => hacer('digo', { que: v, va })}>{va === 4 && <Trazos d={INGLESES[i]} />}{va === 2 && <span aria-hidden="true">{i ? '▼' : '▲'}</span>}{x}</button>
         ))}</div>{mio.listo && mio.jugada && <p className="suave centrado">{J.dijiste(dichoDe(va, mio.jugada))}</p>}</>}
       <div className="crece" />
-      {otros.length > 0 && <ul className="de-otros">{otros.map(a => <li key={a.id}><Cara nombre={nombre(a.id)} i={d.indice(a.id)} /><span>{a.cartas.map((c, i) => <CartaInglesa key={i} n={c} chica />)}</span>{ult[a.id] && <b data-bien={ult[a.id].bien || undefined} role="img" aria-label={ult[a.id].bien ? J.leAtino : B.fallo}>{ult[a.id].bien ? '✓' : '✕'}</b>}</li>)}</ul>}
+      {otros.length > 0 && <ul className="de-otros">{otros.map(a => <li key={a.id}><Cara i={d.indice(a.id)} /><span>{a.cartas.map((c, i) => <CartaInglesa key={i} n={c} chica />)}</span>{ult[a.id] && <b data-bien={ult[a.id].bien || undefined} role="img" aria-label={ult[a.id].bien ? J.leAtino : B.fallo}>{ult[a.id].bien ? '✓' : '✕'}</b>}</li>)}</ul>}
     </>
   );
 }
@@ -148,5 +148,5 @@ export function Dudo({ d }: { d: DeMesa }) {
 /** Al dudar se destapan los de todos. */
 export function TodosLosDados({ d: { m, nombre, indice, estado: { yo } } }: { d: DeMesa }) {
   const a = m.dato.abierto;
-  return a && <ul className="destapados">{m.asientos.filter(s => a.dados[s.id]).map((s, i) => <li key={s.id} style={{ '--f': i } as CSSProperties} data-pierde={s.id === a.pierde || undefined}><Cara nombre={nombre(s.id)} i={indice(s.id)} /><span className="solo-voz">{s.id === yo.id ? 'Tú' : nombre(s.id)}</span><Dados l={a.dados[s.id]} cara={a.cara} /></li>)}</ul>;
+  return a && <ul className="destapados">{m.asientos.filter(s => a.dados[s.id]).map((s, i) => <li key={s.id} style={{ '--f': i } as CSSProperties} data-pierde={s.id === a.pierde || undefined}><Cara i={indice(s.id)} /><span className="solo-voz">{s.id === yo.id ? 'Tú' : nombre(s.id)}</span><Dados l={a.dados[s.id]} cara={a.cara} /></li>)}</ul>;
 }

@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { acomodar, normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, inicial, sigueDe, cerradasNuevas } from '../src/utiles.ts';
+import { acomodar, normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, sigueDe, cerradasNuevas } from '../src/utiles.ts';
 import { comoVa, cronicaTurno, cronicaUltima, GRUPOS, lista, loQueQueda, MODOS } from '../src/textos.ts';
 import { nombreNaipe, ordenar, paloDe, sePuede, sigueEn, valorDe } from '../src/naipes.ts';
 import { completar, resultado } from '../src/rondas.ts';
 import { DIBUJOS, DIBUJO_MODO, trazo, type Dibujo } from '../src/dibujos/index.ts';
 import type { Estado, Jugada, Jugador, Respuesta, Ronda, Tarjeta } from '../src/tipos.ts';
 
-const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, ...mas });
-const jugada = (mas: Partial<Jugada>): Jugada => ({ id: 'g', carta: 1, de: 'a', para: 'b', nota: '', estado: 'lanzada', respuesta: null, sinVerde: false, trato: '', volado: null, rechazos: 0, creada: '', vence: '', cerrada: null, ...mas });
+const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, cara: null, gesto: null, ...mas });
+const jugada = (mas: Partial<Jugada>): Jugada => ({ id: 'g', carta: 1, de: 'a', para: 'b', nota: '', estado: 'lanzada', respuesta: null, sinVerde: false, trato: '', volado: null, rechazos: 0, creada: '', vence: '', cerrada: null, propia: null, ...mas });
 const estado = (yo: string, jugadas: Jugada[], mas: Partial<Estado> = {}): Estado => ({
   rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'clasico', meta: null, turno: null, saltar: null, duracion: 'semana', estado: 'jugando', picantes: false, nivel: 0, tragos: false, empezada: null, termina: null, soyCreador: true, revancha: null },
   yo: { id: yo, nombre: yo, puntos: 0, aceptaPicantes: false, nivel: 1, sinAlcohol: false, escudoHasta: null, proximaCarta: null }, jugadores: ['a', 'b', 'c'].map(x => jugador(x)), mano: [], jugadas, ...mas,
@@ -82,7 +82,6 @@ test('las verdes son justo las de la familia verde', () => {
   assert.equal(new Set(cartas.map(c => c.nombre.toLowerCase())).size, cartas.length, 'no hay dos cartas con el mismo nombre');
 });
 
-test('inicial aguanta acentos y emojis', () => { assert.equal(inicial('óscar'), 'Ó'); assert.equal(inicial('🌮taco'), '🌮'); });
 
 const ronda = (mas: Partial<Ronda>): Ronda => ({
   num: 1, juego: 'probable', fase: 'resultado', va: 1, de: 12, carta: 501, grupo: null, van: ['a', 'b', 'c'], voy: true, soyImpostor: false, quien: null,
@@ -167,7 +166,7 @@ test('última carta: se cuenta bien lo que pasó, visto por cada quien', () => {
 test('los mazos nuevos vienen completos', () => {
   const mazo = JSON.parse(readFileSync(new URL('../src/mazos.json', import.meta.url), 'utf8')) as Tarjeta[], de = (m: string) => mazo.filter(c => c.mazo === m);
   assert.equal(new Set(mazo.map(c => c.num)).size, mazo.length); const limpia = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  for (const [m, n] of [['prohibida', 120], ['mimica', 134], ['bomba', 90], ['cuento', 71], ['sintonia', 76]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
+  for (const [m, n] of [['prohibida', 120], ['mimica', 134], ['bomba', 90], ['cuento', 95], ['sintonia', 76]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
   for (const c of de('prohibida')) { assert.equal(c.opciones?.length, 4, c.nombre); assert.equal(new Set([c.nombre, ...c.opciones!].map(limpia)).size, 5, `${c.nombre} se repite entre sus prohibidas`); }
   for (const c of de('sintonia')) assert.equal(c.opciones?.length, 2, c.nombre);
   for (const c of de('mimica')) assert.ok(c.grupo, c.nombre);

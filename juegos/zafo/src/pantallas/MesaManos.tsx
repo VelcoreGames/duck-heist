@@ -59,7 +59,7 @@ export function Burro({ d }: { d: DeMesa }) {
       <div className="pano burro-pano">
         <button type="button" className="monton mazo" data-suena="saca" data-llama={nada || undefined} disabled={!nada || ocupado} aria-label={m.monton ? B.tomar : B.pasas} onClick={() => hacer('tomar')}>{m.monton ? <Dorso /> : <span className="hueco" />}<span className="monton-t">{m.monton ? B.tomar : B.pasas}</span></button>
         <ul className="baza" data-vieja={!baza.length || undefined} data-muchas={vistas.length > 6 || undefined}>{vistas.map(([id, n], i) => (
-          <li key={`${id} ${n}`} data-gana={gana === id || undefined}><span data-c={`baza ${i} ${n}`} data-de={id}><CartaEspanola n={n} /></span><Cara nombre={nombre(id)} i={indice(id)} /></li>
+          <li key={`${id} ${n}`} data-gana={gana === id || undefined}><span data-c={`baza ${i} ${n}`} data-de={id}><CartaEspanola n={n} /></span><Cara i={indice(id)} /></li>
         ))}</ul>
         <span className={p ? `va-color f-${p.color}` : 'va-color vacio'} role="img" aria-label={p ? B.van(nom) : B.abre(tu(m.turno))}>{p && palo !== null && <><Trazos d={ESPANOLES[palo]} /><b>{p.t}</b></>}</span>
       </div>

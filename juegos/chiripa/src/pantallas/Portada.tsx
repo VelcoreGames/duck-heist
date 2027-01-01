@@ -1,12 +1,11 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { DIBUJO } from '../dibujos/juegos';
 import { llegaCartel, telon } from '../efectos';
 import { GUIAS } from '../guia';
 import { favoritos, ponFavorito } from '../gustos';
 import { claveDe, guardaOpciones, guardaPartida, marcaDe, opcionesDe, partidaDe, type Guardada } from '../marcas';
 import { Icono } from '../piezas/Icono';
 import { Atras } from '../piezas/Renglon';
-import { Trazos } from '../piezas/Trazos';
+import { IconoJuego } from '../piezas/IconoJuego';
 import { S, dichoOp, grupoDe, juegoDe, menosEsMejor, opDe, type Id } from '../textos';
 import { G, M } from '../textosApp';
 import type { Op } from '../tipos';
@@ -26,7 +25,7 @@ export function Portada({ id, empieza, alVolver }: { id: Id; empieza: (op: Op, g
   const gusta = () => { ponFavorito(id, !fav); setFav(!fav); };
   return (
     <main className="pantalla clara portada">
-      <header ref={cartel} data-llega="" className={`cartel g-${grupoDe(id)}`}><i className="cartel-fondo" aria-hidden="true" /><div className="cartel-arriba"><Atras nombre={S.volver} alTocar={alVolver} /><button type="button" className="redondo favorito" aria-label={M.favorito} aria-pressed={fav} data-suena="escoge" onClick={gusta}><Icono de="favorito" /></button></div><Trazos d={DIBUJO[id]} /><div><h1>{j.t}</h1><p>{j.sub}</p></div></header>
+      <header ref={cartel} data-llega="" className={`cartel g-${grupoDe(id)}`}><i className="cartel-fondo" aria-hidden="true" /><div className="cartel-arriba"><Atras nombre={S.volver} alTocar={alVolver} /><button type="button" className="redondo favorito" aria-label={M.favorito} aria-pressed={fav} data-suena="escoge" onClick={gusta}><Icono de="favorito" /></button></div><IconoJuego de={id} /><div><h1>{j.t}</h1><p>{j.sub}</p></div></header>
       <div className="columna crece cascada">
         {g && <div className="a-medias"><p><b>{S.siguen}</b>{dichoOp(j, g.op) && <small>{dichoOp(j, g.op)}</small>}</p><button type="button" className="boton amarillo" onClick={e => entra(e.currentTarget, g.op, g)}>{S.seguir}</button></div>}
         {j.ops.map(o => (

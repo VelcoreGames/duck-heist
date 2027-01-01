@@ -21,7 +21,7 @@ export function Memorama({ d }: { d: DeMesa }) {
         return (
           <button key={i} type="button" data-suena="voltea" data-par={p ? true : undefined} data-abierta={abierta || undefined} disabled={ocupado || (n < 0 ? !mia : !p)} aria-label={n < 0 ? J.tapada(i + 1) : p ? `${J.verFavor}: ${CARTAS[n].nombre}` : CARTAS[n].nombre} onClick={() => (p ? setVer(n) : hacer('voltear', { i: i + 1 }))}>
             <span data-c={`memo ${i} ${n}`}>{n < 0 ? <Reverso /> : <Carta num={n} mini />}</span>
-            {p && <Cara nombre={nombre(p.de)} i={indice(p.de)} />}
+            {p && <Cara i={indice(p.de)} />}
           </button>
         );
       })}</div>

@@ -59,6 +59,17 @@ const L = [
   await p.locator('.lupa').click(); await p.locator('.buscando input').fill('zzz'); await p.getByText(/No hay ningún juego/).waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.locator('.losa').count(), 39);
   const q = await abre(PC); await q.waitForTimeout(400); await q.keyboard.press('/'); await q.keyboard.type('ajed'); await q.keyboard.press('Enter'); await q.locator('.portada h1').waitFor(); assert.match(q.url(), /ajedrez/);
 }),
+() => caso('menú: iconos, a la suerte, grupo en el que vas y nada se sale', async (s, abre) => {
+  for (const ancho of [320, 360, 430, 768, 1024, 1366]) {
+    const p = await abre({ viewport: { width: ancho, height: 760 } }); await p.waitForTimeout(1600);
+    const d = await p.evaluate(() => ({ ancho: document.documentElement.scrollWidth - innerWidth, vacios: [...document.querySelectorAll('.losa svg')].filter(n => !n.childElementCount || n.getBoundingClientRect().width < 40).length,
+      fuera: [...document.querySelectorAll('.losa, .losas h2, .reto-menu > div button, .atajos button')].filter(n => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1).map(n => n.textContent),
+      huecos: [...document.querySelectorAll('.losas')].filter(n => n.lastElementChild.getBoundingClientRect().right < n.getBoundingClientRect().right - 2).length }));
+    assert.deepEqual(d, { ancho: 0, vacios: 0, fuera: [], huecos: 0 }, `${ancho}: ${JSON.stringify(d)}`);
+    await p.locator('.grupos .g-palabras').click(); await p.locator('.grupos .g-palabras[aria-current]').waitFor(); await p.waitForTimeout(900); assert.equal(await p.locator('.grupos [aria-current]').innerText(), 'Palabras'); await p.mouse.move(200, 400); await p.mouse.wheel(0, -9000); await p.waitForTimeout(700); assert.equal(await p.locator('.grupos [aria-current]').count(), 0);
+    await p.locator('.suerte').click(); await p.locator('.portada h1').waitFor();
+  }
+}),
 () => caso('estilos: se abren con logros y se ven en la mesa', async (s, abre) => {
   const p = await abre(CHICO, { ch_logros: JSON.stringify({ guia: 1, sudoku: 1, hanoi: 1, senku: 1 }) }); await p.goto(`${s.url}?personaliza`); assert.equal(await p.locator('.estilos button:disabled').count(), 3 + 2 + 3 + 1);
   await p.getByRole('button', { name: 'Rayas' }).click(); await p.getByRole('button', { name: 'Cielo' }).click(); await p.getByRole('button', { name: 'Nogal' }).click(); await p.goto(`${s.url}?juego=damas`); await p.locator('.pie .boton').click(); await p.waitForTimeout(800);
@@ -67,10 +78,10 @@ const L = [
 ...['molino', 'mancala', 'backgammon', 'conquian', 'brisca', 'escoba', 'reversi', 'chinas', 'poker', 'nono', 'minas'].map(id => () => caso(`guía: ${id}`, async (s, abre) => {
   for (const o of [CHICO, { ...CHICO, viewport: { width: 390, height: 764 } }, PC]) {
     const p = await abre(o); await p.goto(`${s.url}?juego=${id}`); await p.locator('.aprende').click(); await p.locator('.guia').waitFor(); const dichos = new Set(), hasta = Date.now() + (['conquian', 'escoba'].includes(id) ? 18000 : 9000);
-    // Hace lo que la guía señala; si no señala nada, pide pista o toca lo que se pueda.
+    // Hace lo que la guía señala, sin volver a tocar lo que ya escogió; si no señala nada, pide pista o toca lo que se pueda.
     while (Date.now() < hasta && !await p.locator('.solo-fin').count()) {
       dichos.add(await p.locator('.guia p').innerText().catch(() => '')); await cabe(p, [...dichos].at(-1));
-      await p.evaluate(() => { const v = q => [...document.querySelectorAll(q)].filter(n => !n.disabled && n.offsetParent), h = document.querySelector('.guia-si'), a = v('[data-guia-aqui]').reverse(), i = window.va = (window.va ?? -1) + 1, l = v('main.solo button').filter(n => !n.closest('.solo-arriba,.guia,.al-lado') && !/Me voy|Deshacer/.test(n.textContent)), n = a.length && Math.random() < .9 ? a[i % a.length] : l[Math.floor(Math.random() * l.length)]; if (h && Math.random() < .5) return h.click(); if (!n) return; const k = n.getBoundingClientRect(), x = { bubbles: true, clientX: k.x + k.width / 2, clientY: k.y + k.height / 2, pointerId: 1, button: 0 }; try { n.dispatchEvent(new PointerEvent('pointerdown', x)); n.dispatchEvent(new PointerEvent('pointerup', x)); } catch { /* nada */ } n.click(); });
+      await p.evaluate(() => { const v = q => [...document.querySelectorAll(q)].filter(n => !n.disabled && n.offsetParent), h = document.querySelector('.guia-si'), m = v('[data-guia-aqui]').reverse(), f = m.filter(n => n.getAttribute('aria-pressed') !== 'true'), a = m.length && !f.length ? v('.mandos-solo .boton.amarillo, .boton.chico-solo.amarillo').slice(0, 1) : f, i = window.va = (window.va ?? -1) + 1, l = v('main.solo button').filter(n => !n.closest('.solo-arriba,.guia,.al-lado') && !/Me voy|Deshacer/.test(n.textContent)), n = a.length && Math.random() < .9 ? a[i % a.length] : l[Math.floor(Math.random() * l.length)]; if (h && Math.random() < .5) return h.click(); if (!n) return; const k = n.getBoundingClientRect(), x = { bubbles: true, clientX: k.x + k.width / 2, clientY: k.y + k.height / 2, pointerId: 1, button: 0 }; try { n.dispatchEvent(new PointerEvent('pointerdown', x)); n.dispatchEvent(new PointerEvent('pointerup', x)); } catch { /* nada */ } n.click(); });
       await p.waitForTimeout(160);
     }
     assert.ok(dichos.size > 2, `dijo ${dichos.size}: ${[...dichos]}`); assert.equal(await p.locator('.solo-falla').count(), 0);

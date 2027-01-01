@@ -50,7 +50,7 @@ function useManda(ya: boolean, mandar: () => Promise<boolean>) {
 }
 
 export function tarjetaNueva({ r, mio }: DeRonda): EnTarjeta | null {
-  const texto = r.carta === null ? undefined : TARJETAS[r.carta]?.nombre, m = r.mas ?? {};
+  const texto = r.propia ?? (r.carta === null ? undefined : TARJETAS[r.carta]?.nombre), m = r.mas ?? {};
   switch (r.juego) {
     case 'basta': return { arriba: N.letra, letra: m.letra, chica: r.fase !== 'responder' };
     case 'paranoia': return texto && (mio || m.salio) ? { arriba: N.secreta, texto } : {};
@@ -166,7 +166,7 @@ function Revisa({ p }: { p: DeRonda }) {
       return <section key={c}><h2>{c}</h2>{van.length ? <div>{van.map(x => {
         const k = `${x.id}:${i + 1}`, n = tachas[k] ?? 0, j = jugadores.findIndex(y => y.id === x.id);
         return <button key={k} type="button" data-suena="paso" data-nada={!x.vale || undefined} aria-pressed={mias.includes(k)} disabled={x.id === yo.id || !r.voy || ocupado} onClick={() => hacer('tachar', k)}>
-          <Cara nombre={jugadores[j]?.nombre ?? ''} i={j} /><b>{x.t}</b><small>{x.vale || (n ? N.tachas(n) : N.nada)}</small>
+          <Cara i={j} /><b>{x.t}</b><small>{x.vale || (n ? N.tachas(n) : N.nada)}</small>
         </button>;
       })}</div> : <p className="suave">{N.nada}</p>}</section>;
     })}</div>

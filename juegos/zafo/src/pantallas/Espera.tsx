@@ -11,8 +11,14 @@ import { Icono } from '../piezas/Icono';
 import { MenuSala } from '../piezas/MenuSala';
 import { NombreSala } from '../piezas/NombreSala';
 import { Cara } from '../piezas/Persona';
+import { BotonCara } from '../piezas/Caras';
+import { HojaNoche, comoVaNoche } from '../piezas/Noche';
+import { HojaPropias } from '../piezas/Propias';
+import { miCara } from '../miCara';
+import { usaPropias } from '../propias';
+import { H } from '../textosNoche';
 import { Qr } from '../piezas/Qr';
-import { Atras } from '../piezas/Renglon';
+import { Atras, Renglon, Renglones } from '../piezas/Renglon';
 import type { Estado } from '../tipos';
 import { PanelNivel } from '../piezas/Niveles';
 import { HojaTragos, Vaso } from '../piezas/Tragos';
@@ -30,7 +36,8 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
   const creador = jugadores.find(j => j.creador);
   const caliente = esCaliente(sala.tipo), modo = modoDe(sala.tipo);
   const juntos = esJuntos(sala.tipo), faltan = minimoDe(sala.tipo) - jugadores.length;
-  const [tragos, setTragos] = useState(false), sobran = jugadores.length > maximoDe(sala.tipo);
+  const [hoja, setHoja] = useState<'tragos' | 'noche' | 'propias' | null>(null), sobran = jugadores.length > maximoDe(sala.tipo);
+  const cara = miCara(estado, conexion, setMensaje), cerrar = () => setHoja(null);
   const faltaAceptar = caliente && !jugadores.every(j => j.aceptaPicantes);
 
   // A quien acaba de entrar se le recibe con fiesta.
@@ -76,7 +83,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
         <ul className="gente">
           {jugadores.map((j, i) => (
             <li key={j.id} data-j={j.id} data-largo={Array.from(j.nombre).length > 8 || undefined}>
-              <Cara nombre={j.nombre} i={i} />
+              {j.id === yo.id ? <BotonCara va={cara.va} i={i} ocupadas={cara.ocupadas} escoger={n => void cara.escoger(n)} /> : <Cara i={i} />}
               <span className="nombre">{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</span>
               {sala.soyCreador && j.id !== yo.id && <button type="button" className="equis" aria-label={T.sacar(j.nombre)} onClick={() => hacer('sacar', { p_jugador: j.id })}>
                 <Icono de="cerrar" tam={18} />
@@ -87,14 +94,20 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
         </ul>
         {sala.soyCreador && faltan > 0 && <AvisameCuandoEntren />}
         {!caliente && niveles}
-        {!caliente && <button type="button" className="panel interruptor" aria-haspopup="dialog" onClick={() => setTragos(true)}><span className="con-icono al-lado"><Vaso tam={26} /><span><strong>{M.tragos}</strong><small>{sala.tragos ? (yo.sinAlcohol ? M.sinAlcohol : M.tragosSub) : M.soloAdultos}</small></span></span><b className="estado-llave" data-si={sala.tragos || undefined}>{sala.tragos ? M.prendido : M.apagado}</b></button>}
+        {!caliente && <button type="button" className="panel interruptor" aria-haspopup="dialog" onClick={() => setHoja('tragos')}><span className="con-icono al-lado"><Vaso tam={26} /><span><strong>{M.tragos}</strong><small>{sala.tragos ? (yo.sinAlcohol ? M.sinAlcohol : M.tragosSub) : M.soloAdultos}</small></span></span><b className="estado-llave" data-si={sala.tragos || undefined}>{sala.tragos ? M.prendido : M.apagado}</b></button>}
+        {juntos && !caliente && <Renglones>
+          <Renglon icono="luna" color="ultima" t={H.noche} sub={comoVaNoche(estado)} alTocar={() => setHoja('noche')} />
+          {usaPropias(sala.tipo) && <Renglon icono="pregunta" color="verde" t={H.propias} sub={H.propiasSub} alTocar={() => setHoja('propias')} />}
+        </Renglones>}
         <div className="pie">
           {sala.soyCreador
             ? <button type="button" className="boton verde" data-listo={!apagado || undefined} disabled={apagado} onClick={() => hacer('empezar')}>{faltan > 0 ? (minimoDe(sala.tipo) > 2 ? R.faltanPersonas(faltan) : T.faltaAlguien) : sobran ? R.sobran : faltaAceptar ? T.faltaAceptar : juntos ? T.empezar : ocupado ? T.repartiendo : T.repartir}</button>
             : <p className="pie-texto">{faltaAceptar && faltan <= 0 ? T.faltaAceptar : (juntos ? T.empiezaA : T.esperaA)(creador?.nombre ?? '')}</p>}
         </div>
       </div>
-      {tragos && <HojaTragos estado={estado} conexion={conexion} alCerrar={() => setTragos(false)} />}
+      {hoja === 'tragos' && <HojaTragos estado={estado} conexion={conexion} alCerrar={cerrar} />}
+      {hoja === 'noche' && <HojaNoche estado={estado} conexion={conexion} alCerrar={cerrar} armar={!estado.noche?.lista.length && !estado.noche?.juegos.length} />}
+      {hoja === 'propias' && <HojaPropias estado={estado} conexion={conexion} alCerrar={cerrar} />}
       {qr && <Hoja titulo={sala.codigo} alCerrar={() => setQr(false)}><Qr texto={enlaceSala(sala.codigo)} titulo={T.verQr} /><p className="centrado">{T.qrSub}</p></Hoja>}
     </main>
   );

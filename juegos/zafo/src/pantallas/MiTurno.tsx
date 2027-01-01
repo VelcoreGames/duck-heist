@@ -19,7 +19,7 @@ interface Props {
   enviar: (valor: string) => Promise<boolean>;
 }
 const Persona = ({ j, yo, todos, alTocar, apagado = false, suenaA = 'voto' }: { j: Jugador; yo: string; todos: Jugador[]; alTocar: () => void; apagado?: boolean; suenaA?: string }) => (
-  <button type="button" className="persona" data-suena={suenaA} disabled={apagado} onClick={alTocar}><Cara nombre={j.nombre} i={todos.indexOf(j)} /><span className="nombre">{j.id === yo ? T.tu(j.nombre) : j.nombre}</span></button>
+  <button type="button" className="persona" data-suena={suenaA} disabled={apagado} onClick={alTocar}><Cara i={todos.indexOf(j)} /><span className="nombre">{j.id === yo ? T.tu(j.nombre) : j.nombre}</span></button>
 );
 
 interface Avance { lista: string[]; cerrado: boolean; }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { quitarVistos, renovarAvisos } from './avisos';
 import { BASE } from './casa';
 import { alDiaConCuenta, faltaCuenta } from './google';
@@ -11,6 +11,11 @@ import { sonidosDe } from './sonidosDe';
 import { normalizarCodigo, normalizarPase } from './utiles';
 import { quieto } from './efectos';
 import { Cortina } from './piezas/Cortina';
+import { CarasDeSala } from './piezas/Persona';
+import { Flotan } from './piezas/Reacciones';
+import { esDeUno } from './celular';
+import { anotarUltimo } from './gustos';
+import { recordarLista } from './noche';
 import { tiembla } from './reloj';
 import { useSala } from './useSala';
 import { Entrada } from './pantallas/Entrada';
@@ -23,12 +28,14 @@ import { Ultima } from './pantallas/Ultima';
 import { Baraja } from './pantallas/Baraja';
 import { Final } from './pantallas/Final';
 import { OirSonidos } from './pantallas/OirSonidos';
+import { UnCelular } from './pantallas/UnCelular';
 
-type Ruta = { vista: 'inicio'; codigo: string } | { vista: 'crear'; tipo: Tipo | null } | { vista: 'sala'; codigo: string; id: string };
+type Ruta = { vista: 'inicio'; codigo: string } | { vista: 'crear'; tipo: Tipo | null } | { vista: 'celular'; tipo: Tipo | null } | { vista: 'sala'; codigo: string; id: string };
 
-const direccion = (r: Ruta) => (r.vista === 'crear' ? `${BASE}?crear${r.tipo ? `=${r.tipo}` : ''}` : r.vista === 'sala' || r.codigo ? `${BASE}?sala=${r.codigo}` : BASE);
+const direccion = (r: Ruta) => (r.vista === 'crear' || r.vista === 'celular' ? `${BASE}?${r.vista}${r.tipo ? `=${r.tipo}` : ''}` : r.vista === 'sala' || r.codigo ? `${BASE}?sala=${r.codigo}` : BASE);
 const leer = (): Ruta => {
   const q = new URLSearchParams(location.search);
+  if (q.has('celular')) return { vista: 'celular', tipo: MODOS.find(m => m.id === q.get('celular') && esDeUno(m.id))?.id ?? null };
   return q.has('crear') ? { vista: 'crear', tipo: MODOS.find(m => m.id === q.get('crear'))?.id ?? null } : { vista: 'inicio', codigo: normalizarCodigo(q.get('sala') ?? '') };
 };
 
@@ -75,7 +82,7 @@ export function App() {
   /** Abre la ruta actual: si el código es de una de mis salas, entra directo. Si mientras tanto la persona ya se movió, la deja donde está. */
   const abrir = useCallback(async (r: Ruta) => {
     const este = ++paso.current;
-    if (r.vista === 'crear') { setRuta(r); setSalas(x => x ?? []); return; }
+    if (r.vista === 'crear' || r.vista === 'celular') { setRuta(r); setSalas(x => x ?? []); return; }
     const s = (await cargarSalas()).find(x => r.vista === 'inicio' && x.codigo === r.codigo);
     if (este !== paso.current) return;
     setRuta(s ? { vista: 'sala', codigo: s.codigo, id: s.id } : r);
@@ -113,9 +120,10 @@ export function App() {
   if (volviendo) return <Cargando t={T.entrando} />;
   if (trayendo) return <Cargando t={T.trayendo} />;
   if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} codigo={ruta.codigo} alSalir={inicio} entrarA={entrarA} />;
-  if (ruta.vista === 'crear') return <Crear tipo={ruta.tipo} escoger={tipo => ir({ vista: 'crear', tipo })} alCrear={entrarA} alVolver={() => (ruta.tipo ? ir({ vista: 'crear', tipo: null }, true) : inicio())} />;
+  if (ruta.vista === 'celular') return <UnCelular tipo={ruta.tipo} escoger={tipo => ir({ vista: 'celular', tipo })} alVolver={() => (ruta.tipo ? ir({ vista: 'celular', tipo: null }, true) : inicio())} />;
+  if (ruta.vista === 'crear') return <Crear unCelular={tipo => ir({ vista: 'celular', tipo })} tipo={ruta.tipo} escoger={tipo => ir({ vista: 'crear', tipo })} alCrear={entrarA} alVolver={() => (ruta.tipo ? ir({ vista: 'crear', tipo: null }, true) : inicio())} />;
   if (salas === null && ruta.codigo) return <Cargando />;
-  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear', tipo: null }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} />;
+  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear', tipo: null }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} unCelular={() => { setAviso(''); ir({ vista: 'celular', tipo: null }); }} />;
 }
 
 const Cargando = ({ t = T.cargando }) => <main className="pantalla centro"><p role="status">{t}</p></main>;
@@ -141,8 +149,11 @@ function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: str
       suena(x.s, x);
       if ((x.s === 'teToca' || x.s === 'llega') && sonidosPrendidos()) setTimeout(() => tiembla(x.s === 'llega' ? [60, 60, 60] : 70), (x.cuando ?? 0) * 1000);
     }
+    if (estado.sala.estado === 'jugando' && (antes.current?.sala.estado !== 'jugando' || antes.current.sala.tipo !== estado.sala.tipo)) anotarUltimo(estado.sala.tipo);
+    recordarLista(estado);
     antes.current = estado;
   }, [estado]);
+  const jugadores = estado?.jugadores, caras = useMemo(() => jugadores?.map(j => j.cara) ?? [], [jugadores]);
   useEffect(() => {
     void renovarAvisos();
     const ver = () => void quitarVistos(codigo);
@@ -151,7 +162,8 @@ function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: str
     return () => document.removeEventListener('visibilitychange', ver);
   }, [codigo]);
   return (
-    <>
+    <CarasDeSala value={caras}>
+      {estado && <Flotan estado={estado} ahora={conexion.ahora} />}
       {!conectado && <div className="sin-conexion" role="status">{T.sinConexion}</div>}
       {telon && <Cortina key={telon.num} tipo={telon.tipo} alAbrir={() => setTelon(t => t && { ...t, tapa: false })} alTerminar={() => setTelon(null)} />}
       {!estado ? <Cargando />
@@ -163,6 +175,6 @@ function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: str
         : estado.sala.estado === 'jugando' && estado.mesa ? <Baraja key={estado.mesa.juego} estado={estado} mesa={estado.mesa} conexion={conexion} alSalir={alSalir} />
         : estado.sala.estado === 'jugando' ? <Mesa estado={estado} conexion={conexion} alSalir={alSalir} />
         : <Final estado={estado} conexion={conexion} alSalir={alSalir} entrarA={entrarA} />}
-    </>
+    </CarasDeSala>
   );
 }

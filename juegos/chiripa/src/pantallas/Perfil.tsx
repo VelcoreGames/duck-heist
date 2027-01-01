@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { salir, sincroniza, useCuenta } from '../cuenta';
-import { DIBUJO } from '../dibujos/juegos';
 import { historial, totales } from '../marcas';
 import { EntrarGoogle } from '../piezas/Google';
 import { Hoja } from '../piezas/Hoja';
 import { Atras } from '../piezas/Renglon';
-import { Trazos } from '../piezas/Trazos';
+import { IconoJuego } from '../piezas/IconoJuego';
 import { dichoOp, grupoDe, juegoDe, medida } from '../textos';
 import { T } from '../textosApp';
 
@@ -31,10 +30,10 @@ export function Perfil({ alVolver, escoge }: { alVolver: () => void; escoge: (id
         </> : <><h2 className="subtitulo">{T.guarda}</h2><p>{T.sinSesionSub}</p><EntrarGoogle /></>}
       </section>
       <dl className="totales">{([[T.jugadas, t.j], [T.ganadas, t.g], [T.racha, t.mr], [T.juegosProbados, mas.length]] as const).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{n(v)}</dd></div>)}</dl>
-      {mas.length > 1 && <section><h2 className="subtitulo">{T.masJugados}</h2><div className="mas-jugados">{mas.slice(0, 3).map(([id, x]) => <button key={id} type="button" className={`losa g-${grupoDe(id)}`} onClick={() => escoge(id)}><Trazos d={DIBUJO[id]} /><b>{juegoDe(id)!.t}</b><small>{n(x.j)} {x.j === 1 ? 'partida' : 'partidas'}</small></button>)}</div></section>}
+      {mas.length > 1 && <section><h2 className="subtitulo">{T.masJugados}</h2><div className="mas-jugados">{mas.slice(0, 3).map(([id, x]) => <button key={id} type="button" className={`losa g-${grupoDe(id)}`} onClick={() => escoge(id)}><IconoJuego de={id} /><b>{juegoDe(id)!.t}</b><small>{n(x.j)} {x.j === 1 ? 'partida' : 'partidas'}</small></button>)}</div></section>}
       <section><h2 className="subtitulo">{T.historial}</h2>
         {l.length ? <ul className="historial">{l.map((x, i) => { const j = juegoDe(x.i); return j && (
-          <li key={`${x.c}-${i}`}><button type="button" onClick={() => escoge(j.id)}><span className={`modo-icono g-${grupoDe(j.id)}`}><Trazos d={DIBUJO[j.id]} /></span><span className="hi-que"><b>{j.t}</b><small>{[dichoOp(j, x.o), hace(x.c), x.lejos ? T.otroAparato : ''].filter(Boolean).join(' · ')}</small></span><span className="hi-como" data-g={x.g}><b>{x.g === 1 ? T.gano : x.g === 0 ? T.perdio : j.mide ? T.termino : T.empato}</b>{j.mide && x.m !== undefined && <small>{medida(j.mide, x.m)}</small>}</span></button></li>
+          <li key={`${x.c}-${i}`}><button type="button" onClick={() => escoge(j.id)}><span className={`modo-icono g-${grupoDe(j.id)}`}><IconoJuego de={j.id} /></span><span className="hi-que"><b>{j.t}</b><small>{[dichoOp(j, x.o), hace(x.c), x.lejos ? T.otroAparato : ''].filter(Boolean).join(' · ')}</small></span><span className="hi-como" data-g={x.g}><b>{x.g === 1 ? T.gano : x.g === 0 ? T.perdio : j.mide ? T.termino : T.empato}</b>{j.mide && x.m !== undefined && <small>{medida(j.mide, x.m)}</small>}</span></button></li>
         ); })}</ul> : <p className="suave">{T.vacio}</p>}
       </section>
       {fuera && <Hoja titulo={T.salirSeguro} alCerrar={() => setFuera(false)}><p>{T.salirSub}</p><div className="opciones"><button type="button" className="boton amarillo" onClick={() => setFuera(false)}>{T.meQuedo}</button><button type="button" className="boton rojo" onClick={() => void salir().then(() => setFuera(false))}>{T.siSalir}</button></div></Hoja>}

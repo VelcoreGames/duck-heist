@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { CARTAS } from '../cartas';
+import { cartaDe } from '../cartas';
 import { codigoDe } from '../nube';
 import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
@@ -27,11 +27,11 @@ export function Turnos({ estado, conexion, alSalir }: { estado: Estado; conexion
   const mio = sala.turno === yo.id;
   const quien = nombre(sala.turno ?? '');
   const abierta = jugadas.find(g => g.estado === 'aceptada');
-  const carta = abierta && CARTAS[abierta.carta];
+  const carta = abierta && cartaDe(abierta);
   const sigue = sigueDe(jugadores, sala.turno);
 
   useEffect(() => {
-    for (const g of cerradasNuevas(anterior.current, estado)) if (g.para !== yo.id || g.estado === 'vencida') avisar({ texto: cronicaTurno(g, yo.id, nombre, CARTAS[g.carta]) + tragoDeJugada(g, estado), carta: g.carta });
+    for (const g of cerradasNuevas(anterior.current, estado)) if (g.para !== yo.id || g.estado === 'vencida') avisar({ texto: cronicaTurno(g, yo.id, nombre, cartaDe(g)) + tragoDeJugada(g, estado), carta: g.propia ? undefined : g.carta });
     anterior.current = estado;
   }, [estado, yo.id, nombre, avisar]);
 
@@ -51,12 +51,12 @@ export function Turnos({ estado, conexion, alSalir }: { estado: Estado; conexion
       {marcador ? <Marcador estado={estado} conexion={conexion} /> : (
         <section className="turno" aria-label={T.juego}>
           <div key={sala.turno} className="turno-quien entra" aria-live="polite">
-            <Cara nombre={quien} i={jugadores.findIndex(j => j.id === sala.turno)} grande />
+            <Cara i={jugadores.findIndex(j => j.id === sala.turno)} grande />
             <h1>{mio ? T.teToca : T.leToca(quien)}</h1>
           </div>
           {carta ? (
             <div className="escena"><i className={`rayos f-${carta.familia}`} aria-hidden="true" /><div className="tapete">
-              <div key={abierta.id} className="voltea nueva" onAnimationEnd={e => { if (e.animationName === 'voltea') { const c = e.currentTarget.querySelector('.carta'); aro(c, coloresDe(c)[0], 190); } }}><div className="cara-carta"><Carta num={carta.num} /></div><div className="cara-reverso"><Reverso /></div></div>
+              <div key={abierta.id} className="voltea nueva" onAnimationEnd={e => { if (e.animationName === 'voltea') { const c = e.currentTarget.querySelector('.carta'); aro(c, coloresDe(c)[0], 190); } }}><div className="cara-carta"><Carta num={carta.num} propia={abierta.propia} /></div><div className="cara-reverso"><Reverso /></div></div>
             </div></div>
           ) : mio ? (
             <div className="elegir entra">

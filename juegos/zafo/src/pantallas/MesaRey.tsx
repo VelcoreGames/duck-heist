@@ -12,7 +12,7 @@ export function ElRey({ d }: { d: DeMesa }) {
   const mia = m.turno === yo.id, abierta = !!m.dato.abierta, carta = abierta ? m.mesa[0] : -1, num = abierta ? numEspanol(carta) : -1, reto = RETOS[num], van = m.asientos.filter(a => a.juega);
   const perdio = (quien: string | null) => void hacer('perdio', { quien });
   // Es una función y no un componente: un componente creado aquí se volvería a montar en cada actualización.
-  const personas = (l: string[], escoger: (id: string) => void, suena: string) => <div className="personas" data-muchas={l.length > 4 || undefined}>{l.map(id => <button key={id} type="button" className="persona" data-suena={suena} disabled={ocupado} onClick={() => escoger(id)}><Cara nombre={nombre(id)} i={indice(id)} /><span className="nombre">{id === yo.id ? 'Yo' : nombre(id)}</span></button>)}</div>;
+  const personas = (l: string[], escoger: (id: string) => void, suena: string) => <div className="personas" data-muchas={l.length > 4 || undefined}>{l.map(id => <button key={id} type="button" className="persona" data-suena={suena} disabled={ocupado} onClick={() => escoger(id)}><Cara i={indice(id)} /><span className="nombre">{id === yo.id ? 'Yo' : nombre(id)}</span></button>)}</div>;
   return (
     <>
       {m.dato.regla && <div className="regla"><span><small>{B.laRegla} · {B.pusoRegla(tu(m.dato.regla.quien))}</small><b>{m.dato.regla.t}</b></span>{mio?.juega && <button type="button" className="chico" disabled={ocupado} onClick={() => setRompio(true)}>{B.rompio}</button>}</div>}

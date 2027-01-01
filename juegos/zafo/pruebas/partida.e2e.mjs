@@ -71,11 +71,13 @@ async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = fa
 }
 /** Con Google prendido, al abrir se ofrece la cuenta: dice "Ahora no" si salió. */
 const sinOferta = async p => { if (!web.ajustes.google) return; await p.waitForTimeout(600); if (await p.locator('dialog[open]').count()) await p.boton('Ahora no').click(); };
+/** El juego en la lista completa: los que ya jugó y los favoritos salen también arriba, en corto. */
+const juegoDe = (p, juego) => p.locator('.modo-juego').filter({ has: p.getByText(juego, { exact: true }) });
 async function crearSala(p, { juego = 'Clásico', modo = 'Pareja', dura = 'Una semana' } = {}) {
   await p.goto(DIR);
   await sinOferta(p);
   await p.boton('Crear una sala').click();
-  await p.boton(new RegExp('^' + juego.replace(/\?/g, '\\?'))).click();
+  await juegoDe(p, juego).click();
   // Los que solo son para dos, o para tres o más, no preguntan con quién.
   await p.getByLabel('¿Cómo te dicen?').waitFor(); const con = p.boton(new RegExp('^' + modo)); if (await con.count()) await con.click();
   if (/Clásico|^Calientes/.test(juego)) await p.boton(dura).click();
@@ -659,7 +661,7 @@ await caso('el impostor: tres mínimo, carta secreta, votar, atrapar y adivinar'
 
 await caso('más probable: votar, empate de nadie, llegar tarde, seguir sin quien se distrae y salirse', async () => {
   const { gente, codigo } = await grupo('Más probable', ['Lupe', 'Ana', 'Beto']); const [lupe, ana, beto] = gente, votar = (p, n) => p.locator('.persona', { hasText: n }).click();
-  await ana.ver('¿Por quién votas?'); await ana.foto('88-probable-chico'); await votar(lupe, 'Beto'); await lupe.ver('Faltan Ana y Beto'); assert.equal(await lupe.locator('.persona[aria-pressed=true]').textContent(), 'BBeto'); await lupe.foto('88-probable-espero');
+  await ana.ver('¿Por quién votas?'); await ana.foto('88-probable-chico'); await votar(lupe, 'Beto'); await lupe.ver('Faltan Ana y Beto'); assert.equal(await lupe.locator('.persona[aria-pressed=true]').textContent(), 'Beto'); await lupe.foto('88-probable-espero');
   await votar(ana, 'Beto'); await votar(beto, 'Lupe'); await lupe.ver('Ganó Beto'); await beto.ver('Ganaste tú'); await lupe.ver('+1 punto para ti'); await ana.foto('89-probable-final-chico', 1300); assert.deepEqual(await puntos(codigo), { Lupe: 1, Ana: 1, Beto: 0 });
   const dani = await celular('Dani'); await dani.goto(`${DIR}?sala=${codigo}`); await dani.getByLabel('Tu nombre').fill('Dani'); await dani.boton('Entrar a la sala').click(); await dani.ver('Ganó Beto');
   await lupe.boton('Siguiente carta').click(); for (const p of [...gente, dani]) await p.ver('Carta 2 de 12'); await votar(lupe, 'Lupe'); await votar(ana, 'Ana'); await votar(beto, 'Beto'); await lupe.ver('Falta Dani'); assert.equal(await lupe.boton('Seguir sin Dani').count(), 0);
@@ -764,7 +766,7 @@ await caso('última carta: diez personas y manos enormes en un celular chico', a
   for (const b of await ana.locator('.manita button').all()) assert.ok((await b.boundingBox()).width >= 40);
   const [s] = await db.sql('select id from public.mdu_salas where codigo=$1', [codigo]);
   for (const n of ['Maximiliano José', 'WWWWWWWWWWWWWWWW', 'Mariana', 'Iris', 'Hugo', 'Fernanda', 'Tío Chuy', 'Ññandú 🌮']) await db.sql('insert into public.mdu_jugadores(sala_id,user_id,nombre,nombre_norm) values($1,$2,$3,$3)', [s.id, await db.nuevaCuenta(), n]);
-  await enMenu(ana, 'Cambiar de juego'); await ana.boton(/^Yo nunca/).click(); await ana.ver('¿Tú qué dices?'); await enMenu(ana, 'Cambiar de juego'); await ana.boton(/^Última carta/).click(); await ana.ver('Mano 1 de 3'); assert.equal(await ana.locator('.tira li').count(), 10); await ana.foto('B2-ultima-diez-chico');
+  await enMenu(ana, 'Cambiar de juego'); await ana.boton(/^Yo nunca/).click(); await ana.ver('¿Tú qué dices?'); await enMenu(ana, 'Cambiar de juego'); await juegoDe(ana, 'Última carta').click(); await ana.ver('Mano 1 de 3'); assert.equal(await ana.locator('.tira li').count(), 10); await ana.foto('B2-ultima-diez-chico');
   await db.sql(`update public.mdu_ultimas set turno=(select id from public.mdu_jugadores where sala_id=$1 and nombre='WWWWWWWWWWWWWWWW'),paso=paso+1 where sala_id=$1`, [s.id]); await db.sql('update public.mdu_salas set rev=rev+1 where id=$1', [s.id]); await ana.ver('Le toca a WWWWWWWWWWWWWWWW'); await ana.foto('B2-ultima-diez-turno-chico');
 });
 
@@ -1358,6 +1360,109 @@ await caso('modo tragos: se prende con mayoría de edad, quien no toma tiene ret
   await beto.boton('Siguiente carta').click(); await lupe.ver('Carta 3 de'); await db.sql('update public.mdu_rondas set num=10 where sala_id=(select id from public.mdu_salas where codigo=$1) and num=3', [codigo]); await db.sql('update public.mdu_salas set rev=rev+1 where codigo=$1', [codigo]);
   for (const p of [lupe, ana, beto]) { await p.reload(); await p.ver('¿Por quién votas?'); }
   for (const [p, n] of [[lupe, 'Ana'], [ana, 'Lupe'], [beto, 'Ana']]) await persona(p, n).click(); await ana.ver('Ronda de agua'); await ana.foto('W9-tragos-agua-chico', 1300);
+});
+
+await caso('noche de juegos: la lista, la tabla que suma, el que sigue entra solo, esperen y quién ganó la noche', async () => {
+  const { gente: [ana, beto, caro], codigo } = await grupo('Yo nunca', ['Ana', 'Beto', 'Caro'], { empezar: false });
+  await ana.boton(/^Noche de juegos/).click(); await ana.foto('N1-lista', 600); assert.equal(await ana.getByRole('dialog').getByRole('button', { name: /^(Calientes|Clásico)/ }).count(), 0, 'ni calientes ni de varios días');
+  await ana.boton('Ármala por mí').click(); assert.equal(await ana.locator('.modo-juego-lugar').count(), 5); await ana.boton('Quitar todos').click();
+  await ana.getByRole('dialog').getByRole('button', { name: /^Más probable/ }).click(); await ana.getByRole('dialog').getByRole('button', { name: /^Paranoia/ }).click(); await ana.getByRole('dialog').getByRole('button', { name: /^Más probable/ }).scrollIntoViewIfNeeded(); await ana.foto('N1-lista-va', 500);
+  await ana.boton('Guardar 2 juegos').click(); await beto.ver('Siguen: Más probable, Paranoia'); await ana.foto('N2-espera', 500); await beto.foto('N2-espera-chico', 300);
+  await ana.boton('Empezar').click(); await ana.ver('¿Tú qué dices?'); await ana.boton('Yo sí').click(); await beto.boton('Yo nunca').click(); await caro.boton('Yo nunca').click(); await ana.ver('+1 punto para ti'); await ana.foto('N3-jugando');
+  const fin = async p => { await enMenu(p, 'Terminar la partida'); await p.boton('Sí, terminar').click(); };
+  await fin(ana); await beto.ver('Ganó Ana'); await beto.ver(/^Empieza en/); await beto.foto('N4-sigue-chico', 1500); await ana.foto('N4-sigue', 100); assert.equal(await ana.getByText('Así va la noche').count(), 0, 'con un solo juego la tabla sería el mismo podio');
+  // Abrir algo en el podio los hace esperar a todos.
+  await beto.boton('Esperen').click(); await ana.ver('En pausa, sigue'); await ana.foto('N5-pausa', 300);
+  await caro.boton('Jugar Más probable').click(); for (const p of [ana, beto, caro]) await p.ver('¿Por quién votas?');
+  for (const p of [ana, beto, caro]) await p.locator('.persona', { hasText: 'Beto' }).click(); await ana.ver('Ganó Beto');
+  await fin(caro); await ana.ver('Así va la noche'); await ana.foto('N6-tabla', 1600); await beto.foto('N6-tabla-chico', 100); assert.deepEqual(await ana.locator('.tabla-noche li').evaluateAll(l => l.map(x => x.textContent.replace(/\s+/g, ' ').trim())).then(l => l.length), 3);
+  // Nadie toca nada y entra solo.
+  await db.sql(`update public.mdu_salas set termina_en=now()-interval '17 seconds',rev=rev+1 where codigo=$1`, [codigo]); for (const p of [ana, beto, caro]) await p.locator('.ronda').waitFor({ timeout: 15000 });
+  const [{ tipo }] = await db.sql('select tipo from public.mdu_salas where codigo=$1', [codigo]); assert.equal(tipo, 'paranoia');
+  await fin(beto); await ana.boton('Ver quién ganó la noche').waitFor(); await ana.foto('N7-acabo-lista', 1300); await ana.boton('Ver quién ganó la noche').click();
+  for (const p of [ana, beto, caro]) await p.ver('Jugaron 2 juegos.'); await ana.waitForTimeout(2600); await ana.foto('N8-campeon', 1800); await beto.foto('N8-campeon-chico', 100);
+  await ana.boton('Presumir').click(); await ana.locator('.muestra img').waitFor(); await ana.foto('N9-presumir', 500); await ana.boton('Cerrar').click();
+  await beto.boton('Todavía no acaba').click(); await ana.boton('Jugar otra vez').waitFor(); await ana.boton('Terminar la noche').click(); await beto.boton('Otra noche').click(); await beto.foto('N10-otra-noche-chico', 500); await beto.locator('.modo-juego', { hasText: 'Más probable' }).click(); await ana.ver('¿Por quién votas?');
+  assert.deepEqual((await db.sql('select noche from public.mdu_salas where codigo=$1', [codigo])).map(x => x.noche), [2]);
+});
+
+await caso('¿qué jugamos?: propone según cuántos son y el ambiente, guarda favoritos y recuerda los últimos', async () => {
+  const ana = await celular('Ana', { tam: 'chico' }); await ana.goto(DIR); await ana.boton('Crear una sala').click(); await ana.boton(/^¿Qué jugamos\?/).waitFor(); await ana.foto('Q1-cerrada-chico', 900);
+  await ana.boton(/^¿Qué jugamos\?/).click(); await ana.locator('.propuesta h3').waitFor(); await ana.foto('Q2-propone-chico', 500);
+  const primero = await ana.locator('.propuesta h3').textContent(); await ana.boton('Otro', { exact: true }).click(); assert.notEqual(await ana.locator('.propuesta h3').textContent(), primero);
+  await ana.boton('En pareja').click(); assert.equal(await ana.getByText('¿Cuántos son?').count(), 0); await ana.foto('Q3-pareja-chico', 400); await ana.boton('De fiesta').click(); for (let i = 0; i < 9; i++) if (await ana.boton('Uno más').isEnabled()) await ana.boton('Uno más').click(); assert.equal(await ana.locator('.cuantas b').textContent(), '10');
+  const juego = await ana.locator('.propuesta h3').textContent(); await ana.locator('.propuesta').getByRole('button', { name: 'Guardar en favoritos' }).click(); await ana.boton('Quitar de favoritos').waitFor(); await ana.boton('Jugar este').click();
+  await ana.getByLabel('¿Cómo te dicen?').waitFor(); assert.equal(await ana.locator('h1').first().textContent(), juego); await ana.foto('Q4-crear-chico', 600);
+  await ana.reload(); await ana.goto(DIR); await ana.boton('Crear una sala').click(); await ana.getByRole('region', { name: 'Tus favoritos' }).getByRole('button', { name: juego }).waitFor(); await ana.foto('Q5-favoritos-chico', 700);
+  const codigo = await crearSala(ana, { juego: 'Yo nunca', modo: 'Amigos' }); const beto = await celular('Beto'); await entrar(beto, codigo); await ana.boton('Empezar').click(); await beto.ver('¿Tú qué dices?');
+  await beto.goto(DIR); await beto.boton('Crear una sala').click(); await beto.getByRole('region', { name: 'Los últimos' }).getByRole('button', { name: 'Yo nunca' }).waitFor(); await beto.foto('Q6-ultimos', 600);
+});
+
+await caso('presumir: la imagen sale con el ganador, se manda o se guarda, y los calientes no la llevan', async () => {
+  const { gente: [ana, beto] } = await grupo('Mímica', ['Ana', 'Beto', 'Caro', 'Dani', 'Eva', 'Fer'].slice(0, 2), { modo: 'Amigos', empezar: false }).catch(() => grupo('Yo nunca', ['Ana', 'Beto'], { empezar: false }));
+  for (const p of [ana, beto]) await p.evaluate(() => { navigator.canShare = () => true; navigator.share = async d => { window.mandado = { texto: d.text, tipo: d.files[0].type, pesa: d.files[0].size }; }; });
+  await ana.boton('Empezar').click(); await beto.locator('.ronda').waitFor(); const codigo = (await db.sql('select codigo from public.mdu_salas order by creada_en desc limit 1'))[0].codigo;
+  await db.sql(`update public.mdu_jugadores set puntos=case nombre when 'Ana' then 7 else 4 end where sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo]);
+  await enMenu(ana, 'Terminar la partida'); await ana.boton('Sí, terminar').click(); await beto.ver('Ganó Ana'); await ana.foto('P1-podio', 1700); await beto.foto('P1-podio-chico', 100);
+  await ana.boton('Presumir').click(); await ana.locator('.muestra img').waitFor(); await ana.foto('P2-presumir', 600);
+  const bytes = await ana.evaluate(async () => [...new Uint8Array(await (await fetch(document.querySelector('.muestra img').src)).arrayBuffer())]); (await import('node:fs')).writeFileSync(join(CAPTURAS, 'P3-imagen.png'), Buffer.from(bytes));
+  await ana.boton('Mandar', { exact: true }).click(); const m = await ana.evaluate(() => window.mandado); assert.match(m.texto, /^Ganó Ana en .+\. Jueguen ustedes también: http.*\/zafo\/$/); assert.equal(m.tipo, 'image/png'); assert.ok(m.pesa > 20000);
+  const { gente: [lupe, memo] } = await grupo('Preguntas calientes', ['Lupe', 'Memo'], { modo: 'Pareja', empezar: false }); for (const p of [lupe, memo]) await nivel(p, 'Coqueto', 'Escoger'); await lupe.boton('Empezar').click(); await memo.locator('.ronda').waitFor();
+  await enMenu(lupe, 'Terminar la partida'); await lupe.boton('Sí, terminar').click(); await memo.boton('Jugar otra vez').waitFor(); await memo.foto('P4-calientes-chico', 1400); assert.equal(await memo.boton('Presumir').count(), 0); assert.equal(await memo.getByText('Noche de juegos').count(), 0);
+});
+
+await caso('preguntas del grupo: cada quien escribe las suyas, salen sin decir de quién son y se guardan para otra sala', async () => {
+  const { gente: [ana, beto, caro], codigo } = await grupo('Yo nunca', ['Ana', 'Beto', 'Caro'], { empezar: false });
+  await beto.boton(/^Preguntas del grupo/).click(); await beto.ver('Todavía no escribes ninguna.'); await beto.foto('G1-propias-chico', 500);
+  await beto.getByLabel('Yo nunca', { exact: true }).fill('he cantado en el baño de la oficina'); await beto.boton('Agregar').click(); await beto.ver('Listo, ya puede salir.'); await beto.ver('Yo nunca he cantado en el baño de la oficina.');
+  await beto.getByLabel('Yo nunca', { exact: true }).fill('yo nunca he cantado en el baño de la oficina'); await beto.boton('Agregar').click(); await beto.getByRole('alert').waitFor(); await beto.foto('G2-repetida-chico', 400);
+  await beto.boton('Reto', { exact: true }).click(); await beto.getByLabel('Reto para quien le toque').fill('Imita a quien llegó tarde'); await beto.boton('Agregar').click(); await beto.ver('Imita a quien llegó tarde'); await beto.boton('Cerrar').click();
+  await ana.boton(/^Preguntas del grupo/).click(); await ana.ver('Todavía no escribes ninguna.'); assert.equal(await ana.getByText('baño de la oficina').count(), 0, 'las de los demás son sorpresa'); await ana.boton('Cerrar').click();
+  // Con varias escritas salen luego luego.
+  await db.sql(`insert into public.mdu_propias(user_id,modo,mazo,texto) select user_id,'amigos','nunca',x from public.mdu_jugadores,unnest(array['Yo nunca me he dormido en una junta.','Yo nunca le he dicho "mamá" a mi jefa.','Yo nunca me he comido el pastel de otra persona.','Yo nunca he dejado en visto a Caro.','Yo nunca he llegado tarde por la torta.','Yo nunca he bailado arriba de una silla.','Yo nunca he dicho que ya iba en camino desde la cama.','Yo nunca he cantado en un camión.']) x where nombre='Beto' and sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo]);
+  await ana.boton('Empezar').click(); await ana.ver('¿Tú qué dices?'); let salio = false;
+  for (let i = 0; i < 15 && !salio; i++) { salio = await ana.getByText('Del grupo').count() > 0; if (!salio) { for (const p of [ana, beto, caro]) await p.boton('Yo nunca').click(); await ana.boton('Siguiente carta').click(); for (const p of [ana, beto, caro]) await p.ver(`Carta ${i + 2} de 15`); } }
+  await ana.ver('Del grupo'); assert.equal(await ana.getByText('Beto escribió').count(), 0); await ana.foto('G3-sale', 800); await beto.foto('G3-sale-chico', 100);
+  await enMenu(ana, 'Cambiar de juego'); await ana.getByRole('dialog').getByRole('button', { name: /^Pregunta o reto/ }).click(); await ana.ver(/te toca|Le toca a/i); await db.sql(`update public.mdu_salas set turno_id=(select j.id from public.mdu_jugadores j where j.sala_id=mdu_salas.id and j.nombre='Ana'),rev=rev+1 where codigo=$1`, [codigo]);
+  await ana.ver('¡Te toca!'); await ana.boton(/^Reto/).click(); await ana.locator('.escena .carta').waitFor(); await ana.foto('G4-reto', 1600);
+  const otra = await crearSala(beto, { juego: 'Yo nunca', modo: 'Amigos' }); assert.notEqual(otra, codigo); await beto.boton(/^Preguntas del grupo/).click(); await beto.ver('Yo nunca he cantado en el baño de la oficina.'); await beto.boton('Quitar: Yo nunca he cantado en el baño de la oficina.').click(); await beto.waitForFunction(() => document.querySelectorAll('.propias li').length === 8);
+});
+
+await caso('caras y reacciones: escoger cara al entrar y en la espera, que nadie la repita, y mandar reacciones', async () => {
+  const ana = await celular('Ana', { tam: 'chico' }), beto = await celular('Beto'); await ana.goto(DIR); await ana.boton('Crear una sala').click(); await ana.boton(/^Yo nunca/).click(); await ana.boton('Cambiar tu cara').click(); assert.equal(await ana.locator('.muchas-caras button').count(), 20); await ana.foto('C1-caras-chico', 500);
+  await ana.locator('.muchas-caras button').nth(7).click(); await ana.getByLabel('¿Cómo te dicen?').fill('Ana'); await ana.boton(/^Amigos/).click(); await ana.boton('Crear sala').click(); await ana.ver('Pasa el código'); const codigo = (await ana.locator('.codigo-grande').textContent()).trim();
+  await entrar(beto, codigo); const caras = async () => Object.fromEntries((await db.sql('select nombre,cara from public.mdu_jugadores where sala_id=(select id from public.mdu_salas where codigo=$1)', [codigo])).map(x => [x.nombre, x.cara])); for (let i = 0; i < 30 && (await caras()).Ana !== 7; i++) await beto.waitForTimeout(100); assert.equal((await caras()).Ana, 7);
+  await beto.locator('.gente').getByRole('button', { name: 'Cambiar tu cara' }).click(); assert.ok(await beto.locator('.muchas-caras button').nth(7).isDisabled(), 'esa ya la trae Ana'); await beto.locator('.muchas-caras button').nth(12).click(); await ana.foto('C2-espera-chico', 900); assert.equal((await caras()).Beto, 12);
+  await ana.boton('Empezar').click(); await ana.ver('¿Tú qué dices?'); await ana.boton('Mandar una reacción').click(); await ana.locator('.reacciones button').nth(5).waitFor(); await ana.foto('C3-reacciones-chico', 500);
+  await ana.locator('.reacciones button').nth(1).click(); await ana.locator('.flota').waitFor(); await beto.locator('.flota').waitFor(); await beto.waitForTimeout(500); await beto.screenshot({ path: join(CAPTURAS, 'C4-llega.png') }); await beto.getByText(/^Ana: /).waitFor({ state: 'attached' });
+  await beto.waitForFunction(() => !document.querySelector('.flota')); await ana.boton('Yo sí').click(); assert.equal(await ana.locator('.reacciones').count(), 0, 'se cierra al tocar fuera'); await ana.reload(); await ana.ver('¿Tú qué dices?'); assert.equal(await ana.locator('.flota').count(), 0, 'las viejas no vuelven a salir');
+});
+
+const mandaCel = async (p, t) => { await p.goto(DIR); await p.boton(/^Jugar con un solo celular/).click(); await p.foto('U1-juegos' + (t ?? ''), 600); };
+const apuntar = async (p, nombres) => { for (const [i, n] of nombres.entries()) { if (await p.getByLabel(`Persona ${i + 1}`, { exact: true }).count() === 0) await p.boton('Agregar a alguien').click(); await p.getByLabel(`Persona ${i + 1}`, { exact: true }).fill(n); } };
+await caso('un solo celular: yo nunca se juega sin sala ni internet, se queda guardado y da ganador', async () => {
+  const ana = await celular('Ana', { tam: 'chico' }), antes = (await db.sql('select count(*)::int n from public.mdu_salas'))[0].n; await mandaCel(ana); await ana.boton(/^Yo nunca/).click();
+  await ana.boton('Empezar').click(); await ana.ver('Se juega con 2 personas o más.'); await apuntar(ana, ['Ana', 'Ana']); await ana.boton('Empezar').click(); await ana.ver('Hay dos personas con el mismo nombre.'); await apuntar(ana, ['Ana', 'Beto', 'Caro', 'Dani']); await ana.foto('U2-gente-chico', 500); await ana.context().setOffline(true); await ana.boton('Empezar').click();
+  await ana.ver('¿Quiénes sí lo han hecho?'); await ana.ver('1 de 15'); await ana.locator('.persona', { hasText: 'Beto' }).click(); await ana.locator('.persona', { hasText: 'Dani' }).click(); await ana.foto('U3-nunca-chico', 700); await ana.boton('Siguiente', { exact: true }).click(); await ana.ver('2 de 15'); await ana.boton('Nadie').click(); await ana.ver('3 de 15');
+  await ana.boton('Así van').click(); await ana.getByRole('dialog').waitFor(); await ana.foto('U4-van-chico', 500); await ana.boton('Cerrar').click();
+  await ana.boton('Volver').click(); await ana.boton('Salir', { exact: true }).click(); await ana.context().setOffline(false); await mandaCel(ana, '-seguir'); await ana.boton(/^Seguir donde se quedaron/).click(); await ana.ver('3 de 15'); await ana.locator('.persona', { hasText: 'Beto' }).click(); await ana.boton('Siguiente', { exact: true }).click();
+  await ana.boton('Volver').click(); await ana.boton('Terminar y ver quién ganó').click(); await ana.ver('Ganó Beto'); await ana.foto('U5-podio-chico', 1700); await ana.boton('Presumir').click(); await ana.locator('.muestra img').waitFor(); await ana.boton('Cerrar').click(); await ana.boton('Jugar otra vez').click(); await ana.ver('1 de 15');
+  assert.equal((await db.sql('select count(*)::int n from public.mdu_salas'))[0].n, antes);
+});
+await caso('un solo celular: pregunta o reto por turnos, y desde crear sala', async () => {
+  const ana = await celular('Ana'); await ana.goto(DIR); await ana.boton('Crear una sala').click(); await ana.boton(/^Pregunta o reto/).click(); await ana.boton('Jugar con un solo celular').click(); await apuntar(ana, ['Ana', 'Beto']); await ana.boton('Quitar a Persona 3').click(); await ana.boton('Empezar').click();
+  await ana.ver(/^Le toca a/); await ana.foto('U6-turno'); await ana.boton(/^Pregunta/).click(); await ana.boton(/^Ya contesté/).waitFor(); await ana.foto('U7-pregunta', 1500); await ana.boton(/^Ya contesté/).click(); await ana.ver('2 de 12'); await ana.boton(/^Reto/).click(); await ana.boton(/^Ya lo hice/).waitFor(); await ana.foto('U8-reto', 1500); await ana.boton('Paso').click(); await ana.ver('3 de 12');
+});
+await caso('un solo celular: el impostor pasa de mano en mano, la carta solo se ve apretada y se señala', async () => {
+  const ana = await celular('Ana', { tam: 'chico' }); await mandaCel(ana); await ana.boton(/^El Impostor/).click(); await apuntar(ana, ['Ana', 'Beto', 'Caro', 'Dani']); await ana.boton('Empezar').click();
+  const vistas = {}; for (const n of ['Ana', 'Beto', 'Caro', 'Dani']) {
+    await ana.ver(`Pásale el celular a ${n}`); assert.ok(await ana.boton('Ya la vi').isDisabled()); assert.equal(await ana.locator('.secreta .tarjeta-texto').textContent(), ''); if (n === 'Ana') await ana.foto('U9-pasar-chico', 700);
+    const c = await ana.locator('.secreta').boundingBox(); await ana.mouse.move(c.x + c.width / 2, c.y + c.height / 2); await ana.mouse.down(); await ana.waitForFunction(() => document.querySelector('.secreta .tarjeta-texto').textContent); vistas[n] = await ana.locator('.secreta .tarjeta-texto').textContent(); if (n !== 'Ana' && !vistas.foto) { vistas.foto = n; await ana.waitForTimeout(700); await ana.screenshot({ path: join(CAPTURAS, 'U10-carta-chico.png') }); }
+    if (vistas[n] === 'Eres el impostor') { await ana.waitForTimeout(600); await ana.screenshot({ path: join(CAPTURAS, 'U10-impostor-chico.png') }); } await ana.mouse.up(); await ana.boton('Ya la vi').click();
+  }
+  delete vistas.foto; const imp = Object.keys(vistas).filter(n => vistas[n] === 'Eres el impostor'); assert.equal(imp.length, 1); const palabra = Object.values(vistas).find(v => v !== 'Eres el impostor'); assert.equal(Object.values(vistas).filter(v => v === palabra).length, 3);
+  await ana.ver(/^Empieza /); await ana.foto('U11-pistas-chico'); await ana.boton('Ya dimos pistas, a señalar').click(); await ana.foto('U12-senalar-chico'); await ana.locator('.persona', { hasText: imp[0] }).click(); await ana.ver(`¡Atraparon a ${imp[0]}!`); await ana.foto('U13-adivina-chico'); await ana.locator('.palabras').getByRole('button', { name: palabra, exact: true }).click();
+  await ana.ver(`${imp[0]} adivinó la palabra`); await ana.foto('U14-resultado-chico'); await ana.boton('Otra palabra').click(); await ana.ver('2 de 5'); await ana.ver('Pásale el celular a Ana');
 });
 
 await caso('una tablet: escribir, dibujar y las mesas nuevas en una pantalla ancha', async () => {

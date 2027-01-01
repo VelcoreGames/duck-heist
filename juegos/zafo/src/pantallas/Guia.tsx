@@ -24,7 +24,7 @@ export function Guia({ sala, rival, alTerminar, repaso = false }: { sala: Pick<S
     <Hoja titulo={titulo} completa sinCerrar={!repaso} alCerrar={terminar}>
       <div key={paso} className="guia-escena" aria-hidden="true">
         {paso === 0 && <>
-          <div className="guia-rival"><Cara nombre={rival} i={1} grande /><b>{rival}</b></div>
+          <div className="guia-rival"><Cara i={1} grande /><b>{rival}</b></div>
           <div className="guia-lanza"><Carta num={1} mini /></div>
         </>}
         {paso === 1 && <>

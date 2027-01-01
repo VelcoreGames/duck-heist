@@ -2,7 +2,7 @@ import { CASA } from '../casa';
 import { compartir } from '../compartir';
 import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentType, type ReactNode } from 'react';
 import { chorro, confeti, estalla, festeja, quieto, sirve, PAPEL } from '../efectos';
-import { Trazos } from '../piezas/Trazos';
+import { IconoJuego } from '../piezas/IconoJuego';
 import { Hoja } from '../piezas/Hoja';
 import { Icono, type NombreIcono } from '../piezas/Icono';
 import { Atras, Renglon, Renglones } from '../piezas/Renglon';
@@ -10,7 +10,6 @@ import { Sonidos } from '../piezas/Sonidos';
 import { useDespierto } from '../reloj';
 import { suena } from '../sonidos';
 import { useOscuro } from '../oscuro';
-import { DIBUJO } from '../dibujos/juegos';
 import { cambiaGustos } from '../gustos';
 import { cuantosLogros, revisaLogros, seAbrio, type Logro } from '../logros';
 import { lugar } from '../lugar';
@@ -121,7 +120,7 @@ export function Marco({ j, op: op0, inicial, seg: seg00, reto, guia: guia0 = fal
     <main ref={mesa} className="pantalla solo" data-fin={fin ? (fin.r.gano === false ? 'mal' : 'bien') : undefined} data-grupo={grupoDe(j.id)} data-juego={j.id} data-guia={(guia && !fin) || undefined}>
       <header className="solo-arriba">
         <Atras nombre={S.volver} alTocar={alSalir} />
-        <span className={`modo-icono g-${grupoDe(j.id)}`}><Trazos d={DIBUJO[j.id]} /></span>
+        <span className={`modo-icono g-${grupoDe(j.id)}`}><IconoJuego de={j.id} /></span>
         <div><h1>{j.t}</h1>{dicho && <small>{dicho}</small>}</div>
         {conReloj && <span className="solo-reloj" role="timer" aria-label={S.tiempo(pinta)}>{reloj(pinta)}</span>}
         <button type="button" className="redondo" aria-label={S.menu} onClick={() => setHoja('menu')}><Icono de="menu" /></button>

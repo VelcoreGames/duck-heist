@@ -103,7 +103,7 @@ function FinDeMesa({ d }: { d: DeMesa }) {
       {!conFichas(m.juego) && (m.puntos[yo.id] ?? 0) > 0 && <p className="sumaste">{R.sumaste(m.puntos[yo.id])}</p>}
       {c.filas.length > 0 && <ul className="filas" data-muchas={c.filas.length > 6 || undefined}>{c.filas.map((f, i) => (
         <li key={f.id} data-marca={f.marca || undefined} style={{ animationDelay: `${0.08 * i}s` }}>
-          <Cara nombre={nombre(f.id)} i={indice(f.id)} /><span className="fila-texto"><b>{Q(f.id)}</b><small>{f.detalle}</small></span>
+          <Cara i={indice(f.id)} /><span className="fila-texto"><b>{Q(f.id)}</b><small>{f.detalle}</small></span>
           {f.cartas.length > 0 && <span className="cartas fila-cartas">{f.cartas.map((n, k) => <CartaDe key={k} juego={m.juego} n={n} chica />)}</span>}
           {f.n && <span className="fila-n">{f.n}</span>}
         </li>
@@ -113,7 +113,7 @@ function FinDeMesa({ d }: { d: DeMesa }) {
         <h2 className="subtitulo centrado">{m.gano ? B.ganoMesa(tu(m.gano)) : B.empatados}</h2>
         {(m.puntos[yo.id] ?? 0) > 0 && <p className="sumaste">{R.sumaste(m.puntos[yo.id])}</p>}
         <ul className="filas" aria-label={B.acabo}>{quedaron(m).map(x => (
-          <li key={x.id} data-marca={x.id === m.gano || undefined}><Cara nombre={nombre(x.id)} i={indice(x.id)} /><span className="fila-texto"><b>{Q(x.id)}</b><small><Cuantas n={x.n} /></small></span>{x.puntos > 0 && <span className="fila-n">{B.mas(x.puntos)}</span>}</li>
+          <li key={x.id} data-marca={x.id === m.gano || undefined}><Cara i={indice(x.id)} /><span className="fila-texto"><b>{Q(x.id)}</b><small><Cuantas n={x.n} /></small></span>{x.puntos > 0 && <span className="fila-n">{B.mas(x.puntos)}</span>}</li>
         ))}</ul>
       </>}
       {m.debe && m.prenda !== null && m.gano && <>

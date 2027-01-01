@@ -54,8 +54,11 @@ function forma(texto: string): string {
   }
 }
 
+/** Las formas de una capa, sin su tono: las usan también las caras, que traen sus propios colores (ver caras.ts). */
+export const formas = (resto: string) => resto.split(';').map(f => forma(f.trim())).join('');
+
 export function trazo(capa: Capa): Trazo {
   const [, tono, grosor, resto] = /^([hncf])([\d.]*)\s+([\s\S]+)$/.exec(capa) ?? [];
   if (!tono) throw new Error(`capa mal escrita: ${capa}`);
-  return { tono, grosor: Number(grosor || 0), d: resto.split(';').map(f => forma(f.trim())).join('') };
+  return { tono, grosor: Number(grosor || 0), d: formas(resto) };
 }

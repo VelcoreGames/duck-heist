@@ -1,0 +1,59 @@
+/* El menú: el reto, los atajos y el piso de mosaicos con los iconos a color. */
+.inicio { gap: 16px; }
+
+/* Un mosaico: su icono en el centro y su nombre abajo. El piso va en damero, con dos tonos del color del grupo. */
+.losa { min-width: 0; aspect-ratio: 1 / 1.12; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 5px; padding: 11px 5px 11px; border-radius: 3px; background: var(--fondo); color: var(--letra); text-align: center; position: relative; box-shadow: inset 0 -4px 0 #00000029, inset 0 2px 0 #ffffff3d; }
+.losa[data-t3='1'] { background: var(--otro); }
+.losa svg { width: 66%; flex: none; aspect-ratio: 1; height: auto; overflow: visible; transition: transform .2s var(--rebote); }
+.losa b { flex: 1; display: grid; place-items: center; font: 800 semi-condensed clamp(14.5px, 4.3vw, 20px)/1 var(--titulo); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: break-word; } .losa small { font-size: 13px; line-height: 1.1; }
+/* El título de cada grupo también es un mosaico: ocupa lo que sobra del renglón. */
+.losas h2 { grid-column: span var(--s3); min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; padding: 12px 12px 14px; border-radius: 3px; background: var(--p-fondo); color: var(--p-letra); font-size: 38px; line-height: .9; box-shadow: inset 0 -4px 0 #00000014; }
+.losas h2 small { font-size: 15px; font-weight: 600; line-height: 1.1; letter-spacing: 0; opacity: .85; } .losas h2[data-s3='1'] { padding-inline: 8px; font-size: clamp(18px, 5.4vw, 30px); } .losas h2[data-s3='3'] { flex-direction: row; align-items: baseline; justify-content: space-between; padding-block: 14px 16px; }
+.piso { gap: 14px; }
+/* A medias lleva un punto; ganado, una estrella. */
+.losa[data-sigue]::after { content: ''; position: absolute; left: 7px; top: 7px; width: 13px; height: 13px; border-radius: 50%; background: #f2b632; box-shadow: 0 0 0 3px #12302b; }
+.losa[data-gane]::before, .prendidos i { content: ''; position: absolute; right: 4px; top: 4px; width: 25px; height: 25px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z' fill='%23ffc933' stroke='%2312302b' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.prendidos { display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; color: var(--suave); } .prendidos i { position: static; }
+
+/* El reto: un solo bloque con sus tres juegos adentro. */
+.reto-menu { display: grid; gap: 4px; padding: 4px; border-radius: 6px; background: #12302b; color: #fff; }
+.reto-t { position: relative; display: block; padding: 9px 74px 8px 10px; border-radius: 3px; text-align: left; } .reto-t b { display: block; font: 800 semi-condensed 27px/1 var(--titulo); letter-spacing: -.01em; } .reto-t small { display: block; margin-top: 3px; font-size: 14.5px; color: #bcd6cf; }
+.reto-t em { position: absolute; right: 10px; top: 50%; translate: 0 -50%; display: flex; align-items: center; gap: 3px; font: 800 semi-condensed 28px/1 var(--titulo); color: #f2b632; } .reto-t em svg { fill: #f2b63240; }
+.reto-menu > div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.reto-menu > div button { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 5px 11px; border-radius: 3px; background: var(--fondo); color: var(--letra); text-align: center; box-shadow: inset 0 -4px 0 #00000029, inset 0 2px 0 #ffffff3d; transition: transform .12s; } .reto-menu > div button:active { transform: translateY(2px) scale(.97); }
+.reto-menu > div svg { flex: none; width: 54px; height: 54px; overflow: visible; } .reto-menu > div span { min-width: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; } .reto-menu > div small { font-size: 13px; font-weight: 600; line-height: 1.1; } .reto-menu > div b { margin-top: 2px; font: 800 semi-condensed 16px/1 var(--titulo); text-wrap: balance; }
+.reto-menu [data-ya]::after { content: ''; position: absolute; right: 5px; top: 5px; width: 26px; height: 26px; border-radius: 50%; background: #f2b632 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2312302b' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l5 5L19.5 7'/%3E%3C/svg%3E") center / 16px no-repeat; }
+
+/* Los tres atajos */
+.atajos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: -10px; }
+.atajos button { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px 11px; border-radius: 3px; background: #fff; color: #12302b; text-align: center; box-shadow: inset 0 -4px 0 #12302b14; transition: transform .12s; } .atajos button:active { transform: translateY(2px) scale(.97); }
+.atajos i { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 5px; background: #f2b632; color: #2c1d00; } .atajos button:nth-child(2) i { background: #ea84a0; color: #3c0a1d; } .atajos button:nth-child(3) i { background: #7cc9a8; color: #062b21; }
+.atajos span { min-width: 0; } .atajos :is(b, small) { display: block; line-height: 1.1; } .atajos b { font: 800 semi-condensed 16.5px/1 var(--titulo); } .atajos small { margin-top: 3px; font-size: 13px; color: var(--suave); }
+
+/* Los que sigues y los favoritos */
+.siguen > div { margin-top: 8px; } .sigue { min-height: 68px; padding: 7px 16px 9px 9px; gap: 11px; } .sigue svg { width: 50px; height: 50px; overflow: visible; }
+
+/* La barra: la lupa y los grupos. El grupo en el que vas queda lleno de su color. */
+.grupos { z-index: 7; } .grupos button { background: #fff; color: #12302b; display: flex; align-items: center; gap: 7px; box-shadow: inset 0 -4px 0 #12302b14; transition: background .18s, color .18s; } .grupos button[class^='g-']::before { content: ''; width: 12px; height: 12px; border-radius: 2px; background: var(--fondo); }
+.grupos button[aria-current] { background: var(--fondo); color: var(--letra); box-shadow: inset 0 -4px 0 #00000029, inset 0 2px 0 #ffffff3d; } .grupos button[aria-current]::before { background: var(--letra); }
+.grupos .lupa { padding-inline: 11px; background: #12302b; color: #fff; }
+
+/* El icono en las demás pantallas */
+.modo-icono { padding: 5px; } .modo-icono svg, .reto-juego > svg { overflow: visible; } .historial .modo-icono { width: 48px; height: 48px; padding: 5px; } .cartel > svg { width: 132px; height: 132px; } .reto-juego > svg { width: 66px; height: 66px; }
+.mas-jugados .losa { aspect-ratio: auto; } .mas-jugados .losa b { padding-top: 3px; }
+
+@media (hover: hover) { .losa:hover svg { transform: scale(1.09) rotate(-4deg); } .losa:hover, .reto-menu > div button:hover { filter: brightness(1.06); } .atajos button:hover { background: #fbfdf9; } }
+@media (min-width: 760px) {
+  .inicio { max-width: 1180px; }
+  .atajos button { flex-direction: row; gap: 13px; padding: 10px 14px 13px; text-align: left; } .atajos b { font-size: 19px; } .atajos small { font-size: 14.5px; }
+  .losas { grid-template-columns: repeat(6, minmax(0, 1fr)); } .losas h2, .losas h2[data-s3='1'] { grid-column: span var(--s6); padding: 16px; font-size: 50px; } .losas h2[data-s6='1'] { font-size: 23px; padding-inline: 10px; } .losas h2 small { font-size: 17px; } .losas h2[data-s6='6'] { flex-direction: row; align-items: baseline; justify-content: space-between; padding-block: 14px 18px; } .losas h2[data-s3='3']:not([data-s6='6']) { flex-direction: column; align-items: stretch; justify-content: flex-end; }
+  .losa { padding: 13px 6px 12px; } .losa b { font-size: 17.5px; } .losa[data-t6='1'] { background: var(--otro); } .losa[data-t6='0'] { background: var(--fondo); }
+  .grupos button { font-size: 16px; padding-inline: 15px; } .cartel > svg { width: 150px; height: 150px; }
+}
+/* Con más ancho, siete por renglón: así casi todos los grupos llenan el piso. */
+@media (min-width: 1000px) {
+  .reto-menu { grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr); } .reto-t { padding: 16px 84px 16px 18px; } .reto-t b { font-size: 34px; } .reto-t small { font-size: 16px; } .reto-menu > div button { flex-direction: row; gap: 13px; padding: 12px 14px 15px; text-align: left; } .reto-menu > div svg { width: 66px; height: 66px; } .reto-menu > div b { font-size: 21px; } .reto-menu > div small { font-size: 15px; }
+  .losas { grid-template-columns: repeat(7, minmax(0, 1fr)); } .losas h2, .losas h2[data-s3='1'], .losas h2[data-s6='6'] { grid-column: span var(--s7); flex-direction: column; align-items: stretch; justify-content: flex-end; padding: 16px 14px 18px; font-size: 50px; } .losas h2[data-s7='1'] { font-size: 32px; } .losa { padding: 16px 8px 15px; } .losa b { font-size: clamp(18px, 1.6vw, 21px); }
+  .losas h2[data-s7='7'] { flex-direction: row; align-items: baseline; justify-content: space-between; padding-block: 14px 18px; } .losa[data-t7='1'] { background: var(--otro); } .losa[data-t7='0'] { background: var(--fondo); }
+}
+@media (prefers-reduced-motion: reduce) { .losa:hover svg { transform: none; } }

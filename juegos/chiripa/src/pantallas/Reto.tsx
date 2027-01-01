@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react';
 import { CASA, NOMBRE } from '../casa';
 import { compartir } from '../compartir';
 import { useCuenta } from '../cuenta';
-import { DIBUJO } from '../dibujos/juegos';
 import { cambiaGustos, gustos } from '../gustos';
 import { EntrarGoogle } from '../piezas/Google';
 import { Icono } from '../piezas/Icono';
 import { Atras } from '../piezas/Renglon';
-import { Trazos } from '../piezas/Trazos';
+import { IconoJuego } from '../piezas/IconoJuego';
 import { NIVELES, claveDia, misRetos, paraMandar, partidaReto, rachaRetos, retosDe, semana, van, type Reto } from '../reto';
 import { hayTabla, salirDeTabla, tablaDeHoy, type Falla, type Tabla } from '../tabla';
 import { grupoDe, juegoDe, reloj } from '../textos';
@@ -24,7 +23,7 @@ export function PantallaReto({ alVolver, juega }: { alVolver: () => void; juega:
       <section className="racha" aria-label={R.racha(racha)}><p><Icono de="llama" tam={30} /><b>{racha}</b><span>{racha === 1 ? R.dia : R.dias}</span></p><ol aria-hidden="true">{semana(todos, dia).map(x => <li key={x.d} data-n={x.hechos || undefined} data-hoy={x.hoy || undefined}>{x.letra}</li>)}</ol></section>
       <div className="reto-tres">{retosDe(dia).map(r => { const v = hoy[r.n] ?? 0, ya = v > 0, g = ya ? null : partidaReto(dia, r.n); return (
         <button key={r.n} type="button" className={`reto-juego g-${grupoDe(r.id)}`} data-ya={ya || undefined} disabled={ya} onClick={() => juega(dia, r)}>
-          <Trazos d={DIBUJO[r.id as keyof typeof DIBUJO]} /><span><small>{NIVELES[r.n]}</small><b>{juegoDe(r.id)!.t}</b></span>
+          <IconoJuego de={r.id} /><span><small>{NIVELES[r.n]}</small><b>{juegoDe(r.id)!.t}</b></span>
           <strong>{ya ? <><Icono de="listo" />{reloj(v)}</> : g ? R.sigue : v < 0 ? R.otra : R.juega}</strong>
         </button>); })}</div>
       {lleva.hechos > 0 && <div className="reto-manda"><p>{lleva.hechos === 3 ? R.completo(reloj(lleva.seg)) : R.van(lleva.hechos)}</p><button type="button" className="boton blanco con-icono" onClick={() => void manda()}><Icono de="compartir" />{R.manda}</button>{aviso && <p role="status">{aviso}</p>}</div>}
