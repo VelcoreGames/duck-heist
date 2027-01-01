@@ -46,14 +46,14 @@ const REBOTE = [{ right: 'up', left: 'down', up: 'right', down: 'left' }, { righ
 function traza(W) {
   const m = W.map, T = [], P = []; for (const f of W.ents) {
     if (f.k !== 'foco') continue; let { x, y, dir } = f, a = x, b = y; for (let n = 0; n < 160; n++) {
-      x += DIRS[dir][0]; y += DIRS[dir][1]; const e = W.entAt(x, y); if (!m.in(x, y) || SOLID.has(m.o[y][x]) || (e && ['gate', 'foco', 'velo', 'pena', 'arco'].includes(e.k))) { x -= DIRS[dir][0]; y -= DIRS[dir][1]; break; }
+      x += DIRS[dir][0]; y += DIRS[dir][1]; const e = W.entAt(x, y); if (!m.in(x, y) || SOLID.has(m.o[y][x]) || (e && ['gate', 'foco', 'velo', 'pena', 'arco', 'fulgor'].includes(e.k))) { x -= DIRS[dir][0]; y -= DIRS[dir][1]; break; }
       if (e?.k === 'prisma') { P.push(e); break; } if (e?.k === 'espejo') { T.push([a, b, x, y]); a = x; b = y; dir = REBOTE[giro(e)][dir]; }
     } T.push([a, b, x, y]);
   } return { T, P };
 }
 const abreRejas = W => W.ents = W.ents.filter(q => !(q.k === 'gate' && W.gateOpen(q)));
 Object.assign(USOS, {
-  async inter(W, e) { const F = G.flags; sfx('rayo'); W.quake = 260; Parts.burst('rayo', e.x * 16 + 8, e.y * 16, 18, 1.4); F[e.cir] = F[e.cir] ? 0 : 1; W.load(W.map.id, W.p.x, W.p.y, W.p.dir); await wait(200); if (!F.sabe_inter) { F.sabe_inter = 1; await say('La corriente cambia de lado. Los arcos de un color se apagan y los del otro se encienden.'); } saveGame(true); },
+  async inter(W, e) { const F = G.flags; sfx('rayo'); W.quake = 260; Parts.burst('rayo', e.x * 16 + 8, e.y * 16, 18, 1.4); F[e.cir] = F[e.cir] ? 0 : 1; W.load(W.map.id, W.p.x, W.p.y, W.p.dir); await wait(200); if (e.msg && !F['sabe_' + e.cir]) { F['sabe_' + e.cir] = 1; await say(e.msg); } else if (!e.msg && !F.sabe_inter) { F.sabe_inter = 1; await say('La corriente cambia de lado. Los arcos de un color se apagan y los del otro se encienden.'); } saveGame(true); },
   arco: (W, e) => say(`Un arco de corriente ${e.v ? 'azul' : 'amarilla'}. Cruzarlo sería la última mala idea. En algún lado hay un interruptor.`),
   async espejo(W, e) { G.flags[e.id] = G.flags[e.id] ? 0 : 1; sfx('move'); W.haces = traza(W); await wait(160); const n = W.haces.P.filter(p => !G.flags[p.id]); for (const p of n) { G.flags[p.id] = 1; sfx('luz'); Parts.burst('luz', p.x * 16 + 8, p.y * 16, 26, 1.6); W.quake = 220; await wait(380); abreRejas(W); await say(tx(p.msg)); } saveGame(true); },
   foco: () => say('Una lámpara antigua. Su luz no parpadea y no calienta. Solo va derecho, hasta que algo la detiene o la dobla.'),

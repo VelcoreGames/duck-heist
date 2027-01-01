@@ -185,7 +185,7 @@ const PRINCIPAL = [
   { n: 'Tres orbes sobre el yunque', ok: F_('parte1'), d: 'Lleva los tres orbes a Brasa, en Aldea Yunque.' }
 ];
 const paso = () => PRINCIPAL.findIndex(p => !p.ok());
-function objective() { const p = PRINCIPAL[paso()]; return p ? tx(p.d) : FIN3(); }
+function objective() { const p = PRINCIPAL[paso()]; return p ? tx(p.d) : FINAL(); }
 
 /* ---------- Encargos nuevos ---------- */
 Object.assign(QUESTS, {

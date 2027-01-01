@@ -48,6 +48,11 @@ if(require.main===module){
   let v=0;const N=2400;for(let i=0;i<N;i++){const f=c.FAM_IDS[i%12],a=R(10),q=(a+1+R(9))%10,lv=[26,34,45][i%3],E=[0,1].map(()=>W(c.FAM_IDS[R(12)],c.TYPE_IDS[R(10)],lv,{br:Object.keys(c.BRANCH)[R(5)]})),z=B([c.fusiona(W(f,c.TYPE_IDS[a],lv),W(f,c.TYPE_IDS[q],lv))],E,{manos:1,foeManos:1+i%2,ai:2});z.g[1].fases=1;for(const u of z.g)u.mx=u.hp=c.vidaMax(E);let t=0;while(!z.over&&t++<200)z.turn(z.think(z.g[0]));if(z.over==='win')v++;}
   console.log('dos almas contra armas con rama:',Math.round(100*v/N)+'%');assert(v/N>.58&&v/N<.78,'la fusión mejora sin romper el juego '+v/N);
  }
+ {// un rival que evoluciona enseña todas sus partes, una por una, y un arma puede abandonarlo
+  for(let N=0;N<40;N++){const F=c.TYPE_IDS.map((t,i)=>W(c.FAM_IDS[i],t,40)),b=B([W('mandoble','luz',95),W('hacha','agua',95)],F,{manos:2,foeManos:2,foeK:.5+N/40,ai:2,evol:[null,{},{},{},{}],suelta:{fase:3,i:6,turnos:2}}),f=b.g[1],vio=[];let t=0,solto=0;assert.equal(f.fases,5);
+   while(!b.over&&t++<300){b.g[0].hp=b.g[0].mx;b.g[0].sta=null;for(const w of b.g[0].belt)for(const m of w.mv)m.pp=9;const a=f.fase;for(const e of b.turn(b.think(b.g[0]))){if(e.k==='evol')vio.push(e.i);if(e.k==='suelta')solto++;}assert(f.fase-a<=1,'salta de fase');}
+   assert.equal(b.over,'win','se traba en la fase '+f.fase+' con '+f.hp+'/'+f.mx);assert.equal(vio.join(),'1,2,3,4');assert.equal(solto,1);}
+ }
  // simulación masiva
  const cnt={},turns=[],fw={},mw={una:[0,0],resonancia:[0,0],sinergia:[0,0]},gr={};c.FAM_IDS.forEach(f=>fw[f]=[0,0]);
  for(let i=0;i<9000;i++){const lv=[6,14,26,34][i%4],mk=()=>Array.from({length:1+R(3)+(i%3?1:0)},()=>W(c.FAM_IDS[R(12)],c.TYPE_IDS[R(10)],lv,lv>=26?{br:Object.keys(c.BRANCH)[R(5)]}:{}));

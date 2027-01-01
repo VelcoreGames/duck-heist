@@ -1,6 +1,6 @@
 # Forjalma: Crónicas del Acero Vivo
 
-RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son criaturas, sino **armas vivientes**. Combates por turnos de guerrero contra guerrero, con una arma o con una en cada mano, un mundo que se abre por partes y diez orbes que recuperar. Está en `velcoregames.com/forjalma`.
+RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son criaturas, sino **armas vivientes**. Combates por turnos de guerrero contra guerrero, con una arma o con una en cada mano, un mundo que se abre poco a poco y diez orbes que recuperar. Está en `velcoregames.com/forjalma`.
 
 ![Título del juego](publico/enlace-v2.jpg)
 
@@ -13,7 +13,7 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
   - Los números están en `04-combate-motor.js` (`UNA`, `DOS`, `FUSION`, `HUELLA`); `pruebas/motor.js` falla si una manera de pelear gana mucho más que las otras.
 - Cuatro formas de conseguir armas: domarlas con Sellos de Ánima, forjarlas, encontrarlas en santuarios y cofres, y comprar los materiales en la tienda.
 - Rocas, maleza, agua, lava y monolitos que se abren según las armas que lleves.
-- **Historia, por partes.** Vhorr, el Primer Herrero, controla a la gente con sus armas: son los **Corrompidos**. Los diez más fuertes guardan un orbe, uno por elemento, y con los diez se abre su fortaleza. La 1.3 trae la parte 1 (Viento, Natura y Agua) la 1.7 la parte 2 (Fuego, Tierra y Hielo) y la 1.8 la parte 3 (Rayo y Luz). El plan completo:
+- **Historia, completa desde la 1.9.** Vhorr, el Primer Herrero, controla a la gente con sus armas: son los **Corrompidos**. Los diez más fuertes guardan un orbe, uno por elemento, y con los diez se abre su fortaleza. La 1.3 trae la parte 1 (Viento, Natura y Agua) la 1.7 la parte 2 (Fuego, Tierra y Hielo) la 1.8 la parte 3 (Rayo y Luz) y la 1.9 la parte 4 (Sombra, Forja y el final). Completa:
   - Orbes, en orden y con el nivel del jefe: Viento/Vera 10, Natura/Silvana 18, Agua/Nerea 26, Fuego/Ignar 34, Tierra/Tarek 42, Hielo/Eira 50, Rayo/Zenón 58, Luz/Aurelio 66, Sombra 74, Forja/Brasa 82. Al final Vhorr, 85 a 90, el único con diez armas: empieza como hombre y cambia en pleno combate. Las armas llegan al nivel 100.
   - Un jefe con orbe solo usa armas de su elemento. Al perder, un Corrompido cae en **sueño eterno** hasta que caiga Vhorr. Los **Juramentados** lo siguen por gusto y no duermen. De ambos puedes quedarte un arma.
   - Kael, el rival, quiere vencer a Vhorr antes que nadie; al llegar lo encontrarás en el suelo.
@@ -22,9 +22,11 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
   - Cada orbe da un poder en el mapa (`orbe` en `FIELD`): Fuego quema raíces, Tierra rompe peñas y Hielo congela agua honda. Rayo despierta bobinas y Luz deshace velos. Diez secretos en zonas viejas solo se abren así (`SECRETOS`, `SECRETOS2`).
   - Aurelio fue el Portador anterior: escondió los cofres, llegó con cinco orbes ante Vhorr y se arrodilló cuando este se llevó a Jimena. Ella falta por aparecer.
   - Acertijos de la parte 3 (`28-zonas3.js`): `inter`/`arco` (dos corrientes, una bandera por mapa) y `foco`/`espejo`/`prisma` (`traza` sigue la luz). Un prisma encendido ya no se apaga.
+  - Parte 4 (`30-zonas4.js`): `cirio`/`farol` (la llama dura `LLAMA` pasos), `fuelle`, bandas (`cintas`, las voltea `cir_bandas`) y `pedestal`. Sombra y Forja también abren secretos (`SECRETOS3`).
+  - Vhorr: `evol` (qué forma toma en cada fase, siempre de una en una) y `suelta` (el arma que lo abandona). Con una sola arma aguanta menos. Perdonar Juramentados le quita curas (`quienes`) y llegan a ayudarte (`AYUDA`). El final es `ending`, y después hay revancha con cada dueño de orbe.
   - Al cerrar la parte 3, Brasa ya no está en la herrería; Lumbre la cuida (`parte3`).
   - A los Juramentados con `perdon` se les puede dejar ir. Queda la marca `perdon_<id>`, viven en la aldea y tienen que ayudar en el final.
-  - La parte 1 está en `25-cronica.js` la 2 en `27-cronica2.js` y la 3 en `29-cronica3.js`: rivales (`lado`, `orbe`), misiones principales (`PRINCIPAL`), encargos, mejoras y `renueva`, que pasa las partidas de la historia anterior a esta sin quitarles armas ni objetos.
+  - La parte 1 está en `25-cronica.js` la 2 en `27-cronica2.js` la 3 en `29-cronica3.js` y la 4 en `31-cronica4.js`: rivales (`lado`, `orbe`), misiones principales (`PRINCIPAL`), encargos, mejoras y `renueva`, que pasa las partidas de la historia anterior a esta sin quitarles armas ni objetos.
 - **Fraguas:** una por región. Reparan, mejoran (+2% por mejora; el tope sube con cada orbe), forjan y guardan en su **Cofre** las armas que no caben en el cinturón de cinco.
 - **Encargos:** hay treinta y cinco; quien tiene uno lleva un «!» sobre la cabeza. Piden ayuda y pagan con premios. Se siguen en Menú → Misiones, junto con la misión principal.
 - **Nombres:** cualquier arma puede tener nombre propio, desde el Arsenal, el Cofre o su ficha, y al domarla o forjarla.
@@ -107,6 +109,8 @@ JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen e
 | `19-misiones.js` | Encargos y Kael |
 | `24-zonas.js`, `25-cronica.js` | Zonas y crónica de la parte 1 |
 | `26-zonas2.js`, `27-cronica2.js` | Zonas y crónica de la parte 2 |
+| `28-zonas3.js`, `29-cronica3.js` | Zonas y crónica de la parte 3 |
+| `30-zonas4.js`, `31-cronica4.js` | Zonas y crónica de la parte 4, Vhorr y el final |
 | `99-main.js`, `pagina.html` | Arranque y página |
 
 Lo guardado usa las claves `forjalma.save.v1`, `forjalma.opts.v1` y `forjalma.copias.v1`. Si cambia el formato, las partidas anteriores tienen que seguir abriendo.

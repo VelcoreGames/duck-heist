@@ -73,10 +73,12 @@ class Battle {
     const fm = o.foeManos || 2, F = this.wild ? 1 : Math.ceil(o.foe.length / fm);
     const lado = (ws, s, m, k, v) => { const mx = vidaMax(ws, k); return { s, belt: ws.slice(), d: empunadas(ws, m), mx, hp: Math.max(1, Math.round(mx * v)), sg: {}, v: {}, sta: null, staN: 0, imp: 0, ult: -1, usadas: new Set() }; };
     this.g = [lado(o.mine, 0, o.manos || 2, 1, o.vida ?? 1), lado(o.foe, 1, fm, (AGUANTE[F - 1] || 2) * (o.foeK || 1), 1)];
-    Object.assign(this.g[1], { fases: F, fase: 0, m: fm }); this.mark();
+    Object.assign(this.g[1], { fases: F, fase: 0, m: fm, cuenta: 0 }); this.mark();
   }
   /* --- consultas --- */
   ok(g) { return g.hp > 0; }
+  /* un rival que evoluciona no cae antes de enseñar todo lo que trae: su vida no baja de la siguiente parte */
+  suelo(g) { return this.o.evol && g.s && g.fase < g.fases - 1 ? Math.floor(g.mx * (1 - (g.fase + 1) / g.fases)) : 0; }
   modo(s) { return modoDe(...this.g[s].d); }
   nm(g) { return g.s ? (this.wild ? 'El Errante' : this.o.foeName) : this.o.name || 'Tu guerrero'; }
   mark() { for (const g of this.g) for (const w of g.d) if (w) g.usadas.add(w); }
@@ -167,9 +169,9 @@ class Battle {
     else if (d.v.cubre && f.brk) this.msg('¡El golpe rompe la guardia!');
     if (!chance(this.hitChance(a, d, m))) { this.emit('miss', { u: d }); this.msg(`¡${this.nm(d)} esquivó el ataque!`); return 0; }
     const hits = f.hits ? ri(f.hits[0], f.hits[1]) : 1; let tot = 0, last, n = 0, anyC = false;
-    for (let i = 0; i < hits && this.ok(d); i++) {
+    for (let i = 0; i < hits && this.ok(d) && (!i || d.hp > this.suelo(d)); i++) {
       const crit = chance(critOf(w) + (f.crit || 0) + 12 * (a.sg.crit || 0) + (M.gem ? 8 : 0)); anyC ||= crit;
-      last = this.damage(a, d, m, w, h, { crit, r: .88 + rnd() * .12 }); const dm = Math.min(last.x, d.hp); d.hp -= dm; tot += dm; n++;
+      last = this.damage(a, d, m, w, h, { crit, r: .88 + rnd() * .12 }); const dm = Math.max(0, Math.min(last.x, d.hp - this.suelo(d))); d.hp -= dm; tot += dm; n++;
       this.emit('hit', { u: d, a, hp: d.hp, dm, eff: last.eff, crit, t: m.t, c: m.c });
     }
     if (anyC) this.msg('¡Golpe crítico!');
@@ -181,13 +183,13 @@ class Battle {
       if (f.dn && chance(f.dnc || 100)) for (const q in f.dn) this.boost(d, q, -f.dn[q]);
       if (f.flinch && chance(f.flinch)) d.v.flinch = true;
     }
-    if (d.v.counter && m.c === 'fis' && tot && this.ok(a) && this.ok(d)) { const r = Math.min(a.hp, Math.floor(tot * 1.3)); a.hp -= r; this.msg(`¡${this.nm(d)} contraataca!`); this.emit('hit', { u: a, a: d, hp: a.hp, dm: r, eff: 1, t: 'forja', c: 'fis' }); }
+    if (d.v.counter && m.c === 'fis' && tot && this.ok(a) && this.ok(d)) { const r = Math.max(0, Math.min(a.hp - this.suelo(a), Math.floor(tot * 1.3))); a.hp -= r; this.msg(`¡${this.nm(d)} contraataca!`); this.emit('hit', { u: a, a: d, hp: a.hp, dm: r, eff: 1, t: 'forja', c: 'fis' }); }
     return tot;
   }
   after(g, m, tot) {
     const f = m.fx; if (!tot || !this.ok(g)) return;
     if (f.drain) this.heal(g, 0, Math.max(1, Math.floor(tot * f.drain)), 'absorbió vida');
-    if (f.recoil) { const r = Math.min(g.hp, Math.max(1, Math.floor(tot * f.recoil))); g.hp -= r; this.emit('hp', { u: g, hp: g.hp, dm: r }); this.msg(`${this.nm(g)} sufre por el retroceso.`); }
+    if (f.recoil) { const r = Math.max(0, Math.min(g.hp - this.suelo(g), Math.max(1, Math.floor(tot * f.recoil)))); g.hp -= r; this.emit('hp', { u: g, hp: g.hp, dm: r }); this.msg(`${this.nm(g)} sufre por el retroceso.`); }
     if (f.selfDn && this.ok(g)) for (const k in f.selfDn) this.boost(g, k, -f.selfDn[k]);
   }
   support(g, m, d) {
@@ -223,9 +225,9 @@ class Battle {
     for (const g of [b, a]) if (g.hp <= 0 && !g.caido) { g.caido = 1; this.emit('faint', { u: g }); this.msg(g.s && this.wild ? '¡El Errante se deshizo!' : `¡${this.nm(g)} cayó de rodillas!`); }
     if (b.hp <= 0) { this.over = 'win'; for (const w of b.belt) { this.beaten.push(w); this.award(w, b.belt.length); } } else if (a.hp <= 0) this.over = 'lose';
   }
-  /* todas las armas del cinturón aprenden; las que empuñaste, más */
+  /* todas las armas del cinturón aprenden; las que empuñaste, más. En el último tramo cada pelea enseña más: un nivel cuesta mucho y quedan pocos rivales */
   award(f, n = 1) {
-    const L = f.lv, base = GANA * STAGE_K[f.st] * L * (this.wild ? n > 1 ? .7 : 1 : 1.5), part = this.g[0].usadas, div = Math.sqrt(part.size || 1), msgs = [];
+    const L = f.lv, base = GANA * STAGE_K[f.st] * L * (L > 66 ? 1.3 + (L - 66) * .1 : 1) * (this.wild ? n > 1 ? .7 : 1 : 1.5), part = this.g[0].usadas, div = Math.sqrt(part.size || 1), msgs = [];
     for (const w of this.g[0].belt) {
       if (w.lv >= MAX_LV) continue; const k = Math.pow((2 * L + 10) / (L + w.lv + 10), 2.4), p = part.has(w), xp = Math.max(1, Math.floor(base * k * (p ? 1 / div : .7))), from = xpRatio(w), ups = gainXp(w, xp);
       if (p) this.msg(`${wName(w)} ganó ${xp} de EXP.`); this.emit('xp', { w, from, to: xpRatio(w), ups: ups.length, lv: w.lv });
@@ -237,11 +239,14 @@ class Battle {
       const st = g.sta; let d = 0; if (!this.ok(g)) continue;
       if (st === 'quemadura') d = g.mx / 16; if (st === 'toxina') { g.staN = Math.min(5, g.staN + 1); d = g.mx * g.staN / 26; }
       if (st === 'escarcha' && --g.staN <= 0) { g.sta = null; this.emit('sta', { u: g, sta: null }); this.msg(`El hielo de ${this.nm(g)} se derritió.`); }
-      if (d) { d = Math.min(g.hp, Math.max(1, Math.floor(d))); g.hp -= d; this.emit('sta', { u: g, sta: st, pulse: 1 }); this.emit('hp', { u: g, hp: g.hp, dm: d }); this.msg(`${this.nm(g)} sufre por ${STATUS[st].n}.`); }
+      if (d) { d = Math.max(0, Math.min(g.hp - this.suelo(g), Math.max(1, Math.floor(d)))); g.hp -= d; this.emit('sta', { u: g, sta: st, pulse: 1 }); this.emit('hp', { u: g, hp: g.hp, dm: d }); this.msg(`${this.nm(g)} sufre por ${STATUS[st].n}.`); }
     }
     this.sweep(); if (this.over) return;
     /* el rival cambia de armas al perder cada parte de su vida */
-    const f = this.g[1]; if (f.fase < f.fases - 1 && f.hp <= f.mx * (1 - (f.fase + 1) / f.fases)) { while (f.fase < f.fases - 1 && f.hp <= f.mx * (1 - (f.fase + 1) / f.fases)) f.fase++; const i = f.fase * f.m; this.ponArmas(f, [f.belt[i], f.m > 1 && f.belt[i + 1] || null]); this.msg(`¡${this.nm(f)} cambia de armas: ${f.d.filter(Boolean).map(wName).join(' y ')}!`); }
+    const f = this.g[1], S = this.o.suelta;
+    /* un arma que ya no quiere seguir en esa mano: se va a los pocos turnos de haber salido */
+    if (S && !f.suelto && f.fase === S.fase && (++f.cuenta >= S.turnos || f.hp <= this.suelo(f))) { const w = f.belt[S.i], o = f.d.find(q => q && q !== w), dm = Math.max(0, Math.min(f.hp - this.suelo(f), Math.round(f.mx * .03))); f.suelto = 1; f.hp -= dm; f.d = [o, null]; f.ult = -1; this.emit('suelta', { u: f, w, dm, hp: f.hp }); this.emit('armas', { u: f, d: f.d.slice(), quieto: 1 }); }
+    if (f.fase < f.fases - 1 && f.hp <= f.mx * (1 - (f.fase + 1) / f.fases)) { do f.fase++; while (!this.o.evol && f.fase < f.fases - 1 && f.hp <= f.mx * (1 - (f.fase + 1) / f.fases)); const i = f.fase * f.m; if (this.o.evol?.[f.fase]) this.emit('evol', { u: f, i: f.fase }); this.ponArmas(f, [f.belt[i], f.m > 1 && f.belt[i + 1] || null]); this.msg(`¡${this.nm(f)} cambia de armas: ${f.d.filter(Boolean).map(wName).join(' y ')}!`); }
   }
   ponArmas(g, d) { g.d = d; g.ult = -1; this.mark(); this.emit('armas', { u: g, d: d.slice() }); }
   /* cambiar lo que empuñas gasta el turno; d = [índice derecha, índice izquierda o -1] */
