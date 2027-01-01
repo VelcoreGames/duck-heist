@@ -1,12 +1,14 @@
 /* Saca del juego lo que enseña la portada de velcoregames.com: las armas, el yunque, el nombre, el cartel y la constante FORJA de sitio/codigo/forjalma.js.
    NODE_PATH=$(npm root -g) node juegos/forjalma/herramientas/portada.js   Si cambian los dibujos, sube V aquí: el CDN guarda los anteriores. */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
-const V = 'v3', LADO = 88, ICONO = 48, src = path.join(__dirname, '../src'), SITIO = path.join(__dirname, '../../../sitio');
+const V = 'v4', LADO = 88, ICONO = 48, src = path.join(__dirname, '../src'), SITIO = path.join(__dirname, '../../../sitio');
 const EN = { espada: 'sword', katana: 'katana', dagas: 'daggers', guadana: 'scythe', hacha: 'axe', mazo: 'hammer', mandoble: 'greatsword', guanteletes: 'gauntlets', lanza: 'spear', escudo: 'shield', arco: 'bow', baston: 'staff', forja: 'Forge', fuego: 'Fire', agua: 'Water', natura: 'Nature', rayo: 'Bolt', hielo: 'Ice', tierra: 'Earth', viento: 'Wind', luz: 'Light', sombra: 'Shadow' };
 const modulos = fs.readdirSync(src).filter(f => f.endsWith('.js') && !f.startsWith('99')).sort().map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
 exports.genera = async nav => {
+  const YUNQUE = `const ritualAnvil = () => Tiles.hd('ritual', 64, 34, c => { const R = new RasterF(64, 34); R.grp(32, 33, 90, 1); R.strip(0, 6, 0, 17, 17, (u, d) => u > 4 ? '#7c5868' : d < -8 ? '#5c3c50' : '#442c40'); R.strip(6, 14, 0, u => 10 - (u - 6) * .3, u => 10 - (u - 6) * .3, (u, d) => d < -4 ? '#8c6878' : '#58384c'); R.strip(14, 24, 0, u => 15 + (u - 14) * .7, 17, (u, d) => u > 22 ? '#ffe0b0' : u > 20 ? '#c890a0' : d < -6 ? '#9c7488' : '#684458'); R.poly([[23.6, -20], [19, -30], [15, -16]], '#c890a0'); R.strip(9, 11, 0, 3, 3, '#ffb040'); R.outline('#1c0c18'); c.drawImage(R.canvas(), 0, 0); });`;
   const p = await nav.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); await p.setContent('<body></body>');
   await p.addScriptTag({ content: `window.portada = (() => { ${modulos}
+${YUNQUE}
     return (L, I, EN) => { const d = {}, hoja = (w, h, f) => { const c = mk(w, h); f(c.getContext('2d')); return c.toDataURL('image/png').split(',')[1]; };
       /* Una hoja por elemento: 12 familias a lo ancho; a lo alto, cada etapa con el ojo abierto y cerrado, y al final los iconos */
       for (const t of TYPE_IDS) d[t] = hoja(L * 12, L * 6 + I, x => FAM_IDS.forEach((f, i) => { for (let e = 0; e < 6; e++) x.drawImage(weaponSprite({ f, t: [t], st: e >> 1 }, L, !!(e & 1)), i * L, e * L); x.drawImage(weaponSprite({ f, t: [t], st: 1 }, I), i * I, L * 6); }));

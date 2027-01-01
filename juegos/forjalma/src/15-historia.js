@@ -48,7 +48,7 @@ class TitleScene {
     const n = this.list.items.length, rh = View.touch ? 27 : 23, bw = por ? Math.min(170, W - 40) : 126, bx = por ? (W - bw) / 2 : Math.round(W * .74 - bw / 2), by = por ? Math.min(H - n * rh - 12, gy + 14) : Math.round(H * (n > 3 ? .7 : .66) - n * rh / 2); this.list.rh = rh; this.list.draw(bx, by, bw, rh * n);
     if (this.save) { const t = `${this.save.name} · ${fmtTime(this.save.time)} · ${Object.keys(this.save.orbes).length} orbes${this.save.plus ? ' · Plus' + (this.save.plus > 1 ? ' ' + this.save.plus : '') : ''}`; textC(t, bx + bw / 2, Math.min(H - 12, by + n * rh + 1), '#ffe0b0', '#28101c'); }
     /* Accesos chicos de la esquina; si hay versión nueva, ese aviso ocupa su lugar */
-    const cy = por ? 4 : H - 19, u = Nube.session(); textR(NUMERO, W - 6, 5, '#ffe0b0', '#28101c'); if (Nueva.app) return void this.chip(`Actualiza la app: ${Nueva.app.nombre}`, 5, cy, '#3c8c54', () => Nueva.pide()); if (Nueva.v) return void this.chip(Nueva.dice, 5, cy, '#3c8c54', () => Nueva.go()); let x = 5;
+    const cy = por ? 4 : H - 19, u = Nube.session(); if (!this.limpia) textR(NUMERO, W - 6, 5, '#ffe0b0', '#28101c'); if (Nueva.app) return void this.chip(`Actualiza la app: ${Nueva.app.nombre}`, 5, cy, '#3c8c54', () => Nueva.pide()); if (Nueva.v) return void this.chip(Nueva.dice, 5, cy, '#3c8c54', () => Nueva.go()); let x = 5;
     if (App.can) x += this.chip('Instalar', x, cy, '#4c6c94', () => App.install()) + 6; if (WEB) this.ficha(u, x, por ? cy : H - 32);
   }
 }
