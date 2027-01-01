@@ -78,7 +78,7 @@ test('cada modo dice de qué va y cuánto le queda', () => {
 test('las verdes son justo las de la familia verde', () => {
   const cartas = JSON.parse(readFileSync(new URL('../src/cartas.json', import.meta.url), 'utf8')) as { num: number; familia: string; texto: string; nombre: string }[];
   for (const c of cartas) assert.equal(esVerde(c.num), c.familia === 'verde', c.nombre);
-  assert.equal(cartas.length, 430);
+  assert.equal(cartas.length, 465);
   assert.equal(new Set(cartas.map(c => c.nombre.toLowerCase())).size, cartas.length, 'no hay dos cartas con el mismo nombre');
 });
 
@@ -166,7 +166,7 @@ test('última carta: se cuenta bien lo que pasó, visto por cada quien', () => {
 test('los mazos nuevos vienen completos', () => {
   const mazo = JSON.parse(readFileSync(new URL('../src/mazos.json', import.meta.url), 'utf8')) as Tarjeta[], de = (m: string) => mazo.filter(c => c.mazo === m);
   assert.equal(new Set(mazo.map(c => c.num)).size, mazo.length); const limpia = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  for (const [m, n] of [['prohibida', 120], ['mimica', 134], ['bomba', 90], ['cuento', 95], ['sintonia', 76]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
+  for (const [m, n] of [['prohibida', 140], ['mimica', 159], ['bomba', 100], ['cuento', 100], ['sintonia', 76]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
   for (const c of de('prohibida')) { assert.equal(c.opciones?.length, 4, c.nombre); assert.equal(new Set([c.nombre, ...c.opciones!].map(limpia)).size, 5, `${c.nombre} se repite entre sus prohibidas`); }
   for (const c of de('sintonia')) assert.equal(c.opciones?.length, 2, c.nombre);
   for (const c of de('mimica')) assert.ok(c.grupo, c.nombre);
