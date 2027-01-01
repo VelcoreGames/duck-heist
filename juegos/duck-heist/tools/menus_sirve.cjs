@@ -219,6 +219,7 @@ const PARTES = {
   },
   async diario(t) {
     await t.pon((e, a) => a.abrir('diario')); await t.anota('diario'); await t.vuelve('MENU'); await t.pon((e, a) => a.abrir('diario'));
+    await t.cada('pestana-', { pasa: (e, a, _, id) => window.__boton(id).getAttribute('aria-selected') === 'true' }); await t.pon((e, a) => { a.aGuarida(); a.abrir('diario'); });
     await t.usa('empezar', { pasa: e => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.gameMode === 'daily' });
   },
   async mejoras(t) {

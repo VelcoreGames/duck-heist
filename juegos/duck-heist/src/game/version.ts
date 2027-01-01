@@ -112,3 +112,6 @@ export const GAME_VERSION_LABEL = `Versión ${GAME_VERSION}`;
 // 1.3: marcas entre amigos, en PC y en celular. El Diario trae una tabla con los puntos de hoy de tus amigos, el ticket dice en qué lugar quedaste y la
 //           guarida avisa si te pasaron. Al tocar a alguien se comparan sus récords y se puede ir por ellos; en Sin fin sale a quién pasaste. Una partida
 //           del Diario que cruza la medianoche ya cuenta para el día en que empezó. Los códigos, los precios, los premios y los guardados quedan igual.
+// 1.4: el inicio estrena fondo, en PC y en celular: la banda en una azotea, de noche, con el Banco del Pan enfrente. Los reflectores barren el cielo,
+//           brillan las estrellas y parpadea la antena; con menos movimiento se queda quieto. En los días de la Rosca, la charola toma el lugar de la caja.
+//           Se adapta a cualquier pantalla. Los botones, los códigos, los precios, los premios y los guardados quedan igual.
