@@ -202,7 +202,7 @@ export function floorScale(floorIndex: number, roomDistance = 0): DiffScale {
   const mode=DIFFICULTIES[activeDifficulty];
   // El primer piso se juega con la pistola, que es la peor arma, y limpiar salas ya no regala objetos: por eso la vida empieza abajo y sube despacio.
   // Al último piso ahora se llega con menos objetos, y ahí la vida se queda en la de siempre. El tren es más corto: sus guardias conservan más.
-  const tren=esTren(floorIndex),hp=.8+f*.04+(tren?(f-1)*.1:0)+depth*.4;
+  const tren=esTren(floorIndex),hp=.78+f*.044+(tren?(f-1)*.1:0)+depth*.4;
   const dmg=1+f*.09;
   const speed=1+f*.05;
   const fire=Math.max(.55,1-f*.07);
@@ -301,9 +301,11 @@ function damageBossPart(engine:GameEngine,boss:Enemy,part:BossPartState,dmg:numb
 /** El golpe de un amigo a una pieza de un jefe. */
 export function golpeaPieza(engine:GameEngine,boss:Enemy,id:string,dmg:number,crit:boolean) {const p=boss.bossParts?.find(q=>q.id===id);if(p)damageBossPart(engine,boss,p,dmg,crit);}
 
-export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'|'boss', sc: floorIndexScale): Enemy {
+/** En el atraco, el primer jefe se pelea casi siempre con la pistola, y al último se llega con menos objetos que antes: por eso aguantan menos. */
+const AGUANTA: Record<number, number> = { 0: .825, 5: .88 };
+export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'|'boss', sc: floorIndexScale, aguanta = 1): Enemy {
   const hpMult = bossType === 'bread_banker' ? 4.2 : def.tren !== undefined ? 2.65 : tier === 'boss' ? 3.15 : tier === 'sub' ? 2.1 : 1.5;
-  const hp = Math.round(def.hp * hpMult * (1 + (sc.hp - 1) * 0.78) * (1 + (equipo - 1) * (def.tren === undefined ? POR_JUGADOR.jefe : POR_JUGADOR.jefeTren)));
+  const hp = Math.round(def.hp * hpMult * aguanta * (1 + (sc.hp - 1) * 0.78) * (1 + (equipo - 1) * (def.tren === undefined ? POR_JUGADOR.jefe : POR_JUGADOR.jefeTren)));
   const tierSpeed = tier === 'boss' ? 1.04 : tier === 'sub' ? 1.08 : 1.12;
   const tierDamage = tier === 'boss' ? 1.2 : tier === 'sub' ? 1.1 : 1;
   const legacyMoney = bossType === 'tax_collector' || bossType === 'el_auditor' || bossType === 'cajero_3000' || bossType === 'bread_banker';
@@ -426,7 +428,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       }
       const pool = (FLOOR_BOSS_POOL[delPeligro] ?? ['bread_banker']).filter(id => BOSSES[id]);
       const k = pool[Math.floor(((engine.run.seed.charCodeAt(engine.map.floorIndex % engine.run.seed.length) * 17 + engine.map.floorIndex * 31) % 997) / 997 * pool.length)] ?? pool[0];
-      content.enemies.push(makeBossEnemy(BOSSES[k], k, 'boss', sc));
+      content.enemies.push(makeBossEnemy(BOSSES[k], k, 'boss', sc, AGUANTA[engine.map.floorIndex]));
       escolta(suEscolta,delPiso,true);
       break;
     }
