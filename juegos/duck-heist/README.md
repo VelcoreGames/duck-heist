@@ -402,6 +402,8 @@ El juego pide sonidos por `src/game/audio.ts` (`playShoot`, `setMusic`…) y no 
 - `node tools/sonido_prueba.cjs costo pc|cel`: cuánto procesador gasta en una pelea, con el procesador frenado cuatro veces.
 - El oído decide: la revisión mide volumen, tono y tiempo, no si gusta.
 
+Resultado de la 1.7 (jefes nuevos y equilibrio), en PC y en celular: 629 comprobaciones del Atraco, 622 del motor, 3,572 de la partida y 1,439 del sonido en cada aparato; 1,162 de los menús en cada tamaño de celular y 1,168 en cada uno de PC; cada botón de cada menú, y las situaciones entre amigos, sin fallas.
+
 Resultado de la 1.6: 1,439 comprobaciones del sonido en PC y 1,439 en celular, sin fallas. En una pelea llena gasta 1.6 % del procesador frenado cuatro veces y la banda no se corta ni una vez. También suena sin internet en el juego compilado. Las demás revisiones pasan igual en cada aparato: 632 del motor, 3,574 de la partida, 597 del Atraco, 1,162 de los menús en cada tamaño de celular y 1,168 en cada uno de PC.
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
