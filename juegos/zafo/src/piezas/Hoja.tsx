@@ -16,12 +16,12 @@ export function Hoja({ titulo, alCerrar, children, completa = false, sinCerrar =
   useEffect(() => {
     const d = ref.current!;
     if (!d.open) d.showModal();
-    if (alAbrir) suena(alAbrir);
+    if (alAbrir) suena(alAbrir); else d.focus(); // la que sale sola no empieza con el botón de cerrar marcado
     return () => { d.close(); siNadaMas('cierra'); };
   }, []);
   return (
     <dialog
-      ref={ref} className={completa ? 'hoja completa' : 'hoja'} aria-label={titulo}
+      ref={ref} tabIndex={-1} className={completa ? 'hoja completa' : 'hoja'} aria-label={titulo}
       onCancel={e => { e.preventDefault(); cerrar.current(); }}
       onClick={e => { if (!completa && e.target === ref.current) cerrar.current(); }}
     >
