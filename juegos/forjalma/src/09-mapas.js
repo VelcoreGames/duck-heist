@@ -27,6 +27,7 @@ class MapB {
   exits(list, to, dx, dy, dir) { list.forEach(([x, y]) => this.E('warp', x, y, { to, tx: x + dx, ty: y + dy, dir, edge: 1 })); return this; }
 }
 const L = (skin, style, hair, tunic, cape) => ({ skin, style, hair, tunic, cape });
+const CERRADO = 'El camino está cerrado. Del otro lado no se oye nada, ni siquiera el acero.';   // zonas de las siguientes partes de la historia
 const MAPS = {};
 const addMap = m => MAPS[m.id] = m;
 
@@ -40,7 +41,7 @@ const addMap = m => MAPS[m.id] = m;
   m.exits([[16, 0], [17, 0]], 'pradera', 6, 34, 'up');
   m.G('w', 10, 24, 4, 2); m.O('T', 28, 14, 4, 1).O('T', 28, 15, 1, 6).O('T', 28, 20, 4, 1); m.E('thorn', 28, 17).E('chest', 30, 17, { loot: { kit: 3, nucleo_natura: 1 } });
   m.O('F', 12, 6, 2, 1).O('F', 19, 6, 2, 1).O('L', 13, 12).O('L', 20, 12).O('L', 13, 16).O('L', 20, 16);
-  m.E('sign', 9, 11, { text: 'HERRERÍA DE BRASA\nReparación gratis, Forja y Baúl de Armas.' }).E('sign', 22, 11, { text: 'TIENDA DEL SELLO\nTodo lo que un Portador necesita.' }).E('sign', 19, 3, { text: 'Norte: Pradera del Filo.\n¡No entres en la hierba alta sin un arma!' });
+  m.E('sign', 9, 11, { text: 'HERRERÍA DE BRASA\nReparación gratis, Forja y Cofre de Armas.' }).E('sign', 22, 11, { text: 'TIENDA DEL SELLO\nTodo lo que un Portador necesita.' }).E('sign', 19, 3, { text: 'Norte: Pradera del Filo.\n¡No entres en la hierba alta sin un arma!' });
   m.E('npc', 12, 19, { look: L(1, 1, 3, 3), dir: 'down', wander: 1, talk: 'nina' }).E('npc', 21, 14, { look: L(2, 0, 4, 1), dir: 'left', wander: 1, talk: 'viejo' }).E('npc', 18, 5, { look: L(3, 4, 0, 5), dir: 'down', talk: 'guardia' }).E('npc', 19, 18, { look: L(2, 3, 4, 7), dir: 'left', talk: 'retadora' }).E('barrel', 11, 9).E('barrel', 27, 9);
   m.scatter('f', 2, 2, 30, 24, .09).scatter('B', 3, 3, 28, 22, .015); addMap(m);
 })();
@@ -56,18 +57,18 @@ room('casa_a', 'Casa del cronista', 8, 8, ['aldea', 24, 22]).E('shelf', 0, 2).E(
   m.O('#', 40, 2, 2, 32).O('T', 2, 2, 42, 1);
   for (let y = 2; y < 25; y++) { const c = 33 + Math.round(Math.sin(y / 4)); m.G('w', c, y, 3, 1).O(' ', c, y, 3, 1); } m.blob('w', 33, 28, 5.4, 4.4, 'g', .2); m.G('g', 32, 27, 3, 3);
   m.road([[22, 35], [22, 17]]).road([[0, 17], [43, 17]]).road([[22, 17], [22, 9]]).road([[43, 17], [45, 17]]); m.O('#', 40, 18, 2, 1).G('g', 42, 18, 4, 1).O('T', 44, 18, 2, 1).O('T', 44, 19, 2, 1);
-  m.exits([[22, 35], [23, 35]], 'aldea', -6, -34, 'down').exits([[0, 17], [0, 18]], 'bosque', 39, 3, 'left').exits([[45, 17]], 'volcan', -44, 1, 'right');
+  m.exits([[22, 35], [23, 35]], 'aldea', -6, -34, 'down').exits([[0, 17], [0, 18]], 'bosque', 39, 3, 'left').E('warp', 45, 17, { to: 'volcan', tx: 1, ty: 18, dir: 'right', edge: 1, need: 'parte2', closed: CERRADO });
   m.prop('temple', 20, 4, 5, 5, { flag: 'mono_pradera' }).E('warp', 22, 8, { to: 'sant_pradera', tx: 5, ty: 10, dir: 'up', door: 1, need: 'mono_pradera', closed: 'La puerta está sellada. Un monolito vibra cerca...' }).E('monolith', 26, 9, { id: 'mono_pradera' });
   m.G('p', 21, 9, 5, 2); m.O('H', 5, 5, 11, 8).O('H', 26, 11, 6, 5).O('H', 4, 22, 11, 9).O('H', 26, 20, 4, 4).O('J', 7, 26, 6, 4).O(' ', 9, 8, 3, 2);
   m.O('T', 3, 13, 9, 2).O('T', 16, 23, 1, 9).O('T', 26, 26, 1, 6);
-  m.E('rock', 40, 7, { id: 'roca_prad1' }).E('rock', 41, 7, { id: 'roca_prad2' }).O(' ', 38, 6, 2, 3).O(' ', 42, 4, 2, 13).O('H', 42, 9, 2, 5).E('guard', 40, 17, { look: L(2, 4, 0, 1), dir: 'left', need: 1, talk: 'guardia_volcan', hx: 39, hy: 19 }).O(' ', 39, 19).O(' ', 41, 17);
+  m.E('rock', 40, 7, { id: 'roca_prad1' }).E('rock', 41, 7, { id: 'roca_prad2' }).O(' ', 38, 6, 2, 3).O(' ', 42, 4, 2, 13).O('H', 42, 9, 2, 5).E('guard', 40, 17, { look: L(2, 4, 0, 1), dir: 'left', need: 99, talk: 'guardia_volcan', hx: 39, hy: 19 }).O(' ', 39, 19).O(' ', 41, 17);
   m.G('g', 27, 23, 1, 11).G('w', 28, 27, 4, 3).O(' ', 27, 23, 1, 11).E('freeze', 28, 28, { id: 'hielo_prad', tiles: [[28, 28], [29, 28], [30, 28], [31, 28]] }).E('chest', 33, 28, { loot: { piedra_abisal: 1, drusa: 1 }, c: 'r' });
-  m.E('anvil', 19, 20, { anvil: 'pradera' }).E('npc', 17, 20, { look: L(4, 5, 0, 4), dir: 'right', talk: 'mercader' }).O(' ', 16, 19, 5, 3);
+  m.prop('house', 16, 11, 5, 5, { dx: 2, roof: 'rojo', icon: 'yunque' }).E('warp', 18, 15, { to: 'fragua_pradera', tx: 5, ty: 6, dir: 'up', door: 1 }).O(' ', 17, 16, 4, 1).E('npc', 17, 20, { look: L(4, 5, 0, 4), dir: 'right', talk: 'mercader' }).O(' ', 16, 19, 5, 3);
   m.E('vein', 14, 11, { metal: 'hierro' }).E('vein', 30, 6, { metal: 'hierro' }).E('vein', 12, 32, { metal: 'hierro' }).E('vein', 43, 5, { metal: 'acero' });
   m.E('chest', 4, 4, { loot: { sello_b: 5 } }).E('chest', 37, 31, { loot: { nucleo_rayo: 1, hierro: 3 } }).E('chest', 43, 13, { loot: { sello_t: 3 } });
   m.E('trainer', 25, 24, { t: 'p1', dir: 'left', sight: 4 }).E('trainer', 13, 16, { t: 'p2', dir: 'down', sight: 3 }).E('trainer', 30, 19, { t: 'p3', dir: 'up', sight: 3 });
   m.E('sign', 24, 19, { text: 'PRADERA DEL FILO\nOeste: Bosque Esmeralda. Este: Paso Volcánico.\nNorte: Santuario de la Pradera.' }).E('sign', 18, 7, { text: 'Solo el Rayo, la Luz o la Sombra despiertan a los monolitos antiguos.' });
-  m.E('gate', 8, 2, { id: 'puerta_bastion', closed: 'La puerta está cerrada desde el otro lado.' }).O(' ', 8, 3).O(' ', 8, 0, 1, 2).O('T', 9, 2).E('warp', 8, 0, { to: 'bastion', tx: 16, ty: 38, dir: 'up', edge: 1 }).O(' ', 8, 3, 1, 3);
+  m.E('gate', 8, 2, { id: 'puerta_bastion', closed: 'La puerta está cerrada desde el otro lado.' }).O(' ', 8, 3).O(' ', 8, 0, 1, 2).O('T', 9, 2).E('warp', 8, 0, { to: 'bastion', tx: 16, ty: 38, dir: 'up', edge: 1, need: 'parte2', closed: CERRADO }).O(' ', 8, 3, 1, 3);
   m.scatter('f', 2, 3, 38, 31, .07).scatter('B', 3, 3, 36, 30, .02).scatter('T', 3, 3, 36, 30, .02); addMap(m);
 })();
 const shrine = (id, name, w, h, back, o = {}) => { const m = new MapB(id, name, w, h, 'santuario', 'i', { music: 'ruinas', indoor: 1, bg: 'santuario', ...o }); m.O('#', 0, 0, w, 2).O('#', 0, 0, 1, h).O('#', w - 1, 0, 1, h); const x = w >> 1; m.G('k', x, 3, 1, h - 3).O('#', 0, h - 1, x, 1).O('#', x + 1, h - 1, w - x - 1, 1).E('warp', x, h - 1, { to: back[0], tx: back[1], ty: back[2], dir: 'down', mat: 1 }); return addMap(m); };
@@ -79,16 +80,16 @@ shrine('sant_pradera', 'Santuario de la Pradera', 11, 12, ['pradera', 22, 9]).O(
   const cl = (x, y, w, h) => m.O(' ', x, y, w, h);
   m.road([[40, 20], [30, 20], [30, 30], [16, 30], [16, 21], [8, 21]]).road([[30, 20], [30, 9], [20, 9], [20, 0]]);
   cl(33, 14, 6, 14); m.O('H', 34, 14, 5, 5).O('H', 33, 23, 6, 5); cl(23, 12, 6, 7); m.O('H', 23, 12, 6, 7); cl(19, 24, 10, 5); m.O('H', 19, 24, 10, 5).O('J', 21, 25, 6, 3); cl(22, 29, 2, 1); cl(29, 12, 1, 2); cl(18, 33, 14, 6); m.O('J', 19, 34, 9, 4);
-  cl(4, 14, 13, 12); m.G('p', 7, 15, 6, 8).O('B', 6, 15).O('B', 13, 15).O('L', 6, 18).O('L', 13, 18); m.E('trainer', 9, 16, { t: 'm1', dir: 'down', sight: 0, boss: 1 });
-  m.O('T', 20, 5, 2, 1).O(' ', 20, 5).E('guard', 20, 5, { look: L(0, 4, 1, 3), dir: 'down', need: 2, talk: 'guardia_ruinas', hx: 19, hy: 7 }); m.O(' ', 19, 7);
+  cl(4, 14, 13, 12); m.G('p', 7, 15, 6, 8).O('B', 6, 15).O('B', 13, 15).O('L', 6, 18).O('L', 13, 18);
+  m.O('T', 20, 5, 2, 1).O(' ', 20, 5).E('guard', 20, 5, { look: L(0, 4, 1, 3), dir: 'down', need: 99, talk: 'guardia_ruinas', hx: 19, hy: 7 }); m.O(' ', 19, 7);
   m.road([[30, 9], [30, 2], [22, 2]], 2, null).G('w', 25, 1, 3, 5).O(' ', 25, 1, 3, 5).O('T', 25, 5, 3, 1).O('T', 24, 1, 5, 1).E('freeze', 27, 3, { id: 'hielo_bos', tiles: [[25, 3], [26, 3], [27, 3]] }); cl(32, 3, 5, 6); m.O('H', 32, 3, 5, 6);
   cl(4, 29, 8, 8); m.road([[12, 31], [16, 31]], 1, null).E('thorn', 12, 31, { id: 'zarza_bos' }).E('chest', 5, 33, { c: 'r', weapon: ['guadana', 'sombra', 13, { nick: 'Lamento', relic: 1 }] }).E('vein', 9, 30, { metal: 'acero' }).O('m', 7, 35).O('m', 9, 34);
   m.G('w', 34, 32, 4, 4).O(' ', 33, 31, 6, 6).O('B', 33, 31); m.road([[31, 33], [33, 33]], 1, null);
-  m.E('anvil', 28, 32, { anvil: 'bosque' }).E('npc', 26, 32, { look: L(4, 5, 0, 4), dir: 'right', talk: 'mercader' }).O(' ', 25, 32, 7, 2);
-  m.E('vein', 38, 15, { metal: 'hierro' }).E('vein', 20, 38, { metal: 'acero' }).E('vein', 36, 4, { metal: 'acero' }).E('chest', 30, 38, { loot: { piedra_umbria: 1 } }).E('chest', 24, 18, { loot: { kit2: 2, pano: 2 } }).E('chest', 34, 8, { loot: { nucleo_hielo: 1, nucleo_agua: 1 } });
+  m.O(' ', 26, 31, 7, 9).prop('house', 27, 32, 5, 5, { dx: 2, roof: 'verde', icon: 'yunque' }).E('warp', 29, 36, { to: 'fragua_bosque', tx: 5, ty: 6, dir: 'up', door: 1 }).E('npc', 26, 32, { look: L(4, 5, 0, 4), dir: 'right', talk: 'mercader' }).O(' ', 25, 32, 7, 2);
+  m.E('vein', 38, 15, { metal: 'hierro' }).E('vein', 19, 34, { metal: 'acero' }).E('vein', 36, 4, { metal: 'acero' }).E('chest', 30, 38, { loot: { piedra_umbria: 1 } }).E('chest', 24, 18, { loot: { kit2: 2, pano: 2 } }).E('chest', 34, 8, { loot: { nucleo_hielo: 1, nucleo_agua: 1 } });
   m.E('trainer', 32, 24, { t: 'b1', dir: 'left', sight: 3 }).E('trainer', 25, 29, { t: 'b2', dir: 'down', sight: 3 }).E('trainer', 18, 26, { t: 'b3', dir: 'left', sight: 3 }).E('trainer', 29, 15, { t: 'b4', dir: 'right', sight: 3 });
-  m.E('sign', 38, 19, { text: 'BOSQUE ESMERALDA\nOeste: Claro de Silvana, Maestra de Forja.\nNorte: Ruinas Heladas.' }).E('sign', 17, 20, { text: 'Claro de la Segadora.\nDuelo táctico 1 contra 1.' });
-  m.exits([[40, 20], [40, 21]], 'pradera', -39, -3, 'right').exits([[20, 0], [21, 0]], 'ruinas', 0, 36, 'up');
+  m.E('sign', 38, 19, { text: 'BOSQUE ESMERALDA\nOeste: Claro de Silvana, guardiana del Bosque.\nSur: camino de la Costa.\nNorte: Ruinas Heladas.' }).E('sign', 17, 20, { text: 'Claro de la Segadora.\nQuien entra con prisa, sale con cicatrices.' });
+  m.exits([[40, 20], [40, 21]], 'pradera', -39, -3, 'right').E('warp', 20, 0, { to: 'ruinas', tx: 20, ty: 36, dir: 'up', edge: 1, need: 'parte2', closed: CERRADO }).E('warp', 21, 0, { to: 'ruinas', tx: 21, ty: 36, dir: 'up', edge: 1, need: 'parte2', closed: CERRADO });
   m.scatter('f', 2, 2, 37, 38, .05).scatter('m', 2, 2, 37, 38, .05); addMap(m);
 })();
 
@@ -156,7 +157,7 @@ shrine('sant_ruinas', 'Santuario de Escarcha', 15, 15, ['ruinas', 8, 10]).O('#',
 /* ---------- Encuentros salvajes ---------- */
 const WILD = {
   pradera: { lv: [2, 5], f: { espada: 20, dagas: 18, lanza: 16, hacha: 16, arco: 12, katana: 8, escudo: 6, baston: 6 }, t: { forja: 18, viento: 18, natura: 18, tierra: 16, rayo: 14, agua: 10, fuego: 6 } },
-  bosque: { lv: [6, 10], f: { dagas: 16, guadana: 15, arco: 15, baston: 15, lanza: 12, guanteletes: 12, escudo: 8, katana: 7 }, t: { natura: 28, agua: 18, viento: 14, sombra: 12, tierra: 10, luz: 8, hielo: 10 } },
+  bosque: { lv: [9, 13], f: { dagas: 16, guadana: 15, arco: 15, baston: 15, lanza: 12, guanteletes: 12, escudo: 8, katana: 7 }, t: { natura: 28, agua: 18, viento: 14, sombra: 12, tierra: 10, luz: 8, hielo: 10 } },
   volcan: { lv: [13, 17], f: { hacha: 18, mazo: 18, mandoble: 17, guanteletes: 15, katana: 12, escudo: 10, espada: 10 }, t: { fuego: 32, tierra: 24, rayo: 14, forja: 14, sombra: 10, luz: 6 } },
   ruinas: { lv: [19, 24], f: { escudo: 14, lanza: 14, baston: 14, guadana: 13, katana: 13, mandoble: 11, arco: 11, espada: 10 }, t: { hielo: 32, agua: 16, luz: 14, sombra: 14, viento: 14, rayo: 10 } },
   bastion: { lv: [25, 29], f: Object.fromEntries(FAM_IDS.map(f => [f, 10])), t: Object.fromEntries(TYPE_IDS.map(t => [t, 10])) }
@@ -165,18 +166,17 @@ const WILD = {
 /* ---------- Rivales ---------- */
 const TR = {
   p1: { n: 'Aprendiz Teo', look: L(1, 0, 0, 2), n_: 2, k: .8, party: [['espada', 'forja', 4], ['escudo', 'forja', 3]], gold: 160, a: '¡Mi primera espada está viva! ¡Mírala pelear!', b: 'Aún nos falta filo...', c: 'Practico cada día. ¡Mi espada ya me reconoce!' },
-  p2: { n: 'Cazadora Vera', look: L(2, 3, 3, 1), n_: 2, party: [['arco', 'viento', 5], ['dagas', 'natura', 5]], gold: 220, a: 'El viento lleva mis flechas. ¿Podrás esquivarlas?', b: '¡Buen ojo, Portador!', c: 'Cubrirse no frena las flechas del arco. Tenlo en cuenta.' },
+  p2: { n: 'Cazador Iván', look: L(2, 3, 3, 1), n_: 2, party: [['arco', 'rayo', 5], ['dagas', 'natura', 5]], gold: 220, a: 'Vera me enseñó a tirar. ¿Podrás esquivarme?', b: '¡Buen ojo, Portador!', c: 'Cubrirse no frena las flechas del arco. Tenlo en cuenta.' },
   p3: { n: 'Leñador Bruno', look: L(3, 2, 1, 0), n_: 1, party: [['hacha', 'tierra', 7], ['mazo', 'forja', 5]], gold: 240, a: '¡Mi hacha parte rocas y espadas por igual!', b: '¡Me astillaste!', c: 'Con un hacha, mazo o mandoble puedes romper las rocas agrietadas.' },
-  b1: { n: 'Herbolaria Lía', look: L(0, 1, 6, 2), n_: 2, party: [['baston', 'natura', 9], ['escudo', 'agua', 9]], gold: 340, a: 'El bosque protege a quien sabe escuchar.', b: 'El bosque te aprueba.', c: 'La Toxina crece cada turno. ¡No la dejes correr!' },
-  b2: { n: 'Gemelos Rho', look: L(2, 0, 1, 3), n_: 2, party: [['dagas', 'sombra', 9], ['dagas', 'luz', 9]], gold: 420, a: '¡Nosotros peleamos de dos en dos!', b: '¡Nos ganaste a la vez!', c: 'Dos armas de la misma familia dan más golpes críticos. Dos del mismo elemento resuenan.' },
-  b3: { n: 'Monje Osmar', look: L(3, 5, 0, 4), n_: 2, party: [['guanteletes', 'tierra', 10], ['guanteletes', 'viento', 10]], gold: 400, a: 'Mis puños son acero. ¿Y tu voluntad?', b: 'Voluntad de acero, sin duda.', c: 'Los guanteletes rompen cualquier guardia, aunque te cubras.' },
-  b4: { n: 'Exploradora Nim', look: L(4, 3, 1, 1), n_: 2, party: [['lanza', 'rayo', 11], ['arco', 'natura', 10]], gold: 420, a: '¡Alto! Nadie cruza sin medir su alcance.', b: 'Me superaste en distancia.', c: 'Dicen que al norte el agua se puede congelar para rodear al guardia.' },
-  m1: { n: 'Maestra Silvana', look: L(0, 1, 6, 2, 3), n_: 1, k: .86, ai: 2, heals: 1, boss: 1, emblem: 0, gold: 1500, party: [['lanza', 'natura', 12], ['dagas', 'viento', 12], ['guadana', 'natura', 14, { br: 'umbria' }]], a: 'Soy Silvana, la Segadora. Un duelo táctico: tres armas, una a la vez. Muéstrame cómo eliges las tuyas.', b: 'Elegiste bien cada relevo. El Emblema de la Hoja es tuyo.', c: 'El guardia de la Pradera te dejará pasar al volcán. Ignar no tendrá mi paciencia.', prize: { piedra_tormenta: 1, sello_t: 5 } },
+  b1: { n: 'Herbolaria Lía', look: L(0, 1, 6, 2), n_: 2, party: [['baston', 'natura', 10], ['escudo', 'agua', 10]], gold: 340, a: 'El bosque protege a quien sabe escuchar.', b: 'El bosque te aprueba.', c: 'La Toxina crece cada turno. ¡No la dejes correr!' },
+  b2: { n: 'Gemelos Rho', look: L(2, 0, 1, 3), n_: 2, party: [['dagas', 'sombra', 12], ['dagas', 'luz', 12]], gold: 420, a: '¡Nosotros peleamos de dos en dos!', b: '¡Nos ganaste a la vez!', c: 'Dos armas de la misma familia dan más golpes críticos. Dos del mismo elemento resuenan.' },
+  b3: { n: 'Monje Osmar', look: L(3, 5, 0, 4), n_: 2, party: [['guanteletes', 'tierra', 10], ['guanteletes', 'viento', 11]], gold: 400, a: 'Mis puños son acero. ¿Y tu voluntad?', b: 'Voluntad de acero, sin duda.', c: 'Los guanteletes rompen cualquier guardia, aunque te cubras.' },
+  b4: { n: 'Exploradora Nim', look: L(4, 3, 1, 1), n_: 2, party: [['lanza', 'rayo', 12], ['arco', 'natura', 12]], gold: 420, a: '¡Alto! Nadie cruza sin medir su alcance.', b: 'Me superaste en distancia.', c: 'Dicen que al norte el agua se puede congelar para rodear al guardia.' },
   v1: { n: 'Minero Goro', look: L(3, 4, 0, 4), n_: 2, party: [['mazo', 'tierra', 15], ['hacha', 'fuego', 15]], gold: 620, a: '¡Esta veta es mía!', b: 'Bueno... podemos compartirla.', c: 'Las vetas se recuperan con el tiempo. Vuelve a picarlas.' },
   v2: { n: 'Forjadora Ada', look: L(1, 3, 2, 0), n_: 2, party: [['espada', 'fuego', 16], ['escudo', 'forja', 16]], gold: 640, a: 'Prueba el calor de mi forja.', b: '¡Qué temple!', c: 'Con mithril se forjan armas de nivel 21. ¡Una locura!' },
   v3: { n: 'Hermanos Ceniza', look: L(2, 2, 3, 7), n_: 2, party: [['mandoble', 'fuego', 16], ['baston', 'tierra', 16], ['guanteletes', 'rayo', 17]], gold: 820, a: '¡Dos armas, dos fuegos, como mandan las brasas!', b: 'Nos apagaste...', c: 'Los ataques de barrido pegan más a quien lleva dos armas.' },
   v4: { n: 'Duelista Kael', look: L(1, 1, 4, 7), n_: 2, party: [['katana', 'sombra', 17], ['katana', 'luz', 17]], gold: 760, a: 'Un corte. Eso es todo lo que necesito.', b: 'Fueron... más de un corte.', c: 'Los filos rápidos superan a los impactos pesados. Ignar lo sabe.' },
-  m2: { n: 'Maestro Ignar', look: L(3, 2, 3, 0, 7), n_: 2, ai: 2, heals: 1, boss: 1, emblem: 1, gold: 3000, party: [['escudo', 'tierra', 19], ['hacha', 'fuego', 20], ['baston', 'fuego', 20], ['mazo', 'rayo', 21, { br: 'solar' }]], a: '¡JA! Soy Ignar. Aquí se pelea a dos manos: una aguanta, la otra arrasa. ¿Tus armas saben confiar?', b: '¡Qué fundición tan perfecta! Llévate el Emblema de la Brasa.', c: 'El Bastión está más allá de las Ruinas Heladas. Aurelio te hará sudar hielo.', prize: { piedra_solar: 1, sello_t: 5 } },
+  m2: { n: 'Maestro Ignar', look: L(3, 2, 3, 0, 7), n_: 2, ai: 2, heals: 1, boss: 1, gold: 3000, party: [['escudo', 'tierra', 19], ['hacha', 'fuego', 20], ['baston', 'fuego', 20], ['mazo', 'rayo', 21, { br: 'solar' }]], a: '¡JA! Soy Ignar. Aquí se pelea a dos manos: una aguanta, la otra arrasa. ¿Tus armas saben confiar?', b: '¡Qué fundición tan perfecta! Llévate el Emblema de la Brasa.', c: 'El Bastión está más allá de las Ruinas Heladas. Aurelio te hará sudar hielo.', prize: { piedra_solar: 1, sello_t: 5 } },
   r1: { n: 'Peregrina Ilsa', look: L(0, 5, 4, 6), n_: 2, party: [['baston', 'hielo', 22], ['espada', 'luz', 22]], gold: 980, a: 'El frío conserva los recuerdos del acero.', b: 'Un recuerdo cálido, al fin.', c: 'La Escarcha te vuelve lento. A veces ni siquiera te deja actuar.' },
   r2: { n: 'Centinela Ox', look: L(4, 4, 0, 1), n_: 2, party: [['escudo', 'hielo', 23], ['lanza', 'agua', 23]], gold: 1020, a: 'Mi escudo no ha caído en veinte inviernos.', b: 'Este será el veintiuno.', c: 'Contra un escudo, usa mazos, hachas o guanteletes.' },
   r3: { n: 'Hermanas Bruma', look: L(1, 1, 5, 3), n_: 2, party: [['guadana', 'sombra', 23], ['arco', 'viento', 23], ['katana', 'hielo', 24]], gold: 1300, a: 'Entre la niebla somos dos.', b: 'La niebla se disipa...', c: 'El Santuario de Escarcha guarda una reliquia doble.' },
@@ -184,6 +184,5 @@ const TR = {
   s1: { n: 'Guardiana Mara', look: L(3, 3, 1, 3), n_: 2, k: .76, ai: 2, party: [['lanza', 'rayo', 27, { br: 'astral' }], ['guanteletes', 'fuego', 27], ['escudo', 'natura', 28]], gold: 1900, a: 'Primera guardia del Bastión. ¡En posición!', b: 'La primera guardia cede.', c: 'Adelante. Mis compañeros te esperan.' },
   s2: { n: 'Guardián Rolf', look: L(1, 4, 0, 5), n_: 1, ai: 2, party: [['mandoble', 'tierra', 28, { br: 'umbria' }], ['mazo', 'hielo', 28], ['katana', 'viento', 29]], gold: 2000, a: 'Segunda guardia. Un duelo limpio.', b: 'Limpio y justo.', c: 'El Gran Maestro usa armas de doble tipo. Busca debilidades dobles.' },
   s3: { n: 'Guardia Real', look: L(2, 4, 0, 0), n_: 2, ai: 2, party: [['hacha', 'agua', 29], ['baston', 'luz', 29, { br: 'solar' }], ['dagas', 'sombra', 29]], gold: 2300, a: 'Tercera guardia: ¡tres hojas, una voluntad!', b: 'El trono es tuyo si lo mereces.', c: 'Descansa antes de hablar con Aurelio.' },
-  m3: { n: 'Gran Maestro Aurelio', look: L(1, 4, 4, 6, 0), n_: 2, k: .68, ai: 2, heals: 1, boss: 1, emblem: 2, gold: 10000, party: [['escudo', 'luz', 29, { br: 'abisal', iv: 12 }], ['katana', 'rayo', 30, { br: 'umbria', iv: 12 }], ['baston', 'natura', 30, { br: 'astral', iv: 12 }], ['mandoble', 'fuego', 31, { br: 'tormenta', iv: 12 }], ['espada', 'sombra', 32, { br: 'solar', nick: 'Excalibur', relic: 1, iv: 12 }]], a: 'Mil años lleva el acero susurrando mi nombre. Portador, muéstrame qué empuñas y por qué lo elegiste. Que el Valle decida.', b: 'El acero... canta otro nombre. El tuyo. Toma el Emblema del Ánima, Gran Portador.', c: 'Un trono sin rival se oxida. Cuando quieras la revancha, aquí estaré.', prize: { drusa: 3, sello_m: 3 } }
+  m3: { n: 'Gran Maestro Aurelio', look: L(1, 4, 4, 6, 0), n_: 2, k: .68, ai: 2, heals: 1, boss: 1, gold: 10000, party: [['escudo', 'luz', 29, { br: 'abisal', iv: 12 }], ['katana', 'rayo', 30, { br: 'umbria', iv: 12 }], ['baston', 'natura', 30, { br: 'astral', iv: 12 }], ['mandoble', 'fuego', 31, { br: 'tormenta', iv: 12 }], ['espada', 'sombra', 32, { br: 'solar', nick: 'Excalibur', relic: 1, iv: 12 }]], a: 'Mil años lleva el acero susurrando mi nombre. Portador, muéstrame qué empuñas y por qué lo elegiste. Que el Valle decida.', b: 'El acero... canta otro nombre. El tuyo. Toma el Emblema del Ánima, Gran Portador.', c: 'Un trono sin rival se oxida. Cuando quieras la revancha, aquí estaré.', prize: { drusa: 3, sello_m: 3 } }
 };
-const EMBLEMS = [['Emblema de la Hoja', '#58b858'], ['Emblema de la Brasa', '#e86838'], ['Emblema del Ánima', '#f0c848']];

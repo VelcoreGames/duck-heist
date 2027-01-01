@@ -40,19 +40,24 @@ const Misiones = {
     await say(tx(q.listo), q.q); for (const i in q.toma) { G.bag[i] -= q.toma[i]; if (G.bag[i] <= 0) delete G.bag[i]; } for (const i in q.pago) addItem(i, q.pago[i]); G.gold += q.oro; F[k] = 2; sfx('catch'); saveGame(true); await say(`¡Encargo cumplido! Recibiste ${this.pago(q)}.`); return true;
   }
 };
-const DA = { nina: 'dagas', viejo: 'medalla', abuela: 'nombre', pastora: 'rebano', runa: 'botica', petra: 'veta', nils: 'abrigo', oda: 'guardia' };
-for (const [t, despues] of [['pastora', 'Mis ovejas ya salen solas. Te mandan saludos, creo.'], ['runa', 'El aceite quedó perfecto. El bosque huele a menta y a hierro.'], ['petra', '¿Oyes eso? Es la montaña quejándose. Buena señal.'], ['nils', 'Con esa llama cerca, hasta las Ruinas se ven bonitas.'], ['oda', 'Escucha a tus armas. Lo demás es ruido.']]) TALK[t] = () => say(despues, QUESTS[DA[t]].q);
-for (const t in DA) { const antes = TALK[t]; TALK[t] = async (W, e) => { if (t === 'abuela' && !G.flags.abuela) return antes(W, e); if (!await Misiones.habla(DA[t])) return antes(W, e); }; }
+/* quién da cada encargo: si no hay nada pendiente, conversa como siempre */
+const DA = {}; function encarga(l) { for (const t in l) { DA[t] = l[t]; const antes = TALK[t]; TALK[t] = async (W, e) => { if (t === 'abuela' && !G.flags.abuela) return antes(W, e); if (!await Misiones.habla(l[t])) return antes(W, e); }; } }
+const DA1 = { nina: 'dagas', viejo: 'medalla', abuela: 'nombre', pastora: 'rebano', runa: 'botica', petra: 'veta', nils: 'abrigo', oda: 'guardia' };
+for (const [t, despues] of [['pastora', 'Mis ovejas ya salen solas. Te mandan saludos, creo.'], ['runa', 'El aceite quedó perfecto. El bosque huele a menta y a hierro.'], ['petra', '¿Oyes eso? Es la montaña quejándose. Buena señal.'], ['nils', 'Con esa llama cerca, hasta las Ruinas se ven bonitas.'], ['oda', 'Escucha a tus armas. Lo demás es ruido.']]) TALK[t] = () => say(despues, QUESTS[DA1[t]].q);
+encarga(DA1);
 
 /* ---------- Kael, el rival ---------- */
 const KAEL = L(1, 1, 4, 7, 3), premio = async (it, t) => { for (const k in it) addItem(k, it[k]); sfx('item'); saveGame(true); await say(`Kael te dio ${Object.keys(it).map(k => `${ITEMS[k].n} ×${it[k]}`).join(' y ')}.`); };
 Object.assign(TR, {
-  k1: { n: 'Kael', look: KAEL, n_: 2, party: [['katana', 'sombra', 6], ['escudo', 'forja', 5]], gold: 200, b: 'Tch... Suerte de principiante.',
-    a: () => [`Así que tú eres ${G.name}. Brasa te dio un arma y ya sales a los caminos.`, 'Soy Kael. Voy a vencer a los tres Maestros de Zaah antes que nadie. A ver qué traes.'], r: 'Sabía que volverías. Mi katana sigue afilada.',
+  k1: { n: 'Kael', look: KAEL, n_: 2, party: [['katana', 'sombra', 7], ['escudo', 'forja', 6]], gold: 200, b: 'Tch... Suerte de principiante.',
+    a: () => [`Así que tú eres ${G.name}. Brasa te dio un arma y ya sales a los caminos.`, 'Soy Kael. Hay un hombre detrás de todos esos ojos rojos, y lo voy a vencer yo, antes que nadie. Tú ve calentando mi lugar.'], r: 'Sabía que volverías. Mi katana sigue afilada.',
     async luego() { await say([`¿Le hablas a tu ${wName(G.arsenal[0])}? ¿En serio?`, 'La mía no tiene nombre. Es una herramienta: corta y ya.', 'Ten, a mí me sobran. Nos veremos en el Bosque.'], 'Kael'); await premio({ sello_b: 5 }); } },
-  k2: { n: 'Kael', look: KAEL, n_: 2, ai: 1, party: [['escudo', 'forja', 10], ['katana', 'sombra', 11]], gold: 420, b: 'No... ¿Por qué no me responde?',
-    a: ['Llegas tarde. Silvana no quiso pelear conmigo.', 'Dice que mi katana está cansada y que yo no la escucho. ¡Las armas no se cansan! Te lo voy a demostrar.'], r: 'Otra vez. Y ahora sin excusas.',
-    async luego() { const w = G.arsenal.find(w => w.nick); await say(['Dime algo. ¿Por qué tus armas se levantan cuando ya no pueden más?', w ? `${w.nick}... Hasta nombre le pusiste. Y te mira como si lo entendiera.` : 'Ni siquiera les has puesto nombre y aun así te siguen.', 'Silvana está al fondo del claro. Ve tú. Yo tengo que entrenar más duro.'], 'Kael'); await premio({ kit2: 2 }); } },
+  k2: { n: 'Kael', look: KAEL, n_: 2, ai: 1, party: [['escudo', 'forja', 14], ['katana', 'sombra', 15]], gold: 420, b: 'No... ¿Por qué no me responde?',
+    a: ['Llegas tarde. Le pedí a Silvana que me enseñara y me mandó a dormir. ¡A dormir!', 'Dice que mi katana está cansada y que yo no la escucho. ¡Las armas no se cansan! Te lo voy a demostrar.'], r: 'Otra vez. Y ahora sin excusas.',
+    async luego() { const w = G.arsenal.find(w => w.nick); await say(['Dime algo. ¿Por qué tus armas se levantan cuando ya no pueden más?', w ? `${w.nick}... Hasta nombre le pusiste. Y te mira como si lo entendiera.` : 'Ni siquiera les has puesto nombre y aun así te siguen.', 'Dicen que ya tienes un orbe. Disfrútalo. Cuando yo tenga a Vhorr en el suelo, no te va a servir de nada.'], 'Kael'); await premio({ kit2: 2 }); } },
+  k3: { n: 'Kael', look: KAEL, n_: 2, k: .95, ai: 2, party: [['escudo', 'forja', 23], ['katana', 'sombra', 24], ['arco', 'rayo', 23]], gold: 1400, b: '¿Por qué siempre llegas tú primero?',
+    a: () => ['Ese templo es mío. Llevo tres días buscando cómo entrar.', `Mi katana ya no corta igual, ${G.name}. La afilo toda la noche y amanece opaca. Debe ser la sal.`, 'Pelea conmigo. Necesito oírla sonar.'], r: 'Otra vez. Hoy sí va a sonar.',
+    async luego() { await say(['Sonó. Pero sonó como si llorara.', 'No digas nada. Ya sé qué vas a decir, y no es una persona: es acero.', 'Quédate con el templo. Yo voy directo por Vhorr. Ni orbes, ni capitanas, ni niños llorando. Directo.'], 'Kael'); await premio({ kit2: 3, chispa: 1 }); } },
   k4: { n: 'Kael', look: KAEL, n_: 2, ai: 1, party: [['arco', 'rayo', 22], ['katana', 'sombra', 24]], gold: 1100, b: 'Basta. Ya no le pidas más. Yo tampoco se lo voy a pedir.',
     a: ['No te acerques. Quise despertarla a la fuerza, aquí, en el hielo... y casi dejó de brillar.', 'Necesito saber si la rompí. ¡Pelea en serio!'], r: 'Sigue encendida, apenas. Una vez más.',
     async luego() { await say(['Se estaba apagando por mi culpa. Tantos combates, y nunca le pregunté nada.'], 'Kael'); const c = await choose('¿Qué le dices a Kael?', ['Ponle un nombre', 'Pregúntale qué quiere'], { cancel: false }); await say([c === 0 ? '¿Un nombre? ... Tiene que ser uno bueno. Uno que se haya ganado.' : '¿Preguntarle a ella? ... Mira. Brilló. Brilló tantito.', 'Voy a llevarla a descansar. En el Bastión te diré cómo se llama.'], 'Kael'); await premio({ drusa: 1, chispa: 1 }); } },
@@ -65,18 +70,17 @@ Object.assign(TR, {
 Object.assign(TR.v4, { n: 'Kael', look: KAEL, async luego() { await say(['Ignar también me rechazó. «Tu katana tiene miedo», me dijo. ¿Miedo de qué?', 'Dicen que el frío de las Ruinas puede despertar a un arma por la fuerza. Tal vez es lo que le falta.', 'No me mires así. Sé lo que hago.'], 'Kael'); await premio({ aceite: 2 }); } });
 
 /* ---------- Dónde está cada quien ---------- */
-const libre = e => () => !G.emb[e];
 MAPS.pradera.E('npc', 8, 19, { look: L(2, 3, 0, 6), dir: 'down', talk: 'pastora' }).E('brillo', 10, 8, { id: 'obj_medalla', when: () => Misiones.st('medalla') === 1 && !G.flags.obj_medalla, text: '¡Una medalla vieja! Tiene grabado el nombre de Tomás.' })
-  .E('trainer', 22, 20, { t: 'k1', dir: 'down', when: () => G.flags.brasa && !G.flags.t_k1 && !G.emb[0], zona: [18, 22, 7, 2] });
-MAPS.bosque.E('npc', 36, 22, { look: L(3, 1, 6, 3), dir: 'left', talk: 'runa' }).E('trainer', 14, 21, { t: 'k2', dir: 'right', when: () => !G.flags.t_k2 && !G.emb[0], zona: [16, 21, 3, 2] });
+  .E('trainer', 22, 20, { t: 'k1', dir: 'down', when: () => G.flags.vera1 && !G.flags.t_k1 && !G.flags.orbe_viento, zona: [18, 22, 7, 2] });
+MAPS.bosque.E('npc', 36, 22, { look: L(3, 1, 6, 3), dir: 'left', talk: 'runa' }).E('trainer', 14, 21, { t: 'k2', dir: 'right', when: () => G.flags.brasa2 && !G.flags.t_k2 && !G.flags.orbe_natura, zona: [16, 21, 3, 2] });
 MAPS.volcan.E('npc', 10, 14, { look: L(3, 3, 1, 4), dir: 'down', talk: 'petra' });
-MAPS.ruinas.E('npc', 18, 35, { look: L(0, 5, 0, 1), dir: 'right', talk: 'nils' }).E('trainer', 20, 26, { t: 'k4', dir: 'down', when: () => !G.flags.t_k4 && !G.emb[2], zona: [18, 30, 5, 2] });
-MAPS.bastion.E('npc', 22, 30, { look: L(2, 3, 4, 0), dir: 'left', talk: 'oda' }).E('trainer', 16, 27, { t: 'k5', dir: 'down', when: () => !G.flags.t_k5 && !G.emb[2], zona: [13, 29, 8, 3] });
+MAPS.ruinas.E('npc', 18, 35, { look: L(0, 5, 0, 1), dir: 'right', talk: 'nils' }).E('trainer', 20, 26, { t: 'k4', dir: 'down', when: () => !G.flags.t_k4, zona: [18, 30, 5, 2] });
+MAPS.bastion.E('npc', 22, 30, { look: L(2, 3, 4, 0), dir: 'left', talk: 'oda' }).E('trainer', 16, 27, { t: 'k5', dir: 'down', when: () => !G.flags.t_k5, zona: [13, 29, 8, 3] });
 MAPS.aldea.E('trainer', 13, 18, { t: 'k6', dir: 'right', sight: 0, when: () => !!G.flags.fin });
 
 /* ---------- Pantalla de misiones ---------- */
 class QuestScene {
-  constructor() { this.list = new List({ items: [{ historia: 1, n: 'Historia', d: objective() }, ...Misiones.lista()], onPick: () => { }, onBack: () => this.done(), render: (m, x, y, w, h, sel) => { if (sel) { box(x, y, w, h, '#24303a'); cursor(x + 3, y + (h - 11) / 2); } const ty = y + (h - 11) / 2, r = m.historia ? '' : m.hecha ? 'Hecha' : m.lista ? '¡Lista!' : Misiones.prog(m.id); text(fit(m.n, w - 26 - textW(r)), x + 13, ty, m.hecha ? '#909098' : m.historia ? '#d06030' : INK, SH_D); textR(r, x + w - 6, ty, m.hecha ? '#909098' : m.lista ? '#30884c' : '#a05020', SH_D); } }); }
+  constructor() { this.list = new List({ items: [{ historia: 1, n: PRINCIPAL[paso()] ? `Principal ${paso() + 1}/${PRINCIPAL.length}: ${PRINCIPAL[paso()].n}` : 'Principal: parte 1 terminada', d: objective() }, ...Misiones.lista()], onPick: () => { }, onBack: () => this.done(), render: (m, x, y, w, h, sel) => { if (sel) { box(x, y, w, h, '#24303a'); cursor(x + 3, y + (h - 11) / 2); } const ty = y + (h - 11) / 2, r = m.historia ? '' : m.hecha ? 'Hecha' : m.lista ? '¡Lista!' : Misiones.prog(m.id); text(fit(m.n, w - 26 - textW(r)), x + 13, ty, m.hecha ? '#909098' : m.historia ? '#d06030' : INK, SH_D); textR(r, x + w - 6, ty, m.hecha ? '#909098' : m.lista ? '#30884c' : '#a05020', SH_D); } }); }
   key(a) { this.list.key(a); }
   draw() {
     menuBg('Misiones', '#4c7888'); backBtn(this); const w = Math.min(View.W - 10, 330), x = (View.W - w) / 2, m = this.list.items[this.list.cur], ph = 76, rh = View.touch ? 21 : 17, vis = Math.floor((View.H - 24 - ph - 18) / rh); win(x, 21, w, vis * rh + 14); this.list.rh = rh; this.list.draw(x + 7, 28, w - 14, vis * rh); if (this.list.items.length === 1 && vis > 3) wrap('Quien tiene un «!» sobre la cabeza necesita ayuda.', w - 40).forEach((l, i) => textC(l, View.W / 2, 28 + rh * 2 + i * 12, '#909098', SH_D));

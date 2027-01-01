@@ -62,6 +62,9 @@ const vidaMax = (ws, k = 1) => { const l = ws.map(maxHp).sort((a, b) => b - a), 
 /* Un rival con más armas aguanta más: saca las siguientes al perder parte de su vida */
 const AGUANTE = [1, 1, 1.05, 1.1, 1.2];
 
+/* EXP por arma vencida. Las cinco del cinturón suben casi a la par, para llegar juntas al nivel 100 */
+const GANA = 7;
+
 class Battle {
   /* o: {wild, mine:[armas], foe:[armas], manos:1|2, vida:0..1, foeManos, foeName, foeK, ai:0|1|2, heals, bag} */
   constructor(o) {
@@ -222,9 +225,9 @@ class Battle {
   }
   /* todas las armas del cinturón aprenden; las que empuñaste, más */
   award(f, n = 1) {
-    const L = f.lv, base = 15 * STAGE_K[f.st] * L * (this.wild ? n > 1 ? .7 : 1 : 1.5), part = this.g[0].usadas, div = Math.sqrt(part.size || 1), msgs = [];
+    const L = f.lv, base = GANA * STAGE_K[f.st] * L * (this.wild ? n > 1 ? .7 : 1 : 1.5), part = this.g[0].usadas, div = Math.sqrt(part.size || 1), msgs = [];
     for (const w of this.g[0].belt) {
-      if (w.lv >= MAX_LV) continue; const k = Math.pow((2 * L + 10) / (L + w.lv + 10), 2.4), p = part.has(w), xp = Math.max(1, Math.floor(base * k * (p ? 1 / div : .45))), from = xpRatio(w), ups = gainXp(w, xp);
+      if (w.lv >= MAX_LV) continue; const k = Math.pow((2 * L + 10) / (L + w.lv + 10), 2.4), p = part.has(w), xp = Math.max(1, Math.floor(base * k * (p ? 1 / div : .7))), from = xpRatio(w), ups = gainXp(w, xp);
       if (p) this.msg(`${wName(w)} ganó ${xp} de EXP.`); this.emit('xp', { w, from, to: xpRatio(w), ups: ups.length, lv: w.lv });
       for (const up of ups) { this.emit('lvl', { w, up }); this.msg(`¡${wName(w)} subió al nivel ${up.lv}!`); for (const id of up.moves) { if (teach(w, id)) { this.emit('sfx', { s: 'learn' }); this.msg(`¡${wName(w)} aprendió ${MOVES[id].n}!`); } else this.emit('learn', { w, id }); } }
     } return msgs;

@@ -6,13 +6,13 @@ const [, , SALE, NOMBRE] = process.argv, FPS = 30;
 /* Cada escena: cuántos segundos se graban y cómo empieza. Si falta un mensaje de los TRAMOS o el rival esquiva, se vuelve a grabar con otra suerte (semilla) */
 const LK = { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 };
 const ESCENAS = {
-  camino: { dura: 5, pon: { look: LK, emb: [1, 1, 0], flags: { t_m1: 1, t_m2: 1 } }, mapa: ['pradera'], hace: 'camina' },
+  camino: { dura: 5, pon: { look: LK, orbes: ['viento', 'natura'], flags: { vera1: 1 } }, mapa: ['pradera'], hace: 'camina' },
   salvaje: { dura: 27, semilla: 5, pon: { look: LK, team: [['katana', 'hielo', 16], ['dagas', 'natura', 15], ['lanza', 'rayo', 15]] }, mapa: ['bosque'], hace: 'salvaje' },
-  maestro: { dura: 19, semilla: 5, pon: { look: LK, team: [['katana', 'hielo', 26], ['mazo', 'agua', 26], ['lanza', 'rayo', 25]] }, mapa: ['volcan'], hace: 'maestro' },
-  una: { dura: 18, semilla: 10, manos: 1, pon: { look: { ...LK, style: 4 }, team: [['mandoble', 'fuego', 30], ['lanza', 'rayo', 25]] }, mapa: ['ruinas'], hace: 'una' },
+  maestro: { dura: 19, semilla: 5, pon: { look: LK, team: [['katana', 'hielo', 26], ['mazo', 'agua', 26], ['lanza', 'rayo', 25]] }, mapa: ['templo'], hace: 'maestro' },
+  una: { dura: 18, semilla: 10, manos: 1, pon: { look: { ...LK, style: 4 }, team: [['mandoble', 'fuego', 30], ['lanza', 'rayo', 25]] }, mapa: ['raices'], hace: 'una' },
   fusion: { dura: 9, pon: { look: LK, team: [['katana', 'fuego', 28, { st: 1 }], ['katana', 'hielo', 28, { st: 1 }], ['lanza', 'rayo', 25]] }, mapa: ['pradera'], hace: 'fusion' },
-  almas: { dura: 18, semilla: 5, manos: 1, pon: { look: LK, team: [['katana', 'fuego', 28, { st: 1 }], ['katana', 'hielo', 28, { st: 1 }], ['lanza', 'rayo', 25]] }, mapa: ['ruinas'], hace: 'almas' },
-  magia: { dura: 20, semilla: 5, pon: { look: LK, team: [['baston', 'hielo', 38], ['mazo', 'tierra', 38], ['lanza', 'rayo', 30]] }, mapa: ['bastion'], hace: 'magia' },
+  almas: { dura: 18, semilla: 5, manos: 1, pon: { look: LK, team: [['katana', 'fuego', 28, { st: 1 }], ['katana', 'hielo', 28, { st: 1 }], ['lanza', 'rayo', 25]] }, mapa: ['templo'], hace: 'almas' },
+  magia: { dura: 20, semilla: 5, pon: { look: LK, team: [['baston', 'hielo', 38], ['mazo', 'tierra', 38], ['lanza', 'rayo', 30]] }, mapa: ['vendaval'], hace: 'magia' },
   evoluciona: { dura: 12, pon: { team: [['espada', 'fuego', 22, { st: 1 }]] }, mapa: ['pradera'], hace: 'evoluciona' }
 };
 /* Lo que queda en el video: [escena, desde, hasta] en segundos, o [escena, mensaje, desde, hasta] contados a partir de ese mensaje del combate */
@@ -24,11 +24,11 @@ const graba = async ([n, e]) => {
     await p.addStyleTag({ content: 'body{display:block!important;padding:0!important}#marca,#mute,#teclas{display:none!important}#stage{width:1280px;height:720px}' }); await p.waitForFunction(() => AF.View.W === 320 && AF.View.H === 180);
     await p.evaluate(s => { Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, e.semilla || 5); await setup(p, e.pon); await p.evaluate(s => { Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }, e.semilla || 5);
     await p.evaluate(([m, hace, manos]) => {
-      const A = window.AF, W = A.world, a = A.MAPS[m].ents.find(q => q.k === 'anvil'); A.Clock.speed = 0; A.G.manos = manos; A.G.name = 'Aldebaran'; window.requestAnimationFrame = () => 0; W.load(m, a.x, a.y + 1, 'down'); W.busy = false; W.sinceBattle = -1e9; A.Fade.a = 0;
+      const A = window.AF, W = A.world, a = A.MAPS[m].ents.find(q => q.k === 'anvil') || { x: 18, y: 16 }; A.Clock.speed = 0; A.G.manos = manos; A.G.name = 'Aldebaran'; window.requestAnimationFrame = () => 0; W.load(m, a.x, a.y + 1, 'down'); W.busy = false; W.sinceBattle = -1e9; A.Fade.a = 0;
       if (hace === 'camina') { let mejor = null; for (let y = 0; y < W.map.h; y++) for (let x = 0; x < W.map.w; x++) { const c = W.find(x, y, false); if (c && c.length > 24 && c.length < 40 && (!mejor || c.length > mejor.length)) mejor = c; } W.path = mejor; A.Input.held.run = 'key'; }
       if (hace === 'salvaje') W.battle({ n: 1, foe: [A.mkWeapon('guadana', 'sombra', 14)] });
       if (hace === 'almas') A.G.arsenal.splice(0, 2, A.fusiona(A.G.arsenal[0], A.G.arsenal[1])); if (hace === 'fusion') { const s = new A.FusionScene(A.G.arsenal[0], A.G.arsenal[1]); A.run(s); s.play(); }
-      if (hace === 'maestro' || hace === 'una' || hace === 'almas' || hace === 'magia') { const t = A.TR[{ maestro: 'm2', magia: 'm3' }[hace] || 'r4']; W.battle({ n: t.n_ || 1, tr: t, foe: t.party.map(([f, ty, l, o]) => A.mkWeapon(f, ty, l, { iv: 20, ...o })) }); }
+      if (hace === 'maestro' || hace === 'una' || hace === 'almas' || hace === 'magia') { const t = A.TR[{ maestro: 'nerea', magia: 'vera', una: 'bruno', almas: 'teo' }[hace]], mas = { magia: 24, una: 10 }[hace] || 0; W.battle({ n: t.n_ || 1, tr: t, foe: t.party.map(([f, ty, l, o]) => A.mkWeapon(f, ty, l + mas, { iv: 20, ...o })) }); }
       if (hace === 'evoluciona') A.run(new A.EvolveScene(A.G.arsenal[0]));
       let espera = 0, turno = 0; const nap = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
       const elige = () => { const s = A.top; if (++espera < 20) return; const k = s?.constructor.name;

@@ -1,7 +1,7 @@
 /* ============================================================
    MÓDULO 22 · FUSIÓN: dos armas del mismo tipo y distinto elemento se vuelven una de dos almas
    ============================================================ */
-const todasLasArmas = () => G.arsenal.concat(G.box), hayFusion = () => G.bag.zaahita > 0 || emblems() >= 2;
+const todasLasArmas = () => G.arsenal.concat(G.box), hayFusion = () => G.bag.zaahita > 0 || !!G.flags.fusion;
 class ParejaScene {
   constructor(l, title) { this.title = title; this.list = new List({ items: l, onPick: w => this.done(w), onBack: () => this.done(null), render: (w, x, y, cw, h, sel) => weaponRow(w, x, y + 1, cw, h - 2, sel) }); }
   key(a) { this.list.key(a); }
@@ -21,7 +21,7 @@ class FusionScene {
     /* tres martillazos y nace */
     this.ph = 2; this.msg = ''; for (let n = 0; n < 3; n++) { sfx('anvil'); buzz(40, .7); this.golpe = 1; const [X, Y] = this.centro(); Parts.burst(w.t[n & 1], X, Y, 24, 2.2 + n * .5); await tween(330, t => this.golpe = 1 - t); }
     this.ph = 3; AudioSys.stop(); sfx('evo'); buzz(120, 1); const [X, Y] = this.centro(); for (const q of w.t) Parts.burst(q, X, Y, 46, 3); tween(1100, t => this.onda = t); tween(700, t => this.fl = 1 - t); await wait(1200); music('victoria');
-    await say([`¡Dos almas en un solo acero! Nació ${wName(w)}.`, `${FAM[w.f].n} de ${TYPES[T].n} y ${TYPES[U].n}, nivel ${w.lv}. Se empuña sola: pega más fuerte y tu golpe combinado usa los dos elementos.`, ...(G.arsenal.includes(w) ? [] : ['Te espera en el Baúl de Armas.'])]); await ofreceNombre(w); saveGame(true); await fadeOut(250); this.done(w); fadeIn(250); worldMusic();
+    await say([`¡Dos almas en un solo acero! Nació ${wName(w)}.`, `${FAM[w.f].n} de ${TYPES[T].n} y ${TYPES[U].n}, nivel ${w.lv}. Se empuña sola: pega más fuerte y tu golpe combinado usa los dos elementos.`, ...(G.arsenal.includes(w) ? [] : ['Te espera en el Cofre de Armas.'])]); await ofreceNombre(w); saveGame(true); await fadeOut(250); this.done(w); fadeIn(250); worldMusic();
   }
   update(dt) { this.t += dt; Parts.update(dt); }
   centro() { return this.ph ? [View.W / 2, View.H * .42] : [View.W / 2, 58]; }
@@ -47,7 +47,7 @@ class FusionScene {
   }
 }
 async function fusionar() {
-  if (!(G.bag.zaahita > 0)) return say(['Para fusionar hace falta Zaahita, el mineral de dos caras.', 'La venden en los mercados al tener dos emblemas, y a veces la suelta un rival de nivel 20 o más.']);
-  const T = todasLasArmas(), A = T.filter(a => T.some(b => hacenPareja(a, b))); if (!A.length) return say(['Necesitas dos armas del mismo tipo, como dos Espadas, con distinto elemento.', 'Las dos deben estar en su forma final (nivel 22). Sirven las del cinturón y las del Baúl.']);
+  if (!(G.bag.zaahita > 0)) return say(['Para fusionar hace falta Zaahita, el mineral de dos caras.', 'La venden los mercaderes, y a veces la suelta un arma salvaje de nivel 20 o más.']);
+  const T = todasLasArmas(), A = T.filter(a => T.some(b => hacenPareja(a, b))); if (!A.length) return say(['Necesitas dos armas del mismo tipo, como dos Espadas, con distinto elemento.', 'Las dos deben estar en su forma final (nivel 22). Sirven las del cinturón y las del Cofre.']);
   for (; ;) { const a = await run(new ParejaScene(A, 'Elige la primera arma')); if (!a) return; const b = await run(new ParejaScene(T.filter(q => hacenPareja(a, q)), 'Elige con cuál se une')); if (!b) continue; if (await run(new FusionScene(a, b))) return; }
 }
