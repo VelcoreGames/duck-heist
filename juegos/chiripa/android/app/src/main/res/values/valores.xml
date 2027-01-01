@@ -5,5 +5,5 @@
     <string name="proveedor" translatable="false">com.velcoregames.chiripa.archivos</string>
     <string name="sitio_propio" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://velcoregames.com\" } }]</string>
     <color name="muro">#eef1ec</color>
-    <color name="icono">#eef1ec</color>
+    <color name="icono">#f2b632</color>
 </resources>

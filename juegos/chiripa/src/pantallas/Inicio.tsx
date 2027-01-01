@@ -6,7 +6,7 @@ import { quieto, recordarIcono } from '../efectos';
 import { partidaDe } from '../marcas';
 import { Icono } from '../piezas/Icono';
 import { Instalar } from '../piezas/Instalar';
-import { Marca } from '../piezas/Marca';
+import { Marca, Nombre } from '../piezas/Marca';
 import { Renglones } from '../piezas/Renglon';
 import { Sonidos } from '../piezas/Sonidos';
 import { Trazos } from '../piezas/Trazos';
@@ -32,7 +32,7 @@ export function Inicio({ escoge, alPerfil }: { escoge: (id: string) => void; alP
     <main className="pantalla clara inicio">
       <header className="inicio-arriba">
         <Marca />
-        <div><h1>{NOMBRE}</h1><p>{LEMA}</p></div>
+        <div><Nombre de={NOMBRE} /><p>{LEMA}</p></div>
         <button type="button" className="mi-ficha" data-dentro={cuenta.quien ? '' : undefined} aria-label={cuenta.quien ? T.abrePerfil(cuenta.nombre) : T.entrar} onClick={alPerfil}>{cuenta.quien ? <i aria-hidden="true">{cuenta.nombre.slice(0, 1).toUpperCase()}</i> : <Icono de="gente" tam={20} />}<span>{cuenta.quien ? cuenta.nombre : T.entrar}</span></button>
       </header>
       {siguen.length > 0 && <section className="siguen" aria-label={T.siguen}><h2>{T.siguen}</h2><div>{siguen.map(({ j, g }) => (

@@ -41,7 +41,7 @@ body { min-height: 100dvh; } html:not([data-mesa]) body { color: #12302b; }
 /* El menú */
 .inicio { max-width: 560px; padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); gap: 14px; }
 .inicio-arriba { display: flex; align-items: center; gap: 11px; } .inicio-arriba > div { flex: 1; min-width: 0; } .inicio-arriba h1 { font-size: 31px; line-height: 1; } .inicio-arriba p { margin-top: 3px; font-size: 14px; line-height: 1.2; color: var(--suave); }
-.marca { flex: none; width: 50px; height: 50px; }
+.marca { flex: none; width: 50px; height: 50px; } .nombre-marca b { font-weight: inherit; color: #b43c26; }
 .mi-ficha { flex: none; max-width: 42%; display: flex; align-items: center; gap: 7px; min-height: 46px; padding: 4px 13px 4px 10px; border-radius: 6px; background: #12302b; color: #fff; font-weight: 700; } .mi-ficha span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mi-ficha[data-dentro] { background: #fff; color: #12302b; padding-left: 6px; }
 .mi-ficha i, .quien i { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 4px; background: #146350; color: #fff; font: 800 semi-condensed 19px/1 var(--titulo); }
 .siguen { display: block; margin: 0; padding: 0; overflow: visible; } .siguen h2 { font-size: 17px; } .siguen > div { display: flex; gap: 4px; margin: 7px -12px 0; padding: 0 12px; overflow-x: auto; scrollbar-width: none; }

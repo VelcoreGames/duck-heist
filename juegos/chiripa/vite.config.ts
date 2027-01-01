@@ -11,7 +11,7 @@ const APP = JSON.parse(lee('app.json')) as { nombre: string; archivo: string };
 const manifiesto = () => JSON.stringify({
   id: JUEGO.ruta, name: JUEGO.nombre, short_name: JUEGO.nombre, description: JUEGO.descripcion, lang: 'es-MX', start_url: JUEGO.ruta, scope: JUEGO.ruta,
   display: 'standalone', background_color: '#eef1ec', theme_color: '#eef1ec', categories: ['games'],
-  icons: [['icono-v1-192.png', '192x192'], ['icono-v1-512.png', '512x512'], ['icono-v1-completo-512.png', '512x512', 'maskable']].map(([f, sizes, purpose]) => ({ src: JUEGO.ruta + f, sizes, type: 'image/png', ...(purpose && { purpose }) })),
+  icons: [['icono-v2-192.png', '192x192'], ['icono-v2-512.png', '512x512'], ['icono-v2-completo-512.png', '512x512', 'maskable']].map(([f, sizes, purpose]) => ({ src: JUEGO.ruta + f, sizes, type: 'image/png', ...(purpose && { purpose }) })),
 }, null, 2);
 
 const nombres = (): Plugin => ({

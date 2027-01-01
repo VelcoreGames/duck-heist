@@ -2,7 +2,7 @@
 // Uso: node juegos/chiripa/herramientas/pagina.mjs. Si cambia el cartel, súbele el número aquí y en sitio/juegos.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { MARCA } from '../src/dibujos/marca.ts';
+import { AMARILLO, MARCA } from '../src/dibujos/marca.ts';
 import { DIBUJO } from '../src/dibujos/juegos.ts';
 import { trazo } from '../src/dibujos/trazo.ts';
 import { GRUPOS, juegoDe } from './lista.mjs';
@@ -23,5 +23,5 @@ writeFileSync(pagina, `${antes}<!-- mosaicos: los pone herramientas/pagina.mjs -
 
 const css = readFileSync(de('../src/casa.css'), 'utf8'), color = (g, claro) => { const r = css.match(new RegExp(`^\\.g-${g} \\{(.*)\\}`, 'm'))[1], v = n => r.match(new RegExp(`--${claro ? 'p-' : ''}${n}: (#\\w+)`))[1]; return { h: v('hondo'), n: v('oscuro'), c: v('claro'), f: v('fondo') }; };
 const LADO = [['ajedrez', 'tableros', 2, 0], ['poker', 'cartas', 3, 0], ['sudoku', 'pensar', 2, 1], ['solitario', 'solitarios', 3, 1], ['bloques', 'mana', 0, 2], ['domino', 'tableros', 1, 2], ['secreta', 'palabras', 2, 2], ['brisca', 'cartas', 3, 2], ['blanca', 'solitarios', 0, 3], ['senku', 'pensar', 1, 3], ['mahjong', 'mana', 2, 3], ['damas', 'tableros', 3, 3], ['minas', 'pensar', 0, 4], ['ultima', 'cartas', 1, 4], ['picos', 'solitarios', 2, 4], ['memoria', 'mana', 3, 4]];
-writeFileSync(`${SITIO}media/chiripa/cartel-v1.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 370"><path fill="#eef1ec" d="M0 0h300v370H0z"/><g transform="translate(-4.500 -4.500) scale(1.56)">${MARCA}</g>${LADO.map(([id, g, x, y]) => { const c = color(g, (x + y) % 2); return `<g transform="translate(${x * 75 + 1.5} ${y * 75 + 1.5})"><path fill="${c.f}" d="M0 0h72v72H0z"/><g transform="translate(13 13) scale(.46)">${trazos(DIBUJO[id], t => c[t])}</g></g>`; }).join('')}</svg>\n`);
+writeFileSync(`${SITIO}media/chiripa/cartel-v2.svg`, `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 370"><path fill="#eef1ec" d="M0 0h300v370H0z"/><path fill="${AMARILLO}" d="M1.500 1.500h147v147h-147z"/><g transform="translate(15 15) scale(1.2)">${MARCA}</g>${LADO.map(([id, g, x, y]) => { const c = color(g, (x + y) % 2); return `<g transform="translate(${x * 75 + 1.5} ${y * 75 + 1.5})"><path fill="${c.f}" d="M0 0h72v72H0z"/><g transform="translate(13 13) scale(.46)">${trazos(DIBUJO[id], t => c[t])}</g></g>`; }).join('')}</svg>\n`);
 console.log('39 mosaicos y el cartel, listos');

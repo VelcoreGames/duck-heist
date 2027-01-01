@@ -312,12 +312,13 @@ export const JUEGOS = [
     pagina: true,
     desde: '2027-01-01',
     colores: { muro: '#eef1ec', acento: '#f2b632', letra: '#12302b' },
-    cartel: '<img src="/media/chiripa/cartel-v1.svg" width="300" height="370" alt="">',
-    imagen: '/chiripa/enlace-v1.jpg',
+    cartel: '<img src="/media/chiripa/cartel-v2.svg" width="300" height="370" alt="">',
+    imagen: '/chiripa/enlace-v2.jpg',
     generos: ['Juegos de mesa', 'Solitarios', 'Acertijos'],
     palabras: 'tablero tableros cartas cards solitario araña buscaminas 2048 gato timbiriche backgammon mancala conquian brisca escoba mahjong memoria sopa de letras bloques hanoi trebol suerte board solitaire spider minesweeper tic tac toe memory word search blocks luck clover alone solo',
     secciones: [['juegos', 'Los 39', 'All 39'], ['niveles', 'Niveles', 'Levels'], ['instalar', 'Instalar', 'Install']],
     novedades: [
+      ['2027-01-01', ['Versión 1.1: logo nuevo', 'Version 1.1: a new logo'], ['Chiripa estrena logo: los signos de «¡Qué chiripa!», que también son las dos íes de su nombre. Cambia el icono en la PC, en el celular y en la app de Android.', 'Chiripa has a new logo: the marks from “¡Qué chiripa!” (what a stroke of luck), which are also the two i’s in its name. The icon changes on PC, on phones and in the Android app.']],
       ['2027-01-01', ['Versión 1.0: ya salió Chiripa', 'Version 1.0: Chiripa is out'], ['39 juegos para uno en una sola app: 13 tableros y 6 juegos de cartas contra la IA, 5 solitarios, 7 acertijos, 3 de palabras y 5 de vista y maña. Todos tienen fácil, normal y difícil, guardan tus marcas por nivel y se juegan sin internet. Está en la PC y en app de Android.', '39 games for one in a single app: 13 board games and 6 card games against the AI, 5 solitaires, 7 puzzles, 3 word games and 5 of eye and hand. They all have easy, normal and hard, keep your records per level and work offline. On PC and as an Android app.']],
     ],
     preguntas: [
