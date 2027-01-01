@@ -54,6 +54,8 @@ export function verdesUtiles(e: Estado, g: Jugada): EnMano[] {
 }
 
 /** Nombres con una palabra que no cabe en la carta al tamaño normal, como "El Rompecabezas". */
+/** Una pregunta de más de tres renglones: en los celulares bajitos va con letra un poco menor, y las larguísimas, con otra menor. */
+export const textoLargo = (t?: string | null) => { const n = (t ?? '').length; return n > 75 ? 'mas' : n > 42 ? 'si' : undefined; };
 export const palabraLarga = (nombre: string) => nombre.split(' ').some(p => p.length > 11);
 
 /** Letras de la palabra más larga: la carta secreta achica su letra con esto para no partirla. */

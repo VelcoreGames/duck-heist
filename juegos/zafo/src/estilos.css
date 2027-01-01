@@ -233,7 +233,7 @@ fieldset .opciones:has(.modo) { gap: 18px; padding: 6px 8px 8px; }
 
 /* Mesa */
 .mesa { gap: 12px; padding-top: calc(14px + env(safe-area-inset-top)); }
-.mesa-sala { flex: 1; min-width: 0; } .mesa-sala > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mesa-sala b { font-size: calc(17px * var(--l)); line-height: 1.2; } .mesa-sala b + span { font-size: calc(14px * var(--l)); line-height: 1.25; font-weight: 500; color: var(--suave); }
+.mesa-sala { flex: 1; min-width: 0; } .mesa-sala > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mesa-sala b { font-size: calc(17px * var(--l)); line-height: 1.2; } .mesa-sala b + span { font-size: calc(14px * var(--l)); line-height: 1.25; font-weight: 500; color: var(--suave); } /* En un celular angosto, que se lea completo cuánto queda. */ @media (max-width: 380px) { .mesa-sala b { font-size: 17px; } .mesa-sala b + span { font-size: 14px; } }
 .mesa-arriba { display: flex; justify-content: space-between; align-items: center; font-weight: 700; gap: 8px; }
 .pestanas { display: flex; gap: 4px; background: var(--panel); border-radius: 16px; padding: 4px; }
 .pestanas button { position: relative; flex: 1 1 0; min-width: 0; padding: 6px 2px 5px; min-height: 54px; border-radius: 12px; font-size: calc(14px * var(--l)); line-height: 1.1; font-weight: 700; color: var(--suave); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; transition: background .15s; }
@@ -712,6 +712,7 @@ button.panel { width: 100%; text-align: left; } .al-lado { justify-content: flex
 @media (max-height: 850px) { .tarjeta:not([data-chica]) .tarjeta-letra { margin-top: -56px; } }
 @media (max-height: 790px) { .tarjeta-letra { font-size: 64px; } .basta { gap: 5px; } .basta .campo { height: 42px; } }
 @media (max-height: 740px) {
+  .tarjeta:not([data-chica]) .tarjeta-texto[data-largo] { font-size: 25px; } .tarjeta:not([data-chica]) .tarjeta-texto[data-largo='mas'] { font-size: 22px; }
   .ultima { gap: 7px; } .ultima .ronda-titulo { gap: 2px; } .ultima .ronda-titulo h1 { font-size: 24px; } .ultima-mesa .monton { width: 62px; font-size: 13px; } .monton-t { white-space: nowrap; } .ultima-mesa .descarte { width: 74px; } .ultima-mesa .va-color { width: 68px; min-height: 68px; font-size: 15px; border-radius: 15px; } .ultima-mesa .va-color svg { width: 30px; height: 30px; }
   .prenda { width: 176px; }
   .baraja { gap: 8px; } .baraja .ronda-titulo h1 { font-size: calc(23px * var(--lm)); } .baraja .ronda-titulo p { margin-top: 2px; } .pano { gap: 5px; padding: 8px 10px; border-radius: 20px; } .bote { min-height: 28px; font-size: 19px; } .bote .ficha { width: 22px; height: 22px; } .vale { font-size: calc(21px * var(--lm)); } .regla { padding: 7px 8px 7px 14px; } .mayor-pano { min-height: 168px; } .mayor-carta { width: 100px; } .mayor-antes .naipe { width: 27px; } .boton.flecha { min-height: 60px; } .poker-mesa { --an: 54px; }
