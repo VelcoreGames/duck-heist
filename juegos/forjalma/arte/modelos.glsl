@@ -1,6 +1,6 @@
 #version 300 es
 precision highp float; precision highp int;
-uniform vec2 R_; uniform int PZ,TR,ES; uniform vec3 A0,A1,K0,K1,F0,F1,VI; uniform float YAW,ORT,PIT,OX,OY,OX2;
+uniform vec2 R_; uniform int PZ,TR,ES; uniform vec3 A0,A1,K0,K1,F0,F1,VI,E0,E1,P0,P1; uniform float YAW,ORT,PIT,OX,OY,OX2;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 // PZ pieza: 1 torso 2 capa 3 cuello de piel 4 cabeza 5 piernas 6 hombrera 7 brazo 8 antebrazo 9 puño 10 espectro. TR traje: 0 ligero 1 pesado 2 túnica. ES peinado o corona
 // materiales: 1 acero 2 oro 3 capa 4 cuero 5 piel 6 pelo 7 pelaje 8 manto del espectro 9 hueso 10 brasa 12 ropa 15 ojo 16 acero negro 18 gema 19 esmalte
@@ -118,7 +118,7 @@ vec2 brazoB(vec3 p){vec2 r=vec2(9,0);float L=.305;if(TR==2){float d=cn(p,vec3(-.
   float v=cn(p,vec3(.035,0,0),vec3(L*.78,0,0),.068,.047);v=sm(v,cn(p,vec3(.05,0,.045),vec3(L*.7,0,.035),.030,.014),.03);U(v,abs(p.x-.055)<.010||abs(p.x-.205)<.008?2.:1.) U(cn(p,vec3(L*.76,0,0),vec3(L*.90,0,0),.056,.060),1.) return r;}
 vec2 punoP(vec3 p){vec2 r=vec2(9,0);vec3 q=vec3(-p.y,p.x,p.z);float f=fist(q);U(f,TR==2?5.:16.) if(TR!=2){U(bx(q-vec3(-.0,.0,.030),vec3(.040,.044,.020),.014),1.)} else U(cn(q,vec3(-.05,-.05,0),vec3(-.05,.05,0),.03,.03),4.) return r;}
 vec3 rtx(vec3 p){p.xy=rt(-.72)*p.xy;return p;}
-vec2 hombro(vec3 p){float s=sign(OX2);if(TR==2){vec2 r=vec2(9,0);p.x*=s;vec3 q=p-vec3(.215,1.45,0);float d=el(q,vec3(.115,.100,.110));d=max(abs(d)-.008,-q.y-.05-.3*q.x);U(d-.004*sin(atan(q.z,q.x)*12.),-q.y-.03-.3*q.x>0.?2.:4.) return r;}
+vec2 hombro(vec3 p,float s){if(TR==2){vec2 r=vec2(9,0);p.x*=s;vec3 q=p-vec3(.215,1.45,0);float d=el(q,vec3(.115,.100,.110));d=max(abs(d)-.008,-q.y-.05-.3*q.x);U(d-.004*sin(atan(q.z,q.x)*12.),-q.y-.03-.3*q.x>0.?2.:4.) return r;}
   vec2 r=hombrera(p,s);if(TR==1){if(r.y==19.)r.y=1.;vec3 q=p;q.x*=s;U(cn(q,vec3(.25,1.53,.0),vec3(.40,1.70,-.02),.040,.002),16.) U(to(rtx(q-vec3(.262,1.543,0)),.036,.011),2.)}return r;}
 vec2 vhorr(vec3 p){vec2 r=vec2(9,0);float B=length((p-vec3(0,2.,0))/vec3(1.,1.25,1.))-1.95;
   vec3 p0=p;{float k=1.-.42*VI.z;p.y/=k;}
@@ -141,12 +141,21 @@ vec2 vhorr(vec3 p){vec2 r=vec2(9,0);float B=length((p-vec3(0,2.,0))/vec3(1.,1.25
 if(ES==0){   vec3 k=q-vec3(0,.20,-.02);U(max(abs(length(k.xz/vec2(1.,1.05))-.265)-.022,abs(k.y)-.045)*.8,2.) U(length(k-vec3(0,.0,.30))-.030,10.)
    float aa=atan(k.x,k.z),s=3.14159/5.5,i=clamp(floor(aa/s+.5),-5.,5.);vec3 g=k;g.xz=vec2(k.x*cos(i*s)-k.z*sin(i*s),k.x*sin(i*s)+k.z*cos(i*s));float hh=abs(mod(i,2.))<.5?.40:.24;if(i==0.)hh=.52;float w=.036*(1.-S(hh*.6,hh,g.y));U(max((abs(g.x)-w)*.8,max(abs(g.z-.27-g.y*.16)-.014,max(-g.y,g.y-hh))),abs(g.x)<w*.35?10.:2.)} else {vec3 g=vec3(abs(q.x),q.yz);for(int i=0;i<3;i++){float f=float(i);vec3 b=vec3(.10+.09*f,.30-.06*f,-.03-.04*f),e=b+vec3(.05+.10*f,.20-.02*f,-.02-.05*f);U(cn(g,b,e,.040,.002),2.)} U(to(q-vec3(0,.20,-.02),.27,.018),2.) U(length(q-vec3(0,.235,.27))-.034,18.)}}
   return r;}
+// gente del mapa: el cuerpo entero en una pieza y la cabeza aparte, más grande para que se lea de lejos
+vec3 eje(vec3 p,vec3 a,vec3 b){vec3 x=normalize(b-a),z=normalize(cross(x,vec3(0,0,1))+vec3(0,0,1e-4)),y=cross(z,x);p-=a;return vec3(dot(p,x),dot(p,y),dot(p,z));}
+#define MN(e) {vec2 q_=(e);if(q_.x<r.x)r=q_;}
+vec2 gente(vec3 p){vec2 r=torso(p);vec3 S0=vec3(-.235,1.40,0),S1=vec3(.235,1.40,0);
+  MN(brazoA(eje(p,S0,E0))) MN(brazoA(eje(p,S1,E1))) MN(brazoB(eje(p,E0,P0))) MN(brazoB(eje(p,E1,P1))) MN(punoP(eje(p,P0,P0+P0-E0))) MN(punoP(eje(p,P1,P1+P1-E1)))
+  if(TR==2){MN(pantalon(p,A0,K0,F0,-.1)) MN(pantalon(p,A1,K1,F1,.1))} else {MN(pierna(p,A0,K0,F0,-.1)) MN(pierna(p,A1,K1,F1,.1))}
+  if(ES>0){MN(hombro(p,1.)) MN(hombro(p,-1.)) MN(cuello(p)) MN(capa(p))} return r;}
 vec3 gH(vec3 p){p.xz=rt(-YAW)*p.xz;return p;}
 vec2 map(vec3 p){if(PZ==7)return brazoA(p);if(PZ==8)return brazoB(p);if(PZ==9)return punoP(p);p=gH(p);
   if(PZ==1)return torso(p);if(PZ==2)return capa(p);if(PZ==3)return cuello(p);
   if(PZ==4){vec3 hc=vec3(0,1.56,0);float g=YAW>1.5?-.15:.22;p.xz=rt(-g)*p.xz;vec2 l=cabeza((p-hc)/1.15+hc-vec3(0,.01,.015)/1.15);l.x*=1.1;return l;}
   if(PZ==5){vec3 f=F0-K0;vec2 r=TR==2?pantalon(p,A0,K0,F0,.15):pierna(p,A0,K0,F0,.15),l=TR==2?pantalon(p,A1,K1,F1,-.35):pierna(p,A1,K1,F1,-.35);return l.x<r.x?l:r;}
-  if(PZ==6)return hombro(p);return vhorr(p);}
+  if(PZ==11)return gente(p);
+  if(PZ==12){vec3 hc=vec3(0,1.56,0);vec2 l=cabeza((p-hc)/1.85+hc-vec3(0,.025,.015)/1.85);l.x*=1.75;return l;}
+  if(PZ==6)return hombro(p,sign(OX2));return vhorr(p);}
 float dt(vec3 p,float m){if(m==19.||m==1.||m==16.||m==11.)return .0035*fb(p*26.)+.0016*S(.62,.7,ns(p*vec3(60,14,60)));if(m==3.||m==8.||m==12.)return .004*fb(p*vec3(40,10,40));if(m==14.)return .03*fb(p*7.);if(m==7.)return .012*ns(p*vec3(70,24,70));if(m==4.||m==2.)return .003*fb(p*40.);if(m==9.)return .004*fb(p*30.);if(m==6.)return .003*ns(p*vec3(90,20,90));return 0.;}
 vec3 nr(vec3 p,float m,float e){vec2 k=vec2(1,-1)*e;vec3 n=vec3(0);
 #define G(v) n+=v*(map(p+v).x+dt(p+v,m));

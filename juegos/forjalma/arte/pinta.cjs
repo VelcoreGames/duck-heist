@@ -13,6 +13,12 @@ for (const [v, g] of [['f', 33], ['e', 145]]) {
 }
 for (let t = 0; t < 3; t++) { pon('a' + t, 30, 14, 7, 7, { PZ: 7, TR: t, YAW: 0 }, 0); pon('b' + t, 30, 16, 8, 8, { PZ: 8, TR: t, YAW: 0 }, 0); pon('m' + t, 14, 14, 7, 7, { PZ: 9, TR: t, YAW: 0 }, 0); }
 for (let e = 0; e < 2; e++) for (let f = 0; f < 4; f++) pon(`s${e}${f}`, 92, 124, 46, 119, { PZ: 10, ES: e, YAW: 20 * grad, VI: [f * Math.PI / 2, 0, 0], ORT: K / M / 1.95 });
+/* gente del mapa: de frente (d), de lado (l) y de espaldas (u); quieta y dos pasos. Traje 3 = sin armas */
+for (const [v, g] of [['d', 0], ['l', -90], ['u', 180]]) for (let t = 0; t < 4; t++) {
+  const YAW = g * grad, W = { ORT: 50, YAW, PIT: 16 * grad }, m = .5 * K; if (t < 1) for (let e = 0; e < 7; e++) pon(`q${e}${v}`, 52, 40, 26, 66, { PZ: 12, ES: e, ...W, OX: 52, OY: (40 - 66) * 2 }, W.PIT);
+  for (let f = 0; f < 3; f++) { const s = f === 1 ? 1 : f === 2 ? -1 : 0, nor = (a, d, L) => { const n = Math.hypot(...d); return a.map((x, i) => x + d[i] / n * L); }, J = {}; [-1, 1].forEach((q, j) => { const a = s * q, c = Math.max(0, a); J['A' + j] = [q * .10, .93, 0]; J['F' + j] = [q * .125, .085 + (s && a < 0 ? .10 : 0), .30 * a]; J['K' + j] = [q * .125, .50 + (s && a < 0 ? .05 : 0), .10 + .17 * a + (a < 0 ? .10 : 0)]; J['E' + j] = nor([q * .235, 1.40, 0], [q * .42, -.9, -.10 - .40 * a], .315); J['P' + j] = nor(J['E' + j], [q * .10, -.80, .42 - .30 * a], .305); });
+    pon(`g${t}${v}${f}`, 56, 60, 28, 56, { PZ: 11, TR: t === 3 ? 2 : t, ES: t === 3 ? 0 : 1, ...W, OX: 56, OY: (60 - 56) * 2, ...J, VI: [s * 1.5, v === 'l' ? (s ? 0 : -.1) : s ? .35 : .05, 0] }, W.PIT); }
+}
 (async () => {
   fs.mkdirSync(SALE, { recursive: true }); const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), solo = process.env.SOLO && new RegExp(process.env.SOLO), L = T.filter(c => !solo || solo.test(c.n)), t0 = Date.now(), N = 3;
   await Promise.all(Array.from({ length: N }, async (_, n) => {

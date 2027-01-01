@@ -214,7 +214,7 @@ function bigPerson(look, view = 'front', size = 64, armas = []) {
 }
 
 /* ---------- Armas en las manos sobre el mapa ---------- */
-const MANO_MAPA = { down: [[3.2, 8.4, 122], [12.8, 8.4, 58]], up: [[12.8, 8.4, 58], [3.2, 8.4, 122]], left: [[7.6, 8.8, 142], [11.5, 8.4, 46]], right: [[8.4, 8.8, 38], [4.5, 8.4, 134]] };
+const MANO_MAPA = { down: [[3, 4.4, 122], [13, 4.4, 58]], up: [[13, 4.4, 58], [3, 4.4, 122]], left: [[5.2, 4.8, 142], [10.5, 4.6, 46]], right: [[10.8, 4.8, 38], [5.5, 4.6, 134]] };
 function armasMapa(cx, look, W, dir, fr, X, Y, atras) {
   const P = MANO_MAPA[dir], lado = dir === 'left' || dir === 'right'; for (const i of [1, 0]) { const w = W[i]; if (!w || (lado ? (i === 1) !== atras : atras !== (dir === 'up'))) continue; const p = P[i], paso = fr === 1 ? 1 : fr === 2 ? -1 : 0, mx = lado ? (dir === 'left' ? -1 : 1) * paso * (i ? -1.5 : 1.5) : 0, x = par(X + p[0] + mx), y = par(Y + p[1] - (fr ? .5 : 0)), a = armaMano(w, .68, w.f === 'escudo' ? 90 : p[2], false, true); cx.drawImage(a.c, x - Math.round(a.ax) / 2, y - Math.round(a.ay) / 2); if (!atras && w.f !== 'escudo' && w.f !== 'guanteletes') { const S = SKINS[look.skin]; cx.fillStyle = '#2c1a20'; cx.fillRect(x - 1.5, y - 1.5, 3, 3); cx.fillStyle = S[0]; cx.fillRect(x - 1, y - 1, 2, 2); cx.fillStyle = S[1]; cx.fillRect(x - 1, y + .5, 2, .5); } }
 }
