@@ -97,7 +97,7 @@ vitrina($('vit-leyendas'), { mini:(li, i) => `<i style="--n:${i}"></i>`, cada:36
     x.fillStyle = '#1c0a14'; for (const [a, b] of puntos) x.fillRect(a - 2, b - 2, 7, 7); // orilla oscura, para que se distinga de la armadura
     x.fillStyle = color; for (const [a, b, hueco] of puntos) if (!hueco) x.fillRect(a, b, 3, 3);
   }
-  function cuadro(t){
+  function cuadroDuelo(t){ // con nombre propio: «cuadro» es la de escena.js y mueve toda la página
     const dt = Math.min(.05, (t - (antes || t)) / 1000); antes = t; x.clearRect(0, 0, 340, 254);
     if (fase === 'aro') {
       const r = radio(t), cerca = Math.abs(r - CHICO), color = turno % 2 ? '#ff8a70' : '#ffe8b0';
@@ -106,9 +106,9 @@ vitrina($('vit-leyendas'), { mini:(li, i) => `<i style="--n:${i}"></i>`, cada:36
     }
     chispas = chispas.filter(c => (c.v -= dt) > 0); chispas.forEach(c => { c.x += c.a * dt; c.y += c.b * dt; c.b += 190 * dt; x.fillStyle = c.c; x.fillRect(Math.round(c.x), Math.round(c.y), c.s, c.s); });
     letras = letras.filter(l => (l.v -= dt) > 0); x.textAlign = 'center'; letras.forEach(l => { l.y -= 26 * dt; x.font = `${l.s}px ${getComputedStyle(caja).getPropertyValue('--letra')}`; x.fillStyle = '#1c0a14'; for (const [a, b] of [[1,1],[-1,1],[1,-1],[-1,-1]]) x.fillText(l.t, l.x + a, l.y + b); x.fillStyle = l.c; x.fillText(l.t, l.x, l.y); });
-    corre = fase === 'aro' || chispas.length || letras.length ? requestAnimationFrame(cuadro) : 0; if (!corre) antes = 0;
+    corre = fase === 'aro' || chispas.length || letras.length ? requestAnimationFrame(cuadroDuelo) : 0; if (!corre) antes = 0;
   }
-  const anda = () => { if (!corre) corre = requestAnimationFrame(cuadro); };
+  const anda = () => { if (!corre) corre = requestAnimationFrame(cuadroDuelo); };
   function salta(n, X, Y, colores){ if (QUIETO) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, f = 40 + Math.random() * 130; chispas.push({ x:X, y:Y, a:Math.cos(a) * f, b:Math.sin(a) * f - 40, v:.35 + Math.random() * .45, s:1 + (Math.random() * 3 | 0), c:colores[i % colores.length] }); } }
   function empieza(){ el = tu = 100; turno = 0; caja.classList.remove('cae'); caja.classList.add('va'); vida(); sigue(); }
   function sigue(){ const ataca = !(turno % 2); voz(ataca ? 'pegas' : 'cubres'); fase = 'pausa'; reloj = setTimeout(() => { fase = 'aro'; dura = Math.max(760, 1350 - turno * 70); t0 = performance.now(); anda(); }, 620); }
