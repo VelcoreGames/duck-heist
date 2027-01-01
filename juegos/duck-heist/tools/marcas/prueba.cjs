@@ -10,7 +10,7 @@ const dia = (n = 0) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 1
 /** Un aparato con su cuenta. `trae`: lo que ya tiene guardado. `hora`: la hora que marca su reloj. */
 async function aparato(n, nav, quien, cel, { trae = {}, hora } = {}) {
   const c = await nav.newContext({ ...(cel ? devices['Pixel 7 landscape'] : { viewport: { width: 1280, height: 720 } }), timezoneId: 'UTC' }), p = await c.newPage(), mal = [];
-  await c.addInitScript(([t, invitado]) => { if (sessionStorage.getItem('trae')) return; sessionStorage.setItem('trae', '1'); if (invitado) localStorage.setItem('vg_guest_duck-heist', '1'); for (const [k, v] of Object.entries(t)) localStorage.setItem(k, JSON.stringify(v)); }, [trae, !quien]);
+  await c.addInitScript(([t, invitado]) => { if (sessionStorage.getItem('trae')) return; sessionStorage.setItem('trae', '1'); if (invitado) (localStorage.setItem('vg_guest_duck-heist', '1'), localStorage.setItem('vg_ahora_no_duck-heist', String(Date.now()))); for (const [k, v] of Object.entries(t)) localStorage.setItem(k, JSON.stringify(v)); }, [trae, !quien]);
   if (hora) await p.clock.install({ time: hora });
   p.on('request', r => { if (r.url().includes('/src/marcas/marcas.ts')) x.modulo = r.url(); });
   await n.conecta(c, quien); p.on('pageerror', e => mal.push(e.message)); p.on('console', m => m.type() === 'error' && !/WebSocket|ERR_INTERNET/.test(m.text()) && mal.push(m.text().slice(0, 200)));

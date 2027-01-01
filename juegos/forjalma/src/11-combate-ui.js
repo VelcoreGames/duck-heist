@@ -86,6 +86,8 @@ class BattleScene {
     for (const w of [...G.arsenal, ...o.foe]) this.disp.set(w, { lv: w.lv, xp: xpRatio(w), ox: 0, oy: 0, vis: 1, sc: 1, fl: 0, blink: Math.random() * 4000 });
   }
   d(w) { return this.disp.get(w); }
+  /* en la computadora, el número elige directo la orden o el ataque */
+  num(n) { if (this.mode !== 'cmd' && this.mode !== 'moves' || !this.list?.items[n - 1]) return false; this.list.choose(n - 1); return true; }
   w(ms) { return wait(ms / (G.opts.fast ? 1.8 : 1)); }
   tw(ms, f) { return tween(ms / (G.opts.fast ? 1.6 : 1), f); }
   get SH() { return View.portrait ? Math.round(View.H * .58) : View.H - (View.touch ? 60 : 54); }
@@ -144,16 +146,16 @@ class BattleScene {
   ordenes() {
     const b = this.b, g = b.g[0], dos = g.d[0] && g.d[1], M = b.modo(0), full = g.imp >= IMPETU;
     return [...g.d.map((w, h) => w && { k: 'mano', h, n: dos ? `${'DI'[h]}: ${w.nick || FAM[w.f].n}` : 'Atacar', c: TYPES[w.t[0]].c }).filter(Boolean),
-      { k: 'duo', n: full ? M.duo.n : dos || M.almas ? `Combinado ${g.imp}/${IMPETU}` : `Maestro ${g.imp}/${IMPETU}`, c: full ? '#c8861c' : '#5c5448', off: !full, full, why: 'Falta Ímpetu: se junta al golpear y al cubrirte' }, { k: 'cubre', n: 'Cubrirse', c: '#4870b0' },
+      { k: 'duo', n: full ? M.duo.n : dos || M.almas ? `${conTeclas() ? 'Comb.' : 'Combinado'} ${g.imp}/${IMPETU}` : `Maestro ${g.imp}/${IMPETU}`, c: full ? '#c8861c' : '#5c5448', off: !full, full, why: 'Falta Ímpetu: se junta al golpear y al cubrirte' }, { k: 'cubre', n: 'Cubrirse', c: '#4870b0' },
       { k: 'armas', n: 'Armas', c: '#3c8c54' }, { k: 'bolsa', n: 'Mochila', c: '#9a6c28' }, { k: 'info', n: 'Detalles', c: '#74589c' }, { k: 'huir', n: 'Huir', c: '#5c6470', off: !b.wild, why: 'No puedes huir de un duelo' }];
   }
   async ask() {
     const b = this.b, g = b.g[0];
     for (; ;) {
-      const O = this.ordenes(), i = await this.pickList('cmd', O, (it, x, y, w, h, sel) => { button(x + 1, y + 1, w - 3, h - 3, it.n, sel, { c: it.c, off: it.off }); if (it.full && !OPTS.calm && Math.sin(Clock.t / 160) > 0) { box(x + 2, y + 1, w - 5, 1, '#fff0a8'); box(x + 2, y + h - 4, w - 5, 1, '#fff0a8'); } }, View.portrait ? 2 : 4, false, Math.min(this.cur, O.length - 1)), { k, h } = O[this.cur = i];
+      const O = this.ordenes(), i = await this.pickList('cmd', O, (it, x, y, w, h, sel) => { buttonT(x + 1, y + 1, w - 3, h - 3, it.n, sel, { c: it.c, off: it.off }, String(this.list.items.indexOf(it) + 1)); if (it.full && !OPTS.calm && Math.sin(Clock.t / 160) > 0) { box(x + 2, y + 1, w - 5, 1, '#fff0a8'); box(x + 2, y + h - 4, w - 5, 1, '#fff0a8'); } }, View.portrait ? 2 : 4, false, Math.min(this.cur, O.length - 1)), { k, h } = O[this.cur = i];
       if (k === 'mano') {
         const w = g.d[h]; if (b.sinUsos(g, h)) { if (b.noPP(g)) return { type: 'move', h, mi: -1 }; sfx('deny'); Toast.add(`A ${wName(w)} no le quedan usos`); continue; }
-        this.arma = w; const j = await this.pickList('moves', w.mv.map(m => ({ m: MOVES[m.id], pp: m.pp, off: m.pp <= 0, why: 'Sin usos. Repara o usa Aceite de Éter.' })), (it, x, y, w, h, sel) => { button(x + 1, y + 1, w - 3, h - 3, it.m.n, sel, { c: TYPES[it.m.t].c, off: it.off }); }, 2, true, this.lm.get(w) || 0);
+        this.arma = w; const j = await this.pickList('moves', w.mv.map(m => ({ m: MOVES[m.id], pp: m.pp, off: m.pp <= 0, why: 'Sin usos. Repara o usa Aceite de Éter.' })), (it, x, y, w, h, sel) => { buttonT(x + 1, y + 1, w - 3, h - 3, it.m.n, sel, { c: TYPES[it.m.t].c, off: it.off }, String(this.list.items.indexOf(it) + 1)); }, 2, true, this.lm.get(w) || 0);
         if (j < 0) continue; this.lm.set(w, j); return { type: 'move', h, mi: j };
       }
       if (k === 'duo') return { type: 'duo' }; if (k === 'cubre') return { type: 'cubre' }; if (k === 'huir') return { type: 'run' };

@@ -100,6 +100,12 @@ function itemIcon(id) {
 
 /* ---------- Lista genérica con teclado, ratón y táctil ---------- */
 const rowH = () => View.touch ? 19 : 15;
+/* Lo propio de la computadora: la tecla dibujada junto a lo que hace. En el celular no sale, y con control tampoco */
+const conTeclas = () => !View.touch && !Input.padOn;
+const teclita = (x, y, s) => { const w = textW(s) + 5; box(x, y, w, 12, '#07060a'); box(x + 1, y, w - 2, 10, '#e8dcc4'); box(x + 1, y + 10, w - 2, 1, '#a08c70'); text(s, x + 3, y, '#28201c', null); return w; };
+/* botón con su tecla a la izquierda; sin teclado es el botón de siempre */
+function buttonT(x, y, w, h, label, sel, o, s) { if (!conTeclas()) return button(x, y, w, h, label, sel, o); button(x, y, w, h, '', sel, o); const k = teclita(Math.round(x) + 4, Math.round(y + (h - 12) / 2), s); textC(fit(label, w - k - 9), Math.round(x + (w + k + 3) / 2), Math.round(y + (h - 11) / 2) - 1, o?.off ? '#8a8088' : '#fff4e0', '#18101c'); }
+const teclaOk = () => Input.padOn ? 'A' : 'Z';
 class List {
   constructor(o) { Object.assign(this, { cols: 1, cur: 0, scroll: 0, cancel: true }, o); }
   key(a) {

@@ -26,7 +26,7 @@ const CORTA: Record<string, string> = {
 /** El mismo filtro que lleva la sala en la partida. */
 const filtro = (brillo: number, contraste: boolean) => `brightness(${brillo}) contrast(${contraste ? 1.08 : 1})`;
 
-function Fila({ nombre: n, nota, children }: { nombre: string; nota?: string; children: ReactNode }) {
+function Fila({ nombre: n, nota, children }: { nombre: string; nota?: ReactNode; children: ReactNode }) {
   return <div className="mn-fila mn-ajuste"><span><b>{n}</b>{nota && <small>{nota}</small>}</span>{children}</div>;
 }
 /** El número de versión, el mismo en la PC, el celular y la app. Si la app se quedó atrás, aquí mismo se actualiza. */
@@ -83,9 +83,10 @@ export default function Ajustes() {
   } else if (cuenta) {
     const invitado = cuenta.estado === 'invitado', nube = cuenta.estado === 'cuenta';
     dentro = <>
-      <Fila nombre={cuenta.nombre} nota={nube ? cuenta.correo : invitado ? 'Juegas sin cuenta.' : 'Sin conexión por ahora.'}>{!invitado && <Boton id="sincronizar" apagado={cuenta.ocupado} onClick={cuenta.sincronizar}>{cuenta.ocupado ? 'Guardando…' : 'Guardar ahora'}</Boton>}</Fila>
+      <Fila nombre={cuenta.nombre} nota={nube ? <>{cuenta.correo}<br /><b className="mn-con-sesion">Sesión iniciada</b></> : invitado ? 'Sin sesión: juegas sin cuenta.' : 'Sin conexión por ahora. Tu sesión sigue iniciada.'}>{!invitado && <Boton id="sincronizar" apagado={cuenta.ocupado} onClick={cuenta.sincronizar}>{cuenta.ocupado ? 'Guardando…' : 'Guardar ahora'}</Boton>}</Fila>
       <p className="mn-nube" role="status">{cuenta.mensaje || (nube ? 'Tu partida está guardada en la nube.' : invitado ? 'Con una cuenta sigues tu partida en cualquier equipo.' : 'Lo que ganas se queda en este equipo.')}</p>
       <div className="mn-cuenta-botones">{!invitado ? <Boton id="salir" tipo="peligro" icono="salir" apagado={cuenta.ocupado || cuenta.estado === 'sin-conexion'} porque="Espera un momento y vuelve a intentar." onClick={cuenta.cerrarSesion}>Cerrar sesión</Boton>
+        : cuenta.google ? <><Boton id="google" tipo="oro" principal onClick={cuenta.google}>Entrar con Google</Boton><Boton id="entrar" onClick={cuenta.entrar}>Con usuario y contraseña</Boton></>
         : <><Boton id="crear" tipo="oro" principal onClick={cuenta.crearCuenta}>Crear cuenta</Boton><Boton id="entrar" onClick={cuenta.entrar}>Ya tengo cuenta</Boton></>}</div>
       <Version /></>;
     escenario = <Escenario fondo={<Foro tono="ajustes" color="#9df07a"><Pollito aspecto={aspecto} ancho={amplio ? 240 : 132} vida style={{ marginBottom: amplio ? -20 : -11 }} /></Foro>}>

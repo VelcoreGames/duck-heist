@@ -11,7 +11,7 @@ const TAM = { pc: [1280, 720, false], cel: [844, 390, true], ...(process.env.TAM
     const c = await b.newContext({ viewport: { width: w, height: h }, hasTouch: movil, isMobile: movil, deviceScaleFactor: X }), p = await c.newPage();
     p.on('pageerror', e => console.log(k, 'error:', e.message.slice(0, 200)));
     await p.route('**/src/game/selftest.ts*', r => r.fulfill({ contentType: 'text/javascript', body: 'export const runSelfChecks=()=>({passed:0,failures:[],manifest:{count:0,entries:[]}});' }));
-    await p.addInitScript(() => localStorage.setItem('vg_guest_duck-heist', '1'));
+    await p.addInitScript(() => (localStorage.setItem('vg_guest_duck-heist', '1'), localStorage.setItem('vg_ahora_no_duck-heist', String(Date.now()))));
     await p.goto(URL_ + (movil ? '/duck-heist-movil' : '/duck-heist') + '?auditoria=1'); await p.waitForSelector('.mn-guarida', { timeout: 40000 });
     const nombres = await p.evaluate(async ([w, h, movil]) => { const g = window.__g = await (await import('/src/menus/revision.tsx')).galeria({ w, h }, movil); return g.nombres; }, [w, h, movil]);
     for (const [i, nombre] of nombres.entries()) if (i % 2 === mitad && nombre.includes(SOLO)) {

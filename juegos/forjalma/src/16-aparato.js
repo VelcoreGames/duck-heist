@@ -41,7 +41,7 @@ const App = {                                          // instalar el juego en e
     if (IPHONE) return say(['En Safari, toca el botón Compartir y luego "Agregar a inicio".', 'Se abre como una app, sin las barras del navegador, y también sin internet. En iPhone la app guarda aparte: lleva tu partida con tu cuenta o con un archivo.']);
     let a = null; try { a = (await publicada()).app; } catch (e) { /* sin internet */ } const ev = this.ev, L = [...(a ? [[`Descargar la app ${a.nombre}`, 1]] : []), ...(ev ? [['Agregar desde el navegador', 2]] : []), ['Ahora no', 0]];
     if (L.length < 2) return say('Para instalar hace falta internet. Inténtalo otra vez en un momento.');
-    const c = L[await choose('Forjalma en tu celular: con su icono, a pantalla completa y con la misma versión que la PC.', L.map(l => l[0]))]?.[1];
+    const c = L[await choose('Forjalma en tu celular: con su icono, a pantalla completa y sin barras.', L.map(l => l[0]))]?.[1];
     if (c === 2) return conDedo(() => { this.ev = null; ev.prompt?.()?.catch?.(() => { }); });
     if (c === 1) { baja(a); await say(['Abre el archivo que se descargó y toca Instalar. Si Android pregunta, permite instalar desde tu navegador.', 'Si aquí juegas en Chrome, la app abre tu misma partida. Con otro navegador, llévala con tu cuenta o con un archivo.']); }
   }

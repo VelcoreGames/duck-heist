@@ -105,6 +105,7 @@ const Input = {
       if (sc?.char && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter') && !e.ctrlKey && !e.metaKey) {
         if (sc.char(e.key)) { e.preventDefault(); return; }
       }
+      const n = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)?.[1]; if (n && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && Fade.a < .5 && sc?.num?.(+n)) { e.preventDefault(); AudioSys.unlock(); return; }
       const a = this.map[e.code]; if (!a || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault(); AudioSys.unlock();
       if (e.repeat) return;

@@ -19,7 +19,7 @@ async function abre(navegador, { movil = false, control = false, guardado } = {}
   const p = await c.newPage(); p.fallas = [];
   p.on('pageerror', e => p.fallas.push('error: ' + e.message.slice(0, 200)));
   if (control) await p.addInitScript(CONTROL_FALSO);
-  await p.addInitScript(g => { localStorage.setItem('vg_guest_duck-heist', '1'); if (g && !sessionStorage.puesto) { sessionStorage.puesto = 1; for (const [k, v] of Object.entries(g)) localStorage.setItem(k, v); } }, guardado);
+  await p.addInitScript(g => { (localStorage.setItem('vg_guest_duck-heist', '1'), localStorage.setItem('vg_ahora_no_duck-heist', String(Date.now()))); if (g && !sessionStorage.puesto) { sessionStorage.puesto = 1; for (const [k, v] of Object.entries(g)) localStorage.setItem(k, v); } }, guardado);
   await p.goto(URL_ + (movil ? '/duck-heist-movil' : '/duck-heist'));
   await p.waitForSelector('.mn-guarida', { timeout: 30000 });
   return p;

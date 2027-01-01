@@ -37,6 +37,10 @@ h1, h2, h3 { font-weight: 400; font-family: var(--titulo); }
 .boton.verde:disabled { opacity: .7; }
 .boton.oscuro { background: var(--claro-panel); color: #fff; font-size: 16px; } .ficha-codigo .boton.oscuro { background: var(--tinta); } .boton.rojo { background: var(--rojo); color: #fff; }
 .google { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ficha-cuenta { position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 16px; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 4px 14px 4px 5px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .12); color: #fff; text-align: left; }
+.ficha-cuenta i, .perfil-cuenta i { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 50%; background: #fff; color: var(--tinta); font: 400 20px/1 var(--titulo); } .ficha-cuenta.dentro i, .perfil-cuenta i { background: var(--amarillo); }
+.ficha-cuenta span, .perfil-cuenta div { display: grid; gap: 2px; min-width: 0; } .ficha-cuenta b { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 1.15; } .ficha-cuenta small, .perfil-cuenta small { font-size: 13px; line-height: 1.15; font-weight: 600; opacity: .85; } .ficha-cuenta.dentro small, .perfil-cuenta small { color: var(--verde); opacity: 1; }
+.perfil-cuenta { display: flex; align-items: center; gap: 12px; } .perfil-cuenta i { width: 52px; height: 52px; font-size: 26px; } .perfil-cuenta b { overflow-wrap: anywhere; } .entrada:has(.ficha-cuenta) { padding-top: calc(72px + env(safe-area-inset-top)); }
 .mi-cuenta { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; text-wrap: balance; } .mi-cuenta p { margin: 0; } .mi-cuenta b { overflow-wrap: anywhere; color: #fff; }
 a.boton { display: grid; place-items: center; text-align: center; text-decoration: none; }
 .pasos { counter-reset: paso; display: flex; flex-direction: column; gap: 12px; font-weight: 600; font-size: 17px; } .pasos li { counter-increment: paso; display: flex; align-items: center; gap: 12px; }

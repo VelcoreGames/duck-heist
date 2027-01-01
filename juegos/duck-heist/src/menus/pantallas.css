@@ -22,7 +22,10 @@
 .mn-esquina .mn-monedas{background-color:var(--n2)}
 .mn-quien{display:inline-flex;align-items:center;gap:9px;min-width:0;max-width:220px;height:var(--dedo);padding:0 15px;color:var(--crema);background-color:var(--n2);font-size:var(--chico);clip-path:var(--muesca)}
 .mn-quien:hover{background-color:var(--n3)}
-.mn-quien span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mn-quien span{display:grid;gap:3px;min-width:0;text-align:left}
+.mn-quien :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1}.mn-quien small{font:700 13px/1.1 'Nunito Sans',sans-serif;color:#cdbfe0}.mn-quien.es-dentro small,.mn-con-sesion{color:#9df07a}
+.mn-inicial{display:grid;place-items:center;flex:none;width:30px;height:30px;background:#ffc23a;color:#1d1026;font-style:normal;font-size:20px;line-height:1}
+[data-acomodo=compacto] .mn-quien small{font-size:12px}[data-acomodo=compacto] .mn-inicial{width:24px;height:24px;font-size:16px}
 .mn-modos{grid-area:2/3;min-height:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1.5fr) minmax(0,1fr) auto;gap:14px;padding:18px calc(24px + var(--ir)) calc(24px + var(--ib)) 20px;animation:mn-escenario .24s steps(7)}
 .mn-modo{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;padding:18px 20px 20px;color:var(--crema);background-color:var(--n2);text-align:left;clip-path:var(--muesca);transition:background-color .1s}
 .mn-modo:hover{background-color:var(--n3)}
@@ -66,7 +69,7 @@
 [data-acomodo=compacto] .mn-charola-dice{right:0;bottom:calc(100% + 24px);width:min(330px,60vw);gap:4px;padding:11px 14px 14px;font-size:var(--txt);line-height:1.22}
 [data-acomodo=compacto] .mn-charola-dice h2{font-size:23px}
 [data-acomodo=compacto] .mn-esquina{gap:8px;padding:calc(10px + var(--it)) calc(12px + var(--ir)) 0 12px}
-[data-acomodo=compacto] .mn-quien{gap:6px;max-width:130px;padding:0 10px}
+[data-acomodo=compacto] .mn-quien{gap:6px;max-width:156px;padding:0 8px}
 [data-acomodo=compacto] .mn-esquina .mn-monedas{height:var(--dedo)}
 [data-acomodo=compacto] .mn-modos{gap:8px;padding:8px calc(12px + var(--ir)) calc(12px + var(--ib)) 12px}
 [data-acomodo=compacto] .mn-modo{gap:2px;padding:8px 11px 11px}

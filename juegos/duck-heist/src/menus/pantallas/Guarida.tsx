@@ -51,7 +51,7 @@ export default function Guarida() {
       <Tarjeta />
     </div>
     <div className="mn-esquina">
-      {cuenta && <Boton id="cuenta" tipo="limpio" className="mn-quien" aria-label={`Tu cuenta: ${cuenta.nombre}`} onClick={() => { a.abrir('ajustes'); a.verAjustes('cuenta'); }}><Signo de="cuenta" ancho={amplio ? 20 : 16} /><span>{cuenta.nombre}</span></Boton>}
+      {cuenta && <Boton id="cuenta" tipo="limpio" className={`mn-quien${cuenta.estado === 'invitado' ? '' : ' es-dentro'}`} aria-label={cuenta.estado === 'invitado' ? 'Sin sesión. Entrar a tu cuenta' : `Tu perfil: ${cuenta.nombre}. Sesión iniciada`} onClick={() => { a.abrir('ajustes'); a.verAjustes('cuenta'); }}>{cuenta.estado === 'invitado' ? <Signo de="cuenta" ancho={amplio ? 20 : 16} /> : <i className="mn-inicial" aria-hidden="true">{cuenta.nombre.slice(0, 1).toUpperCase()}</i>}<span><b>{cuenta.estado === 'invitado' ? 'Entrar' : cuenta.nombre}</b><small>{cuenta.estado === 'invitado' ? 'Sin sesión' : 'Sesión iniciada'}</small></span></Boton>}
       <Monedas n={e.totalGoldenCrumbs} />
     </div>
     <div className="mn-modos">

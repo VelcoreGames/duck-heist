@@ -100,7 +100,7 @@ const VARA = async ({ quien, desde, cuantos, nivel = 0, dif = 'normal' }) => {
       p.on('pageerror', x => fallas.push('error: ' + x.message.slice(0, 200))); p.on('console', m => { if (m.type() === 'error') fallas.push('consola: ' + m.text().slice(0, 200)); });
       // La auditoría del juego tiene su propia prueba; aquí solo se usa su puerta al motor.
       await p.route('**/src/game/selftest.ts*', r => r.fulfill({ contentType: 'text/javascript', body: 'export const runSelfChecks = () => ({ passed: 0, failures: [], manifest: { count: 0, entries: [] } });' }));
-      await p.addInitScript(() => localStorage.setItem('vg_guest_duck-heist', '1'));
+      await p.addInitScript(() => (localStorage.setItem('vg_guest_duck-heist', '1'), localStorage.setItem('vg_ahora_no_duck-heist', String(Date.now()))));
       const abre = async () => { await p.waitForSelector('.mn-guarida', { timeout: 20000 }); await p.addStyleTag({ content: 'details{display:none!important}' }); await p.evaluate(() => { window.duckHeistEngine.testing = false; }); };
       const cdp = cel ? await c.newCDPSession(p) : null, dedo = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ id: 1, x, y }] });
       const centro = async l => { const r = await l.boundingBox(); if (!r) throw new Error('no se ve el botón'); return [r.x + r.width / 2, r.y + r.height / 2]; };

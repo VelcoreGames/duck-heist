@@ -37,7 +37,7 @@ async function celular(nav, { ua = 'android', compu = false, sesion, invitado = 
   const c = await nav.newContext(compu ? { viewport: { width: 1280, height: 720 } } : { viewport: parado ? { width: 390, height: 844 } : { width: 844, height: 390 }, hasTouch: true, isMobile: true, userAgent: UA[ua] });
   await c.addInitScript(({ sesion, invitado }) => {
     if (sesion) { localStorage.setItem('vg_account_session_v2', JSON.stringify(sesion)); localStorage.setItem('vg_local_owner_duck-heist', sesion.userId); }
-    else if (invitado) localStorage.setItem('vg_guest_duck-heist', '1');
+    else if (invitado) (localStorage.setItem('vg_guest_duck-heist', '1'), localStorage.setItem('vg_ahora_no_duck-heist', String(Date.now())));
   }, { sesion, invitado });
   c.setDefaultTimeout(8000); const p = await c.newPage(); p.errores = []; p.on('pageerror', e => p.errores.push(e.message));
   return p;
@@ -231,9 +231,9 @@ const PRUEBAS = {
   },
   'la página de cada juego ofrece instalarlo': async (nav, s) => { // Desde diciembre de 2026 cada juego tiene la suya: ahí está el botón, y en computadora no sale.
     const p = await celular(nav), c = await celular(nav, { compu: true });
-    for (const [juego, lleva] of [['duck-heist', '/duck-heist-movil/?instalar'], ['zafo', '/zafo/?instalar'], ['retumbo', 'https://retumbo.velcoregames.com/?instalar']]) {
-      const botones = async q => { await q.goto(s.url + `/juegos/${juego}/`); return q.locator('a[href$="?instalar"]').evaluateAll(l => l.filter(x => x.offsetHeight).map(x => x.getAttribute('href') + (x.offsetHeight >= 44 ? '' : ' chico'))); };
-      const l = await botones(p); igual(l.length > 0, true, `${juego}: botón de instalar`); igual([...new Set(l)].join(), lleva, `${juego}: a dónde lleva`); igual((await botones(c)).length, 0, `${juego}: botones en computadora`);
+    for (const [juego, lleva] of [['duck-heist', /^\/duck-heist-movil\/descargas\/duck-heist-[\d.]+\.apk$/], ['zafo', /^\/zafo\/descargas\/zafo-[\d.]+\.apk$/], ['retumbo', /^https:\/\/retumbo\.velcoregames\.com\/\?instalar$/]]) {
+      const botones = async q => { await q.goto(s.url + `/juegos/${juego}/`); return q.locator('a:is([href$="?instalar"], [href$=".apk"]):not(.bajar)').evaluateAll(l => l.filter(x => x.offsetHeight).map(x => x.getAttribute('href') + (x.offsetHeight >= 44 ? '' : ' chico'))); };
+      const l = await botones(p); igual(l.length > 0, true, `${juego}: botón de instalar`); cierto(l.every(x => lleva.test(x) || x === `/${juego}/?instalar` || x === `/${juego}-movil/?instalar`) && l.some(x => lleva.test(x)), `${juego}: a dónde lleva: ${l}`); igual((await botones(c)).length, 0, `${juego}: botones en computadora`);
     }
   },
 };

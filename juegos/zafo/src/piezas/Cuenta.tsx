@@ -22,6 +22,7 @@ export function Cuenta({ sala, alSalir }: { sala: string; alSalir: () => void })
   const [error, setError] = useState('');
   const [salir, setSalir] = useState(false);
   const [ofrece, setOfrece] = useState(false);
+  const [perfil, setPerfil] = useState(false);
   useEffect(() => {
     let vivo = true;
     if (!correo) void hayGoogle().then(x => { if (vivo) setHay(x); });
@@ -39,6 +40,14 @@ export function Cuenta({ sala, alSalir }: { sala: string; alSalir: () => void })
 
   if (correo) return (
     <section className="mi-cuenta" aria-label={T.tuCuenta}>
+      <button type="button" className="ficha-cuenta dentro" aria-label={T.tuPerfil(correo)} onClick={() => setPerfil(true)}><i aria-hidden="true">{correo.slice(0, 1).toUpperCase()}</i><span><b>{correo.split('@')[0]}</b><small>{T.conSesion}</small></span></button>
+      {perfil && (
+        <Hoja titulo={T.miPerfil} alCerrar={() => setPerfil(false)}>
+          <div className="perfil-cuenta"><i aria-hidden="true">{correo.slice(0, 1).toUpperCase()}</i><div><b>{correo}</b><small>{T.conSesion}</small></div></div>
+          <p>{T.perfilSub}</p>
+          <div className="columna"><button type="button" className="boton amarillo" onClick={() => setPerfil(false)}>{T.listo}</button><button type="button" className="enlace" onClick={() => { setPerfil(false); setSalir(true); }}>{T.salirCuenta}</button></div>
+        </Hoja>
+      )}
       <span className="suave">{T.entrasteCon}<b>{correo}</b></span>
       <button type="button" className="enlace" onClick={() => setSalir(true)}>{T.salirCuenta}</button>
       {salir && (
@@ -55,6 +64,7 @@ export function Cuenta({ sala, alSalir }: { sala: string; alSalir: () => void })
   const boton = <button type="button" className="boton blanco google" disabled={ocupado} onClick={hacer(() => irAGoogle(sala))}><LogoGoogle />{ocupado ? T.abriendoGoogle : T.entrarGoogle}</button>;
   return (
     <section className="mi-cuenta" aria-label={T.tuCuenta}>
+      {!navegadorDeOtraApp && <button type="button" className="ficha-cuenta" aria-label={T.entrarPerfil} onClick={() => setOfrece(true)}><i aria-hidden="true"><LogoGoogle /></i><span><b>{T.entrarCuenta}</b><small>{T.sinSesion}</small></span></button>}
       {navegadorDeOtraApp ? <p className="suave">{T.googleOtroNavegador}</p> : <>
         {boton}
         <p className="suave">{T.googleSub}</p>

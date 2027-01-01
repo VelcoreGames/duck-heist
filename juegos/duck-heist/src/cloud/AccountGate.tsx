@@ -34,7 +34,7 @@ export default function AccountGate({children}:{children:ReactNode}){
   const saveDebounce=useRef<number>(0);
   const syncInFlight=useRef<Promise<boolean>|null>(null);
 
-  useEffect(()=>{let vivo=true;if(cfg&&gate==='auth')void hayGoogle(cfg).then(si=>{if(vivo)setGoogle(si);});return()=>{vivo=false;};},[cfg,gate]);
+  useEffect(()=>{let vivo=true;if(cfg&&(gate==='auth'||gate==='guest'))void hayGoogle(cfg).then(si=>{if(vivo)setGoogle(si);});return()=>{vivo=false;};},[cfg,gate]);
 
   useEffect(()=>{
     if(resendWait<=0)return;
@@ -303,7 +303,7 @@ export default function AccountGate({children}:{children:ReactNode}){
     estado:!session?'invitado':gate==='offline'?'sin-conexion':'cuenta',
     nombre:session?.username||'Invitado',correo:session?.email||'',mensaje:!session?'':gate==='offline'&&!navigator.onLine?'Se guarda en la nube en cuanto vuelva la conexión.':message,ocupado:busy,
     sincronizar:()=>{setBusy(true);void doSync().finally(()=>setBusy(false));},cerrarSesion:()=>void signOut(),
-    crearCuenta:()=>leaveGuest('signup'),entrar:()=>leaveGuest('login'),
+    crearCuenta:()=>leaveGuest('signup'),entrar:()=>leaveGuest('login'),google:!session&&google?irAGoogle:undefined,
   }:null;
   return <CuentaContexto.Provider value={cuenta}>{children}</CuentaContexto.Provider>;
 }

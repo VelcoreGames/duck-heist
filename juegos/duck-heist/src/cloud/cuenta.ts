@@ -11,6 +11,8 @@ export interface Cuenta {
   cerrarSesion(): void;
   crearCuenta(): void;
   entrar(): void;
+  /** Solo si Google está prendido en la nube. */
+  google?: () => void;
 }
 export const CuentaContexto = createContext<Cuenta | null>(null);
 export const useCuenta = () => useContext(CuentaContexto);

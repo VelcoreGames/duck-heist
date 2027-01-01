@@ -14,7 +14,7 @@ const [, , QUE = 'igual', A, B, N = '5400'] = process.argv;
 
 /** El juego espera a que le digan cuándo pasa cada cuadro: así las dos versiones viven los mismos. */
 const RELOJ = () => {
-  localStorage.setItem('vg_guest_duck-heist', '1');
+  (localStorage.setItem('vg_guest_duck-heist', '1'), localStorage.setItem('vg_ahora_no_duck-heist', String(Date.now())));
   window.AudioContext = window.webkitAudioContext = undefined; // el sonido también tira dados y su reloj no se puede frenar
   let semilla = 7; Math.random = () => { semilla = (semilla + 0x6d2b79f5) | 0; let t = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   window.__siembra = n => { semilla = n; };

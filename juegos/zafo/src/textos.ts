@@ -455,6 +455,7 @@ export const T = {
   tuCuenta: 'Tu cuenta', entrarGoogle: 'Entrar con Google', abriendoGoogle: 'Abriendo Google…', googleSub: `Es opcional. Así no pierdes tus salas si cambias de celular, y nadie más ve tu correo.`,
   googleOtroNavegador: 'Para entrar con Google, abre esta página en Chrome o Safari.', entrasteCon: 'Entraste como ',
   guardaSalas: 'Guarda tus salas', guardaSalasSub: `Entra con Google y abre tus salas en cualquier celular. Es la misma cuenta para todos los juegos de Velcore Games.`,
+  miPerfil: 'Tu perfil', tuPerfil: (c: string) => `Tu perfil: ${c}. Sesión iniciada`, entrarPerfil: 'Sin sesión. Abrir tu cuenta', conSesion: 'Sesión iniciada', entrarCuenta: 'Entrar', sinSesion: 'Sin sesión', perfilSub: 'Tus salas se guardan en esta cuenta. Ábrelas en cualquier celular entrando con la misma.',
   salirCuenta: 'Salir de la cuenta', salirCuentaSeguro: '¿Salir de tu cuenta?', salirCuentaSub: 'Se cierra en todos los juegos de Velcore Games. Tus salas se quedan guardadas: para verlas otra vez, entra con la misma cuenta.',
 
   avisos: 'Avisos', avisosSub: `Cuando te lancen una carta o te toque, ${AUNQUE}.`, recibirAvisos: 'Recibir avisos', avisosIphone: 'En iPhone los avisos llegan solo si el juego está en tu pantalla de inicio.',

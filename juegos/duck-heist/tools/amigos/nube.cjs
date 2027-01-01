@@ -26,6 +26,7 @@ exports.nube = async () => {
       if (que === 'health') return pon({ ok: true });
       if (que === 'token') { const u = n.gente.find(x => String(d.refresh_token).endsWith(x.id)); if (!u) return pon({ error_code: 'invalid_credentials' }, 400);
         if (u.usados?.has(d.refresh_token)) { n.repetidas++; return pon({ error_code: 'refresh_token_already_used' }, 400); } (u.usados ??= new Set()).add(d.refresh_token); n.renovadas++; if (!u.viejo) u.n++; u.viejo = false; await new Promise(z => setTimeout(z, 120)); return pon(da(u)); }
+      if (que === 'settings') return pon({ external: { google: false } });
       if (!suyo) return pon({ error_code: 'bad_jwt', message: 'JWT expired' }, 401);
       if (que === 'user') return pon(persona(suyo)); if (que === 'logout') return ruta.fulfill({ status: 204, headers: cab });
       if (!/^vg_[a-z_]+$/.test(que) || n.sinAmigos && que.startsWith('vg_amigos') || n.sinMarcas && que.startsWith('vg_marcas')) return pon({ code: 'PGRST202', message: 'no existe' }, 404);
