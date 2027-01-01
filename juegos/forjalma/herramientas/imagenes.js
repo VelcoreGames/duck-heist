@@ -6,7 +6,8 @@ const V = 'v2', VE = 'v3', modulos = fs.readdirSync(src).filter(f => f.endsWith(
   const b = await chromium.launch(), p = await b.newPage(); p.on('pageerror', e => { console.error(e.message); process.exitCode = 1; });
   await p.setContent('<body></body>');
   /* n: tamaño final; lado: cuadros de pixel art por lado; redondo: esquinas */
-  await p.addScriptTag({ content: `window.icono = (() => { ${modulos}
+  await p.addScriptTag({ content: `window.icono = (() => { const ICO_IMG = '';
+${modulos}
     window.piezas = { weaponSprite, bigText };
     return (n, redondo, arma) => { const L = 64, a = mk(L, L), c = a.getContext('2d'), tonos = ['#3c1840', '#6c2448', '#a83c40', '#e06838', '#f8a850'];
       for (let y = 0; y < L; y++) { const t = y / L * (tonos.length - 1), i = Math.floor(t), f = t - i; for (let x = 0; x < L; x++) { c.fillStyle = tonos[Math.min(tonos.length - 1, i + (f > ([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(x & 3) + (y & 3) * 4] + .5) / 16 ? 1 : 0))]; c.fillRect(x, y, 1, 1); } }

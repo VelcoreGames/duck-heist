@@ -7,7 +7,8 @@ const modulos = fs.readdirSync(src).filter(f => f.endsWith('.js') && !f.startsWi
 exports.genera = async nav => {
   const YUNQUE = `const ritualAnvil = () => Tiles.hd('ritual', 64, 34, c => { const R = new RasterF(64, 34); R.grp(32, 33, 90, 1); R.strip(0, 6, 0, 17, 17, (u, d) => u > 4 ? '#7c5868' : d < -8 ? '#5c3c50' : '#442c40'); R.strip(6, 14, 0, u => 10 - (u - 6) * .3, u => 10 - (u - 6) * .3, (u, d) => d < -4 ? '#8c6878' : '#58384c'); R.strip(14, 24, 0, u => 15 + (u - 14) * .7, 17, (u, d) => u > 22 ? '#ffe0b0' : u > 20 ? '#c890a0' : d < -6 ? '#9c7488' : '#684458'); R.poly([[23.6, -20], [19, -30], [15, -16]], '#c890a0'); R.strip(9, 11, 0, 3, 3, '#ffb040'); R.outline('#1c0c18'); c.drawImage(R.canvas(), 0, 0); });`;
   const p = await nav.newPage(), err = []; p.on('pageerror', e => err.push(e.message)); await p.setContent('<body></body>');
-  await p.addScriptTag({ content: `window.portada = (() => { ${modulos}
+  await p.addScriptTag({ content: `window.portada = (() => { const ICO_IMG = '';
+${modulos}
 ${YUNQUE}
     return (L, I, EN) => { const d = {}, hoja = (w, h, f) => { const c = mk(w, h); f(c.getContext('2d')); return c.toDataURL('image/png').split(',')[1]; };
       /* Una hoja por elemento: 12 familias a lo ancho; a lo alto, cada etapa con el ojo abierto y cerrado, y al final los iconos */
