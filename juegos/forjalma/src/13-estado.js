@@ -8,16 +8,16 @@ const Store = {                                        // localStorage puede fal
   get(k) { try { return localStorage.getItem(k) ?? localStorage.getItem(oldKey(k)) ?? this.mem[k] ?? null; } catch (e) { return this.mem[k] ?? null; } },
   set(k, v) { this.mem[k] = v; try { localStorage.setItem(k, v); this.ok = true; } catch (e) { this.ok = false; } return this.ok; }
 };
-const OPTS = { fast: false, run: false, on: true, m: .5, s: .7, vib: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
+const OPTS = { fast: 0, tino: 1, run: false, on: true, m: .5, s: .7, vib: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
 let G = null;
 const newState = () => ({
   v: 1, manos: 2, vida: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'Aldebaran', look: { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
   flags: {}, hist: 2, orbes: {}, map: 'herreria', x: 6, y: 6, dir: 'up', steps: 0, repel: 0, time: 0, last: { map: 'herreria', x: 5, y: 5 },
-  vein: {}, dex: {}, count: { caught: 0, evo: 0, forged: 0, won: 0 }, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, opts: OPTS
+  vein: {}, dex: {}, count: { caught: 0, evo: 0, forged: 0, won: 0, perf: 0, reac: 0, duo: 0 }, dif: 1, haz: {}, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, opts: OPTS
 });
 G = newState();
 
-function loadOpts() { try { const o = JSON.parse(Store.get(OPT_KEY) || '{}'); for (const k in OPTS) if (typeof o[k] === typeof OPTS[k]) OPTS[k] = o[k]; } catch (e) { /* opciones ilegibles: se usan las iniciales */ } AudioSys.setVol(OPTS.m, OPTS.s); AudioSys.setOn(OPTS.on); }
+function loadOpts() { try { const o = JSON.parse(Store.get(OPT_KEY) || '{}'); if (typeof o.fast === 'boolean') o.fast = +o.fast; for (const k in OPTS) if (typeof o[k] === typeof OPTS[k]) OPTS[k] = o[k]; } catch (e) { /* opciones ilegibles: se usan las iniciales */ } AudioSys.setVol(OPTS.m, OPTS.s); AudioSys.setOn(OPTS.on); }
 function saveOpts() { OPTS.on = AudioSys.on; OPTS.m = AudioSys.vol.m; OPTS.s = AudioSys.vol.s; Store.set(OPT_KEY, JSON.stringify(OPTS)); }
 
 const packSave = () => JSON.stringify({ ...G, opts: undefined, at: Date.now() });
@@ -111,9 +111,13 @@ class PauseScene {
 /* ---------- Códice: formas descubiertas y tabla de tipos ---------- */
 class CodexScene {
   constructor() { this.tab = 0; this.x = 0; this.y = 0; }
-  key(a) { if (a === 'b') { sfx('back'); return this.done(); } if (a === 'a') { sfx('move'); this.tab = (this.tab + 1) % 3; return; } if (this.tab === 2) { if (a in DIRS) { this.tab = a === 'left' ? 1 : a === 'right' ? 0 : 2; sfx('move'); } return; } const nx = this.tab ? 10 : 12; const d = DIRS[a]; if (!d) return; sfx('move'); this.x = (this.x + d[0] + nx) % nx; this.y = (this.y + d[1] + 10) % 10; }
+  key(a) { if (a === 'b') { sfx('back'); return this.done(); } if (a === 'a') { sfx('move'); this.tab = (this.tab + 1) % 4; return; } if (this.tab > 1) { if (a === 'left' || a === 'right') { this.tab = (this.tab + (a === 'left' ? 3 : 1)) % 4; sfx('move'); } return; } const nx = this.tab ? 10 : 12; const d = DIRS[a]; if (!d) return; sfx('move'); this.x = (this.x + d[0] + nx) % nx; this.y = (this.y + d[1] + 10) % 10; }
   draw(cx) {
-    const W = View.W, H = View.H; menuBg('Códice de Ánima', '#884868'); backBtn(this); const tw = Math.min(74, Math.floor((W - 10) / 3));['Formas', 'Elementos', 'Familias'].forEach((n, i) => { button(5 + i * tw, 20, tw - 2, 16, n, false, { c: this.tab === i ? '#c06030' : '#8890a0' }); zone(5 + i * tw, 18, tw, 20, () => { this.tab = i; this.x = Math.min(this.x, 9); sfx('move'); }); });
+    const W = View.W, H = View.H; menuBg('Códice de Ánima', '#884868'); backBtn(this); const tw = Math.min(74, Math.floor((W - 10) / 4));['Formas', 'Elementos', 'Familias', 'Reacción'].forEach((n, i) => { button(5 + i * tw, 20, tw - 2, 16, n, false, { c: this.tab === i ? '#c06030' : '#8890a0' }); zone(5 + i * tw, 18, tw, 20, () => { this.tab = i; this.x = Math.min(this.x, 9); sfx('move'); }); });
+    if (this.tab === 3) {
+      win(5, 39, W - 10, H - 43); const ks = Object.keys(REACCION), rh = Math.min(22, Math.floor((H - 92) / ks.length)); wrap('Si el rival sufre un estado, cierto elemento lo revienta: pegas 35% más y el estado se gasta. El botón del ataque parpadea cuando se puede.', W - 30).slice(0, 3).forEach((l, i) => text(l, 13, 45 + i * 12, '#a05828', SH_D));
+      ks.forEach((k, i) => { const y = 86 + i * rh; text(STATUS[k].n, 13, y, STATUS[k].c, SH_D); text('+', Math.round(W * .32), y); typeTag(REACCION[k][0], Math.round(W * .32) + 14, y); text(`= ${REACCION[k][1]}`, Math.round(W * .32) + 60, y); }); return;
+    }
     if (this.tab === 2) { win(5, 39, W - 10, H - 43); let y = 45; const col = W > 300 || H < 230 ? 2 : 1, cw = (W - 26) / col; text(W > 300 ? 'Triángulo físico: ×1.25 a favor, ×0.8 en contra' : 'Triángulo: ×1.25 a favor, ×0.8 en contra', 13, y, '#a05828', SH_D); y += 13; for (const s of ['Filo Rápido ► Impacto Pesado', 'Impacto Pesado ► Asta y Defensa', 'Asta y Defensa ► Filo Rápido']) { text(s, 13, y); y += 12; } y += 3; FAM_IDS.forEach((f, i) => { const X = 13 + (i % col) * cw, Y = y + Math.floor(i / col) * Math.min(16, (H - y - 8) / Math.ceil(12 / col)); if (Y > H - 16) return; cx.drawImage(weaponSprite({ f, t: ['forja'], st: 1 }, 16), X, Y - 2); text(cw < 130 ? FAM[f].n : `${FAM[f].n}: ${FAM[f].cls}`, X + 19, Y); if (cw < 130) textR({ 'Filo Rápido': 'Filo R.', 'Filo Equilibrado': 'Filo', 'Filo Especial': 'Filo E.', 'Impacto Pesado': 'Pesado', 'Impacto Rápido': 'Rápido', 'Asta Larga': 'Asta', Distancia: 'Dist.', Canalizador: 'Canal.' }[FAM[f].cls] || FAM[f].cls, X + cw - 6, Y, '#a05828', SH_D); }); return; }
     if (this.tab === 1) {
       const lab = 40, gx = 5 + lab, gw = Math.min(28, Math.floor((W - 14 - lab) / 10)), gh = Math.min(20, Math.floor((H - 92) / 10)), gy = 52; win(5, 38, W - 10, H - 42); text('Ataca ▼  Defiende ►', 13, 42, '#686860'); TYPE_IDS.forEach((t, i) => { box(gx + i * gw + 5, gy + 2, gw - 2, 5, TYPES[t].c); typeTag(t, 11, gy + 9 + i * gh + (gh - 11) / 2, 34); TYPE_IDS.forEach((d, j) => { const m = typeMult(t, [d]), X = gx + j * gw + 5, Y = gy + 9 + i * gh, sel = this.x === j && this.y === i; box(X, Y, gw - 1, gh - 1, sel ? '#d84830' : m > 1 ? '#4c7a48' : m < 1 ? '#7c3a34' : '#2a2630'); if (sel) box(X + 1, Y + 1, gw - 3, gh - 3, m > 1 ? '#4c7a48' : m < 1 ? '#7c3a34' : '#17151b'); if (m !== 1) textC(m > 1 ? '1.5' : '.5', X + gw / 2 - 1, Y + (gh - 13) / 2, '#ffffff', m > 1 ? '#286838' : '#883828'); zone(X, Y, gw, gh, () => { this.x = j; this.y = i; }, () => { this.x = j; this.y = i; }); }); });
@@ -153,10 +157,10 @@ class MapScene {
 
 /* ---------- Ficha del Portador ---------- */
 class CardScene {
-  key(a) { if (a === 'a' || a === 'b') { sfx('back'); this.done(); } }
+  key(a) { if (a === 'b') { sfx('back'); this.done(); } else if (a === 'a') { sfx('ok'); run(new HazanasScene()); } }
   tap() { this.key('b'); }
   draw(cx) {
-    const W = View.W, H = View.H; menuBg('Ficha del Portador', '#6c5498'); backBtn(this); const w = Math.min(W - 10, 320), h = Math.min(H - 24, 190), x = (W - w) / 2, y = 20 + (H - 24 - h) / 2; win(x, y, w, h); const s = Math.min(96, h - 60); box(x + 9, y + 9, s, s, '#2c3040'); for (let i = 0; i < s; i += 8) box(x + 9, y + 9 + i, s, 4, '#262a38'); cx.drawImage(bigPerson(G.look, 'front', s), x + 9, y + 9);
+    const W = View.W, H = View.H; menuBg('Ficha del Portador', '#6c5498'); backBtn(this); buttonT(W - 138, 1, 76, 16, 'Hazañas', false, { c: '#a07830' }, teclaOk()); zone(W - 140, 0, 80, 20, () => this.key('a')); const w = Math.min(W - 10, 320), h = Math.min(H - 24, 190), x = (W - w) / 2, y = 20 + (H - 24 - h) / 2; win(x, y, w, h); const s = Math.min(96, h - 60); box(x + 9, y + 9, s, s, '#2c3040'); for (let i = 0; i < s; i += 8) box(x + 9, y + 9 + i, s, 4, '#262a38'); cx.drawImage(bigPerson(G.look, 'front', s), x + 9, y + 9);
     const X = x + s + 18, R = x + w - 12; text(G.name, X, y + 10, INK, SH_D); box(X, y + 23, R - X, 1, '#c9a24a');[['Oro', G.gold], ['Tiempo', fmtTime(G.time)], ['Pasos', G.steps], ['Domadas', G.count.caught], ['Forjadas', G.count.forged], ['Evoluciones', G.count.evo], ['Códice', `${dexCount(2)}/120`]].forEach(([n, v], i) => { const yy = y + 27 + i * Math.min(13, (h - 78) / 7); text(n, X, yy, '#686860', SH_D); textR(v, R, yy); });
     const ey = y + h - 42; box(x + 9, ey - 3, w - 18, 1, '#c9a24a'); TYPE_IDS.forEach((t, i) => { const cw = (w - 18) / 10; cx.drawImage(orbeIcon(t, !!G.orbes[t]), Math.round(x + 9 + cw * (i + .5) - 12), ey); }); textC(`${emblems()} de 10 orbes`, x + w / 2, ey + 25, '#a08860', SH_D);
   }
@@ -168,7 +172,7 @@ const orbeIcon = (t, on = true) => Tiles.fino('orbe' + t + on, 24, 24, P => { co
 class OptionsScene {
   constructor() { this.mk(); }
   mk() {
-    const L_ = [{ n: 'Música', k: 'm', d: 'Volumen de la música.' }, { n: 'Efectos', k: 's', d: 'Volumen de golpes, pasos y avisos.' }, { n: 'Audio', k: 'on', d: LUGAR === 'pc' ? 'Apaga todo el sonido. Es lo mismo que la bocina o la tecla M.' : 'Apaga todo el sonido. Es lo mismo que la bocina.' }, { n: 'Combate rápido', k: 'fast', d: 'Los textos y ataques del combate duran casi la mitad.' }, { n: 'Correr siempre', k: 'run', d: 'Corres sin mantener nada. Si mantienes correr, caminas.' }, { n: 'Menos movimiento', k: 'calm', d: 'Quita los temblores de pantalla y los destellos.' }];
+    const L_ = [{ n: 'Música', k: 'm', d: 'Volumen de la música.' }, { n: 'Efectos', k: 's', d: 'Volumen de golpes, pasos y avisos.' }, { n: 'Audio', k: 'on', d: LUGAR === 'pc' ? 'Apaga todo el sonido. Es lo mismo que la bocina o la tecla M.' : 'Apaga todo el sonido. Es lo mismo que la bocina.' }, ...(Scenes.some(s => s instanceof WorldScene) ? [{ n: 'Dificultad', k: 'dif', get d() { return DIFIC[G.dif].d; } }] : []), { n: 'Golpes a tiempo', k: 'tino', get d() { return ['Sin aros: siempre cuentan como un buen golpe y una buena defensa.', 'Presiona cuando el aro se cierre. Fallar no te castiga.', 'El aro te da más tiempo para acertar.'][OPTS.tino]; } }, { n: 'Combate rápido', k: 'fast', d: 'Cuánto duran los textos y ataques del combate. En Máximo van casi al triple.' }, { n: 'Correr siempre', k: 'run', d: 'Corres sin mantener nada. Si mantienes correr, caminas.' }, { n: 'Menos movimiento', k: 'calm', d: 'Quita los temblores de pantalla y los destellos.' }];
     if (View.touch && navigator.vibrate || Input.padOn) L_.push({ n: 'Vibración', k: 'vib', d: 'Vibra cuando golpean a tus armas o rompes una roca.' });
     if (Full.can) L_.push({ n: 'Pantalla completa', k: 'full', d: LUGAR === 'pc' ? 'Quita las barras del navegador. También con la tecla F.' : 'Quita las barras del navegador.' });
     L_.push({ n: 'Partida y copias', k: 'copia', d: 'Llévala a otro aparato en un archivo o vuelve a una copia.' }, { n: 'Cuenta de Velcore', k: 'cuenta', d: 'La misma de Duck Heist. Tu partida te sigue a cualquier aparato.' });
@@ -176,11 +180,11 @@ class OptionsScene {
     this.list = new List({ items: L_, cur: this.list?.cur || 0, onPick: it => this.ch(it, 1, true), onBack: () => this.done(), render: (it, x, y, w, h, sel) => {
       if (sel) { box(x, y, w, h, '#40301e'); cursor(x + 3, y + (h - 11) / 2); } const ty = y + (h - 11) / 2; text(it.n, x + 12, ty);
       if (it.k === 'm' || it.k === 's') { const v = Math.round(AudioSys.vol[it.k] * 10); for (let i = 0; i < 10; i++) box(x + w - 86 + i * 8, y + h / 2 + 4 - i * .7 - 2, 6, 3 + i * .7, i < v ? '#e08030' : '#34291f'); return; }
-      const v = { on: AudioSys.on, full: Full.on }[it.k] ?? OPTS[it.k], s = Nube.session(); textR(it.k === 'cuenta' ? s ? fit(s.username || 'Abierta', 90) : 'Entrar' : typeof v === 'boolean' ? v ? 'Sí' : 'No' : '►', x + w - 8, ty, '#a05020', SH_D);
+      const v = { on: AudioSys.on, full: Full.on, dif: DIFIC[G.dif].n, tino: ATIEMPO[OPTS.tino], fast: DURACION[OPTS.fast] }[it.k] ?? OPTS[it.k], s = Nube.session(); textR(it.k === 'cuenta' ? s ? fit(s.username || 'Abierta', 90) : 'Entrar' : typeof v === 'boolean' ? v ? 'Sí' : 'No' : v || '►', x + w - 8, ty, '#a05020', SH_D);
     } });
   }
   async ch(it, d, wrap_) {
-    const k = it.k; if (k === 'm' || k === 's') { const v = { ...AudioSys.vol }; let n = Math.round(v[k] * 10) + d; if (n > 10) n = wrap_ ? 0 : 10; v[k] = clamp(n, 0, 10) / 10; AudioSys.setVol(v.m, v.s); } else if (k === 'on') AudioSys.setOn(!AudioSys.on); else if (k in OPTS) { OPTS[k] = !OPTS[k]; if (k === 'vib') buzz(60); }
+    const k = it.k; if (k === 'm' || k === 's') { const v = { ...AudioSys.vol }; let n = Math.round(v[k] * 10) + d; if (n > 10) n = wrap_ ? 0 : 10; v[k] = clamp(n, 0, 10) / 10; AudioSys.setVol(v.m, v.s); } else if (k === 'on') AudioSys.setOn(!AudioSys.on); else if (k === 'dif') G.dif = (G.dif + d + 3) % 3; else if (k === 'fast' || k === 'tino') OPTS[k] = (OPTS[k] + d + 3) % 3; else if (k in OPTS) { OPTS[k] = !OPTS[k]; if (k === 'vib') buzz(60); }
     else { if (!wrap_) return; if (k === 'full') return Full.toggle(); if (k === 'inst') return App.install(); if (k === 'app') return Nueva.pide(); if (k === 'nueva') { saveGame(true); return Nueva.go(); } if ((k === 'copia' ? await run(new CopiesScene()) : await Nube.menu()) === 'quit') return this.done('quit'); return this.mk(); }
     saveOpts(); sfx('move');
   }

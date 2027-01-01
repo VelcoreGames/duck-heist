@@ -38,6 +38,13 @@ const RESONANCIA = { forja: 'Coro de Acero', fuego: 'Corazón de Volcán', agua:
 const MAESTRO = { espada: 'Corte del Soberano', katana: 'Un Solo Corte', dagas: 'Beso Mortal', guadana: 'Siega de Almas', hacha: 'Hendir la Tierra', mazo: 'Caída del Titán', mandoble: 'Fin de Dragones', guanteletes: 'Puño del Coloso', lanza: 'Lanza del Cielo', escudo: 'Baluarte Aplastante', arco: 'Flecha del Destino', baston: 'Verbo Primordial' };
 const HUELLA = { forja: { dn: { def: 1 } }, fuego: { st: 'quemadura' }, agua: { dn: { vel: 1 } }, natura: { drain: .3 }, rayo: { st: 'paralisis' }, hielo: { st: 'escarcha' }, tierra: { st: 'fractura' }, viento: { crit: 30 }, luz: { dn: { pre: 1 } }, sombra: { st: 'maldicion' } };
 const IMPETU = 3;
+/* Reacciones: un estado deja marcado al otro y cierto elemento lo revienta. Son seis, una por estado, y gastan el estado */
+const REACCION = { quemadura: ['agua', 'Vapor'], escarcha: ['fuego', 'Deshielo'], toxina: ['fuego', 'Combustión'], paralisis: ['forja', 'Sobrecarga'], fractura: ['viento', 'Erosión'], maldicion: ['luz', 'Exorcismo'] }, REACCION_K = [1.35, 1.15];   // la tuya y la del rival
+const reaccionDe = (sta, m) => { const r = sta && m.p && REACCION[sta]; return r && (m.t === r[0] || m.t2 === r[0]) ? r[1] : null; };
+/* A tiempo: [nada, bien, perfecto] al pegar y al recibir */
+const TINO = { pega: [1, 1.08, 1.15], para: [1, .88, .75] };
+/* Dificultad: cuánto te pegan y cuánto aguanta el rival */
+const DIF = [{ pega: .7, vida: .8 }, { pega: 1, vida: 1 }, { pega: 1.2, vida: 1.15 }];
 /* Todo lo que cambia según lo que lleves en las manos */
 const _modo = new Map();
 function modoDe(a, b) {
@@ -69,10 +76,10 @@ class Battle {
   /* o: {wild, mine:[armas], foe:[armas], manos:1|2, vida:0..1, foeManos, foeName, foeK, ai:0|1|2, heals, bag} */
   constructor(o) {
     this.o = o; this.wild = !!o.wild; this.ai = o.ai ?? (o.wild ? 0 : 1); this.heals = o.heals || 0; this.bag = o.bag || {};
-    this.ev = []; this.over = null; this.turnN = 0; this.runs = 0; this.captured = []; this.beaten = []; this.chispa = 0;
+    this.dif = DIF[o.dif ?? 1]; this.tino = 0; this.ev = []; this.over = null; this.turnN = 0; this.runs = 0; this.captured = []; this.beaten = []; this.chispa = 0;
     const fm = o.foeManos || 2, F = this.wild ? 1 : Math.ceil(o.foe.length / fm);
     const lado = (ws, s, m, k, v) => { const mx = vidaMax(ws, k); return { s, belt: ws.slice(), d: empunadas(ws, m), mx, hp: Math.max(1, Math.round(mx * v)), sg: {}, v: {}, sta: null, staN: 0, imp: 0, ult: -1, usadas: new Set() }; };
-    this.g = [lado(o.mine, 0, o.manos || 2, 1, o.vida ?? 1), lado(o.foe, 1, fm, (AGUANTE[F - 1] || 2) * (o.foeK || 1), 1)];
+    this.g = [lado(o.mine, 0, o.manos || 2, 1, o.vida ?? 1), lado(o.foe, 1, fm, (AGUANTE[F - 1] || 2) * (o.foeK || 1) * this.dif.vida, 1)];
     Object.assign(this.g[1], { fases: F, fase: 0, m: fm, cuenta: 0 }); this.mark();
   }
   /* --- consultas --- */
@@ -116,6 +123,7 @@ class Battle {
     if (M.k === 'una') x *= UNA.atq;
     if (M.k === 'resonancia' && m.t === M.t) x *= DOS.resuena;
     if (h >= 0 && a.ult >= 0 && a.ult !== h) x *= M.k === 'sinergia' ? DOS.cadena : M.k === 'resonancia' ? DOS.alterna : 1;   // cambio de mano
+    if (a.s) x *= this.dif.pega; if (reaccionDe(d.sta, m)) x *= REACCION_K[a.s];
     if (a.s && this.wild) x *= .8;                           // los Errantes pegan más suave que un Portador
     if (o.crit) x *= 1.5;
     if (f.all && d.d[0] && d.d[1]) x *= 1.25;                // el barrido castiga a quien lleva dos armas
@@ -132,7 +140,9 @@ class Battle {
   }
 
   /* --- turno completo: una orden por guerrero --- */
-  turn(act) {
+  turn(act) { for (const _ of this.pasos(act)) this.tino = 0; return this.flush(); }
+  /* lo mismo, pero se detiene justo antes de cada golpe ({ g, m }): ahí la interfaz puede poner `tino` (0, 1 o 2) según qué tan a tiempo fue */
+  *pasos(act) {
     this.turnN++; const q = [];
     for (const g of this.g) {
       g.v.protect = g.v.counter = g.v.flinch = g.v.cubre = false; const a = g.s ? this.think(g) : act; if (!a) continue;
@@ -140,10 +150,10 @@ class Battle {
       q.push({ g, a, pr, v: this.stat(g, 'vel') * (.92 + rnd() * .16) });
     }
     q.sort((x, y) => y.pr - x.pr || y.v - x.v);
-    for (const { g, a } of q) { if (this.over) break; if (this.ok(g)) this.exec(g, a); }
-    if (!this.over) this.endTurn(); return this.flush();
+    for (const { g, a } of q) { if (this.over) break; if (this.ok(g)) yield* this.exec(g, a); }
+    if (!this.over) this.endTurn();
   }
-  exec(g, a) {
+  *exec(g, a) {
     if (a.type === 'run') return this.tryRun();
     if (a.type === 'armas') return this.empuna(g, a.d);
     if (a.type === 'item') return this.useItem(g, a);
@@ -152,13 +162,13 @@ class Battle {
     if (g.v.flinch) return this.msg(`¡${this.nm(g)} quedó en aturdimiento y no pudo actuar!`);
     if (g.sta === 'paralisis' && chance(22)) { this.emit('sta', { u: g, sta: 'paralisis', pulse: 1 }); return this.msg(`¡La parálisis no deja moverse a ${this.nm(g)}!`); }
     if (g.sta === 'escarcha' && chance(28)) { this.emit('sta', { u: g, sta: 'escarcha', pulse: 1 }); return this.msg(`¡El hielo inmoviliza a ${this.nm(g)}!`); }
-    this.useMove(g, a);
+    yield* this.useMove(g, a);
   }
   impulso(g, n) { const v = clamp(g.imp + n, 0, IMPETU); if (v === g.imp) return; g.imp = v; this.emit('imp', { u: g, imp: v }); }
-  useMove(g, a) {
+  *useMove(g, a) {
     const duo = a.type === 'duo'; let w, m, h = a.h ?? 0; if (duo) { if (g.imp < IMPETU) return this.msg('Falta Ímpetu.'); ({ w, m } = this.duo(g)); h = -1; this.impulso(g, -IMPETU); } else { if (!g.d[h]) h = 1 - h; w = g.d[h]; m = this.moveOf(g, h, a.mi); const sl = w.mv[a.mi]; if (sl && m.id !== 'embate') sl.pp--; }
     const f = m.fx, d = this.g[1 - g.s], hostil = !!(m.p || f.st || f.rst);
-    this.msg(duo ? `¡${this.nm(g)} desata ${m.n}!` : g.s ? `¡${this.nm(g)} usó ${m.n}!` : `¡${m.n} con ${wName(w)}!`); this.emit('move', { u: g, m, w, h, duo, hostil });
+    this.msg(duo ? `¡${this.nm(g)} desata ${m.n}!` : g.s ? `¡${this.nm(g)} usó ${m.n}!` : `¡${m.n} con ${wName(w)}!`); this.tino = 0; if (m.p) yield { g, m }; this.emit('move', { u: g, m, w, h, duo, hostil });
     if (m.p) { const cad = h >= 0 && g.ult >= 0 && g.ult !== h && modoDe(...g.d).k !== 'una', tot = this.strike(g, d, m, w, h); if (tot && cad && modoDe(...g.d).k === 'sinergia') this.emit('cadena', { u: g }); this.after(g, m, tot); if (tot && !duo) this.impulso(g, 1); if (h >= 0) g.ult = h; }
     else this.support(g, m, d);
     this.sweep();
@@ -168,12 +178,14 @@ class Battle {
     if (d.v.protect) { if (!f.brk) { this.emit('block', { u: d }); this.msg(`¡${this.nm(d)} bloqueó el golpe!`); return 0; } d.v.protect = false; this.msg(`¡La guardia de ${this.nm(d)} se hizo añicos!`); }
     else if (d.v.cubre && f.brk) this.msg('¡El golpe rompe la guardia!');
     if (!chance(this.hitChance(a, d, m))) { this.emit('miss', { u: d }); this.msg(`¡${this.nm(d)} esquivó el ataque!`); return 0; }
+    const re = reaccionDe(d.sta, m), tk = TINO[a.s ? 'para' : 'pega'][this.tino];
     const hits = f.hits ? ri(f.hits[0], f.hits[1]) : 1; let tot = 0, last, n = 0, anyC = false;
     for (let i = 0; i < hits && this.ok(d) && (!i || d.hp > this.suelo(d)); i++) {
       const crit = chance(critOf(w) + (f.crit || 0) + 12 * (a.sg.crit || 0) + (M.gem ? 8 : 0)); anyC ||= crit;
-      last = this.damage(a, d, m, w, h, { crit, r: .88 + rnd() * .12 }); const dm = Math.max(0, Math.min(last.x, d.hp - this.suelo(d))); d.hp -= dm; tot += dm; n++;
+      last = this.damage(a, d, m, w, h, { crit, r: (.88 + rnd() * .12) * tk }); const dm = Math.max(0, Math.min(last.x, d.hp - this.suelo(d))); d.hp -= dm; tot += dm; n++;
       this.emit('hit', { u: d, a, hp: d.hp, dm, eff: last.eff, crit, t: m.t, c: m.c });
     }
+    if (re && tot) { d.sta = null; d.staN = 0; this.emit('reac', { u: d, n: re, t: REACCION[Object.keys(REACCION).find(k => REACCION[k][1] === re)][0] }); this.emit('sta', { u: d, sta: null }); this.msg(`¡Reacción: ${re}!`); }
     if (anyC) this.msg('¡Golpe crítico!');
     if (last.eff > 1) { this.msg('¡Es súper eficaz!'); if (this.ok(d)) this.impulso(d, 1); } else if (last.eff < 1) this.msg('No es muy eficaz...');
     if (hits > 1) this.msg(`¡Golpeó ${n} ${n === 1 ? 'vez' : 'veces'}!`);

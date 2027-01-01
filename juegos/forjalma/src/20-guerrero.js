@@ -335,13 +335,13 @@ class Luchador {
     const vira = this.voltea(f.v); if (f.j || f.par && this.izq(i)) i = 1 - i; this.barre = f.v || f.c === 2 ? 220 : 0;
     const meta = (k, v) => { if (!v) return null; const w = this.W[k], g = this.guardia(k, w), [sx, sy] = (this.atras ? HOMBRO_E : HOMBRO)[k], dob = this.doble && k === 0 ? .68 : 1, fijo = w && w.f === 'escudo'; return { x: sx + v[0] * dob - g[0], y: sy + v[1] - g[1], a: fijo ? clamp((v[2] - 60) * .14, -14, 14) : v[2] - g[2] }; };
     const A = meta(i, f.m), j = 1 - i, B = this.doble ? null : meta(j, f.o); if (vira) { if (A) Object.assign(this.h[i], A); if (B) Object.assign(this.h[j], B); } const a = { ...this.h[i] }, b = { ...this.h[j] }, c = this.inc; if (f.p != null) this.p = f.p;
-    return tween(ms / (G.opts.fast ? 1.6 : 1), t => { const q = e(t); for (const k of ['x', 'y', 'a']) { if (A) this.h[i][k] = lerp(a[k], A[k], q); if (B) this.h[j][k] = lerp(b[k], B[k], q); } if (f.inc != null) this.inc = lerp(c, f.inc, q); });
+    return tween(ms / velo(), t => { const q = e(t); for (const k of ['x', 'y', 'a']) { if (A) this.h[i][k] = lerp(a[k], A[k], q); if (B) this.h[j][k] = lerp(b[k], B[k], q); } if (f.inc != null) this.inc = lerp(c, f.inc, q); });
   }
   /* regresa a la guardia */
   suelta(ms, e = t => 1 - (1 - t) ** 3) { this.voltea(0); this.p = null; for (const h of this.h) h.a = ((h.a + 180) % 360 + 360) % 360 - 180; return Promise.all([0, 1].map(i => this.mueve(i, {}, ms, e))); }
   async gesto(i, f, ms, queda, vuelve = 240) { const n = this.gn = (this.gn || 0) + 1; await this.cuadro(i, f, ms, t => 1 - (1 - t) ** 3); await tween(queda, () => {}); if (this.gn === n && !this.rec) await this.suelta(vuelve); }
   /* lleva la mano i a un gesto {x, y, a} */
-  mueve(i, to, ms, f = t => t) { const h = this.h[i], a = { ...h }; return tween(ms / (G.opts.fast ? 1.6 : 1), t => { const q = f(t); for (const k of ['x', 'y', 'a']) h[k] = lerp(a[k], to[k] ?? 0, q); }); }
+  mueve(i, to, ms, f = t => t) { const h = this.h[i], a = { ...h }; return tween(ms / velo(), t => { const q = f(t); for (const k of ['x', 'y', 'a']) h[k] = lerp(a[k], to[k] ?? 0, q); }); }
   /* deja listas las piezas para que el primer cuadro no se trabe */
   prepara(u) { const k = escala(u); if (!this.l.err) for (let p = 0; p < PASOS.length; p++) piernas(this.l, k, p); for (let f = 0; f < 12; f++) if (f < 4 || f & 1) this.atras ? espalda(this.l, k, f) : manto(this.l, k, f); if (!this.atras || !this.l.err) { tronco(this.l, k, true); tronco(this.l, k, false); } if (!this.l.err) for (const f of [13, 15]) this.atras ? manto(this.l, k, f) : espalda(this.l, k, f); }
   dibuja(cx, X, Y, u, W, D) {
