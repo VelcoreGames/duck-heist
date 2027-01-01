@@ -27,7 +27,7 @@ import { pintaFondo } from './sala/suelo';
 import { pintaPared } from './sala/pared';
 import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto } from './sala/especiales';
 import { pintaCharco } from './sala/peligros';
-import { obstacleHitbox, obstacleProjectileHitbox, obstacleCoverRect, obstacleOccludes, obstacleMaxHp, obstacleValue, obstacleFloorTier, OBSTACLE_DURABILITY, specialSolidRects, pedestalHitbox, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
+import { obstacleHitbox, obstacleProjectileHitbox, obstacleCoverRect, obstacleMaxHp, obstacleValue, obstacleFloorTier, OBSTACLE_DURABILITY, specialSolidRects, pedestalHitbox, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { bankKeyDropChance, specialRoomKeyCost, tryUnlockSpecialRoom } from './keyAccess';
 
 export interface CheckReport { passed:number; failures:string[]; manifest:ReturnType<typeof auditContent>; }
@@ -219,42 +219,14 @@ export function runSelfChecks():CheckReport {
       }
       assert(obstacleValue(5*OBSTACLES_PER_FLOOR+13)>obstacleValue(13),'jaula soberana no supera al piso inicial');
     });
-    check('Hitboxes de los 120 props quedan dentro del tile y la cobertura permite ocultarse detrás',()=>{
-      let coverCount=0;
-      for(let kind=0;kind<OBSTACLES.length;kind++){
-        const r=obstacleHitbox(kind,64,96);
-        const shot=obstacleProjectileHitbox(kind,64,96);
-        assert(r.w>0&&r.h>0,`hitbox vacío ${OBSTACLES[kind]}`);
-        assert(r.x>=64&&r.y>=96&&r.x+r.w<=96&&r.y+r.h<=128,`hitbox fuera del tile ${OBSTACLES[kind]}`);
-        assert(r.y>=115,`huella demasiado alta para la base visual ${OBSTACLES[kind]}`);
-        assert(shot.x>=64&&shot.y>=96&&shot.x+shot.w<=96&&shot.y+shot.h<=128,`cuerpo de proyectil fuera del tile ${OBSTACLES[kind]}`);
-        assert(shot.x<=r.x&&shot.y<=r.y&&shot.x+shot.w>=r.x+r.w&&shot.y+shot.h>=r.y+r.h,`cuerpo de proyectil no contiene la huella ${OBSTACLES[kind]}`);
-        if(obstacleOccludes(kind)){
-          coverCount++;
-          const cover=obstacleCoverRect(kind,64,96);
-          assert(cover.x>=64&&cover.y>=96&&cover.x+cover.w<=96&&cover.y+cover.h<=128,`zona de ocultamiento fuera del tile ${OBSTACLES[kind]}`);
-          assert(cover.y<r.y&&cover.y+cover.h>=r.y,`zona de ocultamiento no alcanza la base ${OBSTACLES[kind]}`);
-        }
+    check('Cada mueble choca con lo que se ve: su cuerpo entero menos la orilla, dentro de su baldosa',()=>{
+      for(let kind=0;kind<OBSTACLES_PER_FLOOR*11;kind++){
+        const r=obstacleHitbox(kind,64,96),shot=obstacleProjectileHitbox(kind,64,96),cover=obstacleCoverRect(kind,64,96),n=OBSTACLES[kind]??`mueble ${kind}`;
+        assert(shot.x>=64&&shot.y>=96&&shot.x+shot.w<=96&&shot.y+shot.h<=128,`cuerpo fuera del tile ${n}`);
+        assert(r.x===shot.x+1&&r.x+r.w===shot.x+shot.w-1&&r.y===shot.y+2&&r.y+r.h===shot.y+shot.h-1,`al caminar no choca con su cuerpo ${n}`);
+        assert(r.w>=12&&r.h>=10,`casi no estorba ${n}`);
+        assert(cover.y<r.y&&cover.y+cover.h>=r.y+3,`quien pasa detrás pisaría encima ${n}`);
       }
-      assert(coverCount>=72,'hay muy pocos props altos que funcionen como cobertura visual');
-    });
-    check('Props de lujo usan huellas específicas sin salir del tile',()=>{
-      const luxuryKinds=[17,62,77,82,83,88,89,93,96,97,102,103,108,109,113,116,117,118];
-      for(const kind of luxuryKinds){
-        const foot=obstacleHitbox(kind,64,96),body=obstacleProjectileHitbox(kind,64,96);
-        assert(foot.x>=64&&foot.y>=96&&foot.x+foot.w<=96&&foot.y+foot.h<=128,`huella lujo fuera del tile ${OBSTACLES[kind]}`);
-        assert(body.x>=64&&body.y>=96&&body.x+body.w<=96&&body.y+body.h<=128,`cuerpo lujo fuera del tile ${OBSTACLES[kind]}`);
-        assert(body.x<=foot.x&&body.y<=foot.y&&body.x+body.w>=foot.x+foot.w&&body.y+body.h>=foot.y+foot.h,`cuerpo lujo no cubre huella ${OBSTACLES[kind]}`);
-      }
-      assert(JSON.stringify(obstacleHitbox(93,0,0))!==JSON.stringify(obstacleHitbox(13,0,0)),'estatua de oro conserva huella genérica');
-      assert(JSON.stringify(obstacleHitbox(117,0,0))!==JSON.stringify(obstacleHitbox(17,0,0)),'fuente diamante conserva huella de lobby');
-    });
-    check('Props altos reciben proyectiles en el cuerpo aunque el pato sólo choque con la base',()=>{
-      const family=19,kind=family;
-      const foot=obstacleHitbox(kind,64,96),body=obstacleProjectileHitbox(kind,64,96);
-      assert(body.y<foot.y,'servidor no separa cuerpo de huella');
-      assert(body.h>foot.h,'servidor no tiene volumen de disparo superior');
-      assert(!(body.y+2>=foot.y&&body.y+2<foot.y+foot.h),'punto de prueba cayó dentro de huella');
     });
     check('Los 120 props mantienen destrucción rápida pero los pisos altos resisten un poco más',()=>{
       assert(OBSTACLE_DURABILITY.length===OBSTACLES.length,'faltan resistencias de objetos');

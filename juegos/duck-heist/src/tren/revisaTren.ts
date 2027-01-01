@@ -56,15 +56,17 @@ function huella() {
 const plano = (m: GameMap) => JSON.stringify([...m.rooms].map(([k, r]) => [k, r.type, r.doors, r.template ?? '', r.preso ?? '', r.layout.map(f => f.map(t => t === 2 ? 1 : t))]));
 /** Camina hacia una puerta y la cruza. Devuelve la sala en la que quedó. */
 export function cruza(e: GameEngine, d: Dir, tope = 600): string {
-  const K = e.bindings, v = DIR_VECTORS[d], antes = e.currentKey, cx = ROOM_WIDTH * T / 2, cy = 5.5 * T;
+  const K = e.bindings, v = DIR_VECTORS[d], antes = e.currentKey, cx = ROOM_WIDTH * T / 2, cy = 5.5 * T; let quieto = 0, lado = 0, x0 = -1;
   for (let i = 0; i < tope && e.currentKey === antes; i++) {
     const x = e.player.x + 7, y = e.player.y + 8; let mx = v.x, my = v.y; if (v.x && Math.abs(y - cy) > 4) { my = Math.sign(cy - y); mx = 0; } if (v.y && Math.abs(x - cx) > 4) { mx = Math.sign(cx - x); my = 0; }
+    // A medio pasillo puede haber un cofre: si topa, le da la vuelta por arriba.
+    quieto = mx && Math.abs(x - x0) < .05 ? quieto + 1 : 0; x0 = x; if (quieto > 8) lado = 44; if (lado-- > 0) { mx = lado < 22 ? v.x : 0; my = lado < 22 ? 0 : -1; }
     e.keys = { [K.moveRight]: mx > 0, [K.moveLeft]: mx < 0, [K.moveDown]: my > 0, [K.moveUp]: my < 0 }; e.player.iFrames = 60; e.player.hp = e.player.maxHp; e.pickupCard = null; updateEngine(e); if (e.state === GameState.BOSS_INTRO) juega(e);
   }
   e.keys = {}; corre(e, 24, () => { if (e.state === GameState.BOSS_INTRO) juega(e); }); return e.currentKey;
 }
 /** Se acaba la gente de esta sala, como si ya hubieras peleado. */
-export function limpia(e: GameEngine) { const c = getContentOf(e); corre(e, 200, () => { c.enemies.length = 0; e.player.iFrames = 60; e.player.x = 60; if (e.state !== GameState.PLAYING) juega(e); return !!e.map.rooms.get(e.currentKey)?.cleared && (c.clearAge ?? 0) > 2; }); }
+export function limpia(e: GameEngine) { const c = getContentOf(e); corre(e, 200, () => { c.enemies.length = 0; e.player.iFrames = 60; e.player.x = 60; e.player.y = 5.5 * T - 8; if (e.state !== GameState.PLAYING) juega(e); return !!e.map.rooms.get(e.currentKey)?.cleared && (c.clearAge ?? 0) > 2; }); }
 
 export function revisaTren(prueba: Prueba) {
   prueba('tren, mil trenes cumplen todas las reglas de los cuartos', () => { const mal: string[] = []; for (let n = 0; n < 1000; n++) { const piso = PISOS[n % 4], preso = n % 3 ? null : 'radio' as const; for (const f of fallas(generateMap(piso, 'VIA' + n, preso), !!preso)) mal.push(`tramo ${piso - TREN + 1} VIA${n}: ${f}`); } return mal; });

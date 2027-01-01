@@ -17,7 +17,7 @@ import { CABEN, esquivePide, gratis, traeTupper } from '../banda/habilidades';
 import { specialRoomKeyCost, specialRoomLocked } from '../game/keyAccess';
 import type { MapRoom } from '../game/mapgen';
 import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
-import { PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint } from '../game/worldProps';
+import { ALCANCE_EVENTO, ALCANCE_PUESTO, PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint, puntoEvento, puntoPuesto } from '../game/worldProps';
 import { ALCANCE_ENGANCHE, dichoTechos, ENGANCHE, esFurgon, JALA, TARJETA_MASA } from '../tren/salida';
 import { donde, esTren } from '../tren/tren';
 import { seAvisa as delVagon } from '../tren/sucesos';
@@ -107,14 +107,14 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
   }
   if (c.event && !c.dangerEventActive) {
     const ev = c.event, def = EVENTS[ev.kind], opciones = def.options.map(o => nombre(o.replace(' · ', ' por ')));
-    pon({ clase: 'evento', id: ev.kind, x: ev.x + 8, y: ev.y + 8, nombre: nombre(def.name), texto: ev.message && ev.used ? ev.message : def.description, nota: ev.used ? undefined : ev.message || undefined, accion: ev.used ? null : opciones[ev.selected] ?? null, ...(ev.used ? {} : { opciones, elegida: ev.selected }) }, lejos(e, ev.x + 8, ev.y + 8), ev.used ? 0 : 40);
+    pon({ clase: 'evento', id: ev.kind, x: ev.x + 8, y: ev.y + 8, nombre: nombre(def.name), texto: ev.message && ev.used ? ev.message : def.description, nota: ev.used ? undefined : ev.message || undefined, accion: ev.used ? null : opciones[ev.selected] ?? null, ...(ev.used ? {} : { opciones, elegida: ev.selected }) }, lejos(e, puntoEvento(ev).x, puntoEvento(ev).y), ev.used ? 0 : ALCANCE_EVENTO);
   }
   if (c.chest && !c.chest.opened) pon({ clase: 'cofre', id: 'cofre', x: c.chest.x + 10, y: c.chest.y + 8, nombre: 'Cofre', texto: 'Guarda un objeto y migajas.', nota: r.cleared ? undefined : 'Se abre cuando no quede ningún guardia.', accion: r.cleared ? 'Abrir' : null }, lejos(e, c.chest.x + 10, c.chest.y + 8), 28);
   if (c.jaula && !c.jaula.abierta && r.cleared) pon({ clase: 'jaula', id: c.jaula.quien, x: c.jaula.x, y: c.jaula.y - 26, nombre: `Jaula de ${compa(c.jaula.quien).nombre}`, texto: 'Ábrela y se une a la banda para siempre.', accion: 'Abrir' }, lejosDeJaula(p, c.jaula), ALCANCE_JAULA);
   for (const s of c.shopItems ?? []) {
     if (s.sold) continue;
     const n = shopPrice(e, s), falta = Math.max(0, Math.ceil(n - p.crumbs)), lleno = !!s.isFood && p.hp >= p.maxHp;
-    pon({ clase: 'tienda', id: s.itemId, x: s.x, y: s.y, ...ficha(s.itemId), precio: { n, de: 'migajas', falta }, nota: falta ? `Te ${falta === 1 ? 'falta' : 'faltan'} ${cuenta(falta, 'migaja', 'migajas')}.` : lleno ? 'Ya tienes la vida completa.' : undefined, accion: falta || lleno ? null : verbo(e, { itemId: s.itemId, isWeapon: !!s.isWeapon }, 'Comprar') }, lejos(e, s.x, s.y), 26);
+    pon({ clase: 'tienda', id: s.itemId, x: s.x, y: s.y, ...ficha(s.itemId), precio: { n, de: 'migajas', falta }, nota: falta ? `Te ${falta === 1 ? 'falta' : 'faltan'} ${cuenta(falta, 'migaja', 'migajas')}.` : lleno ? 'Ya tienes la vida completa.' : undefined, accion: falta || lleno ? null : verbo(e, { itemId: s.itemId, isWeapon: !!s.isWeapon }, 'Comprar') }, lejos(e, puntoPuesto(s).x, puntoPuesto(s).y), ALCANCE_PUESTO);
   }
   if (c.soborno && !c.soborno.usado) {
     const n = precioSoborno(e), falta = Math.max(0, Math.ceil(n - p.crumbs)), busca = aceptaSoborno(e);

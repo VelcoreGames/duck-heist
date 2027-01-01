@@ -9,7 +9,7 @@ import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BAS
 import {
   drawSecurityPigeon, drawGuardGoose, drawToasterTurret,
   drawRollingBagel, drawCoin, drawChest,
-  drawParticle, drawItem, drawWeaponIcon, drawShopPigeon, drawEvilCroissant,
+  drawParticle, drawShopPigeon, drawEvilCroissant,
   drawBankerChicken, drawPoliciaPato, drawPoliciaAntidisturbios, drawPoliciaEscopeta,
   drawPoliciaRapido, drawDronPolicial, drawPedestal, drawCandle, drawObstacle,
   drawDuckSkin, drawDizzyStars, kawaiiHandColors, drawBankKey, drawCrumbCluster,
@@ -59,7 +59,7 @@ import { grenadeLanding } from './aim';
 import { EVENTS } from './events';
 import { specialRoomKeyCost, specialRoomLocked } from './keyAccess';
 import { drawTacticalEnemy, SPECIAL_ENEMIES } from './tacticalSprites';
-import { obstacleHitbox, obstacleCoverRect, obstacleMaxHp, obstacleOccludes, specialSolidRects, type WorldRect } from './worldProps';
+import { obstacleHitbox, obstacleCoverRect, obstacleMaxHp, specialSolidRects, type WorldRect } from './worldProps';
 import type { GameEngine, Enemy, RoomContent, Pedestal } from './types';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -125,6 +125,12 @@ function drawEscenario(ctx:CanvasRenderingContext2D,engine:GameEngine,room:Retur
   pintaMarcas(ctx,estado);pintaPapeles(ctx,estado,piso);
 }
 const claseDePuesto=(room:ReturnType<typeof currentRoomOf>,content:RoomContent):Puesto=>room.type===RoomType.GUN_VAN?'van':content.cafe?'cafe':'shop';
+const drawEvento=(ctx:CanvasRenderingContext2D,ev:NonNullable<RoomContent['event']>,f:number)=>{
+  drawPedestal(ctx,ev.x-4,ev.y+9,f,ev.used);
+  if(ev.kind==='injured')drawDuckSkin(ctx,ev.x,ev.y,f,'robber','down',false,false,false,false,!ev.used);
+  else drawItemIcon(ctx,ev.x-8,ev.y-11,EVENTS[ev.kind].icon,32);
+};
+const drawEnVenta=(ctx:CanvasRenderingContext2D,it:{x:number;y:number;itemId:string},f:number)=>drawItemIcon(ctx,it.x-15,it.y-20+Math.round(Math.sin(f*.06+it.x*.02)),it.itemId,30);
 const drawFurgon=(ctx:CanvasRenderingContext2D,f:number)=>{pintaFurgon(ctx,CANVAS_WIDTH/2,f);drawShopPigeon(ctx,CANVAS_WIDTH/2+88,134,f);};
 const drawCafe=(ctx:CanvasRenderingContext2D,f:number)=>pintaCafe(ctx,CANVAS_WIDTH/2,f,()=>drawShopPigeon(ctx,CANVAS_WIDTH/2+30,90,f));
 
@@ -615,12 +621,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
   if (content.pedestal) drawPedestalFull(ctx, content.pedestal, f, engine);
   for(const ped of content.choices ?? []) if(!ped.taken) drawPedestalFull(ctx,ped,f,engine);
-  if(content.event) {
-    const event=content.event;
-    drawPedestal(ctx,event.x-4,event.y+9,f,event.used);
-    if(event.kind==='injured') drawDuckSkin(ctx,event.x,event.y,f,'robber','down',false,false,false,false,!event.used);
-    else drawItemIcon(ctx,event.x-8,event.y-11,EVENTS[event.kind].icon,32);
-  }
+  if(content.event) drawEvento(ctx,content.event,f);
 
   if(content.soborno)pintaSoborno(ctx,content.soborno,f,engine.settings.reduceMotion);
   if ((room.type === RoomType.SHOP || room.type === RoomType.GUN_VAN || content.cafe) && content.shopItems) {
@@ -631,8 +632,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     for (const it of content.shopItems) {
       if (it.sold) continue;
       pintaPuesto(ctx,it.x,it.y,puesto);
-      const shopBob=Math.round(Math.sin(f*.06+it.x*.02));
-      drawItemIcon(ctx,it.x-15,it.y-20+shopBob,it.itemId,30);
+      drawEnVenta(ctx,it,f);
     }
   }
 
@@ -1190,7 +1190,7 @@ function drawPedestalFull(ctx: CanvasRenderingContext2D, ped: Pedestal, f: numbe
 
 function actorBehindRect(engine:GameEngine,content:RoomContent,r:WorldRect|{x:number;y:number;w:number;h:number}){
   const actors=[
-    {x:engine.player.x+7,y:engine.player.y+15,flying:false},
+    ...(engine.juntos?.todos??[engine.player]).map(p=>({x:p.x+7,y:p.y+15,flying:false})),
     ...content.enemies.map(e=>({x:e.x+e.size/2,y:e.y+e.size,flying:e.flying})),
   ];
   return actors.some(a=>!a.flying&&a.x>=r.x-8&&a.x<=r.x+r.w+8&&a.y>=r.y-18&&a.y<=r.y+4);
@@ -1198,10 +1198,10 @@ function actorBehindRect(engine:GameEngine,content:RoomContent,r:WorldRect|{x:nu
 
 function actorInsideCover(engine:GameEngine,content:RoomContent,r:{x:number;y:number;w:number;h:number}){
   const actors=[
-    {x:engine.player.x+7,y:engine.player.y+15,flying:false},
-    ...content.enemies.map(e=>({x:e.x+e.size/2,y:e.y+e.size,flying:e.flying})),
+    ...(engine.juntos?.todos??[engine.player]).map(p=>({x:p.x+7,y:p.y+15,medio:7,flying:false})),
+    ...content.enemies.map(e=>({x:e.x+e.size/2,y:e.y+e.size,medio:e.size/2,flying:e.flying})),
   ];
-  return actors.some(a=>!a.flying&&a.x>=r.x&&a.x<=r.x+r.w&&a.y>=r.y&&a.y<=r.y+r.h);
+  return actors.some(a=>!a.flying&&a.x+a.medio>=r.x&&a.x-a.medio<=r.x+r.w&&a.y>=r.y&&a.y<=r.y+r.h);
 }
 
 function drawForegroundProps(
@@ -1212,89 +1212,38 @@ function drawForegroundProps(
   f:number,
 ){
   // Obstáculos procedurales: se vuelve a dibujar sólo la franja que debe quedar
-  // delante de un actor situado detrás. La colisión usa la base real, por lo que
-  // el pato puede acercarse visualmente sin atravesar el objeto.
+  // delante de un actor situado detrás: se le ven el cuerpo y la cara, nunca los pies encima.
   for(let ty=0;ty<ROOM_HEIGHT;ty++)for(let tx=0;tx<ROOM_WIDTH;tx++){
     const tile=room.layout[ty][tx];
     if(tile<OBSTACLE_BASE)continue;
     const kind=tile-OBSTACLE_BASE,x=tx*TILE_SIZE+corrido(content,tx,ty),y=ty*TILE_SIZE;
-    if(!obstacleOccludes(kind))continue;
     const hit=obstacleHitbox(kind,x,y),cover=obstacleCoverRect(kind,x,y);
     if(!actorInsideCover(engine,content,cover))continue;
-    const bandBottom=Math.min(y+TILE_SIZE,Math.max(y+12,hit.y+5));
+    const bandBottom=hit.y+6;
     ctx.save();
     ctx.beginPath();ctx.rect(x-2,y-3,TILE_SIZE+4,bandBottom-y+3);ctx.clip();
     drawObstacle(ctx,x,y,kind,f,obstacleIntegrity(content,kind,tx,ty),varianteEn(room.layout,tx,ty));
     ctx.restore();
   }
 
-  if(content.olla&&engine.player.y+16<content.olla.y+12)pintaOllaDeSala(ctx,content.olla,f,true);
-
-  const rects=specialSolidRects(room.type,content);
-  const behind=(kind:WorldRect['kind'])=>{
-    const r=rects.find(q=>q.kind===kind);
-    return r&&actorBehindRect(engine,content,r)?r:null;
-  };
-
-  const horno=behind('caldera');
-  if(horno){ctx.save();ctx.beginPath();ctx.rect(horno.x-4,horno.y-62,horno.w+8,64);ctx.clip();pintaCaldera(ctx,content,f,engine.settings.reduceMotion);ctx.restore();}
-
-  const chestRect=behind('chest');
-  if(content.chest&&chestRect){
-    ctx.save();ctx.beginPath();ctx.rect(content.chest.x-3,content.chest.y-3,26,chestRect.y-content.chest.y+8);ctx.clip();
-    drawChest(ctx,content.chest.x,content.chest.y,content.chest.opened,f);ctx.restore();
-  }
-
-  if(content.pedestal){
-    const r=rects.find(q=>q.kind==='pedestal'&&Math.abs(q.x-(content.pedestal!.x-3))<1);
-    if(r&&actorBehindRect(engine,content,r)){
-      ctx.save();ctx.beginPath();ctx.rect(content.pedestal.x-8,content.pedestal.y-30,40,r.y-content.pedestal.y+10);ctx.clip();
-      drawPedestalFull(ctx,content.pedestal,f,engine);ctx.restore();
+  /** Repinta la parte de arriba de lo que tenga a alguien detrás, hasta donde le tapa los pies. */
+  const encima=(kind:WorldRect['kind'],arriba:number,pinta:(r:WorldRect)=>void)=>{
+    for(const r of rects){
+      if(r.kind!==kind||!actorBehindRect(engine,content,r))continue;
+      ctx.save();ctx.beginPath();ctx.rect(r.x-14,r.y-arriba,r.w+28,arriba+6);ctx.clip();pinta(r);ctx.restore();
     }
-  }
-  for(const ped of content.choices ?? []){
-    if(ped.taken)continue;
-    const r=rects.find(q=>q.kind==='choice'&&Math.abs(q.x-(ped.x-3))<1);
-    if(r&&actorBehindRect(engine,content,r)){
-      ctx.save();ctx.beginPath();ctx.rect(ped.x-8,ped.y-30,40,r.y-ped.y+10);ctx.clip();
-      drawPedestalFull(ctx,ped,f,engine);ctx.restore();
-    }
-  }
+  },rects=specialSolidRects(room.type,content),puesto=claseDePuesto(room,content);
+  const mismo=(r:WorldRect,q:{x:number;y:number},dx:number,dy:number)=>Math.abs(r.x-q.x-dx)<1&&Math.abs(r.y-q.y-dy)<1;
 
-  if(content.event){
-    const r=behind('event');
-    if(r){
-      ctx.save();ctx.beginPath();ctx.rect(content.event.x-10,content.event.y-18,38,r.y-content.event.y+12);ctx.clip();
-      drawPedestal(ctx,content.event.x-4,content.event.y+9,f,content.event.used);
-      if(content.event.kind==='injured')drawDuckSkin(ctx,content.event.x,content.event.y,f,'robber','down',false,false,false,false,!content.event.used);
-      else drawItemIcon(ctx,content.event.x-8,content.event.y-11,EVENTS[content.event.kind].icon,32);
-      ctx.restore();
-    }
-  }
-
-  const vanRect=behind('gun_van');
-  if(vanRect){
-    ctx.save();ctx.beginPath();ctx.rect(vanRect.x-12,72,vanRect.w+24,vanRect.y-66);ctx.clip();
-    drawFurgon(ctx,f);ctx.restore();
-  }
-  const cafeRect=behind('cafe_counter');
-  if(cafeRect){
-    ctx.save();ctx.beginPath();ctx.rect(cafeRect.x-10,72,cafeRect.w+20,cafeRect.y-65);ctx.clip();
-    drawCafe(ctx,f);ctx.restore();
-  }
-
-  const puesto=claseDePuesto(room,content);
-  for(const it of content.shopItems ?? []){
-    if(it.sold)continue;
-    const r=rects.find(q=>q.kind==='shop_stand'&&Math.abs((q.x+18)-it.x)<1);
-    if(!r||!actorBehindRect(engine,content,r))continue;
-    ctx.save();ctx.beginPath();ctx.rect(it.x-24,it.y+5,48,13);ctx.clip();
-    pintaPuesto(ctx,it.x,it.y,puesto);
-    if(it.isFood)drawItemIcon(ctx,it.x-12,it.y-12,it.itemId,24);
-    else if(it.isWeapon)drawWeaponIcon(ctx,it.x-8,it.y-8,it.itemId);
-    else drawItem(ctx,it.x-8,it.y-8,it.itemId,f);
-    ctx.restore();
-  }
+  encima('caldera',62,()=>pintaCaldera(ctx,content,f,engine.settings.reduceMotion));
+  encima('olla',40,()=>pintaOllaDeSala(ctx,content.olla!,f,true));
+  encima('chest',6,()=>drawChest(ctx,content.chest!.x,content.chest!.y,content.chest!.opened,f));
+  encima('soborno',24,()=>pintaSoborno(ctx,content.soborno!,f,engine.settings.reduceMotion));
+  for(const ped of [content.pedestal,...(content.choices??[])])if(ped)for(const kind of ['pedestal','choice'] as const)encima(kind,46,r=>{if(mismo(r,ped,1,15))drawPedestalFull(ctx,ped,f,engine);});
+  encima('event',36,()=>drawEvento(ctx,content.event!,f));
+  encima('gun_van',8,()=>drawFurgon(ctx,f));
+  encima('cafe_counter',22,()=>drawCafe(ctx,f));
+  for(const it of content.shopItems ?? [])encima('shop_stand',34,r=>{if(mismo(r,it,-20,7)){pintaPuesto(ctx,it.x,it.y,puesto);drawEnVenta(ctx,it,f);}});
 }
 
 function drawBossMutationOverlay(ctx:CanvasRenderingContext2D,e:Enemy,f:number,engine:GameEngine){

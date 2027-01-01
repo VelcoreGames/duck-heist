@@ -57,7 +57,7 @@ import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida
 import { conSuRopa } from '../rosca/charola';
 import { hayRosca } from '../rosca/fecha';
 import { entreTiros, escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA, type ManosRosca } from '../rosca/rosca';
-import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, obstacleSound, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
+import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, obstacleSound, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS, puntoEvento, puntoPuesto, ALCANCE_EVENTO, ALCANCE_PUESTO, type ObstacleRect } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { bankKeyDropChance, bankKeyPityAfterAttempt, specialRoomKeyCost, specialRoomLocked, tryUnlockSpecialRoom } from './keyAccess';
 import type {
@@ -437,7 +437,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
     case RoomType.SECRET: {
       content.chest = { x: CANVAS_WIDTH / 2 - 10, y: CANVAS_HEIGHT / 2 - 8, opened: false };
       content.pedestal = {
-        x: CANVAS_WIDTH / 2 - 12, y: CANVAS_HEIGHT / 2 - 60,
+        x: CANVAS_WIDTH / 2 - 12, y: CANVAS_HEIGHT / 2 - 80, // entre el pedestal y el cofre cabe el pollito
         itemId: rollWeapon(engine), isWeapon: true, taken: false,
       };
       for (let i = 0; i < 10; i++) {
@@ -498,6 +498,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       break;
     default: break;
   }
+  despejaPuestos(room,content);
   return content;
 }
 
@@ -572,6 +573,16 @@ function applyDoorTiles(room: MapRoom) {
     const t = DOOR_TILE[d];
     room.layout[t.y][t.x] = TILE_DOOR;
   }
+}
+
+/** Del centro del pollito a un punto. */
+const lejosDe=(p:{x:number;y:number},q:{x:number;y:number})=>dist(p.x+7,p.y+8,q.x,q.y);
+
+/** Ningún mueble queda encima de la camioneta, las mesitas, el premio o lo que tenga esa sala, y siempre hay por dónde llegar a ellos. */
+function despejaPuestos(room:MapRoom,content:RoomContent){
+  const fijos:ObstacleRect[]=specialSolidRects(room.type,content);if(!fijos.length)return;
+  if(room.type===RoomType.GUN_VAN)fijos.push({x:CANVAS_WIDTH/2-120,y:78,w:240,h:98}); // el cajón pintado donde se estaciona
+  room.layout.forEach((fila,y)=>fila.forEach((t,x)=>{if(t>=OBSTACLE_BASE&&fijos.some(q=>rectsOverlap(x*TILE_SIZE-6,y*TILE_SIZE-6,TILE_SIZE+12,TILE_SIZE+12,q)))fila[x]=0;}));
 }
 
 const obstacleStateKey=(tx:number,ty:number)=>tx+','+ty;
@@ -3032,7 +3043,7 @@ export function updateEngine(engine: GameEngine) {
       }
     }
   }
-  if(content.event && !content.event.used && bound(engine,'interact') && dist(player.x+7,player.y+8,content.event.x+8,content.event.y+8)<40) {
+  if(content.event && !content.event.used && bound(engine,'interact') && lejosDe(player,puntoEvento(content.event))<ALCANCE_EVENTO) {
     clearBound(engine,'interact');player.interactFlash=10;activateEvent(engine);
   }
 
@@ -3070,7 +3081,7 @@ export function updateEngine(engine: GameEngine) {
     for (let si = 0; si < content.shopItems.length; si++) {
       const s = content.shopItems[si];
       if (s.sold) continue;
-      if (dist(player.x + 7, player.y + 8, s.x, s.y) < 26 && bound(engine,'interact')) {
+      if (lejosDe(player,puntoPuesto(s)) < ALCANCE_PUESTO && bound(engine,'interact')) {
         const price=shopPrice(engine,s);
         if (player.crumbs >= price) {
           let ok = true;
@@ -4109,7 +4120,7 @@ function roza(room: MapRoom, x: number, y: number, ladoX: number, ladoY: number)
 const AGUANTE_ESCUDO = .6, ESCUDO_ABAJO = 100;
 /** ¿Cabe un cuerpo de ese tamaño en toda la línea, del guardia a ese punto? */
 function vaDerecho(e: Enemy, room: MapRoom, x: number, y: number, cuerpo = e.size) {
-  const x0 = e.x + e.size / 2, y0 = e.y + e.size / 2, d = dist(x, y, x0, y0), n = Math.ceil(d / 9);
+  const x0 = e.x + e.size / 2, y0 = e.y + e.size / 2, d = dist(x, y, x0, y0), n = Math.ceil(d / 4);
   for (let i = 1; i <= n; i++) if (boxBlocked(room, x0 + (x - x0) * i / n - cuerpo / 2, y0 + (y - y0) * i / n - cuerpo / 2, cuerpo, cuerpo)) return false;
   return true;
 }
@@ -5071,7 +5082,7 @@ function finishChoice(content:RoomContent) {
 
 export function selectEventOption(engine:GameEngine,index:number) {
   const event=getContent(engine).event;
-  if(!event || event.used || dist(engine.player.x+7,engine.player.y+8,event.x+8,event.y+8)>45) return false;
+  if(!event || event.used || lejosDe(engine.player,puntoEvento(event))>ALCANCE_EVENTO+5) return false;
   event.selected=index;playUiMove();return true;
 }
 /** Tres guardias de golpe: por la caja del caos o por un interrogatorio que salió mal. */
