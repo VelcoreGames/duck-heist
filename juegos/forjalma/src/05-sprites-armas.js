@@ -57,7 +57,8 @@ const ORN = {
   tierra: ['.12..', '11223', '12233', '.2334'],
   viento: ['.111..', '1...1.', '..1.1.', '.11..1', '....1.'],
   luz: ['..0..', '..1..', '01010', '..1..', '..0..'],
-  sombra: ['.2...', '..2..', '.232.', '23.32', '.332.', '..3..']
+  sombra: ['.2...', '..2..', '.232.', '23.32', '.332.', '..3..'],
+  mito: ['..0..', '.010.', '01210', '.010.', '..0..']
 };
 const HANDLE = {
   cuero: ['#c08a5a', '#8c5a38', '#5a3624'], negro: ['#6a6a80', '#40405a', '#262638'], madera: ['#d0a060', '#9c6c38', '#684422'],
@@ -229,6 +230,7 @@ const SHAPE = {
 };
 const HAND_OF = { espada: 'cuero', katana: 'rojo', dagas: 'negro', guadana: 'negro', hacha: 'madera', mazo: 'madera', mandoble: 'azul', guanteletes: 'cuero', lanza: 'madera', escudo: 'cuero', arco: 'madera', baston: 'madera' };
 function matiz(w) {
+  if (w.ley) return { ...LEY_M[w.ley], ley: 1 };
   const T = TYPES[w.t[0]], T2 = w.t[1] ? TYPES[w.t[1]] : null;
   /* hojas de acero teñido por su elemento: el color vivo queda para el filo, las runas y el ojo */
   const AC = ['#eef0ee', '#a8aeb8', '#6a707e', '#3e424e', '#20222a'], hoja = r => r.map((c, i) => mix(apaga(c, .98, [.98, .86, .76, .68, .6][i]), AC[i], .22)), viejo = r => r.map(c => apaga(c, .62, .72));
@@ -236,18 +238,19 @@ function matiz(w) {
   if (w.t[0] === 'forja' && T2) m.gem = T2.r;
   /* dos almas: un elemento por filo, costura de luz y guarnición de oro oscuro */
   if (w.fus) { m.fus = 1; m.tr = ['#ffe9a8', '#c89038', '#5c3a1c']; m.hd = ['#5a4a6a', '#352a44', '#1c1628']; m.gem = ['#ffffff', T.r[1], T2.r[2], T2.r[3], T2.r[4]]; }
+  if (w.fus > 1) { const [, , C, D] = w.t; m.b3 = hoja(TYPES[C].r); m.b4 = D ? hoja(TYPES[D].r) : m.b2; m.tr = ['#ffffff', '#e8c860', '#7c4a1c']; m.hd = ['#8c7ca0', '#4c3c60', '#1c1428']; }
   return m;
 }
 /* halo de las armas de dos almas: por fuera del contorno, cada lado con el color de su elemento */
 function halo2(R, w) {
-  if (!w.fus) return; const { w: W, h: H, d } = R, C = w.t.map(t => rgb(TYPES[t].r[1])), l = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] === 255; let n = 0, sx = 0, sy = 0; const P = [];
+  if (!w.fus && !w.ley) return; const { w: W, h: H, d } = R, C = w.t.map(t => rgb(TYPES[t].r[1])), cu = C.length > 2, l = (x, y) => x >= 0 && y >= 0 && x < W && y < H && d[(y * W + x) * 4 + 3] === 255; let n = 0, sx = 0, sy = 0; const P = [];
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (l(x, y)) { n++; sx += x; sy += y; } else if (l(x - 1, y) || l(x + 1, y) || l(x, y - 1) || l(x, y + 1)) P.push([x, y]); } sx /= n; sy /= n;
-  const a = R.eje ?? Math.PI / 4, c = Math.cos(a), s = Math.sin(a); for (const [x, y] of P) { const q = C[(x - sx) * s + (y - sy) * c > 0 ? 1 : 0], i = (y * W + x) * 4; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 200; }
+  const a = R.eje ?? Math.PI / 4, c = Math.cos(a), s = Math.sin(a); for (const [x, y] of P) { const q = C[((x - sx) * s + (y - sy) * c > 0 ? 1 : 0) + (cu && (x - sx) * c - (y - sy) * s > 0 ? 2 : 0)] || C[1], i = (y * W + x) * 4; d[i] = q[0]; d[i + 1] = q[1]; d[i + 2] = q[2]; d[i + 3] = 200; }
 }
 function adornos(R, w, an) {
   const T2 = w.t[1];
   an.slice(0, [2, 4, 6][w.st]).forEach((a, i) => {
-    const t = T2 && i & 1 ? w.t[1] : w.t[0]; if (t === 'forja') return;
+    const t = w.fus > 1 ? w.t[i % w.t.length] : w.ley ? T2 : T2 && i & 1 ? w.t[1] : w.t[0]; if (t === 'forja' || w.ley && i > 2) return;
     const p = a.px || R.at(a[0], a[1]), rows = ORN[t], ww = rows[0].length, hh = rows.length;
     rows.forEach((r, j) => { for (let x = 0; x < ww; x++) { const ch = r[i & 1 ? ww - 1 - x : x]; if (ch !== '.') R.set(p[0] + x - (ww >> 1), p[1] + j - (hh >> 1), TYPES[t].r[+ch]); } });
   });
@@ -264,11 +267,11 @@ function volumen(R, L = 13) {
   for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const n = j * w + i; if (l[n] < 0) continue; let v = 0, c = 0; for (const m of [n, n - 1, n + 1, n - w, n + w]) if (l[m] >= 0) { v += s[m]; c++; } const q = Math.round((v / c - .5) * 9) / 9, f = q > 0 ? q * (l[n] > 225 ? .3 : .92) : -q * .44, z = q > 0 ? [16, 12, 34] : [255, 246, 205], k = n * 4; for (let e = 0; e < 3; e++) d[k + e] += (z[e] - d[k + e]) * f; }
 }
 function weaponSprite(w, size = 64, shut = false) {
-  const key = [w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, w.fus ? 1 : 0, size, shut ? 1 : 0].join('|'); let c = _ws.get(key); if (c) return c;
+  const key = [w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, w.fus || 0, w.ley || '', size, shut ? 1 : 0].join('|'); let c = _ws.get(key); if (c) return c;
   const T = TYPES[w.t[0]], q = size * 2, R = new Raster(q, q), sc = [.82, .88, .92][w.st], sh = { hacha: 3, mazo: 3.4, baston: 2.6, guadana: 1.6, mandoble: 1, katana: 1 }[w.f] || 0;
   const m = matiz(w);
   R.grp(q / 2 - sh * q / 64, q / 2 + sh * q / 64, 45, q / 64 * sc * (size < 40 ? 1.02 : 1));
-  const an = SHAPE[w.f](R, m, w.st, shut);
+  const an = dibujaArma(w)(R, m, w.st, shut); cuatroAlmas(R, m, Math.PI / 4);
   if (size >= 40) adornos(R, w, an);
   volumen(R); R.outline(T.o); if (size >= 40) halo2(R, w); c = R.canvas(); c.hd = 1; _ws.set(key, c); return c;
 }

@@ -30,21 +30,57 @@
     </dl>
     <figure>{{video}}</figure>
     {{datos}}
-    <p class="forj-hoy"><b>[[Está completo, con sus seis zonas y su final.||It’s complete, with all six zones and an ending.]]</b> [[Tu partida se guarda en el navegador donde juegas. Si entras con tu cuenta de Velcore Games, también en la nube.||Your progress is saved in the browser you play in. Sign in with your Velcore Games account and it’s saved in the cloud too.]]</p>
+    <p class="forj-hoy"><b>[[La historia está completa: 21 zonas, diez orbes, un final y una Partida Plus hasta el nivel 300.||The story is complete: 21 zones, ten orbs, an ending and a New Game Plus up to level 300.]]</b> [[Tu partida se guarda en el navegador donde juegas. Si entras con tu cuenta de Velcore Games, también en la nube.||Your progress is saved in the browser you play in. Sign in with your Velcore Games account and it’s saved in the cloud too.]]</p>
   </div>
 </section>
 
-<section class="tramo otro-fondo ventajas" id="elementos" aria-labelledby="t-elementos">
+<section class="tramo forj-combate" id="combate" aria-labelledby="t-combate">
+  <div class="caja">
+    <img class="px" src="/media/fotos/forjalma/aro-v1.webp" width="1280" height="720" loading="lazy" alt="">
+    <div>
+      <h2 id="t-combate">[[Espera el aro y pega||Wait for the ring, then strike]]</h2>
+      <p>[[Presiona justo cuando el aro se cierre: pegas más fuerte, y si te atacan, te quitan menos. Fallar no te castiga. Si prefieres pensar cada turno con calma, déjalo en automático.||Press just as the ring closes to hit harder, or to take less damage when you’re attacked. A miss costs you nothing. If you’d rather think each turn through in peace, leave it on automatic.]]</p>
+    </div>
+    <dl class="forj-como">
+      <div><dt>[[Tres dificultades||Three difficulty levels]]</dt><dd>[[Historia, Normal o Leyenda. La cambias a media partida, cuando quieras.||Story, Normal or Legend. Switch mid-game whenever you like.]]</dd></div>
+      <div><dt>[[Pelea automática||Auto-battle]]</dt><dd>[[Contra armas salvajes peleas con un botón. Se detiene si te queda poca vida o sale un arma que no conocías.||Fight wild weapons at the press of a button. It stops when you’re low on health or a new weapon shows up.]]</dd></div>
+      <div><dt>[[Doce Hazañas||Twelve Feats]]</dt><dd>[[Bronce, plata y oro por lo que ya haces al jugar, con objetos y oro de premio.||Bronze, silver and gold for things you already do as you play, with items and gold as rewards.]]</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="tramo otro-fondo forj-historia" id="historia" aria-labelledby="t-historia">
+  <div class="caja">
+    <div>
+      <h2 id="t-historia">[[Aquí las armas escogen a quién manejar||Here, weapons choose who they wield]]</h2>
+      <p>[[Vhorr, el Primer Herrero, les dio alma a las armas de Zaah, y con ellas controla a la gente. Los más fuertes guardan diez orbes, y a varios ya los conoces: te enseñaron a pelear, te dieron de comer o te contaron cuentos.||Vhorr, the First Blacksmith, gave the weapons of Zaah their souls, and through them he controls people. The strongest guard ten orbs, and you already know several of them: they taught you to fight, fed you or told you stories.]]</p>
+      <p>[[Eres Aldebaran. Cada persona que vences se queda dormida, y nadie despierta mientras Vhorr siga de pie. También puedes perdonar a algunos de los que lo siguen por gusto. Acuérdate de ellos: ellos se van a acordar de ti.||You are Aldebaran. Everyone you defeat falls asleep, and no one wakes while Vhorr still stands. You can also forgive some of those who follow him by choice. Remember them: they’ll remember you.]]</p>
+    </div>
+    <img class="px" src="/media/fotos/forjalma/ciudad-v6.webp" width="1280" height="720" loading="lazy" alt="">
+  </div>
+</section>
+
+<section class="tramo ventajas" id="elementos" aria-labelledby="t-elementos">
   <div class="caja">
     <div class="cab"><h2 id="t-elementos">[[¿Quién le gana a quién?||What beats what?]]</h2><p>[[Un golpe con ventaja pega la mitad más fuerte. Escoge un elemento y arma tu cinturón con eso en mente.||A hit with the advantage lands half again as hard. Pick an element and plan your belt around it.]]</p></div>
     <div class="ruedas">
       <div class="rueda" id="rueda" role="group" data-di="Elemento que ataca|Attacking element"><svg viewBox="0 0 400 400" aria-hidden="true" id="flechas"></svg></div>
       <div class="ventana gana" id="gana" aria-live="polite"><h3 id="gana-n"></h3><dl><div><dt>[[Les pega más fuerte a||Hits harder on]]</dt><dd id="gana-si"></dd></div><div><dt>[[Le pegan más fuerte||Takes more from]]</dt><dd id="gana-no"></dd></div></dl><p id="gana-tip"></p></div>
     </div>
+    <h3 class="reac-t">[[Seis reacciones||Six reactions]]</h3>
+    <p class="reac-di">[[Si el rival ya sufre un estado, cierto elemento lo revienta y pegas 35% más.||If your foe already suffers a status, the right element sets it off and you hit 35% harder.]]</p>
+    <ul class="reac">
+      <li><span>[[Quemadura||Burn]] +</span> <i style="--f:#8fd8ff">[[Agua||Water]]</i> <b>[[Vapor||Steam]]</b></li>
+      <li><span>[[Escarcha||Frost]] +</span> <i style="--f:#ffc23c">[[Fuego||Fire]]</i> <b>[[Deshielo||Thaw]]</b></li>
+      <li><span>[[Toxina||Toxin]] +</span> <i style="--f:#ffc23c">[[Fuego||Fire]]</i> <b>[[Combustión||Combustion]]</b></li>
+      <li><span>[[Parálisis||Paralysis]] +</span> <i style="--f:#dfe6ee">[[Forja||Forge]]</i> <b>[[Sobrecarga||Overload]]</b></li>
+      <li><span>[[Fractura||Fracture]] +</span> <i style="--f:#d6ffe9">[[Viento||Wind]]</i> <b>[[Erosión||Erosion]]</b></li>
+      <li><span>[[Maldición||Curse]] +</span> <i style="--f:#fffbe2">[[Luz||Light]]</i> <b>[[Exorcismo||Exorcism]]</b></li>
+    </ul>
   </div>
 </section>
 
-<section class="tramo zaah" id="mapa" aria-labelledby="t-mapa">
+<section class="tramo otro-fondo zaah" id="mapa" aria-labelledby="t-mapa">
   <div class="caja">
     <div class="cab"><h2 id="t-mapa">[[El camino por Zaah||The road through Zaah]]</h2><p>[[Cada región tiene su fragua para reparar y mejorar, sus armas salvajes y un orbe que recuperar. Kael, tu rival, va por el mismo camino.||Every region has a forge for repairs and upgrades, its own wild weapons and an orb to recover. Kael, your rival, is on the same road.]]</p></div>
     <div class="zonas">
@@ -76,7 +112,7 @@
   </div>
 </section>
 
-<section class="tramo otro-fondo maestros" id="corrompidos" aria-labelledby="t-corrompidos">
+<section class="tramo maestros" id="corrompidos" aria-labelledby="t-corrompidos">
   <div class="caja">
     <h2 id="t-corrompidos">[[Los conociste antes de que cayeran||You knew them before they fell]]</h2>
     <ul>

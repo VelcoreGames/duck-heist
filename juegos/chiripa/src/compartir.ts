@@ -1,0 +1,13 @@
+import { suena } from './sonidos';
+
+/** Abre el menú de compartir del cel. Si no hay, copia el texto. */
+export async function compartir(texto: string, url: string): Promise<'enviado' | 'copiado' | 'cancelado' | 'fallo'> {
+  if (navigator.share) {
+    try { await navigator.share({ text: texto, url }); return 'enviado'; }
+    catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return 'cancelado'; }
+  }
+  return (await copiar(`${texto} ${url}`)) ? 'copiado' : 'fallo';
+}
+export async function copiar(texto: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(texto); suena('copiado'); return true; } catch { return false; }
+}

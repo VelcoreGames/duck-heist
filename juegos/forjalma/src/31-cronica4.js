@@ -149,11 +149,11 @@ async function ending(W) {
   await say(['En una torre sin truenos, un campanero se volteó del otro lado y siguió durmiendo, porque por primera vez podía.', 'En la Capilla del Alba, un viejo despertó con el cuello torcido, caminó tres días sin parar y llegó a una puerta. Leyó el letrero.', '«Llegaste», decía. Y adentro alguien dijo: «Ya era hora».']); await fadeOut(900); T.done();
   W.load('aldea', 16, 17, 'up'); await run(new CreditsScene()); worldMusic(); await fadeIn(700); await say(['Aldea Yunque. De noche, con todas las ventanas prendidas. Azules, algunas.', 'Están todos afuera. Los de siempre y los que llegaron en el camino. Nadie sabe bien qué hacer, hasta que Mila grita:']); await say('¡CINCO MIL!', 'Mila'); await say(['Ya, ya. Ni que se hubiera muerto alguien.', `Ven acá, ${N}. Agáchate tantito, que ya no te alcanzo.`, '...Lo hiciste muy bien. La guardia un poco baja. Pero muy bien.'], 'Brasa');
   await say(['En Zaah ya no le dicen Gran Portador a nadie.', `Cuando alguien pregunta, dicen: «${N}, de Aldea Yunque. El que llegó a cenar».`]); const p = mkWeapon('espada', 'luz', 90, { iv: 31, nick: 'La Primera', relic: 1, br: 'solar' }); seeDex(p, 2); sfx('catch'); const a = giveWeapon(p); await say(['Kael te entrega un bulto envuelto en un delantal: la espada pequeña. Ya no hay nadie adentro. La volviste a afilar y ahora es tuya.', `La Primera${a === 'box' ? ' te espera en el Cofre de cualquier fragua.' : ' ya está en tu cinturón.'}`]);
-  saveGame(true); await say(FINAL());
+  saveGame(true); await say(FINAL()); await ofrecePlus(W);
 }
 /* telón del final: una noche clara sobre el fuego, con las diez luces */
 class TelonFin { constructor() { this.t = 0; } update(dt) { this.t += dt; } draw(cx) { const W = View.W, H = View.H, gy = Math.round(H * .74); forgeSky(cx, W, H, gy); cx.globalAlpha = .6; box(0, 0, W, H, '#0c0c24'); cx.globalAlpha = 1; TYPE_IDS.forEach((t, i) => { const a = i * .628 + this.t / 5200, x = W / 2 + Math.cos(a) * W * .3, y = H * .34 + Math.sin(a) * H * .16; cx.drawImage(orbeIcon(t), Math.round(x - 12), Math.round(y - 12)); }); } }
-const FINAL = () => 'La historia terminó, pero Zaah sigue despierto. Los dueños de los orbes te reciben para la revancha, Kael y Antares te esperan en la aldea, y quedan encargos, secretos y formas del Códice.';
+const FINAL = () => 'La historia terminó, pero Zaah sigue despierto. En cualquier yunque puedes empezar la Partida Plus con todo lo que traes. Los dueños de los orbes te reciben para la revancha, Kael y Antares te esperan en la aldea, y quedan encargos, secretos y formas del Códice.';
 
 /* ---------- Misiones principales ---------- */
 const faroles = () => cuantos('farol1', 'farol2', 'farol3');

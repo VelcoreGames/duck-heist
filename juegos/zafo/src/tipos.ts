@@ -113,6 +113,8 @@ export interface Asiento {
 export interface DatoCaballos { pasos: [number, 1 | -1][]; primero: number; cada: number; antes: number; }
 /** Lo propio de cada juego; cada uno usa solo lo suyo. */
 export interface DatoMesa extends Partial<DatoCaballos> {
+  /** Con fichas: quiénes se quedaron sin nada en esta mano. Con eso se acaba el juego. */
+  sin?: string[];
   boton?: string; ciega?: number; va?: number; sube?: number; muestra?: boolean;
   toca?: number; n?: number; quien?: string | null; dijo?: number | null;
   palo?: number | null; baza?: [string, number][]; salieron?: string[]; llevo?: { gano: string; baza: [string, number][] } | null;

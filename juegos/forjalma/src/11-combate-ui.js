@@ -92,20 +92,35 @@ const pintaLuna = (R, r, q, aro) => {
   } c.putImageData(im, 0, 0); lz.hd = 1; return lz;
 };
 
+/* Choque: estrella de picos que revienta y se ahueca; se guarda por color, tamaño y cuadro */
+const _choq = new Map(), choqueFx = (R, r, q) => { r = Math.max(12, Math.round(r / 6) * 6); const id = R[1] + R[2] + r + '/' + q; let v = _choq.get(id); if (!v) { if (_choq.size > 47) _choq.delete(_choq.keys().next().value); _choq.set(id, v = pintaChoque(R, r, q)); } return v; };
+const pintaChoque = (R, r, q) => {
+  const N = r * 4, c = mk(N, N), x = c.getContext('2d'), im = x.createImageData(N, N), D = im.data, P = R.map(rgb), t = q / 7, ab = 1 - (1 - Math.min(1, t * 1.5 + .22)) ** 2, hueco = clamp((t - .22) * 1.3, 0, .98), n = 11;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const X = i - N / 2 + .5, Y = (j - N / 2 + .5) * 1.12, d = Math.hypot(X, Y) / 2; if (d > r) continue; const a = (Math.atan2(Y, X) / 6.2832 + 1) * n, z = Math.floor(a), f = Math.abs(a - z - .5) * 2, p = (.55 + rn(z % n, r) * .45) * (z & 1 ? .8 : 1), s = r * ab * (.3 + (p - .3) * (1 - f) ** 1.9); if (d > s) continue; const u = d / s; if (u < hueco && f < 1.1) continue;
+    const g = (u - hueco) / (1 - hueco), k = t < .16 || g < .4 - t * .3 ? null : P[g < .6 ? 0 : g < .82 ? 1 : 2], o = (j * N + i) * 4; if (t > .6 && i + j & 1) continue; D[o] = k ? k[0] : 255; D[o + 1] = k ? k[1] : 255; D[o + 2] = k ? k[2] : 255; D[o + 3] = 255;
+  } x.putImageData(im, 0, 0); c.hd = 1; return c;
+};
+/* qué tan rápido corre el combate: opción Combate rápido */
+const velo = () => [1, 1.7, 2.8][+G.opts.fast || 0];
+/* Aro de los golpes a tiempo: se cierra en `d` ms; a cuánto del cierre cuenta como perfecto y como bien */
+const ARO = { d: 900, r: 15, perfecto: [0, 75, 130], bien: [0, 170, 260] };
+/* parte de la vida del rival que quitaría un ataque */
+const estima = (b, m, w, h) => { if (!m.p) return ''; const g = b.g[0], d = b.g[1], f = m.fx, n = f.hits ? (f.hits[0] + f.hits[1]) / 2 : 1; return `-${Math.min(99, Math.max(1, Math.round(b.damage(g, d, m, w, h, { r: .94 }).x * n / d.mx * 100)))}%`; };
 class BattleScene {
   constructor(o) {
-    this.o = o; Parts.l = []; const tr = o.tr;
-    this.b = new Battle({ wild: !tr, mine: G.arsenal, manos: G.manos, vida: G.vida, foe: o.foe, foeManos: o.n, foeK: tr ? tr.k ?? .82 : .56, name: G.name, foeName: tr?.n, ai: tr ? tr.ai ?? 1 : 0, heals: tr?.heals || 0, bag: G.bag, evol: tr?.evol, suelta: tr?.suelta });
+    this.o = o; Parts.l = []; const tr = o.tr; this.nueva = !tr && o.foe.some(w => !G.dex[w.f + '_' + w.t[0]]);
+    this.b = new Battle({ wild: !tr, mine: G.arsenal, manos: G.manos, vida: G.vida, foe: o.foe, foeManos: o.n, foeK: tr ? tr.k ?? .82 : .56, name: G.name, foeName: tr?.n, ai: tr ? tr.ai ?? 1 : 0, heals: tr?.heals || 0, bag: G.bag, dif: G.dif, foeF: tr?.f, evol: tr?.evol, suelta: tr?.suelta });
     this.slots = [[null, null], [null, null]]; this.disp = new Map(); this.F = this.b.g.map(g => ({ hp: g.hp, mx: g.mx, sta: null, imp: 0, brilla: 0 })); this.msg = ''; this.typed = 0; this.mode = 'msg'; this.shake = 0; this.cam = { z: 1, x: 0, y: 0, a: 1, ax: 0, ay: 0 }; this.rayas = 0; this.fx = []; this.pops = []; this.slide = 1; this.pt = this.pt2 = 0; this.telon = 0; this.modo = [null, null]; this.cur = 0; this.lm = new Map();
     /* quien pelea: el Portador, de espaldas y cerca; enfrente, otro Portador o un Errante (armadura vacía que las armas mueven) */
-    this.L = [new Luchador(G.look, 0, true), new Luchador(tr ? tr.look : { skin: 0, style: 7, hair: 1, tunic: 7, err: o.foe[0].t[0] }, 1)]; this.L.forEach((l, s) => l.prepara(this.donde(s).u));
+    this.gran = tr?.gran; this.L = [new Luchador(G.look, 0, true), new Luchador(tr ? tr.look : { skin: 0, style: 7, hair: 1, tunic: 7, err: o.foe[0].t[0] }, 1)]; this.L.forEach((l, s) => l.prepara(this.donde(s).u)); if (tr?.halo) this.L[1].halo = tr.halo;
     for (const w of [...G.arsenal, ...o.foe]) this.disp.set(w, { lv: w.lv, xp: xpRatio(w), ox: 0, oy: 0, vis: 1, sc: 1, fl: 0, blink: Math.random() * 4000 });
   }
   d(w) { return this.disp.get(w); }
   /* en la computadora, el número elige directo la orden o el ataque */
   num(n) { if (this.mode !== 'cmd' && this.mode !== 'moves' || !this.list?.items[n - 1]) return false; this.list.choose(n - 1); return true; }
-  w(ms) { return wait(ms / (G.opts.fast ? 1.8 : 1)); }
-  tw(ms, f) { return tween(ms / (G.opts.fast ? 1.6 : 1), f); }
+  w(ms) { return wait(ms / velo()); }
+  tw(ms, f) { return tween(ms / velo(), f); }
   get SH() { return View.portrait ? Math.round(View.H * .58) : View.H - (View.touch ? 60 : 54); }
   /* pies y escala de cada peleador (u = píxeles por unidad; 100 unidades = estatura) */
   donde(s) { const W = View.W, H = this.SH, y = pisoRival(H), u = clamp((y - 3) / 108, .5, Math.min(.98, W * .27 / 74)) * (this.o.tr && !this.o.tr.boss ? .97 : 1) * (s && this.gran || 1); return s ? { x: Math.round(W * (View.portrait ? .7 : .66)), y, u } : this.yo(W, H, Math.min(1.5, u * 1.6, Math.max(.82, (H - 20) / 112))); }
@@ -131,14 +146,45 @@ class BattleScene {
       await this.say(o.dark ? '¡Un Errante mayor se levanta entre la hierba oscura!' : '¡Un Errante se levanta! Las armas salvajes mueven su armadura.', 300);
     }
     await saca(1); for (const w of o.foe) seeDex(w, 1); await this.say(`¡Empuñas ${b.g[0].d.filter(Boolean).map(wName).join(' y ')}!`, 200); await saca(0);
-    while (!b.over) { const a = await this.ask(); this.mode = 'msg'; this.msg = ''; await this.play(b.turn(a)); }
+    while (!b.over) { const a = await this.ask(); this.mode = 'msg'; this.msg = ''; await this.turno(a); }
     return this.finish();
   }
+  /* un turno: antes de cada golpe se detiene y el aro corre junto con su mensaje, así no alarga la pelea */
+  async turno(a) {
+    const b = this.b, auto = BattleScene.auto && b.wild; if (a.type === 'duo') G.count.duo++;
+    for (const { g } of b.pasos(a)) {
+      const ev = b.flush(); if (auto || !OPTS.tino) { await this.play(ev); b.tino = auto ? 0 : 1; continue; }
+      await this.play(ev.slice(0, -1));
+      if (!G.flags.sabe_tino) { G.flags.sabe_tino = 1; await this.say(`¡A tiempo! Cuando el aro se cierre, ${View.touch ? 'toca la pantalla' : `presiona ${teclaOk()}`}: pegas más fuerte.`, 2600); await this.say('También sirve para cubrirte cuando te atacan. Si fallas, no pasa nada.', 2200); }
+      const [t] = await Promise.all([this.aro(g.s), this.play(ev.slice(-1))]); b.tino = t;
+    }
+    await this.play(b.flush());
+  }
+  aro(s) { return new Promise(res => this.ar = { s, t: 0, d: ARO.d / [1, 1.2, 1.45][+G.opts.fast || 0], res }); }
+  cierraAro(t) { const A = this.ar; if (!A) return; this.ar = null; if (this.msgP) { this.typed = this.msg.length; this.msgP.t = 1e9; } A.res(t); }
+  /* acertó, casi o todavía no; quien presiona muy pronto solo quería avanzar el texto */
+  golpeaAro() {
+    const A = this.ar, e = Math.abs(A.t - A.d), q = OPTS.tino, t = e <= ARO.perfecto[q] ? 2 : e <= ARO.bien[q] ? 1 : 0, c = this.center(this.b.g[1 - A.s]);
+    if (t) { G.count.perf += t > 1; sfx(t > 1 ? 'crit' : 'block'); if (t > 1) buzz(30, .5); this.pop(this.b.g[1 - A.s], t > 1 ? '¡Perfecto!' : 'Bien', t > 1 ? '#ffe060' : '#c8f0ff', 20); this.fx.push({ k: 'impact', x: c.x, y: Math.min(c.y, this.SH - 24), r: t > 1 ? 34 : 20, t: 0, d: 260, R: TYPES[A.s ? 'hielo' : 'luz'].r, dir: 1 }); } else if (e < 420) this.pop(this.b.g[1 - A.s], 'Casi', '#b0a8b8', 20);
+    this.cierraAro(t);
+  }
+  drawAro() {
+    const A = this.ar; if (!A) return; const c = this.center(this.b.g[1 - A.s]), y = Math.min(c.y, this.SH - 24), k = A.t / A.d, r = ARO.r + Math.max(0, 1 - k) * 44, ya = Math.abs(A.t - A.d) <= ARO.bien[OPTS.tino], col = A.s ? '#70c8ff' : '#ffc840';
+    const aro = (r, c1, g) => { const n = Math.max(16, Math.round(r * 2.4)); for (let i = 0; i < n; i++) { const v = i / n * 6.2832; box(Math.round(c.x + Math.cos(v) * r - g / 2), Math.round(y + Math.sin(v) * r - g / 2), g, g, c1); } };
+    aro(ARO.r + 1, '#141018', 4); aro(ARO.r, ya ? '#ffffff' : '#d8d0c0', 2); if (k < 1.02) { aro(r + 1, '#141018', 3); aro(r, ya ? '#ffffff' : col, 2); }
+    const s = View.touch ? 'Toca' : teclaOk(); if (A.t > A.d * .45) { const w = textW(s) + 8; box(Math.round(c.x - w / 2), y - 8, w, 15, '#141018'); textC(s, c.x, y - 6, ya ? '#ffe060' : '#d8d0c0', '#141018'); }
+  }
+  /* pelea sola contra Errantes: se detiene si hay peligro o algo que valga la pena ver */
+  solo() {
+    const b = this.b, g = b.g[0], para = this.nueva ? 'Esta arma no la conocías' : g.hp < g.mx * .35 ? 'Te queda poca vida' : b.noPP(g) ? 'Ya no te quedan usos' : this.o.dark ? 'Un Errante mayor' : '';
+    if (para) { BattleScene.auto = false; sfx('alert'); Toast.add(`Automático en pausa: ${para.toLowerCase()}`); return null; } return b.think(g);
+  }
+  cambiaAuto() { if (!this.b.wild) return; BattleScene.auto = !BattleScene.auto; sfx(BattleScene.auto ? 'ok' : 'back'); this.nueva = false; if (BattleScene.auto && this.mode === 'cmd' && this.list) this.pon?.(); }
   async finish() {
     const { b, o } = this, tr = o.tr; let res = b.over;
     if (res === 'win') {
       music('victoria'); const F = this.L[1], Y = this.L[0]; if (Y.rec) await Y.rec; Y.gn = (Y.gn || 0) + 1; Y.cuadro(Y.W[0] ? 0 : 1, GESTO.junta, 160).then(() => Y.cuadro(Y.W[0] ? 0 : 1, triunfoDe(Y.W), 220, t => 1 - (1 - t) ** 3)); { const p = this.donde(0), w = Y.W[0] || Y.W[1]; if (w) this.w(300).then(() => Parts.burst(w.t[0], p.x + 24 * p.u, p.y - 118 * p.u, 20, 1.1)); }
-      if (tr) { if (!F.cae) await this.tw(420, t => F.cae = t); await this.say(tr.b, 900); const g = tr.gold; G.gold += g; sfx('coin'); await this.say(`¡Ganaste ${g} de oro!`); }
+      if (tr) { if (!F.cae) await this.tw(420, t => F.cae = t); await this.say(tr.b, 900); const g = Math.round(tr.gold * (G.dif > 1 ? 1.5 : 1)); G.gold += g; sfx('coin'); await this.say(`¡Ganaste ${g} de oro!`); }
       else { const p = this.donde(1); for (let i = 0; i < 4; i++) Parts.burst('sombra', p.x + (Math.random() - .5) * 30, p.y - 20 - i * 18 * p.u, 10, .8); await this.tw(560, t => { F.vis = 1 - t; F.oy = -t * 14; }); }
       if (!tr && b.beaten.length) for (const w of b.beaten) { const d = dropsFor(w); G.gold += d.gold; for (const id in d.items) addItem(id, d.items[id]); const l = Object.keys(d.items).map(id => `${ITEMS[id].n}${d.items[id] > 1 ? ' ×' + d.items[id] : ''}`); await this.say(l.length ? `Entre las esquirlas hallaste ${l.join(' y ')}, y ${d.gold} de oro.` : `Recogiste ${d.gold} de oro.`); }
       for (const w of b.captured) { seeDex(w, 2); G.count.caught++; await this.say(`¡${wName(w)} ahora te reconoce como Portador!`); await ofreceNombre(w); const to = giveWeapon(w); if (to === 'box') await this.say('Tu cinturón está lleno. Fue enviada al Cofre de Armas.'); }
@@ -158,7 +204,7 @@ class BattleScene {
   async guarda(s, k) { const w = this.slots[s][k], L = this.L[s]; if (!w) return; sfx('back'); L.mueve(k, { x: L.izq(k) ? -14 : -2, y: -26, a: 70 }, 180); const D = this.d(w); await this.tw(200, t => D.sc = 1 - t); this.slots[s][k] = null; }
 
   /* ---------- órdenes: un turno, una acción ---------- */
-  pickList(mode, items, render, cols = 2, cancel = true, cur = 0) { return new Promise(res => { this.mode = mode; this.list = new List({ items, cols, render, cancel, cur, onPick: (it, i) => { this.list = null; res(i); }, onBack: () => { this.list = null; res(-1); } }); }); }
+  pickList(mode, items, render, cols = 2, cancel = true, cur = 0) { return new Promise(res => { this.mode = mode; this.pon = () => { this.list = null; res(-1); }; this.list = new List({ items, cols, render, cancel, cur, onPick: (it, i) => { this.list = null; res(i); }, onBack: () => { this.list = null; res(-1); } }); }); }
   ordenes() {
     const b = this.b, g = b.g[0], dos = g.d[0] && g.d[1], M = b.modo(0), full = g.imp >= IMPETU;
     return [...g.d.map((w, h) => w && { k: 'mano', h, n: dos ? `${'DI'[h]}: ${w.nick || FAM[w.f].n}` : 'Atacar', c: TYPES[w.t[0]].c }).filter(Boolean),
@@ -168,10 +214,11 @@ class BattleScene {
   async ask() {
     const b = this.b, g = b.g[0];
     for (; ;) {
-      const O = this.ordenes(), i = await this.pickList('cmd', O, (it, x, y, w, h, sel) => { buttonT(x + 1, y + 1, w - 3, h - 3, it.n, sel, { c: it.c, off: it.off }, String(this.list.items.indexOf(it) + 1)); if (it.full && !OPTS.calm && Math.sin(Clock.t / 160) > 0) { box(x + 2, y + 1, w - 5, 1, '#fff0a8'); box(x + 2, y + h - 4, w - 5, 1, '#fff0a8'); } }, View.portrait ? 2 : 4, false, Math.min(this.cur, O.length - 1)), { k, h } = O[this.cur = i];
+      if (BattleScene.auto && b.wild) { const a = this.solo(); if (a) return a; }
+      const O = this.ordenes(), i = await this.pickList('cmd', O, (it, x, y, w, h, sel) => { buttonT(x + 1, y + 1, w - 3, h - 3, it.n, sel, { c: it.c, off: it.off }, String(this.list.items.indexOf(it) + 1)); if (it.full && !OPTS.calm && Math.sin(Clock.t / 160) > 0) { box(x + 2, y + 1, w - 5, 1, '#fff0a8'); box(x + 2, y + h - 4, w - 5, 1, '#fff0a8'); } }, View.portrait ? 2 : 4, false, Math.min(this.cur, O.length - 1)); if (i < 0) continue; const { k, h } = O[this.cur = i];
       if (k === 'mano') {
         const w = g.d[h]; if (b.sinUsos(g, h)) { if (b.noPP(g)) return { type: 'move', h, mi: -1 }; sfx('deny'); Toast.add(`A ${wName(w)} no le quedan usos`); continue; }
-        this.arma = w; const j = await this.pickList('moves', w.mv.map(m => ({ m: MOVES[m.id], pp: m.pp, off: m.pp <= 0, why: 'Sin usos. Repara o usa Aceite de Éter.' })), (it, x, y, w, h, sel) => { buttonT(x + 1, y + 1, w - 3, h - 3, it.m.n, sel, { c: TYPES[it.m.t].c, off: it.off }, String(this.list.items.indexOf(it) + 1)); }, 2, true, this.lm.get(w) || 0);
+        this.arma = w; const j = await this.pickList('moves', w.mv.map(m => ({ m: MOVES[m.id], pp: m.pp, off: m.pp <= 0, why: 'Sin usos. Repara o usa Aceite de Éter.' })), (it, x, y, w, h, sel) => { buttonT(x + 1, y + 1, w - 3, h - 3, it.m.n, sel, { c: TYPES[it.m.t].c, off: it.off }, String(this.list.items.indexOf(it) + 1)); if (!it.off && reaccionDe(b.g[1].sta, it.m) && Math.floor(Clock.t / 260) % 3) { box(x + w - 13, y + 3, 7, 7, '#141018'); box(x + w - 12, y + 4, 5, 5, '#ffe060'); } }, 2, true, this.lm.get(w) || 0);
         if (j < 0) continue; this.lm.set(w, j); return { type: 'move', h, mi: j };
       }
       if (k === 'duo') return { type: 'duo' }; if (k === 'cubre') return { type: 'cubre' }; if (k === 'huir') return { type: 'run' };
@@ -189,21 +236,27 @@ class BattleScene {
   pickTarget(c) { return new Promise(res => { this.mode = 'target'; this.tgt = { c, i: 0, res: v => { this.tgt = null; res(v); } }; }); }
 
   /* ---------- mensajes ---------- */
-  say(t, hold = 560) { this.mode = 'msg'; this.msg = t; this.typed = 0; return new Promise(r => this.msgP = { r, hold: hold / (G.opts.fast ? 2 : 1), t: 0 }); }
+  say(t, hold = 560) { this.mode = 'msg'; this.msg = t; this.typed = 0; return new Promise(r => this.msgP = { r, hold: hold / velo(), t: 0 }); }
   key(a) {
+    if (a === 'auto' || a === 'menu') return this.cambiaAuto(); if (this.ar) { if (a === 'a' || a === 'b') this.golpeaAro(); return; }
+    if (BattleScene.auto && this.b.wild && !this.list && (a === 'a' || a === 'b')) { BattleScene.auto = false; sfx('back'); Toast.add('Tú peleas'); return; }
     if (this.list) return this.list.key(a);
     if (this.tgt) { const T = this.tgt; if (a === 'a') { sfx('ok'); T.res(T.c[T.i]); } else if (a === 'b') { sfx('back'); T.res(-1); } else if (a in DIRS) { sfx('move'); T.i = (T.i + 1) % T.c.length; } return; }
     if (this.msgP && (a === 'a' || a === 'b')) { if (this.typed < this.msg.length) this.typed = this.msg.length; else this.msgP.t = 1e9; }
   }
   tap() { this.key('a'); }
   update(dt) {
-    Parts.update(dt); { const C = this.cam, q = Math.min(1, dt / (C.a > C.z ? 70 : 150)); C.z += ((OPTS.calm ? 1 : C.a) - C.z) * q; C.x += (C.ax - C.x) * q; C.y += (C.ay - C.y) * q; } if (this.rayas > 0) this.rayas -= dt; if (this.shake > 0) this.shake -= dt; this.pops = this.pops.filter(p => (p.t += dt) < 900); this.fx = this.fx.filter(f => (f.t += dt) < f.d);
+    /* la tormenta cae alrededor, nunca encima de quien pelea */
+    if (this.o.tr?.tormenta && !OPTS.calm && !this.negro && Math.random() < dt / 1100) { const W = View.W, x = W * (Math.random() < .5 ? .47 + Math.random() * .08 : .88 + Math.random() * .1); this.fx.push({ k: 'magia', T: 'rayo', x, y: pisoRival(this.SH) - 6, n: 30, g: 0, dir: Math.random() < .5 ? 1 : -1, t: 0, d: 420 }); }
+    if (this.ar) { const A = this.ar, f = A.d - ARO.bien[OPTS.tino]; if (A.t < f && A.t + dt >= f) sfx('move'); if ((A.t += dt) > A.d + ARO.bien[OPTS.tino]) this.cierraAro(0); }
+    /* al conectar, chispas y marcas se congelan un instante */
+    const df = this.para > 0 ? dt * .15 : dt; if (this.para > 0) this.para -= dt; Parts.update(df); { const C = this.cam, q = Math.min(1, dt / (C.a > C.z ? 70 : 150)); C.z += ((OPTS.calm ? 1 : C.a) - C.z) * q; C.x += (C.ax - C.x) * q; C.y += (C.ay - C.y) * q; } if (this.rayas > 0) this.rayas -= dt; if (this.shake > 0) this.shake -= dt; this.pops = this.pops.filter(p => (p.t += dt) < 900); this.fx = this.fx.filter(f => (f.t += df) < f.d);
     this.L.forEach((l, s) => { l.cansa = this.F[s].hp < this.F[s].mx * .28 ? 1 : 0; l.update(dt, this.slots[s]); }); for (const F of this.F) if (F.brilla > 0) F.brilla -= dt;
     /* brasas del ambiente */
     if (this.o.tr?.lado === 'corr' && !OPTS.calm && Math.random() < .22) { const p = this.donde(1); Parts.add({ x: p.x + (Math.random() - .5) * 44 * p.u, y: p.y - Math.random() * 90 * p.u, vx: (Math.random() - .5) * 8, vy: -16 - Math.random() * 18, d: 900, r: ['#ff6070', '#b82048', '#601038', '#280818'], s: Math.random() < .3 ? 2 : 1 }); }
     if ((this.pt2 += dt) > 170 && !OPTS.calm) { this.pt2 = 0; const v = { volcan: '#ff9848', ruinas: '#e8f4ff', santuario: '#90f0ff', anegado: '#90f0e8', gruta: '#d8e8e0', bosque: '#b8f078', raices: '#c0f070', horno: '#ff9848', mina: '#e8c088', canon: '#f0c890', glaciar: '#e8f8ff', bastion: '#ffc890' }[this.o.bg] || BIOMA[this.o.bg]?.part || '#ffe0a0', nieve = this.o.bg === 'ruinas'; Parts.add({ x: Math.random() * View.W, y: nieve ? 0 : this.SH * (.45 + Math.random() * .5), vx: (Math.random() - .5) * 16, vy: nieve ? 26 : -12 - Math.random() * 14, d: 2200, s: 2, c: v, sw: 1, k: 'q' }); }
     for (const [, D] of this.disp) { if (D.fl > 0) D.fl -= dt; D.blink += dt; }
-    if (this.msgP) { if (this.typed < this.msg.length) this.typed += dt / (G.opts.fast ? 9 : 17); else if ((this.msgP.t += dt) > this.msgP.hold) { const r = this.msgP.r; this.msgP = null; r(); } }
+    if (this.msgP) { if (this.typed < this.msg.length) this.typed += dt / (17 / velo()); else if ((this.msgP.t += dt) > this.msgP.hold) { const r = this.msgP.r; this.msgP = null; r(); } }
     if ((this.pt += dt) > 110) { this.pt = 0; const l = [0, 1, 2, 3].filter(i => { const w = this.slots[i >> 1][i & 1]; return w && this.d(w).sc > .9 && this.d(w).vis > .5; }); if (l.length) { const i = pickR(l), c = this.punto(i >> 1, i & 1); Parts.aura(pickR(this.slots[i >> 1][i & 1].t), c.x, c.y, c.size); } }
   }
 
@@ -214,7 +267,8 @@ class BattleScene {
       switch (e.k) {
         case 'msg': await this.say(e.text); break;
         case 'sfx': sfx(e.s); break;
-        case 'move': { let n = i + 1; while (evs[n]?.k === 'msg') n++; let g = 0; while (evs[n + g]?.k === 'hit') g++; await this.animMove(e, g, evs[n]?.k === 'miss'); break; }
+        case 'reac': { if (s) G.count.reac++; const c = this.center(e.u); sfx('super'); Parts.burst(e.t, c.x, c.y, 46, 1.8); this.fx.push({ k: 'impact', x: c.x, y: c.y, r: c.size * 1.2, t: 0, d: 420, R: TYPES[e.t].r, dir: 1 }); this.shake = 260; this.pop(e.u, e.n, TYPES[e.t].r[1], 26); await this.w(200); break; }
+        case 'move': { let n = i + 1; while (evs[n]?.k === 'msg') n++; let g = 0; while (evs[n + g]?.k === 'hit') g++; let z = i + 1; while (evs[z] && evs[z].k !== 'move' && evs[z].k !== 'faint') z++; this.remata = g === 1 && evs[z]?.k === 'faint' && evs[z].u !== e.u; await this.animMove(e, g, evs[n]?.k === 'miss'); this.remata = 0; break; }
         case 'cadena': this.pop(e.u, 'Cadena', '#ffe080', 16); sfx('buff'); break;
         case 'hit': { const mas = evs[i + 1]?.k === 'hit', r = this.rep; await this.animHit(e, mas); if (r) { if (mas && r.n-- > 0) await r.da(); else { this.rep = null; r.fin(); } } break; }
         case 'imp': { F.imp = e.imp; F.brilla = 500; if (e.imp >= IMPETU) { const c = this.center(e.u), d = this.slots[s].filter(Boolean); sfx('buff'); for (const w of d) Parts.burst(w.t[0], c.x, c.y, 16, 1); await this.w(140); } break; }
@@ -260,17 +314,20 @@ class BattleScene {
     if (m.c === 'est' && !hostil) { sfx(m.t === 'forja' ? 'buff' : m.t); L.aura = [TYPES[m.t].r[2], TYPES[m.t].r[2]]; this.tw(200, t => L.auraK = t); K(GESTO.junta, 130).then(() => K(GESTO.invoca, 130)); await this.w(260); const c = this.center(u); Parts.burst(m.t, c.x, c.y, 22, .9); await this.w(320); baja(); vuelve(240); return; }
     const c = this.center(F);
     const saeta = m.fx.far || duo && !dos && w.f === 'arco'; if (m.c === 'fis' && !saeta) {
-      const V = GOLPES[w.f], una = duo && !dos, A = una ? V.find(a => a.f) || V[0] : formaDe(w, m), cruce = duo && dos, AL = s ? 1 : .42, salto = (cruce ? 42 : A.salto || 0) * (s ? 1 : .55), R = t => TYPES[t === 'forja' ? w.t[0] : t].r, grande = fuerte || duo;
+      const V = GOLPES[w.f], una = duo && !dos, A = una ? V.find(a => a.f) || V[0] : formaDe(w, m), cruce = duo && dos, AL = s ? .36 : .42, salto = (cruce ? 42 : A.salto || 0) * (s ? .3 : .55), R = t => TYPES[t === 'forja' ? w.t[0] : t].r, grande = fuerte || duo;
       /* corre hacia el rival: el Portador se aleja de nosotros, el rival se nos viene encima. Quien cruza termina del otro lado */
-      const cruza = !cruce && A.cruza, DX = (ot.x - me.x) + dir * (cruza ? (s ? 34 * me.u : 34 * ot.u) : -60 * (s ? me.u * 1.2 : ot.u)), DY = s ? 26 * me.u : ot.y + 7 - me.y, y0 = L.oy;
-      if (una && L.oy) { const o = L.oy; this.tw(160, t => L.oy = o * (1 - t)); } if (cruce) await K(CRUCE.encoge, 120); else for (const [f, ms] of A.carga) { await K(f, ms); if (A.chispas) for (let q = 0; q < 6; q++) Parts.add({ x: me.x - dir * (20 + Math.random() * 24) * me.u, y: Math.min(me.y, this.SH) - 4, vx: -dir * Math.random() * 60, vy: -20 - Math.random() * 40, g: 160, d: 300, s: 2, r: R(tx[0]) }); }
+      const cruza = !cruce && A.cruza, DX = (ot.x - me.x) + dir * (cruza ? (s ? 34 * me.u : 34 * ot.u) : -60 * (s ? me.u * 1.2 : ot.u)), DY = s ? 42 * me.u : ot.y + 7 - me.y;
+      if (una && L.oy) { const o = L.oy; this.tw(160, t => L.oy = o * (1 - t)); } if (cruce) await K(CRUCE.encoge, 120); else for (const [f, ms] of A.carga) { /* da un paso al frente para que el arma se vea entera; el rival se echa atrás */
+        const xa = L.ox, ya = L.oy, xb = s ? 5 : 9 * me.u, yb = s ? 0 : -({ 7: 32, 12: 34, 18: 34, 4: 17, 10: 12 }[f.p] ?? 12) * me.u; this.tw(ms, t => { const q = sua(t); L.ox = lerp(xa, xb, q); L.oy = lerp(ya, yb, q); }); await K(f, ms); if (A.chispas) for (let q = 0; q < 6; q++) Parts.add({ x: me.x - dir * (20 + Math.random() * 24) * me.u, y: Math.min(me.y, this.SH) - 4, vx: -dir * Math.random() * 60, vy: -20 - Math.random() * 40, g: 160, d: 300, s: 2, r: R(tx[0]) }); }
       if (grande && !cruce) { if (cruza) { const p = this.enMano(s, i, 10); this.fx.push({ k: 'brillo', x: p.x, y: p.y, r: 13, t: 0, d: 240 }); sfx('crit'); } await this.tw(130, t => L.sx = Math.sin(t * 40) * 1.2); L.sx = 0; }
-      sfx('throw'); polvo(me.x, me.y, salto || cruza ? 16 : 9, cruza ? 1.6 : 1); if (grande) this.mira(1.1, c.x - dir * 16, c.y); L.fan = []; K(cruce ? CRUCE.vuela : A.trae, cruza ? 40 : 90); const yG = (salto && !cruce ? A.golpe[0][0].y || 0 : 0) * AL;
-      await this.tw(salto ? 240 : cruza ? 110 : 180, t => { const q = cruza ? t : t * t; if (!salto && !cruza) L.p = Math.floor(t * 3) & 1 ? P_.corre2 : P_.corre; L.ox = DX * q; L.oy = lerp(y0, DY + yG * ot.u, q) - Math.sin(t * Math.PI) * (salto || 5); L.z = lerp(1, Z, q); if (A.chispas && !cruce) Parts.add({ x: me.x + L.ox - dir * 16, y: Math.min(me.y + L.oy, this.SH) - 3, vx: -dir * (30 + Math.random() * 60), vy: -20 - Math.random() * 40, g: 160, d: 320, s: 2, r: R(tx[0]) }); }); L.fan = null; L.golpe = cruce ? 2 : i;
+      const x0 = L.ox, y0 = L.oy; sfx('throw'); polvo(me.x, me.y, salto || cruza ? 16 : 9, cruza ? 1.6 : 1); this.mira(grande ? 1.14 : 1.07, c.x - dir * 16, c.y); L.fan = []; K(cruce ? CRUCE.vuela : A.trae, cruza ? 40 : 90); const yG = (salto && !cruce ? A.golpe[0][0].y || 0 : 0) * AL;
+      await this.tw(salto ? 240 : cruza ? 110 : 180, t => { const q = cruza ? t : t * t; if (!salto && !cruza) L.p = Math.floor(t * 3) & 1 ? P_.corre2 : P_.corre; L.ox = lerp(x0, DX, q); L.oy = lerp(y0, DY + yG * ot.u, q) - Math.sin(t * Math.PI) * (salto || 5); L.z = lerp(1, Z, q); if (A.chispas && !cruce) Parts.add({ x: me.x + L.ox - dir * 16, y: Math.min(me.y + L.oy, this.SH) - 3, vx: -dir * (30 + Math.random() * 60), vy: -20 - Math.random() * 40, g: 160, d: 320, s: 2, r: R(tx[0]) }); }); L.fan = null; L.golpe = cruce ? 2 : i;
       /* cada corte deja su marca: media luna, aro de giro, punta o impacto */
       const marca = (k, q, t, esp) => { const x = { t: 'thrust', i: 'impact', 2: 'giro' }[k] || 'slash'; this.fx.push({ k: x, x: c.x, y: c.y, r: c.size * q, t: 0, d: x === 'giro' ? 330 : grande ? 340 : 270, R: R(t), dir: esp ? -dir : dir, inv: k === 1, gr: k === 2 ? 0 : (Math.random() - .5) * .3 }); if (falla) return; Parts.burst(t, c.x, c.y, grande ? 20 : 11, grande ? 1.5 : 1.1); };
       const suelo = () => { this.fx.push({ k: 'grieta', x: c.x, y: ot.y - 1, r: (grande ? 60 : 44) * ot.u * (s ? 1.3 : 1), t: 0, d: 900, R: R(tx[0]), n: Math.random() * 200 | 0 }); polvo(c.x, ot.y, 20, 1.8); polvo(c.x + 12, ot.y, 8, -1.8); for (let q = 0; q < 9; q++) Parts.add({ x: c.x + (Math.random() - .5) * 40, y: Math.min(ot.y, this.SH - 2), vx: (Math.random() - .5) * 90, vy: -70 - Math.random() * 90, g: 300, d: 560, s: 3, c: q & 1 ? '#6a5c50' : '#40362f' }); };
       const O = this.L[1 - s], tiembla = (fz, c = 'i', ult) => this.recibe(1 - s, fz, c, ult, falla, golpes);
+      /* cada corte acerca la cámara un poco; el último pega la cara al choque y lo detiene todo */
+      const pega = (ult, t, k) => { if (falla) return; if (!OPTS.calm) this.cam.z = Math.min(1.5, this.cam.z + .035); if (!ult) { this.para = 30; return; } const fin = this.remata; this.mira(fin ? 1.42 : grande ? 1.32 : 1.18, c.x - dir * 8, c.y); this.para = fin ? 260 : grande ? 130 : 80; if (fin) { this.negro = .5; this.rayas = 460; if (!OPTS.calm) this.fx.push({ k: 'corte', x: c.x, y: c.y, a: dir * ({ 0: .55, 1: -.6, 2: -.06, t: -.04 }[k] ?? -.35), t: 0, d: 420, R: R(t) }); sfx('crit'); } };
       if (cruce) {
         const baile = baileDe(...this.slots[s]); if (baile === 'equis') {
         await K(CRUCE.uno, 80, ace); marca(0, 1.1, tx[0]); sfx(tx[0]); this.shake = 160; tiembla(6, 0); await this.w(90);
@@ -283,11 +340,11 @@ class BattleScene {
           const R5 = [['r0', 't', 0], ['r1', 't', 5], ['r2', 1, -4], ['r3', 0, 6], ['r0', 2, -2], ['r1', 't', 8]]; for (const [n, [k, c2, x]] of R5.entries()) { const xa = L.ox; this.tw(46, t => L.ox = lerp(xa, DX + dir * x * ot.u, t)); await K(CRUCE[k], 46, ace); marca(c2, .85 + n * .04, tx[n & 1]); sfx(n & 1 ? 'throw' : tx[0]); tiembla(4 + n * .6, c2); await this.w(20); }
           await K(CRUCE.r4, 60); marca(2, 1.2, tx[0]); marca(2, .9, tx[1]); tiembla(6, 1); this.tw(110, t => L.oy = DY - 16 * AL * ot.u * t); this.rayas = 420; await this.w(150);
         }
-        const oyF = L.oy; this.tw(70, t => L.oy = lerp(oyF, DY, t)); await K(baile === 'martillo' ? CRUCE.martillo : baile === 'rafaga' ? CRUCE.abre : CRUCE.final, 80, ace); L.oy = DY; marca(0, 1.3, tx[1]); marca(0, 1.15, tx[0], 1); sfx(tx[0]); tiembla(12, 0, 1); this.estalla(tx[1], c); suelo(); if (!falla) { this.magia(tx[1], 1 - s, baile === 'martillo' ? 1 : 0, dir, .95); if (tx[0] !== tx[1]) this.w(110).then(() => this.magia(tx[0], 1 - s, 0, -dir, .8)); } await this.w(70);
+        const oyF = L.oy; this.tw(70, t => L.oy = lerp(oyF, DY, t)); await K(baile === 'martillo' ? CRUCE.martillo : baile === 'rafaga' ? CRUCE.abre : CRUCE.final, 80, ace); L.oy = DY; marca(0, 1.3, tx[1]); marca(0, 1.15, tx[0], 1); sfx(tx[0]); tiembla(18, 0, 1); this.estalla(tx[1], c); pega(1, tx[0], 0); suelo(); if (!falla) { this.magia(tx[1], 1 - s, baile === 'martillo' ? 1 : 0, dir, .95); if (tx[0] !== tx[1]) this.w(110).then(() => this.magia(tx[0], 1 - s, 0, -dir, .8)); } await this.w(this.remata ? 330 : 120); this.negro = 0;
       } else {
         let yA = yG, cortes = 0; const total = A.golpe.filter(q => q[0].c != null).length; for (const [f, ms] of A.golpe) {
-          if (f.c != null) { cortes++; const ult = cortes === total; if (cruza) { this.negro = 0; this.mira(1.14, c.x, c.y); } marca(f.c, (grande ? 1.05 : .86) * (ult ? 1.1 : .9), cortes & 1 ? tx[0] : tx[1] || tx[0]); sfx(ult ? tx[0] : 'throw'); tiembla(ult ? 8 : 4, f.c, ult); if (ult && !falla && !una && m.t !== 'forja') this.magia(m.t, 1 - s, 0, dir, fuerte ? .95 : .66); if (f.j) L.golpe = dos ? 1 - i : i; else L.golpe = i; if (ult && una) { this.rayas = 260; if (m.t2) { marca(f.c === 2 ? 0 : f.c, 1.25, m.t2, 1); sfx(m.t2); } this.estalla(tx[0], c); if (!falla) this.magia(tx[1], 1 - s, 1, dir); } }
-          const y1 = (f.y || 0) * AL, y2 = yA, xa = L.ox, xb = DX + dir * (f.x || 0) * ot.u; if (y1 !== y2 || xa !== xb) this.tw(ms, t => { L.oy = DY + lerp(y2, y1, t) * ot.u; L.ox = lerp(xa, xb, t); }); yA = y1; const cae = A.grieta && y2 < 0 && !y1; await K(f, ms, ms > 60 ? sua : t => t); /* el golpe que cuenta se congela un instante */ if (f.c != null && cortes === total && !falla) { await this.w(grande ? 95 : 60); } if (cae) { suelo(); this.shake = grande ? 320 : 220; sfx('bump'); }
+          if (f.c != null) { cortes++; const ult = cortes === total; if (cruza) { this.negro = 0; this.mira(1.14, c.x, c.y); } marca(f.c, (grande ? 1.05 : .86) * (ult ? 1.1 : .9), cortes & 1 ? tx[0] : tx[1] || tx[0]); sfx(ult ? tx[0] : 'throw'); tiembla(ult ? grande ? 17 : 13 : 5, f.c, ult); pega(ult, tx[0], f.c); if (ult && !falla && !una && m.t !== 'forja') this.magia(m.t, 1 - s, 0, dir, fuerte ? .95 : .66); if (f.j) L.golpe = dos ? 1 - i : i; else L.golpe = i; if (ult && una) { this.rayas = 260; if (m.t2) { marca(f.c === 2 ? 0 : f.c, 1.25, m.t2, 1); sfx(m.t2); } this.estalla(tx[0], c); if (!falla) this.magia(tx[1], 1 - s, 1, dir); } }
+          const y1 = (f.y || 0) * AL, y2 = yA, xa = L.ox, xb = DX + dir * (f.x || 0) * ot.u; if (y1 !== y2 || xa !== xb) this.tw(ms, t => { L.oy = DY + lerp(y2, y1, t) * ot.u; L.ox = lerp(xa, xb, t); }); yA = y1; const cae = A.grieta && y2 < 0 && !y1; await K(f, ms, ms > 60 ? sua : t => t); /* el golpe que cuenta se congela un instante */ if (f.c != null && cortes === total && !falla) { await this.w(this.remata ? 330 : grande ? 130 : 80); if (this.remata) this.negro = 0; } if (cae) { suelo(); this.shake = grande ? 320 : 220; sfx('bump'); }
         }
         L.oy = DY + yA * ot.u; if (grande) this.shake = Math.max(this.shake, 280); if (fuerte && !A.grieta) polvo(c.x, ot.y, 14, 1.3);
       }
@@ -303,11 +360,11 @@ class BattleScene {
     for (let q = 0; q < 16; q++) { const v = Math.random() * 6.28; Parts.add({ x: from.x + Math.cos(v) * 34, y: from.y - 14 * me.u + Math.sin(v) * 34, vx: -Math.cos(v) * 100, vy: -Math.sin(v) * 100, d: 320, r: TYPES[m.t].r, s: 2 }); }
     await this.w(fuerte ? 480 : 390); L.golpe = duo && dos ? 2 : i; const g = tiro ? { ...GESTO.suelta, p: fuerte ? P_.pliega : bajo ? P_.remate : P_.guardia } : duo && dos ? GESTO.lanza : CJ[2], y0 = L.oy, x0 = L.ox; if (fuerte) this.mira(1.1, c.x, c.y); if (tiro) this.fx.push({ k: 'brillo', ...this.enMano(s, i, 12), r: 10, t: 0, d: 160 }); K(duo && dos ? { ...g, o: g.m } : g, tiro ? 70 : 100, ace); this.tw(100, t => { L.ox = lerp(x0, (tiro ? -6 : 7) * dir + x0 * .6, t); L.oy = tiro && fuerte ? y0 : y0 * (1 - t); }).then(() => { if (!tiro) polvo(me.x, me.y, 6); }); if (!tiro) await this.w(100); sfx(m.t); Object.assign(from, this.enMano(s, i, tiro ? 8 : w.f === 'guanteletes' || w.f === 'escudo' ? 6 : 30));
     if (!tiro) { /* cada elemento llega a su modo: corre por el suelo, cae del cielo o vuela */
-      const T2 = duo && m.t2 && m.t2 !== m.t ? [m.t, m.t2] : [m.t], y1 = Math.min(me.y, this.SH - 4), g = fuerte || duo ? 1 : 0; if (CJ === CONJURO.clava && !duo) { this.fx.push({ k: 'grieta', x: from.x, y: y1 - 2, r: 34 * me.u, t: 0, d: 700, R: TYPES[m.t].r, n: Math.random() * 200 | 0 }); this.shake = 160; sfx('bump'); }
+      const T2 = duo && m.ts ? m.ts : duo && m.t2 && m.t2 !== m.t ? [m.t, m.t2] : [m.t], y1 = Math.min(me.y, this.SH - 4), g = fuerte || duo ? 1 : 0; if (CJ === CONJURO.clava && !duo) { this.fx.push({ k: 'grieta', x: from.x, y: y1 - 2, r: 34 * me.u, t: 0, d: 700, R: TYPES[m.t].r, n: Math.random() * 200 | 0 }); this.shake = 160; sfx('bump'); }
       await Promise.all(T2.map(async (T, k) => { if (k) await this.w(150); if (DEL_SUELO.includes(T)) { for (let q = 1; q < 4; q++) { const z = q / 4, X = lerp(from.x, c.x, z), Y = lerp(y1, ot.y, z); this.fx.push({ k: 'magia', T, x: X, y: Y, n: 30 * lerp(me.u, ot.u, z), g: 0, dir, t: 0, d: 380 }); Parts.burst(T, X, Y - 6, 6, .7); await this.w(65); } }
         else if (DEL_CIELO.includes(T)) { this.fx.push({ k: 'runa', x: c.x, y: ot.y - 1, r: Math.round(34 * ot.u), t: 0, d: 460, R: TYPES[T].r }); await this.w(190); }
         else { const f = { k: 'orb', x: from.x, y: from.y, r: g ? 9 : 6, t: 0, d: 9999, R: TYPES[T].r, dir }; this.fx.push(f); await this.tw(230, q => { f.x = lerp(from.x, c.x, q); f.y = lerp(from.y, c.y, q) - Math.sin(q * Math.PI) * 14; f.e = lerp(1, s ? 1.3 : .8, q); Parts.add({ x: f.x, y: f.y, r: TYPES[T].r, d: 260, s: 3, vx: (Math.random() - .5) * 20, vy: (Math.random() - .5) * 20 }); }); f.d = 0; }
-        if (falla) this.recibe(1 - s, 0, 'i', 1, true); this.magia(T, 1 - s, g, dir, m.p ? 1 : .75); sfx(T); await this.w(T === 'forja' ? 300 : T === 'agua' ? 260 : 170); if (!falla) { const z = { fuego: 1, natura: 't', tierra: 1, viento: 1, hielo: 1, rayo: 0, luz: 0, forja: 0, agua: 2, sombra: 't' }[T]; this.recibe(1 - s, g ? 9 : 6, z, g && z === 1, false, golpes); Parts.burst(T, c.x, c.y, g ? 34 : 20, g ? 1.5 : 1); } if (g) this.shake = 300; await this.w(g ? 260 : 170); }));
+        if (falla) this.recibe(1 - s, 0, 'i', 1, true); this.magia(T, 1 - s, g, dir, m.p ? 1 : .75); sfx(T); await this.w(T === 'forja' ? 300 : T === 'agua' ? 260 : 170); if (!falla) { const z = { fuego: 1, natura: 't', tierra: 1, viento: 1, hielo: 1, rayo: 0, luz: 0, forja: 0, agua: 2, sombra: 't', mito: 0 }[T]; this.recibe(1 - s, g ? 9 : 6, z, g && z === 1, false, golpes); Parts.burst(T, c.x, c.y, g ? 34 : 20, g ? 1.5 : 1); } if (g) this.shake = 300; await this.w(g ? 260 : 170); }));
       baja(); this.negro = 0; vuelve(260); if (g && !falla) { this.shake = 320; this.flash = { c: TYPES[m.t2 || m.t].r[1], t: 120 }; tween(120, t => { if (this.flash) this.flash.t = 120 * (1 - t); }).then(() => this.flash = null); } return;
     }
     await Promise.all((duo ? [0, 1] : [0]).map(k => { const f = { k: tiro ? 'arrow' : 'orb', x: from.x, y: from.y, r: duo ? 12 : fuerte ? 10 : 7, t: 0, d: 9999, R: TYPES[tx[k] === 'forja' && tiro ? w.t[0] : tx[k]].r, dir, sube: c.y - from.y }, T = tx[k]; this.fx.push(f); return this.tw(tiro ? 200 : duo ? 420 : 300, q => { f.x = lerp(from.x, c.x, q); f.y = lerp(from.y, c.y, q) - Math.sin(q * Math.PI) * (tiro ? 4 : 14) + (duo ? Math.sin(q * 9 + k * Math.PI) * 16 * (1 - q) : 0); f.e = lerp(1, s ? 1.4 : .75, q); if (!tiro) Parts.add({ x: f.x, y: f.y, r: TYPES[T].r, d: 260, s: 3, vx: (Math.random() - .5) * 20, vy: (Math.random() - .5) * 20 }); }).then(() => { f.d = 0; Parts.burst(T, c.x, c.y, fuerte ? 34 : 20, fuerte ? 1.5 : 1); }); }));
@@ -318,7 +375,9 @@ class BattleScene {
   /* quien recibe se dobla según de dónde viene el golpe; si el ataque falla, se quita */
   recibe(s, fz, c, ult, falla, golpes = 1) {
     const O = this.L[s], em = s ? 1 : -1, i = O.W[0] ? 0 : 1; if (O.rec) return; if (falla) { if (this.evade) return; this.evade = 1; sfx('miss'); O.gesto(i, GESTO.esquiva, 60, 420, 220); this.tw(620, t => O.sx = Math.sin(Math.min(1, t * 1.3) * Math.PI) * em * 30).then(() => O.sx = 0); return; }
-    O.blanco = 50; this.ultimo = c; O.gesto(i, RECIBE[c] || RECIBE.i, 55, golpes ? 320 : 120, 260); this.tw(120, t => O.sx = em * fz * Math.sin(t * Math.PI)).then(() => O.sx = 0);
+    O.blanco = 50; this.ultimo = c; O.gesto(i, RECIBE[c] || RECIBE.i, 55, golpes ? 320 : 120, 260); this.tw(ult ? 240 : 120, t => O.sx = em * fz * Math.sin(Math.PI * (ult ? t ** .55 : t))).then(() => O.sx = 0);
+    /* el último golpe lo arrastra: los pies levantan tierra */
+    if (ult && c !== 1) { const p = this.donde(s); for (let q = 0; q < 9; q++) Parts.add({ x: p.x + (Math.random() - .3) * 24 * em, y: Math.min(p.y, this.SH - 3), vx: em * (20 + Math.random() * 70), vy: -8 - Math.random() * 22, d: 420, s: 3, c: q & 1 ? '#b8a890' : '#80705c' }); }
     if (c === 1 && ult && !OPTS.calm) { const u = this.donde(s).u; O.vuela = 1; this.tw(420, t => { if (!O.rec) O.oy = -Math.sin(t * Math.PI) * 17 * u; }).then(() => { O.vuela = 0; if (!O.rec) { O.oy = 0; const p = this.donde(s); for (let q = 0; q < 8; q++) Parts.add({ x: p.x + (Math.random() - .5) * 34, y: Math.min(p.y, this.SH - 3), vx: (Math.random() - .5) * 60, vy: -10 - Math.random() * 20, d: 340, s: 3, c: q & 1 ? '#b8a890' : '#80705c' }); } }); }
   }
   /* dónde está ahora la mano i, con todo y salto o carrera; l: cuánto más allá, sobre el arma */
@@ -375,7 +434,9 @@ class BattleScene {
       if (f.k === 'slash' || f.k === 'giro') { const aro = f.k === 'giro', r = Math.round(f.r * (aro ? .95 : 1.05)), im = lunaFx(R, r, Math.min(9, t * 10 | 0), aro), n = im.width / 2; cx.save(); cx.translate(par(x - (aro ? 0 : f.dir * r * .42)), par(y + (aro ? 4 : r * .3 * (f.inv ? -1 : 1)))); if (f.gr) cx.rotate(f.gr); cx.scale(f.dir, f.inv ? -1 : 1); cx.drawImage(im, -n / 2, -n / 2, n, n); cx.restore(); }
       if (f.k === 'magia') { const im = magiaFx(f.T, f.n, f.g, Math.min(CUADROS_M - 1, t * CUADROS_M | 0)); cx.save(); cx.translate(par(x), par(y)); cx.scale(f.dir, 1); cx.drawImage(im, -im.px / 2, -im.py / 2); cx.restore(); }
       if (f.k === 'brillo') { const q = Math.sin(t * Math.PI) * f.r; for (let k = -q; k <= q; k++) { const g = Math.abs(k) < q * .3 ? 1 : 0; box(x + k, y - g, 1, 1 + g * 2, '#ffffff'); box(x - g, y + k, 1 + g * 2, 1, '#ffffff'); } }
-      if (f.k === 'impact') { const r = f.r * (.4 + t * .8); for (let i = 0; i < 8; i++) { const a = i * .785 + .3; for (let k = 0; k < 7; k++) { const q = r * (.35 + k * .1); box(x + Math.cos(a) * q, y + Math.sin(a) * q * .8, 3 - (k >> 1) + (t < .5 ? 1 : 0), 3 - (k >> 1) + (t < .5 ? 1 : 0), k < 3 ? '#ffffff' : R[1]); } } if (t < .4) { cx.fillStyle = '#ffffff'; cx.beginPath(); cx.arc(x, y, r * .32, 0, 7); cx.fill(); } }
+      if (f.k === 'impact') { const im = choqueFx(R, f.r * 1.15, Math.min(7, t * 8 | 0)), n = im.width / 2; cx.drawImage(im, par(x) - n / 2, par(y) - n / 2, n, n); }
+      /* el golpe que acaba el duelo: una línea de luz parte la pantalla */
+      if (f.k === 'corte') { const l = View.W * .9 * Math.min(1, .55 + t * 6), g = 4 * (1 - t) ** 1.4, c = Math.cos(f.a), s = Math.sin(f.a); for (const [q, col] of [[2.1, R[2]], [1.4, R[1]], [.7, '#ffffff']]) { cx.fillStyle = col; cx.beginPath(); cx.moveTo(x - c * l, y - s * l); cx.lineTo(x - s * g * q, y + c * g * q); cx.lineTo(x + c * l, y + s * l); cx.lineTo(x + s * g * q, y - c * g * q); cx.fill(); } }
       /* punta: un huso de luz que atraviesa, con dos hilos */
       if (f.k === 'thrust') { const l = f.r * 2.1, a = clamp(t * 3.2, 0, 1) * l, b = clamp(t * 1.9 - .55, 0, 1) * l, gr = f.gr || 0; for (let k = b; k < a; k++) { const q = (k - b) / (a - b || 1), g = Math.sin(q ** 1.8 * 3.14) * 5 * (1 - t * .6), X = x + (k - f.r * 1.15) * f.dir, Y = y - (k - f.r * 1.15) * gr; if (g > 1) { box(X, Y - g, 1, g * 2, R[2]); box(X, Y - g * .66, 1, g * 1.32, R[1]); } box(X, Y - g * .3, 1, Math.max(1, g * .6), '#ffffff'); if (k & 3) { box(X, Y - 9 - q * 2, 1, 1, R[1]); box(X, Y + 9 + q * 2, 1, 1, R[1]); } } }
       if (f.k === 'orb') { const s = (f.r + Math.sin(f.t / 30)) * (f.e || 1); for (const [k, c] of [[1.5, R[3]], [1.15, R[2]], [.8, R[1]], [.45, '#ffffff']]) { const q = Math.round(s * k); for (let j = -q; j <= q; j++) { const w = Math.round(Math.sqrt(q * q - j * j)); box(x - w, y + j, w * 2, 1, c); } } }
@@ -383,7 +444,7 @@ class BattleScene {
       if (f.k === 'shield') { cx.strokeStyle = t < .5 ? '#ffffff' : '#90c8ff'; cx.lineWidth = 2; cx.beginPath(); for (let i = 0; i <= 6; i++) cx.lineTo(Math.round(x + Math.cos(i * 1.047 + .52) * f.r * (1 + t * .2)), Math.round(y + Math.sin(i * 1.047 + .52) * f.r * (1 + t * .2))); cx.globalAlpha = 1 - t; cx.stroke(); cx.globalAlpha = 1; }
       if (f.k === 'seal') { const im = itemIcon(f.id); cx.save(); cx.translate(Math.round(x), Math.round(y)); cx.rotate(Math.round((f.rot || 0) * 2) / 2 * .4); cx.drawImage(im, -8, -8); cx.restore(); }
     }
-    for (const p of this.pops) { const t = p.t / 900, y = p.y - Math.sin(Math.min(1, t * 2) * 1.57) * 16; if (t > .8 && Math.floor(p.t / 40) & 1) continue; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) textC(p.s, p.x + a, y + b, '#28202c'); textC(p.s, p.x, y, p.c); }
+    this.drawAro(); for (const p of this.pops) { const t = p.t / 900, y = p.y - Math.sin(Math.min(1, t * 2) * 1.57) * 16; if (t > .8 && Math.floor(p.t / 40) & 1) continue; for (const [a, b] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) textC(p.s, p.x + a, y + b, '#28202c'); textC(p.s, p.x, y, p.c); }
   }
   draw(cx) {
     const W = View.W, SH = this.SH, b = this.b, PH = View.H - SH; cx.save(); cx.beginPath(); cx.rect(0, 0, W, SH + 1); cx.clip(); if (this.shake > 0 && !OPTS.calm) cx.translate(Math.round(Math.sin(this.shake / 14) * 3), Math.round(Math.cos(this.shake / 11) * 2));
@@ -397,11 +458,14 @@ class BattleScene {
     Parts.draw(cx); this.drawFx(cx); cx.restore();
     /* rayas de fuerza que apuntan al choque */
     if (this.rayas > 0 && !OPTS.calm) { const p = this.center(this.b.g[1 - Math.max(0, this.ataca)]), n = Clock.t / 45 | 0; cx.fillStyle = '#ffffff'; for (let i = 0; i < 34; i++) { const a = i * .185 + rn(i, n) * .16, r = Math.min(W, SH * 1.6) * (.42 + rn(n, i) * .2), g = .012 + rn(i + 7, n) * .016; cx.globalAlpha = .16 + rn(i, 3 + n) * .3; cx.beginPath(); cx.moveTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); cx.lineTo(p.x + Math.cos(a - g) * W * 1.3, p.y + Math.sin(a - g) * W * 1.3); cx.lineTo(p.x + Math.cos(a + g) * W * 1.3, p.y + Math.sin(a + g) * W * 1.3); cx.fill(); } cx.globalAlpha = 1; }
-    const pw = Math.min(136, Math.round(W * (View.portrait ? .56 : W < 330 ? .47 : .4))), h0 = this.altoPlaca(0), y0 = SH - h0 - 3; const lj = this.L[0], sube = lj.vis > 0 && (Math.abs(lj.ox) > 8 || this.negro > .15 || this.ataca >= 0 || Math.abs(this.L[1].ox) > 8); this.velo = clamp((this.velo || 0) + (sube ? .12 : -.12), 0, .65); cx.globalAlpha = 1 - this.velo; this.panel(1, 4 + View.sl, 4, pw); cx.globalAlpha = 1; this.panel(0, W - pw - 4 - View.sr, y0, pw);
-    if (1 - this.slide > .9) { const m = modoDe(...this.slots[0]); if (m) textR(fit(m.es && this.mode !== 'msg' && Math.floor(Clock.t / 2400) & 1 ? m.es.n : m.n, pw + 20), W - 6 - View.sr, y0 - 13, '#ffe8a0', '#1c1018'); }
+    const pw = Math.min(136, Math.round(W * (View.portrait ? .56 : W < 330 ? .47 : .4))), h0 = this.altoPlaca(0), y0 = SH - h0 - 3; const lj = this.L[0], sube = lj.vis > 0 && (Math.abs(lj.ox) > 8 || this.negro > .15 || this.ataca >= 0 || Math.abs(this.L[1].ox) > 8); /* durante el ataque las placas salen de cuadro; vuelven a tiempo para ver bajar la vida */
+    this.velo = clamp((this.velo || 0) + (sube && this.ataca >= 0 && !this.rep ? .14 : -.2), 0, 1); this.velo0 = clamp((this.velo0 || 0) + (sube && this.ataca === 0 ? .14 : -.2), 0, 1); const h1 = this.altoPlaca(1) + 8, y9 = y0 + Math.round((h0 + 8) * this.velo0 ** 2); if (this.velo < 1) this.panel(1, 4 + View.sl, 4 - Math.round(h1 * this.velo ** 2), pw); if (this.velo0 < 1) this.panel(0, W - pw - 4 - View.sr, y9, pw);
+    if (1 - this.slide > .9 && this.velo0 < .2) { const m = modoDe(...this.slots[0]); if (m) textR(fit(m.es && this.mode !== 'msg' && Math.floor(Clock.t / 2400) & 1 ? m.es.n : m.n, pw + 20), W - 6 - View.sr, y0 - 13, '#ffe8a0', '#1c1018'); }
     if (this.flash && !OPTS.calm) { cx.globalAlpha = this.flash.t / 420; box(0, 0, W, SH, this.flash.c); cx.globalAlpha = 1; } cx.restore();
     if (this.tgt) for (const k of this.tgt.c) { const p = this.punto(1, k); zone(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size, () => this.tapT(k), () => this.tgt && (this.tgt.i = this.tgt.c.indexOf(k))); if (this.tgt.c[this.tgt.i] === k) textC('▼', p.x, p.y - p.size / 2 - 12 + Math.sin(Clock.t / 120) * 2, '#f04830', '#ffffff'); }
-    win(0, SH, W, PH, 'noche'); View.dentro(() => this.drawBottom(0, SH, View.W, PH)); if (this.telon > 0) this.drawTelon(cx, W, View.H); if (this.lvl) this.drawLvl(W, SH);
+    win(0, SH, W, PH, 'noche'); View.dentro(() => this.drawBottom(0, SH, View.W, PH));
+    if (b.wild && !this.lvl && (this.mode === 'cmd' || BattleScene.auto)) { const on = BattleScene.auto, bw = conTeclas() ? 62 : 52, bx = W - bw - 5 - View.sr; buttonT(bx, 4, bw, 17, on ? 'Parar' : 'Auto', false, { c: on ? '#a04c44' : '#3c6c8c' }, 'Q'); zone(bx - 4, 0, bw + 8, 26, () => this.cambiaAuto()); }
+    if (this.telon > 0) this.drawTelon(cx, W, View.H); if (this.lvl) this.drawLvl(W, SH);
   }
   tapT(k) { const T = this.tgt; if (!T) return; T.i = T.c.indexOf(k); sfx('ok'); T.res(k); }
   drawBottom(x, y, w, h) {
@@ -409,9 +473,9 @@ class BattleScene {
     if (this.mode === 'msg') { let k = Math.floor(this.typed); wrap(this.msg, w - 24).slice(0, 5).forEach((l, i) => { text(l, 12, y + 9 + i * 14, L, S, Math.max(0, k)); k -= l.length + 1; }); return; }
     if (this.mode === 'cmd' && this.list) { if (tall) text('Tu turno: elige una acción', 12, y + 6, L, S); const t = tall ? 20 : 5; this.list.rh = Math.floor((h - t - 6) / Math.ceil(this.list.items.length / this.list.cols)); this.list.draw(5, y + t, w - 9, h - t - 5); }
     if (this.mode === 'moves' && this.list) {
-      const it = this.list.items[this.list.cur], m = it.m, ef = effLabel(this.b, this.arma, m), info = (X, Y) => { typeTag(m.t, X, Y + 1, 36); text(CAT_N[m.c], X + 40, Y, L, S); };
-      if (tall) { info(10, y + 7); text(`Usos ${it.pp}/${m.pp}`, 90, y + 7, L, S); textR(ef[0], w - 10, y + 7, ef[1], S); const d = fit(describeMove(m), w - 24); text(d, 11, y + 20, '#b8d0dc', S); this.list.rh = Math.floor((h - 58) / 2); this.list.draw(6, y + 33, w - 12, h - 58 + 2); back(w - 58, y + h - 22, 50, 16); text(m.p ? `Potencia ${m.p}${m.fx.hits ? ' por golpe' : ''}` : 'Técnica de apoyo', 11, y + h - 19, '#f0d890', S); }
-      else { const bw = w - 98; this.list.rh = Math.floor((h - 10) / 2); this.list.draw(5, y + 5, bw, h - 10); const X = bw + 8; info(X, y + 6); text(`${it.pp}/${m.pp}`, X, y + 19, it.pp ? L : '#ff8870', S); text(m.p ? `Pot ${m.p}` : '', X + 40, y + 19, '#f0d890', S); text(ef[0], X, y + 32, ef[1], S); }
+      const it = this.list.items[this.list.cur], m = it.m, re = reaccionDe(this.b.g[1].sta, m), q = estima(this.b, m, this.arma, this.b.g[0].d.indexOf(this.arma)), ef = re ? [`¡${re}!`, '#ffe060'] : effLabel(this.b, this.arma, m), info = (X, Y) => { typeTag(m.t, X, Y + 1, 36); text(CAT_N[m.c], X + 40, Y, L, S); };
+      if (tall) { info(10, y + 7); text(`Usos ${it.pp}/${m.pp}`, 90, y + 7, L, S); textR(`${ef[0]} ${q}`, w - 10, y + 7, ef[1], S); const d = fit(describeMove(m), w - 24); text(d, 11, y + 20, '#b8d0dc', S); this.list.rh = Math.floor((h - 58) / 2); this.list.draw(6, y + 33, w - 12, h - 58 + 2); back(w - 58, y + h - 22, 50, 16); text(m.p ? `Potencia ${m.p}${m.fx.hits ? ' por golpe' : ''}` : 'Técnica de apoyo', 11, y + h - 19, '#f0d890', S); }
+      else { const bw = w - 98; this.list.rh = Math.floor((h - 10) / 2); this.list.draw(5, y + 5, bw, h - 10); const X = bw + 8; info(X, y + 6); text(`${it.pp}/${m.pp}`, X, y + 19, it.pp ? L : '#ff8870', S); text(q && `Quita ${q.slice(1)}`, X + 34, y + 19, '#f0d890', S); text(ef[0], X, y + 32, ef[1], S); }
     }
     if (this.mode === 'target' && this.tgt) { text('Elige qué arma domar', 12, y + 8, L, S); const a = this.b.g[1].d[this.tgt.c[this.tgt.i]]; text(`${wName(a)} Nv${a.lv}`, 12, y + 22, '#f0d890', S); back(w - 60, y + 6, 52, tall ? 22 : 18); }
   }
@@ -423,9 +487,9 @@ const pickR = a => a[Math.floor(Math.random() * a.length)];
 const pc_ = x => Math.round(x * 100) + '%';
 function ventajas([a, b]) {
   const m = modoDe(a, b), l = [a, b].filter(Boolean), g = l.filter(w => GRANDE.includes(w.f)), si = [], no = [];
-  if (m.k === 'una') { si.push(`Golpes +${pc_(UNA.atq - 1)}`, `Defensa +${pc_(UNA.def - 1)}, velocidad +${pc_(UNA.vel - 1)}`, `Cubrirte frena el ${pc_(1 - UNA.cubre)} del daño`); if (m.almas) { si.unshift('Tus dos elementos en un arma; el combinado usa ambos', `Cuarta forma: números hasta +${pc_(ALMAS.atq - 1)} y crítico +${ALMAS.cr}%`); no.push('No admite otra arma al lado', 'Tiene las debilidades de sus dos elementos'); } no.push('Solo cuatro técnicas y sin alternar manos'); }
+  if (m.k === 'una') { si.push(`Golpes +${pc_(UNA.atq - 1)}`, `Defensa +${pc_(UNA.def - 1)}, velocidad +${pc_(UNA.vel - 1)}`, `Cubrirte frena el ${pc_(1 - UNA.cubre)} del daño`); if (m.almas > 1) { si.unshift('Cuatro almas: ningún elemento le pega de más', `Quinta forma: números hasta +${pc_(ALMAS2.atq - 1)} y crítico +${ALMAS2.cr}%`); no.push('No admite otra arma al lado'); } else if (m.almas) { si.unshift('Tus dos elementos en un arma; el combinado usa ambos', `Cuarta forma: números hasta +${pc_(ALMAS.atq - 1)} y crítico +${ALMAS.cr}%`); no.push('No admite otra arma al lado', 'Tiene las debilidades de sus dos elementos'); } if (l[0].ley) { si.unshift('Mito: ningún elemento la resiste'); no.push('Otro Mito la hiere más'); } no.push('Solo cuatro técnicas y sin alternar manos'); }
   else { si.push(`Ocho técnicas y un combinado: ${m.duo.n}`, m.d); if (m.es) si.push(`${m.es.n}: ${m.es.d.toLowerCase()}`); if (m.gem) si.push('Armas gemelas: +8% de crítico'); no.push('Sumas las debilidades de las dos', 'Los barridos te pegan +25%'); if (g.length) no.push(`Arma grande a una mano: más lento`); }
-  const T = tiposDe(l), r = TYPE_IDS.map(t => [t, typeMult(t, T)]); return { m, si, no, debil: r.filter(x => x[1] > 1).map(x => x[0]), fuerte: r.filter(x => x[1] < 1).map(x => x[0]) };
+  const T = tiposDe(l), r = TYPE_IDS.map(t => [t, typeMult(t, T)]); if (l.some(w => w.ley)) r.push(['mito', typeMult('mito', T)]); if (l.some(w => w.fus > 1)) for (const x of r) x[1] = Math.min(1, x[1]); return { m, si, no, debil: r.filter(x => x[1] > 1).map(x => x[0]), fuerte: r.filter(x => x[1] < 1).map(x => x[0]) };
 }
 class EstiloScene {
   constructor(mine, foe, nom) { this.t = 0; this.l = [['Tú', mine], foe && [nom, foe]].filter(Boolean); }

@@ -170,7 +170,42 @@ test('veintiuna: cuánto vale cada mano y cuánto paga', async () => {
   }
   await j.pon({ fase: 'jugar', mesa: I('10d 2d'), monton: I('10c 5c') }); await j.sienta(a, { fichas: 0, apuesta: 50, cartas: I('10s 9s 5s'), listo: true, estado: 'paso' });
   await db.sql('select private.mdu_avanza($1)', [j.sala]); assert.equal((await j.m()).mesa.length, 2, 'si todos se pasaron la casa no saca más'); assert.equal((await j.a(a)).fichas, 0);
-  await j.ok(a, 'siguiente'); const x = await j.a(a); assert.deepEqual([x.fichas, x.fiado], [50, 50], 'la casa fía');
+  assert.deepEqual((await j.ve(a)).dato.sin, [a.jugador], 'nadie le presta: hasta aquí llegó'); await j.ok(a, 'siguiente'); assert.equal((await a.estado()).sala.estado, 'terminada');
+});
+
+test('si alguien se queda sin fichas se acaba el juego y gana quien tenga más', async () => {
+  const fin = async j => { assert.equal((await j.gente[0].estado()).sala.estado, 'terminada'); assert.equal(await j.m(), undefined); return j.puntos(); };
+  // Siete y media, en la mano 2 de 6: Beto lo pierde todo y Caro es quien tiene más.
+  const j = await mesa('siete'), [a, b, c, d] = j.gente; await j.pon({ mano: 2, fase: 'jugar', mesa: E('5o') });
+  for (const [p, f] of [[a, 90], [b, 120], [c, 0], [d, 150]]) await j.sienta(p, { fichas: f, apuesta: 10, cartas: E('1o'), listo: true, estado: 'paso' });
+  await db.sql('select private.mdu_avanza($1)', [j.sala]); let v = await j.ve(a);
+  assert.deepEqual([v.mano, v.de, v.fase, v.dato.sin], [2, 6, 'resultado', [c.jugador]]); assert.deepEqual(v.puntos, { [d.jugador]: 5, [b.jugador]: 3, [a.jugador]: 1 }); assert.deepEqual([v.gano, v.debe], [d.jugador, c.jugador]); assert.ok(v.prenda);
+  // Aunque quien se quedó sin nada se salga, ya no se reparte otra mano.
+  await c.llamar('salir', { p_sala: j.sala }); await j.ok(a, 'siguiente'); assert.deepEqual(await fin(j), { Lupe: 1, Ana: 3, Beto: 0, Caro: 5 });
+
+  // Con fichas todos, la que sigue se reparte igual que siempre y nadie debe nada.
+  const k = await mesa('mayor', { nombres: DOS }), [e, f] = k.gente; await k.pon({ fase: 'jugar', mesa: I('7s'), monton: I('2c Kd'), dato: { va: 0 } });
+  await k.sienta(e, { fichas: 3, apuesta: 97 }); await k.sienta(f, { fichas: 60, apuesta: 40 }); await k.ok(e, 'mayor'); await k.ok(f, 'menor'); await k.ok(f, 'planto');
+  v = await k.ve(e); assert.equal(v.fase, 'resultado'); assert.deepEqual([v.dato.sin, v.gano, v.puntos], [undefined, null, {}]); await k.ok(e, 'siguiente');
+  v = await k.ve(e); assert.deepEqual([v.mano, v.fase], [2, 'apostar']); assert.deepEqual(v.asientos.map(x => [x.fichas, x.fiado]), [[3, 0], [120, 0]]);
+  // Con menos de 5 fichas se apuesta todo lo que queda.
+  for (const n of [0, 1, 2, 4, 5]) await codigo(k.hacer(e, 'apostar', { n }), 'apuesta_invalida'); await codigo(k.hacer(f, 'apostar', { n: 4 }), 'apuesta_invalida'); await k.ok(e, 'apostar', { n: 3 }); await k.pon({ monton: I('7s 2c Kd') }); await k.ok(f, 'apostar', { n: 5 });
+  await k.ok(e, 'mayor'); await k.ok(f, 'menor'); await k.ok(f, 'planto'); v = await k.ve(f); assert.deepEqual([v.dato.sin, v.gano, v.debe], [[e.jugador], f.jugador, e.jugador]); await k.ok(f, 'siguiente'); assert.deepEqual(await fin(k), { Lupe: 0, Ana: 5 });
+
+  // Si los dos lo pierden todo contra la casa, es empate y nadie debe.
+  const q = await mesa('veintiuna', { nombres: DOS }); await q.pon({ fase: 'jugar', mesa: I('10d 8d') }); for (const p of q.gente) await q.sienta(p, { fichas: 0, apuesta: 100, cartas: I('10s 7s'), listo: true });
+  await db.sql('select private.mdu_avanza($1)', [q.sala]); v = await q.ve(); assert.deepEqual([new Set(v.dato.sin), v.gano, v.debe, v.prenda], [new Set(q.gente.map(p => p.jugador)), null, null, null]); await q.ok(q.gente[0], 'siguiente'); await fin(q);
+
+  // En la carrera se sabe hasta que llegan: antes no se puede seguir.
+  const h = await mesa('caballos', { nombres: TRES }); await h.pon({ monton: E('1o 2o 3o 4o 5o 1c 2c 3c 4c 5c 6c 7c') }); for (const [i, p] of h.gente.entries()) await h.ok(p, 'apostar', { n: i ? 100 : 10, palo: i === 1 ? 1 : 0 });
+  v = await h.ve(); assert.equal(v.fase, 'correr'); assert.deepEqual(v.dato.sin, [h.gente[2].jugador]); assert.equal(v.gano, h.gente[1].jugador); assert.ok(v.dato.pasos.length); await codigo(h.hacer(h.gente[0], 'siguiente'), 'aun_no');
+  await h.pasa('200 seconds'); await h.ok(h.gente[0], 'siguiente'); assert.deepEqual(await fin(h), { Lupe: 3, Ana: 5, Beto: 0 });
+
+  // Póker entre dos: quien pierde con todo se queda sin nada. Ir con todo a media mano no acaba nada.
+  const t = await mesa('poker', { nombres: DOS }), [x, y] = t.gente; await t.pon({ mesa: I('2s 7h 9d Jc 3d'), monton: I('4c 4d'), turno: x.jugador, dato: { boton: x.jugador, ciega: 2, va: 0, sube: 2 } });
+  await t.sienta(x, { fichas: 100, apuesta: 0, ronda: 0, cartas: I('As Ah'), listo: false }); await t.sienta(y, { fichas: 100, apuesta: 0, ronda: 0, cartas: I('Ks Kh'), listo: false });
+  await t.ok(x, 'subir', { n: 100 }); v = await t.ve(x); assert.deepEqual([v.fase, v.dato.sin, v.asientos.find(z => z.id === x.jugador).fichas], ['jugar', undefined, 0]); await t.ok(y, 'igualar');
+  v = await t.ve(x); assert.deepEqual([v.fase, v.mano, v.dato.sin, v.gano], ['resultado', 1, [y.jugador], x.jugador]); await t.ok(y, 'siguiente'); assert.deepEqual(await fin(t), { Lupe: 5, Ana: 0 });
 });
 
 test('siete y media: la primera es secreta, siete y media paga doble y la casa se planta en cinco', async () => {
@@ -313,21 +348,21 @@ test('póker: cada quien compite por lo que alcanzó a cubrir, y los empates se 
   assert.deepEqual(await reparte(['2d 7c', 'Ad Kc', 'As Ac', '2s 7h'], '3c Ah 9h Jc 4d', [20, 60, 90, 0], ['todo', null, 'fuera', 'fuera']), [0, 170, 0, 0], 'lo que puso de más quien se fue no se pierde');
 });
 
-test('póker: ocho manos al azar sin perder ni inventar fichas, de 2 a 10', async () => {
+test('póker: manos al azar sin perder ni inventar fichas, de 2 a 10, hasta la octava o hasta que alguien se quede sin nada', async () => {
   for (const n of [2, 3, 5, 10]) {
-    const j = await mesa('poker', { nombres: DIEZ.slice(0, n) }); let manos = 0, pasos = 0, conTodo = 0;
+    const j = await mesa('poker', { nombres: DIEZ.slice(0, n) }); let manos = 0, pasos = 0, sin = false;
     while (pasos++ < 1500) {
       const m = await j.m(); if (!m) break;
       const as = await db.sql('select * from public.mdu_asientos where sala_id=$1', [j.sala]);
-      assert.equal(suma(as.map(x => x.fichas - x.fiado + (m.fase === 'jugar' ? x.apuesta : 0))), n * 100, `fichas en la mano ${m.mano}`); assert.ok(as.every(x => x.fichas >= 0));
-      if (m.fase === 'resultado') { manos++; assert.equal(suma(as.map(x => x.gana)), 0); await j.ok(j.gente[0], 'siguiente'); continue; }
+      assert.equal(suma(as.map(x => x.fichas + (m.fase === 'jugar' ? x.apuesta : 0))), n * 100, `fichas en la mano ${m.mano}`); assert.ok(as.every(x => x.fichas >= 0));
+      if (m.fase === 'resultado') { manos++; assert.ok(!sin, 'ya no había otra mano'); sin = as.some(x => !x.fichas); assert.equal(!!m.dato.sin, sin); assert.equal(suma(as.map(x => x.gana)), 0); await j.ok(j.gente[0], 'siguiente'); continue; }
       const p = j.de(m.turno), x = as.find(y => y.jugador_id === m.turno); assert.ok(p, 'siempre hay a quien le toque'); assert.equal(x.estado, null); const va = m.dato.va, z = Math.random();
-      if (z < 0.08) { conTodo++; const r = await j.hacer(p, 'subir', { n: x.ronda + x.fichas }); if (!r.ok) await j.ok(p, x.ronda < va ? 'igualar' : 'pasar'); }
+      if (z < 0.08) { const r = await j.hacer(p, 'subir', { n: x.ronda + x.fichas }); if (!r.ok) await j.ok(p, x.ronda < va ? 'igualar' : 'pasar'); }
       else if (z < 0.25 && x.ronda + x.fichas >= va + m.dato.sube) await j.ok(p, 'subir', { n: va + m.dato.sube });
       else if (z < 0.4 && x.ronda < va) await j.ok(p, 'retirarse');
       else await j.ok(p, x.ronda < va ? 'igualar' : 'pasar');
     }
-    assert.equal(manos, 8, `con ${n}`); assert.ok(conTodo > 0); assert.equal((await j.gente[0].estado()).sala.estado, 'terminada'); assert.ok(suma(Object.values(await j.puntos())) >= 5);
+    assert.ok(sin ? manos <= 8 : manos === 8, `con ${n}: ${manos} manos`); assert.equal((await j.gente[0].estado()).sala.estado, 'terminada'); assert.ok(suma(Object.values(await j.puntos())) >= 5);
   }
 });
 

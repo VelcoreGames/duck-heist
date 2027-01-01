@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const src=['01-core','02-datos','03-armas','04-combate-motor'].map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n');
 const ctx={console,Math,Date,Object,Set,parseInt,performance};vm.createContext(ctx);
-vm.runInContext(src+`;Object.assign(globalThis,{TYPES,TYPE_IDS,typeMult,FAM,FAM_IDS,famMult,MOVES,describeMove,modoDe,vidaMax,mkWeapon,maxHp,baseStat,Battle,wName,gainXp,evolve,repair,ITEMS,BRANCH,RND,mulberry,canEvolve,xpFor,learnset,setBranch,GRANDE,fusiona,hacenPareja,empunadas,learnset})`,ctx);
+vm.runInContext(src+`;var G, curaK = () => 1;Object.assign(globalThis,{TYPES,TYPE_IDS,typeMult,FAM,FAM_IDS,famMult,MOVES,describeMove,modoDe,vidaMax,mkWeapon,maxHp,baseStat,Battle,wName,gainXp,evolve,repair,ITEMS,BRANCH,RND,mulberry,canEvolve,xpFor,learnset,setBranch,GRANDE,REACCION,STATUS,fusiona,hacenPareja,empunadas,learnset})`,ctx);
 module.exports=ctx;
 if(require.main===module){
  const assert=require('assert');const c=ctx;c.RND.f=c.mulberry(7);const R=n=>Math.floor(c.RND.f()*n);
@@ -52,6 +52,13 @@ if(require.main===module){
   for(let N=0;N<40;N++){const F=c.TYPE_IDS.map((t,i)=>W(c.FAM_IDS[i],t,40)),b=B([W('mandoble','luz',95),W('hacha','agua',95)],F,{manos:2,foeManos:2,foeK:.5+N/40,ai:2,evol:[null,{},{},{},{}],suelta:{fase:3,i:6,turnos:2}}),f=b.g[1],vio=[];let t=0,solto=0;assert.equal(f.fases,5);
    while(!b.over&&t++<300){b.g[0].hp=b.g[0].mx;b.g[0].sta=null;for(const w of b.g[0].belt)for(const m of w.mv)m.pp=9;const a=f.fase;for(const e of b.turn(b.think(b.g[0]))){if(e.k==='evol')vio.push(e.i);if(e.k==='suelta')solto++;}assert(f.fase-a<=1,'salta de fase');}
    assert.equal(b.over,'win','se traba en la fase '+f.fase+' con '+f.hp+'/'+f.mx);assert.equal(vio.join(),'1,2,3,4');assert.equal(solto,1);}
+ }
+ {// reacciones: una por estado, gastan el estado y pegan más. A tiempo: más al pegar, menos al recibir. Dificultad: solo mueve lo del rival
+  assert.equal(Object.keys(c.REACCION).sort().join(),Object.keys(c.STATUS).sort().join());const f0=c.RND.f;
+  const pega=(o={},tino=0,sta=null,act={type:'move',i:0},hand='fuego')=>{c.RND.f=c.mulberry(11);const b=B([W('espada',hand,30)],[W('mazo','luz',30)],{foeK:9,...o}),g=b.g[act.foe?0:1];b.think=()=>act.foe?{type:'move',mi:0,h:0}:null;if(!act.foe)b.g[1].d[0].mv=[];if(sta)g.sta=sta;const mv=b.g[0].d[0].mv,k=mv.findIndex(m=>MV[m.id].p&&MV[m.id].t===hand);const ev=[];for(const _ of b.pasos(act.foe?{type:'kit'}:{type:'move',h:0,mi:k})){b.tino=tino;}ev.push(...b.flush());return{dm:ev.filter(e=>e.k==='hit').reduce((a,e)=>a+e.dm,0),ev,b};};
+  const n=pega(),bien=pega({},1),per=pega({},2);assert(n.dm>0&&bien.dm>n.dm&&per.dm>bien.dm,'a tiempo pega más '+[n.dm,bien.dm,per.dm]);
+  const r=pega({},0,'toxina');assert(r.ev.some(e=>e.k==='reac'&&e.n==='Combustión'),'reacción');assert.equal(r.b.g[1].sta===('toxina'),false,'gasta el estado');assert(r.dm>n.dm*1.2);assert(!pega({},0,'quemadura').ev.some(e=>e.k==='reac'),'el fuego no revienta una quemadura');
+  const q=(o,t)=>pega(o,t,null,{foe:1}).dm;assert(q({},2)<q({},0),'cubrirse a tiempo');assert(q({dif:0},0)<q({},0)&&q({dif:2},0)>q({},0),'dificultad');assert(pega({dif:2}).b.g[1].mx>n.b.g[1].mx&&pega({dif:0}).b.g[1].mx<n.b.g[1].mx);c.RND.f=f0;
  }
  // simulación masiva
  const cnt={},turns=[],fw={},mw={una:[0,0],resonancia:[0,0],sinergia:[0,0]},gr={};c.FAM_IDS.forEach(f=>fw[f]=[0,0]);

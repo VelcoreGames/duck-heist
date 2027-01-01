@@ -11,6 +11,10 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
   - *Arma de Dos Almas:* la cuarta forma. Dos armas del mismo tipo, en su forma final y de distinto elemento, se funden en una con **Zaahita** (se descubre al vencer a Dos Caras, en la Costa; después la venden y cae como botín desde el nivel 20). Tiene los dos elementos, mejores números y su combinado usa ambos, pero siempre se empuña sola. Reglas en `03-armas.js` (`fusiona`, `empunadas`), números en `ALMAS` y pantallas en `22-fusion.js`.
   - *Ímpetu:* se junta al golpear o cubrirse. Con tres se desata el ataque combinado: 55 nombres, uno por cada pareja de elementos, y un golpe maestro por familia para quien pelea con una.
   - Los números están en `04-combate-motor.js` (`UNA`, `DOS`, `FUSION`, `HUELLA`); `pruebas/motor.js` falla si una manera de pelear gana mucho más que las otras.
+  - *A tiempo:* en cada golpe un aro se cierra. Presionar justo al cerrarse pega hasta 15% más y, al recibir, quita hasta 25% menos (`TINO`, `ARO`). Fallar no castiga, y en Opciones se puede hacer más fácil o automático.
+  - *Reacciones:* seis, una por estado. Cierto elemento revienta el estado, pega 35% más y lo gasta (`REACCION`). Están en el Códice y el botón del ataque parpadea. Las del rival pegan 15% más.
+  - *Auto:* contra Errantes, el botón Auto pelea solo y se detiene con poca vida, sin usos, ante un arma nueva o un Errante mayor. En duelos siempre juega la persona.
+- **Retos (`32-retos.js`):** tres dificultades que se cambian en Opciones a media partida (`DIF`) y doce Hazañas de tres grados con premio, dentro de Portador.
 - Cuatro formas de conseguir armas: domarlas con Sellos de Ánima, forjarlas, encontrarlas en santuarios y cofres, y comprar los materiales en la tienda.
 - Rocas, maleza, agua, lava y monolitos que se abren según las armas que lleves.
 - **Historia, completa desde la 1.9.** Vhorr, el Primer Herrero, controla a la gente con sus armas: son los **Corrompidos**. Los diez más fuertes guardan un orbe, uno por elemento, y con los diez se abre su fortaleza. La 1.3 trae la parte 1 (Viento, Natura y Agua) la 1.7 la parte 2 (Fuego, Tierra y Hielo) la 1.8 la parte 3 (Rayo y Luz) y la 1.9 la parte 4 (Sombra, Forja y el final). Completa:
@@ -42,6 +46,7 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
 | Volver | X o Esc | B, o Atrás en Android | B |
 | Menú | X o Esc | MENÚ, o Atrás en Android | Start, X o Y |
 | Correr | Shift | Mantener B | Mantener B o un gatillo |
+| Pelea automática | Q o el botón Auto | Botón Auto | Start |
 | Silenciar | M o el botón de la bocina | Botón de la bocina | Opciones |
 | Pantalla completa | F, u Opciones | Opciones, si el navegador deja | Opciones |
 
@@ -111,6 +116,7 @@ JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen e
 | `26-zonas2.js`, `27-cronica2.js` | Zonas y crónica de la parte 2 |
 | `28-zonas3.js`, `29-cronica3.js` | Zonas y crónica de la parte 3 |
 | `30-zonas4.js`, `31-cronica4.js` | Zonas y crónica de la parte 4, Vhorr y el final |
+| `32-retos.js` | Dificultad y Hazañas |
 | `99-main.js`, `pagina.html` | Arranque y página |
 
 Lo guardado usa las claves `forjalma.save.v1`, `forjalma.opts.v1` y `forjalma.copias.v1`. Si cambia el formato, las partidas anteriores tienen que seguir abriendo.
@@ -125,6 +131,7 @@ Desde esta carpeta. Las que abren el juego usan Playwright.
 | `NODE_PATH=$(npm root -g) node pruebas/misiones.js` | Los encargos, las apariciones de Kael, los Corrompidos, las mejoras, los nombres de armas y las partidas viejas. También corre con `npm test` |
 | `NODE_PATH=$(npm root -g) node pruebas/campana.js espada fuego` | Juega sola la historia publicada, de principio a fin, y dice cuántas veces perdió. Acepta segundos, 1 o 2 armas y la parte donde empieza: `espada fuego 90 2 2` |
 | `NODE_PATH=$(npm root -g) node pruebas/aparato.js` | Sin internet, versión nueva, copias, archivo, cuenta, control, Atrás y duelo del día. La nube es de mentira: no toca la verdadera. También corre con `npm test`; acepta una parte: `copias`, `internet`, `control` o `cuenta` |
+| `NODE_PATH=$(npm root -g) node pruebas/retos.js movil` | Aros, reacciones, automático, velocidad, derrota, dificultad y Hazañas, en `pc`, `movil` o `apaisado`. También corre con `npm test` |
 | `node pruebas/dificultad.js` | Probabilidad de ganar a cada jefe según tu nivel |
 
 Con `ENLACE=https://velcoregames.com/forjalma/` las mismas pruebas revisan lo publicado, menos `aparato.js`, que siempre usa lo compilado. Si cambia el título o el arte, `npm run imagenes` rehace los iconos y la imagen para compartir; súbeles el número (`v2`, `v3`) porque WhatsApp y los celulares guardan los anteriores.

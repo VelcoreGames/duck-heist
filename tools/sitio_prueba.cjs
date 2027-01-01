@@ -1,6 +1,6 @@
 // La vara de velcoregames.com (sitio/): que cada página diga y enseñe el juego de verdad, y que sirva para todos.
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs datos            compara los datos y dibujos con juegos/duck-heist/src/ (necesita: npm run dev -- --port 5199)
-//   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs recorre [parte]  la abre y la usa: aparatos, cuenta, cuentajuegos, inicio, catalogo, muchos, fotos, zafo, actualizaciones, atraco, atracocel, atracoflechas, banda, tren, armas, alerta, edificio, textos, tam1920, tam1440, tam1024, tam1180, tam820, tam844, tam390, tam360, contraste, teclado, quieta, sinred, video, retumbo, isla, forjalma, zaah
+//   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs recorre [parte]  la abre y la usa: aparatos, cuenta, cuentajuegos, inicio, catalogo, muchos, fotos, zafo, chiripa, actualizaciones, atraco, atracocel, atracoflechas, banda, tren, armas, alerta, edificio, textos, tam1920, tam1440, tam1024, tam1180, tam820, tam844, tam390, tam360, contraste, teclado, quieta, sinred, video, retumbo, isla, forjalma, zaah
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs mide             cuadros por segundo de cada escena en un celular lento
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs rutas            direcciones, botones e imágenes para compartir (necesita: npm run build)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm');
@@ -19,7 +19,7 @@ const sirve = carpeta => new Promise(listo => { const s = http.createServer((q, 
 
 /** Las páginas armadas en una carpeta aparte, con el código sin apretar para poder mirarlo por dentro. Con SITIO se prueba una carpeta ya hecha. */
 const arma = async (cuantos = 0) => { const d = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sitio-')), { armaSitio } = await import(path.join(RAIZ, 'scripts/sitio.mjs')); await armaSitio(d, { simular: cuantos, entero: true }); basura.push(d); return d; };
-const basura = [], lee = r => fs.readFileSync(path.join(SITIO, r, 'index.html'), 'utf8'), DUCK = '/juegos/duck-heist/', RET = '/juegos/retumbo/', FORJ = '/juegos/forjalma/', ZAFO = '/juegos/zafo/', TODAS = ['/', '/juegos/', DUCK, ZAFO, RET, FORJ, '/privacidad/'];
+const basura = [], lee = r => fs.readFileSync(path.join(SITIO, r, 'index.html'), 'utf8'), DUCK = '/juegos/duck-heist/', RET = '/juegos/retumbo/', FORJ = '/juegos/forjalma/', ZAFO = '/juegos/zafo/', CHI = '/juegos/chiripa/', TODAS = ['/', '/juegos/', DUCK, ZAFO, RET, FORJ, CHI, '/privacidad/'];
 let SITIO = process.env.SITIO && path.resolve(process.env.SITIO), PAGINA, SIN_ETIQUETAS;
 const CODIGO = fs.readdirSync(path.join(RAIZ, 'sitio/codigo')).map(f => fs.readFileSync(path.join(RAIZ, 'sitio/codigo', f), 'utf8')).join('\n');
 /** Saca una constante del código de la página: `const NOMBRE = …;` entre sus dos marcas. */
@@ -145,7 +145,7 @@ const PARTES = {
       const a = await p.locator('.aqui .baja-app').getAttribute('href'); if (pagina !== RET) { const f = path.join(RAIZ, 'juegos', a.replace(/^\/duck-heist-movil\//, 'duck-heist/movil/publico/').replace(/^\/(zafo|forjalma)\//, '$1/publico/')); ok(fs.existsSync(f), `${q}: la app existe (${a})`); } else ok(a.endsWith('/?instalar'), `${q}: la app de RETUMBO se baja desde el juego`);
       await cierra(p, q);
     }
-    for (const dedo of [undefined, true, 'iphone']) { const p = await abre(nav, { pagina: '/juegos/', ve: dedo ? CEL : PC, dedo }); const n = await p.locator('.cartel .bajar').evaluateAll(l => l.filter(e => e.checkVisibility()).length); ok(n === (dedo === true ? 4 : 0), `catálogo en ${dedo || 'PC'}: ${n} botones de app`); await cierra(p, 'catálogo'); }
+    for (const dedo of [undefined, true, 'iphone']) { const p = await abre(nav, { pagina: '/juegos/', ve: dedo ? CEL : PC, dedo }); const n = await p.locator('.cartel .bajar').evaluateAll(l => l.filter(e => e.checkVisibility()).length); ok(n === (dedo === true ? 5 : 0), `catálogo en ${dedo || 'PC'}: ${n} botones de app`); await cierra(p, 'catálogo'); }
   },
   // La cuenta: el botón, la invitación, entrar con Google, el nombre, volver al juego y salir. Google y la nube son de mentira.
   async cuenta(nav) { await PARTES.cuentaDe(nav, 0); },
@@ -197,21 +197,21 @@ const PARTES = {
     // El aviso de privacidad: por su botón y por su dirección, que se da fuera de la página.
     const p = await abre(nav, { pagina: '/#aviso' }), abierto = () => p.evaluate(() => document.getElementById('aviso').open); ok(await abierto(), '/#aviso abre el aviso de privacidad'); await p.keyboard.press('Escape'); await espera(150); ok(!await abierto() && !await p.evaluate(() => location.hash), 'se cierra con Escape y limpia la dirección'); await p.goto(casa.url + '/#aviso'); await p.reload(); await p.locator('[data-close-aviso]').first().click(); await espera(150); ok(!await abierto(), 'y con su botón'); await p.locator('.pie-links a[href="/privacidad/"]').click(); ok(await hasta(p, () => location.pathname === '/privacidad/' && /Google nos comparte tu correo/.test(document.querySelector('main').innerText)), 'el pie lleva al aviso en su propia página'); await cierra(p, 'aviso');
     // Las direcciones de antes, que ya se compartieron, siguen llegando.
-    for (const [de, a] of [['duck-heist', DUCK], ['zafo', ZAFO], ['me-debes-una', ZAFO], ['retumbo', RET], ['forjalma', FORJ], ['armas', DUCK + '#armas'], ['controles', DUCK + '#controles'], ['banda', DUCK + '#banda']]) { const q = await abre(nav, { pagina: '/#' + de }), va = await hasta(q, a => location.pathname + location.hash === a, 4000, a); ok(va && await q.evaluate(() => !location.hash || !!document.querySelector(location.hash)), `/#${de} llega a ${a} (${await q.evaluate(() => location.pathname + location.hash)})`); await q.context().close(); }
+    for (const [de, a] of [['duck-heist', DUCK], ['zafo', ZAFO], ['me-debes-una', ZAFO], ['retumbo', RET], ['forjalma', FORJ], ['chiripa', CHI], ['armas', DUCK + '#armas'], ['controles', DUCK + '#controles'], ['banda', DUCK + '#banda']]) { const q = await abre(nav, { pagina: '/#' + de }), va = await hasta(q, a => location.pathname + location.hash === a, 4000, a); ok(va && await q.evaluate(() => !location.hash || !!document.querySelector(location.hash)), `/#${de} llega a ${a} (${await q.evaluate(() => location.pathname + location.hash)})`); await q.context().close(); }
     for (const de of ['juegos', 'nuevo', 'estudio', 'contacto']) { const q = await abre(nav, { pagina: '/#' + de }); ok(await q.evaluate(() => location.pathname === '/' && !!document.querySelector(location.hash)), `/#${de} sigue en el inicio`); await q.context().close(); }
   },
   async catalogo(nav) {
     for (const [que, o] of [['pc', {}], ['celular', { ve: CEL, dedo: true }]]) {
       const p = await abre(nav, { ...o, pagina: '/juegos/' }), salen = () => p.$$eval('#lista .cartel', l => l.filter(e => e.checkVisibility()).map(e => e.className.match(/c-([\w-]+)/)[1]).join()), q = p.locator('#q'), toca = l => o.dedo ? l.tap() : l.click(), f = v => p.locator(`.ficha-f[data-v="${v}"]`), dice = () => p.locator('#cuantos').innerText();
-      const todos = await salen(); ok(todos.split(',').length === 4 && await dice() === '4 juegos' && await p.locator('#limpia').isHidden(), `${que}: salen todos (${todos})`);
-      for (const [t, va] of [['zafo', 'zafo'], ['PATO', 'duck-heist'], ['atraco', 'duck-heist'], ['cartás', 'zafo'], ['forj', 'forjalma'], ['selva', 'retumbo'], ['swords', 'forjalma']]) { await q.fill(t); ok((await salen()).split(',').includes(va), `${que}: "${t}" encuentra ${va} (${await salen()})`); }
-      await q.fill('xyzw'); ok(!await salen() && await p.locator('#nada').isVisible() && await dice() === '0 juegos de 4', `${que}: si no hay, lo dice`); await toca(p.locator('#limpia')); ok(await salen() === todos && await q.inputValue() === '' && await p.locator('#nada').isHidden(), `${que}: "Quitar filtros" regresa todo`);
-      await toca(f('amigos')); const con = await salen(); ok(con === 'duck-heist,zafo' && await f('amigos').getAttribute('aria-pressed') === 'true' && await dice() === '2 juegos de 4', `${que}: con amigos salen ${con}`); ok((await p.url()).endsWith('?con=amigos'), `${que}: queda en la dirección`);
+      const todos = await salen(); ok(todos.split(',').length === 5 && await dice() === '5 juegos' && await p.locator('#limpia').isHidden(), `${que}: salen todos (${todos})`);
+      for (const [t, va] of [['zafo', 'zafo'], ['PATO', 'duck-heist'], ['atraco', 'duck-heist'], ['cartás', 'zafo'], ['forj', 'forjalma'], ['selva', 'retumbo'], ['swords', 'forjalma'], ['buscaminas', 'chiripa']]) { await q.fill(t); ok((await salen()).split(',').includes(va), `${que}: "${t}" encuentra ${va} (${await salen()})`); }
+      await q.fill('xyzw'); ok(!await salen() && await p.locator('#nada').isVisible() && await dice() === '0 juegos de 5', `${que}: si no hay, lo dice`); await toca(p.locator('#limpia')); ok(await salen() === todos && await q.inputValue() === '' && await p.locator('#nada').isHidden(), `${que}: "Quitar filtros" regresa todo`);
+      await toca(f('amigos')); const con = await salen(); ok(con === 'duck-heist,zafo' && await f('amigos').getAttribute('aria-pressed') === 'true' && await dice() === '2 juegos de 5', `${que}: con amigos salen ${con}`); ok((await p.url()).endsWith('?con=amigos'), `${que}: queda en la dirección`);
       await toca(f('control')); const dos = await salen(); ok(dos.split(',').every(x => con.includes(x)), `${que}: dos filtros se suman (${dos})`); await p.reload(); await espera(300); ok(await salen() === dos && await f('control').getAttribute('aria-pressed') === 'true', `${que}: al volver sigue lo escogido`);
       // Cada número dice cuántos quedarían, y es cierto.
       await toca(p.locator('#limpia')); for (const b of await p.locator('.ficha-f').all()) { const n = +await b.locator('.n').innerText(); await toca(b); ok((await salen()).split(',').filter(Boolean).length === n, `${que}: "${(await b.innerText()).replace(/\s+/g, ' ')}" dice cuántos son`); await toca(b); } ok(await salen() === todos, `${que}: al soltar cada filtro regresan todos`); await cierra(p, `catálogo ${que}`);
     }
-    const e = await abre(nav, { pagina: '/juegos/?q=cards', idioma: 'en' }); ok(await e.locator('#cuantos').innerText() === '1 game out of 4', 'en inglés también busca y cuenta'); await cierra(e, 'catálogo en inglés');
+    const e = await abre(nav, { pagina: '/juegos/?q=cards', idioma: 'en' }); ok(await e.locator('#cuantos').innerText() === '2 games out of 5', 'en inglés también busca y cuenta'); await cierra(e, 'catálogo en inglés');
     const x = await nav.newContext({ javaScriptEnabled: false, viewport: PC }), y = await x.newPage(); for (const r of TODAS) { await y.goto(casa.url + r); ok(await y.locator('h1').first().isVisible() && await y.locator(r === ZAFO ? '.barra .btn:not([data-cuenta])' : 'main a[href]').first().isVisible(), `${r} se lee y se juega sin JavaScript`); } await x.close();
   },
   /** Con cuarenta juegos inventados: el inicio no crece sin fin y todo se sigue encontrando. */
@@ -230,6 +230,15 @@ const PARTES = {
       for (let i = 0; i < n; i++) { await v.locator('.sigue').click(); ok(await hasta(p, () => { const i = document.querySelector('.visor img'); return i.complete && i.naturalWidth > 600; }, 5000), `${donde}: la foto ${i + 1} carga`); ok((await v.locator('p').innerText()).length > 8, `${donde}: y dice qué es`); } ok(await src() === a, `${donde}: después de la última sigue la primera`);
       await p.keyboard.press('ArrowLeft'); ok(await src() !== a, `${donde}: también con las flechas`); await p.keyboard.press('Escape'); ok(await v.isHidden(), `${donde}: Escape la cierra`); await cierra(p, `fotos ${donde}`);
     }));
+  },
+  async chiripa(nav) {
+    const { GRUPOS } = await import(path.join(RAIZ, 'juegos/chiripa/herramientas/lista.mjs')), ids = GRUPOS.flatMap(g => g.l);
+    for (const [que, o] of [['pc', {}], ['celular', { ve: CEL, dedo: true }], ['quieta', { quieta: true }]]) {
+      const p = await abre(nav, { ...o, pagina: CHI }), m = p.locator('.ch-piso .losa'), tira = p.locator('#tira'), va = p.locator('#toco-va');
+      ok((await m.evaluateAll(l => l.map(e => e.dataset.id))).join() === ids.join() && ids.length === 39, `${que}: el piso tiene los 39 juegos del juego`); ok(await m.evaluateAll(l => l.every(e => e.getAttribute('href') === `/chiripa/?juego=${e.dataset.id}`)), `${que}: cada mosaico abre el suyo`);
+      for (let i = 0, antes = ''; i < 3; i++) { await (o.dedo ? tira.tap() : tira.click()); ok(await hasta(p, a => { const v = document.getElementById('toco-va'); return !v.hidden && v.getAttribute('href') !== a && v.href !== a && document.querySelectorAll('#sale .losa').length === 1; }, 4000, antes), `${que}: a la suerte sale otro juego`); await espera(700); antes = await va.evaluate(e => e.href); const id = new URL(antes).searchParams.get('juego'); ok((await p.locator('#toco').innerText()).trim() === (await p.locator(`.ch-piso [data-id="${id}"] b`).innerText()).trim(), `${que}: y dice cuál es (${id})`); }
+      await cierra(p, `chiripa ${que}`);
+    }
   },
   async zafo(nav) {
     { const p = await abre(nav, { pagina: ZAFO }); ok(await p.getByRole('heading', { level: 1, name: 'Zafo' }).count() === 1 && await p.locator('h1 svg').evaluate(e => e.getBoundingClientRect().width > 250), 'el nombre del juego son las cuatro cartas y se lee «Zafo»'); ok((await p.locator('link[rel="icon"]').getAttribute('href')).endsWith('icono-v3.svg'), 'la pestaña trae el icono de Zafo'); await cierra(p, 'zafo logo'); }
@@ -487,6 +496,10 @@ async function rutas(nav) {
   { // Forjalma, igual: la ficha, lo publicado y la app dicen el mismo número, y un enlace a un APK anterior baja el de ahora.
     const app = JSON.parse(fs.readFileSync(path.join(RAIZ, 'juegos/forjalma/app.json'), 'utf8')), v = JSON.parse((await pide('/forjalma/version.json'))[1]), h = P['/juegos/forjalma/'], f = ld(h).find(x => [x['@type']].flat().includes('VideoGame')); ok(v.version === app.nombre && v.app?.nombre === app.nombre && f.softwareVersion === app.nombre && h.includes(`${app.nombre} en PC y Android`) && h.includes(`Versión ${app.nombre}`) && (await pide(`/forjalma/descargas/${v.app?.archivo}`))[0] === 200, `Forjalma: todo dice la ${app.nombre} (${v.version}, ${v.app?.nombre}, ${f.softwareVersion})`);
     ok(va('/forjalma/descargas/forjalma-0.9.apk') === `https://velcoregames.com/forjalma/descargas/${app.archivo}` && va(`/forjalma/descargas/${app.archivo}`) === undefined, 'Forjalma: un APK anterior baja el de ahora');
+  }
+  { // Chiripa, igual, y su app es la que el sitio reconoce.
+    const app = JSON.parse(fs.readFileSync(path.join(RAIZ, 'juegos/chiripa/app.json'), 'utf8')), v = JSON.parse((await pide('/chiripa/version.json'))[1]), h = P[CHI], f = ld(h).find(x => [x['@type']].flat().includes('VideoGame')); ok(v.version === app.nombre && v.app?.nombre === app.nombre && f.softwareVersion === app.nombre && h.includes(`${app.nombre} en PC y Android`) && h.includes(`Versión ${app.nombre}`) && (await pide(`/chiripa/descargas/${v.app?.archivo}`))[0] === 200, `Chiripa: todo dice la ${app.nombre} (${v.version}, ${v.app?.nombre}, ${f.softwareVersion})`);
+    ok(va('/chiripa/descargas/chiripa-0.9.apk') === `https://velcoregames.com/chiripa/descargas/${app.archivo}` && va(`/chiripa/descargas/${app.archivo}`) === undefined, 'Chiripa: un APK anterior baja el de ahora'); ok(JSON.parse((await pide('/.well-known/assetlinks.json'))[1]).some(x => x.target.package_name === 'com.velcoregames.chiripa'), 'Chiripa: el sitio reconoce su app'); ok((await pide('/chiripa/'))[0] === 200, 'Chiripa: abre en su dirección');
   }
   // Zafo se llamaba Me Debes Una: su dirección de antes abre la misma página, y para los buscadores y las redes ya es la nueva.
   const [ze, zafo] = await pide('/zafo/'), [ae, antes2] = await pide('/me-debes-una/'), man = async r => { const m = JSON.parse((await pide(r + 'manifest.webmanifest'))[1]); return [m.name, m.id, m.start_url, m.scope].join(' '); };

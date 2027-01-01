@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config juegos/duck-heist/vite.config.ts",
-    "build": "vite build --config juegos/duck-heist/vite.config.ts && node scripts/build-routes.mjs && vite build --config juegos/zafo/vite.config.ts && node juegos/forjalma/construir.js",
+    "build": "vite build --config juegos/duck-heist/vite.config.ts && node scripts/build-routes.mjs && vite build --config juegos/zafo/vite.config.ts && node juegos/forjalma/construir.js && vite build --config juegos/chiripa/vite.config.ts",
     "preview": "vite preview",
     "email:apply": "node scripts/apply-auth-email-templates.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
+    "@fontsource/atkinson-hyperlegible-next": "^6.0.1",
     "@fontsource/figtree": "^6.0.0",
     "@fontsource/jersey-15": "^6.0.0",
     "@fontsource/lilita-one": "^6.0.0",

@@ -1,0 +1,45 @@
+/* Golpes a tiempo, reacciones, automático, velocidad, derrota, dificultad y Hazañas, en la página de verdad.
+   Uso: node pruebas/retos.js [pc|movil|apaisado] [carpeta para fotos] */
+const { open } = require('./navegador.js'), [, , K = 'pc', DIR = ''] = process.argv;
+(async () => {
+  const { b, p, err } = await open(K); let mal = 0; const ok = (v, t) => { if (!v) mal++; console.log(v ? 'ok   ' : 'FALLA', `${K} · ${t}`); }, foto = async n => { if (DIR) { await p.waitForTimeout(120); await p.screenshot({ path: `${DIR}/${K}_${n}.png` }); } };
+  await p.evaluate(() => {
+    const A = AF, ch = new MessageChannel(), nap = () => new Promise(r => { ch.port1.onmessage = r; ch.port2.postMessage(0); }), T = window.T = { A, vio: [] };
+    T.nuevo = (o = {}) => { A.G = A.newState(); Object.assign(A.G, o); A.OPTS.tino = 1; A.OPTS.fast = 0; A.BattleScene.auto = false; A.G.arsenal.push(A.mkWeapon('espada', 'fuego', 30, { iv: 14 }), A.mkWeapon('lanza', 'agua', 30, { iv: 14 })); A.G.flags.hola = A.G.flags.sabe_tino = 1; A.G.haz = A.G.haz || {}; A.Scenes.length = 0; A.Clock.timers.length = 0; A.playWorld(); A.Fade.a = 0; T.fin = null; };
+    T.pelea = o => { T.fin = null; A.world.event(async () => { T.fin = await A.world.battle(o); }); };
+    T.paso = async (f, n = 4000, haz) => { A.Clock.speed = 0; try { for (let i = 0; i < n; i++) { if (f()) return true; A.tick(16); haz?.(A.top); if (i % 8 === 0) await nap(); } return false; } finally { A.Clock.speed = 1; } };
+    T.cmd = () => A.top?.mode === 'cmd' && !!A.top.list; T.orden = k => A.top.list.choose(A.top.list.items.findIndex(i => i.k === k));
+    T.ataca = async i => { T.orden('mano'); await T.paso(() => A.top.mode === 'moves' && A.top.list); if (i >= 0) A.top.list.choose(i); };
+  });
+  const E = (f, a) => p.evaluate(f, a);
+  /* a tiempo */
+  await E(() => { T.nuevo(); window.A_ = T.A; T.pelea({ n: 1, tr: { n: 'Prueba', look: A_.newState().look, n_: 1, gold: 100, a: '', b: 'x', c: 'x' }, foe: [A_.mkWeapon('mazo', 'luz', 40)] }); }).catch(() => { });
+  ok(await E(() => T.paso(T.cmd)), 'empieza el duelo'); ok(await E(async () => { await T.ataca(-1); const s = AF.top; return s.list.items.every(i => i.m); }), 'técnicas a la vista'); await foto('tecnicas');
+  const aro = async (off) => E(async off => { const s = AF.top; if (s.mode === 'moves') s.list.choose(0); const r = []; await T.paso(() => s.ar, 4000); if (!s.ar) return null; const quien = s.ar.s, n = AF.G.count.perf; await T.paso(() => !s.ar || off != null && s.ar.t >= s.ar.d + off); let t; if (off != null) { const old = s.cierraAro; s.cierraAro = function (q) { t = q; return old.call(this, q); }; s.key('a'); delete s.cierraAro; } return { quien, t, perf: AF.G.count.perf - n, ar: !!s.ar }; }, off);
+  const r = await aro(0); ok(r && r.t === 2 && r.perf === 1 && !r.ar, 'perfecto al cerrarse el aro ' + JSON.stringify(r)); await E(() => T.paso(() => T.cmd() || AF.top.ar)); if (await E(() => !AF.top.ar)) await E(() => T.ataca(0));
+  const r2 = await aro(-140); ok(r2 && r2.t === 1 && !r2.perf, 'casi a tiempo cuenta como bien ' + JSON.stringify(r2)); await E(() => T.paso(() => T.cmd() || AF.top.ar)); if (await E(() => !AF.top.ar)) await E(() => T.ataca(0)); const r3 = await aro(-700); ok(r3 && r3.t === 0, 'muy pronto: nada, sin castigo'); await E(() => T.paso(() => T.cmd() || AF.top.ar)); if (await E(() => !AF.top.ar)) await E(() => T.ataca(0)); const r4 = await aro(null); ok(r4 && !r4.ar, 'si no presionas, sigue solo');
+  /* foto del aro */
+  await E(async () => { await T.paso(() => T.cmd() || AF.top.ar); if (!AF.top.ar) await T.ataca(0); const s = AF.top; await T.paso(() => s.ar && s.ar.t > s.ar.d - 130); AF.Clock.speed = 0; }); await foto('aro'); await E(() => AF.Clock.speed = 1);
+  /* toque en pantalla */
+  if (K !== 'pc') { await E(async () => { const s = AF.top; await T.paso(() => !s.ar); await T.paso(() => T.cmd() || s.ar); if (!s.ar) await T.ataca(0); await T.paso(() => s.ar); }); const q = await p.evaluate(() => { const r = AF.View.cv.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height * .45]; }); await p.touchscreen.tap(...q); ok(await E(() => T.paso(() => !AF.top.ar, 30)), 'tocar la pantalla cierra el aro'); }
+  /* perder: el yunque y una décima del oro */
+  ok(await E(async () => { const s = AF.top; AF.G.gold = 1000; await T.paso(() => { if (T.cmd()) { s.b.g[0].hp = 1; s.b.g[1].mx = s.b.g[1].hp = 9999; T.orden('cubre'); } return T.fin; }, 20000, t => { if (t.constructor.name === 'DialogScene') t.key('a'); }); return T.fin === 'lose' && AF.G.gold === 900 && AF.G.vida === 1 && AF.world.map.id === AF.G.last.map; }), 'al perder vuelve al yunque con una décima menos de oro');
+  /* ganar en Leyenda paga más; reacción */
+  ok(await E(async () => { T.nuevo({ dif: 2 }); const g = AF.G.gold; T.pelea({ n: 1, tr: { n: 'Prueba', look: AF.G.look, n_: 1, gold: 100, a: '', b: 'x' }, foe: [AF.mkWeapon('mazo', 'natura', 20)] }); await T.paso(T.cmd); const s = AF.top; s.b.g[1].mx = s.b.g[1].hp = 999; T.vio = []; const pl = s.play; s.play = function (ev) { T.vio.push(...ev.map(e => e.k)); return pl.call(this, ev); }; const k = AF.G.arsenal[0].mv.findIndex(m => AF.MOVES[m.id].p && AF.MOVES[m.id].t === 'fuego'); for (let n = 0; n < 9 && !T.vio.includes('reac'); n++) { s.b.g[1].sta = 'toxina'; s.b.g[0].hp = s.b.g[0].mx; await T.ataca(k); await T.paso(() => T.cmd() || T.fin, 20000); } const re = T.vio.includes('reac') && AF.G.count.reac === 1 && s.b.g[1].sta !== 'toxina'; if (!T.fin) { s.b.g[1].hp = 1; for (let k = 0; k < 9 && !T.fin; k++) { await T.ataca(0); await T.paso(() => T.cmd() || T.fin, 20000); } } return re && T.fin === 'win' && AF.G.gold === g + 150; }), 'reacción en pantalla y Leyenda paga mitad más');
+  /* automático */
+  await E(async () => { T.nuevo({ dex: { dagas_agua: 1 } }); T.pelea({ n: 2, foe: [AF.mkWeapon('dagas', 'agua', 20)] }); await T.paso(T.cmd); }); await foto('auto');
+  ok(await E(async () => { const s = AF.top; s.key('auto'); let pidio = 0; await T.paso(() => { if (T.cmd()) pidio++; return T.fin; }, 30000); return T.fin === 'win' && pidio < 3; }), 'automático gana solo a un Errante');
+  ok(await E(async () => { AF.BattleScene.auto = true; T.pelea({ n: 2, foe: [AF.mkWeapon('arco', 'luz', 10)] }); return await T.paso(T.cmd) && !AF.BattleScene.auto; }), 'se detiene ante un arma que no conocías');
+  ok(await E(async () => { const s = AF.top; s.key('auto'); s.b.g[0].hp = 3; await T.paso(() => T.cmd() || T.fin, 9000); return T.fin || !AF.BattleScene.auto; }), 'se detiene con poca vida');
+  ok(await E(async () => { AF.BattleScene.auto = true; T.nuevo(); AF.BattleScene.auto = true; T.pelea({ n: 1, tr: { n: 'P', look: AF.G.look, n_: 1, gold: 1, a: '', b: 'x' }, foe: [AF.mkWeapon('mazo', 'luz', 20)] }); return T.paso(T.cmd); }), 'en duelos siempre juegas tú');
+  /* velocidad */
+  const dur = v => p.evaluate(async v => { T.nuevo(); AF.OPTS.fast = v; AF.OPTS.tino = 0; T.pelea({ n: 1, tr: { n: 'P', look: AF.G.look, n_: 1, gold: 1, a: '', b: 'x' }, foe: [AF.mkWeapon('escudo', 'forja', 60)] }); await T.paso(T.cmd); const t = AF.Clock.t; T.orden('cubre'); await T.paso(() => AF.top.mode !== 'cmd'); await T.paso(T.cmd, 9000); return AF.Clock.t - t; }, v), d = [await dur(0), await dur(1), await dur(2)]; ok(d[1] < d[0] * .85 && d[2] < d[1] * .9, 'tres velocidades ' + d.map(Math.round));
+  /* hazañas */
+  ok(await E(async () => { T.nuevo(); AF.G.count.caught = 26; const o = AF.G.gold, s = AF.G.bag.sello_t || 0, m = AF.G.bag.sello_m || 0; const l = AF.Hazanas.revisa(), l2 = AF.Hazanas.revisa(); return l.length === 2 && !l2.length && AF.G.gold === o + 1500 && AF.G.bag.sello_t === s + 1 && AF.G.bag.sello_m === m + 1 && AF.HAZANAS.every(h => h.v() >= 0 && h.p.every(i => AF.ITEMS[i]) && h.m[0] < h.m[1] && h.m[1] < h.m[2]); }), 'Hazañas: entrega una vez lo cumplido');
+  await E(async () => { AF.run(new AF.HazanasScene()); }); await foto('hazanas'); await E(() => { AF.top.done(); AF.run(new AF.CardScene()); }); await foto('ficha'); ok(await E(() => { AF.top.key('a'); const r = AF.top instanceof AF.HazanasScene; AF.top.key('b'); AF.top.key('b'); return r; }), 'la Ficha abre Hazañas');
+  await E(() => { AF.run(new AF.OptionsScene()); const s = AF.top; s.list.cur = s.list.items.findIndex(i => i.k === 'dif'); }); ok(await E(() => AF.top.list.cur >= 0 && (() => { const s = AF.top, i = s.list.items[s.list.cur]; s.list.choose(s.list.cur); return AF.G.dif === 2; })()), 'la dificultad se cambia en Opciones'); await foto('opciones');
+  await E(() => { AF.top.done(); const s = new AF.CodexScene(); AF.run(s); s.tab = 3; }); await foto('codice');
+  /* partidas de antes */
+  ok(await E(() => { AF.top.done(); const d = JSON.parse(JSON.stringify(AF.G)); delete d.haz; delete d.dif; delete d.count.perf; delete d.opts; const g = AF.readSave(JSON.stringify({ ...d, at: 1 })); return g.dif === 1 && g.haz && g.count.perf === 0; }), 'una partida de antes se abre igual');
+  ok(!err.length, 'sin errores ' + err.slice(0, 3)); await b.close(); process.exit(mal ? 1 : 0);
+})();
