@@ -22,31 +22,17 @@
   }
   $('yunque').addEventListener('click', () => { Y.tocada = true; forja({ et:(Y.et + 1) % 3 }); });
 
-  /* El cielo del título del juego: se pinta una vez por tamaño. El lienzo mide lo que mide el dibujo (escala) y el navegador lo agranda */
-  const TRAMA = [0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5], CIELO = ['#1c1030','#3c1840','#6c2448','#a83c40','#e06838','#f8a850','#ffdc88'];
   const lienzo = (w, h) => { const q = document.createElement('canvas'); q.width = w; q.height = h; return q; };
-  function cielo(W, H, gy){
-    const q = lienzo(W, H), c = q.getContext('2d'), hz = Math.round(gy * .86), t = lienzo(4, hz), a = t.getContext('2d'), p = (x, y, w, h, s) => { c.fillStyle = s; c.fillRect(x, y, w, h); };
-    for (let y = 0; y < hz; y++) { const v = y / hz * (CIELO.length - 1), i = Math.floor(v), f = v - i; for (let x = 0; x < 4; x++) { a.fillStyle = CIELO[Math.min(CIELO.length - 1, i + ((f - .5) * 1.7 + .5 > (TRAMA[x + (y & 3) * 4] + .5) / 16 ? 1 : 0))]; a.fillRect(x, y, 1, 1); } }
-    c.fillStyle = c.createPattern(t, 'repeat-x'); c.fillRect(0, 0, W, hz);
-    let s = 7; const R = () => { s = s + 0x6D2B79F5 | 0; let v = Math.imul(s ^ s >>> 15, 1 | s); v = v + Math.imul(v ^ v >>> 7, 61 | v) ^ v; return ((v ^ v >>> 14) >>> 0) / 4294967296; };
-    for (let i = 0; i < W * .2; i++) p(R() * W | 0, R() * hz * .5 | 0, 1, 1, R() > .7 ? '#fff' : '#e0a8c0');
-    for (const [base, alto, col, luz, k] of [[16,20,'#5c2448','#a84858',1],[6,13,'#3c1838','#703048',4]]) for (let x = 0; x < W; x++) { const h = Math.round(base + (Math.sin(x / 23 + k) * .5 + Math.sin(x / 9 + k * 2) * .22 + Math.abs(Math.sin(x / 41 + k * 3)) * .9) * alto); p(x, hz - h, 1, h + 40, col); p(x, hz - h, 1, 2, luz); }
-    for (let x = 0; x < W; x++) { const y = gy - 9 + Math.round(Math.sin(x / 31) * 3); p(x, y, 1, H - y, '#281428'); p(x, y, 1, 1, '#c85c48'); p(x, y + 1, 1, 2, '#602840'); }
-    for (let i = 0; i < W * .8; i++) p(R() * W | 0, gy + R() * (H - gy) | 0, 2, 1, '#3c1c34');
-    return q;
-  }
   const blanca = lienzo(L, L), bx = blanca.getContext('2d');
   const chispa = (x, y, r, fuerza) => { const a = Math.random() * 6.283, v = (20 + Math.random() * 60) * fuerza; chispas.push({ x, y, vx:Math.cos(a) * v, vy:Math.sin(a) * v - 14, t:0, d:.4 + Math.random() * .5, r }); };
   const F = escena($('c-fragua'), (e, dt) => {
     const c = e.c, k = e.k, W = Math.ceil(e.w / k), H = Math.ceil(e.h / k), X = Math.round(e.x), gy = e.gy, my = gy - 48;
-    if (!e.fondo || e.fondo.width !== W || e.fondo.height !== H || e.fondoGy !== gy) { e.fondo = cielo(W, H, gy); e.fondoGy = gy; }
     const h = cerca && hojaDe(Y.e); if (h?.listo) { const q = [Y.e, Y.f, Y.et].join(); if (Y.sale?.q !== q) { if (Y.sale && !QUIETO) { Y.brillo = 1; for (let i = 0; i < 30; i++) chispa(X, my, FORJA.elementos[Y.e].r, 1.5); } Y.sale = { q, h, e:Y.e, f:Y.f, et:Y.et }; } }
     if (!Y.tocada && dt && (Y.cambio += dt) > 2.6) forja(Y.et < 2 ? { et:Y.et + 1 } : { et:0, f:(Y.f + 5) % 12, e:[1,5,4,9][([1,5,4,9].indexOf(Y.e) + 1) % 4] });
-    c.save(); c.scale(k, k); c.drawImage(e.fondo, 0, 0);
+    c.clearRect(0, 0, e.w, e.h); c.save(); c.scale(k, k);
     const r = FORJA.elementos[Y.sale?.e ?? Y.e].r;
-    c.globalAlpha = .1; for (let i = 0; i < 9; i++) { const a = i * .698 + e.t / 2.6; c.fillStyle = r[i & 1 ? 2 : 1]; for (const q of [70, 130, 300]) { c.beginPath(); c.moveTo(X, my); c.lineTo(X + Math.cos(a) * q, my + Math.sin(a) * q); c.lineTo(X + Math.cos(a + .32) * q, my + Math.sin(a + .32) * q); c.fill(); } } c.globalAlpha = 1;
-    if (yunque?.listo) c.drawImage(yunque, X - 32, gy - 22);
+    c.globalAlpha = .05; for (let i = 0; i < 9; i++) { const a = i * .698 + e.t / 2.6; c.fillStyle = r[i & 1 ? 2 : 1]; for (const q of [70, 130, 300]) { c.beginPath(); c.moveTo(X, my); c.lineTo(X + Math.cos(a) * q, my + Math.sin(a) * q); c.lineTo(X + Math.cos(a + .32) * q, my + Math.sin(a + .32) * q); c.fill(); } } c.globalAlpha = 1;
+    if (yunque?.listo) { c.filter = 'saturate(.45) brightness(.8)'; c.drawImage(yunque, X - 32, gy - 22); c.filter = 'none'; }
     if (Y.sale) {
       const s = Y.sale, sx = s.f * L, sy = (s.et * 2 + (e.t % 2.6 < .13 && e.t > 1 ? 1 : 0)) * L, x = X - L / 2, y = Math.round(my - L / 2 + Math.sin(e.t / .52) * 3);
       c.drawImage(s.h, sx, sy, L, L, x, y, L, L);
@@ -55,7 +41,9 @@
     if (dt) { if (Math.random() < dt * 14) chispas.push({ x:Math.random() * W, y:Math.min(H, gy + 40), vx:6 - Math.random() * 12, vy:-24 - Math.random() * 34, t:0, d:3.4, r:FORJA.elementos[1].r }); if (Math.random() < dt * 9) chispa(X + (Math.random() - .5) * 50, my + (Math.random() - .5) * 50, r, .2); }
     for (let i = chispas.length; i--;) { const p = chispas[i]; if ((p.t += dt) > p.d) { chispas.splice(i, 1); continue; } p.x += p.vx * dt; p.y += p.vy * dt; c.fillStyle = p.r[Math.min(3, p.t / p.d * 4 | 0)]; const n = p.t < p.d * .5 ? 2 : 1; c.fillRect(p.x | 0, p.y | 0, n, n); }
     c.restore();
-  }, { umbral:.1, escala:() => $('c-fragua').clientWidth < 621 ? 3 : 4, k:4, gy:120, x:200, alMedir(e){ const a = e.canvas.getBoundingClientRect(), b = $('yunque').getBoundingClientRect(); e.k = 1 / e.d; e.x = (b.left - a.left + b.width / 2) / e.k; e.gy = Math.round((b.bottom - a.top) / e.k) - 14; } });
+  }, { umbral:.1, escala:() => $('c-fragua').clientWidth < 621 ? 3 : 4, k:4, gy:120, x:200, alMedir(e){ const a = e.canvas.getBoundingClientRect(), b = $('yunque').getBoundingClientRect(); e.k = 1 / e.d; e.x = (b.left - a.left + b.width / 2) / e.k; e.gy = Math.round((b.bottom - a.top) / e.k) - 14;
+    /* El cráter (520, 330 del dibujo) queda detrás del yunque, y el dibujo llega a los dos lados */
+    const x = e.x * e.k, y = (e.gy + 12) * e.k, s = Math.max(1.5, x / 520, (e.w - x) / 280), v = document.querySelector('.volcan').style; v.setProperty('--ve', s); v.setProperty('--vx', `${Math.round(x - 520 * s)}px`); v.setProperty('--vy', `${Math.round(y - 330 * s)}px`); } });
   new IntersectionObserver((en, o) => { if (en.some(e => e.isIntersecting)) { o.disconnect(); cerca = true; yunque = dibujo(arte('yunque')); forja({}); } }, { rootMargin:'500px' }).observe($('fragua'));
   $('fragua').querySelector('.forj-panel').addEventListener('focusin', () => { Y.tocada = true; });
   alCambiarIdioma.push(letreros);
