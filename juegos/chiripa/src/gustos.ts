@@ -1,7 +1,7 @@
 // Cómo le gusta verse a cada quien: el dorso de las cartas, sus fichas, el tablero y sus juegos favoritos. Todo se gana jugando.
 import { GUSTOS, leer, poner } from './marcas.ts';
 
-export interface Gustos { /** Cuándo se cambió: entre varios aparatos vale lo último. */ c: number; dorso?: string; fichas?: string; tablero?: string; fav?: string[]; /** Si quiere salir en la tabla del Reto del día. */ tabla?: boolean; }
+export interface Gustos { /** Cuándo se cambió: entre varios aparatos vale lo último. */ c: number; dorso?: string; fichas?: string; tablero?: string; fav?: string[]; /** La cara del perfil; sin ella, la inicial. */ cara?: string; /** Si quiere salir en la tabla del Reto del día. */ tabla?: boolean; }
 export type Que = 'dorso' | 'fichas' | 'tablero';
 /** Cada estilo: cómo se llama por dentro, su nombre y con cuántos logros se abre. Los colores están en extras.css. */
 export const ESTILOS: Record<Que, { t: string; sub: string; l: [string, string, number][] }> = {

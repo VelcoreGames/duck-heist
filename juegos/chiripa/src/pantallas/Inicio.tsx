@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { LEMA, NOMBRE } from '../casa';
 import { invita, useCuenta } from '../cuenta';
 import { quieto, recordarIcono } from '../efectos';
-import { favoritos } from '../gustos';
+import { favoritos, gustos } from '../gustos';
 import { TODOS, cuantosLogros, ganados, revisaLogros } from '../logros';
 import { partidaDe } from '../marcas';
+import { Cara } from '../piezas/Cara';
 import { Icono } from '../piezas/Icono';
 import { Instalar } from '../piezas/Instalar';
 import { Marca, Nombre } from '../piezas/Marca';
@@ -64,7 +65,7 @@ export function Inicio({ escoge, ve }: { escoge: (id: string) => void; ve: (v: '
       <header className="inicio-arriba">
         <Marca />
         <div><Nombre de={NOMBRE} /><p>{LEMA}</p></div>
-        <button type="button" className="mi-ficha" data-dentro={cuenta.quien ? '' : undefined} aria-label={cuenta.quien ? T.abrePerfil(cuenta.nombre) : T.entrar} onClick={() => ve('perfil')}>{cuenta.quien ? <i aria-hidden="true">{cuenta.nombre.slice(0, 1).toUpperCase()}</i> : <Icono de="gente" tam={20} />}<span>{cuenta.quien ? cuenta.nombre : T.entrar}</span></button>
+        <button type="button" className="mi-ficha" data-dentro={cuenta.quien ? '' : undefined} aria-label={cuenta.quien ? T.abrePerfil(cuenta.nombre) : T.entrar} onClick={() => ve('perfil')}>{cuenta.quien ? <Cara nombre={cuenta.nombre} /> : gustos().cara ? <Cara nombre="" /> : <Icono de="gente" tam={20} />}<span>{cuenta.quien ? cuenta.nombre : T.entrar}</span></button>
       </header>
       <section className="reto-menu" aria-label={R.titulo}>
         <button type="button" className="reto-t" onClick={() => ve('reto')}><b>{R.titulo}</b><small>{van(reto.v).hechos ? R.van(van(reto.v).hechos) : R.corto}</small>{reto.racha > 0 && <em aria-label={R.racha(reto.racha)}><Icono de="llama" tam={20} />{reto.racha}</em>}</button>

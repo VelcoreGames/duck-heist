@@ -18,8 +18,8 @@ import { Bando, Dice, useDice } from './Tablero';
 import { useViajes } from './viajes';
 
 /** Las cartas que trae otro: un abanico chiquito y cuántas son. */
-const Trae = ({ n }: { n: number }) => <span className="trae" role="img" aria-label={`${n} cartas`}><i data-n={Math.min(3, n)}><u /><u /><u /></i><strong>{n}</strong></span>;
-const Ayuda = ({ apagado, alTocar, children }: { apagado: boolean; alTocar: () => void; children?: ReactNode }) => <Mandos>{children}<Mando icono="foco" t={S.pista} apagado={apagado} alTocar={alTocar} /></Mandos>;
+export const Trae = ({ n }: { n: number }) => <span className="trae" role="img" aria-label={`${n} cartas`}><i data-n={Math.min(3, n)}><u /><u /><u /></i><strong>{n}</strong></span>;
+export const Ayuda = ({ apagado, alTocar, children }: { apagado: boolean; alTocar: () => void; children?: ReactNode }) => <Mandos>{children}<Mando icono="foco" t={S.pista} apagado={apagado} alTocar={alTocar} /></Mandos>;
 
 // ---- Última carta
 export function JUltima(p: Juega<UltimaSolo>) {

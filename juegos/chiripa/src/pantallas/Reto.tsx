@@ -7,14 +7,16 @@ import { EntrarGoogle } from '../piezas/Google';
 import { Icono } from '../piezas/Icono';
 import { Atras } from '../piezas/Renglon';
 import { IconoJuego } from '../piezas/IconoJuego';
+import { Presume } from '../piezas/Presume';
+import { presumeReto } from '../presumir';
 import { NIVELES, claveDia, misRetos, paraMandar, partidaReto, rachaRetos, retosDe, semana, van, type Reto } from '../reto';
 import { hayTabla, salirDeTabla, tablaDeHoy, type Falla, type Tabla } from '../tabla';
 import { grupoDe, juegoDe, reloj } from '../textos';
-import { R, T } from '../textosApp';
+import { P, R, T } from '../textosApp';
 
 /** El Reto del día: los tres de hoy, la semana y la tabla de mejores. */
 export function PantallaReto({ alVolver, juega }: { alVolver: () => void; juega: (dia: string, r: Reto) => void }) {
-  const [dia] = useState(claveDia), { vez } = useCuenta(), todos = misRetos(), hoy = todos[dia] ?? [], lleva = van(hoy), racha = rachaRetos(todos, dia), [aviso, setAviso] = useState('');
+  const [dia] = useState(claveDia), { vez } = useCuenta(), todos = misRetos(), hoy = todos[dia] ?? [], lleva = van(hoy), racha = rachaRetos(todos, dia), [aviso, setAviso] = useState(''), [presume, setPresume] = useState(false);
   const manda = async () => { const r = await compartir(paraMandar(dia, hoy, NOMBRE), `${location.origin}${CASA}?reto`); setAviso(r === 'copiado' ? R.copiado : r === 'fallo' ? R.noSePudo : ''); };
   return (
     <main className="pantalla clara perfil reto">
@@ -26,7 +28,8 @@ export function PantallaReto({ alVolver, juega }: { alVolver: () => void; juega:
           <IconoJuego de={r.id} /><span><small>{NIVELES[r.n]}</small><b>{juegoDe(r.id)!.t}</b></span>
           <strong>{ya ? <><Icono de="listo" />{reloj(v)}</> : g ? R.sigue : v < 0 ? R.otra : R.juega}</strong>
         </button>); })}</div>
-      {lleva.hechos > 0 && <div className="reto-manda"><p>{lleva.hechos === 3 ? R.completo(reloj(lleva.seg)) : R.van(lleva.hechos)}</p><button type="button" className="boton blanco con-icono" onClick={() => void manda()}><Icono de="compartir" />{R.manda}</button>{aviso && <p role="status">{aviso}</p>}</div>}
+      {lleva.hechos > 0 && <div className="reto-manda"><p>{lleva.hechos === 3 ? R.completo(reloj(lleva.seg)) : R.van(lleva.hechos)}</p><button type="button" className="boton blanco con-icono" onClick={() => void manda()}><Icono de="compartir" />{R.manda}</button><button type="button" className="boton amarillo con-icono" onClick={() => setPresume(true)}><Icono de="copa" />{P.presume}</button>{aviso && <p role="status">{aviso}</p>}</div>}
+      {presume && <Presume haz={() => presumeReto(dia, hoy, racha)} texto={`Mi Reto del día en ${NOMBRE} · velcoregames.com/chiripa`} alCerrar={() => setPresume(false)} />}
       <Mejores key={vez} hechos={lleva.hechos} />
     </main>
   );

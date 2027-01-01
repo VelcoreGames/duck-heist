@@ -5,6 +5,12 @@ import { esJuego, vale } from '../src/baraja.ts';
 import { busca } from '../src/busca.ts';
 import { AJEDREZ, Tabla, piensaAjedrez } from '../src/reglas/ajedrez.ts';
 import * as Bg from '../src/reglas/backgammon.ts';
+import * as Bu from '../src/reglas/burro.ts';
+import * as Du from '../src/reglas/dudo.ts';
+import * as Me from '../src/reglas/mentirosa.ts';
+import * as Pi from '../src/reglas/piedad.ts';
+import * as Pr from '../src/reglas/presidente.ts';
+import * as Si from '../src/reglas/siete.ts';
 import * as Br from '../src/reglas/brisca.ts';
 import * as Ch from '../src/reglas/chinas.ts';
 import * as Cq from '../src/reglas/conquian.ts';
@@ -75,6 +81,30 @@ test('última carta: 104 cartas siempre, y gana quien se queda sin nada', () => 
 test('póker: las fichas no aparecen ni desaparecen', () => { for (const g of [2, 3, 4]) { let e = Po.nuevoPoker(g), n = 0; for (;;) { assert.ok(n++ < 20000); assert.equal(e.a.reduce((s, x) => s + x.fichas + (e.cierre ? 0 : x.total), 0), g * 100); if (e.cierre) { if (Po.quedanPoker(e).length === 1) break; e = Po.otraManoPoker(e); continue; } e = Po.juegaPoker(e, Po.piensaPoker(e, 'facil')); } } });
 test('veintiuna: diez manos y nunca fichas negativas', () => { for (let i = 0; i < 400; i++) { let e = Ve.nuevaVeintiuna(NIVELES[i % 3]); for (;;) { assert.ok(e.fichas >= 0); if (e.fase === 'apuesta') e = Ve.apuesta(e, Math.min(10, e.fichas)); else if (e.fase === 'juega') { const v = vale(e.manos[e.cual].cartas); e = Ve.puedeSeparar(e) && i % 2 ? Ve.separa(e) : v === 11 && Ve.puedeDoblar(e) ? Ve.dobla(e) : v < 16 ? Ve.otra(e) : Ve.planto(e); } else if (e.fase === 'casa') e = Ve.cierraCasa(e); else if (Ve.seAcabo(e)) break; else e = Ve.otraVeintiuna(e); } } });
 
+test('siete y media: cuenta en medios, diez manos y nunca fichas negativas', () => {
+  assert.equal(Si.medios([6, 9]), 15); assert.equal(Si.dichoMedios(15), '7½'); assert.equal(Si.dichoMedios(1), '½'); assert.equal(Si.dichoMedios(10), '5'); assert.equal(Si.medios([7, 18, 29]), 3);
+  const fin = (nivel: string, mia: number[], casa: number[]) => Si.cierraSiete({ ...Si.nuevaSiete(nivel), fichas: 90, apuesta: 10, mia, casa, fase: 'casa' }).gana;
+  assert.equal(fin('normal', [6, 9], [5]), 20); assert.equal(fin('dificil', [6, 9], [5]), 20); assert.equal(fin('normal', [5], [15]), 0); assert.equal(fin('dificil', [5], [15]), -10); assert.equal(fin('normal', [6, 1], [0]), -10);
+  for (let i = 0; i < 400; i++) { let e = Si.nuevaSiete(NIVELES[i % 3]); for (;;) { assert.ok(e.fichas >= 0); if (e.fase === 'apuesta') e = Si.apuestaSiete(e, Math.min(25, e.fichas)); else if (e.fase === 'juega') e = Math.random() < 0.5 ? Si.pideSiete(e) : Si.plantaSiete(e); else if (e.fase === 'casa') e = Si.cierraSiete(e); else { if (Si.acaboSiete(e)) break; e = Si.otraSiete(e); } } assert.ok(e.mano <= 10); }
+});
+test('dudo: los unos cuentan, siempre se sube y cada duda cuesta un dado', () => {
+  let d: Du.Dudo = { ...Du.nuevoDudo(2), dados: [[1, 4, 4], [4, 6]] }; d = Du.dudaDudo(Du.pujaDudo(d, 4, 4)); assert.deepEqual(d.cierre, { duda: 1, hay: 4, pierde: 1 }); d = Du.otraDudo(d); assert.deepEqual(d.dados.map(l => l.length), [3, 1]); assert.equal(d.turno, 1);
+  assert.ok(Du.sube({ j: 0, n: 3, c: 4 }, 3, 5)); assert.ok(Du.sube({ j: 0, n: 3, c: 4 }, 4, 2)); assert.ok(!Du.sube({ j: 0, n: 3, c: 4 }, 3, 4)); assert.ok(!Du.sube({ j: 0, n: 3, c: 4 }, 2, 6));
+  for (const g of [2, 3, 4]) for (let k = 0; k < 60; k++) { let e = Du.nuevoDudo(g), n = 0; while (e.gana === null) { assert.ok(n++ < 3000); if (e.cierre) { const a = Du.enJuego(e); e = Du.otraDudo(e); assert.equal(Du.enJuego(e), a - 1); continue; } assert.ok(e.dados[e.turno].length); const q = Du.piensaDudo(e, NIVELES[(k + e.turno) % 3]); if (q) { assert.ok(Du.sube(e.puja, q.n, q.c)); e = Du.pujaDudo(e, q.n, q.c); } else { assert.ok(e.puja); e = Du.dudaDudo(e); } } assert.ok(e.dados[e.gana].length); }
+});
+test('burro: se sigue el palo, no se pierde ninguna carta y siempre hay un burro', () => {
+  for (const g of [2, 3, 4]) for (let k = 0; k < 60; k++) { let e = Bu.nuevoBurro(g), n = 0; const todas = new Set<number>(); while (e.burro === null) { assert.ok(n++ < 3000); if (e.cierre) { e = Bu.recogeBurro(e); continue; } assert.ok(e.manos[e.turno].length); const c = Bu.piensaBurro(e, NIVELES[(k + e.turno) % 3], Math.random, 3); if (c === null) { assert.equal(Bu.sirvenBurro(e).length, 0); e = Bu.tomaBurro(e); } else { assert.ok(Bu.sirvenBurro(e).includes(c)); assert.ok(!todas.has(c)); todas.add(c); e = Bu.tiraBurro(e, c); } } assert.equal(todas.size + e.mazo.length + e.manos.flat().length, 40); assert.ok(e.gana !== null && e.gana !== e.burro); }
+});
+test('mentirosa: quien queda mal se lleva el montón y no se pierde ninguna carta', () => {
+  let m: Me.Mentirosa = { ...Me.nuevaMentirosa(2), manos: [[12, 0], [5]], toca: 0 }; m = Me.dudaMentirosa(Me.poneMentirosa(m, [12])); assert.deepEqual(m.cierre, { duda: 1, miente: false, lleva: 1 }); m = Me.llevaMentirosa(m); assert.deepEqual(m.manos, [[0], [5, 12]]); assert.equal(m.toca, 1);
+  for (const g of [2, 3, 4]) for (let k = 0; k < 40; k++) { let e = Me.nuevaMentirosa(g), n = 0; while (e.gana === null) { assert.ok(n++ < 20000, 'no acaba'); assert.equal(e.manos.flat().length + e.monton.length, g * 13); if (e.fase === 've') { e = Me.llevaMentirosa(e); continue; } const q = Me.piensaMentirosa(e, NIVELES[k % 3]); if (e.fase === 'pone') { const l = q as number[]; assert.ok(l.length > 0 && l.length < 5 && l.every(c => e.manos[e.turno].includes(c))); e = Me.poneMentirosa(e, l); } else e = q ? Me.dudaMentirosa(e) : Me.creeMentirosa(e); } assert.equal(e.manos[e.gana].length, 0); }
+});
+test('presidente: siempre más alta y de la misma cantidad; tres manos y 12 puntos', () => {
+  for (const g of [3, 4]) for (let k = 0; k < 30; k++) { let e = Pr.nuevoPresidente(g), n = 0; while (Pr.ganoP(e) === null) { assert.ok(n++ < 3000); if (e.cierre) { assert.equal(new Set(e.salen).size, g); e = Pr.otraP(e); assert.deepEqual(e.manos.map(m => m.length), Array(g).fill(13)); assert.equal(new Set([...e.manos.flat(), ...e.fuera]).size, 52); continue; } assert.ok(e.manos[e.turno].length && !e.pasaron[e.turno]); const a = Pr.arribaP(e), q = Pr.piensaP(e, NIVELES[(k + e.turno) % 3], Math.random, 3); if (!q) { assert.ok(a); e = Pr.pasaP(e); continue; } if (a) { assert.equal(q.length, a.length); assert.ok(Pr.alto(q[0]) > Pr.alto(a[0])); } assert.equal(new Set(q.map(Pr.alto)).size, 1); e = Pr.tiraP(e, q); } assert.equal(e.puntos.reduce((a, b) => a + b), 12); }
+});
+test('sin piedad: 140 cartas siempre, las de tomar se juntan y con 25 quedas fuera', () => {
+  for (const g of [2, 3, 4]) for (let k = 0; k < 60; k++) { let e = Pi.nuevaPiedad(g), n = 0; while (e.gana === null) { assert.ok(n++ < 5000, 'no acaba'); assert.equal(new Set([...e.manos.flat(), ...e.mazo, ...e.mesa]).size, 140); assert.ok(e.manos.every(m => m.length < 25)); assert.ok(!e.fuera[e.turno]); const o = Pi.piensaPiedad(e, NIVELES[(k + e.turno) % 3], Math.random, 3); if (o.c === null) { const j = e.junto; e = Pi.tomaPiedad(e); if (j) assert.equal(e.junto, 0); } else { assert.ok(Pi.puedePiedad(e, o.c)); e = Pi.ponePiedad(e, o.c, o); } } assert.ok(!e.fuera[e.gana]); }
+});
 test('sudoku: una sola solución en los tres niveles', () => { for (const n of NIVELES) for (let i = 0; i < 3; i++) assert.equal(Su.soluciones(Su.nuevoSudoku(n).pista).n, 1); });
 test('buscaminas: el primer toque nunca truena y se acaba sin adivinar', () => { for (const n of NIVELES) for (let i = 0; i < 3; i++) { let e = Mi.nuevasMinas(n), k = 0; e = Mi.tocaMina(e, Math.floor(e.h / 2) * e.w + 3); while (!Mi.limpio(e) && k++ < 400) { const ab = new Set(e.v.flatMap((x, q) => (x === 1 ? [q] : []))), d = Mi.deduce(e.w, e.h, (q: number) => Mi.cuantas(e, q), ab, e.n); assert.ok(d.seguras.size, 'habría que adivinar'); for (const s of d.seguras) assert.ok(!e.minas.includes(s)); e = Mi.tocaMina(e, Mi.pistaMinas(e)); assert.ok(e.truena < 0); } assert.ok(Mi.limpio(e)); } });
 test('2048: desliza, junta y cuenta', () => { for (const nv of NIVELES) { let e = N.nuevoDosmil(nv), n = 0; while (!N.atorado(e) && n++ < 300) { const s = [0, 1, 2, 3].map(d => N.desliza(e, d)).find(Boolean)!; assert.ok(s); e = s; const l = e.f.map(x => x.i); assert.equal(new Set(l).size, l.length); assert.ok(!l.includes(e.piedra)); assert.ok(e.f.every(x => Number.isInteger(Math.log2(x.v)))); } } });
