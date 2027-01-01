@@ -138,7 +138,7 @@ test('si quien prepara se tarda o se va, los demás siguen con otra persona', as
 
 test('en pareja salen cartas de pareja, y las picantes solo si los dos aceptan', async () => {
   for (const tipo of ['bomba', 'cuento', 'sintonia']) {
-    const ver = async o => { const j = await jugar(tipo, o), v = []; for (let i = 0; i < 70; i++) { v.push(de[(await j.r()).carta]); await db.sql('select private.mdu_nueva_ronda($1,1)', [j.sala]); } return v; };
+    const ver = async o => { const j = await jugar(tipo, o), v = []; for (let i = 0; i < (o.picantes ? 210 : 70); i++) { v.push(de[(await j.r()).carta]); await db.sql('select private.mdu_nueva_ronda($1,1)', [j.sala]); } return v; };
     const amigos = await ver({ nombres: TRES }), pareja = await ver({ nombres: DOS, modo: 'pareja' }), picante = await ver({ nombres: DOS, modo: 'pareja', picantes: true });
     assert.ok(!amigos.some(c => c.modo === 'pareja' || c.picante)); assert.ok(pareja.some(c => c.modo === 'pareja')); assert.ok(!pareja.some(c => c.picante)); assert.ok(picante.some(c => c.picante));
   }

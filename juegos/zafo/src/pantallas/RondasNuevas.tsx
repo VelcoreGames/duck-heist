@@ -8,6 +8,7 @@ import { Filas } from '../piezas/Filas';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
 import { Hecho, Lienzo } from '../piezas/Lienzo';
+import { NoGusta } from '../piezas/NoGusta';
 import { Cara } from '../piezas/Persona';
 import { tiembla, useCuenta } from '../reloj';
 import type { Fila } from '../rondas';
@@ -83,7 +84,7 @@ export function vistaNueva(p: DeRonda): Vista {
       return mio ? { titulo: N.yaDecide, sub: N.deciden } : { titulo: N.alcanzo(quien), cuerpo: <div className="par">{boton('si', N.siAlcanzo, 'grandote')}{boton('no', N.noAlcanzo, 'grandote')}</div> };
     case 'fondo': case 'ardientes': return {
       titulo: r.juego === 'ardientes' ? N.calientes : p.estado.sala.modo === 'pareja' ? N.platiquen : N.platiquenTodos, sub: r.juego === 'ardientes' ? N.calientesSub : N.platiquenSub,
-      cuerpo: <><div className="crece" />{boton('si', mia === 'si' ? N.yaContestaste : N.yaPlaticamos, 'boton amarillo centro', ocupado)}<div className="enlaces">{boton('paso', N.paso, 'enlace', ocupado)}<Otra p={p} t={N.otra} /></div></>,
+      cuerpo: <><div className="crece" />{boton('si', mia === 'si' ? N.yaContestaste : N.yaPlaticamos, 'boton amarillo centro', ocupado)}<div className="enlaces">{boton('paso', N.paso, 'enlace', ocupado)}<Otra p={p} t={N.otra} />{r.juego === 'fondo' && r.carta && !r.propia && <NoGusta key={r.carta} de="tarjeta" num={r.carta} />}</div></>,
     };
     case 'antojos': return {
       titulo: N.antoja, sub: N.antojaSub,

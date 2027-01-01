@@ -67,7 +67,7 @@ export default function Ticket() {
   const tamales = !!r.rosca && !!e.player.corona;
   const libres = (r.liberados ?? []).map(id => compa(id).nombre.replace(' ', '\u00a0'));
   const llevabas = [...e.player.weapons.flatMap(w => w ? [{ id: w.id, name: w.name }] : []), ...(e.player.activeItem ? [{ id: e.player.activeItem, name: '' }] : []), ...e.player.items.map(id => ({ id, name: '' }))];
-  const caben = amplio ? 9 : 7, ver = llevabas.length > caben ? llevabas.slice(0, caben - 1) : llevabas;
+  const caben = amplio ? 8 : 7, ver = llevabas.length > caben ? llevabas.slice(0, caben - 1) : llevabas;
   // El sello cae con su golpe, ya que salió el ticket.
   const sellado = gano && !!e.fuga || tamales;
   useEffect(() => { if (!sellado) return; const t = setTimeout(playStamp, 560); return () => clearTimeout(t); }, [sellado]);
@@ -84,7 +84,7 @@ export default function Ticket() {
         {tamales && <p className="mn-sello es-tamales">Puso los tamales</p>}
         <footer><i aria-hidden="true" />{!sinFin && !diario && <p>Código del atraco: <b>{r.seed}</b></p>}<p>No se aceptan devoluciones.</p></footer>
     </div></section>
-    <Escenario fondo={<Foro tono={gano ? 'banda' : 'pausa'} color={gano ? '#ffc23a' : '#ff8a7a'} alto={amplio ? .62 : .56}><span className="mn-final-quien"><Pollito aspecto={aspectoDe(e)} ancho={amplio ? 220 : 104} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} style={{ marginBottom: amplio ? -18 : -9 }} />{gano && !diario && <Icono id={r.lugar ? 'la_masa_madre' : 'el_pan_dorado'} ancho={amplio ? 120 : 58} />}{ganado > 0 && <Cartel n={ganado} e={e} ancho={amplio ? 190 : 84} className="mn-cartel mn-final-cartel" />}</span></Foro>}>
+    <Escenario fondo={<Foro tono={gano ? 'banda' : 'pausa'} color={gano ? '#ffc23a' : '#ff8a7a'} alto={amplio ? .6 : .53}><span className="mn-final-quien"><Pollito aspecto={aspectoDe(e)} ancho={amplio ? 220 : 104} cara={gano ? 'open' : 'dizzy'} vida={gano && !quieto} style={{ marginBottom: amplio ? -18 : -9 }} />{gano && !diario && <Icono id={r.lugar ? 'la_masa_madre' : 'el_pan_dorado'} ancho={amplio ? 120 : 58} />}{ganado > 0 && <Cartel n={ganado} e={e} ancho={amplio ? 190 : 84} className="mn-cartel mn-final-cartel" />}</span></Foro>}>
       <header className="mn-final-titulo"><h1>{titular(e, gano)}</h1><p role="status">{nota(e, gano, marcas)}</p></header>
       {llevabas.length > 0 && <ul className="mn-final-llevabas" aria-label="Lo que llevabas">{ver.map((x, i) => <li key={i}><Icono id={x.id} ancho={amplio ? 52 : 32} /></li>)}{ver.length < llevabas.length && <li>+{llevabas.length - ver.length}</li>}</ul>}
       <div className="mn-final-botones">

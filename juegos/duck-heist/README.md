@@ -33,6 +33,8 @@ A un lado eliges y al otro lo ves pasar. Cada pantalla tiene una barra para ir d
 
 Reglas al cambiar un menú: todo lo que se toca contesta en pantalla (un botón que no se puede usar se sacude y dice por qué), el dorado es solo para la acción principal, cada sección tiene su color, y nada tarda más de un cuarto de segundo. Con "Menos movimiento" todo queda quieto.
 
+Aire: el espacio entre cosas sale de `--aire` (32 en PC y 16 en celular) y el ancho del panel de `--lado`, los dos en `menus.css`; cada pantalla ajusta su `--lado` en `pantallas.css`. Si algo no cabe, primero haz más ancho el panel o acorta el texto en celular; juntar las cosas es lo último. Las pestañas llenan su renglón y nunca se pegan una con otra.
+
 Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo (`acceso.css`).
 
 ### Cómo se comprueban
@@ -42,6 +44,8 @@ Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo 
 - `node tools/menus_sirve.cjs <dirección> [pc|cel] [partes…]`: toca cada botón de cada menú con ratón y teclado en PC y con dedos en celular, y exige dos cosas de cada uno: que haga lo suyo en el juego y que se vea en la pantalla. Avisa si quedó un botón sin probar. La cuenta se prueba con una nube de mentiras (`tools/nube_falsa.cjs`), nunca con la de verdad. Las partes vienen al principio del archivo; corre pocas a la vez, porque con la máquina muy cargada algunas no alcanzan a tiempo.
 - `node tools/menus_prueba.cjs <dirección> [partida_vieja.json]`: recorre los menús solo con teclado, solo con control, solo con ratón y solo con dedos, y toca Volver de prisa, en cuanto se abre cada pantalla. Con el segundo dato abre también una partida guardada con otra versión.
 - `node tools/menus_galeria.cjs <carpeta> [pc|cel]`: fotografía todas las pantallas para verlas de un jalón.
+
+Resultado de la 1.8 (menús con más aire y dureza con amigos), en PC y en celular: 1,171 comprobaciones de los menús en cada tamaño de celular y 1,177 en cada uno de PC, cada botón de cada menú, los ocho recorridos, 622 del motor y 3,572 de la partida en cada aparato, trece situaciones entre amigos y la app, sin fallas. Con la máquina muy cargada, "entrar" en `menus_sirve.cjs`, "sigue la 11" en `sinfin` y dos de `movil_prueba.cjs` llegaron a fallar por tiempo; solas pasan.
 
 Resultado de la 1.5 (Google y perfil a la vista), en PC y en celular: 1,162 comprobaciones de los menús en cada tamaño de celular y 1,168 en cada uno de PC, y la entrada con Google de ida y vuelta sobre el juego compilado, sin fallas. La parte `google` de `menus_sirve.cjs` necesita `dist/` servido, porque `/entrar/` no existe en el servidor de desarrollo.
 
@@ -113,7 +117,7 @@ Lo revisa la parte `mapa` (`src/atraco/revisaMapa.ts`) en 1,200 pisos, y `valida
 
 Si cambias un arma, un guardia o la curva: corre `armas` y `equilibrio` de la revisión, y compara contra la versión publicada con `tools/equilibrio/compara.cjs` (arriba del archivo dice cómo). La meta es que quien ganaba 50 de cada 100 atracos siga cerca de 50. Hacen falta 48 corridas o más por lado: con 24, la misma versión sale hasta 16 puntos arriba o abajo. `tools/equilibrio/tiros.cjs` dice cuántos tiros de los guardias se gastan en los muebles.
 
-Resultado de la 1.7 contra la 1.6, con las armas de cerca y los guardias nuevos ya puestos: de quien ganaba 50 de cada 100 atracos en el banco ahora gana 51 en Normal en PC (48 corridas) y 58 en celular (72), 64 en Fácil, 58 en Difícil y 53 en Loco por el pan (48 cada una); en el tren, 52 en Normal en PC, 58 en celular y 46 en Difícil (48 cada una). Con tan pocas corridas cada número puede moverse unos 10 puntos. Se encuentran unos 39 objetos por atraco, antes 51. Sin fin da los mismos golpes que antes en las primeras dieciocho rondas.
+Resultado de la 1.7 contra la 1.6, con las armas de cerca y los guardias nuevos ya puestos: de quien ganaba 50 de cada 100 atracos en el banco ahora gana 51 en Normal en PC (48 corridas) y 58 en celular (72), 64 en Fácil, 58 en Difícil y 53 en Loco por el pan (48 cada una); en el tren, 52 en Normal en PC, 58 en celular y 46 en Difícil (48 cada una). Con tan pocas corridas cada número puede moverse unos 10 puntos. **Esos números no comparan una dificultad con otra:** cada uno es contra la misma dificultad en la 1.6. La escalera se mide con `tools/equilibrio/escalera.cjs`: quien gana 50 de cada 100 en Normal gana 91 en Fácil, 29 en Difícil y 21 en Loco por el pan (en la 1.6, 85, 22 y 21), y en el tren 27 en Difícil. En Difícil pegan más en los seis pisos, de 1.3 a 1.8 veces lo de Normal. Se encuentran unos 39 objetos por atraco, antes 51. Sin fin da los mismos golpes que antes en las primeras dieciocho rondas.
 
 ### Las salas (`src/salas/`)
 
@@ -341,7 +345,7 @@ El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y
 - **El Pan Dorado** lo carga quien lo toma. Si cae, queda en el piso y lo recoge otro.
 - **No hay pausa:** el menú, el mapa y el cambio de arma se abren con el atraco corriendo atrás.
 - **Se quedan contigo** las monedas doradas, lo descubierto y los compañeros liberados. La carrera, los encargos, los niveles de Se busca y el atraco guardado son de quien juega solo, y no se tocan.
-- **Dureza** (`POR_JUGADOR` en `engine.ts`): por cada jugador de más, un guardia más por pelea, 40 % más vida en los guardias y 110 % más en los jefes (135 % en los del tren).
+- **Dureza** (`POR_JUGADOR` en `engine.ts`): por cada jugador de más, un guardia más por pelea, 50 % más vida en los guardias y 140 % más en los jefes (165 % en los del tren). Medido en la 1.8 con `seguido.cjs`, un jefe contra el mismo jefe: entre dos dura de 10 a 30 % más que uno solo y entre cuatro de 34 a 45 % más. En las peleas normales a cada quien le pegan lo mismo o menos entre dos que a uno solo, y entre cuatro cerca de 40 % más (0.22 golpes contra 0.15 con las armas del piso, 0.36 contra 0.28 con las de cerca). Con 60 % de vida, en la única corrida que se hizo, con las armas del piso ya era el doble entre cuatro: por eso quedó en 50.
 
 ### Sin fin entre varios
 
@@ -368,7 +372,8 @@ Con el juego en `http://127.0.0.1:5199` (`U=` para otra dirección). Abre de dos
 
 - `node tools/juntos/prueba.cjs <situación>`: caídas, recargar, llegar tarde, irse, el pan, menús, ventana escondida, quinto jugador, otra versión, tienda, llaves, celda, bóveda, final, y las de Sin fin: rondas, cajas, caídas, recargar y llegar tarde. La lista está al principio del archivo.
 - `node tools/juntos/robots.cjs <cuántos> <segundos> '{"modo":"todo","derecho":true,"dura":true}' ['&via=servidor'] [velocidad] [piso]`: robots que juegan el atraco y avisan si dos pantallas dejan de coincidir más de dos segundos y medio. Con `{"sinfin":true}` juegan Sin fin, y con `RONDA=30` empiezan en esa ronda.
-- `node tools/juntos/dureza.cjs <cuántos> <piso> <segundos> <velocidad>`: golpes por persona y duración de cada pelea. Con `SINFIN=1`, el piso es la ronda en la que empiezan; con `ALCANCE=1` además, dice hasta qué ronda llegan con su vida normal. Córrelo si cambias `POR_JUGADOR` o `RONDA_POR_JUGADOR`.
+- `node tools/juntos/dureza.cjs <cuántos> <piso> <segundos> <velocidad>`: golpes por persona y duración de cada pelea. Con `SINFIN=1`, el piso es la ronda en la que empiezan; con `ALCANCE=1` además, dice hasta qué ronda llegan con su vida normal. Dice cuántos dibujos por segundo alcanzó cada quien: el juego da hasta cinco pasos por dibujo, así que con cuatro ventanas y V en 6 unos relojes corren más que otros y los golpes no valen.
+- `node tools/juntos/seguido.cjs <cuántos> <segundos> [velocidad] [pelea,mini,sub,boss]`: lo mismo sin recorrer el banco, una pelea o un jefe tras otro en la misma sala. Es la medida buena para comparar a uno contra dos o cuatro: no pinta nada, avisa si un reloj se atrasa y en 42 segundos salen decenas de peleas. Usa velocidad 4 con uno, 3.5 con dos y 2.5 con cuatro. Córrelo si cambias `POR_JUGADOR`, un guardia, un jefe o un arma.
 - Mala red: `?juntos&retraso=45&varia=30&pierde=3` (milisegundos de ida, variación y porcentaje perdido) o `&via=servidor`.
 
 ### Tus amigos (`src/amigos/`)

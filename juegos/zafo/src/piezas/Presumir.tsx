@@ -26,7 +26,7 @@ function HojaPresumir({ que, alCerrar }: { que: Presumible; alCerrar: () => void
     hacerImagen(que).then(b => { if (vivo) setVa({ url: url = URL.createObjectURL(b), archivo: new File([b], NOMBRE, { type: 'image/png' }) }); }).catch(() => { if (vivo) setFallo(true); });
     return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
   }, []);
-  const texto = `${que.tipo ? H.enJuego(que.titulo, modoDe(que.tipo).t) : H.enNoche(que.titulo)} ${location.origin}${CASA}`;
+  const texto = `${que.premios ? H.enPremios : que.tipo ? H.enJuego(que.titulo, modoDe(que.tipo).t) : H.enNoche(que.titulo)} ${location.origin}${CASA}`;
   const puede = !!va && !!navigator.canShare?.({ files: [va.archivo] });
   const mandar = async () => { try { await navigator.share({ files: [va!.archivo], text: texto }); suena('copiado'); alCerrar(); } catch { /* la cerró sin mandarla */ } };
   return (

@@ -6,8 +6,8 @@ import { M } from '../src/textosNuevos.ts';
 import { MODOS, esCaliente, esJuntos } from '../src/textos.ts';
 import type { Asiento, Estado, Jugada, Jugador, JuegoMesa, Mesa, Ronda, Sala, Ultima } from '../src/tipos.ts';
 
-const jugador = (id: string, sinAlcohol = false): Jugador => ({ id, nombre: id, puntos: 0, cumplidas: 0, cartas: 0, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol, cara: null, gesto: null });
-const sala: Sala = { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'nunca', duracion: 'noche', estado: 'jugando', picantes: false, nivel: 0, tragos: true, empezada: null, termina: null, soyCreador: true, revancha: null, meta: null, turno: null, saltar: null };
+const jugador = (id: string, sinAlcohol = false): Jugador => ({ id, nombre: id, puntos: 0, cumplidas: 0, cartas: 0, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol, cara: null, gesto: null, bando: null });
+const sala: Sala = { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'nunca', duracion: 'noche', estado: 'jugando', picantes: false, nivel: 0, tragos: true, familiar: false, equipos: false, empezada: null, termina: null, soyCreador: true, revancha: null, meta: null, turno: null, saltar: null };
 const e = (mas: Partial<Estado>, sin: string[] = []) => ({ sala, jugadores: ['a', 'b', 'c'].map(x => jugador(x, sin.includes(x))), ...mas });
 const ronda = (juego: Ronda['juego'], mas: Partial<Ronda>): Ronda => ({ num: 1, juego, fase: 'resultado', clave: 'resultado', va: 1, de: 12, carta: 501, grupo: null, propia: null, van: ['a', 'b', 'c'], voy: true, soyImpostor: false, quien: null, empieza: null, saltar: null, faltan: [], mia: null, jugue: null, mano: null, opciones: null, respuestas: [], puntos: {}, desde: '', cartas: null, dato: null, pista: null, mas: null, ...mas });
 const dijo = (fase: Ronda['fase'], v: Record<string, string>) => Object.entries(v).map(([jugador, valor]) => ({ jugador, fase, valor }));

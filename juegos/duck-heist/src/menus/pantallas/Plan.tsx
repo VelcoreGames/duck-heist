@@ -29,8 +29,8 @@ export function Banco({ nivel, aspecto, piso, clave, corto = false, busca = 0, l
   return <div className="mn-banco" data-lugar={lugar}><Telon px={px} clave={`${lugar}|${aviso}|${clave}`} pinta={(c, w, h, t) => {
     const m = (tren ? corteTren : corte)(w, h, tapado), caja = c.canvas.parentElement, medida = `${lugar}|${aviso}|${w}|${h}`;
     if (caja && caja.dataset.corte !== medida) { caja.dataset.corte = medida; for (const [k, n] of [['x', m.x], ['y', m.calle + 4], ['h', m.alto]] as const) caja.style.setProperty(`--${k}`, `${n * px}px`); }
-    if (tren) pintaTren(c, w, h, t, { nivel, aspecto, tramo: piso !== undefined && esTren(piso) ? tramo(piso) : undefined, busca, tapado, letrero: corto ? 0 : amplio ? 96 : 118 });
-    else pintaBanco(c, w, h, t, { nivel, aspecto, piso, busca, tapado, letrero: corto ? 0 : amplio ? 122 : 200 });
+    if (tren) pintaTren(c, w, h, t, { nivel, aspecto, tramo: piso !== undefined && esTren(piso) ? tramo(piso) : undefined, busca, tapado, letrero: corto ? 0 : amplio ? 96 : 118, suyo: amplio ? 96 : 118 });
+    else pintaBanco(c, w, h, t, { nivel, aspecto, piso, busca, tapado, letrero: corto ? 0 : amplio ? 122 : 200, suyo: amplio ? 122 : 200 });
   }} /><Pisos aqui={piso !== undefined && tren ? tramo(piso) : piso} corto={corto} tren={tren} /></div>;
 }
 
@@ -74,9 +74,9 @@ export default function Plan() {
     </div>
     <div className="mn-plan-pie">
       <Boton id="quien" tipo="limpio" className="mn-fila mn-quien-va" aria-label={`Entra ${c.nombre}. Cambiar`} onClick={() => a.bandaDesdePlan()}>
-        <Pollito aspecto={aspecto} ancho={amplio ? 58 : 40} /><span><small>Entra </small><b>{c.nombre}</b></span><em>Cambiar</em></Boton>
+        <Pollito aspecto={aspecto} ancho={amplio ? 58 : 40} /><span><small>Entra </small><b>{amplio ? c.nombre : c.nombre.replace('Doña ', '')}</b></span><em>Cambiar</em></Boton>
       {!sinFin && <label className="mn-fila mn-codigo"><small>Código del atraco</small>
-        <input data-id="codigo" value={e.seedInput} placeholder="Al azar" maxLength={LARGO_CODIGO} spellCheck={false} autoComplete="off" autoCapitalize="characters" enterKeyHint="done" onChange={ev => a.codigo(ev.target.value)} /></label>}
+        <input data-id="codigo" data-largo={e.seedInput.length > (amplio ? 24 : 21) || undefined} value={e.seedInput} placeholder="Al azar" maxLength={LARGO_CODIGO} spellCheck={false} autoComplete="off" autoCapitalize="characters" enterKeyHint="done" onChange={ev => a.codigo(ev.target.value)} /></label>}
     </div>
   </Pantalla>;
 }

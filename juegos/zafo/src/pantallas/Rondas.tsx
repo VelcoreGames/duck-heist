@@ -6,14 +6,17 @@ import { Aro } from '../piezas/Aro';
 import { useAvisos } from '../piezas/Avisos';
 import { IconoModo, Reverso } from '../piezas/Trazos';
 import { Escala } from '../piezas/Escala';
+import { PanelEquipos } from '../piezas/Equipos';
 import { Filas } from '../piezas/Filas';
+import { NoGusta } from '../piezas/NoGusta';
 import { Cara } from '../piezas/Persona';
 import { POR_LA_IZQUIERDA, bum, coloresDe, estalla, sacude, useDespedida } from '../efectos';
 import { completar, resultado } from '../rondas';
 import { esNuevo } from '../rondasNuevas';
 import { deResultado } from '../sonidosDe';
 import type { Estado, Jugador, Ronda } from '../tipos';
-import { R, T, mensajeError, modoDe } from '../textos';
+import { R, T, esCaliente, mensajeError, modoDe } from '../textos';
+import { F } from '../textosFamilia';
 import { G } from '../textosGente';
 import { H } from '../textosNoche';
 import { Reparte } from '../piezas/Tragos';
@@ -81,6 +84,8 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
   const nuevo = esNuevo(r.juego), de: DeRonda = { estado, r, mio, mia, gente, ocupado, ahora, nombre, tu: id => (id === yo.id ? 'tú' : nombre(id ?? null)), hacer, boton, personas };
 
   const quien = nombre(r.quien), extremos = carta?.opciones ?? [];
+  // Por equipos: el de quien tiene el turno y el mío.
+  const eq = r.equipos ?? null, suyo = eq?.de.findIndex(e => e.includes(r.quien ?? '')) ?? -1, conmigo = !!eq && suyo >= 0 && eq.de[suyo].includes(yo.id);
   const actuan = r.juego === 'prohibida' || r.juego === 'mimica';
   const otroTema = <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer('otra')}>{R.otroTema}</button>;
   const prender = (t: string) => <button type="button" className="boton amarillo" disabled={ocupado} onClick={() => hacer('responder', 'ya')}>{t}</button>;
@@ -94,14 +99,14 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
         return { titulo: R.daPista, sub: R.daPistaSub, cuerpo: <form className="columna" onSubmit={mandar}><input className="campo" aria-label={R.tuPista} placeholder={R.tuPistaEj} value={pista} maxLength={40} autoComplete="off" enterKeyHint="send" onChange={e => setPista(e.target.value)} /><button type="submit" className="boton amarillo" disabled={ocupado || !pista.trim()}>{R.mandarPista}</button>{otroTema}</form> };
       }
       case 'bomba': return mio ? { titulo: R.tienesBomba, sub: R.bombaTu, cuerpo: <><div className="crece" />{prender(R.prender)}{otroTema}</> } : { titulo: R.tieneBomba(quien), sub: R.bombaOtros };
-      default: return mio ? { titulo: r.juego === 'mimica' ? R.teTocaActuar : R.teTocaExplicar, sub: r.juego === 'mimica' ? R.actuaTu : R.explicaTu, cuerpo: <><div className="crece" />{prender(R.minuto)}</> } : { titulo: R.leToca(quien), sub: R.preparense };
+      default: return mio ? { titulo: r.juego === 'mimica' ? R.teTocaActuar : R.teTocaExplicar, sub: `${r.juego === 'mimica' ? R.actuaTu : R.explicaTu}${eq ? ` ${F.soloTuEquipo}` : ''}`, cuerpo: <><div className="crece" />{prender(R.minuto)}</> } : { titulo: R.leToca(quien), sub: !eq ? R.preparense : conmigo ? F.preparate : F.adivinanEllos };
     }
   };
 
   const contestar = (): Vista => {
     if (nuevo) return vistaNueva(de);
     if (r.fase === 'preparar') return preparar();
-    if (r.fase === 'jugar') return r.juego === 'bomba' ? { titulo: R.laBombaEs(quien), sub: R.bombaOtros } : { titulo: (r.juego === 'mimica' ? R.actua : R.explica)(quien) };
+    if (r.fase === 'jugar') return r.juego === 'bomba' ? { titulo: R.laBombaEs(quien), sub: R.bombaOtros } : eq ? { titulo: F.leToca(suyo), sub: conmigo ? F.adivinaTu : F.adivinanEllos } : { titulo: (r.juego === 'mimica' ? R.actua : R.explica)(quien) };
     if (r.fase === 'adivinar') return mio
       ? { titulo: R.adivinaTu, sub: R.adivinaTuSub, cuerpo: <div className="palabras">{palabrasDe(r.grupo).map(p => boton(String(p.num), p.nombre, 'respuesta'))}</div> }
       : { titulo: R.adivinaOtro(nombre(r.quien)), sub: R.adivinaOtroSub };
@@ -143,6 +148,8 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
     const MiTurno = r.juego === 'bomba' ? Bomba : Explica;
     return <main className="pantalla mesa"><MiTurno key={r.num} sala={sala.id} ronda={r} yo={yo.id} gente={gente} todos={jugadores} ahora={ahora} ocupado={ocupado} enviar={v => hacer('responder', v)} />{avisos}</main>;
   }
+  // De las que dicen algo se puede decir que no gustó; las palabras sueltas y las subidas de tono, no.
+  const gustarle = !!carta && !r.propia && !carta.picante && !esCaliente(r.juego) && !['impostor', 'prohibida', 'mimica', 'basta', 'dibujado', 'lobo'].includes(r.juego);
   const conTarjeta = nuevo ? !!enTarjeta && !(fin && r.juego === 'dibujado') : r.juego === 'impostor' ? !!fin : !(actuan && fin);
   // En estos solo va el dibujo: las palabras son secretas, y el tema de la bomba nadie lo ve antes de que se prenda.
   const soloDibujo = actuan || (r.juego === 'bomba' && r.fase === 'preparar' && !mio);
@@ -174,12 +181,15 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
               {r.juego === 'bomba' && <div className="pum" aria-hidden="true"><span>{R.bum}</span></div>}
               {fin.filas.length > 0 && <Filas filas={fin.filas} jugadores={jugadores} />}
               {nuevo && finNuevo(de)}
+              {eq && <PanelEquipos de={eq.de} puntos={eq.lleva.map((n, i) => n + (eq.gano?.[i] ?? 0))} yo={yo.id} nombre={nombre} />}
               {(r.puntos[yo.id] ?? 0) > 0 && <p className="sumaste">{R.sumaste(r.puntos[yo.id])}</p>}
               <Reparte estado={estado} />
               <div className="crece" />
+              {gustarle && <NoGusta key={r.carta} de="tarjeta" num={r.carta!} />}
               <button type="button" className="boton amarillo" disabled={ocupado} onClick={() => hacer('siguiente')}>{r.va < r.de ? R.siguiente(r.juego) : R.verGanador}</button>
             </> : <>
               {cuerpo && <div key={aqui} className="ronda-cuerpo">{cuerpo}</div>}
+              {eq && actuan && <PanelEquipos de={eq.de} puntos={eq.lleva} va={suyo} yo={yo.id} nombre={nombre} />}
               <div className="ronda-abajo">
                 {contesto && !vista?.callado && faltan.length > 0 && r.fase !== 'preparar' && r.fase !== 'jugar' && <p className="suave centrado espera-puntos">{R.faltan(faltan)}</p>}
                 {contesto && faltan.length > 0 && r.saltar && new Date(r.saltar).getTime() <= ahora() && <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer('seguir')}>{R.seguirSin(faltan)}</button>}

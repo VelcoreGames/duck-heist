@@ -8,7 +8,9 @@ import type { Tipo } from './tipos';
 
 export interface Ganador { nombre: string; puntos: number; lugar: number; color: string; cara: number; }
 /** `tipo`: el juego que acabó, o null si es la noche completa. */
-export interface Presumible { tipo: Tipo | null; titulo: string; sub?: string; gente: Ganador[]; }
+export interface Premiado { nombre: string; color: string; cara: number; /** Su título y por qué. */ t: string; d: string; }
+/** Con `premios` sale la lista de títulos en lugar del podio. */
+export interface Presumible { tipo: Tipo | null; titulo: string; sub?: string; gente: Ganador[]; premios?: Premiado[]; }
 
 const ANCHO = 1080, ALTO = 1920, MESA = '#241631', TINTA = '#1b1320', AMARILLO = '#ffc42e';
 const titulo = (t: number) => `400 ${t}px "Lilita One", Impact, sans-serif`, texto = (t: number, peso = 800) => `${peso} ${t}px Figtree, sans-serif`;
@@ -53,7 +55,7 @@ function renglones(c: Lienzo, t: string, ancho: number): string[] {
 }
 const caja = (c: Lienzo, x: number, y: number, an: number, al: number, r: number | number[]) => { c.beginPath(); c.roundRect(x, y, an, al, r); c.fill(); };
 
-export async function hacerImagen({ tipo, titulo: dice, sub, gente }: Presumible): Promise<Blob> {
+export async function hacerImagen({ tipo, titulo: dice, sub, gente, premios }: Presumible): Promise<Blob> {
   await Promise.all([document.fonts.load(titulo(80)), document.fonts.load(texto(40)), document.fonts.load(texto(40, 600))]).catch(() => {});
   const lienzo = document.createElement('canvas'), c = lienzo.getContext('2d')!;
   lienzo.width = ANCHO; lienzo.height = ALTO;
@@ -94,6 +96,7 @@ export async function hacerImagen({ tipo, titulo: dice, sub, gente }: Presumible
   const y1 = r.length > 1 ? 640 : 690;
   r.forEach((x, i) => c.fillText(x, ANCHO / 2, y1 + i * tam * 1.02));
   if (sub) { c.fillStyle = '#d9cbe6'; cabe(c, sub, 900, 40, t => texto(t, 600)); c.fillText(sub, ANCHO / 2, y1 + (r.length - 1) * tam * 1.02 + 66); }
+  if (premios) { dibujaPremios(c, premios, y1 + (r.length - 1) * tam * 1.02 + 50); pie(c); return aPng(lienzo); }
   // El podio.
   const tres = gente.slice(0, 3), orden = tres.length > 2 ? [tres[1], tres[0], tres[2]] : tres, suelo = gente.length > 3 ? 1560 : 1600, paso = 306;
   orden.forEach((g, i) => {
@@ -111,9 +114,30 @@ export async function hacerImagen({ tipo, titulo: dice, sub, gente }: Presumible
     const resto = gente.slice(3).map(g => `${T.lugar(g.lugar)} ${g.nombre}`).join('   ');
     c.fillStyle = '#d9cbe6'; cabe(c, resto, 940, 38, t => texto(t, 700)); c.fillText(resto, ANCHO / 2, suelo + 62);
   }
-  // Dónde se juega.
+  pie(c);
+  return aPng(lienzo);
+}
+
+/** Dónde se juega. */
+function pie(c: Lienzo) {
   c.fillStyle = AMARILLO; caja(c, 90, 1680, ANCHO - 180, 168, 44);
-  c.fillStyle = TINTA; c.font = texto(38, 700); c.fillText(H.pieImagen, ANCHO / 2, 1744);
+  c.fillStyle = TINTA; c.textAlign = 'center'; c.font = texto(38, 700); c.fillText(H.pieImagen, ANCHO / 2, 1744);
   c.font = titulo(62); c.fillText('velcoregames.com/zafo', ANCHO / 2, 1812);
-  return new Promise((si, no) => lienzo.toBlob(b => (b ? si(b) : no(new Error('sin imagen'))), 'image/png'));
+}
+const aPng = (lienzo: HTMLCanvasElement) => new Promise<Blob>((si, no) => lienzo.toBlob(b => (b ? si(b) : no(new Error('sin imagen'))), 'image/png'));
+
+/** Un renglón por persona: su cara, su título y por qué. Con mucha gente se achican para que quepan todos. */
+function dibujaPremios(c: Lienzo, premios: Premiado[], desde: number) {
+  const libre = 1640 - desde, alto = Math.min(250, libre / premios.length), caben = alto - 14, y0 = desde + (libre - alto * premios.length) / 2, lado = caben * 0.78;
+  c.textAlign = 'left';
+  premios.forEach((p, i) => {
+    const y = y0 + i * alto, medio = y + caben / 2, x = 90 + 24 + lado + 28, ancho = ANCHO - 90 - x - 30;
+    c.fillStyle = '#3a2750'; caja(c, 90, y, ANCHO - 180, caben, 30);
+    c.fillStyle = p.color; c.beginPath(); c.arc(90 + 24 + lado / 2, medio, lado / 2, 0, 7); c.fill();
+    enCuadro(c, 90 + 24 + lado * 0.06, medio - lado * 0.44, lado * 0.88, () => pintar(c, cara(p.cara).d));
+    const g = Math.min(66, caben * 0.34), m = Math.min(40, caben * 0.235);
+    c.fillStyle = '#fff'; cabe(c, p.nombre, ancho, m, t => texto(t, 700)); c.fillText(p.nombre, x, medio - g * 0.62);
+    c.fillStyle = AMARILLO; cabe(c, p.t, ancho, g, titulo); c.fillText(p.t, x, medio + g * 0.36);
+    c.fillStyle = '#d9cbe6'; cabe(c, p.d, ancho, m, t => texto(t, 600)); c.fillText(p.d, x, medio + g * 0.42 + m * 1.15);
+  });
 }

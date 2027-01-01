@@ -25,8 +25,10 @@ import { Qr } from '../piezas/Qr';
 import { Atras, Renglon, Renglones } from '../piezas/Renglon';
 import type { Estado } from '../tipos';
 import { PanelNivel } from '../piezas/Niveles';
+import { HojaEquipos, HojaFamiliar, comoVanEquipos } from '../piezas/Familiar';
 import { HojaTragos, Vaso } from '../piezas/Tragos';
-import { R, T, comoVa, esCaliente, esJuntos, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
+import { EN_EQUIPOS, R, T, comoVa, esCaliente, esJuntos, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
+import { F } from '../textosFamilia';
 import { M } from '../textosNuevos';
 import type { Conexion } from '../useSala';
 import { colorDe } from '../utiles';
@@ -40,8 +42,9 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
   const creador = jugadores.find(j => j.creador);
   const caliente = esCaliente(sala.tipo), modo = modoDe(sala.tipo);
   const juntos = esJuntos(sala.tipo), faltan = minimoDe(sala.tipo) - jugadores.length;
-  const [hoja, setHoja] = useState<'tragos' | 'noche' | 'propias' | null>(null), sobran = jugadores.length > maximoDe(sala.tipo);
+  const [hoja, setHoja] = useState<'tragos' | 'noche' | 'propias' | 'familiar' | 'equipos' | null>(null), sobran = jugadores.length > maximoDe(sala.tipo);
   const cara = miCara(estado, conexion, setMensaje), cerrar = () => setHoja(null);
+  const amigos = sala.modo === 'amigos', conEquipos = amigos && [sala.tipo, ...(estado.noche?.lista ?? [])].some(t => EN_EQUIPOS.includes(t));
   const faltaAceptar = caliente && !jugadores.every(j => j.aceptaPicantes);
 
   // A quien acaba de entrar se le recibe con fiesta.
@@ -102,11 +105,13 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
         <TiraGente estado={estado} conexion={conexion} />
         {sala.soyCreador && faltan > 0 && <AvisameCuandoEntren />}
         {!caliente && niveles}
-        {!caliente && <button type="button" className="panel interruptor" aria-haspopup="dialog" onClick={() => setHoja('tragos')}><span className="con-icono al-lado"><Vaso tam={26} /><span><strong>{M.tragos}</strong><small>{sala.tragos ? (yo.sinAlcohol ? M.sinAlcohol : M.tragosSub) : M.soloAdultos}</small></span></span><b className="estado-llave" data-si={sala.tragos || undefined}>{sala.tragos ? M.prendido : M.apagado}</b></button>}
+        {conEquipos && <button type="button" className="panel interruptor" aria-haspopup="dialog" onClick={() => setHoja('equipos')}><span className="con-icono al-lado"><Icono de="equipos" tam={26} /><span><strong>{sala.tipo === 'papelitos' ? F.hacer : F.equipos}</strong><small>{comoVanEquipos(estado)}</small></span></span><b className="estado-llave" data-si={sala.equipos || undefined}>{sala.equipos ? M.prendido : M.apagado}</b></button>}
+        {amigos && <button type="button" className="panel interruptor" aria-haspopup="dialog" onClick={() => setHoja('familiar')}><span className="con-icono al-lado"><Icono de="familia" tam={26} /><span><strong>{F.familiar}</strong><small>{sala.familiar ? F.familiarSi : F.familiarSub}</small></span></span><b className="estado-llave" data-si={sala.familiar || undefined}>{sala.familiar ? M.prendido : M.apagado}</b></button>}
+        {!caliente && !sala.familiar && <button type="button" className="panel interruptor" aria-haspopup="dialog" onClick={() => setHoja('tragos')}><span className="con-icono al-lado"><Vaso tam={26} /><span><strong>{M.tragos}</strong><small>{sala.tragos ? (yo.sinAlcohol ? M.sinAlcohol : M.tragosSub) : M.soloAdultos}</small></span></span><b className="estado-llave" data-si={sala.tragos || undefined}>{sala.tragos ? M.prendido : M.apagado}</b></button>}
         <Renglones>
           <Renglon icono="libro" color="juntos" t={T.comoSeJuega} sub={G.enTres} alTocar={() => setGuia('ver')} />
           {juntos && !caliente && <Renglon icono="luna" color="ultima" t={H.noche} sub={comoVaNoche(estado)} alTocar={() => setHoja('noche')} />}
-          {juntos && !caliente && usaPropias(sala.tipo) && <Renglon icono="pregunta" color="verde" t={H.propias} sub={H.propiasSub} alTocar={() => setHoja('propias')} />}
+          {juntos && !caliente && !sala.familiar && usaPropias(sala.tipo) && <Renglon icono="pregunta" color="verde" t={H.propias} sub={H.propiasSub} alTocar={() => setHoja('propias')} />}
         </Renglones>
         <div className="pie">
           {sala.soyCreador
@@ -117,6 +122,8 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
       {guia === 'ver' && <Guia repaso tipo={sala.tipo} alTerminar={() => setGuia(null)} />}
       {guia === 'empezar' && <Guia tipo={sala.tipo} fin={juntos ? T.empezar : T.repartir} alDejar={() => setGuia(null)} alTerminar={() => { setGuia(null); void hacer('empezar'); }} />}
       {hoja === 'tragos' && <HojaTragos estado={estado} conexion={conexion} alCerrar={cerrar} />}
+      {hoja === 'familiar' && <HojaFamiliar estado={estado} conexion={conexion} alCerrar={cerrar} />}
+      {hoja === 'equipos' && <HojaEquipos estado={estado} conexion={conexion} alCerrar={cerrar} />}
       {hoja === 'noche' && <HojaNoche estado={estado} conexion={conexion} alCerrar={cerrar} armar={!estado.noche?.lista.length && !estado.noche?.juegos.length} />}
       {hoja === 'propias' && <HojaPropias estado={estado} conexion={conexion} alCerrar={cerrar} />}
       {qr && <Hoja titulo={sala.codigo} alCerrar={() => setQr(false)}><Qr texto={enlaceSala(sala.codigo)} titulo={T.verQr} /><p className="centrado">{T.qrSub}</p></Hoja>}

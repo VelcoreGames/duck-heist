@@ -15,7 +15,7 @@
 /* ---- el escenario: el vestíbulo y el pollito que se asoma detrás del panel */
 .vg-account-foro{position:absolute;inset:0 0 0 auto;width:calc(100% - var(--w) + var(--e) * 5);overflow:hidden}
 .vg-account-lobby{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 0;image-rendering:pixelated}
-.vg-account-pollito{position:absolute;left:calc(var(--w) - 158px);bottom:7vh;width:420px;height:420px;image-rendering:pixelated;animation:vg-asoma .3s steps(6) .15s backwards}
+.vg-account-pollito{position:absolute;left:calc(var(--w) - 128px);bottom:7vh;width:420px;height:420px;image-rendering:pixelated;animation:vg-asoma .3s steps(6) .15s backwards}
 @keyframes vg-asoma{from{translate:-260px 0}}
 .vg-account-panel{position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--oro);--p:polygon(0 0,100% 0,100% 16.7%,calc(100% - var(--e)) 16.7%,calc(100% - var(--e)) 33.4%,calc(100% - var(--e) * 2) 33.4%,calc(100% - var(--e) * 2) 50%,calc(100% - var(--e) * 3) 50%,calc(100% - var(--e) * 3) 66.7%,calc(100% - var(--e) * 4) 66.7%,calc(100% - var(--e) * 4) 83.4%,calc(100% - var(--e) * 5) 83.4%,calc(100% - var(--e) * 5) 100%,0 100%);clip-path:var(--p)}
 .vg-account-panel::before{content:'';position:absolute;inset:0 var(--e) 0 0;background:var(--n1);clip-path:var(--p)}
@@ -33,12 +33,12 @@
 .vg-account-body{margin:auto 0;padding:20px 0}
 .vg-account-version{margin:0;font-size:16px;color:var(--tenue)}
 
-.vg-account-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 0 18px}
-.vg-account-tabs button{min-height:50px;padding:0 6px 3px;border:0;background:var(--n2);color:var(--crema);font:400 25px/1 var(--letra)}
+.vg-account-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 24px}
+.vg-account-tabs button{min-height:52px;padding:0 6px 3px;border:0;background:var(--n2);color:var(--crema);font:400 25px/1 var(--letra);clip-path:var(--muesca)}
 .vg-account-tabs button:hover{background:var(--n3)}
 .vg-account-tabs button.is-active{background:var(--oro);color:var(--noche)}
-.vg-account-form{display:grid;gap:15px}
-.vg-account-form label{display:grid;gap:7px;font-size:17px;line-height:1.2}
+.vg-account-form{display:grid;gap:20px}
+.vg-account-form label{display:grid;gap:8px;font-size:17px;line-height:1.2}
 .vg-account-form input{width:100%;min-height:54px;padding:8px 16px;border:0;border-bottom:4px solid var(--n4);background:var(--fondo);color:var(--crema);font-size:20px;line-height:1.2}
 .vg-account-form input::placeholder{color:#a58fb0;opacity:1}
 .vg-account-form input:focus{outline:none;border-bottom-color:var(--oro);background:#0c0612}
@@ -46,14 +46,14 @@
 .vg-account-primary,.vg-account-secondary{display:grid;place-items:center;width:100%;min-height:68px;padding:6px 16px 10px;border:0;text-align:center;text-decoration:none;clip-path:var(--muesca)}
 .vg-account-page .vg-account-primary{color:var(--noche);background:var(--oro);font:400 36px/1 var(--letra);box-shadow:inset 0 5px 0 var(--oro-luz),inset 0 -7px 0 var(--oro-sombra)}
 .vg-account-page .vg-account-primary:hover{background:#ffcf5e}
-.vg-account-page .vg-account-secondary{margin-top:12px;min-height:56px;color:var(--crema);background:var(--n3);font:400 28px/1 var(--letra);box-shadow:inset 0 -5px 0 var(--n2)}
+.vg-account-page .vg-account-secondary{margin-top:14px;min-height:56px;color:var(--crema);background:var(--n3);font:400 28px/1 var(--letra);box-shadow:inset 0 -5px 0 var(--n2)}
 .vg-account-page .vg-account-secondary:hover{background:var(--n4)}
 :is(.vg-account-primary,.vg-account-secondary,.vg-account-tabs button,.vg-conflict-grid button,.vg-username-suggestions button):active:not(:disabled){transform:translateY(3px)}
 .vg-account-page :is(.vg-account-primary,.vg-account-secondary):disabled{background:var(--n2);color:var(--tenue);box-shadow:inset 0 0 0 3px var(--n4);cursor:not-allowed}
 .vg-account-note{margin:12px 0 0;font-size:16px;line-height:1.4;color:var(--tenue);text-wrap:pretty}
 .vg-account-message{margin:16px 0 0;padding:12px 16px;background:var(--crema);color:var(--noche);font-size:17px;line-height:1.35;clip-path:var(--muesca);animation:vg-titulo .18s steps(5)}
 .vg-account-form .vg-account-message{margin:0}
-.vg-guest-divider{display:flex;align-items:center;gap:12px;margin:16px 0 4px;font-size:17px;line-height:1;color:var(--tenue)}
+.vg-guest-divider{display:flex;align-items:center;gap:12px;margin:20px 0 6px;font-size:17px;line-height:1;color:var(--tenue)}
 .vg-guest-divider::before,.vg-guest-divider::after{content:"";flex:1;border-top:4px dotted var(--n4)}
 .vg-account-loader{width:128px;height:28px;margin:10px 0;background:repeating-linear-gradient(90deg,var(--oro) 0 28px,transparent 28px 50px);animation:vg-espera 1.2s steps(3) infinite}
 @keyframes vg-espera{from{clip-path:inset(0 128px 0 0)}to{clip-path:inset(0)}}
@@ -96,21 +96,22 @@
 
 /* Laptops y ventanas bajas */
 @media(max-height:860px){
+  .vg-account-tabs{margin-bottom:18px}.vg-account-form{gap:15px}.vg-guest-divider{margin:15px 0 4px}
   .vg-account-card{padding-top:14px;padding-bottom:12px}
   .vg-account-card h1{margin:6px 0 12px -44px;font-size:52px;padding-top:6px;padding-bottom:11px}
   .vg-account-sub{font-size:17px;line-height:1.35}.vg-account-body{padding:12px 0}
-  .vg-account-tabs{margin-bottom:12px}.vg-account-tabs button{min-height:46px}
-  .vg-account-form{gap:10px}.vg-account-form input{min-height:50px}
+  .vg-account-tabs button{min-height:48px}.vg-account-form input{min-height:50px}
   .vg-account-primary{min-height:60px}.vg-account-page .vg-account-primary{font-size:33px}
   .vg-account-page .vg-account-secondary{margin-top:8px;min-height:52px}
-  .vg-account-note{margin-top:8px}.vg-guest-divider{margin:11px 0 3px}.vg-account-message{margin-top:10px}
-  .vg-account-pollito{width:330px;height:330px;left:calc(var(--w) - 128px)}
+  .vg-account-note{margin-top:10px}.vg-account-message{margin-top:10px}
+  .vg-account-pollito{width:330px;height:330px;left:calc(var(--w) - 102px)}
 }
+@media(max-height:690px){.vg-account-tabs{margin-bottom:12px}.vg-account-form{gap:10px}.vg-guest-divider{margin:11px 0 3px}}
 /* Monitores grandes: todo crece junto */
 @media(min-width:1600px) and (min-height:900px){
   .vg-account-page{--w:clamp(820px,44vw,1100px);--k:1.32;--e:12px}
   .vg-account-card{zoom:var(--k);width:calc((var(--w) - var(--e) * 6) / var(--k))}
-  .vg-account-pollito{width:480px;height:480px;left:calc(var(--w) - 186px)}
+  .vg-account-pollito{width:480px;height:480px;left:calc(var(--w) - 150px)}
 }
 /* Celular o tableta parados: el vestíbulo arriba y el panel abajo, con el pollito asomado encima. */
 @media(max-width:900px) and (orientation:portrait){
@@ -134,7 +135,7 @@
   .vg-account-card,.vg-account-card>header{display:contents}
   .vg-account-brand{grid-area:1/2;justify-self:end;align-self:start;position:relative;margin:6px calc(12px + env(safe-area-inset-right)) 0 0;padding:0 12px 3px;align-items:center;background:var(--fondo);clip-path:var(--muesca)}
   .vg-account-brand b{font-size:23px}
-  .vg-account-card h1{position:relative;grid-area:1/1;align-self:start;margin:0 0 8px;max-width:100%;padding:5px 30px 8px var(--orilla);font-size:36px;line-height:.9}
+  .vg-account-card h1{position:relative;grid-area:1/1;align-self:start;margin:0 0 8px;max-width:100%;padding:9px 32px 10px var(--orilla);font-size:35px;line-height:.9}
   .vg-account-body{position:relative;grid-area:2/1/5/2;align-self:center;padding:2px 10px 12px var(--orilla)}
   .vg-account-sub{position:relative;grid-area:3/2;margin:0 calc(12px + env(safe-area-inset-right)) 0 8px;padding:9px 13px;background:var(--fondo);font-size:15px;line-height:1.3;clip-path:var(--muesca)}
   .vg-account-version{position:relative;grid-area:4/2;margin:6px calc(12px + env(safe-area-inset-right)) 10px 0;text-align:right;font-size:14px;color:var(--crema)}
@@ -145,8 +146,8 @@
   .vg-account-card:has(.vg-acceso-invitado) .vg-account-version,.vg-acceso-invitado .vg-guest-divider{display:none}
   .vg-acceso-invitado .vg-account-note{margin-top:6px;font-size:14px;line-height:1.25;color:var(--crema);text-shadow:0 1px 0 var(--fondo),0 -1px 0 var(--fondo),1px 0 0 var(--fondo),-1px 0 0 var(--fondo)}
   .vg-account-page .vg-google{min-height:50px;margin-bottom:8px;font-size:24px;gap:10px;box-shadow:inset 0 -5px 0 #c9bfd2}.vg-google svg{width:22px;height:22px}.vg-acceso-invitado:has(.vg-acceso-google) .vg-account-note{display:none}
-  .vg-account-tabs{margin-bottom:8px}.vg-account-tabs button{min-height:44px;font-size:clamp(18px,2.7vw,22px);white-space:nowrap}
-  .vg-account-form{gap:7px}.vg-account-form label{gap:4px;font-size:15px}.vg-account-form input{min-height:48px;padding-block:5px;font-size:18px}
+  .vg-account-tabs{gap:7px;margin-bottom:12px}.vg-account-tabs button{min-height:44px;font-size:clamp(18px,2.7vw,22px);white-space:nowrap}
+  .vg-account-form{gap:11px}.vg-account-form label{gap:5px;font-size:15px}.vg-account-form input{min-height:48px;padding-block:5px;font-size:18px}
   .vg-account-primary{min-height:52px}.vg-account-page .vg-account-primary{font-size:28px;box-shadow:inset 0 4px 0 var(--oro-luz),inset 0 -5px 0 var(--oro-sombra)}
   .vg-account-page .vg-account-secondary{min-height:48px;font-size:24px}
   .vg-account-message{margin-top:7px;padding:7px 12px;font-size:15px;line-height:1.25}

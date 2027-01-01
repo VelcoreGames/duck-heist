@@ -15,6 +15,7 @@ import { CarasDeSala } from './piezas/Persona';
 import { Flotan } from './piezas/Reacciones';
 import { esDeUno } from './celular';
 import { anotarUltimo, caraGuardada, nombreGuardado } from './gustos';
+import { mandarPendientes } from './noGusta';
 import { recordarLista } from './noche';
 import { tiembla } from './reloj';
 import { useSala } from './useSala';
@@ -122,6 +123,9 @@ export function App() {
     window.addEventListener('online', ver);
     return () => { clearInterval(reloj); document.removeEventListener('visibilitychange', ver); window.removeEventListener('online', ver); };
   }, [ruta.vista, cargarSalas]);
+
+  // Las preguntas que no gustaron mientras no había internet se mandan al volver.
+  useEffect(() => { const ver = () => { void mandarPendientes(); }; ver(); window.addEventListener('online', ver); return () => window.removeEventListener('online', ver); }, [ruta.vista]);
 
   const entrarA = useCallback((id: string, codigo: string) => { setAviso(''); ir({ vista: 'sala', codigo, id }); }, [ir]);
   const inicio = useCallback((mensaje = '') => { setAviso(mensaje); ir({ vista: 'inicio', codigo: '' }, true); void cargarSalas(); }, [ir, cargarSalas]);

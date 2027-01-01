@@ -4,6 +4,7 @@ import { ESPERA_SIGUIENTE, TARDE, acaboLista, siguienteDe, tablaNoche } from '..
 import { IconoModo } from '../piezas/Trazos';
 import { CambiarJuego, HojaCambiar } from '../piezas/ListaModos';
 import { MenuSala } from '../piezas/MenuSala';
+import { PanelEquipos } from '../piezas/Equipos';
 import { HojaNoche, TablaNoche } from '../piezas/Noche';
 import { Cara } from '../piezas/Persona';
 import { Podio, useFiesta, type EnPodio } from '../piezas/Podio';
@@ -11,8 +12,10 @@ import { Presumir } from '../piezas/Presumir';
 import { Atras, Renglon, Renglones } from '../piezas/Renglon';
 import { Estrella } from '../piezas/Sugerir';
 import { useCuenta } from '../reloj';
+import { premiosDe } from '../premios';
 import type { Estado, Jugador, Tipo } from '../tipos';
 import { R, T, esCaliente, esJuntos, mensajeError, modoDe } from '../textos';
+import { F } from '../textosFamilia';
 import { H } from '../textosNoche';
 import { N } from '../textosNuevos';
 import type { Conexion } from '../useSala';
@@ -48,11 +51,15 @@ function FinJuego({ estado, conexion, alSalir, entrarA }: Props) {
   const primeros = orden.filter(j => j.lugar === 1);
   // Entre dos, en los juegos de adivinarle al otro los dos ganan lo mismo: es un equipo.
   const equipo = orden.length === 2 && primeros.length === 2 && primeros[0].puntos > 0 && ['prohibida', 'mimica', 'sintonia', 'telepatia'].includes(sala.tipo);
+  // Si lo jugaron por equipos, gana un equipo completo.
+  const ultimo = noche?.juegos.at(-1), total = (id: string) => jugadores.find(j => j.id === id && j.activo)?.puntos;
+  // Un empate a cero no se apunta: ahí la última de la lista sería de una partida anterior.
+  const eq = ultimo?.tipo === sala.tipo && ultimo.equipos?.de.every((ids, i) => ids.every(id => (total(id) ?? ultimo.equipos!.total[i]) === ultimo.equipos!.total[i])) ? ultimo.equipos : null, gana = !eq || eq.total[0] === eq.total[1] ? -1 : eq.total[0] > eq.total[1] ? 0 : 1, conmigo = gana >= 0 && !!eq?.de[gana as 0 | 1].includes(yo.id);
   // En los de platicar no gana nadie.
   const cual = sala.tipo as keyof typeof N.finDe, platica = N.finDe[cual];
-  const deTodos = platica ? platica : equipo ? T.equipo : primeros.length > 1 ? T.empate : T.gano(primeros[0]?.nombre ?? '');
-  const gane = !platica && primeros.some(j => j.id === yo.id), conPuntos = (orden[0]?.puntos ?? 0) > 0;
-  const titulo = gane && primeros.length === 1 ? T.ganaste : deTodos;
+  const deTodos = platica ? platica : eq ? (gana < 0 ? F.empate : F.gano(gana)) : equipo ? T.equipo : primeros.length > 1 ? T.empate : T.gano(primeros[0]?.nombre ?? '');
+  const gane = !platica && (eq ? conmigo : primeros.some(j => j.id === yo.id)), conPuntos = (orden[0]?.puntos ?? 0) > 0;
+  const titulo = eq ? (conmigo ? F.ganamos : deTodos) : gane && primeros.length === 1 ? T.ganaste : deTodos;
   useFiesta(gane);
   const podio = enPodio(orden, estado, !juntos || sala.tipo === 'verdad' ? j => T.cumplio(j.cumplidas) : undefined);
 
@@ -73,7 +80,7 @@ function FinJuego({ estado, conexion, alSalir, entrarA }: Props) {
         {platica ? <>
           <p className="suave centrado">{N.finSub[cual]}</p>
           <ul className="platicaron">{jugadores.map((j, i) => <li key={j.id}><Cara i={i} grande /><b className="nombre">{j.nombre}</b></li>)}</ul>
-        </> : <Podio orden={podio} chico={conTabla || !!sigue} />}
+        </> : eq ? <PanelEquipos de={eq.de} puntos={eq.total} gana={gana} yo={yo.id} nombre={id => jugadores.find(j => j.id === id)?.nombre ?? ''} /> : <Podio orden={podio} chico={conTabla || !!sigue} />}
         {/* De los calientes no se enseña el nombre ni se hace imagen. */}
         {!caliente && <div className="de-que">
           <span className={`modo-icono f-${modoDe(sala.tipo).color}`}><IconoModo tipo={sala.tipo} /></span><b>{modoDe(sala.tipo).t}</b><Estrella tipo={sala.tipo} />
@@ -123,6 +130,7 @@ function FinNoche({ estado, conexion, alSalir }: Props) {
   const orden = useMemo(() => tablaNoche(jugadores, { juegos }), [jugadores, juegos]), primeros = orden.filter(j => j.lugar === 1), gane = primeros.some(j => j.id === yo.id);
   useFiesta(gane);
   const deTodos = primeros.length > 1 ? H.empateNoche : H.ganoNoche(primeros[0]?.nombre ?? ''), podio = enPodio(orden, estado, j => (j.cumplidas ? H.gano(j.cumplidas) : ''));
+  const premios = useMemo(() => (noche!.hazanas && orden.length > 1 ? premiosDe(jugadores, noche!.hazanas) : []), [jugadores, noche]), deQuien = (id: string) => jugadores.findIndex(j => j.id === id);
   const [otra, setOtra] = useState(false), nombres = (p: Record<string, number>) => jugadores.filter(j => p[j.id] === 3).map(j => (j.id === yo.id ? T.tu(j.nombre) : j.nombre)).join(', ');
   return (
     <main className="pantalla final">
@@ -132,11 +140,13 @@ function FinNoche({ estado, conexion, alSalir }: Props) {
         <h1 className="titulo centrado asoma">{gane && primeros.length === 1 ? H.ganasteNoche : deTodos}</h1>
         <p className="suave centrado">{H.jugaron(juegos.length)}</p>
         <Podio orden={podio} chico />
+        {premios.length > 0 && <section className="panel premios"><div className="entre"><h2 className="subtitulo">{F.premios}</h2><Presumir clase="chico" que={{ tipo: null, titulo: F.premios, gente: [], premios: premios.map(p => { const i = deQuien(p.id); return { nombre: jugadores[i].nombre, color: colorDe(i), cara: jugadores[i].cara ?? i, t: p.t, d: p.d }; }) }} /></div>
+          <ul>{premios.map((p, n) => <li key={p.id} data-yo={p.id === yo.id || undefined} style={{ animationDelay: `${1.2 + n * 0.25}s` }}><Cara i={deQuien(p.id)} /><span><small>{p.id === yo.id ? T.tu(yo.nombre) : jugadores[deQuien(p.id)].nombre}</small><b>{p.t}</b><span>{p.d}</span></span></li>)}</ul></section>}
         <section className="panel noche"><ol className="jugados">{juegos.map((j, i) => <li key={i}><span className={`modo-icono f-${modoDe(j.tipo).color}`}><IconoModo tipo={j.tipo} /></span><span><b>{modoDe(j.tipo).t}</b><small>{nombres(j.puntos)}</small></span></li>)}</ol></section>
         <div className="pie en-columna">
           {error && <Falla>{error}</Falla>}
-          <Presumir clase="boton amarillo" que={{ tipo: null, titulo: deTodos, sub: H.jugaron(juegos.length), gente: paraImagen(podio, estado) }} />
-          <button type="button" className="boton oscuro" onClick={() => setOtra(true)}>{H.otraNoche}</button>
+          <div className="opciones"><Presumir clase="boton amarillo" que={{ tipo: null, titulo: deTodos, sub: H.jugaron(juegos.length), gente: paraImagen(podio, estado) }} />
+          <button type="button" className="boton oscuro" onClick={() => setOtra(true)}>{H.otraNoche}</button></div>
           <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer('noche', { p_accion: 'seguir' })}>{H.sigamos}</button>
         </div>
       </div>

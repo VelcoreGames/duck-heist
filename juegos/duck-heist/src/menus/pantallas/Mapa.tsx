@@ -40,7 +40,7 @@ export default function Mapa() {
   const cuartos = [...visibleRoomKeys(e)].map(id => ({ id, r: e.map.rooms.get(id)! })).filter(c => c.r);
   const xs = cuartos.map(c => c.r.gx), ys = cuartos.map(c => c.r.gy), x0 = Math.min(...xs), y0 = Math.min(...ys);
   const cols = Math.max(...xs) - x0 + 1, filas = Math.max(...ys) - y0 + 1;
-  const tren = esTren(e.map.floorIndex), lado = amplio ? 400 : 270, W = ancho - lado - (amplio ? 70 : 34), H = alto - (amplio ? 92 + 76 : 54 + 24) - (amplio ? 34 : 0);
+  const tren = esTren(e.map.floorIndex), lado = amplio ? 400 : 270, W = ancho - lado - (amplio ? 74 : 38), H = alto - (amplio ? 104 + 90 : 56 + 30) - (amplio ? 36 : 0);
   // Cada celda es el botón completo, así que aunque el piso sea grande se puede tocar.
   const cw = Math.max(tren ? amplio ? 78 : 56 : amplio ? 96 : 62, Math.min(amplio ? 168 : 110, W / cols)), ch = Math.max(46, amplio ? 0 : 44 / u, Math.min(amplio ? 132 : 92, H / filas, tren ? cw : Infinity));
   const elegido = cuartos.some(c => c.id === e.mapView.selected) ? e.mapView.selected : e.currentKey, sala = e.map.rooms.get(elegido)!;
