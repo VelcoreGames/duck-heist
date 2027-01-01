@@ -22,6 +22,9 @@ const HAZANAS = [
   { id: 'perdona', n: 'Manos abiertas', d: 'Juramentados perdonados', v: () => Object.keys(G.flags).filter(k => k.startsWith('perdon_') && G.flags[k]).length, m: [1, 4, 8], p: ['chispa', 'drusa', 'zaahita'] },
   { id: 'evo', n: 'El acero cambia', d: 'evoluciones', v: () => G.count.evo, m: [3, 12, 30], p: ['acero', 'mithril', 'drusa'] },
   { id: 'forja', n: 'Oficio del abuelo', d: 'armas forjadas', v: () => G.count.forged, m: [2, 8, 20], p: ['hierro', 'acero', 'mithril'] },
+  { id: 'leyes', n: 'Cuentos que pesan', d: 'armas legendarias', v: () => leyesMias(), m: [1, 6, 12], p: ['drusa', 'zaahita', 'zaahita'] },
+  { id: 'doble', n: 'Cuatro en una', d: 'dobles fusiones (partida plus)', v: () => G.count.doble, m: [1, 3, 6], p: ['drusa', 'zaahita', 'zaahita'] },
+  { id: 'plus', n: 'Más allá del cien', d: 'nivel de tu mejor arma en plus', v: () => G.plus ? mejorNivel() : 0, m: [150, 220, 300], p: ['mithril', 'drusa', 'zaahita'] },
   { id: 'nara', n: 'Cita con Nara', d: 'duelos del día ganados', v: () => G.duelo.ganados, m: [1, 7, 30], p: ['sello_t', 'chispa', 'drusa'] }
 ];
 const GRADO = ['Bronce', 'Plata', 'Oro'], GRADO_C = ['#c07840', '#b8c4d0', '#f0c040'], GRADO_ORO = [300, 1200, 4000];

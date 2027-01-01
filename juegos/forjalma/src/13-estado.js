@@ -13,7 +13,7 @@ let G = null;
 const newState = () => ({
   v: 1, manos: 2, vida: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'Aldebaran', look: { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
   flags: {}, hist: 2, orbes: {}, map: 'herreria', x: 6, y: 6, dir: 'up', steps: 0, repel: 0, time: 0, last: { map: 'herreria', x: 5, y: 5 },
-  vein: {}, dex: {}, count: { caught: 0, evo: 0, forged: 0, won: 0, perf: 0, reac: 0, duo: 0 }, dif: 1, haz: {}, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, opts: OPTS
+  vein: {}, dex: {}, leyes: {}, plus: 0, base: 0, count: { doble: 0, caught: 0, evo: 0, forged: 0, won: 0, perf: 0, reac: 0, duo: 0 }, dif: 1, haz: {}, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, opts: OPTS
 });
 G = newState();
 
@@ -21,13 +21,13 @@ function loadOpts() { try { const o = JSON.parse(Store.get(OPT_KEY) || '{}'); if
 function saveOpts() { OPTS.on = AudioSys.on; OPTS.m = AudioSys.vol.m; OPTS.s = AudioSys.vol.s; Store.set(OPT_KEY, JSON.stringify(OPTS)); }
 
 const packSave = () => JSON.stringify({ ...G, opts: undefined, at: Date.now() });
-const goodWeapon = w => w && FAM[w.f] && Array.isArray(w.t) && w.t.length && w.t.every(t => TYPES[t]) && w.lv >= 1 && Array.isArray(w.iv) && Array.isArray(w.mv) && w.mv.every(m => MOVES[m.id]);
+const goodWeapon = w => w && FAM[w.f] && Array.isArray(w.t) && w.t.length && w.t.every(t => TYPES[t]) && w.lv >= 1 && Array.isArray(w.iv) && (!w.ley || LEY[w.ley]) && Array.isArray(w.mv) && w.mv.every(m => MOVES[m.id]);
 function readSave(txt = Store.get(SAVE_KEY)) {         // devuelve una partida válida o null
   if (!txt) return null;
   try {
     const d = JSON.parse(txt), b = newState(); if (!d || d.v !== 1 || !Array.isArray(d.arsenal)) return null;
     const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, duelo: { ...b.duelo, ...d.duelo }, id: d.id || 'antes-' + d.name, name: d.name === 'Aren' ? 'Aldebaran' : d.name, opts: OPTS };
-    s.arsenal = s.arsenal.filter(goodWeapon).slice(0, 5); s.box = (s.box || []).filter(goodWeapon); if (!s.arsenal.length) return null; for (const w of s.arsenal) { w.hp = maxHp(w); w.sta = null; } if (s.manos !== 1) s.manos = 2; if (!(s.vida > 0 && s.vida <= 1)) s.vida = 1;
+    s.arsenal = s.arsenal.filter(goodWeapon).slice(0, 5); s.box = (s.box || []).filter(goodWeapon); if (!s.arsenal.length) return null; for (const w of s.arsenal) { w.hp = maxHp(w); w.sta = null; } if (s.manos !== 1) s.manos = 2; if (!(s.plus > 0)) s.plus = 0; else if (!(s.base >= 1)) s.base = 90; if (!(s.vida > 0 && s.vida <= 1)) s.vida = 1;
     for (const id in s.bag) if (!ITEMS[id] || !(s.bag[id] > 0)) delete s.bag[id]; if (!(d.hist >= 2)) renueva(s); s.orbes = Object.fromEntries(Object.keys(s.orbes || {}).filter(t => TYPES[t]).map(t => [t, 1])); if (!MAPS[s.map]) Object.assign(s, { map: 'herreria', x: 6, y: 6 }); return s;
   } catch (e) { return null; }
 }
@@ -49,7 +49,7 @@ function hideSave() { if (canAuto() && (!Store.mine || Store.get(SAVE_KEY) === S
 function saveGame(quiet) { if (!G.arsenal.length || Store.lock) return false; Copias.before(); const w = worldScene; if (w?.map) { G.map = w.map.id; G.x = w.p.x; G.y = w.p.y; G.dir = w.p.dir; } const txt = packSave(), ok = Store.set(SAVE_KEY, txt); if (ok) { Store.mine = txt; Nube.later(); } if (!quiet) Toast.add(ok ? 'Partida guardada' : 'Este navegador no deja guardar'); return ok; }
 
 /* Códice: 1 = vista, 2 = obtenida */
-function seeDex(w, v) { const k = w.f + '_' + w.t[0]; if ((G.dex[k] || 0) < v) G.dex[k] = v; }
+function seeDex(w, v) { if (w.ley) { const l = G.leyes ||= {}; l[w.ley] = Math.max(l[w.ley] || 0, v); return; } const k = w.f + '_' + w.t[0]; if ((G.dex[k] || 0) < v) G.dex[k] = v; }
 const dexCount = v => Object.values(G.dex).filter(x => x >= v).length;
 
 /* Botín de un arma salvaje vencida */
@@ -111,9 +111,10 @@ class PauseScene {
 /* ---------- Códice: formas descubiertas y tabla de tipos ---------- */
 class CodexScene {
   constructor() { this.tab = 0; this.x = 0; this.y = 0; }
-  key(a) { if (a === 'b') { sfx('back'); return this.done(); } if (a === 'a') { sfx('move'); this.tab = (this.tab + 1) % 4; return; } if (this.tab > 1) { if (a === 'left' || a === 'right') { this.tab = (this.tab + (a === 'left' ? 3 : 1)) % 4; sfx('move'); } return; } const nx = this.tab ? 10 : 12; const d = DIRS[a]; if (!d) return; sfx('move'); this.x = (this.x + d[0] + nx) % nx; this.y = (this.y + d[1] + 10) % 10; }
+  key(a) { if (a === 'b') { sfx('back'); return this.done(); } if (a === 'a') { sfx('move'); this.tab = (this.tab + 1) % 5; return; } if (this.tab === 4) { const c = View.W > 300 ? 6 : 4, n = (this.ly || 0) + ({ left: -1, right: 1, up: -c, down: c }[a] || 0); if (n >= 0 && n < LEY_IDS.length && n !== (this.ly || 0)) { this.ly = n; sfx('move'); } return; } if (this.tab > 1) { if (a === 'left' || a === 'right') { this.tab = (this.tab + (a === 'left' ? 4 : 1)) % 5; sfx('move'); } return; } const nx = this.tab ? 10 : 12; const d = DIRS[a]; if (!d) return; sfx('move'); this.x = (this.x + d[0] + nx) % nx; this.y = (this.y + d[1] + 10) % 10; }
   draw(cx) {
-    const W = View.W, H = View.H; menuBg('Códice de Ánima', '#884868'); backBtn(this); const tw = Math.min(74, Math.floor((W - 10) / 4));['Formas', 'Elementos', 'Familias', 'Reacción'].forEach((n, i) => { button(5 + i * tw, 20, tw - 2, 16, n, false, { c: this.tab === i ? '#c06030' : '#8890a0' }); zone(5 + i * tw, 18, tw, 20, () => { this.tab = i; this.x = Math.min(this.x, 9); sfx('move'); }); });
+    const W = View.W, H = View.H; menuBg('Códice de Ánima', '#884868'); backBtn(this); const tw = Math.min(74, Math.floor((W - 10) / 5));(tw < 52 ? ['Forma', 'Tipo', 'Arma', 'Reac.', 'Mito'] : ['Formas', 'Elementos', 'Familias', 'Reacción', 'Leyendas']).forEach((n, i) => { button(5 + i * tw, 20, tw - 2, 16, n, false, { c: this.tab === i ? '#c06030' : '#8890a0' }); zone(5 + i * tw, 18, tw, 20, () => { this.tab = i; this.x = Math.min(this.x, 9); sfx('move'); }); });
+    if (this.tab === 4) return paginaLeyes(this, cx, W, H);
     if (this.tab === 3) {
       win(5, 39, W - 10, H - 43); const ks = Object.keys(REACCION), rh = Math.min(22, Math.floor((H - 92) / ks.length)); wrap('Si el rival sufre un estado, cierto elemento lo revienta: pegas 35% más y el estado se gasta. El botón del ataque parpadea cuando se puede.', W - 30).slice(0, 3).forEach((l, i) => text(l, 13, 45 + i * 12, '#a05828', SH_D));
       ks.forEach((k, i) => { const y = 86 + i * rh; text(STATUS[k].n, 13, y, STATUS[k].c, SH_D); text('+', Math.round(W * .32), y); typeTag(REACCION[k][0], Math.round(W * .32) + 14, y); text(`= ${REACCION[k][1]}`, Math.round(W * .32) + 60, y); }); return;
@@ -142,7 +143,7 @@ class MapScene {
     cx.drawImage(this.paint(w, h), X, Y); cx.globalAlpha = .34; box(X, Y, w, h, '#1c1420'); cx.globalAlpha = 1; const at = id => [Math.round(X + REG[id][0] * w), Math.round(Y + REG[id][1] * h)];
     for (const [a, b, f] of REG_LINK) { if (f && !G.flags[f]) continue; const [ax, ay] = at(a), [bx, by] = at(b), n = Math.hypot(bx - ax, by - ay) / 5; for (let i = 1; i < n; i++) box(lerp(ax, bx, i / n), lerp(ay, by, i / n), 2, 2, '#b8402c'); }
     const here = regionOf(this.w.map.id); this.ids.forEach((id, i) => { const [x, y] = at(id), an = G.flags['anvil_' + id], s = i === this.cur; box(x - 5, y - 5, 11, 11, '#30202c'); box(x - 4, y - 4, 9, 9, an ? '#e0a848' : '#a89c88'); box(x - 2, y - 2, 5, 5, an ? '#c05828' : '#a09890'); if (s) { const p = 7 + Math.round(Math.sin(Clock.t / 160)); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { box(x + a * p - (a > 0 ? 3 : 0), y + b * p, 4, 1, '#ffffff'); box(x + a * p, y + b * p - (b > 0 ? 3 : 0), 1, 4, '#ffffff'); } } if (id === here) cx.drawImage(charSprite(G.look, 'down', Math.floor(Clock.t / 300) % 2), x - 10, y - 26); zone(x - 18, y - 16, 36, 32, () => this.pick(i), () => this.cur = i); });
-    const id = this.ids[this.cur], y = y0 + mh + 3; win(5, y, mw, H - y - 3); text(REG[id][2], 13, y + 6); const lv = WILD[id]?.lv; textR(CERRADA[id] && !G.flags[CERRADA[id]] ? 'Camino cerrado' : lv ? `Armas de Nv ${lv[0]} a ${lv[1]}` : 'Zona segura', W - 13, y + 6, '#686860', SH_D); const s = this.travel ? (id === here ? 'Ya estás aquí.' : G.flags['anvil_' + id] ? View.touch ? 'Toca otra vez para viajar aquí.' : `Pulsa ${teclaOk()} para viajar a este yunque.` : 'Aún no has activado el yunque de esta zona.') : `Objetivo: ${objective()}`; wrap(s, mw - 18).slice(0, Math.max(1, Math.floor((H - y - 24) / 12))).forEach((l, i) => text(l, 13, y + 19 + i * 12, '#a05828', SH_D));
+    const id = this.ids[this.cur], y = y0 + mh + 3; win(5, y, mw, H - y - 3); text(REG[id][2], 13, y + 6); const lv = WILD[id]?.lv; textR(CERRADA[id] && !G.flags[CERRADA[id]] ? 'Camino cerrado' : lv ? `Armas de Nv ${nivelDe(lv[0])} a ${nivelDe(lv[1])}` : 'Zona segura', W - 13, y + 6, '#686860', SH_D); const s = this.travel ? (id === here ? 'Ya estás aquí.' : G.flags['anvil_' + id] ? View.touch ? 'Toca otra vez para viajar aquí.' : `Pulsa ${teclaOk()} para viajar a este yunque.` : 'Aún no has activado el yunque de esta zona.') : `Objetivo: ${objective()}`; wrap(s, mw - 18).slice(0, Math.max(1, Math.floor((H - y - 24) / 12))).forEach((l, i) => text(l, 13, y + 19 + i * 12, '#a05828', SH_D));
   }
   paint(w, h) {
     return Tiles.get(`vmap${Object.keys(REG).length}_${w}_${h}`, w, h, c => {

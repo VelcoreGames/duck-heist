@@ -49,7 +49,7 @@ Object.assign(TR.p1, { b: 'En tres golpes... Siempre son tres golpes.', c: 'Prac
 
 /* ---------- Reglas nuevas ---------- */
 /* Quien ya trae un arsenal alto de la historia anterior enfrenta rivales a su altura */
-const alza = tr => { if (!G.flags.veterano) return 0; const l = G.arsenal.map(w => w.lv).sort((a, b) => b - a).slice(0, 3), m = l.reduce((a, b) => a + b, 0) / l.length; return Math.max(0, Math.round(m - (tr.boss ? 0 : 2)) - Math.max(...tr.party.map(p => p[2]))); };
+const alza = tr => { if (!G.flags.veterano || G.plus) return 0; const l = G.arsenal.map(w => w.lv).sort((a, b) => b - a).slice(0, 3), m = l.reduce((a, b) => a + b, 0) / l.length; return Math.max(0, Math.round(m - (tr.boss ? 0 : 2)) - Math.max(...tr.party.map(p => p[2]))); };
 /* Después de perder: qué le pega más fuerte a lo que ese rival lleva primero en las manos */
 const consejo = (tr, foe) => { const t = foe.slice(0, tr.n_ || 1).flatMap(w => w.t), l = TYPE_IDS.filter(a => typeMult(a, t) > 1).map(a => TYPES[a].n); return l.length ? `${tr.n.split(',')[0]} empieza con ${[...new Set(t)].map(a => TYPES[a].n).join(' y ')}. Le pega más fuerte: ${l.join(', ')}. En el Arsenal puedes poner esa arma en primer lugar.` : ''; };
 /* Al vencer a un Corrompido o a un Juramentado puedes quedarte con una de sus armas */
@@ -75,7 +75,7 @@ async function mejorar() {
 }
 /* Armas salvajes únicas: se retan una vez; si se escapa o pierdes, sigue ahí */
 async function fiera(W, e) {
-  const [f, t, lv, o] = e.arma; if (await choose(`${o.nick} flota sobre la hierba. Ningún Portador la ha tocado. ¿Te acercas?`, ['Retarla', 'Todavía no']) !== 0) return; const q = Math.max(lv, lv + alza({ party: [[f, t, lv]] }));
+  const [f, t, lv, o] = e.arma; if (await choose(`${o.nick} flota sobre la hierba. Ningún Portador la ha tocado. ¿Te acercas?`, ['Retarla', 'Todavía no']) !== 0) return; const q = G.plus ? nivelDe(lv) : Math.max(lv, lv + alza({ party: [[f, t, lv]] }));
   const r = await W.battle({ n: 2, dark: 1, foe: [mkWeapon(f, t, q, { iv: 22, ...o })] }); if (r !== 'win') return; G.flags[e.id] = 1; W.ents = W.ents.filter(x => x !== e); saveGame(true); await say(G.arsenal.concat(G.box).some(w => w.nick === o.nick) ? `${o.nick} viaja contigo. Avísale a Inara.` : `${o.nick} se apaga y no vuelve a levantarse. Avísale a Inara.`);
 }
 /* Partidas de la historia anterior: se conservan armas, objetos, cofres y encargos; la historia empieza de nuevo */
