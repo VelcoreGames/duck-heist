@@ -38,8 +38,8 @@ export default function Mejoras() {
         aria-label={`${nombre(m.name)}, nivel ${suyo} de ${m.maxLevel}. ${lleno ? 'Al máximo' : `Cuesta ${cuenta(precio(m), 'moneda', 'monedas')}`}`}
         onFocus={() => { if (mando.teclas) a.verMejora(j); }} onClick={() => { a.verMejora(j); if (mando.teclas) mando.foco.ponerId('hornear'); }}>
         <i className="mn-hueco-icono"><Icono id={MEJORA[m.id].icono} ancho={amplio ? 60 : 38} /></i>
-        <span><b>{nombre(m.name)}</b><small>{MEJORA[m.id].texto}</small><Nivel n={suyo} de={m.maxLevel} /></span>
-        <strong data-caro={(!lleno && caro) || undefined}>{lleno ? 'Al máximo' : <>{numero(precio(m))}<Moneda ancho={amplio ? 28 : 20} /></>}</strong>
+        <span><b>{nombre(m.name)}</b><small>{MEJORA[m.id].texto}</small></span>
+        <span className="mn-mejora-vale"><strong data-caro={(!lleno && caro) || undefined}>{lleno ? 'Al máximo' : <>{numero(precio(m))}<Moneda ancho={amplio ? 28 : 20} /></>}</strong><Nivel n={suyo} de={m.maxLevel} /></span>
       </button>;
     })}</div>
   </Pantalla>;

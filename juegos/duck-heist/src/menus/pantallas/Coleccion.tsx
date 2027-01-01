@@ -70,7 +70,7 @@ export default function Coleccion() {
       {lista.length === 0 && <p className="mn-vacio">{e.collectionFilter === 'known' ? 'Todavía no descubres nada de esto.' : 'Ya descubriste todo lo de esta repisa.'}</p>}
       {lista.map((c, i) => { const s = known(e, c); return <button key={c.id} type="button" className="mn-pieza" data-id={'pieza-' + c.id} data-principal={i === e.collectionIndex ? '' : undefined} data-falta={!s || undefined}
         style={s ? { ['--r' as string]: COLOR_RAREZA[c.rarity] } : undefined} aria-pressed={i === e.collectionIndex} aria-label={s ? nombreFicha(c) : 'Por descubrir'} onFocus={() => { if (mando.teclas) ver(i); }} onClick={() => ver(i)}>
-        <AlVer de={c} ancho={amplio ? 80 : 54} oculta={!s} />
+        <AlVer de={c} ancho={amplio ? 74 : 47} oculta={!s} />
       </button>; })}
     </div>
     <div className="mn-filtros">

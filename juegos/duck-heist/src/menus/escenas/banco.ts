@@ -26,7 +26,7 @@ export function corte(w: number, h: number, { izq, abajo }: Tapado) {
 }
 /** Qué tan grande se dibuja la fachada: un número entero, para que no se deforme. */
 const talla = (calle: number) => Math.max(1, Math.round(calle / 40));
-export function pintaBanco(c: Pincel, w: number, h: number, t: number, o: { nivel: number; aspecto: string; piso?: number; tapado: Tapado; /** Nivel de Se busca. */ busca?: number; /** Ancho de los nombres de los pisos: los guardias rondan después de ellos. */ letrero?: number }) {
+export function pintaBanco(c: Pincel, w: number, h: number, t: number, o: { nivel: number; aspecto: string; piso?: number; tapado: Tapado; /** Nivel de Se busca. */ busca?: number; /** Ancho de los nombres de los pisos: los guardias rondan después de ellos. */ letrero?: number; /** Ancho del nombre del piso donde vas: el pollito se para junto a él. */ suyo?: number }) {
   const { calle, alto, ancho, x } = corte(w, h, o.tapado), z = talla(calle), W = Math.ceil(w / z), C = Math.floor(calle / z), cx = Math.round((x + ancho / 2) / z);
   c.imageSmoothingEnabled = false;
   c.drawImage(guardada(`banco|${w}|${h}|${x}|${alto}|${o.nivel > 2}`, w, h, q => {
@@ -73,12 +73,12 @@ export function pintaBanco(c: Pincel, w: number, h: number, t: number, o: { nive
     const y = calle + 4 + (i + 1) * alto - 5, n = Math.min(4, o.nivel + (i > 2 ? 1 : 0)), aqui = o.piso === i;
     if (i === 5) { const b = Math.sin(t * 2) * 1.2, X = Math.round(x + ancho * .72); disco(c, X, y - 14, Math.min(19, alto / 2) + b, '#ffe08a33'); drawItemIcon(c, X - 13, Math.round(y - 27 + b * .5), 'el_pan_dorado', 26); }
     // Cada guardia ronda su tramo, del final del letrero a la pared.
-    const libre = ancho - (o.letrero ?? 0) - 6, caben = Math.max(1, Math.min(n, Math.floor(libre / (lado * .95)))), tramo = (libre - lado * .8) / caben;
+    const nombre = aqui ? Math.min(ancho - 34, Math.max(o.letrero ?? 0, o.suyo ?? 0)) : o.letrero ?? 0, desde = nombre + (aqui ? 28 : 0), libre = ancho - desde - 6, caben = Math.max(aqui ? 0 : 1, Math.min(n, Math.floor(libre / (lado * .95)))), tramo = (libre - lado * .8) / caben;
     for (let k = 0; k < caben; k++) {
       const largo = Math.max(8, tramo * .8), m = (t * (8 + o.nivel * 4) + k * 47 + i * 23) % (largo * 2), ida = m < largo;
-      pintaChico(c, DE_PISO[i][k % 4], Math.round(x + (o.letrero ?? 0) + lado * .4 + tramo * k + (ida ? m : largo * 2 - m)), y + 1, { t: t + k * .3, camina: true, mira: ida ? 1 : -1, estilo: estiloDePiso(i), escala: k0 });
+      pintaChico(c, DE_PISO[i][k % 4], Math.round(x + desde + lado * .4 + tramo * k + (ida ? m : largo * 2 - m)), y + 1, { t: t + k * .3, camina: true, mira: ida ? 1 : -1, estilo: estiloDePiso(i), escala: k0 });
     }
-    if (aqui) { const Y = y - alto + 5; r(c, x, Y, ancho, 2, '#ffc23a'); r(c, x, y, ancho, 2, '#ffc23a'); r(c, x, Y, 2, alto - 4, '#ffc23a'); r(c, x + ancho - 2, Y, 2, alto - 4, '#ffc23a'); pato(c, o.aspecto, Math.round(x + ancho * .3), y, 30, t); }
+    if (aqui) { const Y = y - alto + 5; r(c, x, Y, ancho, 2, '#ffc23a'); r(c, x, y, ancho, 2, '#ffc23a'); r(c, x, Y, 2, alto - 4, '#ffc23a'); r(c, x + ancho - 2, Y, 2, alto - 4, '#ffc23a'); pato(c, o.aspecto, Math.round(x + nombre + 2), y, 30, t); }
   }
   if (o.piso === undefined) pato(c, o.aspecto, cx * z - 28 * z, calle + 1, 30 * Math.max(1, z - 1), t);
 }

@@ -22,7 +22,7 @@ export default function Banda() {
   const pan = <span className="mn-panecito" title="Ya escapó con el Pan Dorado"><Icono id="el_pan_dorado" ancho={amplio ? 28 : 20} /></span>;
   return <Pantalla clase="banda" acento="#ff9fc0" riel="banda" titulo="La banda" nota={amplio ? `${e.banda.liberados.length + 1} de ${BANDA.length} libres` : undefined}
     escenario={<Escenario fondo={<div className="mn-foro mn-muestra">
-      <Lienzo w={MUESTRA_W * k} h={MUESTRA_H * k} ancho={amplio ? 506 : 290} clave={`${id}|${suelto}|${quieto}|${e.equippedSkin}`} cada={quieto ? 0 : CADA} pinta={(q, n) => {
+      <Lienzo w={MUESTRA_W * k} h={MUESTRA_H * k} ancho={amplio ? 442 : 278} clave={`${id}|${suelto}|${quieto}|${e.equippedSkin}`} cada={quieto ? 0 : CADA} pinta={(q, n) => {
         const t = n * CADA / 1000, dice = suelto ? pintaMuestra(q, id, t % DURA[id], quieto, e.equippedSkin) : pintaPreso(q, id, t, quieto);
         if (pie.current && pie.current.textContent !== dice) pie.current.textContent = dice;
       }} /></div>}>
@@ -40,7 +40,7 @@ export default function Banda() {
         {q.id === va && <i>{amplio ? 'Va a entrar' : 'Entra'}</i>}
         {preso ? <Lienzo w={144} h={176} ancho={ancho} clave={'preso-' + q.id} style={{ marginTop: -ancho * 8 / 36 }} pinta={l => { l.drawImage(silueta(q.id), 0, 0); l.setTransform(4, 0, 0, 4, 0, 0); pintaRejas(l); }} />
           : <Pollito aspecto={aspecto(q.id)} ancho={ancho} vida={q.id === id && !quieto} />}
-        <span>{q.nombre}</span>
+        <span>{amplio ? q.nombre : q.nombre.replace('Doña ', '')}</span>
       </button>;
     })}</div>
     <section className="mn-compa-datos" aria-label={c.nombre}>
