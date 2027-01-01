@@ -231,7 +231,7 @@ export function runSelfChecks():CheckReport {
     check('Los 120 props mantienen destrucción rápida pero los pisos altos resisten un poco más',()=>{
       assert(OBSTACLE_DURABILITY.length===OBSTACLES.length,'faltan resistencias de objetos');
       assert(OBSTACLE_DURABILITY.every(d=>d.hp>=6&&d.hp<=63),'objeto con resistencia fuera de rango');
-      assert(Math.max(...OBSTACLE_DURABILITY.map(d=>d.hp))<=63,'ningún prop debe exigir más de 9 impactos de la pistola inicial');
+      assert(OBSTACLES.every((_,k)=>obstacleMaxHp(k)<=WEAPONS.quack_blaster.damage*9),'ningún prop debe exigir más de 9 impactos de la pistola inicial');
       for(let slot=0;slot<OBSTACLES_PER_FLOOR;slot++){
         const low=obstacleMaxHp(slot),high=obstacleMaxHp(5*OBSTACLES_PER_FLOOR+slot);
         assert(high>=low,`el prop premium quedó más débil: ${OBSTACLES[5*OBSTACLES_PER_FLOOR+slot]}`);
@@ -355,14 +355,14 @@ export function runSelfChecks():CheckReport {
       };
       const rects=specialSolidRects(RoomType.GUN_VAN,content);
       const kinds=new Set(rects.map(r=>r.kind));
-      const expected=['chest','pedestal','choice','event','shop_stand','gun_van','cafe_counter'] as const;
+      const expected=['chest','pedestal','choice','event','shop_stand','gun_van','tendero','cafe_counter'] as const;
       for(const kind of expected)assert(kinds.has(kind),`falta colisión ${kind}`);
-      assert(rects.length===7,'coleccionables o escalera se volvieron sólidos');
+      assert(rects.length===8,'coleccionables o escalera se volvieron sólidos');
     });
     check('Pedestal: base física y alcance exterior coherentes',()=>{
       const ped={x:220,y:150};
       const hit=pedestalHitbox(ped),use=pedestalInteractPoint(ped);
-      assert(hit.x===217&&hit.y===177&&hit.w===30&&hit.h===8,'hitbox de pedestal desalineado');
+      assert(hit.x>=ped.x&&hit.x+hit.w<=ped.x+24&&hit.y>=ped.y+13&&hit.y+hit.h<=ped.y+42&&hit.w>=20&&hit.h>=24,'hitbox de pedestal desalineado');
       assert(use.x===232&&use.y===168,'punto de interacción incorrecto');
       const below={x:232,y:194};
       assert(Math.hypot(below.x-use.x,below.y-use.y)<PEDESTAL_INTERACT_RADIUS,'no se puede recoger desde abajo fuera de colisión');

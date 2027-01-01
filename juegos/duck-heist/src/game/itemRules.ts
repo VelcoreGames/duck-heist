@@ -7,7 +7,7 @@ export interface BuildEffects {
   healing: number; maxHearts: number; contactReduction: number; shop: number;
   floorCrumbs: number; floorShield: number; roomShield: number;
   contactShield:number;
-  extraDrop: number; extraCrumbs: number; rewardChance: number; rarityLuck: number;
+  extraDrop: number; extraCrumbs: number; /** Migajas de más al limpiar una sala de pelea. */ roomCrumbs: number; rarityLuck: number;
   specialReward:number;
   projectileBlock: number; block: number; slow: number; magnet: number;
   dashDistance: number; dashCooldown: number; activeCooldown: number;
@@ -29,7 +29,7 @@ export type Rule = Partial<BuildEffects>;
 export const BASE_EFFECTS: BuildEffects = {
   damage:0, damageScale:1, speed:1, fireRate:1, projectileSpeed:1, bounces:0, penetration:0, crit:0,
   healing:1, maxHearts:0, contactReduction:0, shop:1, floorCrumbs:0, floorShield:0, roomShield:0,contactShield:0,
-  extraDrop:0, extraCrumbs:0, rewardChance:0, rarityLuck:0,specialReward:0, projectileBlock:0, block:0, slow:0,
+  extraDrop:0, extraCrumbs:0, roomCrumbs:0, rarityLuck:0,specialReward:0, projectileBlock:0, block:0, slow:0,
   magnet:22, dashDistance:1, dashCooldown:1, activeCooldown:1, burn:0, duplicates:0, companion:0,
   aura:0, debt:0, smoke:0, toaster:0, map:0, reveal:0, triple:0, orbit:0, family:0, ultra:0,
   uranium:0, goldCrit:0, spicyCrit:0, honey:0, coupon:0, ghost:0, infinite:0, king:0, armor:0,
@@ -51,7 +51,7 @@ export const PASSIVE_RULES: Record<string, Rule> = {
   soapy_feet:{speed:.15,dashDistance:.15}, garlic_bread:{aura:3}, steel_feathers:{penetration:1},
   gas_coffee:{fireRate:.2,accuracy:.05}, tactical_mayo:{slow:.15}, eggshell:{floorShield:1},
   debt:{debt:1}, cardboard_vest:{projectileBlock:.12}, stolen_map:{reveal:1},
-  monocle:{rarityLuck:.2}, broken_alarm:{rewardChance:.08},
+  monocle:{rarityLuck:.2}, broken_alarm:{roomCrumbs:8},
 };
 
 type PassiveRow = [id:string, name:string, effect:string, rarity:number, flavor:string, rule:Rule];

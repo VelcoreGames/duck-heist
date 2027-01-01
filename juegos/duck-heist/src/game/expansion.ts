@@ -37,7 +37,7 @@ export const EXPANSION_ITEMS:ExpansionItem[] = [
   {id:'burnt_bread',name:'PAN QUEMADO',description:'20% de prender fuego por 3 s con cada disparo.',flavor:'El panadero dice que es artesanal.',rarity:2,role:'offense',rule:{burnChance:.2}},
   {id:'sticky_honey',name:'MIEL PEGAJOSA',description:'Cada impacto reduce 4% la velocidad; máximo 45%.',flavor:'Ahora sí, no te muevas.',rarity:2,role:'defense',rule:{sticky:.04}},
   {id:'confetti_egg',name:'HUEVO CON CONFETI',description:'Una baja crítica explota y causa 12 de daño cercano.',flavor:'Sorpresa para todos.',rarity:3,role:'offense',rule:{confetti:12}},
-  {id:'portable_alarm',name:'ALARMA PORTÁTIL',description:'+1 enemigo en salas normales. +12% recompensa.',flavor:'La discreción estaba sobrevalorada.',rarity:2,role:'utility',rule:{extraEnemy:1,rewardChance:.12}},
+  {id:'portable_alarm',name:'ALARMA PORTÁTIL',description:'+1 enemigo en salas normales. Al limpiarlas caen 12 migajas.',flavor:'La discreción estaba sobrevalorada.',rarity:2,role:'utility',rule:{extraEnemy:1,roomCrumbs:12}},
   {id:'bread_bag',name:'BOLSA DE PAN',description:'Cada 5 salas despejadas deja una comida.',flavor:'Todavía viene calientito.',rarity:2,role:'defense',rule:{foodEvery:5}},
   {id:'lucky_duck',name:'PATO DE LA SUERTE',description:'8% de sobrevivir un golpe mortal con media vida. Una vez.',flavor:'Hoy no, oficial.',rarity:3,role:'defense',rule:{lethalSave:.08}},
   {id:'double_barrel',name:'CAÑÓN DOBLE',description:'Duplica los proyectiles. Cada uno causa 70% del daño.',flavor:'Dos cañones, la misma mala idea.',rarity:3,role:'offense',rule:{twinCannon:1}},

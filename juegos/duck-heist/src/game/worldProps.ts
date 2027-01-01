@@ -91,7 +91,8 @@ const dureza=(kind:number):ObstacleDurability=>{
 export const OBSTACLE_DURABILITY:ReadonlyArray<ObstacleDurability>=OBSTACLES.map((_,kind)=>dureza(kind));
 const DURABLES=Array.from({length:floorHpBonus.length*OBSTACLES_PER_FLOOR},(_,kind)=>dureza(kind));
 
-export const obstacleMaxHp=(kind:number)=>DURABLES[kind]?.hp??18;
+/** Lo que aguanta un mueble: nunca más de nueve tiros de la pistola con la que se empieza. */
+export const obstacleMaxHp=(kind:number)=>Math.round((DURABLES[kind]?.hp??18)*.72);
 export const obstacleMaterial=(kind:number)=>DURABLES[kind]?.material??'metal';
 /** A qué suena al romperse: lo de vidrio, a vidrio; lo demás, a su material. */
 export const obstacleSound=(kind:number)=>/display|screen|crystal|glass|masterpiece|painting|media_wall|diamond_(pile|mound|fountain)/.test(OBSTACLES[kind]??'')?'glass':obstacleMaterial(kind);

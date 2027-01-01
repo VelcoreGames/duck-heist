@@ -56,6 +56,7 @@ import { apuntaSalida, apuntaTecho, apuntaTramo } from '../tren/marcas';
 import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida';
 import { conSuRopa } from '../rosca/charola';
 import { hayRosca } from '../rosca/fecha';
+import { espera, porSuLado } from '../atraco/tactica';
 import { entreTiros, escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA, type ManosRosca } from '../rosca/rosca';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, obstacleSound, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS, puntoEvento, puntoPuesto, ALCANCE_EVENTO, ALCANCE_PUESTO, type ObstacleRect } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
@@ -91,6 +92,11 @@ function scaledCurrency(value:number,multiplier:number) {
 }
 
 let nextEnemyId = 0;
+
+/** El premio de una sala cuando no toca objeto: migajas regadas al centro, en montoncitos de cuatro. */
+function sueltaMigajas(content:RoomContent,cuantas:number) {
+  for(let q=cuantas,i=0;q>0;q-=4,i++)content.pickups.push({x:CANVAS_WIDTH/2+Math.cos(i*2.4)*(10+i*3),y:192+Math.sin(i*2.4)*(6+i*2),type:'crumb',value:Math.min(4,q),lifetime:99999});
+}
 
 function maybeDropBankKey(engine:GameEngine,room:MapRoom,content:RoomContent) {
   if(engine.gameMode==='endless')return;
@@ -150,10 +156,10 @@ export type DifficultyDef = {
 
 export const DIFFICULTY_MODES:DifficultyMode[] = ['easy','normal','hard','mad'];
 export const DIFFICULTIES:Record<DifficultyMode,DifficultyDef> = {
-  easy:{label:'FÁCIL',desc:'Más margen para aprender. Enemigos más lentos y menos agresivos.',hp:.82,dmg:.75,speed:.92,fire:1.18,count:.92,elite:.55,startHearts:1,floorHeal:2},
+  easy:{label:'FÁCIL',desc:'Más margen para aprender. Enemigos más lentos y menos agresivos.',hp:.72,dmg:.75,speed:.92,fire:1.22,count:.88,elite:.55,startHearts:1,floorHeal:2},
   normal:{label:'NORMAL',desc:'La experiencia actual de Duck Heist. Equilibrada y recomendada.',hp:1,dmg:1,speed:1,fire:1,count:1,elite:1,startHearts:0,floorHeal:1},
   hard:{label:'DIFÍCIL',desc:'Más presión, enemigos más resistentes y ataques más frecuentes.',hp:1.15,dmg:1.18,speed:1.06,fire:.88,count:1.1,elite:1.35,startHearts:0,floorHeal:.5},
-  mad:{label:'LOCO POR EL PAN',desc:'El banco va a por ti. Máxima presión, más élites y casi sin respiro.',hp:1.28,dmg:1.38,speed:1.12,fire:.74,count:1.22,elite:1.75,startHearts:0,floorHeal:.5},
+  mad:{label:'LOCO POR EL PAN',desc:'El banco va a por ti. Máxima presión, más élites y casi sin respiro.',hp:1.14,dmg:1.38,speed:1.12,fire:.76,count:1.16,elite:1.6,startHearts:0,floorHeal:.5},
 };
 let activeDifficulty:DifficultyMode = 'normal';
 let activeDailyModifiers:import('./types').DailyModifier[]=[];
@@ -194,11 +200,13 @@ export function floorScale(floorIndex: number, roomDistance = 0): DiffScale {
   const f=equivale(floorIndex);
   const depth=Math.min(roomDistance,8)*.06;
   const mode=DIFFICULTIES[activeDifficulty];
-  const hp=1+f*.11+depth*.5;
+  // El primer piso se juega con la pistola, que es la peor arma, y limpiar salas ya no regala objetos: por eso la vida empieza abajo y sube despacio.
+  // El tren regalaba menos objetos y es más corto: sus guardias conservan más vida.
+  const tren=esTren(floorIndex),hp=.78+f*.06+(tren?(f-1)*.08:0)+depth*.4;
   const dmg=1+f*.09;
   const speed=1+f*.05;
   const fire=Math.max(.55,1-f*.07);
-  const count=1+f*.22+depth;
+  const count=1+f*(tren?.22:.19)+depth;
   const elite=f<=1?(f===1?.1:0):Math.min(.42,.14+f*.09+depth*.5);
   const security=activeDailyModifiers.includes('SECURITY_SURGE');
   const speedCheck=activeDailyModifiers.includes('SPEED_CHECK');
@@ -3186,14 +3194,13 @@ export function updateEngine(engine: GameEngine) {
     applyMapItemEffects(engine,false);
     if(firstClear)maybeDropBankKey(engine,room,content);
     spawn(engine, CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, 'spark', 16, '#39d353');
-    if (room.type === RoomType.COMBAT && random() < .07+getBuild(player).rewardChance*.5+engine.alert*.0003+(room.modifier==='alarm'?.03:0)) {
-      content.items.push({ x: CANVAS_WIDTH / 2 - (content.chest ? 62 : 8), y: CANVAS_HEIGHT / 2 - 8, itemId: rollItem(engine), isWeapon: false, isActive: false });
-    }
+    // Limpiar una sala no regala objetos: salen de sus salas, los cofres, las tiendas y los jefes.
+    if(firstClear&&room.type===RoomType.COMBAT&&build.roomCrumbs)sueltaMigajas(content,build.roomCrumbs);
     if (room.type === RoomType.CHALLENGE) {
       content.pickups.push({ x: CANVAS_WIDTH / 2, y: CANVAS_HEIGHT / 2 + 26, type: 'golden_crumb', value: 3, lifetime: 99999 });
-      if(content.challenge==='alarm' || !content.damaged) content.items.push({x:CANVAS_WIDTH/2-8,y:150,itemId:rollBossRewardItem(engine),isWeapon:false,isActive:false});
+      if(content.challenge==='alarm' || !content.damaged) {sueltaMigajas(content,20);content.pickups.push({x:CANVAS_WIDTH/2,y:198,type:'hp',value:1,lifetime:99999});}
     }
-    if(content.event?.kind==='interrogation') content.items.push({x:CANVAS_WIDTH/2-8,y:155,itemId:rollBossRewardItem(engine),isWeapon:false,isActive:false});
+    if(content.event?.kind==='interrogation') sueltaMigajas(content,20);
     if(room.type===RoomType.BOSS){content.rewardTimer=75;setMusic('treasure',equivale(engine.map.floorIndex),roomMusicVariant(room,content)+'|clear');}
     else if(room.type===RoomType.SUBBOSS||room.type===RoomType.MINIBOSS)setMusic('treasure',equivale(engine.map.floorIndex),roomMusicVariant(room,content)+'|clear');
     else if(room.type===RoomType.CHALLENGE)setMusic('treasure',equivale(engine.map.floorIndex),roomMusicVariant(room,content)+'|clear');
@@ -3960,7 +3967,8 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         if (random() < critChance) { dmg *= 2; crit = true; }
         if(crit && build.sneeze) {e.stunned=Math.max(e.stunned ?? 0,build.sneeze);e.fireCooldown=Math.max(45,e.fireCooldown);e.windup=0;e.chargeTimer=0;e.recover=40;}
 
-        const final = Math.max(1, Math.floor(dmg*fuerza(e)));
+        // La fracción que sobra se guarda para el siguiente golpe: así una mejora de 10 % también sirve con las armas de golpe chico.
+        const justo=dmg*fuerza(e)+(e.resto??0),final=Math.max(1,Math.floor(justo));e.resto=Math.max(0,justo-final);
         if(bossPart){
           trackWeaponDamage(engine,p.sourceWeapon,Math.min(bossPart.hp,final),final>=bossPart.hp);
           damageBossPart(engine,e,bossPart,final,crit);
@@ -4125,8 +4133,10 @@ function vaDerecho(e: Enemy, room: MapRoom, x: number, y: number, cuerpo = e.siz
   return true;
 }
 /** ¿Una bala del pollito llega a ese punto sin topar antes con un mueble? */
-export function tiroLibre(engine: GameEngine, x: number, y: number) {
-  const room = currentRoom(engine), x0 = engine.player.x + 7, y0 = engine.player.y + 8, n = Math.ceil(dist(x, y, x0, y0) / 6);
+export const tiroLibre = (engine: GameEngine, x: number, y: number) => lineaLibre(currentRoom(engine), x, y, engine.player.x + 7, engine.player.y + 8);
+/** ¿Hay línea de tiro entre dos puntos, sin muebles en medio? */
+function lineaLibre(room: MapRoom, x: number, y: number, x0: number, y0: number) {
+  const n = Math.ceil(dist(x, y, x0, y0) / 6);
   for (let i = 1; i < n; i++) {
     const px = x0 + (x - x0) * i / n, py = y0 + (y - y0) * i / n, tx = Math.floor(px / TILE_SIZE), ty = Math.floor(py / TILE_SIZE), t = room.layout[ty]?.[tx] ?? 0;
     if (t >= OBSTACLE_BASE && pointInRect(px, py, obstacleProjectileHitbox(t - OBSTACLE_BASE, tx * TILE_SIZE, ty * TILE_SIZE))) return false;
@@ -4225,6 +4235,9 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
     // Entre varios, el rayo de los gemelos lo revisa cada aparato con su pollito.
     golpea: () => { if (!engine.juntos) damagePlayer(engine, e.dmgMul, 'projectile'); }, avisa: playDanger, x: px, y: py, paso: sp, ritmo: ((e.prisa ?? 0) > 0 ? FAROL.dispara : 1) * (e.telegraph > 0 ? 1 : seguido()),
   })) return;
+  // Con un mueble en medio no gasta el tiro: camina hasta verte. Y si otro acaba de apuntar, le da su turno.
+  const falta = espera(engine, content, e, () => { const lx = -Math.sin(ang) * 7, ly = Math.cos(ang) * 7; return [0, 1, -1].every(k => lineaLibre(room, ex + lx * k, ey + ly * k, px + lx * k, py + ly * k)); }), va = ang + porSuLado(content, e, d);
+  if (falta === 'tapado') { moveEnemy(e, room, Math.cos(ang) * sp, Math.sin(ang) * sp); return; }
   switch (e.behavior) {
     case 'camera':break;
     case 'sniper': {
@@ -4258,7 +4271,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
         moveEnemy(e,room,dx,dy);
         if(e.chargeTimer===0)e.recover=75;
       }
-      else {moveEnemy(e,room,Math.cos(ang)*sp*.7,Math.sin(ang)*sp*.7);if(e.moveTimer<=0&&vaDerecho(e,room,px,py)){e.moveAngle=ang;e.windup=48;e.moveTimer=170;playDanger('charge',ex);}}
+      else {moveEnemy(e,room,Math.cos(va)*sp*.7,Math.sin(va)*sp*.7);if(e.moveTimer<=0&&vaDerecho(e,room,px,py)){e.moveAngle=ang;e.windup=48;e.moveTimer=170;playDanger('charge',ex);}}
       break;
     }
     case 'grenadier': {
@@ -4319,7 +4332,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
       break;
     }
     case 'chaser_shooter': {
-      if (d > 70) moveEnemy(e, room, Math.cos(ang) * sp, Math.sin(ang) * sp);
+      if (d > 70) moveEnemy(e, room, Math.cos(va) * sp, Math.sin(va) * sp);
       else if (d < 44) moveEnemy(e, room, -Math.cos(ang) * sp * 0.6, -Math.sin(ang) * sp * 0.6);
       else moveEnemy(e, room, Math.cos(ang + Math.PI / 2) * sp * 0.5, Math.sin(ang + Math.PI / 2) * sp * 0.5);
       // telegrafía 18 frames antes de disparar
@@ -4427,7 +4440,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
       break;
     }
     case 'chaser': {
-      moveEnemy(e, room, Math.cos(ang) * sp, Math.sin(ang) * sp);
+      moveEnemy(e, room, Math.cos(va) * sp, Math.sin(va) * sp);
       break;
     }
     case 'shooter': {
@@ -4772,7 +4785,6 @@ export function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
       type: rollFood(), value: 1, lifetime: 99999,
     });
   }
-  if(engine.gameMode!=='endless' && e.elite && random()<.04) content.items.push({x:e.x,y:e.y,itemId:rollBossRewardItem(engine),isWeapon:false,isActive:false});
   if(suerte)restoreGameRandom(suerte);
 }
 

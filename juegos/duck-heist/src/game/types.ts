@@ -81,6 +81,8 @@ export interface Enemy {
   speed: number; damage: number; size: number; score: number;
   behavior: EnemyBehavior; flying: boolean;
   fireRate: number; fireCooldown: number; projectileType: string;
+  /** La fracción de daño que todavía no se le descuenta. */
+  resto?: number;
   hurtTimer: number; moveAngle: number; moveTimer: number;
   /** En el túnel, el último lugar donde te vio. */
   visto?: {x:number;y:number};
