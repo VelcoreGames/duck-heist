@@ -25,6 +25,11 @@
 /* Fotos: la primera va grande. En el celular se deslizan de lado */
 .galeria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,1vw,14px);margin-top:clamp(24px,3vw,40px)}
 .galeria li:first-child{grid-area:span 2/span 2}
+/* Diez fotos: la última fila lleva cuatro, para que no quede un hueco. */
+.galeria:has(>:nth-child(10):last-child){grid-template-columns:repeat(12,minmax(0,1fr))}
+.galeria:has(>:nth-child(10):last-child) li{grid-column:span 4}
+.galeria:has(>:nth-child(10):last-child) li:first-child{grid-column:span 8}
+.galeria:has(>:nth-child(10):last-child) li:nth-child(n+7){grid-column:span 3}
 .galeria button{position:relative;display:block;width:100%;height:100%;padding:0;border:0;border-radius:var(--esquina,16px);background:#000;overflow:hidden;cursor:zoom-in}
 .galeria img{width:100%;height:100%;aspect-ratio:16/9;object-fit:cover;transition:scale .5s var(--suave)}
 .galeria button:hover img{scale:1.04}

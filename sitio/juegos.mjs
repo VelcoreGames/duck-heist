@@ -58,6 +58,7 @@ export const JUEGOS = [
     video: { archivo: 'dh-partida-v2', di: ['Partida real de Duck Heist: el pollito sale corriendo del banco con el Pan Dorado', 'Real Duck Heist footage: the chick runs out of the bank with the Golden Bread'] },
     fotos: [
       ['duck-heist/gran-jefe-v1', ['El Gran Jefe del Banco cuida el Pan Dorado', 'The Big Boss of the Bank guards the Golden Bread']],
+      ['duck-heist/menu-v1', ['El inicio: tu banda en la azotea, con el Banco del Pan enfrente', 'The home screen: your crew on the rooftop, with the Bread Bank across the street']],
       ['duck-heist/entrada-v1', ['La entrada del banco, donde empieza todo', 'The bank entrance, where it all begins']],
       ['duck-heist/panaderia-v1', ['Una pelea en la panadería subterránea', 'A fight in the underground bakery']],
       ['duck-heist/boveda-v1', ['La bóveda de alta seguridad', 'The high-security vault']],
