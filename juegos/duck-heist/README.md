@@ -45,6 +45,8 @@ Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo 
 - `node tools/menus_prueba.cjs <dirección> [partida_vieja.json]`: recorre los menús solo con teclado, solo con control, solo con ratón y solo con dedos, y toca Volver de prisa, en cuanto se abre cada pantalla. Con el segundo dato abre también una partida guardada con otra versión.
 - `node tools/menus_galeria.cjs <carpeta> [pc|cel]`: fotografía todas las pantallas para verlas de un jalón.
 
+La entrada se revisa con Google prendido, que es como está en vivo: sin él mide casi 200 puntos menos y en la 1.8 no se notó que se salía de la ventana. La parte `google` ya la mide en siete ventanas de PC y dos de celular.
+
 Resultado de la 1.8 (menús con más aire y dureza con amigos), en PC y en celular: 1,171 comprobaciones de los menús en cada tamaño de celular y 1,177 en cada uno de PC, cada botón de cada menú, los ocho recorridos, 622 del motor y 3,572 de la partida en cada aparato, trece situaciones entre amigos y la app, sin fallas. Con la máquina muy cargada, "entrar" en `menus_sirve.cjs`, "sigue la 11" en `sinfin` y dos de `movil_prueba.cjs` llegaron a fallar por tiempo; solas pasan.
 
 Resultado de la 1.5 (Google y perfil a la vista), en PC y en celular: 1,162 comprobaciones de los menús en cada tamaño de celular y 1,168 en cada uno de PC, y la entrada con Google de ida y vuelta sobre el juego compilado, sin fallas. La parte `google` de `menus_sirve.cjs` necesita `dist/` servido, porque `/entrar/` no existe en el servidor de desarrollo.

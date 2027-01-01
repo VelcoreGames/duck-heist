@@ -34,7 +34,7 @@
 .vg-account-version{margin:0;font-size:16px;color:var(--tenue)}
 
 .vg-account-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 24px}
-.vg-account-tabs button{min-height:52px;padding:0 6px 3px;border:0;background:var(--n2);color:var(--crema);font:400 25px/1 var(--letra);clip-path:var(--muesca)}
+.vg-account-tabs button{min-height:52px;padding:0 6px 3px;border:0;background:var(--n2);color:var(--crema);font:400 clamp(21px,1.95vw,25px)/1 var(--letra);white-space:nowrap;clip-path:var(--muesca)}
 .vg-account-tabs button:hover{background:var(--n3)}
 .vg-account-tabs button.is-active{background:var(--oro);color:var(--noche)}
 .vg-account-form{display:grid;gap:20px}
@@ -91,7 +91,10 @@
 @media not all and (max-height:620px) and (min-width:600px) and (orientation:landscape){
   .vg-account-body:has(.vg-acceso-google){display:flex;flex-direction:column}
   .vg-acceso-invitado:has(.vg-acceso-google){display:contents}
-  .vg-acceso-google{order:-1;margin-bottom:12px}
+  .vg-acceso-google{order:-1;margin-bottom:14px}
+  /* Con Google son tres maneras de entrar: la raya de "o" y la nota de abajo se quitan para que todo quepa sin bajar. */
+  .vg-acceso-google~:is(.vg-guest-divider,.vg-account-note){display:none}
+  .vg-account-page .vg-acceso-google~.vg-account-secondary{margin-top:16px}
 }
 
 /* Laptops y ventanas bajas */
@@ -106,13 +109,22 @@
   .vg-account-note{margin-top:10px}.vg-account-message{margin-top:10px}
   .vg-account-pollito{width:330px;height:330px;left:calc(var(--w) - 102px)}
 }
-@media(max-height:690px){.vg-account-tabs{margin-bottom:12px}.vg-account-form{gap:10px}.vg-guest-divider{margin:11px 0 3px}}
+@media(max-height:740px) and (orientation:landscape){
+  .vg-account-card{padding-top:8px;padding-bottom:10px}.vg-account-card h1{font-size:44px;margin-bottom:10px}.vg-account-body{padding:8px 0}
+  .vg-account-tabs{margin-bottom:13px}.vg-account-form{gap:11px}.vg-guest-divider{margin:11px 0 3px}
+}
+@media(max-height:690px) and (orientation:landscape){
+  .vg-account-tabs button{min-height:44px}.vg-account-form{gap:8px}.vg-account-form label{gap:4px}.vg-account-form input{min-height:46px}
+  .vg-account-primary{min-height:54px}.vg-account-page .vg-account-primary{font-size:30px}.vg-account-page .vg-account-secondary{min-height:48px}
+}
 /* Monitores grandes: todo crece junto */
 @media(min-width:1600px) and (min-height:900px){
-  .vg-account-page{--w:clamp(820px,44vw,1100px);--k:1.32;--e:12px}
+  .vg-account-page{--w:clamp(780px,42vw,1100px);--k:1.14;--e:12px}
   .vg-account-card{zoom:var(--k);width:calc((var(--w) - var(--e) * 6) / var(--k))}
   .vg-account-pollito{width:480px;height:480px;left:calc(var(--w) - 150px)}
 }
+@media(min-width:1600px) and (min-height:1040px){.vg-account-page{--w:clamp(820px,44vw,1100px);--k:1.25}}
+@media(min-width:1600px) and (min-height:1160px){.vg-account-page{--k:1.32}}
 /* Celular o tableta parados: el vestíbulo arriba y el panel abajo, con el pollito asomado encima. */
 @media(max-width:900px) and (orientation:portrait){
   .vg-account-page{--w:100vw;--alto:clamp(118px,19vh,300px)}
@@ -145,7 +157,7 @@
   .vg-acceso-invitado{position:relative;grid-area:4/2;margin:0 calc(12px + env(safe-area-inset-right)) 10px 8px}
   .vg-account-card:has(.vg-acceso-invitado) .vg-account-version,.vg-acceso-invitado .vg-guest-divider{display:none}
   .vg-acceso-invitado .vg-account-note{margin-top:6px;font-size:14px;line-height:1.25;color:var(--crema);text-shadow:0 1px 0 var(--fondo),0 -1px 0 var(--fondo),1px 0 0 var(--fondo),-1px 0 0 var(--fondo)}
-  .vg-account-page .vg-google{min-height:50px;margin-bottom:8px;font-size:24px;gap:10px;box-shadow:inset 0 -5px 0 #c9bfd2}.vg-google svg{width:22px;height:22px}.vg-acceso-invitado:has(.vg-acceso-google) .vg-account-note{display:none}
+  .vg-account-page .vg-account-primary.vg-google{min-height:50px;margin:6px 0 10px;font-size:24px;gap:10px;box-shadow:inset 0 -5px 0 #c9bfd2}.vg-google svg{width:22px;height:22px}.vg-acceso-invitado:has(.vg-acceso-google) .vg-account-note{display:none}
   .vg-account-tabs{gap:7px;margin-bottom:12px}.vg-account-tabs button{min-height:44px;font-size:clamp(18px,2.7vw,22px);white-space:nowrap}
   .vg-account-form{gap:11px}.vg-account-form label{gap:5px;font-size:15px}.vg-account-form input{min-height:48px;padding-block:5px;font-size:18px}
   .vg-account-primary{min-height:52px}.vg-account-page .vg-account-primary{font-size:28px;box-shadow:inset 0 4px 0 var(--oro-luz),inset 0 -5px 0 var(--oro-sombra)}
