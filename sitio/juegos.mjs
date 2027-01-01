@@ -204,8 +204,8 @@ export const JUEGOS = [
     ],
     preguntas: [
       [['¿Ya está terminado?', 'Is it finished?'], ['Todavía no. Está en construcción y ya se juega el principio: haces tu lanza, prendes el fuego, consigues compañía, levantas tu casa y sigues la historia si quieres.', 'Not yet. It’s in the works, and the beginning is ready to play: make your spear, light the fire, find a companion, build your home and follow the story if you like.']],
-      [['¿Cuesta algo o pide cuenta?', 'Does it cost anything or need an account?'], ['Ninguna de las dos cosas.', 'Neither.']],
-      [['¿Dónde se guardan mis partidas?', 'Where are my games saved?'], ['En el aparato donde juegas. Caben doce.', 'On the device you play on. There’s room for twelve.']],
+      [['¿Cuesta algo o pide cuenta?', 'Does it cost anything or need an account?'], ['No cuesta nada y la cuenta es opcional. Si entras con Google, tus mundos te siguen a otro aparato.', 'It’s free, and the account is optional. Sign in with Google and your worlds follow you to another device.']],
+      [['¿Dónde se guardan mis partidas?', 'Where are my games saved?'], ['En el aparato donde juegas; caben doce. Si entras con Google, también en tu cuenta.', 'On the device you play on, with room for twelve. Sign in with Google and they’re saved to your account too.']],
       [['¿Mi celular lo aguanta?', 'Will my phone run it?'], ['El juego empieza con una calidad que le quede a tu aparato y la puedes cambiar en los ajustes.', 'The game starts at a quality level that suits your device, and you can change it in settings.']],
       [['¿Funciona sin internet?', 'Does it work offline?'], ['Sí. Ábrelo una vez con conexión y queda guardado.', 'Yes. Open it once while connected and it stays saved.']],
     ],
