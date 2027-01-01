@@ -4,11 +4,15 @@ import { codigoDe } from '../nube';
 import { estalla } from '../efectos';
 import { AvisameCuandoEntren } from '../piezas/AvisosCel';
 import { CambiarJuego } from '../piezas/ListaModos';
-import { IconoModo } from '../piezas/Carta';
+import { IconoModo } from '../piezas/Trazos';
 import { Fondo } from '../piezas/Fondo';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
 import { MenuSala } from '../piezas/MenuSala';
+import { TiraGente } from '../piezas/Invitar';
+import { Guia } from '../pantallas';
+import { G } from '../textosGente';
+import { vioGuia } from '../vistas';
 import { NombreSala } from '../piezas/NombreSala';
 import { Cara } from '../piezas/Persona';
 import { BotonCara } from '../piezas/Caras';
@@ -31,7 +35,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
   const { sala, yo, jugadores } = estado;
   const [mensaje, setMensaje] = useState('');
   const [qr, setQr] = useState(false);
-  const [ocupado, setOcupado] = useState(false);
+  const [ocupado, setOcupado] = useState(false), [guia, setGuia] = useState<'ver' | 'empezar' | null>(null);
   const pareja = sala.modo === 'pareja';
   const creador = jugadores.find(j => j.creador);
   const caliente = esCaliente(sala.tipo), modo = modoDe(sala.tipo);
@@ -56,6 +60,8 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
     catch (e) { setMensaje(mensajeError(codigoDe(e))); return false; }
     finally { setOcupado(false); }
   };
+  // Si quien creó la sala no conoce el juego, se le explica justo antes de empezar. A los demás ya les salió al entrar.
+  const empezar = () => (vioGuia(sala.tipo) ? void hacer('empezar') : setGuia('empezar'));
   const invitar = async () => {
     const r = await compartir(T.invitacion(yo.nombre, sala.nombre), enlaceSala(sala.codigo));
     setMensaje(r === 'copiado' ? T.copiado : r === 'fallo' ? T.noCopio(sala.codigo) : '');
@@ -90,21 +96,26 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
               </button>}
             </li>
           ))}
+          {estado.invitados?.map((q, i) => <li key={`i${i}`} className="por-llegar" data-no={q.no || undefined}><Cara i={jugadores.length + i} cual={q.cara ?? undefined} /><span className="nombre"><b>{q.nombre}</b><small>{q.no ? G.ahoritaNo : G.faltaQue}</small></span></li>)}
           {Array.from({ length: Math.max(faltan, 0) }, (_, i) => <li key={i} className="lugar-vacio" aria-hidden="true"><Icono de="mas" tam={20} />{T.lugarVacio}</li>)}
         </ul>
+        <TiraGente estado={estado} conexion={conexion} />
         {sala.soyCreador && faltan > 0 && <AvisameCuandoEntren />}
         {!caliente && niveles}
         {!caliente && <button type="button" className="panel interruptor" aria-haspopup="dialog" onClick={() => setHoja('tragos')}><span className="con-icono al-lado"><Vaso tam={26} /><span><strong>{M.tragos}</strong><small>{sala.tragos ? (yo.sinAlcohol ? M.sinAlcohol : M.tragosSub) : M.soloAdultos}</small></span></span><b className="estado-llave" data-si={sala.tragos || undefined}>{sala.tragos ? M.prendido : M.apagado}</b></button>}
-        {juntos && !caliente && <Renglones>
-          <Renglon icono="luna" color="ultima" t={H.noche} sub={comoVaNoche(estado)} alTocar={() => setHoja('noche')} />
-          {usaPropias(sala.tipo) && <Renglon icono="pregunta" color="verde" t={H.propias} sub={H.propiasSub} alTocar={() => setHoja('propias')} />}
-        </Renglones>}
+        <Renglones>
+          <Renglon icono="libro" color="juntos" t={T.comoSeJuega} sub={G.enTres} alTocar={() => setGuia('ver')} />
+          {juntos && !caliente && <Renglon icono="luna" color="ultima" t={H.noche} sub={comoVaNoche(estado)} alTocar={() => setHoja('noche')} />}
+          {juntos && !caliente && usaPropias(sala.tipo) && <Renglon icono="pregunta" color="verde" t={H.propias} sub={H.propiasSub} alTocar={() => setHoja('propias')} />}
+        </Renglones>
         <div className="pie">
           {sala.soyCreador
-            ? <button type="button" className="boton verde" data-listo={!apagado || undefined} disabled={apagado} onClick={() => hacer('empezar')}>{faltan > 0 ? (minimoDe(sala.tipo) > 2 ? R.faltanPersonas(faltan) : T.faltaAlguien) : sobran ? R.sobran : faltaAceptar ? T.faltaAceptar : juntos ? T.empezar : ocupado ? T.repartiendo : T.repartir}</button>
+            ? <button type="button" className="boton verde" data-listo={!apagado || undefined} disabled={apagado} onClick={empezar}>{faltan > 0 ? (minimoDe(sala.tipo) > 2 ? R.faltanPersonas(faltan) : T.faltaAlguien) : sobran ? R.sobran : faltaAceptar ? T.faltaAceptar : juntos ? T.empezar : ocupado ? T.repartiendo : T.repartir}</button>
             : <p className="pie-texto">{faltaAceptar && faltan <= 0 ? T.faltaAceptar : (juntos ? T.empiezaA : T.esperaA)(creador?.nombre ?? '')}</p>}
         </div>
       </div>
+      {guia === 'ver' && <Guia repaso tipo={sala.tipo} alTerminar={() => setGuia(null)} />}
+      {guia === 'empezar' && <Guia tipo={sala.tipo} fin={juntos ? T.empezar : T.repartir} alDejar={() => setGuia(null)} alTerminar={() => { setGuia(null); void hacer('empezar'); }} />}
       {hoja === 'tragos' && <HojaTragos estado={estado} conexion={conexion} alCerrar={cerrar} />}
       {hoja === 'noche' && <HojaNoche estado={estado} conexion={conexion} alCerrar={cerrar} armar={!estado.noche?.lista.length && !estado.noche?.juegos.length} />}
       {hoja === 'propias' && <HojaPropias estado={estado} conexion={conexion} alCerrar={cerrar} />}

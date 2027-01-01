@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { cantadas, linea } from '../baraja';
 import { CARTAS } from '../cartas';
-import { DIBUJOS, FRIJOL } from '../dibujos';
+import { FRIJOL } from '../dibujos';
+import { DIBUJOS } from '../dibujos/cartas';
 import { brinca, sacude } from '../efectos';
 import type { DeMesa } from '../mesas';
 import { Titulo } from '../piezas/Baraja';
-import { Carta, Trazos } from '../piezas/Carta';
+import { Carta } from '../piezas/Carta';
+import { Trazos } from '../piezas/Trazos';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
 import { suena } from '../sonidos';

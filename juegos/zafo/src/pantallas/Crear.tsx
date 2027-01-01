@@ -1,20 +1,23 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { CORAZON } from '../cartas';
 import { llegaIcono } from '../efectos';
 import { codigoDe, llamar } from '../nube';
-import { IconoModo } from '../piezas/Carta';
+import { IconoModo } from '../piezas/Trazos';
 import { ListaModos } from '../piezas/ListaModos';
 import { Atras } from '../piezas/Renglon';
 import { CampoNombre } from '../piezas/CampoNombre';
 import { Estrella } from '../piezas/Sugerir';
-import { caraGuardada, guardarCara } from '../gustos';
+import { caraGuardada, guardarCara, guardarNombre, nombreGuardado } from '../gustos';
+import { Guia } from '../pantallas';
+import { G } from '../textosGente';
+import { Icono } from '../piezas/Icono';
 import { llevarCara } from '../miCara';
 import { esDeUno } from '../celular';
 import { H } from '../textosNoche';
 import type { Duracion, Modo, Tipo } from '../tipos';
 import { DURACIONES, T, comoVa, esCaliente, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
-import { guardarNombre, nombreGuardado } from './Entrada';
 import { Falla } from '../piezas/Falla';
+
+const CORAZON = 'M50 84 C20 62 8 46 8 31 A21 21 0 0 1 50 24 A21 21 0 0 1 92 31 C92 46 80 62 50 84 Z';
 
 /** Dos pasos: primero a qué se juega (`tipo` null) y luego con quién y cómo te dicen. */
 export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Estos también se juegan con un solo celular. */ unCelular: (t: Tipo) => void; tipo: Tipo | null; escoger: (t: Tipo) => void; alCrear: (id: string, codigo: string) => void; alVolver: () => void }) {
@@ -24,7 +27,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Est
   const [cara, setCara] = useState(caraGuardada);
   const [titulo, setTitulo] = useState('');
   const [error, setError] = useState('');
-  const [ocupado, setOcupado] = useState(false);
+  const [ocupado, setOcupado] = useState(false), [guia, setGuia] = useState(false);
   const soloAmigos = !!tipo && minimoDe(tipo) > 2;
   const caliente = !!tipo && esCaliente(tipo), soloPareja = caliente || (!!tipo && maximoDe(tipo) === 2);
   const modo = soloPareja ? 'pareja' : soloAmigos ? 'amigos' : conQuien;
@@ -60,6 +63,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Est
       <form className="columna crece cascada" onSubmit={crear} noValidate>
         <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><ModoEscogido tipo={tipo} />{!caliente && <Estrella tipo={tipo} />}</header>
         <p className="suave">{caliente ? T.paraDos : tipo === 'clasico' ? T.clasicoSub : comoVa({ tipo, duracion, meta: 20 })}</p>
+        <button type="button" className="chico con-icono al-lado" onClick={() => setGuia(true)}><Icono de="libro" tam={18} />{G.verComo}</button>
         {!soloPareja && !soloAmigos && <fieldset>
           <legend>{T.conQuien}</legend>
           <div className="opciones">
@@ -85,6 +89,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Est
         </label>
         <div className="pie en-columna">{error && <Falla>{error}</Falla>}<button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.creando : T.crear}</button>{esDeUno(tipo) && <button type="button" className="enlace" onClick={() => unCelular(tipo)}>{H.unoSolo}</button>}</div>
       </form>
+      {guia && <Guia repaso tipo={tipo} alTerminar={() => setGuia(false)} />}
     </main>
   );
 }

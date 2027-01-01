@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type CSSProperties } from 'react';
-import { TARJETAS, palabrasDe } from '../cartas';
+import { TARJETAS, palabrasDe } from '../tarjetas';
 import { codigoDe } from '../nube';
 import { Arriba, Pestanas } from '../piezas/Arriba';
 import { Aro } from '../piezas/Aro';
 import { useAvisos } from '../piezas/Avisos';
-import { IconoModo, Reverso } from '../piezas/Carta';
+import { IconoModo, Reverso } from '../piezas/Trazos';
 import { Escala } from '../piezas/Escala';
 import { Filas } from '../piezas/Filas';
 import { Cara } from '../piezas/Persona';
@@ -14,6 +14,7 @@ import { esNuevo } from '../rondasNuevas';
 import { deResultado } from '../sonidosDe';
 import type { Estado, Jugador, Ronda } from '../tipos';
 import { R, T, mensajeError, modoDe } from '../textos';
+import { G } from '../textosGente';
 import { H } from '../textosNoche';
 import { Reparte } from '../piezas/Tragos';
 import { useTic, type Conexion } from '../useSala';
@@ -157,7 +158,7 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
             {conTarjeta && (
               <Tarjeta key={`${r.num} ${deCarta}`} chica={!!fin || !!enTarjeta?.chica}>
                 <div className="tarjeta-marco">
-                  <div className="tarjeta-arriba"><span>{r.juego === 'impostor' ? R.laPalabra : enTarjeta?.arriba ?? (r.propia ? H.delGrupo : modo.t)}</span>{!soloDibujo && !(enTarjeta && !enTarjeta.texto && !enTarjeta.letra) && <IconoModo tipo={r.juego} />}</div>
+                  <div className="tarjeta-arriba"><span>{r.juego === 'impostor' ? R.laPalabra : enTarjeta?.arriba ?? (r.propia ? H.delGrupo : carta?.temporada ? G.temporadas[carta.temporada] : modo.t)}</span>{!soloDibujo && !(enTarjeta && !enTarjeta.texto && !enTarjeta.letra) && <IconoModo tipo={r.juego} />}</div>
                   {enTarjeta ? (enTarjeta.letra ? <p className="tarjeta-letra">{enTarjeta.letra}</p> : enTarjeta.texto ? <p className="tarjeta-texto">{enTarjeta.texto}</p> : <Tapada juego={r.juego} />) : soloDibujo ? <div className="tarjeta-dibujo"><IconoModo tipo={r.juego} /></div> : r.juego === 'sintonia' ? <>{r.pista && <p className="tarjeta-texto">{R.laPista(r.pista)}</p>}{escala}</> : <p className="tarjeta-texto">{r.juego === 'frase' ? <Frase frase={carta!.nombre} respuesta={ganadora.length === 1 ? ganadora[0].titulo : puesta && TARJETAS[puesta] ? TARJETAS[puesta].nombre : null} /> : texto}</p>}
                 </div>
                 {r.juego === 'cuento' && fin && <b className="sello-chico" data-va={r.pista === 'si' || undefined} data-t={r.pista === 'si' ? R.selloVerdad : R.selloCuento} aria-hidden="true" />}

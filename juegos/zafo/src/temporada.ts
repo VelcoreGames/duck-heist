@@ -7,3 +7,6 @@ export function temporadaDe(cuando: Date = new Date()): Temporada | null {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Mexico_City', month: 'numeric', day: 'numeric' }).formatToParts(cuando).map(x => [x.type, Number(x.value)])), d = p.month * 100 + p.day;
   return TEMPORADAS.find(([, de, a]) => (de <= a ? d >= de && d <= a : d >= de || d <= a))?.[0] ?? null;
 }
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+/** "7 de enero": el último día en que salen. */
+export const acaba = (t: Temporada) => { const a = TEMPORADAS.find(([id]) => id === t)![2]; return `${a % 100} de ${MESES[Math.floor(a / 100) - 1]}`; };

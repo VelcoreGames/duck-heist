@@ -5,7 +5,7 @@ import { Hoja } from './Hoja';
 
 /** Revisa si hay versión nueva al abrir y cada vez que la persona regresa al juego. En la app de Android pide actualizar la app. */
 export function Actualizar() {
-  const [novedad, setNovedad] = useState<Novedad | null>(null);
+  const [novedad, setNovedad] = useState<Novedad | null>(null), [va, setVa] = useState(false);
   const pospuestas = useRef(new Set<string>()), vivo = useRef(true);
   const revisar = useCallback(async () => {
     if (document.hidden) return;
@@ -27,8 +27,8 @@ export function Actualizar() {
   return novedad.tipo === 'web' ? (
     <Hoja titulo={T.versionNueva} sinCerrar alCerrar={luego}>
       <p>{T.versionNuevaSub(novedad.version)}</p>
-      <button type="button" className="boton amarillo" onClick={() => recargarCon(novedad.huella)}>{T.actualizar}</button>
-      <button type="button" className="enlace" onClick={luego}>{T.masTarde}</button>
+      <button type="button" className="boton amarillo" disabled={va} onClick={() => { setVa(true); void recargarCon(novedad.huella); }}>{va ? T.actualizando : T.actualizar}</button>
+      <button type="button" className="enlace" disabled={va} onClick={luego}>{T.masTarde}</button>
     </Hoja>
   ) : (
     <Hoja titulo={T.appNueva} sinCerrar alCerrar={luego}>

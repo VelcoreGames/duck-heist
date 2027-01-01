@@ -7,7 +7,7 @@ import { T, U } from '../textos';
 import { J, castigos, dados } from '../textosMesas';
 import { B } from '../textosBaraja';
 import { Cuantas } from './Baraja';
-import { Trazos } from './Carta';
+import { Trazos } from './Trazos';
 import { Equipo } from './Equipo';
 import { Icono } from './Icono';
 import { Cara } from './Persona';

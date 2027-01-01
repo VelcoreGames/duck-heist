@@ -109,3 +109,6 @@ export function acomodar(marcas: Marca[]): (Marca & { piso: number })[] {
     return { ...m, piso };
   });
 }
+
+/** Sin acentos ni mayúsculas, para buscar. La ñ se queda como n. */
+export const plano = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();

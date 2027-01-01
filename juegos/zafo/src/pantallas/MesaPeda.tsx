@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import { DIBUJO_MODO, INGLESES } from '../dibujos';
+import { INGLESES } from '../dibujos';
 import { brinca, estalla } from '../efectos';
 import type { DeMesa } from '../mesas';
 import { CartaInglesa, Titulo } from '../piezas/Baraja';
-import { Trazos } from '../piezas/Carta';
+import { IconoModo, Trazos } from '../piezas/Trazos';
 import { Dado, Dados } from '../piezas/Dado';
 import { Escoger } from '../piezas/Escoger';
 import { Cara } from '../piezas/Persona';
@@ -72,7 +72,7 @@ export function Autobus({ d }: { d: DeMesa }) {
       <div className="pano autobus">
         {enBus ? <>
           <div className="asientos-bus">{Array.from({ length: 6 }, (_, i) => bus.fila[i] === undefined ? <span key={i} className="hueco" /> : <span key={i} data-c={`bus ${bus.vez * 10 + i} ${bus.fila[i]}`}><CartaInglesa n={bus.fila[i]} /></span>)}</div>
-          <b className="dicho" key={m.paso}>{fallo && bus.fila.length === 1 ? J.fallaBus : J.van5(bus.fila.length - 1)}</b><small className="bus-viaje"><Trazos d={DIBUJO_MODO.autobus} />{J.viaje(bus.vez + 1)}</small>
+          <b className="dicho" key={m.paso}>{fallo && bus.fila.length === 1 ? J.fallaBus : J.van5(bus.fila.length - 1)}</b><small className="bus-viaje"><IconoModo tipo="autobus" />{J.viaje(bus.vez + 1)}</small>
         </> : <>
           <div className="asientos-bus" data-cuatro>{Array.from({ length: 4 }, (_, i) => mias[i] === undefined ? <span key={i} className="hueco" data-va={i === mias.length || undefined} /> : <span key={i} data-c={`mia ${i} ${mias[i]}`}><CartaInglesa n={mias[i]} /></span>)}</div>
           {mi && <b className="dicho" data-mal={!mi.bien || undefined} key={va}>{mi.bien ? J.atinaste : `${J.fallaste}: ${castigos(va - 1, sala.tragos)}`}</b>}
@@ -103,7 +103,7 @@ export function Pirinola({ d }: { d: DeMesa }) {
     <>
       <Titulo t={t} sub={!mio?.juega ? B.entras : mio.estado === 'salio' && !cae ? J.seAcabaron : undefined} />
       <div className="pano pirinola-pano">
-        <div ref={trompo} key={va} className="trompo" data-gira={cae || undefined}><Trazos d={DIBUJO_MODO.pirinola} /></div>
+        <div ref={trompo} key={va} className="trompo" data-gira={cae || undefined}><IconoModo tipo="pirinola" /></div>
         <b className="trompo-cae" role="status">{cae || !giro ? '' : CARAS_PIRINOLA[giro.cara].t}</b>
         <small>{cae || !giro ? '' : J.leSalio(tu(giro.quien))}</small>
         <span className="centro-fichas"><small>{J.enCentro}</small><b>{cae ? '…' : J.fichasN(centro)}</b></span>
@@ -131,7 +131,7 @@ export function Dudo({ d }: { d: DeMesa }) {
     <>
       <Titulo {...titulo} />
       <div className="pano dudo-pano">
-        {abierto ? <TodosLosDados d={d} /> : abre ? <span className="cubilete"><Trazos d={DIBUJO_MODO.dudo} /></span> : <span className="puja" key={m.paso}><b>{n}</b><i aria-hidden="true">×</i><Dado n={cara} /></span>}
+        {abierto ? <TodosLosDados d={d} /> : abre ? <span className="cubilete"><IconoModo tipo="dudo" /></span> : <span className="puja" key={m.paso}><b>{n}</b><i aria-hidden="true">×</i><Dado n={cara} /></span>}
         {!abierto && !abre && <small>{J.enTotal(total)}</small>}
       </div>
       {!abierto && mia && <div className="pujar">

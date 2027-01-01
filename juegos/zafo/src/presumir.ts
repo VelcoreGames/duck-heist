@@ -1,5 +1,5 @@
 // La imagen para presumir: se dibuja aquí mismo, en el celular, y no sale de él hasta que alguien la manda.
-import { DIBUJO_MODO, trazo, type Dibujo } from './dibujos';
+import { ICONO } from './dibujos';
 import { cara, type Pinta } from './dibujos/caras';
 import L from './logo.json';
 import { T, modoDe } from './textos';
@@ -19,7 +19,7 @@ function coloresDe(tipo: Tipo): Record<string, string> {
   const e = document.createElement('i');
   e.className = `f-${modoDe(tipo).color}`; e.hidden = true;
   document.body.append(e);
-  const v = getComputedStyle(e), c = Object.fromEntries(['fondo', 'letra', 'hondo', 'claro', 'oscuro'].map(k => [k, v.getPropertyValue(`--${k}`).trim()]));
+  const v = getComputedStyle(e), c = Object.fromEntries(['fondo', 'letra'].map(k => [k, v.getPropertyValue(`--${k}`).trim()]));
   e.remove();
   return c;
 }
@@ -32,13 +32,11 @@ function pintar(c: Lienzo, d: Pinta[]) {
     if (p.linea) { c.strokeStyle = p.linea; c.lineWidth = p.grosor; c.stroke(forma); }
   }
 }
-function trazar(c: Lienzo, d: Dibujo, color: Record<string, string>) {
-  c.lineCap = c.lineJoin = 'round';
-  for (const capa of d) {
-    if (typeof capa !== 'string') { c.save(); c.translate(capa.x, capa.y); c.rotate(capa.g * Math.PI / 180); c.scale(capa.e, capa.e); trazar(c, capa.n, color); c.restore(); continue; }
-    const t = trazo(capa), forma = new Path2D(t.d), tono = color[{ h: 'hondo', n: 'oscuro', c: 'claro', f: 'fondo' }[t.tono]!];
-    if (t.grosor) { c.strokeStyle = tono; c.lineWidth = t.grosor; c.stroke(forma); } else { c.fillStyle = tono; c.fill(forma); }
-  }
+/** El icono del juego, como imagen. Si el celular no puede, la imagen sale sin él. */
+async function icono(tipo: Tipo): Promise<HTMLImageElement | null> {
+  const i = new Image(192, 192);
+  i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="192" height="192">${ICONO[tipo]}</svg>`)}`;
+  return i.decode().then(() => i, () => null);
 }
 /** Achica la letra hasta que quepa. */
 function cabe(c: Lienzo, t: string, ancho: number, tam: number, fuente: (t: number) => string) {
@@ -88,7 +86,7 @@ export async function hacerImagen({ tipo, titulo: dice, sub, gente }: Presumible
   const an = c.measureText(que).width + (tipo ? 190 : 100), x0 = (ANCHO - an) / 2;
   c.fillStyle = color.fondo; caja(c, x0, 386, an, 124, 36);
   c.fillStyle = color.letra; c.fillText(que, x0 + (an + (tipo ? 100 : 0)) / 2, 470);
-  if (tipo && tipo !== 'infinito') enCuadro(c, x0 + 34, 402, 92, () => trazar(c, DIBUJO_MODO[tipo], color));
+  if (tipo) { const i = await icono(tipo); if (i) c.drawImage(i, x0 + 32, 400, 96, 96); }
   // Quién ganó.
   c.fillStyle = '#fff'; c.font = titulo(112);
   const r = renglones(c, dice, 940), tam = Math.min(...r.map(x => cabe(c, x, 940, 112, titulo)));

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { codigoDe } from '../nube';
 import { ESPERA_SIGUIENTE, TARDE, acaboLista, siguienteDe, tablaNoche } from '../noche';
-import { IconoModo } from '../piezas/Carta';
+import { IconoModo } from '../piezas/Trazos';
 import { CambiarJuego, HojaCambiar } from '../piezas/ListaModos';
 import { MenuSala } from '../piezas/MenuSala';
 import { HojaNoche, TablaNoche } from '../piezas/Noche';

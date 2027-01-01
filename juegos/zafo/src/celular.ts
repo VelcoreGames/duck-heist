@@ -8,7 +8,7 @@ export const MAXIMO_CEL = 10;
 export const minimoCel = (j: DeUno) => (j === 'impostor' ? 3 : 2);
 
 /** Algo que puede salir. `clave` es para no repetirlo otro día; `num`, su carta; `tema`, el de la palabra. */
-export interface Sale { clave: string; texto: string; num?: number; tema?: string; }
+export interface Sale { /** De la temporada de ahora: sale más seguido. */ fiesta?: boolean; clave: string; texto: string; num?: number; tema?: string; }
 export interface Quien { nombre: string; cara: number; puntos: number; }
 export type FaseImpostor = 'pasar' | 'pistas' | 'senalar' | 'adivinar' | 'resultado';
 interface Base { gente: Quien[]; /** En qué van, desde 1. Cuando pasa de `de`, se acabó. */ va: number; de: number; }
@@ -26,11 +26,11 @@ export function revuelve<X>(l: readonly X[], azar = Math.random): X[] {
   for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; }
   return r;
 }
-/** Revuelve un mazo con lo que no ha salido hasta arriba. De las del grupo mete hasta una de cada tres. */
+/** Revuelve un mazo con lo que no ha salido hasta arriba. De las del grupo mete hasta una de cada tres, y de las de temporada hasta una de cada cuatro. */
 export function prepara(mazo: Sale[], propias: Sale[], vistas: ReadonlySet<string>, n: number, azar = Math.random): Sale[] {
   const nuevas = (l: Sale[]) => { const r = revuelve(l, azar); return [...r.filter(s => !vistas.has(s.clave)), ...r.filter(s => vistas.has(s.clave))]; };
-  const suyas = nuevas(propias).slice(0, Math.ceil(n / 3)), resto = nuevas(mazo);
-  return [...revuelve([...suyas, ...resto.slice(0, Math.max(0, n - suyas.length))], azar), ...resto.slice(Math.max(0, n - suyas.length))];
+  const suyas = [...nuevas(propias).slice(0, Math.ceil(n / 3)), ...nuevas(mazo.filter(s => s.fiesta)).slice(0, Math.ceil(n / 4))], resto = nuevas(mazo.filter(s => !suyas.includes(s))), caben = Math.max(0, n - suyas.length);
+  return [...revuelve([...suyas, ...resto.slice(0, caben)], azar), ...resto.slice(caben)];
 }
 
 const uno = (n: number, azar: () => number) => Math.min(n - 1, Math.floor(azar() * n));

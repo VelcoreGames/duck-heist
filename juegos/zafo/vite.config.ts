@@ -8,12 +8,16 @@ const ruta = (r: string) => fileURLToPath(new URL(r, import.meta.url));
 // Una sola versión para todo: el juego en el navegador del celular y la app de Android (ver herramientas/version.mjs).
 const APP = JSON.parse(readFileSync(ruta('app.json'), 'utf8')) as { nombre: string; archivo: string };
 
-// Escribe version.json para que quien tenga el juego abierto, o la app instalada, sepa que hay algo nuevo.
+/** Lo de publico/ que se ve dentro del juego. Lleva su número en el nombre. */
+const DE_PUBLICO = ['logo-cuadro-v1.svg', 'icono-v3.svg'];
+// Escribe version.json para que quien tenga el juego abierto, o la app instalada, sepa que hay algo nuevo. También dice qué archivos guarda sw.js.
 const version = (): Plugin => ({
   name: 'mdu-version', apply: 'build', enforce: 'post',
   generateBundle(_, bundle) {
     const web = Object.values(bundle).filter(f => (f.type === 'chunk' ? f.isEntry : f.fileName.endsWith('.css'))).map(f => basename(f.fileName)).sort().join(' ');
-    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: APP.nombre, web, app: existsSync(ruta(`publico/descargas/${APP.archivo}`)) ? APP : null }) });
+    // Lo que solo se usa en una computadora no hace falta en el celular.
+    const archivos = [...Object.values(bundle).filter(f => !/\.(html|map|woff)$/.test(f.fileName) && !(f.type === 'chunk' && /^(Computadora|OirSonidos)$/.test(f.name))).map(f => f.fileName).sort(), ...DE_PUBLICO];
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: APP.nombre, web, archivos, app: existsSync(ruta(`publico/descargas/${APP.archivo}`)) ? APP : null }) });
   },
 });
 

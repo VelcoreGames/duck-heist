@@ -7,7 +7,7 @@ import { R, T, mensajeError, minimoDe, modoDe } from '../textos';
 import { H } from '../textosNoche';
 import type { Estado, Tipo } from '../tipos';
 import type { Conexion } from '../useSala';
-import { IconoModo } from './Carta';
+import { IconoModo } from './Trazos';
 import { Falla } from './Falla';
 import { Hoja } from './Hoja';
 import { ListaModos } from './ListaModos';

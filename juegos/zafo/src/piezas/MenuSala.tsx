@@ -3,7 +3,10 @@ import { miCara } from '../miCara';
 import { usaPropias } from '../propias';
 import { H } from '../textosNoche';
 import { compartir, enlaceSala } from '../compartir';
-import { Guia } from '../pantallas/Guia';
+import { Guia, HojaHistorial } from '../pantallas';
+import { G } from '../textosGente';
+import { HojaInvitar } from './Invitar';
+import { TuDorso } from './Dorsos';
 import { codigoDe } from '../nube';
 import type { Estado } from '../tipos';
 import { R, T, comoVa, esCaliente, esJuntos, mensajeError, modoDe } from '../textos';
@@ -27,7 +30,7 @@ import { AvisoTragos, HojaTragos, Vaso } from './Tragos';
 import { Version } from './Version';
 import { Falla } from './Falla';
 
-type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar' | 'nivel' | 'tragos' | 'cara' | 'noche' | 'propias';
+type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar' | 'nivel' | 'tragos' | 'cara' | 'noche' | 'propias' | 'gente' | 'historial';
 
 /** Todo lo que se le puede hacer a la sala, en un solo botón que está igual en la espera, la partida y el final. */
 export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void }) {
@@ -40,6 +43,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
   const jugando = sala.estado === 'jugando', juntos = esJuntos(sala.tipo);
   const activos = jugadores.filter(j => j.activo), otros = activos.filter(j => j.id !== yo.id).map(j => j.nombre);
 
+  const masGente = jugando && sala.modo === 'amigos' && activos.length < 10, entran = (sala.tipo === 'verdad' ? T.invitaMasTurno : juntos ? R.invitaMas : T.invitaMasSub)(sala.codigo, sala.tipo);
   const cara = miCara(estado, conexion, m => { setVista('menu'); setMensaje(m); });
 
   const hacer = async (funcion: 'salir' | 'acabar') => {
@@ -51,7 +55,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
   };
   const invitar = async () => {
     const r = await compartir(T.invitacion(yo.nombre, sala.nombre), enlaceSala(sala.codigo));
-    setMensaje(r === 'copiado' ? T.copiado : r === 'fallo' ? T.noCopio(sala.codigo) : '');
+    return r === 'copiado' ? T.copiado : r === 'fallo' ? T.noCopio(sala.codigo) : '';
   };
   const seguro = (titulo: string, sub: string, no: string, si: string, f: 'salir' | 'acabar') => (
     <Hoja titulo={titulo} alCerrar={cerrar}>
@@ -70,19 +74,20 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
       <Hoja titulo={sala.nombre ?? T.menuSala} alCerrar={cerrar}>
         <p className="mensaje" role="status">{mensaje}</p>
         <Renglones>
-          {jugando && sala.modo === 'amigos' && activos.length < 10 && <Renglon icono="compartir" color="verde" t={T.invitarMas} sub={(sala.tipo === 'verdad' ? T.invitaMasTurno : juntos ? R.invitaMas : T.invitaMasSub)(sala.codigo, sala.tipo)} alTocar={invitar} />}
+          {masGente && <Renglon icono="compartir" color="verde" t={T.invitarMas} sub={entran} alTocar={() => ver('gente')} />}
           {juntos && <Renglon icono="cambiar" color="mando" t={R.cambiar} sub={R.ahorita(modoDe(sala.tipo).t)} alTocar={() => ver('cambiar')} />}
           {juntos && !esCaliente(sala.tipo) && <Renglon icono="luna" color="ultima" t={H.noche} sub={comoVaNoche(estado)} alTocar={() => ver('noche')} />}
           {usaPropias(sala.tipo) && sala.estado !== 'terminada' && <Renglon icono="pregunta" color="verde" t={H.propias} sub={H.propiasSub} alTocar={() => ver('propias')} />}
           <Renglon icono={<Cara i={cara.i} />} t={H.tuCara} sub={H.tuCaraSub} alTocar={() => ver('cara')} />
           <Renglon icono="lapiz" color="favor" t={sala.nombre ? T.cambiarElNombre : T.ponleNombre} sub={sala.nombre ?? T.nombreSalaCorto} alTocar={() => ver('nombre')} />
           <Renglon icono="libro" color="juntos" t={T.comoSeJuega} sub={modoDe(sala.tipo).t} alTocar={() => ver('reglas')} />
+          <Renglon icono="copa" color="siete" t={G.historial} sub={G.historialSala} alTocar={() => ver('historial')} />
         </Renglones>
         {sala.estado !== 'terminada' && <Renglones>
           {sala.modo === 'pareja' && <Renglon icono={<Chile />} color="carino" t={M.extras} sub={comoVanNiveles(estado)} alTocar={() => ver('nivel')} />}
           {!esCaliente(sala.tipo) && !(jugando && sala.picantes) && <Renglon icono={<Vaso />} color="favor" t={M.tragos} sub={sala.tragos ? M.prendido : M.soloAdultos} alTocar={() => ver('tragos')} />}
         </Renglones>}
-        <Renglones><Sonidos /></Renglones>
+        <Renglones><TuDorso /><Sonidos /></Renglones>
         {sala.estado !== 'terminada' && <AvisosCel />}
         <Renglones>
           <Renglon icono="casa" t={T.irInicio} sub={jugando ? T.irInicioSub : undefined} alTocar={() => alSalir()} />
@@ -101,8 +106,10 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
     {vista === 'cara' && <HojaCaras va={cara.va} i={cara.i} ocupadas={cara.ocupadas} escoger={n => void cara.escoger(n)} alCerrar={cerrar} />}
     {vista === 'noche' && <HojaNoche estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'propias' && <HojaPropias estado={estado} conexion={conexion} alCerrar={cerrar} />}
-    {vista === 'reglas' && <Reglas estado={estado} alCerrar={cerrar} verGuia={juntos ? undefined : () => ver('guia')} />}
-    {vista === 'guia' && <Guia repaso sala={sala} rival={otros[0] ?? ''} alTerminar={() => ver('reglas')} />}
+    {vista === 'reglas' && <Reglas estado={estado} alCerrar={cerrar} verGuia={() => ver('guia')} />}
+    {vista === 'guia' && <Guia repaso tipo={sala.tipo} alTerminar={() => ver('reglas')} />}
+    {vista === 'gente' && <HojaInvitar estado={estado} conexion={conexion} compartir={invitar} sub={entran} alCerrar={cerrar} />}
+    {vista === 'historial' && <HojaHistorial sala={sala.id} alCerrar={cerrar} />}
     {vista === 'terminar' && seguro(T.terminarSeguro, T.terminarSub, T.seguimos, T.siTerminar, 'acabar')}
     {vista === 'salir' && seguro(T.salirSeguro, T.salirSub, T.meQuedo, T.siSalir, 'salir')}
     {vista === 'borrar' && <BorrarSala id={sala.id} nombre={sala.nombre} con={otros} alBorrar={() => alSalir()} alCerrar={cerrar} />}

@@ -4,7 +4,7 @@ import { PALOS_ES, numEspanol, paloEspanol, tantos } from '../baraja';
 import { soltar } from '../efectosMesa';
 import type { DeMesa } from '../mesas';
 import { CartaEspanola, Titulo } from '../piezas/Baraja';
-import { Trazos } from '../piezas/Carta';
+import { Trazos } from '../piezas/Trazos';
 import { MiMano } from '../piezas/MiMano';
 import { Dorso } from '../piezas/Naipe';
 import { Cara } from '../piezas/Persona';

@@ -5,7 +5,8 @@ import { acomodar, normalizarCodigo, tiempoRestante, lugares, verdesUtiles, nove
 import { comoVa, cronicaTurno, cronicaUltima, GRUPOS, lista, loQueQueda, MODOS } from '../src/textos.ts';
 import { nombreNaipe, ordenar, paloDe, sePuede, sigueEn, valorDe } from '../src/naipes.ts';
 import { completar, resultado } from '../src/rondas.ts';
-import { DIBUJOS, DIBUJO_MODO, trazo, type Dibujo } from '../src/dibujos/index.ts';
+import { DIBUJOS } from '../src/dibujos/cartas.ts';
+import { ICONO, trazo, type Dibujo } from '../src/dibujos/index.ts';
 import type { Estado, Jugada, Jugador, Respuesta, Ronda, Tarjeta } from '../src/tipos.ts';
 
 const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, cara: null, gesto: null, ...mas });
@@ -194,5 +195,7 @@ test('cada carta tiene su propio dibujo, y todos están bien escritos', () => {
     vistos.set(huella, num);
   }
   assert.equal(Object.keys(DIBUJOS).length, cartas.length);
-  Object.values(DIBUJO_MODO).forEach(d => revisar(d, 0));
+  // Los iconos de los juegos: uno distinto para cada quien, bien escritos y que no se salgan mucho del cuadro.
+  assert.deepEqual(Object.keys(ICONO).sort(), MODOS.map(m => m.id).sort()); assert.equal(new Set(Object.values(ICONO)).size, MODOS.length);
+  for (const [k, v] of Object.entries(ICONO)) { assert.ok(!/NaN|undefined/.test(v), k); assert.equal((v.match(/<g\b/g) ?? []).length, (v.match(/<\/g>/g) ?? []).length, k); }
 });

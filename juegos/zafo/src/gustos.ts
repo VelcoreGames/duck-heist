@@ -19,6 +19,9 @@ export function caraGuardada(): number {
   return nueva;
 }
 export const guardarCara = (n: number) => guardar(CARA, n);
+const NOMBRE = 'mdu_nombre'; // va sin comillas, como se guardó siempre
+export const nombreGuardado = () => { try { return localStorage.getItem(NOMBRE) ?? ''; } catch { return ''; } };
+export const guardarNombre = (n: string) => { try { localStorage.setItem(NOMBRE, n.trim()); } catch { /* opcional */ } };
 
 // Los calientes no se guardan en ninguna lista: no tienen por qué salir a la vista en el menú.
 const juegos = (clave: string) => { const l = leer<unknown>(clave, []); return Array.isArray(l) ? (l as Tipo[]).filter(t => MODOS.some(m => m.id === t) && !esCaliente(t)) : []; };
@@ -36,3 +39,9 @@ export const anotarUltimo = (t: Tipo) => { if (!esCaliente(t)) guardar(ULTIMOS, 
 
 export const gustoGuardado = (): { gente: number; ambiente: Ambiente } => { const g = leer<{ gente?: number; ambiente?: Ambiente }>(GUSTO, {}); return { gente: Math.min(10, Math.max(2, Number(g.gente) || 4)), ambiente: g.ambiente === 'tranquilo' || g.ambiente === 'pareja' ? g.ambiente : 'fiesta' }; };
 export const guardarGusto = (g: { gente: number; ambiente: Ambiente }) => guardar(GUSTO, g);
+
+/** El dorso de las cartas. El de siempre es el de Zafo, que va sin nada. */
+export const DORSOS = ['', 'rayas', 'talavera', 'papel', 'escamas', 'oro'] as const;
+const DORSO = 'mdu_dorso';
+export const dorsoGuardado = () => { const d = leer(DORSO, ''); return (DORSOS as readonly string[]).includes(d) ? d : ''; };
+export function ponerDorso(d: string) { guardar(DORSO, d); document.documentElement.dataset.dorso = d; }
