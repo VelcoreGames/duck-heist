@@ -1,9 +1,10 @@
 // Una nube de mentiras para las pruebas: contesta lo mismo que la de verdad, pero todo vive en la
 // memoria del programa. Así se prueban entrar, crear cuenta y guardar sin tocar cuentas reales.
 //   const nube = await nubeFalsa(contexto, { usuarios: [{ correo, clave, usuario }] });
+//   nube.google = true   prende Google: su página de mentira deja escoger una cuenta o cancelar
 //   nube.pedidos   lo que el juego pidió, en orden · nube.caida = true   deja de contestar
 async function nubeFalsa(contexto, { usuarios = [] } = {}) {
-  const n = { usuarios: usuarios.map((u, i) => ({ id: `u${i + 1}`, confirmado: true, guardado: null, revision: 0, ...u })), pedidos: [], ocupados: ['PatoLadron'], caida: false };
+  const n = { usuarios: usuarios.map((u, i) => ({ id: `u${i + 1}`, confirmado: true, guardado: null, revision: 0, ...u })), pedidos: [], ocupados: ['PatoLadron'], caida: false, google: false, codigos: new Map() };
   const cab = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   const persona = u => ({ id: u.id, email: u.correo, email_confirmed_at: u.confirmado ? '2026-01-01T00:00:00Z' : null });
   const sesion = u => ({ access_token: `t-${u.id}`, refresh_token: `r-${u.id}`, expires_in: 3600, token_type: 'bearer', user: persona(u) });
@@ -18,12 +19,25 @@ async function nubeFalsa(contexto, { usuarios = [] } = {}) {
     const suyo = n.usuarios.find(u => r.headers().authorization === `Bearer t-${u.id}`);
     switch (que) {
       case 'health': return da({ ok: true });
+      case 'settings': return da({ external: { google: n.google, email: true } });
+      case 'authorize': {
+        const q = url.searchParams, vuelve = (k, v) => { const u = new URL(q.get('redirect_to')); u.searchParams.set(k, v); return u.href; };
+        if (q.get('provider') !== 'google' || q.get('code_challenge_method') !== 's256' || !q.get('code_challenge')) return no('mal_pedido');
+        const cuentas = [...new Set([...n.usuarios.map(u => u.correo), 'nueva@gmail.com'])].map(c => { const k = 'c' + n.codigos.size; n.codigos.set(k, { correo: c, reto: q.get('code_challenge') }); return `<p><a href="${vuelve('code', k)}">${c}</a></p>`; }).join('');
+        return ruta.fulfill({ status: 200, contentType: 'text/html', body: `<title>Google</title>${cuentas}<a href="${vuelve('error', 'access_denied')}">Cancelar</a>` });
+      }
       case 'signup': {
         if (n.usuarios.some(u => u.correo === d.email)) return no('user_already_exists', 422);
         const u = { id: `u${n.usuarios.length + 1}`, correo: d.email, clave: d.password, usuario: '', confirmado: false, guardado: null, revision: 0 }; n.usuarios.push(u); return da(persona(u));
       }
       case 'resend': case 'recover': return da({});
       case 'token': {
+        if (url.searchParams.get('grant_type') === 'pkce') {
+          const c = n.codigos.get(d.auth_code); n.codigos.delete(d.auth_code);
+          if (!c || require('crypto').createHash('sha256').update(d.code_verifier).digest('base64url') !== c.reto) return no('bad_code_verifier');
+          let u = n.usuarios.find(x => x.correo === c.correo); if (!u) n.usuarios.push(u = { id: `u${n.usuarios.length + 1}`, correo: c.correo, clave: '', usuario: '', confirmado: true, guardado: null, revision: 0 });
+          const s = sesion(u); s.user.user_metadata = { name: 'José Ángel Ruiz' }; return da(s);
+        }
         const u = d.refresh_token ? n.usuarios.find(x => `r-${x.id}` === d.refresh_token) : n.usuarios.find(x => x.correo === d.email && x.clave === d.password);
         return !u ? no('invalid_credentials') : !u.confirmado ? no('email_not_confirmed') : da(sesion(u));
       }

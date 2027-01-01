@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { quitarVistos, renovarAvisos } from './avisos';
 import { BASE } from './casa';
-import { vieneDeGoogle, volverDeGoogle } from './google';
+import { alDiaConCuenta, faltaCuenta } from './google';
 import { avisosSiempre } from './instalar';
 import { codigoDe, haySesion, llamar } from './nube';
 import type { Estado, ResumenSala, Tipo } from './tipos';
@@ -48,7 +48,7 @@ export function App() {
   // Con sesión guardada primero se revisa si el enlace es de una sala donde ya estoy.
   const [salas, setSalas] = useState<ResumenSala[] | null>(() => (haySesion() ? null : []));
   const [aviso, setAviso] = useState('');
-  const [volviendo, setVolviendo] = useState(vieneDeGoogle);
+  const [volviendo, setVolviendo] = useState(faltaCuenta);
   const [trayendo, setTrayendo] = useState(!!PASE);
   const paso = useRef(0);
 
@@ -82,15 +82,16 @@ export function App() {
   }, [cargarSalas]);
 
   useEffect(() => {
-    const vuelta = volverDeGoogle();
-    if (!vuelta) {
-      setVolviendo(false);
-      if (!PASE) void abrir(leer());
-      else void llamar('pase_usar', { p_pase: PASE }).catch(e => setAviso(mensajeError(codigoDe(e)))).then(() => { setTrayendo(false); void abrir(leer()); });
-    }
+    const vuelta = alDiaConCuenta();
+    // Las salas que venían en el QR de la computadora. Va después de la cuenta: se pasan a quien quede dentro.
+    const traer = async () => {
+      if (PASE) await llamar('pase_usar', { p_pase: PASE }).catch(e => setAviso(mensajeError(codigoDe(e))));
+      setTrayendo(false); void abrir(leer());
+    };
+    if (!vuelta) { setVolviendo(false); void traer(); }
     else void vuelta.then(({ sala, mensaje }) => {
       if (sala) history.replaceState(null, '', `${BASE}?sala=${sala}`);
-      setAviso(mensaje); setVolviendo(false); setRuta(leer()); void abrir(leer());
+      setAviso(mensaje); setVolviendo(false); setRuta(leer()); void traer();
     });
     const atras = () => { setAviso(''); void abrir(leer()); };
     window.addEventListener('popstate', atras);

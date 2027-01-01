@@ -23,6 +23,8 @@ let turno = 0;
 mkdirSync(CAPTURAS, { recursive: true });
 execFileSync('npx', ['vite', 'build', '--config', join(AQUI, '../vite.config.ts'), '--outDir', join(compilado, 'zafo'), '--emptyOutDir', '--logLevel', 'warn'], { cwd: join(AQUI, '../../..'), stdio: 'inherit' });
 
+await (await import('../../../scripts/sitio.mjs')).armaSitio(compilado); // trae /entrar/
+
 const SONIDOS = JSON.parse(readFileSync(join(AQUI, '../src/sonidos/mapa.json'), 'utf8')).sonidos;
 const db = await levantarBase();
 const web = await levantarServidor(db, compilado);
@@ -51,7 +53,7 @@ async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = fa
   const p = await ctx.newPage();
   p.setDefaultTimeout(9000);
   p.oye = async () => (await p.evaluate(() => window.oido.splice(0))).map(([desde]) => Object.entries(SONIDOS).flatMap(([n, c]) => c.map(([t]) => [Math.abs(t - desde), n])).sort((x, y) => x[0] - y[0])[0][1]);
-  p.on('pageerror', e => fallas.push(`${nombre}: ${e.message}`));
+  p.on('pageerror', e => /ViewTransition opt-in|Transition was/.test(e.message) || fallas.push(`${nombre}: ${e.message}`)); // Chrome lo dice al ir de /entrar/ al juego
   p.on('console', m => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|status of 4|ERR_FAILED/.test(m.text())) fallas.push(`${nombre}: ${m.text()}`); });
   p.quien = nombre;
   p.boton = (t, o = {}) => p.getByRole('button', { name: t, ...o });
@@ -67,8 +69,11 @@ async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = fa
   abiertos.push(ctx);
   return p;
 }
+/** Con Google prendido, al abrir se ofrece la cuenta: dice "Ahora no" si salió. */
+const sinOferta = async p => { if (!web.ajustes.google) return; await p.waitForTimeout(600); if (await p.locator('dialog[open]').count()) await p.boton('Ahora no').click(); };
 async function crearSala(p, { juego = 'Clásico', modo = 'Pareja', dura = 'Una semana' } = {}) {
   await p.goto(DIR);
+  await sinOferta(p);
   await p.boton('Crear una sala').click();
   await p.boton(new RegExp('^' + juego.replace(/\?/g, '\\?'))).click();
   // Los que solo son para dos, o para tres o más, no preguntan con quién.
@@ -970,13 +975,13 @@ await caso('quien jugaba en la computadora se lleva sus salas con el QR, y ahí 
   const pc = await conAvisos('Compu', { tam: 'compu', ua: WINDOWS }), { direccion: p_direccion, p256dh: p_p256dh, auth: p_auth } = pc.suscripcion, apuntada = async () => (await db.sql('select count(*)::int n from public.mdu_celulares where direccion=$1', [p_direccion]))[0].n;
   await pc.goto(`${DIR}?sonidos`); await pc.evaluate(() => navigator.serviceWorker.ready);
   assert.ok((await db.llamarComo('authenticated', yo, 'mdu_avisos_prender', { p_direccion, p_p256dh, p_auth, p_zona: null })).ok); assert.equal(await apuntada(), 1);
-  await pc.evaluate(s => { localStorage.setItem('mdu_sesion_v1', s); localStorage.setItem('mdu_avisos', 'si'); localStorage.setItem('prueba_permiso', 'granted'); localStorage.setItem('prueba_llave', 'AAAA'); }, sesion);
+  await pc.evaluate(s => { localStorage.setItem('mdu_sesion_v1', s); localStorage.setItem('mdu_avisos', 'si'); localStorage.setItem('prueba_permiso', 'granted'); localStorage.setItem('prueba_llave', 'AAAA'); localStorage.setItem('vg_account_session_v2', JSON.stringify({ userId: 'otro', email: 'x@x.x', username: 'Otra', accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() + 36e5 })); }, sesion); // con la cuenta de Duck Heist abierta: el QR se lleva solo las de invitado
   const elPase = async () => (await db.sql('select pase from public.mdu_pases where user_id=$1', [yo]))[0]?.pase;
   await pc.goto(DIR); await pc.ver('Las 2 salas que tienes aquí se pasan a ese celular.'); const pase = await elPase(); await abreEn(pc, `${DIR}?pase=${pase}`); await pc.foto('70-compu-salas');
   await pc.boton('Copiar enlace').click(); await pc.ver('Listo, enlace copiado'); assert.equal(await pc.evaluate(() => navigator.clipboard.readText()), DIR, 'el enlace que se comparte no lleva el pase');
   for (let i = 0; i < 40 && await apuntada(); i++) await pc.waitForTimeout(100); assert.equal(await apuntada(), 0, 'la computadora ya no recibe avisos');
   const nuevo = await celular('Lupe cel'); await nuevo.goto(`${DIR}?pase=${pase}`); await nuevo.locator('.fila-sala').nth(1).waitFor(); assert.equal(await nuevo.locator('.fila-sala').count(), 2); assert.equal(new URL(nuevo.url()).search, '', 'el pase no se queda en la dirección'); await nuevo.foto('70-cel-con-salas');
-  await pc.ver('Listo, tus salas ya están en tu celular.'); await abreEn(pc, DIR); await pc.foto('70-compu-listo', 300);
+  await pc.ver('Listo, tus salas ya están en tu celular.'); assert.ok(await pc.evaluate(() => localStorage.getItem('vg_account_session_v2')), 'la cuenta de los demás juegos sigue abierta'); await abreEn(pc, DIR); await pc.foto('70-compu-listo', 300);
   const tarde = await celular('Otra'); await tarde.goto(`${DIR}?pase=${pase}`); await tarde.ver('Ese pase no sirve o ya se venció'); await tarde.ver('Crear una sala'); assert.equal(await tarde.locator('.fila-sala').count(), 0);
   // Con el enlace de una sala: el celular entra directo a esa.
   await pc.evaluate(s => localStorage.setItem('mdu_sesion_v1', s), await nuevo.evaluate(() => localStorage.getItem('mdu_sesion_v1')));
@@ -1136,7 +1141,9 @@ await caso('avisos en iPhone: en Safari enseña los pasos y el pase, y en la app
   await ana.ver('Crear una sala');
 });
 
-const conGoogle = async (p, cuenta) => { await p.boton('Entrar con Google').click(); await p.getByRole('link', { name: cuenta }).click(); };
+// La oferta al abrir tapa el botón de la entrada.
+const GOOGLE = p => p.locator('dialog[open] .google, body:not(:has(dialog[open])) .google').first();
+const conGoogle = async (p, cuenta) => { await p.locator('.google').first().waitFor(); await p.waitForTimeout(600); await GOOGLE(p).click(); await p.getByRole('link', { name: cuenta }).click(); };
 const mesas = async correo => (await db.sql('select s.codigo from public.mdu_jugadores j join public.mdu_salas s on s.id=j.sala_id join auth.users u on u.id=j.user_id where u.email=$1 and j.salio_en is null order by 1', [correo])).map(x => x.codigo);
 
 await caso('google: el botón sale cuando está prendido, el invitado se lleva sus salas y sus avisos, y las ve en otro celular', async () => {
@@ -1145,22 +1152,22 @@ await caso('google: el botón sale cuando está prendido, el invitado se lleva s
   await abrirMenu(ana); await ana.getByRole('switch', { name: /Avisos/ }).click(); await ana.waitForFunction(() => document.querySelector('.avisos-cel input').checked);
   await ana.goto(DIR); await ana.getByRole('heading', { name: 'Tus salas' }).waitFor(); await ana.waitForTimeout(500); assert.equal(await ana.boton('Entrar con Google').count(), 0, 'apagado en Supabase: no sale');
   web.ajustes.google = true;
-  await ana.reload(); await ana.boton('Entrar con Google').waitFor(); await ana.foto('70-google-entrada'); await otro.goto(DIR); await otro.boton('Entrar con Google').scrollIntoViewIfNeeded(); await otro.foto('70-google-chico');
-  await conGoogle(ana, 'ana@ejemplo.com'); await ana.ver('Entraste con Google como ana@ejemplo.com'); await ana.getByRole('heading', { name: 'Tus salas' }).waitFor(); assert.equal(ana.url(), DIR, 'la dirección queda limpia');
-  await ana.getByText('Entraste con Google').scrollIntoViewIfNeeded(); await ana.foto('71-google-cuenta');
+  await ana.reload(); await ana.ver('Guarda tus salas'); assert.ok(await ana.locator('dialog[open] p').evaluate(e => parseFloat(getComputedStyle(e).fontSize)) < 24, 'la oferta con letra de texto, no de reloj'); await ana.foto('69-google-oferta'); await ana.boton('Ahora no').click(); await ana.boton('Entrar con Google').waitFor(); await ana.foto('70-google-entrada'); await ana.reload(); await ana.boton('Entrar con Google').waitFor(); await ana.waitForTimeout(500); assert.equal(await ana.locator('dialog[open]').count(), 0, 'Ahora no se respeta'); await otro.goto(DIR); await otro.boton('Ahora no').click(); await otro.boton('Entrar con Google').scrollIntoViewIfNeeded(); await otro.foto('70-google-chico');
+  await conGoogle(ana, 'ana@ejemplo.com'); await ana.ver('Entraste como ana@ejemplo.com'); await ana.getByRole('heading', { name: 'Tus salas' }).waitFor(); assert.equal(ana.url(), DIR, 'la dirección queda limpia');
+  await ana.getByText('Entraste como').scrollIntoViewIfNeeded(); await ana.foto('71-google-cuenta');
   assert.deepEqual(await mesas('ana@ejemplo.com'), [codigo]);
   assert.equal((await db.sql('select u.email from public.mdu_celulares c join auth.users u on u.id=c.user_id where c.direccion=$1', [ana.suscripcion.direccion]))[0]?.email, 'ana@ejemplo.com', 'los avisos siguen a la cuenta');
-  assert.equal(await ana.evaluate(() => localStorage.getItem('mdu_invitado_v1') ?? localStorage.getItem('mdu_google_ida')), null);
+  assert.equal(await ana.evaluate(() => localStorage.getItem('mdu_sesion_v1') ?? localStorage.getItem('vg_google_ida')), null); assert.equal(await ana.evaluate(() => JSON.parse(localStorage.getItem('vg_account_session_v2')).username), 'Ana_MX', 'es la misma cuenta de los demás juegos');
   await conGoogle(otro, 'ana@ejemplo.com'); await otro.locator('.fila-sala').first().click(); await otro.ver('Mi mano'); assert.equal(await otro.locator('.abanico button').count(), 6);
   await ana.locator('.fila-sala').first().click(); await ana.ver('Mi mano');
   // La cuenta sigue ahí cuando la sesión se renueva.
-  web.vencerSesiones(); await otro.goto(DIR); await otro.getByRole('heading', { name: 'Tus salas' }).waitFor(); await otro.ver('Entraste con Google como ana@ejemplo.com');
+  web.vencerSesiones(); await otro.goto(DIR); await otro.getByRole('heading', { name: 'Tus salas' }).waitFor(); await otro.ver('Entraste como ana@ejemplo.com');
   // Salir: las salas y los avisos dejan de estar en este celular, y al volver a entrar regresan.
-  await ana.goto(DIR); await ana.boton('Salir de la cuenta').click(); await ana.foto('72-google-salir', 500); await ana.boton('Me quedo').click(); await ana.ver('Entraste con Google como'); await ana.boton('Salir de la cuenta').click(); await ana.boton('Sí, salir').click();
-  await ana.boton('Entrar con Google').waitFor(); assert.equal(await ana.getByRole('heading', { name: 'Tus salas' }).count(), 0, 'ya no se ven sus salas'); assert.equal(web.ajustes.salidas, 1); assert.equal(await ana.boton('Entrar con Google').isEnabled(), true);
+  await ana.goto(DIR); await ana.boton('Salir de la cuenta').click(); await ana.foto('72-google-salir', 500); await ana.boton('Me quedo').click(); await ana.ver('Entraste como'); await ana.boton('Salir de la cuenta').click(); await ana.boton('Sí, salir').click();
+  await ana.boton('Entrar con Google').waitFor(); assert.equal(await ana.getByRole('heading', { name: 'Tus salas' }).count(), 0, 'ya no se ven sus salas'); assert.equal(web.ajustes.salidas, 1); await ana.waitForTimeout(400); assert.equal(await ana.boton('Entrar con Google').isEnabled(), true); assert.equal(await ana.locator('dialog[open]').count(), 0, 'al salir no se le ofrece en seguida');
   assert.equal((await db.sql('select count(*)::int n from public.mdu_celulares where direccion=$1', [ana.suscripcion.direccion]))[0].n, 0, 'ya no le llegan sus avisos');
   const otra = await crearSala(ana); assert.deepEqual(await mesas('ana@ejemplo.com'), [codigo]);
-  await ana.goto(DIR); await conGoogle(ana, 'ana@ejemplo.com'); await ana.ver('Entraste con Google como'); await ana.waitForFunction(() => document.querySelectorAll('.fila-sala').length === 2);
+  await ana.goto(DIR); await conGoogle(ana, 'ana@ejemplo.com'); await ana.ver('Entraste como'); await ana.waitForFunction(() => document.querySelectorAll('.fila-sala').length === 2);
   assert.deepEqual(await mesas('ana@ejemplo.com'), [codigo, otra].sort());
   web.ajustes.google = false;
 });
@@ -1169,14 +1176,14 @@ await caso('google: cancelar no cambia nada, la invitación se conserva y si fal
   web.ajustes.google = true;
   const lupe = await celular('Lupe'), ana = await celular('Ana');
   const codigo = await crearSala(lupe), suya = await crearSala(ana);
-  await ana.goto(DIR); await conGoogle(ana, 'Cancelar'); await ana.ver('No entraste con Google. Todo sigue como estaba.'); await ana.getByRole('heading', { name: 'Tus salas' }).waitFor(); assert.equal(await ana.boton('Entrar con Google').count(), 1); await ana.foto('73-google-cancelado');
+  await ana.goto(DIR); await conGoogle(ana, 'Cancelar'); await ana.ver('No entraste con Google. Todo sigue como estaba.'); await ana.boton('Ahora no').click(); await ana.waitForURL(DIR); await ana.getByRole('heading', { name: 'Tus salas' }).waitFor(); assert.equal(await ana.boton('Entrar con Google').count(), 1); await ana.foto('73-google-cancelado');
   // Un código que nadie pidió desde este celular se ignora.
-  await ana.goto(`${DIR}?code=de-otra-persona`); await ana.getByRole('heading', { name: 'Tus salas' }).waitFor(); assert.equal(ana.url(), DIR); await ana.boton('Entrar con Google').waitFor();
+  await ana.goto(`${DIR}?code=de-otra-persona`); await ana.getByRole('heading', { name: 'Tus salas' }).waitFor(); await ana.boton('Entrar con Google').waitFor();
   // Con el enlace de una invitación, al volver sigue ahí. Y las salas de invitado no se pierden aunque falle el momento de pasarlas.
   await ana.route('**/rpc/mdu_pase_usar', r => r.abort()); await ana.goto(`${DIR}?sala=${codigo}`); await conGoogle(ana, 'lupe@ejemplo.com');
   await ana.ver('Ya entraste, pero faltan las salas'); assert.equal(ana.url(), `${DIR}?sala=${codigo}`); assert.deepEqual(await mesas('lupe@ejemplo.com'), []);
   await ana.unroute('**/rpc/mdu_pase_usar'); await ana.getByLabel('Tu nombre').fill('Ana'); await ana.boton('Entrar a la sala').click(); await ana.ver('Pasa el código');
-  await ana.goto(DIR); await ana.waitForFunction(() => !localStorage.getItem('mdu_invitado_v1')); await ana.reload(); await ana.waitForFunction(() => document.querySelectorAll('.fila-sala').length === 2);
+  await ana.goto(DIR); await ana.waitForFunction(() => !localStorage.getItem('mdu_sesion_v1')); await ana.reload(); await ana.waitForFunction(() => document.querySelectorAll('.fila-sala').length === 2);
   assert.deepEqual(await mesas('lupe@ejemplo.com'), [codigo, suya].sort());
   web.ajustes.google = false;
 });
@@ -1185,9 +1192,9 @@ await caso('google: desde www las salas también se pasan, y dentro de Facebook 
   web.ajustes.google = true;
   const ana = await celular('Ana'), www = DIR.replace('localhost', 'www.localhost'), antes = await mesas('ana@ejemplo.com');
   const codigo = await crearSala(ana); await ana.evaluate(() => localStorage.clear()); // esa sala era de otra visita
-  await ana.goto(www); await ana.boton('Crear una sala').click(); await ana.boton(/^Turbo/).click(); await ana.boton(/^Pareja/).click(); await ana.getByLabel('¿Cómo te dicen?').fill('Ana'); await ana.boton('Crear sala').click(); await ana.ver('Pasa el código');
+  await ana.goto(www); await sinOferta(ana); await ana.boton('Crear una sala').click(); await ana.boton(/^Turbo/).click(); await ana.boton(/^Pareja/).click(); await ana.getByLabel('¿Cómo te dicen?').fill('Ana'); await ana.boton('Crear sala').click(); await ana.ver('Pasa el código');
   const suya = (await ana.locator('.codigo-grande').textContent()).trim(); assert.notEqual(suya, codigo);
-  await ana.goto(www); await conGoogle(ana, 'ana@ejemplo.com'); await ana.ver('Entraste con Google como ana@ejemplo.com'); assert.equal(ana.url(), DIR);
+  await ana.goto(www); await conGoogle(ana, 'ana@ejemplo.com'); await ana.ver('Entraste como ana@ejemplo.com'); assert.equal(ana.url(), DIR);
   assert.deepEqual(await mesas('ana@ejemplo.com'), [...antes, suya].sort());
   const cara = await celular('Beto', { ua: 'Mozilla/5.0 (Linux; Android 14; Pixel 8; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/130.0 Mobile Safari/537.36 [FB_IAB/FB4A;FBAV/480.0]' });
   await cara.goto(DIR); await cara.ver('Para entrar con Google, abre esta página en Chrome o Safari.'); assert.equal(await cara.boton('Entrar con Google').count(), 0);

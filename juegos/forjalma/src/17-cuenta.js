@@ -30,6 +30,12 @@ const Nube = {
   meta() { const m = this.json(this.META); return m && typeof m.revision === 'number' ? m : null; },
   mark(uid, revision, txt) { this.put(this.META, { userId: uid, revision, hash: this.hash(txt), updatedAt: new Date().toISOString() }); },
   async up(uid, txt, rev, force, keep) { const r = await this.rpc('vg_auth_save_game_save', { p_game_slug: 'forjalma', p_expected_revision: rev, p_payload: { schemaVersion: 1, gameVersion: VERSION, savedAt: new Date().toISOString(), deviceId: this.dev(), storage: { [SAVE_KEY]: txt } }, p_device_id: this.dev(), p_force: !!force }, keep); if (r.ok) { this.mark(uid, r.revision, txt); this.clash = null; this.state = 'ok'; } return r; },
+  /* Google: se entra en /entrar/ (sitio/codigo/entrar.js), que regresa aquí con la sesión puesta. Mientras no esté prendido en Supabase, no se ofrece */
+  LUEGO: 'vg_ahora_no_forjalma', pide: false,
+  google() { return this.g ??= (async () => { const c = await this.cfg(), r = await fetch(c.url + '/auth/v1/settings', { headers: { apikey: c.key }, signal: AbortSignal.timeout(8000) }); return r.ok && !!(await r.json()).external?.google; })().catch(() => { this.g = null; return false; }); },
+  goGoogle() { if (worldScene && canAuto()) saveGame(true); location.assign('/entrar/?ir=1&volver=' + encodeURIComponent(location.pathname)); return new Promise(() => { }); },
+  async init() { if (WEB && !this.session() && Date.now() - (+Store.get(this.LUEGO) || 0) > 2592e5 && await this.google()) this.pide = true; },
+  async invita() { this.pide = false; this.put(this.LUEGO, String(Date.now())); if (await choose('Entra con Google y tu partida se guarda en tu cuenta. Así sigues donde te quedaste en cualquier aparato.', ['Entrar con Google', 'Ahora no']) === 0) return this.goGoogle(); },
   /* Compara lo de aquí con lo de la cuenta. Lo que no se puede decidir solo queda en `clash` y se pregunta en el título */
   sync(keep) { if (!WEB || !this.session()) return Promise.resolve(); clearTimeout(this.timer); return this.busy ||= this.work(keep).catch(e => { this.state = e.nice && e.code !== 'error' ? e.nice : 'Sin conexión: se guarda aquí y sube después.'; }).finally(() => { this.busy = null; }); },
   async work(keep) {
@@ -57,9 +63,10 @@ const Nube = {
   later() { if (!WEB || !this.session() || this.clash) return; clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), 15000); },
   async menu() {                                       // desde Opciones
     if (!WEB) return say('La cuenta funciona cuando abres el juego desde velcoregames.com.'); let s = this.session();
-    if (!s) { if (!await Hoja.show()) return; await this.sync(); s = this.session(); await say(this.state === 'ok' ? `Hola, ${s.username}. Tu partida se guarda en tu cuenta y te sigue a cualquier aparato.` : this.state); return !worldScene; }
+    if (s && !s.username && await this.google()) return this.goGoogle();   // entró, pero le falta elegir su nombre
+    if (!s) { if (await this.google()) { const k = await choose('Tu partida se guarda en la nube y te sigue a cualquier aparato. ¿Cómo quieres entrar?', ['Entrar con Google', 'Con usuario y contraseña', 'Ahora no']); if (k === 0) return this.goGoogle(); if (k !== 1) return; } if (!await Hoja.show()) return; await this.sync(); s = this.session(); await say(this.state === 'ok' ? `Hola, ${s.username}. Tu partida se guarda en tu cuenta y te sigue a cualquier aparato.` : this.state); return !worldScene; }
     const c = await choose(`Cuenta: ${s.username || s.email}.\n${this.state === 'ok' ? 'Tu partida está guardada en la nube.' : this.state || 'Todavía no se revisa.'}`, ['Guardar ahora', 'Cerrar sesión', 'Volver']);
     if (c === 0) { if (worldScene && canAuto()) saveGame(true); if (this.busy) await this.busy; await this.sync(); await say(this.state === 'ok' ? 'Listo. Tu partida está en tu cuenta.' : this.state); return !worldScene; }
-    if (c === 1 && await choose('Se cierra en todos los juegos de Velcore de este navegador. Tu partida se queda aquí.', ['Volver', 'Cerrar sesión']) === 1) { await this.sync(); const t = this.session()?.accessToken; try { localStorage.removeItem(this.SES); } catch (e) { /* opcional */ } this.state = ''; this.clash = null; if (t) this.ask('/auth/v1/logout?scope=local', {}, t).catch(() => { }); await say('Sesión cerrada.'); }
+    if (c === 1 && await choose('Se cierra en todos los juegos de Velcore de este navegador. Tu partida se queda aquí.', ['Volver', 'Cerrar sesión']) === 1) { await this.sync(); const t = this.session()?.accessToken; try { localStorage.removeItem(this.SES); } catch (e) { /* opcional */ } this.put(this.LUEGO, String(Date.now())); this.state = ''; this.clash = null; if (t) this.ask('/auth/v1/logout?scope=local', {}, t).catch(() => { }); await say('Sesión cerrada.'); }
   }
 };

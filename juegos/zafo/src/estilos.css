@@ -37,7 +37,7 @@ h1, h2, h3 { font-weight: 400; font-family: var(--titulo); }
 .boton.verde:disabled { opacity: .7; }
 .boton.oscuro { background: var(--claro-panel); color: #fff; font-size: 16px; } .ficha-codigo .boton.oscuro { background: var(--tinta); } .boton.rojo { background: var(--rojo); color: #fff; }
 .google { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.cuenta { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; text-wrap: balance; } .cuenta p { margin: 0; } .cuenta b { overflow-wrap: anywhere; color: #fff; }
+.mi-cuenta { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; text-wrap: balance; } .mi-cuenta p { margin: 0; } .mi-cuenta b { overflow-wrap: anywhere; color: #fff; }
 a.boton { display: grid; place-items: center; text-align: center; text-decoration: none; }
 .pasos { counter-reset: paso; display: flex; flex-direction: column; gap: 12px; font-weight: 600; font-size: 17px; } .pasos li { counter-increment: paso; display: flex; align-items: center; gap: 12px; }
 .pasos li::before { content: counter(paso); flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--amarillo); color: var(--tinta); font: 400 18px/1 var(--titulo); }

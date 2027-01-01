@@ -73,8 +73,33 @@ Comprobaciones (con `NODE_PATH=$(npm root -g)`), después de cualquier cambio en
 
 - `node tools/sitio_prueba.cjs datos`: que la página diga y dibuje lo mismo que el juego. Necesita `npm run dev -- --port 5199`.
 - `node tools/sitio_prueba.cjs recorre [parte]`: la usa con ratón, dedos y teclado, en ocho tamaños, dos idiomas y los dos modos, también con "reducir movimiento" y sin conexión. Las partes, que pueden correr a la vez, vienen al principio del archivo.
+- La parte `cuenta` de `recorre` prueba `/entrar/`, la invitación y `/cuenta.js`.
 - `node tools/sitio_prueba.cjs mide`: cuadros por segundo de cada escena con el procesador cuatro veces más lento. Córrelo solo, sin nada más trabajando; ninguna debe bajar de 50.
 - `npm run build && node tools/sitio_prueba.cjs rutas`: direcciones, enlaces, botones, imágenes para compartir, mapa del sitio y datos para buscadores.
+
+## La cuenta: una para la página y todos los juegos
+
+Se entra con Google en **`/entrar/`** (`sitio/paginas/entrar.html` y `sitio/codigo/entrar.js`) y la sesión queda en el navegador para la página, Duck Heist, Forjalma, Zafo **y cualquier juego nuevo que viva en velcoregames.com**. Nunca es obligatoria: siempre hay un "Ahora no", y a los tres días se vuelve a ofrecer. Mientras Google esté apagado en Supabase (Authentication → Sign In / Providers) no se ofrece en ningún lado; al prenderlo aparece solo, sin publicar nada.
+
+**Todo juego nuevo debe traerla.** Con esto basta:
+
+```html
+<script src="/cuenta.js"></script>
+```
+```js
+VelcoreCuenta.invita('mi-juego');                 // al abrir: "Entrar con Google / Ahora no". No sale si ya entró o si hace poco dijo que no
+VelcoreCuenta.entrar();                           // para un botón propio. Guarda la partida antes: sale de la página y regresa a la misma
+VelcoreCuenta.sesion()?.username                  // quién está dentro, o null
+const p = await VelcoreCuenta.cargar('mi-juego'); // { datos, revision, cuando }, o null si no hay
+const r = await VelcoreCuenta.guardar('mi-juego', datos, p?.revision ?? 0); // { revision }, o { choque } si otro aparato guardó antes: pregunta con cuál seguir
+await VelcoreCuenta.salir();
+```
+
+- Guarda primero en el aparato y luego en la nube: el juego nunca espera al internet.
+- El nombre del juego (`mi-juego`) va en minúsculas, con números o guiones, de 2 a 40 letras. No hay que tocar la base de datos.
+- Un juego en otro dominio (RETUMBO, en retumbo.velcoregames.com) no ve esta sesión: el navegador guarda cada dirección aparte.
+- Los nombres de las llaves (`vg_account_session_v2`, `vg_ahora_no_*`) no se cambian: quien ya entró perdería su sesión.
+- Se prueba con `node tools/sitio_prueba.cjs recorre cuenta`, sin tocar cuentas reales.
 
 ## Publicación
 

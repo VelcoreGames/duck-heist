@@ -401,6 +401,17 @@ const PARTES = {
     await mercado(300, false); await t.usa('todo', { pasa: e => !e.endless.marketOpen && e.player.crumbs >= 300, que: 'guardar mis migajas' });
   },
   /** Las pantallas de cuenta, con una nube de mentiras. */
+  /** Entrar con Google: se sale a /entrar/ y se regresa al juego con la sesión. La página de Google es de mentira. */
+  async google(t) {
+    const p = t.p, n = t.nube, toca = s => (t.movil ? p.locator(s).first().tap() : p.locator(s).first().click()), es = (si, que) => { if (si) t.bien++; else t.falla('google: ' + que); }, foto = x => p.screenshot({ path: `${CAPTURAS}/google-${t.movil ? 'cel' : 'pc'}-${x}.png` });
+    await p.waitForTimeout(500); es(!await p.locator('.vg-google').count(), 'apagado en Supabase y el botón sale'); n.google = true; await p.reload(); await p.waitForSelector('.vg-google'); await foto('entrada');
+    es(await p.evaluate(() => [...document.querySelectorAll('.vg-google,.vg-acceso-invitado .vg-account-secondary')].every(e => { const r = e.getBoundingClientRect(); return r.height >= 44 && r.left >= 0 && r.right <= innerWidth; })), 'los botones se cortan o son chicos');
+    await p.getByText('Ahora no, jugar como invitado').first().click(); await p.waitForSelector('.mn-guarida'); await p.reload(); await p.waitForSelector('.mn-guarida', { timeout: 20000 }); t.bien++;
+    await p.evaluate(() => localStorage.setItem('vg_ahora_no_duck-heist', String(Date.now() - 4 * 864e5))); await p.reload(); await p.waitForSelector('.vg-google', { timeout: 20000 }); t.bien++; // a los días se vuelve a ofrecer
+    await toca('.vg-google'); await p.waitForURL(/authorize/); await p.getByRole('link', { name: 'Cancelar' }).click(); await p.waitForSelector('.entrar[data-estado=pide]'); await p.click('#e-no'); await p.waitForSelector('.mn-guarida', { timeout: 20000 }); t.bien++; // ya era invitado y ya contestó: sigue jugando
+    await p.evaluate(() => localStorage.removeItem('vg_guest_duck-heist')); await p.reload(); await p.waitForSelector('.vg-google', { timeout: 20000 });
+    await toca('.vg-google'); await p.waitForURL(/authorize/); await p.getByRole('link', { name: 'pato@ejemplo.com' }).click(); await p.waitForSelector('.mn-guarida', { timeout: 20000 }); es(new URL(p.url()).pathname === new URL(t.ruta).pathname, 'no regresa a la misma dirección'); es(/Bolillo_7/.test(await t.dice()), 'el inicio no dice con qué usuario entraste'); await foto('dentro');
+  },
   async cuenta(t) {
     const p = t.p, n = t.nube, toca = async s => { const l = p.locator(s).first(); await l.scrollIntoViewIfNeeded(); const r = await l.boundingBox(); if (!r) throw new Error(`no se ve ${s}`); if (t.movil && r.height < 43.5) t.falla(`cuenta › ${s}: mide ${Math.round(r.height)} de alto`); await (t.movil ? p.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2) : p.mouse.click(r.x + r.width / 2, r.y + r.height / 2)); };
     const ve = async (texto, que) => { try { await p.waitForFunction(x => new RegExp(x).test(document.querySelector('.vg-account-page')?.innerText ?? ''), texto, { timeout: 5000 }); t.bien++; } catch { t.falla(`cuenta, ${que}: no dice "${texto}" sino "${(await p.evaluate(() => document.querySelector('.vg-account-page')?.innerText ?? 'nada')).replace(/\s+/g, ' ').slice(0, 140)}"`); } };
@@ -455,9 +466,9 @@ Prueba.prototype.quedaGuardado = async function (clave, valor) {
 };
 
 async function corre(navegador, nombre, movil) {
-  const c = await navegador.newContext({ viewport: movil ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: movil, isMobile: movil, ...(movil ? { userAgent: ANDROID } : {}) }), p = await c.newPage(), ruta = URL_ + (movil ? '/duck-heist-movil' : '/duck-heist'), conCuenta = nombre === 'cuenta' || nombre === 'nube';
+  const c = await navegador.newContext({ viewport: movil ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: movil, isMobile: movil, ...(movil ? { userAgent: ANDROID } : {}) }), p = await c.newPage(), ruta = URL_ + (movil ? '/duck-heist-movil' : '/duck-heist'), conCuenta = ['cuenta', 'nube', 'google'].includes(nombre);
   const t = new Prueba(p, movil, await c.newCDPSession(p)); t.ruta = ruta; t.nube = await nubeFalsa(c, { usuarios: [{ correo: 'pato@ejemplo.com', clave: 'panDorado2026', usuario: 'Bolillo_7' }] });
-  p.on('pageerror', e => t.falla('error: ' + e.message.slice(0, 200))); await p.addInitScript(DENTRO); if (!conCuenta) await p.addInitScript(() => localStorage.setItem('vg_guest_duck-heist', '1'));
+  p.on('pageerror', e => /ViewTransition opt-in|Transition was/.test(e.message) || t.falla('error: ' + e.message.slice(0, 200))); await p.addInitScript(DENTRO); if (!conCuenta) await p.addInitScript(() => localStorage.setItem('vg_guest_duck-heist', '1'));
   try { await p.goto(ruta); await p.waitForSelector(conCuenta ? '.vg-account-tabs' : '.mn-guarida', { timeout: 40000 }); await p.evaluate(() => document.fonts.ready); await PARTES[nombre](t); }
   catch (e) { t.falla(`se detuvo: ${e.message.split('\n')[0]}`); await p.screenshot({ path: `${CAPTURAS}/sirve-${movil ? 'cel' : 'pc'}-${nombre}.png` }).catch(() => {}); }
   for (const [d, ids] of t.vistos) { const faltan = [...ids].filter(i => !t.tocados.get(d)?.has(i) && !/^volver$/.test(i)); if (d.startsWith('barra')) continue; const barra = ['inicio', 'banda', 'armario', 'mejoras', 'coleccion', 'carrera', 'ajustes'], x = faltan.filter(i => d === 'inicio' || d.startsWith('pausa') || !barra.includes(i)); if (x.length && !t.mal.some(m => m.startsWith('se detuvo'))) t.falla(`${d}: nadie probó ${x.join(', ')}`); }

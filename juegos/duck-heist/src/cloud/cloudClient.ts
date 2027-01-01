@@ -104,6 +104,15 @@ export async function hayNube(cfg:CloudConfig){
   try{await fetch(cfg.supabaseUrl+'/auth/v1/health',{headers:{apikey:cfg.anonKey},cache:'no-store',signal:AbortSignal.timeout(6000)});return true;}catch{return false;}
 }
 
+let conGoogle:Promise<boolean>|null=null;
+/** ¿Ya está prendido Google en Supabase? Mientras no, el botón no sale. */
+export function hayGoogle(cfg:CloudConfig){
+  conGoogle??=(async()=>{const r=await fetch(cfg.supabaseUrl+'/auth/v1/settings',{headers:{apikey:cfg.anonKey},signal:AbortSignal.timeout(5000)});return r.ok&&!!((await r.json()) as {external?:{google?:boolean}}).external?.google;})().catch(()=>{conGoogle=null;return false;});
+  return conGoogle;
+}
+/** Sale a /entrar/ (sitio/codigo/entrar.js), que lleva a Google y regresa aquí mismo con la sesión puesta. */
+export const irAGoogle=()=>{luego();window.location.assign('/entrar/?ir=1&volver='+encodeURIComponent(window.location.pathname+window.location.search));};
+
 function safeJson<T>(raw:string|null):T|null{try{return raw?JSON.parse(raw) as T:null;}catch{return null;}}
 function deviceId(){
   let id=localStorage.getItem(DEVICE_KEY);
@@ -178,7 +187,11 @@ export function localOwner(){return localStorage.getItem(OWNER_KEY)||'';}
 // initialSync sube ese progreso (cuenta nueva) o pregunta qué copia conservar.
 const GUEST_KEY='vg_guest_'+GAME_SLUG;
 export function isGuestMode(){try{return localStorage.getItem(GUEST_KEY)==='1';}catch{return false;}}
-export function setGuestMode(on:boolean){try{if(on)localStorage.setItem(GUEST_KEY,'1');else localStorage.removeItem(GUEST_KEY);}catch{/* almacenamiento opcional */}}
+/** A quien juega como invitado se le vuelve a ofrecer la cuenta a los tres días, al abrir el juego. Nunca si abrió una invitación. */
+const LUEGO_KEY='vg_ahora_no_'+GAME_SLUG;
+const luego=()=>{try{localStorage.setItem(LUEGO_KEY,String(Date.now()));}catch{/* modo privado */}};
+export function tocaOfrecerCuenta(){try{return !window.location.search&&Date.now()-Number(localStorage.getItem(LUEGO_KEY)||0)>3*864e5;}catch{return false;}}
+export function setGuestMode(on:boolean){try{if(on){localStorage.setItem(GUEST_KEY,'1');luego();}else localStorage.removeItem(GUEST_KEY);}catch{/* almacenamiento opcional */}}
 export function clearLocalGameData(){
   const remove:string[]=[];
   for(let i=0;i<localStorage.length;i++){

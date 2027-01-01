@@ -9,7 +9,7 @@
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
   # Zafo, Forjalma y Duck Heist Móvil: así se enteran el juego y la app de que hay versión nueva.
-  <FilesMatch "^(version\.json|sw\.js)$">
+  <FilesMatch "^(version\.json|sw\.js|cuenta\.js)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
 </IfModule>

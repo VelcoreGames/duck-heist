@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { hayGoogle, irAGoogle, navegadorDeOtraApp, salirDeGoogle } from '../google';
+import { ahoraNo, hayGoogle, irAGoogle, navegadorDeOtraApp, salirDeCuenta, tocaOfrecer } from '../google';
 import { codigoDe, miCorreo } from '../nube';
 import { T, mensajeError } from '../textos';
 import { Hoja } from './Hoja';
@@ -21,13 +21,16 @@ export function Cuenta({ sala, alSalir }: { sala: string; alSalir: () => void })
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState('');
   const [salir, setSalir] = useState(false);
+  const [ofrece, setOfrece] = useState(false);
   useEffect(() => {
     let vivo = true;
     if (!correo) void hayGoogle().then(x => { if (vivo) setHay(x); });
+    // Al abrir se ofrece la cuenta. A quien llega con una invitación no: primero que entre a la sala.
+    if (!sala) void tocaOfrecer().then(x => { if (vivo && x && !document.querySelector('dialog[open]')) setOfrece(true); });
     const regreso = (e: PageTransitionEvent) => { if (e.persisted) setOcupado(false); }; // tocó "atrás" en la página de Google
     window.addEventListener('pageshow', regreso);
     return () => { vivo = false; window.removeEventListener('pageshow', regreso); };
-  }, [correo]);
+  }, [correo, sala]);
   const hacer = (f: () => Promise<void>) => async () => {
     if (ocupado) return;
     setOcupado(true); setError('');
@@ -35,25 +38,32 @@ export function Cuenta({ sala, alSalir }: { sala: string; alSalir: () => void })
   };
 
   if (correo) return (
-    <section className="cuenta" aria-label={T.tuCuenta}>
+    <section className="mi-cuenta" aria-label={T.tuCuenta}>
       <span className="suave">{T.entrasteCon}<b>{correo}</b></span>
       <button type="button" className="enlace" onClick={() => setSalir(true)}>{T.salirCuenta}</button>
       {salir && (
         <Hoja titulo={T.salirCuentaSeguro} alCerrar={() => setSalir(false)}>
           <p>{T.salirCuentaSub}</p>
           {error && <Falla>{error}</Falla>}
-          <div className="opciones"><button type="button" className="boton amarillo" onClick={() => setSalir(false)}>{T.meQuedo}</button><button type="button" className="boton rojo" disabled={ocupado} onClick={hacer(async () => { await salirDeGoogle(); setSalir(false); setOcupado(false); alSalir(); })}>{T.siSalir}</button></div>
+          <div className="opciones"><button type="button" className="boton amarillo" onClick={() => setSalir(false)}>{T.meQuedo}</button><button type="button" className="boton rojo" disabled={ocupado} onClick={hacer(async () => { await salirDeCuenta(); setSalir(false); setOcupado(false); alSalir(); })}>{T.siSalir}</button></div>
         </Hoja>
       )}
     </section>
   );
   if (!hay) return null;
+  const luego = () => { ahoraNo(); setOfrece(false); };
+  const boton = <button type="button" className="boton blanco google" disabled={ocupado} onClick={hacer(() => irAGoogle(sala))}><LogoGoogle />{ocupado ? T.abriendoGoogle : T.entrarGoogle}</button>;
   return (
-    <section className="cuenta" aria-label={T.tuCuenta}>
+    <section className="mi-cuenta" aria-label={T.tuCuenta}>
       {navegadorDeOtraApp ? <p className="suave">{T.googleOtroNavegador}</p> : <>
-        <button type="button" className="boton blanco google" disabled={ocupado} onClick={hacer(() => irAGoogle(sala))}><LogoGoogle />{ocupado ? T.abriendoGoogle : T.entrarGoogle}</button>
+        {boton}
         <p className="suave">{T.googleSub}</p>
-        {error && <Falla>{error}</Falla>}
+        {error && !ofrece && <Falla>{error}</Falla>}
+        {ofrece && <Hoja titulo={T.guardaSalas} alCerrar={luego} alAbrir={null}>
+          <p>{T.guardaSalasSub}</p>
+          {error && <Falla>{error}</Falla>}
+          <div className="columna">{boton}<button type="button" className="enlace" onClick={luego}>{T.ahoraNo}</button></div>
+        </Hoja>}
       </>}
     </section>
   );

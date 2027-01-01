@@ -138,6 +138,7 @@ export function barra(enlaces, j) {
     <div class="util">
       <div class="idioma" role="group" aria-label="Idioma / Language"><button type="button" data-setlang="es" aria-pressed="true">ES</button><button type="button" data-setlang="en" aria-pressed="false">EN</button></div>
       <button type="button" class="redondo" id="mode-btn" aria-label="Cambiar a modo claro">${ic('sun', 'i-sun')}${ic('moon', 'i-moon')}</button>
+      <a class="btn chico hueso cuenta" data-cuenta href="/entrar/" hidden><span class="di">${di('Entrar', 'Sign in')}</span></a>
       ${j ? jugar(j, 'chico', ['Jugar', 'Play']) : ''}
       <button type="button" class="redondo" id="menu-btn" aria-expanded="false" aria-controls="menu" aria-label="Abrir menú">${ic('menu', 'i-menu')}${ic('close', 'i-close')}</button>
     </div>
@@ -145,11 +146,12 @@ export function barra(enlaces, j) {
 </header>
 <nav class="menu" id="menu" aria-label="Menú" hidden>
   ${l}
+  <a class="cuenta" data-cuenta href="/entrar/" hidden><span class="di">${di('Entrar', 'Sign in')}</span></a>
   ${j ? jugar(j, '', [`Jugar ${j.nombre}`, `Play ${j.nombre}`]) : ''}
 </nav>`;
 }
 
-export function pie(todos, { persecucion, aviso } = {}) {
+export function pie(todos, { persecucion } = {}) {
   const l = todos.slice(0, 8);
   return `${persecucion ? '<div class="persecucion" aria-hidden="true"><canvas id="c-fuga"></canvas></div>' : ''}
 <footer class="pie-sitio" id="footer">
@@ -163,7 +165,7 @@ export function pie(todos, { persecucion, aviso } = {}) {
     </div>
     <div class="fila fin">
       <span>© <span id="year">${new Date().getFullYear()}</span> Velcore Games</span>
-      <span class="pie-links"><a href="/#contacto">${di('Contacto', 'Contact')}</a>${aviso ? `<button type="button" class="enlace" data-open-aviso>${di('Aviso de Privacidad', 'Privacy Notice')}</button>` : `<a href="/#aviso">${di('Aviso de Privacidad', 'Privacy Notice')}</a>`}<a href="https://velcore.com.mx/" target="_blank" rel="noopener">velcore.com.mx</a></span>
+      <span class="pie-links"><a href="/#contacto">${di('Contacto', 'Contact')}</a><a href="/privacidad/">${di('Aviso de Privacidad', 'Privacy Notice')}</a><a href="https://velcore.com.mx/" target="_blank" rel="noopener">velcore.com.mx</a></span>
     </div>
   </div>
 </footer>`;

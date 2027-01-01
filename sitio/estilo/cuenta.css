@@ -1,0 +1,21 @@
+/* La cuenta: la invitación, /entrar/ y /privacidad/ */
+.btn.google{--b:#fff;--h:#aeb8e6;--t:#1f1f1f}.btn.google .g{width:22px;height:22px;flex:none}
+.util .cuenta{max-width:190px}.util .cuenta .di,.util .cuenta .di span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cuenta[hidden]{display:none!important}
+dialog.invita{width:min(430px,calc(100% - 32px));padding:30px 28px 18px;border:4px solid var(--contorno);border-radius:20px;background:var(--muro-2);color:var(--tinta);text-align:center}
+dialog.invita::backdrop{background:rgba(12,8,28,.72)}
+.invita h2{font-size:1.75rem}.invita p{margin:12px 0 22px;color:var(--tinta-2)}.invita .btn{width:100%}
+:is(.invita,.entrar) button.enlace{display:block;min-height:48px;margin:12px auto 0;padding:8px 18px;border:0;background:none;color:var(--tinta);font:600 1rem/1 var(--titulo);cursor:pointer}
+.entrar{min-height:calc(100svh - 190px);display:grid;align-items:center;padding:calc(var(--alto-barra) + 32px) 0 64px}
+.entrar .caja{width:min(100% - 40px,520px)}
+/* Cada parte dice en qué momentos sale (data-para) */
+.entrar[data-estado=espera] [data-para]:not([data-para~=espera]),.entrar[data-estado=pide] [data-para]:not([data-para~=pide]),.entrar[data-estado=apagado] [data-para]:not([data-para~=apagado]),.entrar[data-estado=otra] [data-para]:not([data-para~=otra]),.entrar[data-estado=nombre] [data-para]:not([data-para~=nombre]),.entrar[data-estado=dentro] [data-para]:not([data-para~=dentro]){display:none!important}
+.entrar h1{font-size:clamp(2rem,6vw,3rem)}.entrar p{margin-top:16px;color:var(--tinta-2);overflow-wrap:anywhere}.entrar p b{color:var(--tinta)}
+.entrar .hace{display:flex;flex-direction:column;margin-top:28px}.entrar .btn{width:100%}
+.entrar .dice{padding:12px 16px;border-radius:12px;background:var(--pan);color:var(--cafe)}.entrar .dice[hidden]{display:none}
+.entrar form{margin-top:20px}.entrar label{display:grid;gap:8px;font-weight:600}
+.entrar input{width:100%;min-height:54px;margin-bottom:20px;padding:8px 16px;border:2px solid var(--tinta-2);border-radius:12px;background:var(--muro-2);color:var(--tinta);font:500 1.15rem/1.2 var(--texto)}
+.libres{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.libres:empty{display:none}
+.libres button{min-height:44px;padding:8px 16px;border:2px solid var(--tinta-2);border-radius:12px;background:none;cursor:pointer}
+.entrar .letra-chica{font-size:.9rem}
+.privacidad{padding:calc(var(--alto-barra) + 40px) 0 80px}.privacidad .caja{max-width:760px}.privacidad h1{font-size:clamp(2.1rem,6vw,3.2rem);margin-bottom:12px}.privacidad .aviso-body{padding:20px 0 0}

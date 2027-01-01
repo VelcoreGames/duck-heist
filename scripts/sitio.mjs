@@ -54,6 +54,9 @@ export async function armaSitio(salida, { simular = 0, adelanta = {}, entero = f
   await cp(join(SITIO, 'media'), join(salida, 'media'), { recursive: true, force: true });
   for (const f of ['404.html', 'robots.txt']) await cp(join(SITIO, f), join(salida, f));
 
+  // La cuenta, para los juegos: siempre en la misma dirección.
+  await writeFile(join(salida, 'cuenta.js'), (await transform(`${await lee('codigo/cuenta-velcore.js')}\nglobalThis.VelcoreCuenta = VelcoreCuenta;`, { minify: !entero, target: 'es2022', charset: 'utf8' })).code);
+
   const hechos = {};
   /** Junta archivos de sitio/codigo en uno solo y lo guarda con la huella de su contenido, para que el navegador lo recuerde un año. */
   const codigo = async (nombre, archivos) => hechos[nombre] ??= (async () => {
@@ -66,9 +69,9 @@ export async function armaSitio(salida, { simular = 0, adelanta = {}, entero = f
   const estilo = async archivos => (await Promise.all(archivos.map(hoja))).join('\n');
   const dibujos = await lee('paginas/dibujos.html');
 
-  async function pagina({ ruta, titulo, descripcion, imagen, ld, plantilla, piezas = {}, css, masCss, js, nombre, nav, juego, persecucion, aviso, cabeza = '', antes }) {
+  async function pagina({ ruta, titulo, descripcion, imagen, ld, plantilla, piezas = {}, css, masCss, js, nombre, nav, juego, persecucion, aviso, cabeza = '', antes, oculta }) {
     const html = P.texto((await lee(`paginas/${plantilla}.html`)).replace(/\{\{([\w-]+)\}\}/g, (_, k) => { if (!(k in piezas)) throw new Error(`paginas/${plantilla}.html pide {{${k}}} y no existe`); return piezas[k]; }));
-    const css1 = await estilo([...css, 'pie']) + (masCss || ''), scripts = [await codigo('velcore', ['base', 'escena', 'comun']), ...(js.length ? [await codigo(nombre, js)] : [])], url = P.CASA + ruta;
+    const css1 = await estilo([...css, 'cuenta', 'pie']) + (masCss || ''), scripts = [await codigo('velcore', ['base', 'escena', 'comun', 'cuenta-velcore', 'cuenta']), ...(js.length ? [await codigo(nombre, js)] : [])], url = P.CASA + ruta;
     const doc = `<!DOCTYPE html>
 <html lang="es" data-mode="dark" data-lang="es">
 <head>
@@ -77,7 +80,7 @@ export async function armaSitio(salida, { simular = 0, adelanta = {}, entero = f
 <title data-di="${P.esc(titulo.join('|'))}">${P.esc(titulo[0])}</title>
 <meta name="description" content="${P.esc(descripcion)}">
 <link rel="canonical" href="${url}">
-<meta name="theme-color" content="#2a2450">
+${oculta ? '<meta name="robots" content="noindex">\n<meta name="referrer" content="no-referrer">\n' : ''}<meta name="theme-color" content="#2a2450">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_MX">
 <meta property="og:site_name" content="Velcore Games">
@@ -104,7 +107,7 @@ ${P.barra(nav, juego)}
 <main id="contenido">
 ${html.trim()}
 </main>
-${P.pie(todos, { persecucion, aviso })}
+${P.pie(todos, { persecucion })}
 ${juego ? `<div class="fijo" id="fijo">${P.jugar(juego, '', [`Jugar ${juego.nombre}`, `Play ${juego.nombre}`])}</div>` : ''}${aviso ? (await lee('paginas/aviso.html')).trim() : ''}
 </body>
 </html>
@@ -132,6 +135,17 @@ ${juego ? `<div class="fijo" id="fijo">${P.jugar(juego, '', [`Jugar ${juego.nomb
     piezas: { filtros: P.filtros(todos), total: P.di(`${todos.length} juegos`, `${todos.length} games`), muchos: todos.length > P.CABEN ? 'muchos' : `de-${todos.length}`, lista: todos.map(j => P.cartel(j, { dice: 'catalogo' })).join('\n') },
     css: ['base', 'carteles', 'catalogo'], js: ['catalogo'], nav: [['/', 'Inicio', 'Home'], ['/#nuevo', 'Lo nuevo', 'What’s new'], ['/#estudio', 'Estudio', 'Studio'], ['/#contacto', 'Contacto', 'Contact']],
   }));
+
+  const nav = [['/', 'Inicio', 'Home'], ['/juegos/', 'Juegos', 'Games'], ['/#contacto', 'Contacto', 'Contact']];
+  rutas.push(await pagina({
+    ruta: '/privacidad/', plantilla: 'privacidad', nombre: 'privacidad', titulo: ['Aviso de Privacidad | Velcore Games', 'Privacy Notice | Velcore Games'], descripcion: 'Qué datos guardan los juegos de Velcore Games, para qué se usan y cómo pedir que se borren.', imagen: '/media/og-velcoregames-v11.jpg',
+    ld: [P.ORG, P.migas([['Velcore Games', '/'], ['Aviso de Privacidad', '/privacidad/']])], piezas: { texto: (await lee('paginas/aviso.html')).match(/<div class="aviso-body">[\s\S]*?\n  <\/div>/)[0] }, css: ['base', 'aviso'], js: [], nav,
+  }));
+  // La puerta de la cuenta. No sale en los buscadores ni en el mapa del sitio.
+  await pagina({
+    ruta: '/entrar/', plantilla: 'entrar', nombre: 'entrar', titulo: ['Tu cuenta | Velcore Games', 'Your account | Velcore Games'], descripcion: 'Entra con Google y guarda tus partidas de Velcore Games.', imagen: '/media/og-velcoregames-v11.jpg',
+    ld: [P.ORG], css: ['base'], js: ['entrar'], nav, oculta: true,
+  });
 
   for (const j of todos) {
     const propia = j.pagina && existsSync(join(SITIO, `paginas/${j.id}.html`)), mio = (c, e) => existsSync(join(SITIO, `${c}/${j.id}.${e}`)) ? [j.id] : [], extra = EXTRAS[j.id] || {}, { muro, acento, letra } = j.colores;

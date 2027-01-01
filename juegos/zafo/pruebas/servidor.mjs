@@ -11,6 +11,7 @@ export async function levantarServidor(db, carpeta) {
   const accesos = new Map();       // access_token → { id, vence }
   const renovaciones = new Map();  // refresh_token → id
   const correos = new Map();       // id → correo, de quien entró con Google
+  const nombres = new Map([['ana@ejemplo.com', 'Ana_MX'], ['lupe@ejemplo.com', 'Lupe_7']]); // correo → nombre de usuario
   const codigos = new Map();       // código de un solo uso → { id, reto }
   const ajustes = { invitados: true, google: false, salidas: 0, duracionSesion: 3600, renovadas: 0, creadas: 0, llamadas: 0, version: null, caido: false };
 
@@ -73,6 +74,8 @@ export async function levantarServidor(db, carpeta) {
         }
         const fn = /^\/sb\/rest\/v1\/rpc\/([a-z_]+)$/.exec(url.pathname)?.[1];
         if (!fn) return json(404, { message: 'no existe' });
+        // La cuenta de Velcore Games (vg_*) vive en otras tablas: aquí solo hace falta saber quién es.
+        if (fn === 'vg_auth_get_profile') { const u = nombres.get(correos.get(accesos.get((req.headers.authorization ?? '').replace('Bearer ', ''))?.id)); return json(200, u ? { ok: true, username: u } : { ok: false, code: 'not_found' }); }
         ajustes.llamadas++;
         const s = accesos.get((req.headers.authorization ?? '').replace('Bearer ', ''));
         if (!s || s.vence < Date.now()) return json(401, { code: 'PGRST303', message: 'JWT expired' });
@@ -83,6 +86,8 @@ export async function levantarServidor(db, carpeta) {
       if (ajustes.caido) return req.socket.destroy();
       // Permite fingir que ya se publicó otra versión.
       if (ajustes.version && url.pathname === BASE + 'version.json') return json(200, ajustes.version);
+      // /entrar/, la puerta de la cuenta, es de la página (sitio/).
+      if (/^\/(entrar|media)\//.test(url.pathname)) { const a = url.pathname.replace(/\/$/, '/index.html'); const t = await readFile(join(carpeta, normalize(a))); res.writeHead(200, { 'Content-Type': TIPOS[extname(a)] }); return res.end(t); }
       const casa = [BASE, ANTES].find(d => url.pathname.startsWith(d));
       if (casa) {
         const ruta = normalize(url.pathname.slice(casa.length)) || 'index.html';
