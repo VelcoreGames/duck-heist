@@ -2,6 +2,7 @@
 // All sprites are drawn procedurally - no external assets needed
 
 import { pintaBalaTren } from '../tren/pinta/gente';
+import { esDeJefe, pintaBalaNueva } from '../jefes/pinta/balas';
 import { esDelTren, pintaBalaJefe, pintaJefe } from '../tren/pinta/jefes';
 import { pintaPluma } from '../atraco/pintaGuardias';
 import { dibujaPan, esPan } from './balasPan';
@@ -449,6 +450,7 @@ export function drawRollingBagel(ctx: Ctx, x: number, y: number, frame: number, 
 
 export function drawProjectile(ctx: Ctx, x: number, y: number, type: string, frame: number) {
   if(esPan(type)){dibujaPan(ctx,x,y,type);return;}
+  if(esDeJefe(type)){ctx.save();ctx.translate(Math.round(x),Math.round(y));pintaBalaNueva(ctx,type,frame);ctx.restore();return;}
   if(type==='carta'||type==='plato'||type==='pluma_buho'){ctx.save();ctx.translate(Math.round(x),Math.round(y));pintaBalaTren(ctx,type,frame);ctx.restore();return;}
   if(type==='boleto'||type==='carbon'||type==='palanca'){ctx.save();ctx.translate(Math.round(x),Math.round(y));pintaBalaJefe(ctx,type,frame);ctx.restore();return;}
   if(type==='pluma_cisne'){ctx.save();ctx.translate(Math.round(x),Math.round(y));pintaPluma(ctx);ctx.restore();return;}

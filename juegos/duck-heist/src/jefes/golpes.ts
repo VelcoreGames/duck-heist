@@ -35,7 +35,7 @@ export function alcanza(g: Golpe, x: number, y: number, mas = 0): boolean {
     case 'linea': { const u = dx * Math.cos(g.a!) + dy * Math.sin(g.a!), v = -dx * Math.sin(g.a!) + dy * Math.cos(g.a!); return u > -mas && u < g.l! + mas && Math.abs(v) < g.w! / 2 + mas; }
     case 'cono': return d < g.r! + mas && (d < 16 || Math.abs(vuelta(Math.atan2(dy, dx) - g.a!)) < g.abre! / 2 + mas / Math.max(20, d));
     case 'onda': return Math.abs(d - radioOnda(g)) < (g.w ?? 14) / 2 + mas && !g.huecos?.some(h => Math.abs(vuelta(Math.atan2(dy, dx) - h)) < mitadHueco(g, d) - mas / Math.max(40, d));
-    case 'rayo': { const a = giroRayo(g), u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a); return u > 8 && u < g.l! && Math.abs(v) < g.w! / 2 + 2 + mas; }
+    case 'rayo': { const a = giroRayo(g), u = dx * Math.cos(a) + dy * Math.sin(a), v = -dx * Math.sin(a) + dy * Math.cos(a); return u > (g.r ?? 8) && u < g.l! && Math.abs(v) < g.w! / 2 + 2 + mas; }
     case 'muro': { const p = sitioMuro(g); return Math.abs((g.eje === 'x' ? x : y) - p) < (g.w ?? 16) / 2 + 3 + mas && Math.abs((g.eje === 'x' ? y : x) - g.paso!) > g.abre! - 4 - mas; }
     case 'jalon': return false;
   }
@@ -43,12 +43,12 @@ export function alcanza(g: Golpe, x: number, y: number, mas = 0): boolean {
 /** Ya está pegando y todavía lastima. */
 export const pegando = (g: Golpe) => g.avisa <= 0 && lleva(g) <= g.viva;
 
-export interface ManosGolpe { x: number; y: number; golpea(parte?: number): void; corre(dx: number, dy: number): boolean; chispa(x: number, y: number, n: number, color: string): void; cae(g: Golpe): void; donde(id: number): { x: number; y: number } | undefined }
+export interface ManosGolpe { x: number; y: number; golpea(parte?: number): void; corre(dx: number, dy: number): boolean; chispa(x: number, y: number, n: number, color: string): void; cae(g: Golpe): void; /** Dónde anda el jefe que lo trae pegado. */ donde(g: Golpe): { x: number; y: number } | undefined }
 /** Un cuadro de todos. Cada aparato lo corre con su pollito. */
 export function pasoGolpes(c: RoomContent, m: ManosGolpe) {
   const l = c.acto?.golpes; if (!l) return;
   for (const g of l) {
-    if (g.de !== undefined) { const p = m.donde(g.de); if (p) { g.x = p.x; g.y = p.y; } else g.dura = g.avisa = 0; }
+    if (g.de !== undefined) { const p = m.donde(g); if (p) { g.x = p.x; g.y = p.y; } else g.dura = g.avisa = 0; }
     if (g.avisa > 0) { if (--g.avisa) continue; m.cae(g); } else g.dura--;
     if (g.k === 'jalon') { const dx = g.x - m.x, dy = g.y - m.y, d = Math.hypot(dx, dy); if (d > 22 && g.dura > 0) m.corre(dx / d * g.v!, dy / d * g.v!); }
     else if (g.viva > 0 && pegando(g) && alcanza(g, m.x, m.y)) m.golpea(g.parte);

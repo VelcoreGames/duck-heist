@@ -191,6 +191,10 @@ export function formaDe(id: string, fase = 0, nivel?: Nivel): { f: Ficha; fase: 
 }
 function otra(f: Ficha, como: string, con: Partial<Ficha>) { const k = `${f.id}:${como}`; let g = guardadas.get(k); if (!g) guardadas.set(k, g = { ...f, ...con }); return g; }
 export const medidaDe = (id: string, fase = 0) => MEDIDA[formaDe(id, fase).f.nivel];
+/** Medio ancho del chasis de una máquina y qué tan grande es su cañón, en medidas del dibujo. */
+export const CHASIS: Record<Nivel, { an: number; e: number }> = { mini: { an: 33, e: .86 }, sub: { an: 39, e: 1 }, boss: { an: 50, e: 1.16 }, final: { an: 50, e: 1.16 } };
+/** El eje del cañón de una máquina en la sala, y cuánto hay de ahí a la punta. */
+export function codoDe(q: Pick<Enemy, 'x' | 'y' | 'size' | 'bossType' | 'bossPhase' | 'voltea'>) { const { f } = formaDe(q.bossType, q.bossPhase), { an, e } = CHASIS[f.nivel], z = MEDIDA[f.nivel].alto / 170, vuela = f.cuerpo === 'vuela'; return { x: q.x + q.size / 2 - (q.voltea ? -1 : 1) * (vuela ? 0 : an + 18) * z, y: q.y + q.size * .8 - (vuela ? 51 : 70) * z, l: 52 * e * z }; }
 /** El cuerpo entero, para los tiros: los pies quedan en el centro de su caja y lo demás va hacia arriba. */
 export function cuerpoDe(q: Pick<Enemy, 'x' | 'y' | 'size' | 'bossType' | 'alto' | 'bossPhase'>) { const m = medidaDe(q.bossType, q.bossPhase), x = q.x + q.size / 2, pies = q.y + q.size * .8 - (q.alto ?? 0), alto = m.alto * .9; return { x, y: pies - alto / 2, rx: m.ancho / 2, ry: alto / 2 }; }
 /** Lo más arriba que puede pararse su caja, para que la cabeza no se salga de la sala. */

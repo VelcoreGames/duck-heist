@@ -1,13 +1,14 @@
 // Máquinas de guerra: ráfagas, misiles, un láser que barre, la garra y la embestida que deja aceite ardiendo. Cada pieza rota es un ataque menos.
-import { alBorde } from '../golpes';
+import { alBorde, giroRayo } from '../golpes';
 import { CANVAS_HEIGHT as AL, CANVAS_WIDTH as AN, TILE_SIZE as T } from '../../game/constants';
-import { abanico, abre, arrima, bala, boca, carril, corona, dado, embiste, entre, golpe, hacia, haz, lejos, signo, ve, type Hace, type Repertorio } from '../manos';
+import { codoDe } from '../estilos';
+import { abanico, abre, apuntale, arrima, bala, canon, carril, corona, dado, embiste, entre, golpe, haz, lejos, signo, ve, type Hace, type Repertorio } from '../manos';
 
 /** Barre con la ametralladora de un lado al otro. Se cruza caminando en contra. */
 const rafaga: Hace = o => {
   const { t, f, n, m, q } = o, apunta = 28 - f * 3, cada = n > 1 ? 4 : 5, tiros = 11 + Math.min(n, 2) * 2 + f * 3, uno = apunta + tiros * cada + 10, veces = f > 0 && n ? 2 : 1, i = Math.floor((t - 1) / uno), k = (t - 1) % uno + 1; if (i >= veces) return true;
-  if (k === 1) { m.avisa('aim'); q.recover = (i % 2 ? -1 : 1) * (q.id % 2 ? 1 : -1); } if (k <= apunta) { ve(o); haz(o, 'apunta', k / apunta); q.telegraph = k / apunta; return; } q.telegraph = 0; haz(o, 'dispara', (k - apunta) / (tiros * cada)); const j = (k - apunta) / cada; if (!Number.isInteger(j) || j > tiros) return;
-  const p = boca(o, .36, .7), s = (j / tiros * 2 - 1) * (.62 + f * .08) * q.recover, a = q.moveAngle; m.dispara(p.x, p.y, a + s, 3.3 + m.piso * .08, bala(o)); if (n > 1 && f && j % 3 === 0) m.dispara(p.x, p.y, a - s, 2.6, bala(o)); if (j % 2) m.ruido('ametralla', o.x);
+  if (k === 1) { m.avisa('aim'); q.recover = (i % 2 ? -1 : 1) * (q.id % 2 ? 1 : -1); } if (k <= apunta) { ve(o); haz(o, 'apunta', k / apunta); q.mira = q.moveAngle = apuntale(o); q.telegraph = k / apunta; return; } q.telegraph = 0; haz(o, 'dispara', (k - apunta) / (tiros * cada)); const j = (k - apunta) / cada; if (!Number.isInteger(j) || j > tiros) return;
+  const s = (j / tiros * 2 - 1) * (.62 + f * .08) * q.recover, a = q.moveAngle, p = canon(o, a + s); m.dispara(p.x, p.y, a + s, 3.3 + m.piso * .08, bala(o)); if (n > 1 && f && j % 3 === 0) m.dispara(p.x, p.y, a - s, 2.6, bala(o)); if (j % 2) m.ruido('ametralla', o.x);
 };
 /** Misiles que caen donde estás, donde vas a estar y alrededor. */
 export const misiles: Hace = o => {
@@ -16,8 +17,8 @@ export const misiles: Hace = o => {
 };
 /** Un rayo que da la vuelta a la sala. Hay que correrle por delante, o saltarlo. */
 const laser: Hace = o => {
-  const { t, f, n, m, q } = o, apunta = 44, dura = 104 + f * 16 + n * 6, dos = n > 1 && f > 1; if (t === 1) { m.avisa('charge'); ve(o); const s = signo(), a = hacia(o) - s * .95; for (const g of dos ? [0, Math.PI] : [0]) golpe(o, { k: 'rayo', fx: 'laser', avisa: apunta, de: q.id, a: a + g, giro: s * (dos ? .0115 : .0135 + f * .0018 + m.piso * .0005), l: 720, w: 12 + Math.min(n, 2) * 2, dura, viva: 999 }); }
-  const g = o.c.acto?.golpes?.find(g => g.k === 'rayo' && g.de === q.id); if (t <= apunta) { haz(o, 'apunta', t / apunta); q.telegraph = t / apunta; return; } q.telegraph = 0; if (t <= apunta + dura) { haz(o, 'dispara', .5); if (g) ve(o, g.a! + g.giro! * (g.tope - g.dura)); if (t % 12 === 0) m.ruido('laser', o.x); return; } abre(o, 54); return true;
+  const { t, f, n, m, q } = o, apunta = 44, dura = 104 + f * 16 + n * 6, dos = n > 1 && f > 1; if (t === 1) { m.avisa('charge'); ve(o); const s = signo(), a = apuntale(o) - s * .95, c = codoDe(q); q.mira = a; for (const g of dos ? [0, Math.PI] : [0]) golpe(o, { x: c.x, y: c.y, r: g ? 6 : c.l, k: 'rayo', fx: 'laser', avisa: apunta, de: q.id, a: a + g, giro: s * (dos ? .0115 : .0135 + f * .0018 + m.piso * .0005), l: 720, w: 12 + Math.min(n, 2) * 2, dura, viva: 999 }); }
+  const g = o.c.acto?.golpes?.find(g => g.k === 'rayo' && g.de === q.id); if (t <= apunta) { haz(o, 'apunta', t / apunta); q.telegraph = t / apunta; return; } q.telegraph = 0; if (t <= apunta + dura) { haz(o, 'dispara', .5); if (g) q.mira = giroRayo(g); if (t % 12 === 0) m.ruido('laser', o.x); return; } abre(o, 54); return true;
 };
 /** La garra sale disparada, agarra lo que haya y regresa. */
 const garra: Hace = o => {

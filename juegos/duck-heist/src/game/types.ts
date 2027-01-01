@@ -148,7 +148,7 @@ export interface Enemy {
   /** Jefes del tren (src/tren/jefes.ts): qué está haciendo y cuántos cuadros le quedan abierto. Una `cosa` es algo que sacó un jefe, no un guardia. */
   hace?:string; abierto?:number; /** De cuánto era, para saber cuánto le falta. */ turnoAbierto?:number; /** Cuántas veces lleva lo mismo. */ veces?:number; cosa?:Cosa;
   /** Jefes (src/jefes): la pose en la que está, qué tanto va de ella (0 a 1) y qué tan arriba del piso anda. */
-  gesto?:string; gestoK?:number; alto?:number; /** Mira a la derecha. */ voltea?:boolean; /** Trae la guardia arriba: de frente no le pasan los tiros. */ cubre?:boolean;
+  gesto?:string; gestoK?:number; alto?:number; /** Hacia dónde apunta su cañón. */ mira?:number; /** Mira a la derecha. */ voltea?:boolean; /** Trae la guardia arriba: de frente no le pasan los tiros. */ cubre?:boolean;
 }
 
 export type PickupType =

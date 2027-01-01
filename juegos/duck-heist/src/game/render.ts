@@ -8,13 +8,13 @@ import { pintaAlarma, pintaEspalda, pintaPanGrande, pintaResplandor, pintaRojo, 
 import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, GameState, RoomType, DIR_VECTORS, DOOR_TILE, OBSTACLE_BASE } from './constants';
 import {
   drawSecurityPigeon, drawGuardGoose, drawToasterTurret,
-  drawRollingBagel, drawCoin, drawChest, drawBoss,
+  drawRollingBagel, drawCoin, drawChest,
   drawParticle, drawItem, drawWeaponIcon, drawShopPigeon, drawEvilCroissant,
   drawBankerChicken, drawPoliciaPato, drawPoliciaAntidisturbios, drawPoliciaEscopeta,
   drawPoliciaRapido, drawDronPolicial, drawPedestal, drawCandle, drawObstacle,
   drawDuckSkin, drawDizzyStars, kawaiiHandColors, drawBankKey, drawCrumbCluster,
 } from './sprites';
-import { WEAPONS, ITEMS, ACTIVE_ITEMS, BOSSES, SUBBOSSES, MINIBOSSES, ENEMIES, RARITY_COLORS, getSkin } from './data';
+import { WEAPONS, ITEMS, ACTIVE_ITEMS, BOSSES, SUBBOSSES, ENEMIES, RARITY_COLORS, getSkin } from './data';
 import { activeWeapon, currentRoomOf, getContentOf } from './engine';
 import { drawItemIcon } from './itemArt';
 import { drawHeldWeapon, heldWeapon } from './heldWeapons';
@@ -24,7 +24,7 @@ import { pintaBala } from './balas';
 import { pintaDudas, pintaLlamada, pintaPuerta, pintaSoborno } from '../atraco/pintaAlerta';
 import { dormido } from '../tren/gente';
 import { pintaGesto, pintaPisoGente, pintaVuelo } from '../tren/pinta/gente';
-import { esDelTren, pintaCaldera, pintaCosa, pintaEncimaJefe, pintaJefe, pintaPisoJefe } from '../tren/pinta/jefes';
+import { pintaCaldera, pintaCosa, pintaEncimaJefe, pintaPisoJefe } from '../tren/pinta/jefes';
 import { apagado, facha, pintaFrente, pintaMarca, pintaRayos } from '../atraco/pintaGuardias';
 import { embiste, esquivePide, sinCorriente } from '../banda/habilidades';
 import { pintaEmbestida, pintaJaula, pintaLiberado, pintaMareo, pintaSinCorriente } from '../banda/pintaBanda';
@@ -41,6 +41,11 @@ import { pintaEscalera, pintaPaso, pintaSombra, pintaViento, pintaViga } from '.
 import { alTecho } from '../tren/techo';
 import { pintaFlechas, pintaTunel } from '../tren/pinta/viaje';
 import { disco } from './sala/pincel';
+import { cuerpoDe, formaDe, medidaDe } from '../jefes/estilos';
+import { pintaJefeNuevo, pintaVencido, preparaJefes } from '../jefes/pinta/cuerpo';
+import { pintaPiso } from '../jefes/pinta/piso';
+import { pintaAire } from '../jefes/pinta/aire';
+import { apuntada } from '../jefes/pinta/balas';
 import { pintaSala } from './sala/escenario';
 import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto, type Puesto } from './sala/especiales';
 import { pintaCharco } from './sala/peligros';
@@ -464,6 +469,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     let marked=0;
     for(const e of content.enemies){
       if(marked>=5)break;
+      if(e.isBoss)continue;
       const spawning=e.spawnAnim>0;
       const threatening=e.isBoss||e.elite||e.telegraph>.62||e.chargeTimer>0;
       if(!spawning&&!threatening)continue;
@@ -713,41 +719,31 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
 
   // Al presentar a un jefe la sala queda a oscuras y la luz le cae a él. Los demás, en la sombra.
-  const presenta=engine.state===GameState.BOSS_INTRO;
+  const presenta=engine.state===GameState.BOSS_INTRO;preparaJefes(content.enemies);
   if(presenta) {
     pintaCaldera(ctx,content,f,engine.settings.reduceMotion);
     for(const e of content.enemies)if(!e.isBoss)drawEnemy(ctx,e,f,engine);
     ctx.fillStyle='rgba(29,16,38,.72)';ctx.fillRect(vx-20,vy-20,vw+40,vh+40);
-    for(const b of content.enemies)if(b.isBoss)for(const [R,a] of [[104,.1],[84,.13],[62,.17]]){ctx.globalAlpha=a;disco(ctx,Math.round(b.x+b.size/2),Math.round(b.y+b.size*.86),R,'#ffd67a',.5);}
+    for(const b of content.enemies)if(b.isBoss)for(const [R,a] of [[1.25,.1],[1,.13],[.74,.17]]){ctx.globalAlpha=a;disco(ctx,Math.round(b.x+b.size/2),Math.round(b.y+b.size*.84),Math.round(R*medidaDe(b.bossType,b.bossPhase).ancho),'#ffd67a',.42);}
     ctx.globalAlpha=1;
   }
   if(content.refuerzos&&!content.refuerzos.hechos&&content.refuerzos.puerta)pintaPuerta(ctx,content.refuerzos.puerta,f,engine.settings.reduceMotion);
-  if(!presenta) { pintaPisoJefe(ctx,content,f,engine.settings.reduceMotion);pintaPisoGente(ctx,content,f,engine.settings.reduceMotion);for(const e of content.enemies)pintaMarca(ctx,e,f);pintaRayos(ctx,content,f,engine.settings.reduceMotion); }
+  if(!presenta) { pintaPiso(ctx,content,f,engine.settings.reduceMotion);pintaPisoJefe(ctx,content,f,engine.settings.reduceMotion);pintaPisoGente(ctx,content,f,engine.settings.reduceMotion);for(const e of content.enemies)pintaMarca(ctx,e,f);pintaRayos(ctx,content,f,engine.settings.reduceMotion); }
   for (const e of content.enemies) if((!presenta||e.isBoss)&&e.cosa?.que!=='palanca') { drawEnemy(ctx, e, f, engine); pintaFrente(ctx,e,f); pintaGesto(ctx,e,f,engine.settings.reduceMotion); if(sinCorriente(engine,e))pintaSinCorriente(ctx,e,fa,engine.settings.reduceMotion);else if((e.stunned??0)>4&&e.spawnAnim<=0&&!e.isBoss)pintaMareo(ctx,e,fa); }
   for (const e of content.enemies) if(e.radio)pintaLlamada(ctx,e,fa);else if((content.seDanCuenta??0)>0&&!e.spawnAnim&&!e.cosa&&!dormido(e)&&e.behavior!=='camera'&&e.behavior!=='turret'&&!sinCorriente(engine,e))pintaDudas(ctx,e,content.seDanCuenta!);
   if(content.lumbre)pintaVuelo(ctx,content,f);
+  if(!presenta)pintaAire(ctx,content,f,engine.settings.reduceMotion);
   for(const d of engine.deathEchoes) {
-    const floorDeath=d.enemy.isBoss&&!!BOSSES[d.enemy.bossType],subDeath=d.enemy.isBoss&&!!SUBBOSSES[d.enemy.bossType];
-    const familyLife=d.enemy.isBoss?0:d.enemy.type==='dron_policial'||d.enemy.type==='toaster_turret'?28:
+    if(d.enemy.isBoss){const fin=BOSSES[d.enemy.bossType]?104:SUBBOSSES[d.enemy.bossType]?84:66;pintaVencido(ctx,d.enemy,f,clamp(1-d.life/fin,0,1));continue;}
+    const familyLife=d.enemy.type==='dron_policial'||d.enemy.type==='toaster_turret'?28:
       d.enemy.type==='rolling_bagel'||d.enemy.type==='evil_croissant'?18:
       d.enemy.type==='policia_antidisturbios'||d.enemy.type==='guard_goose'?24:20;
-    const maxLife=floorDeath?68:subDeath?54:d.enemy.isBoss?46:familyLife;
-    const deathT=clamp(d.life/maxLife,0,1);
-    if(d.enemy.isBoss){
-      const burst=1-deathT,cx=d.enemy.x+d.enemy.size/2,cy=d.enemy.y+d.enemy.size/2;
-      ctx.save();
-      ctx.globalAlpha=deathT*(floorDeath?.58:subDeath?.46:.34);
-      ctx.strokeStyle=floorDeath?'#ffd85a':subDeath?'#ff9b68':'#f4d03f';
-      ctx.lineWidth=floorDeath?2:1.5;
-      ctx.beginPath();ctx.arc(cx,cy,14+burst*(floorDeath?54:38),0,Math.PI*2);ctx.stroke();
-      if(floorDeath){ctx.globalAlpha*=.55;ctx.beginPath();ctx.arc(cx,cy,26+burst*78,0,Math.PI*2);ctx.stroke();}
-      ctx.restore();
-    }
+    const deathT=clamp(d.life/familyLife,0,1);
     ctx.save();ctx.globalAlpha=deathT;
     const dcx=d.enemy.x+d.enemy.size/2,dcy=d.enemy.y+d.enemy.size/2,burst=1-deathT;
     ctx.translate(dcx,dcy);
-    let drot=(1-deathT)*(floorDeath?.7:1.05),sx=.32+deathT*.68,sy=.18+deathT*.82,dy=0;
-    if(!d.enemy.isBoss){
+    let drot=(1-deathT)*1.05,sx=.32+deathT*.68,sy=.18+deathT*.82,dy=0;
+    {
       switch(d.enemy.type){
         case 'dron_policial':
         case 'toaster_turret':
@@ -768,8 +764,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       }
     }
     ctx.translate(0,dy);ctx.rotate(drot);ctx.scale(sx,sy);
-    if(d.enemy.isBoss) drawBoss(ctx,-d.enemy.size/2,-d.enemy.size/2,d.enemy.bossType,f,0,1,false,d.enemy.bossPhase,0,d.enemy.bossParts);
-    else if(!drawKawaiiEnemy(ctx,d.enemy.type,-d.enemy.size/2,-d.enemy.size/2,d.enemy.size,f,false,1,{dead:true})) {
+    if(!drawKawaiiEnemy(ctx,d.enemy.type,-d.enemy.size/2,-d.enemy.size/2,d.enemy.size,f,false,1,{dead:true})) {
       switch(d.enemy.type) {
         case 'toaster_turret':drawToasterTurret(ctx,-10,-10,f,false);break;
         case 'rolling_bagel':drawRollingBagel(ctx,-8,-8,f,false);break;
@@ -786,7 +781,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     }
     ctx.restore();
 
-    if(!d.enemy.isBoss){
+    {
       const burst=1-deathT,cx=d.enemy.x+d.enemy.size/2,cy=d.enemy.y+d.enemy.size/2;
       ctx.save();ctx.globalAlpha=deathT*.55;
       const tech=d.enemy.type==='dron_policial'||d.enemy.type==='toaster_turret';
@@ -815,7 +810,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     ctx.save();
     ctx.translate(p.x,p.y);
     const speed=Math.hypot(p.vx,p.vy)||1,dx=p.vx/speed,dy=p.vy/speed;
-    const pan=esPan(p.type),directional=p.type==='enemy_bullet'||p.type==='pistol'||p.type==='buckshot'||p.type==='drone_shot'||p.type==='pluma_cisne'||p.type==='pluma_buho';
+    const pan=esPan(p.type),directional=p.type==='enemy_bullet'||p.type==='pistol'||p.type==='buckshot'||p.type==='drone_shot'||p.type==='pluma_cisne'||p.type==='pluma_buho'||apuntada(p.type);
     if(directional)ctx.rotate(Math.atan2(p.vy,p.vx));
     const projectileVisualScale=p.friendly?projectileVisualBase:Math.min(1.55,projectileVisualBase*1.08);
     ctx.scale(projectileVisualScale,projectileVisualScale);
@@ -1433,9 +1428,27 @@ function drawEnemyRoleAccent(ctx:CanvasRenderingContext2D,e:Enemy,f:number){
   ctx.restore();
 }
 
+/** Al presentarse: primero respira bajo la luz y luego posa o grita. */
+function entrada(e:Enemy,falta:number,quieto:boolean) {
+  if(quieto||falta>72)return {};
+  return {gesto:formaDe(e.bossType,e.bossPhase).f.estilo==='lucha'?'pose':'grita',k:1-falta/72};
+}
+/** Un jefe ardiendo o embarrado: llamas por el cuerpo y el charco a sus pies. */
+function estados(ctx:CanvasRenderingContext2D,e:Enemy,f:number) {
+  const b=cuerpoDe(e);ctx.save();
+  if(e.burn>0)for(let i=0;i<7;i++){const t=((f+i*13)%26)/26;ctx.globalAlpha=(1-t)*.9;ctx.fillStyle=i%2?'#ff9f43':'#ff5b4f';ctx.fillRect(Math.round(b.x+Math.sin(i*2.4+e.id)*b.rx*.8+Math.sin((f+i*7)*.3)*2),Math.round(b.y+b.ry*.8-t*b.ry*1.3),3,5);}
+  if(e.slowTimer>0){ctx.globalAlpha=.45;ctx.strokeStyle='#7fb3d5';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(b.x,e.y+e.size*.8,e.size*.62,e.size*.22,0,0,Math.PI*2);ctx.stroke();}
+  ctx.restore();
+}
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: GameEngine) {
   const hurt = e.hurtTimer > 0;
   if(e.cosa) { pintaCosa(ctx,e,getContentOf(engine),f,hurt,engine.settings.reduceMotion); return; }
+  if(e.isBoss) {
+    const presenta=engine.state===GameState.BOSS_INTRO,quieto=engine.settings.reduceMotion;
+    pintaJefeNuevo(ctx,e,f,{quieto,presenta,pollos:presenta?[]:(engine.juntos?.todos??[engine.player]).map(p=>({x:p.x+7,y:p.y+14})),...(presenta?entrada(e,engine.bossIntroTimer,quieto):{})});
+    if(!presenta){if(e.burn>0||e.slowTimer>0)estados(ctx,e,f);const b=cuerpoDe(e),z=b.rx*2.2;drawBossMutationOverlay(ctx,{...e,x:b.x-z/2,y:b.y-z/2,size:z},f,engine);}
+    return;
+  }
   const player = engine.juntos?.blanco(e) ?? engine.player;
   const dirX = (player.x + 7) > (e.x + e.size / 2) ? 1 : -1, apagada = sinCorriente(engine, e);
 
@@ -1535,228 +1548,7 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
   }
   ctx.restore();
 
-  if (e.isBoss) {
-    const cx=e.x+e.size/2,cy=e.y+e.size/2;
-    const bossDef=BOSSES[e.bossType]??SUBBOSSES[e.bossType]??MINIBOSSES[e.bossType];
-    if((e.phaseTransition??0)>0){
-      const pt=e.phaseTransition??0;
-      const total=BOSSES[e.bossType]?54:SUBBOSSES[e.bossType]?42:30;
-      const progress=clamp(1-pt/total,0,1);
-      const accent=bossDef?.accent??'#f4d03f',secondary=bossDef?.secondary??accent;
-      ctx.save();
-      ctx.globalAlpha=Math.min(.82,pt/Math.max(12,total*.34));
-      ctx.strokeStyle=accent;ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(cx,cy,12+progress*42,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha*=.58;ctx.strokeStyle=secondary;ctx.beginPath();ctx.arc(cx,cy,22+progress*58,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha=.12+.14*Math.sin(f*.35);ctx.fillStyle=accent;ctx.beginPath();ctx.arc(cx,cy,18+(total-pt)*.42,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=.24+.32*(1-progress);ctx.lineWidth=1;
-      for(let i=0;i<10;i++){
-        const a=i*Math.PI/5+f*.015,r1=18+progress*16,r2=34+progress*38;
-        ctx.strokeStyle=i%2?secondary:accent;
-        ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);ctx.stroke();
-      }
-      ctx.restore();
-    }
-    if(e.telegraph>.05&&bossDef?.tren===undefined){
-      const t=e.telegraph,ang=e.moveAngle;
-      const accent=bossDef?.accent??(BOSSES[e.bossType]?'#ff6a63':SUBBOSSES[e.bossType]?'#f1a26f':'#ffd166');
-      const secondary=bossDef?.secondary??accent;
-      const step=e.bossAttackIndex??0;
-      const preview=!bossDef?.legacy&&bossDef?.pattern?.sequence.length
-        ? bossDef.pattern.sequence[(step+e.bossPhase*bossDef.pattern.phaseShift)%bossDef.pattern.sequence.length]
-        : undefined;
-      const px=engine.player.x+7,py=engine.player.y+8;
-      ctx.save();
-      ctx.globalAlpha=.18+t*.38;
-      ctx.strokeStyle=accent;
-      ctx.lineWidth=2+t*2;
-      ctx.beginPath();ctx.arc(cx,cy,e.size*.62+t*8,0,Math.PI*2);ctx.stroke();
-
-      // La previsualización anticipa la geometría real del próximo patrón.
-      if(preview==='ring'||preview==='spiral'||preview==='nova'){
-        ctx.globalAlpha=.14+t*.32;ctx.strokeStyle=secondary;
-        for(let r=0;r<2+(preview==='spiral'?1:0);r++){
-          ctx.beginPath();ctx.arc(cx,cy,28+t*(26+r*12)+r*12,0,Math.PI*2);ctx.stroke();
-        }
-      }else if(preview==='cage'||preview==='mines'){
-        ctx.globalAlpha=.14+t*.3;ctx.strokeStyle=secondary;ctx.setLineDash([4,4]);
-        const n=preview==='cage'?8:6,rad=preview==='cage'?64:48;
-        for(let i=0;i<n;i++){
-          const a=i/n*Math.PI*2+f*.005;
-          const x=px+Math.cos(a)*rad,y=py+Math.sin(a)*rad;
-          ctx.beginPath();ctx.arc(x,y,7+t*4,0,Math.PI*2);ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }else if(preview==='lanes'){
-        ctx.globalAlpha=.1+t*.22;ctx.strokeStyle=secondary;ctx.setLineDash([7,5]);
-        const horizontal=(step+e.bossPhase)%2===0;
-        for(const off of [-38,0,38]){
-          ctx.beginPath();
-          if(horizontal){ctx.moveTo(34,CANVAS_HEIGHT/2+off);ctx.lineTo(CANVAS_WIDTH-34,CANVAS_HEIGHT/2+off);}
-          else{ctx.moveTo(CANVAS_WIDTH/2+off,34);ctx.lineTo(CANVAS_WIDTH/2+off,CANVAS_HEIGHT-34);}
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }else if(preview==='summon'){
-        ctx.globalAlpha=.22+t*.32;ctx.fillStyle=secondary;
-        for(let i=0;i<4;i++){const a=f*.025+i*Math.PI/2;ctx.fillRect(cx+Math.cos(a)*34-2,cy+Math.sin(a)*27-2,4,4);}
-      }else if(preview==='warp'){
-        ctx.globalAlpha=.18+t*.3;ctx.strokeStyle=secondary;ctx.setLineDash([3,5]);
-        ctx.beginPath();ctx.arc(cx,cy,36+t*12,0,Math.PI*2);ctx.stroke();
-        ctx.beginPath();ctx.arc(px,py,16+t*10,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-      }else{
-        ctx.globalAlpha=.2+t*.34;ctx.strokeStyle=secondary;ctx.setLineDash([5,4]);
-        const rays=preview==='crossfire'?3:preview==='fan'?3:preview==='sniper'?1:preview==='rush'?2:1;
-        for(let i=0;i<rays;i++){
-          const offset=rays===1?0:(i-(rays-1)/2)*(preview==='crossfire'?.38:.16);
-          ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang+offset)*(78+t*60),cy+Math.sin(ang+offset)*(78+t*60));ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }
-
-      // Los bosses clásicos muestran la geometría real del ataque YA elegido,
-      // no una previsualización procedural que pueda contradecir su coreografía corporal.
-      if(bossDef?.legacy&&e.bossPreparedAttack!==undefined){
-        const atk=e.bossPreparedAttack;
-        ctx.globalAlpha=.12+t*.32;ctx.strokeStyle=secondary;ctx.lineWidth=1.5;
-        const aimLine=(width=1)=>{
-          ctx.lineWidth=width+t*1.5;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.stroke();ctx.setLineDash([]);
-        };
-        const targetRing=(x:number,y:number,r:number)=>{
-          ctx.beginPath();ctx.ellipse(x,y+2,r,r*.46,0,0,Math.PI*2);ctx.stroke();
-        };
-        switch(e.bossType){
-          case 'captain_honk':
-            if(atk===1)aimLine(2);else if(atk===2){for(let i=0;i<4;i++){const a=i*Math.PI/2+f*.01;ctx.fillStyle=secondary;ctx.fillRect(cx+Math.cos(a)*42-2,cy+Math.sin(a)*30-2,4,4);}}else if(atk>=3)targetRing(cx,cy,38+t*22);else aimLine();
-            break;
-          case 'comisario_pico_duro':
-            if(atk===2||atk===4)aimLine(2);else if(atk===1||atk===3)targetRing(cx,cy,42+t*20);else aimLine();
-            break;
-          case 'toaster_9000':
-            if(atk===1){for(let i=0;i<6+e.bossPhase*2;i++){const a=i/(6+e.bossPhase*2)*Math.PI*2;targetRing(cx+Math.cos(a)*(55+e.bossPhase*14),cy+Math.sin(a)*(55+e.bossPhase*14),8+t*5);}}
-            else if(atk===4)targetRing(px,py,28+t*18);
-            else targetRing(cx,cy,34+t*25);
-            break;
-          case 'general_ganso':
-            if(atk===0||atk===1||atk===4)aimLine(atk===0?2:1);else targetRing(cx,cy,38+t*22);
-            break;
-          case 'don_levadura':
-            if(atk===1)targetRing(cx,cy,48+e.bossPhase*18);
-            else if(atk===2||atk===4)targetRing(px,py,24+t*18);
-            else targetRing(cx,cy,34+t*18);
-            break;
-          case 'director_seguridad':
-            if(atk===3||atk===4){for(let i=0;i<4;i++){const a=i*Math.PI/2+f*.008;targetRing(px+Math.cos(a)*50,py+Math.sin(a)*38,10+t*7);}}
-            else if(atk===2){for(const off of [-.22,.22]){ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px+Math.cos(ang+Math.PI/2)*off*130,py+Math.sin(ang+Math.PI/2)*off*130);ctx.stroke();}}
-            else targetRing(cx,cy,36+t*24);
-            break;
-          case 'head_baker':
-            if(atk===2)aimLine(2);else if(atk===1)targetRing(cx,cy,e.bossPhase?78:56);else if(atk===3)targetRing(px,py,24+t*16);else aimLine();
-            break;
-          case 'el_auditor':
-            if(atk===1){for(const [dx,dy] of [[52,45],[-52,45],[52,-45],[-52,-45]])targetRing(px+dx,py+dy,10+t*7);}
-            else if(atk===2)targetRing(cx,cy,36+t*22);else aimLine();
-            break;
-          case 'ganso_antidisturbios':
-            if(atk===0)aimLine(3);else if(atk===1||atk===3)targetRing(cx,cy,38+t*22);else aimLine();
-            break;
-          case 'cajero_3000':
-            if(atk===1){for(const off of [-.18,.18]){const a=ang+off;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*(95+t*55),cy+Math.sin(a)*(95+t*55));ctx.stroke();}}
-            else if(atk>=2)targetRing(cx,cy,40+t*24);else aimLine();
-            break;
-        }
-      }
-
-      // Firma del rol: incluso antes del disparo se entiende qué clase de amenaza es.
-      if(bossDef&&!bossDef.legacy){
-        ctx.globalAlpha=.12+t*.26;
-        ctx.strokeStyle=accent;
-        ctx.lineWidth=1.5;
-        switch(bossDef.role){
-          case 'artillery':
-          case 'warden':
-            ctx.setLineDash([3,4]);
-            for(let i=0;i<4;i++){const a=i*Math.PI/2+f*.004;ctx.beginPath();ctx.arc(px+Math.cos(a)*48,py+Math.sin(a)*36,10+t*8,0,Math.PI*2);ctx.stroke();}
-            ctx.setLineDash([]);
-            break;
-          case 'sniper':
-          case 'executioner':
-            ctx.lineWidth=1+t*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.stroke();
-            ctx.beginPath();ctx.arc(px,py,7+t*5,0,Math.PI*2);ctx.stroke();
-            break;
-          case 'charger':
-            ctx.globalAlpha=.18+t*.32;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang)*(95+t*75),cy+Math.sin(ang)*(95+t*75));ctx.stroke();
-            break;
-          case 'vortex':
-          case 'storm':
-          case 'reactor':
-            for(let r=0;r<2+(bossDef.role==='reactor'?1:0);r++){ctx.beginPath();ctx.arc(cx,cy,32+r*14+t*18,0,Math.PI*2);ctx.stroke();}
-            break;
-          case 'swarm':
-            for(let i=0;i<5;i++){const a=f*.02+i*Math.PI*2/5;ctx.fillStyle=secondary;ctx.fillRect(cx+Math.cos(a)*38-2,cy+Math.sin(a)*28-2,4,4);}
-            break;
-          case 'bulwark':
-            ctx.beginPath();ctx.arc(cx,cy,e.size*.75+t*10,-.8,.8);ctx.stroke();
-            break;
-          case 'duelist':
-          case 'trickster':
-            ctx.setLineDash([2,5]);ctx.beginPath();ctx.arc(cx,cy,34+t*16,ang-.9,ang+.9);ctx.stroke();ctx.setLineDash([]);
-            break;
-        }
-      }
-      ctx.restore();
-    }
-    ctx.save();
-    const sequenceActive=e.bossSequenceAttack!==undefined;
-    const wind=e.telegraph>.05?e.telegraph:(sequenceActive?.28+.10*Math.sin(f*.18):0);
-    const choreoAttack=e.bossPreparedAttack??e.bossSequenceAttack;
-    const phasePulse=(e.phaseTransition??0)>0?Math.sin((54-(e.phaseTransition??0))*.28)*.045:0;
-    const bossVisualScale=(BOSSES[e.bossType]?1.18:SUBBOSSES[e.bossType]?1.14:1.10);
-    const scale=bossVisualScale*(1+wind*.055+phasePulse);
-    ctx.translate(cx,cy);
-    ctx.scale(scale,bossVisualScale*Math.max(.9,1-wind*.025+phasePulse));
-    ctx.translate(-cx,-cy);
-
-    // Presencia de jefe/subjefe: plataforma visual dependiente de fase.
-    const bossAccent=bossDef?.accent??'#e6c56f',bossSecondary=bossDef?.secondary??bossAccent;
-    ctx.save();
-    const groundPhasePulse=.5+.5*Math.sin(f*.055+e.bossPhase);
-    ctx.globalAlpha=.07+.035*groundPhasePulse;ctx.fillStyle=bossAccent;ctx.beginPath();
-    ctx.ellipse(cx,cy+e.size*.38,e.size*.72,e.size*.24,0,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=.22+.08*groundPhasePulse;ctx.strokeStyle=bossSecondary;ctx.lineWidth=1;
-    ctx.beginPath();ctx.ellipse(cx,cy+e.size*.38,e.size*(.72+e.bossPhase*.035),e.size*(.24+e.bossPhase*.012),0,0,Math.PI*2);ctx.stroke();
-    const ticks=Math.min(8,4+(bossDef?.phases??1));
-    for(let i=0;i<ticks;i++){
-      const a=i/ticks*Math.PI*2,r=e.size*.80;
-      const tx=cx+Math.cos(a)*r,ty=cy+e.size*.38+Math.sin(a)*e.size*.29;
-      ctx.globalAlpha=.18;ctx.fillStyle=i<=e.bossPhase?bossAccent:'#405258';ctx.fillRect(Math.round(tx)-1,Math.round(ty)-1,2,2);
-    }
-    ctx.restore();
-
-    // IMPORTANTE: no usar ctx.filter al recibir daño.
-    // En Chrome, brightness/saturate fuerza una ruta de composición mucho más
-    // cara sobre el canvas. Como hurtTimer vuelve a 8 en cada impacto, disparar
-    // rápido contra un jefe mantenía el filtro activo casi permanentemente y
-    // provocaba exactamente la ralentización observada durante jefe/subjefe.
-    if(esDelTren(e.bossType)) pintaJefe(ctx,e,f,hurt,1);
-    else drawBoss(ctx, e.x, e.y, e.bossType, f, e.hp, e.maxHp, hurt, e.bossPhase, sequenceActive?wind:e.telegraph, e.bossParts, choreoAttack, e.bossAttackRecovery??0, e.bossAttackRecoveryMax??0);
-    ctx.restore();
-
-    // Feedback de impacto barato: un pulso de contorno en vez de filtrar todos
-    // los píxeles del jefe. Conserva lectura del golpe sin penalizar el frame.
-    if(hurt){
-      const pulse=.20+.10*((e.hurtTimer&1)===0?1:0);
-      ctx.save();
-      ctx.globalAlpha=pulse;
-      ctx.strokeStyle='#fff3c4';
-      ctx.lineWidth=1;
-      ctx.beginPath();
-      ctx.ellipse(cx,cy+1,(e.hitboxW??e.size)*.52,(e.hitboxH??e.size)*.52,0,0,Math.PI*2);
-      ctx.stroke();
-      ctx.restore();
-    }
-    drawBossMutationOverlay(ctx,e,f,engine);
-  } else if(SPECIAL_ENEMIES.has(e.type)) {
+  if(SPECIAL_ENEMIES.has(e.type)) {
     const p=enemyPose(e,f),cx=e.x+e.size/2,cy=e.y+e.size/2;
     // Sprites a tamaño nativo: escala 1 para que el píxel coincida con el escenario.
     const tacticalScale=ENEMY_ART_SCALE;

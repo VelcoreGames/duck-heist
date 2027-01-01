@@ -5,7 +5,7 @@ import { gameRandom as azar } from '../game/random';
 import type { Enemy, RoomContent } from '../game/types';
 import type { ManosJefe } from '../tren/jefes';
 import { alBorde, pon, type Golpe, type Pide } from './golpes';
-import { MEDIDA, type Ficha } from './estilos';
+import { codoDe, MEDIDA, type Ficha } from './estilos';
 
 export type Ruido = 'pisoton' | 'mazazo' | 'tajo' | 'clang' | 'motor' | 'ametralla' | 'laser' | 'misil' | 'garra' | 'gruta' | 'zarpazo' | 'jalon' | 'estalla' | 'hunde' | 'lona' | 'campana' | 'silla' | 'ruge' | 'avienta' | 'choca';
 /** Lo que el motor le presta. `piso` va de 0 a 5 y dice qué tan peligroso es el lugar. */
@@ -21,7 +21,7 @@ export const medio = (q: Enemy) => ({ x: q.x + q.size / 2, y: q.y + q.size / 2 }
 /** De aquí a su presa. */
 export const hacia = (o: Turno) => Math.atan2(o.m.y - o.y, o.m.x - o.x), lejos = (o: Turno) => Math.hypot(o.m.x - o.x, o.m.y - o.y);
 /** La pose en la que va y qué tanto lleva. */
-export const haz = (o: Turno, gesto: string | undefined, k = 0) => { o.q.gesto = gesto; o.q.gestoK = entre(k, 0, 1); };
+export const haz = (o: Turno, gesto: string | undefined, k = 0) => { o.q.gesto = gesto; o.q.gestoK = entre(k, 0, 1); if (gesto !== 'apunta' && gesto !== 'dispara') o.q.mira = undefined; };
 export const ve = (o: Turno, a = hacia(o)) => { o.q.moveAngle = a; if (Math.abs(Math.cos(a)) > .18) o.q.voltea = Math.cos(a) > 0; };
 /** Camina sin perder hacia dónde ve. Dice si pudo. */
 export function anda(o: Turno, dx: number, dy: number) { const a = o.q.moveAngle, libre = o.m.camina(dx, dy); o.q.moveAngle = a; const p = medio(o.q); o.x = p.x; o.y = p.y; return libre; }
@@ -31,6 +31,10 @@ export const arrima = (o: Turno, cuanto: number, hasta = 60) => { const a = haci
 export const medioPaso = (o: Turno, aqui: number) => { const a = hacia(o), r = entre((lejos(o) - aqui) / 50, -1, 1); anda(o, Math.cos(a) * r * o.m.paso * .7, Math.sin(a) * r * o.m.paso * .7); };
 /** De dónde le salen los tiros: la mano de enfrente, el pecho o la boca. */
 export function boca(o: Turno, alto = .4, al = .34) { const m = MEDIDA[o.ficha.nivel], l = o.q.voltea ? 1 : -1; return { x: entre(o.x + l * m.ancho * al, T * .7, AN - T * .7), y: Math.max(T * .9, o.y - m.alto * alto + m.pisa * .3) }; }
+/** La punta del cañón de una máquina, apuntando para allá. */
+export function canon(o: Turno, a: number) { const c = codoDe(o.q); o.q.mira = a; return { x: entre(c.x + Math.cos(a) * c.l, T * .7, AN - T * .7), y: entre(c.y + Math.sin(a) * c.l, T * .7, AL - T * .7) }; }
+/** Hacia dónde está su presa vista desde el cañón. */
+export const apuntale = (o: Turno) => { const c = codoDe(o.q); return Math.atan2(o.m.y - c.y, o.m.x - c.x); };
 /** A dónde tirarle desde ahí: una sí a donde está y otra no, a donde va a estar. */
 export function tino(o: Turno, p: { x: number; y: number }, i: number, vel: number) { const { m } = o, d = Math.hypot(m.x - p.x, m.y - p.y), k = i % 2 ? 0 : Math.min(70, d / vel) * .85; return Math.atan2(entre(m.y + m.vy * k, T, AL - T) - p.y, entre(m.x + m.vx * k, T, AN - T) - p.x); }
 /** Avienta varias en abanico. */

@@ -50,8 +50,8 @@ export function pintaPisoGente(c: Pincel, sala: RoomContent, f: number, quieto: 
     }
     // Se va haciendo chica al apagarse, pero la orilla roja sigue siendo hasta donde quema.
     const queda = Math.min(1, l.dura / 26), R = l.r * (.55 + .45 * queda), g = quieto ? 0 : Math.floor(f / 6); c.globalAlpha = .28 * queda; elipse(c, x, y, R + 5, R * .72 + 4, '#ff9a3d'); c.globalAlpha = Math.max(.35, queda);
-    elipse(c, x, y, R + 1, R * .72 + 1, TINTA); elipse(c, x, y, R, R * .72, ROJO); if (l.de === 'crepa') { elipse(c, x, y, R - 3, R * .72 - 2, '#c98a2e'); elipse(c, x, y, R - 6, R * .72 - 4, '#f0c052'); for (const [a, b] of [[-7, -3], [6, 2], [-2, 6], [9, -6]]) r(c, x + a, y + b, 3, 2, '#92601f'); } else { elipse(c, x, y, R - 2, R * .72 - 1.5, '#3c3654'); r(c, x - 4, y - 2, 4, 3, '#ff9a3d'); r(c, x + 2, y + 1, 3, 2, '#ffd45e'); }
-    const n = l.de === 'crepa' ? 5 : 3; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + .4, d = R * (l.de === 'crepa' ? .62 : .5), h = Math.round((l.de === 'crepa' ? 14 : 12) * queda); if (h > 3) c.drawImage(llama((g + i) % 4), Math.round(x + Math.cos(a) * d - 4), Math.round(y + Math.sin(a) * d * .66 - h + 3), 9, h); }
+    elipse(c, x, y, R + 1, R * .72 + 1, TINTA); elipse(c, x, y, R, R * .72, ROJO); if (l.de === 'crepa') { elipse(c, x, y, R - 3, R * .72 - 2, '#c98a2e'); elipse(c, x, y, R - 6, R * .72 - 4, '#f0c052'); for (const [a, b] of [[-7, -3], [6, 2], [-2, 6], [9, -6]]) r(c, x + a, y + b, 3, 2, '#92601f'); } else if (l.de === 'masa') { elipse(c, x, y, R - 2, R * .72 - 1.5, '#4a2b22'); elipse(c, x, y, R - 6, R * .72 - 4, '#7a4a32'); for (const [a, b] of [[-8, -3], [5, 2], [-2, 5], [8, -5], [-1, -6]]) { const k = quieto ? 2 : 1.4 + (Math.sin(f * .09 + a) + 1) * 1.1; elipse(c, x + a, y + b, k + 1, k * .8 + .6, '#2a1210'); elipse(c, x + a, y + b, k, k * .8, '#ffb04a'); } } else if (l.de === 'aceite') { elipse(c, x, y, R - 2, R * .72 - 1.5, '#191430'); c.globalAlpha = .7 * queda; elipse(c, x - R * .2, y - R * .2, R * .42, R * .2, '#5a4f8a'); elipse(c, x - R * .24, y - R * .24, R * .2, R * .07, '#c9b6ff'); c.globalAlpha = Math.max(.35, queda); } else { elipse(c, x, y, R - 2, R * .72 - 1.5, '#3c3654'); r(c, x - 4, y - 2, 4, 3, '#ff9a3d'); r(c, x + 2, y + 1, 3, 2, '#ffd45e'); }
+    const n = l.de === 'crepa' ? 5 : l.de === 'masa' ? 0 : 3; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + .4, d = R * (l.de === 'crepa' ? .62 : .5), h = Math.round((l.de === 'crepa' ? 14 : 12) * queda); if (h > 3) c.drawImage(llama((g + i) % 4), Math.round(x + Math.cos(a) * d - 4), Math.round(y + Math.sin(a) * d * .66 - h + 3), 9, h); }
     c.globalAlpha = 1;
   }
 }
@@ -68,6 +68,7 @@ export function pintaVuelo(c: Pincel, sala: RoomContent, f: number) {
   for (const l of sala.lumbre ?? []) {
     if (l.avisa <= 0 || !l.desde) continue; const p = 1 - l.avisa / l.total, x = Math.round(l.desde.x + (l.x - l.desde.x) * p), y = Math.round(l.desde.y + (l.y - l.desde.y) * p - Math.sin(p * Math.PI) * 46);
     if (l.de === 'crepa') { const a = Math.floor(f / 4) % 2 ? 4 : 7; elipse(c, x, y, 12, a + 1, ROJO); elipse(c, x, y, 11, a, '#c98a2e'); elipse(c, x, y, 9, a - 2, '#ffd98a'); r(c, x - 4, y - 1, 3, 2, '#92601f'); r(c, x + 3, y, 3, 1, '#92601f'); }
+    else if (l.de === 'masa') { elipse(c, x, y, 9, 9, ROJO); elipse(c, x, y, 7.6, 7.6, '#5b3728'); elipse(c, x - 1, y - 2, 5.4, 4.6, '#8a5738'); r(c, x - 3, y - 1, 4, 1, '#ffcf5a'); r(c, x + 1, y - 1, 1, 4, '#ff8a3d'); }
     else { const g = Math.floor(f / 3) % 2; c.globalAlpha = .4; elipse(c, x, y, 8, 8, '#ff9a3d'); c.globalAlpha = 1; elipse(c, x, y, 5, 5, ROJO); elipse(c, x, y, 4, 4, '#3c3654'); r(c, x - 2 + g, y - 2, 3, 2, '#ffd45e'); r(c, x, y + 1, 2, 1, '#ff9a3d'); }
   }
 }

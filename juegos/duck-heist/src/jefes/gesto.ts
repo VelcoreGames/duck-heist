@@ -4,15 +4,15 @@ import type { Estilo, Ficha } from './estilos';
 
 /** [dx, dy, giro, ancho, alto] en puntos de la sala. */
 export type Mov = [number, number, number, number, number];
-export interface Pose { raiz: Mov; torso: Mov; cabeza: Mov; brazoA: Mov; brazoB: Mov; pieA: Mov; pieB: Mov; atras: Mov; /** Giro del arma, visto desde el torso. */ arma: number; /** Qué tanto se ve. */ hay: number; /** Le arde el pecho, del 0 al 1. */ pecho: number; /** Estrellitas de mareo. */ mareo: boolean }
+export interface Pose { raiz: Mov; torso: Mov; cabeza: Mov; brazoA: Mov; brazoB: Mov; canon: Mov; pieA: Mov; pieB: Mov; atras: Mov; /** Giro del arma, visto desde el torso. */ arma: number; /** Qué tanto se ve. */ hay: number; /** Le arde el pecho, del 0 al 1. */ pecho: number; /** Estrellitas de mareo. */ mareo: boolean }
 const S = Math.sin, pinza = (v: number) => Math.max(0, Math.min(1, v)), suave = (k: number) => k * k * (3 - 2 * k), sale = (k: number) => 1 - (1 - k) ** 3, entra = (k: number) => k * k * k;
 const mez = (a: number, b: number, k: number) => a + (b - a) * k;
-export const quieta = (): Pose => ({ raiz: [0, 0, 0, 1, 1], torso: [0, 0, 0, 1, 1], cabeza: [0, 0, 0, 1, 1], brazoA: [0, 0, 0, 1, 1], brazoB: [0, 0, 0, 1, 1], pieA: [0, 0, 0, 1, 1], pieB: [0, 0, 0, 1, 1], atras: [0, 0, 0, 1, 1], arma: 0, hay: 1, pecho: 0, mareo: false });
+export const quieta = (): Pose => ({ raiz: [0, 0, 0, 1, 1], torso: [0, 0, 0, 1, 1], cabeza: [0, 0, 0, 1, 1], brazoA: [0, 0, 0, 1, 1], brazoB: [0, 0, 0, 1, 1], canon: [0, 0, 0, 1, 1], pieA: [0, 0, 0, 1, 1], pieB: [0, 0, 0, 1, 1], atras: [0, 0, 0, 1, 1], arma: 0, hay: 1, pecho: 0, mareo: false });
 /** Qué tan rápido respira y camina cada estilo. */
 const RITMO: Record<Estilo, number> = { pesados: 2, acero: 1.9, maquinas: 2.4, maldicion: 1.6, lucha: 3 };
 
 /** `t` en segundos, `anda` qué tanto se está moviendo (0 a 1), `m` el tamaño de la figura en medidas del dibujo. */
-export function pose(f: Ficha, gesto: string | undefined, k: number, t: number, anda: number): Pose {
+export function pose(f: Ficha, gesto: string | undefined, k: number, t: number, anda: number, mira = 0): Pose {
   const p = quieta(), r = RITMO[f.estilo], flota = f.cuerpo === 'vuela' || f.cuerpo === 'espectro', masa = f.cuerpo === 'masa', u = f.nivel === 'mini' ? .62 : f.nivel === 'sub' ? .78 : 1; k = pinza(k);
   // De base: respira; y si anda, camina.
   const b = S(t * r), w = t * (6 + r * 1.5) * (.6 + anda * .5);
@@ -53,8 +53,8 @@ export function pose(f: Ficha, gesto: string | undefined, k: number, t: number, 
     // Le faltó el aire: aquí se le pega de más.
     case 'mareo': { const q = k > .88 ? 1 - suave((k - .88) / .12) : 1; echa(S(t * 4) * .09 * q - .05 * q, S(t * 4) * 3 * q); p.cabeza[2] = (S(t * 4 + 1) * .2 + .1) * q; p.cabeza[1] += 5 * q; brazos(-.12 * q + S(t * 4) * .1, .12 * q + S(t * 4) * .1); agarra(-.5 * q); p.raiz[4] = 1 - .06 * q; p.mareo = q > .5; break; }
     // Máquinas.
-    case 'apunta': { const q = sale(k); brazos(.06 * q + S(k * 50) * .015 * k, -.06 * q); agarra(0); echa(.05 * q, 3 * q); p.pecho = q; break; }
-    case 'dispara': { const a = Math.max(0, S(t * 46)); brazos(.08 + a * .05, -.05 - a * .04); p.brazoA[0] = a * 4; p.brazoB[0] = -a * 2; echa(.03 * a, a * 2); p.pecho = .6 + a * .4; break; }
+    case 'apunta': { const q = sale(k); brazos(0, -.06 * q); p.canon[2] = mira * q + S(k * 50) * .03 * k; agarra(0); p.pecho = q; break; }
+    case 'dispara': { const a = Math.max(0, S(t * 46)); brazos(0, -.05 - a * .04); p.canon[2] = mira; p.canon[0] = Math.cos(mira) * a * 4; p.canon[1] = S(mira) * a * 4; p.brazoB[0] = -a * 2; p.pecho = .6 + a * .4; break; }
     case 'carga': { const q = k; p.torso[0] += S(t * 70) * 1.4 * q; p.torso[1] += 3 * q; p.pecho = q; brazos(.3 * q, -.3 * q); p.raiz[4] = 1 - .05 * q; break; }
     // Maldición.
     case 'jala': { const q = k < .12 ? k / .12 : k > .9 ? 1 - (k - .9) / .1 : 1; brazos(1.7 * q + S(t * 11) * .06, -1.7 * q); agarra(.3 * q); echa(.12 * q); p.cabeza[2] = -.16 * q; p.pecho = q; p.torso[3] = 1 + S(t * 13) * .025 * q; p.raiz[1] -= 4 * q; break; }

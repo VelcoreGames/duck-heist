@@ -46,7 +46,7 @@ import { pasoRadio } from '../atraco/radio';
 import { dondeTeVio, GOLPE, MAREO, pasoSucesos } from '../tren/sucesos';
 import { BALAS as BALAS_TREN, cuidan, despierta, dormido, enciende, FAROL, noLastima, pasoLumbre, perfora, seOye, vuelve } from '../tren/gente';
 import { abierto, ABIERTO, acabaJefe, actoParaTodos, intocable, noPega, noSeApunta, pasoActo, pasoCosa, piensaJefe, preparaJefe, rompeCosa, seQuita, type Cosa, type ManosJefe } from '../tren/jefes';
-import { cuerpoDe, medidaDe, techoDe } from '../jefes/estilos';
+import { codoDe, cuerpoDe, medidaDe, techoDe } from '../jefes/estilos';
 import { alCaer, COLOR_CAE, pasoGolpes } from '../jefes/golpes';
 import { acomoda, blando, cambiaCuerpo, peleaJefe, PIEZA_ROTA, piezasDe, rompeCuerpo, rompioPieza, volando } from '../jefes/mente';
 import { DEL_TREN } from '../tren/fichasJefes';
@@ -2810,7 +2810,7 @@ export function updateEngine(engine: GameEngine) {
   if(content.acto?.golpes&&!quietos)pasoGolpes(content,{x:player.x+7,y:player.y+8,golpea:(parte=1)=>damagePlayer(engine,1,'projectile',false,parte),
     corre:(dx,dy)=>{if(boxBlocked(room,player.x+dx,player.y+dy,14,16))return false;player.x=clamp(player.x+dx,4,CANVAS_WIDTH-18);player.y=clamp(player.y+dy,4,CANVAS_HEIGHT-20);return true;},
     chispa:(x,y,n,color)=>spawn(engine,x,y,'spark',n,color),cae:g=>{const[n,suena]=alCaer(g);if(n)engine.shakeIntensity=Math.max(engine.shakeIntensity,n);if(suena)playPelea(suena,g.x);if(g.k==='disco')spawn(engine,g.x,g.y,'spark',6,COLOR_CAE[g.fx]??'#ffe0a0');},
-    donde:id=>{const q=content.enemies.find(o=>o.id===id);return q&&{x:q.x+q.size/2,y:q.y+q.size/2};}});
+    donde:g=>{const q=content.enemies.find(o=>o.id===g.de);return q&&(g.k==='rayo'?codoDe(q):{x:q.x+q.size/2,y:q.y+q.size/2});}});
 
   // --- Artillería aérea de jefes/subjefes ---
   // Antes estos ataques eran sólo óvalos de fuego dibujados en el suelo.

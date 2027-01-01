@@ -5,7 +5,7 @@ import { formaDe, MEDIDA, type Ficha, type Nivel } from './estilos';
 import { pose, type Mov, type Pose } from './gesto';
 import { ARMADORES } from './dibujo';
 
-export type Miembro = 'raiz' | 'torso' | 'cabeza' | 'brazoA' | 'brazoB' | 'pieA' | 'pieB' | 'atras' | 'arma';
+export type Miembro = 'raiz' | 'torso' | 'cabeza' | 'brazoA' | 'brazoB' | 'canon' | 'pieA' | 'pieB' | 'atras' | 'arma';
 /** Una pieza tal como la pide el armador, en medidas del dibujo: 170 de alto, con el cero entre los pies. */
 export interface Trazo {
   /** Con quién se mueve. */ de: Miembro; /** Su eje. */ ej: [number, number]; haz: (p: Pieza) => void; fin?: Fin;
@@ -18,7 +18,7 @@ interface Capa extends Trazo { h?: Hoja | null; x: number; y: number }
 export interface Figura { f: Ficha; z: number; capas: Capa[]; luces: Luz[]; ejes: Record<Miembro, [number, number]>; sombra: number; faltan: number; uso: number }
 
 export const DIBUJO = 170; const figuras = new Map<string, Figura>(), TOPE = 26; let uso = 0;
-const EJES: Record<Miembro, [number, number]> = { raiz: [0, 0], torso: [0, -36], cabeza: [0, -104], brazoA: [-42, -92], brazoB: [42, -92], pieA: [-17, -34], pieB: [17, -34], atras: [0, -104], arma: [-62, -46] };
+const EJES: Record<Miembro, [number, number]> = { raiz: [0, 0], torso: [0, -36], cabeza: [0, -104], brazoA: [-42, -92], brazoB: [42, -92], canon: [-62, -70], pieA: [-17, -34], pieB: [17, -34], atras: [0, -104], arma: [-62, -46] };
 /** La figura de ese jefe. Nace vacía: sus piezas se dibujan conforme se ocupan o poco a poco con `adelanta`. */
 export function figuraDe(id: string, fase = 0, nivel?: Nivel): Figura {
   const o = formaDe(id, fase, nivel), k = `${id}:${o.cual}${nivel ?? ''}`; let g = figuras.get(k); if (!g) {
@@ -31,13 +31,14 @@ function dibuja(g: Figura, c: Capa) { const [a, t, b] = c.caja ?? [104, -200, 8]
 export function adelanta(ids: string[], ms = 4, fase = 0) { const f = performance.now() + ms; for (const id of ids) { const g = figuraDe(id, fase); if (g.faltan) for (const c of g.capas) if (c.h === undefined) { dibuja(g, c); if (performance.now() > f) return false; } } return true; }
 
 export interface Opciones { /** Cuánto se ve, del 0 al 1. */ alfa?: number; /** Destello del golpe, del 0 al 1. */ golpe?: number; color?: Color; voltea?: boolean; anda?: number; nivel?: Nivel; sinSombra?: boolean; sinLuz?: boolean; /** Todo de un color: para la presentación en negro. */ silueta?: Color }
-type Quien = Pick<Enemy, 'bossType' | 'bossPhase' | 'gesto' | 'gestoK' | 'alto' | 'bossParts'> & { id?: number };
+type Quien = Pick<Enemy, 'bossType' | 'bossPhase' | 'gesto' | 'gestoK' | 'alto' | 'mira' | 'bossParts'> & { id?: number };
 const viva = (q: Quien, id?: string) => !id || !q.bossParts?.length || (q.bossParts.find(b => b.id === id)?.hp ?? 1) > 0;
 export const seVe = (c: { desde?: number; hasta?: number; pieza?: string; si?: (q: { gesto?: string }) => boolean }, q: Quien, fase = formaDe(q.bossType, q.bossPhase).fase) => (!c.si || c.si(q)) && (c.desde ?? 0) <= fase && fase < (c.hasta ?? 9) && viva(q, c.pieza);
 const mueve = (c: CanvasRenderingContext2D, e: [number, number], z: number, m: Mov) => { c.translate(Math.round(e[0] * z + m[0]), Math.round(e[1] * z + m[1])); if (m[2]) c.rotate(m[2]); if (m[3] !== 1 || m[4] !== 1) c.scale(m[3], m[4]); c.translate(-Math.round(e[0] * z), -Math.round(e[1] * z)); };
 /** Deja el lienzo parado en ese miembro. */
 function entra(c: CanvasRenderingContext2D, g: Figura, p: Pose, de: Miembro) {
   const z = g.z; if (de === 'raiz') return; if (de === 'pieA' || de === 'pieB') return mueve(c, g.ejes[de], z, p[de]); mueve(c, g.ejes.torso, z, p.torso); if (de === 'torso') return;
+  if (de === 'canon') { if (!g.f.cuerpo.startsWith('vuela')) mueve(c, g.ejes.brazoA, z, p.brazoA); return mueve(c, g.ejes.canon, z, p.canon); }
   if (de === 'arma') { mueve(c, g.ejes.brazoA, z, p.brazoA); return mueve(c, g.ejes.arma, z, [0, 0, p.arma - p.brazoA[2], 1, 1]); } mueve(c, g.ejes[de], z, p[de]);
 }
 function piezas(c: CanvasRenderingContext2D, g: Figura, q: Quien, p: Pose, t: number, tinte?: Color) {
@@ -46,7 +47,7 @@ function piezas(c: CanvasRenderingContext2D, g: Figura, q: Quien, p: Pose, t: nu
 let aparte: HTMLCanvasElement | null = null; const AW = 340, AH = 300, AX = 170, AY = 262;
 /** Pinta el cuerpo con los pies en (x, y). `t` va en segundos. */
 export function pintaCuerpo(c: CanvasRenderingContext2D, q: Quien, x: number, y: number, t: number, o: Opciones = {}) {
-  const g = figuraDe(q.bossType, q.bossPhase, o.nivel), p = pose(g.f, q.gesto, q.gestoK ?? 0, t, o.anda ?? 0), alto = q.alto ?? 0, v = o.voltea ? -1 : 1, alfa = (o.alfa ?? 1) * p.hay; x = Math.round(x); y = Math.round(y); if (alfa <= .01) return;
+  const g = figuraDe(q.bossType, q.bossPhase, o.nivel), p = pose(g.f, q.gesto, q.gestoK ?? 0, t, o.anda ?? 0, q.mira === undefined ? 0 : Math.atan2(-Math.sin(q.mira), o.voltea ? Math.cos(q.mira) : -Math.cos(q.mira))), alto = q.alto ?? 0, v = o.voltea ? -1 : 1, alfa = (o.alfa ?? 1) * p.hay; x = Math.round(x); y = Math.round(y); if (alfa <= .01) return;
   const arma = (k: CanvasRenderingContext2D) => { k.imageSmoothingEnabled = false; k.scale(v, 1); k.translate(Math.round(p.raiz[0]), Math.round(p.raiz[1] * (g.f.nivel === 'mini' ? .7 : 1))); if (p.raiz[2]) { const h = -MEDIDA[g.f.nivel].alto * .3; k.translate(0, h); k.rotate(p.raiz[2]); k.translate(0, -h); } if (p.raiz[3] !== 1 || p.raiz[4] !== 1) k.scale(p.raiz[3], p.raiz[4]); };
   const golpe = o.golpe ?? 0; c.save();
   if (golpe > 0 || alfa < .99 || o.silueta) {
