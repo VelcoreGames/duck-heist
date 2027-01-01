@@ -30,7 +30,7 @@ const garra: Hace = o => {
 const arrolla: Hace = o => {
   const { t, f, n, m, q } = o, rasca = 36 - f * 4, corre = 64, uno = rasca + corre, veces = 1 + (f > 0 ? 1 : 0), i = Math.floor((t - 1) / uno), k = (t - 1) % uno + 1; if (k === 1) m.avisa('charge');
   if (k <= rasca) { if (k < rasca - 20) ve(o); if (k === rasca - 20) carril(o, 20); haz(o, 'carga', k / rasca); q.telegraph = k / rasca; if (k === 4) m.ruido('motor', o.x); return; } q.telegraph = 0; haz(o, 'corre', (k - rasca) / corre); const topo = embiste(o, 4.3 + f * .3); if (k % 9 === 0) m.quema(o.x, o.y + 8, { r: 13, avisa: 9, dura: 120 + n * 20, de: 'aceite' });
-  if (!topo && k < uno) return; m.ruido('choca', o.x); m.tiembla(6); m.chispa(o.x, o.y, 12, '#ffd45e'); if (i + 1 >= veces) { abre(o, 60); return true; } q.turno = (i + 1) * uno;
+  if (!topo && k < uno) return; m.ruido('choca', o.x); m.tiembla(6); m.chispa(o.x, o.y, 12, '#ffd45e'); if (n) corona(o, 5 + n + Math.min(3, m.piso), 2.5, bala(o)); if (i + 1 >= veces) { abre(o, 60); return true; } q.turno = (i + 1) * uno;
 };
 /** Suelta a sus drones y se cubre con una ráfaga pareja. */
 const drones: Hace = o => { const { t, f, n, m } = o; haz(o, 'carga', t / 40); ve(o); o.q.telegraph = t < 26 ? t / 26 : 0; if (t === 1) m.avisa('charge'); if (t === 26) { m.llama(['dron_policial'], 2 + Math.min(n, 2) + (f ? 1 : 0)); corona(o, 8 + n * 2, 2.4, bala(o)); m.ruido('motor', o.x); } if (t === 46 && lejos(o) > 40) abanico(o, 3 + f, .16, 3.2, bala(o)); return t > 62; };

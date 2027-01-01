@@ -4,7 +4,7 @@ import type { BossPartState, Enemy, RoomContent } from '../game/types';
 import { formaDe, medidaDe, type Estilo } from './estilos';
 import { avisaCae } from './caidas';
 import { MEDIDA } from './estilos';
-import { abanico, anda, bala, entre, hacia, haz, lejos, medio, ve, type ManosPelea, type Repertorio, type Turno } from './manos';
+import { abanico, anda, bala, corona, entre, hacia, haz, lejos, medio, ve, type ManosPelea, type Repertorio, type Turno } from './manos';
 import { PESADOS } from './ataques/pesados';
 import { ACERO } from './ataques/acero';
 import { MAQUINAS } from './ataques/maquinas';
@@ -19,9 +19,9 @@ export function planDe(q: Pick<Enemy, 'bossType' | 'bossPhase' | 'bossParts'>): 
   const mio = n ? gira : gira.slice(0, 3 + Math.min(1, fase)), puede = mio.filter(h => viva(q as Enemy, r.usa?.[h])); return puede.length ? puede : ['misiles'];
 }
 /** Lo que descansa entre un ataque y otro, según su tamaño y la fase. */
-export const PAUSA = [[40, 30], [36, 28, 24], [30, 24, 18]];
+export const PAUSA = [[24, 16], [24, 18, 14], [22, 16, 12]];
 /** Cada cuánto avienta algo mientras tanto, según su tamaño. */
-export const FONDO = [150, 112, 84];
+export const FONDO = [74, 62, 52];
 const empieza = (q: Enemy, hace: string) => { q.hace = hace; q.turno = 0; q.telegraph = 0; q.cubre = undefined; };
 /** Un cuadro de su pelea. */
 export function peleaJefe(q: Enemy, c: RoomContent, m: ManosPelea) {
@@ -33,17 +33,17 @@ export function peleaJefe(q: Enemy, c: RoomContent, m: ManosPelea) {
   }
   if (!q.hace) empieza(q, 'pasea'); const t = o.t = q.turno = (q.turno ?? 0) + 1, cuanto = Math.min(n, 2);
   if (q.hace === 'cambia') { if (t === 1) m.ruido('ruge'); haz(o, 'cambia', t / 46); if (t >= 46) { haz(o, undefined); empieza(q, 'pasea'); } return; }
-  const r = REPERTORIO[ficha.estilo]; if (!r.calla.includes(q.hace!)) fondo(o, cuanto);
+  const r = REPERTORIO[ficha.estilo]; fondo(o, cuanto, r.calla.includes(q.hace!) ? m.piso > 1 ? .5 : 0 : 1);
   if (q.hace === 'pasea') {
     haz(o, undefined); ve(o); ronda(o, [96, 112, 128][cuanto]); const e = PAUSA[cuanto][Math.min(PAUSA[cuanto].length - 1, o.f)] * m.ritmo; if (t < e) return;
     const l = planDe(q); q.bossAttackIndex = ((q.bossAttackIndex ?? -1) + 1) % l.length; empieza(q, l[q.bossAttackIndex]); return;
   }
   const h = r.hace[q.hace!]; if (!h || h(o)) { if (!q.abierto) haz(o, undefined); q.alto = 0; q.flying = false; empieza(q, 'pasea'); m.acabo(); }
 }
-/** Lo que avienta entre ataque y ataque. */
-function fondo(o: Turno, n: number) {
-  const a = o.c.acto ??= {}, cada = FONDO[n] * Math.max(.45, 1 / Math.max(.5, o.m.prisa)) * (1 - o.m.piso * .03); a.fondo = (a.fondo ?? 0) + 1; if (a.fondo < cada) return; a.fondo = 0; a.van = (a.van ?? 0) + 1; const v = 2.7 + o.m.piso * .08;
-  abanico(o, n > 1 ? 2 + (o.f > 1 ? 1 : 0) : n ? 2 : 1, .22, v, bala(o), a.van); o.m.ruido('avienta', o.x);
+/** Lo que avienta entre ataque y ataque. Entre más abajo del banco, más seguido y de a más. */
+function fondo(o: Turno, n: number, deja: number) {
+  const a = o.c.acto ??= {}, p = o.m.piso, duro = Math.max(0, o.m.prisa - 1), cada = FONDO[n] * Math.max(.4, 1 / Math.max(.5, o.m.prisa) - duro * .5) * (1.25 - p * .12); a.fondo = (a.fondo ?? 0) + deja; if (!deja || a.fondo < cada) return; a.fondo = 0; a.van = (a.van ?? 0) + 1; const van = a.van, mas = Math.floor(p / 2) + Math.round(duro * 4);
+  if (n > 1 && p > 2 && van % 4 === 0) corona(o, 8 + p + mas, 2.3 + duro, bala(o)); else abanico(o, (n > 1 ? 2 + (o.f > 1 ? 1 : 0) : n ? 2 : 1) + mas, .2, 2.7 + p * .12 + duro * 1.4, bala(o), van); o.m.ruido('avienta', o.x);
 }
 /** Da la vuelta alrededor de ti, a esa distancia. */
 function ronda(o: Turno, aqui: number) {
