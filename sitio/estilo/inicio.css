@@ -6,7 +6,7 @@
 .pared h1{font-size:clamp(2.7rem,6vw,5.4rem);font-weight:800;letter-spacing:-.045em;line-height:.96}
 .pared .entrada{max-width:40ch;padding-bottom:.4em;font-size:clamp(1.06rem,1.35vw,1.22rem);color:var(--tinta-2)}
 .pared .carteles{margin-top:clamp(20px,3.4vh,40px)}
-.pared .carteles.de-1{--cuantos:3}.pared .carteles.de-2{--cuantos:3}.pared .carteles.de-3{--cuantos:3}
+.pared .carteles.de-1{--cuantos:3}.pared .carteles.de-2{--cuantos:3}.pared .carteles.de-3{--cuantos:3}.pared .carteles.de-5{--cuantos:5}
 .repisa{margin-top:clamp(52px,6vw,84px)}
 .repisa-cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
 .repisa h2{font-size:clamp(1.5rem,2.4vw,2.1rem);font-weight:800}
