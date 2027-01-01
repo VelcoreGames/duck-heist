@@ -7,6 +7,7 @@ import type { GameEngine } from './types';
 import { seededRandom } from './random';
 import { completeTutorial } from './tutorial';
 import { specialRoomKeyCost } from './keyAccess';
+import { enTarjeta } from '../taller/taller';
 
 export const ROOM_STYLE:Record<RoomType,{label:string;color:string;symbol:string}> = {
   [RoomType.START]:{label:'ENTRADA',color:'#63accc',symbol:'start'},
@@ -64,7 +65,7 @@ export function knownPath(e:GameEngine,destination:string):string[] {
 }
 
 export function openFloorMap(e:GameEngine) {
-  if(e.swap || ![GameState.PLAYING,GameState.PAUSED,GameState.FLOOR_INTRO,GameState.BOSS_INTRO].includes(e.state)) return false;
+  if(enTarjeta(e) || ![GameState.PLAYING,GameState.PAUSED,GameState.FLOOR_INTRO,GameState.BOSS_INTRO].includes(e.state)) return false;
   e.mapView.returnState=e.state;e.mapView.selected=e.currentKey;e.mapView.frame=0;e.mapView.gpsTarget=null;
   e.state=GameState.MAP;e.keys={};e.mouseDown=false;sueltaArma(e);e.pad.shoot=false;e.pad.moveX=0;e.pad.moveY=0;playUiOpen();e.onStateChange?.(e.state);
   completeTutorial(e,'map');

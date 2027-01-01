@@ -21,6 +21,7 @@ import {
 import { T } from './i18n';
 import { getBuild, PASSIVE_RULES, ACTIVE_RULES, FOODS } from './itemRules';
 import { abreDe, compa, delDia, escogido, golpeDe, leeBanda, ponMarca, presoDe, quienEs, type Quien } from '../banda/banda';
+import { armaDe, enTarjeta, hallada, juntoALaMesa, mejora, MESA, nivelDe } from '../taller/taller';
 import { AJUSTE, ganaNivel, leeSeBusca, nivelVa, recargo, REGLA, sanaNivel, yaGano as ganoAlguna } from '../sebusca/sebusca';
 import { abreJaula, ALCANCE_JAULA, cuerpoJaula, jaulaDe, lejosDeJaula, sitioJaula } from '../banda/celda';
 import { cajasSinFin, comeDelTupper, cortaInterferencia, duerme, EMBESTIDA, embiste, esquivePide, gratis, guardaComida, libraBalas, libraToques, sanaTupper, interferencia, interfiere, pasoInterferencia, sinCorriente } from '../banda/habilidades';
@@ -39,7 +40,7 @@ import { aimVector } from './aim';
 import { throwBreadGrenade, updateGrenades } from './grenades';
 import { combo } from '../atraco/combos';
 import { aQuienBrinca, avienta, busca, calienta, desliza, frena, fuerzaDe, gatillo, palomitas, resbala, rompe, seAhoga, sueltaArma, visteBala } from '../atraco/armas';
-import { alcanza, distraido, nuevoTajo, pegando, picadas, puntosDe, type Tajo } from '../atraco/cerca';
+import { alcanza, distraido, esVuelta, nuevoTajo, pegando, picadas, puntosDe, type Tajo } from '../atraco/cerca';
 import { ALCANCE_SOBORNO, aceptaSoborno, alEntrar, bajaAlerta, mueveAlerta, pasoAlerta, ruido, sirenasDe, sobornar, suerteDeCofre, suerteDeMigajas, subeAlerta, vienenRefuerzos } from '../atraco/alerta';
 import { mideCampo, siguiente, type Campo } from '../salas/rodeo';
 import { armaPelea, frenaBala, fuerza, NUEVOS, piensaGuardia, RONDA_NUEVOS, sumaUno } from '../atraco/guardias';
@@ -70,7 +71,7 @@ import type {
 import {
   playShoot, playHit, playMetal, playPop, playPickup, playHurt, playExplosion, playDash,
   playDoorLock, playDoorUnlock, playUiMove, playUiSelect, playUiBack,
-  playEquip, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
+  playEquip, playTaller, playUiOpen, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
   playCoin,playHeal,playRarityPickup,playRoomClear,playCritical,playEnemyDeath,playBossWin,playReturn,playBounce,playFootstep,playDoorStyle,
   playApagon, playPelea, playDanger, playVaultIntroCue, playSirena, playBossHit, playBossPart, playDefeat, playBreak, playCoins, playEnemyShot, playGuards, playHeartbeat, playKey, playShield, playThrow, playVan, playWallHit, setSoundPlace, playRosca, playEnganche, playJefe, playViaje, playTecho, playTic, playPatrullas,
@@ -513,6 +514,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
       break;
     default: break;
   }
+  ponMesa(engine,room,content);
   despejaPuestos(room,content);
   return content;
 }
@@ -594,6 +596,8 @@ function applyDoorTiles(room: MapRoom) {
 const lejosDe=(p:{x:number;y:number},q:{x:number;y:number})=>dist(p.x+7,p.y+8,q.x,q.y);
 
 /** Ningún mueble queda encima de la camioneta, las mesitas, el premio o lo que tenga esa sala, y siempre hay por dónde llegar a ellos. */
+/** La mesa del taller, en la entrada de cada piso y de cada tramo. Ni en Sin fin ni en la fuga. */
+function ponMesa(engine:GameEngine,room:MapRoom,content:RoomContent){if(room.type===RoomType.START&&engine.gameMode!=='endless'&&room.piso===undefined)content.taller={...MESA};}
 function despejaPuestos(room:MapRoom,content:RoomContent){
   const fijos:ObstacleRect[]=specialSolidRects(room.type,content);if(!fijos.length)return;
   if(room.type===RoomType.GUN_VAN)fijos.push({x:CANVAS_WIDTH/2-120,y:78,w:240,h:98}); // el cajón pintado donde se estaciona
@@ -973,7 +977,7 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine), nive
   engine.swapSel = 0;
   engine.pickupCard = null;
   engine.mouseDown=false;engine.keys={};engine.hitStop=0;engine.deathEchoes=[];engine.decoy=null;
-  engine.grenades=[];engine.remoteBomb=null;engine.drone=null;engine.interferencia=0;engine.coffeeCrash=0;engine.activeSwap=null;
+  engine.grenades=[];engine.remoteBomb=null;engine.drone=null;engine.interferencia=0;engine.coffeeCrash=0;engine.activeSwap=null;engine.taller=null;
   engine.knownSynergies=[];engine.synergyNotice=null;engine.newRecord=false;engine.runRecorded=false;engine.tooltip={key:'',since:0};
   engine.bossIntroSeen = {};
   engine.overlayLabels = [];
@@ -1007,7 +1011,7 @@ export function startDailyChallenge(engine:GameEngine) {
   engine.shakeIntensity=0;engine.restartHold=0;engine.bossDefeatTimer=0;engine.rewardDropTimer=0;engine.floorClearTimer=0;
   engine.swap=null;engine.swapGuard=0;engine.swapSel=0;engine.pickupCard=null;
   engine.mouseDown=false;engine.keys={};engine.hitStop=0;engine.deathEchoes=[];engine.decoy=null;
-  engine.grenades=[];engine.remoteBomb=null;engine.drone=null;engine.interferencia=0;engine.coffeeCrash=0;engine.activeSwap=null;
+  engine.grenades=[];engine.remoteBomb=null;engine.drone=null;engine.interferencia=0;engine.coffeeCrash=0;engine.activeSwap=null;engine.taller=null;
   engine.knownSynergies=[];engine.synergyNotice=null;engine.newRecord=false;engine.runRecorded=false;engine.tooltip={key:'',since:0};
   engine.bossIntroSeen={};engine.overlayLabels=[];engine.transition={active:false,timer:0,total:22,dir:null,targetKey:null};
   enterRoom(engine,engine.map.startKey,null);engine.floorIntroTimer=110;engine.state=GameState.FLOOR_INTRO;
@@ -1307,14 +1311,14 @@ function restoreSavedPlayer(engine:GameEngine,saved:any){
     ...savedPlayer,quien,tupper:quien==='tupper'?sanaTupper(savedPlayer.tupper):[],manoFina:quien==='ganzua'&&savedPlayer.manoFina!==false,
     weapons:[0,1].map(i=>{
       const id=(savedWeapons[i] as any)?.id;
-      return id&&WEAPONS[id]?{...WEAPONS[id]}:null;
+      return id&&WEAPONS[id]?armaDe(id,(savedWeapons[i] as any).nivel,(savedWeapons[i] as any).cambio):null;
     }) as GameEngine['player']['weapons'],
     items:Array.isArray(savedPlayer.items)?savedPlayer.items.filter((id:string)=>!!ITEMS[id]):[],
     activeItem:savedPlayer.activeItem&&ACTIVE_ITEMS[savedPlayer.activeItem]?savedPlayer.activeItem:'emergency_quack',
     dashHitIds:Array.isArray(savedPlayer.dashHitIds)?savedPlayer.dashHitIds:[],
     vx:Number(savedPlayer.vx)||0,
     vy:Number(savedPlayer.vy)||0,
-    moving:false,charge:0,cargando:null,tajo:null,filo:false,
+    moving:false,charge:0,cargando:null,tajo:null,repite:null,filo:false,
   };
   if(!engine.player.weapons[0]&&!engine.player.weapons[1])engine.player.weapons[0]={...WEAPONS.quack_blaster};
   if(!engine.player.weapons[engine.player.activeWeapon])engine.player.activeWeapon=engine.player.weapons[0]?0:1;
@@ -1447,6 +1451,8 @@ export function resumeHeistGame(engine:GameEngine,raw=localStorage.getItem('duck
       if(!engine.fuga&&esUltimo(engine.map.floorIndex))for(const c of engine.contents.values())if(c.stairs){delete c.stairs;ponerPan(engine,c);}
 
       for(const [roomKey,c] of engine.contents)c.jaula=jaulaDe(engine.map.rooms.get(roomKey)!,c.jaula);
+      // Los atracos guardados antes del taller también reciben su mesa; si la pantalla es de otro ancho, queda en su lugar.
+      if(!engine.fuga)for(const [roomKey,c] of engine.contents){const r=engine.map.rooms.get(roomKey)!;ponMesa(engine,r,c);if(c.taller)despejaPuestos(r,c);}
 
       // Repara checkpoints existentes. Algunas versiones podían guardar una
       // celda de puerta como muro aunque room.doors siguiera indicando una
@@ -1491,7 +1497,7 @@ export function resumeHeistGame(engine:GameEngine,raw=localStorage.getItem('duck
       engine.frame=Math.max(engine.frame,Number(cp.frame)||0);
 
       engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];
-      engine.swap=null;engine.activeSwap=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
+      engine.swap=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
       engine.restartHold=0;engine.bossDefeatTimer=0;engine.rewardDropTimer=0;engine.floorClearTimer=0;
       engine.hitStop=0;engine.shakeIntensity=0;engine.runRecorded=false;engine.tooltip={key:'',since:0};
       engine.pad={...engine.pad,moveX:0,moveY:0,shoot:false};
@@ -1514,7 +1520,7 @@ export function resumeHeistGame(engine:GameEngine,raw=localStorage.getItem('duck
     engine.contents=new Map();engine.currentKey=engine.map.startKey;
     engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];
     engine.grenades=[];engine.remoteBomb=null;engine.decoy=null;engine.drone=null;engine.interferencia=0;
-    engine.swap=null;engine.activeSwap=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
+    engine.swap=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
     engine.transition={active:false,timer:0,total:22,dir:null,targetKey:null};
     engine.restartHold=0;engine.bossDefeatTimer=0;engine.rewardDropTimer=0;engine.floorClearTimer=0;
     engine.hitStop=0;engine.shakeIntensity=0;engine.runRecorded=false;engine.tooltip={key:'',since:0};
@@ -1590,7 +1596,7 @@ export function resumeEndlessGame(engine:GameEngine,raw=localStorage.getItem('du
     engine.contents.set(engine.currentKey,{enemies:[],pickups:[],items:[],puddles:[],doorAnim:{},lockFlash:0,combatTimer:0,ambient:0,magnet:0});
     room.generated=true;room.visited=true;room.cleared=true;
     engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];engine.grenades=[];engine.remoteBomb=null;engine.decoy=null;engine.drone=null;engine.interferencia=0;
-    engine.swap=null;engine.activeSwap=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
+    engine.swap=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
     if(cp.arena) {
       // Entre varios: la arena y la ronda, tal como iban.
       const {plano,limpia,contenido}=cp.arena,antes=cp.endless as EndlessState;
@@ -1819,7 +1825,7 @@ export function startEndlessGame(engine:GameEngine,quien:Quien=escogido(engine))
   room.generated=true;room.visited=true;room.cleared=true;
   engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];engine.grenades=[];
   engine.stats={breadStolen:0,enemiesDefeated:0,roomsCleared:0,goldenCrumbs:0,floorsCleared:0};
-  engine.swap=null;engine.activeSwap=null;engine.pickupCard=null;engine.bossIntroSeen={};engine.keys={};engine.mouseDown=false;
+  engine.swap=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.bossIntroSeen={};engine.keys={};engine.mouseDown=false;
   engine.roomLabel='ATRACO SIN FIN';engine.roomLabelTimer=0;engine.endless.awaitingReward=false;engine.runRecorded=false;
   engine.state=GameState.PLAYING;setMusic('run',0);queueNextEndlessRound(engine,42);
 }
@@ -1873,7 +1879,7 @@ export function recycleEndlessRewards(engine:GameEngine) {
 }
 
 export function recycleNearestEndlessFloorItem(engine:GameEngine) {
-  if(engine.gameMode!=='endless'||engine.state!==GameState.PLAYING||engine.swap||engine.activeSwap)return false;
+  if(engine.gameMode!=='endless'||engine.state!==GameState.PLAYING||enTarjeta(engine))return false;
   const content=getContent(engine),p=engine.player;
   let best=-1,bestDist=34;
   for(let i=0;i<content.items.length;i++){
@@ -2074,7 +2080,7 @@ export function agarrarPan(engine:GameEngine) {
   engine.alert=100;engine.letreroAlerta=null;engine.alertaExplicada=true;
   engine.map=engine.juntos?.mapa(-1)??(tren?mapaSalida(engine.run.seed):mapaFuga());engine.contents=new Map();engine.seenRoomKeys=[];engine.stainedFloor=-1;
   engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.grenades=[];engine.deathEchoes=[];
-  engine.remoteBomb=null;engine.swap=null;engine.activeSwap=null;engine.pickupCard=null;engine.toastTimer=0;engine.hitStop=0;
+  engine.remoteBomb=null;engine.swap=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.toastTimer=0;engine.hitStop=0;
   engine.player.iFrames=Math.max(engine.player.iFrames,70);
   saveProgress(engine);
   // La sala nueva se abre como al cruzar una puerta. Entrar guarda el atraco con el pan ya en la espalda.
@@ -2480,7 +2486,7 @@ export function updateEngine(engine: GameEngine) {
   if (engine.state !== GameState.PLAYING) return;
 
   // Menú de reemplazo de arma u objeto activo abierto → el mundo espera
-  if ((engine.swap || engine.activeSwap) && !engine.juntos) return;
+  if (enTarjeta(engine) && !engine.juntos) return;
   // Salió el muñequito: jugando a solas, todo espera un segundo.
   if((engine.run.rosca?.fiesta??0)>FIESTA-PAUSA&&!engine.juntos){engine.run.rosca!.fiesta!--;updateParticles(engine);return;}
 
@@ -2740,6 +2746,7 @@ export function updateEngine(engine: GameEngine) {
     playShoot(activeWeapon(player).id,player.x+7);
   }
   if(player.tajo)pasoTajo(engine,currentRoom(engine),getContent(engine));
+  if(player.repite&&--player.repite.en<=0){const q=player.repite;player.repite=null;if(player.hp>0&&activeWeapon(player).id===q.arma)fireWeapon(engine,q.x,q.y,q.carga,true);}
 
   // Cooldown de CUAC / OBJETO ACTIVO con sonido de LISTO único
   if (player.activeItemCooldown > 0) {
@@ -2815,7 +2822,7 @@ export function updateEngine(engine: GameEngine) {
     }
     if(e.hp<=0) continue;
     if((e.resbalaEspera ?? 0)>0) e.resbalaEspera!--;
-    if(desliza(e,(dx,dy)=>{const x=e.x,y=e.y;moveEnemy(e,room,dx,dy);return Math.abs(e.x-x-dx)<.01&&Math.abs(e.y-y-dy)<.01||Math.hypot(dx,dy)<1.2;},topa=>{spawn(engine,e.x+e.size/2,e.y,'star',5,'#ffe27a');engine.shakeIntensity=Math.max(engine.shakeIntensity,1.6);playHit(e.x+e.size/2);if(topa)damageEnemy(engine,e,topa,false,content);})) continue;
+    if(desliza(e,(dx,dy)=>{const x=e.x,y=e.y;moveEnemy(e,room,dx,dy);return Math.abs(e.x-x-dx)<.01&&Math.abs(e.y-y-dy)<.01||Math.hypot(dx,dy)<1.2;},topa=>{spawn(engine,e.x+e.size/2,e.y,'star',5,'#ffe27a');engine.shakeIntensity=Math.max(engine.shakeIntensity,1.6);playHit(e.x+e.size/2);if(topa)damageEnemy(engine,e,topa,false,content);})) {tumbaBolos(engine,content,e);continue;}
     if(e.isBoss) e.sinCorriente=interferencia(engine)>0;
     if(sinCorriente(engine,e)) { duerme(e);continue; }
     if((e.stunned ?? 0)>0) { e.stunned!--;continue; }
@@ -2884,7 +2891,7 @@ export function updateEngine(engine: GameEngine) {
     for (const e of [...content.enemies]) {
       if (dist(p.x, p.y, e.x + e.size / 2, e.y + e.size / 2) < (p.radius ?? 22)) {
         if(p.kind==='huevo'){if(resbala(e)){spawn(engine,e.x+e.size/2,e.y+e.size,'hit',4,'#fff3d8');playBounce(e.x);}}
-        else if(p.kind==='fire'||p.kind==='radiation') {if(engine.frame%30===0) damageEnemy(engine,e,p.kind==='radiation'?4:3,false,content);}
+        else if(p.kind==='fire'||p.kind==='radiation') {if(engine.frame%30===0) damageEnemy(engine,e,p.golpe??(p.kind==='radiation'?4:3),false,content);}
         else { e.slowTimer=12;e.slowPower=p.kind==='smoke'?.35:Math.min(.7,build.pond?.5+build.wetSocks:build.wetSocks||.5); }
       }
     }
@@ -3133,6 +3140,11 @@ export function updateEngine(engine: GameEngine) {
     clearBound(engine,'interact');
   }
 
+  // --- La mesa del taller ---
+  if(content.taller && room.cleared && bound(engine,'interact') && juntoALaMesa(engine,content)) {
+    clearBound(engine,'interact');engine.mouseDown=false;sueltaArma(engine);player.interactFlash=10;engine.taller={en:engine.currentKey};completeTutorial(engine,'taller');playUiOpen();return;
+  }
+
   // --- El Pan Dorado ---
   if (content.pan) {
     content.pan.luz=Math.min(1,content.pan.luz+.02);
@@ -3330,7 +3342,7 @@ export function updateEngine(engine: GameEngine) {
     if(engine.gameMode==='heist')clearHeistCheckpoint(engine);
     sueltaArma(engine);
     engine.state = GameState.GAME_OVER;
-    engine.swap=null;engine.mouseDown=false;engine.keys={};
+    engine.swap=null;engine.taller=null;engine.mouseDown=false;engine.keys={};
     engine.endFrame=engine.frame;
     engine.pauseIndex = 0;
     playDefeat();setMusic('menu');
@@ -3373,7 +3385,7 @@ function tryGiveWeapon(engine: GameEngine, itemId: string, from: 'floor' | 'pede
   const p = engine.player;
   const empty = p.weapons.findIndex(w => w === null);
   if (empty >= 0) {
-    p.weapons[empty] = { ...WEAPONS[itemId] };
+    p.weapons[empty] = hallada(engine,itemId,from==='floor'?getContent(engine).items[srcIndex]:null);
     if (empty === 0) p.activeWeapon = 0;
     else p.switchAnim = 10;   // la nueva arma se muestra, pero no te la cambia en pleno combate
     recordWeapon(engine,itemId);
@@ -3390,7 +3402,7 @@ function tryGiveWeapon(engine: GameEngine, itemId: string, from: 'floor' | 'pede
 }
 
 export function cycleWeapon(engine: GameEngine, dir: number) {
-  if(engine.state!==GameState.PLAYING || engine.swap || engine.transition.active) return;
+  if(engine.state!==GameState.PLAYING || enTarjeta(engine) || engine.transition.active) return;
   const p = engine.player;
   const owned = p.weapons.map((w, i) => (w ? i : -1)).filter(i => i >= 0);
   if (owned.length < 2) return;
@@ -3429,7 +3441,7 @@ export function confirmSwap(engine: GameEngine) {
   if(req.from==='shop' && p.crumbs<shopPrice(engine,content.shopItems![req.srcIndex])) {playDeny();cancelSwap(engine);return;}
   req.slot=engine.swapSel;
   const old = p.weapons[req.slot];
-  p.weapons[req.slot] = { ...WEAPONS[req.itemId] };
+  p.weapons[req.slot] = hallada(engine,req.itemId,req.from==='floor'?source:null);
   p.activeWeapon = req.slot;sueltaArma(engine);
   p.switchAnim = 14;
   recordWeapon(engine,req.itemId);
@@ -3452,7 +3464,7 @@ export function confirmSwap(engine: GameEngine) {
     const s = content.shopItems?.[req.srcIndex];
     if (s) { p.crumbs -= shopPrice(engine,s);p.couponUsed=true;s.soldAt=engine.frame;merchantSpeak(engine,'No hago devoluciones.'); }
   }
-  if (old && req.from!=='endless') content.items.push({ x: dx, y: dy, itemId: old.id, isWeapon: true, isActive: false });
+  if (old && req.from!=='endless') content.items.push({ x: dx, y: dy, itemId: old.id, isWeapon: true, isActive: false, nivel: nivelDe(old), ...(old.cambio===undefined?null:{cambio:old.cambio}) });
   if(req.from==='endless'){
     engine.endless.rewardOptions=[];engine.endless.awaitingReward=false;
     if(!openEndlessMarketIfNeeded(engine))queueNextEndlessRound(engine,42);
@@ -3466,11 +3478,21 @@ export function confirmSwap(engine: GameEngine) {
 }
 
 export function cancelSwap(engine: GameEngine) {
-  if (!engine.swap && !engine.activeSwap) return;
+  if (!enTarjeta(engine)) return;
   engine.swap = null;
   engine.activeSwap = null;
+  engine.taller = null;
   clearBound(engine,'interact');engine.mouseDown=false;
   playUiBack();
+}
+
+/** En la mesa: sube el arma de ese hueco. En el último nivel, con el cambio que se escogió. */
+export function mejoraEnTaller(engine: GameEngine, hueco: number, cambio?: number): boolean {
+  if (!mejora(engine, hueco, cambio)) { playDeny(); return false; }
+  const p = engine.player, w = p.weapons[hueco]!;
+  sueltaArma(engine); p.activeWeapon = hueco; p.switchAnim = 14; Object.assign(engine.taller!, { elige: undefined, subio: hueco, van: (engine.taller!.van ?? 0) + 1 }); const mesa = getContent(engine).taller; if (mesa) mesa.hace = engine.frame;
+  playTaller(nivelDe(w)); spawn(engine, MESA.x, MESA.y - 4, 'spark', 14, '#ffd45e'); spawn(engine, p.x + 7, p.y + 8, 'star', 6, '#ffe27a');
+  return true;
 }
 
 function offerActiveSwap(engine: GameEngine, itemId: string, from: 'floor' | 'pedestal' | 'shop' | 'choice', srcIndex: number, wx: number, wy: number): boolean {
@@ -3706,7 +3728,7 @@ function daTajo(engine:GameEngine,w:WeaponDef,a:number,b:ReturnType<typeof getBu
 
 /** Un cuadro del golpe que trae en las manos. */
 function pasoTajo(engine:GameEngine,room:MapRoom,content:RoomContent) {
-  const p=engine.player,j=p.tajo!,w=WEAPONS[j.arma],k=w.cerca!,x=p.x+7,y=p.y+8;
+  const p=engine.player,j=p.tajo!,w=p.weapons.find(q=>q?.id===j.arma)??WEAPONS[j.arma],k=w.cerca!,x=p.x+7,y=p.y+8;
   if(pegando(j)&&p.hp>0) {
     if(j.t===j.tarda)empiezaTajo(engine,room,content,j,w);
     if(k.balas)for(const q of [...engine.projectiles]) {
@@ -3744,12 +3766,16 @@ function dondeLeDa(e:Enemy,j:Tajo,x:number,y:number):{x:number;y:number}|null {
 }
 /** El golpe ya llegó: pasa por la misma puerta que las balas, para que cuenten escudos, piezas, críticos y todo lo demás. */
 function golpeaDeCerca(engine:GameEngine,room:MapRoom,content:RoomContent,e:Enemy,en:{x:number;y:number},j:Tajo,w:WeaponDef) {
-  const k=w.cerca!,p=engine.player,cx=e.x+e.size/2-p.x-7,cy=e.y+e.size/2-p.y-8,a=Math.hypot(cx,cy)<2?j.a:Math.atan2(cy,cx),antes=e.hp,golpe=j.golpe*(w.id==='butter_knives'?picadas(engine,e):1);
+  const k=w.cerca!,p=engine.player,cx=e.x+e.size/2-p.x-7,cy=e.y+e.size/2-p.y-8,a=Math.hypot(cx,cy)<2?j.a:Math.atan2(cy,cx),antes=e.hp,golpe=j.golpe*(w.id==='butter_knives'?picadas(engine,e,w.hace?.picadas):1);
   const b=makeProjectile(en.x,en.y,Math.cos(a)*.01,Math.sin(a)*.01,'tajo',golpe,true,5,{piercing:true,corte:true,vence:w.id==='dough_hammer',radius:3,burning:j.quema,knockback:w.knockback,sourceWeapon:w.id,damageScaled:true,originDamage:golpe,hitEnemies:new Set(content.enemies.filter(q=>q!==e).map(q=>q.id))});
   const otras=engine.projectiles;engine.projectiles=[b];pasoBala(engine,room,content,0);engine.projectiles=[...otras,...engine.projectiles.filter(q=>q!==b)];
   spawnWeaponImpact(engine,b,en.x,en.y);
   if(e.hp>=antes||e.hp<=0)return;
-  if(k.empuje)avienta(e,Math.cos(a),Math.sin(a),k.empuje,k.topa?20:10,k.topa);
+  // El tenedor que enreda jala: lo trae hasta donde estás, sin encimártelo.
+  if(w.hace?.jala){const d=Math.hypot(cx,cy);if(d>30)avienta(e,-Math.cos(a),-Math.sin(a),Math.min(8,(d-22)*.15),14);}
+  else if(k.empuje)avienta(e,Math.cos(a),Math.sin(a),k.empuje,k.topa?20:10,k.topa);
+  if(w.hace?.bolos&&e.desliza)Object.assign(e.desliza,{bolos:j.golpe*.8*fuerza(e),ya:[e.id]});
+  if(w.hace?.marea)aturde(engine,e,w.hace.marea);
   if(k.marea&&!e.isBoss&&e.behavior!=='camera'&&e.behavior!=='turret'){e.stunned=Math.max(e.stunned??0,k.marea);e.windup=0;e.chargeTimer=0;e.telegraph=0;}
   if(w.id==='mixer_saw')frena(e,e.isBoss?.1:.35,14);
 }
@@ -3762,10 +3788,64 @@ function empiezaTajo(engine:GameEngine,room:MapRoom,content:RoomContent,j:Tajo,w
     if(tile===TILE_WALL){abreSecreta(engine,room,tx,ty);break;}
     if(tile>=OBSTACLE_BASE)damageObstacleTile(engine,room,content,tx,ty,j.golpe);
   }
+  tallerDeCerca(engine,j,w,x,y);
   if(w.cerca!.modo!=='mazo')return;
-  const gx=x+c*26,gy=y+s*26;engine.shakeIntensity=Math.max(engine.shakeIntensity,3.2);
+  const lejos=esVuelta(j)?0:26,gx=x+c*lejos,gy=y+s*lejos;engine.shakeIntensity=Math.max(engine.shakeIntensity,3.2);
   spawn(engine,gx,gy,'smoke',7,'#cbb89a');spawn(engine,gx,gy,'spark',6,'#ffe2a8');
   if(combo(engine,'butter_quake'))rompe(content,makeProjectile(gx,gy,0,0,'huevo',0,true,1,{alRomper:'huevo'}));
+}
+/** Lo que el taller le agregó a un golpe de cerca: el corte que vuela, el cuchillo, las migajas de la vuelta o la masa que salpica. */
+function tallerDeCerca(engine:GameEngine,j:Tajo,w:WeaponDef,x:number,y:number) {
+  const h=w.hace;if(!h)return;
+  const sale=(type:string,a:number,v:number,golpe:number,vida:number,opts:Partial<Projectile>={})=>{engine.projectiles.push(makeProjectile(x+Math.cos(a)*12,y+Math.sin(a)*12,Math.cos(a)*v,Math.sin(a)*v,type,golpe,true,vida,{sourceWeapon:w.id,damageScaled:true,originDamage:golpe,baseSpeed:v,burning:j.quema,knockback:.4,hija:true,...opts}));};
+  if(h.vuela)sale('corte',j.a,8.5,j.golpe*.42,Math.round(CANVAS_WIDTH/20),{piercing:true,parteBalas:true,radius:11});
+  if(h.cuchillo)sale('cuchillo',j.a+rng(-.08,.08),9.5,j.golpe*.42,18,{radius:4});
+  if(h.migajas&&esVuelta(j))for(let i=0;i<h.migajas;i++)sale('migaja',j.a+(i+.5)/h.migajas*Math.PI*2,7,j.golpe*.34,22);
+  if(h.salpica&&engine.player.shotCounter%5===0)for(let i=0;i<3;i++)sale('masa',j.a+rng(-1.2,1.2),rng(4.2,6),j.golpe*.9,20,{radius:5,frena:[.45,70]});
+}
+/** La que explota, al primer guardia que toca o donde se acaba. Una sola vez, y nunca te lastima. */
+function terminaDeTaller(engine:GameEngine,content:RoomContent,q:Projectile) {
+  const r=q.hace?.truena;if(!r||q.deOtro||q.hija)return;q.hija=true;
+  explode(engine,makeProjectile(q.x,q.y,0,0,'baguette',q.damage*(q.hace!.trueno??.5),true,1,{explode:r,sourceWeapon:q.sourceWeapon,burning:q.burning,damageScaled:true}),content,false);
+}
+/** Cada cuadro de vuelo: el corte parte balas y la bola deja lumbre por donde pasa. */
+function pasoDeTaller(engine:GameEngine,content:RoomContent,p:Projectile) {
+  if(p.parteBalas)for(const q of engine.projectiles)if(!q.friendly&&q.lifetime>0&&dist(q.x,q.y,p.x,p.y)<(p.radius??4)+(q.radius??4)+4){q.lifetime=0;q.explode=0;spawn(engine,q.x,q.y,'spark',4,'#fff4cf');playMetal(q.x);}
+  if(!p.hace?.estela||p.rastro&&dist(p.x,p.y,p.rastro.x,p.rastro.y)<22)return;
+  p.rastro={x:p.x,y:p.y};const mias=content.puddles.filter(q=>!q.ajeno&&q.kind==='fire'&&q.radius===16);if(mias.length>=14)content.puddles.splice(content.puddles.indexOf(mias[0]),1);
+  content.puddles.push({x:p.x,y:p.y,life:130,kind:'fire',radius:16,golpe:9});
+}
+/** Al rebotar: la que va con rumbo voltea hacia el guardia más cercano, y la carambola vuelve a pegarles a todos. */
+function rebotaDeTaller(content:RoomContent,p:Projectile) {
+  if(p.hace?.otraVez)p.hitEnemies.clear();if(!p.hace?.rumbo)return;
+  let va:{x:number;y:number}|null=null,mejor=1e9;for(const e of content.enemies){if(e.hp<=0||p.hitEnemies.has(e.id)||noSeApunta(e)||intocable(e))continue;const b=bulto(e),d=dist(p.x,p.y,b.x,b.y);if(d<mejor){mejor=d;va=b;}}
+  if(va){const v=Math.hypot(p.vx,p.vy),a=Math.atan2(va.y-p.y,va.x-p.x);p.vx=Math.cos(a)*v;p.vy=Math.sin(a)*v;}
+}
+/** Después de pegar, el patito con rumbo rebota en el guardia y el rayo del espejo se refleja: los dos van contra otro que esté cerca. */
+function saltaDeTaller(engine:GameEngine,content:RoomContent,e:Enemy,p:Projectile) {
+  const h=p.hace;if(!h||p.deOtro||!(h.rumbo&&p.bounces>0||h.refleja&&!p.hija))return false;
+  let va:{x:number;y:number}|null=null,mejor=170;for(const q of content.enemies){if(q===e||q.hp<=0||p.hitEnemies.has(q.id)||noSeApunta(q)||intocable(q))continue;const b=bulto(q),d=dist(p.x,p.y,b.x,b.y);if(d<mejor){mejor=d;va=b;}}
+  if(!va)return false;
+  const v=Math.hypot(p.vx,p.vy),a=Math.atan2(va.y-p.y,va.x-p.x);p.vx=Math.cos(a)*v;p.vy=Math.sin(a)*v;p.damage*=.85;
+  if(h.rumbo){p.bounces--;playBounce(p.x);}else p.hija=true;spawn(engine,p.x,p.y,'star',2,'#fff1a8');return true;
+}
+/** El huevo de doble yema: dos salen a los lados y buscan a alguien más. Si no hay nadie más, regresan con el mismo. */
+function parteEnDos(engine:GameEngine,content:RoomContent,e:Enemy,p:Projectile) {
+  const otros=content.enemies.some(q=>q!==e&&q.hp>0&&!noSeApunta(q)&&!intocable(q)),a=Math.atan2(p.vy,p.vx),b=bulto(e);
+  for(const s of [-1,1]){const g=a+s*1.7,golpe=p.damage*.36;engine.projectiles.push(makeProjectile(b.x+Math.cos(g)*(b.rx+12),b.y+Math.sin(g)*(b.ry+12),Math.cos(g)*7.5,Math.sin(g)*7.5,p.type,golpe,true,70,{sourceWeapon:p.sourceWeapon,damageScaled:true,originDamage:golpe,radius:p.radius,baseSpeed:7.5,burning:p.burning,knockback:.8,busca:true,hija:true,hitEnemies:new Set(otros?[e.id]:[])}));}
+}
+/** El taller marea un momento y luego deja descansar: nadie se queda tieso para siempre. A los jefes no. */
+function aturde(engine:GameEngine,e:Enemy,n:number) {
+  if(e.isBoss||e.hp<=0||e.behavior==='camera'||e.behavior==='turret'||engine.frame<(e.descansa??0))return;
+  e.descansa=engine.frame+n+110;e.stunned=Math.max(e.stunned??0,n);e.windup=0;e.chargeTimer=0;e.telegraph=0;spawn(engine,e.x+e.size/2,e.y,'star',3,'#ffe27a');
+}
+/** El guardia que salió volando se lleva a los que encuentra: les duele y también salen empujados, una sola vez cada uno. */
+function tumbaBolos(engine:GameEngine,content:RoomContent,e:Enemy) {
+  const d=e.desliza;if(!d?.bolos)return;
+  for(const q of [...content.enemies]) {
+    if(q===e||q.hp<=0||d.ya!.includes(q.id)||intocable(q)||dist(e.x+e.size/2,e.y+e.size/2,q.x+q.size/2,q.y+q.size/2)>(e.size+q.size)/2+5)continue;
+    d.ya!.push(q.id);avienta(q,d.x,d.y,5,14);playHit(q.x);spawn(engine,q.x+q.size/2,q.y,'star',5,'#ffe27a');damageEnemy(engine,q,Math.max(1,Math.round(d.bolos)),false,content);
+  }
 }
 /** Una bóveda secreta detrás de esta pared: con pegarle se abre. */
 function abreSecreta(engine:GameEngine,room:MapRoom,tx:number,ty:number) {
@@ -3775,14 +3855,15 @@ function abreSecreta(engine:GameEngine,room:MapRoom,tx:number,ty:number) {
 }
 /** Lo que pasa donde se rompe: un charco, brasas o la olla de palomitas. */
 function seRompe(engine:GameEngine,content:RoomContent,q:Projectile) {
+  terminaDeTaller(engine,content,q);
   if(q.alRomper!=='palomitas'){rompe(content,q);return;}
   if(q.deOtro)return;
   const golpe=q.damage*.45;spawn(engine,q.x,q.y,'crumb',6,'#fff1c9');spawn(engine,q.x,q.y,'spark',4,'#ffd45e');playPop(q.x);
   // Con todas las yemas y la mantequilla encima, las ollas llenaban la sala: si ya vuelan muchas balas, truena con menos.
-  for(const s of palomitas(Math.max(3,Math.min(combo(engine,'extra_butter')?16:8,190-engine.projectiles.length)),random))engine.projectiles.push(makeProjectile(q.x,q.y,Math.cos(s.a)*s.v,Math.sin(s.a)*s.v,'palomita',golpe,true,s.vida,{sourceWeapon:q.sourceWeapon,damageScaled:true,originDamage:golpe,radius:4,burning:q.burning,knockback:.6,hitEnemies:new Set(q.hitEnemies)}));
+  for(const s of palomitas(Math.max(3,Math.min((combo(engine,'extra_butter')?16:8)+(q.hace?.familiar??0),190-engine.projectiles.length)),random))engine.projectiles.push(makeProjectile(q.x,q.y,Math.cos(s.a)*s.v,Math.sin(s.a)*s.v,'palomita',golpe,true,s.vida,{sourceWeapon:q.sourceWeapon,damageScaled:true,originDamage:golpe,radius:4,burning:q.burning,knockback:.6,frena:q.hace?.pega,hitEnemies:new Set(q.hitEnemies)}));
 }
 
-function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
+function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1, otra = false) {
   const p = engine.player;
   const w = activeWeapon(p);
   const b=getBuild(p);
@@ -3791,14 +3872,15 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
   const len = Math.hypot(dx, dy);
   if (!len) return;
   dx /= len; dy /= len;
+  if(w.hace?.repite&&!otra)p.repite={en:Math.max(2,Math.min(w.hace.repite,Math.floor(w.fireRate/b.fireRate/2))),x:dx,y:dy,carga,arma:w.id};
   p.shotCounter++;ruido(engine,currentRoom(engine),getContent(engine),w.id);
   if(!w.cerca&&!engine.juntos?.espejo)for(const q of seOye(getContent(engine),p.x+7,p.y+8)){spawn(engine,q.x+q.size/2,coronilla(q)-4,'star',4,'#ffe27a');playDanger('aim');}
   weaponRunStat(engine,w.id).shots++;
-  if(w.cerca){calienta(engine,w.id);daTajo(engine,w,Math.atan2(dy,dx),b);return;}
+  if(w.cerca){calienta(engine,w);daTajo(engine,w,Math.atan2(dy,dx),b);return;}
 
   const baseCount=w.projectileCount+(b.triple&&p.shotCounter%4===0?2:0);
   const count=baseCount*(b.twinCannon?2:1);
-  const abre=calienta(engine,w.id),haces:number[][]=[];
+  const abre=calienta(engine,w),haces:number[][]=[];
 
   for (let i = 0; i < count; i++) {
     let a=Math.atan2(dy,dx);
@@ -3822,7 +3904,7 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
     let burning = false;
     if(w.carga) dmg*=fuerzaDe(carga);
     if (p.items.includes('toaster') && p.shotCounter % 5 === 0) { if(!w.rayo)type = 'toast'; dmg *= 1.5; burning = true; }
-    if (b.burn>0 || random()<b.burnChance || (w.id==='baguette_launcher'&&b.burnChance>0) || w.id==='brulee_torch') burning = true;
+    if (b.burn>0 || random()<b.burnChance || (w.id==='baguette_launcher'&&b.burnChance>0) || w.id==='brulee_torch' || w.hace?.quema) burning = true;
     p.projectileCounter++;
     const bounces=w.bounces+b.bounces+(b.fifthBounce && p.projectileCounter%5===0?1:0)+(w.id==='rubber_duck_cannon'&&combo(engine,'rubber_butter')?2:0);
     const speed=w.projectileSpeed*b.projectileSpeed;
@@ -3834,18 +3916,18 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
       w.id==='baguette_launcher'||w.id==='plasma_baker'||w.id==='baguette_sniper'?10:8;
     const corta=w.id==='breadcrumb_shotgun';
     // El búmeran llega siempre a la misma distancia, sin importar el tamaño de la sala.
-    const life=w.boomerang?44:w.rayo?38:w.id==='brulee_torch'?24:scaledProjectileLifetime(corta?26:80,corta);
+    const life=Math.round((w.boomerang?44:w.rayo?38:w.id==='brulee_torch'?24:scaledProjectileLifetime(corta?26:80,corta))*(w.hace?.vida??1));
     for(let k=0;k<(w.paralelo??1);k++){
-    const lado=(k-((w.paralelo??1)-1)/2)*9;
+    const lado=(k-((w.paralelo??1)-1)/2)*(w.paralelo!>2?7:9);
     const proj=makeProjectile(
       p.x+7+dx*muzzleForward-Math.sin(a)*lado,p.y+8+dy*muzzleForward+Math.cos(a)*lado,
       Math.cos(a)*speed,Math.sin(a)*speed,
       type, dmg, true, life,
       {bounces,piercing:w.piercing,boomerang:w.boomerang,burning,explode:radius,sourceWeapon:w.id,baseSpeed:speed,
-        penetration:b.penetration,knockback:w.knockback,orbit:w.rayo?0:b.spiral?30:b.orbit?21:0,radius:projRadius,nuclear:b.uranium>0,damageScaled:true,bounceBoost:0,originDamage:dmg},
+        penetration:b.penetration+(w.hace?.atraviesa??0),knockback:w.knockback,orbit:w.rayo?0:b.spiral?30:b.orbit?21:0,radius:projRadius,nuclear:b.uranium>0,damageScaled:true,bounceBoost:0,originDamage:dmg},
     );
     proj.ricochetBoost=p.items.includes('industrial_butter');
-    visteBala(proj,w.id,p.shotCounter,i+k,carga);
+    visteBala(proj,w,p.shotCounter,i+k,carga);
     const salen=[proj],gemela=w.id==='golden_egg_revolver'&&combo(engine,'twin_yolk');
     if(w.id==='feather_gun'&&combo(engine,'steel_storm'))proj.piercing=true;
     if (gemela||random()<b.duplicates) salen.push({ ...proj, principal:false, hitEnemies: new Set(),damage:proj.damage*(gemela?.5:1),bounces:proj.bounces+(w.id==='rubber_duck_cannon'&&combo(engine,'duck_rain')?1:0), vx: proj.vx + rng(-0.45, 0.45), vy: proj.vy + rng(-0.45, 0.45) });
@@ -3924,6 +4006,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
     if (p.type==='carta'&&!p.friendly) vuelve(p);
     const aire = room.techo ? enElAire(p.vx, p.vy) : 1;
     p.x += p.vx * aire; p.y += p.vy * aire;
+    if(p.friendly&&!p.deOtro&&(p.parteBalas||p.hace?.estela))pasoDeTaller(engine,content,p);
     if(p.type==='llama'){p.vx*=.955;p.vy*=.955;p.radius=Math.min(11,(p.radius??4)+.38);}
     if(!p.friendly && !p.reflectionTested && player.dashTimer>0 && build.reflectChance && dist(p.x,p.y,player.x+7,player.y+8)<25) {
       p.reflectionTested=true;
@@ -3985,6 +4068,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         const prevX = p.x - p.vx * aire, prevY = p.y - p.vy * aire;
         if (Math.floor(prevX / TILE_SIZE) !== tx) p.vx *= -1; else p.vy *= -1;
         p.x = prevX; p.y = prevY;
+        if(p.friendly&&!p.deOtro)rebotaDeTaller(content,p);
         spawnWeaponImpact(engine,p,p.x,p.y,true);
         if(p.sourceWeapon==='rubber_duck_cannon') playBounce(p.x);else if(p.friendly) playWallHit(p.x);
       } else if(p.boomerang) {
@@ -3993,7 +4077,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
       } else {
         spawn(engine, p.x, p.y, 'hit', 4, p.friendly ? '#fff3b0' : '#ff9f9f');
         if(p.friendly)playWallHit(p.x);
-        if(p.alRomper){p.x-=p.vx*.5;p.y-=p.vy*.5;seRompe(engine,content,p);}
+        if(p.alRomper||p.hace?.truena){p.x-=p.vx*.5;p.y-=p.vy*.5;seRompe(engine,content,p);}
         engine.projectiles.splice(i, 1);
         return;
       }
@@ -4071,7 +4155,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
           const lifeRatio=clamp(p.lifetime/Math.max(1,p.maxLifetime),0,1);
           dmg*=.28+.72*lifeRatio;
         }
-        if(p.sourceWeapon==='toothpick_crossbow'&&distraido(content,e)){dmg*=3;spawn(engine,p.x,p.y,'star',5,'#ffe27a');}
+        if(p.sourceWeapon==='toothpick_crossbow'&&(distraido(content,e)||p.hace?.entero&&e.hp>=e.maxHp)){dmg*=3;spawn(engine,p.x,p.y,'star',5,'#ffe27a');}
         let crit = false;
         let critChance = p.sourceWeapon==='golden_egg_revolver' ? .18 : p.sourceWeapon==='baguette_sniper'||p.sourceWeapon==='plasma_baker' ? .08 : .05;
         critChance+=build.crit;
@@ -4109,13 +4193,17 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         if (p.explode > 0) { explode(engine, p, content); engine.projectiles.splice(i, 1); removed = true; break; }
 
         p.hitEnemies.add(e.id);
+        if(p.frena)frena(e,e.isBoss?p.frena[0]*.3:p.frena[0],p.frena[1]);
+        if(p.hace?.marea&&e.hp>0)aturde(engine,e,p.hace.marea);
+        if(p.hace?.parte&&!p.hija)parteEnDos(engine,content,e,p);
         seRompe(engine,content,p);
+        if(saltaDeTaller(engine,content,e,p))break;
         if((p.salta??0)>0){
-          const otro=aQuienBrinca(p,content.enemies.filter(q=>!noSeApunta(q)&&!intocable(q)));
-          if(otro){const b=bulto(otro),a=Math.atan2(b.y-p.y,b.x-p.x),v=p.baseSpeed??12;engine.projectiles.push(makeProjectile(p.x,p.y,Math.cos(a)*v,Math.sin(a)*v,p.type,p.damage*.8,true,14,{sourceWeapon:p.sourceWeapon,damageScaled:true,originDamage:p.originDamage,radius:p.radius,baseSpeed:v,knockback:.3,burning:p.burning,salta:p.salta!-1,hitEnemies:new Set(p.hitEnemies)}));}
+          const otro=aQuienBrinca(p,content.enemies.filter(q=>!noSeApunta(q)&&!intocable(q)),p.hace?.brinca);
+          if(otro){const b=bulto(otro),a=Math.atan2(b.y-p.y,b.x-p.x),v=p.baseSpeed??12;engine.projectiles.push(makeProjectile(p.x,p.y,Math.cos(a)*v,Math.sin(a)*v,p.type,p.damage*(p.hace?.brinca?1:.8),true,p.hace?.brinca?20:14,{sourceWeapon:p.sourceWeapon,damageScaled:true,originDamage:p.originDamage,radius:p.radius,baseSpeed:v,knockback:.3,burning:p.burning,hace:p.hace,salta:p.salta!-1,hitEnemies:new Set(p.hitEnemies)}));}
         }
         if (p.piercing||p.boomerang) continue;
-        if((p.penetration ?? 0)>0) {p.penetration!--;continue;}
+        if((p.penetration ?? 0)>0) {p.penetration!--;if(p.hace?.cansa)p.damage*=p.hace.cansa;continue;}
         spawnWeaponImpact(engine,p,p.x,p.y,false);
         engine.projectiles.splice(i,1);removed=true;break;
       }
@@ -4147,7 +4235,7 @@ function lastima(engine:GameEngine,yo:GameEngine['player']) {const antes=engine.
 let lastExplosionSfxFrame=-999;
 /** Una explosión que hizo otro aparato: aquí se ve y, si es de un guardia, lastima a quien esté cerca. */
 export function truena(engine:GameEngine,x:number,y:number,radio:number,amiga:boolean,arde:boolean,duele:boolean) {explode(engine,makeProjectile(x,y,0,0,'baguette',0,amiga,1,{explode:radio,burning:arde,deOtro:true}),getContent(engine),duele);}
-function explode(engine: GameEngine, p: Projectile, content: RoomContent, hurtPlayer = p.sourceWeapon !== 'bread_grenade') {
+function explode(engine: GameEngine, p: Projectile, content: RoomContent, hurtPlayer = p.sourceWeapon !== 'bread_grenade' && !p.hija) {
   const radius = p.explode;
   const nuclear=!!p.nuclear;
 
@@ -4157,6 +4245,8 @@ function explode(engine: GameEngine, p: Projectile, content: RoomContent, hurtPl
   spawn(engine, p.x, p.y, 'crumb', nuclear?4:6, '#a67c52');
   spawn(engine, p.x, p.y, 'spark', nuclear?5:6, nuclear?'#b9ef79':'#ff9f43');
 
+  // Pan de racimo: los bolillos salen de la explosión y truenan más allá.
+  if(p.hace?.racimo&&!p.hija&&!p.deOtro){const ya=content.enemies.filter(e=>e.hp>0&&dist(p.x,p.y,e.x+e.size/2,e.y+e.size/2)<radius+e.size/2).map(e=>e.id),gira=random()*6;for(let i=0;i<p.hace.racimo;i++){const a=gira+i/p.hace.racimo*Math.PI*2,v=rng(3.6,4.8);engine.projectiles.push(makeProjectile(p.x,p.y,Math.cos(a)*v,Math.sin(a)*v,'bolillo',p.damage*.42,true,17+Math.floor(random()*6),{explode:34,hija:true,sourceWeapon:p.sourceWeapon,damageScaled:true,burning:p.burning,radius:4,hitEnemies:new Set(ya)}));}}
   if(engine.juntos) {
     if(p.deOtro) {
       // La de otro aparato solo se ve; si es de un guardia, sí lastima a quien esté cerca.
@@ -4954,7 +5044,7 @@ export function damagePlayer(engine: GameEngine, dmgMul: number, source:'contact
 // ---------------------------------------------------------------------------
 export function handleDash(engine: GameEngine) {
   const p = engine.player;
-  if(engine.state!==GameState.PLAYING || engine.swap || engine.transition.active) return;
+  if(engine.state!==GameState.PLAYING || enTarjeta(engine) || engine.transition.active) return;
   if (p.dashCooldown > 0 || p.dashTimer > 0) return;
   let dx = 0, dy = 0;
   if (bound(engine,'moveLeft')) dx = -1;
@@ -4985,7 +5075,7 @@ export function handleDash(engine: GameEngine) {
 
 export function handleActiveItem(engine: GameEngine) {
   const p = engine.player;
-  if(engine.state!==GameState.PLAYING || engine.swap || engine.transition.active) return;
+  if(engine.state!==GameState.PLAYING || enTarjeta(engine) || engine.transition.active) return;
   if (!p.activeItem || (p.activeItemCooldown > 0 && !(p.activeItem==='remote_bomb' && engine.remoteBomb))) return;
   const content = getContent(engine);
   const rule=ACTIVE_RULES[p.activeItem], b=getBuild(p);

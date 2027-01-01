@@ -1,6 +1,7 @@
 // Datos del juego: armas, objetos, enemigos (todo en español)
 import { ACTIVE_RULES, NEW_ACTIVE_ITEMS, NEW_PASSIVE_ITEMS, PASSIVE_RULES } from './itemRules';
 import { EXPANSION_ITEMS, type ItemRole } from './expansion';
+import type { Hace } from '../taller/taller';
 export { BOSSES, SUBBOSSES, MINIBOSSES, FLOOR_BOSS_POOL, FLOOR_SUBBOSS_POOL, FLOOR_MINIBOSS_POOL, FINAL_BOSS_ID } from './bossExpansion';
 export type { BossDef } from './bossExpansion';
 
@@ -48,6 +49,8 @@ export interface WeaponDef {
   salta?: number;
   /** Se usa de cerca, sin balas. */
   cerca?: Cerca;
+  /** Lo que se le hizo en el taller (src/taller/taller.ts): su nivel, cuál de los dos cambios y qué hace con él. De fábrica, nada. */
+  nivel?: number; cambio?: 0 | 1; hace?: Hace;
 }
 /** Cómo pega un arma de cerca: src/atraco/cerca.ts. */
 export interface Cerca {

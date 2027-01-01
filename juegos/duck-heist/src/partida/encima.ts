@@ -8,6 +8,7 @@ import { pintaRadio } from '../atraco/pintaAlerta';
 import { ENGANCHE } from '../tren/salida';
 import { esTren } from '../tren/tren';
 import { aMundo, aPantalla, type Camara } from './camara';
+import { enTarjeta } from '../taller/taller';
 
 export interface Zona { x: number; y: number; w: number; h: number }
 /** `x, y` en pixeles de pantalla; `a` hacia dónde señala; `urge`: ese enemigo está por atacar. */
@@ -73,6 +74,6 @@ export function dibujaEncima(e: GameEngine, c: Camara, quieto: boolean, juega = 
     ctx.restore(); ctx.globalAlpha = 1;
     if (f.radio) { ctx.save(); ctx.translate(q.x - Math.cos(f.a) * 15 * s, q.y - Math.sin(f.a) * 15 * s); ctx.scale(s * 1.25, s * 1.25); pintaRadio(ctx, -3, -4, quieto ? 0 : e.frame); ctx.restore(); }
   }
-  if (juega && e.state === GameState.PLAYING && !e.swap && !e.activeSwap) mira(ctx, e);
+  if (juega && e.state === GameState.PLAYING && !enTarjeta(e)) mira(ctx, e);
   ctx.restore();
 }

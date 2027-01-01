@@ -18,6 +18,8 @@ import { drawHeldWeapon, heldWeapon } from './heldWeapons';
 import { pintaEstela, pintaMango, poseDe, TALLA } from '../atraco/pintaCerca';
 import { drawKawaiiDoor } from './kawaiiRoom';
 import { pintaBala } from './balas';
+import { alcanza } from '../taller/taller';
+import { pintaMesa } from '../taller/pinta';
 import { pintaDudas, pintaLlamada, pintaPuerta, pintaSoborno } from '../atraco/pintaAlerta';
 import { dormido } from '../tren/gente';
 import { pintaGesto, pintaPisoGente, pintaVuelo } from '../tren/pinta/gente';
@@ -641,6 +643,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   if(content.event) drawEvento(ctx,content.event,f);
 
   if(content.soborno)pintaSoborno(ctx,content.soborno,f,engine.settings.reduceMotion);
+  if(content.taller)pintaMesa(ctx,content.taller,f,alcanza(engine),engine.frame-(content.taller.hace??-999),engine.settings.reduceMotion);
   if ((room.type === RoomType.SHOP || room.type === RoomType.GUN_VAN || content.cafe) && content.shopItems) {
     if(room.type===RoomType.GUN_VAN) drawFurgon(ctx,fa);
     else if(content.cafe) drawCafe(ctx,fa);
@@ -816,7 +819,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
       ctx.scale(1.42,1.42);
     }
 
-    if(pan)acomodaPan(ctx,p.type,p.vx,p.vy,f+(i%7)*5,p.radius??5);
+    if(pan)acomodaPan(ctx,p.type,p.vx,p.vy,f+(i%7)*5,p.radius??5,p.hace?.talla);
     pintaBala(ctx,p.type,f);
     ctx.restore();
   }

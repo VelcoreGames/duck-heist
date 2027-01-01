@@ -1,7 +1,8 @@
 import type { GameEngine } from './types';
 import { permanentSnapshot } from './progress';
+import { alcanza } from '../taller/taller';
 
-export type TutorialAction='map'|'wheel'|'dash';
+export type TutorialAction='map'|'wheel'|'dash'|'taller';
 export function completeTutorial(e:GameEngine,action:TutorialAction) {
   if(e.tutorial[action]) return;
   e.tutorial[action]=true;
@@ -16,7 +17,10 @@ function tocaConsejo(e:GameEngine) {
 }
 export function updateTutorial(e:GameEngine) {
   if(e.tutorialHint && --e.tutorialHint.timer<=0) e.tutorialHint=null;
-  if(e.tutorialHint || !e.tutorialRun) return;
+  if(e.tutorialHint) return;
+  // El del taller también le sale a quien ya jugaba: la mesa es nueva para todos. Solo junto a una mesa y si ya alcanza para algo.
+  if(!e.tutorial.taller&&e.run.consejoTaller!==e.map.floorIndex&&e.contents.get(e.currentKey)?.taller&&alcanza(e)) {e.run.consejoTaller=e.map.floorIndex;e.tutorialHint={kind:'taller',timer:360};return;}
+  if(!e.tutorialRun) return;
   if(!e.tutorial.map&&!e.tutorial.mapShown && e.seenRoomKeys.length>=3) {
     e.tutorial.mapShown=true;e.tutorialHint={kind:'map',timer:330};
     if(!e.testing)try{localStorage.setItem('duckheist_save',JSON.stringify(permanentSnapshot(e)));}catch{/* Optional storage. */}

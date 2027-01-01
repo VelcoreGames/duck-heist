@@ -16,6 +16,7 @@ import { nombreNivel, todas } from '../../sebusca/sebusca';
 import { DIFICULTAD_DE, dureza } from '../textos';
 import { dichoTechos } from '../../tren/salida';
 import { esTren } from '../../tren/tren';
+import { cambioDe, NIVELES, nivelDe } from '../../taller/taller';
 import { Banco } from './Plan';
 
 /** "Piso 3 · Almacén de pan", "Tramo 2 · Pasajeros" o "Ronda 12". */
@@ -48,7 +49,7 @@ export function Equipo() {
       <p>{e.gameMode !== 'endless' && `${cuenta(e.stats.roomsCleared, 'sala limpia', 'salas limpias')}, `}{cuenta(e.stats.enemiesDefeated, 'guardia derrotado', 'guardias derrotados')}{e.run.time > 60 && `, ${tiempo(e.run.time)} de atraco`}.</p>
       {amplio && <p>{modo(e)}</p>}
     </header>
-    <div className="mn-llevas-armas">{p.weapons.map((w, i) => w ? <div key={i} data-mano={(p.weapons[1] && i === p.activeWeapon) || undefined}><Icono id={w.id} ancho={amplio ? 84 : 52} /><span>{nombre(w.name)}{p.weapons[1] && i === p.activeWeapon && <small>En la mano</small>}</span></div>
+    <div className="mn-llevas-armas">{p.weapons.map((w, i) => w ? <div key={i} data-mano={(p.weapons[1] && i === p.activeWeapon) || undefined}><Icono id={w.id} ancho={amplio ? 84 : 52} /><span>{nombre(w.name)}{e.gameMode === 'endless' ? p.weapons[1] && i === p.activeWeapon && <small>En la mano</small> : <small>Nivel {nivelDe(w)}{p.weapons[1] && i === p.activeWeapon && ', en la mano'}</small>}</span></div>
       : <div key={i} className="es-vacia"><span>Lugar libre</span></div>)}</div>
     {amplio && <div className="mn-llevas-lista"><h3>{p.items.length ? cuenta(p.items.length, 'objeto', 'objetos') : 'Objetos'}</h3><Objetos ids={p.items} /></div>}
     {amplio && activo && <div className="mn-llevas-activo"><span className="mn-hueco-icono"><Icono id={activo.id} ancho={60} /></span><p><b>{nombre(activo.name)}</b>{frase(activo.description)}</p><Tecla t={tecla(e.bindings.active)} control="Y" /></div>}
@@ -59,7 +60,7 @@ interface Cosa { id: string; nombre: string; texto: string; que: string }
 /** Todo lo que traes, pieza por pieza, y cómo va el atraco. */
 export default function Llevo() {
   const { e, a, mando, amplio } = useMenus(), [cual, setCual] = useState(0), [hoja, setHoja] = useState<'equipo' | 'atraco'>('equipo'), p = e.player, s = e.stats, r = e.run, nivel = nivelDeAlerta(e, sirenas(e.alert)), activo = p.activeItem ? ACTIVE_ITEMS[p.activeItem] : null;
-  const cosas: Cosa[] = [...p.weapons.flatMap((w, i) => w ? [{ id: w.id, nombre: nombre(w.name), texto: frase(w.special || w.description), que: p.weapons[1] && i === p.activeWeapon ? 'En la mano' : 'Arma' }] : []),
+  const cosas: Cosa[] = [...p.weapons.flatMap((w, i) => w ? [{ id: w.id, nombre: nombre(w.name), texto: cambioDe(w) ? `${cambioDe(w)!.nombre}: ${cambioDe(w)!.dice}` : frase(w.special || w.description), que: `${p.weapons[1] && i === p.activeWeapon ? 'En la mano' : 'Arma'}${e.gameMode === 'endless' ? '' : `, nivel ${nivelDe(w)} de ${NIVELES}`}` }] : []),
     ...(activo ? [{ id: activo.id, nombre: nombre(activo.name), texto: frase(activo.description), que: 'Tu objeto' }] : []),
     ...p.items.flatMap(id => ITEMS[id] ? [{ id, nombre: nombre(ITEMS[id].name), texto: frase(ITEMS[id].description), que: 'Siempre contigo' }] : [])];
   const i = Math.min(cual, cosas.length - 1), x = cosas[i], pocas = cosas.length <= (amplio ? 15 : 10), sinFin = e.gameMode === 'endless', aspecto = aspectoDe(e), ver = (n: number) => { if (n !== i) { setCual(n); playUiMove(); } };

@@ -26,6 +26,7 @@ import { presentando, saltar, sigue, tapaTodo } from './partida/presenta';
 import { escucharAtras } from './movil/atras';
 import { enApp } from './movil/instalar';
 import { vigila } from './movil/novedades';
+import { enTarjeta } from './taller/taller';
 
 export default function App({ mobile = false }: { mobile?: boolean } = {}) {
   const worldRef = useRef<HTMLCanvasElement>(null);
@@ -206,7 +207,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if (ev.button === 2) {
         ev.preventDefault();
         // El dash no debe cancelar el disparo izquierdo que siga sostenido.
-        if (engine.state === GameState.PLAYING && !engine.swap && !engine.activeSwap) handleDash(engine);
+        if (engine.state === GameState.PLAYING && !enTarjeta(engine)) handleDash(engine);
         return;
       }
 
@@ -215,7 +216,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
 
       if(!mobile)ubica(ev);
       if(presentando(engine)){saltar(engine);return;}
-      if(engine.state!==GameState.PLAYING||engine.swap||engine.activeSwap)return;
+      if(engine.state!==GameState.PLAYING||enTarjeta(engine))return;
       // En celular un toque suelto en la sala no dispara: los botones son de verdad (Hud.tsx).
       if(mobile)return;
       engine.mouseDown=true;

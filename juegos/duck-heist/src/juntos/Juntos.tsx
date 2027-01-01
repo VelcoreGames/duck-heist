@@ -29,6 +29,7 @@ import { Encima, Equipo, ubica } from './Encima';
 import { leeNombre } from './guardado';
 import { motorJuntos, PartidaJuntos, type Estado } from './partida';
 import { Final, Sala as SalaDeEspera } from './Sala';
+import { enTarjeta } from '../taller/taller';
 import './juntos.css';
 
 const CLAVE = 'dh_juntos', YO = 'dh_juntos_yo', url = new URLSearchParams(location.search);
@@ -113,11 +114,11 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
 
     // Lo que aprietas se apunta aparte: tirado en el piso o con un menú abierto, el motor no recibe nada.
     const teclas: Record<string, boolean> = {}; let clic = false, raton: { x: number; y: number } | null = null;
-    const enMenu = () => partida.fase !== 'juega' || v.state !== GameState.PLAYING, puede = () => partida.corre && engine.player.hp > 0 && !enMenu() && !engine.swap && !engine.activeSwap;
+    const enMenu = () => partida.fase !== 'juega' || v.state !== GameState.PLAYING, puede = () => partida.corre && engine.player.hp > 0 && !enMenu() && !enTarjeta(engine);
     const escoge = (i: number) => { const q = engine.player; if (q.weapons[i] && q.activeWeapon !== i) { q.activeWeapon = i; q.switchAnim = 12; q.fireCooldown = Math.max(q.fireCooldown, 6); playUiSelect(); } };
-    const recicla = () => { if (engine.gameMode === 'endless') recycleNearestEndlessFloorItem(engine); }, enCajas = () => engine.state === GameState.ENDLESS_REWARD && !engine.swap && !enMenu();
+    const recicla = () => { if (engine.gameMode === 'endless') recycleNearestEndlessFloorItem(engine); }, enCajas = () => engine.state === GameState.ENDLESS_REWARD && !enTarjeta(engine) && !enMenu();
     const hace = (a: PadAction) => {
-      if (enMenu()) { if (!movil) mando.control(a); return; } if (engine.swap || engine.activeSwap) { if (!movil) mandoReal.control(a); return; }
+      if (enMenu()) { if (!movil) mando.control(a); return; } if (enTarjeta(engine)) { if (!movil) mandoReal.control(a); return; }
       if (enCajas() && a !== 'pause') { if (!movil && a !== 'back') mandoReal.control(a); return; }
       if (presentando(engine)) { if (a === 'confirm' || a === 'interact' || a === 'pause' || a === 'active') saltar(engine); return; }
       if (a === 'pause') { suelta(); playUiBack(); v.pauseIndex = 0; acciones.irA(GameState.PAUSED); return; } if (a === 'map') { suelta(); acciones.mapa(); refrescar(); return; }
@@ -152,7 +153,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
 
     // Atrás en la app del celular: cierra el menú o abre la pausa, y en la sala de espera sale avisando. Sin esto te sacaría a media partida.
     const atras = movil && enApp ? escucharAtras(() => false, () => {
-      if (acciones.vista.encima) mando.volver(); else if (partida.fase !== 'juega') deja(); else if (pantallaDe(v)) mando.volver(); else if (engine.swap || engine.activeSwap) mandoReal.volver(); else hace('pause'); refrescar();
+      if (acciones.vista.encima) mando.volver(); else if (partida.fase !== 'juega') deja(); else if (pantallaDe(v)) mando.volver(); else if (enTarjeta(engine)) mandoReal.volver(); else hace('pause'); refrescar();
     }) : null;
 
     const mandoPad = new GamepadInput(), dedos = new TouchInput(), poco = matchMedia('(prefers-reduced-motion: reduce)');
@@ -212,7 +213,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
     {lista && enJuego && <>
       {!menu && <Hud e={juego.e} cam={juego.cam} reloj={juego.reloj} toca={juego.toca} movil={movil} equipo={<Equipo s={s} amplio={amplio} />} />}
       <Presentaciones e={juego.e} cam={juego.cam} reloj={juego.reloj} movil={movil} salta={() => saltar(juego.e)} />
-      <Encima s={s} estado={juego.e.state} tapado={!!menu || !!juego.e.swap || !!juego.e.activeSwap || juego.e.state === GameState.ENDLESS_REWARD} marcas={marcas} sal={juego.cierra} />
+      <Encima s={s} estado={juego.e.state} tapado={!!menu || enTarjeta(juego.e) || juego.e.state === GameState.ENDLESS_REWARD} marcas={marcas} sal={juego.cierra} />
       {!menu && <Menus e={juego.e} a={juego.aReal} mando={juego.mandoReal} movil={movil} />}</>}
     {lista && <Menus e={juego.v} a={juego.a} mando={juego.mando} movil={movil} propia={s.fase === 'sala' ? { id: 'espera', va: <SalaDeEspera s={s} p={juego.p} manda={() => void manda()} sal={juego.cierra} />, encima: <ListaParaInvitar codigo={s.codigo} aqui={s.gente.map(g => g.usuario.toLowerCase())} manda={() => void manda()} /> } : s.fase === 'fin' ? { id: 'final', va: <Final s={s} p={juego.p} sal={juego.cierra} /> } : null} />}
     {movil && <Girar onFullscreen={() => completa()} />}

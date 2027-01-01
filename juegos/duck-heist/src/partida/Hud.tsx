@@ -28,6 +28,7 @@ import { Llave } from '../menus/piezas';
 import { COLOR_MEDALLA, MEDALLA } from '../menus/textos';
 import { Dedos } from '../TouchControls';
 import { aPantalla, type Camara } from './camara';
+import { Nivel } from '../taller/Nivel';
 import { crearRastro, cuentaAtras, jalado, jugando, leer, llenado, recargaActivo, recargaEsquive, sigue, urge, VENDEDOR, type Cerca, type Foto } from './lectura';
 
 /** Lo que se llama una vez por cuadro dibujado, después de mover la cámara. */
@@ -145,10 +146,10 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
   const p = e.player, f = foto, C = amplio ? 34 : 24, b = e.bindings, control = entrada === 'control';
   const Tecla = ({ t, c }: { t: string; c: string }) => entrada === 'dedos' ? null : <kbd data-control={control || undefined}>{control ? c : t}</kbd>;
   const mano = f.armas.find(a => a.enMano), otra = f.armas.find(a => !a.enMano);
-  const pistas = { map: <><Tecla t={tecla(b.map)} c="View" /> {movil ? 'Toca el mapa para verlo completo.' : 'Mira el mapa completo.'}</>, wheel: movil ? 'Toca el botón de tu arma para cambiarla.' : <><Tecla t="Rueda" c="RB" /> Cambia de arma.</>, dash: movil ? 'Toca la flecha para esquivar.' : <><Tecla t={tecla(b.dash)} c="B" /> Esquiva. Mientras esquivas no te pegan.</> };
+  const pistas = { map: <><Tecla t={tecla(b.map)} c="View" /> {movil ? 'Toca el mapa para verlo completo.' : 'Mira el mapa completo.'}</>, wheel: movil ? 'Toca el botón de tu arma para cambiarla.' : <><Tecla t="Rueda" c="RB" /> Cambia de arma.</>, taller: movil ? 'Ya te alcanza para mejorar tu arma: acércate a la mesa del taller.' : <>Ya te alcanza para mejorar tu arma. Ve a la mesa del taller y usa <Tecla t={tecla(b.interact)} c="A" /></>, dash: movil ? 'Toca la flecha para esquivar.' : <><Tecla t={tecla(b.dash)} c="B" /> Esquiva. Mientras esquivas no te pegan.</> };
   return <div ref={raiz} className="mn pt" data-acomodo={amplio ? 'amplio' : 'compacto'} data-quieto={quieto || undefined} data-contraste={e.settings.highContrast || undefined} data-medida={medida ? '' : undefined}
     style={{ ['--u' as string]: u, ...(medida ? { width: medida.w, height: medida.h } : null) }}><div className="mn-lienzo">
-    {movil && <Dedos e={e} u={u} toca={toca} arma={mano?.id ?? null} otra={!!otra} carga={f.carga} ahogada={f.ahogada} activo={f.activo} accion={f.cerca?.accion ?? null} recicla={!!f.cerca?.recicla} />}
+    {movil && <Dedos e={e} u={u} toca={toca} arma={mano?.id ?? null} nivel={f.sirenas !== null && mano ? mano.nivel : 0} otra={!!otra} carga={f.carga} ahogada={f.ahogada} activo={f.activo} accion={f.cerca?.accion ?? null} recicla={!!f.cerca?.recicla} />}
 
     <div className="pt-izq">
       <div className="pt-vida" data-pieza="vida" role="img" aria-label={`Vida: ${f.vida} de ${f.maxima}${f.escudo ? `. Escudo: ${f.escudo}` : ''}`} data-poca={f.poca || undefined}>
@@ -194,8 +195,8 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
     </div>
 
     {!movil && <div className="pt-armas" data-pieza="armas">
-      {mano && <span className="pt-arma" data-vivo="arma" data-carga={f.carga} data-ahogada={f.ahogada || undefined}><Icono id={mano.id} ancho={amplio ? 76 : 56} /><i /></span>}
-      {otra && <span className="pt-arma es-otra"><Icono id={otra.id} ancho={amplio ? 46 : 36} /></span>}</div>}
+      {mano && <span className="pt-arma" data-vivo="arma" data-carga={f.carga} data-ahogada={f.ahogada || undefined}><Icono id={mano.id} ancho={amplio ? 76 : 56} /><i />{f.sirenas !== null && <Nivel n={mano.nivel} />}</span>}
+      {otra && <span className="pt-arma es-otra"><Icono id={otra.id} ancho={amplio ? 46 : 36} />{f.sirenas !== null && <Nivel n={otra.nivel} />}</span>}</div>}
     {!movil && f.activo && <div className="pt-objeto" data-pieza="objeto" data-vivo="activo" data-listo={f.activo.listo || undefined}><i /><Tecla t={tecla(b.active)} c="Y" /><Icono id={f.activo.id} ancho={amplio ? 64 : 48} /></div>}
 
     {f.etiquetas.map((t, i) => <span key={`${i}${t.texto}`} className="pt-precio" data-pieza="precio" data-wx={t.x} data-wy={t.y} data-caro={t.caro || undefined}>{t.texto}{t.migajas && <Migaja ancho={amplio ? 20 : 17} />}</span>)}
@@ -234,6 +235,7 @@ function Tarjeta({ c, movil, amplio, toca, usar, recicla, numeros }: { c: Cerca;
   const Cuesta = c.precio && <em data-caro={c.precio.falta > 0 || undefined}>{numero(c.precio.n)}{c.precio.de === 'migajas' ? <Migaja ancho={amplio ? 24 : 19} /> : <Llave ancho={amplio ? 22 : 17} />}</em>;
   return <div className="pt-carta" data-pieza="tarjeta">
     <h3>{c.nombre}{c.nuevo && <small>Nuevo</small>}</h3>
+    {c.nivel !== undefined && <Nivel n={c.nivel} dicho />}
     {c.texto && <p>{c.texto}</p>}
     {c.sostener && <span className="pt-llena pt-jala" data-vivo="jala"><i /></span>}
     {c.nota && <p className="pt-nota" data-falta={c.precio?.falta ? '' : undefined}>{c.nota}</p>}

@@ -1,6 +1,7 @@
 // Revisión de los menús: abre cada pantalla en seis tamaños y comprueba que todo quepa, que se
 // llegue a todos los botones con flechas y que Volver regrese a donde debe.
 // Solo se carga con ?auditoria=1&menus=1; no viaja con el juego normal.
+import { armaDe } from '../taller/taller';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { GameState, createEngine, startGame, type GameEngine } from '../game/engine';
@@ -81,6 +82,13 @@ const ESCENAS: Escena[] = [
   { nombre: 'mapa con la celda', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); for (const r of e.map.rooms.values()) r.revealed = true; const [k, r] = [...e.map.rooms].find(([k, q]) => q.type === 'COMBAT' && k !== e.currentKey)!; r.preso = 'tupper'; r.visited = r.cleared = true; a.irA(S.PAUSED); a.mapa(); e.mapView.selected = k; } },
   { nombre: 'cambio de arma', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.swap = { itemId: 'rubber_duck_cannon', slot: 0, from: 'floor', srcIndex: 0, worldX: 0, worldY: 0 } as GameEngine['swap']; } },
   { nombre: 'cambio de objeto', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.activeSwap = { itemId: 'bread_grenade', from: 'floor', srcIndex: 0 } as GameEngine['activeSwap']; } },
+  ...([['primera vez', [armaDe('quack_blaster'), null], 60], ['dos armas', [armaDe('golden_egg_revolver', 2), armaDe('quack_katana', 3)], 1840], ['sin nada que subir', [armaDe('breadcrumb_shotgun', 4, 0), armaDe('baguette_sniper', 4, 1)], 12034]] as [string, GameEngine['player']['weapons'], number][]).map(([n, armas, traes]): Escena => ({
+    nombre: `taller, ${n}`, vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.player.weapons = armas.map(w => w && { ...w }) as GameEngine['player']['weapons']; e.player.activeWeapon = 0; e.player.crumbs = traes; e.taller = { en: e.currentKey }; },
+    comprueba: ({ e, caja, toca }) => { const l = armas.filter(w => !!w).length, mal: (string | false)[] = [caja.querySelectorAll('.mn-taller .mn-carta').length !== l && `no salen ${l} armas`, caja.querySelectorAll('.mn-taller .mn-niveles').length !== l && 'no dice los niveles'];
+      if (n === 'dos armas') { const antes = e.player.crumbs; toca('mejora-0'); mal.push(e.player.weapons[0]?.nivel !== 3 && 'el botón no mejora', e.player.crumbs >= antes && 'no cobra', e.taller?.elige !== undefined && 'pide escoger antes de tiempo'); toca('mejora-1'); mal.push(e.taller?.elige !== 1 && 'no da a escoger el cambio', e.player.weapons[1]?.nivel !== 3 && 'sube sin escoger'); }
+      else { toca('mejora-0'); mal.push(e.player.crumbs !== traes && 'cobra sin poder'); } return mal; } })),
+  { nombre: 'taller, escoger el cambio', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.player.weapons = [armaDe('rubber_duck_cannon', 3), armaDe('baguette_launcher', 3)]; e.player.crumbs = 1210; e.taller = { en: e.currentKey, elige: 0 }; },
+    comprueba: ({ e, caja, toca }) => { const n = caja.querySelectorAll('.mn-taller-cambio').length; toca('cambio-1'); return [n !== 2 && `salen ${n} cambios`, e.player.weapons[0]?.cambio !== 1 && 'no pone el que escogiste', e.taller?.elige !== undefined && 'no regresa a la mesa']; } },
   { nombre: 'recompensa', vuelve: S.CONFIRM, pon: (e, a) => { enAtraco(e, 'endless'); Object.assign(e.endless, { round: 107, alert: 10, pressure: 96, score: 985210, awaitingReward: true, rewardIndex: 0, rewardOptions: [
     { kind: 'item', itemId: 'hot_sauce', label: 'SALSA PICANTE', description: 'Tus disparos queman a los enemigos durante 2 segundos.' },
     { kind: 'weapon', itemId: 'baguette_sniper', label: 'BAGUETTE DE PRECISIÓN', description: 'Atraviesa a todos los de la fila. Mantén el tiro para afinar.' },

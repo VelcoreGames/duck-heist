@@ -68,7 +68,7 @@ export function ponGuardia(g: Enemy, a: FotoGuardia, b: FotoGuardia, k: number):
 }
 
 // ---- las balas
-const SON = ['type', 'friendly', 'damage', 'sourceWeapon', 'graznido', 'maxLifetime', 'radius', 'piercing', 'baseSpeed', 'boomerang', 'bounces', 'penetration', 'busca', 'burning', 'nuclear', 'alRomper', 'principal', 'alza'] as const;
+const SON = ['type', 'friendly', 'damage', 'sourceWeapon', 'graznido', 'maxLifetime', 'radius', 'piercing', 'baseSpeed', 'boomerang', 'bounces', 'penetration', 'busca', 'burning', 'nuclear', 'alRomper', 'principal', 'alza', 'hace', 'hija'] as const;
 export type Tanda = [Suelto, number[][]];
 /** Las balas que salieron juntas viajan juntas: una vez lo que comparten y luego dónde va cada una. */
 export function deBalas(l: Projectile[]): Tanda[] {

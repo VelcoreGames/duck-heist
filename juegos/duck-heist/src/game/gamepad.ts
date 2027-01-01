@@ -1,5 +1,6 @@
 import { GameState } from './constants';
 import type { GameEngine } from './types';
+import { enTarjeta } from '../taller/taller';
 
 export function deadzone(value:number,threshold=.2) {
   if(!Number.isFinite(value)||Math.abs(value)<threshold)return 0;
@@ -24,7 +25,7 @@ export class GamepadInput {
     const aimX=deadzone(pad.axes[2] ?? 0),aimY=deadzone(pad.axes[3] ?? 0);
     const activity=Math.hypot(moveX,moveY,aimX,aimY)>.1 || pressed.some((p,i)=>p&&!this.buttons[i]);
     if(activity){e.lastInput='gamepad';e.mouseDown=false;}
-    const live=e.state===GameState.PLAYING&&!e.swap&&!e.activeSwap;
+    const live=e.state===GameState.PLAYING&&!enTarjeta(e);
     e.pad={connected:true,moveX:live?moveX+(pressed[15]?1:0)-(pressed[14]?1:0):0,
       moveY:live?moveY+(pressed[13]?1:0)-(pressed[12]?1:0):0,aimX,aimY,shoot:live&&!!pressed[7],usa:live&&!!pressed[0]};
     const just=(i:number)=>pressed[i]&&!this.buttons[i];

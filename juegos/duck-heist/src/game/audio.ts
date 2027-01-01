@@ -130,6 +130,8 @@ export function playCoin(){suena('moneda',{cada:42,juntos:3,varia:.05,db:hayImpo
 export function playCoins(){suena('monedas',{cada:200,juntos:2});}
 export function playHeal(){suena('cura',{cada:150,juntos:2,varia:0});}
 export function playEquip(){suena('equipa',{cada:80});}
+/** La mesa del taller: tres martillazos que suben, y en el último nivel además brilla. */
+export function playTaller(nivel:number){for(let i=0;i<3;i++)suena('metal',{en:i*.13,tono:.72+i*.16,varia:0,db:i===2?1:-3,juntos:5});suena('equipa',{en:.42});if(nivel>=4){importante(900,-5);suena('revela',{en:.5,juntos:1});}}
 export function playWeaponSwap(){suena('cambia_arma',{cada:60});}
 /** Algo que sale volando de la mano: la granada de pan. */
 export function playThrow(x?:number){suena('tira',{x,cada:80});}

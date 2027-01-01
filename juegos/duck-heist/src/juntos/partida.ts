@@ -38,6 +38,7 @@ import { abreBoveda, aBalas, aMapa, aPlano, cuerpo, deBalas, deCampos, deGuardia
 import { Ganancias, guardaSesion, leeSesion, ponRonda, type Sesion } from './guardado';
 import { arco, aro, COLORES, pintaAmigo, pintaPanTirado, type Amigo } from './pinta';
 import { Enlace, type Paquete, type Suceso } from './red';
+import { enTarjeta } from '../taller/taller';
 
 export type Fase = 'sala' | 'juega' | 'fin';
 export type Como = 'caen' | 'calle';
@@ -400,7 +401,7 @@ export class PartidaJuntos implements Juntos {
   // ---- ir a otra sala
   /** Lo que alguien tiene por tomar o por cerrar en esta sala. */
   private pendiente(): boolean {
-    const e = this.e, c = this.c, r = currentRoomOf(e); if (e.swap || e.activeSwap) return true; if (!r.cleared || e.fuga) return false;
+    const e = this.e, c = this.c, r = currentRoomOf(e); if (enTarjeta(e)) return true; if (!r.cleared || e.fuga) return false;
     return !!(c.pedestal && !c.pedestal.taken) || !!c.choices?.some(p => !p.taken) && !c.choiceTaken || c.items.length > 0 || !!c.chest && !c.chest.opened || c.rebanada?.en === 'piso' || c.olla?.abre !== undefined && c.olla.tomado === undefined || (c.rewardTimer ?? 0) > 0 || !!c.shopItems?.some(s => !s.sold && e.player.crumbs >= shopPrice(e, s));
   }
   private vigente(): FotoDeseo | undefined {

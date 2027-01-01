@@ -645,6 +645,18 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-recompensa>.mn-boton{justify-self:center;min-width:340px}
 .mn-cambio .mn-carta{min-height:510px}
 .mn-cambio.es-activo .mn-carta{min-height:430px}
+.mn-niveles,.pt-nivel{display:inline-flex;gap:4px;vertical-align:middle}
+.mn-niveles i{width:20px;height:11px;background:var(--n4);box-shadow:inset 0 0 0 2px var(--n5,#5b4468)}
+.mn-niveles i[data-lleno]{background:var(--oro);box-shadow:inset 0 -3px 0 #d98f1d}
+.mn-niveles i[data-nuevo]{animation:mn-nivel .5s steps(6)}
+@keyframes mn-nivel{0%{transform:scale(2.2);background:#fff}60%{transform:scale(1.5);background:#fff3c4}100%{transform:none}}
+.mn-taller .mn-carta{min-height:500px}
+.mn-carta[data-subio]{animation:mn-sube .45s ease-out}
+@keyframes mn-sube{0%{transform:translateY(-10px);filter:brightness(1.7)}100%{transform:none;filter:none}}
+.mn-taller-nivel{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--tenue)}
+.mn-carta-dice b{font-weight:400;color:var(--oro)}
+[data-quieto] :is(.mn-niveles i[data-nuevo],.mn-carta[data-subio]){animation:none}
+[data-acomodo=compacto] .mn-niveles i{width:14px;height:8px}
 [data-acomodo=compacto] .mn-cartas-capa{padding-bottom:calc(12px + var(--ib))}
 [data-acomodo=compacto] .mn-recompensa .mn-titulo{padding-left:18px}
 [data-acomodo=compacto] .mn-cartas{grid-auto-columns:minmax(0,256px);gap:14px;padding:12px 16px}
@@ -667,6 +679,9 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 [data-acomodo=compacto] .mn-recompensa>.mn-boton{min-width:240px}
 [data-acomodo=compacto] :is(.mn-cambio,.mn-cambio.es-activo) .mn-carta{min-height:0;height:calc(100% - 0px)}
 [data-acomodo=compacto] .mn-cambio .mn-cartas{align-content:stretch}
+[data-acomodo=compacto] .mn-taller .mn-carta{min-height:262px}
+[data-acomodo=compacto] .mn-taller .mn-cartas{grid-auto-columns:minmax(0,284px)}
+[data-acomodo=compacto] .mn-carta>.mn-taller-nivel{gap:7px;font-size:var(--chico)}
 
 /* ---- el ticket */
 .mn-fin{--lado:minmax(0,1fr);grid-template-columns:540px minmax(0,1fr)}

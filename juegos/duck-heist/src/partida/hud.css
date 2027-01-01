@@ -128,6 +128,17 @@ button.pt-mapa{display:grid;place-items:start end;min-width:var(--dedo);min-heig
 .pt-arma[data-carga=calor]>i{background:#ec6a3c}
 .pt-arma[data-carga=carga]>i{background:var(--azulejo)}
 .pt-arma[data-ahogada]{background:#f3b7a6;animation:pt-parpadea .3s steps(2) infinite}
+.pt-nivel{display:inline-flex;gap:3px;align-items:center}
+.pt-nivel i{width:13px;height:8px;background:#cdb88d;box-shadow:inset 0 0 0 2px var(--tinta)}
+.pt-nivel i[data-lleno]{background:var(--oro)}
+.pt-nivel small{margin-left:6px;font:400 20px/1 var(--letra)}
+.pt-arma .pt-nivel{position:absolute;top:-7px;left:5px;gap:2px}
+.pt-arma .pt-nivel i{width:12px;height:9px;box-shadow:0 0 0 2px var(--tinta)}
+.pt-arma.es-otra .pt-nivel{left:4px}
+.pt-arma.es-otra .pt-nivel i{width:8px;height:7px}
+.pt-cambia .pt-nivel{position:absolute;left:0;right:0;bottom:-5px;justify-content:center;gap:2px;pointer-events:none}
+.pt-cambia .pt-nivel i{width:9px;height:7px;box-shadow:0 0 0 2px var(--tinta)}
+.pt-carta .pt-nivel{margin-top:7px}
 .pt-arma.es-otra{width:56px;height:44px;background:#d9c39b;box-shadow:0 0 0 3px var(--tinta)}
 .pt-arma.es-otra .mn-px{opacity:.8}
 .pt-objeto{position:absolute;right:calc(22px + var(--ir));bottom:calc(20px + var(--ib));display:grid;place-items:center;width:78px;height:66px;background:#cdb78f;box-shadow:var(--orilla)}
@@ -138,6 +149,10 @@ button.pt-mapa{display:grid;place-items:start end;min-width:var(--dedo);min-heig
 [data-acomodo=compacto] .pt-armas{left:max(14px,calc(6px + var(--il)));bottom:calc(14px + var(--ib));gap:10px}
 [data-acomodo=compacto] .pt-arma{width:68px;height:50px;box-shadow:inset 0 -7px 0 var(--crema-sombra),var(--orilla)}
 [data-acomodo=compacto] .pt-arma>i{height:7px}
+[data-acomodo=compacto] .pt-arma .pt-nivel i{width:9px;height:7px}
+[data-acomodo=compacto] .pt-arma.es-otra .pt-nivel i{width:6px;height:6px}
+[data-acomodo=compacto] .pt-carta .pt-nivel{margin-top:4px}
+[data-acomodo=compacto] .pt-nivel small{font-size:var(--chico)}
 [data-acomodo=compacto] .pt-arma.es-otra{width:44px;height:35px}
 [data-acomodo=compacto] .pt-objeto{right:max(14px,calc(6px + var(--ir)));bottom:calc(14px + var(--ib));width:62px;height:52px}
 

@@ -7,6 +7,7 @@ import { Icono } from './menus/dibujos';
 import { botones } from './partida/encima';
 import type { Toca } from './partida/Hud';
 import { yaInstalada } from './movil/instalar';
+import { Nivel } from './taller/Nivel';
 
 // Controles en pantalla de Duck Heist Móvil:
 //  · izquierda: palanca para moverse; descansa abajo a la izquierda y aparece donde pongas el pulgar.
@@ -91,8 +92,8 @@ function BotonDedo({ accion, sostener, clase, pieza, texto, children, ...datos }
     onPointerUp={() => suelta(true)} onPointerCancel={() => suelta(false)} onContextMenu={ev => ev.preventDefault()}>{children}</button>;
 }
 
-export function Dedos({ e, u, toca, arma, otra, carga, ahogada, activo, accion, recicla }: {
-  e: GameEngine; u: number; toca: Toca; arma: string | null; otra: boolean; carga: string; ahogada: boolean; activo: { id: string; listo: boolean } | null; accion: string | null; recicla: boolean;
+export function Dedos({ e, u, toca, arma, nivel, otra, carga, ahogada, activo, accion, recicla }: {
+  e: GameEngine; u: number; toca: Toca; arma: string | null; /** Su nivel de taller; 0 no lo enseña. */ nivel: number; otra: boolean; carga: string; ahogada: boolean; activo: { id: string; listo: boolean } | null; accion: string | null; recicla: boolean;
 }) {
   const caja = useRef<HTMLDivElement>(null), pedida = useRef(false), lista = e.player.dashCooldown <= 0;
   // Las flechas que avisan de enemigos fuera de la vista no se dibujan debajo de los botones.
@@ -104,7 +105,7 @@ export function Dedos({ e, u, toca, arma, otra, carga, ahogada, activo, accion, 
     <Palanca u={u} />
     <Tiro carga={carga} ahogada={ahogada} />
     <BotonDedo accion="dash" clase="pt-esquivar" pieza="esquivar" texto="Esquivar" data-espera={lista ? undefined : ''}><span className="pt-cara"><i data-vivo="esquive" /><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10h11M2 16h14M4 22h11M18 7l9 9-9 9" /></svg></span></BotonDedo>
-    {arma && <BotonDedo accion="nextWeapon" clase="pt-cambia" pieza="arma" texto="Cambiar de arma" data-sola={otra ? undefined : ''}><span className="pt-cara"><Icono id={arma} ancho={44} /></span></BotonDedo>}
+    {arma && <BotonDedo accion="nextWeapon" clase="pt-cambia" pieza="arma" texto="Cambiar de arma" data-sola={otra ? undefined : ''}><span className="pt-cara"><Icono id={arma} ancho={44} /></span>{nivel > 0 && <Nivel n={nivel} />}</BotonDedo>}
     {activo && <BotonDedo accion="active" clase="pt-cuac" pieza="objeto" texto="Usar tu objeto" data-espera={activo.listo ? undefined : ''}><span className="pt-cara">{!activo.listo && <i data-vivo="activo" />}<Icono id={activo.id} ancho={40} /></span></BotonDedo>}
     {accion && <BotonDedo accion="interact" sostener={recicla ? 'recycle' : undefined} clase="pt-usar" pieza="usar" texto={accion} data-larga={accion.length > 16 ? '' : undefined} data-recicla={recicla ? '' : undefined}><i /><b>{accion}</b></BotonDedo>}
   </div>;

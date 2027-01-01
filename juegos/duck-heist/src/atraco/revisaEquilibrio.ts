@@ -1,6 +1,6 @@
 // Equilibrio: limpiar una sala no regala objetos, y el arma con la que se empieza es la peor de todas. Con el motor de verdad.
 import { CANVAS_WIDTH, GameState, OBSTACLE_BASE, RoomType, TILE_SIZE as T } from '../game/constants';
-import { WEAPONS } from '../game/data';
+import { WEAPONS, type WeaponDef } from '../game/data';
 import { getContentOf, updateEngine } from '../game/engine';
 import { setGameRandomSeed } from '../game/random';
 import { BANDA } from '../banda/banda';
@@ -13,11 +13,14 @@ const sala = (e: ReturnType<typeof motorDe>) => e.map.rooms.get(e.currentKey)!;
 /** A qué distancia se mide cada una: las de cerca, pegadas; el soplete, a lo que llega; las demás, a media sala. */
 const aDonde = (id: string): [number, number] => { const k = WEAPONS[id].cerca; return k ? [k.alcance * .6, k.alcance * .95] : id === 'brulee_torch' ? [40, 65] : [80, 140]; };
 /** Lo que pega en promedio a las dos distancias a las que se usa. */
-export const pegaDe = (id: string, caso: 'uno' | 'tres' | 'jefe') => { const [a, b] = aDonde(id); return (pega(id, caso, a) + pega(id, caso, b)) / 2; };
+export const pegaDe = (id: string, caso: Caso, de?: WeaponDef, semilla?: string) => { const [a, b] = aDonde(id), k = caso === 'lejos' ? WEAPONS[id].cerca ? 1.3 : 1.5 : 1; return (pega(id, caso, a * k, 1, semilla, de) + pega(id, caso, b * k, 1, semilla, de)) / 2; };
+/** Además de uno, tres juntos y un jefe: tres en `fila`, uno detrás de otro, y uno `lejos`. Los últimos dos son para medir el taller. */
+export type Caso = 'uno' | 'tres' | 'jefe' | 'fila' | 'lejos';
 /** Cuánto pega por segundo cada arma: `uno` contra un guardia que camina de lado, `tres` contra tres juntos, `jefe` contra uno grande. */
-function pega(arma: string, caso: 'uno' | 'tres' | 'jefe', lejos: number, fuerza = 1, semilla = 'ATRACO1'): number {
-  const e = motorDe(arma, [], semilla), c = getContentOf(e), p = e.player, grande = caso === 'jefe', size = grande ? 40 : 16, w = WEAPONS[arma], cx = CANVAS_WIDTH / 2, cy = 176;
-  const l = (caso === 'tres' ? [[0, 0], [26, -12], [22, 16]] : [[0, 0]]).map(([x, y]) => ({ x, y, g: guardia(e, cx, cy, { size, speed: 0 }) })); let antes = 0;
+function pega(arma: string, caso: Caso, lejos: number, fuerza = 1, semilla = 'ATRACO1', de?: WeaponDef): number {
+  const e = motorDe(arma, [], semilla), c = getContentOf(e), p = e.player, grande = caso === 'jefe', size = grande ? 40 : 16, w = de ?? WEAPONS[arma], cx = CANVAS_WIDTH / 2, cy = 176;
+  if (de) p.weapons[0] = { ...de };
+  const l = (caso === 'tres' ? [[0, 0], [26, -12], [22, 16]] : caso === 'fila' ? [[0, 0], [24, 0], [48, 0]] : [[0, 0]]).map(([x, y]) => ({ x, y, g: guardia(e, cx, cy, { size, speed: 0 }) })); let antes = 0;
   const donde = (t: number) => Math.sin(t * (grande ? .55 : 1.1)) * 34; p.x = cx - lejos - 7; p.y = cy - 8; p.damageMultiplier = fuerza;
   for (let f = 0; f < 60 * 12; f++) {
     const t = f / 60; for (const { x, y, g } of l) { g.x = cx + x - size / 2; g.y = cy + y + donde(t) - size / 2; g.vx = g.vy = 0; g.hp = Math.max(g.hp, 5e5); if (arma === 'toothpick_crossbow') g.stunned = 0; } p.x = cx - lejos - (grande && w.cerca ? 12 : 0) - 7; p.y = cy - 8 + (w.cerca ? donde(t) : 0); p.vx = p.vy = 0; p.iFrames = 60;
