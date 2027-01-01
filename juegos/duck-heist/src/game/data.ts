@@ -44,6 +44,31 @@ export interface WeaponDef {
   rayo?: boolean;
   /** Balas que salen juntas, una al lado de la otra. */
   paralelo?: number;
+  /** A cuántos guardias más brinca después del primero. */
+  salta?: number;
+  /** Se usa de cerca, sin balas. */
+  cerca?: Cerca;
+}
+/** Cómo pega un arma de cerca: src/atraco/cerca.ts. */
+export interface Cerca {
+  /** Hasta dónde llega, contando desde el pollito, y qué tanto abre, en radianes. */
+  alcance: number; arco: number;
+  /** Cuadros que tarda en pegar y cuántos pasa pegando. */
+  tarda: number; dura: number;
+  /** Cómo la mueve: de lado a lado, de punta, de arriba abajo o sin parar. */
+  modo: 'tajo' | 'pica' | 'mazo' | 'tritura';
+  /** Cuánto avanza el pollito con cada golpe. */
+  paso: number;
+  /** Qué tan lejos avienta al guardia. */
+  empuje: number;
+  /** Qué les hace a las balas que encuentra. */
+  balas?: 'corta' | 'regresa';
+  /** Cada cuántos golpes seguidos da la vuelta entera. */
+  vuelta?: number;
+  /** Cuadros que deja mareado a quien le pega. */
+  marea?: number;
+  /** Lo que le duele al guardia topar con la pared después de salir volando. */
+  topa?: number;
 }
 
 export const WEAPONS: Record<string, WeaponDef> = {
@@ -51,20 +76,20 @@ export const WEAPONS: Record<string, WeaponDef> = {
   // Lo que hace cada una está en src/atraco/armas.ts.
   quack_blaster: {
     id: 'quack_blaster', name: 'PISTOLA CUAC',
-    description: 'Una cabeza de pato de juguete que grazna en serio.',
-    special: 'Tiro recto. Cada sexto tiro es un graznido que empuja.',
-    fireRate: 11, damage: 7, projectileSpeed: 8.5, projectileType: 'cuac',
+    description: 'Una cabeza de pato de juguete. Es lo que había.',
+    special: 'La más floja de todas: cámbiala en cuanto puedas. Cada sexto tiro empuja.',
+    fireRate: 12, damage: 5, projectileSpeed: 8.5, projectileType: 'cuac',
     spread: .035, projectileCount: 1, knockback: 1,
     piercing: false, bounces: 0, continuous: false, boomerang: false,
     ruido: 'normal',
-    cost: 0, rarity: 0, bars: { dmg: 2, rate: 3, range: 3, speed: 4 },
+    cost: 0, rarity: 0, bars: { dmg: 1, rate: 2, range: 3, speed: 4 },
   },
   breadcrumb_shotgun: {
     id: 'breadcrumb_shotgun', name: 'ESCOPETA DE MIGAJAS',
     description: 'Culata de bolillo y dos bocas llenas de pan duro.',
     special: 'Ocho migajas en abanico. De cerca, avienta al guardia contra la pared.',
-    fireRate: 34, damage: 4.5, projectileSpeed: 6.2, projectileType: 'migaja',
-    spread: .68, projectileCount: 8, knockback: 1.2,
+    fireRate: 32, damage: 7.5, projectileSpeed: 6.8, projectileType: 'migaja',
+    spread: .5, projectileCount: 8, knockback: 1.2,
     piercing: false, bounces: 0, continuous: false, boomerang: false,
     ruido: 'escandalosa',
     cost: 16, rarity: 1, bars: { dmg: 5, rate: 1, range: 1, speed: 3 },
@@ -73,7 +98,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     id: 'feather_gun', name: 'METRALLETA DE PLUMAS',
     description: 'Un tambor de almohadas que nadie ha revisado.',
     special: 'Muchas plumas y muy rápido. Si se calienta, se abre el tiro.',
-    fireRate: 5, damage: 3, projectileSpeed: 8.2, projectileType: 'pluma',
+    fireRate: 5, damage: 4, projectileSpeed: 8.2, projectileType: 'pluma',
     spread: .13, projectileCount: 1, knockback: .45,
     piercing: false, bounces: 0, continuous: false, boomerang: false,
     ruido: 'normal',
@@ -103,7 +128,7 @@ export const WEAPONS: Record<string, WeaponDef> = {
     id: 'baguette_launcher', name: 'LANZABAGUETTES',
     description: 'Una bazuca con la baguette ya puesta.',
     special: 'Explota y alcanza a todos los que estén cerca.',
-    fireRate: 48, damage: 24, projectileSpeed: 4, projectileType: 'baguette',
+    fireRate: 46, damage: 28, projectileSpeed: 5.4, projectileType: 'baguette',
     spread: .02, projectileCount: 1, knockback: 6,
     piercing: false, bounces: 0, continuous: false, boomerang: false,
     ruido: 'escandalosa', explode: 58,
@@ -178,6 +203,118 @@ export const WEAPONS: Record<string, WeaponDef> = {
     piercing: false, bounces: 0, continuous: false, boomerang: false,
     ruido: 'callada', busca: true,
     cost: 19, rarity: 2, bars: { dmg: 1, rate: 5, range: 3, speed: 4 },
+  },
+  // ---- De cerca
+  bread_sword: {
+    id: 'bread_sword', name: 'ESPADA DE PAN DURO',
+    description: 'Una barra de ayer con guarda de galleta.',
+    special: 'De cerca. Corta las balas, y cada tercer tajo da la vuelta entera.',
+    fireRate: 19, damage: 17, projectileSpeed: 0, projectileType: 'tajo',
+    spread: 0, projectileCount: 1, knockback: 1.6,
+    piercing: true, bounces: 0, continuous: false, boomerang: false,
+    ruido: 'callada', cerca: { modo: 'tajo', alcance: 34, arco: 2.3, tarda: 2, dura: 5, paso: 1.5, empuje: 2, balas: 'corta', vuelta: 3 },
+    cost: 18, rarity: 1, bars: { dmg: 4, rate: 3, range: 1, speed: 4 },
+  },
+  quack_katana: {
+    id: 'quack_katana', name: 'KATANA CUAC',
+    description: 'El filo es acero. El mango, pico de pato.',
+    special: 'De cerca. Tajos largos y rápidos: la bala que cortes se va contra los guardias.',
+    fireRate: 13, damage: 14, projectileSpeed: 0, projectileType: 'tajo',
+    spread: 0, projectileCount: 1, knockback: .9,
+    piercing: true, bounces: 0, continuous: false, boomerang: false,
+    ruido: 'callada', cerca: { modo: 'tajo', alcance: 42, arco: 2, tarda: 1, dura: 5, paso: 2, empuje: 1.2, balas: 'regresa' },
+    cost: 30, rarity: 4, bars: { dmg: 4, rate: 4, range: 2, speed: 5 },
+  },
+  dough_hammer: {
+    id: 'dough_hammer', name: 'MARTILLO AMASADOR',
+    description: 'Ocho kilos de acero con olor a masa.',
+    special: 'De cerca. Lento, pero sacude el piso: marea a todos los de junto y vence escudos.',
+    fireRate: 44, damage: 46, projectileSpeed: 0, projectileType: 'tajo',
+    spread: 0, projectileCount: 1, knockback: 4,
+    piercing: true, bounces: 0, continuous: false, boomerang: false,
+    ruido: 'escandalosa', cerca: { modo: 'mazo', alcance: 46, arco: 2.6, tarda: 13, dura: 4, paso: 1, empuje: 2.6, balas: 'corta', marea: 45 },
+    cost: 28, rarity: 3, bars: { dmg: 5, rate: 1, range: 2, speed: 1 },
+  },
+  rolling_bat: {
+    id: 'rolling_bat', name: 'BATE RODILLO',
+    description: 'De amasar a jonronear.',
+    special: 'De cerca. Manda a volar al guardia, y si topa con la pared le duele otra vez.',
+    fireRate: 25, damage: 22, projectileSpeed: 0, projectileType: 'tajo',
+    spread: 0, projectileCount: 1, knockback: 3,
+    piercing: true, bounces: 0, continuous: false, boomerang: false,
+    ruido: 'normal', cerca: { modo: 'tajo', alcance: 34, arco: 1.9, tarda: 4, dura: 4, paso: 1.2, empuje: 7.5, balas: 'corta', topa: 18 },
+    cost: 22, rarity: 2, bars: { dmg: 4, rate: 2, range: 1, speed: 3 },
+  },
+  butter_knives: {
+    id: 'butter_knives', name: 'CUCHILLOS DE MANTEQUILLA',
+    description: 'Un par, con filo de oficina.',
+    special: 'De cerca. Rapidísimos: cada golpe seguido al mismo guardia pega más, hasta el doble.',
+    fireRate: 7, damage: 4.2, projectileSpeed: 0, projectileType: 'tajo',
+    spread: 0, projectileCount: 1, knockback: .3,
+    piercing: true, bounces: 0, continuous: false, boomerang: false,
+    ruido: 'callada', cerca: { modo: 'pica', alcance: 28, arco: 1.3, tarda: 1, dura: 3, paso: .8, empuje: 0 },
+    cost: 21, rarity: 2, bars: { dmg: 2, rate: 5, range: 1, speed: 5 },
+  },
+  giant_fork: {
+    id: 'giant_fork', name: 'TENEDOR GIGANTE',
+    description: 'Para la pasta de alguien enorme.',
+    special: 'De cerca, pero llega lejos: ensarta a todos los de la fila.',
+    fireRate: 21, damage: 20, projectileSpeed: 0, projectileType: 'tajo',
+    spread: 0, projectileCount: 1, knockback: 2,
+    piercing: true, bounces: 0, continuous: false, boomerang: false,
+    ruido: 'callada', cerca: { modo: 'pica', alcance: 66, arco: .34, tarda: 3, dura: 5, paso: 2.4, empuje: 1.6 },
+    cost: 23, rarity: 2, bars: { dmg: 4, rate: 3, range: 2, speed: 4 },
+  },
+  mixer_saw: {
+    id: 'mixer_saw', name: 'BATIDORA MOTOSIERRA',
+    description: 'Doce velocidades. Solo usas la última.',
+    special: 'De cerca. Mantén apretado y tritura todo lo de enfrente. Se calienta.',
+    fireRate: 4, damage: 5.2, projectileSpeed: 0, projectileType: 'tajo',
+    spread: 0, projectileCount: 1, knockback: .15,
+    piercing: true, bounces: 0, continuous: true, boomerang: false,
+    ruido: 'escandalosa', cerca: { modo: 'tritura', alcance: 32, arco: 1.3, tarda: 0, dura: 3, paso: .25, empuje: 0, balas: 'corta' },
+    cost: 29, rarity: 3, bars: { dmg: 3, rate: 5, range: 1, speed: 4 },
+  },
+  // ---- De lejos
+  toothpick_crossbow: {
+    id: 'toothpick_crossbow', name: 'BALLESTA DE PALILLOS',
+    description: 'Con cordel de panadería bien tenso.',
+    special: 'Casi no se oye. A quien esté distraído o mareado le pega el triple.',
+    fireRate: 23, damage: 16, projectileSpeed: 13, projectileType: 'palillo',
+    spread: .01, projectileCount: 1, knockback: 1.6,
+    piercing: false, bounces: 0, continuous: false, boomerang: false,
+    ruido: 'callada',
+    cost: 22, rarity: 2, bars: { dmg: 4, rate: 2, range: 5, speed: 5 },
+  },
+  brulee_torch: {
+    id: 'brulee_torch', name: 'SOPLETE PASTELERO',
+    description: 'Para dorar el postre, o lo que se acerque.',
+    special: 'Una llamarada corta que quema a varios a la vez. Se calienta.',
+    fireRate: 4, damage: 2.8, projectileSpeed: 5.6, projectileType: 'llama',
+    spread: .2, projectileCount: 1, knockback: .1,
+    piercing: true, bounces: 0, continuous: true, boomerang: false,
+    ruido: 'normal',
+    cost: 26, rarity: 3, bars: { dmg: 2, rate: 5, range: 1, speed: 3 },
+  },
+  popcorn_pot: {
+    id: 'popcorn_pot', name: 'LANZAPALOMITAS',
+    description: 'Con mantequilla extra, sin pedir permiso.',
+    special: 'La olla truena donde cae y avienta palomitas para todos lados.',
+    fireRate: 27, damage: 19, projectileSpeed: 7, projectileType: 'olla',
+    spread: .03, projectileCount: 1, knockback: 2,
+    piercing: false, bounces: 0, continuous: false, boomerang: false,
+    ruido: 'escandalosa',
+    cost: 24, rarity: 2, bars: { dmg: 4, rate: 2, range: 3, speed: 3 },
+  },
+  zap_microwave: {
+    id: 'zap_microwave', name: 'MICROONDAS PORTÁTIL',
+    description: 'Le quitaron la puerta. Por algo la tenía.',
+    special: 'El chispazo brinca de un guardia a otro, hasta cuatro.',
+    fireRate: 15, damage: 12, projectileSpeed: 12, projectileType: 'chispazo',
+    spread: .02, projectileCount: 1, knockback: .8,
+    piercing: false, bounces: 0, continuous: false, boomerang: false,
+    ruido: 'normal', salta: 3,
+    cost: 31, rarity: 4, bars: { dmg: 4, rate: 3, range: 4, speed: 5 },
   },
 };
 
@@ -520,6 +657,17 @@ export const FLAVOR: Record<string, string> = {
   baguette_launcher: 'Un arma de destrucción y de desayuno.',
   quack_laser: 'Un cuac continuo viola varias normas bancarias.',
   golden_egg_revolver: 'Huele a huevo y a juicio pendiente.',
+  bread_sword: 'Ayer era cena. Hoy es defensa personal.',
+  quack_katana: 'Corta el aire, las balas y la conversación.',
+  dough_hammer: 'El piso no presentó cargos.',
+  rolling_bat: 'Y la pelota se fue, se fue, se fue.',
+  butter_knives: 'Untan. Mucho. Muy rápido.',
+  giant_fork: 'Buen provecho.',
+  mixer_saw: 'No metas las alas.',
+  toothpick_crossbow: 'Con aceituna hace menos ruido.',
+  brulee_torch: 'Término medio, por favor.',
+  popcorn_pot: 'Los de atrás no alcanzan a ver.',
+  zap_microwave: 'Nunca metas metal. Ni guardias.',
   // objetos pasivos existentes
   bread_helmet: 'No es elegante, pero amortigua.',
   lucky_feather: 'Le robó la suerte a alguien.',
@@ -605,7 +753,7 @@ const NEW_PASSIVE: Record<string, ItemDef> = {
   },
   broken_alarm: {
     id: 'broken_alarm', name: 'ALARMA ROTA',
-    description: 'Las salas despejadas dan mejores recompensas',
+    description: 'Al limpiar una sala de pelea caen 8 migajas',
     passive: true, cost: 15, rarity: 2, flavor: 'Nadie oirá tus triunfos.',
   },
 };
@@ -662,7 +810,7 @@ const preciseEffects: Record<string,string> = {
   garlic_bread:'Aura: 3 de daño por segundo a enemigos cercanos.', steel_feathers:'Los disparos atraviesan 1 enemigo más.',
   gas_coffee:'+20% cadencia; +5% dispersión.', tactical_mayo:'Los impactos ralentizan un 15% durante 2 s.',
   eggshell:'Absorbe un golpe de cualquier tipo por piso.', cardboard_vest:'12% de bloquear un proyectil.',
-  monocle:'+20% de probabilidad de botín raro.', broken_alarm:'+8% recompensa al despejar salas normales.',
+  monocle:'+20% de probabilidad de botín raro.', broken_alarm:'Caen 8 migajas al limpiar una sala de pelea.',
   false_alarm:'Aturde a todos los enemigos durante 2.5 s.', emergency_quack:'Empuja enemigos y elimina balas cercanas.',
   bread_bomb:'Explosión cercana: 30 de daño.', duck_decoy:'Atrae enemigos hacia un patito durante 6 s.',
   coffee_machine:'Duplica la cadencia de disparo durante 6 s.', holy_crumb:'Recupera 2 corazones. Tiempo de recarga: 40 s.',
@@ -715,6 +863,10 @@ export const SYNERGIES: SynergyDef[] = [
   {id:'sticky_quack',name:'CUAC PEGAJOSO',requires:['sticky_honey','quack_laser'],flavor:'Cada toque del rayo empalaga el doble.'},
   {id:'french_inferno',name:'PAN FRANCÉS INFERNAL',requires:['burnt_bread','baguette_launcher'],flavor:'Todas las baguettes dejan fuego al explotar.'},
   {id:'duck_gang',name:'PANDILLA DE PATOS',requires:['bodyguard_duck','pocket_duck'],flavor:'Los patitos disparan más rápido y el guardaespaldas también dispara.'},
+  {id:'whirl_bread',name:'REMOLINO DE PAN',requires:['double_yolk','bread_sword'],flavor:'Todos los tajos de la espada dan la vuelta entera.'},
+  {id:'ronin',name:'PATO RONIN',requires:['ghost_feather','quack_katana'],flavor:'Después de esquivar, el siguiente tajo pega el doble.'},
+  {id:'butter_quake',name:'TEMBLOR DE MANTEQUILLA',requires:['butter','dough_hammer'],flavor:'El martillazo deja un charco donde los guardias resbalan.'},
+  {id:'extra_butter',name:'MANTEQUILLA EXTRA',requires:['industrial_butter','popcorn_pot'],flavor:'Cada olla truena en el doble de palomitas.'},
   {id:'duck_rain',name:'LLUVIA DE PATITOS',requires:['double_yolk','rubber_duck_cannon'],flavor:'Los patitos dobles rebotan una vez más.'},
 ];
 

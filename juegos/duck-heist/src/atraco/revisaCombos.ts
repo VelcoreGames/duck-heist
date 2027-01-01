@@ -3,6 +3,7 @@ import { DASH_DURATION } from '../game/constants';
 import { SYNERGIES, WEAPONS } from '../game/data';
 import { getContentOf, handleActiveItem, handleDash, type GameEngine } from '../game/engine';
 import type { Pickup, Projectile } from '../game/types';
+import { unGolpe } from './revisaCerca';
 import { apunta, corre, guardia, mias, motorDe, vida, type Prueba } from './pruebas';
 
 const P = 'quack_blaster';
@@ -44,6 +45,11 @@ const PRUEBAS: Record<string, () => string | string[] | false | undefined> = {
   sticky_quack: () => { const junta = (e: GameEngine) => { const g = guardia(e, 260, 176); let n = 0, v = 0; corre(e, 200, () => { apunta(e, 260, 176); if (vida(g) > v) { v = vida(g); n++; } return n >= 3; }); return g.stickyStacks ?? 0; }; const [j, a, b] = trio('quack_laser', 'sticky_honey', junta); return (j < b * 1.9 || a > 0) && `tres toques juntan ${j}; con la pistola ${b}`; },
   french_inferno: () => { const todas = (e: GameEngine) => { let n = 0; for (let i = 0; i < 8; i++) { const c = getContentOf(e); c.enemies.length = c.puddles.length = 0; guardia(e, 220, 176); tiros(e, 1); e.projectiles.splice(1); corre(e, 60, () => !e.projectiles.length); if (fuego(e).length) n++; } return n; }; const [j, a] = trio('baguette_launcher', 'burnt_bread', todas); return (j < 8 || a > 0) && `${j} de 8 dejan fuego; sin pan quemado ${a}`; },
   duck_gang: () => { const [j, a, b] = dos('pocket_duck', 'bodyguard_duck', e => patitos(e)); return (j < a * 2 || b > 0) && `disparan ${j}; sin guardaespaldas ${a}, guardaespaldas solo ${b}`; },
+  whirl_bread: () => { const espalda = (e: GameEngine) => { const g = guardia(e, 90, 176); unGolpe(e, 400, 176); return vida(g); }; const [j, a, b] = trio('bread_sword', 'double_yolk', espalda); return (!j || a > 0 || b > 0) && `el primer tajo, a la espalda, pega ${j}; espada sola ${a}, yema sola ${b}`; },
+  ronin: () => { const tras = (e: GameEngine) => { const g = guardia(e, 156, 176, { isBoss: true, size: 20 }); let menos = 1e9; for (let i = 0; i < 6; i++) { e.player.dashCooldown = 0; handleDash(e); corre(e, 30); e.player.x = 113; e.player.y = 168; const h = g.hp; unGolpe(e, 400, 176); menos = Math.min(menos, h - g.hp); } return menos; };
+    const [j, a] = trio('quack_katana', 'ghost_feather', tras); return j < a * 1.7 && `tras esquivar pega ${j}; sin la pluma ${a}`; },
+  butter_quake: () => { const charcos = (e: GameEngine) => { unGolpe(e, 400, 176); return getContentOf(e).puddles.filter(p => p.kind === 'huevo').length; }; const [j, a, b] = trio('dough_hammer', 'butter', charcos); return (!j || a > 0 || b > 0) && `deja ${j} charcos; martillo solo ${a}, mantequilla sola ${b}`; },
+  extra_butter: () => { const salen = (e: GameEngine) => { let max = 0; apunta(e, 400, 176); corre(e, 200, () => { max = Math.max(max, mias(e).filter(p => p.type === 'palomita').length); }); return max; }; const [j, a] = trio('popcorn_pot', 'industrial_butter', salen); return j < a * 1.7 && `salen ${j} palomitas; sin mantequilla ${a}`; },
   duck_rain: () => { const e = motorDe('rubber_duck_cannon', ['double_yolk']), t = tiros(e, 40).filter(x => x.length > 1); return !t.length ? 'ningún patito salió doble' : t.filter(x => x[1].bounces !== x[0].bounces + 1).map(x => `el doble rebota ${x[1].bounces} y el primero ${x[0].bounces}`); },
 };
 

@@ -4,8 +4,9 @@ import { TIPOS_PAN } from '../game/balasPan';
 import { RoomType, TILE_DOOR, TILE_SIZE as T } from '../game/constants';
 import { pintaBala } from '../game/balas';
 import { drawKawaiiEnemy } from '../game/kawaiiEnemies';
-import { KAWAII_ENEMIES } from '../game/kawaiiEnemyData';
-import { GENTE } from '../tren/pinta/genteDatos';
+import { pintaChico } from '../guardias/chico';
+import { filoDe } from '../guardias/filo';
+import { casaDe, COMUNES, DIBUJOS, ESTILOS, estiloDePiso, MOMENTO } from '../guardias/quien';
 import { PALETAS } from '../game/sala/paletas';
 import { pintaFondo, type DatosSala } from '../game/sala/suelo';
 import { TABLON } from '../tren/pinta/techo';
@@ -36,24 +37,26 @@ const pixeles = (c: CanvasRenderingContext2D, x: number, y: number, w: number, h
 const distintos = (a: Uint8ClampedArray, b: Uint8ClampedArray) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 18) n++; return n / (a.length / 4); };
 
 /** ¿Qué parte del dibujo (relleno o contorno) se distingue de ese suelo? Se mide a dos pixeles por punto, lo mínimo con que se juega. */
-function seDistingue(dibuja: (c: CanvasRenderingContext2D) => void, fondo: RGB) {
-  const c = lienzo(192, 192); c.fillStyle = `rgb(${fondo.map(Math.round)})`; c.fillRect(0, 0, 192, 192); const antes = pixeles(c, 0, 0, 192, 192); c.scale(2, 2); c.imageSmoothingEnabled = false; dibuja(c);
+function seDistingue(dibuja: (c: CanvasRenderingContext2D, filo?: string) => void, fondo: RGB, filo?: string) {
+  const c = lienzo(192, 192); c.fillStyle = `rgb(${fondo.map(Math.round)})`; c.fillRect(0, 0, 192, 192); const antes = pixeles(c, 0, 0, 192, 192); c.scale(2, 2); c.imageSmoothingEnabled = false; dibuja(c, filo);
   const d = pixeles(c, 0, 0, 192, 192); let toca = 0, bien = 0;
   for (let i = 0; i < d.length; i += 4) { if (Math.abs(d[i] - antes[i]) + Math.abs(d[i + 1] - antes[i + 1]) + Math.abs(d[i + 2] - antes[i + 2]) < 12) continue; toca++; if (contraste([d[i], d[i + 1], d[i + 2]], fondo) >= 3) bien++; }
   return toca ? bien / toca : 0;
 }
 
 export function revisaSala(prueba: Prueba) {
-  const cosas: [string, (c: CanvasRenderingContext2D) => void][] = [
+  const cosas: [string, (c: CanvasRenderingContext2D, filo?: string) => void][] = [
     ...BALAS.map(b => [`bala ${b}`, (c: CanvasRenderingContext2D) => { c.translate(48, 48); pintaBala(c, b, 30); }] as [string, (c: CanvasRenderingContext2D) => void]),
-    ...[...Object.keys(KAWAII_ENEMIES), ...Object.keys(GENTE)].map(q => [`enemigo ${q}`, (c: CanvasRenderingContext2D) => { drawKawaiiEnemy(c, q, 38, 38, 20, 30, false, 1, {}); }] as [string, (c: CanvasRenderingContext2D) => void]),
+    ...[...ESTILOS.flatMap(e => Object.keys(DIBUJOS[e]).map(q => [q, e])), ...Object.keys(MOMENTO).map(q => [q, '']), ['shop_pigeon', '']].map(([q, e]) => [`enemigo ${q} ${e}`, (c: CanvasRenderingContext2D, filo?: string) => { q === 'shop_pigeon' ? drawKawaiiEnemy(c, q, 38, 38, 20, 30, false, 1, {}) : pintaChico(c, q, 48, 59, { t: 30 / 34, estilo: e || undefined, orilla: filo }); }] as [string, (c: CanvasRenderingContext2D, filo?: string) => void]),
     ...CHARCOS.map(q => [`charco ${q}`, (c: CanvasRenderingContext2D) => pintaCharco(c, 48, 48, 30, q, 160, 30)] as [string, (c: CanvasRenderingContext2D) => void]),
   ];
-  PALETAS.slice(6).forEach((p, i) => prueba(`techo del tramo ${i + 1}, todo se distingue`, () => { const suelos = [p.cara, p.caraS, TABLON].flatMap(h => [hex(h), mezcla(hex(h), hex('#1d1a5a'), .13)]); return cosas.filter(([, f]) => suelos.some(s => seDistingue(f, s) < .12)).map(([n]) => n); }));
+  // Cada suelo contra quien de verdad lo pisa: la guardia de ese lugar y los que siempre visten igual. Sin fin se juega en la entrada, y ahí pasan todos.
+  const pisa = (n: string, i: number) => { const [que, q, e] = n.split(' '); return que !== 'enemigo' || !e || !i || e === estiloDePiso(i < 6 ? i : i + 4) || (!COMUNES.includes(q) && casaDe(q) === e); };
+  PALETAS.slice(6).forEach((p, i) => prueba(`techo del tramo ${i + 1}, todo se distingue`, () => { const suelos = [p.cara, p.caraS, TABLON].flatMap(h => [hex(h), mezcla(hex(h), hex('#1d1a5a'), .13)]); return cosas.filter(([n, f]) => pisa(n, i + 6) && suelos.some(s => seDistingue(f, s, filoDe(i + 6, true)) < .12)).map(([n]) => n); }));
   PALETAS.forEach((p, i) => {
     // Con la luz normal y con la sala a media luz de la pelea.
     const suelos = [p.a, p.b, p.via].flatMap(h => [hex(h), mezcla(hex(h), hex('#1d1a5a'), .13)]);
-    prueba(`suelo del piso ${i + 1}, todo se distingue`, () => cosas.filter(([, f]) => suelos.some(s => seDistingue(f, s) < .12)).map(([n]) => n));
+    prueba(`suelo del piso ${i + 1}, todo se distingue`, () => cosas.filter(([n, f]) => pisa(n, i) && suelos.some(s => seDistingue(f, s, filoDe(i)) < .12)).map(([n]) => n));
     prueba(`suelo del piso ${i + 1}, colores apagados`, () => (['a', 'b', 'j', 'via'] as const).filter(k => { const c = hex(p[k]), M = Math.max(...c) / 255, m = Math.min(...c) / 255, l = (M + m) / 2; return M > m && (M - m) / (1 - Math.abs(2 * l - 1)) > .45; }).map(k => `${k} ${p[k]}`));
     prueba(`suelo del piso ${i + 1}, un camino a cada puerta`, () => {
       const W = 17 * T, zonas: Record<string, [number, number, number, number]> = { N: [W / 2 - 30, T + 14, 60, 34], S: [W / 2 - 30, 10 * T - 48, 60, 34], W: [T + 14, 5.5 * T - 30, 34, 60], E: [W - T - 48, 5.5 * T - 30, 34, 60] }, sin = pinta(salaDe('', i));

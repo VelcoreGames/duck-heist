@@ -3,7 +3,8 @@
 // aleja para que quepan los dos. El motor no la conoce: solo sirve para dibujar y para traducir
 // lo que se toca en la pantalla a un punto de la sala.
 import { CANVAS_WIDTH as W, CANVAS_HEIGHT as H, GameState } from '../game/constants';
-import type { GameEngine } from '../game/types';
+import type { Enemy, GameEngine } from '../game/types';
+import { medidaDe } from '../jefes/estilos';
 
 export interface Camara {
   /** Esquina de arriba a la izquierda de lo que se ve, y cuánto se ve, en medidas de la sala. */
@@ -19,6 +20,8 @@ const CERCA = 1.5, CON_JEFE = 1.2, PRESENTA_PC = 1.75, PRESENTA_CEL = 2, PRESENT
 const LADO = 66, ABAJO = 46, ARRIBA = 14, ARRIBA_JEFE = 46;
 /** Parte de arriba de la pantalla que ocupa la barra del jefe en celular. */
 const BARRA = .12;
+/** Lo alto que es un jefe y dónde apoya los pies. */
+const alto = (q: Enemy) => medidaDe(q.bossType, q.bossPhase).alto, pies = (q: Enemy) => q.y + q.size * .8;
 const entre = (v: number, a: number, b: number) => a > b ? (a + b) / 2 : Math.max(a, Math.min(b, v));
 
 export const crearCamara = (): Camara => ({ x: 0, y: 0, vw: W, vh: H, z: 1, zMin: 1, ancho: 0, alto: 0, movil: false, base: 1, cx: W / 2, cy: H / 2, sala: '', lista: false });
@@ -36,19 +39,19 @@ function fija(c: Camara, cx: number, cy: number, z: number) {
 /** Una vez por cuadro dibujado, después de mover el juego. `pasos` = cuántos cuadros avanzó el juego. */
 export function encuadra(c: Camara, e: GameEngine, quieto: boolean, pasos = 1) {
   const p = e.player, presenta = e.state === GameState.BOSS_INTRO, jefes = (e.contents.get(e.currentKey)?.enemies ?? []).filter(q => q.isBoss), j = jefes[0];
-  const z = c.base * (presenta && j ? jefes[1] ? PRESENTA_DOS : c.movil ? PRESENTA_CEL : PRESENTA_PC : !c.movil ? 1 : j ? CON_JEFE : CERCA), vw = c.ancho / z, vh = c.alto / z;
+  const z = c.base * (presenta && j ? jefes[1] ? PRESENTA_DOS * (c.movil ? .9 : 1) : Math.min(c.movil ? PRESENTA_CEL : PRESENTA_PC, H / (alto(j) * (alto(j) > 160 ? 1.5 : 1.38))) : !c.movil ? 1 : j ? CON_JEFE : CERCA), vw = c.ancho / z, vh = c.alto / z;
   let cx = W / 2, cy = H / 2;
   if (presenta && jefes[1]) {
     // Dos a la vez: se ven los dos, en la mitad de arriba, y el letrero va abajo.
-    cx = jefes.reduce((s, q) => s + q.x + q.size / 2, 0) / jefes.length; cy = j.y + j.size / 2 + vh * .2;
+    cx = jefes.reduce((s, q) => s + q.x + q.size / 2, 0) / jefes.length; cy = pies(j) - alto(j) * .45 + vh * .16;
   } else if (presenta && j) {
-    cx = jefes.reduce((s, q) => s + q.x + q.size / 2, 0) / jefes.length + vw * (c.movil ? .22 : .2); cy = j.y + j.size / 2 - 4;
+    cx = jefes.reduce((s, q) => s + q.x + q.size / 2, 0) / jefes.length + vw * (c.movil ? .245 : .235); cy = pies(j) - alto(j) * (alto(j) > 160 ? .54 : .5);
   } else if (c.movil) {
     const px = p.x + 7, py = p.y + 8;
     cx = px; cy = py + 4;
     if (j) {
       // Los dos en el cuadro; si no caben, manda el pollito.
-      const jx = j.x + j.size / 2, jy = j.y + j.size / 2; cx = px * .55 + jx * .45; cy = Math.min(py * .5 + jy * .5, j.y + vh / 2 - BARRA * vh); // la barra del jefe no lo tapa
+      const jx = j.x + j.size / 2, jy = j.y + j.size / 2; cx = px * .55 + jx * .45; cy = Math.min(py * .5 + jy * .5, pies(j) - alto(j) + vh / 2 - BARRA * vh); // la barra del jefe no lo tapa
       cx = entre(cx, px - vw * .36, px + vw * .36); cy = entre(cy, py - vh * .4, py + vh * .36);
     } else if (!quieto) { const v = Math.hypot(p.vx, p.vy); if (v > .3) { cx += p.vx / v * 16; cy += p.vy / v * 9; } }
     cx = entre(cx, vw / 2 - LADO, W + LADO - vw / 2); cy = entre(cy, vh / 2 - (j ? ARRIBA_JEFE : ARRIBA), H + ABAJO - vh / 2);

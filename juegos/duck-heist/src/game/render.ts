@@ -7,25 +7,22 @@ import { ALCANCE_PAN, tapiada } from '../atraco/fuga';
 import { pintaAlarma, pintaEspalda, pintaPanGrande, pintaResplandor, pintaRojo, pintaSalida } from '../atraco/pintaFuga';
 import { TILE_SIZE, ROOM_WIDTH, ROOM_HEIGHT, CANVAS_WIDTH, CANVAS_HEIGHT, UI_BASE_WIDTH, GameState, RoomType, DIR_VECTORS, DOOR_TILE, OBSTACLE_BASE } from './constants';
 import {
-  drawSecurityPigeon, drawGuardGoose, drawToasterTurret,
-  drawRollingBagel, drawCoin, drawChest, drawBoss,
-  drawParticle, drawItem, drawWeaponIcon, drawShopPigeon, drawEvilCroissant,
-  drawBankerChicken, drawPoliciaPato, drawPoliciaAntidisturbios, drawPoliciaEscopeta,
-  drawPoliciaRapido, drawDronPolicial, drawPedestal, drawCandle, drawObstacle,
+  drawCoin, drawChest,
+  drawParticle, drawShopPigeon, drawPedestal, drawCandle, drawObstacle,
   drawDuckSkin, drawDizzyStars, kawaiiHandColors, drawBankKey, drawCrumbCluster,
 } from './sprites';
-import { WEAPONS, ITEMS, ACTIVE_ITEMS, BOSSES, SUBBOSSES, MINIBOSSES, ENEMIES, RARITY_COLORS, getSkin } from './data';
+import { WEAPONS, ITEMS, ACTIVE_ITEMS, BOSSES, SUBBOSSES, RARITY_COLORS, getSkin } from './data';
 import { activeWeapon, currentRoomOf, getContentOf } from './engine';
 import { drawItemIcon } from './itemArt';
 import { drawHeldWeapon, heldWeapon } from './heldWeapons';
-import { drawKawaiiEnemy } from './kawaiiEnemies';
+import { pintaEstela, pintaMango, poseDe, TALLA } from '../atraco/pintaCerca';
 import { drawKawaiiDoor } from './kawaiiRoom';
 import { pintaBala } from './balas';
 import { pintaDudas, pintaLlamada, pintaPuerta, pintaSoborno } from '../atraco/pintaAlerta';
 import { dormido } from '../tren/gente';
 import { pintaGesto, pintaPisoGente, pintaVuelo } from '../tren/pinta/gente';
-import { esDelTren, pintaCaldera, pintaCosa, pintaEncimaJefe, pintaJefe, pintaPisoJefe } from '../tren/pinta/jefes';
-import { apagado, facha, pintaFrente, pintaMarca, pintaRayos } from '../atraco/pintaGuardias';
+import { pintaCaldera, pintaCosa, pintaEncimaJefe, pintaPisoJefe } from '../tren/pinta/jefes';
+import { apagado, pintaFrente, pintaMarca, pintaRayos } from '../atraco/pintaGuardias';
 import { embiste, esquivePide, sinCorriente } from '../banda/habilidades';
 import { pintaEmbestida, pintaJaula, pintaLiberado, pintaMareo, pintaSinCorriente } from '../banda/pintaBanda';
 import { acomodaPan, esPan, pintaRayo } from './balasPan';
@@ -41,6 +38,11 @@ import { pintaEscalera, pintaPaso, pintaSombra, pintaViento, pintaViga } from '.
 import { alTecho } from '../tren/techo';
 import { pintaFlechas, pintaTunel } from '../tren/pinta/viaje';
 import { disco } from './sala/pincel';
+import { cuerpoDe, formaDe, medidaDe } from '../jefes/estilos';
+import { pintaJefeNuevo, pintaVencido, preparaJefes } from '../jefes/pinta/cuerpo';
+import { pintaPiso } from '../jefes/pinta/piso';
+import { pintaAire } from '../jefes/pinta/aire';
+import { apuntada } from '../jefes/pinta/balas';
 import { pintaSala } from './sala/escenario';
 import { pintaCafe, pintaFurgon, pintaGrieta, pintaPuesto, type Puesto } from './sala/especiales';
 import { pintaCharco } from './sala/peligros';
@@ -48,13 +50,16 @@ import { varianteEn } from './sala/muebles';
 import { dejaEstela } from '../sebusca/estelas';
 import { enPelea, pintaMarcas, pintaPapeles, reacciona } from './sala/reacciones';
 import { drawKawaiiExtra } from './kawaiiProps';
-import { PLAYER_ART_SCALE, ENEMY_ART_SCALE } from './constants';
+import { PLAYER_ART_SCALE } from './constants';
 import { getBuild, FOODS } from './itemRules';
 import { grenadeLanding } from './aim';
 import { EVENTS } from './events';
 import { specialRoomKeyCost, specialRoomLocked } from './keyAccess';
-import { drawTacticalEnemy, SPECIAL_ENEMIES } from './tacticalSprites';
-import { obstacleHitbox, obstacleCoverRect, obstacleMaxHp, obstacleOccludes, specialSolidRects, type WorldRect } from './worldProps';
+import { pintaCaido, pintaGuardia, preparaGuardias } from '../guardias/partida';
+import { filoDe } from '../guardias/filo';
+import { alzaDe } from '../guardias/medida';
+import { pintaChico } from '../guardias/chico';
+import { obstacleHitbox, obstacleCoverRect, obstacleMaxHp, specialSolidRects, type WorldRect } from './worldProps';
 import type { GameEngine, Enemy, RoomContent, Pedestal } from './types';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -120,6 +125,12 @@ function drawEscenario(ctx:CanvasRenderingContext2D,engine:GameEngine,room:Retur
   pintaMarcas(ctx,estado);pintaPapeles(ctx,estado,piso);
 }
 const claseDePuesto=(room:ReturnType<typeof currentRoomOf>,content:RoomContent):Puesto=>room.type===RoomType.GUN_VAN?'van':content.cafe?'cafe':'shop';
+const drawEvento=(ctx:CanvasRenderingContext2D,ev:NonNullable<RoomContent['event']>,f:number)=>{
+  drawPedestal(ctx,ev.x-4,ev.y+9,f,ev.used);
+  if(ev.kind==='injured')drawDuckSkin(ctx,ev.x,ev.y,f,'robber','down',false,false,false,false,!ev.used);
+  else drawItemIcon(ctx,ev.x-8,ev.y-11,EVENTS[ev.kind].icon,32);
+};
+const drawEnVenta=(ctx:CanvasRenderingContext2D,it:{x:number;y:number;itemId:string},f:number)=>drawItemIcon(ctx,it.x-15,it.y-20+Math.round(Math.sin(f*.06+it.x*.02)),it.itemId,30);
 const drawFurgon=(ctx:CanvasRenderingContext2D,f:number)=>{pintaFurgon(ctx,CANVAS_WIDTH/2,f);drawShopPigeon(ctx,CANVAS_WIDTH/2+88,134,f);};
 const drawCafe=(ctx:CanvasRenderingContext2D,f:number)=>pintaCafe(ctx,CANVAS_WIDTH/2,f,()=>drawShopPigeon(ctx,CANVAS_WIDTH/2+30,90,f));
 
@@ -223,6 +234,8 @@ function drawEndlessArenaMood(ctx:CanvasRenderingContext2D,engine:GameEngine,f:n
 
 // Pato armado: cuerpo, manos y arma en la dirección de apuntado.
 // Separado de renderWorld para poder revisarlo en una hoja de sprites.
+/** Las que no avientan casquillo al disparar. */
+const SIN_CASQUILLO=new Set(['quack_laser','homing_crumbs','feather_gun','toothpick_crossbow','brulee_torch','popcorn_pot','zap_microwave']);
 export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['player'],weapon:ReturnType<typeof activeWeapon>,skinId:string,aimDir:'up'|'down'|'left'|'right',f:number,conCorona=!!p.corona){
   const currentWeapon=weapon;
   const recoilPower=currentWeapon.id==='plasma_baker'?3.15:currentWeapon.id==='baguette_launcher'?2.8:
@@ -249,7 +262,7 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   const bodyK=heroScale/1.18;
   // El arma y las manitas no bajan tanto como el cuerpo: un pollito con una
   // pistola grandota se lee mejor (y se ve más chiquito).
-  const gunPx=Math.max(heroScale,.82),handPx=Math.max(heroScale,.72);
+  const gunPx=Math.max(heroScale,.82)*(weapon.cerca?TALLA:1),handPx=Math.max(heroScale,.72);
   const drawBody=()=>{
     ctx.save();
     ctx.translate(drawX+7,drawY+9+interact*1.5);
@@ -269,8 +282,11 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   // queda boca abajo (se voltea al apuntar a la izquierda), pasa detrás del
   // pato al apuntar hacia arriba y las manitas son redondas y sin rotar, así
   // se ven iguales en las 360 direcciones.
-  const aimX=Math.cos(p.facingAngle),aimY=Math.sin(p.facingAngle);
-  const gunFlip=aimX<-.02?-1:1;
+  // Las de cerca giran y se adelantan con la mano (src/atraco/pintaCerca.ts); mientras dura el golpe, hacia donde salió.
+  const tajo=currentWeapon.cerca&&p.tajo?.arma===currentWeapon.id&&p.hp>0?p.tajo:null,mira=tajo&&tajo.t<=tajo.total?tajo.a:p.facingAngle;
+  const gunFlip=Math.cos(mira)<-.02?-1:1;
+  const pose=currentWeapon.cerca?poseDe(currentWeapon,tajo,f):null,mano=mira+(pose?pose.giro*gunFlip:0);
+  const aimX=Math.cos(mano),aimY=Math.sin(mano);
   const gunBehind=aimY<-.38;
   // Al apuntar hacia arriba o abajo el arma se corre a un costado del pato
   // (del lado de la mano) para que no desaparezca detrás de la cabeza ni tape
@@ -279,7 +295,7 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   const pivotX=drawX+7-aimY*gunFlip*side,pivotY=drawY+9+3*bodyK+aimX*gunFlip*side+interact*2.5;
   // La empuñadura queda a "reach" del centro; el arma se dibuja a la misma
   // escala de píxel que el pato para que todo se vea del mismo juego.
-  const reach=6.5*bodyK;
+  const reach=6.5*bodyK+(pose?.fuera??0);
   const held=heldWeapon(currentWeapon.id);
   const gripX=held.grip[0],gripY=held.grip[1];
   const muzzleLX=(held.muzzle[0]-gripX)*gunPx,muzzleLY=(held.muzzle[1]-gripY)*gunPx;
@@ -312,11 +328,12 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   const drawGunAndHands=()=>{
   ctx.save();
   ctx.translate(pivotX+aimX*reach,pivotY+aimY*reach);
-  ctx.rotate(p.facingAngle+interact*.10*gunFlip);
+  ctx.rotate(mano+interact*.10*gunFlip);
   ctx.scale(1,gunFlip);
   ctx.globalAlpha=1-interact*.38;
   ctx.translate(-weaponKick+actionX,actionY+sway*gunFlip);
   ctx.rotate(actionRot);
+  if(pose)pintaMango(ctx,currentWeapon,pose.fuera);
   ctx.scale(weaponScaleX*gunPx,weaponScaleY*gunPx);
   drawHeldWeapon(ctx,currentWeapon.id);
   // A partir de aquí las coordenadas son píxeles del arma, con la empuñadura en (0,0).
@@ -329,12 +346,14 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   }else if(currentWeapon.id==='quack_laser'){
     const hot=clamp((p.fireCooldown>0?1:0)+(p.shootFlash>0?.5:0),0,1);
     ctx.globalAlpha=.16+.22*hot;ctx.fillStyle='#ffc27a';ctx.fillRect(mX-9,mY-1,7,1);ctx.globalAlpha=1;
+  }else if((currentWeapon.id==='mixer_saw'||currentWeapon.id==='brulee_torch')&&p.heat>40){
+    const heat=p.overheat>0?1:clamp(p.heat/100,0,1);ctx.globalAlpha=(.15+heat*.45)*(p.overheat>0?.7+.3*Math.sin(f*.5):1);ctx.fillStyle=heat>.8?'#ff6b4a':'#ffc27a';ctx.fillRect(1,-5,6,3);ctx.globalAlpha=1;
   }else if(currentWeapon.id==='golden_egg_revolver'&&postShot>.1){
     ctx.globalAlpha=.35*postShot;ctx.fillStyle='#fff0a3';ctx.fillRect(2,-3,2,2);ctx.globalAlpha=1;
   }
 
   // Casquillo que salta hacia arriba al disparar.
-  if(p.shootFlash>0&&currentWeapon.id!=='quack_laser'&&currentWeapon.id!=='homing_crumbs'&&currentWeapon.id!=='feather_gun'){
+  if(p.shootFlash>0&&!SIN_CASQUILLO.has(currentWeapon.id)){
     const shellAge=6-p.shootFlash;
     ctx.globalAlpha=.85-shellAge*.09;
     ctx.fillStyle=currentWeapon.id==='breadcrumb_shotgun'?'#ff8fb1':'#ffd45e';
@@ -362,7 +381,7 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   // ven iguales en cualquier dirección.
   const {hand,shade:handShade,outline:handOutline,outlineLight:handOutlineLight,shine:handShine}=kawaiiHandColors(skinId);
   const handAt=(lx:number,ly:number)=>{
-    const ax=reach+lx-weaponKick+actionX,ay=(ly+actionY+sway*gunFlip)*gunFlip;
+    const ax=(pose?Math.min(reach,6.5*bodyK+9):reach)+lx-weaponKick+actionX,ay=(ly+actionY+sway*gunFlip)*gunFlip;
     const hx=pivotX+aimX*ax-aimY*ay,hy=pivotY+aimY*ax+aimX*ay;
     ctx.save();
     ctx.translate(hx,hy);ctx.scale(handPx*squeeze,handPx*squeeze);
@@ -378,8 +397,15 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   handAt(0,0);
   };
 
-  if(gunBehind){drawGunAndHands();drawBody();}
-  else{drawBody();drawGunAndHands();}
+  // El otro cuchillo, en la otra mano.
+  const otraMano=()=>{
+    if(currentWeapon.id!=='butter_knives')return;
+    const q=poseDe(currentWeapon,tajo,f,1),a=mira+q.giro*gunFlip,d=7*bodyK+q.fuera;
+    ctx.save();ctx.translate(drawX+7+Math.cos(a)*d+Math.sin(mira)*gunFlip*2,drawY+9+3*bodyK+Math.sin(a)*d-Math.cos(mira)*gunFlip*2);ctx.rotate(a);ctx.scale(gunPx,gunPx*gunFlip);ctx.globalAlpha=1-interact*.38;drawHeldWeapon(ctx,currentWeapon.id);ctx.restore();
+  };
+  if(gunBehind){otraMano();drawGunAndHands();drawBody();}
+  else{otraMano();drawBody();drawGunAndHands();}
+  if(tajo)pintaEstela(ctx,currentWeapon,tajo,drawX+7,drawY+8,gunFlip,f);
 
   if(p.shootFlash>0){
     const barrel=reach+gunLen-weaponKick,side2=muzzleLY*gunFlip;
@@ -413,6 +439,8 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
 
 /** Hacia dónde apunta el aviso de un guardia y qué tan lejos llega su línea. */
 const anguloAviso=(engine:GameEngine,e:Enemy)=>e.behavior==='shielded'||e.behavior==='real'?e.shieldAngle:e.blanco&&e.behavior==='grenadier'?Math.atan2(e.blanco.y-(e.y+e.size/2),e.blanco.x-(e.x+e.size/2)):e.behavior==='sniper'||e.behavior==='k9'?e.moveAngle:Math.atan2((e.visto?.y??engine.player.y+8)-(e.y+e.size/2),(e.visto?.x??engine.player.x+7)-(e.x+e.size/2));
+/** Cuánto dura en el piso el que cayó. */
+const CAIDA=40;
 const largoAviso=(e:Enemy)=>e.behavior==='sniper'?440:e.behavior==='k9'?135:e.behavior==='shielded'||e.behavior==='real'?90:e.behavior==='shotgunner'?150:110;
 
 /** Pedazo de la sala que se ve, en medidas de la sala. Puede pasar de las paredes. */
@@ -464,6 +492,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     let marked=0;
     for(const e of content.enemies){
       if(marked>=5)break;
+      if(e.isBoss)continue;
       const spawning=e.spawnAnim>0;
       const threatening=e.isBoss||e.elite||e.telegraph>.62||e.chargeTimer>0;
       if(!spawning&&!threatening)continue;
@@ -609,12 +638,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
   if (content.pedestal) drawPedestalFull(ctx, content.pedestal, f, engine);
   for(const ped of content.choices ?? []) if(!ped.taken) drawPedestalFull(ctx,ped,f,engine);
-  if(content.event) {
-    const event=content.event;
-    drawPedestal(ctx,event.x-4,event.y+9,f,event.used);
-    if(event.kind==='injured') drawDuckSkin(ctx,event.x,event.y,f,'robber','down',false,false,false,false,!event.used);
-    else drawItemIcon(ctx,event.x-8,event.y-11,EVENTS[event.kind].icon,32);
-  }
+  if(content.event) drawEvento(ctx,content.event,f);
 
   if(content.soborno)pintaSoborno(ctx,content.soborno,f,engine.settings.reduceMotion);
   if ((room.type === RoomType.SHOP || room.type === RoomType.GUN_VAN || content.cafe) && content.shopItems) {
@@ -625,8 +649,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
     for (const it of content.shopItems) {
       if (it.sold) continue;
       pintaPuesto(ctx,it.x,it.y,puesto);
-      const shopBob=Math.round(Math.sin(f*.06+it.x*.02));
-      drawItemIcon(ctx,it.x-15,it.y-20+shopBob,it.itemId,30);
+      drawEnVenta(ctx,it,f);
     }
   }
 
@@ -713,96 +736,24 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   }
 
   // Al presentar a un jefe la sala queda a oscuras y la luz le cae a él. Los demás, en la sombra.
-  const presenta=engine.state===GameState.BOSS_INTRO;
+  const presenta=engine.state===GameState.BOSS_INTRO;preparaJefes(content.enemies);preparaGuardias(content.enemies);
   if(presenta) {
     pintaCaldera(ctx,content,f,engine.settings.reduceMotion);
     for(const e of content.enemies)if(!e.isBoss)drawEnemy(ctx,e,f,engine);
     ctx.fillStyle='rgba(29,16,38,.72)';ctx.fillRect(vx-20,vy-20,vw+40,vh+40);
-    for(const b of content.enemies)if(b.isBoss)for(const [R,a] of [[104,.1],[84,.13],[62,.17]]){ctx.globalAlpha=a;disco(ctx,Math.round(b.x+b.size/2),Math.round(b.y+b.size*.86),R,'#ffd67a',.5);}
+    for(const b of content.enemies)if(b.isBoss)for(const [R,a] of [[1.25,.1],[1,.13],[.74,.17]]){ctx.globalAlpha=a;disco(ctx,Math.round(b.x+b.size/2),Math.round(b.y+b.size*.84),Math.round(R*medidaDe(b.bossType,b.bossPhase).ancho),'#ffd67a',.42);}
     ctx.globalAlpha=1;
   }
   if(content.refuerzos&&!content.refuerzos.hechos&&content.refuerzos.puerta)pintaPuerta(ctx,content.refuerzos.puerta,f,engine.settings.reduceMotion);
-  if(!presenta) { pintaPisoJefe(ctx,content,f,engine.settings.reduceMotion);pintaPisoGente(ctx,content,f,engine.settings.reduceMotion);for(const e of content.enemies)pintaMarca(ctx,e,f);pintaRayos(ctx,content,f,engine.settings.reduceMotion); }
-  for (const e of content.enemies) if((!presenta||e.isBoss)&&e.cosa?.que!=='palanca') { drawEnemy(ctx, e, f, engine); pintaFrente(ctx,e,f); pintaGesto(ctx,e,f,engine.settings.reduceMotion); if(sinCorriente(engine,e))pintaSinCorriente(ctx,e,fa,engine.settings.reduceMotion);else if((e.stunned??0)>4&&e.spawnAnim<=0&&!e.isBoss)pintaMareo(ctx,e,fa); }
+  if(!presenta) { pintaPiso(ctx,content,f,engine.settings.reduceMotion);pintaPisoJefe(ctx,content,f,engine.settings.reduceMotion);pintaPisoGente(ctx,content,f,engine.settings.reduceMotion);for(const e of content.enemies)pintaMarca(ctx,e,f);pintaRayos(ctx,content,f,engine.settings.reduceMotion); }
+  // De lejos a cerca: quien está más abajo tapa a quien está más arriba. Las cosas de un jefe y los jefes conservan su turno.
+  for (const e of content.enemies.length>1?[...content.enemies].sort((a,b)=>a.y+a.size-b.y-b.size):content.enemies) if((!presenta||e.isBoss)&&e.cosa?.que!=='palanca') { pintaFrente(ctx,e,f); drawEnemy(ctx, e, f, engine); pintaGesto(ctx,e,f,engine.settings.reduceMotion); if(sinCorriente(engine,e))pintaSinCorriente(ctx,e,fa,engine.settings.reduceMotion);else if((e.stunned??0)>4&&e.spawnAnim<=0&&!e.isBoss)pintaMareo(ctx,e,fa); }
   for (const e of content.enemies) if(e.radio)pintaLlamada(ctx,e,fa);else if((content.seDanCuenta??0)>0&&!e.spawnAnim&&!e.cosa&&!dormido(e)&&e.behavior!=='camera'&&e.behavior!=='turret'&&!sinCorriente(engine,e))pintaDudas(ctx,e,content.seDanCuenta!);
   if(content.lumbre)pintaVuelo(ctx,content,f);
+  if(!presenta)pintaAire(ctx,content,f,engine.settings.reduceMotion);
   for(const d of engine.deathEchoes) {
-    const floorDeath=d.enemy.isBoss&&!!BOSSES[d.enemy.bossType],subDeath=d.enemy.isBoss&&!!SUBBOSSES[d.enemy.bossType];
-    const familyLife=d.enemy.isBoss?0:d.enemy.type==='dron_policial'||d.enemy.type==='toaster_turret'?28:
-      d.enemy.type==='rolling_bagel'||d.enemy.type==='evil_croissant'?18:
-      d.enemy.type==='policia_antidisturbios'||d.enemy.type==='guard_goose'?24:20;
-    const maxLife=floorDeath?68:subDeath?54:d.enemy.isBoss?46:familyLife;
-    const deathT=clamp(d.life/maxLife,0,1);
-    if(d.enemy.isBoss){
-      const burst=1-deathT,cx=d.enemy.x+d.enemy.size/2,cy=d.enemy.y+d.enemy.size/2;
-      ctx.save();
-      ctx.globalAlpha=deathT*(floorDeath?.58:subDeath?.46:.34);
-      ctx.strokeStyle=floorDeath?'#ffd85a':subDeath?'#ff9b68':'#f4d03f';
-      ctx.lineWidth=floorDeath?2:1.5;
-      ctx.beginPath();ctx.arc(cx,cy,14+burst*(floorDeath?54:38),0,Math.PI*2);ctx.stroke();
-      if(floorDeath){ctx.globalAlpha*=.55;ctx.beginPath();ctx.arc(cx,cy,26+burst*78,0,Math.PI*2);ctx.stroke();}
-      ctx.restore();
-    }
-    ctx.save();ctx.globalAlpha=deathT;
-    const dcx=d.enemy.x+d.enemy.size/2,dcy=d.enemy.y+d.enemy.size/2,burst=1-deathT;
-    ctx.translate(dcx,dcy);
-    let drot=(1-deathT)*(floorDeath?.7:1.05),sx=.32+deathT*.68,sy=.18+deathT*.82,dy=0;
-    if(!d.enemy.isBoss){
-      switch(d.enemy.type){
-        case 'dron_policial':
-        case 'toaster_turret':
-          drot=burst*2.2; sx=.55+deathT*.45; sy=.45+deathT*.55; dy=burst*5;
-          break;
-        case 'rolling_bagel':
-          drot=burst*4.8; sx=.68+deathT*.32; sy=.32+deathT*.68; dy=burst*3;
-          break;
-        case 'evil_croissant':
-          drot=burst*(d.enemy.id%2?1.6:-1.6);sx=.42+deathT*.58;sy=.25+deathT*.75;dy=burst*6;
-          break;
-        case 'policia_antidisturbios':
-        case 'guard_goose':
-          drot=burst*(d.enemy.id%2?.55:-.55);sx=.78+deathT*.22;sy=.18+deathT*.82;dy=burst*7;
-          break;
-        default:
-          drot=burst*(d.enemy.id%2?.95:-.95);dy=burst*5;
-      }
-    }
-    ctx.translate(0,dy);ctx.rotate(drot);ctx.scale(sx,sy);
-    if(d.enemy.isBoss) drawBoss(ctx,-d.enemy.size/2,-d.enemy.size/2,d.enemy.bossType,f,0,1,false,d.enemy.bossPhase,0,d.enemy.bossParts);
-    else if(!drawKawaiiEnemy(ctx,d.enemy.type,-d.enemy.size/2,-d.enemy.size/2,d.enemy.size,f,false,1,{dead:true})) {
-      switch(d.enemy.type) {
-        case 'toaster_turret':drawToasterTurret(ctx,-10,-10,f,false);break;
-        case 'rolling_bagel':drawRollingBagel(ctx,-8,-8,f,false);break;
-        case 'evil_croissant':drawEvilCroissant(ctx,-8,-8,f,false);break;
-        case 'banker_chicken':drawBankerChicken(ctx,-8,-8,f,false);break;
-        case 'guard_goose':drawGuardGoose(ctx,-10,-10,f,false);break;
-        case 'dron_policial':drawDronPolicial(ctx,-8,-8,f,false);break;
-        case 'policia_rapido':drawPoliciaRapido(ctx,-8,-8,f,false,1);break;
-        case 'policia_escopeta':drawPoliciaEscopeta(ctx,-9,-9,f,false,1,0);break;
-        case 'policia_antidisturbios':drawPoliciaAntidisturbios(ctx,-11,-11,f,false,{x:0,y:1},false,true);break;
-        case 'policia_pato':drawPoliciaPato(ctx,-8,-8,f,false,1);break;
-        default:drawSecurityPigeon(ctx,-8,-8,f,false);
-      }
-    }
-    ctx.restore();
-
-    if(!d.enemy.isBoss){
-      const burst=1-deathT,cx=d.enemy.x+d.enemy.size/2,cy=d.enemy.y+d.enemy.size/2;
-      ctx.save();ctx.globalAlpha=deathT*.55;
-      const tech=d.enemy.type==='dron_policial'||d.enemy.type==='toaster_turret';
-      const bread=d.enemy.type==='rolling_bagel'||d.enemy.type==='evil_croissant';
-      const heavy=d.enemy.type==='policia_antidisturbios'||d.enemy.type==='guard_goose';
-      const col=tech?'#8fb5c0':bread?'#d9a263':heavy?'#8b9aa2':'#e7e1d5';
-      ctx.fillStyle=col;
-      const pieces=heavy?5:tech?4:3;
-      for(let i=0;i<pieces;i++){
-        const a=i/pieces*Math.PI*2+(d.enemy.id%11)*.2,r=4+burst*(tech?15:heavy?12:10);
-        const px=Math.round(cx+Math.cos(a)*r),py=Math.round(cy+Math.sin(a)*r*.65-burst*3);
-        ctx.fillRect(px,py,tech?2:bread?2:1,tech?2:1);
-      }
-      ctx.globalAlpha=deathT*.28;ctx.strokeStyle=col;ctx.beginPath();ctx.ellipse(cx,cy+5,5+burst*(heavy?17:12),2+burst*5,0,0,Math.PI*2);ctx.stroke();
-      ctx.restore();
-    }
+    if(d.enemy.isBoss){const fin=BOSSES[d.enemy.bossType]?104:SUBBOSSES[d.enemy.bossType]?84:66;pintaVencido(ctx,d.enemy,f,clamp(1-d.life/fin,0,1));continue;}
+    pintaCaido(ctx,d.enemy,f,clamp(1-d.life/CAIDA,0,1),engine.settings.reduceMotion);
   }
   // Al ensanchar el mundo, cada píxel lógico ocupa menos pantalla. Escalamos
   // sólo la REPRESENTACIÓN de las balas (no hitboxes ni daño) para mantener
@@ -811,11 +762,12 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   const projectileVisualBase=Math.min(1.42,1+(projectileRoomRatio-1)*.58);
   if(engine.rayo){const q=engine.player,l=14;pintaRayo(ctx,engine.rayo.puntos,engine.rayo.vida,f,q.x+7+Math.cos(q.facingAngle)*l,q.y+8+Math.sin(q.facingAngle)*l);}
   for (let i=0;i<engine.projectiles.length;i++) {
-    const p=engine.projectiles[i];
+    const p=engine.projectiles[i],alza=alzaDe(p);
+    if(alza>2){ctx.globalAlpha=.24;ctx.fillStyle='#0b0614';ctx.beginPath();ctx.ellipse(p.x,p.y+2,4,2,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;}
     ctx.save();
-    ctx.translate(p.x,p.y);
+    ctx.translate(p.x,p.y-alza);
     const speed=Math.hypot(p.vx,p.vy)||1,dx=p.vx/speed,dy=p.vy/speed;
-    const pan=esPan(p.type),directional=p.type==='enemy_bullet'||p.type==='pistol'||p.type==='buckshot'||p.type==='drone_shot'||p.type==='pluma_cisne'||p.type==='pluma_buho';
+    const pan=esPan(p.type),directional=p.type==='enemy_bullet'||p.type==='pistol'||p.type==='buckshot'||p.type==='drone_shot'||p.type==='pluma_cisne'||p.type==='pluma_buho'||apuntada(p.type);
     if(directional)ctx.rotate(Math.atan2(p.vy,p.vx));
     const projectileVisualScale=p.friendly?projectileVisualBase:Math.min(1.55,projectileVisualBase*1.08);
     ctx.scale(projectileVisualScale,projectileVisualScale);
@@ -886,7 +838,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   const b=getBuild(p);
   for(const child of p.companions) {
     ctx.save();ctx.translate(child.x+8,child.y+8);ctx.scale(.72,.72);
-    if(child.kind==='chicken')drawBankerChicken(ctx,-8,-8,f,false);
+    if(child.kind==='chicken')pintaChico(ctx,'banker_chicken',0,10,{t:f/60,camina:true,escala:.6});
     else {drawDuckSkin(ctx,-7,-9,f*.7,'cria','down',p.moving);if(child.kind==='guard'){ctx.fillStyle=p.guardianCooldown>0?'#4a5f6b':'#b3dce0';ctx.fillRect(3,0,7,9);}}
     ctx.restore();
   }
@@ -1195,7 +1147,7 @@ function drawPedestalFull(ctx: CanvasRenderingContext2D, ped: Pedestal, f: numbe
 
 function actorBehindRect(engine:GameEngine,content:RoomContent,r:WorldRect|{x:number;y:number;w:number;h:number}){
   const actors=[
-    {x:engine.player.x+7,y:engine.player.y+15,flying:false},
+    ...(engine.juntos?.todos??[engine.player]).map(p=>({x:p.x+7,y:p.y+15,flying:false})),
     ...content.enemies.map(e=>({x:e.x+e.size/2,y:e.y+e.size,flying:e.flying})),
   ];
   return actors.some(a=>!a.flying&&a.x>=r.x-8&&a.x<=r.x+r.w+8&&a.y>=r.y-18&&a.y<=r.y+4);
@@ -1203,10 +1155,10 @@ function actorBehindRect(engine:GameEngine,content:RoomContent,r:WorldRect|{x:nu
 
 function actorInsideCover(engine:GameEngine,content:RoomContent,r:{x:number;y:number;w:number;h:number}){
   const actors=[
-    {x:engine.player.x+7,y:engine.player.y+15,flying:false},
-    ...content.enemies.map(e=>({x:e.x+e.size/2,y:e.y+e.size,flying:e.flying})),
+    ...(engine.juntos?.todos??[engine.player]).map(p=>({x:p.x+7,y:p.y+15,medio:7,flying:false})),
+    ...content.enemies.map(e=>({x:e.x+e.size/2,y:e.y+e.size,medio:e.size/2,flying:e.flying})),
   ];
-  return actors.some(a=>!a.flying&&a.x>=r.x&&a.x<=r.x+r.w&&a.y>=r.y&&a.y<=r.y+r.h);
+  return actors.some(a=>!a.flying&&a.x+a.medio>=r.x&&a.x-a.medio<=r.x+r.w&&a.y>=r.y&&a.y<=r.y+r.h);
 }
 
 function drawForegroundProps(
@@ -1217,89 +1169,38 @@ function drawForegroundProps(
   f:number,
 ){
   // Obstáculos procedurales: se vuelve a dibujar sólo la franja que debe quedar
-  // delante de un actor situado detrás. La colisión usa la base real, por lo que
-  // el pato puede acercarse visualmente sin atravesar el objeto.
+  // delante de un actor situado detrás: se le ven el cuerpo y la cara, nunca los pies encima.
   for(let ty=0;ty<ROOM_HEIGHT;ty++)for(let tx=0;tx<ROOM_WIDTH;tx++){
     const tile=room.layout[ty][tx];
     if(tile<OBSTACLE_BASE)continue;
     const kind=tile-OBSTACLE_BASE,x=tx*TILE_SIZE+corrido(content,tx,ty),y=ty*TILE_SIZE;
-    if(!obstacleOccludes(kind))continue;
     const hit=obstacleHitbox(kind,x,y),cover=obstacleCoverRect(kind,x,y);
     if(!actorInsideCover(engine,content,cover))continue;
-    const bandBottom=Math.min(y+TILE_SIZE,Math.max(y+12,hit.y+5));
+    const bandBottom=hit.y+6;
     ctx.save();
     ctx.beginPath();ctx.rect(x-2,y-3,TILE_SIZE+4,bandBottom-y+3);ctx.clip();
     drawObstacle(ctx,x,y,kind,f,obstacleIntegrity(content,kind,tx,ty),varianteEn(room.layout,tx,ty));
     ctx.restore();
   }
 
-  if(content.olla&&engine.player.y+16<content.olla.y+12)pintaOllaDeSala(ctx,content.olla,f,true);
-
-  const rects=specialSolidRects(room.type,content);
-  const behind=(kind:WorldRect['kind'])=>{
-    const r=rects.find(q=>q.kind===kind);
-    return r&&actorBehindRect(engine,content,r)?r:null;
-  };
-
-  const horno=behind('caldera');
-  if(horno){ctx.save();ctx.beginPath();ctx.rect(horno.x-4,horno.y-62,horno.w+8,64);ctx.clip();pintaCaldera(ctx,content,f,engine.settings.reduceMotion);ctx.restore();}
-
-  const chestRect=behind('chest');
-  if(content.chest&&chestRect){
-    ctx.save();ctx.beginPath();ctx.rect(content.chest.x-3,content.chest.y-3,26,chestRect.y-content.chest.y+8);ctx.clip();
-    drawChest(ctx,content.chest.x,content.chest.y,content.chest.opened,f);ctx.restore();
-  }
-
-  if(content.pedestal){
-    const r=rects.find(q=>q.kind==='pedestal'&&Math.abs(q.x-(content.pedestal!.x-3))<1);
-    if(r&&actorBehindRect(engine,content,r)){
-      ctx.save();ctx.beginPath();ctx.rect(content.pedestal.x-8,content.pedestal.y-30,40,r.y-content.pedestal.y+10);ctx.clip();
-      drawPedestalFull(ctx,content.pedestal,f,engine);ctx.restore();
+  /** Repinta la parte de arriba de lo que tenga a alguien detrás, hasta donde le tapa los pies. */
+  const encima=(kind:WorldRect['kind'],arriba:number,pinta:(r:WorldRect)=>void)=>{
+    for(const r of rects){
+      if(r.kind!==kind||!actorBehindRect(engine,content,r))continue;
+      ctx.save();ctx.beginPath();ctx.rect(r.x-14,r.y-arriba,r.w+28,arriba+6);ctx.clip();pinta(r);ctx.restore();
     }
-  }
-  for(const ped of content.choices ?? []){
-    if(ped.taken)continue;
-    const r=rects.find(q=>q.kind==='choice'&&Math.abs(q.x-(ped.x-3))<1);
-    if(r&&actorBehindRect(engine,content,r)){
-      ctx.save();ctx.beginPath();ctx.rect(ped.x-8,ped.y-30,40,r.y-ped.y+10);ctx.clip();
-      drawPedestalFull(ctx,ped,f,engine);ctx.restore();
-    }
-  }
+  },rects=specialSolidRects(room.type,content),puesto=claseDePuesto(room,content);
+  const mismo=(r:WorldRect,q:{x:number;y:number},dx:number,dy:number)=>Math.abs(r.x-q.x-dx)<1&&Math.abs(r.y-q.y-dy)<1;
 
-  if(content.event){
-    const r=behind('event');
-    if(r){
-      ctx.save();ctx.beginPath();ctx.rect(content.event.x-10,content.event.y-18,38,r.y-content.event.y+12);ctx.clip();
-      drawPedestal(ctx,content.event.x-4,content.event.y+9,f,content.event.used);
-      if(content.event.kind==='injured')drawDuckSkin(ctx,content.event.x,content.event.y,f,'robber','down',false,false,false,false,!content.event.used);
-      else drawItemIcon(ctx,content.event.x-8,content.event.y-11,EVENTS[content.event.kind].icon,32);
-      ctx.restore();
-    }
-  }
-
-  const vanRect=behind('gun_van');
-  if(vanRect){
-    ctx.save();ctx.beginPath();ctx.rect(vanRect.x-12,72,vanRect.w+24,vanRect.y-66);ctx.clip();
-    drawFurgon(ctx,f);ctx.restore();
-  }
-  const cafeRect=behind('cafe_counter');
-  if(cafeRect){
-    ctx.save();ctx.beginPath();ctx.rect(cafeRect.x-10,72,cafeRect.w+20,cafeRect.y-65);ctx.clip();
-    drawCafe(ctx,f);ctx.restore();
-  }
-
-  const puesto=claseDePuesto(room,content);
-  for(const it of content.shopItems ?? []){
-    if(it.sold)continue;
-    const r=rects.find(q=>q.kind==='shop_stand'&&Math.abs((q.x+18)-it.x)<1);
-    if(!r||!actorBehindRect(engine,content,r))continue;
-    ctx.save();ctx.beginPath();ctx.rect(it.x-24,it.y+5,48,13);ctx.clip();
-    pintaPuesto(ctx,it.x,it.y,puesto);
-    if(it.isFood)drawItemIcon(ctx,it.x-12,it.y-12,it.itemId,24);
-    else if(it.isWeapon)drawWeaponIcon(ctx,it.x-8,it.y-8,it.itemId);
-    else drawItem(ctx,it.x-8,it.y-8,it.itemId,f);
-    ctx.restore();
-  }
+  encima('caldera',62,()=>pintaCaldera(ctx,content,f,engine.settings.reduceMotion));
+  encima('olla',40,()=>pintaOllaDeSala(ctx,content.olla!,f,true));
+  encima('chest',6,()=>drawChest(ctx,content.chest!.x,content.chest!.y,content.chest!.opened,f));
+  encima('soborno',24,()=>pintaSoborno(ctx,content.soborno!,f,engine.settings.reduceMotion));
+  for(const ped of [content.pedestal,...(content.choices??[])])if(ped)for(const kind of ['pedestal','choice'] as const)encima(kind,46,r=>{if(mismo(r,ped,1,15))drawPedestalFull(ctx,ped,f,engine);});
+  encima('event',36,()=>drawEvento(ctx,content.event!,f));
+  encima('gun_van',8,()=>drawFurgon(ctx,f));
+  encima('cafe_counter',22,()=>drawCafe(ctx,f));
+  for(const it of content.shopItems ?? [])encima('shop_stand',34,r=>{if(mismo(r,it,-20,7)){pintaPuesto(ctx,it.x,it.y,puesto);drawEnVenta(ctx,it,f);}});
 }
 
 function drawBossMutationOverlay(ctx:CanvasRenderingContext2D,e:Enemy,f:number,engine:GameEngine){
@@ -1363,495 +1264,28 @@ function drawBossMutationOverlay(ctx:CanvasRenderingContext2D,e:Enemy,f:number,e
   ctx.restore();
 }
 
-function enemyPose(e:Enemy,f:number){
-  const speed=Math.hypot(e.vx,e.vy),tele=clamp(e.telegraph,0,1),hurt=clamp(e.hurtTimer/8,0,1);
-  let rot=0,sx=1,sy=1,dx=0,dy=0;
-  switch(e.behavior){
-    case 'swarmer':
-    case 'roller':
-    case 'k9':
-      rot=clamp(e.vx*.035,-.12,.12);sx=1+Math.min(.08,speed*.025);sy=1-Math.min(.07,speed*.02);
-      break;
-    case 'shotgunner':
-      sx=1+tele*.06;sy=1-tele*.055;dx=-Math.cos(e.moveAngle)*tele*2;
-      break;
-    case 'sniper':
-      sx=1-tele*.035;sy=1+tele*.06;rot=-Math.sin(e.moveAngle)*tele*.025;
-      break;
-    case 'turret':
-    case 'camera':
-    case 'atm':
-      sx=1+tele*.03;sy=1+tele*.03;dy=-tele;
-      break;
-    case 'shielded':
-      sx=1+(e.chargeTimer>0?.08:0);sy=1-(e.chargeTimer>0?.06:0);rot=clamp(e.vx*.025,-.07,.07);
-      break;
-    case 'chaser':
-    case 'baton':
-      rot=clamp(e.vx*.025,-.08,.08);dx=Math.sin(f*.22+e.id)*Math.min(1.5,speed*.4);
-      break;
-    default:
-      rot=clamp(e.vx*.012,-.045,.045);
-  }
-  if(e.recover>0){const r=clamp(e.recover/30,0,1);sx-=r*.05;sy+=r*.035;dy+=r*1.5;}
-  if(hurt>0){sx+=hurt*.035;sy-=hurt*.03;dx-=Math.sign(e.vx||1)*hurt*.9;}
-  return {rot,sx,sy,dx,dy};
+/** Al presentarse: primero respira bajo la luz y luego posa o grita. */
+function entrada(e:Enemy,falta:number,quieto:boolean) {
+  if(quieto||falta>72)return {};
+  return {gesto:formaDe(e.bossType,e.bossPhase).f.estilo==='lucha'?'pose':'grita',k:1-falta/72};
 }
-
-function drawEnemyRoleAccent(ctx:CanvasRenderingContext2D,e:Enemy,f:number){
-  const cx=e.x+e.size/2,cy=e.y+e.size/2,t=clamp(e.telegraph,0,1),def=ENEMIES[e.type];
-  ctx.save();
-  switch(e.behavior){
-    case 'sniper':
-      if(t>.05){ctx.globalAlpha=.18+t*.28;ctx.strokeStyle='#e76a5f';ctx.beginPath();ctx.arc(cx,cy,e.size*.72+t*4,0,Math.PI*2);ctx.stroke();}
-      break;
-    case 'shotgunner':
-      if(t>.05){ctx.globalAlpha=.16+t*.22;ctx.strokeStyle='#e3a45c';for(const a of [-.18,0,.18]){ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(e.moveAngle+a)*(28+t*24),cy+Math.sin(e.moveAngle+a)*(28+t*24));ctx.stroke();}}
-      break;
-    case 'drone':
-      ctx.globalAlpha=.12+.06*Math.sin(f*.16+e.id);ctx.strokeStyle='#79cfe0';ctx.beginPath();ctx.ellipse(cx,cy+5,e.size*.7,e.size*.32,0,0,Math.PI*2);ctx.stroke();
-      break;
-    case 'roller':
-    case 'swarmer':
-      if(Math.hypot(e.vx,e.vy)>1.4){ctx.globalAlpha=.14;ctx.strokeStyle='#d7b474';ctx.beginPath();ctx.moveTo(cx-e.vx*3,cy-e.vy*3);ctx.lineTo(cx-e.vx*8,cy-e.vy*8);ctx.stroke();}
-      break;
-    case 'shielded':
-      if(e.chargeTimer>0){ctx.globalAlpha=.22+.12*Math.sin(f*.4);ctx.strokeStyle='#ff7468';ctx.beginPath();ctx.arc(cx,cy,e.size*.74,0,Math.PI*2);ctx.stroke();}
-      break;
-  }
-
-  // Retroceso/flash posterior al disparo, derivado del cooldown real.
-  if(def?.fireRate&&def.fireRate>0&&e.fireCooldown>=Math.max(1,def.fireRate-7)){
-    const ang=e.behavior==='shielded'?e.shieldAngle:e.moveAngle;
-    const muzzle=e.size*.72+(e.behavior==='shotgunner'?8:3),mx=cx+Math.cos(ang)*muzzle,my=cy+Math.sin(ang)*muzzle;
-    ctx.translate(mx,my);ctx.rotate(ang);
-    const heavy=e.behavior==='shotgunner'||e.type==='toaster_turret';
-    ctx.globalAlpha=.72;ctx.fillStyle=heavy?'#ffd18a':'#fff0c5';
-    ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(heavy?8:5,-2);ctx.lineTo(heavy?6:4,0);ctx.lineTo(heavy?8:5,2);ctx.closePath();ctx.fill();
-    ctx.fillStyle=heavy?'#ef8a43':'#e8b65f';ctx.fillRect(1,-1,heavy?5:3,2);
-  }
+/** Un jefe ardiendo o embarrado: llamas por el cuerpo y el charco a sus pies. */
+function estados(ctx:CanvasRenderingContext2D,e:Enemy,f:number) {
+  const b=cuerpoDe(e);ctx.save();
+  if(e.burn>0)for(let i=0;i<7;i++){const t=((f+i*13)%26)/26;ctx.globalAlpha=(1-t)*.9;ctx.fillStyle=i%2?'#ff9f43':'#ff5b4f';ctx.fillRect(Math.round(b.x+Math.sin(i*2.4+e.id)*b.rx*.8+Math.sin((f+i*7)*.3)*2),Math.round(b.y+b.ry*.8-t*b.ry*1.3),3,5);}
+  if(e.slowTimer>0){ctx.globalAlpha=.45;ctx.strokeStyle='#7fb3d5';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(b.x,e.y+e.size*.8,e.size*.62,e.size*.22,0,0,Math.PI*2);ctx.stroke();}
   ctx.restore();
 }
-
 function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: GameEngine) {
   const hurt = e.hurtTimer > 0;
   if(e.cosa) { pintaCosa(ctx,e,getContentOf(engine),f,hurt,engine.settings.reduceMotion); return; }
-  const player = engine.juntos?.blanco(e) ?? engine.player;
-  const dirX = (player.x + 7) > (e.x + e.size / 2) ? 1 : -1, apagada = sinCorriente(engine, e);
-
-  // En su presentación el jefe ya está parado bajo la luz: ahí el rayo de llegada se quedaba congelado.
-  if(e.spawnAnim>0&&engine.state!==GameState.BOSS_INTRO){
-    const total=e.isBoss?42:Math.max(18,e.spawnAnim);
-    const t=clamp(1-e.spawnAnim/total,0,1);
-    const cx=e.x+e.size/2,cy=e.y+e.size/2;
-    const tech=e.type==='dron_policial'||e.type==='toaster_turret'||e.behavior==='turret'||e.behavior==='camera'||e.behavior==='atm';
-    const rush=e.behavior==='roller'||e.behavior==='swarmer'||e.behavior==='k9';
-    const heavy=e.behavior==='shielded'||e.type==='guard_goose';
-    const col=e.isBoss?'#ff6b63':e.elite?'#f4d03f':tech?'#74b8c9':heavy?'#d79b69':'#ff8a63';
-    ctx.save();
-    if(tech){
-      // Seguridad tecnológica entra mediante haz vertical y anillo de calibración.
-      ctx.globalAlpha=.12+.42*(1-t);ctx.fillStyle=col;
-      ctx.fillRect(cx-1,e.y-26-(1-t)*8,2,26+(1-t)*8);
-      ctx.globalAlpha=.16+.35*(1-t);ctx.strokeStyle=col;ctx.lineWidth=1;
-      ctx.beginPath();ctx.ellipse(cx,cy+e.size*.35,e.size*(.8-.3*t),e.size*(.26-.08*t),0,0,Math.PI*2);ctx.stroke();
-    }else if(rush){
-      // Enemigos de carrera "entran deslizándose": líneas bajas, no rayo vertical.
-      ctx.globalAlpha=.16+.34*(1-t);ctx.strokeStyle=col;ctx.lineWidth=1;
-      for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(cx-20-(1-t)*14,cy+i*4);ctx.lineTo(cx-4,cy+i*3);ctx.stroke();}
-      ctx.beginPath();ctx.ellipse(cx,cy+e.size*.42,e.size*(.72-.2*t),e.size*.20,0,0,Math.PI*2);ctx.stroke();
-    }else if(heavy){
-      // Unidades pesadas aterrizan con una compresión de suelo.
-      ctx.globalAlpha=.16+.36*(1-t);ctx.strokeStyle=col;ctx.lineWidth=1.5;
-      ctx.beginPath();ctx.ellipse(cx,cy+e.size*.44,e.size*(.95-.22*t),e.size*(.25-.06*t),0,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha=.10+.20*(1-t);ctx.fillStyle=col;ctx.fillRect(cx-8,cy+e.size*.28,16,2);
-    }else{
-      ctx.globalAlpha=.18+.55*(1-t);ctx.strokeStyle=col;ctx.lineWidth=e.isBoss?2:1;
-      ctx.beginPath();ctx.ellipse(cx,cy+e.size*.36,e.size*(.7-.25*t),e.size*(.3-.1*t),0,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha=.18+.4*(1-t);ctx.fillStyle=col;
-      ctx.fillRect(cx-1,e.y-18-(1-t)*7,2,18+(1-t)*7);
-      ctx.fillRect(cx-7+t*5,cy-1,14-t*10,2);
-    }
-    ctx.globalAlpha=t;
-    ctx.restore();
+  if(e.isBoss) {
+    const presenta=engine.state===GameState.BOSS_INTRO,quieto=engine.settings.reduceMotion;
+    pintaJefeNuevo(ctx,e,f,{quieto,presenta,pollos:presenta?[]:(engine.juntos?.todos??[engine.player]).map(p=>({x:p.x+7,y:p.y+14})),...(presenta?entrada(e,engine.bossIntroTimer,quieto):{})});
+    if(!presenta){if(e.burn>0||e.slowTimer>0)estados(ctx,e,f);const b=cuerpoDe(e),z=b.rx*2.2;drawBossMutationOverlay(ctx,{...e,x:b.x-z/2,y:b.y-z/2,size:z},f,engine);}
+    return;
   }
-
-  // aura de élite
-  if (e.elite) {
-    const pulse = 0.22 + Math.sin(f * 0.09 + e.id) * 0.1;
-    ctx.save();
-    ctx.globalAlpha = pulse;
-    ctx.fillStyle = '#f4d03f';
-    ctx.beginPath();
-    ctx.ellipse(e.x + e.size / 2, e.y + e.size / 2 + 4, e.size * 0.85, e.size * 0.62, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    for (let i = 0; i < 2; i++) {
-      const t = (f * 0.025 + i * 0.5) % 1;
-      ctx.globalAlpha = (1 - t) * 0.8;
-      ctx.fillStyle = '#fff3b0';
-      ctx.fillRect(e.x + e.size / 2 + Math.sin(f * 0.06 + i * 3) * e.size * 0.5, e.y + e.size - t * e.size * 1.4, 2, 2);
-    }
-    ctx.globalAlpha = 1;
-    // corona de élite
-    const cy2 = e.y - 12;
-    ctx.fillStyle = '#f4d03f';
-    ctx.fillRect(e.x + e.size / 2 - 4, cy2 + 3, 8, 3);
-    ctx.fillRect(e.x + e.size / 2 - 4, cy2, 2, 3);
-    ctx.fillRect(e.x + e.size / 2 - 1, cy2 + 1, 2, 2);
-    ctx.fillRect(e.x + e.size / 2 + 2, cy2, 2, 3);
-  }
-
-  // ardiendo por salsa picante / tostadas
-  if (e.burn > 0) {
-    for (let i = 0; i < 2; i++) {
-      const t = ((f + i * 13) % 22) / 22;
-      ctx.globalAlpha = (1 - t) * 0.85;
-      ctx.fillStyle = i % 2 ? '#ff9f43' : '#ff5b4f';
-      ctx.fillRect(e.x + e.size / 2 - 3 + Math.round(Math.sin((f + i * 7) * 0.3) * 4),
-        e.y + e.size - 2 - t * 12, 2, 3);
-    }
-    ctx.globalAlpha = 1;
-  }
-  // ralentizado por charcos
-  if (e.slowTimer > 0) {
-    ctx.globalAlpha = 0.4;
-    ctx.fillStyle = '#7fb3d5';
-    ctx.fillRect(e.x, e.y + e.size - 1, e.size, 2);
-    ctx.globalAlpha = 1;
-  }
-
-  // Sombra/contacto por familia: mejora lectura de peso sin añadir HUD falso.
-  const enemyTech=e.type==='dron_policial'||e.type==='toaster_turret'||e.behavior==='turret'||e.behavior==='camera'||e.behavior==='atm';
-  const enemyBread=e.type==='rolling_bagel'||e.type==='evil_croissant'||e.type==='banker_chicken';
-  const enemyHeavy=e.type==='policia_antidisturbios'||e.type==='guard_goose'||e.behavior==='shielded';
-  const groundAccent=enemyTech?'#79c8d8':enemyBread?'#d8a566':enemyHeavy?'#9ba7ac':'#718b93';
-  ctx.save();
-  ctx.globalAlpha=e.isBoss?.38:.28;ctx.fillStyle='#020609';ctx.beginPath();
-  ctx.ellipse(e.x+e.size/2,e.y+e.size-1,e.size*(e.isBoss?.56:.46),e.isBoss?4:2.7,0,0,Math.PI*2);ctx.fill();
-  if(e.isBoss||e.elite){
-    ctx.globalAlpha=e.isBoss?.18:.09;ctx.strokeStyle=e.isBoss?'#e6c56f':groundAccent;ctx.lineWidth=1;
-    ctx.beginPath();ctx.ellipse(e.x+e.size/2,e.y+e.size,e.size*(e.isBoss?.72:.58),e.isBoss?7:4.5,0,0,Math.PI*2);ctx.stroke();
-  }
-  ctx.restore();
-
-  if (e.isBoss) {
-    const cx=e.x+e.size/2,cy=e.y+e.size/2;
-    const bossDef=BOSSES[e.bossType]??SUBBOSSES[e.bossType]??MINIBOSSES[e.bossType];
-    if((e.phaseTransition??0)>0){
-      const pt=e.phaseTransition??0;
-      const total=BOSSES[e.bossType]?54:SUBBOSSES[e.bossType]?42:30;
-      const progress=clamp(1-pt/total,0,1);
-      const accent=bossDef?.accent??'#f4d03f',secondary=bossDef?.secondary??accent;
-      ctx.save();
-      ctx.globalAlpha=Math.min(.82,pt/Math.max(12,total*.34));
-      ctx.strokeStyle=accent;ctx.lineWidth=2;
-      ctx.beginPath();ctx.arc(cx,cy,12+progress*42,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha*=.58;ctx.strokeStyle=secondary;ctx.beginPath();ctx.arc(cx,cy,22+progress*58,0,Math.PI*2);ctx.stroke();
-      ctx.globalAlpha=.12+.14*Math.sin(f*.35);ctx.fillStyle=accent;ctx.beginPath();ctx.arc(cx,cy,18+(total-pt)*.42,0,Math.PI*2);ctx.fill();
-      ctx.globalAlpha=.24+.32*(1-progress);ctx.lineWidth=1;
-      for(let i=0;i<10;i++){
-        const a=i*Math.PI/5+f*.015,r1=18+progress*16,r2=34+progress*38;
-        ctx.strokeStyle=i%2?secondary:accent;
-        ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*r1,cy+Math.sin(a)*r1);ctx.lineTo(cx+Math.cos(a)*r2,cy+Math.sin(a)*r2);ctx.stroke();
-      }
-      ctx.restore();
-    }
-    if(e.telegraph>.05&&bossDef?.tren===undefined){
-      const t=e.telegraph,ang=e.moveAngle;
-      const accent=bossDef?.accent??(BOSSES[e.bossType]?'#ff6a63':SUBBOSSES[e.bossType]?'#f1a26f':'#ffd166');
-      const secondary=bossDef?.secondary??accent;
-      const step=e.bossAttackIndex??0;
-      const preview=!bossDef?.legacy&&bossDef?.pattern?.sequence.length
-        ? bossDef.pattern.sequence[(step+e.bossPhase*bossDef.pattern.phaseShift)%bossDef.pattern.sequence.length]
-        : undefined;
-      const px=engine.player.x+7,py=engine.player.y+8;
-      ctx.save();
-      ctx.globalAlpha=.18+t*.38;
-      ctx.strokeStyle=accent;
-      ctx.lineWidth=2+t*2;
-      ctx.beginPath();ctx.arc(cx,cy,e.size*.62+t*8,0,Math.PI*2);ctx.stroke();
-
-      // La previsualización anticipa la geometría real del próximo patrón.
-      if(preview==='ring'||preview==='spiral'||preview==='nova'){
-        ctx.globalAlpha=.14+t*.32;ctx.strokeStyle=secondary;
-        for(let r=0;r<2+(preview==='spiral'?1:0);r++){
-          ctx.beginPath();ctx.arc(cx,cy,28+t*(26+r*12)+r*12,0,Math.PI*2);ctx.stroke();
-        }
-      }else if(preview==='cage'||preview==='mines'){
-        ctx.globalAlpha=.14+t*.3;ctx.strokeStyle=secondary;ctx.setLineDash([4,4]);
-        const n=preview==='cage'?8:6,rad=preview==='cage'?64:48;
-        for(let i=0;i<n;i++){
-          const a=i/n*Math.PI*2+f*.005;
-          const x=px+Math.cos(a)*rad,y=py+Math.sin(a)*rad;
-          ctx.beginPath();ctx.arc(x,y,7+t*4,0,Math.PI*2);ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }else if(preview==='lanes'){
-        ctx.globalAlpha=.1+t*.22;ctx.strokeStyle=secondary;ctx.setLineDash([7,5]);
-        const horizontal=(step+e.bossPhase)%2===0;
-        for(const off of [-38,0,38]){
-          ctx.beginPath();
-          if(horizontal){ctx.moveTo(34,CANVAS_HEIGHT/2+off);ctx.lineTo(CANVAS_WIDTH-34,CANVAS_HEIGHT/2+off);}
-          else{ctx.moveTo(CANVAS_WIDTH/2+off,34);ctx.lineTo(CANVAS_WIDTH/2+off,CANVAS_HEIGHT-34);}
-          ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }else if(preview==='summon'){
-        ctx.globalAlpha=.22+t*.32;ctx.fillStyle=secondary;
-        for(let i=0;i<4;i++){const a=f*.025+i*Math.PI/2;ctx.fillRect(cx+Math.cos(a)*34-2,cy+Math.sin(a)*27-2,4,4);}
-      }else if(preview==='warp'){
-        ctx.globalAlpha=.18+t*.3;ctx.strokeStyle=secondary;ctx.setLineDash([3,5]);
-        ctx.beginPath();ctx.arc(cx,cy,36+t*12,0,Math.PI*2);ctx.stroke();
-        ctx.beginPath();ctx.arc(px,py,16+t*10,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
-      }else{
-        ctx.globalAlpha=.2+t*.34;ctx.strokeStyle=secondary;ctx.setLineDash([5,4]);
-        const rays=preview==='crossfire'?3:preview==='fan'?3:preview==='sniper'?1:preview==='rush'?2:1;
-        for(let i=0;i<rays;i++){
-          const offset=rays===1?0:(i-(rays-1)/2)*(preview==='crossfire'?.38:.16);
-          ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang+offset)*(78+t*60),cy+Math.sin(ang+offset)*(78+t*60));ctx.stroke();
-        }
-        ctx.setLineDash([]);
-      }
-
-      // Los bosses clásicos muestran la geometría real del ataque YA elegido,
-      // no una previsualización procedural que pueda contradecir su coreografía corporal.
-      if(bossDef?.legacy&&e.bossPreparedAttack!==undefined){
-        const atk=e.bossPreparedAttack;
-        ctx.globalAlpha=.12+t*.32;ctx.strokeStyle=secondary;ctx.lineWidth=1.5;
-        const aimLine=(width=1)=>{
-          ctx.lineWidth=width+t*1.5;ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.stroke();ctx.setLineDash([]);
-        };
-        const targetRing=(x:number,y:number,r:number)=>{
-          ctx.beginPath();ctx.ellipse(x,y+2,r,r*.46,0,0,Math.PI*2);ctx.stroke();
-        };
-        switch(e.bossType){
-          case 'captain_honk':
-            if(atk===1)aimLine(2);else if(atk===2){for(let i=0;i<4;i++){const a=i*Math.PI/2+f*.01;ctx.fillStyle=secondary;ctx.fillRect(cx+Math.cos(a)*42-2,cy+Math.sin(a)*30-2,4,4);}}else if(atk>=3)targetRing(cx,cy,38+t*22);else aimLine();
-            break;
-          case 'comisario_pico_duro':
-            if(atk===2||atk===4)aimLine(2);else if(atk===1||atk===3)targetRing(cx,cy,42+t*20);else aimLine();
-            break;
-          case 'toaster_9000':
-            if(atk===1){for(let i=0;i<6+e.bossPhase*2;i++){const a=i/(6+e.bossPhase*2)*Math.PI*2;targetRing(cx+Math.cos(a)*(55+e.bossPhase*14),cy+Math.sin(a)*(55+e.bossPhase*14),8+t*5);}}
-            else if(atk===4)targetRing(px,py,28+t*18);
-            else targetRing(cx,cy,34+t*25);
-            break;
-          case 'general_ganso':
-            if(atk===0||atk===1||atk===4)aimLine(atk===0?2:1);else targetRing(cx,cy,38+t*22);
-            break;
-          case 'don_levadura':
-            if(atk===1)targetRing(cx,cy,48+e.bossPhase*18);
-            else if(atk===2||atk===4)targetRing(px,py,24+t*18);
-            else targetRing(cx,cy,34+t*18);
-            break;
-          case 'director_seguridad':
-            if(atk===3||atk===4){for(let i=0;i<4;i++){const a=i*Math.PI/2+f*.008;targetRing(px+Math.cos(a)*50,py+Math.sin(a)*38,10+t*7);}}
-            else if(atk===2){for(const off of [-.22,.22]){ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px+Math.cos(ang+Math.PI/2)*off*130,py+Math.sin(ang+Math.PI/2)*off*130);ctx.stroke();}}
-            else targetRing(cx,cy,36+t*24);
-            break;
-          case 'head_baker':
-            if(atk===2)aimLine(2);else if(atk===1)targetRing(cx,cy,e.bossPhase?78:56);else if(atk===3)targetRing(px,py,24+t*16);else aimLine();
-            break;
-          case 'el_auditor':
-            if(atk===1){for(const [dx,dy] of [[52,45],[-52,45],[52,-45],[-52,-45]])targetRing(px+dx,py+dy,10+t*7);}
-            else if(atk===2)targetRing(cx,cy,36+t*22);else aimLine();
-            break;
-          case 'ganso_antidisturbios':
-            if(atk===0)aimLine(3);else if(atk===1||atk===3)targetRing(cx,cy,38+t*22);else aimLine();
-            break;
-          case 'cajero_3000':
-            if(atk===1){for(const off of [-.18,.18]){const a=ang+off;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*(95+t*55),cy+Math.sin(a)*(95+t*55));ctx.stroke();}}
-            else if(atk>=2)targetRing(cx,cy,40+t*24);else aimLine();
-            break;
-        }
-      }
-
-      // Firma del rol: incluso antes del disparo se entiende qué clase de amenaza es.
-      if(bossDef&&!bossDef.legacy){
-        ctx.globalAlpha=.12+t*.26;
-        ctx.strokeStyle=accent;
-        ctx.lineWidth=1.5;
-        switch(bossDef.role){
-          case 'artillery':
-          case 'warden':
-            ctx.setLineDash([3,4]);
-            for(let i=0;i<4;i++){const a=i*Math.PI/2+f*.004;ctx.beginPath();ctx.arc(px+Math.cos(a)*48,py+Math.sin(a)*36,10+t*8,0,Math.PI*2);ctx.stroke();}
-            ctx.setLineDash([]);
-            break;
-          case 'sniper':
-          case 'executioner':
-            ctx.lineWidth=1+t*2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(px,py);ctx.stroke();
-            ctx.beginPath();ctx.arc(px,py,7+t*5,0,Math.PI*2);ctx.stroke();
-            break;
-          case 'charger':
-            ctx.globalAlpha=.18+t*.32;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang)*(95+t*75),cy+Math.sin(ang)*(95+t*75));ctx.stroke();
-            break;
-          case 'vortex':
-          case 'storm':
-          case 'reactor':
-            for(let r=0;r<2+(bossDef.role==='reactor'?1:0);r++){ctx.beginPath();ctx.arc(cx,cy,32+r*14+t*18,0,Math.PI*2);ctx.stroke();}
-            break;
-          case 'swarm':
-            for(let i=0;i<5;i++){const a=f*.02+i*Math.PI*2/5;ctx.fillStyle=secondary;ctx.fillRect(cx+Math.cos(a)*38-2,cy+Math.sin(a)*28-2,4,4);}
-            break;
-          case 'bulwark':
-            ctx.beginPath();ctx.arc(cx,cy,e.size*.75+t*10,-.8,.8);ctx.stroke();
-            break;
-          case 'duelist':
-          case 'trickster':
-            ctx.setLineDash([2,5]);ctx.beginPath();ctx.arc(cx,cy,34+t*16,ang-.9,ang+.9);ctx.stroke();ctx.setLineDash([]);
-            break;
-        }
-      }
-      ctx.restore();
-    }
-    ctx.save();
-    const sequenceActive=e.bossSequenceAttack!==undefined;
-    const wind=e.telegraph>.05?e.telegraph:(sequenceActive?.28+.10*Math.sin(f*.18):0);
-    const choreoAttack=e.bossPreparedAttack??e.bossSequenceAttack;
-    const phasePulse=(e.phaseTransition??0)>0?Math.sin((54-(e.phaseTransition??0))*.28)*.045:0;
-    const bossVisualScale=(BOSSES[e.bossType]?1.18:SUBBOSSES[e.bossType]?1.14:1.10);
-    const scale=bossVisualScale*(1+wind*.055+phasePulse);
-    ctx.translate(cx,cy);
-    ctx.scale(scale,bossVisualScale*Math.max(.9,1-wind*.025+phasePulse));
-    ctx.translate(-cx,-cy);
-
-    // Presencia de jefe/subjefe: plataforma visual dependiente de fase.
-    const bossAccent=bossDef?.accent??'#e6c56f',bossSecondary=bossDef?.secondary??bossAccent;
-    ctx.save();
-    const groundPhasePulse=.5+.5*Math.sin(f*.055+e.bossPhase);
-    ctx.globalAlpha=.07+.035*groundPhasePulse;ctx.fillStyle=bossAccent;ctx.beginPath();
-    ctx.ellipse(cx,cy+e.size*.38,e.size*.72,e.size*.24,0,0,Math.PI*2);ctx.fill();
-    ctx.globalAlpha=.22+.08*groundPhasePulse;ctx.strokeStyle=bossSecondary;ctx.lineWidth=1;
-    ctx.beginPath();ctx.ellipse(cx,cy+e.size*.38,e.size*(.72+e.bossPhase*.035),e.size*(.24+e.bossPhase*.012),0,0,Math.PI*2);ctx.stroke();
-    const ticks=Math.min(8,4+(bossDef?.phases??1));
-    for(let i=0;i<ticks;i++){
-      const a=i/ticks*Math.PI*2,r=e.size*.80;
-      const tx=cx+Math.cos(a)*r,ty=cy+e.size*.38+Math.sin(a)*e.size*.29;
-      ctx.globalAlpha=.18;ctx.fillStyle=i<=e.bossPhase?bossAccent:'#405258';ctx.fillRect(Math.round(tx)-1,Math.round(ty)-1,2,2);
-    }
-    ctx.restore();
-
-    // IMPORTANTE: no usar ctx.filter al recibir daño.
-    // En Chrome, brightness/saturate fuerza una ruta de composición mucho más
-    // cara sobre el canvas. Como hurtTimer vuelve a 8 en cada impacto, disparar
-    // rápido contra un jefe mantenía el filtro activo casi permanentemente y
-    // provocaba exactamente la ralentización observada durante jefe/subjefe.
-    if(esDelTren(e.bossType)) pintaJefe(ctx,e,f,hurt,1);
-    else drawBoss(ctx, e.x, e.y, e.bossType, f, e.hp, e.maxHp, hurt, e.bossPhase, sequenceActive?wind:e.telegraph, e.bossParts, choreoAttack, e.bossAttackRecovery??0, e.bossAttackRecoveryMax??0);
-    ctx.restore();
-
-    // Feedback de impacto barato: un pulso de contorno en vez de filtrar todos
-    // los píxeles del jefe. Conserva lectura del golpe sin penalizar el frame.
-    if(hurt){
-      const pulse=.20+.10*((e.hurtTimer&1)===0?1:0);
-      ctx.save();
-      ctx.globalAlpha=pulse;
-      ctx.strokeStyle='#fff3c4';
-      ctx.lineWidth=1;
-      ctx.beginPath();
-      ctx.ellipse(cx,cy+1,(e.hitboxW??e.size)*.52,(e.hitboxH??e.size)*.52,0,0,Math.PI*2);
-      ctx.stroke();
-      ctx.restore();
-    }
-    drawBossMutationOverlay(ctx,e,f,engine);
-  } else if(SPECIAL_ENEMIES.has(e.type)) {
-    const p=enemyPose(e,f),cx=e.x+e.size/2,cy=e.y+e.size/2;
-    // Sprites a tamaño nativo: escala 1 para que el píxel coincida con el escenario.
-    const tacticalScale=ENEMY_ART_SCALE;
-    ctx.save();ctx.translate(cx+p.dx,cy+p.dy);ctx.rotate(p.rot);ctx.scale(p.sx*tacticalScale,p.sy*tacticalScale);ctx.translate(-cx,-cy);
-    const va=facha(e,dirX);if(apagado(getContentOf(engine),e))ctx.globalAlpha*=.45;
-    if(!drawKawaiiEnemy(ctx,va.tipo,e.x,e.y,e.size,f,hurt,va.mira,{moving:Math.hypot(e.vx,e.vy)>.12,telegraph:e.telegraph,seed:e.id,apagada}))
-      drawTacticalEnemy(ctx,e.type,e.x,e.y,f,hurt,e.moveAngle,e.telegraph);
-    ctx.restore();
-    drawEnemyRoleAccent(ctx,e,f);
-  } else {
-    const p=enemyPose(e,f),cx=e.x+e.size/2,cy=e.y+e.size/2;
-    const regularScale=ENEMY_ART_SCALE;
-    ctx.save();ctx.translate(cx+p.dx,cy+p.dy);ctx.rotate(p.rot);ctx.scale(p.sx*regularScale,p.sy*regularScale);ctx.translate(-cx,-cy);
-    const kawaiiDrawn=drawKawaiiEnemy(ctx,e.type,e.x,e.y,e.size,f,hurt,
-      e.type==='policia_antidisturbios'?(Math.cos(e.shieldAngle)<0?-1:1):dirX,
-      {moving:Math.hypot(e.vx,e.vy)>.12,telegraph:e.telegraph,seed:e.id,apagada,
-        shield:e.type==='policia_antidisturbios'&&e.recover<=0?{x:Math.cos(e.shieldAngle),y:Math.sin(e.shieldAngle)}:undefined,
-        charging:e.type==='policia_antidisturbios'&&e.chargeTimer>0});
-    if(!kawaiiDrawn) switch (e.type) {
-      case 'policia_pato': drawPoliciaPato(ctx, e.x, e.y, f, hurt, dirX); break;
-      case 'policia_rapido': drawPoliciaRapido(ctx, e.x, e.y, f, hurt, dirX); break;
-      case 'policia_escopeta': drawPoliciaEscopeta(ctx, e.x, e.y, f, hurt, dirX, e.telegraph); break;
-      case 'dron_policial': drawDronPolicial(ctx, e.x, e.y, f, hurt); break;
-      case 'policia_antidisturbios':
-        drawPoliciaAntidisturbios(ctx, e.x, e.y, f, hurt,
-          { x: Math.cos(e.shieldAngle), y: Math.sin(e.shieldAngle) },
-          e.chargeTimer > 0, e.recover > 0);
-        break;
-      case 'security_pigeon': drawSecurityPigeon(ctx, e.x, e.y, f, hurt); break;
-      case 'guard_goose': drawGuardGoose(ctx, e.x, e.y, f, hurt); break;
-      case 'toaster_turret': drawToasterTurret(ctx, e.x, e.y, f, hurt); break;
-      case 'rolling_bagel': drawRollingBagel(ctx, e.x, e.y, f, hurt); break;
-      case 'evil_croissant': drawEvilCroissant(ctx, e.x, e.y, f, hurt); break;
-      case 'banker_chicken': drawBankerChicken(ctx, e.x, e.y, f, hurt); break;
-      default: drawSecurityPigeon(ctx, e.x, e.y, f, hurt);
-    }
-    ctx.restore();
-    drawEnemyRoleAccent(ctx,e,f);
-  }
-
-  if(!e.isBoss && e.elite){
-    const cx=e.x+e.size/2,cy=e.y+e.size/2,pulse=.5+.5*Math.sin(f*.16+e.id);
-    ctx.save();
-    ctx.globalAlpha=.16+.12*pulse;ctx.strokeStyle='#f4d03f';ctx.lineWidth=1.5;
-    ctx.beginPath();ctx.ellipse(cx,cy+2,e.size*.72,e.size*.58,0,0,Math.PI*2);ctx.stroke();
-    ctx.globalAlpha=.55+.25*pulse;ctx.fillStyle='#f4d03f';
-    ctx.fillRect(Math.round(cx)-4,e.y-10,2,3);ctx.fillRect(Math.round(cx),e.y-13,2,6);ctx.fillRect(Math.round(cx)+4,e.y-10,2,3);
-    ctx.fillRect(Math.round(cx)-5,e.y-7,12,2);
-    ctx.globalAlpha=.4;
-    for(let i=0;i<3;i++){const a=f*.025+i*2.1;ctx.fillRect(Math.round(cx+Math.cos(a)*(e.size*.65)),Math.round(cy+Math.sin(a)*(e.size*.48)),2,2);}
-    ctx.restore();
-  }
-
-  if(hurt&&!e.isBoss){
-    const cx=e.x+e.size/2,cy=e.y+e.size/2,pulse=.16+.10*((e.hurtTimer&1)===0?1:0);
-    ctx.save();ctx.globalAlpha=pulse;ctx.strokeStyle='#fff1cf';ctx.lineWidth=1;
-    ctx.beginPath();ctx.ellipse(cx,cy,e.size*.58,e.size*.50,0,0,Math.PI*2);ctx.stroke();
-    ctx.globalAlpha=.22;ctx.fillStyle='#fff6dd';ctx.fillRect(Math.round(cx)-1,Math.round(cy)-1,3,3);
-    ctx.restore();
-  }
-
-  if(!e.isBoss&&e.hp<e.maxHp){
-    const w=Math.max(14,e.size),x=e.x+(e.size-w)/2,y=e.y-7,pct=clamp(e.hp/e.maxHp,0,1);
-    ctx.fillStyle='rgba(2,8,11,.82)';ctx.fillRect(x-1,y-1,w+2,4);
-    ctx.fillStyle=e.elite?'#e6c56f':'#5d2b2b';ctx.fillRect(x,y,w,2);
-    ctx.fillStyle=e.elite?'#f3d982':pct<.3?'#e2665c':'#b84e4b';ctx.fillRect(x,y,Math.round(w*pct),2);
-    ctx.fillStyle='rgba(255,255,255,.28)';ctx.fillRect(x,y,Math.round(w*pct),1);
-  }
-
-  // --- AVISO DE ATAQUE (telegrafía legible) ---
-  if (e.telegraph > 0.05) {
-    const t = e.telegraph;
-    const cx = e.x + e.size / 2, cy = e.y + e.size / 2;
-    const ang=anguloAviso(engine,e);
-    ctx.save();
-    // línea de puntería
-    ctx.globalAlpha = 0.18 + t * 0.42;
-    ctx.strokeStyle = e.behavior === 'shotgunner' ? '#ff9f43' : '#ff5b4f';
-    ctx.lineWidth = e.behavior === 'shotgunner' ? 5 : 2;
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(ang) * (e.size * 0.5), cy + Math.sin(ang) * (e.size * 0.5));
-    const reach=largoAviso(e);
-    ctx.lineTo(cx+Math.cos(ang)*reach*(e.behavior==='sniper'?1:t),cy+Math.sin(ang)*reach*(e.behavior==='sniper'?1:t));
-    ctx.stroke();
-    ctx.setLineDash([]);
-    // marca de peligro encima
-    ctx.globalAlpha = 0.55 + t * 0.45;
-    ctx.fillStyle = '#ff3b30';
-    const my = e.y - 14 - Math.round(t * 3);
-    ctx.fillRect(cx - 1, my, 2, 6);
-    ctx.fillRect(cx - 1, my + 7, 2, 2);
-    ctx.restore();
-    ctx.globalAlpha = 1;
-  }
-
-  ctx.globalAlpha = 1;
+  const blanco=engine.juntos?.blanco(e)??engine.player;
+  pintaGuardia(ctx,e,f,{quieto:engine.settings.reduceMotion,gris:sinCorriente(engine,e)||apagado(getContentOf(engine),e),ang:anguloAviso(engine,e),alcance:largoAviso(e),filo:filoDe(pisoActual(engine),currentRoomOf(engine).techo),dx:blanco.x+7-(e.x+e.size/2),
+    pollos:(engine.juntos?.todos??[engine.player]).map(p=>({x:p.x+7,y:p.y+16}))});
 }

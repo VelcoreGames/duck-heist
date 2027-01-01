@@ -9,6 +9,8 @@ import { Avance, Boton, Pantalla, Pestanas } from '../piezas';
 import { COLOR_RAREZA } from '../textos';
 import { cuenta, frase, nombre, nombreFicha, tecla } from '../nombres';
 import { playUiMove, playUiSelect } from '../../game/audio';
+import { APODO, fachasDe, NOMBRE_GUARDIA } from '../../guardias/quien';
+import { enTurno } from '../../jefes/pinta/retrato';
 
 const TITULO: Record<CollectionCategory, string> = { items: 'Objetos', weapons: 'Armas', enemies: 'Guardias', bosses: 'Jefes', skins: 'Aspectos', synergies: 'Combinaciones' };
 const DONDE: Record<CollectionCategory, string> = {
@@ -26,12 +28,17 @@ function AlVer({ de, ancho, oculta }: { de: CatalogEntry; ancho: number; oculta:
     const o = new IntersectionObserver(v => { if (v.some(x => x.isIntersecting)) setVisto(true); }, { rootMargin: '160px' });
     o.observe(ref.current); return () => o.disconnect();
   }, [visto]);
-  return <span ref={ref} style={{ width: ancho, height: ancho }}>{visto && <Ficha de={de} ancho={ancho} oculta={oculta} />}</span>;
+  // Los jefes son dibujos grandes: salen de a pocos para que la lista no se trabe.
+  const jefe = de.category === 'bosses', [toca, setToca] = useState(!jefe); useEffect(() => visto && !toca ? enTurno(() => setToca(true)) : undefined, [visto, toca]);
+  return <span ref={ref} style={{ width: ancho, height: ancho }}>{visto && toca && <Ficha de={de} ancho={ancho} oculta={oculta} />}</span>;
 }
 
 export default function Coleccion() {
-  const { e, mando, movil, amplio } = useMenus(), [, pinta] = useState(0), repinta = () => pinta(n => n + 1);
+  const { e, mando, movil, amplio, quieto } = useMenus(), [, pinta] = useState(0), repinta = () => pinta(n => n + 1);
   const lista = collectionViewEntries(e), f = lista[Math.min(e.collectionIndex, lista.length - 1)], sabes = f && known(e, f);
+  // Un guardia que ya conoces se va cambiando de facha: así sale en cada piso.
+  const fachas = f && sabes && f.category === 'enemies' ? fachasDe(f.id) : [], [va, setVa] = useState(0), facha = fachas[va % Math.max(1, fachas.length)];
+  useEffect(() => { setVa(0); if (quieto || fachas.length < 2) return; const r = window.setInterval(() => setVa(n => n + 1), 2600); return () => clearInterval(r); }, [f?.id, fachas.length, quieto]);
   const total = CATALOG.filter(c => known(e, c)).length;
   const ver = (i: number) => { if (e.collectionIndex !== i) { e.collectionIndex = i; repinta(); } };
   const como = (c: CatalogEntry) => {
@@ -48,11 +55,12 @@ export default function Coleccion() {
   const color = f && sabes ? COLOR_RAREZA[f.rarity] : '#54356f', tab = (id: CollectionCategory) => { const l = CATALOG.filter(c => c.category === id); return `${l.filter(c => known(e, c)).length} de ${l.length}`; };
   return <Pantalla clase="coleccion" acento="#3fd6c2" riel="coleccion" titulo="Colección" nota={amplio ? `Llevas ${total} de ${CATALOG.length} cosas descubiertas` : undefined}
     lado={<span className="mn-llevas-tantas" aria-hidden="true"><b>{Math.round(total / CATALOG.length * 100)}%</b><Avance parte={total / CATALOG.length} /></span>}
-    escenario={<Escenario fondo={<Foro tono="coleccion" color={color} alto={amplio ? .46 : .4} clave={f?.id}>{f && <Ficha key={f.id} de={f} ancho={amplio ? 176 : 92} oculta={!sabes} style={{ marginBottom: amplio ? -10 : -6 }} />}</Foro>}>
+    escenario={<Escenario fondo={<Foro tono="coleccion" color={color} alto={amplio ? .46 : .4} clave={f?.id}>{f && <Ficha key={f.id} de={f} ancho={amplio ? 176 : 92} oculta={!sabes} facha={facha} style={{ marginBottom: amplio ? -10 : -6 }} />}</Foro>}>
       {f && <section className="mn-letrero mn-ficha mn-desliza" data-desliza aria-live="polite">
         {sabes && f.category !== 'enemies' && f.category !== 'skins' && <span className="mn-rareza" style={{ backgroundColor: COLOR_RAREZA[f.rarity] }}>{nombre(RARITY_NAMES[f.rarity])}</span>}
         <b>{sabes ? nombreFicha(f) : 'Por descubrir'}</b>
         <p>{sabes ? texto(f) : DONDE[f.category]}</p>
+        {fachas.length > 1 && <p className="mn-facha" aria-live="off"><i aria-hidden="true">{fachas.map(x => <i key={x} data-va={x === facha || undefined} />)}</i>{NOMBRE_GUARDIA[facha]}{APODO[facha][f.id] ? `: ${APODO[facha][f.id]}` : ''}</p>}
         {sabes && como(f) && <p className="mn-como-se-usa">{como(f)}</p>}
       </section>}
     </Escenario>}>

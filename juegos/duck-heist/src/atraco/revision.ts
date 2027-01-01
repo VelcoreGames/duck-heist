@@ -1,14 +1,19 @@
 // Revisión del Atraco: armas, combinaciones, alerta, guardias, fuga, ropa, camino al jefe, salas, banda y Se busca, jugadas con el motor de verdad.
 // Solo se carga con ?auditoria=1&atraco=1; no viaja con el juego normal. &parte=armas revisa solo esa y &cual=texto, solo las pruebas que lo digan en su nombre.
+import { revisaEstilos } from '../guardias/revisa';
 import type { Informe, Prueba } from './pruebas';
 import { revisaAlerta } from './revisaAlerta';
 import { revisaArmas } from './revisaArmas';
+import { revisaCerca } from './revisaCerca';
 import { revisaCombos } from './revisaCombos';
+import { revisaEquilibrio } from './revisaEquilibrio';
 import { revisaFuga } from './revisaFuga';
 import { revisaGuardias } from './revisaGuardias';
 import { revisaMapa } from './revisaMapa';
 import { revisaRopa } from './revisaRopa';
 import { revisaSalas, revisaVagones } from '../salas/revisaSalas';
+import { revisaChoques } from '../salas/revisaChoques';
+import { revisaPelea } from '../jefes/revisa';
 import { revisaBanda } from '../banda/revisaBanda';
 import { revisaMarcas } from '../marcas/revisaMarcas';
 import { revisaRosca, revisaRoscaMil } from '../rosca/revisaRosca';
@@ -20,7 +25,7 @@ import { revisaSucesos } from '../tren/revisaSucesos';
 import { revisaTecho } from '../tren/revisaTecho';
 import { revisaTren } from '../tren/revisaTren';
 
-const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas, combos: revisaCombos, alerta: revisaAlerta, guardias: revisaGuardias, fuga: revisaFuga, salida: revisaSalida, ropa: revisaRopa, mapa: revisaMapa, salas: revisaSalas, banda: revisaBanda, sebusca: revisaSeBusca, tren: revisaTren, vagones: revisaVagones, sucesos: revisaSucesos, techo: revisaTecho, gente: revisaGente, jefes: revisaJefes, rosca: revisaRosca, roscamil: revisaRoscaMil, marcas: revisaMarcas };
+const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas, cerca: revisaCerca, combos: revisaCombos, equilibrio: revisaEquilibrio, alerta: revisaAlerta, guardias: revisaGuardias, estilos: revisaEstilos, fuga: revisaFuga, salida: revisaSalida, ropa: revisaRopa, mapa: revisaMapa, salas: revisaSalas, choques: revisaChoques, banda: revisaBanda, sebusca: revisaSeBusca, tren: revisaTren, vagones: revisaVagones, sucesos: revisaSucesos, techo: revisaTecho, gente: revisaGente, jefes: revisaJefes, pelea: revisaPelea, rosca: revisaRosca, roscamil: revisaRoscaMil, marcas: revisaMarcas };
 async function revisar(): Promise<Informe> {
   const inf: Informe = { passed: 0, failures: [] }, quiere = new URLSearchParams(location.search), parte = quiere.get('parte'), cual = quiere.get('cual');
   const prueba: Prueba = (nombre, f) => {

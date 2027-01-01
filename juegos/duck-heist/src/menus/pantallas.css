@@ -330,6 +330,7 @@
 .mn-ficha{max-height:54%;padding:20px 24px 24px;gap:10px;width:100%;clip-path:none}
 .mn-ficha b{font-size:38px;text-wrap:balance}
 .mn-rareza{padding:3px 12px 5px;color:var(--noche);font:400 21px/1 var(--letra)}
+.mn-facha{display:flex;align-items:center;justify-content:center;gap:9px;color:#8fe9db;font-weight:700}.mn-facha>i{display:flex;gap:4px}.mn-facha>i>i{width:7px;height:7px;background:#54356f}.mn-facha>i>i[data-va]{background:#3fd6c2}
 .mn-como-se-usa{color:var(--acento)}
 [data-acomodo=compacto] :is(.mn-coleccion,.mn-carrera){--lado:calc(280px + var(--ir))}
 [data-acomodo=compacto] .mn-llevas-tantas{width:84px;gap:3px}

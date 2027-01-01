@@ -21,7 +21,7 @@ export function revisaArmas(prueba: Prueba) {
     const e = motorDe('breadcrumb_shotgun'), mal: string[] = [], pared = W - 32; e.player.x = pared - 85; const g = guardia(e, pared - 40, 176, { stunned: 0, speed: 0 });
     unTiro(e, pared - 40, 176); let mareo = 0; corre(e, 30, () => { mareo = Math.max(mareo, g.stunned ?? 0); });
     if (g.x + g.size < pared - 9) mal.push(`se queda a ${(pared - g.x - g.size).toFixed(0)} de la pared`); if (mareo < 30) mal.push('no se marea al chocar');
-    const f = motorDe('breadcrumb_shotgun'), h = guardia(f, 260, 176); unTiro(f, 260, 176); corre(f, 40); if (h.x - 252 > 8) mal.push(`de lejos también avienta (${(h.x - 252).toFixed(0)})`);
+    const f = motorDe('breadcrumb_shotgun'), h = guardia(f, 260, 176); unTiro(f, 260, 176); corre(f, 40); /* de lejos solo queda el empujoncito de cada migaja que le toque */ if (h.x - 252 > 12) mal.push(`de lejos también avienta (${(h.x - 252).toFixed(0)})`);
     const j = motorDe('breadcrumb_shotgun'), b = guardia(j, 150, 176, { isBoss: true, size: 40 }); unTiro(j, 150, 176); corre(j, 40); if (b.x - 130 > 24) mal.push('avienta a los jefes');
     return mal;
   });

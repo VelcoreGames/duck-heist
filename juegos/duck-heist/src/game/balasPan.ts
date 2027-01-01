@@ -16,11 +16,18 @@ const BALAS: Record<string, Dibujo> = {
   plasma: [['....rrrr....', '..rroooorr..', '.rooyyyyoor.', '.roywwwwyor.', 'royywwwwyyor', 'royywwwwyyor', '.roywwwwyor.', '.rooyyyyoor.', '..rroooorr..', '....rrrr....'], { r: '#f0602c', o: '#ffab3d', y: '#ffe27a', w: '#fffbe6' }],
   alada: [['.ww.....', 'wwww....', '.wwaaaa.', '..abbbba', '..abbbba', '.wwaaaa.', 'wwww....', '.ww.....'], { a: '#c97f3c', b: '#ffe2a8', w: '#ffffff' }],
   cuac: [['..yyyy.', '.yyyyhy', 'yyyyyhy', '.yyyyyy', '..yyyy.'], { y: '#ffcf4d', h: '#fffbea' }],
+  // Las de las armas nuevas: palillo, llama, la olla, palomita, chispazo y la bala que regresó la katana.
+  palillo: [['f.............', 'ffbbbbbbbbbbb.', 'rrbwbbwbbwbbbb', 'ffbbbbbbbbbbb.', 'f.............'], { b: '#f2d9a0', w: '#fff6df', f: '#f2566d', r: '#b42f4d' }],
+  llama: [['...rrrr...', '..rooorrr.', '.rooyyoorr', 'rroywwyoor', 'rroywwwyor', 'rroywwyoor', '.rooyyoorr', '..rooorrr.', '...rrrr...'], { r: '#f0602c', o: '#ffab3d', y: '#ffe27a', w: '#fffbe6' }],
+  olla: [['..wwywww..', '.wywwwwyw.', 'rcrcrcrcrc', 'rcrcrcrcrc', 'rcrcrcrcrc', 'rcrcrcrcrc', '.rcrcrcrc.', '.rrrrrrrr.'], { r: '#e0475c', c: '#fffaf0', w: '#fff1c9', y: '#ffd45e' }],
+  palomita: [['..ww...', '.wwwww.', 'wwywwww', '.wwwyw.', 'wwwwww.', '..ww...'], { w: '#fff6df', y: '#f2b765' }],
+  chispazo: [['.....cc.....', '...ccwwc....', 'cccwwwwwccc.', '.cwwccwwwwwc', 'cccc.ccwwcc.', '.......cc...'], { c: '#3fe0c0', w: '#f4fffb' }],
+  regresada: [['.....bbb..', '...bbwwwb.', '.bbwwwwwwb', 'bwwwwwwwwb', '.bbwwwwwwb', '...bbwwwb.', '.....bbb..'], { b: '#5f93d9', w: '#f4fbff' }],
   // Tres ondas que se abren hacia donde van.
   graznido: [['.........oo..', '.....yy...oo.', '.hh...yy...oo', '..hh...yy..oo', '..hh...yy..oo', '..hh...yy..oo', '..hh...yy..oo', '.hh...yy...oo', '.....yy...oo.', '.........oo..'], { h: '#fffbea', y: '#ffe27a', o: '#ffb52e' }],
 };
 /** Cómo vuela: `derecha` mira a donde va, `gira` da vueltas, `parada` nunca queda de cabeza. */
-const VUELO: Record<string, 'derecha' | 'gira' | 'parada'> = { pluma: 'derecha', larga: 'derecha', baguette: 'derecha', cuac: 'derecha', graznido: 'derecha', alada: 'derecha', huevo: 'derecha', huevo_oro: 'derecha', bumeran: 'gira', tostada: 'gira', patito: 'parada', migaja: 'gira', plasma: 'derecha' };
+const VUELO: Record<string, 'derecha' | 'gira' | 'parada'> = { pluma: 'derecha', larga: 'derecha', baguette: 'derecha', cuac: 'derecha', graznido: 'derecha', alada: 'derecha', huevo: 'derecha', huevo_oro: 'derecha', bumeran: 'gira', tostada: 'gira', patito: 'parada', migaja: 'gira', plasma: 'derecha', palillo: 'derecha', llama: 'derecha', olla: 'gira', palomita: 'gira', chispazo: 'derecha', regresada: 'derecha' };
 export const TIPOS_PAN = Object.keys(BALAS);
 export const esPan = (tipo: string) => tipo in BALAS;
 
@@ -34,6 +41,7 @@ export function acomodaPan(c: Ctx, tipo: string, vx: number, vy: number, f: numb
   const a = Math.atan2(vy, vx), v = VUELO[tipo];
   if (v === 'gira') c.rotate(f * (tipo === 'bumeran' ? .42 : tipo === 'tostada' ? .1 : .22)); else if (v === 'derecha') c.rotate(a);
   else { if (vx < 0) c.scale(-1, 1); c.rotate(Math.sin(f * .3) * .18); }
+  if (tipo === 'llama') { const s = radio / 5 * (1 + .1 * Math.sin(f * .9)); c.scale(s, s); c.globalAlpha *= Math.max(.25, 1.25 - radio / 11); }
   if (tipo === 'plasma') { const s = radio / 5 * (1 + .06 * Math.sin(f * .5)); c.scale(s, s); }
 }
 

@@ -1,11 +1,12 @@
 import { COLLECTION_TABS, collectionEntries, type CatalogEntry } from './catalog';
-import { esDelTren } from '../tren/pinta/jefes';
-import { BOSSES } from './bossExpansion';
 import { RARITY_COLORS, SYNERGIES } from './data';
 import { drawItemIcon } from './itemArt';
-import { drawBoss, drawDuckSkin, drawPoliciaPato, drawPoliciaRapido, drawPoliciaEscopeta, drawPoliciaAntidisturbios, drawDronPolicial, drawGuardGoose, drawSecurityPigeon, drawToasterTurret, drawRollingBagel, drawEvilCroissant, drawBankerChicken } from './sprites';
+import { pintaRetrato } from '../jefes/pinta/retrato';
+import { drawDuckSkin } from './sprites';
 import type { GameEngine } from './types';
-import { SPECIAL_ENEMIES,drawTacticalEnemy } from './tacticalSprites';
+import { pintaChico } from '../guardias/chico';
+import { MEDIDAS } from '../guardias/medidas';
+import { visteDe } from '../guardias/quien';
 
 export function collectionViewEntries(e:GameEngine) {
   let list=[...collectionEntries(e.collectionTab)];
@@ -33,7 +34,7 @@ export function known(e:GameEngine,entry:CatalogEntry) {
   return entry.category==='skins'?e.unlockedSkins.includes(entry.id):e.discovered[entry.category].includes(entry.id);
 }
 /** Solo el dibujo de la pieza, sin pedestal. Lo usan también los menús. */
-export function pintarFicha(c:CanvasRenderingContext2D,entry:CatalogEntry,x:number,y:number,size:number,f:number,unknown=false) {
+export function pintarFicha(c:CanvasRenderingContext2D,entry:CatalogEntry,x:number,y:number,size:number,f:number,unknown=false,silueta=false,facha?:string) {
   const accent=unknown?'#53686d':RARITY_COLORS[entry.rarity]??'#9abf9f';
   if(entry.category==='items' || entry.category==='weapons') { drawItemIcon(c,x,y,unknown?'mystery':entry.id,size,accent,unknown);return; }
   if(entry.category==='synergies') {
@@ -44,24 +45,13 @@ export function pintarFicha(c:CanvasRenderingContext2D,entry:CatalogEntry,x:numb
     drawItemIcon(c,x+Math.floor(size*.32),y,def.requires[1]??'mystery',sub,'#8fb7c8');
     return;
   }
-  c.save();c.translate(x+size/2,y+size/2);c.scale(size/40,size/40);c.globalAlpha=unknown?.22:1;
-  if(entry.category==='skins') drawDuckSkin(c,-8,-8,f,entry.id);
-  // Los del tren traen los brazos llenos y son más anchos: caben enteros y centrados.
-  else if(entry.category==='bosses'&&esDelTren(entry.id)) { const t=BOSSES[entry.id].size;c.scale(.51,.51);drawBoss(c,-t/2,14-t/2,entry.id,f,1,1,false); }
-  else if(entry.category==='bosses') { c.scale(.68,.68);drawBoss(c,-18,-10,entry.id,f,1,1,false); }
-  else if(SPECIAL_ENEMIES.has(entry.id))drawTacticalEnemy(c,entry.id,-9,-9,f);
-  else switch(entry.id) {
-    case 'policia_pato':drawPoliciaPato(c,-8,-8,f,false,1);break;
-    case 'policia_rapido':drawPoliciaRapido(c,-7,-7,f,false,1);break;
-    case 'policia_escopeta':drawPoliciaEscopeta(c,-9,-9,f,false,1,0);break;
-    case 'policia_antidisturbios':drawPoliciaAntidisturbios(c,-11,-11,f,false,{x:0,y:1},false);break;
-    case 'dron_policial':drawDronPolicial(c,-8,-8,f,false);break;
-    case 'guard_goose':drawGuardGoose(c,-10,-10,f,false);break;
-    case 'security_pigeon':drawSecurityPigeon(c,-8,-8,f,false);break;
-    case 'toaster_turret':drawToasterTurret(c,-10,-10,f,false);break;
-    case 'rolling_bagel':drawRollingBagel(c,-8,-8,f,false);break;
-    case 'evil_croissant':drawEvilCroissant(c,-8,-8,f,false);break;
-    case 'banker_chicken':drawBankerChicken(c,-8,-8,f,false);break;
+  if(entry.category==='bosses'){pintaRetrato(c,entry.id,x,y,size,{sinLuz:silueta});return;}
+  c.save();c.globalAlpha=unknown?.22:1;
+  if(entry.category==='skins'){c.translate(x+size/2,y+size/2);c.scale(size/40,size/40);drawDuckSkin(c,-8,-8,f,entry.id);}
+  else {
+    // Parado en su base y del tamaño que quepa: los altos, un poco más chicos.
+    const casa=visteDe(entry.id,facha),[,,alto]=MEDIDAS[casa][entry.id]??[16,50,50],k=size/Math.max(56,alto+6);
+    c.translate(x+size/2,y+size*.5+(alto*k)*.5);c.scale(k,k);pintaChico(c,entry.id,0,0,{t:f/60,mira:-1,estilo:casa});
   }
   c.restore();
 }

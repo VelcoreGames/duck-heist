@@ -28,7 +28,7 @@ export function ponPollito(p: Pollito, a: FotoPollito, b: FotoPollito, k: number
 }
 /** El cuerpo de un amigo en este aparato: nadie de aquí le pega. */
 export function cuerpo(de: Pollito): Pollito {
-  const p = structuredClone(de); Object.assign(p, { items: [], companions: [], tupper: [], iFrames: 999, vx: 0, vy: 0, quackWave: 0, moving: false, charge: 0, cargando: null }); return p;
+  const p = structuredClone(de); Object.assign(p, { items: [], companions: [], tupper: [], iFrames: 999, vx: 0, vy: 0, quackWave: 0, moving: false, charge: 0, cargando: null, tajo: null }); return p;
 }
 
 // ---- los guardias
@@ -37,7 +37,9 @@ export type FotoGuardia = (number | (number | string | boolean | object)[])[];
 const CEROS = { x: 0, y: 0, vx: 0, vy: 0, hp: 0, maxHp: 0, speed: 0, damage: 0, size: 0, score: 0, flying: false, fireRate: 0, fireCooldown: 0, projectileType: '', hurtTimer: 0, moveAngle: 0, moveTimer: 0, telegraph: 0, chargeTimer: 0, burst: 0, burstDelay: 0, slowTimer: 0, burn: 0, elite: false, isBoss: false, bossType: '', bossPhase: 0, attackTimer: 0, attackCooldown: 0, spawnAnim: 0, dmgMul: 0, shieldAngle: 0, recover: 0 };
 /** Lo que va cambiando, además de dónde está y su vida. El orden es parte del trato entre versiones. */
 const CAMBIA = ['spawnAnim', 'telegraph', 'chargeTimer', 'recover', 'fireCooldown', 'slowTimer', 'burst', 'burstDelay', 'bossPhase', 'attackTimer', 'attackCooldown', 'shieldAngle', 'burn', 'aguante', 'stunned', 'sinCorriente', 'resbalaEspera', 'radio', 'teVio', 'turno',
-  'slowPower', 'windup', 'stickyStacks', 'healTimer', 'buffTimer', 'phaseTransition', 'bossAttackIndex', 'bossPreparedAttack', 'bossAttackRecovery', 'bossAttackRecoveryMax', 'bossSequenceAttack', 'bossSequenceStep', 'bossSequenceTimer', 'blanco', 'par', 'prisa', 'hace', 'abierto'] as const;
+  'slowPower', 'windup', 'stickyStacks', 'healTimer', 'buffTimer', 'phaseTransition', 'bossAttackIndex', 'bossPreparedAttack', 'bossAttackRecovery', 'bossAttackRecoveryMax', 'bossSequenceAttack', 'bossSequenceStep', 'bossSequenceTimer', 'blanco', 'par', 'prisa', 'hace', 'abierto', 'gesto', 'gestoK', 'alto', 'voltea', 'cubre', 'mira', 'turnoAbierto', 'patea'] as const;
+/** La pose de un jefe va suave entre foto y foto; de una pose a otra, no. */
+const GESTO = CAMBIA.indexOf('gesto'), GESTO_K = CAMBIA.indexOf('gestoK'), ALTO = CAMBIA.indexOf('alto'), leeDe = (f: FotoGuardia, c: number) => { const m = (f[8] ?? []) as unknown[]; for (let i = 0; i < m.length; i += 2) if (m[i] === c) return m[i + 1]; return undefined; };
 const PARTES = CAMBIA.length, COSA = PARTES + 1, CERO_CUENTA = new Set<string>(['bossPreparedAttack', 'bossSequenceAttack', 'bossAttackIndex']);
 type Suelto = Record<string, unknown>;
 const corto = (v: unknown): unknown => typeof v === 'number' ? Math.round(v * 1000) / 1000 : v;
@@ -61,11 +63,12 @@ export function ponGuardia(g: Enemy, a: FotoGuardia, b: FotoGuardia, k: number):
   const m = (a[8] ?? []) as (number | string | boolean | object)[], hay = new Set<number>();
   for (let i = 0; i < m.length; i += 2) { const c = m[i] as number; hay.add(c); if (c === PARTES) partes = m[i + 1] as number[]; else if (c === COSA) { if (g.cosa) [g.cosa.hace, g.cosa.t] = m[i + 1] as [Cosa['hace'], number]; } else q[CAMBIA[c]] = m[i + 1]; }
   CAMBIA.forEach((c, i) => { if (!hay.has(i)) q[c] = c in CEROS ? 0 : undefined; });
+  if (g.isBoss && a !== b) { const u = (g.alto ?? 0), v = (leeDe(b, ALTO) as number) ?? 0; if (u || v) g.alto = mezcla(u, v, k); const de = g.gestoK ?? 0, va = (leeDe(b, GESTO_K) as number) ?? 0; if (g.gesto && leeDe(b, GESTO) === g.gesto && va > de) g.gestoK = mezcla(de, va, k); }
   return partes;
 }
 
 // ---- las balas
-const SON = ['type', 'friendly', 'damage', 'sourceWeapon', 'graznido', 'maxLifetime', 'radius', 'piercing', 'baseSpeed', 'boomerang', 'bounces', 'penetration', 'busca', 'burning', 'nuclear', 'alRomper', 'principal'] as const;
+const SON = ['type', 'friendly', 'damage', 'sourceWeapon', 'graznido', 'maxLifetime', 'radius', 'piercing', 'baseSpeed', 'boomerang', 'bounces', 'penetration', 'busca', 'burning', 'nuclear', 'alRomper', 'principal', 'alza'] as const;
 export type Tanda = [Suelto, number[][]];
 /** Las balas que salieron juntas viajan juntas: una vez lo que comparten y luego dónde va cada una. */
 export function deBalas(l: Projectile[]): Tanda[] {

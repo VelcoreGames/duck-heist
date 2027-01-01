@@ -425,11 +425,8 @@ STYLE = {  # cómo se dibujan los ojos en el juego
     'shop_pigeon': 'friendly', 'toaster_turret': 'led', 'dron_policial': 'led', 'security_camera': 'none',
     'camara_movil': 'none', 'torreta_banco': 'led', 'robot_cajero': 'led', 'policia_escopeta': 'shades', 'gemelo_laser': 'none',
 }
-IDS = ['policia_pato', 'policia_rapido', 'policia_escopeta', 'policia_antidisturbios', 'security_pigeon',
-       'guard_goose', 'banker_chicken', 'policia_francotirador', 'policia_medico', 'policia_capitan',
-       'ganso_k9', 'policia_granadero', 'policia_porra', 'shop_pigeon', 'rolling_bagel', 'evil_croissant',
-       'toaster_turret', 'dron_policial', 'security_camera', 'camara_movil', 'torreta_banco', 'robot_cajero',
-       'guardia_real', 'cisne_gala', 'caja_fuerte', 'caja_abierta', 'gemelo_laser']
+# Los guardias ya se dibujan en src/guardias/; de aquí solo sale quien atiende la tienda (y los pinceles que usan los otros generadores).
+IDS = ['shop_pigeon']
 CHARS = ''.join(chr(c) for c in range(35, 127) if chr(c) not in '\\.') + ''.join(chr(c) for c in range(0x3b1, 0x3f0))
 
 def main():

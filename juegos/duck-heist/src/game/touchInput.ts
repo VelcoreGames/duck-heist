@@ -2,6 +2,7 @@
 // (src/TouchControls.tsx) escriben en touchState; este módulo lo traduce al
 // mismo "control virtual" que usa el gamepad (engine.pad + acciones), así el
 // motor del juego es exactamente el mismo en PC y en celular.
+import { esDeCerca } from '../atraco/cerca';
 import { intocable, noSeApunta } from '../tren/jefes';
 import { GameState } from './constants';
 import { tiroLibre } from './engine';
@@ -39,7 +40,8 @@ function nearestEnemy(e: GameEngine, seVe: SeVe | undefined, dirX = 0, dirY = 0)
   const room = e.contents.get(e.currentKey);
   if (!room) return null;
   const px = e.player.x + 7, py = e.player.y + 8;
-  const useCone = Math.hypot(dirX, dirY) > .2;
+  // De cerca no importa qué haya en medio: el más cercano es al que vas.
+  const useCone = Math.hypot(dirX, dirY) > .2, deCerca = esDeCerca(e.player.weapons[e.player.activeWeapon]?.id);
   let best: Target | null = null, bestScore = Infinity, bestVisto = -1;
   for (const en of room.enemies) {
     if (en.hp <= 0 || (en.spawnAnim ?? 0) > 0 || intocable(en) || !useCone && noSeApunta(en)) continue;
@@ -52,7 +54,7 @@ function nearestEnemy(e: GameEngine, seVe: SeVe | undefined, dirX = 0, dirY = 0)
       if (dot < ASSIST_CONE) continue;
       score = d * (1.6 - dot);
     }
-    const visto = seVe && !seVe(cx, cy) ? 0 : tiroLibre(e, cx, cy) ? 2 : 1;
+    const visto = deCerca ? 1 : seVe && !seVe(cx, cy) ? 0 : tiroLibre(e, cx, cy) ? 2 : 1;
     if (visto === bestVisto ? score < bestScore : visto > bestVisto) { bestScore = score; bestVisto = visto; best = { x: ex / d, y: ey / d, wx: cx, wy: cy }; }
   }
   return best;

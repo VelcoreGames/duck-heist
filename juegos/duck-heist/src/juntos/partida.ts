@@ -6,10 +6,11 @@
 import { limpiaUsuario } from '../amigos/amigos';
 import { fijaAlerta, subeAlerta, type Motivo } from '../atraco/alerta';
 import { frena } from '../atraco/armas';
+import type { Tajo } from '../atraco/cerca';
 import { lugarPan, nuevaFuga } from '../atraco/fuga';
 import { rayos, RAYO } from '../atraco/guardias';
 import { aspectoDe, BANDA, escogido, libre, quienEs, type Quien } from '../banda/banda';
-import { initAudio, playDanger, playDoorUnlock, playEnemyShot, playEnganche, playExplosion, playJefe, playPickup, playQuack, playRarityPickup, playShoot, playTecho, playViaje } from '../game/audio';
+import { initAudio, playDanger, playDoorUnlock, playEnemyShot, playEnganche, playExplosion, playJefe, playPelea, playPickup, playQuack, playRarityPickup, playShoot, playTecho, playViaje } from '../game/audio';
 import { CANVAS_WIDTH as W, DIR_VECTORS, GameState, OBSTACLE_BASE, TILE_DOOR, TILE_SIZE, type Dir } from '../game/constants';
 import { ITEMS, SKINS, WEAPONS } from '../game/data';
 import {
@@ -25,6 +26,9 @@ import { pintaFiesta } from '../rosca/pinta';
 import { abreOlla, corona, deRosca, deRoscaSala, poneOlla, ponRosca, ponRoscaSala, seAlcanza, seComio, sueltaMuneco, trae, type FotoRosca, type Olla } from '../rosca/rosca';
 import { cuidan, perfora, seOye } from '../tren/gente';
 import { otraFase, type Acto } from '../tren/jefes';
+import { enCorto, sinSusGolpes } from '../jefes/golpes';
+import { rompeCuerpo } from '../jefes/mente';
+import type { Ruido } from '../jefes/manos';
 import { alEnganche, esFurgon, jala, jalando, lugarMasa } from '../tren/salida';
 import { CADA, DURA, quedaron, type Que as Viaje } from '../tren/sucesos';
 import { alTecho, CADA_PUENTE, ponTecho, SOMBRA } from '../tren/techo';
@@ -47,7 +51,7 @@ const MAS_CERCA = .6;
 /** Sin fin: lo que tienen los demás para escoger desde que termina el primero, y lo que se espera a que contesten que ya. */
 const PARA_ESCOGER = 25000, CONTESTAN = 2500, PELIGROS: EndlessHazardKind[] = ['laser_cross', 'hot_corners', 'shock_ring'];
 /** Lo que se ve y ya no tiene caso si llega tarde. */
-const DE_VISTA = new Set(['b', 'q', 'rayo', 'boom', 'granada']);
+const DE_VISTA = new Set(['b', 'q', 'rayo', 'boom', 'granada', 'tajo']);
 /** Lo que mueve la alerta por algo que hizo una persona; lo demás lo cuenta quien abrió. */
 const PROPIAS = new Set<Motivo>(['escandalo', 'pleito', 'caos', 'interroga', 'soborno']);
 
@@ -249,7 +253,7 @@ export class PartidaJuntos implements Juntos {
   private trasEntrar(mismaSala = false) { this.vistas = new WeakSet(); this.conocidos.clear(); this.tras.clear(); this.efectoEn.clear(); this.listos = false; this.quiero = null; this.sale = null; this.saliendo = false; this.llaveCayo = false; this.ayuda = 0; this.desdeCuando = performance.now(); for (const g of this.gente) if (g) { if (!mismaSala) g.aqui = false; g.rayo = null; } this.usados = this.usadosAhora(); for (const c of this.c.puddles) this.vistas.add(c); for (const g of this.c.enemies) this.conocidos.add(g.id); this.yaDicho(); }
   /** Lo que el tren ya tenía andando en esta sala viaja con ella: no se avisa otra vez. */
   private yaDicho() { const c = this.c; for (const x of [...(c.lumbre ?? []), ...this.delActo(c.acto).map(q => q[1])]) this.vistas.add(x); this.viajeDicho = c.suceso?.que ? c.suceso.van : -1; this.resbalan = c.suceso?.que === 'frenon'; this.puenteDicho = !!c.viga?.avisa; this.quedo = -1; }
-  private delActo(a?: Acto): [string, object][] { return !a ? [] : [...(a.boleto ? [['boleto', a.boleto] as [string, object]] : []), ...(a.truenos ?? []).map((q): [string, object] => ['truenos', q]), ...(a.vapor ?? []).map((q): [string, object] => ['vapor', q]), ...(a.freno ? [['freno', a.freno] as [string, object]] : []), ...(a.silba ? [['silba', a.silba] as [string, object]] : [])]; }
+  private delActo(a?: Acto): [string, object][] { return !a ? [] : [...(a.boleto ? [['boleto', a.boleto] as [string, object]] : []), ...(a.truenos ?? []).map((q): [string, object] => ['truenos', q]), ...(a.vapor ?? []).map((q): [string, object] => ['vapor', q]), ...(a.freno ? [['freno', a.freno] as [string, object]] : []), ...(a.silba ? [['silba', a.silba] as [string, object]] : []), ...(a.golpes ?? []).map((q): [string, object] => ['golpes', q])]; }
   /** El telón se queda cerrado hasta que llegue lo que hay del otro lado. */
   espera() {
     const e = this.e; if (!this.espejo || this.datos && (!this.cambiaPiso() || this.pisoNuevo)) return false;
@@ -261,6 +265,7 @@ export class PartidaJuntos implements Juntos {
     if (this.ajeno || !this.espejo) return; let q = this.paso1.get(g.id); if (!q) this.paso1.set(g.id, q = { dmg: 0, crit: false, piezas: {} });
     if (pieza) q.piezas[pieza] = (q.piezas[pieza] ?? 0) + dmg; else q.dmg += dmg; q.crit ||= crit;
   }
+  tajo(j: Tajo) { this.avisa('tajo', this.lugar, j.arma, [r2(j.a), j.n, j.tarda, j.dura, j.total, r1(j.alcance), r2(j.arco)]); }
   rompe(tx: number, ty: number) { if (!this.ajeno) this.avisa('o', this.n, tx, ty); }
   despeja() { return !!this.foto && this.foto.n === this.n && !!(this.foto.e & 2) && !cuidan(this.c); }
   limpio() { if (this.e.player.hp <= 0) this.arriba(); if (!this.espejo) this.llaveCayo = this.c.pickups.some(p => p.type === 'bank_key'); this.usados = this.usadosAhora(); }
@@ -272,6 +277,9 @@ export class PartidaJuntos implements Juntos {
   guardias(m: 'caos' | 'pleito') { if (!this.espejo) return true; this.avisa('tres', this.n, m); return false; }
   cobra(g: Enemy) { if (this.cobrados.has(g.id)) return false; this.cobrados.add(g.id); if (!this.ajeno) this.tumbe++; return true; }
   exploto(p: Projectile, lastima: boolean) { if (p.sourceWeapon === 'bread_grenade' && p.friendly) return; this.avisa('boom', this.lugar, r1(p.x), r1(p.y), Math.round(p.explode), p.friendly ? 1 : 0, p.burning ? 1 : 0, lastima ? 1 : 0); }
+  /** Lo que se oye de un jefe, para que se oiga en todos los aparatos. El mismo ruido no se cuenta dos veces seguidas. */
+  suena(que: Ruido | 'aim' | 'charge', x?: number) { const t = performance.now(); if (this.espejo || t - (this.sono.get(que) ?? -1e9) < 120) return; this.sono.set(que, t); this.avisa('ruido', this.lugar, que, x === undefined ? null : Math.round(x)); }
+  private sono = new Map<string, number>();
   regala(x: number, y: number, que: 'monedas' | 'corazon') { if (!this.espejo) this.avisa('premio', this.lugar, r1(x), r1(y), que); }
 
   // ---- lo que llega
@@ -486,7 +494,7 @@ export class PartidaJuntos implements Juntos {
   }
   /** Entre una ronda y otra nadie se va de la arena: la foto de hace un instante trae el número de la anterior. */
   private casiAqui(n: number) { return this.sinFin && this.fase === 'juega' && this.n > 1 && n === this.n - 1; }
-  private mueveA(g: Gente, a: FotoPollito, b: FotoPollito, k: number, pasado: number, ya: FotoPollito) { const p = g.p; ponPollito(p, a, b, k, pasado); p.hp = ya[5]; p.maxHp = ya[6]; g.levanta = a[16]; g.aQuien = a[17]; g.parpadea = !!a[18]; p.corona = this.e.run.rosca?.corona === g.lugar; if (p.quackWave > 0) p.quackWave--; if (g.rayo && --g.rayo.vida <= 0) g.rayo = null; }
+  private mueveA(g: Gente, a: FotoPollito, b: FotoPollito, k: number, pasado: number, ya: FotoPollito) { const p = g.p; ponPollito(p, a, b, k, pasado); p.hp = ya[5]; p.maxHp = ya[6]; g.levanta = a[16]; g.aQuien = a[17]; g.parpadea = !!a[18]; p.corona = this.e.run.rosca?.corona === g.lugar; if (p.quackWave > 0) p.quackWave--; if (p.tajo && ++p.tajo.t > p.tajo.total + 30) p.tajo = null; if (g.rayo && --g.rayo.vida <= 0) g.rayo = null; }
   /** Saca lo que ya toca ver a esta hora. */
   private reparte(l: Suceso[], h: number, tope: number, de?: Gente) {
     let i = 0; for (; i < l.length && l[i][1] <= h && l[i][1] < tope; i++) { const s = l[i]; if (!(DE_VISTA.has(s[0]) && h - s[1] > 1000)) this.seVe(s, de); } if (i) l.splice(0, i);
@@ -501,6 +509,7 @@ export class PartidaJuntos implements Juntos {
     else if (que === 'bomba') (c.airStrikes ??= []).push(...(d[1] as NonNullable<RoomContent['airStrikes']>).map(a => { this.vistas.add(a); return a; }));
     else if (que === 'charco') for (const p of d[1] as RoomContent['puddles']) { const q = { ...p, ajeno: true }; this.vistas.add(q); c.puddles.push(q); }
     else if (que === 'rayo') { if (g) g.rayo = { puntos: d[1] as number[][], vida: 9 }; if (e.frame % 3 === 0) playShoot('quack_laser', g?.p.x); if (de) this.oyen(de); }
+    else if (que === 'tajo') { if (g && WEAPONS[d[1] as string]?.cerca) { const [a, n, tarda, dura, total, alcance, arco] = d[2] as number[], arma = d[1] as string; g.p.tajo = { arma, a, n, t: 0, tarda, dura, total, alcance, arco, golpe: 0, quema: false, ya: [], deOtro: true }; playShoot(arma, g.p.x); } }
     else if (que === 'granada') { const q = { ...(d[1] as GameEngine['grenades'][number]), deOtro: true }; this.vistas.add(q); e.grenades.push(q); }
     else if (que === 'cebo') { if (!e.decoy || e.decoy.ajeno) { const [x, y, life] = d[1] as number[]; e.decoy = { x, y, life, explosive: false, ajeno: true }; this.cebo = e.decoy; } }
     else if (que === 'boom') { const [, x, y, radio, amiga, arde, duele] = d as number[]; truena(e, x, y, radio, !!amiga, !!arde, !!duele); if (!amiga) playExplosion(x); }
@@ -508,7 +517,8 @@ export class PartidaJuntos implements Juntos {
     else if (que === 'viaje') { if ((d[0] as number) !== this.n) return; const [cual, lado, van, avisa, sueltos] = d[1] as [Viaje, 1 | -1, number, number, Tanto['sueltos']]; c.suceso = { falta: CADA, van, que: cual, lado, avisa, dura: DURA[cual], sueltos: van <= this.quedo ? [] : sueltos ?? undefined }; playViaje(cual, true); }
     else if (que === 'puente') { if ((d[0] as number) === this.n) { c.viga = { falta: CADA_PUENTE, avisa: SOMBRA, pasa: 0 }; playTecho('campana'); } }
     else if (que === 'lumbre') (c.lumbre ??= []).push(...(d[1] as Lumbre[]));
-    else if (que === 'acto') { const a = c.acto ??= {}; for (const [k, q] of d[1] as [string, never][]) { if (k === 'truenos' || k === 'vapor') (a[k] ??= [] as never[]).push(q); else (a as Record<string, unknown>)[k] = q; if (k === 'silba') playJefe('silbato'); else if (k !== 'vapor') playDanger(k === 'boleto' ? 'aim' : 'charge'); } }
+    else if (que === 'acto') { const a = c.acto ??= {}; for (const [k, q] of d[1] as [string, never][]) { if (k === 'golpes') { (a.golpes ??= []).push(q); this.vistas.add(q); continue; } if (k === 'truenos' || k === 'vapor') (a[k] ??= [] as never[]).push(q); else (a as Record<string, unknown>)[k] = q; if (k === 'silba') playJefe('silbato'); else if (k !== 'vapor') playDanger(k === 'boleto' ? 'aim' : 'charge'); } }
+    else if (que === 'ruido') { const q = d[1] as Ruido | 'aim' | 'charge', x = (d[2] as number | null) ?? undefined; if (q === 'aim' || q === 'charge') playDanger(q); else playPelea(q, x); }
     else if (que === 'premio') sueltaPremio(e, d[1] as number, d[2] as number, d[3] as 'monedas' | 'corazon');
   }
   /** Disparó un amigo: en el aparato que mueve a los guardias, los dormidos de junto lo oyen. */
@@ -524,8 +534,8 @@ export class PartidaJuntos implements Juntos {
       // Tus golpes que todavía no cuenta quien abrió se restan aquí, para que la vida no brinque.
       const hp = (g[5] as number) - mios.reduce((s, q) => s + q.dmg, 0), q = c.enemies.find(z => z.id === id); if (!q) { if (hp > 0 && this.conocidos.has(id) && this.cobrados.has(id)) this.revive(id, g, hp); continue; }
       if (hp < q.hp - .05) q.hurtTimer = 8; q.hp = Math.max(.01, hp); const fase = q.bossPhase, partes = ponGuardia(q, g, sigue.get(id) ?? g, k); this.tras.set(id, g[6] as number);
-      if (q.isBoss && q.bossPhase > fase) { cambioDeFase(e, q, q.bossPhase); otraFase(c, q); }
-      if (partes && q.bossParts) q.bossParts.forEach((p, i) => { p.hp = Math.max(0, partes![i] - mios.reduce((s, m) => s + (m.piezas[p.id] ?? 0), 0)); if (partes![i] <= 0 && !p.destroyed) { p.destroyed = true; playExplosion(); } });
+      if (q.isBoss && q.bossPhase > fase) { cambioDeFase(e, q, q.bossPhase, fase); otraFase(c, q); }
+      if (partes && q.bossParts) q.bossParts.forEach((p, i) => { p.hp = Math.max(0, partes![i] - mios.reduce((s, m) => s + (m.piezas[p.id] ?? 0), 0)); if (partes![i] <= 0 && !p.destroyed) { p.destroyed = true; rompeCuerpo(q, p.id); sinSusGolpes(c, q); playExplosion(); } });
       for (const m of mios) if (m.efecto) for (const z of ['burn', 'stunned', 'recover', 'resbalaEspera', 'slowTimer', 'slowPower'] as const) if (m.efecto[z]) q[z] = Math.max(q[z] ?? 0, m.efecto[z]!);
     }
     for (const g of [...c.enemies]) if (!vivos.has(g.id) && (this.nacio.get(g.id) ?? -Infinity) <= a.t) { g.hp = 0; this.fichas.set(g.id, g); this.deOtro(() => killEnemy(e, g, c)); }
@@ -601,7 +611,7 @@ export class PartidaJuntos implements Juntos {
     if (s?.que && s.van !== this.viajeDicho) { this.viajeDicho = s.van; this.resbalan = s.que === 'frenon'; this.avisa('viaje', this.n, [s.que, s.lado, s.van, s.avisa, s.sueltos]); }
     const v = !!c.viga?.avisa; if (v && !this.puenteDicho) this.avisa('puente', this.n); this.puenteDicho = v;
     const b = (c.lumbre ?? []).filter(nuevo); if (b.length) this.avisa('lumbre', l, b.map(q => ({ ...q, x: r1(q.x), y: r1(q.y), ...(q.desde ? { desde: { x: r1(q.desde.x), y: r1(q.desde.y) } } : null) })));
-    const a = this.delActo(c.acto).filter(q => nuevo(q[1])); if (a.length) this.avisa('acto', l, a.map(([k, q]) => [k, { ...q, ...('dados' in q ? { dados: k === 'freno' ? [] : undefined } : null) }]));
+    const a = this.delActo(c.acto).filter(q => nuevo(q[1])); if (a.length) this.avisa('acto', l, a.map(([k, q]) => [k, k === 'golpes' ? enCorto(q) : { ...q, ...('dados' in q ? { dados: k === 'freno' ? [] : undefined } : null) }]));
   }
   /** Lo que cambió por mano propia y es de todos: llaves gastadas, trozos perdidos, el soborno o el interrogatorio. */
   private cosas(p: Pollito) {

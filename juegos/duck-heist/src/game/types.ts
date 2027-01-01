@@ -5,6 +5,7 @@ import { GameState, RoomType, type Dir } from './constants';
 import type { GameMap, MapRoom } from './mapgen';
 import type { CollectionCategory } from './catalog';
 import type { Fuga } from '../atraco/fuga';
+import type { Tajo } from '../atraco/cerca';
 import type { CajonBanda, Quien } from '../banda/banda';
 import type { CajonSeBusca } from '../sebusca/sebusca';
 import type { Lugar } from '../tren/tren';
@@ -39,14 +40,21 @@ export interface Projectile {
   busca?:boolean;
   /** Es un paso del rayo: toca en el mismo cuadro y no se dibuja como bala. */
   rayo?:boolean;
+  /** Qué tan arriba se ve al salir del arma; baja a su línea en un momento. No cambia a qué le pega. */
+  alza?:number;
   /** El sexto tiro de la Pistola Cuac: empuja. */
   graznido?:boolean;
   /** Lo que deja en el piso donde termina. */
-  alRomper?:'huevo'|'brasa';
+  alRomper?:'huevo'|'brasa'|'palomitas';
   /** La carta del tren: con qué salió, para regresarse por el mismo camino. */
   ida?:{x:number;y:number};
   /** Cuenta para el máximo en el aire. */
   principal?:boolean;
+  /** No es una bala: es un golpe de cerca que ya llegó (src/atraco/cerca.ts). Con `vence`, los escudos aguantan la cuarta parte. */
+  corte?:boolean;
+  vence?:boolean;
+  /** A cuántos guardias más le falta brincar. */
+  salta?:number;
   /** Jugando juntos: es de tu amigo. Se ve, pero su golpe lo cuenta el aparato de tu amigo. */
   deOtro?:boolean;
 }
@@ -76,11 +84,17 @@ export interface BossPartState {
 
 export interface Enemy {
   id: number; type: string;
+  /** Con qué estilo viste: el del lugar donde salió (src/guardias/quien.ts). */
+  estilo?: string;
+  /** Cuadros que le quedan al culatazo o al golpe que acaba de dar. */
+  patea?: number;
   x: number; y: number; vx: number; vy: number;
   hp: number; maxHp: number;
   speed: number; damage: number; size: number; score: number;
   behavior: EnemyBehavior; flying: boolean;
   fireRate: number; fireCooldown: number; projectileType: string;
+  /** La fracción de daño que todavía no se le descuenta. */
+  resto?: number;
   hurtTimer: number; moveAngle: number; moveTimer: number;
   /** En el túnel, el último lugar donde te vio. */
   visto?: {x:number;y:number};
@@ -99,9 +113,11 @@ export interface Enemy {
   /** Un jefe con la Interferencia de Radio encima: sus torretas y cámaras callan. */
   sinCorriente?: boolean;
   /** Se mueve sin querer: lo aventaron o pisó un huevo. Si `choca`, la pared lo marea; `cae` es lo que tarda en levantarse. */
-  desliza?:{x:number;y:number;t:number;choca:boolean;cae:number};
+  desliza?:{x:number;y:number;t:number;choca:boolean;cae:number;/** Lo que le duele topar. */ topa?:number};
   /** Cuadros que faltan para que pueda volver a resbalar. */
   resbalaEspera?:number;
+  /** Cuántos golpes seguidos de cuchillo lleva y en qué cuadro fue el último. */
+  picado?:{n:number;cuadro:number};
   /** Dónde estaba el cuadro pasado, para saber hacia dónde caminaba. */
   antes?:{x:number;y:number};
   /** Paloma: cuadros que lleva llamando por radio (src/atraco/radio.ts). */
@@ -146,7 +162,9 @@ export interface Enemy {
   /** Módulos independientes para bosses icónicos: absorben daño y alteran el combate al romperse. */
   bossParts?:BossPartState[];
   /** Jefes del tren (src/tren/jefes.ts): qué está haciendo y cuántos cuadros le quedan abierto. Una `cosa` es algo que sacó un jefe, no un guardia. */
-  hace?:string; abierto?:number; cosa?:Cosa;
+  hace?:string; abierto?:number; /** De cuánto era, para saber cuánto le falta. */ turnoAbierto?:number; /** Cuántas veces lleva lo mismo. */ veces?:number; cosa?:Cosa;
+  /** Jefes (src/jefes): la pose en la que está, qué tanto va de ella (0 a 1) y qué tan arriba del piso anda. */
+  gesto?:string; gestoK?:number; alto?:number; /** Hacia dónde apunta su cañón. */ mira?:number; /** Mira a la derecha. */ voltea?:boolean; /** Trae la guardia arriba: de frente no le pasan los tiros. */ cubre?:boolean;
 }
 
 export type PickupType =
@@ -223,7 +241,7 @@ export interface RoomContent {
   /** La olla de tamales, cuando ya hirvió. */
   olla?: import('../rosca/rosca').Olla;
   /** Lo que arde en el piso y sí te lastima: crepés y brasas del tren. Mientras `avisa`, viene cayendo. */
-  lumbre?: { x:number; y:number; r:number; avisa:number; total:number; dura:number; de:'crepa'|'brasa'; desde?:{x:number;y:number} }[];
+  lumbre?: { x:number; y:number; r:number; avisa:number; total:number; dura:number; de:'crepa'|'brasa'|'masa'|'aceite'; desde?:{x:number;y:number} }[];
   /** El puente bajo, en los techos del tren: lo que falta para el siguiente, lo que le queda a su sombra y a la viga, y dónde va. */
   viga?: { falta:number; avisa:number; pasa:number; x?:number; dados?:number[] };
   /** Lo que tiene andando un jefe del tren (src/tren/jefes.ts): el boleto, las campanas que truenan, el vapor, el freno y la caldera. */
@@ -497,6 +515,10 @@ export interface Juntos {
   /** Cada golpe a un guardia, o a una pieza de un jefe, pasa por aquí antes de contarse. */
   pega(e:Enemy,dmg:number,crit:boolean,pieza?:string):void;
   rompe(tx:number,ty:number):void;
+  /** Este pollito acaba de soltar un golpe de cerca: que los demás lo vean. */
+  tajo(j:Tajo):void;
+  /** Un ruido de un jefe, para los demás aparatos. */
+  suena(que:string,x?:number):void;
   pinta(ctx:CanvasRenderingContext2D,f:number):void;
   /** El plano de ese piso si ya lo hizo quien abrió; -1 es la ruta de la fuga. Nulo: lo hace este aparato. */
   mapa(piso:number):GameMap|null;
@@ -602,6 +624,10 @@ export interface GameEngine {
     heat:number;overheat:number;charge:number;streak:number;
     /** Hacia dónde apuntaba la carga, con qué arma y en qué cuadro: si algo se corta, la carga se pierde. */
     cargando?:{x:number;y:number;arma:string;cuadro:number}|null;
+    /** El golpe de cerca que está dando (src/atraco/cerca.ts). */
+    tajo?:Tajo|null;
+    /** Pato Ronin: esquivó y el siguiente tajo pega el doble. */
+    filo?:boolean;
     /** Quién de la banda juega. Los atracos guardados de antes no lo traen: son del pollito. */
     quien?:Quien;
     /** Lo que Doña Tupper lleva guardado, en el orden en que se lo va a comer. */

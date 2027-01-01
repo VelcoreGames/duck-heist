@@ -20,13 +20,14 @@ export const RONDA_NUEVOS = 12;
 
 const P = 'policia_pato', R = 'policia_rapido', PA = 'security_pigeon', PO = 'policia_porra', AN = 'policia_antidisturbios', DR = 'dron_policial', FR = 'policia_francotirador', CM = 'camara_movil', GA = 'guard_goose', RO = 'rolling_bagel', K9 = 'ganso_k9', ES = 'policia_escopeta',
   CU = 'evil_croissant', TT = 'toaster_turret', ME = 'policia_medico', GR = 'policia_granadero', CF = 'caja_fuerte', GL = 'gemelo_laser', RC = 'robot_cajero', TB = 'torreta_banco', CA = 'policia_capitan', GB = 'banker_chicken', RE = 'guardia_real', CI = 'cisne_gala';
+/** Las últimas de cada piso traen invitados de otros: así cada guardia común sale con la facha de cada estilo. */
 export const PELEAS: Record<number, string[][]> = {
   0: [[P, P, P], [P, P, PO], [R, R, R, P], [PA, PA, P], [PO, R, R], [PA, R, PO]],
-  1: [[DR, DR, P], [CM, DR, R], [AN, DR, P], [FR, DR, R], [DR, CM, PA], [AN, CM, R], [FR, CM, P], [CM, DR, P]],
-  2: [[RO, RO, GA, P], [GA, ES, R, P], [K9, RO, RO, R], [ES, ES, RO], [GA, GA, R, P], [K9, GA, P], [ES, RO, DR], [RO, RO, RO, PO], [K9, ES, P]],
-  3: [[CU, CU, CU, TT], [TT, TT, GA, R], [ME, GA, CU, CU], [GR, CU, R, CU], [GR, TT, R, CU], [ME, CU, ES, R], [GR, CU, CU, R], [ME, GR, R, R], [CU, CU, TT, GA], [ME, CU, CU, K9]],
-  4: [[GL, GL, R], [GL, GL, R, P], [CF, R], [CF, DR], [RC, R], [TB, R], [GL, GL, CU, CU], [TB, GA], [CF, CU, RC]],
-  5: [[CA, GB, GA], [GB, GB, CA, R], [RE, GB, R, GA], [CI, GB, R, GA], [CA, GB, R, R], [RE, CI, GB], [CI, GB, GA], [GB, GB, GA, R], [RE, GB, GA], [CA, RE, GB]],
+  1: [[DR, DR, P], [CM, DR, R], [AN, DR, P], [FR, DR, R], [DR, CM, PA], [AN, CM, R], [FR, CM, P], [CM, DR, P], [AN, CM, PO], [DR, FR, PO]],
+  2: [[RO, RO, GA, P], [GA, ES, R, P], [K9, RO, RO, R], [ES, ES, RO], [GA, GA, R, P], [K9, GA, P], [ES, RO, DR], [RO, RO, RO, PO], [K9, ES, P], [GA, RO, AN], [ES, GA, CM]],
+  3: [[CU, CU, CU, TT], [TT, TT, GA, R], [ME, GA, CU, CU], [GR, CU, R, CU], [GR, TT, R, CU], [ME, CU, ES, R], [GR, CU, CU, R], [ME, GR, R, R], [CU, CU, TT, GA], [ME, CU, CU, K9], [CU, CU, PO, PA], [GR, CU, DR], [TT, CU, AN]],
+  4: [[GL, GL, R], [GL, GL, R, P], [CF, R], [CF, DR], [RC, R], [TB, R], [GL, GL, CU, CU], [TB, GA], [CF, CU, RC], [CF, PO], [RC, ES], [TB, K9], [GL, GL, AN], [GL, GL, FR], [CF, GR], [TB, CM]],
+  5: [[CA, GB, GA], [GB, GB, CA, R], [RE, GB, R, GA], [CI, GB, R, GA], [CA, GB, R, R], [RE, CI, GB], [CI, GB, GA], [GB, GB, GA, R], [RE, GB, GA], [CA, RE, GB], [CA, GB, ES], [GB, GB, AN], [CI, GB, K9], [CA, GB, FR], [RE, GB, GR], [GB, CA, CU, CU], [GB, GB, DR, DR], [CA, GB, CM]],
 };
 /** Los ligeros que acompañan cuando la pelea ya tiene suficiente gente de su piso. */
 const VISITAS = [[P, R], [P, R, PA], [P, R, PO], [R, R, GA], [R, CU, P], [R, R, GA]];
@@ -150,6 +151,8 @@ export function piensaGuardia(q: Enemy, c: RoomContent, m: Manos): boolean {
 export const fuerza = (q: Enemy) => q.behavior !== 'caja' ? 1 : cajaAbierta(q) ? 2 : .5;
 /** ¿Lo tapa? La caja cerrada tapa todo; el guardia real, lo que le llega de frente. La bala sencilla sale rebotada y dura poco. */
 export function frenaBala(q: Enemy, p: Projectile): false | 'para' | 'rebota' | 'regresa' {
+  // Un jefe de acero con la guardia arriba: de frente no le entra nada (src/jefes/ataques/acero.ts).
+  if (q.cubre) { const v = Math.hypot(p.vx, p.vy) || 1; return (Math.cos(q.moveAngle) * -p.vx + Math.sin(q.moveAngle) * -p.vy) / v > .2 ? 'para' : false; }
   if (q.behavior === 'cargador' || q.behavior === 'gallo_sarten') return frenaGente(q, p);
   const v = Math.hypot(p.vx, p.vy) || 1;
   if (q.behavior === 'caja') { if (cajaAbierta(q)) return false; }

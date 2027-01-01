@@ -35,7 +35,7 @@ const VARA = async ({ quien, desde, cuantos, nivel = 0, dif = 'normal' }) => {
           e.mouseDown = !!t;
           if (t) {
             // Apunta a donde va a estar.
-            const w = e.player.weapons[e.player.activeWeapon], v0 = antes.get(t.q.id), vuelo = w.rayo ? 0 : Math.min(30, t.d / w.projectileSpeed); e.mouseX = t.x + (v0 ? (t.x - v0[0]) * vuelo : 0); e.mouseY = t.y + (v0 ? (t.y - v0[1]) * vuelo : 0);
+            const w = e.player.weapons[e.player.activeWeapon], v0 = antes.get(t.q.id), vuelo = w.rayo || w.cerca ? 0 : Math.min(30, t.d / w.projectileSpeed); e.mouseX = t.x + (v0 ? (t.x - v0[0]) * vuelo : 0); e.mouseY = t.y + (v0 ? (t.y - v0[1]) * vuelo : 0);
             if (f % 240 === 239) giro = -giro; const rx = (t.x - px) / (t.d || 1), ry = (t.y - py) / (t.d || 1), r = Math.max(-1, Math.min(1, (t.d - gusto - t.q.size / 2 + 8) / 45)); mx = -ry * giro + rx * r * 1.2; my = rx * giro + ry * r * 1.2;
             for (const o of vivos) if (o.d < Math.min(62, gusto * .75) + o.q.size / 2 - 8) { mx -= (o.x - px) / 26; my -= (o.y - py) / 26; }
           }

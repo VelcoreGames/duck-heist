@@ -79,9 +79,11 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 
 | Archivo | Qué hace |
 |---|---|
-| `armas.ts`, `combos.ts` | Lo que distingue a cada una de las trece armas y qué dos objetos hacen las 17 combinaciones. Soltar uno la apaga |
+| `armas.ts`, `combos.ts` | Lo que distingue a cada una de las 24 armas y qué dos objetos hacen las 21 combinaciones. Soltar uno la apaga |
+| `cerca.ts`, `pintaCerca.ts` | Las siete armas de cerca: a quién alcanza el golpe, su ritmo, los tiros que para y cómo se ve. Sus números están en `cerca`, en la ficha de cada arma (`src/game/data.ts`) |
 | `alerta.ts`, `radio.ts` | Las cinco sirenas: qué las sube, qué las baja (`MOTIVOS`) y qué trae cada una. La paloma y la cámara avisan si no las paras |
 | `guardias.ts` | Las peleas de cada piso (`PELEAS`) y los cuatro guardias nuevos: caja fuerte andante, gemelos láser, guardia real y cisne de gala |
+| `tactica.ts` | Cómo se ponen de acuerdo los guardias: no tiran contra un mueble, apuntan por turnos y llegan por lados distintos |
 | `fuga.ts`, `pan.ts` | Levantar el Pan Dorado y salir por cinco salas: reloj, trozos del pan, parejas que llegan al final y qué dice el ticket |
 | `pinta*.ts` | El dibujo de todo lo anterior. No cambia nada de la partida |
 
@@ -100,6 +102,19 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 
 Lo revisa la parte `mapa` (`src/atraco/revisaMapa.ts`) en 1,200 pisos, y `validateMap` en la revisión base. Los eventos sin llave sí pueden quedar de paso.
 
+### El equilibrio
+
+- **La pistola cuac es la peor arma del juego**, contra uno, contra tres y contra un jefe. Cualquier cosa que encuentres te sirve, y un jefe se puede vencer con ella, pero tarda. Por eso el primer jefe y el Gran Jefe del Banco aguantan un poco menos en el atraco (`AGUANTA`).
+- **Limpiar una sala no da objetos**, solo abre las puertas. Los objetos salen en la sala de objeto, cofres, tesoros, tiendas, premios y jefes. Las mejoras que dan migajas por sala limpia siguen dándolas, y el desafío paga con migajas y un corazón.
+- **Las armas de cerca pegan más porque arriesgas más.** Hay que llegar hasta el guardia; a cambio el golpe alcanza a varios y corta los tiros que le pasen enfrente.
+- **Cada piso aprieta un poco más.** La curva vive en `floorScale` (`src/game/engine.ts`): empieza más suave que antes, para que la pistola alcance, y sube parejo. El tren sube más rápido porque son cuatro tramos. Las cuatro dificultades están en `DIFFICULTIES`.
+- **Un golpe 10 % más fuerte sí pega 10 % más.** El pedazo que no llega a un punto entero se le guarda al guardia (`resto`). Antes se perdía, y a cinco armas esas mejoras no les hacían nada.
+- **Lo que detiene es lo que se ve.** Muebles, pedestales, mostradores y la camioneta paran el paso donde están dibujados, y nada aparece encima de otra cosa. Lo revisa la parte `choques`.
+
+Si cambias un arma, un guardia o la curva: corre `armas` y `equilibrio` de la revisión, y compara contra la versión publicada con `tools/equilibrio/compara.cjs` (arriba del archivo dice cómo). La meta es que quien ganaba 50 de cada 100 atracos siga cerca de 50. Hacen falta 48 corridas o más por lado: con 24, la misma versión sale hasta 16 puntos arriba o abajo. `tools/equilibrio/tiros.cjs` dice cuántos tiros de los guardias se gastan en los muebles.
+
+Resultado de la 1.7 contra la 1.6, con las armas de cerca y los guardias nuevos ya puestos: de quien ganaba 50 de cada 100 atracos en el banco ahora gana 51 en Normal en PC (48 corridas) y 58 en celular (72), 64 en Fácil, 58 en Difícil y 53 en Loco por el pan (48 cada una); en el tren, 52 en Normal en PC, 58 en celular y 46 en Difícil (48 cada una). Con tan pocas corridas cada número puede moverse unos 10 puntos. Se encuentran unos 39 objetos por atraco, antes 51. Sin fin da los mismos golpes que antes en las primeras dieciocho rondas.
+
 ### Las salas (`src/salas/`)
 
 | Archivo | Qué hace |
@@ -112,13 +127,73 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|combos|alerta|guardias|fuga|ropa|mapa|salas|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, armas de cerca, combinaciones, alerta, guardias y sus estilos, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|cerca|combos|equilibrio|alerta|guardias|estilos|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
 - Si la revisión `mapa` falla, alguien puede quedarse sin camino al jefe: no se publica así.
 
 Resultado de la v0.0.2.9.0, en PC y en celular: 206 comprobaciones del Atraco, 632 del motor y 1,822 de la partida sin fallas; los atracos guardados con la v0.0.2.7.0 se retoman igual, y un atraco completo jugado por un piloto sobre la pantalla de verdad, de la primera sala a la calle.
+
+
+## Los guardias (`src/guardias/`)
+
+Los cuarenta guardias se dibujan por partes que se mueven (cabeza, cuerpo, piernas, arma), en cinco **estilos**. Cada piso del banco y cada tramo del tren trae uno; el estilo cambia cómo se ven y cómo caminan, no cómo pelean.
+
+| Estilo | Dónde cuida | Quiénes son |
+| --- | --- | --- |
+| La nueva guardia | Entrada y cámara del Pan Dorado | Los de siempre con piernas, hombros y uniforme completo; abajo, de gala |
+| Grupo de asalto | Oficinas y máquina del tren | Equipo negro y visor encendido: su color dice qué hace cada quien |
+| La jauría | Almacén y vagón de pasajeros | Un animal distinto por guardia: bulldog, liebre, gorila, rinoceronte |
+| Pan dulce armado | Panadería y vagón comedor | Un pan distinto por guardia: bolillo, concha, churro, dona |
+| Juguetes de cuerda | Bóveda y vagón de equipaje | Hojalata con llave en la espalda, a tirones |
+
+| Archivo | Qué hace |
+| --- | --- |
+| `quien.ts` | Qué estilo trae cada lugar, el nombre de cada facha y qué guardias conservan siempre el suyo |
+| `filo.ts` | La orilla de luz que llevan en los suelos oscuros, para que se les vea todo el cuerpo |
+| `taller.ts`, `figura.ts` | Las piezas que comparten los cinco y cómo se pinta a uno con su pose |
+| `nueva.ts`, `asalto.ts`, `jauria.ts`, `pan.ts`, `cuerda.ts` | Los dibujos de cada estilo |
+| `partida.ts`, `chico.ts` | El guardia dentro de la sala, y fuera de ella (menús, Colección y escenas) |
+| `medida.ts`, `medidas.ts` | Dónde tiene el cuerpo cada uno. El tiro y los avisos usan lo mismo |
+| `revisa.ts` | La parte `estilos` de la revisión: que nadie se quede sin dibujo y que el tiro pegue donde se ven |
+
+- Para cambiar de lugar un estilo basta su renglón en `LUGAR` (`quien.ts`).
+- Si cambias un dibujo, corre `estilos`: dice qué números poner en `medidas.ts`.
+
+## Los jefes (`src/jefes/`)
+
+Mini jefes, subjefes, jefes, el Gran Jefe del Banco y los cuatro del tren están hechos de partes que se mueven (cabeza, torso, brazos, piernas, arma, capa), no de cuadros fijos. Cada uno es de un **estilo**, y el estilo manda en cómo se ve, cómo se mueve y qué ataques se sabe.
+
+| Estilo | Quiénes son | Ataques (`ataques/`) |
+| --- | --- | --- |
+| Pesos pesados | Grandotes de saco y uniforme | Pisotón, mazazo, brinco, embestida de hombro, aventón, grito que llama ayuda |
+| Guardia de Acero | Con armadura, capa y escudo | Tajo, estocada, muro de lanzas, lluvia, guardia, molinete |
+| Máquinas de guerra | Con cañón, garra y motor que se rompen | Ráfaga, misiles, láser, garra, arrolla, drones |
+| Maldición del Pan | Monstruos de costra y masa | Zarpazo, grietas de lava, escupe, manos del piso, aparece, absorbe |
+| Rudos del ring | Con máscara, capa y cinturón | Reto, plancha, rebote, silla, relevo |
+
+| Archivo | Qué hace |
+| --- | --- |
+| `estilos.ts` | La ficha de cada jefe (estilo, cabeza, ropa, arma), su tamaño y su cuerpo para los tiros |
+| `mente.ts` | Qué ataque sigue, cuánto descansa y qué pasa al cambiar de fase |
+| `golpes.ts` | Cada golpe: su aviso en el piso, cuándo pega y a quién. Cada aparato revisa a su propio pollito |
+| `manos.ts`, `ataques/*.ts` | Lo que un jefe puede hacer, y los ataques de cada estilo |
+| `rig.ts`, `pinta/` | El cuerpo, el piso, lo que vuela, las balas y el retrato de los menús y de la página |
+| `caidas.ts` | Lo que se le cae al romperse una pieza o cambiar de fase |
+
+- **Todo lo que lastima se ve antes.** Ningún golpe pega sin su marca en el piso.
+- **Se cansan.** Después de un ataque grande se quedan mareados unos segundos y ahí duele más.
+- **El Gran Jefe del Banco cambia dos veces:** primero su máquina, luego él a pie y al final lo que traía adentro.
+- **Nadie mete la cabeza en la pared:** `techoDe` dice qué tan arriba puede pararse cada uno para que se vea completo debajo de su barra.
+- Para cambiar a un jefe de estilo basta su renglón en `estilos.ts`. Para un ataque nuevo: escríbelo en `ataques/`, ponlo en el `plan` de su estilo y dale su consejo en `src/partida/consejos.ts`.
+
+Para verlos y probarlos, con el juego en el puerto 5199:
+
+- `?auditoria=1&atraco=1&parte=pelea` (los del banco) y `&parte=jefes` (los del tren): que cada uno haga todo lo suyo sin trabarse, sin golpes sin aviso y en un tiempo razonable.
+- `node tools/jefes/ve.cjs <salida.png> <jefe> <ataque|pelea|entra|muere|fase>`: la pelea cuadro por cuadro. `node tools/jefes/foto.cjs <carpeta> <jefe> <ataque> <cuadros>`: fotos de 1600×900 con la pantalla completa, para la galería de la página.
+- `node tools/jefes_prueba.cjs dureza <dirección> [veces] [dificultad] [pc|cel]`: cuántos golpes recibe el mismo piloto contra cada uno y cuánto dura. Córrelo si cambias un ataque: no debe subir.
+- `node tools/juntos/prueba.cjs jefes` con `PARTE=pesados|acero|maquinas|maldicion|lucha|final`: la misma pelea entre amigos, PC con celular.
 
 ## La banda (`src/banda/`)
 
@@ -212,7 +287,7 @@ El segundo golpe del Atraco. Se escoge en el Plan, junto a las dificultades, y e
 - **El enganche** se suelta en tres segundos de mantener Usar (`JALA`). Lo avanzado no se pierde, y entre varios se suma.
 - **No toca** el Diario, Sin fin ni los códigos del banco: el mismo código sigue dando el mismo banco. Un atraco guardado sin lugar es del banco.
 - **Con «Menos movimiento»** no tiembla la cámara ni corre el paisaje; los empujones y sus avisos siguen, porque son parte del juego.
-- **Sus figuras** salen de `tools/tren_gen.py`, que escribe `genteDatos.ts`, `jefesDatos.ts` y `masaDatos.ts` en `pinta/`. No se editan a mano.
+- **Sus figuras** salen de `src/guardias/` y los jefes de `src/jefes/`, igual que en el banco. Solo la Masa Madre sale de `tools/tren_gen.py`, que escribe `pinta/masaDatos.ts`: no se edita a mano.
 
 ### Cómo se comprueba
 
@@ -354,6 +429,8 @@ El juego pide sonidos por `src/game/audio.ts` (`playShoot`, `setMusic`…) y no 
 - `node tools/sonido_prueba.cjs costo pc|cel`: cuánto procesador gasta en una pelea, con el procesador frenado cuatro veces.
 - El oído decide: la revisión mide volumen, tono y tiempo, no si gusta.
 
+Resultado de la 1.7 (jefes, guardias y armas nuevas, y equilibrio), en PC y en celular: 673 comprobaciones del Atraco, 622 del motor, 3,572 de la partida y 1,583 del sonido en cada aparato; 1,171 de los menús en cada tamaño de celular y 1,177 en cada uno de PC; cada botón de cada menú, y las situaciones entre amigos, sin fallas.
+
 Resultado de la 1.6: 1,439 comprobaciones del sonido en PC y 1,439 en celular, sin fallas. En una pelea llena gasta 1.6 % del procesador frenado cuatro veces y la banda no se corta ni una vez. También suena sin internet en el juego compilado. Las demás revisiones pasan igual en cada aparato: 632 del motor, 3,574 de la partida, 597 del Atraco, 1,162 de los menús en cada tamaño de celular y 1,168 en cada uno de PC.
 
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
@@ -374,7 +451,7 @@ Cada vez que cambie el juego:
 1. Termina los cambios y sube la versión, con el SDK de Android y Gradle 8.14 instalados. Esto cambia `movil/app.json`, compila la app, la prueba y deja solo el APK nuevo en `movil/publico/descargas/`:
 
    ```bash
-   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 1.6
+   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 1.7
    ```
 
 2. Si cambió la app misma (`movil/android/`), instala ese APK en un Android, de verdad o simulado, encima del anterior, y ábrelo. Las pruebas no bastan: la 1.0 las pasaba y se cerraba al abrir.

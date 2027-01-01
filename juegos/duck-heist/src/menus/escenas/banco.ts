@@ -1,6 +1,8 @@
 // El banco cortado a la mitad, para el plan. Sirenas, guardias y prisa salen de la dificultad.
 import { drawKawaiiDuck } from '../../game/kawaiiDuck';
-import { drawKawaiiEnemy } from '../../game/kawaiiEnemies';
+import { DE_PISO } from '../../atraco/guardias';
+import { pintaChico } from '../../guardias/chico';
+import { COMUNES, estiloDePiso, ESTILOS } from '../../guardias/quien';
 import { drawItemIcon } from '../../game/itemArt';
 import { disco, r, type Pincel } from '../../game/sala/pincel';
 import { PALETAS } from '../../game/sala/paletas';
@@ -12,7 +14,6 @@ import { RoomType } from '../../game/constants';
 import { pintaCartelPared } from '../../sebusca/cartel';
 import { guardada, suerte } from './telon';
 
-const GUARDIA = ['policia_pato', 'policia_rapido', 'guard_goose', 'evil_croissant', 'policia_antidisturbios', 'policia_escopeta'];
 const MUEBLES: [number, number][][] = [[[9, .12], [9, .82]], [[1, .1], [2, .78]], [[1, .1], [2, .8]], [[1, .12], [2, .82]], [[1, .1], [2, .82]], []];
 const NOCHE = ['#1b1440', '#241a52', '#33205f', '#4a2768', '#6a2f6b', '#8a3b66'], ALARMA = ['#24103c', '#371343', '#521844', '#742042', '#972c3f', '#b83e3c'];
 
@@ -66,15 +67,16 @@ export function pintaBanco(c: Pincel, w: number, h: number, t: number, o: { nive
   }
   if (o.busca) { c.translate(cx + 12, fy + 10); c.scale(.42, .42); c.translate(-11, -2); pintaCartelPared(c, 0, o.busca, o.aspecto); }
   c.restore();
-  const lado = alto > 52 ? 48 : 32;
+  // Del tamaño que quepan en su piso, con el estilo que traen ahí.
+  const k0 = Math.min(1, Math.round((alto - 9) / 58 * 20) / 20), lado = 38 * k0;
   for (let i = 0; i < 6; i++) {
     const y = calle + 4 + (i + 1) * alto - 5, n = Math.min(4, o.nivel + (i > 2 ? 1 : 0)), aqui = o.piso === i;
     if (i === 5) { const b = Math.sin(t * 2) * 1.2, X = Math.round(x + ancho * .72); disco(c, X, y - 14, Math.min(19, alto / 2) + b, '#ffe08a33'); drawItemIcon(c, X - 13, Math.round(y - 27 + b * .5), 'el_pan_dorado', 26); }
     // Cada guardia ronda su tramo, del final del letrero a la pared.
-    const libre = ancho - (o.letrero ?? 0) - 6, caben = Math.max(1, Math.min(n, Math.floor(libre / (lado * .62)))), tramo = (libre - lado * .8) / caben;
+    const libre = ancho - (o.letrero ?? 0) - 6, caben = Math.max(1, Math.min(n, Math.floor(libre / (lado * .95)))), tramo = (libre - lado * .8) / caben;
     for (let k = 0; k < caben; k++) {
       const largo = Math.max(8, tramo * .8), m = (t * (8 + o.nivel * 4) + k * 47 + i * 23) % (largo * 2), ida = m < largo;
-      drawKawaiiEnemy(c, GUARDIA[i], Math.round(x + (o.letrero ?? 0) + tramo * k + (ida ? m : largo * 2 - m)), y - lado, lado, t * 30 + k * 9, false, ida ? 1 : -1, { moving: true });
+      pintaChico(c, DE_PISO[i][k % 4], Math.round(x + (o.letrero ?? 0) + lado * .4 + tramo * k + (ida ? m : largo * 2 - m)), y + 1, { t: t + k * .3, camina: true, mira: ida ? 1 : -1, estilo: estiloDePiso(i), escala: k0 });
     }
     if (aqui) { const Y = y - alto + 5; r(c, x, Y, ancho, 2, '#ffc23a'); r(c, x, y, ancho, 2, '#ffc23a'); r(c, x, Y, 2, alto - 4, '#ffc23a'); r(c, x + ancho - 2, Y, 2, alto - 4, '#ffc23a'); pato(c, o.aspecto, Math.round(x + ancho * .3), y, 30, t); }
   }
@@ -93,11 +95,11 @@ export function salon(c: Pincel, w: number, h: number, piso: number) {
     q.setTransform(1, 0, 0, 1, -80, 0); pintaFondo(q, sala); if (piso > 5) pintaAfuera(q, sala, ventanasDe(sala), 90); pintaPared(q, sala, 0, false); q.setTransform(1, 0, 0, 1, 0, 0);
   }), 0, 0);
 }
-/** El atraco sin fin: ustedes en medio y cada vez más guardias alrededor. */
+/** El atraco sin fin: ustedes en medio y cada vez más guardias alrededor, de los cinco estilos. */
 export function pintaCerco(c: Pincel, w: number, h: number, t: number, o: { nivel: number; aspecto: string }) {
   salon(c, w, h, [0, 1, 3, 4][o.nivel - 1] ?? 0);
   const cx = Math.round(w / 2), cy = Math.round(h * .5), n = 4 + o.nivel * 3;
-  const gente = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283 + t * (.12 + o.nivel * .05), R = Math.min(w * .42, 88) - (i % 3) * 9; return { x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R * .72, id: GUARDIA[i % (2 + o.nivel)], d: Math.cos(a) > 0 ? -1 : 1, i }; });
-  const pinta = (l: typeof gente) => l.sort((a, b) => a.y - b.y).forEach(g => { disco(c, g.x, g.y, 9, '#1d102655', .3); drawKawaiiEnemy(c, g.id, g.x - 15, g.y - 29, 30, t * 30 + g.i * 5, false, g.d, { moving: true }); });
+  const gente = Array.from({ length: n }, (_, i) => { const a = i / n * 6.283 + t * (.12 + o.nivel * .05), R = Math.min(w * .42, 88) - (i % 3) * 9; return { x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R * .72, id: COMUNES[i * 5 % 14], d: Math.cos(a) > 0 ? -1 : 1, i }; });
+  const pinta = (l: typeof gente) => l.sort((a, b) => a.y - b.y).forEach(g => { pintaChico(c, g.id, g.x, g.y + 2, { t: t + g.i * .17, camina: true, mira: g.d, estilo: ESTILOS[g.i % 5], escala: .75 }); });
   pinta(gente.filter(g => g.y < cy)); disco(c, cx, cy + 6, 22, '#ffc23a44', .4); pato(c, o.aspecto, cx - 22, cy + 8, 44, t); pinta(gente.filter(g => g.y >= cy));
 }

@@ -8,11 +8,14 @@ type Caminar = (dx: number, dy: number) => boolean;
 const arma = (e: GameEngine) => { const p = e.player; return p.weapons[p.activeWeapon] ?? p.weapons[0] ?? WEAPONS.quack_blaster; };
 
 /** Suelta la carga y apaga el rayo sin disparar: al pausar, cambiar de arma o de sala, y al morir. */
-export function sueltaArma(e: GameEngine) { e.player.charge = 0; e.player.cargando = null; e.rayo = null; }
+export function sueltaArma(e: GameEngine) { e.player.charge = 0; e.player.cargando = null; e.player.tajo = null; e.rayo = null; }
 
 /** Calor por disparo, y cuánto baja en cada cuadro sin disparar. */
-const CALOR: Record<string, number> = { feather_gun: 2.6, quack_laser: 2.1 }, ENFRIA = 1.2, DESCANSO = 44;
+const CALOR: Record<string, number> = { feather_gun: 2.6, quack_laser: 2.1, mixer_saw: 1.9, brulee_torch: 1.7 }, ENFRIA = 1.2, DESCANSO = 44;
 export const seCalienta = (id: string) => id in CALOR;
+/** Estas, llenas de calor, descansan un rato. La metralleta nada más se abre. */
+const SE_AHOGA = new Set(['quack_laser', 'mixer_saw', 'brulee_torch']);
+export const seAhoga = (id: string) => SE_AHOGA.has(id);
 
 /**
  * El gatillo, igual para ratón, teclas, control y celular. Recibe hacia dónde se aprieta (0, 0 si está suelto)
@@ -35,11 +38,11 @@ export function gatillo(e: GameEngine, b: BuildEffects, x: number, y: number): {
 }
 const cabe = (e: GameEngine, max?: number) => !max || e.projectiles.reduce((n, q) => n + (q.principal ? 1 : 0), 0) < max;
 
-/** Calienta el arma con cada tiro y dice cuánto se abre (en radianes). El láser, al llenarse, descansa. */
+/** Calienta el arma con cada tiro y dice cuánto se abre (en radianes). */
 export function calienta(e: GameEngine, id: string): number {
   const p = e.player; if (!seCalienta(id)) return 0;
   p.heat = Math.min(100, p.heat + CALOR[id]);
-  if (id === 'quack_laser') { if (p.heat >= 100) { p.overheat = DESCANSO; p.heat = 0; } return 0; }
+  if (seAhoga(id)) { if (p.heat >= 100) { p.overheat = DESCANSO; p.heat = 0; } return 0; }
   return .13 * p.heat / 100;
 }
 /** Un toque pega .4 del tiro completo. */
@@ -58,21 +61,24 @@ export function visteBala(q: Projectile, id: string, tiro: number, n: number, ca
   if (id === 'quack_blaster' && tiro % 6 === 0) { q.graznido = true; q.type = 'graznido'; q.radius = (q.radius ?? 3) + 4; }
   if (id === 'egg_cannon') q.alRomper = 'huevo';
   if (id === 'bread_boomerang') q.radius = (q.radius ?? 3) + 3;
+  if (id === 'popcorn_pot') { q.alRomper = 'palomitas'; q.radius = (q.radius ?? 3) + 3; }
+  if (w.salta) q.salta = w.salta;
+  if (id === 'brulee_torch') q.radius = 4;
   if (id === 'plasma_baker') { q.alRomper = 'brasa'; q.radius = 4 + carga * 6; }
 }
 
 /** Avienta a un guardia. A los jefes no; los pesados se mueven la mitad. */
-export function avienta(g: Enemy, dx: number, dy: number, v: number, t: number) {
+export function avienta(g: Enemy, dx: number, dy: number, v: number, t: number, topa = 0) {
   if (g.isBoss || g.stationaryBoss || g.behavior === 'camera' || g.behavior === 'turret') return;
   if (g.behavior === 'shielded' || g.size >= 22) v *= .5;
-  const d = g.desliza, junto = d?.choca ? Math.hypot(d.x, d.y) : 0, fuerza = Math.min(9, junto + v), l = Math.hypot(dx, dy) || 1;
-  g.desliza = { x: dx / l * fuerza, y: dy / l * fuerza, t, choca: true, cae: 0 };
+  const d = g.desliza, junto = d?.choca ? Math.hypot(d.x, d.y) : 0, fuerza = Math.min(topa ? 11 : 9, junto + v), l = Math.hypot(dx, dy) || 1;
+  g.desliza = { x: dx / l * fuerza, y: dy / l * fuerza, t, choca: true, cae: 0, ...(topa ? { topa } : null) };
 }
 /** Un cuadro de deslizarse. Devuelve true mientras el guardia no manda en sus pies. */
-export function desliza(g: Enemy, camina: Caminar, choco: () => void): boolean {
+export function desliza(g: Enemy, camina: Caminar, choco: (topa: number) => void): boolean {
   const d = g.desliza; if (!d) return false;
   const libre = camina(d.x, d.y); d.x *= .88; d.y *= .88; d.t--;
-  if (!libre && d.choca) { g.stunned = Math.max(g.stunned ?? 0, 48); g.desliza = undefined; choco(); return true; }
+  if (!libre && d.choca) { g.stunned = Math.max(g.stunned ?? 0, 48); const topa = d.topa ?? 0; g.desliza = undefined; choco(topa); return true; }
   if (d.t <= 0) { if (d.cae) g.stunned = Math.max(g.stunned ?? 0, d.cae); g.desliza = undefined; }
   return true;
 }
@@ -85,12 +91,23 @@ export function resbala(g: Enemy): boolean {
 
 /** Charco de huevo o brasas donde se rompe la bala. Hay un máximo y no se enciman. */
 export function rompe(content: RoomContent, q: Projectile) {
-  if (!q.alRomper || q.deOtro) return;
+  if (!q.alRomper || q.deOtro || q.alRomper === 'palomitas') return;
   const kind = q.alRomper === 'huevo' ? 'huevo' as const : 'fire' as const, radius = kind === 'huevo' ? 26 : 18, life = kind === 'huevo' ? 300 : 150;
   const mios = content.puddles.filter(p => !p.ajeno && p.kind === kind && p.radius === radius), cerca = mios.find(p => Math.hypot(p.x - q.x, p.y - q.y) < radius * 1.5);
   if (cerca) { cerca.life = life; return; }
   if (mios.length >= 4) content.puddles.splice(content.puddles.indexOf(mios[0]), 1);
   content.puddles.push({ x: q.x, y: q.y, life, kind, radius });
+}
+
+/** La olla truena: palomitas para todos lados. A quien le dio la olla ya no le vuelven a dar. */
+export function* palomitas(cuantas: number, azar: () => number): Generator<{ a: number; v: number; vida: number }> {
+  const gira = azar() * Math.PI; for (let i = 0; i < cuantas; i++) yield { a: gira + i / cuantas * Math.PI * 2 + (azar() - .5) * .3, v: 4.6 + azar() * 1.6, vida: 15 + Math.floor(azar() * 7) };
+}
+/** El guardia más cercano al que todavía no le da este chispazo. */
+export function aQuienBrinca(q: Projectile, enemigos: Enemy[], lejos = 118): Enemy | undefined {
+  let cerca: Enemy | undefined, mejor = lejos * lejos;
+  for (const g of enemigos) { if (g.hp <= 0 || g.spawnAnim > 0 || q.hitEnemies.has(g.id)) continue; const x = g.x + g.size / 2 - q.x, y = g.y + g.size / 2 - q.y, d = x * x + y * y; if (d < mejor) { mejor = d; cerca = g; } }
+  return cerca;
 }
 
 /** Dobla la bala hacia el guardia más cercano que tenga delante o a un lado. */

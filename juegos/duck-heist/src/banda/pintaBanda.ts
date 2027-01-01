@@ -1,4 +1,5 @@
 // Lo que se ve de las habilidades de la banda dentro de la sala. Las reglas están en habilidades.ts.
+import { coronilla } from '../guardias/medida';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, DIR_VECTORS, type Dir } from '../game/constants';
 import { drawDuckSkin } from '../game/sprites';
 import type { Enemy, GameEngine, RoomContent } from '../game/types';
@@ -7,7 +8,7 @@ const TINTA = '#1d1026', ORO = '#ffc23a', CLARO = '#fff3b0';
 const RAYO = ['..xxxx', '.xooox', '.xoox.', 'xoooxx', 'xxooox', '.xoox.', '.xox..', '.xx...'];
 /** El rayo que flota sobre una máquina sin corriente. */
 export function pintaSinCorriente(ctx: CanvasRenderingContext2D, q: Enemy, f: number, quieto: boolean) {
-  const x = Math.round(q.x + q.size / 2 - 6), y = Math.round(q.y - 22 + (quieto ? 0 : Math.sin(f * .09 + q.id) * 1.5));
+  const x = Math.round(q.x + q.size / 2 - 6), y = Math.round(coronilla(q) - 20 + (quieto ? 0 : Math.sin(f * .09 + q.id) * 1.5));
   RAYO.forEach((fila, j) => [...fila].forEach((c, i) => { if (c === '.') return; ctx.fillStyle = c === 'x' ? TINTA : j < 3 ? CLARO : ORO; ctx.fillRect(x + i * 2, y + j * 2, 2, 2); }));
 }
 
@@ -22,7 +23,7 @@ export function pintaEmbestida(ctx: CanvasRenderingContext2D, p: GameEngine['pla
 
 /** Tres estrellitas dando vueltas: ese guardia está mareado y todavía no reacciona. */
 export function pintaMareo(ctx: CanvasRenderingContext2D, q: Enemy, f: number) {
-  const x = q.x + q.size / 2, y = q.y - 7;
+  const x = q.x + q.size / 2, y = coronilla(q) - 2;
   for (let i = 0; i < 3; i++) { const a = f * .1 + i * 2.1, X = Math.round(x + Math.cos(a) * 11), Y = Math.round(y + Math.sin(a) * 4); ctx.fillStyle = TINTA; ctx.fillRect(X - 2, Y - 1, 5, 3); ctx.fillRect(X - 1, Y - 2, 3, 5); ctx.fillStyle = '#ffe08a'; ctx.fillRect(X - 1, Y, 3, 1); ctx.fillRect(X, Y - 1, 1, 3); }
 }
 

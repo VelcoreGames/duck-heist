@@ -1,6 +1,6 @@
 # Gente del tren de Duck Heist, con los mismos pinceles que los guardias del banco (tools/enemigos_gen.py).
 # El lienzo es más ancho: el diablito, el sartén y el farol salen por la derecha. Pies y centro caen en el mismo lugar.
-# Uso: python3 tools/tren_gen.py [muestra.png] -> src/tren/pinta/genteDatos.ts, jefesDatos.ts y masaDatos.ts
+# Uso: python3 tools/tren_gen.py [muestra.png] -> src/tren/pinta/masaDatos.ts
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
@@ -123,84 +123,8 @@ def main():
                 for a in(0,1): im.putpixel((ex+a,ey),(32,23,43,255)); im.putpixel((ex+a,ey+1),(32,23,43,255))
             im=im.crop((0,0,W,36)).resize((W*3,108),Image.NEAREST); muestra.paste(im,(paso*W*3,n*112),im)
         datos[quien]={'frames':cuadros,'eyes':ojos,'style':OJOS.get(quien,'angry')}
-    ts=['// Generado por tools/tren_gen.py. No editar a mano.',
-        '// Igual que src/game/kawaiiEnemyData.ts: cada letra es un color de la paleta y el punto es transparente. Pies en y=31, centro en x=16.',
-        "import type { KawaiiEnemyEyes } from '../../game/kawaiiEnemyData';",
-        'export const GENTE_ANCHO = %d;'%W,
-        'export const GENTE_COLORES = '+json.dumps(paleta)+';',
-        'export const GENTE: Record<string, { frames: string[][]; eyes: [number, number][][]; style: KawaiiEnemyEyes }> = '+json.dumps(datos,separators=(',',':'))+';','']
-    open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','tren','pinta','genteDatos.ts'),'w').write('\n'.join(ts))
     if len(sys.argv)>1: muestra.crop((0,0,W*12,112*len(GENTE))).save(sys.argv[1])
     print(len(datos),'dibujos; paleta',len(paleta))
-
-# ---- Los cuatro jefes: el mismo tamaño y el mismo piso que los del banco (tools/jefes_gen.py).
-B=72; CX=36; PISO=62
-def base(step,body,suit,neck=0,dy=10):
-    s=g.Spr(B); bob=[0,-1][step]
-    for x in(CX-6,CX+6): s.ell(x,PISO-1.2,3.8,2,[BEAK[1],BEAK[1],BEAK[2],BEAK[2]],'feet')
-    s.ell(CX,51.5+bob,13.5,10,body,'body')
-    if suit: s.ell(CX,51.8+bob,13.5,10,suit,'suit',clip=lambda x,y:y>=46+bob)
-    if neck: s.ell(CX,43+bob-neck/2,5,neck/2+3,body,'neck')
-    hy=34.5+bob-neck; s.ell(CX,hy,14.8,12.6,body,'head')
-    return s,hy,bob
-def pico(s,hy,kind):
-    y=round(hy+4.5)
-    if kind=='duck': s.rows(CX-3,y,['.bbbbb.','bhhbbbb','.BBBBB.'],{'b':BEAK[1],'h':BEAK[0],'B':BEAK[2]})
-    if kind=='small': s.rows(CX-2,y,['.bbb','bhbb','.BB.','.B..'],{'b':BEAK[1],'h':BEAK[0],'B':BEAK[2]})
-def maletero(st):
-    s,hy,b=base(st,WHITE,VERDE); t=round(hy-12.6)
-    s.ell(CX,t+4.5,14.6,5.4,VERDE,'hat',clip=lambda x,y:y<=t+6); s.box(CX-14,t+6,29,3,DARK,'hat',0); s.box(CX-13,t+5,27,1,GOLD,'hat',0); s.ell(CX,t+3,2.2,2.2,GOLD,'badge')
-    maletas(s,CX,t+1,[(20,7,BROWN),(16,6,VINO),(11,5,CIELO)])
-    maletas(s,12,round(58+b),[(17,11,VINO),(14,9,BROWN)]); maletas(s,60,round(58+b),[(17,11,BROWN),(14,9,CIELO)])
-    s.ell(20,49+b,3,2.8,WHITE,'hand'); s.ell(52,49+b,3,2.8,WHITE,'hand')
-    for y in(48,51,54): s.put(CX,round(y+b),GOLD[1]); s.put(CX-1,round(y+b),GOLD[0])
-    s.outline(); pico(s,hy,'duck'); return s,hy
-def inspectora(st):
-    s,hy,b=base(st,BUHO,VINO); t=round(hy-12.6)
-    for sd in(-1,1):
-        for i in range(5): s.ell(CX+sd*(10+i*.7),hy-8-i*1.4,2.6-i*.35,2.4,BUHO,'oreja')
-    for sd in(-1,1): s.ell(CX+sd*6.3,hy+1,7,7,CREAM,'cara'); s.ell(CX+sd*6.3,hy+.6,4.6,4.6,[GOLD[0],GOLD[1],GOLD[1],GOLD[2]],'iris')
-    s.ell(CX,t+3.6,13,5.4,VINO,'hat',clip=lambda x,y:y<=t+5); s.box(CX-11,t+5,23,2,GOLD,'hat',0); s.box(CX-12,t+7,25,2,DARK,'hat',0); s.box(CX-2,t,4,3,GOLD,'hat',0)
-    s.rows(CX-3,round(46+b),['w.w.w','.www.','..w..'],{'w':WHITE[0]}); 
-    for y in(50,53,56): s.put(CX+1,round(y+b),GOLD[1])
-    # perforadora gigante y boleto
-    y=round(47+b); s.box(50,y-3,19,4,STEEL,'per',1); s.box(50,y+4,17,4,STEEL,'per',1); s.box(65,y-5,6,14,DARK,'per',1); s.box(66,y+1,5,2,[g.OUT_D]*4,'per',0); s.ell(50,y+2,3.2,3.6,BUHO,'hand')
-    s.box(3,y-6,15,9,CREAM,'bol',1); s.rows(5,y-4,['v.vvv.vvvv','..........','v.vv.v.v.v','..........'],{'v':VINO[1]}); s.ell(18,y+1,3,2.8,BUHO,'hand')
-    s.outline(); y=round(hy+4); s.rows(CX-2,y,['.bbb','bhbb','.BB.','.B..'],{'b':BEAK[1],'h':BEAK[0],'B':BEAK[2]}); return s,hy
-def chef(st):
-    s,hy,b=base(st,WHITE,None); t=round(hy-12)
-    s.ell(CX,53+b,12,8.6,WHITE,'fili',clip=lambda x,y:y>=46+b)
-    for y in(48,51,54): 
-        for x in(-4,3): s.box(CX+x,round(y+b),2,1,[RED[1]]*4,'bot',0)
-    s.rows(CX-5,round(44+b),['rrrrrrrrrr','.rrrrrrrr.','...rrrr...'],{'r':RED[1]})
-    for dx,r in((-7,5.4),(0,7),(7,5.4)): s.ell(CX+dx,t-9,r,5.6,WHITE,'hat')
-    s.box(CX-10,t-7,21,9,WHITE,'hat',0); s.box(CX-11,t+1,23,3,RED,'hat',0)
-    for x in(-6,-1,4): s.box(CX+x,t-6,1,6,[WHITE[2]]*4,'hat',0)
-    y=round(50+b); s.box(47,y,23,2,PLATA,'ch',1); s.ell(58.5,y,9.6,10,PLATA,'camp',clip=lambda a,q:q<y); s.ell(58.5,y-11,1.9,1.9,GOLD,'camp'); s.ell(48,y+2,3,2.8,WHITE,'hand')
-    s.box(4,y-1,13,2,DARK,'cuch',0); s.ell(6,y-1,3.6,3.4,DARK,'cuch'); s.ell(19,y+1,3,2.8,WHITE,'hand')
-    s.outline(); pico(s,hy,'small'); s.rows(CX-7,round(hy+7),['bb.......bb','bbbb...bbbb','.bbbbbbbbb.'],{'b':BROWN[2]}); 
-    s.rows(CX-2,round(hy+4),['.bbb','bhbb','.BB.'],{'b':BEAK[1],'h':BEAK[0],'B':BEAK[2]}); return s,hy
-def maquinista(st):
-    s,hy,b=base(st,WHITE,NAVY); t=round(hy-12.6)
-    for x in range(CX-12,CX+13,4):
-        for y in range(46,62):
-            if s.px[y][x] and s.part[y][x]=='suit': s.px[y][x]=NAVY[2]
-    s.box(CX-8,round(43+b),3,6,NAVY,'tir',0); s.box(CX+6,round(43+b),3,6,NAVY,'tir',0); s.put(CX-7,round(48+b),GOLD[1]); s.put(CX+7,round(48+b),GOLD[1])
-    s.ell(CX,t+3.6,14.4,6.2,NAVY,'hat',clip=lambda x,y:y<=t+6)
-    for x in range(CX-12,CX+13,4):
-        for y in range(t-3,t+6):
-            if s.part[y][x]=='hat': s.px[y][x]=WHITE[1]
-    s.box(CX-15,t+6,31,3,NAVY,'vis',1)
-    for dx in(-6,6): s.ell(CX+dx,t+3.6,4,3.4,LATON,'gog'); s.ell(CX+dx,t+3.6,2.5,2,GLASS,'gog')
-    # buche con carbón encendido
-    y=hy+9; s.ell(CX+3,y+1,14.5,9.4,BEAK,'buche',clip=lambda a,q:q>=hy+4); s.box(CX-12,round(hy+2),32,3,[BEAK[0],BEAK[1],BEAK[1],BEAK[2]],'pico',1); s.rows(CX+18,round(hy+4),['bbb','.bb','.b.'],{'b':BEAK[2]}); s.ell(CX+3,y+2.6,7.6,4.2,BRASA,'brasa'); 
-    for x,q in((-4,2),(0,4),(4,2),(-1,1),(2,3)): s.put(CX+3+x,round(y+q),CARBON[1]); s.put(CX+x+4,round(y+q),CARBON[1])
-    # pala
-    for i in range(26): s.box(58,round(33+b)+i,2,1,[BROWN[1]]*4,'pala',0)
-    s.ell(59,30+b,6,6.6,STEEL,'pala'); s.ell(59,28+b,4,3.4,CARBON,'carb'); s.put(58,round(27+b),BRASA[1]); s.put(61,round(28+b),BRASA[1]); s.ell(57,49+b,3.2,3,WHITE,'hand')
-    s.box(8,round(42+b),3,14,STEEL,'pal',0); s.ell(9.5,40+b,3.4,3.4,RED,'pal'); s.ell(12,50+b,3.2,3,WHITE,'hand')
-    s.outline(); return s,hy
-JEFES={'el_maletero':maletero,'la_inspectora':inspectora,'chef_campana':chef,'el_maquinista':maquinista}
 
 def filas(px,n,paleta):
     out=[]
@@ -214,18 +138,6 @@ def filas(px,n,paleta):
         out.append(fila.rstrip('.'))
     while out and not out[-1]: out.pop()
     return out
-
-def main_jefes():
-    datos={}
-    for quien,hace in JEFES.items():
-        paleta,cuadros,ojos=[],[],[]
-        for paso in range(2):
-            s,hy=hace(paso); cuadros.append(filas(s.px,B,paleta)); y=round(hy)-(1 if quien=='el_maquinista' else 0); ojos.append([[x,y] for x in ((CX-7,CX+5) if quien=='la_inspectora' else (CX-8,CX+6))])
-        datos[quien]={'colores':paleta,'frames':cuadros,'eyes':ojos}
-        print(quien,len(paleta),'colores')
-    ts=['// Generado por tools/tren_gen.py. No editar a mano.','// Los cuatro jefes del tren, dos posturas cada uno: cada letra es un color de su paleta y el punto es transparente. Pies en y=62, centro en x=36.',
-        'export const JEFE_ANCHO = %d;'%B,'export const JEFES_DIBUJO: Record<string, { colores: string[]; frames: string[][]; eyes: [number, number][][] }> = '+json.dumps(datos,separators=(',',':'))+';','']
-    open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','tren','pinta','jefesDatos.ts'),'w').write('\n'.join(ts))
 
 def masa(k):
     # La Masa Madre: 0 dormida, 1 despierta, 2 inflada. Pies en y=29, centro en x=17.
@@ -254,5 +166,6 @@ def main_masa():
         'export const MASA_ANCHO = 34, MASA_COLORES = %s;'%json.dumps(paleta),'export const MASA: string[][] = '+json.dumps(cuadros,separators=(',',':'))+';','']
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','tren','pinta','masaDatos.ts'),'w').write('\n'.join(ts))
 
-if __name__=='__main__': main(); main_jefes(); main_masa()
+# Los guardias del tren ya se dibujan en src/guardias/: main() solo saca la muestra de cómo eran.
+if __name__=='__main__': main_masa()
 

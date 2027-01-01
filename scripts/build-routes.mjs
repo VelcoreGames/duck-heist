@@ -14,13 +14,13 @@ const routes=[
     slug:'duck-heist',
     title:'Duck Heist: El Banco del Pan · Velcore Games',
     description:'Entra al Banco del Pan, baja seis pisos a tiros de pan y sal corriendo con el Pan Dorado antes de que lo cierren. Se juega en tu navegador, sin descargar nada.',
-    image:'/media/og-duck-heist-v4.jpg',
+    image:'/media/og-duck-heist-v5.jpg',
   },
   {
     slug:'duck-heist-movil',
     title:'Duck Heist Móvil · Velcore Games',
     description:'El mismo atraco completo en tu celular, con palanca y botones: si dejas presionado el disparo, apunta solo. Juégalo en el navegador o instálalo.',
-    image:'/media/og-duck-heist-movil-v1.jpg',
+    image:'/media/og-duck-heist-movil-v2.jpg',
     app:true,
   },
 ];

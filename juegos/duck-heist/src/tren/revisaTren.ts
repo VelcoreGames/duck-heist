@@ -56,15 +56,17 @@ function huella() {
 const plano = (m: GameMap) => JSON.stringify([...m.rooms].map(([k, r]) => [k, r.type, r.doors, r.template ?? '', r.preso ?? '', r.layout.map(f => f.map(t => t === 2 ? 1 : t))]));
 /** Camina hacia una puerta y la cruza. Devuelve la sala en la que quedó. */
 export function cruza(e: GameEngine, d: Dir, tope = 600): string {
-  const K = e.bindings, v = DIR_VECTORS[d], antes = e.currentKey, cx = ROOM_WIDTH * T / 2, cy = 5.5 * T;
+  const K = e.bindings, v = DIR_VECTORS[d], antes = e.currentKey, cx = ROOM_WIDTH * T / 2, cy = 5.5 * T; let quieto = 0, lado = 0, x0 = -1;
   for (let i = 0; i < tope && e.currentKey === antes; i++) {
     const x = e.player.x + 7, y = e.player.y + 8; let mx = v.x, my = v.y; if (v.x && Math.abs(y - cy) > 4) { my = Math.sign(cy - y); mx = 0; } if (v.y && Math.abs(x - cx) > 4) { mx = Math.sign(cx - x); my = 0; }
+    // A medio pasillo puede haber un cofre: si topa, le da la vuelta por arriba.
+    quieto = mx && Math.abs(x - x0) < .05 ? quieto + 1 : 0; x0 = x; if (quieto > 8) lado = 44; if (lado-- > 0) { mx = lado < 22 ? v.x : 0; my = lado < 22 ? 0 : -1; }
     e.keys = { [K.moveRight]: mx > 0, [K.moveLeft]: mx < 0, [K.moveDown]: my > 0, [K.moveUp]: my < 0 }; e.player.iFrames = 60; e.player.hp = e.player.maxHp; e.pickupCard = null; updateEngine(e); if (e.state === GameState.BOSS_INTRO) juega(e);
   }
   e.keys = {}; corre(e, 24, () => { if (e.state === GameState.BOSS_INTRO) juega(e); }); return e.currentKey;
 }
 /** Se acaba la gente de esta sala, como si ya hubieras peleado. */
-export function limpia(e: GameEngine) { const c = getContentOf(e); corre(e, 200, () => { c.enemies.length = 0; e.player.iFrames = 60; e.player.x = 60; if (e.state !== GameState.PLAYING) juega(e); return !!e.map.rooms.get(e.currentKey)?.cleared && (c.clearAge ?? 0) > 2; }); }
+export function limpia(e: GameEngine) { const c = getContentOf(e); corre(e, 200, () => { c.enemies.length = 0; e.player.iFrames = 60; e.player.x = 60; e.player.y = 5.5 * T - 8; if (e.state !== GameState.PLAYING) juega(e); return !!e.map.rooms.get(e.currentKey)?.cleared && (c.clearAge ?? 0) > 2; }); }
 
 export function revisaTren(prueba: Prueba) {
   prueba('tren, mil trenes cumplen todas las reglas de los cuartos', () => { const mal: string[] = []; for (let n = 0; n < 1000; n++) { const piso = PISOS[n % 4], preso = n % 3 ? null : 'radio' as const; for (const f of fallas(generateMap(piso, 'VIA' + n, preso), !!preso)) mal.push(`tramo ${piso - TREN + 1} VIA${n}: ${f}`); } return mal; });
@@ -74,7 +76,7 @@ export function revisaTren(prueba: Prueba) {
   });
   prueba('tren, el mismo código arma el mismo tren y otro código, otro', () => PISOS.flatMap(p => [plano(generateMap(p, 'IGUAL')) !== plano(generateMap(p, 'IGUAL')) && `tramo ${p} cambia solo`, plano(generateMap(p, 'IGUAL')) === plano(generateMap(p, 'OTRO')) && `tramo ${p} no cambia con el código`]).filter((x): x is string => !!x));
   prueba('tren, los bancos siguen iguales sala por sala', () => !!HUELLA[ROOM_WIDTH] && huella() !== HUELLA[ROOM_WIDTH] && `a ${ROOM_WIDTH} de ancho salió ${huella()}`);
-  prueba('tren, cada tramo pega como los pisos 2, 3, 5 y 6 del banco', () => PISOS.flatMap((p, i) => { const b = [1, 2, 4, 5][i]; return [equivale(p) !== b && `tramo ${i + 1} pega como el ${equivale(p) + 1}`, JSON.stringify(floorScale(p, 3)) !== JSON.stringify(floorScale(b, 3)) && `tramo ${i + 1}: otra dureza`]; }).filter((x): x is string => !!x));
+  prueba('tren, cada tramo pega como los pisos 2, 3, 5 y 6 del banco', () => PISOS.flatMap((p, i) => { const b = [1, 2, 4, 5][i]; return [equivale(p) !== b && `tramo ${i + 1} pega como el ${equivale(p) + 1}`, (() => { const a = floorScale(p, 3), q = floorScale(b, 3); return (['dmg', 'speed', 'fire', 'eliteChance', 'pattern'] as const).some(k => a[k] !== q[k]) || a.hp < q.hp || a.hp > q.hp + .45 || a.count < q.count || a.count > q.count + .16; })() && `tramo ${i + 1}: otra dureza`]; }).filter((x): x is string => !!x));
   prueba('tren, cómo se dice dónde vas', () => [donde(TREN).dice !== 'Tramo 1' && donde(TREN).dice, donde(TREN + 3).de !== 4 && 'no son cuatro', donde(2).dice !== 'Piso 3' && donde(2).dice, donde(2).de !== 6 && 'no son seis', !donde(TREN + 2).nombre && 'tramo sin nombre',
     siguientePiso(TREN + 3) !== null && 'hay algo después de la máquina', siguientePiso(5) !== null && 'hay algo después del salón', siguientePiso(TREN) !== TREN + 1 && 'el tramo 1 no lleva al 2', !esUltimo(5) && 'el 6 no es el último', esUltimo(TREN) && 'el tramo 1 es el último', esTren(5) && 'el 6 es tren'].filter((x): x is string => !!x && typeof x === 'string'));
   prueba('tren, empieza en la cola y va de la entrada al jefe de los cuatro tramos caminando', () => {

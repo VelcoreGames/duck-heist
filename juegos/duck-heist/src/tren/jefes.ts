@@ -4,6 +4,7 @@
 import { CANVAS_HEIGHT as AL, CANVAS_WIDTH as AN, TILE_SIZE as T } from '../game/constants';
 import { gameRandom as azar } from '../game/random';
 import type { Enemy, RoomContent } from '../game/types';
+import type { Golpe } from '../jefes/golpes';
 import { dormido, enciende } from './gente';
 
 export type Palanca = 'vapor' | 'freno' | 'silbato';
@@ -23,6 +24,7 @@ export interface Acto {
   freno?: { avisa: number; total: number; dura: number; dados?: number[] };
   /** El silbato que está sonando y de quién es. */ silba?: { t: number; tuyo: boolean };
   caldera?: { x: number; y: number; w: number; h: number }; palancas?: { cual: Palanca; x: number; y: number }[]; sinFreno?: boolean;
+  /** Lo que avisa y pega un jefe de los de siempre (src/jefes/golpes.ts). */ golpes?: Golpe[];
   /** Corazones que ya soltaron las maletas. */ corazones?: number;
   /** Cuadros desde lo último que aventó mientras tanto, y cuántas van. */ fondo?: number; van?: number;
 }
@@ -75,7 +77,7 @@ function fondo(q: Enemy, c: RoomContent, m: ManosJefe) {
 /** Con el jefe abierto, cada golpe vale más. */
 export const ABIERTO = { doble: 1.5, campana: 130, caldera: 240 };
 export const abierto = (q: Enemy) => (q.abierto ?? 0) > 0;
-const abre = (q: Enemy, cuanto: number) => { q.abierto = Math.max(q.abierto ?? 0, cuanto); empieza(q, 'abierto'); };
+const abre = (q: Enemy, cuanto: number) => { q.turnoAbierto = q.abierto = Math.max(q.abierto ?? 0, cuanto); empieza(q, 'abierto'); };
 
 /** Se queda más o menos a esa distancia, dándote la vuelta. */
 function ronda(q: Enemy, m: ManosJefe, lejos: number, cuanto = 1) {
@@ -86,8 +88,20 @@ function ronda(q: Enemy, m: ManosJefe, lejos: number, cuanto = 1) {
 /** Camina a un punto. Dice si ya llegó. */
 function va(q: Enemy, m: ManosJefe, x: number, y: number, vel: number) { const c = medio(q), d = Math.hypot(x - c.x, y - c.y); if (d < vel + 2) return true; m.mueve((x - c.x) / d * vel, (y - c.y) / d * vel); return false; }
 
-/** Un cuadro de un jefe del tren. Lo corre solo quien abrió la sala. */
+/** La pose de cada cosa que hacen: cómo se prepara, cómo la suelta y en cuántos cuadros. */
+const POSE: Record<string, [string, string, number]> = {
+  pared: ['alza', 'pega', 26], lanza: ['atrasa', 'suelta', 20], embiste: ['rasca', 'corre', 40], boleto: ['alza', 'pega', 26], abanico: ['atrasa', 'suelta', 18], perfora: ['junta', 'clava', 26],
+  campanas: ['alza', 'pose', 60], crepas: ['atrasa', 'suelta', 22], platos: ['lado', 'barre', 20], jala: ['jala', 'jala', 40], paletea: ['alza', 'pega', 24], escupe: ['atrasa', 'suelta', 22], avienta: ['atrasa', 'suelta', 18],
+};
+/** Un cuadro de un jefe del tren: lo que hace y la pose en la que va. */
 export function piensaJefe(q: Enemy, c: RoomContent, m: ManosJefe) {
+  piensa(q, c, m); const p = POSE[q.hace!], x = medio(q).x; if (q.abierto) { q.gesto = 'mareo'; q.gestoK = 1 - q.abierto / Math.max(1, q.turnoAbierto ?? q.abierto); return; }
+  if (!p) { q.gesto = undefined; q.gestoK = 0; if (Math.abs(m.x - x) > 14) q.voltea = m.x > x; return; }
+  if (q.telegraph > 0) { q.gesto = p[0]; q.gestoK = Math.min(1, q.telegraph); if (Math.abs(m.x - x) > 14) q.voltea = m.x > x; return; }
+  q.gestoK = q.gesto === p[1] ? (q.gestoK ?? 0) + 1 / p[2] : 0; if (q.gestoK > 1) q.gestoK = p[2] > 22 && q.hace !== 'jala' ? 1 : 0; q.gesto = p[1]; if (q.gesto === 'corre' && Math.abs(Math.cos(q.moveAngle)) > .2) q.voltea = Math.cos(q.moveAngle) > 0;
+}
+/** Lo corre solo quien abrió la sala. */
+function piensa(q: Enemy, c: RoomContent, m: ManosJefe) {
   const f = q.bossPhase, acto = c.acto ??= {};
   // Abierto se queda abierto: ganarse otra fase no te quita los segundos que te ganaste.
   if (q.abierto) { q.abierto--; q.telegraph = 0; if (!q.abierto) empieza(q, 'pasea'); return; }
@@ -278,7 +292,7 @@ function recoge(c: RoomContent, m?: ManosJefe) {
   for (const g of cosasDe(c)) if (g.cosa!.que !== 'palanca') { if (m) quita(c, g, m, '#dfe4f2'); else fuera(c, g); }
   limpiaActo(c);
 }
-function limpiaActo(c: RoomContent) { if (c.acto) { c.acto.boleto = undefined; c.acto.truenos = undefined; c.acto.vapor = undefined; c.acto.freno = undefined; } }
+function limpiaActo(c: RoomContent) { if (c.acto) { c.acto.boleto = undefined; c.acto.truenos = undefined; c.acto.vapor = undefined; c.acto.freno = undefined; c.acto.golpes = undefined; } }
 /** El jefe cambió de fase en el aparato que lo mueve: aquí también se corta lo que traía a medias. */
 export function otraFase(c: RoomContent, q: Enemy) { limpiaActo(c); if (c.acto && q.bossType === 'el_maquinista' && q.bossPhase === 2) c.acto.sinFreno = true; }
 export function acabaJefe(c: RoomContent) { recoge(c); for (const g of palancas(c)) fuera(c, g); if (c.acto) c.acto.silba = undefined; c.lumbre = undefined; }
@@ -309,10 +323,10 @@ export function pasoActo(c: RoomContent, m: ManosActo) {
 /** ¿A esa altura pega el vapor? Entre línea y línea queda un hueco donde cabes. */
 export const enVapor = (lineas: number[], y: number) => lineas.some(i => Math.abs(y - (T + (i + .5) * altoLinea())) < VAPOR.alto / 2 - 2);
 
-/** Lo mismo, para los que cuida quien abrió la sala: el vapor y el freno también le tocan al jefe y a los guardias. */
+/** Lo mismo, para los que cuida quien abrió la sala: el vapor y el freno también le tocan al jefe y a los guardias. El jefe está grande y no cabe entre dos líneas. */
 export function actoParaTodos(c: RoomContent, m: ManosJefe, libre: (x: number, y: number, w: number, h: number) => boolean) {
   const a = c.acto; if (!a) return;
-  for (const v of a.vapor ?? []) if (v.avisa <= 0) for (const q of [...c.enemies]) { const ya = v.dados ??= []; if (q.cosa || q.hp <= 0 || v.suyo && q.isBoss || ya.includes(q.id) || !enVapor(v.lineas, medio(q).y)) continue; ya.push(q.id); const p = medio(q); m.chispa(p.x, p.y, 8, '#e8fbff'); if (!q.isBoss) q.stunned = Math.max(q.stunned ?? 0, 40); m.lastima(q, q.isBoss ? Math.round(q.maxHp * VAPOR.jefe) : VAPOR.guardia); }
+  for (const v of a.vapor ?? []) if (v.avisa <= 0) for (const q of [...c.enemies]) { const ya = v.dados ??= []; if (q.cosa || q.hp <= 0 || v.suyo && q.isBoss || ya.includes(q.id) || !(q.isBoss ? [-12, 0, 12] : [0]).some(d => enVapor(v.lineas, medio(q).y + d))) continue; ya.push(q.id); const p = medio(q); m.chispa(p.x, p.y, 8, '#e8fbff'); if (!q.isBoss) q.stunned = Math.max(q.stunned ?? 0, 40); m.lastima(q, q.isBoss ? Math.round(q.maxHp * VAPOR.jefe) : VAPOR.guardia); }
   const f = a.freno; if (!f || f.avisa > 0) return;
   for (const q of [...c.enemies]) {
     if (q.cosa || q.hp <= 0 || f.dados!.includes(q.id)) continue; const fuerte = q.isBoss && frenteCaldera(q, a) || q.hace === 'resbala', v = fuerte ? FRENO.jefe : FRENO.vel * Math.min(1, f.dura / 10); if (fuerte) q.hace = 'resbala';

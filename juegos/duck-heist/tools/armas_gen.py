@@ -1,7 +1,7 @@
 # Generador de armas kawaii para Duck Heist (vista lateral, apuntando a la derecha).
 # Cada arma se arma con piezas simples (cajas redondeadas, cañones, empuñaduras
 # inclinadas, círculos); el sombreado y el contorno se calculan solos para que
-# las 13 armas compartan el mismo estilo que el Pollito ladrón.
+# las 24 armas compartan el mismo estilo que el Pollito ladrón.
 # Uso: python3 tools/armas_gen.py [preview.png]  -> escribe src/game/heldWeaponData.ts
 import json, sys, math
 from PIL import Image
@@ -134,6 +134,54 @@ def build():
     for x in (2,4,6,8,10): g.dot(x,1,'cafe')
     g.dot(9,0,'metal'); g.dot(9,1,'metal'); g.dot(10,0,'rojo'); g.circle(17.6,2,1.2,'miga'); g.dot(18,6,'miga'); g.grip(4,9,2,2,.3,'dark')
     G['homing_crumbs']=(g,(4,9.5),None,(17,5))
+    # ---- De cerca: el filo apunta a la derecha y el pollito la mueve (src/atraco/pintaCerca.ts)
+    # Espada de pan duro: una baguette con guarda de galleta
+    g=Gun(); g.box(6,3,18,5,'pan'); g.box(23,4,2,3,'pan',False); g.box(0,5,6,2,'cafe',False); g.dot(0,5,'gold'); g.dot(0,6,'gold'); g.box(5,1,3,9,'wood'); g.dot(6,3,'cafe'); g.dot(6,6,'cafe'); g.dot(6,8,'cafe')
+    for x in (10,14,18,22): g.dot(x,4,'miga'); g.dot(x+1,5,'miga'); g.dot(x+1,6,'miga')
+    G['bread_sword']=(g,(2.5,6),None,(25,5.5))
+    # Katana cuac: hoja de acero apenas curva y mango de pico de pato
+    g=Gun()
+    for i in range(18):
+        y=5-(1 if i>5 else 0)-(1 if i>11 else 0)-(1 if i>15 else 0); g.set(8+i,y,'#ffffff'); g.set(8+i,y+1,'#e3e4f6'); (i<17) and g.set(8+i,y+2,'#8fa8d8')
+    g.box(0,5,7,3,'noche',False); g.dot(1,6,'pink'); g.dot(3,6,'pink'); g.dot(5,6,'pink'); g.box(6,3,2,7,'gold'); g.box(0,5,1,3,'pico',False)
+    G['quack_katana']=(g,(3,6.5),None,(25,3))
+    # Martillo amasador: cabeza de acero con cintas de oro
+    g=Gun(); g.box(0,5,17,2,'wood',False); g.box(0,5,2,2,'dark',False); g.box(5,5,3,2,'rojo',False); g.box(14,0,10,11,'metal'); g.box(14,0,2,11,'gold'); g.box(22,0,2,11,'gold'); g.box(17,4,4,3,'dark',False); g.dot(18,5,'pan'); g.dot(19,5,'pan')
+    G['dough_hammer']=(g,(4,6),(11,6),(24,5.5))
+    # Bate rodillo: de amasar, con sus dos puños
+    g=Gun(); g.box(0,4,6,3,'rojo'); g.box(5,2,17,7,'wood'); g.box(21,4,4,3,'rojo'); g.box(8,2,1,7,'pan',False); g.box(18,2,1,7,'pan',False); g.dot(11,4,'pan'); g.dot(12,4,'pan'); g.dot(14,6,'pan'); g.dot(15,6,'pan')
+    G['rolling_bat']=(g,(2.5,5.5),None,(25,5.5))
+    # Cuchillo de mantequilla (el otro se dibuja igual en la otra mano)
+    g=Gun(); g.box(0,4,7,3,'cream'); g.dot(2,5,'rojo'); g.dot(4,5,'rojo'); g.box(7,4,1,3,'gold',False); g.box(8,3,9,4,'metal'); g.box(16,4,1,2,'metal',False); g.circle(15,3.4,1.9,'hule')
+    G['butter_knives']=(g,(3,5.5),None,(17,5))
+    # Tenedor gigante
+    g=Gun(); g.box(0,5,16,2,'metal',False); g.box(0,4,2,4,'gold'); g.box(5,5,4,2,'rojo',False); g.box(15,2,4,8,'metal')
+    for y in (2,4,6,8): g.box(18,y,7,1,'metal',False); g.dot(24,y,'#ffffff')
+    G['giant_fork']=(g,(4,6),(11,6),(25,5.5))
+    # Batidora motosierra: motor rojo y dos globos de alambre
+    g=Gun(); g.box(0,2,10,6,'rojo'); g.box(2,0,6,2,'dark'); g.box(1,4,3,2,'cream',False); g.dot(6,4,'gold'); g.dot(8,4,'gold'); g.box(10,3,3,1,'metal',False); g.box(10,7,3,1,'metal',False); g.grip(3,8,3,3,.3,'dark')
+    for y0 in (1,5):
+        for i in range(10):
+            h=(1,2,2,2,2,2,2,2,1,0)[i]; g.set(13+i,y0+2-h,'#e3e4f6'); g.set(13+i,y0+2+h,'#7477a6'); i%3==1 and [g.set(13+i,y,'#a9acd2') for y in range(y0+2-h,y0+2+h)]
+    G['mixer_saw']=(g,(4,9),(8,8),(23,5))
+    # ---- De lejos
+    # Ballesta de palillos
+    g=Gun(); g.box(0,4,15,3,'wood'); g.box(0,4,3,5,'wood'); g.box(13,1,2,10,'cafe'); g.dot(12,1,'cafe'); g.dot(12,10,'cafe'); g.dot(12,0,'cafe'); g.dot(12,11,'cafe')
+    for k in range(4): g.dot(11-k,1+k,'cream'); g.dot(11-k,10-k,'cream')
+    g.box(8,3,16,1,'miga',False); g.dot(24,3,'rojo'); g.dot(8,2,'rojo'); g.dot(9,2,'rojo'); g.grip(5,7,2,3,.3,'dark')
+    G['toothpick_crossbow']=(g,(5,8),(11,7),(25,3.5))
+    # Soplete pastelero
+    g=Gun(); g.box(0,2,9,7,'cielo'); g.box(0,4,9,2,'cream',False); g.dot(3,4,'rojo'); g.dot(4,4,'rojo'); g.dot(5,5,'rojo'); g.box(9,4,3,3,'dark',False); g.box(12,4,6,2,'gold',False); g.box(17,3,2,4,'metal',False); g.circle(20.6,5,1.9,'fuego'); g.dot(22,5,'fuego'); g.dot(20,5,'cream'); g.grip(5,9,3,3,.3,'dark')
+    G['brulee_torch']=(g,(6,10),None,(20,5))
+    # Lanzapalomitas: bote a rayas, lleno hasta el tope
+    g=Gun(); g.box(0,4,7,3,'dark'); g.box(6,1,12,9,'rojo')
+    for x in (8,11,14): g.box(x,1,2,9,'cream',False)
+    for x,y,r in ((18.5,3,2.1),(19.6,6,2.3),(18.6,8.6,1.9)): g.circle(x,y,r,'miga')
+    g.dot(19,3,'#ffffff'); g.dot(20,6,'hule'); g.dot(18,8,'#ffffff'); g.grip(3,7,2,4,.3,'wood')
+    G['popcorn_pot']=(g,(3,8),(11,9),(22,5.5))
+    # Microondas portatil: sin puerta y con el plato prendido
+    g=Gun(); g.box(2,0,17,10,'metal'); g.box(4,2,10,6,'noche'); g.box(5,5,8,2,'mint',False); g.dot(8,3,'cream'); g.dot(9,4,'cream'); g.dot(7,4,'mint'); g.dot(11,3,'mint'); g.box(15,2,3,1,'mint',False); g.dot(15,4,'rojo'); g.dot(17,4,'gold'); g.dot(15,6,'gold'); g.dot(17,6,'cielo'); g.box(19,2,2,6,'dark',False); g.box(21,1,1,8,'mint',False); g.grip(6,10,3,2,.3,'dark')
+    G['zap_microwave']=(g,(7,10.5),(13,9.5),(22,5))
     return G
 
 def trim(g):
@@ -146,7 +194,7 @@ def main():
     def idx(c):
         if c not in palette: palette.append(c)
         return palette.index(c)
-    prev = Image.new('RGBA', (W * 7 * 4 + 40, (H * 7 + 30) * 4), (43, 58, 63, 255))
+    prev = Image.new('RGBA', (W * 7 * 4 + 40, (H * 7 + 30) * 6), (43, 58, 63, 255))
     for n, (id_, (g, grip, front, muzzle)) in enumerate(G.items()):
         g.outline(); x0, y0, x1, y1 = trim(g)
         rows = [''.join(chr(48 + idx(g.px[y][x])) if g.px[y][x] else '.' for x in range(x0, x1)) for y in range(y0, y1)]

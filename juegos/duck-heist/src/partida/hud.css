@@ -255,9 +255,9 @@ button.pt-mapa{display:grid;place-items:start end;min-width:var(--dedo);min-heig
 .pt-corte-calle{position:absolute;left:0;right:0;top:7%;padding:0 24px;text-align:center;color:var(--crema);animation:pt-aparece .4s steps(5) both}
 .pt-corte-calle h2{font-size:64px;line-height:.95;text-shadow:0 5px 0 var(--tinta)}
 .pt-corte-calle p{margin-top:8px;font-size:20px;text-shadow:0 2px 0 var(--tinta)}
-.pt-jefe{position:absolute;right:0;top:50%;width:52%;transform:translateY(-50%);padding-right:calc(40px + var(--ir));color:var(--crema);animation:pt-entra .3s steps(6) both;--desde:48px}
+.pt-jefe{position:absolute;right:0;top:50%;width:50%;transform:translateY(-50%);padding-right:calc(40px + var(--ir));color:var(--crema);animation:pt-entra .3s steps(6) both;--desde:48px}
 .pt-presenta .pt-jefe small{background:var(--rojo);color:var(--crema)}
-.pt-jefe h2{margin:14px 0 12px;font-size:84px;line-height:.86;text-wrap:balance;text-shadow:0 6px 0 var(--tinta)}
+.pt-jefe h2{margin:14px 0 12px;font-size:84px;line-height:.86;text-wrap:balance;text-shadow:0 6px 0 var(--tinta),0 0 14px #140a1a,0 0 34px #140a1a}
 .pt-jefe p{width:fit-content;max-width:440px;padding:11px 15px;background:var(--papel);color:var(--tinta);font-size:20px;line-height:1.35;text-wrap:pretty;box-shadow:0 0 0 4px var(--tinta)}
 .pt-jefe[data-dos]{left:50%;right:auto;top:auto;bottom:70px;width:min(94%,1000px);transform:translateX(-50%);padding:0;text-align:center;animation-name:pt-aparece}
 .pt-jefe[data-dos] h2{margin:10px 0;font-size:52px}

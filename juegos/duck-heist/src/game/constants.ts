@@ -249,7 +249,6 @@ export const OBSTACLES = FLOOR_PROP_NAMES.flat();
 // El pollito mide tres cuartas partes de un policía pato: se nota que es un pollito
 // y se encuentra de un vistazo en celular.
 export const PLAYER_ART_SCALE = 0.74;
-export const ENEMY_ART_SCALE = 1; // los enemigos se generan ya a su tamaño (tools/enemigos_gen.py)
 // Radio de impacto de las balas enemigas sobre el pollito (centro en x+7, y+8).
 // No crece con el dibujo: lo que se agranda es el pollito, no el blanco.
 export const PLAYER_HIT_RADIUS = 6;

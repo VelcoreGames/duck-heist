@@ -2,6 +2,7 @@
 // las dudas de los guardias y el sobre del soborno. Todo a un pixel de arte por pixel de sala.
 import { DOOR_TILE, TILE_SIZE, type Dir } from '../game/constants';
 import type { Enemy } from '../game/types';
+import { coronilla } from '../guardias/medida';
 import { TIEMPO_RADIO } from './radio';
 
 const TINTA = '#3a1d1a', ORO = '#ffc23a', ROJO = '#c8324a', CREMA = '#fff3d8';
@@ -16,12 +17,12 @@ export function pintaRadio(c: Pincel, x: number, y: number, f: number) {
 }
 /** La paloma llamando: el radio en el ala y la barra que se llena sobre su cabeza. */
 export function pintaLlamada(c: Pincel, q: Enemy, f: number) {
-  if (!q.radio) return; const p = Math.min(1, q.radio / TIEMPO_RADIO), w = 24, x = q.x + q.size / 2 - w / 2, y = q.y - 13, prisa = p > .7 && Math.floor(f / 6) % 2;
-  pintaRadio(c, q.x + q.size, q.y + 2, f); caja(c, TINTA, x - 1, y - 1, w + 2, 6); caja(c, '#5b2130', x, y, w, 4); caja(c, prisa ? CREMA : p > .7 ? ROJO : ORO, x, y, Math.round(w * p), 4);
+  if (!q.radio) return; const p = Math.min(1, q.radio / TIEMPO_RADIO), w = 24, x = q.x + q.size / 2 - w / 2, y = coronilla(q) - 12, prisa = p > .7 && Math.floor(f / 6) % 2;
+  pintaRadio(c, q.x + q.size / 2 + 11, coronilla(q) + 12, f); caja(c, TINTA, x - 1, y - 1, w + 2, 6); caja(c, '#5b2130', x, y, w, 4); caja(c, prisa ? CREMA : p > .7 ? ROJO : ORO, x, y, Math.round(w * p), 4);
 }
 /** Mientras no se dan cuenta, cada guardia lleva una duda; al final, el susto. */
 export function pintaDudas(c: Pincel, q: Enemy, quedan: number) {
-  const x = Math.round(q.x + q.size / 2), y = Math.round(q.y - 14 - (quedan < 14 ? 2 : 0)), susto = quedan < 14;
+  const x = Math.round(q.x + q.size / 2), y = Math.round(coronilla(q) - 13 - (quedan < 14 ? 2 : 0)), susto = quedan < 14;
   caja(c, TINTA, x - 4, y - 1, 9, 11);
   if (susto) { caja(c, ORO, x - 1, y, 3, 5); caja(c, ORO, x - 1, y + 7, 3, 2); return; }
   caja(c, CREMA, x - 2, y, 5, 2); caja(c, CREMA, x + 1, y + 2, 2, 2); caja(c, CREMA, x - 1, y + 4, 3, 2); caja(c, CREMA, x - 1, y + 7, 2, 2);

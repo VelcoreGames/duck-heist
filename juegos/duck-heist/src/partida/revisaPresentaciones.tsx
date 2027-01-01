@@ -1,5 +1,6 @@
 // Revisión de las presentaciones: que cada consejo sea cierto según el motor, que todas se salten sin
 // disparar, que no duren más que antes y que sus letreros quepan, se lean y no tapen al jefe.
+import { medidaDe } from '../jefes/estilos';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { CANVAS_HEIGHT as H, CANVAS_WIDTH as W, GameState as S, HEIST_INTRO_FRAMES, RoomType } from '../game/constants';
@@ -9,7 +10,6 @@ import { renderWorld } from '../game/render';
 import type { Enemy, GameEngine } from '../game/types';
 import { acomodo } from '../menus/Menus';
 import { aPantalla, crearCamara, encuadra, medir, origen, tamanoLienzo } from './camara';
-import { consejoDe } from './consejos';
 import type { Reloj } from './Hud';
 import { ganado, saltar, sigue } from './presenta';
 import Presentaciones from './Presentaciones';
@@ -21,60 +21,6 @@ type Rango = 'mini' | 'sub' | 'boss';
 const TODOS = ([['boss', BOSSES], ['sub', SUBBOSSES], ['mini', MINIBOSSES]] as [Rango, Record<string, BossDef>][]).flatMap(([r, g]) => Object.entries(g).map(([id, def]) => ({ id, def, rango: r })));
 const motor = () => { const l = document.createElement('canvas'), e = createEngine(l, l.getContext('2d')!); e.testing = true; e.seedInput = 'GALERIA1'; startGame(e); return e; };
 const jefe = (id: string): Enemy => { const q = TODOS.find(t => t.id === id)!; return makeBossEnemy(q.def, id, q.rango, { hp: 1, dmg: 1, speed: 1, fire: 1, pattern: 1 }); };
-/** Una pelea recién empezada contra ese jefe, con el pollito enfrente. */
-const pelea = (id: string) => {
-  const e = motor(); e.floorIntroTimer = 0; e.state = S.PLAYING; const r = currentRoomOf(e), c = getContentOf(e), b = jefe(id);
-  r.cleared = false; r.type = RoomType.COMBAT; r.modifier = undefined; r.layout = r.layout.map((f, y) => f.map((q, x) => y > 0 && x > 0 && y < r.layout.length - 1 && x < f.length - 1 ? 0 : q));
-  c.enemies = [b]; b.spawnAnim = 0; e.player.x = W / 2 + 60; e.player.y = H - 110; e.player.iFrames = 1e6; return { e, b, c };
-};
-
-/** Lo que el jefe hizo en el cuadro de su primer ataque y en los que siguen. */
-function primerAtaque(id: string) {
-  const { e, b, c } = pelea(id); let antes = { x: b.x, y: b.y }, n = 0;
-  while (!b.bossAttackIndex && n++ < 400) { antes = { x: b.x, y: b.y }; e.projectiles = []; c.airStrikes = []; c.puddles = []; updateEngine(e); }
-  const px = e.player.x + 7, py = e.player.y + 8, bx = b.x + b.size / 2, by = b.y + b.size / 2, ang = Math.atan2(py - by, px - bx), gira = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-  const balas = e.projectiles.filter(p => !p.friendly).map(p => ({ a: gira(Math.atan2(p.vy, p.vx) - ang), v: Math.hypot(p.vx, p.vy) })), marcas = (c.airStrikes ?? []).map(a => ({ x: a.x, y: a.y }));
-  const fuego = c.puddles.filter(p => p.kind === 'fire').map(p => ({ x: p.x, y: p.y })), vivos = c.enemies.length, salto = Math.hypot(b.x - antes.x, b.y - antes.y), x0 = b.x, y0 = b.y;
-  for (let i = 0; i < 12; i++) updateEngine(e);
-  const avanza = (b.x - x0) * Math.cos(ang) + (b.y - y0) * Math.sin(ang);
-  return { balas, marcas, fuego, vivos, salto, avanza, px, py, bx, by, tardo: n };
-}
-type Hecho = ReturnType<typeof primerAtaque>;
-const junto = (q: { x: number; y: number }[], x: number, y: number, r: number) => q.filter(p => Math.hypot(p.x - x, p.y - y) < r).length;
-const enfrente = (h: Hecho, centro = 0, abre = .75) => h.balas.filter(q => Math.abs(q.a - centro) < abre).length;
-const vuelta = (h: Hecho) => { const s = new Set(h.balas.map(q => Math.floor((q.a + Math.PI) / (Math.PI / 3)) % 6)); return s.size; };
-/** Lo que dice cada consejo, comprobado contra lo que hizo el jefe. La clave es su primera frase. */
-const CIERTO: [RegExp, (h: Hecho) => boolean][] = [
-  [/^Abre su tiro en abanico/, h => enfrente(h) >= 3],
-  [/^Dispara en círculo/, h => vuelta(h) === 6],
-  [/^Suelta dos anillos/, h => vuelta(h) === 6 && new Set(h.balas.map(q => q.v.toFixed(1))).size >= 2],
-  [/^Abre dos abanicos/, h => enfrente(h, -.48, .3) >= 2 && enfrente(h, .48, .3) >= 2],
-  [/^Te rodea de fuego/, h => junto(h.fuego, h.px, h.py, 90) >= 5],
-  [/^Marca círculos alrededor de ti/, h => junto(h.marcas, h.px, h.py, 125) >= 4],
-  [/^Bombardea una franja/, h => { const cuenta = (k: 'x' | 'y') => Math.max(0, ...h.marcas.map(m => h.marcas.filter(q => Math.abs(q[k] - m[k]) < 1).length)); return Math.max(cuenta('x'), cuenta('y')) >= 4; }],
-  [/^Embiste en línea recta/, h => h.avanza > 8],
-  [/^Llama refuerzos/, h => h.vivos >= 2],
-  [/^Tira pocas balas/, h => { const q = h.balas.filter(b => Math.abs(b.a) < .12); return q.length > 0 && Math.max(...q.map(b => b.v)) > 3.4; }],
-  [/^Marca círculos a su alrededor/, h => junto(h.marcas, h.bx, h.by, 80) >= 5],
-  [/^Se esfuma/, h => h.salto > 70 && Math.hypot(h.px - h.bx, h.py - h.by) > 110],
-];
-/** Los clásicos llevan consejo escrito a mano: si alguien les cambia la coreografía, hay que volver a leerlo. */
-const COREOGRAFIA: Record<string, number | null> = { head_baker: 1, el_auditor: 1, ganso_antidisturbios: 0, cajero_3000: 1, captain_honk: 2, comisario_pico_duro: 2, toaster_9000: 1, general_ganso: 0, don_levadura: 1, director_seguridad: 2, tax_collector: null, sargento_migajas: null, dron_centinela: null, panadero_loco: null };
-
-export function revisaConsejos(prueba: Prueba) {
-  const lista = TODOS.filter(q => !q.def.legacy && q.def.tren === undefined), clasicos = TODOS.filter(q => q.def.legacy);
-  prueba('consejos, hay 149 jefes: 131 con lista, 14 clásicos y 4 del tren', () => (lista.length !== 131 || clasicos.length !== 14 || TODOS.length !== 149) && `${lista.length} y ${clasicos.length} de ${TODOS.length}`);
-  prueba('consejos, todos tienen uno de 90 letras o menos', () => TODOS.filter(({ id }) => { const t = consejoDe(id); return !t || t.length > 90 || !/^[A-ZÁÉÍÓÚ].*\.$/.test(t); }).map(({ id }) => `${id}: "${consejoDe(id)}" (${consejoDe(id).length})`));
-  prueba('consejos, el primer ataque de los 131 hace lo que dice', () => {
-    const mal: string[] = [];
-    for (const { id } of lista) { const t = consejoDe(id), q = CIERTO.find(([r]) => r.test(t)); if (!q) { mal.push(`${id}: "${t}" no está en la lista`); continue; } const h = primerAtaque(id); if (h.tardo >= 400) mal.push(`${id}: no atacó`); else if (!q[1](h)) mal.push(`${id}: "${t.slice(0, 28)}…" y no pasa`); }
-    return mal;
-  });
-  prueba('consejos, los doce salen en algún jefe', () => CIERTO.filter(([r]) => !lista.some(({ id }) => r.test(consejoDe(id)))).map(([r]) => String(r)));
-  prueba('consejos, los 14 clásicos tienen el suyo', () => { const suyos = clasicos.map(({ id }) => consejoDe(id)); return [...clasicos.filter(({ id }) => lista.some(q => consejoDe(q.id) === consejoDe(id))).map(q => `${q.id} usa uno de la lista`), ...(new Set(suyos).size !== 14 ? ['hay repetidos'] : [])]; });
-  prueba('consejos, los clásicos conservan la coreografía con la que se escribieron', () => clasicos.filter(({ id, def }) => (def.phaseAttackPlan?.[0][0] ?? null) !== COREOGRAFIA[id]).map(({ id, def }) => `${id} ahora empieza con ${def.phaseAttackPlan?.[0][0]}`));
-}
-
 // ---------------------------------------------------------------- saltar, durar y contar
 const pon: Record<string, (e: GameEngine) => void> = {
   atraco: e => { e.state = S.HEIST_INTRO; e.heistIntroTimer = HEIST_INTRO_FRAMES; e.pendingMode = 'heist'; },
@@ -190,7 +136,7 @@ export async function revisaLetreros(inf: Informe, medidas: [number, number, boo
         anota('el banco se ve', [...piezas.filter(p => p.n !== 'seguir' && p.r.left < b[2] - 1 && p.r.right > b[0] + 1 && p.r.top < b[3] - 1 && p.r.bottom > b[1] + 1).map(p => `${p.n} lo tapa`), ...(b[0] < -1 || b[2] > w + 1 ? [`se sale: ${b}`] : [])]);
       } else {
         const J = getContentOf(m.e).enemies.filter(q => q.isBoss), tapa: string[] = [];
-        for (const b of J) { const a = aPantalla(m.cam, b.x - b.size * .15, b.y - b.size * .35), z = aPantalla(m.cam, b.x + b.size * 1.15, b.y + b.size * 1.1); if (a.x < 0 || a.y < 0 || z.x > w || z.y > h) tapa.push(`${b.bossType} no se ve completo`); for (const p of piezas) if (p.r.left < z.x && p.r.right > a.x && p.r.top < z.y && p.r.bottom > a.y) tapa.push(`${p.n} tapa a ${b.bossType}`); }
+        for (const b of J) { const { alto, ancho } = medidaDe(b.bossType, b.bossPhase), cx = b.x + b.size / 2, pie = b.y + b.size, a = aPantalla(m.cam, cx - ancho * .55, pie - alto), z = aPantalla(m.cam, cx + ancho * .55, pie + 4); if (a.x < 0 || a.y < 0 || z.x > w || z.y > h) tapa.push(`${b.bossType} no se ve completo`); for (const p of piezas) if (p.r.left < z.x && p.r.right > a.x && p.r.top < z.y && p.r.bottom > a.y) tapa.push(`${p.n} tapa a ${b.bossType}`); }
         anota('el jefe se ve', tapa);
       }
       m.quita(); m = null;

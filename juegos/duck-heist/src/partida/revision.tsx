@@ -15,7 +15,8 @@ import { pocoContraste, RETIRADAS } from '../menus/revision';
 import { acomodo } from '../menus/Menus';
 import Hud, { type Reloj } from './Hud';
 import { revisaMuebles } from './revisaMuebles';
-import { revisaConsejos, revisaLetreros, revisaSaltos } from './revisaPresentaciones';
+import { revisaConsejos } from '../jefes/revisa';
+import { revisaLetreros, revisaSaltos } from './revisaPresentaciones';
 import { revisaSala } from './revisaSala';
 import { marcas } from '../marcas/marcas';
 import { nombre } from '../menus/nombres';
@@ -369,10 +370,10 @@ function prepara(e: GameEngine, cam: Camara, esc: Escena, w: number, h: number, 
   esc.pon(e); medir(cam, w, h, movil); asienta(cam, e);
 }
 /** Deja a la vista una escena de la revisión, con su sala dibujada. Sirve para tomar capturas. */
-export function muestra(cual: string, movil: boolean) {
+export function muestra(cual: string | Escena, movil: boolean) {
   const w = innerWidth, h = innerHeight, l = document.createElement('canvas'), e = createEngine(l, l.getContext('2d')!), cam = crearCamara(), reloj: Reloj = new Set();
   e.testing = true; e.seedInput = 'GALERIA1'; startGame(e); e.floorIntroTimer = 0; e.state = GameState.PLAYING; getContentOf(e).enemies.length = 0;
-  prepara(e, cam, ESCENAS.find(x => x.nombre === cual)!, w, h, movil);
+  prepara(e, cam, typeof cual === 'string' ? ESCENAS.find(x => x.nombre === cual)! : cual, w, h, movil);
   const t = tamanoLienzo(cam), o = origen(cam), caja = document.createElement('div'), encima = document.createElement('div'); l.width = t.w; l.height = t.h;
   l.style.cssText = `position:absolute;left:0;top:0;transform-origin:0 0;image-rendering:pixelated;width:${t.w / 2 * cam.z}px;height:${t.h / 2 * cam.z}px;transform:translate(${(o.x - cam.x) * cam.z}px,${(o.y - cam.y) * cam.z}px)`;
   caja.id = 'muestra'; caja.style.cssText = 'position:fixed;inset:0;z-index:9999;overflow:hidden;background:#1d1026'; caja.append(l, encima); document.getElementById('muestra')?.remove(); document.body.append(caja);

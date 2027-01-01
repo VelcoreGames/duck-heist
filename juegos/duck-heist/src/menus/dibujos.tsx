@@ -5,6 +5,7 @@ import { memo, useEffect, useRef, type CSSProperties, type ReactNode } from 'rea
 import { drawItemIcon } from '../game/itemArt';
 import { drawKawaiiDuck, type KawaiiDuckPose } from '../game/kawaiiDuck';
 import { pintarFicha } from '../game/collectionUI';
+import { ladoEntero } from '../jefes/pinta/retrato';
 import type { CatalogEntry } from '../game/catalog';
 import guarida from './arte/guarida.png';
 import logo from './arte/logo.png';
@@ -76,10 +77,10 @@ export const Pollito = memo(function Pollito({ aspecto, ancho, cara = 'open', vi
 });
 
 /** Pieza de la Colección. Lo que falta por descubrir sale como silueta. */
-export const Ficha = memo(function Ficha({ de, ancho, oculta = false, className, style }: { de: CatalogEntry; ancho: number; oculta?: boolean; className?: string; style?: CSSProperties }) {
-  const w = ancho > 96 ? 288 : 144;
-  return <Lienzo w={w} ancho={ancho} clave={`${de.category}/${de.id}|${w}|${oculta}`} className={className} style={style} pinta={c => {
-    pintarFicha(c, de, 0, 0, w, 0, false); if (!oculta) return;
+export const Ficha = memo(function Ficha({ de, ancho, oculta = false, facha, className, style }: { de: CatalogEntry; ancho: number; oculta?: boolean; /** Con qué estilo sale un guardia. */ facha?: string; className?: string; style?: CSSProperties }) {
+  const grande = ancho > 84, w = de.category === 'bosses' ? Math.min(grande ? 999 : 144, ladoEntero(de.id)) : ancho > 96 ? 288 : 144;
+  return <Lienzo w={w} ancho={ancho} clave={`${de.category}/${de.id}|${w}|${oculta}|${facha ?? ''}`} className={className} style={style} pinta={c => {
+    pintarFicha(c, de, 0, 0, w, 0, false, oculta, facha); if (!oculta) return;
     // Su figura de verdad, llena de un solo color: se antoja saber qué es.
     c.globalCompositeOperation = 'source-in'; c.fillStyle = ancho > 90 ? '#6a4c88' : '#54406b'; c.fillRect(0, 0, w, w); c.globalCompositeOperation = 'source-over';
   }} />;

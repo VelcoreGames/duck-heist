@@ -8,7 +8,7 @@ import { drawKawaiiEnemy } from '../../game/kawaiiEnemies';
 import { drawKawaiiExtra } from '../../game/kawaiiProps';
 import { drawKawaiiDoor } from '../../game/kawaiiRoom';
 import { disco, r, type Pincel } from '../../game/sala/pincel';
-import { drawBoss } from '../../game/sprites';
+import { pintaEntero } from '../../jefes/pinta/retrato';
 import { salon } from './banco';
 
 const lim = (k: number) => Math.max(0, Math.min(1, k)), en = (t: number, a: number, b: number) => (t - a) / (b - a), L = (a: number, b: number, k: number) => a + (b - a) * lim(k), va = (k: number) => k > 0 && k < 1;
@@ -18,7 +18,7 @@ function pato(c: Pincel, x: number, y: number, t: number, pose: KawaiiDuckPose, 
   disco(c, x, y, 11, '#1d102655', .3); c.save(); c.translate(Math.round(x) - 18, Math.round(y) - 36); c.scale(1.2, 1.2); drawKawaiiDuck(c, 0, 0, t * 37, pose, { moving: anda, aspecto }); c.restore();
   if (arma) { c.save(); c.translate(Math.round(x) + 9, Math.round(y) - 11); c.scale(1.2, 1.2); drawHeldWeapon(c, 'quack_blaster'); c.restore(); }
 }
-const guardia = (c: Pincel, id: string, x: number, y: number, t: number, herido = false) => { disco(c, x, y, 12, '#1d102655', .3); drawKawaiiEnemy(c, id, x - 19, y - 38, 38, t * 30, herido, -1, { moving: true }); };
+const guardia = (c: Pincel, id: string, x: number, y: number, t: number, herido = false) => { drawKawaiiEnemy(c, id, x - 19, y - 38, 38, t * 30, herido, -1, { moving: true }); };
 const puf = (c: Pincel, x: number, y: number, k: number) => { if (va(k)) for (let i = 0; i < 8; i++) r(c, Math.round(x + Math.cos(i * .785) * (4 + k * 22)), Math.round(y + Math.sin(i * .785) * (4 + k * 16)), 4 - Math.floor(k * 3), 4 - Math.floor(k * 3), i % 2 ? '#fff3d8' : '#ffc23a'); };
 
 export const PASOS = 6;
@@ -43,7 +43,7 @@ export function pintaPaso(c: Pincel, w: number, h: number, t: number, n: number,
     for (let i = 0; i < 5; i++) { const X = cx - 48 + i * 24, on = i < s, luz = on && Math.floor(t * 3 + i) % 2 === 0; if (luz) disco(c, X, y - 66, 15, '#ff4a5a40'); r(c, X - 7, y - 60, 14, 4, '#1d1026'); r(c, X - 6, y - 70, 12, 10, on ? luz ? '#ff8a90' : '#d83a4a' : '#4a3a5a'); r(c, X - 4, y - 72, 8, 2, on ? '#ffc0c0' : '#5a4a6a'); }
     for (let i = 0; i < s; i++) guardia(c, i % 2 ? 'policia_rapido' : 'policia_pato', w * .92 - i * 19 - (k % .8) * 8, y - 12 + (i % 3) * 12, t); pato(c, w * .2, y, t, 'right', yo);
   } else if (n === 4) {
-    const vida = Math.max(0, 1 - k / 3.4); c.save(); c.translate(w * .72 + (vida > 0 ? Math.sin(t * 2) * 4 : 0), y - 34); c.scale(1.55, 1.55); if (vida > 0) drawBoss(c, -18, -14, FINAL_BOSS_ID, t * 30, vida * 100, 100, Math.floor(k * 5) % 5 === 0); c.restore(); if (vida <= 0) puf(c, w * .72, y - 20, en(k, 3.4, 4.1));
+    const vida = Math.max(0, 1 - k / 3.4); if (vida > 0) pintaEntero(c, FINAL_BOSS_ID, w * .74 + Math.sin(t * 2) * 4, y + 6, 78, { t, gesto: k % 1.4 < .5 ? 'apunta' : 'dispara', k: .5, golpe: Math.floor(k * 5) % 5 === 0 ? .6 : 0 }); if (vida <= 0) puf(c, w * .72, y - 20, en(k, 3.4, 4.1));
     r(c, 14, 40, w - 28, 10, '#120a1a'); r(c, 16, 42, Math.round((w - 32) * vida), 6, '#e0405a'); r(c, 16, 42, Math.round((w - 32) * vida), 2, '#ff8a90');
     pato(c, w * .2, y + Math.sin(t * 2.2) * 9, t, 'right', yo, true); for (let i = 0; i < 9; i++) { const q = en(k, i * .36, .4 + i * .36); if (va(q)) { c.save(); c.translate(Math.round(L(w * .2 + 24, w * .6, q)), y - 15); pintaBala(c, 'cuac', 0); c.restore(); } }
   } else {

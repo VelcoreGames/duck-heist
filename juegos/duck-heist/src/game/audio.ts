@@ -3,6 +3,7 @@
 //   cinta.ts     las dos cintas grabadas: efectos y banda
 //   efectos.ts   los efectos: otra versión cada vez, de qué lado de la sala vienen y cuántos caben
 //   musica.ts    la banda que toca en vivo las partituras de canciones.ts
+import type { Ruido } from '../jefes/manos';
 import type { Tema } from '../sonido/canciones';
 import { ambiente, huboGesto, paso, suena, type Aire, type ComoSuena } from '../sonido/efectos';
 import { prepara, type Efecto } from '../sonido/cinta';
@@ -88,7 +89,7 @@ export function playQuackReady(){suena('cuac_listo',{cada:400});}
 export function playDash(x?:number){suena('brinco',{x,cada:60});}
 export function playDashReady(){suena('brinco_listo',{cada:300});}
 
-const RAPIDAS=new Set(['feather_gun','quack_laser','homing_crumbs']);
+const RAPIDAS=new Set(['feather_gun','quack_laser','homing_crumbs','butter_knives','mixer_saw','brulee_torch']);
 export function playShoot(weapon='quack_blaster',x?:number){
   suena((`arma_${weapon}`) as Efecto,{x,cada:RAPIDAS.has(weapon)?42:weapon==='breadcrumb_shotgun'?115:weapon==='plasma_baker'?170:52,juntos:weapon==='quack_laser'?3:4,varia:.045});
 }
@@ -101,6 +102,8 @@ export function playEnemyShot(tipo:string,x?:number,lejos=false){const q=lejos?'
 export function playHit(x?:number){suena('golpe',{x,cada:38,juntos:4,varia:.07});}
 export function playBossHit(x?:number){suena('golpe_jefe',{x,cada:55,juntos:3,varia:.05});}
 export function playMetal(x?:number){suena('metal',{x,cada:60,juntos:3,varia:.06});}
+/** La olla de palomitas al tronar. */
+export function playPop(x?:number){suena('palomitas',{x,cada:60,juntos:3,varia:.06});}
 export function playShield(x?:number){suena('escudo',{x,cada:70,juntos:3,varia:.05});}
 export function playCritical(x?:number){suena('critico',{x,cada:70,juntos:3});}
 /** Una bala que topó con la pared. */
@@ -188,3 +191,6 @@ export function playViaje(que:'tunel'|'curva'|'frenon',aviso:boolean){
 }
 /** Lo usaban versiones viejas del juego: prende o apaga todo el sonido. */
 export function setSoundEnabled(v:boolean){volumenes(v?.9:0,.58,.9);}
+/** La pelea de los jefes: pisotones, tajos, misiles, el rayo, la lava, la lona y la campana del ring (src/jefes). */
+const PELEA:Record<Ruido,[Parameters<typeof suena>[0],number]>={pisoton:['j_truena',-4],mazazo:['j_tope',0],tajo:['j_perfora',-6],clang:['j_tope',-3],motor:['j_caldera',-5],ametralla:['j_palanca',-8],laser:['j_vapor',-6],misil:['tira',0],garra:['j_freno',-8],gruta:['j_truena',-3],zarpazo:['j_perfora',-5],jalon:['j_vapor',-8],estalla:['j_truena',0],hunde:['j_vapor',-6],lona:['j_tope',-1],campana:['j_campana',0],silla:['j_destapa',-3],ruge:['ruge',-6],avienta:['tira',-4],choca:['j_tope',0]};
+export function playPelea(que:Ruido,x?:number){const[q,db]=PELEA[que];suena(q,{x,cada:que==='ametralla'?70:130,juntos:3,db});}

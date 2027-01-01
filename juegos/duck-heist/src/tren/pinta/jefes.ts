@@ -1,41 +1,12 @@
-// Los cuatro jefes del tren y lo que sacan: las maletas, el boleto con sus filas, las tres campanas y la cabina con su caldera.
+// Lo que sacan los cuatro jefes del tren (ellos se dibujan en src/jefes/): las maletas, el boleto con sus filas, las tres campanas y la cabina con su caldera.
 // Lo que va a lastimar se avisa en el piso con orilla roja y con forma, no solo con color.
 import { CANVAS_HEIGHT as AL, CANVAS_WIDTH as AN, TILE_SIZE as T } from '../../game/constants';
 import type { Enemy, RoomContent } from '../../game/types';
-import { abierto, altoFila, altoLinea, CAMPANAS, filaDe, FILAS, PALANCA, PARED, SILBATO, VAPOR, type Palanca } from '../jefes';
-import { JEFE_ANCHO, JEFES_DIBUJO } from './jefesDatos';
-import { KAWAII_ENEMY_CHARS as LETRA } from '../../game/kawaiiEnemyData';
+import { altoFila, altoLinea, CAMPANAS, filaDe, FILAS, PALANCA, PARED, SILBATO, VAPOR, type Palanca } from '../jefes';
 import { caja, disco, INK, lienzo, r, TINTA, una, type Pincel } from './pluma';
 
 const ROJO = '#c8324a', ROSA = '#ff6b7f', CREMA = '#fff3d8', ORO = '#ffc23a', LUZ = '#ffe98a', PLATA = ['#ffffff', '#dfe4f2', '#a9b0cc', '#767d9e'], LATON = ['#fff0a3', '#f0c052', '#c98a2e'];
 const elipse = (c: Pincel, x: number, y: number, rx: number, ry: number, color: string) => { c.fillStyle = color; c.beginPath(); c.ellipse(x, y, Math.max(0, rx), Math.max(0, ry), 0, 0, Math.PI * 2); c.fill(); };
-export const esDelTren = (tipo: string) => !!JEFES_DIBUJO[tipo];
-
-// ---- los jefes
-const cuadro = (tipo: string, paso: number, blanco: boolean) => una(`jefe:${tipo}:${paso}:${blanco}`, () => {
-  const l = lienzo(JEFE_ANCHO, JEFE_ANCHO), d = JEFES_DIBUJO[tipo]; d.frames[paso].forEach((fila, y) => { for (let x = 0; x < fila.length; x++) if (fila[x] !== '.') { l.fillStyle = blanco ? '#fff6f8' : d.colores[LETRA.indexOf(fila[x])]; l.fillRect(x, y, 1, 1); } }); return l.canvas;
-}, 48);
-function ojos(c: Pincel, tipo: string, paso: number, f: number, fase: number, cara: 'normal' | 'golpe' | 'mareado' | 'caido') {
-  const cierra = cara === 'normal' && f % 230 < 8; JEFES_DIBUJO[tipo].eyes[paso].forEach(([x, y], i) => {
-    if (cara === 'caido' || cara === 'mareado') { const g = cara === 'mareado' && Math.floor(f / 9) % 2 ? 1 : 0; for (const [a, b] of g ? [[1, -1], [1, 3], [-1, 1], [3, 1], [1, 1]] : [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]]) r(c, x + a, y + b, 1, 1, INK); return; }
-    if (cara === 'golpe') { for (const [a, b] of i ? [[2, 0], [1, 1], [0, 1], [2, 2]] : [[0, 0], [1, 1], [2, 1], [0, 2]]) r(c, x + a, y + b, 1, 1, INK); return; }
-    if (cierra) r(c, x, y + 2, 3, 1, INK); else { r(c, x, y, 3, 3, INK); r(c, x, y, 1, 1, '#ffffff'); r(c, x + (fase > 1 ? 1 : 2), y + (fase > 1 ? 1 : 2), 1, 1, fase > 1 ? '#ff5a72' : '#7d74a8'); }
-    const s = fase ? 1 : 0; if (i) { r(c, x + 2, y - 3 - s, 2, 1, INK); r(c, x, y - 2 - s, 2, 1, INK); r(c, x - 1, y - 1, 1, 1, INK); } else { r(c, x - 1, y - 3 - s, 2, 1, INK); r(c, x + 1, y - 2 - s, 2, 1, INK); r(c, x + 3, y - 1, 1, 1, INK); }
-  });
-}
-type Visto = Pick<Enemy, 'x' | 'y' | 'size' | 'bossType'> & Partial<Pick<Enemy, 'bossPhase' | 'telegraph' | 'hace' | 'abierto' | 'moveAngle' | 'stunned'>>;
-/** El jefe, con los pies donde caen los del banco. Voltea hacia donde va cuando embiste. */
-export function pintaJefe(c: Pincel, q: Visto, f: number, herido: boolean, vida: number) {
-  const fase = q.bossPhase ?? 0, prepara = q.telegraph ?? 0, muerto = vida <= 0, flojo = (q.abierto ?? 0) > 0 || (q.stunned ?? 0) > 0, x = Math.round(q.x + q.size / 2), piso = Math.round(q.y + q.size / 2 + 17), paso = Math.floor(f * .05) % 2, liso = c.imageSmoothingEnabled; c.imageSmoothingEnabled = false;
-  if (fase && !muerto) { c.save(); c.globalAlpha *= .2 + .07 * Math.sin(f * .16); elipse(c, x, piso - 21, 25 + fase * 5, 20 + fase * 4, fase > 1 ? '#ff3b45' : '#ff8a55'); c.restore(); }
-  c.save(); c.globalAlpha *= .42; elipse(c, x, piso - 1, 19, 5, '#0b0f1a'); c.restore(); c.save(); c.translate(x, piso);
-  const lado = (q.hace === 'embiste' || q.hace === 'perfora') && Math.cos(q.moveAngle ?? 0) < 0 && q.bossType === 'la_inspectora' ? -1 : 1, baja = prepara > .3 && !muerto ? .05 : flojo && !muerto ? .06 + .02 * Math.sin(f * .2) : 0; c.scale(1.06 * (1 + baja) * lado, 1.06 * (1 - baja + Math.sin(f * .06) * .012)); c.translate(-36, -62);
-  c.drawImage(cuadro(q.bossType, flojo ? 0 : paso, false), 0, 0); ojos(c, q.bossType, flojo ? 0 : paso, f, fase, muerto ? 'caido' : flojo ? 'mareado' : herido ? 'golpe' : 'normal');
-  if (herido && !muerto && Math.floor(f * .5) % 2 === 0) { c.save(); c.globalAlpha *= .65; c.drawImage(cuadro(q.bossType, flojo ? 0 : paso, true), 0, 0); c.restore(); }
-  c.restore();
-  if (prepara > .3 && !muerto) { const y = piso - 76 - Math.round(Math.abs(Math.sin(f * .35)) * 2); r(c, x - 3, y, 7, 10, '#fff7fb'); r(c, x - 4, y + 1, 9, 8, '#fff7fb'); r(c, x - 1, y + 1, 2, 5, '#ff4f6d'); r(c, x - 1, y + 7, 2, 2, '#ff4f6d'); }
-  c.imageSmoothingEnabled = liso;
-}
 
 // ---- las letras del boleto y los dibujos de las palancas
 const LETRAS: Record<string, string[]> = { A: ['.##.', '#..#', '####', '#..#', '#..#'], B: ['###.', '#..#', '###.', '#..#', '###.'], C: ['.###', '#...', '#...', '#...', '.###'] };
@@ -145,10 +116,7 @@ export function pintaEncimaJefe(c: Pincel, sala: RoomContent, f: number, quieto:
   for (const v of a.truenos ?? []) if (v.avisa <= 0) { const p = 1 - v.dura / 16; c.globalAlpha = 1 - p * .8; disco(c, v.x, v.y, v.r * (.5 + p * .5), ROJO); disco(c, v.x, v.y, v.r * (.42 + p * .46), '#ff9a3d'); disco(c, v.x, v.y, v.r * (.3 + p * .3), LUZ); if (p < .5) disco(c, v.x, v.y, v.r * .22, '#ffffff'); }
   if (a.freno && a.freno.avisa <= 0 && !quieto) { c.globalAlpha = .5; for (let i = 0; i < 16; i++) r(c, T + ((i * 137 + f * 23) % (AN - T * 2)), T + 14 + (i * 53) % (AL - T * 2 - 20), 34, 2, CREMA); }
   if (a.silba) { const p = 1 - a.silba.t / SILBATO.dura, k = a.silba.tuyo ? LUZ : ROSA, l = sala.enemies.find(q => q.cosa?.cual === 'silbato'); if (l) { const x = l.x + l.size / 2, y = l.y; for (const d of [0, .3]) { const u = p - d; if (u <= 0) continue; c.globalAlpha = (1 - u) * .7; c.strokeStyle = k; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 14 + u * 150, 0, Math.PI * 2); c.stroke(); } } }
-  c.globalAlpha = 1; for (const q of sala.enemies) if (q.isBoss && abierto(q)) {
-    const x = q.x + q.size / 2, y = q.y + q.size / 2 - 50; for (let i = 0; i < 4; i++) { const g = (quieto ? 0 : f * .07) + i * Math.PI / 2, X = x + Math.cos(g) * 24, Y = y + Math.sin(g) * 7; r(c, X - 1, Y - 4, 3, 9, INK); r(c, X - 4, Y - 1, 9, 3, INK); r(c, X, Y - 3, 1, 7, LUZ); r(c, X - 3, Y, 7, 1, LUZ); r(c, X - 1, Y - 1, 3, 3, ORO); }
-    const d = 34 + (quieto ? 0 : Math.sin(f * .2) * 3); c.globalAlpha = .9; for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const X = x + sx * d, Y = q.y + q.size / 2 + sy * d * .8; for (const [w, k] of [[4, INK], [2, LUZ]] as const) { r(c, X - (sx > 0 ? 9 : 0), Y - w / 2, 9, w, k); r(c, X - w / 2, Y - (sy > 0 ? 9 : 0), w, 9, k); } } c.globalAlpha = 1;
-  }
+  c.globalAlpha = 1;
   const b = a.boleto; if (b && b.pega <= 0) globo(c, yo.x, Math.max(T - 20, yo.y - 50), b.fila, 1 - b.falta / b.total, b.cambio > 0, f, Math.sign(b.fila - filaDe(yo.y + 8))); c.restore();
 }
 

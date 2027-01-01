@@ -143,8 +143,8 @@ function reglasDeSalas(prueba: Prueba, que: string, PISOS: number[]) {
   }));
   prueba(`${que}, detrás de un mueble siempre hay por dónde salir`, () => deTodas((p, id) => {
     const e = motorDe(), s = currentRoomOf(e), pl = e.player, muebles = acomoda(id, ROOM_WIDTH); for (const q of muebles) s.layout[q.y][q.x] = OBSTACLE_BASE + nivelMuebles(p) * OBSTACLES_PER_FLOOR + q.f;
-    // El hueco de arriba de cada mueble: ahí cabe el pollito. Con una sola dirección sostenida tiene que poder irse.
-    const preso = muebles.find(q => { const x = (q.x + .5) * T, y = (q.y + .1) * T, sale = () => Math.hypot(pl.x + 7 - x, pl.y + 8 - y) > 24; return ![[0, -1], [1, 0], [-1, 0], [0, 1]].some(([dx, dy]) => { camina(e, x, y, dx, dy, sale); return sale(); }); });
+    // Pegado por atrás a cada mueble, asomando la cabeza. Con una sola dirección sostenida tiene que poder irse.
+    const preso = muebles.find(q => { if (q.y < 2 || s.layout[q.y - 1][q.x]) return false; const x = (q.x + .5) * T, y = (q.y - .2) * T, sale = () => Math.hypot(pl.x + 7 - x, pl.y + 8 - y) > 24; return ![[0, -1], [1, 0], [-1, 0], [0, 1]].some(([dx, dy]) => { camina(e, x, y, dx, dy, sale); return sale(); }); });
     return !!preso && `${id}: detrás del mueble de ${preso.x},${preso.y}`;
   }));
 }

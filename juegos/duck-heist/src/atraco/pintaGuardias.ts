@@ -2,6 +2,7 @@
 // las plumas del cisne y la marca donde va a caer la granada.
 import type { Enemy, RoomContent } from '../game/types';
 import { vestido } from '../tren/pinta/gente';
+import { coronilla, pies } from '../guardias/medida';
 import { FRENTE, cajaAbierta, gemeloApagado, rayos } from './guardias';
 
 const TINTA = '#3a1d1a', ORO = '#ffc23a', ROJO = '#c8324a', CREMA = '#fff3d8';
@@ -28,11 +29,11 @@ export function pintaRayos(c: Pincel, sala: RoomContent, f: number, quieto: bool
     for (const x of [0, largo]) { caja(c, TINTA, x - 6, -6, 12, 12); caja(c, ORO, x - 5, -5, 10, 10); caja(c, CREMA, x - 2, -2, 4, 4); } c.restore();
   }
 }
-/** El arco dorado enseña el lado por donde el guardia real no deja pasar nada. Mientras ataca, no lo tiene. */
+/** El arco dorado, en el piso, enseña el lado por donde el guardia real no deja pasar nada. Mientras ataca, no lo tiene. */
 export function pintaFrente(c: Pincel, q: Enemy, f: number) {
-  if (q.behavior !== 'real' || q.spawnAnim > 0) return; const x = q.x + q.size / 2, y = q.y + q.size / 2 + 2, abre = Math.acos(FRENTE);
-  if (q.recover > 0) { if (Math.floor(f / 8) % 2) caja(c, ORO, x - 1, q.y - 15, 3, 3); return; }
-  c.save(); for (const [w, color] of [[5, TINTA], [3, ORO], [1, CREMA]] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.arc(x, y, q.size * .5 + 9, q.shieldAngle - abre + (5 - w) * .03, q.shieldAngle + abre - (5 - w) * .03); c.stroke(); } c.restore();
+  if (q.behavior !== 'real' || q.spawnAnim > 0) return; const x = q.x + q.size / 2, y = pies(q) - 3, abre = Math.acos(FRENTE);
+  if (q.recover > 0) { if (Math.floor(f / 8) % 2) caja(c, ORO, x - 1, coronilla(q) - 12, 3, 3); return; }
+  c.save(); for (const [w, color] of [[5, TINTA], [3, ORO], [1, CREMA]] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.ellipse(x, y, 30, 18, 0, q.shieldAngle - abre + (5 - w) * .03, q.shieldAngle + abre - (5 - w) * .03); c.stroke(); } c.restore();
 }
 /** Dónde va a caer la granada: el aro se cierra hasta que truena. */
 export function pintaMarca(c: Pincel, q: Enemy, f: number) {

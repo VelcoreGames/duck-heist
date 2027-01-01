@@ -22,10 +22,10 @@ document.querySelectorAll('.piso').forEach((el, i) => {
       E.caidos[k] = cayo; if (cayo) celda(c, ARTE.items.crumb, x, y + 2 * s, s * .6); else guardia(c, gente[k], x, y, s, e.t + k, der);
     });
     if (lista(jefes)) {   // el jefe, junto a la escalera; vencido, queda tumbado
-      const B = ARTE.boss, k = s * (i === 5 ? 1.05 : .95) / 3, bx = X(cel ? (i === 5 ? .66 : .72) : i === 5 ? .82 : .85), vencido = E.a > (cel ? .76 : i === 5 ? .84 : .86), cd = Math.floor(e.t * 2.6) % 2;
-      c.save(); c.translate(bx, y + s); if (der) c.scale(-1, 1); if (vencido) { c.translate(0, -19 * s); c.rotate(-1.4); }
-      const n = Math.round(B * k * e.d); if (E.lado !== n) { E.lado = n; E.jefe = [0, 1].map(v => lienzo(n, n, l => { l.imageSmoothingQuality = 'high'; l.drawImage(jefes, v * B, i * B, B, B, 0, 0, n, n); })); }   // ya achicado, para no achicarlo en cada cuadro
-      c.imageSmoothingEnabled = vencido; c.drawImage(E.jefe[vencido ? 0 : cd], -B / 2 * k, -B * (vencido ? .53 : .765) * k, B * k, B * k); c.restore();
+      const B = ARTE.boss, k = s * (cel ? i === 5 ? 64 : 72 : i === 5 ? 102 : 94) / B.alto, bx = X(cel ? (i === 5 ? .66 : .72) : i === 5 ? .82 : .85), vencido = E.a > (cel ? .76 : i === 5 ? .84 : .86), cd = Math.floor(e.t * 2.6) % 2;
+      c.save(); c.translate(bx, y + s); if (der) c.scale(-1, 1); const q = vencido ? 2 : cd;
+      const n = Math.round(B.w * k * e.d), alto = Math.round(B.h * k * e.d); if (E.lado !== n) { E.lado = n; E.jefe = [0, 1, 2].map(v => { const g = lienzo(B.w * 3, B.h * 3, l => { l.imageSmoothingEnabled = false; l.drawImage(jefes, v * B.w, i * B.h, B.w, B.h, 0, 0, B.w * 3, B.h * 3); }); return lienzo(n, alto, l => { l.imageSmoothingQuality = 'high'; l.drawImage(g, 0, 0, n, alto); }); }); }   // ya a su tamaño, para no achicarlo en cada cuadro
+      c.imageSmoothingEnabled = false; c.drawImage(E.jefe[q], -B.cx * k, -(B.pies - (q > 1 ? 14 : 0)) * k, B.w * k, B.h * k); c.restore();
     }
     if (i === 5 && !loTiene) { const gx = X(.96), gy = y - 20 * s; celda(c, ARTE.props.pedestal, gx, y + s, s); celda(c, ARTE.items.pan, gx, gy + (Math.sin(e.t * 3) * 2 + 4) * s, s * 1.5); }
     if (E.aqui || (i === 0 && E.meta === 0)) {
@@ -38,7 +38,7 @@ document.querySelectorAll('.piso').forEach((el, i) => {
 });
 
 /* ===== La fuga: cinco pisos, del 5 al 1, y la calle ===== */
-const van = img('camioneta-v3.webp'), patrulla = img('patrulla-v3.webp');
+const van = img('camioneta-v5.webp'), patrulla = img('patrulla-v5.webp');
 const F = { x:QUIETO ? 640 : 40, van:0, ch:[], base:[], salas:[], dolor:0, trozos:5, dice:null }, SALA = 330, FIN = SALA * 5, ALTO = 210;
 const FALTAN = [['Faltan cinco pisos','Five floors to go'], ['Faltan cuatro pisos','Four floors to go'], ['Faltan tres pisos','Three floors to go'], ['Faltan dos pisos','Two floors to go'], ['Ya casi: falta uno','Almost: one to go'], ['¡A la camioneta!','To the van!']];
 const luz = lienzo(180, 180, c => brillo(c, 90, 90, 90, '255,60,70', 1));
@@ -74,7 +74,7 @@ escena($('c-salida'), (e, dt) => {
   for (let k = 0; k < 5; k++) ARTE.dePiso[4 - k].slice(0, 3).forEach((tipo, j) => {   // cada quien se asusta al verlo pasar y lo corretea un rato
     const casa = k * SALA + 120 + j * 74, va = F.x > casa - 4; if (va && F.x > (k + 1) * SALA + 200) return;
     const x = va ? Math.min(F.x - 44 - j * 24, (k + 1) * SALA + 150) : casa, yy = va ? y + (j - 1) * 11 : y + (j % 2 ? 20 : -26);
-    if (x < FIN - 10 && x > cam - 30 && x < cam + w + 30) cosas.push([yy, () => { guardia(c, tipo, x, yy, 1, e.t * 1.6 + j, !va); if (!va && F.x > casa - 120) globo(c, x, yy - 33, 1, '!'); }]);
+    if (x < FIN - 10 && x > cam - 30 && x < cam + w + 30) cosas.push([yy, () => { guardia(c, tipo, x, yy, 1, e.t * 1.6 + j, !va); if (!va && F.x > casa - 120) globo(c, x, yy - altoG(tipo) - 2, 1, '!'); }]);
   });
   if (lista(van)) cosas.push([y + 6, () => c.drawImage(van, FIN + 170 + Math.pow(Math.max(0, F.van - .5), 2) * 60, y - 44)]);
   if (lista(patrulla) && F.van > 1.2) cosas.push([y + 7, () => c.drawImage(patrulla, FIN + 20 + Math.min(70, (F.van - 1.2) * 90), y - 14)]);
@@ -93,7 +93,7 @@ function marcaFuga(){
 const TR = ARTE.tren, botonesT = [...$('tramos').children], centroT = i => TR.ponen[i] + TR.largo[i] / 2, techoT = x => TR.techo.findLast(q => q[0] <= Math.max(0, x))[1];
 const V = { x:centroT(0), meta:centroT(1), tramo:0, quieto:2.4, masa:false, suelta:0, sep:0, off:0, dir:1, de:0, mezcla:1, cayo:{}, ch:[], listo:false, dice:null }, dibT = {};
 const RIEL = 190, humo = [], cielosT = [], bola = (c, x, y, r, col) => { c.fillStyle = col; for (let j = -r; j <= r; j++) { const m = Math.round(Math.sqrt(Math.max(0, r * r - j * j))); if (m) c.fillRect(x - m, y + j, m * 2, 1); } };
-const pideTren = () => { dibT.tren = img('tren-v3.webp'); dibT.via = img('via-v3.webp'); dibT.fondo = [1, 2, 3, 4].map(n => img(`paisaje-${n}-v3.webp`)); };
+const pideTren = () => { dibT.tren = img('tren-v5.webp'); dibT.via = img('via-v5.webp'); dibT.fondo = [1, 2, 3, 4].map(n => img(`paisaje-${n}-v5.webp`)); };
 function ponTramo(k, espera = 2.4){
   if (k !== V.tramo) { V.de = V.tramo; V.mezcla = 0; } Object.assign(V, { tramo:k, meta:centroT(k + 1), quieto:espera, masa:false, suelta:0, sep:0 }); if (QUIETO) Object.assign(V, { x:V.meta, mezcla:1 });
   botonesT.forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); marcaTren(); repintar();
@@ -133,8 +133,8 @@ escena($('c-tren'), (e, dt) => {
     const id = k * 2 + j, gx = centroT(k + 1) + (k === 3 ? [-70, -48] : [-32, 36])[j], x = X + sep + gx, cerca = V.x - gx, cayo = V.cayo[id];
     if (cayo === undefined) { if (Math.abs(cerca) < 13 && dt) { V.cayo[id] = 0; chispas(V.ch, gx, -techoT(gx) - 14, 12, GOLPE, .8); } } else { V.cayo[id] += dt; if (cayo > 1.2 && Math.abs(cerca) > w * .5 + 40) delete V.cayo[id]; }
     if (x < -40 || x > w + 160 || cayo > 1.1) return; const y = riel - techoT(gx) + 1;
-    if (cayo !== undefined) { c.save(); c.translate(x - cayo * 210, y - 14 - Math.sin(cayo * 2.6) * 46 + cayo * cayo * 60); c.rotate(-cayo * 9); celda(c, ARTE.enemies[tipo][0], 0, 14, 1); c.restore(); return; }
-    guardia(c, tipo, x, y, 1, e.t + id, cerca < 0); if (Math.abs(cerca) < 60 && V.anda) globo(c, x, y - 33, 1, '!');
+    if (cayo !== undefined) { c.save(); c.translate(x - cayo * 210, y - 14 - Math.sin(cayo * 2.6) * 46 + cayo * cayo * 60); c.rotate(-cayo * 9); figura(c, tipo, 0, 0, 26, 1); c.restore(); return; }
+    guardia(c, tipo, x, y, 1, e.t + id, cerca < 0); if (Math.abs(cerca) < 60 && V.anda) globo(c, x, y - altoG(tipo) - 2, 1, '!');
   }));
   if (V.tramo === 3 && !V.masa) { const mx = X + sep + centroT(4) + 26, my = riel - techoT(centroT(4) + 26) + 1; brillo(c, mx, my - 14, 34, '255,233,184', .5 + .15 * Math.sin(e.t * 4)); celda(c, ARTE.items.masa, mx, my, 1); }
   pollito(c, X + V.x, riel - techoT(V.x) + 1, 1, { dx:V.dir, dy:0, camina:V.anda, t:e.t, arma:V.masa ? null : arma.id, masa:V.masa });
@@ -142,7 +142,7 @@ escena($('c-tren'), (e, dt) => {
 });
 
 /* ===== La banda: cuatro celdas, y la demostración que saca tools/sitio_sprites.cjs de la pantalla "La banda" del juego ===== */
-const BANDA = ARTE.banda, MU = ARTE.muestra, celdas = $('celdas'), jaulas = img('banda-v3.webp');
+const BANDA = ARTE.banda, MU = ARTE.muestra, celdas = $('celdas'), jaulas = img('banda-v5.webp');
 const B = { q:0, fuera:BANDA.map((_, i) => !i), sale:BANDA.map((_, i) => i ? 0 : 9), t:0, pide:null, lista:null, img:null, pintado:null, dice:null };
 BANDA.forEach((q, i) => { const b = document.createElement('button'), n = document.createElement('span'); b.type = 'button'; b.dataset.id = q.id; n.textContent = q.nombre; b.append(n); b.addEventListener('click', () => ponCompa(i)); celdas.append(b); });
 /** Dibuja la figura k de quien va en el renglón i, con los pies en (x, y): 0 y 1 en su jaula, 2 a 4 la jaula abriéndose, 5 a 9 de pie y caminando, 10 parpadea. */
@@ -150,7 +150,7 @@ function preso(c, i, k, x, y, s){ const [w, h] = MU.celda; if (lista(jaulas)) c.
 /** Baja la demostración de quien escogiste. Solo se queda una en memoria: abiertas las cuatro pesan mucho para un celular. */
 function pideTruco(){
   const { id } = BANDA[B.q]; if (B.pide === id) return; Object.assign(B, { pide:id, lista:null, img:null });
-  const i = new Image(); i.onload = () => { if (B.pide !== id) return; Object.assign(B, { img:i, lista:id, t:0 }); repintar(); }; i.src = `/media/pixel/truco-${id}-v3.webp`;
+  const i = new Image(); i.onload = () => { if (B.pide !== id) return; Object.assign(B, { img:i, lista:id, t:0 }); repintar(); }; i.src = `/media/pixel/truco-${id}-v5.webp`;
 }
 function ponCompa(i){
   const q = BANDA[i], visto = B.pide; if (!B.fuera[i]) { B.fuera[i] = true; B.sale[i] = QUIETO ? 9 : 0; }
@@ -191,19 +191,22 @@ const estante = $('estante');
 ARMAS.forEach(a => { const b = document.createElement('button'), i = document.createElement('i'); b.type = 'button'; b.dataset.id = a.id; fondoCelda(i, ARTE.weapons[a.id].cell); b.append(i); b.addEventListener('click', () => ponArma(a)); estante.append(b); });
 document.querySelectorAll('[data-barra]').forEach(d => { d.innerHTML = '<i></i>'.repeat(5); d.setAttribute('role', 'img'); });
 const T = {}, PUESTOS = [[.4,.62,'policia_pato'], [.52,.9,'policia_antidisturbios'], [.6,.52,'policia_porra'], [.72,.76,'ganso_k9']];
-const limpiaTiro = () => Object.assign(T, { b:[], ch:[], g:[], suelo:[], aro:[], rayo:null, cd:.25, cul:0, n:0, ang:0, pulso:0, foto:null });
+const TRES = GU.casa[ARTE.dePiso[2][0]];   // los del almacén, que es donde está el banco de pruebas
+const limpiaTiro = () => Object.assign(T, { b:[], ch:[], g:[], suelo:[], aro:[], rayos:[], p:null, golpe:null, rayo:null, cd:.25, cul:0, n:0, ang:0, pulso:0, foto:null });
 limpiaTiro();
 function ponArma(a){
   if (a !== arma) store.set('vg-arma', a.id);
-  arma = a; Object.assign(T, { b:[], suelo:[], rayo:null, cd:.25, n:0, foto:null });
+  arma = a; Object.assign(T, { b:[], suelo:[], rayo:null, golpe:null, cd:.25, n:0, foto:null });
   $('arma-n').textContent = tr(a.nombre); $('arma-d').textContent = tr(a.dice); $('arma-s').textContent = tr(a.hace); $('arma-r').textContent = di(...RUIDO[a.ruido]); $('arma-r').dataset.r = a.ruido;
   document.querySelectorAll('[data-barra]').forEach(d => { const v = a.barras[d.dataset.barra]; [...d.children].forEach((x, i) => x.classList.toggle('si', i < v)); d.setAttribute('aria-label', di(`${v} de 5`, `${v} out of 5`)); });
   [...estante.children].forEach((b, i) => { b.setAttribute('aria-pressed', String(ARMAS[i] === a)); b.setAttribute('aria-label', tr(ARMAS[i].nombre)); b.title = tr(ARMAS[i].nombre); });
   repintar();
 }
-const DANO = { cuac:1.3, migaja:1, pluma:.7, bumeran:2.4, patito:2.2, baguette:6, huevo_oro:4, tostada:1.7, huevo:3.4, larga:6, plasma:5, alada:.8 };
+const DANO = { cuac:1.3, migaja:1, pluma:.7, bumeran:2.4, patito:2.2, baguette:6, huevo_oro:4, tostada:1.7, huevo:3.4, larga:6, plasma:5, alada:.8, palillo:2.4, llama:.5, olla:2.5, palomita:1.2, chispazo:2.6, bread_sword:3.2, quack_katana:2.7, dough_hammer:6.5, rolling_bat:3.6, butter_knives:.8, giant_fork:3.6, mixer_saw:.9 };
 function pasoTiro(dt, w, h){
-  const P = T.p = { x:w * .13, y:h * .72 }, t = arma.tipo, techoT = Math.max(70, h * .42);
+  const P = T.p ??= { x:w * .13, y:h * .72 }, t = arma.tipo, Q = arma.cerca, techoT = Math.max(70, h * .42);
+  if (T.de !== w) { T.de = w; const l = document.getElementById('c-tiro').getBoundingClientRect(), f = document.querySelector('.tiro .ficha').getBoundingClientRect(); T.tope = f.top < l.bottom - 9 ? (f.left - l.left) / l.width * w : w; }   // hasta dónde se ve: en la computadora, la ficha tapa la orilla
+  const tope = T.tope;
   if (!T.g.length) T.g = PUESTOS.map(([fx, fy, tipo]) => ({ fx, fy, tipo, hp:8, x:w * fx, y:h * fy, vx:0, vy:0, sale:0, t:Math.random() * 4 }));
   const pega = (g, d, ex = 0, ey = 0) => {
     g.hp -= d; g.golpe = .1; g.vx += ex; g.vy += ey; if (g.hp > 0 || g.sale > 0) return;
@@ -211,18 +214,32 @@ function pasoTiro(dt, w, h){
   };
   for (const g of T.g) {
     if (g.sale > 0) { g.sale -= dt; if (g.sale <= 0) Object.assign(g, { hp:8, x:w + 20, y:h * g.fy, vx:0, vy:0 }); continue; }
-    g.t += dt * (g.lento > 0 ? .4 : 1); g.golpe -= dt; g.lento -= dt; g.cae -= dt;
-    const v = g.lento > 0 ? 14 : 34, dx = w * g.fx - g.x, dy = h * g.fy - g.y, d = Math.hypot(dx, dy); if (d > 2) { g.x += dx / d * v * dt; g.y += dy / d * v * dt; }
+    g.t += dt * (g.mareo > 0 ? 0 : g.lento > 0 ? .4 : 1); g.golpe -= dt; g.lento -= dt; g.cae -= dt; g.mareo -= dt; g.arde -= dt; if (g.arde > 0) pega(g, dt * 1.6);
+    if (g.bateado > 0 && (g.bateado -= dt) > 0 && g.x > w - 8 && g.vx > 40) { g.x = w - 8; g.vx *= -.4; g.bateado = 0; pega(g, 4); chispas(T.ch, g.x, g.y - 20, 14, ['#fff','#ffd59a','#ffd45e'], .9); }
+    const v = g.mareo > 0 ? 0 : g.lento > 0 ? 14 : g.x > tope ? 95 : 34, dx = w * g.fx - g.x, dy = h * g.fy - g.y, d = Math.hypot(dx, dy); if (d > 2) { g.x += dx / d * v * dt; g.y += dy / d * v * dt; }
     g.x += g.vx * dt; g.y += g.vy * dt; g.vx *= Math.exp(-6 * dt); g.vy *= Math.exp(-6 * dt); g.y = Math.max(techoT, Math.min(h - 4, g.y));
   }
-  const vivos = T.g.filter(g => g.sale <= 0), lejos = g => Math.hypot(g.x - P.x, g.y - P.y), meta = vivos.filter(g => g.x < w - 6).sort((a, b) => lejos(a) - lejos(b))[0];
-  T.cd -= dt; T.cul = Math.max(0, T.cul - dt * 9); T.rayo = null;
+  const vivos = T.g.filter(g => g.sale <= 0), lejos = g => Math.hypot(g.x - P.x, g.y - P.y), meta = vivos.filter(g => g.x < (Q || t === 'llama' ? tope + 12 : w - 6)).sort((a, b) => lejos(a) - lejos(b))[0];
+  T.cd -= dt; T.cul = Math.max(0, T.cul - dt * 9); T.rayo = null; T.rayos = T.rayos.filter(r => (r.vida -= dt) > 0);
+  // Con un arma de cerca (o con el soplete, que llega poquito), el pollito corre a donde alcance; con las demás, regresa a su lugar.
+  { P.casa = w * .13; const llega = Q ? Q.alcance * .9 + 9 : t === 'llama' ? 62 : 0, va = llega && meta, lado = va && P.x > meta.x ? 1 : -1, ox = va ? Math.min(tope - 14, meta.x + lado * llega) : P.casa, oy = va ? meta.y + 2 : h * .72, dx = ox - P.x, dy = oy - P.y, d = Math.hypot(dx, dy), v = Math.min(d, 165 * dt); P.camina = d > 3 && dt > 0; if (d > .5) { P.x = Math.max(14, Math.min(w - 14, P.x + dx / d * v)); P.y += dy / d * v; } }
   if (meta) T.ang += (Math.atan2(meta.y - 12 - (P.y - 9), meta.x - P.x) - T.ang) * Math.min(1, dt * 10);
   const [bx, by] = boca(P.x, P.y, 1, T.ang, arma.id);
   if (t === 'rayo') { if (meta) { T.rayo = [bx, by, meta.x, meta.y - 12]; meta.lento = .5; if ((T.pulso -= dt) <= 0) { T.pulso = .12; pega(meta, .45); chispas(T.ch, meta.x, meta.y - 12, 2, ['#ff9ad0','#fff'], .5); } } }
+  else if (Q) {
+    if (T.cd <= 0 && meta && lejos(meta) < Q.alcance + 12) { T.cd = arma.espera; T.n++; T.golpe = Object.assign(golpeDe(arma, T.ang, T.n), { dio:new Set() }); }
+    const j = T.golpe; if (j) {
+      const antes = j.t; j.t += dt * 60; if (j.t > j.q.tarda + 22) T.golpe = null;
+      if (antes <= j.q.tarda && j.t > j.q.tarda && Q.modo === 'mazo') { T.aro.push({ x:P.x + Math.cos(j.a) * 20, y:P.y, r:4, fuego:true, mazo:true }); chispas(T.ch, P.x + Math.cos(j.a) * 24, P.y, 18, ['#fff0a3','#ffd59a','#b8703e'], .9); }
+      if (j.t >= j.q.tarda && antes < j.q.tarda + j.q.dura) for (const g of vivos) if (!j.dio.has(g) && g.sale <= 0 && alcanza(j, g.x - P.x, g.y - 12 - (P.y - 9), 13)) {
+        j.dio.add(g); const junto = arma.id === 'butter_knives' ? (g.seguidos = g.n === T.n - 1 ? Math.min(10, (g.seguidos || 0) + 1) : 0) : 0; g.n = T.n; const E = Q.empuje * 38;
+        if (Q.marea) g.mareo = 1.1; if (Q.topa) g.bateado = .8; pega(g, DANO[arma.id] * (1 + junto * .1), Math.cos(j.a) * E, Math.sin(j.a) * E); chispas(T.ch, g.x, g.y - 20, Q.modo === 'tritura' ? 3 : 6, ['#fff', ...FILO[arma.id].slice(1)], .7);
+      }
+    }
+  }
   else if (T.cd <= 0 && meta && !(t === 'bumeran' && T.b.length > 1)) {
     T.cd = arma.espera; T.cul = 1; T.n++;
-    const tira = (a, o = 0) => T.b.push({ x:bx - Math.sin(a) * o, y:by + Math.cos(a) * o, a, vx:Math.cos(a) * arma.rapidez * .9, vy:Math.sin(a) * arma.rapidez * .9, t, vida:t === 'migaja' ? .5 : t === 'bumeran' ? 3 : 2.4, reb:t === 'patito' ? 3 : 0, dio:new Set(), edad:0 });
+    const tira = (a, o = 0) => T.b.push({ x:bx - Math.sin(a) * o, y:by + Math.cos(a) * o, a, vx:Math.cos(a) * arma.rapidez * .9, vy:Math.sin(a) * arma.rapidez * .9, t, vida:t === 'migaja' ? .5 : t === 'llama' ? .36 : t === 'bumeran' ? 3 : 2.4, reb:t === 'patito' ? 3 : 0, dio:new Set(), edad:0 });
     if (t === 'tostada') { tira(T.ang, -5); tira(T.ang, 5); }
     else for (let i = 0; i < arma.tiros; i++) tira(T.ang + (Math.random() - .5) * arma.disp * (arma.tiros > 1 ? 1 : 1.6) + (t === 'patito' ? .5 * (T.n % 2 ? 1 : -1) : t === 'alada' ? (Math.random() - .5) * 1.6 : 0));
     if (t === 'cuac' && T.n % 6 === 0) { T.aro.push({ x:bx, y:by, r:4 }); vivos.forEach(g => { if (Math.hypot(g.x - bx, g.y - by) < 150) g.vx += 150; }); }
@@ -235,16 +252,19 @@ function pasoTiro(dt, w, h){
     b.x += b.vx * dt; b.y += b.vy * dt; let fin = b.vida <= 0;
     const arriba = b.y < 46 || b.y > h - 4, lado = b.x > w - 4 || b.x < 4;
     if (arriba || lado) { if (b.reb-- > 0) { if (arriba) b.vy *= -1; else b.vx *= -1; b.dio.clear(); b.x = Math.max(5, Math.min(w - 5, b.x)); b.y = Math.max(47, Math.min(h - 5, b.y)); } else if (!b.vuelve) fin = true; }
-    for (const g of vivos) if (!fin && !b.dio.has(g) && g.sale <= 0 && Math.abs(b.x - g.x) < 11 && b.y > g.y - 27 && b.y < g.y + 4) {
-      b.dio.add(g); pega(g, DANO[t], t === 'migaja' ? 60 : 14); chispas(T.ch, b.x, b.y, 3, ['#fff','#ffd45e','#ff8fb1'], .5);
+    for (const g of vivos) if (!fin && !b.dio.has(g) && g.sale <= 0 && Math.abs(b.x - g.x) < 13 && b.y > g.y - altoG(g.tipo, TRES) && b.y < g.y + 4) {
+      b.dio.add(g); const descuido = t === 'palillo' && g.hp >= 8; pega(g, DANO[b.t] * (descuido ? 3 : 1), t === 'migaja' ? 60 : t === 'llama' ? 3 : 14); if (descuido) { T.n3 = (T.n3 || 0) + 1; chispas(T.ch, b.x, b.y, 12, ['#9df07a','#fff'], .8); } chispas(T.ch, b.x, b.y, 3, ['#fff','#ffd45e','#ff8fb1'], .5);
       if (t === 'baguette') { T.aro.push({ x:b.x, y:b.y, r:6, fuego:true }); vivos.forEach(o => { if (o !== g && Math.hypot(o.x - b.x, o.y - b.y) < 62) pega(o, 5, (o.x - b.x) * 3, (o.y - b.y) * 2); }); chispas(T.ch, b.x, b.y, 26, ['#ffd45e','#ff9a3d','#fff'], 1.2); }
+      if (b.t === 'llama') g.arde = 1.4;
+      if (b.t === 'olla') { T.aro.push({ x:b.x, y:b.y, r:4, fuego:true, mazo:true }); for (let k = 0; k < 9; k++) { const a = k / 9 * 6.28 + Math.random() * .4; T.b.unshift({ x:b.x, y:b.y, a, vx:Math.cos(a) * 150, vy:Math.sin(a) * 110, t:'palomita', vida:.55, reb:0, dio:new Set([g]), edad:0 }); i++; } }
+      if (b.t === 'chispazo') { let de = g; const ya = new Set([g]); for (let k = 0; k < 3; k++) { const o = vivos.filter(q => !ya.has(q) && q.sale <= 0 && Math.hypot(q.x - de.x, q.y - de.y) < 130).sort((m, n) => Math.hypot(m.x - de.x, m.y - de.y) - Math.hypot(n.x - de.x, n.y - de.y))[0]; if (!o) break; T.rayos.push({ de:[de.x, de.y - 20], a:[o.x, o.y - 20], vida:.16 }); ya.add(o); pega(o, 1.8, 10); de = o; } }
       if (t === 'huevo') T.suelo.push({ x:g.x + 8, y:g.y, t:'huevo', vida:4 }); if (t === 'plasma') T.suelo.push({ x:g.x, y:g.y, t:'fuego', vida:3 });
-      if (t === 'patito' && b.reb-- > 0) b.vy = (b.vy > 0 ? -1 : 1) * Math.max(120, Math.abs(b.vy)); else if (t !== 'bumeran' && t !== 'larga') fin = true;
+      if (t === 'patito' && b.reb-- > 0) b.vy = (b.vy > 0 ? -1 : 1) * Math.max(120, Math.abs(b.vy)); else if (t !== 'bumeran' && t !== 'larga' && t !== 'llama') fin = true;
     }
     if (fin) T.b.splice(i, 1);
   }
   for (let i = T.suelo.length; i--;) { const q = T.suelo[i]; if ((q.vida -= dt) <= 0) { T.suelo.splice(i, 1); continue; } vivos.forEach(g => { if (Math.hypot(g.x - q.x, (g.y - q.y) * 1.8) > 18) return; if (q.t === 'huevo') { if (!(g.cae > 0)) g.vx += 70; g.cae = .5; } if (q.t === 'fuego') pega(g, dt * 2.4); }); }
-  T.aro = T.aro.filter(a => (a.r += dt * 190) < (a.fuego ? 62 : 150));
+  T.aro = T.aro.filter(a => (a.r += dt * 190) < (a.mazo ? 46 : a.fuego ? 62 : 150));
 }
 escena($('c-tiro'), (e, dt) => {
   const c = e.c, s = pixel(e, 158), w = e.w / s, h = e.h / s, W = w > 420 ? w * .74 : w; if (!decorado(e, 2, s)) return;
@@ -256,18 +276,21 @@ escena($('c-tiro'), (e, dt) => {
   }
   c.globalAlpha = 1;
   const cosas = T.g.filter(g => g.sale <= 0).map(g => [g.y, () => {
-    if (g.cae > 0) { c.save(); c.translate(g.x, g.y - 10); c.rotate(1.4); celda(c, ARTE.enemies[g.tipo][0], 0, 14, 1, true); c.restore(); } else guardia(c, g.tipo, g.x + (g.golpe > 0 ? 2 : 0), g.y, 1, g.t, true);
+    if (g.cae > 0) { c.save(); c.translate(g.x, g.y - 10); c.rotate(1.4); figura(c, g.tipo, 0, 0, 22, 1, true, TRES); c.restore(); } else guardia(c, g.tipo, g.x + (g.golpe > 0 ? 2 : 0), g.y, 1, g.t, T.p.x < g.x, 9, TRES);
+    const H = altoG(g.tipo, TRES); if (g.mareo > 0) for (let k = 0; k < 3; k++) { const a = e.t * 6 + k * 2.1; c.fillStyle = '#ffe27a'; c.fillRect(Math.round(g.x + Math.cos(a) * 12 - 1), Math.round(g.y - H - 3 + Math.sin(a) * 4), 3, 3); }
+    if (g.arde > 0) for (let k = 0; k < 4; k++) { const q = (e.t * 2.2 + k * .27) % 1; c.fillStyle = k % 2 ? '#ff7a3d' : '#ffd45e'; c.fillRect(Math.round(g.x - 9 + k * 6), Math.round(g.y - 8 - q * (H - 12)), 3, 3); }
     if (g.lento > 0) { c.strokeStyle = '#ff9ad0'; c.lineWidth = 1.5; c.beginPath(); c.ellipse(g.x, g.y, 13, 5, 0, 0, 7); c.stroke(); }
   }]);
-  cosas.push([T.p.y, () => pollito(c, T.p.x, T.p.y, 1, { dx:Math.cos(T.ang), dy:Math.sin(T.ang), camina:false, t:e.t, arma:arma.id, culatazo:T.cul })]); cosas.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
+  cosas.push([T.p.y, () => pollito(c, T.p.x, T.p.y, 1, { dx:Math.cos(T.ang), dy:Math.sin(T.ang), camina:T.p.camina, t:e.t, arma:arma.id, culatazo:T.cul, mano:arma.cerca && manoDe(arma, T.golpe) })]); cosas.sort((a, b) => a[0] - b[0]).forEach(q => q[1]());
   if (T.rayo) { const [a, b, x, y] = T.rayo; c.lineCap = 'round'; for (const [g, col] of [[7, 'rgba(255,107,143,.45)'], [4, '#ff6b8f'], [1.6, '#fff']]) { c.strokeStyle = col; c.lineWidth = g; c.beginPath(); c.moveTo(a, b); c.lineTo(x, y + Math.sin(e.t * 40)); c.stroke(); } }
-  T.b.forEach(b => bala(c, b, b.t === 'plasma' ? 1.7 : 1, e.t));
-  T.aro.forEach(a => { c.globalAlpha = Math.max(0, 1 - a.r / (a.fuego ? 62 : 150)); c.strokeStyle = a.fuego ? '#ffb347' : '#ffe27a'; c.lineWidth = a.fuego ? 9 : 4; c.beginPath(); c.arc(a.x, a.y, a.r, 0, 7); c.stroke(); }); c.globalAlpha = 1;
+  T.b.forEach(b => bala(c, b, b.t === 'plasma' ? 1.7 : b.t === 'llama' ? .7 + b.edad * 3 : 1, e.t)); if (T.golpe) estela(c, T.golpe, T.p.x, T.p.y, 1);
+  T.rayos.forEach(({ de:[a, b], a:[x, y] }) => { for (const [g, col] of [[4, 'rgba(120,200,255,.5)'], [1.6, '#fff']]) { c.strokeStyle = col; c.lineWidth = g; c.beginPath(); c.moveTo(a, b); for (let k = 1; k < 6; k++) c.lineTo(a + (x - a) * k / 6 + (Math.random() - .5) * 10, b + (y - b) * k / 6 + (Math.random() - .5) * 10); c.lineTo(x, y); c.stroke(); } });
+  T.aro.forEach(a => { c.globalAlpha = Math.max(0, 1 - a.r / (a.mazo ? 46 : a.fuego ? 62 : 150)); c.strokeStyle = a.fuego ? '#ffb347' : '#ffe27a'; c.lineWidth = a.fuego ? 9 : 4; c.beginPath(); c.arc(a.x, a.y, a.r, 0, 7); c.stroke(); }); c.globalAlpha = 1;
   pintaChispas(c, T.ch, dt, .8); c.restore();
 });
 
 /* ===== Las cinco sirenas ===== */
-const A = { n:3, g:[] }, LUGAR = [[-1,.02], [1,-.04], [-1.75,.16], [1.7,.14], [2.35,-.06], [-2.4,-.03], [3,.12], [-3.05,.15]];
+const UNO = GU.casa[ARTE.dePiso[0][0]], A = { n:3, g:[] }, LUGAR = [[-1,.02], [1,-.04], [-1.75,.16], [1.7,.14], [2.35,-.06], [-2.4,-.03], [3,.12], [-3.05,.15]];
 const LLEGAN = [2, 2, 3, 5, 5, 8], QUIENES = n => ['policia_pato','policia_rapido','policia_porra', ...(n >= 4 ? ['policia_antidisturbios','policia_granadero','ganso_k9'] : ['policia_pato','policia_rapido']), 'policia_pato','policia_porra'].slice(0, LLEGAN[n]);
 const focos = [1,2,3,4,5].map(i => { const b = document.createElement('button'); b.type = 'button'; b.addEventListener('click', () => ponAlerta(A.n === i ? i - 1 : i)); $('focos').append(b); return b; });
 function ponAlerta(n){
@@ -285,7 +308,7 @@ escena($('c-alerta'), (e, dt) => {
   c.save(); c.scale(s, s);
   A.g.forEach((g, i) => {
     g.entra = Math.max(0, g.entra - dt * 1.1); const [lx, ly] = LUGAR[i], lado = Math.sign(lx), x = m + lx * sep + lado * (A.n ? 14 : Math.min(56, m * .4)) + lado * Math.min(1, g.entra) * (m - Math.abs(lx) * sep) + (QUIETO ? 0 : Math.sin(e.t * 1.4 + i) * 3), y = Math.max(70, y0 + ly * h);
-    cosas.push([y, () => { guardia(c, g.tipo, x, y, 1, e.t * (A.n ? 1.3 : .6) + i, lado > 0); if (g.entra < .3) globo(c, x, y - 33, 1, A.n ? '!' : '?', A.n ? '#c8324a' : '#17707a'); }]);
+    cosas.push([y, () => { guardia(c, g.tipo, x, y, 1, e.t * (A.n ? 1.3 : .6) + i, lado > 0, 9, UNO); if (g.entra < .3) globo(c, x, y - altoG(g.tipo, UNO) - 2, 1, A.n ? '!' : '?', A.n ? '#c8324a' : '#17707a'); }]);
   });
   cosas.push([y0, () => pollito(c, m, y0, 1, { dx:Math.sin(e.t * .8) >= 0 ? 1 : -1, dy:0, camina:false, t:e.t, arma:arma.id })]); cosas.sort((a, b) => a[0] - b[0]).forEach(q => q[1]()); c.restore();
 });

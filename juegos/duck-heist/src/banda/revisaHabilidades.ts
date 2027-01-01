@@ -40,12 +40,12 @@ export const INTERFERENCIA: Casos = {
   'apagadas también se rompen': () => conGuardado(() => { const e = enSala('radio'), q = vivo(e, 'torreta_banco', 'turret', 200, 176); handleActiveItem(e); corre(e, 200); return vida(q) <= 0 && 'el dron no le quitó nada'; }),
   'tocar una máquina apagada no lastima': () => conGuardado(() => { const e = enSala('radio'); vivo(e, 'robot_cajero', 'atm', 122, 176); handleActiveItem(e); corre(e, 60); return e.player.hp !== 5 && `quedó con ${e.player.hp}`; }),
   'el reloj de las cámaras se detiene': () => conGuardado(() => { const e = enSala('radio'), c = getContentOf(e); vivo(e, 'security_camera', 'camera', 380, 90); c.securityTimer = 200; handleActiveItem(e); e.drone = null; corre(e, 100); const a = c.securityTimer; corre(e, 230); return [a !== 200 && `bajó a ${a}`, c.securityTimer! >= 200 && 'ya no volvió a correr']; }),
-  'del jefe solo callan sus torretas y cámaras': () => conGuardado(() => {
+  'a un jefe máquina se le apaga el cañón, y sigue peleando': () => conGuardado(() => {
     const juega = (apaga: boolean) => {
       const e = enSala('radio'), j = vivo(e, 'director_seguridad', 'boss', 300, 120, { isBoss: true, bossType: 'director_seguridad', size: 40, bossParts: bossPartsFor('director_seguridad'), bossPhase: 0, fireCooldown: 30 });
-      if (apaga) handleActiveItem(e); e.drone = null; let t = 0, antes = 0; corre(e, 290, () => { const n = malas(e); if (n > antes) t += n - antes; antes = n; e.player.hp = 5; e.player.iFrames = 9; }); return { t, j, apagado: sinCorriente(e, j) };
+      if (apaga) handleActiveItem(e); e.drone = null; let t = 0, antes = 0; const hizo = new Set<string>(); corre(e, 290, () => { if (j.hace && j.hace !== 'pasea') hizo.add(j.hace); const n = malas(e); if (n > antes) t += n - antes; antes = n; e.player.hp = 5; e.player.iFrames = 9; }); return { t, j, hizo, apagado: sinCorriente(e, j) };
     };
-    const si = juega(true), no = juega(false); return [si.apagado && 'el jefe se apagó', si.t === 0 && 'el jefe dejó de pelear', no.t <= si.t && `con torretas tira ${no.t} y sin ellas ${si.t}`, si.j.bossParts!.some(q => q.destroyed) && 'le rompió piezas'];
+    const si = juega(true), no = juega(false); return [si.apagado && 'el jefe se apagó', !si.hizo.size && 'el jefe dejó de pelear', (si.hizo.has('rafaga') || si.hizo.has('laser')) && `usó el cañón: ${[...si.hizo]}`, no.t <= si.t && `con cañón tira ${no.t} y sin él ${si.t}`, si.j.bossParts!.some(q => q.destroyed) && 'le rompió piezas'];
   }),
   'trae su propio dron esos segundos': () => conGuardado(() => { const e = enSala('radio'); handleActiveItem(e); const hay = e.drone?.life; corre(e, 302); return [hay !== 300 && `dron de ${hay} cuadros`, !!e.drone && 'el dron se quedó']; }),
   'recarga en doce segundos y nunca se queda prendida': () => conGuardado(() => {
