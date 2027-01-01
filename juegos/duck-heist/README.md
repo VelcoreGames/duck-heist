@@ -111,7 +111,7 @@ Lo revisa la parte `mapa` (`src/atraco/revisaMapa.ts`) en 1,200 pisos, y `valida
 
 Si cambias un arma, un guardia o la curva: corre `armas` y `equilibrio` de la revisión, y compara contra la versión publicada con `tools/equilibrio/compara.cjs` (arriba del archivo dice cómo). La meta es que quien ganaba 50 de cada 100 atracos siga cerca de 50. Hacen falta 48 corridas o más por lado: con 24, la misma versión sale hasta 16 puntos arriba o abajo. `tools/equilibrio/tiros.cjs` dice cuántos tiros de los guardias se gastan en los muebles.
 
-Resultado de la 1.7 contra la 1.6: de quien ganaba 50 de cada 100 atracos en el banco ahora gana 54 en Normal (144 corridas, mitad en PC y mitad en celular), 53 en Difícil (48) y 51 en Loco por el pan (48); en el tren, 48 en Normal (72) y 42 en Difícil (48). En Fácil salió más fácil: 73, con solo 24 corridas. Se encuentran unos 39 objetos por atraco, antes 51. Sin fin da los mismos golpes en las primeras doce rondas.
+Resultado de la 1.7 contra la 1.6: de quien ganaba 50 de cada 100 atracos en el banco ahora gana 54 en Normal (144 corridas, mitad en PC y mitad en celular), 53 en Difícil (48) y 51 en Loco por el pan (48); en el tren, 48 en Normal (72) y 42 en Difícil (48). En Fácil salió más fácil: 65 (72). Se encuentran unos 39 objetos por atraco, antes 51. Sin fin da los mismos golpes en las primeras doce rondas.
 
 ### Las salas (`src/salas/`)
 
