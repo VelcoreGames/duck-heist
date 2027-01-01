@@ -161,8 +161,8 @@ export const DIFFICULTY_MODES:DifficultyMode[] = ['easy','normal','hard','mad'];
 export const DIFFICULTIES:Record<DifficultyMode,DifficultyDef> = {
   easy:{label:'FÁCIL',desc:'Más margen para aprender. Enemigos más lentos y menos agresivos.',hp:.7,dmg:.72,speed:.92,fire:1.24,count:.86,elite:.55,startHearts:1,floorHeal:2},
   normal:{label:'NORMAL',desc:'La experiencia actual de Duck Heist. Equilibrada y recomendada.',hp:1,dmg:1,speed:1,fire:1,count:1,elite:1,startHearts:0,floorHeal:1},
-  hard:{label:'DIFÍCIL',desc:'Más presión, enemigos más resistentes y ataques más frecuentes.',hp:1.28,dmg:1.18,speed:1.06,fire:.88,count:1.1,elite:1.35,startHearts:0,floorHeal:.5},
-  mad:{label:'LOCO POR EL PAN',desc:'El banco va a por ti. Máxima presión, más élites y casi sin respiro.',hp:1.34,dmg:1.24,speed:1.08,fire:.8,count:1.14,elite:1.55,startHearts:0,floorHeal:.5},
+  hard:{label:'DIFÍCIL',desc:'Más presión, enemigos más resistentes y ataques más frecuentes.',hp:1.28,dmg:1.24,speed:1.06,fire:.88,count:1.2,elite:1.35,startHearts:0,floorHeal:.5},
+  mad:{label:'LOCO POR EL PAN',desc:'El banco va a por ti. Máxima presión, más élites y casi sin respiro.',hp:1.34,dmg:1.3,speed:1.08,fire:.8,count:1.22,elite:1.55,startHearts:0,floorHeal:.5},
 };
 let activeDifficulty:DifficultyMode = 'normal';
 let activeDailyModifiers:import('./types').DailyModifier[]=[];
@@ -3778,7 +3778,8 @@ function seRompe(engine:GameEngine,content:RoomContent,q:Projectile) {
   if(q.alRomper!=='palomitas'){rompe(content,q);return;}
   if(q.deOtro)return;
   const golpe=q.damage*.45;spawn(engine,q.x,q.y,'crumb',6,'#fff1c9');spawn(engine,q.x,q.y,'spark',4,'#ffd45e');playPop(q.x);
-  for(const s of palomitas(combo(engine,'extra_butter')?16:8,random))engine.projectiles.push(makeProjectile(q.x,q.y,Math.cos(s.a)*s.v,Math.sin(s.a)*s.v,'palomita',golpe,true,s.vida,{sourceWeapon:q.sourceWeapon,damageScaled:true,originDamage:golpe,radius:4,burning:q.burning,knockback:.6,hitEnemies:new Set(q.hitEnemies)}));
+  // Con todas las yemas y la mantequilla encima, las ollas llenaban la sala: si ya vuelan muchas balas, truena con menos.
+  for(const s of palomitas(Math.max(3,Math.min(combo(engine,'extra_butter')?16:8,190-engine.projectiles.length)),random))engine.projectiles.push(makeProjectile(q.x,q.y,Math.cos(s.a)*s.v,Math.sin(s.a)*s.v,'palomita',golpe,true,s.vida,{sourceWeapon:q.sourceWeapon,damageScaled:true,originDamage:golpe,radius:4,burning:q.burning,knockback:.6,hitEnemies:new Set(q.hitEnemies)}));
 }
 
 function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
