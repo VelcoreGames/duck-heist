@@ -13,12 +13,14 @@ const pisoRival = SH => Math.round(Math.min(SH * .62, SH - 56));
    El ruedo está en (RX, RY) de la imagen y cae justo donde pisa el rival */
 const Fondos = {
   im: {}, RX: 592, RY: 188,
-  pide(id) { if (!id || this.im[id] || !PAL[id]) return; const i = new Image(), o = this.im[id] = { i, ok: 0 }; i.onload = () => o.ok = 1; i.onerror = () => o.ok = -1; i.src = 'fondo-' + id + '.webp'; },
-  dame(id, W, SH) {
-    const o = this.im[id]; if (!o) { this.pide(id); return null; } if (o.ok !== 1) return null; const k = W + 'x' + SH; if (o.k === k) return o.c;
-    const { i } = o, w = W * 2, h = SH * 2, px = Math.round(w * .74), py = pisoRival(SH) * 2, e = Math.max(1, Math.ceil(Math.max(px / this.RX, (w - px) / (i.width - this.RX), py / this.RY, (h - py) / (i.height - this.RY)) * 4) / 4), c = mk(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    x.drawImage(i, 0, 0, i.width, i.height, Math.round(px - this.RX * e), Math.round(py - this.RY * e), Math.round(i.width * e), Math.round(i.height * e)); c.hd = 1; o.k = k; return o.c = c;
-  }
+  pide(id) { if (!id || this.im[id] || !PAL[id] && id !== 'portada') return; const i = new Image(), o = this.im[id] = { i, ok: 0 }; i.onload = () => o.ok = 1; i.onerror = () => o.ok = -1; i.src = 'fondo-' + id + '.webp'; },
+  /* la imagen con su punto (rx, ry) puesto en (px, py) del lienzo, agrandada lo justo para llenarlo */
+  pon(id, w, h, px, py, rx, ry) {
+    const o = this.im[id]; if (!o) { this.pide(id); return null; } if (o.ok !== 1) return null; const k = [w, h, px, py].join(); if (o.k === k) return o.c;
+    const { i } = o, e = Math.max(1, Math.ceil(Math.max(px / rx, (w - px) / (i.width - rx), py / ry, (h - py) / (i.height - ry)) * 4) / 4), c = mk(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.drawImage(i, 0, 0, i.width, i.height, Math.round(px - rx * e), Math.round(py - ry * e), Math.round(i.width * e), Math.round(i.height * e)); c.hd = 1; o.k = k; return o.c = c;
+  },
+  dame(id, W, SH) { return this.pon(id, W * 2, SH * 2, Math.round(W * 1.48), pisoRival(SH) * 2, this.RX, this.RY); }
 };
 function battleBg(id, W0, H0) {
   const nuevo = Fondos.dame(id, W0, H0); if (nuevo) return nuevo; if (id === 'interior') id = 'pradera';

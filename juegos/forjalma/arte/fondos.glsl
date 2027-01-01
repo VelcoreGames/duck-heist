@@ -2,6 +2,11 @@
 precision highp float; precision highp int;
 // Fondos de duelo: una escena por zona (ESC). Salen relieve, luz y material; fondos.py les pone el color de la zona.
 // materiales: 1 piedra 2 suelo 3 camino 4 follaje 5 madera 6 hierro 7 brasa 8 agua 9 hueso 10 oro 11 cielo lejano 12 luz fría 13 tela 14 losa 15 nieve 16 a 19 vidrio
+#if ESC==23
+#define HZ 280.
+#else
+#define HZ 174.
+#endif
 uniform vec2 R_; uniform vec3 L1,L2,LM,K,LW;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1; layout(location=2) out vec4 o2;
 #define S smoothstep
@@ -247,6 +252,20 @@ vec2 esc(vec3 p){vec2 r=vec2(99,1);
   r=ruedo(p,r,14.,0.);
   return r;}
 #endif
+#if ESC==23
+float espada(vec3 q,float h){float d=max((abs(q.x)-.095+.02*q.y/h)*.7,max(abs(q.z)-.028+.10*abs(q.x),abs(q.y-h*.5)-h*.5));d=min(d,bx(q-vec3(0,h,0),vec3(.30-.05*abs(q.x),.045,.05),.02));d=min(d,cn(q,vec3(0,h,0),vec3(0,h+.42,0),.036,.032));return min(d,length(q-vec3(0,h+.47,0))-.065);}
+vec2 esc(vec3 p){vec2 r=vec2(99,1);
+  // el risco, el valle con su río de lava y el volcán
+  {float bo=.35+1.1*(ns(vec3(p.x*.55,1.,3.))-.5)+.5*(ns(vec3(p.x*1.9,4.,3.))-.5)-.9*S(-2.2,-4.6,p.x)*S(-8.,-5.,p.x);float d=p.y+.03-.16*fb(p*vec3(.7,0,.7))-.07*abs(fb(p*vec3(1.9,0,1.9))-.5);vec3 g=p*vec3(1.1,.35,1.1);float pa=bo-p.z-.45*fb(g*1.7)-.12*max(-p.y,0.);U(max(d,pa)*.6,1.)}
+  {float y=-5.2+1.3*fb(p*vec3(.22,0,.22))+.06*max(-p.z-16.,0.);float c=p.x-1.6-2.6*sin(p.z*.21+.6)-.5*sin(p.z*.7);float w=.55+.05*max(-p.z,0.);float u=S(w+.9,w*.8,abs(c));U((p.y-y+1.0*u)*.6,u>.93?7.:2.)}
+  {vec3 q=(p-vec3(3.4,-4.,-31.))/1.18;float an=atan(q.x,q.z);float l=length(q.xz);float y=14.2-l*.86-1.1*abs(sin(an*6.+.6*fb(q*.4)))*S(0.,6.,l)+1.1*fb(q*.7);y=min(y,11.4-1.5*S(1.7,.6,abs(q.x+.2)));float v=abs(sin(an*2.5+.45*sin(l*.8)+.3*sin(l*2.1)));U((q.y-y)*.45,v<.085&&l>1.4?7.:1.) U(el(q-vec3(-.2,9.9,0),vec3(2.3,.9,2.3)),7.)}
+  U(sierra(p+vec3(0,4.,0),38.,10.,.35),11.)
+  for(int i=0;i<13;i++){float f=float(i);float x=-19.+f*3.1+1.4*h2(f);if(abs(x-3.)<4.)continue;vec3 q=p-vec3(x,-5.,-12.-6.*h2(f+2.));q.x+=.18*q.y*sin(f*3.);float an=atan(q.x,q.z);float al=4.6+2.6*h2(f+5.);U(max(length(q.xz)-1.6*(1.-q.y/al)-.22*sin(an*5.+f)*S(al,0.,q.y)-.35*(fb(q*1.3)-.5),q.y-al*.96)*.5,1.)}
+  // campo de espadas clavadas
+  for(int i=0;i<11;i++){float f=float(i);float x=i<3?-7.6+f*.62:-2.4+(f-3.)*.98;vec3 q=p-vec3(x+.3*h2(f+1.),-.18,2.2+1.5*sin(f*4.3)*.7);if(length(q.xy-vec2(0,.9))>1.7)continue;q=rz(q,(h2(f+7.)-.5)*.62);q=ry(q,(h2(f+3.)-.5)*1.3);U(espada(q,.78+.55*h2(f+9.))*.8,mod(f,4.)==2.?10.:6.)}
+  for(int i=0;i<10;i++){float f=float(i);U(roca(p,vec3(-8.+f*1.62,.0,2.5+1.3*h2(f+4.)),vec3(.38,.24,.32)*(.6+.9*h2(f)),f*3.),1.)}
+  return r;}
+#endif
 // lo de atrás se repite en espejo hacia la orilla izquierda, para que no quede vacía
 #if ESC==3||ESC==7||ESC==11||ESC==18
 #define MZ -6.
@@ -255,7 +274,7 @@ vec2 esc(vec3 p){vec2 r=vec2(99,1);
 #else
 #define MZ -99.
 #endif
-bool esp(vec3 p){return p.z>MZ&&p.x<-9.6;}
+bool esp(vec3 p){return ESC!=23&&p.z>MZ&&p.x<-9.6;}
 vec3 dob(vec3 p){if(esp(p))p.x=-19.2-p.x;return p;}
 vec2 map(vec3 p){return esc(dob(p));}
 float dt(vec3 p,float m){if(m==1.||m==14.||m==11.)return .03*fb(p*7.);if(m==5.)return .012*fb(p*vec3(14,3,14));if(m==2.||m==3.)return .02*fb(p*9.);if(m==4.)return .05*ns(p*9.);if(m==15.||m==12.)return .01*fb(p*6.);if(m==6.||m==10.)return .004*fb(p*16.);if(m==8.)return .02*ns(p*vec3(2.,1.,7.));return 0.;}
@@ -264,7 +283,7 @@ vec3 nr(vec3 p,float m,float e){vec2 k=vec2(1,-1)*e;vec3 n=vec3(0);
   G(k.xyy) G(k.yyx) G(k.yxy) G(k.xxx) return normalize(n);}
 float som(vec3 o,vec3 d,float mx){float t=.05,s=1.;for(int i=0;i<26;i++){float h=map(o+d*t).x;s=min(s,9.*h/t);t+=clamp(h,.04,.45);if(s<.02||t>mx)break;}return clamp(s,0.,1.);}
 // La cámara es la misma para todas: el ruedo cae en el punto donde pisa el rival
-void main(){vec3 CP=vec3(0,2,10),f=normalize(vec3(0,.45,.3)-CP),s=normalize(cross(f,vec3(0,1,0))),q=cross(s,f);vec2 u=vec2(gl_FragCoord.x-484.,gl_FragCoord.y-(R_.y-174.))/349.3;vec3 d=normalize(f+u.x*s+u.y*q),ro=CP;
+void main(){vec3 CP=vec3(0,2,10),f=normalize(vec3(0,.45,.3)-CP),s=normalize(cross(f,vec3(0,1,0))),q=cross(s,f);vec2 u=vec2(gl_FragCoord.x-484.,gl_FragCoord.y-(R_.y-HZ))/349.3;vec3 d=normalize(f+u.x*s+u.y*q),ro=CP;
   float t=3.;vec2 h;bool ok=false;for(int i=0;i<150;i++){h=map(ro+d*t);if(h.x<.0009*t){ok=true;break;}t+=h.x*.9;if(t>46.)break;}
   o0=vec4(0);o1=vec4(0);o2=vec4(0,0,0,1);if(!ok)return;
   vec3 p=ro+d*t;float m=h.y;vec3 n=nr(p,m,.0012*t);float ao=0.,w=1.;for(int i=1;i<6;i++){float z=.05*float(i*i)*.5+.01;ao+=w*(z-map(p+n*z).x);w*=.62;}ao=clamp(1.-2.2*ao,0.,1.);

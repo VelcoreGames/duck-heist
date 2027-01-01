@@ -3,7 +3,10 @@ import json, os, sys
 import numpy as np
 from PIL import Image, ImageFilter
 D = sys.argv[1]; AQ = os.path.dirname(os.path.abspath(__file__)); CF = json.load(open(AQ + '/fondos.json')); PAL = json.load(open(D + '/colores.json')); W, H = 800, 308; OU = os.environ.get('SALE', AQ + '/../publico')
-Y, X = np.mgrid[0:H, 0:W]; BAY = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[Y % 4, X % 4] / 16 - .47; V4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
+def medida(h):
+    global H, X, Y, BAY
+    H = h; Y, X = np.mgrid[0:H, 0:W]; BAY = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[Y % 4, X % 4] / 16 - .47
+medida(308); V4 = ((1, 0), (-1, 0), (0, 1), (0, -1))
 rgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float)
 mez = lambda a, b, t: a + (b - a) * t
 def rampa(P, n=9):
@@ -20,7 +23,8 @@ def ruido(s, ex, ey, n=3):
     for _ in range(n):
         g = r.rand(int(H / ey) + 3, int(W / ex) + 3); o += a * np.asarray(Image.fromarray((g * 255).astype('u1')).resize((int((g.shape[1]) * ex), int(g.shape[0] * ey)), 3).crop((0, 0, W, H)), float) / 255; t += a; a *= .5; ex = max(2, ex / 2); ey = max(2, ey / 2)
     return o / t
-def cielo(z, c, hz=132):
+def cielo(z, c):
+    hz = c.get('hz', 132)
     S = [rgb(q) for q in c['cielo']]; n = c['n0']; t = np.clip(Y / hz, 0, 1) ** 1.15; q = np.clip(np.floor(t * (n - 1) + BAY * .55 + .5), 0, n - 1) / (n - 1) * 3; i = np.minimum(q.astype(int), 2); S = np.array(S); C = S[i] + (S[i + 1] - S[i]) * (q - i)[..., None]; s = c['e']
     if z in ('umbria', 'glaciar', 'pradera', 'santuario', 'cumbre'):
         r = np.random.RandomState(s)
@@ -47,8 +51,8 @@ def cielo(z, c, hz=132):
 def brillo(C, M, col, rs):
     i = Image.fromarray((np.clip(M, 0, 1) * 255).astype('u1')); g = sum(np.asarray(i.filter(ImageFilter.GaussianBlur(r)), float) / 255 * k for r, k in rs); g = np.clip(np.round(g * 12 + BAY * .55) / 12, 0, .8)[..., None]; return 255 - (255 - C) * (1 - g * rgb(col) / 255)
 def pinta(z):
-    c = CF[z]; a = np.fromfile(f'{D}/{z}.raw', 'u1').reshape(3, H, W, 4)[:, ::-1] / 255.; hay = a[0, ..., 3] > .5; m = np.where(hay, (a[0, ..., 0] * 32).astype(int), 0); w1, w2 = a[0, ..., 1] * 2, a[0, ..., 2] * 2; mo = a[1, ..., 0] * 2; am, ri, Z = a[1, ..., 1], a[1, ..., 2], np.where(hay, a[1, ..., 3] * 48, 60.); wr = a[2, ..., 0]
-    P = PAL[z]; R = dict(FIJO); R[1] = de5(P['rock']); R[2] = de5(P['g']); R[3] = de5(P['d']); R[4] = de5(P['tree']); R[14] = de5([P['rock'][i] for i in (1, 2, 3, 3, 4)]) * .92; R[11] = R[1]; R[13] = TELA; R[8] = h7(AGUA.get(z, AGUA['puerto'])); R[12] = h7(FRIA.get(z, FRIA['santuario']))
+    c = CF[z]; medida(c.get('h', 308)); a = np.fromfile(f'{D}/{z}.raw', 'u1').reshape(3, H, W, 4)[:, ::-1] / 255.; hay = a[0, ..., 3] > .5; m = np.where(hay, (a[0, ..., 0] * 32).astype(int), 0); w1, w2 = a[0, ..., 1] * 2, a[0, ..., 2] * 2; mo = a[1, ..., 0] * 2; am, ri, Z = a[1, ..., 1], a[1, ..., 2], np.where(hay, a[1, ..., 3] * 48, 60.); wr = a[2, ..., 0]
+    P = PAL[c.get('pal', z)]; R = dict(FIJO); R[1] = de5(P['rock']); R[2] = de5(P['g']); R[3] = de5(P['d']); R[4] = de5(P['tree']); R[14] = de5([P['rock'][i] for i in (1, 2, 3, 3, 4)]) * .92; R[11] = R[1]; R[13] = TELA; R[8] = h7(AGUA.get(z, AGUA['puerto'])); R[12] = h7(FRIA.get(z, FRIA['santuario']))
     if z == 'cumbre': R[9] = rampa([rgb(q) for q in '#1c1a34 #302e54 #4c4878 #7470a8 #a8a4d0'.split()])
     if z == 'primera': R[19] = FIJO[6]
     em = (m == 7) | ((m >= 16) & (m <= 19) & (z == 'capilla')); cri = (m == 12) & (z not in ('glaciar',))
@@ -71,7 +75,7 @@ def pinta(z):
     C = brillo(C, (m == 7).astype(float) * (.7 if z == 'ciudad' else 1), c['luz'], ((4, .22), (13, .42), (38, .5)))
     if cri.any() and z != 'bosque': C = brillo(C, cri.astype(float), '#%02x%02x%02x' % tuple(int(v) for v in R[12][6]), ((4, .25), (16, .38)))
     if z == 'capilla': C = brillo(C, (m >= 16).astype(float), '#ffd890', ((4, .2), (26, .4)))
-    v = np.clip(np.hypot((X - 500) / W, (Y - 165) / H * .72) - .36, 0, 1) * 1.35; C *= (1 - np.clip(np.round(v * 9 + BAY * .6) / 9, 0, .6))[..., None]
+    v = np.clip(np.hypot((X - 500) / W, (Y - H * .535) / H * .72) - .36, 0, 1) * 1.35; C *= (1 - np.clip(np.round(v * 9 + BAY * .6) / 9, 0, .6))[..., None]
     return C.clip(0, 255).astype('u1')
 def reduce(C, n=80):
     """Pocos colores, y que los vivos (fuego, vidrios) no se pierdan entre los grises: pesan más al elegir la paleta"""
