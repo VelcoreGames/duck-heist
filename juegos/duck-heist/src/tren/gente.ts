@@ -131,7 +131,7 @@ function guardagujas(q: Enemy, c: RoomContent, m: Manos) {
 }
 
 // ---- Lo que queda ardiendo en el piso: primero avisa dónde cae, luego quema un rato.
-type Prende = { r: number; avisa: number; dura: number; de: 'crepa' | 'brasa'; desde?: { x: number; y: number } };
+type Prende = { r: number; avisa: number; dura: number; de: 'crepa' | 'brasa' | 'masa' | 'aceite'; desde?: { x: number; y: number } };
 export function enciende(c: RoomContent, x: number, y: number, con: Prende) { (c.lumbre ??= []).push({ x: entre(x, T * 1.3, CANVAS_WIDTH - T * 1.3), y: entre(y, T * 1.3, CANVAS_HEIGHT - T * 1.3), total: con.avisa, ...con }); if (c.lumbre.length > 48) c.lumbre.shift(); }
 /** Un cuadro de la lumbre. Cada aparato revisa a su propio pollito. */
 export function pasoLumbre(c: RoomContent, x: number, y: number, quema: () => void) {
@@ -141,7 +141,7 @@ export function pasoLumbre(c: RoomContent, x: number, y: number, quema: () => vo
 
 // ---- Lo que vuela.
 /** Cuánto dura en el aire y cuántas veces rebota. */
-export const BALAS: Record<string, { vida: number; rebota?: number }> = { carta: { vida: 150 }, plato: { vida: 190, rebota: 1 }, pluma_buho: { vida: 130 }, boleto: { vida: 190 }, carbon: { vida: 170 }, palanca: { vida: 190, rebota: 2 } };
+export const BALAS: Record<string, { vida: number; rebota?: number }> = { carta: { vida: 150 }, plato: { vida: 190, rebota: 1 }, pluma_buho: { vida: 130 }, boleto: { vida: 190 }, carbon: { vida: 170 }, palanca: { vida: 190, rebota: 2 }, silla: { vida: 210, rebota: 2 }, estrella: { vida: 170 }, perno: { vida: 170 }, pluma_acero: { vida: 170 }, bola_masa: { vida: 190 } };
 /** La carta pierde vuelo hasta pararse y se regresa por donde vino. */
 export function vuelve(p: Projectile) { p.ida ??= { x: p.vx, y: p.vy }; const k = 2 * p.lifetime / p.maxLifetime - 1; p.vx = p.ida.x * k; p.vy = p.ida.y * k; }
 

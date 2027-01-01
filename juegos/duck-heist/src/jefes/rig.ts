@@ -1,7 +1,7 @@
 // Arma a cada jefe por piezas, lo guarda y lo pinta con su pose.
 import type { Enemy } from '../game/types';
 import { halo, pareja, Pieza, type Color, type Fin, type Hoja } from './taller';
-import { fichaDe, MEDIDA, type Ficha, type Nivel } from './estilos';
+import { formaDe, MEDIDA, type Ficha, type Nivel } from './estilos';
 import { pose, type Mov, type Pose } from './gesto';
 import { ARMADORES } from './dibujo';
 
@@ -20,20 +20,20 @@ export interface Figura { f: Ficha; z: number; capas: Capa[]; luces: Luz[]; ejes
 export const DIBUJO = 170; const figuras = new Map<string, Figura>(), TOPE = 26; let uso = 0;
 const EJES: Record<Miembro, [number, number]> = { raiz: [0, 0], torso: [0, -36], cabeza: [0, -104], brazoA: [-42, -92], brazoB: [42, -92], pieA: [-17, -34], pieB: [17, -34], atras: [0, -104], arma: [-62, -46] };
 /** La figura de ese jefe. Nace vacía: sus piezas se dibujan conforme se ocupan o poco a poco con `adelanta`. */
-export function figuraDe(id: string, nivel?: Nivel): Figura {
-  const k = id + (nivel ?? ''); let g = figuras.get(k); if (!g) {
-    const f = fichaDe(id, nivel), z = MEDIDA[f.nivel].alto / DIBUJO, plano = ARMADORES[f.estilo](f); g = { f, z, luces: plano.luces, ejes: { ...EJES, ...plano.ejes, arma: plano.mano }, sombra: plano.sombra * z, capas: plano.trazos.map(t => ({ ...t, x: 0, y: 0 })), faltan: plano.trazos.length, uso: 0 }; figuras.set(k, g);
+export function figuraDe(id: string, fase = 0, nivel?: Nivel): Figura {
+  const o = formaDe(id, fase, nivel), k = `${id}:${o.cual}${nivel ?? ''}`; let g = figuras.get(k); if (!g) {
+    const f = o.f, z = MEDIDA[f.nivel].alto / DIBUJO, plano = ARMADORES[f.estilo](f); g = { f, z, luces: plano.luces, ejes: { ...EJES, ...plano.ejes, arma: plano.mano }, sombra: plano.sombra * z, capas: plano.trazos.map(t => ({ ...t, x: 0, y: 0 })), faltan: plano.trazos.length, uso: 0 }; figuras.set(k, g);
     if (figuras.size > TOPE) { let v = ''; for (const [n, o] of figuras) if (o !== g && (!v || o.uso < figuras.get(v)!.uso)) v = n; figuras.delete(v); }
   } g.uso = ++uso; return g;
 }
 function dibuja(g: Figura, c: Capa) { const [a, t, b] = c.caja ?? [104, -200, 8], p = new Pieza(a, t, b, g.z); c.haz(p); c.h = p.fin(c.fin); g.faltan--; }
 /** Va dibujando a los que faltan sin pasarse de `ms`. Dice si ya acabó. */
-export function adelanta(ids: string[], ms = 4) { const f = performance.now() + ms; for (const id of ids) { const g = figuraDe(id); if (g.faltan) for (const c of g.capas) if (c.h === undefined) { dibuja(g, c); if (performance.now() > f) return false; } } return true; }
+export function adelanta(ids: string[], ms = 4, fase = 0) { const f = performance.now() + ms; for (const id of ids) { const g = figuraDe(id, fase); if (g.faltan) for (const c of g.capas) if (c.h === undefined) { dibuja(g, c); if (performance.now() > f) return false; } } return true; }
 
 export interface Opciones { /** Cuánto se ve, del 0 al 1. */ alfa?: number; /** Destello del golpe, del 0 al 1. */ golpe?: number; color?: Color; voltea?: boolean; anda?: number; nivel?: Nivel; sinSombra?: boolean; sinLuz?: boolean; /** Todo de un color: para la presentación en negro. */ silueta?: Color }
 type Quien = Pick<Enemy, 'bossType' | 'bossPhase' | 'gesto' | 'gestoK' | 'alto' | 'bossParts'> & { id?: number };
 const viva = (q: Quien, id?: string) => !id || !q.bossParts?.length || (q.bossParts.find(b => b.id === id)?.hp ?? 1) > 0;
-export const seVe = (c: { desde?: number; hasta?: number; pieza?: string; si?: (q: { gesto?: string }) => boolean }, q: Quien) => (!c.si || c.si(q)) && (c.desde ?? 0) <= q.bossPhase && q.bossPhase < (c.hasta ?? 9) && viva(q, c.pieza);
+export const seVe = (c: { desde?: number; hasta?: number; pieza?: string; si?: (q: { gesto?: string }) => boolean }, q: Quien, fase = formaDe(q.bossType, q.bossPhase).fase) => (!c.si || c.si(q)) && (c.desde ?? 0) <= fase && fase < (c.hasta ?? 9) && viva(q, c.pieza);
 const mueve = (c: CanvasRenderingContext2D, e: [number, number], z: number, m: Mov) => { c.translate(Math.round(e[0] * z + m[0]), Math.round(e[1] * z + m[1])); if (m[2]) c.rotate(m[2]); if (m[3] !== 1 || m[4] !== 1) c.scale(m[3], m[4]); c.translate(-Math.round(e[0] * z), -Math.round(e[1] * z)); };
 /** Deja el lienzo parado en ese miembro. */
 function entra(c: CanvasRenderingContext2D, g: Figura, p: Pose, de: Miembro) {
@@ -41,12 +41,12 @@ function entra(c: CanvasRenderingContext2D, g: Figura, p: Pose, de: Miembro) {
   if (de === 'arma') { mueve(c, g.ejes.brazoA, z, p.brazoA); return mueve(c, g.ejes.arma, z, [0, 0, p.arma - p.brazoA[2], 1, 1]); } mueve(c, g.ejes[de], z, p[de]);
 }
 function piezas(c: CanvasRenderingContext2D, g: Figura, q: Quien, p: Pose, t: number, tinte?: Color) {
-  for (const l of g.capas) { if (!seVe(l, q)) continue; if (l.h === undefined) dibuja(g, l); if (!l.h) continue; c.save(); entra(c, g, p, l.de); const ex = Math.round(l.ej[0] * g.z), ey = Math.round(l.ej[1] * g.z); if (l.gira) { c.translate(ex, ey); c.rotate(l.gira(t, q.gestoK ?? 0)); c.translate(-ex, -ey); } c.drawImage(tinte ? pareja(l.h.im, tinte) : l.h.im, l.h.x, l.h.y); c.restore(); }
+  const fase = formaDe(q.bossType, q.bossPhase).fase; for (const l of g.capas) { if (!seVe(l, q, fase)) continue; if (l.h === undefined) dibuja(g, l); if (!l.h) continue; c.save(); entra(c, g, p, l.de); const ex = Math.round(l.ej[0] * g.z), ey = Math.round(l.ej[1] * g.z); if (l.gira) { c.translate(ex, ey); c.rotate(l.gira(t, q.gestoK ?? 0)); c.translate(-ex, -ey); } c.drawImage(tinte ? pareja(l.h.im, tinte) : l.h.im, l.h.x, l.h.y); c.restore(); }
 }
 let aparte: HTMLCanvasElement | null = null; const AW = 340, AH = 300, AX = 170, AY = 262;
 /** Pinta el cuerpo con los pies en (x, y). `t` va en segundos. */
 export function pintaCuerpo(c: CanvasRenderingContext2D, q: Quien, x: number, y: number, t: number, o: Opciones = {}) {
-  const g = figuraDe(q.bossType, o.nivel), p = pose(g.f, q.gesto, q.gestoK ?? 0, t, o.anda ?? 0), alto = q.alto ?? 0, v = o.voltea ? -1 : 1, alfa = (o.alfa ?? 1) * p.hay; x = Math.round(x); y = Math.round(y); if (alfa <= .01) return;
+  const g = figuraDe(q.bossType, q.bossPhase, o.nivel), p = pose(g.f, q.gesto, q.gestoK ?? 0, t, o.anda ?? 0), alto = q.alto ?? 0, v = o.voltea ? -1 : 1, alfa = (o.alfa ?? 1) * p.hay; x = Math.round(x); y = Math.round(y); if (alfa <= .01) return;
   const arma = (k: CanvasRenderingContext2D) => { k.imageSmoothingEnabled = false; k.scale(v, 1); k.translate(Math.round(p.raiz[0]), Math.round(p.raiz[1] * (g.f.nivel === 'mini' ? .7 : 1))); if (p.raiz[2]) { const h = -MEDIDA[g.f.nivel].alto * .3; k.translate(0, h); k.rotate(p.raiz[2]); k.translate(0, -h); } if (p.raiz[3] !== 1 || p.raiz[4] !== 1) k.scale(p.raiz[3], p.raiz[4]); };
   const golpe = o.golpe ?? 0; c.save();
   if (golpe > 0 || alfa < .99 || o.silueta) {
@@ -59,4 +59,4 @@ export function pintaCuerpo(c: CanvasRenderingContext2D, q: Quien, x: number, y:
   if (p.mareo) for (let i = 0; i < 4; i++) { const a = t * 5 + i * 1.571, X = x + Math.cos(a) * MEDIDA[g.f.nivel].ancho * .34, Y = y - alto - MEDIDA[g.f.nivel].alto * (q.gesto === 'tirado' ? .34 : .96) + Math.sin(a) * 5; c.fillStyle = i % 2 ? '#fff4cf' : '#ffc648'; c.fillRect(Math.round(X) - 1, Math.round(Y) - 1, 3, 3); c.fillRect(Math.round(X), Math.round(Y) - 2, 1, 5); c.fillRect(Math.round(X) - 2, Math.round(Y), 5, 1); }
 }
 /** Lo que se le cae al cambiar de fase o al romperse: su dibujo y desde dónde sale. */
-export function seLeCae(q: Quien, antes: number, rota?: string) { const g = figuraDe(q.bossType), a = { ...q, bossPhase: antes, bossParts: rota ? undefined : q.bossParts }; return g.capas.filter(l => l.cae && l.h && (rota ? l.pieza === rota : seVe(l, a) && !seVe(l, q))).map(l => ({ im: l.h!.im, x: l.h!.x + l.h!.w / 2, y: l.h!.y + l.h!.h / 2 })); }
+export function seLeCae(q: Quien, antes: number, rota?: string) { const g = figuraDe(q.bossType, antes), a = { ...q, bossPhase: antes, bossParts: rota ? undefined : q.bossParts }, truena = formaDe(q.bossType, antes).cual !== formaDe(q.bossType, q.bossPhase).cual; return g.capas.filter(l => l.h && (rota ? l.cae && l.pieza === rota : seVe(l, a) && (truena || l.cae && !seVe(l, q)))).map(l => ({ im: l.h!.im, x: l.h!.x + l.h!.w / 2, y: l.h!.y + l.h!.h / 2 })); }

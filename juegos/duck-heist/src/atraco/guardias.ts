@@ -150,6 +150,8 @@ export function piensaGuardia(q: Enemy, c: RoomContent, m: Manos): boolean {
 export const fuerza = (q: Enemy) => q.behavior !== 'caja' ? 1 : cajaAbierta(q) ? 2 : .5;
 /** ¿Lo tapa? La caja cerrada tapa todo; el guardia real, lo que le llega de frente. La bala sencilla sale rebotada y dura poco. */
 export function frenaBala(q: Enemy, p: Projectile): false | 'para' | 'rebota' | 'regresa' {
+  // Un jefe de acero con la guardia arriba: de frente no le entra nada (src/jefes/ataques/acero.ts).
+  if (q.cubre) { const v = Math.hypot(p.vx, p.vy) || 1; return (Math.cos(q.moveAngle) * -p.vx + Math.sin(q.moveAngle) * -p.vy) / v > .2 ? 'para' : false; }
   if (q.behavior === 'cargador' || q.behavior === 'gallo_sarten') return frenaGente(q, p);
   const v = Math.hypot(p.vx, p.vy) || 1;
   if (q.behavior === 'caja') { if (cajaAbierta(q)) return false; }

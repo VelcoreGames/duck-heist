@@ -146,9 +146,9 @@ export interface Enemy {
   /** Módulos independientes para bosses icónicos: absorben daño y alteran el combate al romperse. */
   bossParts?:BossPartState[];
   /** Jefes del tren (src/tren/jefes.ts): qué está haciendo y cuántos cuadros le quedan abierto. Una `cosa` es algo que sacó un jefe, no un guardia. */
-  hace?:string; abierto?:number; cosa?:Cosa;
+  hace?:string; abierto?:number; /** De cuánto era, para saber cuánto le falta. */ turnoAbierto?:number; /** Cuántas veces lleva lo mismo. */ veces?:number; cosa?:Cosa;
   /** Jefes (src/jefes): la pose en la que está, qué tanto va de ella (0 a 1) y qué tan arriba del piso anda. */
-  gesto?:string; gestoK?:number; alto?:number;
+  gesto?:string; gestoK?:number; alto?:number; /** Mira a la derecha. */ voltea?:boolean; /** Trae la guardia arriba: de frente no le pasan los tiros. */ cubre?:boolean;
 }
 
 export type PickupType =
@@ -225,7 +225,7 @@ export interface RoomContent {
   /** La olla de tamales, cuando ya hirvió. */
   olla?: import('../rosca/rosca').Olla;
   /** Lo que arde en el piso y sí te lastima: crepés y brasas del tren. Mientras `avisa`, viene cayendo. */
-  lumbre?: { x:number; y:number; r:number; avisa:number; total:number; dura:number; de:'crepa'|'brasa'; desde?:{x:number;y:number} }[];
+  lumbre?: { x:number; y:number; r:number; avisa:number; total:number; dura:number; de:'crepa'|'brasa'|'masa'|'aceite'; desde?:{x:number;y:number} }[];
   /** El puente bajo, en los techos del tren: lo que falta para el siguiente, lo que le queda a su sombra y a la viga, y dónde va. */
   viga?: { falta:number; avisa:number; pasa:number; x?:number; dados?:number[] };
   /** Lo que tiene andando un jefe del tren (src/tren/jefes.ts): el boleto, las campanas que truenan, el vapor, el freno y la caldera. */

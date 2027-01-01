@@ -3,6 +3,7 @@
 //   cinta.ts     las dos cintas grabadas: efectos y banda
 //   efectos.ts   los efectos: otra versión cada vez, de qué lado de la sala vienen y cuántos caben
 //   musica.ts    la banda que toca en vivo las partituras de canciones.ts
+import type { Ruido } from '../jefes/manos';
 import type { Tema } from '../sonido/canciones';
 import { ambiente, huboGesto, paso, suena, type Aire, type ComoSuena } from '../sonido/efectos';
 import { prepara, type Efecto } from '../sonido/cinta';
@@ -188,3 +189,6 @@ export function playViaje(que:'tunel'|'curva'|'frenon',aviso:boolean){
 }
 /** Lo usaban versiones viejas del juego: prende o apaga todo el sonido. */
 export function setSoundEnabled(v:boolean){volumenes(v?.9:0,.58,.9);}
+/** La pelea de los jefes: pisotones, tajos, misiles, el rayo, la lava, la lona y la campana del ring (src/jefes). */
+const PELEA:Record<Ruido,[Parameters<typeof suena>[0],number]>={pisoton:['j_truena',-4],mazazo:['j_tope',0],tajo:['j_perfora',-6],clang:['j_tope',-3],motor:['j_caldera',-5],ametralla:['j_palanca',-8],laser:['j_vapor',-6],misil:['tira',0],garra:['j_freno',-8],gruta:['j_truena',-3],zarpazo:['j_perfora',-5],jalon:['j_vapor',-8],estalla:['j_truena',0],hunde:['j_vapor',-6],lona:['j_tope',-1],campana:['j_campana',0],silla:['j_destapa',-3],ruge:['ruge',-6],avienta:['tira',-4],choca:['j_tope',0]};
+export function playPelea(que:Ruido,x?:number){const[q,db]=PELEA[que];suena(q,{x,cada:que==='ametralla'?70:130,juntos:3,db});}

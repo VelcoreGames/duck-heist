@@ -44,8 +44,11 @@ import { mideCampo, siguiente, type Campo } from '../salas/rodeo';
 import { armaPelea, frenaBala, fuerza, NUEVOS, piensaGuardia, RONDA_NUEVOS, sumaUno } from '../atraco/guardias';
 import { pasoRadio } from '../atraco/radio';
 import { dondeTeVio, GOLPE, MAREO, pasoSucesos } from '../tren/sucesos';
-import { BALAS as BALAS_TREN, cuidan, despierta, dormido, FAROL, noLastima, pasoLumbre, perfora, seOye, vuelve } from '../tren/gente';
+import { BALAS as BALAS_TREN, cuidan, despierta, dormido, enciende, FAROL, noLastima, pasoLumbre, perfora, seOye, vuelve } from '../tren/gente';
 import { abierto, ABIERTO, acabaJefe, actoParaTodos, intocable, noPega, noSeApunta, pasoActo, pasoCosa, piensaJefe, preparaJefe, rompeCosa, seQuita, type Cosa, type ManosJefe } from '../tren/jefes';
+import { cuerpoDe, medidaDe, techoDe } from '../jefes/estilos';
+import { alCaer, COLOR_CAE, pasoGolpes } from '../jefes/golpes';
+import { acomoda, blando, cambiaCuerpo, peleaJefe, PIEZA_ROTA, piezasDe, rompeCuerpo, rompioPieza, volando } from '../jefes/mente';
 import { DEL_TREN } from '../tren/fichasJefes';
 import { ALCANCE_ESCALERA, alTecho, BOTIN_ARRIBA, enElAire, ESCALERA, pasoTecho, ponTecho, trasEscalera } from '../tren/techo';
 import { alaCalle, ALCANCE_PAN, DUREZA, lejosDeEntrar, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada, TROZOS } from '../atraco/fuga';
@@ -66,7 +69,7 @@ import {
   playEquip, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
   playCoin,playHeal,playRarityPickup,playRoomClear,playCritical,playEnemyDeath,playBossWin,playReturn,playBounce,playFootstep,playDoorStyle,
-  playApagon, playDanger, playVaultIntroCue, playSirena, playBossHit, playBossPart, playDefeat, playBreak, playCoins, playEnemyShot, playGuards, playHeartbeat, playKey, playShield, playThrow, playVan, playWallHit, setSoundPlace, playRosca, playEnganche, playJefe, playViaje, playTecho, playTic, playPatrullas,
+  playApagon, playPelea, playDanger, playVaultIntroCue, playSirena, playBossHit, playBossPart, playDefeat, playBreak, playCoins, playEnemyShot, playGuards, playHeartbeat, playKey, playShield, playThrow, playVan, playWallHit, setSoundPlace, playRosca, playEnganche, playJefe, playViaje, playTecho, playTic, playPatrullas,
   setVolumes, setMusic, setMusicIntensity, initAudio,
 } from './audio';
 
@@ -244,75 +247,15 @@ export function makeEnemy(typeKey: string, sc: DiffScale, tx: number, ty: number
 }
 type floorIndexScale = { hp: number; dmg: number; speed: number; fire: number; pattern: number };
 
-type BossPartBlueprint=Omit<BossPartState,'hp'|'destroyed'>;
-const ICONIC_BOSS_PARTS:Record<string,BossPartBlueprint[]>={
-  head_baker:[
-    {id:'oven_core',kind:'oven',offsetX:0,offsetY:7,w:20,h:15,maxHp:52,exposedPhase:1},
-    {id:'paddle',kind:'weapon',offsetX:23,offsetY:3,w:12,h:34,maxHp:38},
-  ],
-  el_auditor:[
-    {id:'execution_seal',kind:'seal',offsetX:13,offsetY:-2,w:18,h:25,maxHp:40},
-    {id:'briefcase',kind:'briefcase',offsetX:-11,offsetY:9,w:13,h:17,maxHp:36},
-  ],
-  ganso_antidisturbios:[
-    {id:'riot_shield',kind:'shield',offsetX:34,offsetY:5,w:27,h:41,maxHp:88},
-  ],
-  cajero_3000:[
-    {id:'coin_cannon_l',kind:'cannon',offsetX:-43,offsetY:-4,w:12,h:31,maxHp:46},
-    {id:'coin_cannon_r',kind:'cannon',offsetX:43,offsetY:-4,w:12,h:31,maxHp:46},
-    {id:'emergency_core',kind:'core',offsetX:0,offsetY:-3,w:28,h:15,maxHp:62,exposedPhase:1},
-  ],
-  captain_honk:[
-    {id:'command_radio',kind:'radio',offsetX:-21,offsetY:8,w:10,h:18,maxHp:34},
-    {id:'sidearm',kind:'weapon',offsetX:25,offsetY:9,w:24,h:11,maxHp:38},
-  ],
-  comisario_pico_duro:[
-    {id:'execution_rifle',kind:'weapon',offsetX:17,offsetY:2,w:13,h:43,maxHp:48},
-    {id:'command_pack',kind:'radio',offsetX:-15,offsetY:8,w:9,h:20,maxHp:34},
-  ],
-  toaster_9000:[
-    {id:'heater_l',kind:'reactor',offsetX:-31,offsetY:-14,w:25,h:17,maxHp:54},
-    {id:'heater_r',kind:'reactor',offsetX:31,offsetY:-14,w:25,h:17,maxHp:54},
-    {id:'thermal_core',kind:'core',offsetX:0,offsetY:5,w:31,h:17,maxHp:72,exposedPhase:1},
-  ],
-  general_ganso:[
-    {id:'command_radio',kind:'radio',offsetX:-19,offsetY:5,w:11,h:29,maxHp:42},
-    {id:'battle_rifle',kind:'weapon',offsetX:22,offsetY:8,w:37,h:14,maxHp:58},
-  ],
-  don_levadura:[
-    {id:'dough_arm_l',kind:'arm',offsetX:-36,offsetY:7,w:22,h:29,maxHp:50},
-    {id:'dough_arm_r',kind:'arm',offsetX:36,offsetY:7,w:22,h:29,maxHp:50},
-    {id:'oven_core',kind:'oven',offsetX:0,offsetY:8,w:25,h:20,maxHp:68,exposedPhase:1},
-  ],
-  director_seguridad:[
-    {id:'turret_l',kind:'turret',offsetX:-54,offsetY:-3,w:18,h:30,maxHp:58},
-    {id:'turret_r',kind:'turret',offsetX:54,offsetY:-3,w:18,h:30,maxHp:58},
-    {id:'camera_array',kind:'camera',offsetX:0,offsetY:-23,w:30,h:14,maxHp:52},
-    {id:'security_core',kind:'core',offsetX:0,offsetY:7,w:34,h:24,maxHp:86,exposedPhase:2},
-  ],
-  bread_banker:[
-    {id:'executive_cannon',kind:'cannon',offsetX:-32,offsetY:4,w:18,h:27,maxHp:72},
-    {id:'command_terminal',kind:'camera',offsetX:29,offsetY:2,w:16,h:22,maxHp:66},
-    {id:'escort_drone_l',kind:'turret',offsetX:-36,offsetY:-18,w:18,h:13,maxHp:48},
-    {id:'escort_drone_r',kind:'turret',offsetX:36,offsetY:-18,w:18,h:13,maxHp:48},
-    {id:'vault_core',kind:'core',offsetX:0,offsetY:7,w:28,h:28,maxHp:110,exposedPhase:1},
-  ],
-};
-
-export function bossPartsFor(bossType:string):BossPartState[] {
-  return (ICONIC_BOSS_PARTS[bossType]??[]).map(part=>({...part,hp:part.maxHp,destroyed:false}));
-}
-function bossPartAlive(boss:Enemy,id:string) {
-  const part=boss.bossParts?.find(p=>p.id===id);
-  return part ? !part.destroyed && !(boss.sinCorriente && (part.kind==='turret'||part.kind==='camera')) : true;
-}
+/** Las piezas de un jefe que se pueden romper: solo las máquinas grandes traen (src/jefes/mente.ts). */
+export const bossPartsFor=(bossType:string,vida=900,fase=0)=>piezasDe(bossType,vida,fase);
+const ladoPieza=(boss:Enemy,part:BossPartState)=>({x:boss.x+boss.size/2+part.offsetX*(boss.voltea?-1:1),y:boss.y+boss.size/2+part.offsetY-(boss.alto??0)});
 function bossPartTargetAt(boss:Enemy,x:number,y:number,radius:number) {
   if(!boss.bossParts?.length)return undefined;
-  const cx=boss.x+boss.size/2,cy=boss.y+boss.size/2;
   let best:BossPartState|undefined,bestDist=Infinity;
   for(const part of boss.bossParts){
-    if(part.destroyed||boss.bossPhase<(part.exposedPhase??0))continue;
-    const dx=x-(cx+part.offsetX),dy=y-(cy+part.offsetY);
+    if(part.destroyed)continue;
+    const c=ladoPieza(boss,part),dx=x-c.x,dy=y-c.y;
     const rx=part.w/2+radius,ry=part.h/2+radius;
     if((dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)>1)continue;
     const d=dx*dx+dy*dy;
@@ -320,13 +263,15 @@ function bossPartTargetAt(boss:Enemy,x:number,y:number,radius:number) {
   }
   return best;
 }
+/** Dónde está el cuerpo de un guardia o de un jefe, para los tiros y las explosiones. */
+function bulto(e:Enemy) {return e.isBoss?cuerpoDe(e):{x:e.x+e.size/2,y:e.y+e.size/2,rx:(e.hitboxW??e.size)/2,ry:(e.hitboxH??e.size)/2};}
 function damageBossPart(engine:GameEngine,boss:Enemy,part:BossPartState,dmg:number,crit:boolean) {
   if(part.destroyed||part.hp<=0||engine.juntos?.quietos)return 0;
   engine.juntos?.pega(boss,dmg,crit,part.id);
   const actual=Math.min(part.hp,dmg);
   part.hp-=dmg;
   engine.run.dmgDealt+=actual;
-  const x=boss.x+boss.size/2+part.offsetX,y=boss.y+boss.size/2+part.offsetY;
+  const {x,y}=ladoPieza(boss,part);
   if(engine.settings.damageNumbers){
     if(engine.damageNumbers.length>=42)engine.damageNumbers.shift();
     engine.damageNumbers.push({x,y:y-part.h/2-4,value:dmg,life:1,crit});
@@ -338,9 +283,10 @@ function damageBossPart(engine:GameEngine,boss:Enemy,part:BossPartState,dmg:numb
     engine.shakeIntensity=Math.max(engine.shakeIntensity,4.5);
     spawn(engine,x,y,'spark',16,part.kind==='oven'||part.kind==='reactor'||part.kind==='core'?'#ff7a42':'#d9e2e5');
     spawn(engine,x,y,'smoke',9,'#545e62');
-    engine.roomLabel='MÓDULO DESTRUIDO · '+part.id.replace(/_/g,' ').toUpperCase();
+    engine.roomLabel=part.id==='canon'?'¡SIN CAÑÓN!':part.id==='garra'?'¡SIN GARRA!':'¡MOTOR ROTO!';
     engine.roomLabelTimer=62;
-    playBossPart(x);
+    playBossPart(x);rompeCuerpo(boss,part.id);
+    if(!engine.juntos?.espejo){rompioPieza(boss,getContent(engine));damageEnemy(engine,boss,Math.max(1,Math.min(boss.hp-1,Math.round(boss.maxHp*PIEZA_ROTA))),false,getContent(engine));}
   }else playBossHit(x);
   return actual;
 }
@@ -354,12 +300,13 @@ export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'
   const tierDamage = tier === 'boss' ? 1.2 : tier === 'sub' ? 1.1 : 1;
   const legacyMoney = bossType === 'tax_collector' || bossType === 'el_auditor' || bossType === 'cajero_3000' || bossType === 'bread_banker';
   const legacyTech = bossType === 'dron_centinela' || bossType === 'director_seguridad' || bossType === 'cajero_3000';
+  const medida=medidaDe(bossType),pies=Math.max(CANVAS_HEIGHT*.36,medida.alto+8);
   return {
     id: nextEnemyId++, type: bossType,
-    x: CANVAS_WIDTH / 2 - def.size / 2, y: CANVAS_HEIGHT * 0.28,
+    x: CANVAS_WIDTH / 2 - medida.pisa / 2, y: pies - medida.pisa * .8,
     vx: 0, vy: 0, hp, maxHp: hp,
-    speed: def.speed * sc.speed * tierSpeed, damage: tierDamage, size: def.size, score: tier === 'boss' ? 180 : tier === 'sub' ? 100 : 60,
-    behavior: 'chaser', flying: def.family === 'tech',
+    speed: def.speed * sc.speed * tierSpeed, damage: tierDamage, size: medida.pisa, score: tier === 'boss' ? 180 : tier === 'sub' ? 100 : 60,
+    behavior: 'chaser', flying: false,
     fireRate: Math.round((tier === 'boss' ? 52 : tier === 'sub' ? 58 : 64) * sc.fire), fireCooldown: 45,
     projectileType: def.pattern?.projectile ?? (legacyMoney ? 'coin_proj' : legacyTech ? 'drone_shot' : (bossType.includes('panadero') || bossType === 'don_levadura' ? 'dough_ball' : 'enemy_bullet')),
     hurtTimer: 0, moveAngle: 0, moveTimer: 0,
@@ -370,7 +317,7 @@ export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'
     spawnAnim: tier === 'boss' ? 42 : tier === 'sub' ? 34 : 26,
     dmgMul: sc.dmg * tierDamage,
     shieldAngle: 0, recover: 0,
-    bossParts:bossPartsFor(bossType),
+    bossParts:bossPartsFor(bossType,hp),
   };
 }
 
@@ -1173,7 +1120,6 @@ function spawnEndlessBoss(engine:GameEngine,tier:'mini'|'sub'|'boss') {
     const boss=makeBossEnemy(def,id,tier==='mini'?'mini':tier==='sub'?'sub':'boss',sc);
     if(doubleThreat) {
       boss.x=i===0?CANVAS_WIDTH*.29-boss.size/2:CANVAS_WIDTH*.71-boss.size/2;
-      boss.y=CANVAS_HEIGHT*.25;
     }
     applyEndlessBossRank(engine,boss);
     applyEndlessBossMutation(engine,boss,i);
@@ -2811,9 +2757,9 @@ export function updateEngine(engine: GameEngine) {
   // --- Enemigos ---
   const enemySpeedMult = build.enemySpeed;
   const roce=(e:Enemy)=>{
-    if (player.iFrames <= 0 && !libraToques(player) && e.behavior!=='camera' && e.behavior!=='mobileCam' && !noLastima(e) && !noPega(e)) {
+    if (player.iFrames <= 0 && !libraToques(player) && e.behavior!=='camera' && e.behavior!=='mobileCam' && !noLastima(e) && !noPega(e) && !(e.isBoss && volando(e))) {
       const cx=e.x+e.size/2,cy=e.y+e.size/2;
-      const rx=(e.hitboxW ?? e.size)/2+7,ry=(e.hitboxH ?? e.size)/2+7;
+      const rx=(e.hitboxW ?? e.size)/2+7,ry=e.isBoss?e.size*.36+7:(e.hitboxH ?? e.size)/2+7;
       const dx=(player.x+7)-cx,dy=(player.y+8)-cy;
       if((dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)<1){
         damagePlayer(engine,e.dmgMul,'contact',isPolice(e));
@@ -2859,6 +2805,12 @@ export function updateEngine(engine: GameEngine) {
       corre:(dx,dy)=>{if(boxBlocked(room,player.x+dx,player.y+dy,14,16))return false;player.x=clamp(player.x+dx,4,CANVAS_WIDTH-18);player.y=clamp(player.y+dy,4,CANVAS_HEIGHT-20);return true;},
       chispa:(x,y,n,color)=>spawn(engine,x,y,'spark',n,color),suena:playJefe,tiembla:n=>{engine.shakeIntensity=Math.max(engine.shakeIntensity,n);}});
   }
+
+  // Lo que avisa y pega un jefe (src/jefes/golpes.ts). Cada aparato revisa a su pollito.
+  if(content.acto?.golpes&&!quietos)pasoGolpes(content,{x:player.x+7,y:player.y+8,golpea:(parte=1)=>damagePlayer(engine,1,'projectile',false,parte),
+    corre:(dx,dy)=>{if(boxBlocked(room,player.x+dx,player.y+dy,14,16))return false;player.x=clamp(player.x+dx,4,CANVAS_WIDTH-18);player.y=clamp(player.y+dy,4,CANVAS_HEIGHT-20);return true;},
+    chispa:(x,y,n,color)=>spawn(engine,x,y,'spark',n,color),cae:g=>{const[n,suena]=alCaer(g);if(n)engine.shakeIntensity=Math.max(engine.shakeIntensity,n);if(suena)playPelea(suena,g.x);if(g.k==='disco')spawn(engine,g.x,g.y,'spark',6,COLOR_CAE[g.fx]??'#ffe0a0');},
+    donde:id=>{const q=content.enemies.find(o=>o.id===id);return q&&{x:q.x+q.size/2,y:q.y+q.size/2};}});
 
   // --- Artillería aérea de jefes/subjefes ---
   // Antes estos ataques eran sólo óvalos de fuego dibujados en el suelo.
@@ -3930,9 +3882,8 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         const e=content.enemies[ei];
         if(!e||e.hp<=0) continue;
         if (p.hitEnemies.has(e.id)||intocable(e)) continue;
-        const ex=e.x+e.size/2,ey=e.y+e.size/2;
-        const pr=p.radius ?? 4,dx=p.x-ex,dy=p.y-ey;
-        const rx=(e.hitboxW ?? e.size)/2+pr,ry=(e.hitboxH ?? e.size)/2+pr;
+        const cu=bulto(e),pr=p.radius ?? 4,dx=p.x-cu.x,dy=p.y-cu.y;
+        const rx=cu.rx+pr,ry=cu.ry+pr;
         const bossPart=e.isBoss?bossPartTargetAt(e,p.x,p.y,pr):undefined;
         const bodyHit=(dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)<=1;
         if (!bodyHit&&!bossPart) continue;
@@ -3956,7 +3907,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
           break;
         }
 
-        if ((e.behavior === 'shielded' || (e.bossType === 'ganso_antidisturbios'&&bossPartAlive(e,'riot_shield'))) && e.recover <= 0 && bossPart?.kind!=='shield') {
+        if (e.behavior === 'shielded' && e.recover <= 0) {
           const il = Math.hypot(p.vx, p.vy) || 1;
           const dot = Math.cos(e.shieldAngle) * (-p.vx / il) + Math.sin(e.shieldAngle) * (-p.vy / il);
           if (dot > (e.elite ? 0.15 : 0.3)) {
@@ -4109,8 +4060,8 @@ function explode(engine: GameEngine, p: Projectile, content: RoomContent, hurtPl
   for(let ei=content.enemies.length-1;ei>=0;ei--){
     const e=content.enemies[ei];
     if(!e||e.hp<=0)continue;
-    const dx=p.x-(e.x+e.size/2),dy=p.y-(e.y+e.size/2);
-    const rx=radius+(e.hitboxW??e.size)/2,ry=radius+(e.hitboxH??e.size)/2;
+    const cu=bulto(e),dx=p.x-cu.x,dy=p.y-cu.y;
+    const rx=radius+cu.rx,ry=radius+cu.ry;
     if((dx*dx)/(rx*rx)+(dy*dy)/(ry*ry)<1){
       const shielded=e.behavior==='shielded' && e.recover<=0;
       const amount=Math.max(1,Math.round(p.damage*(shielded?.4:1)*fuerza(e)));
@@ -4546,497 +4497,12 @@ function queueBossAirStrike(
   });
 }
 
-function bossHazardRing(content:RoomContent,x:number,y:number,count:number,radius:number,life=150) {
-  const warning=Math.max(30,Math.min(54,Math.round(life*.26)));
-  for(let i=0;i<count;i++) {
-    const a=(i/count)*Math.PI*2;
-    queueBossAirStrike(
-      content,
-      x+Math.cos(a)*radius,
-      y+Math.sin(a)*radius,
-      16+(i%2)*3,
-      i%3===0?'heavy':'shell',
-      warning+(i%2)*5
-    );
-  }
-}
 function bossSupport(engine:GameEngine,room:MapRoom,content:RoomContent,pool:string[],max:number) {
   if(content.enemies.length>=max) return;
   const spot=casillas(room,2).find(s=>dist(s.x*TILE_SIZE,s.y*TILE_SIZE,engine.player.x,engine.player.y)>95);
   if(spot) content.enemies.push(makeEnemy(pick(pool),floorScale(engine.map.floorIndex,room.distance),spot.x,spot.y,false));
 }
 
-function bossRoleSignature(
-  engine:GameEngine,boss:Enemy,room:MapRoom,content:RoomContent,def:BossDef,
-  phase:number,tier:'mini'|'sub'|'boss',ang:number,step:number
-){
-  if(tier==='mini')return;
-  const bx=boss.x+boss.size/2,by=boss.y+boss.size/2;
-  const px=engine.player.x+7,py=engine.player.y+8;
-  const v=def.roleVariant??0;
-  const power=tier==='boss'?1.18:1;
-  const p=def.pattern;
-  const proj=phase>0?p.altProjectile:p.projectile;
-
-  // Una segunda firma independiente de la familia. Esto impide que dos jefes
-  // de, por ejemplo, tecnología terminen sintiéndose como el mismo combate.
-  switch(def.role){
-    case 'artillery': {
-      const n=(tier==='boss'?4:3)+Math.min(2,phase);
-      for(let i=0;i<n;i++){
-        const a=(i/n)*Math.PI*2+(v*.31)+(step%2)*.22;
-        const r=34+i*14+phase*5;
-        queueBossAirStrike(content,
-          clamp(px+Math.cos(a)*r,40,CANVAS_WIDTH-40),
-          clamp(py+Math.sin(a)*r,40,CANVAS_HEIGHT-40),
-          16+phase*2,i===0?'heavy':i%2?'shell':'rapid',31+i*5);
-      }
-      break;
-    }
-    case 'duelist':
-      bossFan(engine,boss,ang+(v-1.5)*.035,1+phase,.018,4.7*power,proj);
-      boss.moveAngle=ang+(step%2?1:-1)*Math.PI/2;
-      boss.moveTimer=Math.max(boss.moveTimer,10+phase*3);
-      break;
-    case 'bulwark':
-      bossRing(engine,boss,6+phase*2,1.85+phase*.12,proj,engine.frame*.014+v*.2);
-      if(phase>0)bossFan(engine,boss,ang,3,.19,2.55,p.altProjectile);
-      break;
-    case 'swarm':
-      bossSupport(engine,room,content,p.support,tier==='boss'?7+phase:5+phase);
-      bossRing(engine,boss,5+phase,2.15,proj,engine.frame*.018+v);
-      break;
-    case 'sniper':
-      bossFan(engine,boss,ang,1,.008,5.5+phase*.35,p.altProjectile);
-      if(phase>=1)bossFan(engine,boss,ang+(step%2?.12:-.12),1,.008,5.0,proj);
-      break;
-    case 'storm':
-      bossRing(engine,boss,7+phase*2,2.75+phase*.18,proj,engine.frame*(.045+v*.002));
-      bossRing(engine,boss,5+phase,2.05,p.altProjectile,-engine.frame*(.032+v*.002)+.35);
-      break;
-    case 'warden': {
-      const n=4+phase*2;
-      for(let i=0;i<n;i++){
-        const a=i/n*Math.PI*2+v*.17;
-        queueBossAirStrike(content,
-          clamp(px+Math.cos(a)*(52+phase*8),42,CANVAS_WIDTH-42),
-          clamp(py+Math.sin(a)*(52+phase*8),42,CANVAS_HEIGHT-42),
-          14+phase*2,'shell',38+i*3);
-      }
-      bossFan(engine,boss,ang,3,.11,3.25,proj);
-      break;
-    }
-    case 'charger':
-      bossFan(engine,boss,ang,5+phase*2,.18,3.0,'buckshot');
-      boss.moveAngle=ang;
-      boss.moveTimer=Math.max(boss.moveTimer,(tier==='boss'?30:24)+phase*7);
-      playDanger('charge');
-      break;
-    case 'vortex':
-      bossRing(engine,boss,8+phase*2,2.35+phase*.15,proj,engine.frame*.055+v*.23);
-      bossRing(engine,boss,8+phase*2,1.65+phase*.1,p.altProjectile,-engine.frame*.041-v*.19);
-      break;
-    case 'executioner':
-      bossFan(engine,boss,ang,3+phase*2,.055,4.2+phase*.25,p.altProjectile);
-      queueBossAirStrike(content,
-        clamp(px+Math.cos(ang)*18,42,CANVAS_WIDTH-42),
-        clamp(py+Math.sin(ang)*18,42,CANVAS_HEIGHT-42),
-        20+phase*3,'heavy',34);
-      break;
-    case 'reactor':
-      bossRing(engine,boss,10+phase*3,2.2+phase*.18,proj,engine.frame*.032);
-      bossHazardRing(content,bx,by,5+phase*2,42+phase*14,135+phase*20);
-      break;
-    case 'trickster': {
-      const spots=casillas(room,2).filter(t=>{
-        const x=t.x*TILE_SIZE+TILE_SIZE/2,y=t.y*TILE_SIZE+TILE_SIZE/2;
-        return dist(x,y,px,py)>115&&dist(x,y,bx,by)>70;
-      });
-      const spot=spots[(step*5+v*7)%Math.max(1,spots.length)];
-      if(spot){
-        spawn(engine,bx,by,'smoke',5,def.accent);
-        boss.x=spot.x*TILE_SIZE+(TILE_SIZE-boss.size)/2;
-        boss.y=spot.y*TILE_SIZE+(TILE_SIZE-boss.size)/2;
-      }
-      const na=Math.atan2(py-(boss.y+boss.size/2),px-(boss.x+boss.size/2));
-      bossFan(engine,boss,na-.28,3,.07,3.7,proj);
-      bossFan(engine,boss,na+.28,3,.07,3.7,p.altProjectile);
-      break;
-    }
-  }
-}
-
-function bossSignatureAttack(engine:GameEngine,boss:Enemy,room:MapRoom,content:RoomContent,def:BossDef,phase:number,tier:'mini'|'sub'|'boss',ang:number,step:number) {
-  const bx=boss.x+boss.size/2,by=boss.y+boss.size/2;
-  const px=engine.player.x+7,py=engine.player.y+8;
-  const accent=def.accent||'#f4d03f',secondary=def.secondary||accent;
-  const tierFx=tier==='boss'?10:tier==='sub'?7:5;
-
-  // Cada ataque importante tiene una firma audiovisual propia del jefe.
-  spawn(engine,bx,by,'spark',tierFx+phase*2,step%2?secondary:accent);
-  if(tier!=='mini') engine.shakeIntensity=Math.max(engine.shakeIntensity,(tier==='boss'?1.9:1.2)+phase*.35);
-
-  // Las firmas extra no salen en cada patrón: entran con mayor frecuencia al
-  // avanzar de fase para que el combate escale sin convertirse en una pared de balas.
-  const cadence=tier==='boss'?(phase>=2?2:phase?3:4):tier==='sub'?(phase?3:4):(phase?4:5);
-  if(step%cadence!==cadence-1)return;
-
-  const projectile=phase>0?def.pattern.altProjectile:def.pattern.projectile;
-  const extra=def.finalBoss?2:0;
-  switch(def.family){
-    case 'command':
-      // Orden de supresión: dos alas convergen sobre la ruta del jugador.
-      bossFan(engine,boss,ang-.5,3,.08,3.15+phase*.18,'enemy_bullet');
-      bossFan(engine,boss,ang+.5,3,.08,3.15+phase*.18,'enemy_bullet');
-      if(phase>=2)bossSupport(engine,room,content,def.pattern.support,7+extra);
-      break;
-    case 'finance':
-      // Embargo: monedas lentas cierran espacio mientras los maletines castigan el centro.
-      bossRing(engine,boss,6+phase*2+extra,2.05+phase*.15,'coin_proj',engine.frame*.021);
-      bossFan(engine,boss,ang,3+phase,.12,3.35,'briefcase');
-      break;
-    case 'bakery':
-      // Horno vivo: brasas alrededor del objetivo y masa atravesando el hueco.
-      bossHazardRing(content,px,py,4+phase+extra,48+phase*9,120+phase*25);
-      bossFan(engine,boss,ang,3+phase*2,.18,2.85+phase*.16,'dough_ball');
-      break;
-    case 'tech':
-      // Sobrecarga: pulsos contrarrotatorios fáciles de leer, pero difíciles de ignorar.
-      bossRing(engine,boss,6+phase*2+extra,2.65+phase*.18,'drone_shot',engine.frame*.06);
-      bossRing(engine,boss,4+phase+extra,1.85+phase*.12,projectile,-engine.frame*.04+Math.PI/6);
-      break;
-    case 'riot':
-      // Ariete: prepara una embestida corta detrás de una descarga frontal.
-      bossFan(engine,boss,ang,3+phase*2,.2,3.2+phase*.15,'buckshot');
-      boss.moveAngle=ang;boss.moveTimer=Math.max(boss.moveTimer,12+phase*5);
-      playDanger('charge');
-      break;
-    case 'war':
-      // Fuego escalonado: una salva rápida y una segunda capa más abierta.
-      bossFan(engine,boss,ang,5+phase*2,.12,3.45+phase*.18,'enemy_bullet');
-      bossFan(engine,boss,ang,3+phase,.28,2.7+phase*.14,'buckshot');
-      break;
-    case 'wealth':
-      // Capital orbital: corona dorada y ejecución por el centro.
-      bossRing(engine,boss,8+phase*3+extra,2.4+phase*.16,'coin_proj',-engine.frame*.035);
-      bossFan(engine,boss,ang,3+phase*2,.095,3.6+phase*.16,'briefcase');
-      break;
-    case 'vault':
-      // Cierre de bóveda: cuatro sellos delimitan el espacio y un pulso obliga a recolocarse.
-      for(let i=0;i<4+phase+extra;i++){
-        const a=i/(4+phase+extra)*Math.PI*2+(step%2)*.35;
-        queueBossAirStrike(
-          content,
-          clamp(px+Math.cos(a)*(58+phase*8),42,CANVAS_WIDTH-42),
-          clamp(py+Math.sin(a)*(58+phase*8),42,CANVAS_HEIGHT-42),
-          14+phase*2,
-          i%2===0?'heavy':'shell',
-          38+i*4
-        );
-      }
-      bossRing(engine,boss,6+phase*2,2.35+phase*.16,'drone_shot',engine.frame*.025);
-      break;
-  }
-
-  bossRoleSignature(engine,boss,room,content,def,phase,tier,ang,step);
-  spawn(engine,bx,by,'smoke',tier==='boss'?6:4,accent);
-  engine.hitStop=Math.max(engine.hitStop,tier==='boss'?2:1);
-}
-
-function bossPatternAttack(engine:GameEngine,boss:Enemy,room:MapRoom,content:RoomContent,ang:number,phase:number,tier:'mini'|'sub'|'boss',def:BossDef) {
-  const p=def.pattern;
-  const step=boss.bossAttackIndex??0;
-  const attack=p.sequence[(step+phase*p.phaseShift)%p.sequence.length];
-  boss.bossAttackIndex=step+1;
-  const projectile=(phase>0&&step%2===1)?p.altProjectile:p.projectile;
-  const rawCount=Math.max(2,p.count+phase*(tier==='boss'?3:tier==='sub'?2:1));
-  // Caporal Centeno era un outlier: count 11 + espiral doble + firma militar.
-  // Conservamos su identidad de ráfaga, pero con densidad de miniboss legible.
-  const count=def.id==='caporal_centeno'?Math.min(rawCount,8):rawCount;
-  const speed=p.speed+phase*(tier==='boss'?.22:.16);
-  const spread=Math.max(.045,p.spread-phase*.006);
-  const bx=boss.x+boss.size/2,by=boss.y+boss.size/2;
-  const px=engine.player.x+7,py=engine.player.y+8;
-  const hazardLife=tier==='boss'?190:tier==='sub'?170:150;
-  const ringCount=Math.max(6,count+2);
-
-  if(attack==='fan') {
-    bossFan(engine,boss,ang,count,spread,speed,projectile);
-  } else if(attack==='ring') {
-    bossRing(engine,boss,ringCount,speed*.82,projectile,engine.frame*.022+p.orbitBias);
-  } else if(attack==='spiral') {
-    const n=Math.max(5,Math.ceil(ringCount*.65));
-    bossRing(engine,boss,n,speed*.84,projectile,engine.frame*(.026+p.orbitBias*.03));
-    bossRing(engine,boss,n,speed*.64,p.altProjectile,-engine.frame*(.019-p.orbitBias*.02)+Math.PI/n);
-  } else if(attack==='crossfire') {
-    bossFan(engine,boss,ang-.48,Math.max(3,Math.ceil(count*.65)),spread*.8,speed,projectile);
-    bossFan(engine,boss,ang+.48,Math.max(3,Math.ceil(count*.65)),spread*.8,speed,p.altProjectile);
-    if(phase>=2) bossFan(engine,boss,ang+Math.PI/2,3,.11,speed*.9,projectile);
-  } else if(attack==='cage') {
-    const n=6+phase*2+(tier==='boss'?2:0),radius=58+phase*10;
-    for(let i=0;i<n;i++){
-      const a=i/n*Math.PI*2+(step%2)*Math.PI/n;
-      content.puddles.push({x:clamp(px+Math.cos(a)*radius,42,CANVAS_WIDTH-42),y:clamp(py+Math.sin(a)*radius,42,CANVAS_HEIGHT-42),life:hazardLife,kind:'fire',radius:p.hazardRadius});
-    }
-    bossFan(engine,boss,ang,Math.max(3,Math.ceil(count*.45)),spread,speed*.95,projectile);
-  } else if(attack==='mines') {
-    const n=4+phase*2+(tier==='boss'?2:0);
-    for(let i=0;i<n;i++){
-      const a=engine.frame*.017+i/n*Math.PI*2;
-      const radius=44+(i%3)*24+phase*6;
-      queueBossAirStrike(content,clamp(px+Math.cos(a)*radius,45,CANVAS_WIDTH-45),clamp(py+Math.sin(a)*radius,45,CANVAS_HEIGHT-45),Math.max(13,p.hazardRadius-2),i%3===0?'heavy':'shell',34+(i%3)*5);
-    }
-    bossRing(engine,boss,Math.max(6,Math.ceil(count*.7)),speed*.68,p.altProjectile,engine.frame*.018);
-  } else if(attack==='lanes') {
-    const horizontal=(step+phase)%2===0;
-    const laneOffset=((step%3)-1)*38;
-    const max=horizontal?CANVAS_WIDTH:CANVAS_HEIGHT;
-    const laneStep=def.id==='caporal_centeno'?48:36;
-    for(let v=58;v<max-48;v+=laneStep){
-      const x=horizontal?v:CANVAS_WIDTH/2+laneOffset,y=horizontal?CANVAS_HEIGHT/2+laneOffset:v;
-      if(dist(x,y,px,py)<32)continue;
-      queueBossAirStrike(content,x,y,Math.max(12,p.hazardRadius-3),'rapid',28+(Math.floor(v/laneStep)%3)*4);
-    }
-    bossFan(engine,boss,ang,Math.max(3,Math.ceil(count*.55)),spread*.75,speed,projectile);
-  } else if(attack==='rush') {
-    boss.moveAngle=ang;
-    boss.moveTimer=(tier==='boss'?26:tier==='sub'?22:18)+phase*7;
-    playDanger('charge');
-    bossFan(engine,boss,ang,Math.max(3,Math.ceil(count*.5)),spread*1.35,speed*.9,p.altProjectile);
-  } else if(attack==='summon') {
-    const cap=tier==='boss'?7+phase*2:tier==='sub'?6+phase:5+phase;
-    bossSupport(engine,room,content,p.support,cap);
-    if(phase>0)bossSupport(engine,room,content,p.support,cap);
-    bossRing(engine,boss,Math.max(6,Math.ceil(count*.6)),speed*.7,projectile,engine.frame*.016);
-  } else if(attack==='sniper') {
-    bossFan(engine,boss,ang,Math.max(1,2+phase),.028,speed*1.42,p.altProjectile);
-    if(phase>=1)bossFan(engine,boss,ang+.16,2,.022,speed*1.22,projectile);
-  } else if(attack==='nova') {
-    bossRing(engine,boss,ringCount+phase*2,speed*.9,projectile,engine.frame*.035);
-    bossHazardRing(content,bx,by,6+phase*2,48+phase*16,hazardLife);
-  } else if(attack==='warp') {
-    const spots=casillas(room,2).filter(s=>{
-      const x=s.x*TILE_SIZE+TILE_SIZE/2,y=s.y*TILE_SIZE+TILE_SIZE/2;
-      return dist(x,y,px,py)>135&&dist(x,y,bx,by)>90;
-    });
-    const spot=spots[(step*7+phase*3)%Math.max(1,spots.length)];
-    if(spot){
-      spawn(engine,bx,by,'smoke',8,def.accent);
-      boss.x=spot.x*TILE_SIZE+(TILE_SIZE-boss.size)/2;
-      boss.y=spot.y*TILE_SIZE+(TILE_SIZE-boss.size)/2;
-      spawn(engine,boss.x+boss.size/2,boss.y+boss.size/2,'spark',12,def.secondary);
-    }
-    const na=Math.atan2(py-(boss.y+boss.size/2),px-(boss.x+boss.size/2));
-    bossFan(engine,boss,na,Math.max(5,Math.ceil(count*.75)),spread*.75,speed,projectile);
-  }
-
-  if(def.finalBoss&&phase>=1&&step%2===0){
-    bossRing(engine,boss,8+phase*4,2.1+phase*.25,'coin_proj',-engine.frame*.028);
-    if(phase>=2)bossSupport(engine,room,content,p.support,8);
-  }
-}
-
-function bossPatternMove(engine:GameEngine,boss:Enemy,room:MapRoom,def:BossDef,ang:number,spd:number) {
-  const p=def.pattern;
-  const px=engine.player.x+7,py=engine.player.y+8,bx=boss.x+boss.size/2,by=boss.y+boss.size/2;
-  const d=dist(px,py,bx,by);
-  let forward=.28,lateral=.18+p.orbitBias;
-  if(p.mobility==='hunter'){forward=d>58?.48:.12;lateral=.08+p.orbitBias;}
-  else if(p.mobility==='orbit'){forward=d>150?.24:d<92?-.2:.04;lateral=.48+p.orbitBias;}
-  else if(p.mobility==='skirmish'){forward=d>165?.34:d<92?-.38:.02;lateral=.27+p.orbitBias;}
-  else if(p.mobility==='fortress'){forward=d>195?.18:d<105?-.12:0;lateral=.08+p.orbitBias*.5;}
-  else if(p.mobility==='ambush'){forward=d>125?.38:d<66?-.18:.1;lateral=.32+p.orbitBias;}
-
-  // El rol cambia también cómo ocupa la arena, no sólo qué proyectiles usa.
-  if(def.role==='duelist'){forward=d>112?.42:d<72?-.24:.08;lateral=.52;}
-  else if(def.role==='sniper'){forward=d>205?.18:d<155?-.46:-.1;lateral=.19;}
-  else if(def.role==='charger'){forward=d>74?.6:.16;lateral=.04;}
-  else if(def.role==='vortex'){forward=d>138?.18:d<92?-.16:.02;lateral=.58;}
-  else if(def.role==='executioner'){forward=d>122?.34:d<76?-.2:.06;lateral=.22;}
-  else if(def.role==='reactor'){forward=d>155?.16:d<105?-.14:0;lateral=.12;}
-  else if(def.role==='swarm'){forward=d>145?.25:d<88?-.22:.03;lateral=.38;}
-  else if(def.role==='warden'){forward=d>175?.15:d<115?-.18:0;lateral=.16;}
-  else if(def.role==='storm'){forward=d>145?.2:d<92?-.15:.01;lateral=.44;}
-  else if(def.role==='trickster'){forward=d>125?.2:d<75?-.28:.02;lateral=.5;}
-
-  const wobble=Math.sin(engine.frame*(.018+Math.abs(p.orbitBias)*.02)+boss.id)*lateral;
-  moveEnemy(boss,room,
-    Math.cos(ang)*spd*forward+Math.cos(ang+Math.PI/2)*spd*wobble,
-    Math.sin(ang)*spd*forward+Math.sin(ang+Math.PI/2)*spd*wobble);
-}
-function plannedLegacyBossAttack(def:BossDef,phase:number,step:number,maxAttack:number){
-  const phases=def.phaseAttackPlan;
-  if(!phases?.length)return rngInt(0,maxAttack);
-  const plan=phases[Math.min(Math.max(0,phase),phases.length-1)];
-  if(!plan?.length)return rngInt(0,maxAttack);
-  const attack=plan[Math.max(0,step)%plan.length];
-  return clamp(Math.round(attack),0,maxAttack);
-}
-
-function startIconicBossSequence(boss:Enemy,attack:number,delay:number){
-  boss.bossSequenceAttack=attack;
-  boss.bossSequenceStep=0;
-  boss.bossSequenceTimer=delay;
-}
-
-function finishIconicBossSequence(boss:Enemy,recovery=0){
-  boss.bossSequenceAttack=undefined;
-  boss.bossSequenceStep=undefined;
-  boss.bossSequenceTimer=undefined;
-  if(recovery>0){
-    boss.bossAttackRecovery=recovery;
-    boss.bossAttackRecoveryMax=recovery;
-  }
-}
-
-function runIconicBossSequence(engine:GameEngine,boss:Enemy,room:MapRoom,content:RoomContent){
-  if(boss.bossSequenceAttack===undefined)return;
-  const timer=(boss.bossSequenceTimer??0)-1;
-  boss.bossSequenceTimer=timer;
-  if(timer>0)return;
-
-  const atk=boss.bossSequenceAttack,step=boss.bossSequenceStep??0,phase=boss.bossPhase;
-  const px=engine.player.x+7,py=engine.player.y+8,bx=boss.x+boss.size/2,by=boss.y+boss.size/2;
-  const ang=Math.atan2(py-by,px-bx);
-  let next=0,done=false;
-
-  switch(boss.bossType){
-    case 'captain_honk':
-      if(atk!==2){done=true;break;}
-      if(step===0){
-        if(bossPartAlive(boss,'command_radio'))bossSupport(engine,room,content,['policia_pato','policia_rapido'],2+phase);
-        if(bossPartAlive(boss,'sidearm'))bossFan(engine,boss,ang,3+phase,.1,3.45,'enemy_bullet');
-        next=18;
-      }else{
-        if(bossPartAlive(boss,'sidearm'))bossRing(engine,boss,8+phase*2,2.8,'enemy_bullet',engine.frame*.03);
-        else {boss.moveAngle=ang;boss.moveTimer=28+phase*6;playDanger('charge');}
-        done=true;
-      }
-      break;
-    case 'comisario_pico_duro':
-      if(atk!==4){done=true;break;}
-      if(step===0&&bossPartAlive(boss,'execution_rifle')){
-        bossFan(engine,boss,ang-.08,5,.055,4.25,'enemy_bullet');next=11;
-      }else if(step===1&&bossPartAlive(boss,'execution_rifle')){
-        bossFan(engine,boss,ang+.08,5,.055,4.35,'enemy_bullet');next=12;
-      }else{
-        queueBossAirStrike(content,clamp(px,42,CANVAS_WIDTH-42),clamp(py,42,CANVAS_HEIGHT-42),22,'heavy',34);
-        done=true;
-      }
-      break;
-    case 'toaster_9000': {
-      if(atk!==4){done=true;break;}
-      const heaters=Number(bossPartAlive(boss,'heater_l'))+Number(bossPartAlive(boss,'heater_r'));
-      const core=bossPartAlive(boss,'thermal_core');
-      if(step===0){bossRing(engine,boss,6+heaters*3,2.45,'toast',engine.frame*.055);next=14;}
-      else if(step===1){
-        if(heaters)bossHazardRing(content,px,py,4+heaters,52+phase*8,145);
-        next=18;
-      }else{
-        if(core){
-          for(let i=0;i<2+phase;i++){
-            const a=i/(2+phase)*Math.PI*2+engine.frame*.01;
-            queueBossAirStrike(content,clamp(px+Math.cos(a)*46,42,CANVAS_WIDTH-42),clamp(py+Math.sin(a)*34,42,CANVAS_HEIGHT-42),18+phase*2,i===0?'heavy':'shell',30+i*5);
-          }
-        }
-        done=true;
-      }
-      break;
-    }
-    case 'general_ganso':
-      if(atk!==4){done=true;break;}
-      if(step===0&&bossPartAlive(boss,'battle_rifle')){
-        bossFan(engine,boss,ang,7,.07,4.25,'enemy_bullet');next=12;
-      }else{
-        boss.moveAngle=ang;boss.moveTimer=bossPartAlive(boss,'battle_rifle')?34+phase*6:44+phase*8;playDanger('charge');done=true;
-      }
-      break;
-    case 'don_levadura': {
-      if(atk!==4){done=true;break;}
-      const arms=Number(bossPartAlive(boss,'dough_arm_l'))+Number(bossPartAlive(boss,'dough_arm_r'));
-      const core=bossPartAlive(boss,'oven_core');
-      if(step===0){bossRing(engine,boss,6+arms*3+phase*2,2.3+arms*.08,'dough_ball',engine.frame*.045);next=15;}
-      else if(step===1){
-        bossHazardRing(content,bx,by,4+arms+phase,54+phase*12,155);
-        next=17;
-      }else{
-        if(core){
-          const count=Math.max(1,arms+phase);
-          for(let i=0;i<count;i++){
-            const a=(i-(count-1)/2)*.42;
-            queueBossAirStrike(content,clamp(px+Math.cos(ang+a)*38,42,CANVAS_WIDTH-42),clamp(py+Math.sin(ang+a)*38,42,CANVAS_HEIGHT-42),19+phase*2,i===0?'heavy':'shell',32+i*5);
-          }
-        }
-        done=true;
-      }
-      break;
-    }
-    case 'director_seguridad': {
-      if(atk!==4){done=true;break;}
-      const turrets=Number(bossPartAlive(boss,'turret_l'))+Number(bossPartAlive(boss,'turret_r'));
-      const camera=bossPartAlive(boss,'camera_array'),core=bossPartAlive(boss,'security_core');
-      if(step===0){
-        if(turrets>0)bossFan(engine,boss,ang,1+turrets*2,.11,4.25,'drone_shot');
-        next=13;
-      }else if(step===1){
-        if(camera){
-          for(let i=0;i<3;i++){
-            const a=i*Math.PI*2/3+engine.frame*.01;
-            queueBossAirStrike(content,clamp(px+Math.cos(a)*54,42,CANVAS_WIDTH-42),clamp(py+Math.sin(a)*40,42,CANVAS_HEIGHT-42),17+phase*2,'shell',31+i*6);
-          }
-        }
-        next=18;
-      }else{
-        if(core)bossRing(engine,boss,8+turrets*4+phase*2,2.85,'drone_shot',engine.frame*.065);
-        done=true;
-      }
-      break;
-    }
-    case 'head_baker':
-      if(atk!==3){done=true;break;}
-      if(step===0&&bossPartAlive(boss,'oven_core')){
-        bossHazardRing(content,px,py,5+phase,48+phase*10,145);next=16;
-      }else{
-        if(bossPartAlive(boss,'paddle')){boss.moveAngle=ang;boss.moveTimer=22+phase*7;playDanger('charge');}
-        else bossRing(engine,boss,7,2.25,'dough_ball',engine.frame*.04);
-        done=true;
-      }
-      break;
-    case 'el_auditor':
-      if(atk!==1){done=true;break;}
-      if(step===0&&bossPartAlive(boss,'execution_seal')){
-        bossFan(engine,boss,ang,5,.07,4.05,'coin_proj');next=14;
-      }else{
-        if(bossPartAlive(boss,'briefcase'))bossRing(engine,boss,8+phase*2,2.55,'briefcase',-engine.frame*.035);
-        done=true;
-      }
-      break;
-    case 'ganso_antidisturbios':
-      if(atk!==3){done=true;break;}
-      if(step===0){bossRing(engine,boss,bossPartAlive(boss,'riot_shield')?10:7,2.65,'enemy_bullet',engine.frame*.05);next=13;}
-      else {boss.moveAngle=ang;boss.moveTimer=bossPartAlive(boss,'riot_shield')?28:40;playDanger('charge');done=true;}
-      break;
-    case 'cajero_3000': {
-      if(atk!==3){done=true;break;}
-      const cannons=Number(bossPartAlive(boss,'coin_cannon_l'))+Number(bossPartAlive(boss,'coin_cannon_r'));
-      const core=bossPartAlive(boss,'emergency_core');
-      if(step===0){if(cannons)bossFan(engine,boss,ang,2+cannons*2,.1,3.9,'drone_shot');next=14;}
-      else{
-        if(core)bossHazardRing(content,px,py,4+cannons,54+phase*9,145);
-        done=true;
-      }
-      break;
-    }
-    default:
-      done=true;
-      break;
-  }
-
-  if(done){
-    const recovery=BOSSES[boss.bossType]?18:SUBBOSSES[boss.bossType]?15:12;
-    finishIconicBossSequence(boss,recovery);
-  }else{boss.bossSequenceStep=step+1;boss.bossSequenceTimer=next;}
-}
 
 /** Lo que se ve al cambiar un jefe de fase. */
 function seVeLaFase(engine:GameEngine,boss:Enemy,def:BossDef,phase:number,tier:'mini'|'sub'|'boss') {
@@ -5051,112 +4517,16 @@ function seVeLaFase(engine:GameEngine,boss:Enemy,def:BossDef,phase:number,tier:'
   spawn(engine,cx,cy,'smoke',tier==='boss'?16:10,def.family==='bakery'?'#7a4732':def.family==='tech'?'#4f7380':'#6c7684');
 }
 /** El jefe cambió de fase en el aparato que lo mueve: aquí se ve y se oye igual. */
-export function cambioDeFase(engine:GameEngine,boss:Enemy,phase:number) {
+export function cambioDeFase(engine:GameEngine,boss:Enemy,phase:number,antes?:number) {
+  if(antes!==undefined)cambiaCuerpo(boss,antes);
   const tier=BOSSES[boss.bossType]?'boss':SUBBOSSES[boss.bossType]?'sub':'mini',def=BOSSES[boss.bossType]??SUBBOSSES[boss.bossType]??MINIBOSSES[boss.bossType];if(!def)return;
   seVeLaFase(engine,boss,def,phase,tier);setMusic(tier==='boss'?'boss':tier==='sub'?'subboss':'miniboss',equivale(engine.map.floorIndex),bossMusicVariant(def.id,phase));playBossPhase(tier);
 }
-function bossPhaseTransition(engine:GameEngine,boss:Enemy,room:MapRoom,def:BossDef,phase:number,tier:'mini'|'sub'|'boss',content:RoomContent) {
-  boss.bossPreparedAttack=undefined;boss.bossAttackRecovery=0;boss.bossAttackRecoveryMax=0;finishIconicBossSequence(boss);
-  boss.bossPhase=phase;
-  if(def.phaseAttackPlan)boss.bossAttackIndex=0;
-  boss.attackTimer=tier==='boss'?78:tier==='sub'?62:38;
-  boss.stunned=tier==='boss'?50:tier==='sub'?38:18;
-  boss.spawnAnim=Math.max(boss.spawnAnim,tier==='boss'?24:tier==='sub'?16:10);
-  boss.telegraph=0;
-  boss.phaseTransition=tier==='boss'?54:tier==='sub'?42:30;
-  seVeLaFase(engine,boss,def,phase,tier);
-  const cx=boss.x+boss.size/2,cy=boss.y+boss.size/2;
-  // Los encuentros clásicos cambian de fase con una mecánica propia; el resto
-  // conserva la gramática data-driven por familia/rol. Los del tren traen la suya.
-  if(def.tren!==undefined){/* src/tren/jefes.ts */}
-  else if(def.legacy){
-    const px=engine.player.x+7,py=engine.player.y+8;
-    switch(def.id){
-      case 'captain_honk':
-        if(bossPartAlive(boss,'command_radio'))bossSupport(engine,room,content,phase>=2?['policia_rapido','dron_policial']:['policia_pato'],2+phase);
-        bossRing(engine,boss,6+phase*2,2.05,'enemy_bullet',engine.frame*.025);
-        break;
-      case 'comisario_pico_duro':
-        if(bossPartAlive(boss,'execution_rifle')){
-          for(let i=0;i<2+phase;i++)queueBossAirStrike(content,clamp(px+(i-(1+phase)/2)*42,42,CANVAS_WIDTH-42),clamp(py,42,CANVAS_HEIGHT-42),18+phase*2,i===0?'heavy':'shell',38+i*6);
-        }else{boss.moveAngle=Math.atan2(py-cy,px-cx);boss.moveTimer=26+phase*7;}
-        break;
-      case 'toaster_9000':
-        bossHazardRing(content,cx,cy,4+phase*2,46+phase*15,135+phase*18);
-        if(bossPartAlive(boss,'thermal_core'))bossRing(engine,boss,6+phase*3,2.25,'toast',engine.frame*.04);
-        break;
-      case 'general_ganso':
-        boss.moveAngle=Math.atan2(py-cy,px-cx);boss.moveTimer=22+phase*8;
-        if(bossPartAlive(boss,'battle_rifle'))bossFan(engine,boss,boss.moveAngle,3+phase*2,.12,3.55,'enemy_bullet');
-        break;
-      case 'don_levadura':
-        if(bossPartAlive(boss,'oven_core'))bossSupport(engine,room,content,['evil_croissant','rolling_bagel'],2+phase);
-        bossHazardRing(content,cx,cy,4+phase*2,50+phase*15,150);
-        break;
-      case 'director_seguridad':
-        if(bossPartAlive(boss,'camera_array')){
-          for(let i=0;i<2+phase;i++){const a=i/(2+phase)*Math.PI*2;queueBossAirStrike(content,clamp(px+Math.cos(a)*52,42,CANVAS_WIDTH-42),clamp(py+Math.sin(a)*38,42,CANVAS_HEIGHT-42),17+phase*2,'shell',36+i*6);}
-        }
-        if(bossPartAlive(boss,'security_core'))bossRing(engine,boss,6+phase*3,2.35,'drone_shot',engine.frame*.045);
-        break;
-      case 'head_baker':
-        bossHazardRing(content,cx,cy,4+phase*2,48+phase*14,145);
-        if(bossPartAlive(boss,'paddle')){boss.moveAngle=Math.atan2(py-cy,px-cx);boss.moveTimer=18+phase*6;}
-        break;
-      case 'el_auditor':
-        if(bossPartAlive(boss,'execution_seal')){
-          for(const [dx,dy] of [[42,0],[-42,0],[0,36],[0,-36]])queueBossAirStrike(content,clamp(px+dx,42,CANVAS_WIDTH-42),clamp(py+dy,42,CANVAS_HEIGHT-42),18+phase,'shell',38+Math.abs(dx+dy)%9);
-        }
-        break;
-      case 'ganso_antidisturbios':
-        boss.shieldAngle=Math.atan2(py-cy,px-cx);
-        boss.moveAngle=boss.shieldAngle;boss.moveTimer=bossPartAlive(boss,'riot_shield')?22+phase*6:32+phase*8;
-        break;
-      case 'cajero_3000':
-        if(bossPartAlive(boss,'emergency_core'))bossHazardRing(content,px,py,4+phase,48+phase*10,140);
-        bossRing(engine,boss,5+phase*3,2.3,'coin_proj',engine.frame*.04);
-        break;
-    }
-  }else{
-    if(def.finalBoss){
-      const px=engine.player.x+7,py=engine.player.y+8;
-      if(phase===1){
-        // Junta de emergencia: obliga a leer cuatro zonas alrededor del jugador
-        // mientras el jefe convoca seguridad y cambia a la segunda rotación.
-        bossRing(engine,boss,8,2.1,'coin_proj',engine.frame*.022);
-        for(const [i,[dx,dy]] of [[56,0],[-56,0],[0,48],[0,-48]].entries()){
-          queueBossAirStrike(content,clamp(px+dx,42,CANVAS_WIDTH-42),clamp(py+dy,42,CANVAS_HEIGHT-42),16,'shell',40+i*6);
-        }
-        bossSupport(engine,room,content,def.pattern.support,5);
-      }else if(phase>=2){
-        // Pánico de bóveda: la tercera fase abre espacio con dos coronas
-        // contrarrotatorias antes de cerrar el área con seguridad reforzada.
-        bossRing(engine,boss,12,2.45,'coin_proj',engine.frame*.045);
-        bossRing(engine,boss,8,2.05,'briefcase',-engine.frame*.032+Math.PI/8);
-        bossHazardRing(content,boss.x+boss.size/2,boss.y+boss.size/2,6,72,150);
-        bossSupport(engine,room,content,def.pattern.support,7);
-      }
-    }
-    if(def.family==='tech'||def.family==='vault')bossRing(engine,boss,6+phase*2,1.65+phase*.12,def.pattern.projectile,engine.frame*.02);
-    else if(def.family==='wealth'||def.family==='finance')bossRing(engine,boss,6+phase*2,1.5+phase*.12,'coin_proj',-engine.frame*.018);
-
-    if(def.role==='artillery'||def.role==='warden'){
-      const px=engine.player.x+7,py=engine.player.y+8;
-      for(let i=0;i<3+phase;i++)queueBossAirStrike(content,
-        clamp(px+Math.cos(i/(3+phase)*Math.PI*2)*48,42,CANVAS_WIDTH-42),
-        clamp(py+Math.sin(i/(3+phase)*Math.PI*2)*40,42,CANVAS_HEIGHT-42),
-        15+phase*2,i===0?'heavy':'shell',42+i*5);
-    } else if(def.role==='vortex'||def.role==='storm'){
-      bossRing(engine,boss,8+phase*2,2.0+phase*.15,def.pattern.altProjectile,-engine.frame*.04);
-    } else if(def.role==='charger'){
-      boss.moveAngle=Math.atan2(engine.player.y+8-cy,engine.player.x+7-cx);
-      boss.moveTimer=Math.max(boss.moveTimer,18+phase*6);
-    } else if(def.role==='reactor'){
-      bossHazardRing(content,cx,cy,5+phase*2,44+phase*12,130+phase*20);
-    }
-  }
-  setMusic(tier==='boss'?'boss':tier==='sub'?'subboss':'miniboss',equivale(engine.map.floorIndex),bossMusicVariant(def.id,phase));
-  playBossPhase(tier);
+function bossPhaseTransition(engine:GameEngine,boss:Enemy,def:BossDef,phase:number,tier:'mini'|'sub'|'boss') {
+  boss.stunned=tier==='boss'?8:4;boss.telegraph=0;boss.phaseTransition=tier==='boss'?54:tier==='sub'?42:30;
+  const antes=boss.bossPhase;boss.bossPhase=phase;cambiaCuerpo(boss,antes);
+  if(def.tren!==undefined){boss.attackTimer=78;boss.stunned=50;boss.spawnAnim=Math.max(boss.spawnAnim,24);}
+  cambioDeFase(engine,boss,phase);
 }
 
 /** Lo que se les presta a los jefes del tren y a sus cosas. */
@@ -5180,245 +4550,23 @@ export function sueltaPremio(engine:GameEngine,x:number,y:number,que:'monedas'|'
 }
 
 function updateBossAI(engine: GameEngine, boss: Enemy, room: MapRoom, content: RoomContent) {
-  const player=engine.player;
-  if((boss.phaseTransition??0)>0) boss.phaseTransition=Math.max(0,(boss.phaseTransition??0)-1);
-  const px=player.x+7,py=player.y+8;
-  const bx=boss.x+boss.size/2,by=boss.y+boss.size/2;
-  const pct=clamp(boss.hp/boss.maxHp,0,1);
-  const type=boss.bossType;
-  const mini=MINIBOSSES[type];
-  const sub=SUBBOSSES[type];
-  const floor=BOSSES[type];
-  const tier:'mini'|'sub'|'boss'=floor?'boss':sub?'sub':'mini';
-  const def=floor??sub??mini;
+  const player=engine.player,type=boss.bossType,def=BOSSES[type]??SUBBOSSES[type]??MINIBOSSES[type];
+  const tier:'mini'|'sub'|'boss'=BOSSES[type]?'boss':SUBBOSSES[type]?'sub':'mini';
   if(!def) return;
-  // Checkpoints antiguos no tenían bossParts. Se hidratan al entrar en IA para
-  // mantener compatibilidad de guardados sin renunciar a la nueva mecánica.
-  if(def.legacy&&(!boss.bossParts||boss.bossParts.length===0)) boss.bossParts=bossPartsFor(type);
-
-  const nextPhase=tier==='boss'?(pct<=.33?2:pct<=.66?1:0):tier==='sub'?(pct<=.5?1:0):(pct<=.35?1:0);
-  if(nextPhase>boss.bossPhase) bossPhaseTransition(engine,boss,room,def,nextPhase,tier,content);
-  if(def.tren!==undefined) { piensaJefe(boss,content,manosDeJefe(engine,boss,room,content)); return; }
-  if(def.legacy) runIconicBossSequence(engine,boss,room,content);
-
-  const phase=boss.bossPhase;
-  const ang=Math.atan2(py-by,px-bx);
-  const intensity=1+phase*(tier==='boss'?.28:tier==='sub'?.22:.18);
-  if((boss.bossAttackRecovery??0)>0) boss.bossAttackRecovery=Math.max(0,(boss.bossAttackRecovery??0)-1);
-  boss.attackTimer--;
-  const maxAttack=tier==='boss'?2+phase:tier==='sub'?2+phase:2+(phase>0?1:0);
-  if(boss.attackTimer>0 && boss.attackTimer<30) {
-    if(boss.bossPreparedAttack===undefined){
-      boss.bossPreparedAttack=def.legacy
-        ?plannedLegacyBossAttack(def,phase,boss.bossAttackIndex??0,maxAttack)
-        :(boss.bossAttackIndex??0);
-    }
-    boss.telegraph=1-boss.attackTimer/30;
-    boss.moveAngle=ang;
-  }
-
-  if(boss.attackTimer<=0) {
-    boss.telegraph=0;
-    const atk=def.legacy
-      ?(boss.bossPreparedAttack??plannedLegacyBossAttack(def,phase,boss.bossAttackIndex??0,maxAttack))
-      :rngInt(0,maxAttack);
-    boss.bossPreparedAttack=undefined;
-    const attackStep=boss.bossAttackIndex??0;
-
-    if(def.pattern&&!def.legacy) {
-      bossPatternAttack(engine,boss,room,content,ang,phase,tier,def);
-      const visualRecovery=tier==='boss'?14:tier==='sub'?11:8;
-      boss.bossAttackRecovery=visualRecovery;
-      boss.bossAttackRecoveryMax=visualRecovery;
-      const min=tier==='boss'?30:tier==='sub'?36:32;
-      const phaseAccel=tier==='boss'?.14:tier==='sub'?.12:.09;
-      boss.attackTimer=Math.max(min,boss.attackCooldown*def.pattern.tempo*(1-phase*phaseAccel));
-    } else if(tier==='mini') {
-      if(type==='tax_collector') {
-        if(atk===0) bossFan(engine,boss,ang,phase?5:3,.17,3.1,'briefcase');
-        else if(atk===1) {boss.moveAngle=ang;boss.moveTimer=phase?28:22;playDanger('charge');}
-        else if(atk===2) {
-          for(const [i,da] of [-.45,0,.45].entries()) queueBossAirStrike(content,px+Math.cos(ang+da)*38,py+Math.sin(ang+da)*38,17,i===1?'heavy':'shell',34+i*5);
-        } else bossRing(engine,boss,10,2.5,'briefcase',engine.frame*.025);
-      } else if(type==='sargento_migajas') {
-        if(atk===0) bossFan(engine,boss,ang,phase?7:5,.14,3.25,'buckshot');
-        else if(atk===1) {boss.moveAngle=ang;boss.moveTimer=phase?25:18;playDanger('charge');}
-        else {
-          bossFan(engine,boss,ang,3,.24,2.8,'buckshot');
-          bossSupport(engine,room,content,['policia_pato','policia_rapido'],phase?5:4);
-        }
-        if(phase&&atk===3) bossRing(engine,boss,8,2.05,'buckshot',engine.frame*.02);
-      } else if(type==='dron_centinela') {
-        if(atk===0) bossRing(engine,boss,phase?14:10,phase?2.65:2.3,'drone_shot',engine.frame*.025);
-        else if(atk===1) bossFan(engine,boss,ang,phase?5:3,.14,3.8,'drone_shot');
-        else {
-          bossSupport(engine,room,content,['dron_policial'],phase?5:4);
-          boss.moveAngle=ang+Math.PI/2;boss.moveTimer=18;
-        }
-        if(phase&&atk===3) {bossRing(engine,boss,10,3.05,'drone_shot',engine.frame*.06);bossRing(engine,boss,10,1.8,'drone_shot',-engine.frame*.04);}
-      } else {
-        if(atk===0) bossFan(engine,boss,ang,phase?5:3,.2,2.8,'dough_ball');
-        else if(atk===1) bossHazardRing(content,bx,by,phase?7:5,phase?64:48,phase?190:155);
-        else {boss.moveAngle=ang;boss.moveTimer=phase?24:16;queueBossAirStrike(content,px,py,22,'heavy',38);}
-        if(phase&&atk===3) bossRing(engine,boss,10,2.25,'dough_ball',engine.frame*.03);
-      }
-      boss.attackTimer=Math.max(38,boss.attackCooldown*(phase?.68:1));
-    } else if(tier==='sub') {
-      if(type==='head_baker') {
-        const oven=bossPartAlive(boss,'oven_core'),paddle=bossPartAlive(boss,'paddle');
-        if(atk===0) bossFan(engine,boss,ang,phase?(oven?7:5):5,.17,oven?3:2.65,'dough_ball');
-        else if(atk===1) oven?bossHazardRing(content,bx,by,phase?8:6,phase?78:56,phase?200:165):bossFan(engine,boss,ang,3,.2,2.7,'dough_ball');
-        else if(paddle){boss.moveAngle=ang;boss.moveTimer=phase?30:20;playDanger('charge');}
-        else bossRing(engine,boss,6,2.15,'dough_ball',engine.frame*.025);
-        if(phase&&atk===3){bossRing(engine,boss,oven?12:8,2.45,'dough_ball',engine.frame*.03);if(oven)queueBossAirStrike(content,px,py,26,'heavy',42);startIconicBossSequence(boss,3,14);}
-      } else if(type==='el_auditor') {
-        const seal=bossPartAlive(boss,'execution_seal'),briefcase=bossPartAlive(boss,'briefcase');
-        if(atk===0) bossFan(engine,boss,ang,phase?(seal?7:5):5,.14,seal?3.1:2.85,'coin_proj');
-        else if(atk===1&&seal) {
-          const pts=[[52,45],[-52,45],[52,-45],[-52,-45]];
-          for(const [i,[dx,dy]] of pts.entries()) queueBossAirStrike(content,clamp(px+dx,45,CANVAS_WIDTH-45),clamp(py+dy,45,CANVAS_HEIGHT-45),19,i%2?'shell':'heavy',36+i*4);
-        } else if(atk===1) bossFan(engine,boss,ang,3,.05,4.4,'coin_proj');
-        else bossRing(engine,boss,briefcase?(phase?14:10):6,briefcase?2.5:2.15,briefcase?'briefcase':'coin_proj',engine.frame*.018);
-        if(phase&&atk===3) bossFan(engine,boss,ang,seal?9:5,.11,seal?3.4:3.05,'coin_proj');
-        if(atk===1&&seal)startIconicBossSequence(boss,1,13);
-      } else if(type==='ganso_antidisturbios') {
-        const shield=bossPartAlive(boss,'riot_shield');
-        boss.shieldAngle=ang;
-        if(atk===0){boss.moveAngle=ang;boss.moveTimer=phase?(shield?38:48):(shield?26:34);playDanger('charge');}
-        else if(atk===1) bossRing(engine,boss,phase?(shield?12:8):(shield?8:6),phase?3:2.5,'enemy_bullet',engine.frame*.018);
-        else {bossFan(engine,boss,ang,phase?(shield?5:7):(shield?3:5),shield?.18:.13,shield?3.2:3.55,shield?'enemy_bullet':'buckshot');boss.moveAngle=ang;boss.moveTimer=shield?16:24;}
-        if(phase&&atk===3){bossRing(engine,boss,shield?16:10,shield?2.4:2.8,'enemy_bullet',engine.frame*.04);boss.moveTimer=shield?30:42;startIconicBossSequence(boss,3,12);}
-      } else if(type==='cajero_3000') {
-        const cannons=Number(bossPartAlive(boss,'coin_cannon_l'))+Number(bossPartAlive(boss,'coin_cannon_r'));
-        const core=bossPartAlive(boss,'emergency_core');
-        if(atk===0) bossFan(engine,boss,ang,3+cannons*2+phase*2,.13,3.0,'coin_proj');
-        else if(atk===1&&cannons>0){if(bossPartAlive(boss,'coin_cannon_l'))bossFan(engine,boss,ang-.32,2,.07,4.15,'drone_shot');if(bossPartAlive(boss,'coin_cannon_r'))bossFan(engine,boss,ang+.32,2,.07,4.15,'drone_shot');}
-        else if(atk===1) bossRing(engine,boss,5,2.2,'coin_proj',engine.frame*.02);
-        else bossRing(engine,boss,6+cannons*3+(phase?2:0),2.55,'coin_proj',engine.frame*.025);
-        if(phase&&atk===3){bossRing(engine,boss,core?12:7,core?3.15:2.5,'drone_shot',engine.frame*.055);if(core)bossHazardRing(content,bx,by,6,72,160);startIconicBossSequence(boss,3,12);}
-      } else {
-        if(atk===0) bossFan(engine,boss,ang,phase?9:6,.13,3.1,'coin_proj');
-        else if(atk===1) {bossFan(engine,boss,ang-.32,3,.08,4.3,'drone_shot');bossFan(engine,boss,ang+.32,3,.08,4.3,'drone_shot');}
-        else bossRing(engine,boss,phase?16:10,2.65,'coin_proj',engine.frame*.025);
-        if(phase&&atk===3){bossRing(engine,boss,12,3.15,'drone_shot',engine.frame*.055);bossHazardRing(content,bx,by,6,72,160);}
-      }
-      boss.attackTimer=Math.max(42,boss.attackCooldown*(phase?.66:1));
-    } else {
-      switch(type) {
-        case 'captain_honk':
-          if(atk===0) bossFan(engine,boss,ang,5+phase*2,.13,3.25+phase*.18,'enemy_bullet');
-          else if(atk===1){boss.moveAngle=ang;boss.moveTimer=24+phase*7;playDanger('charge');}
-          else if(atk===2){if(bossPartAlive(boss,'command_radio'))bossSupport(engine,room,content,phase?['policia_rapido','dron_policial']:['policia_pato','policia_rapido'],4+phase);if(bossPartAlive(boss,'sidearm'))bossFan(engine,boss,ang,3+phase*2,.16,3,'enemy_bullet');else {boss.moveAngle=ang;boss.moveTimer=30+phase*8;playDanger('charge');}startIconicBossSequence(boss,2,15);}
-          else if(atk===3) bossRing(engine,boss,12+phase*3,2.65+phase*.15,'enemy_bullet',engine.frame*.025);
-          else {if(bossPartAlive(boss,'sidearm'))bossRing(engine,boss,18,3,'enemy_bullet',engine.frame*.05);else {boss.moveAngle=ang;boss.moveTimer=38;playDanger('charge');}if(bossPartAlive(boss,'command_radio'))bossHazardRing(content,px,py,6,58,150);}
-          break;
-        case 'comisario_pico_duro':
-          if(atk===0) bossFan(engine,boss,ang,7+phase*2,.11,3.15+phase*.2,'enemy_bullet');
-          else if(atk===1) bossRing(engine,boss,10+phase*4,2.45+phase*.2,'enemy_bullet',engine.frame*.02);
-          else if(atk===2){boss.moveAngle=ang;boss.moveTimer=22+phase*8;bossFan(engine,boss,ang,3,.24,3.5,'enemy_bullet');}
-          else if(atk===3){if(bossPartAlive(boss,'command_pack'))bossSupport(engine,room,content,['policia_pato','policia_antidisturbios'],6);bossRing(engine,boss,bossPartAlive(boss,'execution_rifle')?14:8,2.75,'enemy_bullet',-engine.frame*.025);}
-          else if(bossPartAlive(boss,'execution_rifle')){bossFan(engine,boss,ang,7,.08,4.2,'enemy_bullet');startIconicBossSequence(boss,4,10);}else {boss.moveAngle=ang;boss.moveTimer=34+phase*8;playDanger('charge');}
-          break;
-        case 'toaster_9000':
-          {const heaters=Number(bossPartAlive(boss,'heater_l'))+Number(bossPartAlive(boss,'heater_r')),core=bossPartAlive(boss,'thermal_core');
-          if(atk===0) bossRing(engine,boss,6+heaters*2+phase*(heaters?3:1),2.25+phase*.2,'toast',engine.frame*.025);
-          else if(atk===1) heaters?bossHazardRing(content,bx,by,4+heaters+phase*2,48+phase*14,180):bossFan(engine,boss,ang,3,.2,2.55,'toast');
-          else if(atk===2) bossFan(engine,boss,ang,3+heaters+phase*2,.15,heaters?3.2:2.8,'enemy_bullet');
-          else if(atk===3){if(core)bossRing(engine,boss,10+heaters*2,3,'drone_shot',engine.frame*.06);bossRing(engine,boss,6+heaters*2,1.8,'toast',-engine.frame*.035);}
-          else {if(core)bossHazardRing(content,px,py,3+heaters,68,175);bossRing(engine,boss,6+heaters*3,core?3.0:2.55,'toast',engine.frame*.08);startIconicBossSequence(boss,4,12);}}
-          break;
-        case 'general_ganso':
-          if(atk===0){boss.moveAngle=ang;boss.moveTimer=28+phase*10;playDanger('charge');}
-          else if(atk===1) {if(bossPartAlive(boss,'battle_rifle'))bossFan(engine,boss,ang,5+phase*2,.16,3.3+phase*.15,'enemy_bullet');else {boss.moveAngle=ang;boss.moveTimer=36+phase*8;playDanger('charge');}}
-          else if(atk===2){if(bossPartAlive(boss,'command_radio'))bossSupport(engine,room,content,['policia_capitan','policia_rapido'],5+phase);bossRing(engine,boss,bossPartAlive(boss,'battle_rifle')?8+phase*4:6+phase*2,2.55,'enemy_bullet',engine.frame*.02);}
-          else if(atk===3) bossRing(engine,boss,14+phase*3,2.9,'enemy_bullet',engine.frame*.05);
-          else {if(bossPartAlive(boss,'battle_rifle'))bossFan(engine,boss,ang,5,.09,4.05,'enemy_bullet');startIconicBossSequence(boss,4,11);}
-          break;
-        case 'don_levadura':
-          {const arms=Number(bossPartAlive(boss,'dough_arm_l'))+Number(bossPartAlive(boss,'dough_arm_r')),core=bossPartAlive(boss,'oven_core');
-          if(atk===0) bossFan(engine,boss,ang,3+arms+phase*2,.19,2.7+arms*.1,'dough_ball');
-          else if(atk===1) core?bossHazardRing(content,bx,by,4+phase*3+arms,48+phase*18,190):bossRing(engine,boss,5+arms,2.15,'dough_ball',engine.frame*.025);
-          else if(atk===2){if(core)bossSupport(engine,room,content,['evil_croissant','rolling_bagel'],4+phase+arms);if(arms>0)queueBossAirStrike(content,px,py,18+phase*3,'heavy',40);}
-          else if(atk===3) bossRing(engine,boss,6+arms*3+phase*3,2.45,'dough_ball',engine.frame*.03);
-          else {bossRing(engine,boss,6+arms*3,2.55+arms*.08,'dough_ball',engine.frame*.06);if(core)bossHazardRing(content,px,py,4+arms,68,180);startIconicBossSequence(boss,4,12);}}
-          break;
-        case 'director_seguridad':
-          {const turrets=Number(bossPartAlive(boss,'turret_l'))+Number(bossPartAlive(boss,'turret_r')),camera=bossPartAlive(boss,'camera_array'),core=bossPartAlive(boss,'security_core');
-          if(atk===0) bossFan(engine,boss,ang,3+turrets*2+phase,.12,3.5+turrets*.15,'drone_shot');
-          else if(atk===1) bossRing(engine,boss,6+turrets*3+phase*3,2.55+phase*.2,'drone_shot',engine.frame*.04);
-          else if(atk===2){if(camera)bossSupport(engine,room,content,['dron_policial','security_camera'],5+phase+turrets);if(turrets>0)bossFan(engine,boss,ang,1+turrets,.2,4.5,'drone_shot');}
-          else if(atk===3){if(camera)bossHazardRing(content,px,py,4+turrets,62,150);bossRing(engine,boss,8+turrets*4,core?3.05:2.6,'drone_shot',-engine.frame*.055);}
-          else {if(core)bossRing(engine,boss,8+turrets*3,3.05,'drone_shot',engine.frame*.08);if(turrets>0)bossFan(engine,boss,ang,1+turrets*2,.08,4.15,'drone_shot');startIconicBossSequence(boss,4,11);}}
-          break;
-        default:
-          if(atk===0) bossFan(engine,boss,ang,5+phase*3,.12,3.3,'coin_proj');
-          else if(atk===1) bossRing(engine,boss,12+phase*4,2.65+phase*.2,'coin_proj',engine.frame*.03);
-          else if(atk===2){bossFan(engine,boss,ang,3+phase*2,.2,3.6,'briefcase');bossSupport(engine,room,content,['banker_chicken','policia_capitan'],5+phase);}
-          else if(atk===3){bossHazardRing(content,px,py,6+phase,58+phase*8,175);bossRing(engine,boss,16,2.8,'coin_proj',-engine.frame*.045);}
-          else {bossRing(engine,boss,22,3.1,'coin_proj',engine.frame*.075);bossFan(engine,boss,ang,11,.075,4.25,'briefcase');bossHazardRing(content,bx,by,8,78,210);}
-          break;
-      }
-      boss.attackTimer=Math.max(32,boss.attackCooldown*(1-phase*.2));
-    }
-    if(def.legacy)boss.bossAttackIndex=attackStep+1;
-    if(def.legacy&&boss.bossSequenceAttack!==undefined){
-      // Un combo emblemático debe terminar antes de iniciar el siguiente windup.
-      boss.attackTimer=Math.max(boss.attackTimer,tier==='boss'?72:tier==='sub'?56:46);
-    }
-    const recovery=tier==='boss'?18:tier==='sub'?15:12;
-    if(def.legacy&&boss.bossSequenceAttack!==undefined){
-      // El recovery empieza al terminar el último paso del combo, no al disparar
-      // el primer paso. Así la ventana de castigo existe de verdad.
-      boss.bossAttackRecovery=0;
-      boss.bossAttackRecoveryMax=0;
-    }else{
-      boss.bossAttackRecovery=recovery;
-      boss.bossAttackRecoveryMax=recovery;
-    }
-    if(!def.legacy)bossSignatureAttack(engine,boss,room,content,def,phase,tier,ang,attackStep);
-    if(def.stationary&&!def.legacy){
-      // Las estructuras gigantes dominan el mapa con artillería real. En los
-      // encuentros icónicos, destruir control/cámara/núcleo degrada también este sistema.
-      const directorPenalty=type==='director_seguridad'
-        ? Number(!bossPartAlive(boss,'camera_array'))+Number(!bossPartAlive(boss,'security_core'))*2 : 0;
-      const cajeroPenalty=type==='cajero_3000'
-        ? Number(!bossPartAlive(boss,'coin_cannon_l'))+Number(!bossPartAlive(boss,'coin_cannon_r')) : 0;
-      const salvo=Math.max(0,(tier==='boss'?3+phase:tier==='sub'?2+phase:2)-directorPenalty-cajeroPenalty);
-      if(salvo===0){applyBossMutationAttack(engine,boss,room,content,ang,tier);return;}
-      for(let i=0;i<salvo;i++){
-        const a=i/salvo*Math.PI*2+engine.frame*.015;
-        queueBossAirStrike(
-          content,
-          clamp(px+Math.cos(a)*(32+i*10),42,CANVAS_WIDTH-42),
-          clamp(py+Math.sin(a)*(25+i*8),42,CANVAS_HEIGHT-42),
-          16+phase*3,
-          i===0?'heavy':'shell',
-          30+i*6
-        );
-      }
-    }
-    applyBossMutationAttack(engine,boss,room,content,ang,tier);
-  }
-
-  const moveScale=tier==='boss'?(1+phase*.23):tier==='sub'?(1+phase*.18):(1+phase*.14);
-  const spd=boss.speed*moveScale*intensity;
-  if(boss.stationaryBoss){
-    // Los jefes-fortaleza son set-pieces: giran/atacan, pero no "patinan"
-    // detrás del jugador. Las cargas explícitas se convierten en presión de fuego.
-    boss.moveTimer=0;
-    boss.moveAngle=ang;
-  } else if(boss.moveTimer>0) {
-    boss.moveTimer--;
-    moveEnemy(boss,room,Math.cos(boss.moveAngle)*spd*(tier==='mini'?2.8:2.45),Math.sin(boss.moveAngle)*spd*(tier==='mini'?2.8:2.45));
-  } else if(def.pattern) {
-    bossPatternMove(engine,boss,room,def,ang,spd);
-  } else {
-    const orbit=tier==='boss'?Math.sin(engine.frame*.018+boss.id)*.28:Math.sin(engine.frame*.026+boss.id)*.2;
-    moveEnemy(boss,room,
-      Math.cos(ang)*spd*(tier==='mini'?.34:.26)+Math.cos(ang+Math.PI/2)*spd*orbit,
-      Math.sin(ang)*spd*(tier==='mini'?.34:.26)+Math.sin(ang+Math.PI/2)*spd*orbit);
-  }
-  if(type==='ganso_antidisturbios') boss.shieldAngle=boss.moveAngle||ang;
+  if((boss.phaseTransition??0)>0) boss.phaseTransition=Math.max(0,(boss.phaseTransition??0)-1);
+  acomoda(boss);
+  const pct=clamp(boss.hp/boss.maxHp,0,1),nextPhase=tier==='boss'?(pct<=.33?2:pct<=.66?1:0):tier==='sub'?(pct<=.5?1:0):(pct<=.35?1:0);
+  if(nextPhase>boss.bossPhase){bossPhaseTransition(engine,boss,def,nextPhase,tier);if(boss.stunned)return;}
+  const manos=manosDeJefe(engine,boss,room,content);
+  if(def.tren!==undefined) { piensaJefe(boss,content,manos); return; }
+  const piso=engine.gameMode==='endless'?Math.min(5,engine.endless.alert):clamp(equivale(engine.map.floorIndex),0,5),cabe=(x:number,y:number)=>!boxBlocked(room,x-boss.size/2,y-boss.size/2,boss.size,boss.size);
+  const techo=techoDe(boss);
+  peleaJefe(boss,content,{...manos,piso,ritmo:boss.attackCooldown/(tier==='boss'?82:tier==='sub'?72:64),
+    camina:(dx,dy)=>{const x=boss.x,y=boss.y;if(dy<0&&y+dy<techo)dy=Math.min(0,techo-y);busqueda=null;moveEnemy(boss,room,dx,dy);return Math.abs(boss.x-x-dx)+Math.abs(boss.y-y-dy)<.3||Math.abs(dx)+Math.abs(dy)<.3;},
+    sitio:(x,y)=>{x=clamp(x,TILE_SIZE+boss.size/2,CANVAS_WIDTH-TILE_SIZE-boss.size/2);y=clamp(y,techo+boss.size/2,CANVAS_HEIGHT-TILE_SIZE-boss.size/2);for(let r=0;r<160;r+=12)for(let i=0;i<(r?12:1);i++){const X=x+Math.cos(i*.5236)*r,Y=y+Math.sin(i*.5236)*r;if(Y>=techo+boss.size/2&&cabe(X,Y))return{x:X,y:Y};}return{x:boss.x+boss.size/2,y:boss.y+boss.size/2};},
+    dispara:(x,y,a,v,tipo)=>{if(!bossProjectileAllowance(engine,1))return;const suya=BALAS_TREN[tipo];engine.projectiles.push(makeProjectile(x,y,Math.cos(a)*v,Math.sin(a)*v,tipo,1,false,suya?.vida??150,suya?.rebota?{bounces:suya.rebota}:undefined));},
+    quema:(x,y,con)=>enciende(content,x,y,con),ruido:playPelea,
+    acabo:()=>applyBossMutationAttack(engine,boss,room,content,Math.atan2(player.y+8-boss.y-boss.size/2,player.x+7-boss.x-boss.size/2),tier)});
 }
 
 // ---------------------------------------------------------------------------
@@ -5429,7 +4577,7 @@ const MAQUINAS=new Set(['dron_policial','torreta_banco','toaster_turret','securi
 export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boolean, content: RoomContent) {
   if(e.hp<=0||engine.juntos?.quietos||intocable(e)) return;
   // El golpe de un amigo ya viene contado: con el jefe abierto no vale más dos veces.
-  if(e.isBoss&&abierto(e)&&!engine.juntos?.ajeno)dmg=Math.round(dmg*ABIERTO.doble);
+  if(e.isBoss&&(abierto(e)||blando(e))&&!engine.juntos?.ajeno)dmg=Math.round(dmg*ABIERTO.doble);
   engine.juntos?.pega(e,dmg,crit);if(!engine.juntos?.espejo)despierta(e);
   const actual=Math.min(e.hp,dmg);
   const repeatedBossHit=e.isBoss&&e.hurtTimer>3;
@@ -5441,7 +4589,7 @@ export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boo
     // En jefes, ráfagas rápidas antes podían crear decenas de números de daño
     // superpuestos. Agrupamos impactos consecutivos cercanos sin perder información.
     const last=engine.damageNumbers[engine.damageNumbers.length-1];
-    const cx=e.x+e.size/2,cy=e.y-4;
+    const alto=e.isBoss?bulto(e):null,cx=e.x+e.size/2,cy=alto?alto.y-alto.ry-2:e.y-4;
     if(e.isBoss&&last&&last.life>.76&&Math.abs(last.x-cx)<18&&Math.abs(last.y-cy)<14&&last.crit===crit){
       last.value+=dmg;last.life=1;last.x=cx;last.y=cy;
     }else{
@@ -5453,16 +4601,17 @@ export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boo
   // Un boss bajo fuego sostenido ya mantiene hurtTimer activo. No necesitamos
   // generar 9-17 partículas nuevas por cada proyectil para comunicar el impacto.
   const hitCount=e.isBoss?(repeatedBossHit?1:2):(dmg>=8?4:3);
-  spawn(engine, e.x + e.size / 2, e.y + e.size / 2, 'hit', hitCount);
+  const medio=bulto(e);
+  spawn(engine, medio.x, medio.y, 'hit', hitCount);
 
   if(dmg>=8&&!repeatedBossHit){
-    spawn(engine,e.x+e.size/2,e.y+e.size/2,'spark',e.isBoss?3:4,e.isBoss?'#ffd7a3':'#fff0c4');
+    spawn(engine,medio.x,medio.y,'spark',e.isBoss?3:4,e.isBoss?'#ffd7a3':'#fff0c4');
     engine.shakeIntensity=Math.max(engine.shakeIntensity,e.isBoss?1.15:.75);
   }
   if(e.isBoss)playBossHit(e.x+e.size/2);else playHit(e.x+e.size/2);
 
   if (crit) {
-    spawn(engine, e.x + e.size / 2, e.y + e.size / 2, 'spark', e.isBoss?4:7, '#f4d03f');
+    spawn(engine, medio.x, medio.y, 'spark', e.isBoss?4:7, '#f4d03f');
     engine.shakeIntensity=Math.max(engine.shakeIntensity,e.isBoss?1.8:1.1);
     playCritical(e.x+e.size/2);
   }
@@ -5486,7 +4635,7 @@ export function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
   const angle=Math.atan2(e.y-engine.player.y,e.x-engine.player.x);
   const floorBossDeath=e.isBoss&&!!BOSSES[e.bossType];
   const subBossDeath=e.isBoss&&!!SUBBOSSES[e.bossType];
-  const bossDeathLife=floorBossDeath?68:subBossDeath?54:e.isBoss?46:20;
+  const bossDeathLife=floorBossDeath?104:subBossDeath?84:e.isBoss?66:20;
   // El eco de muerte ya muestra el hardware roto: no reaparecen mágicamente
   // escudos, rifles o torretas durante la animación final.
   if(e.isBoss&&e.bossParts) for(const part of e.bossParts){part.hp=0;part.destroyed=true;}

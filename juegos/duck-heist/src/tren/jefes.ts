@@ -4,6 +4,7 @@
 import { CANVAS_HEIGHT as AL, CANVAS_WIDTH as AN, TILE_SIZE as T } from '../game/constants';
 import { gameRandom as azar } from '../game/random';
 import type { Enemy, RoomContent } from '../game/types';
+import type { Golpe } from '../jefes/golpes';
 import { dormido, enciende } from './gente';
 
 export type Palanca = 'vapor' | 'freno' | 'silbato';
@@ -23,6 +24,7 @@ export interface Acto {
   freno?: { avisa: number; total: number; dura: number; dados?: number[] };
   /** El silbato que está sonando y de quién es. */ silba?: { t: number; tuyo: boolean };
   caldera?: { x: number; y: number; w: number; h: number }; palancas?: { cual: Palanca; x: number; y: number }[]; sinFreno?: boolean;
+  /** Lo que avisa y pega un jefe de los de siempre (src/jefes/golpes.ts). */ golpes?: Golpe[];
   /** Corazones que ya soltaron las maletas. */ corazones?: number;
   /** Cuadros desde lo último que aventó mientras tanto, y cuántas van. */ fondo?: number; van?: number;
 }
@@ -278,7 +280,7 @@ function recoge(c: RoomContent, m?: ManosJefe) {
   for (const g of cosasDe(c)) if (g.cosa!.que !== 'palanca') { if (m) quita(c, g, m, '#dfe4f2'); else fuera(c, g); }
   limpiaActo(c);
 }
-function limpiaActo(c: RoomContent) { if (c.acto) { c.acto.boleto = undefined; c.acto.truenos = undefined; c.acto.vapor = undefined; c.acto.freno = undefined; } }
+function limpiaActo(c: RoomContent) { if (c.acto) { c.acto.boleto = undefined; c.acto.truenos = undefined; c.acto.vapor = undefined; c.acto.freno = undefined; c.acto.golpes = undefined; } }
 /** El jefe cambió de fase en el aparato que lo mueve: aquí también se corta lo que traía a medias. */
 export function otraFase(c: RoomContent, q: Enemy) { limpiaActo(c); if (c.acto && q.bossType === 'el_maquinista' && q.bossPhase === 2) c.acto.sinFreno = true; }
 export function acabaJefe(c: RoomContent) { recoge(c); for (const g of palancas(c)) fuera(c, g); if (c.acto) c.acto.silba = undefined; c.lumbre = undefined; }

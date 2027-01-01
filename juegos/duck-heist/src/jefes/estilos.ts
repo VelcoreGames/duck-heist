@@ -184,6 +184,14 @@ export function fichaDe(id: string, nivel?: Nivel): Ficha {
 }
 /** Alto a la vista, lo que pisa y lo ancho que se ve. */
 export const MEDIDA: Record<Nivel, { alto: number; pisa: number; ancho: number }> = { mini: { alto: 88, pisa: 30, ancho: 46 }, sub: { alto: 112, pisa: 38, ancho: 60 }, boss: { alto: 150, pisa: 48, ancho: 84 }, final: { alto: 168, pisa: 54, ancho: 98 } };
-export const medidaDe = (id: string) => MEDIDA[fichaDe(id).nivel];
+/** En qué anda ese jefe en esa fase. Las máquinas grandes revientan al final y sale a pie quien iba adentro; el Gran Jefe del Banco cambia dos veces. `fase` es la que lleva ya en esa forma. */
+export function formaDe(id: string, fase = 0, nivel?: Nivel): { f: Ficha; fase: number; cual: number } {
+  const f = fichaDe(id, nivel); if (f.nivel === 'final') return fase < 1 ? { f: otra(f, 'boveda', { estilo: 'maquinas', cuerpo: 'patas', arma: 'canon' }), fase: 0, cual: 0 } : fase < 2 ? { f: otra(f, 'gala', { estilo: 'pesados', cuerpo: 'hombre', arma: 'baston' }), fase: 0, cual: 1 } : { f: otra(f, 'pannegro', { estilo: 'maldicion', cuerpo: 'bestia', arma: 'nada' }), fase: 2, cual: 2 };
+  return f.estilo === 'maquinas' && f.nivel === 'boss' && fase > 1 ? { f: otra(f, 'pie', { estilo: 'pesados', cuerpo: 'hombre', arma: f.dado % 2 ? 'nada' : 'mazo', nivel: 'sub' }), fase: 1, cual: 1 } : { f, fase, cual: 0 };
+}
+function otra(f: Ficha, como: string, con: Partial<Ficha>) { const k = `${f.id}:${como}`; let g = guardadas.get(k); if (!g) guardadas.set(k, g = { ...f, ...con }); return g; }
+export const medidaDe = (id: string, fase = 0) => MEDIDA[formaDe(id, fase).f.nivel];
 /** El cuerpo entero, para los tiros: los pies quedan en el centro de su caja y lo demás va hacia arriba. */
-export function cuerpoDe(q: Pick<Enemy, 'x' | 'y' | 'size' | 'bossType' | 'alto'>) { const m = medidaDe(q.bossType), x = q.x + q.size / 2, pies = q.y + q.size * .8 - (q.alto ?? 0), alto = m.alto * .9; return { x, y: pies - alto / 2, rx: m.ancho / 2, ry: alto / 2 }; }
+export function cuerpoDe(q: Pick<Enemy, 'x' | 'y' | 'size' | 'bossType' | 'alto' | 'bossPhase'>) { const m = medidaDe(q.bossType, q.bossPhase), x = q.x + q.size / 2, pies = q.y + q.size * .8 - (q.alto ?? 0), alto = m.alto * .9; return { x, y: pies - alto / 2, rx: m.ancho / 2, ry: alto / 2 }; }
+/** Lo más arriba que puede pararse su caja, para que la cabeza no se salga de la sala. */
+export function techoDe(q: Pick<Enemy, 'size' | 'bossType' | 'bossPhase'>) { const m = medidaDe(q.bossType, q.bossPhase); return Math.max(32 * .8, m.alto * .74 - q.size * .8); }
