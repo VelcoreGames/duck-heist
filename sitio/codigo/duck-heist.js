@@ -198,6 +198,7 @@ function ponArma(a){
   if (a !== arma) store.set('vg-arma', a.id);
   arma = a; Object.assign(T, { b:[], suelo:[], rayo:null, golpe:null, cd:.25, n:0, foto:null });
   $('arma-n').textContent = tr(a.nombre); $('arma-d').textContent = tr(a.dice); $('arma-s').textContent = tr(a.hace); $('arma-r').textContent = di(...RUIDO[a.ruido]); $('arma-r').dataset.r = a.ruido;
+  $('arma-t').replaceChildren(...a.taller.map(([n, d]) => { const l = document.createElement('li'), b = document.createElement('b'), s = document.createElement('span'); b.textContent = tr(n); s.textContent = tr(d); l.append(b, s); return l; }));
   document.querySelectorAll('[data-barra]').forEach(d => { const v = a.barras[d.dataset.barra]; [...d.children].forEach((x, i) => x.classList.toggle('si', i < v)); d.setAttribute('aria-label', di(`${v} de 5`, `${v} out of 5`)); });
   [...estante.children].forEach((b, i) => { b.setAttribute('aria-pressed', String(ARMAS[i] === a)); b.setAttribute('aria-label', tr(ARMAS[i].nombre)); b.title = tr(ARMAS[i].nombre); });
   repintar();

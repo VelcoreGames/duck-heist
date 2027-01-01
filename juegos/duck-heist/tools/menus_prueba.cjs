@@ -2,7 +2,7 @@
 // También abre una partida guardada con la versión anterior.
 //   npm run dev -- --port 5199          (en otra terminal; también sirve la versión ya construida)
 //   NODE_PATH=$(npm root -g) node tools/menus_prueba.cjs http://127.0.0.1:5199 [partida_vieja.json]
-// Cada recorrido es independiente y corren a la vez.
+// Cada recorrido es independiente y corren a la vez. Con la máquina cargada, pausar llega a fallar por tiempo: SOLO=teclado,control corre solo esos.
 const { chromium } = require('playwright');
 const fs = require('fs');
 const [, , URL_ = 'http://127.0.0.1:5199', VIEJA] = process.argv;
@@ -140,7 +140,7 @@ async function partidaVieja(p) {
   const pruebas = { teclado: [{}, p => recorrido(p, teclado(p))], control: [{ control: true }, p => recorrido(p, control(p))], ratón: [{}, p => recorrido(p, raton(p))], dedos: [{ movil: true }, p => recorrido(p, dedos(p))], 'cambiar teclas': [{}, remapear], 'ratón con prisa': [{}, p => conPrisa(p, false)], 'dedos con prisa': [{ movil: true }, p => conPrisa(p, true)] };
   if (VIEJA) pruebas['partida vieja'] = [{ guardado: JSON.parse(fs.readFileSync(VIEJA, 'utf8')) }, partidaVieja];
   let mal = 0;
-  await Promise.all(Object.entries(pruebas).map(async ([n, [op, fn]]) => {
+  await Promise.all(Object.entries(pruebas).filter(([n]) => !process.env.SOLO || process.env.SOLO.split(',').includes(n)).map(async ([n, [op, fn]]) => {
     let p; try { p = await abre(b, op); await fn(p); } catch (e) { (p?.fallas ?? (p = { fallas: [] }).fallas).push(e.message.split('\n')[0]); if (p.screenshot) await p.screenshot({ path: `${process.env.CAPTURAS || require('os').tmpdir()}/falla-${n}.png` }).catch(() => {}); }
     mal += p.fallas.length; console.log(p.fallas.length ? `✗ ${n}: ${p.fallas.join(' · ')}` : `✓ ${n}`);
   }));

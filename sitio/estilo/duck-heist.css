@@ -160,6 +160,15 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .sello[data-r="normal"]{background:var(--oro)}
 .sello[data-r="escandalosa"]{background:var(--rojo);color:#fff}
 
+/* Los dos cambios de la escogida, debajo del banco de pruebas */
+.en-taller{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:22px 34px;align-items:center;padding:22px 26px 24px;border:4px solid var(--tinta-dh);border-top:0;background:var(--papel);color:var(--tinta-dh)}
+.en-taller h3{font:400 2rem/1 var(--letra);letter-spacing:0;word-spacing:0}
+.en-taller p{margin-top:6px;font-size:1.02rem;line-height:1.45}
+.en-taller ul{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0;padding:0;list-style:none}
+.en-taller li{padding:12px 16px 14px;border:3px solid var(--tinta-dh);background:#fff}
+.en-taller li b{display:block;font:400 1.6rem/1.05 var(--letra);color:var(--rojo)}
+.en-taller li span{display:block;margin-top:3px;font-size:1.02rem;line-height:1.4}
+
 /* La alerta */
 .alerta{padding-top:clamp(44px,5vw,72px);background:var(--banco-2)}
 .alerta canvas{height:clamp(300px,30vw,400px);margin-top:32px;border-top:8px solid var(--sombra-dh)}
@@ -247,6 +256,7 @@ kbd.baja{translate:none;padding-block:3px 0}
 }
 
 @media (max-width:900px){
+  .en-taller{grid-template-columns:minmax(0,1fr)}
   .golpe{display:block;min-height:0}
   .golpe-peli{position:relative;inset:auto;border:0;border-bottom:8px solid #2b1410}
   .golpe-peli .peli{height:auto}.golpe-peli video{height:auto;aspect-ratio:16/10}
@@ -287,6 +297,8 @@ kbd.baja{translate:none;padding-block:3px 0}
   .celdas span{padding:2px 6px 5px;border-width:3px;font-size:1.25rem;line-height:.9}
   .demo p{min-height:62px;padding:6px 14px 10px;font-size:1.35rem}
   .truco .ficha{padding:18px 16px 22px}
+  .en-taller ul{grid-template-columns:minmax(0,1fr)}
+  .en-taller{padding:18px 16px 20px}
   .estante{grid-template-columns:repeat(6,1fr)}
   .estante button{height:60px}
   .estante i{scale:1.8}

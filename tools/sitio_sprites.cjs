@@ -81,7 +81,8 @@ const DIBUJA = async v => {
   CARAS.forEach((q, i) => { if (![...data.SKINS.map(s => s.id), ...BANDA.map(b => b.id)].includes(q)) throw Error(`ya no existe ${q}`); cx.save(); cx.translate(i * cart.CARTELITO_W, 0); cart.pintaCartelito(cx, i + 1, q, 'abierto'); cx.restore(); }); out[`pixel/buscan${v}.webp`] = webp(cc);
   // ---- Los datos.
   a.dePiso = guard.DE_PISO; a.pisos = i18n.FLOOR_NAMES_ES.map(n => texto.nombre(n));
-  a.armas = Object.values(data.WEAPONS).map(w => ({ id: w.id, nombre: texto.nombre(w.name), dice: texto.frase(w.description), hace: texto.frase(w.special), barras: [w.bars.dmg, w.bars.rate, w.bars.range, w.bars.speed], ruido: w.ruido, tipo: w.projectileType, cad: w.fireRate, vel: w.projectileSpeed, tiros: w.projectileCount, disp: w.spread, carga: w.carga ? 1 : 0, ...(w.cerca ? { cerca: w.cerca } : null) }));
+  const { CAMBIOS } = await M('taller/taller');
+  a.armas = Object.values(data.WEAPONS).map(w => ({ id: w.id, nombre: texto.nombre(w.name), dice: texto.frase(w.description), hace: texto.frase(w.special), barras: [w.bars.dmg, w.bars.rate, w.bars.range, w.bars.speed], ruido: w.ruido, tipo: w.projectileType, cad: w.fireRate, vel: w.projectileSpeed, tiros: w.projectileCount, disp: w.spread, carga: w.carga ? 1 : 0, ...(w.cerca ? { cerca: w.cerca } : null), taller: CAMBIOS[w.id].map(c => [c.nombre, c.dice]) }));
   a.niveles = alerta.NIVELES; a.planos = planos.PLANOS.map(p => Object.values(p).map(f => f.map(l => l.replace(/[^.]/g, 'x')).join('/')));
   a.cell = CELDA; a.cols = COLS; a.boss = JEFE;
   const cuantas = (de, n) => [...Array(n).keys()].reduce((s, k) => s + generateMap(de + k, 'PAGINA').rooms.size, 0);
