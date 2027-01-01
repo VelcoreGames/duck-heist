@@ -24,7 +24,7 @@ async function noche(tipo = 'nunca', o = {}) {
 
 test('la noche suma cada juego: 3, 2 y 1, los empatados igual, y los puntos del siguiente empiezan en cero', async () => {
   const j = await noche();
-  assert.deepEqual(await j.noche(), { num: 1, fin: false, pausa: false, lista: [], juegos: [] });
+  assert.deepEqual(await j.noche(), { num: 1, fin: false, hazanas: null, pausa: false, lista: [], juegos: [] });
   await j.acaba(5, 9, 5, 0);
   assert.deepEqual(await j.tabla(), [2, 3, 2, 0], 'sin puntos no se lleva nada, y quien empata se lleva lo mismo');
   await bien(j.cambia('probable'));
@@ -65,7 +65,7 @@ test('campeón: cierra la noche, se puede seguir sumando, y otro juego después 
   await bien(a.llamar('noche', { p_sala: j.sala, p_accion: 'seguir' })); assert.equal((await j.noche()).fin, false);
   await bien(j.cambia('probable')); assert.equal((await j.noche()).juegos.length, 1, 'sigue la misma noche'); await j.acaba(3, 2, 1, 0);
   await bien(a.llamar('noche', { p_sala: j.sala, p_accion: 'campeon' })); await bien(j.cambia('nunca'));
-  assert.deepEqual(await j.noche(), { num: 2, fin: false, pausa: false, lista: [], juegos: [] });
+  assert.deepEqual(await j.noche(), { num: 2, fin: false, hazanas: null, pausa: false, lista: [], juegos: [] });
   await codigo(a.llamar('noche', { p_sala: j.sala, p_accion: 'nada' }), 'datos_invalidos');
   await codigo((await db.persona()).llamar('noche', { p_sala: j.sala, p_accion: 'campeon' }), 'no_estas');
 });
