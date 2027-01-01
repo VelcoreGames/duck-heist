@@ -1,0 +1,103 @@
+/* ---------- Migajas: madera oscura, pergamino y brasa. El campamento del juego a cuatro horas y letra de pixel ---------- */
+:root{--muro:#1a120e;--muro-2:#281b14;--tinta:#f3e6cb;--tinta-2:#cdb796;--linea:rgba(243,230,203,.18)}
+:root[data-mode="light"]{--muro:#e9dcbf;--muro-2:#f4ead4;--tinta:#2e1c16;--tinta-2:#644836;--linea:rgba(46,28,22,.2)}
+:root,:root[data-mode="light"]{
+  --boton:#e0a640; --boton-s:#8a5a1e; --boton-t:#22130c; --boton2:#6d4127; --boton2-s:#33190f; --boton2-t:#f6e7c8;
+  --letrero:var(--letra); --letrero-peso:400; --letrero-aire:0; --letrero-alto:.92; --letrero-tam:clamp(2.7rem,5.2vw,4.6rem); --esquina:0px; --esquina-b:0px;
+}
+.tramo h3{font-size:1.9rem}
+.px{image-rendering:pixelated}
+.btn{border-radius:0;font:400 1.7rem/1 var(--letra);letter-spacing:0;padding-bottom:15px}
+.btn.chico{font-size:1.35rem;padding-bottom:12px}
+.cual input + span,kbd{font-size:1.35rem}
+.ver{background:#e0a640;color:#22130c}
+.peli video,.galeria button,.celular,.mig-amigos img{border:4px solid #120b08;outline:4px solid #7a4a2c;background:#120b08}
+
+/* El campamento: migajas.js lo pinta a la hora que marca la barra. Sin código queda la tarde, quieta */
+.campo{position:relative;min-height:min(780px,calc(100svh - var(--alto-barra)));display:flex;background:#141a10;color:#fff;overflow:hidden}
+.cielo{position:absolute;inset:0;background:url("/media/migajas/campo-tarde-v1.webp") 70% 50%/auto max(840px,100%) no-repeat;image-rendering:pixelated}
+.cielo canvas{display:block;width:100%;height:100%}
+.cielo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,11,8,.9),rgba(18,11,8,.76) 32%,transparent 60%)}
+.campo>.caja{position:relative;display:grid;grid-template-rows:1fr auto;gap:36px;padding-block:clamp(44px,5vw,76px) clamp(26px,3vw,40px)}
+.mig-dice{align-self:center;max-width:520px}
+.campo h1 img{width:min(100%,432px);height:auto;margin-left:-10px}
+.campo .largo{margin-top:20px;font-size:clamp(1.12rem,1.45vw,1.28rem);line-height:1.55;text-wrap:pretty}
+.campo :is(.aqui-donde,.llevar summary){opacity:1}
+.hora{justify-self:end;width:min(100%,460px);padding:14px 18px 12px;border:3px solid #120b08;background:rgba(26,18,14,.92)}
+.hora p{min-height:1.15em;font:400 1.4rem/1.15 var(--letra);color:#f6e7c8}
+.hora input{appearance:none;display:block;width:100%;height:48px;margin:2px 0 0;background:none;cursor:grab}
+.hora input:active{cursor:grabbing}
+.hora input::-webkit-slider-runnable-track{height:12px;border:3px solid #120b08;background:linear-gradient(90deg,#8fb04a,#c98a3a 48%,#8a4a30 60%,#22364a 88%)}
+.hora input::-moz-range-track{height:6px;border:3px solid #120b08;background:linear-gradient(90deg,#8fb04a,#c98a3a 48%,#8a4a30 60%,#22364a 88%)}
+.hora input::-webkit-slider-thumb{appearance:none;width:48px;height:48px;margin-top:-21px;border:0;background:url("/media/migajas/cosas-v1.png") calc(-48px*var(--s,9)) 0/auto 48px no-repeat;image-rendering:pixelated}
+.hora input::-moz-range-thumb{width:48px;height:48px;border:0;border-radius:0;background:url("/media/migajas/cosas-v1.png") calc(-48px*var(--s,9)) 0/auto 48px no-repeat;image-rendering:pixelated}
+.hora input.de-noche{--s:10}
+@media (max-width:900px){
+  .campo{display:block;min-height:0;background:#1a120e}
+  .cielo{height:400px;inset:0 0 auto}
+  .cielo::after{background:linear-gradient(transparent 58%,#1a120e)}
+  .campo>.caja{grid-template-rows:auto auto;gap:26px;padding-top:300px}
+  .mig-dice{max-width:none}.campo h1 img{width:min(86%,378px)}
+  .hora{grid-row:1;justify-self:stretch;width:100%}
+}
+
+/* Video, datos y lo primero que hay que saber */
+.mig-abajo>.caja{display:grid;gap:clamp(30px,3.4vw,50px)}
+.mig-como{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px clamp(20px,2.6vw,38px)}
+.mig-como dt,.mig-amigos dt{font:400 1.9rem/1 var(--letra)}
+.mig-como dd,.mig-amigos dd{margin-top:8px;max-width:42ch;color:var(--tinta-2)}
+@media (max-width:1000px){.mig-como{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.mig-como{grid-template-columns:minmax(0,1fr)}}
+
+/* La casa */
+.mig-casa .caja,.mig-amigos .caja{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:30px clamp(30px,4.4vw,72px);align-items:center}
+.mig-casa p,.mig-amigos p{margin-top:18px;max-width:52ch;font-size:1.13rem;color:var(--tinta-2)}
+.por-dentro{position:relative;margin:4px;border:4px solid #120b08;outline:4px solid #7a4a2c}
+.por-dentro img{display:block;width:100%;height:auto}
+.por-dentro .dentro{position:absolute;inset:0;height:100%;opacity:0;transition:opacity .32s steps(5)}
+.por-dentro.abierta .dentro{opacity:1}
+.por-dentro button{position:absolute;right:14px;bottom:14px;min-height:48px;padding:9px 18px 13px;border:3px solid #120b08;background:#e0a640;color:#22130c;font:400 1.5rem/1 var(--letra);cursor:pointer}
+.por-dentro button:hover{background:#edbb5e}
+.por-dentro button[aria-pressed="false"] .e-sale,.por-dentro button[aria-pressed="true"] .e-entra{display:none}
+@media (prefers-reduced-motion:reduce){.por-dentro .dentro{transition:none}}
+
+/* Las recetas: una hoja de pergamino con su marco de madera */
+.mig-horno{background:#34211a;color:#f6e7c8}
+.mig-horno .caja{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr);gap:30px clamp(30px,4.4vw,72px);align-items:start}
+.mig-horno .cab>p{color:#d9c2a0}
+.recetas{margin:4px;border:8px solid #6d4127;outline:4px solid #120b08;background:#e9dcbf;color:#2e1c16}
+.recetas>li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:16px 22px}
+.recetas>li + li{border-top:2px solid #c6b18a}
+.recetas h3{font-size:1.9rem}
+.recetas p{margin-top:5px;color:#5f4433;max-width:38ch}
+.cosa{display:block;flex:none;width:calc(24px*var(--z,1));height:calc(24px*var(--z,1));background:url("/media/migajas/cosas-v1.png") calc(-24px*var(--z,1)*var(--n)) 0/auto 100% no-repeat;image-rendering:pixelated}
+.recetas>li>.cosa{--z:3}
+.recetas ul{display:grid;gap:2px;min-width:136px}
+.recetas ul li{display:flex;align-items:center;gap:8px;font:400 1.35rem/1.15 var(--letra)}
+
+/* Las islas, en el orden en que se abren */
+.islas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px clamp(14px,1.8vw,26px);margin-top:clamp(28px,3.4vw,48px)}
+.islas img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border:4px solid #120b08;outline:4px solid #7a4a2c}
+.islas h3{margin-top:20px}
+.islas p{margin-top:8px;color:var(--tinta-2)}
+@media (max-width:1000px){.islas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.islas{grid-template-columns:minmax(0,1fr)}.islas img{aspect-ratio:4/3}}
+
+/* Con amigos */
+.mig-amigos .caja{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+.mig-amigos dl{display:grid;gap:22px;margin-top:28px}
+.mig-amigos img{width:calc(100% - 8px);height:auto;margin:4px}
+@media (max-width:900px){.mig-casa .caja,.mig-amigos .caja,.mig-horno .caja{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.recetas>li{grid-template-columns:54px minmax(0,1fr);padding:16px 14px;gap:6px 14px}.recetas>li>.cosa{--z:2}.recetas ul{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}}
+
+/* La misma partida en la PC y en el celular */
+.instala{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:44px clamp(36px,6vw,96px);align-items:start}
+.icono-app{display:block;margin-bottom:22px}
+.instala .largo{margin-top:16px;font-size:1.13rem;max-width:44ch;color:var(--tinta-2)}
+.instala .qr p{max-width:26ch}
+.rasgos div{padding:20px 0;border-bottom:3px solid var(--linea)}
+.rasgos div:first-child{padding-top:0}.rasgos div:last-child{border:0}
+.rasgos dt{font:400 1.9rem/1 var(--letra)}
+.rasgos dd{margin-top:8px;max-width:50ch;color:var(--tinta-2)}
+@media (max-width:860px){.instala{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1180px){.nav{display:none}.util{margin-left:auto}#menu-btn{display:grid}}

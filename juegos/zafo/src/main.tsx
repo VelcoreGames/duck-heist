@@ -8,7 +8,7 @@ import './estilos.css';
 import { App } from './App';
 import { BASE, CASA, enLaDeAntes } from './casa';
 import { guardarJuego } from './guardar';
-import { dorsoGuardado } from './gustos';
+import { dorsoGuardado, letraGrande } from './gustos';
 import { escucharInstalacion, yaInstalada } from './instalar';
 import { lugar } from './lugar';
 import { Actualizar } from './piezas/Actualizar';
@@ -24,6 +24,7 @@ else if (lugar === 'pc' && !new URLSearchParams(location.search).has('sonidos'))
   escucharInstalacion();
   escucharToques();
   document.documentElement.dataset.dorso = dorsoGuardado();
+  if (letraGrande()) document.documentElement.dataset.letra = 'grande';
   if (import.meta.env.PROD) {
     navigator.serviceWorker?.register(`${BASE}sw.js`).catch(() => {});
     // Ya que abrió y está en calma, para no quitarle internet a lo que se está viendo.

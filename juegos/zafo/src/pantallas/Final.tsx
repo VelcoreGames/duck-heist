@@ -7,6 +7,7 @@ import { MenuSala } from '../piezas/MenuSala';
 import { PanelEquipos } from '../piezas/Equipos';
 import { HojaNoche, TablaNoche } from '../piezas/Noche';
 import { Cara } from '../piezas/Persona';
+import { TuOpinion } from '../piezas/Opinion';
 import { Podio, useFiesta, type EnPodio } from '../piezas/Podio';
 import { Presumir } from '../piezas/Presumir';
 import { Atras, Renglon, Renglones } from '../piezas/Renglon';
@@ -88,7 +89,7 @@ function FinJuego({ estado, conexion, alSalir, entrarA }: Props) {
         </div>}
         {/* Un juego que se dejó sin puntos no sumó nada. */}
         {conTabla && <section className="panel noche"><div className="entre"><h2 className="subtitulo">{H.tabla}</h2><button type="button" className="chico" disabled={ocupado} onClick={() => hacer('noche', { p_accion: 'campeon' })}>{H.terminarNoche}</button></div><TablaNoche estado={estado} conUltimo={conPuntos} /></section>}
-        {juntos && !caliente && !platica && !sigue && !campeon && <Renglones><Renglon icono="luna" color="ultima" t={H.noche} sub={H.nocheSub} alTocar={() => setArmar(true)} /></Renglones>}
+        {!caliente && !sigue && <Renglones>{juntos && !platica && !campeon && <Renglon icono="luna" color="ultima" t={H.noche} sub={H.nocheSub} alTocar={() => setArmar(true)} />}<TuOpinion deJuego tipo={sala.tipo} /></Renglones>}
         {sigue && <div className="opciones">{otra}<CambiarJuego estado={estado} conexion={conexion} alAbrir={esperen} /></div>}
         <div className="pie en-columna">
           {error && <Falla>{error}</Falla>}

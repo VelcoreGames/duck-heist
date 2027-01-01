@@ -6,7 +6,7 @@ import { ListaModos } from '../piezas/ListaModos';
 import { Atras } from '../piezas/Renglon';
 import { CampoNombre } from '../piezas/CampoNombre';
 import { Estrella } from '../piezas/Sugerir';
-import { caraGuardada, esFamiliar, guardarCara, guardarNombre, nombreGuardado } from '../gustos';
+import { caraGuardada, esFamiliar, guardarCara, guardarLargo, guardarNombre, largoGuardado, nombreGuardado } from '../gustos';
 import { Guia } from '../pantallas';
 import { G } from '../textosGente';
 import { Icono } from '../piezas/Icono';
@@ -17,6 +17,8 @@ import type { Duracion, Modo, Tipo } from '../tipos';
 import { DURACIONES, T, comoVa, esCaliente, esDeGrandes, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
 import { Falla } from '../piezas/Falla';
 import { LlaveFamiliar } from '../piezas/Familiar';
+import { Largos } from '../piezas/Largo';
+import { conLargo } from '../textosAjustes';
 
 const CORAZON = 'M50 84 C20 62 8 46 8 31 A21 21 0 0 1 50 24 A21 21 0 0 1 92 31 C92 46 80 62 50 84 Z';
 
@@ -24,6 +26,7 @@ const CORAZON = 'M50 84 C20 62 8 46 8 31 A21 21 0 0 1 50 24 A21 21 0 0 1 92 31 C
 export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Estos también se juegan con un solo celular. */ unCelular: (t: Tipo) => void; tipo: Tipo | null; escoger: (t: Tipo) => void; alCrear: (id: string, codigo: string) => void; alVolver: () => void }) {
   const [conQuien, setConQuien] = useState<Modo>('pareja');
   const [dura, setDura] = useState<Duracion | null>(null);
+  const [largo, setLargo] = useState(largoGuardado);
   const [nombre, setNombre] = useState(nombreGuardado);
   const [cara, setCara] = useState(caraGuardada);
   const [titulo, setTitulo] = useState('');
@@ -57,6 +60,8 @@ export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Est
       guardarNombre(nombre); guardarCara(cara);
       await llevarCara(r.sala, cara);
       if (enFamilia) await llamar('familiar', { p_sala: r.sala, p_si: true });
+      guardarLargo(largo);
+      if (largo && conLargo(tipo)) await llamar('largo', { p_sala: r.sala, p_largo: largo }).catch(() => {}); // igual se puede escoger ahí mismo
       // Si el nombre de la sala no se guarda, igual se entra: ahí mismo se puede poner.
       if (titulo.trim()) await llamar('nombrar', { p_sala: r.sala, p_titulo: titulo }).catch(() => {});
       alCrear(r.sala, r.codigo);
@@ -88,6 +93,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Est
             {DURACIONES.map(d => <button key={d.id} type="button" className="opcion" aria-pressed={duracion === d.id} onClick={() => setDura(d.id)}>{d.t}</button>)}
           </div>
         </fieldset>}
+        {conLargo(tipo) && <Largos va={largo} tipo={tipo} poner={setLargo} />}
         {enFamilia && <LlaveFamiliar va cambiar={setFamiliar} />}
         <CampoNombre t={T.comoTeDicen} nombre={nombre} setNombre={setNombre} cara={cara} setCara={setCara} />
         <label className="etiqueta">{T.nombreSalaOpcional}

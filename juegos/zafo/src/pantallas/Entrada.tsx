@@ -21,6 +21,10 @@ import { normalizarCodigo } from '../utiles';
 import { Crear, HojaGuias, Portada } from '../pantallas';
 import { juegoGuardado } from '../guardar';
 import { TuDorso } from '../piezas/Dorsos';
+import { LetraGrande } from '../piezas/Letra';
+import { TuOpinion } from '../piezas/Opinion';
+import { Voz } from '../piezas/Voz';
+import { A } from '../textosAjustes';
 import { Cara } from '../piezas/Persona';
 import { acaba, temporadaDe } from '../temporada';
 import { G } from '../textosGente';
@@ -101,8 +105,10 @@ export function Entrada({ codigoInicial, salas, invitaciones, responder, aviso, 
         <Renglon icono="celular" color="favor" t={H.unoSolo} sub={juegoGuardado() ? G.unoSinInternet : H.unoSoloSub} alTocar={unCelular} />
         <Renglon icono="copa" color="siete" t={G.historial} sub={G.historialSub} alTocar={historial} />
         <Renglon icono="libro" color="juntos" t={T.comoSeJuega} sub={G.enTres} alTocar={() => setHoja('guia')} />
-        <TuDorso />
-        <Sonidos />
+      </Renglones>
+      <Renglones nombre={A.ajustes}><Voz /><LetraGrande /><TuDorso /><Sonidos /></Renglones>
+      <Renglones>
+        <TuOpinion />
         <TengoPase alTraer={alBorrar} />
         <Instalar tengoSalas={!!salas?.length} />
       </Renglones>

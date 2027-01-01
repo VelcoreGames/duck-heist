@@ -1,5 +1,5 @@
 // Las reglas de jugar con un solo celular, que se van pasando. No usa internet: todo pasa aquí.
-import type { Tipo } from './tipos';
+import type { Largo, Tipo } from './tipos';
 
 /** Sale una carta para todos y se tocan las caras de quienes suman. */
 export type DeTodos = 'nunca' | 'probable' | 'piensen' | 'fondo';
@@ -18,7 +18,7 @@ export const conEquipos = (j: DeUno) => j === 'mimica' || j === 'prohibida';
 export interface Sale { /** De la temporada de ahora: sale más seguido. */ fiesta?: boolean; clave: string; texto: string; num?: number; tema?: string; /** Las respuestas, los extremos o las prohibidas. */ opciones?: string[]; }
 export interface Quien { nombre: string; cara: number; puntos: number; }
 export type FaseImpostor = 'pasar' | 'pistas' | 'senalar' | 'adivinar' | 'resultado';
-interface Base { gente: Quien[]; /** En qué van, desde 1. Cuando pasa de `de`, se acabó. */ va: number; de: number; /** En qué equipo va cada quien, si juegan así: 0 o 1. */ equipos?: number[] | null; }
+interface Base { gente: Quien[]; /** En qué van, desde 1. Cuando pasa de `de`, se acabó. */ va: number; de: number; /** En qué equipo va cada quien, si juegan así: 0 o 1. */ equipos?: number[] | null; /** Qué tan larga la pidieron. */ largo?: Largo; }
 export type FaseTurno = 'listo' | 'corre' | 'contestan' | 'resultado';
 /** Una carta a la vez, y el turno va pasando. Cada juego usa solo lo suyo. */
 export interface PorTurno extends Base {
@@ -36,20 +36,21 @@ export type Partida =
   | Base & { juego: 'impostor'; palabras: Sale[]; impostor: number; empieza: number; fase: FaseImpostor; /** Quién tiene el celular. */ ve: number; atrapado: boolean; atino: boolean; sumo: number[] };
 export type Mazos = Record<'frases' | 'pregunta' | 'reto' | 'palabras', Sale[]>;
 
-/** Cuántas cartas o turnos dura. Por equipos, `equipos` dice en cuál va cada quien. */
-export function cuantas(juego: DeUno, son: number, equipos?: number[] | null): number {
-  switch (juego) {
-    case 'nunca': case 'probable': return 15;
-    case 'fondo': return 12;
-    case 'piensen': return 10;
-    case 'bomba': return 8;
-    case 'impostor': return 5;
-    case 'verdad': return son * Math.max(3, Math.ceil(12 / son));
-    case 'tres': return son * Math.max(2, Math.ceil(10 / son));
-    default: { const luna = equipos?.filter(Boolean).length ?? 0; return equipos ? 2 * Math.max(3, luna, son - luna) : son * (son < 6 ? 2 : 1); }
-  }
+/** Corta, normal o larga de los que no dependen de cuántos son. */
+const CARTAS_CEL: Partial<Record<DeUno, readonly [number, number, number]>> = { nunca: [8, 15, 25], probable: [8, 15, 25], fondo: [6, 12, 18], piensen: [5, 10, 16], bomba: [4, 8, 15], impostor: [3, 5, 8] };
+/** Cuántas cartas o turnos dura. A todos les toca igual. Por equipos, `equipos` dice en cuál va cada quien, y pasan todos. */
+export function cuantas(juego: DeUno, son: number, equipos?: number[] | null, largo: Largo = 0): number {
+  const fijas = CARTAS_CEL[juego], k = largo + 1, vueltas = (minimo: number[], turnos: number[]) => son * Math.max(minimo[k], Math.ceil(turnos[k] / son));
+  if (fijas) return fijas[k];
+  if (juego === 'verdad') return vueltas([2, 3, 5], [6, 12, 20]);
+  if (juego === 'tres') return vueltas([1, 2, 3], [4, 10, 18]);
+  if (!equipos) return son * (son < 6 ? [1, 2, 4] : [1, 1, 2])[k];
+  const luna = equipos.filter(Boolean).length, mas = Math.max(luna, son - luna);
+  return 2 * [Math.max(2, mas), Math.max(3, mas), Math.max(6, 2 * mas)][k];
 }
 export const acabo = (p: Partida) => p.va > p.de;
+/** Qué tanto llevan, de 0 a 99. */
+export const avance = (p: Partida) => Math.min(99, Math.max(0, Math.floor((100 * (p.va - 1)) / p.de)));
 
 export const esDeTodos = (j: DeUno): j is DeTodos => DE_TODOS.includes(j);
 export const esPorTurno = (p: Partida): p is PorTurno => 'mazo' in p;
@@ -71,8 +72,8 @@ const suma = (gente: Quien[], cuanto: (i: number) => number) => gente.map((q, i)
 const limpio = (juego: DeTurno, son: number, azar: () => number) => ({ fase: 'listo' as const, desde: 0, dato: juego === 'bomba' ? 20 + uno(31, azar) : juego === 'sintonia' ? 4 + uno(93, azar) : 0, eligio: null, lista: [] as number[], sumo: Array<number>(son).fill(0) });
 const reparte = (son: number, azar: () => number) => ({ impostor: uno(son, azar), empieza: uno(son, azar), fase: 'pasar' as const, ve: 0, atrapado: false, atino: false, sumo: [] });
 
-export function empezar(juego: DeUno, personas: Omit<Quien, 'puntos'>[], m: Mazos, azar = Math.random, equipos: number[] | null = null): Partida {
-  const son = personas.length, base = { gente: personas.map(q => ({ nombre: q.nombre, cara: q.cara, puntos: 0 })), va: 1, de: cuantas(juego, son, equipos), equipos };
+export function empezar(juego: DeUno, personas: Omit<Quien, 'puntos'>[], m: Mazos, azar = Math.random, equipos: number[] | null = null, largo: Largo = 0): Partida {
+  const son = personas.length, base = { gente: personas.map(q => ({ nombre: q.nombre, cara: q.cara, puntos: 0 })), va: 1, de: cuantas(juego, son, equipos, largo), equipos, largo };
   if (esDeTodos(juego)) return { ...base, juego, frases: m.frases, de: Math.min(base.de, m.frases.length) };
   if (juego === 'verdad') return { ...base, juego, turno: uno(personas.length, azar), carta: null, pregunta: m.pregunta, reto: m.reto };
   if (juego === 'impostor') return { ...base, juego, palabras: m.palabras, ...reparte(son, azar) };

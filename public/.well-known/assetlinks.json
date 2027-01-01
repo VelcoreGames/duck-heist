@@ -30,5 +30,13 @@
       "package_name": "com.velcoregames.chiripa",
       "sha256_cert_fingerprints": ["9B:C1:99:EE:BD:DA:00:1D:7E:64:E4:4D:8E:61:71:B9:1B:DD:05:31:F5:6F:0E:9C:09:5B:86:72:DB:21:61:83"]
     }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.velcoregames.migajas",
+      "sha256_cert_fingerprints": ["77:D7:9A:8D:6B:68:73:DA:E2:58:41:72:0B:92:5B:F4:09:15:D5:A0:93:B0:67:51:09:10:D8:D7:A4:4B:AC:6F"]
+    }
   }
 ]

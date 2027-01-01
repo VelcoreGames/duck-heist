@@ -205,7 +205,7 @@ test('no hay acceso directo a tablas ni a funciones internas', async () => {
   for (const rol of ['anon', 'authenticated']) {
     const c = await db.pool.connect();
     try {
-      for (const t of ['cartas', 'salas', 'jugadores', 'manos', 'jugadas', 'intentos', 'tarjetas', 'rondas', 'respuestas', 'remates', 'ultimas', 'naipes', 'mesas', 'asientos', 'celulares', 'avisos', 'pases', 'partidas', 'partidas_gente', 'conocidos', 'invitaciones']) {
+      for (const t of ['cartas', 'salas', 'jugadores', 'manos', 'jugadas', 'intentos', 'tarjetas', 'rondas', 'respuestas', 'remates', 'ultimas', 'naipes', 'mesas', 'asientos', 'celulares', 'avisos', 'pases', 'partidas', 'partidas_gente', 'conocidos', 'invitaciones', 'uso', 'opiniones', 'topes']) {
         await c.query('begin'); await c.query(`set local role ${rol}`);
         await assert.rejects(c.query(`select * from public.mdu_${t}`), /permission denied/);
         await c.query('rollback');
@@ -216,7 +216,7 @@ test('no hay acceso directo a tablas ni a funciones internas', async () => {
     } finally { c.release(); }
   }
   const publicas = (await db.sql(`select proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and proname like 'mdu\\_%' order by 1`)).map(r => r.proname);
-  assert.deepEqual(publicas, ['mdu_acabar', 'mdu_avisos_apagar', 'mdu_avisos_llave', 'mdu_avisos_prender', 'mdu_borrar', 'mdu_cambiar', 'mdu_cara', 'mdu_confirmar', 'mdu_crear_sala', 'mdu_cumplir', 'mdu_empezar', 'mdu_equipos', 'mdu_estado', 'mdu_familiar', 'mdu_gente', 'mdu_gente_quitar', 'mdu_historial', 'mdu_historial_borrar', 'mdu_invitacion', 'mdu_invitar', 'mdu_lanzar', 'mdu_lista', 'mdu_mesa', 'mdu_mis_salas', 'mdu_nivel', 'mdu_no_me_gusta', 'mdu_noche', 'mdu_nombrar', 'mdu_pase_crear', 'mdu_pase_usar', 'mdu_picantes', 'mdu_propia', 'mdu_propia_borrar', 'mdu_propias', 'mdu_reaccion', 'mdu_responder', 'mdu_revancha', 'mdu_ronda', 'mdu_sacar', 'mdu_salir', 'mdu_sin_alcohol', 'mdu_tragos', 'mdu_turno', 'mdu_ultima', 'mdu_unirse']);
+  assert.deepEqual(publicas, ['mdu_acabar', 'mdu_avisos_apagar', 'mdu_avisos_llave', 'mdu_avisos_prender', 'mdu_borrar', 'mdu_cambiar', 'mdu_cara', 'mdu_como_va', 'mdu_confirmar', 'mdu_contar_cel', 'mdu_crear_sala', 'mdu_cumplir', 'mdu_empezar', 'mdu_equipos', 'mdu_estado', 'mdu_familiar', 'mdu_gente', 'mdu_gente_quitar', 'mdu_historial', 'mdu_historial_borrar', 'mdu_invitacion', 'mdu_invitar', 'mdu_lanzar', 'mdu_largo', 'mdu_lista', 'mdu_mesa', 'mdu_mis_salas', 'mdu_nivel', 'mdu_no_me_gusta', 'mdu_noche', 'mdu_nombrar', 'mdu_opinar', 'mdu_pase_crear', 'mdu_pase_usar', 'mdu_picantes', 'mdu_propia', 'mdu_propia_borrar', 'mdu_propias', 'mdu_reaccion', 'mdu_responder', 'mdu_revancha', 'mdu_ronda', 'mdu_sacar', 'mdu_salir', 'mdu_sin_alcohol', 'mdu_tragos', 'mdu_turno', 'mdu_ultima', 'mdu_unirse']);
   const abiertas = await db.sql(`select n.nspname||'.'||p.proname f, r.rol from pg_proc p join pg_namespace n on n.oid=p.pronamespace, (values('anon'),('authenticated')) r(rol)
     where p.proname like 'mdu\\_%' and has_function_privilege(r.rol,p.oid,'execute') order by 1,2`);
   assert.ok(!abiertas.some(a => a.rol === 'anon'));

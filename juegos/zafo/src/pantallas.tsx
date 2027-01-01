@@ -21,6 +21,8 @@ export const Portada = perezosa(() => import('./piezas/Portada').then(m => m.Por
 export const Guia = perezosa(() => import('./pantallas/Guias').then(m => m.Guia), null, p => { saltarGuia(p.tipo); p.alTerminar(); });
 export const HojaGuias = perezosa(() => import('./pantallas/HojaGuias').then(m => m.HojaGuias), null, p => p.alCerrar());
 
+/** Cómo va Zafo: solo la abre quien hizo el juego. */
+export const ComoVa = perezosa(() => import('./pantallas/ComoVa').then(m => m.ComoVa), null, p => p.alCerrar());
 export const HojaHistorial = perezosa(() => import('./pantallas/Historial').then(m => m.HojaHistorial), null, p => p.alCerrar());
 
 export const CON_BARAJA: Tipo[] = ['veintiuna', 'siete', 'mayor', 'poker', 'caballos', 'mentirosa', 'burro', 'loteria', 'rey', 'piramide', 'autobus', 'pirinola', 'presidente', 'dudo', 'conquian', 'memorama', 'papelitos'];

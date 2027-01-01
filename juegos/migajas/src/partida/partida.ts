@@ -1,0 +1,166 @@
+// Una partida abierta: junta el motor, el dibujo, los mandos, el sonido, el guardado y a los amigos. La pantalla (Partida.tsx) solo lee de aquí y pide cosas.
+import { blanco, bocado, type Blanco } from '../motor/acciones.ts';
+import { BITACORA, C, COMIDA, EFECTOS, ISLA, N, NOMBRE_PLANO, PASO, type Cosa, type Efecto, type Pieza, type Plano } from '../motor/datos.ts';
+import { meta, type Meta } from '../motor/meta.ts';
+import { abreMapa, guardaPanadero, Motor } from '../motor/motor.ts';
+import { dentro, ij, lejos, px, py } from '../motor/mundo.ts';
+import type { Jugador, Orden, Panadero, Suceso } from '../motor/tipos.ts';
+import { gustos, oyeGustos, vibra } from '../gustos.ts';
+import { enPc } from '../lugar.ts';
+import { borraMapa, leeMapa, ponAjeno, ponMapa, ponPanadero, ponUltimo, usando } from '../nube/caja.ts';
+import { sincroniza } from '../nube/cuenta.ts';
+import { Vista } from '../pinta/vista.ts';
+import { Cable } from '../red/cable.ts';
+import { Anfitrion, Invitado, type Tiende, type Va } from '../red/juntos.ts';
+import { ambiente, suena } from '../sonido/sonido.ts';
+import { Mandos, type Tecla } from './mandos.ts';
+
+export type Cual = 'mochila' | 'construir' | 'horno' | 'cofre' | 'viaje' | 'trueque' | 'hoja' | 'reto' | 'platica' | 'pausa' | 'mapa' | 'ajustes' | 'amigos' | 'fin' | 'final' | 'red';
+export interface Cuadro { q: Cual; i?: number; n?: number; texto?: string }
+export interface Aviso { id: number; texto: string; malo: boolean; hasta: number; icono?: string }
+export interface Letrero { id: number; titulo: string; sub: string; hasta: number; icono?: string }
+/** Quién soy para el cable: se queda igual aunque se recargue la página. */
+const miCable = () => { try { let a = sessionStorage.getItem('mg_cable'); if (!a) sessionStorage.setItem('mg_cable', a = Math.random().toString(36).slice(2, 12)); return a; } catch { return Math.random().toString(36).slice(2, 12); } };
+const tiende: Tiende = (c, p, y, a) => new Cable(c, p, y, a);
+
+export class Partida {
+  motor!: Motor; yo!: Jugador; vista: Vista; mandos: Mandos; anfitrion: Anfitrion | null = null; invitado: Invitado | null = null;
+  cuadro: Cuadro | null = null; /** La pieza que se está poniendo. */ pone: Pieza | 'quitar' | null = null; fantasma = -1; blanco: Blanco | null = null; meta: Meta | null = null;
+  avisos: Aviso[] = []; letrero: Letrero | null = null; /** Tapa negra al viajar o dormir: 0 nada, 1 todo. */ tapa = 1; listo = false; vez = 0; codigo = '';
+  private oyen = new Set<() => void>(); private raf = 0; private antes = 0; private junta = 0; private sucio = 0; private guardado = 0; private id = 1; private cerrada = false; /** Con quién se entró. */ panadero: Panadero; private fuera: (() => void)[] = []; private obrero: Worker | null = null; private pasosT = 0; private destapa = 0; private yaPuso = -1; private dichoSin = false; private avisado = { vida: false, hambre: false };
+  /** Lo primero que se le enseña a alguien nuevo. */ consejo: 'camina' | 'junta' | null = null; private andado = 0;
+  constructor(zona: HTMLElement, mundo: HTMLCanvasElement, letras: HTMLCanvasElement, panadero: Panadero, donde: { mapa: string } | { codigo: string }) {
+    this.panadero = panadero; this.vista = new Vista(mundo, letras); this.mandos = new Mandos(zona, t => this.tecla(t), () => !this.cuadro && this.listo);
+    const mide = () => this.vista.mide(zona.clientWidth, zona.clientHeight, gustos().acerca); mide(); const ro = new ResizeObserver(mide); ro.observe(zona); this.fuera.push(() => ro.disconnect(), oyeGustos(mide));
+    const oculta = () => { if (document.hidden) { this.mandos.suelta(); this.guarda(); if (this.solo && this.listo && !this.cuadro) this.abre({ q: 'pausa' }); } this.pulso(); }, sale = () => { this.guarda(); this.invitado?.cierra(true); this.anfitrion?.cierra(true); };
+    document.addEventListener('visibilitychange', oculta); addEventListener('pagehide', sale); this.fuera.push(() => { document.removeEventListener('visibilitychange', oculta); removeEventListener('pagehide', sale); });
+    if ('mapa' in donde) {
+      const g = leeMapa(donde.mapa); if (!g) throw new Error('sin mapa'); usando(donde.mapa); this.motor = new Motor(abreMapa(g)); this.yo = this.motor.entra(panadero); ponUltimo({ panadero: panadero.id, mapa: g.id }); if (g.abierto) this.abreMapa(); if (!g.pistas && g.t < 5) this.consejo = 'camina'; this.presenta();
+    } else { this.codigo = donde.codigo; this.cuadro = { q: 'red' }; this.invitado = new Invitado(panadero, donde.codigo, tiende, miCable(), v => this.cambiaRed(v)); ponUltimo({ panadero: panadero.id, codigo: donde.codigo }); }
+    this.raf = requestAnimationFrame(t => this.late(t));
+  }
+  oye = (f: () => void) => { this.oyen.add(f); return () => { this.oyen.delete(f); }; }; cuenta = () => this.vez;
+  cambia() { this.vez++; this.sucio = 0; for (const f of this.oyen) f(); }
+
+  // ---- con quién
+  get espejo() { return !!this.invitado; }
+  /** Nadie más está aquí: los cuadros pausan el juego. */
+  get solo() { return !this.invitado && !this.anfitrion?.adentro; }
+  get parado() { return !!this.cuadro && this.solo || !!this.motor?.fin; }
+  abreMapa() { if (this.anfitrion || this.invitado) return; const m = this.motor.mapa; m.abierto = true; this.codigo = m.codigo!; this.anfitrion = new Anfitrion(this.motor, this.codigo, tiende, miCable(), () => this.yo.nombre, () => this.cambia()); this.cambia(); }
+  cierraMapa() { this.motor.mapa.abierto = false; this.anfitrion?.cierra(); this.anfitrion = null; this.cambia(); }
+  get va(): Va | null { return this.invitado?.va ?? null; }
+  private cambiaRed(v: Va) {
+    const i = this.invitado!; if (v === 'dentro') { if (this.motor !== i.motor) { this.motor = i.motor!; this.yo = i.yo!; this.listo = false; ponAjeno({ codigo: this.codigo, nombre: this.motor.mapa.nombre, de: i.de, cuando: Date.now() }); } if (this.cuadro?.q === 'red') this.cuadro = null; }
+    else if (v === 'cerrado' || v === 'llena' || v === 'version' || v === 'repetido' || v === 'perdido') { this.guarda(); this.mandos.suelta(); this.pone = null; this.cuadro = { q: 'red' }; } this.cambia();
+  }
+
+  // ---- el reloj
+  private late(t: number) { if (this.cerrada) return; this.raf = requestAnimationFrame(q => this.late(q)); this.avanza(t, true); }
+  /** Con la ventana escondida no hay cuadros: si hay amigos adentro, un reloj aparte mantiene vivo el mapa. */
+  private pulso() {
+    const quiere = document.hidden && !!this.anfitrion?.adentro; if (quiere && !this.obrero) { const u = URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),33)'], { type: 'text/javascript' })); this.obrero = new Worker(u); URL.revokeObjectURL(u); this.obrero.onmessage = () => this.avanza(performance.now(), false); } else if (!quiere && this.obrero) { this.obrero.terminate(); this.obrero = null; }
+  }
+  private avanza(ms: number, dibuja: boolean) {
+    const dt = this.antes ? Math.min(.1, (ms - this.antes) / 1000) : 1 / 60; this.antes = ms; const m = this.motor;
+    if (this.invitado) { this.invitado.late(dt); const no = this.invitado.queja(); if (no) this.dice(no, true); } if (!m || !this.yo) return;
+    if (!this.listo && dibuja) { if (!this.vista.prepara(m, this.yo)) return; this.listo = true; this.cambia(); }
+    if (!this.parado) { this.junta = Math.min(this.junta + dt, .12); while (this.junta >= PASO) { this.junta -= PASO; this.paso(); } this.manos(); }
+    const l = m.sucesos; m.sucesos = []; if (l.length) { this.anfitrion?.reparte(l); for (const s of l) this.pasa(s, dibuja); } this.anfitrion?.late();
+    if (this.tapa > 0 && this.listo) { if (this.destapa > 0) this.destapa -= dt; else this.tapa = Math.max(0, this.tapa - dt * 2.6); }
+    if (dibuja) {
+      const g = gustos(); this.vista.pinta(m, this.yo, dt, { blanco: this.cuadro ? null : this.blanco, fantasma: this.pone && this.fantasma >= 0 && !this.cuadro ? { pieza: this.pone, i: this.fantasma, no: this.noPone() } : null, quieto: g.quieto, letra: Math.max(13, Math.min(22, this.vista.casilla * .27)), nombres: g.nombres }); if (this.vista.trueno) suena('trueno');
+      ambiente(m, this.yo, this.parado);
+    }
+    this.sucio += dt; if (this.sucio > .12) { const a = performance.now(); this.avisos = this.avisos.filter(v => v.hasta > a); if (this.letrero && this.letrero.hasta < a) this.letrero = null; this.meta = meta(m, this.yo); this.cuida(); this.cambia(); }
+    this.guardado += dt; if (this.guardado > 12) this.guarda();
+  }
+  private paso() {
+    const m = this.motor, j = this.yo, [x, y] = this.cuadro ? [0, 0] : this.mandos.mueve();
+    if (j.duerme >= 0) { if (Math.hypot(x, y) > .3 && j.duermeT > .5) { this.ordena({ q: 'levanta' }); j.duerme = -1; } } else m.camina(j, x, y); if (this.consejo === 'camina' && j.anda && (this.andado += PASO) > 1) this.consejo = 'junta';
+    if (this.espejo) for (const q of m.gente.values()) { if (q === j) m.manos(q); } else m.paso();
+    if (j.anda && !j.caido) { this.pasosT += PASO; if (this.pasosT > (j.efectos.veloz ? .26 : .33)) { this.pasosT = 0; const t = m.tierra(j.isla), i = ij(j.x, j.y); suena(t.piso[i] ? 'paso_piso' : t.suelo[i] === 2 ? 'paso_arena' : t.suelo[i] > 5 ? 'paso_piedra' : 'paso_pasto'); } } else this.pasosT = .25;
+  }
+
+  /** Avisa una vez cuando se está poniendo feo. */
+  private cuida() {
+    const j = this.yo, a = this.avisado; if (j.caido) return; if (j.hambre < 20 && !a.hambre) { a.hambre = true; this.dice('Te está dando hambre. Come algo o perderás vida', true, 'signo:hambre'); } else if (j.hambre > 45) a.hambre = false;
+    if (j.vida < 35 && !a.vida) { a.vida = true; this.dice(this.solo && !this.motor.cofreDe(j) ? 'Te queda poca vida y no tienes cofre: si mueres, aquí se acaba este mapa' : 'Te queda poca vida. Come pan', true, 'signo:vida'); } else if (j.vida > 60) a.vida = false;
+  }
+
+  // ---- lo que hacen las manos
+  private mira(): [number, number] | null { const r = gustos().raton ? this.mandos.raton : null; return r && this.vista.alMapa(r[0], r[1]); }
+  private manos() {
+    const M = this.mandos, j = this.yo, m = this.motor; if (this.cuadro || j.caido) { this.blanco = null; M.recien = false; M.toque = null; return; }
+    if (this.pone) return this.ponePieza(); let punto = enPc ? this.mira() : null, toco = false;
+    if (M.toque) { punto = this.vista.alMapa(...M.toque); M.toque = null; const b = blanco(m, j, punto); if (b) { this.blanco = b; this.haz(b, true); } toco = true; }
+    if (!toco) this.blanco = blanco(m, j, punto); const b = this.blanco;
+    if (M.recien && b?.sigue && !b.no && !b.abre && j.cansa > 0) return; // picó antes de tiempo: se guarda hasta que pueda
+    if (M.recien || M.abajo && j.cansa <= 0) { if (b) { if (M.recien || b.sigue && !b.no) this.haz(b, M.recien); } else if (M.recien || j.cansa <= 0 && (j.niv.espada || j.niv.lanza)) { const d = punto ? Math.atan2(punto[1] - j.y, punto[0] - j.x) : j.dir; if (j.cansa <= 0) this.ordena({ q: 'ataca', d }); } } M.recien = false;
+  }
+  private haz(b: Blanco, recien: boolean) {
+    if (b.no) { if (recien) this.dice(b.no, true); return; } if (b.abre) { if (recien) this.abre({ q: b.abre, i: b.i }); return; } if (b.orden && (this.yo.cansa <= 0 || !b.sigue)) { if (b.orden.q === 'pesca' && this.yo.pesca) return; this.ordena(b.orden); }
+  }
+  /** Dónde iría la pieza: bajo el ratón, o enfrente de quien la pone. */
+  private ponePieza() {
+    const M = this.mandos, j = this.yo, m = this.motor, p = this.pone!; if (M.derecho) { M.derecho = false; this.pone = null; this.cambia(); return; } this.blanco = null; let i = -1, toco = false; const r = M.toque ?? (enPc ? M.raton : null);
+    if (r) { const [x, y] = this.vista.alMapa(r[0], r[1]); if (dentro(x, y)) i = ij(x, y); toco = !!M.toque; M.toque = null; } else i = this.enfrente();
+    this.fantasma = i; if (!toco && !(M.recien || M.abajo && i !== this.yaPuso)) { if (!M.abajo) this.yaPuso = -1; M.recien = false; return; } const recien = M.recien || toco; M.recien = false; this.yaPuso = i; if (i < 0) return;
+    const no = p === 'quitar' ? null : m.noCabe(j, p, i); if (no) { if (recien) this.dice(no, true); return; } this.ordena(p === 'quitar' ? { q: 'quita', i } : { q: 'construye', p, i }, !recien);
+    if (p === 'barco' || p === 'banco' || p === 'fragua' || p === 'horno' || p === 'cama') { this.pone = null; this.cambia(); }
+  }
+  private enfrente(): number {
+    const j = this.yo, m = this.motor, p = this.pone!, t = m.tierra(j.isla), vale = (i: number) => i >= 0 && i < N * N && (p === 'quitar' ? !!t.piso[i] || t.cosa[i] >= C.pared && t.cosa[i] < C.muro : !m.noCabe(j, p, i)); let primero = -1;
+    for (const d of [1, 1.45, 1.9]) { const x = j.x + Math.cos(j.dir) * d, y = j.y + Math.sin(j.dir) * d; if (!dentro(x, y)) continue; const i = ij(x, y); if (primero < 0) primero = i; if (vale(i)) return i; }
+    if (p !== 'barco') return primero; let mejor = primero, n = 1e9; for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const x = Math.floor(j.x) + a, y = Math.floor(j.y) + b; if (!dentro(x, y)) continue; const i = y * N + x, v = lejos(px(i), py(i), j.x + Math.cos(j.dir), j.y + Math.sin(j.dir)); if (v < n && vale(i)) { n = v; mejor = i; } } return mejor;
+  }
+  private noPone() { const p = this.pone!; if (p !== 'quitar') return this.motor.noCabe(this.yo, p, this.fantasma); const t = this.motor.tierra(this.yo.isla), i = this.fantasma; return lejos(px(i), py(i), this.yo.x, this.yo.y) > 4.6 ? 'Queda muy lejos' : t.piso[i] || t.cosa[i] >= C.pared && t.cosa[i] < C.muro ? null : 'Aquí no hay nada tuyo'; }
+  /** Hace algo en el mapa. Regresa si aquí se pudo; en el mapa de un amigo, su aparato dice la última palabra. */
+  ordena(o: Orden, callado = false): boolean {
+    const j = this.yo; if (this.invitado) { this.invitado.manda(o); if (o.q === 'pica' || o.q === 'ataca') { const con = o.q === 'pica' ? this.blanco : null; j.cansa = .4; if (o.q === 'ataca') { j.pose = j.niv.espada ? 'espada' : j.niv.lanza ? 'lanza' : 'puno'; j.dir = o.d; } else { const v = con?.verbo ?? ''; j.pose = v === 'Talar' && j.niv.hacha ? 'hacha' : v === 'Picar' && j.niv.pico ? 'pico' : 'mano'; j.dir = Math.atan2(py(o.i) - j.y, px(o.i) - j.x); if (j.pose === 'mano') j.cansa = .26; } j.poseT = 0; } return true; }
+    const no = this.motor.ordena(j.id, o); if (no && !callado) this.dice(no, true); return !no;
+  }
+  comer(c: Cosa | null = bocado(this.yo)) { if (!c) return this.dice('No traes comida. Junta bayas o plátanos', true); if (this.yo.hambre > 98 && this.yo.vida > 99 && !COMIDA[c]?.efecto) return this.dice('Ya no te cabe más'); this.ordena({ q: 'come', c }); }
+
+  // ---- cuadros
+  abre(c: Cuadro | null) { if (!this.motor && c?.q !== 'red') return; this.mandos.suelta(); this.cuadro = c; if (c) { this.pone = null; suena('abre'); } else suena('cierra'); this.cambia(); }
+  empiezaA(p: Pieza | 'quitar') { this.cuadro = null; this.mandos.suelta(); this.pone = p; this.yaPuso = -1; this.cambia(); }
+  dejaDePoner() { this.pone = null; this.cambia(); }
+  tecla(t: Tecla) {
+    if (!this.listo || this.cuadro?.q === 'fin' || this.cuadro?.q === 'final' || this.cuadro?.q === 'red') return; const c = this.cuadro?.q;
+    if (t === 'pausa') { if (this.pone) return this.dejaDePoner(); return this.abre(c ? (c === 'ajustes' || c === 'amigos' ? { q: 'pausa' } : null) : { q: 'pausa' }); } if (c === 'pausa' || c === 'ajustes' || c === 'amigos') return;
+    if (t === 'comer') { if (!c) this.comer(); return; } if (t === 'quitar') { if (!c) { if (this.pone === 'quitar') this.dejaDePoner(); else this.empiezaA('quitar'); } return; } this.abre(c === t ? null : { q: t });
+  }
+  dice(texto: string, malo = false, icono?: string) { const a = performance.now(), ya = this.avisos.find(v => v.texto === texto); if (ya) ya.hasta = a + 2600; else { this.avisos = [...this.avisos.slice(-2), { id: this.id++, texto, malo, hasta: a + 2800, icono }]; } if (malo) suena('no'); this.cambia(); }
+  cartel(titulo: string, sub = '', icono?: string) { this.letrero = { id: this.id++, titulo, sub, icono, hasta: performance.now() + 3200 }; this.cambia(); }
+  private presenta() { const i = ISLA[this.yo.isla]; this.cartel(i.nombre, `Día ${this.motor.dia}`, 'signo:mapa'); }
+
+  /** Lo que acaba de pasar, hecho sonido, dibujo y palabras. */
+  private pasa(s: Suceso, dibuja: boolean) {
+    const mio = s.j === this.yo.id; if (dibuja) this.vista.suceso(s, this.yo); if (!s.isla || s.isla === this.yo.isla) { const d = s.x === undefined ? 0 : lejos(s.x, s.y!, this.yo.x, this.yo.y); if (d < 14) suena(s.q, { c: s.c, n: s.n, lejos: d / 14, mio }); }
+    switch (s.q) {
+      case 'anochece': this.cartel('Ya anocheció', 'Cuidado: salen los jabalíes', 'signo:luna'); break; case 'amanece': this.cartel(`Día ${s.n}`, 'Salió el sol', 'signo:sol'); break; case 'avisa_tormenta': this.dice('Viene una tormenta. Busca techo o una fogata', false, 'signo:tormenta'); break;
+      case 'clima': if (s.c === 'tormenta') this.dice('Empezó la tormenta. Cúbrete', true, 'signo:tormenta'); else if (s.c === 'lluvia') this.dice('Está lloviendo: pescas el doble', false, 'signo:lluvia'); break;
+      case 'golpe': if (mio) vibra(40); break; case 'se_pasa': if (mio) this.dice(`Se te pasó el efecto ${EFECTOS[s.c as Efecto].nombre}`); break; case 'hoja': if (mio) this.abre({ q: 'hoja', n: s.n }); else this.dice(`Encontraron la ${BITACORA[s.n!][0].toLowerCase()}`, false, 'signo:hoja'); break;
+      case 'amigo': if (mio) this.cartel(`${s.c} es tu amigo`, 'Te sigue y te ayuda en lo que haces', 'cosa:platano'); break; case 'util': if (mio) this.dice(`Ya tienes ${s.c!.toLowerCase()}`, false, 'signo:bien'); break; case 'plano': this.cartel(NOMBRE_PLANO[s.c as Plano], 'Ya está en Construir', 'signo:construir'); break;
+      case 'come': if (mio) { const e = COMIDA[s.c as Cosa]?.efecto; if (e) this.dice(`${EFECTOS[e].nombre}: ${EFECTOS[e].dice.toLowerCase()}`, false, `signo:${e}`); } break;
+      case 'durmieron': this.tapa = 1; this.destapa = .5; break; case 'viaja': if (mio) { if (s.n) this.dice('La tormenta te golpeó en el camino', true, 'signo:tormenta'); this.cuadro = null; } break;
+      case 'mudanza': if (mio && (this.listo || this.espejo)) { this.tapa = 1; this.destapa = .25; this.vista.centra(); this.listo = false; this.pone = null; this.presenta(); } break;
+      case 'cae': if (mio) { vibra([60, 40, 120]); this.pone = null; this.cuadro = null; } else { const q = this.motor.gente.get(s.j!); if (q) this.dice(`${q.nombre} se cayó`, true); } break;
+      case 'despierta': if (mio) this.dice(s.c === 'cofre' ? 'Despertaste junto a tu cofre. Perdiste lo que traías' : 'Despertaste en la playa. Perdiste lo que traías', true); break;
+      case 'fin': this.termina(); break; case 'gana': this.guarda(); setTimeout(() => { if (!this.cerrada) this.abre({ q: 'final' }); }, 1600); break; case 'rancio_gana': this.dice('Don Rancio volvió a su lugar', true); break; case 'rancio_furia': this.dice('¡Don Rancio se enojó y llamó a sus jabalíes!', true); break;
+      case 'llego': this.dice(s.j === this.yo.id ? `Entraste al mapa de ${this.invitado?.de ?? 'tu amigo'}` : this.invitado ? `${s.c} llegó` : `${s.c} llegó a tu mapa`, false, 'signo:amigos'); break; case 'se_fue': this.dice(`${s.c} se fue`, false, 'signo:amigos'); break;
+      case 'da': if (mio && this.consejo === 'junta') this.consejo = null; break;
+    }
+    if (['hoja', 'viaja', 'gana', 'durmieron', 'util', 'plano', 'amigo'].includes(s.q) || s.q === 'pone' && s.c === 'cofre') this.guardado = 11.5;
+  }
+  /** Murió sin cofre: se acaba este mapa. El panadero sigue, sin lo que traía. */
+  private termina() { const m = this.motor; ponPanadero(guardaPanadero({ ...this.yo, vida: 100, hambre: 100, bolsa: {} })); const q = { q: 'fin' as const, texto: m.fin!.causa, n: m.dia }; this.tirado = true; borraMapa(m.mapa.id); setTimeout(() => { if (!this.cerrada) { this.abre(q); } }, 1500); }
+  /** Este mapa ya terminó: no se vuelve a guardar. */ tirado = false;
+
+  // ---- guardar y salir
+  guarda() {
+    this.guardado = 0; if (!this.yo || this.tirado) return; if (this.invitado) { const p = this.invitado.saca(); if (p) ponPanadero(p); return; } const g = this.motor.guarda(), si = ponMapa(g); ponPanadero(guardaPanadero(this.yo)); if (!si && !this.dichoSin) { this.dichoSin = true; this.dice('Este aparato no deja guardar: libera espacio o sal del modo privado', true); }
+  }
+  cierra() { if (this.cerrada) return; this.guarda(); this.cerrada = true; cancelAnimationFrame(this.raf); this.obrero?.terminate(); this.invitado?.cierra(); this.anfitrion?.cierra(); this.mandos.quita(); for (const f of this.fuera) f(); usando(''); ambiente(null, null, true); void sincroniza(); }
+}

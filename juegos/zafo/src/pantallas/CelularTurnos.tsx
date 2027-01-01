@@ -7,6 +7,8 @@ import { Filas } from '../piezas/Filas';
 import { NoGusta } from '../piezas/NoGusta';
 import { Cara } from '../piezas/Persona';
 import { estalla, sacude } from '../efectos';
+import { leeCelular } from '../lectura';
+import { Repite, seOye } from '../piezas/Voz';
 import { tiembla, useCuenta } from '../reloj';
 import type { Fila } from '../rondas';
 import { suena } from '../sonidos';
@@ -42,7 +44,7 @@ export function PorTurnos({ p, va, poner }: Props) {
   const quien = (sub?: string) => <div key={`${p.va} ${p.fase}`} className="turno-quien entra" aria-live="polite"><Cara i={p.turno} grande /><div><h1>{H.pasalo(q.nombre)}</h1>{sub && <p className="suave">{sub}</p>}</div></div>;
   const titulo = (t: string, sub?: string) => <div key={`t${p.va} ${p.fase}`} className="ronda-titulo entra" aria-live="polite"><h1>{t}</h1>{sub && <p className="suave">{sub}</p>}</div>;
   const otro = <button type="button" className="enlace" data-suena="carta" onClick={() => poner(otroTema(p))}>{R.otroTema}</button>;
-  const carta = (mas: Partial<Parameters<typeof Tarjeta>[0]> = {}) => <Tarjeta key={`c${va.clave}`} juego={p.juego} arriba={arribaDe(p.juego, va)} {...mas}>{'children' in mas ? mas.children : va.texto}</Tarjeta>;
+  const carta = (mas: Partial<Parameters<typeof Tarjeta>[0]> = {}) => <Tarjeta key={`c${va.clave}`} juego={p.juego} arriba={arribaDe(p.juego, va)} lee={leeCelular(p, va)} {...mas}>{'children' in mas ? mas.children : va.texto}</Tarjeta>;
   const empezar = (t: string) => <button type="button" className="boton amarillo" data-suena="empieza" onClick={() => poner(arranca(p, Date.now()))}>{t}</button>;
   const marco = (c: ReactNode) => <section className={`ronda f-${p.juego}`}>{c}</section>;
   /** Cómo quedó el turno: lo suyo, la tabla y el botón del que sigue. */
@@ -112,7 +114,7 @@ function Creen({ p, titulo, poner }: { p: PorTurno; titulo: ReactNode; poner: (p
 function Sintonia({ p, va, poner, quien, titulo, otro, marco, fin }: Props & { quien: (sub?: string) => ReactNode; titulo: (t: string, sub?: string) => ReactNode; otro: ReactNode; marco: (c: ReactNode) => ReactNode; fin: (c: ReactNode) => ReactNode }) {
   const [ve, setVe] = useState(false), [vio, setVio] = useState(false), [donde, setDonde] = useState(50), extremos = va.opciones ?? [], q = p.gente[p.turno];
   const abre = (e: PointerEvent | KeyboardEvent) => { if ('key' in e ? e.repeat || (e.key !== ' ' && e.key !== 'Enter') : e.button) return; e.preventDefault(); if (!ve) suena('voltea'); setVe(true); }, tapa = () => { if (ve) { setVe(false); setVio(true); } };
-  const carta = (cuerpo: ReactNode) => <div className="tarjeta"><div className="tarjeta-marco"><div className="tarjeta-arriba"><span>{arribaDe('sintonia', va)}</span></div>{cuerpo}</div></div>;
+  const carta = (cuerpo: ReactNode) => <div className="tarjeta"><div className="tarjeta-marco"><div className="tarjeta-arriba"><span>{arribaDe('sintonia', va)}</span>{seOye(leeCelular(p, va)) && <Repite texto={leeCelular(p, va)} />}</div>{cuerpo}</div></div>;
   if (p.fase === 'listo') return marco(<>
     {quien()}{carta(<Escala extremos={extremos} meta={ve ? p.dato : null} />)}
     {titulo(vio && !ve ? H.daPista : '', vio && !ve ? H.daPistaSub : ve ? H.marcaSuelta : H.teToca)}
