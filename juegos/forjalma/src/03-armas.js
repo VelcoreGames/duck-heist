@@ -2,7 +2,7 @@
    MÓDULO 3 · ARMAS VIVIENTES: estadísticas, niveles, evolución
    ============================================================ */
 const STAT_K = ['ps', 'atq', 'def', 'mag', 'res', 'vel'];
-const STAGE_K = [1, 1.22, 1.5], EVO_LV = [10, 22], MAX_LV = 60;
+const STAGE_K = [1, 1.22, 1.5], EVO_LV = [10, 22], MAX_LV = 100, TEMPLE = .02;   // TEMPLE: lo que suma cada mejora de la fragua
 const xpFor = l => l <= 1 ? 0 : Math.floor(.8 * l * l * l);
 let _uid = 1;
 const stageFor = lv => lv >= EVO_LV[1] ? 2 : lv >= EVO_LV[0] ? 1 : 0;
@@ -13,7 +13,7 @@ function mkWeapon(f, el, lv, o = {}) {
     iv: STAT_K.map(() => o.iv != null ? o.iv + ri(0, 7) : ri(0, 24)),
     st: o.st ?? stageFor(lv), br: null, nick: o.nick || null, relic: !!o.relic, sta: null, staN: 0, mv: [], hp: 1
   };
-  if (o.br) setBranch(w, o.br);
+  if (o.br) setBranch(w, o.br); if (o.fus) { w.t = [el, o.fus]; w.fus = 1; w.st = 2; } if (o.tp) w.tp = o.tp;
   w.mv = (o.mv || defaultMoves(w)).map(id => ({ id, pp: MOVES[id].pp }));
   w.hp = maxHp(w);
   return w;
@@ -35,7 +35,8 @@ function baseStat(w, k) {
   if (w.relic) b *= 1.06;
   if (w.fus) b *= ALMAS[k];
   const v = (2 * b + w.iv[i]) * w.lv / 100;
-  return k === 'ps' ? Math.floor(v) + w.lv + 12 : Math.floor(v) + 5;
+  const r = k === 'ps' ? Math.floor(v) + w.lv + 12 : Math.floor(v) + 5;
+  return w.tp ? r + Math.max(w.tp, Math.floor(r * TEMPLE * w.tp)) : r;   // cada mejora sube al menos un punto
 }
 const maxHp = w => baseStat(w, 'ps');
 const critOf = w => FAM[w.f].cr + (w.br ? BRANCH[w.br].cr || 0 : 0) + (w.fus ? ALMAS.cr : 0);

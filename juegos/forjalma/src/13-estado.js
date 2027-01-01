@@ -12,7 +12,7 @@ const OPTS = { fast: false, run: false, on: true, m: .5, s: .7, vib: true, calm:
 let G = null;
 const newState = () => ({
   v: 1, manos: 2, vida: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'Aldebaran', look: { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
-  flags: {}, emb: [0, 0, 0], map: 'herreria', x: 6, y: 6, dir: 'up', steps: 0, repel: 0, time: 0, last: { map: 'herreria', x: 5, y: 5 },
+  flags: {}, hist: 2, orbes: {}, map: 'herreria', x: 6, y: 6, dir: 'up', steps: 0, repel: 0, time: 0, last: { map: 'herreria', x: 5, y: 5 },
   vein: {}, dex: {}, count: { caught: 0, evo: 0, forged: 0, won: 0 }, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, opts: OPTS
 });
 G = newState();
@@ -28,7 +28,7 @@ function readSave(txt = Store.get(SAVE_KEY)) {         // devuelve una partida v
     const d = JSON.parse(txt), b = newState(); if (!d || d.v !== 1 || !Array.isArray(d.arsenal)) return null;
     const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, duelo: { ...b.duelo, ...d.duelo }, id: d.id || 'antes-' + d.name, name: d.name === 'Aren' ? 'Aldebaran' : d.name, opts: OPTS };
     s.arsenal = s.arsenal.filter(goodWeapon).slice(0, 5); s.box = (s.box || []).filter(goodWeapon); if (!s.arsenal.length) return null; for (const w of s.arsenal) { w.hp = maxHp(w); w.sta = null; } if (s.manos !== 1) s.manos = 2; if (!(s.vida > 0 && s.vida <= 1)) s.vida = 1;
-    for (const id in s.bag) if (!ITEMS[id] || !(s.bag[id] > 0)) delete s.bag[id]; if (!MAPS[s.map]) Object.assign(s, { map: 'herreria', x: 6, y: 6 }); return s;
+    for (const id in s.bag) if (!ITEMS[id] || !(s.bag[id] > 0)) delete s.bag[id]; if (!(d.hist >= 2)) renueva(s); s.orbes = Object.fromEntries(Object.keys(s.orbes || {}).filter(t => TYPES[t]).map(t => [t, 1])); if (!MAPS[s.map]) Object.assign(s, { map: 'herreria', x: 6, y: 6 }); return s;
   } catch (e) { return null; }
 }
 /* Copias: hasta tres por partida, una cada diez minutos, y seis en total: así una partida reemplazada no se pierde */
@@ -55,9 +55,9 @@ const dexCount = v => Object.values(G.dex).filter(x => x >= v).length;
 /* Botín de un arma salvaje vencida */
 function dropsFor(w) {
   const items = {}, m = w.lv < 9 ? 'hierro' : w.lv < 18 ? (chance(70) ? 'acero' : 'hierro') : chance(60) ? 'mithril' : 'acero'; if (chance(38)) items[m] = 1;
-  if (w.t[0] !== 'forja' && chance(16)) items['nucleo_' + w.t[0]] = 1; if (chance(2.5)) items.drusa = 1; if (w.lv >= 20 && chance(2)) items.zaahita = 1; return { gold: w.lv * 6 + ri(4, 16), items };
+  if (w.t[0] !== 'forja' && chance(16)) items['nucleo_' + w.t[0]] = 1; if (chance(2.5)) items.drusa = 1; if (w.lv >= 20 && G.flags.fusion && chance(2)) items.zaahita = 1; return { gold: w.lv * 6 + ri(4, 16), items };
 }
-const emblems = () => G.emb.filter(Boolean).length;
+const emblems = () => Object.keys(G.orbes).length;              // orbes reunidos
 /* descansar o usar el yunque: vida completa y técnicas llenas */
 const descansa = () => { G.vida = 1; G.arsenal.forEach(repair); };
 const fmtTime = ms => { const m = Math.floor(ms / 60000); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
@@ -128,7 +128,7 @@ class CodexScene {
 /* ---------- Mapa de Zaah y viaje entre yunques ---------- */
 const REG = { aldea: [.5, .86, 'Aldea Yunque'], pradera: [.5, .6, 'Pradera del Filo'], bosque: [.17, .55, 'Bosque Esmeralda'], volcan: [.84, .55, 'Paso Volcánico'], ruinas: [.2, .19, 'Ruinas Heladas'], bastion: [.62, .2, 'Bastión'] };
 const REG_LINK = [['aldea', 'pradera'], ['pradera', 'bosque'], ['pradera', 'volcan'], ['bosque', 'ruinas'], ['ruinas', 'bastion'], ['bastion', 'pradera', 'puerta_bastion']];
-const regionOf = id => REG[id] ? id : { sant_pradera: 'pradera', sant_ruinas: 'ruinas' }[id] || 'aldea';
+const regionOf = id => REG[id] ? id : EN[id] || 'aldea';
 class MapScene {
   constructor(w, travel) { this.w = w; this.travel = travel; this.ids = Object.keys(REG); this.cur = this.ids.indexOf(regionOf(w.map.id)); }
   key(a) { if (a === 'b') { sfx('back'); return this.done(null); } if (a === 'a') return this.pick(this.cur); const d = DIRS[a]; if (!d) return; const o = REG[this.ids[this.cur]]; let b = -1, bs = 9; this.ids.forEach((id, i) => { if (i === this.cur) return; const r = REG[id], x = r[0] - o[0], y = (r[1] - o[1]) * .7, al = x * d[0] + y * d[1], sd = Math.abs(x * d[1]) + Math.abs(y * d[0]); if (al > .06 && al + sd * 1.6 < bs) { bs = al + sd * 1.6; b = i; } }); if (b >= 0) { this.cur = b; sfx('move'); } }
@@ -138,11 +138,11 @@ class MapScene {
     cx.drawImage(this.paint(w, h), X, Y); cx.globalAlpha = .34; box(X, Y, w, h, '#1c1420'); cx.globalAlpha = 1; const at = id => [Math.round(X + REG[id][0] * w), Math.round(Y + REG[id][1] * h)];
     for (const [a, b, f] of REG_LINK) { if (f && !G.flags[f]) continue; const [ax, ay] = at(a), [bx, by] = at(b), n = Math.hypot(bx - ax, by - ay) / 5; for (let i = 1; i < n; i++) box(lerp(ax, bx, i / n), lerp(ay, by, i / n), 2, 2, '#b8402c'); }
     const here = regionOf(this.w.map.id); this.ids.forEach((id, i) => { const [x, y] = at(id), an = G.flags['anvil_' + id], s = i === this.cur; box(x - 5, y - 5, 11, 11, '#30202c'); box(x - 4, y - 4, 9, 9, an ? '#e0a848' : '#a89c88'); box(x - 2, y - 2, 5, 5, an ? '#c05828' : '#a09890'); if (s) { const p = 7 + Math.round(Math.sin(Clock.t / 160)); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { box(x + a * p - (a > 0 ? 3 : 0), y + b * p, 4, 1, '#ffffff'); box(x + a * p, y + b * p - (b > 0 ? 3 : 0), 1, 4, '#ffffff'); } } if (id === here) cx.drawImage(charSprite(G.look, 'down', Math.floor(Clock.t / 300) % 2), x - 10, y - 26); zone(x - 18, y - 16, 36, 32, () => this.pick(i), () => this.cur = i); });
-    const id = this.ids[this.cur], y = y0 + mh + 3; win(5, y, mw, H - y - 3); text(REG[id][2], 13, y + 6); const lv = WILD[id]?.lv; textR(lv ? `Armas de Nv ${lv[0]} a ${lv[1]}` : 'Zona segura', W - 13, y + 6, '#686860', SH_D); const s = this.travel ? (id === here ? 'Ya estás aquí.' : G.flags['anvil_' + id] ? 'Pulsa A para viajar a este yunque.' : 'Aún no has activado el yunque de esta zona.') : `Objetivo: ${objective()}`; wrap(s, mw - 18).slice(0, Math.max(1, Math.floor((H - y - 24) / 12))).forEach((l, i) => text(l, 13, y + 19 + i * 12, '#a05828', SH_D));
+    const id = this.ids[this.cur], y = y0 + mh + 3; win(5, y, mw, H - y - 3); text(REG[id][2], 13, y + 6); const lv = WILD[id]?.lv; textR(CERRADA.includes(id) ? 'Camino cerrado' : lv ? `Armas de Nv ${lv[0]} a ${lv[1]}` : 'Zona segura', W - 13, y + 6, '#686860', SH_D); const s = this.travel ? (id === here ? 'Ya estás aquí.' : G.flags['anvil_' + id] ? 'Pulsa A para viajar a este yunque.' : 'Aún no has activado el yunque de esta zona.') : `Objetivo: ${objective()}`; wrap(s, mw - 18).slice(0, Math.max(1, Math.floor((H - y - 24) / 12))).forEach((l, i) => text(l, 13, y + 19 + i * 12, '#a05828', SH_D));
   }
   paint(w, h) {
     return Tiles.get(`vmap${w}_${h}`, w, h, c => {
-      const S = { aldea: ['#a8d870', '#8cc458'], pradera: ['#98d460', '#7cc04c'], bosque: ['#48945c', '#347848'], volcan: ['#a06050', '#78443c'], ruinas: ['#e0f0fc', '#b8d4ec'], bastion: ['#c8b8c8', '#a494ac'] };
+      const S = { aldea: ['#a8d870', '#8cc458'], pradera: ['#98d460', '#7cc04c'], bosque: ['#48945c', '#347848'], volcan: ['#a06050', '#78443c'], ruinas: ['#e0f0fc', '#b8d4ec'], bastion: ['#c8b8c8', '#a494ac'], puerto: ['#c8c48c', '#a4a470'] };
       const isl = (x, y) => { const n = hash2(Math.floor(x / 9), Math.floor(y / 9), 3) * .05 + Math.sin(x / 15) * .015 + Math.cos(y / 12) * .015, dx = (x / w - .5) / .53, dy = (y / h - .52) / .52; return dx ** 4 + dy ** 4 + n < .96; };
       for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { if (!isl(x, y)) { px(c, x, y, 2, 2, isl(x, y - 6) ? '#8cd0f4' : (x + y * 3) % 38 < 5 && y % 8 === 0 ? '#80c0f0' : '#5898e0'); continue; } if (!isl(x, y + 4)) { px(c, x, y, 2, 2, '#f0dca0'); continue; } let b = null, bd = 9; for (const id in REG) { const d = Math.hypot(x / w - REG[id][0], (y / h - REG[id][1]) * .8) + (hash2(x >> 2, y >> 2, 8) - .5) * .07; if (d < bd) { bd = d; b = id; } } px(c, x, y, 2, 2, S[b][hash2(x >> 1, y >> 1, 6) > .7 ? 1 : 0]); }
       const R = mulberry(12); for (let i = 0; i < 90; i++) { const x = R() * w, y = R() * h; if (!isl(x, y + 5)) continue; let b = null, bd = 9; for (const id in REG) { const d = Math.hypot(x / w - REG[id][0], (y / h - REG[id][1]) * .8); if (d < bd) { bd = d; b = id; } } if (bd < .06) continue; const X = x | 0, Y = y | 0; if (b === 'bosque' || (b === 'pradera' && i % 4 === 0)) { px(c, X, Y, 5, 4, '#2c6440'); px(c, X + 1, Y - 2, 3, 3, '#58a868'); } else if (b === 'volcan') { for (let k = 0; k < 6; k++) px(c, X - k, Y + k - 4, k * 2 + 1, 1, k < 2 ? '#f88840' : '#5c3434'); } else if (b === 'ruinas') { for (let k = 0; k < 6; k++) px(c, X - k, Y + k - 4, k * 2 + 1, 1, k < 3 ? '#ffffff' : '#7c9cc4'); } }
@@ -158,10 +158,11 @@ class CardScene {
   draw(cx) {
     const W = View.W, H = View.H; menuBg('Ficha del Portador', '#6c5498'); backBtn(this); const w = Math.min(W - 10, 320), h = Math.min(H - 24, 190), x = (W - w) / 2, y = 20 + (H - 24 - h) / 2; win(x, y, w, h); const s = Math.min(96, h - 60); box(x + 9, y + 9, s, s, '#2c3040'); for (let i = 0; i < s; i += 8) box(x + 9, y + 9 + i, s, 4, '#262a38'); cx.drawImage(bigPerson(G.look, 'front', s), x + 9, y + 9);
     const X = x + s + 18, R = x + w - 12; text(G.name, X, y + 10, INK, SH_D); box(X, y + 23, R - X, 1, '#c9a24a');[['Oro', G.gold], ['Tiempo', fmtTime(G.time)], ['Pasos', G.steps], ['Domadas', G.count.caught], ['Forjadas', G.count.forged], ['Evoluciones', G.count.evo], ['Códice', `${dexCount(2)}/120`]].forEach(([n, v], i) => { const yy = y + 27 + i * Math.min(13, (h - 78) / 7); text(n, X, yy, '#686860', SH_D); textR(v, R, yy); });
-    const ey = y + h - 42; box(x + 9, ey - 3, w - 18, 1, '#c9a24a'); EMBLEMS.forEach(([n, c], i) => { const cw = (w - 18) / 3, ex = x + 9 + cw * i + cw / 2; cx.drawImage(emblemIcon(i, !!G.emb[i]), Math.round(ex - 12), ey); textC(G.emb[i] ? n.replace('Emblema ', '').replace(/^de(l| la)? /, '') : '---', ex, ey + 24, G.emb[i] ? mix(c, '#000000', .5) : '#a8a498'); });
+    const ey = y + h - 42; box(x + 9, ey - 3, w - 18, 1, '#c9a24a'); TYPE_IDS.forEach((t, i) => { const cw = (w - 18) / 10; cx.drawImage(orbeIcon(t, !!G.orbes[t]), Math.round(x + 9 + cw * (i + .5) - 12), ey); }); textC(`${emblems()} de 10 orbes`, x + w / 2, ey + 25, '#a08860', SH_D);
   }
 }
-function emblemIcon(i, on) { return Tiles.hd(`emb${i}${on}`, 24, 24, c => { const R = new RasterF(24, 24), b = on ? EMBLEMS[i][1] : '#a8a8a0', t = [mix(b, '#ffffff', .6), b, mix(b, '#201028', .45)], m = on ? TRIM[2] : ['#c8c8c0', '#a0a098', '#787870']; R.grp(12, 12, 90, 1); R.disc(0, 0, 10, 10, ballTone(m)); R.disc(0, 0, 7.6, 7.6, ballTone(t)); if (i === 0) { R.poly([[6, 0], [0, 4], [-5, 0], [0, -4]], t[0]); R.strip(-6, 5, 0, .6, .6, t[2]); } if (i === 1) { R.poly([[7, 0], [1, 4], [-4, 3], [-5, 0], [-4, -3], [1, -3]], t[0]); R.poly([[2, 0], [-2, 2], [-4, 0], [-2, -2]], '#ffffff'); } if (i === 2) { R.poly([[8, 0], [2, 2], [0, 8], [-2, 2], [-8, 0], [-2, -2], [0, -8], [2, -2]], '#ffffff'); R.disc(0, 0, 2, 2, t[2]); } relieve(R, .05); R.outline('#28202c'); c.drawImage(R.canvas(), 0, 0); }); }
+/* Orbe de un elemento; apagado si todavía no es tuyo */
+const orbeIcon = (t, on = true) => Tiles.fino('orbe' + t + on, 24, 24, P => { const R = on ? TYPES[t].r : ['#5c5864', '#48444f', '#36323c', '#26232b', '#18161c']; P.bola(24, 24, on ? 18 : 15, on ? 18 : 15, [R[0], R[1], R[2], R[3], R[4] || R[3]], { cel: 5, tex: .1, rough: 0, lob: 0, s: 3 }); if (on) { P.area(16, 12, 10, 8, (x, y) => Math.hypot((x - 21) / 5, (y - 16) / 3.4) < 1 ? '#ffffff' : 0); P.area(14, 26, 20, 9, (x, y) => Math.abs(y - 30 - Math.sin(x / 3) * 2) < 1 ? R[0] : 0); } });
 
 /* ---------- Opciones ---------- */
 class OptionsScene {

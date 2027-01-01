@@ -71,7 +71,7 @@ const Atras = {
 };
 
 /* ---------- Partida y copias ---------- */
-const slim = s => `${s.name} · ${fmtTime(s.time)} · ${s.emb.filter(Boolean).length} emblemas`;
+const slim = s => `${s.name} · ${fmtTime(s.time)} · ${Object.keys(s.orbes).length} orbes`;
 const when = t => { const d = new Date(t), n = new Date(), h = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; return d.toDateString() === n.toDateString() ? `hoy ${h}` : `${d.getDate()}/${d.getMonth() + 1} ${h}`; };
 class CopiesScene {
   constructor() { this.mk(); }

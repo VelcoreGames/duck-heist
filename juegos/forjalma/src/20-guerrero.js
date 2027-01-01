@@ -71,7 +71,7 @@ class Figura {
 }
 const MALLA = (x, y) => { const f = y >> 1, q = (x + (f & 1) * 2) & 3; return y & 1 ? (q === 0 ? 2 : 0) : q === 1 ? -1.6 : q === 3 ? 1.4 : 0; }, CUERO_T = (x, y) => (x * 7 + y * 13) % 11 === 0 ? .9 : 0;
 const _gt = new Map(), guarda = (k, f) => { let c = _gt.get(k); if (c) _gt.delete(k); else { if (_gt.size > 640) _gt.delete(_gt.keys().next().value); c = f(); } _gt.set(k, c); return c; };
-const lookKey = l => [l.skin, l.style, l.hair, l.tunic, l.cape ?? '', l.err || ''].join();
+const lookKey = l => [l.skin, l.style, l.hair, l.tunic, l.cape ?? '', l.err || '', l.dor || ''].join();
 function tonos(l) {
   if (l.err) { const T = TYPES[l.err].r, t = q => mix(q, T[3], .22); return { piel: NOCHE5, pelo: NOCHE5, ropa: rampa(t('#7c78a0'), t('#4c4870'), t('#2c2848')), capa: rampa(t('#5c5480'), t('#38325a'), t('#201c38')), forro: rampa(t('#3c3458'), t('#262040'), t('#161228')), pant: NOCHE5, orla: [T[0], T[0], T[1], T[2], T[3]], guante: ACERO.map(c => mix(c, '#4c4468', .55)), bota: NOCHE5 }; }
   const S = SKINS[l.skin], H = HAIRS[l.hair], U = TUNICS[l.tunic], Q = l.cape != null ? TUNICS[l.cape] : [mix(U[1], '#6c3838', .3), mix(U[2], '#3a1c28', .35), mix(U[2], '#0e0a14', .5)], cla = [4, 5, 6].includes(l.tunic);
@@ -147,7 +147,7 @@ function cabeza(F, l, T, ojos) {
   }
   const pl = PELOS[st]; if (pl) { F.forma(pl.m, H, { so: 3.2, lu: 1.8 }); F.hebras(pl.m.filter((_, i) => st === 1 ? i % 2 === 0 : i & 1), st === 1 ? -3 : -1, st === 1 ? -101 : -96, H, 1); if (st === 1) F.mancha([[-7, -98], [-9, -80], [-9, -62], [-6, -80]], H, 3); else F.mancha([[-6, -103], [-9, -95], [-7, -86], [-4, -94]], H, 3); }
   /* rostro en tres cuartos: contorno de frente, pómulo, mejilla hundida, mentón y quijada; se pinta por planos lisos */
-  const fina = st === 1 || st === 3, z = '#17101a', iris = ['#8fc0e0', '#94c07c', '#dca458', '#b490d4', '#cc7c54'][(l.hair + l.tunic) % 5], c = mix(H[3], z, .35), bl = '#ffffff', S1 = P[1], S2 = P[2], S3 = mix(P[3], P[4], .1), S4 = mix(P[3], P[4], .55), LZ = mix(P[0], P[1], .3);
+  const fina = st === 1 || st === 3, z = '#17101a', mal = l.skin === PIELES, iris = mal ? '#ff2c3c' : ['#8fc0e0', '#94c07c', '#dca458', '#b490d4', '#cc7c54'][(l.hair + l.tunic) % 5], c = mix(H[3], z, .35), bl = mal ? '#ff9c90' : '#ffffff', S1 = P[1], S2 = P[2], S3 = mix(P[3], P[4], .1), S4 = mix(P[3], P[4], .55), LZ = mix(P[0], P[1], .3);
   F.forma(fina ? [[-3, -98], [6, -99.4], [10, -97], [10.7, -93.4], [10, -91.2], [10.5, -88.8], [9.8, -85], [8.2, -81.2], [6, -79.4], [4, -80], [-1.2, -85], [-3, -90]] : [[-3, -98], [6, -99.4], [10, -97], [10.9, -93.4], [10.1, -91.2], [10.8, -88.8], [10, -85], [9.4, -80.6], [7.6, -78.6], [4, -78.8], [-1.6, -83.8], [-3, -90]], P, { so: 2.6, lu: 0 });
   F.plano([[-6, -102], [14, -102], [14, -74], [-6, -74]], S1)
     .plano([[-6, -102], [14, -102], [14, -95], [6, -94.4], [1.6, -95.4], [-6, -92]], S2)
@@ -173,6 +173,7 @@ function cabeza(F, l, T, ojos) {
     const bo = mix(S4, '#4c1420', .4); F.linea([[5.4, -83], [6.4, -83.6], [8.2, -83.6], [9.2, -83.1]], bo); if (fina) F.mota([[6.2, -84.4], [8.6, -84.4], [8.4, -83.6], [6.4, -83.6]], mix(P[2], '#a04048', .4)).mota([[6.4, -83], [8.4, -83], [7.8, -82.2], [6.8, -82.2]], mix(P[1], '#c06060', .4)); else F.linea([[6.4, -82], [8.2, -82]], S3).linea([[3.4, -85.4], [4.4, -84]], S2);
   } else {
   if (ojos) F.pix(4.6, -91, [[-2, 0, 4, 1, z], [-1, 1, 1, 2, bl], [0, 1, 1, 2, mix(iris, z, .45)], [1, 1, 1, 2, iris], [0, 3, 2, 1, P[3]]]).pix(9.4, -91, [[-1, 0, 2, 1, z], [-1, 1, 1, 2, mix(iris, z, .35)], [0, 1, 1, 2, bl]]); else F.pix(4.6, -91, [[-2, 2, 4, 1, z]]).pix(9.4, -91, [[-1, 2, 2, 1, z]]);
+  if (mal) F.pix(4.6, -91, [[-3, 1, 1, 1, '#7c2444'], [2, 1, 2, 1, '#7c2444'], [0, 3, 1, 2, '#8c2040'], [1, 5, 1, 2, '#5c2444'], [-2, 3, 1, 3, '#5c2444'], [3, 2, 1, 3, '#54304c'], [4, 4, 1, 2, '#54304c']]).pix(9.4, -91, [[0, 3, 1, 3, '#7c2444']]);   // venas oscuras de los Corrompidos
   F.pix(4.6, -91, [[-2, -2, 2, 1, c], [0, -1 - (F.k > 1.05 ? 1 : 0), 2, 1, c]]).pix(9.4, -91, [[-1, -1 - (F.k > 1.05 ? 1 : 0), 2, 1, c]]).pix(8.4, -85.4, [[-2, 0, 3, 1, mix(P[4], '#a03848', .35)]]).pix(10, -88.6, [[-1, 0, 1, 1, P[3]]]);
   }
   if (pl) { F.forma(pl.f, H, { so: 2.4, lu: 1.4, sua: 1 }).hebras(pl.f.filter(([, y]) => y > -92), 3, -104, H, 1);

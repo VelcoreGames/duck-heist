@@ -2,6 +2,7 @@
    Lo corre `npm run build` del repositorio; también se puede correr solo: node juegos/forjalma/construir.js */
 const fs = require('fs'), path = require('path'), { createHash } = require('crypto'), src = path.join(__dirname, 'src'), sale = path.join(__dirname, '../../dist/forjalma');
 const js = fs.readdirSync(src).filter(f => /^\d\d-.*\.js$/.test(f)).sort().map(f => fs.readFileSync(path.join(src, f), 'utf8').trimEnd()).join('\n\n');
+new (require('vm').Script)(js, { filename: 'forjalma.js' });   // un error de sintaxis detiene la compilación
 const plantilla = fs.readFileSync(path.join(src, 'pagina.html'), 'utf8'), marca = '/*{{JUEGO}}*/';
 if (plantilla.split(marca).length !== 2) throw new Error('src/pagina.html debe tener una sola marca ' + marca);
 const publico = path.join(__dirname, 'publico'), archivos = fs.readdirSync(publico).filter(f => f !== 'sw.js' && f !== 'descargas').sort();

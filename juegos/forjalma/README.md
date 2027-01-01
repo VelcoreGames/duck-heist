@@ -1,6 +1,6 @@
 # Forjalma: Crónicas del Acero Vivo
 
-RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son criaturas, sino **armas vivientes**. Combates por turnos de guerrero contra guerrero, con una arma o con una en cada mano, seis zonas para explorar y tres Maestros de Forja. Está en `velcoregames.com/forjalma`.
+RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son criaturas, sino **armas vivientes**. Combates por turnos de guerrero contra guerrero, con una arma o con una en cada mano, un mundo que se abre por partes y diez orbes que recuperar. Está en `velcoregames.com/forjalma`.
 
 ![Título del juego](publico/enlace-v2.jpg)
 
@@ -8,14 +8,20 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
 - **Combate:** cada guerrero tiene una vida y un turno; las armas que empuña dan sus técnicas y sus debilidades. A ti se te ve de espaldas, atacando al frente.
   - *Una arma:* golpes +20%, defensa +12%, mejor guardia y las debilidades de un solo elemento. A cambio, solo cuatro técnicas.
   - *Dos armas:* ocho técnicas y estilo según las familias, pero se suman las debilidades y los barridos pegan +25%. Del mismo elemento hacen **resonancia** (+20% en ese elemento); distintas hacen **sinergia** (+25% al alternar manos).
-  - *Arma de Dos Almas:* la cuarta forma. Dos armas del mismo tipo, en su forma final y de distinto elemento, se funden en una con **Zaahita** (la regala Brasa con dos emblemas; también en mercados y como botín desde el nivel 20). Tiene los dos elementos, mejores números y su combinado usa ambos, pero siempre se empuña sola. Reglas en `03-armas.js` (`fusiona`, `empunadas`), números en `ALMAS` y pantallas en `22-fusion.js`.
+  - *Arma de Dos Almas:* la cuarta forma. Dos armas del mismo tipo, en su forma final y de distinto elemento, se funden en una con **Zaahita** (se descubre al vencer a Dos Caras, en la Costa; después la venden y cae como botín desde el nivel 20). Tiene los dos elementos, mejores números y su combinado usa ambos, pero siempre se empuña sola. Reglas en `03-armas.js` (`fusiona`, `empunadas`), números en `ALMAS` y pantallas en `22-fusion.js`.
   - *Ímpetu:* se junta al golpear o cubrirse. Con tres se desata el ataque combinado: 55 nombres, uno por cada pareja de elementos, y un golpe maestro por familia para quien pelea con una.
   - Los números están en `04-combate-motor.js` (`UNA`, `DOS`, `FUSION`, `HUELLA`); `pruebas/motor.js` falla si una manera de pelear gana mucho más que las otras.
 - Cuatro formas de conseguir armas: domarlas con Sellos de Ánima, forjarlas, encontrarlas en santuarios y cofres, y comprar los materiales en la tienda.
 - Rocas, maleza, agua, lava y monolitos que se abren según las armas que lleves.
-- **Historia:** Aldebaran recorre Zaah para vencer a los tres Maestros. Kael, su rival, lo reta en cada zona con un equipo que crece y cambia con lo que pasa entre ellos.
-- **Encargos:** ocho personas con un «!» sobre la cabeza piden ayuda y pagan con premios. Se siguen en Menú → Misiones.
-- **Nombres:** cualquier arma puede tener nombre propio, desde el Arsenal, el Baúl o su ficha, y al domarla o forjarla.
+- **Historia, por partes.** Vhorr, el Primer Herrero, controla a la gente con sus armas: son los **Corrompidos**. Los diez más fuertes guardan un orbe, uno por elemento, y con los diez se abre su fortaleza. La 1.3 trae la parte 1 (Viento, Natura y Agua). El plan completo:
+  - Orbes, en orden y con el nivel del jefe: Viento/Vera 10, Natura/Silvana 18, Agua/Nerea 26, Fuego/Ignar 34, Tierra 42, Hielo 50, Rayo 58, Luz/Aurelio 66, Sombra 74, Forja/Brasa 82. Al final Vhorr, 85 a 90, el único con diez armas: empieza como hombre y cambia en pleno combate. Las armas llegan al nivel 100.
+  - Un jefe con orbe solo usa armas de su elemento. Al perder, un Corrompido cae en **sueño eterno** hasta que caiga Vhorr. Los **Juramentados** lo siguen por gusto y no duermen. De ambos puedes quedarte un arma.
+  - Kael, el rival, quiere vencer a Vhorr antes que nadie; al llegar lo encontrarás en el suelo.
+  - Las zonas que todavía no toca abrir piden la marca `parte2`, que nadie da aún. Volcán, Ruinas y Bastión conservan sus mapas para la siguiente parte.
+  - Todo está en `25-cronica.js`: rivales (`lado`, `orbe`), misiones principales (`PRINCIPAL`), encargos, mejoras y `renueva`, que pasa las partidas de la historia anterior a esta sin quitarles armas ni objetos.
+- **Fraguas:** una por región. Reparan, mejoran (+2% por mejora; el tope sube con cada orbe), forjan y guardan en su **Cofre** las armas que no caben en el cinturón de cinco.
+- **Encargos:** diecisiete personas con un «!» sobre la cabeza piden ayuda y pagan con premios. Se siguen en Menú → Misiones, junto con la misión principal.
+- **Nombres:** cualquier arma puede tener nombre propio, desde el Arsenal, el Cofre o su ficha, y al domarla o forjarla.
 - Zaah vive en penumbra: cada zona tiene su sombra (`NOCHE`, en `src/14-mundo.js`) y la abren faroles, ventanas, yunques y lava.
 - Todo el arte, la música y los efectos se generan con código. No hay imágenes ni audios de otros.
 
@@ -86,12 +92,14 @@ JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen e
 | `22-fusion.js` | Elegir dos armas, ver el resultado y la escena de la fusión |
 | `23-magia.js` | La magia de cada elemento, cuadro por cuadro (`MAGIA`), y por dónde llega: suelo, cielo o volando |
 | `20-guerrero.js`, `21-poses.js` | Dibujo del guerrero y, aparte, sus poses y los cuadros de cada ataque: `GOLPES` trae los ataques de cada familia (cortes, giros, saltos y grietas) y `GESTO` lo demás |
-| `11-combate-ui.js`, `12-menus.js` | Pantallas de combate, arsenal, tienda, forja y baúl |
+| `11-combate-ui.js`, `12-menus.js` | Pantallas de combate, arsenal, tienda, forja y cofre |
 | `13-estado.js` | Partida, guardado y menú de pausa |
 | `14-mundo.js`, `15-historia.js` | Exploración, título, introducción y final |
 | `16-aparato.js` | Sin internet, instalar, versión nueva, pantalla completa, vibración, Atrás de Android y pantalla de copias |
 | `17-cuenta.js` | Cuenta de Velcore Games y partida en la nube |
 | `18-duelo.js` | Duelo del día |
+| `19-misiones.js` | Encargos y Kael |
+| `24-zonas.js`, `25-cronica.js` | Zonas y crónica de la parte 1 |
 | `99-main.js`, `pagina.html` | Arranque y página |
 
 Lo guardado usa las claves `forjalma.save.v1`, `forjalma.opts.v1` y `forjalma.copias.v1`. Si cambia el formato, las partidas anteriores tienen que seguir abriendo.
@@ -103,8 +111,8 @@ Desde esta carpeta. Las que abren el juego usan Playwright.
 | Comando | Qué comprueba |
 |---|---|
 | `NODE_PATH=$(npm root -g) npm test` | Reglas de combate, mundo alcanzable, forja, tienda, guardado y controles en PC y celular |
-| `NODE_PATH=$(npm root -g) node pruebas/misiones.js` | Los ocho encargos, las apariciones de Kael, los nombres de armas y las partidas viejas. También corre con `npm test` |
-| `NODE_PATH=$(npm root -g) node pruebas/campana.js espada fuego` | Juega la partida entera sola, del inicio a los créditos, y dice cuántas veces perdió |
+| `NODE_PATH=$(npm root -g) node pruebas/misiones.js` | Los encargos, las apariciones de Kael, los Corrompidos, las mejoras, los nombres de armas y las partidas viejas. También corre con `npm test` |
+| `NODE_PATH=$(npm root -g) node pruebas/campana.js espada fuego` | Juega sola la historia publicada, de principio a fin, y dice cuántas veces perdió |
 | `NODE_PATH=$(npm root -g) node pruebas/aparato.js` | Sin internet, versión nueva, copias, archivo, cuenta, control, Atrás y duelo del día. La nube es de mentira: no toca la verdadera. También corre con `npm test`; acepta una parte: `copias`, `internet`, `control` o `cuenta` |
 | `node pruebas/dificultad.js` | Probabilidad de ganar a cada jefe según tu nivel |
 
