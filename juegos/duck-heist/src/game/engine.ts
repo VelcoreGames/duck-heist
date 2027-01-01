@@ -202,7 +202,7 @@ export function floorScale(floorIndex: number, roomDistance = 0): DiffScale {
   const mode=DIFFICULTIES[activeDifficulty];
   // El primer piso se juega con la pistola, que es la peor arma, y limpiar salas ya no regala objetos: por eso la vida empieza abajo y sube despacio.
   // Al último piso ahora se llega con menos objetos, y ahí la vida se queda en la de siempre. El tren es más corto: sus guardias conservan más.
-  const tren=esTren(floorIndex),hp=.78+f*.044+(tren?(f-1)*.1:0)+depth*.4;
+  const tren=esTren(floorIndex),hp=.78+f*.044+(tren?(f-1)*.075:0)+depth*.4;
   const dmg=1+f*.09;
   const speed=1+f*.05;
   const fire=Math.max(.55,1-f*.07);
