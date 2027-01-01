@@ -667,7 +667,8 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-recibo-medalla span{display:grid;font-size:var(--chico)}
 .mn-recibo-medalla span:last-child{margin-left:auto;text-align:right}
 .mn-recibo-medalla b{font:400 30px/1 var(--letra)}
-.mn-sello{width:max-content;margin:16px auto 2px;padding:7px 16px 10px;border:4px solid var(--peligro);color:var(--peligro);font:400 28px/1 var(--letra);rotate:-4deg}
+.mn-sello{width:max-content;margin:16px auto 2px;padding:7px 16px 10px;border:4px solid var(--peligro);color:var(--peligro);font:400 28px/1 var(--letra);rotate:-4deg;animation:mn-sella .16s steps(4) .46s backwards}
+@keyframes mn-sella{from{opacity:0;scale:2.1}60%{opacity:1}to{scale:1}}
 .mn-sello.es-tamales{margin-top:14px;border-color:#3d7f3c;color:#3d7f3c;rotate:3deg}
 .mn-recibo footer{display:grid;gap:3px;justify-items:center;padding-top:16px;text-align:center;font-size:var(--chico);color:#6d4b43}
 .mn-recibo footer>i{width:250px;height:38px;margin-bottom:6px;background:repeating-linear-gradient(90deg,var(--tinta) 0 3px,transparent 3px 6px,var(--tinta) 6px 8px,transparent 8px 13px,var(--tinta) 13px 19px,transparent 19px 22px)}

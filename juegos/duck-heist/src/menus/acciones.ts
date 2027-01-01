@@ -8,7 +8,7 @@ import {
   confirmActiveSwap, selectSwapSlot, adjustSetting, SETTING_ROWS, wardrobeAction, DIFFICULTY_MODES, selectDifficulty, GameState,
   type GameEngine,
 } from '../game/engine';
-import { initAudio, setMusic, enterPauseMusic, resumePauseMusic, playUiSelect, playUiBack, playUiMove, playDeny, playQuack, playCoin } from '../game/audio';
+import { initAudio, setMusic, enterPauseMusic, resumePauseMusic, playUiSelect, playUiBack, playUiMove, playUiOpen, playDeny, playQuack, playCoin } from '../game/audio';
 import { openFloorMap, closeFloorMap, focusMapDestination } from '../game/floorMap';
 import { CONTROL_ROWS, remapBinding } from '../game/controls';
 import { beginControlCapture, requestControlReset, cancelControlReset, resetControls } from '../game/controlsUI';
@@ -130,7 +130,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       const c = limpiaCodigo(t); if (!c) { playDeny(); avisar('El código tiene 5 letras y números. Revísalo con tu amigo.', 3200, 'no'); return false; }
       playUiSelect(); vePor(`${location.pathname}?juntos=${c}&ya`); return true;
     },
-    ver(encima: string) { playUiSelect(); vista.encima = encima; op.refrescar(); },
+    ver(encima: string) { playUiOpen(); vista.encima = encima; op.refrescar(); },
     async agregar(t: string): Promise<boolean> {
       const u = limpiaUsuario(t); if (!u) { playDeny(); avisar('Escribe su usuario tal como sale en su cuenta: letras, números o _.', 3600, 'no'); return false; }
       playUiSelect(); guardaEnlace(''); const r = await amigos.pedir(u); avisar(dice(r.code, u), 3600, r.ok ? 'bien' : 'no'); return r.ok;

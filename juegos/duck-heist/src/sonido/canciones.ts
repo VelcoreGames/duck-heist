@@ -66,7 +66,7 @@ export const CANCIONES = {
     },
   },
   piso2: {
-    nombre: 'Horas extra', bpm: 124, vol: 6.2, forma: 'AABB',
+    nombre: 'Horas extra', bpm: 124, vol: 6.2, canta: 1, forma: 'AABB',
     base: [
       // Los sellos y la máquina de escribir de la oficina.
       { toca: 'caja1', pat: 'x.xx.x.xx.xx.x..|x.xx.x.xx.x.xxx.', vol: -19, pan: .35 }, { toca: 'aro', pat: '....x..x....x...', vol: -16, pan: -.2 }, { toca: 'triangulo', pat: '................|..............x.', vol: -25, pan: .4 },
@@ -149,7 +149,7 @@ export const CANCIONES = {
     },
   },
   piso5: {
-    nombre: 'Puerta de un metro', bpm: 128, vol: 3.5, canta: 4, forma: 'AABB',
+    nombre: 'Puerta de un metro', bpm: 128, vol: 3.5, canta: 5, forma: 'AABB',
     base: [
       { toca: 'celesta', que: 'arpegio', pat: '1.3.5.3.2.3.5.3.|1.3.5.6.5.3.2.3.', vol: -13, pan: .3, hasta: .7, reg: 74 }, { toca: 'contrabajo', que: 'bajo', pat: '1.....1...5.....|1.....1...a.....', vol: -3, hasta: .36 }, { toca: 'bajo', que: 'bajo', pat: '1.1.8.1.1.1.5.7.', vol: -4, desde: .36 },
       { toca: 'claves', pat: 'x.......x.......|x.......x...x...', vol: -20, pan: -.35 }, { toca: 'cuerdas', que: 'colchon', vol: -22, pan: -.15, reg: 60 },
@@ -175,7 +175,7 @@ export const CANCIONES = {
     },
   },
   piso6: {
-    nombre: 'La cámara del Pan Dorado', bpm: 134, vol: 2.7, canta: 4.5, forma: 'AABB',
+    nombre: 'La cámara del Pan Dorado', bpm: 134, vol: 2.7, canta: 5.7, forma: 'AABB',
     base: [
       { toca: 'cuerdas', que: 'acordes', pat: 'x-x-x-x-x-x-x-x-', vol: -17, pan: -.25, reg: 60 }, { toca: 'contrabajo', que: 'bajo', pat: '1.......1.....5.|1.......5.....a.', vol: -3 }, { toca: 'timbal', que: 'bajo', pat: '1.......1.1.....|1.......1.1.1...', vol: -7, reg: 40, desde: .05 }, { toca: 'coro', que: 'colchon', vol: -19, pan: .15, reg: 62 },
       { toca: 'bombo', pat: 'x..x..x...x.....', vol: -6, desde: .3 }, { toca: 'tarola', pat: '....X..o....X.oo', vol: -9, desde: .36 }, { toca: 'hhabierto', pat: 'x...x...x...x...', vol: -21, pan: .2, desde: .5 }, { toca: 'hh', pat: DIECISEIS, vol: -20, pan: .2, desde: .3 },
@@ -201,7 +201,7 @@ export const CANCIONES = {
 
   // ======== El tren del pan
   tren1: {
-    nombre: 'El de las once y diez', bpm: 144, vol: 5.1, canta: 1, forma: 'AABA',
+    nombre: 'El de las once y diez', bpm: 144, vol: 5.1, canta: 2, forma: 'AABA',
     base: [
       // Las escobillas hacen las ruedas: chaca-chaca, chaca-chaca.
       { toca: 'escobilla', pat: 'XoxoXoxoXoxoXoxo', vol: -17, pan: .1, hasta: .7 }, { toca: 'contrabajo', que: 'bajo', pat: '1.......5.......|1.......5.....a.', vol: -3 }, { toca: 'guitarra', que: 'acordes', pat: '....x.......x...|....x.......x.x.', vol: -15, pan: -.3, reg: 61 },
@@ -226,7 +226,7 @@ export const CANCIONES = {
     },
   },
   tren2: {
-    nombre: 'A todo carbón', bpm: 152, vol: 4.1, canta: 1, forma: 'AABB',
+    nombre: 'A todo carbón', bpm: 152, vol: 4.1, canta: 2, forma: 'AABB',
     base: [
       { toca: 'escobilla', pat: 'XoxoXoxoXoxoXoxo', vol: -17, pan: .1, hasta: .5 }, { toca: 'tuba', que: 'bajo', pat: '1...1...5...5...|1...1...5...a...', vol: -5 }, { toca: 'timbal', que: 'bajo', pat: '1...............|1.........1.1...', vol: -8, reg: 40 }, { toca: 'piano', que: 'acordes', pat: '..x...x...x...x.', vol: -15, pan: -.3, reg: 55 },
       { toca: 'bombo', pat: 'x...x...x...x...', vol: -7, desde: .28 }, { toca: 'tarola', pat: 'XoxoXoxxXoxoXxxx', vol: -14, desde: .34 }, { toca: 'hhabierto', pat: '..x...x...x...x.', vol: -19, pan: .25, desde: .5 }, { toca: 'electrica', que: 'bajo', pat: '1.1.1.1.5.5.7.5.', vol: -12, pan: .4, desde: .5, reg: 45 },

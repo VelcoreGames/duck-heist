@@ -1,5 +1,6 @@
 import { aspectoDe, compa } from '../../banda/banda';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { playStamp } from '../../game/audio';
 import { GameState } from '../../game/constants';
 import { selloPan } from '../../atraco/fuga';
 import { SKINS, TOTAL_FLOORS } from '../../game/data';
@@ -67,6 +68,9 @@ export default function Ticket() {
   const libres = (r.liberados ?? []).map(id => compa(id).nombre.replace(' ', '\u00a0'));
   const llevabas = [...e.player.weapons.flatMap(w => w ? [{ id: w.id, name: w.name }] : []), ...(e.player.activeItem ? [{ id: e.player.activeItem, name: '' }] : []), ...e.player.items.map(id => ({ id, name: '' }))];
   const caben = amplio ? 9 : 7, ver = llevabas.length > caben ? llevabas.slice(0, caben - 1) : llevabas;
+  // El sello cae con su golpe, ya que salió el ticket.
+  const sellado = gano && !!e.fuga || tamales;
+  useEffect(() => { if (!sellado) return; const t = setTimeout(playStamp, 560); return () => clearTimeout(t); }, [sellado]);
   return <div className="mn-capa mn-pantalla mn-fin" data-capa data-gano={gano || undefined} tabIndex={-1} style={{ ['--acento' as string]: gano || sinFin || d?.newBest ? '#ffc23a' : '#ff8a7a' }}>
     <section className="mn-panel mn-recibo mn-desliza" data-desliza aria-label="Ticket del atraco"><i className="mn-ranura" aria-hidden="true" /><div className="mn-recibo-papel" data-largo={filas.length + encargos.length + (d?.reward ? 1 : 0) + (diario ? 2 : 0) + (gano && e.fuga ? 1 : 0) + (tamales ? 1 : 0) + Math.min(2, libres.length) > 6 || undefined}>
         <header><h2>{r.lugar ? 'Tren del Pan' : 'Banco del Pan'}</h2><p>Comprobante de atraco · {diario ? 'Desafío diario' : `${sinFin ? 'Sin fin, ' : ''}${sinFin ? DIFICULTAD_DE[e.difficulty].toLowerCase() : dureza(e.difficulty, e.nivel)}`}</p></header>
