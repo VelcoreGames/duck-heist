@@ -39,13 +39,13 @@ function fija(c: Camara, cx: number, cy: number, z: number) {
 /** Una vez por cuadro dibujado, después de mover el juego. `pasos` = cuántos cuadros avanzó el juego. */
 export function encuadra(c: Camara, e: GameEngine, quieto: boolean, pasos = 1) {
   const p = e.player, presenta = e.state === GameState.BOSS_INTRO, jefes = (e.contents.get(e.currentKey)?.enemies ?? []).filter(q => q.isBoss), j = jefes[0];
-  const z = c.base * (presenta && j ? jefes[1] ? PRESENTA_DOS : Math.min(c.movil ? PRESENTA_CEL : PRESENTA_PC, H / (alto(j) * 1.28)) : !c.movil ? 1 : j ? CON_JEFE : CERCA), vw = c.ancho / z, vh = c.alto / z;
+  const z = c.base * (presenta && j ? jefes[1] ? PRESENTA_DOS * (c.movil ? .9 : 1) : Math.min(c.movil ? PRESENTA_CEL : PRESENTA_PC, H / (alto(j) * (alto(j) > 160 ? 1.5 : 1.38))) : !c.movil ? 1 : j ? CON_JEFE : CERCA), vw = c.ancho / z, vh = c.alto / z;
   let cx = W / 2, cy = H / 2;
   if (presenta && jefes[1]) {
     // Dos a la vez: se ven los dos, en la mitad de arriba, y el letrero va abajo.
     cx = jefes.reduce((s, q) => s + q.x + q.size / 2, 0) / jefes.length; cy = pies(j) - alto(j) * .45 + vh * .16;
   } else if (presenta && j) {
-    cx = jefes.reduce((s, q) => s + q.x + q.size / 2, 0) / jefes.length + vw * (c.movil ? .22 : .2); cy = pies(j) - alto(j) * .47;
+    cx = jefes.reduce((s, q) => s + q.x + q.size / 2, 0) / jefes.length + vw * (c.movil ? .245 : .235); cy = pies(j) - alto(j) * (alto(j) > 160 ? .54 : .5);
   } else if (c.movil) {
     const px = p.x + 7, py = p.y + 8;
     cx = px; cy = py + 4;

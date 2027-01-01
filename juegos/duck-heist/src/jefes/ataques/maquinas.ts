@@ -33,7 +33,7 @@ const arrolla: Hace = o => {
   if (!topo && k < uno) return; m.ruido('choca', o.x); m.tiembla(6); m.chispa(o.x, o.y, 12, '#ffd45e'); if (n) corona(o, 5 + n + Math.min(3, m.piso), 2.5, bala(o)); if (i + 1 >= veces) { abre(o, 60); return true; } q.turno = (i + 1) * uno;
 };
 /** Suelta a sus drones y se cubre con una ráfaga pareja. */
-const drones: Hace = o => { const { t, f, n, m } = o; haz(o, 'carga', t / 40); ve(o); o.q.telegraph = t < 26 ? t / 26 : 0; if (t === 1) m.avisa('charge'); if (t === 26) { m.llama(['dron_policial'], 2 + Math.min(n, 2) + (f ? 1 : 0)); corona(o, 8 + n * 2, 2.4, bala(o)); m.ruido('motor', o.x); } if (t === 46 && lejos(o) > 40) abanico(o, 3 + f, .16, 3.2, bala(o)); return t > 62; };
+const drones: Hace = o => { const { t, f, n, m } = o; haz(o, 'carga', t / 40); ve(o); o.q.telegraph = t < 26 ? t / 26 : 0; if (t === 1) m.avisa('charge'); if (t === 26) { for (let i = 0; i < 2; i++) m.llama(['dron_policial'], 2 + Math.min(n, 2) + (f ? 1 : 0)); corona(o, 8 + n * 2, 2.4, bala(o)); m.ruido('motor', o.x); } if (t === 46 && lejos(o) > 40) abanico(o, 3 + f, .16, 3.2, bala(o)); return t > 62; };
 export const MAQUINAS: Repertorio = { hace: { rafaga, misiles, laser, garra, arrolla, drones }, calla: ['laser', 'rafaga', 'arrolla'], usa: { rafaga: 'canon', laser: 'canon', garra: 'garra', arrolla: 'motor' }, plan: [
   [['rafaga', 'misiles', 'garra', 'arrolla'], ['rafaga', 'misiles', 'laser', 'arrolla', 'garra']],
   [['rafaga', 'garra', 'misiles', 'arrolla'], ['laser', 'rafaga', 'misiles', 'garra', 'arrolla']],

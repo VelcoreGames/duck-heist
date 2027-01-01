@@ -1,7 +1,7 @@
 // Un consejo por jefe, y tiene que ser cierto: es el del primer ataque que hace, y se lee antes de que lo haga.
 // src/jefes/revisa.ts lo comprueba con el motor: si cambia un ataque, avisa.
 import { fichaDe } from '../jefes/estilos';
-import { planDe } from '../jefes/mente';
+import { piezasDe, planDe } from '../jefes/mente';
 import { BOSSES, MINIBOSSES, SUBBOSSES } from '../game/bossExpansion';
 
 export const POR_ATAQUE: Record<string, string> = {
@@ -11,7 +11,7 @@ export const POR_ATAQUE: Record<string, string> = {
   brinco: 'Se te avienta encima. Su sombra te sigue: cuando se quede quieta, quítate.',
   hombro: 'Embiste y no sabe frenar: esquiva de lado. Si choca se marea y le duele más.',
   aventon: 'Avienta todo lo que trae en la mano: camina de lado mientras jala el brazo.',
-  grito: 'Grita y llegan los suyos: acaba primero con ellos.',
+  grito: 'Grita y le llega ayuda: acaba primero con ella.',
   // Guardia de Acero
   tajo: 'Tira tajos en arco, uno tras otro: aléjate, o date la vuelta hasta su espalda.',
   estocada: 'Se clava derecho hacia ti: hazte a un lado en cuanto junte el arma al cuerpo.',
@@ -49,7 +49,7 @@ const PROPIO: Record<string, string> = {
   bread_banker: 'Primero tienes que romperle la máquina. Luego a él. Y luego a lo que trae adentro.',
 };
 /** El primer ataque que hace. */
-export const primero = (tipo: string) => planDe({ bossType: tipo, bossPhase: 0, bossParts: undefined })[0];
+export const primero = (tipo: string) => planDe({ bossType: tipo, bossPhase: 0, bossParts: piezasDe(tipo, 100) })[0];
 export const consejoDe = (tipo: string): string => BOSSES[tipo] || SUBBOSSES[tipo] || MINIBOSSES[tipo] ? PROPIO[tipo] ?? POR_ATAQUE[primero(tipo)] ?? '' : '';
 /** De qué familia de pelea es, como se dice en la presentación. */
 export { NOMBRE_ESTILO } from '../jefes/estilos';

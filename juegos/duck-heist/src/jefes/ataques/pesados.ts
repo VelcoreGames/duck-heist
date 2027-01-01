@@ -40,7 +40,7 @@ export const aventon: Hace = o => {
 };
 /** Grita y llegan los suyos. */
 const grito: Hace = o => {
-  const { t, f, n, m } = o; haz(o, 'grita', t / 52); o.q.telegraph = t < 20 ? t / 20 : 0; if (t === 1) m.avisa('charge'); if (t === 20) { m.ruido('ruge', o.x); m.tiembla(3); m.llama(refuerzo(o), 2 + Math.min(n, 2) + (f > 1 ? 1 : 0)); corona(o, 8 + n * 2, 2.3, bala(o)); } return t > 54;
+  const { t, f, n, m } = o; haz(o, 'grita', t / 52); o.q.telegraph = t < 20 ? t / 20 : 0; if (t === 1) m.avisa('charge'); if (t === 20) { m.ruido('ruge', o.x); m.tiembla(3); for (let i = 0; i < (n > 1 ? 2 : 1); i++) m.llama(refuerzo(o), 2 + Math.min(n, 2) + (f > 1 ? 1 : 0)); corona(o, 8 + n * 2, 2.3, bala(o)); } return t > 54;
 };
 export const PESADOS: Repertorio = { hace: { pisoton, mazazo, brinco, hombro, aventon, grito, encara: o => { ve(o, hacia(o)); return true; } }, calla: ['hombro', 'brinco'], plan: [
   [['pisoton', 'aventon', 'mazazo', 'hombro'], ['pisoton', 'mazazo', 'hombro', 'brinco', 'aventon']],

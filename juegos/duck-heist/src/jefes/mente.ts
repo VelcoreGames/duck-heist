@@ -14,10 +14,12 @@ import { LUCHA } from './ataques/lucha';
 
 export const REPERTORIO: Record<Estilo, Repertorio> = { pesados: PESADOS, acero: ACERO, maquinas: MAQUINAS, maldicion: MALDICION, lucha: LUCHA };
 const viva = (q: Enemy, pieza?: string) => !pieza || !q.bossParts?.length || q.bossParts.some(p => p.id === pieza && !p.destroyed);
+/** Con la interferencia de Radio, a una máquina se le apaga el cañón. */
+const sinCanon = (q: Pick<Enemy, 'sinCorriente'>, pieza?: string) => !!q.sinCorriente && pieza === 'canon';
 /** Lo que se sabe en esa fase, ya en su orden. A cada quien le toca empezar por uno distinto; los chicos se saben tres. */
-export function planDe(q: Pick<Enemy, 'bossType' | 'bossPhase' | 'bossParts'>): string[] {
+export function planDe(q: Pick<Enemy, 'bossType' | 'bossPhase' | 'bossParts' | 'sinCorriente'>): string[] {
   const { f, fase } = formaDe(q.bossType, q.bossPhase), n = f.nivel === 'mini' ? 0 : f.nivel === 'sub' ? 1 : 2, r = REPERTORIO[f.estilo], l = r.plan[n][Math.min(r.plan[n].length - 1, f.nivel === 'final' ? q.bossPhase : fase)], g = f.orden % l.length, gira = [...l.slice(g), ...l.slice(0, g)];
-  const mio = n ? gira : gira.slice(0, 3 + Math.min(1, fase)), puede = mio.filter(h => viva(q as Enemy, r.usa?.[h])); return puede.length ? puede : ['misiles'];
+  const mio = n ? gira : gira.slice(0, 3 + Math.min(1, fase)), puede = mio.filter(h => viva(q as Enemy, r.usa?.[h]) && !sinCanon(q, r.usa?.[h])); return puede.length ? puede : ['misiles'];
 }
 /** Lo que descansa entre un ataque y otro, según su tamaño y la fase. */
 export const PAUSA = [[24, 16], [24, 18, 14], [22, 16, 12]];
@@ -34,7 +36,8 @@ export function peleaJefe(q: Enemy, c: RoomContent, m: ManosPelea) {
   }
   if (!q.hace) empieza(q, 'pasea'); const t = o.t = q.turno = (q.turno ?? 0) + 1, cuanto = Math.min(n, 2);
   if (q.hace === 'cambia') { if (t === 1) m.ruido('ruge'); haz(o, 'cambia', t / 46); if (t >= 46) { haz(o, undefined); empieza(q, 'pasea'); } return; }
-  const r = REPERTORIO[ficha.estilo]; fondo(o, cuanto, r.calla.includes(q.hace!) ? m.piso > 1 ? .5 : 0 : 1);
+  const r = REPERTORIO[ficha.estilo]; if (sinCanon(q, r.usa?.[q.hace!])) { sinSusGolpes(c, q); haz(o, undefined); empieza(q, 'pasea'); return; }
+  if (!(q.sinCorriente && ficha.estilo === 'maquinas')) fondo(o, cuanto, r.calla.includes(q.hace!) ? m.piso > 1 ? .5 : 0 : 1);
   if (q.hace === 'pasea') {
     haz(o, undefined); ve(o); ronda(o, [96, 112, 128][cuanto]); const e = PAUSA[cuanto][Math.min(PAUSA[cuanto].length - 1, o.f)] * m.ritmo; if (t < e) return;
     const l = planDe(q); q.bossAttackIndex = ((q.bossAttackIndex ?? -1) + 1) % l.length; empieza(q, l[q.bossAttackIndex]); return;

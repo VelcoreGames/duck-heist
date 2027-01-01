@@ -1,5 +1,6 @@
 // Revisión de las presentaciones: que cada consejo sea cierto según el motor, que todas se salten sin
 // disparar, que no duren más que antes y que sus letreros quepan, se lean y no tapen al jefe.
+import { medidaDe } from '../jefes/estilos';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { CANVAS_HEIGHT as H, CANVAS_WIDTH as W, GameState as S, HEIST_INTRO_FRAMES, RoomType } from '../game/constants';
@@ -135,7 +136,7 @@ export async function revisaLetreros(inf: Informe, medidas: [number, number, boo
         anota('el banco se ve', [...piezas.filter(p => p.n !== 'seguir' && p.r.left < b[2] - 1 && p.r.right > b[0] + 1 && p.r.top < b[3] - 1 && p.r.bottom > b[1] + 1).map(p => `${p.n} lo tapa`), ...(b[0] < -1 || b[2] > w + 1 ? [`se sale: ${b}`] : [])]);
       } else {
         const J = getContentOf(m.e).enemies.filter(q => q.isBoss), tapa: string[] = [];
-        for (const b of J) { const a = aPantalla(m.cam, b.x - b.size * .15, b.y - b.size * .35), z = aPantalla(m.cam, b.x + b.size * 1.15, b.y + b.size * 1.1); if (a.x < 0 || a.y < 0 || z.x > w || z.y > h) tapa.push(`${b.bossType} no se ve completo`); for (const p of piezas) if (p.r.left < z.x && p.r.right > a.x && p.r.top < z.y && p.r.bottom > a.y) tapa.push(`${p.n} tapa a ${b.bossType}`); }
+        for (const b of J) { const { alto, ancho } = medidaDe(b.bossType, b.bossPhase), cx = b.x + b.size / 2, pie = b.y + b.size, a = aPantalla(m.cam, cx - ancho * .55, pie - alto), z = aPantalla(m.cam, cx + ancho * .55, pie + 4); if (a.x < 0 || a.y < 0 || z.x > w || z.y > h) tapa.push(`${b.bossType} no se ve completo`); for (const p of piezas) if (p.r.left < z.x && p.r.right > a.x && p.r.top < z.y && p.r.bottom > a.y) tapa.push(`${p.n} tapa a ${b.bossType}`); }
         anota('el jefe se ve', tapa);
       }
       m.quita(); m = null;
