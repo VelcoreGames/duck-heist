@@ -978,7 +978,7 @@ await caso('cada quien con lo suyo: el navegador del celular y la app solo ense�
   const codigo = await crearSala(cel, { juego: 'La bomba', modo: 'Amigos' }); await revisa(cel, 'espera');
   await app.goto(`${DIR}?app=${n}&sala=${codigo}`); await app.getByLabel('Tu nombre').fill('Ana'); await app.boton('Entrar a la sala').click(); await app.ver('Pasa el código');
   await cel.boton('Compartir enlace').click(); assert.deepEqual(await cel.evaluate(() => window.uso), ['comparte']);
-  for (const p of dos) { await abrirMenu(p); const t = await revisa(p, 'menú'); assert.ok(t.includes(p === app ? 'Préndelos en los ajustes de tu celular' : 'Toca el icono junto a la dirección'), `${p.quien}: ${t}`); assert.ok(/vibre/.test(t)); if (p === app) await p.foto('74-menu-app', 500); await p.boton(/^Cómo se juega/).click(); await p.ver('prende la mecha'); await revisa(p, 'reglas'); await p.boton('Cerrar').click(); }
+  for (const p of dos) { await abrirMenu(p); const t = await revisa(p, 'menú'); assert.ok(t.includes(p === app ? 'Préndelos en los ajustes de tu celular' : 'Toca el icono junto a la dirección'), `${p.quien}: ${t}`); assert.ok(/vibre/.test(t)); if (p === app) await p.foto('74-menu-app', 500); await p.locator('dialog[open]').getByRole('button', { name: /^Cómo se juega/ }).click(); await p.ver('prende la mecha'); await revisa(p, 'reglas'); await p.boton('Cerrar').click(); }
   await cel.boton('Empezar').click(); await cel.ver('Tienes la bomba'); await app.ver('Lupe tiene la bomba'); for (const p of dos) await revisa(p, 'la bomba');
   await cel.boton('Prender la mecha').click(); await cel.ver('Di algo y pasa el celular'); await app.ver('La bomba está con Lupe'); for (const p of dos) await revisa(p, 'la bomba prendida');
 });
