@@ -9,7 +9,7 @@ import { frena } from '../atraco/armas';
 import { lugarPan, nuevaFuga } from '../atraco/fuga';
 import { rayos, RAYO } from '../atraco/guardias';
 import { aspectoDe, BANDA, escogido, libre, quienEs, type Quien } from '../banda/banda';
-import { initAudio, playBounce, playDanger, playDoorUnlock, playEnganche, playExplosion, playJefe, playPickup, playRarityPickup, playShoot, playTecho, playViaje } from '../game/audio';
+import { initAudio, playDanger, playDoorUnlock, playEnemyShot, playEnganche, playExplosion, playJefe, playPickup, playQuack, playRarityPickup, playShoot, playTecho, playViaje } from '../game/audio';
 import { CANVAS_WIDTH as W, DIR_VECTORS, GameState, OBSTACLE_BASE, TILE_DOOR, TILE_SIZE, type Dir } from '../game/constants';
 import { ITEMS, SKINS, WEAPONS } from '../game/data';
 import {
@@ -496,14 +496,14 @@ export class PartidaJuntos implements Juntos {
     // Quien abrió les cuenta a los demás lo que hizo este, a la hora en que él lo ve.
     if (de) this.salvo(de.id, que, ...d);
     if (que === 'n') for (const f of d[0] as Partial<Enemy>[]) { if (this.conocidos.has(f.id!)) continue; this.conocidos.add(f.id!); this.nacio.set(f.id!, t); const q = guardia(f); c.enemies.push(q); if (!q.cosa) discover(e, q.isBoss ? 'bosses' : 'enemies', q.type); }
-    else if (que === 'b') { for (const z of d[1] as Tanda[]) { for (const b of aBalas(z)) { this.vistas.add(b); this.dueños.set(b, lugar); e.projectiles.push(b); } const f = z[0] as Partial<Projectile>; if (f.friendly && f.sourceWeapon) playShoot(f.sourceWeapon); } if (de && (d[1] as Tanda[]).some(z => z[0].friendly)) this.oyen(de); }
-    else if (que === 'q') { if (g) { g.p.quackWave = 24; e.projectiles = e.projectiles.filter(b => b.friendly || Math.hypot(b.x - g.p.x - 7, b.y - g.p.y - 8) > 84); } playBounce(); }
+    else if (que === 'b') { for (const z of d[1] as Tanda[]) { for (const b of aBalas(z)) { this.vistas.add(b); this.dueños.set(b, lugar); e.projectiles.push(b); } const f = z[0] as Partial<Projectile>; if (f.friendly && f.sourceWeapon) playShoot(f.sourceWeapon, f.x); else if (!f.friendly && f.type) playEnemyShot(f.type, f.x); } if (de && (d[1] as Tanda[]).some(z => z[0].friendly)) this.oyen(de); }
+    else if (que === 'q') { if (g) { g.p.quackWave = 24; e.projectiles = e.projectiles.filter(b => b.friendly || Math.hypot(b.x - g.p.x - 7, b.y - g.p.y - 8) > 84); } playQuack(undefined, g?.p.x); }
     else if (que === 'bomba') (c.airStrikes ??= []).push(...(d[1] as NonNullable<RoomContent['airStrikes']>).map(a => { this.vistas.add(a); return a; }));
     else if (que === 'charco') for (const p of d[1] as RoomContent['puddles']) { const q = { ...p, ajeno: true }; this.vistas.add(q); c.puddles.push(q); }
-    else if (que === 'rayo') { if (g) g.rayo = { puntos: d[1] as number[][], vida: 9 }; if (e.frame % 3 === 0) playShoot('laser_quack'); if (de) this.oyen(de); }
+    else if (que === 'rayo') { if (g) g.rayo = { puntos: d[1] as number[][], vida: 9 }; if (e.frame % 3 === 0) playShoot('quack_laser', g?.p.x); if (de) this.oyen(de); }
     else if (que === 'granada') { const q = { ...(d[1] as GameEngine['grenades'][number]), deOtro: true }; this.vistas.add(q); e.grenades.push(q); }
     else if (que === 'cebo') { if (!e.decoy || e.decoy.ajeno) { const [x, y, life] = d[1] as number[]; e.decoy = { x, y, life, explosive: false, ajeno: true }; this.cebo = e.decoy; } }
-    else if (que === 'boom') { const [, x, y, radio, amiga, arde, duele] = d as number[]; truena(e, x, y, radio, !!amiga, !!arde, !!duele); if (!amiga) playExplosion(); }
+    else if (que === 'boom') { const [, x, y, radio, amiga, arde, duele] = d as number[]; truena(e, x, y, radio, !!amiga, !!arde, !!duele); if (!amiga) playExplosion(x); }
     // Del tren.
     else if (que === 'viaje') { if ((d[0] as number) !== this.n) return; const [cual, lado, van, avisa, sueltos] = d[1] as [Viaje, 1 | -1, number, number, Tanto['sueltos']]; c.suceso = { falta: CADA, van, que: cual, lado, avisa, dura: DURA[cual], sueltos: van <= this.quedo ? [] : sueltos ?? undefined }; playViaje(cual, true); }
     else if (que === 'puente') { if ((d[0] as number) === this.n) { c.viga = { falta: CADA_PUENTE, avisa: SOMBRA, pasa: 0 }; playTecho('campana'); } }

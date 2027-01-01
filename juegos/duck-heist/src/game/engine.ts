@@ -54,7 +54,7 @@ import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida
 import { conSuRopa } from '../rosca/charola';
 import { hayRosca } from '../rosca/fecha';
 import { entreTiros, escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA, type ManosRosca } from '../rosca/rosca';
-import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
+import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, obstacleSound, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { bankKeyDropChance, bankKeyPityAfterAttempt, specialRoomKeyCost, specialRoomLocked, tryUnlockSpecialRoom } from './keyAccess';
 import type {
@@ -66,7 +66,7 @@ import {
   playEquip, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
   playCoin,playHeal,playRarityPickup,playRoomClear,playCritical,playEnemyDeath,playBossWin,playReturn,playBounce,playFootstep,playDoorStyle,
-  playApagon, playDanger, playVaultIntroCue, playSirena, playRosca, playEnganche, playJefe, playViaje, playTecho, playTic, playPatrullas,
+  playApagon, playDanger, playVaultIntroCue, playSirena, playBossHit, playBossPart, playDefeat, playBreak, playCoins, playEnemyShot, playGuards, playHeartbeat, playKey, playShield, playThrow, playVan, playWallHit, setSoundPlace, playRosca, playEnganche, playJefe, playViaje, playTecho, playTic, playPatrullas,
   setVolumes, setMusic, setMusicIntensity, initAudio,
 } from './audio';
 
@@ -340,8 +340,8 @@ function damageBossPart(engine:GameEngine,boss:Enemy,part:BossPartState,dmg:numb
     spawn(engine,x,y,'smoke',9,'#545e62');
     engine.roomLabel='MÓDULO DESTRUIDO · '+part.id.replace(/_/g,' ').toUpperCase();
     engine.roomLabelTimer=62;
-    playExplosion();
-  }else playHit();
+    playBossPart(x);
+  }else playBossHit(x);
   return actual;
 }
 /** El golpe de un amigo a una pieza de un jefe. */
@@ -650,6 +650,7 @@ export function damageObstacleTile(
   const debris=obstacleDebrisColor(kind);
   spawn(engine,cx,cy,'spark',damage>=12?3:2,debris);
   if(next>0){
+    playWallHit(cx);
     if(next/maxHp<.34&&engine.frame%3===0)spawn(engine,cx,cy,'smoke',1,'#5d6668');
     return false;
   }
@@ -662,7 +663,7 @@ export function damageObstacleTile(
   spawn(engine,cx,cy,'smoke',4,'#606a6c');
   spawn(engine,cx,cy,'spark',5,'#d2c39a');
   engine.shakeIntensity=Math.max(engine.shakeIntensity,1.25);
-  playHit();
+  playBreak(obstacleSound(kind),cx);
   return true;
 }
 
@@ -1699,7 +1700,7 @@ export function cleanupEndlessFloorDrops(engine:GameEngine,content:RoomContent=g
   }
   content.pickups=[];
   if(golden>0)saveProgress(engine);
-  if(recycledItems||bankedMigas||golden)playCoin();
+  if(recycledItems||bankedMigas||golden)playCoins();
   return {recycledItems,recycledMigas,bankedMigas,golden,discardedHealing};
 }
 
@@ -2031,7 +2032,7 @@ function updateEndlessDirector(engine:GameEngine,room:MapRoom,content:RoomConten
       e.spawnCooldown=Math.max(10,scale.spawnDelay-Math.floor(e.pressure/18));
     }
     if(e.pressure>=100) {
-      e.pressure=Math.min(77,62+endlessOverdrive(e.round)*3);playDanger('camera');engine.toast='PRESIÓN 100% · REFUERZOS';engine.toastTimer=70;
+      e.pressure=Math.min(77,62+endlessOverdrive(e.round)*3);playGuards();engine.toast='PRESIÓN 100% · REFUERZOS';engine.toastTimer=70;
       const pool=Object.values(ENEMIES).filter(x=>x.minFloor<=Math.min(5,e.alert)&&x.damage>0&&x.id!=='gemelo_laser'&&(e.round>=RONDA_NUEVOS||!NUEVOS.includes(x.id)));
       const def=pool[Math.floor(random()*pool.length)];
       const spot=casillasLejos(engine,room,120)[0];
@@ -2052,7 +2053,7 @@ function updateEndlessDirector(engine:GameEngine,room:MapRoom,content:RoomConten
       if(spot) {
         const elite=!!ELITE_OK[id]&&e.alert>=8&&random()<Math.min(.6,scale.eliteChance);
         content.enemies.push(makeEnemy(id,endlessDiffScale(engine),spot.x,spot.y,elite));
-        engine.toast='REFUERZO DURANTE EL JEFE';engine.toastTimer=70;playDanger('camera');
+        engine.toast='REFUERZO DURANTE EL JEFE';engine.toastTimer=70;playGuards();
       }
     }
   }
@@ -2108,7 +2109,7 @@ export function agarrarPan(engine:GameEngine) {
   engine.transition={active:true,timer:11,total:22,dir,targetKey:null};
   enterRoom(engine,engine.map.startKey,dir);
   engine.roomLabelTimer=0;
-  playPickup();playSirena();
+  playRarityPickup(4);playSirena();
 }
 
 /** Cruzar la puerta del banco o soltar el vagón: se paga la otra mitad, se cierra el atraco y se ve cómo te vas. */
@@ -2198,6 +2199,7 @@ function roomMusicVariant(room:MapRoom,content?:RoomContent){
 function setRoomMusic(engine:GameEngine,room:MapRoom,content?:RoomContent){
   const floor=equivale(engine.map.floorIndex);
   const musicVariant=roomMusicVariant(room,content);
+  setSoundPlace(engine.map.floorIndex,!!room.techo);
   // La fuga suena igual de principio a fin: la música no se corta entre sala y sala.
   if(room.piso!==undefined){setMusic('challenge',DUREZA,'fuga');return;}
   if(room.type===RoomType.BOSS){setMusic('boss',floor,musicVariant);return;}
@@ -2298,6 +2300,7 @@ export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {
   }
   engine.projectiles = [];
   if(from) playDoorStyle((room.type===RoomType.BOSS||room.type===RoomType.SUBBOSS)?'boss':room.type===RoomType.ITEM?'gold':room.type===RoomType.SHOP?'green':room.type===RoomType.GUN_VAN?'orange':room.type===RoomType.TREASURE?'purple':'silver');
+  if(room.type===RoomType.GUN_VAN&&firstVisit)playVan();
 
   if (!room.cleared && content.enemies.length > 0) {
     for (const d of room.doors) content.doorAnim[d] = 0;
@@ -2641,7 +2644,7 @@ export function updateEngine(engine: GameEngine) {
         if(enemy.behavior==='shielded') {enemy.aguante=0;enemy.recover=Math.max(enemy.recover,ESCUDO_ABAJO);}
       }
       damageEnemy(engine,enemy,EMBESTIDA.golpe+build.dashDamage*(combo(engine,'steel_ghost')?2:1),false,content);
-      spawn(engine,enemy.x+enemy.size/2,enemy.y+enemy.size/2,'star',5,'#ffe27a');engine.shakeIntensity=Math.max(engine.shakeIntensity,3);playMetal();
+      spawn(engine,enemy.x+enemy.size/2,enemy.y+enemy.size/2,'star',5,'#ffe27a');engine.shakeIntensity=Math.max(engine.shakeIntensity,3);playMetal(enemy.x+enemy.size/2);
     } else if(build.dashDamage>0) for(const enemy of [...content.enemies]) {
       if(player.dashHitIds.includes(enemy.id)) continue;
       if(dist(player.x+7,player.y+8,enemy.x+enemy.size/2,enemy.y+enemy.size/2)<enemy.size/2+20) {
@@ -2693,7 +2696,9 @@ export function updateEngine(engine: GameEngine) {
     otros:engine.juntos?.todos.slice(1),
   },espejo);
   if(player.moving && build.wetSocks && engine.frame%18===0) content.puddles.push({x:player.x+7,y:player.y+8,life:180,kind:'water',radius:23});
-  if(player.moving && player.dashTimer<=0 && engine.frame%12===0) playFootstep();
+  if(player.moving && player.dashTimer<=0 && engine.frame%12===0) playFootstep(player.x+7);
+  // Con poca vida y guardias enfrente se oye el corazón.
+  if(player.hp>0&&player.hp<=1.5&&activeThreats>0&&engine.frame%66===0) playHeartbeat();
   if(engine.fuga && player.moving && engine.frame%8===0) spawn(engine,player.x+7-Math.cos(player.facingAngle)*12,player.y+12,'crumb',1,engine.frame%16?'#ffd045':'#fff3b0');
 
   if (Math.abs(inX) > Math.abs(inY)) { if (inX > 0) player.dir = 'right'; else if (inX < 0) player.dir = 'left'; }
@@ -2757,7 +2762,7 @@ export function updateEngine(engine: GameEngine) {
       if(Math.abs(sx)>Math.abs(sy)) player.dir=sx>0?'right':'left';
       else if(sy!==0) player.dir=sy>0?'down':'up';
     }
-    playShoot(activeWeapon(player).id);
+    playShoot(activeWeapon(player).id,player.x+7);
   }
 
   // Cooldown de CUAC / OBJETO ACTIVO con sonido de LISTO único
@@ -2801,7 +2806,7 @@ export function updateEngine(engine: GameEngine) {
     }
   }
 
-  if(!quietos)pasoAlerta(engine,room,content,(t,x,y)=>llegaGuardia(engine,room,content,t,x,y),()=>{engine.toast='¡REFUERZOS EN CAMINO!';engine.toastTimer=100;playDanger('camera');});
+  if(!quietos)pasoAlerta(engine,room,content,(t,x,y)=>llegaGuardia(engine,room,content,t,x,y),()=>{engine.toast='¡REFUERZOS EN CAMINO!';engine.toastTimer=100;playGuards();});
 
   // --- Enemigos ---
   const enemySpeedMult = build.enemySpeed;
@@ -2833,7 +2838,7 @@ export function updateEngine(engine: GameEngine) {
     }
     if(e.hp<=0) continue;
     if((e.resbalaEspera ?? 0)>0) e.resbalaEspera!--;
-    if(desliza(e,(dx,dy)=>{const x=e.x,y=e.y;moveEnemy(e,room,dx,dy);return Math.abs(e.x-x-dx)<.01&&Math.abs(e.y-y-dy)<.01||Math.hypot(dx,dy)<1.2;},()=>{spawn(engine,e.x+e.size/2,e.y,'star',5,'#ffe27a');engine.shakeIntensity=Math.max(engine.shakeIntensity,1.6);playHit();})) continue;
+    if(desliza(e,(dx,dy)=>{const x=e.x,y=e.y;moveEnemy(e,room,dx,dy);return Math.abs(e.x-x-dx)<.01&&Math.abs(e.y-y-dy)<.01||Math.hypot(dx,dy)<1.2;},()=>{spawn(engine,e.x+e.size/2,e.y,'star',5,'#ffe27a');engine.shakeIntensity=Math.max(engine.shakeIntensity,1.6);playHit(e.x+e.size/2);})) continue;
     if(e.isBoss) e.sinCorriente=interferencia(engine)>0;
     if(sinCorriente(engine,e)) { duerme(e);continue; }
     if((e.stunned ?? 0)>0) { e.stunned!--;continue; }
@@ -2878,7 +2883,7 @@ export function updateEngine(engine: GameEngine) {
           spawn(engine,a.x,a.y,'spark',a.variant==='heavy'?10:6,'#ffd477');
           spawn(engine,a.x,a.y,'smoke',a.variant==='heavy'?7:4,'#7a756a');
           engine.shakeIntensity=Math.max(engine.shakeIntensity,a.variant==='heavy'?3.2:2.0);
-          playExplosion();
+          playExplosion(a.x,a.variant==='heavy'?'normal':'chica');
         }
         continue;
       }
@@ -2895,7 +2900,7 @@ export function updateEngine(engine: GameEngine) {
     if (p.ajeno) continue;
     for (const e of [...content.enemies]) {
       if (dist(p.x, p.y, e.x + e.size / 2, e.y + e.size / 2) < (p.radius ?? 22)) {
-        if(p.kind==='huevo'){if(resbala(e)){spawn(engine,e.x+e.size/2,e.y+e.size,'hit',4,'#fff3d8');playBounce();}}
+        if(p.kind==='huevo'){if(resbala(e)){spawn(engine,e.x+e.size/2,e.y+e.size,'hit',4,'#fff3d8');playBounce(e.x);}}
         else if(p.kind==='fire'||p.kind==='radiation') {if(engine.frame%30===0) damageEnemy(engine,e,p.kind==='radiation'?4:3,false,content);}
         else { e.slowTimer=12;e.slowPower=p.kind==='smoke'?.35:Math.min(.7,build.pond?.5+build.wetSocks:build.wetSocks||.5); }
       }
@@ -2970,7 +2975,7 @@ export function updateEngine(engine: GameEngine) {
         if(p.sweepCollect){spawn(engine,p.x,p.y,'spark',4,'#ffb6c4');content.pickups.splice(i,1);}
         continue;
       }
-      if (isKey && engine.juntos && !engine.juntos.llave()) { playPickup();content.pickups.splice(i,1);continue; }
+      if (isKey && engine.juntos && !engine.juntos.llave()) { playKey();content.pickups.splice(i,1);continue; }
       if (p.type === 'crumb') { player.crumbs += p.value; engine.stats.breadStolen += p.value; }
       else if (p.type === 'golden_crumb') {
         player.goldenCrumbs += p.value;
@@ -2997,7 +3002,7 @@ export function updateEngine(engine: GameEngine) {
         spawn(engine, p.x, p.y, 'spark', 6, '#ff8f9f');
       }
       if(isCurrency)spawn(engine,p.x,p.y,'spark',4,isKey?'#e6c56f':'#f4d03f');
-      if(isKey)playPickup();else if(isCoin)playCoin();else playHeal();
+      if(isKey)playKey();else if(isCoin)playCoin();else playHeal();
       if(!isCurrency&&!p.sweepCollect&&random()<build.keepFood) {p.collectDelay=75;spawn(engine,p.x,p.y,'spark',2,'#afd9ae');}
       else content.pickups.splice(i, 1);
       continue;
@@ -3093,7 +3098,7 @@ export function updateEngine(engine: GameEngine) {
       spawn(engine, c.x + 10, c.y, 'coin', 14, '#f4d03f');
       engine.shakeIntensity=Math.max(engine.shakeIntensity,2.5);
       player.interactFlash=12;
-      playExplosion();
+      playBreak('wood',c.x);playCoins();
     }
   }
 
@@ -3346,7 +3351,7 @@ export function updateEngine(engine: GameEngine) {
     engine.swap=null;engine.mouseDown=false;engine.keys={};
     engine.endFrame=engine.frame;
     engine.pauseIndex = 0;
-    setMusic('menu');
+    playDefeat();setMusic('menu');
     spawn(engine, player.x + 7, player.y + 8, 'feather', 18, '#f9e547');
     saveProgress(engine);
     engine.onStateChange?.(engine.state);
@@ -3820,7 +3825,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
 
     if (p.boomerang) {
       p.lifetime--;
-      if (p.boomerangPhase === 0 && p.lifetime < p.maxLifetime * 0.5) {p.boomerangPhase=1;p.lifetime=240;p.hitEnemies.clear();playReturn();}
+      if (p.boomerangPhase === 0 && p.lifetime < p.maxLifetime * 0.5) {p.boomerangPhase=1;p.lifetime=240;p.hitEnemies.clear();playReturn(p.x);}
       if (p.boomerangPhase === 1) {
         const a = Math.atan2(casa.y + 8 - p.y, casa.x + 7 - p.x);
         p.vx = Math.cos(a) * ((p.baseSpeed ?? 4) + 1.4);
@@ -3840,7 +3845,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
     if(!p.friendly && build.bodyguard && player.guardianCooldown<=0) {
       const guard=player.companions.find(c=>c.kind==='guard');
       if(guard && (dist(p.x,p.y,guard.x+8,guard.y+8)<20 || dist(p.x,p.y,player.x+7,player.y+8)<20)) {
-        player.guardianCooldown=720;spawn(engine,p.x,p.y,'spark',5,'#b7d2dd');engine.projectiles.splice(i,1);playHit();return;
+        player.guardianCooldown=720;spawn(engine,p.x,p.y,'spark',5,'#b7d2dd');engine.projectiles.splice(i,1);playShield(p.x);return;
       }
     }
     if(!p.friendly && engine.decoy && dist(p.x,p.y,engine.decoy.x,engine.decoy.y)<13) {engine.projectiles.splice(i,1);return;}
@@ -3900,12 +3905,13 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         if (Math.floor(prevX / TILE_SIZE) !== tx) p.vx *= -1; else p.vy *= -1;
         p.x = prevX; p.y = prevY;
         spawnWeaponImpact(engine,p,p.x,p.y,true);
-        if(p.sourceWeapon==='rubber_duck_cannon') playBounce();
+        if(p.sourceWeapon==='rubber_duck_cannon') playBounce(p.x);else if(p.friendly) playWallHit(p.x);
       } else if(p.boomerang) {
         p.x-=p.vx*aire;p.y-=p.vy*aire;p.lifetime=Math.min(p.lifetime,p.maxLifetime*.5);
         spawnWeaponImpact(engine,p,p.x,p.y,true);
       } else {
         spawn(engine, p.x, p.y, 'hit', 4, p.friendly ? '#fff3b0' : '#ff9f9f');
+        if(p.friendly)playWallHit(p.x);
         if(p.alRomper){p.x-=p.vx*.5;p.y-=p.vy*.5;rompe(content,p);}
         engine.projectiles.splice(i, 1);
         return;
@@ -3936,7 +3942,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         // La caja cerrada y la alabarda del guardia real: src/atraco/guardias.ts.
         const freno=frenaBala(e,p);
         if(freno) {
-          spawn(engine,p.x,p.y,'spark',6,e.behavior==='caja'?'#dfe8f5':'#ffd66b');playMetal();
+          spawn(engine,p.x,p.y,'spark',6,e.behavior==='caja'?'#dfe8f5':'#ffd66b');playMetal(p.x);
           if(p.sourceWeapon==='golden_egg_revolver') {
             const amount=Math.max(1,Math.round(p.damage*.35));
             trackWeaponDamage(engine,p.sourceWeapon,Math.min(e.hp,amount),amount>=e.hp);damageEnemy(engine,e,amount,false,content);
@@ -3958,14 +3964,14 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
             // Un solo letrero de Bloqueo por guardia: se renueva en vez de encimarse.
             const x = e.x + e.size / 2, y = e.y - 6, letrero = engine.damageNumbers.find(n => n.value === 0 && dist(n.x, n.y, x, y) < 34);
             if (letrero) Object.assign(letrero, { x, y, life: 1 }); else engine.damageNumbers.push({ x, y, value: 0, life: 1, crit: false });
-            playHit();
+            playShield(p.x);
             if (e.behavior === 'shielded') {
               // El escudo aguanta golpes por seis décimas de su vida; luego se le baja un rato.
               e.aguante = (e.aguante ?? 0) + (p.damageScaled ? p.damage : p.damage * fuerzaTuya(player)) * fuerza(e);
               if (e.aguante >= e.maxHp * AGUANTE_ESCUDO) {
                 e.aguante = 0; e.recover = ESCUDO_ABAJO; e.windup = 0; e.chargeTimer = 0; e.telegraph = 0;
                 engine.damageNumbers.splice(0, engine.damageNumbers.length, ...engine.damageNumbers.filter(n => n !== letrero));
-                spawn(engine, p.x, p.y, 'spark', 16, '#ffd66b'); playMetal();
+                spawn(engine, p.x, p.y, 'spark', 16, '#ffd66b'); playBreak('metal', p.x);
               }
             }
             if(p.sourceWeapon==='golden_egg_revolver') {
@@ -4071,7 +4077,7 @@ function explode(engine: GameEngine, p: Projectile, content: RoomContent, hurtPl
       // La de otro aparato solo se ve; si es de un guardia, sí lastima a quien esté cerca.
       const yo=engine.juntos.yo;
       if(hurtPlayer&&!p.friendly&&dist(p.x,p.y,yo.x+7,yo.y+8)<radius) lastima(engine,yo);
-      engine.shakeIntensity=Math.max(engine.shakeIntensity,2.4);playExplosion();return;
+      engine.shakeIntensity=Math.max(engine.shakeIntensity,2.4);playExplosion(p.x);return;
     }
     engine.juntos.exploto(p,hurtPlayer);
   }
@@ -4125,7 +4131,7 @@ function explode(engine: GameEngine, p: Projectile, content: RoomContent, hurtPl
   // de nodos WebAudio para cada proyectil.
   if(engine.frame-lastExplosionSfxFrame>=4){
     lastExplosionSfxFrame=engine.frame;
-    playExplosion();
+    playExplosion(p.x,nuclear||radius>=110?'grande':radius<46?'chica':'normal');
   }
 }
 
@@ -4227,6 +4233,7 @@ function enemyShoot(engine: GameEngine, e: Enemy, ang: number, speed: number, ty
   // En ráfagas de jefes no generamos partículas por CADA proyectil. Antes una
   // espiral de 18 balas podía crear 36 partículas en el mismo frame, causando
   // un pico de trabajo perceptible como "trabón" aunque las balas sean pequeñas.
+  if(muzzleFx) playEnemyShot(type,muzzleX,e.behavior==='sniper');
   if(muzzleFx) spawn(engine, e.x + e.size / 2 + Math.cos(a) * 8, e.y + e.size / 2 + Math.sin(a) * 8, 'spark', 2, '#ffd08a');
 }
 
@@ -4260,7 +4267,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
     case 'camera':break;
     case 'sniper': {
       if(e.fireCooldown>62){e.moveAngle=ang;e.telegraph=0;if(d<130)moveEnemy(e,room,-Math.cos(ang)*sp,-Math.sin(ang)*sp);}
-      else if(e.fireCooldown>0){if(e.telegraph===0){e.moveAngle=ang;playDanger('aim');}e.telegraph=1-e.fireCooldown/70;}
+      else if(e.fireCooldown>0){if(e.telegraph===0){e.moveAngle=ang;playDanger('aim',ex);}e.telegraph=1-e.fireCooldown/70;}
       else {enemyShoot(engine,e,e.moveAngle,5,'drone_shot');e.fireCooldown=e.fireRate;e.telegraph=0;}
       break;
     }
@@ -4289,7 +4296,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
         moveEnemy(e,room,dx,dy);
         if(e.chargeTimer===0)e.recover=75;
       }
-      else {moveEnemy(e,room,Math.cos(ang)*sp*.7,Math.sin(ang)*sp*.7);if(e.moveTimer<=0&&vaDerecho(e,room,px,py)){e.moveAngle=ang;e.windup=48;e.moveTimer=170;playDanger('charge');}}
+      else {moveEnemy(e,room,Math.cos(ang)*sp*.7,Math.sin(ang)*sp*.7);if(e.moveTimer<=0&&vaDerecho(e,room,px,py)){e.moveAngle=ang;e.windup=48;e.moveTimer=170;playDanger('charge',ex);}}
       break;
     }
     case 'grenadier': {
@@ -4299,7 +4306,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
       if (e.fireCooldown < 36 && e.fireCooldown > 0) {
         e.telegraph = 1 - e.fireCooldown / 36;
         // Marca el suelo una vez y ahí cae: la granada no te sigue.
-        if (!e.blanco) { e.blanco = { x: clamp(px + player.vx * 2.8, 40, CANVAS_WIDTH - 40), y: clamp(py + player.vy * 2.8, 40, CANVAS_HEIGHT - 40) }; playDanger('aim'); }
+        if (!e.blanco) { e.blanco = { x: clamp(px + player.vx * 2.8, 40, CANVAS_WIDTH - 40), y: clamp(py + player.vy * 2.8, 40, CANVAS_HEIGHT - 40) }; playDanger('aim',ex); }
       }
       if (e.fireCooldown <= 0) {
         const { x: lx, y: ly } = e.blanco ?? { x: px, y: py }; e.blanco = undefined;
@@ -4313,7 +4320,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
       const side = (e.id % 2 ? 1 : -1);
       const flank = ang + side * .9;
       if (e.recover > 0) { e.recover--; e.telegraph = 0; }
-      else if ((e.windup ?? 0) > 0) { e.windup!--; e.telegraph = 1 - e.windup! / 20; if (e.windup === 0) { e.chargeTimer = 12; playDanger('charge'); } }
+      else if ((e.windup ?? 0) > 0) { e.windup!--; e.telegraph = 1 - e.windup! / 20; if (e.windup === 0) { e.chargeTimer = 12; playDanger('charge',ex); } }
       else if (e.chargeTimer > 0) {
         e.chargeTimer--;
         const dx=Math.cos(e.moveAngle)*3.8,dy=Math.sin(e.moveAngle)*3.8;
@@ -4342,7 +4349,7 @@ function updateEnemyAI(engine: GameEngine, e: Enemy, room: MapRoom, content: Roo
       const seeing = Math.cos(ang - e.moveAngle) > .76 && d < 160;
       e.healTimer = (e.healTimer ?? 0) + (seeing ? 1 : -2);
       if ((e.healTimer ?? 0) > 90) {
-        e.healTimer = 0; playDanger('camera');if(!e.teVio){e.teVio=true;subeAlerta(engine,'camara');}
+        e.healTimer = 0; playDanger('camera',ex);if(!e.teVio){e.teVio=true;subeAlerta(engine,'camara');}
         const spot = casillas(room, 2)[0];
         // Cada cámara pide ayuda dos veces y ya.
         if (spot && content.enemies.length < 8 && e.burst++ < 2) content.enemies.push(makeEnemy('policia_pato', floorScale(engine.map.floorIndex, room.distance), spot.x, spot.y, false));
@@ -5417,6 +5424,8 @@ function updateBossAI(engine: GameEngine, boss: Enemy, room: MapRoom, content: R
 // ---------------------------------------------------------------------------
 // DAÑO
 // ---------------------------------------------------------------------------
+/** Los que al caer suenan a fierros. */
+const MAQUINAS=new Set(['dron_policial','torreta_banco','toaster_turret','security_camera','camara_movil','robot_cajero','caja_fuerte']);
 export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boolean, content: RoomContent) {
   if(e.hp<=0||engine.juntos?.quietos||intocable(e)) return;
   // El golpe de un amigo ya viene contado: con el jefe abierto no vale más dos veces.
@@ -5450,12 +5459,12 @@ export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boo
     spawn(engine,e.x+e.size/2,e.y+e.size/2,'spark',e.isBoss?3:4,e.isBoss?'#ffd7a3':'#fff0c4');
     engine.shakeIntensity=Math.max(engine.shakeIntensity,e.isBoss?1.15:.75);
   }
-  playHit();
+  if(e.isBoss)playBossHit(e.x+e.size/2);else playHit(e.x+e.size/2);
 
   if (crit) {
     spawn(engine, e.x + e.size / 2, e.y + e.size / 2, 'spark', e.isBoss?4:7, '#f4d03f');
     engine.shakeIntensity=Math.max(engine.shakeIntensity,e.isBoss?1.8:1.1);
-    playCritical();
+    playCritical(e.x+e.size/2);
   }
   // A un jefe lo da por vencido quien abrió la sala, para que caiga una sola vez.
   if(e.hp<=0&&(e.isBoss||e.cosa)&&engine.juntos?.espejo) e.hp=.01;
@@ -5571,8 +5580,8 @@ export function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
           spawn(engine,cx,cy,'smoke',14,'#3d4c50');break;
       }
     }
-    if(floor) playBossWin(); else playEnemyDeath();
-  } else playEnemyDeath();
+    if(floor) playBossWin(); else playEnemyDeath(e.x+e.size/2,MAQUINAS.has(e.type));
+  } else playEnemyDeath(e.x+e.size/2,MAQUINAS.has(e.type));
 
   // Entre varios, lo que suelta cada guardia sale igual en todos los aparatos, y una sola vez.
   if(engine.juntos&&!engine.juntos.cobra(e)) return;
@@ -5634,13 +5643,13 @@ export function damagePlayer(engine: GameEngine, dmgMul: number, source:'contact
     else if(source==='projectile' && p.roomShield>0) p.roomShield--;
     else if(source==='contact' && p.contactShield>0) p.contactShield--;
     else {p.shield--;if(b.armor) explode(engine,makeProjectile(p.x+7,p.y+8,0,0,'baguette',25,true,1,{explode:70}),getContent(engine));}
-    p.iFrames=30;spawn(engine,p.x+7,p.y+8,'spark',8,'#b7dfe5');playHit();return;
+    p.iFrames=30;spawn(engine,p.x+7,p.y+8,'spark',8,'#b7dfe5');playShield(p.x+7);return;
   }
 
   if (random()<b.block+(source==='projectile'?b.projectileBlock:0)) {
     spawn(engine, p.x + 7, p.y + 8, 'crumb', 6, '#a67c52');
     engine.damageNumbers.push({ x: p.x + 7, y: p.y - 4, value: 0, life: 1, crit: false });
-    p.iFrames = 18;
+    p.iFrames = 18;playShield(p.x+7);
     return;
   }
 
@@ -5695,7 +5704,7 @@ export function handleDash(engine: GameEngine) {
   );
   // Embestir no lo cuida de las balas, salvo que traiga una pluma que lo haga.
   if(!embiste(p)||extra) p.iFrames = Math.max(p.iFrames, dura + 4 + extra);
-  playDash();
+  playDash(p.x+7);
   engine.shakeIntensity=Math.max(engine.shakeIntensity,2.4);
   spawn(engine, p.x + 7, p.y + 8, 'feather', 10, '#f9e547');
   spawn(engine, p.x + 7-p.dashDir.x*5, p.y + 8-p.dashDir.y*5, 'smoke', 5, '#dbe7df');
@@ -5711,7 +5720,7 @@ export function handleActiveItem(engine: GameEngine) {
   const room=currentRoom(engine),cx=p.x+7,cy=p.y+8;
   switch(rule.action) {
     case 'quack': case 'mega': {
-      playQuack();p.quackWave=24;
+      playQuack(undefined,cx);p.quackWave=24;
       const aim=aimVector(engine);
       const damage=(rule.action==='mega'?15:0)+(b.ultra?18:0)+(p.items.includes('steel_feathers')?8:0);
       for(const enemy of [...content.enemies]) {
@@ -5732,14 +5741,14 @@ export function handleActiveItem(engine: GameEngine) {
       const aim=aimVector(engine);
       p.facingAngle=Math.atan2(aim.y,aim.x);
       engine.grenades.push(throwBreadGrenade(engine));
-      playShoot('baguette_launcher');
+      playThrow(cx);
       break;
     }
     case 'decoy': case 'lure': case 'fakeAlarm': {
       const aim=aimVector(engine);
       const spot=safeDrop(room,cx+aim.x*52,cy+aim.y*52);
       engine.decoy={x:spot.x+8,y:spot.y+8,life:rule.duration!,explosive:rule.action==='lure',stunOnExpire:rule.action==='fakeAlarm'?150:undefined};
-      if(rule.action==='fakeAlarm'){engine.toast='ALARMA FALSA ACTIVADA';engine.toastTimer=55;playDoorLock();}else playBounce();
+      if(rule.action==='fakeAlarm'){engine.toast='ALARMA FALSA ACTIVADA';engine.toastTimer=55;playSirena();}else playBounce();
       break;
     }
     case 'butter': {
@@ -5760,7 +5769,7 @@ export function handleActiveItem(engine: GameEngine) {
       engine.drone={x:cx,y:cy,life:rule.duration!,cooldown:0};p.quackWave=18;spawn(engine,cx,cy,'spark',12,'#8fe0e6');playApagon();break;
     case 'stun': case 'siren':
       for(const enemy of content.enemies) if(rule.action==='stun'||enemy.type.startsWith('policia')||enemy.type==='dron_policial') {enemy.stunned=rule.duration;enemy.chargeTimer=0;enemy.recover=45;}
-      p.quackWave=18;playDoorLock();break;
+      p.quackWave=18;if(rule.action==='siren')playSirena();else playExplosion(cx,'chica');break;
     case 'coffee': case 'doubleCoffee':
       p.fireBoost=rule.duration!;p.fireBoostPower=rule.action==='coffee'?2:1.5;p.speedBoost=Math.max(p.speedBoost,rule.duration!);
       engine.coffeeCrash = rule.duration! + 120;
@@ -5790,7 +5799,7 @@ export function handleActiveItem(engine: GameEngine) {
     case 'chaos': {
       const outcome=rngInt(0,4);
       if(outcome===0) explode(engine,makeProjectile(cx,cy,0,0,'baguette',80,true,1,{explode:150}),content);
-      if(outcome===1) {p.crumbs+=35;engine.stats.breadStolen+=35;playCoin();}
+      if(outcome===1) {p.crumbs+=35;engine.stats.breadStolen+=35;playCoins();}
       if(outcome===2) {healPlayer(engine,99);playHeal();}
       if(outcome===3) {content.items.push({x:p.x+24,y:p.y,itemId:rollBossRewardItem(engine),isWeapon:false,isActive:false});playRarityPickup(4);}
       if(outcome===4) {
