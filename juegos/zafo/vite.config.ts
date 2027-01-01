@@ -13,6 +13,8 @@ const version = (): Plugin => ({
   name: 'mdu-version', apply: 'build', enforce: 'post',
   generateBundle(_, bundle) {
     const web = Object.values(bundle).filter(f => (f.type === 'chunk' ? f.isEntry : f.fileName.endsWith('.css'))).map(f => basename(f.fileName)).sort().join(' ');
+    // Todo lo que hay que tener guardado para jugar sin internet (ver publico/sw.js).
+    this.emitFile({ type: 'asset', fileName: 'archivos.json', source: JSON.stringify(Object.keys(bundle).filter(f => f.startsWith('assets/')).map(f => basename(f)).sort()) });
     this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: APP.nombre, web, app: existsSync(ruta(`publico/descargas/${APP.archivo}`)) ? APP : null }) });
   },
 });

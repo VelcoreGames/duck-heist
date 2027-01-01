@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { levantarBase } from './base.mjs';
 import { levantarServidor } from './servidor.mjs';
 import { letras, palabraLarga } from '../src/utiles.ts';
+import { JUEGOS_SOLO } from '../src/solo/textosSolo.ts';
 import { repartir } from '../../../supabase/functions/mdu-avisos/repartir.ts';
 import { suscribir } from './navegador-falso.mjs';
 import qrcode from 'qrcode-generator';
@@ -545,12 +546,16 @@ await caso('instalar: Android con APK, iPhone con instrucciones', async () => {
   for (const { src, sizes } of m.icons) { const f = await a.request.get(web.origen + src); assert.equal(f.status(), 200, src); assert.equal((await f.body()).readUInt32BE(16), parseInt(sizes), src); }
 });
 
-await caso('abrir sin internet: explica en vez de mostrar el error del navegador', async () => {
+await caso('abrir sin internet: con el juego ya guardado abre igual, y si no, explica en vez de mostrar el error del navegador', async () => {
   const p = await celular('Lupe'); await p.goto(DIR); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.ver('Crear una sala');
-  await p.context().setOffline(true); await p.reload(); await p.ver('Sin internet'); await p.foto('47-abrir-sin-internet', 300);
-  await p.context().setOffline(false); await p.ver('Crear una sala');
-  // Con señal pero sin respuesta todavía: insiste sola, sin que nadie toque el botón.
-  try { web.ajustes.caido = true; await p.reload(); await p.ver('Sin internet'); } finally { web.ajustes.caido = false; }
+  await p.context().setOffline(true); await p.reload(); await p.ver(/^No hay internet\. Puedes jugar solo/); assert.equal(await p.getByRole('alert').count(), 0, 'se dice una sola vez');
+  await p.context().setOffline(false); await p.getByText('No hay internet.').waitFor({ state: 'detached' });
+  // Con señal pero sin respuesta: también abre lo guardado.
+  try { web.ajustes.caido = true; await p.reload(); await p.ver('Crear una sala'); } finally { web.ajustes.caido = false; }
+  // Sin nada guardado: se explica, y en cuanto hay respuesta entra sola, sin que nadie toque el botón.
+  const tira = () => p.evaluate(() => caches.delete('zafo-1'));
+  await tira(); await p.context().setOffline(true); await p.reload(); await p.ver('Sin internet'); await p.foto('47-abrir-sin-internet', 300); await p.context().setOffline(false); await p.ver('Crear una sala');
+  await tira(); try { web.ajustes.caido = true; await p.reload(); await p.ver('Sin internet'); } finally { web.ajustes.caido = false; }
   await p.ver('Crear una sala');
 });
 
@@ -1359,6 +1364,80 @@ await caso('una tablet: escribir, dibujar y las mesas nuevas en una pantalla anc
   const lupe = await celular('Lupe', { tam: 'tablet' }), ana = await celular('Ana'), beto = await celular('Beto'); await lupe.goto(DIR); await lupe.boton('Crear una sala').click(); await lupe.foto('X1-modos-tablet', 600); const codigo = await crearSala(lupe, { juego: '¡Basta!', modo: 'Amigos' }); for (const p of [ana, beto]) await entrar(p, codigo); await lupe.foto('X2-espera-tablet'); await lupe.boton('Empezar').click(); await lupe.ver('Llena los cinco y grita'); await lupe.foto('X3-basta-tablet', 1200);
   const van = [['Piensen igual', 'piensen'], ['Teléfono dibujado', 'dibujado'], ['La pirámide', 'piramide'], ['El autobús', 'autobus'], ['La pirinola', 'pirinola'], ['Presidente', 'presidente'], ['Dudo', 'dudo'], ['Conquián', 'conquian'], ['Memorama con premio', 'memorama'], ['Paranoia', 'paranoia'], ['Di 3 en 5', 'tres'], ['Más a fondo', 'fondo']];
   for (const [t, id] of van) { await enMenu(lupe, 'Cambiar de juego'); await lupe.boton(new RegExp('^' + t)).click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' }); await lupe.foto(`X4-${id}-tablet`, 1500); }
+});
+
+// ---- Jugar solo: sin sala y contra la IA
+/** Pica al azar lo que haya, como haría un niño: ningún juego debe tronar ni pasarse de la pantalla. */
+const picar = (p, ms) => p.evaluate(async ms => {
+  const pausa = t => new Promise(r => setTimeout(r, t)), hasta = performance.now() + ms, al = l => l[Math.floor(Math.random() * l.length)]; let toques = 0, alto = 0;
+  while (performance.now() < hasta) {
+    const fin = document.querySelector('.solo-fin .boton.amarillo'); if (fin) { await pausa(100); fin.click(); await pausa(200); continue; }
+    const l = [...document.querySelectorAll('main.solo button:not(:disabled)')].filter(x => !x.closest('.solo-arriba') && x.offsetParent !== null), x = al(l.some(y => y.closest('.hoja')) ? l.filter(y => y.closest('.hoja')) : l);
+    if (x) { const k = x.getBoundingClientRect(), o = { bubbles: true, clientX: k.x + k.width / 2, clientY: k.y + k.height / 2, pointerId: 1 }; try { x.dispatchEvent(new PointerEvent('pointerdown', o)); x.dispatchEvent(new PointerEvent('pointerup', o)); } catch { /* sin dedo de verdad */ } x.click(); toques++; }
+    await pausa(Math.random() < 0.2 ? 200 : 40);
+    if (!document.querySelector('.solo-fin, .hoja')) alto = Math.max(alto, document.documentElement.scrollHeight - innerHeight);
+  }
+  return { toques, alto, falla: !!document.querySelector('.solo-falla') };
+}, ms);
+const SIN_BOTONES = ['dosmil', 'nono', 'sopa', 'repite', 'bloques']; // estos se juegan arrastrando
+const SOLOS = [...JUEGOS_SOLO.map(j => [j, {}]), ...JUEGOS_SOLO.flatMap(j => j.ops.flatMap(o => o.l.slice(-1).map(([v]) => [j, { [o.k]: v }]))).filter(([j]) => ['chinas', 'domino', 'ultimasolo', 'pokersolo', 'nono', 'minas', 'sopa', 'mahjong', 'tubos', 'memoria', 'hanoi', 'spider'].includes(j.id))];
+for (const k of [0, 1, 2]) await caso(`jugar solo: los 39 abren, responden y caben en un celular chico (${k + 1} de 3)`, async () => {
+  for (const [j, op] of SOLOS.filter((_, i) => i % 3 === k)) {
+    const p = await celular(`Solo ${j.id}`, { tam: 'chico' }); await p.addInitScript(([id, op]) => { if (Object.keys(op).length) localStorage.setItem('mdu_solo_op', JSON.stringify({ [id]: op })); }, [j.id, op]);
+    await p.goto(`${DIR}?solo=${j.id}`); await p.getByRole('heading', { name: j.t, exact: true }).waitFor(); assert.ok(await p.locator('.pie .boton').evaluate(b => b.getBoundingClientRect().bottom <= innerHeight), `${j.id}: Jugar se ve sin recorrer`); await p.locator('.pie .boton').click(); await p.waitForTimeout(500);
+    if (!SIN_BOTONES.includes(j.id)) await p.waitForFunction(() => [...document.querySelectorAll('main.solo button:not(:disabled)')].some(b => !b.closest('.solo-arriba') && !/^(Deshacer|Pista)$/.test(b.textContent)), null, { timeout: 15000 });
+    const r = await picar(p, 1300); assert.ok(!r.falla && (r.toques > 0 || SIN_BOTONES.includes(j.id)), `${j.id}: ${JSON.stringify(r)}`); assert.ok(r.alto <= 0, `${j.id} ${JSON.stringify(op)} se pasa ${r.alto} px de la pantalla`);
+    await p.context().close();
+  }
+});
+await caso('jugar solo: del menú a la partida, deshacer, salir, seguir donde iba y la marca', async () => {
+  const p = await celular('Lupe', { tam: 'chico' }); await p.goto(DIR); await p.boton(/^Jugar solo/).click(); await p.ver('Sin sala, sin código y sin internet.'); await p.foto('S1-solo-lista'); assert.equal(await p.locator('.modo-juego').count(), 39);
+  await p.boton(/^Gato/).click(); await p.boton('Fácil').click(); await p.foto('S2-solo-portada'); await p.boton('Jugar', { exact: true }).click(); const casillas = p.locator('.tablero button'); await casillas.nth(4).waitFor();
+  // Contra la fácil se gana pronto: se pica la primera libre hasta acabar, varias veces.
+  const libre = () => p.locator('.tablero button:not(:disabled)'); await p.waitForFunction(() => document.querySelector('.tablero button:not(:disabled)')); await libre().first().click(); await p.waitForFunction(() => [...document.querySelectorAll('.mando-solo')].some(b => /Deshacer/.test(b.textContent) && !b.disabled)); await p.boton('Deshacer').click();
+  await p.goBack(); await p.ver('Sigue donde ibas').catch(() => {}); await p.goto(`${DIR}?solo`); await p.getByRole('region', { name: 'Sigue donde ibas' }).getByRole('button', { name: /Gato/ }).click(); await p.boton('Seguir la partida').click(); await casillas.nth(4).waitFor();
+  for (let i = 0; i < 9 && !await p.locator('.solo-fin').count(); i++) { const l = libre(); if (await l.count()) await l.first().click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(700); }
+  await p.locator('.solo-fin').waitFor(); await p.foto('S3-solo-fin'); const m = await p.evaluate(() => JSON.parse(localStorage.getItem('mdu_solo_marcas'))); assert.equal(Object.values(m).reduce((a, x) => a + x.j, 0), 1, 'una partida anotada'); assert.equal(await p.evaluate(() => localStorage.getItem('mdu_solo_gato')), null, 'la que acabó ya no está a medias');
+  await p.locator('.solo-fin').getByRole('button', { name: 'Otra vez' }).click(); await p.locator('.solo-fin').waitFor({ state: 'detached' });
+});
+/** Me toca: la pista se puede pedir. */
+const pistaLista = p => p.waitForFunction(() => [...document.querySelectorAll('.mandos-solo button')].some(b => /Pista/.test(b.textContent) && !b.disabled), null, { timeout: 15000 });
+await caso('jugar solo: la IA piensa en ajedrez, damas y damas chinas, y el sudoku y la sopa se resuelven', async () => {
+  const p = await celular('Lupe');
+  for (const id of ['ajedrez', 'damas', 'chinas']) {
+    await p.goto(`${DIR}?solo=${id}`); await p.locator('.pie .boton').click(); await p.locator('.tablero').waitFor();
+    for (let n = 1; n <= 3; n++) {
+      await pistaLista(p); const antes = await p.evaluate(id => localStorage.getItem('mdu_solo_' + id), id); await p.boton('Pista').click(); await p.locator('.seña[data-c=pista]').nth(1).waitFor({ timeout: 15000 });
+      const l = await p.locator('.seña[data-c=pista]').evaluateAll(l => l.map(x => { const r = x.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; })); assert.equal(l.length, 2, `${id}: de dónde a dónde`);
+      for (const [x, y] of l) { await p.mouse.click(x, y); await p.waitForTimeout(120); }
+      // Ya movió, y luego contesta la IA y vuelve a tocarme.
+      await p.waitForFunction(([id, a]) => { const x = localStorage.getItem('mdu_solo_' + id); return x && x !== a; }, [id, antes], { timeout: 5000 }); await p.waitForTimeout(300);
+    }
+    await pistaLista(p);
+    await p.foto(`S4-${id}`, 400);
+  }
+  await p.goto(`${DIR}?solo=sopa`); await p.boton('Normal').click().catch(() => {}); await p.locator('.pie .boton').click(); await p.locator('.so-letras span').nth(20).waitFor();
+  const rutas = await p.evaluate(() => { const l = [...document.querySelectorAll('.so-letras span')].map(x => x.textContent), n = Math.sqrt(l.length); return [...document.querySelectorAll('.so-lista li')].map(x => x.textContent).map(w => { for (let i = 0; i < l.length; i++) for (const [a, b] of [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]]) { const f = Math.floor(i / n), c = i % n, F = f + a * (w.length - 1), C = c + b * (w.length - 1); if (F < 0 || C < 0 || F >= n || C >= n) continue; if ([...w].every((x, k) => l[(f + a * k) * n + c + b * k] === x)) return [i, F * n + C]; } return null; }); });
+  assert.ok(rutas.length > 4 && rutas.every(Boolean), 'todas las palabras están en la sopa');
+  for (const [i, [a, b]] of rutas.entries()) { const [x, y] = await Promise.all([a, b].map(k => p.locator('.so-letras span').nth(k).boundingBox())); await p.mouse.move(x.x + x.width / 2, x.y + x.height / 2); await p.mouse.down(); await p.mouse.move(y.x + y.width / 2 + 3, y.y + y.height / 2 - 3, { steps: 4 }); if (i === 1) await p.foto('S5-sopa', 200); await p.mouse.up(); assert.equal(await p.locator('.so-lista li[data-ya]').count(), i + 1); }
+  await p.ver('¡Las encontraste todas!');
+});
+await caso('jugar solo sin internet: abre de cero, la IA contesta y al volver el internet todo sigue', async () => {
+  const p = await celular('Lupe', { tam: 'chico' }); await p.goto(DIR); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.ver('Crear una sala');
+  const lista = await (await fetch(`${DIR}archivos.json`)).json(); const hay = () => p.evaluate(async () => (await (await caches.open('zafo-1')).keys()).length);
+  for (let i = 0; i < 60 && await hay() <= lista.length; i++) await p.waitForTimeout(300); assert.equal(await hay(), lista.length + 1, 'todo el juego y su página quedan guardados');
+  await p.context().setOffline(true); await p.goto(DIR); await p.boton(/^Jugar solo/).click(); await p.boton(/^Ajedrez/).click(); await p.locator('.pie .boton').click(); await pistaLista(p); await p.boton('Pista').click(); await p.locator('.seña[data-c=pista]').first().waitFor({ timeout: 15000 }); await p.foto('S6-sin-internet-ajedrez', 300);
+  for (const id of ['blanca', 'sudoku', 'secreta', 'pokersolo', 'tubos']) { await p.goto(`${DIR}?solo=${id}`); await p.locator('.pie .boton').click(); await p.waitForTimeout(600); assert.equal(await p.locator('.solo-falla').count(), 0, id); assert.ok(await p.locator('main.solo button').count() > 2, id); }
+  await p.goto(DIR); await p.boton('Crear una sala').waitFor(); await p.ver(/^No hay internet\. Puedes jugar solo/); await p.foto('S7-sin-internet-inicio', 600); await p.context().setOffline(false); await p.getByText('No hay internet.').waitFor({ state: 'detached' }); await p.reload(); await p.ver('Crear una sala');
+});
+await caso('jugar solo: las marcas van con la cuenta de Google a otro celular', async () => {
+  web.ajustes.google = true;
+  const a = await celular('Ana'), b = await celular('Ana 2'), M = { 'ajedrez.facil': { j: 4, g: 3, e: 0, r: 2, mr: 2 }, 'sudoku.normal': { j: 1, g: 1, e: 0, r: 1, mr: 1, m: 300 } };
+  await a.goto(DIR); await sinOferta(a); await a.evaluate(m => localStorage.setItem('mdu_solo_marcas', JSON.stringify(m)), M); await a.goto(`${DIR}?solo`); await a.waitForTimeout(500); assert.equal((await db.sql('select count(*)::int n from public.mdu_solo_marcas'))[0].n, 0, 'sin cuenta no se manda nada');
+  for (const p of [a, b]) { await p.goto(DIR); await conGoogle(p, 'ana@ejemplo.com'); await p.ver('Entraste como ana@ejemplo.com'); }
+  await a.goto(`${DIR}?solo`); await a.waitForTimeout(700); await b.evaluate(() => localStorage.setItem('mdu_solo_marcas', JSON.stringify({ 'ajedrez.facil': { j: 1, g: 1, e: 0, r: 1, mr: 1 }, 'sudoku.normal': { j: 2, g: 2, e: 0, r: 2, mr: 2, m: 250 } }))); await b.goto(`${DIR}?solo=ajedrez`); await b.boton('Fácil').click(); await b.ver('5'); await b.foto('S8-marcas-de-los-dos'); await b.goto(`${DIR}?solo=sudoku`); await b.ver('4:10');
+  await a.goto(`${DIR}?solo=sudoku`); await a.ver('4:10'); assert.equal((await db.sql('select count(*)::int n from public.mdu_solo_marcas'))[0].n, 2);
+  web.ajustes.google = false;
 });
 
 await navegador.close(); await completo?.close(); await web.parar(); await db.parar(); rmSync(compilado, { recursive: true, force: true });

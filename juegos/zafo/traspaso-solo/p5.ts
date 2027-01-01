@@ -1,0 +1,4 @@
+const R = '../src/solo/reglas/'; const N = await import(R + 'numeros.ts'), P = await import(R + 'palabras.ts');
+let e = N.nuevoDosmil(), max = 0, k = 0; const t0 = performance.now(); while (!N.atorado(e) && performance.now() - t0 < 25000) { const t = performance.now(), d = N.pistaDosmil(e); max = Math.max(max, performance.now() - t); const s = N.desliza(e, d); if (!s) throw Error('no mueve ' + d); e = s; k++; } console.log('2048', e.puntos, 'mayor', Math.max(...e.f.map((x: any) => x.v)), 'movs', k, 'max', Math.round(max));
+for (const n of ['facil', 'normal', 'dificil']) { const t = performance.now(), s = P.nuevaSopa(n); console.log(n, s.tema, s.palabras.join(' '), Math.round(performance.now() - t)); for (let f = 0; f < s.n; f++) console.log(s.letras.slice(f * s.n, f * s.n + s.n)); }
+console.log(P.compara('perro', 'rorro'), P.compara('abeja', 'jabon'), P.recta(8, 0, 27), P.recta(8, 27, 0), P.recta(8, 0, 10));

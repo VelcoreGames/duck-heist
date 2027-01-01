@@ -71,6 +71,17 @@ export function suena(s: Sonido, { db = 0, cuando = 0 }: Omit<Suena, 's'> = {}) 
   fuente.start(ctx.currentTime + cuando, desde + corrido, dura + 0.02);
 }
 
+/** Una nota de marimba, hecha aquí mismo: `f` en hertz y cuánto dura en segundos. */
+export function nota(f: number, dura = 0.4) {
+  if (!prendidos || !ctx || document.hidden || ctx.state !== 'running') return;
+  const t = ctx.currentTime;
+  for (const [veces, fuerza, cae] of [[1, 0.34, dura], [3.9, 0.07, dura * 0.3]]) {
+    const o = new OscillatorNode(ctx, { frequency: f * veces, type: 'sine' }), g = new GainNode(ctx, { gain: 0 });
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(fuerza, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + cae + 0.12);
+    o.connect(g).connect(salida); o.start(t); o.stop(t + cae + 0.15);
+  }
+}
+
 /** Suena solo si este mismo toque no hizo sonar otra cosa. Así un botón que abre una hoja no suena dos veces. */
 export function siNadaMas(s: Sonido) {
   if (!espera) setTimeout(() => { if (espera) suena(espera); });

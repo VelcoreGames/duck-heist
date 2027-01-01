@@ -27,6 +27,7 @@ export const ORDEN = [
   '20270103_me_debes_una_mas_modos.sql',
   '20270104_me_debes_una_baraja.sql',
   '20270105_me_debes_una_diecisiete.sql',
+  '20270106_me_debes_una_solo.sql',
   '20261231_amigos.sql',
   '20270105_marcas.sql',
 ];

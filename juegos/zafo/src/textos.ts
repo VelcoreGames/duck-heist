@@ -324,6 +324,7 @@ export const T = {
   sonidos: 'Sonidos', sonidosSub: 'Y que vibre cuando te toca', oirSonidos: 'Los sonidos del juego', oirSonidosSub: 'Toca uno para oírlo.',
   nombre: 'Zafo',
   lema: 'Juegos de cartas para tu pareja o tus amigos. El último que diga zafo, pierde.',
+  jugarSolo: 'Jugar solo', jugarSoloSub: '39 juegos: ajedrez, solitario, sudoku…', reintentar: 'Reintentar', sinRed: 'No hay internet. Puedes jugar solo; las salas vuelven con la señal.',
   crearSala: 'Crear una sala',
   tienesCodigo: '¿Te pasaron un código?', tienesCodigoSub: 'Entra sin correo ni descargas.',
   teInvitaron: (c: string) => `Te invitaron a la sala ${c}`,

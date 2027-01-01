@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { quitarVistos, renovarAvisos } from './avisos';
 import { BASE } from './casa';
 import { alDiaConCuenta, faltaCuenta } from './google';
@@ -24,11 +24,15 @@ import { Baraja } from './pantallas/Baraja';
 import { Final } from './pantallas/Final';
 import { OirSonidos } from './pantallas/OirSonidos';
 
-type Ruta = { vista: 'inicio'; codigo: string } | { vista: 'crear'; tipo: Tipo | null } | { vista: 'sala'; codigo: string; id: string };
+type Ruta = { vista: 'inicio'; codigo: string } | { vista: 'crear'; tipo: Tipo | null } | { vista: 'sala'; codigo: string; id: string } | { vista: 'solo'; juego: string | null };
 
-const direccion = (r: Ruta) => (r.vista === 'crear' ? `${BASE}?crear${r.tipo ? `=${r.tipo}` : ''}` : r.vista === 'sala' || r.codigo ? `${BASE}?sala=${r.codigo}` : BASE);
+// Jugar solo se baja aparte: quien solo viene a una sala no lo carga.
+const Solo = lazy(() => import('./solo/Solo'));
+
+const direccion = (r: Ruta) => (r.vista === 'solo' ? `${BASE}?solo${r.juego ? `=${r.juego}` : ''}` : r.vista === 'crear' ? `${BASE}?crear${r.tipo ? `=${r.tipo}` : ''}` : r.vista === 'sala' || r.codigo ? `${BASE}?sala=${r.codigo}` : BASE);
 const leer = (): Ruta => {
   const q = new URLSearchParams(location.search);
+  if (q.has('solo')) return { vista: 'solo', juego: q.get('solo') || null };
   return q.has('crear') ? { vista: 'crear', tipo: MODOS.find(m => m.id === q.get('crear'))?.id ?? null } : { vista: 'inicio', codigo: normalizarCodigo(q.get('sala') ?? '') };
 };
 
@@ -75,7 +79,7 @@ export function App() {
   /** Abre la ruta actual: si el código es de una de mis salas, entra directo. Si mientras tanto la persona ya se movió, la deja donde está. */
   const abrir = useCallback(async (r: Ruta) => {
     const este = ++paso.current;
-    if (r.vista === 'crear') { setRuta(r); setSalas(x => x ?? []); return; }
+    if (r.vista === 'crear' || r.vista === 'solo') { setRuta(r); setSalas(x => x ?? []); return; }
     const s = (await cargarSalas()).find(x => r.vista === 'inicio' && x.codigo === r.codigo);
     if (este !== paso.current) return;
     setRuta(s ? { vista: 'sala', codigo: s.codigo, id: s.id } : r);
@@ -110,12 +114,21 @@ export function App() {
   const inicio = useCallback((mensaje = '') => { setAviso(mensaje); ir({ vista: 'inicio', codigo: '' }, true); void cargarSalas(); }, [ir, cargarSalas]);
 
   if (OIR) return <OirSonidos />;
+  // No necesita internet ni sesión: abre aunque lo demás siga cargando.
+  if (ruta.vista === 'solo') return <RedSolo><Suspense fallback={<Cargando />}><Solo juego={ruta.juego} escoge={(juego, reemplaza) => ir({ vista: 'solo', juego }, reemplaza)} alVolver={() => inicio()} /></Suspense></RedSolo>;
   if (volviendo) return <Cargando t={T.entrando} />;
   if (trayendo) return <Cargando t={T.trayendo} />;
   if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} codigo={ruta.codigo} alSalir={inicio} entrarA={entrarA} />;
   if (ruta.vista === 'crear') return <Crear tipo={ruta.tipo} escoger={tipo => ir({ vista: 'crear', tipo })} alCrear={entrarA} alVolver={() => (ruta.tipo ? ir({ vista: 'crear', tipo: null }, true) : inicio())} />;
   if (salas === null && ruta.codigo) return <Cargando />;
-  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear', tipo: null }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} />;
+  return <Entrada key={ruta.codigo} codigoInicial={ruta.codigo} salas={salas} aviso={aviso} entrarA={entrarA} crear={() => { setAviso(''); ir({ vista: 'crear', tipo: null }); }} solo={juego => { setAviso(''); ir({ vista: 'solo', juego }); }} otroCodigo={() => inicio()} alBorrar={() => inicio()} />;
+}
+
+/** Si Jugar solo no se pudo bajar (sin internet la primera vez), se dice y se puede reintentar. */
+class RedSolo extends Component<{ children: ReactNode }, { mal: boolean }> {
+  state = { mal: false };
+  static getDerivedStateFromError() { return { mal: true }; }
+  render() { return this.state.mal ? <main className="pantalla centro"><div className="columna centrado"><p role="alert">{ERRORES.sin_internet}</p><button type="button" className="boton amarillo" onClick={() => location.reload()}>{T.reintentar}</button></div></main> : this.props.children; }
 }
 
 const Cargando = ({ t = T.cargando }) => <main className="pantalla centro"><p role="status">{t}</p></main>;

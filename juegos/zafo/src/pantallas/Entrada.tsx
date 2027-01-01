@@ -1,6 +1,7 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
+import { useEffect, useState, useSyncExternalStore, type CSSProperties, type FormEvent } from 'react';
 import { BorrarSala } from '../piezas/BorrarSala';
-import { Carta, IconoModo } from '../piezas/Carta';
+import { DIBUJO_SOLO } from '../dibujos/solo';
+import { Carta, IconoModo, Trazos } from '../piezas/Carta';
 import { Cuenta } from '../piezas/Cuenta';
 import { quieto } from '../efectos';
 import { Fondo } from '../piezas/Fondo';
@@ -23,9 +24,12 @@ export const nombreGuardado = () => { try { return localStorage.getItem(NOMBRE) 
 export const guardarNombre = (n: string) => { try { localStorage.setItem(NOMBRE, n.trim()); } catch { /* opcional */ } };
 
 /** `salas` es null mientras llega la lista. Quien ya tiene salas las ve primero, con los dos botones siempre a la mano. */
-export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodigo, alBorrar }: {
+/** El celular avisa cuando se va y cuando vuelve el internet. */
+const oyeRed = (f: () => void) => { addEventListener('online', f); addEventListener('offline', f); return () => { removeEventListener('online', f); removeEventListener('offline', f); }; };
+
+export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, solo, otroCodigo, alBorrar }: {
   codigoInicial: string; salas: ResumenSala[] | null; aviso: string;
-  entrarA: (id: string, codigo: string) => void; crear: () => void; otroCodigo: () => void; alBorrar: () => void;
+  entrarA: (id: string, codigo: string) => void; crear: () => void; solo: (juego: string | null) => void; otroCodigo: () => void; alBorrar: () => void;
 }) {
   const invitado = codigoInicial.length === 5;
   const conSalas = !invitado && (!salas || salas.length > 0);
@@ -36,6 +40,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
   const [hoja, setHoja] = useState<'codigo' | 'guia' | null>(null);
   const [borrando, setBorrando] = useState(false);
   const [borrar, setBorrar] = useState<ResumenSala | null>(null);
+  const sinRed = !useSyncExternalStore(oyeRed, () => navigator.onLine);
 
   const entrar = async (e: FormEvent) => {
     e.preventDefault();
@@ -64,6 +69,11 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
   </>;
   const botonCrear = <button type="button" className="boton amarillo con-icono" data-listo onClick={crear}><Icono de="mas" />{T.crearSala}</button>;
 
+  const botonSolo = !invitado && <button type="button" className="jugar-solo" data-suena="boton" onClick={() => solo(null)}>
+    <span className="jugar-solo-dibujos" aria-hidden="true">{(['ajedrez', 'solitario', 'sudoku'] as const).map((id, i) => <i key={id} className={`f-${['impostor', 'mando', 'memorama'][i]}`}><Trazos d={DIBUJO_SOLO[id]} /></i>)}</span>
+    <span><b>{T.jugarSolo}</b><small>{T.jugarSoloSub}</small></span><Icono de="sigue" />
+  </button>;
+
   return (
     <main className="pantalla entrada">
       <Fondo />
@@ -72,7 +82,8 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
         {!conSalas && <Portada />}
         {!conSalas && <p className="lema">{T.lema}</p>}
       </div>
-      {aviso && <Falla centrado>{aviso}</Falla>}
+      {sinRed ? <p className="sin-red" role="status">{T.sinRed}</p> : aviso && <Falla centrado>{aviso}</Falla>}
+      {sinRed && botonSolo}
 
       {conSalas && (
         <section className="mis-salas" aria-label={T.tusSalas}>
@@ -82,6 +93,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
         </section>
       )}
       {!conSalas && !invitado && botonCrear}
+      {!sinRed && botonSolo}
       {(invitado || (!conSalas && hoja !== 'codigo')) && (
         <form className="panel" onSubmit={entrar} noValidate>
           <div><strong className="panel-titulo">{invitado ? T.teInvitaron(codigoInicial) : T.tienesCodigo}</strong><p className="suave">{T.tienesCodigoSub}</p></div>
