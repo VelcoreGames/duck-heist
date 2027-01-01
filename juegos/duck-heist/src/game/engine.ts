@@ -156,10 +156,10 @@ export type DifficultyDef = {
 
 export const DIFFICULTY_MODES:DifficultyMode[] = ['easy','normal','hard','mad'];
 export const DIFFICULTIES:Record<DifficultyMode,DifficultyDef> = {
-  easy:{label:'FÁCIL',desc:'Más margen para aprender. Enemigos más lentos y menos agresivos.',hp:.72,dmg:.75,speed:.92,fire:1.22,count:.88,elite:.55,startHearts:1,floorHeal:2},
+  easy:{label:'FÁCIL',desc:'Más margen para aprender. Enemigos más lentos y menos agresivos.',hp:.7,dmg:.72,speed:.92,fire:1.24,count:.86,elite:.55,startHearts:1,floorHeal:2},
   normal:{label:'NORMAL',desc:'La experiencia actual de Duck Heist. Equilibrada y recomendada.',hp:1,dmg:1,speed:1,fire:1,count:1,elite:1,startHearts:0,floorHeal:1},
   hard:{label:'DIFÍCIL',desc:'Más presión, enemigos más resistentes y ataques más frecuentes.',hp:1.15,dmg:1.18,speed:1.06,fire:.88,count:1.1,elite:1.35,startHearts:0,floorHeal:.5},
-  mad:{label:'LOCO POR EL PAN',desc:'El banco va a por ti. Máxima presión, más élites y casi sin respiro.',hp:1.14,dmg:1.38,speed:1.12,fire:.76,count:1.16,elite:1.6,startHearts:0,floorHeal:.5},
+  mad:{label:'LOCO POR EL PAN',desc:'El banco va a por ti. Máxima presión, más élites y casi sin respiro.',hp:1.17,dmg:1.24,speed:1.08,fire:.8,count:1.14,elite:1.55,startHearts:0,floorHeal:.5},
 };
 let activeDifficulty:DifficultyMode = 'normal';
 let activeDailyModifiers:import('./types').DailyModifier[]=[];

@@ -82,6 +82,7 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 | `armas.ts`, `combos.ts` | Lo que distingue a cada una de las trece armas y qué dos objetos hacen las 17 combinaciones. Soltar uno la apaga |
 | `alerta.ts`, `radio.ts` | Las cinco sirenas: qué las sube, qué las baja (`MOTIVOS`) y qué trae cada una. La paloma y la cámara avisan si no las paras |
 | `guardias.ts` | Las peleas de cada piso (`PELEAS`) y los cuatro guardias nuevos: caja fuerte andante, gemelos láser, guardia real y cisne de gala |
+| `tactica.ts` | Cómo se ponen de acuerdo los guardias: no tiran contra un mueble, apuntan por turnos y llegan por lados distintos |
 | `fuga.ts`, `pan.ts` | Levantar el Pan Dorado y salir por cinco salas: reloj, trozos del pan, parejas que llegan al final y qué dice el ticket |
 | `pinta*.ts` | El dibujo de todo lo anterior. No cambia nada de la partida |
 
@@ -100,6 +101,16 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 
 Lo revisa la parte `mapa` (`src/atraco/revisaMapa.ts`) en 1,200 pisos, y `validateMap` en la revisión base. Los eventos sin llave sí pueden quedar de paso.
 
+### El equilibrio
+
+- **La pistola cuac es la peor arma del juego**, contra uno, contra tres y contra un jefe. Cualquier cosa que encuentres te sirve, y un jefe se puede vencer con ella, pero tarda.
+- **Limpiar una sala no da objetos**, solo abre las puertas. Los objetos salen en la sala de objeto, cofres, tesoros, tiendas, premios y jefes. Las mejoras que dan migajas por sala limpia siguen dándolas, y el desafío paga con migajas y un corazón.
+- **Cada piso aprieta un poco más.** La curva vive en `floorScale` (`src/game/engine.ts`): empieza más suave que antes, para que la pistola alcance, y sube parejo. El tren sube más rápido porque son cuatro tramos. Las cuatro dificultades están en `DIFFICULTIES`.
+- **Un golpe 10 % más fuerte sí pega 10 % más.** El pedazo que no llega a un punto entero se le guarda al guardia (`resto`). Antes se perdía, y a cinco armas esas mejoras no les hacían nada.
+- **Lo que detiene es lo que se ve.** Muebles, pedestales, mostradores y la camioneta paran el paso donde están dibujados, y nada aparece encima de otra cosa. Lo revisa la parte `choques`.
+
+Si cambias un arma, un guardia o la curva: corre `armas` y `equilibrio` de la revisión, y compara contra la versión publicada con `tools/equilibrio/compara.cjs` (arriba del archivo dice cómo). La meta es que quien ganaba 50 de cada 100 atracos siga cerca de 50. `tools/equilibrio/tiros.cjs` dice cuántos tiros de los guardias se gastan en los muebles.
+
 ### Las salas (`src/salas/`)
 
 | Archivo | Qué hace |
@@ -112,7 +123,7 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|combos|alerta|guardias|pelea|fuga|ropa|mapa|salas|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|combos|equilibrio|alerta|guardias|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
@@ -409,7 +420,7 @@ Cada vez que cambie el juego:
 1. Termina los cambios y sube la versión, con el SDK de Android y Gradle 8.14 instalados. Esto cambia `movil/app.json`, compila la app, la prueba y deja solo el APK nuevo en `movil/publico/descargas/`:
 
    ```bash
-   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 1.6
+   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 1.7
    ```
 
 2. Si cambió la app misma (`movil/android/`), instala ese APK en un Android, de verdad o simulado, encima del anterior, y ábrelo. Las pruebas no bastan: la 1.0 las pasaba y se cerraba al abrir.

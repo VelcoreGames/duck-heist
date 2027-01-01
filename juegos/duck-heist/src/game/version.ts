@@ -122,3 +122,8 @@ export const GAME_VERSION_LABEL = `Versión ${GAME_VERSION}`;
 //           y cada mueble a su material, y se oye de qué lado de la sala viene cada cosa. Veintisiete canciones propias que una banda toca en vivo:
 //           crece con los guardias, se calma cuando acabas y cambia en cada piso, tramo, sala y jefe. El juego ya no suena bajito. También sin internet.
 //           Los volúmenes que ya escogiste, los códigos, los precios, los premios y los guardados quedan igual.
+// 1.7: jefes nuevos y el atraco más parejo, en PC y en celular. Mini jefes, subjefes y jefes se mueven por partes y pelean en cinco estilos: pesos pesados,
+//           guardia de acero, máquinas de guerra, maldición del pan y rudos del ring. Cada golpe avisa en el piso dónde va a caer. El Gran Jefe cambia dos veces.
+//           La pistola del principio es la peor arma del juego y limpiar una sala ya no da objetos: salen de sus salas, los cofres, las tiendas y los jefes.
+//           Los guardias ya no tiran contra los muebles, apuntan por turnos y te llegan por lados distintos. Los muebles detienen justo donde se ven.
+//           Las mejoras de daño chicas ya cuentan con todas las armas. Los códigos, los precios, los premios y los guardados quedan igual.
