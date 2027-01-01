@@ -463,9 +463,9 @@ export function runSelfChecks():CheckReport {
     check('Shop replacement commits payment only once',()=>{
       const e=setup();giveWeapon(e,'baguette_launcher');const c=e.contents.get(e.currentKey)!;
       c.shopItems=[{x:e.player.x+7,y:e.player.y+8,itemId:'feather_gun',isWeapon:true,cost:20,sold:false}];
-      e.player.crumbs=30;e.keys.e=true;tick(e);cancelSwap(e);assert(e.player.crumbs===30&&!c.shopItems[0].sold,'cancel charged');
-      e.keys.e=true;tick(e);selectSwapSlot(e,1);confirmSwap(e);assert(e.player.crumbs===5&&c.shopItems[0].sold,'incorrect commit');
-      confirmSwap(e);assert(e.player.crumbs===5,'double charge');
+      e.player.crumbs=80;e.keys.e=true;tick(e);cancelSwap(e);assert(e.player.crumbs===80&&!c.shopItems[0].sold,'cancel charged');
+      e.keys.e=true;tick(e);selectSwapSlot(e,1);confirmSwap(e);assert(e.player.crumbs===30&&c.shopItems[0].sold,'incorrect commit');
+      confirmSwap(e);assert(e.player.crumbs===30,'double charge');
     });
     check('Healing is not magnetized',()=>{
       const e=setup(),c=e.contents.get(e.currentKey)!;c.clearAge=25;e.player.hp=2;
