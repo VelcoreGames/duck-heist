@@ -122,8 +122,11 @@ export const GAME_VERSION_LABEL = `Versión ${GAME_VERSION}`;
 //           y cada mueble a su material, y se oye de qué lado de la sala viene cada cosa. Veintisiete canciones propias que una banda toca en vivo:
 //           crece con los guardias, se calma cuando acabas y cambia en cada piso, tramo, sala y jefe. El juego ya no suena bajito. También sin internet.
 //           Los volúmenes que ya escogiste, los códigos, los precios, los premios y los guardados quedan igual.
-// 1.7: jefes nuevos y el atraco más parejo, en PC y en celular. Mini jefes, subjefes y jefes se mueven por partes y pelean en cinco estilos: pesos pesados,
-//           guardia de acero, máquinas de guerra, maldición del pan y rudos del ring. Cada golpe avisa en el piso dónde va a caer. El Gran Jefe cambia dos veces.
+// 1.7: armas de cerca, guardias nuevos y jefes nuevos, en PC y en celular. Once armas más: siete para pelear de cerca (espada, katana, martillo, bate,
+//           cuchillos, tenedor y batidora), que también paran tiros, y cuatro de lejos (ballesta, soplete, palomitas y microondas). Cuatro combinaciones nuevas.
+//           Los guardias se redibujaron en cinco estilos, y cada quien camina a su modo: la nueva guardia, el grupo de asalto, la jauría, el pan dulce armado y los
+//           juguetes de cuerda. Cada piso y cada tramo trae el suyo, y el tiro les pega donde se ven. Los jefes se mueven por partes y pelean en otros cinco:
+//           pesos pesados, guardia de acero, máquinas de guerra, maldición del pan y rudos del ring. Cada golpe avisa en el piso dónde va a caer.
 //           La pistola del principio es la peor arma del juego y limpiar una sala ya no da objetos: salen de sus salas, los cofres, las tiendas y los jefes.
 //           Los guardias ya no tiran contra los muebles, apuntan por turnos y te llegan por lados distintos. Los muebles detienen justo donde se ven.
 //           Las mejoras de daño chicas ya cuentan con todas las armas. Los códigos, los precios, los premios y los guardados quedan igual.

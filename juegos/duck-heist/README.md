@@ -79,7 +79,8 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 
 | Archivo | Qué hace |
 |---|---|
-| `armas.ts`, `combos.ts` | Lo que distingue a cada una de las trece armas y qué dos objetos hacen las 17 combinaciones. Soltar uno la apaga |
+| `armas.ts`, `combos.ts` | Lo que distingue a cada una de las 24 armas y qué dos objetos hacen las 21 combinaciones. Soltar uno la apaga |
+| `cerca.ts`, `pintaCerca.ts` | Las siete armas de cerca: a quién alcanza el golpe, su ritmo, los tiros que para y cómo se ve. Sus números están en `cerca`, en la ficha de cada arma (`src/game/data.ts`) |
 | `alerta.ts`, `radio.ts` | Las cinco sirenas: qué las sube, qué las baja (`MOTIVOS`) y qué trae cada una. La paloma y la cámara avisan si no las paras |
 | `guardias.ts` | Las peleas de cada piso (`PELEAS`) y los cuatro guardias nuevos: caja fuerte andante, gemelos láser, guardia real y cisne de gala |
 | `tactica.ts` | Cómo se ponen de acuerdo los guardias: no tiran contra un mueble, apuntan por turnos y llegan por lados distintos |
@@ -105,6 +106,7 @@ Lo revisa la parte `mapa` (`src/atraco/revisaMapa.ts`) en 1,200 pisos, y `valida
 
 - **La pistola cuac es la peor arma del juego**, contra uno, contra tres y contra un jefe. Cualquier cosa que encuentres te sirve, y un jefe se puede vencer con ella, pero tarda. Por eso el primer jefe y el Gran Jefe del Banco aguantan un poco menos en el atraco (`AGUANTA`).
 - **Limpiar una sala no da objetos**, solo abre las puertas. Los objetos salen en la sala de objeto, cofres, tesoros, tiendas, premios y jefes. Las mejoras que dan migajas por sala limpia siguen dándolas, y el desafío paga con migajas y un corazón.
+- **Las armas de cerca pegan más porque arriesgas más.** Hay que llegar hasta el guardia; a cambio el golpe alcanza a varios y corta los tiros que le pasen enfrente.
 - **Cada piso aprieta un poco más.** La curva vive en `floorScale` (`src/game/engine.ts`): empieza más suave que antes, para que la pistola alcance, y sube parejo. El tren sube más rápido porque son cuatro tramos. Las cuatro dificultades están en `DIFFICULTIES`.
 - **Un golpe 10 % más fuerte sí pega 10 % más.** El pedazo que no llega a un punto entero se le guarda al guardia (`resto`). Antes se perdía, y a cinco armas esas mejoras no les hacían nada.
 - **Lo que detiene es lo que se ve.** Muebles, pedestales, mostradores y la camioneta paran el paso donde están dibujados, y nada aparece encima de otra cosa. Lo revisa la parte `choques`.
@@ -125,7 +127,7 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, combinaciones, alerta, guardias, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|combos|equilibrio|alerta|guardias|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, armas de cerca, combinaciones, alerta, guardias y sus estilos, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|cerca|combos|equilibrio|alerta|guardias|estilos|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
@@ -133,6 +135,30 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 Resultado de la v0.0.2.9.0, en PC y en celular: 206 comprobaciones del Atraco, 632 del motor y 1,822 de la partida sin fallas; los atracos guardados con la v0.0.2.7.0 se retoman igual, y un atraco completo jugado por un piloto sobre la pantalla de verdad, de la primera sala a la calle.
 
+
+## Los guardias (`src/guardias/`)
+
+Los cuarenta guardias se dibujan por partes que se mueven (cabeza, cuerpo, piernas, arma), en cinco **estilos**. Cada piso del banco y cada tramo del tren trae uno; el estilo cambia cómo se ven y cómo caminan, no cómo pelean.
+
+| Estilo | Dónde cuida | Quiénes son |
+| --- | --- | --- |
+| La nueva guardia | Entrada y cámara del Pan Dorado | Los de siempre con piernas, hombros y uniforme completo; abajo, de gala |
+| Grupo de asalto | Oficinas y máquina del tren | Equipo negro y visor encendido: su color dice qué hace cada quien |
+| La jauría | Almacén y vagón de pasajeros | Un animal distinto por guardia: bulldog, liebre, gorila, rinoceronte |
+| Pan dulce armado | Panadería y vagón comedor | Un pan distinto por guardia: bolillo, concha, churro, dona |
+| Juguetes de cuerda | Bóveda y vagón de equipaje | Hojalata con llave en la espalda, a tirones |
+
+| Archivo | Qué hace |
+| --- | --- |
+| `quien.ts` | Qué estilo trae cada lugar, el nombre de cada facha y qué guardias conservan siempre el suyo |
+| `taller.ts`, `figura.ts` | Las piezas que comparten los cinco y cómo se pinta a uno con su pose |
+| `nueva.ts`, `asalto.ts`, `jauria.ts`, `pan.ts`, `cuerda.ts` | Los dibujos de cada estilo |
+| `partida.ts`, `chico.ts` | El guardia dentro de la sala, y fuera de ella (menús, Colección y escenas) |
+| `medida.ts`, `medidas.ts` | Dónde tiene el cuerpo cada uno. El tiro y los avisos usan lo mismo |
+| `revisa.ts` | La parte `estilos` de la revisión: que nadie se quede sin dibujo y que el tiro pegue donde se ven |
+
+- Para cambiar de lugar un estilo basta su renglón en `LUGAR` (`quien.ts`).
+- Si cambias un dibujo, corre `estilos`: dice qué números poner en `medidas.ts`.
 
 ## Los jefes (`src/jefes/`)
 
@@ -260,7 +286,7 @@ El segundo golpe del Atraco. Se escoge en el Plan, junto a las dificultades, y e
 - **El enganche** se suelta en tres segundos de mantener Usar (`JALA`). Lo avanzado no se pierde, y entre varios se suma.
 - **No toca** el Diario, Sin fin ni los códigos del banco: el mismo código sigue dando el mismo banco. Un atraco guardado sin lugar es del banco.
 - **Con «Menos movimiento»** no tiembla la cámara ni corre el paisaje; los empujones y sus avisos siguen, porque son parte del juego.
-- **Sus figuras** salen de `tools/tren_gen.py`, que escribe `genteDatos.ts` y `masaDatos.ts` en `pinta/`. No se editan a mano. Los jefes se dibujan con los del banco, en `src/jefes/`.
+- **Sus figuras** salen de `src/guardias/` y los jefes de `src/jefes/`, igual que en el banco. Solo la Masa Madre sale de `tools/tren_gen.py`, que escribe `pinta/masaDatos.ts`: no se edita a mano.
 
 ### Cómo se comprueba
 

@@ -161,8 +161,8 @@ export const DIFFICULTY_MODES:DifficultyMode[] = ['easy','normal','hard','mad'];
 export const DIFFICULTIES:Record<DifficultyMode,DifficultyDef> = {
   easy:{label:'FÁCIL',desc:'Más margen para aprender. Enemigos más lentos y menos agresivos.',hp:.7,dmg:.72,speed:.92,fire:1.24,count:.86,elite:.55,startHearts:1,floorHeal:2},
   normal:{label:'NORMAL',desc:'La experiencia actual de Duck Heist. Equilibrada y recomendada.',hp:1,dmg:1,speed:1,fire:1,count:1,elite:1,startHearts:0,floorHeal:1},
-  hard:{label:'DIFÍCIL',desc:'Más presión, enemigos más resistentes y ataques más frecuentes.',hp:1.18,dmg:1.18,speed:1.06,fire:.88,count:1.1,elite:1.35,startHearts:0,floorHeal:.5},
-  mad:{label:'LOCO POR EL PAN',desc:'El banco va a por ti. Máxima presión, más élites y casi sin respiro.',hp:1.21,dmg:1.24,speed:1.08,fire:.8,count:1.14,elite:1.55,startHearts:0,floorHeal:.5},
+  hard:{label:'DIFÍCIL',desc:'Más presión, enemigos más resistentes y ataques más frecuentes.',hp:1.28,dmg:1.18,speed:1.06,fire:.88,count:1.1,elite:1.35,startHearts:0,floorHeal:.5},
+  mad:{label:'LOCO POR EL PAN',desc:'El banco va a por ti. Máxima presión, más élites y casi sin respiro.',hp:1.34,dmg:1.24,speed:1.08,fire:.8,count:1.14,elite:1.55,startHearts:0,floorHeal:.5},
 };
 let activeDifficulty:DifficultyMode = 'normal';
 let activeDailyModifiers:import('./types').DailyModifier[]=[];
@@ -205,9 +205,9 @@ export function floorScale(floorIndex: number, roomDistance = 0): DiffScale {
   const f=equivale(floorIndex);
   const depth=Math.min(roomDistance,8)*.06;
   const mode=DIFFICULTIES[activeDifficulty];
-  // El primer piso se juega con la pistola, que es la peor arma, y limpiar salas ya no regala objetos: por eso la vida empieza abajo y sube despacio.
-  // Al último piso ahora se llega con menos objetos, y ahí la vida se queda en la de siempre. El tren es más corto: sus guardias conservan más.
-  const tren=esTren(floorIndex),hp=.78+f*.044+(tren?(f-1)*.075:0)+depth*.4;
+  // El primer piso se juega con la pistola, que es la peor arma: por eso la vida empieza abajo. Desde el segundo ya hay espadas, martillos y demás,
+  // y como los guardias son más altos también es más fácil darles: la vida sube en cada piso para que abajo no sea un paseo.
+  const tren=esTren(floorIndex),hp=.66+f*.118+(tren?(f-1)*.04:0)+depth*.4;
   const dmg=1+f*.09;
   const speed=1+f*.05;
   const fire=Math.max(.55,1-f*.07);
@@ -306,8 +306,8 @@ function damageBossPart(engine:GameEngine,boss:Enemy,part:BossPartState,dmg:numb
 /** El golpe de un amigo a una pieza de un jefe. */
 export function golpeaPieza(engine:GameEngine,boss:Enemy,id:string,dmg:number,crit:boolean) {const p=boss.bossParts?.find(q=>q.id===id);if(p)damageBossPart(engine,boss,p,dmg,crit);}
 
-/** En el atraco, el primer jefe se pelea casi siempre con la pistola, y al último se llega con menos objetos que antes: por eso aguantan menos. */
-const AGUANTA: Record<number, number> = { 0: .825, 5: .88 };
+/** En el atraco, el primer jefe se pelea casi siempre con la pistola, y al último se llega con menos objetos que antes: por eso aguantan menos. También el subjefe y el jefe del primer tramo del tren. */
+const AGUANTA: Record<number, number> = { 0: .75, 5: .88, 10: .84 };
 export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'|'boss', sc: floorIndexScale, aguanta = 1): Enemy {
   const hpMult = bossType === 'bread_banker' ? 4.2 : def.tren !== undefined ? 2.65 : tier === 'boss' ? 3.15 : tier === 'sub' ? 2.1 : 1.5;
   const hp = Math.round(def.hp * hpMult * aguanta * (1 + (sc.hp - 1) * 0.78) * (1 + (equipo - 1) * (def.tren === undefined ? POR_JUGADOR.jefe : POR_JUGADOR.jefeTren)));
@@ -417,7 +417,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
     case RoomType.SUBBOSS: {
       const pool = (FLOOR_SUBBOSS_POOL[delPeligro] ?? Object.keys(SUBBOSSES)).filter(id => SUBBOSSES[id]);
       const k = pick(pool.length ? pool : Object.keys(SUBBOSSES));
-      content.enemies.push(makeBossEnemy(SUBBOSSES[k], k, 'sub', sc));
+      content.enemies.push(makeBossEnemy(SUBBOSSES[k], k, 'sub', sc, esTren(engine.map.floorIndex) ? AGUANTA[engine.map.floorIndex] : 1));
       escolta(suEscolta,delPiso,true);
       if(refuerzo)escolta(refuerzo.sub,delPiso);
       break;
@@ -425,7 +425,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
     case RoomType.BOSS: {
       if(esTren(engine.map.floorIndex)) {
         const def=DEL_TREN[tramo(engine.map.floorIndex)];
-        content.enemies.push(makeBossEnemy(def,def.id,'boss',sc));
+        content.enemies.push(makeBossEnemy(def,def.id,'boss',sc,AGUANTA[engine.map.floorIndex]));
         preparaJefe(def.id,content,(size,vida,x,y,cosa)=>naceCosa(content,sc,size,vida,x,y,cosa));
         escolta(suEscolta,delPiso,true);
         if(refuerzo)escolta(refuerzo.jefe,delPiso);
