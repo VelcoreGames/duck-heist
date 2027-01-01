@@ -147,6 +147,8 @@ export interface Enemy {
   bossParts?:BossPartState[];
   /** Jefes del tren (src/tren/jefes.ts): qué está haciendo y cuántos cuadros le quedan abierto. Una `cosa` es algo que sacó un jefe, no un guardia. */
   hace?:string; abierto?:number; cosa?:Cosa;
+  /** Jefes (src/jefes): la pose en la que está, qué tanto va de ella (0 a 1) y qué tan arriba del piso anda. */
+  gesto?:string; gestoK?:number; alto?:number;
 }
 
 export type PickupType =
