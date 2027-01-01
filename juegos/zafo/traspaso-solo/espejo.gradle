@@ -1,0 +1,7 @@
+def espejo = 'https://maven-central.storage-download.googleapis.com/maven2'
+beforeSettings { s ->
+    s.pluginManagement.repositories { google(); maven { url espejo }; gradlePluginPortal() }
+}
+settingsEvaluated { s ->
+    [s.pluginManagement.repositories, s.dependencyResolutionManagement.repositories].each { rs -> rs.all { r -> if (r instanceof MavenArtifactRepository && r.url.toString().startsWith('https://repo.maven.apache.org')) r.url = espejo } }
+}

@@ -47,3 +47,7 @@ Las claves de lo guardado en el celular empiezan con `mdu_solo`; la app nueva de
 4. Ver con calma el cierre de ronda del dominó y las hojas de escoger color y a quién en Última carta: no dieron error, pero no se revisaron a ojo.
 
 Para ver un juego mientras se desarrolla: servidor de Vite en el puerto 5199 y `S=<carpeta> node solo.cjs <salida> <id>`. `mono.cjs` juega al azar en todos y avisa si algo truena o no cabe; `estado.cjs` abre una partida puesta a mano.
+
+## Para compilar la app de Android
+
+Los pasos son los de `juegos/zafo/README.md`. El SDK sale de dl.google.com. Si Maven Central falla a través del proxy, pasa `-I espejo.gradle` (está en esta carpeta) con la variable `MDU_GRADLE`. La app nueva lleva su propia llave de firma, que nunca va en este repositorio, y su huella se **agrega** a `public/.well-known/assetlinks.json` sin quitar las de los otros juegos.
