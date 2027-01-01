@@ -11,7 +11,7 @@ import { COMO_NUEVOS, REGLAS_NUEVAS } from '../src/textosNuevos.ts';
 import { COMO_MESAS, castigos, cronicaNueva, iguales, MESAS_NUEVAS, REGLAS_MESAS } from '../src/textosMesas.ts';
 import type { Asiento, Jugador, Mas, Mesa, JuegoMesa, Ronda, UltimoMesa } from '../src/tipos.ts';
 
-const jugadores = ['a', 'b', 'c'].map((id): Jugador => ({ id, nombre: id.toUpperCase(), puntos: 0, cumplidas: 0, cartas: 0, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, cara: null, gesto: null }));
+const jugadores = ['a', 'b', 'c'].map((id): Jugador => ({ id, nombre: id.toUpperCase(), puntos: 0, cumplidas: 0, cartas: 0, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, cara: 3, gesto: { n: 1, en: "2027-01-01T00:00:00Z" } }));
 const ronda = (juego: Ronda['juego'], mas: Partial<Ronda>): Ronda => ({ num: 1, juego, fase: 'resultado', clave: 'resultado', va: 1, de: 12, carta: 501, grupo: null, propia: null, van: ['a', 'b', 'c'], voy: true, soyImpostor: false, quien: null, empieza: null, saltar: null, faltan: [], mia: null, jugue: null, mano: null, opciones: null, respuestas: [], puntos: {}, desde: '', cartas: null, dato: null, pista: null, mas: null, ...mas });
 const ver = (r: Ronda, yo = 'a') => resultadoNuevo({ jugadores, yo: { id: yo, nombre: yo.toUpperCase(), puntos: 0, aceptaPicantes: false, nivel: 1, sinAlcohol: false, escudoHasta: null, proximaCarta: null } }, r);
 const asiento = (id: string, mas: Partial<Asiento> = {}): Asiento => ({ id, juega: true, fichas: 9, fiado: 0, apuesta: 0, ronda: 0, n: 0, listo: false, estado: null, gana: null, jugada: null, cartas: [], ...mas });

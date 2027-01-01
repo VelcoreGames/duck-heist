@@ -71,11 +71,13 @@ async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = fa
 }
 /** Con Google prendido, al abrir se ofrece la cuenta: dice "Ahora no" si salió. */
 const sinOferta = async p => { if (!web.ajustes.google) return; await p.waitForTimeout(600); if (await p.locator('dialog[open]').count()) await p.boton('Ahora no').click(); };
+/** El juego en la lista completa: los que ya jugó y los favoritos salen también arriba, en corto. */
+const juegoDe = (p, juego) => p.locator('.modo-juego').filter({ has: p.getByText(juego, { exact: true }) });
 async function crearSala(p, { juego = 'Clásico', modo = 'Pareja', dura = 'Una semana' } = {}) {
   await p.goto(DIR);
   await sinOferta(p);
   await p.boton('Crear una sala').click();
-  await p.locator('.modo-juego').filter({ has: p.getByText(juego, { exact: true }) }).click(); // los que ya jugó salen dos veces
+  await juegoDe(p, juego).click();
   // Los que solo son para dos, o para tres o más, no preguntan con quién.
   await p.getByLabel('¿Cómo te dicen?').waitFor(); const con = p.boton(new RegExp('^' + modo)); if (await con.count()) await con.click();
   if (/Clásico|^Calientes/.test(juego)) await p.boton(dura).click();
@@ -764,7 +766,7 @@ await caso('última carta: diez personas y manos enormes en un celular chico', a
   for (const b of await ana.locator('.manita button').all()) assert.ok((await b.boundingBox()).width >= 40);
   const [s] = await db.sql('select id from public.mdu_salas where codigo=$1', [codigo]);
   for (const n of ['Maximiliano José', 'WWWWWWWWWWWWWWWW', 'Mariana', 'Iris', 'Hugo', 'Fernanda', 'Tío Chuy', 'Ññandú 🌮']) await db.sql('insert into public.mdu_jugadores(sala_id,user_id,nombre,nombre_norm) values($1,$2,$3,$3)', [s.id, await db.nuevaCuenta(), n]);
-  await enMenu(ana, 'Cambiar de juego'); await ana.boton(/^Yo nunca/).click(); await ana.ver('¿Tú qué dices?'); await enMenu(ana, 'Cambiar de juego'); await ana.boton(/^Última carta/).click(); await ana.ver('Mano 1 de 3'); assert.equal(await ana.locator('.tira li').count(), 10); await ana.foto('B2-ultima-diez-chico');
+  await enMenu(ana, 'Cambiar de juego'); await ana.boton(/^Yo nunca/).click(); await ana.ver('¿Tú qué dices?'); await enMenu(ana, 'Cambiar de juego'); await juegoDe(ana, 'Última carta').click(); await ana.ver('Mano 1 de 3'); assert.equal(await ana.locator('.tira li').count(), 10); await ana.foto('B2-ultima-diez-chico');
   await db.sql(`update public.mdu_ultimas set turno=(select id from public.mdu_jugadores where sala_id=$1 and nombre='WWWWWWWWWWWWWWWW'),paso=paso+1 where sala_id=$1`, [s.id]); await db.sql('update public.mdu_salas set rev=rev+1 where id=$1', [s.id]); await ana.ver('Le toca a WWWWWWWWWWWWWWWW'); await ana.foto('B2-ultima-diez-turno-chico');
 });
 
@@ -1378,7 +1380,7 @@ await caso('noche de juegos: la lista, la tabla que suma, el que sigue entra sol
   await db.sql(`update public.mdu_salas set termina_en=now()-interval '17 seconds',rev=rev+1 where codigo=$1`, [codigo]); for (const p of [ana, beto, caro]) await p.locator('.ronda').waitFor({ timeout: 15000 });
   const [{ tipo }] = await db.sql('select tipo from public.mdu_salas where codigo=$1', [codigo]); assert.equal(tipo, 'paranoia');
   await fin(beto); await ana.boton('Ver quién ganó la noche').waitFor(); await ana.foto('N7-acabo-lista', 1300); await ana.boton('Ver quién ganó la noche').click();
-  for (const p of [ana, beto, caro]) await p.ver('Jugaron 2 juegos.'); await ana.foto('N8-campeon', 1800); await beto.foto('N8-campeon-chico', 100);
+  for (const p of [ana, beto, caro]) await p.ver('Jugaron 2 juegos.'); await ana.waitForTimeout(2600); await ana.foto('N8-campeon', 1800); await beto.foto('N8-campeon-chico', 100);
   await ana.boton('Presumir').click(); await ana.locator('.muestra img').waitFor(); await ana.foto('N9-presumir', 500); await ana.boton('Cerrar').click();
   await beto.boton('Todavía no acaba').click(); await ana.boton('Jugar otra vez').waitFor(); await ana.boton('Terminar la noche').click(); await beto.boton('Otra noche').click(); await beto.foto('N10-otra-noche-chico', 500); await beto.locator('.modo-juego', { hasText: 'Más probable' }).click(); await ana.ver('¿Por quién votas?');
   assert.deepEqual((await db.sql('select noche from public.mdu_salas where codigo=$1', [codigo])).map(x => x.noche), [2]);
@@ -1417,7 +1419,7 @@ await caso('preguntas del grupo: cada quien escribe las suyas, salen sin decir d
   await beto.boton('Reto', { exact: true }).click(); await beto.getByLabel('Reto para quien le toque').fill('Imita a quien llegó tarde'); await beto.boton('Agregar').click(); await beto.ver('Imita a quien llegó tarde'); await beto.boton('Cerrar').click();
   await ana.boton(/^Preguntas del grupo/).click(); await ana.ver('Todavía no escribes ninguna.'); assert.equal(await ana.getByText('baño de la oficina').count(), 0, 'las de los demás son sorpresa'); await ana.boton('Cerrar').click();
   // Con varias escritas salen luego luego.
-  await db.sql(`insert into public.mdu_propias(user_id,modo,mazo,texto) select user_id,'amigos','nunca','Yo nunca he cantado en el baño de la oficina '||n||' veces.' from public.mdu_jugadores,generate_series(2,9) n where nombre='Beto' and sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo]);
+  await db.sql(`insert into public.mdu_propias(user_id,modo,mazo,texto) select user_id,'amigos','nunca',x from public.mdu_jugadores,unnest(array['Yo nunca me he dormido en una junta.','Yo nunca le he dicho "mamá" a mi jefa.','Yo nunca me he comido el pastel de otra persona.','Yo nunca he dejado en visto a Caro.','Yo nunca he llegado tarde por la torta.','Yo nunca he bailado arriba de una silla.','Yo nunca he dicho que ya iba en camino desde la cama.','Yo nunca he cantado en un camión.']) x where nombre='Beto' and sala_id=(select id from public.mdu_salas where codigo=$1)`, [codigo]);
   await ana.boton('Empezar').click(); await ana.ver('¿Tú qué dices?'); let salio = false;
   for (let i = 0; i < 15 && !salio; i++) { salio = await ana.getByText('Del grupo').count() > 0; if (!salio) { for (const p of [ana, beto, caro]) await p.boton('Yo nunca').click(); await ana.boton('Siguiente carta').click(); for (const p of [ana, beto, caro]) await p.ver(`Carta ${i + 2} de 15`); } }
   await ana.ver('Del grupo'); assert.equal(await ana.getByText('Beto escribió').count(), 0); await ana.foto('G3-sale', 800); await beto.foto('G3-sale-chico', 100);

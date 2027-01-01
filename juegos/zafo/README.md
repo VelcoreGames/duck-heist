@@ -19,6 +19,18 @@ Son 44 en total. La lista completa, con cuántas personas pide cada uno, está e
 
 **Los calientes** (Calientes, Preguntas calientes y Antojos) son para dos personas mayores de edad. Cada quien escoge en secreto su nivel (Coqueto, Caliente o Sin censura) y se juega con el más bajo de los dos; en `cartas.json` y `mazos.json` cada carta dice su `nivel`. Pasar nunca quita puntos, nunca se dice quién no quiso, y ahí no hay modo tragos. Son puro texto: sus dibujos son símbolos neutrales, y ni los avisos ni la página dicen cómo se llaman las cartas.
 
+**La noche de juegos.** La sala suma lo que se gana en cada juego: 3 puntos el primer lugar, 2 el segundo y 1 el tercero, y en un empate todos se llevan lo del lugar más alto. No cuentan los juegos sin puntos ni los calientes. Se puede armar una lista de hasta 12 juegos (pasan solos de uno al otro, y cualquiera puede pausarla) y pedir campeón cuando quieran. Lo decide la base (`20270108_me_debes_una_noche.sql`); en el celular está en `src/noche.ts` y `src/piezas/Noche.tsx`.
+
+**¿Qué jugamos?** `src/sugerir.ts` propone según cuántos son y el ambiente, sin repetir lo último que jugaron. Los favoritos y los últimos se guardan en el celular (`src/gustos.ts`).
+
+**Presumir.** `src/presumir.ts` dibuja la imagen del podio en el celular y abre el menú de compartir. Los calientes no llevan ese botón.
+
+**Preguntas del grupo.** Cada quien escribe las suyas (hasta 80) para Yo nunca, Más probable, Paranoia, Más a fondo y Pregunta o reto. Salen revueltas con las de siempre, sin decir de quién son, y una no se repite con quien ya la vio.
+
+**Caras y reacciones.** 20 caras dibujadas en `src/dibujos/caras.ts`; una reacción sale en todos los celulares y no interrumpe el turno.
+
+**Un solo celular.** Yo nunca, Pregunta o reto y El Impostor sin sala: las reglas están en `src/celular.ts` y la pantalla en `src/pantallas/UnCelular.tsx`. Todo se queda en ese celular. Hace falta haber abierto la página: el juego no se guarda para abrirlo sin conexión.
+
 **Para deberse cartas:**
 
 | Modo | Cómo va |
