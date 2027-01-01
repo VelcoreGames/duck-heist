@@ -104,7 +104,9 @@ const PASOS = [{ l: [[6, -50], [18.5, -30], [17.5, -5]], c: [[-4, -50], [-11, -2
   { l: [[6, -34], [28, -28], [28, -5]], c: [[-4, -34], [-16, -12], [-37, -5]] }, { l: [[6, -47], [15, -25], [3, -5]], c: [[-4, -47], [-3, -24], [-23, -17]] }, { l: [[4, -47], [22, -32], [30, -5]], c: [[-6, -47], [-22, -29], [-25, -5]] },
   { l: [[6, -48], [14, -27], [7, -5]], c: [[-4, -48], [-1, -26], [-13, -7]] }, { l: [[7, -50], [25, -45], [17, -26]], c: [[-3, -50], [11, -39], [-5, -25]] }, { l: [[10, -33], [35, -31], [38, -5]], c: [[-2, -33], [-23, -18], [-46, -5]] }, { l: [[7, -48], [28, -47], [39, -29]], c: [[-4, -48], [-22, -39], [-41, -31]] }, { l: [[6, -43], [25, -29], [33, -5]], c: [[-4, -43], [-24, -27], [-34, -5]] },
   /* 15 patada, 16 paso cruzado */
-  { l: [[6, -49], [24, -41], [43, -44]], c: [[-4, -49], [-10, -27], [-15, -5]] }, { l: [[6, -44], [16, -22], [-6, -5]], c: [[-4, -44], [14, -29], [27, -5]] }];
+  { l: [[6, -49], [24, -41], [43, -44]], c: [[-4, -49], [-10, -27], [-15, -5]] }, { l: [[6, -44], [16, -22], [-6, -5]], c: [[-4, -44], [14, -29], [27, -5]] },
+  /* 17 patada en el aire, 18 barrida a ras de suelo, 19 rodilla en alto */
+  { l: [[7, -47], [27, -46], [43, -41]], c: [[-3, -47], [10, -33], [-11, -26]] }, { l: [[8, -31], [28, -18], [45, -5]], c: [[-4, -31], [15, -26], [-6, -5]] }, { l: [[6, -47], [27, -44], [23, -22]], c: [[-4, -47], [-9, -27], [-16, -5]] }];
 /* la cadera de cada postura mueve al tronco */
 const CADERA = PASOS.map(({ l, c }) => [(l[0][0] + c[0][0]) / 2 - 1, l[0][1] + 50]);
 function piernas(l, k, pose = 0) {
@@ -298,7 +300,7 @@ function armaMano(w, k, ang, shut = false, hd = false) {
   return guarda(['a', w.f, w.t.join('+'), w.st, w.relic ? 1 : 0, w.fus ? 1 : 0, k, ang, shut ? 1 : 0, hd].join('|'), () => {
     const a = ang * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), sc = [.82, .88, .92][w.st], kk = k * sc, g = EMPUNE[w.f], V = ANCHO_V[w.f] || 21, U = w.f === 'dagas' ? [-30, 34] : w.f === 'guanteletes' ? [-28, 34] : w.f === 'escudo' ? [-40, 42] : [-49, 52]; let x0 = 0, y0 = 0, x1 = 0, y1 = 0;
     for (const u of U) for (const v of [-V, V]) { const x = ((u - g) * cs + v * sn) * kk, y = (-(u - g) * sn + v * cs) * kk; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } const ax = Math.ceil(4 - x0), ay = Math.ceil(4 - y0);
-    const R = new Raster(Math.ceil(ax + x1 + 4), Math.ceil(ay + y1 + 4)); R.mano = 1; R.grp(ax - g * cs * kk, ay + g * sn * kk, ang, kk); const m = matiz(w), an = SHAPE[w.f](R, m, w.st, shut); if (kk > 1.1) adornos(R, w, an); volumen(R, clamp(12 * kk, 9, 26)); R.outline(LINEA); if (kk > 1.4) R.outline(LINEA); const c = R.canvas(); c.hd = hd ? 1 : 0; return { c, ax, ay, ang };
+    const R = new Raster(Math.ceil(ax + x1 + 4), Math.ceil(ay + y1 + 4)); R.mano = 1; R.grp(ax - g * cs * kk, ay + g * sn * kk, ang, kk); const m = matiz(w), an = SHAPE[w.f](R, m, w.st, shut); if (kk > 1.1) adornos(R, w, an); volumen(R, clamp(12 * kk, 9, 26)); R.outline(LINEA); if (kk > 1.4) R.outline(LINEA); const c = R.canvas(); c.hd = hd ? 1 : 0; /* largo real de la hoja desde la mano, para su estela */ let l = 0; const q = c.getContext('2d').getImageData(0, 0, c.width, c.height), cw = q.width; for (let n = 3; n < q.data.length; n += 4) if (q.data[n] > 90) { const X = (n >> 2) % cw - ax, Y = ((n >> 2) / cw | 0) - ay, z = X * cs - Y * sn; if (z > l) l = z; } return { c, ax, ay, ang, l };
   });
 }
 /* Guardia [cercana, lejana]: mano en unidades y ángulo del arma, con el rival a la derecha */
@@ -312,6 +314,7 @@ const DOBLE = ['espada', 'katana', 'hacha', 'mazo', 'mandoble', 'guadana', 'lanz
 const claseArma = f => FILO.includes(f) ? 'tajo' : PESADO.includes(f) ? 'mazazo' : f === 'lanza' ? 'estocada' : f === 'arco' ? 'tiro' : f === 'baston' ? 'conjuro' : 'golpe';
 /* el peleador se dibuja en pixel fino: dos por unidad de pantalla */
 const escala = u => Math.round(u * 40) / 20;
+const ESTELA = ['espada', 'katana', 'dagas', 'guadana', 'hacha', 'mazo', 'mandoble', 'lanza', 'baston'];
 class Luchador {
   constructor(look, s, atras = false) { this.atras = atras; this.W = [null, null]; this.z = 1; this.blanco = 0; this.l = look; this.s = s; this.m = s ? -1 : 1; this.base = atras; this.vol = 0; this.aire = 0; this.barre = 0; this.ox = this.oy = this.sx = 0; this.vis = 1; this.cae = 0; this.golpe = -1; this.t = s * 900; this.h = [0, 1].map(() => ({ x: 0, y: 0, a: 0 })); this.g = [null, null]; this.est = [[], []]; this.inc = 0; this.p = null; this.cad = [0, 0]; this.cansa = 0; this.fan = null; }
   get estampa() { const w = this.W[0] || this.W[1]; return this.l.err || !w ? [3, 4] : ESTAMPA[w.f]; }
@@ -359,12 +362,20 @@ class Luchador {
       if (!funda) arma(); cx.drawImage(b.c, qx - b.ox, qy + ba - b.oy); pu(); if (funda) arma();
     } cx.restore();
   }
+  /* la hoja deja una cinta de luz: filo blanco por fuera y el color del elemento hacia la mano, más delgada mientras más vieja */
+  cinta(cx, w, l, e, a, x, y) {
+    const T = Clock.t, K = this.m * (this.vol ? -1 : 1) * 2 / this.z, V = 2 / this.z; e.push([a, x, y, this.ox, this.oy, T]); while (e.length > 2 && T - e[0][5] > 150) e.shift(); if (e.length < 2) return;
+    const C = []; let gira = 0;
+    for (let n = 0; n + 1 < e.length; n++) { const A = e[n], B = e[n + 1], q = Math.max(1, Math.ceil(Math.abs(B[0] - A[0]) / 9)); gira += Math.abs(B[0] - A[0]); for (let j = n ? 1 : 0; j <= q; j++) { const t = j / q, g = lerp(A[0], B[0], t) * Math.PI / 180; C.push([lerp(A[1] + (A[3] - this.ox) * K, B[1] + (B[3] - this.ox) * K, t), lerp(A[2] + (A[4] - this.oy) * V, B[2] + (B[4] - this.oy) * V, t), Math.cos(g), -Math.sin(g)]); } } if (gira < 14) return;
+    const R = TYPES[w.t[0]].r, R2 = w.fus ? TYPES[w.t[1]].r : R, N = C.length - 1, al = cx.globalAlpha * clamp(gira / 70, 0, 1), banda = (u, v, c, o) => { cx.globalAlpha = al * o; cx.fillStyle = c; cx.beginPath(); for (let n = 0; n <= N; n++) { const q = C[n], r = l * (1 - u * .66 * (n / N) ** .8); cx.lineTo(Math.round(q[0] + q[2] * r), Math.round(q[1] + q[3] * r)); } for (let n = N; n >= 0; n--) { const q = C[n], r = l * (1 - v * .66 * (n / N) ** .8); cx.lineTo(Math.round(q[0] + q[2] * r), Math.round(q[1] + q[3] * r)); } cx.fill(); };
+    cx.save(); banda(.7, 1, R2[3], .45); banda(.42, .72, R2[2], .7); banda(.16, .44, R[1], .88); banda(0, .18, '#ffffff', .96); cx.restore();
+  }
   arma(cx, w, k, p, x, y, d, i) {
     const S = armaMano(w, k, p.base, (d.blink || 0) % 4200 < 130), gira = p.a - p.base + (d.gira || 0), pinta = (im, gr, al, X = x, Y = y) => { cx.save(); cx.globalAlpha *= al; cx.translate(Math.round(X), Math.round(Y)); if (gr) cx.rotate(-gr * Math.PI / 180); if (d.sc < 1) cx.scale(d.sc, d.sc); cx.drawImage(im, -S.ax, -S.ay); cx.restore(); };
     /* el arma alumbra: resplandor de su elemento a media hoja */
     if (d.vis > .5 && d.sc >= 1) { const g = p.a * Math.PI / 180, n = w.f === 'escudo' || w.f === 'guanteletes' ? 0 : w.f === 'arco' ? 8 : 24, im = resplandor(TYPES[w.fus && Math.sin(Clock.t / 420) > 0 ? w.t[1] : w.t[0]].r[2], 30), q = Math.round(74 * k); cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha *= OPTS.calm ? .42 : .42 + Math.sin(Clock.t / 340 + i * 2) * .07; cx.drawImage(im, Math.round(x + Math.cos(g) * n * k - q / 2), Math.round(y - Math.sin(g) * n * k - q / 2), q, q); cx.restore(); }
     /* estela del golpe */
-    const e = this.est[i]; if ((this.golpe === i || this.golpe === 2) && !OPTS.calm) { const c = silhouette(S.c, TYPES[w.t[0]].r[1]), c2 = w.fus ? silhouette(S.c, TYPES[w.t[1]].r[1]) : c; e.forEach(([g, X, Y], n) => { const [b, U, V] = e[n + 1] || [gira, x, y]; pinta(c, g, .1 + n * .09, X, Y); pinta(c2, (g + b) / 2, .13 + n * .09, (X + U) / 2, (Y + V) / 2); }); e.push([gira, x, y]); if (e.length > 5) e.shift(); } else if (e.length) e.length = 0;
+    const e = this.est[i]; if ((this.golpe === i || this.golpe === 2) && !OPTS.calm) { if (ESTELA.includes(w.f)) this.cinta(cx, w, S.l, e, p.a, x, y); else { const c = silhouette(S.c, TYPES[w.t[0]].r[1]), c2 = w.fus ? silhouette(S.c, TYPES[w.t[1]].r[1]) : c; e.forEach(([g, X, Y], n) => { const [b, U, V] = e[n + 1] || [gira, x, y]; pinta(c, g, .1 + n * .09, X, Y); pinta(c2, (g + b) / 2, .13 + n * .09, (X + U) / 2, (Y + V) / 2); }); e.push([gira, x, y]); if (e.length > 5) e.shift(); } } else if (e.length) e.length = 0;
     pinta(d.sc < 1 || (d.fl > 0 && !OPTS.calm && Math.floor(d.fl / 45) & 1) ? silhouette(S.c, '#ffffff') : S.c, gira, clamp(d.vis, 0, 1));
   }
 }
