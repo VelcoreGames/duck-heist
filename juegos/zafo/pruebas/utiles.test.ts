@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { acomodar, normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, sigueDe, cerradasNuevas } from '../src/utiles.ts';
+import { acomodar, normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, sigueDe, cerradasNuevas, losDemas } from '../src/utiles.ts';
 import { comoVa, cronicaTurno, cronicaUltima, GRUPOS, lista, loQueQueda, MODOS } from '../src/textos.ts';
 import { nombreNaipe, ordenar, paloDe, sePuede, sigueEn, valorDe } from '../src/naipes.ts';
 import { completar, resultado } from '../src/rondas.ts';
@@ -198,4 +198,19 @@ test('cada carta tiene su propio dibujo, y todos están bien escritos', () => {
   // Los iconos de los juegos: uno distinto para cada quien, bien escritos y que no se salgan mucho del cuadro.
   assert.deepEqual(Object.keys(ICONO).sort(), MODOS.map(m => m.id).sort()); assert.equal(new Set(Object.values(ICONO)).size, MODOS.length);
   for (const [k, v] of Object.entries(ICONO)) { assert.ok(!/NaN|undefined/.test(v), k); assert.equal((v.match(/<g\b/g) ?? []).length, (v.match(/<\/g>/g) ?? []).length, k); }
+});
+
+test('quienes faltan salen en el orden de la sala y sin mí', () => {
+  const sala = ['a', 'b', 'c'].map(id => ({ id }));
+  assert.deepEqual(losDemas(['c', 'b'], 'a', sala), ['b', 'c']);
+  assert.deepEqual(losDemas(['c', 'a', 'b'], 'b', sala), ['a', 'c']);
+  assert.deepEqual(losDemas([], 'a', sala), []);
+});
+
+test('la pantalla que se baja para cada juego de baraja es la que lo tiene', () => {
+  const lee = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const bajan = [...lee('../src/pantallas.tsx').match(/CON_BARAJA: Tipo\[\] = \[([^\]]+)\]/)![1]!.matchAll(/'(\w+)'/g)].map(x => x[1]).sort();
+  const tiene = [...lee('../src/pantallas/Baraja.tsx').match(/const JUEGOS = \{([^}]+)\}/)![1]!.matchAll(/(\w+):/g)].map(x => x[1]).sort();
+  assert.ok(tiene.length > 10);
+  assert.deepEqual(bajan, tiene);
 });

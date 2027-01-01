@@ -43,7 +43,7 @@ export function Entrada({ codigoInicial, salas, invitaciones, responder, aviso, 
   const [borrar, setBorrar] = useState<ResumenSala | null>(null);
   const enLinea = useEnLinea(), temporada = temporadaDe();
   // Lo más probable es que siga esto: se baja mientras lee.
-  useEffect(() => { const t = setTimeout(Crear.trae, 1500); return () => clearTimeout(t); }, []);
+  useEffect(() => { const t = setTimeout(() => { Crear.trae(); HojaGuias.trae(); }, 1200); return () => clearTimeout(t); }, []);
 
   const entrar = async (e: FormEvent) => {
     e.preventDefault();

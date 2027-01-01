@@ -39,7 +39,7 @@ mazo.addEventListener('click', () => saca(true)); $('sacar').addEventListener('c
 /* ===== Los 44 juegos: al tocar uno sale su captura y cómo va ===== */
 {
   const botones = [...document.querySelectorAll('.modos button')]; let cual = botones[0], tocado = false;
-  const foto = b => `/media/zafo/modo-${b.dataset.id}-v2.webp`;
+  const foto = b => `/media/zafo/modo-${b.dataset.id}-v3.webp`;
   const dice = () => {
     const d = cual.dataset, [a, b] = d.gente.split('-');
     $('modo-n').textContent = cual.textContent; $('modo-c').textContent = deDos(d.como); $('modo-g').textContent = a === b ? di('Para dos', 'For two') : di(`De ${a} a ${b} personas`, `${a} to ${b} players`);

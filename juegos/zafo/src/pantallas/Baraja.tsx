@@ -29,6 +29,7 @@ import { Conquian, Presidente } from './MesaNaipes';
 import { Papelitos } from './MesaPapelitos';
 import { Autobus, Dudo, Piramide, Pirinola, TodosLosDados } from './MesaPeda';
 import { ElRey } from './MesaRey';
+import { losDemas } from '../utiles';
 
 const JUEGOS = { veintiuna: Casa, siete: Casa, mayor: Escalera, poker: Poker, caballos: Caballos, mentirosa: Mentirosa, burro: Burro, loteria: Loteria, rey: ElRey, piramide: Piramide, autobus: Autobus, pirinola: Pirinola, presidente: Presidente, dudo: Dudo, conquian: Conquian, memorama: Memorama, papelitos: Papelitos };
 
@@ -61,7 +62,7 @@ export function Baraja({ estado, mesa: m, conexion, alSalir }: { estado: Estado;
       finally { setOcupado(false); }
     },
   };
-  const faltan = m.faltan.filter(id => id !== yo.id);
+  const faltan = losDemas(m.faltan, yo.id, jugadores);
   // En la Lotería las cartas salen con el reloj, sin que la base avise: cuando se acaban puede cerrar cualquiera.
   const seguir = saltar <= ahora() && (m.juego === 'loteria' || faltan.length > 0);
 

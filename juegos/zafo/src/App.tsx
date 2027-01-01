@@ -14,12 +14,11 @@ import { Cortina } from './piezas/Cortina';
 import { CarasDeSala } from './piezas/Persona';
 import { Flotan } from './piezas/Reacciones';
 import { esDeUno } from './celular';
-import { anotarUltimo } from './gustos';
+import { anotarUltimo, caraGuardada, nombreGuardado } from './gustos';
 import { recordarLista } from './noche';
 import { tiembla } from './reloj';
 import { useSala } from './useSala';
 import { vioGuia } from './vistas';
-import { nombreGuardado, caraGuardada } from './gustos';
 import { llevarCara } from './miCara';
 import { Cargando } from './perezosa';
 import { Entrada } from './pantallas/Entrada';
@@ -193,7 +192,7 @@ function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: str
   }, [codigo]);
   return (
     <Explicando value={falta}><CarasDeSala value={caras}>
-      {guia && <Guia key={guia} tipo={guia} alTerminar={() => acabo(n => n + 1)} />}
+      {guia && <Guia key={`guia ${guia}`} tipo={guia} alTerminar={() => acabo(n => n + 1)} />}
       {estado && <Flotan estado={estado} ahora={conexion.ahora} />}
       {!conectado && <div className="sin-conexion" role="status">{T.sinConexion}</div>}
       {telon && <Cortina key={telon.num} tipo={telon.tipo} alAbrir={() => setTelon(t => t && { ...t, tapa: false })} alTerminar={() => setTelon(null)} />}

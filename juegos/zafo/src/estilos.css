@@ -440,7 +440,7 @@ dialog { color: #fff; border: 0; padding: 0; } dialog::backdrop { background: #1
 /* Explicación */
 /* Cómo se juega cada juego: la escena va sobre el color del juego y se agranda o se achica según lo que mida el celular. */
 .guia { flex: 1; display: flex; flex-direction: column; gap: 14px; }
-.guia-escena { flex: 1 1 300px; min-height: 232px; position: relative; display: grid; place-items: center; container-type: size; overflow: clip; border-radius: 28px; background: radial-gradient(circle at 50% 38%, #ffffff2e, #ffffff00 68%), var(--fondo); color: var(--letra); }
+.guia-escena { flex: 1 1 232px; min-height: 232px; position: relative; display: grid; place-items: center; container-type: size; overflow: clip; border-radius: 28px; background: radial-gradient(circle at 50% 38%, #ffffff2e, #ffffff00 68%), var(--fondo); color: var(--letra); }
 .g { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; width: 100%; padding: 16px 14px; } .g > * { flex: none; max-width: 100%; animation: entra .45s ease-out backwards; } .g > :nth-child(2) { animation-delay: .28s; } .g > :nth-child(3) { animation-delay: .5s; } .g > :nth-child(4) { animation-delay: .7s; }
 @container (height < 285px) { .g { zoom: .82; gap: 13px; } } @container (height < 245px) { .g { zoom: .74; } } @container (height > 400px) and (width > 330px) { .g { zoom: 1.14; gap: 22px; } }
 .guia-dice { text-align: center; text-wrap: balance; min-height: 7.4em; } .guia-dice h3 { font-size: 27px; line-height: 1.05; margin-bottom: 6px; } .guia-dice p { font-weight: 600; font-size: 17px; line-height: 1.35; color: var(--suave); }
@@ -494,7 +494,7 @@ dialog { color: #fff; border: 0; padding: 0; } dialog::backdrop { background: #1
 .abanico-portada .tapada { aspect-ratio: 2 / 3; }
 
 /* ---- La entrada: la temporada, las invitaciones y estar sin internet. */
-.temporada { --fondo: #24408f; --letra: #ffe08a; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 8px; margin: 0; padding: 8px 18px; border-radius: 99px; background: var(--fondo); color: var(--letra); line-height: 1.2; text-align: center; animation: asoma .4s .5s var(--rebote) backwards; } .temporada small { font-size: 14px; font-weight: 600; color: #fff; }
+.temporada { --fondo: #24408f; --letra: #ffe08a; align-self: center; display: flex; flex-direction: column; gap: 1px; margin: 0; padding: 8px 20px 9px; border-radius: 20px; background: var(--fondo); color: var(--letra); line-height: 1.2; text-align: center; animation: asoma .4s .5s var(--rebote) backwards; } .temporada small { font-size: 14px; font-weight: 600; color: #fff; }
 .temporada[data-de='amor'] { --fondo: #b3164a; --letra: #ffd3df; } .temporada[data-de='patrias'] { --fondo: #0c6b3f; --letra: #ffe9a8; } .temporada[data-de='muertos'] { --fondo: #6a2391; --letra: #ffb347; } .temporada[data-de='posadas'] { --fondo: #a31f2b; --letra: #ffe08a; }
 .te-invitan { display: flex; flex-direction: column; gap: 12px; padding: 14px; border-radius: 24px; background: #fff; color: var(--tinta); animation: asoma .45s var(--rebote) backwards; } .te-invitan-de { display: flex; align-items: center; gap: 12px; line-height: 1.25; } .te-invitan-de .cara { animation: brinco .5s .3s backwards; } .te-invitan-de span:last-child { min-width: 0; overflow-wrap: anywhere; } .te-invitan-de b { display: block; font: 400 21px/1.1 var(--titulo); } .te-invitan-de small { font-size: 14px; font-weight: 600; color: #5d4d68; } .te-invitan .error { margin: 0; }
 .callar { align-self: center; min-height: 40px; margin: -6px 0 -8px; padding: 4px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; color: #5d4d68; text-decoration: underline; text-underline-offset: 3px; }
@@ -513,7 +513,7 @@ dialog { color: #fff; border: 0; padding: 0; } dialog::backdrop { background: #1
 .ganadores .nombre, .partidas .nombre { flex: 1; } .ganadores .nombre > *, .partidas .nombre > * { display: block; overflow-wrap: anywhere; } .ganadores .nombre b, .partidas .nombre b { font-size: 17px; } .ganadores small, .partidas small { font-size: 14px; font-weight: 500; color: var(--suave); } .partidas .gane { font-weight: 700; color: var(--amarillo); }
 .ganadores .lo-suyo { display: flex; align-items: center; gap: 6px; margin-top: 2px; } .lo-suyo svg { flex: none; width: 24px; height: 24px; }
 .noches { flex: none; text-align: center; line-height: 1; } .noches b { display: block; font: 400 32px/1 var(--titulo); color: var(--amarillo); } .partidas time { flex: none; align-self: flex-start; max-width: 84px; padding-top: 3px; font-size: 13px; font-weight: 600; color: var(--suave); text-align: right; } .partidas .modo-icono { width: 52px; height: 52px; display: grid; place-items: center; }
-.historial-cuenta:empty { display: none; } .vacio > .icono { opacity: .5; margin-bottom: 10px; }
+.historial-cuenta:empty { display: none; } .vacio > .icono { display: block; margin: 0 auto 10px; opacity: .5; }
 
 
 /* Caras y reacciones */

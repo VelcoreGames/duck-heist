@@ -18,7 +18,7 @@ import { G } from '../textosGente';
 import { H } from '../textosNoche';
 import { Reparte } from '../piezas/Tragos';
 import { useTic, type Conexion } from '../useSala';
-import { colorDe, letras } from '../utiles';
+import { colorDe, letras, losDemas } from '../utiles';
 import { Marcador } from './Marcador';
 import { Bomba, Explica, MINUTO } from './MiTurno';
 import { Tapada, finNuevo, tarjetaNueva, vistaNueva, type DeRonda, type QueRonda, type Vista } from './RondasNuevas';
@@ -131,7 +131,7 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
       marcas={r.fase !== 'resultado' ? [] : r.respuestas.filter(a => a.fase === 'responder').map(a => ({ id: a.jugador, nombre: nombre(a.jugador), valor: Number(a.valor), color: colorDe(jugadores.findIndex(j => j.id === a.jugador)) }))} />
   );
   const puesta = r.juego !== 'frase' ? null : r.fase === 'elegir' ? (mia ? Number(mia) : null) : r.jugue ?? (elegida.aqui === aqui ? elegida.carta : null);
-  const faltan = r.faltan.filter(id => id !== yo.id).map(id => nombre(id));
+  const faltan = losDemas(r.faltan, yo.id, jugadores).map(id => nombre(id));
   const contesto = !r.voy || !r.faltan.includes(yo.id);
   const fin = r.fase === 'resultado' ? resultado(estado, r, n => TARJETAS[n]) : null;
   const ganadora = r.juego === 'frase' && fin ? fin.filas.filter(f => f.marca) : [];

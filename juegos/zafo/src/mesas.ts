@@ -2,6 +2,7 @@ import type { Asiento, Estado, Mesa } from './tipos';
 import { R, lista } from './textos.ts';
 import { B } from './textosBaraja.ts';
 import { J, castigos } from './textosMesas.ts';
+import { losDemas } from './utiles.ts';
 import { PALOS_ES, conFichas, cuanto, manoDePoker, vale } from './baraja.ts';
 
 /** Lo que recibe la pantalla de cada juego de baraja. */
@@ -13,7 +14,7 @@ export interface DeMesa {
 }
 
 /** Los nombres de quienes faltan, sin contarme. */
-export const faltanDe = ({ m, estado, nombre }: DeMesa) => m.faltan.filter(id => id !== estado.yo.id).map(nombre);
+export const faltanDe = ({ m, estado, nombre }: DeMesa) => losDemas(m.faltan, estado.yo.id, estado.jugadores).map(nombre);
 /** Las fichas que se enseñan: mientras los caballos corren todavía no se cuenta lo que se ganó. */
 export const fichasDe = (m: Mesa, a: Asiento, corre: boolean) => a.fichas - (corre && m.fase === 'correr' && (a.gana ?? 0) > 0 ? a.gana! + a.apuesta : 0);
 

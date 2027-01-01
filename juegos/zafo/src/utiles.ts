@@ -112,3 +112,9 @@ export function acomodar(marcas: Marca[]): (Marca & { piso: number })[] {
 
 /** Sin acentos ni mayúsculas, para buscar. La ñ se queda como n. */
 export const plano = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** Los demás de esa lista, sin mí y en el orden de la sala: la base no promete ninguno. */
+export const losDemas = (ids: string[], yo: string, jugadores: { id: string }[]) => {
+  const va = (id: string) => jugadores.findIndex(j => j.id === id);
+  return ids.filter(id => id !== yo).sort((a, b) => va(a) - va(b));
+};
