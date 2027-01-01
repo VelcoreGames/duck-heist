@@ -238,6 +238,8 @@ export const JUEGOS = [
     medidaFotos: [1280, 720],
     fotos: [
       ['forjalma/vera-v6', ['Vera, la cazadora, controlada por sus propias armas', 'Vera the hunter, controlled by her own weapons']],
+      ['forjalma/eira-v6', ['Eira, la doctora del Archivo Helado, entre los que duermen', 'Eira, the doctor of the Frozen Archive, among the sleepers']],
+      ['forjalma/tarek-v6', ['Magia de agua contra Tarek, en el fondo de la mina', 'Water magic against Tarek, at the bottom of the mine']],
       ['forjalma/nerea-v6', ['Un ataque combinado contra la capitana Nerea', 'A combined attack on Captain Nerea']],
       ['forjalma/sombra-v5', ['Magia de sombra: tres garras abren al Errante', 'Shadow magic: three claws tear into the Errante']],
       ['forjalma/rayo-v6', ['Un trueno cae sobre Dos Caras y su espada de dos almas', 'Thunder strikes Dos Caras and his two-soul sword']],
@@ -261,6 +263,7 @@ export const JUEGOS = [
       foto: ['forjalma-cel-v4.webp', 1688, 780, ['Forjalma en un celular, con la cruceta a la izquierda y los botones a la derecha', 'Forjalma on a phone, with the D-pad on the left and the buttons on the right']],
     },
     novedades: [
+      ['2027-01-01', ['Versión 1.7: fuego, tierra y hielo', 'Version 1.7: fire, earth and ice'], ['Sigue la historia, parte 2: tres orbes más, el Paso Volcánico, el Cañón Roto, las Ruinas Heladas y sus tres guaridas. Cada orbe te da un poder en el mapa para abrir secretos en zonas viejas, a algunos Juramentados los puedes perdonar y hay once encargos nuevos. También corregimos las comillas, que salían como signos de pregunta. Tu partida sigue donde la dejaste.', 'The story goes on in part 2: three more orbs, the Volcanic Pass, the Broken Canyon, the Frozen Ruins and their three lairs. Each orb grants a power on the map that opens secrets in old zones, some of the Sworn can be forgiven, and there are eleven new side jobs. We also fixed quotation marks that showed up as question marks. Your save carries on where you left it.']],
       ['2027-01-01', ['Versión 1.6: tu perfil a la vista', 'Version 1.6: your profile in plain sight'], ['Entra con Google desde el título: ahí mismo se ve tu nombre y si tu sesión está iniciada. En la PC, los números del 1 al 8 eligen tus ataques y cada botón enseña su tecla; en el celular todo es para tus dedos.', 'Sign in with Google from the title screen, where you can see your name and whether you are signed in. On PC, keys 1 to 8 pick your attacks and each button shows its key; on phones everything is made for your fingers.']],
       ['2027-01-01', ['Versión 1.5: una sola cuenta', 'Version 1.5: one account'], ['Tu partida se guarda en tu cuenta de Velcore Games, la misma de todos los juegos, y te sigue de la computadora al celular. Preparamos la entrada con Google.', 'Your progress is saved to your Velcore Games account, the same one for every game, and follows you from computer to phone. Google sign-in is on its way.']],
       ['2027-01-01', ['Versión 1.4: mejoras parejas', 'Version 1.4: fairer upgrades'], ['Cada mejora del yunque ahora sube todas las estadísticas, también en armas de nivel bajo.', 'Every anvil upgrade now raises all stats, even on low-level weapons.']],
@@ -276,7 +279,7 @@ export const JUEGOS = [
     ],
     preguntas: [
       [['¿La app y la PC son el mismo juego?', 'Are the app and the PC version the same game?'], ['Sí, con la misma versión y los mismos cambios. Cuando sale una nueva, la app te pide actualizar. En iPhone se agrega desde Safari a la pantalla de inicio.', 'Yes, same version and same changes. When a new one is out, the app asks you to update. On iPhone, add it to your home screen from Safari.']],
-      [['¿Está completo?', 'Is it complete?'], ['Todavía no: la historia nueva sale por partes. Ya está la primera, con tres de los diez orbes, y tu partida sigue en la siguiente.', 'Not yet: the new story comes out in parts. The first one is here, with three of the ten orbs, and your save carries on into the next.']],
+      [['¿Está completo?', 'Is it complete?'], ['Todavía no: la historia sale por partes. Ya están las dos primeras, con seis de los diez orbes, y tu partida sigue en la siguiente.', 'Not yet: the story comes out in parts. The first two are here, with six of the ten orbs, and your save carries on into the next.']],
       [['¿Cuesta algo o pide cuenta?', 'Does it cost anything or need an account?'], ['No cuesta y no pide cuenta. Si quieres guardar tu partida en la nube, sirve la misma cuenta de Duck Heist.', 'It’s free and needs no account. If you want your game saved in the cloud, your Duck Heist account works here too.']],
       [['¿Puedo llevar mi partida a otro aparato?', 'Can I move my game to another device?'], ['Sí: con la cuenta, o sacándola a un archivo desde Opciones, en “Partida y copias”.', 'Yes: with an account, or by saving it to a file from Options (“Partida y copias”).']],
       [['¿Funciona sin internet?', 'Does it work offline?'], ['Sí. Después de abrirlo una vez queda guardado en tu aparato.', 'Yes. After you open it once, it stays saved on your device.']],

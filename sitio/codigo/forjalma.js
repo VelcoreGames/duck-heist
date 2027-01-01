@@ -80,7 +80,7 @@
   pinta(); alCambiarIdioma.push(pinta);
 }
 
-/* ===== Las seis zonas ===== */
+/* ===== Las zonas ===== */
 {
   const botones = [...$('zonas').querySelectorAll('button')]; let cual = botones[0];
   const dice = () => { $('zona-dice').textContent = deDos(cual.dataset.dice); $('zona-foto').alt = cual.textContent; };

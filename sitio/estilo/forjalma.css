@@ -71,8 +71,8 @@
 .zonas{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(24px,3.4vw,52px);align-items:start;margin-top:clamp(24px,3vw,42px)}
 .zona-ve img{width:100%;border:4px solid #1c0a14;outline:4px solid #f0b050;background:#1c0a14}
 .zona-ve p{margin-top:18px;min-height:3.2em;font-size:1.12rem;max-width:58ch}
-.zonas ol{position:relative;display:grid;gap:10px}
-.zonas button{position:relative;display:block;width:100%;padding:13px 18px 18px;border:4px solid #1c0a14;background:#4a2440;color:#ffe8b0;font:400 1.7rem/1 var(--letra);text-align:left;cursor:pointer}
+.zonas ol{position:relative;display:grid;gap:8px}
+.zonas button{position:relative;display:block;width:100%;padding:7px 16px 11px;border:4px solid #1c0a14;background:#4a2440;color:#ffe8b0;font:400 1.45rem/1 var(--letra);text-align:left;cursor:pointer}
 .zonas button:hover{background:#63304f}
 .zonas button[aria-pressed="true"]{background:#ffc23c;color:#2a0f18}
 
