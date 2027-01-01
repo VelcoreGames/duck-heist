@@ -4068,7 +4068,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
         const prevX = p.x - p.vx * aire, prevY = p.y - p.vy * aire;
         if (Math.floor(prevX / TILE_SIZE) !== tx) p.vx *= -1; else p.vy *= -1;
         p.x = prevX; p.y = prevY;
-        if(p.friendly&&!p.deOtro)rebotaDeTaller(content,p);
+        if(p.friendly)rebotaDeTaller(content,p);
         spawnWeaponImpact(engine,p,p.x,p.y,true);
         if(p.sourceWeapon==='rubber_duck_cannon') playBounce(p.x);else if(p.friendly) playWallHit(p.x);
       } else if(p.boomerang) {

@@ -31,7 +31,7 @@ function estado(e: GameEngine, id: string, r: MapRoom, pasos: number) {
   const cuesta = specialRoomKeyCost(r);
   const que = cuesta > 0 && !r.keyUnlocked ? `Está cerrada. Necesitas ${cuenta(cuesta, 'llave', 'llaves')}.` : !r.visited ? 'Sin visitar.' : roomStatus(e, id).replace(' · ', '. ') + '.';
   const donde = id === e.currentKey ? 'Estás aquí.' : pasos > 0 ? `Está a ${esTren(e.map.floorIndex) ? cuenta(pasos, 'vagón', 'vagones') : cuenta(pasos, 'sala', 'salas')} de aquí.` : 'Todavía no conoces el camino.';
-  return `${que}${quedaRebanada(e, id) ? ' Huele a rosca.' : ''} ${donde}`;
+  return `${que}${e.contents.get(id)?.taller ? ' Ahí está el taller.' : ''}${quedaRebanada(e, id) ? ' Huele a rosca.' : ''} ${donde}`;
 }
 
 /** Plano del piso. Solo orienta: no transporta ni descubre salas. */

@@ -82,7 +82,7 @@ function Entrada({ aviso, entra }: { aviso: string; entra: (s: Sala) => void }) 
 
 /** El motor visto desde los menús: su estado es aparte, para que abrir el mapa o los ajustes no detenga el atraco. */
 function deMenus(e: GameEngine): GameEngine {
-  const v = Object.create(e) as GameEngine; v.state = GameState.MENU; v.swap = null; v.activeSwap = null; v.keys = {}; v.mouseDown = false;
+  const v = Object.create(e) as GameEngine; v.state = GameState.MENU; v.swap = null; v.activeSwap = null; v.taller = null; v.keys = {}; v.mouseDown = false;
   for (const k of ['lastInput', 'settings', 'bindings'] as const) Object.defineProperty(v, k, { get: () => e[k], set: x => { (e as unknown as Record<string, unknown>)[k] = x; } }); return v;
 }
 interface Juego { e: GameEngine; v: GameEngine; a: Acciones; mando: Mando; aReal: Acciones; mandoReal: Mando; cam: Camara; reloj: Reloj; toca: Toca; p: PartidaJuntos; cierra(): void }
@@ -205,7 +205,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
   // Quien abrió la sala desde el nombre de un amigo le avisa en cuanto ya se puede entrar.
   const { estado: listaEsta } = useAmigos(), abierta = !!s?.enCanal && s.mando;
   useEffect(() => { if (juego && abierta && listaEsta === 'lista' && porInvitar) { const u = porInvitar; porInvitar = ''; void juego.a.invitar(u, sala.codigo); } }, [juego, abierta, listaEsta, sala]);
-  const lista = juego && s && s.unido, enJuego = s?.fase === 'juega', menu = juego ? pantallaDe(juego.v) : null, amplio = acomodo(ventana()).amplio, mira = enJuego && !menu && juego?.e.state === GameState.PLAYING && !juego.e.swap && !juego.e.activeSwap;
+  const lista = juego && s && s.unido, enJuego = s?.fase === 'juega', menu = juego ? pantallaDe(juego.v) : null, amplio = acomodo(ventana()).amplio, mira = enJuego && !menu && juego?.e.state === GameState.PLAYING && !enTarjeta(juego.e);
   // La sala se cerró sin haber empezado: no hay nada que ver aquí.
   useEffect(() => { if (s?.callado === 'cerrada' && s.fase === 'sala') vivo.current.sal('Tu amigo cerró la sala.'); }, [s?.callado, s?.fase]);
   return <div className={`duck-responsive-shell${movil ? ' duck-mobile' : ''} es-juntos relative w-screen h-screen overflow-hidden flex flex-col items-center justify-center select-none`}>

@@ -654,7 +654,7 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-carta[data-subio]{animation:mn-sube .45s ease-out}
 @keyframes mn-sube{0%{transform:translateY(-10px);filter:brightness(1.7)}100%{transform:none;filter:none}}
 .mn-taller-nivel{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--tenue)}
-.mn-carta-dice b{font-weight:400;color:var(--oro)}
+:is(.mn-carta-dice,.mn-letrero.mn-ficha .mn-su-cambio) b{font:inherit;color:var(--oro)}
 [data-quieto] :is(.mn-niveles i[data-nuevo],.mn-carta[data-subio]){animation:none}
 [data-acomodo=compacto] .mn-niveles i{width:14px;height:8px}
 [data-acomodo=compacto] .mn-cartas-capa{padding-bottom:calc(12px + var(--ib))}
