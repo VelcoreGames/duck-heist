@@ -1,7 +1,7 @@
 import { ACCIONES, FIGURAS } from '../dibujos';
 import { PALOS, daDe, nombreNaipe, paloDe, valorDe } from '../naipes';
 import { U } from '../textos';
-import { Trazos } from './Carta';
+import { Trazos } from './Trazos';
 
 /** La figura de un color. Los colores salen de la familia que la rodea. */
 export const Figura = ({ palo }: { palo: number }) => <Trazos d={FIGURAS[palo]} />;

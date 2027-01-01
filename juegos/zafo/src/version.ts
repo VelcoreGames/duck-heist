@@ -1,11 +1,12 @@
 import { CASA } from './casa';
+import { guardarJuego } from './guardar';
 
 /** La versión con que se compiló esta página. Sale de app.json, igual que la del APK: siempre es el mismo número. */
 declare const __VERSION_ZAFO__: string;
 export const VERSION = __VERSION_ZAFO__;
 
 /** Lo que está publicado ahora. Lo escribe la compilación en version.json. */
-export interface Publicada { version: string; web: string; app: DatosApp | null; }
+export interface Publicada { version: string; web: string; /** Lo que guarda sw.js. */ archivos: string[]; app: DatosApp | null; }
 export interface DatosApp { codigo: number; nombre: string; archivo: string; }
 export type Novedad = { tipo: 'web'; version: string; huella: string } | { tipo: 'app'; app: DatosApp };
 
@@ -44,5 +45,6 @@ export const appLuego = (a: DatosApp) => guardar(LUEGO, String(a.codigo));
 export async function apkPublicado(): Promise<DatosApp | null> {
   try { return ((await (await fetch(`${CASA}version.json`, { cache: 'no-store' })).json()) as Publicada).app; } catch { return null; }
 }
-export function recargarCon(huella: string) { guardar(INTENTADA, huella); location.reload(); }
+/** Primero se guarda la nueva, para que al cargar de nuevo salga esa aunque el internet ande lento. */
+export async function recargarCon(huella: string) { guardar(INTENTADA, huella); await guardarJuego(6000); location.reload(); }
 export const enlaceApk = (a: DatosApp) => `${CASA}descargas/${a.archivo}`;

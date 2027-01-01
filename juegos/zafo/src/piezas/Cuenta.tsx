@@ -15,7 +15,7 @@ const LogoGoogle = () => (
 );
 
 /** "Entrar con Google", o la cuenta con la que ya se entró. Mientras Google no esté prendido en Supabase, no sale nada. */
-export function Cuenta({ sala, alSalir }: { sala: string; alSalir: () => void }) {
+export function Cuenta({ sala, alSalir, ofrecer = true, para }: { sala: string; alSalir: () => void; /** Si al abrir se ofrece sola. */ ofrecer?: boolean; /** Para qué sirve aquí: con esto sale solo el botón. */ para?: string }) {
   const correo = miCorreo();
   const [hay, setHay] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -27,7 +27,7 @@ export function Cuenta({ sala, alSalir }: { sala: string; alSalir: () => void })
     let vivo = true;
     if (!correo) void hayGoogle().then(x => { if (vivo) setHay(x); });
     // Al abrir se ofrece la cuenta. A quien llega con una invitación no: primero que entre a la sala.
-    if (!sala) void tocaOfrecer().then(x => { if (vivo && x && !document.querySelector('dialog[open]')) setOfrece(true); });
+    if (!sala && ofrecer) void tocaOfrecer().then(x => { if (vivo && x && !document.querySelector('dialog[open]')) setOfrece(true); });
     const regreso = (e: PageTransitionEvent) => { if (e.persisted) setOcupado(false); }; // tocó "atrás" en la página de Google
     window.addEventListener('pageshow', regreso);
     return () => { vivo = false; window.removeEventListener('pageshow', regreso); };
@@ -64,10 +64,10 @@ export function Cuenta({ sala, alSalir }: { sala: string; alSalir: () => void })
   const boton = <button type="button" className="boton blanco google" disabled={ocupado} onClick={hacer(() => irAGoogle(sala))}><LogoGoogle />{ocupado ? T.abriendoGoogle : T.entrarGoogle}</button>;
   return (
     <section className="mi-cuenta" aria-label={T.tuCuenta}>
-      {!navegadorDeOtraApp && <button type="button" className="ficha-cuenta" aria-label={T.entrarPerfil} onClick={() => setOfrece(true)}><i aria-hidden="true"><LogoGoogle /></i><span><b>{T.entrarCuenta}</b><small>{T.sinSesion}</small></span></button>}
+      {!para && !navegadorDeOtraApp && <button type="button" className="ficha-cuenta" aria-label={T.entrarPerfil} onClick={() => setOfrece(true)}><i aria-hidden="true"><LogoGoogle /></i><span><b>{T.entrarCuenta}</b><small>{T.sinSesion}</small></span></button>}
       {navegadorDeOtraApp ? <p className="suave">{T.googleOtroNavegador}</p> : <>
         {boton}
-        <p className="suave">{T.googleSub}</p>
+        <p className="suave">{para ?? T.googleSub}</p>
         {error && !ofrece && <Falla>{error}</Falla>}
         {ofrece && <Hoja titulo={T.guardaSalas} alCerrar={luego} alAbrir={null}>
           <p>{T.guardaSalasSub}</p>

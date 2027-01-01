@@ -32,6 +32,7 @@ export const ORDEN = [
   '20270106_me_debes_una_sin_fichas.sql',
   '20270107_me_debes_una_sin_fichas.sql',
   '20270108_me_debes_una_noche.sql',
+  '20270109_me_debes_una_gente.sql',
 ];
 
 function binarios() {
@@ -75,6 +76,10 @@ export async function levantarBase({ puerto = 0 } = {}) {
     try { await pool.query(readFileSync(join(MIGRACIONES, f), 'utf8')); }
     catch (e) { e.message = `${f}: ${e.message}`; await parar(); throw e; }
   }
+  // Las pruebas no dependen de la fecha: las cartas de temporada están apagadas, y las prende quien las prueba.
+  const { rows: [{ f }] } = await pool.query(`select pg_get_functiondef('private.mdu_temporada_al_dia(text)'::regprocedure) f`), fija = f.replace('DEFAULT private.mdu_temporada()', `DEFAULT ''::text`);
+  if (fija === f) throw new Error('mdu_temporada_al_dia cambió: ajusta base.mjs');
+  await pool.query(fija); await pool.query('select private.mdu_temporada_al_dia()');
 
   async function parar() {
     await pool.end().catch(() => {});

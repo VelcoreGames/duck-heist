@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { levantarBase } from './base.mjs';
 import { levantarServidor } from './servidor.mjs';
 import { letras, palabraLarga } from '../src/utiles.ts';
+import { MODOS } from '../src/textos.ts';
 import { repartir } from '../../../supabase/functions/mdu-avisos/repartir.ts';
 import { suscribir } from './navegador-falso.mjs';
 import qrcode from 'qrcode-generator';
@@ -46,8 +47,8 @@ let abiertos = [];
 const TAM = { grande: { width: 390, height: 844 }, chico: { width: 360, height: 640 }, tablet: { width: 820, height: 1180 }, compu: { width: 1280, height: 800 } };
 async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = false, ua, en = navegador } = {}) {
   const ctx = await en.newContext({ viewport: TAM[tam], deviceScaleFactor: 2, isMobile: tam !== 'compu', hasTouch: tam !== 'compu', ...(ua && { userAgent: ua }), locale: 'es-MX', reducedMotion: quieto ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
-  // Casi todas las partidas son de alguien que ya vio la explicación.
-  if (!primeraVez) await ctx.addInitScript(() => { try { localStorage.setItem('mdu_guia_v1', '1'); } catch { /* página en blanco */ } });
+  // Casi todas las partidas son de alguien que ya vio las explicaciones.
+  if (!primeraVez) await ctx.addInitScript(l => { try { localStorage.setItem('mdu_guias_v2', l); } catch { /* página en blanco */ } }, JSON.stringify(MODOS.map(m => m.id)));
   // Anota todo lo que suena y para cuándo.
   await ctx.addInitScript(() => { window.oido = []; const toca = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (t, desde, dura) { window.oido.push([desde, t - this.context.currentTime]); return toca.call(this, t, desde, dura); }; });
   const p = await ctx.newPage();
@@ -62,7 +63,7 @@ async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = fa
     await p.waitForTimeout(espera);
     const sobra = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (sobra > 0) fallas.push(`${n}: se desborda ${sobra}px a lo ancho`);
-    const cortados = await p.evaluate(() => [...(document.querySelector('dialog[open]') ?? document).querySelectorAll('button:not(.rivales *, .abanico *, .grupos *), input, h1, h2, a')].filter(e => { const c = e.getBoundingClientRect(); return c.width && (c.left < -1 || c.right > innerWidth + 1); }).map(e => e.textContent || e.className));
+    const cortados = await p.evaluate(() => [...(document.querySelector('dialog[open]') ?? document).querySelectorAll('button:not(.rivales *, .abanico *, .grupos *, .tira-gente *), input, h1, h2, a')].filter(e => { const c = e.getBoundingClientRect(); return c.width && (c.left < -1 || c.right > innerWidth + 1); }).map(e => e.textContent || e.className));
     if (cortados.length) fallas.push(`${n}: se corta a los lados: ${cortados.join(' | ')}`);
     await p.screenshot({ path: join(CAPTURAS, `${n}.png`) });
   };
@@ -297,13 +298,18 @@ await caso('recargar, volver atrás, sesión vencida y quedarse sin internet', a
 await caso('menús: la explicación desde el inicio, el menú de la sala en cada pantalla y los botones siempre a la vista', async () => {
   const lupe = await celular('Lupe', { tam: 'chico' }), ana = await celular('Ana', { tam: 'chico' });
   const aLaVista = async (p, t) => { await p.waitForTimeout(450); const c = await p.boton(t).boundingBox(); assert.ok(c && c.y >= 0 && c.y + c.height <= 640 && c.x >= 0 && c.x + c.width <= 360, `"${t}" se ve completo sin recorrer la pantalla`); };
-  await lupe.goto(DIR); await lupe.foto('31-entrada-chico'); await lupe.boton(/^Cómo se juega/).click(); await lupe.ver('Lanza una carta'); await lupe.boton('Siguiente').click(); await lupe.boton('Siguiente').click(); await lupe.boton('Listo').click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' });
+  await lupe.goto(DIR); await lupe.foto('31-entrada-chico'); await lupe.boton(/^Cómo se juega/).click(); await lupe.ver('Escoge un juego y te lo explico en tres pasos.'); await lupe.foto('31-guias-chico', 600);
+  // El buscador: sin acentos ni mayúsculas, primero los que empiezan así, y también por lo que dicen.
+  const halla = async q => { await lupe.getByLabel('Buscar un juego').fill(q); await lupe.waitForTimeout(80); return lupe.locator('[role=dialog] .modo-juego b, dialog[open] .modo-juego b').allTextContents(); };
+  assert.deepEqual((await halla('CONQUIAN')).slice(0, 1), ['Conquián']); assert.equal((await halla('que'))[0]?.startsWith('¿Qu') || (await halla('que')).length > 0, true); assert.ok((await halla('piramide'))[0] === 'La pirámide'); assert.deepEqual(await halla('zzz'), []); await lupe.ver('No hay ningún juego con “zzz”.');
+  await halla('clasi'); await lupe.foto('31-buscar-chico', 300); await lupe.boton(/^Clásico/).click(); await lupe.ver('Lanza una carta'); await lupe.boton('Siguiente').click(); await lupe.boton('Siguiente').click(); await lupe.boton('Listo').click(); await lupe.getByText('Lanza una carta').waitFor({ state: 'detached' });
+  await lupe.boton('Borrar lo que escribiste').click(); await lupe.boton(/^Dudo/).waitFor(); await lupe.boton('Cerrar').click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' });
   await lupe.boton('Crear una sala').click(); await lupe.ver('¿A qué juegan?'); await lupe.foto('32-juegos-chico'); await lupe.boton(/^Yo nunca/).click(); await aLaVista(lupe, 'Crear sala'); await aLaVista(lupe, /^Pareja/); await aLaVista(lupe, /^Amigos/); await lupe.foto('33-crear-chico');
   const codigo = await crearSala(lupe, { juego: 'Yo nunca', modo: 'Amigos' }); await aLaVista(lupe, 'Falta que entre alguien'); await lupe.foto('34-espera-chico');
   await abrirMenu(lupe); await lupe.foto('35-menu-espera-chico', 500); assert.equal(await lupe.boton('Terminar la partida').count(), 0); await lupe.boton('Cerrar').click();
   await lupe.boton('Cambiar de juego').click(); await lupe.foto('36-cambiar-chico', 500); await lupe.boton(/^Pregunta o reto/).click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' }); await lupe.ver('Contestas o cumples');
   await entrar(ana, codigo); await lupe.boton('Sacar a Ana').waitFor(); await lupe.boton('Empezar').click(); await ana.ver(/te toca|Le toca a/i);
-  await abrirMenu(ana); await ana.foto('37-menu-partida-chico', 500); await ana.boton(/^Invitar a más/).click(); await ana.ver('Listo, enlace copiado'); await ana.boton('Cerrar').click();
+  await abrirMenu(ana); await ana.foto('37-menu-partida-chico', 500); await ana.boton(/^Invitar a más/).click(); await ana.boton('Compartir enlace').click(); await ana.ver('Listo, enlace copiado'); await ana.boton('Cerrar').click();
   // Con salas guardadas, crear y entrar con código siguen a la mano aunque la lista sea larga.
   for (let i = 0; i < 5; i++) await crearSala(ana, { juego: ['Turbo', 'Infinito', 'Clásico', 'Yo nunca', '¿Me conoces?'][i], modo: 'Amigos' });
   await ana.goto(DIR); await ana.waitForFunction(() => document.querySelectorAll('.fila-sala').length === 6); await aLaVista(ana, 'Crear una sala'); await aLaVista(ana, 'Tengo un código'); await ana.foto('38-seis-salas-chico');
@@ -313,9 +319,9 @@ await caso('menús: la explicación desde el inicio, el menú de la sala en cada
 await caso('sonidos: cada toque suena una vez, la partida se oye en los dos celulares y se apagan desde el menú', async () => {
   const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico' });
   await lupe.goto(DIR); await lupe.waitForLoadState('networkidle'); await lupe.waitForTimeout(500); assert.deepEqual(await lupe.oye(), [], 'nada suena antes de tocar');
-  await lupe.boton('Cómo se juega').click(); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['abre', 'lanza']);
+  await lupe.waitForTimeout(1500); await lupe.boton(/^Cómo se juega/).click(); await lupe.ver('Escoge un juego'); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['abre']); await lupe.boton(/^Clásico/).click(); await lupe.waitForTimeout(700); assert.deepEqual(await lupe.oye(), ['abre', 'lanza']);
   await lupe.boton('Siguiente').click(); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['verde']);
-  await lupe.boton('Cerrar').click(); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['cierra']);
+  await lupe.getByRole('dialog', { name: 'Clásico' }).getByRole('button', { name: 'Cerrar' }).click(); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['cierra']); await lupe.boton('Cerrar').click(); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['cierra']);
   await lupe.boton('Crear una sala').click(); await lupe.waitForTimeout(200); await lupe.boton('Volver').click(); await lupe.waitForTimeout(200); assert.deepEqual(await lupe.oye(), ['boton', 'atras']);
   const codigo = await crearSala(lupe); await lupe.oye();
   await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.waitForTimeout(100); assert.deepEqual(await lupe.oye(), ['entra']);
@@ -434,20 +440,31 @@ await caso('borrar la sala: desde el inicio, la espera, la partida y el final, y
   await lupe.boton('Borrar la sala nueva').click(); await lupe.ver('No se puede recuperar.'); await lupe.boton('Sí, borrarla').click(); await lupe.getByText('Tus salas').waitFor({ state: 'detached' }); assert.equal(await hay(una), 0);
 });
 
-await caso('primera vez: la explicación sale una sola vez y la carta espera a que termine', async () => {
-  const lupe = await celular('Lupe', { primeraVez: true }), ana = await celular('Ana', { tam: 'chico', primeraVez: true });
-  const codigo = await crearSala(lupe); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click();
-  await lupe.ver('Lanza una carta'); await lupe.foto('40-guia-1', 700); await ana.ver('Lanza una carta'); await ana.foto('40-guia-1-chico', 100);
-  assert.equal(await lupe.locator('.abanico button').count(), 0, 'las cartas se reparten al terminar la explicación');
-  await lupe.boton('Saltar').click(); await lupe.boton('Lanzar a Ana').waitFor(); assert.equal(await lupe.locator('.abanico button').count(), 6);
-  await mano(codigo, 'Lupe', [1]); await lupe.waitForFunction(() => document.querySelectorAll('.abanico button').length === 1); await lupe.boton('Lanzar a Ana').click();
+await caso('primera vez: cada juego se explica solo una vez, a quien entra en la espera y a quien creó al empezar', async () => {
+  const lupe = await celular('Lupe', { primeraVez: true }), ana = await celular('Ana', { tam: 'chico', primeraVez: true }), hoja = p => p.locator('dialog[open]');
+  const codigo = await crearSala(lupe); assert.equal(await hoja(lupe).count(), 0, 'a quien está pasando el código no le estorba');
+  await entrar(ana, codigo); await ana.ver('Lanza una carta'); await ana.foto('40-guia-1-chico', 700);
   const alto = async t => Math.round((await ana.boton(t).boundingBox()).y), y1 = await alto('Siguiente');
   await ana.boton('Siguiente').click(); await ana.ver('Responde a tu modo'); await ana.foto('41-guia-2-chico', 1000); assert.equal(await alto('Siguiente'), y1, 'el botón no brinca entre pasos');
+  // Quien creó la sala toca Repartir: primero se le explica, y cerrar la explicación no empieza nada.
+  await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await lupe.ver('Lanza una carta'); await lupe.foto('40-guia-1', 700);
+  await lupe.boton('Cerrar').click(); await hoja(lupe).waitFor({ state: 'detached' }); await lupe.waitForTimeout(400); assert.equal((await db.sql('select estado from public.mdu_salas where codigo=$1', [codigo]))[0].estado, 'espera');
+  await lupe.boton('Repartir cartas').click(); await lupe.boton('Saltar').click(); await lupe.boton('Lanzar a Ana').waitFor(); assert.equal(await lupe.locator('.abanico button').count(), 6);
+  // Ya empezaron: a Ana no se le corta la explicación, y las cartas esperan a que termine.
+  await ana.waitForTimeout(2500); assert.equal(await hoja(ana).getByText('Responde a tu modo').count(), 1); assert.equal(await ana.locator('.abanico button').count(), 0, 'las cartas se reparten al terminar la explicación');
+  await mano(codigo, 'Lupe', [1]); await lupe.waitForFunction(() => document.querySelectorAll('.abanico button').length === 1); await lupe.boton('Lanzar a Ana').click();
   await ana.waitForTimeout(2200); assert.equal(await ana.getByText('Lupe te lanzó una carta').count(), 0, 'la carta no interrumpe la explicación');
-  await ana.boton('Siguiente').click(); await ana.ver('Gana quien tenga más puntos cuando se acabe la semana.'); await ana.foto('42-guia-3-chico'); assert.equal(await alto('Ver mis cartas'), y1, 'el botón no brinca en el último paso');
-  await ana.boton('Ver mis cartas').click(); await ana.ver('Lupe te lanzó una carta'); await ana.boton('Va, la cumplo').click(); await ana.boton('Volver a mi mano').click();
+  await ana.boton('Siguiente').click(); await ana.ver('Gana quien tenga más puntos cuando se acabe el tiempo que escogieron.'); await ana.foto('42-guia-3-chico'); assert.equal(await alto('Listo'), y1, 'el botón no brinca en el último paso');
+  await ana.boton('Paso anterior').or(ana.locator('.guia-antes')).first().click(); await ana.ver('Responde a tu modo'); await ana.boton('Siguiente').click();
+  await ana.boton('Listo').click(); await ana.ver('Lupe te lanzó una carta'); await ana.boton('Va, la cumplo').click(); await ana.boton('Volver a mi mano').click();
   await ana.reload(); await ana.ver('Mi mano'); await ana.locator('.abanico button').first().waitFor(); assert.equal(await ana.getByText('Lanza una carta').count(), 0, 'ya no vuelve a salir');
   await enMenu(ana, /^Cómo se juega/); await ana.foto('30-reglas'); await ana.boton('Ver la explicación').click(); await ana.ver('Lanza una carta'); await ana.boton('Cerrar').click(); await ana.ver('Cómo se juega');
+  // Otro juego: se explica aparte, también si cambian a la mitad.
+  const beto = await celular('Beto', { primeraVez: true }), caro = await celular('Caro', { tam: 'chico', primeraVez: true }), c2 = await crearSala(beto, { juego: 'Yo nunca', modo: 'Amigos' });
+  await entrar(caro, c2); await caro.ver('Sale una frase'); await caro.boton('Saltar').click(); await hoja(caro).waitFor({ state: 'detached' });
+  await beto.boton('Empezar').click(); await beto.ver('Sale una frase'); await beto.boton('Siguiente').click(); await beto.boton('Siguiente').click(); await hoja(beto).getByRole('button', { name: 'Empezar' }).click(); await caro.boton('Yo sí').waitFor();
+  await enMenu(beto, 'Cambiar de juego'); await beto.boton(/^Dudo/).click(); for (const p of [beto, caro]) { await p.locator('.guia').waitFor(); await p.boton('Saltar').waitFor(); } await caro.foto('42-guia-dudo-chico', 700); await caro.boton('Saltar').click(); await hoja(caro).waitFor({ state: 'detached' });
+  await beto.boton('Saltar').click(); await hoja(beto).waitFor({ state: 'detached' }); await enMenu(beto, 'Cambiar de juego'); await juegoDe(beto, 'Yo nunca').click(); await beto.boton('Yo sí').waitFor(); await beto.waitForTimeout(1500); assert.equal(await hoja(beto).count(), 0, 'el que ya se explicó no se repite');
 });
 
 await caso('el enlace compartido enseña la imagen del juego', async () => {
@@ -547,13 +564,25 @@ await caso('instalar: Android con APK, iPhone con instrucciones', async () => {
   for (const { src, sizes } of m.icons) { const f = await a.request.get(web.origen + src); assert.equal(f.status(), 200, src); assert.equal((await f.body()).readUInt32BE(16), parseInt(sizes), src); }
 });
 
-await caso('abrir sin internet: explica en vez de mostrar el error del navegador', async () => {
-  const p = await celular('Lupe'); await p.goto(DIR); await p.evaluate(() => navigator.serviceWorker.ready); await p.reload(); await p.ver('Crear una sala');
-  await p.context().setOffline(true); await p.reload(); await p.ver('Sin internet'); await p.foto('47-abrir-sin-internet', 300);
-  await p.context().setOffline(false); await p.ver('Crear una sala');
-  // Con señal pero sin respuesta todavía: insiste sola, sin que nadie toque el botón.
-  try { web.ajustes.caido = true; await p.reload(); await p.ver('Sin internet'); } finally { web.ajustes.caido = false; }
-  await p.ver('Crear una sala');
+await caso('abrir sin internet: el juego se guarda solo, abre igual y se juega con un solo celular', async () => {
+  const p = await celular('Lupe', { tam: 'chico' }); await p.goto(DIR); await p.ver('Crear una sala'); await p.evaluate(() => navigator.serviceWorker.ready);
+  await p.waitForFunction(() => localStorage.getItem('mdu_guardado') === '1', null, { timeout: 20000 });
+  const { archivos } = await publicada(p), hay = await p.evaluate(async () => (await (await caches.open((await caches.keys())[0])).keys()).map(q => new URL(q.url).pathname));
+  for (const f of archivos) assert.ok(hay.includes(`/zafo/${f}`), `falta guardar ${f}`);
+  assert.ok(!hay.some(x => /\.apk|version\.json|velcore-cloud|\/sb\//.test(x)), 'ni la app, ni la versión, ni nada de las salas se guarda');
+  await p.context().setOffline(true); await p.reload(); await p.ver('Estás sin internet'); await p.foto('47-sin-internet-chico', 600);
+  // Una pantalla que nunca había abierto, con todo y sus cartas.
+  await p.boton('Jugar con un solo celular').first().click(); await p.boton(/^El Impostor/).click(); for (const [i, n] of ['Ana', 'Beto', 'Caro'].entries()) await p.getByLabel(`Persona ${i + 1}`, { exact: true }).fill(n); await p.boton('Empezar').click(); await p.ver('Pásale el celular a Ana'); await p.foto('47-sin-internet-jugando-chico', 500);
+  await p.goto(`${DIR}?celular=nunca`); await p.boton('Empezar').waitFor(); await p.goto(`${DIR}?historial`); await p.ver('Historial');
+  await p.goto(DIR); await p.ver('Estás sin internet'); await p.context().setOffline(false); await p.getByText('Estás sin internet').waitFor({ state: 'detached' });
+  // Con señal pero el sitio caído: abre lo guardado. Y con el sitio de vuelta, manda lo publicado.
+  try { web.ajustes.caido = true; await p.reload(); await p.ver('Crear una sala'); } finally { web.ajustes.caido = false; }
+  await p.reload(); await p.ver('Crear una sala');
+  // Sin lo guardado todavía, explica en vez de mostrar el error del navegador, e insiste sola.
+  const q = await celular('Ana'); await q.goto(DIR); await q.evaluate(() => navigator.serviceWorker.ready); await q.reload(); await q.ver('Crear una sala'); await q.evaluate(async () => { for (const c of await caches.keys()) await caches.delete(c); });
+  await q.context().setOffline(true); await q.reload(); await q.ver('Sin internet'); await q.foto('47-abrir-sin-internet', 300); await q.context().setOffline(false); await q.ver('Crear una sala');
+  try { web.ajustes.caido = true; await q.evaluate(async () => { for (const c of await caches.keys()) await caches.delete(c); }); await q.reload(); await q.ver('Sin internet'); } finally { web.ajustes.caido = false; }
+  await q.ver('Crear una sala');
 });
 
 await caso('invitados apagados en Supabase: se explica y no truena', async () => {
@@ -590,7 +619,7 @@ await caso('turbo: escoger el modo, volver atrás, tiempos cortos y ganar al lle
 await caso('infinito: sin límite, y cualquiera la termina con aviso', async () => {
   const lupe = await celular('Lupe'), ana = await celular('Ana', { tam: 'chico', primeraVez: true });
   const codigo = await crearSala(lupe, { juego: 'Infinito' }); await entrar(ana, codigo); await lupe.ver('Ya están los dos'); await lupe.boton('Repartir cartas').click(); await lupe.ver('Mi mano'); await lupe.ver('Sin límite');
-  await ana.boton('Siguiente').click(); await ana.boton('Siguiente').click(); await ana.ver('Aquí no hay final'); await ana.foto('64-infinito-guia-chico'); await ana.boton('Ver mis cartas').click();
+  await ana.boton('Siguiente').click(); await ana.boton('Siguiente').click(); await ana.ver('Aquí no hay final'); await ana.foto('64-infinito-guia-chico'); await ana.boton('Listo').click();
   await enMenu(lupe, 'Ir al inicio'); await lupe.ver('Infinito con Ana'); await lupe.ver('Sin límite'); await lupe.foto('65-infinito-inicio');
   await lupe.boton(/Infinito con Ana/).first().click(); await lupe.boton('Marcador').click(); await enMenu(lupe, 'Terminar la partida'); await lupe.ver('Se acaba para todos'); await lupe.foto('66-terminar');
   await lupe.boton('Seguimos jugando').click(); assert.equal((await db.sql('select estado from public.mdu_salas where codigo=$1', [codigo]))[0].estado, 'jugando');
@@ -949,7 +978,7 @@ await caso('cada quien con lo suyo: el navegador del celular y la app solo ense�
   const codigo = await crearSala(cel, { juego: 'La bomba', modo: 'Amigos' }); await revisa(cel, 'espera');
   await app.goto(`${DIR}?app=${n}&sala=${codigo}`); await app.getByLabel('Tu nombre').fill('Ana'); await app.boton('Entrar a la sala').click(); await app.ver('Pasa el código');
   await cel.boton('Compartir enlace').click(); assert.deepEqual(await cel.evaluate(() => window.uso), ['comparte']);
-  for (const p of dos) { await abrirMenu(p); const t = await revisa(p, 'menú'); assert.ok(t.includes(p === app ? 'Préndelos en los ajustes de tu celular' : 'Toca el icono junto a la dirección'), `${p.quien}: ${t}`); assert.ok(/vibre/.test(t)); if (p === app) await p.foto('74-menu-app', 500); await p.boton(/^Cómo se juega/).click(); await p.ver('prende la mecha'); await revisa(p, 'reglas'); await p.boton('Cerrar').click(); }
+  for (const p of dos) { await abrirMenu(p); const t = await revisa(p, 'menú'); assert.ok(t.includes(p === app ? 'Préndelos en los ajustes de tu celular' : 'Toca el icono junto a la dirección'), `${p.quien}: ${t}`); assert.ok(/vibre/.test(t)); if (p === app) await p.foto('74-menu-app', 500); await p.locator('dialog[open]').getByRole('button', { name: /^Cómo se juega/ }).click(); await p.ver('prende la mecha'); await revisa(p, 'reglas'); await p.boton('Cerrar').click(); }
   await cel.boton('Empezar').click(); await cel.ver('Tienes la bomba'); await app.ver('Lupe tiene la bomba'); for (const p of dos) await revisa(p, 'la bomba');
   await cel.boton('Prender la mecha').click(); await cel.ver('Di algo y pasa el celular'); await app.ver('La bomba está con Lupe'); for (const p of dos) await revisa(p, 'la bomba prendida');
 });
@@ -1469,6 +1498,51 @@ await caso('una tablet: escribir, dibujar y las mesas nuevas en una pantalla anc
   const lupe = await celular('Lupe', { tam: 'tablet' }), ana = await celular('Ana'), beto = await celular('Beto'); await lupe.goto(DIR); await lupe.boton('Crear una sala').click(); await lupe.foto('X1-modos-tablet', 600); const codigo = await crearSala(lupe, { juego: '¡Basta!', modo: 'Amigos' }); for (const p of [ana, beto]) await entrar(p, codigo); await lupe.foto('X2-espera-tablet'); await lupe.boton('Empezar').click(); await lupe.ver('Llena los cinco y grita'); await lupe.foto('X3-basta-tablet', 1200);
   const van = [['Piensen igual', 'piensen'], ['Teléfono dibujado', 'dibujado'], ['La pirámide', 'piramide'], ['El autobús', 'autobus'], ['La pirinola', 'pirinola'], ['Presidente', 'presidente'], ['Dudo', 'dudo'], ['Conquián', 'conquian'], ['Memorama con premio', 'memorama'], ['Paranoia', 'paranoia'], ['Di 3 en 5', 'tres'], ['Más a fondo', 'fondo']];
   for (const [t, id] of van) { await enMenu(lupe, 'Cambiar de juego'); await lupe.boton(new RegExp('^' + t)).click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' }); await lupe.foto(`X4-${id}-tablet`, 1500); }
+});
+
+await caso('invitar con un toque: los de antes, les sale al abrir, entran directo, "Ahora no" y no recibir más', async () => {
+  const lupe = await celular('Lupe', { tam: 'chico' }), ana = await celular('Ana'), beto = await celular('Beto', { tam: 'chico' }), invita = p => p.getByText('Lupe te invita a jugar').waitFor({ timeout: 20000 }); // la entrada pregunta cada 15 segundos
+  const codigo = await crearSala(lupe, { juego: 'Yo nunca', modo: 'Amigos' }); assert.equal(await lupe.getByText('Con quienes ya jugaste').count(), 0, 'la primera vez no hay a quién');
+  for (const p of [ana, beto]) await entrar(p, codigo); await lupe.boton('Empezar').click(); await ana.boton('Yo sí').waitFor(); await ana.goto(DIR); await beto.goto(DIR); await ana.ver('Tus salas');
+  const c2 = await crearSala(lupe, { juego: 'El Impostor', modo: 'Amigos' }); await lupe.ver('Con quienes ya jugaste'); await lupe.locator('.tira-gente button').nth(1).waitFor(); await lupe.boton('Invitar a Ana').scrollIntoViewIfNeeded(); await lupe.foto('V1-invitar-chico', 700);
+  await lupe.boton('Invitar a Ana').click(); await lupe.getByText('Falta que entre').waitFor(); await lupe.ver('Ana la va a ver cuando abra Zafo. Si urge, mándale el enlace.'); await lupe.foto('V2-invitada-chico', 700);
+  assert.ok(await lupe.boton('Ana: Invitación enviada').isDisabled());
+  // A Ana le sale sola en la entrada y entra sin escribir nada, con el nombre que ya usa.
+  await invita(ana); await ana.ver(/El Impostor · Hay 1 persona esperando/); await ana.foto('V3-te-invitan', 600); await ana.boton('Entrar', { exact: true }).click(); await ana.ver('Pasa el código'); await ana.ver('Ana (tú)'); assert.equal(new URL(ana.url()).searchParams.get('sala'), c2);
+  await lupe.boton('Sacar a Ana').waitFor(); await lupe.getByText('Falta que entre').waitFor({ state: 'detached' });
+  // Beto dice que ahorita no: a Lupe se le dice, y la invitación ya no le vuelve a salir.
+  await lupe.boton('Invitar a Beto').click(); await invita(beto); await beto.foto('V4-te-invitan-chico', 600); await beto.boton('Ahora no').click(); await beto.getByText('Lupe te invita a jugar').waitFor({ state: 'detached' }); await lupe.getByText('Ahorita no puede').first().waitFor(); await lupe.foto('V5-ahorita-no-chico', 500);
+  await beto.reload(); await beto.ver('Tus salas'); await beto.waitForTimeout(600); assert.equal(await beto.getByText('Lupe te invita a jugar').count(), 0);
+  // El enlace de una sala a la que ya lo invitaron también entra directo.
+  const c3 = await crearSala(lupe, { juego: 'Yo nunca', modo: 'Amigos' }); await lupe.boton('A todos los de la última vez').click(); await lupe.locator('.por-llegar').nth(1).waitFor(); await ana.goto(`${DIR}?sala=${c3}`); await ana.ver('Ana (tú)'); await ana.ver('Pasa el código');
+  await beto.goto(DIR); await invita(beto); await beto.boton('No recibir más de Lupe').click(); await beto.getByText('Lupe te invita a jugar').waitFor({ state: 'detached' });
+  // Ya jugando, desde el menú: el enlace y la misma lista. Quitar a alguien lo saca de ahí.
+  await lupe.boton('Empezar').click(); await lupe.boton('Yo sí').waitFor(); await enMenu(lupe, /^Invitar a más/); await lupe.locator('.lista-gente li').nth(1).waitFor(); await lupe.foto('V6-invitar-menu-chico', 600); await lupe.boton('Quitar a Beto de tu lista').click(); await lupe.waitForFunction(() => document.querySelectorAll('.lista-gente li').length === 1); await lupe.boton('Cerrar').click();
+  // Un juego de pareja caliente: no se dice cuál es.
+  const c4 = await crearSala(lupe, { juego: 'Calientes', modo: 'Pareja' }); await ana.goto(DIR); await lupe.boton('Invitar a Ana').click(); await invita(ana); const dice = await ana.locator('.te-invitan').innerText(); assert.ok(!/calient/i.test(dice), dice); await ana.boton('Entrar', { exact: true }).click(); await ana.ver('Pasa el código'); assert.equal(new URL(ana.url()).searchParams.get('sala'), c4);
+});
+
+await caso('historial: quién gana más, en qué es mejor cada quien, las últimas partidas, sin sala y borrarlo', async () => {
+  const lupe = await celular('Lupe', { tam: 'chico' }), ana = await celular('Ana'); await lupe.goto(DIR); await lupe.boton(/^Historial/).click(); await lupe.ver('Todavía no hay partidas'); await lupe.foto('V7-historial-vacio-chico', 400); await lupe.boton('Volver').click(); await lupe.boton(/^Cómo se juega/).waitFor();
+  const gana = async (codigo, n) => { await db.sql('update public.mdu_jugadores set puntos=case when nombre=$2 then 9 else 4 end where sala_id=(select id from public.mdu_salas where codigo=$1)', [codigo, n]); await db.sql(`update public.mdu_salas set estado='terminada',rev=rev+1 where codigo=$1`, [codigo]); };
+  const una = await crearSala(lupe, { juego: 'Yo nunca', modo: 'Amigos' }); await entrar(ana, una); await lupe.boton('Empezar').click(); await ana.boton('Yo sí').waitFor(); await gana(una, 'Ana'); await ana.boton('Presumir').waitFor();
+  const dos = await crearSala(lupe, { juego: 'El Impostor', modo: 'Amigos' }); await db.sql(`update public.mdu_salas set tipo='conoces' where codigo=$1`, [dos]); await entrar(ana, dos); await lupe.boton('Empezar').click(); await ana.ver(/Ronda 1/i).catch(() => {}); await gana(dos, 'Lupe');
+  const tres = await crearSala(lupe, { juego: 'Yo nunca', modo: 'Amigos' }); await entrar(ana, tres); await lupe.boton('Empezar').click(); await ana.boton('Yo sí').waitFor(); await gana(tres, 'Ana'); await ana.boton('Presumir').waitFor();
+  // Aunque borren la sala, lo jugado se queda.
+  await db.sql('delete from public.mdu_salas where codigo=$1', [una]);
+  await lupe.goto(DIR); await lupe.boton(/^Historial/).click(); await lupe.ver('Quién gana más'); await lupe.ver('Ganó 2 de 3 juegos'); await lupe.ver('Ganaste 1 de 3 juegos'); await lupe.ver('Lo suyo: Yo nunca'); await lupe.ver('Las últimas partidas'); assert.equal(await lupe.locator('.partidas li').count(), 3); await lupe.ver('Hoy'); await lupe.foto('V8-historial-chico', 500);
+  await lupe.locator('.partidas li').last().scrollIntoViewIfNeeded(); await lupe.foto('V9-historial-partidas-chico', 400);
+  await ana.goto(`${DIR}?historial`); await ana.ver('Ganaste 2 de 3 juegos'); await ana.foto('V8-historial', 600); await ana.goBack().catch(() => {});
+  await lupe.goto(`${DIR}?sala=${tres}`); await lupe.boton('Presumir').waitFor(); await enMenu(lupe, /^Historial/); await lupe.ver('Entre quienes están aquí'); await lupe.ver('Ganó 2 de 3 juegos'); await lupe.foto('V10-historial-sala-chico', 600); await lupe.boton('Cerrar').click();
+  await lupe.goto(`${DIR}?historial`); await lupe.boton('Borrar mi historial').click(); await lupe.ver('¿Borrar tu historial?'); await lupe.foto('V11-borrar-historial-chico', 500); await lupe.boton('Mejor no').click(); await lupe.boton('Borrar mi historial').click(); await lupe.boton('Sí, borrar').click(); await lupe.ver('Todavía no hay partidas');
+  await ana.goto(`${DIR}?historial`); await ana.ver('Ganaste 2 de 3 juegos'); assert.equal(await ana.getByText('Lupe').count(), 0, 'a quien se borró ya no se le nombra');
+});
+
+await caso('el dorso: se escoge en la entrada, se ve en las cartas tapadas y se queda', async () => {
+  const lupe = await celular('Lupe', { tam: 'chico' }); await lupe.goto(DIR); await lupe.boton(/^El dorso de tus cartas/).click(); await lupe.getByRole('dialog').waitFor(); await lupe.foto('V12-dorsos-chico', 600);
+  for (const d of ['Rayas', 'Papel picado', 'Escamas', 'Oro', 'Talavera']) await lupe.boton(d, { exact: true }).click(); await lupe.boton('Cerrar').click(); await lupe.ver(/Talavera\. Solo cambia en tu celular/); assert.equal(await lupe.evaluate(() => document.documentElement.dataset.dorso), 'talavera');
+  await lupe.reload(); await lupe.boton(/^Talavera|^El dorso de tus cartas/).waitFor(); assert.equal(await lupe.evaluate(() => document.documentElement.dataset.dorso), 'talavera');
+  const codigo = await crearSala(lupe, { juego: 'Última carta', modo: 'Amigos' }), ana = await celular('Ana'); await entrar(ana, codigo); await lupe.boton('Empezar').click(); await lupe.locator('.naipe').first().waitFor(); await lupe.foto('V13-dorso-ultima-chico', 2500); await ana.foto('V13-dorso-ultima', 300);
 });
 
 await navegador.close(); await completo?.close(); await web.parar(); await db.parar(); rmSync(compilado, { recursive: true, force: true });

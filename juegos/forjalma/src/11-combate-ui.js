@@ -9,7 +9,21 @@ const effLabel = (b, w, m) => {
 /* Fondo de combate por zona, en pixel fino */
 /* dónde pisa el rival: por encima de los paneles del jugador */
 const pisoRival = SH => Math.round(Math.min(SH * .62, SH - 56));
+/* Fondos esculpidos (arte/fondos.glsl): se cargan al entrar a la zona. Mientras llega uno, o si falta, se pinta el de siempre.
+   El ruedo está en (RX, RY) de la imagen y cae justo donde pisa el rival */
+const Fondos = {
+  im: {}, RX: 592, RY: 188,
+  pide(id) { if (!id || this.im[id] || !PAL[id] && id !== 'portada') return; const i = new Image(), o = this.im[id] = { i, ok: 0 }; i.onload = () => o.ok = 1; i.onerror = () => o.ok = -1; i.src = 'fondo-' + id + '.webp'; },
+  /* la imagen con su punto (rx, ry) puesto en (px, py) del lienzo, agrandada lo justo para llenarlo */
+  pon(id, w, h, px, py, rx, ry) {
+    const o = this.im[id]; if (!o) { this.pide(id); return null; } if (o.ok !== 1) return null; const k = [w, h, px, py].join(); if (o.k === k) return o.c;
+    const { i } = o, e = Math.max(1, Math.ceil(Math.max(px / rx, (w - px) / (i.width - rx), py / ry, (h - py) / (i.height - ry)) * 4) / 4), c = mk(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
+    x.drawImage(i, 0, 0, i.width, i.height, Math.round(px - rx * e), Math.round(py - ry * e), Math.round(i.width * e), Math.round(i.height * e)); c.hd = 1; o.k = k; return o.c = c;
+  },
+  dame(id, W, SH) { return this.pon(id, W * 2, SH * 2, Math.round(W * 1.48), pisoRival(SH) * 2, this.RX, this.RY); }
+};
 function battleBg(id, W0, H0) {
+  const nuevo = Fondos.dame(id, W0, H0); if (nuevo) return nuevo; if (id === 'interior') id = 'pradera';
   return Tiles.fino(`bbg_${id}_${W0}_${H0}`, W0, H0, P => {
     const W = P.w, H = P.h, hz = Math.round(H * .4), Q = PAL[id] || PAL.pradera, G = Q.g, D = Q.d, K = Q.rock, R = mulberry(id.length * 77 + 5);
     const sky = { pradera: ['#2c3448', '#4c5468', '#80747c', '#d09c6c'], bosque: ['#101c20', '#1c302e', '#3c5448', '#8c9c78'], volcan: ['#180e18', '#40181e', '#8c3424', '#e88038'], ruinas: ['#28344c', '#4c5c78', '#8090a4', '#ccd0d0'], bastion: ['#1c1828', '#40304c', '#7c5060', '#dc9468'], santuario: ['#0c1030', '#141c48', '#1c2c60', '#2c4480'], puerto: ['#182434', '#30485c', '#64808c', '#d0b494'], gruta: ['#0e0c14', '#1a1822', '#2c2832', '#484048'], raices: ['#080c0c', '#101a16', '#1c2c20', '#34442c'], anegado: ['#06121c', '#0c2230', '#143c4c', '#286470'], canon: ['#3c3048', '#7c4c54', '#c47850', '#f0c088'], mina: ['#100c0e', '#1e1614', '#34261e', '#5c4430'], horno: ['#140a10', '#341218', '#6c2418', '#d06828'], glaciar: ['#0c1830', '#183458', '#305c88', '#74a8cc'] }[id] || BIOMA[id]?.sky || ['#2c3448', '#4c5468', '#80747c', '#d09c6c'];

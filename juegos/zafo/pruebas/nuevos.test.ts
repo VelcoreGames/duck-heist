@@ -5,7 +5,7 @@ import { esJuego, hacenJuego, rango, acomodar } from '../src/baraja.ts';
 import { cierre } from '../src/mesas.ts';
 import { aTexto, aTrazos, curva, NUEVOS, resultadoNuevo, TOPE_DIBUJO, vaConLetra } from '../src/rondasNuevas.ts';
 import { deMesa, deResultado } from '../src/sonidosDe.ts';
-import { DIBUJO_MODO } from '../src/dibujos/index.ts';
+import { ICONO } from '../src/dibujos/index.ts';
 import { esCaliente, maximoDe, minimoDe, MODOS } from '../src/textos.ts';
 import { COMO_NUEVOS, REGLAS_NUEVAS } from '../src/textosNuevos.ts';
 import { COMO_MESAS, castigos, cronicaNueva, iguales, MESAS_NUEVAS, REGLAS_MESAS } from '../src/textosMesas.ts';
@@ -20,7 +20,7 @@ const tu = (id: string | null) => (id === 'a' ? 'tú' : (id ?? '').toUpperCase()
 
 test('los 18 modos nuevos tienen dibujo, explicación, reglas y cuánta gente cabe', () => {
   for (const j of [...NUEVOS, ...MESAS_NUEVAS]) {
-    const m = MODOS.find(x => x.id === j); assert.ok(m, j); assert.ok(DIBUJO_MODO[j].length > 1, `${j} tiene dibujo`);
+    const m = MODOS.find(x => x.id === j); assert.ok(m, j); assert.ok(ICONO[j].length > 300, `${j} tiene icono`);
     assert.ok(({ ...COMO_NUEVOS, ...COMO_MESAS } as Record<string, string>)[j].length > 20, j); assert.ok(({ ...REGLAS_NUEVAS, ...REGLAS_MESAS } as Record<string, string[]>)[j].length > 2, j);
   }
   assert.deepEqual(MODOS.map(m => m.id).filter(esCaliente).sort(), ['antojos', 'ardientes', 'caliente']);

@@ -6,7 +6,7 @@ import { sugerencias } from '../sugerir';
 import { comoVa, modoDe } from '../textos';
 import { H } from '../textosNoche';
 import type { Tipo } from '../tipos';
-import { IconoModo } from './Carta';
+import { IconoModo } from './Trazos';
 import { Icono } from './Icono';
 
 /** La estrella de favoritos. */

@@ -3,7 +3,7 @@ import { ESPANOLES, FICHA, FIGURAS_ESPANOLAS, FIGURAS_INGLESAS, INGLESES, en, ty
 import { PALOS_ES, cifra, deEspanola, letraInglesa, nombreEspanol, nombreIngles, numEspanol, numIngles, paloEspanol, paloIngles } from '../baraja';
 import type { JuegoMesa } from '../tipos';
 import { B } from '../textosBaraja';
-import { Trazos } from './Carta';
+import { Trazos } from './Trazos';
 import { Dorso } from './Naipe';
 
 /** Dónde va cada figura del as al 7, en una carta de 100 por 150, y de qué tamaño. */

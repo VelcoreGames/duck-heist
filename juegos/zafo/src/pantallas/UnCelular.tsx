@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
-import cartas from '../cartas.json';
-import mazos from '../mazos.json';
-import { palabrasDe } from '../cartas';
+import { CARTAS } from '../cartas';
+import { LISTA, TARJETAS, palabrasDe } from '../tarjetas';
+import { temporadaDe } from '../temporada';
+import { G } from '../textosGente';
 import { DE_UNO, MAXIMO_CEL, aSenalar, acabo, adivina, confiesan, cuantas, cumple, empezar, esDeUno, minimoCel, otraPalabra, pide, podioCel, prepara, sale, senalan, yaVio, type DeUno, type Mazos, type Partida, type Sale } from '../celular';
 import { CARAS } from '../dibujos/caras';
 import { aro, coloresDe, estalla } from '../efectos';
-import { caraGuardada } from '../gustos';
+import { caraGuardada, nombreGuardado } from '../gustos';
 import { BotonCara } from '../piezas/Caras';
-import { Carta, IconoModo, Reverso } from '../piezas/Carta';
+import { Carta } from '../piezas/Carta';
+import { IconoModo, Reverso } from '../piezas/Trazos';
 import { Falla } from '../piezas/Falla';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
@@ -20,9 +22,8 @@ import { useDespierto } from '../reloj';
 import { suena } from '../sonidos';
 import { R, T, modoDe } from '../textos';
 import { H } from '../textosNoche';
-import type { DatosCarta, Tarjeta, Tipo } from '../tipos';
+import type { Tarjeta as Datos, Tipo } from '../tipos';
 import { colorDe, letras } from '../utiles';
-import { nombreGuardado } from './Entrada';
 
 const leer = <V,>(clave: string, si: V): V => { try { return (JSON.parse(localStorage.getItem(clave) ?? 'null') as V | null) ?? si; } catch { return si; } };
 const guardar = (clave: string, v: unknown) => { try { if (v === null) localStorage.removeItem(clave); else localStorage.setItem(clave, JSON.stringify(v)); } catch { /* modo privado */ } };
@@ -38,12 +39,12 @@ function genteGuardada(): Persona[] {
   return [nombreGuardado(), '', ''].map((nombre, i) => ({ nombre, cara: (yo + i) % CARAS.length }));
 }
 
-/** Los mazos sin nada caliente: aquí el celular lo ve quien sea. */
+/** Los mazos sin nada caliente, porque aquí el celular lo ve quien sea, y con las de temporada solo en su fecha. */
 function mazosPara(juego: DeUno, son: number): Mazos {
-  const vistas = new Set(leer<string[]>(VISTAS, [])), n = cuantas(juego, son), va = (modo?: string) => !modo || modo === 'todos' || modo === (son === 2 ? 'pareja' : 'amigos');
+  const vistas = new Set(leer<string[]>(VISTAS, [])), n = cuantas(juego, son), hoy = temporadaDe(), va = (c: Pick<Datos, 'temporada' | 'picante'> & { modo?: string }) => !c.picante && (!c.temporada || c.temporada === hoy) && (!c.modo || c.modo === 'todos' || c.modo === (son === 2 ? 'pareja' : 'amigos'));
   const suyas = (m: 'nunca' | 'pregunta' | 'reto', num?: number): Sale[] => propiasGuardadas(m).map(texto => ({ clave: `g ${texto}`, texto, num }));
-  const turno = (f: 'pregunta' | 'reto') => { const l = (cartas as DatosCarta[]).filter(c => c.mazo === 'turno' && c.familia === f && !c.picante && va(c.modo)); return prepara(l.map(c => ({ clave: String(c.num), texto: c.texto, num: c.num })), suyas(f, l[0]?.num), vistas, Math.ceil(n / 2)); };
-  const tarjetas = (m: Tarjeta['mazo']) => (mazos as Tarjeta[]).filter(c => c.mazo === m && !c.picante && va(c.modo)).map(c => ({ clave: String(c.num), texto: c.nombre, tema: c.grupo }));
+  const turno = (f: 'pregunta' | 'reto') => { const l = Object.values(CARTAS).filter(c => c.mazo === 'turno' && c.familia === f && va(c)); return prepara(l.map(c => ({ clave: String(c.num), texto: c.texto, num: c.num, fiesta: !!c.temporada })), suyas(f, l[0]?.num), vistas, Math.ceil(n / 2)); };
+  const tarjetas = (m: Datos['mazo']) => LISTA.filter(c => c.mazo === m && va(c)).map(c => ({ clave: String(c.num), texto: c.nombre, tema: c.grupo, fiesta: !!c.temporada }));
   return {
     frases: juego === 'nunca' ? prepara(tarjetas('nunca'), suyas('nunca'), vistas, n) : [], palabras: juego === 'impostor' ? prepara(tarjetas('palabra'), [], vistas, n) : [],
     pregunta: juego === 'verdad' ? turno('pregunta') : [], reto: juego === 'verdad' ? turno('reto') : [],
@@ -135,7 +136,7 @@ function Nunca({ p, va, poner }: { p: Partida; va: Sale | null; poner: (p: Parti
   const [si, setSi] = useState<number[]>([]);
   return (
     <section className="ronda f-verde">
-      <Tarjeta juego="nunca" arriba={deGrupo(va) ? H.delGrupo : modoDe('nunca').t}>{va?.texto ?? ''}</Tarjeta>
+      <Tarjeta juego="nunca" arriba={deGrupo(va) ? H.delGrupo : va?.fiesta ? G.temporadas[TARJETAS[Number(va.clave)].temporada!] : modoDe('nunca').t}>{va?.texto ?? ''}</Tarjeta>
       <div className="ronda-titulo"><h1>{H.quienesSi}</h1><p className="suave">{H.quienesSiSub}</p></div>
       <div className="ronda-cuerpo"><Personas gente={p.gente} van={si} grandes={p.gente.length < 5} tocar={i => setSi(l => (l.includes(i) ? l.filter(x => x !== i) : [...l, i]))} /></div>
       <div className="crece" />

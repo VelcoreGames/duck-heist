@@ -32,6 +32,8 @@ export const ERRORES: Record<string, string> = {
   carta_no_es_tuya: 'Ya no tienes esa carta.',
   carta_de_respuesta: 'Las verdes se guardan para responder.',
   persona_invalida: 'Escoge a otra persona.',
+  invitacion_vencida: 'Esa invitación ya no sirve. Pídele el código a quien te invitó.',
+  demasiadas_invitaciones: 'Van muchas invitaciones en una hora. Mándales el enlace.',
   solo_para_otra_persona: 'Esta carta es solo para quien te la quedó debiendo.',
   tiene_escudo: 'Esa persona tiene escudo por ahora.',
   ya_tiene_dos: 'Esa persona ya tiene 2 cartas pendientes.',
@@ -405,19 +407,8 @@ export const T = {
   proximaCarta: (t: string) => `Tu próxima carta llega en ${t}.`,
   comoSeJuega: 'Cómo se juega', verGuia: 'Ver la explicación',
   guia: {
-    pasos: [
-      { titulo: 'Lanza una carta', texto: (_: Duracion) => 'Escoge una de tu mano y lánzasela a alguien. Lo que pide se cumple en la vida real.' },
-      { titulo: 'Responde a tu modo', texto: (_: Duracion) => 'Si te lanzan una, la cumples, pasas o usas una verde para cancelar o cambiar el trato.' },
-      { titulo: 'Junta puntos', texto: (d: Duracion) => (d === 'turbo' ? 'La partida se acaba en cuanto alguien llega a 20 puntos.' : d === 'infinito' ? 'Aquí no hay final: va ganando quien tenga más puntos, hasta que ustedes digan.' : `Gana quien tenga más puntos cuando se acabe ${{ noche: 'la noche', semana: 'la semana', mes: 'el mes' }[d]}.`) },
-    ],
-    puntos: [
-      { n: '+3', t: 'Cumples una carta', color: 'verde' },
-      { n: '+1', t: 'Te cumplen una', color: 'favor' },
-      { n: '−1', t: 'Pasas sin responder con verde', color: 'carino' },
-    ],
-    pasarGratis: { n: '0', t: 'Pasar nunca te quita puntos', color: 'carino' },
     avance: (n: number, de: number) => `Paso ${n} de ${de}`,
-    siguiente: 'Siguiente', saltar: 'Saltar', fin: 'Ver mis cartas', listo: 'Listo',
+    siguiente: 'Siguiente', antes: 'Volver al paso anterior', saltar: 'Saltar', listo: 'Listo',
   },
   reglas: [
     'Lanza una carta cuando te convenga. La otra persona la acepta, responde con una verde o pasa.',
@@ -442,7 +433,7 @@ export const T = {
 
   fin: (n: string | null) => (n ? `Se acabó ${n}` : 'Se acabó'), gano: (n: string) => `Ganó ${n}`, ganaste: '¡Ganaste!', empate: 'Empate', equipo: '¡Qué buen equipo!', equipoSub: (n: number) => `Entre los dos juntaron ${n} puntos.`, cumplio: (n: number) => (n === 1 ? 'Cumplió 1 carta' : `Cumplió ${n} cartas`),
   revancha: 'Revancha', revanchaLista: 'Entrar a la revancha',
-  versionNueva: 'Hay una versión nueva', versionNuevaSub: (v?: string) => `${v ? `Es la ${v}. ` : ''}Tarda un segundo y tu partida sigue igual.`, actualizar: 'Actualizar', masTarde: 'Más tarde',
+  versionNueva: 'Hay una versión nueva', versionNuevaSub: (v?: string) => `${v ? `Es la ${v}. ` : ''}Tarda un segundo y tu partida sigue igual.`, actualizar: 'Actualizar', actualizando: 'Actualizando…', masTarde: 'Más tarde',
   appNueva: 'Actualiza la app', appNuevaSub: (v: string) => `Ya salió la ${v}. Se descarga un archivo: ábrelo cuando termine y toca Actualizar. Tu partida sigue igual.`, descargarVersion: (v: string) => `Descargar versión ${v}`,
   version: (v: string) => `Versión ${v}`, actualizaApp: (v: string) => `Actualiza la app a la ${v}`,
   instalar: 'Instalar en mi celular', instalarCorto: 'Con su icono, como una app', instalarSub: 'Queda con su icono, como cualquier app, y siempre está al día.', instalarYa: 'Instalar',
@@ -468,7 +459,7 @@ export const T = {
   avisameEntren: 'Avísame cuando entren', teAviso: 'Te avisamos cuando entren.',
   teAvisamos: '¿Te avisamos?', teAvisamosSub: (n: string | null) => `Cuando ${n ? `${n} te conteste o te lance` : 'te contesten o te lancen'} una carta, te llega un aviso ${AUNQUE}.`, siAvisen: 'Sí, avísame', ahoraNo: 'Ahora no',
   sinConexion: 'Sin conexión. Tu partida está a salvo; intento de nuevo.',
-  cargando: 'Abriendo tu sala…',
+  cargando: 'Abriendo…', noAbrio: 'No se pudo abrir esta parte. Revisa tu internet.', reintentar: 'Intentar de nuevo',
   yaNoEsta: 'Esa carta ya no está en juego.',
 };
 

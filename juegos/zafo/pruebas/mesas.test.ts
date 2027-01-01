@@ -6,7 +6,7 @@ import { acomodar, cantadas, carrera, cifra, cobraria, conFichas, cuanto, letraI
 import { cierre, porFichas, quedaron, ultimaMano } from '../src/mesas.ts';
 import { deMesa, sonidosDe } from '../src/sonidosDe.ts';
 import { ESPANOLES } from '../src/dibujos/baraja.ts';
-import { DIBUJOS } from '../src/dibujos/index.ts';
+import { DIBUJOS } from '../src/dibujos/cartas.ts';
 import { GRUPOS, MODOS } from '../src/textos.ts';
 import { B, REGLAS_BARAJA, cronicaMesa } from '../src/textosBaraja.ts';
 import type { Asiento, Estado, JuegoMesa, Mesa } from '../src/tipos.ts';

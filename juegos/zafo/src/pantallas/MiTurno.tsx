@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { TARJETAS } from '../cartas';
+import { TARJETAS } from '../tarjetas';
 import { Falla } from '../piezas/Falla';
 import { Cara } from '../piezas/Persona';
-import { IconoModo } from '../piezas/Carta';
+import { IconoModo } from '../piezas/Trazos';
 import { POR_LA_DERECHA, POR_LA_IZQUIERDA, brinca, bum, chispas, despide, estalla, sacude } from '../efectos';
 import { tiembla, useCuenta, useDespierto } from '../reloj';
 import { suena } from '../sonidos';

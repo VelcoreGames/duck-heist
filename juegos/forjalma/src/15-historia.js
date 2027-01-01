@@ -11,6 +11,7 @@ function bigText(s, k, ramp, line = '#241018') {
 }
 /* Escenario de la primera fragua: cielo en brasas, montañas y yunque ritual */
 function forgeSky(cx, W, H, gy) {
+  const nuevo = Fondos.pon('portada', W * 2, H * 2, Math.round(W * (W > H ? .6 : 1)), gy * 2, 290, 310); if (nuevo) return void cx.drawImage(nuevo, 0, 0, W, H);
   cx.drawImage(Tiles.hd(`sky${W}_${H}_${gy}`, W, H, c => {
     c.scale(.5, .5); W *= 2; H *= 2; gy *= 2;
     const S = ['#1c1030', '#3c1840', '#6c2448', '#a83c40', '#e06838', '#f8a850', '#ffdc88'], hz = Math.round(gy * .86); for (let y = 0; y < hz; y++) { const t = y / hz * (S.length - 1), i = Math.floor(t), f = t - i; for (let x = 0; x < W; x++) px(c, x, y, 1, 1, S[Math.min(S.length - 1, i + ((f - .5) * 1.7 + .5 > ([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(x & 3) + (y & 3) * 4] + .5) / 16 ? 1 : 0))]); }
@@ -21,7 +22,7 @@ function forgeSky(cx, W, H, gy) {
   }), 0, 0);
 }
 class TitleScene {
-  constructor() { this.t = 0; this.wt = 0; this.pickW(); this.mk(); }
+  constructor() { this.t = 0; this.wt = 0; this.L = new Luchador(HEROE, 0, true); this.pickW(); this.mk(); }
   mk() { this.txt = Store.get(SAVE_KEY); this.save = readSave(this.txt); const it = [{ n: 'Nueva Partida', f: 'new' }, { n: 'Opciones', f: 'opt' }]; if (this.save?.flags.fin) it.unshift({ n: this.save.plus ? 'Otra vuelta plus' : 'Partida Plus', f: 'plus' }); if (this.save) it.unshift({ n: 'Continuar', f: 'cont' }); this.list = new List({ items: it, cancel: false, onPick: i => this.pick(i.f), render: (i, x, y, w, h, sel) => button(x + 1, y + 1, w - 2, h - 4, i.n, sel, { c: i.f === 'cont' ? '#3c8c54' : i.f === 'plus' ? '#a87818' : i.f === 'new' ? '#c04c30' : '#6c6078' }) }); }
   enter() { music('titulo'); fadeIn(700); Nueva.look(); Nube.sync(); Nube.init(); }
   chip(s, x, y, c, fn) { const w = textW(s) + 14; button(x, y, w, 15, s, false, { c }); zone(x - 4, y - 5, w + 8, 25, () => { if (!this.lock) { sfx('ok'); fn(); } }); return w; }
@@ -39,18 +40,19 @@ class TitleScene {
   update(dt) { this.t += dt; if (!this.lock && top_() === this) { if (Nube.clash && !this.asked) { this.asked = true; Nube.settle().then(() => this.mk()); } else if (this.t > 900 && Nueva.app && !Nueva.asked) Nueva.pide(); else if (this.t > 900 && App.pide) { App.pide = false; App.install(); } else if (this.t > 900 && Nube.pide) Nube.invita(); else if (this.txt !== Store.get(SAVE_KEY)) this.mk(); } Parts.update(dt); this.wt += dt; if (this.wt > 3400) { this.wt = 0; this.pickW(); this.fl = 1; Parts.burst(this.w.t[0], this.wx, this.wy, 26, 1.5); if (this.w.t[1]) Parts.burst(this.w.t[1], this.wx, this.wy, 16, 1.5); } if (this.fl > 0) this.fl -= dt / 260; if (Math.random() < .3) Parts.add({ x: Math.random() * View.W, y: View.H + 3, vx: 6 - Math.random() * 12, vy: -24 - Math.random() * 34, d: 3600, r: TYPES.fuego.r, s: 1 }); if (Math.random() < .22) Parts.aura(pick(this.w.t), this.wx, this.wy, 44); }
   draw(cx) {
     const W = View.W, H = View.H, por = View.portrait, gy = Math.round(H * (por ? .69 : .84)); forgeSky(cx, W, H, gy); const k = W >= 300 && H > 200 || W >= 340 && H >= 190 ? 5 : 4, L1 = bigText('FORJALMA', k, ['#ffffff', '#fff4c0', '#ffd860', '#f8a030', '#e06028', '#b83830']), lx = Math.round((W - L1.width) / 2), ly = por ? Math.round(H * .07) : 5;
-    const X = this.wx = por ? W / 2 : Math.round(W * .3), Y = this.wy = por ? Math.round(H * .46) : Math.round(H * .62), sz = por ? 112 : 88, c = TYPES[this.w.t[0]].r[2], c2 = TYPES[this.w.t[1] || this.w.t[0]].r[1]; grueso(cx, cx => { for (let i = 0; i < 9; i++) { const a = i * .698 + this.t / 2600; cx.fillStyle = i & 1 ? c : c2; for (const q of [70, 130, 460]) { cx.globalAlpha = .07; cx.beginPath(); cx.moveTo(X, Y); cx.lineTo(X + Math.cos(a) * q, Y + Math.sin(a) * q); cx.lineTo(X + Math.cos(a + .32) * q, Y + Math.sin(a + .32) * q); cx.fill(); } } });
-    shadow(cx, X, gy + 9, 32, 5, .4); cx.drawImage(ritualAnvil(), Math.round(X - 32), gy - 22); let im = weaponSprite(this.w, sz, this.t % 2600 < 130); if (this.fl > 0) im = silhouette(im, '#ffffff'); cx.drawImage(im, Math.round(X - sz / 2), Math.round(Y - sz / 2 + Math.sin(this.t / 520) * 3)); Parts.draw(cx);
-    /* con cuatro botones, en el cel acostado el lema se hace a un lado */
-    cx.drawImage(L1, lx, ly); const s = 'Crónicas del Acero Vivo', sw = textW(s) + 22, sy = ly + 13 * k - 1, lado = !por && H < 215 && this.list.items.length > 3, sx = lado ? Math.round(W * .3 - sw / 2) : (W - sw) / 2; box(sx, sy, sw, 13, '#481c30'); box(sx, sy, sw, 1, '#f0b050'); box(sx, sy + 12, sw, 1, '#f0b050'); textC(s, sx + sw / 2, sy + 1, '#ffe8b0', '#28101c');
-    const n = this.list.items.length, rh = View.touch ? 27 : 23, bw = por ? Math.min(170, W - 40) : 126, bx = por ? (W - bw) / 2 : Math.round(W * .74 - bw / 2), by = por ? Math.min(H - n * rh - 12, gy + 14) : Math.round(H * .64 - n * rh / 2); this.list.rh = rh; this.list.draw(bx, by, bw, rh * n);
+    const X = this.wx = por ? W / 2 : Math.round(W * .3), Y = this.wy = por ? Math.round(H * .46) : Math.round(H * .62), sz = por ? 128 : Math.round((gy - ly) * .66), c = TYPES[this.w.t[0]].r[2], c2 = TYPES[this.w.t[1] || this.w.t[0]].r[1]; grueso(cx, cx => { for (let i = 0; i < 9; i++) { const a = i * .698 + this.t / 2600; cx.fillStyle = i & 1 ? c : c2; for (const q of [70, 130, 460]) { cx.globalAlpha = .035; cx.beginPath(); cx.moveTo(X, Y); cx.lineTo(X + Math.cos(a) * q, Y + Math.sin(a) * q); cx.lineTo(X + Math.cos(a + .32) * q, Y + Math.sin(a + .32) * q); cx.fill(); } } });
+    /* Aldebaran de espaldas, ante el volcán; el arma que empuña va cambiando */
+    shadow(cx, X, gy + 1, 30, 5, .5); this.L.W = [this.w, null]; this.L.blanco = this.fl > 0 ? 1 : 0; this.L.dibuja(cx, X, gy + 2, sz / 108, [this.w, null], [{ vis: 1, sc: 1, blink: this.t }, null]); Parts.draw(cx);
+    /* acostado, el lema va sobre los botones para no tapar a Aldebaran */
+    cx.drawImage(L1, lx, ly); const s = 'Crónicas del Acero Vivo', sw = textW(s) + 22, sy = ly + 13 * k - 1, lado = !por, sx = lado ? Math.round(W * .74 - sw / 2) : (W - sw) / 2; box(sx, sy, sw, 13, '#481c30'); box(sx, sy, sw, 1, '#f0b050'); box(sx, sy + 12, sw, 1, '#f0b050'); textC(s, sx + sw / 2, sy + 1, '#ffe8b0', '#28101c');
+    const n = this.list.items.length, rh = View.touch ? 27 : 23, bw = por ? Math.min(170, W - 40) : 126, bx = por ? (W - bw) / 2 : Math.round(W * .74 - bw / 2), by = por ? Math.min(H - n * rh - 12, gy + 14) : Math.round(H * (n > 3 ? .7 : .66) - n * rh / 2); this.list.rh = rh; this.list.draw(bx, by, bw, rh * n);
     if (this.save) { const t = `${this.save.name} · ${fmtTime(this.save.time)} · ${Object.keys(this.save.orbes).length} orbes${this.save.plus ? ' · Plus' + (this.save.plus > 1 ? ' ' + this.save.plus : '') : ''}`; textC(t, bx + bw / 2, Math.min(H - 12, by + n * rh + 1), '#ffe0b0', '#28101c'); }
     /* Accesos chicos de la esquina; si hay versión nueva, ese aviso ocupa su lugar */
-    const cy = por ? 4 : H - 19, u = Nube.session(); textR(NUMERO, W - 6, 5, '#ffe0b0', '#28101c'); if (Nueva.app) return void this.chip(`Actualiza la app: ${Nueva.app.nombre}`, 5, cy, '#3c8c54', () => Nueva.pide()); if (Nueva.v) return void this.chip(Nueva.dice, 5, cy, '#3c8c54', () => Nueva.go()); let x = 5;
+    const cy = por ? 4 : H - 19, u = Nube.session(); if (!this.limpia) textR(NUMERO, W - 6, 5, '#ffe0b0', '#28101c'); if (Nueva.app) return void this.chip(`Actualiza la app: ${Nueva.app.nombre}`, 5, cy, '#3c8c54', () => Nueva.pide()); if (Nueva.v) return void this.chip(Nueva.dice, 5, cy, '#3c8c54', () => Nueva.go()); let x = 5;
     if (App.can) x += this.chip('Instalar', x, cy, '#4c6c94', () => App.install()) + 6; if (WEB) this.ficha(u, x, por ? cy : H - 32);
   }
 }
-const ritualAnvil = () => Tiles.hd('ritual', 64, 34, c => { const R = new RasterF(64, 34); R.grp(32, 33, 90, 1); R.strip(0, 6, 0, 17, 17, (u, d) => u > 4 ? '#7c5868' : d < -8 ? '#5c3c50' : '#442c40'); R.strip(6, 14, 0, u => 10 - (u - 6) * .3, u => 10 - (u - 6) * .3, (u, d) => d < -4 ? '#8c6878' : '#58384c'); R.strip(14, 24, 0, u => 15 + (u - 14) * .7, 17, (u, d) => u > 22 ? '#ffe0b0' : u > 20 ? '#c890a0' : d < -6 ? '#9c7488' : '#684458'); R.poly([[23.6, -20], [19, -30], [15, -16]], '#c890a0'); R.strip(9, 11, 0, 3, 3, '#ffb040'); R.outline('#1c0c18'); c.drawImage(R.canvas(), 0, 0); });
+const HEROE = { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 };
 
 /* Telón para la introducción */
 class CurtainScene {

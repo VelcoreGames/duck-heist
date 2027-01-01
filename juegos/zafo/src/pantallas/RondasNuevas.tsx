@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { TARJETAS } from '../cartas';
+import { TARJETAS } from '../tarjetas';
 import { DIBUJO_PAPEL } from '../dibujos';
 import { brinca, estalla } from '../efectos';
 import { Aro } from '../piezas/Aro';
-import { IconoModo, Reverso, Trazos } from '../piezas/Carta';
+import { IconoModo, Reverso, Trazos } from '../piezas/Trazos';
 import { Filas } from '../piezas/Filas';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';

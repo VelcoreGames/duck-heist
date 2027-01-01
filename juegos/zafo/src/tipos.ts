@@ -1,3 +1,5 @@
+import type { Temporada } from './temporada';
+
 export type Familia = 'favor' | 'mando' | 'juntos' | 'carino' | 'reto' | 'verde' | 'pregunta';
 export type Modo = 'pareja' | 'amigos';
 /** Los juegos por rondas. En los primeros contestan todos a la vez; en los demás, `quien` prepara o actúa primero. */
@@ -15,6 +17,8 @@ export type Duracion = 'noche' | 'semana' | 'mes' | 'turbo' | 'infinito';
 export type Nivel = 0 | 1 | 2 | 3;
 
 export interface DatosCarta {
+  /** Solo sale en su fecha. */
+  temporada?: Temporada;
   num: number; familia: Familia; modo: 'todos' | Modo; picante: boolean; noche: boolean; nombre: string; texto: string;
   /** rapida: sale también en Turbo. turno: solo en Pregunta o reto. */
   mazo: 'normal' | 'rapida' | 'turno';
@@ -25,7 +29,7 @@ export interface DatosCarta {
 export interface Tarjeta {
   num: number; mazo: 'nunca' | 'probable' | 'conoces' | 'palabra' | 'frase' | 'remate' | 'prohibida' | 'mimica' | 'bomba' | 'cuento' | 'sintonia'
     | 'basta' | 'paranoia' | 'telepatia' | 'piensen' | 'dibujado' | 'tres' | 'fondo' | 'ardientes' | 'antojos'; nombre: string;
-  modo?: Modo; picante?: boolean; nivel?: Nivel; grupo?: string;
+  modo?: Modo; picante?: boolean; nivel?: Nivel; grupo?: string; temporada?: Temporada;
   /** Las respuestas de ¿Me conoces?, las 4 palabras prohibidas o los dos extremos de Sintonía o las 5 columnas de ¡Basta! */
   opciones?: string[];
 }
@@ -205,6 +209,17 @@ export type MazoPropio = 'nunca' | 'probable' | 'paranoia' | 'fondo' | 'pregunta
 export interface Estado {
   rev: number; ahora: string; sala: Sala; yo: Yo; jugadores: Jugador[]; mano: EnMano[]; jugadas: Jugada[];
   ronda?: Ronda | null; ultima?: Ultima | null; mesa?: Mesa | null; noche?: Noche;
+  /** A quiénes se invitó con un toque y todavía no entran. `no`: dijo que ahorita no. Solo viene en la espera. */
+  invitados?: { nombre: string; cara: number | null; no: boolean }[];
+}
+/** Alguien con quien ya jugué. `como`: cómo va en la sala por la que pregunté. `deAntes`: jugó la última vez. `avisa`: le suena el celular. */
+export interface Conocido { id: number; nombre: string; cara: number | null; veces: number; ultima: string; deAntes: boolean; avisa: boolean; como: 'aqui' | 'no' | 'invitada' | null; }
+/** Una invitación que me hicieron y todavía sirve. `nombre`: con el que ya me conoce quien invita. */
+export interface Invitacion { id: number; codigo: string; sala: string | null; tipo: Tipo; estado: Sala['estado']; van: number; de: string; cara: number | null; nombre: string; }
+/** Lo jugado: quién gana más, en qué es mejor cada quien y las últimas partidas. */
+export interface Historial {
+  gente: { yo: boolean; nombre: string; cara: number | null; jugo: number; gano: number; noches: number; mejor: { tipo: Tipo; gano: number } | null }[];
+  partidas: { id: number; tipo: Tipo | 'noche'; sala: string | null; jugada: string; gente: { yo: boolean; nombre: string; cara: number | null; puntos: number; gano: boolean }[] }[];
 }
 export interface ResumenSala {
   id: string; codigo: string; nombre: string | null; modo: Modo; tipo: Tipo; duracion: Duracion; estado: Sala['estado']; termina: string | null;

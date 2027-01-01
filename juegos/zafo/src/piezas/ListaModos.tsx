@@ -4,26 +4,38 @@ import type { Estado, Tipo } from '../tipos';
 import { GRUPOS, R, T, esCaliente, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
 import type { Conexion } from '../useSala';
 import { quieto, recordarIcono } from '../efectos';
-import { IconoModo } from './Carta';
+import { G } from '../textosGente';
+import { plano } from '../utiles';
+import { IconoModo } from './Trazos';
 import { Hoja } from './Hoja';
 import { Falla } from './Falla';
+import { Icono } from './Icono';
 import { Conocidos, Sugerir } from './Sugerir';
 
 /** Los modos de juego en cuadros de color, de dos en dos y por grupos. `noSePuede` explica por qué uno está apagado. */
-export function ListaModos({ soloJuntos = false, escoger, noSePuede = () => '', orden, sala }: {
+export function ListaModos({ soloJuntos = false, escoger, noSePuede = () => '', orden, sala, solo = false }: {
   soloJuntos?: boolean; escoger: (t: Tipo) => void; noSePuede?: (t: Tipo) => string;
   /** Para armar la lista de la noche: los que ya van, en orden. Ahí no salen los calientes. */
   orden?: Tipo[];
   /** Cuántos están y si es de pareja, cuando ya se sabe. */
   sala?: { son: number; pareja: boolean };
+  /** Nada más la lista y el buscador, sin proponer nada. */
+  solo?: boolean;
 }) {
   let van = 0;
-  const grupos = GRUPOS.map(g => ({ ...g, modos: g.modos.map(modoDe).filter(m => (m.juntos || !soloJuntos) && !(orden && esCaliente(m.id))) })).filter(g => g.modos.length), secciones = useRef<HTMLDivElement>(null);
+  const [busca, setBusca] = useState(''), q = plano(busca), campo = useRef<HTMLInputElement>(null);
+  const todos = GRUPOS.map(g => ({ ...g, modos: g.modos.map(modoDe).filter(m => (m.juntos || !soloJuntos) && !(orden && esCaliente(m.id))) })).filter(g => g.modos.length), secciones = useRef<HTMLDivElement>(null);
+  // Primero los que empiezan con lo que escribió; luego los que lo traen en el nombre, en lo que dicen o en su grupo.
+  const va = (m: ReturnType<typeof modoDe>, g: string) => { const t = plano(m.t); return t.startsWith(q) || t.startsWith(`¿${q}`) || t.startsWith(`¡${q}`) ? 0 : t.includes(q) ? 1 : plano(`${m.sub} ${g}`).includes(q) ? 2 : 9; };
+  const hallados = q ? todos.flatMap(g => g.modos.map(m => ({ m, va: va(m, g.t) }))).filter(x => x.va < 9).sort((a, b) => a.va - b.va).map(x => x.m) : [];
+  const grupos = q ? (hallados.length ? [{ t: G.hallados(hallados.length), corto: '', modos: hallados }] : []) : todos;
   // Con tantos juegos, estos botones brincan directo a cada grupo.
   const irA = (i: number) => secciones.current?.children[i]?.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' });
   return <>
-    {!orden && <><Sugerir son={sala?.son} pareja={sala?.pareja} escoger={escoger} noSePuede={noSePuede} /><Conocidos escoger={escoger} noSePuede={noSePuede} /></>}
-    {grupos.length > 3 && <nav className="grupos" aria-label={R.grupos}>{grupos.map((g, i) => <button key={g.t} type="button" className="chico" onClick={() => irA(i)}>{g.corto}</button>)}</nav>}
+    <label className="buscador"><Icono de="lupa" /><input ref={campo} type="search" value={busca} placeholder={G.buscar} aria-label={G.buscar} autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search" onChange={e => setBusca(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }} />{busca && <button type="button" className="equis" aria-label={G.limpiar} onClick={() => { setBusca(''); campo.current?.focus(); }}><Icono de="cerrar" tam={18} /></button>}</label>
+    {q && !hallados.length && <p className="suave centrado" role="status">{G.nadaAsi(busca.trim())}</p>}
+    {!orden && !solo && !q && <><Sugerir son={sala?.son} pareja={sala?.pareja} escoger={escoger} noSePuede={noSePuede} /><Conocidos escoger={escoger} noSePuede={noSePuede} /></>}
+    {!q && grupos.length > 3 && <nav className="grupos" aria-label={R.grupos}>{grupos.map((g, i) => <button key={g.t} type="button" className="chico" onClick={() => irA(i)}>{g.corto}</button>)}</nav>}
     <div ref={secciones} className="columna">{grupos.map(g => (
     <section key={g.t} className="columna-corta grupo" aria-label={g.t}>
     <h2 className="subtitulo">{g.t}</h2>

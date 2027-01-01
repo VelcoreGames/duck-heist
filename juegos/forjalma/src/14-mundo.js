@@ -29,7 +29,7 @@ class WorldScene {
 
   /* ---------- carga de mapa ---------- */
   load(id, x, y, dir) {
-    const m = MAPS[id]; this.map = m; m.entra?.(); this.runes = []; this.path = null; this.goal = null; this.emotes = []; this.llama = 0; Parts.l = []; this.frozen = new Set(); G.map = id;
+    const m = MAPS[id]; this.map = m; Fondos.pide(m.bg); m.entra?.(); this.runes = []; this.path = null; this.goal = null; this.emotes = []; this.llama = 0; Parts.l = []; this.frozen = new Set(); G.map = id;
     this.ents = []; for (const e0 of m.ents) { const e = { ...e0, hx0: e0.x, hy0: e0.y, t0: rnd() * 3000 }; if (e.when && !e.when()) continue; if (['rock', 'thorn', 'raiz', 'pena', 'velo', 'fulgor', 'chatarra'].includes(e.k) && G.flags[e.id]) continue; if (e.caido) this.duerme(e); if (e.enfria && G.flags[e.id]) e.enfria.forEach(([a, b]) => this.frozen.add(a + ',' + b)); if (e.k === 'guard' && G.flags[e.id]) { e.x = e.hx; e.y = e.hy; } if (e.k === 'freeze' && G.flags[e.id]) { e.tiles.forEach(([a, b]) => this.frozen.add(a + ',' + b)); continue; } if (e.k === 'gate' && this.gateOpen(e)) continue; if (e.k === 'trainer') { e.look = TR[e.t].look; if (TR[e.t].lado === 'corr' && G.flags['t_' + e.t]) { if (!G.flags.t_vhorr) this.duerme(e); else if (!G.flags.fin || !TR[e.t].orbe) continue; else e.look = despierto(e.t); } } this.ents.push(e); }
     this.p = { x, y, dir: dir || 'down', ox: x, oy: y, t: 1, mv: false, n: 0 }; const b = DIRS[OPP[this.p.dir]]; const fx = this.solid(x + b[0], y + b[1]) ? [x, y] : [x + b[0], y + b[1]]; this.fol = { x: fx[0], y: fx[1], ox: fx[0], oy: fx[1] };
     this.haces = m.ents.some(e => e.k === 'foco') ? traza(this) : null; this.ground = Tiles.suelo(m); if (this.lastName !== m.name) { this.lastName = m.name; this.banner = 0; }
@@ -116,7 +116,7 @@ class WorldScene {
 
   /* ---------- combates ---------- */
   async battle(o) {
-    this.sinceBattle = 0; music(o.tr?.musica || (o.tr?.boss ? 'maestro' : 'batalla')); sfx('encounter'); await tween(o.tr ? 1100 : 900, t => this.wipeT = t || .001); const sc = new BattleScene({ ...o, bg: this.map.bg === 'interior' ? 'pradera' : this.map.bg }); run(sc); this.wipeT = 0; const res = await sc.main(); Fade.a = 1; Parts.l = []; if (res === 'win' && o.e?.casa) { [o.e.x, o.e.y] = o.e.casa; o.e.casa = null; }   // al perder vuelve a su puesto: así no tapa un pasillo
+    this.sinceBattle = 0; music(o.tr?.musica || (o.tr?.boss ? 'maestro' : 'batalla')); sfx('encounter'); await tween(o.tr ? 1100 : 900, t => this.wipeT = t || .001); const sc = new BattleScene({ ...o, bg: this.map.bg }); run(sc); this.wipeT = 0; const res = await sc.main(); Fade.a = 1; Parts.l = []; if (res === 'win' && o.e?.casa) { [o.e.x, o.e.y] = o.e.casa; o.e.casa = null; }   // al perder vuelve a su puesto: así no tapa un pasillo
     if (res === 'lose') { await this.defeat(); return res; } if (res === 'win') G.count.won++; worldMusic(); await fadeIn(280); return res;
   }
   async defeat() {

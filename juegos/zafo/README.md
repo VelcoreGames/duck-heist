@@ -29,7 +29,17 @@ Son 44 en total. La lista completa, con cuántas personas pide cada uno, está e
 
 **Caras y reacciones.** 20 caras dibujadas en `src/dibujos/caras.ts`; una reacción sale en todos los celulares y no interrumpe el turno.
 
-**Un solo celular.** Yo nunca, Pregunta o reto y El Impostor sin sala: las reglas están en `src/celular.ts` y la pantalla en `src/pantallas/UnCelular.tsx`. Todo se queda en ese celular. Hace falta haber abierto la página: el juego no se guarda para abrirlo sin conexión.
+**Un solo celular.** Yo nunca, Pregunta o reto y El Impostor sin sala: las reglas están en `src/celular.ts` y la pantalla en `src/pantallas/UnCelular.tsx`. Todo se queda en ese celular y funciona sin internet.
+
+**Cada juego se explica solo.** `src/pantallas/Guias.tsx` tiene los tres pasos con dibujo de cada juego. Salen la primera vez que alguien juega (`src/vistas.ts` recuerda cuáles ya vio) y se pueden ver cuando sea en «Cómo se juega». `node juegos/zafo/herramientas/hoja-guias.mjs salida.png [ancho] [alto] [juego,…]` los junta en una imagen y avisa si algo no cabe.
+
+**Abre sin internet.** `publico/sw.js` guarda el juego completo, con sonidos y letras, la primera vez que se abre con internet; la lista de archivos sale de la compilación (`version.json`). Cada pantalla se baja cuando se usa (`src/perezosa.tsx`, `src/pantallas.tsx`).
+
+**Historial, gente e invitaciones.** `20270109_me_debes_una_gente.sql`. Una partida terminada se guarda aparte de la sala, y por eso queda aunque la borren; los calientes nunca se guardan. Solo se puede invitar a alguien con quien ya se jugó, y quien recibe la invitación puede callar a quien la mandó sin que se entere.
+
+**Cartas de temporada.** Llevan `temporada` en `cartas.json` y `mazos.json`. Las fechas están en `src/temporada.ts` y en `private.mdu_temporada()`: si cambian, se cambian en los dos lados. La base las prende y las apaga sola, a diario.
+
+**Iconos y dorsos.** `src/dibujos/iconos.ts` tiene el icono a color de cada juego; `node juegos/zafo/herramientas/iconos-pagina.mjs` los copia a la página. El dorso que escoge cada quien solo cambia en su celular (`src/gustos.ts`, `src/piezas/Dorsos.tsx`).
 
 **Para deberse cartas:**
 

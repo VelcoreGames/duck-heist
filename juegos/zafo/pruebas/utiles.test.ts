@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { acomodar, normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, sigueDe, cerradasNuevas } from '../src/utiles.ts';
+import { acomodar, normalizarCodigo, tiempoRestante, lugares, verdesUtiles, novedades, esVerde, sigueDe, cerradasNuevas, losDemas } from '../src/utiles.ts';
 import { comoVa, cronicaTurno, cronicaUltima, GRUPOS, lista, loQueQueda, MODOS } from '../src/textos.ts';
 import { nombreNaipe, ordenar, paloDe, sePuede, sigueEn, valorDe } from '../src/naipes.ts';
 import { completar, resultado } from '../src/rondas.ts';
-import { DIBUJOS, DIBUJO_MODO, trazo, type Dibujo } from '../src/dibujos/index.ts';
+import { DIBUJOS } from '../src/dibujos/cartas.ts';
+import { ICONO, trazo, type Dibujo } from '../src/dibujos/index.ts';
 import type { Estado, Jugada, Jugador, Respuesta, Ronda, Tarjeta } from '../src/tipos.ts';
 
 const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, cara: null, gesto: null, ...mas });
@@ -78,7 +79,7 @@ test('cada modo dice de qué va y cuánto le queda', () => {
 test('las verdes son justo las de la familia verde', () => {
   const cartas = JSON.parse(readFileSync(new URL('../src/cartas.json', import.meta.url), 'utf8')) as { num: number; familia: string; texto: string; nombre: string }[];
   for (const c of cartas) assert.equal(esVerde(c.num), c.familia === 'verde', c.nombre);
-  assert.equal(cartas.length, 430);
+  assert.equal(cartas.length, 465);
   assert.equal(new Set(cartas.map(c => c.nombre.toLowerCase())).size, cartas.length, 'no hay dos cartas con el mismo nombre');
 });
 
@@ -166,7 +167,7 @@ test('última carta: se cuenta bien lo que pasó, visto por cada quien', () => {
 test('los mazos nuevos vienen completos', () => {
   const mazo = JSON.parse(readFileSync(new URL('../src/mazos.json', import.meta.url), 'utf8')) as Tarjeta[], de = (m: string) => mazo.filter(c => c.mazo === m);
   assert.equal(new Set(mazo.map(c => c.num)).size, mazo.length); const limpia = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  for (const [m, n] of [['prohibida', 120], ['mimica', 134], ['bomba', 90], ['cuento', 95], ['sintonia', 76]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
+  for (const [m, n] of [['prohibida', 140], ['mimica', 159], ['bomba', 100], ['cuento', 100], ['sintonia', 76]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
   for (const c of de('prohibida')) { assert.equal(c.opciones?.length, 4, c.nombre); assert.equal(new Set([c.nombre, ...c.opciones!].map(limpia)).size, 5, `${c.nombre} se repite entre sus prohibidas`); }
   for (const c of de('sintonia')) assert.equal(c.opciones?.length, 2, c.nombre);
   for (const c of de('mimica')) assert.ok(c.grupo, c.nombre);
@@ -194,5 +195,22 @@ test('cada carta tiene su propio dibujo, y todos están bien escritos', () => {
     vistos.set(huella, num);
   }
   assert.equal(Object.keys(DIBUJOS).length, cartas.length);
-  Object.values(DIBUJO_MODO).forEach(d => revisar(d, 0));
+  // Los iconos de los juegos: uno distinto para cada quien, bien escritos y que no se salgan mucho del cuadro.
+  assert.deepEqual(Object.keys(ICONO).sort(), MODOS.map(m => m.id).sort()); assert.equal(new Set(Object.values(ICONO)).size, MODOS.length);
+  for (const [k, v] of Object.entries(ICONO)) { assert.ok(!/NaN|undefined/.test(v), k); assert.equal((v.match(/<g\b/g) ?? []).length, (v.match(/<\/g>/g) ?? []).length, k); }
+});
+
+test('quienes faltan salen en el orden de la sala y sin mí', () => {
+  const sala = ['a', 'b', 'c'].map(id => ({ id }));
+  assert.deepEqual(losDemas(['c', 'b'], 'a', sala), ['b', 'c']);
+  assert.deepEqual(losDemas(['c', 'a', 'b'], 'b', sala), ['a', 'c']);
+  assert.deepEqual(losDemas([], 'a', sala), []);
+});
+
+test('la pantalla que se baja para cada juego de baraja es la que lo tiene', () => {
+  const lee = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8');
+  const bajan = [...lee('../src/pantallas.tsx').match(/CON_BARAJA: Tipo\[\] = \[([^\]]+)\]/)![1]!.matchAll(/'(\w+)'/g)].map(x => x[1]).sort();
+  const tiene = [...lee('../src/pantallas/Baraja.tsx').match(/const JUEGOS = \{([^}]+)\}/)![1]!.matchAll(/(\w+):/g)].map(x => x[1]).sort();
+  assert.ok(tiene.length > 10);
+  assert.deepEqual(bajan, tiene);
 });

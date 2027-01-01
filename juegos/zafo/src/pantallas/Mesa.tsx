@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CARTAS } from '../cartas';
 import { convienePreguntar, yaPregunte } from '../avisos';
 import { codigoDe } from '../nube';
@@ -13,7 +13,7 @@ import type { Estado, Jugada } from '../tipos';
 import { T, cronica, loQueQueda, mensajeError } from '../textos';
 import { useTic, type Conexion } from '../useSala';
 import { esVerde, impedimento, novedades, porHacer, tiempoRestante } from '../utiles';
-import { Guia, guiaVista } from './Guia';
+import { Explicando } from '../pantallas';
 import { Marcador } from './Marcador';
 import { Pendientes } from './Pendientes';
 import { Recibe } from './Recibe';
@@ -26,7 +26,7 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
   const { accion, ahora } = conexion;
   useTic();
   const [pestana, setPestana] = useState<Pestana>('mano');
-  const [guia, setGuia] = useState(() => !guiaVista());
+  const guia = useContext(Explicando); // las cartas se reparten hasta que se acaba de explicar
   const [elegida, setElegida] = useState('');
   const [rivalId, setRivalId] = useState('');
   const [nota, setNota] = useState('');
@@ -144,7 +144,6 @@ export function Mesa({ estado, conexion, alSalir }: { estado: Estado; conexion: 
       {pestana === 'pendientes' && <Pendientes estado={estado} conexion={conexion} ver={setRecibe} fallo={m => avisar({ texto: m, malo: true })} />}
       {pestana === 'marcador' && <Marcador estado={estado} conexion={conexion} />}
 
-      {guia && <Guia sala={sala} rival={otros[0]?.nombre ?? ''} alTerminar={() => setGuia(false)} />}
       {recibe && !guia && <Recibe key={recibe.id} jugada={recibe} estado={estado} conexion={conexion} alCerrar={cerrarRecibe} />}
       {pregunta && !guia && !recibe && <PreguntaAvisos rival={otros.length === 1 ? otros[0].nombre : null} alCerrar={cerrarPregunta} />}
       {avisos}

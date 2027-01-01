@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode, type CSSProperties } from 'react';
-import { TARJETAS, palabrasDe } from '../cartas';
+import { TARJETAS, palabrasDe } from '../tarjetas';
 import { codigoDe } from '../nube';
 import { Arriba, Pestanas } from '../piezas/Arriba';
 import { Aro } from '../piezas/Aro';
 import { useAvisos } from '../piezas/Avisos';
-import { IconoModo, Reverso } from '../piezas/Carta';
+import { IconoModo, Reverso } from '../piezas/Trazos';
 import { Escala } from '../piezas/Escala';
 import { Filas } from '../piezas/Filas';
 import { Cara } from '../piezas/Persona';
@@ -14,10 +14,11 @@ import { esNuevo } from '../rondasNuevas';
 import { deResultado } from '../sonidosDe';
 import type { Estado, Jugador, Ronda } from '../tipos';
 import { R, T, mensajeError, modoDe } from '../textos';
+import { G } from '../textosGente';
 import { H } from '../textosNoche';
 import { Reparte } from '../piezas/Tragos';
 import { useTic, type Conexion } from '../useSala';
-import { colorDe, letras } from '../utiles';
+import { colorDe, letras, losDemas } from '../utiles';
 import { Marcador } from './Marcador';
 import { Bomba, Explica, MINUTO } from './MiTurno';
 import { Tapada, finNuevo, tarjetaNueva, vistaNueva, type DeRonda, type QueRonda, type Vista } from './RondasNuevas';
@@ -130,7 +131,7 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
       marcas={r.fase !== 'resultado' ? [] : r.respuestas.filter(a => a.fase === 'responder').map(a => ({ id: a.jugador, nombre: nombre(a.jugador), valor: Number(a.valor), color: colorDe(jugadores.findIndex(j => j.id === a.jugador)) }))} />
   );
   const puesta = r.juego !== 'frase' ? null : r.fase === 'elegir' ? (mia ? Number(mia) : null) : r.jugue ?? (elegida.aqui === aqui ? elegida.carta : null);
-  const faltan = r.faltan.filter(id => id !== yo.id).map(id => nombre(id));
+  const faltan = losDemas(r.faltan, yo.id, jugadores).map(id => nombre(id));
   const contesto = !r.voy || !r.faltan.includes(yo.id);
   const fin = r.fase === 'resultado' ? resultado(estado, r, n => TARJETAS[n]) : null;
   const ganadora = r.juego === 'frase' && fin ? fin.filas.filter(f => f.marca) : [];
@@ -157,7 +158,7 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
             {conTarjeta && (
               <Tarjeta key={`${r.num} ${deCarta}`} chica={!!fin || !!enTarjeta?.chica}>
                 <div className="tarjeta-marco">
-                  <div className="tarjeta-arriba"><span>{r.juego === 'impostor' ? R.laPalabra : enTarjeta?.arriba ?? (r.propia ? H.delGrupo : modo.t)}</span>{!soloDibujo && !(enTarjeta && !enTarjeta.texto && !enTarjeta.letra) && <IconoModo tipo={r.juego} />}</div>
+                  <div className="tarjeta-arriba"><span>{r.juego === 'impostor' ? R.laPalabra : enTarjeta?.arriba ?? (r.propia ? H.delGrupo : carta?.temporada ? G.temporadas[carta.temporada] : modo.t)}</span>{!soloDibujo && !(enTarjeta && !enTarjeta.texto && !enTarjeta.letra) && <IconoModo tipo={r.juego} />}</div>
                   {enTarjeta ? (enTarjeta.letra ? <p className="tarjeta-letra">{enTarjeta.letra}</p> : enTarjeta.texto ? <p className="tarjeta-texto">{enTarjeta.texto}</p> : <Tapada juego={r.juego} />) : soloDibujo ? <div className="tarjeta-dibujo"><IconoModo tipo={r.juego} /></div> : r.juego === 'sintonia' ? <>{r.pista && <p className="tarjeta-texto">{R.laPista(r.pista)}</p>}{escala}</> : <p className="tarjeta-texto">{r.juego === 'frase' ? <Frase frase={carta!.nombre} respuesta={ganadora.length === 1 ? ganadora[0].titulo : puesta && TARJETAS[puesta] ? TARJETAS[puesta].nombre : null} /> : texto}</p>}
                 </div>
                 {r.juego === 'cuento' && fin && <b className="sello-chico" data-va={r.pista === 'si' || undefined} data-t={r.pista === 'si' ? R.selloVerdad : R.selloCuento} aria-hidden="true" />}

@@ -4,7 +4,7 @@ import { ESPANOLES, META, FIGURAS_ESPANOLAS } from '../dibujos';
 import { brinca, chorro, coloresDe } from '../efectos';
 import type { DeMesa } from '../mesas';
 import { CartaDe, Titulo } from '../piezas/Baraja';
-import { Trazos } from '../piezas/Carta';
+import { Trazos } from '../piezas/Trazos';
 import { Cara } from '../piezas/Persona';
 import { suena } from '../sonidos';
 import type { DatoCaballos } from '../tipos';

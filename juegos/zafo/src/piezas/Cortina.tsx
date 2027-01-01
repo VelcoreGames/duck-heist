@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { Tipo } from '../tipos';
 import { modoDe } from '../textos';
-import { IconoModo } from './Carta';
+import { IconoModo } from './Trazos';
 
 /** Cuánto tapa la pantalla antes de abrirse, y cuánto dura en total. */
 const TAPA = 740, TODO = 1260;

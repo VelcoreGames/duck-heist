@@ -331,14 +331,14 @@ test('lo del cartero y el buzón están cerrados para los jugadores', async () =
     const c = await db.pool.connect();
     try { await c.query('begin'); await c.query(`set local role ${rol}`); await assert.rejects(c.query('select * from private.mdu_buzon'), /permission denied/); await c.query('rollback'); } finally { c.release(); }
   }
-  assert.deepEqual(await db.sql('select jobname,schedule,command from cron.job'), [{ jobname: 'mdu-recordar', schedule: '*/5 * * * *', command: 'select private.mdu_recordar()' }]);
+  assert.deepEqual(await db.sql('select jobname,schedule,command from cron.job order by 1'), [{ jobname: 'mdu-recordar', schedule: '*/5 * * * *', command: 'select private.mdu_recordar()' }, { jobname: 'mdu-temporada', schedule: '2 6 * * *', command: 'select private.mdu_temporada_al_dia()' }]);
 });
 
 test('limpieza: se borran avisos viejos, pases vencidos y celulares abandonados', async () => {
   const j = await lista(); await prender(j.gente[1]);
   await j.lanzar(...j.gente); await db.sql(`update public.mdu_avisos set tomado_en=now()-interval '2 days'`);
   await db.sql(`update public.mdu_celulares set usado_en=now()-interval '181 days' where direccion=$1`, [j.gente[1].celular.direccion]);
-  await db.sql(`insert into cron.job_run_details select jobid,now()-interval '2 days' from cron.job`);
+  await db.sql(`insert into cron.job_run_details select jobid,now()-interval '2 days' from cron.job where jobname='mdu-recordar'`);
   await recordar();
   assert.deepEqual((await db.sql(`select (select count(*)::int from public.mdu_avisos) a,(select count(*)::int from public.mdu_celulares) c,(select count(*)::int from cron.job_run_details) d`))[0], { a: 0, c: 2, d: 0 });
 });

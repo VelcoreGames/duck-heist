@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CARTAS } from '../cartas';
 import { codigoDe } from '../nube';
-import { Carta, Reverso } from '../piezas/Carta';
+import { Carta } from '../piezas/Carta';
+import { Reverso } from '../piezas/Trazos';
 import { Hoja } from '../piezas/Hoja';
 import { aro, coloresDe, estalla, inclinable, sacude } from '../efectos';
 import { suena } from '../sonidos';

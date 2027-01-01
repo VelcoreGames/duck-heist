@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { esMayor } from '../mayor';
 import { codigoDe } from '../nube';
+import { Explicando } from '../pantallas';
 import type { Estado } from '../tipos';
 import { lista, mensajeError } from '../textos';
 import { M } from '../textosNuevos';
@@ -37,8 +38,8 @@ export function HojaTragos({ estado: { sala, yo }, conexion, alCerrar }: { estad
 
 /** Alguien prendió el modo tragos: a cada quien se le pregunta su edad una vez. Si alguien no es mayor, se apaga para todos. */
 export function AvisoTragos({ estado: { sala }, conexion }: { estado: Estado; conexion: Conexion }) {
-  const [mayor, setMayor] = useState(esMayor), [ocupado, setOcupado] = useState(false);
-  if (!sala.tragos || mayor || esMayor()) return null;
+  const [mayor, setMayor] = useState(esMayor), [ocupado, setOcupado] = useState(false), explicando = useContext(Explicando);
+  if (!sala.tragos || mayor || explicando || esMayor()) return null;
   const apagar = async () => { if (ocupado) return; setOcupado(true); try { await conexion.accion('tragos', { p_sala: sala.id, p_si: false }); } catch { /* se vuelve a preguntar */ } finally { setOcupado(false); } };
   return <Hoja titulo={M.tragos} alCerrar={apagar} sinCerrar><Mayor que={`${M.edadTragos} ${M.siNo}`} ocupado={ocupado} si={() => setMayor(true)} no={apagar} /></Hoja>;
 }

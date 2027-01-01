@@ -1,11 +1,5 @@
-import type { Dibujo } from './trazo.ts';
-import { CALIENTES } from './calientes.ts';
-import { NORMALES } from './normales.ts';
-import { RAPIDAS } from './rapidas.ts';
-import { TURNOS } from './turnos.ts';
-
+// Lo que se usa en casi todas las pantallas. Los dibujos de las cartas pesan mucho más y van aparte, en cartas.ts.
 export * from './baraja.ts';
-export { ACCIONES, DIBUJO_MODO, DIBUJO_PAPEL, FIGURAS } from './modos.ts';
+export { ACCIONES, DIBUJO_PAPEL, DIBUJO_PROPIA, FIGURAS } from './modos.ts';
+export { ICONO } from './iconos.ts';
 export { en, trazo, type Dibujo, type Trazo } from './trazo.ts';
-/** Cada carta tiene su propio dibujo. */
-export const DIBUJOS: Record<number, Dibujo> = { ...NORMALES, ...RAPIDAS, ...TURNOS, ...CALIENTES };

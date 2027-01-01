@@ -1,12 +1,11 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { BorrarSala } from '../piezas/BorrarSala';
 import { CampoNombre } from '../piezas/CampoNombre';
-import { caraGuardada, guardarCara } from '../gustos';
+import { caraGuardada, guardarCara, guardarNombre, nombreGuardado } from '../gustos';
 import { llevarCara } from '../miCara';
 import { H } from '../textosNoche';
-import { Carta, IconoModo } from '../piezas/Carta';
+import { IconoModo } from '../piezas/Trazos';
 import { Cuenta } from '../piezas/Cuenta';
-import { quieto } from '../efectos';
 import { Fondo } from '../piezas/Fondo';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
@@ -16,19 +15,20 @@ import { Renglon, Renglones } from '../piezas/Renglon';
 import { Sonidos } from '../piezas/Sonidos';
 import { Version } from '../piezas/Version';
 import { codigoDe, llamar } from '../nube';
-import type { ResumenSala } from '../tipos';
-import { T, loQueQueda, mensajeError, modoDe } from '../textos';
+import type { Invitacion, ResumenSala } from '../tipos';
+import { T, esCaliente, loQueQueda, mensajeError, modoDe } from '../textos';
 import { normalizarCodigo } from '../utiles';
-import { Guia } from './Guia';
+import { Crear, HojaGuias, Portada } from '../pantallas';
+import { juegoGuardado } from '../guardar';
+import { TuDorso } from '../piezas/Dorsos';
+import { Cara } from '../piezas/Persona';
+import { acaba, temporadaDe } from '../temporada';
+import { G } from '../textosGente';
 import { Falla } from '../piezas/Falla';
 
-const NOMBRE = 'mdu_nombre';
-export const nombreGuardado = () => { try { return localStorage.getItem(NOMBRE) ?? ''; } catch { return ''; } };
-export const guardarNombre = (n: string) => { try { localStorage.setItem(NOMBRE, n.trim()); } catch { /* opcional */ } };
-
 /** `salas` es null mientras llega la lista. Quien ya tiene salas las ve primero, con los dos botones siempre a la mano. */
-export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodigo, alBorrar, unCelular }: {
-  codigoInicial: string; salas: ResumenSala[] | null; aviso: string;
+export function Entrada({ codigoInicial, salas, invitaciones, responder, aviso, entrarA, crear, otroCodigo, alBorrar, unCelular, historial }: {
+  codigoInicial: string; salas: ResumenSala[] | null; aviso: string; invitaciones: Invitacion[]; responder: (i: Invitacion, que: 'si' | 'no' | 'callar') => Promise<void>; historial: () => void;
   entrarA: (id: string, codigo: string) => void; crear: () => void; otroCodigo: () => void; alBorrar: () => void; unCelular: () => void;
 }) {
   const invitado = codigoInicial.length === 5;
@@ -41,6 +41,9 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
   const [hoja, setHoja] = useState<'codigo' | 'guia' | null>(null);
   const [borrando, setBorrando] = useState(false);
   const [borrar, setBorrar] = useState<ResumenSala | null>(null);
+  const enLinea = useEnLinea(), temporada = temporadaDe();
+  // Lo más probable es que siga esto: se baja mientras lee.
+  useEffect(() => { const t = setTimeout(() => { Crear.trae(); HojaGuias.trae(); }, 1200); return () => clearTimeout(t); }, []);
 
   const entrar = async (e: FormEvent) => {
     e.preventDefault();
@@ -73,8 +76,10 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
         <h1><Logo /></h1>
         {!conSalas && <Portada />}
         {!conSalas && <p className="lema">{T.lema}</p>}
+        {temporada && <p className="temporada" data-de={temporada}><b>{G.hayCartas(G.temporadas[temporada])}</b><small>{G.hasta(acaba(temporada))}</small></p>}
       </div>
-      {aviso && <Falla centrado>{aviso}</Falla>}
+      {!enLinea ? <section className="panel sin-red" aria-label={G.estasSin}><div><strong className="panel-titulo">{G.estasSin}</strong><p className="suave">{G.estasSinSub}</p></div><button type="button" className="boton amarillo con-icono" onClick={unCelular}><Icono de="celular" />{G.jugarUno}</button></section> : aviso && <Falla centrado>{aviso}</Falla>}
+      {invitaciones.map(i => <TeInvitan key={i.id} i={i} responder={responder} />)}
 
       {conSalas && (
         <section className="mis-salas" aria-label={T.tusSalas}>
@@ -93,8 +98,10 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
       )}
       <Cuenta sala={codigoInicial} alSalir={alBorrar} />
       <Renglones>
-        <Renglon icono="celular" color="favor" t={H.unoSolo} sub={H.unoSoloSub} alTocar={unCelular} />
-        <Renglon icono="libro" t={T.comoSeJuega} sub={T.guiaSub} alTocar={() => setHoja('guia')} />
+        <Renglon icono="celular" color="favor" t={H.unoSolo} sub={juegoGuardado() ? G.unoSinInternet : H.unoSoloSub} alTocar={unCelular} />
+        <Renglon icono="copa" color="siete" t={G.historial} sub={G.historialSub} alTocar={historial} />
+        <Renglon icono="libro" color="juntos" t={T.comoSeJuega} sub={G.enTres} alTocar={() => setHoja('guia')} />
+        <TuDorso />
         <Sonidos />
         <TengoPase alTraer={alBorrar} />
         <Instalar tengoSalas={!!salas?.length} />
@@ -103,28 +110,38 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
       {conSalas && <div className="pie">{botonCrear}<button type="button" className="boton blanco" onClick={() => setHoja('codigo')}>{T.tengoCodigo}</button></div>}
 
       {hoja === 'codigo' && <Hoja titulo={T.entrarConCodigo} alCerrar={() => { setHoja(null); setError(''); }}><form className="columna" onSubmit={entrar} noValidate>{campos}</form></Hoja>}
-      {hoja === 'guia' && <Guia repaso sala={{ tipo: 'clasico', duracion: 'semana' }} rival="Ana" alTerminar={() => setHoja(null)} />}
+      {hoja === 'guia' && <HojaGuias alCerrar={() => setHoja(null)} />}
       {borrar && <BorrarSala id={borrar.id} nombre={borrar.nombre} con={borrar.con} alBorrar={() => { setBorrar(null); alBorrar(); }} alCerrar={() => setBorrar(null)} />}
     </main>
   );
 }
 
-/** Las cartas de la portada. Cada tanto una se voltea y enseña otra, para que se vea de todo lo que hay. */
-const MUESTRA = [[81, 36, 107, 60], [1, 55, 95, 106], [139, 28, 29, 146]];
-function Portada() {
-  const [van, setVan] = useState(0);
+function useEnLinea() {
+  const [si, setSi] = useState(() => navigator.onLine);
   useEffect(() => {
-    if (quieto()) return;
-    const t = setInterval(() => { if (!document.hidden) setVan(n => n + 1); }, 2600);
-    return () => clearInterval(t);
+    const ver = () => setSi(navigator.onLine);
+    window.addEventListener('online', ver); window.addEventListener('offline', ver);
+    return () => { window.removeEventListener('online', ver); window.removeEventListener('offline', ver); };
   }, []);
-  // La del centro, la izquierda y la derecha se van turnando.
-  const vueltas = (lugar: number) => Math.floor((van + 2 - lugar) / 3);
+  return si;
+}
+
+/** Alguien con quien ya jugó le mandó una invitación: con un toque entra. Si es un juego caliente, no se dice cuál. */
+function TeInvitan({ i, responder }: { i: Invitacion; responder: (i: Invitacion, que: 'si' | 'no' | 'callar') => Promise<void> }) {
+  const [ocupado, setOcupado] = useState(false), [error, setError] = useState('');
+  const tocar = (que: 'si' | 'no' | 'callar') => async () => {
+    if (ocupado) return;
+    setOcupado(true); setError('');
+    try { await responder(i, que); } catch (e) { setError(mensajeError(codigoDe(e))); setOcupado(false); }
+  };
+  const juego = esCaliente(i.tipo) ? '' : modoDe(i.tipo).t;
   return (
-    <div className="abanico-portada" aria-hidden="true">{([['p1', 0, 1], ['p3', 2, 2], ['p2', 1, 0]] as const).map(([clase, cual, lugar]) => {
-      const n = vueltas(lugar);
-      return <div key={clase} className={clase}><div><div key={n} className={n ? 'otra' : undefined}><Carta num={MUESTRA[cual][n % 4]} mini /></div></div></div>;
-    })}</div>
+    <section className="te-invitan" aria-label={G.teInvita(i.de)}>
+      <div className="te-invitan-de"><Cara i={i.id % 10} cual={i.cara ?? undefined} grande /><span><b>{G.teInvita(i.de)}</b><small>{[i.sala, juego, i.estado === 'jugando' ? G.yaJuegan : G.yaSon(i.van)].filter(Boolean).join(' · ')}</small></span></div>
+      {error && <Falla>{error}</Falla>}
+      <div className="opciones"><button type="button" className="boton amarillo" disabled={ocupado} onClick={tocar('si')}>{ocupado ? T.entrando : G.entrar}</button><button type="button" className="boton oscuro" disabled={ocupado} onClick={tocar('no')}>{G.ahoraNo}</button></div>
+      <button type="button" className="callar" disabled={ocupado} onClick={tocar('callar')}>{G.callar(i.de)}</button>
+    </section>
   );
 }
 
