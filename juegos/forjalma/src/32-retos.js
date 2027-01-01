@@ -1,6 +1,6 @@
 /* ============================================================
-   MÓDULO 32 · RETOS: dificultad que se cambia cuando quieras,
-   reintentar un duelo sin castigo y Hazañas con premio.
+   MÓDULO 32 · RETOS: dificultad que se cambia cuando quieras
+   y Hazañas con premio.
    ============================================================ */
 const DIFIC = [
   { n: 'Historia', d: 'Te quitan menos y aguantan menos. Para disfrutar el cuento.' },
@@ -8,19 +8,6 @@ const DIFIC = [
   { n: 'Leyenda', d: 'Pegan y aguantan más, pero los duelos pagan mitad más de oro.' }
 ];
 const DURACION = ['No', 'Rápido', 'Máximo'], ATIEMPO = ['Automático', 'Normal', 'Fácil'];
-
-/* Lo que tenías antes del duelo: si lo repites, regresa tal cual */
-const fotoDuelo = () => ({ bag: { ...G.bag }, pp: new Map([...G.arsenal, ...G.box].map(w => [w, w.mv.map(m => ({ ...m }))])) });
-function vuelveDuelo(f, foe) { G.bag = { ...f.bag }; for (const [w, mv] of f.pp) w.mv = mv.map(m => ({ ...m })); for (const w of foe) repair(w); G.vida = 1; }
-/* Después de perder: true si quiere otra vez */
-async function otraVez(tr, foe, n) {
-  const c = n === 1 && consejo(tr, foe); if (c) await say(c);
-  for (; ;) {
-    const o = ['Intentarlo otra vez', 'Cambiar armas'], baja = n > 1 && G.dif > 0; if (baja) o.push(`Bajar a ${DIFIC[G.dif - 1].n}`); o.push('Volver al yunque');
-    const i = await choose(n > 1 ? `Van ${n} intentos. Cada uno enseña algo. ¿Qué haces?` : '¿Qué haces? Si lo intentas otra vez, recuperas tu vida y lo que gastaste.', o, { otra: 1, cancel: o.length - 1 });
-    if (i === 1) { await run(new ArsenalScene()); continue; } if (baja && i === 2) { G.dif--; Toast.add(`Dificultad: ${DIFIC[G.dif].n}`); return true; } return i === 0;
-  }
-}
 
 /* ---------- Hazañas: tres grados por lo que ya haces al jugar; el premio llega solo ---------- */
 const HAZANAS = [

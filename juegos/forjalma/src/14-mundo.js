@@ -115,17 +115,9 @@ class WorldScene {
   goAnvil(id) { const mid = Object.keys(MAPS).find(m => MAPS[m].ents.some(e => e.anvil === id)), a = MAPS[mid].ents.find(e => e.k === 'anvil'); this.load(mid, a.x, a.y + 1, 'up'); const s = this.spotAt(a); if (this.solid(a.x, a.y + 1)) this.load(mid, s[0], s[1], 'up'); }
 
   /* ---------- combates ---------- */
-  /* un duelo perdido se puede repetir ahí mismo, con todo como estaba */
   async battle(o) {
-    const foto = o.tr && fotoDuelo();
-    for (let n = 1; ; n++) {
-      const res = await this.combate(o); if (res !== 'lose') return res;
-      if (o.tr) { worldMusic(); await fadeIn(300); if (await otraVez(o.tr, o.foe, n)) { vuelveDuelo(foto, o.foe); continue; } await fadeOut(200); } await this.defeat(); return res;
-    }
-  }
-  async combate(o) {
     this.sinceBattle = 0; music(o.tr?.musica || (o.tr?.boss ? 'maestro' : 'batalla')); sfx('encounter'); await tween(o.tr ? 1100 : 900, t => this.wipeT = t || .001); const sc = new BattleScene({ ...o, bg: this.map.bg === 'interior' ? 'pradera' : this.map.bg }); run(sc); this.wipeT = 0; const res = await sc.main(); Fade.a = 1; Parts.l = []; if (res === 'win' && o.e?.casa) { [o.e.x, o.e.y] = o.e.casa; o.e.casa = null; }   // al perder vuelve a su puesto: así no tapa un pasillo
-    if (res === 'lose') return res; if (res === 'win') G.count.won++; worldMusic(); await fadeIn(280); return res;
+    if (res === 'lose') { await this.defeat(); return res; } if (res === 'win') G.count.won++; worldMusic(); await fadeIn(280); return res;
   }
   async defeat() {
     const loss = Math.floor(G.gold * .1); G.gold -= loss; descansa(); const l = G.last; this.load(l.map, l.x, l.y, 'up'); worldMusic(); saveGame(true); await wait(500); await fadeIn(500); sfx('heal'); await say([`${G.name} despertó junto al último Yunque. El calor de la forja cerró sus heridas.`, loss ? `En la retirada se perdieron ${loss} de oro.` : 'Por suerte, no se perdió nada de oro.']);
@@ -137,7 +129,7 @@ class WorldScene {
     if (!done && tr.antes && await tr.antes(this, e) === false) return;
     if (!done) { await say(tx(G.flags['r_' + e.t] && tr.r || tr.a), tr.n); if (tr.r) G.flags['r_' + e.t] = 1; }
     const top = done ? Math.max(...G.arsenal.map(w => w.lv)) + 1 - Math.max(...tr.party.map(p => p[2])) : alza(tr); if (done) tr = { ...tr, gold: Math.round(tr.gold * .4) }; const foe = tr.party.map(([f, t, lv, o]) => mkWeapon(f, t, clamp(lv + Math.max(0, top), 1, MAX_LV), { iv: tr.boss ? 20 : 10, ...o }));
-    const res = await this.battle({ n: tr.n_, tr, foe, e }); if (res !== 'win' || done) return; G.flags['t_' + e.t] = 1; this.map.entra?.(); if (tr.voz) await vozVhorr(this, tr); if (tr.lado === 'corr') { this.duerme(e); sfx('luz'); await say(tr.cae || `${tr.n} suelta sus armas y cae dormid${tr.ella ? 'a' : 'o'}. Respira, pero no despierta.`); } if (tr.perdon) await perdona(this, e, tr, foe); else if (tr.lado) await reclama(tr, foe); if (tr.orbe) await daOrbe(this, tr); saveGame(true); this.ents = this.ents.filter(q => !(q.k === 'gate' && this.gateOpen(q))); if (tr.lado === 'corr' && !tr.luego) return; if (tr.luego) { await tr.luego(this, e); if (e.zona || e.vase) await this.vanish(e); saveGame(true); } else if (!tr.boss && !G.flags['perdon_' + e.t]) await say(tr.c, tr.n);
+    const res = await this.battle({ n: tr.n_, tr, foe, e }); if (res === 'lose' && !done) { const c = consejo(tr, foe); if (c) await say(c); } if (res !== 'win' || done) return; G.flags['t_' + e.t] = 1; this.map.entra?.(); if (tr.voz) await vozVhorr(this, tr); if (tr.lado === 'corr') { this.duerme(e); sfx('luz'); await say(tr.cae || `${tr.n} suelta sus armas y cae dormid${tr.ella ? 'a' : 'o'}. Respira, pero no despierta.`); } if (tr.perdon) await perdona(this, e, tr, foe); else if (tr.lado) await reclama(tr, foe); if (tr.orbe) await daOrbe(this, tr); saveGame(true); this.ents = this.ents.filter(q => !(q.k === 'gate' && this.gateOpen(q))); if (tr.lado === 'corr' && !tr.luego) return; if (tr.luego) { await tr.luego(this, e); if (e.zona || e.vase) await this.vanish(e); saveGame(true); } else if (!tr.boss && !G.flags['perdon_' + e.t]) await say(tr.c, tr.n);
   }
 
   /* ---------- interacción ---------- */
