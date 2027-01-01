@@ -39,11 +39,13 @@ ${j.app ? pasos(j) : ''}
 ${j.soloCel ? conQr(j, [`${j.nombre} se juega en el celular. Apunta la cámara a este código y se abre ahí.`, `${j.nombre} is played on your phone. Point its camera at this code to open it there.`]) : `<details class="llevar solo-pc"><summary>${di('También quiero jugarlo en mi celular', 'I want it on my phone too')}</summary>${conQr(j, ['Apunta la cámara de tu celular. En Android te ofrece descargar la app.', 'Point your phone’s camera at it. On Android it offers you the app.'], pagina(j))}</details>`}
 </div>`;
 
+/** La partida que se ve sobre el cartel en el catálogo: la misma del escenario. */
+const partida = j => { const e = ESCENAS[j.id] || {}, v = e.video ? `inicio/${e.video}` : e.celes?.[1] || ''; return v && !v.includes('.') ? ` data-partida="/media/${v}"` : ''; };
 /* ---------- El cartel: es la portada del juego en el inicio, en el catálogo y en "Otros juegos" ---------- */
 export function cartel(j, { titulo = 'h2', dice = 'lema' } = {}) {
   const { muro, acento, letra } = j.colores, renglon = dice === 'lema' ? di(...j.lema) : `${di(...TIPOS[j.tipo])}, ${di(...cuantos(j.personas))}`;
   const busca = [j.nombre, j.completo, ...j.lema, ...j.descripcion, ...TIPOS[j.tipo], ...(j.generos || []), j.palabras || ''].join(' ');
-  const datos = dice === 'catalogo' ? ` data-tipo="${j.tipo}" data-con="${[j.personas[0] === 1 && 'solo', j.personas[1] > 1 && 'amigos'].filter(Boolean).join(' ')}" data-extra="${[j.control && 'control', j.sinInternet && 'sininternet', j.app && 'app', j.ingles && 'ingles'].filter(Boolean).join(' ')}" data-busca="${esc(busca)}"` : '';
+  const datos = dice === 'catalogo' ? ` data-tipo="${j.tipo}" data-con="${[j.personas[0] === 1 && 'solo', j.personas[1] > 1 && 'amigos'].filter(Boolean).join(' ')}" data-extra="${[j.control && 'control', j.sinInternet && 'sininternet', j.app && 'app', j.ingles && 'ingles'].filter(Boolean).join(' ')}" data-busca="${esc(busca)}"${partida(j)}` : '';
   return `<article class="cartel c-${j.id}" style="--c:${muro};--a:${acento};--l:${letra}"${datos}>
   <a class="ir" href="${pagina(j)}"><span class="arte" aria-hidden="true">${j.cartel}</span><${titulo} class="pie"><b>${j.nombre}</b><small>${renglon}</small></${titulo}></a>
   <a class="jugar" ${aJugar(j)} data-di="${attr([`Jugar ${j.nombre}`, `Play ${j.nombre}`])}">${ic('play')}${j.soloCel ? `<span class="solo-pc">${di('Jugar en el celular', 'Play on your phone')}</span><span class="solo-cel">${di('Jugar', 'Play')}</span>` : di('Jugar', 'Play')}</a>${j.app ? `
@@ -225,7 +227,7 @@ ${repisas.map(([t, l]) => { const n = todos.filter(j => j.tipo === t).length; re
 <p class="todos"><a class="btn" href="/juegos/">${di(`Ver los ${todos.length} juegos`, `See all ${todos.length} games`)}</a></p>` : ''}`;
 }
 /** La pared toma la luz del juego que se señala. */
-export const luces = todos => { const l = principales(todos); return l.map((j, i) => `.pared:has(.c-${j.id}:is(:hover,:focus-within)){--luz:${j.colores.luz || j.colores.muro};--foco:${Math.round((i + .5) / l.length * 100)}%}`).join('\n'); };
+export const luces = todos => { const l = principales(todos); return l.map((j, i) => `:is(.pared,.catalogo):has(.c-${j.id}:is(:hover,:focus-within)){--luz:${j.colores.luz || j.colores.muro};--foco:${Math.round((i + .5) / l.length * 100)}%}`).join('\n'); };
 
 export function reciente(todos) {
   const l = todos.filter(j => j.novedades?.length).map(j => [j, ...j.novedades[0]]).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 6); if (!l.length) return '';
@@ -237,8 +239,8 @@ export function reciente(todos) {
 
 /* ---------- El catálogo ---------- */
 const FILTROS = [
-  ['con', ['¿Quiénes juegan?', 'Who’s playing?'], [['solo', ['Solo yo', 'Just me']], ['amigos', ['Con amigos', 'With friends']]]],
-  ['extra', ['Que tenga', 'Must have'], [['control', ['Se juega con control', 'Gamepad support']], ['sininternet', ['Sin internet', 'Works offline']], ['app', ['App de Android', 'Android app']], ['ingles', ['En inglés', 'In English']]]],
+  ['con', ['¿Quiénes juegan?', 'Who’s playing?'], [['solo', ['Yo solo', 'Just me']], ['amigos', ['Con más gente', 'With others']]]],
+  ['extra', ['Que tenga', 'Must have'], [['control', ['Con control', 'With a gamepad']], ['sininternet', ['Sin internet', 'Offline']], ['app', ['App de Android', 'Android app']], ['ingles', ['En inglés', 'In English']]]],
   ['tipo', ['Tipo', 'Type'], Object.entries(TIPOS)],
 ];
 /** Solo salen las opciones que separan unos juegos de otros. El tipo, cuando alguno ya tiene más de un juego. */
