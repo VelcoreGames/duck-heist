@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
-import { aro, bum, chispas, estalla, grita, quieto, sacude } from '../efectos';
+import { aro, brinca as salto, bum, chispas, estalla, grita, quieto, sacude } from '../efectos';
 import { tiembla } from '../reloj';
 import { FLECHAS, useTeclas } from '../teclas';
 import { lugar } from '../lugar';
@@ -31,7 +31,7 @@ export function JSudoku(p: Juega<Sudoku>) {
     if (s.t[i] !== s.sol[i]) { suena('mal'); sacude(nodo(i), 4); return tiembla(60); }
     // Un renglón, columna o cuadro completo se celebra.
     const f = Math.floor(i / 9), c = i % 9, l = [[...Array(9)].map((_, k) => f * 9 + k), [...Array(9)].map((_, k) => k * 9 + c), [...Array(9)].map((_, k) => (Math.floor(f / 3) * 3 + Math.floor(k / 3)) * 9 + Math.floor(c / 3) * 3 + (k % 3))].filter(r => r.every(x => s.t[x] === s.sol[x]));
-    suena(l.length ? 'puntos' : 'carta'); if (!quieto()) for (const r of l) r.forEach((x, k) => nodo(x)?.animate([{ background: '#ffd54a' }, { background: '#ffd54a00' }], { duration: 520, delay: k * 35, pseudoElement: '::before' }));
+    suena(l.length ? 'puntos' : 'carta'); salto(nodo(i), 1.4); if (!quieto()) for (const r of l) r.forEach((x, k) => nodo(x)?.animate([{ background: '#ffd54a' }, { background: '#ffd54a00' }], { duration: 520, delay: k * 35, pseudoElement: '::before' }));
   };
   const pide = () => { const i = pistaSudoku(e); if (i < 0) return; setSel(i); suena('prende'); if (e.t[i]) return di('Ese número no va ahí.'); g.pon(ponSudoku(e, i, e.sol[i])); setTimeout(() => aro(nodo(i), '#19d3ff', 40), 30); };
   useTeclas(ev => {
@@ -51,19 +51,19 @@ export function JSudoku(p: Juega<Sudoku>) {
 // ---- Buscaminas
 export function JMinas(p: Juega<Minas>) {
   const g = usePartida<Minas>(p, () => nuevasMinas(p.op.nivel)), { e } = g, [dice, di] = useDice(), [marca, setMarca] = useState(false), [pista, setPista] = useState(-1);
-  const caja = useRef<HTMLDivElement>(null), largo = useRef(0), ya = useRef(false), fin = e.truena >= 0 || limpio(e), puestas = e.v.filter(x => x === 2).length, nodo = (i: number) => caja.current?.children[i];
+  const golpe = useRef(0), caja = useRef<HTMLDivElement>(null), largo = useRef(0), ya = useRef(false), fin = e.truena >= 0 || limpio(e), puestas = e.v.filter(x => x === 2).length, nodo = (i: number) => caja.current?.children[i];
   useEffect(() => () => clearTimeout(largo.current), []);
   useEffect(() => {
     if (e.truena >= 0) { suena('bum'); tiembla([80, 40, 160]); bum(nodo(e.truena)); sacude(caja.current, 9); p.termina({ gano: false, t: '¡Pisaste una mina!', sub: `Te faltaban ${e.w * e.h - e.n - e.v.filter(x => x === 1).length} casillas.` }, 1700); }
     else if (limpio(e)) { suena('verde'); estalla(caja.current, undefined, 40); p.termina({ gano: true, t: '¡Campo limpio!', marca: Math.max(1, p.seg()) }, 1200); }
   }, [fin]);
-  const abre = (i: number) => { const s = tocaMina(e, i); setPista(-1); if (s === e || (s.truena < 0 && s.v.every((x, k) => x === e.v[k]))) { if (e.v[i] === 1 && cuantas(e, i)) suena('paso'); return; } const n = s.v.filter((x, k) => x !== e.v[k]).length; if (s.truena < 0) suena(n > 6 ? 'saca' : 'toque'); g.pon(s, true); };
+  const abre = (i: number) => { golpe.current = i; const s = tocaMina(e, i); setPista(-1); if (s === e || (s.truena < 0 && s.v.every((x, k) => x === e.v[k]))) { if (e.v[i] === 1 && cuantas(e, i)) suena('paso'); return; } const n = s.v.filter((x, k) => x !== e.v[k]).length; if (s.truena < 0) suena(n > 6 ? 'saca' : 'toque'); g.pon(s, true); };
   const clava = (i: number) => { if (fin || e.v[i] === 1) return; suena(e.v[i] ? 'apaga' : 'prende'); tiembla(25); setPista(-1); g.pon(bandera(e, i), true); };
   const baja = (i: number) => { ya.current = false; clearTimeout(largo.current); if (!fin) largo.current = window.setTimeout(() => { ya.current = true; clava(i); }, 330); };
   const toca = (i: number) => { clearTimeout(largo.current); if (ya.current) { ya.current = false; return; } if (fin) return; if (marca && e.v[i] !== 1) return clava(i); if (e.v[i] === 2) { suena('error'); return sacude(nodo(i), 3); } abre(i); };
   const pide = () => { const i = pistaMinas(e); if (i < 0) return; const mal = e.v.findIndex((x, k) => x === 2 && !e.minas.includes(k)); suena('prende'); if (e.minas.length && mal >= 0) { setPista(mal); return di('Ahí no hay mina: quita esa bandera.'); } setPista(i); di('Esa es segura.'); };
   return <>
-    <div ref={caja} className="minado" data-fin={fin || undefined} style={V({ '--w': e.w, '--h': e.h })} onContextMenu={ev => { ev.preventDefault(); if (lugar === 'pc') { const b = (ev.target as Element).closest<HTMLElement>('[data-i]'); if (b) clava(Number(b.dataset.i)); } }}>{e.v.map((x, i) => { const hay = e.truena >= 0 && e.minas.includes(i), n = x === 1 ? cuantas(e, i) : 0; return <button key={i} type="button" data-suena="" data-i={i} data-v={x} data-n={n || undefined} data-par={(Math.floor(i / e.w) + i % e.w) % 2 || undefined} data-truena={i === e.truena || undefined} data-pista={i === pista || undefined} aria-label={x === 1 ? (n ? `${n}` : 'libre') : x === 2 ? 'bandera' : 'tapada'} onPointerDown={ev => { if (!ev.button) baja(i); }} onPointerUp={() => clearTimeout(largo.current)} onPointerLeave={() => clearTimeout(largo.current)} onPointerCancel={() => clearTimeout(largo.current)} onClick={() => toca(i)}>{hay && x !== 2 ? <svg viewBox="0 0 100 100" aria-hidden="true"><path className="pincho" d="M50 12V88M12 50H88M23 23 77 77M77 23 23 77" /><circle cx="50" cy="50" r="27" /><circle className="brillo" cx="41" cy="41" r="7" /></svg> : x === 2 ? <svg className="bande" viewBox="0 0 100 100" aria-hidden="true"><path className="asta" d="M34 16V86" /><path className="tela" d="M36 16 82 34 36 54Z" />{e.truena >= 0 && !e.minas.includes(i) && <path className="tacha" d="M16 16 84 84M84 16 16 84" />}</svg> : n || null}</button>; })}</div>
+    <div ref={caja} className="minado" data-fin={fin || undefined} style={V({ '--w': e.w, '--h': e.h })} onContextMenu={ev => { ev.preventDefault(); if (lugar === 'pc') { const b = (ev.target as Element).closest<HTMLElement>('[data-i]'); if (b) clava(Number(b.dataset.i)); } }}>{e.v.map((x, i) => { const hay = e.truena >= 0 && e.minas.includes(i), n = x === 1 ? cuantas(e, i) : 0; return <button key={i} type="button" data-suena="" data-i={i} data-v={x} style={x === 1 ? V({ '--ola': Math.round(Math.hypot(i % e.w - golpe.current % e.w, Math.floor(i / e.w) - Math.floor(golpe.current / e.w)) * 34) }) : undefined} data-n={n || undefined} data-par={(Math.floor(i / e.w) + i % e.w) % 2 || undefined} data-truena={i === e.truena || undefined} data-pista={i === pista || undefined} aria-label={x === 1 ? (n ? `${n}` : 'libre') : x === 2 ? 'bandera' : 'tapada'} onPointerDown={ev => { if (!ev.button) baja(i); }} onPointerUp={() => clearTimeout(largo.current)} onPointerLeave={() => clearTimeout(largo.current)} onPointerCancel={() => clearTimeout(largo.current)} onClick={() => toca(i)}>{hay && x !== 2 ? <svg viewBox="0 0 100 100" aria-hidden="true"><path className="pincho" d="M50 12V88M12 50H88M23 23 77 77M77 23 23 77" /><circle cx="50" cy="50" r="27" /><circle className="brillo" cx="41" cy="41" r="7" /></svg> : x === 2 ? <svg className="bande" viewBox="0 0 100 100" aria-hidden="true"><path className="asta" d="M34 16V86" /><path className="tela" d="M36 16 82 34 36 54Z" />{e.truena >= 0 && !e.minas.includes(i) && <path className="tacha" d="M16 16 84 84M84 16 16 84" />}</svg> : n || null}</button>; })}</div>
     <Dice t={dice || (e.minas.length ? `Quedan ${Math.max(0, e.n - puestas)} minas sin marcar` : 'Empieza donde quieras: la primera nunca truena.')} />
     <Mandos><Mando icono="mano" t="Destapar" sonido="toque" puesto={!marca} apagado={fin} alTocar={() => setMarca(false)} /><Mando icono="bandera" t="Bandera" sonido="toque" puesto={marca} apagado={fin} alTocar={() => setMarca(true)} /><Mando icono="foco" t={S.pista} sonido="" apagado={fin} alTocar={pide} /></Mandos>
   </>;
@@ -82,6 +82,7 @@ export function JDosmil(p: Juega<Dosmil>) {
     if (!s) { suena('paso', { db: -4 }); return sacude(caja.current, 2); }
     const gana = s.puntos - g.va.current.puntos, top = Math.max(...s.f.filter(x => x.de?.length === 2).map(x => x.v), 0);
     suena(gana ? (top >= 128 ? 'puntos' : 'fichas') : 'carta'); if (top >= 128) tiembla(20);
+    if (top >= 32) { const r = caja.current!.getBoundingClientRect(), u = r.width / s.n; for (const x of s.f) if (x.de?.length === 2 && x.v >= 32) setTimeout(() => chispas(new DOMRect(r.left + (x.i % s.n) * u, r.top + Math.floor(x.i / s.n) * u, u, u), x.v >= 256 ? 12 : 6), 130); }
     if (s.lleva && !g.va.current.lleva) { suena('verde'); setTimeout(() => { estalla(caja.current, undefined, 60); grita(caja.current, '¡2048!'); }, 160); di('¡Llegaste a 2048! Sigue hasta donde aguantes.', 5000); }
     setViva(true); g.pon(s);
   };

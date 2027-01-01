@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
-import { quieto, useSube } from '../efectos';
+import { chispas, polvo, quieto, useSube } from '../efectos';
 import { suena } from '../sonidos';
 import { Mando, Mandos } from '../pantallas/Marco';
 import { usePartida, type Juega } from '../partida';
@@ -41,6 +41,8 @@ export function Tablero({ puntos, alto = 100, tam, fichas, señas = [], tocables
     const primera = !lleno.current; lleno.current = true; previas.current = l;
     if (primera || quieto()) return;
     const w = caja.current!.clientWidth / 100;
+    // Lo que se comieron suelta chispas cuando le llega el golpe.
+    if (fuera.length && fuera.length < 12) { const r = caja.current!.getBoundingClientRect(); setTimeout(() => fuera.forEach(p => chispas(new DOMRect(r.left + (puntos[p.i][0] - tam / 2) * w, r.top + (puntos[p.i][1] - tam / 2) * w, tam * w, tam * w), 6)), 200); }
     for (const p of l) {
       const el = nodos.current.get(p.id);
       if (!el?.animate) continue;
@@ -49,8 +51,9 @@ export function Tablero({ puntos, alto = 100, tam, fichas, señas = [], tocables
         const en = (c: number) => `translate(${(puntos[c][0] - puntos[p.i][0]) * w}px, ${(puntos[c][1] - puntos[p.i][1]) * w}px)`, brinca = !!camino?.length;
         const cuadros: Keyframe[] = [{ transform: en(pasa[0]) }];
         for (let k = 1; k <= n; k++) { const [a, b] = [pasa[k - 1], pasa[k]]; if (brinca) cuadros.push({ transform: `translate(${((puntos[a][0] + puntos[b][0]) / 2 - puntos[p.i][0]) * w}px, ${((puntos[a][1] + puntos[b][1]) / 2 - puntos[p.i][1]) * w}px) scale(1.25)` }); cuadros.push({ transform: en(b) }); }
+        if (!brinca) cuadros.splice(1, 0, { transform: `translate(${((puntos[p.antes][0] - puntos[p.i][0]) / 2) * w}px, ${((puntos[p.antes][1] - puntos[p.i][1]) / 2) * w}px) scale(1.16)` });
         el.style.zIndex = '6';
-        el.animate(cuadros, { duration: brinca ? Math.min(1100, 230 * n) : Math.min(420, 190 + largo * 2.2), easing: brinca ? 'linear' : 'cubic-bezier(.3,.7,.3,1)' }).onfinish = () => { el.style.zIndex = ''; };
+        el.animate(cuadros, { duration: brinca ? Math.min(1100, 230 * n) : Math.min(420, 190 + largo * 2.2), easing: brinca ? 'linear' : 'cubic-bezier(.3,.7,.3,1)' }).onfinish = () => { el.style.zIndex = ''; polvo(el); };
       } else if (p.cambio && fijas) el.animate([{ transform: 'rotateY(180deg) scale(1)' }, { transform: 'rotateY(90deg) scale(1.15)' }, { transform: 'none' }], { duration: 380, easing: 'ease-in-out' });
       else if (!antes.current.has(p.id)) el.animate(entra === 'cae' ? [{ transform: `translateY(${-(puntos[p.i][1] + tam) * w}px)`, easing: 'cubic-bezier(.5,0,1,.7)' }, { transform: 'none', offset: 0.72, easing: 'ease-out' }, { transform: `translateY(${-tam * 0.22 * w}px)`, offset: 0.86, easing: 'ease-in' }, { transform: 'none' }] : [{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.12)', opacity: 1, offset: 0.7 }, { transform: 'none' }], { duration: entra === 'cae' ? 240 + puntos[p.i][1] * 3.4 : 240, easing: 'ease-out' });
     }

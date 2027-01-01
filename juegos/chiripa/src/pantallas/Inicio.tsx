@@ -20,11 +20,13 @@ const ocupa = (n: number, col: number) => col - (n % col);
 /** El piso va en damero: un mosaico fuerte y uno claro. Como el título corre a los demás, se cuenta desde él. */
 const tono = (k: number, n: number, col: number) => { const c = k + ocupa(n, col); return (Math.floor(c / col) + (c % col)) % 2; };
 
+let entro = false;
 /** El menú: un piso de mosaicos, uno por juego. */
 export function Inicio({ escoge, alPerfil }: { escoge: (id: string) => void; alPerfil: () => void }) {
   const secciones = useRef<HTMLDivElement>(null), cuenta = useCuenta();
   const [siguen] = useState(() => JUEGOS.flatMap(j => { const g = partidaDe(j.id); return g ? [{ j, g }] : []; }));
-  useEffect(() => { void invita(); }, []);
+  const [entra] = useState(() => !entro); // los mosaicos llegan en ola solo al abrir la app
+  useEffect(() => { entro = true; void invita(); }, []);
   const abre = (id: string, n: Element | null) => { recordarIcono(n?.querySelector('svg') ?? null); escoge(id); };
   const irA = (i: number) => secciones.current?.children[i]?.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' });
   const suerte = () => { const id = JUEGOS[azar(JUEGOS.length)].id; abre(id, secciones.current?.querySelector(`[data-id="${id}"]`) ?? null); };
@@ -39,11 +41,11 @@ export function Inicio({ escoge, alPerfil }: { escoge: (id: string) => void; alP
         <button key={j.id} type="button" className={`sigue g-${grupoDe(j.id)}`} onClick={e => abre(j.id, e.currentTarget)}><Trazos d={DIBUJO[j.id]} /><span><b>{j.t}</b><small>{dichoOp(j, g.op) || T.hace}</small></span></button>
       ))}</div></section>}
       <nav className="grupos" aria-label={T.grupos}>{GRUPOS.map((g, i) => <button key={g.g} type="button" className={`g-${g.g}`} onClick={() => irA(i)}>{g.corto}</button>)}<button type="button" className="suerte" onClick={suerte}><Icono de="revolver" tam={18} />{T.alAzar}</button></nav>
-      <div ref={secciones} className="piso">{GRUPOS.map(g => (
+      <div ref={secciones} className="piso" data-entra={entra || undefined}>{GRUPOS.map((g, n) => (
         <section key={g.g} className={`losas g-${g.g}`} aria-label={g.t} style={{ '--s3': ocupa(g.l.length, 3), '--s6': ocupa(g.l.length, 6) } as CSSProperties}>
           <h2 data-s3={ocupa(g.l.length, 3)}>{g.corto}</h2>
           {g.l.map((id, k) => { const j = juegoDe(id)!; return (
-            <button key={id} type="button" className="losa" data-id={id} data-t3={tono(k, g.l.length, 3)} data-t6={tono(k, g.l.length, 6)} data-sigue={siguen.some(x => x.j.id === id) || undefined} title={j.sub} onClick={e => abre(id, e.currentTarget)}>
+            <button key={id} type="button" className="losa" data-id={id} style={{ '--k': Math.min(18, n * 5 + k) } as CSSProperties} data-t3={tono(k, g.l.length, 3)} data-t6={tono(k, g.l.length, 6)} data-sigue={siguen.some(x => x.j.id === id) || undefined} title={j.sub} onClick={e => abre(id, e.currentTarget)}>
               <Trazos d={DIBUJO[id]} /><b>{j.t}</b>
             </button>
           ); })}

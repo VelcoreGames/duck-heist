@@ -6,7 +6,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { levantar } from '../pruebas/servidor.mjs';
 
-const V = 'v2', { chromium, devices } = createRequire(import.meta.url)('playwright'), MEDIA = fileURLToPath(new URL('../../../sitio/media/chiripa', import.meta.url));
+const V = 'v3', { chromium, devices } = createRequire(import.meta.url)('playwright'), MEDIA = fileURLToPath(new URL('../../../sitio/media/chiripa', import.meta.url));
 const s = await levantar(), b = await chromium.launch(); mkdirSync(MEDIA, { recursive: true });
 const guarda = async (p, n) => { const png = `${MEDIA}/${n}.png`; await p.screenshot({ path: png }); execFileSync('convert', [png, '-resize', '520x', '-quality', '84', `${MEDIA}/foto-${n}-${V}.webp`]); rmSync(png); };
 /** `clics`: cuántas jugadas se hacen al azar antes de la foto. */

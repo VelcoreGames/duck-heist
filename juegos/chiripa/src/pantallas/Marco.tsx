@@ -1,7 +1,7 @@
 import { CASA } from '../casa';
 import { compartir } from '../compartir';
-import { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { confeti, estalla, llegaIcono, quieto } from '../efectos';
+import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentType, type ReactNode } from 'react';
+import { chorro, confeti, estalla, festeja, quieto, sirve, PAPEL } from '../efectos';
 import { Trazos } from '../piezas/Trazos';
 import { Hoja } from '../piezas/Hoja';
 import { Icono, type NombreIcono } from '../piezas/Icono';
@@ -49,16 +49,20 @@ export function Datos({ j, m }: { j: Juego; m: Marca }) {
   return <dl className="datos-solo">{l.map(([t, v]) => <div key={t}><dt>{t}</dt><dd>{v}</dd></div>)}</dl>;
 }
 
+/** Va junto al juego y se monta con él: en cuanto hay mesa, las piezas llegan. */
+function Servida({ de }: { de: { current: HTMLElement | null } }) { useLayoutEffect(() => sirve(de.current), []); return null; }
+/** El resultado cae letra por letra, sin partir las palabras. */
+function Letras({ t }: { t: string }) { let n = 0; return <span aria-hidden="true">{t.split(' ').map((p, k) => <span key={k}>{k > 0 && ' '}<b>{[...p].map((c, i) => <i key={i} style={{ '--n': n++ } as CSSProperties}>{c}</i>)}</b></span>)}</span>; }
+
 export function Marco({ j, op: op0, inicial, seg: seg0, alSalir, alMenu }: { j: Juego & { id: Id }; op: Op; inicial: unknown; seg: number; alSalir: () => void; alMenu: () => void }) {
   const [op, setOp] = useState(op0), opYa = useRef(op0), [aviso, setAviso] = useState(''); opYa.current = op;
   const [vuelta, setVuelta] = useState(0), [trae, setTrae] = useState(inicial);
   const [fin, setFin] = useState<{ r: Resultado; marca: Marca; mejor: boolean } | null>(null), [acabo, setAcabo] = useState(false);
   const [hoja, setHoja] = useState<'menu' | 'como' | 'nueva' | null>(null), [pinta, setPinta] = useState(seg0);
-  const seg = useRef(seg0), corre = useRef(true), panel = useRef<HTMLDivElement>(null), ultimo = useRef<unknown>(inicial), icono = useRef<HTMLSpanElement>(null);
+  const seg = useRef(seg0), corre = useRef(true), panel = useRef<HTMLDivElement>(null), ultimo = useRef<unknown>(inicial), mesa = useRef<HTMLElement>(null);
   const conReloj = j.mide === 'seg', Juego = JUEGO[j.id];
   useDespierto();
-  useOscuro();
-  useEffect(() => { llegaIcono(icono.current?.firstElementChild); }, []);
+  useOscuro(grupoDe(j.id));
   useEffect(() => {
     const t = setInterval(() => { if (!document.hidden && corre.current) { seg.current++; if (conReloj) setPinta(seg.current); } }, 1000);
     // Al salir o dejar la app se guarda también cuánto tiempo llevaba.
@@ -72,11 +76,12 @@ export function Marco({ j, op: op0, inicial, seg: seg0, alSalir, alMenu }: { j: 
     corre.current = false; ultimo.current = null; guardaPartida(j.id, null); setAcabo(true);
     const ya = opYa.current, a = anota(claveDe(j.id, ya), r, menosEsMejor(j.mide));
     recuerda(j.id, ya, r); sincroniza();
+    if (r.gano) festeja(mesa.current);
     setTimeout(() => {
       setFin({ r, marca: a.marca, mejor: a.mejor });
       const bien = r.gano === true || (r.gano === null && a.mejor);
       suena(bien ? 'gana' : r.gano === false ? 'mal' : 'termina');
-      if (bien && !quieto()) { confeti(r.gano && a.marca.r > 2 ? 120 : 70); estalla(panel.current, undefined, 16, 0.15); }
+      if (bien && !quieto()) { const racha = !!r.gano && a.marca.r > 2; confeti(racha ? 130 : 80); estalla(panel.current, undefined, 18, 0.15); if (racha || a.mejor) chorro(new DOMRect(0, -30, innerWidth, 10), { cuantos: 46, colores: PAPEL, formas: ['papel', 'papel', 'abre', 'cierra'], fuerza: [20, 120], hacia: 90, abre: 80, g: 210, roce: 0.9, tam: [9, 17], dura: [2.6, 3.8], espera: 0.5, tarda: 1.6, ancho: true }); }
       requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'nearest', behavior: quieto() ? 'auto' : 'smooth' }));
     }, espera);
   }, []);
@@ -85,20 +90,20 @@ export function Marco({ j, op: op0, inicial, seg: seg0, alSalir, alMenu }: { j: 
   const manda = async (t: string) => { const r = await compartir(t, `${location.origin}${CASA}?juego=${j.id}`); setAviso(r === 'copiado' ? 'Copiado. Pégalo donde quieras.' : r === 'fallo' ? 'No se pudo compartir.' : ''); };
   const dicho = dichoOp(j, op);
   return (
-    <main className="pantalla solo" data-grupo={grupoDe(j.id)} data-juego={j.id}>
+    <main ref={mesa} className="pantalla solo" data-fin={fin ? (fin.r.gano === false ? 'mal' : 'bien') : undefined} data-grupo={grupoDe(j.id)} data-juego={j.id}>
       <header className="solo-arriba">
         <Atras nombre={S.volver} alTocar={alSalir} />
-        <span ref={icono} className={`modo-icono g-${grupoDe(j.id)}`}><Trazos d={DIBUJO[j.id]} /></span>
+        <span className={`modo-icono g-${grupoDe(j.id)}`}><Trazos d={DIBUJO[j.id]} /></span>
         <div><h1>{j.t}</h1>{dicho && <small>{dicho}</small>}</div>
         {conReloj && <span className="solo-reloj" role="timer" aria-label={S.tiempo(pinta)}>{reloj(pinta)}</span>}
         <button type="button" className="redondo" aria-label={S.menu} onClick={() => setHoja('menu')}><Icono de="menu" /></button>
       </header>
       <Red key={vuelta} alReintentar={() => location.reload()}>
-        <Suspense fallback={<p className="suave centrado solo-carga" role="status">{S.pausado}</p>}><Juego {...props} /></Suspense>
+        <Suspense fallback={<p className="suave centrado solo-carga" role="status">{S.pausado}</p>}><Juego {...props} /><Servida de={mesa} /></Suspense>
       </Red>
       {fin && (
-        <div ref={panel} className="solo-fin" role="status">
-          <h2>{fin.r.t}</h2>
+        <div ref={panel} className="solo-fin" role="status" data-bien={fin.r.gano === true || fin.mejor || undefined}>
+          <h2 aria-label={fin.r.t}><Letras t={fin.r.t} /></h2>
           {fin.r.sub && <p>{fin.r.sub}</p>}
           {fin.mejor && <p className="solo-mejor"><Icono de="copa" />{S.nuevaMarca}</p>}
           {j.mide && fin.r.marca !== undefined && <p className="solo-marca">{medida(j.mide, fin.r.marca)}</p>}

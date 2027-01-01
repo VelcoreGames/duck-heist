@@ -82,6 +82,7 @@ export function chorro(en: Lugar, { cuantos, colores, formas = ['papel'], fuerza
   if (!lienzo) {
     lienzo = document.createElement('canvas'); lienzo.className = 'pedacitos'; lienzo.setAttribute('aria-hidden', 'true'); c = lienzo.getContext('2d');
     siluetas = Object.fromEntries((['corazon', 'luna', 'hoja', 'sol'] as const).map((n, i) => [n, new Path2D(trazo(FIGURAS[i][0] as string).d)]));
+    siluetas.abre = new Path2D('M50 4a14 14 0 1 1-.1 0zM40 38h20l7 58H33z'); siluetas.cierra = new Path2D('M33 4h34l-7 58H40zM50 68a14 14 0 1 1-.1 0z');
   }
   if (!c) return;
   const m = centro(r), n = cuantos < 4 ? cuantos : Math.ceil(cuantos * cuantosVan);
@@ -97,7 +98,7 @@ export function chorro(en: Lugar, { cuantos, colores, formas = ['papel'], fuerza
 }
 
 export const PAPEL = ['#f2b632', '#1f9c86', '#d9492f', '#f4b9c4', '#3553b8', '#fff'] as const;
-const FIESTA: readonly Forma[] = ['papel', 'papel', 'papel', 'naipe', 'corazon', 'luna', 'hoja', 'sol'];
+const FIESTA: readonly Forma[] = ['papel', 'papel', 'papel', 'naipe', 'abre', 'cierra', 'abre', 'cierra', 'sol'];
 
 /** Un aro que se abre, como cuando algo cae con peso. */
 export function aro(en: Lugar, color = '#fff', crece = 90, espera = 0) {
@@ -237,10 +238,41 @@ export function coloresDe(e: Element | null | undefined): string[] {
   return [v('--fondo'), v('--hondo'), v('--claro')].filter(Boolean);
 }
 
-/** El dibujo que tocaron en una pantalla vuela a su lugar en la siguiente. */
-let icono: { r: DOMRect; t: number } | null = null;
-export const recordarIcono = (e: Element | null) => { const r = caja(e); icono = r && { r, t: performance.now() }; };
-export function llegaIcono(e: Element | null | undefined) {
-  if (icono && performance.now() - icono.t < 900) llega(e, icono.r, { dura: 460, alto: 30, giro: -30, alLlegar: () => brinca(e, 1.2) });
-  icono = null;
+/** El mosaico que tocaron en el menú crece hasta ser el cartel de la portada, con su dibujo. */
+let icono: { r: DOMRect; f: DOMRect | null; t: number } | null = null;
+export const recordarIcono = (e: Element | null) => { const r = caja(e); icono = r && { r, f: caja(e!.closest('button')), t: performance.now() }; };
+export function llegaCartel(fondo: Element | null | undefined, dibujo: Element | null | undefined) {
+  const i = icono, a = caja(fondo); icono = null;
+  if (!i || !a || performance.now() - i.t > 900) return;
+  if (i.f) mover(fondo, [{ transform: `translate(${i.f.left - a.left}px, ${i.f.top - a.top}px) scale(${i.f.width / a.width}, ${i.f.height / a.height})` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2, .8, .25, 1)' });
+  llega(dibujo, i.r, { dura: 420, alto: 24, giro: -24 });
 }
+
+/* ---------- La mesa: cómo se entra, cómo se sirve y cómo se festeja ---------- */
+
+/** Mosaicos que se voltean hasta tapar la pantalla, se cambia lo de abajo y se vuelven a voltear. Empiezan donde tocaron. */
+export function telon(grupo: string, cambia: () => void, desde?: Lugar) {
+  if (sinEfectos()) return cambia();
+  const col = innerWidth < 760 ? 4 : 9, lado = innerWidth / col, fil = Math.ceil(innerHeight / lado), t = document.createElement('div'), r = caja(desde), m = r ? centro(r) : { x: innerWidth / 2, y: innerHeight / 2 };
+  t.className = `telon g-${grupo}`; t.setAttribute('aria-hidden', 'true'); t.style.gridTemplateColumns = `repeat(${col}, 1fr)`;
+  const l = Array.from({ length: col * fil }, (_, k) => { const i = document.createElement('i'), x = k % col, y = Math.floor(k / col); i.style.background = (x + y) % 2 ? 'var(--p-fondo)' : 'var(--fondo)'; t.append(i); return { i, d: Math.hypot((x + 0.5) * lado - m.x, (y + 0.5) * lado - m.y) }; });
+  const lejos = Math.max(...l.map(q => q.d)); document.body.append(t);
+  for (const { i, d } of l) i.animate([{ transform: 'perspective(600px) rotateX(90deg)' }, { transform: 'perspective(600px) scale(1.02)' }], { duration: 170, delay: (d / lejos) * 150, easing: 'ease-out', fill: 'both' });
+  setTimeout(() => {
+    cambia();
+    setTimeout(() => { for (const { i, d } of l) i.animate([{ transform: 'perspective(600px) scale(1.02)' }, { transform: 'perspective(600px) rotateY(90deg)' }], { duration: 230, delay: (d / lejos) * 240, easing: 'ease-in', fill: 'both' }); setTimeout(() => t.remove(), 500); }, 60);
+  }, 330);
+}
+/** Lo que hay sobre la mesa de cualquier juego. */
+const PIEZAS = '.ficha-t > *, .sudoku > button, .minado > button, .memoria > button, .mahjong > button, .so-letras span, .tubos > button, .repite > button, .bloques .bl-cubo, .bl-mano .bl-figura, .dm-ficha b, .quince span, .sk-ficha i, .ha-disco, .se-fila > span, .mc-hoyo svg, .mc-casa svg, .no-campo, .barco > i, .mi-domino svg';
+const enOla = (n: Element, cada: (e: Element, t: number) => void) => { const l = [...n.querySelectorAll(PIEZAS)].map(e => ({ e, r: e.getBoundingClientRect() })).filter(q => q.r.width); if (!l.length) return; const x = Math.min(...l.map(q => q.r.left)), y = Math.min(...l.map(q => q.r.top)), v = l.map(q => q.r.left - x + (q.r.top - y)), m = Math.max(...v, 1); l.forEach((q, k) => cada(q.e, v[k] / m)); };
+/** Las piezas llegan a su lugar en ola, de una esquina a la otra. */
+export function sirve(n: Element | null | undefined) {
+  if (!n || sinEfectos()) return;
+  const ya = document.querySelector('.telon') ? 170 : 0;
+  enOla(n, (e, t) => mover(e, [{ transform: 'translateY(-26px) scale(.3)', opacity: 0 }, { transform: 'translateY(0) scale(1.1)', opacity: 1, offset: 0.65 }, { transform: 'none' }], { duration: 300, delay: ya + t * 420, fill: 'backwards' }));
+}
+/** Ganaste: las mismas piezas brincan una tras otra. */
+export const festeja = (n: Element | null | undefined) => { if (n && !sinEfectos()) enOla(n, (e, t) => mover(e, [{ transform: 'none' }, { transform: 'translateY(-34%) scale(1.1)', easing: 'ease-in' }, { transform: 'translateY(5%) scale(.97)', offset: 0.8 }, { transform: 'none' }], { duration: 460, delay: 120 + t * 520 })); };
+/** Un golpecito de polvo donde cae una pieza. */
+export const polvo = (en: Lugar) => chorro(en, { cuantos: 5, colores: ['#ffffffb0', '#fff6dcb0'], formas: ['humo'], fuerza: [30, 90], g: 0, roce: 4, tam: [2, 4], crece: 7, dura: [0.25, 0.4], orilla: true });

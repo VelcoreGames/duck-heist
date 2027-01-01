@@ -15,7 +15,7 @@ export function curva(de: Parada, a: Parada, alto: number, pasos: number): Parad
 /** Un número que se cuenta solo: rápido al principio y frena al llegar. `t` va de 0 a 1. */
 export const subiendo = (de: number, a: number, t: number) => Math.round(de + (a - de) * (1 - (1 - Math.min(1, t)) ** 3));
 
-export type Forma = 'papel' | 'naipe' | 'chispa' | 'humo' | 'aro' | 'corazon' | 'luna' | 'hoja' | 'sol';
+export type Forma = 'papel' | 'naipe' | 'chispa' | 'humo' | 'aro' | 'corazon' | 'luna' | 'hoja' | 'sol' | 'abre' | 'cierra';
 /** Un pedacito de algo que salió volando. Lo que mide tiempo va en segundos y lo demás en pixeles. */
 export interface Grano {
   x: number; y: number; vx: number; vy: number;

@@ -17,7 +17,7 @@ async function prueba(donde, [id, op = {}]) {
   const foto = n => fotos && p.screenshot({ path: `${fotos}/${donde}-${id}${Object.values(op).join('')}${n}.png` });
   let r = {};
   try {
-    await p.goto(`${s.url}?juego=${id}`); await p.locator('.pie .boton').click(); await p.waitForTimeout(900); await foto('');
+    await p.goto(`${s.url}?juego=${id}`); await p.locator('.pie .boton').click(); await p.waitForTimeout(1300); await foto('');
     r = await p.evaluate(async ms => {
       const pausa = t => new Promise(si => setTimeout(si, t)), hasta = performance.now() + ms, x = { toques: 0, finales: 0, alto: 0, ancho: 0 };
       while (performance.now() < hasta) {

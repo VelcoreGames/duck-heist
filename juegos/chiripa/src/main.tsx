@@ -6,6 +6,7 @@ import '@fontsource/atkinson-hyperlegible-next/latin-700.css';
 import '@fontsource/atkinson-hyperlegible-next/latin-800.css';
 import './estilos.css';
 import './casa.css';
+import './mesas.css';
 import { App } from './App';
 import { CASA } from './casa';
 import { escucharCuenta } from './cuenta';
