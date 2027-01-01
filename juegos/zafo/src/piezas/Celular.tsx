@@ -8,13 +8,14 @@ import { H } from '../textosNoche';
 import { PanelEquipos } from './Equipos';
 import { Cara } from './Persona';
 import { IconoModo } from './Trazos';
+import { Repite, seOye } from './Voz';
 
 /** Las del grupo no dicen quién las escribió. */
 export const deGrupo = (s: Sale | null) => !!s?.clave.startsWith('g ');
 export const arribaDe = (juego: DeUno, va: Sale | null) => (deGrupo(va) ? H.delGrupo : va?.fiesta ? G.temporadas[TARJETAS[Number(va.clave)].temporada!] : modoDe(juego).t);
 
-export const Tarjeta = ({ juego, arriba, children, chica, cuerpo, sello }: { juego: DeUno; arriba: string; children?: string; chica?: boolean; /** En lugar del texto, o debajo de él. */ cuerpo?: ReactNode; sello?: ReactNode }) => (
-  <div className="tarjeta" data-chica={chica || undefined}><div className="tarjeta-marco"><div className="tarjeta-arriba"><span>{arriba}</span>{(children || cuerpo) && <IconoModo tipo={juego} />}</div>{children ? <p className="tarjeta-texto">{children}</p> : !cuerpo && <div className="tarjeta-dibujo"><IconoModo tipo={juego} /></div>}{cuerpo}</div>{sello}</div>
+export const Tarjeta = ({ juego, arriba, children, chica, cuerpo, sello, lee = '' }: { /** Lo que se puede oír otra vez. */ lee?: string; juego: DeUno; arriba: string; children?: string; chica?: boolean; /** En lugar del texto, o debajo de él. */ cuerpo?: ReactNode; sello?: ReactNode }) => (
+  <div className="tarjeta" data-chica={chica || undefined}><div className="tarjeta-marco"><div className="tarjeta-arriba"><span>{arriba}</span>{seOye(lee) ? <Repite texto={lee} /> : (children || cuerpo) && <IconoModo tipo={juego} />}</div>{children ? <p className="tarjeta-texto">{children}</p> : !cuerpo && <div className="tarjeta-dibujo"><IconoModo tipo={juego} /></div>}{cuerpo}</div>{sello}</div>
 );
 /** Las caras de todos. `sin`: a quién no se puede tocar. */
 export const Personas = ({ gente, van, tocar, grandes, sin = -1 }: { gente: Partida['gente']; van?: number[]; grandes: boolean; sin?: number; tocar: (i: number) => void }) => <div className="personas" data-grandes={grandes || undefined}>{gente.map((q, i) => i !== sin && <button key={i} type="button" className="persona" data-suena="voto" aria-pressed={van?.includes(i)} onClick={e => { estalla(e.currentTarget, coloresDe(e.currentTarget), 9); tocar(i); }}><Cara i={i} /><span className="nombre">{q.nombre}</span></button>)}</div>;

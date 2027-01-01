@@ -31,8 +31,13 @@ import { AvisoTragos, HojaTragos, Vaso } from './Tragos';
 import { Version } from './Version';
 import { Falla } from './Falla';
 import { HojaEquipos, HojaFamiliar, comoVanEquipos } from './Familiar';
+import { HojaLargo, comoVaLargo } from './Largo';
+import { LetraGrande } from './Letra';
+import { TuOpinion } from './Opinion';
+import { Voz } from './Voz';
+import { A } from '../textosAjustes';
 
-type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar' | 'nivel' | 'tragos' | 'cara' | 'noche' | 'propias' | 'gente' | 'historial' | 'familiar' | 'equipos';
+type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar' | 'nivel' | 'tragos' | 'cara' | 'noche' | 'propias' | 'gente' | 'historial' | 'familiar' | 'equipos' | 'largo';
 
 /** Todo lo que se le puede hacer a la sala, en un solo botón que está igual en la espera, la partida y el final. */
 export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void }) {
@@ -78,6 +83,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
         <Renglones>
           {masGente && <Renglon icono="compartir" color="verde" t={T.invitarMas} sub={entran} alTocar={() => ver('gente')} />}
           {juntos && <Renglon icono="cambiar" color="mando" t={R.cambiar} sub={R.ahorita(modoDe(sala.tipo).t)} alTocar={() => ver('cambiar')} />}
+          {sala.cuantas && <Renglon icono="reloj" color="caballos" t={A.cuanto} sub={comoVaLargo(estado)} alTocar={() => ver('largo')} />}
           {juntos && !esCaliente(sala.tipo) && <Renglon icono="luna" color="ultima" t={H.noche} sub={comoVaNoche(estado)} alTocar={() => ver('noche')} />}
           {usaPropias(sala.tipo) && !sala.familiar && sala.estado !== 'terminada' && <Renglon icono="pregunta" color="verde" t={H.propias} sub={H.propiasSub} alTocar={() => ver('propias')} />}
           <Renglon icono={<Cara i={cara.i} />} t={H.tuCara} sub={H.tuCaraSub} alTocar={() => ver('cara')} />
@@ -91,7 +97,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
           {!sala.familiar && !esCaliente(sala.tipo) && !(jugando && sala.picantes) && <Renglon icono={<Vaso />} color="favor" t={M.tragos} sub={sala.tragos ? M.prendido : M.soloAdultos} alTocar={() => ver('tragos')} />}
         </Renglones>}
         {juntos && sala.modo === 'amigos' && <Renglones><Renglon icono="equipos" color="siete" t={F.equipos} sub={comoVanEquipos(estado)} alTocar={() => ver('equipos')} /></Renglones>}
-        <Renglones><TuDorso /><Sonidos /></Renglones>
+        <Renglones nombre={A.ajustes}><Voz /><LetraGrande /><TuDorso /><Sonidos /></Renglones>
         {sala.estado !== 'terminada' && <AvisosCel />}
         <Renglones>
           <Renglon icono="casa" t={T.irInicio} sub={jugando ? T.irInicioSub : undefined} alTocar={() => alSalir()} />
@@ -99,6 +105,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
           {sala.estado !== 'terminada' && <Renglon icono="salir" t={jugando ? T.salirPartida : T.salirSala} apagado={ocupado} alTocar={() => (jugando ? ver('salir') : void hacer('salir'))} />}
           <Renglon icono="basura" t={T.borrarSala} peligro alTocar={() => ver('borrar')} />
         </Renglones>
+        <Renglones><TuOpinion tipo={sala.tipo} /></Renglones>
         <Version />
       </Hoja>
     )}
@@ -107,6 +114,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
     {vista === 'tragos' && <HojaTragos estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'familiar' && <HojaFamiliar estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'equipos' && <HojaEquipos estado={estado} conexion={conexion} alCerrar={cerrar} />}
+    {vista === 'largo' && <HojaLargo estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'nombre' && <HojaNombre sala={sala} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'cambiar' && <HojaCambiar estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'cara' && <HojaCaras va={cara.va} i={cara.i} ocupadas={cara.ocupadas} escoger={n => void cara.escoger(n)} alCerrar={cerrar} />}
@@ -130,7 +138,7 @@ function Reglas({ estado: { sala }, alCerrar, verGuia }: { estado: Estado; alCer
   return (
     <Hoja titulo={T.comoSeJuega} alCerrar={alCerrar}>
       <p><strong>{modoDe(tipo).t}.</strong> {comoVa(sala)}</p>
-      <ul className="reglas">{[...reglas, ...(sala.equipos && EN_EQUIPOS.includes(tipo) && tipo !== 'papelitos' ? [tipo === 'basta' ? F.reglaBasta : F.reglaTurnos] : []), ...(sala.tragos ? [M.tragosSub, M.nota] : [])].map(r => <li key={r}>{r}</li>)}</ul>
+      <ul className="reglas">{[...reglas, ...(sala.equipos && EN_EQUIPOS.includes(tipo) && tipo !== 'papelitos' ? [tipo === 'basta' ? F.reglaBasta : F.reglaTurnos] : []), ...(sala.cuantas ? [A.reglaLargo(A.son(tipo, sala.cuantas[sala.largo + 1]))] : []), ...(sala.tragos ? [M.tragosSub, M.nota] : [])].map(r => <li key={r}>{r}</li>)}</ul>
       {verGuia && <button type="button" className="boton oscuro" onClick={verGuia}>{T.verGuia}</button>}
     </Hoja>
   );

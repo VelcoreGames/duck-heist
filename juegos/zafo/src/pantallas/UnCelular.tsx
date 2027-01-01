@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState, type CSSProperties, type KeyboardEvent, t
 import { CARTAS } from '../cartas';
 import { LISTA, palabrasDe } from '../tarjetas';
 import { temporadaDe } from '../temporada';
-import { DE_UNO, MAXIMO_CEL, aSenalar, acabo, adivina, conEquipos, confiesan, cuantas, cumple, empezar, esDeUno, esPorTurno, minimoCel, otraPalabra, pide, podioCel, prepara, sale, salieron, senalan, vanEquipos, yaVio, type DeTodos, type DeUno, type Mazos, type Partida, type Sale } from '../celular';
+import { DE_UNO, MAXIMO_CEL, aSenalar, acabo, adivina, avance, conEquipos, confiesan, cuantas, cumple, empezar, esDeUno, esPorTurno, minimoCel, otraPalabra, pide, podioCel, prepara, sale, salieron, senalan, vanEquipos, yaVio, type DeTodos, type DeUno, type Mazos, type Partida, type Sale } from '../celular';
 import { CARAS } from '../dibujos/caras';
 import { aro, coloresDe, estalla } from '../efectos';
-import { caraGuardada, esFamiliar, nombreGuardado } from '../gustos';
+import { anotar } from '../cuentas';
+import { caraGuardada, esFamiliar, guardarLargo, largoGuardado, nombreGuardado } from '../gustos';
+import { leeCelular, seLee } from '../lectura';
 import { lasQueNo } from '../noGusta';
 import { BotonCara } from '../piezas/Caras';
 import { Carta } from '../piezas/Carta';
@@ -18,9 +20,12 @@ import { Falla } from '../piezas/Falla';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
 import { Cara, CarasDeSala } from '../piezas/Persona';
+import { Largos } from '../piezas/Largo';
+import { TuOpinion } from '../piezas/Opinion';
 import { Podio, useFiesta } from '../piezas/Podio';
 import { Presumir } from '../piezas/Presumir';
-import { Atras } from '../piezas/Renglon';
+import { Atras, Renglones } from '../piezas/Renglon';
+import { Repite, Voz, seOye, useLee } from '../piezas/Voz';
 import { propiasGuardadas } from '../propias';
 import { useDespierto } from '../reloj';
 import { suena } from '../sonidos';
@@ -28,7 +33,7 @@ import { R, T, modoDe } from '../textos';
 import { F } from '../textosFamilia';
 import { H } from '../textosNoche';
 import { N } from '../textosNuevos';
-import type { MazoPropio, Tarjeta as Datos, Tipo } from '../tipos';
+import type { Largo, MazoPropio, Tarjeta as Datos, Tipo } from '../tipos';
 import { colorDe, letras } from '../utiles';
 import { PorTurnos } from './CelularTurnos';
 
@@ -47,8 +52,8 @@ function genteGuardada(): Persona[] {
 }
 
 /** Los mazos sin nada caliente, porque aquí el celular lo ve quien sea; sin lo que ya no quieren ver, y con las de temporada solo en su fecha. En modo familiar tampoco salen las de grandes ni las que escribe el grupo. */
-function mazosPara(juego: DeUno, son: number, equipos: number[] | null = null): Mazos {
-  const vistas = new Set(leer<string[]>(VISTAS, [])), n = cuantas(juego, son, equipos), hoy = temporadaDe(), familiar = esFamiliar(), noT = lasQueNo('tarjeta'), noC = lasQueNo('carta');
+function mazosPara(juego: DeUno, son: number, equipos: number[] | null, largo: Largo): Mazos {
+  const vistas = new Set(leer<string[]>(VISTAS, [])), n = cuantas(juego, son, equipos, largo), hoy = temporadaDe(), familiar = esFamiliar(), noT = lasQueNo('tarjeta'), noC = lasQueNo('carta');
   const va = (c: Pick<Datos, 'temporada' | 'picante' | 'grandes'> & { modo?: string }) => !c.picante && !(familiar && c.grandes) && (!c.temporada || c.temporada === hoy) && (!c.modo || c.modo === 'todos' || c.modo === (son === 2 && !familiar ? 'pareja' : 'amigos'));
   const suyas = (m: MazoPropio, num?: number): Sale[] => (familiar ? [] : propiasGuardadas(m).map(texto => ({ clave: `g ${texto}`, texto, num })));
   const turno = (f: 'pregunta' | 'reto') => { const l = Object.values(CARTAS).filter(c => c.mazo === 'turno' && c.familia === f && va(c) && !noC.has(c.num)); return prepara(l.map(c => ({ clave: String(c.num), texto: c.texto, num: c.num, fiesta: !!c.temporada })), suyas(f, l[0]?.num), vistas, Math.ceil(n / 2)); };
@@ -56,7 +61,7 @@ function mazosPara(juego: DeUno, son: number, equipos: number[] | null = null): 
   const mazo = (): Sale[] => {
     switch (juego) {
       case 'verdad': case 'impostor': return [];
-      // De las ligeras a las profundas: cuatro de cada una.
+      // De las ligeras a las profundas: las mismas de cada una.
       case 'fondo': return ['1', '2', '3'].flatMap(g => prepara(tarjetas('fondo', g), g === '2' ? suyas('fondo') : [], vistas, n / 3).slice(0, n / 3));
       default: return prepara(tarjetas(juego), juego === 'nunca' || juego === 'probable' ? suyas(juego) : [], vistas, n);
     }
@@ -68,8 +73,17 @@ function mazosPara(juego: DeUno, son: number, equipos: number[] | null = null): 
 export function UnCelular({ tipo, escoger, alVolver }: { tipo: Tipo | null; escoger: (t: Tipo) => void; alVolver: () => void }) {
   const [partida, setPartida] = useState<Partida | null>(null), [vieja, setVieja] = useState(guardada), [familiar, setFamiliar] = useState(esFamiliar);
   const poner = (p: Partida | null) => { setPartida(p); guardar(PARTIDA, p && !acabo(p) ? p : null); };
+  // Se cuentan las que empiezan, las que llegan al final y las que se dejan, sin decir de quién son.
+  const cuenta = (p: Partida, q: 'empezo' | 'acabo' | 'dejo') => anotar({ t: p.juego, l: p.largo ?? 0, q, g: p.gente.length, p: q === 'dejo' ? avance(p) : 0 });
+  const empieza = (juego: DeUno, g: Omit<Persona, 'equipo'>[], equipos: number[] | null, largo: Largo) => {
+    const sin = guardada(); // la que dejaron a medias ya no se va a seguir
+    if (sin) cuenta(sin, 'dejo');
+    const p = empezar(juego, g, mazosPara(juego, g.length, equipos, largo), Math.random, equipos, largo);
+    setVieja(null); cuenta(p, 'empezo'); poner(p);
+  };
+  const avanza = (p: Partida) => { if (acabo(p)) cuenta(p, 'acabo'); poner(p); }, corta = (p: Partida) => { cuenta(p, 'dejo'); poner({ ...p, va: p.de + 1 }); };
   const dejar = () => { setPartida(null); setVieja(guardada()); };
-  if (partida) return <CarasDeSala value={partida.gente.map(q => q.cara)}><Jugando key={`${partida.juego} ${acabo(partida)}`} p={partida} poner={poner} dejar={dejar} otra={() => poner(empezar(partida.juego, partida.gente, mazosPara(partida.juego, partida.gente.length, partida.equipos), Math.random, partida.equipos ?? null))} otroJuego={() => { dejar(); if (tipo) alVolver(); }} /></CarasDeSala>;
+  if (partida) return <CarasDeSala value={partida.gente.map(q => q.cara)}><Jugando key={`${partida.juego} ${acabo(partida)}`} p={partida} poner={avanza} terminar={() => corta(partida)} dejar={dejar} otra={() => empieza(partida.juego, partida.gente, partida.equipos ?? null, partida.largo ?? 0)} otroJuego={() => { dejar(); if (tipo) alVolver(); }} /></CarasDeSala>;
   if (!tipo || !esDeUno(tipo)) return (
     <main className="pantalla">
       <div className="columna crece cascada">
@@ -81,12 +95,12 @@ export function UnCelular({ tipo, escoger, alVolver }: { tipo: Tipo | null; esco
       </div>
     </main>
   );
-  return <Gente key={tipo} juego={tipo} alVolver={alVolver} jugar={(g, equipos) => { guardar(GENTE, g); setVieja(null); poner(empezar(tipo, g, mazosPara(tipo, g.length, equipos), Math.random, equipos)); }} />;
+  return <Gente key={tipo} juego={tipo} alVolver={alVolver} jugar={(g, equipos, largo) => { guardar(GENTE, g); empieza(tipo, g, equipos, largo); }} />;
 }
 
-function Gente({ juego, alVolver, jugar }: { juego: DeUno; alVolver: () => void; jugar: (g: Persona[], equipos: number[] | null) => void }) {
-  const [gente, setGente] = useState(genteGuardada), [error, setError] = useState(''), [equipos, setEquipos] = useState(false);
-  const sePuede = conEquipos(juego) && gente.length > 3, porEquipos = sePuede && equipos, suyo = (q: Persona, i: number) => q.equipo ?? i % 2;
+function Gente({ juego, alVolver, jugar }: { juego: DeUno; alVolver: () => void; jugar: (g: Persona[], equipos: number[] | null, largo: Largo) => void }) {
+  const [gente, setGente] = useState(genteGuardada), [error, setError] = useState(''), [equipos, setEquipos] = useState(false), [largo, setLargo] = useState(largoGuardado);
+  const sePuede = conEquipos(juego) && gente.length > 3, porEquipos = sePuede && equipos, son = gente.filter(q => q.nombre.trim()).length, suyo = (q: Persona, i: number) => q.equipo ?? i % 2;
   const poner = (i: number, q: Partial<Persona>) => { setError(''); setGente(g => g.map((x, k) => (k === i ? { ...x, ...q } : x))); };
   const agregar = () => setGente(g => [...g, { nombre: '', cara: CARAS.findIndex((_, n) => !g.some(q => q.cara === n)) }]);
   const empezarYa = () => {
@@ -95,7 +109,8 @@ function Gente({ juego, alVolver, jugar }: { juego: DeUno; alVolver: () => void;
     if (van.length < minimoCel(juego)) return setError(H.faltan(minimoCel(juego)));
     if (new Set(van.map(q => q.nombre.toLocaleLowerCase('es'))).size < van.length) return setError(H.repetido);
     if (porEquipos && (luna < 2 || van.length - luna < 2)) return setError(H.unEquipo);
-    jugar(van, porEquipos ? van.map(q => q.equipo) : null);
+    guardarLargo(largo);
+    jugar(van, porEquipos ? van.map(q => q.equipo) : null, largo);
   };
   return (
     <main className="pantalla">
@@ -114,19 +129,22 @@ function Gente({ juego, alVolver, jugar }: { juego: DeUno; alVolver: () => void;
         ))}</ul>
         {gente.length < MAXIMO_CEL && <button type="button" className="boton oscuro con-icono" onClick={agregar}><Icono de="mas" />{H.otraPersona}</button>}
         {sePuede && <label className="panel interruptor de-familia"><span className="con-icono al-lado"><Icono de="equipos" tam={26} /><span><strong>{H.conEquipos}</strong><small>{equipos ? H.conEquiposSub : H.tuEquipo}</small></span></span><input type="checkbox" role="switch" checked={equipos} onChange={e => { setError(''); setEquipos(e.target.checked); }} /></label>}
+        <Largos va={largo} tipo={juego} de={[-1, 0, 1].map(n => cuantas(juego, Math.max(minimoCel(juego), son), porEquipos ? gente.filter(q => q.nombre.trim()).map(suyo) : null, n as Largo))} poner={setLargo} />
+        {seLee(juego) && <Renglones><Voz solo /></Renglones>}
         <div className="pie en-columna">{error && <Falla>{error}</Falla>}<button type="submit" className="boton verde">{H.empezar}</button></div>
       </form>
     </main>
   );
 }
 
-function Jugando({ p, poner, dejar, otra, otroJuego }: { p: Partida; poner: (p: Partida) => void; dejar: () => void; otra: () => void; otroJuego: () => void }) {
+function Jugando({ p, poner, terminar, dejar, otra, otroJuego }: { p: Partida; poner: (p: Partida) => void; /** Ya no siguen, pero quieren ver quién ganó. */ terminar: () => void; dejar: () => void; otra: () => void; otroJuego: () => void }) {
   useDespierto();
   const [hoja, setHoja] = useState<'dejar' | 'tabla' | null>(null), cerrar = () => setHoja(null), va = sale(p), modo = modoDe(p.juego);
   // Lo que ya salió se apunta, para que otro día salgan otras.
   const ya = salieron(p).map(s => s.clave), fase = 'fase' in p ? p.fase : '', turnos = esPorTurno(p) ? p : null;
   useEffect(() => { const l = leer<string[]>(VISTAS, []), nuevas = ya.filter(k => !l.includes(k)); if (nuevas.length) guardar(VISTAS, [...l, ...nuevas].slice(-1600)); }, [ya.join()]);
   useEffect(() => { window.scrollTo(0, 0); }, [p.va, fase]);
+  useLee(leeCelular(p, va));
   if (acabo(p)) return <Ganador p={p} otra={otra} otroJuego={otroJuego} />;
   // Mientras corre el minuto o la bomba, la pantalla es toda de eso.
   if (turnos?.fase === 'corre' && turnos.juego !== 'tres') return <main className="pantalla mesa"><PorTurnos p={turnos} va={va!} poner={poner} /></main>;
@@ -142,7 +160,7 @@ function Jugando({ p, poner, dejar, otra, otroJuego }: { p: Partida; poner: (p: 
       {hoja === 'dejar' && <Hoja titulo={H.dejar} alCerrar={cerrar}>
         <p>{H.dejarSub}</p>
         <div className="opciones"><button type="button" className="boton amarillo" onClick={cerrar}>{T.seguimos}</button><button type="button" className="boton oscuro" onClick={dejar}>{H.salirSin}</button></div>
-        {(p.va > 1 || p.gente.some(q => q.puntos > 0)) && <button type="button" className="enlace" onClick={() => { cerrar(); poner({ ...p, va: p.de + 1 }); }}>{H.terminarYa}</button>}
+        {(p.va > 1 || p.gente.some(q => q.puntos > 0)) && <button type="button" className="enlace" onClick={() => { cerrar(); terminar(); }}>{H.terminarYa}</button>}
       </Hoja>}
     </main>
   );
@@ -157,7 +175,7 @@ function Todos({ p, va, poner }: { p: Partida & { juego: DeTodos }; va: Sale | n
   const [si, setSi] = useState<number[]>([]), d = PARA_TODOS[p.juego], platica = p.juego === 'fondo';
   return (
     <section className={`ronda f-${modoDe(p.juego).color}`}>
-      <Tarjeta juego={p.juego} arriba={platica && !deGrupo(va) ? N.etapas[Number(va?.tema ?? 1) - 1] : arribaDe(p.juego, va)}>{va?.texto ?? ''}</Tarjeta>
+      <Tarjeta juego={p.juego} arriba={platica && !deGrupo(va) ? N.etapas[Number(va?.tema ?? 1) - 1] : arribaDe(p.juego, va)} lee={leeCelular(p, va)}>{va?.texto ?? ''}</Tarjeta>
       <div className="ronda-titulo"><h1>{d.t}</h1><p className="suave">{d.sub}</p></div>
       {!platica && <div className="ronda-cuerpo"><Personas gente={p.gente} van={si} grandes={p.gente.length < 5} tocar={i => setSi(l => (l.includes(i) ? l.filter(x => x !== i) : [...l, i]))} /></div>}
       <div className="crece" />
@@ -173,7 +191,7 @@ function Verdad({ p, va, poner }: { p: Partida & { juego: 'verdad' }; va: Sale |
     <section className="turno" aria-label={T.juego}>
       <div key={p.va} className="turno-quien entra" aria-live="polite"><Cara i={p.turno} grande /><h1>{T.leToca(q.nombre)}</h1></div>
       {va ? <>
-        <div className="escena"><i className={`rayos f-${p.carta}`} aria-hidden="true" /><div className="tapete"><div key={p.va} className="voltea nueva" onAnimationEnd={e => { if (e.animationName === 'voltea') { const c = e.currentTarget.querySelector('.carta'); aro(c, coloresDe(c)[0], 190); } }}><div className="cara-carta"><Carta num={va.num!} propia={deGrupo(va) ? va.texto : null} /></div><div className="cara-reverso"><Reverso /></div></div></div></div>
+        <div className="escena">{seOye(va.texto) && <Repite suelta texto={leeCelular(p, va)} />}<i className={`rayos f-${p.carta}`} aria-hidden="true" /><div className="tapete"><div key={p.va} className="voltea nueva" onAnimationEnd={e => { if (e.animationName === 'voltea') { const c = e.currentTarget.querySelector('.carta'); aro(c, coloresDe(c)[0], 190); } }}><div className="cara-carta"><Carta num={va.num!} propia={deGrupo(va) ? va.texto : null} /></div><div className="cara-reverso"><Reverso /></div></div></div></div>
         <div className="columna turno-abajo">
           <button type="button" className="boton amarillo" data-suena="puntos" onClick={e => { estalla(e.currentTarget); poner(cumple(p, true)); }}>{p.carta === 'pregunta' ? T.yaConteste : T.yaLoHice} ({T.masPuntos(p.carta === 'pregunta' ? 1 : 2)})</button>
           <div className="enlaces"><button type="button" className="enlace" data-suena="paso" onClick={() => poner(cumple(p, false))}>{T.paso}</button>{!deGrupo(va) && <NoGusta key={va.clave} de="carta" num={va.num!} />}</div>
@@ -260,6 +278,7 @@ function Ganador({ p, otra, otroJuego }: { p: Partida; otra: () => void; otroJue
         <h1 className="titulo centrado asoma">{titulo}</h1>
         {platica ? <><p className="suave centrado">{H.platicaronSub}</p><ul className="platicaron">{p.gente.map((q, i) => <li key={i}><Cara i={i} grande /><b className="nombre">{q.nombre}</b></li>)}</ul></>
           : p.equipos ? <EquiposCel p={p} gana={gana ?? -1} /> : <Podio orden={orden.map(q => ({ id: String(q.i), nombre: q.nombre, i: q.i, puntos: q.puntos, lugar: q.lugar }))} chico={p.gente.length > 3} />}
+        <Renglones><TuOpinion deJuego tipo={p.juego} /></Renglones>
         <div className="pie en-columna">
           <button type="button" className="boton amarillo" onClick={otra}>{H.misma}</button>
           <div className="opciones"><button type="button" className="boton oscuro" onClick={otroJuego}>{H.otroJuego}</button>{!platica && <Presumir clase="boton oscuro" que={{ tipo: p.juego, titulo, gente: orden.map(q => ({ nombre: q.nombre, puntos: q.puntos, lugar: q.lugar, color: colorDe(q.i), cara: q.cara })) }} />}</div>

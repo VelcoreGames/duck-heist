@@ -1,13 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { DE_UNO, aSenalar, acabo, adivina, adivinaron, alcanzo, arranca, conEquipos, confiesan, creen, dice, esDeTodos, esPorTurno, escoge, explota, falta, minimoCel, otroTema, ponen, salieron, seAcabo, sigue, vanEquipos, cuantas, cumple, empezar, esDeUno, otraPalabra, pide, podioCel, prepara, revuelve, sale, senalan, yaVio, type Mazos, type Partida, type PorTurno, type Sale } from '../src/celular.ts';
+import { DE_UNO, aSenalar, acabo, adivina, avance, adivinaron, alcanzo, arranca, conEquipos, confiesan, creen, dice, esDeTodos, esPorTurno, escoge, explota, falta, minimoCel, otroTema, ponen, salieron, seAcabo, sigue, vanEquipos, cuantas, cumple, empezar, esDeUno, otraPalabra, pide, podioCel, prepara, revuelve, sale, senalan, yaVio, type Mazos, type Partida, type PorTurno, type Sale } from '../src/celular.ts';
 import { componer, mazosDe, usaPropias } from '../src/propias.ts';
 import { PARA, sugerencias } from '../src/sugerir.ts';
 import { ESPERA_SIGUIENTE, siguienteDe, tablaNoche } from '../src/noche.ts';
 import { MODOS, esCaliente, maximoDe, minimoDe } from '../src/textos.ts';
 import { premiosDe } from '../src/premios.ts';
 import { CARAS, GESTOS, cara } from '../src/dibujos/caras.ts';
-import type { Jugador } from '../src/tipos.ts';
+import type { Jugador, Largo } from '../src/tipos.ts';
 
 const mazo = (p: string, n: number): Sale[] => Array.from({ length: n }, (_, i) => ({ clave: `${p}${i}`, texto: `${p} ${i}` }));
 const mazos: Mazos = { frases: mazo('f', 40), pregunta: mazo('p', 20), reto: mazo('r', 20), palabras: mazo('w', 30) };
@@ -46,6 +46,15 @@ test('un celular: ¿me conoces?, puro cuento y sintonía', () => {
   assert.deepEqual(puntos(verdad), [2, 1, 0, 0]); assert.deepEqual(puntos(cuento), [2, 0, 0, 1]);
   for (const [lejos, n] of [[0, 3], [5, 3], [6, 2], [12, 2], [20, 1], [21, 0]]) { const s = turno('sintonia', 2, null, () => 0.5), p: PorTurno = ponen(escoge(s, null), s.dato + lejos); assert.deepEqual(puntos(p).map((x, i) => (i === p.turno ? x : -x)), p.turno ? [-0, n] : [n, -0]); }
   for (const a of [0, 0.999]) { const s = turno('sintonia', 2, null, () => a); assert.ok(s.dato >= 4 && s.dato <= 96); }
+});
+test('un celular: corta, normal y larga; a todos les toca igual y larga siempre dura más', () => {
+  assert.deepEqual([-1, 0, 1].map(l => cuantas('nunca', 4, null, l as Largo)), [8, 15, 25]); assert.deepEqual([-1, 0, 1].map(l => cuantas('mimica', 3, null, l as Largo)), [3, 6, 12]);
+  for (const j of DE_UNO) for (let n = minimoCel(j); n <= 10; n++) for (const eq of conEquipos(j) && n >= 4 ? [null, Array.from({ length: n }, (_, i) => i % 2)] : [null]) {
+    const [c, m, l] = [-1, 0, 1].map(x => cuantas(j, n, eq, x as Largo)); assert.ok(c <= m && m < l, `${j} con ${n}: ${c} ${m} ${l}`);
+    if (esPorTurno({ juego: j } as Partida) && j !== 'bomba' && !eq) for (const x of [c, m, l]) assert.equal(x % n, 0, `${j} con ${n}`);
+    if (j === 'fondo') for (const x of [c, m, l]) assert.equal(x % 3, 0);
+  }
+  let p = empezar('nunca', gente('Ana', 'Beto'), mazos, Math.random, null, -1); assert.equal(p.de, 8); assert.equal(p.largo, -1); assert.equal(avance(p), 0); for (let i = 0; i < 4; i++) p = confiesan(p, []); assert.equal(avance(p), 50); for (let i = 0; i < 4; i++) p = confiesan(p, []); assert.ok(acabo(p)); assert.equal(avance(p), 99);
 });
 test('un celular: revolver no pierde ni repite', () => { assert.deepEqual(revuelve([1, 2, 3, 4, 5]).sort(), [1, 2, 3, 4, 5]); });
 test('un celular: primero sale lo que no ha salido, con algunas del grupo', () => {

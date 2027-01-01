@@ -14,18 +14,12 @@ import { suena } from '../sonidos';
 import type { Mesa } from '../tipos';
 import { B } from '../textosBaraja';
 import { useTic } from '../useSala';
+import { calla, di, hayVoz, vozPrendida } from '../voz';
 
 const FRIJOLES = 'mdu_frijoles', VOZ = 'mdu_canta';
 const leer = (k: string) => { try { return localStorage.getItem(k) ?? ''; } catch { return ''; } };
 const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* modo privado */ } };
-const hayVoz = typeof window !== 'undefined' && 'speechSynthesis' in window;
-/** Dice la carta en voz alta con la voz en español que traiga el celular. */
-function canta(num: number) {
-  if (!hayVoz) return;
-  const x = new SpeechSynthesisUtterance(CARTAS[num].nombre), voces = speechSynthesis.getVoices().filter(v => v.lang.startsWith('es'));
-  x.lang = 'es-MX'; x.voice = voces.find(v => v.lang.replace('_', '-') === 'es-MX') ?? voces.find(v => v.lang.replace('_', '-') === 'es-US') ?? voces[0] ?? null; x.rate = 0.95;
-  speechSynthesis.cancel(); speechSynthesis.speak(x);
-}
+const canta = (num: number) => di(CARTAS[num].nombre);
 
 const Casilla = ({ num, marcada }: { num: number; marcada: boolean }) => <><Trazos d={DIBUJOS[num]} /><b data-larga={CARTAS[num].nombre.split(' ').some(x => x.length > 11) || undefined}>{CARTAS[num].nombre}</b>{marcada && <span className="frijol"><Trazos d={FRIJOL} /></span>}</>;
 
@@ -36,7 +30,7 @@ export function Loteria({ d }: { d: DeMesa }) {
   const ritmo = m.dato as { cada: number; antes: number }, seg = (ahora() - new Date(m.desde).getTime()) / 1000, van = cantadas(m.mesa.length, seg, ritmo), salieron = m.mesa.slice(0, van);
   // Los frijoles se quedan en el celular, para que no se pierdan si se recarga la página.
   const clave = `${sala.id} ${m.mano} ${m.desde}`, [marcas, setMarcas] = useState<number[]>(() => { const [k, l] = leer(FRIJOLES).split('|'); return k === clave && l ? l.split(',').map(Number) : []; });
-  const [todas, setTodas] = useState(false), [voz, setVoz] = useState(() => leer(VOZ) === 'si'), [no, setNo] = useState(0), antes = useRef(van);
+  const [todas, setTodas] = useState(false), [voz, setVoz] = useState(() => (leer(VOZ) ? leer(VOZ) === 'si' : vozPrendida())), [no, setNo] = useState(0), antes = useRef(van);
   const actual = van ? m.mesa[van - 1] : null, tabla = mio?.juega ? mio.cartas : [], gane = tabla.length > 0 && linea(tabla, c => marcas.includes(c) && salieron.includes(c)) !== null;
   useEffect(() => {
     if (van === antes.current) return;
@@ -45,7 +39,7 @@ export function Loteria({ d }: { d: DeMesa }) {
     suena('carta', { db: -4 });
     if (voz) canta(actual);
   }, [van]);
-  useEffect(() => () => { if (hayVoz) speechSynthesis.cancel(); }, []);
+  useEffect(() => calla, []);
   useEffect(() => { if (!no) return; const t = setTimeout(() => setNo(0), 1600); return () => clearTimeout(t); }, [no]);
   const tocar = (num: number, e: HTMLElement) => {
     if (!salieron.includes(num)) { suena('error'); sacude(e, 6); setNo(num); return; }
@@ -54,7 +48,7 @@ export function Loteria({ d }: { d: DeMesa }) {
     const l = marcas.includes(num) ? marcas.filter(x => x !== num) : [...marcas, num];
     setMarcas(l); guardar(FRIJOLES, `${clave}|${l.join()}`);
   };
-  const cambiaVoz = (si: boolean) => { setVoz(si); guardar(VOZ, si ? 'si' : 'no'); if (si && actual) canta(actual); else if (hayVoz) speechSynthesis.cancel(); };
+  const cambiaVoz = (si: boolean) => { setVoz(si); guardar(VOZ, si ? 'si' : 'no'); if (si && actual) canta(actual); else calla(); };
   return (
     <>
       <div className="loteria-arriba">

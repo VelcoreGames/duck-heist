@@ -9,6 +9,7 @@ import { suena } from '../sonidos';
 import type { Jugador, Ronda } from '../tipos';
 import { R, T } from '../textos';
 import { F } from '../textosFamilia';
+import { useLee } from '../piezas/Voz';
 
 /** Lo que dura un turno de Palabra prohibida o de Mímica. */
 export const MINUTO = 60;
@@ -95,6 +96,7 @@ export function Bomba({ ronda: r, yo, gente, todos, ahora, ocupado, enviar }: Pr
   const bomba = useRef<HTMLDivElement>(null), todo = useRef<HTMLElement>(null);
   /** La punta de la mecha, donde salen las chispas. */
   const punta = () => { const c = bomba.current?.querySelector('svg')?.getBoundingClientRect(); return c && { x: c.left + c.width * 0.91, y: c.top + c.height * 0.26 }; };
+  useLee(exploto || r.carta === null ? '' : TARJETAS[r.carta].nombre);
   // Un ratito sin botones después del pum: quien la trae puede estar tocando la pantalla.
   const [listo, setListo] = useState(yaEstaba);
 

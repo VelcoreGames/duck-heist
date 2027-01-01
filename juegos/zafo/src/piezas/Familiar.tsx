@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ponerFamiliar } from '../gustos';
 import { codigoDe } from '../nube';
 import { mensajeError } from '../textos';
+import { A } from '../textosAjustes';
 import { F } from '../textosFamilia';
 import type { Estado } from '../tipos';
 import type { Conexion } from '../useSala';
@@ -10,15 +11,17 @@ import { Falla } from './Falla';
 import { Hoja } from './Hoja';
 import { Icono } from './Icono';
 import { Renglones } from './Renglon';
+import { LetraGrande } from './Letra';
+import { Voz } from './Voz';
 
 /** El modo familiar de este celular: con él se escogen los juegos y se crean las salas. */
 export const LlaveFamiliar = ({ va, cambiar }: { va: boolean; cambiar: (si: boolean) => void }) => (
   <label className="panel interruptor de-familia"><span className="con-icono al-lado"><Icono de="familia" tam={26} /><span><strong>{F.familiar}</strong><small>{va ? F.familiarSi : F.familiarSub}</small></span></span><input type="checkbox" role="switch" checked={va} onChange={e => { ponerFamiliar(e.target.checked); cambiar(e.target.checked); }} /></label>
 );
 
-function useAjuste({ sala }: Estado, conexion: Conexion) {
+export function useAjuste({ sala }: Estado, conexion: Conexion) {
   const [error, setError] = useState(''), [ocupado, setOcupado] = useState(false);
-  const hacer = async (que: 'familiar' | 'equipos', args: Record<string, unknown>) => {
+  const hacer = async (que: 'familiar' | 'equipos' | 'largo', args: Record<string, unknown>) => {
     if (ocupado) return false;
     setOcupado(true); setError('');
     try { await conexion.accion(que, { p_sala: sala.id, ...args }); return true; }
@@ -37,6 +40,7 @@ export function HojaFamiliar({ estado, conexion, alCerrar }: { estado: Estado; c
       {error && <Falla>{error}</Falla>}
       <Renglones>{llave(F.familiar, F.familiarSi, estado.sala.familiar, ocupado, si => { void hacer('familiar', { p_si: si }).then(ok => { if (ok) ponerFamiliar(si); }); })}</Renglones>
       <p className="suave">{F.familiarPropias}</p>
+      <Renglones nombre={A.ajustes}><LetraGrande /><Voz /></Renglones>
     </Hoja>
   );
 }
