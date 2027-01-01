@@ -17,6 +17,7 @@ import { conMarcas, sinMarcas } from './revisaMarcas';
 import { trenes } from './revisaTren';
 import type { Dir } from './foco';
 import { yaInstalada } from '../movil/instalar';
+import { CATALOG } from '../game/catalog';
 import ajenas from './ajenas.json';
 import { PISO } from './escenas/azotea';
 
@@ -64,6 +65,8 @@ const ESCENAS: Escena[] = [
   { nombre: 'armario', vuelve: S.MENU, pon: (_, a) => a.abrir('armario') },
   ...(['items', 'weapons', 'enemies', 'bosses', 'skins', 'synergies'] as const).map((t): Escena => ({ nombre: `colección ${t}`, vuelve: S.MENU,
     pon: (e, a) => { a.abrir('coleccion'); e.collectionTab = t as GameEngine['collectionTab']; e.collectionIndex = 0; } })),
+  { nombre: 'colección, un guardia y sus cinco fachas', vuelve: S.MENU, pon: (e, a) => { e.discovered.enemies = CATALOG.filter(c => c.category === 'enemies').map(c => c.id); a.abrir('coleccion'); e.collectionTab = 'enemies'; e.collectionIndex = 0; },
+    comprueba: ({ caja }) => [caja.querySelectorAll('.mn-facha i > i').length === 5 ? '' : 'no salen sus cinco fachas', caja.querySelectorAll('.mn-facha i > i[data-va]').length === 1 ? '' : 'no marca cuál es'] },
   ...[0, 1, 2, 3, 4, 5].map(carrera),
   ...(['sonido', 'pantalla', 'comodidad'] as const).map((v): Escena => ({ nombre: `ajustes ${v}`, vuelve: S.MENU, pon: (_, a) => { a.abrir('ajustes'); a.verAjustes(v); } })),
   { nombre: 'controles', vuelve: S.MENU, soloPc: true, pon: (_, a) => { a.abrir('ajustes'); a.verAjustes('controles'); } },

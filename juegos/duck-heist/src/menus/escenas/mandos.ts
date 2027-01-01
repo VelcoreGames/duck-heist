@@ -15,7 +15,7 @@ export function pintaCelular(c: Pincel, w: number, h: number, t: number, cual: n
   c.save(); c.beginPath(); c.rect(x, y, W, H); c.clip(); c.translate(x, y); salon(c, W, H, 0);
   const paso = cual === 0 ? Math.sin(t * 2) * 13 : 0, px = Math.round(W * .42 + paso), py = Math.round(H * .66);
   disco(c, px, py, 7, '#1d102655', .3); drawKawaiiDuck(c, px - 15, py - 29, t * 40, paso && Math.cos(t * 2) < 0 ? 'left' : 'right', { aspecto });
-  drawKawaiiEnemy(c, 'policia_pato', Math.round(W * .6), py - 30, 28, t * 30, cual === 1 && t % .7 < .12, -1, { moving: true });
+  drawKawaiiEnemy(c, 'policia_pato', Math.round(W * .6), py - 30, 28, t * 30, cual === 1 && t % .7 < .12, -1, { moving: true, escala: .65 });
   if (cual === 1) for (let i = 0; i < 3; i++) { const q = (t * 1.5 + i / 3) % 1; r(c, Math.round(px + 12 + q * (W * .6 - px - 4)), py - 14, 4, 3, LUZ); }
   c.fillStyle = 'rgba(18,10,26,.34)'; c.fillRect(0, 0, W, H); c.restore();
   DEDOS.forEach(([a, b, R, f], i) => {

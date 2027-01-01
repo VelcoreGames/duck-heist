@@ -25,7 +25,7 @@ export function pintaPrueba(c: Pincel, w: number, h: number, t: number, s: Pick<
   drawKawaiiEnemy(c, 'policia_pato', gx - 19 + empuja, y - 38, 38, s.reduceMotion ? 0 : t * 30, herido, -1, { moving: !s.reduceMotion });
   for (const m of [.2, .6, 1]) { const q = (k - m) / .35; if (q > 0 && q < 1) { c.save(); c.translate(Math.round(x + 24 + (gx - x - 38) * q), y - 15); pintaBala(c, 'cuac', 0); c.restore(); } }
   if (golpe > 0 && golpe < .4) { const q = golpe / .4; disco(c, gx, y - 14, 8 + q * 26, `rgba(255,194,58,${.7 * (1 - q)})`); disco(c, gx, y - 14, 5 + q * 14, `rgba(255,243,216,${.8 * (1 - q)})`); for (let i = 0; i < 8; i++) r(c, Math.round(gx + Math.cos(i * .785) * q * 40), Math.round(y - 14 + Math.sin(i * .785) * q * 26), 3, 3, '#ffc23a'); }
-  if (s.damageNumbers) for (const [m, n, g] of [[.55, '8', 13], [.95, '8', 13], [1.35, '9', 13], [1.5, '26', 22]] as const) { const q = (k - m) / .8; if (q > 0 && q < 1) letra(c, n, gx + (g > 20 ? 0 : (m * 40 % 17) - 8), Math.round(y - 42 - q * 16), g, g > 20 ? '#ffc23a' : '#fff3d8'); }
+  if (s.damageNumbers) for (const [m, n, g] of [[.55, '8', 13], [.95, '8', 13], [1.35, '9', 13], [1.5, '26', 22]] as const) { const q = (k - m) / .8; if (q > 0 && q < 1) letra(c, n, gx + (g > 20 ? 0 : (m * 40 % 17) - 8), Math.round(y - 62 - q * 16), g, g > 20 ? '#ffc23a' : '#fff3d8'); }
   c.restore();
 }
 

@@ -6,7 +6,7 @@ import { drawDuckSkin } from './sprites';
 import type { GameEngine } from './types';
 import { pintaChico } from '../guardias/chico';
 import { MEDIDAS } from '../guardias/medidas';
-import { casaDe } from '../guardias/quien';
+import { visteDe } from '../guardias/quien';
 
 export function collectionViewEntries(e:GameEngine) {
   let list=[...collectionEntries(e.collectionTab)];
@@ -34,7 +34,7 @@ export function known(e:GameEngine,entry:CatalogEntry) {
   return entry.category==='skins'?e.unlockedSkins.includes(entry.id):e.discovered[entry.category].includes(entry.id);
 }
 /** Solo el dibujo de la pieza, sin pedestal. Lo usan también los menús. */
-export function pintarFicha(c:CanvasRenderingContext2D,entry:CatalogEntry,x:number,y:number,size:number,f:number,unknown=false,silueta=false) {
+export function pintarFicha(c:CanvasRenderingContext2D,entry:CatalogEntry,x:number,y:number,size:number,f:number,unknown=false,silueta=false,facha?:string) {
   const accent=unknown?'#53686d':RARITY_COLORS[entry.rarity]??'#9abf9f';
   if(entry.category==='items' || entry.category==='weapons') { drawItemIcon(c,x,y,unknown?'mystery':entry.id,size,accent,unknown);return; }
   if(entry.category==='synergies') {
@@ -50,7 +50,7 @@ export function pintarFicha(c:CanvasRenderingContext2D,entry:CatalogEntry,x:numb
   if(entry.category==='skins'){c.translate(x+size/2,y+size/2);c.scale(size/40,size/40);drawDuckSkin(c,-8,-8,f,entry.id);}
   else {
     // Parado en su base y del tamaño que quepa: los altos, un poco más chicos.
-    const casa=casaDe(entry.id),[,,alto]=MEDIDAS[casa][entry.id]??[16,50,50],k=size/Math.max(56,alto+6);
+    const casa=visteDe(entry.id,facha),[,,alto]=MEDIDAS[casa][entry.id]??[16,50,50],k=size/Math.max(56,alto+6);
     c.translate(x+size/2,y+size*.5+(alto*k)*.5);c.scale(k,k);pintaChico(c,entry.id,0,0,{t:f/60,mira:-1,estilo:casa});
   }
   c.restore();

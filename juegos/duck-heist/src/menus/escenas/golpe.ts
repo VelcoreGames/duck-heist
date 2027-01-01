@@ -18,7 +18,7 @@ function pato(c: Pincel, x: number, y: number, t: number, pose: KawaiiDuckPose, 
   disco(c, x, y, 11, '#1d102655', .3); c.save(); c.translate(Math.round(x) - 18, Math.round(y) - 36); c.scale(1.2, 1.2); drawKawaiiDuck(c, 0, 0, t * 37, pose, { moving: anda, aspecto }); c.restore();
   if (arma) { c.save(); c.translate(Math.round(x) + 9, Math.round(y) - 11); c.scale(1.2, 1.2); drawHeldWeapon(c, 'quack_blaster'); c.restore(); }
 }
-const guardia = (c: Pincel, id: string, x: number, y: number, t: number, herido = false) => { disco(c, x, y, 12, '#1d102655', .3); drawKawaiiEnemy(c, id, x - 19, y - 38, 38, t * 30, herido, -1, { moving: true }); };
+const guardia = (c: Pincel, id: string, x: number, y: number, t: number, herido = false) => { drawKawaiiEnemy(c, id, x - 19, y - 38, 38, t * 30, herido, -1, { moving: true }); };
 const puf = (c: Pincel, x: number, y: number, k: number) => { if (va(k)) for (let i = 0; i < 8; i++) r(c, Math.round(x + Math.cos(i * .785) * (4 + k * 22)), Math.round(y + Math.sin(i * .785) * (4 + k * 16)), 4 - Math.floor(k * 3), 4 - Math.floor(k * 3), i % 2 ? '#fff3d8' : '#ffc23a'); };
 
 export const PASOS = 6;
