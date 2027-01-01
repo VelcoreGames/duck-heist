@@ -15,6 +15,8 @@ const TYPES = {
   sombra: { n: 'Sombra', c: '#6c4aa6', r: ['#f0d0ff', '#b48ae0', '#7d54b8', '#4f3384', '#2c1d52'], o: '#160d2c', strong: ['luz'] }
 };
 const TYPE_IDS = Object.keys(TYPES);
+/* Mito: el tipo de las armas legendarias. Queda fuera de TYPE_IDS a propósito: no sale en la hierba, no tiene orbe ni núcleo y no se forja */
+TYPES.mito = { n: 'Mito', c: '#c8922c', r: ['#fffdf0', '#ffe48c', '#f0b43c', '#b8702c', '#6a3a4c'], o: '#3a1c34', strong: ['mito'] };
 /* Tipo A débil contra B equivale a B fuerte contra A. Luz y Sombra se superan mutuamente. */
 function typeMult(atk, defTypes) {
   let m = 1;
@@ -34,7 +36,8 @@ const TYPE_INFO = {
   tierra: 'Fractura: reduce la defensa física del rival.',
   viento: 'Vendaval: prioridad, crítico y evasión.',
   luz: 'Purificación: limpia estados y ciega al rival.',
-  sombra: 'Maldición: impide sanar; golpes de riesgo.'
+  sombra: 'Maldición: impide sanar; golpes de riesgo.',
+  mito: 'Armas de cuento, hechas de tanto contarlas. Ningún elemento le gana ni la resiste; solo un Mito hiere más a otro Mito.'
 };
 const STATUS = {
   quemadura: { n: 'Quemadura', s: 'QUE', c: '#e2502c', on: 'arde al rojo vivo' },
@@ -93,6 +96,11 @@ const BR_NAMES = {
 const ALMAS = { ps: 1.12, atq: 1.15, def: 1.12, mag: 1.15, res: 1.12, vel: 1.1, cr: 5 };
 const ALMAS_N = { espada: 'Filo de Zaah', katana: 'Luna Partida', dagas: 'Doble Colmillo', guadana: 'Siega Eterna', hacha: 'Ira del Abismo', mazo: 'Puño del Monte', mandoble: 'Matarreyes', guanteletes: 'Manos del Titán', lanza: 'Aguja Fatal', escudo: 'Última Muralla', arco: 'Ocaso Tenso', baston: 'Voz Primera' };
 
+/* ---------- Armas de Cuatro Almas: dos ya fusionadas vuelven al fuego. Solo en la partida plus ---------- */
+const ALMAS2 = { ps: 1.24, atq: 1.28, def: 1.24, mag: 1.28, res: 1.24, vel: 1.18, cr: 10 };
+const ALMAS2_N = { espada: 'Juicio de Zaah', katana: 'Cuatro Lunas', dagas: 'Jauría', guadana: 'Último Otoño', hacha: 'Parte Mundos', mazo: 'Corazón del Monte', mandoble: 'Fin de Reyes', guanteletes: 'Manos del Origen', lanza: 'Eje del Cielo', escudo: 'Cuatro Murallas', arco: 'Horizonte', baston: 'Coro Primero' };
+const CATACLISMO = { espada: 'Sentencia de Cuatro Filos', katana: 'Eclipse de Cuatro Lunas', dagas: 'Hambre de Jauría', guadana: 'Caen Todas las Hojas', hacha: 'Grieta del Mundo', mazo: 'Latido del Monte', mandoble: 'Nadie Lleva Corona', guanteletes: 'Modelar la Tierra', lanza: 'El Cielo se Inclina', escudo: 'Aquí No Pasa Nadie', arco: 'Más Allá del Horizonte', baston: 'Canción del Principio' };
+
 /* ---------- Técnicas ----------
    [nivel, nombre, categoría(fis|mag|est), potencia, precisión(0 = infalible), usos, efectos] */
 const FAM_MV = {
@@ -119,6 +127,7 @@ const TYPE_MV = {
   tierra: [[1, 'Pedrada', 'fis', 42, 100, 25, { st: ['fractura', 12] }], [8, 'Filo Sísmico', 'fis', 60, 95, 18, { st: ['fractura', 25] }], [13, 'Fracturar', 'est', 0, 90, 12, { st: ['fractura', 100] }], [20, 'Terremoto', 'fis', 74, 95, 10, { all: 1 }], [30, 'Colapso', 'mag', 115, 82, 6, { st: ['fractura', 40] }]],
   viento: [[1, 'Ráfaga', 'mag', 40, 100, 25, { prio: 1 }], [8, 'Filo Cortante', 'fis', 58, 100, 18, { crit: 20 }], [13, 'Vendaval', 'est', 0, 0, 10, { upAll: { vel: 1, crit: 1 } }], [20, 'Ciclón', 'mag', 70, 95, 12, { all: 1 }], [30, 'Tempestad', 'mag', 108, 90, 6, { crit: 20 }]],
   luz: [[1, 'Destello', 'mag', 42, 100, 25, { dn: { pre: 1 }, dnc: 20 }], [8, 'Filo Sagrado', 'fis', 62, 95, 18, {}], [13, 'Purificación', 'est', 0, 0, 8, { healAll: .2, cureAll: 1 }], [20, 'Lluvia Astral', 'mag', 70, 95, 12, { all: 1 }], [30, 'Juicio Celeste', 'mag', 110, 90, 6, { dn: { pre: 1 }, dnc: 40 }]],
+  mito: [[1, 'Érase una Vez', 'mag', 46, 100, 25, {}], [8, 'Filo de Leyenda', 'fis', 64, 100, 18, { crit: 8 }], [13, 'Cantar la Hazaña', 'est', 0, 0, 10, { upAll: { atq: 1, mag: 1 } }], [20, 'Mil y Una Noches', 'mag', 72, 95, 12, { all: 1 }], [30, 'Así Termina el Cuento', 'fis', 112, 92, 6, { crit: 15 }]],
   sombra: [[1, 'Garra Umbría', 'mag', 44, 100, 25, { st: ['maldicion', 10] }], [8, 'Filo Maldito', 'fis', 70, 95, 18, { recoil: .1, risk: 1.3 }], [13, 'Maldición', 'est', 0, 90, 12, { st: ['maldicion', 100] }], [20, 'Eclipse', 'mag', 70, 95, 12, { all: 1, st: ['maldicion', 15] }], [30, 'Abismo', 'mag', 125, 90, 6, { recoil: .2, risk: 1.3 }]]
 };
 const MOVES = {};
@@ -169,20 +178,20 @@ const ITEMS = {
   sello_b: { n: 'Sello Básico', cat: 'sello', price: 120, mult: 1, d: 'Sello de Ánima que doma armas salvajes debilitadas.', ic: ['seal', '#c86a4a'] },
   sello_t: { n: 'Sello Templado', cat: 'sello', price: 350, mult: 1.7, d: 'Sello de Ánima más firme. Doma mejor.', ic: ['seal', '#4a88c8'] },
   sello_m: { n: 'Sello Maestro', cat: 'sello', price: 1200, mult: 4, d: 'Sello de los Maestros. Casi nunca falla.', ic: ['seal', '#a050c0'] },
-  kit: { n: 'Kit de Afilado', cat: 'cura', price: 80, heal: 60, d: 'Venda y afila: recuperas 60 de vida.', ic: ['kit', '#58a858'] },
-  kit2: { n: 'Kit Avanzado', cat: 'cura', price: 260, heal: 170, d: 'Recuperas 170 de vida.', ic: ['kit', '#4888d0'] },
+  kit: { n: 'Kit de Afilado', cat: 'cura', price: 80, get heal() { return Math.round(60 * curaK()); }, get d() { return `Venda y afila: recuperas ${this.heal} de vida.`; }, ic: ['kit', '#58a858'] },
+  kit2: { n: 'Kit Avanzado', cat: 'cura', price: 260, get heal() { return Math.round(170 * curaK()); }, get d() { return `Recuperas ${this.heal} de vida.`; }, ic: ['kit', '#4888d0'] },
   kit3: { n: 'Kit Maestro', cat: 'cura', price: 700, heal: 9999, d: 'Recuperas toda tu vida.', ic: ['kit', '#d8a030'] },
   aceite: { n: 'Aceite de Éter', cat: 'cura', price: 240, pp: 10, d: 'Recupera 10 usos de cada técnica de un arma.', ic: ['bottle', '#9060d0'] },
   pano: { n: 'Paño Purificador', cat: 'cura', price: 100, cure: 1, d: 'Limpia cualquier estado alterado.', ic: ['cloth', '#f0e8d0'] },
   chispa: { n: 'Chispa Vital', cat: 'cura', price: 600, revive: .5, d: 'Si caes en combate, se enciende sola y te levanta con media vida. Una vez por pelea.', ic: ['spark', '#ffb030'] },
   humo: { n: 'Humo de Forja', cat: 'uso', price: 150, repel: 150, d: 'Ahuyenta armas salvajes durante 150 pasos.', ic: ['bottle', '#808890'] },
-  drusa: { n: 'Drusa de Éter', cat: 'mineral', price: 2400, lvl: 1, d: 'Mineral raro. Sube 1 nivel al instante.', ic: ['druse', '#60d8f0'] },
-  zaahita: { n: 'Zaahita', cat: 'mineral', price: 4800, une: 1, d: 'Mineral de dos caras, rarísimo. Fusiona dos armas del mismo tipo y distinto elemento.', ic: ['zaah', '#7a4cc8'] },
-  hierro: { n: 'Hierro', cat: 'metal', price: 60, tier: 0, d: 'Metal base. Tres lingotes forjan un arma de Nv. 5.', ic: ['ingot', '#98a0ac'] },
-  acero: { n: 'Acero', cat: 'metal', price: 220, tier: 1, d: 'Metal base. Tres lingotes forjan un arma de Nv. 12.', ic: ['ingot', '#6c98c8'] },
-  mithril: { n: 'Mithril', cat: 'metal', price: 700, tier: 2, d: 'Metal base. Tres lingotes forjan un arma de Nv. 21.', ic: ['ingot', '#78e0d0'] }
+  drusa: { n: 'Drusa de Éter', cat: 'mineral', get price() { return G?.plus ? 9600 : 2400; }, lvl: 1, d: 'Mineral raro. Sube 1 nivel al instante.', ic: ['druse', '#60d8f0'] },
+  zaahita: { n: 'Zaahita', cat: 'mineral', price: 4800, une: 1, get d() { return `Mineral de dos caras, rarísimo. Fusiona dos armas del mismo tipo y distinto elemento${G?.plus ? ', o dos ya fusionadas' : ''}.`; }, ic: ['zaah', '#7a4cc8'] },
+  hierro: { n: 'Hierro', cat: 'metal', price: 60, tier: 0, get d() { return `Metal base. Tres lingotes forjan un arma de Nv. ${METAL[0].lv}.`; }, ic: ['ingot', '#98a0ac'] },
+  acero: { n: 'Acero', cat: 'metal', price: 220, tier: 1, get d() { return `Metal base. Tres lingotes forjan un arma de Nv. ${METAL[1].lv}.`; }, ic: ['ingot', '#6c98c8'] },
+  mithril: { n: 'Mithril', cat: 'metal', price: 700, tier: 2, get d() { return `Metal base. Tres lingotes forjan un arma de Nv. ${METAL[2].lv}.`; }, ic: ['ingot', '#78e0d0'] }
 };
-const METAL = [{ id: 'hierro', lv: 5, iv: 8 }, { id: 'acero', lv: 12, iv: 16 }, { id: 'mithril', get lv() { return [21, 21, 21, 24, 31, 39, 46, 54, 62, 70, 78][Math.min(10, emblems())]; }, iv: 24 }];
+const METAL = [{ id: 'hierro', get lv() { return forjaPlus(.8) || 5; }, iv: 8 }, { id: 'acero', get lv() { return forjaPlus(.88) || 12; }, iv: 16 }, { id: 'mithril', get lv() { return forjaPlus(.96) || [21, 21, 21, 24, 31, 39, 46, 54, 62, 70, 78][Math.min(10, emblems())]; }, iv: 24 }];
 for (const t of TYPE_IDS.slice(1)) ITEMS['nucleo_' + t] = { n: 'Núcleo de ' + TYPES[t].n, cat: 'nucleo', price: 280, el: t, d: `Infunde ${TYPES[t].n} al forjar un arma nueva.`, ic: ['orb', TYPES[t].r[2]] };
 const STONE_C = { solar: '#ff9830', abisal: '#3070d8', tormenta: '#f0d030', astral: '#ffe8f0', umbria: '#7040a8' };
 for (const b in BRANCH) ITEMS['piedra_' + b] = {
