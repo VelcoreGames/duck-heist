@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { AMARILLO, MARCA } from '../src/dibujos/marca.ts';
 import { ICONO } from '../src/dibujos/juegos.ts';
 
-const V = 'v2', VE = 'v3', requiere = createRequire(import.meta.url), { chromium } = requiere('playwright');
+const V = 'v2', VE = 'v4', requiere = createRequire(import.meta.url), { chromium } = requiere('playwright');
 const AQUI = dirname(fileURLToPath(import.meta.url)), PUBLICO = join(AQUI, '../publico'), RES = join(AQUI, '../android/app/src/main/res'), MEDIA = join(AQUI, '../../../sitio/media/chiripa');
 const JUEGO = JSON.parse(readFileSync(join(AQUI, '../juego.json'), 'utf8'));
 const MURO = '#eef1ec';

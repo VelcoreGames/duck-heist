@@ -1,0 +1,2 @@
+/** Un dado. Cada vez que cambia `rueda`, cae de nuevo. */
+export const Dado = ({ n, gastado, rueda }: { n: number; gastado?: boolean; rueda?: number }) => <svg key={rueda} className="dado" data-gastado={gastado || undefined} viewBox="0 0 100 100" role="img" aria-label={`dado ${n}`}><rect x="4" y="4" width="92" height="92" rx="20" />{[[28, 28], [72, 28], [28, 50], [72, 50], [28, 72], [72, 72], [50, 50]].map(([x, y], i) => ([[6], [0, 5], [0, 5, 6], [0, 1, 4, 5], [0, 1, 4, 5, 6], [0, 1, 2, 3, 4, 5]][n - 1].includes(i) ? <circle key={i} cx={x} cy={y} r="9.5" /> : null))}</svg>;

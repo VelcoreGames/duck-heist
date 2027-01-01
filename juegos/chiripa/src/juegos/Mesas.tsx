@@ -1,3 +1,4 @@
+import { Dado } from '../piezas/Dado';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { aro, brinca, bum, chispas, llega, quieto, sacude, type Lugar } from '../efectos';
 import { Icono } from '../piezas/Icono';
@@ -134,7 +135,6 @@ const sitio = (l: number, n: number): [number, number] => {
   return l < 12 ? [colX(11 - l), ALTO_BG - y] : [colX(l - 12), y];
 };
 const SITIOS = Array.from({ length: 28 * 15 }, (_, i) => sitio(Math.floor(i / 15), i % 15));
-const Dado = ({ n, gastado, rueda }: { n: number; gastado?: boolean; rueda: number }) => <svg key={rueda} className="dado" data-gastado={gastado || undefined} viewBox="0 0 100 100" role="img" aria-label={`dado ${n}`}><rect x="4" y="4" width="92" height="92" rx="20" />{[[28, 28], [72, 28], [28, 50], [72, 50], [28, 72], [72, 72], [50, 50]].map(([x, y], i) => ([[6], [0, 5], [0, 5, 6], [0, 1, 4, 5], [0, 1, 4, 5, 6], [0, 1, 2, 3, 4, 5]][n - 1].includes(i) ? <circle key={i} cx={x} cy={y} r="9.5" /> : null))}</svg>;
 export function JBackgammon(p: Juega<Backgammon>) {
   const g = usePartida<Backgammon>(p, () => ({ ...nuevoBackgammon(), turno: azar(2) })), { e } = g, [dice, di] = useDice();
   const fin = useMemo(() => finBackgammon(e), [e]), mia = !fin && e.turno === 0, jugadas = useMemo(() => (fin ? [] : jugadasBackgammon(e)), [e]);

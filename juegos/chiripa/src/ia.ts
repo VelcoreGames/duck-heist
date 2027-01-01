@@ -16,6 +16,11 @@ import { piensaBrisca, type Brisca } from './reglas/brisca.ts';
 import { piensaEscoba, type Escoba } from './reglas/escoba.ts';
 import { piensaSirve, piensaTira, type Conquian } from './reglas/conquian.ts';
 import { piensaUltima, type UltimaSolo } from './reglas/ultima.ts';
+import { piensaBurro, type Burro } from './reglas/burro.ts';
+import { piensaDudo, type Dudo } from './reglas/dudo.ts';
+import { piensaMentirosa, type Mentirosa } from './reglas/mentirosa.ts';
+import { piensaPiedad, type Piedad } from './reglas/piedad.ts';
+import { piensaP, type Presidente } from './reglas/presidente.ts';
 import { piensaPoker, type Poker } from './reglas/poker.ts';
 import { pistaDosmil, salidaSenku, type Dosmil, type Senku } from './reglas/numeros.ts';
 import { salidaTubos, type Tubos } from './reglas/figuras.ts';
@@ -44,6 +49,11 @@ const QUIEN: Record<string, (e: never, nivel: string, rnd: () => number) => unkn
   conquian: (e: Conquian, nivel, rnd) => (e.fase === 'sirve' ? piensaSirve(e, nivel, rnd, TIEMPO.ms * 0.5) : piensaTira(e, nivel, rnd, TIEMPO.ms * 0.5)),
   ultima: (e: UltimaSolo, nivel, rnd) => piensaUltima(e, nivel, rnd, TIEMPO.ms * 0.45),
   poker: (e: Poker, nivel, rnd) => piensaPoker(e, nivel, rnd),
+  burro: (e: Burro, nivel, rnd) => piensaBurro(e, nivel, rnd, TIEMPO.ms * 0.45),
+  dudo: (e: Dudo, nivel, rnd) => piensaDudo(e, nivel, rnd, TIEMPO.ms * 0.45),
+  mentirosa: (e: Mentirosa, nivel, rnd) => piensaMentirosa(e, nivel, rnd),
+  piedad: (e: Piedad, nivel, rnd) => piensaPiedad(e, nivel, rnd, TIEMPO.ms * 0.45),
+  presidente: (e: Presidente, nivel, rnd) => piensaP(e, nivel, rnd, TIEMPO.ms * 0.45),
   // Pistas que tardan
   senku: (e: Senku) => salidaSenku(e, 2500),
   tubos: (e: Tubos) => salidaTubos(e, 60000),

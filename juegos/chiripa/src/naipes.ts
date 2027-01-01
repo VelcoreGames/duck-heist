@@ -6,12 +6,13 @@ export const PALOS = [
 /*
  * Un naipe es un número del 0 al 103.
  * Valor: 1 a 9 son números, 10 salta, 11 cambia la dirección, 12 da dos, 13 cambia el color y 14 da tres a quien escojas.
+ * En Sin piedad, del 104 al 143, hay además 0 (pasa las manos), 15 (tira tu color), 16 (salta a todos), 17 (+4), 18 (+6) y 19 (+10).
  */
-export const paloDe = (n: number) => (n < 96 ? Math.floor(n / 24) : null);
-export const valorDe = (n: number) => (n < 96 ? Math.floor((n % 24) / 2) + 1 : n < 100 ? 13 : 14);
+export const paloDe = (n: number) => (n < 96 ? Math.floor(n / 24) : n >= 104 && n < 136 ? Math.floor((n - 104) / 8) : null);
+export const valorDe = (n: number) => (n < 96 ? Math.floor((n % 24) / 2) + 1 : n < 100 ? 13 : n < 104 ? 14 : n < 136 ? [0, 15, 16, 17][Math.floor(((n - 104) % 8) / 2)] : n < 140 ? 18 : 19);
 /** Cuántas cartas da. */
-export const daDe = (n: number) => ({ 12: 2, 14: 3 })[valorDe(n)] ?? 0;
-const ACCION: Record<number, string> = { 10: 'Salta', 11: 'Voltea', 12: 'Toma dos', 13: 'Cambia color', 14: 'Más tres' };
+export const daDe = (n: number) => ({ 12: 2, 14: 3, 17: 4, 18: 6, 19: 10 })[valorDe(n)] ?? 0;
+const ACCION: Record<number, string> = { 10: 'Salta', 11: 'Voltea', 12: 'Toma dos', 13: 'Cambia color', 14: 'Más tres', 15: 'Tira tu color', 16: 'Salta a todos', 17: 'Más cuatro', 18: 'Más seis', 19: 'Más diez' };
 /** "7 de Luna", "Salta de Sol", "Cambia color". */
 export const nombreNaipe = (n: number) => { const v = valorDe(n), c = paloDe(n), t = ACCION[v] ?? v; return c === null ? `${t}` : `${t} de ${PALOS[c].t}`; };
 

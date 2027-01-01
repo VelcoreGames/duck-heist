@@ -9,7 +9,7 @@ const Cuatro = () => <span className="cuatro">{PALOS.map((p, i) => <span key={p.
 
 /** Una carta de Última carta. */
 export function Naipe({ n }: { n: number }) {
-  const palo = paloDe(n), v = valorDe(n), da = daDe(n), numero = v > 0 && v < 10;
+  const palo = paloDe(n), v = valorDe(n), da = daDe(n), numero = v < 10;
   const esquina = palo === null ? (v === 13 ? null : <b>{mas(da)}</b>) : <>{v < 10 ? <b>{v}</b> : da ? <b>{mas(da)}</b> : null}<Figura palo={palo} /></>;
   return (
     <span className={`naipe ${palo === null ? 'comodin' : `f-${PALOS[palo].color}`}`} role="img" aria-label={nombreNaipe(n)}>

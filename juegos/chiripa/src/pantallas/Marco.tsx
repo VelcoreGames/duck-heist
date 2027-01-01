@@ -1,4 +1,4 @@
-import { CASA } from '../casa';
+import { CASA, NOMBRE } from '../casa';
 import { compartir } from '../compartir';
 import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentType, type ReactNode } from 'react';
 import { chorro, confeti, estalla, festeja, quieto, sirve, PAPEL } from '../efectos';
@@ -7,6 +7,8 @@ import { Hoja } from '../piezas/Hoja';
 import { Icono, type NombreIcono } from '../piezas/Icono';
 import { Atras, Renglon, Renglones } from '../piezas/Renglon';
 import { Sonidos } from '../piezas/Sonidos';
+import { Presume } from '../piezas/Presume';
+import { presumeMarca } from '../presumir';
 import { useDespierto } from '../reloj';
 import { suena } from '../sonidos';
 import { useOscuro } from '../oscuro';
@@ -17,18 +19,19 @@ import { avanzaReto, cumpleReto, guardaReto, misRetos, rachaRetos, retosDe, type
 import { anota, historial, recuerda, claveDe, guardaPartida as enAparato, marcaDe, type Marca } from '../marcas';
 import { sincroniza } from '../cuenta';
 import type { Juega } from '../partida';
-import { L, M, R } from '../textosApp';
+import { L, M, P, R } from '../textosApp';
 import { Guia } from './Guia';
 import { S, dichoOp, grupoDe, medida, menosEsMejor, reloj, type Id, type Juego } from '../textos';
 import type { Op, Resultado } from '../tipos';
 
 const de = (trae: () => Promise<Record<string, unknown>>, n: string) => lazy(async () => ({ default: (await trae())[n] as ComponentType<Juega<never>> }));
-const tableros = () => import('../juegos/Tableros'), otros = () => import('../juegos/Mesas'), cartas = () => import('../juegos/Cartas'), casino = () => import('../juegos/Casino'), soli = () => import('../juegos/Solitarios'), numeros = () => import('../juegos/Numeros'), palabras = () => import('../juegos/Palabras'), mana = () => import('../juegos/Mana');
+const tableros = () => import('../juegos/Tableros'), otros = () => import('../juegos/Mesas'), cartas = () => import('../juegos/Cartas'), casino = () => import('../juegos/Casino'), rondas = () => import('../juegos/Rondas'), soli = () => import('../juegos/Solitarios'), numeros = () => import('../juegos/Numeros'), palabras = () => import('../juegos/Palabras'), mana = () => import('../juegos/Mana');
 const S_ = de(soli, 'Solitarios');
 const JUEGO: Record<Id, ComponentType<Juega<never>>> = {
   ajedrez: de(tableros, 'JAjedrez'), damas: de(tableros, 'JDamas'), chinas: de(tableros, 'JChinas'), reversi: de(tableros, 'JReversi'), cuatro: de(tableros, 'JCuatro'), gato: de(tableros, 'JGato'), cinco: de(tableros, 'JCinco'), molino: de(tableros, 'JMolino'),
   timbiriche: de(otros, 'JTimbiriche'), mancala: de(otros, 'JMancala'), naval: de(otros, 'JNaval'), backgammon: de(otros, 'JBackgammon'), domino: de(otros, 'JDomino'),
   ultima: de(cartas, 'JUltima'), conquian: de(cartas, 'JConquian'), brisca: de(cartas, 'JBrisca'), escoba: de(cartas, 'JEscoba'), poker: de(casino, 'JPoker'), veintiuna: de(casino, 'JVeintiuna'),
+  siete: de(rondas, 'JSiete'), dudo: de(rondas, 'JDudo'), burro: de(rondas, 'JBurro'), mentirosa: de(rondas, 'JMentirosa'), presidente: de(rondas, 'JPresidente'), piedad: de(rondas, 'JPiedad'),
   solitario: S_, spider: S_, blanca: S_, trece: S_, picos: S_,
   sudoku: de(numeros, 'JSudoku'), minas: de(numeros, 'JMinas'), dosmil: de(numeros, 'JDosmil'), quince: de(numeros, 'JQuince'), hanoi: de(numeros, 'JHanoi'), senku: de(numeros, 'JSenku'),
   secreta: de(palabras, 'JSecreta'), adivina: de(palabras, 'JAdivina'), sopa: de(palabras, 'JSopa'),
@@ -82,7 +85,7 @@ export function Marco({ j, op: op0, inicial, seg: seg00, reto, guia: guia0 = fal
   const [op, setOp] = useState(op0), opYa = useRef(op0), guiaYa = useRef(guia0), [aviso, setAviso] = useState(''); opYa.current = op; guiaYa.current = guia;
   const [vuelta, setVuelta] = useState(0), [trae, setTrae] = useState(inicial);
   const [fin, setFin] = useState<{ r: Resultado; marca: Marca; mejor: boolean } | null>(null), [acabo, setAcabo] = useState(false);
-  const [hoja, setHoja] = useState<'menu' | 'como' | 'nueva' | null>(null), [pinta, setPinta] = useState(seg0);
+  const [hoja, setHoja] = useState<'menu' | 'como' | 'nueva' | null>(null), [pinta, setPinta] = useState(seg0), [presume, setPresume] = useState(false);
   const seg = useRef(seg0), corre = useRef(true), panel = useRef<HTMLDivElement>(null), ultimo = useRef<unknown>(inicial), mesa = useRef<HTMLElement>(null);
   const conReloj = j.mide === 'seg' || !!reto, Juego = JUEGO[j.id];
   useDespierto();
@@ -142,10 +145,12 @@ export function Marco({ j, op: op0, inicial, seg: seg00, reto, guia: guia0 = fal
           <Nuevos {...gane} />
           {!reto && <Datos j={j} m={fin.marca} />}
           {fin.r.comparte && <button type="button" className="boton verde con-icono" onClick={() => void manda(fin.r.comparte!)}><Icono de="compartir" />Compartir</button>}
+          {(fin.r.gano === true || fin.mejor) && <button type="button" className="boton blanco con-icono" onClick={() => setPresume(true)}><Icono de="copa" />{P.presume}</button>}
           {aviso && <p role="status">{aviso}</p>}
           {reto ? <div className="opciones"><button type="button" className="boton amarillo" onClick={() => (!cumplido ? otra() : sigue ? alReto!(reto.dia, sigue) : alSalir())}>{!cumplido ? R.intenta : sigue ? R.siguiente : R.volver}</button>{(!cumplido || sigue) && <button type="button" className="boton oscuro" onClick={alSalir}>{R.volver}</button>}</div> : <div className="opciones"><button type="button" className="boton amarillo" onClick={() => otra(fin.r.sigue?.op)}>{fin.r.sigue?.t ?? S.otraVez}</button><button type="button" className="boton oscuro" onClick={alSalir}>{S.cambiar}</button></div>}
         </div>
       )}
+      {presume && fin && <Presume haz={() => presumeMarca({ id: j.id, titulo: cumplido ? '¡Reto cumplido!' : fin.mejor && j.mide ? '¡Nueva marca!' : '¡Gané!', dato: cumplido ? reloj(seg.current) : j.mide && fin.r.marca !== undefined ? medida(j.mide, fin.r.marca) : fin.marca.r > 1 ? `${fin.marca.r} seguidas` : undefined, nivel: dichoOp(j, op) })} texto={`${j.t} en ${NOMBRE} · velcoregames.com/chiripa`} alCerrar={() => setPresume(false)} />}
       {hoja === 'menu' && <Hoja titulo={j.t} alCerrar={() => setHoja(null)}>
         <Renglones>
           <Renglon icono="libro" t={S.como} alTocar={() => setHoja('como')} />

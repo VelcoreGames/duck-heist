@@ -22,7 +22,22 @@ const hanoi = p => p.evaluate(async () => { const q = t => document.querySelecto
 /** El primer día desde `de` en que toca ese juego. */
 const diaDe = (id, de = '2027-03-01') => import('../src/reto.ts').then(({ retosDe }) => { for (let k = 0; k < 90; k++) { const d = new Date(Date.parse(de) + k * 864e5).toISOString().slice(0, 10), r = retosDe(d).find(x => x.id === id); if (r) return { d, r }; } });
 
+/** Lo que mide la imagen para presumir y cuántos colores distintos trae: si salió en blanco, se nota. */
+const imagen = async p => { const i = p.locator('.presume img'); await i.waitFor({ timeout: 15000 }); await p.waitForTimeout(300); return i.evaluate(async n => { await n.decode(); const c = document.createElement('canvas'); c.width = 60; c.height = 100; const x = c.getContext('2d'); x.drawImage(n, 0, 0, 60, 100); const d = x.getImageData(0, 0, 60, 100).data, l = new Set(); for (let k = 0; k < d.length; k += 4) l.add(`${d[k] >> 4} ${d[k + 1] >> 4} ${d[k + 2] >> 4}`); return { an: n.naturalWidth, al: n.naturalHeight, colores: l.size }; }); };
+
 const L = [
+() => caso('presumir: la marca de una partida y el reto del día', async (s, abre) => {
+  const { d, r } = await diaDe('hanoi'), p = await abre(PC, { ch_gustos: JSON.stringify({ cara: 'gato' }) }, d);
+  await p.goto(`${s.url}?reto`); await p.locator('.reto-juego').nth(r.n).click(); await hanoi(p); await p.locator('.solo-fin').waitFor(); await p.getByRole('button', { name: 'Presumir' }).click();
+  const a = await imagen(p); assert.deepEqual([a.an, a.al], [1080, 1920]); assert.ok(a.colores > 60, `colores ${a.colores}`); if (process.env.FOTOS) { const [baja] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Guardar la imagen' }).click()]); await baja.saveAs(`${process.env.FOTOS}/presume-marca.png`); }
+  await p.goto(`${s.url}?reto`); await p.getByRole('button', { name: 'Presumir' }).click(); assert.ok((await imagen(p)).colores > 60);
+  const [baja] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Guardar la imagen' }).click()]); assert.equal(baja.suggestedFilename(), 'chiripa.png'); if (process.env.FOTOS) await baja.saveAs(`${process.env.FOTOS}/presume-reto.png`);
+}),
+() => caso('caras: se escoge sin cuenta, se ve en el menú y se queda', async (s, abre) => {
+  const p = await abre(); await p.locator('.mi-ficha').click(); await p.getByRole('button', { name: 'Robot' }).click(); assert.equal(await p.getByRole('button', { name: 'Robot' }).getAttribute('aria-pressed'), 'true');
+  if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/perfil.png` });
+  await p.goto(s.url); assert.equal(await p.locator('.mi-ficha .cara-t').count(), 1); if (process.env.FOTOS) await p.screenshot({ path: `${process.env.FOTOS}/menu.png` });
+}),
 () => caso('reto: a todos les toca lo mismo, y cada día cambia', async (s, abre) => {
   for (const id of ['solitario', 'sudoku', 'nono']) {
     const { d, r } = await diaDe(id), ve = async o => { const p = await abre(o, { ch_dibujos: JSON.stringify({ 10: [1, 2, 3] }) }, d); await p.goto(`${s.url}?reto`); await p.locator('.reto-juego').nth(r.n).click(); await p.locator('main.solo').waitFor(); await p.waitForTimeout(900); return p.evaluate(() => [...document.querySelectorAll('.soli-c, .su-celda, .sudoku button, .nono text, .nono span')].map(n => (n.querySelector('[data-v]')?.dataset.v ?? n.textContent)).join()); };
@@ -56,7 +71,7 @@ const L = [
 () => caso('menú: buscar sin acentos, favoritos y estrella de ganado', async (s, abre) => {
   const p = await abre(CHICO, { ch_marcas: JSON.stringify({ 'damas.facil': { j: 1, g: 1, e: 0, r: 1, mr: 1 } }) }); assert.equal(await p.locator('.losa[data-gane]').count(), 1);
   await p.locator('.lupa').click(); await p.locator('.buscando input').fill('CONQUIAN'); await p.locator('.hallados [data-id=conquian]').click(); await p.getByRole('button', { name: 'Favorito' }).click(); await p.goto(s.url); await p.getByText('Tus favoritos').waitFor(); assert.equal(await p.locator('.siguen .sigue').count(), 1);
-  await p.locator('.lupa').click(); await p.locator('.buscando input').fill('zzz'); await p.getByText(/No hay ningún juego/).waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.locator('.losa').count(), 39);
+  await p.locator('.lupa').click(); await p.locator('.buscando input').fill('zzz'); await p.getByText(/No hay ningún juego/).waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.locator('.losa').count(), 45);
   const q = await abre(PC); await q.waitForTimeout(400); await q.keyboard.press('/'); await q.keyboard.type('ajed'); await q.keyboard.press('Enter'); await q.locator('.portada h1').waitFor(); assert.match(q.url(), /ajedrez/);
 }),
 () => caso('menú: iconos, a la suerte, grupo en el que vas y nada se sale', async (s, abre) => {
