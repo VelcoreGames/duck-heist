@@ -16,9 +16,11 @@ const Fondos = {
   pide(id) { if (!id || this.im[id] || !PAL[id] && id !== 'portada' && id !== 'menu') return; const i = new Image(), o = this.im[id] = { i, ok: 0 }; i.onload = () => o.ok = 1; i.onerror = () => o.ok = -1; i.src = 'fondo-' + id + '.webp'; },
   /* la imagen con su punto (rx, ry) puesto en (px, py) del lienzo, agrandada lo justo para llenarlo */
   pon(id, w, h, px, py, rx, ry) {
-    const o = this.im[id]; if (!o) { this.pide(id); return null; } if (o.ok !== 1) return null; const k = [w, h, px, py].join(); if (o.k === k) return o.c;
+    const o = this.im[id]; if (!o) { this.pide(id); return null; } if (o.ok !== 1) return null; const malo = ['pradera', 'bosque', 'puerto', 'bastion'].includes(id) && EN_GUERRA(), k = [w, h, px, py, malo].join(); if (o.k === k) return o.c;
     const { i } = o, e = Math.max(1, Math.ceil(Math.max(px / rx, (w - px) / (i.width - rx), py / ry, (h - py) / (i.height - ry)) * 4) / 4), c = mk(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    x.drawImage(i, 0, 0, i.width, i.height, Math.round(px - rx * e), Math.round(py - ry * e), Math.round(i.width * e), Math.round(i.height * e)); c.hd = 1; o.k = k; return o.c = c;
+    x.drawImage(i, 0, 0, i.width, i.height, Math.round(px - rx * e), Math.round(py - ry * e), Math.round(i.width * e), Math.round(i.height * e)); c.hd = 1; o.k = k;
+    if (malo) { x.globalCompositeOperation = 'saturation'; x.globalAlpha = .42; x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'multiply'; x.globalAlpha = .5; x.fillStyle = '#7c7898'; x.fillRect(0, 0, w, h); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }   // mismo cielo enfermo que en el mapa
+    return o.c = c;
   },
   dame(id, W, SH) { return this.pon(id, W * 2, SH * 2, Math.round(W * 1.48), pisoRival(SH) * 2, this.RX, this.RY); }
 };
