@@ -31,12 +31,12 @@ body { min-height: 100dvh; } html:not([data-mesa]) body { color: #12302b; }
 .titulo, h1, h2 { letter-spacing: -.015em; }
 
 /* Los colores de cada grupo, para el dibujo y su fondo. El claro es el otro mosaico del damero. */
-.g-tableros { --fondo: #146350; --letra: #fff; --hondo: #7cc9a8; --claro: #fff; --oscuro: #062b21; --p-fondo: #c9e3d5; --p-letra: #0c3a2d; --p-hondo: #2f8f6f; --p-claro: #fff; --p-oscuro: #0c3a2d; }
-.g-cartas { --fondo: #b43c26; --letra: #fff; --hondo: #f5a78f; --claro: #fff; --oscuro: #4a1208; --p-fondo: #f5cfc3; --p-letra: #54170b; --p-hondo: #c8523a; --p-claro: #fff; --p-oscuro: #54170b; }
-.g-solitarios { --fondo: #2b3f94; --letra: #fff; --hondo: #97a9f0; --claro: #fff; --oscuro: #0d1745; --p-fondo: #cbd5f7; --p-letra: #152158; --p-hondo: #5069cf; --p-claro: #fff; --p-oscuro: #152158; }
-.g-pensar { --fondo: #e6a91f; --letra: #2c1d00; --hondo: #9a6500; --claro: #fff9e6; --oscuro: #2c1d00; --p-fondo: #f8e6b4; --p-letra: #3a2700; --p-hondo: #cc8d0c; --p-claro: #fff; --p-oscuro: #3a2700; }
-.g-palabras { --fondo: #2b3936; --letra: #fff; --hondo: #94aaa4; --claro: #fff; --oscuro: #0a1513; --p-fondo: #d0dad6; --p-letra: #1b2826; --p-hondo: #6c847d; --p-claro: #fff; --p-oscuro: #1b2826; }
-.g-mana { --fondo: #ea84a0; --letra: #3c0a1d; --hondo: #a92e5a; --claro: #fff; --oscuro: #3c0a1d; --p-fondo: #fad8e1; --p-letra: #4f1028; --p-hondo: #d65c83; --p-claro: #fff; --p-oscuro: #4f1028; }
+.g-tableros { --fondo: #146350; --otro: #1d7c64; --letra: #fff; --hondo: #7cc9a8; --claro: #fff; --oscuro: #062b21; --p-fondo: #c9e3d5; --p-letra: #0c3a2d; --p-hondo: #2f8f6f; --p-claro: #fff; --p-oscuro: #0c3a2d; }
+.g-cartas { --fondo: #b43c26; --otro: #c94f37; --letra: #fff; --hondo: #f5a78f; --claro: #fff; --oscuro: #4a1208; --p-fondo: #f5cfc3; --p-letra: #54170b; --p-hondo: #c8523a; --p-claro: #fff; --p-oscuro: #54170b; }
+.g-solitarios { --fondo: #2b3f94; --otro: #3a51b0; --letra: #fff; --hondo: #97a9f0; --claro: #fff; --oscuro: #0d1745; --p-fondo: #cbd5f7; --p-letra: #152158; --p-hondo: #5069cf; --p-claro: #fff; --p-oscuro: #152158; }
+.g-pensar { --fondo: #e6a91f; --otro: #f2c04a; --letra: #2c1d00; --hondo: #9a6500; --claro: #fff9e6; --oscuro: #2c1d00; --p-fondo: #f8e6b4; --p-letra: #3a2700; --p-hondo: #cc8d0c; --p-claro: #fff; --p-oscuro: #3a2700; }
+.g-palabras { --fondo: #2b3936; --otro: #3b4d49; --letra: #fff; --hondo: #94aaa4; --claro: #fff; --oscuro: #0a1513; --p-fondo: #d0dad6; --p-letra: #1b2826; --p-hondo: #6c847d; --p-claro: #fff; --p-oscuro: #1b2826; }
+.g-mana { --fondo: #ea84a0; --otro: #f29fb6; --letra: #3c0a1d; --hondo: #a92e5a; --claro: #fff; --oscuro: #3c0a1d; --p-fondo: #fad8e1; --p-letra: #4f1028; --p-hondo: #d65c83; --p-claro: #fff; --p-oscuro: #4f1028; }
 
 /* El menú */
 .inicio { max-width: 560px; padding: calc(12px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom)); gap: 14px; }
@@ -48,11 +48,6 @@ body { min-height: 100dvh; } html:not([data-mesa]) body { color: #12302b; }
 .sigue { min-height: 60px; padding: 7px 15px 7px 9px; border-radius: 3px; } .sigue b { font-size: 17px; }
 .grupos { position: sticky; z-index: 6; top: 0; flex-wrap: nowrap; gap: 4px; margin: 0 -12px -6px; padding: calc(8px + env(safe-area-inset-top)) 12px 8px; background: #eef1ec; } .grupos button { flex: none; min-height: 42px; padding: 4px 12px; border-radius: 3px; background: var(--fondo); color: var(--letra); font-size: 14px; font-weight: 700; } .grupos .suerte { display: flex; align-items: center; gap: 6px; background: #fff; color: #12302b; order: -1; }
 .piso { display: grid; gap: 4px; } .losas { scroll-margin-top: calc(62px + env(safe-area-inset-top)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
-.losas h2 { grid-column: span var(--s3); display: flex; align-items: flex-end; padding: 10px 9px; font-size: 32px; line-height: .95; color: var(--texto); } .losas h2[data-s3='1'] { font-size: clamp(18px, 5.700vw, 27px); } .losas h2[data-s3='3'] { padding-top: 16px; }
-.losa { min-width: 0; aspect-ratio: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 4px; padding: 9px 8px 8px 9px; border-radius: 3px; background: var(--fondo); color: var(--letra); text-align: left; position: relative; transition: transform .12s; } .losa:active { transform: scale(.95); }
-.losa svg { width: 50%; max-width: 92px; height: auto; aspect-ratio: 1; flex: none; overflow: visible; transition: transform .2s var(--rebote); } .losa b { font: 800 semi-condensed clamp(14.5px, 4.300vw, 21px)/1.02 var(--titulo); letter-spacing: -.01em; text-wrap: balance; overflow-wrap: break-word; } .losa small { font-size: 13px; line-height: 1.1; }
-.losa[data-sigue]::after { content: ''; position: absolute; right: 9px; top: 9px; width: 12px; height: 12px; border-radius: 50%; background: var(--letra); }
-.losa[data-t3='1'] { --fondo: var(--p-fondo); --letra: var(--p-letra); --hondo: var(--p-hondo); --claro: var(--p-claro); --oscuro: var(--p-oscuro); }
 .inicio-abajo { display: grid; gap: 8px; margin-top: 10px; } .version { padding: 8px; } .version a { color: var(--texto); }
 
 /* Antes de empezar */
@@ -81,8 +76,6 @@ dialog.invita { box-sizing: border-box; width: min(420px, calc(100% - 32px)); pa
 /* Con pantalla ancha, el piso lleva seis mosaicos por renglón. */
 @media (min-width: 760px) {
   .inicio { max-width: 1000px; padding-inline: 24px; } .inicio-arriba h1 { font-size: 46px; } .inicio-arriba p { font-size: 18px; } .marca { width: 74px; height: 74px; } .mi-ficha { max-width: 260px; min-height: 52px; font-size: 17px; }
-  .losas { grid-template-columns: repeat(6, minmax(0, 1fr)); } .losas h2, .losas h2[data-s3='1'] { grid-column: span var(--s6); font-size: 44px; padding: 14px; } .losas h2[data-s3='1'] { font-size: 30px; padding: 12px 10px; } .losa { padding: 14px 12px 12px 14px; } .losa b { font-size: 21px; }
-  .losa[data-t6] { --fondo: inherit; } .losa[data-t6='1'] { --fondo: var(--p-fondo); --letra: var(--p-letra); --hondo: var(--p-hondo); --claro: var(--p-claro); --oscuro: var(--p-oscuro); } .losa[data-t6='0'] { --fondo: inherit; --letra: inherit; --hondo: inherit; --claro: inherit; --oscuro: inherit; }
   .grupos { margin-inline: 0; padding-inline: 0; } .siguen > div { margin-inline: 0; padding-inline: 0; } .inicio-abajo { width: min(100%, 420px); justify-self: center; margin-inline: auto; }
   .pantalla:not(.inicio) { max-width: 560px; } .hoja { margin: auto; border-radius: 10px; }
 }

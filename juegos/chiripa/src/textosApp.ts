@@ -44,4 +44,4 @@ export const L = {
 /** La partida guiada. */
 export const G = { titulo: 'Guía', aprende: 'Aprende jugando', aprendeSub: 'Una partida fácil en la que te voy diciendo qué hacer', espera: 'Sigue jugando: te aviso cuando pase algo nuevo. Si dudas, usa la pista.', acabo: 'Ya sabes lo principal. El resto es tuyo.', si: 'Entendido', quita: 'Quitar la guía' };
 /** El menú. */
-export const M = { favoritos: 'Tus favoritos', favorito: 'Favorito', busca: 'Buscar un juego', cierra: 'Cerrar la búsqueda', nada: (q: string) => `No hay ningún juego con «${q}».`, ultimas: 'Tus últimas partidas', tecla: 'También con la tecla /' };
+export const M = { cuantos: (n: number) => `${n} juegos`, aTuGusto: 'A tu gusto', favoritos: 'Tus favoritos', favorito: 'Favorito', busca: 'Buscar un juego', cierra: 'Cerrar la búsqueda', nada: (q: string) => `No hay ningún juego con «${q}».`, ultimas: 'Tus últimas partidas', tecla: 'También con la tecla /' };
