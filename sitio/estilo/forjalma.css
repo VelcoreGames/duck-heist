@@ -100,3 +100,6 @@
 .rasgos dd{margin-top:6px;max-width:50ch;color:var(--tinta-2)}
 @media (max-width:860px){.instala{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1180px){.nav{display:none}.util{margin-left:auto}#menu-btn{display:grid}}
+
+/* Lo que va suelto encima del paisaje, con fondo para que se lea */
+.aqui :is(.aqui-donde,.llevar summary,.pasos-app){width:fit-content;padding:7px 12px;border-radius:var(--esquina-b,10px);background:rgba(20,10,26,.74);color:#fff;opacity:1}

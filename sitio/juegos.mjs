@@ -9,13 +9,16 @@
  * Cada texto va en los dos idiomas: ['español', 'english']. No inventes datos: todos salen del código de cada juego.
  * `app` es la versión de la app de Android. Si vive en este repositorio, sale de su app.json para que la página nunca diga otra; con
  * `unaVersion`, el juego en la PC y la app llevan el mismo número.
+ * `apk`: de dónde se descarga la app y cuánto pesa. Sin eso, el botón abre `instalar`, que es lo que hace RETUMBO porque su archivo vive en otro repositorio.
  * `soloCel`: el juego no se abre en la computadora. Ahí la página enseña un QR en lugar del botón de jugar.
  * El orden de la lista es el orden en que se enseñan. Cuando haya más de ocho, los que llevan `destacado` van grandes en el inicio.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { logo as logoZafo } from '../juegos/zafo/herramientas/logo.mjs';
 
+/** El APK publicado: se descarga de un toque desde la página, y su nombre y su peso salen del archivo. */
+const apk = (carpeta, publico, ruta) => { const { archivo } = JSON.parse(readFileSync(new URL(`../juegos/${carpeta}/app.json`, import.meta.url), 'utf8')); return { url: `${ruta}descargas/${archivo}`, pesa: `${(statSync(new URL(`../juegos/${publico}/descargas/${archivo}`, import.meta.url)).size / 1e6).toFixed(1)} MB` }; };
 const version = carpeta => JSON.parse(readFileSync(new URL(`../juegos/${carpeta}/app.json`, import.meta.url), 'utf8')).nombre;
 
 /** Los tipos de juego. Agrega aquí el que haga falta; en los filtros solo salen los que tienen algún juego. */
@@ -39,6 +42,7 @@ export const JUEGOS = [
     jugarCel: '/duck-heist-movil',
     instalar: '/duck-heist-movil/?instalar',
     app: version('duck-heist/movil'),
+    apk: apk('duck-heist/movil', 'duck-heist/movil/publico', '/duck-heist-movil/'),
     unaVersion: true,
     control: true,
     sinInternet: true,
@@ -105,6 +109,7 @@ export const JUEGOS = [
     instalar: '/zafo/?instalar',
     soloCel: true,
     app: version('zafo'),
+    apk: apk('zafo', 'zafo/publico', '/zafo/'),
     unaVersion: true,
     icono: '/media/zafo/icono-v3.svg',
     logo: logoZafo('fila', { extra: ' role="img" aria-label="Zafo"' }),
@@ -213,6 +218,7 @@ export const JUEGOS = [
     jugar: '/forjalma/',
     instalar: '/forjalma/?instalar',
     app: version('forjalma'),
+    apk: apk('forjalma', 'forjalma/publico', '/forjalma/'),
     unaVersion: true,
     control: true,
     sinInternet: true,

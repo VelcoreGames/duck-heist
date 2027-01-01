@@ -14,6 +14,8 @@
 .cartel .pie b{font:700 clamp(1.05rem,1.45vw,1.3rem)/1.1 var(--titulo)}
 .cartel .pie small{font:400 clamp(.88rem,1vw,.98rem)/1.35 var(--texto);letter-spacing:0;color:rgba(255,255,255,.84)}
 .cartel .jugar{display:flex;align-items:center;justify-content:center;gap:9px;min-height:48px;border-radius:0 0 9px 9px;background:var(--a);color:var(--l);font:700 1.02rem/1 var(--titulo);letter-spacing:-.015em;text-decoration:none;transition:filter .2s}
+.android .cartel:not([hidden]):has(.bajar){display:grid;grid-template:"ir ir" 1fr "jugar bajar" auto/1fr auto}.android .cartel:has(.bajar) .ir{grid-area:ir}.android .cartel:has(.bajar) .jugar{border-radius:0 0 0 9px}
+.cartel .bajar{align-items:center;gap:6px;min-height:48px;padding:0 13px;border-left:2px solid color-mix(in srgb,var(--l) 35%,transparent);border-radius:0 0 9px 0;background:var(--a);color:var(--l);font:700 .96rem/1 var(--titulo);text-decoration:none}.android .cartel .bajar{display:flex}.cartel .bajar .ic{width:17px;height:17px}
 .cartel .jugar:hover{filter:brightness(1.12)}
 .cartel .jugar .ic{width:17px;height:17px}
 .cartel :focus-visible{outline-offset:-5px}

@@ -72,7 +72,7 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 .btn.hueso{--b:#fff;--h:#aeb8e6;--t:#0a1b5e}
 .acciones{display:flex;flex-wrap:wrap;gap:14px;margin-top:28px}
 /* Lo que solo sale en un celular, como instalar, y lo que solo sale en una computadora */
-:root:not(.dedo) .solo-cel,.dedo .solo-pc{display:none}
+:root:not(.dedo) .solo-cel,.dedo .solo-pc,:root:not(.android) .solo-android,:root:not(.iphone) .solo-iphone,:root:not(.dedo) .solo-otro,.android .solo-otro{display:none}
 .enlace{color:inherit;font-weight:600;text-underline-offset:5px;text-decoration-thickness:2px;text-decoration-color:color-mix(in srgb,currentColor 40%,transparent);background:none;border:0;padding:0;cursor:pointer;transition:text-decoration-color .2s}
 .enlace:hover{text-decoration-color:currentColor}
 

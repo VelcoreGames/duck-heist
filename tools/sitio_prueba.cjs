@@ -1,6 +1,6 @@
 // La vara de velcoregames.com (sitio/): que cada página diga y enseñe el juego de verdad, y que sirva para todos.
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs datos            compara los datos y dibujos con juegos/duck-heist/src/ (necesita: npm run dev -- --port 5199)
-//   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs recorre [parte]  la abre y la usa: cuenta, cuentajuegos, inicio, catalogo, muchos, fotos, zafo, actualizaciones, atraco, atracocel, atracoflechas, banda, tren, armas, alerta, edificio, textos, tam1920, tam1440, tam1024, tam1180, tam820, tam844, tam390, tam360, contraste, teclado, quieta, sinred, video, retumbo, isla, forjalma, zaah
+//   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs recorre [parte]  la abre y la usa: aparatos, cuenta, cuentajuegos, inicio, catalogo, muchos, fotos, zafo, actualizaciones, atraco, atracocel, atracoflechas, banda, tren, armas, alerta, edificio, textos, tam1920, tam1440, tam1024, tam1180, tam820, tam844, tam390, tam360, contraste, teclado, quieta, sinred, video, retumbo, isla, forjalma, zaah
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs mide             cuadros por segundo de cada escena en un celular lento
 //   NODE_PATH=$(npm root -g) node tools/sitio_prueba.cjs rutas            direcciones, botones e imágenes para compartir (necesita: npm run build)
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), vm = require('vm');
@@ -58,9 +58,10 @@ async function datos(nav) {
 const CEL = { width: 390, height: 844 }, PC = { width: 1440, height: 900 }, espera = ms => new Promise(r => setTimeout(r, ms));
 let casa;
 /** Abre una página (si no se dice cuál, la de Duck Heist). Para poder mirar por dentro, saca a `window` el estado de las escenas al servir la página; el archivo publicado no se toca. */
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36', IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 async function abre(nav, { pagina = DUCK, ve = PC, dedo, idioma = 'es', modo = 'dark', quieta, antes, sin, ahorra } = {}) {
   casa ??= await sirve(SITIO);
-  const cx = await nav.newContext({ viewport: ve, colorScheme: modo, reducedMotion: quieta ? 'reduce' : 'no-preference', locale: idioma === 'en' ? 'en-US' : 'es-MX', ...(dedo ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } : {}) }), p = await cx.newPage();
+  const cx = await nav.newContext({ viewport: ve, colorScheme: modo, reducedMotion: quieta ? 'reduce' : 'no-preference', locale: idioma === 'en' ? 'en-US' : 'es-MX', ...(dedo ? { hasTouch: true, isMobile: true, deviceScaleFactor: 2, userAgent: dedo === 'iphone' ? IPHONE : ANDROID } : {}) }), p = await cx.newPage();
   p.errores = []; p.pidio = []; p.on('pageerror', e => p.errores.push(e.message)); p.on('request', r => p.pidio.push(r.url()));
   await p.route(u => u.href.startsWith(casa.url) && u.pathname.endsWith('.js'), async r => { const b = await (await r.fetch()).text(); await r.fulfill({ contentType: 'text/javascript; charset=utf-8', body: b.replace(/const (G|T|A|F|B|V) = \{/g, 'const $1 = window.$1 = {').replace('const ARMAS = ', 'const ARMAS = window.ARMAS = ') }); });
   if (sin) await p.route(sin, r => r.abort());
@@ -125,7 +126,7 @@ async function unTamano(nav, w, h, dedo, pagina, idioma) {
       rotas: [...document.images].filter(i => i.checkVisibility() && i.complete && !i.naturalWidth).map(i => i.src), juego: !!document.querySelector('.datos') }; });
   ok(m.ancho <= 0, `${que}: nada se sale de lado (${m.ancho} px)`); ok(!m.salen.length, `${que}: todo cabe (${m.salen.join(' | ')})`); ok(!m.fuera.length, `${que}: nada se sale de su papel (${m.fuera.join(' | ')})`); ok(!m.cortados.length, `${que}: ningún texto cortado (${m.cortados.join(' | ')})`); if (dedo) ok(!m.chicos.length, `${que}: botones de 44 px o más (${m.chicos.join(' | ')})`); ok(!m.encima.length, `${que}: ningún botón encima de otro (${m.encima.join(' | ')})`); ok(!m.rotas.length, `${que}: todas las imágenes cargan (${m.rotas.join(' ')})`);
   ok(await p.evaluate(() => new Set([...document.querySelectorAll('.nav a')].map(a => a.offsetTop + ' ' + a.offsetHeight)).size <= 1), `${que}: el menú cabe en un renglón`);
-  if (m.juego) { const alguno = s => p.locator(s).evaluateAll(l => l.some(e => e.checkVisibility() && e.getClientRects().length > 0)); ok(await alguno('main a[href*="?instalar"],main a[href*="descargas"]') === !!dedo, `${que}: ${dedo ? 'ofrece' : 'no ofrece'} instalar`); ok(await alguno('.qr') === !dedo, `${que}: ${dedo ? 'no enseña' : 'enseña'} el código para abrirlo en el celular`); }
+  if (m.juego) { const alguno = s => p.locator(s).evaluateAll(l => l.some(e => e.checkVisibility() && e.getClientRects().length > 0)); ok(await alguno('main a[href*="?instalar"],main a[href*="descargas"]') === !!dedo, `${que}: ${dedo ? 'ofrece' : 'no ofrece'} instalar`); await p.evaluate(() => document.querySelectorAll('.llevar').forEach(d => { d.open = true; })); ok(await alguno('.qr') === !dedo, `${que}: ${dedo ? 'no enseña' : 'enseña'} el código para abrirlo en el celular`); await p.evaluate(() => document.querySelectorAll('.llevar').forEach(d => { d.open = false; })); }
   await cierra(p, que);
 }
 
@@ -133,6 +134,19 @@ async function unTamano(nav, w, h, dedo, pagina, idioma) {
 const MURGO = { ancho: [.59, .61], alto: [.55, .62] };
 
 const PARTES = {
+  /** En cada aparato, solo lo suyo: jugar en la PC, la app en Android y el inicio en iPhone. */
+  aparatos: async nav => {
+    for (const [que, dedo, dice, va] of [['PC', undefined, 'computadora', ['Jugar en esta computadora']], ['Android', true, 'Android', ['Descargar la app', 'Jugar sin descargar']], ['iPhone', 'iphone', 'iPhone', ['Jugar ahora', 'Agregar a mi inicio']]]) for (const pagina of [DUCK, FORJ, RET, ZAFO]) {
+      const p = await abre(nav, { pagina, ve: dedo ? CEL : PC, dedo }), q = `${pagina} en ${que}`, ve = s => p.locator(s).evaluateAll(l => l.filter(e => e.checkVisibility()).map(e => e.innerText.trim().split('\n')[0]));
+      if (pagina === ZAFO && !dedo) { ok(!(await ve('.aqui .btn')).length && (await ve('.aqui .qr p')).length === 1, `${q}: solo el código`); await cierra(p, q); continue; }
+      const donde = await ve('.aqui-donde'); ok(donde.length === 1 && donde[0].includes(dice), `${q}: dice en qué estás (${donde})`);
+      const b = await ve('.aqui .btn'); ok(JSON.stringify(b) === JSON.stringify(va), `${q}: los botones son ${va} (${b})`);
+      ok((await ve('.con-teclas')).length === (dedo || pagina === ZAFO ? 0 : 1) && (await ve('.en-cel')).length === (dedo && pagina !== ZAFO ? 1 : 0), `${q}: los controles son los suyos`);
+      const a = await p.locator('.aqui .baja-app').getAttribute('href'); if (pagina !== RET) { const f = path.join(RAIZ, 'juegos', a.replace(/^\/duck-heist-movil\//, 'duck-heist/movil/publico/').replace(/^\/(zafo|forjalma)\//, '$1/publico/')); ok(fs.existsSync(f), `${q}: la app existe (${a})`); } else ok(a.endsWith('/?instalar'), `${q}: la app de RETUMBO se baja desde el juego`);
+      await cierra(p, q);
+    }
+    for (const dedo of [undefined, true, 'iphone']) { const p = await abre(nav, { pagina: '/juegos/', ve: dedo ? CEL : PC, dedo }); const n = await p.locator('.cartel .bajar').evaluateAll(l => l.filter(e => e.checkVisibility()).length); ok(n === (dedo === true ? 4 : 0), `catálogo en ${dedo || 'PC'}: ${n} botones de app`); await cierra(p, 'catálogo'); }
+  },
   // La cuenta: el botón, la invitación, entrar con Google, el nombre, volver al juego y salir. Google y la nube son de mentira.
   async cuenta(nav) { await PARTES.cuentaDe(nav, 0); },
   async cuentajuegos(nav) { await PARTES.cuentaDe(nav, 1); },

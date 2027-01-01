@@ -108,3 +108,6 @@
 .modos-r dd{color:var(--tinta-2)}
 @media (max-width:900px){.ret-abajo>.caja,.mundos>.caja{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:760px){.criaturas ul{grid-template-columns:minmax(0,1fr)}.criaturas img{aspect-ratio:16/10}.dia>.caja{gap:300px}.sol p{min-height:84px}.modos-r div{grid-template-columns:minmax(0,1fr)}}
+
+/* Lo que va suelto encima del paisaje, con fondo para que se lea */
+.aqui :is(.aqui-donde,.llevar summary,.pasos-app){width:fit-content;padding:7px 12px;border-radius:var(--esquina-b,10px);background:rgba(20,10,26,.74);color:#fff;opacity:1}

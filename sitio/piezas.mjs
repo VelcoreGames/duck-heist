@@ -24,7 +24,19 @@ export const ic = (n, mas = '') => `<svg class="ic ${n === 'play' ? 'ic-play' : 
 /** A dónde manda "Jugar". `data-cel` es la versión de celular, si el juego tiene otra: la cambia base.js. */
 const aJugar = j => `href="${j.jugar}"${j.jugarCel ? ` data-cel="${j.jugarCel}"` : ''}`;
 export const jugar = (j, clase = '', dice = ['Jugar ahora', 'Play now']) => `<a class="btn ${clase}" ${aJugar(j)}>${ic('play')}${par(dice)}</a>`;
-export const instalar = (j, clase = '') => (j.instalar ? `<a class="btn dos solo-cel ${clase}" href="${j.instalar}">${di('Instalar en el celular', 'Install on your phone')}</a>` : '');
+const aBajar = j => (j.apk ? `href="${j.apk.url}" download` : `href="${j.instalar}"`);
+/** En Android, la app; en iPhone, los pasos para ponerlo en el inicio. En la computadora no sale. */
+export const instalar = (j, clase = '') => (j.instalar ? `${j.app ? `<a class="btn baja-app solo-android ${clase}" ${aBajar(j)}>${ic('baja')}<span>${di('Descargar la app', 'Get the app')}<small>${di(...['Para Android, versión', 'For Android, version'].map(t => `${t} ${j.app}${j.apk ? `, ${j.apk.pesa}` : ''}`))}</small></span></a>` : ''}<a class="btn dos solo-iphone ${clase}" href="${j.instalar}">${di('Agregar a mi inicio', 'Add to home screen')}</a>` : '');
+const pasos = j => `<ol class="pasos-app solo-android">${[j.apk ? ['Descarga la app', 'Download the app'] : ['Toca el botón y elige descargar', 'Tap the button and choose download'], ['Abre el archivo que bajó', 'Open the downloaded file'], ['Toca Instalar', 'Tap Install']].map(p => `<li>${di(...p)}</li>`).join('')}</ol>`;
+/** Lo primero que se ve de un juego: qué hacer en el aparato que se tiene en la mano. Sale de la clase que pone la página al abrir: nada, `android` o `iphone`. */
+export const aqui = j => `<div class="aqui">
+${j.soloCel ? '' : `<p class="aqui-donde solo-pc">${ic('pc')}${di('Estás en una computadora', 'You’re on a computer')}</p>`}<p class="aqui-donde solo-android">${ic('cel')}${di('Estás en un Android', 'You’re on Android')}</p><p class="aqui-donde solo-iphone">${ic('cel')}${di('Estás en un iPhone o iPad', 'You’re on an iPhone or iPad')}</p>
+<div class="acciones principal${j.soloCel ? ' solo-cel' : ''}">
+${j.soloCel ? '' : jugar(j, 'solo-pc', ['Jugar en esta computadora', 'Play on this computer'])}${jugar(j, 'solo-otro', ['Jugar ahora', 'Play now'])}${instalar(j)}${j.app ? jugar(j, 'dos solo-android', ['Jugar sin descargar', 'Play without downloading']) : ''}
+</div>
+${j.app ? pasos(j) : ''}
+${j.soloCel ? conQr(j, [`${j.nombre} se juega en el celular. Apunta la cámara a este código y se abre ahí.`, `${j.nombre} is played on your phone. Point its camera at this code to open it there.`]) : `<details class="llevar solo-pc"><summary>${di('También quiero jugarlo en mi celular', 'I want it on my phone too')}</summary>${conQr(j, ['Apunta la cámara de tu celular. En Android te ofrece descargar la app.', 'Point your phone’s camera at it. On Android it offers you the app.'], pagina(j))}</details>`}
+</div>`;
 
 /* ---------- El cartel: es la portada del juego en el inicio, en el catálogo y en "Otros juegos" ---------- */
 export function cartel(j, { titulo = 'h2', dice = 'lema' } = {}) {
@@ -33,7 +45,8 @@ export function cartel(j, { titulo = 'h2', dice = 'lema' } = {}) {
   const datos = dice === 'catalogo' ? ` data-tipo="${j.tipo}" data-con="${[j.personas[0] === 1 && 'solo', j.personas[1] > 1 && 'amigos'].filter(Boolean).join(' ')}" data-extra="${[j.control && 'control', j.sinInternet && 'sininternet', j.app && 'app', j.ingles && 'ingles'].filter(Boolean).join(' ')}" data-busca="${esc(busca)}"` : '';
   return `<article class="cartel c-${j.id}" style="--c:${muro};--a:${acento};--l:${letra}"${datos}>
   <a class="ir" href="${pagina(j)}"><span class="arte" aria-hidden="true">${j.cartel}</span><${titulo} class="pie"><b>${j.nombre}</b><small>${renglon}</small></${titulo}></a>
-  <a class="jugar" ${aJugar(j)} data-di="${attr([`Jugar ${j.nombre}`, `Play ${j.nombre}`])}">${ic('play')}${j.soloCel ? `<span class="solo-pc">${di('Jugar en el celular', 'Play on your phone')}</span><span class="solo-cel">${di('Jugar', 'Play')}</span>` : di('Jugar', 'Play')}</a>
+  <a class="jugar" ${aJugar(j)} data-di="${attr([`Jugar ${j.nombre}`, `Play ${j.nombre}`])}">${ic('play')}${j.soloCel ? `<span class="solo-pc">${di('Jugar en el celular', 'Play on your phone')}</span><span class="solo-cel">${di('Jugar', 'Play')}</span>` : di('Jugar', 'Play')}</a>${j.app ? `
+  <a class="bajar solo-android" ${aBajar(j)} data-di="${attr([`Descargar la app de ${j.nombre}`, `Get the ${j.nombre} app`])}">${ic('baja')}App</a>` : ''}
 </article>`;
 }
 
@@ -86,18 +99,16 @@ export function controles(j) {
   return `<section class="tramo manejo" id="controles" aria-labelledby="t-controles"><div class="caja">
 <h2 id="t-controles">${di('Cómo se maneja', 'How to play')}</h2>
 <div class="manejo-dos">
-<div class="con-teclas">
+<div class="con-teclas solo-pc">
 <h3>${di('En la computadora', 'On your computer')}</h3>
 ${m.control ? `<div class="cual" role="group" data-di="Teclado o control|Keyboard or gamepad"><label><input type="radio" name="manejo" value="teclado" checked><span>${di('Teclado y mouse', 'Keyboard and mouse')}</span></label><label><input type="radio" name="manejo" value="control"><span>${di('Control', 'Gamepad')}</span></label></div>` : ''}
 ${lista(m.teclado, tecla, 'teclado')}${m.control ? lista(m.control, boton, 'control') : ''}
 <p class="suave prueba">${di('Presiona una tecla y se enciende aquí.', 'Press a key and it lights up here.')}</p>
 </div>
-<div class="en-cel">
+<div class="en-cel solo-cel">
 <h3>${di('En el celular', 'On your phone')}</h3>
 ${f ? `<div class="celular"><img src="/media/${f}" width="${w}" height="${h}" loading="lazy" alt="${esc(alt[0])}" data-alt="${attr(alt)}"></div>` : ''}
 <p class="suave">${di(...m.celular)}</p>
-${conQr(j)}
-<div class="acciones solo-cel">${jugar(j)}${instalar(j)}</div>
 </div>
 </div></div></section>`;
 }

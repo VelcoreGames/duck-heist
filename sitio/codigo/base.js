@@ -1,7 +1,7 @@
 /* ===== Lo que usan todas las páginas: idioma, modo claro u oscuro, barra y menú ===== */
 const WA_NUMBER = '5213347216023';
-// Un celular, o un aparato que solo se maneja con los dedos. Los que traen lápiz dicen que también tienen puntero fino: por eso se ve antes su nombre. Ahí los botones de jugar con data-cel abren la versión de celular.
-const TOUCH_ONLY = (() => { try { return /Android|iPhone|iPad/.test(navigator.userAgent) || matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches; } catch (e) { return false; } })();
+// Un celular, o un aparato que solo se maneja con los dedos. Lo decide la página al abrir (ARRANCA, en scripts/sitio.mjs). Ahí los botones de jugar con data-cel abren la versión de celular.
+const TOUCH_ONLY = document.documentElement.classList.contains('dedo');
 const QUIETO = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const $ = id => document.getElementById(id);

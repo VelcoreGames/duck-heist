@@ -27,7 +27,8 @@ const ANTES = {
 };
 
 const ARRANCA = `try{var d=document.documentElement,m=localStorage.getItem('velcore-mode');if(m==='light'||m==='dark')d.setAttribute('data-mode',m);if(localStorage.getItem('velcore-lang')==='en'){d.setAttribute('data-lang','en');d.lang='en'}
-if(/Android|iPhone|iPad/.test(navigator.userAgent)||matchMedia('(pointer: coarse)').matches&&!matchMedia('(any-pointer: fine)').matches)d.classList.add('dedo')}catch(e){}`;
+if(/Android|iPhone|iPad/.test(navigator.userAgent)||matchMedia('(pointer: coarse)').matches&&!matchMedia('(any-pointer: fine)').matches)d.classList.add('dedo');
+var u=navigator.userAgent;if(/Android/i.test(u))d.classList.add('android');else if(/iPhone|iPad|iPod/.test(u)||/Macintosh/.test(u)&&navigator.maxTouchPoints>1)d.classList.add('dedo','iphone')}catch(e){}`;
 
 /** Juegos de mentira para probar la página con muchos. */
 function simula(cuantos) {
@@ -153,7 +154,7 @@ ${juego ? `<div class="fijo" id="fijo">${P.jugar(juego, '', [`Jugar ${juego.nomb
     rutas.push(await pagina({
       ruta: P.pagina(j), plantilla: propia ? j.id : 'juego', nombre: j.id, titulo: [`${j.completo} | Velcore Games`, `${j.completo} | Velcore Games`], descripcion: j.descripcion[0], imagen: j.imagen,
       ld: [P.ORG, P.fichaLd(j), P.migas([['Velcore Games', '/'], ['Juegos', '/juegos/'], [j.nombre, P.pagina(j)]])], juego: j, persecucion: extra.persecucion,
-      piezas: { id: j.id, nombre: j.nombre, lema: P.di(...j.lema), descripcion: P.di(...j.descripcion), arte: j.cartel, logo: j.logo || '', colores: `--c:${muro};--a:${acento};--l:${letra}`, jugar: P.jugar(j), instalar: P.instalar(j), datos: P.datos(j), video: j.video ? P.video(j) : '', videogrande: j.video ? `<section class="tramo"><div class="caja">${P.video(j)}</div></section>` : '', fotos: P.fotos(j), controles: P.controles(j), novedades: P.novedades(j), otros: P.otros(j, todos), conqr: P.conQr(j), qrjugar: P.conQr(j, [`${j.nombre} se juega en el celular. Apunta la cámara a este código y se abre ahí.`, `${j.nombre} is played on your phone. Point its camera at this code to open it there.`]), qrinstalar: j.instalar ? P.conQr(j, ['Apunta la cámara de tu celular para instalarlo.', 'Point your phone’s camera at it to install the game.'], j.instalar) : '', modos: j.id === 'zafo' ? P.modos(GRUPOS) : '' },
+      piezas: { id: j.id, nombre: j.nombre, lema: P.di(...j.lema), descripcion: P.di(...j.descripcion), arte: j.cartel, logo: j.logo || '', colores: `--c:${muro};--a:${acento};--l:${letra}`, jugar: P.jugar(j), instalar: P.instalar(j), aqui: P.aqui(j), datos: P.datos(j), video: j.video ? P.video(j) : '', videogrande: j.video ? `<section class="tramo"><div class="caja">${P.video(j)}</div></section>` : '', fotos: P.fotos(j), controles: P.controles(j), novedades: P.novedades(j), otros: P.otros(j, todos), conqr: P.conQr(j), qrinstalar: j.instalar ? P.conQr(j, ['Apunta la cámara de tu celular para instalarlo.', 'Point your phone’s camera at it to install the game.'], j.instalar) : '', modos: j.id === 'zafo' ? P.modos(GRUPOS) : '' },
       css: ['base', 'carteles', 'juego', ...mio('estilo', 'css')], js: extra.codigo || mio('codigo', 'js'), nav: menuDe(j),
       cabeza: (adelanta[j.id] || []).map(a => `<link rel="prefetch" href="${a}"${a.endsWith('.js') ? ' as="script" crossorigin' : ' as="style"'}>\n`).join(''),
     }));
