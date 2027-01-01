@@ -6,6 +6,7 @@ import { adelanta, figuraDe, pintaCuerpo } from '../rig';
 import { halo } from '../taller';
 import { azar, r, TINTA, type Pincel } from '../../tren/pinta/pluma';
 import { hoyo } from './piso';
+import { avisaCae } from '../caidas';
 import { CREMA, ORO, pegaBola, pegaTruena } from './cosas';
 
 interface Andar { x: number; y: number; f: number; anda: number; tapa: number }
@@ -32,10 +33,13 @@ export function pintaJefeNuevo(c: Pincel, q: Enemy, f: number, v: Vista) {
   // Una pieza rota echa humo.
   for (const p of q.bossParts ?? []) if (p.destroyed && !v.quieto) for (let i = 0; i < 3; i++) { const u = (f * .018 + i / 3) % 1; pegaBola(c, q.x + q.size / 2 + p.offsetX * .7 * (q.voltea ? -1 : 1) + Math.sin(f * .05 + i) * 3, q.y + q.size / 2 + p.offsetY - u * 30, '#5b5470', .2 + u * .8, 1); }
 }
+const sinMascara = new WeakSet<Enemy>();
 /** Ya perdió: se sacude, le truena todo y cae. `k` va de 0 a 1. */
 export function pintaVencido(c: Pincel, q: Enemy, f: number, k: number, quieto = false) {
   const { x, y } = pies(q), g = figuraDe(q.bossType, q.bossPhase), m = medidaDe(q.bossType, q.bossPhase), e = g.f.estilo; c.save(); c.globalAlpha = .4 * (1 - k); c.fillStyle = '#0b0614'; c.beginPath(); c.ellipse(x, y, g.sombra, g.sombra * .3, 0, 0, 6.283); c.fill(); c.restore();
-  pintaCuerpo(c, { ...q, gesto: 'muere', gestoK: k, alto: 0, mira: undefined, bossParts: undefined } as Enemy, x, y, f / 60, { voltea: q.voltea, golpe: quieto ? 0 : k < .12 ? .9 : k < .5 && Math.floor(f / 4) % 2 ? .35 : 0 });
+  pintaCuerpo(c, { ...q, gesto: e === 'lucha' && k <= .1 ? 'mareo' : 'muere', gestoK: k, alto: 0, mira: undefined, bossParts: undefined } as Enemy, x, y, f / 60, { voltea: q.voltea, golpe: quieto ? 0 : k < .12 ? .9 : k < .5 && Math.floor(f / 4) % 2 ? .35 : 0 });
+  // Al luchador se le va la máscara en cuanto pierde.
+  if (e === 'lucha' && k > .1 && !sinMascara.has(q)) { sinMascara.add(q); avisaCae({ ...q, gesto: 'muere' }, q.bossPhase); }
   const n = g.f.nivel === 'mini' ? 3 : g.f.nivel === 'sub' ? 5 : 8; for (let i = 0; i < n; i++) { const u = (k - i / n * .72) / .26; if (u < 0 || u >= 1) continue; const X = x + (azar(i, q.id) - .5) * m.ancho, Y = y - azar(i, q.id + 3) * m.alto * .8;
     if (e === 'lucha') { for (let j = 0; j < 7; j++) { const a = j * .9 + i, d = u * 30; r(c, X + Math.cos(a) * d, Y + Math.sin(a) * d * .7 + u * u * 18, 3, 2, ['#ffc648', '#ff5a72', '#5ae0ff', '#ffffff'][(i + j) % 4]); } } else if (e === 'acero' || e === 'pesados') pegaBola(c, X, Y, '#e0cba8', u, 1.5); else pegaTruena(c, X, Y, 12 + azar(i, 4) * 14, u, e === 'maldicion' ? 'morado' : 'fuego'); }
 }

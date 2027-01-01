@@ -77,7 +77,7 @@ function fondo(q: Enemy, c: RoomContent, m: ManosJefe) {
 /** Con el jefe abierto, cada golpe vale más. */
 export const ABIERTO = { doble: 1.5, campana: 130, caldera: 240 };
 export const abierto = (q: Enemy) => (q.abierto ?? 0) > 0;
-const abre = (q: Enemy, cuanto: number) => { q.abierto = Math.max(q.abierto ?? 0, cuanto); empieza(q, 'abierto'); };
+const abre = (q: Enemy, cuanto: number) => { q.turnoAbierto = q.abierto = Math.max(q.abierto ?? 0, cuanto); empieza(q, 'abierto'); };
 
 /** Se queda más o menos a esa distancia, dándote la vuelta. */
 function ronda(q: Enemy, m: ManosJefe, lejos: number, cuanto = 1) {
@@ -88,8 +88,20 @@ function ronda(q: Enemy, m: ManosJefe, lejos: number, cuanto = 1) {
 /** Camina a un punto. Dice si ya llegó. */
 function va(q: Enemy, m: ManosJefe, x: number, y: number, vel: number) { const c = medio(q), d = Math.hypot(x - c.x, y - c.y); if (d < vel + 2) return true; m.mueve((x - c.x) / d * vel, (y - c.y) / d * vel); return false; }
 
-/** Un cuadro de un jefe del tren. Lo corre solo quien abrió la sala. */
+/** La pose de cada cosa que hacen: cómo se prepara, cómo la suelta y en cuántos cuadros. */
+const POSE: Record<string, [string, string, number]> = {
+  pared: ['alza', 'pega', 26], lanza: ['atrasa', 'suelta', 20], embiste: ['rasca', 'corre', 40], boleto: ['alza', 'pega', 26], abanico: ['atrasa', 'suelta', 18], perfora: ['junta', 'clava', 26],
+  campanas: ['alza', 'pose', 60], crepas: ['atrasa', 'suelta', 22], platos: ['lado', 'barre', 20], jala: ['jala', 'jala', 40], paletea: ['alza', 'pega', 24], escupe: ['atrasa', 'suelta', 22], avienta: ['atrasa', 'suelta', 18],
+};
+/** Un cuadro de un jefe del tren: lo que hace y la pose en la que va. */
 export function piensaJefe(q: Enemy, c: RoomContent, m: ManosJefe) {
+  piensa(q, c, m); const p = POSE[q.hace!], x = medio(q).x; if (q.abierto) { q.gesto = 'mareo'; q.gestoK = 1 - q.abierto / Math.max(1, q.turnoAbierto ?? q.abierto); return; }
+  if (!p) { q.gesto = undefined; q.gestoK = 0; if (Math.abs(m.x - x) > 14) q.voltea = m.x > x; return; }
+  if (q.telegraph > 0) { q.gesto = p[0]; q.gestoK = Math.min(1, q.telegraph); if (Math.abs(m.x - x) > 14) q.voltea = m.x > x; return; }
+  q.gestoK = q.gesto === p[1] ? (q.gestoK ?? 0) + 1 / p[2] : 0; if (q.gestoK > 1) q.gestoK = p[2] > 22 && q.hace !== 'jala' ? 1 : 0; q.gesto = p[1]; if (q.gesto === 'corre' && Math.abs(Math.cos(q.moveAngle)) > .2) q.voltea = Math.cos(q.moveAngle) > 0;
+}
+/** Lo corre solo quien abrió la sala. */
+function piensa(q: Enemy, c: RoomContent, m: ManosJefe) {
   const f = q.bossPhase, acto = c.acto ??= {};
   // Abierto se queda abierto: ganarse otra fase no te quita los segundos que te ganaste.
   if (q.abierto) { q.abierto--; q.telegraph = 0; if (!q.abierto) empieza(q, 'pasea'); return; }

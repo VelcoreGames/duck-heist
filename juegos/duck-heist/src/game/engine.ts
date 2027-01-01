@@ -4476,26 +4476,6 @@ function bossFan(engine:GameEngine,boss:Enemy,angle:number,count:number,spread:n
     enemyShoot(engine,boss,angle+(i-mid)*spread,speed+(i%2)*.18,type,0,j===0);
   }
 }
-function queueBossAirStrike(
-  content:RoomContent,x:number,y:number,radius=18,
-  variant:'shell'|'heavy'|'rapid'='shell',warning=42
-) {
-  const list=content.airStrikes??(content.airStrikes=[]);
-  // Evita llenar la misma zona con telegraphs idénticos en el mismo frame.
-  if(list.some(a=>!a.impacted&&Math.hypot(a.x-x,a.y-y)<10))return;
-  list.push({
-    x:clamp(x,38,CANVAS_WIDTH-38),
-    y:clamp(y,42,CANVAS_HEIGHT-38),
-    warning,
-    warningTotal:warning,
-    fall:variant==='heavy'?24:variant==='rapid'?13:18,
-    fallTotal:variant==='heavy'?24:variant==='rapid'?13:18,
-    impact:0,
-    radius,
-    damage:variant==='heavy'?1.5:1,
-    variant,
-  });
-}
 
 function bossSupport(engine:GameEngine,room:MapRoom,content:RoomContent,pool:string[],max:number) {
   if(content.enemies.length>=max) return;
@@ -4558,7 +4538,7 @@ function updateBossAI(engine: GameEngine, boss: Enemy, room: MapRoom, content: R
   const pct=clamp(boss.hp/boss.maxHp,0,1),nextPhase=tier==='boss'?(pct<=.33?2:pct<=.66?1:0):tier==='sub'?(pct<=.5?1:0):(pct<=.35?1:0);
   if(nextPhase>boss.bossPhase){bossPhaseTransition(engine,boss,def,nextPhase,tier);if(boss.stunned)return;}
   const manos=manosDeJefe(engine,boss,room,content);
-  if(def.tren!==undefined) { piensaJefe(boss,content,manos); return; }
+  if(def.tren!==undefined) { piensaJefe(boss,content,manos);/* Que no se le meta la cabeza en la pared. */if(boss.y<techoDe(boss))boss.y=techoDe(boss); return; }
   const piso=engine.gameMode==='endless'?Math.min(5,engine.endless.alert):clamp(equivale(engine.map.floorIndex),0,5),cabe=(x:number,y:number)=>!boxBlocked(room,x-boss.size/2,y-boss.size/2,boss.size,boss.size);
   const techo=techoDe(boss);
   peleaJefe(boss,content,{...manos,piso,ritmo:boss.attackCooldown/(tier==='boss'?82:tier==='sub'?72:64),

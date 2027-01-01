@@ -198,4 +198,4 @@ export function codoDe(q: Pick<Enemy, 'x' | 'y' | 'size' | 'bossType' | 'bossPha
 /** El cuerpo entero, para los tiros: los pies quedan en el centro de su caja y lo demás va hacia arriba. */
 export function cuerpoDe(q: Pick<Enemy, 'x' | 'y' | 'size' | 'bossType' | 'alto' | 'bossPhase'>) { const m = medidaDe(q.bossType, q.bossPhase), x = q.x + q.size / 2, pies = q.y + q.size * .8 - (q.alto ?? 0), alto = m.alto * .9; return { x, y: pies - alto / 2, rx: m.ancho / 2, ry: alto / 2 }; }
 /** Lo más arriba que puede pararse su caja, para que la cabeza no se salga de la sala. */
-export function techoDe(q: Pick<Enemy, 'size' | 'bossType' | 'bossPhase'>) { const m = medidaDe(q.bossType, q.bossPhase); return Math.max(32 * .8, m.alto * .74 - q.size * .8); }
+export function techoDe(q: Pick<Enemy, 'size' | 'bossType' | 'bossPhase'>) { const m = medidaDe(q.bossType, q.bossPhase); return Math.max(32 * .8, m.alto * .87 - q.size * .8); }

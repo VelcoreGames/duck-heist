@@ -2,7 +2,7 @@
 // Lo que va a lastimar se avisa en el piso con orilla roja y con forma, no solo con color.
 import { CANVAS_HEIGHT as AL, CANVAS_WIDTH as AN, TILE_SIZE as T } from '../../game/constants';
 import type { Enemy, RoomContent } from '../../game/types';
-import { abierto, altoFila, altoLinea, CAMPANAS, filaDe, FILAS, PALANCA, PARED, SILBATO, VAPOR, type Palanca } from '../jefes';
+import { altoFila, altoLinea, CAMPANAS, filaDe, FILAS, PALANCA, PARED, SILBATO, VAPOR, type Palanca } from '../jefes';
 import { JEFE_ANCHO, JEFES_DIBUJO } from './jefesDatos';
 import { KAWAII_ENEMY_CHARS as LETRA } from '../../game/kawaiiEnemyData';
 import { caja, disco, INK, lienzo, r, TINTA, una, type Pincel } from './pluma';
@@ -145,10 +145,7 @@ export function pintaEncimaJefe(c: Pincel, sala: RoomContent, f: number, quieto:
   for (const v of a.truenos ?? []) if (v.avisa <= 0) { const p = 1 - v.dura / 16; c.globalAlpha = 1 - p * .8; disco(c, v.x, v.y, v.r * (.5 + p * .5), ROJO); disco(c, v.x, v.y, v.r * (.42 + p * .46), '#ff9a3d'); disco(c, v.x, v.y, v.r * (.3 + p * .3), LUZ); if (p < .5) disco(c, v.x, v.y, v.r * .22, '#ffffff'); }
   if (a.freno && a.freno.avisa <= 0 && !quieto) { c.globalAlpha = .5; for (let i = 0; i < 16; i++) r(c, T + ((i * 137 + f * 23) % (AN - T * 2)), T + 14 + (i * 53) % (AL - T * 2 - 20), 34, 2, CREMA); }
   if (a.silba) { const p = 1 - a.silba.t / SILBATO.dura, k = a.silba.tuyo ? LUZ : ROSA, l = sala.enemies.find(q => q.cosa?.cual === 'silbato'); if (l) { const x = l.x + l.size / 2, y = l.y; for (const d of [0, .3]) { const u = p - d; if (u <= 0) continue; c.globalAlpha = (1 - u) * .7; c.strokeStyle = k; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 14 + u * 150, 0, Math.PI * 2); c.stroke(); } } }
-  c.globalAlpha = 1; for (const q of sala.enemies) if (q.isBoss && abierto(q)) {
-    const x = q.x + q.size / 2, y = q.y + q.size / 2 - 50; for (let i = 0; i < 4; i++) { const g = (quieto ? 0 : f * .07) + i * Math.PI / 2, X = x + Math.cos(g) * 24, Y = y + Math.sin(g) * 7; r(c, X - 1, Y - 4, 3, 9, INK); r(c, X - 4, Y - 1, 9, 3, INK); r(c, X, Y - 3, 1, 7, LUZ); r(c, X - 3, Y, 7, 1, LUZ); r(c, X - 1, Y - 1, 3, 3, ORO); }
-    const d = 34 + (quieto ? 0 : Math.sin(f * .2) * 3); c.globalAlpha = .9; for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const X = x + sx * d, Y = q.y + q.size / 2 + sy * d * .8; for (const [w, k] of [[4, INK], [2, LUZ]] as const) { r(c, X - (sx > 0 ? 9 : 0), Y - w / 2, 9, w, k); r(c, X - w / 2, Y - (sy > 0 ? 9 : 0), w, 9, k); } } c.globalAlpha = 1;
-  }
+  c.globalAlpha = 1;
   const b = a.boleto; if (b && b.pega <= 0) globo(c, yo.x, Math.max(T - 20, yo.y - 50), b.fila, 1 - b.falta / b.total, b.cambio > 0, f, Math.sign(b.fila - filaDe(yo.y + 8))); c.restore();
 }
 
