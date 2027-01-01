@@ -568,7 +568,7 @@ export function runSelfChecks():CheckReport {
       assert(new Set(choices.map(id=>ITEMS[id].role)).size===3,'opciones demasiado similares');
     });
     check('Tarjeta clonada descuenta solo la primera compra',()=>{
-      const e=setup();e.player.items=['cloned_card'];assert(shopPrice(e,{cost:20})===13,'sin descuento');e.player.couponUsed=true;assert(shopPrice(e,{cost:20})===25,'descuento permanente');
+      const e=setup();e.player.items=['cloned_card'];assert(shopPrice(e,{cost:20})===25,'sin descuento');e.player.couponUsed=true;assert(shopPrice(e,{cost:20})===50,'descuento permanente');
     });
     check('Casco reduce el primer golpe de sala',()=>{
       const e=setup();e.player.items=['motorcycle_helmet'];damagePlayer(e,1);assert(e.player.hp===4.5,'primer golpe no reducido');

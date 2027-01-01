@@ -1,7 +1,7 @@
 // La vara del tren: que ganar el tren cueste lo mismo que ganar el banco, en las cuatro dificultades.
 //   NODE_PATH=$(npm root -g) node tools/tren_prueba.cjs dureza http://127.0.0.1:5199 [corridas] [dificultades] [cel] [lugares]
 // El mismo piloto juega completos el banco y el tren con el motor de verdad: pelea, junta migajas y llaves, abre lo que alcanza, compra,
-// se queda con la mejor arma, vence a los jefes con su truco cuando lo ve y sale con lo que se robó. No muere: se apunta cada golpe y cada
+// mejora su arma en el taller, se queda con la mejor, vence a los jefes con su truco cuando lo ve y sale con lo que se robó. No muere: se apunta cada golpe y cada
 // corazón en el orden en que pasaron. Con esa lista se calcula cuántas veces habría ganado alguien que se quita una parte de los golpes.
 // Para cada dificultad se busca al jugador que gana el banco la mitad de las veces, que es donde más se nota una diferencia, y se ve cuántas
 // veces gana el tren. La vara son cinco puntos. También salen los golpes, los corazones y el tiempo de cada tramo contra su piso.
@@ -9,13 +9,14 @@
 // La vara de la Rosca de Reyes: que ganar con ella y sin ella cueste lo mismo. Con rosca, el piloto encuentra las ocho rebanadas, se pone la
 // corona, abre cada olla en cuanto sale y se come el verde si le falta vida o el de dulce si no. Con amigos, cada rebanada y la corona le tocan
 // a uno solo, y los tamales y la alerta que suben, a todos. Entre varios la corona cobra menos: GENTE=4 juega con la prisa que toca entre cuatro, y la vara se pone ahí. SIN=archivo usa los atracos sin rosca ya medidos (los guarda GUARDA).
+//   TALLER=no juega sin pisar el taller; TALLER=tienda compra primero en las tiendas y mejora con lo que sobra antes del jefe.
 //   BANCO=archivo usa el banco ya medido (se guarda con GUARDA=archivo); QUIEN=1 dice qué le pegó en cada tramo; DESDE=n empieza en esa corrida.
 const { chromium } = require('playwright');
 const [, , QUE = 'dureza', U = 'http://127.0.0.1:5199', N = '16', DIFS = 'easy,normal,hard,mad', DONDE = 'pc', LUGARES = 'banco,tren'] = process.argv;
 const CEL = DONDE === 'cel', PC = { viewport: { width: 1280, height: 720 } }, CELULAR = { viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true };
 
-const JUEGA = async ({ lugar, n, dif, rosca }) => {
-  const G = await import('/src/game/engine.ts'), D = await import('/src/game/data.ts'), C = await import('/src/game/constants.ts'), K = await import('/src/game/keyAccess.ts'), W = await import('/src/game/worldProps.ts'), T = await import('/src/tren/techo.ts'), J = await import('/src/tren/jefes.ts'), E = await import('/src/tren/salida.ts'), R = await import('/src/tren/tren.ts'), Q = await import('/src/rosca/rosca.ts'), S = C.GameState, L = C.TILE_SIZE, AN = C.CANVAS_WIDTH, AL = C.CANVAS_HEIGHT;
+const JUEGA = async ({ lugar, n, dif, rosca, taller }) => {
+  const G = await import('/src/game/engine.ts'), D = await import('/src/game/data.ts'), C = await import('/src/game/constants.ts'), K = await import('/src/game/keyAccess.ts'), W = await import('/src/game/worldProps.ts'), T = await import('/src/tren/techo.ts'), J = await import('/src/tren/jefes.ts'), E = await import('/src/tren/salida.ts'), R = await import('/src/tren/tren.ts'), Q = await import('/src/rosca/rosca.ts'), TA = await import('/src/taller/taller.ts').catch(() => null), S = C.GameState, L = C.TILE_SIZE, AN = C.CANVAS_WIDTH, AL = C.CANVAS_HEIGHT;
   // La suerte sale del número de corrida: la misma versión da siempre la misma medida.
   let r0 = n * 7919 + 13; Math.random = () => { r0 = (r0 + 0x6d2b79f5) | 0; let t = Math.imul(r0 ^ (r0 >>> 15), 1 | r0); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   let q0 = n * 104729 + 7; const suerte = () => { q0 = (q0 + 0x6d2b79f5) | 0; let t = Math.imul(q0 ^ (q0 >>> 15), 1 | q0); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -38,8 +39,16 @@ const JUEGA = async ({ lugar, n, dif, rosca }) => {
   };
   let balas0 = [];
   const pon = (x, y) => { p.x = x - 7; p.y = y - 8; p.vx = p.vy = 0; }, suelta = () => { for (const k of Object.keys(e.keys)) e.keys[k] = false; e.mouseDown = false; };
-  const mejorArma = () => { let i = 0; p.weapons.forEach((w, k) => { if (w && (FUERZA[w.id] ?? 20) > (FUERZA[p.weapons[i]?.id] ?? 0)) i = k; }); p.activeWeapon = i; };
-  const armaNueva = id => { const libre = p.weapons.findIndex(w => !w), peor = libre >= 0 ? libre : p.weapons.reduce((m, w, i) => FUERZA[w.id] < FUERZA[p.weapons[m].id] ? i : m, 0); if (libre >= 0 || (FUERZA[id] ?? 20) > (FUERZA[p.weapons[peor].id] ?? 20)) p.weapons[peor] = { ...D.WEAPONS[id] }; mejorArma(); };
+  // Con el taller cuenta también el nivel: una espada mejorada le gana a un horno de fábrica.
+  const fuerza = w => w ? (FUERZA[w.id] ?? 20) * (TA ? TA.PEGA[TA.nivelDe(w)] : 1) * (w.cambio !== undefined ? 1.2 : 1) : 0, encuentra = (id, q) => TA ? TA.hallada(e, id, q) : { ...D.WEAPONS[id] };
+  const mejorArma = () => { let i = 0; p.weapons.forEach((w, k) => { if (fuerza(w) > fuerza(p.weapons[i])) i = k; }); p.activeWeapon = i; };
+  const armaNueva = (id, q) => { const w = encuentra(id, q), libre = p.weapons.findIndex(w => !w), peor = libre >= 0 ? libre : p.weapons.reduce((m, w, i) => fuerza(w) < fuerza(p.weapons[m]) ? i : m, 0); if (libre >= 0 || fuerza(w) > fuerza(p.weapons[peor])) p.weapons[peor] = w; mejorArma(); };
+  /** En la entrada: sube su mejor arma hasta donde alcance, y luego la otra si es buena. Entre los dos cambios, una vez uno y otra vez el otro. */
+  const alTaller = () => {
+    const c = G.getContentOf(e); if (!TA || !c.taller) return; const u = TA.puntoMesa(c.taller), antes = p.crumbs; usa(u.x, u.y); if (!e.taller) { atoradas.push(`${n}: no abre el taller`); return; }
+    for (let i = 0; i < 8; i++) { const l = p.weapons.map((w, k) => ({ w, k })).filter(o => o.w && o.w.id !== 'quack_blaster' && TA.nivelDe(o.w) < TA.NIVELES).sort((a, b) => fuerza(b.w) - fuerza(a.w)), o = l[0]; if (!o || !G.mejoraEnTaller(e, o.k, (n + e.map.floorIndex) % 2)) break; }
+    G.cancelSwap(e); mejorArma(); fila.taller = (fila.taller ?? 0) + antes - p.crumbs;
+  };
   const usa = (x, y) => { suelta(); pon(x, y); cuadro(1); pon(x, y); e.keys[B.interact] = true; cuadro(1); e.keys[B.interact] = false; if (e.swap) armaNueva(e.swap.itemId); e.swap = e.activeSwap = null; if (e.state !== S.PLAYING) e.state = S.PLAYING; };
   /** Lo que ya está ardiendo se ve mejor que el aviso: se le da otra oportunidad de notarlo. */
   const ardiendo = new WeakMap(), prende = o => { if (!ardiendo.has(o)) ardiendo.set(o, {}); return ardiendo.get(o); };
@@ -49,8 +58,8 @@ const JUEGA = async ({ lugar, n, dif, rosca }) => {
     junta(); if (c.chest && !c.chest.opened) { usa(c.chest.x + 10, c.chest.y + 24); junta(); }
     if (c.choices && !c.choiceTaken) { const l = c.choices, i = Math.max(0, l.findIndex(q => !q.isFood && !q.isWeapon && !D.ACTIVE_ITEMS?.[q.itemId])); const u = W.pedestalInteractPoint(l[i]); usa(u.x, u.y + 14); c.choiceTaken = true; }
     if (c.pedestal && !c.pedestal.taken) { const u = W.pedestalInteractPoint(c.pedestal); for (let k = 0; k < 30; k++) cuadro(1); usa(u.x, u.y + 14); c.pedestal.taken = true; }
-    for (let i = 0; i < 8 && c.items.length; i++) { const q = c.items[0], n = c.items.length; if (q.isWeapon) { armaNueva(q.itemId); c.items.shift(); continue; } usa(q.x + 8, q.y + 8); if (c.items.length === n) c.items.shift(); }
-    if (c.shopItems) for (const comida of [false, true]) for (const q of [...c.shopItems].sort((a, b) => a.cost - b.cost)) { if (q.sold || !!q.isFood !== comida || p.crumbs < G.shopPrice(e, q) || q.isWeapon && FUERZA[q.itemId] <= Math.max(...p.weapons.map(w => w ? FUERZA[w.id] : 0))) continue; usa(q.x, q.y); }
+    for (let i = 0; i < 8 && c.items.length; i++) { const q = c.items[0], n = c.items.length; if (q.isWeapon) { armaNueva(q.itemId, q); c.items.shift(); continue; } usa(q.x + 8, q.y + 8); if (c.items.length === n) c.items.shift(); }
+    if (c.shopItems) for (const comida of [false, true]) for (const q of [...c.shopItems].sort((a, b) => a.cost - b.cost)) { if (q.sold || !!q.isFood !== comida || p.crumbs < G.shopPrice(e, q) || q.isWeapon && fuerza(encuentra(q.itemId)) <= Math.max(...p.weapons.map(fuerza))) continue; const antes = p.crumbs; usa(q.x, q.y); fila.tienda = (fila.tienda ?? 0) + Math.max(0, antes - p.crumbs); }
     junta(); mejorArma(); const s = e.run.rosca, r = e.map.rooms.get(e.currentKey); if (!s) return;
     if (c.rebanada) { Object.assign(c.rebanada, Q.libreCerca(r, c.rebanada.x, c.rebanada.y), { en: 'piso', cae: 99 }); pon(c.rebanada.x, c.rebanada.y); for (let i = 0; i < 90 && (c.rebanada || (s.fiesta ?? 0) > 170); i++) cuadro(1); if (c.rebanada) atoradas.push(`${n}: no alcanza la rebanada`); }
     for (let i = 0; i < 70 && s.calor >= Q.HIERVE && !c.olla; i++) cuadro(1);
@@ -100,11 +109,13 @@ const JUEGA = async ({ lugar, n, dif, rosca }) => {
   const DV = C.DIR_VECTORS, vecinas = r => r.doors.map(d => [d, `${r.gx + DV[d].x},${r.gy + DV[d].y}`]).filter(([, k]) => e.map.rooms.has(k));
   const nuevo = nombre => { tramos.push(fila = { nombre, golpes: 0, cura: 0, cuadros: 0, salas: 0, de: {}, quien: {}, donde: '' }); };
   for (let paso = 0; paso < 8; paso++) {
-    const piso = e.map.floorIndex, tren = R.esTren(piso); nuevo(R.donde(piso).dice); jugando(); const vistas = new Set([e.currentKey]);
+    const piso = e.map.floorIndex, tren = R.esTren(piso); nuevo(R.donde(piso).dice); jugando(); const vistas = new Set([e.currentKey]), entrada = e.currentKey; fila.bolsa = p.crumbs; if (!taller) alTaller();
     for (;;) {
       // Lo que se alcanza desde donde ya anduvo: primero las peleas de cerca, luego lo que abren las llaves, y el jefe al final.
       const puede = []; for (const k of vistas) for (const [d, q] of vecinas(e.map.rooms.get(k))) { const r = e.map.rooms.get(q); if (!vistas.has(q) && !puede.some(z => z.k === q)) puede.push({ k: q, r, de: d, desde: k, llave: K.specialRoomLocked(r) ? K.specialRoomKeyCost(r) : 0 }); }
       const van = puede.filter(z => z.r.type !== 'BOSS' && z.r.type !== 'SECRET' && z.llave <= p.bankKeys).sort((a, b) => (b.llave - a.llave) || a.r.distance - b.r.distance), v = van[0] ?? puede.find(z => z.r.type === 'BOSS'); if (!v) break;
+      // Antes del jefe, una vuelta a la entrada: ya trae lo que juntó en el piso.
+      if (v.r.type === 'BOSS' && taller !== 'no') { e.projectiles = []; G.enterRoom(e, entrada, 'N'); jugando(); alTaller(); }
       if (v.llave) K.tryUnlockSpecialRoom(v.r, p); if (tren && T.trasEscalera(v.r) && (n + v.r.gx) % 2) T.ponTecho(e.map, v.k, e.run.seed);
       vistas.add(v.k); e.projectiles = []; G.enterRoom(e, v.k, v.de); jugando(); fila.donde = v.r.techo ? 'techo' : v.r.type; const c = G.getContentOf(e), jefe = v.r.type === 'BOSS', jefeEs = c.enemies.find(q => q.isBoss)?.bossType;
       if (!v.r.cleared) { fila.salas++; const f = pelea(v.r, v.k, 60 * 100, () => v.r.cleared); fila.cuadros += f; if (jefe) fila.jefe = { quien: jefeEs, s: f / 60, arma: p.weapons[p.activeWeapon].id }; if (e.currentKey !== v.k) { G.enterRoom(e, v.k, v.de); jugando(); } if (!v.r.cleared) { atoradas.push(`${n} ${fila.nombre} ${fila.donde}: ${c.enemies.map(q => (q.cosa?.que ?? (q.bossType || q.type)) + ' ' + Math.round(q.hp) + '/' + q.maxHp + ' en ' + Math.round(q.x) + ',' + Math.round(q.y))} con ${p.weapons[p.activeWeapon].id} en ${Math.round(p.x)},${Math.round(p.y)}`); c.enemies.length = 0; for (let i = 0; i < 90 && !v.r.cleared; i++) cuadro(); v.r.cleared = true; } }
@@ -119,7 +130,7 @@ const JUEGA = async ({ lugar, n, dif, rosca }) => {
       fila.cuadros += pelea(r, k, 60 * 60, () => e.fuga.fuera || e.currentKey !== k, furgon ? [E.ENGANCHE.x - 22, E.ENGANCHE.y, true] : [t.x * L + 16 + DV[d].x * 14, t.y * L + 16 + DV[d].y * 14]); if (e.currentKey === k && !e.fuga.fuera) { atoradas.push(`${n} salida ${k}`); break; }
     }
   }
-  return { n, lista, tramos, atoradas, ollas: ollas.length, rebanadas: e.run.rosca?.van ?? 0, vida: vida0, objetos: p.items.length, armas: p.weapons.map(w => w?.id), reloj: e.fuga ? Math.round(e.fuga.tiempo / 60) : null, trozos: e.fuga?.trozos ?? null, fuera: !!e.fuga?.fuera, migajas: e.stats.breadStolen };
+  return { n, lista, tramos, atoradas, ollas: ollas.length, rebanadas: e.run.rosca?.van ?? 0, vida: vida0, objetos: p.items.length, armas: p.weapons.map(w => w?.id), reloj: e.fuga ? Math.round(e.fuga.tiempo / 60) : null, trozos: e.fuga?.trozos ?? null, fuera: !!e.fuga?.fuera, migajas: e.stats.breadStolen, queda: p.crumbs, niveles: p.weapons.map(w => w?.nivel ?? 1) };
 };
 
 /** De cada cien veces, cuántas gana quien recibe solo esa parte de los golpes. Los corazones de más se pierden, como en el juego. */
@@ -138,7 +149,7 @@ const busca = (corridas, meta) => { let a = 0, b = 4; for (let i = 0; i < 14; i+
 
 (async () => {
   const nav = await chromium.launch(), ROSCA = QUE === 'rosca', GENTE = +(process.env.GENTE ?? 1), SIN = process.env.SIN && JSON.parse(require('fs').readFileSync(process.env.SIN)); let mal = 0; const BANCO = process.env.BANCO && JSON.parse(require('fs').readFileSync(process.env.BANCO)), t0 = Date.now(), pide = [], da = {};
-  for (let n = +(process.env.DESDE ?? 0); n < +(process.env.DESDE ?? 0) + +N; n++) for (const dif of DIFS.split(',')) for (const lugar of LUGARES.split(',')) for (const rosca of ROSCA ? SIN ? [true] : [false, true] : [false]) pide.push({ lugar, n, dif, rosca });
+  for (let n = +(process.env.DESDE ?? 0); n < +(process.env.DESDE ?? 0) + +N; n++) for (const dif of DIFS.split(',')) for (const lugar of LUGARES.split(',')) for (const rosca of ROSCA ? SIN ? [true] : [false, true] : [false]) pide.push({ lugar, n, dif, rosca, taller: process.env.TALLER });
   await Promise.all([0, 1, 2, 3].map(async () => { const c = await nav.newContext(CEL ? CELULAR : PC), p = await c.newPage(); p.on('pageerror', x => { mal++; console.log('error:', x.message.slice(0, 200)); }); await p.addInitScript(() => { window.AudioContext = window.webkitAudioContext = undefined; }); if (GENTE > 1) await p.route('**/src/rosca/rosca.ts*', async r => { const a = await r.fetch(), t = await a.text(), b = t.replace('cuantos = 1', 'cuantos = 0').replace('(cuantos - 1)', String(GENTE - 1)); if (b === t || !b.includes(`POR_AMIGO * ${GENTE - 1}`)) throw new Error('no está POR_AMIGO'); await r.fulfill({ response: a, body: b }); }); await p.goto(U + '/src/game/constants.ts'); for (let x; (x = pide.shift());) (da[x.dif + x.lugar + (x.rosca ? '+' : '')] ??= []).push(await p.evaluate(JUEGA, x)); }));
   await nav.close(); if (process.env.GUARDA) require('fs').writeFileSync(process.env.GUARDA, JSON.stringify(da));
   const NOMBRE = { easy: 'Fácil', normal: 'Normal', hard: 'Difícil', mad: 'Loco por el pan' }, med = (l, f) => l.reduce((a, x) => a + f(x), 0) / l.length, pc = v => Math.round(v * 100);
@@ -152,8 +163,8 @@ const busca = (corridas, meta) => { let a = 0, b = 4; for (let i = 0; i < 14; i+
   }
   for (const dif of DIFS.split(',')) {
     console.log(`\n== ${NOMBRE[dif]}`);
-    for (const lugar of LUGARES.split(',')) { const l = da[dif + lugar], filas = Math.max(...l.map(x => x.tramos.length)); console.log(`${lugar.padEnd(5)} golpes ${med(l, x => x.tramos.reduce((a, t) => a + t.golpes, 0)).toFixed(0)} · corazones ${med(l, x => x.vida + x.tramos.reduce((a, t) => a + t.cura, 0)).toFixed(0)} · pelea ${med(l, x => x.tramos.reduce((a, t) => a + t.cuadros, 0) / 3600).toFixed(1)} min · objetos ${med(l, x => x.objetos).toFixed(1)} · migajas ${med(l, x => x.migajas).toFixed(0)} · reloj ${med(l, x => x.reloj ?? 0).toFixed(0)} s · trozos ${med(l, x => x.trozos ?? 0).toFixed(1)}`);
-      for (let i = 0; i < filas; i++) { const t = l.map(x => x.tramos[i]).filter(Boolean), de = {}; for (const x of t) for (const [k, v] of Object.entries(x.de)) de[k] = (de[k] ?? 0) + v / l.length; console.log(`   ${t[0].nombre.padEnd(8)} golpes ${med(t, x => x.golpes).toFixed(1).padStart(5)} cura ${med(t, x => x.cura).toFixed(1).padStart(4)} seg ${(med(t, x => x.cuadros) / 60).toFixed(0).padStart(4)} salas ${med(t, x => x.salas).toFixed(1)} | ${Object.entries(de).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}`); }
+    for (const lugar of LUGARES.split(',')) { const l = da[dif + lugar], filas = Math.max(...l.map(x => x.tramos.length)); console.log(`${lugar.padEnd(5)} golpes ${med(l, x => x.tramos.reduce((a, t) => a + t.golpes, 0)).toFixed(0)} · corazones ${med(l, x => x.vida + x.tramos.reduce((a, t) => a + t.cura, 0)).toFixed(0)} · pelea ${med(l, x => x.tramos.reduce((a, t) => a + t.cuadros, 0) / 3600).toFixed(1)} min · objetos ${med(l, x => x.objetos).toFixed(1)} · migajas ${med(l, x => x.migajas).toFixed(0)} (le sobran ${med(l, x => x.queda ?? 0).toFixed(0)}) · reloj ${med(l, x => x.reloj ?? 0).toFixed(0)} s · trozos ${med(l, x => x.trozos ?? 0).toFixed(1)}`);
+      for (let i = 0; i < filas; i++) { const t = l.map(x => x.tramos[i]).filter(Boolean), de = {}; for (const x of t) for (const [k, v] of Object.entries(x.de)) de[k] = (de[k] ?? 0) + v / l.length; console.log(`   ${t[0].nombre.padEnd(8)} golpes ${med(t, x => x.golpes).toFixed(1).padStart(5)} cura ${med(t, x => x.cura).toFixed(1).padStart(4)} seg ${(med(t, x => x.cuadros) / 60).toFixed(0).padStart(4)} salas ${med(t, x => x.salas).toFixed(1)} llega con ${med(t, x => x.bolsa ?? 0).toFixed(0).padStart(4)}, tienda ${med(t, x => x.tienda ?? 0).toFixed(0).padStart(3)}, taller ${med(t, x => x.taller ?? 0).toFixed(0).padStart(3)} | ${Object.entries(de).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}`); }
       if (process.env.QUIEN) for (let i = 0; i < filas; i++) { const t = l.map(x => x.tramos[i]).filter(Boolean), de = {}; for (const x of t) for (const [k, v] of Object.entries(x.quien)) de[k] = (de[k] ?? 0) + v / l.length; console.log(`   ${t[0].nombre.padEnd(8)} ${Object.entries(de).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${v.toFixed(2)}`).join(', ')}`); }
       if (process.env.QUIEN) for (let i = 0; i < filas; i++) { const de = {}; for (const x of l) { const j = x.tramos[i]?.jefe; if (j) (de[j.quien] ??= []).push(j.s); } if (Object.keys(de).length) console.log(`   jefe ${i + 1}: ${Object.entries(de).map(([k, v]) => `${k} ${v.length} veces, ${(v.reduce((a, b) => a + b) / v.length).toFixed(0)} s, la peor ${Math.max(...v).toFixed(0)}`).join(' · ')}`); }
       const at = l.flatMap(x => x.atoradas); if (at.length) console.log(`   sin terminar ${at.length}: ${at.slice(0, 6).join(' | ')}`); }

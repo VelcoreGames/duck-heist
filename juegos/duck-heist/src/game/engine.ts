@@ -208,7 +208,8 @@ export function floorScale(floorIndex: number, roomDistance = 0): DiffScale {
   const mode=DIFFICULTIES[activeDifficulty];
   // El primer piso se juega con la pistola, que es la peor arma: por eso la vida empieza abajo. Desde el segundo ya hay espadas, martillos y demás,
   // y como los guardias son más altos también es más fácil darles: la vida sube en cada piso para que abajo no sea un paseo.
-  const tren=esTren(floorIndex),hp=.66+f*.118+(tren?(f-1)*.04:0)+depth*.4;
+  // Con el taller cada quien baja con un arma más fuerte: la vida de los guardias crece poco al principio y más al final.
+  const tren=esTren(floorIndex),hp=.66+f*(tren?.118:.153)+f*f*.014+(tren?(f-1)*.04:0)+depth*.4;
   const dmg=1+f*.09;
   const speed=1+f*.05;
   const fire=Math.max(.55,1-f*.07);
@@ -5287,11 +5288,12 @@ function safeDrop(room:MapRoom,x:number,y:number) {
   return {x:(spots[0]?.x ?? 7)*32+8,y:(spots[0]?.y ?? 5)*32+8};
 }
 
+/** Comprar y mejorar el arma salen de la misma bolsa: por eso no alcanza para todo. */
 export function shopPrice(engine:GameEngine,product:{cost:number}) {
   const b=getBuild(engine.player);
   const discount=Math.max(b.coupon>0?.25:0,b.firstDiscount);
   const coupon=!engine.player.couponUsed?1-discount:1;
-  return Math.max(1,Math.ceil(product.cost*b.shop*coupon*(1.25+equivale(engine.map.floorIndex)*.2)*recargo(engine)));
+  return Math.max(1,Math.ceil(product.cost*b.shop*coupon*(2.5+equivale(engine.map.floorIndex)*.5)*recargo(engine)));
 }
 function merchantSpeak(engine:GameEngine,line:string) {
   const room=getContent(engine);room.merchantLine=line;room.merchantUntil=engine.frame+150;
