@@ -52,4 +52,4 @@ Quien tenga la app anterior ve que hay que actualizar al abrirla, y quien tenga 
 
 La llave (`chiripa.jks` y `llave.properties`) **nunca va en este repositorio**, que es público. Sin ella nadie podría actualizar la app. Su huella está en `public/.well-known/assetlinks.json`.
 
-Si cambian los juegos o sus dibujos, corre `herramientas/pagina.mjs`; si cambia la marca, `herramientas/iconos.mjs`; y para las fotos de la página, `herramientas/fotos.mjs`.
+Si cambian los juegos o sus dibujos, corre `herramientas/pagina.mjs`; si cambia la marca, `herramientas/iconos.mjs`; y para los videos de la página, `herramientas/videos.mjs`.

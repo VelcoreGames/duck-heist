@@ -49,6 +49,8 @@ export const ERRORES: Record<string, string> = {
   tragos_no: 'Con las cartas calientes no se juega con tragos.',
   cambia_de_juego: 'Primero cambien de juego: este es de cartas calientes.',
   datos_invalidos: 'Eso no se puede ahorita. Intenta otra vez.',
+  familia_no: 'Ese juego no va en modo familiar.',
+  familia_tragos: 'En modo familiar no se juega con tragos.',
   falta_llenar: 'Todavía te falta llenar.',
   cara_ocupada: 'Esa cara ya la trae alguien. Escoge otra.',
   pregunta_corta: 'Escríbela un poco más larga.',
@@ -148,15 +150,15 @@ export const MODOS: { id: Tipo; t: string; sub: string; gente: string; color: Co
   { id: 'infinito', t: 'Infinito', sub: 'Una carta nueva cada día', gente: '2 a 10', color: 'juntos' },
   { id: 'caliente', t: 'Calientes', sub: 'Retos de cama para los dos', gente: '2', color: 'carino', maximo: 2, adultos: true },
 ];
-/** Cómo se acomodan en el menú. Van de dos en dos, así que cada grupo es par. */
-export const GRUPOS: { t: string; corto: string; modos: Tipo[] }[] = [
+/** Cómo se acomodan en el menú. Van de dos en dos, así que cada grupo es par. "familia": cómo se llama el grupo en modo familiar. */
+export const GRUPOS: { t: string; corto: string; modos: Tipo[]; familia?: { t: string; corto: string } }[] = [
   { t: 'Quédate sin cartas', corto: 'Cartas', modos: ['ultima', 'piedad', 'mentirosa', 'burro', 'presidente', 'conquian'] },
   { t: 'De casino', corto: 'Casino', modos: ['veintiuna', 'poker', 'siete', 'mayor'] },
-  { t: 'Para la peda', corto: 'Peda', modos: ['piramide', 'autobus', 'pirinola', 'dudo', 'rey', 'caballos'] },
+  { t: 'Para la peda', corto: 'Peda', familia: { t: 'De suerte y maña', corto: 'Suerte' }, modos: ['piramide', 'autobus', 'pirinola', 'dudo', 'rey', 'caballos'] },
   { t: 'De fiesta', corto: 'Fiesta', modos: ['loteria', 'bomba', 'basta', 'tres', 'dibujado', 'papelitos', 'piensen', 'frase'] },
   { t: 'Para adivinar', corto: 'Adivinar', modos: ['impostor', 'lobo', 'prohibida', 'mimica', 'sintonia', 'cuento'] },
   { t: 'Para confesar', corto: 'Confesar', modos: ['nunca', 'verdad', 'probable', 'paranoia'] },
-  { t: 'De novios', corto: 'Pareja', modos: ['telepatia', 'conoces', 'fondo', 'caliente', 'ardientes', 'antojos'] },
+  { t: 'De novios', corto: 'Pareja', familia: { t: 'Para conocerse', corto: 'Charla' }, modos: ['telepatia', 'conoces', 'fondo', 'caliente', 'ardientes', 'antojos'] },
   { t: 'Para deberse favores', corto: 'Favores', modos: ['clasico', 'turbo', 'infinito', 'memorama'] },
 ];
 export const modoDe = (t: Tipo) => MODOS.find(m => m.id === t) ?? MODOS.find(m => m.id === 'clasico')!;
@@ -165,6 +167,10 @@ export const minimoDe = (t: Tipo) => modoDe(t).minimo ?? 2;
 export const maximoDe = (t: Tipo) => modoDe(t).maximo ?? 10;
 /** Los que hablan de cama: solo en pareja, solo si los dos quieren, y nunca con tragos. */
 export const esCaliente = (t: Tipo) => !!modoDe(t).adultos;
+/** Los que no van en modo familiar. */
+export const esDeGrandes = (t: Tipo) => esCaliente(t) || t === 'paranoia';
+/** Los que se pueden jugar por equipos. */
+export const EN_EQUIPOS: Tipo[] = ['mimica', 'prohibida', 'basta', 'papelitos'];
 
 export const DURACIONES: { id: Duracion; t: string }[] = [
   { id: 'noche', t: 'Una noche' }, { id: 'semana', t: 'Una semana' }, { id: 'mes', t: 'Un mes' },

@@ -24,6 +24,8 @@ export interface DatosCarta {
   mazo: 'normal' | 'rapida' | 'turno';
   /** Solo lo traen las calientes de nivel 2 y 3. */
   nivel?: Nivel;
+  /** No sale en modo familiar. */
+  grandes?: boolean;
 }
 /** Carta de los juegos por rondas (mazos.json). */
 export interface Tarjeta {
@@ -32,6 +34,8 @@ export interface Tarjeta {
   modo?: Modo; picante?: boolean; nivel?: Nivel; grupo?: string; temporada?: Temporada;
   /** Las respuestas de ¿Me conoces?, las 4 palabras prohibidas o los dos extremos de Sintonía o las 5 columnas de ¡Basta! */
   opciones?: string[];
+  /** No sale en modo familiar. */
+  grandes?: boolean;
 }
 export type Fase = 'preparar' | 'jugar' | 'ver' | 'responder' | 'votar' | 'adivinar' | 'elegir' | 'resultado'
   | 'entregar' | 'revisar' | 'escribir' | 'dibujar' | 'describir' | 'album' | 'papel' | 'noche' | 'bruja' | 'dia' | 'atardecer';
@@ -84,6 +88,8 @@ export interface Ronda {
   cartas: number[] | null;
   /** Sintonía: el punto secreto. La bomba: los segundos que dura. */
   dato: number | null;
+  /** Cuando se juega por equipos. */
+  equipos?: EquiposRonda | null;
   /** Sintonía: la pista. Puro cuento: 'si' era verdad, 'no' era cuento. */
   pista: string | null;
   mas: Partial<Mas> | null;
@@ -169,6 +175,10 @@ export interface Sala {
   nivel: Nivel;
   /** Modo tragos: quien pierde toma, o cumple un reto. */
   tragos: boolean;
+  /** Modo familiar: sin alcohol, sin ligue y sin preguntas incómodas. */
+  familiar: boolean;
+  /** Mímica, Palabra prohibida, ¡Basta! y Papelitos se juegan por equipos. */
+  equipos: boolean;
   empezada: string | null; termina: string | null; soyCreador: boolean; revancha: string | null;
   /** Puntos con los que se acaba la partida, si el modo tiene meta. */
   meta: number | null;
@@ -183,6 +193,8 @@ export interface Jugador {
   escudo: boolean; creador: boolean; activo: boolean; aceptaPicantes: boolean; sinAlcohol: boolean;
   /** El dibujo que escogió, y la última reacción que mandó. */
   cara: number | null; gesto: { n: number; en: string } | null;
+  /** Su equipo, si juegan así: 0 es Sol y 1 es Luna. */
+  bando: 0 | 1 | null;
 }
 export interface EnMano { id: string; carta: number; soloPara: string | null; }
 export type EstadoJugada =
@@ -195,13 +207,19 @@ export interface Jugada {
   /** Pregunta o reto: el texto, si es de las del grupo. */
   propia: string | null;
 }
+/** Quiénes van en cada equipo, lo que llevaban antes de esta ronda y lo que ganaron en ella. `hojas`: lo que juntó cada uno en ¡Basta! */
+export interface EquiposRonda { de: [string[], string[]]; lleva: [number, number]; gano?: [number, number]; hojas?: [number, number]; }
+/** Lo que se cuenta de cada quien para los premios de la noche (ver mdu_hazanas y premios.ts). */
+export type Hazana = 'confeso' | 'santo' | 'votado' | 'nombrado' | 'engano' | 'olfato' | 'conoce' | 'misterio' | 'actua' | 'explica' | 'adivina' | 'bomba' | 'rapidez' | 'lento' | 'sintonia' | 'chiste' | 'estrellas' | 'letras' | 'oveja' | 'rebano' | 'valiente' | 'sincero' | 'paso' | 'gano' | 'segundo' | 'tercero';
 /** La noche de juegos: lo que llevan jugado en la sala y lo que sigue. */
 export interface Noche {
   num: number;
   /** Ya dijeron quién ganó la noche. */
   fin: boolean;
   /** Alguien pidió esperar antes de pasar al juego que sigue. */
-  pausa: boolean; lista: Tipo[]; juegos: { tipo: Tipo; puntos: Record<string, number> }[];
+  pausa: boolean; lista: Tipo[]; juegos: { tipo: Tipo; puntos: Record<string, number>; /** Si lo jugaron por equipos, cómo quedaron. */ equipos?: { de: [string[], string[]]; total: [number, number] } | null }[];
+  /** Al acabar: lo que hizo cada quien, en números. */
+  hazanas?: Record<string, Partial<Record<Hazana, number>>> | null;
 }
 /** Una pregunta escrita por mí. */
 export interface Propia { id: string; mazo: MazoPropio; texto: string; }

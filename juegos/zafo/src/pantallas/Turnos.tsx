@@ -4,6 +4,7 @@ import { codigoDe } from '../nube';
 import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
 import { Carta } from '../piezas/Carta';
+import { NoGusta } from '../piezas/NoGusta';
 import { IconoModo, Reverso } from '../piezas/Trazos';
 import { Cara } from '../piezas/Persona';
 import { aro, coloresDe, estalla } from '../efectos';
@@ -74,6 +75,7 @@ export function Turnos({ estado, conexion, alSalir }: { estado: Estado; conexion
             </>}
             {mio && !carta && <p className="suave centrado">{T.escoge}</p>}
             {!mio && !carta && <p className="centrado"><strong>{T.escogiendo(quien)}</strong></p>}
+            {abierta && carta && !abierta.propia && !carta.picante && <NoGusta key={carta.num} de="carta" num={carta.num} />}
             {!mio && <p className="suave centrado">{sigue?.id === yo.id ? T.sigues : T.sigue(sigue?.nombre ?? '')}</p>}
             {!mio && sala.saltar && new Date(sala.saltar).getTime() <= ahora() && <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer('saltar')}>{T.saltar(quien)}</button>}
           </div>

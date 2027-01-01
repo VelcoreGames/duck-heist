@@ -8,6 +8,7 @@ import { tiembla, useCuenta, useDespierto } from '../reloj';
 import { suena } from '../sonidos';
 import type { Jugador, Ronda } from '../tipos';
 import { R, T } from '../textos';
+import { F } from '../textosFamilia';
 
 /** Lo que dura un turno de Palabra prohibida o de Mímica. */
 export const MINUTO = 60;
@@ -74,10 +75,10 @@ export function Explica({ sala, ronda: r, yo, gente, todos, ahora, ocupado, envi
         <p className="palabra-grande" data-larga={palabra.nombre.length > 16 || undefined}>{palabra.nombre}</p>
         {palabra.opciones && <ul className="prohibidas">{palabra.opciones.map(p => <li key={p}>{p}</li>)}</ul>}
       </div></div>
-      <div className="ronda-titulo" aria-live="polite">{acabo ? <><h1>{R.seAcabo}</h1><p className="suave">{R.laUltima(palabra.nombre)}</p></> : otros.length > 1 && <p className="suave">{R.quienAtino}</p>}</div>
+      <div className="ronda-titulo" aria-live="polite">{acabo ? <><h1>{R.seAcabo}</h1><p className="suave">{R.laUltima(palabra.nombre)}</p></> : r.equipos ? <p className="suave">{F.soloTuEquipo}</p> : otros.length > 1 && <p className="suave">{R.quienAtino}</p>}</div>
       <div className="crece" />
-      {otros.length === 1
-        ? <button type="button" data-suena="puntos" className="boton verde" onClick={() => anotar(otros[0].id)}>{acabo ? R.laUltimaSi : R.leAtino}</button>
+      {r.equipos || otros.length === 1
+        ? <button type="button" data-suena="puntos" className="boton verde" onClick={() => anotar(r.equipos ? 'si' : otros[0].id)}>{acabo ? R.laUltimaSi : r.equipos ? F.atinaron : R.leAtino}</button>
         : <div className="personas" data-muchas={otros.length > 4 || undefined}>{otros.map(j => <Persona key={j.id} j={j} yo={yo} todos={todos} suenaA="puntos" alTocar={() => anotar(j.id)} />)}</div>}
       <button type="button" data-suena="paso" className="enlace" onClick={() => anotar('')}>{acabo ? R.laUltimaNo : R.pasar}</button>
     </section>

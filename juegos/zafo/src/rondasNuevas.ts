@@ -1,6 +1,7 @@
 import type { Estado, Papel, Ronda } from './tipos';
 import type { Fila, Resultado } from './rondas';
 import { lista } from './textos.ts';
+import { F } from './textosFamilia.ts';
 import { N, PAPEL } from './textosNuevos.ts';
 
 /** Los juegos por rondas de la 1.7. Su pantalla está en pantallas/RondasNuevas.tsx. */
@@ -33,7 +34,14 @@ export function resultadoNuevo({ jugadores, yo }: Pick<Estado, 'jugadores' | 'yo
   switch (r.juego) {
     case 'basta': {
       const hojas = (m.hojas ?? []).map(h => ({ ...h, suma: h.palabras.reduce((s, p) => s + p.vale, 0) })).sort((a, b) => b.suma - a.suma), max = hojas[0]?.suma ?? 0;
-      const ganan = hojas.filter(h => max > 0 && h.suma === max);
+      const ganan = hojas.filter(h => max > 0 && h.suma === max), eq = r.equipos?.hojas;
+      if (r.equipos && eq) {
+        const gana = eq[0] === eq[1] ? -1 : eq[0] > eq[1] ? 0 : 1, suyo = (id: string) => (r.equipos!.de[0].includes(id) ? 0 : 1);
+        return {
+          titulo: !eq[0] && !eq[1] ? N.sinHojas : gana < 0 ? F.hojasIguales : F.hojaDe(gana), sub: eq[0] || eq[1] ? F.hojas(eq[0], eq[1]) : '',
+          filas: hojas.map(h => de(h.jugador, h.palabras.filter(p => p.vale).map(p => p.t).join(', ') || N.nada, h.suma, suyo(h.jugador) === gana)),
+        };
+      }
       return {
         titulo: !max ? N.sinHojas : ganan.length > 1 ? N.hojasIguales : N.laMejorHoja(tu(ganan[0].jugador)), sub: '',
         filas: hojas.map(h => de(h.jugador, h.palabras.filter(p => p.vale).map(p => p.t).join(', ') || N.nada, h.suma, max > 0 && h.suma === max)),

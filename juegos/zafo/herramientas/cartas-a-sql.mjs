@@ -15,8 +15,8 @@ const bloque = (tabla, columnas, filas) => [
   `update public.${tabla} set activa=false where temporada is not null or num not in (${filas.map(f => f.num).join(',')});`,
 ].join('\n');
 
-const cartas = leer('../src/cartas.json').map(c => ({ nivel: 1, temporada: null, ...c }));
-const mazos = leer('../src/mazos.json').map(c => ({ modo: 'todos', picante: false, nivel: 1, grupo: null, temporada: null, ...c }));
+const cartas = leer('../src/cartas.json').map(c => ({ nivel: 1, temporada: null, grandes: false, ...c }));
+const mazos = leer('../src/mazos.json').map(c => ({ modo: 'todos', picante: false, nivel: 1, grupo: null, temporada: null, grandes: false, ...c }));
 writeFileSync(archivo, `-- Me Debes Una: todas las cartas. Lo escribe juegos/zafo/herramientas/cartas-a-sql.mjs; no se edita a mano.
 -- Va después de 20261231_me_debes_una_rondas.sql. Se puede aplicar cuantas veces haga falta: no toca reglas ni partidas.
 begin;
@@ -27,13 +27,16 @@ alter table public.mdu_tarjetas add column if not exists nivel smallint not null
 -- La que solo sale en sus fechas: anonuevo, amor, patrias, muertos o posadas. Las fechas están en private.mdu_temporada.
 alter table public.mdu_cartas add column if not exists temporada text;
 alter table public.mdu_tarjetas add column if not exists temporada text;
+-- La que no sale en modo familiar: habla de alcohol, de ligue o es incómoda frente a niños y abuelos.
+alter table public.mdu_cartas add column if not exists grandes boolean not null default false;
+alter table public.mdu_tarjetas add column if not exists grandes boolean not null default false;
 
-${bloque('mdu_cartas', ['num', 'familia', 'modo', 'picante', 'nivel', 'noche', 'nombre', 'mazo', 'temporada'], cartas)}
+${bloque('mdu_cartas', ['num', 'familia', 'modo', 'picante', 'nivel', 'noche', 'nombre', 'mazo', 'temporada', 'grandes'], cartas)}
 
 alter table public.mdu_tarjetas drop constraint if exists mdu_tarjetas_mazo_check, add constraint mdu_tarjetas_mazo_check
   check (mazo in (${[...new Set(mazos.map(c => c.mazo))].map(t).join(',')}));
 
-${bloque('mdu_tarjetas', ['num', 'mazo', 'modo', 'picante', 'nivel', 'grupo', 'nombre', 'temporada'], mazos)}
+${bloque('mdu_tarjetas', ['num', 'mazo', 'modo', 'picante', 'nivel', 'grupo', 'nombre', 'temporada', 'grandes'], mazos)}
 
 commit;
 `);

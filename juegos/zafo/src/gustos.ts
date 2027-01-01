@@ -40,6 +40,11 @@ export const anotarUltimo = (t: Tipo) => { if (!esCaliente(t)) guardar(ULTIMOS, 
 export const gustoGuardado = (): { gente: number; ambiente: Ambiente } => { const g = leer<{ gente?: number; ambiente?: Ambiente }>(GUSTO, {}); return { gente: Math.min(10, Math.max(2, Number(g.gente) || 4)), ambiente: g.ambiente === 'tranquilo' || g.ambiente === 'pareja' ? g.ambiente : 'fiesta' }; };
 export const guardarGusto = (g: { gente: number; ambiente: Ambiente }) => guardar(GUSTO, g);
 
+const FAMILIAR = 'mdu_familiar';
+/** Si en este celular se juega en modo familiar. Lo siguen las salas que se crean aquí y los juegos de un solo celular. */
+export const esFamiliar = () => leer<unknown>(FAMILIAR, false) === true;
+export const ponerFamiliar = (si: boolean) => guardar(FAMILIAR, si);
+
 /** El dorso de las cartas. El de siempre es el de Zafo, que va sin nada. */
 export const DORSOS = ['', 'rayas', 'talavera', 'papel', 'escamas', 'oro'] as const;
 const DORSO = 'mdu_dorso';

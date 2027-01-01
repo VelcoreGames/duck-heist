@@ -1,16 +1,9 @@
 /* Golpes a tiempo, reacciones, automático, velocidad, derrota, dificultad y Hazañas, en la página de verdad.
    Uso: node pruebas/retos.js [pc|movil|apaisado] [carpeta para fotos] */
-const { open } = require('./navegador.js'), [, , K = 'pc', DIR = ''] = process.argv;
+const { open } = require('./navegador.js'), { motor } = require('./partida.js'), [, , K = 'pc', DIR = ''] = process.argv;
 (async () => {
   const { b, p, err } = await open(K); let mal = 0; const ok = (v, t) => { if (!v) mal++; console.log(v ? 'ok   ' : 'FALLA', `${K} · ${t}`); }, foto = async n => { if (DIR) { await p.waitForTimeout(120); await p.screenshot({ path: `${DIR}/${K}_${n}.png` }); } };
-  await p.evaluate(() => {
-    const A = AF, ch = new MessageChannel(), nap = () => new Promise(r => { ch.port1.onmessage = r; ch.port2.postMessage(0); }), T = window.T = { A, vio: [] };
-    T.nuevo = (o = {}) => { A.G = A.newState(); Object.assign(A.G, o); A.OPTS.tino = 1; A.OPTS.fast = 0; A.BattleScene.auto = false; A.G.arsenal.push(A.mkWeapon('espada', 'fuego', 30, { iv: 14 }), A.mkWeapon('lanza', 'agua', 30, { iv: 14 })); A.G.flags.hola = A.G.flags.sabe_tino = 1; A.G.haz = A.G.haz || {}; A.Scenes.length = 0; A.Clock.timers.length = 0; A.playWorld(); A.Fade.a = 0; T.fin = null; };
-    T.pelea = o => { T.fin = null; A.world.event(async () => { T.fin = await A.world.battle(o); }); };
-    T.paso = async (f, n = 4000, haz) => { A.Clock.speed = 0; try { for (let i = 0; i < n; i++) { if (f()) return true; A.tick(16); haz?.(A.top); if (i % 8 === 0) await nap(); } return false; } finally { A.Clock.speed = 1; } };
-    T.cmd = () => A.top?.mode === 'cmd' && !!A.top.list; T.orden = k => A.top.list.choose(A.top.list.items.findIndex(i => i.k === k));
-    T.ataca = async i => { T.orden('mano'); await T.paso(() => A.top.mode === 'moves' && A.top.list); if (i >= 0) A.top.list.choose(i); };
-  });
+  await motor(p);
   const E = (f, a) => p.evaluate(f, a);
   /* a tiempo */
   await E(() => { T.nuevo(); window.A_ = T.A; T.pelea({ n: 1, tr: { n: 'Prueba', look: A_.newState().look, n_: 1, gold: 100, a: '', b: 'x', c: 'x' }, foe: [A_.mkWeapon('mazo', 'luz', 40)] }); }).catch(() => { });
@@ -37,7 +30,7 @@ const { open } = require('./navegador.js'), [, , K = 'pc', DIR = ''] = process.a
   /* hazañas */
   ok(await E(async () => { T.nuevo(); AF.G.count.caught = 26; const o = AF.G.gold, s = AF.G.bag.sello_t || 0, m = AF.G.bag.sello_m || 0; const l = AF.Hazanas.revisa(), l2 = AF.Hazanas.revisa(); return l.length === 2 && !l2.length && AF.G.gold === o + 1500 && AF.G.bag.sello_t === s + 1 && AF.G.bag.sello_m === m + 1 && AF.HAZANAS.every(h => h.v() >= 0 && h.p.every(i => AF.ITEMS[i]) && h.m[0] < h.m[1] && h.m[1] < h.m[2]); }), 'Hazañas: entrega una vez lo cumplido');
   await E(async () => { AF.run(new AF.HazanasScene()); }); await foto('hazanas'); await E(() => { AF.top.done(); AF.run(new AF.CardScene()); }); await foto('ficha'); ok(await E(() => { AF.top.key('a'); const r = AF.top instanceof AF.HazanasScene; AF.top.key('b'); AF.top.key('b'); return r; }), 'la Ficha abre Hazañas');
-  await E(() => { AF.run(new AF.OptionsScene()); const s = AF.top; s.list.cur = s.list.items.findIndex(i => i.k === 'dif'); }); ok(await E(() => AF.top.list.cur >= 0 && (() => { const s = AF.top, i = s.list.items[s.list.cur]; s.list.choose(s.list.cur); return AF.G.dif === 2; })()), 'la dificultad se cambia en Opciones'); await foto('opciones');
+  await E(() => { AF.run(new AF.OptionsScene()); AF.top.busca('dif'); }); ok(await E(() => AF.top.list.cur >= 0 && (() => { const s = AF.top, i = s.list.items[s.list.cur]; s.list.choose(s.list.cur); return AF.G.dif === 2; })()), 'la dificultad se cambia en Opciones'); await foto('opciones');
   await E(() => { AF.top.done(); const s = new AF.CodexScene(); AF.run(s); s.tab = 3; }); await foto('codice');
   /* partidas de antes */
   ok(await E(() => { AF.top.done(); const d = JSON.parse(JSON.stringify(AF.G)); delete d.haz; delete d.dif; delete d.count.perf; delete d.opts; const g = AF.readSave(JSON.stringify({ ...d, at: 1 })); return g.dif === 1 && g.haz && g.count.perf === 0; }), 'una partida de antes se abre igual');

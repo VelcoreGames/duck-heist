@@ -7,7 +7,7 @@ const DIFIC = [
   { n: 'Normal', d: 'Como se pensó el juego.' },
   { n: 'Leyenda', d: 'Pegan y aguantan más, pero los duelos pagan mitad más de oro.' }
 ];
-const DURACION = ['No', 'Rápido', 'Máximo'], ATIEMPO = ['Automático', 'Normal', 'Fácil'];
+const DURACION = ['Normal', 'Rápido', 'Máximo'], ATIEMPO = ['Automático', 'Normal', 'Fácil'];
 
 /* ---------- Hazañas: tres grados por lo que ya haces al jugar; el premio llega solo ---------- */
 const HAZANAS = [
@@ -39,13 +39,13 @@ const Hazanas = {
 };
 class HazanasScene {
   constructor() { this.list = new List({ items: HAZANAS, onPick: () => { }, onBack: () => this.done(), render: (h, x, y, w, rh, sel) => {
-    if (sel) { box(x, y, w, rh, '#40301e'); cursor(x + 3, y + (rh - 11) / 2); } const g = Hazanas.grado(h), ty = y + (rh - 11) / 2, v = h.v(), m = h.m[Math.min(g, 2)], r = g > 2 ? 'Completa' : `${Math.min(v, m)}/${m}`;
-    for (let i = 0; i < 3; i++) { box(x + 13 + i * 9, ty + 2, 7, 7, '#141118'); box(x + 14 + i * 9, ty + 3, 5, 5, i < g ? GRADO_C[i] : '#3a3540'); } text(fit(h.n, w - 54 - textW(r)), x + 43, ty, g > 2 ? '#a8a098' : INK); textR(r, x + w - 6, ty, g > 2 ? '#48a060' : '#a05020', SH_D);
+    if (sel) { fila(x, y, w, rh); cursor(x + 3, y + (rh - 11) / 2); } const g = Hazanas.grado(h), ty = y + (rh - 11) / 2, v = h.v(), m = h.m[Math.min(g, 2)], r = g > 2 ? 'Completa' : `${Math.min(v, m)}/${m}`;
+    for (let i = 0; i < 3; i++) { box(x + 13 + i * 9, ty + 2, 7, 7, '#141118'); box(x + 14 + i * 9, ty + 3, 5, 5, i < g ? GRADO_C[i] : '#3a3540'); } text(fit(h.n, w - 54 - textW(r)), x + 43, ty, g > 2 ? '#a8a098' : INK); textR(r, x + w - 6, ty, g > 2 ? '#78d080' : sel ? '#ffd890' : '#d89050', SH_D);
   } }); }
   key(a) { this.list.key(a); }
   draw() {
-    menuBg('Hazañas', '#a07830'); backBtn(this); const w = Math.min(View.W - 10, 320), x = (View.W - w) / 2, ph = 44, rh = View.touch ? 20 : 17, vis = Math.min(HAZANAS.length, Math.floor((View.H - 24 - ph - 20) / rh)), h = this.list.items[this.list.cur], g = Hazanas.grado(h);
+    menuBg('Hazañas', '#a07830', 'hazanas'); backBtn(this); const w = Math.min(View.W - 10, 320), x = (View.W - w) / 2, ph = 44, rh = View.touch ? 20 : 17, vis = Math.min(HAZANAS.length, Math.floor((View.H - 24 - ph - 20) / rh)), h = this.list.items[this.list.cur], g = Hazanas.grado(h);
     win(x, 21, w, vis * rh + 14); this.list.rh = rh; this.list.draw(x + 7, 28, w - 14, vis * rh); const y = View.H - ph - 3; win(x, y, w, ph);
-    text(fit(`${h.v()} ${h.d}`, w - 22), x + 11, y + 8); text(fit(g > 2 ? 'Ya tienes los tres grados.' : `${GRADO[g]}: ${ITEMS[h.p[g]].n} y ${GRADO_ORO[g]} de oro`, w - 22), x + 11, y + 22, '#a05020', SH_D);
+    text(fit(`${h.v()} ${h.d}`, w - 22), x + 11, y + 8); text(fit(g > 2 ? 'Ya tienes los tres grados.' : `${GRADO[g]}: ${ITEMS[h.p[g]].n} y ${GRADO_ORO[g]} de oro`, w - 22), x + 11, y + 22, '#e0a060', SH_D);
   }
 }

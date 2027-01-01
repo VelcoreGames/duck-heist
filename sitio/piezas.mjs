@@ -3,6 +3,7 @@
  * de sitio/juegos.mjs y regresa HTML. En las páginas se piden con {{nombre}}; los textos van [[español||english]].
  */
 import qrcode from 'qrcode-generator';
+import { ESCENAS } from './escenas.mjs';
 import { TIPOS } from './juegos.mjs';
 
 export const CASA = 'https://velcoregames.com';
@@ -196,22 +197,41 @@ export const migas = l => ({ '@type': 'BreadcrumbList', itemListElement: l.map((
 /* ---------- El inicio ---------- */
 /** Hasta ocho juegos caben todos en grande. Con más, van grandes los destacados y el resto en repisas por tipo. */
 export const CABEN = 8;
+const principales = todos => (todos.length <= CABEN ? todos : todos.filter(j => j.destacado).slice(0, CABEN));
+/** El escenario del inicio: cada juego llena la pantalla con su partida, y abajo se escoge cuál. Lo mueve codigo/inicio.js. */
+export function escenario(todos) {
+  const l = principales(todos), cel = f => (f.endsWith('.webp') ? `<img src="/media/${f}" width="520" height="1125" loading="lazy" alt="">` : `<video muted loop playsinline preload="none" poster="/media/${f}.webp" width="440" height="880" data-src="/media/${f}.mp4"></video>`);
+  const medio = (j, e) => (e.video ? `<video class="llena" muted loop playsinline preload="none" poster="/media/inicio/${e.video}.webp" width="1280" height="720" data-src="/media/inicio/${e.video}.mp4"></video>` : e.celes ? `<div class="celes">${e.celes.map(c => `<span>${cel(c)}</span>`).join('')}</div>` : `<div class="suelto c-${j.id}" style="--c:${j.colores.muro}"><span class="arte">${j.cartel}</span></div>`);
+  return `<div class="escenas" id="escenas">${l.map((j, n) => { const e = ESCENAS[j.id] || { fondo: j.colores.letra, tinta: '#fff' };
+    return `<article class="escena e-${j.id}${e.video ? ' con-video' : ''}${e.clara ? ' clara' : ''}${n ? '' : ' va'}" id="e-${j.id}" role="tabpanel" aria-labelledby="p-${j.id}" style="--f:${e.fondo};--g:${e.luz || e.fondo};--te:${e.tinta};--a:${j.colores.acento};--l:${j.colores.letra}">
+<div class="medio" aria-hidden="true">${medio(j, e)}</div>
+<div class="caja"><div class="dice"><h2>${e.titulo || e.logo ? `<span class="sr">${j.nombre}</span><span class="titulo" aria-hidden="true">${e.titulo || j.logo}</span>` : j.nombre}</h2>
+<p class="lema">${di(...j.lema)}</p>
+<p class="que">${[cuantos(j.personas), j.soloCel ? ['En tu celular', 'On your phone'] : ['PC y celular', 'PC and phone'], j.sinInternet && !j.jugarCel && ['También sin internet', 'Offline too']].filter(Boolean).map(x => `<span>${di(...x)}</span>`).join('')}</p>
+<div class="acciones"><a class="btn jugar-ya" ${aJugar(j)} data-juego="${j.id}">${ic('play')}${j.soloCel ? `<span class="solo-pc">${di('Jugar en el celular', 'Play on your phone')}</span><span class="solo-cel">${di('Jugar', 'Play')}</span>` : di('Jugar', 'Play')}</a><a class="btn mas" href="${pagina(j)}">${di('Conocerlo', 'Take a look')}</a></div></div></div>
+</article>`; }).join('\n')}</div>
+<div class="escoge"><div class="caja"><div class="fichas" id="fichas" role="tablist" aria-label="Juegos / Games">${l.map((j, n) => `<button type="button" role="tab" class="ficha c-${j.id}" id="p-${j.id}" aria-controls="e-${j.id}" aria-selected="${!n}" tabindex="${n ? -1 : 0}" style="--c:${j.colores.muro}"><span class="mini c-${j.id}" aria-hidden="true"><span class="arte">${j.cartel}</span></span><b>${j.nombre}</b><i aria-hidden="true"></i></button>`).join('')}</div>
+<button type="button" class="redondo para" id="para" hidden><svg class="ic i-pausa" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="3.4"/></svg>${ic('play', 'i-sigue')}</button></div></div>`;
+}
+/** Con quién se juega: las preguntas que de verdad separan unos juegos de otros. */
+const CON = [['solo', ['Yo solo', 'Just me'], j => j.personas[0] === 1], ['amigos', ['Con más gente', 'With others'], j => j.personas[1] > 1], ['mando', ['Con control', 'With a gamepad'], j => j.control], ['aire', ['Sin internet', 'Offline'], j => j.sinInternet]];
 export function pared(todos) {
-  if (todos.length <= CABEN) return `<div class="carteles de-${todos.length}" id="juegos">${todos.map(j => cartel(j)).join('\n')}</div>`;
-  const grandes = todos.filter(j => j.destacado).slice(0, 4), resto = todos.filter(j => !grandes.includes(j));
+  const grandes = principales(todos), resto = todos.filter(j => !grandes.includes(j));
   const repisas = Object.keys(TIPOS).map(t => [t, resto.filter(j => j.tipo === t)]).filter(([, l]) => l.length).sort((a, b) => b[1].length - a[1].length);
-  return `<div class="carteles de-${grandes.length}" id="juegos">${grandes.map(j => cartel(j)).join('\n')}</div>
-${repisas.map(([t, l]) => { const n = todos.filter(j => j.tipo === t).length; return `<section class="repisa" aria-labelledby="r-${t}"><div class="repisa-cab"><h2 id="r-${t}">${di(...TIPOS[t])}</h2><a class="enlace" href="/juegos/?tipo=${t}">${n === 1 ? di('Verlo', 'See it') : di(`Ver los ${n}`, `See all ${n}`)}</a></div><div class="carteles desliza">${l.slice(0, 6).map(j => cartel(j, { titulo: 'h3', dice: 'tipo' })).join('\n')}</div></section>`; }).join('\n')}
-<p class="todos"><a class="btn" href="/juegos/">${di(`Ver los ${todos.length} juegos`, `See all ${todos.length} games`)}</a></p>`;
+  const con = CON.filter(([, , f]) => { const n = grandes.filter(f).length; return n && n < grandes.length; });
+  return `<div class="pared-cab"><h2 id="t-pared">${di('¿Cómo vas a jugar?', 'How are you playing?')}</h2><div class="con" id="con" role="group" aria-labelledby="t-pared" hidden><button type="button" data-con="" aria-pressed="true">${di('Ver todos', 'See all')}</button>${con.map(([k, t]) => `<button type="button" data-con="${k}" aria-pressed="false">${di(...t)}</button>`).join('')}</div></div>
+<div class="carteles desliza de-${grandes.length}" id="juegos">${grandes.map(j => cartel(j, { titulo: 'h3' }).replace('<article ', `<article data-va="${CON.filter(([, , f]) => f(j)).map(([k]) => k).join(' ')}" `)).join('\n')}</div>
+${repisas.map(([t, l]) => { const n = todos.filter(j => j.tipo === t).length; return `<section class="repisa" aria-labelledby="r-${t}"><div class="repisa-cab"><h2 id="r-${t}">${di(...TIPOS[t])}</h2><a class="enlace" href="/juegos/?tipo=${t}">${n === 1 ? di('Verlo', 'See it') : di(`Ver los ${n}`, `See all ${n}`)}</a></div><div class="carteles desliza">${l.slice(0, 6).map(j => cartel(j, { titulo: 'h3', dice: 'tipo' })).join('\n')}</div></section>`; }).join('\n')}${resto.length ? `
+<p class="todos"><a class="btn" href="/juegos/">${di(`Ver los ${todos.length} juegos`, `See all ${todos.length} games`)}</a></p>` : ''}`;
 }
 /** La pared toma la luz del juego que se señala. */
-export const luces = todos => { const l = todos.length <= CABEN ? todos : todos.filter(j => j.destacado).slice(0, 4), n = Math.min(Math.max(l.length, 3), 4); return l.map((j, i) => `.pared:has(.c-${j.id}:is(:hover,:focus-within)){--luz:${j.colores.luz || j.colores.muro};--foco:${Math.round((i % n + .5) / n * 100)}%}`).join('\n'); };
+export const luces = todos => { const l = principales(todos); return l.map((j, i) => `.pared:has(.c-${j.id}:is(:hover,:focus-within)){--luz:${j.colores.luz || j.colores.muro};--foco:${Math.round((i + .5) / l.length * 100)}%}`).join('\n'); };
 
 export function reciente(todos) {
-  const l = todos.filter(j => j.novedades?.length).map(j => [j, ...j.novedades[0]]).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 4); if (!l.length) return '';
+  const l = todos.filter(j => j.novedades?.length).map(j => [j, ...j.novedades[0]]).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 6); if (!l.length) return '';
   return `<section class="reciente" id="nuevo" aria-labelledby="t-nuevo"><div class="caja">
 <h2 id="t-nuevo">${di('Lo nuevo', 'What’s new')}</h2>
-<ul>${l.map(([j, f, t, d]) => `<li><a href="${pagina(j)}#novedades"><span class="mini c-${j.id}" style="--c:${j.colores.muro}" aria-hidden="true"><span class="arte">${j.cartel}</span></span><span><b><em>${j.nombre}</em> ${di(...t)}</b><p>${di(...d)}</p></span>${fecha(f)}</a></li>`).join('')}</ul>
+<ul>${l.map(([j, f, t, d]) => `<li><a href="${pagina(j)}#novedades"><span class="mini c-${j.id}" style="--c:${j.colores.muro}" aria-hidden="true"><span class="arte">${j.cartel}</span></span><span><small>${j.nombre}, ${fecha(f)}</small><b>${di(...t)}</b><p>${di(...d)}</p></span></a></li>`).join('')}</ul>
 </div></section>`;
 }
 

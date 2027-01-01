@@ -234,7 +234,7 @@ test('antes de empezar también se cambia de juego', async () => {
 
 test('borrar la sala o repetir el catálogo no deja nada a medias', async () => {
   const j = await jugar('frase', { nombres: TRES }); await j.ok(j.gente[0], 'responder', String((await j.ve(j.gente[0])).mano[0])); const antes = await j.gente[1].estado();
-  for (const f of ['20261231_me_debes_una_rondas.sql', '20270101_me_debes_una_cartas.sql', '20270103_me_debes_una_mas_modos.sql', '20270104_me_debes_una_baraja.sql', '20270105_me_debes_una_diecisiete.sql', '20270106_me_debes_una_sin_fichas.sql', '20270107_me_debes_una_sin_fichas.sql', '20270108_me_debes_una_noche.sql']) await db.pool.query(readFileSync(new URL(`../../../supabase/migrations/${f}`, import.meta.url), 'utf8'));
+  for (const f of ['20261231_me_debes_una_rondas.sql', '20270101_me_debes_una_cartas.sql', '20270103_me_debes_una_mas_modos.sql', '20270104_me_debes_una_baraja.sql', '20270105_me_debes_una_diecisiete.sql', '20270106_me_debes_una_sin_fichas.sql', '20270107_me_debes_una_sin_fichas.sql', '20270108_me_debes_una_noche.sql', '20270109_me_debes_una_gente.sql', '20270110_me_debes_una_familia.sql']) await db.pool.query(readFileSync(new URL(`../../../supabase/migrations/${f}`, import.meta.url), 'utf8'));
   assert.deepEqual((await j.gente[1].estado()).ronda, antes.ronda);
   await j.gente[0].llamar('borrar', { p_sala: j.sala });
   for (const t of ['rondas where sala_id=$1', 'remates where jugador_id in (select id from public.mdu_jugadores where sala_id=$1)']) assert.equal((await db.sql(`select 1 from public.mdu_${t}`, [j.sala])).length, 0);

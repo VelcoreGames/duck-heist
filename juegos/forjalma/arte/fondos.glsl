@@ -2,7 +2,9 @@
 precision highp float; precision highp int;
 // Fondos de duelo: una escena por zona (ESC). Salen relieve, luz y material; fondos.py les pone el color de la zona.
 // materiales: 1 piedra 2 suelo 3 camino 4 follaje 5 madera 6 hierro 7 brasa 8 agua 9 hueso 10 oro 11 cielo lejano 12 luz fría 13 tela 14 losa 15 nieve 16 a 19 vidrio
-#if ESC==23
+#if ESC==24
+#define HZ 292.
+#elif ESC==23
 #define HZ 280.
 #else
 #define HZ 174.
@@ -266,10 +268,28 @@ vec2 esc(vec3 p){vec2 r=vec2(99,1);
   for(int i=0;i<10;i++){float f=float(i);U(roca(p,vec3(-8.+f*1.62,.0,2.5+1.3*h2(f+4.)),vec3(.38,.24,.32)*(.6+.9*h2(f)),f*3.),1.)}
   return r;}
 #endif
+#if ESC==24
+// La gran fragua: fondo de los menús. Lo vivo va a los lados, porque el centro lo tapan las ventanas
+vec2 esc(vec3 p){vec2 r=vec2(99,1);float X=p.x-.2;vec3 a=vec3(abs(X),p.yz);
+  U(losas(p)*.8,14.)
+  {float w=ladr(p,p.z+7.2);U(w*.8,1.)}
+  // horno mayor al fondo, con su campana
+  {vec3 q=p-vec3(.2,0,-7.0);float d=bx(q-vec3(0,2.,.5),vec3(3.1,2.2,.9),.06);d=min(d,bx(q-vec3(0,6.,.3),vec3(2.1-.16*(q.y-4.),2.4,.8),.06));float ar=max(abs(q.x)-1.75,q.y-1.5);ar=min(ar,length(vec2(q.x,(q.y-1.5)*1.1))-1.75);d=max(d,-max(ar,-(q.z-.1)));d+=.03*S(.42,.5,abs(fract(q.y*1.7)-.5));U((d-.05*fb(q*3.))*.8,14.) U(max(abs(ar-.10)-.13,abs(q.z-1.42)-.10)*.8,10.) U(bx(q-vec3(0,4.15,.7),vec3(3.35,.15,1.15),.03),14.) float fl=9.;for(int i=0;i<7;i++){float f=float(i)-3.;vec3 k=q-vec3(f*.44+.12*sin(q.y*5.+f*2.),.2,.55+.12*sin(f*5.));fl=sm(fl,cn(k,vec3(0,0,0),vec3(.05*f,1.15+.75*h2(f+9.)-.14*abs(f),0),.34,.015),.16);}U((fl-.05*fb(q*6.))*.7,7.)for(int i=0;i<5;i++){float f=float(i)-2.;C2(q,vec3(f*.6-.35,.12,.95),vec3(f*.6+.35,.16+.1*sin(f*4.),.8),.14,.13,5.)}}
+  // columnas con vigas
+  for(int i=0;i<2;i++){float x=i==0?4.35:8.3;vec3 q=a-vec3(x,0,-5.6+.7*float(i));r=columna(q,vec3(0),.42,6.5,0.,r,14.);}
+  // cadenas con armas colgadas
+  for(int i=0;i<4;i++){float f=float(i);float x=i<2?-3.3-2.4*f:3.5+2.5*(f-2.);r=cadena(p,x,-3.8+.5*f*.4,2.9+.5*sin(f*3.),r);vec3 q=p-vec3(x,2.75+.5*sin(f*3.),-3.8+.2*f);q=ry(q,.4*sin(f*2.));float h=1.35;float d=max((abs(q.x)-.10)*.7,max(abs(q.z)-.03+.08*abs(q.x),abs(q.y+h*.5+.25)-h*.5+abs(q.x)*.6));d=min(d,bx(q-vec3(0,-.22,0),vec3(.32,.05,.06),.02));U(d*.8,6.) U(cn(q,vec3(0,-.2,0),vec3(0,.16,0),.04,.04),10.)}
+  // yunque a la izquierda y barril de temple con espadas a la derecha
+  {vec3 q=(p-vec3(-4.9,.0,.6))/1.25;q=ry(q,.35);U((cil(q-vec3(0,.34,0),.52,.36)-.02*sin(atan(q.x,q.z)*16.))*1.,5.) vec3 k=q-vec3(0,1.08,0);float d=bx(k,vec3(.60,.17,.27),.03);d=sm(d,cn(k,vec3(-.5,.02,0),vec3(-1.15,.10,0),.16,.012),.06);d=max(d,k.y-.16);d=sm(d,bx(k-vec3(0,-.28,0),vec3(.26,.20,.18),.04),.1);U(d*.8,6.) C2(q,vec3(.15,1.30,.05),vec3(.9,1.72,.1),.05,.05,5.) U(bx(rz(q-vec3(.12,1.36,.05),.5),vec3(.13,.24,.13),.03),6.) U(el(q-vec3(-.25,1.22,0),vec3(.26,.06,.12)),7.)}
+  {vec3 q=p-vec3(5.2,0,.4);float l=length(q.xz);U(max(abs(l-.66-.10*cos((q.y-.6)*2.2))-.05,abs(q.y-.6)-.62)*.9,5.) U(max(l-.60,abs(q.y-.98)-.02),11.) for(int i=0;i<2;i++)U(length(vec2(l-.76,q.y-.3-.62*float(i)))-.045,6.) for(int i=0;i<4;i++){float f=float(i);vec3 k=q-vec3(.34*sin(f*2.1),.5,.30*cos(f*2.1));k=rz(k,.26*sin(f*2.1+.4));float d=max((abs(k.x)-.075)*.7,max(abs(k.z)-.025,abs(k.y-.8)-.8));d=min(d,bx(k-vec3(0,1.6,0),vec3(.25,.04,.05),.02));d=min(d,cn(k,vec3(0,1.6,0),vec3(0,1.98,0),.035,.035));U(d*.8,i==1?10.:6.) U(length(k-vec3(0,2.02,0))-.065,10.)}}
+  r=antorcha(p,vec3(-4.1,2.5,-4.9),r);r=antorcha(p,vec3(4.5,2.5,-4.9),r);
+  r=velas(p,vec3(-6.9,.05,.5),3.,r);r=velas(p,vec3(7.3,.05,.2),5.,r);
+  return r;}
+#endif
 // lo de atrás se repite en espejo hacia la orilla izquierda, para que no quede vacía
 #if ESC==3||ESC==7||ESC==11||ESC==18
 #define MZ -6.
-#elif ESC==21||ESC==17||ESC==2||ESC==1
+#elif ESC==24||ESC==21||ESC==17||ESC==2||ESC==1
 #define MZ 99.
 #else
 #define MZ -99.
