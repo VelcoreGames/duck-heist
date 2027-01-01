@@ -27,6 +27,7 @@ export const TIPOS = {
   cartas: ['Cartas', 'Cards'],
   supervivencia: ['Supervivencia', 'Survival'],
   rpg: ['RPG', 'RPG'],
+  mesa: ['Mesa y acertijos', 'Tabletop and puzzles'],
 };
 
 export const JUEGOS = [
@@ -292,6 +293,39 @@ export const JUEGOS = [
       [['¿Puedo llevar mi partida a otro aparato?', 'Can I move my game to another device?'], ['Sí: con la cuenta, o sacándola a un archivo desde Opciones, en “Partida y copias”.', 'Yes: with an account, or by saving it to a file from Options (“Partida y copias”).']],
       [['¿Funciona sin internet?', 'Does it work offline?'], ['Sí. Después de abrirlo una vez queda guardado en tu aparato.', 'Yes. After you open it once, it stays saved on your device.']],
       [['¿En qué idioma está?', 'What language is it in?'], ['En español.', 'The game is in Spanish.']],
+    ],
+  },
+  {
+    id: 'chiripa',
+    nombre: 'Chiripa',
+    completo: 'Chiripa: 39 juegos para uno',
+    tipo: 'mesa',
+    lema: ['39 juegos para uno, en tres niveles.', '39 games for one, on three levels.'],
+    descripcion: ['Ajedrez, damas, dominó, solitarios, sudoku, buscaminas, póker contra la IA, palabras y más: 39 juegos para uno en una sola app, en fácil, normal y difícil. Gratis, en PC y celular, también sin internet.', 'Chess, checkers, dominoes, solitaire, sudoku, mine finder, poker against the AI, word games and more: 39 games for one in a single app, on easy, normal and hard. Free, on PC and phone, offline too.'],
+    personas: [1, 1],
+    jugar: '/chiripa/',
+    instalar: '/chiripa/?instalar',
+    app: version('chiripa'),
+    apk: apk('chiripa', 'chiripa/publico', '/chiripa/'),
+    unaVersion: true,
+    sinInternet: true,
+    destacado: true,
+    pagina: true,
+    desde: '2027-01-01',
+    colores: { muro: '#eef1ec', acento: '#f2b632', letra: '#12302b' },
+    cartel: '<img src="/media/chiripa/cartel-v1.svg" width="300" height="370" alt="">',
+    imagen: '/chiripa/enlace-v1.jpg',
+    generos: ['Juegos de mesa', 'Solitarios', 'Acertijos'],
+    palabras: 'tablero tableros cartas cards solitario araña buscaminas 2048 gato timbiriche backgammon mancala conquian brisca escoba mahjong memoria sopa de letras bloques hanoi trebol suerte board solitaire spider minesweeper tic tac toe memory word search blocks luck clover alone solo',
+    secciones: [['juegos', 'Los 39', 'All 39'], ['niveles', 'Niveles', 'Levels'], ['instalar', 'Instalar', 'Install']],
+    novedades: [
+      ['2027-01-01', ['Versión 1.0: ya salió Chiripa', 'Version 1.0: Chiripa is out'], ['39 juegos para uno en una sola app: 13 tableros y 6 juegos de cartas contra la IA, 5 solitarios, 7 acertijos, 3 de palabras y 5 de vista y maña. Todos tienen fácil, normal y difícil, guardan tus marcas por nivel y se juegan sin internet. Está en la PC y en app de Android.', '39 games for one in a single app: 13 board games and 6 card games against the AI, 5 solitaires, 7 puzzles, 3 word games and 5 of eye and hand. They all have easy, normal and hard, keep your records per level and work offline. On PC and as an Android app.']],
+    ],
+    preguntas: [
+      [['¿Tengo que crear una cuenta?', 'Do I need an account?'], ['No. Si entras con Google, tu historial y tus marcas te siguen a cualquier computadora o celular.', 'No. If you sign in with Google, your history and records follow you to any computer or phone.']],
+      [['¿El póker es con dinero?', 'Is the poker for real money?'], ['No. Las fichas son de mentiras y no se compran.', 'No. The chips are pretend and can’t be bought.']],
+      [['¿Funciona sin internet?', 'Does it work offline?'], ['Sí. Ábrela una vez con internet y los 39 juegos quedan guardados en tu aparato.', 'Yes. Open it once online and all 39 games stay saved on your device.']],
+      [['¿La app y la PC son iguales?', 'Are the app and the PC version the same?'], ['Traen los mismos juegos y la misma versión. Cuando sale una nueva, la app te pide actualizar. En iPhone se agrega desde Safari a la pantalla de inicio.', 'Same games and same version. When a new one is out, the app asks you to update. On iPhone, add it to your home screen from Safari.']],
     ],
   },
 ];

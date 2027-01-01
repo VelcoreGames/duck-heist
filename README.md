@@ -9,6 +9,7 @@ La página de [velcoregames.com](https://velcoregames.com) y sus juegos, cada un
 | **Duck Heist** | Atraco al Banco del Pan, solo o con amigos. En PC, y en celular como Duck Heist Móvil | [/duck-heist](https://velcoregames.com/duck-heist) y [/duck-heist-movil](https://velcoregames.com/duck-heist-movil) | [`juegos/duck-heist/`](juegos/duck-heist) |
 | **Zafo** | Juegos de cartas para tu pareja o tus amigos, cada quien en su celular. Es solo para celular: en una computadora sale un QR. Antes se llamaba Me Debes Una, y `/me-debes-una` lo sigue abriendo | [/zafo](https://velcoregames.com/zafo/) | [`juegos/zafo/`](juegos/zafo) |
 | **Forjalma** | Aventura de rol en la que las armas están vivas, en PC y celular | [/forjalma](https://velcoregames.com/forjalma/) | [`juegos/forjalma/`](juegos/forjalma) |
+| **Chiripa** | 39 juegos para uno: tableros y cartas contra la IA, solitarios, acertijos y palabras, en tres niveles. En PC y celular | [/chiripa](https://velcoregames.com/chiripa/) | [`juegos/chiripa/`](juegos/chiripa) |
 | **RETUMBO** | Supervivencia en primera persona | [retumbo.velcoregames.com](https://retumbo.velcoregames.com). `/retumbo` lleva ahí | Repositorio `VelcoreGames/retumbo` |
 
 ## Cómo está acomodado
@@ -23,7 +24,7 @@ tools/        Pruebas, dibujos e imágenes para compartir de la página
 docs/         Planes de la página. Los de cada juego están en su carpeta
 ```
 
-`scripts/build-routes.mjs` genera las direcciones de Duck Heist y llama a `scripts/sitio.mjs`, que arma la página de Velcore Games: el inicio `/`, el catálogo `/juegos/` y `/juegos/<juego>/`. Zafo y Forjalma se compilan aparte y quedan en `dist/zafo/` y `dist/forjalma/`.
+`scripts/build-routes.mjs` genera las direcciones de Duck Heist y llama a `scripts/sitio.mjs`, que arma la página de Velcore Games: el inicio `/`, el catálogo `/juegos/` y `/juegos/<juego>/`. Zafo, Forjalma y Chiripa se compilan aparte y quedan en `dist/zafo/`, `dist/forjalma/` y `dist/chiripa/`.
 
 **Para agregar un juego:**
 
@@ -52,14 +53,14 @@ sitio/
 
 `scripts/sitio.mjs` junta esas partes en páginas de HTML estático: cada una lleva solo los estilos y el código que usa, comprimidos y con huella en el nombre. También escribe el mapa del sitio. No pasa por Vite ni por Tailwind, y cambiar la página no cambia los juegos. Para verla sin compilar todo: `node scripts/sitio.mjs <carpeta>`; con un número al final (`node scripts/sitio.mjs <carpeta> 40`) agrega juegos de mentira para ver cómo se acomoda cuando haya muchos.
 
-**El inicio** enseña hasta ocho juegos en carteles grandes. Con más, deja arriba los que tienen `destacado` y pone una repisa por tipo con el enlace al catálogo. **El catálogo** tiene buscador (sin acentos y con las `palabras` de la ficha) y filtros con su cuenta; lo que escoges queda en la dirección. **La página de un juego** lleva video, fotos, cómo se maneja, el código para abrirlo en el celular, novedades, preguntas y otros juegos; las de hoy suman algo para probar ahí mismo: el mini atraco de Duck Heist, sacar cartas y escoger entre los 26 juegos en Zafo, escuchar, la canción, el día y la semilla en RETUMBO, y la fragua, los elementos y las zonas en Forjalma.
+**El inicio** enseña hasta ocho juegos en carteles grandes. Con más, deja arriba los que tienen `destacado` y pone una repisa por tipo con el enlace al catálogo. **El catálogo** tiene buscador (sin acentos y con las `palabras` de la ficha) y filtros con su cuenta; lo que escoges queda en la dirección. **La página de un juego** lleva video, fotos, cómo se maneja, el código para abrirlo en el celular, novedades, preguntas y otros juegos; las de hoy suman algo para probar ahí mismo: el mini atraco de Duck Heist, sacar cartas y escoger entre los 26 juegos en Zafo, escuchar, la canción, el día y la semilla en RETUMBO, la fragua, los elementos y las zonas en Forjalma, y probar suerte y escoger entre los 39 mosaicos en Chiripa (los pone `juegos/chiripa/herramientas/pagina.mjs`).
 
 Reglas para editarla (personas e IAs):
 
 1. **Edita las partes en `sitio/`, nunca lo que sale en `dist/`.** No lo conviertas a React ni lo mezcles con `juegos/duck-heist/src/`. Los datos de un juego van en su ficha, no escritos en una página.
 2. **Bilingüe ES/EN.** Cada texto visible va en pares: `[[Texto||Text]]` en las páginas y las piezas, `['Texto', 'Text']` en las fichas. Lo que no se ve usa `data-alt="es|en"` y `data-di="es|en"`. Los textos que salen del juego (el tren, la banda, armas, sirenas, aspectos) vienen de `ARTE`; su inglés se escribe a mano en `EN`, en `sitio/codigo/`, y la comprobación avisa si falta alguno.
 3. **Modo oscuro y claro.** Usa las variables de `:root` (oscuro) y `:root[data-mode="light"]` (claro).
-4. **Cada juego tiene su mundo de color:** el del juego en Duck Heist (tinta, papel, oro y rojo, con Jersey 15 y sin esquinas redondas), la noche, las cuatro cartas de su logo y Lilita One en Zafo, noche, obsidiana y ámbar en RETUMBO, cielo en brasas y ventanas de noche con filo de oro en Forjalma, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
+4. **Cada juego tiene su mundo de color:** el del juego en Duck Heist (tinta, papel, oro y rojo, con Jersey 15 y sin esquinas redondas), la noche, las cuatro cartas de su logo y Lilita One en Zafo, noche, obsidiana y ámbar en RETUMBO, cielo en brasas y ventanas de noche con filo de oro en Forjalma, mosaicos lisos de seis colores con Bricolage en Chiripa, azul Velcore `#1e3dff` en el estudio. Títulos en Sora y texto en Roboto.
 5. **Botones de jugar.** Salen de `jugar`, `jugarCel` e `instalar` de la ficha; en un celular abren `jugarCel`. Los de WhatsApp usan los mensajes de su pieza.
 6. **Si cambia el juego** (dibujos, el tren, la banda, armas, salas, sirenas o aspectos), corre `npm run dev -- --port 5199` y, en otra terminal, `NODE_PATH=$(npm root -g) node tools/sitio_sprites.cjs`: escribe `media/pixel/` y la constante `ARTE` de `sitio/codigo/pixel.js`. No edites a mano lo que genera. Las cartas se generan con `juegos/zafo/herramientas/cartas-portada.mjs`. Las armas de Forjalma y la constante `FORJA`, con `juegos/forjalma/herramientas/portada.js`; su video, con `partida-portada.js` de la misma carpeta.
 7. **Animaciones:** todas pasan por `escena(...)`, que solo trabaja con lo que está en pantalla y respeta "reducir movimiento". No agregues otro `requestAnimationFrame` suelto. Lo que no cambia en cada cuadro (fondos, luces, jefes) se pinta una vez y se guarda: así corre bien en un celular modesto.
