@@ -7,24 +7,32 @@ import { quieto, recordarIcono } from '../efectos';
 import { IconoModo } from './Carta';
 import { Hoja } from './Hoja';
 import { Falla } from './Falla';
+import { Conocidos, Sugerir } from './Sugerir';
 
 /** Los modos de juego en cuadros de color, de dos en dos y por grupos. `noSePuede` explica por qué uno está apagado. */
-export function ListaModos({ soloJuntos = false, escoger, noSePuede = () => '' }: { soloJuntos?: boolean; escoger: (t: Tipo) => void; noSePuede?: (t: Tipo) => string }) {
+export function ListaModos({ soloJuntos = false, escoger, noSePuede = () => '', orden, sala }: {
+  soloJuntos?: boolean; escoger: (t: Tipo) => void; noSePuede?: (t: Tipo) => string;
+  /** Para armar la lista de la noche: los que ya van, en orden. Ahí no salen los calientes. */
+  orden?: Tipo[];
+  /** Cuántos están y si es de pareja, cuando ya se sabe. */
+  sala?: { son: number; pareja: boolean };
+}) {
   let van = 0;
-  const grupos = GRUPOS.map(g => ({ ...g, modos: g.modos.map(modoDe).filter(m => m.juntos || !soloJuntos) })).filter(g => g.modos.length), secciones = useRef<HTMLDivElement>(null);
+  const grupos = GRUPOS.map(g => ({ ...g, modos: g.modos.map(modoDe).filter(m => (m.juntos || !soloJuntos) && !(orden && esCaliente(m.id))) })).filter(g => g.modos.length), secciones = useRef<HTMLDivElement>(null);
   // Con tantos juegos, estos botones brincan directo a cada grupo.
   const irA = (i: number) => secciones.current?.children[i]?.scrollIntoView({ behavior: quieto() ? 'auto' : 'smooth', block: 'start' });
   return <>
+    {!orden && <><Sugerir son={sala?.son} pareja={sala?.pareja} escoger={escoger} noSePuede={noSePuede} /><Conocidos escoger={escoger} noSePuede={noSePuede} /></>}
     {grupos.length > 3 && <nav className="grupos" aria-label={R.grupos}>{grupos.map((g, i) => <button key={g.t} type="button" className="chico" onClick={() => irA(i)}>{g.corto}</button>)}</nav>}
     <div ref={secciones} className="columna">{grupos.map(g => (
     <section key={g.t} className="columna-corta grupo" aria-label={g.t}>
     <h2 className="subtitulo">{g.t}</h2>
     <div className="modos">{g.modos.map(m => {
-      const no = noSePuede(m.id);
+      const no = noSePuede(m.id), lugar = orden ? orden.indexOf(m.id) + 1 : 0;
       return (
-        <button key={m.id} type="button" className={`modo-juego f-${m.color}`} disabled={!!no} style={{ '--i': Math.min(van++, 9) } as CSSProperties} onClick={e => { recordarIcono(e.currentTarget.querySelector('svg')); escoger(m.id); }}>
+        <button key={m.id} type="button" className={`modo-juego f-${m.color}`} aria-pressed={orden ? lugar > 0 : undefined} disabled={!!no} style={{ '--i': Math.min(van++, 9) } as CSSProperties} onClick={e => { recordarIcono(e.currentTarget.querySelector('svg')); escoger(m.id); }}>
           <span className="modo-juego-texto"><b>{m.t}</b><small>{no || m.sub}</small></span>
-          <span className="modo-juego-gente"><span aria-hidden="true">{m.gente}</span><span className="solo-voz">{T.personas(m.gente)}</span></span>
+          {lugar > 0 ? <span key={lugar} className="modo-juego-lugar">{lugar}</span> : <span className="modo-juego-gente"><span aria-hidden="true">{m.gente}</span><span className="solo-voz">{T.personas(m.gente)}</span></span>}
           <IconoModo tipo={m.id} />
         </button>
       );
@@ -55,16 +63,16 @@ export function HojaCambiar({ estado: { sala, jugadores }, conexion, alCerrar }:
     <Hoja titulo={R.cambiar} alCerrar={alCerrar}>
       <p className="suave">{sala.estado === 'espera' ? R.cambiarEspera : sala.estado === 'jugando' ? R.cambiarJugando : R.cambiarFinal}</p>
       {error && <Falla>{error}</Falla>}
-      <ListaModos soloJuntos escoger={cambiar} noSePuede={noSePuede} />
+      <ListaModos soloJuntos escoger={cambiar} noSePuede={noSePuede} sala={sala.modo === 'pareja' || !espera ? { son: sala.modo === 'pareja' ? 2 : son, pareja: sala.modo === 'pareja' } : undefined} />
     </Hoja>
   );
 }
 
 /** El botón de cambiar de juego que está a la vista en la espera y al final. */
-export function CambiarJuego({ estado, conexion, corto = false }: { estado: Estado; conexion: Conexion; corto?: boolean }) {
+export function CambiarJuego({ estado, conexion, corto = false, alAbrir }: { estado: Estado; conexion: Conexion; corto?: boolean; alAbrir?: () => void }) {
   const [abierta, setAbierta] = useState(false);
   return <>
-    <button type="button" className={corto ? 'chico' : 'boton oscuro'} aria-label={R.cambiar} onClick={() => setAbierta(true)}>{corto ? R.cambiarCorto : R.cambiar}</button>
+    <button type="button" className={corto ? 'chico' : 'boton oscuro'} aria-label={R.cambiar} onClick={() => { alAbrir?.(); setAbierta(true); }}>{corto ? R.cambiarCorto : R.cambiar}</button>
     {abierta && <HojaCambiar estado={estado} conexion={conexion} alCerrar={() => setAbierta(false)} />}
   </>;
 }

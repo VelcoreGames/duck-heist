@@ -1,5 +1,9 @@
 import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { BorrarSala } from '../piezas/BorrarSala';
+import { CampoNombre } from '../piezas/CampoNombre';
+import { caraGuardada, guardarCara } from '../gustos';
+import { llevarCara } from '../miCara';
+import { H } from '../textosNoche';
 import { Carta, IconoModo } from '../piezas/Carta';
 import { Cuenta } from '../piezas/Cuenta';
 import { quieto } from '../efectos';
@@ -23,14 +27,15 @@ export const nombreGuardado = () => { try { return localStorage.getItem(NOMBRE) 
 export const guardarNombre = (n: string) => { try { localStorage.setItem(NOMBRE, n.trim()); } catch { /* opcional */ } };
 
 /** `salas` es null mientras llega la lista. Quien ya tiene salas las ve primero, con los dos botones siempre a la mano. */
-export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodigo, alBorrar }: {
+export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodigo, alBorrar, unCelular }: {
   codigoInicial: string; salas: ResumenSala[] | null; aviso: string;
-  entrarA: (id: string, codigo: string) => void; crear: () => void; otroCodigo: () => void; alBorrar: () => void;
+  entrarA: (id: string, codigo: string) => void; crear: () => void; otroCodigo: () => void; alBorrar: () => void; unCelular: () => void;
 }) {
   const invitado = codigoInicial.length === 5;
   const conSalas = !invitado && (!salas || salas.length > 0);
   const [codigo, setCodigo] = useState(codigoInicial);
   const [nombre, setNombre] = useState(nombreGuardado);
+  const [cara, setCara] = useState(caraGuardada);
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [hoja, setHoja] = useState<'codigo' | 'guia' | null>(null);
@@ -45,20 +50,17 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
     setOcupado(true); setError('');
     try {
       const r = await llamar<{ sala: string; codigo: string }>('unirse', { p_codigo: codigo, p_nombre: nombre });
-      guardarNombre(nombre);
+      guardarNombre(nombre); guardarCara(cara);
+      await llevarCara(r.sala, cara);
       entrarA(r.sala, r.codigo);
     } catch (x) { setError(mensajeError(codigoDe(x))); setOcupado(false); }
   };
 
   const campos = <>
-    <div className="dos">
-      {!invitado && <label>{T.codigo}
-        <input className="campo codigo" value={codigo} onChange={e => setCodigo(normalizarCodigo(e.target.value))} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="next" />
-      </label>}
-      <label>{T.tuNombre}
-        <input className="campo" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={16} autoComplete="nickname" enterKeyHint="go" />
-      </label>
-    </div>
+    {!invitado && <label className="etiqueta">{T.codigo}
+      <input className="campo codigo" value={codigo} onChange={e => setCodigo(normalizarCodigo(e.target.value))} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="next" />
+    </label>}
+    <CampoNombre t={T.tuNombre} nombre={nombre} setNombre={setNombre} cara={cara} setCara={setCara} />
     {error && <Falla>{error}</Falla>}
     <button type="submit" className={`boton ${conSalas || invitado ? 'amarillo' : 'blanco'}`} disabled={ocupado}>{ocupado ? T.entrando : T.entrar}</button>
   </>;
@@ -91,6 +93,7 @@ export function Entrada({ codigoInicial, salas, aviso, entrarA, crear, otroCodig
       )}
       <Cuenta sala={codigoInicial} alSalir={alBorrar} />
       <Renglones>
+        <Renglon icono="celular" color="favor" t={H.unoSolo} sub={H.unoSoloSub} alTocar={unCelular} />
         <Renglon icono="libro" t={T.comoSeJuega} sub={T.guiaSub} alTocar={() => setHoja('guia')} />
         <Sonidos />
         <TengoPase alTraer={alBorrar} />

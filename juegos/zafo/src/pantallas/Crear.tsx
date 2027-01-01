@@ -5,16 +5,23 @@ import { codigoDe, llamar } from '../nube';
 import { IconoModo } from '../piezas/Carta';
 import { ListaModos } from '../piezas/ListaModos';
 import { Atras } from '../piezas/Renglon';
+import { CampoNombre } from '../piezas/CampoNombre';
+import { Estrella } from '../piezas/Sugerir';
+import { caraGuardada, guardarCara } from '../gustos';
+import { llevarCara } from '../miCara';
+import { esDeUno } from '../celular';
+import { H } from '../textosNoche';
 import type { Duracion, Modo, Tipo } from '../tipos';
 import { DURACIONES, T, comoVa, esCaliente, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
 import { guardarNombre, nombreGuardado } from './Entrada';
 import { Falla } from '../piezas/Falla';
 
 /** Dos pasos: primero a qué se juega (`tipo` null) y luego con quién y cómo te dicen. */
-export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null; escoger: (t: Tipo) => void; alCrear: (id: string, codigo: string) => void; alVolver: () => void }) {
+export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Estos también se juegan con un solo celular. */ unCelular: (t: Tipo) => void; tipo: Tipo | null; escoger: (t: Tipo) => void; alCrear: (id: string, codigo: string) => void; alVolver: () => void }) {
   const [conQuien, setConQuien] = useState<Modo>('pareja');
   const [dura, setDura] = useState<Duracion | null>(null);
   const [nombre, setNombre] = useState(nombreGuardado);
+  const [cara, setCara] = useState(caraGuardada);
   const [titulo, setTitulo] = useState('');
   const [error, setError] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -40,7 +47,8 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
     setOcupado(true); setError('');
     try {
       const r = await llamar<{ sala: string; codigo: string }>('crear_sala', { p_nombre: nombre, p_modo: modo, p_duracion: duracion, p_tipo: tipo });
-      guardarNombre(nombre);
+      guardarNombre(nombre); guardarCara(cara);
+      await llevarCara(r.sala, cara);
       // Si el nombre de la sala no se guarda, igual se entra: ahí mismo se puede poner.
       if (titulo.trim()) await llamar('nombrar', { p_sala: r.sala, p_titulo: titulo }).catch(() => {});
       alCrear(r.sala, r.codigo);
@@ -50,7 +58,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
   return (
     <main key={tipo} className="pantalla">
       <form className="columna crece cascada" onSubmit={crear} noValidate>
-        <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><ModoEscogido tipo={tipo} /></header>
+        <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><ModoEscogido tipo={tipo} />{!caliente && <Estrella tipo={tipo} />}</header>
         <p className="suave">{caliente ? T.paraDos : tipo === 'clasico' ? T.clasicoSub : comoVa({ tipo, duracion, meta: 20 })}</p>
         {!soloPareja && !soloAmigos && <fieldset>
           <legend>{T.conQuien}</legend>
@@ -71,13 +79,11 @@ export function Crear({ tipo, escoger, alCrear, alVolver }: { tipo: Tipo | null;
             {DURACIONES.map(d => <button key={d.id} type="button" className="opcion" aria-pressed={duracion === d.id} onClick={() => setDura(d.id)}>{d.t}</button>)}
           </div>
         </fieldset>}
-        <label className="etiqueta">{T.comoTeDicen}
-          <input className="campo" value={nombre} onChange={e => setNombre(e.target.value)} maxLength={16} autoComplete="nickname" enterKeyHint="go" />
-        </label>
+        <CampoNombre t={T.comoTeDicen} nombre={nombre} setNombre={setNombre} cara={cara} setCara={setCara} />
         <label className="etiqueta">{T.nombreSalaOpcional}
           <input className="campo" value={titulo} onChange={e => setTitulo(e.target.value)} maxLength={24} placeholder={T.nombreSalaEj} autoComplete="off" enterKeyHint="go" />
         </label>
-        <div className="pie en-columna">{error && <Falla>{error}</Falla>}<button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.creando : T.crear}</button></div>
+        <div className="pie en-columna">{error && <Falla>{error}</Falla>}<button type="submit" className="boton amarillo" disabled={ocupado}>{ocupado ? T.creando : T.crear}</button>{esDeUno(tipo) && <button type="button" className="enlace" onClick={() => unCelular(tipo)}>{H.unoSolo}</button>}</div>
       </form>
     </main>
   );

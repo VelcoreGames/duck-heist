@@ -66,7 +66,7 @@ export function Conquian({ d }: { d: DeMesa }) {
         <span className="conquian-sale">{carta === null ? <i className="hueco" /> : <span data-c={`sale ${m.mesa.length * 100 + carta} ${carta}`} data-de={origen === 'tiro' ? de ?? undefined : undefined}><CartaEspanola n={carta} /></span>}<small>{carta === null ? '' : origen === 'tiro' ? J.laTiro(tu(de)) : J.delMonton}</small></span>
       </div>
       <p className="ultima-paso" role="status">{cronicaMesa(m.juego, m.ultimo, yo.id, nombre)}</p>
-      {m.asientos.some(a => a.id !== yo.id && bajadas[a.id]?.length) && <ul className="de-otros juegos">{m.asientos.filter(a => a.id !== yo.id && bajadas[a.id]?.length).map(a => <li key={a.id}><Cara nombre={nombre(a.id)} i={d.indice(a.id)} /><span className="solo-voz">{J.susJuegos(nombre(a.id))}</span><span>{juegos(a.id, bajadas[a.id], true)}</span></li>)}</ul>}
+      {m.asientos.some(a => a.id !== yo.id && bajadas[a.id]?.length) && <ul className="de-otros juegos">{m.asientos.filter(a => a.id !== yo.id && bajadas[a.id]?.length).map(a => <li key={a.id}><Cara i={d.indice(a.id)} /><span className="solo-voz">{J.susJuegos(nombre(a.id))}</span><span>{juegos(a.id, bajadas[a.id], true)}</span></li>)}</ul>}
       <div className="crece" />
       {mias.length > 0 && <div className="mis-juegos"><small>{J.tusJuegos}. {J.faltanBajar(9 - (mio?.ronda ?? 0))}</small><div>{mias.map((b, i) => {
         const si = cabe(b);

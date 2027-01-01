@@ -1,5 +1,5 @@
 import { palabraLarga } from '../utiles';
-import { CARTAS, FAMILIAS } from '../cartas';
+import { FAMILIAS, cartaDe } from '../cartas';
 import { DIBUJOS, DIBUJO_MODO, trazo, type Dibujo, type Trazo } from '../dibujos';
 import type { Tipo } from '../tipos';
 
@@ -23,17 +23,17 @@ export function IconoModo({ tipo }: { tipo: Tipo }) {
 }
 
 /** Una carta. `mini` quita la familia y el texto para verse bien en chico. */
-export function Carta({ num, mini = false }: { num: number; mini?: boolean }) {
-  const c = CARTAS[num];
+export function Carta({ num, mini = false, propia = null }: { num: number; mini?: boolean; /** El texto, si la escribió alguien del grupo. */ propia?: string | null }) {
+  const c = cartaDe({ carta: num, propia });
   return (
     <div className={`carta f-${c.familia}${mini ? ' mini' : ''}`}>
       <div className="carta-papel">
         <div className="carta-marco">
           <div className="carta-arriba">
-            <span className="carta-num">{c.num}</span>
+            {propia ? null : <span className="carta-num">{c.num}</span>}
             {!mini && <span className="carta-familia">{FAMILIAS[c.familia]}</span>}
           </div>
-          <Trazos d={DIBUJOS[num]} />
+          {propia ? <IconoModo tipo={c.familia === 'pregunta' ? 'verdad' : 'turbo'} /> : <Trazos d={DIBUJOS[num]} />}
           <div className={palabraLarga(c.nombre) ? 'carta-nombre largo' : 'carta-nombre'}>{c.nombre}</div>
           {!mini && <div className="carta-texto">{c.texto}</div>}
         </div>

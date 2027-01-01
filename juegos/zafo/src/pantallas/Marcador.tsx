@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties } from 'react';
-import { CARTAS } from '../cartas';
+import { cartaDe } from '../cartas';
 import { compartir, enlaceSala } from '../compartir';
 import { useAcomodo } from '../efectos';
 import { Icono } from '../piezas/Icono';
@@ -40,7 +40,7 @@ export function Marcador({ estado, conexion }: { estado: Estado; conexion: Conex
         {orden.map(j => (
           <li key={j.id} data-k={j.id} data-yo={j.id === yo.id || undefined} style={{ '--va': Math.min(1, Math.max(0, j.puntos / tope)) } as CSSProperties}>
             {mejor > 0 && <span className="lugar">{T.lugar(j.lugar)}</span>}
-            <Cara nombre={j.nombre} i={jugadores.findIndex(x => x.id === j.id)} />
+            <Cara i={jugadores.findIndex(x => x.id === j.id)} />
             <span className="nombre"><b>{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</b>{fichas ? <small>{B.fichas(fichas[j.id] ?? 0)}</small> : !juntos && <small>{porTurnos ? T.cumplio(j.cumplidas) : T.cartasMano(j.cartas)}{j.escudo ? `, ${T.conEscudo.toLowerCase()}` : ''}</small>}</span>
             {j.lugar === 1 && mejor > 0 && <span className="corona"><Icono de="corona" tam={26} /></span>}
             <span className="puntos">{j.puntos}</span>
@@ -51,7 +51,7 @@ export function Marcador({ estado, conexion }: { estado: Estado; conexion: Conex
       {yo.proximaCarta && estado.mano.length < 10 && <p className="suave centrado">{T.proximaCarta(tiempoRestante(yo.proximaCarta, conexion.ahora()))}</p>}
       {sala.modo === 'amigos' && activos < 10 && <Renglones><Renglon icono="compartir" color="verde" t={T.invitarMas} sub={(juntos ? R.invitaMas : porTurnos ? T.invitaMasTurno : T.invitaMasSub)(sala.codigo, sala.tipo)} alTocar={invitar} /></Renglones>}
       <p className="mensaje" role="status">{mensaje}</p>
-      {cerradas.length > 0 && <section><h2 className="subtitulo">{T.ultimo}</h2><ul className="cronica">{cerradas.slice(0, 8).map(g => <li key={g.id} className={`f-${CARTAS[g.carta].familia}`}>{cronicaTurno(g, yo.id, id => jugadores.find(j => j.id === id)?.nombre ?? '', CARTAS[g.carta])}</li>)}</ul></section>}
+      {cerradas.length > 0 && <section><h2 className="subtitulo">{T.ultimo}</h2><ul className="cronica">{cerradas.slice(0, 8).map(g => <li key={g.id} className={`f-${cartaDe(g).familia}`}>{cronicaTurno(g, yo.id, id => jugadores.find(j => j.id === id)?.nombre ?? '', cartaDe(g))}</li>)}</ul></section>}
     </div>
   );
 }

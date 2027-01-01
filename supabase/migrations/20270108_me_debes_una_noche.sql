@@ -266,20 +266,24 @@ end;
 $$;
 
 -- Una del grupo que nadie de aquí haya visto (quien la escribió no cuenta), o null para que salga una carta de las de siempre.
--- "p_faltan" es cuántas preguntas quedan en el juego: se reparten entre ellas, para que salgan todas.
+-- "p_faltan" es cuántas preguntas quedan en el juego: se reparten entre ellas para que salgan todas, cargadas al principio
+-- porque muchas partidas se dejan a la mitad, pero sin pasar de una sí y una no mientras alcance.
 create or replace function private.mdu_propia_de(p_sala uuid,p_mazo text,p_faltan integer)
 returns text language plpgsql volatile set search_path='' as $$
 declare
   v_ids bigint[];
   v_cual bigint;
   v_van uuid[];
+  v_toca double precision;
   v_texto text;
 begin
   if p_mazo not in ('nunca','probable','paranoia','fondo','pregunta','reto') then return null; end if;
   select array_agg(user_id) into v_van from public.mdu_jugadores where sala_id=p_sala and salio_en is null;
   select array_agg(p.id) into v_ids from public.mdu_propias p
   where p.user_id=any(v_van) and p.mazo=p_mazo and p.modo=(select modo from public.mdu_salas where id=p_sala) and not p.vista_por && array_remove(v_van,p.user_id);
-  if v_ids is null or random()*greatest(p_faltan,1)>=cardinality(v_ids) then return null; end if;
+  if v_ids is null then return null; end if;
+  v_toca:=cardinality(v_ids)::float/greatest(p_faltan,1);
+  if random()>=greatest(v_toca,least(v_toca*2,0.5)) then return null; end if;
   v_cual:=v_ids[1+floor(random()*cardinality(v_ids))::integer];
   update public.mdu_propias set vista_por=(select array_agg(distinct x) from unnest(vista_por||v_van) x) where id=v_cual returning texto into v_texto;
   return v_texto;

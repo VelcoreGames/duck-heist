@@ -29,7 +29,7 @@ export function Caballos({ d }: { d: DeMesa }) {
 
 /** La carrera ya está decidida; cada celular la enseña con el mismo reloj. */
 function Pista({ d }: { d: DeMesa }) {
-  const { m, mio, ahora, nombre, indice } = d, dato = m.dato as DatoCaballos;
+  const { m, mio, ahora, indice } = d, dato = m.dato as DatoCaballos;
   useTic(120);
   const c = carrera(dato, (ahora() - new Date(m.desde).getTime()) / 1000), pista = useRef<HTMLDivElement>(null), antes = useRef(c.van);
   const [ultima, k] = c.ultima ?? [-1, 1], cual = ultima < 0 ? null : paloEspanol(ultima), nom = cual === null ? '' : PALOS_ES[cual].t.toLowerCase();
@@ -53,7 +53,7 @@ function Pista({ d }: { d: DeMesa }) {
         <div className="pista-lados"><span />{m.mesa.map((n, i) => <span key={i} data-ya={i < c.lados || undefined}><CartaDe juego={m.juego} n={i < c.lados ? n : -1} chica /></span>)}<span className="pista-meta"><Trazos d={META} /></span></div>
         {PALOS_ES.map((p, i) => (
           <div key={p.t} className={`carril f-${p.color}`} data-palo={i} data-mio={mio?.jugada === `${i}` || undefined}>
-            <span className="carril-van">{van.filter(a => a.jugada === `${i}`).map(a => <Cara key={a.id} nombre={nombre(a.id)} i={indice(a.id)} />)}</span>
+            <span className="carril-van">{van.filter(a => a.jugada === `${i}`).map(a => <Cara key={a.id} i={indice(a.id)} />)}</span>
             <span className="carril-anda" style={{ transform: `translateX(${c.donde[i] * 100}%)` }}><Caballo palo={i} /></span>
           </div>
         ))}

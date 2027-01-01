@@ -65,6 +65,8 @@ export interface Ronda {
   va: number; de: number;
   /** null: soy el impostor, o llegué a media ronda. */
   carta: number | null; grupo: string | null;
+  /** La pregunta que escribió alguien del grupo, cuando sale en lugar de una carta. */
+  propia: string | null;
   /** Quiénes juegan esta ronda, y si yo soy de esos. */
   van: string[]; voy: boolean;
   soyImpostor: boolean;
@@ -175,6 +177,8 @@ export interface Yo {
 export interface Jugador {
   id: string; nombre: string; puntos: number; cumplidas: number; cartas: number; pendientes: number;
   escudo: boolean; creador: boolean; activo: boolean; aceptaPicantes: boolean; sinAlcohol: boolean;
+  /** El dibujo que escogió, y la última reacción que mandó. */
+  cara: number | null; gesto: { n: number; en: string } | null;
 }
 export interface EnMano { id: string; carta: number; soloPara: string | null; }
 export type EstadoJugada =
@@ -184,10 +188,23 @@ export interface Jugada {
   id: string; carta: number; de: string; para: string; nota: string; estado: EstadoJugada; respuesta: number | null;
   sinVerde: boolean; trato: string; volado: 'gana' | 'pierde' | null; rechazos: number;
   creada: string; vence: string; cerrada: string | null;
+  /** Pregunta o reto: el texto, si es de las del grupo. */
+  propia: string | null;
 }
+/** La noche de juegos: lo que llevan jugado en la sala y lo que sigue. */
+export interface Noche {
+  num: number;
+  /** Ya dijeron quién ganó la noche. */
+  fin: boolean;
+  /** Alguien pidió esperar antes de pasar al juego que sigue. */
+  pausa: boolean; lista: Tipo[]; juegos: { tipo: Tipo; puntos: Record<string, number> }[];
+}
+/** Una pregunta escrita por mí. */
+export interface Propia { id: string; mazo: MazoPropio; texto: string; }
+export type MazoPropio = 'nunca' | 'probable' | 'paranoia' | 'fondo' | 'pregunta' | 'reto';
 export interface Estado {
   rev: number; ahora: string; sala: Sala; yo: Yo; jugadores: Jugador[]; mano: EnMano[]; jugadas: Jugada[];
-  ronda?: Ronda | null; ultima?: Ultima | null; mesa?: Mesa | null;
+  ronda?: Ronda | null; ultima?: Ultima | null; mesa?: Mesa | null; noche?: Noche;
 }
 export interface ResumenSala {
   id: string; codigo: string; nombre: string | null; modo: Modo; tipo: Tipo; duracion: Duracion; estado: Sala['estado']; termina: string | null;

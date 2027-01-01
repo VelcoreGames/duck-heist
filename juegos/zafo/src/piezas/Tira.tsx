@@ -59,7 +59,7 @@ export function Tira({ d, corre }: { d: DeMesa; corre: boolean }) {
       const g = globoDe(d, a), i = d.indice(a.id), espera = m.fase !== 'resultado' && m.fase !== 'correr' && m.turno === null && m.juego !== 'loteria' && m.faltan.includes(a.id);
       return (
         <li key={a.id} data-j={a.id} data-turno={m.turno === a.id || undefined} data-fuera={!a.juega || a.estado === 'perdio' || undefined} data-falta={espera || undefined}>
-          <span className="tira-cara"><Cara nombre={d.nombre(a.id)} i={i} />{g && <span key={typeof g.t === 'object' ? g.voz : `${g.t}`} className="tira-n" data-tono={g.tono} role="img" aria-label={g.voz}>{g.t}</span>}{m.juego === 'presidente' && m.dato.puestos?.[0] === a.id && <span className="tira-corona" role="img" aria-label={J.puesto(0, 9)}><Icono de="corona" tam={18} /></span>}{m.dato.boton === a.id && <span className="tira-boton" role="img" aria-label={B.boton}>R</span>}</span>
+          <span className="tira-cara"><Cara i={i} />{g && <span key={typeof g.t === 'object' ? g.voz : `${g.t}`} className="tira-n" data-tono={g.tono} role="img" aria-label={g.voz}>{g.t}</span>}{m.juego === 'presidente' && m.dato.puestos?.[0] === a.id && <span className="tira-corona" role="img" aria-label={J.puesto(0, 9)}><Icono de="corona" tam={18} /></span>}{m.dato.boton === a.id && <span className="tira-boton" role="img" aria-label={B.boton}>R</span>}</span>
           <span className="tira-nombre">{a.id === yo.id ? 'Tú' : d.nombre(a.id)}</span>
           {casino && <small className="tira-sub"><Cuantas n={fichasDe(m, a, corre)} /></small>}
           {m.juego === 'burro' && a.estado === 'salio' && <small className="tira-sub">{B.salvado}</small>}

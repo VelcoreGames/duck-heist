@@ -14,6 +14,7 @@ import { esNuevo } from '../rondasNuevas';
 import { deResultado } from '../sonidosDe';
 import type { Estado, Jugador, Ronda } from '../tipos';
 import { R, T, mensajeError, modoDe } from '../textos';
+import { H } from '../textosNoche';
 import { Reparte } from '../piezas/Tragos';
 import { useTic, type Conexion } from '../useSala';
 import { colorDe, letras } from '../utiles';
@@ -40,7 +41,8 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
 
   const nombre = (id: string | null) => jugadores.find(j => j.id === id)?.nombre ?? '';
   const modo = modoDe(r.juego);
-  const carta = r.carta === null ? null : TARJETAS[r.carta];
+  // Si es de las del grupo llega su texto y no hay carta.
+  const carta = r.carta === null ? null : TARJETAS[r.carta], texto = r.propia ?? carta?.nombre, deCarta = r.propia ?? r.carta;
   const mio = r.quien === yo.id;
   const gente = jugadores.filter(j => r.van.includes(j.id) && j.activo);
 
@@ -74,7 +76,7 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
   const boton = (valor: string, contenido: ReactNode, clase: string, apagado = false) => (
     <button key={valor} type="button" data-suena="voto" className={clase} aria-pressed={mia === valor} disabled={apagado} onClick={e => { estalla(e.currentTarget, coloresDe(e.currentTarget), 9); void hacer('responder', valor); }}>{contenido}</button>
   );
-  const personas = (ids: Jugador[] = gente, extra?: (id: string) => ReactNode, apagado = false) => <div className="personas">{ids.map(j => boton(j.id, <><Cara nombre={j.nombre} i={jugadores.indexOf(j)} /><span className="nombre">{j.id === yo.id ? T.tu(j.nombre) : j.nombre}{extra?.(j.id)}</span></>, 'persona', apagado))}</div>;
+  const personas = (ids: Jugador[] = gente, extra?: (id: string) => ReactNode, apagado = false) => <div className="personas">{ids.map(j => boton(j.id, <><Cara i={jugadores.indexOf(j)} /><span className="nombre">{j.id === yo.id ? T.tu(j.nombre) : j.nombre}{extra?.(j.id)}</span></>, 'persona', apagado))}</div>;
   const nuevo = esNuevo(r.juego), de: DeRonda = { estado, r, mio, mia, gente, ocupado, ahora, nombre, tu: id => (id === yo.id ? 'tú' : nombre(id ?? null)), hacer, boton, personas };
 
   const quien = nombre(r.quien), extremos = carta?.opciones ?? [];
@@ -153,10 +155,10 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
         <section className={`ronda f-${modo.color}`} aria-label={T.juego}>
           {r.fase === 'ver' ? <Secreta key={r.num} ronda={r} empieza={r.empieza === yo.id ? R.empiezasTu : R.empieza(nombre(r.empieza))} ocupado={ocupado} aVotar={() => hacer('votar')} /> : <>
             {conTarjeta && (
-              <Tarjeta key={`${r.num} ${r.carta}`} chica={!!fin || !!enTarjeta?.chica}>
+              <Tarjeta key={`${r.num} ${deCarta}`} chica={!!fin || !!enTarjeta?.chica}>
                 <div className="tarjeta-marco">
-                  <div className="tarjeta-arriba"><span>{r.juego === 'impostor' ? R.laPalabra : enTarjeta?.arriba ?? modo.t}</span>{!soloDibujo && !(enTarjeta && !enTarjeta.texto && !enTarjeta.letra) && <IconoModo tipo={r.juego} />}</div>
-                  {enTarjeta ? (enTarjeta.letra ? <p className="tarjeta-letra">{enTarjeta.letra}</p> : enTarjeta.texto ? <p className="tarjeta-texto">{enTarjeta.texto}</p> : <Tapada juego={r.juego} />) : soloDibujo ? <div className="tarjeta-dibujo"><IconoModo tipo={r.juego} /></div> : r.juego === 'sintonia' ? <>{r.pista && <p className="tarjeta-texto">{R.laPista(r.pista)}</p>}{escala}</> : <p className="tarjeta-texto">{r.juego === 'frase' ? <Frase frase={carta!.nombre} respuesta={ganadora.length === 1 ? ganadora[0].titulo : puesta && TARJETAS[puesta] ? TARJETAS[puesta].nombre : null} /> : carta?.nombre}</p>}
+                  <div className="tarjeta-arriba"><span>{r.juego === 'impostor' ? R.laPalabra : enTarjeta?.arriba ?? (r.propia ? H.delGrupo : modo.t)}</span>{!soloDibujo && !(enTarjeta && !enTarjeta.texto && !enTarjeta.letra) && <IconoModo tipo={r.juego} />}</div>
+                  {enTarjeta ? (enTarjeta.letra ? <p className="tarjeta-letra">{enTarjeta.letra}</p> : enTarjeta.texto ? <p className="tarjeta-texto">{enTarjeta.texto}</p> : <Tapada juego={r.juego} />) : soloDibujo ? <div className="tarjeta-dibujo"><IconoModo tipo={r.juego} /></div> : r.juego === 'sintonia' ? <>{r.pista && <p className="tarjeta-texto">{R.laPista(r.pista)}</p>}{escala}</> : <p className="tarjeta-texto">{r.juego === 'frase' ? <Frase frase={carta!.nombre} respuesta={ganadora.length === 1 ? ganadora[0].titulo : puesta && TARJETAS[puesta] ? TARJETAS[puesta].nombre : null} /> : texto}</p>}
                 </div>
                 {r.juego === 'cuento' && fin && <b className="sello-chico" data-va={r.pista === 'si' || undefined} data-t={r.pista === 'si' ? R.selloVerdad : R.selloCuento} aria-hidden="true" />}
               </Tarjeta>
