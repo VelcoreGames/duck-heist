@@ -10,7 +10,7 @@ export const G = {
   // El dorso.
   dorso: 'El dorso de tus cartas', dorsoSub: 'Solo cambia en tu celular', dorsos: { '': 'Zafo', rayas: 'Rayas', talavera: 'Talavera', papel: 'Papel picado', escamas: 'Escamas', oro: 'Oro' } as Record<string, string>,
   // Sin internet.
-  unoSinInternet: 'Se lo van pasando. También sin internet.', estasSin: 'Estás sin internet', estasSinSub: 'Con un solo celular sí pueden jugar: Yo nunca, Pregunta o reto y El Impostor.', jugarUno: 'Jugar con un solo celular',
+  unoSinInternet: 'Se lo van pasando. También sin internet.', estasSin: 'Estás sin internet', estasSinSub: 'Con un solo celular sí pueden jugar: hay 13 juegos, como Mímica, Yo nunca y La bomba.', jugarUno: 'Jugar con un solo celular',
   // El historial.
   historial: 'Historial', historialSub: 'Quién gana más y en qué', historialSala: 'Entre quienes están aquí', buscando: 'Buscando sus partidas…', quienGana: 'Quién gana más', ultimas: 'Las últimas partidas',
   gano: (g: number, j: number) => `Ganó ${g} de ${veces(j, 'juego')}`, tuGano: (g: number, j: number) => `Ganaste ${g} de ${veces(j, 'juego')}`, noches: (n: number) => veces(n, 'noche'), nochesVoz: (n: number) => (n === 1 ? 'Ganó 1 noche' : `Ganó ${n} noches`),

@@ -1,5 +1,6 @@
 import type { Estado, Jugador, Ronda, Tarjeta } from './tipos';
 import { R, lista } from './textos.ts';
+import { F } from './textosFamilia.ts';
 import { esNuevo, resultadoNuevo } from './rondasNuevas.ts';
 
 export const HUECO = '____';
@@ -50,7 +51,7 @@ export function resultado({ jugadores, yo }: Pick<Estado, 'jugadores' | 'yo'>, r
       const atinaron = (de('jugar')[0]?.valor ?? '').split(','), actua = r.juego === 'mimica';
       return {
         titulo: R.adivinaron(atinaron.filter(Boolean).length), sub: mio ? (actua ? R.actuaste : R.explicaste) : (actua ? R.actuo : R.explico)(quien),
-        filas: (r.cartas ?? []).map((num, i) => { const id = atinaron[i] ?? ''; return { id: String(num), cara: cara(id), titulo: tarjeta(num).nombre, detalle: id ? R.leAtinoA(nombre(id)) : R.nadieAtino, n: 0, marca: !!id }; }),
+        filas: (r.cartas ?? []).map((num, i) => { const id = atinaron[i] ?? ''; return { id: String(num), cara: cara(id), titulo: tarjeta(num).nombre, detalle: id === 'si' ? F.laAtinaron : id ? R.leAtinoA(nombre(id)) : R.nadieAtino, n: 0, marca: !!id }; }),
       };
     }
     case 'bomba': {

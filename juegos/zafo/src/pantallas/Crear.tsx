@@ -6,7 +6,7 @@ import { ListaModos } from '../piezas/ListaModos';
 import { Atras } from '../piezas/Renglon';
 import { CampoNombre } from '../piezas/CampoNombre';
 import { Estrella } from '../piezas/Sugerir';
-import { caraGuardada, guardarCara, guardarNombre, nombreGuardado } from '../gustos';
+import { caraGuardada, esFamiliar, guardarCara, guardarNombre, nombreGuardado } from '../gustos';
 import { Guia } from '../pantallas';
 import { G } from '../textosGente';
 import { Icono } from '../piezas/Icono';
@@ -14,8 +14,9 @@ import { llevarCara } from '../miCara';
 import { esDeUno } from '../celular';
 import { H } from '../textosNoche';
 import type { Duracion, Modo, Tipo } from '../tipos';
-import { DURACIONES, T, comoVa, esCaliente, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
+import { DURACIONES, T, comoVa, esCaliente, esDeGrandes, maximoDe, mensajeError, minimoDe, modoDe } from '../textos';
 import { Falla } from '../piezas/Falla';
+import { LlaveFamiliar } from '../piezas/Familiar';
 
 const CORAZON = 'M50 84 C20 62 8 46 8 31 A21 21 0 0 1 50 24 A21 21 0 0 1 92 31 C92 46 80 62 50 84 Z';
 
@@ -27,10 +28,12 @@ export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Est
   const [cara, setCara] = useState(caraGuardada);
   const [titulo, setTitulo] = useState('');
   const [error, setError] = useState('');
-  const [ocupado, setOcupado] = useState(false), [guia, setGuia] = useState(false);
+  const [ocupado, setOcupado] = useState(false), [guia, setGuia] = useState(false), [familiar, setFamiliar] = useState(esFamiliar);
   const soloAmigos = !!tipo && minimoDe(tipo) > 2;
   const caliente = !!tipo && esCaliente(tipo), soloPareja = caliente || (!!tipo && maximoDe(tipo) === 2);
-  const modo = soloPareja ? 'pareja' : soloAmigos ? 'amigos' : conQuien;
+  // En modo familiar no se pregunta: las salas de pareja no van con niños ni abuelos.
+  const enFamilia = familiar && !!tipo && !esDeGrandes(tipo) && !soloPareja;
+  const modo = soloPareja ? 'pareja' : soloAmigos || enFamilia ? 'amigos' : conQuien;
   const duracion = dura ?? (tipo === 'caliente' ? 'noche' : 'semana');
   const conDuracion = tipo === 'clasico' || tipo === 'caliente';
 
@@ -38,7 +41,8 @@ export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Est
     <main className="pantalla">
       <div className="columna crece cascada">
         <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><h1 className="titulo">{T.aQueJuegan}</h1></header>
-        <ListaModos escoger={m => { setError(''); escoger(m); }} />
+        <LlaveFamiliar va={familiar} cambiar={setFamiliar} />
+        <ListaModos familiar={familiar} escoger={m => { setError(''); escoger(m); }} />
       </div>
     </main>
   );
@@ -52,6 +56,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Est
       const r = await llamar<{ sala: string; codigo: string }>('crear_sala', { p_nombre: nombre, p_modo: modo, p_duracion: duracion, p_tipo: tipo });
       guardarNombre(nombre); guardarCara(cara);
       await llevarCara(r.sala, cara);
+      if (enFamilia) await llamar('familiar', { p_sala: r.sala, p_si: true });
       // Si el nombre de la sala no se guarda, igual se entra: ahí mismo se puede poner.
       if (titulo.trim()) await llamar('nombrar', { p_sala: r.sala, p_titulo: titulo }).catch(() => {});
       alCrear(r.sala, r.codigo);
@@ -64,7 +69,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Est
         <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><ModoEscogido tipo={tipo} />{!caliente && <Estrella tipo={tipo} />}</header>
         <p className="suave">{caliente ? T.paraDos : tipo === 'clasico' ? T.clasicoSub : comoVa({ tipo, duracion, meta: 20 })}</p>
         <button type="button" className="chico con-icono al-lado" onClick={() => setGuia(true)}><Icono de="libro" tam={18} />{G.verComo}</button>
-        {!soloPareja && !soloAmigos && <fieldset>
+        {!soloPareja && !soloAmigos && !enFamilia && <fieldset>
           <legend>{T.conQuien}</legend>
           <div className="opciones">
             <button type="button" className="modo pareja" aria-pressed={modo === 'pareja'} onClick={() => setConQuien('pareja')}>
@@ -83,6 +88,7 @@ export function Crear({ tipo, escoger, alCrear, alVolver, unCelular }: { /** Est
             {DURACIONES.map(d => <button key={d.id} type="button" className="opcion" aria-pressed={duracion === d.id} onClick={() => setDura(d.id)}>{d.t}</button>)}
           </div>
         </fieldset>}
+        {enFamilia && <LlaveFamiliar va cambiar={setFamiliar} />}
         <CampoNombre t={T.comoTeDicen} nombre={nombre} setNombre={setNombre} cara={cara} setCara={setCara} />
         <label className="etiqueta">{T.nombreSalaOpcional}
           <input className="campo" value={titulo} onChange={e => setTitulo(e.target.value)} maxLength={24} placeholder={T.nombreSalaEj} autoComplete="off" enterKeyHint="go" />

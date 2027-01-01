@@ -2920,7 +2920,7 @@ insert into public.mdu_tarjetas(num,mazo,modo,picante,nivel,grupo,nombre,tempora
   (5209,'sintonia','todos',false,1,null,'De mañana · De noche',null,false),
   (5210,'sintonia','todos',false,1,null,'Se usa una vez · Se usa diario',null,false),
   (5211,'sintonia','todos',false,1,null,'Mala excusa · Excusa perfecta',null,false),
-  (5212,'sintonia','todos',false,1,null,'Mal nombre para un perro · Nombre perfecto para un perro',null,false),
+  (5212,'sintonia','todos',false,1,null,'Mal nombre de perro · Gran nombre de perro',null,false),
   (5213,'sintonia','todos',false,1,null,'Mala mascota · La mejor mascota',null,false),
   (5214,'sintonia','todos',false,1,null,'Mal disfraz · El mejor disfraz',null,false),
   (5215,'sintonia','todos',false,1,null,'No sirve en un apocalipsis · Con eso sobrevives',null,false),

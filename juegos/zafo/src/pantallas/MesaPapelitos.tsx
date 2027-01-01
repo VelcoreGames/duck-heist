@@ -3,7 +3,7 @@ import { POR_LA_DERECHA, POR_LA_IZQUIERDA, brinca, despide, estalla, sacude } fr
 import type { DeMesa } from '../mesas';
 import { Aro } from '../piezas/Aro';
 import { Titulo } from '../piezas/Baraja';
-import { Equipo } from '../piezas/Equipo';
+import { PanelEquipos } from '../piezas/Equipos';
 import { tiembla, useCuenta } from '../reloj';
 import { suena } from '../sonidos';
 import { R } from '../textos';
@@ -40,7 +40,7 @@ export function Papelitos({ d }: { d: DeMesa }) {
 
 function Equipos({ d: { m, nombre, estado: { yo } } }: { d: DeMesa }) {
   const { equipos = [], puntos = [0, 0], toca, que } = m.dato;
-  return <div className="equipos">{equipos.map((e, i) => <section key={i} data-de={i} data-va={(que !== 'escribir' && i === toca) || undefined}><h2><Equipo de={i} /><span className="solo-voz">{J.equipo(i)}</span><span aria-hidden="true">{J.equipoCorto(i)}</span><b>{puntos[i]}</b></h2><p>{e.map((id, n) => (id === yo.id ? (n ? 'tú' : 'Tú') : nombre(id))).join(', ')}</p></section>)}</div>;
+  return <PanelEquipos de={equipos} puntos={puntos} va={que !== 'escribir' ? toca : undefined} yo={yo.id} nombre={nombre} />;
 }
 
 function Escribir({ clave, cada, ocupado, echar }: { clave: string; cada: number; ocupado: boolean; echar: (l: string[]) => Promise<boolean> }) {

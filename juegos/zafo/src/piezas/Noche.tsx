@@ -3,7 +3,7 @@ import { favoritos, ultimos } from '../gustos';
 import { codigoDe } from '../nube';
 import { siguienteDe, tablaNoche } from '../noche';
 import { sugerencias } from '../sugerir';
-import { R, T, mensajeError, minimoDe, modoDe } from '../textos';
+import { R, T, esDeGrandes, mensajeError, minimoDe, modoDe } from '../textos';
 import { H } from '../textosNoche';
 import type { Estado, Tipo } from '../tipos';
 import type { Conexion } from '../useSala';
@@ -41,7 +41,7 @@ export function HojaNoche({ estado, conexion, alCerrar, armar = false }: { estad
   const noSePuede = (t: Tipo) => (t === sala.tipo && sala.estado !== 'terminada' ? (espera ? H.primero : H.ahorita) : pareja && minimoDe(t) > 2 ? R.deTres : '');
   const tocar = (t: Tipo) => { setError(''); setLista(l => (l.includes(t) ? l.filter(x => x !== t) : l.length < MAXIMO ? [...l, t] : (setError(H.hasta12), l))); };
   // En la espera todavía puede entrar gente: se arma para los que se necesitan de menos.
-  const sola = () => { setError(''); setLista(sugerencias({ gente: pareja ? 2 : espera ? Math.max(son, 4) : son, ambiente: pareja ? 'pareja' : 'fiesta', favoritos: favoritos(), ultimos: ultimos(), sirve: t => !noSePuede(t) }).slice(0, CUANTOS).map(s => s.tipo)); };
+  const sola = () => { setError(''); setLista(sugerencias({ gente: pareja ? 2 : espera ? Math.max(son, 4) : son, ambiente: pareja ? 'pareja' : 'fiesta', favoritos: favoritos(), ultimos: ultimos(), sirve: t => !noSePuede(t) && !(sala.familiar && esDeGrandes(t)) }).slice(0, CUANTOS).map(s => s.tipo)); };
   const guardar = async () => {
     if (ocupado) return;
     setOcupado(true); setError('');
@@ -53,7 +53,7 @@ export function HojaNoche({ estado, conexion, alCerrar, armar = false }: { estad
     <Hoja titulo={H.lista} alCerrar={alCerrar}>
       <p className="suave">{H.listaSub}</p>
       <div className="opciones"><button type="button" className="boton oscuro" data-suena="baraja" onClick={sola}>{H.armala}</button>{lista.length > 0 && <button type="button" className="boton oscuro" data-suena="paso" onClick={() => setLista([])}>{H.vaciar}</button>}</div>
-      <ListaModos soloJuntos orden={lista} escoger={tocar} noSePuede={noSePuede} />
+      <ListaModos soloJuntos orden={lista} escoger={tocar} noSePuede={noSePuede} familiar={sala.familiar} />
       <div className="pie pegado en-columna">{error && <Falla>{error}</Falla>}<button type="button" className="boton amarillo" disabled={ocupado} onClick={guardar}>{H.listaN(lista.length)}</button></div>
     </Hoja>
   );

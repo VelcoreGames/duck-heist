@@ -34,9 +34,9 @@ function deRonda(r: Ronda): Cuentas | null {
     case 'impostor': return p(quien) > 0 ? cada(otros) : cada([quien], 2);
     case 'frase': case 'dibujado': return cada(r.van.some(p) ? r.van.filter(id => !p(id)) : []);
     case 'cuento': { const caidos = dijeron('responder', r.pista === 'si' ? 'no' : 'si'); return cada(caidos.length ? caidos : [quien]); }
-    case 'prohibida': case 'mimica': { const si = (r.respuestas.find(a => a.fase === 'jugar')?.valor ?? '').split(',').filter(Boolean); return si.length ? cada(otros.filter(id => !si.includes(id))) : cada([quien], 2); }
+    case 'prohibida': case 'mimica': { const si = (r.respuestas.find(a => a.fase === 'jugar')?.valor ?? '').split(',').filter(Boolean); if (r.equipos) { const suyo = r.equipos.de[0].includes(quien) ? 0 : 1; return cada(r.equipos.de[si.length ? 1 - suyo : suyo]); } return si.length ? cada(otros.filter(id => !si.includes(id))) : cada([quien], 2); }
     case 'bomba': return cada([r.respuestas.find(a => a.fase === 'jugar')?.valor ?? ''], 2);
-    case 'basta': { const h = m.hojas ?? [], suma = (id: string) => h.find(x => x.jugador === id)?.palabras.reduce((s, x) => s + x.vale, 0) ?? 0; return cada(peores(h.map(x => x.jugador), suma)); }
+    case 'basta': { const eq = r.equipos?.hojas; if (r.equipos && eq) return eq[0] === eq[1] ? {} : cada(r.equipos.de[eq[0] > eq[1] ? 1 : 0]); const h = m.hojas ?? [], suma = (id: string) => h.find(x => x.jugador === id)?.palabras.reduce((s, x) => s + x.vale, 0) ?? 0; return cada(peores(h.map(x => x.jugador), suma)); }
     // Si se supo la pregunta pierde quien la escogió; si no, quien se queda con la duda.
     case 'paranoia': return cada([m.salio ? quien : m.nombro ?? '']);
     case 'telepatia': return m.iguales ? {} : cada(r.van);

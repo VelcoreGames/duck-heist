@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { aSenalar, acabo, adivina, confiesan, cuantas, cumple, empezar, esDeUno, otraPalabra, pide, podioCel, prepara, revuelve, sale, senalan, yaVio, type Mazos, type Partida, type Sale } from '../src/celular.ts';
+import { DE_UNO, aSenalar, acabo, adivina, adivinaron, alcanzo, arranca, conEquipos, confiesan, creen, dice, esDeTodos, esPorTurno, escoge, explota, falta, minimoCel, otroTema, ponen, salieron, seAcabo, sigue, vanEquipos, cuantas, cumple, empezar, esDeUno, otraPalabra, pide, podioCel, prepara, revuelve, sale, senalan, yaVio, type Mazos, type Partida, type PorTurno, type Sale } from '../src/celular.ts';
 import { componer, mazosDe, usaPropias } from '../src/propias.ts';
 import { PARA, sugerencias } from '../src/sugerir.ts';
 import { ESPERA_SIGUIENTE, siguienteDe, tablaNoche } from '../src/noche.ts';
 import { MODOS, esCaliente, maximoDe, minimoDe } from '../src/textos.ts';
+import { premiosDe } from '../src/premios.ts';
 import { CARAS, GESTOS, cara } from '../src/dibujos/caras.ts';
 import type { Jugador } from '../src/tipos.ts';
 
@@ -13,7 +14,39 @@ const mazos: Mazos = { frases: mazo('f', 40), pregunta: mazo('p', 20), reto: maz
 const gente = (...n: string[]) => n.map((nombre, cara) => ({ nombre, cara }));
 const puntos = (p: Partida) => p.gente.map(q => q.puntos);
 
-test('un celular: solo tres juegos', () => { assert.deepEqual(MODOS.filter(m => esDeUno(m.id)).map(m => m.id).sort(), ['impostor', 'nunca', 'verdad']); });
+test('un celular: trece juegos, todos con su mínimo de gente', () => {
+  assert.equal(DE_UNO.length, 13); assert.equal(new Set(DE_UNO).size, 13); assert.equal(MODOS.filter(m => esDeUno(m.id)).length, 13);
+  for (const j of DE_UNO) { assert.equal(minimoCel(j), minimoDe(j), j); assert.ok(!esCaliente(j)); }
+});
+const turno = (j: Parameters<typeof empezar>[0], n: number, equipos: number[] | null = null, azar = () => 0) => { const p = empezar(j, gente(...'ABCDEFGHIJ'.slice(0, n)), mazos, azar, equipos); assert.ok(esPorTurno(p)); return p; };
+test('un celular: más probable y piensen igual suman a quien tocan, y se acaban', () => {
+  for (const [j, de] of [['probable', 15], ['piensen', 10], ['fondo', 12]] as const) { let p = empezar(j, gente('Ana', 'Beto', 'Caro'), mazos); assert.ok(esDeTodos(j)); assert.equal(p.de, de); for (let i = 0; i < de; i++) p = confiesan(p, [1]); assert.ok(acabo(p)); assert.deepEqual(puntos(p), [0, de, 0]); }
+});
+test('un celular: mímica suma a quien actúa y a quien atina, y no repite palabras', () => {
+  let p = turno('mimica', 3); assert.equal(p.de, 6); assert.equal(p.turno, 0); assert.deepEqual(salieron(p), []);
+  assert.equal(adivinaron(p, [1]), p, 'sin empezar no cuenta');
+  p = adivinaron(arranca(p, 1000), [1, -1, 2, 1]); assert.equal(p.desde, 1000); assert.deepEqual(p.sumo, [3, 2, 1]); assert.deepEqual(salieron(p).map(s => s.clave), ['f0', 'f1', 'f2', 'f3']);
+  p = sigue(p); assert.equal(p.turno, 1); assert.equal(p.va, 2); assert.equal(sale(p)?.clave, 'f4'); assert.equal(p.fase, 'listo'); assert.deepEqual(puntos(p), [3, 2, 1]);
+  assert.equal(turno('prohibida', 8).de, 8);
+});
+test('un celular: por equipos va una vez cada uno, pasan todos y el punto es de todo el equipo', () => {
+  let p = turno('prohibida', 5, [0, 1, 1, 0, 1]); const pasan: number[] = []; assert.ok(conEquipos('prohibida') && !conEquipos('bomba')); assert.equal(p.de, 6);
+  while (!acabo(p)) { pasan.push(p.turno); p = sigue(adivinaron(arranca(p, 1), p.equipos![p.turno] ? [9] : [9, -1, 9])); }
+  assert.deepEqual(pasan, [0, 1, 3, 2, 0, 4]); assert.deepEqual(puntos(p), [6, 3, 3, 6, 3]); assert.deepEqual(vanEquipos(p), [6, 3]);
+});
+test('un celular: la bomba, di 3 y cambiar de tema', () => {
+  let b = turno('bomba', 3); assert.ok(b.dato >= 20 && turno('bomba', 3, null, () => 0.999).dato <= 50); assert.equal(sale(otroTema(b))?.clave, 'f1');
+  b = explota(arranca(b, 5), 2); assert.deepEqual(puntos(b), [1, 1, 0]); assert.equal(otroTema(b), b);
+  let t = turno('tres', 2); assert.equal(t.de, 10); t = alcanzo(seAcabo(arranca(t, 5)), true); assert.deepEqual(puntos(t), [1, 0]); assert.equal(t.va, 2); assert.equal(t.turno, 1); assert.equal(t.fase, 'listo');
+  t = alcanzo(seAcabo(arranca(t, 5)), false); assert.deepEqual(puntos(t), [1, 0]);
+});
+test('un celular: ¿me conoces?, puro cuento y sintonía', () => {
+  let c = escoge(turno('conoces', 4), 2); assert.equal(falta(c), 1); c = dice(c, 2); assert.equal(falta(c), 2); c = dice(dice(c, 0), 2); assert.equal(c.fase, 'resultado'); assert.deepEqual(puntos(c), [0, 1, 0, 1]); assert.equal(dice(c, 1), c);
+  const verdad = creen(escoge(turno('cuento', 4), 1), [1]), cuento = creen(escoge(turno('cuento', 4), 0), [1, 2]);
+  assert.deepEqual(puntos(verdad), [2, 1, 0, 0]); assert.deepEqual(puntos(cuento), [2, 0, 0, 1]);
+  for (const [lejos, n] of [[0, 3], [5, 3], [6, 2], [12, 2], [20, 1], [21, 0]]) { const s = turno('sintonia', 2, null, () => 0.5), p: PorTurno = ponen(escoge(s, null), s.dato + lejos); assert.deepEqual(puntos(p).map((x, i) => (i === p.turno ? x : -x)), p.turno ? [-0, n] : [n, -0]); }
+  for (const a of [0, 0.999]) { const s = turno('sintonia', 2, null, () => a); assert.ok(s.dato >= 4 && s.dato <= 96); }
+});
 test('un celular: revolver no pierde ni repite', () => { assert.deepEqual(revuelve([1, 2, 3, 4, 5]).sort(), [1, 2, 3, 4, 5]); });
 test('un celular: primero sale lo que no ha salido, con algunas del grupo', () => {
   const r = prepara(mazo('a', 30), mazo('g', 10), new Set(mazo('a', 10).map(s => s.clave)), 15);
@@ -81,7 +114,7 @@ test('¿qué jugamos?: lo recién jugado se va al final y los favoritos suben', 
   assert.ok(!sugerencias({ gente: 5, ambiente: 'fiesta', sirve: t => t !== 'mimica' }).some(s => s.tipo === 'mimica'));
 });
 
-const jug = (id: string, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos: 9, cartas: 0, pendientes: 0, cumplidas: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, cara: null, gesto: null, ...mas });
+const jug = (id: string, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos: 9, cartas: 0, pendientes: 0, cumplidas: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, cara: null, gesto: null, bando: null, ...mas });
 test('noche: suma todos los juegos y desempata con los ganados', () => {
   const t = tablaNoche([jug('a'), jug('b'), jug('c'), jug('d', { activo: false })], { juegos: [{ tipo: 'nunca', puntos: { a: 3, b: 2, c: 1 } }, { tipo: 'tres', puntos: { a: 1, b: 2, c: 3, d: 3 } }, { tipo: 'bomba', puntos: { c: 1, b: 1 } }] });
   assert.deepEqual(t.map(j => [j.id, j.puntos, j.cumplidas, j.lugar]), [['c', 5, 1, 1], ['b', 5, 0, 2], ['a', 4, 1, 3]]);
@@ -95,4 +128,12 @@ test('caras: 20 distintas y 6 reacciones, todas con dibujo', () => {
   assert.equal(CARAS.length, 20); assert.equal(GESTOS.length, 6); assert.equal(new Set(CARAS.map(c => c.t)).size, 20);
   for (const c of [...CARAS, ...GESTOS]) assert.ok(c.d.length && c.d.every(p => /^M/.test(p.d) && !/NaN|undefined/.test(p.d)), c.t);
   assert.equal(cara(23), CARAS[3]); assert.equal(cara(-1).t, CARAS[19].t);
+});
+
+test('premios: uno para cada quien, sin repetir, y cada quien el que más se ganó', () => {
+  const ids = ['a', 'b', 'c', 'd'], j = ids.map(id => jug(id)), h = { a: { confeso: 9, votado: 3 }, b: { confeso: 4, engano: 3, gano: 2 }, c: { votado: 7, bomba: 1 }, d: {} };
+  const p = premiosDe(j, h); assert.deepEqual(p.map(x => x.id), ids); assert.equal(new Set(p.map(x => x.t)).size, 4);
+  assert.deepEqual(p.slice(0, 3).map(x => x.t), ['Libro abierto', 'Cara de póker', 'En boca de todos']); assert.equal(p[0].d, 'Confesó 9 cosas en Yo nunca.'); assert.deepEqual(premiosDe(j, h), p, 'en todos los celulares salen los mismos');
+  const diez = 'abcdefghij'.split('').map(id => jug(id)); for (const x of [null, {}, Object.fromEntries(diez.map(q => [q.id, { confeso: 5, gano: 1 }]))]) { const r = premiosDe(diez, x); assert.equal(r.length, 10); assert.equal(new Set(r.map(q => q.t)).size, 10); assert.ok(r.every(q => q.t && q.d)); }
+  assert.equal(premiosDe([jug('a'), jug('b', { activo: false })], h).length, 1);
 });
