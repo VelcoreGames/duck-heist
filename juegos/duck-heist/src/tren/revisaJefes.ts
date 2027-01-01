@@ -166,7 +166,7 @@ export function revisaJefes(prueba: Prueba) {
   // Solo, el jefe te persigue a ti; entre varios se reparte y a cada quien le toca menos. Por eso aguanta más que uno del banco.
   prueba('jefes, entre varios aguantan más que uno del banco', () => {
     const vida = (e: GameEngine) => getContentOf(e).enemies.find(q => q.isBoss)!.maxHp, con = (n: number, piso: number) => { ponEquipo(n); try { return vida(esTren(piso) ? (() => { const e = alTramo(enTren('VARIOS'), piso); enterRoom(e, e.map.bossKey, null); return e; })() : enElBanco(piso, 'VARIOS')); } finally { ponEquipo(1); } };
-    const pide = (n: number, k: number) => 1 + (n - 1) * k; return [2, 3, 4].flatMap(n => [[TREN, 1.35], [TREN + 3, 1.35], [1, 1.1], [5, 1.1]].flatMap(([piso, k]) => { const r = con(n, piso) / con(1, piso); return Math.abs(r - pide(n, k)) < .01 ? [] : [`entre ${n}, piso ${piso}: ${r.toFixed(2)} veces y debe ser ${pide(n, k).toFixed(2)}`]; }));
+    const pide = (n: number, k: number) => 1 + (n - 1) * k; return [2, 3, 4].flatMap(n => [[TREN, 1.65], [TREN + 3, 1.65], [1, 1.4], [5, 1.4]].flatMap(([piso, k]) => { const r = con(n, piso) / con(1, piso); return Math.abs(r - pide(n, k)) < .01 ? [] : [`entre ${n}, piso ${piso}: ${r.toFixed(2)} veces y debe ser ${pide(n, k).toFixed(2)}`]; }));
   });
   for (const [grupo, l] of [['', LISTAS], ['', JUEGO], ['el Maletero: ', MALETERO], ['la Inspectora: ', INSPECTORA], ['el Chef: ', CHEF], ['el Maquinista: ', MAQUINISTA]] as const) for (const [n, f] of Object.entries(l)) prueba(`jefes, ${grupo}${n}`, () => { try { return f(); } finally { touchState.fire.down = false; } });
 }

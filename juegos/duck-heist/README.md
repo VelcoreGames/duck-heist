@@ -47,7 +47,7 @@ Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo 
 
 La entrada se revisa con Google prendido, que es como está en vivo: sin él mide casi 200 puntos menos y en la 1.8 no se notó que se salía de la ventana. La parte `google` ya la mide en siete ventanas de PC y dos de celular.
 
-Resultado de la 2.0 (el taller de armas), en PC y en celular: 1,213 comprobaciones de los menús en cada uno de los seis tamaños, cada botón de cada menú, los ocho recorridos, 622 del motor y 3,572 de la partida en cada aparato, treinta y dos situaciones entre amigos y la app, sin fallas. Con la máquina muy cargada, "entrar" en `menus_sirve.cjs`, "sigue la 11" en `sinfin`, pausar en `menus_prueba.cjs` (córrelo por partes con `SOLO=teclado,control`) y dos de `movil_prueba.cjs` llegaron a fallar por tiempo; solas pasan.
+Resultado de la 2.0 (el taller de armas), en PC y en celular: 1,213 comprobaciones de los menús en cada uno de los seis tamaños, cada botón de cada menú, los ocho recorridos, 622 del motor y 3,572 de la partida en cada aparato, treinta y tres situaciones entre amigos y la app, sin fallas. Con la máquina muy cargada, "entrar" en `menus_sirve.cjs`, "sigue la 11" en `sinfin`, pausar en `menus_prueba.cjs` (córrelo por partes con `SOLO=teclado,control`) y dos de `movil_prueba.cjs` llegaron a fallar por tiempo; solas pasan.
 
 Resultado de la 1.5 (Google y perfil a la vista), en PC y en celular: 1,162 comprobaciones de los menús en cada tamaño de celular y 1,168 en cada uno de PC, y la entrada con Google de ida y vuelta sobre el juego compilado, sin fallas. La parte `google` de `menus_sirve.cjs` necesita `dist/` servido, porque `/entrar/` no existe en el servidor de desarrollo.
 
