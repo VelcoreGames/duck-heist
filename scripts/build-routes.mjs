@@ -107,6 +107,6 @@ await writeFile(join(dist,'routes.json'),JSON.stringify(manifest,null,2)+'\n','u
 
 console.log('Generated game routes:',manifest.routes.join(', '));
 
-// Un enlace a un APK anterior de Zafo, Duck Heist, Forjalma o Chiripa baja el de ahora: aquí se pone su nombre (ver public/.htaccess).
+// Un enlace a un APK anterior de Zafo, Duck Heist, Forjalma, Chiripa o Migajas baja el de ahora: aquí se pone su nombre (ver public/.htaccess).
 const reglas=join(dist,'.htaccess'),apk=async r=>JSON.parse(await readFile(`juegos/${r}/app.json`,'utf8')).archivo;
-await writeFile(reglas,(await readFile(reglas,'utf8')).replaceAll('@APK_ZAFO@',await apk('zafo')).replaceAll('@APK_DUCK@',await apk('duck-heist/movil')).replaceAll('@APK_FORJALMA@',await apk('forjalma')).replaceAll('@APK_CHIRIPA@',await apk('chiripa')));
+await writeFile(reglas,(await readFile(reglas,'utf8')).replaceAll('@APK_ZAFO@',await apk('zafo')).replaceAll('@APK_DUCK@',await apk('duck-heist/movil')).replaceAll('@APK_FORJALMA@',await apk('forjalma')).replaceAll('@APK_CHIRIPA@',await apk('chiripa')).replaceAll('@APK_MIGAJAS@',await apk('migajas')));

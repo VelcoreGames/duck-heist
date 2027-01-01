@@ -33,6 +33,7 @@ RedirectMatch 301 ^/me-debes-una/((aviso|icono|logo)-.+)$ https://velcoregames.c
 RedirectMatch 302 ^/zafo/descargas/(?!@APK_ZAFO@$).+\.apk$ https://velcoregames.com/zafo/descargas/@APK_ZAFO@
 RedirectMatch 302 ^/duck-heist-movil/descargas/(?!@APK_DUCK@$).+\.apk$ https://velcoregames.com/duck-heist-movil/descargas/@APK_DUCK@
 RedirectMatch 302 ^/chiripa/descargas/(?!@APK_CHIRIPA@$).+\.apk$ https://velcoregames.com/chiripa/descargas/@APK_CHIRIPA@
+RedirectMatch 302 ^/migajas/descargas/(?!@APK_MIGAJAS@$).+\.apk$ https://velcoregames.com/migajas/descargas/@APK_MIGAJAS@
 RedirectMatch 302 ^/forjalma/descargas/(?!@APK_FORJALMA@$).+\.apk$ https://velcoregames.com/forjalma/descargas/@APK_FORJALMA@
 # Direcciones que no existen: nuestra página, no la del hosting.
 ErrorDocument 404 /404.html

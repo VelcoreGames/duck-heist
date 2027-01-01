@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config juegos/duck-heist/vite.config.ts",
-    "build": "vite build --config juegos/duck-heist/vite.config.ts && node scripts/build-routes.mjs && vite build --config juegos/zafo/vite.config.ts && node juegos/forjalma/construir.js && vite build --config juegos/chiripa/vite.config.ts",
+    "build": "vite build --config juegos/duck-heist/vite.config.ts && node scripts/build-routes.mjs && vite build --config juegos/zafo/vite.config.ts && node juegos/forjalma/construir.js && vite build --config juegos/chiripa/vite.config.ts && vite build --config juegos/migajas/vite.config.ts",
     "preview": "vite preview",
     "email:apply": "node scripts/apply-auth-email-templates.mjs"
   },

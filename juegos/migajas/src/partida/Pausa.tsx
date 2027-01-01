@@ -1,0 +1,55 @@
+// Lo que no es jugar: pausa, amigos, la conexión, el final bueno y el malo.
+import { useState } from 'react';
+import { CASA } from '../casa.ts';
+import { enPc } from '../lugar.ts';
+import { PISTAS } from '../motor/datos.ts';
+import { CABEN } from '../red/cable.ts';
+import { Boton, Cara, Hoja, Icono, Retrato } from '../piezas/Piezas.tsx';
+import { Escena } from '../piezas/Escena.tsx';
+import { Ajustes } from './Ajustes.tsx';
+import type { Partida } from './partida.ts';
+
+type P = { p: Partida; alSalir: (a?: 'otro') => void };
+export function Pausa({ p, alSalir }: P) {
+  const invita = !p.espejo; return <Hoja titulo={p.solo ? 'Pausa' : 'Menú'} icono="signo:pausa" mide="chica" alCerrar={() => p.abre(null)} clase="pausa">
+    {!p.solo && <p className="nota">Hay alguien más en el mapa, así que el tiempo sigue corriendo.</p>}
+    <Boton color="oro" grande icono="signo:sigue" onClick={() => p.abre(null)}>Seguir</Boton>
+    <Boton icono="signo:amigos" onClick={() => p.abre({ q: 'amigos' })}>{invita ? p.anfitrion ? `Amigos en tu mapa: ${p.anfitrion.adentro}` : 'Invitar amigos' : 'Quién está aquí'}</Boton>
+    <Boton icono="signo:mapa" onClick={() => p.abre({ q: 'mapa' })}>Mapa de la isla</Boton>
+    <Boton icono="signo:ajustes" onClick={() => p.abre({ q: 'ajustes' })}>Ajustes</Boton>
+    <Boton icono="signo:cierra" onClick={() => alSalir()}>{p.espejo ? 'Salir del mapa' : 'Guardar y salir'}</Boton>
+    <p className="nota">{p.motor.mapa.nombre} · Día {p.motor.dia} · {p.motor.pistasLeidas()} de {PISTAS} hojas</p>
+  </Hoja>;
+}
+export const AjustesDentro = ({ p }: { p: Partida }) => <Hoja titulo="Ajustes" icono="signo:ajustes" alCerrar={() => p.abre({ q: 'pausa' })}><Ajustes /></Hoja>;
+
+/** Comparte con lo que traiga el aparato, o copia. */
+export async function comparte(texto: string, url: string): Promise<'compartido' | 'copiado' | null> {
+  if (!enPc && navigator.share) try { await navigator.share({ text: texto, url }); return 'compartido'; } catch (e) { if ((e as Error).name === 'AbortError') return null; }
+  try { await navigator.clipboard.writeText(`${texto} ${url}`); return 'copiado'; } catch { return null; }
+}
+export const enlaceMapa = (c: string) => `${location.origin}${CASA}?mapa=${c}`;
+export function Amigos({ p }: { p: Partida }) {
+  const a = p.anfitrion, [ya, setYa] = useState(''), gente = [...p.motor.gente.values()], lista = <ul className="filas gente">{gente.map(j => <li key={j.id} className="fila"><Cara aspecto={j.aspecto} alto={2.6} /><span className="d-texto"><b>{j.nombre}</b><small>{j === p.yo ? 'Tú' : p.espejo && j.nombre === p.invitado?.de ? 'Es su mapa' : 'De visita'}</small></span></li>)}</ul>, red = a?.cable.enCanal, sinRed = !navigator.onLine;
+  if (p.espejo) return <Hoja titulo="Quién está aquí" icono="signo:amigos" mide="chica" alCerrar={() => p.abre({ q: 'pausa' })}><p className="nota">Este mapa es de {p.invitado!.de}. Lo que traes en la mochila y tus herramientas se van contigo.</p>{lista}</Hoja>;
+  return <Hoja titulo="Amigos en tu mapa" icono="signo:amigos" mide="chica" alCerrar={() => p.abre({ q: 'pausa' })} pie={a ? <><Boton color="rojo" onClick={() => p.cierraMapa()}>Cerrar mapa</Boton><Boton color="oro" icono="signo:amigos" onClick={async () => { const r = await comparte(`Entra a mi mapa de Migajas. El código es ${p.codigo}.`, enlaceMapa(p.codigo)); setYa(r === 'copiado' ? 'Copiado: ya puedes pegarlo' : ''); }}>{enPc ? 'Copiar invitación' : 'Compartir'}</Boton></> : undefined}>
+    {a ? <><p className="texto">Pásales este código. Entran desde <b>Jugar con amigos</b>, en celular o computadora.</p><output className="codigo" aria-label="Código del mapa">{p.codigo}</output><p className={`nota ${sinRed ? 'malo' : ''}`} role="status">{ya || (red && !sinRed ? `Tu mapa está abierto. Caben ${CABEN}. Ciérralo o sal, y ellos salen también.` : sinRed ? 'Sin internet no pueden entrar. Seguimos intentando…' : 'Abriendo tu mapa…')}</p>{lista}</>
+      : <><div className="texto"><p>Abre tu mapa y pásales el código: hasta {CABEN - 1} amigos entran con su propio panadero, construyen contigo y te ayudan contra Don Rancio.</p><p>Mientras estén aquí, el juego no se pausa. Ellos pueden usar tus cofres y quitar lo construido.</p></div><Boton color="oro" grande icono="signo:amigos" onClick={() => p.abreMapa()}>Abrir mi mapa</Boton></>}
+  </Hoja>;
+}
+
+const RED: Record<string, [string, string]> = {
+  tocando: ['Buscando el mapa…', 'Si tarda, pídele a tu amigo que revise que su mapa esté abierto.'], bajando: ['Entrando…', 'Ya casi pisas la arena.'], perdido: ['Se perdió la conexión', 'Lo que traías quedó guardado. Estamos intentando regresar.'],
+  llena: ['El mapa está lleno', `Caben ${CABEN} personas a la vez.`], version: ['Versiones distintas', 'Actualicen los dos a la versión más nueva y vuelvan a intentar.'], repetido: ['Ya estás adentro', 'Este panadero ya está en ese mapa desde otro aparato.'], cerrado: ['Tu amigo cerró su mapa', 'Lo que traías quedó guardado con tu panadero.'],
+};
+export function Red({ p, alSalir }: P) {
+  const v = p.va ?? 'tocando', [t, d] = RED[v] ?? RED.tocando, sigue = v === 'tocando' || v === 'bajando' || v === 'perdido'; return <Hoja titulo={t} icono="signo:amigos" mide="chica" pie={<Boton color={sigue ? 'pan' : 'oro'} onClick={() => alSalir()}>{sigue ? 'Cancelar' : 'Ir al inicio'}</Boton>}><div className="red">{sigue && <Retrato aspecto={p.panadero.aspecto} anda lado={1} alto={5} />}<p className="texto">{d}</p>{p.codigo && <output className="codigo">{p.codigo}</output>}</div></Hoja>;
+}
+
+const CAUSA: Record<string, string> = { hambre: 'El hambre pudo más', jabali: 'Un jabalí te ganó', rancio: 'Don Rancio te ganó', tormenta: 'La tormenta fue más fuerte', viaje: 'El mar estaba muy bravo' };
+export function Fin({ p, alSalir }: P) {
+  const q = p.cuadro!; return <Hoja titulo="Aquí termina este mapa" icono="signo:luna" mide="chica" pie={<><Boton onClick={() => alSalir()}>Ir al inicio</Boton><Boton color="oro" grande onClick={() => alSalir('otro')}>Empezar otro mapa</Boton></>}><div className="fin"><Icono q={p.cuadro!.texto === 'tormenta' || p.cuadro!.texto === 'viaje' ? 'signo:tormenta' : p.cuadro!.texto === 'hambre' ? 'signo:hambre' : 'signo:golpe'} t={4} /><p className="texto"><b>{CAUSA[q.texto ?? ''] ?? 'Ya no pudiste más'}.</b> Llegaste al día {q.n}.</p><p className="texto">No había un cofre donde despertar. {p.yo.nombre} conserva sus herramientas para el siguiente mapa.</p><p className="nota">La próxima vez haz una mesa de trabajo y pon un cofre: así, si mueres, despiertas junto a él.</p></div></Hoja>;
+}
+export function Final({ p, alSalir }: P) {
+  const ch = p.motor.animales.filter(a => a.tipo === 'chango' && a.dueno).length; return <Hoja titulo="¡Recuperaste tu receta!" icono="cosa:pan" mide="media" pie={<><Boton onClick={() => alSalir()}>Ir al inicio</Boton><Boton color="oro" grande onClick={() => p.abre(null)}>Seguir en la isla</Boton></>}><div className="final"><Escena n="final" /><p className="texto">La masa madre te reconoció y se puso a burbujear. Cien años de levadura, otra vez en tus manos. Don Rancio se quedó con su pan duro.</p><ul className="cuentas"><li><b>{p.motor.dia}</b>{p.motor.dia === 1 ? 'día' : 'días'}</li><li><b>{PISTAS}</b>hojas leídas</li><li><b>{ch}</b>{ch === 1 ? 'chango amigo' : 'changos amigos'}</li></ul><p className="nota">Ahora cada horneada te da el doble de pan. La isla es tuya: sigue construyendo.</p></div></Hoja>;
+}
