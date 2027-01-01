@@ -3,6 +3,7 @@
 import type { BossPartState, Enemy, RoomContent } from '../game/types';
 import { formaDe, medidaDe, type Estilo } from './estilos';
 import { avisaCae } from './caidas';
+import { sinSusGolpes } from './golpes';
 import { MEDIDA } from './estilos';
 import { abanico, anda, bala, corona, entre, hacia, haz, lejos, medio, ve, type ManosPelea, type Repertorio, type Turno } from './manos';
 import { PESADOS } from './ataques/pesados';
@@ -53,7 +54,7 @@ function ronda(o: Turno, aqui: number) {
 /** Un tiro le duele de más: se quedó abierto o trae el pecho ardiendo. */
 export const blando = (q: Enemy) => (q.abierto ?? 0) > 0 || q.hace === 'absorbe' && (q.turno ?? 0) > 20;
 /** Se le rompió una pieza: se queda viendo estrellas y se le olvida lo que hacía. */
-export function rompioPieza(q: Enemy, c: RoomContent) { q.abierto = Math.max(q.abierto ?? 0, 84); q.turnoAbierto = q.abierto; q.telegraph = 0; q.gesto = 'mareo'; q.gestoK = 0; q.alto = 0; q.cubre = undefined; if (c.acto?.golpes) c.acto.golpes = c.acto.golpes.filter(g => g.de !== q.id && g.k !== 'rayo'); q.hace = 'pasea'; q.turno = 0; }
+export function rompioPieza(q: Enemy, c: RoomContent) { q.abierto = Math.max(q.abierto ?? 0, 84); q.turnoAbierto = q.abierto; q.telegraph = 0; q.gesto = 'mareo'; q.gestoK = 0; q.alto = 0; q.cubre = undefined; sinSusGolpes(c, q); q.hace = 'pasea'; q.turno = 0; }
 /** Las piezas que se le pueden romper a una máquina grande: cuánto aguantan y dónde quedan, viendo a la izquierda y contando desde los pies. */
 const PIEZAS = [{ id: 'canon', kind: 'cannon' as const, x: -.9, y: -.4, w: .66, h: .22, vida: .085 }, { id: 'garra', kind: 'arm' as const, x: .74, y: -.3, w: .42, h: .4, vida: .075 }, { id: 'motor', kind: 'reactor' as const, x: 0, y: -.84, w: .9, h: .2, vida: .085 }];
 /** Lo que le quita romperle una. */

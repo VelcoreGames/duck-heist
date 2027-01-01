@@ -4541,11 +4541,11 @@ function updateBossAI(engine: GameEngine, boss: Enemy, room: MapRoom, content: R
   if(def.tren!==undefined) { piensaJefe(boss,content,manos);/* Que no se le meta la cabeza en la pared. */if(boss.y<techoDe(boss))boss.y=techoDe(boss); return; }
   const piso=engine.gameMode==='endless'?Math.min(5,engine.endless.alert):clamp(equivale(engine.map.floorIndex),0,5),cabe=(x:number,y:number)=>!boxBlocked(room,x-boss.size/2,y-boss.size/2,boss.size,boss.size);
   const techo=techoDe(boss);
-  peleaJefe(boss,content,{...manos,piso,ritmo:boss.attackCooldown/(tier==='boss'?82:tier==='sub'?72:64),
+  peleaJefe(boss,content,{...manos,piso,avisa:q=>{playDanger(q);engine.juntos?.suena(q);},ritmo:boss.attackCooldown/(tier==='boss'?82:tier==='sub'?72:64),
     camina:(dx,dy)=>{const x=boss.x,y=boss.y;if(dy<0&&y+dy<techo)dy=Math.min(0,techo-y);busqueda=null;moveEnemy(boss,room,dx,dy);return Math.abs(boss.x-x-dx)+Math.abs(boss.y-y-dy)<.3||Math.abs(dx)+Math.abs(dy)<.3;},
     sitio:(x,y)=>{x=clamp(x,TILE_SIZE+boss.size/2,CANVAS_WIDTH-TILE_SIZE-boss.size/2);y=clamp(y,techo+boss.size/2,CANVAS_HEIGHT-TILE_SIZE-boss.size/2);for(let r=0;r<160;r+=12)for(let i=0;i<(r?12:1);i++){const X=x+Math.cos(i*.5236)*r,Y=y+Math.sin(i*.5236)*r;if(Y>=techo+boss.size/2&&cabe(X,Y))return{x:X,y:Y};}return{x:boss.x+boss.size/2,y:boss.y+boss.size/2};},
     dispara:(x,y,a,v,tipo)=>{if(!bossProjectileAllowance(engine,1))return;const suya=BALAS_TREN[tipo];engine.projectiles.push(makeProjectile(x,y,Math.cos(a)*v,Math.sin(a)*v,tipo,1,false,suya?.vida??150,suya?.rebota?{bounces:suya.rebota}:undefined));},
-    quema:(x,y,con)=>enciende(content,x,y,con),ruido:playPelea,
+    quema:(x,y,con)=>enciende(content,x,y,con),ruido:(q,x)=>{playPelea(q,x);engine.juntos?.suena(q,x);},
     acabo:()=>applyBossMutationAttack(engine,boss,room,content,Math.atan2(player.y+8-boss.y-boss.size/2,player.x+7-boss.x-boss.size/2),tier)});
 }
 

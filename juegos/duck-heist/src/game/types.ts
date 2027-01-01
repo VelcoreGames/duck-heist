@@ -499,6 +499,8 @@ export interface Juntos {
   /** Cada golpe a un guardia, o a una pieza de un jefe, pasa por aquí antes de contarse. */
   pega(e:Enemy,dmg:number,crit:boolean,pieza?:string):void;
   rompe(tx:number,ty:number):void;
+  /** Un ruido de un jefe, para los demás aparatos. */
+  suena(que:string,x?:number):void;
   pinta(ctx:CanvasRenderingContext2D,f:number):void;
   /** El plano de ese piso si ya lo hizo quien abrió; -1 es la ruta de la fuga. Nulo: lo hace este aparato. */
   mapa(piso:number):GameMap|null;

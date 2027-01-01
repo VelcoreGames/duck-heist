@@ -9,7 +9,7 @@ import { frena } from '../atraco/armas';
 import { lugarPan, nuevaFuga } from '../atraco/fuga';
 import { rayos, RAYO } from '../atraco/guardias';
 import { aspectoDe, BANDA, escogido, libre, quienEs, type Quien } from '../banda/banda';
-import { initAudio, playDanger, playDoorUnlock, playEnemyShot, playEnganche, playExplosion, playJefe, playPickup, playQuack, playRarityPickup, playShoot, playTecho, playViaje } from '../game/audio';
+import { initAudio, playDanger, playDoorUnlock, playEnemyShot, playEnganche, playExplosion, playJefe, playPelea, playPickup, playQuack, playRarityPickup, playShoot, playTecho, playViaje } from '../game/audio';
 import { CANVAS_WIDTH as W, DIR_VECTORS, GameState, OBSTACLE_BASE, TILE_DOOR, TILE_SIZE, type Dir } from '../game/constants';
 import { ITEMS, SKINS, WEAPONS } from '../game/data';
 import {
@@ -25,6 +25,9 @@ import { pintaFiesta } from '../rosca/pinta';
 import { abreOlla, corona, deRosca, deRoscaSala, poneOlla, ponRosca, ponRoscaSala, seAlcanza, seComio, sueltaMuneco, trae, type FotoRosca, type Olla } from '../rosca/rosca';
 import { cuidan, perfora, seOye } from '../tren/gente';
 import { otraFase, type Acto } from '../tren/jefes';
+import { enCorto, sinSusGolpes } from '../jefes/golpes';
+import { rompeCuerpo } from '../jefes/mente';
+import type { Ruido } from '../jefes/manos';
 import { alEnganche, esFurgon, jala, jalando, lugarMasa } from '../tren/salida';
 import { CADA, DURA, quedaron, type Que as Viaje } from '../tren/sucesos';
 import { alTecho, CADA_PUENTE, ponTecho, SOMBRA } from '../tren/techo';
@@ -249,7 +252,7 @@ export class PartidaJuntos implements Juntos {
   private trasEntrar(mismaSala = false) { this.vistas = new WeakSet(); this.conocidos.clear(); this.tras.clear(); this.efectoEn.clear(); this.listos = false; this.quiero = null; this.sale = null; this.saliendo = false; this.llaveCayo = false; this.ayuda = 0; this.desdeCuando = performance.now(); for (const g of this.gente) if (g) { if (!mismaSala) g.aqui = false; g.rayo = null; } this.usados = this.usadosAhora(); for (const c of this.c.puddles) this.vistas.add(c); for (const g of this.c.enemies) this.conocidos.add(g.id); this.yaDicho(); }
   /** Lo que el tren ya tenía andando en esta sala viaja con ella: no se avisa otra vez. */
   private yaDicho() { const c = this.c; for (const x of [...(c.lumbre ?? []), ...this.delActo(c.acto).map(q => q[1])]) this.vistas.add(x); this.viajeDicho = c.suceso?.que ? c.suceso.van : -1; this.resbalan = c.suceso?.que === 'frenon'; this.puenteDicho = !!c.viga?.avisa; this.quedo = -1; }
-  private delActo(a?: Acto): [string, object][] { return !a ? [] : [...(a.boleto ? [['boleto', a.boleto] as [string, object]] : []), ...(a.truenos ?? []).map((q): [string, object] => ['truenos', q]), ...(a.vapor ?? []).map((q): [string, object] => ['vapor', q]), ...(a.freno ? [['freno', a.freno] as [string, object]] : []), ...(a.silba ? [['silba', a.silba] as [string, object]] : [])]; }
+  private delActo(a?: Acto): [string, object][] { return !a ? [] : [...(a.boleto ? [['boleto', a.boleto] as [string, object]] : []), ...(a.truenos ?? []).map((q): [string, object] => ['truenos', q]), ...(a.vapor ?? []).map((q): [string, object] => ['vapor', q]), ...(a.freno ? [['freno', a.freno] as [string, object]] : []), ...(a.silba ? [['silba', a.silba] as [string, object]] : []), ...(a.golpes ?? []).map((q): [string, object] => ['golpes', q])]; }
   /** El telón se queda cerrado hasta que llegue lo que hay del otro lado. */
   espera() {
     const e = this.e; if (!this.espejo || this.datos && (!this.cambiaPiso() || this.pisoNuevo)) return false;
@@ -272,6 +275,9 @@ export class PartidaJuntos implements Juntos {
   guardias(m: 'caos' | 'pleito') { if (!this.espejo) return true; this.avisa('tres', this.n, m); return false; }
   cobra(g: Enemy) { if (this.cobrados.has(g.id)) return false; this.cobrados.add(g.id); if (!this.ajeno) this.tumbe++; return true; }
   exploto(p: Projectile, lastima: boolean) { if (p.sourceWeapon === 'bread_grenade' && p.friendly) return; this.avisa('boom', this.lugar, r1(p.x), r1(p.y), Math.round(p.explode), p.friendly ? 1 : 0, p.burning ? 1 : 0, lastima ? 1 : 0); }
+  /** Lo que se oye de un jefe, para que se oiga en todos los aparatos. El mismo ruido no se cuenta dos veces seguidas. */
+  suena(que: Ruido | 'aim' | 'charge', x?: number) { const t = performance.now(); if (this.espejo || t - (this.sono.get(que) ?? -1e9) < 120) return; this.sono.set(que, t); this.avisa('ruido', this.lugar, que, x === undefined ? null : Math.round(x)); }
+  private sono = new Map<string, number>();
   regala(x: number, y: number, que: 'monedas' | 'corazon') { if (!this.espejo) this.avisa('premio', this.lugar, r1(x), r1(y), que); }
 
   // ---- lo que llega
@@ -508,7 +514,8 @@ export class PartidaJuntos implements Juntos {
     else if (que === 'viaje') { if ((d[0] as number) !== this.n) return; const [cual, lado, van, avisa, sueltos] = d[1] as [Viaje, 1 | -1, number, number, Tanto['sueltos']]; c.suceso = { falta: CADA, van, que: cual, lado, avisa, dura: DURA[cual], sueltos: van <= this.quedo ? [] : sueltos ?? undefined }; playViaje(cual, true); }
     else if (que === 'puente') { if ((d[0] as number) === this.n) { c.viga = { falta: CADA_PUENTE, avisa: SOMBRA, pasa: 0 }; playTecho('campana'); } }
     else if (que === 'lumbre') (c.lumbre ??= []).push(...(d[1] as Lumbre[]));
-    else if (que === 'acto') { const a = c.acto ??= {}; for (const [k, q] of d[1] as [string, never][]) { if (k === 'truenos' || k === 'vapor') (a[k] ??= [] as never[]).push(q); else (a as Record<string, unknown>)[k] = q; if (k === 'silba') playJefe('silbato'); else if (k !== 'vapor') playDanger(k === 'boleto' ? 'aim' : 'charge'); } }
+    else if (que === 'acto') { const a = c.acto ??= {}; for (const [k, q] of d[1] as [string, never][]) { if (k === 'golpes') { (a.golpes ??= []).push(q); this.vistas.add(q); continue; } if (k === 'truenos' || k === 'vapor') (a[k] ??= [] as never[]).push(q); else (a as Record<string, unknown>)[k] = q; if (k === 'silba') playJefe('silbato'); else if (k !== 'vapor') playDanger(k === 'boleto' ? 'aim' : 'charge'); } }
+    else if (que === 'ruido') { const q = d[1] as Ruido | 'aim' | 'charge', x = (d[2] as number | null) ?? undefined; if (q === 'aim' || q === 'charge') playDanger(q); else playPelea(q, x); }
     else if (que === 'premio') sueltaPremio(e, d[1] as number, d[2] as number, d[3] as 'monedas' | 'corazon');
   }
   /** Disparó un amigo: en el aparato que mueve a los guardias, los dormidos de junto lo oyen. */
@@ -524,8 +531,8 @@ export class PartidaJuntos implements Juntos {
       // Tus golpes que todavía no cuenta quien abrió se restan aquí, para que la vida no brinque.
       const hp = (g[5] as number) - mios.reduce((s, q) => s + q.dmg, 0), q = c.enemies.find(z => z.id === id); if (!q) { if (hp > 0 && this.conocidos.has(id) && this.cobrados.has(id)) this.revive(id, g, hp); continue; }
       if (hp < q.hp - .05) q.hurtTimer = 8; q.hp = Math.max(.01, hp); const fase = q.bossPhase, partes = ponGuardia(q, g, sigue.get(id) ?? g, k); this.tras.set(id, g[6] as number);
-      if (q.isBoss && q.bossPhase > fase) { cambioDeFase(e, q, q.bossPhase); otraFase(c, q); }
-      if (partes && q.bossParts) q.bossParts.forEach((p, i) => { p.hp = Math.max(0, partes![i] - mios.reduce((s, m) => s + (m.piezas[p.id] ?? 0), 0)); if (partes![i] <= 0 && !p.destroyed) { p.destroyed = true; playExplosion(); } });
+      if (q.isBoss && q.bossPhase > fase) { cambioDeFase(e, q, q.bossPhase, fase); otraFase(c, q); }
+      if (partes && q.bossParts) q.bossParts.forEach((p, i) => { p.hp = Math.max(0, partes![i] - mios.reduce((s, m) => s + (m.piezas[p.id] ?? 0), 0)); if (partes![i] <= 0 && !p.destroyed) { p.destroyed = true; rompeCuerpo(q, p.id); sinSusGolpes(c, q); playExplosion(); } });
       for (const m of mios) if (m.efecto) for (const z of ['burn', 'stunned', 'recover', 'resbalaEspera', 'slowTimer', 'slowPower'] as const) if (m.efecto[z]) q[z] = Math.max(q[z] ?? 0, m.efecto[z]!);
     }
     for (const g of [...c.enemies]) if (!vivos.has(g.id) && (this.nacio.get(g.id) ?? -Infinity) <= a.t) { g.hp = 0; this.fichas.set(g.id, g); this.deOtro(() => killEnemy(e, g, c)); }
@@ -601,7 +608,7 @@ export class PartidaJuntos implements Juntos {
     if (s?.que && s.van !== this.viajeDicho) { this.viajeDicho = s.van; this.resbalan = s.que === 'frenon'; this.avisa('viaje', this.n, [s.que, s.lado, s.van, s.avisa, s.sueltos]); }
     const v = !!c.viga?.avisa; if (v && !this.puenteDicho) this.avisa('puente', this.n); this.puenteDicho = v;
     const b = (c.lumbre ?? []).filter(nuevo); if (b.length) this.avisa('lumbre', l, b.map(q => ({ ...q, x: r1(q.x), y: r1(q.y), ...(q.desde ? { desde: { x: r1(q.desde.x), y: r1(q.desde.y) } } : null) })));
-    const a = this.delActo(c.acto).filter(q => nuevo(q[1])); if (a.length) this.avisa('acto', l, a.map(([k, q]) => [k, { ...q, ...('dados' in q ? { dados: k === 'freno' ? [] : undefined } : null) }]));
+    const a = this.delActo(c.acto).filter(q => nuevo(q[1])); if (a.length) this.avisa('acto', l, a.map(([k, q]) => [k, k === 'golpes' ? enCorto(q) : { ...q, ...('dados' in q ? { dados: k === 'freno' ? [] : undefined } : null) }]));
   }
   /** Lo que cambió por mano propia y es de todos: llaves gastadas, trozos perdidos, el soborno o el interrogatorio. */
   private cosas(p: Pollito) {

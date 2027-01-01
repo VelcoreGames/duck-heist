@@ -19,6 +19,11 @@ export type Pide = Pick<Golpe, 'k' | 'fx' | 'x' | 'y' | 'avisa'> & Partial<Golpe
 /** Pone uno en la sala. */
 export function pon(c: RoomContent, g: Pide): Golpe { const o: Golpe = { dura: 16, viva: 5, tope: 0, ...g, total: Math.max(1, g.avisa) }; o.tope = o.dura; const a = c.acto ??= {}; (a.golpes ??= []).push(o); return o; }
 
+/** Para mandarlo a los demás aparatos sin decimales de sobra. */
+export const enCorto = (g: object): Golpe => Object.fromEntries(Object.entries(g).filter(([, v]) => v !== undefined).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : Array.isArray(v) ? v.map(z => Math.round(z * 1e4) / 1e4) : v])) as unknown as Golpe;
+/** Se le rompió una pieza: lo que traía pegado a él ya no sale. */
+export function sinSusGolpes(c: RoomContent, q: { id: number }) { if (c.acto?.golpes) c.acto.golpes = c.acto.golpes.filter(g => g.de !== q.id && g.k !== 'rayo'); }
+
 const vuelta = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Cuánto lleva ya pegando. */
 export const lleva = (g: Golpe) => g.avisa > 0 ? 0 : g.tope - g.dura;
