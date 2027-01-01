@@ -1,0 +1,103 @@
+<section class="campo" id="campo" aria-labelledby="t-mig">
+  <div class="cielo" aria-hidden="true"><canvas id="c-campo"></canvas></div>
+  <div class="caja">
+    <div class="mig-dice">
+      <h1 id="t-mig"><img class="px" src="/media/migajas/nombre-v1.png" width="432" height="104" fetchpriority="high" alt="Migajas"></h1>
+      <p class="largo">[[Tu socio te robó la receta de masa madre y te dejó en una isla desierta. Tala, construye, hornea y cruza el mar para quitársela.||Your partner stole your sourdough recipe and left you on a desert island. Chop, build, bake and cross the sea to take it back.]]</p>
+      {{aqui}}
+    </div>
+    <div class="hora">
+      <p id="hora-di" aria-live="polite"></p>
+      <input type="range" id="hora-r" min="0" max="100" value="0" step="1" data-di="Hora del día: del mediodía a la noche|Time of day: from noon to night">
+    </div>
+  </div>
+</section>
+
+<section class="tramo mig-abajo">
+  <div class="caja">
+    <figure>{{video}}</figure>
+    {{datos}}
+    <dl class="mig-como">
+      <div><dt>[[Todo se tala, se pica o se recoge||Chop it, mine it or pick it up]]</dt><dd>[[Lo que ves en la isla es material. Y lo que construyes se puede quitar y regresa entero.||Everything you see on the island is material. And whatever you build can be taken apart at no loss.]]</dd></div>
+      <div><dt>[[Prende una fogata antes de la noche||Light a fire before nightfall]]</dt><dd>[[El día dura dos minutos y medio. Después salen jabalíes, y la lumbre los mantiene lejos.||A day lasts two and a half minutes. Then the boars come out, and firelight keeps them away.]]</dd></div>
+      <div><dt>[[Pon un cofre||Place a chest]]</dt><dd>[[Si caes, despiertas a su lado con lo que guardaste. Sin cofre, la partida se acaba.||If you fall, you wake up beside it with what you stored. With no chest, the game ends.]]</dd></div>
+      <div><dt>[[Dale plátanos a un chango||Give a monkey bananas]]</dt><dd>[[Con tres se va contigo. Te ve trabajar y te imita: tala si talas y pelea si peleas.||Three will win it over. It watches you work and copies you: it chops when you chop and fights when you fight.]]</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="tramo mig-casa" id="casa" aria-labelledby="t-casa">
+  <div class="caja">
+    <figure class="por-dentro" id="por-dentro">
+      <img class="px" src="/media/migajas/casa-fuera-v1.webp" width="1200" height="750" loading="lazy" alt="La casa por fuera, con techo de teja, el horno y la fragua a un lado" data-alt="La casa por fuera, con techo de teja, el horno y la fragua a un lado|The house from outside, with a tiled roof, the oven and the forge beside it">
+      <img class="px dentro" src="/media/migajas/casa-dentro-v1.webp" width="1200" height="750" loading="lazy" alt="La casa por dentro: cama, mesa con pan, mesa de trabajo y cofre" data-alt="La casa por dentro: cama, mesa con pan, mesa de trabajo y cofre|Inside the house: bed, table with bread, workbench and chest">
+      <button type="button" id="entra" aria-pressed="false"><span class="e-entra">[[Entrar a la casa||Go inside]]</span><span class="e-sale">[[Salir||Go outside]]</span></button>
+    </figure>
+    <div>
+      <h2 id="t-casa">[[Tu base, casilla por casilla||Your base, one tile at a time]]</h2>
+      <p>[[Pon piso, paredes y una puerta: en cuanto el cuarto cierra, se techa solo. Adentro no te pega la tormenta, y la puerta se abre para ti y tus changos, no para los jabalíes.||Lay a floor, walls and a door. As soon as the room is closed, it gets its own roof. Storms can’t hurt you inside, and the door opens for you and your monkeys, not for boars.]]</p>
+      <p>[[Con la mesa de trabajo haces cofres y muebles. Con la fragua, espadas y armaduras de piedra, cobre y hierro.||The workbench lets you make chests and furniture. The forge makes swords and armour in stone, copper and iron.]]</p>
+    </div>
+  </div>
+</section>
+
+<section class="tramo otro-fondo mig-horno" id="horno" aria-labelledby="t-horno">
+  <div class="caja">
+    <div class="cab"><h2 id="t-horno">[[Cuatro panes, y cada uno sirve para algo||Four breads, each with its own use]]</h2><p>[[El pan te llena, te cura y te da fuerza, abrigo o velocidad. También es lo que aceptan los isleños a cambio de metal y planos.||Bread fills you up, heals you and gives you strength, warmth or speed. It’s also what the islanders take in exchange for metal and plans.]]</p></div>
+    <ol class="recetas">
+      <li><i class="cosa" style="--n:0"></i><div><h3>[[Pan||Bread]]</h3><p>[[El de siempre, y el que más piden en los puestos.||The everyday loaf, and the one traders ask for most.]]</p></div><ul aria-label="Lleva"><li><i class="cosa" style="--n:4"></i>2 [[trigos||wheat]]</li><li><i class="cosa" style="--n:5"></i>1 [[madera||wood]]</li></ul></li>
+      <li><i class="cosa" style="--n:1"></i><div><h3>[[Pan de plátano||Banana bread]]</h3><p>[[Un minuto Veloz: caminas más rápido.||One minute of Swift: you walk faster.]]</p></div><ul aria-label="Lleva"><li><i class="cosa" style="--n:4"></i>2 [[trigos||wheat]]</li><li><i class="cosa" style="--n:6"></i>2 [[plátanos||bananas]]</li><li><i class="cosa" style="--n:5"></i>1 [[madera||wood]]</li></ul></li>
+      <li><i class="cosa" style="--n:2"></i><div><h3>[[Pan de bayas||Berry bread]]</h3><p>[[Un minuto Fuerte: pegas más duro y cortas más rápido.||One minute of Strong: you hit harder and chop faster.]]</p></div><ul aria-label="Lleva"><li><i class="cosa" style="--n:4"></i>2 [[trigos||wheat]]</li><li><i class="cosa" style="--n:7"></i>3 [[bayas||berries]]</li><li><i class="cosa" style="--n:5"></i>1 [[madera||wood]]</li></ul></li>
+      <li><i class="cosa" style="--n:3"></i><div><h3>[[Empanada de pescado||Fish empanada]]</h3><p>[[Dos minutos Abrigado: la tormenta no te quita vida.||Two minutes of Warm: storms don’t hurt you.]]</p></div><ul aria-label="Lleva"><li><i class="cosa" style="--n:4"></i>2 [[trigos||wheat]]</li><li><i class="cosa" style="--n:8"></i>1 [[pescado||fish]]</li><li><i class="cosa" style="--n:5"></i>1 [[madera||wood]]</li></ul></li>
+    </ol>
+  </div>
+</section>
+
+<section class="tramo mig-islas" id="islas" aria-labelledby="t-islas">
+  <div class="caja">
+    <div class="cab"><h2 id="t-islas">[[Tres islas y un ajuste de cuentas||Three islands and a score to settle]]</h2><p>[[En cada playa hay una botella con una hoja de la bitácora de Don Rancio. Con las tres sabes dónde se esconde.||On every beach there’s a bottle with a page from Don Rancio’s logbook. With all three you’ll know where he’s hiding.]]</p></div>
+    <ol class="islas">
+      <li><img class="px" src="/media/migajas/isla-naufragio-v1.webp" width="600" height="800" loading="lazy" alt=""><h3>Isla del Naufragio</h3><p>[[Aquí despiertas. Hay madera, trigo, plátanos y changos: lo que pide un barco.||This is where you wake up. There’s wood, wheat, bananas and monkeys: what it takes to build a boat.]]</p></li>
+      <li><img class="px" src="/media/migajas/isla-cobre-v1.webp" width="600" height="800" loading="lazy" alt=""><h3>Isla del Cobre</h3><p>[[El único lugar con cobre. Doña Marea lo cambia por pan y pescado, y tiene el plano de la trampa de púas.||The only place with copper. Doña Marea trades it for bread and fish, and she has the plan for the spike trap.]]</p></li>
+      <li><img class="px" src="/media/migajas/isla-hierro-v1.webp" width="600" height="800" loading="lazy" alt=""><h3>Isla de Hierro</h3><p>[[Aquí los jabalíes vienen acorazados. El Herrero Tuerto cambia hierro por pan recién hecho.||The boars here wear armour. The One-Eyed Smith trades iron for fresh bread.]]</p></li>
+      <li><img class="px" src="/media/migajas/isla-puerto-v1.webp" width="600" height="800" loading="lazy" alt=""><h3>Puerto del Traidor</h3><p>[[Cerrado hasta que juntes las tres hojas. Don Rancio te espera con tu receta.||Closed until you have all three pages. Don Rancio is waiting there with your recipe.]]</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="tramo mig-amigos" id="amigos" aria-labelledby="t-amigos">
+  <div class="caja">
+    <div>
+      <h2 id="t-amigos">[[Invita a tres a tu mapa||Bring three friends to your map]]</h2>
+      <p>[[Abre tu mapa, comparte el código y entran desde su computadora o su celular. Construyen, hornean y pelean contigo en la misma isla.||Open your map, share the code, and they join from their computer or phone. They build, bake and fight beside you on the same island.]]</p>
+      <dl>
+        <div><dt>[[Tu panadero va contigo||Your baker comes along]]</dt><dd>[[Su mochila y sus herramientas no se quedan en el mapa: las llevas al de tus amigos y las traes de regreso.||Your bag and tools don’t stay in one map: take them to a friend’s and bring them back.]]</dd></div>
+        <div><dt>[[Tus mapas son tuyos||Your maps are yours]]</dt><dd>[[Mientras tú no lo abras, nadie entra. Cuando sales, se cierra para todos y queda guardado.||No one gets in unless you have it open. When you leave, it closes for everyone and stays saved.]]</dd></div>
+      </dl>
+    </div>
+    <img src="/media/fotos/migajas/amigos-v1.webp" width="1280" height="720" loading="lazy" alt="Tres panaderos y dos changos en el mismo campamento" data-alt="Tres panaderos y dos changos en el mismo campamento|Three bakers and two monkeys at the same camp">
+  </div>
+</section>
+
+{{fotos}}
+
+<section class="tramo" id="instalar" aria-labelledby="t-instalar">
+  <div class="caja instala">
+    <div>
+      <img class="icono-app px" src="/media/migajas/icono-v1.png" width="96" height="96" loading="lazy" alt="">
+      <h2 id="t-instalar">[[La misma partida en la PC y en el celular||The same game on PC and phone]]</h2>
+      <p class="largo">[[Entra con Google en los dos y sigues donde te quedaste. En Android descargas la app; en iPhone la agregas a la pantalla de inicio desde Safari.||Sign in with Google on both and pick up where you left off. On Android you download the app; on iPhone you add it to your home screen from Safari.]]</p>
+      {{conqr}}
+      <div class="acciones">{{instalar}}</div>
+    </div>
+    <dl class="rasgos">
+      <div><dt>[[Se guarda sola||It saves itself]]</dt><dd>[[Tus panaderos y tus mapas quedan en tu aparato mientras juegas. Si prefieres no entrar con una cuenta, puedes subir un mapa con un nombre y una clave.||Your bakers and maps stay on your device as you play. If you’d rather not sign in, you can upload a map under a name and a passcode.]]</dd></div>
+      <div><dt>[[Los cambios llegan a los dos||Updates reach both]]</dt><dd>[[Cuando sale una versión nueva, la app te pide actualizar y la PC se pone al día.||When a new version is out, the app asks you to update and the PC version catches up.]]</dd></div>
+      <div><dt>[[También sin internet||Offline too]]</dt><dd>[[Después de abrirlo una vez, se juega sin conexión. Solo necesitas internet para jugar con amigos y para la nube.||Once you’ve opened it, it plays without a connection. You only need one to play with friends and for the cloud.]]</dd></div>
+    </dl>
+  </div>
+</section>
+
+{{controles}}
+{{novedades}}
+{{otros}}

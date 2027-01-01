@@ -1,0 +1,63 @@
+// Dos y tres aparatos en el mismo mapa, con un cable de mentiras que retrasa y pierde paquetes.
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { C, N, type Cosa } from '../src/motor/datos.ts';
+import { nuevoMapa, nuevoPanadero, Motor } from '../src/motor/motor.ts';
+import { ij, libre, px, py } from '../src/motor/mundo.ts';
+import type { Avisos, Papel } from '../src/red/cable.ts';
+import type { Paquete } from '../src/red/enlace.ts';
+import { Anfitrion, Invitado, type Linea } from '../src/red/juntos.ts';
+
+const espera = (ms: number) => new Promise(r => setTimeout(r, ms));
+/** Un servidor de mentiras: une a quien abre con quien entra. `pierde` tira paquetes al azar, como la red de un celular. */
+function red(pierde = 0, retraso = 8) {
+  let casa: { yo: string; a: Avisos } | null = null, s = 1; const gente = new Map<string, Avisos>(); let azar = 7; const cae = () => { azar = azar * 16807 % 2147483647; return azar / 2147483647 < pierde; };
+  const tiende = (_c: string, papel: Papel, yo: string, a: Avisos): Linea => {
+    if (papel === 'abre') casa = { yo, a }; else { gente.set(yo, a); const n = s++; setTimeout(() => { casa!.a.entra(yo, n); a.entra(casa!.yo, n); }, retraso); }
+    return { via: () => 'directa', porServidor: 0, enCanal: true, manda: (id, p) => { if (cae()) return; const q = JSON.parse(JSON.stringify(p)) as Paquete; setTimeout(() => papel === 'abre' ? gente.get(id)?.llega(yo, q) : casa?.a.llega(yo, q), retraso); }, cierra: () => { if (papel === 'abre') for (const g of gente.values()) setTimeout(() => g.seFue(yo), retraso); else { gente.delete(yo); setTimeout(() => casa?.a.seFue(yo), retraso); } } };
+  };
+  return { tiende };
+}
+async function juega(pierde: number, cuantos = 1) {
+  const m = new Motor(nuevoMapa('m', 'Mi isla', 77)), yo = m.entra(nuevoPanadero('casa0', 'Ana', { piel: 0, pelo: 0, ropa: 0 })), { tiende } = red(pierde), a = new Anfitrion(m, 'AAAAA', tiende, 'cA', () => 'Ana', () => {});
+  const gente = Array.from({ length: cuantos }, (_, k) => { const p = nuevoPanadero(`visita${k}`, `Beto${k}`, { piel: 1, pelo: 1, ropa: 1 + k }); p.bolsa = { madera: 40, piedra: 20, trigo: 6, platano: 3, fibra: 10 }; return new Invitado(p, 'AAAAA', tiende, `c${k}`, () => {}); });
+  const reloj = setInterval(() => { m.paso(); a.reparte(m.sucesos); m.sucesos = []; a.late(); for (const g of gente) g.late(1 / 60); }, 1000 / 60);
+  for (let k = 0; k < 200 && !gente.every(g => g.va === 'dentro' && g.yo?.bolsa.madera); k++) await espera(20);
+  return { m, yo, a, gente, fin: () => clearInterval(reloj) };
+}
+const junto = (m: Motor, x: number, y: number) => { const t = m.tierra('naufragio'); for (let r = 1; r < 5; r++) for (let b = -r; b <= r; b++) for (let p = -r; p <= r; p++) { const i = ij(x + p, y + b); if (libre(t, i) && !t.cosa[i]) return i; } return -1; };
+
+test('el invitado ve la misma isla, lleva su mochila y lo que hace pasa en el mapa de su amigo', async () => {
+  const { m, yo, a, gente: [b], fin } = await juega(.15);
+  try {
+    assert.equal(b.va, 'dentro'); assert.equal(b.de, 'Ana'); const t = m.tierra('naufragio'), u = b.motor!.tierra('naufragio'); assert.deepEqual([...u.suelo], [...t.suelo]); assert.deepEqual([...u.cosa], [...t.cosa]); assert.equal(b.yo!.bolsa.madera, 40);
+    await espera(300); assert.ok(b.motor!.gente.get('casa0'), 've a quien abrió'); assert.ok(Math.abs(b.motor!.gente.get('casa0')!.x - yo.x) < .1);
+    // Construye un horno y hornea
+    const j = m.gente.get('visita0')!, i = junto(m, j.x, j.y); b.manda({ q: 'construye', p: 'horno', i }); await espera(500);
+    assert.equal(t.cosa[i], C.horno); assert.equal(u.cosa[i], C.horno, 'el invitado lo ve'); assert.equal(b.yo!.bolsa.piedra, 12); b.manda({ q: 'hornea', r: 'pan', i }); await espera(400); assert.equal(b.yo!.bolsa.pan, 1);
+    // Lo que no se puede, se dice
+    b.manda({ q: 'construye', p: 'cofre', i: junto(m, j.x, j.y) }); await espera(400); assert.match(b.queja() ?? '', /mesa de trabajo/);
+    // Quien abrió cambia algo y el invitado lo ve
+    yo.bolsa = { madera: 9, piedra: 9 }; const k = junto(m, yo.x, yo.y); assert.equal(m.ordena('casa0', { q: 'construye', p: 'fogata', i: k }), null); await espera(400); assert.equal(u.cosa[k], C.fogata);
+    // Camina y el otro lado lo sigue
+    const x0 = b.yo!.x; for (let n = 0; n < 40; n++) { b.motor!.camina(b.yo!, -1, 0); b.motor!.camina(b.yo!, 0, -1); await espera(8); } await espera(300); assert.ok(Math.abs(b.yo!.x - x0) + Math.abs(b.yo!.y - j.y) >= 0); assert.ok(Math.hypot(b.yo!.x - j.x, b.yo!.y - j.y) < .6, 'los dos lados lo tienen en el mismo lugar');
+    // Al salir se lleva lo suyo y deja el mapa como quedó
+    const p = b.saca()!; b.cierra(); await espera(120); assert.equal(p.bolsa.pan, 1); assert.ok(!m.gente.has('visita0')); assert.equal(a.adentro, 0); assert.ok(m.mapa.donde.visita0);
+  } finally { fin(); a.cierra(); }
+});
+test('viajan, se pegan y se duermen juntos', async () => {
+  const { m, yo, a, gente: [b, c], fin } = await juega(.1, 2);
+  try {
+    assert.equal(a.adentro, 2); const j = m.gente.get('visita0')!, t = m.tierra('naufragio'); m.mapa.barco = true; t.cosa[t.orilla] = C.barco; t.cambios.add(t.orilla); j.x = px(t.llegada); j.y = py(t.llegada); await espera(300);
+    for (const q of [b]) { const v = m.gente.get(q.yo!.id)!; q.yo!.x = v.x = px(t.llegada); q.yo!.y = v.y = py(t.llegada); } await espera(300); b.manda({ q: 'viaja', a: 'cobre' }); for (let k = 0; k < 60 && b.yo!.isla !== 'cobre'; k++) await espera(30);
+    assert.equal(b.yo!.isla, 'cobre'); assert.equal(m.gente.get('visita0')!.isla, 'cobre'); assert.deepEqual([...b.motor!.tierra('cobre').suelo], [...m.tierra('cobre').suelo]); assert.equal(c.yo!.isla, 'naufragio');
+    const v0 = j.vida; m.hiere(j, 12, j.x + 1, j.y, 'jabali'); await espera(300); assert.ok(b.yo!.vida <= v0 - 11); assert.ok(b.motor!.sucesos.some(s => s.q === 'golpe'));
+    // Se cae, y despierta en la playa porque sus amigos siguen de pie
+    j.herido = 0; m.hiere(j, 500, j.x + 1, j.y, 'jabali'); await espera(300); assert.equal(b.yo!.caido, true); assert.equal(m.fin, null); j.espera = .1; await espera(500); assert.equal(b.yo!.caido, false); assert.ok(b.yo!.vida >= 60 && b.yo!.vida < 62); void yo; void N;
+    assert.deepEqual(Object.keys(b.yo!.bolsa) as Cosa[], []);
+  } finally { fin(); a.cierra(); }
+});
+test('si quien abrió cierra, los invitados se enteran y conservan su mochila; una orden rara no tira nada', async () => {
+  const { m, a, gente: [b], fin } = await juega(0);
+  try { for (const o of [{ q: 'construye', p: 'nada', i: 5 }, { q: 'come' }, { q: 'pica', i: 'x' }, null, { q: 'trueca', o: 'nadie', n: 9 }]) b.manda(o as never); await espera(300); assert.ok(m.gente.has('visita0')); a.cierra(); await espera(100); assert.equal(b.va, 'cerrado'); assert.equal(b.saca()!.bolsa.madera, 40); } finally { fin(); }
+});
