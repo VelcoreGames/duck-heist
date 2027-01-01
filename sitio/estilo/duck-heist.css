@@ -5,7 +5,7 @@
   --letrero:var(--letra); --letrero-peso:400; --letrero-tam:clamp(2.9rem,6.2vw,5.4rem); --letrero-alto:.88; --letrero-aire:0; --esquina:0px; --esquina-b:0px;
 }
 main{background:var(--banco);color:var(--banco-tinta)}
-.dh{padding-bottom:clamp(56px,7vw,104px)}
+.dh{overflow-x:clip;padding-bottom:clamp(56px,7vw,104px)}
 .tramo h3{font-size:1.9rem}
 :focus-visible{border-radius:0}
 .tablero + .caja,.atraco + .caja,.banda,.armas,.alerta,.planos,.ropero,.amigos{margin-top:clamp(56px,6.4vw,92px)}
@@ -30,7 +30,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .recado{position:relative;width:min(100%,484px);padding:32px 28px 24px;rotate:-1.2deg;image-rendering:auto;transform-origin:50% -6px}
 .recado::before,.pasos .hoja::before,.sobre::before{content:"";position:absolute;z-index:3;left:50%;top:-16px;width:24px;height:24px;translate:-50% 0;background:url("/media/pixel/chinche-v5.png") 0 0/100% 100%;image-rendering:pixelated}
 /* Los tres pasos cuelgan del hilo rojo y se montan sobre la partida */
-.tablero{position:relative;z-index:2;border-block:8px solid #2b1410;background:url("/media/pixel/corcho-v5.webp") 0 0/256px;image-rendering:pixelated}
+.tablero{position:relative;z-index:2;overflow-x:clip;border-block:8px solid #2b1410;background:url("/media/pixel/corcho-v5.webp") 0 0/256px;image-rendering:pixelated}
 .tablero>.caja{display:grid;gap:26px;padding-bottom:34px;image-rendering:auto}
 .tablero .hoja{position:relative;z-index:1}
 .pasos{margin-top:-52px}
