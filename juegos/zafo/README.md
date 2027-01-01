@@ -15,6 +15,8 @@ Juego de cartas para el celular: pides favores, planes y retos en la vida real, 
 
 Son 44 en total. La lista completa, con cuántas personas pide cada uno, está en `src/textos.ts` (`MODOS` y `GRUPOS`), y las reglas que lee quien juega, en `src/textos.ts`, `src/textosBaraja.ts`, `src/textosNuevos.ts` y `src/textosMesas.ts`.
 
+**Los de fichas** (Póker, Veintiuna, Siete y media, Mayor o menor y Carrera de caballos). Todos empiezan con 100 y la casa no presta: cuando alguien ya no puede apostar, esa fue la última mano y gana quien tenga más (`private.mdu_sin_fichas` y `mdu_cerrar_mesa`, en `20270106_me_debes_una_sin_fichas.sql`).
+
 **Modo tragos.** Un interruptor de la sala que sirve en todos los juegos menos los calientes. Antes de jugar le pregunta a cada quien si es mayor de edad, y si alguien dice que no, se apaga para todos. Quien no toma lo marca y le salen retos. `src/tragos.ts` dice a quién le toca según cómo quedó cada juego.
 
 **Los calientes** (Calientes, Preguntas calientes y Antojos) son para dos personas mayores de edad. Cada quien escoge en secreto su nivel (Coqueto, Caliente o Sin censura) y se juega con el más bajo de los dos; en `cartas.json` y `mazos.json` cada carta dice su `nivel`. Pasar nunca quita puntos, nunca se dice quién no quiso, y ahí no hay modo tragos. Son puro texto: sus dibujos son símbolos neutrales, y ni los avisos ni la página dicen cómo se llaman las cartas.

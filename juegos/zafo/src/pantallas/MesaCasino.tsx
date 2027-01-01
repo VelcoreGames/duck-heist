@@ -12,7 +12,7 @@ export function Apostar({ d, valor, puede, arriba, titulo = B.apuesta, nota }: {
   if (!mio?.juega) return <><Titulo t={titulo} sub={B.entras} />{arriba}</>;
   return (
     <>
-      <Titulo t={mio.listo ? B.apostaste(mio.apuesta) : titulo} sub={mio.listo && faltan.length ? R.faltan(faltan) : mio.fiado ? B.meFio(mio.fiado) : m.mano === 1 ? B.deMentiras : undefined} />
+      <Titulo t={mio.listo ? B.apostaste(mio.apuesta) : titulo} sub={mio.listo && faltan.length ? R.faltan(faltan) : m.mano === 1 ? B.deMentiras : undefined} />
       {arriba}
       {arriba && <div className="crece" />}
       <Apuesta sola={!arriba} tengo={mio.fichas} puesta={mio.apuesta} listo={mio.listo} ocupado={ocupado} puede={puede} nota={nota} apostar={n => void hacer('apostar', { ...valor, n })} />

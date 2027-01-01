@@ -170,7 +170,45 @@ test('veintiuna: cuánto vale cada mano y cuánto paga', async () => {
   }
   await j.pon({ fase: 'jugar', mesa: I('10d 2d'), monton: I('10c 5c') }); await j.sienta(a, { fichas: 0, apuesta: 50, cartas: I('10s 9s 5s'), listo: true, estado: 'paso' });
   await db.sql('select private.mdu_avanza($1)', [j.sala]); assert.equal((await j.m()).mesa.length, 2, 'si todos se pasaron la casa no saca más'); assert.equal((await j.a(a)).fichas, 0);
-  await j.ok(a, 'siguiente'); const x = await j.a(a); assert.deepEqual([x.fichas, x.fiado], [50, 50], 'la casa fía');
+  const m = await j.m(); assert.deepEqual([m.mano, m.de, m.gano, m.debe], [1, 1, b.jugador, a.jugador], 'sin fichas se acaba, aunque falten manos');
+});
+
+/** Cada quien con sus fichas, y se cierra la mano como si todos hubieran perdido o ganado ya. */
+const cierra = async (j, fichas, campos = {}) => { for (const [i, p] of j.gente.entries()) await j.sienta(p, { fichas: fichas[i], apuesta: 10, gana: -10, listo: true }); await j.pon({ mano: 2, ...campos }); await db.sql('select private.mdu_cerrar_mesa($1)', [j.sala]); return j.ve(); };
+
+test('cuando alguien se queda sin fichas se acaba la partida y gana quien tiene más: la casa no presta', async () => {
+  for (const tipo of ['veintiuna', 'siete', 'poker', 'mayor', 'caballos']) {
+    const j = await mesa(tipo); const [a, b, c, d] = j.gente, v = await cierra(j, [0, 130, 90, 180]);
+    assert.deepEqual([v.fase, v.mano, v.de], ['resultado', 2, 2], tipo); assert.equal(v.gano, d.jugador); assert.equal(v.debe, a.jugador); assert.ok(v.prenda); assert.deepEqual(v.puntos, { [d.jugador]: 5, [b.jugador]: 3, [c.jugador]: 1 });
+    await j.ok(b, 'siguiente'); assert.equal((await a.estado()).sala.estado, 'terminada'); assert.deepEqual(await j.puntos(), { Lupe: 0, Ana: 3, Beto: 1, Caro: 5 });
+    // Mientras todos tengan, sigue hasta la última mano, y nadie recibe nada.
+    const k = await mesa(tipo), de = (await k.m()).de, w = await cierra(k, [5, 130, 90, 175]); assert.deepEqual([w.mano, w.de, w.gano, w.puntos], [2, de, null, {}], tipo);
+    await k.ok(k.gente[0], 'siguiente'); const x = await k.ve(); assert.equal(x.mano, 3); assert.deepEqual(x.asientos.map(y => y.fichas + y.apuesta), [5, 130, 90, 175], tipo); assert.ok(x.asientos.every(y => y.fiado === 0));
+  }
+});
+
+test('sin fichas: lo que no alcanza para apostar, los empates y quien ya se fue', async () => {
+  // La apuesta más chica es de 5: con 3 ya no se puede jugar contra la casa, pero en Póker sí.
+  let j = await mesa('mayor', { nombres: DOS }), v = await cierra(j, [3, 97]); assert.deepEqual([v.mano, v.de, v.gano], [2, 2, j.gente[1].jugador]);
+  j = await mesa('poker', { nombres: DOS }); v = await cierra(j, [1, 199]); assert.deepEqual([v.mano, v.de, v.gano], [2, 8, null]); await j.ok(j.gente[0], 'siguiente'); assert.equal((await j.ve()).mano, 3);
+  // Dos se quedan en cero a la vez: ninguno gana puntos. Si empatan arriba, ganan los dos.
+  j = await mesa('veintiuna', { nombres: TRES }); v = await cierra(j, [0, 100, 0]); assert.deepEqual(v.puntos, { [j.gente[1].jugador]: 5 }); assert.equal(v.gano, j.gente[1].jugador);
+  j = await mesa('veintiuna', { nombres: TRES }); v = await cierra(j, [110, 0, 110]); assert.deepEqual(v.puntos, { [j.gente[0].jugador]: 5, [j.gente[2].jugador]: 5 }); assert.equal(v.debe, j.gente[1].jugador);
+  // Si la casa les ganó todo a todos, nadie le debe a nadie.
+  j = await mesa('siete', { nombres: DOS }); v = await cierra(j, [0, 0]); assert.deepEqual([v.mano, v.de, v.gano, v.debe, v.prenda], [2, 2, null, null, null]);
+  // Quien se fue de la sala sin fichas no le acaba la partida a los demás. Quien llega tarde trae las suyas.
+  j = await mesa('veintiuna', { nombres: CUATRO }); await j.sienta(j.gente[3], { fichas: 0 }); await j.gente[3].llamar('salir', { p_sala: j.sala });
+  const e = await db.persona(); assert.equal((await e.llamar('unirse', { p_codigo: j.codigo, p_nombre: 'Dany' })).ok, true); v = await cierra({ ...j, gente: j.gente.slice(0, 3) }, [90, 90, 120]); assert.deepEqual([v.mano, v.de, v.gano], [2, 6, null]);
+  await j.ok(j.gente[0], 'siguiente'); v = await j.ve(); assert.equal(v.mano, 3); assert.deepEqual(v.asientos.map(x => x.fichas), [90, 90, 120, 100]);
+});
+
+test('póker: quien va con todo y pierde acaba la partida en esa mano', async () => {
+  const j = await mesa('poker', { nombres: DOS }), [a, b] = j.gente;
+  await j.sienta(a, { cartas: I('As Ah'), fichas: 98, apuesta: 2, ronda: 2, listo: false, estado: null }); await j.sienta(b, { cartas: I('2c 7d'), fichas: 98, apuesta: 2, ronda: 2, listo: false, estado: null });
+  await j.pon({ turno: a.jugador, mesa: [], monton: I('Ac Kd 9s 4h 3d'), dato: { ...(await j.m()).dato, va: 2, sube: 2 } });
+  await j.ok(a, 'subir', { n: 100 }); await j.ok(b, 'igualar'); const v = await j.ve();
+  assert.deepEqual([v.fase, v.mano, v.de], ['resultado', 1, 1]); assert.deepEqual(v.asientos.map(x => x.fichas), [200, 0]); assert.equal(v.gano, a.jugador); assert.equal(v.debe, b.jugador); assert.deepEqual(v.puntos, { [a.jugador]: 5 });
+  await j.ok(b, 'siguiente'); assert.equal((await a.estado()).sala.estado, 'terminada'); assert.deepEqual(await j.puntos(), { Lupe: 5, Ana: 0 });
 });
 
 test('siete y media: la primera es secreta, siete y media paga doble y la casa se planta en cinco', async () => {
@@ -313,21 +351,21 @@ test('póker: cada quien compite por lo que alcanzó a cubrir, y los empates se 
   assert.deepEqual(await reparte(['2d 7c', 'Ad Kc', 'As Ac', '2s 7h'], '3c Ah 9h Jc 4d', [20, 60, 90, 0], ['todo', null, 'fuera', 'fuera']), [0, 170, 0, 0], 'lo que puso de más quien se fue no se pierde');
 });
 
-test('póker: ocho manos al azar sin perder ni inventar fichas, de 2 a 10', async () => {
+test('póker: partidas al azar sin perder ni inventar fichas, de 2 a 10, hasta la octava mano o hasta que alguien se queda sin nada', async () => {
   for (const n of [2, 3, 5, 10]) {
-    const j = await mesa('poker', { nombres: DIEZ.slice(0, n) }); let manos = 0, pasos = 0, conTodo = 0;
+    const j = await mesa('poker', { nombres: DIEZ.slice(0, n) }); let manos = 0, pasos = 0, cero = false;
     while (pasos++ < 1500) {
       const m = await j.m(); if (!m) break;
       const as = await db.sql('select * from public.mdu_asientos where sala_id=$1', [j.sala]);
-      assert.equal(suma(as.map(x => x.fichas - x.fiado + (m.fase === 'jugar' ? x.apuesta : 0))), n * 100, `fichas en la mano ${m.mano}`); assert.ok(as.every(x => x.fichas >= 0));
-      if (m.fase === 'resultado') { manos++; assert.equal(suma(as.map(x => x.gana)), 0); await j.ok(j.gente[0], 'siguiente'); continue; }
+      assert.equal(suma(as.map(x => x.fichas + (m.fase === 'jugar' ? x.apuesta : 0))), n * 100, `fichas en la mano ${m.mano}`); assert.ok(as.every(x => x.fichas >= 0));
+      if (m.fase === 'resultado') { manos++; cero = as.some(x => x.fichas === 0); assert.equal(m.de, cero ? m.mano : 8); assert.equal(suma(as.map(x => x.gana)), 0); await j.ok(j.gente[0], 'siguiente'); continue; }
       const p = j.de(m.turno), x = as.find(y => y.jugador_id === m.turno); assert.ok(p, 'siempre hay a quien le toque'); assert.equal(x.estado, null); const va = m.dato.va, z = Math.random();
-      if (z < 0.08) { conTodo++; const r = await j.hacer(p, 'subir', { n: x.ronda + x.fichas }); if (!r.ok) await j.ok(p, x.ronda < va ? 'igualar' : 'pasar'); }
+      if (z < 0.08) { const r = await j.hacer(p, 'subir', { n: x.ronda + x.fichas }); if (!r.ok) await j.ok(p, x.ronda < va ? 'igualar' : 'pasar'); }
       else if (z < 0.25 && x.ronda + x.fichas >= va + m.dato.sube) await j.ok(p, 'subir', { n: va + m.dato.sube });
       else if (z < 0.4 && x.ronda < va) await j.ok(p, 'retirarse');
       else await j.ok(p, x.ronda < va ? 'igualar' : 'pasar');
     }
-    assert.equal(manos, 8, `con ${n}`); assert.ok(conTodo > 0); assert.equal((await j.gente[0].estado()).sala.estado, 'terminada'); assert.ok(suma(Object.values(await j.puntos())) >= 5);
+    assert.ok(cero || manos === 8, `con ${n}: ${manos} manos`); assert.ok(pasos < 1500); assert.equal((await j.gente[0].estado()).sala.estado, 'terminada'); assert.ok(suma(Object.values(await j.puntos())) >= 5);
   }
 });
 

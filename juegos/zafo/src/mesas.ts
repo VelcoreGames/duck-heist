@@ -84,5 +84,9 @@ export function cierre(m: Mesa, yo: string, tu: (id: string | null) => string, t
   }
 }
 
-/** Con cuántas fichas acabó cada quien, ya sin lo que prestó la casa. */
-export const quedaron = (m: Mesa): { id: string; n: number; fiado: number; puntos: number }[] => m.asientos.map(a => ({ id: a.id, n: a.fichas - a.fiado, fiado: a.fiado, puntos: m.puntos[a.id] ?? 0 })).sort((a, b) => b.n - a.n);
+/** Quienes ya no pueden apostar: por eso se acaba la partida. En Póker es con cero; en los demás la apuesta más chica es de 5. */
+export const sinFichas = (m: Mesa): string[] => (conFichas(m.juego) ? m.asientos.filter(a => a.fichas < (m.juego === 'poker' ? 1 : 5)).map(a => a.id) : []);
+/** Quienes acabaron con más fichas. Son varios si empataron; vacío si todos quedaron igual. */
+export const ganaron = (m: Mesa): string[] => (m.gano ? m.asientos.filter(a => m.puntos[a.id] === 5).map(a => a.id) : []);
+/** Con cuántas fichas acabó cada quien. */
+export const quedaron = (m: Mesa): { id: string; n: number; puntos: number }[] => m.asientos.map(a => ({ id: a.id, n: a.fichas, puntos: m.puntos[a.id] ?? 0 })).sort((a, b) => b.n - a.n);

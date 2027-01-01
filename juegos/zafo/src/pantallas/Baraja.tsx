@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { conFichas } from '../baraja';
 import { confeti, estalla, quieto, sacude } from '../efectos';
 import { useEfectosMesa } from '../efectosMesa';
-import { cierre, fichasDe, quedaron, type DeMesa } from '../mesas';
+import { cierre, fichasDe, ganaron, quedaron, sinFichas, type DeMesa } from '../mesas';
 import { codigoDe } from '../nube';
 import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
@@ -14,7 +14,7 @@ import { Reparte } from '../piezas/Tragos';
 import { useCuenta, useDespierto } from '../reloj';
 import { suena } from '../sonidos';
 import type { Estado, Mesa } from '../tipos';
-import { R, T, U, mensajeError, modoDe } from '../textos';
+import { R, T, U, lista, mensajeError, modoDe } from '../textos';
 import { B, cronicaMesa } from '../textosBaraja';
 import { J, esMesaNueva } from '../textosMesas';
 import { useTic, type Conexion } from '../useSala';
@@ -67,7 +67,7 @@ export function Baraja({ estado, mesa: m, conexion, alSalir }: { estado: Estado;
 
   return (
     <main className="pantalla mesa">
-      <Arriba estado={estado} conexion={conexion} alSalir={alSalir} sub={(B.va[m.juego] ?? U.mano)(m.mano, m.de)} fichas={conFichas(m.juego) && mio ? fichasDe(m, mio, corre) : undefined} />
+      <Arriba estado={estado} conexion={conexion} alSalir={alSalir} sub={m.fase === 'correr' && corre ? B.carrera(m.mano) : (B.va[m.juego] ?? U.mano)(m.mano, m.de)} fichas={conFichas(m.juego) && mio ? fichasDe(m, mio, corre) : undefined} />
       <Pestanas va={marcador ? 'marcador' : 'juego'} ir={p => setMarcador(p === 'marcador')} de={[{ id: 'juego', t: T.juego, icono: 'cartas' }, { id: 'marcador', t: T.marcador, icono: 'copa' }]} />
       {marcador ? <Marcador estado={estado} conexion={conexion} /> : (
         <section ref={marco} className={`baraja f-${modoDe(m.juego).color}`} data-juego={m.juego} aria-label={T.juego}>
@@ -87,13 +87,15 @@ export function Baraja({ estado, mesa: m, conexion, alSalir }: { estado: Estado;
 /** Lo que pasó en la mano y, en la última, cuántos puntos valieron las fichas y quién le debe a quién. */
 function FinDeMesa({ d }: { d: DeMesa }) {
   const { m, estado: { yo, sala }, tu, nombre, indice } = d, c = cierre(m, yo.id, tu, sala.tragos), ultima = conFichas(m.juego) && m.mano >= m.de;
+  const arriba = ganaron(m), cero = sinFichas(m).filter(id => d.estado.jugadores.find(j => j.id === id)?.activo);
   const gane = conFichas(m.juego) ? (d.mio?.gana ?? 0) > 0 : m.juego === 'papelitos' ? m.puntos[yo.id] === 5 : m.gano === yo.id, Q = (id: string) => (id === yo.id ? 'Tú' : nombre(id));
   // La carrera la termina cada celular con su reloj, así que el resultado suena aquí.
   useEffect(() => { if (m.fase === 'correr' && d.mio?.gana) suena(gane ? 'bien' : 'mal'); }, []);
   useEffect(() => { if (gane && !quieto()) { confeti(ultima || !conFichas(m.juego) ? 80 : 34, 0.25); estalla(document.querySelector('.cierre h1'), undefined, 18, 0.25); } }, []);
   return (
     <div className="ronda cierre">
-      <div className="ronda-titulo entra" role="status"><h1>{c.titulo}</h1>{c.sub && <p className="suave">{c.sub}</p>}</div>
+      <div className="ronda-titulo entra" role="status"><h1>{c.titulo}</h1>{c.sub && <p className="suave">{c.sub}</p>}
+        {ultima && cero.length > 0 && <p><strong>{B.sinFichas(lista(cero.map(tu)), cero.length > 1)} {arriba.length > 1 ? R.empatan(arriba.map(tu)) : m.gano === yo.id ? R.ganaste : m.gano ? R.gana(nombre(m.gano)) : B.empatados}.</strong></p>}</div>
       {(m.juego === 'veintiuna' || m.juego === 'siete') && m.mesa.length > 0 && <div className="pano chico-pano"><b>{B.casa}</b><span className="cartas">{m.mesa.map((n, i) => <span key={i} data-c={`casa ${i} ${n}`}><CartaDe juego={m.juego} n={n} /></span>)}</span></div>}
       {m.juego === 'poker' && m.mesa.length > 0 && <div className="pano chico-pano"><span className="cartas">{m.mesa.map((n, i) => <span key={i} data-c={`mesa ${i} ${n}`}><CartaDe juego={m.juego} n={n} /></span>)}</span></div>}
       {m.juego === 'mentirosa' && m.ultimo && <p className="centrado parejo">{cronicaMesa(m.juego, m.ultimo, yo.id, nombre)}</p>}
@@ -110,10 +112,10 @@ function FinDeMesa({ d }: { d: DeMesa }) {
       ))}</ul>}
       {m.juego === 'memorama' && <Favores d={d} />}
       {ultima && <>
-        <h2 className="subtitulo centrado">{m.gano ? B.ganoMesa(tu(m.gano)) : B.empatados}</h2>
+        <h2 className="subtitulo centrado">{arriba.length > 1 ? R.empatan(arriba.map(tu)) : m.gano ? B.ganoMesa(tu(m.gano)) : B.empatados}</h2>
         {(m.puntos[yo.id] ?? 0) > 0 && <p className="sumaste">{R.sumaste(m.puntos[yo.id])}</p>}
         <ul className="filas" aria-label={B.acabo}>{quedaron(m).map(x => (
-          <li key={x.id} data-marca={x.id === m.gano || undefined}><Cara nombre={nombre(x.id)} i={indice(x.id)} /><span className="fila-texto"><b>{Q(x.id)}</b><small><Cuantas n={x.n} />{x.fiado > 0 && ` ${B.debia(x.fiado)}`}</small></span>{x.puntos > 0 && <span className="fila-n">{B.mas(x.puntos)}</span>}</li>
+          <li key={x.id} data-marca={arriba.includes(x.id) || undefined}><Cara nombre={nombre(x.id)} i={indice(x.id)} /><span className="fila-texto"><b>{Q(x.id)}</b><small><Cuantas n={x.n} /></small></span>{x.puntos > 0 && <span className="fila-n">{B.mas(x.puntos)}</span>}</li>
         ))}</ul>
       </>}
       {m.debe && m.prenda !== null && m.gano && <>

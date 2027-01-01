@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { acomodar, cantadas, carrera, cifra, cobraria, conFichas, cuanto, letraInglesa, linea, LINEAS, manoDePoker, nombreEspanol, nombreIngles, tantos, vale } from '../src/baraja.ts';
-import { cierre, quedaron } from '../src/mesas.ts';
+import { cierre, ganaron, quedaron, sinFichas } from '../src/mesas.ts';
 import { deMesa, sonidosDe } from '../src/sonidosDe.ts';
 import { ESPANOLES } from '../src/dibujos/baraja.ts';
 import { DIBUJOS } from '../src/dibujos/index.ts';
@@ -55,7 +55,16 @@ test('cierre: se entiende quién ganó, cuánto y por qué en cada juego', () =>
   r = fin('caballos', { dato: { primero: 2 }, asientos: [asiento('a', { gana: 0 }), asiento('b', { gana: null })] }); assert.equal(r.titulo, 'Quedaste igual'); assert.match(r.sub, /espadas/); assert.equal(r.filas.length, 1);
   assert.equal(fin('mentirosa', { gano: 'a' }).titulo, 'Ganaste la mano'); assert.equal(fin('burro', { debe: 'a', dato: { salieron: ['b'] } }).titulo, 'Te tocó ser el burro');
   assert.equal(fin('loteria', { gano: null }).titulo, B.nadieLoteria); assert.match(fin('rey', { debe: 'b' }).titulo, /^b perdió más veces/);
-  assert.deepEqual(quedaron(mesa('poker', { asientos: [asiento('a', { fichas: 120, fiado: 100 }), asiento('b')] })).map(x => [x.id, x.n]), [['b', 100], ['a', 20]]);
+  assert.deepEqual(quedaron(mesa('poker', { asientos: [asiento('a', { fichas: 20 }), asiento('b')] })).map(x => [x.id, x.n]), [['b', 100], ['a', 20]]);
+});
+
+test('sin fichas se acaba: se dice quién se quedó sin nada y quién ganó, aunque empaten', () => {
+  const con = (j: JuegoMesa, n: number[], mas: Partial<Mesa> = {}) => mesa(j, { fase: 'resultado', asientos: n.map((fichas, i) => asiento('abc'[i], { fichas })), ...mas });
+  assert.deepEqual(sinFichas(con('veintiuna', [0, 3, 5])), ['a', 'b']); assert.deepEqual(sinFichas(con('poker', [0, 3, 5])), ['a']); assert.deepEqual(sinFichas(con('pirinola', [0, 3, 5])), []);
+  assert.equal(B.sinFichas('tú', false), 'Te quedaste sin fichas.'); assert.equal(B.sinFichas('Ana', false), 'Ana se quedó sin fichas.'); assert.equal(B.sinFichas('Ana y Beto', true), 'Ana y Beto se quedaron sin fichas.');
+  assert.deepEqual(ganaron(con('siete', [0, 110, 110], { gano: 'b', puntos: { b: 5, c: 5 } })), ['b', 'c']); assert.deepEqual(ganaron(con('siete', [0, 0, 0], { puntos: { a: 5, b: 5, c: 5 } })), []);
+  // Ninguna regla habla ya de que la casa preste, y todas avisan cuándo se acaba.
+  for (const j of JUEGOS.filter(conFichas)) { const r = REGLAS_BARAJA[j].join(' '); assert.doesNotMatch(r, /presta|descuenta/); assert.match(r, /se queda sin fichas, ahí se acaba/); }
 });
 
 test('cada juego nuevo tiene su lugar en el menú, sus reglas y una crónica que se puede leer', () => {
