@@ -16,7 +16,9 @@ function buzz(ms, k = .5) {                            // vibra el teléfono o e
 }
 const Full = {
   get can() { return !!document.documentElement.requestFullscreen && document.fullscreenEnabled && !App.on; }, get on() { return !!document.fullscreenElement; },
-  toggle() { if (!this.can) return; conDedo(() => { const p = this.on ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' }); p?.catch?.(() => Toast.add('Aquí no se puede usar pantalla completa')); }); }
+  toggle() {
+    if (!this.can) return; conDedo(() => { const no = () => Toast.add('Aquí no se puede usar pantalla completa'); OPTS.lleno = !this.on; saveOpts(); if (this.on) return document.exitFullscreen()?.catch?.(no); Mando.pedida = true; document.documentElement.requestFullscreen({ navigationUI: 'hide' })?.then?.(() => View.touch && screen.orientation?.lock?.('landscape')?.catch?.(() => { /* se juega igual */ }), no); });
+  }
 };
 /* La app de Android abre el juego con ?app=N, su número; dura mientras siga abierta */
 const APP_N = (() => {
@@ -75,7 +77,7 @@ const slim = s => `${s.name} · ${fmtTime(s.time)} · ${Object.keys(s.orbes).len
 const when = t => { const d = new Date(t), n = new Date(), h = `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; return d.toDateString() === n.toDateString() ? `hoy ${h}` : `${d.getDate()}/${d.getMonth() + 1} ${h}`; };
 class CopiesScene {
   constructor() { this.mk(); }
-  mk() { const have = !!readSave(); this.copies = Copias.read(); this.list = new List({ items: [{ n: 'Guardar en un archivo', f: 'out', off: !have, why: 'Todavía no hay partida que guardar' }, { n: 'Traer de un archivo', f: 'in' }, ...this.copies.map(c => ({ n: slim(c.s), r: when(c.at), c }))], cur: this.list?.cur || 0, onPick: it => this.pick(it), onBack: () => this.done(), render: (it, x, y, w, h, sel) => { if (sel) { box(x, y, w, h, '#40301e'); cursor(x + 3, y + (h - 11) / 2); } const ty = y + (h - 11) / 2, rw = it.r ? textW(it.r) + 10 : 0; text(fit(it.n, w - 20 - rw), x + 12, ty, it.off ? '#a8a498' : INK); if (it.r) textR(it.r, x + w - 6, ty, '#a05020', SH_D); } }); }
+  mk() { const have = !!readSave(); this.copies = Copias.read(); this.list = new List({ items: [{ n: 'Guardar en un archivo', f: 'out', off: !have, why: 'Todavía no hay partida que guardar' }, { n: 'Traer de un archivo', f: 'in' }, ...this.copies.map(c => ({ n: slim(c.s), r: when(c.at), c }))], cur: this.list?.cur || 0, onPick: it => this.pick(it), onBack: () => this.done(), render: (it, x, y, w, h, sel) => { if (sel) { fila(x, y, w, h); cursor(x + 3, y + (h - 11) / 2); } const ty = y + (h - 11) / 2, rw = it.r ? textW(it.r) + 10 : 0; text(fit(it.n, w - 20 - rw), x + 12, ty, it.off ? '#a8a498' : INK); if (it.r) textR(it.r, x + w - 6, ty, '#e0a060', SH_D); } }); }
   key(a) { this.list.key(a); }
   async pick(it) {
     if (it.f === 'out') { if (worldScene && canAuto()) saveGame(true); const txt = Store.get(SAVE_KEY), s = readSave(txt); if (s) conDedo(() => this.out(txt, s)); return; }
@@ -88,5 +90,5 @@ class CopiesScene {
     const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = n; a.click(); setTimeout(() => URL.revokeObjectURL(u), 2e4); sfx('save'); Toast.add('Archivo guardado');
   }
   async use(txt, s) { if (await choose(`¿Seguir con ${slim(s)}? La partida de ahora se queda en la lista de copias.`, ['Volver', 'Seguir con esta']) !== 1) return; if (worldScene && canAuto()) saveGame(true); if (!putSave(txt)) return say('Este navegador no deja guardar.'); sfx('save'); this.done('quit'); }
-  draw() { menuBg('Partida y copias', '#5c6880'); backBtn(this); const w = Math.min(View.W - 10, 320), x = (View.W - w) / 2, h = View.H - 24 - 46; win(x, 22, w, h); this.list.rh = 20; this.list.draw(x + 7, 29, w - 14, h - 14); if (!this.copies.length) textC('Aquí aparecerán las copias.', View.W / 2, 78, '#888878', SH_D); const y = View.H - 43; win(x, y, w, 40); wrap(['El archivo sirve para llevar la partida a otro aparato.', 'Elige una partida que hayas guardado en un archivo.'][this.list.cur] || 'Copia que el juego hizo solo. Elígela para volver a ese momento.', w - 20).slice(0, 2).forEach((l, i) => text(l, x + 10, y + 7 + i * 12)); }
+  draw() { menuBg('Partida y copias', '#5c6880', 'partida'); backBtn(this); const w = Math.min(View.W - 10, 320), x = (View.W - w) / 2, h = View.H - 24 - 46; win(x, 22, w, h); this.list.rh = 20; this.list.draw(x + 7, 29, w - 14, h - 14); if (!this.copies.length) textC('Aquí aparecerán las copias.', View.W / 2, 78, '#888878', SH_D); const y = View.H - 43; win(x, y, w, 40); wrap(['El archivo sirve para llevar la partida a otro aparato.', 'Elige una partida que hayas guardado en un archivo.'][this.list.cur] || 'Copia que el juego hizo solo. Elígela para volver a ese momento.', w - 20).slice(0, 2).forEach((l, i) => text(l, x + 10, y + 7 + i * 12)); }
 }

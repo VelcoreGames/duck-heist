@@ -131,6 +131,7 @@ Desde esta carpeta. Las que abren el juego usan Playwright.
 | `NODE_PATH=$(npm root -g) node pruebas/misiones.js` | Los encargos, las apariciones de Kael, los Corrompidos, las mejoras, los nombres de armas y las partidas viejas. También corre con `npm test` |
 | `NODE_PATH=$(npm root -g) node pruebas/campana.js espada fuego` | Juega sola la historia publicada, de principio a fin, y dice cuántas veces perdió. Acepta segundos, 1 o 2 armas y la parte donde empieza: `espada fuego 90 2 2` |
 | `NODE_PATH=$(npm root -g) node pruebas/aparato.js` | Sin internet, versión nueva, copias, archivo, cuenta, control, Atrás y duelo del día. La nube es de mentira: no toca la verdadera. También corre con `npm test`; acepta una parte: `copias`, `internet`, `control` o `cuenta` |
+| `NODE_PATH=$(npm root -g) node pruebas/opciones.js movil` | Que cada opción haga lo que dice, se pueda tocar y se recuerde al volver a abrir, en `pc`, `movil` o `apaisado`. También corre con `npm test` |
 | `NODE_PATH=$(npm root -g) node pruebas/retos.js movil` | Aros, reacciones, automático, velocidad, derrota, dificultad y Hazañas, en `pc`, `movil` o `apaisado`. También corre con `npm test` |
 | `node pruebas/dificultad.js` | Probabilidad de ganar a cada jefe según tu nivel |
 
