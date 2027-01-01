@@ -7,7 +7,7 @@ La página de [velcoregames.com](https://velcoregames.com) y sus juegos, cada un
 | Juego | Qué es | Se juega en | Carpeta |
 |---|---|---|---|
 | **Duck Heist** | Atraco al Banco del Pan, solo o con amigos. En PC, y en celular como Duck Heist Móvil | [/duck-heist](https://velcoregames.com/duck-heist) y [/duck-heist-movil](https://velcoregames.com/duck-heist-movil) | [`juegos/duck-heist/`](juegos/duck-heist) |
-| **Zafo** | Juegos de cartas para tu pareja o tus amigos, cada quien en su celular. Antes se llamaba Me Debes Una, y `/me-debes-una` lo sigue abriendo | [/zafo](https://velcoregames.com/zafo/) | [`juegos/zafo/`](juegos/zafo) |
+| **Zafo** | Juegos de cartas para tu pareja o tus amigos, cada quien en su celular. Es solo para celular: en una computadora sale un QR. Antes se llamaba Me Debes Una, y `/me-debes-una` lo sigue abriendo | [/zafo](https://velcoregames.com/zafo/) | [`juegos/zafo/`](juegos/zafo) |
 | **Forjalma** | Aventura de rol en la que las armas están vivas, en PC y celular | [/forjalma](https://velcoregames.com/forjalma/) | [`juegos/forjalma/`](juegos/forjalma) |
 | **RETUMBO** | Supervivencia en primera persona | [retumbo.velcoregames.com](https://retumbo.velcoregames.com). `/retumbo` lleva ahí | Repositorio `VelcoreGames/retumbo` |
 
@@ -67,7 +67,7 @@ Reglas para editarla (personas e IAs):
 9. No inventes datos de los juegos (modos, enemigos, plataformas): los de Duck Heist están en `juegos/duck-heist/src/`, los de Forjalma en `juegos/forjalma/src/` y los de RETUMBO en su repositorio, de donde también salen sus fotos y su video (partidas reales).
 10. Velcore trabaja en línea y es global: no lo presentes como agencia de una ciudad.
 11. **Imágenes para compartir** (las que salen al mandar un enlace): `NODE_PATH=$(npm root -g) node tools/sitio_og.cjs` las hace con las escenas de la página. Si cambian, súbeles el número en ese archivo y en donde se piden (`sitio/juegos.mjs`, `scripts/sitio.mjs` y `scripts/build-routes.mjs`), y conserva las anteriores: hay enlaces ya compartidos que las usan.
-12. **Una sola versión por juego.** El juego en la PC, en el celular y su app de Android llevan el mismo número y se publican juntos, y la app pide actualizarse. La página toma el número de `app.json`; no lo escribas a mano. Lo hacen y lo revisan `juegos/zafo/herramientas/version.mjs` y `juegos/duck-heist/movil/herramientas/version.mjs`.
+12. **Una sola versión por juego.** El juego en la PC, en el celular y su app de Android llevan el mismo número y se publican juntos, y la app pide actualizarse. Zafo es solo para celular: su ficha lleva `soloCel` y en la PC la página enseña un QR. La página toma el número de `app.json`; no lo escribas a mano. Lo hacen y lo revisan `juegos/zafo/herramientas/version.mjs` y `juegos/duck-heist/movil/herramientas/version.mjs`.
 
 Comprobaciones (con `NODE_PATH=$(npm root -g)`), después de cualquier cambio en `sitio/`:
 

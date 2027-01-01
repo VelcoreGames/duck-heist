@@ -1,4 +1,4 @@
-// Una sola versión para todo Zafo: el juego en la computadora y el celular, y la app de Android. El número vive en app.json.
+// Una sola versión para todo Zafo: el juego en el navegador del celular y la app de Android. El número vive en app.json.
 //   node juegos/zafo/herramientas/version.mjs        revisa que todo traiga el mismo número
 //   node juegos/zafo/herramientas/version.mjs 1.6    sube la versión: cambia el número y compila la app con él (pide MDU_LLAVE y el SDK de Android)
 // Quien tenga la app anterior ve "Actualiza la app" al abrirla, y quien tenga el juego abierto ve "Hay una versión nueva".
@@ -67,6 +67,6 @@ function sube(nombre) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (process.argv[2]) sube(process.argv[2]);
   const mal = revisa(), { nombre } = lee();
-  console.log(mal.length ? mal.map(m => `MAL  ${m}`).join('\n') : `Todo en la ${nombre}: el juego en la computadora, en el celular y la app de Android`);
+  console.log(mal.length ? mal.map(m => `MAL  ${m}`).join('\n') : `Todo en la ${nombre}: el juego en el navegador del celular y la app de Android`);
   process.exitCode = mal.length ? 1 : 0;
 }

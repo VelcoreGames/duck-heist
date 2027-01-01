@@ -1,5 +1,5 @@
 import type { Duracion, Familia, Jugada, Jugo, Juego, JuegoMesa, Sala, Tipo } from './tipos';
-import { ESTE, TOCA, Toca, segun } from './lugar.ts';
+import { segun } from './lugar.ts';
 import { PALOS, nombreNaipe, valorDe } from './naipes.ts';
 import { REGLAS_BARAJA } from './textosBaraja.ts';
 import { COMO_MESAS } from './textosMesas.ts';
@@ -84,7 +84,7 @@ export const ERRORES: Record<string, string> = {
   pase_corto: 'El pase tiene 8 letras o números.',
   google_fallo: 'No se pudo entrar con Google. Intenta otra vez.',
   google_cancelado: 'No entraste con Google. Todo sigue como estaba.',
-  faltan_salas: `Ya entraste, pero faltan las salas que tenías en ${ESTE}. Se pasan solas la próxima vez que abras el juego.`,
+  faltan_salas: 'Ya entraste, pero faltan las salas que tenías en este celular. Se pasan solas la próxima vez que abras el juego.',
   avisos_no_listos: 'Los avisos no están listos todavía. Intenta más tarde.',
   avisos_fallo: 'No se pudieron prender los avisos. Intenta otra vez.',
 };
@@ -218,12 +218,12 @@ const ENTRAN_A: Partial<Record<Tipo, string>> = { caballos: 'carrera', pirinola:
 export const R = {
   carta: (va: number, de: number, j: Juego) => `${QUE_VA[j] ?? 'Carta'} ${va} de ${de}`,
   // Qué se hace ahora.
-  impostorVer: segun({ pc: 'Haz clic para ver tu carta', cel: 'Toca para ver tu carta' }), impostorVerSub: 'Que nadie más la vea.', impostorVotar: '¿Quién es el impostor?',
+  impostorVer: 'Toca para ver tu carta', impostorVerSub: 'Que nadie más la vea.', impostorVotar: '¿Quién es el impostor?',
   probable: '¿Por quién votas?', nunca: '¿Tú qué dices?', conocesMia: 'Contesta sobre ti', conocesOtra: (n: string) => `¿Qué contestó ${n}?`,
   frase: 'Escoge tu mejor carta', fraseElegir: '¿Cuál es la mejor?', fraseJugada: 'Ya jugaste',
   adivinaTu: 'Te atraparon. ¿Cuál era la palabra?', adivinaTuSub: 'Si le atinas, ganas 2 puntos.', adivinaOtro: (n: string) => `Atraparon a ${n}`, adivinaOtroSub: 'Tiene una oportunidad de adivinar la palabra.',
   // La carta secreta.
-  esconder: segun({ pc: 'Haz clic otra vez para esconderla.', cel: 'Toca otra vez para esconderla.' }), eresImpostor: 'Eres el impostor', disimula: (g: string) => `La palabra es de "${g}". Disimula.`, deGrupo: (g: string) => g, secreta: 'Tu carta secreta',
+  esconder: 'Toca otra vez para esconderla.', eresImpostor: 'Eres el impostor', disimula: (g: string) => `La palabra es de "${g}". Disimula.`, deGrupo: (g: string) => g, secreta: 'Tu carta secreta',
   empieza: (n: string) => `Empieza ${n}`, empiezasTu: 'Empiezas tú', pistas: 'Por turnos, digan en voz alta una palabra que tenga que ver. Den una o dos vueltas.', aVotar: 'Ya dimos pistas, a votar',
   // Contestar.
   yoSi: 'Yo sí', yoNunca: 'Yo nunca', jugarEsta: 'Jugar esta', escogeUna: 'Escoge una de tus cartas', esTuya: 'Es la tuya',
@@ -250,8 +250,8 @@ export const R = {
   laUltima: (p: string) => `¿Alcanzaron a decir ${p}?`, laUltimaSi: 'Sí, le atinó', laUltimaNo: 'No, nadie', contando: 'Contando los puntos…', otraVezEnviar: 'Intentar otra vez',
   adivinaron: (n: number) => (n === 0 ? 'No adivinaron ninguna' : n === 1 ? 'Adivinaron 1' : `Adivinaron ${n}`), explico: (n: string) => `Explicó ${n}.`, actuo: (n: string) => `Actuó ${n}.`, explicaste: 'Explicaste tú.', actuaste: 'Actuaste tú.',
   leAtinoA: (n: string) => (n === 'tú' ? 'Le atinaste tú' : `Le atinó ${n}`), nadieAtino: 'Nadie le atinó',
-  tienesBomba: 'Tienes la bomba', tieneBomba: (n: string) => `${n} tiene la bomba`, bombaTu: segun({ pc: 'Di algo del tema y di quién sigue. A quien le explote, pierde.', cel: 'Di algo del tema y pasa este celular. A quien le explote, pierde.' }), bombaOtros: 'Júntense: la bomba está en su pantalla.',
-  prender: 'Prender la mecha', diYPasa: segun({ pc: 'Di algo y di quién sigue', cel: 'Di algo y pasa el celular' }), sinRepetir: 'Sin repetir lo que ya dijeron.', laBombaEs: (n: string) => `La bomba está con ${n}`, bum: '¡Pum!', aQuienExploto: '¿A quién le explotó?',
+  tienesBomba: 'Tienes la bomba', tieneBomba: (n: string) => `${n} tiene la bomba`, bombaTu: 'Di algo del tema y pasa este celular. A quien le explote, pierde.', bombaOtros: 'Júntense: la bomba está en su pantalla.',
+  prender: 'Prender la mecha', diYPasa: 'Di algo y pasa el celular', sinRepetir: 'Sin repetir lo que ya dijeron.', laBombaEs: (n: string) => `La bomba está con ${n}`, bum: '¡Pum!', aQuienExploto: '¿A quién le explotó?',
   leExploto: (n: string) => `Le explotó a ${n}`, teExploto: 'Te explotó a ti', demasGanan: 'Los demás ganan 1 punto.',
   daPista: 'Da una pista', daPistaSub: 'Que lleguen a la marca. No se vale decir números.', tuPista: 'Tu pista', tuPistaEj: 'Una palabra o frase corta', mandarPista: 'Mandar la pista',
   pensandoPista: (n: string) => `${n} está pensando su pista`, dondeVa: '¿Dónde va?', dondeVaSub: (n: string) => `Mueve la marca a donde crees que lo puso ${n}.`, aqui: 'Aquí va', moverla: 'Cambiarla', laPista: (p: string) => `“${p}”`, buscando: 'Están buscando tu marca',
@@ -269,10 +269,10 @@ export const R = {
     nunca: ['Sale una frase y cada quien contesta en secreto: "Yo sí" o "Yo nunca".', 'Cada "Yo sí" da 1 punto. Gana quien ha hecho más cosas.', 'Lo mejor es la historia: a quien dijo "Yo sí" le toca contarla.'],
     conoces: ['En cada carta, una persona contesta sobre sí misma y las demás le adivinan.', 'Atinarle da 1 punto. Se van turnando para que a todos les toque igual.'],
     frase: ['Cada quien tiene 5 cartas. Escoge la que mejor completa la frase.', 'Luego salen todas sin decir de quién son y cada quien vota por una que no sea la suya.', 'Cada voto que recibe tu carta es 1 punto.'],
-    ultima: ['En tu turno pones una carta del mismo color o del mismo número. Si no tienes, tomas una.', 'Hay cartas que saltan a quien sigue, cambian la dirección, dan 2 cartas o cambian el color. Entre dos, la de dirección te da otro turno.', 'Con "Me debes una" escoges el color y a quién le tocan 3 cartas.', `Cuando te quede una, ${TOCA} "¡Última carta!". Si se te olvida y te cachan, tomas 2.`, 'Quedarte sin cartas da 3 puntos. Desde 3 personas, quien queda con menos gana 1. Son 3 manos.', 'Quien acaba con más cartas le debe a quien ganó el favor que salga, y lo cumple ahí mismo.'],
-    bomba: ['Sale un tema. Quien tiene la bomba prende la mecha, dice algo del tema y ' + segun({ pc: 'dice quién sigue.', cel: 'pasa ese mismo celular.' }), 'Va de ' + segun({ pc: 'persona en persona', cel: 'mano en mano' }) + ', sin repetir respuestas, hasta que explota. Nadie sabe cuánto dura.', 'Los demás ganan 1 punto. A quien le explotó, nada.'],
-    prohibida: ['A quien le toca ve una palabra y la explica sin decirla y sin decir las 4 prohibidas.', `Cuando alguien le atina, ${TOCA} su nombre y sale otra. Tiene 1 minuto.`, 'Cada palabra da 1 punto a quien la explica y 1 a quien le atina.', 'Si se te sale una prohibida, esa no cuenta: pásala.'],
-    mimica: ['A quien le toca actúa lo que le sale, sin hablar y sin hacer sonidos. Se vale decir de qué tipo es.', `Cuando alguien le atina, ${TOCA} su nombre y sale otra. Tiene 1 minuto.`, 'Cada una da 1 punto a quien actúa y 1 a quien le atina.'],
+    ultima: ['En tu turno pones una carta del mismo color o del mismo número. Si no tienes, tomas una.', 'Hay cartas que saltan a quien sigue, cambian la dirección, dan 2 cartas o cambian el color. Entre dos, la de dirección te da otro turno.', 'Con "Me debes una" escoges el color y a quién le tocan 3 cartas.', 'Cuando te quede una, toca "¡Última carta!". Si se te olvida y te cachan, tomas 2.', 'Quedarte sin cartas da 3 puntos. Desde 3 personas, quien queda con menos gana 1. Son 3 manos.', 'Quien acaba con más cartas le debe a quien ganó el favor que salga, y lo cumple ahí mismo.'],
+    bomba: ['Sale un tema. Quien tiene la bomba prende la mecha, dice algo del tema y pasa ese mismo celular.', 'Va de mano en mano, sin repetir respuestas, hasta que explota. Nadie sabe cuánto dura.', 'Los demás ganan 1 punto. A quien le explotó, nada.'],
+    prohibida: ['A quien le toca ve una palabra y la explica sin decirla y sin decir las 4 prohibidas.', 'Cuando alguien le atina, toca su nombre y sale otra. Tiene 1 minuto.', 'Cada palabra da 1 punto a quien la explica y 1 a quien le atina.', 'Si se te sale una prohibida, esa no cuenta: pásala.'],
+    mimica: ['A quien le toca actúa lo que le sale, sin hablar y sin hacer sonidos. Se vale decir de qué tipo es.', 'Cuando alguien le atina, toca su nombre y sale otra. Tiene 1 minuto.', 'Cada una da 1 punto a quien actúa y 1 a quien le atina.'],
     sintonia: ['Una persona ve una marca secreta entre dos extremos, como Frío y Caliente, y da una pista corta.', 'Las demás mueven la suya a donde creen que está.', 'Entre más cerca, más puntos: 3, 2 o 1. Quien dio la pista gana lo mismo que quien quedó más cerca.'],
     cuento: ['Sale un tema y a quien le toca escoge en secreto si cuenta una verdad o un cuento.', 'Lo cuenta en voz alta y se vale hacerle preguntas. Luego cada quien dice si le cree.', 'Atinarle da 1 punto. Quien cuenta gana 1 por cada persona que engañó.'],
     ...REGLAS_NUEVAS, ...REGLAS_BARAJA,
@@ -284,7 +284,7 @@ export const R = {
 export const U = {
   mano: (va: number, de: number) => `Mano ${va} de ${de}`, jugadores: 'Quién juega', mesa: 'La mesa', tuMano: 'Tus cartas', quedan: (n: string, k: number) => `${n}: ${T.cartasMano(k)}`,
   teToca: 'Te toca', leToca: (n: string) => `Le toca a ${n}`, sigue: (n: string) => (n === 'tú' ? 'Después sigues tú.' : `Después sigue ${n}.`), entras: 'Entras en la siguiente mano.',
-  tomar: 'Tomar una', monton: (k: number) => `Tomar una carta. Quedan ${k} en el montón`, noTienes: 'No tienes con qué. Toma una.', escoge: `${Toca} una carta que se pueda poner.`, teSalio: (c: string) => `Te salió ${c}. ${segun({ pc: 'Haz clic en ella', cel: 'Tócala' })} para jugarla.`, quedarmela: 'Quedármela y pasar',
+  tomar: 'Tomar una', monton: (k: number) => `Tomar una carta. Quedan ${k} en el montón`, noTienes: 'No tienes con qué. Toma una.', escoge: 'Toca una carta que se pueda poner.', teSalio: (c: string) => `Te salió ${c}. Tócala para jugarla.`, quedarmela: 'Quedármela y pasar',
   va: (c: string) => `Va ${c}`, queColor: '¿Qué color sigue?', quienToma: '¿Quién toma 3 cartas?',
   // Sin piedad.
   conQuien: '¿Con quién cambias tu mano?', contesta: (da: number, n: number) => `Contesta con +${da} o más, o toma las ${n}.`, sinContestar: (n: number) => `No tienes con qué contestar. Toma las ${n}.`, tomarHasta: 'Toma hasta que te salga una.', tomarPila: (n: number) => `Tomar ${n}`, seJuntan: (n: number) => `Se han juntado ${n} cartas`, estasFuera: 'Juntaste 25 cartas. Regresas en la siguiente mano.', fuera: 'Fuera', quedoFuera: 'Llegó a 25 y quedó fuera',
@@ -319,10 +319,9 @@ export function cronicaUltima(x: Jugo, yo: string, nombre: (id: string) => strin
   }
 }
 
-/** En la PC los avisos llegan mientras el navegador siga abierto. */
-const AUNQUE = segun({ pc: 'aunque estés en otra ventana', cel: 'aunque tengas el juego cerrado', app: 'aunque tengas la app cerrada' });
+const AUNQUE = segun({ cel: 'aunque tengas el juego cerrado', app: 'aunque tengas la app cerrada' });
 export const T = {
-  sonidos: 'Sonidos', sonidosSub: 'Y que vibre cuando te toca', oirSonidos: 'Los sonidos del juego', oirSonidosSub: `${Toca} uno para oírlo.`,
+  sonidos: 'Sonidos', sonidosSub: 'Y que vibre cuando te toca', oirSonidos: 'Los sonidos del juego', oirSonidosSub: 'Toca uno para oírlo.',
   nombre: 'Zafo',
   lema: 'Juegos de cartas para tu pareja o tus amigos. El último que diga zafo, pierde.',
   crearSala: 'Crear una sala',
@@ -341,7 +340,7 @@ export const T = {
   conQuien: '¿Con quién juegas?', pareja: 'Pareja', parejaSub: 'Son dos', amigos: 'Amigos', amigosSub: 'De 2 a 10', clasicoSub: 'Lanzas cartas con favores, planes y retos, y se cumplen en la vida real.',
   cuantoDura: '¿Cuánto dura la partida?', comoTeDicen: '¿Cómo te dicen?', nombreSalaOpcional: 'Nombre de la sala (opcional)', nombreSalaEj: 'Ej. Operación Tacos', crear: 'Crear sala', creando: 'Creando…',
 
-  pasaCodigo: 'Pasa el código', compartir: segun({ pc: 'Copiar enlace', cel: 'Compartir enlace' }), copiado: 'Listo, enlace copiado', verQr: 'Mostrar QR', qr: 'QR', lugarVacio: 'Lugar libre',
+  pasaCodigo: 'Pasa el código', compartir: 'Compartir enlace', copiado: 'Listo, enlace copiado', verQr: 'Mostrar QR', qr: 'QR', lugarVacio: 'Lugar libre',
   qrSub: 'Que lo escaneen con la cámara del cel.',
   noCopio: (c: string) => `No se pudo copiar. Pásales el código ${c}.`,
   invitacion: (n: string, sala: string | null) => `${n} te invita a ${sala ? `${sala}, una partida de` : 'jugar'} Zafo. Entra aquí, sin correo ni descargas:`,
@@ -446,17 +445,20 @@ export const T = {
   instalarMenu: 'Abre el menú de tu navegador y toca "Agregar a pantalla de inicio".',
   descargarApk: (v: string) => `Descargar el APK (${v})`, apkSub: 'Al abrirlo, Android te pide permiso para instalar apps que no vienen de Play Store.',
   pasosIphone: ['Abre esta página en Safari.', 'Toca Compartir.', 'Escoge "Agregar a inicio".'], pasoPase: 'Abre el juego desde su icono nuevo, toca "Tengo un pase" y escribe este:',
+  soloCel: 'Zafo se juega en el celular', soloCelSub: 'Apunta la cámara de tu celular a este código y el juego se abre ahí.',
+  soloCelSala: (c: string) => `Te invitaron a la sala ${c}. Apunta la cámara de tu celular a este código y entras directo.`,
+  mudanza: (n: number) => `Apunta la cámara de tu celular a este código. ${n === 1 ? 'La sala que tienes aquí se pasa' : `Las ${n} salas que tienes aquí se pasan`} a ese celular.`, mudanzaLista: 'Listo, tus salas ya están en tu celular.', trayendo: 'Trayendo tus salas…',
+  copiarEnlace: 'Copiar enlace', conocer: 'Conocer el juego', qrCel: 'Código QR que abre Zafo en tu celular',
   pase: 'Tu pase', paseSub: 'Con él pasas tus salas de aquí a la app. Vale 30 minutos y una sola vez.', copiarPase: 'Copiar el pase', paseCopiado: 'Listo, pase copiado',
   tengoPase: 'Tengo un pase', tengoPaseCorto: 'Trae tus partidas de Safari', tengoPaseSub: 'Es el que te salió en Safari. Con él sigues tus partidas aquí.', escribePase: 'Escribe tu pase', usarPase: 'Traer mis partidas',
 
-  tuCuenta: 'Tu cuenta', entrarGoogle: 'Entrar con Google', abriendoGoogle: 'Abriendo Google…', googleSub: `Es opcional. Así no pierdes tus salas si cambias de ${segun({ pc: 'computadora', cel: 'celular' })}, y nadie más ve tu correo.`,
+  tuCuenta: 'Tu cuenta', entrarGoogle: 'Entrar con Google', abriendoGoogle: 'Abriendo Google…', googleSub: 'Es opcional. Así no pierdes tus salas si cambias de celular, y nadie más ve tu correo.',
   googleOtroNavegador: 'Para entrar con Google, abre esta página en Chrome o Safari.', entrasteCon: 'Entraste con Google como ',
   salirCuenta: 'Salir de la cuenta', salirCuentaSeguro: '¿Salir de tu cuenta?', salirCuentaSub: 'Tus salas se quedan guardadas. Para verlas otra vez, entra con la misma cuenta de Google.',
 
   avisos: 'Avisos', avisosSub: `Cuando te lancen una carta o te toque, ${AUNQUE}.`, recibirAvisos: 'Recibir avisos', avisosIphone: 'En iPhone los avisos llegan solo si el juego está en tu pantalla de inicio.',
   avisosViejo: 'Para recibir avisos, actualiza tu iPhone a iOS 16.4 o más nuevo.',
-  avisosBloqueados: { app: (icono: string) => `Los bloqueaste. Préndelos en los ajustes de tu celular: Aplicaciones, ${icono}, Notificaciones.`, iphone: (icono: string) => `Los bloqueaste. Préndelos en los ajustes de tu iPhone: Notificaciones, ${icono}.`, web: () => 'Los bloqueaste. Toca el icono junto a la dirección de la página, luego Permisos, y permite las notificaciones.',
-    pc: () => 'Los bloqueaste. Haz clic en el icono junto a la dirección de la página y permite las notificaciones.' },
+  avisosBloqueados: { app: (icono: string) => `Los bloqueaste. Préndelos en los ajustes de tu celular: Aplicaciones, ${icono}, Notificaciones.`, iphone: (icono: string) => `Los bloqueaste. Préndelos en los ajustes de tu iPhone: Notificaciones, ${icono}.`, web: () => 'Los bloqueaste. Toca el icono junto a la dirección de la página, luego Permisos, y permite las notificaciones.' },
   avisameEntren: 'Avísame cuando entren', teAviso: 'Te avisamos cuando entren.',
   teAvisamos: '¿Te avisamos?', teAvisamosSub: (n: string | null) => `Cuando ${n ? `${n} te conteste o te lance` : 'te contesten o te lancen'} una carta, te llega un aviso ${AUNQUE}.`, siAvisen: 'Sí, avísame', ahoraNo: 'Ahora no',
   sinConexion: 'Sin conexión. Tu partida está a salvo; intento de nuevo.',

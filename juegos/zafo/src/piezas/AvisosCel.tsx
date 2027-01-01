@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { apagarAvisos, prenderAvisos, prepararAvisos, useEstadoAvisos } from '../avisos';
 import { nombreIcono } from '../casa';
 import { yaInstalada } from '../instalar';
-import { lugar, plataforma } from '../lugar';
+import { plataforma } from '../lugar';
 import { codigoDe } from '../nube';
 import { T, mensajeError } from '../textos';
 import { Hoja } from './Hoja';
@@ -36,7 +36,7 @@ export function AvisosCel() {
     <Renglones><Renglon icono="campana" color="pregunta" t={T.recibirAvisos} sub={T.avisosSub} alTocar={() => setPasos(true)} /></Renglones>
     {pasos && <HojaIphone alCerrar={() => setPasos(false)} />}
   </>;
-  if (estado !== 'apagados' && estado !== 'prendidos') return <Renglones><div className="renglon">{texto(estado === 'viejo' ? T.avisosViejo : T.avisosBloqueados[plataforma === 'iphone' ? 'iphone' : lugar === 'pc' ? 'pc' : yaInstalada() ? 'app' : 'web'](nombreIcono))}</div></Renglones>;
+  if (estado !== 'apagados' && estado !== 'prendidos') return <Renglones><div className="renglon">{texto(estado === 'viejo' ? T.avisosViejo : T.avisosBloqueados[plataforma === 'iphone' ? 'iphone' : yaInstalada() ? 'app' : 'web'](nombreIcono))}</div></Renglones>;
   return (
     <Renglones>
       <label className="renglon interruptor avisos-cel">

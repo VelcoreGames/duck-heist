@@ -1,4 +1,5 @@
 import type { Asiento, Estado, Mesa } from './tipos';
+import { R } from './textos.ts';
 import { B } from './textosBaraja.ts';
 import { J, castigos } from './textosMesas.ts';
 import { PALOS_ES, conFichas, cuanto, manoDePoker, vale } from './baraja.ts';
@@ -49,10 +50,14 @@ export function cierre(m: Mesa, yo: string, tu: (id: string | null) => string, t
   const fila = (a: Asiento, detalle: string, marca = a.id === m.gano): FilaMesa => ({ id: a.id, detalle, n: puntos(a.id), marca, cartas: [] });
   const por = (de: (a: Asiento) => number) => [...van].sort((a, b) => de(a) - de(b));
   switch (m.juego) {
-    case 'piramide': case 'autobus': return {
-      titulo: m.gano ? J.menosCastigos(tu(m.gano)) : J.parejos, sub: '',
-      filas: por(a => a.ronda).map(a => fila(a, m.juego === 'autobus' && m.dato.bus?.quien === a.id ? `${J.elAutobus}, ${castigos(a.ronda, tragos)}` : castigos(a.ronda, tragos))),
-    };
+    case 'piramide': case 'autobus': {
+      // Si empatan con menos castigos ganan todos. `gano` es solo a quien le deben, y nunca es quien va en el autobús.
+      const orden = por(a => a.ronda), empatan = m.gano ? orden.filter(a => a.ronda === orden[0].ronda) : [];
+      return {
+        titulo: !m.gano ? J.parejos : empatan.length > 1 ? R.empatan(empatan.map(a => tu(a.id))) : J.menosCastigos(tu(orden[0].id)), sub: '',
+        filas: orden.map(a => fila(a, m.juego === 'autobus' && m.dato.bus?.quien === a.id ? `${J.elAutobus}, ${castigos(a.ronda, tragos)}` : castigos(a.ronda, tragos), empatan.includes(a))),
+      };
+    }
     case 'pirinola': return { titulo: J.masFichas(tu(m.gano)), sub: '', filas: por(a => -a.fichas).map(a => fila(a, J.quedoCon(a.fichas))) };
     case 'presidente': case 'dudo': {
       const salio = m.dato.salieron ?? [], orden = m.juego === 'presidente' ? salio : [...van.filter(a => !salio.includes(a.id)).map(a => a.id), ...[...salio].reverse()], l = orden.map(id => van.find(a => a.id === id)).filter(a => !!a);

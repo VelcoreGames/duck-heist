@@ -75,6 +75,9 @@ export async function apagarAvisos() {
   revisar();
 }
 
+/** En la computadora ya no se juega: si ahí quedaron avisos prendidos, se apagan. */
+export const apagarSiPrendidos = async () => { if (estado === 'prendidos') await apagarAvisos().catch(() => { /* se intenta la próxima vez que se abra */ }); };
+
 /** Al salir de la cuenta: este celular deja de recibir sus avisos. Si alguien entra después y abre una sala, se renuevan solos. */
 export async function soltarAvisos() {
   if (estado !== 'prendidos') return;

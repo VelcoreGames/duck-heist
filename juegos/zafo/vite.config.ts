@@ -5,7 +5,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
 
 const ruta = (r: string) => fileURLToPath(new URL(r, import.meta.url));
-// Una sola versión para todo: el juego en la computadora y el celular, y la app de Android (ver herramientas/version.mjs).
+// Una sola versión para todo: el juego en el navegador del celular y la app de Android (ver herramientas/version.mjs).
 const APP = JSON.parse(readFileSync(ruta('app.json'), 'utf8')) as { nombre: string; archivo: string };
 
 // Escribe version.json para que quien tenga el juego abierto, o la app instalada, sepa que hay algo nuevo.

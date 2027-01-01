@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type Reac
 import { TARJETAS } from '../cartas';
 import { DIBUJO_PAPEL } from '../dibujos';
 import { brinca, estalla } from '../efectos';
-import { lugar } from '../lugar';
 import { Aro } from '../piezas/Aro';
 import { IconoModo, Reverso, Trazos } from '../piezas/Carta';
 import { Filas } from '../piezas/Filas';
@@ -123,7 +122,7 @@ function Escribe({ p, tope, etiqueta, listo, idea }: { p: DeRonda; tope: number;
   if (mia !== null && !cambia) return <div className="escribiste"><p>{N.escribiste(mia)}</p><button type="button" className="chico" onClick={() => setCambia(true)}>{N.cambiar}</button></div>;
   const enviar = (e: FormEvent) => { e.preventDefault(); if (limpio.length >= minimo && !ocupado) void mandar(limpio); };
   return <form className="columna" onSubmit={enviar}>
-    <input className="campo" aria-label={etiqueta} placeholder={etiqueta} value={t} maxLength={tope} autoComplete="off" autoFocus={lugar === 'pc'} enterKeyHint="send" onChange={e => { setT(e.target.value); guardar(clave, e.target.value); }} />
+    <input className="campo" aria-label={etiqueta} placeholder={etiqueta} value={t} maxLength={tope} autoComplete="off" enterKeyHint="send" onChange={e => { setT(e.target.value); guardar(clave, e.target.value); }} />
     <button type="submit" className="boton amarillo" disabled={ocupado || limpio.length < minimo}>{listo}</button>
     {idea && <button type="button" className="respuesta" disabled={ocupado} onClick={() => { setT(idea); guardar(clave, idea); }}><small>{N.usarIdea}</small>{idea}</button>}
   </form>;
@@ -149,7 +148,7 @@ function HojaBasta({ p }: { p: DeRonda }) {
   return <form ref={form} className="basta" onSubmit={sigue}>
     {TARJETAS[r.carta!].opciones!.map((c, i) => {
       const mal = !!hoja[i].trim() && !vaConLetra(hoja[i], letra);
-      return <label key={c} data-mal={mal || undefined}><span>{c}</span><input className="campo" value={hoja[i]} maxLength={30} autoComplete="off" autoCapitalize="sentences" autoFocus={i === 0 && lugar === 'pc'} enterKeyHint="next" aria-invalid={mal || undefined} onChange={e => poner(i, e.target.value)} />{mal && <small>{N.noVa(letra)}</small>}</label>;
+      return <label key={c} data-mal={mal || undefined}><span>{c}</span><input className="campo" value={hoja[i]} maxLength={30} autoComplete="off" autoCapitalize="sentences" enterKeyHint="next" aria-invalid={mal || undefined} onChange={e => poner(i, e.target.value)} />{mal && <small>{N.noVa(letra)}</small>}</label>;
     })}
     <button type="button" className="boton rojo grita" data-suena="cumplida" disabled={ocupado || (!!faltan && !tarde)} onClick={gritar}>{!faltan ? N.basta : tarde ? N.bastaYa : N.bastaFalta(faltan)}</button>
   </form>;

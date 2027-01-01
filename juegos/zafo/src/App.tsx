@@ -8,7 +8,7 @@ import type { Estado, ResumenSala, Tipo } from './tipos';
 import { ERRORES, MODOS, T, mensajeError } from './textos';
 import { sonidosPrendidos, suena } from './sonidos';
 import { sonidosDe } from './sonidosDe';
-import { normalizarCodigo } from './utiles';
+import { normalizarCodigo, normalizarPase } from './utiles';
 import { quieto } from './efectos';
 import { Cortina } from './piezas/Cortina';
 import { tiembla } from './reloj';
@@ -35,12 +35,21 @@ const leer = (): Ruta => {
 // ?sonidos: una página aparte para oír cada sonido del juego.
 const OIR = new URLSearchParams(location.search).has('sonidos');
 
+/** ?pase=…: lo trae el QR que sale en la computadora (pantallas/Computadora.tsx). Vale una sola vez: se quita de la dirección. */
+function tomarPase() {
+  const url = new URL(location.href), pase = normalizarPase(url.searchParams.get('pase') ?? '');
+  if (url.searchParams.has('pase')) { url.searchParams.delete('pase'); history.replaceState(null, '', url.pathname + url.search); }
+  return pase;
+}
+const PASE = tomarPase();
+
 export function App() {
   const [ruta, setRuta] = useState<Ruta>(leer);
   // Con sesión guardada primero se revisa si el enlace es de una sala donde ya estoy.
   const [salas, setSalas] = useState<ResumenSala[] | null>(() => (haySesion() ? null : []));
   const [aviso, setAviso] = useState('');
   const [volviendo, setVolviendo] = useState(vieneDeGoogle);
+  const [trayendo, setTrayendo] = useState(!!PASE);
   const paso = useRef(0);
 
   const ir = useCallback((r: Ruta, reemplazar = false) => {
@@ -74,7 +83,11 @@ export function App() {
 
   useEffect(() => {
     const vuelta = volverDeGoogle();
-    if (!vuelta) { setVolviendo(false); void abrir(leer()); }
+    if (!vuelta) {
+      setVolviendo(false);
+      if (!PASE) void abrir(leer());
+      else void llamar('pase_usar', { p_pase: PASE }).catch(e => setAviso(mensajeError(codigoDe(e)))).then(() => { setTrayendo(false); void abrir(leer()); });
+    }
     else void vuelta.then(({ sala, mensaje }) => {
       if (sala) history.replaceState(null, '', `${BASE}?sala=${sala}`);
       setAviso(mensaje); setVolviendo(false); setRuta(leer()); void abrir(leer());
@@ -97,6 +110,7 @@ export function App() {
 
   if (OIR) return <OirSonidos />;
   if (volviendo) return <Cargando t={T.entrando} />;
+  if (trayendo) return <Cargando t={T.trayendo} />;
   if (ruta.vista === 'sala') return <SalaAbierta key={ruta.id} id={ruta.id} codigo={ruta.codigo} alSalir={inicio} entrarA={entrarA} />;
   if (ruta.vista === 'crear') return <Crear tipo={ruta.tipo} escoger={tipo => ir({ vista: 'crear', tipo })} alCrear={entrarA} alVolver={() => (ruta.tipo ? ir({ vista: 'crear', tipo: null }, true) : inicio())} />;
   if (salas === null && ruta.codigo) return <Cargando />;

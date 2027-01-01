@@ -60,6 +60,7 @@
 .icono-app{display:block;margin-bottom:22px;border-radius:22px;box-shadow:0 0 0 2px color-mix(in srgb,var(--tinta) 26%,transparent)}
 .instala .largo{margin-top:16px;font-size:1.13rem;max-width:44ch;color:var(--tinta-2)}
 .instala .qr p{max-width:26ch}
+.mdu .qr{margin-top:28px;gap:24px}.mdu .qr-dibujo{width:168px;height:168px}.mdu .qr p{max-width:24ch;font-size:1.13rem;font-weight:600}
 .rasgos div{padding:20px 0;border-bottom:2px solid var(--linea)}
 .rasgos div:first-child{padding-top:0}.rasgos div:last-child{border:0}
 .rasgos dt{font:400 1.5rem/1.1 var(--carta)}

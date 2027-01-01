@@ -1,12 +1,11 @@
 import { CASA } from './casa';
-import { lugar } from './lugar';
 import { suena } from './sonidos';
 
 export const enlaceSala = (codigo: string) => `${location.origin}${CASA}?sala=${codigo}`;
 
-/** Abre el menú de compartir del cel. En la PC, o si no hay, copia el texto. */
+/** Abre el menú de compartir del cel. Si no hay, copia el texto. */
 export async function compartir(texto: string, url: string): Promise<'enviado' | 'copiado' | 'cancelado' | 'fallo'> {
-  if (lugar !== 'pc' && navigator.share) {
+  if (navigator.share) {
     try { await navigator.share({ text: texto, url }); return 'enviado'; }
     catch (e) { if (e instanceof DOMException && e.name === 'AbortError') return 'cancelado'; }
   }

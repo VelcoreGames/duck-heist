@@ -4,7 +4,8 @@
       <h1 id="t-zafo">{{logo}}</h1>
       <p class="lema-z">[[44 juegos de cartas y de fiesta para tu pareja o tus amigos, cada quien en su celular.||44 card and party games for couples or friends, each on your own phone.]]</p>
       <p class="largo">[[Crean una sala, pasan el código y empiezan. Hay juegos para la peda, de fiesta, de casino, de adivinar y de confesar, y otros donde los favores que pierdes se cumplen de verdad.||Create a room, share the code and start. There are drinking-night, party, casino, guessing and confession games, and others where the favors you lose are ones you really have to do.]]</p>
-      <div class="acciones principal">{{jugar}}{{instalar}}</div>
+      <div class="acciones principal solo-cel">{{jugar}}{{instalar}}</div>
+      {{qrjugar}}
     </div>
     <div class="mesa" id="mesa">
       <button type="button" class="naipe mazo" id="mazo" data-di="Sacar una carta|Draw a card"><span class="dorso"></span><span class="dorso"></span><span class="dorso"></span></button>
@@ -45,9 +46,9 @@
     <div>
       <img class="icono-app" src="/media/zafo/icono-v3.svg" width="96" height="96" loading="lazy" alt="">
       <h2 id="t-instalar">[[Llévalo en tu celular||Take it with you]]</h2>
-      <p class="largo">[[Se juega en el navegador. Si lo instalas, queda con su icono, abre en pantalla completa y te pide actualizar cuando sale una versión nueva.||It plays in the browser. Install it and you get an icon, full screen and a prompt to update when a new version is out.]]</p>
-      {{conqr}}
-      <div class="acciones">{{instalar}}</div>
+      <p class="largo">[[Se juega en el navegador de tu celular. Si lo instalas, queda con su icono, abre en pantalla completa y te pide actualizar cuando sale una versión nueva.||It plays in your phone’s browser. Install it and you get an icon, full screen and a prompt to update when a new version is out.]]</p>
+      {{qrinstalar}}
+      <div class="acciones solo-cel">{{instalar}}</div>
     </div>
     <dl class="rasgos">
       <div><dt>[[Te avisa cuando te toca||It tells you when you’re up]]</dt><dd>[[Prende los avisos y te llega uno cuando te lanzan una carta o es tu turno. De noche no manda recordatorios.||Turn on notifications and you’ll get one when someone plays a card on you or it’s your turn. No reminders at night.]]</dd></div>

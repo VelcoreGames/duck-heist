@@ -66,7 +66,7 @@ export function TengoPase({ alTraer }: { alTraer: () => void }) {
   );
 }
 
-/** "Instalar en mi celular". No sale en computadora ni dentro de la app. Con ?instalar en la dirección se abre sola. */
+/** "Instalar en mi celular". No sale dentro de la app. Con ?instalar en la dirección se abre sola. */
 export function Instalar({ tengoSalas }: { tengoSalas: boolean }) {
   const evento = useInstalacion();
   const [abierta, setAbierta] = useState(() => new URLSearchParams(location.search).has('instalar'));

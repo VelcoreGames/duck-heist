@@ -1,6 +1,6 @@
 /**
- * En dónde se está jugando. Cada lugar enseña solo lo suyo: la PC no habla de vibrar ni de instalar el APK, y la app no habla del navegador.
- * pc: computadora. cel: el navegador del celular. app: la app de Android.
+ * En dónde se abrió. Zafo es solo para celular: en una computadora (`pc`) no se juega, sale un QR para abrirlo en el celular (pantallas/Computadora.tsx).
+ * cel: el navegador de un celular o una tablet. app: la app de Android. Cada uno enseña solo lo suyo: la app no habla del navegador.
  */
 export type Lugar = 'pc' | 'cel' | 'app';
 export type Plataforma = 'android' | 'iphone' | 'otra';
@@ -24,7 +24,5 @@ export const { lugar, plataforma } = lugarDe({
   conDedo: typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches, app: abiertoPorLaApp(),
 });
 
-/** Escoge según el lugar. Sin `app`, la app usa lo mismo que el celular. */
-export const segun = <X>(o: { pc: X; cel: X; app?: X }): X => (lugar === 'app' ? o.app ?? o.cel : o[lugar]);
-/** Lo que se hace con el dedo o con el ratón, y el aparato que se tiene enfrente. */
-export const TOCA = segun({ pc: 'haz clic en', cel: 'toca' }), Toca = segun({ pc: 'Haz clic en', cel: 'Toca' }), ESTE = segun({ pc: 'esta computadora', cel: 'este celular' });
+/** Escoge entre lo del navegador del celular y lo de la app. */
+export const segun = <X>(o: { cel: X; app: X }): X => (lugar === 'app' ? o.app : o.cel);

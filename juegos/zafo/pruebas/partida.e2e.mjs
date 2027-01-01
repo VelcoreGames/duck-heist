@@ -12,6 +12,7 @@ import { levantarServidor } from './servidor.mjs';
 import { letras, palabraLarga } from '../src/utiles.ts';
 import { repartir } from '../../../supabase/functions/mdu-avisos/repartir.ts';
 import { suscribir } from './navegador-falso.mjs';
+import qrcode from 'qrcode-generator';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const AQUI = dirname(fileURLToPath(import.meta.url));
@@ -40,7 +41,7 @@ const cartero = () => repartir(clave, (f, d) => db.llamarComo('service_role', nu
 await cartero(); // la primera vez crea las llaves
 let abiertos = [];
 
-const TAM = { grande: { width: 390, height: 844 }, chico: { width: 360, height: 640 }, compu: { width: 1280, height: 800 } };
+const TAM = { grande: { width: 390, height: 844 }, chico: { width: 360, height: 640 }, tablet: { width: 820, height: 1180 }, compu: { width: 1280, height: 800 } };
 async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = false, ua, en = navegador } = {}) {
   const ctx = await en.newContext({ viewport: TAM[tam], deviceScaleFactor: 2, isMobile: tam !== 'compu', hasTouch: tam !== 'compu', ...(ua && { userAgent: ua }), locale: 'es-MX', reducedMotion: quieto ? 'reduce' : 'no-preference', permissions: ['clipboard-read', 'clipboard-write'] });
   // Casi todas las partidas son de alguien que ya vio la explicación.
@@ -473,7 +474,7 @@ await caso('versión nueva del juego: avisa al volver, se actualiza con un toque
   } finally { web.ajustes.version = null; }
 });
 
-await caso('una sola versión: el mismo número en la computadora, el celular y la app; y la app pide actualizarse antes que nada', async () => {
+await caso('una sola versión: el mismo número en el navegador del celular y en la app; y la app pide actualizarse antes que nada', async () => {
   const p = await celular('Lupe', { ua: ANDROID }), real = await publicada(p), dice = q => q.locator('.version').innerText();
   assert.equal(real.version, real.app.nombre, 'el juego y la app publicados llevan el mismo número');
   await p.goto(`${DIR}?app=${real.app.codigo}`); await p.ver('Crear una sala'); assert.equal(new URL(p.url()).search, '', 'el dato de la app no se queda en la dirección');
@@ -527,16 +528,14 @@ await caso('la dirección de antes: la app 1.2 y el icono de la pantalla de inic
   await icono.ver('Mi mano'); assert.equal(icono.url(), `${ANTES}?sala=${codigo}`); await icono.reload(); await icono.ver('Mi mano'); await icono.goBack(); await icono.ver('Tus salas'); assert.equal(icono.url(), ANTES);
 });
 
-await caso('instalar: Android con APK, iPhone con instrucciones, computadora sin nada', async () => {
-  const a = await celular('Lupe', { ua: ANDROID }), i = await celular('Ana', { ua: IPHONE }), c = await celular('Compu', { tam: 'compu', ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/143.0.0.0' });
+await caso('instalar: Android con APK, iPhone con instrucciones', async () => {
+  const a = await celular('Lupe', { ua: ANDROID }), i = await celular('Ana', { ua: IPHONE });
   await a.goto(DIR); await a.boton('Instalar en mi celular').click(); await a.foto('45-instalar-android', 500);
   const { app } = await publicada(a); assert.ok(app, 'falta el APK en publico/descargas');
   const r = await a.request.get(web.origen + await a.getByRole('link', { name: /^Descargar el APK/ }).getAttribute('href')); assert.equal(r.status(), 200); assert.equal((await r.body()).subarray(0, 2).toString(), 'PK');
   await i.goto(DIR); await i.boton('Instalar en mi celular').click(); await i.ver('Agregar a inicio'); await i.foto('46-instalar-iphone', 500); assert.equal(await i.getByRole('link', { name: /APK/ }).count(), 0);
-  await c.goto(DIR); await c.ver('Crear una sala'); assert.equal(await c.boton('Instalar en mi celular').count(), 0);
   // El botón de la portada de Velcore Games llega con ?instalar y abre la ventana de una vez.
   for (const p of [a, i]) { await p.goto(`${DIR}?instalar`); await p.getByRole('dialog', { name: 'Instalar en mi celular' }).waitFor(); assert.equal(new URL(p.url()).search, ''); }
-  await c.goto(`${DIR}?instalar`); await c.ver('Crear una sala'); assert.equal(await c.getByRole('dialog').count(), 0);
   const m = await (await a.request.get(DIR + 'manifest.webmanifest')).json();
   for (const { src, sizes } of m.icons) { const f = await a.request.get(web.origen + src); assert.equal(f.status(), 200, src); assert.equal((await f.body()).readUInt32BE(16), parseInt(sizes), src); }
 });
@@ -780,7 +779,7 @@ async function llenar(codigo, nombres) { const [s] = await db.sql('select id fro
 const OCHO = ['Maximiliano José', 'WWWWWWWWWWWWWWWW', 'Mariana', 'Iris', 'Hugo', 'Fernanda', 'Tío Chuy', 'Ññandú 🌮'], LIBRE = { listo: false, estado: null };
 /** Que quepa sin recorrer la pantalla: lo que se toca tiene que quedar a la vista. */
 /** Se mide ya quieta: mientras algo entra girando puede asomarse de más. */
-const cabe = async (p, que) => { const mide = () => p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]); let r = await mide(); for (let i = 0; i < 12 && r[0] > r[1] + 1; i++) { await p.waitForTimeout(150); r = await mide(); } assert.ok(r[0] <= r[1] + 1, `${que}: no cabe sin recorrer (${r.join(' de ')})`); };
+const cabe = async (p, que) => { /* Con la cortina encima no hay nada que medir. */ await p.locator('.cortina').waitFor({ state: 'detached' }); const mide = () => p.evaluate(() => [document.documentElement.scrollHeight, innerHeight]); let r = await mide(); for (let i = 0; i < 12 && r[0] > r[1] + 1; i++) { await p.waitForTimeout(150); r = await mide(); } assert.ok(r[0] <= r[1] + 1, `${que}: no cabe sin recorrer (${r.join(' de ')})`); };
 
 await caso('veintiuna: apostar, pedir, pasarse, doblar, ganarle a la casa y cobrar', async () => {
   const { gente: [lupe, ana, beto], codigo } = await grupo('Veintiuna', ['Lupe', 'Ana', 'Beto']); for (const p of [lupe, ana, beto]) await p.ver('¿Cuánto apuestas?'); await lupe.ver('Mano 1 de 6'); await lupe.foto('J1-21-apostar', 1500); await ana.foto('J1-21-apostar-chico', 100); await cabe(ana, 'apostar');
@@ -926,31 +925,64 @@ await caso('la bomba: tic, tac, explota y se dice a quién', async () => {
   await ana.ver('Le explotó a Beto'); await beto.ver('Te explotó a ti'); await ana.ver('+1 punto para ti'); await beto.foto('D4-bomba-final', 1300); await lupe.foto('D4-bomba-final-chico', 100); assert.deepEqual(await puntos(codigo), { Lupe: 1, Ana: 1, Beto: 0 }); await beto.boton('Siguiente carta').click(); await ana.ver('Tienes la bomba');
 });
 
-await caso('cada quien con lo suyo: la computadora, el navegador del celular y la app solo enseñan cosas de ahí', async () => {
-  const pc = await celular('Compu', { tam: 'compu', ua: WINDOWS }), cel = await celular('Lupe', { ua: ANDROID }), app = await celular('Ana', { ua: ANDROID });
-  const { app: { codigo: n } } = await publicada(pc);
-  // Hasta en la computadora hay navegadores que dicen saber vibrar y compartir: ahí no se usan.
-  for (const p of [pc, cel, app]) await p.context().addInitScript(() => { window.uso = []; navigator.vibrate = () => { window.uso.push('vibra'); return true; }; navigator.share = async () => { window.uso.push('comparte'); }; });
+await caso('cada quien con lo suyo: el navegador del celular y la app solo enseñan cosas de ahí', async () => {
+  const cel = await celular('Lupe', { ua: ANDROID }), app = await celular('Ana', { ua: ANDROID }), dos = [cel, app];
+  const { app: { codigo: n } } = await publicada(cel);
+  for (const p of dos) await p.context().addInitScript(() => { window.uso = []; navigator.vibrate = () => { window.uso.push('vibra'); return true; }; navigator.share = async () => { window.uso.push('comparte'); }; });
   const lee = async p => (await p.evaluate(() => (document.querySelector('dialog[open]') ?? document.body).innerText)).replace(/\s+/g, ' ');
-  const AJENO = new Map([[pc, /celular|\bcel\b|vibr|instalar|APK|\bapp\b|Toca |tócala/i], [cel, /computadora|\bclic\b/i], [app, /computadora|\bclic\b|navegador|instalar|APK/i]]);
+  const AJENO = new Map([[cel, /computadora|\bclic\b/i], [app, /computadora|\bclic\b|navegador|instalar|APK/i]]);
   const revisa = async (p, donde) => { const t = await lee(p), m = t.match(AJENO.get(p)); assert.ok(!m, `${p.quien}, ${donde}: dice "${m?.[0]}" en "${t.slice(Math.max(0, (m?.index ?? 0) - 40), (m?.index ?? 0) + 60)}"`); return t; };
-  const entrada = { [pc.quien]: `${DIR}`, [cel.quien]: DIR, [app.quien]: `${DIR}?app=${n}` };
-  for (const p of [pc, cel, app]) { await p.goto(entrada[p.quien]); await p.ver('Crear una sala'); await p.waitForTimeout(300); const t = await revisa(p, 'entrada'); assert.equal(/vibre/.test(t), p !== pc); assert.equal(/Instalar en mi celular/.test(t), p === cel); }
-  await pc.foto('70-entrada-pc'); await app.foto('71-entrada-app');
-  await pc.goto(`${DIR}?instalar`); await pc.ver('Crear una sala'); assert.equal(await pc.getByRole('dialog').count(), 0);
-  // La misma sala desde los tres lados.
-  const codigo = await crearSala(pc, { juego: 'La bomba', modo: 'Amigos' }); await revisa(pc, 'espera');
-  await pc.boton('Copiar enlace').click(); await pc.ver('Listo, enlace copiado'); assert.ok((await pc.evaluate(() => navigator.clipboard.readText())).includes(`?sala=${codigo}`)); assert.deepEqual(await pc.evaluate(() => window.uso), []); await pc.foto('72-espera-pc');
-  await cel.goto(`${DIR}?sala=${codigo}`); await cel.getByLabel('Tu nombre').fill('Lupe'); await cel.boton('Entrar a la sala').click(); await cel.ver('Pasa el código');
+  for (const p of dos) { await p.goto(p === app ? `${DIR}?app=${n}` : DIR); await p.ver('Crear una sala'); await p.waitForTimeout(300); const t = await revisa(p, 'entrada'); assert.ok(/vibre/.test(t)); assert.equal(/Instalar en mi celular/.test(t), p === cel); }
+  await app.foto('71-entrada-app');
+  const codigo = await crearSala(cel, { juego: 'La bomba', modo: 'Amigos' }); await revisa(cel, 'espera');
   await app.goto(`${DIR}?app=${n}&sala=${codigo}`); await app.getByLabel('Tu nombre').fill('Ana'); await app.boton('Entrar a la sala').click(); await app.ver('Pasa el código');
   await cel.boton('Compartir enlace').click(); assert.deepEqual(await cel.evaluate(() => window.uso), ['comparte']);
-  const avisos = { [pc.quien]: 'Haz clic en el icono junto a la dirección', [cel.quien]: 'Toca el icono junto a la dirección', [app.quien]: 'Préndelos en los ajustes de tu celular' };
-  for (const p of [pc, cel, app]) { await abrirMenu(p); const t = await revisa(p, 'menú'); assert.ok(t.includes(avisos[p.quien]), `${p.quien}: ${t}`); assert.equal(/vibre/.test(t), p !== pc); if (p !== cel) await p.foto(p === pc ? '73-menu-pc' : '74-menu-app', 500); await p.boton(/^Cómo se juega/).click(); await p.ver('prende la mecha'); await revisa(p, 'reglas'); await p.boton('Cerrar').click(); }
-  // Quien tenga la bomba en la computadora no la puede pasar de mano en mano: dice quién sigue.
-  await pc.boton('Empezar').click(); await pc.ver('Tienes la bomba'); await app.ver('Compu tiene la bomba'); for (const p of [pc, cel, app]) await revisa(p, 'la bomba');
-  await pc.boton('Prender la mecha').click(); await pc.ver('Di algo y di quién sigue'); await app.ver('La bomba está con Compu'); for (const p of [pc, cel, app]) await revisa(p, 'la bomba prendida'); await pc.foto('75-bomba-pc');
-  await adelantar(codigo, (await rondaDe(codigo)).dato); await pc.ver('¿A quién le explotó?'); await pc.locator('.persona:enabled', { hasText: 'Ana' }).click(); await app.ver('Te explotó a ti');
-  await pc.waitForTimeout(300); assert.ok(!(await pc.evaluate(() => window.uso)).includes('vibra'), 'la computadora no vibra');
+  for (const p of dos) { await abrirMenu(p); const t = await revisa(p, 'menú'); assert.ok(t.includes(p === app ? 'Préndelos en los ajustes de tu celular' : 'Toca el icono junto a la dirección'), `${p.quien}: ${t}`); assert.ok(/vibre/.test(t)); if (p === app) await p.foto('74-menu-app', 500); await p.boton(/^Cómo se juega/).click(); await p.ver('prende la mecha'); await revisa(p, 'reglas'); await p.boton('Cerrar').click(); }
+  await cel.boton('Empezar').click(); await cel.ver('Tienes la bomba'); await app.ver('Lupe tiene la bomba'); for (const p of dos) await revisa(p, 'la bomba');
+  await cel.boton('Prender la mecha').click(); await cel.ver('Di algo y pasa el celular'); await app.ver('La bomba está con Lupe'); for (const p of dos) await revisa(p, 'la bomba prendida');
+});
+
+/** El dibujo que debe tener el QR de una dirección. */
+const qrDe = texto => { const q = qrcode(0, 'M'); q.addData(texto); q.make(); let d = ''; for (let y = 0; y < q.getModuleCount(); y++) for (let x = 0; x < q.getModuleCount(); x++) if (q.isDark(y, x)) d += `M${x + 4} ${y + 4}h1v1h-1z`; return d; };
+const abreEn = async (p, url) => { await p.locator('.compu-qr .qr').waitFor(); await p.waitForFunction(d => document.querySelector('.compu-qr .qr path')?.getAttribute('d') === d, qrDe(url), { timeout: 4000 }).catch(() => assert.fail(`el QR no lleva a ${url}`)); };
+
+await caso('en la computadora no se juega: sale un QR que abre lo mismo en el celular', async () => {
+  const pc = await celular('Compu', { tam: 'compu', ua: WINDOWS });
+  for (const [va, lleva, dice] of [['', '', 'el juego se abre ahí'], ['?sala=abcde', '?sala=ABCDE', 'Te invitaron a la sala ABCDE'], ['?crear=bomba', '?crear=bomba', 'el juego se abre ahí'], ['?instalar', '?instalar=1', 'el juego se abre ahí'], ['?sala=ab', '', 'el juego se abre ahí']]) {
+    await pc.goto(DIR + va); await pc.getByRole('heading', { name: 'Zafo se juega en el celular' }).waitFor(); await pc.ver(dice); await abreEn(pc, DIR + lleva);
+    await pc.boton('Copiar enlace').click(); await pc.ver('Listo, enlace copiado'); assert.equal(await pc.evaluate(() => navigator.clipboard.readText()), DIR + lleva);
+    assert.equal(await pc.getByText(/Crear una sala|Instalar en mi celular|Versión/).count(), 0, 'nada del juego');
+  }
+  assert.equal(await pc.locator('link[rel="manifest"]').count(), 0, 'el navegador no ofrece instalarlo'); assert.equal(await pc.evaluate(() => localStorage.getItem('mdu_sesion_v1')), null, 'no abre una sesión');
+  assert.equal(await pc.getByRole('link', { name: 'Conocer el juego' }).getAttribute('href'), '/juegos/zafo/'); await pc.goto(`${DIR}?sala=ABCDE`); await pc.foto('70-compu');
+  for (const [w, h] of [[1920, 1080], [1024, 768], [700, 900], [420, 700]]) { await pc.setViewportSize({ width: w, height: h }); await pc.foto(`70-compu-${w}`, 400); }
+  await pc.goto(`${ANTES}?sala=ABCDE`); await abreEn(pc, `${DIR}?sala=ABCDE`); assert.ok(pc.url().startsWith(DIR), 'la dirección de antes lleva a la de ahora');
+  await pc.goto(`${DIR}?sonidos`); await pc.boton('Volado').waitFor();
+  // Un celular que pide el sitio de escritorio sigue siendo un celular.
+  const cel = await celular('Lupe', { ua: 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36' }); await cel.goto(DIR); await cel.ver('Crear una sala');
+});
+
+await caso('quien jugaba en la computadora se lleva sus salas con el QR, y ahí se apagan los avisos', async () => {
+  const lupe = await celular('Lupe'), ana = await celular('Ana'), codigos = [];
+  for (const juego of ['La bomba', 'Clásico']) { const c = await crearSala(lupe, { juego }); codigos.push(c); await entrar(ana, c); }
+  const sesion = await lupe.evaluate(() => localStorage.getItem('mdu_sesion_v1')), yo = JSON.parse(sesion).userId;
+  // La computadora, tal como quedó: con la sesión de Lupe y los avisos prendidos.
+  const pc = await conAvisos('Compu', { tam: 'compu', ua: WINDOWS }), { direccion: p_direccion, p256dh: p_p256dh, auth: p_auth } = pc.suscripcion, apuntada = async () => (await db.sql('select count(*)::int n from public.mdu_celulares where direccion=$1', [p_direccion]))[0].n;
+  await pc.goto(`${DIR}?sonidos`); await pc.evaluate(() => navigator.serviceWorker.ready);
+  assert.ok((await db.llamarComo('authenticated', yo, 'mdu_avisos_prender', { p_direccion, p_p256dh, p_auth, p_zona: null })).ok); assert.equal(await apuntada(), 1);
+  await pc.evaluate(s => { localStorage.setItem('mdu_sesion_v1', s); localStorage.setItem('mdu_avisos', 'si'); localStorage.setItem('prueba_permiso', 'granted'); localStorage.setItem('prueba_llave', 'AAAA'); }, sesion);
+  const elPase = async () => (await db.sql('select pase from public.mdu_pases where user_id=$1', [yo]))[0]?.pase;
+  await pc.goto(DIR); await pc.ver('Las 2 salas que tienes aquí se pasan a ese celular.'); const pase = await elPase(); await abreEn(pc, `${DIR}?pase=${pase}`); await pc.foto('70-compu-salas');
+  await pc.boton('Copiar enlace').click(); await pc.ver('Listo, enlace copiado'); assert.equal(await pc.evaluate(() => navigator.clipboard.readText()), DIR, 'el enlace que se comparte no lleva el pase');
+  for (let i = 0; i < 40 && await apuntada(); i++) await pc.waitForTimeout(100); assert.equal(await apuntada(), 0, 'la computadora ya no recibe avisos');
+  const nuevo = await celular('Lupe cel'); await nuevo.goto(`${DIR}?pase=${pase}`); await nuevo.locator('.fila-sala').nth(1).waitFor(); assert.equal(await nuevo.locator('.fila-sala').count(), 2); assert.equal(new URL(nuevo.url()).search, '', 'el pase no se queda en la dirección'); await nuevo.foto('70-cel-con-salas');
+  await pc.ver('Listo, tus salas ya están en tu celular.'); await abreEn(pc, DIR); await pc.foto('70-compu-listo', 300);
+  const tarde = await celular('Otra'); await tarde.goto(`${DIR}?pase=${pase}`); await tarde.ver('Ese pase no sirve o ya se venció'); await tarde.ver('Crear una sala'); assert.equal(await tarde.locator('.fila-sala').count(), 0);
+  // Con el enlace de una sala: el celular entra directo a esa.
+  await pc.evaluate(s => localStorage.setItem('mdu_sesion_v1', s), await nuevo.evaluate(() => localStorage.getItem('mdu_sesion_v1')));
+  const dos = await celular('Lupe dos'), id = await nuevo.evaluate(() => JSON.parse(localStorage.getItem('mdu_sesion_v1')).userId);
+  await pc.goto(`${DIR}?sala=${codigos[0]}`); await pc.ver('Las 2 salas que tienes aquí'); const otro = (await db.sql('select pase from public.mdu_pases where user_id=$1', [id]))[0].pase; await abreEn(pc, `${DIR}?sala=${codigos[0]}&pase=${otro}`);
+  await dos.goto(`${DIR}?sala=${codigos[0]}&pase=${otro}`); await dos.ver('Pasa el código'); assert.equal(new URL(dos.url()).search, `?sala=${codigos[0]}`); assert.equal((await dos.locator('.codigo-grande').textContent()).trim(), codigos[0]);
 });
 
 await caso('sintonía y puro cuento: pista, mover la marca, escoger verdad o cuento y quién cayó', async () => {
@@ -1000,10 +1032,10 @@ await caso('las cartas de todos los mazos caben en un celular chico', async () =
 });
 
 await caso('diez personas en el marcador y nombres largos', async () => {
-  const beto = await celular('Beto', { tam: 'chico', quieto: true }), compu = await celular('Compu', { tam: 'compu' });
+  const beto = await celular('Beto', { tam: 'chico', quieto: true });
   const codigo = await crearSala(beto, { modo: 'Amigos', dura: 'Un mes' });
   for (const nombre of ['Maximiliano José', 'WWWWWWWWWWWWWWWW', 'Caro', 'Dani', 'Eli', 'Fer', 'Gabo', 'Hugo', 'Ññandú 🌮']) { const p = await db.persona(); const r = await p.llamar('unirse', { p_codigo: codigo, p_nombre: nombre }); assert.ok(r.ok, `${nombre} ${r.code}`); }
-  await beto.ver('Sala llena'); await beto.foto('27-diez-espera-chico'); await compu.goto(DIR); await compu.foto('31-entrada-compu', 1300); await beto.boton('Repartir cartas').click(); await beto.ver('Mi mano');
+  await beto.ver('Sala llena'); await beto.foto('27-diez-espera-chico'); await beto.boton('Repartir cartas').click(); await beto.ver('Mi mano');
   await mano(codigo, 'Beto', [1, 2, 3, 28, 29, 30, 55, 106, 139, 140]); await beto.waitForFunction(() => document.querySelectorAll('.abanico button').length === 10); await beto.foto('28-diez-mano-chico');
   await beto.boton('Marcador').click(); await beto.foto('29-diez-marcador-chico');
   await db.sql(`update public.mdu_salas set termina_en=now()-interval '1 second' where codigo=$1`, [codigo]); await beto.ver('Se acabó'); await beto.foto('30-diez-final-chico');
@@ -1250,7 +1282,7 @@ await caso('la pirámide: aprenderse las cartas, dar, creer, dudar y enseñar', 
   await ponerMesa(codigo, { mesa: INGLESAS('5s 6s 7s 8s 9s 10s js qs ks as 2h 3h 4h 5h 6h'), asientos: { Lupe: { cartas: INGLESAS('5d 2d 3d 4d') }, Ana: { cartas: INGLESAS('9d 2c 3c 4c') } } }); await ana.foto('Q4-piramide-aprende-chico', 1300); await lupe.foto('Q4-piramide-aprende', 100); await cabe(ana, 'pirámide');
   for (const p of [lupe, ana, beto]) await p.boton('Ya me las aprendí').click(); await lupe.boton('Voltear la primera').click(); await ana.ver('¿Tienes un cinco?'); await ana.foto('Q5-piramide-salio-chico', 900); await persona(lupe, 'Ana').click(); await ana.ver('Lupe te da 1 castigo'); await ana.foto('Q5-piramide-me-dan-chico', 600); await cabe(ana, 'me dan un castigo'); await ana.boton('Le creo').click();
   await persona(ana, 'Beto').click(); await beto.ver('Ana te da 1 castigo'); await beto.boton('Lo dudo').click(); await ana.ver('¡Dudan de ti!'); await ana.foto('Q6-piramide-dudan-chico', 600); await ana.boton('Tu carta 1, tapada').click({ force: true }); await beto.ver('Era mentira: Ana se lleva 2 castigos.'); await beto.foto('Q6-piramide-mentira', 1200);
-  await ponerMesa(codigo, { dato: { va: 15, tiros: [] } }); await atrasarMesa(codigo, 9); await lupe.boton('Cerrar la mano').click(); await beto.ver('Juntaste menos que nadie'); await beto.foto('Q7-piramide-final', 1300); await ana.foto('Q7-piramide-final-chico', 100); assert.equal((await puntos(codigo)).Beto, 3);
+  await ponerMesa(codigo, { dato: { va: 15, tiros: [] } }); await atrasarMesa(codigo, 9); await lupe.boton('Cerrar la mano').click(); await beto.ver(/^Empate: (tú y Lupe|Lupe y tú)$/); await ana.ver(/^Empate: (Beto y Lupe|Lupe y Beto)$/); await beto.foto('Q7-piramide-final', 1300); await ana.foto('Q7-piramide-final-chico', 100); assert.equal((await puntos(codigo)).Beto, 3);
 });
 
 await caso('el autobús: cuatro preguntas, quién se sube y bajarse', async () => {
@@ -1314,10 +1346,10 @@ await caso('modo tragos: se prende con mayoría de edad, quien no toma tiene ret
   for (const [p, n] of [[lupe, 'Ana'], [ana, 'Lupe'], [beto, 'Ana']]) await persona(p, n).click(); await ana.ver('Ronda de agua'); await ana.foto('W9-tragos-agua-chico', 1300);
 });
 
-await caso('la compu: escribir, dibujar y las mesas nuevas en una pantalla ancha', async () => {
-  const lupe = await celular('Lupe', { tam: 'compu', ua: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36' }), ana = await celular('Ana'), beto = await celular('Beto'); await lupe.goto(DIR); await lupe.boton('Crear una sala').click(); await lupe.foto('X1-modos-compu', 600); const codigo = await crearSala(lupe, { juego: '¡Basta!', modo: 'Amigos' }); for (const p of [ana, beto]) await entrar(p, codigo); await lupe.foto('X2-espera-compu'); await lupe.boton('Empezar').click(); await lupe.ver('Llena los cinco y grita'); await lupe.foto('X3-basta-compu', 1200);
+await caso('una tablet: escribir, dibujar y las mesas nuevas en una pantalla ancha', async () => {
+  const lupe = await celular('Lupe', { tam: 'tablet' }), ana = await celular('Ana'), beto = await celular('Beto'); await lupe.goto(DIR); await lupe.boton('Crear una sala').click(); await lupe.foto('X1-modos-tablet', 600); const codigo = await crearSala(lupe, { juego: '¡Basta!', modo: 'Amigos' }); for (const p of [ana, beto]) await entrar(p, codigo); await lupe.foto('X2-espera-tablet'); await lupe.boton('Empezar').click(); await lupe.ver('Llena los cinco y grita'); await lupe.foto('X3-basta-tablet', 1200);
   const van = [['Piensen igual', 'piensen'], ['Teléfono dibujado', 'dibujado'], ['La pirámide', 'piramide'], ['El autobús', 'autobus'], ['La pirinola', 'pirinola'], ['Presidente', 'presidente'], ['Dudo', 'dudo'], ['Conquián', 'conquian'], ['Memorama con premio', 'memorama'], ['Paranoia', 'paranoia'], ['Di 3 en 5', 'tres'], ['Más a fondo', 'fondo']];
-  for (const [t, id] of van) { await enMenu(lupe, 'Cambiar de juego'); await lupe.boton(new RegExp('^' + t)).click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' }); await lupe.foto(`X4-${id}-compu`, 1500); }
+  for (const [t, id] of van) { await enMenu(lupe, 'Cambiar de juego'); await lupe.boton(new RegExp('^' + t)).click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' }); await lupe.foto(`X4-${id}-tablet`, 1500); }
 });
 
 await navegador.close(); await completo?.close(); await web.parar(); await db.parar(); rmSync(compilado, { recursive: true, force: true });

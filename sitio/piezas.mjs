@@ -33,7 +33,7 @@ export function cartel(j, { titulo = 'h2', dice = 'lema' } = {}) {
   const datos = dice === 'catalogo' ? ` data-tipo="${j.tipo}" data-con="${[j.personas[0] === 1 && 'solo', j.personas[1] > 1 && 'amigos'].filter(Boolean).join(' ')}" data-extra="${[j.control && 'control', j.sinInternet && 'sininternet', j.app && 'app', j.ingles && 'ingles'].filter(Boolean).join(' ')}" data-busca="${esc(busca)}"` : '';
   return `<article class="cartel c-${j.id}" style="--c:${muro};--a:${acento};--l:${letra}"${datos}>
   <a class="ir" href="${pagina(j)}"><span class="arte" aria-hidden="true">${j.cartel}</span><${titulo} class="pie"><b>${j.nombre}</b><small>${renglon}</small></${titulo}></a>
-  <a class="jugar" ${aJugar(j)} data-di="${attr([`Jugar ${j.nombre}`, `Play ${j.nombre}`])}">${ic('play')}${di('Jugar', 'Play')}</a>
+  <a class="jugar" ${aJugar(j)} data-di="${attr([`Jugar ${j.nombre}`, `Play ${j.nombre}`])}">${ic('play')}${j.soloCel ? `<span class="solo-pc">${di('Jugar en el celular', 'Play on your phone')}</span><span class="solo-cel">${di('Jugar', 'Play')}</span>` : di('Jugar', 'Play')}</a>
 </article>`;
 }
 
@@ -41,10 +41,10 @@ export function cartel(j, { titulo = 'h2', dice = 'lema' } = {}) {
 export function datos(j) {
   const l = [
     [['Personas', 'Players'], cuantos(j.personas, true)],
-    [['Se juega en', 'Plays on'], ['PC y celular', 'PC and phone']],
+    [['Se juega en', 'Plays on'], j.soloCel ? ['Celular', 'Phone'] : ['PC y celular', 'PC and phone']],
     j.control && [['Con control', 'Gamepad'], ['Sí', 'Yes']],
     j.sinInternet && [['Sin internet', 'Offline'], j.jugarCel ? ['En el celular', 'On your phone'] : ['Sí', 'Yes']],
-    j.app && (j.unaVersion ? [['Versión', 'Version'], [`${j.app} en PC y Android`, `${j.app} on PC and Android`]] : [['App de Android', 'Android app'], [`Versión ${j.app}`, `Version ${j.app}`]]),
+    j.app && (j.unaVersion ? [['Versión', 'Version'], j.soloCel ? [`${j.app} en navegador y app`, `${j.app} in browser and app`] : [`${j.app} en PC y Android`, `${j.app} on PC and Android`]] : [['App de Android', 'Android app'], [`Versión ${j.app}`, `Version ${j.app}`]]),
     [['Idioma', 'Language'], j.ingles ? ['Español e inglés', 'English and Spanish'] : ['Español', 'Spanish']],
     [['Precio', 'Price'], ['Gratis', 'Free']],
   ].filter(Boolean);
@@ -72,13 +72,13 @@ const tecla = k => `<kbd data-k="${esc(k)}">${TECLA[k] ? par(TECLA[k]) : k.toUpp
 const boton = b => `<kbd>${b.includes('|') ? di(...b.split('|')) : b}</kbd>`;
 const lista = (l, pinta, de) => `<ul class="teclas" data-de="${de}">${l.map(([k, es, en]) => `<li><span class="t">${k.map(pinta).join('')}</span>${di(es, en)}</li>`).join('')}</ul>`;
 
-/** El QR abre el juego en el celular. */
+/** El QR abre el juego en el celular. Solo sale en la computadora. */
 export function qr(url) {
   const q = qrcode(0, 'M'); q.addData(entera(url)); q.make(); const n = q.getModuleCount(); let d = '';
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) { let w = 1; while (x + w < n && q.isDark(y, x + w)) w++; d += `M${x} ${y}h${w}v1h-${w}z`; x += w - 1; }
   return `<svg class="qr-dibujo" viewBox="-2 -2 ${n + 4} ${n + 4}" shape-rendering="crispEdges" aria-hidden="true"><path fill="#fff" d="M-2-2h${n + 4}v${n + 4}h-${n + 4}z"/><path fill="#17122e" d="${d}"/></svg>`;
 }
-export const conQr = (j, dice = ['Apunta la cámara de tu celular y ábrelo ahí.', 'Point your phone’s camera at it to open the game there.']) => `<div class="qr">${qr(j.jugarCel || j.jugar)}<p>${di(...dice)}</p></div>`;
+export const conQr = (j, dice = ['Apunta la cámara de tu celular y ábrelo ahí.', 'Point your phone’s camera at it to open the game there.'], url = j.jugarCel || j.jugar) => `<div class="qr">${qr(url)}<p>${di(...dice)}</p></div>`;
 
 export function controles(j) {
   const m = j.controles; if (!m) return '';
@@ -109,7 +109,7 @@ export function novedades(j) {
   const n = j.novedades || [], p = j.preguntas || []; if (!n.length && !p.length) return '';
   const lista = l => `<ol class="nuevo">${l.map(([f, t, d]) => `<li>${fecha(f)}<h3>${di(...t)}</h3><p>${di(...d)}</p></li>`).join('')}</ol>`;
   return `<section class="tramo saber"><div class="caja">
-${n.length ? `<div id="novedades"><h2>${di('Actualizaciones', 'Updates')}</h2>${j.app && j.unaVersion ? `<p class="va-en">${di(`Hoy va en la versión ${j.app}, en PC y Android.`, `Now on version ${j.app}, on PC and Android.`)}</p>` : ''}${lista(n.slice(0, A_LA_VISTA))}${n.length > A_LA_VISTA ? `<details class="antes"><summary>${di('Ver las anteriores', 'See earlier ones')}</summary>${lista(n.slice(A_LA_VISTA))}</details>` : ''}</div>` : ''}
+${n.length ? `<div id="novedades"><h2>${di('Actualizaciones', 'Updates')}</h2>${j.app && j.unaVersion ? `<p class="va-en">${j.soloCel ? di(`Hoy va en la versión ${j.app}, igual en el navegador y en la app de Android.`, `Now on version ${j.app}, the same in the browser and the Android app.`) : di(`Hoy va en la versión ${j.app}, en PC y Android.`, `Now on version ${j.app}, on PC and Android.`)}</p>` : ''}${lista(n.slice(0, A_LA_VISTA))}${n.length > A_LA_VISTA ? `<details class="antes"><summary>${di('Ver las anteriores', 'See earlier ones')}</summary>${lista(n.slice(A_LA_VISTA))}</details>` : ''}</div>` : ''}
 ${p.length ? `<div id="preguntas"><h2>${di('Preguntas', 'Questions')}</h2><div class="preguntas">${p.map(([q, r]) => `<details name="preguntas"><summary>${di(...q)}</summary><p>${di(...r)}</p></details>`).join('')}</div></div>` : ''}
 </div></section>`;
 }
@@ -173,7 +173,7 @@ export function pie(todos, { persecucion, aviso } = {}) {
 export const ORG = { '@type': 'Organization', '@id': `${CASA}/#org`, name: 'Velcore Games', url: `${CASA}/`, logo: `${CASA}/media/velcore-simbolo.webp`, description: 'Estudio de videojuegos de Velcore. Juegos que abren directo en el navegador.', email: 'contacto@velcore.com.mx', parentOrganization: { '@type': 'Organization', name: 'Velcore', url: 'https://velcore.com.mx/' } };
 export const fichaLd = j => ({
   '@type': ['VideoGame', 'WebApplication'], '@id': `${CASA}${pagina(j)}#juego`, name: j.completo, url: CASA + pagina(j), image: entera(j.imagen), description: j.descripcion[0], genre: j.generos,
-  gamePlatform: ['Navegador web en PC', 'Navegador web en celular', ...(j.app ? ['Android'] : [])], operatingSystem: 'Web', applicationCategory: 'GameApplication', ...(j.unaVersion ? { softwareVersion: j.app } : {}),
+  gamePlatform: [...(j.soloCel ? [] : ['Navegador web en PC']), 'Navegador web en celular', ...(j.app ? ['Android'] : [])], operatingSystem: 'Web', applicationCategory: 'GameApplication', ...(j.unaVersion ? { softwareVersion: j.app } : {}),
   playMode: [j.personas[0] === 1 && 'SinglePlayer', j.personas[1] > 1 && (j.personas[0] === 1 ? 'CoOp' : 'MultiPlayer')].filter(Boolean),
   numberOfPlayers: { '@type': 'QuantitativeValue', minValue: j.personas[0], maxValue: j.personas[1] }, inLanguage: j.ingles ? ['es-MX', 'en'] : 'es-MX',
   offers: { '@type': 'Offer', price: 0, priceCurrency: 'MXN' }, ...(j.fotos?.length ? { screenshot: j.fotos.slice(0, 3).map(f => `${CASA}/media/fotos/${f[0]}.webp`) } : {}), publisher: { '@id': `${CASA}/#org` }, author: { '@id': `${CASA}/#org` },

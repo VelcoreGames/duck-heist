@@ -1,4 +1,4 @@
-// Cada versión enseña solo lo suyo: la PC, cosas de PC; la app de Android, cosas de la app; el navegador del celular, cosas de celular.
+// Zafo es solo para celular, y cada versión enseña solo lo suyo: la app de Android, cosas de la app; el navegador del celular, cosas de celular.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -8,7 +8,7 @@ const WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Ch
 const LINUX = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36', ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36';
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1';
 
-test('reconoce en dónde se está jugando', () => {
+test('reconoce un celular de una computadora', () => {
   const de = (ua: string, o: Partial<Parameters<typeof lugarDe>[0]> = {}) => lugarDe({ ua, dedos: 0, conDedo: false, app: false, ...o });
   for (const ua of [WINDOWS, MAC, LINUX]) assert.deepEqual(de(ua), { lugar: 'pc', plataforma: 'otra' }, ua);
   assert.equal(de(WINDOWS, { dedos: 10, conDedo: true }).lugar, 'pc', 'una laptop con pantalla táctil sigue siendo PC');
@@ -24,9 +24,8 @@ test('reconoce en dónde se está jugando', () => {
 function textosEn(ua: string, app: boolean): [string, string][] {
   const src = new URL('../src/', import.meta.url).href;
   return JSON.parse(execFileSync(process.execPath, ['--no-warnings', '--input-type=module', '-e', `
-    const pc = ${ua === WINDOWS};
-    Object.defineProperty(globalThis, 'navigator', { value: { userAgent: ${JSON.stringify(ua)}, maxTouchPoints: pc ? 0 : 5 }, configurable: true });
-    globalThis.location = new URL('https://velcoregames.com/zafo/${app ? '?app=6' : ''}'); globalThis.matchMedia = q => ({ matches: /coarse/.test(q) && !pc });
+    Object.defineProperty(globalThis, 'navigator', { value: { userAgent: ${JSON.stringify(ua)}, maxTouchPoints: 5 }, configurable: true });
+    globalThis.location = new URL('https://velcoregames.com/zafo/${app ? '?app=6' : ''}'); globalThis.matchMedia = q => ({ matches: /coarse/.test(q) });
     const t = await import('${src}textos.ts'), b = await import('${src}textosBaraja.ts'), n = await import('${src}textosNuevos.ts'), j = await import('${src}textosMesas.ts'), sale = [];
     const junta = (n, x, hondo = 0) => {
       if (typeof x === 'string') sale.push([n, x]);
@@ -45,18 +44,16 @@ const malos = (l: [string, string][], palabras: RegExp, soloAllá: RegExp) => l.
 /** Lo que en ese lugar nunca se abre: la hoja de instalar, los pasos del iPhone y la actualización de la app. */
 const INSTALAR = /^T\.(instalar|descargarApk|apkSub|pasosIphone|pasoPase|pase|copiarPase|tengoPase|escribePase|usarPase|avisosIphone|avisosViejo|avisosBloqueados\.iphone)/;
 
-test('la PC no habla de celular, de vibrar, de tocar ni de la app', () => {
-  const l = textosEn(WINDOWS, false); assert.ok(l.length > 400, `solo se leyeron ${l.length} textos`);
-  // El QR sí es para el celular de quien va a entrar.
-  const allá = new RegExp(`${INSTALAR.source}|^T\\.(qrSub|appNueva|actualizaApp|sonidosSub|avisosBloqueados\\.(app|web))`);
-  assert.deepEqual(malos(l, /celular|\bcel\b|vibr|iPhone|Android|\bAPK\b|\bapp\b|(^|[^eE] )[Tt]oca (para|otra|una|uno|tu|su|la|el|")|[Tt]ócala/, allá), []);
-  assert.ok(l.some(([, t]) => /en esta computadora/.test(t)) && l.some(([, t]) => /[Hh]az clic/.test(t)));
-});
+/** En el juego nada habla de computadoras. */
+const COMPU = /computadora|\bPC\b|\b[Cc]lic\b|\brat[oó]n\b|\bmouse\b|\bteclado\b/;
 test('la app de Android no habla de computadora, de clics, del navegador ni de instalarse', () => {
-  const l = textosEn(ANDROID, true), allá = new RegExp(`${INSTALAR.source}|^T\\.(googleOtroNavegador|avisosBloqueados\\.(web|pc))`);
-  assert.deepEqual(malos(l, /computadora|\b[Cc]lic\b|navegador|Safari|Chrome|iPhone|pestaña|[Ii]nstalar/, allá), []);
+  const l = textosEn(ANDROID, true), allá = new RegExp(`${INSTALAR.source}|^T\\.(googleOtroNavegador|avisosBloqueados\\.web)`);
+  assert.deepEqual(malos(l, COMPU, /^$/), []);
+  assert.deepEqual(malos(l, /navegador|Safari|Chrome|iPhone|pestaña|[Ii]nstalar/, allá), []);
   assert.ok(l.some(([, t]) => /la app cerrada/.test(t)));
 });
-test('el navegador del celular no habla de computadora ni de clics', () => {
-  assert.deepEqual(malos(textosEn(ANDROID, false), /computadora|\b[Cc]lic\b/, /^T\.avisosBloqueados\.pc/), []);
+test('el navegador del celular tampoco', () => {
+  const l = textosEn(ANDROID, false); assert.ok(l.length > 400, `solo se leyeron ${l.length} textos`);
+  assert.deepEqual(malos(l, COMPU, /^$/), []);
+  assert.ok(l.some(([, t]) => /el juego cerrado/.test(t)));
 });

@@ -54,20 +54,19 @@ Una carta que ya salió no se borra ni cambia de número: hay partidas que la re
 
 Necesita la migración aplicada y "Allow anonymous sign-ins" activado (Authentication → Sign In / Providers).
 
-## Cada versión, solo lo suyo
+## Solo para celular
 
-La PC enseña solo cosas de PC, el navegador del celular solo cosas de celular, y la app de Android solo cosas de la app. `src/lugar.ts` decide en dónde se está jugando (`pc`, `cel` o `app`) y `segun({ pc, cel, app })` escoge el texto o el ajuste:
+Zafo se juega en el navegador del celular y en la app de Android. `src/lugar.ts` reconoce en dónde se abrió: `pc`, `cel` (también las tablets) o `app`.
 
-| | PC | Navegador del celular | App de Android |
-| --- | --- | --- | --- |
-| Sonidos | Solo suena | Suena y vibra | Suena y vibra |
-| Invitar | Copia el enlace | Abre el menú de compartir | Abre el menú de compartir |
-| Avisos bloqueados | Icono junto a la dirección | Icono junto a la dirección | Ajustes del celular |
-| Instalar y descargar el APK | No sale | Sí | No sale |
-| Actualizar la app | No sale | No sale | Sí |
-| La bomba | Dice quién sigue | Se pasa el celular | Se pasa el celular |
+En una computadora no se juega: `src/pantallas/Computadora.tsx` enseña un QR que abre lo mismo en el celular, con la sala a la que invitaron. Si en esa computadora había salas, de cuando se podía jugar ahí, el QR lleva también un pase (`?pase=`) que las pasa al celular que lo escanee; se renueva solo antes de vencerse. El enlace que se copia va sin el pase, porque puede ser para otra persona. Y si ahí quedaron avisos prendidos, se apagan.
 
-Un texto nuevo que diga "celular", "toca", "vibre" o "haz clic" va con `segun`, o con `TOCA` y `ESTE`. `pruebas/lugar.test.ts` lee todos los textos en los tres lados y falla si uno se cuela donde no va.
+El navegador del celular y la app enseñan cada uno solo lo suyo: `segun({ cel, app })` escoge el texto. `pruebas/lugar.test.ts` lee todos los textos y falla si uno habla de computadoras, o si la app habla del navegador o de instalarse.
+
+| | Navegador del celular | App de Android |
+| --- | --- | --- |
+| Avisos bloqueados | Icono junto a la dirección | Ajustes del celular |
+| Instalar y descargar el APK | Sí | No sale |
+| Actualizar la app | No sale | Sí |
 
 ## Avisos al celular
 
@@ -100,7 +99,7 @@ npm run partida   # partidas completas con celulares simulados (necesita Playwri
 
 ### Una sola versión para todo
 
-El juego en la computadora, en el navegador del celular y la app de Android llevan **el mismo número**, y se publican juntos. El número vive en `app.json` y de ahí lo toman todos: el juego lo enseña al final de la entrada y en el menú de la sala, el APK lo trae por dentro, y la página de Velcore Games lo pone en la ficha.
+El juego en el navegador del celular y la app de Android llevan **el mismo número**, y se publican juntos. El número vive en `app.json` y de ahí lo toman todos: el juego lo enseña al final de la entrada y en el menú de la sala, el APK lo trae por dentro, y la página de Velcore Games lo pone en la ficha.
 
 Cada vez que cambie el juego:
 

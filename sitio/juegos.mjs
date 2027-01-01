@@ -9,6 +9,7 @@
  * Cada texto va en los dos idiomas: ['español', 'english']. No inventes datos: todos salen del código de cada juego.
  * `app` es la versión de la app de Android. Si vive en este repositorio, sale de su app.json para que la página nunca diga otra; con
  * `unaVersion`, el juego en la PC y la app llevan el mismo número.
+ * `soloCel`: el juego no se abre en la computadora. Ahí la página enseña un QR en lugar del botón de jugar.
  * El orden de la lista es el orden en que se enseñan. Cuando haya más de ocho, los que llevan `destacado` van grandes en el inicio.
  */
 
@@ -102,6 +103,7 @@ export const JUEGOS = [
     personas: [2, 10],
     jugar: '/zafo/',
     instalar: '/zafo/?instalar',
+    soloCel: true,
     app: version('zafo'),
     unaVersion: true,
     icono: '/media/zafo/icono-v3.svg',
@@ -116,8 +118,9 @@ export const JUEGOS = [
     palabras: 'baraja naipes casino blackjack veintiuna fiesta peda tragos reunión pareja novios verdad reto preguntas mímica basta stop pirámide autobús pirinola dados cubilete lobo hombre lobo dibujar conquián presidente paranoia memorama me debes una party drinking deck dice werewolf drawing truth dare couple',
     secciones: [['como', 'Cómo se juega', 'How it works'], ['juegos', 'Los 44 juegos', 'The 44 games'], ['instalar', 'En tu celular', 'On your phone'], ['preguntas', 'Preguntas', 'Questions']],
     novedades: [
+      ['2026-12-31', ['Versión 1.8: solo para celular', 'Version 1.8: phones only'], ['Zafo ya no se juega en la computadora. Si abres ahí un enlace, sale un código QR para seguir en tu celular, y al escanearlo se pasan las salas que tenías en esa computadora. Además, ¡Basta! ya cabe completo en pantallas chicas.', 'Zafo is no longer played on a computer. Open a link there and you get a QR code to carry on with your phone. Scanning it also moves over the rooms you had on that computer. Also, ¡Basta! now fits on small screens.']],
       ['2026-12-31', ['Versión 1.7: 18 juegos nuevos', 'Version 1.7: 18 new games'], ['Ya son 44. Llegan ¡Basta!, La pirámide, El autobús, La pirinola, Dudo, El lobo, Papelitos, Presidente, Conquián y más, y un modo tragos para mayores de edad, con retos para quien no toma.', 'That makes 44. New ones include ¡Basta!, Pyramid, Ride the Bus, the pirinola, Liar’s Dice, Werewolf, Papelitos, President and Conquián, plus a drinking mode for adults, with dares for anyone who isn’t drinking.']],
-      ['2026-12-31', ['Versión 1.6: cada quien con lo suyo', 'Version 1.6: made for where you play'], ['En la PC ya solo salen ajustes de PC, con un botón para copiar el enlace de tu sala. En la app, solo los de la app.', 'On a PC you now see only PC settings, with a button to copy your room link. In the app, only the app’s own.']],
+      ['2026-12-31', ['Versión 1.6: la app con lo suyo', 'Version 1.6: the app, tidied up'], ['En la app de Android ya solo salen los ajustes de la app, sin los del navegador.', 'The Android app now shows only its own settings, without the browser ones.']],
       ['2026-12-31', ['Versión 1.5, con logo nuevo', 'Version 1.5, with a new logo'], ['Cuatro cartas, y la última se zafa. Desde hoy el juego y la app de Android llevan el mismo número de versión.', 'Four cards, and the last one slips away. From today the game and the Android app share one version number.']],
       ['2026-12-31', ['Diez juegos con baraja', 'Ten games with a deck'], ['Póker, Veintiuna, Lotería, Mentirosa, Burro castigado y otros cinco, con baraja inglesa y española.', 'Poker, Blackjack, Lotería, Liar, Burro castigado and five more, with French and Spanish decks.']],
       ['2026-12-31', ['Ahora se llama Zafo', 'It’s called Zafo now'], ['Antes era Me Debes Una. Tus salas siguen donde estaban.', 'It used to be Me Debes Una. Your rooms are still where you left them.']],
@@ -125,6 +128,7 @@ export const JUEGOS = [
     ],
     preguntas: [
       [['¿Todos tienen que instalar algo?', 'Does everyone have to install something?'], ['No. Una persona crea la sala y las demás entran con el código o escaneando el QR. Abre en el navegador de cualquier celular.', 'No. One person creates the room and everyone else joins with the code or by scanning the QR. It opens in any phone’s browser.']],
+      [['¿Se puede jugar en la computadora?', 'Can I play on a computer?'], ['No, es solo para celular. Si abres el enlace en una computadora, sale un código QR para seguir en tu celular.', 'No, it’s for phones only. If you open the link on a computer, you get a QR code to carry on with your phone.']],
       [['¿Pide correo o cuenta?', 'Does it ask for an email or an account?'], ['No. Con el nombre que escribas es suficiente.', 'No. Any name you type is enough.']],
       [['¿Cuántas personas pueden jugar?', 'How many people can play?'], ['De 2 a 10 por sala. Algunos juegos piden mínimo tres, cuatro o cinco personas y otros son solo para dos: en la lista dice cuántas.', 'From 2 to 10 per room. Some games need at least three, four or five people and others are just for two: the list tells you how many.']],
       [['¿Hay que tomar alcohol?', 'Do you have to drink?'], ['No. El modo tragos viene apagado, es solo para mayores de edad y quien no toma cumple retos en su lugar.', 'No. The drinking mode is off by default, it’s for adults only, and anyone who isn’t drinking does dares instead.']],

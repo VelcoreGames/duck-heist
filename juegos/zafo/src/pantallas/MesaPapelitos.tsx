@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { POR_LA_DERECHA, POR_LA_IZQUIERDA, brinca, despide, estalla, sacude } from '../efectos';
-import { lugar } from '../lugar';
 import type { DeMesa } from '../mesas';
 import { Aro } from '../piezas/Aro';
 import { Titulo } from '../piezas/Baraja';
@@ -52,7 +51,7 @@ function Escribir({ clave, cada, ocupado, echar }: { clave: string; cada: number
     if (!ocupado && await echar(van.map(t => t.trim()))) guardar(clave, null);
   };
   return <form ref={form} className="papeles" onSubmit={mandar}>
-    {van.map((t, i) => <label key={i}><span className="solo-voz">{J.papel(i + 1)}</span><input className="papelito" value={t} maxLength={40} placeholder={J.papelEj[i]} autoComplete="off" autoFocus={i === 0 && lugar === 'pc'} enterKeyHint={i < cada - 1 ? 'next' : 'done'} onChange={e => { const n = van.map((y, k) => (k === i ? e.target.value : y)); setL(n); guardar(clave, n); }} /></label>)}
+    {van.map((t, i) => <label key={i}><span className="solo-voz">{J.papel(i + 1)}</span><input className="papelito" value={t} maxLength={40} placeholder={J.papelEj[i]} autoComplete="off" enterKeyHint={i < cada - 1 ? 'next' : 'done'} onChange={e => { const n = van.map((y, k) => (k === i ? e.target.value : y)); setL(n); guardar(clave, n); }} /></label>)}
     <button type="submit" className="boton amarillo" data-suena="lanza" disabled={ocupado || !listo}>{J.echar}</button>
   </form>;
 }

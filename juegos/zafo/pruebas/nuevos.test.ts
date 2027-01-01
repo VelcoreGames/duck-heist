@@ -67,6 +67,7 @@ test('conquián: qué es juego y cuáles me sirven con la que salió', () => {
 test('cierre de las mesas nuevas', () => {
   const fin = (j: JuegoMesa, mas: Partial<Mesa>, tragos = false) => cierre(mesa(j, { fase: 'resultado', ...mas }), 'a', tu, tragos);
   let r = fin('piramide', { gano: 'b', asientos: [asiento('a', { ronda: 6 }), asiento('b', { ronda: 1 })] }, true); assert.match(r.titulo, /B/); assert.deepEqual(r.filas.map(f => [f.id, f.detalle]), [['b', '1 trago'], ['a', '6 tragos']]);
+  r = fin('piramide', { gano: 'b', asientos: [asiento('a', { ronda: 1 }), asiento('b', { ronda: 1 }), asiento('c', { ronda: 4 })] }); assert.equal(r.titulo, 'Empate: tú y B'); assert.deepEqual(r.filas.map(f => f.marca), [true, true, false]);
   r = fin('dudo', { gano: 'c', dato: { salieron: ['a', 'b'] }, asientos: [asiento('a'), asiento('b'), asiento('c', { n: 2 })] }); assert.deepEqual(r.filas.map(f => f.id), ['c', 'b', 'a']);
   r = fin('presidente', { gano: 'a', dato: { salieron: ['a', 'c', 'b'] } }); assert.deepEqual(r.filas.map(f => f.id), ['a', 'c', 'b']);
   r = fin('papelitos', { mano: 1, de: 3, dato: { equipos: [['a', 'b'], ['c']], puntos: [4, 6] } }); assert.deepEqual(r.filas, []); assert.match(r.sub, /4.*6/);

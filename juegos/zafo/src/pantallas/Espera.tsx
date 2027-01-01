@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { compartir, enlaceSala } from '../compartir';
 import { codigoDe } from '../nube';
 import { estalla } from '../efectos';
-import { lugar } from '../lugar';
 import { AvisameCuandoEntren } from '../piezas/AvisosCel';
 import { CambiarJuego } from '../piezas/ListaModos';
 import { IconoModo } from '../piezas/Carta';
@@ -66,7 +65,7 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
           <NombreSala sala={sala} conexion={conexion} />
           <div className="codigo-grande" aria-label={Array.from(sala.codigo).join(' ')}>{Array.from(sala.codigo).map((l, i) => <span key={i} style={{ '--i': i } as CSSProperties}>{l}</span>)}</div>
           <div className="opciones">
-            <button type="button" className="boton oscuro con-icono" onClick={invitar}><Icono de={lugar === 'pc' ? 'copiar' : 'compartir'} />{T.compartir}</button>
+            <button type="button" className="boton oscuro con-icono" onClick={invitar}><Icono de="compartir" />{T.compartir}</button>
             <button type="button" className="boton oscuro con-icono qr-boton" aria-label={T.verQr} onClick={() => setQr(true)}><Icono de="qr" />{T.qr}</button>
           </div>
         </div>
