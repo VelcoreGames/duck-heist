@@ -1,5 +1,5 @@
 -- Zafo: en los juegos con fichas la casa ya no presta. En cuanto alguien se queda sin fichas se acaba el juego y gana quien tenga más.
--- Aplica después de 20270105_me_debes_una_diecisiete.sql. Se puede repetir sin perder nada.
+-- Aplica después de 20270106_me_debes_una_sin_fichas.sql: además dice quién se quedó sin nada y deja apostar lo último cuando quedan menos de 5. Se puede repetir sin perder nada.
 
 -- Apostar al empezar la mano. En la carrera también se escoge caballo. Se puede cambiar mientras falte alguien.
 -- Lo menos son 5. Si quedan menos de 5, se apuesta todo lo que queda.
