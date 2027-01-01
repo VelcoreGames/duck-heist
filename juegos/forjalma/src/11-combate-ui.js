@@ -13,7 +13,7 @@ const pisoRival = SH => Math.round(Math.min(SH * .62, SH - 56));
    El ruedo está en (RX, RY) de la imagen y cae justo donde pisa el rival */
 const Fondos = {
   im: {}, RX: 592, RY: 188,
-  pide(id) { if (!id || this.im[id] || !PAL[id] && id !== 'portada') return; const i = new Image(), o = this.im[id] = { i, ok: 0 }; i.onload = () => o.ok = 1; i.onerror = () => o.ok = -1; i.src = 'fondo-' + id + '.webp'; },
+  pide(id) { if (!id || this.im[id] || !PAL[id] && id !== 'portada' && id !== 'menu') return; const i = new Image(), o = this.im[id] = { i, ok: 0 }; i.onload = () => o.ok = 1; i.onerror = () => o.ok = -1; i.src = 'fondo-' + id + '.webp'; },
   /* la imagen con su punto (rx, ry) puesto en (px, py) del lienzo, agrandada lo justo para llenarlo */
   pon(id, w, h, px, py, rx, ry) {
     const o = this.im[id]; if (!o) { this.pide(id); return null; } if (o.ok !== 1) return null; const k = [w, h, px, py].join(); if (o.k === k) return o.c;
@@ -429,7 +429,7 @@ class BattleScene {
   altoPlaca(s) { return 27 + this.slots[s].filter(Boolean).length * 12 + (s ? 0 : 2); }
   panel(s, x, y, w) {
     const F = this.F[s], g = this.b.g[s], h = this.altoPlaca(s), nm = s ? this.o.tr ? this.o.tr.n.split(',')[0] : this.o.dark ? 'Errante mayor' : 'Errante' : G.name, ix = x + 5, iw = w - 10; x = Math.round(x + this.slide * (s ? -1 : 1) * 160);
-    const X = x + 5, fr = this.mode !== 'msg' && !s ? '#d8a850' : '#5e4a34'; box(x + 1, y + 1, w, h, 'rgba(16,20,36,.35)'); box(x + 1, y, w - 2, h, fr); box(x, y + 1, w, h - 2, fr); box(x + 1, y + 1, w - 2, h - 2, '#1a171f'); box(x + 1, y + h - 3, w - 2, 2, '#120f16');
+    const X = x + 5; win(x - 1, y - 3, w + 2, h + 5, this.mode !== 'msg' && !s ? 'papel' : 'noche');
     /* Ímpetu: tres rombos que se llenan */
     for (let i = 0; i < IMPETU; i++) { const q = X + iw - 6 - (IMPETU - 1 - i) * 9, on = i < F.imp, c = on ? F.imp >= IMPETU && Math.sin(Clock.t / 130) > 0 || F.brilla > 250 ? '#fff4c0' : '#ffb838' : '#3a333c'; for (let j = -3; j <= 3; j++) { const r = 3 - Math.abs(j); box(q - r, y + 7 + j, r * 2 + 1, 1, c); } }
     text(fit(nm, iw - 32), X, y + 1); const r = clamp(F.hp / F.mx, 0, 1), st = F.sta ? 23 : 0, num = s ? '' : `${Math.ceil(F.hp)}/${F.mx}`, nw = s ? 0 : textW(num) + 4; hpBar(X + st, y + 16, iw - st - nw, r, false); if (st) staTag(F.sta, X, y + 13); if (!s) textR(num, X + iw, y + 11);
@@ -509,12 +509,12 @@ class EstiloScene {
   constructor(mine, foe, nom) { this.t = 0; this.l = [['Tú', mine], foe && [nom, foe]].filter(Boolean); }
   key(a) { if (a === 'b' || a === 'a' && this.l.length < 2) { sfx('back'); return this.done(); } if (this.l.length > 1) { this.t ^= 1; sfx('move'); } }
   draw(cx) {
-    const W = View.W, H = View.H, d = this.l[this.t][1], v = ventajas(d), w = Math.min(W - 10, 360), x = Math.round((W - w) / 2); menuBg('Estrategia de combate', '#5c4c80'); backBtn(this); let y = 20;
-    if (this.l.length > 1) { this.l.forEach(([n], i) => { button(x + i * 96, y, 94, 15, fit(n, 84), false, { c: this.t === i ? '#c06030' : '#6c7488' }); zone(x + i * 96, y - 2, 94, 19, () => { this.t = i; sfx('move'); }); }); y += 18; } win(x, y, w, H - y - 3); y += 6; const X = x + 10, iw = w - 20, bajo = H - 6, dos = iw > 260;
+    const W = View.W, H = View.H, d = this.l[this.t][1], v = ventajas(d), w = Math.min(W - 10, 360), x = Math.round((W - w) / 2); menuBg('Estrategia de combate', '#5c4c80', 'arsenal'); backBtn(this); let y = 20;
+    if (this.l.length > 1) { pestanas(x, y, Math.min(w, 210), this.l.map(l => l[0]), this.t, i => this.t = i); y += 18; } win(x, y, w, H - y - 3); y += 6; const X = x + 10, iw = w - 20, bajo = H - 6, dos = iw > 260;
     d.filter(Boolean).forEach((a, i) => { cx.drawImage(weaponSprite(a, 24), X + i * (iw / 2), y - 2); text(fit(wName(a), iw / 2 - 30), X + 27 + i * (iw / 2), y + 4); }); y += 24; text(v.m.n, X, y, GOLD, SH_L); y += 14;
     const lista = (l, s, c, X, ww, y) => { for (const t of l) for (const [i, q] of wrap(t, ww - 10).entries()) { if (y > bajo - 12) return y; if (!i) text(s, X, y, c, SH_D); text(q, X + 10, y); y += 12; } return y; };
     if (dos) y = Math.max(lista(v.si, '+', '#78c868', X, iw * .54, y), lista(v.no, '-', '#e07858', X + iw * .56, iw * .44, y)) + 3; else y = lista(v.no, '-', '#e07858', X, iw, lista(v.si, '+', '#78c868', X, iw, y)) + 3;
-    for (const [n, l] of [['Débil contra', v.debil], ['Resiste', v.fuerte]]) { if (y > bajo - 12) return; text(n, X, y, '#686860', SH_D); let q = X + 68; if (!l.length) text('nada', q, y); for (const t of l) { if (q + 36 > X + iw) { q = X + 68; y += 13; } typeTag(t, q, y + 1, 34); q += 37; } y += 14; }
-    if (y < bajo - 12) { text(fit(`${v.m.k === 'una' && !v.m.almas ? 'Golpe maestro' : 'Combinado'}: ${v.m.duo.n}`, iw), X, y, '#ffb838', SH_D); y += 12; const f = v.m.duo; wrap(`Cuesta ${IMPETU} de Ímpetu. Potencia ${f.p}. ${describeMove(f)}`, iw).slice(0, Math.floor((bajo - y) / 12)).forEach((l, i) => text(l, X, y + i * 12, '#686860', SH_D)); }
+    for (const [n, l] of [['Débil contra', v.debil], ['Resiste', v.fuerte]]) { if (y > bajo - 12) return; text(n, X, y, '#b0a490', SH_D); let q = X + 68; if (!l.length) text('nada', q, y); for (const t of l) { if (q + 36 > X + iw) { q = X + 68; y += 13; } typeTag(t, q, y + 1); q += 38; } y += 14; }
+    if (y < bajo - 12) { text(fit(`${v.m.k === 'una' && !v.m.almas ? 'Golpe maestro' : 'Combinado'}: ${v.m.duo.n}`, iw), X, y, '#ffb838', SH_D); y += 12; const f = v.m.duo; wrap(`Cuesta ${IMPETU} de Ímpetu. Potencia ${f.p}. ${describeMove(f)}`, iw).slice(0, Math.floor((bajo - y) / 12)).forEach((l, i) => text(l, X, y + i * 12, '#b0a490', SH_D)); }
   }
 }

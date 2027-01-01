@@ -121,9 +121,10 @@ const Input = {
     cv.addEventListener('pointerdown', e => {
       e.preventDefault(); AudioSys.unlock(); if (Fade.a > .5) return;
       const [x, y] = pos(e), z = find(x, y);
-      if (z) { z.hover?.(); z.tap?.(x, y); } else top_()?.tap?.(x, y);
+      if (z) { z.hover?.(); z.tap?.(x, y); this.jala = z.drag; if (z.drag) cv.setPointerCapture?.(e.pointerId); } else top_()?.tap?.(x, y);
     });
-    cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const [x, y] = pos(e), z = find(x, y); z?.hover?.(); cv.style.cursor = z?.tap ? 'pointer' : 'default'; });
+    for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => this.jala = null);
+    cv.addEventListener('pointermove', e => { if (this.jala) return this.jala(...pos(e)); if (e.pointerType !== 'mouse') return; const [x, y] = pos(e), z = find(x, y); z?.hover?.(); cv.style.cursor = z?.tap ? 'pointer' : 'default'; });
     cv.addEventListener('wheel', e => { e.preventDefault(); const n = performance.now(); if (n - (this.wt || 0) < 70) return; this.wt = n; top_()?.key?.(e.deltaY > 0 ? 'down' : 'up', 'wheel'); }, { passive: false });
     cv.addEventListener('contextmenu', e => { e.preventDefault(); this.press('b', 'key'); this.release('b'); });
     this.pads();
@@ -176,8 +177,8 @@ const Mando = {
   init() {
     const $ = id => document.getElementById(id); this.usar = $('usar'); this.letra($('ba'), 'A', 5, 4); this.letra($('bb'), 'B', 4, 2.8); this.letra($('menu'), 'MENÚ', 2);
     const g = document.querySelector('#gira button'); g.hidden = !Full.can; g.addEventListener('click', () => this.llena());
-    /* pantalla completa con el primer toque, donde el navegador lo permite; quien la quita, así se queda */
-    addEventListener('touchend', () => { if (!this.pedida && View.touch && Full.can && !Full.on) this.llena(); }, true);
+    /* pantalla completa con el primer toque, donde el navegador lo permite; quien la quita en Opciones, así se queda siempre */
+    addEventListener('touchend', () => { if (!this.pedida && OPTS.lleno && View.touch && Full.can && !Full.on) this.llena(); }, true);
   },
   llena() { this.pedida = true; document.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { /* se juega igual */ }); },
   mira() {
