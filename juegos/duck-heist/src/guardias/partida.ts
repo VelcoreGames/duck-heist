@@ -12,7 +12,7 @@ const entre = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 /** Lo que se acuerda de cada uno entre cuadro y cuadro, para que nada salte. */
 interface Nota { f: number; x: number; y: number; anda: number; lejos: number; baja: number; tapa: number; caido: number; abre: number; mira: number }
 const notas = new WeakMap<Enemy, Nota>();
-export interface Ve { quieto: boolean; gris: boolean; /** A dónde apunta. */ ang: number; /** Hacia qué lado le queda el pollito. */ dx: number; /** Dónde pisan los pollitos. */ pollos: { x: number; y: number }[]; /** Hasta dónde llega lo que va a hacer. */ alcance: number }
+export interface Ve { quieto: boolean; gris: boolean; /** A dónde apunta. */ ang: number; /** Hacia qué lado le queda el pollito. */ dx: number; /** Dónde pisan los pollitos. */ pollos: { x: number; y: number }[]; /** Hasta dónde llega lo que va a hacer. */ alcance: number; /** La luz de su orilla en los suelos oscuros. */ filo?: string }
 /** Con maletas, con sartén, con escudo: los que cubren un lado. */
 const CUBRE = new Set(['shielded', 'gallo_sarten']);
 
@@ -63,7 +63,7 @@ export function pintaGuardia(c: Pincel, q: Enemy, f: number, v: Ve) {
   // Se inclina hacia donde va cuando se lanza, se hace para atrás al tomar vuelo y se sacude si le pegan.
   const lanzado = q.chargeTimer > 0 ? 1 : 0, vuelo = (q.windup ?? 0) > 0 || ['k9', 'chaser', 'roller', 'swarmer', 'mesero', 'revisor'].includes(q.behavior) ? a.apunta : 0, echa = !v.quieto && tipo !== 'mesero' ? va * (lanzado * .16 - vuelo * .1) : 0, tiembla = v.quieto ? 0 : Math.round(S(f * 1.9) * vuelo * 1.2 + (golpe > .5 ? -va * 2 * golpe : 0));
   c.save(); c.translate(Math.round(x + tiembla), Math.round(y)); if (echa) c.rotate(echa);
-  pintaDibujo(c, d, 0, 0, a, { voltea, golpe: golpe * .75, color: '#fff6f0', alfa: llegando * (1 - n.tapa * .42), gris: v.gris, orilla: q.elite ? '#ffd23f' : undefined }); c.restore();
+  pintaDibujo(c, d, 0, 0, a, { voltea, golpe: golpe * .75, color: '#fff6f0', alfa: llegando * (1 - n.tapa * .42), gris: v.gris, orilla: q.elite ? '#ffd23f' : v.gris ? undefined : v.filo }); c.restore();
   if (llegando < 1) return; padece(c, q, f); encima(c, q, f); if (!v.gris) avisa(c, q, v);
 }
 /** El que ya cayó: los de dos patas se van de espaldas, lo que rueda sigue rodando y lo que vuela se viene abajo. `k` va de 0 a 1. */

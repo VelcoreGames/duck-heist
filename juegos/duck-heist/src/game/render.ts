@@ -56,6 +56,7 @@ import { grenadeLanding } from './aim';
 import { EVENTS } from './events';
 import { specialRoomKeyCost, specialRoomLocked } from './keyAccess';
 import { pintaCaido, pintaGuardia, preparaGuardias } from '../guardias/partida';
+import { filoDe } from '../guardias/filo';
 import { alzaDe } from '../guardias/medida';
 import { pintaChico } from '../guardias/chico';
 import { obstacleHitbox, obstacleCoverRect, obstacleMaxHp, specialSolidRects, type WorldRect } from './worldProps';
@@ -1285,6 +1286,6 @@ function drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy, f: number, engine: G
     return;
   }
   const blanco=engine.juntos?.blanco(e)??engine.player;
-  pintaGuardia(ctx,e,f,{quieto:engine.settings.reduceMotion,gris:sinCorriente(engine,e)||apagado(getContentOf(engine),e),ang:anguloAviso(engine,e),alcance:largoAviso(e),dx:blanco.x+7-(e.x+e.size/2),
+  pintaGuardia(ctx,e,f,{quieto:engine.settings.reduceMotion,gris:sinCorriente(engine,e)||apagado(getContentOf(engine),e),ang:anguloAviso(engine,e),alcance:largoAviso(e),filo:filoDe(pisoActual(engine),currentRoomOf(engine).techo),dx:blanco.x+7-(e.x+e.size/2),
     pollos:(engine.juntos?.todos??[engine.player]).map(p=>({x:p.x+7,y:p.y+16}))});
 }
