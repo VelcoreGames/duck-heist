@@ -3,19 +3,16 @@
 /* ---- inicio */
 .mn-guarida{--lado:430px;grid-template-rows:auto minmax(0,1fr)}
 .mn-guarida>.mn-riel{grid-row:1/3}
-.mn-sala{position:relative;grid-area:1/2/3/3;min-width:0;overflow:hidden;background-color:#3a1518}
+.mn-sala{position:relative;grid-area:1/2/3/3;min-width:0;overflow:hidden;background-color:#12103f}
 .mn-sala-fondo{position:absolute;inset:0;animation:mn-entra .2s ease-out}
-.mn-sala-fondo::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent 60%,rgba(18,10,26,.55)),linear-gradient(rgba(18,10,26,.5),transparent 26% 72%,rgba(18,10,26,.72))}
 .mn-escena{position:absolute;left:50%;top:50%;width:calc(640px * var(--ex));height:calc(320px * var(--ex));transform:translate(-50%,calc(-50% + var(--dy)))}
 .mn-escena>i{position:absolute;inset:0;background:var(--img) 0 0/100% 100% no-repeat;image-rendering:pixelated}
 .mn-escena>i:nth-child(2){transform:translateX(-100%) scaleX(-1)}
 .mn-escena>i:nth-child(3){transform:translateX(100%) scaleX(-1)}
-.mn-brasa{position:absolute;left:8%;top:34%;width:46%;height:52%;z-index:1;pointer-events:none;background:radial-gradient(ellipse,rgba(255,150,50,.34),rgba(255,120,30,.12) 45%,transparent 68%);animation:mn-brasa 1.1s steps(1) infinite}
-@keyframes mn-brasa{0%{opacity:1}22%{opacity:.55}41%{opacity:.9}58%{opacity:.4}77%{opacity:.8}}
 .mn-logo{position:absolute;left:34px;top:calc(30px + var(--it));animation:mn-logo .3s steps(8)}
 @keyframes mn-logo{from{translate:0 -120px}}
 .mn-equipo{position:absolute;left:0;right:0;bottom:0;height:72%;overflow:visible}
-.mn-compi{position:absolute;left:50%;bottom:calc(120px + 10px * var(--d,0) * var(--d,0));transform:translateX(calc(-50% + var(--d,0) * 118px));filter:brightness(.78)}
+.mn-compi{position:absolute;left:50%;bottom:calc(98px + 2px * var(--d,0) * var(--d,0));transform:translateX(calc(-50% + var(--d,0) * 118px));filter:brightness(.78)}
 .mn-compi.es-va{bottom:66px;transform:translateX(-50%);filter:none;animation:mn-parada .3s steps(6)}
 .mn-equipo::before{content:'';position:absolute;left:50%;bottom:70px;width:300px;height:44px;margin-left:-150px;border-radius:50%;background:rgba(18,10,26,.5);box-shadow:0 0 0 26px rgba(18,10,26,.22)}
 .mn-equipo-letrero{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;align-items:baseline;gap:10px;padding:8px 20px 11px;color:var(--noche);background-color:var(--crema);font:400 36px/1 var(--letra);white-space:nowrap;clip-path:var(--muesca)}
@@ -58,7 +55,7 @@
 .mn-charola-dice p{text-wrap:pretty}
 [data-acomodo=compacto] .mn-guarida{--lado:calc(268px + var(--ir))}
 [data-acomodo=compacto] .mn-logo{left:16px;top:calc(12px + var(--it))}
-[data-acomodo=compacto] .mn-compi{bottom:calc(66px + 5px * var(--d,0) * var(--d,0));transform:translateX(calc(-50% + var(--d,0) * 68px))}
+[data-acomodo=compacto] .mn-compi{bottom:calc(55px + 1px * var(--d,0) * var(--d,0));transform:translateX(calc(-50% + var(--d,0) * 68px))}
 [data-acomodo=compacto] .mn-compi.es-va{bottom:42px;transform:translateX(-50%)}
 [data-acomodo=compacto] .mn-equipo::before{bottom:44px;width:160px;height:24px;margin-left:-80px;box-shadow:0 0 0 12px rgba(18,10,26,.22)}
 [data-acomodo=compacto] .mn-equipo{height:80%}

@@ -7,7 +7,9 @@ import { useCuenta } from '../../cloud/cuenta';
 import { marcas, useMarcas } from '../../marcas/marcas';
 import { enInicio, tabla } from '../../marcas/tabla';
 import { useMenus } from '../contexto';
-import { Arte, Escena, Icono, Pollito } from '../dibujos';
+import { Arte, Icono, Pollito } from '../dibujos';
+import { pintaAzotea } from '../escenas/azotea';
+import { Telon } from '../escenario';
 import { Signo } from '../iconos';
 import { Boton, Monedas, Tecla } from '../piezas';
 import { cuenta as cuantos, numero } from '../nombres';
@@ -16,6 +18,7 @@ import { dureza, MEDALLA } from '../textos';
 import { donde } from '../../tren/tren';
 import { Riel } from '../Riel';
 import { Charola } from '../../rosca/Charola';
+import { hayRosca } from '../../rosca/fecha';
 
 /** Dónde se para cada quien junto a quien va a entrar: a los lados y un paso atrás. */
 const LADO = [-1, 1, -2, 2];
@@ -25,7 +28,7 @@ const LADO = [-1, 1, -2, 2];
 const dichoDonde = (piso: number) => { const d = donde(piso); return `Vas en el ${d.palabra.toLowerCase()} ${d.n} de ${d.de}`; };
 
 export default function Guarida() {
-  const { e, a, amplio } = useMenus(), cuenta = useCuenta(), ex = amplio ? 4 : 2;
+  const { e, a, amplio } = useMenus(), cuenta = useCuenta(), sinCaja = hayRosca();
   const l = useAmigos(), estan = l.amigos.filter(q => q.haciendo).length, contesta = l.piden.length + l.invitan.length > 0 || !!delEnlace();
   const m = useMarcas(), pasaron = marcas.pasaron(e), entreAmigos = enInicio(tabla(e, m), pasaron, amplio);
   useEffect(() => { amigos.fresca(); marcas.fresca(); }, []);
@@ -37,7 +40,7 @@ export default function Guarida() {
   return <div className="mn-capa mn-pantalla mn-guarida" data-capa data-riel="inicio" tabIndex={-1} style={{ ['--acento' as string]: '#ffc23a' }}>
     <Riel activa="inicio" />
     <div className="mn-sala" data-invita={l.invitan.length ? '' : undefined}>
-      <div className="mn-sala-fondo"><Escena de="guarida" escala={ex} dy={amplio ? 40 : 0} /><i className="mn-brasa" /></div>
+      <div className="mn-sala-fondo"><Telon clave={String(sinCaja)} desde={.4} pinta={(c, w, h, t) => pintaAzotea(c, w, h, t, sinCaja)} /></div>
       <h1 className="mn-logo"><Arte de="logo" ancho={amplio ? 564 : 282} alto={amplio ? 84 : 42} texto="Duck Heist" /></h1>
       <Boton id="equipo" tipo="limpio" className="mn-equipo" aria-label={`Entra ${va.nombre}. Cambiar`} onClick={() => a.abrir('banda')}>
         {detras.map((q, i) => <Pollito key={q.id} aspecto={aspecto(q.id)} ancho={chico} vida className="mn-compi" style={{ ['--d' as string]: LADO[i] } as CSSProperties} />)}

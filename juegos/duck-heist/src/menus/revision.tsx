@@ -18,6 +18,7 @@ import { trenes } from './revisaTren';
 import type { Dir } from './foco';
 import { yaInstalada } from '../movil/instalar';
 import ajenas from './ajenas.json';
+import { PISO } from './escenas/azotea';
 
 const MEDIDAS: [Medida, boolean][] = [[{ w: 667, h: 375 }, true], [{ w: 844, h: 390 }, true], [{ w: 1024, h: 768 }, false],
   [{ w: 1280, h: 720 }, false], [{ w: 1920, h: 1080 }, false], [{ w: 2560, h: 1080 }, false]];
@@ -38,8 +39,19 @@ const carrera = (tab: number): Escena => ({ nombre: `carrera ${tab + 1}`, vuelve
     outcome: (['death', 'victory', 'abandoned'] as const)[i % 3], floor: 6, round: i % 3 === 1 ? 123 : 0, time: 60 * 6122, enemies: 1143, bosses: 13, damage: 98123, damageTaken: 17, items: 29, weapons: 3, golden: 336,
     seed: 'PAN-DULCE-CON-CHOCOLATE-2026', weaponIds: [], itemIds: [], activeItemId: null, synergyIds: [], dailyScore: 14200 })) as unknown as GameEngine['runHistory'];
   a.abrir('carrera'); e.careerTab = tab; } });
+/** El fondo del inicio: llena su lado sin huecos, toda la gente pisa la azotea y solo se mueve si no pediste menos movimiento. */
+export const enAzotea = async (caja: HTMLElement, mueve = true): Promise<(string | false)[]> => {
+  const l = caja.querySelector<HTMLCanvasElement>('.mn-sala-fondo canvas'), sala = caja.querySelector('.mn-sala')!.getBoundingClientRect(); if (!l) return ['no está pintada la azotea'];
+  await new Promise(r => requestAnimationFrame(r));
+  const q = l.getBoundingClientRect(), d = l.getContext('2d')!.getImageData(0, 0, l.width, l.height).data, antes = l.toDataURL(), k = q.height / (l.height / (caja.querySelector('[data-acomodo=compacto]') ? 2 : 3)), orilla = q.bottom - PISO * k; let hueco = 0;
+  for (let i = 3; i < d.length; i += 4) if (d[i] < 255) hueco++;
+  await new Promise(r => setTimeout(r, 260)); const cambio = l.toDataURL() !== antes;
+  const vuela = [...caja.querySelectorAll('.mn-compi')].filter(p => p.getBoundingClientRect().bottom < orilla).length;
+  return [(q.left > sala.left + 1 || q.top > sala.top + 1 || q.right < sala.right - 1 || q.bottom < sala.bottom - 1) && 'la azotea no llena su lado', hueco > 0 && `quedan ${hueco} puntos sin pintar`, vuela > 0 && `${vuela} de la banda no pisan la azotea`, cambio !== mueve && (mueve ? 'la azotea no se mueve' : 'la azotea se mueve aunque pidas menos movimiento')];
+};
 const ESCENAS: Escena[] = [
-  { nombre: 'guarida', pon: (_, a) => a.aGuarida(), comprueba: ({ caja, mando }) => [caja.querySelectorAll('.mn-compi').length !== 1 && 'el pollito no está solo en la entrada', !mando.foco.lista().some(b => b.dataset.id === 'equipo') && 'falta la banda en la entrada'] },
+  { nombre: 'guarida', pon: (_, a) => a.aGuarida(), comprueba: async ({ caja, mando }) => [caja.querySelectorAll('.mn-compi').length !== 1 && 'el pollito no está solo en la entrada', !mando.foco.lista().some(b => b.dataset.id === 'equipo') && 'falta la banda en la entrada', ...await enAzotea(caja)] },
+  { nombre: 'guarida con menos movimiento', pon: (e, a) => { e.settings.reduceMotion = true; a.aGuarida(); }, comprueba: ({ caja }) => enAzotea(caja, false) },
   ...([['app', 'Actualiza la app', 'Descargar la 12.34'], ['web', 'Hay una versión nueva', 'Actualizar']] as const).map(([tipo, titulo, boton]): Escena => ({ nombre: `versión nueva (${tipo})`, vuelve: S.MENU, soloCel: tipo === 'app',
     pon: (_, a) => { a.aGuarida(); a.salioOtra(tipo === 'app' ? { tipo, version: '12.34', app: { codigo: 99, nombre: '12.34', archivo: 'x.apk' } } : { tipo, version: '12.34', huella: 'x' }); },
     comprueba: ({ dice, mando }) => [!dice().includes(titulo) && 'no dice su título', !dice().includes('la 12.34.') && 'no dice qué versión salió', mando.foco.actual()?.dataset.id !== 'aceptar' && 'no empieza en actualizar', !mando.foco.lista().some(b => b.textContent === boton) && `falta el botón ${boton}`] })),
@@ -93,8 +105,8 @@ const enBanda = (nombre: string, l: Quien[], extra: Partial<Escena> & { va?: Qui
   pon: (e, a) => { liberados(e, l, extra.va, extra.marcas); a.abrir('banda'); if (extra.ve) a.verCompa(extra.ve); }, ...extra });
 const BANDAS: Escena[] = [
   { nombre: 'guarida con dos libres', pon: (e, a) => { liberados(e, ['radio', 'ganzua']); a.aGuarida(); }, comprueba: ({ caja }) => { const n = caja.querySelectorAll('.mn-compi').length; return [n !== 3 && `hay ${n} en la entrada y deben ser 3`]; } },
-  { nombre: 'guarida con la banda completa', pon: (e, a) => { liberados(e, TODOS_LIBRES, 'radio'); a.aGuarida(); }, comprueba: ({ e, caja, toca }) => {
-    const n = caja.querySelectorAll('.mn-compi').length; toca('equipo'); return [n !== 5 && `hay ${n} en la entrada y deben ser 5`, e.state !== S.CREW && `tocarlos lleva a ${e.state}`]; } },
+  { nombre: 'guarida con la banda completa', pon: (e, a) => { liberados(e, TODOS_LIBRES, 'radio'); a.aGuarida(); }, comprueba: async ({ e, caja, toca }) => {
+    const n = caja.querySelectorAll('.mn-compi').length, fondo = await enAzotea(caja); toca('equipo'); return [...fondo, n !== 5 && `hay ${n} en la entrada y deben ser 5`, e.state !== S.CREW && `tocarlos lleva a ${e.state}`]; } },
   enBanda('con todos presos', [], { comprueba: ({ e, a, caja, dice, toca, pinta }) => {
     const mal: (string | false)[] = [caja.querySelectorAll('.mn-compa[data-preso]').length !== 4 && 'no salen cuatro presos'];
     for (const [id, nombre, piso] of [['radio', 'Radio', '2 · Oficinas de seguridad'], ['bolillo', 'Bolillo', '3 · Almacén de pan'], ['tupper', 'Doña Tupper', '4 · Panadería subterránea'], ['ganzua', 'Ganzúa', '5 · Bóveda de alta seguridad']] as const) {
