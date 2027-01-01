@@ -1,11 +1,65 @@
-/* ---------- El inicio: una pared con los carteles. La luz de la pared toma el color del juego que señalas ---------- */
+/* ---------- El escenario: un juego llena la pantalla con su partida. Las escenas salen de sitio/escenas.mjs ---------- */
+@font-face{font-family:"Bricolage";font-weight:200 800;font-display:swap;src:url("/media/chiripa/titulo-v1.woff2") format("woff2")}
+.escenario{--sobre:#fff;position:relative;display:grid;grid-template-rows:auto 1fr auto;height:calc(100svh - var(--alto-barra));min-height:600px;max-height:900px;overflow:clip;background:#14122e;color:var(--sobre);isolation:isolate}
+.escenario.clara{--sobre:#12302b}
+.saluda{position:relative;z-index:900;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 22px;padding-top:clamp(20px,3.4vh,36px);transition:color .4s;color:var(--sobre)}
+.saluda h1{font-size:clamp(1.5rem,2.3vw,2.1rem);font-weight:800;letter-spacing:-.035em}.saluda p{font-size:1.06rem;opacity:.9}
+.escenas{display:contents}
+.escena{position:absolute;inset:0;z-index:0;visibility:hidden;background:radial-gradient(50% 70% at 72% 50%,var(--g),transparent) var(--f);color:var(--te)}
+.escena.va,.escena.iba{visibility:visible}
+.escena>.caja{position:relative;display:flex;align-items:center;height:100%;padding-bottom:96px}
+.dice{width:min(100%,460px);padding-top:30px}
+.dice h2{font-size:clamp(3rem,6vw,5rem);font-weight:800;letter-spacing:-.05em}.dice .titulo{display:block}.dice .titulo>:is(img,svg){display:block;width:100%;height:auto;overflow:visible}
+.e-retumbo .titulo svg{color:#fff6e6}.e-forjalma .titulo img{width:94%;translate:-2.5% 0}.e-zafo .titulo svg{width:88%}
+.t-chiripa{display:block;font:800 clamp(5rem,9vw,8rem)/.84 "Bricolage",var(--titulo);letter-spacing:-.05em}.t-chiripa b{font-weight:inherit;color:#b43c26}
+.dice .lema{margin-top:24px;font:700 clamp(1.35rem,2vw,1.75rem)/1.18 var(--titulo);letter-spacing:-.03em;text-wrap:balance}
+.que{display:flex;flex-wrap:wrap;gap:4px 20px;margin-top:12px;font-weight:500;opacity:.9}
+.dice .acciones{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.dice .btn{box-shadow:none;border-radius:12px}.dice .btn:is(:hover,:active){box-shadow:none}
+.jugar-ya{--b:var(--a);--t:var(--l);min-width:170px;color:var(--l);font-size:1.15rem;min-height:60px}.clara .jugar-ya{--b:#12302b;color:#fff}
+.dice .mas{background:color-mix(in srgb,var(--te) 16%,transparent);color:var(--te);min-height:60px}
+.medio{position:absolute;inset:0;overflow:hidden}
+.llena{width:100%;height:100%;object-fit:cover}
+.con-video .medio::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,var(--f) 2%,transparent 34%),linear-gradient(to right,var(--f) 12%,color-mix(in srgb,var(--f) 80%,transparent) 36%,transparent 66%),linear-gradient(to bottom,color-mix(in srgb,var(--f) 75%,transparent),transparent 20%)}
+.con-video .llena{position:absolute;inset:0 0 0 auto;width:min(100%,1700px)}
+.celes{position:absolute;left:max(50vw,calc(50vw - 30px));top:50%;display:flex;gap:clamp(12px,1.6vw,22px);height:min(74%,38vw,640px);translate:0 -56%}
+.celes span{height:100%;aspect-ratio:1/2;border-radius:20px;border:5px solid #120b1c;background:#120b1c;overflow:hidden;animation:flota 6s ease-in-out infinite alternate}.celes span:nth-child(2){margin-top:30px;animation-delay:-3s}.celes span:nth-child(3){animation-delay:-1.5s}
+.celes :is(img,video){width:100%;height:100%;object-fit:cover;object-position:50% 0}
+@keyframes flota{to{transform:translateY(-14px)}}
+.suelto{position:absolute;right:8vw;top:12%;width:300px;border-radius:14px;overflow:hidden}.suelto .arte{position:relative;display:block;aspect-ratio:3/3.7;background:var(--c)}
+/* Se abre en círculo desde la ficha que tocaste. */
+@media (prefers-reduced-motion:no-preference){
+.escena.va{animation:abre .85s cubic-bezier(.6,0,.2,1) both}@keyframes abre{from{clip-path:circle(0 at var(--x,20%) var(--y,100%))}to{clip-path:circle(150% at var(--x,20%) var(--y,100%))}}
+.va .dice>*{animation:entra .6s .28s var(--suave) backwards}.va .dice>:nth-child(2){animation-delay:.36s}.va .dice>:nth-child(3){animation-delay:.43s}.va .dice>:nth-child(4){animation-delay:.5s}@keyframes entra{from{opacity:0;transform:translateY(26px)}}
+}
+.escoge{position:relative;z-index:900;grid-row:3;padding-bottom:20px}.escoge .caja{display:flex;align-items:center;gap:14px}
+.fichas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;flex:1;min-width:0}
+.ficha{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:8px;border:0;border-radius:12px;background:rgba(12,9,26,.72);color:#fff;text-align:left;cursor:pointer;overflow:hidden;transition:translate .3s var(--rebote),background .2s}
+.ficha .mini{width:52px;height:52px;border-radius:8px;flex:none}.ficha b{font:700 1.06rem/1.1 var(--titulo);letter-spacing:-.025em;overflow:hidden;text-overflow:ellipsis}
+.ficha:hover{translate:0 -4px;background:rgba(12,9,26,.9)}.ficha[aria-selected=true]{background:#fff;color:#14122e}
+.ficha i{position:absolute;left:0;bottom:0;width:100%;height:5px;background:#1e3dff;transform-origin:0 50%;scale:0 1}.sola .ficha[aria-selected=true] i{scale:var(--va,0) 1}
+.para{flex:none;background:rgba(12,9,26,.72);color:#fff}.para:hover{background:#0c091a}.para[hidden]{display:none}.para:not(.pausa) .i-sigue,.para.pausa .i-pausa{display:none}
+@media (max-width:860px){
+.escenario{height:auto;max-height:none;min-height:0;grid-template-rows:auto 1fr auto}
+.saluda{display:block;padding-top:18px;padding-bottom:0}.saluda h1{font-size:1.45rem}.saluda p{margin-top:4px;font-size:1rem}
+.escenas{display:grid;grid-row:2}.escena{position:relative;inset:auto;grid-area:1/1;margin-top:-140px;margin-bottom:-90px;padding-top:152px;padding-bottom:104px}
+.escena>.caja{align-items:end;height:auto;padding:0}.escena{display:flex;flex-direction:column;justify-content:flex-end}
+.medio{position:relative;inset:auto;flex:none;width:100%;height:clamp(210px,32svh,300px)}.con-video .llena{position:static;width:100%;height:100%}
+.con-video .medio::after{background:linear-gradient(to top,var(--f),transparent 30%)}
+.celes{left:0;right:0;top:12px;height:150%;justify-content:center;translate:none;gap:10px}.celes span{border-width:4px;border-radius:16px}.medio:has(.celes){-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}
+.dice{width:100%;padding-top:14px}.dice .titulo{max-width:290px}.t-chiripa{font-size:4.6rem}.dice .lema{margin-top:14px;min-height:2.36em;font-size:1.28rem}.que{margin-top:8px;font-size:1rem}.dice .acciones{flex-wrap:nowrap;margin-top:18px}.dice .acciones .btn{flex:1 1 0;min-width:0;padding-inline:12px;min-height:56px}
+.escoge .caja{gap:8px}.fichas{gap:6px}.ficha{display:grid;justify-items:center;gap:0;padding:5px}.ficha .mini{width:100%;height:auto;aspect-ratio:1;max-width:64px}.ficha b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.escoge{padding-bottom:16px}
+}
+/* ---------- La pared con los carteles. La luz toma el color del juego que señalas ---------- */
 @property --luz{syntax:"<color>";inherits:true;initial-value:#4a3fa0}
-.pared{--luz:#4a3fa0;background:radial-gradient(56% 78% at var(--foco,50%) 66%,color-mix(in srgb,var(--luz) 62%,transparent),transparent) var(--muro);padding-block:clamp(26px,4.4vh,54px) clamp(56px,7vw,92px);transition:--luz .5s}
+.pared{--luz:#4a3fa0;background:radial-gradient(56% 78% at var(--foco,50%) 66%,color-mix(in srgb,var(--luz) 62%,transparent),transparent) var(--muro);padding-block:clamp(54px,6.5vw,96px) clamp(56px,7vw,92px);transition:--luz .5s}
 :root[data-mode="light"] .pared{--luz:#fff}
-.arriba{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:18px clamp(28px,5vw,80px);align-items:end}
-.pared h1{font-size:clamp(2.7rem,6vw,5.4rem);font-weight:800;letter-spacing:-.045em;line-height:.96}
-.pared .entrada{max-width:40ch;padding-bottom:.4em;font-size:clamp(1.06rem,1.35vw,1.22rem);color:var(--tinta-2)}
-.pared .carteles{margin-top:clamp(20px,3.4vh,40px)}
+.pared-cab{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:20px 36px}
+.pared-cab h2{font-size:clamp(2.1rem,4.4vw,3.8rem);font-weight:800;letter-spacing:-.045em}
+.con{display:flex;flex-wrap:wrap;gap:7px}.con[hidden]{display:none}
+.con button{min-height:46px;padding:9px 17px;border:2px solid var(--linea);border-radius:11px;background:none;font:700 1rem/1.1 var(--titulo);letter-spacing:-.02em;cursor:pointer;transition:background .15s,color .15s,border-color .15s}
+.con button:hover{border-color:currentColor}.con button[aria-pressed=true]{background:var(--tinta);border-color:var(--tinta);color:var(--muro)}
+.pared .carteles{margin-top:clamp(20px,3.4vh,40px)}.pared .cartel{transition:rotate .5s var(--rebote),opacity .35s,filter .35s,scale .35s}.pared .apagado{opacity:.28;filter:grayscale(1);scale:.94}
 .pared .carteles.de-1{--cuantos:3}.pared .carteles.de-2{--cuantos:3}.pared .carteles.de-3{--cuantos:3}.pared .carteles.de-5{--cuantos:5}
 .repisa{margin-top:clamp(52px,6vw,84px)}
 .repisa-cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px}
@@ -14,25 +68,25 @@
 .repisa .cartel .pie b{font-size:1.02rem}.repisa .cartel .pie small{font-size:.86rem}
 .todos{margin-top:clamp(40px,5vw,64px);text-align:center}
 @media (max-width:1020px){.repisa .carteles{--cuantos:4}}
-@media (max-width:860px){
-  .arriba{grid-template-columns:1fr}
-}
-
 /* ---------- Lo nuevo: sale de las novedades de cada ficha ---------- */
 .reciente{background:var(--muro-2);padding-block:clamp(52px,6vw,88px)}
-.reciente .caja{display:grid;grid-template-columns:minmax(0,.55fr) minmax(0,1.45fr);gap:24px clamp(28px,5vw,80px)}
-.reciente h2{font-size:clamp(2.1rem,3.8vw,3.3rem);font-weight:800;letter-spacing:-.04em}
-.reciente li + li{border-top:2px solid var(--linea)}
-.reciente a{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:4px 22px;align-items:center;padding:18px 0;text-decoration:none}
-.reciente li:first-child a{padding-top:4px}
+.reciente h2{font-size:clamp(2.1rem,4.4vw,3.8rem);font-weight:800;letter-spacing:-.045em}
+.reciente ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,350px),1fr));gap:34px clamp(24px,3.4vw,52px);margin-top:clamp(28px,3.4vw,44px)}
+.reciente a{display:grid;grid-template-columns:84px minmax(0,1fr);gap:0 18px;align-items:start;text-decoration:none}
 .mini{position:relative;display:block;width:84px;height:84px;border-radius:14px;background:var(--c);overflow:hidden}
 .mini .arte{position:absolute;inset:0 0 auto;display:block;width:100%;aspect-ratio:3/3.7}
 .mini .arte>img:first-child:not(.logo-dh){width:100%;height:100%;object-fit:cover;object-position:50% 30%}
 .mini .logo-dh,.mini .nombre{display:none}.mini .pollo{top:12%;width:66%}.mini .logo-zafo{top:calc(50% - 8px);width:66%}
-.reciente b{display:block;font:700 1.28rem/1.2 var(--titulo);letter-spacing:-.03em}
-.reciente b em{font-style:normal;color:var(--tinta-2);font-weight:600}
+.mini .arte>.nombre{display:none}.reciente .mini{transition:rotate .35s var(--rebote),scale .35s var(--rebote)}.reciente a:hover .mini{rotate:-5deg;scale:1.07}
+.reciente small{display:block;font-size:.96rem;color:var(--tinta-2)}.reciente b{display:block;margin-top:3px;font:700 1.22rem/1.2 var(--titulo);letter-spacing:-.03em;text-wrap:balance}
 .reciente a:hover b{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:5px}
-.reciente p{margin-top:4px;color:var(--tinta-2)}
-.reciente time{color:var(--tinta-2);font-size:.96rem;white-space:nowrap}
-@media (max-width:860px){.reciente .caja{grid-template-columns:1fr}}
-@media (max-width:620px){.reciente a{grid-template-columns:64px minmax(0,1fr);gap:0 16px;align-items:start}.mini{width:64px;height:64px;grid-row:span 2}.reciente time{grid-column:2;margin-top:6px}}
+.reciente p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:6px;color:var(--tinta-2)}
+@media (max-width:620px){.reciente ul{gap:26px}.reciente a{grid-template-columns:64px minmax(0,1fr);gap:0 14px}.mini{width:64px;height:64px}.reciente p{-webkit-line-clamp:2}}
+/* ---------- "juegos", letra por letra, con los colores de cada uno ---------- */
+.letras{display:inline-flex;gap:.06em;vertical-align:-.14em}.letras i{display:grid;place-items:center;min-width:.74em;padding:.1em .08em .14em;border-radius:.14em;background:#ffc42e;color:#1b1320;font-style:normal;line-height:.86}
+.letras i:nth-child(2){background:#c8324a;color:#fff;rotate:-4deg}.letras i:nth-child(3){background:#35c977;color:#0c2317;rotate:3deg}.letras i:nth-child(4){background:#ffc46b;color:#14110e;rotate:-2deg}.letras i:nth-child(5){background:#6c2448;color:#fff3dc;rotate:5deg}.letras i:nth-child(6){background:#fff;color:#12302b;rotate:-6deg}
+@media (prefers-reduced-motion:no-preference){
+.falta:not(.llego,.estudio h2)>*{opacity:0}.llego:not(.carteles,.estudio h2)>*{animation:llega .6s calc(var(--k)*80ms) var(--suave) backwards}@keyframes llega{from{opacity:0;transform:translateY(30px)}}
+.carteles.llego>*{animation:cuelga 1s calc(var(--k)*90ms) var(--suave) backwards}@keyframes cuelga{0%{opacity:0;transform:translateY(-90px) rotate(9deg)}45%{opacity:1;transform:rotate(-5deg)}72%{transform:rotate(2.5deg)}}
+.falta:not(.llego) .letras i{opacity:0}.llego .letras i{animation:cae .6s calc(var(--n)*80ms + .15s) var(--rebote) backwards}@keyframes cae{from{opacity:0;transform:translateY(-1.1em) rotate(-30deg)}}}
+@media (prefers-reduced-motion:reduce){.celes span{animation:none}}
