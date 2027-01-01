@@ -8,12 +8,12 @@ import type { Enemy, Projectile, RoomContent } from '../game/types';
 export const GENTE: string[][] = [['cargador', 'cartera'], ['revisor', 'dormilon'], ['mesero', 'gallo_sarten'], ['carbonero', 'guardagujas']];
 export const TODOS = GENTE.flat();
 const CG = 'cargador', CT = 'cartera', RV = 'revisor', DO = 'dormilon', MS = 'mesero', GS = 'gallo_sarten', CB = 'carbonero', GU = 'guardagujas',
-  P = 'policia_pato', R = 'policia_rapido', PA = 'security_pigeon', RO = 'rolling_bagel', CU = 'evil_croissant', GA = 'guard_goose', ES = 'policia_escopeta', PO = 'policia_porra', TT = 'toaster_turret', GB = 'banker_chicken', RC = 'robot_cajero', K9 = 'ganso_k9';
+  P = 'policia_pato', R = 'policia_rapido', PA = 'security_pigeon', RO = 'rolling_bagel', CU = 'evil_croissant', GA = 'guard_goose', ES = 'policia_escopeta', PO = 'policia_porra', TT = 'toaster_turret', GB = 'banker_chicken', RC = 'robot_cajero', K9 = 'ganso_k9', FR = 'policia_francotirador', GR = 'policia_granadero', CA = 'policia_capitan', CM = 'camara_movil';
 export const PELEAS: string[][][] = [
-  [[CG, CT, R], [CT, CT, CT, P], [CG, CT, PA], [CG, CT, CT], [CT, CT, RO, RO], [CG, CG, P], [CT, CT, P, PA], [CG, CT, RO]],
-  [[RV, RV, R], [DO, RV, PO], [RV, DO, DO, R], [RV, RV, P], [RV, DO, RO], [RV, DO, R, P], [ES, RV, DO], [RV, RV, PA]],
-  [[MS, MS, CU, CU], [GS, MS, R], [GS, MS, MS], [GS, GS, CU], [MS, MS, TT], [GS, MS, CU, CU], [MS, MS, MS, R], [GS, MS, GB]],
-  [[CB, CB, GU, GA], [CB, GU, CB, K9], [CB, CB, CB, GA], [CB, CB, GU, CU, CU], [CB, CB, GB, GU], [CB, CB, CB, GU], [CB, CB, GU, ES], [CB, CB, RC, R]],
+  [[CG, CT, R], [CT, CT, CT, P], [CG, CT, PA], [CG, CT, CT], [CT, CT, RO, RO], [CG, CG, P], [CT, CT, P, PA], [CG, CT, RO], [CG, CT, PO], [CG, CT, GB], [CT, CT, CA]],
+  [[RV, RV, R], [DO, RV, PO], [RV, DO, DO, R], [RV, RV, P], [RV, DO, RO], [RV, DO, R, P], [ES, RV, DO], [RV, RV, PA], [RV, DO, FR], [RV, RV, GR], [RV, DO, CA], [RV, RV, GB, R], [RV, RV, CU, CU]],
+  [[MS, MS, CU, CU], [GS, MS, R], [GS, MS, MS], [GS, GS, CU], [MS, MS, TT], [GS, MS, CU, CU], [MS, MS, MS, R], [GS, MS, GB], [MS, GS, FR], [MS, MS, CA], [GS, MS, CM, R]],
+  [[CB, CB, GU, GA], [CB, GU, CB, K9], [CB, CB, CB, GA], [CB, CB, GU, CU, CU], [CB, CB, GB, GU], [CB, CB, CB, GU], [CB, CB, GU, ES], [CB, CB, RC, R], [CB, CB, GU, GR], [CB, CB, GU, CA]],
 ];
 export const VISITAS: string[][] = [[P, R, PA], [P, R, RO], [R, CU, P], [R, CU, GA]];
 /** Con estos no se rellena una pelea: dormidos no pelean y dos faroles no apuran el doble. */

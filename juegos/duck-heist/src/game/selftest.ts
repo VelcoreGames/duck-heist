@@ -17,9 +17,10 @@ import { T,LOCALE } from './i18n';
 import { DEFAULT_BINDINGS, normalizeBindings, remapBinding, keyLabel } from './controls';
 import { beginControlCapture, requestControlReset, cancelControlReset, resetControls } from './controlsUI';
 import { endlessRoundKind, rewardRounds, endlessScale, endlessOverdrive, endlessHazardTiming, endlessStage } from './endless';
-import { drawDuckSkin, drawPoliciaPato, drawPoliciaRapido, drawPoliciaEscopeta, drawPoliciaAntidisturbios, drawDronPolicial, drawGuardGoose, drawSecurityPigeon, drawToasterTurret, drawRollingBagel, drawEvilCroissant, drawBankerChicken, drawChest, drawDoor, drawObstacle, drawShopPigeon, drawPedestal, drawParticle, drawProjectile, drawCoin, drawBankKey, drawCrumbCluster } from './sprites';
+import { drawDuckSkin, drawChest, drawDoor, drawObstacle, drawShopPigeon, drawPedestal, drawParticle, drawProjectile, drawCoin, drawBankKey, drawCrumbCluster } from './sprites';
 import { fichaDe, medidaDe, TODOS } from '../jefes/estilos';
-import { SPECIAL_ENEMIES, drawTacticalEnemy } from './tacticalSprites';
+import { pintaChico } from '../guardias/chico';
+import { fachasDe } from '../guardias/quien';
 import { pantallaDe } from '../menus/estado';
 import { acomodo } from '../menus/Menus';
 import { ANCHO,dibujaCorte,encuadre } from '../partida/corte';
@@ -649,36 +650,14 @@ export function runSelfChecks():CheckReport {
     });
     check('Todo el roster normal rediseñado renderiza sin excepción',()=>{
       const ids=Object.keys(ENEMIES);
-      for(const id of ids){
-        if(SPECIAL_ENEMIES.has(id)){
-          for(const charge of [0,.35,.8])drawTacticalEnemy(ctx,id,40,40,120,false,.4,charge);
-          continue;
-        }
-        switch(id){
-          case 'policia_pato':drawPoliciaPato(ctx,40,40,120,false,1);break;
-          case 'policia_rapido':drawPoliciaRapido(ctx,40,40,120,false,1);break;
-          case 'policia_escopeta':drawPoliciaEscopeta(ctx,40,40,120,false,1,.65);break;
-          case 'policia_antidisturbios':drawPoliciaAntidisturbios(ctx,40,40,120,false,{x:1,y:0},true,false);break;
-          case 'dron_policial':drawDronPolicial(ctx,40,40,120,false);break;
-          case 'guard_goose':drawGuardGoose(ctx,40,40,120,false);break;
-          case 'security_pigeon':drawSecurityPigeon(ctx,40,40,120,false);break;
-          case 'toaster_turret':drawToasterTurret(ctx,40,40,120,false);break;
-          case 'rolling_bagel':drawRollingBagel(ctx,40,40,120,false);break;
-          case 'evil_croissant':drawEvilCroissant(ctx,40,40,120,false);break;
-          case 'banker_chicken':drawBankerChicken(ctx,40,40,120,false);break;
-          default:throw new Error('enemigo sin renderer: '+id);
-        }
-      }
+      for(const id of ids)for(const estilo of fachasDe(id))for(const apunta of [0,.35,.8])assert(pintaChico(ctx,id,40,80,{t:2,estilo,apunta}),'enemigo sin dibujo: '+id);
       assert(ids.length>=20,'roster normal incompleto');
     });
     check('Estados de daño, carga y recuperación de enemigos no rompen render',()=>{
       for(const id of ['policia_pato','policia_rapido','policia_escopeta','policia_antidisturbios','dron_policial','guard_goose','toaster_turret','rolling_bagel']){
         const def=ENEMIES[id];assert(!!def,id+' sin definición');
       }
-      drawPoliciaEscopeta(ctx,80,80,180,true,1,.95);
-      drawPoliciaAntidisturbios(ctx,110,80,180,true,{x:1,y:0},true,true);
-      drawDronPolicial(ctx,140,80,180,true);
-      drawRollingBagel(ctx,170,80,180,true);
+      ['policia_escopeta','policia_antidisturbios','dron_policial','rolling_bagel'].forEach((id,i)=>assert(pintaChico(ctx,id,80+i*30,90,{t:3,apunta:.95,golpe:1}),id+' sin dibujo'));
     });
     check('Solo las máquinas grandes traen piezas que se rompen',()=>{
       for(const id of ['toaster_9000','director_seguridad','cajero_3000','bread_banker']){

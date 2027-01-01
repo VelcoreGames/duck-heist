@@ -1,6 +1,6 @@
 # Gente del tren de Duck Heist, con los mismos pinceles que los guardias del banco (tools/enemigos_gen.py).
 # El lienzo es más ancho: el diablito, el sartén y el farol salen por la derecha. Pies y centro caen en el mismo lugar.
-# Uso: python3 tools/tren_gen.py [muestra.png] -> src/tren/pinta/genteDatos.ts y masaDatos.ts
+# Uso: python3 tools/tren_gen.py [muestra.png] -> src/tren/pinta/masaDatos.ts
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from PIL import Image
@@ -123,13 +123,6 @@ def main():
                 for a in(0,1): im.putpixel((ex+a,ey),(32,23,43,255)); im.putpixel((ex+a,ey+1),(32,23,43,255))
             im=im.crop((0,0,W,36)).resize((W*3,108),Image.NEAREST); muestra.paste(im,(paso*W*3,n*112),im)
         datos[quien]={'frames':cuadros,'eyes':ojos,'style':OJOS.get(quien,'angry')}
-    ts=['// Generado por tools/tren_gen.py. No editar a mano.',
-        '// Igual que src/game/kawaiiEnemyData.ts: cada letra es un color de la paleta y el punto es transparente. Pies en y=31, centro en x=16.',
-        "import type { KawaiiEnemyEyes } from '../../game/kawaiiEnemyData';",
-        'export const GENTE_ANCHO = %d;'%W,
-        'export const GENTE_COLORES = '+json.dumps(paleta)+';',
-        'export const GENTE: Record<string, { frames: string[][]; eyes: [number, number][][]; style: KawaiiEnemyEyes }> = '+json.dumps(datos,separators=(',',':'))+';','']
-    open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','tren','pinta','genteDatos.ts'),'w').write('\n'.join(ts))
     if len(sys.argv)>1: muestra.crop((0,0,W*12,112*len(GENTE))).save(sys.argv[1])
     print(len(datos),'dibujos; paleta',len(paleta))
 
@@ -173,5 +166,6 @@ def main_masa():
         'export const MASA_ANCHO = 34, MASA_COLORES = %s;'%json.dumps(paleta),'export const MASA: string[][] = '+json.dumps(cuadros,separators=(',',':'))+';','']
     open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','src','tren','pinta','masaDatos.ts'),'w').write('\n'.join(ts))
 
-if __name__=='__main__': main(); main_masa()
+# Los guardias del tren ya se dibujan en src/guardias/: main() solo saca la muestra de cómo eran.
+if __name__=='__main__': main_masa()
 

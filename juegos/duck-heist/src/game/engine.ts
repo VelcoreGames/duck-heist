@@ -58,6 +58,8 @@ import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida
 import { conSuRopa } from '../rosca/charola';
 import { hayRosca } from '../rosca/fecha';
 import { espera, porSuLado } from '../atraco/tactica';
+import { coronilla, cuerpoDeGuardia } from '../guardias/medida';
+import { estiloDePiso, estiloDeRonda, type EstiloGuardia } from '../guardias/quien';
 import { entreTiros, escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA, type ManosRosca } from '../rosca/rosca';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, obstacleSound, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS, puntoEvento, puntoPuesto, ALCANCE_EVENTO, ALCANCE_PUESTO, type ObstacleRect } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
@@ -169,6 +171,8 @@ let activeNivel=0;
 const ponNivel=(engine:GameEngine,n:number)=>{engine.nivel=activeNivel=n;};
 /** Cuántos juegan juntos (src/juntos). Uno es el juego de siempre. */
 let equipo=1;
+/** Cómo viste la guardia de donde andas: la del piso, la del tramo o la de esa ronda. */
+let facha:EstiloGuardia='nueva';
 export const ponEquipo=(n:number)=>{equipo=Math.max(1,n);};
 /** Por cada jugador de más: un guardia por pelea y esto de vida extra. */
 export const POR_JUGADOR={guardias:1,vida:.4,jefe:1.1,/** Los del tren persiguen a uno a la vez: entre varios les toca menos a cada quien. */jefeTren:1.35};
@@ -230,7 +234,7 @@ export function makeEnemy(typeKey: string, sc: DiffScale, tx: number, ty: number
   const def: EnemyDef = ENEMIES[typeKey];
   const hp = Math.round(def.hp * sc.hp * (elite ? 1.65 : 1) * (1 + (equipo - 1) * POR_JUGADOR.vida));
   return {
-    id: nextEnemyId++, type: typeKey,
+    id: nextEnemyId++, type: typeKey, estilo: facha,
     x: tx * TILE_SIZE + (TILE_SIZE - def.size) / 2,
     y: ty * TILE_SIZE + (TILE_SIZE - def.size) / 2,
     vx: 0, vy: 0,
@@ -273,7 +277,7 @@ function bossPartTargetAt(boss:Enemy,x:number,y:number,radius:number) {
   return best;
 }
 /** Dónde está el cuerpo de un guardia o de un jefe, para los tiros y las explosiones. */
-function bulto(e:Enemy) {return e.isBoss?cuerpoDe(e):{x:e.x+e.size/2,y:e.y+e.size/2,rx:(e.hitboxW??e.size)/2,ry:(e.hitboxH??e.size)/2};}
+function bulto(e:Enemy) {return e.isBoss?cuerpoDe(e):cuerpoDeGuardia(e);}
 function damageBossPart(engine:GameEngine,boss:Enemy,part:BossPartState,dmg:number,crit:boolean) {
   if(part.destroyed||part.hp<=0||engine.juntos?.quietos)return 0;
   engine.juntos?.pega(boss,dmg,crit,part.id);
@@ -1770,7 +1774,7 @@ export function sigueRonda(engine:GameEngine,ronda:number,activa:boolean,pon:()=
 
 function preparaRonda(engine:GameEngine,ronda:number) {
   const e=engine.endless;
-  e.round=ronda;e.alert=Math.floor((e.round-1)/10);e.pressure=0;e.roundDamaged=false;e.killedThisRound=0;
+  facha=estiloDeRonda(ronda);e.round=ronda;e.alert=Math.floor((e.round-1)/10);e.pressure=0;e.roundDamaged=false;e.killedThisRound=0;
   e.roundKind=endlessRoundKind(e.round);e.special=e.roundKind==='special'?endlessSpecial(e.round):null;
   e.threatRank=e.round%50===0?'NÉMESIS':endlessThreatRank(e.round);
   e.milestone=endlessMilestone(e.round);
@@ -2213,6 +2217,7 @@ export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {
   if (!room) return;
   engine.currentKey = k;corona=entreTiros(engine,equipo);
   if(room.piso!==undefined)engine.map.floorIndex=room.piso;
+  facha=engine.gameMode==='endless'?estiloDeRonda(engine.endless.round):estiloDePiso(engine.map.floorIndex);
   const firstVisit=!room.visited;
   if(firstVisit) {
     engine.seenRoomKeys.push(k);
@@ -2798,6 +2803,7 @@ export function updateEngine(engine: GameEngine) {
     // Jugando juntos, el aparato que no abrió la sala solo ve a los guardias: ni los mueve ni los piensa.
     if(espejo) { if(e.hurtTimer>0) e.hurtTimer--; if(e.spawnAnim<=0) roce(e); continue; }
     if (e.hurtTimer > 0) e.hurtTimer--;
+    if ((e.patea ?? 0) > 0) e.patea!--;
     if(e.cosa) { pasoCosa(e,content,manosDeJefe(engine,e,room,content)); if(content.enemies.includes(e))roce(e); continue; }
     if((e.buffTimer ?? 0)>0) e.buffTimer!--;
     if((e.prisa ?? 0)>0) e.prisa!--;
@@ -3785,7 +3791,7 @@ function fireWeapon(engine: GameEngine, dx: number, dy: number, carga = 1) {
   if (!len) return;
   dx /= len; dy /= len;
   p.shotCounter++;ruido(engine,currentRoom(engine),getContent(engine),w.id);
-  if(!w.cerca&&!engine.juntos?.espejo)for(const q of seOye(getContent(engine),p.x+7,p.y+8)){spawn(engine,q.x+q.size/2,q.y-4,'star',4,'#ffe27a');playDanger('aim');}
+  if(!w.cerca&&!engine.juntos?.espejo)for(const q of seOye(getContent(engine),p.x+7,p.y+8)){spawn(engine,q.x+q.size/2,coronilla(q)-4,'star',4,'#ffe27a');playDanger('aim');}
   weaponRunStat(engine,w.id).shots++;
   if(w.cerca){calienta(engine,w.id);daTajo(engine,w,Math.atan2(dy,dx),b);return;}
 
@@ -4034,7 +4040,7 @@ function pasoBala(engine: GameEngine, room: MapRoom, content: RoomContent, i: nu
           if (dot > (e.elite ? 0.15 : 0.3)) {
             spawn(engine, p.x, p.y, 'spark', 6, '#9fb0c4');
             // Un solo letrero de Bloqueo por guardia: se renueva en vez de encimarse.
-            const x = e.x + e.size / 2, y = e.y - 6, letrero = engine.damageNumbers.find(n => n.value === 0 && dist(n.x, n.y, x, y) < 34);
+            const x = e.x + e.size / 2, y = coronilla(e) - 6, letrero = engine.damageNumbers.find(n => n.value === 0 && dist(n.x, n.y, x, y) < 34);
             if (letrero) Object.assign(letrero, { x, y, life: 1 }); else engine.damageNumbers.push({ x, y, value: 0, life: 1, crit: false });
             playShield(p.x);
             if (e.behavior === 'shielded') {
@@ -4309,7 +4315,10 @@ function enemyShoot(engine: GameEngine, e: Enemy, ang: number, speed: number, ty
   const muzzleX=e.x+e.size/2+Math.cos(a)*muzzleDistance;
   const muzzleY=e.y+e.size/2+Math.sin(a)*muzzleDistance;
   const suya=BALAS_TREN[type];
-  engine.projectiles.push(makeProjectile(muzzleX,muzzleY,Math.cos(a)*speed,Math.sin(a)*speed,type,damage,false,suya?.vida??life,suya?.rebota?{bounces:suya.rebota}:undefined));
+  const bala=makeProjectile(muzzleX,muzzleY,Math.cos(a)*speed,Math.sin(a)*speed,type,damage,false,suya?.vida??life,suya?.rebota?{bounces:suya.rebota}:undefined);
+  // Solo se ve: la bala sale a la altura del arma y baja a su línea. Le pega a lo mismo que siempre.
+  if(!e.isBoss&&!e.cosa){e.patea=10;bala.alza=e.flying?20:15;}
+  engine.projectiles.push(bala);
   // En ráfagas de jefes no generamos partículas por CADA proyectil. Antes una
   // espiral de 18 balas podía crear 36 partículas en el mismo frame, causando
   // un pico de trabajo perceptible como "trabón" aunque las balas sean pequeñas.
@@ -4703,7 +4712,7 @@ export function damageEnemy(engine: GameEngine, e: Enemy, dmg: number, crit: boo
     // En jefes, ráfagas rápidas antes podían crear decenas de números de daño
     // superpuestos. Agrupamos impactos consecutivos cercanos sin perder información.
     const last=engine.damageNumbers[engine.damageNumbers.length-1];
-    const alto=e.isBoss?bulto(e):null,cx=e.x+e.size/2,cy=alto?alto.y-alto.ry-2:e.y-4;
+    const alto=e.isBoss?bulto(e):null,cx=e.x+e.size/2,cy=alto?alto.y-alto.ry-2:coronilla(e)-4;
     if(e.isBoss&&last&&last.life>.76&&Math.abs(last.x-cx)<18&&Math.abs(last.y-cy)<14&&last.crit===crit){
       last.value+=dmg;last.life=1;last.x=cx;last.y=cy;
     }else{
@@ -4749,7 +4758,7 @@ export function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
   const angle=Math.atan2(e.y-engine.player.y,e.x-engine.player.x);
   const floorBossDeath=e.isBoss&&!!BOSSES[e.bossType];
   const subBossDeath=e.isBoss&&!!SUBBOSSES[e.bossType];
-  const bossDeathLife=floorBossDeath?104:subBossDeath?84:e.isBoss?66:20;
+  const bossDeathLife=floorBossDeath?104:subBossDeath?84:e.isBoss?66:40;
   // El eco de muerte ya muestra el hardware roto: no reaparecen mágicamente
   // escudos, rifles o torretas durante la animación final.
   if(e.isBoss&&e.bossParts) for(const part of e.bossParts){part.hp=0;part.destroyed=true;}

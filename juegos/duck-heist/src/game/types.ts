@@ -40,6 +40,8 @@ export interface Projectile {
   busca?:boolean;
   /** Es un paso del rayo: toca en el mismo cuadro y no se dibuja como bala. */
   rayo?:boolean;
+  /** Qué tan arriba se ve al salir del arma; baja a su línea en un momento. No cambia a qué le pega. */
+  alza?:number;
   /** El sexto tiro de la Pistola Cuac: empuja. */
   graznido?:boolean;
   /** Lo que deja en el piso donde termina. */
@@ -82,6 +84,10 @@ export interface BossPartState {
 
 export interface Enemy {
   id: number; type: string;
+  /** Con qué estilo viste: el del lugar donde salió (src/guardias/quien.ts). */
+  estilo?: string;
+  /** Cuadros que le quedan al culatazo o al golpe que acaba de dar. */
+  patea?: number;
   x: number; y: number; vx: number; vy: number;
   hp: number; maxHp: number;
   speed: number; damage: number; size: number; score: number;

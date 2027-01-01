@@ -1,12 +1,13 @@
 // Lo que la gente del tren enseña en la sala: su dibujo de cada momento, por dónde va a pasar, lo que lanza y lo que deja ardiendo.
 // Lo que lastima lleva siempre la orilla roja, igual que en el banco.
 import type { Enemy, RoomContent } from '../../game/types';
+import { coronilla, pies } from '../../guardias/medida';
 import { CARGA, conMaletas, depanza, dormido, sartenArriba, verde } from '../gente';
-import { GENTE } from './genteDatos';
+import { hasKawaiiEnemy } from '../../game/kawaiiEnemies';
 import { INK, lienzo, r, TINTA, una, type Pincel } from './pluma';
 
 const ROJO = '#c8324a', ROSA = '#ff6b7f', CREMA = '#fff3d8', ORO = '#ffc23a', VERDE = '#43c677';
-export const tiene = (tipo: string) => !!GENTE[tipo];
+export const tiene = hasKawaiiEnemy;
 /** Los dibujos que solo salen en algún momento. */
 export const vestidos = ['cargador_solo', 'dormilon_dormido', 'mesero_panza', 'gallo_alto', 'guardagujas_rojo'];
 /** Con qué dibujo y hacia dónde mira ahora; `null` si no es del tren. */
@@ -57,11 +58,12 @@ export function pintaPisoGente(c: Pincel, sala: RoomContent, f: number, quieto: 
 }
 /** Encima de cada quien: las zetas del dormido, lo que le queda a las maletas, el sartén que regresa balas y la prisa del farol verde. */
 export function pintaGesto(c: Pincel, q: Enemy, f: number, quieto: boolean) {
-  if (q.spawnAnim > 0 || q.hp <= 0) return; const x = Math.round(q.x + q.size / 2), y = Math.round(q.y);
-  if ((q.prisa ?? 0) > 0) { const k = quieto ? 0 : Math.floor(f / 5) % 3; for (let i = 0; i < 2; i++) { const yy = y + q.size + 1 - i * 4 - k; for (let j = 0; j < 3; j++) { r(c, x - q.size / 2 - 5 - j, yy + j, 2, 2, i ? VERDE : '#d6ffd8'); r(c, x - q.size / 2 - 3 + j - 2, yy + j, 2, 2, i ? VERDE : '#d6ffd8'); } } }
-  if (dormido(q)) { for (let i = 0; i < 2; i++) { const t = quieto ? .4 + i * .3 : (f * .012 + i * .5) % 1, zx = x + 8 + Math.round(t * 9), zy = y - 6 - Math.round(t * 15), s = i ? 5 : 4; c.globalAlpha = Math.min(1, (1 - t) * 2.2); r(c, zx - 1, zy - 1, s + 2, s + 2, INK); r(c, zx, zy, s, 1, CREMA); r(c, zx, zy + s - 1, s, 1, CREMA); for (let j = 1; j < s - 1; j++) r(c, zx + s - 1 - j, zy + j, 1, 1, CREMA); } c.globalAlpha = 1; return; }
-  if (conMaletas(q)) { const n = CARGA.tiros, v = n - (q.aguante ?? 0); if (v < n) for (let i = 0; i < n; i++) { const px = x - n * 3 + i * 6; r(c, px, y - 13, 6, 5, INK); r(c, px + 1, y - 12, 4, 3, i < v ? ORO : '#5b5680'); } }
-  if (sartenArriba(q)) { const cx = x, cy = y + q.size / 2 + 2, abre = 1.05; c.save(); for (const [w, color] of [[5, INK], [3, '#8388b0'], [1, '#e8fbff']] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.arc(cx, cy, q.size * .5 + 9, q.shieldAngle - abre + (5 - w) * .03, q.shieldAngle + abre - (5 - w) * .03); c.stroke(); } if (q.burst > 6) { c.globalAlpha = .7; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.arc(cx, cy, q.size * .5 + 12, q.shieldAngle - .5, q.shieldAngle + .5); c.stroke(); } c.restore(); }
+  if (q.spawnAnim > 0 || q.hp <= 0) return; const x = Math.round(q.x + q.size / 2), y = Math.round(coronilla(q)), h = q.hp < q.maxHp ? 6 : 0;
+  if ((q.prisa ?? 0) > 0) { const k = quieto ? 0 : Math.floor(f / 5) % 3; for (let i = 0; i < 2; i++) { const yy = Math.round(pies(q)) - i * 4 - k; for (let j = 0; j < 3; j++) { r(c, x - q.size / 2 - 5 - j, yy + j, 2, 2, i ? VERDE : '#d6ffd8'); r(c, x - q.size / 2 - 3 + j - 2, yy + j, 2, 2, i ? VERDE : '#d6ffd8'); } } }
+  if (dormido(q)) { for (let i = 0; i < 2; i++) { const t = quieto ? .4 + i * .3 : (f * .012 + i * .5) % 1, zx = x + 8 + Math.round(t * 9), zy = y + 6 - Math.round(t * 18), s = i ? 5 : 4; c.globalAlpha = Math.min(1, (1 - t) * 2.2); r(c, zx - 1, zy - 1, s + 2, s + 2, INK); r(c, zx, zy, s, 1, CREMA); r(c, zx, zy + s - 1, s, 1, CREMA); for (let j = 1; j < s - 1; j++) r(c, zx + s - 1 - j, zy + j, 1, 1, CREMA); } c.globalAlpha = 1; return; }
+  if (conMaletas(q)) { const n = CARGA.tiros, v = n - (q.aguante ?? 0); if (v < n) for (let i = 0; i < n; i++) { const px = x - n * 3 + i * 6; r(c, px, y - 7 - h, 6, 5, INK); r(c, px + 1, y - 6 - h, 4, 3, i < v ? ORO : '#5b5680'); } }
+  // El sartén se ve en su mano; en el piso, el lado del que regresa las balas.
+  if (sartenArriba(q)) { const py = pies(q) - 3, abre = 1.05; c.save(); for (const [w, color] of [[5, INK], [3, '#8388b0'], [1, '#e8fbff']] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.ellipse(x, py, 27, 16, 0, q.shieldAngle - abre + (5 - w) * .03, q.shieldAngle + abre - (5 - w) * .03); c.stroke(); } if (q.burst > 6) { c.globalAlpha = .7; c.strokeStyle = '#ffffff'; c.lineWidth = 2; c.beginPath(); c.ellipse(x, py, 31, 19, 0, q.shieldAngle - .5, q.shieldAngle + .5); c.stroke(); } c.restore(); }
 }
 /** Lo que viene por el aire: el crepé o la brasa, de la mano de quien lo lanzó a su marca. */
 export function pintaVuelo(c: Pincel, sala: RoomContent, f: number) {

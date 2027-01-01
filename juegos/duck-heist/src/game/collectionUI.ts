@@ -2,9 +2,11 @@ import { COLLECTION_TABS, collectionEntries, type CatalogEntry } from './catalog
 import { RARITY_COLORS, SYNERGIES } from './data';
 import { drawItemIcon } from './itemArt';
 import { pintaRetrato } from '../jefes/pinta/retrato';
-import { drawDuckSkin, drawPoliciaPato, drawPoliciaRapido, drawPoliciaEscopeta, drawPoliciaAntidisturbios, drawDronPolicial, drawGuardGoose, drawSecurityPigeon, drawToasterTurret, drawRollingBagel, drawEvilCroissant, drawBankerChicken } from './sprites';
+import { drawDuckSkin } from './sprites';
 import type { GameEngine } from './types';
-import { SPECIAL_ENEMIES,drawTacticalEnemy } from './tacticalSprites';
+import { pintaChico } from '../guardias/chico';
+import { MEDIDAS } from '../guardias/medidas';
+import { casaDe } from '../guardias/quien';
 
 export function collectionViewEntries(e:GameEngine) {
   let list=[...collectionEntries(e.collectionTab)];
@@ -44,21 +46,12 @@ export function pintarFicha(c:CanvasRenderingContext2D,entry:CatalogEntry,x:numb
     return;
   }
   if(entry.category==='bosses'){pintaRetrato(c,entry.id,x,y,size,{sinLuz:silueta});return;}
-  c.save();c.translate(x+size/2,y+size/2);c.scale(size/40,size/40);c.globalAlpha=unknown?.22:1;
-  if(entry.category==='skins') drawDuckSkin(c,-8,-8,f,entry.id);
-  else if(SPECIAL_ENEMIES.has(entry.id))drawTacticalEnemy(c,entry.id,-9,-9,f);
-  else switch(entry.id) {
-    case 'policia_pato':drawPoliciaPato(c,-8,-8,f,false,1);break;
-    case 'policia_rapido':drawPoliciaRapido(c,-7,-7,f,false,1);break;
-    case 'policia_escopeta':drawPoliciaEscopeta(c,-9,-9,f,false,1,0);break;
-    case 'policia_antidisturbios':drawPoliciaAntidisturbios(c,-11,-11,f,false,{x:0,y:1},false);break;
-    case 'dron_policial':drawDronPolicial(c,-8,-8,f,false);break;
-    case 'guard_goose':drawGuardGoose(c,-10,-10,f,false);break;
-    case 'security_pigeon':drawSecurityPigeon(c,-8,-8,f,false);break;
-    case 'toaster_turret':drawToasterTurret(c,-10,-10,f,false);break;
-    case 'rolling_bagel':drawRollingBagel(c,-8,-8,f,false);break;
-    case 'evil_croissant':drawEvilCroissant(c,-8,-8,f,false);break;
-    case 'banker_chicken':drawBankerChicken(c,-8,-8,f,false);break;
+  c.save();c.globalAlpha=unknown?.22:1;
+  if(entry.category==='skins'){c.translate(x+size/2,y+size/2);c.scale(size/40,size/40);drawDuckSkin(c,-8,-8,f,entry.id);}
+  else {
+    // Parado en su base y del tamaño que quepa: los altos, un poco más chicos.
+    const casa=casaDe(entry.id),[,,alto]=MEDIDAS[casa][entry.id]??[16,50,50],k=size/Math.max(56,alto+6);
+    c.translate(x+size/2,y+size*.5+(alto*k)*.5);c.scale(k,k);pintaChico(c,entry.id,0,0,{t:f/60,mira:-1,estilo:casa});
   }
   c.restore();
 }
