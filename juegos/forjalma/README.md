@@ -13,18 +13,20 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
   - Los números están en `04-combate-motor.js` (`UNA`, `DOS`, `FUSION`, `HUELLA`); `pruebas/motor.js` falla si una manera de pelear gana mucho más que las otras.
 - Cuatro formas de conseguir armas: domarlas con Sellos de Ánima, forjarlas, encontrarlas en santuarios y cofres, y comprar los materiales en la tienda.
 - Rocas, maleza, agua, lava y monolitos que se abren según las armas que lleves.
-- **Historia, por partes.** Vhorr, el Primer Herrero, controla a la gente con sus armas: son los **Corrompidos**. Los diez más fuertes guardan un orbe, uno por elemento, y con los diez se abre su fortaleza. La 1.3 trae la parte 1 (Viento, Natura y Agua) y la 1.7 la parte 2 (Fuego, Tierra y Hielo). El plan completo:
-  - Orbes, en orden y con el nivel del jefe: Viento/Vera 10, Natura/Silvana 18, Agua/Nerea 26, Fuego/Ignar 34, Tierra/Tarek 42, Hielo/Eira 50, Rayo 58, Luz/Aurelio 66, Sombra 74, Forja/Brasa 82. Al final Vhorr, 85 a 90, el único con diez armas: empieza como hombre y cambia en pleno combate. Las armas llegan al nivel 100.
+- **Historia, por partes.** Vhorr, el Primer Herrero, controla a la gente con sus armas: son los **Corrompidos**. Los diez más fuertes guardan un orbe, uno por elemento, y con los diez se abre su fortaleza. La 1.3 trae la parte 1 (Viento, Natura y Agua) la 1.7 la parte 2 (Fuego, Tierra y Hielo) y la 1.8 la parte 3 (Rayo y Luz). El plan completo:
+  - Orbes, en orden y con el nivel del jefe: Viento/Vera 10, Natura/Silvana 18, Agua/Nerea 26, Fuego/Ignar 34, Tierra/Tarek 42, Hielo/Eira 50, Rayo/Zenón 58, Luz/Aurelio 66, Sombra 74, Forja/Brasa 82. Al final Vhorr, 85 a 90, el único con diez armas: empieza como hombre y cambia en pleno combate. Las armas llegan al nivel 100.
   - Un jefe con orbe solo usa armas de su elemento. Al perder, un Corrompido cae en **sueño eterno** hasta que caiga Vhorr. Los **Juramentados** lo siguen por gusto y no duermen. De ambos puedes quedarte un arma.
   - Kael, el rival, quiere vencer a Vhorr antes que nadie; al llegar lo encontrarás en el suelo.
-  - Vhorr le quita a Kael su katana en el Cañón Roto; Kael sigue con armas prestadas y se va a la Torre. Falta que la recupere (`k5`, `Antares`).
+  - Vhorr le quita a Kael su katana en el Cañón Roto; Kael sigue con armas prestadas y en el Bastión dice por fin su nombre, Antares. Vhorr la usa. Falta que la recupere.
   - Vhorr habla por la boca de algunos Corrompidos (`voz`), cada vez con menos paciencia. Al cerrar la parte 2, Brasa dice una frase que no es suya: prepara su caída.
-  - Cada orbe da un poder en el mapa (`orbe` en `FIELD`): Fuego quema raíces, Tierra rompe peñas y Hielo congela agua honda. Seis secretos en zonas viejas solo se abren así (`SECRETOS`).
+  - Cada orbe da un poder en el mapa (`orbe` en `FIELD`): Fuego quema raíces, Tierra rompe peñas y Hielo congela agua honda. Rayo despierta bobinas y Luz deshace velos. Diez secretos en zonas viejas solo se abren así (`SECRETOS`, `SECRETOS2`).
+  - Aurelio fue el Portador anterior: escondió los cofres, llegó con cinco orbes ante Vhorr y se arrodilló cuando este se llevó a Jimena. Ella falta por aparecer.
+  - Acertijos de la parte 3 (`28-zonas3.js`): `inter`/`arco` (dos corrientes, una bandera por mapa) y `foco`/`espejo`/`prisma` (`traza` sigue la luz). Un prisma encendido ya no se apaga.
+  - Al cerrar la parte 3, Brasa ya no está en la herrería; Lumbre la cuida (`parte3`).
   - A los Juramentados con `perdon` se les puede dejar ir. Queda la marca `perdon_<id>`, viven en la aldea y tienen que ayudar en el final.
-  - El Bastión pide la marca `parte3`, que nadie da aún.
-  - La parte 1 está en `25-cronica.js` y la 2 en `27-cronica2.js`: rivales (`lado`, `orbe`), misiones principales (`PRINCIPAL`), encargos, mejoras y `renueva`, que pasa las partidas de la historia anterior a esta sin quitarles armas ni objetos.
+  - La parte 1 está en `25-cronica.js` la 2 en `27-cronica2.js` y la 3 en `29-cronica3.js`: rivales (`lado`, `orbe`), misiones principales (`PRINCIPAL`), encargos, mejoras y `renueva`, que pasa las partidas de la historia anterior a esta sin quitarles armas ni objetos.
 - **Fraguas:** una por región. Reparan, mejoran (+2% por mejora; el tope sube con cada orbe), forjan y guardan en su **Cofre** las armas que no caben en el cinturón de cinco.
-- **Encargos:** hay veintiocho; quien tiene uno lleva un «!» sobre la cabeza. Piden ayuda y pagan con premios. Se siguen en Menú → Misiones, junto con la misión principal.
+- **Encargos:** hay treinta y cinco; quien tiene uno lleva un «!» sobre la cabeza. Piden ayuda y pagan con premios. Se siguen en Menú → Misiones, junto con la misión principal.
 - **Nombres:** cualquier arma puede tener nombre propio, desde el Arsenal, el Cofre o su ficha, y al domarla o forjarla.
 - Zaah vive en penumbra: cada zona tiene su sombra (`NOCHE`, en `src/14-mundo.js`) y la abren faroles, ventanas, yunques y lava.
 - Todo el arte, la música y los efectos se generan con código. No hay imágenes ni audios de otros.

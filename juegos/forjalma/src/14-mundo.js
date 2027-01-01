@@ -16,6 +16,8 @@ const FIELD = {
   freeze: { orbe: 'hielo', ok: w => typeSt(w, ['hielo', 'agua'], 1), hint: 'La corriente no deja cruzar. Un arma evolucionada de Hielo o Agua podría detenerla.', ask: n => `¿Cruzar usando el poder de ${n}?`, s: 'hielo', c: 'hielo' },
   monolith: { ok: w => typeSt(w, ['rayo', 'luz', 'sombra'], 0), hint: 'Un monolito antiguo, mudo y frío. Solo respondería a un arma de Rayo, Luz o Sombra.', ask: n => `¿Despertar el monolito con ${n}?`, s: 'rayo', c: 'luz' }
 };
+/* entidades que traen su propio uso (ver módulo 28) */
+const USOS = {};
 const DECOR = { shelf: ['Manuales de temple, aceites y piedras de afilar.', 'Sellos sin usar, ordenados por tamaño.'], rack: ['Armas dormidas esperan a su Portador.'], barrel: ['Un barril de agua para templar.'], table: ['Té caliente y un mapa del valle.'], plant: ['Una planta muy bien cuidada.'], throne: ['El trono del Gran Maestro. El respaldo es una hoja viva.'] };
 
 class WorldScene {
@@ -25,10 +27,10 @@ class WorldScene {
 
   /* ---------- carga de mapa ---------- */
   load(id, x, y, dir) {
-    const m = MAPS[id]; this.map = m; this.runes = []; this.path = null; this.goal = null; this.emotes = []; Parts.l = []; this.frozen = new Set(); G.map = id;
-    this.ents = []; for (const e0 of m.ents) { const e = { ...e0, hx0: e0.x, hy0: e0.y, t0: rnd() * 3000 }; if (e.when && !e.when()) continue; if (['rock', 'thorn', 'raiz', 'pena'].includes(e.k) && G.flags[e.id]) continue; if (e.caido) this.duerme(e); if (e.enfria && G.flags[e.id]) e.enfria.forEach(([a, b]) => this.frozen.add(a + ',' + b)); if (e.k === 'guard' && G.flags[e.id]) { e.x = e.hx; e.y = e.hy; } if (e.k === 'freeze' && G.flags[e.id]) { e.tiles.forEach(([a, b]) => this.frozen.add(a + ',' + b)); continue; } if (e.k === 'gate' && this.gateOpen(e)) continue; if (e.k === 'trainer') { e.look = TR[e.t].look; if (TR[e.t].lado === 'corr' && G.flags['t_' + e.t]) this.duerme(e); } this.ents.push(e); }
+    const m = MAPS[id]; this.map = m; m.entra?.(); this.runes = []; this.path = null; this.goal = null; this.emotes = []; Parts.l = []; this.frozen = new Set(); G.map = id;
+    this.ents = []; for (const e0 of m.ents) { const e = { ...e0, hx0: e0.x, hy0: e0.y, t0: rnd() * 3000 }; if (e.when && !e.when()) continue; if (['rock', 'thorn', 'raiz', 'pena', 'velo'].includes(e.k) && G.flags[e.id]) continue; if (e.caido) this.duerme(e); if (e.enfria && G.flags[e.id]) e.enfria.forEach(([a, b]) => this.frozen.add(a + ',' + b)); if (e.k === 'guard' && G.flags[e.id]) { e.x = e.hx; e.y = e.hy; } if (e.k === 'freeze' && G.flags[e.id]) { e.tiles.forEach(([a, b]) => this.frozen.add(a + ',' + b)); continue; } if (e.k === 'gate' && this.gateOpen(e)) continue; if (e.k === 'trainer') { e.look = TR[e.t].look; if (TR[e.t].lado === 'corr' && G.flags['t_' + e.t]) this.duerme(e); } this.ents.push(e); }
     this.p = { x, y, dir: dir || 'down', ox: x, oy: y, t: 1, mv: false, n: 0 }; const b = DIRS[OPP[this.p.dir]]; const fx = this.solid(x + b[0], y + b[1]) ? [x, y] : [x + b[0], y + b[1]]; this.fol = { x: fx[0], y: fx[1], ox: fx[0], oy: fx[1] };
-    this.ground = Tiles.suelo(m); if (this.lastName !== m.name) { this.lastName = m.name; this.banner = 0; }
+    this.haces = m.ents.some(e => e.k === 'foco') ? traza(this) : null; this.ground = Tiles.suelo(m); if (this.lastName !== m.name) { this.lastName = m.name; this.banner = 0; }
   }
   /* un Corrompido vencido queda dormido en el suelo */
   duerme(e) { e.duerme = 1; e.look = { ...e.look, dor: 1 }; }
@@ -47,7 +49,7 @@ class WorldScene {
   /* Lo que haría A con lo de enfrente, para el botón que lo dice */
   enfrente() {
     const [a, b] = DIRS[this.p.dir], x = this.p.x + a, y = this.p.y + b; const e = this.entAt(x, y); if (!e || e.k === 'warp') return '';
-    return e.look ? 'Hablar' : { npc: 'Hablar', counter: 'Hablar', chest: 'Abrir', gate: 'Abrir', forge: 'Forjar', anvil: 'Yunque', baul: 'Cofre', bed: 'Dormir', sign: 'Leer', brillo: 'Tomar', fiera: 'Retar', palanca: 'Mover', vein: 'Picar', rock: 'Romper', thorn: 'Cortar', raiz: 'Quemar', pena: 'Romper', brasero: 'Encender', freeze: 'Usar', monolith: 'Usar', rune: 'Tocar' }[e.k] || 'Ver';
+    return e.look ? 'Hablar' : { npc: 'Hablar', counter: 'Hablar', chest: 'Abrir', gate: 'Abrir', forge: 'Forjar', anvil: 'Yunque', baul: 'Cofre', bed: 'Dormir', sign: 'Leer', brillo: 'Tomar', fiera: 'Retar', palanca: 'Mover', vein: 'Picar', rock: 'Romper', thorn: 'Cortar', raiz: 'Quemar', pena: 'Romper', brasero: 'Encender', freeze: 'Usar', monolith: 'Usar', rune: 'Tocar', bobina: 'Usar', velo: 'Deshacer', inter: 'Mover', espejo: 'Girar', soporte: 'Leer', bocina: 'Hablar' }[e.k] || 'Ver';
   }
   async openMenu() { if (this.p.mv) { this.wantMenu = true; return; } this.busy = true; this.path = null; sfx('ok'); const r = await run(new PauseScene(this)); this.busy = false; if (r === 'quit') { this.busy = true; await fadeOut(300); this.done('quit'); } }
   tap(sx, sy) {
@@ -140,10 +142,10 @@ class WorldScene {
       case 'trainer': e.dir = OPP[this.p.dir]; return this.duel(e);
       case 'sign': return say(e.text);
       case 'chest': return this.chest(e);
-      case 'rock': case 'thorn': case 'freeze': case 'monolith': case 'raiz': case 'pena': case 'brasero': return this.field(e);
+      case 'rock': case 'thorn': case 'freeze': case 'monolith': case 'raiz': case 'pena': case 'brasero': case 'bobina': case 'velo': return this.field(e);
       case 'gate': if (e.need && emblems() >= e.need) { F[e.twin || e.id] = 1; sfx('door'); await wait(200); this.ents = this.ents.filter(q => !(q.k === 'gate' && this.gateOpen(q))); return say('Tus Emblemas de Forja encajan en la cerradura. La puerta se abre.'); } return say(e.closed);
       case 'brillo': F[e.id] = 1; sfx('item'); Parts.burst('luz', e.x * 16 + 8, e.y * 16 + 6, 14, 1); this.ents = this.ents.filter(q => q !== e); await say(e.text); return saveGame(true);
-      case 'palanca': if (F[e.id]) return say('La palanca ya está abajo.'); F[e.id] = 1; sfx('door'); this.quake = 300; await wait(350); this.ents = this.ents.filter(q => !(q.k === 'gate' && this.gateOpen(q))); for (const [a, b] of e.enfria || []) { this.frozen.add(a + ',' + b); Parts.burst('hielo', a * 16 + 8, b * 16 + 8, 8, 1); await wait(110); } await say(e.msg); return saveGame(true);
+      case 'palanca': if (F[e.id]) return say('La palanca ya está abajo.'); F[e.id] = 1; sfx('door'); this.quake = 300; await wait(350); this.ents = this.ents.filter(q => !(q.k === 'gate' && this.gateOpen(q))); for (const [a, b] of e.enfria || []) { this.frozen.add(a + ',' + b); Parts.burst('hielo', a * 16 + 8, b * 16 + 8, 8, 1); await wait(110); } await say(tx(e.msg)); return saveGame(true);
       case 'fiera': return fiera(this, e);
       case 'raizn': return say('Raíces negras, duras como hierro. Laten. No hay filo que las corte mientras algo las alimente.');
       case 'rune': return this.rune(e);
@@ -152,7 +154,7 @@ class WorldScene {
       case 'forge': if (hayFusion()) { const c = await choose('El fuego de la forja está listo. ¿Qué harás?', ['Forjar un arma', 'Fusionar dos armas', 'Nada']); if (c === 1) await fusionar(); if (c !== 0) return saveGame(true); } await run(new ForgeScene()); return saveGame(true);
       case 'baul': await run(new BoxScene()); return saveGame(true);
       case 'bed': if (await choose('Tu cama. ¿Descansar un rato?', ['Sí', 'No']) === 0) { await fadeOut(400); descansa(); sfx('heal'); await wait(700); await fadeIn(400); await say('Descansaste bien. Recuperaste toda tu vida y tus armas están como nuevas.'); } return;
-      default: return say(DECOR[e.k] ? DECOR[e.k][(e.x + e.y) % DECOR[e.k].length] : 'No hay nada especial.');
+      default: if (USOS[e.k]) return USOS[e.k](this, e); return say(DECOR[e.k] ? DECOR[e.k][(e.x + e.y) % DECOR[e.k].length] : 'No hay nada especial.');
     }
   }
   async guard(e) {
@@ -164,12 +166,12 @@ class WorldScene {
     else { sfx('item'); for (const id in e.loot) { addItem(id, e.loot[id]); this.show = { id, t: Clock.t }; await say(`¡Encontraste ${ITEMS[id].n}${e.loot[id] > 1 ? ' ×' + e.loot[id] : ''}!`); } this.show = null; } saveGame(true);
   }
   async field(e) {
-    if (e.k === 'monolith' && G.flags[e.id]) return say('El monolito resuena con una luz serena.'); if (e.k === 'brasero' && G.flags[e.id]) return say('El fuego del orbe no pide leña. Da un calor bueno.');
+    if (e.k === 'monolith' && G.flags[e.id]) return say('El monolito resuena con una luz serena.'); if (e.k === 'brasero' && G.flags[e.id]) return say('El fuego del orbe no pide leña. Da un calor bueno.'); if (e.k === 'bobina' && G.flags[e.id]) return say('La bobina zumba parejo. Ya no se va a apagar.');
     const K = FIELD[e.k], w = !e.hondo && G.arsenal.find(K.ok), o = !w && K.orbe && G.orbes[K.orbe] ? K.orbe : '', hint = e.hondo ? 'Agua honda, negra y revuelta. Un arma no alcanzaría a helarla; el invierno entero, tal vez.' : e.lava ? K.hint.replace('La corriente no deja cruzar.', 'Un río de lava corta el camino.').replace('detenerla', 'enfriarla') : K.hint; if (!w && !o) return say(hint); if (await choose(K.ask(w ? wName(w) : 'el Orbe de ' + TYPES[o].n).replace(' de el ', ' del '), ['Sí', 'No']) !== 0) return;
     const X = e.x * 16 + 8, Y = e.y * 16 + 4; this.fx = { w, o, x: X, y: Y, t: 0 }; await tween(420, t => this.fx.t = t); sfx(K.s); buzz(60, .7); Parts.burst(e.k === 'freeze' ? o || w.t.find(t => t === 'hielo' || t === 'agua') : K.c, X, Y, 26, 1.8); this.quake = 260; await tween(200, t => this.fx.t = 1 + t); this.fx = null; G.flags[e.id] = 1;
     if (e.k === 'monolith') { const s = { x: X, y: Y }; for (let i = 0; i < 3; i++) { Parts.burst('luz', s.x, s.y - 10, 16, 1.4); sfx('luz'); await wait(260); } await say(e.msg || 'El monolito despierta. A lo lejos, una puerta de piedra se abre.'); }
     else if (e.k === 'freeze') { for (const [a, b] of e.tiles) { this.frozen.add(a + ',' + b); Parts.burst('hielo', a * 16 + 8, b * 16 + 8, 8, 1); sfx('hielo'); await wait(130); } this.ents = this.ents.filter(q => q !== e); await say(e.lava ? 'La lava se volvió roca oscura. Ya se puede cruzar.' : 'El agua se volvió hielo firme. Ya se puede cruzar.'); }
-    else if (e.k === 'brasero') await say(tx(e.msg)); else { this.ents = this.ents.filter(q => q.id !== e.id); await wait(200); } saveGame(true);
+    else if (e.k === 'brasero' || e.k === 'bobina') { this.ents = this.ents.filter(q => !(q.k === 'gate' && this.gateOpen(q))); await say(tx(e.msg)); } else { this.ents = this.ents.filter(q => q.id !== e.id); await wait(200); } saveGame(true);
   }
   async rune(e) {
     if (G.flags.puerta_runas) return say(`La runa de ${TYPES[e.t].n} brilla en calma.`); if (this.runes.includes(e.n)) return say(`La runa de ${TYPES[e.t].n} ya está encendida.`); Parts.burst(e.t, e.x * 16 + 8, e.y * 16 - 4, 16, 1.2); sfx(e.t);
@@ -202,15 +204,20 @@ class WorldScene {
     }
     for (const q of m.props) { const im = q.kind === 'house' ? Tiles.house(q.w, q.h, q.dx, q.roof, q.icon) : q.kind === 'temple' ? Tiles.temple(!!G.flags[q.flag], m.biome) : DIBUJO[q.kind] ? DIBUJO[q.kind](m.biome, !q.flag || !!G.flags[q.flag]) : Tiles.keep(); L_.push([(q.y + q.h) * 16 - 1, 0, im, q.x * 16 - 2, q.kind === 'house' ? q.y * 16 - 12 : q.kind === 'temple' ? q.y * 16 + 2 : DIBUJO[q.kind] ? (q.y + q.h) * 16 - DIBUJO.alto[q.kind] : q.y * 16 - 16]); }
     if (this.mark && this.mark.t < 500) { const r = 7 - this.mark.t / 120, X = this.mark.x * 16 + 8, Y = this.mark.y * 16 + 8; cx.fillStyle = '#ffffff'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cx.fillRect(Math.round(X + a * r - 1), Math.round(Y + b * r - 1), 2, 2); }
-    for (const e of this.ents) { if (e.k === 'warp' && !e.ver || e.k === 'escena' || e.x < x0 - 1 || e.x > x1 + 1 || e.y < y0 - 1 || e.y > y1 + 2) continue; if (e.look) L_.push([this.at(e)[1] + 16, 1, e]); else { const st = e.k === 'chest' || e.k === 'monolith' ? +!!G.flags[e.id] : e.k === 'vein' ? +((G.vein[e.id] || 0) > G.steps) : e.k === 'rune' ? +(!!G.flags.puerta_runas || this.runes.includes(e.n)) : e.k === 'forge' || e.k === 'freeze' ? sway & 1 : 0; L_.push([e.y * 16 + (e.ver ? 0 : 16), 0, DIBUJO.ent[e.ver || e.k] ? DIBUJO.ent[e.ver || e.k](e, T) : Tiles.ent(e.k, st, m.biome, { c: e.k === 'vein' ? ITEMS[e.metal].ic[1] : e.k === 'rune' ? e.t : e.c, t: e.t }), e.x * 16 - 4, e.y * 16 - 24]); } }
+    for (const e of this.ents) { if (e.k === 'warp' && !e.ver || e.k === 'escena' || e.x < x0 - 1 || e.x > x1 + 1 || e.y < y0 - 1 || e.y > y1 + 2) continue; if (e.look) L_.push([this.at(e)[1] + 16, 1, e]); else { const st = e.k === 'chest' || e.k === 'monolith' ? +!!G.flags[e.id] : e.k === 'vein' ? +((G.vein[e.id] || 0) > G.steps) : e.k === 'rune' ? +(!!G.flags.puerta_runas || this.runes.includes(e.n)) : e.k === 'forge' || e.k === 'freeze' ? sway & 1 : 0; L_.push([e.y * 16 + (e.ver ? 0 : 16), 0, DIBUJO.ent[e.dib || e.ver || e.k] ? DIBUJO.ent[e.dib || e.ver || e.k](e, T) : Tiles.ent(e.k, st, m.biome, { c: e.k === 'vein' ? ITEMS[e.metal].ic[1] : e.k === 'rune' ? e.t : e.c, t: e.t }), e.x * 16 - 4, e.y * 16 - 24]); } }
     L_.push([py0 + 16.5, 1, p]); L_.sort((a, b) => a[0] - b[0]);
     for (const l of L_) { if (l[1] === 0) cx.drawImage(l[2], l[3], l[4]); else this.person(cx, l[2]); }
     Parts.draw(cx); if (this.fx) { const f = this.fx, im = f.o ? orbeIcon(f.o) : weaponSprite(f.w, 40), t = f.t; cx.save(); if (f.o) { cx.globalAlpha = Math.min(1, 2 - t); cx.drawImage(im, Math.round(f.x - 12), Math.round(f.y - 34 + Math.min(1, t) * 14)); cx.restore(); } else { cx.translate(f.x, f.y - 6); cx.rotate(t < 1 ? -1.3 + t * t * 1.9 : .6); if (t > 1) cx.globalAlpha = 2 - t; cx.drawImage(im, -14, -34); cx.restore(); } }
     this.noche(cx, m, cam, W, H, T, [x0, x1, y0, y1], px0, py0);
+    if (this.haces) this.luces(cx, T);
     for (const e of this.ents) { const s = e.k === 'npc' && Misiones.signo(e); if (!s) continue; const [X, Y] = this.at(e), y = Y - 24 + (T % 900 < 450 ? 0 : 1); box(X + 4, y, 9, 11, '#485870'); box(X + 3, y + 1, 11, 9, '#485870'); box(X + 4, y + 1, 9, 9, '#ffffff'); box(X + 7, y + 11, 3, 1, '#485870'); textC(s, X + 9, y - 1, s === '!' ? '#d84830' : '#3080c0', null); }
     for (const q of this.emotes) { const [X, Y0] = this.at(q.e), Y = Y0 - 5, k = Math.min(1, (T - q.t) / 120); box(X + 2, Y - 20 - k * 4, 12, 13, '#28202c'); box(X + 3, Y - 19 - k * 4, 10, 11, '#ffffff'); box(X + 7, Y - 9 - k * 4, 3, 3, '#ffffff'); text('!', X + 7, Y - 20 - k * 4, '#d83828'); } cx.restore(); this.air(cx, m, cam, W, H, T); if (this.glow > 0) { cx.globalAlpha = this.glow * .6; box(0, 0, W, H, '#ffe8b0'); cx.globalAlpha = 1; }
     if (this.rojo > 0) { const g = .3 + (OPTS.calm ? 0 : Math.sin(T / 90) * .05); cx.globalAlpha = g * this.rojo; box(0, 0, W, H, '#a00820'); cx.globalAlpha = 1; }
     this.hud(cx, W, H, T); if (this.wipeT > 0) this.wipe(cx, W, H, this.wipeT);
+  }
+  /* haces de luz: un núcleo blanco y una orilla que respira */
+  luces(cx, T) {
+    const k = OPTS.calm ? 0 : Math.floor(T / 180) % 2; for (const [a, b, c, d] of this.haces.T) { const x = Math.min(a, c) * 16 + 8, y = Math.min(b, d) * 16 + 9, w = Math.abs(a - c) * 16, h = Math.abs(b - d) * 16; for (const [g, q, col] of [[9 + k, .16, '#ffe8a0'], [5, .4, '#fff0b8'], [1.5, .95, '#ffffff']]) { cx.globalAlpha = q; w ? box(x, y - g / 2, w, g, col) : box(x - g / 2, y, g, h, col); } } cx.globalAlpha = 1;
   }
   person(cx, o) {
     if (o.duerme) { const [X, Y] = this.at(o), im = charSprite(o.look, 'down', 0); shadow(cx, X + 8, Y + 11, 12, 4); cx.save(); cx.translate(par(X) + 22, par(Y) + 1); cx.rotate(Math.PI / 2); cx.drawImage(im, 0, 0); cx.restore(); if (!o.caido && Clock.t % 2400 < 1600) text('z', X + 18, Y - 8 - (Clock.t % 2400) / 200, '#c8b8ff', '#201830'); return; }
@@ -229,10 +236,10 @@ class WorldScene {
   }
   /* Partículas y luz ambiental de cada zona */
   air(cx, m, cam, W, H, T) {
-    const b = m.indoor && m.biome === 'interior' ? null : m.biome, S = { pradera: [16, 6, 7, ['#ffffff', '#fff0a0'], 1], bosque: [22, 3, -3, ['#e8ff90', '#a8f080'], 2], volcan: [30, 7, -22, ['#ffb040', '#ff7030', '#ffe080'], 0], ruinas: [54, -9, 26, ['#ffffff', '#e0f0ff'], 0], bastion: [18, 11, 12, ['#ffb8d8', '#ffe0ee'], 1], santuario: [20, 1, -5, ['#88d8ff', '#c8a8ff'], 2], puerto: [16, 14, 3, ['#ffffff', '#d8e8f0'], 1], gruta: [26, 34, 2, ['#c8d8d0', '#90a8a4'], 0], raices: [20, 2, 4, ['#d0ff88', '#ff8098'], 2], anegado: [26, 0, -9, ['#a8fff0', '#68c8d8'], 2], canon: [30, 26, 3, ['#f0d0a0', '#d8a878'], 0], mina: [18, 4, 6, ['#e8c898', '#b89068'], 2], horno: [38, 5, -26, ['#ffb040', '#ff7030', '#ffe080'], 0], glaciar: [30, -4, 9, ['#ffffff', '#c0e8ff'], 2] }[b];
+    const b = m.indoor && m.biome === 'interior' ? null : m.biome, S = { pradera: [16, 6, 7, ['#ffffff', '#fff0a0'], 1], bosque: [22, 3, -3, ['#e8ff90', '#a8f080'], 2], volcan: [30, 7, -22, ['#ffb040', '#ff7030', '#ffe080'], 0], ruinas: [54, -9, 26, ['#ffffff', '#e0f0ff'], 0], bastion: [18, 11, 12, ['#ffb8d8', '#ffe0ee'], 1], santuario: [20, 1, -5, ['#88d8ff', '#c8a8ff'], 2], puerto: [16, 14, 3, ['#ffffff', '#d8e8f0'], 1], gruta: [26, 34, 2, ['#c8d8d0', '#90a8a4'], 0], raices: [20, 2, 4, ['#d0ff88', '#ff8098'], 2], anegado: [26, 0, -9, ['#a8fff0', '#68c8d8'], 2], canon: [30, 26, 3, ['#f0d0a0', '#d8a878'], 0], mina: [18, 4, 6, ['#e8c898', '#b89068'], 2], horno: [38, 5, -26, ['#ffb040', '#ff7030', '#ffe080'], 0], glaciar: [30, -4, 9, ['#ffffff', '#c0e8ff'], 2] }[b] || BIOMA[b]?.air;
     if (b === 'pradera' || b === 'bastion') for (let i = 0; i < 3; i++) { const c = cloudShade(i), x = ((T * .006 + i * 260 - cam.x) % 700 + 900) % 700 - 180, y = ((i * 170 - cam.y) % 420 + 560) % 420 - 100; cx.drawImage(c, Math.round(x), Math.round(y)); }
     if (S) for (let i = 0; i < S[0]; i++) { const h = hash2(i, 5), k = hash2(i, 9), sp = .6 + k, x = ((h * 997 + T / 1000 * S[1] * sp * 2 + Math.sin(T / 900 + i) * 8 - cam.x) % (W + 20) + W + 20) % (W + 20) - 10, y = ((k * 991 + T / 1000 * S[2] * sp - cam.y) % (H + 20) + H + 20) % (H + 20) - 10; const tw = S[4] === 2 ? .5 + .5 * Math.sin(T / 420 + i * 2) : 1; if (tw < .25) continue; cx.globalAlpha = tw * .9; const s = S[4] === 1 && i % 3 ? .5 : k > .6 ? 1.5 : 1; cx.fillStyle = S[3][i % S[3].length]; cx.fillRect(par(x), par(y), s, s); } cx.globalAlpha = 1;
-    const v = { bosque: ['rgba(8,40,40,0)', 'rgba(6,30,40,.42)'], volcan: ['rgba(255,120,40,.05)', 'rgba(80,10,20,.38)'], santuario: ['rgba(40,60,140,0)', 'rgba(6,8,32,.6)'], gruta: ['rgba(40,30,30,0)', 'rgba(8,6,14,.6)'], raices: ['rgba(20,40,20,0)', 'rgba(4,12,10,.62)'], anegado: ['rgba(20,80,90,0)', 'rgba(2,14,26,.6)'], canon: ['rgba(255,200,120,.05)', 'rgba(90,30,20,.3)'], mina: ['rgba(60,40,20,0)', 'rgba(10,6,6,.62)'], horno: ['rgba(255,110,40,.07)', 'rgba(50,6,12,.56)'], glaciar: ['rgba(160,210,255,0)', 'rgba(10,24,60,.5)'], ruinas: ['rgba(200,230,255,0)', 'rgba(60,100,160,.2)'], interior: ['rgba(255,220,160,.06)', 'rgba(40,16,20,.34)'] }[m.biome]; if (v) cx.drawImage(Tiles.get(`vig${m.biome}${W}_${H}`, W, H, c => { const g = c.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, Math.max(W, H) * .68); g.addColorStop(0, v[0]); g.addColorStop(1, v[1]); c.fillStyle = g; c.fillRect(0, 0, W, H); }), 0, 0);
+    const v = { bosque: ['rgba(8,40,40,0)', 'rgba(6,30,40,.42)'], volcan: ['rgba(255,120,40,.05)', 'rgba(80,10,20,.38)'], santuario: ['rgba(40,60,140,0)', 'rgba(6,8,32,.6)'], gruta: ['rgba(40,30,30,0)', 'rgba(8,6,14,.6)'], raices: ['rgba(20,40,20,0)', 'rgba(4,12,10,.62)'], anegado: ['rgba(20,80,90,0)', 'rgba(2,14,26,.6)'], canon: ['rgba(255,200,120,.05)', 'rgba(90,30,20,.3)'], mina: ['rgba(60,40,20,0)', 'rgba(10,6,6,.62)'], horno: ['rgba(255,110,40,.07)', 'rgba(50,6,12,.56)'], glaciar: ['rgba(160,210,255,0)', 'rgba(10,24,60,.5)'], ruinas: ['rgba(200,230,255,0)', 'rgba(60,100,160,.2)'], interior: ['rgba(255,220,160,.06)', 'rgba(40,16,20,.34)'] }[m.biome] || BIOMA[m.biome]?.vig; if (v) cx.drawImage(Tiles.get(`vig${m.biome}${W}_${H}`, W, H, c => { const g = c.createRadialGradient(W / 2, H / 2, H * .2, W / 2, H / 2, Math.max(W, H) * .68); g.addColorStop(0, v[0]); g.addColorStop(1, v[1]); c.fillStyle = g; c.fillRect(0, 0, W, H); }), 0, 0);
   }
   hud(cx, W, H, T) {
     cx.save(); cx.translate(View.sl, 0); if (G.arsenal.length) { box(4, 4, 74, 12, 'rgba(24,28,44,.72)'); empunadas(G.arsenal, G.manos).filter(Boolean).forEach((w, i) => { box(6 + i * 7, 6, 6, 8, TYPES[w.t[0]].c); if (w.t[1]) box(9 + i * 7, 6, 3, 8, TYPES[w.t[1]].c); }); hpBar(22, 7, 53, G.vida, false); }
@@ -246,6 +253,7 @@ class WorldScene {
 }
 /* Penumbra por zona: [luz junto al Portador, sombra a lo lejos] */
 const NOCHE = { pradera: ['#ece0dc', '#a8a4c8'], bosque: ['#d8e0d4', '#8498ac'], volcan: ['#f0d8d0', '#a88498'], ruinas: ['#dce4f8', '#98a8d4'], bastion: ['#e8dcec', '#a094c0'], interior: ['#fff0e0', '#b8988c'], santuario: ['#ececff', '#9ca4d8'], puerto: ['#e8e4dc', '#98a0bc'], gruta: ['#f0e4d8', '#6c6478'], raices: ['#dce8cc', '#5c6c64'], anegado: ['#d8f4f0', '#5c7c9c'], canon: ['#f8e4d0', '#b88c90'], mina: ['#f8e4c8', '#645050'], horno: ['#f8dccc', '#7c5060'], glaciar: ['#e8f4ff', '#7890c0'] };
+for (const z in BIOMA) NOCHE[z] = BIOMA[z].noche;
 /* los rivales también traen sus dos armas en las manos */
 const armasDe = o => (TR[o.t]?.party || []).slice(0, 2).map(([f, t, lv, x]) => ({ f, t: [t], st: x?.st ?? stageFor(lv), relic: !!x?.relic }));
 /* mezcla de árboles por zona: sobre todo verdes, algunos dorados, con fruta o en flor */
