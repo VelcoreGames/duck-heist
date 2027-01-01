@@ -27,7 +27,7 @@ const ARMAS = async ({ ids, segundos }) => {
       // Camina en ochos a paso de guardia, a la distancia que toque.
       const v = f * (jefe ? .55 : 1.1) / 60, donde = g => [px + lejos + Math.sin(g * 1.3) * 30, py + Math.sin(g) * 62], [cx, cy] = donde(v);
       c.enemies.forEach((q, i) => { q.stunned = 1e9; q.hp = 1e7; q.x = cx - q.size / 2 + (i ? (i === 1 ? 20 : -6) : 0); q.y = cy - q.size / 2 + (i ? (i === 1 ? 12 : 26) : 0); });
-      const t = adelanta * Math.hypot(cx - px, cy - py) / (D.WEAPONS[id].rayo ? 1e9 : D.WEAPONS[id].projectileSpeed), [mx, my] = donde(v + t * (jefe ? .55 : 1.1) / 60); if (palanca) { const l = Math.hypot(mx - px, my - py); Object.assign(e.pad, { connected: true, aimX: (mx - px) / l, aimY: (my - py) / l, shoot: true }); } else { e.mouseX = mx; e.mouseY = my; e.mouseDown = true; }
+      const t = adelanta * Math.hypot(cx - px, cy - py) / (D.WEAPONS[id].rayo || D.WEAPONS[id].cerca ? 1e9 : D.WEAPONS[id].projectileSpeed), [mx, my] = donde(v + t * (jefe ? .55 : 1.1) / 60); if (palanca) { const l = Math.hypot(mx - px, my - py); Object.assign(e.pad, { connected: true, aimX: (mx - px) / l, aimY: (my - py) / l, shoot: true }); } else { e.mouseX = mx; e.mouseY = my; e.mouseDown = true; }
       G.updateEngine(e); if (e.state !== C.GameState.PLAYING) e.state = C.GameState.PLAYING; if (f === 119) antes = e.run.dmgDealt;
     }
     return (e.run.dmgDealt - antes) / (segundos - 2);
@@ -78,7 +78,7 @@ const junta = r => ({ pisos: r[0].pisos.map((_, i) => r.reduce((o, x) => { const
   const abre = async (u, cel) => { const c = await nav.newContext({ viewport: cel ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: !!cel, isMobile: !!cel }), p = await c.newPage(); p.fallas = []; p.on('pageerror', x => p.fallas.push(x.message.slice(0, 200))); await p.addInitScript(() => { (localStorage.setItem('vg_guest_duck-heist', '1'), localStorage.setItem('vg_ahora_no_duck-heist', String(Date.now()))); window.AudioContext = window.webkitAudioContext = undefined; }); return p; };
   const vacia = async u => { const p = await abre(u); await p.goto(u + '/src/game/constants.ts'); return p; };
   if (QUE === 'armas') {
-    const ids = ['quack_blaster', 'breadcrumb_shotgun', 'feather_gun', 'bread_boomerang', 'rubber_duck_cannon', 'baguette_launcher', 'quack_laser', 'golden_egg_revolver', 'tactical_toaster', 'egg_cannon', 'baguette_sniper', 'plasma_baker', 'homing_crumbs'], us = [A, B].filter(Boolean);
+    const ids = ['quack_blaster', 'breadcrumb_shotgun', 'feather_gun', 'bread_boomerang', 'rubber_duck_cannon', 'baguette_launcher', 'quack_laser', 'golden_egg_revolver', 'tactical_toaster', 'egg_cannon', 'baguette_sniper', 'plasma_baker', 'homing_crumbs', 'bread_sword', 'quack_katana', 'dough_hammer', 'rolling_bat', 'butter_knives', 'giant_fork', 'mixer_saw', 'toothpick_crossbow', 'brulee_torch', 'popcorn_pot', 'zap_microwave'], us = [A, B].filter(Boolean);
     const r = await Promise.all(us.map(async u => Object.assign({}, ...(await Promise.all([0, 1].map(async i => { const p = await vacia(u); const s = await p.evaluate(ARMAS, { ids: ids.filter((_, j) => j % 2 === i), segundos: 30 }); if (p.fallas.length) console.log(p.fallas); return s; }))))));
     const n = v => v.toFixed(1).padStart(6), pc = v => (v >= 0 ? '+' : '') + Math.round(v * 100) + '%';
     for (const id of ids) { const [a, b] = r.map(x => x[id]); let l = `${(b ?? a).nombre.padEnd(28)} uno ${n(a.uno)} tres ${n(a.tres)} jefe ${n(a.jefe)}`;

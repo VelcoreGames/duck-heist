@@ -23,7 +23,7 @@ const PELEA = async ({ ids, veces, dif }) => {
     for (; f < 60 * 150 && q.hp > 0 && c.enemies.includes(q); f++) {
       e.state = S.PLAYING; e.floorIntroTimer = 0; e.bossIntroTimer = 0; e.transition.active = false; const px = p.x + 7, py = p.y + 8, bx = q.x + q.size / 2, by = q.y + q.size / 2;
       const todos = c.enemies.filter(o => o.hp > 0 && !J.intocable(o)).map(o => ({ q: o, x: o.x + o.size / 2, y: o.y + o.size / 2 })).map(o => ({ ...o, d: Math.hypot(o.x - px, o.y - py) })).sort((a, b) => a.d - b.d), t = todos[0]; let mx = 0, my = 0; if (!t) break;
-      const vuelo = w.rayo ? 0 : Math.min(30, t.d / w.projectileSpeed), v0 = antes?.get(t.q.id); e.mouseX = t.x + (v0 ? (t.x - v0[0]) * vuelo : 0); e.mouseY = t.y + (v0 ? (t.y - v0[1]) * vuelo : 0); antes = new Map(todos.map(o => [o.q.id, [o.x, o.y]]));
+      const vuelo = w.rayo || w.cerca ? 0 : Math.min(30, t.d / w.projectileSpeed), v0 = antes?.get(t.q.id); e.mouseX = t.x + (v0 ? (t.x - v0[0]) * vuelo : 0); e.mouseY = t.y + (v0 ? (t.y - v0[1]) * vuelo : 0); antes = new Map(todos.map(o => [o.q.id, [o.x, o.y]]));
       if (f % 240 === 239) giro = -giro; const rx = (t.x - px) / (t.d || 1), ry = (t.y - py) / (t.d || 1), r = Math.max(-1, Math.min(1, (t.d - gusto - t.q.size / 2 + 8) / 45)); mx = -ry * giro + rx * r * 1.2; my = rx * giro + ry * r * 1.2;
       for (const o of todos) if (o.d < Math.min(62, gusto * .75) + o.q.size / 2 - 8) { mx -= (o.x - px) / 26; my -= (o.y - py) / 26; }
       mx += px < 60 ? 1 : px > AN - 60 ? -1 : 0; my += py < 60 ? 1 : py > AL - 60 ? -1 : 0; let urge = null;
