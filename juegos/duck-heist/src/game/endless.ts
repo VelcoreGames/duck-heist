@@ -70,7 +70,8 @@ export function endlessScale(round:number,difficulty:DifficultyMode,jugadores=1)
     ? 1+(r-1)*.045+alert*.10
     : 6.355+(r-100)*.022+Math.max(0,alert-9)*.03;
   // Se entra con la pistola, que es la peor arma: las primeras ocho rondas aguantan menos, hasta que salen las primeras cajas.
-  const hp=hpBase*difficultyMul.hp*Math.min(1,.72+(r-1)*.04);
+  // Después aguantan un poco más que antes: ya hay espadas y martillos, y a los guardias nuevos es más fácil darles. De la 40 a la 100 ese extra se va quitando.
+  const hp=hpBase*difficultyMul.hp*Math.min(1+.26*Math.max(0,Math.min(1,(100-r)/60)),.72+(r-1)*.045);
   const dmg=(1+(r-1)*.018+alert*.045)*difficultyMul.dmg;
   const speed=Math.min(1.48,(1+Math.min(.38,(r-1)*.005+alert*.012))*difficultyMul.speed);
   const baseFire=Math.max(.58,1-Math.min(.42,(r-1)*.004+alert*.009));
