@@ -13,14 +13,18 @@ RPG 2D de pixel art en el que lo que capturas, entrenas y evolucionas no son cri
   - Los números están en `04-combate-motor.js` (`UNA`, `DOS`, `FUSION`, `HUELLA`); `pruebas/motor.js` falla si una manera de pelear gana mucho más que las otras.
 - Cuatro formas de conseguir armas: domarlas con Sellos de Ánima, forjarlas, encontrarlas en santuarios y cofres, y comprar los materiales en la tienda.
 - Rocas, maleza, agua, lava y monolitos que se abren según las armas que lleves.
-- **Historia, por partes.** Vhorr, el Primer Herrero, controla a la gente con sus armas: son los **Corrompidos**. Los diez más fuertes guardan un orbe, uno por elemento, y con los diez se abre su fortaleza. La 1.3 trae la parte 1 (Viento, Natura y Agua). El plan completo:
-  - Orbes, en orden y con el nivel del jefe: Viento/Vera 10, Natura/Silvana 18, Agua/Nerea 26, Fuego/Ignar 34, Tierra 42, Hielo 50, Rayo 58, Luz/Aurelio 66, Sombra 74, Forja/Brasa 82. Al final Vhorr, 85 a 90, el único con diez armas: empieza como hombre y cambia en pleno combate. Las armas llegan al nivel 100.
+- **Historia, por partes.** Vhorr, el Primer Herrero, controla a la gente con sus armas: son los **Corrompidos**. Los diez más fuertes guardan un orbe, uno por elemento, y con los diez se abre su fortaleza. La 1.3 trae la parte 1 (Viento, Natura y Agua) y la 1.7 la parte 2 (Fuego, Tierra y Hielo). El plan completo:
+  - Orbes, en orden y con el nivel del jefe: Viento/Vera 10, Natura/Silvana 18, Agua/Nerea 26, Fuego/Ignar 34, Tierra/Tarek 42, Hielo/Eira 50, Rayo 58, Luz/Aurelio 66, Sombra 74, Forja/Brasa 82. Al final Vhorr, 85 a 90, el único con diez armas: empieza como hombre y cambia en pleno combate. Las armas llegan al nivel 100.
   - Un jefe con orbe solo usa armas de su elemento. Al perder, un Corrompido cae en **sueño eterno** hasta que caiga Vhorr. Los **Juramentados** lo siguen por gusto y no duermen. De ambos puedes quedarte un arma.
   - Kael, el rival, quiere vencer a Vhorr antes que nadie; al llegar lo encontrarás en el suelo.
-  - Las zonas que todavía no toca abrir piden la marca `parte2`, que nadie da aún. Volcán, Ruinas y Bastión conservan sus mapas para la siguiente parte.
-  - Todo está en `25-cronica.js`: rivales (`lado`, `orbe`), misiones principales (`PRINCIPAL`), encargos, mejoras y `renueva`, que pasa las partidas de la historia anterior a esta sin quitarles armas ni objetos.
+  - Vhorr le quita a Kael su katana en el Cañón Roto; Kael sigue con armas prestadas y se va a la Torre. Falta que la recupere (`k5`, `Antares`).
+  - Vhorr habla por la boca de algunos Corrompidos (`voz`), cada vez con menos paciencia. Al cerrar la parte 2, Brasa dice una frase que no es suya: prepara su caída.
+  - Cada orbe da un poder en el mapa (`orbe` en `FIELD`): Fuego quema raíces, Tierra rompe peñas y Hielo congela agua honda. Seis secretos en zonas viejas solo se abren así (`SECRETOS`).
+  - A los Juramentados con `perdon` se les puede dejar ir. Queda la marca `perdon_<id>`, viven en la aldea y tienen que ayudar en el final.
+  - El Bastión pide la marca `parte3`, que nadie da aún.
+  - La parte 1 está en `25-cronica.js` y la 2 en `27-cronica2.js`: rivales (`lado`, `orbe`), misiones principales (`PRINCIPAL`), encargos, mejoras y `renueva`, que pasa las partidas de la historia anterior a esta sin quitarles armas ni objetos.
 - **Fraguas:** una por región. Reparan, mejoran (+2% por mejora; el tope sube con cada orbe), forjan y guardan en su **Cofre** las armas que no caben en el cinturón de cinco.
-- **Encargos:** diecisiete personas con un «!» sobre la cabeza piden ayuda y pagan con premios. Se siguen en Menú → Misiones, junto con la misión principal.
+- **Encargos:** hay veintiocho; quien tiene uno lleva un «!» sobre la cabeza. Piden ayuda y pagan con premios. Se siguen en Menú → Misiones, junto con la misión principal.
 - **Nombres:** cualquier arma puede tener nombre propio, desde el Arsenal, el Cofre o su ficha, y al domarla o forjarla.
 - Zaah vive en penumbra: cada zona tiene su sombra (`NOCHE`, en `src/14-mundo.js`) y la abren faroles, ventanas, yunques y lava.
 - Todo el arte, la música y los efectos se generan con código. No hay imágenes ni audios de otros.
@@ -100,6 +104,7 @@ JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen e
 | `18-duelo.js` | Duelo del día |
 | `19-misiones.js` | Encargos y Kael |
 | `24-zonas.js`, `25-cronica.js` | Zonas y crónica de la parte 1 |
+| `26-zonas2.js`, `27-cronica2.js` | Zonas y crónica de la parte 2 |
 | `99-main.js`, `pagina.html` | Arranque y página |
 
 Lo guardado usa las claves `forjalma.save.v1`, `forjalma.opts.v1` y `forjalma.copias.v1`. Si cambia el formato, las partidas anteriores tienen que seguir abriendo.
@@ -112,7 +117,7 @@ Desde esta carpeta. Las que abren el juego usan Playwright.
 |---|---|
 | `NODE_PATH=$(npm root -g) npm test` | Reglas de combate, mundo alcanzable, forja, tienda, guardado y controles en PC y celular |
 | `NODE_PATH=$(npm root -g) node pruebas/misiones.js` | Los encargos, las apariciones de Kael, los Corrompidos, las mejoras, los nombres de armas y las partidas viejas. También corre con `npm test` |
-| `NODE_PATH=$(npm root -g) node pruebas/campana.js espada fuego` | Juega sola la historia publicada, de principio a fin, y dice cuántas veces perdió |
+| `NODE_PATH=$(npm root -g) node pruebas/campana.js espada fuego` | Juega sola la historia publicada, de principio a fin, y dice cuántas veces perdió. Acepta segundos, 1 o 2 armas y la parte donde empieza: `espada fuego 90 2 2` |
 | `NODE_PATH=$(npm root -g) node pruebas/aparato.js` | Sin internet, versión nueva, copias, archivo, cuenta, control, Atrás y duelo del día. La nube es de mentira: no toca la verdadera. También corre con `npm test`; acepta una parte: `copias`, `internet`, `control` o `cuenta` |
 | `node pruebas/dificultad.js` | Probabilidad de ganar a cada jefe según tu nivel |
 

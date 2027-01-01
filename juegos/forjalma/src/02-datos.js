@@ -182,7 +182,7 @@ const ITEMS = {
   acero: { n: 'Acero', cat: 'metal', price: 220, tier: 1, d: 'Metal base. Tres lingotes forjan un arma de Nv. 12.', ic: ['ingot', '#6c98c8'] },
   mithril: { n: 'Mithril', cat: 'metal', price: 700, tier: 2, d: 'Metal base. Tres lingotes forjan un arma de Nv. 21.', ic: ['ingot', '#78e0d0'] }
 };
-const METAL = [{ id: 'hierro', lv: 5, iv: 8 }, { id: 'acero', lv: 12, iv: 16 }, { id: 'mithril', lv: 21, iv: 24 }];
+const METAL = [{ id: 'hierro', lv: 5, iv: 8 }, { id: 'acero', lv: 12, iv: 16 }, { id: 'mithril', get lv() { return [21, 21, 21, 24, 31, 39, 46][Math.min(6, emblems())]; }, iv: 24 }];
 for (const t of TYPE_IDS.slice(1)) ITEMS['nucleo_' + t] = { n: 'Núcleo de ' + TYPES[t].n, cat: 'nucleo', price: 280, el: t, d: `Infunde ${TYPES[t].n} al forjar un arma nueva.`, ic: ['orb', TYPES[t].r[2]] };
 const STONE_C = { solar: '#ff9830', abisal: '#3070d8', tormenta: '#f0d030', astral: '#ffe8f0', umbria: '#7040a8' };
 for (const b in BRANCH) ITEMS['piedra_' + b] = {
