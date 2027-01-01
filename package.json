@@ -10,6 +10,8 @@
     "email:apply": "node scripts/apply-auth-email-templates.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.3",
+    "@fontsource/atkinson-hyperlegible-next": "^6.0.1",
     "@fontsource/figtree": "^6.0.0",
     "@fontsource/jersey-15": "^6.0.0",
     "@fontsource/lilita-one": "^6.0.0",

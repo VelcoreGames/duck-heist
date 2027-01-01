@@ -1,0 +1,28 @@
+import { ACCIONES, FIGURAS } from '../dibujos';
+import { PALOS, daDe, nombreNaipe, paloDe, valorDe } from '../naipes';
+const mas = (n: number) => `+${n}`;
+import { Trazos } from './Trazos';
+
+/** La figura de un color. Los colores salen de la familia que la rodea. */
+export const Figura = ({ palo }: { palo: number }) => <Trazos d={FIGURAS[palo]} />;
+const Cuatro = () => <span className="cuatro">{PALOS.map((p, i) => <span key={p.t} className={`f-${p.color}`}><Figura palo={i} /></span>)}</span>;
+
+/** Una carta de Última carta. */
+export function Naipe({ n }: { n: number }) {
+  const palo = paloDe(n), v = valorDe(n), da = daDe(n), numero = v > 0 && v < 10;
+  const esquina = palo === null ? (v === 13 ? null : <b>{mas(da)}</b>) : <>{v < 10 ? <b>{v}</b> : da ? <b>{mas(da)}</b> : null}<Figura palo={palo} /></>;
+  return (
+    <span className={`naipe ${palo === null ? 'comodin' : `f-${PALOS[palo].color}`}`} role="img" aria-label={nombreNaipe(n)}>
+      <span className="naipe-papel" aria-hidden="true">
+        <span className="naipe-esquina">{esquina}</span>
+        <span className="naipe-centro">
+          {palo === null ? <><Cuatro />{da > 0 && <span className="naipe-frase" data-suma>{mas(da)}</span>}</> : numero ? <><Figura palo={palo} /><b>{v}</b></> : <><Trazos d={ACCIONES[da ? 12 : v]} />{da > 0 && <b>{mas(da)}</b>}</>}
+        </span>
+        <span className="naipe-esquina abajo">{esquina}</span>
+      </span>
+    </span>
+  );
+}
+
+/** El montón de donde se toma. */
+export const Dorso = () => <span className="naipe dorso" aria-hidden="true"><span className="naipe-papel"><span /></span></span>;

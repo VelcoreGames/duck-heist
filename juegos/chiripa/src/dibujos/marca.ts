@@ -1,0 +1,2 @@
+/** La marca: un piso de cuatro mosaicos y una ficha puesta en uno. No lleva letras, para que sirva con cualquier nombre. */
+export const MARCA = '<path fill="#146350" d="M4 4h44v44H4z"/><path fill="#f2b632" d="M52 4h44v44H52z"/><path fill="#ef94ac" d="M4 52h44v44H4z"/><path fill="#2b3f94" d="M52 52h44v44H52z"/><circle cx="74" cy="76.5" r="16.500" fill="#0d1745"/><circle cx="74" cy="72.500" r="16.500" fill="#fff"/><circle cx="74" cy="72.500" r="9.500" fill="none" stroke="#2b3f94" stroke-width="3"/>';
