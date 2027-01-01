@@ -46,6 +46,9 @@ async function guardaTodo() {
   const pagina = await fetch(ENTRADA, { cache: 'no-store' });
   if (!buena(pagina, 'text/html')) return false;
   await c.put(ENTRADA, pagina);
+  // En la primera visita, la cuenta se pide antes de que este archivo esté al mando: se guarda aquí.
+  const cuenta = await fetch(CUENTA).catch(() => null);
+  if (cuenta && buena(cuenta, 'javascript')) await c.put(CUENTA, cuenta);
   for (const u of hay) if (new URL(u).pathname.startsWith(ARCHIVOS) && !lista.includes(u)) await c.delete(u);
   return true;
 }

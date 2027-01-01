@@ -94,5 +94,5 @@ test('solitarios: jugando al azar no se pierde ninguna carta', () => {
 });
 test('palabra secreta: en difícil avisa qué pista se olvidó y nunca rechaza la buena', () => {
   const e = (s: string, ...van: string[]) => ({ nivel: 'dificil', s, van, dia: null });
-  assert.match(Pa.olvida(e('perro', 'pasto'), 'carro')!, /P va en el lugar 1/); assert.match(Pa.olvida(e('perro', 'rueda'), 'pollo')!, /llevar la/); assert.match(Pa.olvida(e('perro', 'error'), 'pardo')!, /2 veces la R|va en el lugar/); assert.equal(Pa.olvida(e('perro', 'tigre', 'carro'), 'perro'), null); assert.equal(Pa.olvida(e('perro'), 'gatos'), null);
+  assert.match(Pa.olvida(e('perro', 'pasto'), 'carro')!, /P va en el lugar 1/); assert.match(Pa.olvida(e('perro', 'rueda'), 'pollo')!, /llevar la/); assert.match(Pa.olvida(e('perro', 'error'), 'cerdo')!, /2 veces la R/); assert.equal(Pa.olvida(e('perro', 'tigre', 'carro'), 'perro'), null); assert.equal(Pa.olvida(e('perro'), 'gatos'), null);
 });

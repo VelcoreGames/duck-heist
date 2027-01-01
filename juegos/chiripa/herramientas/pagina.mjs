@@ -2,15 +2,12 @@
 // Uso: node juegos/chiripa/herramientas/pagina.mjs. Si cambia el cartel, súbele el número aquí y en sitio/juegos.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { buildSync } from 'esbuild';
 import { MARCA } from '../src/dibujos/marca.ts';
 import { DIBUJO } from '../src/dibujos/juegos.ts';
 import { trazo } from '../src/dibujos/trazo.ts';
+import { GRUPOS, juegoDe } from './lista.mjs';
 
 const de = r => fileURLToPath(new URL(r, import.meta.url)), SITIO = de('../../../sitio/');
-globalThis.location ??= { search: '' }; globalThis.matchMedia ??= () => ({ matches: false });
-const { code } = { code: buildSync({ entryPoints: [de('../src/textos.ts')], bundle: true, format: 'esm', write: false, logLevel: 'error' }).outputFiles[0].text };
-const { GRUPOS, juegoDe } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
 
 const EN = { ajedrez: 'Chess', damas: 'Checkers', chinas: 'Chinese checkers', domino: 'Dominoes', cuatro: 'Four in a row', reversi: 'Flip', naval: 'Sea battle', timbiriche: 'Dots and boxes', gato: 'Tic-tac-toe', cinco: 'Five in a row', molino: 'Mill', mancala: 'Mancala', backgammon: 'Backgammon', ultima: 'Last card', conquian: 'Conquián', poker: 'Poker', veintiuna: 'Twenty-one', brisca: 'Brisca', escoba: 'Escoba', solitario: 'Solitaire', spider: 'Spider', blanca: 'Free cells', trece: 'Thirteens', picos: 'Three peaks', sudoku: 'Sudoku', minas: 'Mine finder', dosmil: '2048', nono: 'Hidden picture', quince: 'Fifteen', hanoi: 'Tower of Hanoi', senku: 'Jump and clear', secreta: 'Secret word', sopa: 'Word search', adivina: 'Guess the word', bloques: 'Blocks', mahjong: 'Mahjong', tubos: 'Sort the colors', memoria: 'Memory', repite: 'Repeat the tune' };
 const GEN = { tableros: 'Boards', cartas: 'Cards', solitarios: 'Solitaire', pensar: 'Puzzles', palabras: 'Words', mana: 'Eye and hand' };
