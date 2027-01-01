@@ -10,14 +10,18 @@ import { entreGuardias } from './tactica';
 
 const sala = (e: ReturnType<typeof motorDe>) => e.map.rooms.get(e.currentKey)!;
 
+/** A qué distancia se mide cada una: las de cerca, pegadas; el soplete, a lo que llega; las demás, a media sala. */
+const aDonde = (id: string): [number, number] => { const k = WEAPONS[id].cerca; return k ? [k.alcance * .6, k.alcance * .95] : id === 'brulee_torch' ? [40, 65] : [80, 140]; };
+/** Lo que pega en promedio a las dos distancias a las que se usa. */
+export const pegaDe = (id: string, caso: 'uno' | 'tres' | 'jefe') => { const [a, b] = aDonde(id); return (pega(id, caso, a) + pega(id, caso, b)) / 2; };
 /** Cuánto pega por segundo cada arma: `uno` contra un guardia que camina de lado, `tres` contra tres juntos, `jefe` contra uno grande. */
-function pega(arma: string, caso: 'uno' | 'tres' | 'jefe', lejos: number, fuerza = 1): number {
-  const e = motorDe(arma), c = getContentOf(e), p = e.player, grande = caso === 'jefe', size = grande ? 40 : 16, w = WEAPONS[arma], cx = CANVAS_WIDTH / 2, cy = 176;
+function pega(arma: string, caso: 'uno' | 'tres' | 'jefe', lejos: number, fuerza = 1, semilla = 'ATRACO1'): number {
+  const e = motorDe(arma, [], semilla), c = getContentOf(e), p = e.player, grande = caso === 'jefe', size = grande ? 40 : 16, w = WEAPONS[arma], cx = CANVAS_WIDTH / 2, cy = 176;
   const l = (caso === 'tres' ? [[0, 0], [26, -12], [22, 16]] : [[0, 0]]).map(([x, y]) => ({ x, y, g: guardia(e, cx, cy, { size, speed: 0 }) })); let antes = 0;
   const donde = (t: number) => Math.sin(t * (grande ? .55 : 1.1)) * 34; p.x = cx - lejos - 7; p.y = cy - 8; p.damageMultiplier = fuerza;
   for (let f = 0; f < 60 * 12; f++) {
-    const t = f / 60; for (const { x, y, g } of l) { g.x = cx + x - size / 2; g.y = cy + y + donde(t) - size / 2; g.vx = g.vy = 0; g.hp = Math.max(g.hp, 5e5); } p.x = cx - lejos - 7; p.y = cy - 8; p.iFrames = 60;
-    e.mouseX = cx; e.mouseY = cy + donde(t + (w.rayo ? 0 : lejos / w.projectileSpeed / 60)); e.mouseDown = true; updateEngine(e); if (e.state !== GameState.PLAYING) e.state = GameState.PLAYING; c.pickups.length = 0; if (f === 119) antes = e.run.dmgDealt;
+    const t = f / 60; for (const { x, y, g } of l) { g.x = cx + x - size / 2; g.y = cy + y + donde(t) - size / 2; g.vx = g.vy = 0; g.hp = Math.max(g.hp, 5e5); if (arma === 'toothpick_crossbow') g.stunned = 0; } p.x = cx - lejos - (grande && w.cerca ? 12 : 0) - 7; p.y = cy - 8 + (w.cerca ? donde(t) : 0); p.vx = p.vy = 0; p.iFrames = 60;
+    e.mouseX = cx; e.mouseY = cy + donde(t + (w.rayo || w.cerca ? 0 : lejos / w.projectileSpeed / 60)); e.mouseDown = true; updateEngine(e); if (e.state !== GameState.PLAYING) e.state = GameState.PLAYING; c.pickups.length = 0; if (f === 119) antes = e.run.dmgDealt;
   }
   return (e.run.dmgDealt - antes) / 10;
 }
@@ -43,12 +47,12 @@ export function revisaEquilibrio(prueba: Prueba) {
   });
   prueba('equilibrio, el arma con la que se empieza es la que menos pega: a uno, a varios y a los jefes', () => {
     const mal: string[] = [], base = 'quack_blaster';
-    for (const caso of ['uno', 'tres', 'jefe'] as const) { const de = (a: string) => (pega(a, caso, 80) + pega(a, caso, 140)) / 2, suya = de(base); for (const id of Object.keys(WEAPONS)) { if (id === base) continue; const v = de(id); if (v < suya * 1.15) mal.push(`${WEAPONS[id].name.toLowerCase()} a ${caso}: ${v.toFixed(1)} y la primera ${suya.toFixed(1)}`); } }
+    for (const caso of ['uno', 'tres', 'jefe'] as const) { const de = (a: string) => pegaDe(a, caso), suya = de(base); for (const id of Object.keys(WEAPONS)) { if (id === base) continue; const v = de(id); if (v < suya * 1.15) mal.push(`${WEAPONS[id].name.toLowerCase()} a ${caso}: ${v.toFixed(1)} y la primera ${suya.toFixed(1)}`); } }
     return mal;
   });
   prueba('equilibrio, las barras de la primera arma también son las más bajas', () => Object.values(WEAPONS).filter(w => w.id !== 'quack_blaster' && w.bars.dmg + w.bars.rate <= WEAPONS.quack_blaster.bars.dmg + WEAPONS.quack_blaster.bars.rate).map(w => w.name.toLowerCase()));
   prueba('equilibrio, pegar 10 % más fuerte se nota con cualquier arma, también con las de golpe chico', () => Object.keys(WEAPONS).flatMap(id => {
-    const con = (x: number) => { setGameRandomSeed('FUERZA'); return pega(id, 'jefe', 80, x); }, r = con(1.1) / con(1);
+    const con = (x: number) => ['FUERZA', 'FUERZA2', 'FUERZA3', 'FUERZA4'].reduce((o, s) => { setGameRandomSeed(s); return o + pega(id, 'jefe', aDonde(id)[0], x, s); }, 0), r = con(1.1) / con(1);
     return r < 1.06 || r > 1.14 ? [`${id}: ×${r.toFixed(3)}`] : [];
   }));
   prueba('equilibrio, nadie de la banda empieza con un arma mejor que la misma encontrada', () => BANDA.filter(b => b.pega > 1).map(b => `${b.id}: ×${b.pega}`));

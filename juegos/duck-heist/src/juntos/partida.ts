@@ -6,6 +6,7 @@
 import { limpiaUsuario } from '../amigos/amigos';
 import { fijaAlerta, subeAlerta, type Motivo } from '../atraco/alerta';
 import { frena } from '../atraco/armas';
+import type { Tajo } from '../atraco/cerca';
 import { lugarPan, nuevaFuga } from '../atraco/fuga';
 import { rayos, RAYO } from '../atraco/guardias';
 import { aspectoDe, BANDA, escogido, libre, quienEs, type Quien } from '../banda/banda';
@@ -50,7 +51,7 @@ const MAS_CERCA = .6;
 /** Sin fin: lo que tienen los demás para escoger desde que termina el primero, y lo que se espera a que contesten que ya. */
 const PARA_ESCOGER = 25000, CONTESTAN = 2500, PELIGROS: EndlessHazardKind[] = ['laser_cross', 'hot_corners', 'shock_ring'];
 /** Lo que se ve y ya no tiene caso si llega tarde. */
-const DE_VISTA = new Set(['b', 'q', 'rayo', 'boom', 'granada']);
+const DE_VISTA = new Set(['b', 'q', 'rayo', 'boom', 'granada', 'tajo']);
 /** Lo que mueve la alerta por algo que hizo una persona; lo demás lo cuenta quien abrió. */
 const PROPIAS = new Set<Motivo>(['escandalo', 'pleito', 'caos', 'interroga', 'soborno']);
 
@@ -264,6 +265,7 @@ export class PartidaJuntos implements Juntos {
     if (this.ajeno || !this.espejo) return; let q = this.paso1.get(g.id); if (!q) this.paso1.set(g.id, q = { dmg: 0, crit: false, piezas: {} });
     if (pieza) q.piezas[pieza] = (q.piezas[pieza] ?? 0) + dmg; else q.dmg += dmg; q.crit ||= crit;
   }
+  tajo(j: Tajo) { this.avisa('tajo', this.lugar, j.arma, [r2(j.a), j.n, j.tarda, j.dura, j.total, r1(j.alcance), r2(j.arco)]); }
   rompe(tx: number, ty: number) { if (!this.ajeno) this.avisa('o', this.n, tx, ty); }
   despeja() { return !!this.foto && this.foto.n === this.n && !!(this.foto.e & 2) && !cuidan(this.c); }
   limpio() { if (this.e.player.hp <= 0) this.arriba(); if (!this.espejo) this.llaveCayo = this.c.pickups.some(p => p.type === 'bank_key'); this.usados = this.usadosAhora(); }
@@ -492,7 +494,7 @@ export class PartidaJuntos implements Juntos {
   }
   /** Entre una ronda y otra nadie se va de la arena: la foto de hace un instante trae el número de la anterior. */
   private casiAqui(n: number) { return this.sinFin && this.fase === 'juega' && this.n > 1 && n === this.n - 1; }
-  private mueveA(g: Gente, a: FotoPollito, b: FotoPollito, k: number, pasado: number, ya: FotoPollito) { const p = g.p; ponPollito(p, a, b, k, pasado); p.hp = ya[5]; p.maxHp = ya[6]; g.levanta = a[16]; g.aQuien = a[17]; g.parpadea = !!a[18]; p.corona = this.e.run.rosca?.corona === g.lugar; if (p.quackWave > 0) p.quackWave--; if (g.rayo && --g.rayo.vida <= 0) g.rayo = null; }
+  private mueveA(g: Gente, a: FotoPollito, b: FotoPollito, k: number, pasado: number, ya: FotoPollito) { const p = g.p; ponPollito(p, a, b, k, pasado); p.hp = ya[5]; p.maxHp = ya[6]; g.levanta = a[16]; g.aQuien = a[17]; g.parpadea = !!a[18]; p.corona = this.e.run.rosca?.corona === g.lugar; if (p.quackWave > 0) p.quackWave--; if (p.tajo && ++p.tajo.t > p.tajo.total + 30) p.tajo = null; if (g.rayo && --g.rayo.vida <= 0) g.rayo = null; }
   /** Saca lo que ya toca ver a esta hora. */
   private reparte(l: Suceso[], h: number, tope: number, de?: Gente) {
     let i = 0; for (; i < l.length && l[i][1] <= h && l[i][1] < tope; i++) { const s = l[i]; if (!(DE_VISTA.has(s[0]) && h - s[1] > 1000)) this.seVe(s, de); } if (i) l.splice(0, i);
@@ -507,6 +509,7 @@ export class PartidaJuntos implements Juntos {
     else if (que === 'bomba') (c.airStrikes ??= []).push(...(d[1] as NonNullable<RoomContent['airStrikes']>).map(a => { this.vistas.add(a); return a; }));
     else if (que === 'charco') for (const p of d[1] as RoomContent['puddles']) { const q = { ...p, ajeno: true }; this.vistas.add(q); c.puddles.push(q); }
     else if (que === 'rayo') { if (g) g.rayo = { puntos: d[1] as number[][], vida: 9 }; if (e.frame % 3 === 0) playShoot('quack_laser', g?.p.x); if (de) this.oyen(de); }
+    else if (que === 'tajo') { if (g && WEAPONS[d[1] as string]?.cerca) { const [a, n, tarda, dura, total, alcance, arco] = d[2] as number[], arma = d[1] as string; g.p.tajo = { arma, a, n, t: 0, tarda, dura, total, alcance, arco, golpe: 0, quema: false, ya: [], deOtro: true }; playShoot(arma, g.p.x); } }
     else if (que === 'granada') { const q = { ...(d[1] as GameEngine['grenades'][number]), deOtro: true }; this.vistas.add(q); e.grenades.push(q); }
     else if (que === 'cebo') { if (!e.decoy || e.decoy.ajeno) { const [x, y, life] = d[1] as number[]; e.decoy = { x, y, life, explosive: false, ajeno: true }; this.cebo = e.decoy; } }
     else if (que === 'boom') { const [, x, y, radio, amiga, arde, duele] = d as number[]; truena(e, x, y, radio, !!amiga, !!arde, !!duele); if (!amiga) playExplosion(x); }

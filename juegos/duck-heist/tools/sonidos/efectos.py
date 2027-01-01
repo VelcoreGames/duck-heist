@@ -82,7 +82,7 @@ pon('paso_lamina', -36, *varias(lambda q, t: junta((0, 0, r(q, .13, t)), (0, -8,
 pon('brinco', -21, *varias(lambda f, k, t: junta((0, 0, soplo(.2, f, f * 2.6, .5, .25, 1.4)), (.0, -7, r(k, .18, t)), (.01, -13, pato(.07, 480, 9))), (620, K + 'cloth2', 1.2), (560, K + 'cloth4', 1.35), (700, K + 'cloth1', 1.5)))
 pon('brinco_listo', -29, junta((0, 0, soplo(.1, 900, 2600, .4, .5)), (.05, -2, corcho(880, .06))))
 
-# ------------------------------------------------------------------ las trece armas
+# ------------------------------------------------------------------ las trece armas de siempre
 A = {}
 A['quack_blaster'] = (-21, varias(lambda b, s, f: junta((0, -2, pato(.1, b, s, .2, 1.1, -8)), (0, 0, corcho(f)), (0, -6, golpe(150, .07, 48)), (.006, -15, r(P + 'crunch.3', .09, 1.3))), (470, 21, 560), (500, 22, 610), (445, 23, 520), (485, 24, 585)))
 A['breadcrumb_shotgun'] = (-15, varias(lambda g, c1, c2, t: cuarto(junta((0, 0, golpe(88, .24, 20, .5)), (0, -3, r(g, .2, t)), (.004, -2, r(c1, .28, 1.25)), (.05, -9, r(c2, .3, 1.5)), (0, -6, soplo(.16, 2600, 500, .8, .04))), -22, .3),
@@ -273,6 +273,25 @@ for k, x in aires.items():
     clips[k] = [np.clip(parejo(x, -27), -.97, .97)]
     # Un pedacito del principio pegado al final: el MP3 no deja brincos en la costura.
     clips[k] = [np.concatenate([clips[k][0][-n(.03):], clips[k][0], clips[k][0][:n(.06)]])]
+
+# ------------------------------------------------------------------ las once armas de la 1.7: al final, para que las de antes no cambien
+N = {}
+# De cerca: primero el aire que corta; el golpe contra el guardia lo ponen los impactos de siempre.
+N['bread_sword'] = (-21, varias(lambda f, c, t: junta((0, 0, soplo(.17, f, f * 2.4, .55, .45, 1.2)), (.01, -9, r(c, .1, t)), (0, -10, golpe(140, .08))), (620, P + 'crunch.3', 1.3), (700, P + 'crunch.4', 1.5), (560, P + 'crunch.6', 1.4), (660, P + 'crunch.3', 1.6)))
+N['quack_katana'] = (-22, varias(lambda f, t, g: junta((0, 0, soplo(.15, f, f * 2.2, .35, .35, 1.4)), (.0, -7, r(K + 'drawKnife3', .2, t)), (.02, -13, tintin(g, .35, 11, .9))), (1500, 1.25, 2637), (1750, 1.4, 2960), (1350, 1.15, 2489), (1620, 1.5, 2794)))
+N['dough_hammer'] = (-13, varias(lambda f, m, q: cuarto(junta((0, -6, soplo(.24, 240, 900, .6, .8)), (.2, 0, golpe(f, .4, 11, .7)), (.2, -2, r(m, .3, .7)), (.21, -6, r(q, .4, .9))), -17, .5, 2600), (58, M + 'metal_slam_01', RO + 'rock_falling_01'), (64, C + 'metal_08', RO + 'rock_falling_03'), (54, M + 'metal_slam_01', RO + 'rock_falling_06')))
+N['rolling_bat'] = (-18, varias(lambda f, w, t: junta((0, -1, soplo(.19, f, f * 2.2, .5, .6)), (.07, 0, r(w, .16, t)), (.07, -3, golpe(130, .14, 26))), (420, M + 'wood_hit_07', .9), (480, M + 'wood_hit_02', 1.0), (380, M + 'wood_hit_05', .85)))
+N['butter_knives'] = (-27, varias(lambda f, t, q: junta((0, 0, soplo(.07, f, f * 1.8, .4, .3)), (0, -5, r(q, .07, t))), (2400, 1.9, K + 'drawKnife3'), (2800, 2.2, K + 'drawKnife3'), (2100, 1.6, K + 'metalClick'), (2600, 2.0, K + 'metalLatch')))
+N['giant_fork'] = (-21, varias(lambda f, g, k: junta((0, 0, soplo(.15, f, f * 2.6, .4, .3, 1.3)), (.03, -5, tintin(g, .3, 12, 1)), (.03, -8, tintin(g * 1.19, .26, 13, 1)), (.02, -8, r(k, .12, 1.2))), (900, 1318.5, C + 'dishes_01'), (1020, 1480, C + 'dishes_02'), (820, 1244.5, C + 'dishes_04')))
+N['mixer_saw'] = (-27, varias(lambda f, s: junta((0, 0, filtra(np.tanh(3 * (seno(f, f * 1.04, .1, 2) + .6 * seno(f * 2.02, f * 2.1, .1, 2))), 'low', 2600)), (0, -7, r(M + 'metal_sheet_02', .09, 1.6 + s * .1)), (0, -9, soplo(.09, 1800, 2400, .6, .3))), (176, 0), (182, 1), (170, 2), (188, 3)))
+# De lejos
+N['toothpick_crossbow'] = (-22, varias(lambda f, w, t: junta((0, 0, resorte(f, .14, 26, 24, 8)), (0, -2, r(w, .1, t)), (.01, -6, soplo(.14, 2600, 900, .35, .05)), (0, -9, golpe(170, .06, 50))), (300, M + 'wood_hit_08', 1.4), (335, M + 'wood_hit_09', 1.5), (280, K + 'beltHandle2', 1.3)))
+N['brulee_torch'] = (-27, varias(lambda f, q, d: junta((0, 0, soplo(.15, f, f * 1.3, 1.0, .35)), (0, -4, r(q, .15, 1.3, d)), (0, -12, golpe(90, .08))), (520, RP + 'spell_fire_02', .1), (600, RP + 'spell_fire_04', .15), (460, RP + 'spell_fire_06', .1), (560, RP + 'spell_fire_02', .25)))
+N['popcorn_pot'] = (-17, varias(lambda f, c, m: cuarto(junta((0, 0, corcho(f, .13, 24)), (0, -2, golpe(104, .18, 20)), (.01, -7, r(m, .2, 1.1)), (.05, -11, r(c, .16, 1.5))), -22, .3), (250, P + 'crunch.3', C + 'pot_01'), (280, P + 'crunch.5', C + 'pot_02'), (230, P + 'crunch.6', C + 'pot_01')))
+N['zap_microwave'] = (-20, varias(lambda a, m, g: junta((0, 0, chispa(a, a * .4, .16, m, 4.2, 12)), (0, -5, soplo(.12, 5200, 1400, .5, .05)), (0, -6, golpe(120, .09, 34)), (.05, -11, tintin(g, .35, 8, .3))), (1900, 1.41, 1976), (2150, 1.37, 2093), (1700, 1.47, 1865)))
+for k, (v, xs) in N.items():
+    pon('arma_' + k, v, *xs)
+pon('palomitas', -17, *varias(lambda s: junta(*[(float(np.random.default_rng(s + i).uniform(0, .16)), -float(np.random.default_rng(s + 50 + i).uniform(0, 7)), corcho(float(np.random.default_rng(s + 90 + i).uniform(480, 1150)), .05, 60)) for i in range(9)], (0, -3, golpe(125, .12, 30)), (0, -8, r(P + 'crunch.4', .12, 1.5))), 310, 420, 530))
 
 guarda('efectos', clips, {'orilla': .03, 'oido': metas}, 72)
 print(len(usadas), 'grabaciones')

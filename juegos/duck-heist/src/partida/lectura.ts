@@ -2,7 +2,7 @@
 // juego: solo lee. La regla de qué se ve en cada momento vive aquí y no en Hud.tsx.
 import { ALCANCE_PAN, CADA_OLA, dichoPisos, TARJETA_PAN } from '../atraco/fuga';
 import { aceptaSoborno, ALCANCE_SOBORNO, conSirenas, EXPLICA, nivelDeAlerta, precioSoborno, sirenas } from '../atraco/alerta';
-import { seCalienta } from '../atraco/armas';
+import { seAhoga, seCalienta } from '../atraco/armas';
 import { CANVAS_HEIGHT as H, CANVAS_WIDTH as W, DIR_VECTORS, DOOR_TILE, GameState, RoomType, type Dir } from '../game/constants';
 import { shopPrice } from '../game/engine';
 import { ACTIVE_ITEMS, ITEMS, WEAPONS } from '../game/data';
@@ -258,7 +258,7 @@ export const jugando = (e: GameEngine) => e.state === GameState.PLAYING && !e.sw
 /** Cuánto lleva el arma: recarga (de 0 a 1), calor o carga. */
 export function llenado(e: GameEngine): number {
   const p = e.player, w = p.weapons[p.activeWeapon]; if (!w) return 0;
-  if (seCalienta(w.id)) return w.id === 'quack_laser' && p.overheat > 0 ? 1 : Math.min(1, p.heat / 100);
+  if (seCalienta(w.id)) return seAhoga(w.id) && p.overheat > 0 ? 1 : Math.min(1, p.heat / 100);
   if (w.carga) return Math.min(1, p.charge / w.carga);
   return w.fireRate < 22 ? 1 : Math.max(0, Math.min(1, 1 - p.fireCooldown / w.fireRate)); // las rápidas parpadearían en cada disparo
 }

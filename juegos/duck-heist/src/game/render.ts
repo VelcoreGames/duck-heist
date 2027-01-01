@@ -18,6 +18,7 @@ import { WEAPONS, ITEMS, ACTIVE_ITEMS, BOSSES, SUBBOSSES, ENEMIES, RARITY_COLORS
 import { activeWeapon, currentRoomOf, getContentOf } from './engine';
 import { drawItemIcon } from './itemArt';
 import { drawHeldWeapon, heldWeapon } from './heldWeapons';
+import { pintaEstela, pintaMango, poseDe, TALLA } from '../atraco/pintaCerca';
 import { drawKawaiiEnemy } from './kawaiiEnemies';
 import { drawKawaiiDoor } from './kawaiiRoom';
 import { pintaBala } from './balas';
@@ -234,6 +235,8 @@ function drawEndlessArenaMood(ctx:CanvasRenderingContext2D,engine:GameEngine,f:n
 
 // Pato armado: cuerpo, manos y arma en la dirección de apuntado.
 // Separado de renderWorld para poder revisarlo en una hoja de sprites.
+/** Las que no avientan casquillo al disparar. */
+const SIN_CASQUILLO=new Set(['quack_laser','homing_crumbs','feather_gun','toothpick_crossbow','brulee_torch','popcorn_pot','zap_microwave']);
 export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['player'],weapon:ReturnType<typeof activeWeapon>,skinId:string,aimDir:'up'|'down'|'left'|'right',f:number,conCorona=!!p.corona){
   const currentWeapon=weapon;
   const recoilPower=currentWeapon.id==='plasma_baker'?3.15:currentWeapon.id==='baguette_launcher'?2.8:
@@ -260,7 +263,7 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   const bodyK=heroScale/1.18;
   // El arma y las manitas no bajan tanto como el cuerpo: un pollito con una
   // pistola grandota se lee mejor (y se ve más chiquito).
-  const gunPx=Math.max(heroScale,.82),handPx=Math.max(heroScale,.72);
+  const gunPx=Math.max(heroScale,.82)*(weapon.cerca?TALLA:1),handPx=Math.max(heroScale,.72);
   const drawBody=()=>{
     ctx.save();
     ctx.translate(drawX+7,drawY+9+interact*1.5);
@@ -280,8 +283,11 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   // queda boca abajo (se voltea al apuntar a la izquierda), pasa detrás del
   // pato al apuntar hacia arriba y las manitas son redondas y sin rotar, así
   // se ven iguales en las 360 direcciones.
-  const aimX=Math.cos(p.facingAngle),aimY=Math.sin(p.facingAngle);
-  const gunFlip=aimX<-.02?-1:1;
+  // Las de cerca giran y se adelantan con la mano (src/atraco/pintaCerca.ts); mientras dura el golpe, hacia donde salió.
+  const tajo=currentWeapon.cerca&&p.tajo?.arma===currentWeapon.id&&p.hp>0?p.tajo:null,mira=tajo&&tajo.t<=tajo.total?tajo.a:p.facingAngle;
+  const gunFlip=Math.cos(mira)<-.02?-1:1;
+  const pose=currentWeapon.cerca?poseDe(currentWeapon,tajo,f):null,mano=mira+(pose?pose.giro*gunFlip:0);
+  const aimX=Math.cos(mano),aimY=Math.sin(mano);
   const gunBehind=aimY<-.38;
   // Al apuntar hacia arriba o abajo el arma se corre a un costado del pato
   // (del lado de la mano) para que no desaparezca detrás de la cabeza ni tape
@@ -290,7 +296,7 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   const pivotX=drawX+7-aimY*gunFlip*side,pivotY=drawY+9+3*bodyK+aimX*gunFlip*side+interact*2.5;
   // La empuñadura queda a "reach" del centro; el arma se dibuja a la misma
   // escala de píxel que el pato para que todo se vea del mismo juego.
-  const reach=6.5*bodyK;
+  const reach=6.5*bodyK+(pose?.fuera??0);
   const held=heldWeapon(currentWeapon.id);
   const gripX=held.grip[0],gripY=held.grip[1];
   const muzzleLX=(held.muzzle[0]-gripX)*gunPx,muzzleLY=(held.muzzle[1]-gripY)*gunPx;
@@ -323,11 +329,12 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   const drawGunAndHands=()=>{
   ctx.save();
   ctx.translate(pivotX+aimX*reach,pivotY+aimY*reach);
-  ctx.rotate(p.facingAngle+interact*.10*gunFlip);
+  ctx.rotate(mano+interact*.10*gunFlip);
   ctx.scale(1,gunFlip);
   ctx.globalAlpha=1-interact*.38;
   ctx.translate(-weaponKick+actionX,actionY+sway*gunFlip);
   ctx.rotate(actionRot);
+  if(pose)pintaMango(ctx,currentWeapon,pose.fuera);
   ctx.scale(weaponScaleX*gunPx,weaponScaleY*gunPx);
   drawHeldWeapon(ctx,currentWeapon.id);
   // A partir de aquí las coordenadas son píxeles del arma, con la empuñadura en (0,0).
@@ -340,12 +347,14 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   }else if(currentWeapon.id==='quack_laser'){
     const hot=clamp((p.fireCooldown>0?1:0)+(p.shootFlash>0?.5:0),0,1);
     ctx.globalAlpha=.16+.22*hot;ctx.fillStyle='#ffc27a';ctx.fillRect(mX-9,mY-1,7,1);ctx.globalAlpha=1;
+  }else if((currentWeapon.id==='mixer_saw'||currentWeapon.id==='brulee_torch')&&p.heat>40){
+    const heat=p.overheat>0?1:clamp(p.heat/100,0,1);ctx.globalAlpha=(.15+heat*.45)*(p.overheat>0?.7+.3*Math.sin(f*.5):1);ctx.fillStyle=heat>.8?'#ff6b4a':'#ffc27a';ctx.fillRect(1,-5,6,3);ctx.globalAlpha=1;
   }else if(currentWeapon.id==='golden_egg_revolver'&&postShot>.1){
     ctx.globalAlpha=.35*postShot;ctx.fillStyle='#fff0a3';ctx.fillRect(2,-3,2,2);ctx.globalAlpha=1;
   }
 
   // Casquillo que salta hacia arriba al disparar.
-  if(p.shootFlash>0&&currentWeapon.id!=='quack_laser'&&currentWeapon.id!=='homing_crumbs'&&currentWeapon.id!=='feather_gun'){
+  if(p.shootFlash>0&&!SIN_CASQUILLO.has(currentWeapon.id)){
     const shellAge=6-p.shootFlash;
     ctx.globalAlpha=.85-shellAge*.09;
     ctx.fillStyle=currentWeapon.id==='breadcrumb_shotgun'?'#ff8fb1':'#ffd45e';
@@ -373,7 +382,7 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   // ven iguales en cualquier dirección.
   const {hand,shade:handShade,outline:handOutline,outlineLight:handOutlineLight,shine:handShine}=kawaiiHandColors(skinId);
   const handAt=(lx:number,ly:number)=>{
-    const ax=reach+lx-weaponKick+actionX,ay=(ly+actionY+sway*gunFlip)*gunFlip;
+    const ax=(pose?Math.min(reach,6.5*bodyK+9):reach)+lx-weaponKick+actionX,ay=(ly+actionY+sway*gunFlip)*gunFlip;
     const hx=pivotX+aimX*ax-aimY*ay,hy=pivotY+aimY*ax+aimX*ay;
     ctx.save();
     ctx.translate(hx,hy);ctx.scale(handPx*squeeze,handPx*squeeze);
@@ -389,8 +398,15 @@ export function drawArmedPlayer(ctx:CanvasRenderingContext2D,p:GameEngine['playe
   handAt(0,0);
   };
 
-  if(gunBehind){drawGunAndHands();drawBody();}
-  else{drawBody();drawGunAndHands();}
+  // El otro cuchillo, en la otra mano.
+  const otraMano=()=>{
+    if(currentWeapon.id!=='butter_knives')return;
+    const q=poseDe(currentWeapon,tajo,f,1),a=mira+q.giro*gunFlip,d=7*bodyK+q.fuera;
+    ctx.save();ctx.translate(drawX+7+Math.cos(a)*d+Math.sin(mira)*gunFlip*2,drawY+9+3*bodyK+Math.sin(a)*d-Math.cos(mira)*gunFlip*2);ctx.rotate(a);ctx.scale(gunPx,gunPx*gunFlip);ctx.globalAlpha=1-interact*.38;drawHeldWeapon(ctx,currentWeapon.id);ctx.restore();
+  };
+  if(gunBehind){otraMano();drawGunAndHands();drawBody();}
+  else{otraMano();drawBody();drawGunAndHands();}
+  if(tajo)pintaEstela(ctx,currentWeapon,tajo,drawX+7,drawY+8,gunFlip,f);
 
   if(p.shootFlash>0){
     const barrel=reach+gunLen-weaponKick,side2=muzzleLY*gunFlip;

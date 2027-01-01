@@ -28,7 +28,7 @@ export function ponPollito(p: Pollito, a: FotoPollito, b: FotoPollito, k: number
 }
 /** El cuerpo de un amigo en este aparato: nadie de aquí le pega. */
 export function cuerpo(de: Pollito): Pollito {
-  const p = structuredClone(de); Object.assign(p, { items: [], companions: [], tupper: [], iFrames: 999, vx: 0, vy: 0, quackWave: 0, moving: false, charge: 0, cargando: null }); return p;
+  const p = structuredClone(de); Object.assign(p, { items: [], companions: [], tupper: [], iFrames: 999, vx: 0, vy: 0, quackWave: 0, moving: false, charge: 0, cargando: null, tajo: null }); return p;
 }
 
 // ---- los guardias

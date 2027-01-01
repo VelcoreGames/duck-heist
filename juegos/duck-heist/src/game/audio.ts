@@ -89,7 +89,7 @@ export function playQuackReady(){suena('cuac_listo',{cada:400});}
 export function playDash(x?:number){suena('brinco',{x,cada:60});}
 export function playDashReady(){suena('brinco_listo',{cada:300});}
 
-const RAPIDAS=new Set(['feather_gun','quack_laser','homing_crumbs']);
+const RAPIDAS=new Set(['feather_gun','quack_laser','homing_crumbs','butter_knives','mixer_saw','brulee_torch']);
 export function playShoot(weapon='quack_blaster',x?:number){
   suena((`arma_${weapon}`) as Efecto,{x,cada:RAPIDAS.has(weapon)?42:weapon==='breadcrumb_shotgun'?115:weapon==='plasma_baker'?170:52,juntos:weapon==='quack_laser'?3:4,varia:.045});
 }
@@ -102,6 +102,8 @@ export function playEnemyShot(tipo:string,x?:number,lejos=false){const q=lejos?'
 export function playHit(x?:number){suena('golpe',{x,cada:38,juntos:4,varia:.07});}
 export function playBossHit(x?:number){suena('golpe_jefe',{x,cada:55,juntos:3,varia:.05});}
 export function playMetal(x?:number){suena('metal',{x,cada:60,juntos:3,varia:.06});}
+/** La olla de palomitas al tronar. */
+export function playPop(x?:number){suena('palomitas',{x,cada:60,juntos:3,varia:.06});}
 export function playShield(x?:number){suena('escudo',{x,cada:70,juntos:3,varia:.05});}
 export function playCritical(x?:number){suena('critico',{x,cada:70,juntos:3});}
 /** Una bala que topó con la pared. */
