@@ -5,27 +5,35 @@
 // el CDN guarda los archivos por nombre. No edites a mano los archivos de sitio/media/pixel/.
 // Los textos en inglés se escriben a mano en la constante EN de la página; tools/sitio_prueba.cjs avisa si falta alguno.
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
-const VERSION = 4, V = `-v${VERSION}`, RAIZ = path.resolve(__dirname, '..'), JUEGO = 'http://127.0.0.1:5199';
+const VERSION = 5, V = `-v${VERSION}`, RAIZ = path.resolve(__dirname, '..'), JUEGO = 'http://127.0.0.1:5199';
 
 const DIBUJA = async v => {
   const M = p => import(`/src/${p}.ts`), [duck, en, boss, bossDefs, wp, wpd, art, props, suelo, pared, K, mu, fuga, reglas, planos, data, guard, alerta, balas, texto, i18n, ropa] = await Promise.all(['game/kawaiiDuck', 'game/kawaiiEnemies', 'jefes/pinta/retrato', 'game/bossExpansion', 'game/heldWeapons', 'game/heldWeaponData', 'game/itemArt', 'game/kawaiiProps', 'game/sala/suelo', 'game/sala/pared', 'game/constants', 'game/sala/muebles', 'atraco/pintaFuga', 'atraco/fuga', 'salas/planos', 'game/data', 'atraco/guardias', 'atraco/alerta', 'game/balas', 'menus/nombres', 'game/i18n', 'game/ropaData'].map(M));
   const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
   const foto = async u => { const i = new Image(); i.src = u; await i.decode(); return i; }, webp = c => c.toDataURL('image/webp', 1), png = c => c.toDataURL('image/png');
-  const out = {}, a = { duck: {}, looks: [], enemies: {}, weapons: {}, balas: {}, items: {}, props: {}, muebles: [] };
+  const out = {}, a = { duck: {}, looks: [], weapons: {}, balas: {}, items: {}, props: {}, muebles: [] };
   // ---- El atlas: celdas de 40 con los pies en el renglón 36.
   const CELDA = 40, COLS = 16, celdas = [], add = d => celdas.push(d) - 1, paso = s => s ? (s - .5) * (Math.PI / 2) / .38 : 0;
   for (const pose of ['right', 'down', 'up', 'down-right', 'up-right']) { const pinta = (f, o) => add(x => duck.drawKawaiiDuck(x, 5, 7, f, pose, o)); a.duck[pose] = { walk: [0, 1, 2, 3, 4].map(s => pinta(paso(s), { moving: s > 0 })), blink: pinta(0, { face: 'blink' }), dizzy: pinta(0, { face: 'dizzy' }), hurt: pinta(0, { face: 'hurt' }) }; }
   for (const s of data.SKINS.filter(q => !q.temporada)) a.looks.push({ nombre: texto.nombre(s.name), cell: add(x => duck.drawKawaiiDuck(x, 5, 9, 0, 'down', { aspecto: s.id })) });
-  for (const id of new Set(guard.DE_PISO.flat())) a.enemies[id] = [0, 1, 2, 3].map(s => add(x => en.drawKawaiiEnemy(x, id, 4, 4, 32, (s + .5) / .2 + 20, false, 1, { moving: true })));
   for (const [id, w] of Object.entries(wpd.HELD_WEAPONS)) a.weapons[id] = { cell: add(x => { x.translate(8, 20); wp.drawHeldWeapon(x, id); }), muzzle: [w.muzzle[0] - w.grip[0], w.muzzle[1] - w.grip[1]] };
   for (const w of Object.values(data.WEAPONS)) a.balas[w.projectileType] = add(x => { x.translate(20, 20); balas.pintaBala(x, w.projectileType, 0); });
+  a.balas.palomita = add(x => { x.translate(20, 20); balas.pintaBala(x, 'palomita', 0); });
   for (const id of ['crumb', 'golden_crumb']) a.items[id] = add(x => art.drawItemIcon(x, 8, 8, id, 24));
   a.items.pan = add(x => fuga.pintaPan(x, 20, 26, 1));
   for (const id of ['gold_bars', 'stairs', 'pedestal']) a.props[id] = add(x => props.drawKawaiiExtra(x, id, 4, 4));
   a.muebles = [[0, 1, 10, 14, 16, 17], [0, 8, 12, 14, 16, 18], [0, 2, 4, 8, 12, 16], [0, 2, 14, 17, 18, 15], [2, 3, 4, 8], [2, 3, 4, 8]].map((l, p) => l.map(f => { const i = mu.mueble(p, f, 0); if (!i) throw Error(`el piso ${p + 1} ya no tiene el mueble ${f}`); return add(x => x.drawImage(i, 4, 4)); }));
   // ---- El tren del pan: su gente y la Masa Madre van en el atlas; el tren de lado, sus paisajes, la vía y sus jefes, cada uno en su hoja.
   const [vag, { GENTE: suya }, { DEL_TREN }, lado, pai, est, sal, salTren, { CABEN }, { generateMap }] = await Promise.all(['tren/tren', 'tren/gente', 'tren/fichasJefes', 'tren/pinta/lado', 'tren/pinta/paisaje', 'jefes/estilos', 'tren/pinta/salida', 'tren/salida', 'juntos/cable', 'game/mapgen'].map(M));
-  for (const id of suya.flat()) a.enemies[id] = [0, 1, 2, 3].map(s => add(x => en.drawKawaiiEnemy(x, id, 4, 4, 32, (s + .5) / .2 + 20, false, 1, { moving: true })));
+  // ---- Los guardias miden hasta 75: van en su propia hoja, de a cuatro pasos, cada quien con el estilo del lugar donde sale en la página.
+  const [quien, chico] = await Promise.all(['guardias/quien', 'guardias/chico'].map(M)), G = { w: 84, h: 84, x: 42, pie: 80, cols: 16, de: {}, casa: {} }, salen = [];
+  const pide = (t, s) => { const k = `${t}|${quien.visteDe(t, s)}`; G.casa[t] ??= k.split('|')[1]; if (!G.de[k]) { G.de[k] = [salen.length * 4, 0]; salen.push([k, t, k.split('|')[1]]); } };
+  guard.DE_PISO.forEach((l, p) => l.forEach(t => pide(t, quien.estiloDePiso(p)))); suya.forEach((l, k) => l.forEach(t => pide(t, quien.estiloDePiso(10 + k))));
+  for (const t of ['policia_antidisturbios', 'policia_granadero', 'ganso_k9']) pide(t, quien.estiloDePiso(0)); for (const t of ['policia_pato', 'policia_antidisturbios', 'policia_porra', 'ganso_k9']) pide(t, quien.estiloDePiso(2));
+  for (const s of quien.ESTILOS) for (const t of ['policia_pato', 'evil_croissant']) pide(t, s);
+  { const [c, x] = lienzo(G.w * G.cols, G.h * Math.ceil(salen.length * 4 / G.cols)); salen.forEach(([k, t, estilo], i) => [0, 1, 2, 3].forEach(n => { const q = i * 4 + n, X = q % G.cols * G.w, Y = (q / G.cols | 0) * G.h; x.save(); x.beginPath(); x.rect(X, Y, G.w, G.h); x.clip(); chico.pintaChico(x, t, X + G.x, Y + G.pie, { t: .4 + n * .168, camina: true, mira: 1, estilo, sinSombra: true }); x.restore();
+      if (!n) { const d = x.getImageData(X, Y, G.w, G.h).data, arriba = d.findIndex((v, j) => j % 4 === 3 && v) >> 2; G.de[k][1] = G.pie - (arriba / G.w | 0); } })); out[`pixel/guardias${v}.webp`] = webp(c); }
+  a.guardias = G; a.estilos = quien.ESTILOS.map(e => ({ id: e, nombre: quien.NOMBRE_GUARDIA[e] }));
   a.items.masa = add(x => sal.pintaMasa(x, 20, 34, 1));
   const VAGON = { izq: lado.GANCHO, w: lado.GANCHO + lado.TOTAL + 116, h: lado.ALTO + 14, pies: lado.ALTO + 12, cuadros: 6 }, PAISAJE = { w: 640, h: 160 }, POSTE = 80;
   // Los jefes van punto por punto, a 170 de alto: dos cuadros de pie y, si hace falta, uno ya vencido.
@@ -73,7 +81,7 @@ const DIBUJA = async v => {
   CARAS.forEach((q, i) => { if (![...data.SKINS.map(s => s.id), ...BANDA.map(b => b.id)].includes(q)) throw Error(`ya no existe ${q}`); cx.save(); cx.translate(i * cart.CARTELITO_W, 0); cart.pintaCartelito(cx, i + 1, q, 'abierto'); cx.restore(); }); out[`pixel/buscan${v}.webp`] = webp(cc);
   // ---- Los datos.
   a.dePiso = guard.DE_PISO; a.pisos = i18n.FLOOR_NAMES_ES.map(n => texto.nombre(n));
-  a.armas = Object.values(data.WEAPONS).map(w => ({ id: w.id, nombre: texto.nombre(w.name), dice: texto.frase(w.description), hace: texto.frase(w.special), barras: [w.bars.dmg, w.bars.rate, w.bars.range, w.bars.speed], ruido: w.ruido, tipo: w.projectileType, cad: w.fireRate, vel: w.projectileSpeed, tiros: w.projectileCount, disp: w.spread, carga: w.carga ? 1 : 0 }));
+  a.armas = Object.values(data.WEAPONS).map(w => ({ id: w.id, nombre: texto.nombre(w.name), dice: texto.frase(w.description), hace: texto.frase(w.special), barras: [w.bars.dmg, w.bars.rate, w.bars.range, w.bars.speed], ruido: w.ruido, tipo: w.projectileType, cad: w.fireRate, vel: w.projectileSpeed, tiros: w.projectileCount, disp: w.spread, carga: w.carga ? 1 : 0, ...(w.cerca ? { cerca: w.cerca } : null) }));
   a.niveles = alerta.NIVELES; a.planos = planos.PLANOS.map(p => Object.values(p).map(f => f.map(l => l.replace(/[^.]/g, 'x')).join('/')));
   a.cell = CELDA; a.cols = COLS; a.boss = JEFE;
   const cuantas = (de, n) => [...Array(n).keys()].reduce((s, k) => s + generateMap(de + k, 'PAGINA').rooms.size, 0);
@@ -101,7 +109,7 @@ module.exports = { genera, VERSION };
 if (require.main === module) (async () => {
   const nav = await require('playwright').chromium.launch(), { dibujos, arte, cuentas } = await genera(nav, JUEGO), media = path.join(RAIZ, 'sitio/media'); await nav.close(); let total = 0;
   for (const [n, entero] of Object.entries(dibujos)) { const b = aprieta(entero, n.split('.').pop()); fs.writeFileSync(path.join(media, n), b); total += b.length; console.log(String(b.length).padStart(7), n); }
-  const json = JSON.stringify(arte); fs.writeFileSync(path.join(media, `pixel/arte${V}.json`), JSON.stringify({ duck: arte.duck, enemies: arte.enemies, items: arte.items, props: arte.props, muebles: arte.muebles, cell: arte.cell, cols: arte.cols }));
+  const json = JSON.stringify(arte); fs.writeFileSync(path.join(media, `pixel/arte${V}.json`), JSON.stringify({ duck: arte.duck, guardias: arte.guardias, items: arte.items, props: arte.props, muebles: arte.muebles, cell: arte.cell, cols: arte.cols }));
   for (const f of ['404.html', ...['codigo', 'estilo', 'paginas'].flatMap(d => fs.readdirSync(path.join(RAIZ, 'sitio', d)).map(a => `${d}/${a}`))]) { const r = path.join(RAIZ, 'sitio', f), t = fs.readFileSync(r, 'utf8').replace(/((?:pixel\/|carga\('|img\(['`])[\w${}-]+?)(?:-v\d+)?(\.(?:webp|png|json))/g, `$1${V}$2`).replace(/\/\* ARTE:inicio \*\/[\s\S]*?\/\* ARTE:fin \*\//, () => `/* ARTE:inicio */ const ARTE = ${json}; /* ARTE:fin */`); fs.writeFileSync(r, t); }
   console.log(`${(total / 1024).toFixed(0)} KB en dibujos, ${(json.length / 1024).toFixed(0)} KB en datos`, JSON.stringify(cuentas));
 })().catch(e => { console.error(e.message.slice(0, 900)); process.exit(1); });

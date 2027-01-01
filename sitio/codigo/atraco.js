@@ -1,5 +1,5 @@
 /* ===== Los pisos y los jefes: solo se bajan en la página de Duck Heist ===== */
-const jefes = img('jefes-v4.webp'), pisos = [1,2,3,4,5,6].map(n => img(`piso-${n}-v4.webp`));
+const jefes = img('jefes-v5.webp'), pisos = [1,2,3,4,5,6].map(n => img(`piso-${n}-v5.webp`));
 
 /* ===== Mini atraco: cada 10 migajas prende una sirena y entra otro guardia; con las cinco sale el Pan Dorado ===== */
 const G = { listo:false, pol:[], mig:[], balas:[], ch:[], teclas:new Set(), n:0, pan:null, fin:0, quieto:0, entrada:false, pausa:false };
@@ -19,8 +19,9 @@ function reinicia(){
 function dispara(ax, ay){
   const p = G.p; if (p.cd > 0 || p.mareo > 0) return;
   const a = Math.atan2(ay - (p.y - 9 * S()), ax - p.x); p.cd = Math.max(arma.espera, .06); p.cul = 1; p.dx = Math.cos(a); p.dy = Math.sin(a); p.mira = .35;
+  if (arma.cerca) { p.n = (p.n || 0) + 1; p.golpe = golpeDe(arma, a, p.n); return; }
   const [bx, by] = boca(p.x, p.y, S(), a, arma.id);
-  for (let i = 0; i < arma.tiros; i++) { const b = a + (Math.random() - .5) * arma.disp * (arma.tiros > 1 ? 1 : 2); G.balas.push({ x:bx, y:by, a:b, vx:Math.cos(b) * arma.rapidez * 1.4, vy:Math.sin(b) * arma.rapidez * 1.4, vida:arma.tipo === 'migaja' ? .34 : 1.6, t:arma.tipo }); }
+  for (let i = 0; i < arma.tiros; i++) { const b = a + (Math.random() - .5) * arma.disp * (arma.tiros > 1 ? 1 : 2); G.balas.push({ x:bx, y:by, a:b, vx:Math.cos(b) * arma.rapidez * 1.4, vy:Math.sin(b) * arma.rapidez * 1.4, vida:{ migaja:.34, llama:.3 }[arma.tipo] || 1.6, t:arma.tipo }); }
   chispas(G.ch, bx, by, 3, ['#fff0a3','#ffd45e'], .5);
 }
 const nMig = $('n-mig'), placaMig = $('placa-mig'), luces = [...document.querySelectorAll('.sir i')], pista = $('pista'); let quitaPista;
@@ -44,14 +45,15 @@ function mueveAtraco(e, dt){
   if (G.teclas.size) { const k = q => G.teclas.has(q) ? 1 : 0; G.quieto = 0; p.ox = p.x + (k('ArrowRight') - k('ArrowLeft')) * 60; p.oy = p.y + (k('ArrowDown') - k('ArrowUp')) * 60; }
   // Si nadie juega, el pollito roba por su cuenta. Si alguien ya jugaba y lo soltó, solo se cuida: ni suma ni pierde.
   const solo = !G.entrada || (G.quieto > 5 && !G.pres), guarda = solo && G.entrada;
-  const cerca = G.pol.map(q => [Math.hypot(q.x - p.x, (q.y - p.y) * 1.3), q]).sort((a, b) => a[0] - b[0])[0];
+  const llega = arma.cerca ? (arma.cerca.alcance + 8) * s * 1.1 : 210, cerca = G.pol.map(q => [Math.hypot(q.x - p.x, (q.y - p.y) * 1.3), q]).sort((a, b) => a[0] - b[0])[0];
   if (solo) {
     let m = null, mejor = 1e9;
     for (const k of G.pan && !guarda ? [G.pan] : G.mig) { let d = Math.hypot(k.x - p.x, k.y - p.y); for (const q of G.pol) if (Math.hypot(q.x - k.x, q.y - k.y) < 80) d += 260; if (d < mejor) { mejor = d; m = k; } }
     if (m) { p.ox = m.x; p.oy = m.y; }
-    if (cerca && cerca[0] < 95) { p.ox = p.x + (p.x - cerca[1].x) * 2; p.oy = p.y + (p.y - cerca[1].y) * 2 + (h / 2 + 30 - p.y); }
+    if (arma.cerca && cerca && cerca[0] < 230 && p.cd < .25) { const junto = cerca[0] < llega * .75; p.ox = junto ? p.x : cerca[1].x; p.oy = junto ? p.y : cerca[1].y; }
+    else if (cerca && cerca[0] < 95) { p.ox = p.x + (p.x - cerca[1].x) * 2; p.oy = p.y + (p.y - cerca[1].y) * 2 + (h / 2 + 30 - p.y); }
   }
-  if ((solo || G.dedo) && cerca && cerca[0] < 210) dispara(cerca[1].x, cerca[1].y - 13 * s);
+  if ((solo || G.dedo) && cerca && cerca[0] < llega) dispara(cerca[1].x, cerca[1].y - 13 * s);
   else if (G.pres && !G.dedo) dispara(G.mx, G.my);
   if (p.mareo <= 0) {
     const dx = p.ox - p.x, dy = p.oy - p.y, d = Math.hypot(dx, dy), v = solo ? 150 : 245;
@@ -73,11 +75,16 @@ function mueveAtraco(e, dt){
       chispas(G.ch, p.x, p.y - 20, 14, ['#ffd45e','#ff6b7f','#fff']);
     }
   }
+  if (p.golpe) {   // el golpe de un arma de cerca: a todos los que alcance, de un jalón
+    const j = p.golpe, antes = j.t; j.t += dt * 60; if (j.t > j.q.tarda + 22) p.golpe = null;
+    if (j.t >= j.q.tarda && antes < j.q.tarda + j.q.dura) for (const q of G.pol) if (!q.fuera && alcanza(j, q.x - p.x, q.y - 13 * s - (p.y - 9 * s), 13, s * 1.1)) cae(q);
+  }
   for (let i = G.balas.length; i--;) {
     const b = G.balas[i]; b.x += b.vx * dt; b.y += b.vy * dt; b.vida -= dt; let fin = b.vida <= 0 || b.x < -20 || b.x > w + 20 || b.y < 40 * s || b.y > h;
-    if (!fin) for (const q of G.pol) if (!q.fuera && Math.abs(b.x - q.x) < 11 * s && b.y > q.y - 27 * s && b.y < q.y + 4) {
-      cae(q); if (b.t === 'baguette') { chispas(G.ch, b.x, b.y, 34, ['#ffd45e','#ff9a3d','#ff6b7f','#fff'], 1.7); G.pol.forEach(o => { if (!o.fuera && Math.hypot(o.x - b.x, o.y - b.y) < 130) cae(o); }); }
-      fin = b.t !== 'larga'; break;
+    if (!fin) for (const q of G.pol) if (!q.fuera && Math.abs(b.x - q.x) < 13 * s && b.y > q.y - altoG(q.tipo) * s && b.y < q.y + 4) {
+      cae(q); if (b.t === 'chispazo') G.pol.filter(o => !o.fuera && Math.hypot(o.x - b.x, o.y - b.y) < 220).slice(0, 3).forEach(cae);
+      if (b.t === 'baguette' || b.t === 'olla') { chispas(G.ch, b.x, b.y, 34, ['#ffd45e','#ff9a3d','#ff6b7f','#fff'], 1.7); G.pol.forEach(o => { if (!o.fuera && Math.hypot(o.x - b.x, o.y - b.y) < 130) cae(o); }); }
+      fin = b.t !== 'larga' && b.t !== 'llama'; break;
     }
     if (fin) G.balas.splice(i, 1);
   }
@@ -95,16 +102,16 @@ const atraco = escena($('c-atraco'), (e, dt) => {
   if (!decorado(e, 0, s)) return;
   const cosas = [], q = G.p;
   G.mig.forEach(m => cosas.push([m.y - 6, () => { const y = m.y + Math.sin(e.t * 3 + m.t) * 2; sombra(c, m.x, m.y - 2, 4 * s); celda(c, m.k === 'oro' ? ARTE.items.golden_crumb : ARTE.items.crumb, m.x, y + 3 * s * .55, s * .55); }]));
-  G.pol.forEach(g => cosas.push([g.y, () => { guardia(c, g.tipo, g.x, g.y, s, g.t, g.dx < 0, g.ve > .4 ? 12 : 7); if (g.ve > .15 && !G.fin) globo(c, g.x, g.y - 33 * s, s, '!'); else if (G.fin) globo(c, g.x, g.y - 33 * s, s, '?', '#17707a'); }]));
+  G.pol.forEach(g => cosas.push([g.y, () => { guardia(c, g.tipo, g.x, g.y, s, g.t, g.dx < 0, g.ve > .4 ? 12 : 7); const H = (altoG(g.tipo) + 2) * s; if (g.ve > .15 && !G.fin) globo(c, g.x, g.y - H, s, '!'); else if (G.fin) globo(c, g.x, g.y - H, s, '?', '#17707a'); }]));
   if (G.pan && !G.fin) { const { x, y, nace } = G.pan, k = Math.min(1, nace * 3), sube = Math.sin(e.t * 3) * 3; cosas.push([y, () => { brillo(c, x, y - 14, 46 * s * k, '255,226,122', .75); sombra(c, x, y, 12 * s); celda(c, ARTE.items.pan, x, y + sube, s * 1.4 * k); }]); }
   cosas.push([q.y, () => {
     if (p.inv > 0 && p.mareo <= 0 && (e.t * 12 | 0) % 2 && dt) c.globalAlpha = .45;
     if (G.fin) { const y = p.y - Math.abs(Math.sin(e.t * 6)) * 5 * s; pollito(c, p.x, y, s, { dx:0, dy:1, t:e.t }); brillo(c, p.x, y - 36 * s, 40 * s, '255,226,122', .6); celda(c, ARTE.items.pan, p.x, y - 25 * s, s * 1.2); }
-    else pollito(c, p.x, p.y, s, { dx:p.dx, dy:p.dy, camina:p.camina, t:e.t, arma:arma.id, culatazo:p.cul, mareado:p.mareo > 0 });
+    else pollito(c, p.x, p.y, s, { dx:p.dx, dy:p.dy, camina:p.camina, t:e.t, arma:arma.id, culatazo:p.cul, mareado:p.mareo > 0, mano:arma.cerca && manoDe(arma, p.golpe) });
     c.globalAlpha = 1;
   }]);
   cosas.sort((a, b) => a[0] - b[0]).forEach(x => x[1]());
-  G.balas.forEach(b => bala(c, b, s, e.t));
+  G.balas.forEach(b => bala(c, b, s, e.t)); if (p.golpe) estela(c, p.golpe, p.x, p.y, s * 1.1);
   pintaChispas(c, G.ch, dt, s * .6);
   if (G.raton && G.entrada && !G.fin) { const x = G.mx, y = G.my, k = G.pres ? 9 : 12; for (const [col, lw] of [['#3a1d1a', 7], [G.pres ? '#ffc23a' : '#fffaf0', 3]]) { c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.arc(x, y, k, 0, 7); for (const [a, b] of [[1,0],[-1,0],[0,1],[0,-1]]) { c.moveTo(x + a * (k - 2), y + b * (k - 2)); c.lineTo(x + a * (k + 6), y + b * (k + 6)); } c.stroke(); } }
 }, { umbral:.1, viva: () => !G.pausa && (!QUIETO || G.entrada), alMedir: e => { if (!G.listo || !e.w) return; const x = v => Math.max(20, Math.min(v, e.w - 20)), y = v => Math.max(techo(), Math.min(v, e.h - 8)); for (const q of [G.p, G.pan]) if (q) { q.x = x(q.x); q.y = y(q.y); } G.p.ox = G.p.x; G.p.oy = G.p.y; G.mig = G.mig.filter(m => m.x < e.w - 10 && m.y < e.h - 6 && m.y > techo()); } });
