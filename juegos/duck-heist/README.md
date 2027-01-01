@@ -33,6 +33,8 @@ A un lado eliges y al otro lo ves pasar. Cada pantalla tiene una barra para ir d
 
 Reglas al cambiar un menú: todo lo que se toca contesta en pantalla (un botón que no se puede usar se sacude y dice por qué), el dorado es solo para la acción principal, cada sección tiene su color, y nada tarda más de un cuarto de segundo. Con "Menos movimiento" todo queda quieto.
 
+Aire: el espacio entre cosas sale de `--aire` (32 en PC y 16 en celular) y el ancho del panel de `--lado`, los dos en `menus.css`; cada pantalla ajusta su `--lado` en `pantallas.css`. Si algo no cabe, primero haz más ancho el panel o acorta el texto en celular; juntar las cosas es lo último. Las pestañas llenan su renglón y nunca se pegan una con otra.
+
 Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo (`acceso.css`).
 
 ### Cómo se comprueban
