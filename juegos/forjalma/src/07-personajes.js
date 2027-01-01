@@ -13,7 +13,7 @@ function charSprite(look, dir, frame, arm = look.cape != null) {
   const key = lookKey(look) + dir + frame + (arm ? 1 : 0) + (look.dor ? 'd' : ''); let c = _cs.get(key); if (c) return c; const es = ESPEJO;
   if (dir === 'right') { ESPEJO = -1; const o = charSprite({ ...look }, 'left', frame, arm), f = mk(40, 56), q = f.getContext('2d'); ESPEJO = es; _cs.delete(lookKey(look) + 'left' + frame + (arm ? 1 : 0) + (look.dor ? 'd' : '')); f.hd = 1; q.translate(40, 0); q.scale(-1, 1); q.drawImage(o, 0, 0, 40, 56); _cs.set(key, f); return f; }
   const v = { down: 'd', left: 'l', up: 'u' }[dir], b = frame ? -1 : 0, R = new Relieve(40, 56, 1, 20, 53), P = paleta(look);
-  if (look.err) R.pon('s' + coronaDe(look) + frame, 0, 0, 0, { s: .46 }); else R.pon('g' + (arm ? traje(look) : 3) + v + frame, 0, b, 0, { s: .94 }).pon('q' + look.style + v, 0, b + 1, 0, { s: .94 });
+  if (look.err) R.pon('s' + coronaDe(look) + frame, 0, 0, 0, { s: .46 }); else R.pon('g' + (arm ? traje(look) : 3) + v + frame, 0, b, 0, { s: .94 }).pon('q' + cabDe(look) + v, 0, b + 1, 0, { s: .94 });
   c = R.canvas([P], { ex: look.err ? 1.3 : 1.12 });
   /* la mirada se pone a mano: a este tamaño son dos puntos */
   if (v !== 'u' && !look.err) { const x = c.getContext('2d'), T = tonos(look), y = OJO_Y + b, iris = look.skin === PIELES ? '#ff3a48' : '#e8e0d8', ojo = X => { px(x, X, y, 2, look.dor ? 1 : 2, '#17111a'); if (!look.dor) px(x, v === 'l' ? X + 1 : X < 20 ? X + 1 : X, y, 1, 1, iris); px(x, X, y - 1, 2, 1, T.piel[4]); }; if (v === 'l') ojo(14); else { ojo(16); ojo(22); } }

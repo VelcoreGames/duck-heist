@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const src=['01-core','02-datos','03-armas','04-combate-motor'].map(f=>fs.readFileSync(path.join(__dirname,'../src',f+'.js'),'utf8')).join('\n');
 const ctx={console,Math,Date,Object,Set,parseInt,performance};vm.createContext(ctx);
-vm.runInContext(src+`;var G, curaK = () => 1;Object.assign(globalThis,{TYPES,TYPE_IDS,typeMult,FAM,FAM_IDS,famMult,MOVES,describeMove,modoDe,vidaMax,mkWeapon,maxHp,baseStat,Battle,wName,gainXp,evolve,repair,ITEMS,BRANCH,RND,mulberry,canEvolve,xpFor,learnset,setBranch,GRANDE,REACCION,STATUS,fusiona,hacenPareja,empunadas,learnset})`,ctx);
+vm.runInContext("const $E = false;\n" + src+`;var G, curaK = () => 1;Object.assign(globalThis,{TYPES,TYPE_IDS,typeMult,FAM,FAM_IDS,famMult,MOVES,describeMove,modoDe,vidaMax,mkWeapon,maxHp,baseStat,Battle,wName,gainXp,evolve,repair,ITEMS,BRANCH,RND,mulberry,canEvolve,xpFor,learnset,setBranch,GRANDE,REACCION,STATUS,fusiona,hacenPareja,empunadas,learnset})`,ctx);
 module.exports=ctx;
 if(require.main===module){
  const assert=require('assert');const c=ctx;c.RND.f=c.mulberry(7);const R=n=>Math.floor(c.RND.f()*n);

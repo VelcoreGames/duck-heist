@@ -192,10 +192,10 @@ const ITEMS = {
   mithril: { n: 'Mithril', cat: 'metal', price: 700, tier: 2, get d() { return `Metal base. Tres lingotes forjan un arma de Nv. ${METAL[2].lv}.`; }, ic: ['ingot', '#78e0d0'] }
 };
 const METAL = [{ id: 'hierro', get lv() { return forjaPlus(.8) || 5; }, iv: 8 }, { id: 'acero', get lv() { return forjaPlus(.88) || 12; }, iv: 16 }, { id: 'mithril', get lv() { return forjaPlus(.96) || [21, 21, 21, 24, 31, 39, 46, 54, 62, 70, 78][Math.min(10, emblems())]; }, iv: 24 }];
-for (const t of TYPE_IDS.slice(1)) ITEMS['nucleo_' + t] = { n: 'Núcleo de ' + TYPES[t].n, cat: 'nucleo', price: 280, el: t, d: `Infunde ${TYPES[t].n} al forjar un arma nueva.`, ic: ['orb', TYPES[t].r[2]] };
+for (const t of TYPE_IDS.slice(1)) ITEMS['nucleo_' + t] = { n: $E ? TYPES[t].n + ' Core' : 'Núcleo de ' + TYPES[t].n, cat: 'nucleo', price: 280, el: t, d: `Infunde ${TYPES[t].n} al forjar un arma nueva.`, ic: ['orb', TYPES[t].r[2]] };
 const STONE_C = { solar: '#ff9830', abisal: '#3070d8', tormenta: '#f0d030', astral: '#ffe8f0', umbria: '#7040a8' };
 for (const b in BRANCH) ITEMS['piedra_' + b] = {
-  n: 'Piedra ' + BRANCH[b].n, cat: 'piedra', price: 1800, branch: b, ic: ['gem', STONE_C[b]],
+  n: $E ? BRANCH[b].n + ' Stone' : 'Piedra ' + BRANCH[b].n, cat: 'piedra', price: 1800, branch: b, ic: ['gem', STONE_C[b]],
   d: `Evolución ramificada: añade ${TYPES[BRANCH[b].t[0]].n} (o ${TYPES[BRANCH[b].t[1]].n}). Desde Nv. 10.`
 };
 const BAG_TABS = [['Sellos', ['sello']], ['Reparación', ['cura', 'uso']], ['Minerales', ['mineral', 'piedra']], ['Forja', ['metal', 'nucleo']]];

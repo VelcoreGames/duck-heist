@@ -27,7 +27,7 @@ async function ofrecePlus(W) {
 /* ---------- Segunda forma: una sola arma, y no es suya ---------- */
 const TRUENO = [{ ...L(PIELES, 2, 4, 7, 7), err: 'agua', tinte: .42 }, { ...L(PIELES, 2, 4, 7, 7), err: 'hielo', tinte: .62 }];
 TR.vhorr2 = {
-  boss: 1, ley: 'mjolnir', n: 'Vhorr, la Última Tormenta', look: TRUENO[0], halo: ['#58b8ff', '#d8f4ff'], gran: .94, tormenta: 1, n_: 1, get k() { return G.manos === 1 ? .7 : .85; }, f: .5, ai: 2, musica: 'trueno', gold: 40000, heals: 1,
+  boss: 1, ley: 'mjolnir', n: 'Vhorr, la Última Tormenta', look: TRUENO[0], halo: ['#58b8ff', '#d8f4ff'], gran: .94, tormenta: 1, n_: 1, get k() { return G.manos === 1 ? .74 : .9; }, f: .68, ai: 2, musica: 'trueno', gold: 40000, heals: 1,
   party: [['mazo', 'mito', 92, { ley: 'mjolnir', iv: 31 }]],
   a: ['«Esta no la hice yo».', '«Cayó del cielo la noche que se murió mi hijo. Hizo un hoyo en el taller. La levanté, y con ella encendí el primer fuego».', '«Todo lo demás lo hice con ella. Todo. Hasta a él».', '«Una vez más, Portador. Con esta no sé detenerme».'],
   r: ['«Otra vez tú. Otra vez truena».', '«Ven. Ya casi se acaba. Ya casi».'],

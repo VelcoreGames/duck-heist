@@ -19,7 +19,7 @@ export function revisa() {
   if (guardados.length !== 1 || !existsSync(apk)) mal.push(`En publico/descargas debe estar solo ${app.archivo}; está: ${guardados.join(', ') || 'nada'}`);
   if (existsSync(apk)) { const v = versionDelApk(readFileSync(apk)); if (v.nombre !== app.nombre || v.codigo !== app.codigo) mal.push(`El APK trae la ${v.nombre} (${v.codigo}) y el juego la ${app.nombre} (${app.codigo})`); }
   if (!git('status', '--porcelain', '--', 'app.json')) {
-    const desde = git('log', '-1', '--format=%H', '--', 'app.json'), despues = [git('log', '--format=%h %s', `${desde}..HEAD`, '--', 'src', 'publico'), git('status', '--porcelain', '--', 'src', 'publico')].filter(Boolean).join('\n');
+    const desde = git('log', '-1', '--format=%H', '--', 'app.json'), despues = [git('log', '--format=%h %s', `${desde}..HEAD`, '--', 'src', 'publico', 'idiomas'), git('status', '--porcelain', '--', 'src', 'publico', 'idiomas')].filter(Boolean).join('\n');
     if (despues) mal.push(`El juego cambió después de la ${app.nombre}: sube la versión para que la app también se actualice.\n${despues}`);
   }
   return mal;

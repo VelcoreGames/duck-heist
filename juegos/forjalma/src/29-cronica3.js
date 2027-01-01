@@ -49,7 +49,7 @@ Object.assign(PODER, {
 PERDONADOS.push('cu3', 'cp2');
 const CASA_P = { cu3: [[15, 24], 5, 'Ya devolví treinta y una cosas. Un señor lloró por un dedal. Un dedal. Lo anoté también.'], cp2: [[25, 11], 2, 'La primera ventana va a ser para la casa del pozo. Le pregunté a Noor de qué color quería el agua.'] };
 for (const t in CASA_P) MAPS.aldea.E('npc', ...CASA_P[t][0], { look: { ...TR[t].look, tunic: CASA_P[t][1] }, dir: 'down', talk: 'perdonado', quien: t, when: F_('perdon_' + t) });
-{ const antes = TALK.perdonado; TALK.perdonado = (W, e) => CASA_P[e.quien] ? say(e.quien === 'cp2' && !G.flags.perdon_ca4 ? 'La primera ventana va a ser para la casa del pozo. Azul, el más difícil.' : CASA_P[e.quien][2], TR[e.quien].n.replace(/^Juramentad[oa] /, '')) : antes(W, e); }
+{ const antes = TALK.perdonado; TALK.perdonado = (W, e) => CASA_P[e.quien] ? say(e.quien === 'cp2' && !G.flags.perdon_ca4 ? 'La primera ventana va a ser para la casa del pozo. Azul, el más difícil.' : CASA_P[e.quien][2], TR[e.quien].n.replace(/^(?:Juramentad[oa]|Sworn) /, '')) : antes(W, e); }
 
 /* ---------- Gente ---------- */
 const pararrayos = () => cuantos('pararrayo1', 'pararrayo2', 'pararrayo3'), charla = (n, l) => async () => say(tx(l), n);
