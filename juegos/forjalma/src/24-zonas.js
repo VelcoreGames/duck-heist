@@ -9,7 +9,7 @@ const DIBUJO = {
   alto: { cueva: 58, barco: 84 },
   /* boca de cueva en la roca; cerrada si falta la llave de la historia */
   cueva: (b, on) => Tiles.fino('cueva' + b + on, 52, 58, P => {
-    const K = PAL[b === 'bosque' ? 'raices' : 'gruta'].rock, G_ = PAL[b].g; for (const [x, y, r, s] of [[18, 92, 17, 1], [84, 92, 17, 2], [22, 62, 20, 3], [80, 62, 20, 4], [34, 34, 20, 5], [68, 34, 21, 6], [51, 24, 20, 7]]) P.bola(x, y, r, r * .9, K, { tex: .4, rough: .1, cel: 4, lob: 4, s });
+    const K = PAL[{ bosque: 'raices', volcan: 'horno', canon: 'canon', ruinas: 'glaciar' }[b] || 'gruta'].rock, G_ = PAL[b].g; for (const [x, y, r, s] of [[18, 92, 17, 1], [84, 92, 17, 2], [22, 62, 20, 3], [80, 62, 20, 4], [34, 34, 20, 5], [68, 34, 21, 6], [51, 24, 20, 7]]) P.bola(x, y, r, r * .9, K, { tex: .4, rough: .1, cel: 4, lob: 4, s });
     P.area(26, 38, 52, 72, (x, y) => { const d = Math.abs(x - 51.5) / 23, t = (y - 40) / 30, e = vn(x / 4, y / 5) * .12; if (y < 70 && d * d + (1 - t) ** 2 * (y < 70 ? 1 : 0) > 1 - e || d > 1 - e) return 0; const o = d > .82 || y < 48; return on ? o ? K[4] : y > 100 ? mix('#08060c', K[3], (y - 100) / 14) : '#08060c' : o ? K[4] : Math.abs(vn(x / 6, y / 14) - .5) < .07 ? '#b02848' : vn(x / 5, y / 12) > .5 ? '#3a2430' : '#1c1018'; });
     for (let i = 0; i < 26; i++) { const x = i * 4 + 1; P.line(x, 114, x + (i % 3) - 1, 108 - (i * 7 % 5), G_[i % 3 + 1]); }
   }),
@@ -108,7 +108,8 @@ Object.assign(WILD, {
   costa: { lv: [17, 21], f: { lanza: 15, hacha: 14, arco: 14, espada: 13, katana: 12, mandoble: 12, mazo: 10, dagas: 10 }, t: { agua: 32, viento: 18, rayo: 16, fuego: 10, luz: 12, hielo: 12 } },
   templo: { lv: [21, 25], f: { lanza: 15, escudo: 14, baston: 14, mandoble: 13, guadana: 12, mazo: 12, espada: 10, guanteletes: 10 }, t: { agua: 46, hielo: 16, sombra: 16, luz: 12, natura: 10 } }
 });
-const EN = { sant_pradera: 'pradera', vendaval: 'pradera', fragua_pradera: 'pradera', raices: 'bosque', fragua_bosque: 'bosque', costa: 'puerto', templo: 'puerto', fragua_puerto: 'puerto', tienda_puerto: 'puerto', casa_nerea: 'puerto', sant_ruinas: 'ruinas' }, CERRADA = ['volcan', 'ruinas', 'bastion'];
+const EN = { sant_pradera: 'pradera', vendaval: 'pradera', fragua_pradera: 'pradera', raices: 'bosque', fragua_bosque: 'bosque', costa: 'puerto', templo: 'puerto', fragua_puerto: 'puerto', tienda_puerto: 'puerto', casa_nerea: 'puerto', sant_ruinas: 'ruinas' };
+const CERRADA = { volcan: 'parte1', canon: 'orbe_fuego', ruinas: 'orbe_tierra', bastion: 'parte3' };   // zona cerrada: avance de la historia que la abre
 REG.puerto = [.17, .83, 'Puerto Hundido']; REG_LINK.push(['bosque', 'puerto']);
 /* armas salvajes únicas */
 MAPS.pradera.E('fiera', 42, 4, { id: 'fi_rayo', arma: ['dagas', 'rayo', 9, { nick: 'Relámpago', relic: 1 }], when: () => Misiones.st('caza1') === 1 && !G.flags.fi_rayo });
