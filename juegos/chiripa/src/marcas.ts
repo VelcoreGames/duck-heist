@@ -46,7 +46,7 @@ export function marcasDe(quien: string): boolean {
 /** El nombre de este aparato: un número al azar que no dice nada de él. */
 export function aparato(): string { let a = leer(APARATO, ''); if (!a) { a = crypto.randomUUID(); poner(APARATO, a); } return a; }
 /** Cada nivel y cada tamaño lleva su propia cuenta: ganarle a la fácil no es lo mismo. */
-export const claveDe = (id: string, op: Op) => `${id}${Object.keys(op).filter(k => k !== 'con' && k !== 'sale').sort().map(k => `.${op[k]}`).join('')}`;
+export const claveDe = (id: string, op: Op) => `${id}${Object.keys(op).filter(k => k !== 'sale').sort().map(k => `.${op[k]}`).join('')}`;
 export function suma(a: Marca, r: Resultado, menos: boolean): Marca {
   const g = r.gano === true, racha = g ? a.r + 1 : r.gano === null ? a.r : 0, m = r.marca === undefined ? a.m : a.m === undefined ? r.marca : menos ? Math.min(a.m, r.marca) : Math.max(a.m, r.marca);
   return { j: a.j + 1, g: a.g + (g ? 1 : 0), e: a.e + (r.gano === null ? 1 : 0), r: racha, mr: Math.max(a.mr, racha), ...(m === undefined ? {} : { m }) };

@@ -8,7 +8,7 @@ import { Mando, Mandos } from '../pantallas/Marco';
 import { SEMILLAS } from '../datos/semillas';
 import { usePartida, type Juega } from '../partida';
 import { useLuego } from '../piensa';
-import { FILA_P, FILA_T, cara, cartas, ganoSoli, gusto, juntas, libre, mazo, mejorDe, movidas, mueve, nuevoSoli, num, seVale, sube, yaSale, type Mov, type Soli } from '../reglas/solitarios';
+import { FILA_P, FILA_T, ajuste, cara, cartas, ganoSoli, gusto, juntas, libre, mazo, mejorDe, movidas, mueve, nuevoSoli, num, seVale, sube, vueltasQuedan, yaSale, type Mov, type Soli } from '../reglas/solitarios';
 import { S } from '../textos';
 import { azar } from '../tipos';
 import { Dice, useDice } from './Tablero';
@@ -31,13 +31,15 @@ function acomoda(e: Soli, w: number, h: number): Mesa {
   });
   if (e.juego === 'solitario') {
     e.c.forEach((l, i) => { pon(`c${i}`, l, X(i), 0); p.push({ k: `c${i}`, x: X(i), y: 0, e: 1, fin: 0, palo: i }); });
-    const tres = e.op === '3' ? Math.min(3, e.d.length) : 1;
+    const tres = ajuste(e).tres ? Math.min(3, e.d.length) : 1;
     pon('d', e.d, X(6) - (cw + g) - (tres - 1) * cw * 0.36, 0, { abre: cw * 0.36, cuantas: tres });
     pon('z', [...e.z].reverse(), X(6), 0, { t: true }); p.push({ k: 'z', x: X(6), y: 0, e: 1, fin: 0 });
     mesa(ch + 12, 0.6);
   } else if (e.juego === 'blanca') {
-    e.l.forEach((a, i) => { if (a !== null) pon(`l${i}`, [a], X(i), 0); p.push({ k: `l${i}`, x: X(i), y: 0, e: 1, fin: 0 }); });
-    e.c.forEach((l, i) => { pon(`c${i}`, l, X(i + 4), 0); p.push({ k: `c${i}`, x: X(i + 4), y: 0, e: 1, fin: 0, palo: i }); });
+    // Arriba caben justo las celdas y las casas: con cinco celdas van un poco más chicas.
+    const n = e.l.length, s = Math.min(1, 8 / (n + 4)), A = (i: number) => x0 + i * (cw + g) * s;
+    e.l.forEach((a, i) => { if (a !== null) pon(`l${i}`, [a], A(i), 0, { e: s }); p.push({ k: `l${i}`, x: A(i), y: 0, e: s, fin: 0 }); });
+    e.c.forEach((l, i) => { const x = s < 1 ? A(i + n) : X(i + 4); pon(`c${i}`, l, x, 0, { e: s }); p.push({ k: `c${i}`, x, y: 0, e: s, fin: 0, palo: i }); });
     mesa(ch + 12, 0.62);
   } else if (e.juego === 'spider') {
     // Las filas que ya salieron se ven encimadas a la izquierda y los repartos que faltan, a la derecha.
@@ -48,7 +50,7 @@ function acomoda(e: Soli, w: number, h: number): Mesa {
     mesa(ch + 10, 0.78);
   } else {
     const trece = e.juego === 'trece', fila = ch * (trece ? 0.46 : 0.52), filas = trece ? 7 : 4, grande = trece ? 1.18 : 1.6, todo = fila * (filas - 1) + ch + 26 + ch * grande, y0 = Math.max(0, (h - todo) / 2), yb = y0 + todo - ch * grande;
-    e.m.forEach((q, i) => { const [f, k] = trece ? FILA_T[i] : FILA_P[i], x = trece ? w / 2 + (k - f / 2) * (cw + g) - cw / 2 : x0 + (k / 2) * (cw + g), lib = libre(e, i); q.c.forEach(a => c.set(a, { x, y: y0 + f * fila, z: 10 + f * 30, e: 1, t: !trece && !lib, de: `m${i}`, n: lib ? 1 : 0, ve: true })); });
+    e.m.forEach((q, i) => { const [f, k] = trece ? FILA_T[i] : FILA_P[i], x = trece ? w / 2 + (k - f / 2) * (cw + g) - cw / 2 : x0 + (k / 2) * (cw + g), lib = libre(e, i); q.c.forEach(a => c.set(a, { x, y: y0 + f * fila, z: 10 + f * 30, e: 1, t: !trece && !lib && !ajuste(e).aLaVista, de: `m${i}`, n: lib ? 1 : 0, ve: true })); });
     const a = cw * grande;
     if (trece) {
       const x = w / 2 - a * 1.5 - 14;
@@ -62,10 +64,10 @@ function acomoda(e: Soli, w: number, h: number): Mesa {
   }
   return { c, p, w: cw };
 }
-const clave = (j: string, op: string) => (j === 'solitario' || j === 'spider' ? j + op : j);
+const MONTON = (n: number) => (n === Infinity ? 'vueltas libres' : n === 0 ? 'última vuelta' : n === 1 ? 'queda una vuelta más' : `quedan ${n} vueltas más`);
 
 export function Solitarios(p: Juega<Soli>) {
-  const op = p.op.cartas ?? p.op.palos ?? '1', nuevo = (sem?: number) => { const l = SEMILLAS[clave(p.id, op)], s = sem ?? (l?.length ? l[azar(l.length)] : azar(1e9)); return { ...nuevoSoli(p.id, op, s), sem: s }; };
+  const op = p.op.nivel ?? 'normal', nuevo = (sem?: number) => { const l = SEMILLAS[`${p.id}-${op}`], s = sem ?? (l?.length ? l[azar(l.length)] : azar(1e9)); return { ...nuevoSoli(p.id, op, s), sem: s }; };
   const g = usePartida<Soli>(p, nuevo), { e } = g, [dice, di] = useDice();
   const caja = useRef<HTMLDivElement>(null), nodos = useRef(new Map<number, HTMLButtonElement>()), [tam, setTam] = useState<[number, number]>([0, 0]);
   const [sel, setSel] = useState<string | null>(null), [pista, setPista] = useState<{ de: string; n: number; a: string } | null>(null), [solo, setSolo] = useState(false), [sale, setSale] = useState(!p.inicial && !quieto());
@@ -139,13 +141,13 @@ export function Solitarios(p: Juega<Soli>) {
     if (l && (l.g > 0 || !s)) { suena('prende'); setPista({ de: l.v.de, n: l.v.n, a: l.v.a }); } else if (s) { suena('prende'); setPista({ de: trece ? 'zz' : 'z', n: 1, a: '' }); di(e.z.length ? 'Saca otra del montón.' : 'Dale la vuelta al montón.'); } else di(S.sinPista);
   };
   const enPista = (s: Sitio, a: number) => !!pista && ((s.de === pista.de && s.n === pista.n) || (s.de === pista.de && pista.de[0] === 'z' && s.ve && s.n > 0) || (pista.a === s.de && s.n === 1 && a >= 0 && (trece || s.de !== 'd')));
-  const datos = picos ? [`${e.puntos} puntos`, e.racha > 1 ? `racha de ${e.racha}` : '', `quedan ${e.z.length}`] : p.id === 'spider' ? [`${e.c.length} de 8 filas`, `${e.movs} movimientos`] : trece ? [`faltan ${e.m.filter(q => q.c.length).length} de 28`, e.vueltas < 2 ? `${3 - e.vueltas} vueltas al montón` : 'última vuelta'] : [`${e.movs} movimientos`, p.id === 'solitario' ? `${e.puntos} puntos` : ''];
+  const datos = picos ? [`${e.puntos} puntos`, e.racha > 1 ? `racha de ${e.racha}` : '', `quedan ${e.z.length}`] : p.id === 'spider' ? [`${e.c.length} de 8 filas`, `${e.movs} movimientos`] : trece ? [`faltan ${e.m.filter(q => q.c.length).length} de 28`, MONTON(vueltasQuedan(e))] : [`${e.movs} movimientos`, p.id === 'solitario' ? (vueltasQuedan(e) < Infinity ? MONTON(vueltasQuedan(e)) : `${e.puntos} puntos`) : ''];
   const ini = m.p.find(q => q.k === 'z' || q.k === 'zz') ?? { x: tam[0] / 2 - m.w / 2, y: tam[1], e: 1 };
   return <>
     <div ref={caja} className="soli" data-juego={p.id} data-sale={sale || undefined} style={{ '--cw': `${m.w}px` } as CSSProperties}>
       {m.p.map(q => <button key={q.k} type="button" className="soli-hueco" data-suena="" data-k={q.k} tabIndex={-1} data-pista={(pista?.a === q.k && !cartas(e, q.k, 1).length) || undefined} aria-label={q.k[0] === 'z' ? 'Montón' : undefined} style={{ transform: `translate(${q.x}px, ${q.y}px) scale(${q.e})` }} onClick={() => q.k[0] === 'z' && saca()}>{q.palo !== undefined ? <b>A</b> : q.k[0] === 'z' && !e.z.length && mazo(e) ? <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M76 34 A32 32 0 1 0 82 58 M78 14 V36 H56" /></svg> : null}</button>)}
       {[...m.c].sort((a, b) => a[0] - b[0]).map(([a, s], i) => { const q = sale ? ini : s, v = cara(a); return <button key={a} ref={n => { if (n) nodos.current.set(a, n); else nodos.current.delete(a); }} type="button" className="soli-c" data-suena="" data-c={a} data-de={s.de} data-n={s.n} tabIndex={s.ve && s.n > 0 ? 0 : -1} aria-label={s.t ? 'tapada' : nombreIngles(v)} aria-hidden={!s.ve || undefined} data-tapada={s.t || undefined} data-sel={(sel === s.de && s.n === 1) || undefined} data-pista={enPista(s, a) || undefined} data-apagada={(trece && !s.n && s.de[0] === 'm') || undefined}
-        style={{ transform: `translate(${q.x}px, ${q.y}px) scale(${q.e})`, '--z': s.z, transitionDelay: !p.inicial && !sale && !e.movs ? `${(s.z + (Number(s.de.slice(1)) || 0) * 2) * 9}ms` : undefined } as CSSProperties}
+        style={{ transform: `translate(${q.x}px, ${q.y}px) scale(${q.e})`, '--z': s.z, transitionDelay: !p.inicial && !sale && !e.movs ? `${trece || picos ? (Number(s.de.slice(1)) || 0) * 22 : (s.z + (Number(s.de.slice(1)) || 0) * 2) * 9}ms` : undefined } as CSSProperties}
         onPointerDown={ev => baja(ev, a)} onPointerMove={arrastra} onPointerUp={ev => suelta(ev)} onPointerCancel={ev => { suelta(ev, true); jala.current = null; }} onClick={() => { if (jala.current?.va) { jala.current = null; return; } jala.current = null; toca(a); }}>
         {(s.ve || sale) && <span key={s.t ? 'd' : 'c'} data-i={i}>{s.t ? <Dorso /> : <CartaInglesa n={v} />}</span>}</button>; })}
     </div>

@@ -92,3 +92,5 @@ dialog.invita { box-sizing: border-box; width: min(420px, calc(100% - 32px)); pa
 .bando { min-width: 0; } .bando b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .bandos > div { min-width: 0; } .bandos[data-n='3'] .bando b { font-size: 15px; } .bandos[data-n='3'] .bando { padding-right: 8px; gap: 6px; } .bando-lleva { flex: none; }
 .bandos[data-n='3'] .bando-ficha { width: 16px; height: 16px; } .bandos[data-n='3'] .bando .trae { gap: 4px; } .bandos[data-n='3'] .bando .trae u + u + u { display: none; }
 .cierre-d { padding: 10px 12px; } .cierre-d h2 { font-size: 23px; } .cierre-d .restos[data-n='4'] { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 10px; width: 100%; } .cierre-d .boton { min-height: 48px; }
+/* Los niveles dicen qué cambia en cada uno. */
+.juntas .opcion small { margin-top: 2px; font-size: 12.5px; font-weight: 500; text-wrap: balance; } .juntas .opcion[aria-pressed='true'] small { color: #bbe8de; } .juntas .opcion:has(small) { padding: 7px 5px; align-self: stretch; }

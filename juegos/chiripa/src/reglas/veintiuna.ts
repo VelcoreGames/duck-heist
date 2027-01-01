@@ -4,11 +4,12 @@ import { numIngles, vale } from '../baraja.ts';
 
 export interface ManoVeinte { cartas: number[]; apuesta: number; lista: boolean; gana: number | null; }
 /** `manos` son las mías: una, o dos si separé un par. La primera de la casa va tapada hasta que acabo. */
-export interface Veintiuna { mazo: number[]; fichas: number; manos: ManoVeinte[]; cual: number; casa: number[]; fase: 'apuesta' | 'juega' | 'casa' | 'cierre'; mano: number; max: number; ultima: number; }
+/** En fácil la casa enseña sus dos cartas. En difícil se queda con los empates y el 21 de entrada paga parejo. */
+export interface Veintiuna { nivel: string; mazo: number[]; fichas: number; manos: ManoVeinte[]; cual: number; casa: number[]; fase: 'apuesta' | 'juega' | 'casa' | 'cierre'; mano: number; max: number; ultima: number; }
 export const MANOS = 10;
 const V = (l: number[]) => vale(l);
 export const natural = (m: ManoVeinte, manos = 1) => m.cartas.length === 2 && V(m.cartas) === 21 && manos === 1;
-export const nuevaVeintiuna = (rnd = Math.random): Veintiuna => ({ mazo: baraja(rnd), fichas: 100, manos: [], cual: 0, casa: [], fase: 'apuesta', mano: 1, max: 100, ultima: 10 });
+export const nuevaVeintiuna = (nivel = 'normal', rnd = Math.random): Veintiuna => ({ nivel, mazo: baraja(rnd), fichas: 100, manos: [], cual: 0, casa: [], fase: 'apuesta', mano: 1, max: 100, ultima: 10 });
 const baraja = (rnd: () => number) => revuelve(Array.from({ length: 208 }, (_, i) => i), rnd);
 export function apuesta(e: Veintiuna, n: number, rnd = Math.random): Veintiuna {
   const m = e.mazo.length < 60 ? baraja(rnd) : e.mazo, s: Veintiuna = { ...e, mazo: m.slice(4), fichas: e.fichas - n, ultima: n, manos: [{ cartas: [m[0], m[2]], apuesta: n, lista: false, gana: null }], casa: [m[1], m[3]], cual: 0, fase: 'juega' };
@@ -26,8 +27,8 @@ export function separa(e: Veintiuna): Veintiuna { const { cartas: [a, b], apuest
 export function cierraCasa(e: Veintiuna): Veintiuna {
   const casa = [...e.casa], mazo = [...e.mazo], vivas = e.manos.some(m => V(m.cartas) <= 21), nat = natural(e.manos[0], e.manos.length);
   if (vivas && !nat) while (V(casa) < 17) casa.push(mazo.shift()!);
-  const c = V(casa), casaNat = casa.length === 2 && c === 21;
-  const manos = e.manos.map(m => { const v = V(m.cartas), n = natural(m, e.manos.length); return { ...m, gana: v > 21 ? -m.apuesta : n ? (casaNat ? 0 : Math.ceil(m.apuesta * 1.5)) : casaNat ? -m.apuesta : c > 21 || v > c ? m.apuesta : v === c ? 0 : -m.apuesta }; });
+  const c = V(casa), casaNat = casa.length === 2 && c === 21, duro = e.nivel === 'dificil';
+  const manos = e.manos.map(m => { const v = V(m.cartas), n = natural(m, e.manos.length); return { ...m, gana: v > 21 ? -m.apuesta : n ? (casaNat ? (duro ? -m.apuesta : 0) : duro ? m.apuesta : Math.ceil(m.apuesta * 1.5)) : casaNat ? -m.apuesta : c > 21 || v > c ? m.apuesta : v === c && !duro ? 0 : -m.apuesta }; });
   const fichas = e.fichas + manos.reduce((s, m) => s + (m.gana! >= 0 ? m.apuesta + m.gana! : 0), 0);
   return { ...e, casa, mazo, manos, fichas, max: Math.max(e.max, fichas), fase: 'cierre' };
 }

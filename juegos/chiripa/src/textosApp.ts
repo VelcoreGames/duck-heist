@@ -23,7 +23,7 @@ export const T = {
   jugadas: 'Partidas', ganadas: 'Ganadas', juegosProbados: 'Juegos probados', racha: 'Mejor racha', historial: 'Lo último que jugaste', masJugados: 'Los que más juegas', vacio: 'Aún no terminas ninguna partida. La primera sale aquí.',
   gano: 'Ganaste', perdio: 'Perdiste', empato: 'Empate', termino: 'Terminaste', otroAparato: 'en otro aparato',
 
-  menu: 'Menú', alAzar: 'Al azar', alAzarSub: 'Escoge por mí', siguen: 'Sigue donde ibas', hace: 'Empezado', grupos: 'Ir a un grupo', sinRed: 'Ya puedes jugar sin internet.',
+  menu: 'Menú', alAzar: 'A la suerte', alAzarSub: 'Escoge por mí', siguen: 'Sigue donde ibas', hace: 'Empezado', grupos: 'Ir a un grupo', sinRed: 'Ya puedes jugar sin internet.',
 };
 /** Los de apostar fichas de mentiras. */
 export const B = { apostar: (n: number) => (n ? `Apostar ${n}` : 'Apuesta algo'), apostaste: (n: number) => `Apostaste ${n}`, cambiar: 'Cambiar', ficha: (n: number) => `Ficha de ${n}`, quitar: 'Quitar', todo: 'Todo', tuApuesta: (n: number) => `Tu apuesta: ${n}` };

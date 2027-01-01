@@ -17,19 +17,30 @@ const arriba = (p: number[]) => p[p.length - 1];
 const destapa = (p: Pila): Pila => (p.t && p.t >= p.c.length ? { ...p, t: p.c.length - 1 } : p);
 const i1 = (k: string) => Number(k.slice(1));
 
+/** Lo que cambia con el nivel. `tres`: del mazo salen de tres en tres. `vueltas`: cuántas veces se le puede dar la vuelta al montón. */
+const AJUSTE: Record<string, Record<string, { tres?: boolean; vueltas?: number; palos?: number; celdas?: number; monton?: number; aLaVista?: boolean }>> = {
+  solitario: { facil: {}, normal: { tres: true }, dificil: { tres: true, vueltas: 2 } },
+  spider: { facil: { palos: 1 }, normal: { palos: 2 }, dificil: { palos: 4 } },
+  blanca: { facil: { celdas: 5 }, normal: { celdas: 4 }, dificil: { celdas: 3 } },
+  trece: { facil: {}, normal: { vueltas: 2 }, dificil: { vueltas: 0 } },
+  picos: { facil: { monton: 23, aLaVista: true }, normal: { monton: 23 }, dificil: { monton: 15 } },
+};
+export const ajuste = (e: { juego: string; op: string }) => { const a = AJUSTE[e.juego]; return a[e.op] ?? a.normal; };
+/** Cuántas vueltas al montón quedan después de esta. */
+export const vueltasQuedan = (e: Soli) => (ajuste(e).vueltas ?? Infinity) - e.vueltas;
 export function nuevoSoli(juego: string, op: string, s: number): Soli {
   const base: Soli = { juego, op, m: [], c: [], l: [], d: [], z: [], movs: 0, puntos: 0, vueltas: 0, racha: 0 };
   if (juego === 'solitario') { const l = reparte(s), m: Pila[] = []; let k = 0; for (let i = 0; i < 7; i++) { m.push(pila(l.slice(k, k + i + 1), i)); k += i + 1; } return { ...base, m, c: [[], [], [], []], z: l.slice(k) }; }
   if (juego === 'spider') {
     // Con un palo son ocho veces las picas; con dos, picas y corazones.
-    const palos = Number(op) || 1, l = reparte(s, 2).map(c => (palos === 4 ? c : Math.floor(c / 52) * 52 + (palos === 1 ? 0 : (paloIngles(c) % 2) * 13) + numIngles(c) + (palos === 1 ? paloIngles(c) * 1000 : Math.floor(paloIngles(c) / 2) * 1000)));
+    const palos = ajuste(base).palos!, l = reparte(s, 2).map(c => (palos === 4 ? c : Math.floor(c / 52) * 52 + (palos === 1 ? 0 : (paloIngles(c) % 2) * 13) + numIngles(c) + (palos === 1 ? paloIngles(c) * 1000 : Math.floor(paloIngles(c) / 2) * 1000)));
     const m: Pila[] = []; let k = 0; for (let i = 0; i < 10; i++) { const n = i < 4 ? 6 : 5; m.push(pila(l.slice(k, k + n), n - 1)); k += n; }
     return { ...base, m, z: l.slice(k), puntos: 500 };
   }
-  if (juego === 'blanca') { const l = reparte(s), m = Array.from({ length: 8 }, () => pila([])); l.forEach((c, i) => m[i % 8].c.push(c)); return { ...base, m, c: [[], [], [], []], l: [null, null, null, null] }; }
+  if (juego === 'blanca') { const l = reparte(s), m = Array.from({ length: 8 }, () => pila([])); l.forEach((c, i) => m[i % 8].c.push(c)); return { ...base, m, c: [[], [], [], []], l: Array<null>(ajuste(base).celdas!).fill(null) }; }
   const l = reparte(s);
   // En los dos últimos cada lugar de la mesa es una pila de una carta.
-  return juego === 'trece' ? { ...base, m: l.slice(0, 28).map(c => pila([c])), z: l.slice(28) } : { ...base, m: l.slice(0, 28).map(c => pila([c])), z: l.slice(29), d: [l[28]] };
+  return juego === 'trece' ? { ...base, m: l.slice(0, 28).map(c => pila([c])), z: l.slice(28) } : { ...base, m: l.slice(0, 28).map(c => pila([c])), z: l.slice(29, 29 + ajuste(base).monton!), d: [l[28]] };
 }
 /** En el Spider hay cartas repetidas: por dentro se distinguen sumando miles. */
 export const cara = (c: number) => c % 1000;
@@ -98,9 +109,9 @@ export function mueve(e: Soli, v: Mov): Soli {
 /** Tocar el mazo: sacar, repartir o darle la vuelta. null si no se puede. */
 export function mazo(e: Soli): Soli | null {
   const s = { ...e, movs: e.movs + 1 };
-  if (e.juego === 'solitario') { const n = Number(e.op) || 1; if (e.z.length) return { ...s, d: [...e.d, ...e.z.slice(0, n)], z: e.z.slice(n) }; return e.d.length ? { ...s, z: e.d, d: [], vueltas: e.vueltas + 1 } : null; }
+  if (e.juego === 'solitario') { const n = ajuste(e).tres ? 3 : 1; if (e.z.length) return { ...s, d: [...e.d, ...e.z.slice(0, n)], z: e.z.slice(n) }; return e.d.length && vueltasQuedan(e) > 0 ? { ...s, z: e.d, d: [], vueltas: e.vueltas + 1 } : null; }
   if (e.juego === 'spider') return !e.z.length || e.m.some(p => !p.c.length) ? null : e.m.reduce<Soli>((x, _, i) => { const y = agrega(x, `m${i}`, [e.z[i]]), p = y.m[i]; return p.c.length - p.t >= 13 && juntas(y, i) >= 13 ? { ...y, c: [...y.c, p.c.slice(-13)], m: y.m.map((q, k) => (k === i ? destapa({ ...q, c: q.c.slice(0, -13) }) : q)), puntos: y.puntos + 101 } : y; }, { ...s, z: e.z.slice(10) });
-  if (e.juego === 'trece') return e.z.length ? { ...s, d: [...e.d, e.z[0]], z: e.z.slice(1) } : e.d.length && e.vueltas < 2 ? { ...s, z: e.d, d: [], vueltas: e.vueltas + 1 } : null;
+  if (e.juego === 'trece') return e.z.length ? { ...s, d: [...e.d, e.z[0]], z: e.z.slice(1) } : e.d.length && vueltasQuedan(e) > 0 ? { ...s, z: e.d, d: [], vueltas: e.vueltas + 1 } : null;
   if (e.juego === 'picos') return e.z.length ? { ...s, d: [...e.d, e.z[0]], z: e.z.slice(1), racha: 0 } : null;
   return null;
 }

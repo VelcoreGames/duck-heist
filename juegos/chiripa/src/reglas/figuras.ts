@@ -7,16 +7,25 @@ const F = (...l: string[]): Forma => l.flatMap((r, f) => [...r].flatMap((x, c) =
 export const FORMAS: Forma[] = [F('#'), F('##'), F('#', '#'), F('###'), F('#', '#', '#'), F('####'), F('#', '#', '#', '#'), F('#####'), F('#', '#', '#', '#', '#'), F('##', '##'), F('###', '###', '###'), F('###', '###'), F('##', '##', '##'),
   F('##', '#.'), F('##', '.#'), F('#.', '##'), F('.#', '##'), F('###', '#..', '#..'), F('###', '..#', '..#'), F('#..', '#..', '###'), F('..#', '..#', '###'), F('###', '#..'), F('###', '..#'), F('#..', '###'), F('..#', '###'), F('##', '#.', '#.'), F('##', '.#', '.#'), F('#.', '#.', '##'), F('.#', '.#', '##'),
   F('###', '.#.'), F('.#.', '###'), F('#.', '##', '#.'), F('.#', '##', '.#'), F('##.', '.##'), F('.##', '##.'), F('#.', '##', '.#'), F('.#', '##', '#.')];
-const PESO: number[] = FORMAS.map(f => (f.length === 1 ? 2 : f.length === 9 ? 2 : f.length === 5 ? 2 : 4));
+const PESOS: Record<string, number[]> = {
+  facil: FORMAS.map(f => (f.length <= 2 ? 6 : f.length === 3 ? 5 : f.length === 4 ? 2 : f.length === 9 ? 0 : 1)),
+  normal: FORMAS.map(f => (f.length === 1 ? 2 : f.length === 9 ? 2 : f.length === 5 ? 2 : 4)),
+  dificil: FORMAS.map(f => (f.length === 1 ? 0 : f.length === 2 ? 1 : f.length === 3 ? 2 : f.length === 4 ? 4 : 6)),
+};
 /** `t`: color de cada cuadro (0 vacío). `p`: las tres que tocan; null si ya se puso. */
-export interface Bloques { t: number[]; p: ({ f: number; c: number } | null)[]; puntos: number; racha: number; }
-const tres = (t: number[], rnd: () => number) => {
-  const una = () => { let r = azar(PESO.reduce((a, b) => a + b), rnd), f = 0; while (r >= PESO[f]) r -= PESO[f++]; return { f, c: 1 + azar(6, rnd) }; };
+/** `nivel` cambia qué tan seguido salen las figuras grandes y si se cuida que las tres quepan. */
+export interface Bloques { nivel: string; t: number[]; p: ({ f: number; c: number } | null)[]; puntos: number; racha: number; }
+const tres = (t: number[], nivel: string, rnd: () => number) => {
+  const PESO = PESOS[nivel] ?? PESOS.normal, una = () => { let r = azar(PESO.reduce((a, b) => a + b), rnd), f = 0; while (r >= PESO[f]) r -= PESO[f++]; return { f, c: 1 + azar(6, rnd) }; };
   // Que al menos las tres quepan solas: perder por mala suerte no es divertido.
-  for (let k = 0; k < 40; k++) { const l = [una(), una(), una()]; if (l.every(x => cabeEn(t, x.f).length)) return l; }
+  if (nivel === 'facil') for (let k = 0; k < 40; k++) { const l = [una(), una(), una()]; if (cabenTres(t, l.map(x => x.f))) return l; }
+  // En difícil nada más se cuida que quepa una.
+  for (let k = 0; k < 40; k++) { const l = [una(), una(), una()], n = l.filter(x => cabeEn(t, x.f).length).length; if (n > (nivel === 'dificil' ? 0 : 2)) return l; }
   return [una(), una(), una()];
 };
-export const nuevosBloques = (rnd = Math.random): Bloques => { const t = Array<number>(64).fill(0); return { t, p: tres(t, rnd), puntos: 0, racha: 0 }; };
+/** ¿Hay un orden en que quepan una tras otra? Las pone siempre en el primer lugar, y por eso a veces dice que no aunque sí. */
+const cabenTres = (t: number[], l: number[]): boolean => !l.length || l.some((f, k) => { const i = cabeEn(t, f)[0]; if (i === undefined) return false; const u = [...t]; for (const c of ocupa(f, i)!) u[c] = 1; for (const c of llenas(u).flat()) u[c] = 0; return cabenTres(u, l.filter((_, q) => q !== k)); });
+export const nuevosBloques = (nivel = 'normal', rnd = Math.random): Bloques => { const t = Array<number>(64).fill(0); return { nivel, t, p: tres(t, nivel, rnd), puntos: 0, racha: 0 }; };
 export const ocupa = (f: number, i: number): number[] | null => { const r = Math.floor(i / 8), c = i % 8, l = FORMAS[f].map(([a, b]) => (r + a < 8 && c + b < 8 ? (r + a) * 8 + c + b : -1)); return l.includes(-1) ? null : l; };
 export const cabeAqui = (t: number[], f: number, i: number) => { const l = i < 0 || i > 63 ? null : ocupa(f, i); return !!l && l.every(x => !t[x]); };
 export const cabeEn = (t: number[], f: number) => Array.from({ length: 64 }, (_, i) => i).filter(i => cabeAqui(t, f, i));
@@ -25,7 +34,7 @@ export function ponBloque(e: Bloques, cual: number, i: number, rnd = Math.random
   const x = e.p[cual]!, t = [...e.t]; for (const k of ocupa(x.f, i)!) t[k] = x.c;
   const l = llenas(t), borra = [...new Set(l.flat())]; for (const k of borra) t[k] = 0;
   const racha = l.length ? e.racha + 1 : 0, gana = FORMAS[x.f].length + (l.length ? l.length * l.length * 10 * Math.min(racha, 8) : 0) + (borra.length && t.every(k => !k) ? 200 : 0), quedan = e.p.map((y, k) => (k === cual ? null : y));
-  return { e: { t, p: quedan.some(Boolean) ? quedan : tres(t, rnd), puntos: e.puntos + gana, racha }, borra, gana };
+  return { e: { nivel: e.nivel, t, p: quedan.some(Boolean) ? quedan : tres(t, e.nivel, rnd), puntos: e.puntos + gana, racha }, borra, gana };
 }
 export const sinLugar = (e: Bloques) => e.p.every(x => !x || !cabeEn(e.t, x.f).length);
 /** La pista: el lugar que borra más, toca más orillas y deja menos hoyos. */

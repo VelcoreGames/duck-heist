@@ -72,7 +72,7 @@ export function JMinas(p: Juega<Minas>) {
 // ---- 2048
 const LADOS = ['arriba', 'la derecha', 'abajo', 'la izquierda'];
 export function JDosmil(p: Juega<Dosmil>) {
-  const g = usePartida<Dosmil>(p, () => nuevoDosmil()), { e } = g, [dice, di] = useDice(), [viva, setViva] = useState(false), [pista, setPista] = useState(-1), [piensa, setPiensa] = useState(false);
+  const g = usePartida<Dosmil>(p, () => nuevoDosmil(p.op.nivel)), { e } = g, [dice, di] = useDice(), [viva, setViva] = useState(false), [pista, setPista] = useState(-1), [piensa, setPiensa] = useState(false);
   const caja = useRef<HTMLDivElement>(null), de = useRef<{ x: number; y: number } | null>(null), fin = atorado(e), vivo = useRef(true);
   useEffect(() => { vivo.current = true; return () => { vivo.current = false; }; }, []);
   useEffect(() => { if (fin) p.termina({ gano: e.lleva, t: e.lleva ? '¡Pasaste de 2048!' : 'Ya no cabe otra', sub: `Tu ficha más grande: ${Math.max(...e.f.map(x => x.v)).toLocaleString('es-MX')}.`, marca: e.puntos }, 1100); }, [fin]);
@@ -88,13 +88,13 @@ export function JDosmil(p: Juega<Dosmil>) {
   const baja = (ev: PointerEvent) => { de.current = { x: ev.clientX, y: ev.clientY }; (ev.currentTarget as Element).setPointerCapture?.(ev.pointerId); };
   const arrastra = (ev: PointerEvent) => { const o = de.current; if (!o) return; const x = ev.clientX - o.x, y = ev.clientY - o.y; if (Math.max(Math.abs(x), Math.abs(y)) < 26) return; de.current = null; mueve(Math.abs(x) > Math.abs(y) ? (x > 0 ? 1 : 3) : y > 0 ? 2 : 0); };
   const pide = async () => { setPiensa(true); const d = await pideJugada<number>('dosmil', e, 'dificil').catch(() => -1); if (!vivo.current) return; setPiensa(false); if (d < 0 || g.va.current !== e) return; suena('prende'); setPista(d); di(`Conviene para ${LADOS[d]}.`); };
-  const en = (i: number) => ({ '--x': i % 4, '--y': Math.floor(i / 4) });
+  const en = (i: number) => ({ '--x': i % e.n, '--y': Math.floor(i / e.n) });
   useTeclas(ev => { const d = FLECHAS.indexOf(ev.key); if (d >= 0) { ev.preventDefault(); mueve(d); } });
   return <>
     <div className="dm-puntos"><div><small>Puntos</small><strong>{e.puntos.toLocaleString('es-MX')}</strong></div><div><small>Ficha más grande</small><strong>{Math.max(...e.f.map(x => x.v)).toLocaleString('es-MX')}</strong></div></div>
-    <div ref={caja} className="tablero dosmil" data-viva={viva || undefined} onPointerDown={baja} onPointerMove={arrastra} onPointerUp={() => { de.current = null; }} onPointerCancel={() => { de.current = null; }}>
-      {[...Array(16)].map((_, i) => <i key={`h${i}`} className="dm-hoyo" style={V(en(i))} />)}
-      {viva && e.f.flatMap(x => (x.de?.length === 2 ? x.de.map((a, k) => <span key={`v${x.id}-${k}`} className="dm-ficha se-junta" data-v={x.v / 2} style={V({ ...en(x.i), '--ax': a % 4, '--ay': Math.floor(a / 4) })}><b>{x.v / 2}</b></span>) : []))}
+    <div ref={caja} className="tablero dosmil" style={V({ '--n': e.n })} data-viva={viva || undefined} onPointerDown={baja} onPointerMove={arrastra} onPointerUp={() => { de.current = null; }} onPointerCancel={() => { de.current = null; }}>
+      {[...Array(e.n * e.n)].map((_, i) => <i key={`h${i}`} className={i === e.piedra ? 'dm-hoyo dm-piedra' : 'dm-hoyo'} style={V(en(i))} />)}
+      {viva && e.f.flatMap(x => (x.de?.length === 2 ? x.de.map((a, k) => <span key={`v${x.id}-${k}`} className="dm-ficha se-junta" data-v={x.v / 2} style={V({ ...en(x.i), '--ax': a % e.n, '--ay': Math.floor(a / e.n) })}><b>{x.v / 2}</b></span>) : []))}
       {[...e.f].sort((a, b) => a.id - b.id).map(x => <span key={x.id} className="dm-ficha" data-v={x.v > 2048 ? 'mas' : x.v} data-junta={x.de?.length === 2 || undefined} data-nueva={x.nueva || undefined} style={V(en(x.i))}><b data-l={`${x.v}`.length}>{x.v}</b></span>)}
       {pista >= 0 && <svg className="dm-pista" viewBox="0 0 100 100" aria-hidden="true" style={{ rotate: `${pista * 90}deg` }}><path d="M50 82V22M26 44 50 20 74 44" /></svg>}
     </div>
@@ -105,7 +105,7 @@ export function JDosmil(p: Juega<Dosmil>) {
 
 // ---- Quince
 export function JQuince(p: Juega<Quince>) {
-  const g = usePartida<Quince>(p, () => nuevoQuince(Number(p.op.tam) || 4)), { e } = g, listo = listoQuince(e), caja = useRef<HTMLDivElement>(null);
+  const g = usePartida<Quince>(p, () => nuevoQuince({ facil: 3, normal: 4, dificil: 5 }[p.op.nivel] ?? 4)), { e } = g, listo = listoQuince(e), caja = useRef<HTMLDivElement>(null);
   useEffect(() => { if (listo) { suena('verde'); estalla(caja.current, undefined, 40); p.termina({ gano: true, t: '¡Todo en orden!', marca: e.movs }, 1100); } }, [listo]);
   const toca = (i: number, n: Element) => { const s = empuja(e, i); if (!s) { suena('error'); return sacude(n.firstElementChild, 4); } suena('ficha'); if (s.t.every((x, k) => !x || x === e.t[k] || x === k + 1)) tiembla(12); g.pon(s); };
   // La flecha dice para dónde se recorre la ficha que está junto al hueco.
@@ -119,7 +119,7 @@ export function JQuince(p: Juega<Quince>) {
 
 // ---- Torres de Hanói
 export function JHanoi(p: Juega<Hanoi>) {
-  const g = usePartida<Hanoi>(p, () => nuevoHanoi(Number(p.op.tam) || 4)), { e } = g, n = e.p.flat().length, listo = listoHanoi(e), min = 2 ** n - 1, caja = useRef<HTMLDivElement>(null), [sel, setSel] = useState(-1), [pista, setPista] = useState<[number, number] | null>(null), [dice, di] = useDice();
+  const g = usePartida<Hanoi>(p, () => nuevoHanoi({ facil: 3, normal: 5, dificil: 7 }[p.op.nivel] ?? 5)), { e } = g, n = e.p.flat().length, listo = listoHanoi(e), min = 2 ** n - 1, caja = useRef<HTMLDivElement>(null), [sel, setSel] = useState(-1), [pista, setPista] = useState<[number, number] | null>(null), [dice, di] = useDice();
   useEffect(() => { setSel(-1); setPista(null); }, [e]);
   useEffect(() => { if (listo) { suena('verde'); estalla(caja.current?.children[2], undefined, 40); p.termina({ gano: true, t: e.movs === min ? '¡Perfecto!' : '¡Torre completa!', sub: e.movs === min ? 'No se puede en menos.' : `Lo menos que se puede son ${min}.`, marca: e.movs }, 1100); } }, [listo]);
   const toca = (i: number) => {
@@ -143,7 +143,7 @@ export function JHanoi(p: Juega<Hanoi>) {
 // ---- Brinca y quita
 const claveSenku = (e: Senku) => CRUZ.map(i => (e.t[i] ? 1 : 0)).join('');
 export function JSenku(p: Juega<Senku>) {
-  const g = usePartida<Senku>(p, nuevoSenku), { e } = g, [sel, setSel] = useState(-1), [pista, setPista] = useState<Salto | null>(null), [dice, di] = useDice(), ruta = useRuta<Senku, Salto>('senku', claveSenku, brinca), caja = useRef<HTMLDivElement>(null);
+  const g = usePartida<Senku>(p, () => nuevoSenku(p.op.nivel)), { e } = g, [sel, setSel] = useState(-1), [pista, setPista] = useState<Salto | null>(null), [dice, di] = useDice(), ruta = useRuta<Senku, Salto>('senku', claveSenku, brinca), caja = useRef<HTMLDivElement>(null);
   const todos = saltos(e), mios = sel < 0 ? [] : todos.filter(s => s.de === sel), q = quedanSenku(e), fin = !todos.length, num = useRef<Map<number, number>>(new Map());
   // Cada ficha conserva su número para que se vea brincar.
   if (!num.current.size || q !== num.current.size || [...num.current.keys()].some(i => !e.t[i])) { const libres = CRUZ.filter(i => e.t[i] && !num.current.has(i)), sobran = [...num.current].filter(([i]) => !e.t[i]), usados = new Set([...num.current].filter(([i]) => e.t[i]).map(([, k]) => k)), m = new Map([...num.current].filter(([i]) => e.t[i])); for (const i of libres) { const s = sobran.find(([a]) => Math.abs(a - i) === 2 || Math.abs(a - i) === 14); let k = s && !usados.has(s[1]) ? s[1] : 0; while (!k || usados.has(k)) k++; usados.add(k); m.set(i, k); } num.current = m; }

@@ -27,12 +27,22 @@ export function recta(n: number, a: number, b: number): number[] { const f = Mat
 export function halla(e: Sopa, l: number[]): number { const t = l.map(i => e.letras[i]).join(''), r = [...t].reverse().join(''); return e.palabras.findIndex((p, i) => !e.halladas.includes(i) && (p === t || p === r)); }
 
 // ---- Palabra secreta: 2 está en su lugar, 1 está en otro, 0 no está.
-export const INTENTOS = 6;
-export interface Secreta { s: string; van: string[]; dia: number | null; }
+/** Fácil: siete intentos y una letra de regalo. Difícil: cinco, y hay que usar las pistas que ya salieron. */
+export const INTENTOS: Record<string, number> = { facil: 7, normal: 6, dificil: 5 };
+export interface Secreta { nivel: string; s: string; van: string[]; dia: number | null; /** La letra que se regala: su lugar. */ regalo?: number; }
 export function compara(s: string, v: string): number[] {
   const r: number[] = [...v].map((x, i) => (x === s[i] ? 2 : 0)), sobran = [...s].filter((_, i) => r[i] !== 2);
   [...v].forEach((x, i) => { if (r[i] === 2) return; const k = sobran.indexOf(x); if (k >= 0) { sobran.splice(k, 1); r[i] = 1; } });
   return r;
+}
+/** En difícil: qué pista se le olvidó usar a esa palabra, o null si las usa todas. */
+export function olvida(e: Secreta, v: string): string | null {
+  for (const x of e.van) {
+    const r = compara(e.s, x);
+    for (let i = 0; i < 5; i++) if (r[i] === 2 && v[i] !== x[i]) return `La ${x[i].toUpperCase()} va en el lugar ${i + 1}.`;
+    for (const l of new Set(x)) { const n = [...x].filter((y, i) => y === l && r[i] > 0).length; if ([...v].filter(y => y === l).length < n) return n > 1 ? `Lleva ${n} veces la ${l.toUpperCase()}.` : `Tiene que llevar la ${l.toUpperCase()}.`; }
+  }
+  return null;
 }
 /** Lo mejor que se sabe de cada letra, para pintar el teclado. */
 export const teclas = (e: Secreta) => { const m = new Map<string, number>(); for (const v of e.van) compara(e.s, v).forEach((x, i) => m.set(v[i], Math.max(m.get(v[i]) ?? 0, x))); return m; };

@@ -100,25 +100,24 @@ export function useDice() {
 export const Dice = ({ t }: { t: string }) => <p className="solo-dice" role="status">{t}</p>;
 
 interface Duelo<E> { e: E; yo: number; ult: Jugada | null }
-/** Una partida de tablero: contra la IA o entre dos aquí. Lleva turnos, deshacer, pista y final. */
-export function useContra<E extends { turno: number }>(p: Juega<Duelo<E>>, R: Reglas<E>, { como, pausa, nombres = ['1', '2'], alJugar }: {
-  /** Lo que se dice bajo el resultado, si no es por qué acabó. */ como?: (e: E, f: Final, yo: number) => string | undefined; pausa?: number; nombres?: string[]; alJugar?: (e: E, m: Jugada, s: E) => void;
+/** Una partida de tablero contra la IA. Lleva turnos, deshacer, pista y final. */
+export function useContra<E extends { turno: number }>(p: Juega<Duelo<E>>, R: Reglas<E>, { como, pausa, cuantos = 2, alJugar }: {
+  /** Lo que se dice bajo el resultado, si no es por qué acabó. */ como?: (e: E, f: Final, yo: number) => string | undefined; pausa?: number; /** Cuántos juegan: todos los demás son la IA. */ cuantos?: number; alJugar?: (e: E, m: Jugada, s: E) => void;
 }) {
-  const dos = p.op.con === 'dos';
-  const g = usePartida<Duelo<E>>(p, () => ({ e: R.nueva(p.op), yo: dos || p.op.sale !== 'ia' ? (!dos && p.op.sale === 'azar' ? azar(2) : 0) : 1, ult: null }), x => dos || x.e.turno === x.yo);
+  const g = usePartida<Duelo<E>>(p, () => ({ e: R.nueva(p.op), yo: p.op.sale === 'ia' ? 1 : p.op.sale === 'azar' ? azar(2) : 0, ult: null }), x => x.e.turno === x.yo);
   const { e, yo, ult } = g.e, fin = useMemo(() => R.fin(e), [e]), jugadas = useMemo(() => (fin ? [] : R.jugadas(e)), [e]);
-  const mia = !fin && (dos || e.turno === yo), [pista, setPista] = useState<Jugada | null>(null), [busca, setBusca] = useState(false);
+  const mia = !fin && e.turno === yo, [pista, setPista] = useState<Jugada | null>(null), [busca, setBusca] = useState(false);
   const juega = (m: Jugada) => { const s = R.aplica(e, m); setPista(null); alJugar?.(e, m, s); g.pon({ e: s, yo, ult: m }); };
   useIa<Jugada>(!fin && !mia, p.id, e, p.op.nivel, juega, pausa);
-  const gana = fin?.gana ?? null, quien = (j: number) => (dos ? nombres[j] : j === yo ? S.tu : nombres.length > 2 ? S.ia_n(j < yo ? j + 1 : j) : S.ia);
+  const gana = fin?.gana ?? null, quien = (j: number) => (j === yo ? S.tu : cuantos > 2 ? S.ia_n(j < yo ? j + 1 : j) : S.ia);
   useEffect(() => {
     if (!fin) return;
     const sub = como?.(e, fin, yo) ?? PORQUE[fin.porque ?? ''];
-    p.termina({ gano: dos || gana === null ? null : gana === yo, t: gana === null ? S.empate : dos ? S.ganaUno(nombres[gana]) : gana === yo ? S.ganaste : nombres.length > 2 ? S.ganaUno(quien(gana)) : S.perdiste, sub }, 1300);
+    p.termina({ gano: gana === null ? null : gana === yo, t: gana === null ? S.empate : gana === yo ? S.ganaste : cuantos > 2 ? S.ganaUno(quien(gana)) : S.perdiste, sub }, 1300);
   }, [fin]);
   const pide = () => { setBusca(true); void pideJugada<Jugada>(p.id, e, 'dificil').then(m => { setBusca(false); if (g.va.current.e === e) { setPista(m); suena('prende'); } }); };
-  const mandos = <Mandos><Mando icono="deshacer" t={S.deshacer} sonido="atras" apagado={!g.puede || !!fin || (!mia && !dos)} alTocar={() => { setPista(null); g.deshacer(); }} /><Mando icono="foco" t={S.pista} apagado={!mia || busca} alTocar={pide} /></Mandos>;
-  return { e, yo, ult, fin, jugadas, mia, dos, juega, pista, mandos, quien, gira: !dos && yo === 1, d: (j: number) => (j === yo ? 0 : 1) };
+  const mandos = <Mandos><Mando icono="deshacer" t={S.deshacer} sonido="atras" apagado={!g.puede || !!fin || !mia} alTocar={() => { setPista(null); g.deshacer(); }} /><Mando icono="foco" t={S.pista} apagado={!mia || busca} alTocar={pide} /></Mandos>;
+  return { e, yo, ult, fin, jugadas, mia, juega, pista, mandos, quien, gira: yo === 1, d: (j: number) => (j === yo ? 0 : 1) };
 }
 /** Para los juegos donde primero se escoge una ficha y luego a dónde va. */
 export function useEscoge(jugadas: Jugada[], mia: boolean, juega: (m: Jugada, varias: Jugada[]) => void, alFallar?: (i: number | null) => void) {

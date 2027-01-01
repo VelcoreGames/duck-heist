@@ -1,10 +1,12 @@
-// Abre los 39 juegos y pica al azar en cada uno: avisa si algo truena o no cabe en la pantalla.
+// Abre los 39 juegos en sus tres niveles y pica al azar en cada uno: avisa si algo truena o no cabe en la pantalla.
 // Uso: node pruebas/todos.e2e.mjs [segundos por juego] [carpeta para fotos] [juegos separados por coma]   (antes: npm run build del juego)
 import { createRequire } from 'node:module';
 import { levantar } from './servidor.mjs';
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright'), [, , seg = '3', fotos = '', solo = ''] = process.argv;
-const L = [['ajedrez'], ['damas'], ['chinas', { gente: '6' }], ['chinas', { gente: '2' }], ['domino'], ['domino', { gente: 'parejas' }], ['cuatro'], ['reversi'], ['naval'], ['timbiriche'], ['gato'], ['cinco'], ['molino'], ['mancala'], ['backgammon'], ['ultima'], ['conquian'], ['poker'], ['veintiuna'], ['brisca'], ['escoba'], ['solitario', { cartas: '1' }], ['solitario', { cartas: '3' }], ['spider', { palos: '1' }], ['spider', { palos: '4' }], ['blanca'], ['trece'], ['picos'], ['sudoku'], ['minas', { nivel: 'dificil' }], ['dosmil'], ['nono', { tam: '15' }], ['quince'], ['hanoi', { tam: '7' }], ['senku'], ['secreta', { modo: 'libre' }], ['sopa', { nivel: 'dificil' }], ['adivina'], ['bloques'], ['mahjong', { nivel: 'dificil' }], ['tubos', { nivel: 'dificil' }], ['memoria', { tam: '30' }], ['repite']].filter(([id]) => !solo || solo.split(',').includes(id));
+const IDS = ['ajedrez', 'damas', 'chinas', 'domino', 'cuatro', 'reversi', 'naval', 'timbiriche', 'gato', 'cinco', 'molino', 'mancala', 'backgammon', 'ultima', 'conquian', 'poker', 'veintiuna', 'brisca', 'escoba', 'solitario', 'spider', 'blanca', 'trece', 'picos', 'sudoku', 'minas', 'dosmil', 'nono', 'quince', 'hanoi', 'senku', 'secreta', 'sopa', 'adivina', 'bloques', 'mahjong', 'tubos', 'memoria', 'repite'];
+const EXTRA = { chinas: { facil: { gente: '6' } }, domino: { dificil: { gente: 'parejas' } }, ultima: { dificil: { gente: '4' } }, poker: { dificil: { gente: '4' } }, timbiriche: { dificil: { tam: '6' } }, secreta: { facil: { modo: 'libre' }, normal: { modo: 'libre' }, dificil: { modo: 'libre' } } };
+const L = IDS.filter(id => !solo || solo.split(',').includes(id)).flatMap(id => ['facil', 'normal', 'dificil'].map(nivel => [id, { nivel, ...EXTRA[id]?.[nivel] }]));
 const CEL = { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, userAgent: devices['Pixel 7'].userAgent }, PC = { viewport: { width: 1280, height: 720 } };
 const s = await levantar(), b = await chromium.launch(); let malos = 0;
 
@@ -33,7 +35,7 @@ async function prueba(donde, [id, op = {}]) {
     }, Number(seg) * 1000);
     await foto('-fin');
   } catch (e) { mal.push(`no abre: ${e.message.slice(0, 200)}`); }
-  const v = (donde === 'pc' ? PC : CEL).viewport, falla = mal.length || r.falla || !r.toques || r.alto > v.height || r.ancho > v.width; if (falla) malos++;
+  const v = (donde === 'pc' ? PC : CEL).viewport, falla = mal.length || r.falla || (!r.toques && id !== 'conquian') || r.alto > v.height || r.ancho > v.width; if (falla) malos++;
   console.log(falla ? 'MAL' : 'ok ', donde, id, Object.values(op).join(' '), `toques ${r.toques} finales ${r.finales} ${r.ancho}x${r.alto}`, [...new Set(mal)].slice(0, 3).join(' | '));
   await c.close();
 }

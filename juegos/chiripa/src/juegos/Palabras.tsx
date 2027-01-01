@@ -9,7 +9,7 @@ import { Mando, Mandos } from '../pantallas/Marco';
 import { SECRETAS } from '../datos/secretas';
 import { VALIDAS } from '../datos/validas';
 import { usePartida, type Juega } from '../partida';
-import { GLOBOS, INTENTOS, compara, completa, delDia, halla, nuevaAdivina, nuevaSopa, recta, teclas, tronados, type Adivina, type Secreta, type Sopa } from '../reglas/palabras';
+import { GLOBOS, INTENTOS, compara, completa, delDia, halla, nuevaAdivina, nuevaSopa, olvida, recta, teclas, tronados, type Adivina, type Secreta, type Sopa } from '../reglas/palabras';
 import { S } from '../textos';
 import { azar, semilla } from '../tipos';
 import { Dice, useDice } from './Tablero';
@@ -19,16 +19,17 @@ const V = (o: Record<string, string | number>) => o as CSSProperties;
 // ---- Palabra secreta
 /** El día de aquí, no el de Londres: la palabra cambia a medianoche. */
 const hoy = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
-const HECHA = 'ch_hoy', leeHecha = (): Secreta | null => { try { return JSON.parse(localStorage.getItem(HECHA) ?? 'null') as Secreta | null; } catch { return null; } };
-const FILAS = ['qwertyuiop', 'asdfghjklñ', 'zxcvbnm'], BIEN = ['¡A la primera!', '¡Increíble!', '¡Muy bien!', '¡Bien!', '¡Por poquito!', '¡De milagro!'], COLOR = ['gris', 'amarillo', 'verde'];
+/** Cada nivel tiene su palabra de hoy. */
+const HECHA = 'ch_hoy_', leeHecha = (nivel: string): Secreta | null => { try { return JSON.parse(localStorage.getItem(HECHA + nivel) ?? 'null') as Secreta | null; } catch { return null; } };
+const FILAS = ['qwertyuiop', 'asdfghjklñ', 'zxcvbnm'], BIEN = ['¡A la primera!', '¡Increíble!', '¡Muy bien!', '¡Bien!', '¡Por poquito!', '¡De milagro!', '¡De pura chiripa!'], COLOR = ['gris', 'amarillo', 'verde'];
 let validas: Set<string> | null = null;
 const existe = (p: string) => { if (!validas) { validas = new Set(SECRETAS); for (let i = 0; i < VALIDAS.length; i += 5) validas.add(VALIDAS.slice(i, i + 5)); } return validas.has(p); };
-const cuadritos = (e: Secreta) => `Palabra secreta de ${NOMBRE}${e.dia === null ? '' : ' (la de hoy)'}: ${e.van.at(-1) === e.s ? e.van.length : 'X'} de ${INTENTOS}\n${e.van.map(v => compara(e.s, v).map(x => ['⬛', '🟨', '🟩'][x]).join('')).join('\n')}\n`;
+const cuadritos = (e: Secreta) => `Palabra secreta de ${NOMBRE}${e.dia === null ? '' : ' (la de hoy)'}: ${e.van.at(-1) === e.s ? e.van.length : 'X'} de ${INTENTOS[e.nivel]}\n${e.van.map(v => compara(e.s, v).map(x => ['⬛', '🟨', '🟩'][x]).join('')).join('\n')}\n`;
 export function JSecreta(p0: Juega<Secreta>) {
-  const dia = p0.op.modo === 'dia' ? hoy() : null, [hecha] = useState(() => { const h = dia === null ? null : leeHecha(); return h?.dia === dia ? h : null; });
+  const nivel = p0.op.nivel in INTENTOS ? p0.op.nivel : 'normal', dia = p0.op.modo === 'dia' ? hoy() : null, [hecha] = useState(() => { const h = dia === null ? null : leeHecha(nivel); return h?.dia === dia ? h : null; });
   const p = { ...p0, inicial: hecha ?? (p0.inicial && p0.inicial.dia === dia ? p0.inicial : null) };
-  const g = usePartida<Secreta>(p, () => ({ s: dia === null ? SECRETAS[azar(SECRETAS.length)] : delDia(SECRETAS, dia, semilla(2027)), van: [], dia })), { e } = g, [va, setVa] = useState(''), [abre, setAbre] = useState(-1), [dice, di] = useDice();
-  const caja = useRef<HTMLDivElement>(null), gano = e.van.at(-1) === e.s, fin = gano || e.van.length >= INTENTOS, k = teclas(abre >= 0 ? { ...e, van: e.van.slice(0, -1) } : e), relojes = useRef<number[]>([]);
+  const g = usePartida<Secreta>(p, () => ({ nivel, s: dia === null ? SECRETAS[azar(SECRETAS.length)] : delDia(SECRETAS, dia, semilla({ facil: 2026, dificil: 2028 }[nivel] ?? 2027)), van: [], dia, regalo: nivel === 'facil' ? (dia === null ? azar(5) : dia % 5) : undefined })), { e } = g, [va, setVa] = useState(''), [abre, setAbre] = useState(-1), [dice, di] = useDice(), tope = INTENTOS[e.nivel];
+  const caja = useRef<HTMLDivElement>(null), gano = e.van.at(-1) === e.s, fin = gano || e.van.length >= tope, k = teclas(abre >= 0 ? { ...e, van: e.van.slice(0, -1) } : e), relojes = useRef<number[]>([]);
   useEffect(() => () => relojes.current.forEach(clearTimeout), []);
   const fila = (i: number) => caja.current?.children[i];
   const pulsa = (l: string) => { if (fin || abre >= 0 || va.length >= 5) return; suena('toque'); setVa(va + l); };
@@ -38,20 +39,21 @@ export function JSecreta(p0: Juega<Secreta>) {
     if (va.length < 5) { suena('error'); sacude(fila(e.van.length), 5); return di('Le faltan letras.'); }
     if (!existe(va)) { suena('error'); sacude(fila(e.van.length), 5); return di('No tenemos esa palabra.'); }
     if (e.van.includes(va)) { suena('error'); sacude(fila(e.van.length), 5); return di('Esa ya la pusiste.'); }
-    const s = { ...e, van: [...e.van, va] }, n = e.van.length, r = compara(e.s, va), bien = va === e.s, acaba = bien || s.van.length >= INTENTOS, paso = quieto() ? 0 : 230;
+    const falta = e.nivel === 'dificil' ? olvida(e, va) : null; if (falta) { suena('error'); sacude(fila(e.van.length), 5); return di(falta, 3200); }
+    const s = { ...e, van: [...e.van, va] }, n = e.van.length, r = compara(e.s, va), bien = va === e.s, acaba = bien || s.van.length >= tope, paso = quieto() ? 0 : 230;
     setVa(''); setAbre(n); g.pon(s, true);
     r.forEach((x, i) => relojes.current.push(window.setTimeout(() => suena(x === 2 ? 'puntos' : x === 1 ? 'ficha' : 'paso', { db: -3 }), i * paso + paso * 0.6)));
     relojes.current.push(window.setTimeout(() => { setAbre(-1); if (bien) { suena('verde'); estalla(fila(n), undefined, 40); } }, 5 * paso + 120));
     if (acaba) {
-      if (e.dia !== null) try { localStorage.setItem(HECHA, JSON.stringify(s)); } catch { /* modo privado */ }
-      p.termina({ gano: bien, t: bien ? BIEN[n] : `Era ${e.s.toUpperCase()}`, sub: bien ? `${e.s.toUpperCase()} en ${n + 1} ${n ? 'intentos' : 'intento'}.` : undefined, comparte: cuadritos(s), sigue: e.dia === null ? undefined : { op: { modo: 'libre' }, t: 'Otra al azar' } }, 5 * paso + 900);
+      if (e.dia !== null) try { localStorage.setItem(HECHA + e.nivel, JSON.stringify(s)); } catch { /* modo privado */ }
+      p.termina({ gano: bien, t: bien ? BIEN[n] : `Era ${e.s.toUpperCase()}`, sub: bien ? `${e.s.toUpperCase()} en ${n + 1} ${n ? 'intentos' : 'intento'}.` : undefined, comparte: cuadritos(s), sigue: e.dia === null ? undefined : { op: { ...p0.op, modo: 'libre' }, t: 'Otra al azar' } }, 5 * paso + 900);
     }
   };
   useTeclas(ev => { const l = ev.key.toLowerCase(); if (hecha || p.acabo) return; if (l === 'enter') manda(); else if (l === 'backspace') borra(); else if (/^[a-zñ]$/.test(l)) pulsa(l); else return; ev.preventDefault(); });
   return <>
-    <div ref={caja} className="secreta">{[...Array(INTENTOS)].map((_, i) => { const v = e.van[i], l = v ?? (i === e.van.length ? va : ''), r = v ? compara(e.s, v) : null; return <div key={i} className="se-fila" data-gira={i === abre || undefined} data-gano={(gano && i === e.van.length - 1 && abre < 0) || undefined} aria-label={v ? [...v].map((x, c) => `${x} ${COLOR[r![c]]}`).join(', ') : undefined}>{[0, 1, 2, 3, 4].map(c => <span key={c} data-l={l[c] ? '' : undefined} data-r={r?.[c]} style={V({ '--c': c })}>{l[c]?.toUpperCase() ?? ''}</span>)}</div>; })}</div>
-    <Dice t={dice || (hecha ? 'Ya jugaste la de hoy. Mañana sale otra.' : '')} />
-    {hecha ? <div className="opciones"><button type="button" className="boton amarillo" onClick={() => p.cambia({ modo: 'libre' })}>Otra al azar</button></div>
+    <div ref={caja} className="secreta" style={V({ '--filas': tope })}>{[...Array(tope)].map((_, i) => { const v = e.van[i], l = v ?? (i === e.van.length ? va : ''), r = v ? compara(e.s, v) : null; return <div key={i} className="se-fila" data-gira={i === abre || undefined} data-gano={(gano && i === e.van.length - 1 && abre < 0) || undefined} aria-label={v ? [...v].map((x, c) => `${x} ${COLOR[r![c]]}`).join(', ') : undefined}>{[0, 1, 2, 3, 4].map(c => <span key={c} data-l={l[c] ? '' : undefined} data-r={r?.[c]} data-regalo={(!l[c] && !fin && i === e.van.length && c === e.regalo) || undefined} style={V({ '--c': c })}>{l[c]?.toUpperCase() ?? (!fin && i === e.van.length && c === e.regalo ? e.s[c].toUpperCase() : '')}</span>)}</div>; })}</div>
+    <Dice t={dice || (hecha ? 'Ya jugaste la de hoy. Mañana sale otra.' : e.regalo !== undefined && !fin ? `De regalo: la ${e.s[e.regalo].toUpperCase()} va en el lugar ${e.regalo + 1}.` : '')} />
+    {hecha ? <div className="opciones"><button type="button" className="boton amarillo" onClick={() => p.cambia({ ...p0.op, modo: 'libre' })}>Otra al azar</button></div>
       : <div className="teclado" hidden={p.acabo}>{FILAS.map((f, i) => <div key={f}>{i === 2 && <button type="button" className="te-ancha" data-suena="" data-tecla="va" data-listo={va.length === 5 || undefined} disabled={fin} onClick={manda}>Probar</button>}{[...f].map(l => <button key={l} type="button" data-suena="" data-tecla={l} data-r={k.get(l)} aria-label={`${l}${k.has(l) ? `, ${COLOR[k.get(l)!]}` : ''}`} disabled={fin} onClick={() => pulsa(l)}>{l.toUpperCase()}</button>)}{i === 2 && <button type="button" className="te-ancha" data-suena="" data-tecla="borra" aria-label="Borrar" disabled={fin} onClick={borra}><Icono de="borrar" /></button>}</div>)}</div>}
   </>;
 }

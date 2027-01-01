@@ -28,7 +28,7 @@ function otroNono(tam: string): Nono {
   return { tam, i, vol: Math.random() < 0.5, t: Array<number>(Number(tam) ** 2).fill(0) };
 }
 export function JNono(p: Juega<Nono>) {
-  const g = usePartida<Nono>(p, () => otroNono(NONOS[p.op.tam] ? p.op.tam : '10')), { e } = g, n = Number(e.tam), q = (NONOS[e.tam] ?? NONOS['10'])[e.i], [cruz, setCruz] = useState(false), [dice, di] = useDice(), [trazo, setTrazo] = useState<number[] | null>(null), [pista, setPista] = useState(-1);
+  const g = usePartida<Nono>(p, () => otroNono({ facil: '5', dificil: '15' }[p.op.nivel] ?? '10')), { e } = g, n = Number(e.tam), q = (NONOS[e.tam] ?? NONOS['10'])[e.i], [cruz, setCruz] = useState(false), [dice, di] = useDice(), [trazo, setTrazo] = useState<number[] | null>(null), [pista, setPista] = useState(-1);
   const caja = useRef<HTMLDivElement>(null), pinta = useRef<{ i: number; v: number; eje: '' | 'x' | 'y'; l: Set<number> } | null>(null);
   const { sol, F, C } = useMemo(() => { const d = q.d.map(r => { const l = [...r].map(x => x === '#'); return e.vol ? l.reverse() : l; }); return { sol: d.flat(), F: d.map(grupos), C: d[0].map((_, c) => grupos(d.map(r => r[c]))) }; }, [e.i, e.tam, e.vol]);
   const t = trazo ?? e.t, fila = (f: number, de = t) => de.slice(f * n, f * n + n), col = (c: number, de = t) => de.filter((_, i) => i % n === c), cuadra = (l: number[], k: number[]) => grupos(l.map(x => x === 1)).join() === k.join(), listo = F.every((k, f) => cuadra(fila(f, e.t), k)) && C.every((k, c) => cuadra(col(c, e.t), k)), mr = Math.max(...F.map(x => x.length)), mc = Math.max(...C.map(x => x.length));
@@ -67,7 +67,7 @@ export function JNono(p: Juega<Nono>) {
 // ---- Bloques
 const Figura = ({ f, c }: { f: number; c: number }) => { const l = FORMAS[f], h = Math.max(...l.map(x => x[0])) + 1, w = Math.max(...l.map(x => x[1])) + 1; return <span className="bl-figura" style={V({ '--w': w, '--h': h })}>{l.map(([a, b]) => <i key={`${a}-${b}`} className="bl-cubo" data-c={c} style={{ gridArea: `${a + 1} / ${b + 1}` }} />)}</span>; };
 export function JBloques(p: Juega<Bloques>) {
-  const g = usePartida<Bloques>(p, () => nuevosBloques()), { e } = g, caja = useRef<HTMLDivElement>(null), [jala, setJala] = useState<{ cual: number; x: number; y: number; en: number } | null>(null), [borra, setBorra] = useState<{ l: number[]; t: number[] } | null>(null), [pista, setPista] = useState<{ cual: number; i: number } | null>(null), puntos = useRef<HTMLElement>(null), fin = sinLugar(e), va = useSube(e.puntos);
+  const g = usePartida<Bloques>(p, () => nuevosBloques(p.op.nivel)), { e } = g, caja = useRef<HTMLDivElement>(null), [jala, setJala] = useState<{ cual: number; x: number; y: number; en: number } | null>(null), [borra, setBorra] = useState<{ l: number[]; t: number[] } | null>(null), [pista, setPista] = useState<{ cual: number; i: number } | null>(null), puntos = useRef<HTMLElement>(null), fin = sinLugar(e), va = useSube(e.puntos);
   useEffect(() => { if (fin) { suena('paso'); p.termina({ gano: null, t: 'Ya no cabe ninguna', marca: e.puntos }, 1100); } }, [fin]);
   const alto = 74, lado = () => caja.current!.getBoundingClientRect().width / 8;
   /** La casilla donde quedaría la esquina de la figura. Va un poco arriba del dedo para que se vea. */
@@ -153,7 +153,7 @@ export function JTubos(p: Juega<Tubos>) {
 // ---- Memoria
 interface Memoria { l: number[]; ya: number[]; movs: number; }
 export function JMemoria(p: Juega<Memoria>) {
-  const g = usePartida<Memoria>(p, () => { const n = Number(p.op.tam) || 20, f = revuelve(FIGURAS_SOLO.map((_, i) => i)).slice(0, n / 2); return { l: revuelve([...f, ...f]), ya: [], movs: 0 }; }), { e } = g, [abre, setAbre] = useState<number[]>([]), listo = e.ya.length === e.l.length, caja = useRef<HTMLDivElement>(null), reloj = useRef(0);
+  const g = usePartida<Memoria>(p, () => { const n = { facil: 12, dificil: 30 }[p.op.nivel] ?? 20, f = revuelve(FIGURAS_SOLO.map((_, i) => i)).slice(0, n / 2); return { l: revuelve([...f, ...f]), ya: [], movs: 0 }; }), { e } = g, [abre, setAbre] = useState<number[]>([]), listo = e.ya.length === e.l.length, caja = useRef<HTMLDivElement>(null), reloj = useRef(0);
   useEffect(() => () => clearTimeout(reloj.current), []);
   useEffect(() => { if (listo) { suena('verde'); estalla(caja.current, undefined, 50); p.termina({ gano: true, t: '¡Todas las parejas!', sub: `Lo menos que se puede son ${e.l.length / 2}.`, marca: e.movs }, 1100); } }, [listo]);
   const toca = (i: number) => {
@@ -173,25 +173,29 @@ export function JMemoria(p: Juega<Memoria>) {
 
 // ---- Repite la melodía
 const TONOS = [261.63, 329.63, 392, 523.25], COLORES = ['verde', 'rojo', 'amarillo', 'azul'];
-export function JRepite(p: Juega<number[]>) {
-  const g = usePartida<number[]>(p, () => [azar(4)]), { e } = g, [fase, setFase] = useState<'espera' | 've' | 'toca' | 'fin'>('espera'), [luz, setLuz] = useState(-1), [van, setVan] = useState(0), relojes = useRef<number[]>([]), caja = useRef<HTMLDivElement>(null);
+/** Fácil: despacio y con una segunda oportunidad. Difícil: más rápido y cada ronda agrega dos. */
+interface Repite { l: number[]; ronda: number; vidas: number; }
+const suma = (l: number[], nivel: string) => [...l, ...Array.from({ length: nivel === 'dificil' ? 2 : 1 }, () => azar(4))], MARCHA: Record<string, [number, number, number]> = { facil: [560, 6, 380], normal: [470, 18, 190], dificil: [330, 9, 150] };
+export function JRepite(p: Juega<Repite>) {
+  const g = usePartida<Repite>(p, () => ({ l: suma([], p.op.nivel), ronda: 1, vidas: p.op.nivel === 'facil' ? 1 : 0 })), { l: e, ronda, vidas } = g.e, nivel = p.op.nivel, [dice, di] = useDice(), [fase, setFase] = useState<'espera' | 've' | 'toca' | 'fin'>('espera'), [luz, setLuz] = useState(-1), [van, setVan] = useState(0), relojes = useRef<number[]>([]), caja = useRef<HTMLDivElement>(null);
   const luego = (ms: number, haz: () => void) => relojes.current.push(window.setTimeout(haz, ms)), limpia = () => { relojes.current.forEach(clearTimeout); relojes.current = []; };
   useEffect(() => limpia, []);
   const toca = (i: number, dura: number) => { nota(TONOS[i], dura / 1000); setLuz(i); luego(dura, () => setLuz(x => (x === i ? -1 : x))); };
-  const ensena = (l: number[]) => { limpia(); setFase('ve'); setVan(0); const on = Math.max(190, 470 - l.length * 18), paso = on + Math.max(70, 170 - l.length * 6); l.forEach((c, k) => luego(450 + k * paso, () => toca(c, on))); luego(450 + l.length * paso, () => setFase('toca')); };
+  const ensena = (l: number[]) => { limpia(); setFase('ve'); setVan(0); const [de, menos, min] = MARCHA[nivel] ?? MARCHA.normal, on = Math.max(min, de - l.length * menos), paso = on + Math.max(70, 170 - l.length * 6); l.forEach((c, k) => luego(450 + k * paso, () => toca(c, on))); luego(450 + l.length * paso, () => setFase('toca')); };
   const pulsa = (i: number) => {
     if (fase !== 'toca') return;
     if (i !== e[van]) {
+      if (vidas) { limpia(); suena('mal'); tiembla(60); sacude(caja.current, 6); g.pon({ ...g.e, vidas: vidas - 1 }, true); setFase('ve'); di('Casi. Tienes otra oportunidad: fíjate bien.', 2600); luego(1300, () => ensena(e)); return; }
       limpia(); setFase('fin'); suena('mal'); tiembla([60, 50, 120]); sacude(caja.current, 8); const bien = e[van]; [0, 1, 2].forEach(k => luego(500 + k * 340, () => toca(bien, 220)));
-      return p.termina({ gano: null, t: e.length === 1 ? 'Ese no era' : e.length > 12 ? '¡Qué memoria!' : 'Hasta aquí llegaste', sub: `Seguía el ${COLORES[bien]}.`, marca: e.length - 1 }, 1800);
+      return p.termina({ gano: null, t: ronda === 1 ? 'Ese no era' : ronda > 12 ? '¡Qué memoria!' : 'Hasta aquí llegaste', sub: `Seguía el ${COLORES[bien]}.`, marca: ronda - 1 }, 1800);
     }
     limpia(); setLuz(-1); requestAnimationFrame(() => toca(i, 260));
     if (van + 1 < e.length) return setVan(van + 1);
-    const s = [...e, azar(4)]; g.pon(s, true); setFase('ve'); if (e.length % 5 === 0) luego(300, () => { suena('verde'); grita(caja.current, `¡${e.length}!`); }); luego(850, () => ensena(s));
+    const s = suma(e, nivel); g.pon({ l: s, ronda: ronda + 1, vidas }, true); setFase('ve'); if (ronda % 5 === 0) luego(300, () => { suena('verde'); grita(caja.current, `¡${ronda}!`); }); luego(850, () => ensena(s));
   };
   return <>
-    <div ref={caja} className="repite" data-fase={fase}>{COLORES.map((c, i) => <button key={c} type="button" data-suena="" data-c={c} data-luz={luz === i || undefined} aria-label={c} disabled={fase !== 'toca'} onPointerDown={ev => { ev.preventDefault(); pulsa(i); }} onKeyDown={ev => { if (ev.key === 'Enter') pulsa(i); }} />)}<div className="re-medio"><small>Ronda</small><strong>{e.length}</strong></div></div>
-    <Dice t={fase === 've' ? 'Mira y escucha…' : fase === 'toca' ? `Te toca: ${van} de ${e.length}` : ''} />
-    {fase === 'espera' && <button type="button" className="boton amarillo re-va" data-listo onClick={() => ensena(e)}>{e.length > 1 ? `Seguir en la ronda ${e.length}` : 'Empezar'}</button>}
+    <div ref={caja} className="repite" data-fase={fase}>{COLORES.map((c, i) => <button key={c} type="button" data-suena="" data-c={c} data-luz={luz === i || undefined} aria-label={c} disabled={fase !== 'toca'} onPointerDown={ev => { ev.preventDefault(); pulsa(i); }} onKeyDown={ev => { if (ev.key === 'Enter') pulsa(i); }} />)}<div className="re-medio"><small>Ronda</small><strong>{ronda}</strong></div></div>
+    <Dice t={dice || (fase === 've' ? 'Mira y escucha…' : fase === 'toca' ? `Te toca: ${van} de ${e.length}` : '')} />
+    {fase === 'espera' && <button type="button" className="boton amarillo re-va" data-listo onClick={() => ensena(e)}>{ronda > 1 ? `Seguir en la ronda ${ronda}` : 'Empezar'}</button>}
   </>;
 }

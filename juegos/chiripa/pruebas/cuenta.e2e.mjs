@@ -11,7 +11,7 @@ const ganaHanoi = async p => {
   await p.locator('[data-id=hanoi]').click(); await p.locator('.pie .boton').click();
   for (let i = 0; i < 40 && !await p.locator('.solo-fin').count(); i++) { const pista = p.getByRole('button', { name: 'Pista' }); if (await pista.isDisabled()) { await p.waitForTimeout(300); continue; } await pista.click(); await p.locator('.hanoi [data-pista=de]').click(); await p.waitForTimeout(40); const a = p.locator('.hanoi [data-pista=a]'); await a.click(); await p.waitForTimeout(40); }
 };
-const marcasYa = (p, h = [{ i: 'quince', o: { tam: '3' }, g: 1, m: 40, c: Math.floor(Date.now() / 1000) }]) => p.evaluate(h => { localStorage.ch_historial = JSON.stringify(h); localStorage.ch_marcas = JSON.stringify({ 'quince.3': { j: 1, g: 1, e: 0, r: 1, mr: 1, m: 40 } }); }, h);
+const marcasYa = (p, h = [{ i: 'quince', o: { nivel: 'facil' }, g: 1, m: 40, c: Math.floor(Date.now() / 1000) }]) => p.evaluate(h => { localStorage.ch_historial = JSON.stringify(h); localStorage.ch_marcas = JSON.stringify({ 'quince.facil': { j: 1, g: 1, e: 0, r: 1, mr: 1, m: 40 } }); }, h);
 
 await caso('menú: 39 juegos, nombre, atrás y al azar', async (s, abre) => {
   const p = await abre(); assert.equal(await p.locator('.piso .losa').count(), 39); assert.match(await p.title(), new RegExp(NOMBRE)); assert.equal(await p.getByRole('button', { name: 'Entrar' }).count(), 1);
@@ -40,11 +40,12 @@ await caso('cuenta: otra persona no ve lo de la anterior, y salir funciona', asy
   await a.evaluate(x => { localStorage.vg_account_session_v2 = x; }, sesion('luis')); await a.reload(); await a.getByText(/Guardado/).waitFor(); assert.equal(await a.locator('.totales dd').first().innerText(), '0');
 });
 await caso('entrar con Google: el botón lleva a la entrada y el letrero respeta "Ahora no"', async (s, abre) => {
-  const a = await abre(CEL, { 'vg_ahora_no_chiripa': '0' }); await a.locator('dialog.invita').waitFor({ timeout: 8000 }); await a.getByText('Ahora no').click(); await a.reload(); await a.waitForTimeout(1200); assert.equal(await a.locator('dialog.invita').count(), 0);
+  const a = await abre(CEL, { 'vg_ahora_no_chiripa': '0' }); await a.locator('dialog.invita').waitFor({ timeout: 8000 }); await a.getByText('Ahora no').click(); await a.locator('dialog.invita').waitFor({ state: 'detached' }); await a.reload(); await a.waitForTimeout(1200); assert.equal(await a.locator('dialog.invita').count(), 0);
   await a.goto(`${s.url}?perfil`); await a.getByRole('button', { name: 'Entrar con Google' }).click(); await a.waitForURL(u => !u.pathname.startsWith('/chiripa'), { timeout: 5000 });
 });
 await caso('sin internet: abre y se juega todo', async (s, abre) => {
-  const p = await abre(); await p.waitForFunction(async () => { const c = await caches.open('chiripa-1'), l = await (await fetch('archivos.json')).json(); return (await c.keys()).length >= l.length + 2; }, null, { timeout: 20000 });
+  const p = await abre(); const completo = () => p.evaluate(async base => { const c = await caches.open('chiripa-1'), l = await (await fetch('archivos.json')).json(), hay = new Set((await c.keys()).map(q => new URL(q.url).pathname)); return hay.has(base) && hay.has('/cuenta.js') && l.every(f => hay.has(`${base}assets/${f}`)); }, new URL(s.url).pathname);
+  for (let i = 0; i < 60 && !await completo(); i++) await p.waitForTimeout(300); assert.ok(await completo(), 'no se guardó todo');
   s.caido = true; for (const id of ['secreta', 'ajedrez', 'mahjong', 'poker']) { await p.goto(`${s.url}?juego=${id}`); await p.locator('.pie .boton').click(); await p.waitForTimeout(700); assert.equal(await p.locator('.solo-falla').count(), 0, id); assert.ok(await p.locator('main.solo button').count() > 3, id); }
 });
 await caso('versión nueva: avisa en la página y en la app', async (s, abre) => {

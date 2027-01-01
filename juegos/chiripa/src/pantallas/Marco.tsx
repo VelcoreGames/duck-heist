@@ -52,7 +52,7 @@ export function Datos({ j, m }: { j: Juego; m: Marca }) {
 export function Marco({ j, op: op0, inicial, seg: seg0, alSalir, alMenu }: { j: Juego & { id: Id }; op: Op; inicial: unknown; seg: number; alSalir: () => void; alMenu: () => void }) {
   const [op, setOp] = useState(op0), opYa = useRef(op0), [aviso, setAviso] = useState(''); opYa.current = op;
   const [vuelta, setVuelta] = useState(0), [trae, setTrae] = useState(inicial);
-  const [fin, setFin] = useState<{ r: Resultado; marca: Marca | null; mejor: boolean } | null>(null), [acabo, setAcabo] = useState(false);
+  const [fin, setFin] = useState<{ r: Resultado; marca: Marca; mejor: boolean } | null>(null), [acabo, setAcabo] = useState(false);
   const [hoja, setHoja] = useState<'menu' | 'como' | 'nueva' | null>(null), [pinta, setPinta] = useState(seg0);
   const seg = useRef(seg0), corre = useRef(true), panel = useRef<HTMLDivElement>(null), ultimo = useRef<unknown>(inicial), icono = useRef<HTMLSpanElement>(null);
   const conReloj = j.mide === 'seg', Juego = JUEGO[j.id];
@@ -70,13 +70,13 @@ export function Marco({ j, op: op0, inicial, seg: seg0, alSalir, alMenu }: { j: 
   const termina = useCallback((r: Resultado, espera = 900) => {
     if (!corre.current) return;
     corre.current = false; ultimo.current = null; guardaPartida(j.id, null); setAcabo(true);
-    const ya = opYa.current, a = ya.con === 'dos' ? null : anota(claveDe(j.id, ya), r, menosEsMejor(j.mide));
-    if (a) { recuerda(j.id, ya, r); sincroniza(); }
+    const ya = opYa.current, a = anota(claveDe(j.id, ya), r, menosEsMejor(j.mide));
+    recuerda(j.id, ya, r); sincroniza();
     setTimeout(() => {
-      setFin({ r, marca: a?.marca ?? null, mejor: !!a?.mejor });
-      const bien = r.gano === true || (r.gano === null && !!a?.mejor) || ya.con === 'dos';
+      setFin({ r, marca: a.marca, mejor: a.mejor });
+      const bien = r.gano === true || (r.gano === null && a.mejor);
       suena(bien ? 'gana' : r.gano === false ? 'mal' : 'termina');
-      if (bien && !quieto()) { confeti(r.gano && a && a.marca.r > 2 ? 120 : 70); estalla(panel.current, undefined, 16, 0.15); }
+      if (bien && !quieto()) { confeti(r.gano && a.marca.r > 2 ? 120 : 70); estalla(panel.current, undefined, 16, 0.15); }
       requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'nearest', behavior: quieto() ? 'auto' : 'smooth' }));
     }, espera);
   }, []);
@@ -102,10 +102,10 @@ export function Marco({ j, op: op0, inicial, seg: seg0, alSalir, alMenu }: { j: 
           {fin.r.sub && <p>{fin.r.sub}</p>}
           {fin.mejor && <p className="solo-mejor"><Icono de="copa" />{S.nuevaMarca}</p>}
           {j.mide && fin.r.marca !== undefined && <p className="solo-marca">{medida(j.mide, fin.r.marca)}</p>}
-          {fin.marca && <Datos j={j} m={fin.marca} />}
+          <Datos j={j} m={fin.marca} />
           {fin.r.comparte && <button type="button" className="boton verde con-icono" onClick={() => void manda(fin.r.comparte!)}><Icono de="compartir" />Compartir</button>}
           {aviso && <p role="status">{aviso}</p>}
-          <div className="opciones"><button type="button" className="boton amarillo" onClick={() => otra(fin.r.sigue?.op)}>{fin.r.sigue?.t ?? S.otraVez}</button><button type="button" className="boton oscuro" onClick={alSalir}>{!j.ops.length ? S.otroJuego : j.ops.some(o => o.t === 'Nivel') ? S.cambiar : S.cambiarOp}</button></div>
+          <div className="opciones"><button type="button" className="boton amarillo" onClick={() => otra(fin.r.sigue?.op)}>{fin.r.sigue?.t ?? S.otraVez}</button><button type="button" className="boton oscuro" onClick={alSalir}>{S.cambiar}</button></div>
         </div>
       )}
       {hoja === 'menu' && <Hoja titulo={j.t} alCerrar={() => setHoja(null)}>
@@ -115,7 +115,7 @@ export function Marco({ j, op: op0, inicial, seg: seg0, alSalir, alMenu }: { j: 
           <Sonidos />
           <Renglon icono="cartas" t={S.otroJuego} sub={fin ? undefined : 'Esta partida se queda guardada.'} alTocar={alMenu} />
         </Renglones>
-        {op.con !== 'dos' && <><h3 className="subtitulo">{S.marcas}</h3><Datos j={j} m={marcaDe(claveDe(j.id, op), menosEsMejor(j.mide))} /></>}
+        <h3 className="subtitulo">{S.marcas}</h3><Datos j={j} m={marcaDe(claveDe(j.id, op), menosEsMejor(j.mide))} />
       </Hoja>}
       {hoja === 'como' && <Como j={j} alCerrar={() => setHoja(null)} />}
       {hoja === 'nueva' && <Hoja titulo={S.seguroNueva} alCerrar={() => setHoja(null)}><p className="suave">{S.seguroSub}</p><button type="button" className="boton amarillo" onClick={() => otra()}>{S.siNueva}</button><button type="button" className="enlace" onClick={() => setHoja(null)}>{S.no}</button></Hoja>}

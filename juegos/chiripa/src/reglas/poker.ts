@@ -97,14 +97,37 @@ export function chance(mias: number[], mesa: number[], rivales: number, veces: n
   }
   return g / veces;
 }
+/** Lo mismo, pero suponiendo que quien apuesta trae algo: para el rival solo se prueba la mejor `parte` de las manos que podría tener. */
+export function chanceContra(mias: number[], mesa: number[], parte: number, veces: number, rnd = Math.random): number {
+  const resto = Array.from({ length: 52 }, (_, i) => i).filter(c => !mias.includes(c) && !mesa.includes(c)), saca = () => { const a = Math.floor(rnd() * resto.length); let b = Math.floor(rnd() * (resto.length - 1)); if (b >= a) b++; return [resto[a], resto[b]]; };
+  const alta = ([a, b]: number[]) => { const x = a % 13, y = b % 13; return [(x === y ? 20 + x * 2 : Math.max(x, y) + Math.min(x, y) * 0.5 + (Math.floor(a / 13) === Math.floor(b / 13) ? 2 : 0) - Math.min(4, Math.abs(x - y)) * 0.4)]; };
+  const fuerza = (m: number[]) => (mesa.length ? mejorMano([...m, ...mesa]) : alta(m)), manos = Array.from({ length: 90 }, saca).map(m => ({ m, f: fuerza(m) })).sort((a, b) => compara(b.f, a.f)).slice(0, Math.max(6, Math.round(90 * parte)));
+  let g = 0;
+  for (let n = 0; n < veces; n++) {
+    const { m } = manos[n % manos.length], baja: number[] = []; while (baja.length < 5 - mesa.length) { const c = resto[Math.floor(rnd() * resto.length)]; if (!m.includes(c) && !baja.includes(c)) baja.push(c); }
+    const d = compara(mejorMano([...mias, ...mesa, ...baja]), mejorMano([...m, ...mesa, ...baja])); g += d > 0 ? 1 : d ? 0 : 0.5;
+  }
+  return g / veces;
+}
 /** La IA no ve las cartas de nadie más: calcula su chance, mira cuánto le cuesta y a veces blofea. */
 export function piensaPoker(e: Poker, nivel: string, rnd = Math.random): Apuesta {
   const j = e.turno, x = e.a[j], rivales = vivos(e).length - 1, falta = paraIgualar(e), hay = bote(e), error = nivel === 'facil' ? 0.22 : nivel === 'normal' ? 0.11 : 0;
   const c = Math.max(0, Math.min(1, chance(x.cartas, e.mesa, rivales, nivel === 'facil' ? 60 : nivel === 'normal' ? 150 : 400, rnd) + (rnd() - 0.5) * 2 * error)), justo = 1 / (rivales + 1), precio = falta / (hay + falta || 1), { min, max } = paraSubir(e);
   const sube = (parte: number): Apuesta => { const n = Math.max(min, Math.round(e.alto + (hay + falta) * parte)); return { que: 'subir', a: n > max * 0.75 ? max : n }; }, puede = max > e.alto;
   if (nivel === 'facil') return falta && c < precio * 0.9 ? { que: 'irse' } : puede && c > 0.72 && rnd() < 0.5 ? sube(0.5) : { que: 'igualar' };
+  if (nivel === 'dificil') {
+    // Contra uno solo piensa qué podría traer según cuánto apostó. Contra varios, pide más para entrar.
+    const fuerte = Math.min(1, falta / (x.fichas || 1)), q = rivales === 1 ? chanceContra(x.cartas, e.mesa, falta ? Math.max(0.25, 0.45 - fuerte * 0.3) : 0.8, 360, rnd) : c;
+    if (rivales === 1) {
+      if (puede && (q > 0.58 || (!falta && (rnd() < 0.25 || (q > 0.45 && rnd() < 0.6))))) return sube(q > 0.8 ? 1.3 : q > 0.58 ? 0.8 : 0.6);
+      return !falta || q >= precio ? { que: 'igualar' } : { que: 'irse' };
+    }
+    if (puede && c > justo + (1 - justo) * (0.42 + fuerte * 0.3)) return sube(c > 0.8 ? 1.3 : 0.8);
+    if (puede && !falta && rnd() < 0.15) return sube(0.6);
+    return !falta || c >= precio + 0.06 + fuerte * 0.2 ? { que: 'igualar' } : { que: 'irse' };
+  }
   // Una apuesta grande casi siempre trae algo atrás: hay que pedir más para pagarla.
-  const pide = precio + (falta > x.fichas * 0.35 ? 0.1 : 0.02), blofeo = nivel === 'dificil' ? 0.1 : 0.05;
+  const pide = precio + (falta > x.fichas * 0.35 ? 0.1 : 0.02), blofeo = 0.05;
   if (puede && c > justo + (1 - justo) * 0.42 && rnd() < 0.8) return sube(c > 0.82 ? 0.9 : 0.55);
   if (puede && !falta && c > justo * 1.15 && rnd() < 0.4) return sube(0.45);
   if (puede && falta <= e.ciega * 2 && rnd() < blofeo && rivales < 3) return sube(0.6);

@@ -22,26 +22,27 @@ import { salidaTubos, type Tubos } from './reglas/figuras.ts';
 
 type Niveles = Record<string, Cabeza>;
 const con = <E extends { turno: number }>(r: Reglas<E>, n: Niveles) => (e: unknown, nivel: string, rnd: () => number) => busca(r, e as E, n[nivel] ?? n.normal, rnd);
-const MS = 1000;
+/** Lo más que piensa en difícil, en milésimas. Las pruebas lo bajan para jugar muchas partidas. */
+export const TIEMPO = { ms: 1000 };
 /** Con ruido la IA escoge entre jugadas parecidas; `loca` es cada cuánto se distrae y juega cualquiera. */
 const QUIEN: Record<string, (e: never, nivel: string, rnd: () => number) => unknown> = {
-  ajedrez: (e: Ajedrez, nivel, rnd) => piensaAjedrez(e, nivel === 'facil' ? { prof: 1, ms: 300, ruido: 90, loca: 0.12 } : nivel === 'normal' ? { prof: 2, ms: 700, ruido: 25, loca: 0 } : { prof: 12, ms: 1300, ruido: e.vistas.length < 7 && AJEDREZ.jugadas(e).length > 18 && e.t.filter(Boolean).length > 30 ? 12 : 0, loca: 0 }, rnd),
-  damas: con(DAMAS, { facil: { prof: 1, ruido: 60, loca: 0.15 }, normal: { prof: 3, ruido: 15 }, dificil: { prof: 14, ms: MS } }),
+  ajedrez: (e: Ajedrez, nivel, rnd) => piensaAjedrez(e, nivel === 'facil' ? { prof: 1, ms: 300, ruido: 90, loca: 0.12 } : nivel === 'normal' ? { prof: 2, ms: 700, ruido: 25, loca: 0 } : { prof: 12, ms: TIEMPO.ms * 1.3, ruido: e.vistas.length < 7 && AJEDREZ.jugadas(e).length > 18 && e.t.filter(Boolean).length > 30 ? 12 : 0, loca: 0 }, rnd),
+  damas: con(DAMAS, { facil: { prof: 1, ruido: 60, loca: 0.15 }, normal: { prof: 3, ruido: 15 }, dificil: { prof: 14, get ms() { return TIEMPO.ms; } } }),
   chinas: (e: Chinas, nivel, rnd) => piensaChinas(e, nivel, rnd),
-  reversi: con(REVERSI, { facil: { prof: 1, ruido: 60, loca: 0.2 }, normal: { prof: 2, ruido: 15 }, dificil: { prof: 14, ms: MS } }),
+  reversi: con(REVERSI, { facil: { prof: 1, ruido: 60, loca: 0.2 }, normal: { prof: 2, ruido: 15 }, dificil: { prof: 14, get ms() { return TIEMPO.ms; } } }),
   gato: con(GATO, { facil: { prof: 1, loca: 0.55 }, normal: { prof: 2, loca: 0.2 }, dificil: { prof: 9 } }),
-  cuatro: con(CUATRO, { facil: { prof: 2, ruido: 12, loca: 0.2 }, normal: { prof: 4, ruido: 6 }, dificil: { prof: 20, ms: MS } }),
-  cinco: (e: Linea, nivel, rnd) => (nivel === 'facil' ? cincoFacil(e, rnd) : busca(CINCO, e, nivel === 'normal' ? { prof: 1, ruido: 20 } : { prof: 8, ms: MS }, rnd)),
-  molino: con(MOLINO, { facil: { prof: 1, ruido: 50, loca: 0.2 }, normal: { prof: 2, ruido: 10 }, dificil: { prof: 12, ms: MS } }),
-  timbiriche: (e: Timbiriche, nivel, rnd) => piensaTimbiriche(e, nivel, prof => busca(TIMBIRICHE, e, { prof, ms: MS }, rnd), rnd),
-  mancala: con(MANCALA, { facil: { prof: 1, ruido: 25, loca: 0.2 }, normal: { prof: 3, ruido: 8 }, dificil: { prof: 20, ms: MS } }),
-  backgammon: (e: Backgammon, nivel, rnd) => piensaBackgammon(e, nivel, rnd, MS),
+  cuatro: con(CUATRO, { facil: { prof: 2, ruido: 12, loca: 0.2 }, normal: { prof: 4, ruido: 6 }, dificil: { prof: 20, get ms() { return TIEMPO.ms; } } }),
+  cinco: (e: Linea, nivel, rnd) => (nivel === 'facil' ? cincoFacil(e, rnd) : busca(CINCO, e, nivel === 'normal' ? { prof: 1, ruido: 20 } : { prof: 8, get ms() { return TIEMPO.ms; } }, rnd)),
+  molino: con(MOLINO, { facil: { prof: 1, ruido: 50, loca: 0.2 }, normal: { prof: 2, ruido: 10 }, dificil: { prof: 12, get ms() { return TIEMPO.ms; } } }),
+  timbiriche: (e: Timbiriche, nivel, rnd) => piensaTimbiriche(e, nivel, prof => busca(TIMBIRICHE, e, { prof, get ms() { return TIEMPO.ms; } }, rnd), rnd),
+  mancala: con(MANCALA, { facil: { prof: 1, ruido: 25, loca: 0.2 }, normal: { prof: 3, ruido: 8 }, dificil: { prof: 20, get ms() { return TIEMPO.ms; } } }),
+  backgammon: (e: Backgammon, nivel, rnd) => piensaBackgammon(e, nivel, rnd, TIEMPO.ms),
   naval: (m: Mar, nivel, rnd) => piensaNaval(m, nivel, rnd),
-  domino: (e: Domino, nivel, rnd) => piensaDomino(e, nivel, rnd, 700),
-  brisca: (e: Brisca, nivel, rnd) => piensaBrisca(e, nivel, rnd, 500),
+  domino: (e: Domino, nivel, rnd) => piensaDomino(e, nivel, rnd, TIEMPO.ms * 0.7),
+  brisca: (e: Brisca, nivel, rnd) => piensaBrisca(e, nivel, rnd, TIEMPO.ms * 0.5),
   escoba: (e: Escoba, nivel, rnd) => piensaEscoba(e, nivel, rnd),
-  conquian: (e: Conquian, nivel, rnd) => (e.fase === 'sirve' ? piensaSirve(e, nivel, rnd) : piensaTira(e, nivel, rnd)),
-  ultima: (e: UltimaSolo, nivel, rnd) => piensaUltima(e, nivel, rnd),
+  conquian: (e: Conquian, nivel, rnd) => (e.fase === 'sirve' ? piensaSirve(e, nivel, rnd, TIEMPO.ms * 0.5) : piensaTira(e, nivel, rnd, TIEMPO.ms * 0.5)),
+  ultima: (e: UltimaSolo, nivel, rnd) => piensaUltima(e, nivel, rnd, TIEMPO.ms * 0.45),
   poker: (e: Poker, nivel, rnd) => piensaPoker(e, nivel, rnd),
   // Pistas que tardan
   senku: (e: Senku) => salidaSenku(e, 2500),

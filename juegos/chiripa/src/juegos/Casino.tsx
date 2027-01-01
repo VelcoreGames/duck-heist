@@ -53,7 +53,7 @@ export function JPoker(p: Juega<Poker>) {
 
 const V = (l: number[]) => vale(l);
 export function JVeintiuna(p: Juega<Veintiuna>) {
-  const g = usePartida<Veintiuna>(p, () => nuevaVeintiuna()), { e } = g, raiz = useRef<HTMLDivElement>(null), [dice, di] = useDice(), [salen, setSalen] = useState(2);
+  const g = usePartida<Veintiuna>(p, () => nuevaVeintiuna(p.op.nivel)), { e } = g, raiz = useRef<HTMLDivElement>(null), [dice, di] = useDice(), [salen, setSalen] = useState(2);
   useViajes(raiz, `${e.mano} ${e.fase} ${e.manos.map(m => m.cartas.length).join()} ${salen}`, { cada: 150 });
   const pon = (x: Veintiuna, s: Parameters<typeof suena>[0]) => { suena(s); g.pon(x, true); };
   useLuego(e.fase === 'casa', 750, () => { const s = cierraCasa(e); setSalen(2); pon(s, 'voltea'); }, e);
@@ -66,7 +66,7 @@ export function JVeintiuna(p: Juega<Veintiuna>) {
     if (va > 0) estalla(n, undefined, 18, 0.2); if (va) grita(n, `${va > 0 ? '+' : '−'}${Math.abs(va)}`, va > 0 ? 'feliz' : 'malo');
     if (fin) p.termina({ gano: e.fichas > 100, t: e.fichas > 100 ? '¡Le ganaste a la casa!' : e.fichas < 5 ? 'Te quedaste sin fichas' : e.fichas === 100 ? 'Quedaste como empezaste' : 'Ganó la casa', sub: e.fichas < 5 ? `En la mano ${e.mano}.` : 'Empezaste con 100.', marca: e.fichas }, 2200);
   }, [visto]);
-  const casa = e.fase === 'cierre' ? e.casa.slice(0, salen) : e.casa, tapada = e.fase === 'juega' || e.fase === 'casa', m = e.manos[e.cual];
+  const casa = e.fase === 'cierre' ? e.casa.slice(0, salen) : e.casa, tapada = e.nivel !== 'facil' && (e.fase === 'juega' || e.fase === 'casa'), m = e.manos[e.cual];
   const Dijo = ({ l, chico }: { l: number[]; chico?: boolean }) => { const v = V(l); return <b className="vale" data-tono={v > 21 ? 'mal' : v === 21 ? 'bien' : undefined} data-chico={chico}>{v > 21 ? `${v} · se pasó` : l.length === 2 && v === 21 ? '¡21!' : v}</b>; };
   return <div ref={raiz} className="mesa-solo">
     <Bando d={0} nombre={`Mano ${e.mano} de ${MANOS}`} toca={false}><Cuantas n={e.fichas} /></Bando>

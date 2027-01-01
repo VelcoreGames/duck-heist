@@ -15,16 +15,15 @@ import { azar, type Jugada } from '../tipos';
 import { Bando, Dice, Tablero, useContra, useDice, type Ficha } from './Tablero';
 
 type P<E> = Juega<{ e: E; yo: number; ult: Jugada | null }>;
-const AR = ['Amarillo', 'Rojo'];
 
 // ---- Timbiriche
 export function JTimbiriche(p: P<Timbiriche>) {
-  const c = useContra(p, TIMBIRICHE, { nombres: AR, alJugar: (e, _, s) => suena(s.turno === e.turno ? 'puntos' : 'toque'), como: (e, f) => { const a = e.c.filter(x => x === 0).length, b = e.c.length - a; void f; return `${Math.max(a, b)} cuadros a ${Math.min(a, b)}.`; } });
+  const c = useContra(p, TIMBIRICHE, { alJugar: (e, _, s) => suena(s.turno === e.turno ? 'puntos' : 'toque'), como: (e, f) => { const a = e.c.filter(x => x === 0).length, b = e.c.length - a; void f; return `${Math.max(a, b)} cuadros a ${Math.min(a, b)}.`; } });
   const { e, d, yo } = c, n = e.n, paso = 88 / n, en = (k: number) => 6 + k * paso, H = n * (n + 1);
   const rayas = useMemo(() => Array.from({ length: 2 * H }, (_, i) => { const k = i - H; return i < H ? [en(i % n), en(Math.floor(i / n)), en((i % n) + 1), en(Math.floor(i / n))] : [en(k % (n + 1)), en(Math.floor(k / (n + 1))), en(k % (n + 1)), en(Math.floor(k / (n + 1)) + 1)]; }), [n]);
   const medios = useMemo(() => rayas.map(([a, b, x, y]) => [(a + x) / 2, (b + y) / 2] as [number, number]), [rayas]), lleva = (j: number) => e.c.filter(x => x === j).length;
   return <>
-    <Bando d={d(1 - yo)} nombre={c.quien(1 - yo)} toca={!c.fin && e.turno === 1 - yo} piensa={!c.fin && !c.mia} yo={c.dos} n={lleva(1 - yo)} />
+    <Bando d={d(1 - yo)} nombre={c.quien(1 - yo)} toca={!c.fin && e.turno === 1 - yo} piensa={!c.fin && !c.mia} n={lleva(1 - yo)} />
     <Tablero clase="timbiriche" puntos={medios} tam={paso * 0.72} fichas={NADIE} tocables={c.mia ? c.jugadas.map(m => m.a) : []} toca={i => c.juega({ a: i })} nombre={i => `raya ${i < H ? 'acostada' : 'parada'} ${(i % H) + 1}`}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
         {e.c.map((x, k) => (x < 0 ? null : <g key={`c${k}`} data-d={d(x)} className="tb-cuadro"><rect x={en(k % n)} y={en(Math.floor(k / n))} width={paso} height={paso} /></g>))}
@@ -46,7 +45,7 @@ const Semillas = ({ n }: { n: number }) => <svg viewBox="0 0 100 100" aria-hidde
 export function JMancala(p: P<Mancala>) {
   const ruta = useRef<number[]>([]), [dice, di] = useDice();
   const c = useContra(p, MANCALA, {
-    nombres: AR, pausa: 760 + ruta.current.length * 150, alJugar: (e, m, s) => { ruta.current = siembra(e.t, m.a, e.turno); const u = ruta.current.length * 150; if (s.otra) setTimeout(() => { suena('bien'); di(c.dos || e.turno === c.yo ? 'Cayó en tu casa: tiras otra vez.' : 'Cayó en su casa: tira otra vez.'); }, u); else if (s.come.length) setTimeout(() => { suena('saca'); di(e.turno === c.yo || c.dos ? '¡Te las llevas!' : 'Se llevó tus semillas.'); }, u); },
+    pausa: 760 + ruta.current.length * 150, alJugar: (e, m, s) => { ruta.current = siembra(e.t, m.a, e.turno); const u = ruta.current.length * 150; if (s.otra) setTimeout(() => { suena('bien'); di(e.turno === c.yo ? 'Cayó en tu casa: tiras otra vez.' : 'Cayó en su casa: tira otra vez.'); }, u); else if (s.come.length) setTimeout(() => { suena('saca'); di(e.turno === c.yo ? '¡Te las llevas!' : 'Se llevó tus semillas.'); }, u); },
     como: e => `${Math.max(e.t[6], e.t[13])} semillas a ${Math.min(e.t[6], e.t[13])}.`,
   });
   const { e, yo } = c, [ve, setVe] = useState(e.t), previa = useRef(e.t), [cae, setCae] = useState(-1);
@@ -62,14 +61,14 @@ export function JMancala(p: P<Mancala>) {
   const quieta = ve === e.t, mios = yo * 7, suyos = (1 - yo) * 7;
   const hoyo = (i: number) => { const se = c.mia && quieta && c.jugadas.some(m => m.a === i); return <button key={i} type="button" className="mc-hoyo" data-i={i} data-suena="lanza" data-cae={cae === i || undefined} data-pista={c.pista?.a === i || undefined} disabled={!se} aria-label={`hoyo con ${ve[i]}`} onClick={() => c.juega({ a: i })}><Semillas n={ve[i]} /><b>{ve[i]}</b></button>; };
   return <>
-    <Bando d={c.d(1 - yo)} nombre={c.quien(1 - yo)} toca={!c.fin && e.turno === 1 - yo} piensa={!c.fin && !c.mia} yo={c.dos} n={ve[suyos + 6]} />
+    <Bando d={c.d(1 - yo)} nombre={c.quien(1 - yo)} toca={!c.fin && e.turno === 1 - yo} piensa={!c.fin && !c.mia} n={ve[suyos + 6]} />
     <div className="mancala-mesa">
       <div className="mc-casa" data-d="1" data-cae={cae === suyos + 6 || undefined}><Semillas n={ve[suyos + 6]} /><b>{ve[suyos + 6]}</b></div>
       <div className="mc-filas"><div>{[5, 4, 3, 2, 1, 0].map(k => hoyo(suyos + k))}</div><div>{[0, 1, 2, 3, 4, 5].map(k => hoyo(mios + k))}</div></div>
       <div className="mc-casa" data-d="0" data-cae={cae === mios + 6 || undefined}><Semillas n={ve[mios + 6]} /><b>{ve[mios + 6]}</b></div>
     </div>
     <Bando d={c.d(yo)} nombre={c.quien(yo)} toca={!c.fin && e.turno === yo} yo n={ve[mios + 6]} />
-    <Dice t={dice || (c.mia && quieta ? (c.dos && e.turno !== yo ? 'Escoge uno de los hoyos de arriba.' : 'Escoge uno de tus hoyos, los de abajo.') : '')} />
+    <Dice t={dice || (c.mia && quieta ? ('Escoge uno de tus hoyos, los de abajo.') : '')} />
     {c.mandos}
   </>;
 }
@@ -137,8 +136,8 @@ const sitio = (l: number, n: number): [number, number] => {
 const SITIOS = Array.from({ length: 28 * 15 }, (_, i) => sitio(Math.floor(i / 15), i % 15));
 const Dado = ({ n, gastado, rueda }: { n: number; gastado?: boolean; rueda: number }) => <svg key={rueda} className="dado" data-gastado={gastado || undefined} viewBox="0 0 100 100" role="img" aria-label={`dado ${n}`}><rect x="4" y="4" width="92" height="92" rx="20" />{[[28, 28], [72, 28], [28, 50], [72, 50], [28, 72], [72, 72], [50, 50]].map(([x, y], i) => ([[6], [0, 5], [0, 5, 6], [0, 1, 4, 5], [0, 1, 4, 5, 6], [0, 1, 2, 3, 4, 5]][n - 1].includes(i) ? <circle key={i} cx={x} cy={y} r="9.5" /> : null))}</svg>;
 export function JBackgammon(p: Juega<Backgammon>) {
-  const dos = p.op.con === 'dos', g = usePartida<Backgammon>(p, () => ({ ...nuevoBackgammon(), turno: azar(2) })), { e } = g, [dice, di] = useDice();
-  const fin = useMemo(() => finBackgammon(e), [e]), mia = !fin && (dos || e.turno === 0), jugadas = useMemo(() => (fin ? [] : jugadasBackgammon(e)), [e]);
+  const g = usePartida<Backgammon>(p, () => ({ ...nuevoBackgammon(), turno: azar(2) })), { e } = g, [dice, di] = useDice();
+  const fin = useMemo(() => finBackgammon(e), [e]), mia = !fin && e.turno === 0, jugadas = useMemo(() => (fin ? [] : jugadasBackgammon(e)), [e]);
   const [sel, setSel] = useState<number | null>(null), [cola, setCola] = useState<Jugada[]>([]), [pista, setPista] = useState<Jugada | null>(null), [vez, setVez] = useState(0);
   useEffect(() => { setSel(null); setPista(null); }, [e]);
   const tirar = () => { suena('fichas'); setVez(v => v + 1); g.pon(tiraDados(e), true); };
@@ -150,7 +149,7 @@ export function JBackgammon(p: Juega<Backgammon>) {
   useEffect(() => { if (mia) setCola([]); }, [mia]);
   const nada = !fin && e.tiro.length > 0 && e.dados.length > 0 && !jugadas.length;
   useLuego(nada, 1500, () => { suena('paso'); g.pon(pasaBackgammon(e), true); }, e);
-  useEffect(() => { if (fin) p.termina({ gano: dos ? null : fin.gana === 0, t: dos ? S.ganaUno(AR[fin.gana!]) : fin.gana === 0 ? S.ganaste : S.perdiste, sub: fin.doble ? 'Gana doble: el otro no alcanzó a sacar ninguna.' : `Al otro le faltó sacar ${15 - e.fuera[1 - fin.gana!]}.` }, 1200); }, [fin]);
+  useEffect(() => { if (fin) p.termina({ gano: fin.gana === 0, t: fin.gana === 0 ? S.ganaste : S.perdiste, sub: fin.doble ? 'Gana doble: el otro no alcanzó a sacar ninguna.' : `Al otro le faltó sacar ${15 - e.fuera[1 - fin.gana!]}.` }, 1200); }, [fin]);
   const fichas = useMemo<Ficha[]>(() => { const l: Ficha[] = [], mete = (lu: number, n: number, d: number) => { for (let k = 0; k < n; k++) l.push({ i: lu * 15 + k, t: `${d}`, d, nodo: <span className="disco liso" data-fuera={lu > 25 || undefined} /> }); }; e.t.forEach((x, i) => x && mete(i, Math.abs(x), x > 0 ? 0 : 1)); [0, 1].forEach(j => { mete(24 + j, e.barra[j], j); mete(26 + j, e.fuera[j], j); }); return l; }, [e]);
   const t = e.turno, lugarDe = (m: number) => (m === BARRA ? 24 + t : m), lugarA = (m: number) => (m === FUERA ? 26 + t : m), cuantas = (l: number) => (l < 24 ? Math.abs(e.t[l]) : l < 26 ? e.barra[l - 24] : e.fuera[l - 26]);
   const arriba = (l: number) => l * 15 + Math.max(0, cuantas(l) - 1), de = [...new Set(jugadas.map(m => lugarDe(m.de!)))], van = sel === null ? [] : jugadas.filter(m => lugarDe(m.de!) === sel), a = [...new Set(van.map(m => lugarA(m.a)))];
@@ -164,7 +163,7 @@ export function JBackgammon(p: Juega<Backgammon>) {
     const l = x > 91 ? (y > ALTO_BG / 2 ? 26 : 27) : Math.abs(x - 6 * ANCHO - BARRA_A / 2) < BARRA_A / 2 ? 24 + t : (k => (y > ALTO_BG / 2 ? 11 - k : 12 + k))(Math.max(0, Math.min(11, Math.floor((x > 6 * ANCHO ? x - BARRA_A : x) / ANCHO))));
     return libres.find(i => Math.floor(i / 15) === l) ?? arriba(l);
   };
-  const lado = (j: number) => <Bando d={j} nombre={dos ? AR[j] : j ? S.ia : S.tu} toca={!fin && e.turno === j} piensa={!fin && !mia && e.turno === j} yo={dos || !j} n={`${leFaltan(e, j)}`}><small>le faltan</small></Bando>;
+  const lado = (j: number) => <Bando d={j} nombre={j ? S.ia : S.tu} toca={!fin && e.turno === j} piensa={!fin && !mia && e.turno === j} yo={!j} n={`${leFaltan(e, j)}`}><small>le faltan</small></Bando>;
   const pide = () => void pideJugada<Jugada[]>('backgammon', e, 'dificil').then(l => { if (g.va.current === e && l[0]) { setPista(l[0]); setSel(lugarDe(l[0].de!)); } });
   const usados = e.tiro.length ? (e.tiro[0] === e.tiro[1] ? [e.dados.length < 2, e.dados.length < 1] : e.tiro.map(d => !e.dados.includes(d))) : [];
   return <>

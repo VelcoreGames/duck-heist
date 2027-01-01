@@ -3,16 +3,20 @@ import { azar } from '../tipos.ts';
 
 // ---- 2048. Cada ficha tiene su número propio para que se vea deslizar.
 export interface Ficha2048 { id: number; v: number; i: number; de?: number[]; nueva?: boolean; }
-export interface Dosmil { f: Ficha2048[]; puntos: number; sig: number; lleva: boolean; }
-const nace = (e: Dosmil, rnd: () => number): Dosmil => { const libres = Array.from({ length: 16 }, (_, i) => i).filter(i => !e.f.some(x => x.i === i)); return libres.length ? { ...e, sig: e.sig + 1, f: [...e.f, { id: e.sig, v: rnd() < 0.9 ? 2 : 4, i: libres[azar(libres.length, rnd)], nueva: true }] } : e; };
-export const nuevoDosmil = (rnd = Math.random) => nace(nace({ f: [], puntos: 0, sig: 1, lleva: false }, rnd), rnd);
+/** `n`: casillas por lado. `piedra`: la casilla tapada del nivel difícil, o -1. */
+export interface Dosmil { f: Ficha2048[]; puntos: number; sig: number; lleva: boolean; n: number; piedra: number; }
+const nace = (e: Dosmil, rnd: () => number): Dosmil => { const libres = Array.from({ length: e.n * e.n }, (_, i) => i).filter(i => i !== e.piedra && !e.f.some(x => x.i === i)); return libres.length ? { ...e, sig: e.sig + 1, f: [...e.f, { id: e.sig, v: rnd() < 0.9 ? 2 : 4, i: libres[azar(libres.length, rnd)], nueva: true }] } : e; };
+/** Fácil, 5 × 5; normal, 4 × 4; difícil, 4 × 4 con una piedra que estorba en una orilla. */
+export const nuevoDosmil = (nivel = 'normal', rnd = Math.random) => nace(nace({ f: [], puntos: 0, sig: 1, lleva: false, n: nivel === 'facil' ? 5 : 4, piedra: nivel === 'dificil' ? [1, 2, 4, 7, 8, 11, 13, 14][azar(8, rnd)] : -1 }, rnd), rnd);
+/** Las filas por las que se desliza hacia un lado, empezando por la orilla a la que van. La piedra las parte en dos. */
+const tramos = (n: number, piedra: number, dir: number) => Array.from({ length: n }, (_, k) => Array.from({ length: n }, (_, j) => (dir === 0 ? j * n + k : dir === 2 ? (n - 1 - j) * n + k : dir === 3 ? k * n + j : k * n + n - 1 - j))).flatMap(l => { const p = l.indexOf(piedra); return p < 0 ? [l] : [l.slice(0, p), l.slice(p + 1)]; });
 /** dir: 0 arriba, 1 derecha, 2 abajo, 3 izquierda. Devuelve null si nada se mueve. */
 export function desliza(e: Dosmil, dir: number, rnd = Math.random, pone = true): Dosmil | null {
   const f: Ficha2048[] = []; let gana = 0, movio = false, sig = e.sig;
-  for (let k = 0; k < 4; k++) {
-    const casilla = (n: number) => (dir === 0 ? n * 4 + k : dir === 2 ? (3 - n) * 4 + k : dir === 3 ? k * 4 + n : k * 4 + 3 - n), fila = [0, 1, 2, 3].map(n => e.f.find(x => x.i === casilla(n))).filter(x => !!x);
+  for (const tramo of tramos(e.n, e.piedra, dir)) {
+    const fila = tramo.map(c => e.f.find(x => x.i === c)).filter(x => !!x);
     for (let a = 0, n = 0; a < fila.length; a++, n++) {
-      const x = fila[a], y = fila[a + 1], i = casilla(n);
+      const x = fila[a], y = fila[a + 1], i = tramo[n];
       if (y && x.v === y.v) { f.push({ id: sig++, v: x.v * 2, i, de: [x.i, y.i] }); gana += x.v * 2; movio = true; a++; } else { if (x.i !== i) movio = true; f.push({ id: x.id, v: x.v, i, de: [x.i] }); }
     }
   }
@@ -22,29 +26,28 @@ export function desliza(e: Dosmil, dir: number, rnd = Math.random, pone = true):
 }
 export const atorado = (e: Dosmil) => [0, 1, 2, 3].every(d => !desliza(e, d, Math.random, false));
 /** Para la pista: prueba cada lado y sigue al azar muchas veces; gana el que acaba con más puntos. */
-export function pistaDosmil(e: Dosmil, rnd = Math.random): number {
-  const t0 = Array<number>(16).fill(0); for (const f of e.f) t0[f.i] = f.v;
+export function pistaDosmil(e: Dosmil, rnd = Math.random, veces = 60): number {
+  const T = e.n * e.n, t0 = Array<number>(T).fill(0), lados = [0, 1, 2, 3].map(d => tramos(e.n, e.piedra, d)); for (const f of e.f) t0[f.i] = f.v;
   const mueve = (t: number[], dir: number): number => {
     let gana = -1;
-    for (let k = 0; k < 4; k++) {
+    for (const tramo of lados[dir]) {
       let n = 0, ult = -1;
-      for (let j = 0; j < 4; j++) {
-        const i = dir === 0 ? j * 4 + k : dir === 2 ? (3 - j) * 4 + k : dir === 3 ? k * 4 + j : k * 4 + 3 - j, v = t[i];
+      for (const i of tramo) {
+        const v = t[i];
         if (!v) continue;
         t[i] = 0;
-        const en = (m: number) => (dir === 0 ? m * 4 + k : dir === 2 ? (3 - m) * 4 + k : dir === 3 ? k * 4 + m : k * 4 + 3 - m);
-        if (ult >= 0 && t[ult] === v) { t[ult] = v * 2; gana = Math.max(gana, 0) + v * 2; ult = -1; } else { const d = en(n++); t[d] = v; if (d !== i) gana = Math.max(gana, 0); ult = d; }
+        if (ult >= 0 && t[ult] === v) { t[ult] = v * 2; gana = Math.max(gana, 0) + v * 2; ult = -1; } else { const d = tramo[n++]; t[d] = v; if (d !== i) gana = Math.max(gana, 0); ult = d; }
       }
     }
     return gana;
   };
-  const pon = (t: number[]) => { let n = 0; for (const x of t) if (!x) n++; let r = azar(n, rnd); for (let i = 0; i < 16; i++) if (!t[i] && !r--) { t[i] = rnd() < 0.9 ? 2 : 4; return; } };
+  const pon = (t: number[]) => { let n = 0; for (let i = 0; i < T; i++) if (!t[i] && i !== e.piedra) n++; let r = azar(n, rnd); for (let i = 0; i < T; i++) if (!t[i] && i !== e.piedra && !r--) { t[i] = rnd() < 0.9 ? 2 : 4; return; } };
   let mejor = 0, top = -1;
   for (let d = 0; d < 4; d++) {
     const u = [...t0], g = mueve(u, d);
     if (g < 0) continue;
     let s = 0;
-    for (let k = 0; k < 60; k++) { const t = [...u]; s += g; pon(t); for (let m = 0; m < 70; m++) { let v = -1; for (let q = azar(4, rnd), z = 0; z < 4 && v < 0; z++, q = (q + 1) % 4) v = mueve(t, q); if (v < 0) break; s += v; pon(t); } }
+    for (let k = 0; k < veces; k++) { const t = [...u]; s += g; pon(t); for (let m = 0; m < 70; m++) { let v = -1; for (let q = azar(4, rnd), z = 0; z < 4 && v < 0; z++, q = (q + 1) % 4) v = mueve(t, q); if (v < 0) break; s += v; pon(t); } }
     if (s > top) { top = s; mejor = d; }
   }
   return mejor;
@@ -80,7 +83,19 @@ export function pistaHanoi(e: Hanoi): [number, number] { const n = e.p.flat().le
 // ---- Brinca y quita: cruz de 33 hoyos; se come brincando hasta dejar una sola.
 export const CRUZ = Array.from({ length: 49 }, (_, i) => i).filter(i => { const f = Math.floor(i / 7), c = i % 7; return (f > 1 && f < 5) || (c > 1 && c < 5); });
 export interface Senku { t: boolean[]; }
-export const nuevoSenku = (): Senku => ({ t: Array.from({ length: 49 }, (_, i) => CRUZ.includes(i) && i !== 24) });
+/** En difícil, el tablero lleno. En los otros se parte de una sola en el centro y se brinca al revés: así siempre hay cómo volver a dejar una. */
+export function nuevoSenku(nivel = 'dificil', rnd = Math.random): Senku {
+  if (nivel === 'dificil') return { t: Array.from({ length: 49 }, (_, i) => CRUZ.includes(i) && i !== 24) };
+  for (const n = nivel === 'facil' ? 8 : 16; ;) {
+    const t = Array.from({ length: 49 }, (_, i) => i === 24);
+    for (let k = 1; k < n; k++) {
+      const l = CRUZ.filter(i => t[i]).flatMap(a => [-7, 7, -1, 1].flatMap(d => { const m = a + d, de = a + d * 2; return CRUZ.includes(m) && CRUZ.includes(de) && (Math.abs(d) > 1 || Math.floor(de / 7) === Math.floor(a / 7)) && !t[m] && !t[de] ? [[a, m, de]] : []; }));
+      if (!l.length) break;
+      const [a, m, de] = l[azar(l.length, rnd)]; t[a] = false; t[m] = t[de] = true;
+    }
+    if (t.filter(Boolean).length === n) return { t };
+  }
+}
 export const saltos = (e: Senku, de?: number): { de: number; a: number; quita: number }[] => (de === undefined ? CRUZ : [de]).filter(i => e.t[i]).flatMap(i => [-7, 7, -1, 1].flatMap(d => { const m = i + d, a = i + d * 2; return CRUZ.includes(a) && CRUZ.includes(m) && (Math.abs(d) > 1 || Math.floor(a / 7) === Math.floor(i / 7)) && e.t[m] && !e.t[a] ? [{ de: i, a, quita: m }] : []; }));
 export const brinca = (e: Senku, s: { de: number; a: number; quita: number }): Senku => ({ t: e.t.map((x, i) => (i === s.a ? true : i === s.de || i === s.quita ? false : x)) });
 export const quedanSenku = (e: Senku) => e.t.filter(Boolean).length;
