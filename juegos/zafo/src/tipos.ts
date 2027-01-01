@@ -168,6 +168,8 @@ export interface Mesa {
   /** Papelitos: los de la persona que explica; solo le llegan a ella. */
   papeles?: { i: number; t: string }[] | null;
 }
+/** Corta, normal o larga. */
+export type Largo = -1 | 0 | 1;
 export interface Sala {
   id: string; codigo: string; nombre: string | null; modo: Modo; tipo: Tipo; duracion: Duracion; estado: 'espera' | 'jugando' | 'terminada';
   picantes: boolean;
@@ -179,6 +181,8 @@ export interface Sala {
   familiar: boolean;
   /** Mímica, Palabra prohibida, ¡Basta! y Papelitos se juegan por equipos. */
   equipos: boolean;
+  /** Qué tan larga la quieren, y cuántas cartas, manos o turnos salen en corta, normal y larga con los que están. Null si el juego no se alarga. */
+  largo: Largo; cuantas: [number, number, number] | null;
   empezada: string | null; termina: string | null; soyCreador: boolean; revancha: string | null;
   /** Puntos con los que se acaba la partida, si el modo tiene meta. */
   meta: number | null;

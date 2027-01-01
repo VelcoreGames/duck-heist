@@ -24,7 +24,8 @@ function HojaPresumir({ que, alCerrar }: { que: Presumible; alCerrar: () => void
   useEffect(() => {
     let vivo = true, url = '';
     hacerImagen(que).then(b => { if (vivo) setVa({ url: url = URL.createObjectURL(b), archivo: new File([b], NOMBRE, { type: 'image/png' }) }); }).catch(() => { if (vivo) setFallo(true); });
-    return () => { vivo = false; if (url) URL.revokeObjectURL(url); };
+    // Se suelta un rato después: si la cierran en cuanto la guardan, la descarga todavía la está leyendo.
+    return () => { vivo = false; if (url) setTimeout(() => URL.revokeObjectURL(url), 20000); };
   }, []);
   const texto = `${que.premios ? H.enPremios : que.tipo ? H.enJuego(que.titulo, modoDe(que.tipo).t) : H.enNoche(que.titulo)} ${location.origin}${CASA}`;
   const puede = !!va && !!navigator.canShare?.({ files: [va.archivo] });

@@ -34,6 +34,7 @@ export const ORDEN = [
   '20270108_me_debes_una_noche.sql',
   '20270109_me_debes_una_gente.sql',
   '20270110_me_debes_una_familia.sql',
+  '20270111_me_debes_una_gustos.sql',
 ];
 
 function binarios() {
@@ -99,7 +100,8 @@ export async function levantarBase({ puerto = 0 } = {}) {
       await c.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify(userId ? { sub: userId, role: rol } : { role: rol })]);
       const claves = Object.keys(args);
       const lista = claves.map((k, i) => `${k.replace(/[^a-z0-9_]/g, '')} => $${i + 1}`).join(', ');
-      const valores = claves.map(k => (args[k] !== null && typeof args[k] === 'object' && !Array.isArray(args[k]) ? JSON.stringify(args[k]) : args[k]));
+      // Las listas de números van como arreglo de la base; los objetos y las listas de objetos, como jsonb.
+      const valores = claves.map(k => (args[k] !== null && typeof args[k] === 'object' && (!Array.isArray(args[k]) || args[k].some(x => x !== null && typeof x === 'object')) ? JSON.stringify(args[k]) : args[k]));
       const r = await c.query(`select public.${fn}(${lista}) as r`, valores);
       await c.query('commit');
       return r.rows[0].r;

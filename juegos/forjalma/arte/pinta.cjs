@@ -6,16 +6,16 @@ const PASOS = JSON.parse(fs.readFileSync(path.join(__dirname, 'pasos.json'))), T
 const pon = (n, w, h, ox, oy, u, pit = FI) => T.push({ n, W: w * K, H: h * K, ox: ox * K, oy: oy * K, u: { ORT: K / M, PIT: pit, OX: ox * K, OY: (h - oy) * K, VI: [0, 0, 0], TR: 0, ES: 0, OX2: 1, ...u } });
 for (const [v, g] of [['f', 33], ['e', 145]]) {
   const YAW = g * grad, gira = ([x, y, z]) => [Math.cos(YAW) * x - Math.sin(YAW) * z, y, Math.sin(YAW) * x + Math.cos(YAW) * z];
-  for (let t = 0; t < 3; t++) { pon(`t${t}${v}`, 64, 88, 32, 98, { PZ: 1, TR: t, YAW }); for (const s of [-1, 1]) pon(`h${t}${v}${s < 0 ? 0 : 1}`, 60, 50, 30, 105, { PZ: 6, TR: t, YAW, OX2: s }); }
+  for (const t of [0, 1, 2, 4, 5, 6]) { pon(`t${t}${v}`, t === 6 ? 84 : 64, t === 6 ? 98 : 88, t === 6 ? 42 : 32, 98, { PZ: 1, TR: t, YAW }); for (const s of [-1, 1]) pon(`h${t}${v}${s < 0 ? 0 : 1}`, 60, 50, 30, 105, { PZ: 6, TR: t, YAW, OX2: s }); }
   for (let f = 0; f < 16; f++) pon(`c${f}${v}`, 150, 100, 92, 92, { PZ: 2, YAW, VI: [(f & 3) * Math.PI / 2, [0, .5, .95, -.3][f >> 2], 0] });
-  pon('p' + v, 50, 30, 25, 98, { PZ: 3, YAW }); for (let e = 0; e < 7; e++) pon(`k${e}${v}`, 54, 48, 30, 119, { PZ: 4, ES: e, YAW });
+  pon('p' + v, 50, 30, 25, 98, { PZ: 3, YAW }); for (let e = 0; e < 13; e++) pon(`k${e}${v}`, 54, 48, 30, 119, { PZ: 4, ES: e, YAW });
   for (let t = 0; t < 3; t += 2) PASOS.forEach((P, i) => { const J = {}; [['l', -.10], ['c', .10]].forEach(([n, z], j) => [['A', 0], ['K', 1], ['F', 2]].forEach(([k, q]) => { const c = P[n][q]; J[k + j] = gira([c[0] * M * (q ? .9 : .92), Math.max(.085, -c[1] * M - (q === 2 ? .005 : 0)), q === 1 ? z * 1.1 : z]); })); pon(`l${t}${v}${i}`, 112, 68, 56, 62, { PZ: 5, TR: t, YAW, ...J }); });
 }
-for (let t = 0; t < 3; t++) { pon('a' + t, 30, 14, 7, 7, { PZ: 7, TR: t, YAW: 0 }, 0); pon('b' + t, 30, 16, 8, 8, { PZ: 8, TR: t, YAW: 0 }, 0); pon('m' + t, 14, 14, 7, 7, { PZ: 9, TR: t, YAW: 0 }, 0); }
-for (let e = 0; e < 2; e++) for (let f = 0; f < 4; f++) pon(`s${e}${f}`, 92, 124, 46, 119, { PZ: 10, ES: e, YAW: 20 * grad, VI: [f * Math.PI / 2, 0, 0], ORT: K / M / 1.95 });
+for (const t of [0, 1, 2, 4, 5, 6]) { pon('a' + t, 30, 16, 8, 8, { PZ: 7, TR: t, YAW: 0 }, 0); pon('b' + t, 31, 18, 9, 9, { PZ: 8, TR: t, YAW: 0 }, 0); pon('m' + t, 14, 14, 7, 7, { PZ: 9, TR: t, YAW: 0 }, 0); }
+for (let e = 0; e < 4; e++) for (let f = 0; f < 4; f++) pon(`s${e}${f}`, e > 1 ? 116 : 92, e > 1 ? 134 : 124, e > 1 ? 58 : 46, e > 1 ? 129 : 119, { PZ: 10, ES: e, YAW: 20 * grad, VI: [f * Math.PI / 2, 0, 0], ORT: K / M / 1.95 });
 /* gente del mapa: de frente (d), de lado (l) y de espaldas (u); quieta y dos pasos. Traje 3 = sin armas */
-for (const [v, g] of [['d', 0], ['l', -90], ['u', 180]]) for (let t = 0; t < 4; t++) {
-  const YAW = g * grad, W = { ORT: 50, YAW, PIT: 16 * grad }, m = .5 * K; if (t < 1) for (let e = 0; e < 7; e++) pon(`q${e}${v}`, 52, 40, 26, 66, { PZ: 12, ES: e, ...W, OX: 52, OY: (40 - 66) * 2 }, W.PIT);
+for (const [v, g] of [['d', 0], ['l', -90], ['u', 180]]) for (let t = 0; t < 7; t++) {
+  const YAW = g * grad, W = { ORT: 50, YAW, PIT: 16 * grad }, m = .5 * K; if (t < 1) for (let e = 0; e < 13; e++) pon(`q${e}${v}`, 52, 40, 26, 66, { PZ: 12, ES: e, ...W, OX: 52, OY: (40 - 66) * 2 }, W.PIT);
   for (let f = 0; f < 3; f++) { const s = f === 1 ? 1 : f === 2 ? -1 : 0, nor = (a, d, L) => { const n = Math.hypot(...d); return a.map((x, i) => x + d[i] / n * L); }, J = {}; [-1, 1].forEach((q, j) => { const a = s * q, c = Math.max(0, a); J['A' + j] = [q * .10, .93, 0]; J['F' + j] = [q * .125, .085 + (s && a < 0 ? .10 : 0), .30 * a]; J['K' + j] = [q * .125, .50 + (s && a < 0 ? .05 : 0), .10 + .17 * a + (a < 0 ? .10 : 0)]; J['E' + j] = nor([q * .235, 1.40, 0], [q * .42, -.9, -.10 - .40 * a], .315); J['P' + j] = nor(J['E' + j], [q * .10, -.80, .42 - .30 * a], .305); });
     pon(`g${t}${v}${f}`, 56, 60, 28, 56, { PZ: 11, TR: t === 3 ? 2 : t, ES: t === 3 ? 0 : 1, ...W, OX: 56, OY: (60 - 56) * 2, ...J, VI: [s * 1.5, v === 'l' ? (s ? 0 : -.1) : s ? .35 : .05, 0] }, W.PIT); }
 }

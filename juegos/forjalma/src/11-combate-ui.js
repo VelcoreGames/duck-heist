@@ -16,9 +16,11 @@ const Fondos = {
   pide(id) { if (!id || this.im[id] || !PAL[id] && id !== 'portada' && id !== 'menu') return; const i = new Image(), o = this.im[id] = { i, ok: 0 }; i.onload = () => o.ok = 1; i.onerror = () => o.ok = -1; i.src = 'fondo-' + id + '.webp'; },
   /* la imagen con su punto (rx, ry) puesto en (px, py) del lienzo, agrandada lo justo para llenarlo */
   pon(id, w, h, px, py, rx, ry) {
-    const o = this.im[id]; if (!o) { this.pide(id); return null; } if (o.ok !== 1) return null; const k = [w, h, px, py].join(); if (o.k === k) return o.c;
+    const o = this.im[id]; if (!o) { this.pide(id); return null; } if (o.ok !== 1) return null; const malo = ['pradera', 'bosque', 'puerto', 'bastion'].includes(id) && EN_GUERRA(), k = [w, h, px, py, malo].join(); if (o.k === k) return o.c;
     const { i } = o, e = Math.max(1, Math.ceil(Math.max(px / rx, (w - px) / (i.width - rx), py / ry, (h - py) / (i.height - ry)) * 4) / 4), c = mk(w, h), x = c.getContext('2d'); x.imageSmoothingEnabled = false;
-    x.drawImage(i, 0, 0, i.width, i.height, Math.round(px - rx * e), Math.round(py - ry * e), Math.round(i.width * e), Math.round(i.height * e)); c.hd = 1; o.k = k; return o.c = c;
+    x.drawImage(i, 0, 0, i.width, i.height, Math.round(px - rx * e), Math.round(py - ry * e), Math.round(i.width * e), Math.round(i.height * e)); c.hd = 1; o.k = k;
+    if (malo) { x.globalCompositeOperation = 'saturation'; x.globalAlpha = .42; x.fillStyle = '#808080'; x.fillRect(0, 0, w, h); x.globalCompositeOperation = 'multiply'; x.globalAlpha = .5; x.fillStyle = '#7c7898'; x.fillRect(0, 0, w, h); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; }   // mismo cielo enfermo que en el mapa
+    return o.c = c;
   },
   dame(id, W, SH) { return this.pon(id, W * 2, SH * 2, Math.round(W * 1.48), pisoRival(SH) * 2, this.RX, this.RY); }
 };
@@ -127,7 +129,7 @@ class BattleScene {
     this.b = new Battle({ wild: !tr, mine: G.arsenal, manos: G.manos, vida: G.vida, foe: o.foe, foeManos: o.n, foeK: tr ? tr.k ?? .82 : .56, name: G.name, foeName: tr?.n, ai: tr ? tr.ai ?? 1 : 0, heals: tr?.heals || 0, bag: G.bag, dif: G.dif, foeF: tr?.f, evol: tr?.evol, suelta: tr?.suelta });
     this.slots = [[null, null], [null, null]]; this.disp = new Map(); this.F = this.b.g.map(g => ({ hp: g.hp, mx: g.mx, sta: null, imp: 0, brilla: 0 })); this.msg = ''; this.typed = 0; this.mode = 'msg'; this.shake = 0; this.cam = { z: 1, x: 0, y: 0, a: 1, ax: 0, ay: 0 }; this.rayas = 0; this.fx = []; this.pops = []; this.slide = 1; this.pt = this.pt2 = 0; this.telon = 0; this.modo = [null, null]; this.cur = 0; this.lm = new Map();
     /* quien pelea: el Portador, de espaldas y cerca; enfrente, otro Portador o un Errante (armadura vacía que las armas mueven) */
-    this.gran = tr?.gran; this.L = [new Luchador(G.look, 0, true), new Luchador(tr ? tr.look : { skin: 0, style: 7, hair: 1, tunic: 7, err: o.foe[0].t[0] }, 1)]; this.L.forEach((l, s) => l.prepara(this.donde(s).u)); if (tr?.halo) this.L[1].halo = tr.halo;
+    this.gran = tr?.gran; this.L = [new Luchador(G.look, 0, true), new Luchador(tr ? tr.look : { skin: 0, style: 7, hair: 1, tunic: 7, err: o.foe[0].t[0], ...errante(o.foe) }, 1)]; this.L.forEach((l, s) => l.prepara(this.donde(s).u)); if (tr?.halo) this.L[1].halo = tr.halo;
     for (const w of [...G.arsenal, ...o.foe]) this.disp.set(w, { lv: w.lv, xp: xpRatio(w), ox: 0, oy: 0, vis: 1, sc: 1, fl: 0, blink: Math.random() * 4000 });
   }
   d(w) { return this.disp.get(w); }
@@ -137,7 +139,7 @@ class BattleScene {
   tw(ms, f) { return tween(ms / velo(), f); }
   get SH() { return View.portrait ? Math.round(View.H * .58) : View.H - (View.touch ? 60 : 54); }
   /* pies y escala de cada peleador (u = píxeles por unidad; 100 unidades = estatura) */
-  donde(s) { const W = View.W, H = this.SH, y = pisoRival(H), u = clamp((y - 3) / 108, .5, Math.min(.98, W * .27 / 74)) * (this.o.tr && !this.o.tr.boss ? .97 : 1) * (s && this.gran || 1); return s ? { x: Math.round(W * (View.portrait ? .7 : .66)), y, u } : this.yo(W, H, Math.min(1.5, u * 1.6, Math.max(.82, (H - 20) / 112))); }
+  donde(s) { const W = View.W, H = this.SH, y = pisoRival(H), u = clamp((y - 3) / 108, .5, Math.min(.98, W * .27 / 74)) * (this.o.tr && !this.o.tr.boss ? .97 : 1) * (s && (this.gran || this.L?.[1]?.l.alto) || 1); return s ? { x: Math.round(W * (View.portrait ? .7 : .66)), y, u } : this.yo(W, H, Math.min(1.5, u * 1.6, Math.max(.82, (H - 20) / 112))); }
   /* de espaldas y en primer plano: la cabeza queda justo bajo la placa del rival, aunque los pies salgan del cuadro */
   yo(W, H, u) { return { x: Math.round(W * (View.portrait ? .27 : .29)), y: Math.round(Math.max(H + 8, 58 + 106 * u)), u }; }
   /* centro del arma en la mano k */

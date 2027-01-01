@@ -15,14 +15,14 @@ class MapB {
   blob(c, cx, cy, rx, ry, lay = 'g', j = .35) { const s = this.r() * 99; for (let y = Math.floor(cy - ry - 1); y <= cy + ry + 1; y++) for (let x = Math.floor(cx - rx - 1); x <= cx + rx + 1; x++) if (this.in(x, y)) { const d = Math.hypot((x - cx) / rx, (y - cy) / ry) + (hash2(x, y, s | 0) - .5) * j; if (d <= 1) { this[lay][y][x] = c; if (lay === 'g') this.o[y][x] = ' '; } } return this; }
   /* siembra decoración; la sólida nunca tapa entidades ni estrecha pasos */
   scatter(c, x, y, w, h, p, on = 'gna') {
-    const solid = 'TBr'.includes(c), free = (i, j) => {
-      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (Math.max(Math.abs(a), Math.abs(b)) < 2 && this.in(i + a, j + b) && 'T#BrFKLq'.includes(this.o[j + b][i + a])) return false;
+    const solid = 'TBruX'.includes(c), free = (i, j) => {
+      for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (Math.max(Math.abs(a), Math.abs(b)) < 2 && this.in(i + a, j + b) && 'T#BrFKLquEXA'.includes(this.o[j + b][i + a])) return false;
       return !this.ents.some(e => Math.abs(e.x - i) <= 1 && e.y - j <= 1 && e.y - j >= -3) && !this.props.some(q => i >= q.x - 1 && i <= q.x + q.w && j >= q.y - 1 && j <= q.y + q.h + 3);
     };
     for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) if (this.in(i, j) && this.o[j][i] === ' ' && on.includes(this.g[j][i]) && this.r() < p && (!solid || free(i, j)) && !this.ents.some(e => e.x === i && e.y === j)) this.o[j][i] = c;
     return this;
   }
-  E(k, x, y, o = {}) { const e = { k, x, y, ...o }; e.id = e.id || `${this.id}_${k}_${x}_${y}`; this.ents.push(e); if (this.in(x, y) && 'THJFBr#LKqfm'.includes(this.o[y][x])) this.o[y][x] = ' '; return this; }
+  E(k, x, y, o = {}) { const e = { k, x, y, ...o }; e.id = e.id || `${this.id}_${k}_${x}_${y}`; this.ents.push(e); if (this.in(x, y) && 'THJFBr#LKqfmsuEXA'.includes(this.o[y][x])) this.o[y][x] = ' '; return this; }
   prop(kind, x, y, w, h, o = {}) { this.props.push({ kind, x, y, w, h, ...o }); this.O(' ', x, y, w, h); return this; }
   exits(list, to, dx, dy, dir) { list.forEach(([x, y]) => this.E('warp', x, y, { to, tx: x + dx, ty: y + dy, dir, edge: 1 })); return this; }
 }

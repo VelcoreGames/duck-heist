@@ -37,10 +37,17 @@
 
 <section class="tramo forj-combate" id="combate" aria-labelledby="t-combate">
   <div class="caja">
-    <img class="px" src="/media/fotos/forjalma/aro-v7.webp" width="1280" height="720" loading="lazy" alt="">
+    <div class="duelo" id="duelo">
+      <img class="px" src="/media/forjalma/vhorr-v8.webp" width="1020" height="762" loading="lazy" alt="">
+      <canvas id="c-aro" width="340" height="254" aria-hidden="true"></canvas>
+      <div class="vida vida-el"><b>Vhorr</b><i><em id="v-el"></em></i></div>
+      <div class="vida vida-tu"><b>Aldebaran</b><i><em id="v-tu"></em></i></div>
+      <button type="button" id="pega" aria-describedby="duelo-voz"><span id="pega-t">[[Pelear||Fight]]</span></button>
+      <p class="ventana" id="duelo-voz" role="status"></p>
+    </div>
     <div>
       <h2 id="t-combate">[[Espera el aro y pega||Wait for the ring, then strike]]</h2>
-      <p>[[Presiona justo cuando el aro se cierre: pegas más fuerte, y si te atacan, te quitan menos. Fallar no te castiga. Si prefieres pensar cada turno con calma, déjalo en automático.||Press just as the ring closes to hit harder, or to take less damage when you’re attacked. A miss costs you nothing. If you’d rather think each turn through in peace, leave it on automatic.]]</p>
+      <p>[[Presiona justo cuando el aro se cierre: pegas más fuerte, y si te atacan, te quitan menos. Fallar no te castiga. Si prefieres pensar cada turno con calma, déjalo en automático. Pruébalo aquí: toca a Vhorr justo cuando el aro grande se junte con el chico.||Press just as the ring closes to hit harder, or to take less damage when you’re attacked. A miss costs you nothing. If you’d rather think each turn through in peace, leave it on automatic. Try it here: tap Vhorr just as the big ring meets the small one.]]</p>
     </div>
     <dl class="forj-como">
       <div><dt>[[Tres dificultades||Three difficulty levels]]</dt><dd>[[Historia, Normal o Leyenda. La cambias a media partida, cuando quieras.||Story, Normal or Legend. Switch mid-game whenever you like.]]</dd></div>
@@ -53,20 +60,22 @@
 <section class="tramo forj-leyendas" id="leyendas" aria-labelledby="t-leyendas">
   <div class="caja">
     <div class="cab"><h2 id="t-leyendas">[[Doce armas que ya conocías||Twelve weapons you already knew]]</h2><p>[[Salen de mitos y libros, y están escondidas por todo Zaah. Cada una te reta antes de irse contigo. Son del tipo Mito, al que ningún elemento normal le pega de más, y no se pueden fusionar.||They come from myths and books, and they’re hidden all over Zaah. Each one challenges you before it joins you. They belong to the Myth type, which no ordinary element hits harder, and they can’t be fused.]]</p></div>
+    <div class="vitrina" id="vit-leyendas" data-de="Armas legendarias|Legendary weapons">
     <ul>
-      <li><i style="--n:0" aria-hidden="true"></i><h3>[[Excálibur||Excalibur]]</h3><p>[[Leyenda del rey Arturo||Arthurian legend]]</p></li>
-      <li><i style="--n:1" aria-hidden="true"></i><h3>[[Kusanagi||Kusanagi]]</h3><p>[[Crónicas antiguas de Japón||Ancient Japanese chronicles]]</p></li>
-      <li><i style="--n:2" aria-hidden="true"></i><h3>[[Colmillos de Drácula||Dracula’s Fangs]]</h3><p>[[Drácula, de Bram Stoker||Dracula, by Bram Stoker]]</p></li>
-      <li><i style="--n:3" aria-hidden="true"></i><h3>[[Hoz de Cronos||Scythe of Cronus]]</h3><p>[[Mitología griega||Greek mythology]]</p></li>
-      <li><i style="--n:4" aria-hidden="true"></i><h3>[[Hacha de Hojalata||The Tin Axe]]</h3><p>[[El mago de Oz, de L. Frank Baum||The Wizard of Oz, by L. Frank Baum]]</p></li>
-      <li><i style="--n:5" aria-hidden="true"></i><h3>[[Mjölnir||Mjölnir]]</h3><p>[[Mitología nórdica||Norse mythology]]</p></li>
-      <li><i style="--n:6" aria-hidden="true"></i><h3>[[Espada Vorpal||Vorpal Sword]]</h3><p>[[Alicia a través del espejo, de Lewis Carroll||Through the Looking-Glass, by Lewis Carroll]]</p></li>
-      <li><i style="--n:7" aria-hidden="true"></i><h3>[[Garras de Nemea||Claws of Nemea]]</h3><p>[[Los doce trabajos de Hércules||The twelve labors of Hercules]]</p></li>
-      <li><i style="--n:8" aria-hidden="true"></i><h3>[[Lanza de Don Quijote||Don Quixote’s Lance]]</h3><p>[[Don Quijote, de Miguel de Cervantes||Don Quixote, by Miguel de Cervantes]]</p></li>
-      <li><i style="--n:9" aria-hidden="true"></i><h3>[[Rostro de Medusa||Face of Medusa]]</h3><p>[[El mito de Perseo y Atenea||The myth of Perseus and Athena]]</p></li>
-      <li><i style="--n:10" aria-hidden="true"></i><h3>[[Arco de Robin Hood||Robin Hood’s Bow]]</h3><p>[[Baladas de Sherwood||The ballads of Sherwood]]</p></li>
-      <li><i style="--n:11" aria-hidden="true"></i><h3>[[Bastón del Rey Mono||Staff of the Monkey King]]</h3><p>[[Viaje al Oeste||Journey to the West]]</p></li>
+      <li style="--n:0"><i aria-hidden="true"></i><div><h3>[[Excálibur||Excalibur]]</h3><p>[[Leyenda del rey Arturo||Arthurian legend]]</p></div></li>
+      <li style="--n:1"><i aria-hidden="true"></i><div><h3>[[Kusanagi||Kusanagi]]</h3><p>[[Crónicas antiguas de Japón||Ancient Japanese chronicles]]</p></div></li>
+      <li style="--n:2"><i aria-hidden="true"></i><div><h3>[[Colmillos de Drácula||Dracula’s Fangs]]</h3><p>[[Drácula, de Bram Stoker||Dracula, by Bram Stoker]]</p></div></li>
+      <li style="--n:3"><i aria-hidden="true"></i><div><h3>[[Hoz de Cronos||Scythe of Cronus]]</h3><p>[[Mitología griega||Greek mythology]]</p></div></li>
+      <li style="--n:4"><i aria-hidden="true"></i><div><h3>[[Hacha de Hojalata||The Tin Axe]]</h3><p>[[El mago de Oz, de L. Frank Baum||The Wizard of Oz, by L. Frank Baum]]</p></div></li>
+      <li style="--n:5"><i aria-hidden="true"></i><div><h3>[[Mjölnir||Mjölnir]]</h3><p>[[Mitología nórdica||Norse mythology]]</p></div></li>
+      <li style="--n:6"><i aria-hidden="true"></i><div><h3>[[Espada Vorpal||Vorpal Sword]]</h3><p>[[Alicia a través del espejo, de Lewis Carroll||Through the Looking-Glass, by Lewis Carroll]]</p></div></li>
+      <li style="--n:7"><i aria-hidden="true"></i><div><h3>[[Garras de Nemea||Claws of Nemea]]</h3><p>[[Los doce trabajos de Hércules||The twelve labors of Hercules]]</p></div></li>
+      <li style="--n:8"><i aria-hidden="true"></i><div><h3>[[Lanza de Don Quijote||Don Quixote’s Lance]]</h3><p>[[Don Quijote, de Miguel de Cervantes||Don Quixote, by Miguel de Cervantes]]</p></div></li>
+      <li style="--n:9"><i aria-hidden="true"></i><div><h3>[[Rostro de Medusa||Face of Medusa]]</h3><p>[[El mito de Perseo y Atenea||The myth of Perseus and Athena]]</p></div></li>
+      <li style="--n:10"><i aria-hidden="true"></i><div><h3>[[Arco de Robin Hood||Robin Hood’s Bow]]</h3><p>[[Baladas de Sherwood||The ballads of Sherwood]]</p></div></li>
+      <li style="--n:11"><i aria-hidden="true"></i><div><h3>[[Bastón del Rey Mono||Staff of the Monkey King]]</h3><p>[[Viaje al Oeste||Journey to the West]]</p></div></li>
     </ul>
+    </div>
   </div>
 </section>
 
@@ -77,7 +86,7 @@
       <p>[[Vhorr, el Primer Herrero, les dio alma a las armas de Zaah, y con ellas controla a la gente. Los más fuertes guardan diez orbes, y a varios ya los conoces: te enseñaron a pelear, te dieron de comer o te contaron cuentos.||Vhorr, the First Blacksmith, gave the weapons of Zaah their souls, and through them he controls people. The strongest guard ten orbs, and you already know several of them: they taught you to fight, fed you or told you stories.]]</p>
       <p>[[Eres Aldebaran. Cada persona que vences se queda dormida, y nadie despierta mientras Vhorr siga de pie. También puedes perdonar a algunos de los que lo siguen por gusto. Acuérdate de ellos: ellos se van a acordar de ti.||You are Aldebaran. Everyone you defeat falls asleep, and no one wakes while Vhorr still stands. You can also forgive some of those who follow him by choice. Remember them: they’ll remember you.]]</p>
     </div>
-    <img class="px" src="/media/fotos/forjalma/ciudad-v7.webp" width="1280" height="720" loading="lazy" alt="">
+    <img class="px" src="/media/fotos/forjalma/ciudad-v8.webp" width="1280" height="720" loading="lazy" alt="">
   </div>
 </section>
 
@@ -105,9 +114,9 @@
   <div class="caja">
     <div class="cab"><h2 id="t-mapa">[[El camino por Zaah||The road through Zaah]]</h2><p>[[Cada región tiene su fragua para reparar y mejorar, sus armas salvajes y un orbe que recuperar. Kael, tu rival, va por el mismo camino.||Every region has a forge for repairs and upgrades, its own wild weapons and an orb to recover. Kael, your rival, is on the same road.]]</p></div>
     <div class="zonas">
-      <div class="zona-ve"><img id="zona-foto" class="px" src="/media/forjalma/mapa-aldea-v7.webp" width="960" height="540" loading="lazy" alt=""><p id="zona-dice" aria-live="polite"></p></div>
+      <div class="zona-ve"><img id="zona-foto" class="px" src="/media/forjalma/mapa-aldea-v8.webp" width="960" height="540" loading="lazy" alt=""><p id="zona-dice" aria-live="polite"></p></div>
       <ol id="zonas">
-        <li><button type="button" data-zona="aldea" aria-pressed="true" data-dice="Aquí vives con tu abuela, y aquí el herrero Brasa te da tu primera arma.|You live here with your grandmother, and here Brasa the blacksmith gives you your first weapon.">Aldea Yunque</button></li>
+        <li><button type="button" data-zona="aldea" aria-pressed="true" data-dice="Aquí vives con tu abuela. Está cercada con troncos, y la herrera Brasa no deja que nadie salga sin un arma.|You live here with your grandmother. It’s fenced in with logs, and Brasa the blacksmith lets no one leave without a weapon.">Aldea Yunque</button></li>
         <li><button type="button" data-zona="pradera" aria-pressed="false" data-dice="La primera hierba alta, una fragua y la cueva donde el viento silba como si hablara.|The first tall grass, a forge and the cave where the wind whistles as if it were talking.">Pradera del Filo</button></li>
         <li><button type="button" data-zona="bosque" aria-pressed="false" data-dice="Silvana lo cuida desde su claro. Debajo, entre las raíces, algo bebe.|Silvana watches over it from her clearing. Below, among the roots, something is drinking.">Bosque Esmeralda</button></li>
         <li><button type="button" data-zona="costa" aria-pressed="false" data-dice="El único puente lo cuida un hombre con una espada de dos almas.|The only bridge is held by a man with a two-soul sword.">Costa del Naufragio</button></li>
@@ -136,18 +145,20 @@
 <section class="tramo maestros" id="corrompidos" aria-labelledby="t-corrompidos">
   <div class="caja">
     <h2 id="t-corrompidos">[[Los conociste antes de que cayeran||You knew them before they fell]]</h2>
+    <div class="pasa">
     <ul>
-      <li><img class="px" src="/media/forjalma/vera-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Vera, orbe del Viento||Vera, Wind orb]]</h3><p>[[La cazadora que te enseña a domar entra sola a la cueva. Cuando la encuentras, es su arco el que la maneja a ella.||The hunter who teaches you to tame weapons enters the cave alone. When you find her, it’s the bow that wields her.]]</p></div></li>
-      <li><img class="px" src="/media/forjalma/silvana-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Silvana, orbe de Natura||Silvana, Nature orb]]</h3><p>[[Te pide que la detengas si no vuelve al amanecer. Trae cinco armas, todas de Natura.||She asks you to stop her if she isn’t back by dawn. She carries five weapons, all of them Nature.]]</p></div></li>
-      <li><img class="px" src="/media/forjalma/nerea-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Nerea, orbe del Agua||Nerea, Water orb]]</h3><p>[[Cerró las compuertas desde adentro y salvó al puerto. Su hijo la sigue esperando.||She shut the floodgates from the inside and saved the harbor. Her son is still waiting for her.]]</p></div></li>
-      <li><img class="px" src="/media/forjalma/ignar-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Ignar, orbe del Fuego||Ignar, Fire orb]]</h3><p>[[Sacó a sus aprendices, pidió que lo encerraran y se quedó solo con su canción. Ya no se acuerda de cómo termina.||He got his apprentices out, asked to be locked in and stayed behind with his song. He no longer remembers how it ends.]]</p></div></li>
-      <li><img class="px" src="/media/forjalma/tarek-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Tarek, orbe de la Tierra||Tarek, Earth orb]]</h3><p>[[Le salva la vida a tu rival y te sirve un plato de sopa. Luego te pide que vayas por él.||He saves your rival’s life and serves you a bowl of soup. Then he asks you to come and get him.]]</p></div></li>
-      <li><img class="px" src="/media/forjalma/eira-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Eira, orbe del Hielo||Eira, Ice orb]]</h3><p>[[Guarda en el hielo a los que tú dejaste dormidos. Está segura de que los cuida, y eso es lo peor.||She keeps the people you put to sleep in ice. She is sure she’s caring for them, and that’s the worst part.]]</p></div></li>
-      <li><img class="px" src="/media/forjalma/zenon-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Zenón, orbe del Rayo||Zenón, Lightning orb]]</h3><p>[[Toda su vida tocó la campana para avisar de las tormentas. Una noche se quedó dormido, y ya no piensa volver a dormir.||He spent his life ringing the bell to warn of storms. One night he fell asleep, and he means never to sleep again.]]</p></div></li>
-      <li><img class="px" src="/media/forjalma/aurelio-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Aurelio, orbe de la Luz||Aurelio, Light orb]]</h3><p>[[El Gran Maestro te abrió camino desde el principio. Ahora lo cierra con su propio cuerpo, y cree que te está salvando.||The Grand Master cleared your path from the start. Now he blocks it with his own body, sure that he’s saving you.]]</p></div></li>
-      <li><img class="px" src="/media/forjalma/tomas-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Tomás, orbe de la Sombra||Tomás, Shadow orb]]</h3><p>[[El viejo de la plaza, el amigo de tu abuelo. Lleva semanas hablándole a una tumba vacía.||The old man from the square, your grandfather’s friend. He has spent weeks talking to an empty grave.]]</p></div></li>
-      <li><img class="px" src="/media/forjalma/vhorr-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Vhorr, el Primer Herrero||Vhorr, the First Blacksmith]]</h3><p>[[Diez armas, una de cada elemento, y cinco caras que cambian en plena pelea. El décimo orbe lo guarda alguien que preferimos no contarte aquí.||Ten weapons, one of each element, and five faces that change mid-fight. The tenth orb is held by someone we’d rather not tell you about here.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/vera-v8.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Vera, orbe del Viento||Vera, Wind orb]]</h3><p>[[La cazadora que te enseña a domar entra sola a la cueva. Cuando la encuentras, es su arco el que la maneja a ella.||The hunter who teaches you to tame weapons enters the cave alone. When you find her, it’s the bow that wields her.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/silvana-v8.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Silvana, orbe de Natura||Silvana, Nature orb]]</h3><p>[[Te pide que la detengas si no vuelve al amanecer. Trae cinco armas, todas de Natura.||She asks you to stop her if she isn’t back by dawn. She carries five weapons, all of them Nature.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/nerea-v8.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Nerea, orbe del Agua||Nerea, Water orb]]</h3><p>[[Cerró las compuertas desde adentro y salvó al puerto. Su hijo la sigue esperando.||She shut the floodgates from the inside and saved the harbor. Her son is still waiting for her.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/ignar-v8.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Ignar, orbe del Fuego||Ignar, Fire orb]]</h3><p>[[Sacó a sus aprendices, pidió que lo encerraran y se quedó solo con su canción. Ya no se acuerda de cómo termina.||He got his apprentices out, asked to be locked in and stayed behind with his song. He no longer remembers how it ends.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/tarek-v8.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Tarek, orbe de la Tierra||Tarek, Earth orb]]</h3><p>[[Le salva la vida a tu rival y te sirve un plato de sopa. Luego te pide que vayas por él.||He saves your rival’s life and serves you a bowl of soup. Then he asks you to come and get him.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/eira-v8.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Eira, orbe del Hielo||Eira, Ice orb]]</h3><p>[[Guarda en el hielo a los que tú dejaste dormidos. Está segura de que los cuida, y eso es lo peor.||She keeps the people you put to sleep in ice. She is sure she’s caring for them, and that’s the worst part.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/zenon-v8.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Zenón, orbe del Rayo||Zenón, Lightning orb]]</h3><p>[[Toda su vida tocó la campana para avisar de las tormentas. Una noche se quedó dormido, y ya no piensa volver a dormir.||He spent his life ringing the bell to warn of storms. One night he fell asleep, and he means never to sleep again.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/aurelio-v8.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Aurelio, orbe de la Luz||Aurelio, Light orb]]</h3><p>[[El Gran Maestro te abrió camino desde el principio. Ahora lo cierra con su propio cuerpo, y cree que te está salvando.||The Grand Master cleared your path from the start. Now he blocks it with his own body, sure that he’s saving you.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/tomas-v8.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Tomás, orbe de la Sombra||Tomás, Shadow orb]]</h3><p>[[El viejo de la plaza, el amigo de tu abuelo. Lleva semanas hablándole a una tumba vacía.||The old man from the square, your grandfather’s friend. He has spent weeks talking to an empty grave.]]</p></div></li>
+      <li><img class="px" src="/media/forjalma/vhorr-v8.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Vhorr, el Primer Herrero||Vhorr, the First Blacksmith]]</h3><p>[[Diez armas, una de cada elemento, y cinco caras que cambian en plena pelea. El décimo orbe lo guarda alguien que preferimos no contarte aquí.||Ten weapons, one of each element, and five faces that change mid-fight. The tenth orb is held by someone we’d rather not tell you about here.]]</p></div></li>
     </ul>
+    </div>
   </div>
 </section>
 
@@ -155,10 +166,10 @@
   <div class="caja">
     <h2 id="t-plus">[[Ganarle a Vhorr no es el final||Beating Vhorr isn’t the end]]</h2>
     <div class="forj-dos">
-      <div><img class="px" src="/media/fotos/forjalma/mjolnir-v7.webp" width="1280" height="720" loading="lazy" alt="">
+      <div><img class="px" src="/media/fotos/forjalma/mjolnir-v8.webp" width="1280" height="720" loading="lazy" alt="">
         <h3>[[Se levanta con un martillo||He rises with a hammer]]</h3>
         <p>[[Suelta sus diez armas, truena bajo techo y vuelve con una sola: Mjölnir. Si lo vences otra vez, te la quedas.||He drops his ten weapons, thunder cracks indoors and he returns with just one: Mjölnir. Beat him again and it’s yours.]]</p></div>
-      <div><img class="px" src="/media/fotos/forjalma/doble-v7.webp" width="1280" height="720" loading="lazy" alt="">
+      <div><img class="px" src="/media/fotos/forjalma/doble-v8.webp" width="1280" height="720" loading="lazy" alt="">
         <h3>[[Partida Plus, hasta el nivel 300||New Game Plus, up to level 300]]</h3>
         <p>[[Empieza la historia otra vez con tus armas, objetos y oro, contra rivales a tu altura. Solo aquí puedes unir dos armas ya fusionadas y juntar hasta cuatro elementos en una.||Start the story again with your weapons, items and gold, against rivals who can keep up. Only here can you merge two fused weapons and put up to four elements into one.]]</p></div>
     </div>

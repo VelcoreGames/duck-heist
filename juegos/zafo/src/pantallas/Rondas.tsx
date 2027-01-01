@@ -9,6 +9,8 @@ import { Escala } from '../piezas/Escala';
 import { PanelEquipos } from '../piezas/Equipos';
 import { Filas } from '../piezas/Filas';
 import { NoGusta } from '../piezas/NoGusta';
+import { Repite, seOye, useLee } from '../piezas/Voz';
+import { leeRonda } from '../lectura';
 import { Cara } from '../piezas/Persona';
 import { POR_LA_IZQUIERDA, bum, coloresDe, estalla, sacude, useDespedida } from '../efectos';
 import { completar, resultado } from '../rondas';
@@ -21,7 +23,7 @@ import { G } from '../textosGente';
 import { H } from '../textosNoche';
 import { Reparte } from '../piezas/Tragos';
 import { useTic, type Conexion } from '../useSala';
-import { colorDe, letras, losDemas } from '../utiles';
+import { colorDe, letras, losDemas, textoLargo } from '../utiles';
 import { Marcador } from './Marcador';
 import { Bomba, Explica, MINUTO } from './MiTurno';
 import { Tapada, finNuevo, tarjetaNueva, vistaNueva, type DeRonda, type QueRonda, type Vista } from './RondasNuevas';
@@ -140,6 +142,8 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
   const contesto = !r.voy || !r.faltan.includes(yo.id);
   const fin = r.fase === 'resultado' ? resultado(estado, r, n => TARJETAS[n]) : null;
   const ganadora = r.juego === 'frase' && fin ? fin.filas.filter(f => f.marca) : [];
+  const leer = leeRonda(r, carta ?? null, ganadora.length === 1 ? completar(carta!.nombre, ganadora[0].titulo).join('') : null);
+  useLee(leer);
   const toca = fin ?? (r.fase === 'ver' ? null : r.voy || r.fase === 'adivinar' || r.fase === 'album' ? contestar() : { titulo: R.entrasLuego, sub: undefined, cuerpo: undefined });
   const vista: Vista | null = fin ? null : toca, cuerpo = vista?.cuerpo ?? null, enTarjeta = nuevo ? tarjetaNueva(de) : null;
 
@@ -165,8 +169,8 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
             {conTarjeta && (
               <Tarjeta key={`${r.num} ${deCarta}`} chica={!!fin || !!enTarjeta?.chica}>
                 <div className="tarjeta-marco">
-                  <div className="tarjeta-arriba"><span>{r.juego === 'impostor' ? R.laPalabra : enTarjeta?.arriba ?? (r.propia ? H.delGrupo : carta?.temporada ? G.temporadas[carta.temporada] : modo.t)}</span>{!soloDibujo && !(enTarjeta && !enTarjeta.texto && !enTarjeta.letra) && <IconoModo tipo={r.juego} />}</div>
-                  {enTarjeta ? (enTarjeta.letra ? <p className="tarjeta-letra">{enTarjeta.letra}</p> : enTarjeta.texto ? <p className="tarjeta-texto">{enTarjeta.texto}</p> : <Tapada juego={r.juego} />) : soloDibujo ? <div className="tarjeta-dibujo"><IconoModo tipo={r.juego} /></div> : r.juego === 'sintonia' ? <>{r.pista && <p className="tarjeta-texto">{R.laPista(r.pista)}</p>}{escala}</> : <p className="tarjeta-texto">{r.juego === 'frase' ? <Frase frase={carta!.nombre} respuesta={ganadora.length === 1 ? ganadora[0].titulo : puesta && TARJETAS[puesta] ? TARJETAS[puesta].nombre : null} /> : texto}</p>}
+                  <div className="tarjeta-arriba"><span>{r.juego === 'impostor' ? R.laPalabra : enTarjeta?.arriba ?? (r.propia ? H.delGrupo : carta?.temporada ? G.temporadas[carta.temporada] : modo.t)}</span>{seOye(leer) ? <Repite texto={leer} /> : !soloDibujo && !(enTarjeta && !enTarjeta.texto && !enTarjeta.letra) && <IconoModo tipo={r.juego} />}</div>
+                  {enTarjeta ? (enTarjeta.letra ? <p className="tarjeta-letra">{enTarjeta.letra}</p> : enTarjeta.texto ? <p className="tarjeta-texto" data-largo={textoLargo(enTarjeta.texto)}>{enTarjeta.texto}</p> : <Tapada juego={r.juego} />) : soloDibujo ? <div className="tarjeta-dibujo"><IconoModo tipo={r.juego} /></div> : r.juego === 'sintonia' ? <>{r.pista && <p className="tarjeta-texto">{R.laPista(r.pista)}</p>}{escala}</> : <p className="tarjeta-texto" data-largo={textoLargo(r.juego === 'frase' ? carta!.nombre : texto)}>{r.juego === 'frase' ? <Frase frase={carta!.nombre} respuesta={ganadora.length === 1 ? ganadora[0].titulo : puesta && TARJETAS[puesta] ? TARJETAS[puesta].nombre : null} /> : texto}</p>}
                 </div>
                 {r.juego === 'cuento' && fin && <b className="sello-chico" data-va={r.pista === 'si' || undefined} data-t={r.pista === 'si' ? R.selloVerdad : R.selloCuento} aria-hidden="true" />}
               </Tarjeta>

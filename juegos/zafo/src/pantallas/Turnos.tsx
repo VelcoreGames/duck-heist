@@ -5,6 +5,7 @@ import { Arriba, Pestanas } from '../piezas/Arriba';
 import { useAvisos } from '../piezas/Avisos';
 import { Carta } from '../piezas/Carta';
 import { NoGusta } from '../piezas/NoGusta';
+import { Repite, seOye, useLee } from '../piezas/Voz';
 import { IconoModo, Reverso } from '../piezas/Trazos';
 import { Cara } from '../piezas/Persona';
 import { aro, coloresDe, estalla } from '../efectos';
@@ -31,6 +32,8 @@ export function Turnos({ estado, conexion, alSalir }: { estado: Estado; conexion
   const abierta = jugadas.find(g => g.estado === 'aceptada');
   const carta = abierta && cartaDe(abierta);
   const sigue = sigueDe(jugadores, sala.turno);
+  const leer = carta && !carta.picante ? abierta.propia ?? carta.texto : ''; // las subidas de tono no se dicen en voz alta
+  useLee(leer);
 
   useEffect(() => {
     for (const g of cerradasNuevas(anterior.current, estado)) if (g.para !== yo.id || g.estado === 'vencida') avisar({ texto: cronicaTurno(g, yo.id, nombre, cartaDe(g)) + tragoDeJugada(g, estado), carta: g.propia ? undefined : g.carta });
@@ -57,7 +60,7 @@ export function Turnos({ estado, conexion, alSalir }: { estado: Estado; conexion
             <h1>{mio ? T.teToca : T.leToca(quien)}</h1>
           </div>
           {carta ? (
-            <div className="escena"><i className={`rayos f-${carta.familia}`} aria-hidden="true" /><div className="tapete">
+            <div className="escena">{seOye(leer) && <Repite suelta texto={leer} />}<i className={`rayos f-${carta.familia}`} aria-hidden="true" /><div className="tapete">
               <div key={abierta.id} className="voltea nueva" onAnimationEnd={e => { if (e.animationName === 'voltea') { const c = e.currentTarget.querySelector('.carta'); aro(c, coloresDe(c)[0], 190); } }}><div className="cara-carta"><Carta num={carta.num} propia={abierta.propia} /></div><div className="cara-reverso"><Reverso /></div></div>
             </div></div>
           ) : mio ? (

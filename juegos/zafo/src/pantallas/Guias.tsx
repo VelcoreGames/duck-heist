@@ -126,7 +126,7 @@ export const GUIAS: Record<Tipo, Paso[]> = {
   autobus: [
     paso('Adivina cuatro veces', 'Roja o negra, mayor o menor, dentro o fuera, y el palo. Cada falla suma castigos.', <><I l="7C ·" ancho={72} /><Junto><Toca t="¿Roja?" color="carino" /></Junto></>, 'carta'),
     paso('No te subas al autobús', 'Se sube quien juntó más castigos. Para bajarse tiene que atinarle a 5 seguidas.', <><div className="g-icono f-autobus"><IconoModo tipo="autobus" /></div><I l="3P 9D KC · ·" ancho={42} /></>, 'mal'),
-    paso('Gana quien junta menos', 'Son 2 manos. A la sexta falla te bajan del autobús, para que no se haga eterno.', <P l={[['3', 'Quien junta menos castigos'], ['1', 'El segundo lugar'], DEBE('Quien se subió debe un favor')]} />, 'puntos'),
+    paso('Gana quien junta menos', 'A la sexta falla te bajan del autobús, para que no se haga eterno.', <P l={[['3', 'Quien junta menos castigos'], ['1', 'El segundo lugar'], DEBE('Quien se subió debe un favor')]} />, 'puntos'),
   ],
   pirinola: [
     paso('Pon una al centro', 'Todos empiezan con 9 fichas de mentiras y ponen una para arrancar.', <><G l={[[0, undefined, '8'], [3, undefined, '8'], [6, undefined, '8']]} /><Fichas l={[5, 10, 25]} /></>, 'ficha'),
@@ -141,7 +141,7 @@ export const GUIAS: Record<Tipo, Paso[]> = {
   loteria: [
     paso('Esta es tu tabla', 'Tienes 16 cartas. Van saliendo solas: si sale una tuya, tócala para ponerle su frijolito.', <div className="g-tabla">{[1, 36, 55, 60, 81, 95, 106, 107, 139].map((n, i) => <span key={n} className={`f-${CARTAS[n].familia}`}><Trazos d={DIBUJOS[n]} />{[0, 4, 7].includes(i) && <i style={{ '--i': i } as CSSProperties}><Trazos d={FRIJOL} /></i>}</span>)}</div>, 'ficha'),
     paso('Junta cuatro', 'En fila, en columna, en diagonal, en las esquinas o en el cuadro del centro.', <div className="g-formas">{[[0, 1, 2, 3], [0, 5, 10, 15], [0, 3, 12, 15], [5, 6, 9, 10]].map((f, i) => <div key={i}>{Array.from({ length: 16 }, (_, k) => <i key={k} data-si={f.includes(k) || undefined} />)}</div>)}</div>, 'bien'),
-    paso('¡Lotería!', 'Tócalo antes que los demás: la primera persona gana 3 puntos. Son 4 juegos.', <><G l={[[7, '¡Lotería!', '+3']]} /><Toca t="¡Lotería!" color="carino" /></>, 'gana'),
+    paso('¡Lotería!', 'Tócalo antes que los demás: la primera persona gana 3 puntos.', <><G l={[[7, '¡Lotería!', '+3']]} /><Toca t="¡Lotería!" color="carino" /></>, 'gana'),
   ],
   caballos: [
     paso('Escoge tu caballo', 'Cada palo de la baraja española es un caballo. Apuéstale al que quieras.', <div className="g-caballos">{[0, 1, 2, 3].map(p => <span key={p} className={`f-${['oros', 'copas', 'espadas', 'bastos'][p]}`} data-va={p === 1 || undefined}><Trazos d={FIGURAS_ESPANOLAS[1]} /><i><Trazos d={ESPANOLES[p]} /></i></span>)}</div>, 'ficha'),
@@ -241,17 +241,17 @@ export const GUIAS: Record<Tipo, Paso[]> = {
   telepatia: [
     paso('Piensen lo mismo', 'Sale una idea. Escribe lo primero que se te venga, sin hablar.', <><Papel arriba="Idea" t="Una fruta" /><G l={[[0, '…'], [2, '…']]} /></>, 'carta'),
     paso('Se ve al mismo tiempo', 'Si pusieron lo mismo dicho de otro modo, júntenlas y cuenta.', <><G l={[[0, 'Mango'], [2, 'Mango']]} /><Va de="listo" /></>, 'revela'),
-    paso('Son 10 cartas', 'A ver cuántas veces piensan igual.', <P l={[['+1', 'A cada quien si coinciden', 'verde'], ['0', 'Si no', 'carino']]} />, 'puntos'),
+    paso('Sale otra carta', 'A ver cuántas veces piensan igual.', <P l={[['+1', 'A cada quien si coinciden', 'verde'], ['0', 'Si no', 'carino']]} />, 'puntos'),
   ],
   fondo: [
-    paso('Preguntas para platicar', 'Son 12 y van de menos a más. Contesten todos en voz alta, sin prisa.', <P l={[['1', 'Para romper el hielo', 'favor'], ['2', 'Para conocerse', 'pregunta'], ['3', 'A corazón abierto', 'fondo']]} />, 'carta'),
+    paso('Preguntas para platicar', 'Van de menos a más. Contesten todos en voz alta, sin prisa.', <P l={[['1', 'Para romper el hielo', 'favor'], ['2', 'Para conocerse', 'pregunta'], ['3', 'A corazón abierto', 'fondo']]} />, 'carta'),
     paso('Escuchen también', 'Aquí no se trata de ganar. Dejen que cada quien acabe.', <><Papel t="¿Qué te hace sentir en casa?" /><G l={[[1, 'El café en la mañana'], [4]]} chica /></>, 'voltea'),
     paso('Pasar no cuesta', 'Si una no les late, pidan otra. Nadie tiene que explicar por qué.', <P l={[['+1', 'Por contestar', 'verde'], ['0', 'Por pasar', 'favor']]} />, 'puntos'),
   ],
   // De las subidas de tono se explica cómo se juegan, nunca qué dicen.
   ardientes: [
     paso('Cada quien escoge su nivel', 'En secreto. Se juega con el más bajo de los dos, y le pueden bajar cuando quieran.', <><div className="g-niveles"><b>1</b><b data-si>2</b><b>3</b></div><G l={[[0], [2]]} /></>, 'escoge'),
-    paso('Contesten los dos', 'Son 12 preguntas en voz alta, y van subiendo.', <><div className="g-icono g-late f-ardientes"><IconoModo tipo="ardientes" /></div><Dice t="Una carta a la vez" /></>, 'voltea'),
+    paso('Contesten los dos', 'En voz alta. Las preguntas van subiendo.', <><div className="g-icono g-late f-ardientes"><IconoModo tipo="ardientes" /></div><Dice t="Una carta a la vez" /></>, 'voltea'),
     paso('Pasar no cuesta nada', 'No hay que explicar por qué. También pueden pedir otra.', <P l={[['+1', 'Por contestar', 'verde'], ['0', 'Por pasar', 'favor']]} />, 'puntos'),
   ],
   antojos: [

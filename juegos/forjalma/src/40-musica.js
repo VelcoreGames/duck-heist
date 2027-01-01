@@ -1,0 +1,31 @@
+/* ============================================================
+   MÓDULO 40 · MÚSICA DE LOS CORROMPIDOS: un tema para cada uno.
+   Cada tema nace de una frase corta que se repite sobre sus acordes:
+   0 1 2 son la fundamental, la tercera y la quinta; 3 4 5, lo mismo
+   una octava arriba; ^ y _ son la nota vecina de la escala; r, silencio.
+   ============================================================ */
+function tema({ ch, frases, forma, tono = 72, escala, ...o }) {
+  const A = ch.split(' ').map(CHORD), raiz = A[0][0], menor = A[0][1] - A[0][0] === 3, E = (escala || (menor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11])).map(n => (n + raiz) % 12), N = Object.keys(NOTE), vecina = (m, d) => { do m += d; while (!E.includes(((m % 12) + 12) % 12)); return m; };
+  const mel = A.map((c, i) => { let r = Math.floor(tono / 12) * 12 + c[0]; while (r > tono + 5) r -= 12; while (r < tono - 6) r += 12; const esp = c.map(n => n - c[0]); return frases[forma[i % forma.length]].split(' ').map(k => { const [a, d] = k.split('.'); if (a === 'r') return 'r.' + d; const g = parseInt(a), v = /[\^_]/.exec(a)?.[0]; let m = r + esp[((g % 3) + 3) % 3] + 12 * Math.floor(g / 3); if (v) m = vecina(m, v === '^' ? 1 : -1); return N[m % 12] + (Math.floor(m / 12) - 1) + '.' + d; }).join(' '); }).join(' ');
+  return { ch, mel, ...o };
+}
+/* la canción de las compuertas: es de Nerea, la tararea todo Zaah y es la que arrulla al final */
+const COMPUERTAS = { ch: 'Am Em F C Dm Am E E Am Em F C Dm E Am Am', forma: 'abacabdeabacdefg', frases: { a: '2.6 1.2 0.4 1.4', b: '2.8 2^.4 2.4', c: '4.6 3.2 2.8', d: '3.4 2.4 1.4 0.4', e: '1.12 r.4', f: '2.4 1.4 0.8', g: '0.16' } };
+Object.assign(SONGS, {
+  m_viento: tema({ bpm: 184, ch: 'Em D C D Em G D B7 C D Em G C D Em B7', bass: 'galope', arp: 'fuego', drums: 'rapida', duty: 0, forma: 'aabcaabdefefabgd', frases: { a: '0.2 1.2 2.2 1.2 0.2 2.2 3.4', b: '2.2 1.2 2.2 2^.2 2.4 1.4', c: '3.2 2.2 1.2 0.2 1.4 2.4', d: '1.4 2.4 4.8', e: '4.6 3.2 2.4 3.4', f: '4.4 4^.2 4.2 3.8', g: '3.4 2.2 1.2 0.8' } }),
+  m_natura: tema({ bpm: 116, ch: 'Dm Dm Gm Dm A# C Dm A Dm Dm Gm Dm A# A Dm Dm', bass: 'pulso', arp: 'suave', drums: 'tribal', duty: 2, forma: 'abacdcaeabacdefg', frases: { a: '0.2 0.2 1.4 0^.2 0.2 -1.4', b: '2.6 2^.2 2.4 1.4', c: '2.2 r.2 2.2 1.2 0.8', d: '4.6 4_.2 3.8', e: '1.4 1^.4 1.8', f: '2.4 1.4 0.4 1.4', g: '0.12 r.4' } }),
+  m_agua: tema({ ...COMPUERTAS, bpm: 132, bass: 'pulso', arp: 'olas', drums: 'marcha', duty: 1, tono: 74 }),
+  arrullo: tema({ ...COMPUERTAS, bpm: 62, bass: 'largo', arp: 'campana', drums: '', duty: 2, tono: 72 }),
+  m_fuego: tema({ bpm: 176, ch: 'Em F Em D Em F G F Am F Em D C D Em Em', bass: 'galope', arp: 'fuego', drums: 'furia', duty: 1, escala: [0, 1, 3, 5, 7, 8, 10], forma: 'aabcaabdefefabcg', frases: { a: '0.2 r.2 0.2 0^.2 0.2 0.2 -1.4', b: '2.4 1.2 0.2 1.4 0.4', c: '2.2 2^.2 2.2 1.2 0.8', d: '3.4 2.4 3.8', e: '3.2 3.2 4.4 3.2 2.2 1.4', f: '4.6 3.2 2.8', g: '0.4 -1.4 0.8' } }),
+  m_tierra: tema({ bpm: 104, ch: 'Cm Cm G# G Cm Cm Fm G G# A# Cm Cm Fm G Cm Cm', bass: 'pesado', arp: '', drums: 'marcial', duty: 1, coro: 1, tono: 67, forma: 'abcdabcdefabcdgg', frases: { a: '0.6 0.2 1.4 0.4', b: '2.8 1.4 0.4', c: '2.6 1.2 2.8', d: '1.4 0.4 1.8', e: '3.6 2.2 1.8', f: '3.6 3^.2 4.8', g: '0.12 r.4' } }),
+  m_hielo: tema({ bpm: 96, ch: 'F#m D Bm C# F#m D A E Bm F#m D C# F#m D C# F#m', bass: 'largo', arp: 'campana', drums: 'leve', duty: 2, tono: 76, forma: 'abacabdeefabcdgh', frases: { a: '2.8 3.4 2.4', b: '4.12 3.4', c: '1.4 2.4 1.8', d: '2.6 1.2 0.8', e: '4.4 3.4 2.8', f: '2.4 2^.4 2.8', g: '1.8 2.8', h: '0.16' } }),
+  m_rayo: tema({ bpm: 168, ch: 'Bm Bm Gdim F# Bm D Edim F# G A Bm Bm Em F# Bm F#', bass: 'pulso', arp: 'fuego', drums: 'rapida', duty: 0, escala: [0, 2, 3, 5, 7, 8, 11], forma: 'abcdabcdefabgdcd', frases: { a: '0.2 2.2 0.2 2.2 3.4 r.4', b: '3.2 2.2 1.2 0.2 2.4 3.4', c: '0.2 1.2 2.2 1.2 2.2 1.2 0.4', d: '1.4 2.4 1.8', e: '4.8 3.8', f: '4.6 4^.2 4.8', g: '3.4 1.4 2.8' } }),
+  m_luz: tema({ bpm: 124, ch: 'Bm A G F# Bm A Em F# G D Em Bm G A F# Bm', bass: 'marcha', arp: 'campana', drums: 'marcial', duty: 2, coro: 1, tono: 74, forma: 'abcdabcdefefcgdh', frases: { a: '0.4 1.4 2.8', b: '2.6 1.2 1.8', c: '3.6 2.2 1.8', d: '1.8 2.8', e: '4.8 3.4 2.4', f: '2.4 3.4 4.8', g: '2.4 2^.4 3.8', h: '0.16' } }),
+  m_sombra: tema({ bpm: 84, ch: 'Dm A# F C Dm Gm A A A# F Gm Dm Gm A Dm Dm', bass: 'largo', arp: 'olas', drums: 'marcial', duty: 2, tono: 70, forma: 'abacabdeffabdegh', frases: { a: '2.6 2^.2 2.8', b: '1.8 0.4 1.4', c: '2.12 r.4', d: '4.6 3.2 2.8', e: '1.4 1^.4 1.8', f: '4.8 3.8', g: '2.4 1.4 0.8', h: '0.16' } }),
+  m_forja: tema({ bpm: 128, ch: 'Am Em F C Dm Am E E F G Am Em F E Am Am', bass: 'pesado', arp: 'suave', drums: 'yunque', duty: 1, tono: 72, forma: 'abacdbefghabgfij', frases: { a: '2.4 4.2 2.2 0.4 1.4', b: '1.4 0.4 -1.8', c: '0.4 2.2 0.2 -1.4 0.4', d: '0.6 -1.2 -2.8', e: '2.4 1.4 2.8', f: '1.12 r.4', g: '4.6 3.2 2.8', h: '4.4 3.4 4.8', i: '3.4 2.4 1.4 0^.4', j: '0.16' } }),
+  corrompido: tema({ bpm: 150, ch: 'Cm Cm D#dim G Cm G# Fm G G# Fm Cm Cm C#  C# G G'.replace(/ {2}/g, ' '), bass: 'pulso', arp: 'olas', drums: 'tribal', duty: 1, escala: [0, 1, 3, 5, 7, 8, 11], forma: 'abcdabcdefabghdi', frases: { a: '0.4 0^.2 0.2 -1.4 0.4', b: '2.4 1.4 0.8', c: '1.2 1.2 2.4 1.8', d: '1.4 2.4 1.8', e: '3.6 2.2 1.8', f: '4.4 3.4 2.8', g: '0.4 1.4 2.8', h: '3.8 2.8', i: '1.12 r.4' } }),
+  /* Vhorr: bajo doble, tambores de guerra y una octava grave siguiendo la melodía; en medio asoma el arrullo */
+  vhorr: tema({ bpm: 152, ch: 'Am Am F E Am Am Dm E F C Dm Am F G E E Am Em F C Dm Am E E', bass: 'pesado', arp: 'olas', drums: 'guerra', duty: 1, coro: 1, tono: 72, escala: [0, 2, 3, 5, 7, 8, 11], forma: 'abcdabcdefefghijklkmknjo', frases: { a: '0.4 0.2 0^.2 1.4 0.4', b: '2.6 1.2 0.4 -1.4', c: '2.4 2.2 2^.2 3.8', d: '1.4 1^.4 2.8', e: '4.6 3.2 2.4 3.4', f: '4.4 4^.4 4.8', g: '3.2 3.2 2.4 3.2 3.2 4.4', h: '4.4 3.4 2.8', i: '1.4 2.4 4.8', j: '4.8 2.8', k: '2.6 1.2 0.4 1.4', l: '2.8 2^.4 2.4', m: '4.6 3.2 2.8', n: '2.4 1.4 0.8', o: '1.8 2.8' } })
+});
+Object.assign(SONGS.trueno, { bass: 'pesado', drums: 'guerra', coro: 1 });
+for (const t in TR) { const q = TR[t]; if (q.orbe) q.musica = 'm_' + q.orbe; else if (q.boss && q.lado === 'corr' && !q.musica) q.musica = 'corrompido'; }

@@ -12,7 +12,7 @@ import type { Estado, Jugada, Jugador, Respuesta, Ronda, Tarjeta } from '../src/
 const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, cara: null, gesto: null, bando: null, ...mas });
 const jugada = (mas: Partial<Jugada>): Jugada => ({ id: 'g', carta: 1, de: 'a', para: 'b', nota: '', estado: 'lanzada', respuesta: null, sinVerde: false, trato: '', volado: null, rechazos: 0, creada: '', vence: '', cerrada: null, propia: null, ...mas });
 const estado = (yo: string, jugadas: Jugada[], mas: Partial<Estado> = {}): Estado => ({
-  rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'clasico', meta: null, turno: null, saltar: null, duracion: 'semana', estado: 'jugando', picantes: false, nivel: 0, tragos: false, familiar: false, equipos: false, empezada: null, termina: null, soyCreador: true, revancha: null },
+  rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'clasico', meta: null, turno: null, saltar: null, duracion: 'semana', estado: 'jugando', picantes: false, nivel: 0, tragos: false, familiar: false, equipos: false, largo: 0, cuantas: null, empezada: null, termina: null, soyCreador: true, revancha: null },
   yo: { id: yo, nombre: yo, puntos: 0, aceptaPicantes: false, nivel: 1, sinAlcohol: false, escudoHasta: null, proximaCarta: null }, jugadores: ['a', 'b', 'c'].map(x => jugador(x)), mano: [], jugadas, ...mas,
 });
 
@@ -167,10 +167,13 @@ test('última carta: se cuenta bien lo que pasó, visto por cada quien', () => {
 test('los mazos nuevos vienen completos', () => {
   const mazo = JSON.parse(readFileSync(new URL('../src/mazos.json', import.meta.url), 'utf8')) as Tarjeta[], de = (m: string) => mazo.filter(c => c.mazo === m);
   assert.equal(new Set(mazo.map(c => c.num)).size, mazo.length); const limpia = (t: string) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  for (const [m, n] of [['prohibida', 140], ['mimica', 159], ['bomba', 188], ['cuento', 100], ['sintonia', 135]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
+  for (const [m, n] of [['prohibida', 140], ['mimica', 159], ['bomba', 188], ['cuento', 150], ['sintonia', 135], ['basta', 40], ['dibujado', 150], ['fondo', 144], ['paranoia', 150]] as const) { assert.equal(de(m).length, n, m); assert.equal(new Set(de(m).map(c => limpia(c.nombre))).size, n, `${m} repite`); }
   for (const c of de('prohibida')) { assert.equal(c.opciones?.length, 4, c.nombre); assert.equal(new Set([c.nombre, ...c.opciones!].map(limpia)).size, 5, `${c.nombre} se repite entre sus prohibidas`); }
   for (const c of de('sintonia')) assert.equal(c.opciones?.length, 2, c.nombre);
   for (const c of de('mimica')) assert.ok(c.grupo, c.nombre);
+  for (const c of de('basta')) { assert.equal(new Set(c.opciones).size, 5, c.nombre); assert.ok(c.opciones!.every(o => o.length <= 24), `${c.nombre}: cabe en la hoja`); }
+  for (const g of ['1', '2', '3']) assert.equal(de('fondo').filter(c => c.grupo === g).length, 48, `Más a fondo, parte ${g}`);
+  assert.ok(de('paranoia').every(c => c.modo === 'amigos' && c.grandes && /de aquí/.test(c.nombre)));
 });
 
 test('cada carta tiene su propio dibujo, y todos están bien escritos', () => {

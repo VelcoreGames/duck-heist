@@ -65,12 +65,14 @@ const AudioSys = {
   sched(s, i, t, sp) {
     const to = this.bus, b = i % 16, c = s.p.chords[i >> 4], m = s.p.mel[i], lo = 36 + c[0], B = (n, d, v = .3) => this.tone(midi(n), t, sp * d, { tri: 1, v, to });
     if (m) this.tone(m[0], t, sp * m[1] * .92, { w: s.duty, v: .13, to });
+    if (m && s.coro) this.tone(m[0] / 2, t, sp * m[1] * .9, { w: 2, v: .07, to });
     if (m && m[1] >= 6) this.tone(m[0] * 1.004, t + sp * 1.5, sp * (m[1] - 1.5) * .8, { w: s.duty, v: .04, to });
     if (s.bass === 'largo') { if (b === 0) B(lo, 10); if (b === 10) B(lo + 7, 5); }
     if (s.bass === 'paso' && b % 4 === 0) B([lo, lo + c[2] - c[0], lo + 12, lo + c[2] - c[0]][b / 4], 3);
     if (s.bass === 'marcha' && b % 2 === 0) B(b % 8 === 4 ? lo + 7 : b % 4 === 2 ? lo + 12 : lo, 1.6);
     if (s.bass === 'pulso' && (b % 4 === 0 || b % 8 === 3 || b % 8 === 6)) B(lo, 1.7);
     if (s.bass === 'galope' && b % 4 !== 1) B(b === 14 || b === 15 ? lo + 7 : b % 8 === 4 ? lo + 12 : lo, .95, .34);
+    if (s.bass === 'pesado' && ([0, 2, 3, 6, 8, 10, 11, 14].includes(b))) { const n = b === 14 ? lo + 1 : b === 6 ? lo + 7 : lo; B(n, 1.5, .34); this.tone(midi(n - 12), t, sp * 1.4, { w: 1, v: .1, to }); this.tone(midi(n), t, sp * 1.3, { w: 0, v: .05, to }); }
     const A = (n, d, v, w = 1) => this.tone(midi(n), t, sp * d, { w, v, to });
     if (s.arp === 'olas' && b % 2 === 0) A(60 + [c[0], c[1], c[2], c[0] + 12, c[2], c[1], c[0], c[1]][b / 2], 1.8, .045);
     if (s.arp === 'suave' && b % 4 === 2) { A(60 + c[1], 1.4, .045); A(60 + c[2], 1.4, .045); }
@@ -82,6 +84,8 @@ const AudioSys = {
     if (D === 'marcial') { if (b === 0 || b === 10) K(); if ([4, 6, 7, 12].includes(b)) S(.1); }
     if (D === 'tribal') { if ([0, 3, 6, 8, 11].includes(b)) K(); if (b === 4 || b === 12) S(.12); if (b % 2) H(.03); }
     if (D === 'rapida') { if (b % 8 === 0 || b === 6 || b === 11) K(); if (b % 8 === 4) S(); if (b % 2 === 0) H(); }
+    if (D === 'guerra') { if ([0, 2, 3, 6, 8, 10, 11, 14].includes(b)) K(); if (b === 4 || b === 12) { S(.24); this.tone(96, t, .16, { tri: 1, v: .42, slide: 52, to }); } if (i % 64 > 59) this.tone(150 - (b - 12) * 18, t, .12, { tri: 1, v: .4, slide: 50, to }); H(b % 4 ? .025 : .06); }
+    if (D === 'yunque') { if (b === 0 || b === 6 || b === 8) K(); if (b === 4 || b === 12) { this.tone(1480, t, .22, { w: 0, v: .05, to }); this.tone(2217, t, .16, { w: 0, v: .035, to }); S(.1); } if (b % 2 === 0) H(.03); }
     if (D === 'furia') { if (b % 4 === 0 || b === 7 || b === 14) K(); if (b % 8 === 4) S(.2); H(b % 2 ? .03 : .06); }
   }
 };

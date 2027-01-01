@@ -27,7 +27,7 @@ const DIBUJO = {
 };
 
 /* ---------- Fraguas: reparar, mejorar, forjar y guardar armas en su cofre ---------- */
-const fragua = (id, lugar, back, quien, talk) => room('fragua_' + id, 'Fragua ' + lugar, 11, 8, back).E('shelf', 0, 2).E('forge', 2, 2, { use: 'forja' }).E('anvil', 4, 4, { anvil: id }).E('npc', 4, 3, { look: quien, dir: 'down', talk }).E('baul', 7, 2, { use: 'baul' }).E('rack', 9, 2).E('rack', 10, 2).E('barrel', 0, 6).E('plant', 10, 6).G('k', 4, 5, 3, 1).G('k', 5, 5, 1, 3);
+const fragua = (id, lugar, back, quien, talk) => room('fragua_' + id, ($E ? lugar.replace(/^of (?:the )?/, '') + ' ' : '') + 'Fragua ' + ($E ? '' : lugar), 11, 8, back).E('shelf', 0, 2).E('forge', 2, 2, { use: 'forja' }).E('anvil', 4, 4, { anvil: id }).E('npc', 4, 3, { look: quien, dir: 'down', talk }).E('baul', 7, 2, { use: 'baul' }).E('rack', 9, 2).E('rack', 10, 2).E('barrel', 0, 6).E('plant', 10, 6).G('k', 4, 5, 3, 1).G('k', 5, 5, 1, 3);
 fragua('pradera', 'de la Pradera', ['pradera', 18, 16], L(3, 4, 1, 0), 'ruy'); fragua('bosque', 'del Bosque', ['bosque', 29, 37], L(4, 3, 1, 2), 'tilda'); fragua('puerto', 'del Puerto', ['puerto', 11, 13], L(2, 2, 0, 1), 'moira');
 const gruta = (id, name, w, h, biome, base = 'g', o = {}) => { const m = new MapB(id, name, w, h, biome, base, { music: 'abismo', ...o }); m.O('#', 0, 0, w, h); return m; };
 const abre = (m, x, y, w, h) => m.O(' ', x, y, w, h);

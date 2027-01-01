@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import { ahoraNo, hayGoogle, irAGoogle, navegadorDeOtraApp, salirDeCuenta, tocaOfrecer } from '../google';
-import { codigoDe, miCorreo } from '../nube';
+import { codigoDe, llamar, miCorreo } from '../nube';
+import { ComoVa } from '../pantallas';
+import { A } from '../textosAjustes';
 import { T, mensajeError } from '../textos';
 import { Hoja } from './Hoja';
 import { Falla } from './Falla';
+import { Renglon, Renglones } from './Renglon';
 
 const LogoGoogle = () => (
   <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true">
@@ -23,6 +26,9 @@ export function Cuenta({ sala, alSalir, ofrecer = true, para }: { sala: string; 
   const [salir, setSalir] = useState(false);
   const [ofrece, setOfrece] = useState(false);
   const [perfil, setPerfil] = useState(false);
+  const [dueno, setDueno] = useState(false), [numeros, setNumeros] = useState(false);
+  // Si es la cuenta de quien hizo el juego, sale cómo va. A las demás la base les contesta que no.
+  useEffect(() => { let vivo = true; if (perfil && !dueno) llamar('como_va', { p_dias: 1 }, { crear: false }).then(() => { if (vivo) setDueno(true); }, () => {}); return () => { vivo = false; }; }, [perfil]);
   useEffect(() => {
     let vivo = true;
     if (!correo) void hayGoogle().then(x => { if (vivo) setHay(x); });
@@ -45,9 +51,11 @@ export function Cuenta({ sala, alSalir, ofrecer = true, para }: { sala: string; 
         <Hoja titulo={T.miPerfil} alCerrar={() => setPerfil(false)}>
           <div className="perfil-cuenta"><i aria-hidden="true">{correo.slice(0, 1).toUpperCase()}</i><div><b>{correo}</b><small>{T.conSesion}</small></div></div>
           <p>{T.perfilSub}</p>
+          {dueno && <Renglones><Renglon icono="grafica" color="mayor" t={A.comoVa} sub={A.comoVaSub} alTocar={() => { setPerfil(false); setNumeros(true); }} /></Renglones>}
           <div className="columna"><button type="button" className="boton amarillo" onClick={() => setPerfil(false)}>{T.listo}</button><button type="button" className="enlace" onClick={() => { setPerfil(false); setSalir(true); }}>{T.salirCuenta}</button></div>
         </Hoja>
       )}
+      {numeros && <ComoVa alCerrar={() => setNumeros(false)} />}
       <span className="suave">{T.entrasteCon}<b>{correo}</b></span>
       <button type="button" className="enlace" onClick={() => setSalir(true)}>{T.salirCuenta}</button>
       {salir && (

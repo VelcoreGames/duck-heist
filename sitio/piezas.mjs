@@ -45,7 +45,7 @@ const partida = j => { const e = ESCENAS[j.id] || {}, v = e.video ? `inicio/${e.
 export function cartel(j, { titulo = 'h2', dice = 'lema' } = {}) {
   const { muro, acento, letra } = j.colores, renglon = dice === 'lema' ? di(...j.lema) : `${di(...TIPOS[j.tipo])}, ${di(...cuantos(j.personas))}`;
   const busca = [j.nombre, j.completo, ...j.lema, ...j.descripcion, ...TIPOS[j.tipo], ...(j.generos || []), j.palabras || ''].join(' ');
-  const datos = dice === 'catalogo' ? ` data-tipo="${j.tipo}" data-con="${[j.personas[0] === 1 && 'solo', j.personas[1] > 1 && 'amigos'].filter(Boolean).join(' ')}" data-extra="${[j.control && 'control', j.sinInternet && 'sininternet', j.app && 'app', j.ingles && 'ingles'].filter(Boolean).join(' ')}" data-busca="${esc(busca)}"${partida(j)}` : '';
+  const datos = dice === 'catalogo' ? ` data-tipo="${j.tipo}" data-con="${[j.personas[0] === 1 && 'solo', j.personas[1] > 1 && 'amigos'].filter(Boolean).join(' ')}" data-extra="${[j.control && 'control', j.sinInternet && 'sininternet', j.app && 'app', j.ingles && 'ingles'].filter(Boolean).join(' ')}" data-busca="${esc(busca)}"${partida(j)}` : dice === 'tipo' ? partida(j) : '';
   return `<article class="cartel c-${j.id}" style="--c:${muro};--a:${acento};--l:${letra}"${datos}>
   <a class="ir" href="${pagina(j)}"><span class="arte" aria-hidden="true">${j.cartel}</span><${titulo} class="pie"><b>${j.nombre}</b><small>${renglon}</small></${titulo}></a>
   <a class="jugar" ${aJugar(j)} data-di="${attr([`Jugar ${j.nombre}`, `Play ${j.nombre}`])}">${ic('play')}${j.soloCel ? `<span class="solo-pc">${di('Jugar en el celular', 'Play on your phone')}</span><span class="solo-cel">${di('Jugar', 'Play')}</span>` : di('Jugar', 'Play')}</a>${j.app ? `
@@ -79,7 +79,7 @@ export function fotos(j) {
   const [w, h] = j.medidaFotos || [1600, 900];
   return `<section class="tramo fotos" id="fotos" aria-labelledby="t-fotos"><div class="caja">
 <h2 id="t-fotos">${di('Así se ve', 'What it looks like')}</h2>
-<ul class="galeria${j.pixel ? ' en-pixel' : ''}">${j.fotos.map(([f, alt], i) => `<li><button type="button" data-foto="/media/fotos/${f}.webp" data-dice="${attr(alt)}"><img src="/media/fotos/${f}-chica.webp"${i ? '' : ` srcset="/media/fotos/${f}-chica.webp 640w, /media/fotos/${f}.webp ${w}w" sizes="(max-width:760px) 84vw, 820px"`} width="${w}" height="${h}" loading="lazy" alt="${esc(alt[0])}" data-alt="${attr(alt)}"></button></li>`).join('')}</ul>
+<ul class="galeria${j.pixel ? ' en-pixel' : ''}">${j.fotos.map(([f, alt], i) => `<li><button type="button" data-foto="/media/fotos/${f}.webp" data-dice="${attr(alt)}"${i === 5 && j.fotos.length > 6 ? ` data-mas="${j.fotos.length - 6}"` : ''}><img src="/media/fotos/${f}-chica.webp"${i ? '' : ` srcset="/media/fotos/${f}-chica.webp 640w, /media/fotos/${f}.webp ${w}w" sizes="(max-width:760px) 84vw, 820px"`} width="${w}" height="${h}" loading="lazy" alt="${esc(alt[0])}" data-alt="${attr(alt)}"></button></li>`).join('')}</ul>
 </div></section>`;
 }
 
@@ -121,9 +121,9 @@ const A_LA_VISTA = 4;
 /** El lugar de actualizaciones de cada juego: sale de `novedades` en su ficha, la más nueva primero. */
 export function novedades(j) {
   const n = j.novedades || [], p = j.preguntas || []; if (!n.length && !p.length) return '';
-  const lista = l => `<ol class="nuevo">${l.map(([f, t, d]) => `<li>${fecha(f)}<h3>${di(...t)}</h3><p>${di(...d)}</p></li>`).join('')}</ol>`;
+  const lista = (l, abierta) => `<ol class="nuevo">${l.map(([f, t, d], i) => (abierta && !i ? `<li>${fecha(f)}<h3>${di(...t)}</h3><p>${di(...d)}</p></li>` : `<li><details><summary>${fecha(f)}<h3>${di(...t)}</h3></summary><p>${di(...d)}</p></details></li>`)).join('')}</ol>`;
   return `<section class="tramo saber"><div class="caja">
-${n.length ? `<div id="novedades"><h2>${di('Actualizaciones', 'Updates')}</h2>${j.app && j.unaVersion ? `<p class="va-en">${j.soloCel ? di(`Hoy va en la versión ${j.app}, igual en el navegador y en la app de Android.`, `Now on version ${j.app}, the same in the browser and the Android app.`) : di(`Hoy va en la versión ${j.app}, en PC y Android.`, `Now on version ${j.app}, on PC and Android.`)}</p>` : ''}${lista(n.slice(0, A_LA_VISTA))}${n.length > A_LA_VISTA ? `<details class="antes"><summary>${di('Ver las anteriores', 'See earlier ones')}</summary>${lista(n.slice(A_LA_VISTA))}</details>` : ''}</div>` : ''}
+${n.length ? `<div id="novedades"><h2>${di('Actualizaciones', 'Updates')}</h2>${j.app && j.unaVersion ? `<p class="va-en">${j.soloCel ? di(`Hoy va en la versión ${j.app}, igual en el navegador y en la app de Android.`, `Now on version ${j.app}, the same in the browser and the Android app.`) : di(`Hoy va en la versión ${j.app}, en PC y Android.`, `Now on version ${j.app}, on PC and Android.`)}</p>` : ''}${lista(n.slice(0, A_LA_VISTA), true)}${n.length > A_LA_VISTA ? `<details class="antes"><summary>${di('Ver las anteriores', 'See earlier ones')}</summary>${lista(n.slice(A_LA_VISTA))}</details>` : ''}</div>` : ''}
 ${p.length ? `<div id="preguntas"><h2>${di('Preguntas', 'Questions')}</h2><div class="preguntas">${p.map(([q, r]) => `<details name="preguntas"><summary>${di(...q)}</summary><p>${di(...r)}</p></details>`).join('')}</div></div>` : ''}
 </div></section>`;
 }

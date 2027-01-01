@@ -38,9 +38,17 @@ const BIOMA = {
   primera: { g: ['#847888', '#5c5264', '#40384a', '#2a2434', '#181420'], d: ['#d0a868', '#9c7848', '#6c5038', '#44322c', '#282024'], tree: ['#907068', '#6c5050', '#4c383c', '#34262c', '#1e161c'], rock: ['#786c80', '#544a60', '#3a3346', '#262030', '#14101c'], tall: ['#fff0a0', '#ffb448', '#e06830', '#8c3028', '#481c20'], sky: ['#040206', '#140a12', '#401a18', '#c86828'], luz: '#f0a050', part: '#ffd070', air: [40, 2, -24, ['#ffd070', '#ff8838', '#c8a0ff'], 0], vig: ['rgba(255,170,70,.05)', 'rgba(8,0,8,.64)'], losa: ['#8c7c88', '#665a68', '#483e4c', '#302936', '#1c1822'], noche: ['#ffe4c0', '#58465c'], hoyo: 1 }
 };
 for (const z in BIOMA) { const { g, d, tree, rock, tall } = BIOMA[z]; PAL[z] = { g, d, tree, rock, tall }; }
+/* Zaah está enfermo mientras Vhorr siga en pie (ver módulo 36) */
+const EN_GUERRA = () => !G?.flags?.fin;
+/* apaga un color: le quita vida (s) y lo lleva hacia un tono de ceniza (k) */
+const marchita = (c, s, k = 0, t = '#2c2834') => { const [r, g, b] = rgb(c), l = Math.round(r * .3 + g * .55 + b * .15); return mix(mix(c, hex([l, l, l]), s), t, k); };
 /* mundo sobrio: se quita color y luz a la paleta de cada zona */
 const apaga = (h, s = .66, l = .84) => { const p = rgb(h), g = p[0] * .3 + p[1] * .59 + p[2] * .11; return hex(p.map((v, i) => clamp((g + (v - g) * s) * l + [2, 0, 5][i], 0, 255))); };
 for (const z in PAL) for (const q in PAL[z]) PAL[z][q] = PAL[z][q].map(c => apaga(c));
+/* dos juegos de paleta: el de siempre, que vuelve con la paz, y el marchito de la guerra */
+const PAL_PAZ = Object.fromEntries(Object.entries(PAL).map(([z, q]) => [z, { ...q }])), PAL_MAL = Object.fromEntries(Object.entries(PAL).map(([z, q]) => [z, { ...q }]));
+for (const [z, s, k] of [['pradera', .46, .12], ['bosque', .38, .14], ['puerto', .36, .12], ['bastion', .28, .1]]) for (const q of ['g', 'd', 'tree', 'tall']) PAL_MAL[z][q] = PAL_MAL[z][q].map(c => marchita(c, q === 'd' ? s * .8 : s, k));
+const AGUA = ['#c8f4ec', '#7cd0cc', '#4ca8b4', '#34809c', '#245c80'], AGUA_MALA = ['#a8bcb8', '#6c8c8c', '#4c6c74', '#385260', '#283a4c'], TRONCO = ['#c08c58', '#946238', '#6c4428', '#48291c', '#2c1814'], TRONCO_MALO = TRONCO.map(c => marchita(c, .5, .16));
 const MADERA = ['#dca468', '#b87c48', '#905a34', '#643c26', '#40241a'], PIEDRA = ['#d4d0cc', '#b0aaa8', '#8a8488', '#625c66', '#403a48'], TINTA = '#2c1a1c';
 const px = (c, x, y, w, h, col) => { c.fillStyle = col; c.fillRect(x, y, w || 1, h || 1); };
 const par = v => Math.round(v * 2) / 2;                      // a la rejilla fina
@@ -109,6 +117,8 @@ class RasterF extends Raster {
 
 const Tiles = {
   cache: {},
+  /* cambia de paleta al entrar o salir de la guerra; lo ya pintado se vuelve a pintar */
+  temporada() { const malo = EN_GUERRA(); if (this.malo === malo) return; this.malo = malo; Object.assign(PAL, malo ? PAL_MAL : PAL_PAZ); this.cache = {}; this.suelos = []; },
   get(k, w, h, fn) { if (this.cache[k]) return this.cache[k]; const c = mk(w, h); fn(c.getContext('2d'), c); return this.cache[k] = c; },
   /* lienzo fino con las medidas de siempre */
   hd(k, w, h, fn) { if (this.cache[k]) return this.cache[k]; const c = mk(w * 2, h * 2), x = c.getContext('2d'); c.hd = 1; x.scale(2, 2); fn(x, c); return this.cache[k] = c; },
@@ -129,7 +139,7 @@ const Tiles = {
     const same = (a, b) => a === b || (a === 'p' && 'bcik'.includes(b)) || ('wl'.includes(a) && b === 'b') || (a === 'w' && b === 'x' && !nieve);
     for (const t of ['p', 'x', 'w', 'l']) {
       const M = map.g.map(f => f.map(c => same(t, c) ? 1 : 0)); if (!map.g.some(f => f.includes(t))) continue; const mt = (x, y) => M[y < 0 ? 0 : y >= map.h ? map.h - 1 : y][x < 0 ? 0 : x >= map.w ? map.w - 1 : x];
-      const K = t === 'p' ? T : (t === 'w' ? ['#c8f4ec', '#7cd0cc', '#4ca8b4', '#34809c', '#245c80'] : t === 'l' ? ['#fff0a0', '#ffc048', '#f47c28', '#d04820', '#8c2420'] : ['#ffffff', '#dcf4ff', '#b4def4', '#88bce0', '#6498c8']).map(u32), B = C.rock.map(u32), liq = t === 'w' || t === 'l';
+      const K = t === 'p' ? T : (t === 'w' ? (EN_GUERRA() ? AGUA_MALA : AGUA) : t === 'l' ? ['#fff0a0', '#ffc048', '#f47c28', '#d04820', '#8c2420'] : ['#ffffff', '#dcf4ff', '#b4def4', '#88bce0', '#6498c8']).map(u32), B = C.rock.map(u32), liq = t === 'w' || t === 'l';
       for (let ty = 0; ty < map.h; ty++) for (let tx = 0; tx < map.w; tx++) {
         let n = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) n += mt(tx + i, ty + j); if (!n) continue;
         for (let y = ty * 32; y < ty * 32 + 32; y++) for (let x = tx * 32; x < tx * 32 + 32; x++) {
@@ -200,7 +210,7 @@ const Tiles = {
   },
   liquid(kind, f) {
     return this.fino('liq' + kind + f, 16, 16, P => {
-      const a = kind === 'w' ? ['#e8fffa', '#a0e4dc'] : ['#fff4b0', '#ffc850'], s = Math.sin(f / 8 * 6.283);
+      const a = kind === 'w' ? EN_GUERRA() ? ['#b0c4c4', '#7c9898'] : ['#e8fffa', '#a0e4dc'] : ['#fff4b0', '#ffc850'], s = Math.sin(f / 8 * 6.283);
       for (const [x, y, w] of [[3, 6, 9], [19, 13, 7], [8, 24, 10], [25, 28, 5]]) { const o = x + Math.round(s * 2), b = y + Math.round(Math.cos(f / 8 * 6.283 + x) * 1); for (let i = 0; i < w; i++) P.set((o + i) & 31, b - (i > 2 && i < w - 3 ? 1 : 0), a[1]); if ((f + x) % 8 < 3) { P.set((o + 3) & 31, b - 2, a[0]); P.set((o + 4) & 31, b - 2, a[0]); } }
       if (kind === 'l' && f % 4 < 2) { P.bola(23, 7, 3, 2.4, ['#fff8c0', '#ffd860', '#ff9830', '#d85020', '#a02c20'], { tex: 0 }); }
     });
@@ -215,7 +225,7 @@ const Tiles = {
   /* ---------- árboles: v 0-7 ---------- */
   tree(biome, v) {
     return this.fino('tree' + biome + v, 44, 54, P => {
-      const C = PAL[biome].tree, R = mulberry(v * 77 + 5), cx = 44, B = 103, tronco = (h, w, K = ['#c08c58', '#946238', '#6c4428', '#48291c', '#2c1814']) => { P.area(cx - w * 2, B - h, w * 4, h + 2, (x, y) => { const t = (B - y) / h, a = w * (t < .18 ? 1.7 - t * 3.8 : 1) * (1 - t * .15), d = (x + .5 - cx - Math.sin(y / 9 + v) * 1.2) / a; if (Math.abs(d) > 1) return 0; return Math.abs(d) > 1 - 1.2 / a ? K[4] : rn(x, y >> 2) > .8 ? K[3] : d < -.35 ? K[0] : d < .25 ? K[1] : K[2]; }); };
+      const C = PAL[biome].tree, R = mulberry(v * 77 + 5), cx = 44, B = 103, tronco = (h, w, K = EN_GUERRA() ? TRONCO_MALO : TRONCO) => { P.area(cx - w * 2, B - h, w * 4, h + 2, (x, y) => { const t = (B - y) / h, a = w * (t < .18 ? 1.7 - t * 3.8 : 1) * (1 - t * .15), d = (x + .5 - cx - Math.sin(y / 9 + v) * 1.2) / a; if (Math.abs(d) > 1) return 0; return Math.abs(d) > 1 - 1.2 / a ? K[4] : rn(x, y >> 2) > .8 ? K[3] : d < -.35 ? K[0] : d < .25 ? K[1] : K[2]; }); };
       if (biome === 'ruinas' || biome === 'cumbre') {
         tronco(18, 4, ['#a88468', '#80604c', '#5c4438', '#3c2c2c', '#241c24']); [[90, 27], [73, 23], [56, 18], [40, 12]].forEach(([b, w], k) => { const h = 30 - k * 2; P.area(cx - w - 2, b - h, w * 2 + 4, h + 5, (x, y) => { const t = (y - b + h) / h, e = w * t, d = x + .5 - cx, dr = Math.abs(d) < e - 2 ? 4 * rn(x >> 2, k + v) : 0; if (Math.abs(d) > e || t > 1 + dr / h) return 0; if (Math.abs(d) > e - 1.4 || t > .97 + dr / h) return C[4]; const z = rn(x + (y & 1), (y >> 1) + k * 9); return t < .34 + z * .3 - d / w * .35 ? (z > .3 ? C[0] : C[1]) : rn(x >> 1, y >> 2) > .8 && d < 0 ? C[1] : d < -w * .1 ? (z > .5 ? biome === 'cumbre' ? C[1] : '#7cb8ac' : C[2]) : z > .6 ? C[2] : C[3]; }); }); return;
       }
@@ -229,6 +239,10 @@ const Tiles = {
         rama(cx, B - 50, -2.2 - R() * .3, 20, 4); rama(cx, B - 56, -.9 + R() * .3, 19, 4); rama(cx, B - 36, v & 1 ? -.4 : -2.8, 14, 3); if (biome !== 'ciudad') for (let i = 0; i < 26; i++) { const y = B - 4 - i * 2; P.rect(cx - 1 + Math.sin(i / 2 + v) * 2, y, 2, 2, biome === 'umbria' ? i % 5 ? '#6c48a0' : '#c8a0ff' : i % 5 ? '#f07c30' : '#ffd868'); } return;
       }
       if (biome === 'bastion') { tronco(20, 4); for (const [y, r] of [[72, 21], [44, 16], [21, 11]]) P.bola(cx, y, r, r * .88, C, { tex: .42, rough: .03, s: v }); return; }
+      if (v > 7) {                                         // árbol muerto: ramas peladas, corteza rajada y, a veces, una soga vieja
+        const K = biome === 'puerto' ? ['#a8a094', '#7c766e', '#58545a', '#3a3840', '#201e28'] : ['#94867c', '#6c5f5a', '#4c4244', '#332c32', '#1a161c'], rama = (x, y, a, l, g) => { if (l < 4) return; const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; P.line(x, y, X, Y, K[4], g + 2); P.line(x, y, X, Y, K[g > 2 ? 1 : 2], g); if (g > 1) P.line(x - 1, y - 1, X - 1, Y - 1, K[0]); rama(X, Y, a - .42 - R() * .4, l * .7, Math.max(1, g - 1)); rama(X, Y, a + .4 + R() * .4, l * .66, Math.max(1, g - 1)); };
+        tronco(v & 1 ? 58 : 48, 6, K); rama(cx - 1, B - 44, -2.15 - R() * .3, 21, 4); rama(cx + 1, B - 47, -.95 + R() * .3, 20, 4); rama(cx, B - 56, -1.5, 15, 3); rama(cx, B - 30, v & 1 ? -.35 : -2.8, 13, 3); P.area(cx - 3, B - 34, 5, 12, (x, y) => Math.hypot((x - cx + .5) / 2.4, (y - B + 28) / 6) < 1 ? '#0c080e' : 0); for (let i = 0; i < 8; i++) P.rect(20 + R() * 48, 24 + R() * 34, 2, 2, i % 2 ? '#6c4c38' : '#4c3a34'); return;
+      }
       const flor = biome === 'pradera' && v === 7, fruta = biome === 'pradera' && v === 6, oro = v === 4 || v === 5, F = flor ? ['#ffe4e4', '#fcc0c4', '#ec94a0', '#c86480', '#7c3450'] : C, O = biome === 'bosque' ? ['#8c9c48', '#647c38', '#486430', '#304a2c', '#1c3026'] : ['#d8b84c', '#b08c38', '#846c30', '#5c5028', '#3c3420'], ln = flor ? '#7c3450' : C[4];
       tronco(42, biome === 'bosque' ? 7 : 5.5); P.line(cx - 2, B - 30, cx - 15, B - 46, '#6c4428', 4); P.line(cx + 2, B - 28, cx + 15, B - 44, '#48291c', 4); P.line(cx - 3, B - 31, cx - 15, B - 47, '#946238', 2);
       const L = [[cx + 2, 24, 19, 17], [cx - 19, 42, 19, 16], [cx + 20, 40, 18, 16], [cx - 2, 47, 21, 17], [cx + 14, 60, 17, 12], [cx - 15, 62, 17, 12]]; L.forEach(([x, y, a, b], i) => P.bola(x + R() * 4 - 2, y + R() * 4 - 2, a, b, oro && (i === 2 || i === 5 || (v === 5 && i === 0)) ? O : F, { tex: flor ? .55 : .5, rough: flor ? .13 : .1, s: v * 3 + i, line: ln, luz: i < 1 ? .16 : i > 3 ? -.1 : 0, lob: flor ? 8 : 5 }));
@@ -282,17 +296,19 @@ const Tiles = {
   },
   /* Edificios: tamaño en mosaicos; la puerta queda en la columna dx */
   house(w, h, dx, roof, icon) {
-    return this.hd(['house', w, h, dx, roof, icon].join('_'), w * 16 + 4, h * 16 + 14, (c, cv) => {
+    const malo = EN_GUERRA(); return this.hd(['house', w, h, dx, roof, icon, malo].join('_'), w * 16 + 4, h * 16 + 14, (c, cv) => {
       const W = w * 32, H = h * 32 + 28, X0 = 4, P = new Pin(W + 8, H), O = TINTA, ry = Math.floor(h * 32 * .56) + 24, s = w * 7 + h;
-      const F = { rojo: ['#f0a078', '#cc6c4c', '#a44838', '#74302c', '#481c20'], azul: ['#a0b8d8', '#6c8cb8', '#4c6894', '#344868', '#202c44'], verde: ['#b4c47c', '#849c54', '#5c7840', '#405830', '#243420'], morado: ['#c8a4cc', '#9870a4', '#704c80', '#4c345c', '#2c1c38'] }[roof], Y = ['#fff0d0', '#ecd8b0', '#d0b48c', '#a88868', '#785c4c'];
+      const F = { rojo: ['#f0a078', '#cc6c4c', '#a44838', '#74302c', '#481c20'], azul: ['#a0b8d8', '#6c8cb8', '#4c6894', '#344868', '#202c44'], verde: ['#b4c47c', '#849c54', '#5c7840', '#405830', '#243420'], morado: ['#c8a4cc', '#9870a4', '#704c80', '#4c345c', '#2c1c38'] }[roof].map(c => malo ? marchita(c, .5, .24) : c), Y = ['#fff0d0', '#ecd8b0', '#d0b48c', '#a88868', '#785c4c'].map(c => malo ? marchita(c, .42, .3) : c);
       /* muro de cal con vigas y zócalo de piedra */
       P.rect(X0 + 2, ry - 6, W - 4, H - ry + 6, O); P.area(X0 + 4, ry - 6, W - 8, H - ry + 4, (x, y) => { const v = vn(x / 10, y / 8) * .65 + rn(x, y) * .35; if (y < ry + 9) return y < ry + 5 ? Y[4] : Y[3]; if (y > H - 13) return laja(x, y, 11, 7, PIEDRA, s); return v > .7 ? Y[0] : v < .28 ? Y[2] : Y[1]; });
       const viga = (x, y, a, b) => { P.rect(x - 1, y, a + 2, b, O); P.area(x, y, a, b, (i, j) => { const q = a < b ? i - x : j - y, m = Math.min(a, b); return q === 0 ? MADERA[1] : q >= m - 1 ? MADERA[3] : rn(a < b ? i : i >> 3, a < b ? j >> 3 : j) > .72 ? MADERA[3] : MADERA[2]; }); };
       viga(X0 + 4, ry + 30, W - 8, 5); for (let i = 0; i <= w; i++) viga(X0 + clamp(i * 32 - 3, 4, W - 10), ry + 4, 6, H - ry - 16);
       /* ventanas con luz, contraventanas y macetero */
-      for (let i = 0; i < w; i++) if (i !== dx) { const x = X0 + i * 32 + 8, y = ry + 11; P.rect(x - 1, y - 1, 18, 20, O); P.rect(x, y, 16, 18, MADERA[1]); P.rect(x, y, 16, 1, MADERA[0]); P.area(x + 2, y + 2, 12, 14, (a, b) => { const p = a - x, q = b - y; return p === 7 || p === 8 || q === 8 ? MADERA[3] : p + q < 12 ? '#fff0b0' : q > 11 ? '#e89c48' : '#ffd070'; }); P.rect(x + 3, y + 3, 2, 3, '#ffffff'); P.rect(x - 2, y + 18, 20, 7, O); tablas(P, x - 1, y + 20, 18, 4, MADERA, 4); for (let q = 0; q < 8; q++) { P.bola(x + q * 2.2, y + 18 - (q % 2), 2.6, 2.4, PAL.pradera.tree, { s: q }); } for (let q = 0; q < 4; q++) { P.rect(x + 1 + q * 4, y + 15 + (q & 1) * 2, 2, 2, ['#f07868', '#ffd860', '#ffffff', '#e888c0'][(q + i) & 3]); } }
+      if (malo) this.atranca(P, { w, dx, X0, ry, H, s });
+      else for (let i = 0; i < w; i++) if (i !== dx) { const x = X0 + i * 32 + 8, y = ry + 11; P.rect(x - 1, y - 1, 18, 20, O); P.rect(x, y, 16, 18, MADERA[1]); P.rect(x, y, 16, 1, MADERA[0]); P.area(x + 2, y + 2, 12, 14, (a, b) => { const p = a - x, q = b - y; return p === 7 || p === 8 || q === 8 ? MADERA[3] : p + q < 12 ? '#fff0b0' : q > 11 ? '#e89c48' : '#ffd070'; }); P.rect(x + 3, y + 3, 2, 3, '#ffffff'); P.rect(x - 2, y + 18, 20, 7, O); tablas(P, x - 1, y + 20, 18, 4, MADERA, 4); for (let q = 0; q < 8; q++) { P.bola(x + q * 2.2, y + 18 - (q % 2), 2.6, 2.4, PAL.pradera.tree, { s: q }); } for (let q = 0; q < 4; q++) { P.rect(x + 1 + q * 4, y + 15 + (q & 1) * 2, 2, 2, ['#f07868', '#ffd860', '#ffffff', '#e888c0'][(q + i) & 3]); } }
       /* puerta, dintel, escalón y farolito */
       const D = X0 + dx * 32 + 4; P.rect(D - 3, H - 40, 30, 40, O); P.rect(D - 2, H - 39, 28, 38, MADERA[2]); P.rect(D - 2, H - 39, 28, 2, MADERA[0]); P.rect(D - 2, H - 39, 2, 38, MADERA[1]); P.rect(D + 1, H - 35, 22, 33, O); tablas(P, D + 2, H - 34, 20, 31, ['#c87c48', '#a45c34', '#7c4028', '#54281c'], 5, true); for (const y of [H - 30, H - 11]) { P.rect(D + 2, y, 20, 3, '#4c4854'); P.rect(D + 2, y, 20, 1, '#8c8898'); } P.rect(D + 17, H - 20, 3, 4, '#ffd860'); P.rect(D + 18, H - 17, 2, 2, '#a06820'); P.rect(D - 5, H - 4, 34, 4, O); P.rect(D - 4, H - 4, 32, 3, PIEDRA[1]); P.rect(D - 4, H - 4, 32, 1, PIEDRA[0]);
+      if (malo) { for (const y of [H - 25, H - 16]) { P.rect(D - 1, y - 1, 26, 6, O); P.area(D, y, 24, 4, (a, b) => b === y ? '#8c909c' : rn(a, b) > .8 ? '#6c4838' : '#565a68'); for (const a of [D + 1, D + 21]) P.rect(a, y + 1, 2, 2, '#c0c4cc'); } for (const q of [0, 5, 10]) P.line(D + 5 + q, H - 33, D + 1 + q, H - 24, '#1c0e10', 2); }
       { const x = D + 28, y = H - 37; P.rect(x, y - 3, 5, 2, O); P.rect(x + 1, y - 1, 6, 9, O); P.rect(x + 2, y, 4, 7, '#ffc850'); P.rect(x + 3, y + 2, 2, 4, '#fff8d8'); }
       /* tejado: hileras de tejas con sombra, musgo y desgaste */
       const y0 = 12, tj = 7; P.area(0, y0, W + 8, ry - y0 + 4, (x, y) => {
@@ -306,6 +322,17 @@ const Tiles = {
       c.scale(.5, .5); const im = P.canvas(); im.hd = 0; c.drawImage(im, 0, 0); c.scale(2, 2);
       if (icon) { const X = 2 + dx * 16 + 8, Yi = ry / 2 - 10, R = new RasterF(22, 22); R.grp(11, 11, 90, 1); R.disc(0, 0, 9.4, 9.4, '#8c5a34'); R.disc(0, 0, 8.2, 8.2, (x, y) => x - y > 0 ? '#fff0cc' : '#e4cc98'); if (icon === 'yunque') { R.strip(1, 4, 0, 5, 5.4, '#58607c'); R.strip(-2, 1, 0, 2, 2, '#444a64'); R.strip(-4, -2, 0, 4, 4, '#58607c'); } else { R.disc(0, 0, 4.6, 4.6, ballTone(['#f0b068', '#d07838', '#984c28'])); R.strip(-2, 2, 0, .8, .8, '#fff'); R.strip(1.2, 2.2, 0, 2, 2, '#fff'); } relieve(R, .05); R.outline(O); c.drawImage(R.canvas(), X - 11, Yi - 11); }
     });
+  },
+  /* casa con miedo: tablas clavadas, rendijas de luz, rayas en la cal y humo en la pared */
+  atranca(P, { w, dx, X0, ry, H, s }) {
+    const V = ['#a08468', '#7c624c', '#58443a', '#3c2e2a', '#221a1a'], tabla = (x0, y0, x1, y1, g = 5) => { P.line(x0, y0, x1, y1, TINTA, g + 2); P.line(x0, y0, x1, y1, t => rn(t * 23 + x0, y0) > .7 ? V[2] : V[1], g); P.line(x0, y0 - 2, x1, y1 - 2, V[0], 1); P.rect(x0 + 1, y0 - 1, 2, 2, '#c8ccd4'); P.rect(x1 - 2, y1 - 1, 2, 2, '#c8ccd4'); };
+    for (let i = 0; i < w; i++) if (i !== dx) {
+      const x = X0 + i * 32 + 8, y = ry + 11, luz = rn(s + i * 7, 21) > .42; P.rect(x - 2, y - 2, 20, 22, TINTA); P.rect(x - 1, y - 1, 18, 20, V[2]); P.rect(x - 1, y - 1, 18, 1, V[0]);
+      P.area(x + 1, y + 1, 14, 16, (a, b) => luz ? (a + b) % 9 < 2 ? '#8c4820' : '#e89038' : '#0e0a10'); if (rn(s, i + 3) > .5) { tabla(x - 3, y + 3, x + 18, y + 2); tabla(x - 2, y + 9, x + 19, y + 11); tabla(x - 3, y + 17, x + 18, y + 16); } else { tabla(x - 2, y + 1, x + 18, y + 16); tabla(x - 2, y + 16, x + 18, y + 2); tabla(x - 3, y + 9, x + 19, y + 9, 4); }
+    }
+    P.area(X0 + 4, ry + 4, w * 32 - 8, H - ry - 16, (x, y) => { const v = vn(x / 15 + s, y / 9); return v > .74 && P.get(x, y) ? tono(P.get(x, y), .7) : 0; });
+    /* una raya de carbón por cada quien que salió de esta casa y no volvió */
+    const n = 2 + (s % 4), X = X0 + (dx > 1 ? 36 : w * 32 - 30); for (let i = 0; i < n; i++) P.line(X + i * 4, ry + 37, X + i * 4 - 1, ry + 46, '#241418', 2);
   },
   temple(open, biome) {
     return this.hd('temple' + open + biome, 84, 78, (c, cv) => {
@@ -330,3 +357,4 @@ const Tiles = {
     });
   }
 };
+Tiles.malo = true; Object.assign(PAL, PAL_MAL);

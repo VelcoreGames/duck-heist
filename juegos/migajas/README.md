@@ -1,0 +1,39 @@
+# Migajas
+
+Supervivencia y construcción vista desde arriba: un maestro panadero, abandonado en una isla por Don Rancio, levanta su base, hornea, cruza el mar y va por su receta. De una a cuatro personas, en PC y celular. Vive en [/migajas](https://velcoregames.com/migajas/).
+
+El diseño, con cada regla y cada número, está en [`docs/diseno.md`](docs/diseno.md).
+
+```
+src/motor/      Las reglas: islas, hambre, noche, recetas, changos, jabalíes y Don Rancio. No sabe de pantalla ni de red
+src/pinta/      El dibujo. Todo sale de código, punto por punto: no se descarga ninguna imagen
+src/red/        Mapas entre amigos: quien abre el mapa manda y los demás lo siguen
+src/nube/       Partidas en el aparato, con la cuenta de Velcore y con nombre y clave
+src/partida/    Una partida en marcha: controles, indicadores y cuadros (mochila, construir, horno, trueque, cofre, viaje)
+src/menus/      Inicio, panaderos, mapas, amigos y ajustes
+src/sonido/     Música y efectos
+publico/        Lo que se publica tal cual: íconos, sonidos, sw.js y la app en descargas/
+herramientas/   Hacen los íconos, los sonidos y las fotos y videos de la página
+android/        La app, que abre el juego a pantalla completa
+```
+
+Desde la carpeta del juego:
+
+```
+../../node_modules/.bin/vite --port 5210                       # jugar mientras se programa: http://localhost:5210/migajas/
+../../node_modules/.bin/tsc -p . --noEmit                      # revisa los tipos
+node --test pruebas/*.test.ts                                  # reglas, historia, red y música
+NODE_PATH=$(npm root -g) node pruebas/navegador.cjs http://localhost:5210/migajas/ [escena…]   # el juego de verdad, en PC y celular
+```
+
+Las escenas del navegador son `empieza`, `pan`, `muere`, `isla`, `viaje`, `celular`, `acostado`, `amigos` y `nube`. La última guarda un mapa de prueba en la nube de verdad.
+
+## Publicar una versión
+
+La PC y la app llevan siempre el mismo número, y la app pide actualizarse.
+
+1. Sube `codigo`, `nombre` y `archivo` en `app.json`.
+2. Compila la app: `cd android && MIGAJAS_LLAVE=/ruta/llave.properties gradle :app:publicar`. Deja el APK firmado en `publico/descargas/`. **La llave no va en el repositorio.** Sin ella no se puede actualizar la app que la gente ya tiene.
+3. Agrega la novedad en la ficha de `sitio/juegos.mjs`.
+
+Si cambia el dibujo, corre `herramientas/iconos.mjs` y `herramientas/pagina.mjs` para que los íconos, las fotos y los videos enseñen el juego de hoy, y súbeles el número (`-v2`).

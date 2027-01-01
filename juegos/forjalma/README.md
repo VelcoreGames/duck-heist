@@ -117,6 +117,7 @@ JavaScript y Canvas 2D, sin librerías ni Vite: los archivos de `src/` se unen e
 | `28-zonas3.js`, `29-cronica3.js` | Zonas y crónica de la parte 3 |
 | `30-zonas4.js`, `31-cronica4.js` | Zonas y crónica de la parte 4, Vhorr y el final |
 | `32-retos.js` | Dificultad y Hazañas |
+| `36-guerra.js` | Zaah en guerra: defensas, ruinas, niebla, sonidos, vigías y los dos ataques a la aldea. Todo depende de `EN_GUERRA()` (sin el final visto); con `fin` vuelven la paleta (`PAL_PAZ`), la luz y las canciones `_paz` |
 | `99-main.js`, `pagina.html` | Arranque y página |
 
 Lo guardado usa las claves `forjalma.save.v1`, `forjalma.opts.v1` y `forjalma.copias.v1`. Si cambia el formato, las partidas anteriores tienen que seguir abriendo.
@@ -129,6 +130,7 @@ Desde esta carpeta. Las que abren el juego usan Playwright.
 |---|---|
 | `NODE_PATH=$(npm root -g) npm test` | Reglas de combate, mundo alcanzable, forja, tienda, guardado y controles en PC y celular |
 | `NODE_PATH=$(npm root -g) node pruebas/misiones.js` | Los encargos, las apariciones de Kael, los Corrompidos, las mejoras, los nombres de armas y las partidas viejas. También corre con `npm test` |
+| `NODE_PATH=$(npm root -g) node pruebas/guerra.js` | Zaah en guerra: la ronda del portón, los dos ataques a la aldea, los textos y la paz del final. También corre con `npm test` |
 | `NODE_PATH=$(npm root -g) node pruebas/campana.js espada fuego` | Juega sola la historia publicada, de principio a fin, y dice cuántas veces perdió. Acepta segundos, 1 o 2 armas y la parte donde empieza: `espada fuego 90 2 2` |
 | `NODE_PATH=$(npm root -g) node pruebas/aparato.js` | Sin internet, versión nueva, copias, archivo, cuenta, control, Atrás y duelo del día. La nube es de mentira: no toca la verdadera. También corre con `npm test`; acepta una parte: `copias`, `internet`, `control` o `cuenta` |
 | `NODE_PATH=$(npm root -g) node pruebas/opciones.js movil` | Que cada opción haga lo que dice, se pueda tocar y se recuerde al volver a abrir, en `pc`, `movil` o `apaisado`. También corre con `npm test` |
