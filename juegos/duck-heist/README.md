@@ -43,6 +43,8 @@ Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo 
 - `node tools/menus_prueba.cjs <dirección> [partida_vieja.json]`: recorre los menús solo con teclado, solo con control, solo con ratón y solo con dedos, y toca Volver de prisa, en cuanto se abre cada pantalla. Con el segundo dato abre también una partida guardada con otra versión.
 - `node tools/menus_galeria.cjs <carpeta> [pc|cel]`: fotografía todas las pantallas para verlas de un jalón.
 
+Resultado de la 1.5 (Google y perfil a la vista), en PC y en celular: 1,162 comprobaciones de los menús en cada tamaño de celular y 1,168 en cada uno de PC, y la entrada con Google de ida y vuelta sobre el juego compilado, sin fallas. La parte `google` de `menus_sirve.cjs` necesita `dist/` servido, porque `/entrar/` no existe en el servidor de desarrollo.
+
 Resultado de la 1.4 (el inicio en la azotea), en PC y en celular: 1,162 comprobaciones de los menús en cada tamaño de celular y 1,168 en cada uno de PC, 446 de botones en PC y 417 en celular, 597 del Atraco y lo demás en cada aparato, 632 del motor y 3,574 de la partida, sin fallas.
 
 Resultado de la v0.0.2.11.0: 383 comprobaciones de botones en PC y 355 en celular, 350 de acomodo en cada tamaño de celular y 363 en cada uno de PC, y 632 del motor en los dos, sin fallas. Los ocho recorridos salen completos, y una partida guardada con la v0.0.2.5.8 abre con sus monedas, aspecto y atraco a medias. La partida se juega igual que en la v0.0.2.10.0, cuadro por cuadro.
@@ -345,7 +347,7 @@ Cada vez que cambie el juego:
 1. Termina los cambios y sube la versión, con el SDK de Android y Gradle 8.14 instalados. Esto cambia `movil/app.json`, compila la app, la prueba y deja solo el APK nuevo en `movil/publico/descargas/`:
 
    ```bash
-   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 1.4
+   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 1.5
    ```
 
 2. Si cambió la app misma (`movil/android/`), instala ese APK en un Android, de verdad o simulado, encima del anterior, y ábrelo. Las pruebas no bastan: la 1.0 las pasaba y se cerraba al abrir.

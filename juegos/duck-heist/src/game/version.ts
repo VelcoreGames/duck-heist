@@ -115,3 +115,6 @@ export const GAME_VERSION_LABEL = `Versión ${GAME_VERSION}`;
 // 1.4: el inicio estrena fondo, en PC y en celular: la banda en una azotea, de noche, con el Banco del Pan enfrente. Los reflectores barren el cielo,
 //           brillan las estrellas y parpadea la antena; con menos movimiento se queda quieto. En los días de la Rosca, la charola toma el lugar de la caja.
 //           Se adapta a cualquier pantalla. Los botones, los códigos, los precios, los premios y los guardados quedan igual.
+// 1.5: entrar con Google y tu perfil a la vista, en PC y en celular: el inicio y Ajustes dicen con qué cuenta entraste y si tu sesión está iniciada.
+//           A quien juega como invitado se le ofrece la cuenta otra vez a los tres días, con "Ahora no" a la mano. Es la misma cuenta de todos los juegos.
+//           Los códigos, los precios, los premios y los guardados quedan igual.
