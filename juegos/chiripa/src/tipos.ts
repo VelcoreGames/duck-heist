@@ -21,6 +21,8 @@ export interface Resultado {
   gano: boolean | null; t: string; sub?: string; marca?: number;
   /** Lo que se puede mandar a alguien. */
   comparte?: string;
+  /** Lo hizo sin fallar: cuenta para un logro. */
+  perfecto?: boolean;
   /** Si repetir lo mismo no tiene caso (la palabra de hoy), con qué sigue y qué dice el botón. */
   sigue?: { op: Op; t: string };
 }

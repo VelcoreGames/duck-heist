@@ -1,4 +1,4 @@
-import { lugar } from './lugar';
+import { lugar } from './lugar.ts';
 import type { Op } from './tipos';
 
 /** Algo que se escoge antes de empezar: valor, nombre y, si hace falta, qué cambia. */

@@ -16,7 +16,7 @@ const marcasYa = (p, h = [{ i: 'quince', o: { nivel: 'facil' }, g: 1, m: 40, c: 
 await caso('menú: 39 juegos, nombre, atrás y al azar', async (s, abre) => {
   const p = await abre(); assert.equal(await p.locator('.piso .losa').count(), 39); assert.match(await p.title(), new RegExp(NOMBRE)); assert.equal(await p.getByRole('button', { name: 'Entrar' }).count(), 1);
   await p.locator('[data-id=memoria]').click(); await p.locator('.portada h1').waitFor(); await p.goBack(); await p.locator('.piso').waitFor(); assert.ok(await p.evaluate(() => scrollY) > 300, 'regresa a donde estaba');
-  await p.locator('.suerte').click(); await p.locator('.portada h1').waitFor(); await p.goto(`${s.url}?juego=damas`); await p.locator('.cartel .redondo').click(); await p.locator('.piso').waitFor(); assert.equal(new URL(p.url()).search, '');
+  await p.locator('.suerte:not(.lupa)').click(); await p.locator('.portada h1').waitFor(); await p.goto(`${s.url}?juego=damas`); await p.locator('.cartel .redondo:not(.favorito)').click(); await p.locator('.piso').waitFor(); assert.equal(new URL(p.url()).search, '');
 });
 await caso('seguir donde ibas', async (s, abre) => {
   const p = await abre(); await p.locator('[data-id=gato]').click(); await p.locator('.pie .boton').click(); await p.locator('.tablero button, .tablero').first().waitFor(); await p.locator('.tablero').click({ position: { x: 30, y: 30 } }); await p.waitForTimeout(1500);

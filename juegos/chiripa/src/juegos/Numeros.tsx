@@ -20,7 +20,7 @@ export function JSudoku(p: Juega<Sudoku>) {
   const g = usePartida<Sudoku>(p, () => nuevoSudoku(p.op.nivel)), { e } = g, [dice, di] = useDice();
   const [sel, setSel] = useState(-1), [notas, setNotas] = useState(false), caja = useRef<HTMLDivElement>(null), listo = listoSudoku(e), de = sel >= 0 ? e.t[sel] : 0;
   const nodo = (i: number) => caja.current?.children[i];
-  useEffect(() => { if (listo) { suena('verde'); p.termina({ gano: true, t: '¡Sudoku resuelto!', sub: e.fallas ? `Con ${e.fallas} ${e.fallas === 1 ? 'error' : 'errores'}.` : 'Sin un solo error.', marca: Math.max(1, p.seg()) }, 1100); } }, [listo]);
+  useEffect(() => { if (listo) { suena('verde'); p.termina({ gano: true, t: '¡Sudoku resuelto!', sub: e.fallas ? `Con ${e.fallas} ${e.fallas === 1 ? 'error' : 'errores'}.` : 'Sin un solo error.', perfecto: !e.fallas, marca: Math.max(1, p.seg()) }, 1100); } }, [listo]);
   const pon = (d: number, i = sel) => {
     if (i < 0) return di('Primero escoge una casilla.');
     if (e.pista[i]) { suena('error'); return sacude(nodo(i), 3); }
@@ -122,7 +122,7 @@ export function JQuince(p: Juega<Quince>) {
 export function JHanoi(p: Juega<Hanoi>) {
   const g = usePartida<Hanoi>(p, () => nuevoHanoi({ facil: 3, normal: 5, dificil: 7 }[p.op.nivel] ?? 5)), { e } = g, n = e.p.flat().length, listo = listoHanoi(e), min = 2 ** n - 1, caja = useRef<HTMLDivElement>(null), [sel, setSel] = useState(-1), [pista, setPista] = useState<[number, number] | null>(null), [dice, di] = useDice();
   useEffect(() => { setSel(-1); setPista(null); }, [e]);
-  useEffect(() => { if (listo) { suena('verde'); estalla(caja.current?.children[2], undefined, 40); p.termina({ gano: true, t: e.movs === min ? '¡Perfecto!' : '¡Torre completa!', sub: e.movs === min ? 'No se puede en menos.' : `Lo menos que se puede son ${min}.`, marca: e.movs }, 1100); } }, [listo]);
+  useEffect(() => { if (listo) { suena('verde'); estalla(caja.current?.children[2], undefined, 40); p.termina({ gano: true, t: e.movs === min ? '¡Perfecto!' : '¡Torre completa!', sub: e.movs === min ? 'No se puede en menos.' : `Lo menos que se puede son ${min}.`, perfecto: e.movs === min, marca: e.movs }, 1100); } }, [listo]);
   const toca = (i: number) => {
     if (listo) return;
     if (sel < 0) { if (!e.p[i].length) return suena('paso'); suena('escoge'); return setSel(i); }
@@ -149,7 +149,7 @@ export function JSenku(p: Juega<Senku>) {
   // Cada ficha conserva su número para que se vea brincar.
   if (!num.current.size || q !== num.current.size || [...num.current.keys()].some(i => !e.t[i])) { const libres = CRUZ.filter(i => e.t[i] && !num.current.has(i)), sobran = [...num.current].filter(([i]) => !e.t[i]), usados = new Set([...num.current].filter(([i]) => e.t[i]).map(([, k]) => k)), m = new Map([...num.current].filter(([i]) => e.t[i])); for (const i of libres) { const s = sobran.find(([a]) => Math.abs(a - i) === 2 || Math.abs(a - i) === 14); let k = s && !usados.has(s[1]) ? s[1] : 0; while (!k || usados.has(k)) k++; usados.add(k); m.set(i, k); } num.current = m; }
   useEffect(() => { setSel(-1); setPista(null); }, [e]);
-  useEffect(() => { if (fin) { const c = q === 1 && e.t[24]; if (q === 1) { suena('verde'); estalla(caja.current, undefined, 50); } p.termina({ gano: q === 1, t: c ? '¡Perfecto!' : q === 1 ? '¡Quedó una sola!' : `Quedaron ${q}`, sub: c ? 'Una sola y justo en el centro.' : q === 1 ? undefined : q < 4 ? 'Estuvo cerca.' : 'Ya no hay a cuál brincar.', marca: q }, 1000); } }, [fin]);
+  useEffect(() => { if (fin) { const c = q === 1 && e.t[24]; if (q === 1) { suena('verde'); estalla(caja.current, undefined, 50); } p.termina({ gano: q === 1, t: c ? '¡Perfecto!' : q === 1 ? '¡Quedó una sola!' : `Quedaron ${q}`, sub: c ? 'Una sola y justo en el centro.' : q === 1 ? undefined : q < 4 ? 'Estuvo cerca.' : 'Ya no hay a cuál brincar.', perfecto: !!c, marca: q }, 1000); } }, [fin]);
   const salta = (s: Salto) => { suena('ficha'); tiembla(12); const n = caja.current?.querySelector(`[data-i="${s.quita}"]`); setTimeout(() => chispas(n, 5), 120); g.pon(brinca(e, s)); };
   const toca = (i: number) => {
     if (fin) return;

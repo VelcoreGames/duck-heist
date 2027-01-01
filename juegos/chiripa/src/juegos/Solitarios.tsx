@@ -21,7 +21,7 @@ const ALTO = 1.5;
 
 /** Reparte el espacio: qué tan ancha cabe la carta, dónde va cada pila y cuánto se asoma cada una. */
 function acomoda(e: Soli, w: number, h: number): Mesa {
-  const c: Mesa['c'] = new Map(), p: Pila[] = [], cols = { solitario: 7, spider: 10, blanca: 8, trece: 7, picos: 10 }[e.juego] ?? 7, g = cols > 8 ? 3 : 5, tope = e.juego === 'picos' ? 62 : 76, cw = Math.min(tope, (w - (cols - 1) * g) / cols), ch = cw * ALTO, x0 = (w - cols * cw - (cols - 1) * g) / 2, X = (i: number) => x0 + i * (cw + g);
+  const c: Mesa['c'] = new Map(), p: Pila[] = [], cols = { solitario: 7, spider: 10, blanca: 8, trece: 7, picos: 10 }[e.juego] ?? 7, g = cols > 8 ? 3 : 5, tope = (e.juego === 'picos' ? 62 : 76) * Math.max(1, Math.min(1.5, h / 520)), alto = e.juego === 'trece' ? 7.45 : e.juego === 'picos' ? 6.3 : 0, cw = Math.min(tope, (w - (cols - 1) * g) / cols, alto && h > 400 ? (h - 28) / alto : Infinity), ch = cw * ALTO, x0 = (w - cols * cw - (cols - 1) * g) / 2, X = (i: number) => x0 + i * (cw + g);
   const pon = (k: string, l: number[], x: number, y: number, { t = false, ve = 2, e: esc = 1, abre = 0, cuantas = 1, z = 0 } = {}) => l.forEach((a, i) => c.set(a, { x: x + Math.max(0, i - (l.length - cuantas)) * abre, y, z: z + i, e: esc, t, de: k, n: i === l.length - 1 ? 1 : 0, ve: i >= l.length - Math.max(ve, cuantas + 1) }));
   const mesa = (y: number, k: number) => e.m.forEach((q, i) => {
     const n = q.c.length, baja = (a: number) => (a < q.t ? cw * 0.2 : cw * k), total = q.c.slice(0, -1).reduce((a, _, x) => a + baja(x), 0), cabe = h - y - ch, f = total > cabe ? cabe / total : 1;

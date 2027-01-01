@@ -20,15 +20,16 @@ const Dibuja = ({ f }: { f: FiguraSolo }) => <svg viewBox="0 0 100 100" aria-hid
 interface Nono { tam: string; i: number; vol: boolean; t: number[]; }
 const VISTOS = 'ch_dibujos';
 /** Uno que no haya salido hace poco. La mitad de las veces sale volteado. */
-function otroNono(tam: string): Nono {
-  const l = NONOS[tam] ?? NONOS['10']; let v: Record<string, number[]> = {};
+function otroNono(tam: string, reto = false): Nono {
+  const l = NONOS[tam] ?? NONOS['10']; if (reto) return { tam, i: azar(l.length), vol: Math.random() < 0.5, t: Array<number>(Number(tam) ** 2).fill(0) };
+  let v: Record<string, number[]> = {};
   try { v = JSON.parse(localStorage.getItem(VISTOS) ?? '{}') as Record<string, number[]>; } catch { /* vacío */ }
   const ya = v[tam] ?? [], libres = l.map((_, i) => i).filter(i => !ya.includes(i)), i = libres[azar(libres.length)] ?? azar(l.length);
   try { localStorage.setItem(VISTOS, JSON.stringify({ ...v, [tam]: [...ya, i].slice(-Math.floor(l.length * 0.75)) })); } catch { /* modo privado */ }
   return { tam, i, vol: Math.random() < 0.5, t: Array<number>(Number(tam) ** 2).fill(0) };
 }
 export function JNono(p: Juega<Nono>) {
-  const g = usePartida<Nono>(p, () => otroNono({ facil: '5', dificil: '15' }[p.op.nivel] ?? '10')), { e } = g, n = Number(e.tam), q = (NONOS[e.tam] ?? NONOS['10'])[e.i], [cruz, setCruz] = useState(false), [dice, di] = useDice(), [trazo, setTrazo] = useState<number[] | null>(null), [pista, setPista] = useState(-1);
+  const g = usePartida<Nono>(p, () => otroNono({ facil: '5', dificil: '15' }[p.op.nivel] ?? '10', p.semilla !== undefined)), { e } = g, n = Number(e.tam), q = (NONOS[e.tam] ?? NONOS['10'])[e.i], [cruz, setCruz] = useState(false), [dice, di] = useDice(), [trazo, setTrazo] = useState<number[] | null>(null), [pista, setPista] = useState(-1);
   const caja = useRef<HTMLDivElement>(null), pinta = useRef<{ i: number; v: number; eje: '' | 'x' | 'y'; l: Set<number> } | null>(null);
   const { sol, F, C } = useMemo(() => { const d = q.d.map(r => { const l = [...r].map(x => x === '#'); return e.vol ? l.reverse() : l; }); return { sol: d.flat(), F: d.map(grupos), C: d[0].map((_, c) => grupos(d.map(r => r[c]))) }; }, [e.i, e.tam, e.vol]);
   const t = trazo ?? e.t, fila = (f: number, de = t) => de.slice(f * n, f * n + n), col = (c: number, de = t) => de.filter((_, i) => i % n === c), cuadra = (l: number[], k: number[]) => grupos(l.map(x => x === 1)).join() === k.join(), listo = F.every((k, f) => cuadra(fila(f, e.t), k)) && C.every((k, c) => cuadra(col(c, e.t), k)), mr = Math.max(...F.map(x => x.length)), mc = Math.max(...C.map(x => x.length));

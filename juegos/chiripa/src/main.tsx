@@ -7,9 +7,11 @@ import '@fontsource/atkinson-hyperlegible-next/latin-800.css';
 import './estilos.css';
 import './casa.css';
 import './mesas.css';
+import './extras.css';
 import { App } from './App';
 import { CASA } from './casa';
 import { escucharCuenta } from './cuenta';
+import { aplicaGustos } from './gustos';
 import { escucharInstalacion } from './instalar';
 import { lugar } from './lugar';
 import { Actualizar } from './piezas/Actualizar';
@@ -24,6 +26,7 @@ function guardarParaSinInternet() {
 
 recordarApp();
 document.documentElement.dataset.lugar = lugar;
+aplicaGustos();
 escucharInstalacion();
 escucharToques();
 escucharCuenta();

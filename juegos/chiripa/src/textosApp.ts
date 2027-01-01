@@ -27,3 +27,21 @@ export const T = {
 };
 /** Los de apostar fichas de mentiras. */
 export const B = { apostar: (n: number) => (n ? `Apostar ${n}` : 'Apuesta algo'), apostaste: (n: number) => `Apostaste ${n}`, cambiar: 'Cambiar', ficha: (n: number) => `Ficha de ${n}`, quitar: 'Quitar', todo: 'Todo', tuApuesta: (n: number) => `Tu apuesta: ${n}` };
+/** El Reto del día. */
+export const R = {
+  titulo: 'Reto del día', que: 'Tres juegos nuevos cada día, con el mismo reparto para todos. El tiempo cuenta desde tu primer intento.', corto: 'Tres juegos, iguales para todos',
+  racha: (n: number) => `Racha: ${n} ${n === 1 ? 'día' : 'días'}`, dia: 'día seguido', dias: 'días seguidos', juega: 'Jugar', sigue: 'Seguir', otra: 'Otra vez',
+  van: (n: number) => `${n} de 3 cumplidos`, completo: (t: string) => `¡Los tres de hoy! En total, ${t}.`, manda: 'Compartir', copiado: 'Copiado. Pégalo donde quieras.', noSePudo: 'No se pudo compartir.',
+  cumplido: 'Reto cumplido', volver: 'Ver los retos', intenta: 'Intentar otra vez', siguiente: 'Siguiente reto', salir: 'Salir del reto',
+  mejores: 'Los mejores de hoy', entra: 'Entra con Google para comparar tu tiempo con los demás.', carga: 'Cargando…', nadie: 'Nadie ha entrado a la tabla hoy. Puedes ser el primer nombre.', nombre: 'Escoge tu nombre de usuario: es lo único que verán los demás.', escoge: 'Escoger mi nombre',
+  participa: 'Participar', participaSub: 'Los demás verían tu nombre de usuario, cuántos retos llevas y tu tiempo. Nada más.', faltas: 'Sales en cuanto cumplas un reto.', salte: 'Dejar de salir en la tabla',
+};
+/** Los logros y los estilos. */
+export const L = {
+  titulo: 'Logros', de: (n: number) => `de ${n} logros`, personaliza: 'Personalizar', comoAbre: (n: number) => `Llevas ${n} ${n === 1 ? 'logro' : 'logros'}. Con cada uno te acercas a un estilo nuevo.`, ve: 'Ver los logros', con: (n: number) => `${n} ${n === 1 ? 'logro' : 'logros'}`,
+  nuevo: 'Logro', abriste: (t: string, de: string) => `Abriste ${t}: ${de.toLowerCase()}`, yMas: (n: number) => `y ${n} más`, prendidos: (n: number, d: number) => `${n} de ${d} ganados`,
+};
+/** La partida guiada. */
+export const G = { titulo: 'Guía', aprende: 'Aprende jugando', aprendeSub: 'Una partida fácil en la que te voy diciendo qué hacer', espera: 'Sigue jugando: te aviso cuando pase algo nuevo. Si dudas, usa la pista.', acabo: 'Ya sabes lo principal. El resto es tuyo.', si: 'Entendido', quita: 'Quitar la guía' };
+/** El menú. */
+export const M = { favoritos: 'Tus favoritos', favorito: 'Favorito', busca: 'Buscar un juego', cierra: 'Cerrar la búsqueda', nada: (q: string) => `No hay ningún juego con «${q}».`, ultimas: 'Tus últimas partidas', tecla: 'También con la tecla /' };

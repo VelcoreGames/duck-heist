@@ -1,10 +1,13 @@
 // La cuenta de Velcore Games: la misma para la página y todos los juegos. El código compartido está en /cuenta.js (sitio/codigo/cuenta-velcore.js).
 import { useSyncExternalStore } from 'react';
-import { aparato, guardaOtros, marcasDe, miHistorial, misMarcas, type Lleva } from './marcas';
+import { aplicaGustos } from './gustos';
+import { aparato, guardaOtros, loMio, marcasDe, type Lleva } from './marcas';
 import { T } from './textosApp';
 
 interface Sesion { userId: string; email: string; username?: string; }
 interface Nube {
+  llamar(funcion: string, args?: object): Promise<unknown>;
+  pide(ruta: string, cuerpo: object, permiso?: string): Promise<unknown>;
   LOGO: string; sesion(): Sesion | null; google(): Promise<boolean>; entrar(volver?: string): void; salir(): Promise<void>; toca(lugar: string, dias?: number): Promise<boolean>; ahoraNo(lugar: string): void;
   invita(lugar: string, o?: { titulo?: string; texto?: string; suelta?: boolean }): Promise<boolean>;
   cargar(juego: string): Promise<{ datos: Doc | null; revision: number } | null>;
@@ -42,7 +45,7 @@ export function sincroniza(): Promise<void> {
 async function hazlo() {
   const s0 = leeSesion(); if (s0?.userId !== (estado.quien || undefined)) pon(de(s0));
   if (!s0) return;
-  if (marcasDe(s0.userId)) pon({ vez: estado.vez + 1 });
+  if (marcasDe(s0.userId)) { aplicaGustos(); pon({ vez: estado.vez + 1 }); }
   pon({ va: 'guardando' });
   const C = await nube(); if (!C) return pon({ va: 'sin_red' });
   try {
@@ -50,10 +53,10 @@ async function hazlo() {
     for (let k = 0; k < 4; k++) {
       // Mientras contestaba pudo salir de la cuenta o entrar otra persona.
       if (C.sesion()?.userId !== s0.userId) return pon({ ...de(C.sesion()), va: 'quieta' });
-      const yo = aparato(), todos = n?.datos?.aparatos ?? {}, mio: Lleva = { m: misMarcas(), h: miHistorial() };
-      if (guardaOtros(Object.entries(todos).filter(([a]) => a !== yo).map(([, { m, h }]) => ({ m: m ?? {}, h: h ?? [] })))) pon({ vez: estado.vez + 1 });
+      const yo = aparato(), todos = n?.datos?.aparatos ?? {}, mio = loMio();
+      if (guardaOtros(Object.entries(todos).filter(([a]) => a !== yo).map(([, { m, h, r, l, g }]) => ({ m: m ?? {}, h: h ?? [], r, l, g })))) { aplicaGustos(); pon({ vez: estado.vez + 1 }); }
       const ya = todos[yo];
-      if ((ya && iguales({ m: ya.m, h: ya.h }, mio)) || (!ya && !mio.h.length && !Object.keys(mio.m).length)) break;
+      if ((ya && iguales({ ...ya, c: undefined }, mio)) || (!ya && !mio.h.length && !Object.keys(mio.m).length && !mio.r && !mio.g)) break;
       const datos: Doc = { v: 1, aparatos: Object.fromEntries([[yo, { ...mio, c: Date.now() }] as const, ...Object.entries(todos).filter(([a]) => a !== yo).sort((a, b) => b[1].c - a[1].c)].slice(0, MAX)) };
       const r = await C.guardar(JUEGO, datos, n?.revision ?? 0);
       if (!('choque' in r)) break;

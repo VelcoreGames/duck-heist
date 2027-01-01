@@ -9,7 +9,7 @@ juego.json     Nombre, dirección, lema e id de Android: de aquí los toman el j
 app.json       La versión, una sola para la PC, el celular y la app de Android
 src/reglas/    Las reglas y la IA de cada juego, sin pantalla: se prueban solas
 src/juegos/    Lo que se ve y se toca de cada juego
-src/pantallas/ El menú, la entrada de cada juego y el perfil
+src/pantallas/ El menú, la entrada de cada juego y el perfil, el reto del día y los logros
 src/dibujos/   Los iconos de los juegos y la marca
 src/datos/     Palabras y repartos que sí tienen salida
 src/textos.ts  Nombre, reglas y opciones de cada juego, y los grupos del menú
@@ -21,6 +21,8 @@ pruebas/       Reglas, repartos, niveles y recorridos con navegador
 
 - **Los niveles cambian el juego.** La IA de cada nivel le gana a la anterior (`pruebas/niveles.test.ts`), y en los solitarios y acertijos cambian las reglas. Si cambias una regla de un solitario, vuelve a buscar sus repartos: `pruebas/repartos.test.ts` falla si alguno se queda sin salida.
 - **Las marcas van por juego y nivel** (`src/marcas.ts`). Con Google se guardan en la cuenta de Velcore Games, con `/cuenta.js`.
+- **El reto del día** (`src/reto.ts`) sale de la fecha: tres juegos con el mismo azar para todos. Si cambias sus listas, cambian los retos de todos los días, así que quien no haya actualizado ve otros. La tabla de mejores usa `supabase/migrations/20270108_chiripa_retos.sql`; mientras no exista, no se enseña.
+- **Los logros** (`src/logros.ts`) se calculan de las marcas y abren los estilos (`src/gustos.ts`, colores en `src/extras.css`). Las partidas guiadas están en `src/guia.ts`.
 - **En cada aparato, solo lo suyo.** Las teclas salen en la PC; lo del celular y lo de la app, ahí (`src/lugar.ts`).
 - **Nombres genéricos**, sin marcas registradas. Los sonidos se hacen en el código.
 
@@ -33,6 +35,7 @@ node --test juegos/chiripa/pruebas/*.test.ts               # reglas, repartos y 
 npx vite build --config juegos/chiripa/vite.config.ts
 NODE_PATH=$(npm root -g) node juegos/chiripa/pruebas/cuenta.e2e.mjs
 NODE_PATH=$(npm root -g) node juegos/chiripa/pruebas/todos.e2e.mjs
+NODE_PATH=$(npm root -g) node juegos/chiripa/pruebas/extras.e2e.mjs
 ```
 
 ## Sacar una versión

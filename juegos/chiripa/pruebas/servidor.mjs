@@ -11,7 +11,7 @@ const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 
 export async function levantar(puerto = 0) {
   /** `nube` son los guardados por persona; `antes` se llama justo antes de guardar, para probar que dos aparatos guarden a la vez. */
-  const a = { google: true, nube: new Map(), antes: null, version: null, caido: false, guardadas: 0, pedidas: [] };
+  const a = { google: true, nube: new Map(), antes: null, version: null, caido: false, guardadas: 0, pedidas: [], retos: new Map(), sinNombre: false, sinTabla: false };
   const leer = async q => { let t = ''; for await (const x of q) t += x; return t ? JSON.parse(t) : {}; };
   const s = createServer(async (q, r) => {
     const u = new URL(q.url, 'http://localhost'), json = (n, c) => { r.writeHead(n, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); r.end(JSON.stringify(c)); };
@@ -24,6 +24,13 @@ export async function levantar(puerto = 0) {
       if (u.pathname === '/sb/auth/v1/logout') { r.writeHead(204); return r.end(); }
       if (u.pathname.startsWith('/sb/rest/v1/rpc/')) {
         const quien = (q.headers.authorization ?? '').replace('Bearer ', ''), c = await leer(q), k = `${quien}/${c.p_game_slug}`; a.pedidas.push(u.pathname.split('/').pop());
+        if (u.pathname.includes('ch_reto')) {
+          if (a.sinTabla) return json(404, { code: 'PGRST202', message: 'no existe' });
+          if (a.sinNombre) return json(200, { ok: false, code: 'profile_required' });
+          const f = u.pathname.split('/').pop(); if (f === 'ch_reto_salir') { a.retos.delete(quien); return json(200, { ok: true }); }
+          if (f === 'ch_reto_poner') { if (!(c.p_hechos >= 1 && c.p_hechos <= 3 && c.p_seg >= 1)) return json(200, { ok: false, code: 'no_se_puede' }); a.retos.set(quien, { n: c.p_hechos, s: c.p_seg }); }
+          const l = [...a.retos].sort((x, y) => y[1].n - x[1].n || x[1].s - y[1].s).map(([u, x], i) => ({ u, ...x, l: i + 1, yo: u === quien })); return json(200, { ok: true, van: l.length, gente: l });
+        }
         if (!/^[a-z0-9-]{2,40}$/.test(c.p_game_slug)) return json(400, { code: 'mal_nombre' });
         if (u.pathname.endsWith('load_game_save')) { const g = a.nube.get(k); return json(200, g ? { ok: true, payload: g.payload, revision: g.revision, updated_at: '' } : { ok: false, code: 'not_found' }); }
         const antes = a.antes; a.antes = null; antes?.(k);
