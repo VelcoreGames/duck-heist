@@ -1,54 +1,47 @@
-# Duck Heist — Dirección musical
+# Duck Heist: dirección musical
 
-Este documento fija la intención emocional y las reglas de implementación del score procedural.
+Jazz de ladrones: una banda chica que entra de puntitas y termina corriendo. Las 27 canciones están en `src/sonido/canciones.ts`, son propias y la banda las toca en vivo mientras juegas. Cómo funciona por dentro está en [El sonido](../README.md#el-sonido-srcsonido).
 
-## Principios
+## Reglas
 
-- Cada tipo de zona debe reconocerse por oído antes de mirar el HUD.
-- Una zona distinta cambia lenguaje musical completo: pulso, armonía, timbre, densidad y fraseo.
-- Dos salas consecutivas del mismo tipo comparten continuidad; no reinician la pieza.
-- Las transiciones entre identidades distintas son crossfades solapados, sin huecos de silencio.
-- La pausa es un estado musical propio y al reanudar se restaura exactamente la música de la sala.
-- Mini/sub/jefes derivan su música de familia, rol y fase.
-- Se evita que ruido filtrado o la misma batería sean la firma dominante de múltiples zonas.
+- Cada lugar se reconoce de oído antes de ver la pantalla: cambian el pulso, la armonía y quién toca.
+- Dos salas seguidas del mismo tipo siguen con la misma canción; no empieza otra vez.
+- La banda crece con la sala. Tranquila: contrabajo, escobillas y una melodía baja. Con guardias entran batería y metales; la melodía de la calma se calla. Sala llena: se suma la capa de arriba (`desde: .68`).
+- Al limpiar la sala, un remate corto y la banda se calma. No se corta.
+- En pausa sigue la misma canción, sin batería y como desde el otro cuarto.
+- Un jefe aprieta el paso y sube medio tono en cada parte.
+- La melodía siempre se distingue sobre lo demás, y los disparos y los avisos sobre la música: ante un aviso importante la banda se agacha.
 
-## Identidades
+## Qué toca en cada lugar
 
-| Estado / sala | Emoción | Lenguaje musical |
-| --- | --- | --- |
-| Menú | Planear el golpe; confianza traviesa | Bajo sincopado, motivo principal corto, armonía elegante |
-| Pausa | Tiempo suspendido | Drones suaves, reloj melódico mínimo, sin beat de combate |
-| Entrada | Infiltración / anticipación | Ostinato ascendente, graves contenidos, tensión creciente |
-| Combate | El golpe está en marcha | Bajo sincopado, percusión irregular, llamada tipo sirena |
-| Atraco sin fin | Persecución sostenida | Ostinato continuo, groove insistente, poca resolución |
-| Tienda | Negociación clandestina | Lounge oscuro, bajo caminante, plucks discretos |
-| Camioneta | Arsenal improvisado / garage | Pulsos industriales, graves mecánicos, golpes secos |
-| Café | Refugio / respiración | Acordes cálidos, campanas suaves, ausencia de agresión |
-| Evento | Incertidumbre narrativa | Silencios, drones, motivos incompletos |
-| Desafío | Presión / contrarreloj | Pulso rígido, figuras cuadradas, métrica clara |
-| Objetos | Curiosidad / descubrimiento | Frases ascendentes, timbres ligeros |
-| Elección | Duda / comparación | Llamada y respuesta entre dos alturas |
-| Tesoro | Recompensa / alivio | Armonía abierta, campanas, resolución ceremonial |
-| Secreta | Misterio / bóveda | Graves amplios, campanas aisladas, espacio |
-| Minijefe | Amenaza localizada | Familia + rol con densidad moderada |
-| Subjefe | Escalada | Familia + rol con mayor peso y fase |
-| Jefe | Confrontación principal | Familia + rol + fases, máxima identidad |
+| Lugar | Canción |
+| --- | --- |
+| Inicio y menús | El plan |
+| Pisos 1 a 6 | Entrada con alfombra · Horas extra · Costales · El horno de abajo · Puerta de un metro · La cámara del Pan Dorado |
+| Tren, tramos 1 y 2 | El de las once y diez |
+| Tren, tramos 3 y 4 | A todo carbón |
+| Tienda | Bajo la mesa |
+| Camioneta | La cajuela |
+| Café | Pan dulce |
+| Evento | ¿Quién anda ahí? |
+| Desafío | Contra reloj |
+| Objeto y elección | La charola |
+| Sala secreta | Detrás del muro |
+| Tesoro | A partes iguales |
+| La calle, ya con el Pan Dorado | Nos vamos con el pan |
+| Fuga | ¡Córrele! |
 
 ## Familias de jefes
 
-- command: marcial y disciplinada.
-- finance: fría, calculada, campanas y figuras medidas.
-- wealth: brillante, ceremonial y ostentosa.
-- bakery: orgánica, extraña y ligeramente cómica.
-- tech: mecánica, pulsos cuadrados y patrones digitales.
-- vault: grave, espacial y monumental.
-- riot: frontal, pesada y percutiva.
-- war: militar, agresiva y rítmica.
+Mini, subjefe y jefe de la misma familia comparten canción; el jefe la toca más llena.
 
-## Transiciones
-
-- Misma identidad: continuidad absoluta.
-- Zona distinta: crossfade solapado.
-- Pausa: entra inmediatamente a su cama musical; al reanudar se restaura la identidad de la sala.
-- Cambio de fase de jefe: nueva variante musical con mayor tempo/densidad.
-- Victoria de encuentro: resolución hacia recompensa o estado de exploración.
+| Familia | Canción | Cómo suena |
+| --- | --- | --- |
+| command | El comandante | Marcha: tarola, tuba y trombón |
+| finance | Números rojos | Tango cortado, con acordeón |
+| tech | El sistema | Mecánica: bombo parejo y órgano |
+| war | Artillería pesada | Guitarras eléctricas y metales |
+| bakery | La masa se levanta | Banda de pueblo enojada: tuba, clarinete y acordeón |
+| vault | Mil llaves | Tres, tres y dos, como las muescas de una cerradura: piano grave y celesta |
+| riot | Muro de escudos | Pisotón, pisotón, palma; canta un coro |
+| wealth | Alta sociedad | Salón de gala: el piano corre y las cuerdas contestan |

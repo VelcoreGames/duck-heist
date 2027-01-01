@@ -109,7 +109,7 @@ Object.assign(WILD, {
   templo: { lv: [21, 25], f: { lanza: 15, escudo: 14, baston: 14, mandoble: 13, guadana: 12, mazo: 12, espada: 10, guanteletes: 10 }, t: { agua: 46, hielo: 16, sombra: 16, luz: 12, natura: 10 } }
 });
 const EN = { sant_pradera: 'pradera', vendaval: 'pradera', fragua_pradera: 'pradera', raices: 'bosque', fragua_bosque: 'bosque', costa: 'puerto', templo: 'puerto', fragua_puerto: 'puerto', tienda_puerto: 'puerto', casa_nerea: 'puerto', sant_ruinas: 'ruinas' };
-const CERRADA = { volcan: 'parte1', canon: 'orbe_fuego', ruinas: 'orbe_tierra', bastion: 'parte3' };   // zona cerrada: avance de la historia que la abre
+const CERRADA = { volcan: 'parte1', canon: 'orbe_fuego', ruinas: 'orbe_tierra', bastion: 'orbe_rayo', cumbre: 'parte2' };   // zona cerrada: avance de la historia que la abre
 REG.puerto = [.17, .83, 'Puerto Hundido']; REG_LINK.push(['bosque', 'puerto']);
 /* armas salvajes únicas */
 MAPS.pradera.E('fiera', 42, 4, { id: 'fi_rayo', arma: ['dagas', 'rayo', 9, { nick: 'Relámpago', relic: 1 }], when: () => Misiones.st('caza1') === 1 && !G.flags.fi_rayo });

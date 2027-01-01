@@ -68,7 +68,7 @@ room('casa_a', 'Casa del cronista', 8, 8, ['aldea', 24, 22]).E('shelf', 0, 2).E(
   m.E('chest', 4, 4, { loot: { sello_b: 5 } }).E('chest', 37, 31, { loot: { nucleo_rayo: 1, hierro: 3 } }).E('chest', 43, 13, { loot: { sello_t: 3 } });
   m.E('trainer', 25, 24, { t: 'p1', dir: 'left', sight: 4 }).E('trainer', 13, 16, { t: 'p2', dir: 'down', sight: 3 }).E('trainer', 30, 19, { t: 'p3', dir: 'up', sight: 3 });
   m.E('sign', 24, 19, { text: 'PRADERA DEL FILO\nOeste: Bosque Esmeralda. Este: Paso Volcánico.\nNorte: Santuario de la Pradera.' }).E('sign', 18, 7, { text: 'Solo el Rayo, la Luz o la Sombra despiertan a los monolitos antiguos.' });
-  m.E('gate', 8, 2, { id: 'puerta_bastion', closed: 'La puerta está cerrada desde el otro lado.' }).O(' ', 8, 3).O(' ', 8, 0, 1, 2).O('T', 9, 2).E('warp', 8, 0, { to: 'bastion', tx: 16, ty: 38, dir: 'up', edge: 1, need: 'parte3', closed: CERRADO }).O(' ', 8, 3, 1, 3);
+  m.E('gate', 8, 2, { id: 'puerta_bastion', closed: 'La puerta está cerrada desde el otro lado.' }).O(' ', 8, 3).O(' ', 8, 0, 1, 2).O('T', 9, 2).E('warp', 8, 0, { to: 'bastion', tx: 16, ty: 38, dir: 'up', edge: 1, need: 'orbe_rayo', closed: CERRADO }).O(' ', 8, 3, 1, 3);
   m.scatter('f', 2, 3, 38, 31, .07).scatter('B', 3, 3, 36, 30, .02).scatter('T', 3, 3, 36, 30, .02); addMap(m);
 })();
 const shrine = (id, name, w, h, back, o = {}) => { const m = new MapB(id, name, w, h, 'santuario', 'i', { music: 'ruinas', indoor: 1, bg: 'santuario', ...o }); m.O('#', 0, 0, w, 2).O('#', 0, 0, 1, h).O('#', w - 1, 0, 1, h); const x = w >> 1; m.G('k', x, 3, 1, h - 3).O('#', 0, h - 1, x, 1).O('#', x + 1, h - 1, w - x - 1, 1).E('warp', x, h - 1, { to: back[0], tx: back[1], ty: back[2], dir: 'down', mat: 1 }); return addMap(m); };
@@ -125,7 +125,7 @@ shrine('sant_pradera', 'Santuario de la Pradera', 11, 12, ['pradera', 22, 9]).O(
   m.E('chest', 14, 23, { loot: { piedra_tormenta: 1 } }).E('chest', 3, 5, { loot: { kit3: 1, chispa: 1 } }).E('chest', 32, 5, { loot: { nucleo_luz: 1, nucleo_sombra: 1 } }).E('chest', 38, 19, { loot: { drusa: 2 } });
   m.E('trainer', 22, 28, { t: 'r1', dir: 'left', sight: 3 }).E('trainer', 11, 20, { t: 'r2', dir: 'left', sight: 3 }).E('trainer', 18, 11, { t: 'r3', dir: 'down', sight: 3 }).E('trainer', 36, 10, { t: 'r4', dir: 'left', sight: 3 });
   m.E('sign', 22, 32, { text: 'RUINAS HELADAS\nNorte: Santuario de Escarcha.\nEste: Bastión de los Maestros.' });
-  m.exits([[20, 37], [21, 37]], 'bosque', 0, -36, 'down').E('warp', 41, 8, { to: 'bastion', tx: 1, ty: 30, dir: 'right', edge: 1, need: 'parte3', closed: CERRADO }).E('warp', 41, 9, { to: 'bastion', tx: 1, ty: 31, dir: 'right', edge: 1, need: 'parte3', closed: CERRADO });
+  m.exits([[20, 37], [21, 37]], 'bosque', 0, -36, 'down').E('warp', 41, 8, { to: 'bastion', tx: 1, ty: 30, dir: 'right', edge: 1, need: 'orbe_rayo', closed: CERRADO }).E('warp', 41, 9, { to: 'bastion', tx: 1, ty: 31, dir: 'right', edge: 1, need: 'orbe_rayo', closed: CERRADO });
   m.scatter('T', 3, 4, 36, 30, .05, 'n').scatter('f', 3, 4, 36, 30, .02, 'n').scatter('r', 3, 4, 36, 30, .012, 'n'); addMap(m);
 })();
 shrine('sant_ruinas', 'Santuario de Escarcha', 15, 15, ['ruinas', 8, 10]).O('#', 1, 5, 6, 1).O('#', 8, 5, 6, 1).E('gate', 7, 5, { id: 'puerta_runas', closed: 'La reja no cede. Cuatro runas aguardan un orden...' })
@@ -137,18 +137,19 @@ shrine('sant_ruinas', 'Santuario de Escarcha', 15, 15, ['ruinas', 8, 10]).O('#',
 (() => {
   const m = new MapB('bastion', 'Bastión de los Maestros', 34, 40, 'bastion', 'g', { music: 'bastion' }); m.border('T', 2);
   m.road([[0, 30], [16, 30], [16, 39]], 2, 'c').road([[16, 30], [16, 10]], 2, 'c'); m.G('c', 11, 26, 12, 6).O(' ', 11, 26, 12, 6);
-  m.O('#', 2, 23, 30, 2).O(' ', 16, 23, 2, 2).E('gate', 16, 24, { id: 'puerta_maestros', need: 2, closed: 'La puerta exige dos Emblemas de Forja.' }).E('gate', 17, 24, { id: 'puerta_maestros2', twin: 'puerta_maestros', need: 2, closed: 'La puerta exige dos Emblemas de Forja.' });
+  m.road([[22, 30], [33, 30]], 2, 'c'); for (const y of [30, 31]) m.E('warp', 33, y, { to: 'cumbre', tx: 1, ty: y + 2, dir: 'right', edge: 1 });
+  const PM = { cond: () => ['s1', 's2', 's3'].every(t => G.flags['t_' + t]), closed: 'La puerta grande está cerrada con tres sellos. Los traen los tres guardias, y los tres están de este lado.' }; m.O('#', 2, 23, 30, 2).O(' ', 16, 23, 2, 2).E('gate', 16, 24, { id: 'puerta_maestros', ...PM }).E('gate', 17, 24, { id: 'puerta_maestros2', ...PM });
   m.O('#', 7, 7, 1, 16).O('#', 26, 7, 1, 16).G('c', 8, 10, 18, 13).O(' ', 8, 8, 18, 15).G('k', 15, 10, 3, 13).prop('keep', 10, 1, 13, 7);
   m.O('#', 7, 1, 3, 7).O('#', 23, 1, 4, 7).O('#', 7, 7, 3, 1).O('#', 24, 7, 3, 1);
   for (const y of [12, 16, 20]) m.O('K', 13, y).O('K', 19, y); m.O('q', 10, 12).O('q', 23, 12).O('q', 10, 18).O('q', 23, 18).O('L', 12, 10).O('L', 20, 10);
-  m.O(' ', 13, 8, 7, 2).G('k', 13, 8, 7, 2).O('K', 13, 8).O('K', 19, 8); m.E('throne', 16, 8).E('trainer', 16, 10, { t: 'm3', dir: 'down', sight: 0, boss: 1 });
-  m.E('trainer', 13, 22, { t: 's1', dir: 'right', sight: 6 }).E('trainer', 19, 18, { t: 's2', dir: 'left', sight: 6 }).E('trainer', 13, 14, { t: 's3', dir: 'right', sight: 6 });
-  m.O('H', 3, 26, 7, 4).O('H', 3, 32, 11, 6).O('J', 6, 33, 6, 4).O('H', 20, 33, 11, 5).O('H', 24, 26, 7, 6);
-  m.E('anvil', 20, 28, { anvil: 'bastion' }).E('npc', 21, 26, { look: L(4, 5, 0, 4), dir: 'down', talk: 'mercader' }).O('q', 12, 27).O('q', 12, 32).O('L', 15, 26).O('L', 18, 26);
-  m.E('vein', 4, 31, { metal: 'mithril' }).E('vein', 30, 34, { metal: 'mithril' }).E('chest', 30, 26, { loot: { drusa: 2 } }).E('chest', 3, 33, { loot: { sello_m: 3 } }).E('chest', 9, 9, { loot: { kit3: 3, chispa: 2 } }).E('chest', 24, 9, { loot: { piedra_solar: 1, piedra_tormenta: 1 } });
+  m.O(' ', 13, 8, 7, 2).G('k', 13, 8, 7, 2).O('K', 13, 8).O('K', 19, 8); m.E('warp', 16, 7, { to: 'capilla', tx: 17, ty: 44, dir: 'up', door: 1, need: 't_k5', closed: 'La puerta de la capilla. Adentro hay luz, y alguien que camina de un lado a otro.' });
+  m.E('trainer', 10, 29, { t: 's1', dir: 'down', sight: 2 }).E('trainer', 14, 35, { t: 's2', dir: 'right', sight: 3 }).E('trainer', 16, 25, { t: 's3', dir: 'down', sight: 3 }).E('trainer', 29, 29, { t: 'ba1', dir: 'down', sight: 2 }).E('trainer', 24, 36, { t: 'ba2', dir: 'up', sight: 2 });
+  m.O('H', 3, 26, 7, 4).O('H', 3, 32, 11, 6).O('J', 6, 33, 6, 4).O('H', 20, 33, 11, 5).O(' ', 14, 35, 3, 1).O(' ', 24, 34, 1, 3).O(' ', 29, 29, 1, 1);
+  m.prop('house', 25, 25, 5, 5, { dx: 2, roof: 'azul', icon: 'yunque' }).E('warp', 27, 29, { to: 'fragua_bastion', tx: 5, ty: 6, dir: 'up', door: 1 }).E('npc', 21, 26, { look: L(4, 5, 0, 4), dir: 'down', talk: 'mercader' }).O('q', 12, 27).O('q', 12, 32).O('L', 15, 26).O('L', 18, 26);
+  m.E('vein', 4, 31, { metal: 'mithril' }).E('vein', 30, 34, { metal: 'mithril' }).E('chest', 31, 27, { loot: { drusa: 2 } }).E('chest', 3, 33, { loot: { sello_m: 3 } }).E('chest', 9, 9, { loot: { kit3: 3, chispa: 2 } }).E('chest', 24, 9, { loot: { piedra_solar: 1, piedra_tormenta: 1 } });
   m.E('monolith', 19, 35, { id: 'puerta_bastion', msg: 'Se oye un cerrojo a lo lejos: la puerta sur hacia la Pradera quedó abierta.' }).E('gate', 16, 37, { id: 'pb1', twin: 'puerta_bastion', closed: 'El cerrojo responde al monolito del jardín.' }).E('gate', 17, 37, { id: 'pb2', twin: 'puerta_bastion', closed: 'El cerrojo responde al monolito del jardín.' });
-  m.E('sign', 13, 29, { text: 'BASTIÓN DE LOS MAESTROS\nTras la puerta norte aguarda el Gran Maestro Aurelio.\nCombate triple.' });
-  m.exits([[0, 30], [0, 31]], 'ruinas', 40, -22, 'left').E('warp', 16, 39, { to: 'pradera', tx: 8, ty: 3, dir: 'down', edge: 1 }).E('warp', 17, 39, { to: 'pradera', tx: 8, ty: 3, dir: 'down', edge: 1 });
+  m.E('sign', 13, 29, { text: 'BASTIÓN DE LOS MAESTROS\nNorte: el salón y la Capilla del Alba. Este: la Cumbre.\nEsta puerta no se cierra nunca. (Alguien tachó «nunca»).' });
+  m.exits([[0, 30], [0, 31]], 'ruinas', 40, -22, 'left').scatter('f', 24, 26, 7, 3, .2, 'g').E('warp', 16, 39, { to: 'pradera', tx: 8, ty: 3, dir: 'down', edge: 1 }).E('warp', 17, 39, { to: 'pradera', tx: 8, ty: 3, dir: 'down', edge: 1 });
   m.scatter('T', 2, 25, 30, 13, .05, 'g').scatter('f', 2, 25, 30, 13, .07, 'g').scatter('B', 2, 25, 30, 13, .03, 'g').scatter('f', 2, 3, 5, 20, .2, 'g').scatter('T', 27, 3, 5, 20, .4, 'g').scatter('T', 2, 3, 5, 20, .4, 'g'); addMap(m);
 })();
 
@@ -158,7 +159,6 @@ const WILD = {
   bosque: { lv: [9, 13], f: { dagas: 16, guadana: 15, arco: 15, baston: 15, lanza: 12, guanteletes: 12, escudo: 8, katana: 7 }, t: { natura: 28, agua: 18, viento: 14, sombra: 12, tierra: 10, luz: 8, hielo: 10 } },
   volcan: { lv: [27, 30], f: { hacha: 18, mazo: 18, mandoble: 17, guanteletes: 15, katana: 12, escudo: 10, espada: 10 }, t: { fuego: 32, tierra: 24, rayo: 14, forja: 14, sombra: 10, luz: 6 } },
   ruinas: { lv: [43, 46], f: { escudo: 14, lanza: 14, baston: 14, guadana: 13, katana: 13, mandoble: 11, arco: 11, espada: 10 }, t: { hielo: 32, agua: 16, luz: 14, sombra: 14, viento: 14, rayo: 10 } },
-  bastion: { lv: [25, 29], f: Object.fromEntries(FAM_IDS.map(f => [f, 10])), t: Object.fromEntries(TYPE_IDS.map(t => [t, 10])) }
 };
 
 /* ---------- Rivales ---------- */
@@ -177,8 +177,4 @@ const TR = {
   r2: { n: 'Centinela Ox', look: L(4, 4, 0, 1), n_: 2, k: .7, party: [['escudo', 'hielo', 44], ['lanza', 'agua', 44]], gold: 1760, a: 'Mi escudo no ha caído en veinte inviernos.', b: 'Este será el veintiuno.', c: 'Contra un escudo, usa mazos, hachas o guanteletes.' },
   r3: { n: 'Hermanas Bruma', look: L(1, 1, 5, 3), n_: 2, party: [['guadana', 'sombra', 44], ['arco', 'viento', 44], ['katana', 'hielo', 45]], gold: 1800, a: 'Entre la niebla somos dos.', b: 'La niebla se disipa...', c: 'El Santuario de Escarcha guarda una reliquia doble.' },
   r4: { n: 'Trío del Alba', look: L(2, 4, 2, 4), n_: 2, k: .72, party: [['espada', 'fuego', 45], ['escudo', 'luz', 45], ['arco', 'rayo', 45]], gold: 1800, a: '¡Tres armas y dos manos! ¡En guardia!', b: '¡Estás listo para el Bastión!', c: 'Alterna las manos: cada cambio pega más fuerte.' },
-  s1: { n: 'Guardiana Mara', look: L(3, 3, 1, 3), n_: 2, k: .76, ai: 2, party: [['lanza', 'rayo', 27, { br: 'astral' }], ['guanteletes', 'fuego', 27], ['escudo', 'natura', 28]], gold: 1900, a: 'Primera guardia del Bastión. ¡En posición!', b: 'La primera guardia cede.', c: 'Adelante. Mis compañeros te esperan.' },
-  s2: { n: 'Guardián Rolf', look: L(1, 4, 0, 5), n_: 1, ai: 2, party: [['mandoble', 'tierra', 28, { br: 'umbria' }], ['mazo', 'hielo', 28], ['katana', 'viento', 29]], gold: 2000, a: 'Segunda guardia. Un duelo limpio.', b: 'Limpio y justo.', c: 'El Gran Maestro usa armas de doble tipo. Busca debilidades dobles.' },
-  s3: { n: 'Guardia Real', look: L(2, 4, 0, 0), n_: 2, ai: 2, party: [['hacha', 'agua', 29], ['baston', 'luz', 29, { br: 'solar' }], ['dagas', 'sombra', 29]], gold: 2300, a: 'Tercera guardia: ¡tres hojas, una voluntad!', b: 'El trono es tuyo si lo mereces.', c: 'Descansa antes de hablar con Aurelio.' },
-  m3: { n: 'Gran Maestro Aurelio', look: L(1, 4, 4, 6, 0), n_: 2, k: .68, ai: 2, heals: 1, boss: 1, gold: 10000, party: [['escudo', 'luz', 29, { br: 'abisal', iv: 12 }], ['katana', 'rayo', 30, { br: 'umbria', iv: 12 }], ['baston', 'natura', 30, { br: 'astral', iv: 12 }], ['mandoble', 'fuego', 31, { br: 'tormenta', iv: 12 }], ['espada', 'sombra', 32, { br: 'solar', nick: 'Excalibur', relic: 1, iv: 12 }]], a: 'Mil años lleva el acero susurrando mi nombre. Portador, muéstrame qué empuñas y por qué lo elegiste. Que el Valle decida.', b: 'El acero... canta otro nombre. El tuyo. Toma el Emblema del Ánima, Gran Portador.', c: 'Un trono sin rival se oxida. Cuando quieras la revancha, aquí estaré.', prize: { drusa: 3, sello_m: 3 } }
 };

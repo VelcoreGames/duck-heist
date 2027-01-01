@@ -258,7 +258,7 @@ const PARTES = {
     for (const [que, o] of [['pc', {}], ['celular', { ve: CEL, dedo: true }], ['inglés', { idioma: 'en' }]]) {
       const p = await abre(nav, { ...o, pagina: FORJ }), toca = l => o.dedo ? l.tap() : l.click(), b = p.locator('#rueda button'); await ver(p, '#rueda'); ok(await b.count() === 10, `${que}: están los diez elementos`); const gana = {};
       for (let i = 0; i < 10; i++) { await toca(b.nth(i)); const n = await b.nth(i).innerText(); ok(await p.locator('#gana-n').innerText() === n && await b.nth(i).getAttribute('aria-pressed') === 'true', `${que}: escoge ${n}`); gana[n] = await p.$$eval('#gana-si i', l => l.map(x => x.textContent)); }
-      ok(Object.values(gana).flat().every(n => D.elementos.some(e => [e.es, e.en].includes(n))), `${que}: cada ventaja es un elemento del juego`); const z = p.locator('#zonas button'); await ver(p, '#zonas'); ok(await z.count() === 12, `${que}: están las doce zonas`);
+      ok(Object.values(gana).flat().every(n => D.elementos.some(e => [e.es, e.en].includes(n))), `${que}: cada ventaja es un elemento del juego`); const z = p.locator('#zonas button'); await ver(p, '#zonas'); ok(await z.count() === 16, `${que}: están las dieciséis zonas`);
       for (let i = 0; i < 12; i++) { await toca(z.nth(i)); ok(await hasta(p, id => { const f = document.getElementById('zona-foto'); return f.src.includes(`mapa-${id}-`) && f.complete && f.naturalWidth > 0; }, 5000, await z.nth(i).getAttribute('data-zona')) && (await p.locator('#zona-dice').innerText()).length > 12, `${que}: ${await z.nth(i).innerText()} enseña su lugar`); } await cierra(p, `zaah ${que}`);
     }
     // La tabla de ventajas es la del juego.

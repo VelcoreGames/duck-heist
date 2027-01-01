@@ -6,7 +6,7 @@ import {
   type GameEngine,
 } from './game/engine';
 import { renderWorld } from './game/render';
-import { initAudio, setMusic, playUiSelect, playUiBack } from './game/audio';
+import { initAudio, preloadAudio, setMusic, playUiSelect, playUiBack } from './game/audio';
 import { GamepadInput, type PadAction } from './game/gamepad';
 import { TouchInput } from './game/touchInput';
 import Girar from './TouchControls';
@@ -68,8 +68,12 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
         w.duckHeistPartida=r;
       });
       // &atraco=1 juega armas, combinaciones, alerta, guardias y fuga (src/atraco/revision.ts).
+      // &sonido=1 revisa la banda, los efectos y la mezcla (src/sonido/revision.ts).
+      if(new URLSearchParams(window.location.search).get('sonido')==='1')void import('./sonido/revision').then(m=>m.revisarSonido()).then(r=>{(window as Window & {duckHeistSonido?:Pick<CheckReport,'passed'|'failures'>}).duckHeistSonido=r;});
       if(new URLSearchParams(window.location.search).get('atraco')==='1')void import('./atraco/revision').then(m=>m.revisarAtraco()).then(r=>{(window as Window & {duckHeistAtraco?:Pick<CheckReport,'passed'|'failures'>}).duckHeistAtraco=r;});
     }
+    // Las cintas de sonido bajan ya que el inicio se pintó.
+    const bajaSonido=window.setTimeout(preloadAudio,900);
     engineRef.current = engine;
     engine.onStateChange = () => {
       force(n => n + 1);
@@ -353,7 +357,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
 
     return () => {
       cancelAnimationFrame(rafRef.current);
-      setMusic('off');
+      window.clearTimeout(bajaSonido);setMusic('off');
       atras?.quita();
       padInput.reset(engine);
       document.removeEventListener('fullscreenchange', onFsChange);

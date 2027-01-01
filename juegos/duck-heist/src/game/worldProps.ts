@@ -96,6 +96,8 @@ const DURABLES=Array.from({length:floorHpBonus.length*OBSTACLES_PER_FLOOR},(_,ki
 
 export const obstacleMaxHp=(kind:number)=>DURABLES[kind]?.hp??18;
 export const obstacleMaterial=(kind:number)=>DURABLES[kind]?.material??'metal';
+/** A qué suena al romperse: lo de vidrio, a vidrio; lo demás, a su material. */
+export const obstacleSound=(kind:number)=>/display|screen|crystal|glass|masterpiece|painting|media_wall|diamond_(pile|mound|fountain)/.test(OBSTACLES[kind]??'')?'glass':obstacleMaterial(kind);
 export const obstacleDebrisColor=(kind:number)=>DURABLES[kind]?.debris??'#7a8588';
 
 /**

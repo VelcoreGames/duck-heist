@@ -47,7 +47,7 @@ export function updateGrenades(
         g.y = Math.max(20, Math.min(CANVAS_HEIGHT - 20, g.y + g.vy));
       }
       if (g.z <= 0) {
-        g.z = 0; g.airborne = false; g.vx *= .2; g.vy *= .2; playBounce();
+        g.z = 0; g.airborne = false; g.vx *= .2; g.vy *= .2; playBounce(g.x);
       }
     } else {
       g.vx *= .82; g.vy *= .82; g.x += g.vx; g.y += g.vy;
@@ -58,7 +58,7 @@ export function updateGrenades(
           hitEnemies: new Set(), burning: g.burning, explode: g.radius, focusTarget: -1, focusTime: 0,
           sourceWeapon: 'bread_grenade', deOtro: g.deOtro,
         }, content, false);
-        playExplosion();
+        playExplosion(g.x);
         list.splice(i, 1);
       }
     }

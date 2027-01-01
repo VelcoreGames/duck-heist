@@ -185,7 +185,7 @@ const PRINCIPAL = [
   { n: 'Tres orbes sobre el yunque', ok: F_('parte1'), d: 'Lleva los tres orbes a Brasa, en Aldea Yunque.' }
 ];
 const paso = () => PRINCIPAL.findIndex(p => !p.ok());
-function objective() { const p = PRINCIPAL[paso()]; return p ? tx(p.d) : 'Fin de la segunda parte. Cumple encargos, caza las armas únicas y abre los lugares que pedían un orbe: la Torre de Tormentas llegará en la siguiente.'; }
+function objective() { const p = PRINCIPAL[paso()]; return p ? tx(p.d) : FIN3(); }
 
 /* ---------- Encargos nuevos ---------- */
 Object.assign(QUESTS, {
