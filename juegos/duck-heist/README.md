@@ -9,7 +9,7 @@ Las rutas y los comandos de este documento son **desde esta carpeta** (`juegos/d
 | `src/` | El juego. `RouteApp.tsx` decide si se abre la versión de PC o la de celular |
 | `movil/` | La app de Duck Heist Móvil: iconos, manifiesto y Android |
 | `tools/` | Pruebas y generadores de dibujos |
-| `docs/` | Diseños y planes de cada parte, la dirección musical y qué revisa `?auditoria=1` |
+| `docs/` | Diseños y planes de cada parte, qué canción va en cada lugar y qué revisa `?auditoria=1` |
 
 ## Rutas del juego
 
@@ -329,6 +329,33 @@ Las reglas viven en `supabase/migrations/20270105_marcas.sql`: dos tablas cerrad
 
 Resultado de la 1.3, en PC y en celular: 597 comprobaciones del Atraco y lo demás en cada aparato, 632 del motor, 3,574 de la partida, 1,154 de los menús en cada tamaño de celular y 1,160 en cada uno de PC, sin fallas; 12 de la base y ocho situaciones con dos cuentas a la vez.
 
+## El sonido (`src/sonido/`)
+
+El juego pide sonidos por `src/game/audio.ts` (`playShoot`, `setMusic`…) y no sabe nada más. Qué canción va en cada lugar está en [`docs/musica.md`](docs/musica.md); de dónde sale cada grabación, sus permisos y cómo volver a hacerlas, en [`tools/sonidos/SONIDOS.md`](tools/sonidos/SONIDOS.md).
+
+| Archivo | Qué hace |
+|---|---|
+| `mezcla.ts` | La consola: volúmenes, eco, cuánto se agacha la música y el freno para que nada truene |
+| `cinta.ts`, `cinta/` | Las dos grabaciones con todo adentro (256 efectos y las notas de la banda) y el mapa de dónde empieza cada sonido |
+| `efectos.ts` | Toca un efecto: versión distinta cada vez, en su lado de la sala y sin amontonarse |
+| `canciones.ts` | Las 27 canciones, escritas en texto: acordes, golpes y melodías |
+| `partitura.ts`, `musica.ts` | Leen la canción y la tocan en vivo con el reloj del audio, según la tensión de la sala |
+| `revision.ts` | La revisión. Solo se carga con `?auditoria=1&sonido=1` |
+
+- **Nada se baja antes de abrir el juego.** Las dos grabaciones (1.7 MB) llegan un segundo después y el celular las guarda para jugar sin internet. Mientras llegan, el juego va mudo; nunca se espera.
+- **El sonido no toca la partida:** no tira los dados del atraco ni cambia un cuadro.
+- **La banda va medio segundo adelantada** y hasta uno si el juego se traba. Por eso no se atrasa en un celular lento.
+- **Todo sale más fuerte que antes de la 1.6:** la música subió unos 25 decibeles y los efectos unos 23 con los mismos volúmenes guardados. El freno entra a los -6 dB y nada truena.
+- **Para cambiar una canción** edita su texto en `canciones.ts`. Para un efecto, `tools/sonidos/efectos.py` y vuelve a hacer la grabación.
+
+### Cómo se comprueba
+
+- `node tools/sonido_prueba.cjs revisa pc|cel`: que cada sonido y cada canción suenen de verdad, que la banda no desafine ni se atrase, y que volúmenes, silencio y pausa cumplan. Si cambiaste algo de `src/sonido/`, vuelve a prender el servidor antes.
+- `node tools/sonido_prueba.cjs costo pc|cel`: cuánto procesador gasta en una pelea, con el procesador frenado cuatro veces.
+- El oído decide: la revisión mide volumen, tono y tiempo, no si gusta.
+
+Resultado de la 1.6: 1,439 comprobaciones del sonido en PC y 1,439 en celular, sin fallas. En una pelea llena gasta 1.6 % del procesador frenado cuatro veces y la banda no se corta ni una vez. También suena sin internet en el juego compilado. Las demás revisiones pasan igual en cada aparato: 632 del motor, 3,574 de la partida, 597 del Atraco, 1,162 de los menús en cada tamaño de celular y 1,168 en cada uno de PC.
+
 ## La app de Duck Heist Móvil (`movil/`, `src/movil/`)
 
 Se instala desde `velcoregames.com/duck-heist-movil/?instalar` (en la página del juego, `/juegos/duck-heist/`) o desde Ajustes → Pantalla. Hay dos formas: la del navegador y un APK para Android. Las dos abren **el juego publicado**, comparten partida y cuenta con el navegador (en iPhone la partida va aparte, salvo con cuenta). El juego se actualiza solo al publicar; la app de Android además pide actualizarse, para que las dos lleven siempre el mismo número.
@@ -347,7 +374,7 @@ Cada vez que cambie el juego:
 1. Termina los cambios y sube la versión, con el SDK de Android y Gradle 8.14 instalados. Esto cambia `movil/app.json`, compila la app, la prueba y deja solo el APK nuevo en `movil/publico/descargas/`:
 
    ```bash
-   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 1.5
+   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 1.6
    ```
 
 2. Si cambió la app misma (`movil/android/`), instala ese APK en un Android, de verdad o simulado, encima del anterior, y ábrelo. Las pruebas no bastan: la 1.0 las pasaba y se cerraba al abrir.

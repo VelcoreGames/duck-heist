@@ -118,3 +118,7 @@ export const GAME_VERSION_LABEL = `Versión ${GAME_VERSION}`;
 // 1.5: entrar con Google y tu perfil a la vista, en PC y en celular: el inicio y Ajustes dicen con qué cuenta entraste y si tu sesión está iniciada.
 //           A quien juega como invitado se le ofrece la cuenta otra vez a los tres días, con "Ahora no" a la mano. Es la misma cuenta de todos los juegos.
 //           Los códigos, los precios, los premios y los guardados quedan igual.
+// 1.6: sonido nuevo de principio a fin, en PC y en celular. 256 efectos hechos para el juego: cada arma suena a lo que avienta, cada guardia a su tiro
+//           y cada mueble a su material, y se oye de qué lado de la sala viene cada cosa. Veintisiete canciones propias que una banda toca en vivo:
+//           crece con los guardias, se calma cuando acabas y cambia en cada piso, tramo, sala y jefe. El juego ya no suena bajito. También sin internet.
+//           Los volúmenes que ya escogiste, los códigos, los precios, los premios y los guardados quedan igual.
