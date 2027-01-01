@@ -34,9 +34,9 @@ function baseStat(w, k) {
   if (w.br) b *= BRANCH[w.br].up[k] || 1;
   if (w.relic) b *= 1.06;
   if (w.fus) b *= ALMAS[k];
-  if (w.tp) b *= 1 + TEMPLE * w.tp;
   const v = (2 * b + w.iv[i]) * w.lv / 100;
-  return k === 'ps' ? Math.floor(v) + w.lv + 12 : Math.floor(v) + 5;
+  const r = k === 'ps' ? Math.floor(v) + w.lv + 12 : Math.floor(v) + 5;
+  return w.tp ? r + Math.max(w.tp, Math.floor(r * TEMPLE * w.tp)) : r;   // cada mejora sube al menos un punto
 }
 const maxHp = w => baseStat(w, 'ps');
 const critOf = w => FAM[w.f].cr + (w.br ? BRANCH[w.br].cr || 0 : 0) + (w.fus ? ALMAS.cr : 0);
