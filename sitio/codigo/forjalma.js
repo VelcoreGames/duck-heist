@@ -75,3 +75,57 @@
   botones.forEach(b => b.addEventListener('click', () => { cual = b; botones.forEach(x => x.setAttribute('aria-pressed', String(x === b))); dice(); $('zona-foto').src = `/media/forjalma/mapa-${b.dataset.zona}-v7.webp`; }));
   alCambiarIdioma.push(dice);
 }
+
+/* ===== Las doce leyendas: una sobre su altar y las demás a la mano ===== */
+vitrina($('vit-leyendas'), { mini:(li, i) => `<i style="--n:${i}"></i>`, cada:3600 });
+
+/* ===== El duelo: se turnan para pegar. Todo depende de tocar cuando el aro grande se junta con el chico ===== */
+{
+  const caja = $('duelo'), boton = $('pega'), x = $('c-aro').getContext('2d'), CX = 165, CY = 72, CHICO = 17, DESDE = 92, VOCES = {
+    espera:['Vhorr te espera. ¿Te animas?','Vhorr is waiting. Up for it?'], pegas:['Te toca: pega justo a tiempo.','Your turn: strike right on time.'], cubres:['¡Te ataca! Cúbrete justo a tiempo.','He attacks! Guard right on time.'],
+    justo:['¡Justo! Le diste con todo.','Perfect! You hit him hard.'], bien:['Bien. Casi perfecto.','Good. Almost perfect.'], fuera:['Le pegas, pero sin fuerza.','You hit, but without much force.'],
+    cubre:['¡Bien cubierto! Casi no te hizo nada.','Great guard! He barely scratched you.'], medio:['Te cubriste a medias.','You half blocked it.'], duele:['Ese sí te dolió.','That one hurt.'],
+    gana:['¡Cayó! En el juego trae diez armas, y esta era solo una.','He’s down! In the game he carries ten weapons, and this was only one.'], pierde:['Te tumbó. Aquí no se pierde nada: otra vez.','He knocked you down. Nothing’s lost here: try again.'],
+  };
+  let el = 100, tu = 100, fase = 'fuera', turno = 0, t0 = 0, dura = 1300, letras = [], chispas = [], corre = 0, frase = 'espera', antes = 0, reloj = 0;
+  const voz = f => { frase = f; $('duelo-voz').textContent = di(...VOCES[f]); };
+  const vida = () => { [['v-el', el], ['v-tu', tu]].forEach(([id, v]) => { $(id).style.transform = `scaleX(${v / 100})`; $(id).classList.toggle('poca', v < 35); }); };
+  const mueve = c => { caja.classList.remove('golpe', 'recibe'); void caja.offsetWidth; caja.classList.add(c); };
+  const radio = t => DESDE - (DESDE - CHICO) * Math.min(1.25, (t - t0) / dura);
+  function aro(r, color){
+    const n = Math.max(20, Math.round(r * 1.5)), puntos = Array.from({ length:n }, (_, i) => [Math.round(CX + Math.cos(i / n * Math.PI * 2) * r), Math.round(CY + Math.sin(i / n * Math.PI * 2) * r), i % 4 === 3]);
+    x.fillStyle = '#1c0a14'; for (const [a, b] of puntos) x.fillRect(a - 2, b - 2, 7, 7); // orilla oscura, para que se distinga de la armadura
+    x.fillStyle = color; for (const [a, b, hueco] of puntos) if (!hueco) x.fillRect(a, b, 3, 3);
+  }
+  function cuadro(t){
+    const dt = Math.min(.05, (t - (antes || t)) / 1000); antes = t; x.clearRect(0, 0, 340, 254);
+    if (fase === 'aro') {
+      const r = radio(t), cerca = Math.abs(r - CHICO), color = turno % 2 ? '#ff8a70' : '#ffe8b0';
+      if (r > 2) aro(r, cerca < 5 ? '#ffc23c' : color); aro(CHICO, cerca < 5 ? '#ffc23c' : '#fff');
+      if (r < CHICO - 14) resuelve(99);
+    }
+    chispas = chispas.filter(c => (c.v -= dt) > 0); chispas.forEach(c => { c.x += c.a * dt; c.y += c.b * dt; c.b += 190 * dt; x.fillStyle = c.c; x.fillRect(Math.round(c.x), Math.round(c.y), c.s, c.s); });
+    letras = letras.filter(l => (l.v -= dt) > 0); x.textAlign = 'center'; letras.forEach(l => { l.y -= 26 * dt; x.font = `${l.s}px ${getComputedStyle(caja).getPropertyValue('--letra')}`; x.fillStyle = '#1c0a14'; for (const [a, b] of [[1,1],[-1,1],[1,-1],[-1,-1]]) x.fillText(l.t, l.x + a, l.y + b); x.fillStyle = l.c; x.fillText(l.t, l.x, l.y); });
+    corre = fase === 'aro' || chispas.length || letras.length ? requestAnimationFrame(cuadro) : 0; if (!corre) antes = 0;
+  }
+  const anda = () => { if (!corre) corre = requestAnimationFrame(cuadro); };
+  function salta(n, X, Y, colores){ if (QUIETO) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.3, f = 40 + Math.random() * 130; chispas.push({ x:X, y:Y, a:Math.cos(a) * f, b:Math.sin(a) * f - 40, v:.35 + Math.random() * .45, s:1 + (Math.random() * 3 | 0), c:colores[i % colores.length] }); } }
+  function empieza(){ el = tu = 100; turno = 0; caja.classList.remove('cae'); caja.classList.add('va'); vida(); sigue(); }
+  function sigue(){ const ataca = !(turno % 2); voz(ataca ? 'pegas' : 'cubres'); fase = 'pausa'; reloj = setTimeout(() => { fase = 'aro'; dura = Math.max(760, 1350 - turno * 70); t0 = performance.now(); anda(); }, 620); }
+  function acaba(gana){ fase = 'fuera'; voz(gana ? 'gana' : 'pierde'); caja.classList.toggle('cae', gana); caja.classList.remove('va'); $('pega-t').textContent = di('Otra vez', 'Again'); boton.dataset.otra = 1; if (gana) salta(70, CX, CY + 30, ['#ffc23c','#fff3b0','#ff7a3c','#fff']); anda(); }
+  /** `lejos`: a cuántos pixeles estaba el aro grande del chico al tocar. */
+  function resuelve(lejos){
+    if (fase !== 'aro') return; fase = 'pausa'; const n = lejos < 5 ? 2 : lejos < 14 ? 1 : 0;
+    if (!(turno % 2)) { const d = [9, 19, 32][n]; el = Math.max(0, el - d); voz(['fuera','bien','justo'][n]); mueve('golpe'); letras.push({ t:n === 2 ? `¡${d}!` : `${d}`, x:CX, y:CY - 12, v:.9, s:n === 2 ? 44 : 30, c:['#fff','#ffe8b0','#ffc23c'][n] }); salta([6, 16, 38][n], CX, CY, ['#fff','#ffc23c','#8fd8ff']); }
+    else { const d = [30, 15, 3][n]; tu = Math.max(0, tu - d); voz(['duele','medio','cubre'][n]); if (n < 2) mueve('recibe'); letras.push({ t:`-${d}`, x:CX, y:190, v:.9, s:n ? 28 : 40, c:n === 2 ? '#8fd8ff' : '#ff8a70' }); salta([26, 12, 20][n], CX, 200, n === 2 ? ['#8fd8ff','#fff'] : ['#ff5a3c','#ffc23c']); }
+    vida(); anda(); turno++; reloj = setTimeout(() => (el <= 0 ? acaba(true) : tu <= 0 ? acaba(false) : sigue()), 1000);
+  }
+  const toca = () => { if (fase === 'fuera') empieza(); else if (fase === 'aro') resuelve(Math.abs(radio(performance.now()) - CHICO)); };
+  // Con el dedo o el ratón cuenta al bajar, no al soltar: así el golpe cae cuando uno lo siente
+  boton.addEventListener('pointerdown', e => { if (e.button) return; boton.dataset.ya = 1; toca(); });
+  boton.addEventListener('click', () => { if (boton.dataset.ya) delete boton.dataset.ya; else toca(); });
+  boton.addEventListener('keydown', e => { if (e.repeat || !/^(z| |enter)$/i.test(e.key)) return; e.preventDefault(); toca(); });
+  // Si sale de la pantalla a media pelea, espera a que vuelvas
+  new IntersectionObserver(en => { if (en[0].isIntersecting || fase === 'fuera') return; clearTimeout(reloj); fase = 'fuera'; caja.classList.remove('va'); voz('espera'); $('pega-t').textContent = di('Pelear', 'Fight'); }).observe(caja);
+  vida(); voz('espera'); alCambiarIdioma.push(() => { voz(frase); $('pega-t').textContent = boton.dataset.otra ? di('Otra vez', 'Again') : di('Pelear', 'Fight'); });
+}

@@ -36,6 +36,16 @@ function saca(anima){
 new IntersectionObserver((en, o) => { if (en[0].isIntersecting) { o.disconnect(); saca(false); } }, { rootMargin:'500px' }).observe(mesa);
 mazo.addEventListener('click', () => saca(true)); $('sacar').addEventListener('click', () => saca(true));
 
+/* ===== La misma partida en tres celulares: corren juntos y Ana, la de en medio, marca el paso ===== */
+{
+  const fila = $('jz'), b = $('jz-ver'), v = [fila.querySelector('.jz-ana video'), ...fila.querySelectorAll('.jz-beto video,.jz-lupe video')]; let quiere = !QUIETO && !navigator.connection?.saveData, ve = false;
+  const corre = si => { if (si) { v.forEach(x => { const f = x.querySelector('source'); if (!f.src) { f.src = f.dataset.src; x.load(); } x.play().catch(() => {}); }); } else v.forEach(x => x.pause()); };
+  ['play','pause'].forEach(n => v[0].addEventListener(n, () => { b.classList.toggle('pausa', v[0].paused); labels(); }));
+  v[0].addEventListener('timeupdate', () => v.slice(1).forEach(x => { if (x.readyState > 1 && Math.abs(x.currentTime - v[0].currentTime) > .25) x.currentTime = v[0].currentTime; }));
+  b.addEventListener('click', () => { quiere = v[0].paused; corre(quiere); });
+  new IntersectionObserver(en => { ve = en[0].isIntersecting; if (quiere || !ve) corre(ve); }, { threshold:.2 }).observe(fila);
+}
+
 /* ===== Los 44 juegos: al tocar uno sale su captura y cómo va ===== */
 {
   const botones = [...document.querySelectorAll('.modos button')]; let cual = botones[0], tocado = false;

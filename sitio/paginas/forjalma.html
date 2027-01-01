@@ -37,10 +37,17 @@
 
 <section class="tramo forj-combate" id="combate" aria-labelledby="t-combate">
   <div class="caja">
-    <img class="px" src="/media/fotos/forjalma/aro-v7.webp" width="1280" height="720" loading="lazy" alt="">
+    <div class="duelo" id="duelo">
+      <img class="px" src="/media/forjalma/vhorr-v7.webp" width="1020" height="762" loading="lazy" alt="">
+      <canvas id="c-aro" width="340" height="254" aria-hidden="true"></canvas>
+      <div class="vida vida-el"><b>Vhorr</b><i><em id="v-el"></em></i></div>
+      <div class="vida vida-tu"><b>Aldebaran</b><i><em id="v-tu"></em></i></div>
+      <button type="button" id="pega" aria-describedby="duelo-voz"><span id="pega-t">[[Pelear||Fight]]</span></button>
+      <p class="ventana" id="duelo-voz" role="status"></p>
+    </div>
     <div>
       <h2 id="t-combate">[[Espera el aro y pega||Wait for the ring, then strike]]</h2>
-      <p>[[Presiona justo cuando el aro se cierre: pegas más fuerte, y si te atacan, te quitan menos. Fallar no te castiga. Si prefieres pensar cada turno con calma, déjalo en automático.||Press just as the ring closes to hit harder, or to take less damage when you’re attacked. A miss costs you nothing. If you’d rather think each turn through in peace, leave it on automatic.]]</p>
+      <p>[[Presiona justo cuando el aro se cierre: pegas más fuerte, y si te atacan, te quitan menos. Fallar no te castiga. Si prefieres pensar cada turno con calma, déjalo en automático. Pruébalo aquí: toca a Vhorr justo cuando el aro grande se junte con el chico.||Press just as the ring closes to hit harder, or to take less damage when you’re attacked. A miss costs you nothing. If you’d rather think each turn through in peace, leave it on automatic. Try it here: tap Vhorr just as the big ring meets the small one.]]</p>
     </div>
     <dl class="forj-como">
       <div><dt>[[Tres dificultades||Three difficulty levels]]</dt><dd>[[Historia, Normal o Leyenda. La cambias a media partida, cuando quieras.||Story, Normal or Legend. Switch mid-game whenever you like.]]</dd></div>
@@ -53,20 +60,22 @@
 <section class="tramo forj-leyendas" id="leyendas" aria-labelledby="t-leyendas">
   <div class="caja">
     <div class="cab"><h2 id="t-leyendas">[[Doce armas que ya conocías||Twelve weapons you already knew]]</h2><p>[[Salen de mitos y libros, y están escondidas por todo Zaah. Cada una te reta antes de irse contigo. Son del tipo Mito, al que ningún elemento normal le pega de más, y no se pueden fusionar.||They come from myths and books, and they’re hidden all over Zaah. Each one challenges you before it joins you. They belong to the Myth type, which no ordinary element hits harder, and they can’t be fused.]]</p></div>
+    <div class="vitrina" id="vit-leyendas" data-de="Armas legendarias|Legendary weapons">
     <ul>
-      <li><i style="--n:0" aria-hidden="true"></i><h3>[[Excálibur||Excalibur]]</h3><p>[[Leyenda del rey Arturo||Arthurian legend]]</p></li>
-      <li><i style="--n:1" aria-hidden="true"></i><h3>[[Kusanagi||Kusanagi]]</h3><p>[[Crónicas antiguas de Japón||Ancient Japanese chronicles]]</p></li>
-      <li><i style="--n:2" aria-hidden="true"></i><h3>[[Colmillos de Drácula||Dracula’s Fangs]]</h3><p>[[Drácula, de Bram Stoker||Dracula, by Bram Stoker]]</p></li>
-      <li><i style="--n:3" aria-hidden="true"></i><h3>[[Hoz de Cronos||Scythe of Cronus]]</h3><p>[[Mitología griega||Greek mythology]]</p></li>
-      <li><i style="--n:4" aria-hidden="true"></i><h3>[[Hacha de Hojalata||The Tin Axe]]</h3><p>[[El mago de Oz, de L. Frank Baum||The Wizard of Oz, by L. Frank Baum]]</p></li>
-      <li><i style="--n:5" aria-hidden="true"></i><h3>[[Mjölnir||Mjölnir]]</h3><p>[[Mitología nórdica||Norse mythology]]</p></li>
-      <li><i style="--n:6" aria-hidden="true"></i><h3>[[Espada Vorpal||Vorpal Sword]]</h3><p>[[Alicia a través del espejo, de Lewis Carroll||Through the Looking-Glass, by Lewis Carroll]]</p></li>
-      <li><i style="--n:7" aria-hidden="true"></i><h3>[[Garras de Nemea||Claws of Nemea]]</h3><p>[[Los doce trabajos de Hércules||The twelve labors of Hercules]]</p></li>
-      <li><i style="--n:8" aria-hidden="true"></i><h3>[[Lanza de Don Quijote||Don Quixote’s Lance]]</h3><p>[[Don Quijote, de Miguel de Cervantes||Don Quixote, by Miguel de Cervantes]]</p></li>
-      <li><i style="--n:9" aria-hidden="true"></i><h3>[[Rostro de Medusa||Face of Medusa]]</h3><p>[[El mito de Perseo y Atenea||The myth of Perseus and Athena]]</p></li>
-      <li><i style="--n:10" aria-hidden="true"></i><h3>[[Arco de Robin Hood||Robin Hood’s Bow]]</h3><p>[[Baladas de Sherwood||The ballads of Sherwood]]</p></li>
-      <li><i style="--n:11" aria-hidden="true"></i><h3>[[Bastón del Rey Mono||Staff of the Monkey King]]</h3><p>[[Viaje al Oeste||Journey to the West]]</p></li>
+      <li style="--n:0"><i aria-hidden="true"></i><div><h3>[[Excálibur||Excalibur]]</h3><p>[[Leyenda del rey Arturo||Arthurian legend]]</p></div></li>
+      <li style="--n:1"><i aria-hidden="true"></i><div><h3>[[Kusanagi||Kusanagi]]</h3><p>[[Crónicas antiguas de Japón||Ancient Japanese chronicles]]</p></div></li>
+      <li style="--n:2"><i aria-hidden="true"></i><div><h3>[[Colmillos de Drácula||Dracula’s Fangs]]</h3><p>[[Drácula, de Bram Stoker||Dracula, by Bram Stoker]]</p></div></li>
+      <li style="--n:3"><i aria-hidden="true"></i><div><h3>[[Hoz de Cronos||Scythe of Cronus]]</h3><p>[[Mitología griega||Greek mythology]]</p></div></li>
+      <li style="--n:4"><i aria-hidden="true"></i><div><h3>[[Hacha de Hojalata||The Tin Axe]]</h3><p>[[El mago de Oz, de L. Frank Baum||The Wizard of Oz, by L. Frank Baum]]</p></div></li>
+      <li style="--n:5"><i aria-hidden="true"></i><div><h3>[[Mjölnir||Mjölnir]]</h3><p>[[Mitología nórdica||Norse mythology]]</p></div></li>
+      <li style="--n:6"><i aria-hidden="true"></i><div><h3>[[Espada Vorpal||Vorpal Sword]]</h3><p>[[Alicia a través del espejo, de Lewis Carroll||Through the Looking-Glass, by Lewis Carroll]]</p></div></li>
+      <li style="--n:7"><i aria-hidden="true"></i><div><h3>[[Garras de Nemea||Claws of Nemea]]</h3><p>[[Los doce trabajos de Hércules||The twelve labors of Hercules]]</p></div></li>
+      <li style="--n:8"><i aria-hidden="true"></i><div><h3>[[Lanza de Don Quijote||Don Quixote’s Lance]]</h3><p>[[Don Quijote, de Miguel de Cervantes||Don Quixote, by Miguel de Cervantes]]</p></div></li>
+      <li style="--n:9"><i aria-hidden="true"></i><div><h3>[[Rostro de Medusa||Face of Medusa]]</h3><p>[[El mito de Perseo y Atenea||The myth of Perseus and Athena]]</p></div></li>
+      <li style="--n:10"><i aria-hidden="true"></i><div><h3>[[Arco de Robin Hood||Robin Hood’s Bow]]</h3><p>[[Baladas de Sherwood||The ballads of Sherwood]]</p></div></li>
+      <li style="--n:11"><i aria-hidden="true"></i><div><h3>[[Bastón del Rey Mono||Staff of the Monkey King]]</h3><p>[[Viaje al Oeste||Journey to the West]]</p></div></li>
     </ul>
+    </div>
   </div>
 </section>
 
@@ -136,6 +145,7 @@
 <section class="tramo maestros" id="corrompidos" aria-labelledby="t-corrompidos">
   <div class="caja">
     <h2 id="t-corrompidos">[[Los conociste antes de que cayeran||You knew them before they fell]]</h2>
+    <div class="pasa">
     <ul>
       <li><img class="px" src="/media/forjalma/vera-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Vera, orbe del Viento||Vera, Wind orb]]</h3><p>[[La cazadora que te enseña a domar entra sola a la cueva. Cuando la encuentras, es su arco el que la maneja a ella.||The hunter who teaches you to tame weapons enters the cave alone. When you find her, it’s the bow that wields her.]]</p></div></li>
       <li><img class="px" src="/media/forjalma/silvana-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Silvana, orbe de Natura||Silvana, Nature orb]]</h3><p>[[Te pide que la detengas si no vuelve al amanecer. Trae cinco armas, todas de Natura.||She asks you to stop her if she isn’t back by dawn. She carries five weapons, all of them Nature.]]</p></div></li>
@@ -148,6 +158,7 @@
       <li><img class="px" src="/media/forjalma/tomas-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Tomás, orbe de la Sombra||Tomás, Shadow orb]]</h3><p>[[El viejo de la plaza, el amigo de tu abuelo. Lleva semanas hablándole a una tumba vacía.||The old man from the square, your grandfather’s friend. He has spent weeks talking to an empty grave.]]</p></div></li>
       <li><img class="px" src="/media/forjalma/vhorr-v7.webp" width="1020" height="762" loading="lazy" alt=""><div class="ventana"><h3>[[Vhorr, el Primer Herrero||Vhorr, the First Blacksmith]]</h3><p>[[Diez armas, una de cada elemento, y cinco caras que cambian en plena pelea. El décimo orbe lo guarda alguien que preferimos no contarte aquí.||Ten weapons, one of each element, and five faces that change mid-fight. The tenth orb is held by someone we’d rather not tell you about here.]]</p></div></li>
     </ul>
+    </div>
   </div>
 </section>
 

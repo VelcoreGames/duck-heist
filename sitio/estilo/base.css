@@ -115,3 +115,4 @@ html[data-lang="en"] body [lang="es"]{display:none!important}
 /* Con los dedos, todo lo que se toca mide al menos 44 px */
 .dedo .marca,.dedo .barra .btn{min-height:44px}.dedo .redondo{width:44px;height:44px}.dedo .idioma button{min-width:44px;min-height:44px}.dedo .pie-links{row-gap:0}
 .dedo .nav a,.dedo .pie-links a,.dedo .pie-links button,.dedo .otros .enlace,.dedo .cab .enlace,.dedo .correo{display:inline-flex;align-items:center;min-width:44px;min-height:44px}
+@media (max-width:359px){.barra .marca .games{display:none}}

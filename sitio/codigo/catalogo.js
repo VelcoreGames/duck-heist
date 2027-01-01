@@ -42,25 +42,3 @@
   addEventListener('popstate', () => { lee(); pinta(); });
   forma.hidden = false; lee(); alCambiarIdioma.push(pinta);
 }
-
-/* ===== La partida de cada juego sobre su cartel: con ratón o teclado, el que señalas; con el dedo, los que se ven, una vez cada uno ===== */
-if (!QUIETO) {
-  const l = [...document.querySelectorAll('#lista [data-partida]')], catalogo = document.querySelector('.catalogo'); let va = null;
-  const quita = () => { if (!va) return; const v = va.querySelector('.partida'); v.classList.remove('va'); setTimeout(() => { if (!v.classList.contains('va')) v.pause(); }, 560); va = null; };
-  function pon(c, x = 50, y = 50){
-    if (va === c) return; quita(); va = c; let v = c.querySelector('.partida');
-    if (!v) { v = Object.assign(document.createElement('video'), { className:'partida', muted:true, loop:true, playsInline:true, poster:`${c.dataset.partida}.webp`, src:`${c.dataset.partida}.mp4` }); v.tabIndex = -1; c.querySelector('.arte').append(v); }
-    v.style.setProperty('--px', `${x}%`); v.style.setProperty('--py', `${y}%`); v.getBoundingClientRect();
-    v.play().then(() => va === c && v.classList.add('va')).catch(() => { if (va === c) va = null; });
-  }
-  if (matchMedia('(hover: hover)').matches) for (const c of l) {
-    c.addEventListener('pointerenter', e => { const r = c.querySelector('.arte').getBoundingClientRect(); catalogo.style.setProperty('--foco', `${(r.left + r.width / 2) / innerWidth * 100}%`); pon(c, (e.clientX - r.left) / r.width * 100, (e.clientY - r.top) / r.height * 100); });
-    c.addEventListener('pointerleave', quita);
-  } else if (!navigator.connection?.saveData) {
-    const seVen = new Set(), vistos = new Set(); let turno = 0;
-    const sigue = () => { clearTimeout(turno); quita(); const c = l.find(x => seVen.has(x) && !vistos.has(x) && !x.hidden); if (!c) return; turno = setTimeout(() => { vistos.add(c); pon(c); turno = setTimeout(sigue, 4500); }, 700); };
-    const ojo = new IntersectionObserver(es => { es.forEach(e => seVen[e.isIntersecting ? 'add' : 'delete'](e.target)); if (!va || !seVen.has(va)) sigue(); }, { threshold:.75 });
-    l.forEach(c => ojo.observe(c));
-  }
-  for (const c of l) { c.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) pon(c); }); c.addEventListener('focusout', quita); }
-}

@@ -13,10 +13,11 @@
   </div>
 </section>
 
+<section class="ret-peli" aria-label="RETUMBO">{{video}}</section>
+
 <section class="tramo ret-abajo">
   <div class="caja">
     {{datos}}
-    <figure>{{video}}</figure>
     <dl class="ret-como">
       <div><dt>[[Escucha antes de moverte||Listen before you move]]</dt><dd>[[Un pulso corre por el suelo y enciende lo que te sirve y lo que te busca.||A pulse runs across the ground and lights up what you can use and what is after you.]]</dd></div>
       <div><dt>[[Toca su canción||Play its song]]</dt><dd>[[El coatí te canta cuatro notas. Repítelas con la ocarina y se va contigo. Entre más grande el animal, más larga su canción.||The coati sings you four notes. Play them back on the ocarina and it comes with you. The bigger the animal, the longer its song.]]</dd></div>
@@ -62,17 +63,19 @@
 <section class="tramo criaturas" id="criaturas" aria-labelledby="t-criaturas">
   <div class="caja">
     <h2 id="t-criaturas">[[Quién más vive ahí||Who else lives there]]</h2>
+    <div class="vitrina" id="fauna" data-de="Animales|Animals">
     <ul>
-      <li><img src="/media/ret-coati-v2.webp" width="800" height="600" loading="lazy" alt=""><h3>[[Coatí||Coati]]</h3><p>[[Curioso y de cola anillada. Agáchate, espera a que cante y repite su canción. Si se va contigo, junta ramas, fibra, piedras y fruta.||Curious, with a ringed tail. Crouch, wait for it to sing and play its song back. Once it joins you, it gathers branches, fiber, stones and fruit.]]</p></li>
-      <li><img src="/media/ret-guacamaya-v2.webp" width="800" height="600" loading="lazy" alt=""><h3>[[Guacamaya||Macaw]]</h3><p>[[Si corres, vuela. De mascota te avisa de lejos cuando algo viene y te deja escuchar más allá.||Run and it takes off. As a pet it warns you from afar when something is coming, and lets you hear farther.]]</p></li>
-      <li><img src="/media/ret-pecari-v2.webp" width="800" height="600" loading="lazy" alt=""><h3>[[Pecarí||Peccary]]</h3><p>[[Anda en grupo y truena los dientes antes de embestir. Con un cebo se calma, y de tu lado pelea por ti.||It lives in groups and clacks its teeth before charging. Bait calms it down, and once on your side it fights for you.]]</p></li>
-      <li><img src="/media/ret-tapir-v2.webp" width="800" height="600" loading="lazy" alt=""><h3>[[Tapir||Tapir]]</h3><p>[[Grande y tranquilo si llegas despacio. Lo montas, carga mucho y cruza el agua sin cansarse.||Big and calm if you come slowly. You can ride it, it carries a lot and it crosses water without tiring.]]</p></li>
-      <li><img src="/media/ret-venado-v2.webp" width="800" height="600" loading="lazy" alt=""><h3>[[Venado||Deer]]</h3><p>[[Oye y ve de muy lejos, así que tira un cebo y espera. Montado en él saltas muy alto.||It hears and sees from very far, so throw some bait and wait. On its back you jump really high.]]</p></li>
-      <li><img src="/media/ret-caballo-v2.webp" width="800" height="600" loading="lazy" alt=""><h3>[[Caballo||Horse]]</h3><p>[[Vive en manada. Su canción tiene siete notas, y aprenderla vale la pena: nada en la isla corre más.||It lives in a herd. Its song has seven notes, and it’s worth learning: nothing on the island runs faster.]]</p></li>
-      <li><img src="/media/ret-jaguar-v2.webp" width="800" height="600" loading="lazy" alt=""><h3>[[Jaguar||Jaguar]]</h3><p>[[Caza de noche, guiado por lo que oye. Le teme al fuego. También se doma: con carne, ocho notas y mucha calma.||It hunts at night, led by what it hears. It’s afraid of fire. It can be tamed too: with meat, eight notes and a steady hand.]]</p></li>
-      <li><img src="/media/ret-cocodrilo-v2.webp" width="800" height="600" loading="lazy" alt=""><h3>[[Cocodrilo||Crocodile]]</h3><p>[[En la orilla parece un tronco. No se doma: mira bien antes de meterte al agua.||On the shore it looks like a log. It can’t be tamed, so look closely before you get in the water.]]</p></li>
-      <li><img src="/media/ret-cascabel-v2.webp" width="800" height="600" loading="lazy" alt=""><h3>[[Cascabel||Rattlesnake]]</h3><p>[[Suena antes de morder. Si la oyes cerca, da un paso atrás. Tampoco se doma.||It rattles before it bites. If you hear it close by, step back. It can’t be tamed either.]]</p></li>
+      <li><img src="/media/ret-coati-v2.webp" width="800" height="600" loading="lazy" alt=""><div><p class="doma">[[Se doma con cuatro notas||Tamed with four notes]]</p><h3>[[Coatí||Coati]]</h3><p>[[Curioso y de cola anillada. Agáchate, espera a que cante y repite su canción. Si se va contigo, junta ramas, fibra, piedras y fruta.||Curious, with a ringed tail. Crouch, wait for it to sing and play its song back. Once it joins you, it gathers branches, fiber, stones and fruit.]]</p></div></li>
+      <li><img src="/media/ret-guacamaya-v2.webp" width="800" height="600" loading="lazy" alt=""><div><p class="doma">[[Se doma||Can be tamed]]</p><h3>[[Guacamaya||Macaw]]</h3><p>[[Si corres, vuela. De mascota te avisa de lejos cuando algo viene y te deja escuchar más allá.||Run and it takes off. As a pet it warns you from afar when something is coming, and lets you hear farther.]]</p></div></li>
+      <li><img src="/media/ret-pecari-v2.webp" width="800" height="600" loading="lazy" alt=""><div><p class="doma">[[Se doma||Can be tamed]]</p><h3>[[Pecarí||Peccary]]</h3><p>[[Anda en grupo y truena los dientes antes de embestir. Con un cebo se calma, y de tu lado pelea por ti.||It lives in groups and clacks its teeth before charging. Bait calms it down, and once on your side it fights for you.]]</p></div></li>
+      <li><img src="/media/ret-tapir-v2.webp" width="800" height="600" loading="lazy" alt=""><div><p class="doma">[[Se doma y lo montas||Can be tamed and ridden]]</p><h3>[[Tapir||Tapir]]</h3><p>[[Grande y tranquilo si llegas despacio. Lo montas, carga mucho y cruza el agua sin cansarse.||Big and calm if you come slowly. You can ride it, it carries a lot and it crosses water without tiring.]]</p></div></li>
+      <li><img src="/media/ret-venado-v2.webp" width="800" height="600" loading="lazy" alt=""><div><p class="doma">[[Se doma y lo montas||Can be tamed and ridden]]</p><h3>[[Venado||Deer]]</h3><p>[[Oye y ve de muy lejos, así que tira un cebo y espera. Montado en él saltas muy alto.||It hears and sees from very far, so throw some bait and wait. On its back you jump really high.]]</p></div></li>
+      <li><img src="/media/ret-caballo-v2.webp" width="800" height="600" loading="lazy" alt=""><div><p class="doma">[[Se doma con siete notas||Tamed with seven notes]]</p><h3>[[Caballo||Horse]]</h3><p>[[Vive en manada. Su canción tiene siete notas, y aprenderla vale la pena: nada en la isla corre más.||It lives in a herd. Its song has seven notes, and it’s worth learning: nothing on the island runs faster.]]</p></div></li>
+      <li><img src="/media/ret-jaguar-v2.webp" width="800" height="600" loading="lazy" alt=""><div><p class="doma">[[Se doma con ocho notas||Tamed with eight notes]]</p><h3>[[Jaguar||Jaguar]]</h3><p>[[Caza de noche, guiado por lo que oye. Le teme al fuego. También se doma: con carne, ocho notas y mucha calma.||It hunts at night, led by what it hears. It’s afraid of fire. It can be tamed too: with meat, eight notes and a steady hand.]]</p></div></li>
+      <li><img src="/media/ret-cocodrilo-v2.webp" width="800" height="600" loading="lazy" alt=""><div><p class="doma no">[[No se doma||Can’t be tamed]]</p><h3>[[Cocodrilo||Crocodile]]</h3><p>[[En la orilla parece un tronco. No se doma: mira bien antes de meterte al agua.||On the shore it looks like a log. It can’t be tamed, so look closely before you get in the water.]]</p></div></li>
+      <li><img src="/media/ret-cascabel-v2.webp" width="800" height="600" loading="lazy" alt=""><div><p class="doma no">[[No se doma||Can’t be tamed]]</p><h3>[[Cascabel||Rattlesnake]]</h3><p>[[Suena antes de morder. Si la oyes cerca, da un paso atrás. Tampoco se doma.||It rattles before it bites. If you hear it close by, step back. It can’t be tamed either.]]</p></div></li>
     </ul>
+    </div>
   </div>
 </section>
 

@@ -61,3 +61,6 @@ if (!QUIETO) new IntersectionObserver((en, o) => { if (en.some(e => e.isIntersec
   if (!QUIETO) new IntersectionObserver((en, o) => { if (!en[0].isIntersecting) return; o.disconnect(); let t0 = 0; const anda = t => { t0 ||= t; if (tocado) return; const p = Math.min(1, (t - t0) / 7000), x = p < .72 ? 1 + 3 * (p / .72) : 4 - 1.2 * ((p - .72) / .28); barraSol.value = x; pinta(); if (p < 1) requestAnimationFrame(anda); }; requestAnimationFrame(anda); }, { threshold:.45 }).observe($('dia'));
   alCambiarIdioma.push(pinta);
 }
+
+/* ===== Los animales: uno en grande, y cada cambio lo encuentra el pulso ===== */
+vitrina($('fauna'), { mini:li => `<img src="${li.querySelector('img').getAttribute('src')}" width="800" height="600" loading="lazy" alt="">`, cada:4200 });
