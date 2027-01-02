@@ -77,7 +77,7 @@ export default function Guarida() {
         <span className="mn-modo-icono"><Signo de="sinfin" ancho={amplio ? 40 : 28} color="#c7a6ff" /></span>
         <b>{amplio ? 'Atraco sin fin' : 'Sin fin'}</b><small>{comoVas('ronda', e.endlessCheckpointRound, mejor)}</small>
       </Boton>
-      <Boton id="jefes" tipo="limpio" className="mn-modo es-jefes" aria-label={`Puros jefes. ${comoVas('pelea', e.jefesGuardado?.ronda ?? 0, pelea, false)}`} onClick={() => a.abrir('jefes')}><Signo de="jefes" ancho={amplio ? 40 : 24} color={ROJO} hueco="#2b1939" /><span><b>Puros jefes</b><small>{comoVas('pelea', e.jefesGuardado?.ronda ?? 0, pelea, true)}</small></span></Boton>
+      <Boton id="jefes" tipo="limpio" className="mn-modo es-jefes" aria-label={`Puros jefes. ${comoVas('pelea', e.jefesGuardado?.ronda ?? 0, pelea, false)}`} onClick={() => a.abrir('jefes')}><Signo de="jefes" ancho={amplio ? 33 : 24} color={ROJO} hueco="#2b1939" /><span><b>Puros jefes</b><small>{comoVas('pelea', e.jefesGuardado?.ronda ?? 0, pelea, true)}</small></span></Boton>
       <Boton id="amigos" tipo="limpio" className="mn-modo es-como es-amigos" aria-label={`Jugar con amigos${estan ? `, ${cuantos(estan, 'conectado', 'conectados')}` : ''}${contesta ? ', alguien espera tu respuesta' : ''}`} onClick={() => a.abrir('amigos')}><span className="am-cuantos">{estan > 0 ? <em>{estan}</em> : <Signo de="banda" ancho={amplio ? 26 : 16} color="#1d1026" />}{contesta && <i className="mn-punto-rojo" />}</span><b>Con amigos</b></Boton>
     </div>
   </div>;
