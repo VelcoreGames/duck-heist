@@ -60,7 +60,7 @@ import { ALCANCE_ESCALERA, alTecho, BOTIN_ARRIBA, enElAire, ESCALERA, pasoTecho,
 import { alaCalle, ALCANCE_PAN, DUREZA, lejosDeEntrar, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada, TROZOS } from '../atraco/fuga';
 import { apuntaSalida, apuntaTecho, apuntaTramo } from '../tren/marcas';
 import { COCHINITO } from '../sucursal/ficha';
-import { CAJON_GUARDADO, CAJON_RECORDS, candidatos, curaDe, DE_A_DOS, dureza, FURIA, MIGAJAS_DE_JEFE, monedasDe, peleaDe, pisoDe, rondaDe, VUELTA } from '../puros/puros';
+import { CAJON_GUARDADO, CAJON_RECORDS, candidatos, curaDe, DE_A_DOS, DE_MAS, dureza, FURIA, MIGAJAS_DE_JEFE, monedasDe, peleaDe, pisoDe, RESPIRO, rondaDe, VUELTA } from '../puros/puros';
 import { apuntaAhorros, apuntaPiso } from '../sucursal/marcas';
 import { AHORROS, lugarAhorros } from '../sucursal/sucursal';
 import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida';
@@ -1791,6 +1791,7 @@ function finishEndlessRound(engine:GameEngine) {
   else {e.perfectStreak=0;engine.toast=(e.jefes?'PELEA GANADA':'RONDA SUPERADA')+cleanupNote;engine.toastTimer=75;}
   e.score+=e.round*35+e.killedThisRound*12+(e.roundKind==='boss'?600:e.roundKind==='subboss'?300:e.roundKind==='miniboss'?180:0);
   if(!e.jefes&&e.round%10===0) e.alert=Math.floor(e.round/10);
+  if(e.jefes)healPlayer(engine,RESPIRO);
   e.rewardOptions=e.jefes||rewardRounds(e.round)?makeEndlessRewards(engine):[];
   e.rewardIndex=0;e.awaitingReward=e.rewardOptions.length>0;e.nextRoundTimer=0;
   saveEndlessRecord(engine);
@@ -1897,7 +1898,7 @@ export function startEndlessGame(engine:GameEngine,quien:Quien=escogido(engine))
   engine.stats={breadStolen:0,enemiesDefeated:0,roomsCleared:0,goldenCrumbs:0,floorsCleared:0};
   engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.bossIntroSeen={};engine.keys={};engine.mouseDown=false;
   // Contra puros jefes no da tiempo de armarse: se entra como a la sucursal.
-  if(engine.soloJefes)daMochila(engine);
+  if(engine.soloJefes){daMochila(engine);engine.player.maxHp+=DE_MAS;engine.player.hp+=DE_MAS;}
   engine.roomLabel='ATRACO SIN FIN';engine.roomLabelTimer=0;engine.endless.awaitingReward=false;engine.runRecorded=false;
   engine.state=GameState.PLAYING;setMusic('run',0);queueNextEndlessRound(engine,42);
 }
