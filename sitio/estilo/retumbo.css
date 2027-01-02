@@ -45,7 +45,7 @@
 @keyframes llega{from{opacity:.05;filter:blur(7px);transform:translateY(26px)}to{opacity:1;filter:none;transform:none}}
 .ret-abajo{padding-top:clamp(28px,3vw,44px)}
 .ret-abajo>.caja{display:grid;gap:clamp(30px,3.6vw,52px)}
-.ret-como{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px clamp(20px,2.6vw,38px)}
+.ret-como{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:34px clamp(24px,3.4vw,56px)}
 .ret-como dt{position:relative;padding-top:26px}
 .ret-como dt::before{content:"";position:absolute;left:0;top:0;width:13px;height:13px;border-radius:50%;background:var(--ambar);box-shadow:0 0 0 5px color-mix(in srgb,var(--ambar) 34%,transparent)}
 .ret-como dt,.modos-r dt{font:700 1.4rem/1.15 var(--titulo);letter-spacing:-.03em}

@@ -105,7 +105,7 @@ class StarterScene {
 /* Se pelea con un arma por mano: Brasa da la que falta (también a partidas viejas con una sola) */
 async function segundaArma() {
   const a = G.arsenal[0], f = a && a.f === 'escudo' ? 'espada' : 'escudo', w = mkWeapon(f, 'forja', clamp(a ? a.lv : 5, 5, 20), { iv: 14 });
-  await say([`Toma: ${wName(w)}. Ahora tú decides cómo pelear: con una sola arma o con una en cada mano.`, 'Con una pegas y aguantas más. Con dos tienes más técnicas y ataques combinados, pero también más debilidades.', 'Lo eliges en tu Arsenal. Dos armas del mismo elemento resuenan; si son distintas, crean una sinergia.'], 'Brasa'); giveWeapon(w); seeDex(w, 2); sfx('item');
+  await say([`Toma: ${wName(w)}. Ahora tú decides cómo pelear: con una sola arma o con una en cada mano.`, 'Espadas, Katanas, Dagas, Hachas y Guanteletes caben en una mano, y el Escudo en la otra. La Lanza solo se lleva con Escudo. Lo demás pide las dos manos: Mandoble, Mazo, Guadaña, Arco y Bastón.', 'Con una pegas y aguantas más. Con dos tienes más técnicas y ataques combinados, pero también más debilidades.', 'Lo eliges en tu Arsenal. Dos armas del mismo elemento resuenan; si son distintas, crean una sinergia.'], 'Brasa'); giveWeapon(w); seeDex(w, 2); sfx('item');
 }
 async function newGame() {
   G = newState(); const st = new CurtainScene(); run(st); await fadeIn(500);
