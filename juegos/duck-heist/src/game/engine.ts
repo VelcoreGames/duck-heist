@@ -42,6 +42,7 @@ import { combo } from '../atraco/combos';
 import { ardor, crece, deCerca, diceDe, golpeQueCrece, poderFuego, porCorrer, prende, RONDAS_ESCUDO } from '../objetos/objetos';
 import { aQuienBrinca, avienta, busca, calienta, desliza, frena, fuerzaDe, gatillo, palomitas, resbala, rompe, seAhoga, sueltaArma, visteBala } from '../atraco/armas';
 import { alcanza, distraido, esVuelta, nuevoTajo, pegando, picadas, puntosDe, type Tajo } from '../atraco/cerca';
+import { cobraLogros, logroDe, logrosDelCamino } from '../logros/logros';
 import { pasoReto, ponReto, retoUsa, sanaReto } from '../retos/retos';
 import { ALCANCE_SOBORNO, aceptaSoborno, alEntrar, bajaAlerta, mueveAlerta, pasoAlerta, ruido, sirenasDe, sobornar, suerteDeCofre, suerteDeMigajas, subeAlerta, vienenRefuerzos } from '../atraco/alerta';
 import { mideCampo, siguiente, type Campo } from '../salas/rodeo';
@@ -986,7 +987,7 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine), nive
   engine.overlayLabels = [];
   engine.transition = { active: false, timer: 0, total: 22, dir: null, targetKey: null };
   enterRoom(engine, engine.map.startKey, null);
-  ponReto(engine);
+  ponReto(engine);engine.run.golpesPiso=engine.run.dmgTaken;
   engine.floorIntroTimer = 110;
   if(engine.run.rosca){engine.toast='HOY HAY ROSCA';engine.toastTimer=110+260;}
   engine.state = GameState.FLOOR_INTRO;
@@ -1328,6 +1329,7 @@ function restoreSavedPlayer(engine:GameEngine,saved:any){
   if(!engine.player.weapons[engine.player.activeWeapon])engine.player.activeWeapon=engine.player.weapons[0]?0:1;
 }
 
+const textos=(v:unknown)=>Array.isArray(v)?v.filter((x):x is string=>typeof x==='string'):[];
 function restoreCommonHeistCheckpoint(engine:GameEngine,cp:any){
   engine.difficulty=cp.difficulty;
   engine.difficultyIndex=Math.max(0,DIFFICULTY_MODES.indexOf(cp.difficulty));
@@ -1343,7 +1345,8 @@ function restoreCommonHeistCheckpoint(engine:GameEngine,cp:any){
     weaponIds:Array.isArray(savedRun.weaponIds)?savedRun.weaponIds:freshRun.weaponIds,
     itemIds:Array.isArray(savedRun.itemIds)?savedRun.itemIds:[],
     weaponStats:savedRun.weaponStats&&typeof savedRun.weaponStats==='object'?savedRun.weaponStats:{},
-    reto:sanaReto(savedRun.reto),retosVistos:Array.isArray(savedRun.retosVistos)?savedRun.retosVistos:[],retos:Number(savedRun.retos)||0,
+    reto:sanaReto(savedRun.reto),retosVistos:textos(savedRun.retosVistos),retosYa:textos(savedRun.retosYa),logrosDichos:textos(savedRun.logrosDichos),logros:undefined,avisoLogro:undefined,
+    secretas:Number(savedRun.secretas)||0,intactos:Number(savedRun.intactos)||0,golpesPiso:typeof savedRun.golpesPiso==='number'?savedRun.golpesPiso:undefined,
   };
   engine.stats=cp.stats??{breadStolen:0,enemiesDefeated:0,roomsCleared:0,goldenCrumbs:0,floorsCleared:0};
   engine.alert=Number(cp.alert)||0;engine.alertaExplicada=cp.alertaExplicada===true;engine.letreroAlerta=null;
@@ -1841,6 +1844,19 @@ function recordOutcome(engine:GameEngine,outcome:'victory'|'death'|'abandoned') 
   if(engine.testing||engine.runRecorded||engine.run.time<=0)return;
   if(engine.gameMode==='daily')finalizeDaily(engine,outcome);
   recordRun(engine,outcome);
+  const ropa=engine.run.logros?.map(id=>logroDe(id)?.ropa).find(Boolean);if(ropa)engine.run.ropa??=ropa;
+  if(engine.run.logros?.length)saveProgress(engine);
+}
+/** Los logros que ya tenías cumplidos sin cobrar, por ejemplo de antes de que pagaran: se cobran en la guarida y ahí mismo se dice. */
+export function cobraPendientes(engine:GameEngine) {
+  if(engine.testing)return;
+  const l=cobraLogros(engine);if(!l.length)return;
+  engine.logrosNuevos={ids:[...engine.logrosNuevos?.ids??[],...l],avisa:true};saveProgress(engine);
+}
+function diLogros(engine:GameEngine) {
+  if(engine.testing)return;
+  const l=logrosDelCamino(engine);if(!l.length)return;
+  const r=engine.run,ya=r.avisoLogro;r.avisoLogro={ids:[...(ya&&ya.hasta>r.time?ya.ids:[]),...l],hasta:r.time+300};playStamp();playRarityPickup(3);
 }
 export function restartCurrentMode(engine:GameEngine) {
   recordOutcome(engine,'abandoned');
@@ -2169,7 +2185,7 @@ function loadNextFloor(engine: GameEngine) {
   if(engine.nivel<REGLA.cura)engine.player.hp=Math.min(engine.player.maxHp,engine.player.hp+DIFFICULTIES[engine.difficulty].floorHeal);
   engine.player.keyPity=0;engine.player.keyDropsFloor=0;engine.player.keyFlash=0;engine.player.manoFina=quienEs(engine.player)==='ganzua';
   enterRoom(engine,engine.map.startKey,null);
-  ponReto(engine);
+  ponReto(engine);engine.run.golpesPiso=engine.run.dmgTaken;
   engine.floorIntroTimer = 110;
   engine.state = GameState.FLOOR_INTRO;
   engine.onStateChange?.(engine.state);
@@ -2242,6 +2258,7 @@ export function enterRoom(engine: GameEngine, k: string, from: Dir | null) {
   facha=engine.gameMode==='endless'?estiloDeRonda(engine.endless.round):estiloDePiso(engine.map.floorIndex);
   const firstVisit=!room.visited;
   if(firstVisit) {
+    if(room.type===RoomType.SECRET&&engine.gameMode!=='endless')engine.run.secretas=(engine.run.secretas??0)+1;
     engine.seenRoomKeys.push(k);
   }
   if(from && engine.player.overdraftRemaining>0) {
@@ -3222,6 +3239,7 @@ export function updateEngine(engine: GameEngine) {
     content.clearAge=0;engine.hitStop=Math.max(engine.hitStop,2);
     const firstClear=!content.clearCounted;content.clearCounted=true;
     if(firstClear){engine.stats.roomsCleared++;ganaPelea(engine);}
+    if(firstClear&&room.type===RoomType.BOSS&&engine.run.golpesPiso===engine.run.dmgTaken)engine.run.intactos=(engine.run.intactos??0)+1;
     if(firstClear&&room.techo)apuntaTecho(engine);
     content.lockFlash = 45;
     playDoorUnlock();
@@ -3253,6 +3271,8 @@ export function updateEngine(engine: GameEngine) {
     engine.juntos?.limpio();
   }
   pasoReto(engine,que=>alReto(engine,que));
+  // Los logros se miran cada segundo y medio: lo que cumplas se dice ahí mismo y se cobra al terminar.
+  if(engine.frame%90===0)diLogros(engine);
 
   for (const d of room.doors) {
     const v=DIR_VECTORS[d],target=engine.map.rooms.get(key(room.gx+v.x,room.gy+v.y));

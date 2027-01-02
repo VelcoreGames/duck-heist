@@ -900,7 +900,8 @@ export interface DuckPalette {
 
 export type SkinOverlay =
   | 'robber' | 'fedora' | 'prison' | 'chef' | 'executive'
-  | 'rose' | 'ninja' | 'undercover' | 'pirate' | 'gold' | 'king' | 'engineer' | 'dough' | 'rosca';
+  | 'rose' | 'ninja' | 'undercover' | 'pirate' | 'gold' | 'king' | 'engineer' | 'dough' | 'rosca'
+  | 'charro' | 'catrin' | 'samurai' | 'lucha' | 'sabana' | 'safari' | 'lab' | 'flight';
 
 export interface DuckSkin {
   id: string; name: string; description: string; cost: number;
@@ -1010,6 +1011,62 @@ export const SKINS: DuckSkin[] = [
     cost: 0, gana: 'Se gana sacando a la Masa Madre del tren con sus cinco burbujas.',
     palette: { ...DEFAULT_PALETTE, body: '#f8e6c2', dark: '#dfbf8a', shade: '#b08a58', mask: '#5d4630', pack: '#8a5a3c', strap: '#653e2a' },
     overlay: 'dough', accent: '#e8455a', trim: '#fffaf0', metal: '#f0c052',
+  },
+  {
+    id: 'mariachi', name: 'PATO MARIACHI',
+    description: 'Sombrero de ala ancha con bordado de oro, traje negro de botonadura y moño rojo. Llega cantando.',
+    cost: 0, gana: 'Gana 5 atracos, en el banco o en el tren.',
+    palette: { ...DEFAULT_PALETTE, body: '#3a3550', dark: '#2a2640', shade: '#1b1830', mask: '#1b1526', pack: '#2a2640', strap: '#1b1830' },
+    overlay: 'charro', accent: '#e8455a', trim: '#ffd45e', metal: '#f4eefb',
+  },
+  {
+    id: 'catrin', name: 'PATO CATRÍN',
+    description: 'Sombrero de copa con su flor, cara de calavera y chaleco lila. La elegancia no se pierde nunca.',
+    cost: 0, gana: 'Gana un atraco en Difícil o en Loco.',
+    palette: { ...DEFAULT_PALETTE, body: '#3d3654', dark: '#2b2640', shade: '#1d1830', mask: '#16121f', pack: '#2b2640', strap: '#1d1830' },
+    overlay: 'catrin', accent: '#a07be0', trim: '#ffffff', metal: '#ff9a3d',
+  },
+  {
+    id: 'samurai', name: 'PATO SAMURÁI',
+    description: 'Casco vino con cuernos dorados y armadura de placas amarrada con cordones. Corta el pan al vuelo.',
+    cost: 0, gana: 'Derrota 200 guardias con armas de cerca.',
+    palette: { ...DEFAULT_PALETTE, body: '#a12c4a', dark: '#7a1f38', shade: '#561427', mask: '#2b2640', pack: '#561427', strap: '#3b0f1c' },
+    overlay: 'samurai', accent: '#ffd45e', trim: '#fff3a8', metal: '#2b2640',
+  },
+  {
+    id: 'luchador', name: 'PATO LUCHADOR',
+    description: 'Máscara lila con vivos dorados y cinturón de campeón. Gana a dos de tres caídas.',
+    cost: 0, gana: 'Derrota 30 jefes.',
+    palette: { ...DEFAULT_PALETTE, body: '#a884e6', dark: '#7d59bd', shade: '#573c8c', mask: '#2b1d3e', pack: '#573c8c', strap: '#3d2a66' },
+    overlay: 'lucha', accent: '#ffd45e', trim: '#dcc7ff', metal: '#e8455a',
+  },
+  {
+    id: 'fantasma', name: 'PATO FANTASMA',
+    description: 'Una sábana con dos hoyos y un parche rojo. Nadie vio entrar a nadie, y esa es la idea.',
+    cost: 0, gana: 'Pasa 2 pisos completos sin que te toquen.',
+    palette: { ...DEFAULT_PALETTE, body: '#f4f0e4', dark: '#d8d0be', shade: '#a89f8c', mask: '#16121f', pack: '#d8d0be', strap: '#a89f8c' },
+    overlay: 'sabana', accent: '#ff6b7d', trim: '#ffffff', metal: '#c9c2b0',
+  },
+  {
+    id: 'explorador', name: 'PATO EXPLORADOR',
+    description: 'Casco de safari, pañuelo verde y binoculares al cuello. Encuentra la puerta que nadie ve.',
+    cost: 0, gana: 'Encuentra 5 salas secretas.',
+    palette: { ...DEFAULT_PALETTE, body: '#d9bf86', dark: '#b3955a', shade: '#846a3a', mask: '#4a3a20', pack: '#846a3a', strap: '#5f4a28' },
+    overlay: 'safari', accent: '#4fa552', trim: '#f2e4bf', metal: '#2b2640',
+  },
+  {
+    id: 'cientifico', name: 'PATO CIENTÍFICO',
+    description: 'Pelo blanco alborotado, lentes verdes y bata con plumas en la bolsa. Todo lo combina con todo.',
+    cost: 0, gana: 'Descubre 12 combinaciones.',
+    palette: { ...DEFAULT_PALETTE, body: '#f2efe6', dark: '#d3ccbb', shade: '#a39a86', mask: '#2f4b2c', pack: '#d3ccbb', strap: '#a39a86' },
+    overlay: 'lab', accent: '#5cc25a', trim: '#fffdf5', metal: '#4d6bc4',
+  },
+  {
+    id: 'aviador', name: 'PATO AVIADOR',
+    description: 'Gorro de cuero con lentes de vuelo y una bufanda roja al viento. Las alas ya las traía.',
+    cost: 0, gana: 'Limpia 10 vagones del tren por el techo.',
+    palette: { ...DEFAULT_PALETTE, body: '#8a5c38', dark: '#694228', shade: '#472b19', mask: '#2b1a10', pack: '#694228', strap: '#472b19' },
+    overlay: 'flight', accent: '#e8455a', trim: '#f4eefb', metal: '#62d8ea',
   },
   {
     id: 'rosca', name: 'PATO ROSCA',

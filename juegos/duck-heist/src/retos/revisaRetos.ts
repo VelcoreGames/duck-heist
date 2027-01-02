@@ -34,7 +34,7 @@ export function revisaRetos(prueba: Prueba) {
   });
   prueba('retos, limpias: tres salas sin golpes pagan una sola vez', () => {
     const e = con('limpias'), antes = e.player.crumbs; for (let i = 0; i < 3; i++) limpia(e, sala(e, RoomType.COMBAT, i)); const pago = e.run.reto!.paga;
-    limpia(e, sala(e, RoomType.COMBAT, 3)); return de(e) !== 'ya' ? `quedó en ${de(e)} con ${e.run.reto!.van}` : e.player.crumbs < antes + pago ? 'no pagó' : e.run.retos !== 1 ? `contó ${e.run.retos}` : '';
+    limpia(e, sala(e, RoomType.COMBAT, 3)); return de(e) !== 'ya' ? `quedó en ${de(e)} con ${e.run.reto!.van}` : e.player.crumbs < antes + pago ? 'no pagó' : e.run.retosYa?.join() !== 'limpias' ? `contó ${e.run.retosYa}` : '';
   });
   prueba('retos, limpias: la sala donde te pegan no cuenta', () => { const e = con('limpias'); limpia(e, sala(e, RoomType.COMBAT, 0), 1); limpia(e, sala(e, RoomType.COMBAT, 1)); return e.run.reto!.van !== 1 && `lleva ${e.run.reto!.van}`; });
   prueba('retos, todas: se cumple al limpiar la última', () => { const e = con('todas'), n = e.run.reto!.de; e.player.hp = 99; [...e.map.rooms].filter(([, r]) => r.type === RoomType.COMBAT || r.type === RoomType.MINIBOSS).forEach(([k], i) => { if (i === n - 1 && de(e) !== 'va') throw new Error('se adelantó'); limpia(e, k); }); return de(e) !== 'ya' && `van ${e.run.reto!.van} de ${n}`; });

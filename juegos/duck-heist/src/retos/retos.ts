@@ -77,7 +77,7 @@ export function pasoReto(e: GameEngine, al: (que: 'ya' | 'no') => void) {
   RETOS[r.id].mira({ e, r, s, c, golpes: e.run.dmgTaken, recien, entra, gana: acaba('ya'), pierde: acaba('no'), lleva: n => { if (n > r.van && n < r.de) r.avisa = e.run.time + 130; r.van = n; } });
 }
 function cobra(e: GameEngine, r: Reto) {
-  e.run.retos = (e.run.retos ?? 0) + 1;
+  e.run.retosYa = [...e.run.retosYa ?? [], r.id];
   if (r.monedas) { e.totalGoldenCrumbs += r.paga; e.run.goldenEarned += r.paga; e.stats.goldenCrumbs += r.paga; } else { e.player.crumbs += r.paga; e.stats.breadStolen += r.paga; }
 }
 /** Usaste tu objeto activo. */

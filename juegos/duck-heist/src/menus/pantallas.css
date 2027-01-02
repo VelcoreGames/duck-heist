@@ -264,7 +264,7 @@
 
 /* ---- armario */
 .mn-armario{--lado:464px}
-.mn-perchas{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(166px,1fr);gap:14px}
+.mn-perchas{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(170px,1fr);gap:14px}
 .mn-percha{position:relative;min-width:0;display:grid;justify-items:center;align-content:center;gap:6px;padding:10px 4px 11px;color:var(--crema);background-color:var(--n2);clip-path:var(--muesca)}
 .mn-percha:hover{background-color:var(--n3)}
 .mn-percha>.mn-px{margin:-12px 0 -3px}
@@ -399,6 +399,12 @@
 button.mn-fila[aria-pressed=true] .mn-avance{background-color:rgba(29,16,38,.28)}
 button.mn-fila[aria-pressed=true] .mn-avance i{background-color:var(--noche)}
 button.mn-encargo[aria-pressed=true]{padding-left:22px}
+.mn-logros-van{flex:none;font-size:var(--txt);color:var(--tenue)}
+.mn-logros-van b{font:400 27px/1 var(--letra);color:var(--oro)}
+.mn-letrero .mn-logro-da{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--oro)}
+.mn-letrero .mn-logro-da b{font-size:26px;line-height:1}
+.mn-logro-dibujo{flex:none;width:58px;display:grid;place-items:center}
+.mn-logro[data-listo]:not([aria-pressed=true]){box-shadow:inset 5px 0 0 var(--oro)}
 .mn-logros{flex:1;min-height:0;display:grid;grid-auto-rows:max-content;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
 .mn-logro{min-height:88px;padding:12px 18px 14px;gap:16px}
 .mn-fila.mn-logro>span:not([class]){gap:10px}
@@ -437,6 +443,10 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 [data-acomodo=compacto] .mn-encargo b{font-size:19px}
 [data-acomodo=compacto] .mn-encargo strong{font-size:21px}
 [data-acomodo=compacto] button.mn-encargo[aria-pressed=true]{padding-left:14px}
+[data-acomodo=compacto] .mn-logro-dibujo{width:40px}
+[data-acomodo=compacto] .mn-logros-van{font-size:var(--chico)}
+[data-acomodo=compacto] .mn-logros-van b{font-size:20px}
+[data-acomodo=compacto] .mn-letrero .mn-logro-da b{font-size:19px}
 [data-acomodo=compacto] .mn-logros{gap:8px}
 [data-acomodo=compacto] .mn-logro{min-height:58px;padding:5px 10px 6px;gap:9px}
 [data-acomodo=compacto] .mn-fila.mn-logro>span:not([class]){gap:6px}

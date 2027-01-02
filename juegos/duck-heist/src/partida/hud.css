@@ -46,6 +46,10 @@
 .pt-reto[data-va=ya]{background:#1f6d4a;color:var(--crema);box-shadow:inset 0 -4px 0 #15503a,0 0 0 3px var(--tinta),0 6px 0 var(--sombra);animation:pt-baja .18s ease-out}
 .pt-reto[data-va=ya] b{color:#ffe28a}
 .pt-reto[data-va=no]{background:#4a3a4e;color:#e7dcea;box-shadow:0 0 0 3px var(--tinta)}
+.pt-reto.es-logro{padding-right:17px;background:#ffd045;box-shadow:inset 0 -4px 0 #d99a26,0 0 0 3px var(--tinta),0 6px 0 var(--sombra);animation:pt-baja .18s ease-out}
+.pt-reto.es-logro p{flex-direction:column;gap:1px}
+.pt-reto.es-logro b{font-size:27px;white-space:normal}
+[data-acomodo=compacto] .pt-reto.es-logro b{font-size:21px}
 [data-acomodo=compacto] .pt-reto{max-width:208px;gap:7px;padding:4px 9px 5px 6px}
 [data-acomodo=compacto] .pt-reto p{font-size:var(--txt);line-height:1.2}
 [data-acomodo=compacto] .pt-reto b{font-size:18px}

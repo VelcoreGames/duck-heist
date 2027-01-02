@@ -1,5 +1,6 @@
 // Revisión de la partida: cámara, pantalla de juego, pisos y presentaciones en seis tamaños de ventana.
 // Solo se carga con ?auditoria=1&partida=1; no viaja con el juego normal.
+import { LOGROS } from '../logros/logros';
 import { RETOS, type IdReto, type Reto } from '../retos/retos';
 import type { Quien } from '../banda/banda';
 import { sitioJaula } from '../banda/celda';
@@ -287,6 +288,8 @@ const ESCENAS: Escena[] = [
   { nombre: 'un reto largo con todo lleno', pon: e => { limpia(e); mapaEntero(e); conReto(e, 'cuidado', { van: 1.5 }); e.player.maxHp = e.player.hp = 20; e.player.crumbs = 9999; e.player.bankKeys = 12; e.player.shield = 6; e.alert = 90; esElla(e, ['baguette', 'torta', 'hp']); e.player.maxHp = e.player.hp = 20; } },
   { nombre: 'un reto recién cumplido peleando', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; conReto(e, 'rafaga', { van: 5, de: 5, estado: 'ya', avisa: e.run.time + 99, paga: 44 }); e.alert = 90; } },
   { nombre: 'un reto perdido peleando con el jefe', pelea: true, pon: e => { currentRoomOf(e).type = RoomType.BOSS; getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO)]; conReto(e, 'jefe', { estado: 'no', avisa: e.run.time + 99 }); } },
+  { nombre: 'un logro con ropa peleando', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; conReto(e, 'rafaga', { van: 5, de: 5, estado: 'ya', avisa: e.run.time + 99 }); e.run.avisoLogro = { ids: ['enemy_1000', 'boss_30', 'boss_10'], hasta: e.run.time + 99 }; e.alert = 90; } },
+  { nombre: 'un logro de nombre largo con todo lleno', pon: e => { limpia(e); mapaEntero(e); conReto(e, 'cuidado', { van: 1.5 }); e.run.avisoLogro = { ids: [[...LOGROS].sort((a, b) => b.nombre.length - a.nombre.length)[0].id], hasta: e.run.time + 99 }; e.player.maxHp = e.player.hp = 20; e.player.crumbs = 9999; e.player.bankKeys = 12; e.player.shield = 6; e.alert = 90; } },
   { nombre: 'un reto junto a la tienda', pon: e => { ESCENAS.find(x => x.nombre === 'tienda')!.pon(e); conReto(e, 'prisa', { van: 9000, de: 14400 }); } },
   { nombre: 'sala limpia con todo lleno', pon: e => { limpia(e); mapaEntero(e); e.player.maxHp = e.player.hp = 20; e.player.crumbs = 9999; e.player.bankKeys = 12; e.player.shield = 6; e.alert = 90; } },
   { nombre: 'con Tab y muchos objetos', pon: e => { diario(e); limpia(e); mapaEntero(e); e.player.maxHp = e.player.hp = 20; e.player.shield = 2; e.alert = 60; e.player.crumbs = 9999; e.player.items = [...OBJETOS].sort((a, b) => ITEMS[b].description.length - ITEMS[a].description.length).slice(0, 26); e.keys.tab = true; } },

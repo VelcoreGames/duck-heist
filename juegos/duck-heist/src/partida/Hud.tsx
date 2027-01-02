@@ -31,6 +31,7 @@ import { aPantalla, type Camara } from './camara';
 import { Nivel } from '../taller/Nivel';
 import { Combina, Lazo } from '../objetos/Piezas';
 import { Medallita } from '../retos/Piezas';
+import { Signo } from '../menus/iconos';
 import { crearRastro, cuentaAtras, jalado, jugando, leer, llenado, recargaActivo, recargaEsquive, sigue, urge, VENDEDOR, type Cerca, type Foto } from './lectura';
 
 /** Lo que se llama una vez por cuadro dibujado, después de mover la cámara. */
@@ -165,7 +166,8 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
       {f.modo && ('ronda' in f.modo
         ? <div className="pt-modo" data-pieza="modo"><b>Ronda {f.modo.ronda}</b><span className="pt-llena" data-vivo="presion" role="img" aria-label="Presión"><i /></span></div>
         : <div className="pt-modo" data-pieza="modo"><b>{numero(f.modo.puntos)} puntos</b>{f.modo.medalla !== 'NONE' && <em style={{ background: COLOR_MEDALLA[f.modo.medalla] }}>{MEDALLA[f.modo.medalla]}</em>}{f.modo.sigo && <small className="mq-sigo">{f.modo.sigo.puntos === undefined ? 'Vas en primero' : <><i>{f.modo.sigo.u}</i><span>lleva {numero(f.modo.sigo.puntos)}</span></>}</small>}</div>)}
-      {f.reto && !f.objetos && <Reto r={f.reto} amplio={amplio} />}
+      {f.logro && !f.objetos && <Logro l={f.logro} amplio={amplio} />}
+      {f.reto && !(f.logro && !amplio) && !f.objetos && <Reto r={f.reto} amplio={amplio} />}
       {!f.objetos && equipo}
       {!f.objetos && <Letrero />}
       {f.objetos && <Llevas ids={f.objetos} piso={e.map.floorIndex} activo={p.activeItem} ancho={cam.ancho / u} alto={cam.alto / u - (Math.ceil((f.maxima + (f.escudo ? 2 : 0) + (f.tupper ? 3 : 0) + (f.sirenas === null ? 0 : 4)) / (amplio ? 10 : 8)) * (C + 3) + (f.modo ? 42 : 0))} amplio={amplio} />}
@@ -215,6 +217,12 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
         : <><span><kbd>{[b.moveUp, b.moveLeft, b.moveDown, b.moveRight].map(tecla).join(' ')}</kbd> Moverte</span><span><kbd>Clic</kbd> Disparar</span><span><kbd>{tecla(b.dash)}</kbd> Esquivar</span><span><kbd>{tecla(b.interact)}</kbd> Usar</span><span><kbd>F</kbd> Pantalla completa</span></>}</div>}
     </div>
   </div></div>;
+}
+
+/** Un logro recién cumplido, con la ropa que ganaste o las monedas que te esperan al terminar. */
+function Logro({ l, amplio }: { l: NonNullable<Foto['logro']>; amplio: boolean }) {
+  return <div className="pt-reto es-logro" data-pieza="logro" role="status">{l.ropa ? <Pollito aspecto={l.ropa} ancho={amplio ? 62 : 44} /> : <Signo de="carrera" ancho={amplio ? 38 : 26} color="#2b1d2e" />}
+    <p><span>¡Logro!{l.mas > 0 && ` Y ${l.mas} más`}</span><b>{l.nombre}</b><span>{l.premio}</span></p></div>;
 }
 
 /** El reto del piso: con la sala limpia se lee completo; al cumplirlo dice lo que pagó. */

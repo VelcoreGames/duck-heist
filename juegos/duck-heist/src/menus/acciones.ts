@@ -220,6 +220,8 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       const u = META_UPGRADES[i], antes = e.metaLevels[u.id] ?? 0; e.upgradeIndex = i; buyUpgrade(e, i);
       if ((e.metaLevels[u.id] ?? 0) > antes) { playCoin(); avisar(`${nombre(u.name)} subió a nivel ${antes + 1}.`); } else op.refrescar();
     },
+    /** Del aviso de la guarida: a la hoja de logros, o solo cerrarlo. */
+    avisoLogros(ver: boolean) { if (e.logrosNuevos) e.logrosNuevos.avisa = false; if (ver) { abrir('carrera'); e.careerTab = 5; op.refrescar(); } else { playUiBack(); op.refrescar(); } },
     verAspecto(i: number) { if (e.wardrobeIndex !== i) { e.wardrobeIndex = i; op.refrescar(); } },
     usarAspecto() {
       const s = SKINS[e.wardrobeIndex], era = e.equippedSkin, tuyo = e.unlockedSkins.includes(s.id); wardrobeAction(e); if (s.gana && !tuyo) { avisar(s.gana, 3600, 'no'); return; }

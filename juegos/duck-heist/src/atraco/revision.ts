@@ -12,6 +12,7 @@ import { revisaGuardias } from './revisaGuardias';
 import { revisaMapa } from './revisaMapa';
 import { revisaObjetos } from '../objetos/revisaObjetos';
 import { revisaRetos } from '../retos/revisaRetos';
+import { revisaLogros } from '../logros/revisaLogros';
 import { revisaRopa } from './revisaRopa';
 import { revisaSalas, revisaVagones } from '../salas/revisaSalas';
 import { revisaChoques } from '../salas/revisaChoques';
@@ -28,7 +29,7 @@ import { revisaSucesos } from '../tren/revisaSucesos';
 import { revisaTecho } from '../tren/revisaTecho';
 import { revisaTren } from '../tren/revisaTren';
 
-const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas, cerca: revisaCerca, combos: revisaCombos, objetos: revisaObjetos, retos: revisaRetos, equilibrio: revisaEquilibrio, taller: revisaTaller, alerta: revisaAlerta, guardias: revisaGuardias, estilos: revisaEstilos, fuga: revisaFuga, salida: revisaSalida, ropa: revisaRopa, mapa: revisaMapa, salas: revisaSalas, choques: revisaChoques, banda: revisaBanda, sebusca: revisaSeBusca, tren: revisaTren, vagones: revisaVagones, sucesos: revisaSucesos, techo: revisaTecho, gente: revisaGente, jefes: revisaJefes, pelea: revisaPelea, rosca: revisaRosca, roscamil: revisaRoscaMil, marcas: revisaMarcas };
+const PARTES: Record<string, (p: Prueba) => void | Promise<void>> = { armas: revisaArmas, cerca: revisaCerca, combos: revisaCombos, objetos: revisaObjetos, retos: revisaRetos, logros: revisaLogros, equilibrio: revisaEquilibrio, taller: revisaTaller, alerta: revisaAlerta, guardias: revisaGuardias, estilos: revisaEstilos, fuga: revisaFuga, salida: revisaSalida, ropa: revisaRopa, mapa: revisaMapa, salas: revisaSalas, choques: revisaChoques, banda: revisaBanda, sebusca: revisaSeBusca, tren: revisaTren, vagones: revisaVagones, sucesos: revisaSucesos, techo: revisaTecho, gente: revisaGente, jefes: revisaJefes, pelea: revisaPelea, rosca: revisaRosca, roscamil: revisaRoscaMil, marcas: revisaMarcas };
 async function revisar(): Promise<Informe> {
   const inf: Informe = { passed: 0, failures: [] }, quiere = new URLSearchParams(location.search), parte = quiere.get('parte'), cual = quiere.get('cual');
   const prueba: Prueba = (nombre, f) => {

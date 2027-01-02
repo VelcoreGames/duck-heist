@@ -177,6 +177,14 @@ PRUEBAS.final = async () => {
   const sale = await Promise.all(q.ps.map(p => ev(p, () => { const w = innerWidth, h = innerHeight; return [...document.querySelectorAll('.jt button, .jt h1, .jt h2, .jt li, [class^=jt-]')].filter(b => { const r = b.getBoundingClientRect(); return r.width && getComputedStyle(b).visibility !== 'hidden' && (r.left < -1 || r.right > w + 1 || (b.tagName === 'BUTTON' && !b.closest('[data-desliza]') && (r.top < -1 || r.bottom > h + 1))); }).map(b => b.className + ':' + b.textContent.slice(0, 20)); }))); ok('nada se sale de la pantalla', sale.every(l => !l.length), sale); ok('todos ven el final', (await Promise.all(q.ps.map(mira))).every(m => m.fase === 'fin')); return q;
 };
 
+// El reto del piso es el mismo para los dos y cada quien lo cumple por su lado. Los logros, como la carrera, son de quien juega solo.
+PRUEBAS.premios = async () => {
+  const q = await equipo(2, { extra: EXTRA }), [a, b] = q.ps, los = f => Promise.all(q.ps.map(p => ev(p, f))); await empieza(q); await espera(900); for (const p of q.ps) await ev(p, () => { window.juntos.engine.player.maxHp = window.juntos.engine.player.hp = 60; });
+  const r = await los(() => JSON.stringify(window.juntos.engine.run.reto)); ok('los dos traen el mismo reto', r[0] === r[1] && r[0]?.length > 12, r); ok('y los dos lo ven', await hasta(async () => (await los(() => !!document.querySelector('[data-pieza=reto]'))).every(Boolean), 9000)); await foto(a, 'reto-pc'); await foto(b, 'reto-cel');
+  const m = await los(() => window.juntos.engine.totalGoldenCrumbs); await ev(b, () => { const e = window.juntos.engine; e.stats.enemiesDefeated = 2000; }); await espera(2600); ok('los logros no avanzan con amigos', (await los(() => !window.juntos.engine.run.logrosDichos && !document.querySelector('[data-pieza=logro]'))).every(Boolean));
+  await ev(a, () => window.juntos.partida.termina()); await espera(1500); ok('ni se cobran al final', (await los(() => !localStorage.getItem('duckheist_logros'))).every(Boolean) && String(await los(() => window.juntos.engine.totalGoldenCrumbs)) === String(m), m); return q;
+};
+
 // Lo que es de todos y lo que es de cada quien: llaves, puertas, tienda, muebles, celda, bóveda, alerta, golpes, granadas.
 PRUEBAS.compartido = async () => {
   const q = await equipo(2, { extra: EXTRA }), [a, b] = q.ps; await empieza(q); await espera(500); const los = f => Promise.all(q.ps.map(p => ev(p, f)));

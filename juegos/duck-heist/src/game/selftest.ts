@@ -150,8 +150,8 @@ export function runSelfChecks():CheckReport {
       tick(e);
       assert(Math.abs(e.player.facingAngle)<.08,'movimiento contrario anuló la dirección del cursor');
     });
-    check('Las 14 skins renderizan locomoción, combate, dash, apuntado y muerte en cuatro direcciones',()=>{
-      assert(SKINS.length===14,'roster cosmético inesperado');
+    check('Las 22 skins renderizan locomoción, combate, dash, apuntado y muerte en cuatro direcciones',()=>{
+      assert(SKINS.length===22,'roster cosmético inesperado');
       for(const skin of SKINS){
         for(const dir of ['up','down','left','right'] as const){
           drawDuckSkin(ctx,80,80,120,skin.id,dir,false,false,false,false,false,true);
@@ -410,7 +410,7 @@ export function runSelfChecks():CheckReport {
 
     check('Item art manifest',()=>assert(report.manifest.issues.length===0,report.manifest.issues.join(', ')));
     check('All content has a pickup category',()=>assert(report.manifest.entries.every(i=>!!i.pickup&&!!i.category),'missing pickup metadata'));
-    check('Exactly fourteen cosmetic skins',()=>assert(SKINS.length===14 && SKINS.every(s=>!('hp' in s)&&!('damage' in s)),'invalid cosmetics'));
+    check('Exactly twenty-two cosmetic skins',()=>assert(SKINS.length===22 && SKINS.every(s=>!('hp' in s)&&!('damage' in s)),'invalid cosmetics'));
     for(let i=0;i<12;i++) for(let floor=0;floor<6;floor++) check(`Map ${i}/${floor}`,()=>assert(validateMap(generateMap(floor,`AUDIT-${i}`)).length===0,'invalid doors, reachability or boss'));
     check('Seeded layouts are reproducible',()=>assert(JSON.stringify([...generateMap(2,'BREAD-TEST').rooms])===JSON.stringify([...generateMap(2,'BREAD-TEST').rooms]),'layout changed'));
     check('Different seeds change maps',()=>assert(JSON.stringify([...generateMap(0,'A').rooms])!==JSON.stringify([...generateMap(0,'B').rooms]),'identical maps'));

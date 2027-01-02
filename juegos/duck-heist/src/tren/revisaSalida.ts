@@ -5,7 +5,7 @@ import { TOPE_GUARDIAS, TROZOS } from '../atraco/fuga';
 import { crearCamara, encuadra, medir } from '../partida/camara';
 import { flechas } from '../partida/encima';
 import { cuentaAtras, leer } from '../partida/lectura';
-import { careerAchievements } from '../game/career';
+import { leeLogros, logroDe, logros } from '../logros/logros';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, DOOR_TILE, GameState, ROOM_WIDTH, TILE_FLOOR, TILE_SIZE as T, TILE_WALL } from '../game/constants';
 import { SKINS } from '../game/data';
 import { agarrarPan, buySkin, createEngine, damageEnemy, damagePlayer, enterRoom, getContentOf, resumeHeistGame, salirALaCalle, saveHeistCheckpoint, startGame, updateEngine, type GameEngine } from '../game/engine';
@@ -47,7 +47,8 @@ function escapa(e: GameEngine, tope = 3600) {
   for (; n < tope && e.state === GameState.PLAYING; n++) { usa(e, true); e.player.iFrames = 60; e.player.hp = e.player.maxHp; const d = ENGANCHE.y - e.player.y - 8, x = ENGANCHE.x - 14 - e.player.x - 7; e.keys[e.bindings.moveDown] = d > 3; e.keys[e.bindings.moveUp] = d < -3; e.keys[e.bindings.moveRight] = x > 3; e.keys[e.bindings.moveLeft] = x < -3; updateEngine(e); }
   e.keys = {}; return n;
 }
-const encargos = (e: GameEngine) => e.paidContracts.reduce((t, c) => t + c.reward, 0);
+/** Lo que pagan aparte los encargos y los logros que ese golpe cumple. */
+const encargos = (e: GameEngine) => e.paidContracts.reduce((t, c) => t + c.reward, 0) + leeLogros().cobrados.reduce((t, id) => t + (logroDe(id)?.monedas ?? 0), 0);
 const cierraYabre = (e: GameEngine): GameEngine => { saveHeistCheckpoint(e); const o = motor(); if (!resumeHeistGame(o)) throw new Error('no retoma'); return o; };
 const seguro: Partial<GameEngine> = { testing: false };
 const si = <X,>(mal: X | false | undefined | null): mal is X => !!mal;
@@ -105,8 +106,8 @@ const PRUEBAS: Record<string, () => string | (string | false | undefined)[] | fa
   }),
   'un cajón roto no rompe nada': () => { const m = [null, 5, [], { salidas: -3, tramo: 99, tiempos: { normal: 'x', raro: 4 }, techos: NaN }].map(sanaTren); return m.flatMap(q => [q.salidas !== 0 && `salidas ${q.salidas}`, (q.tramo < 0 || q.tramo > 4) && `tramo ${q.tramo}`, Object.keys(q.tiempos).length > 0 && 'inventa tiempos', q.techos !== 0 && `techos ${q.techos}`]); },
   'los cuatro logros del tren': () => conGuardado(() => {
-    const ids = ['tren_maquina', 'tren_masa', 'tren_burbujas', 'tren_techos'], abre = () => careerAchievements(motor()).filter(l => ids.includes(l.id)), vacio = abre(); localStorage.setItem('duckheist_tren', JSON.stringify({ tramo: 4, salidas: 0, esponjadas: 0, techos: 9, tiempos: {} })); const medio = abre(); localStorage.setItem('duckheist_tren', JSON.stringify({ tramo: 4, salidas: 2, esponjadas: 1, techos: 30, tiempos: {} })); const todo = abre();
-    return [vacio.length !== 4 && `hay ${vacio.length}`, vacio.some(l => l.unlocked) && 'alguno sale abierto', medio.filter(l => l.unlocked).map(l => l.id).join() !== 'tren_maquina' && `a medias: ${medio.filter(l => l.unlocked).map(l => l.id)}`, medio.find(l => l.id === 'tren_techos')?.progress !== '9/10' && 'no dice cuántos techos lleva', todo.some(l => !l.unlocked) && `falta ${todo.filter(l => !l.unlocked).map(l => l.id)}`];
+    const ids = ['tren_maquina', 'tren_masa', 'tren_burbujas', 'tren_techos'], abre = () => logros(motor()).filter(l => ids.includes(l.id)), vacio = abre(); localStorage.setItem('duckheist_tren', JSON.stringify({ tramo: 4, salidas: 0, esponjadas: 0, techos: 9, tiempos: {} })); const medio = abre(); localStorage.setItem('duckheist_tren', JSON.stringify({ tramo: 4, salidas: 2, esponjadas: 1, techos: 30, tiempos: {} })); const todo = abre();
+    return [vacio.length !== 4 && `hay ${vacio.length}`, vacio.some(l => l.ya) && 'alguno sale abierto', medio.filter(l => l.ya).map(l => l.id).join() !== 'tren_maquina' && `a medias: ${medio.filter(l => l.ya).map(l => l.id)}`, medio.find(l => l.id === 'tren_techos')?.lleva !== 9 && 'no dice cuántos techos lleva', todo.some(l => !l.ya) && `falta ${todo.filter(l => !l.ya).map(l => l.id)}`];
   }),
   'pasar por el techo cuenta un techo y volver no lo repite': () => conGuardado(() => { const e = nuevo('TECHO', seguro), pasa = () => { juega(e); getContentOf(e).enemies.length = 0; corre(e, 5, () => { e.player.iFrames = 60; }); }; const r = e.map.rooms.get('3,0')!; r.techo = true; enterRoom(e, '3,0', 'E'); juega(e); const al = leeTren().techos; pasa(); enterRoom(e, '2,0', 'W'); pasa(); enterRoom(e, '3,0', 'E'); pasa(); const a = leeTren().techos, o = enSalida('T', seguro); for (let i = 3; i >= 0; i--) irA(o, i); return [al !== 0 && 'cuenta desde que subes', a !== 1 && `cuenta ${a}`, leeTren().techos !== 1 && `los de la salida también cuentan: ${leeTren().techos}`]; }),
   'llegar a un tramo queda apuntado aunque pierdas': () => conGuardado(() => { const e = nuevo('LLEGA', seguro); juega(e); e.run.time = 600; e.run.floorReached = 3; e.player.hp = 0; corre(e, 200, () => e.state === GameState.GAME_OVER); return leeTren().tramo !== 3 && `tramo ${leeTren().tramo}`; }),

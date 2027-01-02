@@ -362,7 +362,15 @@ export interface RunStats {
   /** El reto de este piso, los que ya salieron y cuántos se cumplieron: src/retos. */
   reto?:import('../retos/retos').Reto;
   retosVistos?:string[];
-  retos?:number;
+  retosYa?:string[];
+  /** Para los logros: salas secretas que hallaste, pisos que pasaste sin que te tocaran y cuántos golpes llevabas al empezar este. */
+  secretas?:number;
+  intactos?:number;
+  golpesPiso?:number;
+  /** Los logros que ya se dijeron en este atraco y los que se cobraron al terminarlo: src/logros. */
+  logrosDichos?:string[];
+  avisoLogro?:{ids:string[];hasta:number};
+  logros?:string[];
   /** Este atraco trae Rosca de Reyes: src/rosca. Sin esto no hay nada de ella. */
   rosca?:import('../rosca/rosca').Rosca;
 }
@@ -751,6 +759,8 @@ export interface GameEngine {
   collectionFilter:'all'|'known'|'unknown';
   collectionSort:'default'|'name'|'rarity';
   careerTab:number;
+  /** Logros cobrados al llegar a la guarida; `avisa` mientras no los hayas visto. */
+  logrosNuevos?:{ids:string[];avisa:boolean};
   tooltip:{key:string;since:number};
 
   difficulty: DifficultyMode;
