@@ -105,8 +105,19 @@ function fusiona(a, b) {
   w.xp = Math.max(a.xp, b.xp); w.t = a.fus ? [...new Set([a.t[0], b.t[0], a.t[1], b.t[1]])] : [a.t[0], b.t[0]]; w.fus = a.fus ? 2 : 1; if (a.fus && (a.tp || b.tp)) w.tp = Math.max(a.tp || 0, b.tp || 0); w.iv = a.iv.map((v, i) => Math.max(v, b.iv[i]));
   w.mv = defaultMoves(w).map(id => ({ id, pp: MOVES[id].pp })); w.hp = maxHp(w); return w;
 }
-/* Lo que se lleva en las manos: un arma de dos almas no admite otra al lado */
-function empunadas(ws, manos) { const a = ws[0]; return [a, manos > 1 && a && !a.fus && ws.find((w, i) => i && !w.fus) || null]; }
+/* Cuántas manos pide cada arma. Las de una mano se combinan entre ellas y con el escudo; la lanza, solo con el escudo;
+   las de dos manos, las fusionadas y las legendarias van solas. La regla vale igual para el jugador y para sus rivales. */
+const DOS_MANOS = ['mandoble', 'mazo', 'guadana', 'arco', 'baston'];
+const vaSola = w => !!(w.fus || w.ley) || DOS_MANOS.includes(w.f);
+const caben = (a, b) => !!a && !!b && a !== b && !vaSola(a) && !vaSola(b) && (a.f === 'escudo') + (b.f === 'escudo') < 2 && (a.f !== 'lanza' && b.f !== 'lanza' || a.f === 'escudo' || b.f === 'escudo');
+const acomoda = (a, b) => b && a.f === 'escudo' ? [b, a] : [a, b || null];   // el escudo va siempre en la izquierda
+const manosDe = w => w.fus || w.ley ? 'Va sola' : DOS_MANOS.includes(w.f) ? 'A dos manos' : w.f === 'escudo' ? 'De apoyo' : w.f === 'lanza' ? 'Con escudo' : 'De una mano';
+const porQueSola = w => w.fus ? 'Un arma fusionada siempre va sola' : w.ley ? 'Una leyenda siempre va sola' : DOS_MANOS.includes(w.f) ? `${FAM[w.f].n}: pide las dos manos` : '';
+/* Lo que se lleva en las manos: la primera del cinturón y la siguiente que la pueda acompañar */
+function empunadas(ws, manos) { const a = ws[0]; if (!a) return [a, null]; return acomoda(a, manos > 1 ? ws.find(w => caben(a, w)) : null); }
+const aUna = () => !!G.arsenal[0] && !empunadas(G.arsenal, G.manos)[1];   // el jugador pelea con una sola arma
+/* Cómo saca sus armas un rival: en orden, de dos en dos cuando se puede */
+function tandas(ws, n) { const r = []; for (let i = 0; i < ws.length; i++) r.push(n > 1 && caben(ws[i], ws[i + 1]) ? acomoda(ws[i], ws[++i]) : [ws[i], null]); return r; }
 function repair(w) { w.hp = maxHp(w); w.sta = null; w.staN = 0; w.mv.forEach(m => m.pp = MOVES[m.id].pp); }
 const xpRatio = w => w.lv >= maxLv() ? 1 : clamp((w.xp - xpFor(w.lv)) / (xpFor(w.lv + 1) - xpFor(w.lv)), 0, 1);
 const catchRate = w => [.5, .34, .22][w.st] * (w.f === 'escudo' ? .85 : 1);

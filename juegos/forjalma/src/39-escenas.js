@@ -39,7 +39,7 @@ const armaDe = (tr, i = 0) => { const p = tr.party[i]; return p && { ...mkWeapon
 
 /* ---------- Un Corrompido importante te espera, y cae ---------- */
 const frente = (W, tr) => ({
-  bg: W.map.bg || W.map.biome, noche: '#9c90a4', ini(T) { const a = tr.party.length - 1; T.r = T.actor(tr.look, [armaDe(tr, a), tr.n_ > 1 ? armaDe(tr, a - 1) : null], { x: View.portrait ? .66 : .64, y: arriba(), u: talla(tr.gran || 1) }); T.h = portador(T); T.c = TYPES[tr.orbe || tr.party[a][1]].r; },
+  bg: W.map.bg || W.map.biome, noche: '#9c90a4', ini(T) { const a = tr.party.length - 1, u = armaDe(tr, a), v = tr.n_ > 1 ? armaDe(tr, a - 1) : null; T.r = T.actor(tr.look, caben(u, v) ? acomoda(u, v) : [u, null], { x: View.portrait ? .66 : .64, y: arriba(), u: talla(tr.gran || 1) }); T.h = portador(T); T.c = TYPES[tr.orbe || tr.party[a][1]].r; },
   pinta(T, cx) { T.luz(cx, T.c[2], T.r.x, T.r.y - .3, .62, .55); T.luz(cx, '#c02030', T.r.x, T.r.y - .1, .3, .28); T.pon(cx, T.r, { negro: .32 * (1 - T.k) }); T.pon(cx, T.h, { negro: .62 }); if (!OPTS.calm && Math.random() < .2) Parts.add({ x: Math.random() * View.W, y: View.H, vx: 8 - Math.random() * 16, vy: -14 - Math.random() * 22, d: 3400, r: T.c, s: 1 }); }
 });
 const caida = (W, tr) => ({
