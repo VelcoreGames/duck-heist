@@ -1,6 +1,6 @@
 import { CASA, NOMBRE } from '../casa';
 import { compartir } from '../compartir';
-import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentType, type ReactNode } from 'react';
+import { Component, Suspense, lazy, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ComponentType, type ReactNode } from 'react';
 import { chorro, confeti, estalla, festeja, quieto, sirve, PAPEL } from '../efectos';
 import { IconoJuego } from '../piezas/IconoJuego';
 import { Hoja } from '../piezas/Hoja';
@@ -15,6 +15,7 @@ import { useOscuro } from '../oscuro';
 import { cambiaGustos } from '../gustos';
 import { cuantosLogros, revisaLogros, seAbrio, type Logro } from '../logros';
 import { lugar } from '../lugar';
+import { Ayudas, useAyudas } from '../ayuda';
 import { avanzaReto, cumpleReto, guardaReto, misRetos, rachaRetos, retosDe, type Reto } from '../reto';
 import { anota, historial, recuerda, claveDe, guardaPartida as enAparato, marcaDe, type Marca } from '../marcas';
 import { sincroniza } from '../cuenta';
@@ -38,8 +39,12 @@ const JUEGO: Record<Id, ComponentType<Juega<never>>> = {
   nono: de(mana, 'JNono'), bloques: de(mana, 'JBloques'), mahjong: de(mana, 'JMahjong'), tubos: de(mana, 'JTubos'), memoria: de(mana, 'JMemoria'), repite: de(mana, 'JRepite'),
 };
 
-/** Un botón de los de abajo: icono y una palabra. */
-export const Mando = ({ icono, t, alTocar, apagado, puesto, sonido }: { icono: NombreIcono; t: string; alTocar: () => void; apagado?: boolean; puesto?: boolean; sonido?: string }) => <button type="button" className="mando-solo" data-suena={sonido} disabled={apagado} aria-pressed={puesto} onClick={alTocar}><Icono de={icono} />{t}</button>;
+/** Un botón de los de abajo: icono y una palabra. Las pistas y deshacer se acaban según el nivel: traen cuántas quedan, y si no toca ninguna, el botón no sale. */
+export function Mando({ icono, t, alTocar, apagado, puesto, sonido, chico }: { icono: NombreIcono; t: string; alTocar: () => void; apagado?: boolean; puesto?: boolean; sonido?: string; /** Solo el icono. */ chico?: boolean }) {
+  const a = useContext(Ayudas), k = icono === 'foco' ? 'p' : icono === 'deshacer' ? 'd' : null, q = k ? a.quedan(k) : Infinity;
+  if (k && !a.tope(k)) return null;
+  return <button type="button" className={chico ? 'mando-solo solo-icono' : 'mando-solo'} data-suena={sonido} disabled={apagado || q <= 0} aria-pressed={puesto} aria-label={q < Infinity ? `${t}, ${q === 1 ? 'queda' : 'quedan'} ${q}` : chico ? t : undefined} onClick={() => { if (k) a.usa(k); alTocar(); }}><Icono de={icono} />{!chico && t}{q < Infinity && <em>{q}</em>}</button>;
+}
 export const Mandos = ({ children }: { children: ReactNode }) => <div className="mandos-solo">{children}</div>;
 
 /** Si un juego falla o no se pudo bajar, se dice aquí y el resto sigue en pie. */
@@ -87,7 +92,7 @@ export function Marco({ j, op: op0, inicial, seg: seg00, reto, guia: guia0 = fal
   const [fin, setFin] = useState<{ r: Resultado; marca: Marca; mejor: boolean } | null>(null), [acabo, setAcabo] = useState(false);
   const [hoja, setHoja] = useState<'menu' | 'como' | 'nueva' | null>(null), [pinta, setPinta] = useState(seg0), [presume, setPresume] = useState(false);
   const seg = useRef(seg0), corre = useRef(true), panel = useRef<HTMLDivElement>(null), ultimo = useRef<unknown>(inicial), mesa = useRef<HTMLElement>(null);
-  const conReloj = j.mide === 'seg' || !!reto, Juego = JUEGO[j.id];
+  const conReloj = j.mide === 'seg' || !!reto, Juego = JUEGO[j.id], ayudas = useAyudas(j.id, op.nivel, { sigue: !!inicial, libre: guia0, reto: reto?.r.n });
   useDespierto();
   useOscuro(grupoDe(j.id));
   useEffect(() => {
@@ -115,7 +120,7 @@ export function Marco({ j, op: op0, inicial, seg: seg00, reto, guia: guia0 = fal
       requestAnimationFrame(() => panel.current?.scrollIntoView({ block: 'nearest', behavior: quieto() ? 'auto' : 'smooth' }));
     }, espera);
   }, []);
-  const otra = (con?: Op) => { if (con) { opYa.current = con; setOp(con); } setAviso(''); setHoja(null); setFin(null); setAcabo(false); setTrae(null); setMirada(null); if (!reto) { seg.current = 0; setPinta(0); } corre.current = true; ultimo.current = null; guardaPartida(j.id, null); setVuelta(v => v + 1); window.scrollTo(0, 0); suena('baraja'); };
+  const otra = (con?: Op) => { if (con) { opYa.current = con; setOp(con); } ayudas.limpia(); setAviso(''); setHoja(null); setFin(null); setAcabo(false); setTrae(null); setMirada(null); if (!reto) { seg.current = 0; setPinta(0); } corre.current = true; ultimo.current = null; guardaPartida(j.id, null); setVuelta(v => v + 1); window.scrollTo(0, 0); suena('baraja'); };
   const props = useMemo(() => ({ id: j.id, op, inicial: trae as never, guarda, termina, acabo, cambia: otra, seg: () => seg.current, semilla: reto?.r.semilla, mira: guia0 ? setMirada : undefined }), [trae, vuelta, acabo, op]);
   const manda = async (t: string) => { const r = await compartir(t, `${location.origin}${CASA}?juego=${j.id}`); setAviso(r === 'copiado' ? 'Copiado. Pégalo donde quieras.' : r === 'fallo' ? 'No se pudo compartir.' : ''); };
   const dicho = reto ? `${R.titulo} · ${dichoOp(j, op)}` : dichoOp(j, op), cumplido = !!reto && fin?.r.gano === true, sigue = cumplido ? retosDe(reto.dia).find(r => (misRetos()[reto.dia]?.[r.n] ?? 0) <= 0) : undefined;
@@ -129,7 +134,7 @@ export function Marco({ j, op: op0, inicial, seg: seg00, reto, guia: guia0 = fal
         <button type="button" className="redondo" aria-label={S.menu} onClick={() => setHoja('menu')}><Icono de="menu" /></button>
       </header>
       <Red key={vuelta} alReintentar={() => location.reload()}>
-        <Suspense fallback={<p className="suave centrado solo-carga" role="status">{S.pausado}</p>}><Juego {...props} /><Servida de={mesa} /></Suspense>
+        <Suspense fallback={<p className="suave centrado solo-carga" role="status">{S.pausado}</p>}><Ayudas.Provider value={ayudas.valor}><Juego {...props} /></Ayudas.Provider><Servida de={mesa} /></Suspense>
       </Red>
       {/* Van después del juego, aunque se vean antes: los estilos de cada mesa cuentan con ser lo primero bajo el título. */}
       {guia && !fin && <Guia key={`g${vuelta}`} id={j.id} e={mirada} mesa={mesa} alCerrar={() => setGuia(false)} />}

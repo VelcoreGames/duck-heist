@@ -55,9 +55,10 @@ export const GUIAS: Record<string, Paso<never>[]> = {
   ]),
   conquian: guia<Conquian>([
     { k: 'empieza', si: () => true, t: 'Tienes ocho cartas y gana quien baja nueve. Se bajan en juegos de tres o más: del mismo número, o seguidas del mismo palo.', lee: true },
+    { k: 'destapa', si: e => !!e.tapada, t: `Te toca sacar del montón. ${TOCA} el montón para destapar tu carta.`, en: () => '.mazo-solo' },
     { k: 'tira', si: e => e.turno === 0 && e.fase === 'tira', t: `Bajaste juego. Ahora tira una de tu mano: escoge la que menos se junte con las otras, y piensa si le sirve a la IA.`, en: () => '.mano-esp button' },
     { k: 'baja', si: e => sirve(e) && posibles(e, 0).length > 0, t: e => `Salió ${nombreEspanol(e.sale!).toLowerCase()} y hace juego con las tuyas. Aquí están las formas de bajarla.`, en: () => '.cq-ops > div button' },
-    { k: 'nada', si: e => sirve(e) && !posibles(e, 0).length, t: 'La del centro no hace juego con las tuyas, así que pasa sola. Esa carta nunca se guarda en la mano.' },
+    { k: 'nada', si: e => sirve(e) && !posibles(e, 0).length, t: 'La del centro no hace juego con las tuyas: pasa. Esa carta nunca se guarda en la mano.', en: () => '.mandos-solo .boton.oscuro' },
     { k: 'agrega', si: e => sirve(e) && posibles(e, 0).some(b => b.en !== null), t: 'Esta también se le puede agregar a un juego que ya bajaste. Ayuda a llegar a nueve.', en: () => '.cq-ops > div button' },
     { k: 'paso', si: e => sirve(e) && posibles(e, 0).length > 0 && bajadas(e, 0) > 0, t: 'No siempre conviene bajar. Si te rompe algo mejor que traes en la mano, puedes pasar.', lee: true },
     { k: 'cerca', si: e => e.turno === 0 && bajadas(e, 0) >= 6, t: 'Ya casi: con tres más bajadas, ganas. Quédate con cartas que le agreguen a lo que ya está en la mesa.', lee: true },

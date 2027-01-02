@@ -11,6 +11,7 @@ import { useRuta } from '../piensa';
 import { FORMAS, cabeAqui, deduceLinea, grupos, libreLoza, listosTubos, llenas, nuevoMahjong, nuevosBloques, nuevosTubos, ocupa, paresLibres, pistaBloques, ponBloque, quitaPar, revuelveMahjong, sinLugar, tope, vierte, type Bloques, type Mahjong, type Tubos } from '../reglas/figuras';
 import { S } from '../textos';
 import { azar, revuelve } from '../tipos';
+import { conAyuda } from '../ayuda';
 import { Dice, useDice } from './Tablero';
 
 const V = (o: Record<string, string | number>) => o as CSSProperties;
@@ -45,7 +46,7 @@ export function JNono(p: Juega<Nono>) {
     for (let k = Math.min(a, b); k <= Math.max(a, b); k++) { const i = o.eje === 'x' ? f0 * n + k : k * n + c0; if (o.v ? !e.t[i] : e.t[i] === e.t[o.i]) l.add(i); }
     if (l.size !== o.l.size) { o.l = l; tiembla(5); marca(); }
   };
-  const suelta = (bien: boolean) => { const o = pinta.current; pinta.current = null; setTrazo(null); if (!o || !bien) return; const s = { ...e, t: e.t.map((x, i) => (o.l.has(i) ? o.v : x)) }; g.pon(s); const f = Math.floor(o.i / n), c = o.i % n; if (o.v === 1 && ((cuadra(fila(f, s.t), F[f]) && !cuadra(fila(f, e.t), F[f])) || (cuadra(col(c, s.t), C[c]) && !cuadra(col(c, e.t), C[c])))) suena('ficha'); };
+  const suelta = (bien: boolean) => { const o = pinta.current; pinta.current = null; setTrazo(null); if (!o || !bien) return; const s = { ...e, t: e.t.map((x, i) => (o.l.has(i) ? o.v : x)) }; g.pon(s); const f = Math.floor(o.i / n), c = o.i % n; if (conAyuda(p) && o.v === 1 && ((cuadra(fila(f, s.t), F[f]) && !cuadra(fila(f, e.t), F[f])) || (cuadra(col(c, s.t), C[c]) && !cuadra(col(c, e.t), C[c])))) suena('ficha'); };
   const pide = () => {
     const mal = e.t.findIndex((x, i) => (x === 1 && !sol[i]) || (x === 2 && sol[i])); suena('prende');
     if (mal >= 0) { setPista(mal); return di(e.t[mal] === 1 ? 'Ese no va pintado.' : 'Ahí no va una cruz.'); }
@@ -56,8 +57,8 @@ export function JNono(p: Juega<Nono>) {
   };
   return <>
     <div className="nono" data-listo={listo || undefined} style={V({ '--n': n, '--mr': mr, '--mc': mc, '--tinta-n': q.c })}>
-      <div className="no-col">{C.map((k, c) => <span key={c} data-ya={cuadra(col(c), k) || undefined}>{k.map((x, i) => <b key={i}>{x}</b>)}</span>)}</div>
-      <div className="no-fila">{F.map((k, f) => <span key={f} data-ya={cuadra(fila(f), k) || undefined}>{k.map((x, i) => <b key={i}>{x}</b>)}</span>)}</div>
+      <div className="no-col">{C.map((k, c) => <span key={c} data-ya={(conAyuda(p) && cuadra(col(c), k)) || undefined}>{k.map((x, i) => <b key={i}>{x}</b>)}</span>)}</div>
+      <div className="no-fila">{F.map((k, f) => <span key={f} data-ya={(conAyuda(p) && cuadra(fila(f), k)) || undefined}>{k.map((x, i) => <b key={i}>{x}</b>)}</span>)}</div>
       <div ref={caja} className="no-campo" role="img" aria-label={listo ? q.t : 'Dibujo escondido'} onPointerDown={baja} onPointerMove={arrastra} onPointerUp={() => suelta(true)} onPointerCancel={() => suelta(false)}>{t.map((x, i) => <i key={i} data-i={i} data-v={x || undefined} data-pista={i === pista || undefined} data-der={(i % 5 === 4 && i % n !== n - 1 && (i % n) % 5 === 4) || ((i % n) % 5 === 4 && i % n !== n - 1) || undefined} data-aba={(Math.floor(i / n) % 5 === 4 && Math.floor(i / n) !== n - 1) || undefined} style={listo ? V({ '--d': `${((i % n) + Math.floor(i / n)) * 28}ms` }) : undefined} />)}</div>
     </div>
     <Dice t={listo ? '' : dice} />
@@ -89,8 +90,8 @@ export function JBloques(p: Juega<Bloques>) {
   const t = borra?.t ?? e.t, sobra = jala && jala.en >= 0 ? ocupa(e.p[jala.cual]!.f, jala.en)! : [], seBorran = jala && jala.en >= 0 ? (() => { const con = [...e.t]; for (const k of sobra) con[k] = e.p[jala.cual]!.c; return new Set(llenas(con).flat()); })() : null, deP = pista ? ocupa(e.p[pista.cual]?.f ?? 0, pista.i) ?? [] : [];
   return <>
     <div className="dm-puntos"><div><small>Puntos</small><strong ref={puntos}>{va.toLocaleString('es-MX')}</strong></div><div><small>Racha</small><strong>{e.racha}</strong></div></div>
-    <div ref={caja} className="tablero bloques">{t.map((c, i) => <i key={i} data-i={i} className="bl-cubo" data-c={c || (sobra.includes(i) ? e.p[jala!.cual]!.c : undefined)} data-previa={(!c && sobra.includes(i)) || undefined} data-va={seBorran?.has(i) || undefined} data-borra={borra?.l.includes(i) || undefined} data-pista={deP.includes(i) || undefined} />)}</div>
-    <div className="bl-mano">{e.p.map((x, k) => <button key={k} type="button" data-suena="" data-k={k} aria-label={x ? `Figura de ${FORMAS[x.f].length}` : 'ya la pusiste'} disabled={!x} data-jala={jala?.cual === k || undefined} data-pista={pista?.cual === k || undefined} data-no={(x && !fin && !Array.from({ length: 64 }, (_, i) => i).some(i => cabeAqui(e.t, x.f, i))) || undefined} onPointerDown={ev => baja(ev, k)} onPointerMove={arrastra} onPointerUp={() => suelta(true)} onPointerCancel={() => suelta(false)}>{x && <Figura f={x.f} c={x.c} />}</button>)}</div>
+    <div ref={caja} className="tablero bloques">{t.map((c, i) => <i key={i} data-i={i} className="bl-cubo" data-c={c || (sobra.includes(i) ? e.p[jala!.cual]!.c : undefined)} data-previa={(!c && sobra.includes(i)) || undefined} data-va={(conAyuda(p) && seBorran?.has(i)) || undefined} data-borra={borra?.l.includes(i) || undefined} data-pista={deP.includes(i) || undefined} />)}</div>
+    <div className="bl-mano">{e.p.map((x, k) => <button key={k} type="button" data-suena="" data-k={k} aria-label={x ? `Figura de ${FORMAS[x.f].length}` : 'ya la pusiste'} disabled={!x} data-jala={jala?.cual === k || undefined} data-pista={pista?.cual === k || undefined} data-no={(conAyuda(p) && x && !fin && !Array.from({ length: 64 }, (_, i) => i).some(i => cabeAqui(e.t, x.f, i))) || undefined} onPointerDown={ev => baja(ev, k)} onPointerMove={arrastra} onPointerUp={() => suelta(true)} onPointerCancel={() => suelta(false)}>{x && <Figura f={x.f} c={x.c} />}</button>)}</div>
     {jala && e.p[jala.cual] && <div className="bl-jala" style={V({ '--k': `${lado()}px`, left: `${jala.x}px`, top: `${jala.y - alto}px` })}><Figura {...e.p[jala.cual]!} /></div>}
     <Mandos><Mando icono="deshacer" t={S.deshacer} sonido="atras" apagado={!g.puede || fin} alTocar={() => { setPista(null); g.deshacer(); }} /><Mando icono="foco" t={S.pista} sonido="" apagado={fin} alTocar={() => { suena('prende'); setPista(pistaBloques(e)); }} /></Mandos>
   </>;
@@ -117,10 +118,10 @@ export function JMahjong(p: Juega<Mahjong>) {
   const en = (t: { x: number; y: number; z: number }) => ({ '--x': t.x, '--y': t.y, '--z': t.z });
   return <>
     <div ref={caja} className="mahjong" style={V({ '--w': w, '--h': h })}>
-      {e.l.map((t, i) => t && <button key={i} type="button" data-suena="" data-i={i} data-f={t.f} data-libre={libreLoza(e.l, i) || undefined} data-sel={i === sel || undefined} data-pista={pista.includes(i) || undefined} aria-label={FICHAS_MAH[t.f].t} style={V({ ...en(t), zIndex: t.z * 1000 + t.y * 20 + t.x })} onClick={() => toca(i)}><Dibuja f={FICHAS_MAH[t.f]} /></button>)}
+      {e.l.map((t, i) => t && <button key={i} type="button" data-suena="" data-i={i} data-f={t.f} data-libre={!conAyuda(p) || libreLoza(e.l, i) || undefined} data-sel={i === sel || undefined} data-pista={pista.includes(i) || undefined} aria-label={FICHAS_MAH[t.f].t} style={V({ ...en(t), zIndex: t.z * 1000 + t.y * 20 + t.x })} onClick={() => toca(i)}><Dibuja f={FICHAS_MAH[t.f]} /></button>)}
       {salen.map(t => <span key={`s${t.i}`} className="mj-sale" style={V({ ...en(t), '--dx': t.dx, zIndex: 9000 })}><Dibuja f={FICHAS_MAH[t.f]} /></span>)}
     </div>
-    <Dice t={dice || (atorado ? 'Ya no hay parejas libres. Revuélvelas.' : `Quedan ${quedan} · ${pares.length} ${pares.length === 1 ? 'pareja libre' : 'parejas libres'}`)} />
+    <Dice t={dice || (atorado ? 'Ya no hay parejas libres. Revuélvelas.' : `Quedan ${quedan}${conAyuda(p) ? ` · ${pares.length} ${pares.length === 1 ? 'pareja libre' : 'parejas libres'}` : ''}`)} />
     <Mandos><Mando icono="deshacer" t={S.deshacer} sonido="atras" apagado={!g.puede || !quedan} alTocar={() => g.deshacer()} /><Mando icono="revolver" t="Revolver" sonido="" puesto={atorado} apagado={!quedan} alTocar={revolver} /><Mando icono="foco" t={S.pista} sonido="" apagado={!pares.length} alTocar={() => { suena('prende'); setSel(-1); setPista([...pares[0]]); pares[0].forEach(i => aro(nodo(i), '#19d3ff', 30)); }} /></Mandos>
   </>;
 }

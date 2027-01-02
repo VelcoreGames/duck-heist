@@ -3,6 +3,7 @@ import { aro, chispas, sacude } from '../efectos';
 import { Hoja } from '../piezas/Hoja';
 import { suena } from '../sonidos';
 import type { Juega } from '../partida';
+import { conAyuda } from '../ayuda';
 import { AJEDREZ, enJaque, type Ajedrez } from '../reglas/ajedrez';
 import { CHINAS, HOYOS, PUNTA, type Chinas } from '../reglas/chinas';
 import { DAMAS, negra, type Damas } from '../reglas/damas';
@@ -56,9 +57,9 @@ export function JDamas(p: P<Damas>) {
   return <>
     <Bando d={d(arriba)} nombre={c.quien(arriba)} toca={!c.fin && e.turno === arriba} piensa={!c.fin && !c.mia} n={n(arriba)} />
     <Tablero clase="damas" puntos={c.gira ? volteados : OCHO} tam={12.5} fichas={fichas} camino={c.ult?.camino} tocables={s.tocables} toca={s.toca} nada={s.nada} nombre={i => `${e.t[i] ? (Math.abs(e.t[i]) === 2 ? 'dama ' : 'ficha ') : ''}${casilla(i)}`}
-      señas={[...ult(c.ult), ...(s.sel === null ? (c.mia && come ? [...new Set(c.jugadas.map(m => m.de!))].map(i => ({ i, c: 'elegida' as const })) : []) : [{ i: s.sel, c: 'elegida' as const }]), ...paso.map(i => ({ i, c: 'come' as const })), ...s.destinos.map(i => ({ i, c: 'destino' as const })), ...pistas(c.pista)]}><Cuadricula /></Tablero>
+      señas={[...ult(c.ult), ...(s.sel === null ? (c.mia && come && conAyuda(p) ? [...new Set(c.jugadas.map(m => m.de!))].map(i => ({ i, c: 'elegida' as const })) : []) : [{ i: s.sel, c: 'elegida' as const }]), ...paso.map(i => ({ i, c: 'come' as const })), ...s.destinos.map(i => ({ i, c: 'destino' as const })), ...pistas(c.pista)]}><Cuadricula /></Tablero>
     <Bando d={d(1 - arriba)} nombre={c.quien(1 - arriba)} toca={!c.fin && e.turno === 1 - arriba} yo n={n(1 - arriba)} />
-    <Dice t={dice || (c.mia && come ? 'Te toca comer.' : '')} />
+    <Dice t={dice || (c.mia && come && conAyuda(p) ? 'Te toca comer.' : '')} />
     {c.mandos}
   </>;
 }
@@ -95,8 +96,8 @@ export function JReversi(p: P<Reversi>) {
   const fichas = useMemo<Ficha[]>(() => e.t.flatMap((x, i) => (x ? [{ i, t: `${x}`, d: d(x > 0 ? 0 : 1), nodo: <span className="disco liso" /> }] : [])), [e.t]);
   return <>
     <Bando d={d(1 - yo)} nombre={c.quien(1 - yo)} toca={!c.fin && e.turno === 1 - yo} piensa={!c.fin && !c.mia} n={n[1 - yo]} />
-    <Tablero clase="reversi" fijas puntos={OCHO} tam={12.5} fichas={fichas} tocables={c.mia ? c.jugadas.map(m => m.a) : []} toca={i => c.juega(c.jugadas.find(m => m.a === i)!)} nada={() => c.mia && di('Ahí no volteas ninguna.')} nombre={casilla}
-      señas={[...(c.ult ? [{ i: c.ult.a, c: 'ult' as const }] : []), ...(c.mia ? c.jugadas.map(m => ({ i: m.a, c: 'destino' as const })) : []), ...pistas(c.pista)]}><Cuadricula /></Tablero>
+    <Tablero clase="reversi" fijas puntos={OCHO} tam={12.5} fichas={fichas} tocables={c.mia ? c.jugadas.map(m => m.a) : []} toca={i => c.juega(c.jugadas.find(m => m.a === i)!)} nada={() => c.mia && di('Ahí no volteas ninguna.')} nombre={casilla} cual={conAyuda(p) ? undefined : (x, y) => Math.min(7, Math.floor(y / 12.5)) * 8 + Math.min(7, Math.floor(x / 12.5))}
+      señas={[...(c.ult ? [{ i: c.ult.a, c: 'ult' as const }] : []), ...(c.mia && conAyuda(p) ? c.jugadas.map(m => ({ i: m.a, c: 'destino' as const })) : []), ...pistas(c.pista)]}><Cuadricula /></Tablero>
     <Bando d={d(yo)} nombre={c.quien(yo)} toca={!c.fin && e.turno === yo} yo n={n[yo]} />
     <div className="balanza" aria-hidden="true"><i style={{ width: `${(n[yo] / (a + b)) * 100}%` }} /></div>
     <Dice t={dice} />
@@ -161,7 +162,7 @@ export function JMolino(p: P<Molino>) {
     {lado(1 - yo)}
     <Tablero clase="molino" puntos={PM} tam={12} fichas={fichas} tocables={libres} nombre={i => `punto ${i + 1}`}
       toca={i => (mueve ? s.toca(i) : c.juega(c.jugadas.find(m => m.a === i)!))} nada={i => (mueve ? s.nada(i) : c.mia && i !== null && e.quita && e.t[i] && (sacude(document.querySelector('.tablero.molino')), di('Esa no: está en un molino o es tuya.')))}
-      señas={[...ult(c.ult?.quita ? null : c.ult), ...(c.mia && e.quita ? libres.map(i => ({ i, c: 'come' as const })) : []), ...(s.sel === null ? [] : [{ i: s.sel, c: 'elegida' as const }]), ...s.destinos.map(i => ({ i, c: 'destino' as const })), ...pistas(c.pista)]}><svg viewBox="0 0 100 100" aria-hidden="true"><path d={LINEAS} />{PM.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.4" />)}</svg></Tablero>
+      señas={[...ult(c.ult?.quita ? null : c.ult), ...(c.mia && e.quita && conAyuda(p) ? libres.map(i => ({ i, c: 'come' as const })) : []), ...(s.sel === null ? [] : [{ i: s.sel, c: 'elegida' as const }]), ...s.destinos.map(i => ({ i, c: 'destino' as const })), ...pistas(c.pista)]}><svg viewBox="0 0 100 100" aria-hidden="true"><path d={LINEAS} />{PM.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.4" />)}</svg></Tablero>
     {lado(yo)}
     <Dice t={dice || (!c.mia ? '' : e.quita ? '¡Molino! Quítale una ficha.' : pone ? 'Pon una ficha.' : 'Mueve una ficha.')} />
     {c.mandos}

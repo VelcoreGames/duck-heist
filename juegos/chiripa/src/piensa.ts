@@ -25,6 +25,10 @@ export function pideJugada<R>(id: string, e: unknown, nivel: string): Promise<R>
 const espera = (ms: number) => new Promise<void>(r => setTimeout(r, ms));
 /** Cuánto tarda la IA a propósito: que se alcance a ver qué hiciste tú. */
 export const PAUSA = 620;
+/** Las pruebas van con prisa. */
+const PRISA = (() => { try { return !!localStorage.getItem('ch_prisa'); } catch { return false; } })();
+/** Piensa con calma y no siempre lo mismo, como una persona. */
+const calma = (ms: number) => (PRISA ? ms : ms * 1.5 + 650 + Math.random() * 950);
 
 /** Cuando `toca`, la IA piensa `e` y juega. Si mientras tanto cambia la partida o se cierra, lo que pensó se tira. */
 export function useIa<R>(toca: boolean, id: string, e: unknown, nivel: string, juega: (r: R) => void, pausa = PAUSA) {
@@ -32,14 +36,14 @@ export function useIa<R>(toca: boolean, id: string, e: unknown, nivel: string, j
   useEffect(() => {
     if (!toca) return;
     let viva = true;
-    void Promise.all([pideJugada<R>(id, e, nivel), espera(pausa)]).then(([r]) => { if (viva) al.current(r); });
+    void Promise.all([pideJugada<R>(id, e, nivel), espera(calma(pausa))]).then(([r]) => { if (viva) al.current(r); });
     return () => { viva = false; };
   }, [toca, e, id, nivel]);
 }
 /** Algo que pasa solo después de un rato, mientras `toca`. */
 export function useLuego(toca: boolean, ms: number, haz: () => void, cuando: unknown) {
   const al = useRef(haz); al.current = haz;
-  useEffect(() => { if (!toca) return; const t = setTimeout(() => al.current(), ms); return () => clearTimeout(t); }, [toca, ms, cuando]);
+  useEffect(() => { if (!toca) return; const t = setTimeout(() => al.current(), ms < 400 || PRISA ? ms : ms * 1.5); return () => clearTimeout(t); }, [toca, ms, cuando]);
 }
 
 /** Para los que se resuelven de principio a fin: la IA busca todos los pasos una vez y de ahí salen las pistas, aunque se deshaga. */
