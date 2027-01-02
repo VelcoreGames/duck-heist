@@ -19,6 +19,11 @@ function hoja(papel: Color, sombra: Color) {
   for (const [x, y, s, t] of [[1, 1, 1, 1], [30, 1, -1, 1], [1, 30, 1, -1], [30, 30, -1, -1]]) { for (let k = 0; k < 7; k++) for (let q = 0; q < 4; q++) { if (!k && !q) continue; f.p(x + k * s, y + q * t, H[q === 3 || k === 6 ? 0 : q === 0 && t > 0 ? 3 : 1]).p(x + q * s, y + k * t, H[q === 3 || k === 6 ? 0 : q === 0 && s > 0 ? 3 : 1]); } f.p(x + 2 * s, y + 2 * t, H[4]).p(x + 5 * s, y + t, H[3]).p(x + s, y + 5 * t, H[3]); }
   caja(f, 7, 7, 18, 18, [], (x, y) => y === 7 || x === 7 ? sombra : papel); return f;
 }
+/** La misma hoja para el celular acostado, donde cada renglón cuenta: un solo listón de madera y remaches en las esquinas. 20 × 20, corte de 5. */
+function hojita(papel: Color, sombra: Color) {
+  const f = new Lienzo(20, 20), W = R.madera, H = R.hierro; caja(f, 0, 0, 20, 20, [2, 1], () => TINTA); caja(f, 1, 1, 18, 18, [1], (x, y) => { const d = Math.min(x, y, 19 - x, 19 - y); return d < 2 ? W[x + y < 19 ? 4 : 2] : d < 3 ? W[x + y < 19 ? 2 : 3] : TINTA; });
+  for (const [x, y] of [[1, 1], [16, 1], [1, 16], [16, 16]]) { f.caja(x, y, 3, 3, H[1]); f.p(x + 1, y + 1, H[4]).p(x + 1, y, H[3]).p(x, y + 1, H[3]); } f.p(1, 1, H[0]).p(18, 1, H[0]).p(1, 18, H[0]).p(18, 18, H[0]); caja(f, 4, 4, 12, 12, [], (x, y) => y === 4 || x === 4 ? sombra : papel); return f;
+}
 /** Placa oscura de lo que va encima del mundo. 12 × 12, corte de 4. */
 function placa(c: Color, orilla: Color) { const f = new Lienzo(12, 12); caja(f, 0, 0, 12, 12, [2, 1], () => orilla); caja(f, 1, 1, 10, 10, [1], (_x, y) => y === 1 ? mezcla(c, hex('#ffffff'), .14) : c); return f; }
 /** Hueco hundido: celdas, barras y campos para escribir. */
@@ -30,8 +35,8 @@ function cincho() { const f = new Lienzo(8, 5); f.caja(0, 0, 8, 1, R.oro[1]).caj
 
 export function ponMarcos() {
   const s = document.documentElement.style, v = (k: string, l: Lienzo) => s.setProperty(`--m-${k}`, url(l));
-  for (const [k, K] of [['oro', R.oro], ['pan', R.pan], ['rojo', R.rojo], ['hoja', R.hoja], ['mar', R.verdeagua], ['noche', R.noche], ['gris', [hex('#6b5f63'), hex('#8b7f7e'), hex('#a89c95'), hex('#c2b7aa'), hex('#d6ccbd')]]] as [string, Rampa][]) { v(k, boton(K)); v(`${k}2`, boton(K, true)); }
-  v('papel', hoja(hex('#e9dcbf'), hex('#c8b48c'))); v('placa', placa(hex('#241a15', 232), hex('#120b08', 232))); v('tarjeta', placa(hex('#f4ebd6'), hex('#b89a6c'))); v('elegida', placa(hex('#f6e7b4'), hex('#a9762a'))); v('apagada', placa(hex('#d9cba9'), hex('#b9a67c')));
+  for (const [k, K] of [['oro', R.oro], ['pan', ['#8f6f45', '#b3915f', '#d9c296', '#f3e6c8', '#fffaea'].map(c => hex(c)) as Rampa], ['madera', ['#1d0f0a', '#3a2117', '#553324', '#6d4430', '#94644a'].map(c => hex(c)) as Rampa], ['rojo', R.rojo], ['hoja', R.hoja], ['mar', R.verdeagua], ['noche', R.noche], ['gris', [hex('#6b5f63'), hex('#8b7f7e'), hex('#a89c95'), hex('#c2b7aa'), hex('#d6ccbd')]]] as [string, Rampa][]) { v(k, boton(K)); v(`${k}2`, boton(K, true)); }
+  v('papel', hoja(hex('#e9dcbf'), hex('#c8b48c'))); v('papelito', hojita(hex('#e9dcbf'), hex('#c8b48c'))); v('placa', placa(hex('#241a15', 232), hex('#120b08', 232))); v('tarjeta', placa(hex('#f4ebd6'), hex('#b89a6c'))); v('elegida', placa(hex('#f6e7b4'), hex('#a9762a'))); v('apagada', placa(hex('#d9cba9'), hex('#b9a67c'))); v('hondo', hueco(hex('#3b271d'), hex('#150c08'), hex('#6d4a35')));
   v('hueco', hueco(hex('#d8c59c'), hex('#8f6f45'), hex('#f4ebd6'))); v('campo', hueco(hex('#f8f1df'), hex('#84623a'), hex('#d8c59c'))); v('barra', hueco(hex('#1a120e'), hex('#0b0706'), hex('#4d4037')));
   v('mantel', duela()); v('picos', cincho());
 }

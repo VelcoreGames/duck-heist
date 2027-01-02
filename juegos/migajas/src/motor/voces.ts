@@ -1,5 +1,5 @@
 // Lo que dice y lo que le gusta a la gente de cada partida. Se arma juntando su oficio, su carácter, lo que le pasó y lo que tiene con sus vecinos.
-import { baraja, del, type Aldea } from './aldeas.ts';
+import { baraja, del, tenido, type Aldea } from './aldeas.ts';
 import { Azar } from './azar.ts';
 import { carta } from './carta.ts';
 import { BIOMA } from './biomas.ts';
@@ -21,6 +21,8 @@ const deAntes = (A: Aldea): Voces => ({ de: Object.fromEntries(A.quienes.map(v =
 /** Cómo se dice al recomendarlo: "llévale una perla", "llévale bayas". */
 const UNO: Partial<Record<Cosa, string>> = { perla: 'una perla', vino: 'una botella de vino', empanada: 'una empanada', flor: 'flores', baya: 'bayas', platano: 'plátanos', petalo: 'pétalos de cerezo', calabaza: 'una calabaza', tuna: 'tunas', hongo: 'hongos', pinon: 'piñones', chile: 'chiles', pan_cerezo: 'un bollo de cerezo' };
 const dicho = (c: Cosa) => UNO[c] ?? NOMBRE_COSA[c][0], mayus = (t: string) => t.replace(/^[¿¡"]*./, q => q.toUpperCase());
+/** Lo que dice al saludar quien trae el pelo pintado: todo el pueblo ya se lo preguntó. */
+const DEL_PELO = ['Sí, es teñido. No, no te voy a decir con qué. Ya perdí dos peines averiguándolo.', 'Si vas a preguntar por el pelo, pregunta. Todos lo hacen antes del buenos días.', 'El color me lo vendió un marinero. Dijo que se quitaba con agua. Llevo tres años bañándome.', 'Mi madre dejó de hablarme una semana por este pelo. La semana más tranquila de mi vida.', 'En este pueblo todo es café. El suelo, el pan, la gente. Alguien tenía que hacer algo.'];
 /** Lo que no le queda a quien tiene a su gente en el pueblo. */
 const FAMILIAR = /\b[Mm]i (familia|papá|padre|madre|mamá|hermana|hermano)\b|\bviv\w+ \[?sol/;
 
@@ -47,6 +49,7 @@ function junta(A: Aldea): Voces {
       ramoSi: uno(T.ramoSi), ramoNo: uno(T.ramoNo), anilloSi: uno(T.anilloSi), anilloNo: uno(T.anilloNo), votos: uno(T.votos), ayuda: di(H.ayuda), beso: todos(T.beso), celos: uno(T.celos), perdona: uno(T.perdona), noPerdona: uno(T.noPerdona), adios: uno(T.adios), ya: uno(T.ya),
     } };
   }
+  const pintados = new Azar((A.semilla ^ 0x2545f491) >>> 0); for (const v of ligan) if (tenido(A.de[v])) { const l = baraja(DEL_PELO, pintados), h = r.de[v].voz!.hola; h[0] = [l[0], ...h[0]]; h[1] = [...h[1], l[1]]; }
   // Los que no buscan a nadie saben de todos: lo que avisan es cierto
   const mayores = baraja(MAYORES, a), cantineros = baraja(CANTINEROS, a); for (const v of A.quienes) {
     const P = A.de[v]; if (P.papel === 'liga') continue; const hijos = ligan.filter(w => A.de[w].lazos?.some(l => l.que === 'padre' && l.v === v)), vecinos = baraja(ligan.filter(w => A.de[w].isla === P.isla), a), avisa: string[] = [], dichas = new Map<readonly string[], string[]>(), otra = (l: readonly string[]) => { const q = dichas.get(l); if (q?.length) return q.pop()!; const n = baraja(l, a); dichas.set(l, n); return n.pop()!; }, sale = (l: readonly string[], w: string) => { const g = r.de[w].gusto!; avisa.push(pone(otra(l), P, { otro: A.de[w], c: a.de(g.ama), mala: a.de(g.odia), donde: OFICIO[A.de[w].chamba!].donde })); };

@@ -2,7 +2,7 @@
 import { avisos } from './casa.ts';
 import { enPc } from './lugar.ts';
 export interface Gustos {
-  musica: number; efectos: number; /** -1 a 1: qué tan cerca se ve el mundo. */ acerca: number; /** Sin sacudidas ni destellos. */ quieto: boolean; metas: boolean; nombres: boolean;
+  musica: number; efectos: number; /** Qué tan cerca se ve el mundo: -1 lejos, 0 normal, 1 cerca. */ acerca: -1 | 0 | 1; /** Sin sacudidas ni destellos. */ quieto: boolean; metas: boolean; nombres: boolean;
   /** Solo celular. */ vibra: boolean; zurdo: boolean; botones: number; /** Solo computadora. */ raton: boolean;
 }
 const DE_FABRICA: Gustos = { musica: 60, efectos: 80, acerca: 0, quieto: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches, metas: true, nombres: true, vibra: true, zurdo: false, botones: 1, raton: true };

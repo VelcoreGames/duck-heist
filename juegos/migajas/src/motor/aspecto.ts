@@ -7,7 +7,9 @@ export type Entero = Required<Aspecto>;
 export const SEXOS = ['Hombre', 'Mujer'], CUERPOS = ['Delgada', 'Media', 'Robusta'];
 export const NOMBRE_PIEL = ['Trigueña clara', 'Morena clara', 'Morena', 'Morena oscura', 'Clara', 'Negra'];
 export const PEINADOS = ['Corto', 'Rapado', 'Despeinado', 'Hacia atrás', 'Rizado', 'Largo', 'Ondulado', 'Melena', 'Chongo', 'Cola', 'Trenza', 'Calvo'];
-export const NOMBRE_PELO = ['Negro', 'Castaño', 'Rubio', 'Canoso', 'Pelirrojo', 'Café oscuro', 'Miel', 'Blanco', 'Vino', 'Azul noche'];
+export const NOMBRE_PELO = ['Negro', 'Castaño', 'Rubio', 'Canoso', 'Pelirrojo', 'Café oscuro', 'Miel', 'Blanco', 'Vino', 'Azul noche', 'Rosa', 'Turquesa', 'Violeta', 'Verde'];
+/** Del primero en adelante, los que salen de un frasco y no de nacimiento. */
+export const TENIDO = 8;
 export const NOMBRE_OJOS = ['Café', 'Miel', 'Verde', 'Azul', 'Gris', 'Negro'];
 export const BARBAS = ['Sin barba', 'De tres días', 'Bigote', 'Candado', 'Barba corta', 'Barba larga'];
 export const ESTILOS = ['Camisa', 'Chaleco', 'Suéter', 'Abrigo', 'Vestido'];

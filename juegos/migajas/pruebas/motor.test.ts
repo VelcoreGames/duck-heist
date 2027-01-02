@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blanco, bocado } from '../src/motor/acciones.ts';
 import { BITACORA, C, DIA, ISLENO, N, PIEZA, PIEZAS, RECETAS, S, UTIL, VUELTA } from '../src/motor/datos.ts';
-import { abreMapa, guardaPanadero, Motor, nuevoMapa, nuevoPanadero } from '../src/motor/motor.ts';
+import { abreMapa, diceFaltan, guardaPanadero, Motor, nuevoMapa, nuevoPanadero } from '../src/motor/motor.ts';
 import { carta } from '../src/motor/carta.ts';
 import { aTira, camina, deTira, forma, ij, lejos, libre, px, py, VECINOS } from '../src/motor/mundo.ts';
 import { alMar, arrima, da, junto, llano, nuevo, pasa, viajaA } from './ayuda.ts';
@@ -31,6 +31,7 @@ test('el hambre baja con el tiempo y en cero quita vida', () => { const { m, j }
 test('las recetas piden lo exacto', () => {
   assert.deepEqual(RECETAS.pan.pide, { trigo: 2, madera: 1 }); assert.deepEqual(RECETAS.pan_platano.pide, { trigo: 2, platano: 2, madera: 1 }); assert.deepEqual(RECETAS.pan_bayas.pide, { trigo: 2, baya: 3, madera: 1 }); assert.deepEqual(RECETAS.empanada.pide, { trigo: 2, pescado: 1, madera: 1 });
   const { m, j } = nuevo(), i0 = llano(m), i = i0 + 4 * N + 6; da(j.bolsa, { piedra: 8, madera: 4 }); bien(m.ordena('p1', { q: 'construye', p: 'horno', i })); assert.deepEqual(j.bolsa, {});
+  assert.equal(diceFaltan({ trigo: 1 }, { trigo: 2 }), 'Te falta 1 trigo'); assert.equal(diceFaltan({}, { trigo: 2 }), 'Te faltan 2 trigos'); assert.equal(diceFaltan({}, { trigo: 1, madera: 1 }), 'Te faltan 1 trigo y 1 madera');
   for (const r of Object.keys(RECETAS) as (keyof typeof RECETAS)[]) { j.bolsa = {}; no(m.ordena('p1', { q: 'hornea', r, i }), /Te falta/); j.bolsa = { ...RECETAS[r].pide }; bien(m.ordena('p1', { q: 'hornea', r, i })); assert.deepEqual(j.bolsa, { [r]: 1 }); }
 });
 test('cada pan deja su efecto: Veloz y Fuerte un minuto, Abrigado dos', () => {
