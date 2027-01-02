@@ -8,6 +8,7 @@ import {
 import { renderWorld } from './game/render';
 import { initAudio, preloadAudio, setMusic, playUiSelect, playUiBack } from './game/audio';
 import { GamepadInput, type PadAction } from './game/gamepad';
+import { enCalma } from './game/movimiento';
 import { TouchInput } from './game/touchInput';
 import Girar from './TouchControls';
 import Menus, { ventana } from './menus/Menus';
@@ -256,7 +257,6 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
     const step = 1000 / 60;
     let accumulator=0;
     let ultimoZ=0;
-    const sinMovimiento=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
     let lastBrightness=-1;
     let lastContrast=engine.settings.highContrast;
     let ultimaVista='';
@@ -342,7 +342,7 @@ export default function App({ mobile = false }: { mobile?: boolean } = {}) {
       if(esOpaca(engine)){cam.lista=false;return;}
       if(tapaTodo(engine)){cam.lista=false;reloj.forEach(f=>f());return;}
 
-      const quieto=engine.settings.reduceMotion||!!sinMovimiento?.matches;
+      const quieto=enCalma(engine.settings);
       encuadra(cam,engine,quieto,updates);
       const o=origen(cam),ancho=Math.min(wc.width,Math.ceil(cam.vw*2)+2),alto=Math.min(wc.height,Math.ceil(cam.vh*2)+2),c=engine.ctx;
       c.setTransform(1,0,0,1,0,0);c.save();c.beginPath();c.rect(0,0,ancho,alto);c.clip();

@@ -12,6 +12,7 @@ import { BOSSES, MINIBOSSES, SUBBOSSES } from '../game/bossExpansion';
 import { dichoCalle } from '../atraco/fuga';
 import { dichoSalida } from '../tren/salida';
 import { donde, tramo, type Lugar } from '../tren/tren';
+import { enCalma, entradaQuieta } from '../game/movimiento';
 import type { GameEngine } from '../game/types';
 import { acomodo } from '../menus/Menus';
 import { nombre, numero } from '../menus/nombres';
@@ -66,7 +67,8 @@ function Jefe({ e }: { e: GameEngine }) {
 export default function Presentaciones({ e, cam, reloj, movil, salta, medida }: Props) {
   const raiz = useRef<HTMLDivElement>(null), corte = useRef<HTMLDivElement>(null), lienzo = useRef<HTMLCanvasElement>(null), ya = useRef('');
   const w = cam.ancho || 1280, h = cam.alto || 720, { amplio, u } = acomodo({ w, h }), sale = presentando(e), tapa = tapaTodo(e), s = e.state;
-  const quieto = e.settings.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  // La del jefe pasa en la sala, con la cámara acercándose: esa sí hace caso al aparato.
+  const quieto = tapa ? entradaQuieta(e.settings) : enCalma(e.settings);
 
   const pinta = () => {
     const l = lienzo.current; if (!l || !tapaTodo(e)) { ya.current = ''; return; }

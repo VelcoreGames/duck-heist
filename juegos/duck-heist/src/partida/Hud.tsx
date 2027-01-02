@@ -11,6 +11,7 @@ import { ACTIVE_ITEMS, ITEMS } from '../game/data';
 import { DIR_VECTORS, RoomType } from '../game/constants';
 import { visibleRoomKeys } from '../game/floorMap';
 import { donde } from '../tren/tren';
+import { enCalma } from '../game/movimiento';
 import { FOODS } from '../game/itemRules';
 import { specialRoomLocked } from '../game/keyAccess';
 import { drawHeart } from '../game/sprites';
@@ -95,7 +96,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
   const [foto, setFoto] = useState<Foto | null>(() => jugando(e) ? leer(e, rastro.current) : null);
   const partes = useRef<{ fijas: { el: HTMLElement; c: Caja }[]; anclas: { el: HTMLElement; x: number; y: number; w: number; h: number; arriba: boolean }[]; tarjeta: { el: HTMLElement; w: number; h: number } | null; lado: Lado | null; clave: string; de: Map<string, HTMLElement[]>; escrito: WeakMap<HTMLElement, string>; u: number }>({ fijas: [], anclas: [], tarjeta: null, lado: null, clave: '', de: new Map(), escrito: new WeakMap(), u: 1 });
   const { amplio, u } = acomodo({ w: cam.ancho || 1280, h: cam.alto || 720 }), entrada = movil ? 'dedos' : e.lastInput === 'gamepad' ? 'control' : 'teclado';
-  const quieto = e.settings.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const quieto = enCalma(e.settings);
   const seVe = jugando(e) && !pantallaDe(e);
 
   /** Escribe lo que cambia en cada cuadro. No toca React ni mide nada que no esté ya medido. */

@@ -20,7 +20,7 @@ export function normalizeProgress(raw:Record<string,unknown>={}) {
   settings.uiScale=2;settings.brightness=finite(values.brightness,1,.6,1.4);
   settings.muted=values.muted===true||values.sound===false;
   settings.damageNumbers=values.damageNumbers!==false;
-  settings.reduceMotion=values.reduceMotion===true;
+  settings.reduceMotion=values.reduceMotion===true;if(values.motionChosen===true)settings.motionChosen=true;
   settings.highContrast=values.highContrast===true;
   const bindings=normalizeBindings(raw.bindings);
   const discovered=emptyDiscoveries(), d=raw.discovered as Record<string,unknown>|undefined;

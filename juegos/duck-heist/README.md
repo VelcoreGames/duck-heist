@@ -33,6 +33,8 @@ A un lado eliges y al otro lo ves pasar. Cada pantalla tiene una barra para ir d
 
 Reglas al cambiar un menú: todo lo que se toca contesta en pantalla (un botón que no se puede usar se sacude y dice por qué), el dorado es solo para la acción principal, cada sección tiene su color, y nada tarda más de un cuarto de segundo. Con "Menos movimiento" todo queda quieto.
 
+Cuánto se mueve lo decide `src/game/movimiento.ts` y nadie más pregunta por su cuenta. Manda lo que la persona escoja en Ajustes (`motionChosen`); mientras no lo toque, los adornos hacen caso a lo que pide su aparato (en Windows, "Efectos de animación" apagados) y Ajustes lo dice. Las entradas que tapan la sala (la calle, el tren, el elevador y el piso limpio) son parte del atraco: solo se quedan fijas si se pide en Ajustes.
+
 Aire: el espacio entre cosas sale de `--aire` (32 en PC y 16 en celular) y el ancho del panel de `--lado`, los dos en `menus.css`; cada pantalla ajusta su `--lado` en `pantallas.css`. Si algo no cabe, primero haz más ancho el panel o acorta el texto en celular; juntar las cosas es lo último. Las pestañas llenan su renglón y nunca se pegan una con otra.
 
 Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo (`acceso.css`).
@@ -42,7 +44,7 @@ Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo 
 - `/duck-heist?auditoria=1`: comprobaciones del motor. El resultado queda en `window.duckHeistAudit`.
 - `/duck-heist?auditoria=1&menus=1`: además abre cada pantalla en seis tamaños y revisa que todo quepa, que nada se encime, que los botones de celular midan 44 px o más, que se llegue a cada botón con flechas, que Volver regrese a donde debe, el contraste del texto y que no aparezcan palabras retiradas. Tarda cerca de un minuto; `&medida=0` a `&medida=5` revisa un solo tamaño.
 - `node tools/menus_sirve.cjs <dirección> [pc|cel] [partes…]`: toca cada botón de cada menú con ratón y teclado en PC y con dedos en celular, y exige dos cosas de cada uno: que haga lo suyo en el juego y que se vea en la pantalla. Avisa si quedó un botón sin probar. La cuenta se prueba con una nube de mentiras (`tools/nube_falsa.cjs`), nunca con la de verdad. Las partes vienen al principio del archivo; corre pocas a la vez, porque con la máquina muy cargada algunas no alcanzan a tiempo.
-- `node tools/menus_prueba.cjs <dirección> [partida_vieja.json]`: recorre los menús solo con teclado, solo con control, solo con ratón y solo con dedos, y toca Volver de prisa, en cuanto se abre cada pantalla. Con el segundo dato abre también una partida guardada con otra versión.
+- `node tools/menus_prueba.cjs <dirección> [partida_vieja.json]`: recorre los menús solo con teclado, solo con control, solo con ratón y solo con dedos, y toca Volver de prisa, en cuanto se abre cada pantalla. También entra al banco y al tren en una compu y un celular que tienen apagadas las animaciones, y revisa que la entrada se mueva y que Ajustes mande. Con el segundo dato abre también una partida guardada con otra versión.
 - `node tools/menus_galeria.cjs <carpeta> [pc|cel]`: fotografía todas las pantallas para verlas de un jalón.
 
 La entrada se revisa con Google prendido, que es como está en vivo: sin él mide casi 200 puntos menos y en la 1.8 no se notó que se salía de la ventana. La parte `google` ya la mide en siete ventanas de PC y dos de celular.

@@ -14,8 +14,8 @@ const CONTROL_FALSO = () => {
   navigator.getGamepads = () => [{ connected: true, mapping: 'standard', buttons: botones, axes: [0, 0, 0, 0], id: 'prueba', index: 0 }];
 };
 
-async function abre(navegador, { movil = false, control = false, guardado } = {}) {
-  const c = await navegador.newContext({ viewport: movil ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: movil, isMobile: movil });
+async function abre(navegador, { movil = false, control = false, calma = false, guardado } = {}) {
+  const c = await navegador.newContext({ reducedMotion: calma ? 'reduce' : 'no-preference', viewport: movil ? { width: 844, height: 390 } : { width: 1280, height: 720 }, hasTouch: movil, isMobile: movil });
   const p = await c.newPage(); p.fallas = [];
   p.on('pageerror', e => p.fallas.push('error: ' + e.message.slice(0, 200)));
   if (control) await p.addInitScript(CONTROL_FALSO);
@@ -124,6 +124,28 @@ async function conPrisa(p, movil) {
     await p.waitForSelector('.mn-guarida', { timeout: 2500 }).catch(() => { throw new Error(`se perdió el toque en Volver al abrir ${id}`); });
   }
 }
+/** Cuántos dibujos distintos enseña cada entrada (la calle y el piso) desde que se toca Entrar. Una foto fija da 1. */
+async function entradas(p, x, lugar) {
+  await x.elige('atraco'); await p.waitForSelector('.mn-plan,.mn-guardado'); await p.waitForTimeout(250); if (await p.locator('.mn-guardado').count()) { await x.elige('otro'); await espera(p, 'encima', 'preguntar si empieza otro'); await x.elige('aceptar'); } await espera(p, 'plan', 'plan'); await p.locator('[data-capa] button', { hasText: lugar }).first().click(); await p.waitForTimeout(150);
+  await p.evaluate(() => { const r = window.__entradas = {}; const f = () => { const d = document.querySelector('.pt-presenta'), l = d?.querySelector('.pt-corte canvas'); if (l?.width) { const q = d.querySelector('.pt-corte-calle') ? 'calle' : 'piso', D = l.getContext('2d').getImageData(0, 0, l.width, l.height).data; let h = 0; for (let i = 0; i < D.length; i += 401) h = (h * 31 + D[i]) | 0; (r[q] ??= new Set()).add(h); } window.__mira = requestAnimationFrame(f); }; f(); });
+  await p.locator('[data-capa] [data-id=entrar]').click(); await p.waitForFunction(() => window.__entradas.piso && !document.querySelector('.pt-presenta'), null, { timeout: 12000 });
+  const r = await p.evaluate(() => { cancelAnimationFrame(window.__mira); return Object.fromEntries(Object.entries(window.__entradas).map(([k, v]) => [k, v.size])); });
+  for (let n = 0; n < 14; n++) { await p.evaluate(() => window.dispatchEvent(new Event('blur'))); await p.waitForTimeout(250); if (await capa(p) !== 'jugando') break; }
+  await espera(p, 'pausa', 'pausar'); await x.elige('salir'); await espera(p, 'encima', 'confirmar'); await x.elige('aceptar'); await espera(p, 'guarida', 'salir'); return r;
+}
+/** La compu o el celular piden menos movimiento (en Windows, "Efectos de animación" apagados). La entrada es parte del atraco y se mueve igual;
+ *  los adornos se quedan quietos, Ajustes lo dice, y lo que escojas ahí manda sobre lo que pida el aparato. */
+async function animacionesApagadas(p, x) {
+  const sueltos = async () => p.evaluate(() => document.querySelector('.mn').dataset.quieto === undefined), boton_ = () => p.evaluate(() => document.querySelector('[data-id=reduceMotion]').getAttribute('aria-checked')), ve = async () => { await x.elige('ajustes'); await espera(p, 'ajustes', 'ajustes'); await x.elige('pestana-comodidad'); await p.waitForTimeout(60); }, sal = async () => { await x.atras(); await espera(p, 'guarida', 'volver de ajustes'); };
+  const mueve = (r, que) => { for (const [k, n] of Object.entries(r)) if (n < 6) p.fallas.push(`${que}: la entrada (${k}) se ve fija, ${n} dibujo${n === 1 ? '' : 's'}`); };
+  mueve(await entradas(p, x, 'Banco'), 'banco'); mueve(await entradas(p, x, 'Tren'), 'tren');
+  if (await sueltos()) p.fallas.push('los adornos de los menús no hicieron caso al aparato');
+  await ve(); if (await boton_() !== 'true') p.fallas.push('el aparato pide menos movimiento y Ajustes dice que no');
+  await x.elige('reduceMotion'); await p.waitForTimeout(80); if (await boton_() !== 'false' || !await sueltos()) p.fallas.push('al apagar "Menos movimiento" los menús siguen quietos');
+  await sal(); await p.reload(); await p.waitForSelector('.mn-guarida'); if (!await sueltos()) p.fallas.push('lo que escogiste en Ajustes no se guardó');
+  await ve(); await x.elige('reduceMotion'); await p.waitForTimeout(80); if (await boton_() !== 'true') p.fallas.push('"Menos movimiento" no volvió a prender'); await sal();
+  const r = await entradas(p, x, 'Banco'); for (const [k, n] of Object.entries(r)) if (n > 2) p.fallas.push(`con "Menos movimiento" prendido a mano la entrada (${k}) se sigue moviendo`);
+}
 async function partidaVieja(p) {
   const x = teclado(p), v = JSON.parse(fs.readFileSync(VIEJA, 'utf8')), s = JSON.parse(v.duckheist_save);
   const monedas = await p.evaluate(() => document.querySelector('.mn-monedas').getAttribute('aria-label')); if (!monedas.includes(s.totalGoldenCrumbs.toLocaleString('es-MX'))) p.fallas.push(`tenía ${s.totalGoldenCrumbs} monedas y dice "${monedas}"`);
@@ -137,7 +159,7 @@ async function partidaVieja(p) {
 
 (async () => {
   const b = await chromium.launch(), t0 = Date.now();
-  const pruebas = { teclado: [{}, p => recorrido(p, teclado(p))], control: [{ control: true }, p => recorrido(p, control(p))], ratón: [{}, p => recorrido(p, raton(p))], dedos: [{ movil: true }, p => recorrido(p, dedos(p))], 'cambiar teclas': [{}, remapear], 'ratón con prisa': [{}, p => conPrisa(p, false)], 'dedos con prisa': [{ movil: true }, p => conPrisa(p, true)] };
+  const pruebas = { teclado: [{}, p => recorrido(p, teclado(p))], control: [{ control: true }, p => recorrido(p, control(p))], ratón: [{}, p => recorrido(p, raton(p))], dedos: [{ movil: true }, p => recorrido(p, dedos(p))], 'cambiar teclas': [{}, remapear], 'ratón con prisa': [{}, p => conPrisa(p, false)], 'dedos con prisa': [{ movil: true }, p => conPrisa(p, true)], 'animaciones apagadas en PC': [{ calma: true }, p => animacionesApagadas(p, raton(p))], 'animaciones apagadas en celular': [{ calma: true, movil: true }, p => animacionesApagadas(p, dedos(p))] };
   if (VIEJA) pruebas['partida vieja'] = [{ guardado: JSON.parse(fs.readFileSync(VIEJA, 'utf8')) }, partidaVieja];
   let mal = 0;
   await Promise.all(Object.entries(pruebas).filter(([n]) => !process.env.SOLO || process.env.SOLO.split(',').includes(n)).map(async ([n, [op, fn]]) => {

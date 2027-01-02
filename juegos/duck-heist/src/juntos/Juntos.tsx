@@ -9,6 +9,7 @@ import { getCachedSession } from '../cloud/cloudClient';
 import { initAudio, playUiBack, playUiSelect, setMusic } from '../game/audio';
 import { CANVAS_HEIGHT, CANVAS_WIDTH, cycleWeapon, GameState, handleActiveItem, handleDash, recycleNearestEndlessFloorItem, selectEventOption, updateEngine, type GameEngine } from '../game/engine';
 import { GamepadInput, type PadAction } from '../game/gamepad';
+import { enCalma } from '../game/movimiento';
 import { renderWorld } from '../game/render';
 import { TouchInput, touchState } from '../game/touchInput';
 import { crearAcciones, manda as mandaEnlace, type Acciones } from '../menus/acciones';
@@ -156,7 +157,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
       if (acciones.vista.encima) mando.volver(); else if (partida.fase !== 'juega') deja(); else if (pantallaDe(v)) mando.volver(); else if (enTarjeta(engine)) mandoReal.volver(); else hace('pause'); refrescar();
     }) : null;
 
-    const mandoPad = new GamepadInput(), dedos = new TouchInput(), poco = matchMedia('(prefers-reduced-motion: reduce)');
+    const mandoPad = new GamepadInput(), dedos = new TouchInput();
     const PASO = 1000 / 60; let id = 0, antes = performance.now(), junta = 0, z = 0, dicho = '', vista = '', /** Quien abrió y recargó ya viene jugando: se empieza sin fase para que el primer cuadro quite el menú. */ fase: PartidaJuntos['fase'] | '' = '', brillo = -1, contraste = false;
     /** Mueve el atraco lo que haya pasado desde la última vez. Regresa cuántos pasos dio. */
     const avanza = (ts: number) => {
@@ -179,7 +180,7 @@ function EnSala({ sala, movil, sal }: { sala: Sala; movil: boolean; sal: (porque
       const ve = `${pantallaDe(v)}|${pantallaDe(engine)}|${engine.state}|${engine.lastInput}`; if (ve !== vista) { vista = ve; refrescar(); }
       if (brillo !== engine.settings.brightness || contraste !== engine.settings.highContrast) { brillo = engine.settings.brightness; contraste = engine.settings.highContrast; wc.style.filter = brillo === 1 && !contraste ? 'none' : `brightness(${brillo}) contrast(${contraste ? 1.08 : 1})`; }
       if (partida.fase === 'sala' || tapaTodo(engine) && partida.fase === 'juega') { cam.lista = false; reloj.forEach(f => f()); return; }
-      const quieto = engine.settings.reduceMotion || poco.matches; encuadra(cam, engine, quieto, Math.max(1, pasos));
+      const quieto = enCalma(engine.settings); encuadra(cam, engine, quieto, Math.max(1, pasos));
       const o = origen(cam), ancho = Math.min(wc.width, Math.ceil(cam.vw * 2) + 2), alto = Math.min(wc.height, Math.ceil(cam.vh * 2) + 2), c = engine.ctx;
       c.setTransform(1, 0, 0, 1, 0, 0); c.save(); c.beginPath(); c.rect(0, 0, ancho, alto); c.clip(); c.setTransform(2, 0, 0, 2, -o.x * 2, -o.y * 2); c.imageSmoothingEnabled = false;
       renderWorld(engine, { x: o.x, y: o.y, w: ancho / 2, h: alto / 2 }); dibujaEncima(engine, cam, quieto, !enMenu() && engine.player.hp > 0); c.restore();

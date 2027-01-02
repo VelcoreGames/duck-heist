@@ -4,6 +4,7 @@ import { useCuenta } from '../../cloud/cuenta';
 import { nivelAudio, playQuack } from '../../game/audio';
 import { GameState } from '../../game/constants';
 import { CONTROL_ROWS } from '../../game/controls';
+import { calmaDelAparato, enCalma } from '../../game/movimiento';
 import { GAME_VERSION_LABEL } from '../../game/version';
 import { DIRECCION, plataforma, yaInstalada, type DatosApp } from '../../movil/instalar';
 import { appNueva } from '../../movil/novedades';
@@ -66,7 +67,7 @@ export default function Ajustes() {
       {movil && plataforma !== 'otra' && !yaInstalada && !pausa && <Fila nombre="Instalar en mi celular"><Boton id="instalar" icono="instalar" onClick={() => location.assign(`${DIRECCION}?instalar`)}>Instalar</Boton></Fila>}
       {document.fullscreenEnabled && !yaInstalada && si('fullscreen', 'Pantalla completa', !!document.fullscreenElement, movil ? undefined : 'También con la tecla F.')}
       {pasos('brightness', 'Brillo', b, 8, `${Math.round(s.brightness * 100)}%`)}{pasos('shake', 'Temblor de cámara', t4, 4, `${t4} de 4`)}{si('damageNumbers', 'Números de daño', s.damageNumbers)}</>
-      : <>{si('reduceMotion', 'Menos movimiento', s.reduceMotion, 'Quita las animaciones de adorno.', true)}{si('highContrast', 'Más contraste', s.highContrast, 'Todo se lee más marcado.')}
+      : <>{si('reduceMotion', 'Menos movimiento', enCalma(s), calmaDelAparato(s) ? `Lo pide tu ${movil ? 'celular' : 'compu'}. Apágalo y todo se mueve.` : 'Quita las animaciones de adorno.', true)}{si('highContrast', 'Más contraste', s.highContrast, 'Todo se lee más marcado.')}
         <Fila nombre="Poner todo lo cómodo" nota="Las dos de arriba, sin temblor y con más brillo."><Boton id="accessPreset" onClick={() => { a.ajustar('accessPreset', 1); a.avisar('Listo: menos movimiento, más contraste, sin temblor y más brillo.'); }}>Ponerlo</Boton></Fila></>;
     const dice: Partial<Record<Ajuste, string>> = { brightness: `Brillo al ${Math.round(s.brightness * 100)}%.`, shake: t4 ? `La cámara tiembla ${t4} de 4 con cada explosión.` : 'La cámara ya no tiembla.', damageNumbers: s.damageNumbers ? 'Cada golpe dice cuánto quitó.' : 'Los golpes ya no dicen cuánto quitan.',
       reduceMotion: s.reduceMotion ? 'Los adornos se quedan quietos.' : 'Todo se mueve como siempre.', highContrast: s.highContrast ? 'Fondos más oscuros y orillas marcadas.' : 'Los colores de siempre.', accessPreset: 'Quedó lo más cómodo.' };
