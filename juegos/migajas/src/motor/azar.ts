@@ -21,4 +21,6 @@ export function ruido(x: number, y: number, s: number, capas = 4) {
   }
   return v / t;
 }
+/** Lo que alguien escribe como semilla: un número queda tal cual y una frase se vuelve uno, sin que importen las mayúsculas. Vacío da 0. */
+export const semillaEscrita = (q: string) => { const t = q.trim(); return !t ? 0 : /^\d{1,10}$/.test(t) && +t > 0 && +t <= 0x7fffffff ? +t : (semillaDe(t.toLowerCase()) >>> 1) || 1; };
 export const semillaDe = (t: string) => { let h = 2166136261; for (const c of t) h = Math.imul(h ^ c.codePointAt(0)!, 16777619); return h >>> 0; };
