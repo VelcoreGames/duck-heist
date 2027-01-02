@@ -1,6 +1,7 @@
 // Lo que hace distinta a cada arma: el gatillo, la carga, el calor, los empujones y lo que dejan en el piso.
 // El vuelo y los golpes siguen en el motor (pasoBala); aquí solo está lo que cambia de un arma a otra.
 import { WEAPONS, type WeaponDef } from '../game/data';
+import { combo } from './combos';
 import type { BuildEffects } from '../game/itemRules';
 import type { Enemy, GameEngine, Projectile, RoomContent } from '../game/types';
 
@@ -30,7 +31,7 @@ export function gatillo(e: GameEngine, b: BuildEffects, x: number, y: number): {
   if (!w.carga) { p.charge = 0; p.cargando = null; return aprieta && lista && cabe(e, w.enElAire) ? { x, y, carga: 1 } : null; }
   if (aprieta) {
     if (!lista) return null;
-    p.charge = Math.min(w.carga, p.charge + b.fireRate * (p.fireBoost > 0 ? p.fireBoostPower : 1)); p.cargando = { x, y, arma: w.id, cuadro: e.frame };
+    p.charge = Math.min(w.carga, p.charge + b.fireRate * (p.fireBoost > 0 ? p.fireBoostPower : 1) * (w.id === 'plasma_baker' && combo(e, 'horno_de_gas') ? 1.3 : 1)); p.cargando = { x, y, arma: w.id, cuadro: e.frame };
     if (p.charge < w.carga) return null;
   }
   if (!p.cargando) { p.charge = 0; return null; }
@@ -41,7 +42,7 @@ const cabe = (e: GameEngine, max?: number) => !max || e.projectiles.reduce((n, q
 /** Calienta el arma con cada tiro y dice cuánto se abre (en radianes). */
 export function calienta(e: GameEngine, w: WeaponDef): number {
   const p = e.player, id = w.id; if (!seCalienta(id) || w.hace?.frio) return 0;
-  p.heat = Math.min(100, p.heat + CALOR[id]);
+  p.heat = Math.min(100, p.heat + CALOR[id] * (id === 'mixer_saw' && combo(e, 'masa_aguada') ? .5 : 1));
   if (seAhoga(id)) { if (p.heat >= 100) { p.overheat = DESCANSO; p.heat = 0; } return 0; }
   return .13 * p.heat / 100;
 }

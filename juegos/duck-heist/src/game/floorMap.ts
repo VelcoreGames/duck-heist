@@ -31,7 +31,7 @@ export function visibleRoomKeys(e:GameEngine):Set<string> {
   const revealFloor=getBuild(e.player).map>0;
   for(const [id,room] of e.map.rooms) {
     if(room.type===RoomType.SECRET) {
-      if(room.visited || room.revealed) visible.add(id);
+      if(room.visited || room.revealed || room.pista) visible.add(id);
       continue;
     }
     if(room.visited || room.revealed || revealFloor) visible.add(id);
@@ -100,10 +100,8 @@ export function applyMapItemEffects(e:GameEngine,newFloor=false) {
     }
   }
   if(b.shopReveal) for(const [id,r]of rooms) if(r.type===RoomType.SHOP||r.type===RoomType.GUN_VAN) reveal(id);
-  if(b.guardLenses) {
-    const normals=[...rooms.values()].filter(r=>r.type===RoomType.COMBAT);
-    if(normals.length && normals.filter(r=>r.cleared).length/normals.length>=.6) reveal(e.map.bossKey);
-  }
+  if(b.guardLenses||b.gps) reveal(e.map.bossKey);
+  if(b.secreto) for(const r of rooms.values()) if(r.type===RoomType.SECRET) r.pista=true;
   if(b.stainedMap && e.stainedFloor!==e.map.floorIndex) {
     const candidates=[...rooms.entries()].filter(([,r])=>![RoomType.START,RoomType.COMBAT,RoomType.SECRET].includes(r.type)&&!r.visited&&!r.revealed);
     if(candidates.length) {
@@ -119,7 +117,7 @@ export function roomStatus(e:GameEngine,id:string):string {
   if(!r)return '';
   const access=specialRoomKeyCost(r);
   if(access>0&&!r.keyUnlocked)return `Cerrada · Requiere ${access} ${access===1?'llave':'llaves'}`;
-  if(!r.visited)return 'Descubierta · Sin visitar';
+  if(!r.visited)return r.type===RoomType.SECRET&&!r.revealed?'Detrás de una pared · Dispárale':'Descubierta · Sin visitar';
   if(r.type===RoomType.BOSS||r.type===RoomType.SUBBOSS||r.type===RoomType.MINIBOSS) return r.cleared?(c?.stairs?'Derrotado · Escaleras':'Derrotado'):'Pendiente';
   if(r.preso&&r.cleared) return c?.jaula?.abierta?'Jaula abierta':'Jaula cerrada';
   if(c?.stairs) return 'Escaleras disponibles';

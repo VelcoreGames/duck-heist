@@ -4,6 +4,7 @@
 // por `engine.juntos` en los puntos donde algo es de todos.
 // En Sin fin no se cambia de sala: cada ronda cuenta como una. La empieza quien abrió, cuando ya todos cerraron la anterior.
 import { limpiaUsuario } from '../amigos/amigos';
+import { prende } from '../objetos/objetos';
 import { fijaAlerta, subeAlerta, type Motivo } from '../atraco/alerta';
 import { frena } from '../atraco/armas';
 import type { Tajo } from '../atraco/cerca';
@@ -390,7 +391,8 @@ export class PartidaJuntos implements Juntos {
       if (m && q.hp > dmg) {
         const [dx, dy, f] = m, n = Math.min(24, Math.ceil(Math.hypot(dx, dy) / 6)); for (let i = 0; i < n; i++) moveEnemy(q, room, dx / n, dy / n);
         if (f.slowTimer) frena(q, f.slowPower ?? .5, f.slowTimer); if (f.desliza && !q.desliza) q.desliza = f.desliza;
-        for (const k of ['burn', 'stunned', 'recover', 'stickyStacks', 'aguante', 'resbalaEspera'] as const) if (f[k]) q[k] = Math.max(q[k] ?? 0, f[k]!);
+        if (f.burn) prende(q, f.burn, f.quema ?? 1);
+        for (const k of ['stunned', 'recover', 'stickyStacks', 'aguante', 'resbalaEspera'] as const) if (f[k]) q[k] = Math.max(q[k] ?? 0, f[k]!);
         if (f.windup === 0) q.windup = 0; if (f.chargeTimer === 0) q.chargeTimer = 0;
         if (f.turno === 2 && perfora(q)) subeAlerta(e, 'boleto');
       }
@@ -638,7 +640,7 @@ export class PartidaJuntos implements Juntos {
       if (g) {
         const x: Partial<Enemy> = {}, dx = g.x - era.x, dy = g.y - era.y;
         for (const k of ['burn', 'stunned', 'recover', 'stickyStacks', 'aguante', 'resbalaEspera', 'slowTimer'] as const) if ((g[k] ?? 0) > (era[k] ?? 0)) x[k] = r2(g[k]!);
-        if (x.slowTimer) x.slowPower = r2(g.slowPower ?? .5); if (g.desliza && !era.desliza) x.desliza = { ...g.desliza }; for (const k of ['windup', 'chargeTimer'] as const) if (era[k] && !g[k]) x[k] = 0;
+        if (x.slowTimer) x.slowPower = r2(g.slowPower ?? .5); if (x.burn) x.quema = r2(g.quema ?? 1); if (g.desliza && !era.desliza) x.desliza = { ...g.desliza }; for (const k of ['windup', 'chargeTimer'] as const) if (era[k] && !g[k]) x[k] = 0;
         if (g.behavior === 'revisor' && g.turno === 2 && era.turno !== 2) x.turno = 2;
         g.x = era.x; g.y = era.y; g.desliza = undefined; const empuja = Math.hypot(dx, dy) > .2, solo = Object.keys(x).every(k => k === 'slowTimer' || k === 'slowPower');
         // Un charco frena en cada cuadro: con avisar de vez en cuando alcanza.

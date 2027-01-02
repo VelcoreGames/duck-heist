@@ -5,7 +5,7 @@ import { armaDe } from '../taller/taller';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { GameState, createEngine, startGame, type GameEngine } from '../game/engine';
-import { WEAPONS } from '../game/data';
+import { ITEMS, WEAPONS } from '../game/data';
 import { visibleRoomKeys, knownPath } from '../game/floorMap';
 import { delDia, type Quien } from '../banda/banda';
 import { crearAcciones, type Acciones } from './acciones';
@@ -81,6 +81,8 @@ const ESCENAS: Escena[] = [
     e.mapView.selected = [...visibleRoomKeys(e)].sort((x, y) => knownPath(e, y).length - knownPath(e, x).length)[0]; } },
   { nombre: 'mapa con la celda', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); for (const r of e.map.rooms.values()) r.revealed = true; const [k, r] = [...e.map.rooms].find(([k, q]) => q.type === 'COMBAT' && k !== e.currentKey)!; r.preso = 'tupper'; r.visited = r.cleared = true; a.irA(S.PAUSED); a.mapa(); e.mapView.selected = k; } },
   { nombre: 'cambio de arma', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.swap = { itemId: 'rubber_duck_cannon', slot: 0, from: 'floor', srcIndex: 0, worldX: 0, worldY: 0 } as GameEngine['swap']; } },
+  { nombre: 'cambio de arma que combina', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.player.items = ['hot_sauce', 'uranium_bread', 'recharged_quack', 'crumb_bag']; e.swap = { itemId: 'baguette_launcher', slot: 0, from: 'floor', srcIndex: 0, worldX: 0, worldY: 0 } as GameEngine['swap']; },
+    comprueba: ({ caja }) => { const t = [...caja.querySelectorAll('.mn-combina')].map(x => x.textContent ?? ''); return [t.length !== 3 && `salen ${t.length} avisos de tres`, !/Combina con .* y 1 más/.test(t[0] ?? '') && `no dice con cuántas combina: ${t[0]}`, t.slice(1).some(x => !x.includes('Va con')) && 'no dice lo que ya va con tus armas']; } },
   { nombre: 'cambio de objeto', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.activeSwap = { itemId: 'bread_grenade', from: 'floor', srcIndex: 0 } as GameEngine['activeSwap']; } },
   ...([['primera vez', [armaDe('quack_blaster'), null], 60], ['dos armas', [armaDe('golden_egg_revolver', 2), armaDe('quack_katana', 3)], 1840], ['sin nada que subir', [armaDe('breadcrumb_shotgun', 4, 0), armaDe('baguette_sniper', 4, 1)], 12034]] as [string, GameEngine['player']['weapons'], number][]).map(([n, armas, traes]): Escena => ({
     nombre: `taller, ${n}`, vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.player.weapons = armas.map(w => w && { ...w }) as GameEngine['player']['weapons']; e.player.activeWeapon = 0; e.player.crumbs = traes; e.taller = { en: e.currentKey }; },
@@ -98,6 +100,10 @@ const ESCENAS: Escena[] = [
     { kind: 'weapon', itemId: 'baguette_sniper', label: 'BAGUETTE DE PRECISIÓN', description: 'Atraviesa a todos los de la fila. Mantén el tiro para afinar.' },
     { kind: 'item', itemId: 'steel_wings', label: 'ALAS DE ACERO', description: 'El esquive causa 12 de daño a los enemigos que atraviesas.' },
     { kind: 'crumbs', amount: 27, label: 'PREMIO DE RIESGO', description: 'Convierte el desafío en migas.' }] }); a.irA(S.ENDLESS_REWARD); } },
+  { nombre: 'recompensa que combina', vuelve: S.CONFIRM, pon: (e, a) => { enAtraco(e, 'endless'); e.player.quien = 'ganzua'; e.player.weapons = [armaDe('rolling_bat'), armaDe('breadcrumb_shotgun')]; Object.assign(e.endless, { round: 107, alert: 10, pressure: 96, score: 985210, awaitingReward: true, rewardIndex: 0, rewardOptions: [
+    ...['burnt_bread', 'goalkeeper_gloves', 'industrial_butter'].map(itemId => ({ kind: 'item', itemId, label: ITEMS[itemId].name, description: ITEMS[itemId].description })),
+    { kind: 'weapon', itemId: 'baguette_launcher', label: WEAPONS.baguette_launcher.name, description: WEAPONS.baguette_launcher.special }] }); a.irA(S.ENDLESS_REWARD); },
+    comprueba: ({ caja }) => { const n = caja.querySelectorAll('.mn-combina').length; return [n !== 3 && `avisan ${n} cajas de tres`, !/Con tu arma: pega/.test(caja.textContent ?? '') && 'no dice qué hace con un arma de cerca']; } },
   { nombre: 'mercado', vuelve: S.CONFIRM, pon: (e, a) => { enAtraco(e, 'endless'); Object.assign(e.endless, { round: 110, marketOpen: true }); a.irA(S.ENDLESS_REWARD); } },
   ...([['perdido', 'heist', S.GAME_OVER], ['ganado', 'heist', S.VICTORY], ['sin fin perdido', 'endless', S.GAME_OVER], ['diario perdido', 'daily', S.GAME_OVER]] as const).map(([n, modo, st]): Escena => ({
     nombre: `ticket ${n}`, vuelve: S.MENU, pon: (e, a) => { enAtraco(e, modo); e.player.items = [...e.player.items, ...e.player.items, ...e.player.items];

@@ -48,8 +48,8 @@ export function* puntosDe(j: Tajo, x: number, y: number): Generator<[number, num
 
 /** Los Cuchillos de mantequilla: cada golpe seguido al mismo guardia pega más, hasta el doble. */
 const PICA = { cada: .1, max: 10, dura: 75 };
-export function picadas(e: GameEngine, q: Enemy, max = PICA.max): number {
-  const n = q.picado && e.frame - q.picado.cuadro <= PICA.dura ? Math.min(max, q.picado.n + 1) : 0; q.picado = { n, cuadro: e.frame }; return 1 + n * PICA.cada;
+export function picadas(e: GameEngine, q: Enemy, max = PICA.max, de = 1): number {
+  const n = q.picado && e.frame - q.picado.cuadro <= PICA.dura ? Math.min(max, q.picado.n + de) : 0; q.picado = { n, cuadro: e.frame }; return 1 + n * PICA.cada;
 }
 /** ¿Está para agarrarlo desprevenido? Dormido, mareado, o todavía no se dan cuenta de que entraste. */
 export const distraido = (c: RoomContent, q: Enemy) => (c.seDanCuenta ?? 0) > 0 || dormido(q) || (q.stunned ?? 0) > 0;

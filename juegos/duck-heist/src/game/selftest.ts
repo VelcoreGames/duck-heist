@@ -541,10 +541,9 @@ export function runSelfChecks():CheckReport {
       assert([...n.map.rooms.values()].filter(r=>r.revealed&&r.type!==RoomType.START).length===1,'revelación no es única');
       const before=JSON.stringify([...n.map.rooms]);applyMapItemEffects(n,true);assert(JSON.stringify([...n.map.rooms])===before,'se repitió en el mismo piso');
     });
-    check('Lentes del guardia: umbral de salas despejadas',()=>{
-      const e=mapFixture();e.player.items=['guard_glasses'];applyMapItemEffects(e);assert(!visibleRoomKeys(e).has(e.map.bossKey),'jefe revelado antes');
-      for(const r of e.map.rooms.values())if(r.type===RoomType.COMBAT)r.cleared=true;
-      applyMapItemEffects(e);assert(visibleRoomKeys(e).has(e.map.bossKey),'umbral sin efecto');
+    check('Lentes del guardia: muestran al jefe desde el principio',()=>{
+      const e=mapFixture();assert(!visibleRoomKeys(e).has(e.map.bossKey),'jefe a la vista sin lentes');
+      e.player.items=['guard_glasses'];applyMapItemEffects(e);assert(visibleRoomKeys(e).has(e.map.bossKey),'lentes sin efecto');
     });
     check('GPS resalta solo una ruta encontrada',()=>{
       const e=mapFixture();e.map.rooms.get('1,0')!.visited=true;openFloorMap(e);focusMapDestination(e,'shop');
@@ -568,7 +567,7 @@ export function runSelfChecks():CheckReport {
       assert(new Set(choices.map(id=>ITEMS[id].role)).size===3,'opciones demasiado similares');
     });
     check('Tarjeta clonada descuenta solo la primera compra',()=>{
-      const e=setup();e.player.items=['cloned_card'];assert(shopPrice(e,{cost:20})===25,'sin descuento');e.player.couponUsed=true;assert(shopPrice(e,{cost:20})===50,'descuento permanente');
+      const e=setup();e.player.items=['cloned_card'];assert(shopPrice(e,{cost:20})===13,'sin descuento');e.player.couponUsed=true;assert(shopPrice(e,{cost:20})===50,'descuento permanente');
     });
     check('Casco reduce el primer golpe de sala',()=>{
       const e=setup();e.player.items=['motorcycle_helmet'];damagePlayer(e,1);assert(e.player.hp===4.5,'primer golpe no reducido');
@@ -579,7 +578,7 @@ export function runSelfChecks():CheckReport {
       assert(e.player.dashCooldown===0&&e.player.activeItemCooldown===0,'recarga negativa');tick(e,60);
       assert(!e.player.dashReadyFlash&&!e.player.quackReadyFlash,'aviso repetido');
     });
-    check('Credencial falsa modera la alerta',()=>{const e=setup();e.alert=0;e.player.items=['fake_id'];changeAlert(e,10);assert(e.alert===8,'crecimiento incorrecto');});
+    check('Credencial falsa modera la alerta',()=>{const e=setup();e.alert=0;e.player.items=['fake_id'];changeAlert(e,10);assert(e.alert===6.5,'crecimiento incorrecto');});
     check('Los cuatro activos añadidos ejecutan su mecánica',()=>{
       const butter=setup(),bc=butter.contents.get(butter.currentKey)!;butter.player.activeItem='butter_sprayer';handleActiveItem(butter);
       assert(bc.puddles.length>=5&&bc.puddles.every(p=>p.kind==='butter'),'aspersor sin zona de mantequilla');

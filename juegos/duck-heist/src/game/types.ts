@@ -45,6 +45,7 @@ export interface Projectile {
   alza?:number;
   /** El sexto tiro de la Pistola Cuac: empuja. */
   graznido?:boolean;
+  /** El cuernito que de regreso pega más; y qué tan probable es que este tiro sea crítico. */ deVuelta?:number; critico?:number; /** Con cuánta fuerza sigue después de atravesar a alguien. */ cansa?:number;
   /** Lo que deja en el piso donde termina. */
   alRomper?:'huevo'|'brasa'|'palomitas';
   /** Lo que le hicieron a su arma en el taller (src/taller/taller.ts). `hija` salió de otra bala: ya no se vuelve a partir. */
@@ -109,6 +110,7 @@ export interface Enemy {
   visto?: {x:number;y:number};
   telegraph: number; chargeTimer: number; burst: number; burstDelay: number;
   slowTimer: number; burn: number;
+  /** Qué tan fuerte es el fuego que trae encima. */ quema?: number;
   elite: boolean;
   isBoss: boolean; bossType: string; bossPhase: number;
   attackTimer: number; attackCooldown: number;
@@ -632,6 +634,7 @@ export interface GameEngine {
     combo: number; comboTimer: number;
     roomShield:number; helmetShield:boolean; couponUsed:boolean;
     contactShield:number;
+    /** El Imán de pan: migajas juntadas, y la sala donde curó por última vez. */ imanVa?:number; imanSala?:string;
     trayTimer:number; honeyTimer:number; healFlash:number; quackWave:number;
     fireBoostPower:number; facingAngle:number;
     companions:{x:number;y:number;cooldown:number;damage:number;kind?:'duck'|'chicken'|'guard'}[];

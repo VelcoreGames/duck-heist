@@ -29,6 +29,7 @@ import { COLOR_MEDALLA, MEDALLA } from '../menus/textos';
 import { Dedos } from '../TouchControls';
 import { aPantalla, type Camara } from './camara';
 import { Nivel } from '../taller/Nivel';
+import { Combina, Lazo } from '../objetos/Piezas';
 import { crearRastro, cuentaAtras, jalado, jugando, leer, llenado, recargaActivo, recargaEsquive, sigue, urge, VENDEDOR, type Cerca, type Foto } from './lectura';
 
 /** Lo que se llama una vez por cuadro dibujado, después de mover la cámara. */
@@ -199,7 +200,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
       {otra && <span className="pt-arma es-otra"><Icono id={otra.id} ancho={amplio ? 46 : 36} />{f.sirenas !== null && <Nivel n={otra.nivel} />}</span>}</div>}
     {!movil && f.activo && <div className="pt-objeto" data-pieza="objeto" data-vivo="activo" data-listo={f.activo.listo || undefined}><i /><Tecla t={tecla(b.active)} c="Y" /><Icono id={f.activo.id} ancho={amplio ? 64 : 48} /></div>}
 
-    {f.etiquetas.map((t, i) => <span key={`${i}${t.texto}`} className="pt-precio" data-pieza="precio" data-wx={t.x} data-wy={t.y} data-caro={t.caro || undefined}>{t.texto}{t.migajas && <Migaja ancho={amplio ? 20 : 17} />}</span>)}
+    {f.etiquetas.map((t, i) => <span key={`${i}${t.texto}`} className="pt-precio" data-pieza="precio" data-wx={t.x} data-wy={t.y} data-caro={t.caro || undefined}>{t.combina && <Lazo ancho={amplio ? 25 : 20} />}{t.texto}{t.migajas && <Migaja ancho={amplio ? 20 : 17} />}</span>)}
     {f.vendedor && <span className="pt-dice" data-pieza="vendedor" data-wx={VENDEDOR.x} data-wy={VENDEDOR.y} data-arriba>{f.vendedor}</span>}
     {f.cerca && !f.objetos && <Tarjeta c={f.cerca} movil={movil} amplio={amplio} toca={toca} usar={<Tecla t={tecla(b.interact)} c="A" />} recicla={<Tecla t={tecla(b.recycle)} c="X" />} numeros={[<Tecla key={0} t={tecla(b.weapon1)} c="LB" />, <Tecla key={1} t={tecla(b.weapon2)} c="RB" />]} />}
 
@@ -237,6 +238,7 @@ function Tarjeta({ c, movil, amplio, toca, usar, recicla, numeros }: { c: Cerca;
     <h3>{c.nombre}{c.nuevo && <small>Nuevo</small>}</h3>
     {c.nivel !== undefined && <Nivel n={c.nivel} dicho />}
     {c.texto && <p>{c.texto}</p>}
+    {c.combina && <Combina l={c.combina} ya={c.armada} ancho={amplio ? 30 : 25} clase="pt-combina" />}
     {c.sostener && <span className="pt-llena pt-jala" data-vivo="jala"><i /></span>}
     {c.nota && <p className="pt-nota" data-falta={c.precio?.falta ? '' : undefined}>{c.nota}</p>}
     {c.opciones && <div className="pt-opciones">{c.opciones.map((o, i) => <button key={i} type="button" data-elegida={c.elegida === i || undefined} aria-pressed={c.elegida === i} tabIndex={-1} onPointerDown={ev => { ev.stopPropagation(); toca('opcion', i); }}>{numeros[i]}<span>{o}</span>{c.elegida === i && c.accion && usar}</button>)}</div>}

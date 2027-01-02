@@ -1,6 +1,7 @@
 // Lo que la pantalla de juego necesita saber del motor, ya dicho en palabras. No cambia nada del
 // juego: solo lee. La regla de qué se ve en cada momento vive aquí y no en Hud.tsx.
 import { ALCANCE_PAN, CADA_OLA, dichoPisos, TARJETA_PAN } from '../atraco/fuga';
+import { combinaCon, conDeCerca, diceDe, yaCombina, type Pareja } from '../objetos/objetos';
 import { aceptaSoborno, ALCANCE_SOBORNO, conSirenas, EXPLICA, nivelDeAlerta, precioSoborno, sirenas } from '../atraco/alerta';
 import { seAhoga, seCalienta } from '../atraco/armas';
 import { CANVAS_HEIGHT as H, CANVAS_WIDTH as W, DIR_VECTORS, DOOR_TILE, GameState, RoomType, type Dir } from '../game/constants';
@@ -38,8 +39,10 @@ export interface Cerca {
   sostener?: boolean;
   /** Un arma: en qué nivel viene. */
   nivel?: number;
+  /** Con qué de lo que llevas se junta; con `armada`, la combinación que acabas de armar. */
+  combina?: Pareja[]; armada?: boolean;
 }
-export interface Etiqueta { x: number; y: number; texto: string; migajas?: boolean; caro?: boolean }
+export interface Etiqueta { x: number; y: number; texto: string; migajas?: boolean; caro?: boolean; combina?: boolean }
 export interface Foto {
   vida: number; maxima: number; escudo: number; poca: boolean;
   /** Lo que lleva en el tupper Doña Tupper; `null` con los demás. */
@@ -71,9 +74,9 @@ const lejos = (e: GameEngine, x: number, y: number) => Math.hypot(e.player.x + 7
 const ASOMA = 46;
 
 /** De un arma se dice en qué nivel viene y, si alguien ya le hizo su cambio, lo que hace con él. */
-function ficha(id: string, e?: GameEngine, q?: object | null): { nombre: string; texto: string; nivel?: number } {
-  const a = WEAPONS[id], o = a ?? ITEMS[id] ?? ACTIVE_ITEMS[id] ?? FOODS[id], w = a && e && e.gameMode !== 'endless' ? hallada(e, id, q) : null, k = cambioDe(w);
-  return { nombre: nombre(o?.name ?? id), texto: k ? `${k.nombre}: ${k.dice[0].toLowerCase()}${k.dice.slice(1)}` : frase((a ? a.special : o?.description) ?? ''), ...(w ? { nivel: nivelDe(w) } : null) };
+function ficha(id: string, e?: GameEngine, q?: object | null): Pick<Cerca, 'nombre' | 'texto' | 'nivel' | 'combina'> {
+  const a = WEAPONS[id], o = a ?? ITEMS[id] ?? ACTIVE_ITEMS[id] ?? FOODS[id], w = a && e && e.gameMode !== 'endless' ? hallada(e, id, q) : null, k = cambioDe(w), par = e && !FOODS[id] ? combinaCon(e, id) : [], cerca = e && conDeCerca(e, id);
+  return { nombre: nombre(o?.name ?? id), texto: k ? `${k.nombre}: ${k.dice[0].toLowerCase()}${k.dice.slice(1)}` : frase((a ? a.special : FOODS[id] ? o?.description : diceDe(e, id)) ?? '') + (cerca ? ` ${cerca}` : ''), ...(w ? { nivel: nivelDe(w) } : null), ...(par.length ? { combina: par } : null) };
 }
 function verbo(e: GameEngine, q: { itemId: string; isWeapon: boolean }, normal: string) {
   const p = e.player;
@@ -234,11 +237,13 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   const t = e.pickupCard, etiqueta = e.roomLabelTimer > 0 ? e.roomLabel : '', delJefe = DEL_JEFE.test(etiqueta);
   const deQue = rastro.ficha === t ? rastro.deQue : deQueEs(e), visto = t && deQue === 'visto' ? enLaSala(e, t.itemId) : undefined;
   // Lo que acabas de tomar se explica en la misma tarjeta, en el lugar donde estaba. Peleando es solo un aviso.
-  if (t && calma && deQue === 'tomado' && !cerca?.accion) cerca = { clase: 'objeto', id: t.itemId, x: rastro.ficha === t ? rastro.fx : p.x + 7, y: rastro.ficha === t ? rastro.fy : p.y + 8, ...ficha(t.itemId), accion: null, nuevo: t.first };
+  if (t && calma && deQue === 'tomado' && !cerca?.accion) cerca = { clase: 'objeto', id: t.itemId, x: rastro.ficha === t ? rastro.fx : p.x + 7, y: rastro.ficha === t ? rastro.fy : p.y + 8, ...ficha(t.itemId, e), nivel: undefined, ...(e.synergyNotice ? { combina: yaCombina(e, t.itemId), armada: true } : null), accion: null, nuevo: t.first };
   // Lo que ves por primera vez se presenta en su sitio.
   else if (visto && calma && !cerca) cerca = { ...visto, accion: null, recicla: undefined, nuevo: true };
   const especial = etiqueta && !delJefe && !sinFin && !jefes.length ? etiqueta === 'HUELE A ROSCA' ? HUELE : r.modifier && !r.cleared && !nombreSala(r) ? MODIFICADORES[r.modifier] : nombreSala(r) : undefined;
-  const etiquetas: Etiqueta[] = (c.shopItems ?? []).flatMap(s => s.sold || cerca?.clase === 'tienda' && cerca.x === s.x && cerca.y === s.y ? [] : [{ x: s.x, y: s.y + 17, texto: String(shopPrice(e, s)), migajas: true, caro: p.crumbs < shopPrice(e, s) }]);
+  const etiquetas: Etiqueta[] = (c.shopItems ?? []).flatMap(s => s.sold || cerca?.clase === 'tienda' && cerca.x === s.x && cerca.y === s.y ? [] : [{ x: s.x, y: s.y + 17, texto: String(shopPrice(e, s)), migajas: true, caro: p.crumbs < shopPrice(e, s), combina: !s.isFood && combinaCon(e, s.itemId).length > 0 }]);
+  // Lo que se junta con algo tuyo se ve desde lejos.
+  if (calma) for (const q of cosas(e, r, c)) if (q.q.clase === 'objeto' && q.q.combina && !(cerca?.x === q.q.x && cerca.y === q.q.y)) etiquetas.push({ x: q.q.x, y: q.q.y + 20, texto: 'Combina', combina: true });
   if (calma && !sinFin && cerca?.clase !== 'puerta') for (const q of puertas(e, r)) { const n = nombreSala(q.sala); if (n && !specialRoomLocked(q.sala) && lejos(e, q.x, q.y) < 80) etiquetas.push({ x: q.x - DIR_VECTORS[q.d].x * 44, y: q.y - DIR_VECTORS[q.d].y * 34, texto: n }); }
   const mapa = todo && !sinFin && !(e.touchMode && cerca), pista = e.tutorialHint?.kind ?? (rastro.porMapa ? 'map' : null); rastro.mapa = mapa;
   return {

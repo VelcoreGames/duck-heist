@@ -43,6 +43,8 @@ export interface MapRoom {
   /** Solo en la fuga: a qué piso del banco pertenece esta sala. */
   piso?:number;
   revealed?:boolean;
+  /** Una bóveda secreta que el plano ya marcó: se ve en el mapa, pero hay que abrir la pared. */
+  pista?:boolean;
   modifier?:'blackout'|'alarm'|'waxed'|'cameras'|'openVault';
   template?:string;
   /** Aquí tienen encerrado a ese compañero: src/banda/celda.ts. */

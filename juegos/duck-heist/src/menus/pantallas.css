@@ -637,6 +637,8 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-caja>b{font:400 34px/1 var(--letra);text-wrap:balance}
 .mn-caja:is(:hover,:focus) .mn-px{animation:mn-salta .3s steps(5)}
 .mn-caja-texto{font-size:max(18px,var(--txt));line-height:1.35;text-wrap:pretty}
+.mn-combina{font-size:max(18px,var(--txt));line-height:1.3;text-wrap:pretty}
+.mn-combina b{font:inherit;color:#8fe6c8}
 .mn-caja-pie{align-self:stretch;margin:auto -24px -24px;padding:12px 8px 15px;color:var(--noche);background-color:var(--r,var(--acento));font:400 24px/1 var(--letra)}
 .mn-caja[aria-disabled=true]{--r:var(--n4)}
 .mn-caja[aria-disabled=true] .mn-px{filter:saturate(.3) brightness(.6)}
@@ -672,6 +674,7 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 [data-acomodo=compacto] .mn-carta>p{font-size:var(--txt);line-height:1.3}
 [data-acomodo=compacto] .mn-caja{border-top-width:6px}
 [data-acomodo=compacto] .mn-caja>b{font-size:23px}
+[data-acomodo=compacto] .mn-combina{font-size:var(--chico);line-height:1.22}
 [data-acomodo=compacto] .mn-caja-texto{font-size:var(--chico);line-height:1.25}
 [data-acomodo=compacto] .mn-caja-pie{margin:auto -12px -11px;padding:6px 4px 9px;font-size:19px}
 [data-acomodo=compacto] .mn-recompensa .mn-carta{min-height:236px}
@@ -679,6 +682,10 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 [data-acomodo=compacto] .mn-recompensa>.mn-boton{min-width:240px}
 [data-acomodo=compacto] :is(.mn-cambio,.mn-cambio.es-activo) .mn-carta{min-height:0;height:calc(100% - 0px)}
 [data-acomodo=compacto] .mn-cambio .mn-cartas{align-content:stretch}
+/* Con el aviso de qué combina hace falta el lugar: el dibujo se hace chico y el aviso va en su propio tamaño. */
+[data-acomodo=compacto] .mn-cambio .mn-carta:has(.mn-combina) .mn-carta-dibujo{height:32px}
+[data-acomodo=compacto] .mn-cambio .mn-carta:has(.mn-combina) .mn-carta-dibujo canvas{width:42px!important;height:auto!important}
+[data-acomodo=compacto] .mn-carta>.mn-combina{font-size:var(--chico);line-height:1.2}
 [data-acomodo=compacto] .mn-taller .mn-carta{min-height:262px}
 [data-acomodo=compacto] .mn-taller .mn-cartas{grid-auto-columns:minmax(0,284px)}
 [data-acomodo=compacto] .mn-carta>.mn-taller-nivel{gap:7px;font-size:var(--chico)}
