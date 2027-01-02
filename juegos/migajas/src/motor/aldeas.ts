@@ -1,6 +1,6 @@
 // La gente de cada partida: quiénes viven en cada pueblo, en qué trabajan, con quién viven y cómo se ven. Sale de la semilla y no se guarda: se vuelve a sacar igual.
 // Los mapas de antes de la 3.3 (gen 1 y 2) conservan a su gente y sus pueblos de siempre.
-import type { Entero } from './aspecto.ts';
+import { NOMBRE_PELO, TENIDO, type Entero } from './aspecto.ts';
 import { Azar } from './azar.ts';
 import { GEN } from './carta.ts';
 import { ISLENO, type Isla, type Isleno, type Trato } from './datos.ts';
@@ -44,7 +44,7 @@ function puebla(semilla: number, gen: number): Aldea {
   const a = new Azar((semilla ^ 0x3c6ef372) >>> 0), ellos = baraja(ELLOS, a), ellas = baraja(ELLAS, a), viejos = baraja(VIEJOS, a), viejas = baraja(VIEJAS, a), apellidos = baraja(APELLIDOS, a), bares = baraja(CANTINAS, a), apodos = baraja(APODOS, a), libres = new Set(CHAMBAS);
   const r: Aldea = { semilla, gen, quienes: [], de: {}, trato: {} as Aldea['trato'], plano: {}, cantina: {} }, cuantos = a.de(CUANTOS); let n = 0;
   const nombre = (mujer: boolean, mayor = false) => (mayor ? mujer ? viejas : viejos : mujer ? ellas : ellos).pop()!;
-  /** Una cara. Los hermanos y los hijos se parecen: comparten piel, pelo y ojos. El pelo es siempre de color natural; los teñidos (vino, azul noche) son solo del panadero. */
+  /** Una cara. Los hermanos y los hijos se parecen: comparten piel, pelo y ojos. El pelo sale siempre de color natural; los pocos que se lo pintan, en `pinta`. */
   const cara = (mujer: boolean, edad: number, o: typeof OFICIO[Chamba] | null, como?: Entero): Entero => {
     const mayor = edad > 56, pelo = mayor ? a.de([3, 7, 7, 3]) : como && como.pelo !== 3 && como.pelo !== 7 ? como.pelo : edad > 44 && a.si(.45) ? 3 : a.de([0, 0, 0, 1, 1, 5, 5, 2, 4, 6, 6, 1]);
     const peinado = mujer ? a.de(mayor ? [8, 8, 10, 4] : [2, 4, 5, 6, 7, 8, 9, 10]) : mayor && a.si(.45) ? 11 : a.de([0, 0, 1, 2, 3, 4, 4, 9, 6]), gorro = o ? a.de(o.gorro as (number | string)[]) : mayor && a.si(.4) ? 2 : 0;
@@ -92,8 +92,19 @@ function puebla(semilla: number, gen: number): Aldea {
     }
     r.plano[isla] = traza({ nombre: pueblo, dice: a.de(DICEN[k]), tipo: k, casas: baraja(casas, a), trueque: puesto }, (semilla ^ Math.imul(k + 1, 0x1b873593)) >>> 0);
   });
-  return r;
+  if (gen > 3) pinta(r); return r;
 }
+/** Muy de vez en cuando, alguien joven trae el pelo de un color que no es de nacimiento: más o menos uno por cada tres partidas. Sale de su propia cuenta, para no mover a nadie más, y solo en los mapas que empiezan desde la 0.3.5: a la gente que ya se conoce no le cambia el pelo. */
+const RARO = .04;
+function pinta(r: Aldea) {
+  const a = new Azar((r.semilla ^ 0x5851f42d) >>> 0); for (const v of r.quienes) {
+    const P = r.de[v], toca = a.si(RARO), color = a.entero(TENIDO, NOMBRE_PELO.length - 1); if (P.papel !== 'liga' || !toca) continue;
+    // Que se note: sin gorro, sin barba pintada y con pelo suficiente
+    P.aspecto = { ...P.aspecto, pelo: color, gorro: 0, barba: 0, peinado: P.aspecto.peinado === 1 ? 2 : P.aspecto.peinado }; delete P.senas.gorro;
+  }
+}
+/** Si trae el pelo pintado. */
+export const tenido = (P: Persona) => P.aspecto.pelo >= TENIDO;
 /** Qué da y qué pide cada quien. Lo que hace falta para avanzar está siempre en su isla; lo demás cambia. */
 function tratos(k: number, puesto: Marchante['puesto'], a: Azar): Trato[] {
   const vino: Trato = { da: { pan: 1 }, recibe: { vino: 1 } }; if (k === 0) { const l = baraja<Trato>([{ da: { pan: 1 }, recibe: { flor: 3 } }, { da: { pan: 2 }, recibe: { madera: 10 } }, { da: { pan: 1 }, recibe: { fibra: 6 } }, { da: { pescado: 2 }, recibe: { trigo: 4 } }, { da: { pan: 2 }, recibe: { piedra: 8 } }], a); return [vino, l[0], l[1], { da: a.de([{ pan: 5 }, { pan_bayas: 3 }, { empanada: 2, pan: 2 }]), recibe: { perla: 1 } }]; }

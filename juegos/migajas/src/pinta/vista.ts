@@ -51,9 +51,11 @@ export class Vista {
   constructor(c: HTMLCanvasElement, r: HTMLCanvasElement) { this.c = c; this.r = r; this.cg = this.g = c.getContext('2d')!; this.rg = r.getContext('2d')!; }
   cierra() { this.suelos.cierra(); this.mar.cierra(); }
 
-  /** Acomoda los lienzos al tamaño de la pantalla. `acerca` va de -1 a 1. */
-  mide(W: number, H: number, acerca = 0) {
-    const d = this.dpr = Math.min(4, window.devicePixelRatio || 1), A = W * d, B = H * d, caben = 172 * (1 - acerca * .3); this.e = Math.max(1, Math.min(Math.round(Math.sqrt(A * B / (caben * T * T)) * 2) / 2, Math.floor(Math.min(A, B) / (T * 8.2) * 2) / 2)); this.w = Math.ceil(A / this.e) + 2; this.h = Math.ceil(B / this.e) + 2;
+  /** Acomoda los lienzos al tamaño de la pantalla. `acerca`: -1 lejos, 0 normal, 1 cerca. */
+  mide(W: number, H: number, acerca: -1 | 0 | 1 = 0) {
+    const d = this.dpr = Math.min(4, window.devicePixelRatio || 1), A = W * d, B = H * d, e = Math.max(1, Math.min(Math.round(Math.sqrt(A * B / (172 * T * T)) * 2) / 2, Math.floor(Math.min(A, B) / (T * 8.2) * 2) / 2)), paso = e < 2 ? .25 : .5, q = Math.round(e * ([.8, 1, 1.25][acerca + 1] ?? 1) / paso) * paso;
+    // Lejos y cerca siempre se notan: si al redondear cae en lo mismo, se mueve un paso.
+    this.e = acerca && q === e ? e + acerca * paso : q; this.w = Math.ceil(A / this.e) + 2; this.h = Math.ceil(B / this.e) + 2;
     // A medios puntos, el dibujo se agranda primero al doble parejo y luego se encoge suave: así ningún punto sale más gordo que otro.
     const medio = this.e % 1 !== 0, k = medio ? Math.ceil(this.e) : 1; this.c.width = this.w * k; this.c.height = this.h * k; if (medio) { this.arte.width = this.w; this.arte.height = this.h; this.g = this.arte.getContext('2d')!; } else this.g = this.cg; this.c.style.imageRendering = medio ? 'auto' : 'pixelated';
     this.c.style.width = `${this.w * this.e / d}px`; this.c.style.height = `${this.h * this.e / d}px`; this.r.width = Math.round(A); this.r.height = Math.round(B); this.r.style.width = `${W}px`; this.r.style.height = `${H}px`; this.luz.width = Math.ceil(this.w / 4); this.luz.height = Math.ceil(this.h / 4); this.mira = false;

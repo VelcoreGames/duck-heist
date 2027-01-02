@@ -160,7 +160,7 @@ class WorldScene {
       case 'anvil': return this.anvil(e);
       case 'forge': if (hayFusion()) { const c = await choose('El fuego de la forja está listo. ¿Qué harás?', ['Forjar un arma', 'Fusionar dos armas', 'Nada']); if (c === 1) await fusionar(); if (c !== 0) return saveGame(true); } await run(new ForgeScene()); return saveGame(true);
       case 'baul': await run(new BoxScene()); return saveGame(true);
-      case 'bed': if (await choose('Tu cama. ¿Descansar un rato?', ['Sí', 'No']) === 0) { await fadeOut(400); descansa(); sfx('heal'); await wait(700); await fadeIn(400); await say('Descansaste bien. Recuperaste toda tu vida y tus armas están como nuevas.'); } return;
+      case 'bed': if (await choose('Tu cama. ¿Descansar un rato?', ['Sí', 'No']) === 0) { await fadeOut(400); descansa(); Hora.amanece(); sfx('heal'); await wait(700); await fadeIn(400); await say('Descansaste bien. Recuperaste toda tu vida y tus armas están como nuevas.'); } return;
       default: if (USOS[e.k]) return USOS[e.k](this, e); return say(DECOR[e.k] ? DECOR[e.k][(e.x + e.y) % DECOR[e.k].length] : 'No hay nada especial.');
     }
   }
@@ -234,13 +234,14 @@ class WorldScene {
   }
   /* La penumbra de Zaah: se pinta una capa oscura, se le abren círculos de luz escalonados y se multiplica sobre el mundo */
   noche(cx, m, cam, W, H, T, [x0, x1, y0, y1], hx, hy) {
-    const N = penumbra(m.biome), k = this.sombra; if (!k || k.width !== W || k.height !== H) this.sombra = mk(W, H); const c = this.sombra.getContext('2d'); c.globalCompositeOperation = 'source-over'; px(c, 0, 0, W, H, N[1]); c.globalCompositeOperation = 'lighten';
+    const N = Hora.tinta(penumbra(m.biome), m.biome), k = this.sombra; if (!k || k.width !== W || k.height !== H) this.sombra = mk(W, H); const c = this.sombra.getContext('2d'); c.globalCompositeOperation = 'source-over'; px(c, 0, 0, W, H, N[1]); c.globalCompositeOperation = 'lighten';
     const luz = (x, y, r, col) => { const im = halo(col, r); c.drawImage(im, Math.round(x - cam.x - im.width / 2), Math.round(y - cam.y - im.height / 2)); }, foco = OPTS.calm ? 0 : Math.sin(T / 700);
     luz(hx + 8, hy + 6, EN_GUERRA() && !m.indoor ? 84 : 96, N[0]);
     for (let y = Math.max(0, y0 - 3); y <= Math.min(m.h - 1, y1 + 3); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(m.w - 1, x1 + 3); x++) { if (m.o[y][x] === 'A') luz(x * 16 + 8, y * 16 - 4, 56 + Math.round(foco * 2 + (x & 1)), '#ffc088'); if (m.o[y][x] === 'L') luz(x * 16 + 8, y * 16 + 2, 62 + Math.round(foco + (x & 1)), '#ffe4b8'); if (m.g[y][x] === 'l' && (x + y) % 2 === 0 && !this.frozen.has(x + ',' + y)) luz(x * 16 + 8, y * 16 + 8, 40, '#ffc89c'); }
     for (const q of m.props) if (q.kind === 'carreta') continue; else if (q.kind === 'quemada') luz((q.x + q.w / 2) * 16, (q.y + q.h) * 16 - 8, 44, '#d88860'); else if (q.kind === 'house' && EN_GUERRA()) luz((q.x + q.dx + .8) * 16, (q.y + q.h) * 16 - 4, 50, '#ffc890'); else if (q.kind === 'house') { const Y = (q.y + q.h) * 16; luz(q.x * 16 + 12, Y - 18, 34, '#ffd8a4'); luz((q.x + q.w) * 16 - 12, Y - 18, 34, '#ffd8a4'); luz((q.x + q.w / 2) * 16, Y, 42, '#ffd8a4'); } else luz((q.x + q.w / 2) * 16, (q.y + q.h) * 16, 52, q.kind === 'temple' ? '#c8f0ff' : '#e8c4a0');
     if (this.llama > 0) luz(hx + 8, hy + 2, 64, '#ffd898');
-    for (const e of this.ents) { const l = LUCES[e.k]; if (l) luz(e.x * 16 + 8, e.y * 16 + 4, l[0], l[1]); }
+    for (const e of this.ents) { const l = LUCES[e.k]; if (l) luz(e.x * 16 + 8, e.y * 16 + 4, l[0], l[1]); } Vida.luces(this, luz);
+    { const q = AFUERA.has(m.biome) ? Hora.oscuro() : 0; if (q > .1) { c.globalCompositeOperation = 'multiply'; px(c, 0, 0, W, H, mix('#ffffff', '#b4bce4', Math.round(q * 8) / 8)); } }
     cx.globalCompositeOperation = 'multiply'; cx.drawImage(this.sombra, cam.x, cam.y); cx.globalCompositeOperation = 'source-over';
   }
   /* Partículas y luz ambiental de cada zona */

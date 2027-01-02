@@ -20,8 +20,8 @@ const MANSOS: Bioma[] = ['bosque', 'tropical', 'sakura', 'otono', 'sabana'], BRA
 export const EXTRAS = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
 const lejos = (a: { x: number; y: number }, b: { x: number; y: number }) => largo(a.x - b.x, a.y - b.y);
 
-/** La versión de los mapas que empiezan hoy. 1: antes de la 3.0. 2: archipiélago, con la gente de siempre. 3: también la gente, sus casas y sus pueblos salen de la semilla. */
-export const GEN = 3;
+/** La versión de los mapas que empiezan hoy. 1: antes de la 3.0. 2: archipiélago, con la gente de siempre. 3: también la gente, sus casas y sus pueblos salen de la semilla. 4: y alguno, muy raro, trae el pelo pintado. */
+export const GEN = 4;
 let ultima: Carta | null = null;
 /** La carta de un mapa. `gen` 1 son los mapas de antes: sus cuatro islas de siempre, más el mar y las islas nuevas. */
 export function carta(semilla: number, gen = GEN): Carta { if (ultima && ultima.semilla === semilla && ultima.gen === gen) return ultima; return ultima = traza(semilla, gen); }
