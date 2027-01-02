@@ -10,6 +10,7 @@ import './mesas.css';
 import './extras.css';
 import './menu.css';
 import './rondas.css';
+import './ayuda.css';
 import { App } from './App';
 import { CASA } from './casa';
 import { escucharCuenta } from './cuenta';

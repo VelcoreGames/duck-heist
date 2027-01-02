@@ -50,3 +50,11 @@ export async function levantar(puerto = 0) {
 /** Una sesión de mentira, con el formato de /cuenta.js. */
 export const sesion = quien => JSON.stringify({ userId: quien, email: `${quien}@ejemplo.com`, username: quien, accessToken: quien, refreshToken: 'x', expiresAt: Date.now() + 36e5 });
 if (process.argv[2] === 'abre') console.log((await levantar(5210)).url);
+
+/** Gana Hanói desde el principio, sin pistas: se acaban. */
+export const resuelveHanoi = p => p.evaluate(async () => {
+  const pausa = ms => new Promise(si => setTimeout(si, ms)), poste = i => document.querySelector(`.hanoi > button[data-i="${i}"]`);
+  while (!poste(0)) await pausa(50); await pausa(600);
+  const mueve = async (n, de, a) => { if (!n) return; const x = 3 - de - a; await mueve(n - 1, de, x); poste(de).click(); await pausa(45); poste(a).click(); await pausa(45); await mueve(n - 1, x, a); };
+  await mueve(parseInt(poste(0).getAttribute('aria-label').split(': ')[1], 10), 0, 2);
+});

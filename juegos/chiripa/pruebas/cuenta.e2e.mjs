@@ -1,15 +1,14 @@
 // La app de principio a fin: menú, seguir, marcas, historial en la cuenta con dos aparatos, sin internet y aviso de versión nueva. Uso: node pruebas/cuenta.e2e.mjs (antes se compila)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { levantar, NOMBRE, sesion } from './servidor.mjs';
+import { levantar, NOMBRE, resuelveHanoi, sesion } from './servidor.mjs';
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright'), b = await chromium.launch(); let malos = 0;
 const CEL = { ...devices['Pixel 7'] }, PC = { viewport: { width: 1280, height: 720 } };
 const caso = async (t, f) => { const s = await levantar(), cs = []; try { await f(s, async (o = CEL, antes = {}) => { const c = await b.newContext(o); cs.push(c); await c.addInitScript(a => { if (localStorage.puesto) return; localStorage.puesto = 1; Object.entries(a).forEach(([k, v]) => localStorage.setItem(k, v)); }, { 'vg_ahora_no_chiripa': String(Date.now()), ...antes }); const p = await c.newPage(); p.on('pageerror', e => { throw e; }); await p.goto(s.url); return p; }); console.log('ok ', t); } catch (e) { malos++; console.log('MAL', t, e.message.slice(0, 600)); } await Promise.all(cs.map(c => c.close())); await s.cerrar(); };
-/** Hanói se gana siempre si se siguen las pistas. */
 const ganaHanoi = async p => {
   await p.locator('[data-id=hanoi]').click(); await p.locator('.pie .boton').click();
-  for (let i = 0; i < 40 && !await p.locator('.solo-fin').count(); i++) { const pista = p.getByRole('button', { name: 'Pista' }); if (await pista.isDisabled()) { await p.waitForTimeout(300); continue; } await pista.click(); await p.locator('.hanoi [data-pista=de]').click(); await p.waitForTimeout(40); const a = p.locator('.hanoi [data-pista=a]'); await a.click(); await p.waitForTimeout(40); }
+  await resuelveHanoi(p);
 };
 const marcasYa = (p, h = [{ i: 'quince', o: { nivel: 'facil' }, g: 1, m: 40, c: Math.floor(Date.now() / 1000) }]) => p.evaluate(h => { localStorage.ch_historial = JSON.stringify(h); localStorage.ch_marcas = JSON.stringify({ 'quince.facil': { j: 1, g: 1, e: 0, r: 1, mr: 1, m: 40 } }); }, h);
 

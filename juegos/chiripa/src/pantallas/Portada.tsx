@@ -8,6 +8,7 @@ import { Atras } from '../piezas/Renglon';
 import { IconoJuego } from '../piezas/IconoJuego';
 import { S, dichoOp, grupoDe, juegoDe, menosEsMejor, opDe, type Id } from '../textos';
 import { G, M } from '../textosApp';
+import { dichoAyuda } from '../ayuda';
 import type { Op } from '../tipos';
 import { Como, Datos } from './Marco';
 
@@ -29,7 +30,7 @@ export function Portada({ id, empieza, alVolver }: { id: Id; empieza: (op: Op, g
       <div className="columna crece cascada">
         {g && <div className="a-medias"><p><b>{S.siguen}</b>{dichoOp(j, g.op) && <small>{dichoOp(j, g.op)}</small>}</p><button type="button" className="boton amarillo" onClick={e => entra(e.currentTarget, g.op, g)}>{S.seguir}</button></div>}
         {j.ops.map(o => (
-          <fieldset key={o.k}><legend>{o.t}</legend><div className="opciones juntas" data-muchas={o.l.length > 4 || undefined}>{o.l.map(([v, t, d]) => <button key={v} type="button" className="opcion" data-suena="toque" aria-pressed={op[o.k] === v} onClick={() => setOp({ ...op, [o.k]: v })}>{t}{d && <small>{d}</small>}</button>)}</div></fieldset>
+          <fieldset key={o.k}><legend>{o.t}</legend><div className="opciones juntas" data-muchas={o.l.length > 4 || undefined}>{o.l.map(([v, t, d]) => <button key={v} type="button" className="opcion" data-suena="toque" aria-pressed={op[o.k] === v} onClick={() => setOp({ ...op, [o.k]: v })}>{t}{d && <small>{d}</small>}</button>)}</div>{o.k === 'nivel' && dichoAyuda(id, op.nivel) && <p className="ayuda-nivel">{dichoAyuda(id, op.nivel)}</p>}</fieldset>
         ))}
         {GUIAS[id] && !g && <button type="button" className="aprende" data-nueva={nueva || undefined} onClick={e => guiada(e.currentTarget)}><Icono de="foco" tam={26} /><span><b>{G.aprende}</b><small>{G.aprendeSub}</small></span><Icono de="sigue" /></button>}
         {marca.j > 0 && <section aria-label={S.marcas}><h2 className="subtitulo">{S.marcas}</h2><Datos j={j} m={marca} /></section>}
