@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, typ
 import { bocado } from '../motor/acciones.ts';
 import { climaDe } from '../motor/biomas.ts';
 import { viento } from '../motor/carta.ts';
-import { DIA, EFECTOS, NOCHE, NOMBRE_COSA, PIEZA, RANCIO, type Cosa, type Efecto } from '../motor/datos.ts';
+import { DIA, EFECTOS, ENCARGO, NOCHE, NOMBRE_COSA, PIEZA, RANCIO, type Cosa, type Efecto } from '../motor/datos.ts';
 import { hacia } from '../motor/meta.ts';
 import { alcanza } from '../motor/motor.ts';
 import type { Panadero } from '../motor/tipos.ts';
@@ -16,7 +16,7 @@ import { brujula, enCarta } from '../pinta/cartamar.ts';
 import { Boton, Cara, Cuesta, Figura, Icono, Tecla } from '../piezas/Piezas.tsx';
 import { completa, useGustos } from './Ajustes.tsx';
 import { leguas } from './Carta.tsx';
-import { Cofre, Construir, HojaLeida, Horno, Mapa, Mochila, Platica, Reto, Trueque } from './Cuadros.tsx';
+import { Cofre, Construir, HojaLeida, Horno, Mapa, Mochila, Ordenes, Platica, Reto, Trueque } from './Cuadros.tsx';
 import { AjustesDentro, Amigos, CambiaAspecto, Fin, Final, Pausa, Red } from './Pausa.tsx';
 import { Partida } from './partida.ts';
 import { Boda, Vecino } from './Vecino.tsx';
@@ -47,7 +47,7 @@ function Encima({ p, alSalir }: { p: Partida; alSalir: (a?: 'otro') => void }) {
 }
 function Ventana({ p, alSalir }: { p: Partida; alSalir: (a?: 'otro') => void }) {
   const c = p.cuadro!; switch (c.q) {
-    case 'mochila': return <Mochila p={p} />; case 'construir': return <Construir p={p} />; case 'horno': return <Horno p={p} i={c.i!} />; case 'cofre': return <Cofre p={p} i={c.i!} />; case 'trueque': return <Trueque p={p} />; case 'hoja': return <HojaLeida p={p} n={c.n!} de={c.texto} />;
+    case 'mochila': return <Mochila p={p} />; case 'construir': return <Construir p={p} />; case 'ordenes': return <Ordenes p={p} />; case 'horno': return <Horno p={p} i={c.i!} />; case 'cofre': return <Cofre p={p} i={c.i!} />; case 'trueque': return <Trueque p={p} />; case 'hoja': return <HojaLeida p={p} n={c.n!} de={c.texto} />;
     case 'vecino': return <Vecino key={c.v} p={p} v={c.v!} nueva={c.n === 1} />; case 'boda': return <Boda p={p} v={c.v!} />; case 'aspecto': return <CambiaAspecto p={p} />; case 'reto': return <Reto p={p} />; case 'platica': return <Platica p={p} />; case 'mapa': return <Mapa p={p} />; case 'pausa': return <Pausa p={p} alSalir={alSalir} />; case 'ajustes': return <AjustesDentro p={p} />; case 'amigos': return <Amigos p={p} />; case 'red': return <Red p={p} alSalir={alSalir} />; case 'fin': return <Fin p={p} alSalir={alSalir} />; case 'final': return <Final p={p} alSalir={alSalir} />;
   }
 }
@@ -76,13 +76,15 @@ function Jefe({ p }: { p: Partida }) { const a = p.yo.isla === 'puerto' ? p.moto
 /** Lo que se puede hacer ahora mismo, y los botones de siempre. */
 function Mano({ p }: { p: Partida }) {
   const j = p.yo, b = p.blanco, enMar = j.isla === 'mar', come = bocado(j), n = come ? j.bolsa[come as Cosa] ?? 0 : 0, hambre = j.hambre < 45 || j.vida < 50, verbo = b?.verbo ?? (!enMar && (j.niv.espada || j.niv.lanza) ? 'Atacar' : '');
+  const ch = p.changos(), enc = p.encargo(ch), mono = <span className="mono"><Icono q="signo:chango" t={enPc ? 1.9 : 2.2} />{enc && <Icono q={ENCARGO[enc].icono} t={1.15} clase="m-encargo" />}</span>, nuevo = p.motor.mapa.hitos.manda ? '' : 'pide';
   const comida = come && <><Icono q={`cosa:${come}`} t={enPc ? 1.9 : 2} /><em>{n}</em></>;
   if (enPc) return <div className="abajo">{b && <p className={`accion placa ${b.no ? 'no' : ''} ${b.malo ? 'malo' : ''}`}><Tecla>E</Tecla><b>{b.verbo}</b><span>{b.que}</span>{b.no && <small>{b.no}</small>}</p>}
-    <nav className="lista"><button type="button" className="ficha" onClick={() => p.abre({ q: 'mochila' })}><Icono q="signo:mochila" t={1.9} /><span>Mochila</span><Tecla>I</Tecla></button>{enMar ? <button type="button" className="ficha" onClick={() => p.abre({ q: 'mapa', n: 1 })}><Icono q="signo:brujula" t={1.9} /><span>Carta</span><Tecla>M</Tecla></button> : <button type="button" className="ficha" onClick={() => p.abre({ q: 'construir' })}><Icono q="signo:construir" t={1.9} /><span>Construir</span><Tecla>B</Tecla></button>}<button type="button" className={`ficha ${hambre && come ? 'pide' : ''}`} disabled={!come} title={come ? NOMBRE_COSA[come as Cosa][0] : undefined} onClick={() => p.comer()}>{comida ?? <Icono q="signo:hambre" t={1.9} clase="sombra" />}<span>Comer</span><Tecla>F</Tecla></button></nav></div>;
+    <nav className="lista"><button type="button" className="ficha" onClick={() => p.abre({ q: 'mochila' })}><Icono q="signo:mochila" t={1.9} /><span>Mochila</span><Tecla>I</Tecla></button>{enMar ? <button type="button" className="ficha" onClick={() => p.abre({ q: 'mapa', n: 1 })}><Icono q="signo:brujula" t={1.9} /><span>Carta</span><Tecla>M</Tecla></button> : <button type="button" className="ficha" onClick={() => p.abre({ q: 'construir' })}><Icono q="signo:construir" t={1.9} /><span>Construir</span><Tecla>B</Tecla></button>}<button type="button" className={`ficha ${hambre && come ? 'pide' : ''}`} disabled={!come} title={come ? NOMBRE_COSA[come as Cosa][0] : undefined} onClick={() => p.comer()}>{comida ?? <Icono q="signo:hambre" t={1.9} clase="sombra" />}<span>Comer</span><Tecla>F</Tecla></button>{ch.length > 0 && <button type="button" className={`ficha f-ordenes ${nuevo}`} title={enc ? ENCARGO[enc].nombre : undefined} onClick={() => p.abre({ q: 'ordenes' })}>{mono}<span>Órdenes</span><Tecla>R</Tecla></button>}</nav></div>;
   const pica = { onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => { e.currentTarget.setPointerCapture(e.pointerId); p.mandos.abajo = p.mandos.recien = true; vibra(8); }, onPointerUp: () => { p.mandos.abajo = false; }, onPointerCancel: () => { p.mandos.abajo = false; }, onLostPointerCapture: () => { p.mandos.abajo = false; } };
   return <div className="dedo"><button type="button" className={`bt accionar ${b ? b.no ? 'no' : b.malo ? 'malo' : 'si' : ''}`} aria-label={verbo || 'Acción'} {...pica}><Icono q={verbo ? iconoDe(verbo) : 'signo:mano'} t={2.6} />{verbo && <b className={verbo.split(' ').some(q => q.length > 9) ? 'largo' : ''}>{verbo}</b>}</button>
     <button type="button" className={`bt comer ${hambre && come ? 'pide' : ''}`} aria-label="Comer" onPointerDown={() => { vibra(8); p.comer(); }}>{comida ?? <Icono q="signo:hambre" t={2} clase="sombra" />}</button>
     <button type="button" className="bt b-mochila" aria-label="Mochila" onClick={() => p.abre({ q: 'mochila' })}><Icono q="signo:mochila" t={2.1} /></button>{enMar ? <button type="button" className="bt b-construir" aria-label="Carta de navegación" onClick={() => p.abre({ q: 'mapa', n: 1 })}><Icono q="signo:brujula" t={2.1} /></button> : <button type="button" className="bt b-construir" aria-label="Construir" onClick={() => p.abre({ q: 'construir' })}><Icono q="signo:construir" t={2.1} /></button>}
+    {ch.length > 0 && <button type="button" className={`bt b-ordenes ${nuevo}`} aria-label="Órdenes a tus changos" onClick={() => p.abre({ q: 'ordenes' })}>{mono}</button>}
     {b && <p className={`que ${b.no ? 'no' : ''}`}>{b.no ?? b.que}</p>}</div>;
 }
 /** La barra de cuando se está construyendo. */

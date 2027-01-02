@@ -1,7 +1,7 @@
 // Las ventanas de la partida: mochila, construir, horno, cofre, mapa, trueque, bitácora y Don Rancio. Cada una lee del motor y pide cosas con `p.ordena`.
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { parejaDe } from '../motor/amores.ts';
-import { BITACORA, C, COMIDA, COSAS, cuantas, DETALLES, EFECTOS, ISLAS, N, NIVEL, NOMBRE_COSA, NOMBRE_PLANO, PIEZA, PISTAS, RECETAS, UTIL, UTILES, nombreUtil, type Bolsa, type Cosa, type Detalle as Detallito, type Pieza, type Receta, type Util } from '../motor/datos.ts';
+import { BITACORA, C, COMIDA, COSAS, cuantas, DETALLES, EFECTOS, ENCARGO, ISLAS, N, NIVEL, NOMBRE_COSA, NOMBRE_PLANO, PIEZA, PISTAS, RECETAS, UTIL, UTILES, nombreUtil, type Bolsa, type Cosa, type Detalle as Detallito, type Encargo, type Pieza, type Receta, type Util } from '../motor/datos.ts';
 import { alcanza, diceFaltan } from '../motor/motor.ts';
 import type { Orden } from '../motor/tipos.ts';
 import { vibra } from '../gustos.ts';
@@ -68,6 +68,18 @@ export function Construir({ p }: P) {
   return <Hoja titulo="Construir" icono="signo:construir" mide="ancha" llena clase="construir" alCerrar={() => p.abre(null)} tecla="B" extra={<Boton icono="signo:quitar" className="enlinea" tecla="X" onClick={() => p.empiezaA('quitar')}>Quitar</Boton>}>
     <Corre className="grupos">{GRUPOS.map(([t, l]) => <section key={t} className="grupo"><h3>{t}</h3><div className="piezas">{l.map(k => <Loseta key={k} icono={`pieza:${k}`} nombre={PIEZA[k].nombre} va={k === q} no={!!falta(k)} cerrada={!!m.noSabe(j, k)} sello={k === sigue ? 'Sigue' : undefined} onClick={() => k === q ? pon(k) : ve(k)} />)}</div></section>)}</Corre>
     <Detalle icono={`pieza:${q}`} titulo={d.nombre} apagado={!!sabe} pie={<Boton color="oro" grande mudo no={no} alNo={t => p.dice(t, true)} onClick={() => pon(q)}>Construir</Boton>}><p>{d.sirve}</p><Cuesta pide={d.pide} hay={j.bolsa} />{sabe && <p className="nota malo">{sabe}</p>}</Detalle>
+  </Hoja>;
+}
+
+// ---- órdenes a los changos
+const MANDA: Encargo[] = ['sigue', 'ayuda', 'espera', 'tala', 'pica', 'junta'];
+/** Se pica la orden y ya quedó. A la izquierda se escoge a quién, si hay más de uno: con «Todos» se cierra al mandar; de uno en uno se queda abierta para seguir con los demás. */
+export function Ordenes({ p }: P) {
+  const l = p.changos(), [a, setA] = useState(-1), uno = l.find(q => q.id === a) ?? null, va = p.encargo(uno ? [uno] : l), lejos = p.espejo ? [] : p.motor.animales.filter(q => q.tipo === 'chango' && q.dueno === p.yo.id && q.isla !== p.yo.isla && q.isla !== 'mar');
+  const manda = (e: Encargo) => { suena('toca'); vibra(8); if (p.ordena({ q: 'manda', c: uno?.id ?? -1, e }) && !uno) p.abre(null); };
+  return <Hoja titulo={l.length === 1 ? `Órdenes para ${l[0].nombre ?? 'tu chango'}` : 'Órdenes'} icono="signo:chango" llena clase={`ordenes ${l.length > 4 ? 'muchos' : ''}`} alCerrar={() => p.abre(null)} tecla="R" riel={l.length > 1 && <Riel nombre="A quién" va={String(uno?.id ?? -1)} pon={k => setA(+k)} lista={[['-1', 'Todos', 'signo:chango'], ...l.map((q): [string, string, string] => [String(q.id), q.nombre ?? 'Chango', ENCARGO[q.orden ?? 'sigue'].icono])]} />}>
+    <div className="o-todo">{l.length ? <div className="encargos" role="group" aria-label="Qué le mandas">{MANDA.map(e => <button key={e} type="button" className={`pieza encargo ${e === va ? 'va' : ''}`} aria-pressed={e === va} onClick={() => manda(e)}><Icono q={ENCARGO[e].icono} t={2.9} /><b>{ENCARGO[e].nombre}</b><small>{ENCARGO[e].dice}</small></button>)}</div> : <p>Aquí no tienes changos.</p>}
+      {lejos.length > 0 && <p className="nota">{lejos.length === 1 ? `${lejos[0].nombre} está en ${p.motor.sitio(lejos[0].isla).nombre}.` : `Tienes ${lejos.length} changos en otras islas.`}</p>}</div>
   </Hoja>;
 }
 

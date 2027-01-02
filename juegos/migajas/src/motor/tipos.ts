@@ -1,5 +1,5 @@
 // Las personas, los animales y el mapa, como los guarda el motor.
-import type { Bolsa, Cosa, Detalle, Efecto, Isla, Isleno, Niveles, Pieza, Plano, Receta, Util } from './datos.ts';
+import type { Bolsa, Cosa, Detalle, Efecto, Encargo, Isla, Isleno, Niveles, Pieza, Plano, Receta, Util } from './datos.ts';
 import type { Tierra, TierraGuardada } from './mundo.ts';
 import type { Aspecto } from './aspecto.ts';
 import type { Lazo, Quien } from './vecinos.ts';
@@ -20,7 +20,7 @@ export interface Jugador extends Panadero {
 export type Estado = 'vaga' | 'mira' | 'sigue' | 'trabaja' | 'espera' | 'busca' | 'avisa' | 'carga' | 'aturde' | 'huye' | 'ronda' | 'tira' | 'pala' | 'llama' | 'vencido' | 'hoyo';
 export interface Criatura {
   id: number; tipo: 'jabali' | 'chango' | 'rancio'; isla: Isla; x: number; y: number; dir: number; vida: number; max: number; est: Estado; t: number; anda: boolean; herido: number; ex: number; ey: number;
-  /** De quién es el chango, su nombre y dónde vive. */ dueno?: string; nombre?: string; casa?: number;
+  /** De quién es el chango, su nombre y dónde vive; si se le mandó quedarse, el lugar que cuida. */ dueno?: string; nombre?: string; casa?: number; /** Lo que se le mandó. Sin nada, solo sigue a su panadero. */ orden?: Encargo;
   meta?: number; cansa: number; furia?: boolean; /** Daño que ya llevó en este descuido. */ abierto?: number; /** Camino hacia la meta. No se guarda. */ ruta?: Int16Array; rutaT?: number;
 }
 export interface Tiro { id: number; isla: Isla; x: number; y: number; vx: number; vy: number; t: number; golpe: number }
@@ -41,7 +41,7 @@ export interface MapaGuardado extends Omit<Mapa, 'islas' | 'changos'> { islas: P
 export type Orden =
   | { q: 'pica'; i: number } | { q: 'ataca'; d: number } | { q: 'pesca'; i: number } | { q: 'dale'; c: number } | { q: 'botella'; i: number } | { q: 'duerme'; i: number } | { q: 'levanta' }
   | { q: 'construye'; p: Pieza; i: number } | { q: 'quita'; i: number } | { q: 'hornea'; r: Receta; i: number } | { q: 'util'; u: Util } | { q: 'trueca'; o: Isleno; n: number } | { q: 'come'; c: Cosa }
-  | { q: 'guarda'; i: number; c: Cosa; n: number } | { q: 'saca'; i: number; c: Cosa; n: number } | { q: 'zarpa' } | { q: 'desembarca'; a: Isla } | { q: 'choca'; f: number } | { q: 'baul'; i: number } | { q: 'reta' } | { q: 'suelta'; c: number }
+  | { q: 'guarda'; i: number; c: Cosa; n: number } | { q: 'saca'; i: number; c: Cosa; n: number } | { q: 'zarpa' } | { q: 'desembarca'; a: Isla } | { q: 'choca'; f: number } | { q: 'baul'; i: number } | { q: 'reta' } | { q: 'suelta'; c: number } | /** Le manda algo a un chango, o a todos los de esta isla con -1. */ { q: 'manda'; c: number; e: Encargo }
   | { q: 'detalle'; d: Detalle } | { q: 'saluda'; v: Quien } | { q: 'platica'; v: Quien; r: number } | { q: 'celos'; v: Quien; r: number } | { q: 'regala'; v: Quien; c: Cosa } | { q: 'coquetea'; v: Quien; e: number } | { q: 'declara'; v: Quien } | { q: 'propone'; v: Quien } | { q: 'boda'; v: Quien } | { q: 'besa'; v: Quien } | { q: 'termina'; v: Quien } | { q: 'aspecto'; a: Aspecto };
 /** Si no se pudo, por qué. Va tal cual a la pantalla. */
 export type Queja = string | null;

@@ -38,6 +38,7 @@ export function meta(m: Motor, j: Jugador): Meta | null {
   if (!h['pone:banco']) return pieza('banco', 'Pon una mesa de trabajo', 'Con ella haces cofres y muebles');
   if (!h['pone:cofre']) return pieza('cofre', 'Pon un cofre', 'Si mueres, despiertas junto a él');
   if (!h.amigo) return { id: 'chango', titulo: 'Hazte amigo de un chango', dice: 'Viven en el bosque y piden plátanos', pide: { platano: 3 }, icono: 'cosa:platano' };
+  if (!h.manda && m.animales.some(a => a.tipo === 'chango' && a.dueno === j.id && a.isla === isla)) return { id: 'manda', titulo: 'Dale una orden a tu chango', dice: 'Trabaja solo cuando se lo pides', icono: 'signo:chango' };
   if (!m.mapa.barco && !h['pone:barco']) return pieza('barco', 'Construye un barco', 'Va en el agua, junto a la orilla');
   if (!hoja(1)) return isla === 'cobre' ? { id: 'hoja2', titulo: 'Busca la botella en la playa', dice: 'Trae la segunda hoja de la bitácora', icono: 'signo:hoja' } : ve(m, j, 'cobre', 'vecobre', 'Busca la isla del cobre', 'Dicen que hay cobre', 'Sube a tu barco');
   if (j.niv.pico < 2) return util('pico', 2, isla === 'cobre' ? `Pica las vetas de cobre o haz trueque con ${m.marchante('cobre')!.nombre}` : `El cobre está en ${m.sitio('cobre').nombre}`);
