@@ -190,7 +190,7 @@ const PRUEBAS = {
     const sesion = { userId: 'prueba', email: 'pato@prueba.mx', username: 'PatoPrueba', accessToken: 'a', refreshToken: 'b', expiresAt: Date.now() + 36e5 };
     const p = await celular(nav); await p.goto(s.url + JUEGO); await guarida(p); await guardado(p); await p.evaluate(x => { localStorage.setItem('duckheist_marca', 'mia'); localStorage.removeItem('vg_guest_duck-heist'); localStorage.setItem('vg_account_session_v2', x); localStorage.setItem('vg_local_owner_duck-heist', 'prueba'); }, JSON.stringify(sesion));
     const q = await p.context().newPage(); await q.addInitScript(() => localStorage.removeItem('vg_guest_duck-heist')); await p.context().setOffline(true); await q.goto(s.url + JUEGO); await guarida(q);
-    cierto((await q.locator('.mn-quien').textContent()).includes('PatoPrueba'), 'no entró con su cuenta'); igual(await q.evaluate(() => localStorage.getItem('duckheist_marca')), 'mia', 'partida de este celular');
+    cierto((await q.locator('[data-id=cuenta]').textContent()).includes('PatoPrueba'), 'no entró con su cuenta'); igual(await q.evaluate(() => localStorage.getItem('duckheist_marca')), 'mia', 'partida de este celular');
     cierto(await q.evaluate(() => !!localStorage.getItem('vg_account_session_v2')), 'se cerró la sesión');
   },
   'una sesión que ya no vale sí pide entrar': async (nav, s) => {
