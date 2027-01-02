@@ -1,6 +1,6 @@
 /* ===== Migajas: la hora. El mismo campamento a cuatro horas, una imagen encima de otra ===== */
 {
-  const h = $('hora-r'), dice = $('hora-di'), HORAS = ['campo-dia-v4.webp', 'campo-tarde-v4.webp', 'campo-anochece-v4.webp', 'campo-noche-v4.webp'], DESDE = [0, 0, 42, 62], HASTA = [0, 42, 62, 92], ANCHO = 1600, ALTO = 840, PAN = [1096, 512];
+  const h = $('hora-r'), dice = $('hora-di'), HORAS = ['campo-dia-v5.webp', 'campo-tarde-v5.webp', 'campo-anochece-v5.webp', 'campo-noche-v5.webp'], DESDE = [0, 0, 42, 62], HASTA = [0, 42, 62, 92], ANCHO = 1600, ALTO = 840, PAN = [1096, 512];
   const DICE = [[30, 'De día: junta trigo, tala y construye.|Daytime: gather wheat, chop and build.'], [56, 'Atardece. Prende la fogata.|The sun is setting. Light the fire.'], [101, 'De noche salen los jabalíes. Quédate junto a la lumbre.|At night the boars come out. Stay by the fire.']];
   let solo = !QUIETO, v = solo ? 0 : 50;   // anochece solo una vez, hasta que alguien mueve la hora
   const fotos = HORAS.map(n => { const i = new Image(); i.onload = () => { e.sucia = true; arranca(); }; i.src = '/media/migajas/' + n; return i; });

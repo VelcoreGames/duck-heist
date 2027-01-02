@@ -36,4 +36,4 @@ La PC y la app llevan siempre el mismo número, y la app pide actualizarse.
 2. Compila la app: `cd android && MIGAJAS_LLAVE=/ruta/llave.properties gradle :app:publicar`. Deja el APK firmado en `publico/descargas/`. **La llave no va en el repositorio.** Sin ella no se puede actualizar la app que la gente ya tiene.
 3. Agrega la novedad en la ficha de `sitio/juegos.mjs`.
 
-Si cambia el dibujo, corre `herramientas/iconos.mjs` y `herramientas/pagina.mjs` para que los íconos, las fotos y los videos enseñen el juego de hoy, y súbeles el número (`-v4`). Las de la página salen todas del mar de la semilla 1808. Su carta la dibuja el código del juego: `sitio/codigo/migajas-mar.js` importa `src/motor/` y `src/pinta/`, así que si cambia el mar, cambia sola.
+Si cambia el dibujo, corre `herramientas/iconos.mjs` y `herramientas/pagina.mjs` para que los íconos, las fotos y los videos enseñen el juego de hoy, y súbeles el número (`-v5`). Las de la página salen todas del mar de la semilla 1808. Su carta la dibuja el código del juego: `sitio/codigo/migajas-mar.js` importa `src/motor/` y `src/pinta/`, así que si cambia el mar, cambia sola.

@@ -15,7 +15,7 @@
 
 /* El campamento: migajas.js lo pinta a la hora que marca la barra. Sin código queda la tarde, quieta */
 .campo{position:relative;min-height:min(780px,calc(100svh - var(--alto-barra)));display:flex;background:#141a10;color:#fff;overflow:hidden}
-.cielo{position:absolute;inset:0;background:url("/media/migajas/campo-tarde-v4.webp") 70% 50%/auto max(840px,100%) no-repeat;image-rendering:pixelated}
+.cielo{position:absolute;inset:0;background:url("/media/migajas/campo-tarde-v5.webp") 70% 50%/auto max(840px,100%) no-repeat;image-rendering:pixelated}
 .cielo canvas{display:block;width:100%;height:100%}
 .cielo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,11,8,.9),rgba(18,11,8,.76) 32%,transparent 60%)}
 .campo>.caja{position:relative;display:grid;grid-template-rows:1fr auto;gap:36px;padding-block:clamp(44px,5vw,76px) clamp(26px,3vw,40px)}
