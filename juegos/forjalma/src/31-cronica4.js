@@ -158,7 +158,7 @@ async function ending(W) {
 }
 /* telón del final: una noche clara sobre el fuego, con las diez luces */
 class TelonFin { constructor() { this.t = 0; } update(dt) { this.t += dt; } draw(cx) { const W = View.W, H = View.H, gy = Math.round(H * .74); forgeSky(cx, W, H, gy); cx.globalAlpha = .6; box(0, 0, W, H, '#0c0c24'); cx.globalAlpha = 1; TYPE_IDS.forEach((t, i) => { const a = i * .628 + this.t / 5200, x = W / 2 + Math.cos(a) * W * .3, y = H * .34 + Math.sin(a) * H * .16; cx.drawImage(orbeIcon(t), Math.round(x - 12), Math.round(y - 12)); }); } }
-const FINAL = () => 'La historia terminó, pero Zaah sigue despierto. En cualquier yunque puedes empezar la Partida Plus con todo lo que traes. Los dueños de los orbes te reciben para la revancha, y quedan encargos, secretos y formas del Códice.';
+const FINAL = () => 'La historia terminó, pero Zaah sigue despierto. En cualquier yunque puedes empezar la Partida Plus con todo lo que traes. Los dueños de los orbes te reciben para la revancha, y quedan encargos, secretos y formas del Códice. Dicen que algo brotó al norte de la Pradera.';
 
 /* ---------- Misiones principales ---------- */
 const faroles = () => cuantos('farol1', 'farol2', 'farol3');

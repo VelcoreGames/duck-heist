@@ -71,7 +71,7 @@ class Figura {
 }
 const MALLA = (x, y) => { const f = y >> 1, q = (x + (f & 1) * 2) & 3; return y & 1 ? (q === 0 ? 2 : 0) : q === 1 ? -1.6 : q === 3 ? 1.4 : 0; }, CUERO_T = (x, y) => (x * 7 + y * 13) % 11 === 0 ? .9 : 0;
 const _gt = new Map(), guarda = (k, f) => { let c = _gt.get(k); if (c) _gt.delete(k); else { if (_gt.size > 640) _gt.delete(_gt.keys().next().value); c = f(); } _gt.set(k, c); return c; };
-const lookKey = l => [l.skin, l.style, l.hair, l.tunic, l.cape ?? '', l.err || '', l.dor || '', l.tinte || '', l.cab ?? '', l.cue ?? '', l.esp ?? ''].join();
+const lookKey = l => [l.skin, l.style, l.hair, l.tunic, l.cape ?? '', l.err || '', l.dor || '', l.tinte || '', l.cab ?? '', l.cue ?? '', l.esp ?? '', l.eco || ''].join();
 function tonos(l) {
   if (l.err) { const T = TYPES[l.err].r, t = q => mix(q, T[l.tinte ? 2 : 3], l.tinte || .22); return { piel: NOCHE5, lobo: NOCHE5, pelo: NOCHE5, ropa: rampa(t('#7c78a0'), t('#4c4870'), t('#2c2848')), capa: rampa(t('#5c5480'), t('#38325a'), t('#201c38')), forro: rampa(t('#3c3458'), t('#262040'), t('#161228')), pant: NOCHE5, orla: [T[0], T[0], T[1], T[2], T[3]], guante: ACERO.map(c => mix(c, '#4c4468', .55)), bota: NOCHE5 }; }
   const S = SKINS[l.skin], H = HAIRS[l.hair], U = TUNICS[l.tunic], Q = l.cape != null ? TUNICS[l.cape] : [mix(U[1], '#6c3838', .3), mix(U[2], '#3a1c28', .35), mix(U[2], '#0e0a14', .5)], cla = [4, 5, 6].includes(l.tunic);

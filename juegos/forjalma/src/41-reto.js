@@ -15,13 +15,14 @@ const REGLAS = [
 ];
 const RETO_N = [['Mudo', 'Ciega', 'Errante', 'Tuerto', 'Hereje', 'Penitente', 'Insomne', 'Sepulturera', 'Desertor', 'Viuda', 'Profeta', 'Carcelero'], ['de la Ceniza', 'de los Clavos', 'sin Sombra', 'del Pozo', 'de las Llaves', 'de Hueso', 'sin Descanso', 'sin Rostro', 'de la Campana', 'de Invierno', 'del Camino', 'de la Sal']];
 const ELLA_N = ['Ciega', 'Sepulturera', 'Viuda'], SIN_GENERO = ['Errante', 'Hereje', 'Penitente', 'Insomne', 'Profeta'];
-function retoDelDia(key = dayKey()) {
-  const R = mulberry([...('reto' + key)].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619), 2166136261)); R(); R();
-  const p = a => a[Math.floor(R() * a.length)], dias = Math.round(new Date(key + 'T12:00:00').getTime() / 864e5), regla = REGLAS[(dias * 3 + Math.floor(dias / 8)) % REGLAS.length], M = regla.m;
+/* un rival inventado: la misma semilla da siempre el mismo */
+function rivalAzar(sem, regla) {
+  const M = regla.m, R = mulberry([...sem].reduce((a, c) => Math.imul(a ^ c.charCodeAt(0), 16777619), 2166136261)), p = a => a[Math.floor(R() * a.length)]; R(); R();
   const F = FAM_IDS.slice(), T = TYPE_IDS.slice(1), cut = a => a.splice(Math.floor(R() * a.length), 1)[0], uno = cut(T), a = p(RETO_N[0]), ella = ELLA_N.includes(a) || SIN_GENERO.includes(a) && R() < .5, cue = M.gran ? 4 : p([4, 5, 5, 6, 6]);
   const look = { ...L(R() < .4 ? PIELES : Math.floor(R() * 5), Math.floor(R() * 7), Math.floor(R() * 5), p([0, 1, 2, 4, 5, 7])), cab: p([7, 8, 9, 10, 11, 12]), cue, jor: cue === 5 ? p([0, 5, 11]) : 0, alto: M.gran ? 1.06 : p([.92, .96, 1]) };
-  const art = ella ? 'La' : 'El'; return { key, regla, corto: `${art} ${a}`, n: `${ella ? 'La' : 'El'} ${a} ${p(RETO_N[1])}`, look, bg: p(['pradera', 'bosque', 'volcan', 'canon', 'ruinas', 'cumbre', 'umbria', 'puerto', 'ciudad', 'glaciar', 'cripta', 'horno']), musica: p(['corrompido', 'maestro', 'm_viento', 'm_natura', 'm_fuego', 'm_tierra', 'm_hielo', 'm_rayo', 'm_luz', 'm_forja']), party: Array.from({ length: M.armas || 4 }, () => [cut(F), M.uno ? uno : cut(T)]), turnos: M.gran ? 13 : 8, queda: M.vida ? .3 : .5, premio: p([['kit3', 1], ['sello_t', 2], ['acero', 3], ['mithril', 1], ['aceite', 2], ['chispa', 1], ['nucleo_' + uno, 2]]) };
+  const art = ella ? 'La' : 'El'; return { regla, corto: `${art} ${a}`, n: `${ella ? 'La' : 'El'} ${a} ${p(RETO_N[1])}`, look, bg: p(['pradera', 'bosque', 'volcan', 'canon', 'ruinas', 'cumbre', 'umbria', 'puerto', 'ciudad', 'glaciar', 'cripta', 'horno']), musica: p(['corrompido', 'maestro', 'm_viento', 'm_natura', 'm_fuego', 'm_tierra', 'm_hielo', 'm_rayo', 'm_luz', 'm_forja']), party: Array.from({ length: M.armas || 4 }, () => [cut(F), M.uno ? uno : cut(T)]), turnos: M.gran ? 13 : 8, queda: M.vida ? .3 : .5, premio: p([['kit3', 1], ['sello_t', 2], ['acero', 3], ['mithril', 1], ['aceite', 2], ['chispa', 1], ['nucleo_' + uno, 2]]) };
 }
+function retoDelDia(key = dayKey()) { const dias = Math.round(new Date(key + 'T12:00:00').getTime() / 864e5); return { key, ...rivalAzar('reto' + key, REGLAS[(dias * 3 + Math.floor(dias / 8)) % REGLAS.length]) }; }
 const ayer = (k, n = 1) => { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() - n); return dayKey(d); };
 const retoNivel = () => { const l = G.arsenal.map(w => w.lv).sort((a, b) => b - a).slice(0, 3); return clamp(Math.round(l.reduce((a, b) => a + b, 0) / l.length), 3, maxLv()); };
 const RACHA = { 3: ['chispa', 1], 7: ['drusa', 2], 14: ['zaahita', 1], 30: ['zaahita', 3] };
@@ -41,16 +42,19 @@ function anotaReto(d, e) {
   if (e === 3 && ya < 3) l.push(['sello_t', 1]); for (const [k, n] of l) addItem(k, n); return l;
 }
 const estrella = (x, y, on, s = 1) => { const F = ['....1....', '....1....', '...121...', '111222111', '.1222221.', '..12221..', '..12121..', '.121.121.', '.11...11.']; F.forEach((f, j) => [...f].forEach((c, i) => { if (c !== '.') box(x + i * s, y + j * s, s, s, on ? c === '1' ? '#b8741c' : '#ffd860' : c === '1' ? '#4c4048' : '#2c242c'); })); };
+/* el rival, de pie en su lugar, para los menús que lo presentan */
+function rivalEnCuadro(cx, lw, lh, d, L, A, t) {
+    win(5, 21, lw, lh, 'noche'); cx.save(); cx.beginPath(); cx.rect(8, 24, lw - 6, lh - 6); cx.clip(); const f = Fondos.im[d.bg]?.i, ok = Fondos.im[d.bg]?.ok === 1; if (ok) { const z = Math.max((lw - 6) / f.width, (lh - 6) / (f.height * .82)), w = f.width * z, h = f.height * z; cx.imageSmoothingEnabled = false; cx.drawImage(f, 8 + (lw - 6 - w) / 2, 24 + (lh - 6) - h * .98, w, h); } cx.globalAlpha = .42; box(8, 24, lw - 6, lh - 6, '#0c0814'); cx.globalAlpha = 1;
+    const u = Math.min((lh - 44) / 116, lw / 118) * (d.look.alto || 1); cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = .5; cx.drawImage(resplandor(TYPES[d.party[0][1]].r[2], 60), 5 + lw / 2 - 80, 21 + lh / 2 - 80, 160, 160); cx.restore(); shadow(cx, 5 + lw / 2, 21 + lh - 27, 34 * u, 6 * u, .5); L.dibuja(cx, 5 + lw / 2, 21 + lh - 27, u, A, A.map(w => w && { vis: 1, sc: 1, ox: 0, oy: 0, rot: 0, blink: t }));
+    const N = wrap(d.n, lw - 12); box(8, 21 + lh - 8 - N.length * 12, lw - 6, 5 + N.length * 12, '#0c0812'); N.forEach((l, i) => textC(l, 5 + lw / 2, 21 + lh - 6 - (N.length - i) * 12, '#ffe8b8', '#180c18')); cx.restore();
+}
 class RetoScene {
   constructor() { this.d = retoDelDia(); const a = this.d.party; this.lv = retoNivel(); this.W = tandas([0, 1].map(i => ({ ...mkWeapon(a[i][0], a[i][1], 60, { iv: 1 }), st: 2 })), this.d.regla.m.n || 2)[0]; this.L = new Luchador(this.d.look, 1); this.t = 0; Fondos.pide(this.d.bg); this.list = new List({ items: [{ n: G.reto.hoy?.[this.d.key] ? 'Pelear otra vez' : 'Aceptar el reto' }], onPick: () => this.done(1), onBack: () => this.done(0), render: (it, x, y, w, h, sel) => button(x, y + 1, w, h - 3, it.n, sel, { c: '#a03c2c' }) }); }
   key(a) { if (a === 'menu') { sfx('back'); return this.done(0); } this.list.key(a); } update(dt) { this.t += dt; this.L.update(dt, this.W); }
   draw(cx) {
     const W = View.W, H = View.H, por = View.portrait, d = this.d, D = G.reto, e = D.hoy?.[d.key] || 0; menuBg('Reto del día', '#8c3c34', 'misiones'); backBtn({ key: () => { sfx('back'); this.done(0); } });
     const lw = por ? W - 10 : Math.round(W * .4), lh = por ? Math.round(H * .36) : H - 26, gx = por ? 5 : lw + 9, gy = por ? 24 + lh : 21, gw = W - gx - 5, gh = por ? H - gy - 5 : H - 26;
-    /* el rival, en su lugar */
-    win(5, 21, lw, lh, 'noche'); cx.save(); cx.beginPath(); cx.rect(8, 24, lw - 6, lh - 6); cx.clip(); const f = Fondos.im[d.bg]?.i, ok = Fondos.im[d.bg]?.ok === 1; if (ok) { const z = Math.max((lw - 6) / f.width, (lh - 6) / (f.height * .82)), w = f.width * z, h = f.height * z; cx.imageSmoothingEnabled = false; cx.drawImage(f, 8 + (lw - 6 - w) / 2, 24 + (lh - 6) - h * .98, w, h); } cx.globalAlpha = .42; box(8, 24, lw - 6, lh - 6, '#0c0814'); cx.globalAlpha = 1;
-    const u = Math.min((lh - 44) / 116, lw / 118) * (d.look.alto || 1); cx.save(); cx.globalCompositeOperation = 'lighter'; cx.globalAlpha = .5; cx.drawImage(resplandor(TYPES[d.party[0][1]].r[2], 60), 5 + lw / 2 - 80, 21 + lh / 2 - 80, 160, 160); cx.restore(); shadow(cx, 5 + lw / 2, 21 + lh - 27, 34 * u, 6 * u, .5); this.L.dibuja(cx, 5 + lw / 2, 21 + lh - 27, u, this.W, this.W.map(w => w && { vis: 1, sc: 1, ox: 0, oy: 0, rot: 0, blink: this.t }));
-    const N = wrap(d.n, lw - 12); box(8, 21 + lh - 8 - N.length * 12, lw - 6, 5 + N.length * 12, '#0c0812'); N.forEach((l, i) => textC(l, 5 + lw / 2, 21 + lh - 6 - (N.length - i) * 12, '#ffe8b8', '#180c18')); cx.restore();
+    rivalEnCuadro(cx, lw, lh, d, this.L, this.W, this.t);
     win(gx, gy, gw, gh, 'forja'); const x = gx + 9, w = gw - 18, bot = gy + gh - 29; let y = gy + 6; text(d.regla.n, x, y, GOLD, SH_D); textR(`Nivel ${this.lv}`, x + w, y, '#d8ccb8', SH_D); y += 13; for (const l of wrap(d.regla.d, w).slice(0, 2)) { text(l, x, y, INK, SH_D); y += 12; } y += 3;
     for (const [i, s] of ['Vencer', `En ${d.turnos} turnos o menos`, `Con ${d.queda * 100}% de vida o más`].entries()) { estrella(x, y + 1, e > i); text(fit(s, w - 14), x + 14, y, '#d8ccb8', SH_D); y += 12; } y += 3;
     const pr = `${ITEMS[d.premio[0]].n} ×${d.premio[1]}, ${retoOro(this.lv)} oro`, pl = `Premio: ${pr}`; text(e ? 'Premio de hoy: ya es tuyo' : fit(textW(pl) > w ? pr : pl, w), x, y, e ? '#90b878' : '#e8c070', SH_D); y += 14;

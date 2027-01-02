@@ -40,7 +40,7 @@ class WorldScene {
   entAt(x, y) { for (const e of this.ents) if (e.x === x && e.y === y && e.k !== 'warp') return e; for (const e of this.ents) if (e.x === x && e.y === y) return e; }
   solid(x, y) {
     const m = this.map; if (x < 0 || y < 0 || x >= m.w || y >= m.h) return true; const e = this.entAt(x, y); if (e) { if (e.k === 'warp') return !!(e.need && !G.flags[e.need]); return true; }
-    if ('wlv'.includes(m.g[y][x])) return !this.frozen.has(x + ',' + y); if (SOLID.has(m.o[y][x])) return true; return m.props.some(p => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
+    if ('wlv'.includes(m.g[y][x])) return !this.frozen.has(x + ',' + y); if (SOLID.has(m.o[y][x])) return true; return m.props.some(p => (!p.si || p.si()) && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h);
   }
   free(x, y) { return !this.solid(x, y) && !(this.p.x === x && this.p.y === y); }
 
@@ -116,8 +116,8 @@ class WorldScene {
 
   /* ---------- combates ---------- */
   async battle(o) {
-    this.sinceBattle = 0; music(o.tr?.musica || (o.tr?.boss ? 'maestro' : 'batalla')); sfx('encounter'); await tween(o.tr ? 1100 : 900, t => this.wipeT = t || .001); const sc = new BattleScene({ ...o, bg: this.map.bg }); run(sc); this.wipeT = 0; const res = await sc.main(); Fade.a = 1; Parts.l = []; if (res === 'win' && o.e?.casa) { [o.e.x, o.e.y] = o.e.casa; o.e.casa = null; }   // al perder vuelve a su puesto: así no tapa un pasillo
-    o.alVolver?.(); if (res === 'lose' && o.amparo) { descansa(); worldMusic(); await fadeIn(280); return res; } if (res === 'lose') { await this.defeat(); return res; } if (res === 'win') G.count.won++; worldMusic(); await fadeIn(280); return res;
+    this.sinceBattle = 0; music(o.tr?.musica || (o.tr?.boss ? 'maestro' : 'batalla')); sfx('encounter'); await tween(o.tr ? 1100 : 900, t => this.wipeT = t || .001); const sc = new BattleScene({ ...o, bg: o.bg || this.map.bg }); o.prepara?.(sc); run(sc); this.wipeT = 0; const res = await sc.main(); Fade.a = 1; Parts.l = []; if (res === 'win' && o.e?.casa) { [o.e.x, o.e.y] = o.e.casa; o.e.casa = null; }   // al perder vuelve a su puesto: así no tapa un pasillo
+    o.alVolver?.(res); if (res === 'lose' && o.amparo) { descansa(); worldMusic(); await fadeIn(280); return res; } if (res === 'lose') { await this.defeat(); return res; } if (res === 'win') { G.count.won++; if (o.seguido) return res; } worldMusic(); await fadeIn(280); return res;
   }
   async defeat() {
     const quien = salvador(this), loss = quien ? 0 : Math.floor(G.gold * .1); if (quien) G.flags['salvo_' + this.map.id] = 1; G.gold -= loss; descansa(); const l = G.last; this.load(l.map, l.x, l.y, 'up'); worldMusic(); saveGame(true); await wait(500); await fadeIn(500); sfx('heal'); await say([`${G.name} despertó junto al último Yunque. El calor de la forja cerró sus heridas.`, quien ? `Alguien te cargó hasta aquí y cuidó tu oro. Fue ${quien === 'Kael' ? quien : 'gente del ' + quien}. No esperó las gracias.` : loss ? `En la retirada se perdieron ${loss} de oro.` : 'Por suerte, no se perdió nada de oro.']);
@@ -201,7 +201,7 @@ class WorldScene {
   /* ---------- dibujo ---------- */
   at(o) { const t = o === this.p || o === this.fol ? this.p.t : o.tt ?? 1; return o.mv || o === this.fol ? [lerp(o.ox, o.x, Math.min(1, t)) * 16, lerp(o.oy, o.y, Math.min(1, t)) * 16] : [o.x * 16, o.y * 16]; }
   draw(cx, dt) {
-    const m = this.map, W = View.W, H = View.H, p = this.p, [px0, py0] = this.at(p), mw = m.w * 16, mh = m.h * 16; const cax = mw <= W ? (mw - W) / 2 : clamp(px0 + 8 - W / 2, 0, mw - W), cay = mh <= H ? (mh - H) / 2 : clamp(py0 + 4 - H / 2, 0, mh - H); let qx = 0; if (this.quake > 0) { this.quake -= dt; if (!OPTS.calm) qx = Math.round(Math.sin(Clock.t / 18) * 2); } const cam = this.cam = { x: par(cax) + qx, y: par(cay) };
+    const m = this.map, W = View.W, H = View.H, p = this.p, [px0, py0] = this.at(p), mw = m.w * 16, mh = m.h * 16; const cax = mw <= W ? (mw - W) / 2 : clamp(px0 + 8 - W / 2, 0, mw - W), cay = mh <= H ? (mh - H) / 2 : clamp(py0 + 4 - H / 2 - this.alza(px0, py0), 0, mh - H); let qx = 0; if (this.quake > 0) { this.quake -= dt; if (!OPTS.calm) qx = Math.round(Math.sin(Clock.t / 18) * 2); } const cam = this.cam = { x: par(cax) + qx, y: par(cay) };
     box(0, 0, W, H, m.indoor ? '#100c18' : '#182818'); cx.save(); cx.translate(-cam.x, -cam.y); const sx = Math.max(0, cam.x), sy = Math.max(0, cam.y), sw = Math.min(mw - sx, W), sh = Math.min(mh - sy, H); if (sw > 0 && sh > 0) cx.drawImage(this.ground, sx, sy, sw, sh, sx, sy, sw, sh);
     const x0 = Math.max(0, Math.floor(cam.x / 16) - 1), x1 = Math.min(m.w - 1, Math.ceil((cam.x + W) / 16) + 1), y0 = Math.max(0, Math.floor(cam.y / 16) - 1), y1 = Math.min(m.h - 1, Math.ceil((cam.y + H) / 16) + 2), L_ = [], T = Clock.t, lf = Math.floor(T / 260) % 8, sway = Math.floor(T / 620);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -210,7 +210,7 @@ class WorldScene {
       if (o === ' ' || o === '#') continue; if (o === 'H' || o === 'J') cx.drawImage(Tiles.tall(m.biome, o === 'J', (sway + x + (y >> 1)) & 3 ? 0 : 1), X, Y - 2); else if (o === 'f' || o === 'm') cx.drawImage(Tiles.obj(o, m.biome, o === 'f' ? ((x * 7 + y * 3) % 4) * 2 + ((sway + x) & 1) : 0), X, Y - 16);
       else if (o === 'T') L_.push([Y + 16, 0, Tiles.tree(m.biome, arbol(m.biome, hash2(x, y))), X - 14, Y - 37]); else L_.push([Y + 15, 0, Tiles.obj(o, m.biome, o === 'L' ? sway & 1 : o === 'A' ? (lf + x) & 1 : 'Esu'.includes(o) ? Math.floor(hash2(x, y, 3) * 21) : 0), X, Y - 16]);
     }
-    for (const q of m.props) { const im = q.kind === 'house' ? Tiles.house(q.w, q.h, q.dx, q.roof, q.icon) : q.kind === 'temple' ? Tiles.temple(!!G.flags[q.flag], m.biome) : DIBUJO[q.kind] ? DIBUJO[q.kind](m.biome, !q.flag || !!G.flags[q.flag]) : Tiles.keep(); L_.push([(q.y + q.h) * 16 - 1, 0, im, q.x * 16 - 2, q.kind === 'house' ? q.y * 16 - 12 : q.kind === 'temple' ? q.y * 16 + 2 : DIBUJO[q.kind] ? (q.y + q.h) * 16 - DIBUJO.alto[q.kind] : q.y * 16 - 16]); }
+    for (const q of m.props) { if (q.si && !q.si()) continue; const im = q.kind === 'house' ? Tiles.house(q.w, q.h, q.dx, q.roof, q.icon) : q.kind === 'temple' ? Tiles.temple(!!G.flags[q.flag], m.biome) : DIBUJO[q.kind] ? DIBUJO[q.kind](m.biome, !q.flag || !!G.flags[q.flag]) : Tiles.keep(); L_.push([(q.y + q.h) * 16 - 1, 0, im, q.x * 16 - 2, q.kind === 'house' ? q.y * 16 - 12 : q.kind === 'temple' ? q.y * 16 + 2 : DIBUJO[q.kind] ? (q.y + q.h) * 16 - DIBUJO.alto[q.kind] : q.y * 16 - 16]); }
     if (this.mark && this.mark.t < 500) { const r = 7 - this.mark.t / 120, X = this.mark.x * 16 + 8, Y = this.mark.y * 16 + 8; cx.fillStyle = '#ffffff'; for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cx.fillRect(Math.round(X + a * r - 1), Math.round(Y + b * r - 1), 2, 2); }
     for (const e of this.ents) { if (e.k === 'warp' && !e.ver || e.k === 'escena' || e.x < x0 - 1 || e.x > x1 + 1 || e.y < y0 - 1 || e.y > y1 + 2) continue; if (e.look) L_.push([this.at(e)[1] + 16, 1, e]); else { const st = e.k === 'chest' || e.k === 'monolith' ? +!!G.flags[e.id] : e.k === 'vein' ? +((G.vein[e.id] || 0) > G.steps) : e.k === 'rune' ? +(!!G.flags.puerta_runas || this.runes.includes(e.n)) : e.k === 'forge' || e.k === 'freeze' ? sway & 1 : 0; L_.push([e.y * 16 + (e.ver ? 0 : 16), 0, DIBUJO.ent[e.dib || e.ver || e.k] ? DIBUJO.ent[e.dib || e.ver || e.k](e, T) : Tiles.ent(e.k, st, m.biome, { c: e.k === 'vein' ? ITEMS[e.metal].ic[1] : e.k === 'rune' ? e.t : e.c, t: e.t }), e.x * 16 - 4, e.y * 16 - 24]); } }
     L_.push([py0 + 16.5, 1, p]); L_.sort((a, b) => a[0] - b[0]);
@@ -223,6 +223,8 @@ class WorldScene {
     if (this.rojo > 0) { const g = .3 + (OPTS.calm ? 0 : Math.sin(T / 90) * .05); cx.globalAlpha = g * this.rojo; box(0, 0, W, H, '#a00820'); cx.globalAlpha = 1; }
     this.hud(cx, W, H, T); if (this.wipeT > 0) this.wipe(cx, W, H, this.wipeT);
   }
+  /* al acercarse a algo muy alto, la mirada sube con él */
+  alza(x, y) { let k = 0; for (const q of this.map.props) if (q.alza && (!q.si || q.si())) { const d = Math.hypot(x + 8 - (q.x + q.w / 2) * 16, (y - (q.y + q.h) * 16) * 1.1) / 16, t = clamp((7 - d) / 4, 0, 1); k = Math.max(k, q.alza * t * t * (3 - 2 * t)); } return k; }
   /* haces de luz: un núcleo blanco y una orilla que respira */
   luces(cx, T) {
     const k = OPTS.calm ? 0 : Math.floor(T / 180) % 2; for (const [a, b, c, d] of this.haces.T) { const x = Math.min(a, c) * 16 + 8, y = Math.min(b, d) * 16 + 9, w = Math.abs(a - c) * 16, h = Math.abs(b - d) * 16; for (const [g, q, col] of [[9 + k, .16, '#ffe8a0'], [5, .4, '#fff0b8'], [1.5, .95, '#ffffff']]) { cx.globalAlpha = q; w ? box(x, y - g / 2, w, g, col) : box(x - g / 2, y, g, h, col); } } cx.globalAlpha = 1;
@@ -238,7 +240,7 @@ class WorldScene {
     const luz = (x, y, r, col) => { const im = halo(col, r); c.drawImage(im, Math.round(x - cam.x - im.width / 2), Math.round(y - cam.y - im.height / 2)); }, foco = OPTS.calm ? 0 : Math.sin(T / 700);
     luz(hx + 8, hy + 6, EN_GUERRA() && !m.indoor ? 84 : 96, N[0]);
     for (let y = Math.max(0, y0 - 3); y <= Math.min(m.h - 1, y1 + 3); y++) for (let x = Math.max(0, x0 - 3); x <= Math.min(m.w - 1, x1 + 3); x++) { if (m.o[y][x] === 'A') luz(x * 16 + 8, y * 16 - 4, 56 + Math.round(foco * 2 + (x & 1)), '#ffc088'); if (m.o[y][x] === 'L') luz(x * 16 + 8, y * 16 + 2, 62 + Math.round(foco + (x & 1)), '#ffe4b8'); if (m.g[y][x] === 'l' && (x + y) % 2 === 0 && !this.frozen.has(x + ',' + y)) luz(x * 16 + 8, y * 16 + 8, 40, '#ffc89c'); }
-    for (const q of m.props) if (q.kind === 'carreta') continue; else if (q.kind === 'quemada') luz((q.x + q.w / 2) * 16, (q.y + q.h) * 16 - 8, 44, '#d88860'); else if (q.kind === 'house' && EN_GUERRA()) luz((q.x + q.dx + .8) * 16, (q.y + q.h) * 16 - 4, 50, '#ffc890'); else if (q.kind === 'house') { const Y = (q.y + q.h) * 16; luz(q.x * 16 + 12, Y - 18, 34, '#ffd8a4'); luz((q.x + q.w) * 16 - 12, Y - 18, 34, '#ffd8a4'); luz((q.x + q.w / 2) * 16, Y, 42, '#ffd8a4'); } else luz((q.x + q.w / 2) * 16, (q.y + q.h) * 16, 52, q.kind === 'temple' ? '#c8f0ff' : '#e8c4a0');
+    for (const q of m.props) if (q.kind === 'carreta' || q.si && !q.si()) continue; else if (q.kind === 'quemada') luz((q.x + q.w / 2) * 16, (q.y + q.h) * 16 - 8, 44, '#d88860'); else if (q.kind === 'house' && EN_GUERRA()) luz((q.x + q.dx + .8) * 16, (q.y + q.h) * 16 - 4, 50, '#ffc890'); else if (q.kind === 'house') { const Y = (q.y + q.h) * 16; luz(q.x * 16 + 12, Y - 18, 34, '#ffd8a4'); luz((q.x + q.w) * 16 - 12, Y - 18, 34, '#ffd8a4'); luz((q.x + q.w / 2) * 16, Y, 42, '#ffd8a4'); } else luz((q.x + q.w / 2) * 16, (q.y + q.h) * 16, 52, q.luz || (q.kind === 'temple' ? '#c8f0ff' : '#e8c4a0'));
     if (this.llama > 0) luz(hx + 8, hy + 2, 64, '#ffd898');
     for (const e of this.ents) { const l = LUCES[e.k]; if (l) luz(e.x * 16 + 8, e.y * 16 + 4, l[0], l[1]); } Vida.luces(this, luz);
     { const q = AFUERA.has(m.biome) ? Hora.oscuro() : 0; if (q > .1) { c.globalCompositeOperation = 'multiply'; px(c, 0, 0, W, H, mix('#ffffff', '#b4bce4', Math.round(q * 8) / 8)); } }

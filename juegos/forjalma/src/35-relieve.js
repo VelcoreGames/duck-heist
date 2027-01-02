@@ -76,6 +76,8 @@ function paleta(l) {
   const k = lookKey(l); let P = _pal.get(k); if (P) return P; const T = tonos(l), E = l.err, V = !E && l.skin === PIELES; P = {}; for (const m in M9) P[m] = tono9(M9[m]);
   P[3] = de5(T.capa); P[5] = de5(T.piel); P[6] = de5(T.pelo); P[12] = de5(T.ropa); P[19] = de5([mix(T.ropa[0], '#e8f0f4', .4), mix(T.ropa[1], '#c0d0dc', .18), T.ropa[2], T.ropa[3], T.ropa[4]]); P[8] = de5(T.capa); if (l.tunic === 4 && !E) P[2] = P[1];
   P.ojo = E || V ? tono9(V ? ['#c01828', '#ff3848', '#ffb0a8'] : [TYPES[l.err].r[2], TYPES[l.err].r[1], '#ffffff']) : tono9(['#2c1a20', '#2c1a20', '#70a0b8', '#f0ece4', '#ffffff']); if (E) { const R = TYPES[l.err].r; P[10] = tono9([R[3], R[2], R[1], R[0], '#ffffff']); P[18] = P[10]; }
+  /* un eco: la misma figura, hecha de la luz fría de su elemento */
+  if (l.eco) { const R = TYPES[l.eco].r, F = tono9([mix(R[3], '#08060e', .93), mix(R[3], '#08060e', .74), mix(R[3], '#08060e', .42), R[3], R[2]]); for (const m in P) P[m] = P[m].map((c, i) => mezcla32(c, F[i] ?? c, .55 - i * .02)); P.ojo = tono9([R[1], '#ffffff', '#ffffff']); }
   _pal.set(k, P); return P;
 }
 const traje = l => l.cue ?? ({ ligero: 0, pesado: 1, tunica: 2, errante: 1 })[dorso(l)];

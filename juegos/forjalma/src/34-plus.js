@@ -13,7 +13,7 @@ function avisoLeyes() { const k = LEY_IDS.find(k => sinLey(k) && k !== 'mjolnir'
 
 /* ---------- Empezar de nuevo sin soltar nada ---------- */
 function preparaPlus() {
-  const F = G.flags, queda = {}; for (const k in F) if (k === 'fusion' || k === 'mejoro' || k === 'hola') queda[k] = F[k];
+  const F = G.flags, queda = {}; for (const k in F) if (k === 'fusion' || k === 'mejoro' || k === 'hola' || ['nicanor', 'torre_entra', 'torre_brota'].includes(k)) queda[k] = F[k];
   G.plus = (G.plus || 0) + 1; G.base = clamp(mejorNivel(), 85, G.plus > 1 ? 285 : 100);
   Object.assign(G, { flags: { ...queda, hola: 1, veterano: 1, fusion: 1 }, orbes: {}, vein: {}, repel: 0, clanes: { p: {}, u: {}, r: {}, m: 0, g: {}, q: {}, d: {}, f: G.clanes.f || [] }, map: 'herreria', x: 6, y: 6, dir: 'up', last: { map: 'herreria', x: 5, y: 5 } }); descansa(); addItem('zaahita');
 }
