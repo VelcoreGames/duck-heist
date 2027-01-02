@@ -5,10 +5,11 @@ import { dondeEsta, lazoDe } from '../src/motor/amores.ts';
 import { completa } from '../src/motor/aspecto.ts';
 import { C, N, type Cosa } from '../src/motor/datos.ts';
 import { nuevoMapa, nuevoPanadero, Motor } from '../src/motor/motor.ts';
-import { ij, libre, px, py } from '../src/motor/mundo.ts';
+import { ij, lejos, libre, px, py } from '../src/motor/mundo.ts';
 import type { Avisos, Papel } from '../src/red/cable.ts';
 import type { Paquete } from '../src/red/enlace.ts';
 import { Anfitrion, Invitado, type Linea } from '../src/red/juntos.ts';
+import { arrima } from './ayuda.ts';
 
 const espera = (ms: number) => new Promise(r => setTimeout(r, ms));
 /** Un servidor de mentiras: une a quien abre con quien entra. `pierde` tira paquetes al azar, como la red de un celular. */
@@ -51,7 +52,10 @@ test('viajan, se pegan y se duermen juntos', async () => {
   const { m, yo, a, gente: [b, c], fin } = await juega(.1, 2);
   try {
     assert.equal(a.adentro, 2); const j = m.gente.get('visita0')!, t = m.tierra('naufragio'); m.mapa.barco = true; t.cosa[t.orilla] = C.barco; t.cambios.add(t.orilla); j.x = px(t.llegada); j.y = py(t.llegada); await espera(300);
-    for (const q of [b]) { const v = m.gente.get(q.yo!.id)!; q.yo!.x = v.x = px(t.llegada); q.yo!.y = v.y = py(t.llegada); } await espera(300); b.manda({ q: 'viaja', a: 'cobre' }); for (let k = 0; k < 60 && b.yo!.isla !== 'cobre'; k++) await espera(30);
+    for (const q of [b]) { const v = m.gente.get(q.yo!.id)!; q.yo!.x = v.x = px(t.llegada); q.yo!.y = v.y = py(t.llegada); } await espera(300); b.manda({ q: 'zarpa' }); for (let k = 0; k < 60 && b.yo!.isla !== 'mar'; k++) await espera(30); assert.equal(b.yo!.isla, 'mar'); await espera(200);
+    // Navega en su aparato y el otro lado lo sigue; luego se arrima al cobre y baja
+    const x0 = b.yo!.x, y0 = b.yo!.y; for (let k = 0; k < 90; k++) { const s = m.sitio('naufragio'), g = Math.atan2(y0 - s.y, x0 - s.x); b.motor!.camina(b.yo!, Math.cos(g), Math.sin(g)); if (k % 5 === 0) await espera(40); } await espera(300); assert.ok(lejos(b.yo!.x, b.yo!.y, x0, y0) > 1.5); assert.ok(lejos(b.yo!.x, b.yo!.y, j.x, j.y) < .8, `${b.yo!.x},${b.yo!.y} contra ${j.x},${j.y}`);
+    arrima(m, 'cobre', j.id); b.yo!.x = j.x; b.yo!.y = j.y; b.yo!.vx = b.yo!.vy = 0; await espera(200); b.manda({ q: 'desembarca', a: 'cobre' }); for (let k = 0; k < 60 && (b.yo!.isla as string) !== 'cobre'; k++) await espera(30);
     assert.equal(b.yo!.isla, 'cobre'); assert.equal(m.gente.get('visita0')!.isla, 'cobre'); assert.deepEqual([...b.motor!.tierra('cobre').suelo], [...m.tierra('cobre').suelo]); assert.equal(c.yo!.isla, 'naufragio');
     const v0 = j.vida; m.hiere(j, 12, j.x + 1, j.y, 'jabali'); await espera(300); assert.ok(b.yo!.vida <= v0 - 11); assert.ok(b.motor!.sucesos.some(s => s.q === 'golpe'));
     // Se cae, y despierta en la playa porque sus amigos siguen de pie

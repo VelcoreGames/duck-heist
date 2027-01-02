@@ -1,13 +1,15 @@
 // Las pantallas de antes de jugar: inicio, mapas, panaderos, amigos, ajustes y cuenta.
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { enPc, lugar, plataforma } from '../lugar.ts';
 import { LEMA } from '../casa.ts';
 import { instalar, useInstalacion, yaInstalada } from '../instalar.ts';
-import { ISLA, PISTAS } from '../motor/datos.ts';
+import { BIOMA } from '../motor/biomas.ts';
+import { carta } from '../motor/carta.ts';
+import { PISTAS } from '../motor/datos.ts';
 import { semillaDe } from '../motor/azar.ts';
 import { alAzar, clave, type Aspecto, type Entero, completa } from '../motor/aspecto.ts';
 import type { Panadero } from '../motor/tipos.ts';
-import { ajenos, borraMapa, borraPanadero, CABEN_MAPAS, CABEN_PANADEROS, creaMapa, creaPanadero, mapas, nombraMapa, olvidaAjeno, oyeCaja, panaderos, ponPanadero, ultimo, vezCaja, type Ficha } from '../nube/caja.ts';
+import { ajenos, borraMapa, borraPanadero, CABEN_MAPAS, CABEN_PANADEROS, creaMapa, creaPanadero, mapas, nombraMapa, olvidaAjeno, oyeCaja, panaderos, ponPanadero, semillaAlAzar, ultimo, vezCaja, type Ficha } from '../nube/caja.ts';
 import { entrarGoogle, entrarUsuario, estadoCuenta, hayGoogle, oyeCuenta, salir, sincroniza } from '../nube/cuenta.ts';
 import { limpiaNombre } from '../nube/junta.ts';
 import { bajaPorNombre, nombreDe, subePorNombre } from '../nube/nombre.ts';
@@ -69,7 +71,7 @@ function Mapas({ entra, cierra, a, quien }: V) {
   const l = mapas(), [edita, setEdita] = useState<Ficha | null>(null), [borra, setBorra] = useState<Ficha | null>(null), [sube, setSube] = useState<Ficha | null>(null), [trae, setTrae] = useState(false), lleno = l.length >= CABEN_MAPAS;
   return <><Hoja titulo="Tus mapas" icono="signo:mapa" alCerrar={cierra} pie={<><Boton icono="signo:nube" onClick={() => setTrae(true)}>Traer de la nube</Boton><Boton color="oro" no={lleno ? `Caben ${CABEN_MAPAS} mapas. Borra uno para hacer otro` : null} onClick={() => a('nuevo')}>Mapa nuevo</Boton></>}>
     {quien && <p className="nota">Entras con {quien.nombre}, sus cosas y sus herramientas.</p>}{!l.length && <p className="texto vacio">Todavía no tienes mapas.</p>}
-    <ul className="filas">{l.map(m => <li key={m.id} className="fila mapa-fila"><button type="button" className="f-principal" onClick={() => { suena('toca'); entra(m); }}><Icono q={m.vencio ? 'cosa:pan' : 'signo:mapa'} t={2.6} /><span className="d-texto"><b>{m.nombre}</b><small>Día {m.dia} · {ISLA[m.isla].nombre} · {m.vencio ? 'Receta recuperada' : `${m.pistas} de ${PISTAS} hojas`}</small><small>{hace(m.cuando)}{nombreDe(m.id) && ` · En la nube como “${nombreDe(m.id)!.nombre}”`}</small></span></button>
+    <ul className="filas">{l.map(m => <li key={m.id} className="fila mapa-fila"><button type="button" className="f-principal" onClick={() => { suena('toca'); entra(m); }}><Icono q={m.vencio ? 'cosa:pan' : 'signo:mapa'} t={2.6} /><span className="d-texto"><b>{m.nombre}</b><small>Día {m.dia} · {m.lugar ?? 'Isla del Naufragio'} · {m.vencio ? 'Receta recuperada' : `${m.pistas} de ${PISTAS} hojas`}</small><small>{hace(m.cuando)}{nombreDe(m.id) && ` · En la nube como “${nombreDe(m.id)!.nombre}”`}</small></span></button>
       <span className="f-acciones"><button type="button" className="redondo" aria-label={`Guardar ${m.nombre} en la nube`} onClick={() => { suena('toca'); setSube(m); }}><Icono q="signo:nube" t={1.5} /></button><button type="button" className="redondo" aria-label={`Cambiar el nombre de ${m.nombre}`} onClick={() => { suena('toca'); setEdita(m); }}><Icono q="signo:lapiz" t={1.5} /></button><button type="button" className="redondo" aria-label={`Borrar ${m.nombre}`} onClick={() => { suena('toca'); setBorra(m); }}><Icono q="signo:quitar" t={1.5} /></button></span></li>)}</ul></Hoja>
     {edita && <Renombra m={edita} cierra={() => setEdita(null)} />}{sube && <Sube m={sube} quien={quien} cierra={() => setSube(null)} />}{trae && <Trae cierra={() => setTrae(false)} />}
     {borra && <Pregunta titulo={`¿Borrar ${borra.nombre}?`} si="Borrar" malo alNo={() => setBorra(null)} alSi={() => { borraMapa(borra.id); setBorra(null); }}><p>Se borra todo lo construido y lo que hay en sus cofres{estadoCuenta().quien ? ', también de tu cuenta' : ''}. Tu panadero se queda con lo que trae.</p></Pregunta>}</>;
@@ -77,8 +79,10 @@ function Mapas({ entra, cierra, a, quien }: V) {
 const Campo = ({ titulo, va, pon, ...x }: { titulo: string; va: string; pon: (v: string) => void } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) => <label className="campo"><span>{titulo}</span><input {...x} value={va} autoComplete={x.autoComplete ?? 'off'} spellCheck={false} onChange={e => pon(e.target.value)} /></label>;
 function Renombra({ m, cierra }: { m: Ficha; cierra: () => void }) { const [n, setN] = useState(m.nombre), ya = () => { const q = n.trim(); if (q) { nombraMapa(m.id, q); cierra(); } }; return <Hoja titulo="Nombre del mapa" mide="chica" alCerrar={cierra} pie={<Boton color="oro" no={n.trim() ? null : 'Escribe un nombre'} onClick={ya}>Guardar</Boton>}><form onSubmit={e => { e.preventDefault(); ya(); }}><Campo titulo="Nombre" va={n} pon={v => setN(limpiaNombre(v, 20))} autoFocus={enPc} /></form></Hoja>; }
 function Nuevo({ estrena, a }: V) {
-  const [n, setN] = useState(nombreLibre), [s, setS] = useState(''), ya = () => { const t = s.trim(); estrena(n.trim(), t ? /^\d{1,9}$/.test(t) ? +t : semillaDe(t.toLowerCase()) >>> 1 : undefined); };
-  return <Hoja titulo="Mapa nuevo" icono="signo:mapa" mide="chica" alCerrar={() => a('mapas')} pie={<Boton color="oro" grande onClick={ya}>Crear y jugar</Boton>}><form className="forma" onSubmit={e => { e.preventDefault(); ya(); }}><Campo titulo="Nombre" va={n} pon={v => setN(limpiaNombre(v, 20))} /><Campo titulo="Semilla (opcional)" va={s} pon={v => setS(v.slice(0, 20))} placeholder="Al azar" /><p className="nota">Con la misma semilla salen las mismas islas. Sirve para jugar en el mapa de alguien más desde cero.</p></form></Hoja>;
+  const [n, setN] = useState(nombreLibre), [s, setS] = useState(() => `${semillaAlAzar()}`), t = s.trim(), semilla = !t ? 0 : /^\d{1,10}$/.test(t) && +t <= 0x7fffffff ? +t : semillaDe(t.toLowerCase()) >>> 1, mar = useMemo(() => semilla ? carta(semilla) : null, [semilla]), casa = mar?.de.naufragio, climas = mar ? new Set(mar.l.map(q => q.bioma)).size - 1 : 0, ya = () => estrena(n.trim(), semilla || undefined);
+  return <Hoja titulo="Mapa nuevo" icono="signo:mapa" mide="chica" alCerrar={() => a('mapas')} pie={<Boton color="oro" grande onClick={ya}>Crear y jugar</Boton>}><form className="forma" onSubmit={e => { e.preventDefault(); ya(); }}><div className="dos"><Campo titulo="Nombre" va={n} pon={v => setN(limpiaNombre(v, 20))} /><div className="semilla"><Campo titulo="Semilla" va={s} pon={v => setS(v.slice(0, 20))} placeholder="Al azar" /><button type="button" className="redondo" aria-label="Otra semilla" title="Otra semilla" onClick={() => { suena('toca'); setS(`${semillaAlAzar()}`); }}><Icono q="signo:azar" t={1.9} /></button></div></div>
+    {casa && <div className="adelanto" style={{ '--b': BIOMA[casa.bioma].tinta } as React.CSSProperties}><Icono q="signo:semilla" t={2} /><span><b>Naufragas en: {BIOMA[casa.bioma].nombre.toLowerCase()}</b><small>Hay {mar!.l.length - 1} islas más y {climas} climas por descubrir</small></span></div>}
+    <p className="nota">De la semilla salen las islas, su clima y dónde quedan. Con la misma sale el mismo mar: pásala a quien quieras.</p></form></Hoja>;
 }
 /** Subir un mapa con nombre y clave: para quien no quiere cuenta. */
 function Sube({ m, quien, cierra }: { m: Ficha; quien: Panadero | null; cierra: () => void }) {

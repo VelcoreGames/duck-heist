@@ -4,6 +4,7 @@ import { bocado } from '../src/motor/acciones.ts';
 import { BITACORA, C, esAgua, ISLENO, N, NATURAL, PIEZA, RECETAS, S, UTIL, type Bolsa, type Cosa, type Isla, type Pieza, type Receta, type Util } from '../src/motor/datos.ts';
 import { camina, ij, lejos, libre, OCHO, px, py, VECINOS } from '../src/motor/mundo.ts';
 import type { Motor } from '../src/motor/motor.ts';
+import { costaCerca, timon } from '../src/motor/navega.ts';
 import type { Jugador, Orden } from '../src/motor/tipos.ts';
 
 export type Paso = { mx: number; my: number };
@@ -72,7 +73,12 @@ export class Piloto {
   }
   *hornea(r: Receta, n: number): Generator<Paso> { this.tarea = `hornear ${r}`; for (let k = 0; k < n; k++) { yield* this.juntaTodo(RECETAS[r].pide); const h = this.cercana(i => this.t.cosa[i] === C.horno); if (h < 0) return; yield* this.ve(h, 2); this.manda({ q: 'hornea', r, i: h }); yield* this.espera(.3); } this.ya(`horneó ${n} ${r}, lleva ${this.j.bolsa[r] ?? 0}`); }
   *botella(): Generator<Paso> { this.tarea = 'botella'; for (let v = 0; v < 5; v++) { const i = this.t.cosa.indexOf(C.botella); if (i < 0) return; if (yield* this.ve(i)) { this.manda({ q: 'botella', i }); this.ya(`leyó la hoja ${this.m.pistasLeidas()} de ${BITACORA.length}`); } } }
-  *viaja(a: Isla): Generator<Paso> { this.tarea = `viajar a ${a}`; for (let v = 0; v < 8 && this.j.isla !== a; v++) { const b = this.t.cosa.indexOf(C.barco); yield* this.ve(b, 2); while (this.m.mapa.clima.que === 'tormenta' && this.j.vida < 60) yield* this.tic(); const no = this.manda({ q: 'viaja', a }); if (no) { this.ya(`no viajó: ${no}`); yield* this.espera(2); } } this.ya(`llegó a ${this.j.isla}`); }
+  *viaja(a: Isla): Generator<Paso> {
+    this.tarea = `viajar a ${a}`; for (let v = 0; v < 8 && this.j.isla !== a; v++) {
+      if (this.j.isla !== 'mar') { const b = this.t.cosa.indexOf(C.barco); yield* this.ve(b, 2); while (this.m.mapa.clima.que === 'tormenta' || this.m.deNoche && this.j.vida < 60) yield* this.tic(); const no = this.manda({ q: 'zarpa' }); if (no) { this.ya(`no zarpó: ${no}`); yield* this.espera(2); continue; } }
+      const t0 = this.m.mapa.t; for (let k = 0; k < 60 * 150 && this.j.isla === 'mar'; k++) { if (costaCerca(this.m, this.j.x, this.j.y)?.isla === a) { const no = this.manda({ q: 'desembarca', a }); if (no) { this.ya(`no bajó: ${no}`); yield* this.espera(1); } else { this.ya(`navegó ${Math.round(this.m.mapa.t - t0)} s`); break; } } const [mx, my] = timon(this.m, this.j, a); yield* this.tic({ mx, my }); }
+    } this.ya(`llegó a ${this.j.isla}`);
+  }
   *pesca(n: number): Generator<Paso> { this.tarea = 'pescar'; const t = this.t, i = this.cercana(k => esAgua(t.suelo[k]) && !t.cosa[k]); for (let v = 0; v < 40 && (this.j.bolsa.pescado ?? 0) < n; v++) { yield* this.ve(i, 2); if (!this.j.pesca) this.manda({ q: 'pesca', i }); while (this.j.pesca) yield* this.tic(); yield* this.tic(); } this.ya(`pescó ${this.j.bolsa.pescado ?? 0}`); }
   *duerme(): Generator<Paso> { this.tarea = 'dormir'; const c = this.cercana(i => this.t.cosa[i] === C.cama); if (c < 0) return; const dia = this.m.dia; yield* this.ve(c, 1.5); for (let k = 0; k < 60 * 90 && this.m.dia === dia; k++) { if (this.j.duerme < 0 && k % 60 === 0) this.manda({ q: 'duerme', i: c }); yield* this.tic(); } this.ya(this.m.dia > dia ? 'durmió' : 'no pudo dormir'); }
   *siNoche(): Generator<Paso> { if (this.m.hora > 138) yield* this.duerme(); }

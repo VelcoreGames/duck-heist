@@ -9,26 +9,33 @@ export const HAMBRE_POR_SEGUNDO = .27, VIDA_MAX = 100, HAMBRE_MAX = 100;
 export const CABEN = 4;
 
 // ---- lo que se lleva en la mochila
-export const COSAS = ['madera', 'piedra', 'fibra', 'cobre', 'hierro', 'trigo', 'baya', 'platano', 'pescado', 'pan', 'pan_platano', 'pan_bayas', 'empanada', 'vino', 'flor', 'ramo', 'perla', 'anillo'] as const;
+export const COSAS = ['madera', 'piedra', 'fibra', 'cobre', 'hierro', 'trigo', 'baya', 'platano', 'pescado', 'pan', 'pan_platano', 'pan_bayas', 'empanada', 'vino', 'flor', 'ramo', 'perla', 'anillo', 'petalo', 'calabaza', 'tuna', 'hongo', 'pinon', 'chile', 'pan_cerezo', 'pan_calabaza', 'pan_tuna', 'pan_hongos', 'pan_pinon', 'pan_chile'] as const;
 export type Cosa = typeof COSAS[number];
 export type Bolsa = Partial<Record<Cosa, number>>;
 export const NOMBRE_COSA: Record<Cosa, [uno: string, varios: string]> = {
   madera: ['madera', 'maderas'], piedra: ['piedra', 'piedras'], fibra: ['fibra', 'fibras'], cobre: ['cobre', 'cobres'], hierro: ['hierro', 'hierros'], trigo: ['trigo', 'trigos'], baya: ['baya', 'bayas'], platano: ['plátano', 'plátanos'],
   pescado: ['pescado', 'pescados'], pan: ['pan', 'panes'], pan_platano: ['pan de plátano', 'panes de plátano'], pan_bayas: ['pan de bayas', 'panes de bayas'], empanada: ['empanada', 'empanadas'],
   vino: ['botella de vino', 'botellas de vino'], flor: ['flor', 'flores'], ramo: ['ramo de flores', 'ramos de flores'], perla: ['perla', 'perlas'], anillo: ['anillo de bodas', 'anillos de bodas'],
+  petalo: ['pétalo de cerezo', 'pétalos de cerezo'], calabaza: ['calabaza', 'calabazas'], tuna: ['tuna', 'tunas'], hongo: ['hongo', 'hongos'], pinon: ['piñón', 'piñones'], chile: ['chile', 'chiles'],
+  pan_cerezo: ['bollo de cerezo', 'bollos de cerezo'], pan_calabaza: ['pan de calabaza', 'panes de calabaza'], pan_tuna: ['pan de tuna', 'panes de tuna'], pan_hongos: ['pan de hongos', 'panes de hongos'], pan_pinon: ['pan de piñón', 'panes de piñón'], pan_chile: ['pan de chile', 'panes de chile'],
 };
 export const cuantas = (c: Cosa, n: number) => `${n} ${NOMBRE_COSA[c][n === 1 ? 0 : 1]}`;
 
-export type Efecto = 'veloz' | 'fuerte' | 'abrigado' | 'alegre' | 'enamorado';
+export const LISTA_EFECTOS = ['veloz', 'fuerte', 'abrigado', 'alegre', 'enamorado', 'fresco', 'encanto', 'recio', 'sigiloso', 'enchilado'] as const;
+export type Efecto = typeof LISTA_EFECTOS[number];
 export const EFECTOS: Record<Efecto, { nombre: string; dice: string }> = {
-  veloz: { nombre: 'Veloz', dice: 'Caminas más rápido' }, fuerte: { nombre: 'Fuerte', dice: 'Pegas más duro y cortas más rápido' }, abrigado: { nombre: 'Abrigado', dice: 'La tormenta no te quita vida' },
+  veloz: { nombre: 'Veloz', dice: 'Caminas más rápido' }, fuerte: { nombre: 'Fuerte', dice: 'Pegas más duro y cortas más rápido' }, abrigado: { nombre: 'Abrigado', dice: 'Ni la tormenta ni el frío te quitan vida' },
   alegre: { nombre: 'Con copas', dice: 'Coqueteas con más soltura, pero caminas chueco' }, enamorado: { nombre: 'Con el corazón lleno', dice: 'Sanas mucho más rápido' },
+  fresco: { nombre: 'Fresco', dice: 'Aguantas el calor y el hambre baja más lento' }, encanto: { nombre: 'Con encanto', dice: 'Tus regalos y coqueteos llegan más hondo' }, recio: { nombre: 'Recio', dice: 'Los golpes te duelen la mitad' },
+  sigiloso: { nombre: 'Sigiloso', dice: 'Los jabalíes no te ven venir' }, enchilado: { nombre: 'Enchilado', dice: 'Pegas más duro y no sientes el frío' },
 };
 /** Lo que se come: cuánto llena, cuánto cura y qué efecto deja. */
 export const COMIDA: Partial<Record<Cosa, { hambre: number; vida: number; efecto?: Efecto; dura?: number }>> = {
   baya: { hambre: 6, vida: 1 }, platano: { hambre: 11, vida: 2 }, pescado: { hambre: 14, vida: 3 },
   pan: { hambre: 38, vida: 10 }, pan_platano: { hambre: 45, vida: 14, efecto: 'veloz', dura: 60 }, pan_bayas: { hambre: 45, vida: 14, efecto: 'fuerte', dura: 60 }, empanada: { hambre: 55, vida: 20, efecto: 'abrigado', dura: 120 },
   vino: { hambre: 5, vida: 8, efecto: 'alegre', dura: 90 },
+  calabaza: { hambre: 9, vida: 2 }, tuna: { hambre: 9, vida: 3 }, hongo: { hambre: 7, vida: 1 }, pinon: { hambre: 8, vida: 1 }, chile: { hambre: 3, vida: 0 },
+  pan_cerezo: { hambre: 45, vida: 16, efecto: 'encanto', dura: 120 }, pan_calabaza: { hambre: 75, vida: 50 }, pan_tuna: { hambre: 50, vida: 14, efecto: 'fresco', dura: 150 }, pan_hongos: { hambre: 45, vida: 12, efecto: 'sigiloso', dura: 75 }, pan_pinon: { hambre: 50, vida: 18, efecto: 'recio', dura: 90 }, pan_chile: { hambre: 42, vida: 12, efecto: 'enchilado', dura: 90 },
 };
 /** Lo que se hace a mano o en la fragua para regalar. */
 export const DETALLES: Record<'ramo' | 'anillo', { nombre: string; sirve: string; pide: Bolsa; fragua?: boolean }> = {
@@ -38,12 +45,19 @@ export const DETALLES: Record<'ramo' | 'anillo', { nombre: string; sirve: string
 export type Detalle = keyof typeof DETALLES;
 /** Qué tan seguido sale una perla al pescar. */
 export const PERLA = .07;
-export type Receta = 'pan' | 'pan_platano' | 'pan_bayas' | 'empanada';
-export const RECETAS: Record<Receta, { nombre: string; pide: Bolsa }> = {
+export type Receta = 'pan' | 'pan_platano' | 'pan_bayas' | 'empanada' | 'pan_cerezo' | 'pan_calabaza' | 'pan_tuna' | 'pan_hongos' | 'pan_pinon' | 'pan_chile';
+/** `lleva`: la receta se descubre la primera vez que se junta ese ingrediente. */
+export const RECETAS: Record<Receta, { nombre: string; pide: Bolsa; lleva?: Cosa }> = {
   pan: { nombre: 'Pan', pide: { trigo: 2, madera: 1 } },
   pan_platano: { nombre: 'Pan de plátano', pide: { trigo: 2, platano: 2, madera: 1 } },
   pan_bayas: { nombre: 'Pan de bayas', pide: { trigo: 2, baya: 3, madera: 1 } },
   empanada: { nombre: 'Empanada de pescado', pide: { trigo: 2, pescado: 1, madera: 1 } },
+  pan_cerezo: { nombre: 'Bollo de cerezo', pide: { trigo: 2, petalo: 3, madera: 1 }, lleva: 'petalo' },
+  pan_calabaza: { nombre: 'Pan de calabaza', pide: { trigo: 3, calabaza: 2, madera: 1 }, lleva: 'calabaza' },
+  pan_tuna: { nombre: 'Pan de tuna', pide: { trigo: 2, tuna: 2, madera: 1 }, lleva: 'tuna' },
+  pan_hongos: { nombre: 'Pan de hongos', pide: { trigo: 2, hongo: 3, madera: 1 }, lleva: 'hongo' },
+  pan_pinon: { nombre: 'Pan de piñón', pide: { trigo: 2, pinon: 3, madera: 1 }, lleva: 'pinon' },
+  pan_chile: { nombre: 'Pan de chile', pide: { trigo: 2, chile: 2, madera: 1 }, lleva: 'chile' },
 };
 
 // ---- herramientas: 0 es no tenerla; 1 piedra, 2 cobre, 3 hierro
@@ -67,12 +81,16 @@ export const ALCANCE = { mano: 1.25, lanza: 2.15, espada: 1.7 } as const, CUBRE 
 export const PICA = [0, [2.6, 4.4], [1.8, 3.2], [1.2, 2.2]] as const;
 
 // ---- suelo
-export const S = { hondo: 0, agua: 1, arena: 2, pasto: 3, bosque: 4, tierra: 5, roca: 6, tablas: 7, empedrado: 8 } as const;
+export const S = { hondo: 0, agua: 1, arena: 2, pasto: 3, bosque: 4, tierra: 5, roca: 6, tablas: 7, empedrado: 8, lodo: 9, lava: 10, hielo: 11 } as const;
+export const SUELOS = 12;
 export const esAgua = (s: number) => s < 2;
+/** Ahí se puede poner un pie. */
+export const pisable = (s: number) => s >= 2 && s !== S.lava;
 
 // ---- lo que está parado en una casilla
 export const C = {
   nada: 0, arbol: 1, palmera: 2, palmera_sola: 3, arbusto: 4, arbusto_solo: 5, roca: 6, hierba: 7, trigo: 8, pena: 9, veta_cobre: 10, veta_hierro: 11, tocon: 12, botella: 13, flor: 14, tronco: 15, piedrita: 16,
+  /** La planta que solo se da en el clima de esa isla, con y sin fruto, y el baúl que trajo el mar. */ fruto: 25, fruto_solo: 26, baul: 27,
   // Del pueblo: no se quita ni se rompe
   redes: 17, carreta: 18, lapida: 19, estufa: 20, tapete: 21, faro: 22, yunque: 23, taller: 24, cama_p: 44, mesa_p: 45, silla_p: 46, arco: 47, muro_p: 55, puerta_p: 56, pozo: 57, banca: 58, cerca: 59, maceta: 60, barra: 61, estante: 62, letrero: 63,
   pared: 30, puerta: 31, fogata: 32, cama: 33, trigal: 34, horno: 35, barco: 36, trampa: 37, platanar: 38, banco: 39, cofre: 40, mesa: 41, silla: 42, fragua: 43,
@@ -96,6 +114,8 @@ export const NATURAL: Partial<Record<Ide, Natural>> = {
   [C.tocon]: { nombre: 'Tocón', verbo: 'Arrancar', con: 'hacha', vida: 4, solida: false, da: [['madera', 1, 1]], queda: C.nada },
   [C.flor]: { nombre: 'Flor', verbo: 'Recoger', con: 'mano', vida: 1, solida: false, da: [['flor', 1, 2]], queda: C.nada, tarda: 240, vuelve: C.flor },
   [C.tronco]: { nombre: 'Madera del naufragio', verbo: 'Recoger', con: 'mano', vida: 1, solida: false, da: [['madera', 2, 2]], queda: C.nada },
+  [C.fruto]: { nombre: 'Planta', verbo: 'Recoger', con: 'mano', vida: 1, solida: false, da: [], queda: C.fruto_solo, tarda: 190, vuelve: C.fruto },
+  [C.fruto_solo]: { nombre: 'Mata sin fruto', verbo: 'Arrancar', con: 'mano', vida: 3, solida: false, da: [['fibra', 1, 1]], queda: C.nada },
   [C.piedrita]: { nombre: 'Piedra suelta', verbo: 'Recoger', con: 'mano', vida: 1, solida: false, da: [['piedra', 1, 1]], queda: C.nada },
 };
 
@@ -111,8 +131,8 @@ export const PIEZA: Record<Pieza, DatoPieza> = {
   fogata: { nombre: 'Fogata', sirve: 'Alumbra, ahuyenta y te abriga en la tormenta', pide: { madera: 3, piedra: 2 }, cosa: C.fogata, solida: true, luz: 5.5 },
   cama: { nombre: 'Cama', sirve: 'Duerme hasta que amanezca', pide: { madera: 6, fibra: 4 }, cosa: C.cama, solida: true },
   trigal: { nombre: 'Trigal', sirve: 'Da 3 trigos cada rato; con lluvia crece el doble', pide: { madera: 2, fibra: 3 }, cosa: C.trigal, solida: false, campo: true, da: ['trigo', 3], tarda: 75 },
-  horno: { nombre: 'Horno', sirve: 'Hornea los cuatro panes', pide: { piedra: 8, madera: 4 }, cosa: C.horno, solida: true, luz: 3 },
-  barco: { nombre: 'Barco', sirve: 'Ponlo en el agua, junto a la orilla, y viaja a otra isla', pide: { madera: 25, fibra: 10, piedra: 5 }, cosa: C.barco, solida: true, agua: true },
+  horno: { nombre: 'Horno', sirve: 'Hornea el pan. Cada isla te enseña uno nuevo', pide: { piedra: 8, madera: 4 }, cosa: C.horno, solida: true, luz: 3 },
+  barco: { nombre: 'Barco', sirve: 'Ponlo en el agua, junto a la orilla, y sal a navegar', pide: { madera: 25, fibra: 10, piedra: 5 }, cosa: C.barco, solida: true, agua: true },
   trampa: { nombre: 'Trampa de púas', sirve: 'Lastima a los jabalíes que la pisan', pide: { madera: 5, piedra: 2 }, cosa: C.trampa, solida: false, plano: 'trampa', duele: 12 },
   platanar: { nombre: 'Platanar', sirve: 'Da 2 plátanos cada rato', pide: { madera: 2, fibra: 4, platano: 1 }, cosa: C.platanar, solida: false, plano: 'platanar', campo: true, da: ['platano', 2], tarda: 90 },
   banco: { nombre: 'Mesa de trabajo', sirve: 'Te deja hacer cofres, mesas y sillas', pide: { madera: 8, piedra: 4 }, cosa: C.banco, solida: true },
@@ -126,21 +146,16 @@ export const PIEZA_DE = Object.fromEntries(PIEZAS.filter(p => PIEZA[p].cosa).map
 const SOLIDAS = new Uint8Array(64);
 for (const [i, n] of Object.entries(NATURAL)) SOLIDAS[+i] = n.solida ? 1 : 0;
 for (const p of PIEZAS) if (PIEZA[p].cosa) SOLIDAS[PIEZA[p].cosa] = PIEZA[p].solida ? 1 : 0;
-for (const c of [C.muro, C.barril, C.farol, C.puesto, C.horno_viejo, C.redes, C.carreta, C.lapida, C.estufa, C.faro, C.yunque, C.taller, C.cama_p, C.mesa_p, C.muro_p, C.pozo, C.banca, C.cerca, C.maceta, C.barra, C.estante, C.letrero]) SOLIDAS[c] = 1;
+for (const c of [C.muro, C.barril, C.farol, C.puesto, C.horno_viejo, C.redes, C.carreta, C.lapida, C.estufa, C.faro, C.yunque, C.taller, C.cama_p, C.mesa_p, C.muro_p, C.pozo, C.banca, C.cerca, C.maceta, C.barra, C.estante, C.letrero, C.baul]) SOLIDAS[c] = 1;
 export const esSolida = (c: number) => SOLIDAS[c] === 1;
 /** Lo que cierra un cuarto. */
 export const cierra = (c: number) => c === C.pared || c === C.puerta || c === C.muro || c === C.pena || c === C.muro_p || c === C.puerta_p;
 export const esPuerta = (c: number) => c === C.puerta || c === C.puerta_p;
 
 // ---- islas
-export const ISLAS = ['naufragio', 'cobre', 'hierro', 'puerto'] as const;
+/** Las cuatro de la historia, las que salen de más en cada partida y el mar. Solo se agregan al final: el orden viaja por la red y se guarda. */
+export const ISLAS = ['naufragio', 'cobre', 'hierro', 'puerto', 'a', 'b', 'c', 'd', 'e', 'f', 'mar'] as const;
 export type Isla = typeof ISLAS[number];
-export const ISLA: Record<Isla, { nombre: string; dice: string; /** Jabalíes de esta isla. */ jabali: { nombre: string; vida: number; golpe: number; rapido: number; tope: number } }> = {
-  naufragio: { nombre: 'Isla del Naufragio', dice: 'Donde te dejó Don Rancio', jabali: { nombre: 'Jabalí', vida: 14, golpe: 9, rapido: 2.5, tope: 2 } },
-  cobre: { nombre: 'Isla del Cobre', dice: 'Hay cobre en sus peñas', jabali: { nombre: 'Jabalí cobrizo', vida: 24, golpe: 13, rapido: 2.8, tope: 3 } },
-  hierro: { nombre: 'Isla de Hierro', dice: 'Hay hierro, y jabalíes acorazados', jabali: { nombre: 'Jabalí acorazado', vida: 38, golpe: 18, rapido: 3, tope: 4 } },
-  puerto: { nombre: 'Puerto del Traidor', dice: 'Aquí se esconde Don Rancio', jabali: { nombre: 'Jabalí del puerto', vida: 34, golpe: 16, rapido: 3.1, tope: 3 } },
-};
 export const PISTAS = 3;
 
 // ---- isleños
@@ -159,7 +174,6 @@ export const NOMBRE_PLANO: Record<Plano, string> = { trampa: 'Plano de la trampa
 // ---- criaturas
 export const CHANGO = { pide: 3, rapido: 3.5, golpe: 3, trabajo: 1, cada: .95 } as const;
 export const RANCIO = { vida: 80, descuido: 14, golpe: 18, porAmigo: 48, rapido: 2.5 } as const;
-export const VIAJE_TORMENTA = 25;
 
 // ---- historia
 export const BITACORA: [titulo: string, texto: string][] = [
