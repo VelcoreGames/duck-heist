@@ -5,7 +5,7 @@ Supervivencia y construcción vista desde arriba. Eres maestro o maestra de pana
 ## De dónde parte
 - **Duck Heist** pone la forma de trabajar: motor sin pantalla (misma semilla y mismas órdenes, mismo juego), dibujo que solo lee, menús de verdad en la página, cada aparato habla solo de sus controles, pruebas que juegan.
 - **Minecraft visto desde arriba**: todo lo que ves se tala, se pica o se recoge, y tu base se arma casilla por casilla. Lo que pones se puede quitar y regresa entero.
-- **The Survivalists**: los changos te ven trabajar y te imitan.
+- **The Survivalists**: los changos te siguen, te defienden y trabajan. Aquí, solo cuando se los mandas.
 - **Terraria**: tu panadero va por un lado y tus mapas por otro. Lo que traes encima viaja contigo, también al mapa de un amigo.
 
 ## Panaderos y mapas
@@ -103,12 +103,24 @@ Si andas con alguien y le coqueteas a otra persona, se entera: hay que dar la ca
 - Ya con la receta recuperada, cada horneada da dos.
 - Don Rancio tiene 80 de vida; con amigos, 48 más por cada uno.
 
+## Los changos
+Un chango se hace tu amigo por 3 plátanos. Sin orden va contigo y te defiende, pero no trabaja. Se le manda con el botón del chango (en la PC, también con R), que solo sale si tienes alguno en esa isla y trae encima el dibujo de lo que están haciendo.
+
+| Orden | Qué hace |
+|---|---|
+| Sígueme | Va contigo y te defiende. Es como empiezan todos |
+| Ayúdame | Hace lo mismo que tú: si talas, tala; si picas, pica; si cosechas, cosecha |
+| Quédate aquí | Cuida ese lugar de los jabalíes. No sube al barco ni se va contigo, hasta que le digas otra cosa |
+| Tala, Pica piedra, Recoge | Trabaja en lo que haya cerca de ti, a siete casillas, y lo que saca va a tu mochila |
+
+Con varios, se le manda a uno o a todos. La orden se guarda con el mapa (`Criatura.orden`), y con amigos cada quien manda a los suyos. En una isla no hay dos con el mismo nombre al nacer.
+
 ## Los menús
 Todas las ventanas se arman igual, con las piezas de `piezas/Piezas.tsx`:
 
 - `Hoja` es el marco: el título arriba y cerrar en la esquina. En la PC las grandes miden lo mismo; en el celular ocupan toda la pantalla.
 - `Riel` son las secciones, a la izquierda y siempre a la vista.
-- En medio se escoge (`Loseta`), y nunca se hace nada con solo escoger.
+- En medio se escoge (`Loseta`), y nunca se hace nada con solo escoger. La excepción son las órdenes a los changos: picar la orden ya la da, porque se usa a cada rato y siempre se puede cambiar.
 - `Detalle` es la ficha de lo escogido, a la derecha. El botón dorado, que es lo principal de esa ventana, queda siempre en la misma esquina: la del pulgar. Lo que tienes y lo que pide se lee junto («12/8»).
 - En el celular, todo lo que se toca mide al menos 44 puntos y ninguna letra baja de 11.5. Si algo no cabe, se desliza y la orilla se desvanece.
 - En una tableta se usan las ventanas de la computadora con letras del tamaño del celular (`piezas/medida.ts`).

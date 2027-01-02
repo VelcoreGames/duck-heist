@@ -5,7 +5,8 @@ import { blanco, bocado } from '../src/motor/acciones.ts';
 import { BITACORA, C, DIA, ISLENO, N, PIEZA, PIEZAS, RECETAS, S, UTIL, VUELTA } from '../src/motor/datos.ts';
 import { abreMapa, diceFaltan, guardaPanadero, Motor, nuevoMapa, nuevoPanadero } from '../src/motor/motor.ts';
 import { carta } from '../src/motor/carta.ts';
-import { aTira, camina, deTira, forma, ij, lejos, libre, px, py, VECINOS } from '../src/motor/mundo.ts';
+import { aTira, camina, deTira, forma, ij, lejos, libre, px, py, VECINOS, type Tierra } from '../src/motor/mundo.ts';
+import type { MapaGuardado } from '../src/motor/tipos.ts';
 import { alMar, arrima, da, junto, llano, nuevo, pasa, viajaA } from './ayuda.ts';
 
 const bien = (q: string | null) => assert.equal(q, null), no = (q: string | null, r: RegExp) => assert.match(q ?? 'sí se pudo', r);
@@ -74,8 +75,40 @@ test('navegar con tormenta quita vida, y un arrecife golpea', () => {
 });
 test('un chango se hace amigo con 3 plátanos, te sigue, te ayuda y viaja contigo', () => {
   const { m, j } = nuevo(), t = m.tierra('naufragio'), a = m.animales.find(q => q.tipo === 'chango')!; j.x = a.x; j.y = a.y + .6; j.bolsa = { platano: 2 }; no(m.ordena('p1', { q: 'dale', c: a.id }), /Pide 3/); j.bolsa.platano = 3; bien(m.ordena('p1', { q: 'dale', c: a.id })); assert.equal(a.dueno, 'p1'); assert.deepEqual(j.bolsa, {});
-  const arbol = junto(m, i => t.cosa[i] === C.arbol && VECINOS.filter(([p, q]) => libre(t, i + p + q * N)).length > 2); a.x = j.x; a.y = j.y; j.oficio = { que: 'hacha', hasta: 1e9 }; j.hambre = 100; pasa(m, 25); assert.ok((j.bolsa.madera ?? 0) >= 3, `trajo ${j.bolsa.madera}`); void arbol;
+  const arbol = junto(m, i => t.cosa[i] === C.arbol && VECINOS.filter(([p, q]) => libre(t, i + p + q * N)).length > 2); a.x = j.x; a.y = j.y; j.oficio = { que: 'hacha', hasta: 1e9 }; j.hambre = 100; pasa(m, 12); assert.equal(j.bolsa.madera ?? 0, 0, 'sin orden no trabaja'); bien(m.ordena('p1', { q: 'manda', c: a.id, e: 'ayuda' })); pasa(m, 25); assert.ok((j.bolsa.madera ?? 0) >= 3, `trajo ${j.bolsa.madera}`); void arbol;
   t.cosa[t.orilla] = C.barco; m.mapa.barco = true; j.x = px(t.llegada); j.y = py(t.llegada); a.x = j.x; a.y = j.y; m.mapa.clima.que = 'despejado'; bien(m.ordena('p1', { q: 'zarpa' })); assert.equal(a.isla, 'mar'); arrima(m, 'cobre'); pasa(m, .2); bien(m.ordena('p1', { q: 'desembarca', a: 'cobre' })); assert.equal(a.isla, 'cobre'); assert.ok(lejos(a.x, a.y, j.x, j.y) < 3);
+});
+/** Un panadero con un chango ya amigo, sin nadie más en la isla. */
+function conChango(s = 7, g = 1) { const { m, j } = nuevo(s, g), t = m.tierra('naufragio'), a = m.animales.find(q => q.tipo === 'chango')!; m.animales = m.animales.filter(q => q === a); a.dueno = 'p1'; a.est = 'sigue'; j.hambre = 100; return { m, j, t, a }; }
+const conSalida = (t: Tierra, i: number) => VECINOS.filter(([p, q]) => libre(t, i + p + q * N)).length > 2;
+test('el chango solo trabaja si se lo mandas, y para cuando le dices', () => {
+  const { m, j, t, a } = conChango(); junto(m, i => t.cosa[i] === C.arbol && conSalida(t, i)); a.x = j.x; a.y = j.y; pasa(m, 15); assert.deepEqual(j.bolsa, {}, 'de entrada nomás te sigue'); assert.ok(lejos(a.x, a.y, j.x, j.y) < 3);
+  bien(m.ordena('p1', { q: 'manda', c: a.id, e: 'tala' })); assert.ok(m.sucesos.some(s => s.q === 'manda' && s.c === 'tala' && s.n === 1 && s.j === 'p1')); pasa(m, 25); const n = j.bolsa.madera ?? 0; assert.ok(n >= 3, `trajo ${n}`); assert.ok(!j.bolsa.piedra, 'solo lo que se le pidió'); assert.equal(j.oficio, null, 'sin que el panadero haga nada');
+  bien(m.ordena('p1', { q: 'manda', c: a.id, e: 'sigue' })); pasa(m, 1); const ya = j.bolsa.madera; pasa(m, 15); assert.equal(j.bolsa.madera, ya, 'dejó de trabajar'); assert.equal(a.orden, undefined);
+});
+test('a cada chango se le manda lo suyo, o lo mismo a todos', () => {
+  const { m, j, t, a } = conChango(), b = { ...structuredClone(a), id: 900, nombre: 'Otro' }, ajeno = { ...structuredClone(a), id: 901, dueno: 'p2' }, libre_ = { ...structuredClone(a), id: 902 }; delete libre_.dueno; m.animales.push(b, ajeno, libre_); junto(m, i => t.cosa[i] === C.roca && conSalida(t, i)); for (const q of [a, b]) { q.x = j.x; q.y = j.y; }
+  bien(m.ordena('p1', { q: 'manda', c: b.id, e: 'pica' })); assert.equal(a.orden, undefined); assert.equal(b.orden, 'pica'); pasa(m, 25); assert.ok((j.bolsa.piedra ?? 0) >= 1, `trajo ${j.bolsa.piedra}`);
+  bien(m.ordena('p1', { q: 'manda', c: -1, e: 'junta' })); assert.deepEqual([a.orden, b.orden, ajeno.orden, libre_.orden], ['junta', 'junta', undefined, undefined]); assert.equal(m.sucesos.findLast(s => s.q === 'manda')!.n, 2);
+  no(m.ordena('p1', { q: 'manda', c: ajeno.id, e: 'tala' }), /no es tuyo/); no(m.ordena('p1', { q: 'manda', c: libre_.id, e: 'tala' }), /no es tuyo/); no(m.ordena('p1', { q: 'manda', c: a.id, e: 'baila' as 'tala' }), /no la entiende/); no(m.ordena('p1', { q: 'manda', c: a.id, e: 'constructor' as 'tala' }), /no la entiende/); assert.equal(a.orden, 'junta');
+  m.animales = [ajeno]; no(m.ordena('p1', { q: 'manda', c: -1, e: 'tala' }), /No tienes changos/);
+});
+test('el que se queda cuida su lugar, espanta jabalíes y no se sube al barco', () => {
+  const { m, j, t, a } = conChango(); j.x = px(t.llegada); j.y = py(t.llegada); a.x = j.x + .3; a.y = j.y; bien(m.ordena('p1', { q: 'manda', c: a.id, e: 'espera' })); pasa(m, 3); const x = a.x, y = a.y; assert.equal(a.est, 'espera'); assert.ok(lejos(x, y, j.x, j.y) < 2.5, 'se queda donde se lo pidieron'); assert.ok(libre(t, a.casa!));
+  const lejitos = t.suelo.findIndex((s, i) => libre(t, i) && lejos(px(i), py(i), a.x, a.y) > 24 && !t.zona[i] && s > 2); j.x = px(lejitos); j.y = py(lejitos); pasa(m, 6); assert.ok(lejos(a.x, a.y, x, y) < .8, 'no lo sigue ni lo alcanza de un brinco');
+  // Un jabalí se mete a su lugar: lo golpea y luego regresa.
+  const sitio = [...Array(N * N).keys()].find(i => libre(t, i) && lejos(px(i), py(i), a.x, a.y) < 3.4 && lejos(px(i), py(i), a.x, a.y) > 2.2)!, ja = { ...structuredClone(a), id: 950, tipo: 'jabali' as const, x: px(sitio), y: py(sitio), vida: 4, max: 4, est: 'aturde' as const, t: 30 }; delete ja.dueno; delete ja.orden; m.mapa.t = 200; j.efectos.sigiloso = 999; m.animales.push(ja); pasa(m, 8); assert.ok(!m.animales.includes(ja), 'espantó al jabalí'); pasa(m, 5); assert.ok(lejos(a.x, a.y, px(a.casa!), py(a.casa!)) < 1.2, 'volvió a su lugar'); delete j.efectos.sigiloso; m.mapa.t = 300;
+  // El barco se va sin él, y al volver lo llama desde donde sea.
+  t.cosa[t.orilla] = C.barco; m.mapa.barco = true; j.x = px(t.llegada); j.y = py(t.llegada); m.mapa.clima = { que: 'despejado', hasta: 1e9, sigue: 'despejado' }; bien(m.ordena('p1', { q: 'zarpa' })); assert.equal(a.isla, 'naufragio'); assert.equal(m.sucesos.findLast(s => s.q === 'zarpa')!.n, 1); no(m.ordena('p1', { q: 'manda', c: a.id, e: 'sigue' }), /baja a tierra/); arrima(m, 'naufragio'); pasa(m, .2); bien(m.ordena('p1', { q: 'desembarca', a: 'naufragio' })); j.x = px(lejitos); j.y = py(lejitos); bien(m.ordena('p1', { q: 'manda', c: a.id, e: 'sigue' })); pasa(m, 1); assert.ok(lejos(a.x, a.y, j.x, j.y) < 3, 'viene cuando lo llamas');
+});
+test('el chango alcanza lo que tiene enfrente, venga de donde venga', () => {
+  const { m, j, t, a } = conChango(), i = [...Array(N * N).keys()].find(i => i > N * 8 && i < N * 88 && [-3, -2, -1, 0, 1, 2, 3].every(q => [-3, -2, -1, 0, 1, 2, 3].every(p => libre(t, i + p + q * N) && !t.zona[i + p + q * N])))!; for (let q = -9; q <= 9; q++) for (let p = -9; p <= 9; p++) { const k = i + p + q * N; if (t.cosa[k] === C.arbol || t.cosa[k] === C.palmera_sola) t.cosa[k] = 0; }
+  for (const [p, q] of [[2, 0], [-2, 0], [0, 2], [0, -2], [1, 0], [0, 1], [2, 2], [-3, 1]]) { j.x = a.x = px(i); j.y = a.y = py(i); const k = i + p + q * N, n = j.bolsa.madera ?? 0; t.cosa[k] = C.arbol; bien(m.ordena('p1', { q: 'manda', c: -1, e: 'tala' })); pasa(m, 12); assert.ok((j.bolsa.madera ?? 0) > n, `no alcanzó el árbol en ${p},${q}`); t.cosa[k] = 0; }
+});
+test('los changos nacen con nombres distintos', () => { for (const s of [1, 7, 42, 500]) { const { m } = nuevo(s, 2), l = m.animales.filter(a => a.tipo === 'chango' && a.isla === 'naufragio').map(a => a.nombre); assert.ok(l.length); assert.equal(new Set(l).size, l.length, l.join()); } });
+test('las órdenes se guardan, y los changos de antes abren tranquilos', () => {
+  const { m, a } = conChango(); bien(m.ordena('p1', { q: 'manda', c: a.id, e: 'espera' })); const casa = a.casa, g = JSON.parse(JSON.stringify(m.guarda(5))) as MapaGuardado, d = abreMapa(g).changos.find(q => q.dueno === 'p1')!; assert.equal(d.orden, 'espera'); assert.equal(d.casa, casa);
+  g.changos = g.changos.map(q => [q[0], q[1], q[2], q[3], q[4], q[5], 0]); assert.equal(abreMapa(g).changos.find(q => q.dueno === 'p1')!.orden, undefined); g.changos[0][6] = 77; assert.equal(abreMapa(g).changos[0].orden, undefined);
 });
 test('pescar da 1, y 2 si llueve', () => { const { m, j } = nuevo(), t = m.tierra('naufragio'); no(m.ordena('p1', { q: 'pesca', i: t.orilla }), /caña/); j.niv.cana = 1; bien(m.ordena('p1', { q: 'pesca', i: t.orilla })); pasa(m, 5); assert.equal(j.bolsa.pescado, 1); m.mapa.clima = { que: 'lluvia', hasta: 1e9, sigue: 'despejado' }; bien(m.ordena('p1', { q: 'pesca', i: t.orilla })); pasa(m, 5); assert.equal(j.bolsa.pescado, 3); });
 test('los isleños cambian lo acordado y dan los dos planos', () => {

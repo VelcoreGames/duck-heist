@@ -2,7 +2,7 @@
 // aparato y mandan lo que quieren hacer. Cada panadero es de su dueño: al salir se lleva su mochila, como en Terraria.
 import { completa } from '../motor/aspecto.ts';
 import { MAR } from '../motor/carta.ts';
-import { C, ISLAS, LISTA_EFECTOS, type Bolsa, type Efecto, type Isla, type Niveles } from '../motor/datos.ts';
+import { C, ISLAS, LISTA_EFECTOS, type Bolsa, type Efecto, type Encargo, type Isla, type Niveles } from '../motor/datos.ts';
 import { guardaPanadero, Motor, nuevoMapa, r2 } from '../motor/motor.ts';
 import { aTira, abreTierra, guardaTierra, ij, lejos, libre, techa, type TierraGuardada } from '../motor/mundo.ts';
 import type { Aspecto, Clima, Criatura, Estado, Jugador, Mapa, Orden, Panadero, Pose, Suceso } from '../motor/tipos.ts';
@@ -86,7 +86,7 @@ export class Anfitrion {
       const j = v.dentro ? m.gente.get(v.id) : undefined; if (!j) { this.cable.manda(v.cable, v.enlace.arma(null, via)); continue; }
       if (j.ex || j.ey) { v.enlace.pasa('empuja', r2(j.ex), r2(j.ey)); j.ex = j.ey = 0; }
       const d = JSON.stringify([j.bolsa, j.niv]); if (d !== v.dicho) { v.dicho = d; v.enlace.pasa('bolsa', j.bolsa, j.niv); } const k = JSON.stringify(cuentas(m.mapa)); if (k !== v.cuentas) { v.cuentas = k; v.enlace.pasa('cuentas', cuentas(m.mapa)); }
-      const ch = m.animales.filter(a => a.tipo === 'chango' && a.isla === j.isla).map(a => [a.id, a.nombre ?? '', a.dueno ?? '']), kc = JSON.stringify(ch); if (kc !== v.changos) { v.changos = kc; v.enlace.pasa('changos', ch); }
+      const ch = m.animales.filter(a => a.tipo === 'chango' && a.isla === j.isla).map(a => [a.id, a.nombre ?? '', a.dueno ?? '', a.orden ?? '']), kc = JSON.stringify(ch); if (kc !== v.changos) { v.changos = kc; v.enlace.pasa('changos', ch); }
       this.cable.manda(v.cable, v.enlace.arma(this.foto(j, v), via));
     }
   }
@@ -104,7 +104,7 @@ export class Anfitrion {
 // ---- de quien entra
 export type Va = 'tocando' | 'bajando' | 'dentro' | 'perdido' | 'llena' | 'version' | 'repetido' | 'cerrado';
 export class Invitado {
-  va: Va = 'tocando'; motor: Motor | null = null; yo: Jugador | null = null; de = ''; cable: Linea; private enlace: Enlace<FCasa> | null = null; private p: Panadero; private cambio: (v: Va) => void; private muda = 0; private proxima = 0; private n = 0; private casa = ''; private quejas: string[] = []; private animales = new Map<number, Criatura>(); private nombres = new Map<number, [string, string]>(); private nace = performance.now(); private cuadro = 0;
+  va: Va = 'tocando'; motor: Motor | null = null; yo: Jugador | null = null; de = ''; cable: Linea; private enlace: Enlace<FCasa> | null = null; private p: Panadero; private cambio: (v: Va) => void; private muda = 0; private proxima = 0; private n = 0; private casa = ''; private quejas: string[] = []; private animales = new Map<number, Criatura>(); private nombres = new Map<number, [nombre: string, dueno: string, orden: Encargo | '']>(); private nace = performance.now(); private cuadro = 0;
   constructor(p: Panadero, codigo: string, tiende: Tiende, yo: string, cambio: (v: Va) => void) {
     this.p = p; this.cambio = cambio;
     this.cable = tiende(codigo, 'entra', yo, { entra: (id, s) => { this.casa = id; this.enlace = new Enlace(s); this.proxima = 0; this.enlace.pasa('yo', this.yo ? guardaPanadero(this.yo) : this.p); if (this.va !== 'dentro') this.pon('bajando'); }, llega: (_, q) => this.llega(q), noEntra: q => this.pon(q), seFue: () => this.pon('cerrado') });
@@ -129,7 +129,7 @@ export class Invitado {
     if (q === 'isla') { m.mapa.islas[d[0] as Isla] = abreTierra(m.sitio(d[0] as Isla), d[1] as TierraGuardada, m.mapa.semilla); return; }
     if (q === 'muda') { const [n, isla, x, y] = d as [number, Isla, number, number]; if (!this.yo) { m.mapa.donde[this.p.id] = { isla, x, y }; this.yo = m.entra(this.p); } const j = this.yo; if (j.isla !== isla) { this.animales.clear(); m.animales = []; } if (isla === 'mar' && j.isla !== 'mar') { j.vx = j.vy = 0; j.desde = j.isla; } j.isla = isla; j.x = x; j.y = y; j.ex = j.ey = 0; this.muda = n; m.pasa('mudanza', { j: j.id }); this.pon('dentro'); return; }
     if (q === 'gente') { const ids = new Set<string>(); for (const [id, nombre, aspecto, niv] of d[0] as [string, string, Aspecto, Niveles][]) { ids.add(id); if (id === this.yo?.id) continue; const j = m.gente.get(id) ?? this.otro(m, id, nombre, aspecto); j.nombre = nombre; j.aspecto = aspecto; j.niv = niv; } for (const id of m.gente.keys()) if (!ids.has(id) && id !== this.yo?.id) m.gente.delete(id); return; }
-    if (q === 'changos') { for (const [id, nombre, dueno] of d[0] as [number, string, string][]) { this.nombres.set(id, [nombre, dueno]); const c = this.animales.get(id); if (c) { c.nombre = nombre; if (dueno) c.dueno = dueno; else delete c.dueno; } } return; }
+    if (q === 'changos') { for (const [id, nombre, dueno, orden] of d[0] as [number, string, string, Encargo | ''][]) { this.nombres.set(id, [nombre, dueno, orden]); const c = this.animales.get(id); if (c) { c.nombre = nombre; if (dueno) c.dueno = dueno; else delete c.dueno; if (orden) c.orden = orden; else delete c.orden; } } return; }
     const j = this.yo; if (!j) return;
     if (q === 'bolsa') { j.bolsa = d[0] as Bolsa; j.niv = d[1] as Niveles; } else if (q === 'cuentas') Object.assign(m.mapa, d[0]); else if (q === 'no') this.quejas.push(String(d[0])); else if (q === 'empuja') { j.ex = d[0] as number; j.ey = d[1] as number; }
     else if (q === 'c') { const t = m.mapa.islas[d[0] as Isla]; if (!t) return; for (const [i, c, p, cr, co] of d[1] as [number, number, number, [number, number] | 0, Bolsa | 0][]) { t.cosa[i] = c; t.piso[i] = p; if (cr) t.crece.set(i, cr); else t.crece.delete(i); if (co) t.cofres.set(i, co); else t.cofres.delete(i); t.dano.delete(i); } techa(t); t.ver++; }
@@ -151,7 +151,7 @@ export class Invitado {
         const { a, b, k } = q, B = b.f ?? a.f, mez = (x: number, y: number) => Math.abs(x - y) > 4 ? y : x + (y - x) * k; m.mapa.t = mez(a.f.t, B.t);
         const antesJ = new Map(a.f.j.map(g => [g[0], g])); for (const g of B.j) { const o = m.gente.get(g[0]); if (!o) continue; const p = antesJ.get(g[0]) ?? g; o.isla = ISLAS[g[1]] ?? o.isla; o.x = mez(p[2], g[2]); o.y = mez(p[3], g[3]); o.dir = g[4]; o.anda = !!g[5]; const po = POSES[g[6]] ?? 'quieto'; if (po !== o.pose || g[7] < o.poseT - .2) o.poseT = g[7]; else o.poseT += dt; o.pose = po; o.vida = g[8]; o.caido = !!g[9]; o.duerme = g[10]; o.pesca = g[11] >= 0 ? { i: g[11], falta: 1 } : null; }
         const antes = new Map(a.f.a.map(g => [g[0], g])), hay = new Set<number>(); for (const g of B.a) {
-          hay.add(g[0]); const p = antes.get(g[0]) ?? g; let c = this.animales.get(g[0]); if (!c) { const n = this.nombres.get(g[0]); c = { id: g[0], tipo: TIPOS[g[1]] ?? 'jabali', isla: j.isla, x: g[2], y: g[3], dir: g[4], vida: g[8], max: g[12], est: 'vaga', t: 0, anda: false, herido: 0, ex: 0, ey: 0, cansa: 0, ...(n && { nombre: n[0], ...(n[1] && { dueno: n[1] }) }) }; this.animales.set(g[0], c); }
+          hay.add(g[0]); const p = antes.get(g[0]) ?? g; let c = this.animales.get(g[0]); if (!c) { const n = this.nombres.get(g[0]); c = { id: g[0], tipo: TIPOS[g[1]] ?? 'jabali', isla: j.isla, x: g[2], y: g[3], dir: g[4], vida: g[8], max: g[12], est: 'vaga', t: 0, anda: false, herido: 0, ex: 0, ey: 0, cansa: 0, ...(n && { nombre: n[0], ...(n[1] && { dueno: n[1] }), ...(n[2] && { orden: n[2] }) }) }; this.animales.set(g[0], c); }
           c.isla = j.isla; c.x = mez(p[2], g[2]); c.y = mez(p[3], g[3]); c.dir = g[4]; c.anda = !!g[5]; c.est = ESTADOS[g[6]] ?? 'vaga'; c.t = g[7]; c.vida = g[8]; c.max = g[12]; c.herido = g[9] ? .18 : 0; c.furia = !!g[10]; c.cansa = g[11] ? .6 : 0;
         }
         for (const id of this.animales.keys()) if (!hay.has(id)) this.animales.delete(id); m.animales = [...this.animales.values()]; const at = new Map(a.f.b.map(g => [g[0], g])); m.tiros = B.b.map(g => { const p = at.get(g[0]) ?? g; return { id: g[0], isla: j.isla, x: mez(p[1], g[1]), y: mez(p[2], g[2]), vx: 0, vy: 0, t: 1, golpe: 0 }; });
