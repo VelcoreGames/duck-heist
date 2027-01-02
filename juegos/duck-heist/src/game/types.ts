@@ -425,6 +425,10 @@ export interface EndlessState {
   hazardWarning:number;
   hazardCooldown:number;
   milestone:string|null;
+  /** Puros jefes: cada ronda es una pelea contra un jefe, o contra dos. Ver src/puros. */
+  jefes:boolean;
+  /** Puros jefes: a quiénes ya te enfrentaste y cuántas veces se enfureció el de ahora. */
+  vistos:string[];furia:number;
 }
 
 export interface Settings {
@@ -456,6 +460,8 @@ export interface CareerStats {
   runs:number; wins:number; deaths:number; abandoned:number; endlessRuns:number;
   totalEnemies:number; totalBosses:number; totalDamage:number; totalDamageTaken:number;
   totalRooms:number; totalPlayFrames:number; bestEndlessRound:number; bestFloor:number;
+  /** La pelea más lejana en Puros jefes. */
+  mejorPelea:number;
   difficulty:Record<DifficultyMode,DifficultyCareerRecord>;
   weapons:Record<string,WeaponCareerStat>;
   items:Record<string,ItemCareerStat>;
@@ -470,6 +476,8 @@ export interface RunHistoryEntry {
   nivel?:number;
   /** Dónde fue, si no fue en el banco. */
   lugar?:Exclude<Lugar,'banco'>;
+  /** Fue en Puros jefes: `round` es la pelea. */
+  jefes?:true;
 }
 
 export type ContractMetric='runs'|'wins'|'enemies'|'bosses'|'damage'|'rooms'|'endlessRuns';
@@ -760,6 +768,8 @@ export interface GameEngine {
   pendingMode: GameMode;
   endless: EndlessState;
   endlessRecords: Record<DifficultyMode,EndlessRecord>;
+  /** Con `pendingMode` en Sin fin: si lo que escogiste en la guarida es Puros jefes. Sus récords y su guardado van aparte. */
+  soloJefes:boolean;jefesRecords:Record<DifficultyMode,EndlessRecord>;jefesGuardado:{ronda:number;dif:DifficultyMode;quien:Quien}|null;
   endlessCheckpointRound:number;
   endlessCheckpointDifficulty:DifficultyMode|null;
   heistCheckpointFloor:number;
