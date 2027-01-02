@@ -71,6 +71,14 @@ test('el invitado platica y liga en el pueblo de su amigo, y cambiarse de ropa s
     const as = { ...completa(b.yo!.aspecto), sexo: 1, peinado: 8, mandil: 0 }; b.manda({ q: 'aspecto', a: as }); await espera(300); assert.deepEqual(completa(j.aspecto), as); assert.deepEqual(completa(b.saca()!.aspecto), as);
   } finally { fin(); a.cierra(); }
 });
+test('cada quien manda a sus changos, y la orden se ve en los dos lados', async () => {
+  const { m, yo, a, gente: [b], fin } = await juega(.15);
+  try {
+    const j = m.gente.get('visita0')!, [x, y] = m.animales.filter(q => q.tipo === 'chango' && q.isla === 'naufragio'); m.animales = m.animales.filter(q => q === x || q === y); x.dueno = 'visita0'; y.dueno = 'casa0'; for (const [q, d] of [[x, j], [y, yo]] as const) { q.est = 'sigue'; q.x = d.x; q.y = d.y; } await espera(500); const suyo = () => b.motor!.animales.find(q => q.id === x.id)!; assert.equal(suyo().dueno, 'visita0'); assert.equal(suyo().orden, undefined);
+    b.manda({ q: 'manda', c: -1, e: 'espera' }); await espera(500); assert.equal(x.orden, 'espera'); assert.equal(y.orden, undefined, 'el de su amigo sigue igual'); assert.equal(suyo().orden, 'espera', 'el invitado ve su orden'); assert.ok(b.motor!.sucesos.some(s => s.q === 'manda' && s.c === 'espera' && s.n === 1 && s.i === x.id));
+    b.manda({ q: 'manda', c: y.id, e: 'tala' }); await espera(500); assert.match(b.queja() ?? '', /no es tuyo/); assert.equal(y.orden, undefined); b.manda({ q: 'manda', c: x.id, e: 'sigue' }); await espera(500); assert.equal(x.orden, undefined); assert.equal(suyo().orden, undefined);
+  } finally { fin(); a.cierra(); }
+});
 test('si quien abrió cierra, los invitados se enteran y conservan su mochila; una orden rara no tira nada', async () => {
   const { m, a, gente: [b], fin } = await juega(0);
   try { for (const o of [{ q: 'construye', p: 'nada', i: 5 }, { q: 'come' }, { q: 'pica', i: 'x' }, null, { q: 'trueca', o: 'nadie', n: 9 }]) b.manda(o as never); await espera(300); assert.ok(m.gente.has('visita0')); a.cierra(); await espera(100); assert.equal(b.va, 'cerrado'); assert.equal(b.saca()!.bolsa.madera, 40); } finally { fin(); }

@@ -9,7 +9,7 @@ import { VERSION } from '../version.ts';
 
 export const useGustos = () => useSyncExternalStore(oyeGustos, gustos);
 export const completa = () => { if (!document.fullscreenElement && !enPc) return void deLado(); try { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); } catch { /* no se puede aquí */ } };
-const TECLAS: [string[], string][] = [[['W', 'A', 'S', 'D'], 'Caminar y navegar, igual que las flechas'], [['E', 'Clic'], 'Hacer lo que toca. Déjalo picado para seguir'], [['F'], 'Comer'], [['I'], 'Mochila'], [['B'], 'Construir'], [['X'], 'Quitar lo construido'], [['M'], 'Mapa y carta'], [['Esc'], 'Pausa, o cerrar una ventana']];
+const TECLAS: [string[], string][] = [[['W', 'A', 'S', 'D'], 'Caminar y navegar, igual que las flechas'], [['E', 'Clic'], 'Hacer lo que toca. Déjalo picado para seguir'], [['F'], 'Comer'], [['I'], 'Mochila'], [['B'], 'Construir'], [['X'], 'Quitar lo construido'], [['R'], 'Órdenes a tus changos'], [['M'], 'Mapa y carta'], [['Esc'], 'Pausa, o cerrar una ventana']];
 type Parte = 'sonido' | 'pantalla' | 'controles'; let quedo: Parte = 'sonido';
 /** La pantalla completa también se quita con Esc o con el gesto de atrás: se pregunta al navegador, no se recuerda. */
 const oyeTodo = (f: () => void) => { document.addEventListener('fullscreenchange', f); return () => document.removeEventListener('fullscreenchange', f); }, estaTodo = () => !!document.fullscreenElement;

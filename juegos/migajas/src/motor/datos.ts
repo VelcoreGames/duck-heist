@@ -175,6 +175,18 @@ export const NOMBRE_PLANO: Record<Plano, string> = { trampa: 'Plano de la trampa
 
 // ---- criaturas
 export const CHANGO = { pide: 3, rapido: 3.5, golpe: 3, trabajo: 1, cada: .95 } as const;
+/** Lo que se le puede mandar a un chango. Sin orden solo sigue a su panadero y lo defiende. Se guarda el lugar que ocupa aquí: lo nuevo va al final. */
+export const ENCARGOS = ['sigue', 'ayuda', 'tala', 'pica', 'junta', 'espera'] as const;
+export type Encargo = typeof ENCARGOS[number];
+/** `uno` y `varios` van después del nombre: «Canela te sigue». */
+export const ENCARGO: Record<Encargo, { nombre: string; dice: string; icono: string; uno: string; varios: string }> = {
+  sigue: { nombre: 'Sígueme', dice: 'Va contigo y te defiende, sin trabajar', icono: 'signo:huella', uno: 'te sigue', varios: 'te siguen' },
+  ayuda: { nombre: 'Ayúdame', dice: 'Hace lo mismo que tú mientras trabajas', icono: 'signo:ayuda', uno: 'te va a ayudar', varios: 'te van a ayudar' },
+  espera: { nombre: 'Quédate aquí', dice: 'Cuida este lugar de los jabalíes', icono: 'signo:banderin', uno: 'se queda aquí', varios: 'se quedan aquí' },
+  tala: { nombre: 'Tala', dice: 'Corta los árboles que estén cerca', icono: 'util:hacha:1', uno: 'va a talar', varios: 'van a talar' },
+  pica: { nombre: 'Pica piedra', dice: 'Saca piedra y el metal que aguante tu pico', icono: 'util:pico:1', uno: 'va a picar piedra', varios: 'van a picar piedra' },
+  junta: { nombre: 'Recoge', dice: 'Junta fruta, fibra, trigo y tus cosechas', icono: 'signo:mano', uno: 'va a recoger', varios: 'van a recoger' },
+};
 export const RANCIO = { vida: 80, descuido: 14, golpe: 18, porAmigo: 48, rapido: 2.5 } as const;
 
 // ---- historia
