@@ -107,7 +107,7 @@ const mix4 = (R, c, t) => R.map(q => mix(q, c, t));
 const HOMBRO = [[-9, -73], [10, -73]], HOMBRO_E = [[11.5, -72], [-14.5, -71]], LB = 17, LA = 16.5;
 const CODO = new WeakMap();
 function brazo(l, k, i, hx, hy, atras = false) {
-  const [sx, sy] = (atras ? HOMBRO_E : HOMBRO)[i]; let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || .01; const e = d > LB + LA - .6 ? (LB + LA - .6) / d : d < 8 ? 8 / d : 1; hx = Math.round(sx + dx * e); hy = Math.round(sy + dy * e);
+  let [sx, sy] = (atras ? HOMBRO_E : HOMBRO)[i]; if (atras && i) sx += clamp((hx + 5) / 25, 0, 1) * 17; /* al cruzar, el hombro acompaña al brazo */ let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || .01; const e = d > LB + LA - .6 ? (LB + LA - .6) / d : d < 8 ? 8 / d : 1; hx = Math.round(sx + dx * e); hy = Math.round(sy + dy * e);
   const c = pieza('b' + lookKey(l) + k + '|' + i + (atras ? 'e' : 'f') + hx + '|' + hy, () => {
     dx = hx - sx; dy = hy - sy; d = Math.hypot(dx, dy); const a = (LB * LB - LA * LA + d * d) / (2 * d), h = Math.sqrt(Math.max(0, LB * LB - a * a)), bx = sx + dx * a / d, by = sy + dy * a / d, [ex, ey] = [[bx - dy * h / d, by + dx * h / d], [bx + dy * h / d, by - dx * h / d]].sort((p, q) => { const v = atras && !i ? -.8 : .5; return (q[1] - q[0] * v) - (p[1] - p[0] * v); })[0], g = (x, y) => Math.atan2(-y, x) * 180 / Math.PI;
     const T = l.err ? 1 : traje(l), o = { osc: i && !atras ? .74 : 1 }, c = new Relieve(112, 104, k, sx + 56, 0 - sy + 52).brazo(T, sx, sy, ex, ey, hx, hy, g(ex - sx, ey - sy), g(hx - ex, hy - ey), atras ? null : 'h' + T + 'f' + i, l.err, o).canvas([paleta(l)], { ex: l.err ? 1.15 : 1 }); CODO.set(c, [ex, ey]); return c;
@@ -163,7 +163,8 @@ class Luchador {
   /* ¿la mano i es la del lado izquierdo de la pantalla? (sin contar el espejo del rival) */
   izq(i) { return this.atras ? i === 1 : i === 0; }
   get doble() { const [a, b] = this.W; return a && !b && DOBLE.includes(a.f); }
-  guardia(i, w) { if (w && w.f === 'arco' && !this.atras && !i && !this.W[1]) return [16, -64, 14]; if (!i && w && this.doble) return this.atras ? [21, -57, w.f === 'lanza' ? 40 : 66] : [16, -56, w.f === 'lanza' ? 26 : 58]; return (this.atras ? GUARDIA_E : GUARDIA)[w ? w.f : 'guanteletes'][i]; }
+  /* de espaldas con dos armas, ambas apuntan al rival: la izquierda arriba, con el brazo por delante del cuerpo, y la derecha abajo */
+  guardia(i, w) { if (this.atras && this.W[0] && this.W[1] && w) return i ? w.f === 'escudo' ? [34, -70, 90] : w.f === 'guanteletes' ? [32, -76, 40] : [29, -76, 54] : w.f === 'escudo' ? [30, -54, 90] : [31, -50, w.f === 'guanteletes' ? 20 : 26]; if (w && w.f === 'arco' && !this.atras && !i && !this.W[1]) return [16, -64, 14]; if (!i && w && this.doble) return this.atras ? [21, -57, w.f === 'lanza' ? 40 : 66] : [16, -56, w.f === 'lanza' ? 26 : 58]; return (this.atras ? GUARDIA_E : GUARDIA)[w ? w.f : 'guanteletes'][i]; }
   /* la guardia cambia poco a poco cuando cambia el arma */
   update(dt, W) { this.W = W; if (this.blanco > 0) this.blanco -= dt; if (this.barre > 0) this.barre -= dt; if (AEREAS.includes(this.p)) this.aire = 160; else if (this.aire > 0) this.aire -= dt; const C = CADERA[this.l.err ? 0 : this.postura], qc = Math.min(1, dt / 40), e = this.estampa; for (const z of [0, 1]) this.cad[z] += (C[z] - this.cad[z]) * qc; if (this.p === null) this.inc += (e[1] + this.cansa * 8 - this.inc) * Math.min(1, dt / 90); const q = Math.min(1, dt / 110); for (const i of [0, 1]) { const t = this.guardia(i, W[i]), g = this.g[i] ||= [...t]; for (let k = 0; k < 3; k++) g[k] += (t[k] - g[k]) * q; } }
   /* posición de la mano i en unidades y ángulo del arma */
