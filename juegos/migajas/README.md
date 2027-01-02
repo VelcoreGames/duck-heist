@@ -26,7 +26,7 @@ node --test pruebas/*.test.ts                                  # reglas, histori
 NODE_PATH=$(npm root -g) node pruebas/navegador.cjs http://localhost:5210/migajas/ [escena…]   # el juego de verdad, en PC y celular
 ```
 
-Las escenas del navegador son `empieza`, `pan`, `muere`, `isla`, `viaje`, `mar_cel`, `mar_chico`, `semilla`, `enlace`, `iguales`, `celular`, `chico`, `depie`, `amigos`, `pueblo`, `pueblo_cel` y `nube`. La última guarda un mapa de prueba en la nube de verdad.
+Las escenas del navegador son `empieza`, `pan`, `muere`, `isla`, `viaje`, `mar_cel`, `mar_chico`, `semilla`, `enlace`, `iguales`, `celular`, `chico`, `depie`, `amigos`, `pueblo`, `pueblo_cel` y `nube`. La última guarda en la nube de verdad, siempre encima de la misma partida, «prueba mydjlu1v»: no la borres ni crees otras.
 
 ## Publicar una versión
 
