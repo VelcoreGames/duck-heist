@@ -21,7 +21,7 @@ import type { Estado, Modo, PartidaJuntos } from './partida';
 import { COLORES } from './pinta';
 
 /** `corto` va en los botones de quien abrió; `nombre`, en lo que leen los demás. */
-const JUEGOS: { id: string; modo: Modo; sitio: Lugar; corto: string; nombre: string }[] = [{ id: 'atraco', modo: 'atraco', sitio: 'banco', corto: 'Banco', nombre: 'Atraco al banco' }, { id: 'tren', modo: 'atraco', sitio: 'tren', corto: 'Tren', nombre: 'El tren del pan' }, { id: 'sucursal', modo: 'atraco', sitio: 'sucursal', corto: 'Sucursal', nombre: 'La sucursal' }, { id: 'sinfin', modo: 'sinfin', sitio: 'banco', corto: 'Sin fin', nombre: 'Sin fin' }];
+const JUEGOS: { id: string; modo: Modo; sitio: Lugar; corto: string; nombre: string; aviso?: string }[] = [{ id: 'atraco', modo: 'atraco', sitio: 'banco', corto: 'Banco', nombre: 'Atraco al banco' }, { id: 'tren', modo: 'atraco', sitio: 'tren', corto: 'Tren', nombre: 'El tren del pan', aviso: 'Más difícil que el banco.' }, { id: 'sucursal', modo: 'atraco', sitio: 'sucursal', corto: 'Sucursal', nombre: 'La sucursal', aviso: 'Atraco corto: tres pisos.' }, { id: 'sinfin', modo: 'sinfin', sitio: 'banco', corto: 'Sin fin', nombre: 'Sin fin' }];
 const va = (s: Estado) => JUEGOS.find(j => j.modo === s.modo && (s.modo === 'sinfin' || j.sitio === s.sitio))!;
 const junta = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
 
@@ -47,8 +47,8 @@ export function Sala({ s, p, manda, sal }: { s: Estado; p: PartidaJuntos; manda(
         <div className="jt-quien" role="group" aria-label="Con quién entras">{BANDA.map(c => <Boton key={c.id} id={'quien-' + c.id} tipo="limpio" aria-label={c.nombre} aria-pressed={yo.quien === c.id} apagado={!libre(e, c.id)} porque={`${c.nombre} sigue en una celda. Busca su celda en un atraco.`} onClick={() => cambia(nombre, c.id)}><Pollito aspecto={c.id === 'pollito' ? e.equippedSkin : c.id} ancho={amplio ? 68 : 40} /></Boton>)}</div></section>
       <section className="jt-arranca"><h2>Qué juegan</h2>
         {s.mando ? <div className="jt-modo" role="group" aria-label="Qué juegan">{JUEGOS.map(j => <Boton key={j.id} id={'modo-' + j.id} tipo="limpio" aria-pressed={va(s) === j} aria-label={j.nombre} onClick={() => p.ponModo(j.modo, j.sitio)}>{j.corto}</Boton>)}</div> : <p className="jt-van">{va(s).nombre}</p>}
-        {va(s).id === 'tren' && <p className="jt-aviso">Más difícil que el banco.</p>}{va(s).id === 'sucursal' && <p className="jt-aviso">Atraco corto: tres pisos.</p>}
-        {s.mando ? <div className="jt-dureza"><Boton id="menos" aria-label="Otra dificultad" onClick={() => dificultad(-1)}><Signo de="atras" ancho={amplio ? 20 : 16} color="#fff3d8" /></Boton><b aria-live="polite">{DIFICULTAD_DE[s.dificultad]}</b><Boton id="mas" aria-label="Siguiente dificultad" onClick={() => dificultad(1)}><span className="jt-voltea"><Signo de="atras" ancho={amplio ? 20 : 16} color="#fff3d8" /></span></Boton></div>
+        {va(s).aviso && (amplio || !s.mando) && <p className="jt-aviso">{va(s).aviso}</p>}
+        {s.mando ? <div className="jt-dureza"><Boton id="menos" aria-label="Otra dificultad" onClick={() => dificultad(-1)}><Signo de="atras" ancho={amplio ? 20 : 16} color="#fff3d8" /></Boton><div className="jt-nivel"><b aria-live="polite">{DIFICULTAD_DE[s.dificultad]}</b>{!amplio && va(s).aviso && <p className="jt-aviso">{va(s).aviso}</p>}</div><Boton id="mas" aria-label="Siguiente dificultad" onClick={() => dificultad(1)}><span className="jt-voltea"><Signo de="atras" ancho={amplio ? 20 : 16} color="#fff3d8" /></span></Boton></div>
           : <div className="jt-dureza es-fija"><b>Dificultad: {DIFICULTAD_DE[s.dificultad].toLowerCase()}</b></div>}
         {s.mando ? <Boton id="empezar" tipo="primario" principal={!solo} apagado={solo} porque="Falta al menos un amigo." onClick={() => p.empieza()}>Empezar</Boton> : <p className="jt-espera"><i className="jt-puntos" aria-hidden="true" />Esperando</p>}
       </section>

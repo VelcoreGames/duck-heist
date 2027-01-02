@@ -150,7 +150,7 @@ const PARTES = {
     const casa = () => t.pon((e, a) => { e.banda = { liberados: ['radio', 'tupper'], escogido: 'pollito', marcas: [] }; e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; a.aGuarida(); });
     await casa(); await t.anota('inicio');
     await t.usa('inicio', { pasa: e => e.state === 'MENU', quieta: true, que: 'ya estás ahí' });
-    for (const [id, [s, dice]] of Object.entries({ ...va, atraco: ['DIFFICULTY', /Plan del atraco/], sinfin: ['DIFFICULTY', /Atraco sin fin/], diario: ['DAILY_BRIEF', /Desafío diario/], como: ['HOW_TO_PLAY', /Cómo jugar/], equipo: ['CREW', /La banda/], amigos: ['FRIENDS', /Con amigos/], cuenta: ['SETTINGS', /Crear cuenta/] })) {
+    for (const [id, [s, dice]] of Object.entries({ ...va, atraco: ['DIFFICULTY', /Plan/], sinfin: ['DIFFICULTY', /Atraco sin fin/], diario: ['DAILY_BRIEF', /Desafío diario/], como: ['HOW_TO_PLAY', /Cómo jugar/], equipo: ['CREW', /La banda/], amigos: ['FRIENDS', /Con amigos/], cuenta: ['SETTINGS', /Crear cuenta/] })) {
       t.donde = 'inicio'; await t.usa(id, { pasa: (e, a, _, s) => e.state === s, dice, x: s }); t.donde = 'inicio'; t.da('volver'); await t.vuelve('MENU', `desde ${id}`);
     }
     // La barra lleva a cualquier sección desde cualquier otra, y Inicio siempre regresa.

@@ -463,7 +463,7 @@ export class PartidaJuntos implements Juntos {
     if (q.sinFin) { startEndlessGame(e, this.quien); this.trasEntrar(); if (q.modo !== 'empieza') this.alDia(this.datos?.r?.r ?? 1); return; }
     e.lugar = lugarDe(q.mapa.f); startGame(e, this.quien, 0); if (q.modo === 'empieza') return;
     // Llegó tarde: trae algo de lo que ya se habrían ganado los demás.
-    const tren = esTren(q.mapa.f), piso = q.idx < 0 ? tren ? 3 : 5 : donde(q.idx).n - 1, armas = Object.keys(WEAPONS).filter(k => k !== e.player.weapons[0]?.id); for (let i = 0; i < piso; i++) { let id = rollItem(e); for (let n = 0; n < 12 && (!ITEMS[id] || e.player.items.includes(id)); n++) id = rollItem(e); if (ITEMS[id]) grantItem(e, id); }
+    const tren = esTren(q.mapa.f), piso = q.idx < 0 ? donde(q.mapa.f).de - 1 : donde(q.idx).n - 1, armas = Object.keys(WEAPONS).filter(k => k !== e.player.weapons[0]?.id); for (let i = 0; i < piso; i++) { let id = rollItem(e); for (let n = 0; n < 12 && (!ITEMS[id] || e.player.items.includes(id)); n++) id = rollItem(e); if (ITEMS[id]) grantItem(e, id); }
     if (piso) e.player.weapons[1] = { ...WEAPONS[armas[Math.floor(Math.random() * armas.length)]] }; e.player.crumbs += (tren ? equivale(TREN + piso) : piso) * 12; e.pickupCard = null; e.run.floorReached = piso + 1; e.state = GameState.PLAYING; e.player.iFrames = 120; this.juntoAAlguien();
   }
   /** Llegó tarde a Sin fin: trae algo por las cajas que ya escogieron los demás. */
@@ -686,7 +686,7 @@ export class PartidaJuntos implements Juntos {
     return {
       fase: this.fase, mando: !this.espejo, lugar: this.lugar, codigo: this.cable.codigo, gente: [yo, ...otros].sort((a, b) => a.lugar - b.lugar), dificultad: this.dificultad, como: this.como, unido, callado: this.callado, corre: this.corre, caido: p.hp <= 0,
       meAyudan: p.hp <= 0 ? Math.max(0, ...this.gente.map(g => g?.aqui && g.aQuien === this.lugar ? g.levanta : 0)) : 0, ayudo: this.ayuda, esperan: this.quietos && this.enJuego && performance.now() - this.desdeCuando > 900 ? otros.filter(g => g.presente && !g.aqui).map(g => g.nombre) : [],
-      sale: sale ? { falta: Math.max(1, Math.ceil(sale.en / 60)), quien: sale.quien, que: sale.que, techo: sale.techo } : null, panTirado: !!e.fuga && !!this.panEn, panLejos: !!e.fuga && !!this.panEn && !!this.quiero, ms: Math.round(enlace?.rtt ?? 0), via: id ? this.cable.via(id) : 'servidor', piso: e.fuga && !esTren(e.map.floorIndex) ? 5 : e.map.floorIndex, tiempo: this.fase === 'fin' ? e.run.time : 0, monedas: this.fase === 'fin' ? this.gana.ganadas : 0, enCanal: this.cable.enCanal,
+      sale: sale ? { falta: Math.max(1, Math.ceil(sale.en / 60)), quien: sale.quien, que: sale.que, techo: sale.techo } : null, panTirado: !!e.fuga && !!this.panEn, panLejos: !!e.fuga && !!this.panEn && !!this.quiero, ms: Math.round(enlace?.rtt ?? 0), via: id ? this.cable.via(id) : 'servidor', piso: e.fuga && lugarDe(e.map.floorIndex) === 'banco' ? 5 : e.map.floorIndex, tiempo: this.fase === 'fin' ? e.run.time : 0, monedas: this.fase === 'fin' ? this.gana.ganadas : 0, enCanal: this.cable.enCanal,
       rosca: this.fase === 'fin' && e.run.rosca ? { van: e.run.rosca.van, pone: e.run.rosca.corona === null ? '' : this.nombreDe(e.run.rosca.corona), tuyo: e.run.rosca.corona === this.lugar, completa: !!e.run.rosca.completa } : null,
       modo: this.modo, sitio: this.sitio, ronda: e.endless.round, marca: this.marca, escogen: this.escogen(otros),
     };
