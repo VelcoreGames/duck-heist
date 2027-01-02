@@ -59,7 +59,7 @@ export default function Ticket() {
     ['Lo que más te pegó', n.damageBySource.projectile + n.damageBySource.contact === 0 ? 'Nada' : n.damageBySource.projectile >= n.damageBySource.contact ? 'Los disparos' : 'Los golpes'], ['Tiempo', tiempo(r.time)],
   ] : [
     [r.lugar ? 'Llegaste al tramo' : 'Llegaste al piso', `${r.floorReached} de ${r.lugar ? TRAMOS.length : TOTAL_FLOORS}`], ['Salas limpias', numero(s.roomsCleared)], ['Guardias derrotados', numero(s.enemiesDefeated)], ['Jefes', numero(r.bosses)],
-    ...(diario ? [] : [['Panes robados', numero(s.breadStolen)] as [string, ReactNode]]), ...(r.rosca ? [['Rebanadas de rosca', `${r.rosca.van} de ${REBANADAS}`] as [string, ReactNode]] : []), ['Tiempo', tiempo(r.time)],
+    ...(diario ? [] : [['Panes robados', numero(s.breadStolen)] as [string, ReactNode]]), ...(r.rosca ? [['Rebanadas de rosca', `${r.rosca.van} de ${REBANADAS}`] as [string, ReactNode]] : []), ...(!diario && r.retosVistos?.length ? [['Retos cumplidos', `${r.retos ?? 0} de ${r.retosVistos.length}`] as [string, ReactNode]] : []), ['Tiempo', tiempo(r.time)],
   ];
   // Con un nivel recién ganado, el botón ya va por el que sigue.
   const ganado = gano && !diario && !sinFin ? r.nivelGanado ?? 0 : 0, sigue = ganado && nivelVa(e) !== e.nivel ? nivelVa(e) : 0;

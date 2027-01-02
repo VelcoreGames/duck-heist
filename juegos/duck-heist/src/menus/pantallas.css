@@ -594,7 +594,10 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-mapa-ficha{width:100%}
 .mn-mapa-datos{width:100%;display:grid;gap:10px}
 .mn-mapa-datos li{display:flex;align-items:center;gap:14px;min-height:50px;padding:0 20px;background-color:var(--noche);font-size:var(--txt);text-align:left}
-.mn-mapa-datos li>.mn-px{width:30px;object-fit:contain}
+.mn-mapa-datos li>.mn-px{flex:none;width:30px;object-fit:contain}
+.mn-mapa-datos li>span{padding:9px 0 11px;line-height:1.22;text-wrap:balance}
+.mn-mapa-datos li b{margin-left:9px;white-space:nowrap;color:var(--oro)}
+[data-acomodo=compacto] .mn-mapa-datos li>span{padding:5px 0 6px;line-height:1.16}
 .mn-mapa-gps{width:100%;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:10px}
 .mn-mapa-gps .mn-boton{padding:0 4px 3px;font-size:23px}
 .mn-mapa-gps .mn-boton[aria-pressed=true]{color:var(--noche);background-color:var(--oro);box-shadow:none}

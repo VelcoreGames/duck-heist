@@ -359,6 +359,10 @@ export interface RunStats {
   ropa?:string;
   /** Fue en el tren del pan. Sin esto, en el banco. */
   lugar?:'tren';
+  /** El reto de este piso, los que ya salieron y cuántos se cumplieron: src/retos. */
+  reto?:import('../retos/retos').Reto;
+  retosVistos?:string[];
+  retos?:number;
   /** Este atraco trae Rosca de Reyes: src/rosca. Sin esto no hay nada de ella. */
   rosca?:import('../rosca/rosca').Rosca;
 }

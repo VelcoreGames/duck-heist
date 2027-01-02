@@ -1,5 +1,6 @@
 // Lo que la pantalla de juego necesita saber del motor, ya dicho en palabras. No cambia nada del
 // juego: solo lee. La regla de qué se ve en cada momento vive aquí y no en Hud.tsx.
+import { cuentaReto, dichoPaga, dichoReto, seVeReto } from '../retos/retos';
 import { ALCANCE_PAN, CADA_OLA, dichoPisos, TARJETA_PAN } from '../atraco/fuga';
 import { combinaCon, conDeCerca, diceDe, yaCombina, type Pareja } from '../objetos/objetos';
 import { aceptaSoborno, ALCANCE_SOBORNO, conSirenas, EXPLICA, nivelDeAlerta, precioSoborno, sirenas } from '../atraco/alerta';
@@ -60,6 +61,8 @@ export interface Foto {
   rosca: { van: number; /** Peleas que lleva la olla; -1 si la de este piso ya se abrió; nulo si la corona no es tuya. */ olla: number | null } | null;
   /** Acaba de salir el muñequito: a ti o a alguien más. */
   muneco: { tuyo: boolean; de: string; tren: boolean } | null;
+  /** El reto de este piso: qué pide, cómo va y qué paga. */
+  reto: { dice: string; cuenta: string | null; estado: 'va' | 'ya' | 'no'; paga: string } | null;
   modo: { ronda: number } | { puntos: number; medalla: DailyMedal; /** A qué amigo sigues en la tabla de hoy; sin puntos, ya los pasaste a todos. */ sigo: { u: string; puntos?: number } | null } | null;
   /** En el tren: lo que está por pasar (o pasando) en el vagón. */
   suceso: ReturnType<typeof seAvisa>;
@@ -257,6 +260,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     fuga: e.fuga && r.piso !== undefined ? { trozos: e.fuga.trozos, ...(esTren(r.piso) ? { faltan: dichoTechos(r.gx), masa: true } : { faltan: dichoPisos(r.piso) }) } : null,
     rosca: e.run.rosca && todo && !e.fuga ? { van: e.run.rosca.van, olla: p.corona ? yaHubo(e) ? -1 : e.run.rosca.calor : null } : null,
     muneco: fiesta && !(e.touchMode && cerca) ? { tuyo: !!p.corona, de: e.juntos?.nombreDe(e.run.rosca!.corona ?? 0) ?? '', tren: esTren(e.map.floorIndex) } : null,
+    reto: seVeReto(e, todo) && !(e.touchMode && cerca && e.run.reto!.estado === 'va') ? { dice: dichoReto(e.run.reto!), cuenta: e.run.reto!.estado === 'va' ? cuentaReto(e.run.reto!) : null, estado: e.run.reto!.estado, paga: dichoPaga(e.run.reto!) } : null,
     modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score), sigo: sigoA(e, rastro) } : null,
     suceso: seAvisa(c), letrero: especial && !seAvisa(c) && !(e.touchMode && cerca) ? especial : null,
     aviso: e.restartHold > 0 ? null : t && deQue === 'cambio' ? `${nombre(t.name)}.` : t && !calma && deQue === 'tomado' ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,

@@ -1,6 +1,8 @@
 // Lo que sale antes de jugar: empezar el atraco, llegar a un piso, dejarlo limpio y conocer al jefe.
 // Las tres primeras tapan la sala con el banco cortado (corte.ts). La del jefe pasa en la sala misma,
 // a oscuras (render.ts), y aquí solo van sus letreros. Lo que se cuenta y cómo se salta: presenta.ts.
+import { Medallita } from '../retos/Piezas';
+import { dichoPaga, dichoReto } from '../retos/retos';
 import { aspectoDe } from '../banda/banda';
 import '../menus/menus.css';
 import './hud.css';
@@ -39,7 +41,13 @@ export function deEntrada(e: GameEngine): [string, string] {
 function Limpio({ e }: { e: GameEngine }) {
   const g = ganado(e), va = donde(e.map.floorIndex), filas = ([[g.migajas, 'migaja', 'migajas'], [g.enemigos, 'guardia menos', 'guardias menos'], [g.cosas, 'objeto nuevo', 'objetos nuevos']] as const).filter(f => f[0] > 0);
   return <div className="pt-corte-ficha" data-letrero="ficha" data-limpio="" data-tren={va.tren || undefined}><small>{va.dice} limpio</small><h2>{nombre(va.nombre)}</h2>
-    {filas.length ? <><p>{g.entero ? 'Te llevas de aquí:' : 'En todo el atraco llevas:'}</p>{filas.map(([v, uno, varios]) => <p key={uno} className="pt-corte-fila"><b>{numero(v)}</b> {v === 1 ? uno : varios}</p>)}</> : <p>{va.tren ? 'Sigue hacia la máquina.' : 'Sigue bajando.'}</p>}</div>;
+    {filas.length ? <><p>{g.entero ? 'Te llevas de aquí:' : 'En todo el atraco llevas:'}</p>{filas.map(([v, uno, varios]) => <p key={uno} className="pt-corte-fila"><b>{numero(v)}</b> {v === 1 ? uno : varios}</p>)}</> : <p>{va.tren ? 'Sigue hacia la máquina.' : 'Sigue bajando.'}</p>}<RetoDePiso e={e} limpio /></div>;
+}
+
+/** Debajo del nombre del piso: el reto que toca y, al terminar, si lo cumpliste. */
+function RetoDePiso({ e, limpio }: { e: GameEngine; limpio?: boolean }) {
+  const r = e.run.reto; if (!r || r.piso !== e.map.floorIndex || limpio && r.estado !== 'ya') return null;
+  return <div className="pt-corte-reto"><Medallita ancho={28} estado={r.estado} /><p>{limpio ? <><b>Reto cumplido</b> +{dichoPaga(r)}</> : <><b>Reto</b> {dichoReto(r)}. Paga {dichoPaga(r)}.</>}</p></div>;
 }
 
 function Jefe({ e }: { e: GameEngine }) {
@@ -80,7 +88,7 @@ export default function Presentaciones({ e, cam, reloj, movil, salta, medida }: 
     {tapa && <div ref={corte} className="pt-corte"><canvas ref={lienzo} aria-hidden="true" /></div>}
     <div className="mn-lienzo" role="status">
       {calle ? <div className="pt-corte-calle" data-letrero="titulo"><h2>{titulo}</h2><p>{linea}</p></div>
-        : s === S.FLOOR_INTRO ? <div key={n} className="pt-corte-ficha" data-letrero="ficha" data-primero={va.n === 1 || undefined} data-tren={va.tren || undefined}><small>{va.dice} de {va.de}</small><h2>{nombre(va.nombre)}</h2><p>{va.tren ? DATO_TREN[tramo(n)] : DATO[n]}</p></div>
+        : s === S.FLOOR_INTRO ? <div key={n} className="pt-corte-ficha" data-letrero="ficha" data-primero={va.n === 1 || undefined} data-tren={va.tren || undefined}><small>{va.dice} de {va.de}</small><h2>{nombre(va.nombre)}</h2><p>{va.tren ? DATO_TREN[tramo(n)] : DATO[n]}</p><RetoDePiso e={e} /></div>
           : s === S.FLOOR_CLEAR ? <Limpio e={e} /> : <Jefe e={e} />}
       <span className="pt-saltar" data-letrero="seguir" data-izq={tapa && !calle && !enElTren(e) || undefined}>{tecla}<b>{sales ? movil ? 'Toca para ver el ticket' : 'Ver el ticket' : s === S.BOSS_INTRO ? movil ? 'Toca para pelear' : 'Pelear' : movil ? 'Toca para seguir' : 'Seguir'}</b></span>
     </div></div>;

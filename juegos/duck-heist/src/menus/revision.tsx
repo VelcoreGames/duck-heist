@@ -1,6 +1,7 @@
 // Revisión de los menús: abre cada pantalla en seis tamaños y comprueba que todo quepa, que se
 // llegue a todos los botones con flechas y que Volver regrese a donde debe.
 // Solo se carga con ?auditoria=1&menus=1; no viaja con el juego normal.
+import { ponReto } from '../retos/retos';
 import { armaDe } from '../taller/taller';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
@@ -28,8 +29,9 @@ const S = GameState;
 export interface Escena { nombre: string; pon(e: GameEngine, a: Acciones): void; vuelve?: GameState; soloPc?: boolean; soloCel?: boolean;
   /** Lo que esa pantalla tiene que decir o hacer, además de caber. */
   comprueba?(x: { e: GameEngine; a: Acciones; mando: Mando; caja: HTMLElement; pinta(): void; dice(): string; toca(id: string): void; acomodo(): Promise<string[]> }): (string | false)[] | Promise<(string | false)[]> }
+const conReto = (e: GameEngine, estado: 'va' | 'ya' | 'no') => { e.tutorialRun = false; ponReto(e); Object.assign(e.run.reto!, { id: 'limpias', de: 3, van: 1, estado }); };
 const enAtraco = (e: GameEngine, modo: 'heist' | 'endless' | 'daily' = 'heist') => {
-  startGame(e); e.gameMode = modo;
+  startGame(e); e.gameMode = modo; if (modo === 'heist') Object.assign(e.run, { retosVistos: ['limpias', 'rafaga', 'bolsa', 'prisa', 'jefe', 'cuidado'], retos: 4 });
   e.player.items = ['hot_sauce', 'double_yolk', 'butter', 'fortunate_plume', 'reinforced_shell', 'greasy_wings', 'monocle', 'getaway_map'];
   e.player.weapons[1] = WEAPONS.breadcrumb_shotgun; e.player.activeItem = 'emergency_quack'; e.player.bankKeys = 2; e.player.crumbs = 29;
 };
@@ -77,8 +79,9 @@ const ESCENAS: Escena[] = [
   { nombre: 'lo que llevo', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); a.irA(S.PAUSED); a.loQueLlevo(); } },
   { nombre: 'ajustes en pausa', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); a.irA(S.PAUSED); a.ajustesDesdePausa(); } },
   { nombre: 'abandonar', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); a.irA(S.PAUSED); a.confirmar('quit'); } },
-  { nombre: 'mapa', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); for (const r of e.map.rooms.values()) r.revealed = true; a.irA(S.PAUSED); a.mapa();
+  { nombre: 'mapa', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); conReto(e, 'va'); for (const r of e.map.rooms.values()) r.revealed = true; a.irA(S.PAUSED); a.mapa();
     e.mapView.selected = [...visibleRoomKeys(e)].sort((x, y) => knownPath(e, y).length - knownPath(e, x).length)[0]; } },
+  { nombre: 'mapa con el reto perdido', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); conReto(e, 'no'); a.irA(S.PAUSED); a.mapa(); } },
   { nombre: 'mapa con la celda', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); for (const r of e.map.rooms.values()) r.revealed = true; const [k, r] = [...e.map.rooms].find(([k, q]) => q.type === 'COMBAT' && k !== e.currentKey)!; r.preso = 'tupper'; r.visited = r.cleared = true; a.irA(S.PAUSED); a.mapa(); e.mapView.selected = k; } },
   { nombre: 'cambio de arma', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.swap = { itemId: 'rubber_duck_cannon', slot: 0, from: 'floor', srcIndex: 0, worldX: 0, worldY: 0 } as GameEngine['swap']; } },
   { nombre: 'cambio de arma que combina', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.player.items = ['hot_sauce', 'uranium_bread', 'recharged_quack', 'crumb_bag']; e.swap = { itemId: 'baguette_launcher', slot: 0, from: 'floor', srcIndex: 0, worldX: 0, worldY: 0 } as GameEngine['swap']; },
@@ -167,7 +170,7 @@ function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): 
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
     if (!el.closest('[data-desliza]') && (r.left < caja.left - 1 || r.top < caja.top - 1 || r.right > caja.left + m.w + 1 || r.bottom > caja.top + m.h + 1)) mal.push(`se sale: ${texto(el)}`);
     // Lo que se desliza hacia abajo puede seguir después de la orilla, pero nunca hacia los lados.
-    const lista = el.closest('[data-desliza]')?.getBoundingClientRect(); if (lista && (r.left < lista.left - 1 || r.right > lista.right + 1)) mal.push(`se sale de su lista: ${texto(el)}`);
+    const lista = el.closest('[data-desliza]:not(.mn-mapa-area)')?.getBoundingClientRect(); /* El mapa grande sí se desliza de lado. */ if (lista && (r.left < lista.left - 1 || r.right > lista.right + 1)) mal.push(`se sale de su lista: ${texto(el)}`);
     if (el.matches('button') && getComputedStyle(el).display !== 'inline' && el.scrollWidth > el.clientWidth + 2 && !el.matches('.mn-riel [aria-current]')) mal.push(`no cabe el texto: ${texto(el)}`);
     // Los botones llevan las esquinas recortadas: lo que se pase de su orilla no se ve.
     if (el.matches('button') && getComputedStyle(el).clipPath !== 'none') for (const x of el.querySelectorAll<HTMLElement>('b,small,span,canvas')) {

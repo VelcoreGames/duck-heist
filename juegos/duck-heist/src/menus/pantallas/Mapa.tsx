@@ -15,6 +15,8 @@ import { Signo } from '../iconos';
 import { Boton, Llave, Pantalla } from '../piezas';
 import { nivelMuebles, esTren } from '../../tren/tren';
 import { esFurgon } from '../../tren/salida';
+import { Medallita } from '../../retos/Piezas';
+import { conRetos, cuentaReto, dichoReto } from '../../retos/retos';
 import { Trozo } from '../../rosca/Piezas';
 import { quedaRebanada } from '../../rosca/rosca';
 import { dondeVas } from './Llevo';
@@ -45,7 +47,7 @@ export default function Mapa() {
   const cw = Math.max(tren ? amplio ? 78 : 56 : amplio ? 96 : 62, Math.min(amplio ? 168 : 110, W / cols)), ch = Math.max(46, amplio ? 0 : 44 / u, Math.min(amplio ? 132 : 92, H / filas, tren ? cw : Infinity));
   const elegido = cuartos.some(c => c.id === e.mapView.selected) ? e.mapView.selected : e.currentKey, sala = e.map.rooms.get(elegido)!;
   const camino = knownPath(e, elegido), tramos = useMemo(() => new Set(camino.slice(1).map((id, i) => [id, camino[i]].sort().join('|'))), [camino.join()]);
-  const jefe = cuartos.find(c => c.r.type === RoomType.BOSS), limpias = cuartos.filter(c => c.r.visited && c.r.cleared).length, gps = getBuild(e.player).gps;
+  const jefe = cuartos.find(c => c.r.type === RoomType.BOSS), limpias = cuartos.filter(c => c.r.visited && c.r.cleared).length, gps = getBuild(e.player).gps, reto = conRetos(e) && e.run.reto?.piso === e.map.floorIndex ? e.run.reto : null;
   useEffect(() => { area.current?.querySelector('[data-aqui]')?.scrollIntoView({ block: 'center', inline: 'center' }); }, []);
   const caminos = cuartos.flatMap(({ id, r }) => r.doors.map(d => { const v = DIR_VECTORS[d], otra = key(r.gx + v.x, r.gy + v.y); return { id, otra, r, v }; }))
     .filter(l => cuartos.some(c => c.id === l.otra) && (l.v.x + l.v.y > 0 || !e.map.rooms.get(l.otra)!.doors.some(d => key(e.map.rooms.get(l.otra)!.gx + DIR_VECTORS[d].x, e.map.rooms.get(l.otra)!.gy + DIR_VECTORS[d].y) === l.id)));
@@ -58,6 +60,7 @@ export default function Mapa() {
         <li><Llave ancho={amplio ? 30 : 22} />{cuenta(e.player.bankKeys, 'llave', 'llaves')}</li>
         <li><Signo de="bien" ancho={amplio ? 26 : 18} color="#9df07a" />{tren ? cuenta(limpias, 'vagón limpio', 'vagones limpios') : cuenta(limpias, 'sala limpia', 'salas limpias')}</li>
         <li><Signo de="mapa" ancho={amplio ? 26 : 18} color="#ff8f8f" />{e.fuga ? esTren(e.map.floorIndex) ? 'El enganche está en el furgón' : 'La calle está hasta abajo' : !jefe ? 'Falta hallar al jefe' : jefe.r.cleared ? 'Le ganaste al jefe' : 'Encontraste al jefe'}</li>
+        {reto && <li><Medallita ancho={amplio ? 26 : 18} estado={reto.estado} /><span>{reto.estado === 'va' ? <>{dichoReto(reto)}{cuentaReto(reto) && <b>{cuentaReto(reto)}</b>}</> : reto.estado === 'ya' ? 'Reto cumplido' : 'Reto perdido'}</span></li>}
       </ul>
       {gps > 0 && <div className="mn-mapa-gps" role="group" aria-label="Buscar en el mapa">{([['shop', 'Tienda'], ['boss', 'Jefe'], ['stairs', tren ? 'Paso' : 'Escaleras']] as const).map(([t, texto]) =>
         <Boton key={t} id={'gps-' + t} aria-pressed={e.mapView.gpsTarget === t} onClick={() => a.irAlAcceso(t)}>{texto}</Boton>)}</div>}

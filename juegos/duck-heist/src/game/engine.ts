@@ -42,6 +42,7 @@ import { combo } from '../atraco/combos';
 import { ardor, crece, deCerca, diceDe, golpeQueCrece, poderFuego, porCorrer, prende, RONDAS_ESCUDO } from '../objetos/objetos';
 import { aQuienBrinca, avienta, busca, calienta, desliza, frena, fuerzaDe, gatillo, palomitas, resbala, rompe, seAhoga, sueltaArma, visteBala } from '../atraco/armas';
 import { alcanza, distraido, esVuelta, nuevoTajo, pegando, picadas, puntosDe, type Tajo } from '../atraco/cerca';
+import { pasoReto, ponReto, retoUsa, sanaReto } from '../retos/retos';
 import { ALCANCE_SOBORNO, aceptaSoborno, alEntrar, bajaAlerta, mueveAlerta, pasoAlerta, ruido, sirenasDe, sobornar, suerteDeCofre, suerteDeMigajas, subeAlerta, vienenRefuerzos } from '../atraco/alerta';
 import { mideCampo, siguiente, type Campo } from '../salas/rodeo';
 import { armaPelea, frenaBala, fuerza, NUEVOS, piensaGuardia, RONDA_NUEVOS, sumaUno } from '../atraco/guardias';
@@ -72,7 +73,7 @@ import type {
 import {
   playShoot, playHit, playMetal, playPop, playPickup, playHurt, playExplosion, playDash,
   playDoorLock, playDoorUnlock, playUiMove, playUiSelect, playUiBack,
-  playEquip, playTaller, playUiOpen, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
+  playEquip, playTaller, playStamp, playUiOpen, playWeaponSwap, playBossRoar, playBossPhase, playStairs, playDeny,
   playQuack, playQuackReady, playDashReady,
   playCoin,playHeal,playRarityPickup,playRoomClear,playCritical,playEnemyDeath,playBossWin,playReturn,playBounce,playFootstep,playDoorStyle,
   playApagon, playPelea, playDanger, playVaultIntroCue, playSirena, playBossHit, playBossPart, playDefeat, playBreak, playCoins, playEnemyShot, playGuards, playHeartbeat, playKey, playShield, playThrow, playVan, playWallHit, setSoundPlace, playRosca, playEnganche, playJefe, playViaje, playTecho, playTic, playPatrullas,
@@ -985,6 +986,7 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine), nive
   engine.overlayLabels = [];
   engine.transition = { active: false, timer: 0, total: 22, dir: null, targetKey: null };
   enterRoom(engine, engine.map.startKey, null);
+  ponReto(engine);
   engine.floorIntroTimer = 110;
   if(engine.run.rosca){engine.toast='HOY HAY ROSCA';engine.toastTimer=110+260;}
   engine.state = GameState.FLOOR_INTRO;
@@ -1341,6 +1343,7 @@ function restoreCommonHeistCheckpoint(engine:GameEngine,cp:any){
     weaponIds:Array.isArray(savedRun.weaponIds)?savedRun.weaponIds:freshRun.weaponIds,
     itemIds:Array.isArray(savedRun.itemIds)?savedRun.itemIds:[],
     weaponStats:savedRun.weaponStats&&typeof savedRun.weaponStats==='object'?savedRun.weaponStats:{},
+    reto:sanaReto(savedRun.reto),retosVistos:Array.isArray(savedRun.retosVistos)?savedRun.retosVistos:[],retos:Number(savedRun.retos)||0,
   };
   engine.stats=cp.stats??{breadStolen:0,enemiesDefeated:0,roomsCleared:0,goldenCrumbs:0,floorsCleared:0};
   engine.alert=Number(cp.alert)||0;engine.alertaExplicada=cp.alertaExplicada===true;engine.letreroAlerta=null;
@@ -2115,6 +2118,12 @@ export function salirALaCalle(engine:GameEngine) {
   saveProgress(engine);
   engine.onStateChange?.(engine.state);
 }
+/** Un reto de piso se cumplió o se perdió: suena y, si pagó, brillan las migajas. */
+function alReto(engine:GameEngine,que:'ya'|'no') {
+  if(que==='no'){playDeny();return;}
+  const p=engine.player;playStamp();playCoins();spawn(engine,p.x+7,p.y+4,'spark',14,'#ffd045');
+  if(engine.run.reto?.monedas)saveProgress(engine);
+}
 /** Un aspecto que no se compra: se gana jugando. */
 function ganaRopa(engine:GameEngine,id:string) {
   if(engine.unlockedSkins.includes(id))return;
@@ -2160,6 +2169,7 @@ function loadNextFloor(engine: GameEngine) {
   if(engine.nivel<REGLA.cura)engine.player.hp=Math.min(engine.player.maxHp,engine.player.hp+DIFFICULTIES[engine.difficulty].floorHeal);
   engine.player.keyPity=0;engine.player.keyDropsFloor=0;engine.player.keyFlash=0;engine.player.manoFina=quienEs(engine.player)==='ganzua';
   enterRoom(engine,engine.map.startKey,null);
+  ponReto(engine);
   engine.floorIntroTimer = 110;
   engine.state = GameState.FLOOR_INTRO;
   engine.onStateChange?.(engine.state);
@@ -3242,6 +3252,7 @@ export function updateEngine(engine: GameEngine) {
     if(room.type===RoomType.COMBAT && random()<.12) content.pickups.push({x:CANVAS_WIDTH/2,y:198,type:'hp',value:1,lifetime:99999});
     engine.juntos?.limpio();
   }
+  pasoReto(engine,que=>alReto(engine,que));
 
   for (const d of room.doors) {
     const v=DIR_VECTORS[d],target=engine.map.rooms.get(key(room.gx+v.x,room.gy+v.y));
@@ -5127,6 +5138,7 @@ export function handleActiveItem(engine: GameEngine) {
   const content = getContent(engine);
   const rule=ACTIVE_RULES[p.activeItem], b=getBuild(p);
   if(!rule) return;
+  retoUsa(engine,que=>alReto(engine,que));
   const room=currentRoom(engine),cx=p.x+7,cy=p.y+8;
   switch(rule.action) {
     case 'quack': case 'mega': {
