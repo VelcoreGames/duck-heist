@@ -1,6 +1,6 @@
 # Chiripa
 
-45 juegos para uno, en [velcoregames.com/chiripa](https://velcoregames.com/chiripa/) y en app de Android: tableros y cartas contra la IA, solitarios, acertijos, palabras, y vista y maña. Todos llevan tres niveles. Está en español.
+46 juegos para uno, en [velcoregames.com/chiripa](https://velcoregames.com/chiripa/) y en app de Android: tableros y cartas contra la IA, solitarios, acertijos, palabras, y vista y maña. Todos llevan tres niveles. Está en español.
 
 ## Cómo está acomodado
 

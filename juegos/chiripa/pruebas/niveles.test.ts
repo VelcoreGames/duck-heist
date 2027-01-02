@@ -22,6 +22,7 @@ import { CINCO, CUATRO, GATO } from '../src/reglas/linea.ts';
 import { MANCALA } from '../src/reglas/mancala.ts';
 import { MOLINO } from '../src/reglas/molino.ts';
 import * as N from '../src/reglas/numeros.ts';
+import * as Ru from '../src/reglas/rummy.ts';
 import * as Po from '../src/reglas/poker.ts';
 import { REVERSI } from '../src/reglas/reversi.ts';
 import { TIMBIRICHE } from '../src/reglas/timbiriche.ts';
@@ -45,6 +46,7 @@ for (const parejas of [false, true]) sube('domino', [60, 80], p => { let e = D.n
 sube('brisca', [200, 200], p => { let e = Br.nuevaBrisca(); while (!Br.finBrisca(e)) e = e.mesa.length === 2 ? Br.recogeBrisca(e) : Br.ponBrisca(e, p(e)); return e.puntos[0] === 60 ? null : e.puntos[0] > 60 ? 0 : 1; });
 sube('escoba', [200, 500], p => { let e = Es.nuevaEscoba(); for (;;) { if (e.cierre) { const g = Es.ganoEscoba(e); if (g !== null) return g; e = Es.repartoEscoba(e.puntos, 1 - e.empieza, e.mano + 1); } const o = p(e); e = Es.juegaEscoba(e, o.c, o.lleva); } });
 sube('conquian', [300, 200], p => { let e = Cq.nuevoConquian(); while (e.fase !== 'fin') { const o = p(e); e = e.fase === 'tira' ? Cq.tiraConquian(e, o) : o ? Cq.bajaConquian(e, o) : Cq.pasaConquian(e); } return e.gana; });
+for (const g of [2, 3]) sube(`rummy entre ${g}`, [60, 60], p => { let e = Ru.nuevoRummy(g, 500); for (;;) { const w = Ru.ganoRummy(e); if (w !== null) return w; if (e.cierre) { e = Ru.otraRummy(e); continue; } const q = p(e) as Ru.JugadaR; e = q.que === 'mazo' ? Ru.tomaMazo(e) : q.que === 'pozo' ? Ru.tomaPozo(e, q.i) : q.que === 'baja' ? Ru.bajaRummy(e, q.b) : Ru.tiraRummy(e, q.c); } });
 sube('ultima', [300, 160], p => { let e: any = { ...Ul.nuevaUltima(2), turno: Math.random() < 0.5 ? 0 : 1 }; while (e.gana === null) { const o = p(e); e = o.c === null ? (e.tomo !== null ? Ul.pasaUltima(e) : Ul.tomaUltima(e)) : Ul.ponUltima(e, o.c, o); } return e.gana; });
 sube('poker', [200, 160], p => { let e = Po.nuevoPoker(2); for (;;) { if (e.cierre) { const q = Po.quedanPoker(e); if (q.length === 1) return q[0]; e = Po.otraManoPoker(e); continue; } e = Po.juegaPoker(e, p(e)); } });
 // Estos se prueban entre dos y entre cuatro, con dos de cada nivel.
