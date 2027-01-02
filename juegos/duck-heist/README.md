@@ -49,6 +49,8 @@ Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo 
 
 La entrada se revisa con Google prendido, que es como está en vivo: sin él mide casi 200 puntos menos y en la 1.8 no se notó que se salía de la ventana. La parte `google` ya la mide en siete ventanas de PC y dos de celular.
 
+Resultado de la 0.2.4 (Puros jefes y el arma que queda en la mano), en PC y en celular: 1,553 a 1,559 comprobaciones de los menús en cada uno de los seis tamaños, cada botón de cada menú, 625 del motor, 1,583 del sonido y 4,535 de la partida en cada aparato, cuarenta y tres situaciones entre amigos y la app, sin fallas. El mismo piloto cae casi en la misma pelea solo, en pareja, entre tres y entre cuatro. `tallerpelea`, `trenjefes` y `roscatren` fallaron una vez con la máquina cargada y pasaron solas.
+
 Resultado de la 2.2 (las entradas con las animaciones del aparato apagadas), en PC y en celular: los diez recorridos, cada botón de cada menú, los seis tamaños de menús y presentaciones, y cinco situaciones entre amigos, sin fallas.
 
 Resultado de la 2.1 (sucursal, retos, logros y objetos que combinan, con el taller de la 2.0), en PC y en celular: 1,444 a 1,450 comprobaciones de los menús en cada uno de los seis tamaños, cada botón de cada menú, los siete recorridos, 622 del motor, 1,583 del sonido y 4,396 de la partida en cada aparato, cincuenta y dos situaciones entre amigos y la app, sin fallas. Tres atracos guardados con la 1.9, con sus 110 objetos entre los tres, abren y se juegan sin perder nada. Pensar y dibujar un cuadro cuesta lo mismo que en la 1.9. `jefes` y `trenjefes` van de una en una: con dos parejas a la vez, el jefe no alcanza a hacer en nueve segundos los ataques que la prueba pide ver.
