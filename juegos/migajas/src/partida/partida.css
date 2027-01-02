@@ -33,7 +33,7 @@
 [data-lugar=cel] .consejo,[data-lugar=app] .consejo{bottom:auto;top:58%;white-space:nowrap}
 [data-forma=parado] .estado{max-width:calc(100vw - 9.2rem)}[data-forma=parado] .barra i{width:min(6.2rem,20vw)}[data-forma=parado] .reloj{display:grid;grid-template-columns:auto auto;justify-content:end;justify-items:end;gap:.4rem .35rem}[data-forma=parado] .hora{grid-column:1/-1;min-height:3.1rem}[data-forma=parado] .hora i{width:4rem}[data-forma=parado] .letrero{top:32%}[data-forma=parado] .letrero .icono{display:none}[data-forma=parado] .letrero b{font-size:2.5rem}[data-forma=parado] .jefe{top:calc(9rem + var(--si))}[data-forma=parado] .avisos{top:60%}
 [data-forma=parado] .jefe i{width:60vw}
-[data-bajo] .barra i{width:7rem;height:.9rem}[data-bajo] .meta{max-width:19rem}[data-bajo] .hora{min-height:2.75rem}[data-bajo] .letrero b{font-size:2.3rem}[data-bajo] .letrero{top:7%;width:max-content;max-width:calc(100vw - 2*min(19.6rem,36vw))}[data-bajo] .letrero b{white-space:normal;text-wrap:balance}[data-bajo] .letrero small{font-size:1.4rem;text-wrap:balance}[data-bajo] .letrero .icono{display:none}[data-bajo] .estado,[data-bajo] .reloj{top:calc(.5rem + var(--si))}
+[data-bajo] .barra i{width:7rem;height:.9rem}[data-bajo] .meta{max-width:19rem}[data-bajo] .hora{min-height:2.75rem}[data-bajo] .letrero b{font-size:2.3rem}[data-bajo] .letrero{top:calc(5.4rem + var(--si));width:max-content;max-width:min(36rem,calc(100vw - 2rem - 2*max(var(--sz),var(--sd))))}[data-bajo] .letrero b{white-space:normal;text-wrap:balance}[data-bajo] .letrero small{font-size:1.4rem;text-wrap:balance}[data-bajo] .meta{transition:opacity .2s}[data-bajo] .encima:has(.letrero) .meta{opacity:0}[data-bajo] .letrero .icono{display:none}[data-bajo] .estado,[data-bajo] .reloj{top:calc(.5rem + var(--si))}
 
 /* ---- ventanas de la partida */
 .grupos{display:flex;flex-direction:column;gap:1rem}.grupo{flex:none;display:flex;flex-direction:column;gap:.4rem}.grupos{padding:.3rem .2rem .2rem 0}[data-bajo] .grupo h3{display:none}[data-bajo] .grupos{gap:.35rem;padding-top:.15rem}[data-bajo] .grupo{flex:1 0 auto}[data-bajo] .grupo .piezas{flex:1}
@@ -63,7 +63,6 @@
 [data-bajo] .final{grid-template-columns:1.1fr 1fr;gap:.4rem 1rem}
 [data-bajo] .avisos{top:auto;bottom:calc(.8rem + var(--sa));left:47%;max-width:calc(100vw - 23rem)}[data-bajo] .zurdo .avisos{left:53%}
 [data-bajo] .platica .busto{width:7.6rem;height:6.6rem;place-items:start center}[data-bajo] .platica .busto .px{margin-top:-2.2rem}[data-bajo] .globo{font-size:1.25rem;padding:.25rem .6rem}[data-bajo] .fin{gap:.45rem}[data-bajo] .fin .icono{display:none}
-@media (max-width:800px){[data-bajo] .letrero{top:19%}[data-bajo] .letrero b{font-size:2rem}}
 
 /* ---- hablar con alguien: abajo, para que se siga viendo dónde están */
 .velo:has(>.vecino){place-items:end center;background:linear-gradient(rgb(14 10 8/0) 20%,rgb(14 10 8/.72))}.vecino .h-cuerpo{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1.1rem;padding-top:1rem}
