@@ -27,11 +27,12 @@ import { Poker } from './MesaPoker';
 import { Favores, Memorama } from './MesaMemorama';
 import { Conquian, Presidente } from './MesaNaipes';
 import { Papelitos } from './MesaPapelitos';
+import { Rummy } from './MesaRummy';
 import { Autobus, Dudo, Piramide, Pirinola, TodosLosDados } from './MesaPeda';
 import { ElRey } from './MesaRey';
 import { losDemas } from '../utiles';
 
-const JUEGOS = { veintiuna: Casa, siete: Casa, mayor: Escalera, poker: Poker, caballos: Caballos, mentirosa: Mentirosa, burro: Burro, loteria: Loteria, rey: ElRey, piramide: Piramide, autobus: Autobus, pirinola: Pirinola, presidente: Presidente, dudo: Dudo, conquian: Conquian, memorama: Memorama, papelitos: Papelitos };
+const JUEGOS = { veintiuna: Casa, siete: Casa, mayor: Escalera, poker: Poker, caballos: Caballos, mentirosa: Mentirosa, burro: Burro, loteria: Loteria, rey: ElRey, piramide: Piramide, autobus: Autobus, pirinola: Pirinola, presidente: Presidente, dudo: Dudo, conquian: Conquian, memorama: Memorama, papelitos: Papelitos, rummy: Rummy };
 
 /** Los juegos de baraja y de casino. Aquí va lo que comparten; lo de cada juego está en su archivo Mesa*.tsx. */
 export function Baraja({ estado, mesa: m, conexion, alSalir }: { estado: Estado; mesa: Mesa; conexion: Conexion; alSalir: (m?: string) => void }) {
@@ -52,13 +53,14 @@ export function Baraja({ estado, mesa: m, conexion, alSalir }: { estado: Estado;
   useEfectosMesa(marco, m, yo.id, marcador, sala.tragos);
 
   const nombre = (id: string | null | undefined) => jugadores.find(j => j.id === id)?.nombre ?? '';
+  const no: DeMesa['no'] = (codigo, que = '.mandos') => { avisar({ texto: mensajeError(codigo), malo: true }); sacude(typeof que === 'string' ? marco.current?.querySelector(que) : que, 7); };
   const d: DeMesa = {
-    estado, m, mio, ocupado, ahora, nombre, tu: id => (id === yo.id ? 'tú' : nombre(id)), indice: id => jugadores.findIndex(j => j.id === id),
+    estado, no, m, mio, ocupado, ahora, nombre, tu: id => (id === yo.id ? 'tú' : nombre(id)), indice: id => jugadores.findIndex(j => j.id === id),
     hacer: async (que, valor) => {
       if (ocupado) return false;
       setOcupado(true);
       try { await accion('mesa', { p_sala: sala.id, p_paso: m.paso, p_accion: que, p_valor: valor ?? null }); return true; }
-      catch (e) { if (!['mano_cerrada', 'ya_jugaste'].includes(codigoDe(e))) { avisar({ texto: mensajeError(codigoDe(e)), malo: true }); sacude(marco.current?.querySelector('.mandos'), 7); } return false; }
+      catch (e) { if (!['mano_cerrada', 'ya_jugaste'].includes(codigoDe(e))) no(codigoDe(e)); return false; }
       finally { setOcupado(false); }
     },
   };

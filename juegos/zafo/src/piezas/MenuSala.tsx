@@ -30,14 +30,14 @@ import { Sonidos } from './Sonidos';
 import { AvisoTragos, HojaTragos, Vaso } from './Tragos';
 import { Version } from './Version';
 import { Falla } from './Falla';
-import { HojaEquipos, HojaFamiliar, comoVanEquipos } from './Familiar';
+import { HojaAyuda, HojaEquipos, HojaFamiliar, comoVanEquipos } from './Familiar';
 import { HojaLargo, comoVaLargo } from './Largo';
 import { LetraGrande } from './Letra';
 import { TuOpinion } from './Opinion';
 import { Voz } from './Voz';
-import { A } from '../textosAjustes';
+import { A, CON_AYUDA } from '../textosAjustes';
 
-type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar' | 'nivel' | 'tragos' | 'cara' | 'noche' | 'propias' | 'gente' | 'historial' | 'familiar' | 'equipos' | 'largo';
+type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar' | 'nivel' | 'tragos' | 'cara' | 'noche' | 'propias' | 'gente' | 'historial' | 'familiar' | 'equipos' | 'largo' | 'ayuda';
 
 /** Todo lo que se le puede hacer a la sala, en un solo botón que está igual en la espera, la partida y el final. */
 export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void }) {
@@ -92,6 +92,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
           <Renglon icono="copa" color="siete" t={G.historial} sub={G.historialSala} alTocar={() => ver('historial')} />
         </Renglones>
         {sala.estado !== 'terminada' && <Renglones>
+          {CON_AYUDA.includes(sala.tipo) && <Renglon icono="ayuda" color="pregunta" t={A.ayuda} sub={sala.ayuda ? M.prendido : A.ayudaNo} alTocar={() => ver('ayuda')} />}
           {sala.modo === 'pareja' && <Renglon icono={<Chile />} color="carino" t={M.extras} sub={comoVanNiveles(estado)} alTocar={() => ver('nivel')} />}
           {sala.modo === 'amigos' && <Renglon icono="familia" color="verde" t={F.familiar} sub={sala.familiar ? M.prendido : F.familiarSub} alTocar={() => ver('familiar')} />}
           {!sala.familiar && !esCaliente(sala.tipo) && !(jugando && sala.picantes) && <Renglon icono={<Vaso />} color="favor" t={M.tragos} sub={sala.tragos ? M.prendido : M.soloAdultos} alTocar={() => ver('tragos')} />}
@@ -114,6 +115,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
     {vista === 'tragos' && <HojaTragos estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'familiar' && <HojaFamiliar estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'equipos' && <HojaEquipos estado={estado} conexion={conexion} alCerrar={cerrar} />}
+    {vista === 'ayuda' && <HojaAyuda estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'largo' && <HojaLargo estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'nombre' && <HojaNombre sala={sala} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'cambiar' && <HojaCambiar estado={estado} conexion={conexion} alCerrar={cerrar} />}
@@ -138,7 +140,7 @@ function Reglas({ estado: { sala }, alCerrar, verGuia }: { estado: Estado; alCer
   return (
     <Hoja titulo={T.comoSeJuega} alCerrar={alCerrar}>
       <p><strong>{modoDe(tipo).t}.</strong> {comoVa(sala)}</p>
-      <ul className="reglas">{[...reglas, ...(sala.equipos && EN_EQUIPOS.includes(tipo) && tipo !== 'papelitos' ? [tipo === 'basta' ? F.reglaBasta : F.reglaTurnos] : []), ...(sala.cuantas ? [A.reglaLargo(A.son(tipo, sala.cuantas[sala.largo + 1]))] : []), ...(sala.tragos ? [M.tragosSub, M.nota] : [])].map(r => <li key={r}>{r}</li>)}</ul>
+      <ul className="reglas">{[...reglas, ...(sala.equipos && EN_EQUIPOS.includes(tipo) && tipo !== 'papelitos' ? [tipo === 'basta' ? F.reglaBasta : F.reglaTurnos] : []), ...(sala.cuantas ? [A.reglaLargo(A.son(tipo, sala.cuantas[sala.largo + 1]))] : []), ...(CON_AYUDA.includes(tipo) ? [A.reglaAyuda(sala.ayuda)] : []), ...(sala.tragos ? [M.tragosSub, M.nota] : [])].map(r => <li key={r}>{r}</li>)}</ul>
       {verGuia && <button type="button" className="boton oscuro" onClick={verGuia}>{T.verGuia}</button>}
     </Hoja>
   );

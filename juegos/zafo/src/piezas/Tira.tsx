@@ -4,7 +4,7 @@ import { PALOS_ES, conFichas, cuanto, vale } from '../baraja';
 import { fichasDe, type DeMesa } from '../mesas';
 import type { Asiento } from '../tipos';
 import { T, U } from '../textos';
-import { J, castigos, dados } from '../textosMesas';
+import { J, castigos, conMenos, dados } from '../textosMesas';
 import { B } from '../textosBaraja';
 import { Cuantas } from './Baraja';
 import { Trazos } from './Trazos';
@@ -39,6 +39,7 @@ function globoDe({ m, ahora, estado: { sala } }: DeMesa, a: Asiento): { t: React
     }
     case 'dudo': return a.estado === 'salio' ? fuera : { t: a.n, tono: m.dato.quien === a.id && !m.dato.abierto ? 'fichas' : a.n === 1 ? 'una' : undefined, voz: `${J.dadosN(a.n)}${m.dato.quien === a.id && m.dato.n && m.dato.cara ? `, ${dados(m.dato.n, m.dato.cara)}` : ''}` };
     case 'conquian': return a.ronda ? { t: a.ronda, tono: 'listo', voz: J.llevaBajadas(a.ronda) } : null;
+    case 'rummy': return a.n ? { t: a.n, tono: a.n < 3 ? 'una' : undefined, voz: T.cartasMano(a.n) } : null;
     case 'memorama': return a.ronda ? { t: a.ronda, tono: 'fichas', voz: J.pares(a.ronda) } : null;
     case 'papelitos': {
       if (m.dato.que === 'escribir' && a.listo) return listo;
@@ -62,6 +63,7 @@ export function Tira({ d, corre }: { d: DeMesa; corre: boolean }) {
           <span className="tira-cara"><Cara i={i} />{g && <span key={typeof g.t === 'object' ? g.voz : `${g.t}`} className="tira-n" data-tono={g.tono} role="img" aria-label={g.voz}>{g.t}</span>}{m.juego === 'presidente' && m.dato.puestos?.[0] === a.id && <span className="tira-corona" role="img" aria-label={J.puesto(0, 9)}><Icono de="corona" tam={18} /></span>}{m.dato.boton === a.id && <span className="tira-boton" role="img" aria-label={B.boton}>R</span>}</span>
           <span className="tira-nombre">{a.id === yo.id ? 'Tú' : d.nombre(a.id)}</span>
           {casino && <small className="tira-sub"><Cuantas n={fichasDe(m, a, corre)} /></small>}
+          {m.juego === 'rummy' && a.juega && <small className="tira-sub" role="img" aria-label={J.llevaPts(a.fichas, a.ronda)}>{conMenos(a.fichas)}{a.ronda > 0 && <b> +{a.ronda}</b>}</small>}
           {m.juego === 'burro' && a.estado === 'salio' && <small className="tira-sub">{B.salvado}</small>}
         </li>
       );

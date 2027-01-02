@@ -47,17 +47,17 @@ export function Mentirosa({ d }: { d: DeMesa }) {
 
 /** Burro castigado: se sigue el palo; quien no tiene, toma hasta que le salga. */
 export function Burro({ d }: { d: DeMesa }) {
-  const { m, mio, ocupado, hacer, nombre, tu, indice, estado: { yo } } = d, { palo = null, baza = [], llevo = null } = m.dato;
-  const mia = m.turno === yo.id, salio = mio?.estado === 'salio', cartas = mio?.cartas ?? [], sigue = (n: number) => palo === null || paloEspanol(n) === palo, nada = mia && !cartas.some(sigue);
+  const { m, mio, ocupado, hacer, no, nombre, tu, indice, estado: { yo, sala: { ayuda } } } = d, { palo = null, baza = [], llevo = null } = m.dato;
+  const mia = m.turno === yo.id, salio = mio?.estado === 'salio', cartas = mio?.cartas ?? [], sigue = (n: number) => palo === null || paloEspanol(n) === palo, nada = mia && !cartas.some(sigue), puedeTomar = ayuda ? nada : mia && palo !== null;
   const vistas = baza.length ? baza : llevo?.baza ?? [], p = palo === null ? null : PALOS_ES[palo], nom = p?.t.toLowerCase() ?? '';
   const gana = baza.length ? [...baza].sort((a, b) => numEspanol(b[1]) - numEspanol(a[1]))[0][0] : llevo?.gano;
   const t = salio ? B.saliste : mia ? U.teToca : U.leToca(nombre(m.turno));
-  const sub = !mio?.juega ? B.entras : salio ? undefined : mia ? (palo === null ? (llevo?.gano === yo.id ? B.seLlevo('tú') : B.abres) : nada ? (m.monton ? B.noTienes(nom) : B.seAcabo) : B.siguePalo(nom)) : !baza.length ? (llevo ? B.seLlevo(tu(llevo.gano)) : B.abre(tu(m.turno))) : undefined;
+  const sub = !mio?.juega ? B.entras : salio ? undefined : mia ? (palo === null ? (llevo?.gano === yo.id ? B.seLlevo('tú') : B.abres) : !ayuda ? B.sigueOToma(nom, m.monton > 0) : nada ? (m.monton ? B.noTienes(nom) : B.seAcabo) : B.siguePalo(nom)) : !baza.length ? (llevo ? B.seLlevo(tu(llevo.gano)) : B.abre(tu(m.turno))) : undefined;
   return (
     <>
       <Titulo t={t} sub={sub} />
       <div className="pano burro-pano">
-        <button type="button" className="monton mazo" data-suena="saca" data-llama={nada || undefined} disabled={!nada || ocupado} aria-label={m.monton ? B.tomar : B.pasas} onClick={() => hacer('tomar')}>{m.monton ? <Dorso /> : <span className="hueco" />}<span className="monton-t">{m.monton ? B.tomar : B.pasas}</span></button>
+        <button type="button" className="monton mazo" data-suena="saca" data-llama={(ayuda && nada) || undefined} disabled={!puedeTomar || ocupado} aria-label={m.monton ? B.tomar : B.pasas} onClick={() => hacer('tomar')}>{m.monton ? <Dorso /> : <span className="hueco" />}<span className="monton-t">{m.monton ? B.tomar : B.pasas}</span></button>
         <ul className="baza" data-vieja={!baza.length || undefined} data-muchas={vistas.length > 6 || undefined}>{vistas.map(([id, n], i) => (
           <li key={`${id} ${n}`} data-gana={gana === id || undefined}><span data-c={`baza ${i} ${n}`} data-de={id}><CartaEspanola n={n} /></span><Cara i={indice(id)} /></li>
         ))}</ul>
@@ -65,7 +65,7 @@ export function Burro({ d }: { d: DeMesa }) {
       </div>
       <p className="ultima-paso" role="status">{cronicaMesa(m.juego, m.ultimo, yo.id, nombre)}</p>
       <div className="crece" />
-      {mio?.juega && !salio && <MiMano d={d} suena="lanza" sirve={n => mia && sigue(n)} tocar={(n, e) => { soltar(e); void hacer('tirar', { n }); }} />}
+      {mio?.juega && !salio && <MiMano d={d} suena="lanza" sirve={n => mia && (!ayuda || sigue(n))} tocar={(n, e) => { if (!sigue(n)) return no('sigue_el_palo', e); soltar(e); void hacer('tirar', { n }); }} />}
     </>
   );
 }

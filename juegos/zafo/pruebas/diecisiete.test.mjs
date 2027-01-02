@@ -42,7 +42,7 @@ async function caliente(tipo, nivel, { duracion = 'noche' } = {}) {
 }
 
 test('cuántos caben y cuántos hacen falta en cada juego', async () => {
-  const MIN = { basta: 2, paranoia: 3, telepatia: 2, piensen: 3, dibujado: 3, tres: 2, lobo: 5, fondo: 2, piramide: 3, autobus: 2, pirinola: 2, presidente: 3, dudo: 2, conquian: 2, memorama: 2, papelitos: 4 };
+  const MIN = { basta: 2, paranoia: 3, telepatia: 2, piensen: 3, dibujado: 3, tres: 2, lobo: 5, fondo: 2, piramide: 3, autobus: 2, pirinola: 2, presidente: 3, dudo: 2, conquian: 2, memorama: 2, papelitos: 4, rummy: 2 };
   for (const [tipo, minimo] of Object.entries(MIN)) {
     const a = await db.persona(), crear = modo => a.llamar('crear_sala', { p_nombre: 'Lupe', p_modo: modo, p_duracion: 'noche', p_tipo: tipo });
     if (minimo > 2) await codigo(crear('pareja'), 'solo_amigos');

@@ -1,5 +1,5 @@
 /**
- * Los 44 juegos de Zafo, como salen en el juego (juegos/zafo/src/textos.ts: MODOS y comoVa). Los enseña la página de Zafo.
+ * Los 45 juegos de Zafo, como salen en el juego (juegos/zafo/src/textos.ts: MODOS y comoVa). Los enseña la página de Zafo.
  * [id, nombre, color del fondo, color de la letra, mínimo de personas, máximo, cómo va, how it goes]
  */
 const T = '#1b1320', B = '#fff';
@@ -10,7 +10,8 @@ export const GRUPOS = [
     ['mentirosa', 'Mentirosa', '#b79bff', T, 3, 10, 'Pones cartas tapadas y dices qué son, aunque no sea cierto. Si te cachan, te llevas el montón.', 'Play cards face down and say what they are, even if it’s a lie. Get caught and you take the pile.'],
     ['burro', 'Burro castigado', '#d2a679', T, 2, 10, 'Tiras del palo que se abrió. Si no tienes, tomas hasta que te salga. El último con cartas es el burro.', 'Follow the suit that was led. If you can’t, draw until you can. The last one holding cards is the donkey.'],
     ['presidente', 'Presidente', '#24539e', B, 3, 10, 'Tiras cartas cada vez más altas hasta quedarte sin nada. Quien sale primero manda en la siguiente mano.', 'Play higher and higher cards until you run out. Whoever gets out first is in charge of the next hand.'],
-    ['conquian', 'Conquián', '#62bf72', T, 2, 3, 'Bajas 9 cartas en juegos de números iguales o seguidas del mismo palo. Con baraja española.', 'The Mexican ancestor of rummy: lay down nine cards in sets and runs, with a Spanish deck.'],
+    ['conquian', 'Conquián', '#62bf72', T, 2, 3, 'Destapas tu carta y decides si te sirve. Gana quien baja 9 en números iguales o seguidas, con baraja española.', 'The Mexican ancestor of rummy: turn over your card and decide if you want it. First to lay down nine in sets and runs wins.'],
+    ['rummy', 'Rummy 500', '#12708f', B, 2, 8, 'Tomas una carta, bajas números iguales o seguidas del mismo palo y tiras otra. Gana quien llegue primero a la meta.', 'Draw a card, lay down sets and runs, and discard one. The first to reach the target score wins.'],
   ]],
   [['De casino', 'Casino games'], [
     ['veintiuna', 'Veintiuna', '#157f45', B, 2, 10, 'Júntale 21 a tus cartas sin pasarte, todos contra la casa. Se apuesta con fichas de mentiras.', 'Blackjack: get to 21 without going over, everyone against the house. You bet make-believe chips.'],

@@ -25,7 +25,7 @@ export const HojaGuias = perezosa(() => import('./pantallas/HojaGuias').then(m =
 export const ComoVa = perezosa(() => import('./pantallas/ComoVa').then(m => m.ComoVa), null, p => p.alCerrar());
 export const HojaHistorial = perezosa(() => import('./pantallas/Historial').then(m => m.HojaHistorial), null, p => p.alCerrar());
 
-export const CON_BARAJA: Tipo[] = ['veintiuna', 'siete', 'mayor', 'poker', 'caballos', 'mentirosa', 'burro', 'loteria', 'rey', 'piramide', 'autobus', 'pirinola', 'presidente', 'dudo', 'conquian', 'memorama', 'papelitos'];
+export const CON_BARAJA: Tipo[] = ['veintiuna', 'siete', 'mayor', 'poker', 'caballos', 'mentirosa', 'burro', 'loteria', 'rey', 'piramide', 'autobus', 'pirinola', 'presidente', 'dudo', 'conquian', 'memorama', 'papelitos', 'rummy'];
 /** Dónde se juega cada uno, para irla bajando mientras esperan. */
 export const pantallaDe = (t: Tipo) => (t === 'verdad' ? Turnos : t === 'ultima' || t === 'piedad' ? Ultima : CON_BARAJA.includes(t) ? Baraja : ['clasico', 'turbo', 'infinito', 'caliente'].includes(t) ? Mesa : Rondas);
 
