@@ -25,20 +25,20 @@ const SONGS = {
   victoria: { bpm: 150, ch: 'C F G C C F G C', bass: 'marcha', arp: 'suave', drums: 'marcha', duty: 0, mel: 'g5.2 g5.2 g5.2 c6.6 g5.4 a5.4 c6.4 a5.8 b5.4 a5.2 g5.2 d6.8 c6.12 r.4 e5.4 g5.4 e5.4 c5.4 f5.4 a5.4 f5.4 c5.4 g5.4 b5.4 d6.4 b5.4 c6.12 r.4' }
 };
 const AudioSys = {
-  cx: null, on: true, song: null, want: null, vol: { m: .5, s: .7 }, step: 0, next: 0,
+  cx: null, on: true, song: null, want: null, vol: { m: .5, s: .7, a: .6 }, step: 0, next: 0,
   unlock() {
     if (this.cx) { if (this.cx.state === 'suspended') this.cx.resume().catch(() => { }); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     try { this.cx = new AC(); } catch (e) { return; }
     const c = this.cx; this.master = c.createGain(); this.master.gain.value = this.on ? 1 : 0; const lim = c.createDynamicsCompressor(); this.master.connect(lim); lim.connect(c.destination);
-    this.mg = c.createGain(); this.mg.gain.value = this.vol.m; this.mg.connect(this.master); this.sg = c.createGain(); this.sg.gain.value = this.vol.s; this.sg.connect(this.master);
+    this.mg = c.createGain(); this.mg.gain.value = this.vol.m; this.mg.connect(this.master); this.sg = c.createGain(); this.sg.gain.value = this.vol.s; this.sg.connect(this.master); this.ag = c.createGain(); this.ag.gain.value = this.vol.a; this.ag.connect(this.master);
     this.waves = [.125, .25, .5].map(d => { const n = 32, re = new Float32Array(n), im = new Float32Array(n); for (let i = 1; i < n; i++) im[i] = 2 / (i * Math.PI) * Math.sin(Math.PI * i * d) * 1.2; return c.createPeriodicWave(re, im); });
     const nb = c.createBuffer(1, c.sampleRate, c.sampleRate), d = nb.getChannelData(0); let v = 0; for (let i = 0; i < d.length; i++) { if (i % 3 === 0) v = Math.random() * 2 - 1; d[i] = v; } this.noise = nb;
     setInterval(() => this.tick(), 30); if (this.want) { const w = this.want; this.want = null; this.play(w); }
   },
   setOn(v) { this.on = v; if (this.master) this.master.gain.setTargetAtTime(v ? 1 : 0, this.cx.currentTime, .02); const b = document.getElementById('mute'); if (b) { b.classList.toggle('off', !v); b.setAttribute('aria-pressed', String(!v)); b.setAttribute('aria-label', v ? 'Silenciar audio' : 'Activar audio'); } },
   toggle() { this.unlock(); this.setOn(!this.on); saveOpts(); },
-  setVol(m, s) { this.vol = { m, s }; if (this.cx) { this.mg.gain.value = m; this.sg.gain.value = s; } },
+  setVol(m, s, a = this.vol.a) { this.vol = { m, s, a }; if (this.cx) { this.mg.gain.value = m; this.sg.gain.value = s; this.ag.gain.value = a; } },
   tone(f, t, d, { w = 2, v = .2, to, tri, slide, a = .004 } = {}) {
     const c = this.cx, o = c.createOscillator(), g = c.createGain(); if (tri) o.type = 'triangle'; else o.setPeriodicWave(this.waves[w]);
     o.frequency.setValueAtTime(f, t); if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, slide), t + d);

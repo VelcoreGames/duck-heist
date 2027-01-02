@@ -98,7 +98,7 @@ const Ambiente = {
   update(W, dt) {
     if (!EN_GUERRA()) return; const m = W.map, p = W.p; if (W.aves) for (const a of W.aves) { if (a.v) { a.v += dt; a.x += a.vx * dt; a.y -= .05 * dt; } else if (Math.abs(a.x - p.x * 16 - 8) + Math.abs(a.y - p.y * 16) < 46) { a.v = 1; a.vx = (a.x > p.x * 16 + 8 ? 1 : -1) * (.05 + (a.t % 5) * .006); a.d = a.vx < 0; if (Clock.t - (this.graz || 0) > 2500) { this.graz = Clock.t; sfx('cuervo'); } } } if (W.aves?.some(a => a.v > 4000)) W.aves = W.aves.filter(a => !(a.v > 4000));
     if (!OPTS.calm && W.cam && (this.hu = (this.hu || 0) + dt) > 190) { this.hu = 0; for (const q of m.props) if (q.kind === 'quemada' && Math.abs(q.x * 16 - W.cam.x - View.W / 2) < View.W) { const x = (q.x + .6 + Math.random() * (q.w - 1)) * 16, y = (q.y + q.h - 2.4) * 16; Parts.add({ x, y, vx: 5, vy: -13, d: 3000, s: 3 + Math.random() * 3 | 0, c: Math.random() > .5 ? '#2c2630' : '#463e48', sw: 1, k: 'q' }); if (Math.random() < .35) Parts.add({ x, y: y + 14, vx: 3, vy: -22, d: 1300, s: 1, c: '#ff9840', sw: 1, k: 'q' }); } }
-    if (!AFUERA.has(m.biome) || W.busy) return; if ((W.son -= dt) <= 0) { W.son = 15000 + Math.random() * 17000; sfx(m.safe ? pick(['campana', 'cuervo', 'campana']) : pick(['lejos', 'cuervo', 'viento_l', 'lejos'])); }
+    if (!AFUERA.has(m.biome) || W.busy) return; if ((W.son -= dt) <= 0) { W.son = 15000 + Math.random() * 17000; Paisaje.toca(m.safe ? pick(['campana', 'cuervo']) : pick(['lejos', 'cuervo', 'viento_l', 'lejos'])); }
   },
   /* debajo de la penumbra */
   aves(W, cx, T) { for (const a of W.aves || []) cx.drawImage(cuervo(a.v ? 1 + (OPTS.calm ? 0 : Math.floor(T / 90) & 1) : 0, a.d ? 1 : 0), par(a.x - 6), par(a.y - 9 + (!a.v && !OPTS.calm && (T + a.t) % 3100 < 160 ? 1 : 0))); },

@@ -8,7 +8,7 @@ const Store = {                                        // localStorage puede fal
   get(k) { try { return localStorage.getItem(k) ?? localStorage.getItem(oldKey(k)) ?? this.mem[k] ?? null; } catch (e) { return this.mem[k] ?? null; } },
   set(k, v) { this.mem[k] = v; try { localStorage.setItem(k, v); this.ok = true; } catch (e) { this.ok = false; } return this.ok; }
 };
-const OPTS = { fast: 0, tino: 1, run: false, on: true, m: .5, s: .7, vib: true, lleno: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
+const OPTS = { fast: 0, tino: 1, run: false, on: true, m: .5, s: .7, a: .6, vib: true, lleno: true, calm: matchMedia('(prefers-reduced-motion:reduce)').matches };
 let G = null;
 const newState = () => ({
   v: 1, manos: 2, vida: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'Aldebaran', look: { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
@@ -17,8 +17,8 @@ const newState = () => ({
 });
 G = newState();
 
-function loadOpts() { try { const o = JSON.parse(Store.get(OPT_KEY) || '{}'); if (typeof o.fast === 'boolean') o.fast = +o.fast; for (const k in OPTS) if (typeof o[k] === typeof OPTS[k]) OPTS[k] = o[k]; } catch (e) { /* opciones ilegibles: se usan las iniciales */ } AudioSys.setVol(OPTS.m, OPTS.s); AudioSys.setOn(OPTS.on); }
-function saveOpts() { OPTS.on = AudioSys.on; OPTS.m = AudioSys.vol.m; OPTS.s = AudioSys.vol.s; Store.set(OPT_KEY, JSON.stringify(OPTS)); }
+function loadOpts() { try { const o = JSON.parse(Store.get(OPT_KEY) || '{}'); if (typeof o.fast === 'boolean') o.fast = +o.fast; for (const k in OPTS) if (typeof o[k] === typeof OPTS[k]) OPTS[k] = o[k]; } catch (e) { /* opciones ilegibles: se usan las iniciales */ } AudioSys.setVol(OPTS.m, OPTS.s, OPTS.a); AudioSys.setOn(OPTS.on); }
+function saveOpts() { OPTS.on = AudioSys.on; OPTS.m = AudioSys.vol.m; OPTS.s = AudioSys.vol.s; OPTS.a = AudioSys.vol.a; Store.set(OPT_KEY, JSON.stringify(OPTS)); }
 
 const packSave = () => JSON.stringify({ ...G, opts: undefined, at: Date.now() });
 const goodWeapon = w => w && FAM[w.f] && Array.isArray(w.t) && w.t.length && w.t.every(t => TYPES[t]) && w.lv >= 1 && Array.isArray(w.iv) && (!w.ley || LEY[w.ley]) && Array.isArray(w.mv) && w.mv.every(m => MOVES[m.id]);
@@ -212,6 +212,7 @@ class OptionsScene {
       { t: 0, c: 'si', n: 'Sonido', k: 'on', d: pc ? 'Enciende o apaga todo el sonido. También con la bocina o la tecla M.' : 'Enciende o apaga todo el sonido. También con la bocina.' },
       { t: 0, c: 'barra', n: 'Música', k: 'm', get d() { return AudioSys.on ? 'Volumen de la música.' : 'Volumen de la música. El sonido está apagado: enciéndelo para oírla.'; } },
       { t: 0, c: 'barra', n: 'Efectos', k: 's', get d() { return AudioSys.on ? 'Volumen de golpes, pasos y avisos.' : 'Volumen de golpes y pasos. El sonido está apagado: enciéndelo para oírlos.'; } },
+      { t: 0, c: 'barra', n: 'Ambiente', k: 'a', get d() { return AudioSys.on ? 'Viento, agua, fuego y lo que se oye a lo lejos.' : 'Viento, agua y fuego. El sonido está apagado: enciéndelo para oírlos.'; } },
       ...(Scenes.some(s => s instanceof WorldScene) ? [{ t: 1, c: 'lista', n: 'Dificultad', k: 'dif', get d() { return DIFIC[G.dif].d; } }] : []),
       { t: 1, c: 'lista', n: 'Golpes a tiempo', k: 'tino', get d() { return ['Sin aros: siempre cuentan como un buen golpe y una buena defensa.', 'Presiona cuando el aro se cierre. Fallar no te castiga.', 'El aro te da más tiempo para acertar.'][OPTS.tino]; } },
       { t: 1, c: 'lista', n: 'Ritmo del combate', k: 'fast', get d() { return ['Los ataques y los textos duran lo de siempre.', 'Ataques y textos casi al doble de rápido.', 'Ataques y textos casi al triple de rápido.'][OPTS.fast]; } },
@@ -248,7 +249,7 @@ class OptionsScene {
     }
     const s = it.k === 'cuenta' && Nube.session(); textR('►', R, ty, '#ffb040', SH_D); if (it.k === 'lengua') textR($E ? 'English' : 'Español', R - 10, ty, '#ffd890', SH_D); if (it.k === 'cuenta') textR(s ? fit(s.username || 'Abierta', 90) : 'Entrar', R - 10, ty, s ? '#a8e088' : '#ffd890', SH_D);
   }
-  pon(k, n) { n = clamp(n, 0, 10) / 10; const v = { ...AudioSys.vol }; if (v[k] === n) return; v[k] = n; AudioSys.setVol(v.m, v.s); saveOpts(); sfx('move'); }
+  pon(k, n) { n = clamp(n, 0, 10) / 10; const v = { ...AudioSys.vol }; if (v[k] === n) return; v[k] = n; AudioSys.setVol(v.m, v.s, v.a); saveOpts(); sfx('move'); }
   async ch(it, d, gira) {
     const k = it.k; if (it.c === 'barra') { const n = Math.round(AudioSys.vol[k] * 10) + d; return this.pon(k, gira && n > 10 ? 0 : n); }
     if (it.c === 'ir') { if (!gira) return; if (k === 'lengua') { if (canAuto()) saveGame(true); return cambiaIdioma($E ? 'es' : 'en'); } if (k === 'inst') return App.install(); if (k === 'app') return Nueva.pide(); if (k === 'nueva') { saveGame(true); return Nueva.go(); } if ((k === 'copia' ? await run(new CopiesScene()) : await Nube.menu()) === 'quit') return this.done('quit'); return this.mk(); }
