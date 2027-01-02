@@ -117,7 +117,7 @@ class WorldScene {
   /* ---------- combates ---------- */
   async battle(o) {
     this.sinceBattle = 0; music(o.tr?.musica || (o.tr?.boss ? 'maestro' : 'batalla')); sfx('encounter'); await tween(o.tr ? 1100 : 900, t => this.wipeT = t || .001); const sc = new BattleScene({ ...o, bg: this.map.bg }); run(sc); this.wipeT = 0; const res = await sc.main(); Fade.a = 1; Parts.l = []; if (res === 'win' && o.e?.casa) { [o.e.x, o.e.y] = o.e.casa; o.e.casa = null; }   // al perder vuelve a su puesto: así no tapa un pasillo
-    if (res === 'lose') { await this.defeat(); return res; } if (res === 'win') G.count.won++; worldMusic(); await fadeIn(280); return res;
+    o.alVolver?.(); if (res === 'lose' && o.amparo) { descansa(); worldMusic(); await fadeIn(280); return res; } if (res === 'lose') { await this.defeat(); return res; } if (res === 'win') G.count.won++; worldMusic(); await fadeIn(280); return res;
   }
   async defeat() {
     const quien = salvador(this), loss = quien ? 0 : Math.floor(G.gold * .1); if (quien) G.flags['salvo_' + this.map.id] = 1; G.gold -= loss; descansa(); const l = G.last; this.load(l.map, l.x, l.y, 'up'); worldMusic(); saveGame(true); await wait(500); await fadeIn(500); sfx('heal'); await say([`${G.name} despertó junto al último Yunque. El calor de la forja cerró sus heridas.`, quien ? `Alguien te cargó hasta aquí y cuidó tu oro. Fue ${quien === 'Kael' ? quien : 'gente del ' + quien}. No esperó las gracias.` : loss ? `En la retirada se perdieron ${loss} de oro.` : 'Por suerte, no se perdió nada de oro.']);

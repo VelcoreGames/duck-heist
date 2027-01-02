@@ -161,9 +161,15 @@ class BattleScene {
       F.vis = 0; await this.tw(420, t => this.slide = (1 - t) ** 2); sfx('encounter'); const t0 = o.foe[0].t[0]; for (let i = 0; i < 3; i++) Parts.burst(t0, p.x + (i - 1) * 18, p.y - 4, 12, 1); await this.tw(520, t => { F.vis = t; F.oy = (1 - t) ** 2 * 26; }); F.oy = 0;
       await this.say(o.dark ? '¡Un Errante mayor se levanta entre la hierba oscura!' : '¡Un Errante se levanta! Las armas salvajes mueven su armadura.', 300);
     }
-    await saca(1); for (const w of o.foe) seeDex(w, 1); await this.say(`¡Empuñas ${b.g[0].d.filter(Boolean).map(wName).join(' y ')}!`, 200); await saca(0);
-    while (!b.over) { const a = await this.ask(); this.mode = 'msg'; this.msg = ''; await this.turno(a); }
+    await saca(1); for (const w of o.foe) seeDex(w, 1); await this.say(`¡Empuñas ${b.g[0].d.filter(Boolean).map(wName).join(' y ')}!`, 200); await saca(0); if (tr?.guia) b.g[0].imp = this.F[0].imp = 1;
+    while (!b.over) { if (tr?.guia) await this.guia(); const a = await this.ask(); this.mode = 'msg'; this.msg = ''; await this.turno(a); }
     return this.finish();
+  }
+  /* la primera pelea enseña una cosa a la vez, justo cuando sirve */
+  async guia() {
+    const b = this.b, g = b.g[0], t = this.pasoG = (this.pasoG || 0) + 1; this.mode = 'msg';
+    if (g.imp >= IMPETU && !this.dijoDuo) { this.dijoDuo = 1; sfx('alert'); return this.say(`¡Ímpetu lleno! Suelta ${b.modo(0).duo.n}: es tu golpe más fuerte.`, 1500); }
+    if (t === 1) return this.say('Es tu turno. Escoge Atacar y luego una técnica.', 1300); if (t === 2) return this.say('Cada golpe junta Ímpetu. Con tres rombos tienes un golpe final.', 1500);
   }
   /* un turno: antes de cada golpe se detiene y el aro corre junto con su mensaje, así no alarga la pelea */
   async turno(a) {

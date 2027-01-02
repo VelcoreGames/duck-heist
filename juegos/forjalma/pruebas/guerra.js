@@ -14,7 +14,7 @@ const { open } = require('./navegador.js'), { setup } = require('./partida.js');
       for (const k of ['aldea', 'campo', 'bosque']) { const s = A.SONGS[k], t = s.mel.split(/\s+/).reduce((a, n) => a + +n.split('.').pop(), 0); ok(s.ch.split(' ').length * 16 === t && A.SONGS[k + '_paz'] && s.bpm < A.SONGS[k + '_paz'].bpm, `la melodía de ${k} cuadra (${t}) y es más lenta que la de paz`); }
       for (const k of ['campana', 'cuervo', 'lejos', 'viento_l', 'rebato']) ok(typeof A.SFX[k] === 'function', 'suena ' + k);
       /* primera salida */
-      await camina(16, 6, 'up'); ok(F.ronda && oido().includes('Hilario') && oido().includes('Mano vacía'), 'el guardia detiene a quien sale por primera vez'); await camina(16, 6, 'up'); ok(!dicho.length, 'y solo una vez');
+      await camina(16, 6, 'up'); ok(F.ronda && oido().includes('Hilario') && oido().includes('son de tu color'), 'el guardia detiene a quien sale por primera vez'); await camina(16, 6, 'up'); ok(!dicho.length, 'y solo una vez');
       await usa('aldea', e => e.dib === 'tablon'); ok(oido().includes('SE BUSCAN') && oido().includes('El papel es nuevo'), 'el tablero busca a los que faltan'); for (const t of ['salome', 'milicia', 'dormido']) { await usa('aldea', e => e.talk === t); ok(dicho.length, t + ' habla'); } await usa('pradera', e => e.talk === 'viuda'); ok(dicho.length, 'hay alguien en el camino');
       for (const t of ['guardia', 'nina', 'viejo']) ok(W().load('aldea', 16, 17, 'up') || W().ents.find(e => e.talk === t).armas.length, t + ' va con arma');
       /* los dos ataques: aparecen cuando toca, se pelean una vez y se quedan dormidos */
