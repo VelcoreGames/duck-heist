@@ -17,9 +17,8 @@ La página de [velcoregames.com](https://velcoregames.com) y sus juegos, cada un
 
 Valen para **todos los juegos, los de hoy y los que vengan**, también los que viven en otro repositorio.
 
-- **Tres números**, por ejemplo `0.4.3`. Un juego nuevo empieza en `0.1.0`. El último sube con 3 cambios pequeños, el de en medio con un cambio grande, y el primero pasa a 1 cuando el juego se dé por terminado.
-- **Cuándo sale una versión:** con un cambio grande o al juntar 3 pequeños. Mientras tanto los cambios se guardan en la rama de trabajo del juego, sin tocar `main`, la página ni la app, y se le dice al usuario cuántos van ("1 de 3").
-- **Arreglo urgente** (el juego no abre o se pierden partidas): se puede adelantar con permiso del usuario.
+- **Tres números**, por ejemplo `0.4.3`. Un juego nuevo empieza en `0.1.0`. El último sube con arreglos y mejoras, el de en medio con un cambio grande, y el primero pasa a 1 cuando el juego se dé por terminado.
+- **Cada cambio que se publica es una versión nueva.** No se espera a juntar varios.
 - El mismo número en la PC, el celular, la app y la página, y todo se publica junto.
 - El código interno de la app (`codigo` en `app.json`) siempre sube de uno en uno: de él depende el aviso de actualizar.
 
