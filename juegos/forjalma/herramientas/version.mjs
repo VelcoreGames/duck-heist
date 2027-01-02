@@ -1,7 +1,7 @@
 // Una sola versión para todo Forjalma: el juego en la computadora y el celular, y la app de Android. El número vive en app.json.
 //   node juegos/forjalma/herramientas/version.mjs        revisa que todo traiga el mismo número
-//   node juegos/forjalma/herramientas/version.mjs 1.1    sube la versión: cambia el número y compila la app con él (pide FORJ_LLAVE y ANDROID_HOME)
-// Quien tenga la app anterior ve "Actualiza la app" al abrirla, y quien tenga el juego abierto ve "Versión 1.1: actualizar".
+//   node juegos/forjalma/herramientas/version.mjs 0.4.4  sube la versión: cambia el número y compila la app con él (pide FORJ_LLAVE y ANDROID_HOME)
+// Quien tenga la app anterior ve "Actualiza la app" al abrirla, y quien tenga el juego abierto ve "Versión 0.4.4: actualizar".
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,8 +26,10 @@ export function revisa() {
 }
 
 function sube(nombre) {
-  const antes = lee(), orden = v => v.split('.').map(Number).reduce((s, n) => s * 1000 + n, 0), primera = nombre === antes.nombre && !existsSync(join(DESCARGAS, antes.archivo));
-  if (!/^\d+\.\d+$/.test(nombre) || !primera && orden(nombre) <= orden(antes.nombre)) throw new Error(`La versión nueva tiene que ser mayor que la ${antes.nombre}`);
+  const antes = lee(), vieja = antes.nombre.split('.').length === 2, orden = v => v.split('.').map(Number).reduce((s, n) => s * 1000 + n, 0), primera = nombre === antes.nombre && !existsSync(join(DESCARGAS, antes.archivo));
+  if (!/^\d+\.\d+\.\d+$/.test(nombre)) throw new Error('La versión lleva tres números, por ejemplo 0.4.4');
+  // la 4.3 pasó a llamarse 0.4.3: una de dos números vale lo mismo que con un 0 al frente
+  if (!primera && !(vieja && nombre === `0.${antes.nombre}`) && orden(nombre) <= orden(antes.nombre)) throw new Error(`La versión nueva tiene que ser mayor que la ${antes.nombre}`);
   if (!process.env.FORJ_LLAVE) throw new Error('Falta FORJ_LLAVE: sin la llave de siempre nadie podría actualizar la app');
   mkdirSync(DESCARGAS, { recursive: true }); escribe({ codigo: antes.codigo + (primera ? 0 : 1), nombre, archivo: `forjalma-${nombre}.apk` });
   try { execFileSync('gradle', ['--console=plain', '-q', ...(process.env.FORJ_GRADLE ?? '').split(' ').filter(Boolean), ':app:testReleaseUnitTest', ':app:publicar'], { cwd: join(JUEGO, 'android'), stdio: 'inherit' }); }
