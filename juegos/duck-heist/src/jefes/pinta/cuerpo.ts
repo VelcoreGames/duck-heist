@@ -7,7 +7,7 @@ import { halo } from '../taller';
 import { azar, r, TINTA, type Pincel } from '../../tren/pinta/pluma';
 import { hoyo } from './piso';
 import { avisaCae } from '../caidas';
-import { CREMA, ORO, pegaBola, pegaTruena } from './cosas';
+import { CREMA, moneda, ORO, pega, pegaBola, pegaTruena } from './cosas';
 
 interface Andar { x: number; y: number; f: number; anda: number; tapa: number }
 const andares = new WeakMap<Enemy, Andar>();
@@ -36,10 +36,14 @@ export function pintaJefeNuevo(c: Pincel, q: Enemy, f: number, v: Vista) {
 const sinMascara = new WeakSet<Enemy>();
 /** Ya perdió: se sacude, le truena todo y cae. `k` va de 0 a 1. */
 export function pintaVencido(c: Pincel, q: Enemy, f: number, k: number, quieto = false) {
-  const { x, y } = pies(q), g = figuraDe(q.bossType, q.bossPhase), m = medidaDe(q.bossType, q.bossPhase), e = g.f.estilo; c.save(); c.globalAlpha = .4 * (1 - k); c.fillStyle = '#0b0614'; c.beginPath(); c.ellipse(x, y, g.sombra, g.sombra * .3, 0, 0, 6.283); c.fill(); c.restore();
-  pintaCuerpo(c, { ...q, gesto: e === 'lucha' && k <= .1 ? 'mareo' : 'muere', gestoK: k, alto: 0, mira: undefined, bossParts: undefined } as Enemy, x, y, f / 60, { voltea: q.voltea, golpe: quieto ? 0 : k < .12 ? .9 : k < .5 && Math.floor(f / 4) % 2 ? .35 : 0 });
+  const { x, y } = pies(q), g = figuraDe(q.bossType, q.bossPhase), m = medidaDe(q.bossType, q.bossPhase), e = g.f.estilo, barro = e === 'alcancia', roto = barro && k > .3; c.save(); c.globalAlpha = .4 * (1 - k); c.fillStyle = '#0b0614'; c.beginPath(); c.ellipse(x, y, g.sombra, g.sombra * .3, 0, 0, 6.283); c.fill(); c.restore();
+  pintaCuerpo(c, { ...q, gesto: e === 'lucha' && k <= .1 ? 'mareo' : barro ? roto ? 'roto' : 'cambia' : 'muere', gestoK: barro && !roto ? .5 : k, alto: 0, mira: undefined, bossParts: undefined } as Enemy, x, y, f / 60, { voltea: q.voltea, golpe: quieto ? 0 : k < .12 ? .9 : k < .5 && Math.floor(f / 4) % 2 ? .35 : 0 });
   // Al luchador se le va la máscara en cuanto pierde.
   if (e === 'lucha' && k > .1 && !sinMascara.has(q)) { sinMascara.add(q); avisaCae({ ...q, gesto: 'muere' }, q.bossPhase); }
+  // La alcancía tiembla, se rompe en pedazos y de adentro salen volando las monedas.
+  if (roto) {
+    if (!sinMascara.has(q)) { sinMascara.add(q); avisaCae({ ...q, gesto: 'roto' }, q.bossPhase); } const u = (k - .3) / .62; if (u < 1) for (let i = 0; i < 26; i++) { const a = azar(i, 11) * 6.283, d = (30 + azar(i, 5) * 74) * (1 - (1 - u) ** 2), alto = Math.max(0, Math.sin(Math.min(1, u * 1.5) * 3.14)) * (40 + azar(i, 3) * 60); c.globalAlpha = Math.min(1, (1 - u) * 3); pega(c, moneda(quieto || !alto ? 0 : ((f >> 2) + i) & 3), x + Math.cos(a) * d, y - 6 + Math.sin(a) * d * .5 - alto); } c.globalAlpha = 1; if (k < .5) pegaTruena(c, x, y - m.alto * .42, 46, (k - .3) / .2); return;
+  }
   const n = g.f.nivel === 'mini' ? 3 : g.f.nivel === 'sub' ? 5 : 8; for (let i = 0; i < n; i++) { const u = (k - i / n * .72) / .26; if (u < 0 || u >= 1) continue; const X = x + (azar(i, q.id) - .5) * m.ancho, Y = y - azar(i, q.id + 3) * m.alto * .8;
     if (e === 'lucha') { for (let j = 0; j < 7; j++) { const a = j * .9 + i, d = u * 30; r(c, X + Math.cos(a) * d, Y + Math.sin(a) * d * .7 + u * u * 18, 3, 2, ['#ffc648', '#ff5a72', '#5ae0ff', '#ffffff'][(i + j) % 4]); } } else if (e === 'acero' || e === 'pesados') pegaBola(c, X, Y, '#e0cba8', u, 1.5); else pegaTruena(c, X, Y, 12 + azar(i, 4) * 14, u, e === 'maldicion' ? 'morado' : 'fuego'); }
 }

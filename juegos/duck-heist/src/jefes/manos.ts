@@ -7,7 +7,7 @@ import type { ManosJefe } from '../tren/jefes';
 import { alBorde, pon, type Golpe, type Pide } from './golpes';
 import { codoDe, MEDIDA, type Ficha } from './estilos';
 
-export type Ruido = 'pisoton' | 'mazazo' | 'tajo' | 'clang' | 'motor' | 'ametralla' | 'laser' | 'misil' | 'garra' | 'gruta' | 'zarpazo' | 'jalon' | 'estalla' | 'hunde' | 'lona' | 'campana' | 'silla' | 'ruge' | 'avienta' | 'choca';
+export type Ruido = 'pisoton' | 'mazazo' | 'tajo' | 'clang' | 'motor' | 'ametralla' | 'laser' | 'misil' | 'garra' | 'gruta' | 'zarpazo' | 'jalon' | 'estalla' | 'hunde' | 'lona' | 'campana' | 'silla' | 'ruge' | 'avienta' | 'choca' | 'monedas';
 /** Lo que el motor le presta. `piso` va de 0 a 5 y dice qué tan peligroso es el lugar. */
 export interface ManosPelea extends ManosJefe { piso: number; dispara(x: number, y: number, a: number, v: number, tipo: string): void; ruido(q: Ruido, x?: number): void; /** El lugar libre más cerca de ahí donde quepan sus pies. */ sitio(x: number, y: number): { x: number; y: number }; /** ¿Le cerraron el paso? */ camina(dx: number, dy: number): boolean; /** Terminó un ataque. */ acabo(): void; quema(x: number, y: number, con: { r: number; avisa: number; dura: number; de: 'masa' | 'aceite'; desde?: { x: number; y: number } }): void }
 /** Un jefe peleando: él, la sala, las manos, en qué cuadro va del ataque, la fase y qué tan grande es (0 a 3). */

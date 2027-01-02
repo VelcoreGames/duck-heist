@@ -29,7 +29,8 @@ import { embiste, esquivePide, sinCorriente } from '../banda/habilidades';
 import { pintaEmbestida, pintaJaula, pintaLiberado, pintaMareo, pintaSinCorriente } from '../banda/pintaBanda';
 import { acomodaPan, esPan, pintaRayo } from './balasPan';
 import { PALETAS } from './sala/paletas';
-import { esTren, nivelMuebles } from '../tren/tren';
+import { pintaAhorros } from '../sucursal/pinta';
+import { esSucursal, esTren, nivelMuebles } from '../tren/tren';
 import { deSalida, esFurgon, jalando } from '../tren/salida';
 import { pintaDeSala, pintaFiesta, pintaOllaDeSala, pintaTirado } from '../rosca/pinta';
 import { FIESTA } from '../rosca/rosca';
@@ -636,6 +637,7 @@ export function renderWorld(engine: GameEngine, vista: Vista) {
   if (content.pan) {
     const masa=esTren(engine.map.floorIndex);if(!masa){pintaResplandor(ctx,content.pan.x,content.pan.y,content.pan.luz,fa);drawPedestal(ctx,content.pan.x-12,content.pan.y+9,fa,true);}
     if(masa){const q=engine.player;pintaMasaGrande(ctx,content.pan.x,content.pan.y,fa,Math.hypot(q.x+7-content.pan.x,q.y-14-content.pan.y)<ALCANCE_PAN);}
+    else if(esSucursal(engine.map.floorIndex))pintaAhorros(ctx,content.pan.x,content.pan.y,fa);
     else pintaPanGrande(ctx,content.pan.x,content.pan.y,fa);
   }
   if (content.pedestal) drawPedestalFull(ctx, content.pedestal, f, engine);

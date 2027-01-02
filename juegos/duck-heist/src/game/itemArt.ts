@@ -192,6 +192,11 @@ export const ITEM_ART: Record<string, IconPainter> = {
   torta: p => { p.rect(3, 9, 18, 12, C.bread); p.rect(3, 12, 18, 3, C.white); p.rect(3, 7, 18, 4, '#ec9bb4'); p.rect(6, 9, 3, 4, '#ec9bb4'); p.line(11, 2, 11, 7, C.gold, 2); p.dot(12, 1, C.red); },
   // El trofeo del atraco: la misma hogaza que se carga en la fuga. El de abajo es comida.
   el_pan_dorado: p => { PAN.forEach((l, j) => [...l].forEach((q, i) => { const color = COLOR_PAN[q as keyof typeof COLOR_PAN]; if (color) p.dot(3 + i, 8 + j, color); })); spark(p, 4, 5); spark(p, 20, 4); },
+  // Lo que guardaba el Cochinito de la sucursal.
+  los_ahorros: p => {
+    for (const [x, y] of [[8, 3], [14, 2], [11, 1]]) { p.oval(x, y + 1, 3, 3, C.gold); p.dot(x - 1, y, '#fff0a3'); } p.rect(7, 5, 10, 3, '#c9975c'); p.rect(6, 8, 12, 2, '#8a5a3a'); p.oval(12, 16, 9, 7, '#c9975c'); p.rect(5, 12, 3, 4, '#e8c08a'); p.rect(4, 20, 16, 2, '#9c6c3e');
+    p.oval(12, 16, 5, 4, '#f08aa8'); p.poly([[7, 11], [10, 12], [8, 14]], '#f08aa8'); p.poly([[17, 11], [14, 12], [16, 14]], '#f08aa8'); p.rect(10, 16, 4, 3, '#ffc4d2'); p.dot(11, 17, C.dark); p.dot(13, 17, C.dark); p.dot(9, 15, C.dark); p.dot(15, 15, C.dark); spark(p, 4, 5); spark(p, 21, 8);
+  },
   // El trofeo del tren: la Masa Madre dormida en su frasco.
   la_masa_madre: p => {
     p.rect(6, 1, 12, 5, '#b84a5c'); for (let y = 0; y < 5; y++) for (let x = 0; x < 12; x++) if ((x >> 1) + (y >> 1) & 1) p.dot(6 + x, 1 + y, C.white); p.rect(5, 6, 14, 2, C.gold); p.rect(5, 6, 14, 1, '#fff0a3');

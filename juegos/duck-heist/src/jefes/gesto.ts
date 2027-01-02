@@ -9,7 +9,7 @@ const S = Math.sin, pinza = (v: number) => Math.max(0, Math.min(1, v)), suave = 
 const mez = (a: number, b: number, k: number) => a + (b - a) * k;
 export const quieta = (): Pose => ({ raiz: [0, 0, 0, 1, 1], torso: [0, 0, 0, 1, 1], cabeza: [0, 0, 0, 1, 1], brazoA: [0, 0, 0, 1, 1], brazoB: [0, 0, 0, 1, 1], canon: [0, 0, 0, 1, 1], pieA: [0, 0, 0, 1, 1], pieB: [0, 0, 0, 1, 1], atras: [0, 0, 0, 1, 1], arma: 0, hay: 1, pecho: 0, mareo: false });
 /** Qué tan rápido respira y camina cada estilo. */
-const RITMO: Record<Estilo, number> = { pesados: 2, acero: 1.9, maquinas: 2.4, maldicion: 1.6, lucha: 3 };
+const RITMO: Record<Estilo, number> = { pesados: 2, acero: 1.9, maquinas: 2.4, maldicion: 1.6, lucha: 3, alcancia: 1.8 };
 
 /** `t` en segundos, `anda` qué tanto se está moviendo (0 a 1), `m` el tamaño de la figura en medidas del dibujo. */
 export function pose(f: Ficha, gesto: string | undefined, k: number, t: number, anda: number, mira = 0): Pose {
@@ -60,6 +60,12 @@ export function pose(f: Ficha, gesto: string | undefined, k: number, t: number, 
     case 'jala': { const q = k < .12 ? k / .12 : k > .9 ? 1 - (k - .9) / .1 : 1; brazos(1.7 * q + S(t * 11) * .06, -1.7 * q); agarra(.3 * q); echa(.12 * q); p.cabeza[2] = -.16 * q; p.pecho = q; p.torso[3] = 1 + S(t * 13) * .025 * q; p.raiz[1] -= 4 * q; break; }
     case 'hunde': { const q = suave(k); p.raiz[4] = 1 - .55 * q; p.raiz[3] = 1 + .25 * q; p.hay = 1 - q; brazos(1.6 * q, -1.6 * q); break; }
     case 'sale': { const q = sale(k); p.raiz[4] = .4 + .6 * q + S(k * 3.14) * .1; p.raiz[3] = 1.3 - .3 * q; p.hay = Math.min(1, k * 3); brazos(1.9 * (1 - q), -1.9 * (1 - q)); break; }
+    // Alcancía: se hace bolita y rueda, se sacude, se llena el buche y escupe.
+    case 'rueda': { const a = -t * 11, h = 17; p.raiz[2] = a; p.raiz[0] = -S(a) * h; p.raiz[1] = Math.cos(a) * h - h + 15; for (const e of [p.pieA, p.pieB]) { e[1] = -6; e[3] = e[4] = .55; } p.cabeza[0] = 7; p.cabeza[1] = 5; p.cabeza[3] = p.cabeza[4] = .9; p.atras[3] = p.atras[4] = .5; break; }
+    case 'sacude': { const q = k < .1 ? k / .1 : k > .9 ? (1 - k) / .1 : 1, v = S(t * 26), b = Math.abs(S(t * 13)); p.raiz[1] = -b * 9 * q; p.raiz[4] = 1 + (b - .5) * .09 * q; p.torso[2] = v * .09 * q; p.cabeza[2] = -v * .1 * q; p.pieA[1] = v * 2 * q; p.pieB[1] = -v * 2 * q; p.pecho = q; break; }
+    case 'llena': { const q = sale(k); echa(.13 * q, 5 * q); p.cabeza[0] = 5 * q; p.cabeza[2] = .16 * q; p.cabeza[3] = p.cabeza[4] = 1 + .1 * q; p.torso[3] = 1 + .05 * q; p.raiz[0] = S(k * 60) * k; break; }
+    case 'escupe': { const v = S(t * 40); echa(-.06, -3 + v); p.cabeza[0] = -4 + v * 1.4; p.cabeza[2] = -.06 + v * .02; p.cabeza[3] = 1.06; p.cabeza[4] = .96; break; }
+    case 'roto': { p.hay = k > .8 ? 1 - (k - .8) / .2 : 1; break; }
     // De fase: tiembla, se infla y suelta.
     case 'cambia': { const q = S(k * 3.14), v = S(t * 60) * 2 * q; p.raiz[0] = v; echa(.14 * q); p.cabeza[2] = -.2 * q; brazos(1.8 * q, -1.8 * q); agarra(.6 * q); p.raiz[3] = 1 + .07 * q; p.raiz[4] = 1 + .05 * q; p.pecho = q; break; }
     // Tirado en la lona.

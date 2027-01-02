@@ -29,7 +29,7 @@ const aparece: Hace = o => {
   if (k === baja + 1) { const a = hacia(o) + signo() * dado(.6, 1.8), p = m.sitio(m.x + Math.cos(a) * 46, m.y + Math.sin(a) * 40); q.flying = true; q.x = p.x - q.size / 2; q.y = p.y - q.size / 2; o.x = p.x; o.y = p.y; golpe(o, { k: 'disco', fx: 'humo', avisa: espera, r: [38, 46, 56][Math.min(n, 2)], dura: 20 }); } if (k <= baja + espera) { haz(o, 'hunde', 1); return; } q.flying = false; ve(o); const s = k - baja - espera; haz(o, 'sale', s / sale); if (s === 1) { m.tiembla(4); m.ruido('gruta', o.x); if (n > 1 || f) corona(o, 8 + n * 2, 2.4, bala(o)); }
 };
 /** Abre el pecho y se traga el aire de la sala. Es cuando más le duelen los tiros. */
-const absorbe: Hace = o => {
+export const absorbe: Hace = o => {
   const { t, f, n, m } = o, dura = 124; haz(o, 'jala', t / dura); ve(o); o.q.telegraph = t < 20 ? t / 20 : 0; if (t === 1) { m.avisa('charge'); golpe(o, { k: 'jalon', fx: 'jala', avisa: 20, de: o.q.id, v: .72 + f * .1 + m.piso * .03, dura: dura - 20, viva: 0 }); } if (t % 24 === 0) m.ruido('jalon', o.x);
   if (t > 30 && t < dura - 30 && t % (26 - f * 3) === 0) corona(o, 5 + Math.min(n, 2) + f, 2, bala(o), t * .09); if (t === dura - 36) golpe(o, { k: 'disco', fx: 'horno', avisa: 38, r: [64, 80, 98, 108][n], dura: 24 }); if (t === dura + 2) { m.ruido('estalla', o.x); m.tiembla(7); corona(o, 10 + n * 2, 2.8, bala(o)); if (n > 1 && f > 1) onda(o, { pasos: 3, vel: 2.8, fx: 'lava' }); } return t > dura + 20;
 };

@@ -11,8 +11,9 @@ import { ACERO } from './ataques/acero';
 import { MAQUINAS } from './ataques/maquinas';
 import { MALDICION } from './ataques/maldicion';
 import { LUCHA } from './ataques/lucha';
+import { ALCANCIA } from './ataques/alcancia';
 
-export const REPERTORIO: Record<Estilo, Repertorio> = { pesados: PESADOS, acero: ACERO, maquinas: MAQUINAS, maldicion: MALDICION, lucha: LUCHA };
+export const REPERTORIO: Record<Estilo, Repertorio> = { pesados: PESADOS, acero: ACERO, maquinas: MAQUINAS, maldicion: MALDICION, lucha: LUCHA, alcancia: ALCANCIA };
 const viva = (q: Enemy, pieza?: string) => !pieza || !q.bossParts?.length || q.bossParts.some(p => p.id === pieza && !p.destroyed);
 /** Con la interferencia de Radio, a una máquina se le apaga el cañón. */
 const sinCanon = (q: Pick<Enemy, 'sinCorriente'>, pieza?: string) => !!q.sinCorriente && pieza === 'canon';
@@ -55,7 +56,7 @@ function ronda(o: Turno, aqui: number) {
   if (q.moveTimer > 0) q.moveTimer--; const lado = Math.abs(r) > .8 ? .3 : .7, v = m.paso * 1.1, libre = anda(o, (Math.cos(a) * r - Math.sin(a) * q.burstDelay * lado) * v, (Math.sin(a) * r + Math.cos(a) * q.burstDelay * lado) * v); if (!libre && q.moveTimer <= 0) { q.burstDelay *= -1; q.moveTimer = 50; }
 }
 /** Un tiro le duele de más: se quedó abierto o trae el pecho ardiendo. */
-export const blando = (q: Enemy) => (q.abierto ?? 0) > 0 || q.hace === 'absorbe' && (q.turno ?? 0) > 20;
+export const blando = (q: Enemy) => (q.abierto ?? 0) > 0 || (q.hace === 'absorbe' || q.hace === 'traga') && (q.turno ?? 0) > 20;
 /** Se le rompió una pieza: se queda viendo estrellas y se le olvida lo que hacía. */
 export function rompioPieza(q: Enemy, c: RoomContent) { q.abierto = Math.max(q.abierto ?? 0, 84); q.turnoAbierto = q.abierto; q.telegraph = 0; q.gesto = 'mareo'; q.gestoK = 0; q.alto = 0; q.cubre = undefined; sinSusGolpes(c, q); q.hace = 'pasea'; q.turno = 0; }
 /** Las piezas que se le pueden romper a una máquina grande: cuánto aguantan y dónde quedan, viendo a la izquierda y contando desde los pies. */

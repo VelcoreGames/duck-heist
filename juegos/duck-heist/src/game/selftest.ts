@@ -676,9 +676,9 @@ export function runSelfChecks():CheckReport {
       assert(ENEMIES.policia_escopeta.behavior==='shotgunner'&&ENEMIES.policia_escopeta.projectileType==='buckshot','enemigo escopetero perdió buckshot');
     });
     // Cómo se ven, cómo pelean y que no haya dos iguales lo revisa src/jefes/revisa.ts.
-    check('Los 149 jefes tienen estilo, cuerpo y tamaño',()=>{
+    check('Los 150 jefes tienen estilo, cuerpo y tamaño',()=>{
       const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
-      assert(all.length===149&&TODOS.length===149,'conteo total inesperado');
+      assert(all.length===150&&TODOS.length===150,'conteo total inesperado');
       for(const b of all){const f=fichaDe(b.id),m=medidaDe(b.id,0);assert(f.nivel===(b.id===FINAL_BOSS_ID?'final':BOSSES[b.id]?'boss':SUBBOSSES[b.id]?'sub':'mini'),b.id+' trae el tamaño de otro');assert(m.pisa>20&&m.alto>60,b.id+' sin medida');}
       assert(new Set(all.map(b=>fichaDe(b.id).estilo)).size===5,'falta un estilo');
     });

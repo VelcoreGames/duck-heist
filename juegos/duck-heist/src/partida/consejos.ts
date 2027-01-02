@@ -39,6 +39,12 @@ export const POR_ATAQUE: Record<string, string> = {
   rebote: 'Rebota en las cuerdas a toda velocidad: esquiva de lado. Al final se marea.',
   silla: 'Avienta sillas que rebotan en la pared: cuídate de las que van de regreso.',
   relevo: 'Llama a su pareja, que cruza la sala corriendo: sal de la franja roja.',
+  // El Cochinito
+  rueda: 'Se hace bolita y rueda de pared a pared: esquiva de lado. Mareado, le duele más.',
+  chorro: 'Escupe un chorro de monedas que barre la sala: crúzalo, no corras delante de él.',
+  sacudida: 'Se sacude y llueven monedas: muévete de las marcas y no regreses al mismo lugar.',
+  senton: 'Brinca y se te sienta encima: quítate de su sombra, y luego de las monedas que tira.',
+  traga: 'Se quiere tragar todo: corre para el otro lado y tírale, que así le duele más.',
 };
 
 const PROPIO: Record<string, string> = {

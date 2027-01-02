@@ -2,9 +2,10 @@
 import { bossDef, MINIBOSSES, SUBBOSSES } from '../game/bossExpansion';
 import type { Enemy } from '../game/types';
 
-export type Estilo = 'pesados' | 'acero' | 'maquinas' | 'maldicion' | 'lucha';
+export type Estilo = 'pesados' | 'acero' | 'maquinas' | 'maldicion' | 'lucha' | 'alcancia';
+/** Los cinco que se reparten por el banco. El de la sucursal es de un solo jefe y va aparte. */
 export const ESTILOS: Estilo[] = ['pesados', 'acero', 'maquinas', 'maldicion', 'lucha'];
-export const NOMBRE_ESTILO: Record<Estilo, string> = { pesados: 'Pesos pesados', acero: 'Guardia de Acero', maquinas: 'Máquinas de guerra', maldicion: 'Maldición del Pan', lucha: 'Rudos del ring' };
+export const NOMBRE_ESTILO: Record<Estilo, string> = { pesados: 'Pesos pesados', acero: 'Guardia de Acero', maquinas: 'Máquinas de guerra', maldicion: 'Maldición del Pan', lucha: 'Rudos del ring', alcancia: 'Alcancía de barro' };
 export type Cabeza = 'pato' | 'ganso' | 'gallo' | 'paloma' | 'buho' | 'tostada' | 'bagel' | 'croissant' | 'brioche' | 'baguette' | 'masa' | 'candado' | 'cajero' | 'moneda' | 'dron' | 'horno';
 export type Sombrero = 'nada' | 'gorra' | 'militar' | 'copa' | 'chef' | 'corona' | 'birrete' | 'monoculo';
 export type Arma = 'nada' | 'mazo' | 'hacha' | 'llave' | 'espada' | 'lanza' | 'rodillo' | 'tolete' | 'portafolio' | 'baston' | 'cadena' | 'guadana' | 'sarten' | 'campana' | 'silla' | 'canon' | 'gatling' | 'misil' | 'laser';
@@ -163,7 +164,8 @@ bread_banker maquinas pato copa canon patas
 el_maletero lucha pato gorra nada
 la_inspectora acero paloma gorra baston
 chef_campana maldicion gallo chef nada costra
-el_maquinista maquinas ganso gorra canon patas`;
+el_maquinista maquinas ganso gorra canon patas
+el_cochinito alcancia moneda nada nada`;
 const RAZA = new Map(TABLA.trim().split('\n').map(l => { const [id, estilo, cabeza, sombrero, arma, cuerpo] = l.trim().split(' '); return [id, { estilo, cabeza, sombrero, arma, cuerpo: cuerpo ?? 'hombre' }] as const; }));
 export const TODOS = [...RAZA.keys()];
 /** Color de la ropa y del detalle. Cada familia tiene los suyos y a cada quien le toca uno, para que dos del mismo piso no salgan iguales. */
@@ -190,7 +192,9 @@ export function formaDe(id: string, fase = 0, nivel?: Nivel): { f: Ficha; fase: 
   return f.estilo === 'maquinas' && f.nivel === 'boss' && fase > 1 ? { f: otra(f, 'pie', { estilo: 'pesados', cuerpo: 'hombre', arma: f.dado % 2 ? 'nada' : 'mazo', nivel: 'sub' }), fase: 1, cual: 1 } : { f, fase, cual: 0 };
 }
 function otra(f: Ficha, como: string, con: Partial<Ficha>) { const k = `${f.id}:${como}`; let g = guardadas.get(k); if (!g) guardadas.set(k, g = { ...f, ...con }); return g; }
-export const medidaDe = (id: string, fase = 0) => MEDIDA[formaDe(id, fase).f.nivel];
+/** La alcancía es más ancha que los demás: se le tira al cuerpo entero. */
+const GORDA = { alto: 150, pisa: 56, ancho: 106 };
+export const medidaDe = (id: string, fase = 0) => { const { f } = formaDe(id, fase); return f.estilo === 'alcancia' ? GORDA : MEDIDA[f.nivel]; };
 /** Medio ancho del chasis de una máquina y qué tan grande es su cañón, en medidas del dibujo. */
 export const CHASIS: Record<Nivel, { an: number; e: number }> = { mini: { an: 33, e: .86 }, sub: { an: 39, e: 1 }, boss: { an: 50, e: 1.16 }, final: { an: 50, e: 1.16 } };
 /** El eje del cañón de una máquina en la sala, y cuánto hay de ahí a la punta. */
