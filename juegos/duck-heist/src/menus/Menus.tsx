@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { GameState } from '../game/constants';
 import { initAudio, setMusic } from '../game/audio';
+import { enCalma } from '../game/movimiento';
 import type { GameEngine } from '../game/types';
 import type { Acciones } from './acciones';
 import { Ctx, type CtxMenus } from './contexto';
@@ -89,7 +90,7 @@ export default function Menus({ e, a, mando, movil = false, medida, propia }: Pr
 
   const tam = medida ?? vent, { amplio, u } = acomodo(tam);
   const entrada = movil ? 'dedos' : e.lastInput === 'gamepad' ? 'control' : 'teclado';
-  const quieto = e.settings.reduceMotion || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const quieto = enCalma(e.settings);
   const ctx = useMemo<CtxMenus>(() => ({ e, a, mando, movil, amplio, entrada, teclas: mando.teclas, quieto, ancho: tam.w / u, alto: tam.h / u, u }),
     [e, a, mando, movil, amplio, entrada, mando.teclas, quieto, tam.w, tam.h, u]);
   if (!p && !propia) return null;
