@@ -72,7 +72,7 @@
 {
   const botones = [...$('zonas').querySelectorAll('button')]; let cual = botones[0];
   const dice = () => { $('zona-dice').textContent = deDos(cual.dataset.dice); $('zona-foto').alt = cual.textContent; };
-  botones.forEach(b => b.addEventListener('click', () => { cual = b; botones.forEach(x => x.setAttribute('aria-pressed', String(x === b))); dice(); $('zona-foto').src = `/media/forjalma/mapa-${b.dataset.zona}-v13.webp`; }));
+  botones.forEach(b => b.addEventListener('click', () => { cual = b; botones.forEach(x => x.setAttribute('aria-pressed', String(x === b))); dice(); $('zona-foto').src = `/media/forjalma/mapa-${b.dataset.zona}-v14.webp`; }));
   alCambiarIdioma.push(dice);
 }
 
