@@ -1,4 +1,6 @@
 import type { GameEngine } from '../../game/types';
+import { guardadoDe } from '../../game/engine';
+import { enPuros } from '../../puros/dichos';
 import { donde } from '../../tren/tren';
 import type { Novedad } from '../../movil/novedades';
 import { useMenus } from '../contexto';
@@ -22,7 +24,10 @@ export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: strin
       titulo: '¿Empezar otro atraco?', borra: true, aceptar: 'Borrar y empezar otro', cancelar: 'Dejarlo guardado',
       parrafos: [e.heistCheckpointFuga ? `Se borra el atraco que tienes guardado, con ${donde(e.heistCheckpointFloor - 1).tren ? 'la Masa Madre' : 'el Pan Dorado'} ya en la espalda.` : `Se borra el atraco que tienes guardado en ${dicho(e.heistCheckpointFloor - 1)}.`, quedan],
     };
-    case 'new_endless': return {
+    case 'new_endless': if (e.soloJefes) return {
+      titulo: '¿Empezar otra vez?', borra: true, aceptar: 'Borrar y empezar otra', cancelar: 'Dejarla guardada',
+      parrafos: [`Se borra lo que tienes guardado en la pelea ${guardadoDe(e, true)?.ronda ?? 1}.`, 'Tus récords y tus monedas se quedan contigo.'],
+    }; return {
       titulo: '¿Empezar otro sin fin?', borra: true, aceptar: 'Borrar y empezar otro', cancelar: 'Dejarlo guardado',
       parrafos: [`Se borra el atraco sin fin que tienes guardado en la ronda ${e.endlessCheckpointRound}.`, 'Tus récords y tus monedas se quedan contigo.'],
     };
@@ -31,12 +36,13 @@ export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: strin
         titulo: '¿Salir a la guarida?', borra: false, aceptar: 'Guardar y salir', cancelar: 'Seguir jugando',
         parrafos: [`Tu atraco se guarda tal como está, ${e.fuga ? e.run.lugar ? 'a media salida' : 'a media fuga' : `en ${dicho(e.map.floorIndex)}`}.`, 'Lo sigues cuando quieras desde la guarida.'],
       };
-      if (e.gameMode === 'endless' && e.endlessCheckpointRound > 0) return {
-        titulo: '¿Abandonar el atraco?', borra: true, aceptar: 'Abandonar el atraco', cancelar: 'Seguir jugando',
-        parrafos: [`Tu guardado se queda en la ronda ${e.endlessCheckpointRound}. Lo que hiciste después se pierde.`, 'Tu récord y tus monedas se quedan contigo.'],
+      const g = e.gameMode === 'endless' ? guardadoDe(e, e.endless.jefes) : null;
+      if (g) return {
+        titulo: enPuros(e) ? '¿Dejar la pelea?' : '¿Abandonar el atraco?', borra: true, aceptar: enPuros(e) ? 'Dejar la pelea' : 'Abandonar el atraco', cancelar: 'Seguir jugando',
+        parrafos: [`Tu guardado se queda en la ${enPuros(e) ? 'pelea' : 'ronda'} ${g.ronda}. Lo que hiciste después se pierde.`, 'Tu récord y tus monedas se quedan contigo.'],
       };
       return {
-        titulo: '¿Abandonar el atraco?', borra: true, aceptar: 'Abandonar el atraco', cancelar: 'Seguir jugando',
+        titulo: enPuros(e) ? '¿Dejar la pelea?' : '¿Abandonar el atraco?', borra: true, aceptar: enPuros(e) ? 'Dejar la pelea' : 'Abandonar el atraco', cancelar: 'Seguir jugando',
         parrafos: [e.gameMode === 'daily' ? 'Esta partida cuenta con los puntos que llevas.' : 'Pierdes las armas, los objetos y las migajas que llevas.', quedan],
       };
   }

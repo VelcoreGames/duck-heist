@@ -12,7 +12,7 @@ const DIR_TECLA: Record<string, Dir> = {
   arrowup: 'arriba', w: 'arriba', arrowdown: 'abajo', s: 'abajo', arrowleft: 'izquierda', a: 'izquierda', arrowright: 'derecha', d: 'derecha',
 };
 const DIR_PAD: Partial<Record<PadAction, Dir>> = { up: 'arriba', down: 'abajo', left: 'izquierda', right: 'derecha' };
-const EN_COMBATE = new Set(['arma', 'activo', 'taller', 'taller:cambio', 'recompensa', 'mercado']);
+const EN_COMBATE = new Set(['activo', 'taller', 'taller:cambio', 'recompensa', 'mercado']);
 /** Lo que tarda en aceptar botones una pantalla que se abre a mitad de un tiroteo. El ticket espera más: sale mientras todavía estás disparando. */
 export const GUARDIA_MS = 250, GUARDIA_TICKET_MS = 600;
 
@@ -63,11 +63,10 @@ export class Mando {
     if (k === 'escape') { this.volver(); return true; }
     if (this.pantalla === 'confirmar' || this.pantalla === 'reset') { this.general(k, dir, ev.shiftKey); return true; }
 
-    // Atajos de cada pantalla, antes que las letras de movimiento: E también es "aceptar" en un cambio de arma.
+    // Atajos de cada pantalla, antes que las letras de movimiento: E también es "aceptar" en un cambio de objeto.
     const b = e.bindings;
-    if (p === 'arma' && (k === '1' || k === '2')) { this.foco.ponerId('dejar-' + (Number(k) - 1)); this.suena(); return true; }
     if (p === 'taller' && (k === '1' || k === '2')) { this.foco.ponerId((e.taller?.elige === undefined ? 'mejora-' : 'cambio-') + (Number(k) - 1)); this.suena(); return true; }
-    if ((p === 'arma' || p === 'activo' || p === 'taller') && k === b.interact) { this.foco.aceptar(); return true; }
+    if ((p === 'activo' || p === 'taller') && k === b.interact) { this.foco.aceptar(); return true; }
     if (p === 'recompensa' && k === b.recycle) { a.cambiarRecompensa(); return true; }
     if (p === 'ticket' && (k === '1' || k === '2')) { if (k === '1') a.otroAtraco(); else a.terminar(); return true; }
     if (p === 'pausa' && k === b.pause) { a.seguir(); return true; }

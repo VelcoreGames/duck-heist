@@ -24,7 +24,7 @@ import Como from './pantallas/Como';
 import Pausa from './pantallas/Pausa';
 import Llevo from './pantallas/Llevo';
 import Mapa from './pantallas/Mapa';
-import Cambio, { CambioActivo } from './pantallas/Cambio';
+import { CambioActivo } from './pantallas/Cambio';
 import Recompensa from './pantallas/Recompensa';
 import Taller from './pantallas/Taller';
 import Ticket from './pantallas/Ticket';
@@ -41,7 +41,7 @@ import '../marcas/marcas.css';
 
 const PANTALLAS: Record<Pantalla, ComponentType> = { guarida: Guarida, plan: Plan, guardado: Guardado, diario: Diario,
   mejoras: Mejoras, armario: Armario, banda: Banda, sebusca: SeBusca, amigos: Amigos, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
-  pausa: Pausa, llevo: Llevo, mapa: Mapa, arma: Cambio, activo: CambioActivo, taller: Taller, recompensa: Recompensa, ticket: Ticket };
+  pausa: Pausa, llevo: Llevo, mapa: Mapa, activo: CambioActivo, taller: Taller, recompensa: Recompensa, ticket: Ticket };
 
 export interface Medida { w: number; h: number }
 export interface PropsMenus { e: GameEngine; a: Acciones; mando: Mando; movil?: boolean; medida?: Medida; /** Una pantalla que no sale del estado del motor: la sala de espera y la cuenta final de jugar con amigos. */ propia?: { id: string; va: ReactNode; /** La ventana que se abre sobre ella con `vista.encima`. */ encima?: ReactNode } | null }

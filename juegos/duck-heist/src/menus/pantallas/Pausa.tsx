@@ -2,6 +2,7 @@ import { useMenus } from '../contexto';
 import { Signo, type NombreIcono } from '../iconos';
 import { tecla } from '../nombres';
 import { Boton, Tecla } from '../piezas';
+import { enPuros } from '../../puros/dichos';
 import { Equipo } from './Llevo';
 
 /** El juego sigue atrás, detenido: a la izquierda qué hacer y a la derecha cómo vas. */
@@ -23,7 +24,7 @@ export default function Pausa() {
       </nav>
       {juntos ? <footer className="es-uno"><Boton id="salir" tipo="peligro" icono={amplio ? 'salir' : undefined} onClick={() => a.confirmar('quit')}>Dejar el atraco</Boton></footer> : <footer>
         <Boton id="reiniciar" tipo="peligro" icono={amplio ? 'denuevo' : undefined} onClick={() => a.confirmar('restart')}>Empezar de nuevo</Boton>
-        <Boton id="salir" tipo={guarda ? 'secundario' : 'peligro'} icono={amplio ? 'salir' : undefined} onClick={() => a.confirmar('quit')}>{guarda ? 'Guardar y salir' : 'Abandonar'}</Boton>
+        <Boton id="salir" tipo={guarda ? 'secundario' : 'peligro'} icono={amplio ? 'salir' : undefined} onClick={() => a.confirmar('quit')}>{guarda ? 'Guardar y salir' : enPuros(e) ? 'Dejar la pelea' : 'Abandonar'}</Boton>
       </footer>}
     </div></section>
     <Equipo />

@@ -52,10 +52,12 @@ export const NO_EN_SIN_FIN = new Set([
   'bread_bag', 'suspicious_seeds', 'grandma_container', 'wholegrain', 'honey_bread', 'chocolate_bread', // comida
   'fake_id', 'faulty_alarm', // la alerta y las salas especiales
 ]);
+/** En Puros jefes tampoco hay guardias que tumbar: fuera lo que se activa cuando cae uno. */
+export const NO_EN_PUROS = new Set([...NO_EN_SIN_FIN, 'infinite_quack', 'radioactive_crumbs', 'pond_water', 'wanted_duck']);
 /** El tren es una fila de vagones: un mapa no dice nada que no sepas. */
 export const NO_EN_TREN = new Set(['vault_map', 'stolen_map', 'bank_blueprint', 'stolen_gps']);
 /** ¿Este objeto sirve de algo donde estás? */
-export const sirve = (e: GameEngine, id: string) => e.gameMode === 'endless' ? !NO_EN_SIN_FIN.has(id) : !(esTren(e.map.floorIndex) && NO_EN_TREN.has(id));
+export const sirve = (e: GameEngine, id: string) => e.gameMode === 'endless' ? !(e.endless.jefes ? NO_EN_PUROS : NO_EN_SIN_FIN).has(id) : !(esTren(e.map.floorIndex) && NO_EN_TREN.has(id));
 /** Cada cuántas rondas vuelven los escudos que en el banco vuelven en cada piso. */
 export const RONDAS_ESCUDO = 5;
 /** Los que en Sin fin hacen lo mismo con otras cosas: el mercado en lugar de la tienda, los panes de las cajas en lugar de la comida. */

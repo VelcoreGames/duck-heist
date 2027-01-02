@@ -238,10 +238,11 @@ export function hasMeaningfulLocalProgress(payload=captureLocalGameSave()){
   if(daily&&(Number(daily.totalCompleted||0)>0||Number((daily.current as Record<string,unknown>|undefined)?.attempts||0)>0))return true;
   const heistCheckpoint=get('duckheist_heist_checkpoint');
   if(heistCheckpoint&&Number.isInteger(Number(heistCheckpoint.floorIndex))&&Number(heistCheckpoint.floorIndex)>=0)return true;
-  const endlessCheckpoint=get('duckheist_endless_checkpoint');
-  if(endlessCheckpoint&&Number((endlessCheckpoint.endless as Record<string,unknown>|undefined)?.round||0)>0)return true;
-  const endless=get('duckheist_endless_records');
-  return !!(endless&&Object.values(endless).some(v=>Number((v as Record<string,unknown>)?.round||0)>0));
+  // Sin fin y Puros jefes guardan igual, cada uno en sus cajones.
+  return ['endless','jefes'].some(modo=>{
+    const va=get(`duckheist_${modo}_checkpoint`),marcas=get(`duckheist_${modo}_records`);
+    return Number((va?.endless as Record<string,unknown>|undefined)?.round||0)>0||!!marcas&&Object.values(marcas).some(v=>Number((v as Record<string,unknown>)?.round||0)>0);
+  });
 }
 async function sha256(text:string){
   const bytes=new TextEncoder().encode(text),hash=await crypto.subtle.digest('SHA-256',bytes);

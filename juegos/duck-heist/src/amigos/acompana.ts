@@ -7,10 +7,11 @@ import { enCasa, pantallaDe } from '../menus/estado';
 import { marcas } from '../marcas/marcas';
 import { amigos, type Oye } from './amigos';
 
+/** A Puros jefes se le llama atraco: las versiones de antes no conocen el modo. */
 const EN = { heist: 'atraco', endless: 'sinfin', daily: 'diario' } as const;
 
 export function acompana(e: GameEngine, a: Acciones): () => void {
-  const marcasFuera = marcas.prende(e, { pantalla: () => pantallaDe(e), casa: () => enCasa(e, a.desdePausa()) }), amigosFuera = amigos.prende(() => { const casa = enCasa(e, a.desdePausa()); return { haciendo: casa ? 'guarida' : EN[e.gameMode], aspecto: miAspecto(e), cada: casa ? 8 : 20 }; }, avisos(a, () => pantallaDe(e)));
+  const marcasFuera = marcas.prende(e, { pantalla: () => pantallaDe(e), casa: () => enCasa(e, a.desdePausa()) }), amigosFuera = amigos.prende(() => { const casa = enCasa(e, a.desdePausa()); return { haciendo: casa ? 'guarida' : e.endless.jefes && e.gameMode === 'endless' ? 'atraco' : EN[e.gameMode], aspecto: miAspecto(e), cada: casa ? 8 : 20 }; }, avisos(a, () => pantallaDe(e)));
   return () => { marcasFuera(); amigosFuera(); };
 }
 /** La invitación sale donde estés: en la guarida y en Con amigos ya hay una tarjeta, en otro menú va un aviso y a media partida un letrero. */

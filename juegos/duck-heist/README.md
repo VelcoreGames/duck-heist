@@ -49,6 +49,8 @@ Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo 
 
 La entrada se revisa con Google prendido, que es como está en vivo: sin él mide casi 200 puntos menos y en la 1.8 no se notó que se salía de la ventana. La parte `google` ya la mide en siete ventanas de PC y dos de celular.
 
+Resultado de la 0.2.4 (Puros jefes y el arma que queda en la mano), en PC y en celular: 1,553 a 1,559 comprobaciones de los menús en cada uno de los seis tamaños, cada botón de cada menú, 625 del motor, 1,583 del sonido y 4,535 de la partida en cada aparato, cuarenta y tres situaciones entre amigos y la app, sin fallas. El mismo piloto cae casi en la misma pelea solo, en pareja, entre tres y entre cuatro. `tallerpelea`, `trenjefes` y `roscatren` fallaron una vez con la máquina cargada y pasaron solas.
+
 Resultado de la 2.2 (las entradas con las animaciones del aparato apagadas), en PC y en celular: los diez recorridos, cada botón de cada menú, los seis tamaños de menús y presentaciones, y cinco situaciones entre amigos, sin fallas.
 
 Resultado de la 2.1 (sucursal, retos, logros y objetos que combinan, con el taller de la 2.0), en PC y en celular: 1,444 a 1,450 comprobaciones de los menús en cada uno de los seis tamaños, cada botón de cada menú, los siete recorridos, 622 del motor, 1,583 del sonido y 4,396 de la partida en cada aparato, cincuenta y dos situaciones entre amigos y la app, sin fallas. Tres atracos guardados con la 1.9, con sus 110 objetos entre los tres, abren y se juegan sin perder nada. Pensar y dibujar un cuadro cuesta lo mismo que en la 1.9. `jefes` y `trenjefes` van de una en una: con dos parejas a la vez, el jefe no alcanza a hacer en nueve segundos los ataques que la prueba pide ver.
@@ -164,7 +166,7 @@ Cada piso del banco, tramo del tren y piso de la sucursal trae un reto opcional.
 
 ### Los logros (`src/logros/`)
 
-`LOGROS` tiene los 31: qué piden, cómo se cuenta y qué dan, monedas o ropa que no se vende. Casi todos salen de la carrera, así que lo de antes ya cuenta; lo que la carrera no apunta vive en su cajón (`duckheist_logros`), que sube a la cuenta con lo demás. Un logro se cobra una sola vez aunque se cierre el juego en medio.
+`LOGROS` tiene los 34: qué piden, cómo se cuenta y qué dan, monedas o ropa que no se vende. Casi todos salen de la carrera, así que lo de antes ya cuenta; lo que la carrera no apunta vive en su cajón (`duckheist_logros`), que sube a la cuenta con lo demás. Un logro se cobra una sola vez aunque se cierre el juego en medio.
 
 ### La sucursal (`src/sucursal/`)
 
@@ -187,7 +189,7 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, armas de cerca, combinaciones, alerta, guardias y sus estilos, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|cerca|combos|objetos|retos|logros|sucursal|equilibrio|taller|alerta|guardias|estilos|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, armas de cerca, combinaciones, alerta, guardias y sus estilos, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|cerca|combos|objetos|retos|logros|sucursal|equilibrio|taller|alerta|guardias|estilos|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca|puros` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
@@ -395,17 +397,31 @@ Del **2 al 10 de enero**, con la fecha del aparato, cada atraco del banco y del 
 
 Resultado de la 1.2, en PC y en celular: 587 comprobaciones del Atraco, la banda, Se busca, el tren y la rosca en cada aparato, 632 del motor, 3,448 de la partida, 875 de los menús en cada tamaño de celular y 888 en cada uno de PC, hoy y con el reloj en enero, sin fallas (996 y 1,002 desde que también se revisa que cada quien hable de lo suyo); 444 botones probados con ratón y teclado y 415 con dedos, y 39 comprobaciones de la rosca entre amigos. Quien gana sin rosca la mitad de las veces gana con ella 46, 52, 52 y 55 de cada cien en el banco (de Fácil a Loco por el pan) y 52, 49, 51 y 52 en el tren. Entre cuatro, 48, 53, 48 y 50 en el banco y 52, 49, 47 y 49 en el tren, medido con `POR_AMIGO` en .04. En celular, el banco a solas contra el mismo banco en celular: 42, 46, 59 y 56 con 100 corridas, unos cinco puntos de ruido. Difícil queda ahí algo más fácil que la vara, y así se publicó. Fuera de esos días, el banco y el tren se juegan golpe por golpe igual que en la v0.0.2.16.0.
 
+## Puros jefes (`src/puros/`)
+
+Otro modo sin fin, pero cada ronda es una pelea contra un jefe. Está en el inicio, abajo de Sin fin, en PC y en celular, solo o con amigos. Corre sobre el motor de Sin fin: `engine.endless.jefes` dice si la partida es de este modo y `engine.soloJefes`, si es el que se escogió en los menús. Lo que cambia vive en `puros.ts`; los textos que se comparten, en `dichos.ts`.
+
+- **Quién sale** (`peleaDe`): mini jefe, subjefes y jefes de los pisos que tocan, sin repetir hasta que se acaben. En la 5 vienen dos a la vez y en la 10, el Gran Jefe. De la 11 en adelante casi todos son jefes, y seguido vienen dos. No llegan guardias y ningún jefe pide refuerzos.
+- **Cada 5 peleas** (`VUELTA`) hay mercado y se baja de piso. Después del sexto se vuelve al primero.
+- **Con qué entras:** un arma además de la tuya, dos objetos y dos corazones de más. Aquí nadie suelta pan.
+- **Al ganar** recuperas un corazón y escoges una caja: un objeto que va con lo tuyo, un arma u otro objeto, o pan. El pan cura dos corazones, tres después del Gran Jefe.
+- **La furia** (`FURIA`): si te tardas, el jefe ataca más seguido y camina más aprisa, hasta tres veces. La barra junto al número de pelea dice cuánto falta.
+- **Dureza** (`dureza`): cada jefe aguanta 22 % más que el anterior y, de la 11 en adelante, cada vez más. Medido con `tools/puros_prueba.cjs`, el mismo jugador automático llega de costumbre a la pelea 9 en Fácil, entre la 7 y la 8 en Normal, a la 7 en Difícil y entre la 4 y la 5 en Loco. Con amigos sale parejo: el piloto de `tools/juntos/dureza.cjs`, que es más torpe, cae entre la 4 y la 7 solo, entre la 4 y la 7 en pareja, entre la 4 y la 6 entre tres, y de la 6 en adelante entre cuatro.
+- **Lo suyo va aparte:** los récords en `duckheist_jefes_records`, lo que quedó a medias en `duckheist_jefes_checkpoint` y la marca con amigos en `dh_juntos_peleas`. Las tablas de Sin fin con tus amigos no lo cuentan.
+
+Para comprobarlo: `puros` en `src/atraco/revision.ts` revisa las reglas, `src/menus/revisaPuros.ts` las pantallas, y `tools/puros_prueba.cjs <dirección> [partidas] [dificultad] [pc|cel]` juega partidas completas y dice hasta qué pelea llega y quién lo tumba.
+
 ## Jugar con amigos (`src/juntos/`)
 
-El Atraco completo o Sin fin para dos, tres o cuatro, cada quien en su aparato y PC con celular en la misma partida. Se entra por "Con amigos" en la guarida, por una invitación o por el enlace (`/duck-heist?juntos=CÓDIGO`, también en `/duck-heist-movil`). Sin `?juntos` el juego no carga nada de esta carpeta, y quien juega solo juega igual cuadro por cuadro. Quien abre la sala escoge qué juegan y la dificultad. El Desafío diario es solo para uno.
+El Atraco completo, Sin fin o Puros jefes para dos, tres o cuatro, cada quien en su aparato y PC con celular en la misma partida. Se entra por "Con amigos" en la guarida, por una invitación o por el enlace (`/duck-heist?juntos=CÓDIGO`, también en `/duck-heist-movil`). Sin `?juntos` el juego no carga nada de esta carpeta, y quien juega solo juega igual cuadro por cuadro. Quien abre la sala escoge qué juegan y la dificultad. El Desafío diario es solo para uno.
 
 ### Las reglas
 
-- **Todos van a las mismas salas.** Cruza uno, cruzan todos; los guardias esperan a que estén adentro. Si alguien tiene algo pendiente (un premio, la tienda, un cambio de arma) hay tres segundos de aviso.
+- **Todos van a las mismas salas.** Cruza uno, cruzan todos; los guardias esperan a que estén adentro. Si alguien tiene algo pendiente (un premio, la tienda, un cambio de objeto) hay tres segundos de aviso.
 - **Si te tumban, un amigo te levanta** quedándose a tu lado. También te levantas al limpiar la sala. Pierden solo si caen todos.
 - **Es del equipo:** las llaves, la alerta, las puertas abiertas y las salas limpias. **Es de cada quien:** su vida, sus migajas, su premio, su tienda y su ropa.
 - **El Pan Dorado** lo carga quien lo toma. Si cae, queda en el piso y lo recoge otro.
-- **No hay pausa:** el menú, el mapa y el cambio de arma se abren con el atraco corriendo atrás.
+- **No hay pausa:** el menú, el mapa y el cambio de objeto se abren con el atraco corriendo atrás.
 - **Se quedan contigo** las monedas doradas, lo descubierto y los compañeros liberados. La carrera, los encargos, los niveles de Se busca y el atraco guardado son de quien juega solo, y no se tocan.
 - **Dureza** (`POR_JUGADOR` en `engine.ts`): por cada jugador de más, un guardia más por pelea, 50 % más vida en los guardias y 140 % más en los jefes (165 % en los del tren). Medido en la 1.8 con `seguido.cjs`, un jefe contra el mismo jefe: entre dos dura de 10 a 30 % más que uno solo y entre cuatro de 34 a 45 % más. En las peleas normales a cada quien le pegan lo mismo o menos entre dos que a uno solo, y entre cuatro cerca de 40 % más (0.22 golpes contra 0.15 con las armas del piso, 0.36 contra 0.28 con las de cerca). Con 60 % de vida, en la única corrida que se hizo, con las armas del piso ya era el doble entre cuatro: por eso quedó en 50.
 
@@ -432,9 +448,9 @@ Para la conexión, cada ronda es como una sala: `n` sube en cada una y lleva sus
 
 Con el juego en `http://127.0.0.1:5199` (`U=` para otra dirección). Abre de dos a cuatro navegadores de verdad, unos de PC y otros de celular.
 
-- `node tools/juntos/prueba.cjs <situación>`: caídas, recargar, llegar tarde, irse, el pan, menús, ventana escondida, quinto jugador, otra versión, tienda, llaves, celda, bóveda, el taller (`taller` y `tallerpelea`), final, y las de Sin fin: rondas, cajas, caídas, recargar y llegar tarde. La lista está al principio del archivo. Córrelas de una en una o de dos en dos: con la máquina cargada, las del tren, las cajas y los jefes fallan por tiempo.
+- `node tools/juntos/prueba.cjs <situación>`: caídas, recargar, llegar tarde, irse, el pan, menús, ventana escondida, quinto jugador, otra versión, tienda, llaves, celda, bóveda, el taller (`taller` y `tallerpelea`), final, y las de Sin fin: rondas, cajas, caídas, recargar y llegar tarde. Las de Puros jefes: `puros` (acepta `N=2..4`), `purosfuria`, `purosvuelve`, `purostarde` y `purosfin`. La lista está al principio del archivo. Córrelas de una en una o de dos en dos: con la máquina cargada, las del tren, las cajas y los jefes fallan por tiempo.
 - `node tools/juntos/robots.cjs <cuántos> <segundos> '{"modo":"todo","derecho":true,"dura":true}' ['&via=servidor'] [velocidad] [piso]`: robots que juegan el atraco y avisan si dos pantallas dejan de coincidir más de dos segundos y medio. Con `{"sinfin":true}` juegan Sin fin, y con `RONDA=30` empiezan en esa ronda.
-- `node tools/juntos/dureza.cjs <cuántos> <piso> <segundos> <velocidad>`: golpes por persona y duración de cada pelea. Con `SINFIN=1`, el piso es la ronda en la que empiezan; con `ALCANCE=1` además, dice hasta qué ronda llegan con su vida normal. Dice cuántos dibujos por segundo alcanzó cada quien: el juego da hasta cinco pasos por dibujo, así que con cuatro ventanas y V en 6 unos relojes corren más que otros y los golpes no valen.
+- `node tools/juntos/dureza.cjs <cuántos> <piso> <segundos> <velocidad>`: golpes por persona y duración de cada pelea. Con `SINFIN=1`, el piso es la ronda en la que empiezan; con `SINFIN=jefes`, la pelea de Puros jefes; con `ALCANCE=1` además, dice hasta qué ronda llegan con su vida normal. Dice cuántos dibujos por segundo alcanzó cada quien: el juego da hasta cinco pasos por dibujo, así que con cuatro ventanas y V en 6 unos relojes corren más que otros y los golpes no valen.
 - `node tools/juntos/seguido.cjs <cuántos> <segundos> [velocidad] [pelea,mini,sub,boss]`: lo mismo sin recorrer el banco, una pelea o un jefe tras otro en la misma sala. Es la medida buena para comparar a uno contra dos o cuatro: no pinta nada, avisa si un reloj se atrasa y en 42 segundos salen decenas de peleas. Usa velocidad 4 con uno, 3.5 con dos y 2.5 con cuatro. Córrelo si cambias `POR_JUGADOR`, un guardia, un jefe o un arma.
 - Mala red: `?juntos&retraso=45&varia=30&pierde=3` (milisegundos de ida, variación y porcentaje perdido) o `&via=servidor`.
 

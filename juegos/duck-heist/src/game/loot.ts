@@ -7,10 +7,11 @@ import type { GameEngine } from './types';
 export function eligiblePassives(e:GameEngine,role?:ItemRole,exclude:string[]=[]):string[] {
   return Object.values(ITEMS).filter(i=>!e.player.items.includes(i.id)&&!exclude.includes(i.id)&&(!role||i.role===role)&&sirve(e,i.id)).map(i=>i.id);
 }
-export function pickPassive(e:GameEngine,role?:ItemRole,exclude:string[]=[],rare=false):string|null {
+export function pickPassive(e:GameEngine,role?:ItemRole,exclude:string[]=[],rare:boolean|number=false):string|null {
   let pool=eligiblePassives(e,role,exclude);
   if(!pool.length && role) pool=eligiblePassives(e,undefined,exclude);
-  if(rare) {const rares=pool.filter(id=>ITEMS[id].rarity>=2);if(rares.length) pool=rares;}
+  // Con `rare`, de los buenos; con un número, de esa rareza para arriba.
+  if(rare) {const rares=pool.filter(id=>ITEMS[id].rarity>=(rare===true?2:rare));if(rares.length) pool=rares;}
   // Recent offers are de-prioritized, but uncollected objects remain valid.
   const unseen=pool.filter(id=>!e.offeredItems.includes(id));if(unseen.length) pool=unseen;
   if(!pool.length) return null;

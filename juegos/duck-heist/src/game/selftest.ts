@@ -5,7 +5,7 @@ import { acomoda, esPlano, PLANOS } from '../salas/planos';
 import { generateMap, validateMap,generateRoomLayout,ROOM_TEMPLATES,BANK_ROOM_TEMPLATES_BY_FLOOR,BANK_ROOM_TEMPLATES,type MapRoom } from './mapgen';
 import { getBuild, BASE_EFFECTS, PASSIVE_RULES, ACTIVE_RULES } from './itemRules';
 import { normalizeProgress, permanentSnapshot } from './progress';
-import { createEngine,startGame,updateEngine,cycleWeapon,selectSwapSlot,confirmSwap,cancelSwap,confirmActiveSwap,enterRoom,damageEnemy,damagePlayer,handleActiveItem,handleDash,wardrobeAction,grantItem,shopPrice,changeAlert,rollItem,recycleNearestEndlessFloorItem,cleanupEndlessFloorDrops,beginEndlessFloorSweep,bossPartsFor,damageObstacleTile,obstacleHpAt,GameState,SETTING_ROWS } from './engine';
+import { createEngine,startGame,updateEngine,cycleWeapon,confirmActiveSwap,startEndlessGame,confirmEndlessReward,enterRoom,damageEnemy,damagePlayer,handleActiveItem,handleDash,wardrobeAction,grantItem,shopPrice,changeAlert,rollItem,recycleNearestEndlessFloorItem,cleanupEndlessFloorDrops,beginEndlessFloorSweep,bossPartsFor,damageObstacleTile,obstacleHpAt,GameState,SETTING_ROWS } from './engine';
 import { setAudioTestMode,setVolumes } from './audio';
 import type { GameEngine, RoomContent } from './types';
 import { RoomType,DIR_VECTORS,OPPOSITE,CANVAS_HEIGHT,HEIST_INTRO_FRAMES,HEIST_INTRO_SKIP_AFTER,OBSTACLES,OBSTACLE_BASE,ROOM_WIDTH,FLOOR_PROP_NAMES,OBSTACLES_PER_FLOOR,ART_SCALE,ART_PIXEL,CANVAS_WIDTH,type Dir } from './constants';
@@ -424,19 +424,38 @@ export function runSelfChecks():CheckReport {
       handleActiveItem(e);
       assert(e.player.activeItemCooldown===ACTIVE_RULES[id].cooldown,'inactive or incorrect cooldown');
     });
-    check('Two weapon slots and cyclic wheel',()=>{
+    check('Con una sola arma, la que agarras queda en tu mano',()=>{
       const e=setup();assert(e.player.weapons.filter(Boolean).length===1,'start loadout');
       giveWeapon(e,'baguette_launcher');assert(e.player.weapons[1]?.id==='baguette_launcher','second slot');
+      assert(e.player.activeWeapon===1,'la nueva no quedó en la mano');assert(!e.player.charge&&!e.rayo,'se quedó a medio tiro');
+    });
+    check('Two weapon slots and cyclic wheel',()=>{
+      const e=setup();giveWeapon(e,'baguette_launcher');e.player.activeWeapon=0;
       cycleWeapon(e,1);assert(e.player.activeWeapon===1,'next');cycleWeapon(e,1);assert(e.player.activeWeapon===0,'wrap');
       cycleWeapon(e,-1);assert(e.player.activeWeapon===1,'reverse');assert(e.projectiles.length===0,'switch fired');
     });
-    for(const slot of [0,1]) check(`Replacement slot ${slot+1} and cancellation`,()=>{
-      const e=setup();giveWeapon(e,'baguette_launcher');giveWeapon(e,'feather_gun');assert(e.swap,'no swap');
-      const before=e.player.weapons.map(w=>w?.id).join();cancelSwap(e);assert(e.player.weapons.map(w=>w?.id).join()===before,'cancel changed loadout');
-      const c=e.contents.get(e.currentKey)!;assert(c.items.some(i=>i.itemId==='feather_gun'),'cancel deleted floor weapon');
-      e.keys.e=true;tick(e);selectSwapSlot(e,slot);const old=e.player.weapons[slot]!.id;confirmSwap(e);
-      assert(e.player.weapons[slot]?.id==='feather_gun','wrong slot replaced');assert(c.items.some(i=>i.itemId===old),'old weapon not dropped');
-      assert(!c.items.some(i=>i.itemId==='feather_gun'),'source remains');
+    for(const slot of [0,1]) check(`Con dos armas se cambia la de la mano sin preguntar, hueco ${slot+1}`,()=>{
+      const e=setup();giveWeapon(e,'baguette_launcher');e.player.activeWeapon=slot;const old=e.player.weapons[slot]!.id,otra=e.player.weapons[1-slot]!.id,c=e.contents.get(e.currentKey)!;
+      giveWeapon(e,'feather_gun');assert(e.state===GameState.PLAYING&&pantallaDe(e)===null,'abrió una pantalla');
+      assert(e.player.weapons[slot]?.id==='feather_gun'&&e.player.activeWeapon===slot,'no quedó en la mano');assert(e.player.weapons[1-slot]?.id===otra,'tocó la que traías guardada');
+      const q=c.items.find(i=>i.itemId===old);assert(q,'la que dejas no quedó en el piso');assert(!c.items.some(i=>i.itemId==='feather_gun'),'quedó también en el piso');
+      assert(Math.hypot(q!.x-e.player.x,q!.y-e.player.y)<24,'quedó lejos');
+      // Otro botonazo la regresa; mantenerlo apretado no las anda cambiando solas.
+      e.keys.e=true;tick(e);assert(e.player.weapons[slot]?.id==='feather_gun','se cambió sola');e.keys.e=false;tick(e,40);e.keys.e=true;tick(e);assert(e.player.weapons[slot]?.id===old,'no se puede recuperar');
+    });
+    check('Un arma de premio también cambia la de la mano: pedestal y elección',()=>{
+      for(const de of ['pedestal','choice'] as const){
+        const e=setup();giveWeapon(e,'baguette_launcher');const c=e.contents.get(e.currentKey)!,ped={x:e.player.x-5,y:e.player.y-30,itemId:'feather_gun',isWeapon:true,taken:false} as never;
+        if(de==='pedestal')c.pedestal=ped;else c.choices=[ped,{x:20,y:20,itemId:'monocle',isWeapon:false,taken:false} as never];
+        e.keys.e=true;tick(e);assert(e.player.weapons[1]?.id==='feather_gun'&&e.player.weapons[0]?.id==='quack_blaster',`${de}: no cambió la de la mano`);
+        assert(de==='pedestal'?c.pedestal!.taken:c.choiceTaken,`${de}: se puede tomar otra vez`);assert(c.items.some(i=>i.itemId==='baguette_launcher'),`${de}: se perdió la que traías`);
+      }
+    });
+    check('En Sin fin la caja de arma también cambia la de la mano y sigue la ronda',()=>{
+      const e=createEngine(canvas,ctx);e.testing=true;e.metaLevels={};startEndlessGame(e);e.player.weapons[1]={...WEAPONS.baguette_launcher} as never;e.player.activeWeapon=1;
+      Object.assign(e.endless,{round:3,roundActive:false,awaitingReward:true,rewardIndex:0,rewardOptions:[{kind:'weapon',itemId:'feather_gun',label:'X',description:''}]});e.state=GameState.ENDLESS_REWARD;
+      confirmEndlessReward(e);assert(String(e.state)===GameState.PLAYING&&!e.endless.awaitingReward,'no siguió');assert(e.player.weapons[1]?.id==='feather_gun'&&e.player.weapons[0]?.id==='quack_blaster','no cambió la de la mano');
+      assert(e.contents.get(e.currentKey)!.items.some(i=>i.itemId==='baguette_launcher'),'la que dejas no quedó en el piso');
     });
     check('Impact feedback never freezes the gameplay update',()=>{
       const e=setup();
@@ -460,12 +479,12 @@ export function runSelfChecks():CheckReport {
       wardrobeAction(e);assert(e.equippedSkin==='gangster' && e.totalGoldenCrumbs===800,'equip charged again');
       assert(stats===JSON.stringify({hp:e.player.hp,speed:e.player.speed,damage:e.player.damageMultiplier}),'cosmetic changed stats');
     });
-    check('Shop replacement commits payment only once',()=>{
+    check('La tienda cobra una vez, cambia la de la mano y sin migajas no toca nada',()=>{
       const e=setup();giveWeapon(e,'baguette_launcher');const c=e.contents.get(e.currentKey)!;
       c.shopItems=[{x:e.player.x+7,y:e.player.y+8,itemId:'feather_gun',isWeapon:true,cost:20,sold:false}];
-      e.player.crumbs=80;e.keys.e=true;tick(e);cancelSwap(e);assert(e.player.crumbs===80&&!c.shopItems[0].sold,'cancel charged');
-      e.keys.e=true;tick(e);selectSwapSlot(e,1);confirmSwap(e);assert(e.player.crumbs===30&&c.shopItems[0].sold,'incorrect commit');
-      confirmSwap(e);assert(e.player.crumbs===30,'double charge');
+      e.player.crumbs=10;e.keys.e=true;tick(e);assert(e.player.crumbs===10&&!c.shopItems[0].sold&&e.player.weapons[1]?.id==='baguette_launcher','vendió sin migajas');
+      e.player.crumbs=80;e.keys.e=true;tick(e);assert(e.player.crumbs===30&&c.shopItems[0].sold,'incorrect commit');assert(e.player.weapons[1]?.id==='feather_gun'&&e.player.activeWeapon===1,'no cambió la de la mano');
+      assert(c.items.some(i=>i.itemId==='baguette_launcher'),'se perdió la que traías');e.keys.e=true;tick(e);assert(e.player.crumbs===30,'double charge');
     });
     check('Healing is not magnetized',()=>{
       const e=setup(),c=e.contents.get(e.currentKey)!;c.clearAge=25;e.player.hp=2;
