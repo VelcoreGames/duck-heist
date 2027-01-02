@@ -5,11 +5,11 @@ Supervivencia y construcción vista desde arriba: alguien que hace pan, traicion
 El diseño, con cada regla y cada número, está en [`docs/diseno.md`](docs/diseno.md).
 
 ```
-src/motor/      Las reglas: islas, pueblos, hambre, noche, recetas, changos, amores, jabalíes y Don Rancio. No sabe de pantalla ni de red
+src/motor/      Las reglas: el mar y sus islas, climas, pueblos, hambre, noche, recetas, changos, amores, jabalíes y Don Rancio. No sabe de pantalla ni de red
 src/pinta/      El dibujo. Todo sale de código, punto por punto: no se descarga ninguna imagen
 src/red/        Mapas entre amigos: quien abre el mapa manda y los demás lo siguen
 src/nube/       Partidas en el aparato, con la cuenta de Velcore y con nombre y clave
-src/partida/    Una partida en marcha: controles, indicadores y cuadros (mochila, construir, horno, trueque, cofre, viaje)
+src/partida/    Una partida en marcha: controles, indicadores y cuadros (mochila, construir, horno, trueque, cofre, carta)
 src/menus/      Inicio, panaderos, mapas, amigos y ajustes
 src/sonido/     Música y efectos
 publico/        Lo que se publica tal cual: íconos, sonidos, sw.js y la app en descargas/
@@ -26,7 +26,7 @@ node --test pruebas/*.test.ts                                  # reglas, histori
 NODE_PATH=$(npm root -g) node pruebas/navegador.cjs http://localhost:5210/migajas/ [escena…]   # el juego de verdad, en PC y celular
 ```
 
-Las escenas del navegador son `empieza`, `pan`, `muere`, `isla`, `viaje`, `celular`, `chico`, `depie`, `amigos`, `pueblo`, `pueblo_cel` y `nube`. La última guarda un mapa de prueba en la nube de verdad.
+Las escenas del navegador son `empieza`, `pan`, `muere`, `isla`, `viaje`, `mar_cel`, `mar_chico`, `semilla`, `enlace`, `celular`, `chico`, `depie`, `amigos`, `pueblo`, `pueblo_cel` y `nube`. La última guarda un mapa de prueba en la nube de verdad.
 
 ## Publicar una versión
 
@@ -36,4 +36,4 @@ La PC y la app llevan siempre el mismo número, y la app pide actualizarse.
 2. Compila la app: `cd android && MIGAJAS_LLAVE=/ruta/llave.properties gradle :app:publicar`. Deja el APK firmado en `publico/descargas/`. **La llave no va en el repositorio.** Sin ella no se puede actualizar la app que la gente ya tiene.
 3. Agrega la novedad en la ficha de `sitio/juegos.mjs`.
 
-Si cambia el dibujo, corre `herramientas/iconos.mjs` y `herramientas/pagina.mjs` para que los íconos, las fotos y los videos enseñen el juego de hoy, y súbeles el número (`-v2`).
+Si cambia el dibujo, corre `herramientas/iconos.mjs` y `herramientas/pagina.mjs` para que los íconos, las fotos y los videos enseñen el juego de hoy, y súbeles el número (`-v3`). Las de la página salen todas del mar de la semilla 1808. Su carta la dibuja el código del juego: `sitio/codigo/migajas-mar.js` importa `src/motor/` y `src/pinta/`, así que si cambia el mar, cambia sola.
