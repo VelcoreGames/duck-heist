@@ -1,6 +1,6 @@
 // Los marcos de la interfaz, dibujados punto por punto: la hoja con orilla de pan, los botones y los mantelitos. Se ponen como variables de CSS al abrir.
 import { hex, Lienzo, mezcla, R, TINTA, type Color, type Rampa } from '../pinta/lienzo.ts';
-import { aLamina } from '../pinta/vista.ts';
+import { aLamina } from '../pinta/laminas.ts';
 import { fijo } from '../motor/azar.ts';
 
 const url = (l: Lienzo) => `url(${aLamina(l).toDataURL()})`;

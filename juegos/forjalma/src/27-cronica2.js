@@ -58,11 +58,8 @@ const PODER = {
 async function vozVhorr(W, tr) {
   const m = AudioSys.song; music('abismo'); sfx('sombra'); if (!OPTS.calm) W.quake = 400; await tween(350, t => W.rojo = t); await say(`${tr.n.split(',')[0]} abre la boca, pero la voz que sale es de otro.`); await say(tr.voz, 'Vhorr'); await tween(400, t => W.rojo = 1 - t); W.rojo = 0; if (m) worldMusic();
 }
-/* Con algunos Juramentados se elige: dejarlos ir o quitarles un arma */
-async function perdona(W, e, tr, foe) {
-  const n = tr.n.replace(/^(?:Juramentad[oa]|Sworn) /, ''), c = await choose(`${n} baja las manos. Lo que pase ahora lo decides tú.`, [`Perdonar a ${n}`, 'Quitarle un arma'], { cancel: false });
-  if (c === 1) return reclama(tr, foe); G.flags['perdon_' + e.t] = 1; sfx('luz'); await say(tr.perdon, n); await W.vanish(e); await say(`${n} va camino a Aldea Yunque. No va a olvidar esto.`);
-}
+/* Algunos Juramentados, si los perdonas, se mudan a la aldea */
+async function perdona(W, e, tr) { const n = tr.n.replace(/^(?:Juramentad[oa]|Sworn) /, ''); G.flags['perdon_' + e.t] = 1; sfx('luz'); await say(tr.perdon, n); await W.vanish(e); await say(`${n} va camino a Aldea Yunque. No va a olvidar esto.`); }
 const PERDONADOS = ['vo3', 'ca4', 'mi4', 'ru3'];
 
 /* ---------- Gente ---------- */

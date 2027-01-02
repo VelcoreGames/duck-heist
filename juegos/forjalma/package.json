@@ -6,7 +6,7 @@
   "scripts": {
     "construir": "node construir.js",
     "imagenes": "node construir.js && node herramientas/imagenes.js",
-    "test": "node construir.js && node pruebas/motor.js && node pruebas/mundo.js && node pruebas/sistemas.js && node pruebas/misiones.js && node pruebas/guerra.js && node pruebas/eventos.js && node pruebas/escenas.js pc && node pruebas/escenas.js movil && node pruebas/idioma.js pc && node pruebas/idioma.js movil && node pruebas/guardado.js && node pruebas/controles.js pc && node pruebas/controles.js movil && node pruebas/controles.js apaisado && node pruebas/retos.js pc && node pruebas/retos.js movil && node pruebas/opciones.js pc && node pruebas/opciones.js movil && for p in copias internet control cuenta; do node pruebas/aparato.js $p || exit 1; done"
+    "test": "node construir.js && node pruebas/motor.js && node pruebas/mundo.js && node pruebas/sistemas.js && node pruebas/misiones.js && node pruebas/guerra.js && node pruebas/eventos.js && node pruebas/clanes.js && node pruebas/destino.js pc && node pruebas/destino.js movil && node pruebas/escenas.js pc && node pruebas/escenas.js movil && node pruebas/idioma.js pc && node pruebas/idioma.js movil && node pruebas/guardado.js && node pruebas/controles.js pc && node pruebas/controles.js movil && node pruebas/controles.js apaisado && node pruebas/retos.js pc && node pruebas/retos.js movil && node pruebas/opciones.js pc && node pruebas/opciones.js movil && for p in copias internet control cuenta; do node pruebas/aparato.js $p || exit 1; done"
   },
   "description": "Forjalma: Crónicas del Acero Vivo. Los scripts de esta carpeta no necesitan instalar nada; las pruebas que abren el juego usan Playwright."
 }

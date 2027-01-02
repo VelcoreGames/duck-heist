@@ -19,5 +19,5 @@ export function campamento(zona: HTMLElement, mundo: HTMLCanvasElement, letras: 
   // La cámara sigue a un punto que se mece despacio; el panadero se queda junto al fuego.
   const cam = { ...x, id: 'camara', x: cx, y: cy, anda: false } as Jugador; m.mapa.t = 157;
   const late = (ms: number) => { raf = requestAnimationFrame(late); const dt = a ? Math.min(.05, (ms - a) / 1000) : .016; if (!listo) { cam.x = cx; cam.y = cy; } a = ms; t += dt; const q = gustos().quieto ? 0 : 1, ac = zona.clientWidth > zona.clientHeight; cam.x = cx + (ac ? -2.6 : 0) + Math.sin(t * .09) * 1.1 * q; cam.y = cy + (ac ? .2 : 1.4) + Math.cos(t * .07) * .6 * q; if (!listo) { if (!v.prepara(m, cam)) return; listo = true; zona.classList.add('listo'); } m.sucesos = []; v.pinta(m, cam, dt, { blanco: null, fantasma: null, quieto: gustos().quieto, letra: 14, nombres: false }); };
-  raf = requestAnimationFrame(late); return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+  raf = requestAnimationFrame(late); return () => { cancelAnimationFrame(raf); ro.disconnect(); v.cierra(); };
 }

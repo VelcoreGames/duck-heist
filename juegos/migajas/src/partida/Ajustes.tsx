@@ -2,13 +2,14 @@
 import { useState, useSyncExternalStore } from 'react';
 import { gustos, oyeGustos, ponGusto, vibra } from '../gustos.ts';
 import { enPc, lugar, plataforma } from '../lugar.ts';
+import { deLado } from '../piezas/Gira.tsx';
 import { Interruptor, Nivel, Opciones, Tecla } from '../piezas/Piezas.tsx';
 import { yaInstalada } from '../instalar.ts';
 import { VERSION } from '../version.ts';
 
 export const useGustos = () => useSyncExternalStore(oyeGustos, gustos);
-export const completa = () => { try { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); } catch { /* no se puede aquí */ } };
-const TECLAS: [string[], string][] = [[['W', 'A', 'S', 'D'], 'Caminar (o las flechas)'], [['E', 'Clic'], 'Hacer lo que toca; déjalo picado para seguir'], [['F'], 'Comer'], [['I'], 'Mochila'], [['B'], 'Construir'], [['X'], 'Quitar lo construido'], [['M'], 'Mapa de la isla'], [['Esc'], 'Pausa']];
+export const completa = () => { if (!document.fullscreenElement && !enPc) return void deLado(); try { void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}); } catch { /* no se puede aquí */ } };
+const TECLAS: [string[], string][] = [[['W', 'A', 'S', 'D'], 'Caminar y llevar el timón (o las flechas)'], [['E', 'Clic'], 'Hacer lo que toca; déjalo picado para seguir'], [['F'], 'Comer'], [['I'], 'Mochila'], [['B'], 'Construir'], [['X'], 'Quitar lo construido'], [['M'], 'Mapa y carta de navegación'], [['Esc'], 'Pausa']];
 export function Ajustes() {
   const g = useGustos(), [todo, setTodo] = useState(!!document.fullscreenElement);
   return <div className="ajustes">

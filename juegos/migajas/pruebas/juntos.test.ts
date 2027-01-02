@@ -1,12 +1,15 @@
 // Dos y tres aparatos en el mismo mapa, con un cable de mentiras que retrasa y pierde paquetes.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { dondeEsta, lazoDe } from '../src/motor/amores.ts';
+import { completa } from '../src/motor/aspecto.ts';
 import { C, N, type Cosa } from '../src/motor/datos.ts';
 import { nuevoMapa, nuevoPanadero, Motor } from '../src/motor/motor.ts';
-import { ij, libre, px, py } from '../src/motor/mundo.ts';
+import { ij, lejos, libre, px, py } from '../src/motor/mundo.ts';
 import type { Avisos, Papel } from '../src/red/cable.ts';
 import type { Paquete } from '../src/red/enlace.ts';
 import { Anfitrion, Invitado, type Linea } from '../src/red/juntos.ts';
+import { arrima } from './ayuda.ts';
 
 const espera = (ms: number) => new Promise(r => setTimeout(r, ms));
 /** Un servidor de mentiras: une a quien abre con quien entra. `pierde` tira paquetes al azar, como la red de un celular. */
@@ -49,12 +52,23 @@ test('viajan, se pegan y se duermen juntos', async () => {
   const { m, yo, a, gente: [b, c], fin } = await juega(.1, 2);
   try {
     assert.equal(a.adentro, 2); const j = m.gente.get('visita0')!, t = m.tierra('naufragio'); m.mapa.barco = true; t.cosa[t.orilla] = C.barco; t.cambios.add(t.orilla); j.x = px(t.llegada); j.y = py(t.llegada); await espera(300);
-    for (const q of [b]) { const v = m.gente.get(q.yo!.id)!; q.yo!.x = v.x = px(t.llegada); q.yo!.y = v.y = py(t.llegada); } await espera(300); b.manda({ q: 'viaja', a: 'cobre' }); for (let k = 0; k < 60 && b.yo!.isla !== 'cobre'; k++) await espera(30);
+    for (const q of [b]) { const v = m.gente.get(q.yo!.id)!; q.yo!.x = v.x = px(t.llegada); q.yo!.y = v.y = py(t.llegada); } await espera(300); b.manda({ q: 'zarpa' }); for (let k = 0; k < 60 && b.yo!.isla !== 'mar'; k++) await espera(30); assert.equal(b.yo!.isla, 'mar'); await espera(200);
+    // Navega en su aparato y el otro lado lo sigue; luego se arrima al cobre y baja
+    const x0 = b.yo!.x, y0 = b.yo!.y; for (let k = 0; k < 90; k++) { const s = m.sitio('naufragio'), g = Math.atan2(y0 - s.y, x0 - s.x); b.motor!.camina(b.yo!, Math.cos(g), Math.sin(g)); if (k % 5 === 0) await espera(40); } await espera(300); assert.ok(lejos(b.yo!.x, b.yo!.y, x0, y0) > 1.5); assert.ok(lejos(b.yo!.x, b.yo!.y, j.x, j.y) < .8, `${b.yo!.x},${b.yo!.y} contra ${j.x},${j.y}`);
+    arrima(m, 'cobre', j.id); b.yo!.x = j.x; b.yo!.y = j.y; b.yo!.vx = b.yo!.vy = 0; await espera(200); b.manda({ q: 'desembarca', a: 'cobre' }); for (let k = 0; k < 60 && (b.yo!.isla as string) !== 'cobre'; k++) await espera(30);
     assert.equal(b.yo!.isla, 'cobre'); assert.equal(m.gente.get('visita0')!.isla, 'cobre'); assert.deepEqual([...b.motor!.tierra('cobre').suelo], [...m.tierra('cobre').suelo]); assert.equal(c.yo!.isla, 'naufragio');
     const v0 = j.vida; m.hiere(j, 12, j.x + 1, j.y, 'jabali'); await espera(300); assert.ok(b.yo!.vida <= v0 - 11); assert.ok(b.motor!.sucesos.some(s => s.q === 'golpe'));
     // Se cae, y despierta en la playa porque sus amigos siguen de pie
     j.herido = 0; m.hiere(j, 500, j.x + 1, j.y, 'jabali'); await espera(300); assert.equal(b.yo!.caido, true); assert.equal(m.fin, null); j.espera = .1; await espera(500); assert.equal(b.yo!.caido, false); assert.ok(b.yo!.vida >= 60 && b.yo!.vida < 62); void yo; void N;
     assert.deepEqual(Object.keys(b.yo!.bolsa) as Cosa[], []);
+  } finally { fin(); a.cierra(); }
+});
+test('el invitado platica y liga en el pueblo de su amigo, y cambiarse de ropa se ve del otro lado', async () => {
+  const { m, a, gente: [b], fin } = await juega(.1);
+  try {
+    m.mapa.t = 60; const j = m.gente.get('visita0')!, d = dondeEsta(m, 'ines', 'naufragio')!; j.x = d.x; j.y = d.y + 1; j.bolsa.pescado = 1; await espera(400); b.yo!.x = j.x; b.yo!.y = j.y; await espera(200); b.manda({ q: 'saluda', v: 'ines' }); await espera(400); assert.ok(lazoDe(b.motor!, 'visita0', 'ines'), 'le llega cómo van'); assert.ok(b.motor!.parados.has('ines'), 've que se detuvo'); const e = dondeEsta(b.motor!, 'ines', 'naufragio')!; assert.ok(Math.hypot(e.x - d.x, e.y - d.y) < .3);
+    b.manda({ q: 'platica', v: 'ines', r: 0 }); b.manda({ q: 'regala', v: 'ines', c: 'pescado' }); await espera(500); assert.ok(b.motor!.sucesos.some(s => s.q === 'amor' && s.c === 'regala:ines')); assert.equal(lazoDe(b.motor!, 'visita0', 'ines')!.p, lazoDe(m, 'visita0', 'ines')!.p); assert.equal(b.yo!.bolsa.pescado, undefined); assert.equal(lazoDe(m, 'casa0', 'ines'), undefined, 'lo de cada quien es suyo'); j.efectos.enamorado = 50; await espera(300); assert.ok(b.yo!.efectos.enamorado! > 40);
+    const as = { ...completa(b.yo!.aspecto), sexo: 1, peinado: 8, mandil: 0 }; b.manda({ q: 'aspecto', a: as }); await espera(300); assert.deepEqual(completa(j.aspecto), as); assert.deepEqual(completa(b.saca()!.aspecto), as);
   } finally { fin(); a.cierra(); }
 });
 test('si quien abrió cierra, los invitados se enteran y conservan su mochila; una orden rara no tira nada', async () => {

@@ -15,7 +15,7 @@
 
 /* El campamento: migajas.js lo pinta a la hora que marca la barra. Sin código queda la tarde, quieta */
 .campo{position:relative;min-height:min(780px,calc(100svh - var(--alto-barra)));display:flex;background:#141a10;color:#fff;overflow:hidden}
-.cielo{position:absolute;inset:0;background:url("/media/migajas/campo-tarde-v1.webp") 70% 50%/auto max(840px,100%) no-repeat;image-rendering:pixelated}
+.cielo{position:absolute;inset:0;background:url("/media/migajas/campo-tarde-v3.webp") 70% 50%/auto max(840px,100%) no-repeat;image-rendering:pixelated}
 .cielo canvas{display:block;width:100%;height:100%}
 .cielo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,11,8,.9),rgba(18,11,8,.76) 32%,transparent 60%)}
 .campo>.caja{position:relative;display:grid;grid-template-rows:1fr auto;gap:36px;padding-block:clamp(44px,5vw,76px) clamp(26px,3vw,40px)}
@@ -29,8 +29,8 @@
 .hora input:active{cursor:grabbing}
 .hora input::-webkit-slider-runnable-track{height:12px;border:3px solid #120b08;background:linear-gradient(90deg,#8fb04a,#c98a3a 48%,#8a4a30 60%,#22364a 88%)}
 .hora input::-moz-range-track{height:6px;border:3px solid #120b08;background:linear-gradient(90deg,#8fb04a,#c98a3a 48%,#8a4a30 60%,#22364a 88%)}
-.hora input::-webkit-slider-thumb{appearance:none;width:48px;height:48px;margin-top:-21px;border:0;background:url("/media/migajas/cosas-v1.png") calc(-48px*var(--s,9)) 0/auto 48px no-repeat;image-rendering:pixelated}
-.hora input::-moz-range-thumb{width:48px;height:48px;border:0;border-radius:0;background:url("/media/migajas/cosas-v1.png") calc(-48px*var(--s,9)) 0/auto 48px no-repeat;image-rendering:pixelated}
+.hora input::-webkit-slider-thumb{appearance:none;width:48px;height:48px;margin-top:-21px;border:0;background:url("/media/migajas/cosas-v3.png") calc(-48px*var(--s,9)) 0/auto 48px no-repeat;image-rendering:pixelated}
+.hora input::-moz-range-thumb{width:48px;height:48px;border:0;border-radius:0;background:url("/media/migajas/cosas-v3.png") calc(-48px*var(--s,9)) 0/auto 48px no-repeat;image-rendering:pixelated}
 .hora input.de-noche{--s:10}
 @media (max-width:900px){
   .campo{display:block;min-height:0;background:#1a120e}
@@ -49,6 +49,33 @@
 @media (max-width:1000px){.mig-como{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.mig-como{grid-template-columns:minmax(0,1fr)}}
 
+/* La gente del pueblo: ocho retratos y lo que te dicen */
+.cara{display:block;background:url("/media/migajas/gente-v2.webp") calc(var(--n)*100%/7) 0/800% 200% no-repeat;image-rendering:pixelated;aspect-ratio:160/176}
+.mig-pueblo>.caja{display:grid;gap:clamp(30px,3.4vw,50px)}
+.gente{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px clamp(22px,2.6vw,40px);align-items:stretch}
+.gente ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;list-style:none;margin:4px;padding:0}
+.gente li button{display:block;width:100%;padding:0;border:4px solid #120b08;outline:4px solid #5a3722;background:radial-gradient(circle at 50% 38%,#5b4434,#2c1d16 72%);color:#f6e7c8;cursor:pointer}
+.gente li span{display:block;padding:7px 4px 11px;background:#241610;font:400 1.45rem/1 var(--letra)}
+.gente li button:hover{background:radial-gradient(circle at 50% 38%,#7a5a42,#3a261c 72%)}
+.gente li button[aria-selected="true"]{outline-color:#e0a640;background:radial-gradient(circle at 50% 38%,#b98a4a,#5a3722 76%)}
+.gente li button[aria-selected="true"] span{background:#e0a640;color:#22130c}
+.charla{display:grid;grid-template-columns:minmax(0,176px) minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:16px 22px;margin:4px;padding:22px;border:8px solid #6d4127;outline:4px solid #120b08;background:#e9dcbf;color:#2e1c16}
+.charla>.cara{width:100%;border:4px solid #120b08;background-color:#4d382b;background-position-y:100%}
+.c-quien{align-self:center}.c-quien h3{font-size:2.3rem}
+.c-quien p{margin-top:8px;color:#5f4433}
+.charla blockquote{grid-column:1/-1;margin:0;padding:18px 20px 20px;border:3px solid #b99a68;background:#f5ecd6;font:400 1.75rem/1.18 var(--letra);min-height:5.1em;text-wrap:pretty}
+.c-ama{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font:400 1.4rem/1 var(--letra)}
+.c-ama b{font-weight:400;color:#8a3a26}.c-ama>span{display:flex;flex-wrap:wrap;gap:8px 18px}.c-ama span span{display:flex;align-items:center;gap:8px}
+.mig-como.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1000px){.gente{grid-template-columns:minmax(0,1fr)}.mig-como.tres{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.gente ul{gap:12px}.gente li span{font-size:1.15rem;padding:6px 2px 9px}.charla{grid-template-columns:96px minmax(0,1fr);padding:16px 14px;gap:14px 16px}.c-quien h3{font-size:1.9rem}.charla blockquote{font-size:1.5rem}}
+
+/* Quién eres */
+.mig-tu .caja{display:grid;gap:clamp(24px,3vw,44px)}
+.mig-tu p{margin-top:16px;max-width:64ch;font-size:1.13rem;color:var(--tinta-2)}
+.mig-tu img{display:block;width:100%;max-width:1440px;height:auto}
+@media (max-width:760px){.mig-tu .caja{overflow:hidden}.mig-tu img{width:200%;max-width:none}}
+
 /* La casa */
 .mig-casa .caja,.mig-amigos .caja{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:30px clamp(30px,4.4vw,72px);align-items:center}
 .mig-casa p,.mig-amigos p{margin-top:18px;max-width:52ch;font-size:1.13rem;color:var(--tinta-2)}
@@ -63,31 +90,62 @@
 
 /* Las recetas: una hoja de pergamino con su marco de madera */
 .mig-horno{background:#34211a;color:#f6e7c8}
-.mig-horno .caja{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr);gap:30px clamp(30px,4.4vw,72px);align-items:start}
+.mig-horno .caja{display:grid;gap:clamp(28px,3.2vw,44px)}
 .mig-horno .cab>p{color:#d9c2a0}
-.recetas{margin:4px;border:8px solid #6d4127;outline:4px solid #120b08;background:#e9dcbf;color:#2e1c16}
-.recetas>li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:16px 22px}
-.recetas>li + li{border-top:2px solid #c6b18a}
+.recetas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:4px;border:8px solid #6d4127;outline:4px solid #120b08;background:#e9dcbf;color:#2e1c16}
+.recetas>li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:16px 22px}
+.recetas>li:nth-child(n+3){border-top:2px solid #c6b18a}.recetas>li:nth-child(odd){border-right:2px solid #c6b18a}
 .recetas h3{font-size:1.9rem}
 .recetas p{margin-top:5px;color:#5f4433;max-width:38ch}
-.cosa{display:block;flex:none;width:calc(24px*var(--z,1));height:calc(24px*var(--z,1));background:url("/media/migajas/cosas-v1.png") calc(-24px*var(--z,1)*var(--n)) 0/auto 100% no-repeat;image-rendering:pixelated}
-.recetas>li>.cosa{--z:3}
+.cosa{display:block;flex:none;width:calc(24px*var(--z,1));height:calc(24px*var(--z,1));background:url("/media/migajas/cosas-v3.png") calc(-24px*var(--z,1)*var(--n)) 0/auto 100% no-repeat;image-rendering:pixelated}
+.recetas>li>.cosa{--z:4}
 .recetas ul{display:grid;gap:2px;min-width:136px}
 .recetas ul li{display:flex;align-items:center;gap:8px;font:400 1.35rem/1.15 var(--letra)}
 
-/* Las islas, en el orden en que se abren */
-.islas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px clamp(14px,1.8vw,26px);margin-top:clamp(28px,3.4vw,48px)}
-.islas img{width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;border:4px solid #120b08;outline:4px solid #7a4a2c}
-.islas h3{margin-top:20px}
-.islas p{margin-top:8px;color:var(--tinta-2)}
-@media (max-width:1000px){.islas{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:560px){.islas{grid-template-columns:minmax(0,1fr)}.islas img{aspect-ratio:4/3}}
+/* El mar: una carta que se dibuja con la semilla que escribas, y los climas que salen */
+.mar{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:28px clamp(26px,3.6vw,58px);align-items:center;margin-top:clamp(28px,3.4vw,46px)}
+.mar-hoja{position:relative;margin:4px;border:4px solid #120b08;outline:4px solid #7a4a2c;background:#c3a878;aspect-ratio:1}
+.mar-hoja :is(img,canvas){position:absolute;inset:0;display:block;width:100%;height:100%}
+.mar-hoja canvas{image-rendering:pixelated}.mar-hoja canvas[hidden]{display:none}
+.mar-hoja ul{position:absolute;inset:0;list-style:none;margin:0;padding:0}
+.mar-hoja li{position:absolute;left:var(--x);top:var(--y);margin-top:4.5%;transform:translateX(-50%);font:400 clamp(1rem,1.55vw,1.5rem)/1 var(--letra);white-space:nowrap;color:#2e1c16;text-shadow:0 2px #ead9b4,0 -2px #ead9b4,2px 0 #ead9b4,-2px 0 #ead9b4}
+.mar-hoja li.alto{margin-top:0;transform:translate(-50%,-240%)}
+.mar.busca .mar-hoja::after{content:"";position:absolute;inset:0;background:rgba(227,207,165,.5)}
+#mar-f{display:grid;grid-template-columns:minmax(0,1fr) 60px;gap:8px 10px}
+#mar-f label{grid-column:1/-1;font:400 1.5rem/1 var(--letra)}
+#mar-f input{min-width:0;height:60px;padding:2px 16px 8px;border:4px solid #6d4127;border-radius:0;background:#f5ecd6;color:#2e1c16;font:400 2rem/1 var(--letra)}
+#mar-d{display:grid;place-items:center;height:60px;border:4px solid #120b08;background:#6d4127;cursor:pointer}
+#mar-d:hover{background:#85512f}
+#mar-casa{margin-top:20px;font:400 1.9rem/1.1 var(--letra)}
+#mar-islas{list-style:none;margin:12px 0 22px;padding:0;min-height:22.5rem}
+#mar-islas li{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:4px 12px;align-items:center;min-height:2.5rem;border-bottom:2px solid var(--linea)}
+#mar-islas li::before{content:"";width:18px;height:18px;border:3px solid #120b08;background:var(--b)}
+#mar-islas b{font-weight:600}#mar-islas span{color:var(--tinta-2)}
+#mar-islas [data-b=bosque]{--b:#5f7f3c}#mar-islas [data-b=tropical]{--b:#3f9a5a}#mar-islas [data-b=sabana]{--b:#b39a4a}#mar-islas [data-b=sierra]{--b:#4c6656}#mar-islas [data-b=sakura]{--b:#d98aa4}#mar-islas [data-b=otono]{--b:#c4692e}#mar-islas [data-b=desierto]{--b:#dcb36a}#mar-islas [data-b=pantano]{--b:#5a6a3e}#mar-islas [data-b=nevado]{--b:#dfe8ee}#mar-islas [data-b=volcan]{--b:#7a3a34}
+.mar .nota{margin-top:16px;max-width:50ch;color:var(--tinta-2)}
+.climas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:34px clamp(14px,1.8vw,26px);margin-top:clamp(40px,5vw,72px)}
+.climas li{display:grid;grid-template-rows:auto auto 1fr auto;align-content:start}
+.climas img{width:calc(100% - 8px);height:auto;margin:4px;aspect-ratio:4/5;object-fit:cover;border:4px solid #120b08;outline:4px solid #7a4a2c}
+.climas h3{margin-top:16px;font-size:1.8rem}
+.climas p{margin-top:7px;color:var(--tinta-2)}
+.climas .da{display:flex;align-items:center;gap:8px;margin-top:10px;font:400 1.4rem/1 var(--letra);color:var(--tinta)}
+@media (max-width:1100px){.climas{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:900px){.mar{grid-template-columns:minmax(0,1fr)}#mar-islas{min-height:0}.mar-hoja li{font-size:clamp(1rem,3.4vw,1.6rem)}}
+@media (max-width:700px){.climas{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 14px}.climas h3{font-size:1.55rem}}
+
+/* La travesía */
+.mig-viaje .caja{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:clamp(34px,4vw,58px) clamp(30px,4.4vw,72px);align-items:center}
+.mig-viaje .caja>img{width:calc(100% - 8px);height:auto;margin:4px;border:4px solid #120b08;outline:4px solid #7a4a2c}
+.mig-viaje .caja>div p{margin-top:18px;max-width:52ch;font-size:1.13rem;color:var(--tinta-2)}
+.mig-viaje dl{grid-column:1/-1}
+@media (max-width:900px){.mig-viaje .caja{grid-template-columns:minmax(0,1fr)}}
 
 /* Con amigos */
 .mig-amigos .caja{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
 .mig-amigos dl{display:grid;gap:22px;margin-top:28px}
 .mig-amigos img{width:calc(100% - 8px);height:auto;margin:4px}
-@media (max-width:900px){.mig-casa .caja,.mig-amigos .caja,.mig-horno .caja{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:900px){.mig-casa .caja,.mig-amigos .caja{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:1100px){.recetas{grid-template-columns:minmax(0,1fr)}.recetas>li:nth-child(2){border-top:2px solid #c6b18a}.recetas>li:nth-child(odd){border-right:0}}
 @media (max-width:560px){.recetas>li{grid-template-columns:54px minmax(0,1fr);padding:16px 14px;gap:6px 14px}.recetas>li>.cosa{--z:2}.recetas ul{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px}}
 
 /* La misma partida en la PC y en el celular */
