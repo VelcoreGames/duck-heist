@@ -42,7 +42,7 @@ export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: strin
         parrafos: [`Tu guardado se queda en la ${enPuros(e) ? 'pelea' : 'ronda'} ${g.ronda}. Lo que hiciste después se pierde.`, 'Tu récord y tus monedas se quedan contigo.'],
       };
       return {
-        titulo: '¿Abandonar el atraco?', borra: true, aceptar: 'Abandonar el atraco', cancelar: 'Seguir jugando',
+        titulo: enPuros(e) ? '¿Dejar la pelea?' : '¿Abandonar el atraco?', borra: true, aceptar: enPuros(e) ? 'Dejar la pelea' : 'Abandonar el atraco', cancelar: 'Seguir jugando',
         parrafos: [e.gameMode === 'daily' ? 'Esta partida cuenta con los puntos que llevas.' : 'Pierdes las armas, los objetos y las migajas que llevas.', quedan],
       };
   }

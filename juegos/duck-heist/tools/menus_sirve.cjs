@@ -4,7 +4,7 @@
 //   npm run dev -- --port 5199          (en otra terminal; también sirve la versión ya construida)
 //   NODE_PATH=$(npm root -g) node tools/menus_sirve.cjs http://127.0.0.1:5199 [pc|cel] [parte] [parte]…
 // Partes: inicio plan tren sucursal guardado diario mejoras armario banda sebusca coleccion carrera sonido pantalla
-//         controles como pausa mapa cambio recompensa perdido ganado finsinfin findiario cuenta nube
+//         controles como pausa mapa cambio recompensa perdido ganado finsinfin finjefes findiario cuenta nube
 const { chromium } = require('playwright');
 const { inflateSync } = require('zlib');
 const { nubeFalsa } = require('./nube_falsa.cjs');
@@ -134,7 +134,7 @@ const enAtraco = (e, a, op = {}) => {
   Object.assign(e.player, { bankKeys: 2, crumbs: 60 }); e.player.items = ['hot_sauce', 'double_yolk', 'butter', 'reinforced_shell']; e.player.activeItem = 'emergency_quack'; if (op.vida) e.player.hp = op.vida;
 };
 async function empieza(t, { modo = 'atraco', dif = 'dificultad-easy' } = {}) {
-  await t.pon((e, a) => { e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; a.aGuarida(); });
+  await t.pon((e, a) => { e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; e.jefesGuardado = null; a.aGuarida(); });
   await t.pon((e, a, modo) => a.abrir(modo), modo);
   if (modo === 'diario') await t.pon((e, a) => a.entrar()); else await t.pon((e, a) => { a.elegirDificultad(0); a.entrar(); });
   await t.espera(e => e.state === 'PLAYING' || /INTRO/.test(e.state), null, `empezar ${modo}`);
@@ -147,12 +147,12 @@ const pausa = t => t.pon((e, a) => { e.confirmKind = null; e.activeSwap = null; 
 const PARTES = {
   async inicio(t) {
     const va = { banda: ['CREW', /La banda/], armario: ['WARDROBE', /Armario/], mejoras: ['UPGRADES', /Mejoras/], coleccion: ['COLLECTION', /Colección/], carrera: ['CAREER', /Carrera/], ajustes: ['SETTINGS', /Ajustes/] };
-    const casa = () => t.pon((e, a) => { e.banda = { liberados: ['radio', 'tupper'], escogido: 'pollito', marcas: [] }; e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; a.aGuarida(); });
+    const casa = () => t.pon((e, a) => { e.banda = { liberados: ['radio', 'tupper'], escogido: 'pollito', marcas: [] }; e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; e.jefesGuardado = null; a.aGuarida(); });
     await casa(); await t.anota('inicio');
     await t.usa('inicio', { pasa: e => e.state === 'MENU', quieta: true, que: 'ya estás ahí' });
     // La charola de la rosca solo sale del 2 al 10 de enero.
     if (t.vistos.get('inicio').has('rosca')) { await t.usa('rosca', { pasa: () => !!document.querySelector('.mn-charola-dice'), dice: /rebanada/i }); await t.usa('rosca', { pasa: () => !document.querySelector('.mn-charola-dice') }); }
-    for (const [id, [s, dice]] of Object.entries({ ...va, atraco: ['DIFFICULTY', /Plan/], sinfin: ['DIFFICULTY', /Atraco sin fin/], diario: ['DAILY_BRIEF', /Desafío diario/], como: ['HOW_TO_PLAY', /Cómo jugar/], equipo: ['CREW', /La banda/], amigos: ['FRIENDS', /Con amigos/], cuenta: ['SETTINGS', /Crear cuenta/] })) {
+    for (const [id, [s, dice]] of Object.entries({ ...va, atraco: ['DIFFICULTY', /Plan/], sinfin: ['DIFFICULTY', /Atraco sin fin/], jefes: ['DIFFICULTY', /Puros jefes.*Entrar a pelear/], diario: ['DAILY_BRIEF', /Desafío diario/], como: ['HOW_TO_PLAY', /Cómo jugar/], equipo: ['CREW', /La banda/], amigos: ['FRIENDS', /Con amigos/], cuenta: ['SETTINGS', /Crear cuenta/] })) {
       t.donde = 'inicio'; await t.usa(id, { pasa: (e, a, _, s) => e.state === s, dice, x: s }); t.donde = 'inicio'; t.da('volver'); await t.vuelve('MENU', `desde ${id}`);
     }
     // La barra lleva a cualquier sección desde cualquier otra, y Inicio siempre regresa.
@@ -163,8 +163,8 @@ const PARTES = {
     }
   },
   async plan(t) {
-    const abre = (modo, loco = false) => t.pon((e, a, [modo, loco]) => { e.madUnlocked = loco; e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; e.seedInput = ''; e.difficultyIndex = 1; e.difficulty = 'normal'; a.aGuarida(); a.abrir(modo); }, [modo, loco]);
-    for (const modo of ['atraco', 'sinfin']) {
+    const abre = (modo, loco = false) => t.pon((e, a, [modo, loco]) => { e.madUnlocked = loco; e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; e.jefesGuardado = null; e.seedInput = ''; e.difficultyIndex = 1; e.difficulty = 'normal'; a.aGuarida(); a.abrir(modo); }, [modo, loco]);
+    for (const modo of ['atraco', 'sinfin', 'jefes']) {
       await abre(modo); await t.anota(`plan ${modo}`);
       if (modo === 'atraco') { // Quien no ha ganado ve el aviso; quien ya ganó, no.
         const lugar = (l, dice) => t.usa('lugar-' + l, { pasa: (e, a, _, l) => e.lugar === l && window.__boton('lugar-' + l).getAttribute('aria-pressed') === 'true', dice, x: l });
@@ -230,6 +230,9 @@ const PARTES = {
     await t.pon((e, a) => { a.aGuarida(); e.endlessCheckpointRound = 10; e.endlessCheckpointDifficulty = 'normal'; a.abrir('sinfin'); }); await t.anota('sin fin guardado');
     await t.usa('otro', { pasa: e => e.state === 'CONFIRM', dice: /¿Empezar otro sin fin\?.*ronda 10/ }); await t.pon((e, a) => a.cancelar());
     await t.usa('seguir', { pasa: e => e.state === 'DIFFICULTY', dice: /ya no se pudo abrir\. Empieza uno nuevo/, que: 'guardado roto' });
+    await t.pon((e, a) => { a.aGuarida(); e.jefesGuardado = { ronda: 5, dif: 'normal', quien: 'pollito' }; a.abrir('jefes'); }); await t.anota('puros jefes guardado');
+    await t.usa('otro', { pasa: e => e.state === 'CONFIRM', dice: /¿Empezar otra vez\?.*pelea 5/ }); await t.pon((e, a) => a.cancelar());
+    await t.usa('seguir', { pasa: e => e.state === 'DIFFICULTY' && e.soloJefes, dice: /ya no se pud/, que: 'guardado roto' });
   },
   async diario(t) {
     await t.pon((e, a) => a.abrir('diario')); await t.anota('diario'); await t.vuelve('MENU'); await t.pon((e, a) => a.abrir('diario'));
@@ -383,7 +386,7 @@ const PARTES = {
     await t.usa('reiniciar', { pasa: e => e.state === 'CONFIRM', dice: /¿Empezar de nuevo\?.*Pierdes las armas/ }); await t.anota('ventana empezar de nuevo'); await t.usa('cancelar', { pasa: e => e.state === 'PAUSED' && e.player.items.length === 4 }); await t.pon((e, a) => a.confirmar('restart'));
     await t.usa('aceptar', { pasa: e => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.player.items.length === 0 }); t.donde = 'pausa'; t.da('salir'); // se prueba completo en "guardado"
     // En el desafío diario y en el sin fin no hay nada que guardar: se abandona.
-    for (const modo of ['diario', 'sinfin']) { await empieza(t, { modo }); await pausa(t); await t.anota(`pausa ${modo}`); for (const i of t.vistos.get(t.donde)) t.da(i); await t.usa('salir', { pasa: e => e.state === 'CONFIRM', dice: /¿Abandonar el atraco\?/ }); await t.usa('aceptar', { pasa: e => e.state === 'MENU', dice: /Planear el atraco/ }); }
+    for (const modo of ['diario', 'sinfin', 'jefes']) { await empieza(t, { modo }); await pausa(t); await t.anota(`pausa ${modo}`); for (const i of t.vistos.get(t.donde)) t.da(i); await t.usa('salir', { pasa: e => e.state === 'CONFIRM', dice: modo === 'jefes' ? /¿Dejar la pelea\?/ : /¿Abandonar el atraco\?/ }); await t.usa('aceptar', { pasa: e => e.state === 'MENU', dice: /Planear el atraco/ }); }
   },
   async mapa(t) {
     await empieza(t); await t.pon((e, a) => { for (const r of e.map.rooms.values()) r.revealed = true; e.player.items.push('stolen_gps'); a.irA('PAUSED'); a.mapa(); }); await t.anota('mapa');
@@ -455,9 +458,9 @@ const PARTES = {
   },
 };
 // Los cuatro finales, cada uno por su lado.
-for (const [parte, modo, juego, gano] of [['perdido', 'atraco', 'heist', false], ['ganado', 'atraco', 'heist', true], ['finsinfin', 'sinfin', 'endless', false], ['findiario', 'diario', 'daily', false]]) PARTES[parte] = async t => {
+for (const [parte, modo, juego, gano] of [['perdido', 'atraco', 'heist', false], ['ganado', 'atraco', 'heist', true], ['finsinfin', 'sinfin', 'endless', false], ['finjefes', 'jefes', 'endless', false], ['findiario', 'diario', 'daily', false]]) PARTES[parte] = async t => {
   const fin = () => t.pon((e, a, [modo, gano]) => { if (modo === 'daily') e.dailyResult = { score: 7420, medal: 'SILVER', reward: 12, newBest: true, outcome: 'death' }; a.irA(gano ? 'VICTORY' : 'GAME_OVER'); }, [juego, gano]), n = `ticket ${parte}`; t.calma = 1500;
-  await empieza(t, { modo }); await fin(); await t.anota(n); await t.usa('otro', { pasa: (e, a, _, m) => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.gameMode === m && e.player.items.length === 0, x: juego });
+  await empieza(t, { modo }); await fin(); await t.anota(n); await t.usa('otro', { pasa: (e, a, _, m) => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.gameMode === m[0] && e.player.items.length === m[1], x: [juego, modo === 'jefes' ? 2 : 0] }); // a Puros jefes se entra con dos objetos
   await t.espera(e => e.state === 'PLAYING', null, 'otro atraco', 9000); await fin(); t.donde = n; await t.usa('guarida', { pasa: e => e.state === 'MENU', dice: /Planear el atraco|Seguir el atraco/ });
 };
 PARTES.nube = async t => { // Sin conexión: se juega con lo de este equipo y se guarda solo cuando vuelve.

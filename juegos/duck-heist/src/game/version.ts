@@ -132,3 +132,6 @@ export const GAME_VERSION_LABEL = `Versión ${GAME_VERSION}`;
 //           Las mejoras de daño chicas ya cuentan con todas las armas. Los códigos, los precios, los premios y los guardados quedan igual.
 // 0.2.3: los enemigos caminan de verdad: pasos que salen de lo que avanzan, brazos y cuerpo en guardias y jefes; orugas que ruedan
 //           y los que vuelan se ladean. Una piedra que cae junto a la pared ya no hace parpadear la sala. La versión lleva tres números.
+// 0.2.4: Puros jefes, un modo nuevo en PC y en celular, solo o con amigos: un jefe tras otro, dos a la vez en la quinta pelea, y si te tardas se enfurecen.
+//           Cada pelea deja una caja y cada cinco hay mercado. Tiene sus propios récords y su propio guardado. Además, el arma que agarras queda en
+//           tu mano, y si ya traes dos se cambia la de la mano sin preguntar. Los códigos, los precios, los premios y los guardados quedan igual.
