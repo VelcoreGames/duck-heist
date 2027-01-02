@@ -1,6 +1,6 @@
 // Los pueblos. Cada isla tiene uno, dibujado letra por letra; aquí se le busca lugar, se asienta en el terreno y se le abre camino hasta la playa.
 import { Azar, fijo } from './azar.ts';
-import { C, esAgua, N, PIEZA_DE, S, type Ide, type Isla } from './datos.ts';
+import { C, esAgua, N, PIEZA_DE, pisable, S, type Ide, type Isla } from './datos.ts';
 import { camina, dentro, ij, lejos, libre, px, py, techa, VECINOS, type Tierra } from './mundo.ts';
 
 /** Dónde quedó el pueblo y en qué casilla cae cada lugar: casas (1 a 5), trueque (0), plaza (6 a 9), trabajos (u, x, y, z) y cantina (q, p, o, j). */
@@ -114,13 +114,13 @@ const construido = (t: Tierra, i: number) => t.piso[i] === 1 || !!PIEZA_DE[t.cos
 
 /** Abre una vereda de tierra desde la entrada del pueblo hasta la playa. Dice si se pudo. */
 function vereda(t: Tierra, p: Pueblo, z: Uint8Array): boolean {
-  const cuesta = (i: number) => { if (esAgua(t.suelo[i]) || construido(t, i)) return 0; if (z[i]) return libre(t, i) ? 1 : 0; const c = t.cosa[i]; return c === C.pena || c === C.veta_cobre || c === C.veta_hierro ? 7 : libre(t, i) ? 1.6 : 2.6; };
+  const cuesta = (i: number) => { if (!pisable(t.suelo[i]) || construido(t, i)) return 0; if (z[i]) return libre(t, i) ? 1 : 0; const c = t.cosa[i]; return c === C.pena || c === C.veta_cobre || c === C.veta_hierro ? 7 : libre(t, i) ? 1.6 : 2.6; };
   const d = new Float32Array(N * N).fill(1e9), de = new Int32Array(N * N).fill(-1), filas: number[][] = [[p.puerta]]; d[p.puerta] = 0;
   for (let k = 0; k < filas.length; k++) for (const i of filas[k] ?? []) { if (d[i] < k - .999 || d[i] >= k + 1) { if (Math.floor(d[i]) !== k) continue; } for (const [a, b] of VECINOS) { const X = i % N + a, Y = Math.floor(i / N) + b; if (!dentro(X, Y)) continue; const j = Y * N + X, c = cuesta(j); if (!c) continue; const v = d[i] + c + fijo(X, Y, 5) * .9; if (v < d[j] - 1e-4) { d[j] = v; de[j] = i; (filas[Math.floor(v)] ??= []).push(j); } } }
   let i = t.llegada; if (d[i] > 1e8) return false; const paso: number[] = []; while (i >= 0) { paso.push(i); i = de[i]; }
-  for (const q of paso) for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) { const j = q + a + b * N; if (z[j] || esAgua(t.suelo[j]) || construido(t, j) || j === t.gente || a + b > 0 && (t.cosa[j] === C.botella || t.suelo[j] === S.arena)) continue; if (t.cosa[j] === C.botella) continue; t.cosa[j] = 0; t.crece.delete(j); t.dano.delete(j); if (t.suelo[j] !== S.arena) t.suelo[j] = S.tierra; }
+  for (const q of paso) for (const [a, b] of [[0, 0], [1, 0], [0, 1]]) { const j = q + a + b * N; if (z[j] || !pisable(t.suelo[j]) || construido(t, j) || j === t.gente || a + b > 0 && (t.cosa[j] === C.botella || t.suelo[j] === S.arena)) continue; if (t.cosa[j] === C.botella) continue; t.cosa[j] = 0; t.crece.delete(j); t.dano.delete(j); if (t.suelo[j] !== S.arena) t.suelo[j] = S.tierra; }
   // Un letrero donde empieza la vereda
-  const k = paso.findIndex(q => t.suelo[q] === S.tierra && !z[q]); if (k >= 0) for (const a of [-1, 2, -N, N * 2]) { const j = paso[k] + a; if (!z[j] && !esAgua(t.suelo[j]) && !construido(t, j) && t.cosa[j] !== C.botella && !paso.includes(j) && j !== t.llegada) { t.cosa[j] = C.letrero; t.crece.delete(j); break; } }
+  const k = paso.findIndex(q => t.suelo[q] === S.tierra && !z[q]); if (k >= 0) for (const a of [-1, 2, -N, N * 2]) { const j = paso[k] + a; if (!z[j] && pisable(t.suelo[j]) && !construido(t, j) && t.cosa[j] !== C.botella && !paso.includes(j) && j !== t.llegada) { t.cosa[j] = C.letrero; t.crece.delete(j); break; } }
   return true;
 }
 
@@ -128,7 +128,7 @@ function vereda(t: Tierra, p: Pueblo, z: Uint8Array): boolean {
 export function funda(t: Tierra, semilla: number): boolean {
   const q = PLANO[t.isla]; if (!q || t.pueblo) return false; const w = q.m[0].length, h = q.m.length, a = new Azar(semilla ^ 0x51ed270b), lx = px(t.llegada), ly = py(t.llegada);
   // Sumas corridas: agua, construido, peñas
-  const S3 = [0, 1, 2].map(() => new Int32Array((N + 1) * (N + 1))); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, v = [Number(esAgua(t.suelo[i])), Number(construido(t, i)), Number(t.cosa[i] === C.pena || t.cosa[i] === C.veta_cobre || t.cosa[i] === C.veta_hierro)]; for (let k = 0; k < 3; k++) S3[k][(y + 1) * (N + 1) + x + 1] = v[k] + S3[k][y * (N + 1) + x + 1] + S3[k][(y + 1) * (N + 1) + x] - S3[k][y * (N + 1) + x]; }
+  const S3 = [0, 1, 2].map(() => new Int32Array((N + 1) * (N + 1))); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, v = [Number(!pisable(t.suelo[i])), Number(construido(t, i)), Number(t.cosa[i] === C.pena || t.cosa[i] === C.veta_cobre || t.cosa[i] === C.veta_hierro)]; for (let k = 0; k < 3; k++) S3[k][(y + 1) * (N + 1) + x + 1] = v[k] + S3[k][y * (N + 1) + x + 1] + S3[k][(y + 1) * (N + 1) + x] - S3[k][y * (N + 1) + x]; }
   const suma = (k: number, x: number, y: number, W: number, H: number) => { const X0 = Math.max(0, x), Y0 = Math.max(0, y), X1 = Math.min(N, x + W), Y1 = Math.min(N, y + H), s = S3[k]; return s[Y1 * (N + 1) + X1] - s[Y0 * (N + 1) + X1] - s[Y1 * (N + 1) + X0] + s[Y0 * (N + 1) + X0]; };
   const bot = t.cosa.indexOf(C.botella), en = (i: number, x: number, y: number, m: number) => i % N >= x - m && i % N < x + w + m && Math.floor(i / N) >= y - m && Math.floor(i / N) < y + h + m, l: [number, number, number][] = [];
   for (let y = 4; y <= N - h - 4; y++) for (let x = 4; x <= N - w - 4; x++) {

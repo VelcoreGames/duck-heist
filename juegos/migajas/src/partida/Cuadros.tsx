@@ -1,24 +1,24 @@
-// Las ventanas de la partida: mochila, construir, horno, cofre, viaje, trueque, bitácora y Don Rancio. Cada una lee del motor y pide cosas con `p.ordena`.
-import { useEffect, useMemo, useRef, useState } from 'react';
+// Las ventanas de la partida: mochila, construir, horno, cofre, mapa, trueque, bitácora y Don Rancio. Cada una lee del motor y pide cosas con `p.ordena`.
+import { useEffect, useRef, useState } from 'react';
 import { parejaDe } from '../motor/amores.ts';
-import { BITACORA, C, COMIDA, COSAS, cuantas, DETALLES, EFECTOS, ISLA, ISLAS, ISLENO, N, NIVEL, NOMBRE_COSA, NOMBRE_PLANO, PIEZA, PISTAS, RECETAS, UTIL, UTILES, nombreUtil, VIAJE_TORMENTA, type Cosa, type Detalle, type Isla, type Pieza, type Receta, type Util } from '../motor/datos.ts';
+import { BITACORA, C, COMIDA, COSAS, cuantas, DETALLES, EFECTOS, ISLAS, ISLENO, N, NIVEL, NOMBRE_COSA, NOMBRE_PLANO, PIEZA, PISTAS, RECETAS, UTIL, UTILES, nombreUtil, type Cosa, type Detalle, type Pieza, type Util } from '../motor/datos.ts';
 import { islenoDe } from '../motor/acciones.ts';
 import { alcanza, diceFaltan } from '../motor/motor.ts';
 import type { Orden } from '../motor/tipos.ts';
-import { forma, type Tierra } from '../motor/mundo.ts';
 import { enPc } from '../lugar.ts';
 import * as gente from '../pinta/gente.ts';
 import { pintaMapita } from '../pinta/mapita.ts';
 import { Boton, Busto, Cuesta, Hoja, Icono, Pestanas } from '../piezas/Piezas.tsx';
 import { useMedida } from '../piezas/medida.ts';
 import { suena } from '../sonido/sonido.ts';
+import { CartaMar } from './Carta.tsx';
 import type { Partida } from './partida.ts';
 
 type P = { p: Partida };
 const may = (t: string) => t[0].toUpperCase() + t.slice(1);
 const dura = (s: number) => s >= 60 ? `${Math.round(s / 60)} min` : `${s} s`;
 const haceComida = (c: Cosa) => { const d = COMIDA[c]; return d ? `Llena ${d.hambre}${d.vida ? ` y cura ${d.vida}` : ''}${d.efecto ? `. ${EFECTOS[d.efecto].nombre} por ${dura(d.dura!)}: ${EFECTOS[d.efecto].dice.toLowerCase()}` : ''}` : ''; };
-const SIRVE: Partial<Record<Cosa, string>> = { madera: 'Para construir, para el horno y para casi todas las herramientas', piedra: 'Para el horno, la fogata y las primeras herramientas', fibra: 'Para la cama, el barco y la caña', cobre: 'Para mejorar tus herramientas', hierro: 'Lo más duro que hay: para tu mejor equipo', trigo: 'Dos trigos y una madera hacen un pan', flor: 'Cinco flores hacen un ramo. También se regalan solas', perla: 'Sale al pescar, muy de vez en cuando. Con ella se forja un anillo', ramo: 'Dáselo a quien quieras que ande contigo', anillo: 'Para pedir matrimonio a tu pareja' };
+const SIRVE: Partial<Record<Cosa, string>> = { madera: 'Para construir, para el horno y para casi todas las herramientas', piedra: 'Para el horno, la fogata y las primeras herramientas', fibra: 'Para la cama, el barco y la caña', cobre: 'Para mejorar tus herramientas', hierro: 'Lo más duro que hay: para tu mejor equipo', trigo: 'Dos trigos y una madera hacen un pan', flor: 'Cinco flores hacen un ramo. También se regalan solas', perla: 'Sale al pescar, muy de vez en cuando. Con ella se forja un anillo', ramo: 'Dáselo a quien quieras que ande contigo', anillo: 'Para pedir matrimonio a tu pareja', petalo: 'De los cerezos. Con dos se hace un pan que enamora', calabaza: 'De los bosques de otoño. Con una sale un pan que da aguante', tuna: 'Del desierto. Con ellas se hornea un pan fresco', hongo: 'De los pantanos. Con ellos sale un pan para pasar sin que te vean', pinon: 'De la nieve. Con ellos se hace un pan que quita el frío', chile: 'De los volcanes. Con ellos sale un pan que pica' };
 
 // ---- mochila
 export function Mochila({ p }: P) {
@@ -27,7 +27,7 @@ export function Mochila({ p }: P) {
     {!lado && <Pestanas va={va} pon={setVa} lista={[['cosas', 'Cosas', 'signo:mochila'], ['utiles', 'Herramientas', 'util:hacha:1'], ['bitacora', 'Bitácora', 'signo:hoja']]} />}
     {(lado || va === 'cosas') && <section className="col"><Cosas p={p} />{lado && <><h3>Para enamorar</h3><Detalles p={p} /><h3>Bitácora de Don Rancio</h3><Hojas p={p} /></>}</section>}
     {(lado || va === 'utiles') && <section className="col">{lado && <h3>Herramientas</h3>}<Utiles p={p} />{!lado && <><h3 className="h-regalar">Para enamorar</h3><Detalles p={p} /></>}</section>}
-    {!lado && va === 'bitacora' && <section className="col"><p className="nota">{m.pistasLeidas() < PISTAS ? 'Hay una botella en la playa de cada isla. Con las tres hojas sabrás llegar al Puerto del Traidor.' : 'Ya sabes dónde está el Puerto del Traidor.'}</p><Hojas p={p} /></section>}
+    {!lado && va === 'bitacora' && <section className="col"><p className="nota">{m.pistasLeidas() < PISTAS ? 'Las hojas llegan en botellas a las playas: una donde naufragaste, otra en la isla del cobre y otra en la del hierro. Con las tres sabrás llegar al Puerto del Traidor.' : 'Ya sabes dónde está el Puerto del Traidor.'}</p><Hojas p={p} /></section>}
   </Hoja>;
 }
 function Cosas({ p }: P) {
@@ -47,7 +47,7 @@ function Detalles({ p }: P) {
   const j = p.yo, m = p.motor; return <ul className="filas utiles">{(Object.keys(DETALLES) as Detalle[]).map(k => { const d = DETALLES[k], n = j.bolsa[k] ?? 0, no = d.fragua && !m.cercaDe(m.tierra(j.isla), j.x, j.y, C.fragua, 3.2) ? 'Se forja junto a la fragua' : alcanza(j.bolsa, d.pide) ? null : diceFaltan(j.bolsa, d.pide);
     return <li key={k} className="fila"><Icono q={`cosa:${k}`} t={2.4} /><span className="d-texto"><b>{d.nombre}{n > 0 && <em className="traes">Traes {n}</em>}</b><small>{d.sirve}</small><Cuesta pide={d.pide} hay={j.bolsa} chico /></span><Boton color="oro" mudo no={no} alNo={t => p.dice(t, true)} onClick={() => p.ordena({ q: 'detalle', d: k })}>Hacer</Boton></li>; })}</ul>;
 }
-function Hojas({ p }: P) { return <div className="hojitas">{BITACORA.map(([t], k) => { const ya = !!(p.motor.mapa.pistas >> k & 1); return <button key={t} type="button" className={`hojita ${ya ? '' : 'falta'}`} disabled={!ya} onClick={() => p.abre({ q: 'hoja', n: k, texto: 'mochila' })}><Icono q={ya ? 'signo:hoja' : 'signo:candado'} t={1.9} /><small>{ya ? `Hoja ${k + 1}` : ISLA[ISLAS[k]].nombre}</small></button>; })}</div>; }
+function Hojas({ p }: P) { return <div className="hojitas">{BITACORA.map(([t], k) => { const ya = !!(p.motor.mapa.pistas >> k & 1); return <button key={t} type="button" className={`hojita ${ya ? '' : 'falta'}`} disabled={!ya} onClick={() => p.abre({ q: 'hoja', n: k, texto: 'mochila' })}><Icono q={ya ? 'signo:hoja' : 'signo:candado'} t={1.9} /><small>{ya ? `Hoja ${k + 1}` : p.motor.vista(ISLAS[k]) ? p.motor.sitio(ISLAS[k]).nombre : ['Aquí mismo', 'Donde haya cobre', 'Donde haya hierro'][k]}</small></button>; })}</div>; }
 
 // ---- construir
 const GRUPOS: [string, Pieza[]][] = [['Para sobrevivir', ['fogata', 'cama', 'horno', 'trigal', 'platanar']], ['Casa', ['pared', 'puerta', 'piso', 'mesa', 'silla']], ['Taller', ['banco', 'cofre', 'fragua', 'trampa', 'barco']]];
@@ -64,12 +64,12 @@ export function Construir({ p }: P) {
 
 // ---- horno
 export function Horno({ p, i }: P & { i: number }) {
-  const j = p.yo; return <Hoja titulo="Horno" icono="pieza:horno" alCerrar={() => p.abre(null)} pie={p.motor.mapa.vencio ? <p className="nota">Con tu masa madre de vuelta, cada horneada da el doble.</p> : undefined}>
-    <ul className="filas">{(Object.keys(RECETAS) as Receta[]).map(r => {
+  const j = p.yo, { l, faltan } = p.recetas(); return <Hoja titulo="Horno" icono="pieza:horno" alCerrar={() => p.abre(null)} pie={p.motor.mapa.vencio ? <p className="nota">Con tu masa madre de vuelta, cada horneada da el doble.</p> : undefined}>
+    <ul className="filas">{l.map(r => {
       const d = RECETAS[r], no = alcanza(j.bolsa, d.pide) ? null : diceFaltan(j.bolsa, d.pide), n = Math.min(99, ...(Object.entries(d.pide) as [Cosa, number][]).map(([c, k]) => Math.floor((j.bolsa[c] ?? 0) / k)));
       const hornea = (k: number) => { for (let q = 0; q < k; q++) if (!p.ordena({ q: 'hornea', r, i })) break; };
       return <li key={r} className="fila receta"><Icono q={`cosa:${r}`} t={3.2} /><span className="d-texto"><b>{d.nombre}{(j.bolsa[r] ?? 0) > 0 && <em className="traes">Traes {j.bolsa[r]}</em>}</b><small>{haceComida(r)}</small><Cuesta pide={d.pide} hay={j.bolsa} chico /></span><span className="r-botones"><Boton color="oro" mudo no={no} alNo={t => p.dice(t, true)} onClick={() => hornea(1)}>Hornear</Boton>{n > 1 && <Boton mudo onClick={() => hornea(n)}>Hacer {n}</Boton>}</span></li>;
-    })}</ul></Hoja>;
+    })}</ul>{faltan > 0 && <p className="nota">{faltan === 1 ? 'Te falta una receta' : `Te faltan ${faltan} recetas`}. Cada clima da algo que solo crece ahí: júntalo y sale su pan.</p>}</Hoja>;
 }
 
 // ---- cofre
@@ -79,21 +79,6 @@ export function Cofre({ p, i }: P & { i: number }) {
   const todo = (b: Partial<Record<Cosa, number>>, q: 'guarda' | 'saca') => { for (const c of COSAS) if ((b[c] ?? 0) > 0) p.ordena({ q, i, c, n: b[c]! } as Orden, true); };
   return <Hoja titulo="Cofre" icono="pieza:cofre" mide="ancha" clase="dos" alCerrar={() => p.abre(null)} pie={<><span className="cantidad" role="radiogroup" aria-label="De cuánto en cuánto">{([1, 10, 999] as const).map(k => <button key={k} type="button" role="radio" aria-checked={n === k} className={n === k ? 'va' : ''} onClick={() => { suena('toca'); setN(k); }}>{k === 999 ? 'Todo' : k}</button>)}</span><Boton onClick={() => todo(dentro, 'saca')}>Sacar todo</Boton><Boton color="oro" onClick={() => todo(j.bolsa, 'guarda')}>Guardar todo</Boton></>}>
     {lado(j.bolsa, 'guarda', 'Tu mochila', 'Lo pierdes si mueres')}{lado(dentro, 'saca', 'El cofre', 'Aquí está a salvo')}
-  </Hoja>;
-}
-
-// ---- viaje
-/** La isla vista desde el cielo. Las que no has pisado salen en sombra. */
-function Islita({ t, isla, conocida, alto }: { t: Tierra; isla: Isla; conocida: boolean; alto: number }) {
-  const r = useRef<HTMLCanvasElement>(null), m = useMedida(), k = Math.max(1, Math.round(alto * m.rem * m.dpr / N)) / m.dpr; useEffect(() => { pintaMapita(r.current!, t, isla, { sombra: !conocida }); }, [t, isla, conocida]); return <canvas ref={r} className="px" width={N} height={N} style={{ width: N * k, height: N * k }} aria-hidden="true" />;
-}
-const PELIGRO: Record<Isla, string> = { naufragio: 'Jabalíes tranquilos', cobre: 'Jabalíes más fuertes', hierro: 'Jabalíes acorazados', puerto: 'Don Rancio' };
-export function Viaje({ p }: P) {
-  const m = p.motor, j = p.yo, tierras = useMemo(() => Object.fromEntries(ISLAS.map(q => [q, m.mapa.islas[q] ?? forma(q, m.mapa.semilla)])) as Record<Isla, Tierra>, [m]), tormenta = m.mapa.clima.que === 'tormenta';
-  return <Hoja titulo="¿A dónde vamos?" icono="signo:barco" mide="ancha" alCerrar={() => p.abre(null)} clase="viaje" pie={tormenta ? <p className="nota malo"><Icono q="signo:tormenta" t={1.5} />Hay tormenta: el viaje te costará {VIAJE_TORMENTA} de vida. Puedes esperar a que pase.</p> : undefined}>
-    <div className="islas">{ISLAS.map(q => { const aqui = q === j.isla, cerrada = q === 'puerto' && m.pistasLeidas() < PISTAS, no = m.noViaja(j, q), conocida = !!m.mapa.islas[q] && (aqui || !!m.mapa.hitos[`viaja:${q}`] || q === 'naufragio');
-      return <button key={q} type="button" className={`isla ${aqui ? 'aqui' : ''} ${cerrada ? 'cerrada' : ''}`} aria-disabled={!!no} onClick={() => { if (no) { p.dice(no, !aqui); return; } p.ordena({ q: 'viaja', a: q }); }}>
-        <span className="i-mar"><Islita t={tierras[q]} isla={q} conocida={conocida && !cerrada} alto={7} />{cerrada && <Icono q="signo:candado" t={2.6} />}{aqui && <i className="sello">Estás aquí</i>}</span><b>{ISLA[q].nombre}</b><small>{cerrada ? `Necesitas las ${PISTAS} hojas de la bitácora. Llevas ${m.pistasLeidas()}` : ISLA[q].dice}</small>{!cerrada && <small className="peligro">{PELIGRO[q]}</small>}</button>; })}</div>
   </Hoja>;
 }
 
@@ -110,7 +95,7 @@ export function Trueque({ p }: P) {
 // ---- historia
 export function HojaLeida({ p, n, de }: P & { n: number; de?: string }) {
   const [t, texto] = BITACORA[n], van = p.motor.pistasLeidas(); return <Hoja titulo={t} icono="signo:hoja" mide="chica" alCerrar={() => p.abre(de ? { q: 'mochila' } : null)} clase="carta" pie={<Boton color="oro" grande onClick={() => p.abre(de ? { q: 'mochila' } : null)}>{de ? 'Regresar' : 'Seguir'}</Boton>}>
-    <blockquote>{texto}</blockquote>{!de && <p className="nota">{van >= PISTAS ? 'Ya tienes las tres hojas. Sube a tu barco: el Puerto del Traidor está abierto.' : `Llevas ${van} de ${PISTAS} hojas. Con las tres sabrás dónde se esconde.`}</p>}
+    <blockquote>{texto}</blockquote>{!de && <p className="nota">{van >= PISTAS ? 'Ya tienes las tres hojas. Sube a tu barco: la brújula ya sabe llegar al Puerto del Traidor.' : `Llevas ${van} de ${PISTAS} hojas. Con las tres sabrás dónde se esconde.`}</p>}
   </Hoja>;
 }
 const Rancio = ({ vencido = false }: { vencido?: boolean }) => <Busto clave="rancio" traje={() => gente.RANCIO} gesto={vencido ? 'triste' : 'enojo'} alto={11} />;
@@ -125,11 +110,15 @@ export function Platica({ p }: P) {
 }
 
 // ---- mapa
-const SENAS: [string, string][] = [['tu', 'Tú'], ['amigo', 'Amigos'], ['barco', 'Barco'], ['cofre', 'Cofre'], ['cama', 'Cama'], ['horno', 'Horno'], ['trato', 'Trueque'], ['vecino', 'Gente del pueblo'], ['pareja', 'Tu pareja'], ['rancio', 'Don Rancio']];
-export function MapaIsla({ p }: P) {
+const SENAS: [string, string][] = [['tu', 'Tú'], ['amigo', 'Amigos'], ['barco', 'Barco'], ['cofre', 'Cofre'], ['cama', 'Cama'], ['horno', 'Horno'], ['trato', 'Trueque'], ['baul', 'Baúl'], ['vecino', 'Gente del pueblo'], ['pareja', 'Tu pareja'], ['rancio', 'Don Rancio']];
+/** El mapa: la isla donde se está parado y la carta del mar. A bordo solo queda la carta. */
+export function Mapa({ p }: P) {
+  const enMar = p.yo.isla === 'mar', va = enMar || p.cuadro?.n === 1 ? 'mar' : 'isla', m = p.motor; return <Hoja titulo={va === 'mar' ? 'Carta de navegación' : m.sitio(p.yo.isla).nombre} icono={va === 'mar' ? 'signo:brujula' : 'signo:mapa'} mide="ancha" clase={`mapa m-${va}`} alCerrar={() => p.abre(null)} tecla="M" extra={enMar ? undefined : <span className="enlinea"><Pestanas va={va} pon={k => p.abre({ q: 'mapa', n: k === 'mar' ? 1 : 0 })} lista={[['isla', 'Isla', 'signo:isla'], ['mar', 'Mar', 'signo:brujula']]} /></span>}>{va === 'mar' ? <CartaMar p={p} /> : <MapaIsla p={p} />}</Hoja>;
+}
+function MapaIsla({ p }: P) {
   const r = useRef<HTMLCanvasElement>(null), caja = useRef<HTMLDivElement>(null), [lado, setLado] = useState(0), med = useMedida(), m = p.motor, j = p.yo, t = m.tierra(j.isla), vecinos = m.vecinos(j.isla), amor = parejaDe(m, j.id);
   useEffect(() => { const q = new ResizeObserver(() => { const c = caja.current!; setLado(Math.max(1, Math.floor(Math.min(c.clientWidth, c.clientHeight) * med.dpr / N))); }); q.observe(caja.current!); return () => q.disconnect(); }, [med.dpr]);
   useEffect(() => { if (lado && r.current) pintaMapita(r.current, t, j.isla, { escala: lado, gente: [...m.gente.values()].filter(q => q.isla === j.isla).map(q => ({ x: q.x, y: q.y, yo: q === j, color: q.aspecto.ropa })), vecinos: vecinos.map(d => ({ x: d.x, y: d.y, mio: d.v === amor })), senas: true, puerto: j.isla === 'puerto' && !m.mapa.vencio }); });
-  const hay = new Set<string>(['tu']); if (m.gente.size > 1) hay.add('amigo'); for (const c of t.cosa) { if (c === C.barco) hay.add('barco'); else if (c === C.cofre) hay.add('cofre'); else if (c === C.cama) hay.add('cama'); else if (c === C.horno) hay.add('horno'); } if (islenoDe(j.isla)) hay.add('trato'); if (vecinos.some(d => d.v !== amor)) hay.add('vecino'); if (vecinos.some(d => d.v === amor)) hay.add('pareja'); if (j.isla === 'puerto') hay.add('rancio');
-  return <Hoja titulo={ISLA[j.isla].nombre} icono="signo:mapa" mide="ancha" clase="mapa" alCerrar={() => p.abre(null)} tecla="M"><div className="m-caja" ref={caja}><canvas ref={r} className="px" width={N * Math.max(1, lado)} height={N * Math.max(1, lado)} style={{ width: N * lado / med.dpr, height: N * lado / med.dpr }} /></div><ul className="senas">{SENAS.filter(([k]) => hay.has(k)).map(([k, n]) => <li key={k}><i className={`sena s-${k}`} />{n}</li>)}</ul></Hoja>;
+  const hay = new Set<string>(['tu']); if (m.gente.size > 1) hay.add('amigo'); for (const c of t.cosa) { if (c === C.barco) hay.add('barco'); else if (c === C.cofre) hay.add('cofre'); else if (c === C.cama) hay.add('cama'); else if (c === C.horno) hay.add('horno'); else if (c === C.baul) hay.add('baul'); } if (islenoDe(j.isla)) hay.add('trato'); if (vecinos.some(d => d.v !== amor)) hay.add('vecino'); if (vecinos.some(d => d.v === amor)) hay.add('pareja'); if (j.isla === 'puerto') hay.add('rancio');
+  return <><div className="m-caja" ref={caja}><canvas ref={r} className="px" width={N * Math.max(1, lado)} height={N * Math.max(1, lado)} style={{ width: N * lado / med.dpr, height: N * lado / med.dpr }} /></div><ul className="senas">{SENAS.filter(([k]) => hay.has(k)).map(([k, n]) => <li key={k}><i className={`sena s-${k}`} />{n}</li>)}</ul></>;
 }

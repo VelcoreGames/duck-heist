@@ -15,6 +15,7 @@ export interface Jugador extends Panadero {
   caido: boolean; espera: number; duerme: number; duermeT: number; pesca: { i: number; falta: number } | null;
   /** Lo último que hizo: es lo que imitan sus changos. */ oficio: { que: 'hacha' | 'pico' | 'mano'; hasta: number } | null;
   /** Lo mueve otra persona desde su aparato. */ lejos?: boolean; /** Bajo techo, junto al fuego: se saca en cada paso. */ techado: boolean; alFuego: boolean; causa: string;
+  /** En el mar: hacia dónde va el barco, de qué isla salió y qué tan fuerte acaba de topar. */ vx?: number; vy?: number; desde?: Isla; choque?: number;
 }
 export type Estado = 'vaga' | 'mira' | 'sigue' | 'trabaja' | 'espera' | 'busca' | 'avisa' | 'carga' | 'aturde' | 'huye' | 'ronda' | 'tira' | 'pala' | 'llama' | 'vencido' | 'hoyo';
 export interface Criatura {
@@ -25,11 +26,12 @@ export interface Criatura {
 export interface Tiro { id: number; isla: Isla; x: number; y: number; vx: number; vy: number; t: number; golpe: number }
 export type Clima = 'despejado' | 'lluvia' | 'tormenta';
 export interface Mapa {
-  v: 1; id: string; nombre: string; semilla: number; /** Segundos vividos en este mapa. */ t: number; azar: number;
+  v: 1; /** Cómo se saca el mapa de su semilla. Sin él es de los de antes, con sus cuatro islas de siempre. */ gen?: number; id: string; nombre: string; semilla: number; /** Segundos vividos en este mapa. */ t: number; azar: number;
   clima: { que: Clima; hasta: number; sigue: Clima }; islas: Partial<Record<Isla, Tierra>>;
   /** Una marca por cada hoja de la bitácora ya leída. */ pistas: number; planos: Record<Plano, boolean>; vencio: boolean; barco: boolean;
-  changos: Criatura[]; /** Dónde se quedó cada panadero. */ donde: Record<string, { isla: Isla; x: number; y: number }>; creado: number; cuando: number; /** El último cofre que se puso. */ cofre: { isla: Isla; i: number } | null;
+  changos: Criatura[]; /** Dónde se quedó cada panadero. */ donde: Record<string, { isla: Isla; x: number; y: number; desde?: Isla }>; creado: number; cuando: number; /** El último cofre que se puso. */ cofre: { isla: Isla; i: number } | null;
   /** Lo que ya se hizo aquí por primera vez. De esto sale la meta que se enseña. */ hitos: Record<string, 1>;
+  /** Una marca por isla: las que se han visto desde el barco y las que ya se pisaron. */ vistas?: number; pisadas?: number; /** Los cuadros de la carta que ya se navegaron, en tira, y lo que ya se recogió del mar hoy. */ mar?: string; restos?: number[];
   /** Código para que entren amigos. Es siempre el mismo para este mapa. */ codigo?: string; abierto?: boolean;
   /** Cómo se lleva cada panadero con la gente de los pueblos. */ lazos?: Record<string, Partial<Record<Quien, Lazo>>>;
 }
@@ -39,7 +41,7 @@ export interface MapaGuardado extends Omit<Mapa, 'islas' | 'changos'> { islas: P
 export type Orden =
   | { q: 'pica'; i: number } | { q: 'ataca'; d: number } | { q: 'pesca'; i: number } | { q: 'dale'; c: number } | { q: 'botella'; i: number } | { q: 'duerme'; i: number } | { q: 'levanta' }
   | { q: 'construye'; p: Pieza; i: number } | { q: 'quita'; i: number } | { q: 'hornea'; r: Receta; i: number } | { q: 'util'; u: Util } | { q: 'trueca'; o: Isleno; n: number } | { q: 'come'; c: Cosa }
-  | { q: 'guarda'; i: number; c: Cosa; n: number } | { q: 'saca'; i: number; c: Cosa; n: number } | { q: 'viaja'; a: Isla } | { q: 'reta' } | { q: 'suelta'; c: number }
+  | { q: 'guarda'; i: number; c: Cosa; n: number } | { q: 'saca'; i: number; c: Cosa; n: number } | { q: 'zarpa' } | { q: 'desembarca'; a: Isla } | { q: 'choca'; f: number } | { q: 'baul'; i: number } | { q: 'reta' } | { q: 'suelta'; c: number }
   | { q: 'detalle'; d: Detalle } | { q: 'saluda'; v: Quien } | { q: 'platica'; v: Quien; r: number } | { q: 'celos'; v: Quien; r: number } | { q: 'regala'; v: Quien; c: Cosa } | { q: 'coquetea'; v: Quien; e: number } | { q: 'declara'; v: Quien } | { q: 'propone'; v: Quien } | { q: 'boda'; v: Quien } | { q: 'besa'; v: Quien } | { q: 'termina'; v: Quien } | { q: 'aspecto'; a: Aspecto };
 /** Si no se pudo, por qué. Va tal cual a la pantalla. */
 export type Queja = string | null;

@@ -20,7 +20,7 @@ const seVa = async (W, ...l) => { l = l.filter(Boolean); if (!l.length) return; 
 const nivelAqui = (W, mas = 0) => { const z = WILD[W.map.id] || { lv: [3, 4] }, b = z.lv[1] + mas; return Math.min(maxLv(), nivelDe(b) + alza({ party: [['', '', b]] })); };
 /* pelea de evento: regresa true si ganas; si pierdes, el lugar queda pendiente */
 async function rina(W, tr, mas = 0) { const r = await W.battle({ n: tr.n_, tr: { ai: 1, k: .8, gold: nivelAqui(W) * 22, a: '', b: '...', ...tr }, foe: tr.party.map(([f, t, o]) => mkWeapon(f, t, nivelAqui(W, mas), { iv: 10, ...o })) }); return r === 'win'; }
-const celada = async (W, dos = 1) => await W.battle({ n: 2, dark: 1, foe: Array.from({ length: 1 + dos }, () => W.wildWeapon(1)) }) === 'win';
+const celada = async (W, dos = 1) => await W.battle({ n: 2, dark: 1, foe: W.manada(1 + dos, 1) }) === 'win';
 const regala = async (it, quien) => { for (const k in it) addItem(k, it[k]); sfx('item'); saveGame(true); const t = Object.keys(it).map(k => `${ITEMS[k].n} ×${it[k]}`).join(' y '); await say(quien ? `${quien} te dio ${t}.` : `Recibiste ${t}.`); };
 const buenas = () => Eventos.lista.filter(e => e.bien && G.flags[e.id] === 1).length;
 const tiene = (k, n = 1) => (G.bag[k] || 0) >= n, gasta = (k, n = 1) => { G.bag[k] -= n; if (G.bag[k] <= 0) delete G.bag[k]; };
