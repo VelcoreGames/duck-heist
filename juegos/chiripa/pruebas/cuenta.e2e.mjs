@@ -12,8 +12,8 @@ const ganaHanoi = async p => {
 };
 const marcasYa = (p, h = [{ i: 'quince', o: { nivel: 'facil' }, g: 1, m: 40, c: Math.floor(Date.now() / 1000) }]) => p.evaluate(h => { localStorage.ch_historial = JSON.stringify(h); localStorage.ch_marcas = JSON.stringify({ 'quince.facil': { j: 1, g: 1, e: 0, r: 1, mr: 1, m: 40 } }); }, h);
 
-await caso('menú: 45 juegos, nombre, atrás y al azar', async (s, abre) => {
-  const p = await abre(); assert.equal(await p.locator('.piso .losa').count(), 45); assert.match(await p.title(), new RegExp(NOMBRE)); assert.equal(await p.getByRole('button', { name: 'Entrar' }).count(), 1);
+await caso('menú: 46 juegos, nombre, atrás y al azar', async (s, abre) => {
+  const p = await abre(); assert.equal(await p.locator('.piso .losa').count(), 46); assert.match(await p.title(), new RegExp(NOMBRE)); assert.equal(await p.getByRole('button', { name: 'Entrar' }).count(), 1);
   await p.locator('[data-id=memoria]').click(); await p.locator('.portada h1').waitFor(); await p.goBack(); await p.locator('.piso').waitFor(); assert.ok(await p.evaluate(() => scrollY) > 300, 'regresa a donde estaba');
   await p.locator('.suerte').click(); await p.locator('.portada h1').waitFor(); await p.goto(`${s.url}?juego=damas`); await p.locator('.cartel .redondo:not(.favorito)').click(); await p.locator('.piso').waitFor(); assert.equal(new URL(p.url()).search, '');
 });
