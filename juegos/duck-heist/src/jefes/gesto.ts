@@ -11,15 +11,26 @@ export const quieta = (): Pose => ({ raiz: [0, 0, 0, 1, 1], torso: [0, 0, 0, 1, 
 /** Qué tan rápido respira y camina cada estilo. */
 const RITMO: Record<Estilo, number> = { pesados: 2, acero: 1.9, maquinas: 2.4, maldicion: 1.6, lucha: 3, alcancia: 1.8 };
 
+/** En qué parte de la zancada va, hacia dónde (1 de frente, -1 de reversa, 0 para arriba o para abajo) y qué tanto se menea. */
+export interface Paso { fase: number; rumbo: number; brio: number }
 /** `t` en segundos, `anda` qué tanto se está moviendo (0 a 1), `m` el tamaño de la figura en medidas del dibujo. */
-export function pose(f: Ficha, gesto: string | undefined, k: number, t: number, anda: number, mira = 0): Pose {
+export function pose(f: Ficha, gesto: string | undefined, k: number, t: number, anda: number, mira = 0, va?: Paso): Pose {
   const p = quieta(), r = RITMO[f.estilo], flota = f.cuerpo === 'vuela' || f.cuerpo === 'espectro', masa = f.cuerpo === 'masa', u = f.nivel === 'mini' ? .62 : f.nivel === 'sub' ? .78 : 1; k = pinza(k);
   // De base: respira; y si anda, camina.
-  const b = S(t * r), w = t * (6 + r * 1.5) * (.6 + anda * .5);
+  const b = S(t * r), { fase: w, rumbo, brio } = va ?? { fase: t * (6 + r * 1.5) * 1.1, rumbo: 1, brio: 1 }, pasea = anda > .05 && !gesto;
   p.torso[1] = b * 1.3 * u; p.cabeza[1] = S(t * r - .7) * 1.2 * u; p.brazoA[2] = S(t * r * .8 + .4) * .03; p.brazoB[2] = -S(t * r * .8) * .03; p.atras[2] = S(t * 1.5) * .025; p.atras[4] = 1 + b * .012;
   if (flota) p.raiz[1] = -7 + S(t * 2.2) * 3; if (masa) { p.raiz[3] = 1 + S(t * 3) * .02; p.raiz[4] = 1 - S(t * 3) * .025; }
-  if (anda > .05 && !flota) { const a = S(w), s = Math.abs(a); p.pieA[1] = -Math.max(0, a) * 6 * u * anda; p.pieB[1] = -Math.max(0, -a) * 6 * u * anda; p.pieA[0] = -S(w - 1.2) * 3.4 * u * anda; p.pieB[0] = S(w - 1.2) * 3.4 * u * anda; p.torso[1] += (s * 2 - 1) * 1.4 * u * anda; p.torso[2] = S(w) * .022 * anda; p.brazoA[2] += S(w) * .1 * anda; p.brazoB[2] += S(w) * .1 * anda; p.atras[2] += .05 * anda; }
-  if (anda > .05 && flota) p.raiz[2] = -.06 * anda;
+  // Camina: una pata adelante y otra atrás, el cuerpo cae sobre la que pisa y los brazos van al revés. De frente levanta más las rodillas.
+  if (anda > .05 && !flota && !masa) {
+    const a = S(w), l = Math.abs(rumbo), va4 = f.cuerpo === 'aranas' || f.estilo === 'alcancia', orugas = f.cuerpo === 'orugas', g = anda * brio, abre = f.estilo === 'alcancia' ? .17 : va4 ? .1 : f.cuerpo === 'patas' ? .34 : .6, junta = f.cuerpo === 'patas' ? 5 : 7.5, cae = va4 || orugas ? 0 : 36 * (1 - Math.cos(abre * Math.abs(a) * (.25 + .75 * l)));
+    for (const [e, s] of [[p.pieA, 1], [p.pieB, -1]] as const) { const k = a * s, sube = Math.max(0, Math.cos(w) * s), queda = Math.max(0, -k * rumbo); e[0] = ((va4 ? -k * 6 * l : (s * (pasea ? junta : 2) - k * 3) * l)) * u * anda; e[1] = (cae - sube * (va4 ? 6 + 5 * (1 - l) : 4 + 6 * (1 - l)) - queda * abre * 4) * u * anda; e[2] = k * abre * (.25 + .75 * l) * anda; e[4] = 1 - sube * (va4 ? .06 : .14 + .12 * (1 - l)) * anda; }
+    if (orugas) { p.torso[1] += S(w * 2) * 1.1 * u * g; p.torso[2] = a * .02 * g - rumbo * .03 * g; p.raiz[1] = Math.round(S(w * 3) * .7) * g; }
+    else { p.torso[1] += (cae * .8 - 1.6) * u * anda; p.torso[0] += a * (1.4 + 1.6 * (1 - l)) * u * g; p.torso[2] = (a * (.055 + .03 * (1 - l)) - rumbo * .05) * g; p.cabeza[2] = -a * .07 * g; p.cabeza[0] = -S(w * 2 + .7) * 1.6 * u * g; p.cabeza[1] += Math.cos(w * 2 - .5) * 1.5 * u * g; }
+    const br = (orugas ? .1 : f.arma === 'canon' || f.estilo === 'maquinas' ? .16 : .36) * anda * (.5 + .5 * brio); p.brazoA[2] -= a * br; p.brazoB[2] += a * br * 1.15; p.brazoA[1] = p.brazoB[1] = -Math.abs(a) * 1.2 * u * g; p.atras[2] += (.05 - a * .05) * anda; p.atras[3] = 1 + Math.abs(a) * .03 * g;
+  }
+  // La masa se estira y se junta, como oruga. El que flota se ladea hacia donde va.
+  if (anda > .05 && masa) { const a = S(w), g = anda * (.5 + .5 * brio); p.raiz[3] = 1 + a * .1 * g; p.raiz[4] = 1 - a * .12 * g; p.raiz[1] = -Math.max(0, -a) * 4 * u * g; p.torso[2] = (S(w - .8) * .06 - rumbo * .05) * g; p.brazoA[2] -= a * .3 * g; p.brazoB[2] += a * .3 * g; p.cabeza[1] += S(w - 1) * 2 * u * g; }
+  if (anda > .05 && flota) { const a = S(w), g = anda * (.4 + .6 * brio); p.raiz[2] = (-.15 * rumbo + S(t * 2.6) * .025) * g; p.raiz[1] -= (1 + S(w * 2)) * 2 * u * g; p.atras[2] += (.12 * rumbo + a * .05) * g; p.torso[2] = a * .05 * g; p.cabeza[2] = -a * .07 * g; p.cabeza[0] = -Math.abs(a) * 2 * rumbo * u * g; p.brazoA[2] -= (.1 + a * .17) * g; p.brazoB[2] += (.14 - a * .22) * g; p.brazoB[1] = a * 2 * u * g; }
   const brazos = (a: number, b2: number) => { p.brazoA[2] = a; p.brazoB[2] = b2; }, echa = (g: number, x = 0) => { p.torso[2] = g; p.torso[0] += x; }, cuelga = f.arma === 'portafolio' || f.arma === 'cadena', base = cuelga ? 0 : -.24, agarra = (v: number) => { p.arma = base * Math.max(0, 1 - Math.abs(v) * 1.5) + v; }; p.arma = base + S(t * r * .8) * .02;
   switch (gesto) {
     // Levanta el arma por arriba de la cabeza y la deja caer.

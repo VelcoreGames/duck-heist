@@ -6,10 +6,12 @@ import { currentRoomOf, damageEnemy, getContentOf, makeBossEnemy, type GameEngin
 import { renderWorld } from '../game/render';
 import type { DifficultyMode, Enemy, RoomContent } from '../game/types';
 import { consejoDe, POR_ATAQUE, primero } from '../partida/consejos';
-import { alcanza, pegando, type Golpe } from './golpes';
+import { alcanza, pegando, type Cosa, type Golpe } from './golpes';
 import { cuerpoDe, ESTILOS, formaDe, medidaDe, techoDe, TODOS } from './estilos';
 import { acomoda, blando, planDe, REPERTORIO } from './mente';
-import { pintaCuerpo } from './rig';
+import { pies, pintaJefeNuevo } from './pinta/cuerpo';
+import { pose, type Mov, type Pose } from './gesto';
+import { figuraDe, pintaCuerpo } from './rig';
 
 type Dice = string | string[] | false | null | undefined;
 const rango = (id: string) => BOSSES[id] ? 'boss' as const : SUBBOSSES[id] ? 'sub' as const : 'mini' as const, fichaJuego = (id: string): BossDef => BOSSES[id] ?? SUBBOSSES[id] ?? MINIBOSSES[id];
@@ -50,6 +52,18 @@ const CIERTO: Record<string, (h: Hecho) => boolean> = {
   rueda: h => h.anduvo > 200 && h.blando, chorro: h => h.balas.length >= 10 && ancho(h) > .9, sacudida: h => fx(h, 'moneda', 'disco').length >= 6 && h.cerca >= 2, senton: h => h.alto > 50 && fx(h, 'moneda', 'disco').length >= 3, traga: h => h.golpes.some(g => g.k === 'jalon') && h.blando,
   reta: h => abarca(h) >= 5, plancha: h => h.alto > 30 && h.golpes.some(g => g.k === 'disco'), rebote: h => h.anduvo > 240 && h.blando, silla: h => h.balas.some(b => b.tipo === 'silla'), relevo: h => fx(h, 'relevo', 'linea').length >= 2,
 };
+
+/** Lo ve caminar 72 cuadros: qué tanto le cambian, de un momento a otro, las patas y lo de arriba. Entre más alto, más se espera entre un momento y otro, porque sus pasos son más largos. */
+function anduvo(id: string, vx: number, vy: number, quieto = false): [number, number] {
+  const W = 220, H = 230, P = 206, v = document.createElement('canvas'); v.width = W; v.height = H; const c = v.getContext('2d', { willReadFrequently: true })!, q = { id: 5, bossType: id, isBoss: true, bossPhase: 0, x: 3000, y: 3000, size: 48, hp: 9, maxHp: 9, telegraph: 0, hurtTimer: 0, spawnAnim: 0, voltea: vx > 0 } as unknown as Enemy, alto = medidaDe(id, 0).alto, corte = P - Math.round(alto * .16); let ant: Uint8ClampedArray | null = null; const n = [0, 0], hay = [0, 0], cada = Math.round(alto / 14);
+  for (let f = 0; f < 102; f++) { q.x += vx; q.y += vy; c.clearRect(0, 0, W, H); c.save(); const s = pies(q); c.translate(Math.round(W / 2 - s.x), Math.round(P - s.y)); pintaJefeNuevo(c, q, 100 + f, { quieto, pollos: [] }); c.restore(); if (f < 30 || f % cada) continue; const d = c.getImageData(0, 0, W, H).data; if (ant) for (let i = 0; i < d.length; i += 4) { const z = Math.floor(i / 4 / W) > corte ? 0 : 1; if (d[i + 3] > 130) hay[z]++; if (Math.abs(d[i] - ant[i]) + Math.abs(d[i + 1] - ant[i + 1]) + Math.abs(d[i + 2] - ant[i + 2]) + Math.abs(d[i + 3] - ant[i + 3]) > 60) n[z]++; } ant = d; }
+  return [n[0] / hay[0], n[1] / hay[1]];
+}
+/** Cuánto se abren y se cierran sus pies en una zancada, y cuánto los levanta, según su altura. */
+function zancada(id: string, rumbo: number): [number, number] {
+  const { f, z, ejes } = figuraDe(id, 0), alto = medidaDe(id, 0).alto, abre: number[] = [], sube: number[] = [], pie = (m: Mov, e: [number, number]) => [e[0] * z + m[0] + Math.sin(m[2]) * e[1] * z, e[1] * z + m[1] - Math.cos(m[2]) * e[1] * z * m[4]];
+  for (let i = 0; i < 24; i++) { const p = pose(f, undefined, 0, 1, 1, 0, { fase: i / 24 * 6.283, rumbo, brio: 1 }), [a, b] = [pie(p.pieA, ejes.pieA), pie(p.pieB, ejes.pieB)]; abre.push(b[0] - a[0]); sube.push(a[1]); } return [(Math.max(...abre) - Math.min(...abre)) / alto, (Math.max(...sube) - Math.min(...sube)) / alto];
+}
 
 export function revisaConsejos(prueba: Prueba) {
   const todos = [...Object.keys(BOSSES), ...Object.keys(SUBBOSSES), ...Object.keys(MINIBOSSES)];
@@ -114,6 +128,10 @@ const PRUEBAS: Record<string, () => Dice> = {
 const bala = (e: GameEngine) => { apunta(e, 0, 0); let b = e.projectiles.find(p => p.friendly); for (let i = 0; i < 30 && !b; i++) { corre(e, 1); b = e.projectiles.find(p => p.friendly); } apunta(e, 0, 0, false); e.projectiles = []; return { ...b!, hitEnemies: new Set<number>(), lifetime: 99 }; };
 
 const DIBUJO: Record<string, () => Dice> = {
+  'al caminar se les ven los pasos, las orugas corren y la masa se estira': () => { const ya = new Set<string>(); return LISTA.concat('el_cochinito').flatMap(id => { const { f } = formaDe(id, 0), k = f.estilo + f.cuerpo + f.nivel; if (ya.has(k) || f.cuerpo === 'vuela' || f.cuerpo === 'espectro') return []; ya.add(k); return [[-1, 0], [0, 1]].flatMap(([vx, vy]) => { const m = anduvo(id, vx, vy), pide = f.cuerpo === 'orugas' ? [.14, .2] : f.cuerpo === 'masa' ? [.3, .35] : [.45, .35], ruede = f.cuerpo === 'orugas' || f.cuerpo === 'masa', p = zancada(id, vx ? 1 : 0), abre = ruede || !vx ? 0 : f.cuerpo === 'aranas' ? .12 : .25; return m[0] >= pide[0] && m[1] >= pide[1] && p[0] >= abre && (ruede || p[1] >= .03) ? [] : [`${id} (${k}) ${vx ? 'de lado' : 'para abajo'}: abajo ${Math.round(m[0] * 100)} %, arriba ${Math.round(m[1] * 100)} %, abre ${Math.round(p[0] * 100)} %, levanta ${Math.round(p[1] * 100)} %`]; }); }); },
+  'un golpe que cae fuera de la sala no rompe el dibujo': () => { const p = pelea('captain_honk'), { e, c } = p, todas: Cosa[] = ['polvo', 'mazo', 'brinco', 'piedra', 'tajo', 'punta', 'lanzas', 'lanza', 'giro', 'misil', 'garra', 'zarpa', 'lava', 'mano', 'humo', 'horno', 'lona', 'relevo', 'confeti', 'moneda']; e.ctx.canvas.width = AN; e.ctx.canvas.height = AL; corre(e, 40); return todas.flatMap(fx => [-37, -36, -35, AN + 20].flatMap(x => [12, 0].flatMap(avisa => { c.acto = { ...c.acto, golpes: [{ k: 'disco', fx, x, y: x, r: 17, avisa, total: 40, viva: 1, dura: 10, tope: 20, a: 0, l: 120, w: 20, abre: .4 }] } as typeof c.acto; try { renderWorld(e, { x: 0, y: 0, w: AN, h: AL }); return []; } catch (m) { return [`${fx} en ${x}: ${(m as Error).message}`]; } }))); },
+  'los que flotan se ladean hacia donde van y mueven los brazos': () => ['cajero_fantasma', 'dron_centinela'].concat(LISTA.filter(id => ['vuela', 'espectro'].includes(formaDe(id, 0).f.cuerpo) && rango(id) !== 'mini').slice(0, 3)).flatMap(id => { const m = anduvo(id, -1, 0), { f } = formaDe(id, 0), de = (rumbo: number) => [0, 1, 2, 3].map(i => pose(f, undefined, 0, i * .4, 1, 0, { fase: i * 1.57, rumbo, brio: 1 })), va = de(1), atras = de(-1), abre = (l: Pose[]) => Math.max(...l.map(p => p.brazoB[2])) - Math.min(...l.map(p => p.brazoB[2])); return m[1] >= .28 && abre(va) > .2 && va.every(p => p.raiz[2] < -.08) && atras.every(p => p.raiz[2] > .08) ? [] : [`${id}: arriba cambia ${Math.round(m[1] * 100)} %, brazos ${abre(va).toFixed(2)}, ladeo ${va[0].raiz[2].toFixed(2)} y ${atras[0].raiz[2].toFixed(2)}`]; }),
+  'parado no patalea, y con Menos movimiento sí da pasos': () => ['tax_collector', 'sargento_migajas', 'tostador_tactico'].flatMap(id => { const p = anduvo(id, 0, 0, true), m = anduvo(id, -1, 0, true); return [p[0] > .08 ? `${id}: parado cambia ${Math.round(p[0] * 100)} %` : '', m[0] < .3 ? `${id}: con Menos movimiento cambia ${Math.round(m[0] * 100)} %` : ''].filter(Boolean); }),
   'los 150 se dibujan en todas sus fases y no hay dos iguales': () => {
     const l = document.createElement('canvas'); l.width = 220; l.height = 230; const c = l.getContext('2d', { willReadFrequently: true })!, ya = new Map<string, string>(), mal: string[] = [];
     for (const id of TODOS) for (let f = 0; f < (BOSSES[id] ? 3 : 2); f++) {
