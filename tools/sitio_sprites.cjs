@@ -5,7 +5,7 @@
 // el CDN guarda los archivos por nombre. No edites a mano los archivos de sitio/media/pixel/.
 // Los textos en inglés se escriben a mano en la constante EN de la página; tools/sitio_prueba.cjs avisa si falta alguno.
 const fs = require('fs'), path = require('path'), { spawnSync } = require('child_process');
-const VERSION = 6, V = `-v${VERSION}`, RAIZ = path.resolve(__dirname, '..'), JUEGO = 'http://127.0.0.1:5199';
+const VERSION = 7, V = `-v${VERSION}`, RAIZ = path.resolve(__dirname, '..'), JUEGO = 'http://127.0.0.1:5199';
 
 const DIBUJA = async v => {
   const M = p => import(`/src/${p}.ts`), [duck, en, boss, bossDefs, wp, wpd, art, props, suelo, pared, K, mu, fuga, reglas, planos, data, guard, alerta, balas, texto, i18n, ropa, premios] = await Promise.all(['game/kawaiiDuck', 'game/kawaiiEnemies', 'jefes/pinta/retrato', 'game/bossExpansion', 'game/heldWeapons', 'game/heldWeaponData', 'game/itemArt', 'game/kawaiiProps', 'game/sala/suelo', 'game/sala/pared', 'game/constants', 'game/sala/muebles', 'atraco/pintaFuga', 'atraco/fuga', 'salas/planos', 'game/data', 'atraco/guardias', 'atraco/alerta', 'game/balas', 'menus/nombres', 'game/i18n', 'game/ropaData', 'logros/logros'].map(M));

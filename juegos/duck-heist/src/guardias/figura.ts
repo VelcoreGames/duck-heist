@@ -1,7 +1,7 @@
 // Pinta a un guardia capa por capa, con su pose. Aquí no se sabe nada de la partida: solo qué dibujo, dónde y cómo está parado.
 import { C, G, saca, type Andar, type Capa, type Color, type Dibujo } from './taller';
 
-export const QUIETO: Andar = { t: 0, anda: 0, tiro: 0, apunta: 0, baja: 0, lejos: 0, abre: 0, frente: 1, caido: 0 };
+export const QUIETO: Andar = { t: 0, anda: 0, tiro: 0, apunta: 0, baja: 0, lejos: 0, fase: 0, rumbo: 1, brio: 1, abre: 0, frente: 1, caido: 0 };
 export interface Opciones { /** Mirando a la derecha. */ voltea?: boolean; /** Destello del golpe, del 0 al 1. */ golpe?: number; color?: Color; /** Cuánto se ve. */ alfa?: number; /** Sin corriente o a oscuras. */ gris?: boolean; /** Todo de un color. */ silueta?: Color; /** Una orilla de ese color alrededor. */ orilla?: Color; sinSombra?: boolean; sinLuz?: boolean }
 const se = (k: Capa, a: Andar) => typeof k[4] !== 'function' || k[4](a);
 /** La orilla de cada trozo ya pintada de un color: se hace una vez y se guarda. */

@@ -3,13 +3,14 @@ import type { Enemy } from '../../game/types';
 import { blando } from '../mente';
 import { formaDe, medidaDe } from '../estilos';
 import { adelanta, figuraDe, pintaCuerpo } from '../rig';
+import { VUELTA } from '../../guardias/paso';
 import { halo } from '../taller';
 import { azar, r, TINTA, type Pincel } from '../../tren/pinta/pluma';
 import { hoyo } from './piso';
 import { avisaCae } from '../caidas';
 import { CREMA, moneda, ORO, pega, pegaBola, pegaTruena } from './cosas';
 
-interface Andar { x: number; y: number; f: number; anda: number; tapa: number }
+interface Andar { x: number; y: number; f: number; anda: number; tapa: number; fase: number; rumbo: number; vel: number; lejos: number }
 const andares = new WeakMap<Enemy, Andar>();
 /** Dónde apoya los pies. */
 export const pies = (q: Enemy) => ({ x: q.x + q.size / 2, y: q.y + q.size * .8 });
@@ -17,13 +18,16 @@ export const pies = (q: Enemy) => ({ x: q.x + q.size / 2, y: q.y + q.size * .8 }
 const tapa = (q: Enemy, x: number, y: number) => { const m = medidaDe(q.bossType, q.bossPhase), p = pies(q); return y < p.y - 6 && y > p.y - (q.alto ?? 0) - m.alto * .92 && Math.abs(x - p.x) < m.ancho * .52; };
 export interface Vista { quieto: boolean; /** Dónde andan los pollitos. */ pollos: { x: number; y: number }[]; gesto?: string; k?: number; silueta?: string; presenta?: boolean }
 export function pintaJefeNuevo(c: Pincel, q: Enemy, f: number, v: Vista) {
-  const { x, y } = pies(q), m = medidaDe(q.bossType, q.bossPhase), g = figuraDe(q.bossType, q.bossPhase), t = f / 60, alto = q.alto ?? 0; let a = andares.get(q); if (!a) andares.set(q, a = { x, y, f, anda: 0, tapa: 0 });
-  if (f !== a.f) { const d = Math.max(1, Math.min(6, f - a.f)), paso = Math.min(1, Math.hypot(x - a.x, y - a.y) / d / .9); a.anda += (paso - a.anda) * .2; a.tapa += ((v.pollos.some(p => tapa(q, p.x, p.y)) ? 1 : 0) - a.tapa) * .16; a.x = x; a.y = y; a.f = f; }
+  const { x, y } = pies(q), m = medidaDe(q.bossType, q.bossPhase), g = figuraDe(q.bossType, q.bossPhase), t = f / 60, alto = q.alto ?? 0; let a = andares.get(q); if (!a) andares.set(q, a = { x, y, f, anda: 0, tapa: 0, fase: 0, rumbo: 1, vel: 0, lejos: 0 });
+  if (f !== a.f) { const d = Math.max(1, Math.min(6, f - a.f)), largo = Math.hypot(x - a.x, y - a.y), vel = largo < 40 ? Math.min(3.4, largo / d) : 0, k = 1 - .82 ** d;
+    // Sus pasos salen de lo que avanzó, igual que los de los guardias: el pie no patina y de reversa camina para atrás.
+    a.anda += (Math.max(0, Math.min(1, (vel - .05) / .4)) - a.anda) * k; a.vel += (vel - a.vel) * k; if (vel > .05) a.rumbo += ((x - a.x) / largo * (q.voltea ? 1 : -1) - a.rumbo) * k * .8; const va = vel * d * (a.rumbo < -.3 ? -1 : 1); a.lejos += va; a.fase += va / (m.alto * (.4 + .1 * Math.min(a.vel, 2.4))) * VUELTA;
+    a.tapa += ((v.pollos.some(p => tapa(q, p.x, p.y)) ? 1 : 0) - a.tapa) * .16; a.x = x; a.y = y; a.f = f; }
   const gesto = v.gesto ?? q.gesto, k = v.k ?? q.gestoK ?? 0, hundido = gesto === 'hunde' || gesto === 'sale', alfa = 1 - a.tapa * .42, nace = q.spawnAnim > 0 && !v.presenta ? 1 - q.spawnAnim / 42 : 1, sale = nace < 1 ? 1 - (1 - nace) ** 3 : 1;
   if (!v.silueta) { const s = Math.max(.35, 1 - alto / 190) * sale; c.save(); c.globalAlpha = .42; c.fillStyle = '#0b0614'; c.beginPath(); c.ellipse(x, y, g.sombra * s, g.sombra * .3 * s, 0, 0, 6.283); if (!(gesto === 'hunde' && k > .9)) c.fill(); c.restore(); if (hundido) { const h = gesto === 'hunde' ? Math.min(1, k * 2) * (k >= 1 ? 0 : 1) : Math.min(1, (1 - k) * 2); hoyo(c, x, y, m.ancho * .5 * h, '#a04bd8'); } }
   if ((q.phaseTransition ?? 0) > 0) halo(c, x, y - m.alto * .45, m.alto * (.5 + .1 * Math.sin(f * .5)), g.f.estilo === 'maldicion' ? '#c46bff' : '#ffb03a', .5);
   const golpe = q.hurtTimer > 0 ? Math.min(.5, q.hurtTimer / 14) * (v.quieto ? .5 : 1) : 0; if (nace < 1) { for (let i = 0; i < 8; i++) { const b = i * .785 + nace * 2; pegaBola(c, x + Math.cos(b) * m.ancho * (.3 + nace * .4), y + Math.sin(b) * 8 - nace * 8, '#cbb8a0', nace, 1.1); } }
-  pintaCuerpo(c, { ...q, gesto, gestoK: k, alto: alto + (1 - sale) * 90 } as Enemy, x, y, t, { voltea: q.voltea, anda: a.anda, golpe, alfa: alfa * Math.min(1, nace * 2.5), silueta: v.silueta }); if (v.silueta || v.presenta) return;
+  pintaCuerpo(c, { ...q, gesto, gestoK: k, alto: alto + (1 - sale) * 90 } as Enemy, x, y, t, { voltea: q.voltea, anda: a.anda, paso: { fase: a.fase, rumbo: a.rumbo, brio: v.quieto ? 0 : 1 }, lejos: a.lejos, golpe, alfa: alfa * Math.min(1, nace * 2.5), silueta: v.silueta }); if (v.silueta || v.presenta) return;
   // La guardia arriba: un escudo de luz por donde no entra nada.
   if (q.cubre) { const b = q.moveAngle, R = m.ancho * .72, cy = y - m.alto * .36; for (const [w, color] of [[7, TINTA], [4, '#7fb4ff'], [1.6, '#ffffff']] as const) { c.strokeStyle = color; c.lineWidth = w; c.beginPath(); c.ellipse(x, cy, R, R * .95, 0, b - 1.05, b + 1.05); c.stroke(); } halo(c, x + Math.cos(b) * R, cy + Math.sin(b) * R * .95, 22, '#7fb4ff', .5); }
   // Por aquí duele: las esquinas de oro alrededor del pecho mientras está abierto.

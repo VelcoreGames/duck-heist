@@ -85,7 +85,7 @@ h1{font-size:clamp(2.6rem,7vw,5.6rem)}
   const cv = document.getElementById('c'), c = cv.getContext('2d'), esc = document.querySelector('.escalera');
   const carga = s => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = '/media/pixel/' + s; });
   // El arte es un adorno: si no carga, el texto y los botones siguen funcionando.
-  Promise.all([fetch('/media/pixel/arte-v6.json').then(r => r.json()), carga('atlas-v6.webp'), carga('piso-5-v6.webp')]).then(([A, atlas, piso]) => {
+  Promise.all([fetch('/media/pixel/arte-v7.json').then(r => r.json()), carga('atlas-v7.webp'), carga('piso-5-v7.webp')]).then(([A, atlas, piso]) => {
     const C = A.cell, S = 3, p = { x:0, y:0, ox:0, oy:0, izq:false, camina:false, listo:false }; let W = 0, H = 0, t = 0, ultimo = 0, id = 0, quieto = 9, migas = [];
     const celda = (n, x, y, s, esp) => { c.save(); c.translate(Math.round(x), Math.round(y)); c.scale(esp ? -s : s, s); c.drawImage(atlas, n % A.cols * C, (n / A.cols | 0) * C, C, C, -C / 2, 4 - C, C, C); c.restore(); };
     const techo = () => 66 * S, meta = () => { const r = cv.getBoundingClientRect(), e = esc.getBoundingClientRect(); return [e.left - r.left + e.width / 2, e.bottom - r.top - 4]; };
