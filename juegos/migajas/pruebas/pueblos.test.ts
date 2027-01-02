@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { blanco } from '../src/motor/acciones.ts';
 import { aldea, CON_PUEBLO } from '../src/motor/aldeas.ts';
 import { deQuien, dondeEsta, gentePueblo, lazoDe, noPuede, parejaDe } from '../src/motor/amores.ts';
-import { alAzar, clave, completa, RASGOS } from '../src/motor/aspecto.ts';
+import { alAzar, clave, completa, NOMBRE_PELO, RASGOS } from '../src/motor/aspecto.ts';
 import { CELOS, habla } from '../src/motor/charlas.ts';
 import { carta } from '../src/motor/carta.ts';
 import { C, DIA, N, VUELTA, type Isla } from '../src/motor/datos.ts';
@@ -49,6 +49,9 @@ test('todos son adultos, y cada quien tiene qué decir', () => {
   for (const [s, g] of [[7, 2], ...Array.from({ length: 12 }, (_, k) => [semilla(k + 1), 3])]) { const { m } = nuevo(s, g); for (const v of m.aldea.quienes) { const P = m.persona(v)!, { voz: V, gusto: G, dichos } = m.suyo(v); assert.ok(P.edad >= 25, v); if (!liga(P)) { assert.ok(dichos!.length >= 4); dichos!.forEach(limpio); continue; }
     assert.ok(V!.charlas.length >= 5, v); assert.equal(V!.hola.length, 4); for (const q of [V!.primera, ...V!.hola.flat(), ...Object.values(V!.regalo), V!.ramoSi, V!.ramoNo, V!.anilloSi, V!.anilloNo, V!.votos, V!.ayuda, ...V!.beso, V!.celos, V!.perdona, V!.noPerdona, V!.adios, V!.ya, ...V!.liga.flat(2), ...V!.charlas.flatMap(c => [c.dice, ...c.r.flatMap(r => [r[0], r[2]])])]) limpio(q); for (const c of V!.charlas) { assert.equal(c.r.length, 3); assert.ok(c.r.some(r => r[1] > 0)); } assert.equal(new Set([...G!.ama, ...G!.gusta, ...G!.odia]).size, G!.ama.length + G!.gusta.length + G!.odia.length, v); } }
   assert.equal(CELOS.length, 3);
+});
+test('los vecinos llevan el pelo de color natural; los teñidos son solo del panadero', () => {
+  const TENIDO = ['Vino', 'Azul noche'].map(q => NOMBRE_PELO.indexOf(q)), vistos = new Set<number>(); assert.ok(!TENIDO.includes(-1)); for (let k = 1; k <= 300; k++) { const A = aldea(semilla(k)); for (const q of [...A.quienes.map(v => A.de[v]), ...Object.values(A.trato)]) vistos.add(q.aspecto.pelo); } for (const q of TENIDO) assert.ok(!vistos.has(q), `hay alguien con pelo ${NOMBRE_PELO[q]}`); assert.equal(vistos.size, NOMBRE_PELO.length - TENIDO.length, 'y salen todos los naturales');
 });
 test('cada partida nueva trae otra gente, otros pueblos y otras casas; la misma semilla, los mismos', () => {
   const nombres = new Set<string>(), pueblos = new Set<string>(), planos = new Set<string>(), caras = new Set<string>(); let gente = 0; for (let k = 1; k <= 60; k++) { const A = aldea(semilla(k)); for (const v of A.quienes) { const P = A.de[v]; gente++; nombres.add(P.nombre); caras.add(clave(completa(P.aspecto))); } for (const i of TRES) { pueblos.add(A.plano[i]!.nombre); planos.add(`${A.plano[i]!.w}x${A.plano[i]!.h}:${Array.from(A.plano[i]!.cosa).join('')}`); } }
