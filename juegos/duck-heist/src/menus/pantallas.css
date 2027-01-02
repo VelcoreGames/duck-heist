@@ -120,11 +120,11 @@
 [data-acomodo=compacto] .mn-codigo input{height:26px;font-size:21px;border-bottom-width:2px}
 [data-acomodo=compacto] .mn-codigo input[data-largo]{font-size:18px;letter-spacing:-.4px}
 /* Adónde vas: el banco o el tren. En PC, un renglón arriba de las dificultades; en el celular, junto al título. */
-.mn-lugares{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.mn-lugar{min-height:64px;padding:4px 24px;gap:16px}
-.mn-lugar b{font-size:36px}
+.mn-lugares{flex:none;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:12px}
+.mn-lugar{justify-content:center;min-height:64px;padding:4px 10px;gap:12px}
+.mn-lugar b{font-size:32px}
 .mn-lugar[aria-pressed=true]{color:var(--noche);background-color:var(--acento)}
-[data-acomodo=compacto] .mn-lugares{align-self:center;margin-left:auto;grid-template-columns:repeat(2,92px);gap:9px}
+[data-acomodo=compacto] .mn-lugares{align-self:center;margin-left:auto;grid-template-columns:1fr .9fr 1.2fr;gap:9px;width:min(338px,100%)}
 [data-acomodo=compacto] .mn-lugar{justify-content:center;min-height:var(--dedo);padding:0 6px 2px;text-align:center}
 [data-acomodo=compacto] button.mn-lugar:is([aria-pressed=true],[aria-pressed=false]){padding:0 6px 2px}
 [data-acomodo=compacto] .mn-lugar b{font-size:25px}

@@ -22,7 +22,8 @@ import type { MapRoom } from '../game/mapgen';
 import type { DailyMedal, Enemy, GameEngine, RoomContent } from '../game/types';
 import { ALCANCE_EVENTO, ALCANCE_PUESTO, PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint, puntoEvento, puntoPuesto } from '../game/worldProps';
 import { ALCANCE_ENGANCHE, dichoTechos, ENGANCHE, esFurgon, JALA, TARJETA_MASA } from '../tren/salida';
-import { donde, esTren } from '../tren/tren';
+import { TARJETA_AHORROS } from '../sucursal/sucursal';
+import { donde, equivale, esSucursal, esTren } from '../tren/tren';
 import { seAvisa as delVagon } from '../tren/sucesos';
 import { alTecho, ALCANCE_ESCALERA, avisaPuente, ESCALERA } from '../tren/techo';
 import { ALCANCE_MUEBLE, ALCANCE_OLLA, ALCANCE_TAMAL, FIESTA, MIGAJAS, quedaRebanada, REBANADAS, SALEN, sirveTamal, TAMALES, yaHubo } from '../rosca/rosca';
@@ -137,8 +138,8 @@ function cosas(e: GameEngine, r: MapRoom, c: RoomContent) {
     const w = p.weapons[p.activeWeapon] ?? p.weapons[0], m = puntoMesa(c.taller);
     pon({ clase: 'taller', id: 'taller', x: c.taller.x, y: c.taller.y, nombre: 'Taller', texto: 'Sube de nivel tus armas con migajas.', nota: w ? `${nombre(w.name)}: nivel ${nivelDe(w)} de ${NIVELES}.` : undefined, accion: 'Abrir' }, lejos(e, m.x, m.y), ALCANCE_MESA);
   }
-  if (c.pan) pon({ clase: 'pan', id: 'pan', x: c.pan.x, y: c.pan.y, ...(esTren(e.map.floorIndex) ? { nombre: 'La Masa Madre', texto: TARJETA_MASA(e.difficulty, e.nivel), accion: 'Llevártela' } : { nombre: 'El Pan Dorado', texto: TARJETA_PAN(e.difficulty, e.nivel), accion: 'Llevártelo' }) }, lejos(e, c.pan.x, c.pan.y + 22), ALCANCE_PAN);
-  if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, ...(esTren(e.map.floorIndex) ? { nombre: 'Siguiente tramo', texto: `Es el ${donde(e.map.floorIndex + 1).n}: ${donde(e.map.floorIndex + 1).nombre.toLowerCase()}. Ya no podrás regresar.`, accion: 'Pasar' } : { nombre: 'Escaleras', texto: `Bajan al piso ${e.map.floorIndex + 2}. Ya no podrás regresar.`, accion: 'Bajar' }) }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
+  if (c.pan) pon({ clase: 'pan', id: 'pan', x: c.pan.x, y: c.pan.y, ...(esTren(e.map.floorIndex) ? { nombre: 'La Masa Madre', texto: TARJETA_MASA(e.difficulty, e.nivel), accion: 'Llevártela' } : esSucursal(e.map.floorIndex) ? { nombre: 'Los Ahorros', texto: TARJETA_AHORROS, accion: 'Llevártelos' } : { nombre: 'El Pan Dorado', texto: TARJETA_PAN(e.difficulty, e.nivel), accion: 'Llevártelo' }) }, lejos(e, c.pan.x, c.pan.y + 22), ALCANCE_PAN);
+  if (c.stairs?.unlocked) pon({ clase: 'escalera', id: 'escalera', x: c.stairs.x + 16, y: c.stairs.y + 12, ...(esTren(e.map.floorIndex) ? { nombre: 'Siguiente tramo', texto: `Es el ${donde(e.map.floorIndex + 1).n}: ${donde(e.map.floorIndex + 1).nombre.toLowerCase()}. Ya no podrás regresar.`, accion: 'Pasar' } : { nombre: 'Escaleras', texto: `Bajan al piso ${donde(e.map.floorIndex).n + 1}. Ya no podrás regresar.`, accion: 'Bajar' }) }, lejos(e, c.stairs.x + 16, c.stairs.y + 16), 34);
   if (!e.transition.active && alTecho(e, r)) pon({ clase: 'escalera', id: 'techo', x: ESCALERA.x, y: ESCALERA.y + 4, nombre: 'Al techo', texto: 'Lleva al vagón que sigue, por arriba: la mitad de los guardias y un tercio de las migajas.', nota: 'Por dentro hay un guardia más y un cofre.', accion: 'Subir' }, lejos(e, ESCALERA.x, ESCALERA.y), ALCANCE_ESCALERA);
   if (e.fuga && !e.transition.active && esFurgon(r)) pon({ clase: 'enganche', id: 'enganche', x: ENGANCHE.x, y: ENGANCHE.y, nombre: 'El enganche', texto: e.fuga.jala ? 'No lo sueltes. Lo que avanzaste se queda.' : e.juntos ? 'Jala tres segundos sin soltar. Si jalan dos, tarda la mitad.' : 'Jala tres segundos sin soltar y el vagón se separa.', accion: 'Jalar', sostener: true }, lejos(e, ENGANCHE.x, ENGANCHE.y), ALCANCE_ENGANCHE);
   if (c.olla && c.olla.abre === undefined) pon({ clase: 'olla', id: 'olla', x: c.olla.x, y: c.olla.y - 6, nombre: 'Olla de tamales', texto: `Escoges un tamal de tres${e.juntos ? ', cada quien el suyo' : ''}. Hay una olla por ${esTren(e.map.floorIndex) ? 'tramo' : 'piso'}.`, nota: p.corona ? 'Al abrirla el olor sube la alerta media sirena.' : e.run.rosca?.corona == null ? 'La abre quien recoja el muñequito.' : `La abre ${e.juntos?.nombreDe(e.run.rosca.corona) ?? 'quien trae la corona'}: trae la corona.`, accion: p.corona ? 'Abrir' : null }, lejos(e, c.olla.x, c.olla.y), ALCANCE_OLLA);
@@ -274,7 +275,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score), sigo: sigoA(e, rastro) } : null,
     suceso: seAvisa(c), letrero: especial && !seAvisa(c) && !(e.touchMode && cerca) ? especial : null,
     aviso: e.restartHold > 0 ? null : t && deQue === 'cambio' ? `${nombre(t.name)}.` : t && !calma && deQue === 'tomado' ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,
-    pista: pista === 'map' && !mapa ? null : pista, ayuda: e.tutorialRun && e.map.floorIndex === 0 && !e.touchMode && e.run.time < 60 * 45, reinicia: e.restartHold > 0,
+    pista: pista === 'map' && !mapa ? null : pista, ayuda: e.tutorialRun && equivale(e.map.floorIndex) === 0 && !e.touchMode && e.run.time < 60 * 45, reinicia: e.restartHold > 0,
     cerca, etiquetas, vendedor: c.shopItems && (c.merchantUntil ?? 0) > e.frame && c.merchantLine && !(e.touchMode && cerca) ? c.merchantLine : null,
     objetos: tab ? [...p.items] : null, plano: mapa ? [...visibleRoomKeys(e)].map(k => { const q = e.map.rooms.get(k)!; return `${k}${q.visited ? 1 : 0}${q.cleared ? 1 : 0}${specialRoomLocked(q) ? 1 : 0}${e.contents.get(k)?.stairs?.unlocked ? 1 : 0}${quedaRebanada(e, k) ? 'r' : ''}`; }).join() + e.currentKey : '',
   };

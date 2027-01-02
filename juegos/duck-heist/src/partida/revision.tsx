@@ -25,7 +25,7 @@ import { nombre } from '../menus/nombres';
 import { generateMap } from '../game/mapgen';
 import { ENGANCHE, lugarMasa } from '../tren/salida';
 import { ESCALERA } from '../tren/techo';
-import { TREN } from '../tren/tren';
+import { SUCURSAL, TREN } from '../tren/tren';
 import { subeAlerta } from '../atraco/alerta';
 import { lugarOlla, nuevaRosca } from '../rosca/rosca';
 import { aviso, crearRastro, leer, sigue } from './lectura';
@@ -328,6 +328,7 @@ const ESCENAS: Escena[] = [
   { nombre: 'la fuga', pelea: true, pon: e => enFuga(e, 90 * 60, 5) },
   { nombre: 'la fuga con las últimas migajas y los últimos segundos', pelea: true, pon: e => { enFuga(e, 9 * 60, 1); e.player.maxHp = 20; e.player.hp = 1; } },
   { nombre: 'la fuga cuando ya vienen por ti', pelea: true, pon: e => { enFuga(e, -200, 0); e.player.maxHp = e.player.hp = 20; e.player.shield = 6; } },
+  { nombre: 'los ahorros de la sucursal en su pedestal', pon: e => { e.map.floorIndex = SUCURSAL + 2; e.run.lugar = 'sucursal'; limpia(e); getContentOf(e).pan = { x: W / 2, y: H / 2 - 40, luz: 1 }; junta(e, W / 2 - 7, H / 2 - 4); } },
   { nombre: 'la Masa Madre junto a la caldera', pon: e => { enLaMaquina(e); limpia(e); const p = getContentOf(e).pan = { ...lugarMasa(getContentOf(e)), luz: 1 }; junta(e, p.x - 7, p.y + 30); } },
   { nombre: 'la salida del tren por el techo', pelea: true, pon: e => enSalida(e, 3, 90 * 60, 5) },
   { nombre: 'la salida del tren con la última burbuja y los últimos segundos', pelea: true, pon: e => { enSalida(e, 1, 9 * 60, 1); e.player.maxHp = 20; e.player.hp = 1; } },

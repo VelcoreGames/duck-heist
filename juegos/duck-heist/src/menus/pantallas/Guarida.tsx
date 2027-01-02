@@ -27,7 +27,7 @@ const LADO = [-1, 1, -2, 2];
 
 /** Inicio: quién entra, y a un lado los tres modos con cómo vas en cada uno. */
 /** "Vas en el piso 3 de 6" o "Vas en el tramo 2 de 4". */
-const dichoDonde = (piso: number) => { const d = donde(piso); return `Vas en el ${d.palabra.toLowerCase()} ${d.n} de ${d.de}`; };
+const dichoDonde = (piso: number) => { const d = donde(piso); return d.lugar === 'sucursal' ? `Sucursal, piso ${d.n} de ${d.de}` : `Vas en el ${d.palabra.toLowerCase()} ${d.n} de ${d.de}`; };
 
 export default function Guarida() {
   const [, pinta] = useState(0);
@@ -61,7 +61,7 @@ export default function Guarida() {
       <Boton id="atraco" tipo="limpio" principal className="mn-modo es-atraco" onClick={() => a.abrir('atraco')}>
         <Icono id="el_pan_dorado" ancho={amplio ? 144 : 84} />
         <b>{guardado ? 'Seguir el atraco' : 'Planear el atraco'}</b>
-        <small>{guardado ? `${e.heistCheckpointFuga ? donde(e.heistCheckpointFloor - 1).tren ? 'Vas en la salida del tren' : 'Vas en la fuga' : dichoDonde(e.heistCheckpointFloor - 1)}${dif ? ` · ${dureza(dif, e.heistCheckpointNivel)}` : ''}` : nivelVa(e) ? nombreNivel(nivelVa(e)) : 'El banco o el tren del pan'}</small>
+        <small>{guardado ? `${e.heistCheckpointFuga ? donde(e.heistCheckpointFloor - 1).tren ? 'Vas en la salida del tren' : 'Vas en la fuga' : dichoDonde(e.heistCheckpointFloor - 1)}${dif ? ` · ${dureza(dif, e.heistCheckpointNivel)}` : ''}` : nivelVa(e) ? nombreNivel(nivelVa(e)) : 'El banco, el tren o la sucursal'}</small>
         <Tecla t="Enter" control="A" />
       </Boton>
       <Boton id="diario" tipo="limpio" className="mn-modo es-diario" onClick={() => a.abrir('diario')} aria-label={`Desafío diario${jugadoHoy ? '' : ', no lo has jugado hoy'}${entreAmigos ? `. ${enInicio(tabla(e, m), pasaron, true)}` : ''}`}>

@@ -4,7 +4,7 @@ import { sirenasDe } from '../atraco/alerta';
 import { RoomType } from '../game/constants';
 import type { MapRoom } from '../game/mapgen';
 import type { GameEngine, RoomContent } from '../game/types';
-import { donde, equivale, esUltimo } from '../tren/tren';
+import { donde, equivale, esSucursal, esUltimo } from '../tren/tren';
 
 export type IdReto = 'limpias' | 'todas' | 'rafaga' | 'cuidado' | 'secreta' | 'activo' | 'prisa' | 'sirenas' | 'bolsa' | 'subjefe' | 'jefe';
 export interface Reto {
@@ -22,13 +22,13 @@ const PELEA = new Set([RoomType.COMBAT, RoomType.CHALLENGE]), CON_GUARDIAS = new
 const salas = (e: GameEngine, f: (r: MapRoom) => boolean) => [...e.map.rooms.values()].filter(f);
 const hay = (t: RoomType) => (e: GameEngine) => salas(e, r => r.type === t).length > 0;
 /** Segundos para derrotar a los de la ráfaga, y minutos para llegar con el jefe. */
-export const RAFAGA = 6, PRISA = 4;
+export const RAFAGA = 6, PRISA = 4, PRISA_CORTA = 2.5;
 /** Lo que se pide no pasar: en el piso entero y con el jefe. */
 export const CUIDADO = 2, CON_JEFE = 1;
 const alJefe = (q: Vista, f: () => void) => { if (q.s.type === RoomType.BOSS) f(); };
 
 export const RETOS: Record<IdReto, Def> = {
-  limpias: { dureza: 1, de: e => donde(e.map.floorIndex).tren ? 2 : 3, dice: r => `Limpia ${r.de} ${donde(r.piso).tren ? 'vagones' : 'salas'} sin que te toquen`, mira: q => {
+  limpias: { dureza: 1, de: e => donde(e.map.floorIndex).lugar === 'banco' ? 3 : 2, dice: r => `Limpia ${r.de} ${donde(r.piso).tren ? 'vagones' : 'salas'} sin que te toquen`, mira: q => {
     if (q.recien && PELEA.has(q.s.type) && q.golpes === q.r.alEntrar && !q.r.contadas?.includes(q.e.currentKey)) { q.r.contadas = [...q.r.contadas ?? [], q.e.currentKey]; q.lleva(q.r.van + 1); }
     if (q.r.van >= q.r.de) q.gana(); else if (q.s.type === RoomType.BOSS && q.recien) q.pierde(); } },
   todas: { dureza: 1, de: e => salas(e, r => CON_GUARDIAS.has(r.type)).length, dice: r => donde(r.piso).tren ? 'Limpia todos los vagones con guardias' : 'Limpia todas las salas con guardias', mira: q => {
@@ -40,10 +40,10 @@ export const RETOS: Record<IdReto, Def> = {
   cuidado: { dureza: 2, de: () => CUIDADO, dice: r => `Pasa el ${donde(r.piso).palabra.toLowerCase()} sin perder más de ${r.de} corazones`, mira: q => {
     q.lleva(q.golpes - q.r.golpes); if (q.r.van > q.r.de) q.pierde(); else if (q.recien) alJefe(q, q.gana); } },
   activo: { dureza: 1, puede: e => !!e.player.activeItem, dice: () => 'No uses tu objeto activo', mira: q => { if (q.recien) alJefe(q, q.gana); } },
-  prisa: { dureza: 2, de: () => PRISA * 3600, dice: () => `Llega con el jefe en ${PRISA} minutos`, mira: q => {
+  prisa: { dureza: 2, de: e => (esSucursal(e.map.floorIndex) ? PRISA_CORTA : PRISA) * 3600, dice: r => `Llega con el jefe en ${r.de % 3600 ? `${Math.floor(r.de / 3600)} minutos y medio` : `${r.de / 3600} minutos`}`, mira: q => {
     q.r.van = q.e.run.time - q.r.desde; if (q.s.type === RoomType.BOSS) q.gana(); else if (q.r.van >= q.r.de) q.pierde(); } },
   sirenas: { dureza: 2, puede: e => sirenasDe(e) < 5, dice: () => 'Que no suene otra sirena', mira: q => { if (sirenasDe(q.e) > q.r.sirenas) q.pierde(); else if (q.recien) alJefe(q, q.gana); } },
-  bolsa: { dureza: 2, de: e => 30 + equivale(e.map.floorIndex) * 6, dice: r => `Llega con el jefe con ${r.de} migajas`, mira: q => {
+  bolsa: { dureza: 2, de: e => (esSucursal(e.map.floorIndex) ? 22 : 30) + equivale(e.map.floorIndex) * 6, dice: r => `Llega con el jefe con ${r.de} migajas`, mira: q => {
     q.r.van = Math.min(q.r.de, Math.floor(q.e.player.crumbs)); if (q.s.type === RoomType.BOSS) (q.r.van >= q.r.de ? q.gana : q.pierde)(); } },
   subjefe: { dureza: 3, puede: hay(RoomType.SUBBOSS), dice: () => 'Vence al subjefe sin que te toque', mira: q => {
     if (q.s.type !== RoomType.SUBBOSS) return; if (q.golpes > q.r.alEntrar!) q.pierde(); else if (q.recien) q.gana(); } },
@@ -58,7 +58,7 @@ const revuelve = (s: string) => { let h = 2166136261 >>> 0; for (let i = 0; i < 
 export const conRetos = (e: GameEngine) => e.gameMode === 'heist' && !e.fuga;
 /** Escoge el de este piso con el código del banco, sin gastar la suerte del atraco. No repite mientras haya otros. */
 export function ponReto(e: GameEngine) {
-  delete e.run.reto; if (!conRetos(e) || e.tutorialRun && e.map.floorIndex === 0) return;
+  delete e.run.reto; if (!conRetos(e) || e.tutorialRun && equivale(e.map.floorIndex) === 0) return;
   const piso = e.map.floorIndex, duro = equivale(piso), vistos = e.run.retosVistos ?? [], sale = (id: IdReto) => revuelve(`${e.run.seed}:reto:${piso}:${id}`);
   const pueden = IDS.filter(id => (RETOS[id].puede?.(e) ?? true) && RETOS[id].dureza <= (duro < 1 ? 1 : duro < 2 ? 2 : 3)).sort((a, b) => sale(a) - sale(b)), id = pueden.find(k => !vistos.includes(k)) ?? pueden[0]; if (!id) return;
   const d = RETOS[id], ultimo = esUltimo(piso); e.run.retosVistos = [...vistos, id];

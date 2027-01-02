@@ -1,4 +1,4 @@
-// El banco cortado a la mitad: la calle de noche, la fachada y los seis pisos con su elevador.
+// El banco (o la sucursal) cortado a la mitad: la calle de noche, la fachada y sus pisos con el elevador.
 // Un solo dibujo para empezar el atraco, llegar a un piso y dejarlo limpio. Lo que no se mueve se
 // pinta una vez y se guarda; en cada cuadro solo cambian las luces, el elevador y el pollito.
 import { aspectoDe } from '../banda/banda';
@@ -10,7 +10,9 @@ import { azar, letras, r, TINTA, type Pincel } from '../game/sala/pincel';
 import type { GameEngine } from '../game/types';
 import { pintaCalle } from '../atraco/pintaFuga';
 import { dibujaCorteTren } from '../tren/pinta/corte';
-import { enElTren, transcurrido } from './presenta';
+import { ALTO_FACHADA, pintaFachada } from '../sucursal/fachada';
+import { donde, PISOS_SUCURSAL, seVeComo, SUCURSAL } from '../tren/tren';
+import { enElTren, enLaSucursal, transcurrido } from './presenta';
 
 /** Ancho del banco, en puntos del dibujo. */
 export const ANCHO = 286;
@@ -60,12 +62,14 @@ function fachada(c: Pincel, s: number, abierta: boolean) {
 function piezas(c: Pincel, n: number, f: number) { let x = 0; FILAS[n].forEach((k, i) => { pintaPieza(c, k, x, n, f, false, i); x += MIDE[k] * 32; }); }
 const recorta = (c: Pincel, y: number, pinta: () => void) => { c.save(); c.beginPath(); c.rect(4, y + 3, ANCHO - 58, 33); c.clip(); c.translate(6, y + 5); pinta(); c.restore(); };
 
-/** La fachada y los seis pisos con la luz prendida. La calle queda en el renglón FACHADA. */
-const edificio = (abierta: boolean) => guarda(`banco${abierta}`, ANCHO, FACHADA + BAJO + ALTO * 6, c => {
-  fachada(c, FACHADA, abierta);
-  for (let n = 0; n < 6; n++) {
-    const y = FACHADA + BAJO + n * ALTO, p = PALETAS[n], alto = ALTO + (n ? 3 : -3) - (n === 5 ? 3 : 0), Y = y + (n ? -3 : 3);
-    r(c, 0, y, ANCHO, ALTO, TINTA); r(c, 4, y + 3, ANCHO - 8, ALTO - 6, p.cara); r(c, 4, y + 3, ANCHO - 8, 2, p.caraL); recorta(c, y, () => piezas(c, n, 0));
+/** Los pisos que tiene cada lugar, por el piso del banco al que se parecen. */
+const COMO_BANCO = [0, 1, 2, 3, 4, 5], COMO_SUCURSAL = PISOS_SUCURSAL.map((_, i) => seVeComo(SUCURSAL + i));
+/** La fachada y los pisos con la luz prendida. La calle queda en el renglón FACHADA. */
+const edificio = (abierta: boolean, suc: boolean) => guarda(`${suc ? 'sucursal' : 'banco'}${abierta}`, ANCHO, FACHADA + BAJO + ALTO * (suc ? 3 : 6), c => {
+  const pisos = suc ? COMO_SUCURSAL : COMO_BANCO; if (suc) pintaFachada(c, ANCHO / 2, FACHADA, abierta); else fachada(c, FACHADA, abierta);
+  for (let n = 0; n < pisos.length; n++) {
+    const y = FACHADA + BAJO + n * ALTO, p = PALETAS[pisos[n]], alto = ALTO + (n ? 3 : -3) - (n === pisos.length - 1 ? 3 : 0), Y = y + (n ? -3 : 3);
+    r(c, 0, y, ANCHO, ALTO, TINTA); r(c, 4, y + 3, ANCHO - 8, ALTO - 6, p.cara); r(c, 4, y + 3, ANCHO - 8, 2, p.caraL); recorta(c, y, () => piezas(c, pisos[n], 0));
     r(c, 4, y + 36, ANCHO - 8, 1, p.filo); r(c, 4, y + 37, ANCHO - 8, 9, p.zoc); for (let q = 8; q < ANCHO - 12; q += 16) r(c, q, y + 39, 11, 5, p.zocL); r(c, 4, y + 46, ANCHO - 8, 1, TINTA);
     r(c, 4, y + 47, ANCHO - 8, 12, p.a); r(c, 4, y + 47, ANCHO - 8, 1, p.luz); for (let q = 4; q < ANCHO - 4; q += 24) r(c, q, y + 48, 1, 11, p.j);
     r(c, CUBO - 2, Y, 44, alto, TINTA); r(c, CUBO, Y, 40, alto, '#3a2a4c'); r(c, CUBO + 6, Y, 1, alto, '#6b5a86'); r(c, CUBO + 33, Y, 1, alto, '#6b5a86');
@@ -85,16 +89,16 @@ const entre = (v: number) => Math.max(0, Math.min(1, v)), suave = (v: number) =>
 /** Pinta el momento de ahora y devuelve dónde quedó el banco: izquierda, arriba, derecha y abajo, en puntos del lienzo. */
 export function dibujaCorte(c: Pincel, e: GameEngine, q: Encuadre, quieto: boolean): [number, number, number, number] {
   if (enElTren(e)) return dibujaCorteTren(c, e, q, quieto);
-  const t = quieto ? 1e4 : transcurrido(e), f = quieto ? 0 : e.frame, n = e.map.floorIndex, sale = e.state === S.FLOOR_CLEAR && !!e.fuga?.fuera, enCalle = e.state === S.HEIST_INTRO || sale, limpio = e.state === S.FLOOR_CLEAR && !sale;
+  const t = quieto ? 1e4 : transcurrido(e), f = quieto ? 0 : e.frame, suc = enLaSucursal(e), pisos = suc ? COMO_SUCURSAL : COMO_BANCO, n = donde(e.map.floorIndex).n - 1, sale = e.state === S.FLOOR_CLEAR && !!e.fuga?.fuera, enCalle = e.state === S.HEIST_INTRO || sale, limpio = e.state === S.FLOOR_CLEAR && !sale;
   const deCalle = Math.round(q.h * .78), dePiso = (p: number) => q.h / 2 - (BAJO + p * ALTO + ALTO / 2);
   // El elevador baja y la vista baja con él. Al primer piso se llega desde la calle.
   const baja = enCalle ? 0 : limpio ? 1 : suave(t / 42), desde = n ? dePiso(n - 1) : deCalle;
   const s = Math.round(enCalle ? deCalle : desde + (dePiso(n) - desde) * baja), x = Math.round(enCalle ? q.calle : n ? q.piso : q.calle + (q.piso - q.calle) * baja);
   const luz = enCalle ? 0 : limpio ? 1 - entre((t - 6) / 14) : entre((t - 34) / 10), piso = enCalle ? -1 : n;
   r(c, 0, 0, q.w, q.h, s > q.h / 2 ? '#1d1640' : '#2b1626'); c.drawImage(paisaje(q.w), 0, s - CIELO);
-  c.save(); c.translate(x, s); c.drawImage(edificio(enCalle), 0, -FACHADA);
-  if (piso >= 0 && luz > 0 && !quieto) recorta(c, BAJO + piso * ALTO, () => { r(c, -2, 0, ANCHO, 31, PALETAS[piso].cara); piezas(c, piso, f); });
-  for (let k = 0; k < 6; k++) {
+  c.save(); c.translate(x, s); c.drawImage(edificio(enCalle, suc), 0, -FACHADA);
+  if (piso >= 0 && luz > 0 && !quieto) recorta(c, BAJO + piso * ALTO, () => { r(c, -2, 0, ANCHO, 31, PALETAS[pisos[piso]].cara); piezas(c, pisos[piso], f); });
+  for (let k = 0; k < pisos.length; k++) {
     const y = BAJO + k * ALTO, falta = k > piso, pasado = k < piso || limpio && k === piso, a = k === piso ? 1 - luz : 1; if (s + y > q.h || s + y + ALTO < 0) continue;
     if (a > 0) { c.globalAlpha = a * (pasado ? .55 : .74); r(c, 4, y + 3, ANCHO - 52, ALTO - 6, pasado ? NOCHE : PLANO); }
     if (falta || !pasado && a > 0) { c.globalAlpha = .5 * a; for (let g = 0; g < ANCHO - 56; g += 8) { r(c, 4 + g, y + 3, 4, 1, '#7fa4e6'); r(c, 4 + g, y + ALTO - 4, 4, 1, '#7fa4e6'); } }
@@ -104,11 +108,11 @@ export function dibujaCorte(c: Pincel, e: GameEngine, q: Encuadre, quieto: boole
   }
   const pollo = (px: number, py: number, pose: 'down' | 'right' | 'up', moving: boolean) => drawKawaiiDuck(c, px, py, f, pose, { face: 'open', moving, aspecto: aspectoDe(e) });
   if (!enCalle) {
-    const y = BAJO + 12 + Math.round((n - 1 + baja) * ALTO); c.save(); c.beginPath(); c.rect(CUBO, BAJO + 3, 40, ALTO * 6); c.clip();
+    const y = BAJO + 12 + Math.round((n - 1 + baja) * ALTO); c.save(); c.beginPath(); c.rect(CUBO, BAJO + 3, 40, ALTO * pisos.length); c.clip();
     r(c, CUBO + 19, BAJO, 2, y - BAJO, '#a99ac4'); r(c, CUBO + 1, y, 38, 47, TINTA); r(c, CUBO + 3, y + 2, 34, 43, '#ffe2a0'); r(c, CUBO + 3, y + 2, 34, 3, '#fff6d8'); r(c, CUBO + 3, y + 41, 34, 4, '#c98f2e');
     pollo(CUBO + 5, y + 11, 'down', false); for (let g = 0; g < 5; g++) r(c, CUBO + 6 + g * 7, y + 34, 1, 8, '#a9791f'); r(c, CUBO + 3, y + 33, 34, 1, '#a9791f'); c.restore();
   } else if (sale) pintaCalle(c, e, ANCHO, x, t, quieto, (px, py, pose, anda) => pollo(px, py, pose, anda));
   else { const anda = entre(t / 92); pollo(Math.round(-34 + anda * (ANCHO / 2 + 20)), -28, anda < 1 ? 'right' : 'up', anda < 1); }
   c.restore();
-  return [x, enCalle ? s - 104 : 0, x + ANCHO, q.h];
+  return [x, enCalle ? s - (suc ? ALTO_FACHADA + 2 : 104) : 0, x + ANCHO, q.h];
 }
