@@ -90,7 +90,7 @@ test('modo familiar: las manos, la frase y el memorama se cambian por cartas par
   const antes = (await c.mano(c.gente[1])).length; await c.dar(c.gente[1], g);
   await bien(c.gente[0].llamar('familiar', { p_sala: c.sala, p_si: true }));
   const ya = await c.mano(c.gente[1]); assert.equal(ya.length, antes + 1); assert.ok(ya.every(x => !CARTAS_GRANDES.has(x.carta)));
-  const f = await jugar('frase'), remate = MAZOS.find(t => t.mazo === 'remate' && t.grandes).num;
+  const f = await jugar('frase'), tienen = new Set((await db.sql('select carta from public.mdu_remates')).map(r => r.carta)), remate = MAZOS.find(t => t.mazo === 'remate' && t.grandes && !tienen.has(t.num)).num;
   await db.sql('update public.mdu_remates set carta=$2 where ctid=(select ctid from public.mdu_remates where jugador_id=$1 limit 1)', [f.gente[1].jugador, remate]);
   await bien(f.familiar(true));
   const e = (await f.gente[1].estado()).ronda; assert.equal(e.mano.length, 5); assert.ok(!e.mano.includes(remate));

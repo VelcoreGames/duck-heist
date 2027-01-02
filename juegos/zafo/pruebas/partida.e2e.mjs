@@ -57,7 +57,8 @@ async function celular(nombre, { tam = 'grande', quieto = false, primeraVez = fa
   p.setDefaultTimeout(9000);
   p.oye = async () => (await p.evaluate(() => window.oido.splice(0))).map(([desde]) => Object.entries(SONIDOS).flatMap(([n, c]) => c.map(([t]) => [Math.abs(t - desde), n])).sort((x, y) => x[0] - y[0])[0][1]);
   p.on('pageerror', e => /ViewTransition opt-in|Transition was/.test(e.message) || fallas.push(`${nombre}: ${e.message}`)); // Chrome lo dice al ir de /entrar/ al juego
-  p.on('console', m => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|status of 4|ERR_FAILED/.test(m.text())) fallas.push(`${nombre}: ${m.text()}`); });
+  // ERR_EMPTY_RESPONSE solo sale cuando la prueba finge que el sitio se cayó (`ajustes.caido`).
+  p.on('console', m => { if (m.type() === 'error' && !/ERR_INTERNET_DISCONNECTED|status of 4|ERR_FAILED|ERR_EMPTY_RESPONSE/.test(m.text())) fallas.push(`${nombre}: ${m.text()}`); });
   p.quien = nombre;
   p.boton = (t, o = {}) => p.getByRole('button', { name: t, ...o });
   p.ver = t => p.getByText(t).first().waitFor();
@@ -805,7 +806,10 @@ await caso('última carta: diez personas y manos enormes en un celular chico', a
 
 /** Deja una mesa de baraja como se necesita: cartas y datos de cada quien por nombre, y lo de la mesa. */
 async function ponerMesa(codigo, { asientos = {}, turno, boton, dato = {}, ...m } = {}) {
-  const [s] = await db.sql('select id from public.mdu_salas where codigo=$1', [codigo]), quien = Object.fromEntries((await db.sql('select id,nombre from public.mdu_jugadores where sala_id=$1', [s.id])).map(j => [j.nombre, j.id]));
+  const [s] = await db.sql('select id from public.mdu_salas where codigo=$1', [codigo]);
+  // Recién tocado «Empezar» puede que todavía no se reparta: si se acomoda antes, el reparto lo encima.
+  for (let i = 0; i < 90 && !(await db.sql('select 1 from public.mdu_mesas where sala_id=$1', [s.id])).length; i++) await new Promise(r => setTimeout(r, 100));
+  const quien = Object.fromEntries((await db.sql('select id,nombre from public.mdu_jugadores where sala_id=$1', [s.id])).map(j => [j.nombre, j.id]));
   for (const [n, o] of Object.entries(asientos)) await db.sql(`update public.mdu_asientos set ${Object.keys(o).map((k, i) => `${k}=$${i + 2}`)} where jugador_id=$1`, [quien[n], ...Object.values(o)]);
   if (turno) m.turno = quien[turno]; if (boton) dato.boton = quien[boton];
   const l = Object.entries(m);
