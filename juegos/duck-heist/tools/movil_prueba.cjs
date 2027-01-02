@@ -131,7 +131,7 @@ const PRUEBAS = {
   },
   'una sola versión en PC, celular y app': async (nav, s) => {
     const { revisa } = await import('../movil/herramientas/version.mjs'), v = json('duck-heist-movil/version.json'), a = JSON.parse(fs.readFileSync(path.join(__dirname, '../movil/app.json')));
-    igual(revisa().join('\n'), '', 'version.mjs'); igual(v.version, a.nombre, 'número del juego publicado'); igual(v.app.nombre, a.nombre, 'número de la app publicada');
+    igual(revisa().join('\n'), '', 'version.mjs'); cierto(/^\d+\.\d+\.\d+$/.test(a.nombre), `la versión lleva tres números y es ${a.nombre}`); igual(v.version, a.nombre, 'número del juego publicado'); igual(v.app.nombre, a.nombre, 'número de la app publicada');
     for (const r of ['duck-heist', 'duck-heist-movil']) { const h = lee(`${r}/index.html`).toString(); cierto(v.web && v.web.split(' ').every(f => h.includes(`/assets/${f}"`)), `${r} no carga lo que dice version.json (${v.web})`); }
     for (const compu of [true, false]) {
       const p = await celular(nav, { compu }); await p.goto(s.url + (compu ? '/duck-heist/' : JUEGO)); await guarida(p); await id(p, 'cuenta')[compu ? 'click' : 'tap']();
@@ -140,25 +140,25 @@ const PRUEBAS = {
     }
   },
   'la app vieja pide actualizarse cada vez que se abre': async (nav, s) => {
-    const v = json('duck-heist-movil/version.json'), vieja = `?app=${v.app.codigo}`, apk = JUEGO + 'descargas/duck-heist-9.9.apk';
-    s.cambia[JUEGO + 'version.json'] = JSON.stringify({ ...v, version: '9.9', web: 'otra', app: { codigo: v.app.codigo + 1, nombre: '9.9', archivo: 'duck-heist-9.9.apk' } }); s.cambia[apk] = 'app nueva';
+    const v = json('duck-heist-movil/version.json'), vieja = `?app=${v.app.codigo}`, apk = JUEGO + 'descargas/duck-heist-0.9.9.apk';
+    s.cambia[JUEGO + 'version.json'] = JSON.stringify({ ...v, version: '0.9.9', web: 'otra', app: { codigo: v.app.codigo + 1, nombre: '0.9.9', archivo: 'duck-heist-0.9.9.apk' } }); s.cambia[apk] = 'app nueva';
     const p = await celular(nav), pide = () => p.getByRole('heading', { name: 'Actualiza la app' }).waitFor();
-    await p.goto(s.url + JUEGO + vieja); await pide(); cierto((await ventana(p).textContent()).includes('Ya salió la 9.9.'), 'no dice cuál salió');
+    await p.goto(s.url + JUEGO + vieja); await pide(); cierto((await ventana(p).textContent()).includes('Ya salió la 0.9.9.'), 'no dice cuál salió');
     igual(await p.getByText('Hay una versión nueva').count(), 0, 'primero la app');
     // Más tarde: ese rato ya no insiste con la app. Sigue el juego, que sí puede ponerse al día.
     await p.waitForTimeout(150); await id(p, 'cancelar').tap(); await p.getByRole('heading', { name: 'Hay una versión nueva' }).waitFor(); await id(p, 'cancelar').tap(); await guarida(p); await vuelve(p); igual(await ventana(p).count(), 0, 'aviso repetido');
-    await id(p, 'cuenta').tap(); await id(p, 'actualizar-app').waitFor(); igual(await id(p, 'actualizar-app').innerText(), 'Actualiza la app a la 9.9', 'Ajustes');
+    await id(p, 'cuenta').tap(); await id(p, 'actualizar-app').waitFor(); igual(await id(p, 'actualizar-app').innerText(), 'Actualiza la app a la 0.9.9', 'Ajustes');
     let baja = p.waitForEvent('download'); await id(p, 'actualizar-app').tap(); igual(new URL((await baja).url()).pathname, apk, 'descarga desde Ajustes');
     await p.goto(s.url + JUEGO + vieja); await pide(); baja = p.waitForEvent('download'); await id(p, 'aceptar').tap(); igual(new URL((await baja).url()).pathname, apk, 'descarga'); igual(p.errores.join(), '', 'errores');
-    s.cambia[JUEGO + 'version.json'] = JSON.stringify({ ...v, app: { codigo: v.app.codigo + 1, nombre: '9.9', archivo: 'duck-heist-9.9.apk' } });
+    s.cambia[JUEGO + 'version.json'] = JSON.stringify({ ...v, app: { codigo: v.app.codigo + 1, nombre: '0.9.9', archivo: 'duck-heist-0.9.9.apk' } });
     for (const [q, que] of [[`?app=${v.app.codigo + 1}`, 'la app al día'], ['', 'el navegador']]) { const o = await celular(nav); await o.goto(s.url + JUEGO + q); await guarida(o); await vuelve(o); igual(await ventana(o).count(), 0, `aviso en ${que}`); }
   },
   'quien tiene el juego abierto se entera de la versión nueva': async (nav, s) => {
-    const v = json('duck-heist-movil/version.json'), sale = h => { s.cambia[JUEGO + 'version.json'] = JSON.stringify({ ...v, version: '9.9', web: h }); };
+    const v = json('duck-heist-movil/version.json'), sale = h => { s.cambia[JUEGO + 'version.json'] = JSON.stringify({ ...v, version: '0.9.9', web: h }); };
     for (const compu of [true, false]) {
       delete s.cambia[JUEGO + 'version.json']; const p = await celular(nav, { compu }), aviso = () => p.getByRole('heading', { name: 'Hay una versión nueva' }).waitFor({ timeout: 5000 }), que = compu ? 'PC' : 'celular';
       await p.goto(s.url + (compu ? '/duck-heist/' : JUEGO)); await guarida(p); await vuelve(p); igual(await ventana(p).count(), 0, `${que}: aviso con todo al día`);
-      sale('una'); await vuelve(p); await aviso(); cierto((await ventana(p).textContent()).includes('Es la 9.9.'), `${que}: no dice cuál es`);
+      sale('una'); await vuelve(p); await aviso(); cierto((await ventana(p).textContent()).includes('Es la 0.9.9.'), `${que}: no dice cuál es`);
       // Más tarde: no insiste con esa; con otra más nueva, sí.
       await p.waitForTimeout(150); if (compu) await p.keyboard.press('Escape'); else await id(p, 'cancelar').tap(); await guarida(p); await vuelve(p); igual(await ventana(p).count(), 0, `${que}: insiste después de "Más tarde"`);
       // A media partida se espera: sale hasta regresar a la guarida.

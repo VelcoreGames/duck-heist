@@ -61,7 +61,7 @@
   late(); setInterval(() => { if (!document.hidden) late(); }, 1000); addEventListener('pageshow', e => { if (e.persisted) pintaHoy(); });
 
   /* ===== Escoger según las ganas ===== */
-  const GANAS = { rato: 'gato cuatro memoria siete veintiuna tubos quince adivina repite dosmil minas timbiriche picos burro', calma: 'solitario spider blanca trece mahjong sopa sudoku nono tubos domino chinas', seso: 'ajedrez damas reversi molino mancala cinco backgammon sudoku nono hanoi senku blanca secreta', malicia: 'poker dudo mentirosa piedad burro presidente ultima naval', siempre: 'gato timbiriche domino damas conquian brisca escoba siete burro ajedrez solitario' };
+  const GANAS = { rato: 'gato cuatro memoria siete veintiuna tubos quince adivina repite dosmil minas timbiriche picos burro', calma: 'rummy solitario spider blanca trece mahjong sopa sudoku nono tubos domino chinas', seso: 'ajedrez damas reversi molino mancala cinco backgammon sudoku nono hanoi senku blanca secreta', malicia: 'rummy poker dudo mentirosa piedad burro presidente ultima naval', siempre: 'gato timbiriche domino damas conquian brisca escoba siete burro ajedrez solitario' };
   const piso = $('piso'), ganas = $('ganas'), azar = $('azar'), toco = $('toco'), tira = $('tira'); ganas.hidden = azar.hidden = false;
   const limpia = () => { losas.forEach(l => { delete l.dataset.luz; delete l.dataset.toco; }); toco.replaceChildren(); };
   ganas.addEventListener('click', e => {
