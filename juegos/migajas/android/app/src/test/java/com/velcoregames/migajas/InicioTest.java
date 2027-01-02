@@ -51,6 +51,12 @@ public class InicioTest {
         ActivityInfo info = paquetes.getActivityInfo(pantalla, PackageManager.GET_META_DATA | PackageManager.MATCH_DISABLED_COMPONENTS);
         assertEquals(JUEGO, info.metaData.getString("android.support.customtabs.trusted.MANAGE_SPACE_URL"));
     }
+    /** Se juega en horizontal, y así tiene que abrir. */
+    @Test public void abreEnHorizontal() throws Exception {
+        PackageManager paquetes = RuntimeEnvironment.getApplication().getPackageManager();
+        ActivityInfo info = paquetes.getActivityInfo(new ComponentName(RuntimeEnvironment.getApplication(), Inicio.class), PackageManager.GET_META_DATA);
+        assertEquals("landscape", info.metaData.getString("android.support.customtabs.trusted.SCREEN_ORIENTATION"));
+    }
     @Test public void seLlamaMigajas() {
         assertEquals("Migajas", RuntimeEnvironment.getApplication().getApplicationInfo().loadLabel(RuntimeEnvironment.getApplication().getPackageManager()).toString());
     }

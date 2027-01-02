@@ -1,10 +1,11 @@
 // Las islas: cómo se forman a partir de la semilla, y las preguntas que se le hacen al terreno.
 import { Azar, fijo, ruido } from './azar.ts';
-import { C, cierra, esAgua, esSolida, ISLAS, N, S, type Bolsa, type Ide, type Isla } from './datos.ts';
+import { C, cierra, esAgua, esPuerta, esSolida, ISLAS, N, S, type Bolsa, type Ide, type Isla } from './datos.ts';
+import { funda, ubica, zona, type Pueblo } from './pueblo.ts';
 
 /** Una isla ya formada. Los mapas chicos van por casilla; lo que casi no hay, en listas. */
 export interface Tierra {
-  isla: Isla; suelo: Uint8Array; cosa: Uint8Array; piso: Uint8Array;
+  /** Dónde está el faro; -1 si no hay. Lo apunta quien dibuja. */ sitioFaro?: number; isla: Isla; suelo: Uint8Array; cosa: Uint8Array; piso: Uint8Array;
   /** 1 donde hay techo. Se saca de lo construido. */ techo: Uint8Array; /** Sube cada vez que se vuelve a sacar el techo. */ techoV: number;
   /** Golpes que le quedan a lo que ya se empezó a picar. */ dano: Map<number, { vida: number; hasta: number }>;
   /** Lo que está creciendo: segundos que faltan y en qué se vuelve. */ crece: Map<number, [number, number]>;
@@ -12,6 +13,7 @@ export interface Tierra {
   /** Donde se llega caminando, el agua donde queda el barco y dónde anda el isleño o Don Rancio. */
   llegada: number; orilla: number; gente: number;
   /** Casillas donde viven changos. */ monte: number[];
+  /** El pueblo de la isla, y 1 en cada casilla que es suya. */ pueblo: Pueblo | null; zona: Uint8Array;
   /** Sube con cada cambio: así el dibujo sabe que hay algo nuevo. */ ver: number; /** Casillas que cambiaron desde la última vez que alguien preguntó. */ cambios: Set<number>;
 }
 export const ij = (x: number, y: number) => Math.floor(y) * N + Math.floor(x);
@@ -20,7 +22,7 @@ export const dentro = (x: number, y: number) => x >= 0 && y >= 0 && x < N && y <
 export const VECINOS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const, OCHO = [...VECINOS, [1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
 export const lejos = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
 
-export const vacia = (isla: Isla): Tierra => ({ isla, suelo: new Uint8Array(N * N), cosa: new Uint8Array(N * N), piso: new Uint8Array(N * N), techo: new Uint8Array(N * N), techoV: 0, dano: new Map(), crece: new Map(), cofres: new Map(), llegada: 0, orilla: 0, gente: 0, monte: [], ver: 0, cambios: new Set() });
+export const vacia = (isla: Isla): Tierra => ({ isla, suelo: new Uint8Array(N * N), cosa: new Uint8Array(N * N), piso: new Uint8Array(N * N), techo: new Uint8Array(N * N), techoV: 0, dano: new Map(), crece: new Map(), cofres: new Map(), llegada: 0, orilla: 0, gente: 0, monte: [], pueblo: null, zona: new Uint8Array(N * N), ver: 0, cambios: new Set() });
 
 /** Todo lo que se alcanza caminando desde una casilla, con su distancia. `pasa` decide por dónde. */
 export function camina(_t: Tierra, desde: number, pasa: (i: number) => boolean, tope = 1e9): Int16Array {
@@ -29,7 +31,7 @@ export function camina(_t: Tierra, desde: number, pasa: (i: number) => boolean, 
   return d;
 }
 /** Se puede estar parado ahí. `abre`: quien pasa por las puertas. */
-export const libre = (t: Tierra, i: number, abre = true) => !esAgua(t.suelo[i]) && !esSolida(t.cosa[i]) && (abre || t.cosa[i] !== C.puerta);
+export const libre = (t: Tierra, i: number, abre = true) => !esAgua(t.suelo[i]) && !esSolida(t.cosa[i]) && (abre || !esPuerta(t.cosa[i]));
 
 interface Forma { /** Qué tan ancha y alta. */ rx: number; ry: number; /** Qué tan mordida la orilla. */ muerde: number; /** Umbral de las peñas: menos es más monte de piedra. */ pena: number; bosque: number; arbol: number; palma: number; baya: number; trigo: number; roca: number; hierba: number; veta?: [Ide, number] }
 const FORMA: Record<Isla, Forma> = {
@@ -113,8 +115,10 @@ function intenta(isla: Isla, s: number): Tierra | null {
       pon(t.gente - N * 1 - 1, C.puesto); pon(t.gente - N + 1, C.barril); pon(t.gente + 2, C.farol);
     }
   } else if (!puerto(t, a)) return null;
+  if (isla !== 'puerto' && !funda(t, s)) return null;
   // Con la gente y el puesto en su lugar, todo se sigue alcanzando a pie.
   const fin = camina(t, t.llegada, i => libre(t, i)); if (t.gente && fin[t.gente] < 0) return null; if (isla !== 'puerto' && fin[t.cosa.indexOf(C.botella)] < 0) return null;
+  if (isla === 'naufragio') { const cuenta = (q: number, r: number) => { let n = 0; for (let i = N; i < N * N - N; i++) if (fin[i] >= 0 && fin[i] < r && !t.zona[i] && (t.cosa[i] === q || VECINOS.some(([p, w]) => t.cosa[i + p + w * N] === q))) n++; return n; }; if (cuenta(C.arbol, 26) < 8 || cuenta(C.palmera, 24) < 2 || cuenta(C.trigo, 42) < 6 || cuenta(C.hierba, 24) < 6) return null; }
   return t;
 }
 
@@ -154,6 +158,6 @@ export function deTira(s: string, largo = N * N) {
   for (let k = 0; k < s.length && i < largo;) { const v = L.indexOf(s[k]); if (v < 0) throw new Error('tira rara'); if (s[k + 1] === '.') { const f = s.indexOf(',', k); if (f < 0) throw new Error('tira rara'); const n = parseInt(s.slice(k + 2, f), 36); m.fill(v, i, i + n); i += n; k = f + 1; } else { m[i++] = v; k++; } }
   if (i !== largo) throw new Error('tira corta'); return m;
 }
-export interface TierraGuardada { s: string; c: string; p: string; cr: [number, number, number][]; co: [number, Bolsa][]; l: number; o: number; g: number; m: number[] }
-export const guardaTierra = (t: Tierra): TierraGuardada => ({ s: aTira(t.suelo), c: aTira(t.cosa), p: aTira(t.piso), cr: [...t.crece].map(([i, [f, q]]) => [i, Math.round(f), q]), co: [...t.cofres], l: t.llegada, o: t.orilla, g: t.gente, m: t.monte });
-export function abreTierra(isla: Isla, g: TierraGuardada): Tierra { const t = vacia(isla); t.suelo = deTira(g.s); t.cosa = deTira(g.c); t.piso = deTira(g.p); t.crece = new Map(g.cr.map(([i, f, q]) => [i, [f, q]])); t.cofres = new Map(g.co); t.llegada = g.l; t.orilla = g.o; t.gente = g.g; t.monte = g.m; techa(t); return t; }
+export interface TierraGuardada { s: string; c: string; p: string; cr: [number, number, number][]; co: [number, Bolsa][]; l: number; o: number; g: number; m: number[]; /** Dónde está el pueblo. */ pu?: [number, number] }
+export const guardaTierra = (t: Tierra): TierraGuardada => ({ s: aTira(t.suelo), c: aTira(t.cosa), p: aTira(t.piso), cr: [...t.crece].map(([i, [f, q]]) => [i, Math.round(f), q]), co: [...t.cofres], l: t.llegada, o: t.orilla, g: t.gente, m: t.monte, ...(t.pueblo && { pu: [t.pueblo.x, t.pueblo.y] as [number, number] }) });
+export function abreTierra(isla: Isla, g: TierraGuardada): Tierra { const t = vacia(isla); t.suelo = deTira(g.s); t.cosa = deTira(g.c); t.piso = deTira(g.p); t.crece = new Map(g.cr.map(([i, f, q]) => [i, [f, q]])); t.cofres = new Map(g.co); t.llegada = g.l; t.orilla = g.o; t.gente = g.g; t.monte = g.m; if (g.pu && isla !== 'puerto') { t.pueblo = ubica(isla, g.pu[0], g.pu[1]); t.zona = zona(isla, t.pueblo); } techa(t); return t; }

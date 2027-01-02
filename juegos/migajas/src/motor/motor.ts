@@ -1,11 +1,15 @@
 // El juego, sin pantalla. Avanza de paso en paso (60 por segundo) y cambia solo con las órdenes de las personas.
 // Con la misma semilla y las mismas órdenes sale siempre el mismo juego. El dibujo y los menús nada más leen de aquí.
+import { gentePueblo, seMuda, trata } from './amores.ts';
+import { clave, completa } from './aspecto.ts';
 import { Azar } from './azar.ts';
 import {
-  ALCANCE, C, CHANGO, COMIDA, CUBRE, cuantas, DIA, esAgua, esSolida, GOLPE, HAMBRE_MAX, HAMBRE_POR_SEGUNDO, ISLA, ISLAS, ISLENO, N, NATURAL, NOMBRE_COSA, nombreUtil, PASO, PICA, PIEZA, PIEZA_DE, PISTAS, RANCIO, RECETAS, S, UTIL, VIAJE_TORMENTA, VIDA_MAX, VUELTA,
+  ALCANCE, C, CHANGO, COMIDA, CUBRE, cuantas, DETALLES, DIA, esAgua, esSolida, GOLPE, HAMBRE_MAX, HAMBRE_POR_SEGUNDO, ISLA, ISLAS, ISLENO, N, NATURAL, NOMBRE_COSA, nombreUtil, PASO, PERLA, PICA, PIEZA, PIEZA_DE, PISTAS, RANCIO, RECETAS, S, UTIL, VIAJE_TORMENTA, VIDA_MAX, VUELTA,
   type Bolsa, type Cosa, type Efecto, type Isla, type Pieza, type Plano,
 } from './datos.ts';
 import { abreTierra, cambia, camina, forma, guardaTierra, ij, lejos, libre, OCHO, px, py, techa, VECINOS, type Tierra } from './mundo.ts';
+import { funda } from './pueblo.ts';
+import type { Donde, Quien } from './vecinos.ts';
 import type { Aspecto, Clima, Criatura, Jugador, Mapa, MapaGuardado, Orden, Panadero, Pose, Queja, Suceso } from './tipos.ts';
 
 const CUERPO = .27, CAMINA = 3.7, ALCANZA = 2.3, GOLPE_CADA = .42;
@@ -18,9 +22,9 @@ const paga = (b: Bolsa, pide: Bolsa) => { for (const [c, n] of Object.entries(pi
 
 export const sinNada = () => ({ hacha: 0, pico: 0, lanza: 0, cana: 0, espada: 0, armadura: 0 });
 export const nuevoPanadero = (id: string, nombre: string, aspecto: Aspecto, ahora = 0): Panadero => ({ id, nombre, aspecto, vida: VIDA_MAX, hambre: HAMBRE_MAX, bolsa: {}, niv: sinNada(), efectos: {}, creado: ahora, cuando: ahora });
-export const nuevoMapa = (id: string, nombre: string, semilla: number, ahora = 0): Mapa => ({ v: 1, id, nombre, semilla, t: 0, azar: semilla ^ 0x5bd1e995, clima: { que: 'despejado', hasta: 190, sigue: 'lluvia' }, islas: {}, pistas: 0, planos: { trampa: false, platanar: false }, vencio: false, barco: false, changos: [], donde: {}, creado: ahora, cuando: ahora, cofre: null, hitos: {} });
+export const nuevoMapa = (id: string, nombre: string, semilla: number, ahora = 0): Mapa => ({ v: 1, id, nombre, semilla, t: 0, azar: semilla ^ 0x5bd1e995, clima: { que: 'despejado', hasta: 190, sigue: 'lluvia' }, islas: {}, pistas: 0, planos: { trampa: false, platanar: false }, vencio: false, barco: false, changos: [], donde: {}, creado: ahora, cuando: ahora, cofre: null, hitos: {}, lazos: {} });
 /** Las primeras veces que se apuntan en el mapa. */
-const HITO = new Set(['pone', 'hornea', 'util', 'viaja', 'amigo', 'hoja', 'durmieron', 'trueque', 'plano', 'da', 'da:pescado', 'da:cobre', 'da:hierro', 'da:platano', 'da:trigo']);
+const HITO = new Set(['pone', 'hornea', 'util', 'viaja', 'amigo', 'hoja', 'durmieron', 'trueque', 'plano', 'da', 'da:pescado', 'da:cobre', 'da:hierro', 'da:platano', 'da:trigo', 'saluda', 'pareja', 'boda']);
 const APODOS = ['Bolillo', 'Concha', 'Telera', 'Birote', 'Cuerno', 'Polvorón', 'Garibaldi', 'Oreja', 'Campechana', 'Semita', 'Puerquito', 'Chilindrina', 'Ojo de buey', 'Cocol', 'Panqué', 'Rosca'];
 
 /** Mueve un cuerpo sin atravesar lo sólido. Si topa de canto con una esquina, se resbala. Dice si topó. */
@@ -42,6 +46,7 @@ export class Motor {
   /** Lo que pasó desde la última vez que se leyó. Quien lo lee, lo vacía. */
   sucesos: Suceso[] = []; azar: Azar; fin: { causa: string } | null = null;
   /** En el mapa de un amigo: aquí solo se ve, las cosas pasan en su aparato. */ espejo = false;
+  /** Quien está platicando se queda quieto donde lo agarraron. */ parados = new Map<Quien, { hasta: number; d: Donde }>(); private vecindad: { t: number; isla: Isla; l: Donde[] } | null = null;
   private id = 1; private tic = 0; private oleada = new Map<string, number>(); private campos = new Map<string, { t: number; d: Int16Array }>(); private reloj = 0;
   constructor(mapa: Mapa) { this.mapa = mapa; this.azar = new Azar(mapa.azar); for (const c of mapa.changos) { c.id = this.id++; this.animales.push(c); } }
 
@@ -59,6 +64,9 @@ export class Motor {
   get hora() { return this.mapa.t % VUELTA; }
   get deNoche() { return this.hora >= DIA; }
   get llueve() { return this.mapa.clima.que !== 'despejado'; }
+  /** La gente del pueblo que anda en una isla en este momento. */
+  vecinos(isla: Isla): Donde[] { const v = this.vecindad; if (v && v.isla === isla && Math.abs(v.t - this.mapa.t) < .001) return v.l; const l = gentePueblo(this, isla); this.vecindad = { t: this.mapa.t, isla, l }; return l; }
+  olvidaVecinos() { this.vecindad = null; }
   get despiertos() { return [...this.gente.values()].filter(j => !j.caido); }
 
   // ---- quién está
@@ -80,6 +88,7 @@ export class Motor {
     const t = this.tierra(j.isla), m = Math.hypot(mx, my), k = m > 1 ? 1 / m : 1; j.anda = false;
     if (j.ex || j.ey) { desliza(t, j, j.ex * PASO, j.ey * PASO, true); j.ex *= .86; j.ey *= .86; if (Math.hypot(j.ex, j.ey) < .2) j.ex = j.ey = 0; }
     if (j.caido || m < .12) return; if (j.duerme >= 0) { if (j.duermeT > .5) this.ordena(j.id, { q: 'levanta' }); return; }
+    if (j.efectos.alegre) { const g = Math.sin(this.mapa.t * 2.1) * .42 + Math.sin(this.mapa.t * 5.3) * .12, c = Math.cos(g), s = Math.sin(g); [mx, my] = [mx * c - my * s, mx * s + my * c]; }
     const v = CAMINA * (j.efectos.veloz ? 1.38 : 1) * (j.cansa > .12 && j.pose !== 'quieto' ? .55 : 1) * (j.hambre <= 0 ? .8 : 1) * PASO * Math.min(1, m * 1.15);
     desliza(t, j, mx * k * v / Math.min(1, m), my * k * v / Math.min(1, m), true); j.dir = Math.atan2(my, mx); j.anda = true; if (j.pesca) { j.pesca = null; j.pose = 'quieto'; }
   }
@@ -121,10 +130,10 @@ export class Motor {
     j.techado = t.techo[ij(j.x, j.y)] === 1; j.alFuego = this.cercaDe(t, j.x, j.y, C.fogata, 2.6);
     for (const k of Object.keys(j.efectos) as Efecto[]) { j.efectos[k]! -= PASO; if (j.efectos[k]! <= 0) { delete j.efectos[k]; this.pasa('se_pasa', { j: j.id, c: k }); } }
     j.hambre = Math.max(0, j.hambre - HAMBRE_POR_SEGUNDO * PASO); const moja = this.mapa.clima.que === 'tormenta' && !this.cubierto(j);
-    if (j.hambre <= 0) this.quita(j, 1 * PASO, 'hambre'); else if (j.hambre > 45 && j.sano > 5 && !moja) j.vida = Math.min(VIDA_MAX, j.vida + .55 * PASO);
+    if (j.hambre <= 0) this.quita(j, 1 * PASO, 'hambre'); else if (j.hambre > 45 && j.sano > 5 && !moja) j.vida = Math.min(VIDA_MAX, j.vida + (j.efectos.enamorado ? 1.5 : .55) * PASO);
     if (moja) this.quita(j, 1 * PASO, 'tormenta'); if (j.caido) return;
     if (j.duerme >= 0) j.duermeT += PASO;
-    if (j.pesca) { j.pesca.falta -= PASO; if (j.pesca.falta <= 0) { const n = this.llueve ? 2 : 1; suma(j.bolsa, 'pescado', n); this.pasa('da', { j: j.id, isla: j.isla, x: px(j.pesca.i), y: py(j.pesca.i), c: 'pescado', n }); j.pesca = null; j.pose = 'quieto'; j.cansa = .3; } }
+    if (j.pesca) { j.pesca.falta -= PASO; if (j.pesca.falta <= 0) { const n = this.llueve ? 2 : 1; suma(j.bolsa, 'pescado', n); this.pasa('da', { j: j.id, isla: j.isla, x: px(j.pesca.i), y: py(j.pesca.i), c: 'pescado', n }); if (this.azar.si(PERLA)) { suma(j.bolsa, 'perla', 1); this.pasa('da', { j: j.id, isla: j.isla, x: px(j.pesca.i), y: py(j.pesca.i), c: 'perla', n: 1 }); this.pasa('perla', { j: j.id }); } j.pesca = null; j.pose = 'quieto'; j.cansa = .3; } }
   }
   /** La tormenta no le hace nada: techo, fuego o empanada. */
   cubierto(j: Jugador) { return j.techado || j.alFuego || !!j.efectos.abrigado; }
@@ -158,7 +167,7 @@ export class Motor {
   private juntosDuermen() {
     const g = this.despiertos; if (!g.length || !g.every(j => j.duerme >= 0 && j.duermeT > 1.3)) return;
     const salto = VUELTA - this.hora; this.mapa.t += salto; for (const isla of ISLAS) { const t = this.mapa.islas[isla]; if (t) for (let k = 0; k < Math.floor(salto); k++) this.crece(t, 1); }
-    for (const j of g) { j.duerme = -1; j.duermeT = 0; j.vida = Math.min(VIDA_MAX, j.vida + 40); j.hambre = Math.max(5, j.hambre - 14); for (const k of Object.keys(j.efectos) as Efecto[]) { j.efectos[k]! -= salto; if (j.efectos[k]! <= 0) delete j.efectos[k]; } }
+    this.parados.clear(); for (const j of g) { seMuda(this, j, j.duerme); j.duerme = -1; j.duermeT = 0; j.vida = Math.min(VIDA_MAX, j.vida + 40); j.hambre = Math.max(5, j.hambre - 14); for (const k of Object.keys(j.efectos) as Efecto[]) { j.efectos[k]! -= salto; if (j.efectos[k]! <= 0) delete j.efectos[k]; } }
     this.animales = this.animales.filter(a => a.tipo !== 'jabali'); const c = this.mapa.clima; if (c.hasta < this.mapa.t || c.que === 'tormenta') { c.que = 'despejado'; c.hasta = this.mapa.t + this.azar.entre(60, 110); c.sigue = this.azar.si(.6) ? 'lluvia' : 'tormenta'; }
     this.pasa('durmieron', { n: this.dia }); this.pasa('amanece', { n: this.dia });
   }
@@ -166,11 +175,11 @@ export class Motor {
   // ---- jabalíes de noche
   private llegan() {
     for (const j of this.gente.values()) {
-      if (!this.deNoche || j.caido) { this.oleada.set(j.id, 7); continue; }
+      if (!this.deNoche || j.caido || this.tierra(j.isla).zona[ij(j.x, j.y)]) { this.oleada.set(j.id, 7); continue; }
       const falta = (this.oleada.get(j.id) ?? 7) - PASO; this.oleada.set(j.id, falta); if (falta > 0) continue;
       const d = ISLA[j.isla].jabali, tope = Math.min(d.tope, this.dia + ISLAS.indexOf(j.isla)), aqui = this.animales.filter(a => a.tipo === 'jabali' && a.isla === j.isla && lejos(a.x, a.y, j.x, j.y) < 22).length; this.oleada.set(j.id, this.azar.entre(9, 16)); if (aqui >= tope) continue;
       const t = this.tierra(j.isla), campo = this.campo(j, false); for (let k = 0; k < 30; k++) {
-        const g = this.azar.entre(0, Math.PI * 2), r = this.azar.entre(8.5, 13), x = Math.floor(j.x + Math.cos(g) * r), y = Math.floor(j.y + Math.sin(g) * r), i = y * N + x; if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1 || !libre(t, i, false) || t.piso[i] || k < 20 && campo[i] < 0 || this.cercaDe(t, x + .5, y + .5, C.fogata, 6)) continue;
+        const g = this.azar.entre(0, Math.PI * 2), r = this.azar.entre(8.5, 13), x = Math.floor(j.x + Math.cos(g) * r), y = Math.floor(j.y + Math.sin(g) * r), i = y * N + x; if (x < 1 || y < 1 || x >= N - 1 || y >= N - 1 || !libre(t, i, false) || t.piso[i] || t.zona[i] || k < 20 && campo[i] < 0 || this.cercaDe(t, x + .5, y + .5, C.fogata, 6)) continue;
         this.animales.push(this.nace('jabali', j.isla, x + .5, y + .5, d.vida, { est: 'hoyo', t: .7 })); this.pasa('jabali', { isla: j.isla, x, y }); break;
       }
     }
@@ -198,7 +207,7 @@ export class Motor {
   private jabali(a: Criatura, t: Tierra) {
     const d = ISLA[a.isla].jabali; if (a.est === 'hoyo') { if (a.t <= 0) a.est = 'busca'; return; }
     if (t.cosa[ij(a.x, a.y)] === C.trampa && a.cansa <= 0) { a.cansa = 1.1; this.pasa('trampa', { isla: a.isla, x: a.x, y: a.y }); this.lastima(a, PIEZA.trampa.duele!, a.x, a.y + .01, null); if (a.vida <= 0) return; }
-    if (!this.deNoche && !a.furia && a.est !== 'huye') { a.est = 'huye'; a.t = 4; }
+    if (t.zona[ij(a.x, a.y)] && a.est !== 'huye' && a.est !== 'aturde') { a.est = 'huye'; a.t = 5; } if (!this.deNoche && !a.furia && a.est !== 'huye') { a.est = 'huye'; a.t = 4; }
     const j = this.cercano(a, 26);
     if (a.est === 'huye') { if (a.t <= 0) { a.vida = 0; this.pasa('se_va', { isla: a.isla, x: a.x, y: a.y }); return; } if (j) { const g = Math.atan2(a.y - j.y, a.x - j.x); this.hacia(t, a, a.x + Math.cos(g), a.y + Math.sin(g), d.rapido * 1.2, false); } return; }
     if (a.est === 'aturde') { if (a.t <= 0) a.est = 'busca'; return; }
@@ -208,9 +217,9 @@ export class Motor {
       for (const q of this.gente.values()) if (!q.caido && q.isla === a.isla && lejos(q.x, q.y, a.x, a.y) < .72 && this.hiere(q, d.golpe, a.x, a.y, 'jabali')) { a.est = 'aturde'; a.t = .8; return; }
       if (topo) { a.est = 'aturde'; a.t = 1.5; this.pasa('topa', { isla: a.isla, x: a.x, y: a.y }); } else if (a.t <= 0) { a.est = 'aturde'; a.t = .7; } return;
     }
-    if (!j) return; const miedo = (i: number) => this.cercaDe(t, px(i), py(i), C.fogata, 2.7), r = lejos(j.x, j.y, a.x, a.y);
+    if (!j) return; const miedo = (i: number) => t.zona[i] === 1 || this.cercaDe(t, px(i), py(i), C.fogata, 2.7), r = lejos(j.x, j.y, a.x, a.y);
     if (miedo(ij(a.x, a.y))) { const g = Math.atan2(a.y - j.y, a.x - j.x); this.hacia(t, a, a.x + Math.cos(g), a.y + Math.sin(g), d.rapido, false); return; }
-    if (r < 3.7 && a.cansa <= 0 && j.herido <= 0 && !j.alFuego && this.recto(t, a, j, false)) { a.est = 'avisa'; a.t = .55; return; }
+    if (r < 3.7 && !t.zona[ij(j.x, j.y)] && a.cansa <= 0 && j.herido <= 0 && !j.alFuego && this.recto(t, a, j, false)) { a.est = 'avisa'; a.t = .55; return; }
     if (this.sigue(t, a, this.campo(j, false), d.rapido, false, miedo) && a.t <= 0) { a.t = this.azar.entre(.8, 2); a.meta = this.azar.entre(0, Math.PI * 2); }
     // No hay por dónde llegar: da vueltas afuera.
     if (!a.anda && a.meta !== undefined && a.t > .4) this.hacia(t, a, a.x + Math.cos(a.meta), a.y + Math.sin(a.meta), d.rapido * .5, false);
@@ -247,7 +256,7 @@ export class Motor {
   }
   private escogeTarea(a: Criatura, t: Tierra, due: Jugador, que: 'hacha' | 'pico' | 'mano') {
     const X = Math.floor(due.x), Y = Math.floor(due.y), otros = new Set(this.animales.filter(q => q !== a && q.tipo === 'chango').map(q => q.meta)), l: [number, number][] = [];
-    for (let b = -7; b <= 7; b++) for (let p = -7; p <= 7; p++) { const i = (Y + b) * N + X + p; if (i >= 0 && i < N * N && !otros.has(i) && this.sirve(t, i, due, que)) l.push([i, lejos(px(i), py(i), a.x, a.y) + lejos(px(i), py(i), due.x, due.y) * .6]); }
+    for (let b = -7; b <= 7; b++) for (let p = -7; p <= 7; p++) { const i = (Y + b) * N + X + p; if (i >= 0 && i < N * N && !otros.has(i) && !t.zona[i] && this.sirve(t, i, due, que)) l.push([i, lejos(px(i), py(i), a.x, a.y) + lejos(px(i), py(i), due.x, due.y) * .6]); }
     l.sort((p, q) => p[1] - q[1]); const yo = ij(a.x, a.y); for (const [i] of l.slice(0, 4)) { const d = camina(t, i, q => libre(t, q), 22); if (d[yo] >= 0 || VECINOS.some(([p, q]) => d[yo + p + q * N] >= 0)) { a.meta = i; a.ruta = d; return; } }
   }
 
@@ -304,7 +313,7 @@ export class Motor {
     const t = this.tierra(j.isla), d = PIEZA[p], u = t.suelo[i], c = t.cosa[i]; const no = this.noSabe(j, p); if (no) return no; if (!alcanza(j.bolsa, d.pide)) return diceFaltan(j.bolsa, d.pide);
     if (i < 0 || i >= N * N || lejos(px(i), py(i), j.x, j.y) > 4.6) return 'Queda muy lejos';
     if (d.agua) return u !== S.agua || c ? 'El barco va en el agua' : !VECINOS.some(([a, b]) => libre(t, i + a + b * N)) ? 'Ponlo junto a la orilla' : null;
-    if (esAgua(u)) return 'Ahí hay agua'; if (j.isla === 'puerto' && (u === S.empedrado || u === S.tablas)) return 'Don Rancio no te deja construir en su plaza';
+    if (t.zona[i]) return 'Eso es del pueblo. Construye afuera'; if (esAgua(u)) return 'Ahí hay agua'; if (j.isla === 'puerto' && (u === S.empedrado || u === S.tablas)) return 'Don Rancio no te deja construir en su plaza';
     const estorba = c !== C.nada && c !== C.hierba && c !== C.flor && c !== C.piedrita && c !== C.trigo;
     if (p === 'piso') return t.piso[i] ? 'Ahí ya hay piso' : c && NATURAL[c as 1] && estorba ? 'Primero quita lo que hay' : c === C.trigal || c === C.platanar ? 'Ahí hay un campo' : null;
     if (estorba) return 'Ahí ya hay algo'; if (d.campo && (t.piso[i] || u === S.arena || u === S.roca || u === S.empedrado || u === S.tablas)) return 'Siembra en pasto o tierra';
@@ -331,7 +340,7 @@ export class Motor {
       case 'pica': {
         if (lejosDe(o.i)) return 'Queda muy lejos'; const c = t.cosa[o.i], q = NATURAL[c as 1], fuerte = j.efectos.fuerte ? 1 : 0; j.dir = Math.atan2(py(o.i) - j.y, px(o.i) - j.x);
         if (c === C.trigal || c === C.platanar) { if (t.crece.has(o.i)) return 'Todavía no está listo'; this.posa(j, 'mano', .3); j.oficio = { que: 'mano', hasta: m.t + 25 }; this.cosecha(t, o.i, j); return null; }
-        if (!q) return 'Ahí no hay nada que picar'; if (q.pide && j.niv.pico < q.pide) { return `Necesitas un pico de ${['', 'piedra', 'cobre'][q.pide]}`; }
+        if (!q) return 'Ahí no hay nada que picar'; if (t.zona[o.i] && c !== C.flor) return 'Eso es del pueblo'; if (q.pide && j.niv.pico < q.pide) { return `Necesitas un pico de ${['', 'piedra', 'cobre'][q.pide]}`; }
         const util = q.con !== 'mano' && j.niv[q.con] > 0; this.posa(j, util ? q.con as Pose : 'mano', q.con === 'mano' ? .26 : GOLPE_CADA); j.oficio = { que: q.con, hasta: m.t + 25 };
         this.golpea(t, o.i, q.con === 'mano' ? GOLPE.mano + fuerte : GOLPE[q.con][j.niv[q.con]] + fuerte, j); return null;
       }
@@ -377,6 +386,9 @@ export class Motor {
         const van = this.animales.filter(a => a.tipo === 'chango' && a.dueno === j.id && a.isla === de && lejos(a.x, a.y, j.x, j.y) < 12), u = this.tierra(o.a); j.isla = o.a; this.llegaA(j); const b = u.cosa.indexOf(C.barco), k = b >= 0 && b !== u.orilla ? b : u.llegada; j.x = px(k); j.y = py(k); saca(u, j); j.dir = -Math.PI / 2; j.ex = j.ey = 0; j.oficio = null;
         for (const a of van) { a.isla = o.a; a.x = j.x + this.azar.entre(-1, 1); a.y = j.y - .5; saca(u, a); a.meta = undefined; a.ruta = undefined; } this.campos.clear(); this.pasa('viaja', { j: j.id, isla: o.a, c: o.a, n: m.clima.que === 'tormenta' ? 1 : 0 }); this.pasa('mudanza', { j: j.id }); return null;
       }
+      case 'detalle': { const d = DETALLES[o.d]; if (!d) return 'Eso no se puede hacer'; if (d.fragua && !this.cercaDe(t, j.x, j.y, C.fragua, 3.2)) return 'Se forja junto a la fragua'; if (!alcanza(j.bolsa, d.pide)) return diceFaltan(j.bolsa, d.pide); paga(j.bolsa, d.pide); suma(j.bolsa, o.d, 1); this.posa(j, 'mano', .3); this.pasa('detalle', { ...aqui, x: j.x, y: j.y, c: o.d }); return null; }
+      case 'aspecto': { const a = completa(o.a); if (clave(a) === clave(j.aspecto)) return null; j.aspecto = a; this.pasa('aspecto', { j: j.id }); return null; }
+      case 'saluda': case 'platica': case 'regala': case 'coquetea': case 'declara': case 'propone': case 'boda': case 'besa': case 'termina': case 'celos': { const no = trata(this, j, o); this.vecindad = null; if (!no && o.q === 'saluda') this.pasa('saluda', { j: j.id, c: o.v }); return no; }
       case 'reta': { const a = this.animales.find(q => q.tipo === 'rancio'); if (!a || j.isla !== 'puerto' || a.est !== 'espera') return 'Ahora no'; const n = this.despiertos.filter(q => q.isla === 'puerto').length; a.max = a.vida = RANCIO.vida + RANCIO.porAmigo * (n - 1); a.est = 'busca'; a.t = 1.2; a.furia = false; this.pasa('reta', { isla: 'puerto', x: a.x, y: a.y }); return null; }
     }
   }
@@ -393,5 +405,5 @@ export const guardaPanadero = (j: Jugador, ahora = Date.now()): Panadero => ({ i
 export function abreMapa(g: MapaGuardado): Mapa {
   if (g?.v !== 1 || typeof g.id !== 'string' || typeof g.semilla !== 'number' || typeof g.t !== 'number') throw new Error('mapa raro');
   const clima = g.clima?.que && ['despejado', 'lluvia', 'tormenta'].includes(g.clima.que) ? { ...g.clima } : { que: 'despejado' as Clima, hasta: g.t + 60, sigue: 'lluvia' as Clima };
-  return { ...structuredClone(g), hitos: g.hitos && typeof g.hitos === 'object' ? { ...g.hitos } : {}, clima, islas: Object.fromEntries(ISLAS.filter(k => g.islas[k]).map(k => [k, abreTierra(k, g.islas[k]!)])), changos: (g.changos ?? []).map(([casa, isla, x, y, dueno, nombre]) => ({ id: 0, tipo: 'chango' as const, isla, x, y, dir: Math.PI / 2, vida: 20, max: 20, est: dueno ? 'sigue' as const : 'vaga' as const, t: 1, anda: false, herido: 0, ex: 0, ey: 0, cansa: 0, casa, nombre, ...(dueno && { dueno }) })) };
+  return { ...structuredClone(g), hitos: g.hitos && typeof g.hitos === 'object' ? { ...g.hitos } : {}, clima, lazos: g.lazos && typeof g.lazos === 'object' ? structuredClone(g.lazos) : {}, islas: Object.fromEntries(ISLAS.filter(k => g.islas[k]).map(k => { const t = abreTierra(k, g.islas[k]!); if (k !== 'puerto' && !t.pueblo) funda(t, g.semilla); return [k, t]; })), changos: (g.changos ?? []).map(([casa, isla, x, y, dueno, nombre]) => ({ id: 0, tipo: 'chango' as const, isla, x, y, dir: Math.PI / 2, vida: 20, max: 20, est: dueno ? 'sigue' as const : 'vaga' as const, t: 1, anda: false, herido: 0, ex: 0, ey: 0, cansa: 0, casa, nombre, ...(dueno && { dueno }) })) };
 }

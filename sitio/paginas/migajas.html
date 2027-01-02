@@ -2,8 +2,8 @@
   <div class="cielo" aria-hidden="true"><canvas id="c-campo"></canvas></div>
   <div class="caja">
     <div class="mig-dice">
-      <h1 id="t-mig"><img class="px" src="/media/migajas/nombre-v1.png" width="432" height="104" fetchpriority="high" alt="Migajas"></h1>
-      <p class="largo">[[Tu socio te robó la receta de masa madre y te dejó en una isla desierta. Tala, construye, hornea y cruza el mar para quitársela.||Your partner stole your sourdough recipe and left you on a desert island. Chop, build, bake and cross the sea to take it back.]]</p>
+      <h1 id="t-mig"><img class="px" src="/media/migajas/nombre-v2.png" width="432" height="104" fetchpriority="high" alt="Migajas"></h1>
+      <p class="largo">[[Tu socio te durmió con una copa, se llevó la masa madre de tu familia y te dejó en una isla que no sale en los mapas. Sobrevive, levanta tu casa, enamórate y ve por él.||Your partner drugged your drink, took your family’s sourdough starter and left you on an island no map shows. Survive, build a home, fall in love, and go after him.]]</p>
       {{aqui}}
     </div>
     <div class="hora">
@@ -26,11 +26,48 @@
   </div>
 </section>
 
+<section class="tramo mig-pueblo" id="pueblo" aria-labelledby="t-pueblo">
+  <div class="caja">
+    <div class="cab"><h2 id="t-pueblo">[[La isla no está vacía||The island isn’t empty]]</h2><p>[[Hay un pueblo en cada isla, con casas, cantina y gente que trabaja, se cansa y se va a dormir. Ocho de ellos están solteros.||There’s a village on every island, with houses, a cantina and people who work, get tired and go to bed. Eight of them are single.]]</p></div>
+    <div class="gente">
+      <ul role="tablist" data-di="Con quién platicar|Who to talk to">
+      <li><button type="button" role="tab" id="g-ines" aria-controls="g-panel" aria-selected="true" tabindex="0" style="--n:0" data-nombre="Inés Barragán" data-edad="31" data-oficio="Pescadora y buza|Fisherwoman and diver" data-pueblo="Caleta Vieja" data-dice="Te guardé lugar. No preguntes desde qué hora.|I saved you a seat. Don’t ask since when." data-ama="vino empanada"><i class="cara"></i><span>Inés</span></button></li>
+      <li><button type="button" role="tab" id="g-tomas" aria-controls="g-panel" aria-selected="false" tabindex="-1" style="--n:1" data-nombre="Tomás Arce" data-edad="34" data-oficio="Carpintero de ribera|Boatbuilder" data-pueblo="Caleta Vieja" data-dice="Te hice un banquito. Para cuando vengas. Si vienes.|I made you a little stool. For when you come by. If you come by." data-ama="pan_platano hierro"><i class="cara"></i><span>Tomás</span></button></li>
+      <li><button type="button" role="tab" id="g-renata" aria-controls="g-panel" aria-selected="false" tabindex="-1" style="--n:2" data-nombre="Renata Quiroga" data-edad="29" data-oficio="Geóloga de la mina|Mine geologist" data-pueblo="Santa Veta" data-dice="Me desconcentras. Es un dato, no una queja.|You break my concentration. That’s data, not a complaint." data-ama="perla cobre"><i class="cara"></i><span>Renata</span></button></li>
+      <li><button type="button" role="tab" id="g-julian" aria-controls="g-panel" aria-selected="false" tabindex="-1" style="--n:3" data-nombre="Julián Ferrer" data-edad="33" data-oficio="Médico del pueblo|Town doctor" data-pueblo="Santa Veta" data-dice="Ven. Tres minutos. Receta médica.|Come here. Three minutes. Doctor’s orders." data-ama="vino pan_bayas"><i class="cara"></i><span>Julián</span></button></li>
+      <li><button type="button" role="tab" id="g-lucia" aria-controls="g-panel" aria-selected="false" tabindex="-1" style="--n:4" data-nombre="Lucía Montes" data-edad="27" data-oficio="Cantante de la cantina|Cantina singer" data-pueblo="Santa Veta" data-dice="Anoche te canté una y ni cuenta te diste. Era la tercera. Fíjate mejor.|I sang one for you last night and you didn’t even notice. It was the third. Pay attention." data-ama="flor perla"><i class="cara"></i><span>Lucía</span></button></li>
+      <li><button type="button" role="tab" id="g-bruno" aria-controls="g-panel" aria-selected="false" tabindex="-1" style="--n:5" data-nombre="Bruno Salvatierra" data-edad="36" data-oficio="Guardia, antes soldado|Guard, once a soldier" data-pueblo="El Yunque" data-dice="Te vi venir desde la curva. Caminas como alguien que trae pan.|I saw you coming from the bend. You walk like someone carrying bread." data-ama="empanada hierro"><i class="cara"></i><span>Bruno</span></button></li>
+      <li><button type="button" role="tab" id="g-alma" aria-controls="g-panel" aria-selected="false" tabindex="-1" style="--n:6" data-nombre="Alma Rivas" data-edad="30" data-oficio="Armera|Weaponsmith" data-pueblo="El Yunque" data-dice="Te forjé algo. Es un cuchillo para pan. No te rías, es lo más romántico que sé hacer.|I forged you something. It’s a bread knife. Don’t laugh, it’s the most romantic thing I know how to make." data-ama="hierro pan_bayas"><i class="cara"></i><span>Alma</span></button></li>
+      <li><button type="button" role="tab" id="g-elias" aria-controls="g-panel" aria-selected="false" tabindex="-1" style="--n:7" data-nombre="Elías Noriega" data-edad="28" data-oficio="Farero y poeta|Lighthouse keeper and poet" data-pueblo="El Yunque" data-dice="Hola. Te saludé desde arriba ayer. Creo que le saludé a un arbusto.|Hi. I waved at you from up there yesterday. I think I waved at a bush." data-ama="pan_bayas flor"><i class="cara"></i><span>Elías</span></button></li>
+      </ul>
+      <div class="charla" id="g-panel" role="tabpanel" aria-labelledby="g-ines">
+        <i class="cara" id="g-cara" style="--n:0"></i>
+        <div class="c-quien"><h3 id="g-nombre">Inés Barragán</h3><p><span id="g-oficio">[[Pescadora y buza||Fisherwoman and diver]]</span>, <span id="g-edad">31</span> · <span id="g-lugar">Caleta Vieja</span></p></div>
+        <blockquote id="g-dice" aria-live="polite">[[Te guardé lugar. No preguntes desde qué hora.||I saved you a seat. Don’t ask since when.]]</blockquote>
+        <p class="c-ama"><b>[[Le encanta||Loves]]</b> <span id="g-ama"><span><i class="cosa" style="--n:17"></i>[[Vino||Wine]]</span><span><i class="cosa" style="--n:3"></i>[[Empanada||Empanada]]</span></span></p>
+      </div>
+    </div>
+    <dl class="mig-como tres">
+      <div><dt>[[Platica y llévale algo||Talk, and bring something]]</dt><dd>[[Cada quien tiene su historia y sus gustos. A Renata le regalas una flor y se ofende; una perla la desarma.||Everyone has a story and their own tastes. Give Renata a flower and she’s offended; a pearl disarms her.]]</dd></div>
+      <div><dt>[[Coquetea a tu modo||Flirt your way]]</dt><dd>[[Con sinceridad, con atrevimiento o con humor. Lo que derrite a uno, a otro le cae mal. Y si andas con dos, se enteran.||Sincere, bold or funny. What melts one person puts another off. And if you’re seeing two people, they’ll find out.]]</dd></div>
+      <div><dt>[[Cásate||Get married]]</dt><dd>[[Un ramo para andar, un anillo de perla para la boda. Puedes casarte con quien tú quieras, hombre o mujer. Tu pareja se muda contigo y te ayuda cada mañana.||A bouquet to start dating, a pearl ring for the wedding. Marry whoever you like, man or woman. Your partner moves in and helps you every morning.]]</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="tramo otro-fondo mig-tu" id="tu" aria-labelledby="t-tu">
+  <div class="caja">
+    <div><h2 id="t-tu">[[Tú decides quién despierta en la playa||You decide who wakes up on the beach]]</h2>
+    <p>[[Hombre o mujer, con doce peinados, seis tonos de piel, seis barbas y cinco tipos de ropa en diez colores. Si un día te cansas de tu cara, te la cambias en la pausa.||Man or woman, with twelve hairstyles, six skin tones, six beards and five kinds of clothes in ten colours. If you get tired of your face, change it from the pause menu.]]</p></div>
+    <img class="px" src="/media/migajas/panaderos-v2.webp" width="1440" height="248" loading="lazy" alt="Diez panaderos distintos, hombres y mujeres" data-alt="Diez panaderos distintos, hombres y mujeres|Ten different bakers, men and women">
+  </div>
+</section>
+
 <section class="tramo mig-casa" id="casa" aria-labelledby="t-casa">
   <div class="caja">
     <figure class="por-dentro" id="por-dentro">
-      <img class="px" src="/media/migajas/casa-fuera-v1.webp" width="1200" height="750" loading="lazy" alt="La casa por fuera, con techo de teja, el horno y la fragua a un lado" data-alt="La casa por fuera, con techo de teja, el horno y la fragua a un lado|The house from outside, with a tiled roof, the oven and the forge beside it">
-      <img class="px dentro" src="/media/migajas/casa-dentro-v1.webp" width="1200" height="750" loading="lazy" alt="La casa por dentro: cama, mesa con pan, mesa de trabajo y cofre" data-alt="La casa por dentro: cama, mesa con pan, mesa de trabajo y cofre|Inside the house: bed, table with bread, workbench and chest">
+      <img class="px" src="/media/migajas/casa-fuera-v2.webp" width="1600" height="1000" loading="lazy" alt="La casa por fuera, con techo de teja, el horno y la fragua a un lado" data-alt="La casa por fuera, con techo de teja, el horno y la fragua a un lado|The house from outside, with a tiled roof, the oven and the forge beside it">
+      <img class="px dentro" src="/media/migajas/casa-dentro-v2.webp" width="1600" height="1000" loading="lazy" alt="La casa por dentro: cama, mesa con pan, mesa de trabajo y cofre" data-alt="La casa por dentro: cama, mesa con pan, mesa de trabajo y cofre|Inside the house: bed, table with bread, workbench and chest">
       <button type="button" id="entra" aria-pressed="false"><span class="e-entra">[[Entrar a la casa||Go inside]]</span><span class="e-sale">[[Salir||Go outside]]</span></button>
     </figure>
     <div>
@@ -43,7 +80,7 @@
 
 <section class="tramo otro-fondo mig-horno" id="horno" aria-labelledby="t-horno">
   <div class="caja">
-    <div class="cab"><h2 id="t-horno">[[Cuatro panes, y cada uno sirve para algo||Four breads, each with its own use]]</h2><p>[[El pan te llena, te cura y te da fuerza, abrigo o velocidad. También es lo que aceptan los isleños a cambio de metal y planos.||Bread fills you up, heals you and gives you strength, warmth or speed. It’s also what the islanders take in exchange for metal and plans.]]</p></div>
+    <div class="cab"><h2 id="t-horno">[[Cuatro panes, y cada uno sirve para algo||Four breads, each with its own use]]</h2><p>[[El pan te llena, te cura y te da fuerza, abrigo o velocidad. También es lo que aceptan en los pueblos a cambio de vino, metal y planos.||Bread fills you up, heals you and gives you strength, warmth or speed. It’s also what the villagers take in exchange for wine, metal and plans.]]</p></div>
     <ol class="recetas">
       <li><i class="cosa" style="--n:0"></i><div><h3>[[Pan||Bread]]</h3><p>[[El de siempre, y el que más piden en los puestos.||The everyday loaf, and the one traders ask for most.]]</p></div><ul aria-label="Lleva"><li><i class="cosa" style="--n:4"></i>2 [[trigos||wheat]]</li><li><i class="cosa" style="--n:5"></i>1 [[madera||wood]]</li></ul></li>
       <li><i class="cosa" style="--n:1"></i><div><h3>[[Pan de plátano||Banana bread]]</h3><p>[[Un minuto Veloz: caminas más rápido.||One minute of Swift: you walk faster.]]</p></div><ul aria-label="Lleva"><li><i class="cosa" style="--n:4"></i>2 [[trigos||wheat]]</li><li><i class="cosa" style="--n:6"></i>2 [[plátanos||bananas]]</li><li><i class="cosa" style="--n:5"></i>1 [[madera||wood]]</li></ul></li>
@@ -57,10 +94,10 @@
   <div class="caja">
     <div class="cab"><h2 id="t-islas">[[Tres islas y un ajuste de cuentas||Three islands and a score to settle]]</h2><p>[[En cada playa hay una botella con una hoja de la bitácora de Don Rancio. Con las tres sabes dónde se esconde.||On every beach there’s a bottle with a page from Don Rancio’s logbook. With all three you’ll know where he’s hiding.]]</p></div>
     <ol class="islas">
-      <li><img class="px" src="/media/migajas/isla-naufragio-v1.webp" width="600" height="800" loading="lazy" alt=""><h3>Isla del Naufragio</h3><p>[[Aquí despiertas. Hay madera, trigo, plátanos y changos: lo que pide un barco.||This is where you wake up. There’s wood, wheat, bananas and monkeys: what it takes to build a boat.]]</p></li>
-      <li><img class="px" src="/media/migajas/isla-cobre-v1.webp" width="600" height="800" loading="lazy" alt=""><h3>Isla del Cobre</h3><p>[[El único lugar con cobre. Doña Marea lo cambia por pan y pescado, y tiene el plano de la trampa de púas.||The only place with copper. Doña Marea trades it for bread and fish, and she has the plan for the spike trap.]]</p></li>
-      <li><img class="px" src="/media/migajas/isla-hierro-v1.webp" width="600" height="800" loading="lazy" alt=""><h3>Isla de Hierro</h3><p>[[Aquí los jabalíes vienen acorazados. El Herrero Tuerto cambia hierro por pan recién hecho.||The boars here wear armour. The One-Eyed Smith trades iron for fresh bread.]]</p></li>
-      <li><img class="px" src="/media/migajas/isla-puerto-v1.webp" width="600" height="800" loading="lazy" alt=""><h3>Puerto del Traidor</h3><p>[[Cerrado hasta que juntes las tres hojas. Don Rancio te espera con tu receta.||Closed until you have all three pages. Don Rancio is waiting there with your recipe.]]</p></li>
+      <li><img class="px" src="/media/migajas/isla-naufragio-v2.webp" width="600" height="800" loading="lazy" alt=""><h3>Isla del Naufragio</h3><p>[[Aquí despiertas. Hay madera, trigo, plátanos y changos: lo que pide un barco. Tierra adentro está Caleta Vieja, pueblo de pescadores.||This is where you wake up. There’s wood, wheat, bananas and monkeys: what it takes to build a boat. Inland is Caleta Vieja, a fishing village.]]</p></li>
+      <li><img class="px" src="/media/migajas/isla-cobre-v2.webp" width="600" height="800" loading="lazy" alt=""><h3>Isla del Cobre</h3><p>[[El único lugar con cobre. Su pueblo es Santa Veta, de mineros: ahí Doña Marea cambia metal por pan y pescado, y Lucía canta de noche.||The only place with copper. Its village is Santa Veta, a mining town: Doña Marea trades metal for bread and fish there, and Lucía sings at night.]]</p></li>
+      <li><img class="px" src="/media/migajas/isla-hierro-v2.webp" width="600" height="800" loading="lazy" alt=""><h3>Isla de Hierro</h3><p>[[Aquí los jabalíes vienen acorazados. En El Yunque, el Herrero Tuerto cambia hierro por pan o vino, y Elías prende el faro.||The boars here wear armour. In El Yunque, the One-Eyed Smith trades iron for bread or wine, and Elías lights the lighthouse.]]</p></li>
+      <li><img class="px" src="/media/migajas/isla-puerto-v2.webp" width="600" height="800" loading="lazy" alt=""><h3>Puerto del Traidor</h3><p>[[Cerrado hasta que juntes las tres hojas. Don Rancio tiene tu horno, tu clientela y la masa de tu familia.||Closed until you have all three pages. Don Rancio has your oven, your customers and your family’s starter.]]</p></li>
     </ol>
   </div>
 </section>
@@ -69,13 +106,13 @@
   <div class="caja">
     <div>
       <h2 id="t-amigos">[[Invita a tres a tu mapa||Bring three friends to your map]]</h2>
-      <p>[[Abre tu mapa, comparte el código y entran desde su computadora o su celular. Construyen, hornean y pelean contigo en la misma isla.||Open your map, share the code, and they join from their computer or phone. They build, bake and fight beside you on the same island.]]</p>
+      <p>[[Abre tu mapa, comparte el código y entran desde su computadora o su celular. Construyen, hornean, pelean y hasta ligan en la misma isla.||Open your map, share the code, and they join from their computer or phone. They build, bake, fight and even flirt on the same island.]]</p>
       <dl>
         <div><dt>[[Tu panadero va contigo||Your baker comes along]]</dt><dd>[[Su mochila y sus herramientas no se quedan en el mapa: las llevas al de tus amigos y las traes de regreso.||Your bag and tools don’t stay in one map: take them to a friend’s and bring them back.]]</dd></div>
         <div><dt>[[Tus mapas son tuyos||Your maps are yours]]</dt><dd>[[Mientras tú no lo abras, nadie entra. Cuando sales, se cierra para todos y queda guardado.||No one gets in unless you have it open. When you leave, it closes for everyone and stays saved.]]</dd></div>
       </dl>
     </div>
-    <img src="/media/fotos/migajas/amigos-v1.webp" width="1280" height="720" loading="lazy" alt="Tres panaderos y dos changos en el mismo campamento" data-alt="Tres panaderos y dos changos en el mismo campamento|Three bakers and two monkeys at the same camp">
+    <img src="/media/fotos/migajas/amigos-v2.webp" width="1280" height="720" loading="lazy" alt="Tres panaderos y dos changos en el mismo campamento" data-alt="Tres panaderos y dos changos en el mismo campamento|Three bakers and two monkeys at the same camp">
   </div>
 </section>
 
@@ -84,9 +121,9 @@
 <section class="tramo" id="instalar" aria-labelledby="t-instalar">
   <div class="caja instala">
     <div>
-      <img class="icono-app px" src="/media/migajas/icono-v1.png" width="96" height="96" loading="lazy" alt="">
+      <img class="icono-app px" src="/media/migajas/icono-v2.png" width="96" height="96" loading="lazy" alt="">
       <h2 id="t-instalar">[[La misma partida en la PC y en el celular||The same game on PC and phone]]</h2>
-      <p class="largo">[[Entra con Google en los dos y sigues donde te quedaste. En Android descargas la app; en iPhone la agregas a la pantalla de inicio desde Safari.||Sign in with Google on both and pick up where you left off. On Android you download the app; on iPhone you add it to your home screen from Safari.]]</p>
+      <p class="largo">[[Entra con Google en los dos y sigues donde te quedaste. El celular se juega acostado, igual de ancho que la PC. En Android descargas la app; en iPhone la agregas a la pantalla de inicio desde Safari.||Sign in with Google on both and pick up where you left off. Hold the phone sideways, for the same wide view as on PC. On Android you download the app; on iPhone you add it to your home screen from Safari.]]</p>
       {{conqr}}
       <div class="acciones">{{instalar}}</div>
     </div>

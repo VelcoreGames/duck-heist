@@ -31,11 +31,12 @@ const SUENA: Record<string, (d: Dato) => Linea | null> = {
   hoja: () => ['pagina'], plano: () => ['plano'], lanza_cana: () => ['lanza_cana'], da: d => d.c === 'pescado' && d.mio ? ['pesca'] : null, viaja: () => ['barco'], se_acuesta: () => ['cierra', { tono: .7 }], anochece: () => ['anochece'], amanece: () => ['amanece', { cada: 3000 }], avisa_tormenta: () => ['trueno', { db: -12, tono: .8 }],
   se_pasa: d => d.mio ? ['se_pasa'] : null, cae: () => ['cae'], despierta: () => ['despierta'], llego: () => ['bien'], trueno: () => ['trueno', { varia: .12 }], puerta: () => ['puerta', { cada: 200 }],
   paso_arena: () => ['paso_arena'], paso_pasto: () => ['paso_pasto'], paso_piso: () => ['paso_piso'], paso_piedra: () => ['paso_piedra'],
+  amor: d => { const k = d.c?.split(':')[0]; return k === 'besa' || k === 'pareja' || k === 'prometidos' ? ['plano', { tono: 1.12 }] : k === 'boda' ? ['bien'] : k === 'truena' || k === 'termina' || k === 'enojo' ? ['se_pasa', { tono: .8 }] : k === 'ramo_no' || k === 'anillo_no' ? ['se_pasa'] : (d.n ?? 0) < 0 ? ['no', { db: -4 }] : (d.n ?? 0) >= 4 ? ['bien', { tono: 1.1, db: -3 }] : ['toca']; }, perla: () => ['plano', { tono: 1.25 }], detalle: d => d.c === 'anillo' ? ['forja'] : ['cosecha'], celos: () => ['se_pasa', { tono: .85 }],
   abre: () => ['abre'], cierra: () => ['cierra'], toca: () => ['toca'], no: () => ['no', { cada: 250 }], bien: () => ['bien'],
 };
-const REMATE: Record<string, Remate> = { hoja: 'hoja', amigo: 'amigo', viaja: 'isla', gana: 'gana', fin: 'pierde' };
+const REMATE: Record<string, Remate> = { hoja: 'hoja', amigo: 'amigo', viaja: 'isla', gana: 'gana', fin: 'pierde' }, DE_AMOR: Record<string, Remate> = { boda: 'gana', prometidos: 'amigo', pareja: 'amigo' };
 export function suena(q: string, d: Dato = {}) {
-  const r = REMATE[q]; if (r && (d.mio !== false || q === 'gana')) { importante(q === 'gana' ? 2600 : 900); window.setTimeout(() => remata(r), q === 'hoja' || q === 'viaja' ? 320 : 60); }
+  const r = REMATE[q] ?? (q === 'amor' ? DE_AMOR[d.c?.split(':')[0] ?? ''] : undefined); if (r && (d.mio !== false || q === 'gana')) { importante(q === 'gana' ? 2600 : 900); window.setTimeout(() => remata(r), q === 'hoja' || q === 'viaja' ? 320 : 60); }
   const l = SUENA[q]?.(d); if (l) toca(l[0], { ...l[1], db: (l[1]?.db ?? 0) - (d.lejos ?? 0) * 20, x: d.x });
 }
 

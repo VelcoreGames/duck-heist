@@ -3,15 +3,16 @@ import { ALCANCE, C, CHANGO, esAgua, ISLENO, N, NATURAL, NOMBRE_COSA, type Islen
 import type { Motor } from './motor.ts';
 import { dentro, ij, lejos, px, py } from './mundo.ts';
 import type { Criatura, Jugador, Orden } from './tipos.ts';
+import { PERSONA, type Donde, type Quien } from './vecinos.ts';
 
-export type Panel = 'horno' | 'cofre' | 'viaje' | 'trueque' | 'construir' | 'mochila' | 'reto' | 'platica';
-export interface Blanco { verbo: string; que: string; /** Dónde se marca. */ x: number; y: number; i: number; /** Solo criaturas. */ id?: number; orden?: Orden; abre?: Panel; /** Dejando picado el botón se repite. */ sigue: boolean; /** Por qué no se puede. */ no?: string; malo?: boolean }
+export type Panel = 'horno' | 'cofre' | 'viaje' | 'trueque' | 'construir' | 'mochila' | 'reto' | 'platica' | 'vecino';
+export interface Blanco { verbo: string; que: string; /** Dónde se marca. */ x: number; y: number; i: number; /** Solo criaturas. */ id?: number; orden?: Orden; abre?: Panel; /** Con quién se habla. */ quien?: Quien; /** Dejando picado el botón se repite. */ sigue: boolean; /** Por qué no se puede. */ no?: string; malo?: boolean }
 const giro = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-export const islenoDe = (isla: string): Isleno | null => isla === 'cobre' ? 'marea' : isla === 'hierro' ? 'herrero' : null;
+export const islenoDe = (isla: string): Isleno | null => isla === 'naufragio' ? 'chela' : isla === 'cobre' ? 'marea' : isla === 'hierro' ? 'herrero' : null;
 
 /** Lo que se puede hacer con lo que hay en una casilla. */
 function enCasilla(m: Motor, j: Jugador, i: number): Blanco | null {
-  const t = m.tierra(j.isla), c = t.cosa[i], b = { x: px(i), y: py(i), i, sigue: false };
+  const t = m.tierra(j.isla), c = t.cosa[i], b = { x: px(i), y: py(i), i, sigue: false }; if (t.zona[i] && c && NATURAL[c as 1] && c !== C.flor) return null;
   const gente = islenoDe(j.isla); if (gente && i === t.gente) return { ...b, verbo: 'Hacer trueque', que: ISLENO[gente].nombre, abre: 'trueque' };
   switch (c) {
     case C.botella: return { ...b, verbo: 'Leer', que: 'Botella con mensaje', orden: { q: 'botella', i } };
@@ -33,6 +34,8 @@ function conAnimal(j: Jugador, a: Criatura): Blanco | null {
   return null;
 }
 
+const conVecino = (d: Donde): Blanco => ({ x: d.x, y: d.y, i: ij(d.x, d.y), sigue: false, verbo: 'Hablar', que: PERSONA[d.v].nombre, abre: 'vecino', quien: d.v, ...(d.duerme && { no: `${PERSONA[d.v].corto} está durmiendo` }) });
+
 /** Qué haría el botón ahora. `mira` es el punto del mapa donde está el ratón; sin él, cuenta hacia dónde está volteando. */
 export function blanco(m: Motor, j: Jugador, mira: [number, number] | null): Blanco | null {
   const t = m.tierra(j.isla), dir = mira ? Math.atan2(mira[1] - j.y, mira[0] - j.x) : j.dir, alc = (j.niv.espada ? ALCANCE.espada : j.niv.lanza ? ALCANCE.lanza : ALCANCE.mano) + .3;
@@ -41,6 +44,7 @@ export function blanco(m: Motor, j: Jugador, mira: [number, number] | null): Bla
   if (malo) return { verbo: 'Atacar', que: malo.tipo === 'rancio' ? 'Don Rancio' : 'Jabalí', x: malo.x, y: malo.y, i: ij(malo.x, malo.y), id: malo.id, orden: { q: 'ataca', d: Math.atan2(malo.y - j.y, malo.x - j.x) }, sigue: true, malo: true };
   if (mira) {
     for (const a of m.animales) if (a.isla === j.isla && lejos(a.x, a.y - .3, mira[0], mira[1]) < .7 && lejos(a.x, a.y, j.x, j.y) < 2.8) { const b = conAnimal(j, a); if (b) return b; }
+    for (const d of m.vecinos(j.isla)) if (Math.abs(d.x - mira[0]) < .5 && mira[1] < d.y + .5 && mira[1] > d.y - 1.7 && lejos(d.x, d.y, j.x, j.y) < 2.8) return conVecino(d);
     if (!dentro(mira[0], mira[1])) return null; const i = ij(mira[0], mira[1]);
     if (lejos(px(i), py(i), j.x, j.y) <= 2.3) { const b = enCasilla(m, j, i); if (b) return b; }
     // Lo alto (árboles, el isleño) se ve encima de la casilla de atrás: también se le puede apuntar ahí.
@@ -49,6 +53,7 @@ export function blanco(m: Motor, j: Jugador, mira: [number, number] | null): Bla
   }
   const fx = j.x + Math.cos(dir) * .85, fy = j.y + Math.sin(dir) * .85; let mejor: Blanco | null = null, nota = 1.3;
   for (const a of m.animales) { if (a.isla !== j.isla || lejos(a.x, a.y, j.x, j.y) > 1.9) continue; const b = conAnimal(j, a); if (b) { const v = lejos(a.x, a.y, fx, fy) - .15 + (b.no ? .3 : 0); if (v < nota) { nota = v; mejor = b; } } }
+  for (const d of m.vecinos(j.isla)) { if (lejos(d.x, d.y, j.x, j.y) > 2.3) continue; const v = lejos(d.x, d.y, fx, fy) - .35 + (d.duerme ? .6 : 0); if (v < nota) { nota = v; mejor = conVecino(d); } }
   const X = Math.floor(j.x), Y = Math.floor(j.y);
   for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) {
     if (!dentro(X + a, Y + b)) continue; const i = (Y + b) * N + X + a, r = lejos(px(i), py(i), j.x, j.y); if (r > 1.85) continue; const q = enCasilla(m, j, i); if (!q) continue;
