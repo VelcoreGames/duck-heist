@@ -15,7 +15,7 @@ function avisoLeyes() { const k = LEY_IDS.find(k => sinLey(k) && k !== 'mjolnir'
 function preparaPlus() {
   const F = G.flags, queda = {}; for (const k in F) if (k === 'fusion' || k === 'mejoro' || k === 'hola') queda[k] = F[k];
   G.plus = (G.plus || 0) + 1; G.base = clamp(mejorNivel(), 85, G.plus > 1 ? 285 : 100);
-  Object.assign(G, { flags: { ...queda, hola: 1, veterano: 1, fusion: 1 }, orbes: {}, vein: {}, repel: 0, map: 'herreria', x: 6, y: 6, dir: 'up', last: { map: 'herreria', x: 5, y: 5 } }); descansa(); addItem('zaahita');
+  Object.assign(G, { flags: { ...queda, hola: 1, veterano: 1, fusion: 1 }, orbes: {}, vein: {}, repel: 0, clanes: { p: {}, u: {}, r: {}, m: 0 }, map: 'herreria', x: 6, y: 6, dir: 'up', last: { map: 'herreria', x: 5, y: 5 } }); descansa(); addItem('zaahita');
 }
 const PLUS_DI = () => [`La historia empieza otra vez${G.plus ? ', más dura que la anterior' : ''}, y conservas tus armas, tu Cofre, tus objetos, tu oro, el Códice y las Hazañas.`, `Los rivales arrancan a tu altura y suben hasta el nivel 300. Tus armas también.`, 'Y solo ahí puedes hacer la doble fusión: dos armas ya fusionadas del mismo tipo se vuelven una de hasta cuatro elementos.'];
 async function ofrecePlus(W) {

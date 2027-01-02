@@ -13,7 +13,7 @@ let G = null;
 const newState = () => ({
   v: 1, manos: 2, vida: 1, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: 'Aldebaran', look: { skin: 1, style: 6, hair: 3, tunic: 1, cape: 0 }, arsenal: [], box: [], bag: { sello_b: 5, kit: 3 }, gold: 500,
   flags: {}, hist: 2, orbes: {}, map: 'herreria', x: 6, y: 6, dir: 'up', steps: 0, repel: 0, time: 0, last: { map: 'herreria', x: 5, y: 5 },
-  vein: {}, dex: {}, leyes: {}, plus: 0, base: 0, count: { doble: 0, caught: 0, evo: 0, forged: 0, won: 0, perf: 0, reac: 0, duo: 0 }, dif: 1, haz: {}, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, reto: { dia: '', racha: 0, mejor: 0, ganados: 0, estrellas: 0, hoy: {} }, opts: OPTS
+  vein: {}, dex: {}, leyes: {}, plus: 0, base: 0, count: { doble: 0, caught: 0, evo: 0, forged: 0, won: 0, perf: 0, reac: 0, duo: 0 }, dif: 1, haz: {}, duelo: { dia: '', racha: 0, mejor: 0, ganados: 0 }, reto: { dia: '', racha: 0, mejor: 0, ganados: 0, estrellas: 0, hoy: {} }, clanes: { p: {}, u: {}, r: {}, m: 0 }, opts: OPTS
 });
 G = newState();
 
@@ -26,7 +26,7 @@ function readSave(txt = Store.get(SAVE_KEY)) {         // devuelve una partida v
   if (!txt) return null;
   try {
     const d = JSON.parse(txt), b = newState(); if (!d || d.v !== 1 || !Array.isArray(d.arsenal)) return null;
-    const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, duelo: { ...b.duelo, ...d.duelo }, reto: { ...b.reto, ...d.reto }, id: d.id || 'antes-' + d.name, name: d.name === 'Aren' ? 'Aldebaran' : d.name, opts: OPTS };
+    const s = { ...b, ...d, look: { ...b.look, ...d.look }, count: { ...b.count, ...d.count }, duelo: { ...b.duelo, ...d.duelo }, reto: { ...b.reto, ...d.reto }, clanes: { ...b.clanes, ...d.clanes }, id: d.id || 'antes-' + d.name, name: d.name === 'Aren' ? 'Aldebaran' : d.name, opts: OPTS };
     s.arsenal = s.arsenal.filter(goodWeapon).slice(0, 5); s.box = (s.box || []).filter(goodWeapon); if (!s.arsenal.length) return null; for (const w of s.arsenal) { w.hp = maxHp(w); w.sta = null; } if (s.manos !== 1) s.manos = 2; if (!(s.plus > 0)) s.plus = 0; else if (!(s.base >= 1)) s.base = 90; if (!(s.vida > 0 && s.vida <= 1)) s.vida = 1;
     for (const id in s.bag) if (!ITEMS[id] || !(s.bag[id] > 0)) delete s.bag[id]; if (!(d.hist >= 2)) renueva(s); s.orbes = Object.fromEntries(Object.keys(s.orbes || {}).filter(t => TYPES[t]).map(t => [t, 1])); if (!MAPS[s.map]) Object.assign(s, { map: 'herreria', x: 6, y: 6 }); return s;
   } catch (e) { return null; }
@@ -90,18 +90,18 @@ class NameScene {
 GLYPH['◄'] = { c: [0x20, 0x70, 0xF8, 0x1FC], w: 4 };
 
 /* ---------- Menú de pausa: nueve placas con su ícono ---------- */
-const PAUSA = [['Arsenal', '#3f7a60', 'arsenal'], ['Mochila', '#9c6a34', 'mochila'], ['Códice', '#8c3c50', 'codice'], ['Mapa', '#466a9c', 'mapa'], ['Misiones', '#a05434', 'misiones'], ['Portador', '#6c5498', 'portador'], ['Guardar', '#3e7a50', 'guardar'], ['Opciones', '#5c687c', 'opciones'], ['Salir', '#8c4038', 'salir']];
+const PAUSA = [['Arsenal', '#3f7a60', 'arsenal'], ['Mochila', '#9c6a34', 'mochila'], ['Códice', '#8c3c50', 'codice'], ['Mapa', '#466a9c', 'mapa'], ['Misiones', '#a05434', 'misiones'], ['Clanes', '#96382c', 'clanes'], ['Portador', '#6c5498', 'portador'], ['Hazañas', '#94702c', 'hazanas'], ['Reto', '#7c3450', 'reto'], ['Guardar', '#3e7a50', 'guardar'], ['Opciones', '#5c687c', 'opciones'], ['Salir', '#8c4038', 'salir']];
 class PauseScene {
   constructor(world) {
     this.w = world; this.overlay = true; this.list = new List({ items: PAUSA.map(([n, c, ic]) => ({ n, c, ic })), cols: 3, cur: PauseScene.last || 0, onMove: i => PauseScene.last = i, onPick: (it, i) => { PauseScene.last = i; this.pick(it.ic); }, onBack: () => this.done(), render: (it, x, y, w, h, sel) => {
-      const av = it.ic === 'misiones' && Misiones.lista().some(m => m.lista), al = h > 37; button(x + 1, y + 1, w - 2, h - 3, '', sel, { c: it.c }); icono(it.ic, x + w / 2 - (al ? 12 : 8), y + (al ? 2 : 3) - (sel && !calmo() ? Math.abs(Math.sin(Clock.t / 220)) * 1.5 : 0), al ? 24 : 16); textC(fit(it.n, w - 6), x + w / 2, y + h - 15, sel ? '#fff8e0' : '#e4d8c0', '#07060a');
+      const av = it.ic === 'misiones' ? Misiones.lista().some(m => m.lista) : it.ic === 'reto' && avisoReto(G), al = h > 41; button(x + 1, y + 1, w - 2, h - 3, '', sel, { c: it.c }); icono(it.ic === 'reto' ? 'juego' : it.ic, x + w / 2 - (al ? 12 : 8), y + (al ? 1 : h < 31 ? 0 : 3) - (sel && !calmo() ? Math.abs(Math.sin(Clock.t / 220)) * 1.5 : 0), al ? 24 : 16); textC(fit(it.n, w - 6), x + w / 2, y + h - (h < 31 ? 14 : 15), sel ? '#fff8e0' : '#e4d8c0', '#07060a');
       if (av) { box(x + w - 15, y + 4, 9, 11, '#07060a'); box(x + w - 14, y + 5, 7, 9, '#e0a030'); textC('!', x + w - 10.5, y + 4, '#241208', null); }
     } });
   }
   /* n: nombre del dibujo, igual en todos los idiomas */
   async pick(n) {
-    const S = { arsenal: () => new ArsenalScene(), mochila: () => new BagScene(), codice: () => new CodexScene(), mapa: () => new MapScene(this.w), misiones: () => new QuestScene(), portador: () => new CardScene() }[n]; if (S) await run(S());
-    if (n === 'guardar') { const ok = saveGame(true); sfx(ok ? 'item' : 'deny'); await say(ok ? `${G.name} guardó la aventura.` : 'Este navegador no permite guardar. La partida seguirá solo mientras la página esté abierta.'); }
+    const S = { arsenal: () => new ArsenalScene(), mochila: () => new BagScene(), codice: () => new CodexScene(), mapa: () => new MapScene(this.w), misiones: () => new QuestScene(), clanes: () => new ClanesScene(), hazanas: () => new HazanasScene(), portador: () => new CardScene() }[n]; if (S) await run(S());
+    if (n === 'reto') { if (puedeReto(G)) return this.reto(); await say('Brasa todavía no abre la arena. Habla con ella en la herrería.'); } if (n === 'guardar') { const ok = saveGame(true); sfx(ok ? 'item' : 'deny'); await say(ok ? `${G.name} guardó la aventura.` : 'Este navegador no permite guardar. La partida seguirá solo mientras la página esté abierta.'); }
     if (n === 'opciones' && await run(new OptionsScene()) === 'quit') return this.done('quit'); if (n === 'salir') { const c = await choose('¿Volver a la pantalla de título?', ['Guardar y salir', 'Salir sin guardar', 'Seguir jugando']); if (c === 0) saveGame(true); if (c === 0 || c === 1) { this.quit = true; this.done('quit'); } }
   }
   key(a) { if (a === 'menu') { sfx('back'); return this.done(); } this.list.key(a); }
@@ -109,7 +109,7 @@ class PauseScene {
   draw(cx) {
     const W = View.W, H = View.H, por = View.portrait, TW = View.cv.width / View.k, oh = 37, hero = por ? 92 : H - 22 - oh - 4, lw = por ? W - 10 : clamp(Math.round(W * .41), 104, 158), gx = por ? 5 : lw + 8, gy = por ? 20 + hero + 2 : 20, gw = W - gx - 5, gh = por ? Math.min(150, H - gy - oh - 6) : hero;
     cx.globalAlpha = .58; box(-View.ox, 0, TW, H, '#0a0810'); cx.globalAlpha = 1; cx.save(); cx.translate(-View.ox, 0); cabeza('', '#3a2c34', null, TW); cx.restore(); text('Pausa', 9, 2, '#fff4dc', '#07060a'); text(`· ${REG[regionOf(this.w.map.id)][2]}`, 12 + textW('Pausa'), 2, '#c8a868', '#07060a');
-    win(gx, gy, gw, gh, 'forja'); zone(gx, gy, gw, gh, () => { }); this.list.rh = Math.floor((gh - 12) / 3); this.list.draw(gx + 6, gy + 6, gw - 12, this.list.rh * 3);
+    win(gx, gy, gw, gh, 'forja'); zone(gx, gy, gw, gh, () => { }); this.list.rh = Math.floor((gh - 12) / 4); this.list.draw(gx + 6, gy + 6, gw - 12, this.list.rh * 4);
     /* el portador: retrato, vida, oro y lo que empuña */
     win(5, 20, lw, hero); zone(5, 20, lw, hero, () => { }); const s = por ? 64 : Math.min(W > 350 ? 68 : 58, hero - 48), nx = 5 + 7; nicho(nx, 27, s, s, mix(TUNICS[G.look.tunic][1], '#241820', .55), '#0e0b12'); cx.save(); cx.beginPath(); cx.rect(nx + 1, 28, s - 2, s - 2); cx.clip(); cx.drawImage(bigPerson(G.look, 'front', Math.round(s * 1.16)), Math.round(nx - s * .08), 29); cx.restore();
     const tx = nx + s + 6, tw = 5 + lw - tx - 7; text(fit(G.name, tw), tx, 27, INK, SH_D); icono('mercado', tx - 2, 39, 16); text(fit(String(G.gold), tw - 15), tx + 15, 42, GOLD, SH_D); text(fit(`${emblems()} orbes`, tw), tx, 57, '#b8a890', SH_D); text(fit(fmtTime(G.time), tw), tx, 69, '#b8a890', SH_D);
@@ -117,7 +117,6 @@ class PauseScene {
     /* objetivo */
     const oy = H - oh - 2, ow = W - 10, ox = Nueva.v ? 126 : 5; win(ox, oy, ow - (ox - 5), oh, 'noche'); const ic = ow - (ox - 5) > 170 ? 24 : 0; if (ic) icono('misiones', ox + 7, oy + oh / 2 - 12); const X = ox + 9 + (ic ? 28 : 0), l = wrap(`Objetivo: ${objective()}`, ox + ow - (ox - 5) - 8 - X), n = Math.floor((oh - 11) / 12), y0 = oy + Math.round((oh - Math.min(n, l.length) * 12) / 2) - 1; l.slice(0, n).forEach((s, i) => { s = i === n - 1 && l.length > n ? fit(s + ' …', 999) : s; if (!i) { text('Objetivo:', X, y0, GOLD, SH_D); text(s.slice('Objetivo:'.length), X + textW('Objetivo:') + 1, y0, INK, SH_D); } else text(s, X, y0 + i * 12, INK, SH_D); });
     if (Nueva.v) { button(5, oy + Math.round((oh - 18) / 2), 116, 18, 'Actualizar el juego', false, { c: '#3c8c54' }); zone(3, oy + Math.round((oh - 26) / 2), 120, 26, () => { saveGame(true); Nueva.go(); }); }
-    if (puedeReto(G)) { const s = W > 300 ? 'Reto del día' : 'Reto', w = textW(s) + 16, x = W - w - 54, av = avisoReto(G); button(x, 2, w, 15, s, false, { c: av ? '#a03c2c' : '#5c4850' }); if (av && Clock.t % 1100 < 700) { box(x + w - 5, 0, 7, 8, '#07060a'); box(x + w - 4, 1, 5, 6, '#ffb838'); } zone(x - 3, 0, w + 6, 20, () => { sfx('ok'); this.reto(); }); }
     backBtn({ key: () => this.tap() });
   }
   async reto() { if (this.lock) return; this.lock = true; const w = this.w; this.done(); await wait(30); if (!w.busy) w.event(() => abreReto(w)); }
