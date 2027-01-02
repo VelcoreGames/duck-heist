@@ -6,6 +6,7 @@ import { blanco } from '../src/motor/acciones.ts';
 import { deQuien, dondeEsta, gentePueblo, lazoDe, noPuede, parejaDe } from '../src/motor/amores.ts';
 import { alAzar, clave, completa, RASGOS } from '../src/motor/aspecto.ts';
 import { CELOS, DICHOS, habla, VOZ } from '../src/motor/charlas.ts';
+import { carta } from '../src/motor/carta.ts';
 import { C, DIA, N, VUELTA, type Isla } from '../src/motor/datos.ts';
 import { abreMapa, guardaPanadero, Motor } from '../src/motor/motor.ts';
 import { camina, forma, ij, lejos, libre, px, py } from '../src/motor/mundo.ts';
@@ -22,8 +23,8 @@ const pasó = (m: Motor, q: string) => m.sucesos.some(s => s.q === 'amor' && s.c
 function casa(m: Motor, isla: Isla) { const t = m.tierra(isla); for (let i = N * 4; i < N * (N - 4); i++) if (libre(t, i) && !t.zona[i] && !t.techo[i] && !t.cosa[i]) { t.cosa[i] = C.cama; t.techo[i] = 1; return i; } throw new Error('sin lugar'); }
 
 test('cada isla tiene su pueblo, y se llega a pie a todos sus lugares, con 40 semillas', () => {
-  for (let s = 0; s < 40; s++) for (const isla of TRES) { const t = forma(isla, s * 9173 + 11); assert.ok(t.pueblo, `${isla} ${s}`); const d = camina(t, t.llegada, i => libre(t, i)); for (const [k, i] of Object.entries(t.pueblo!.sitio)) assert.ok(d[i] >= 0, `${isla} ${s}: lugar ${k}`); assert.ok(t.zona[t.pueblo!.sitio['6']] === 1); }
-  assert.equal(forma('puerto', 5).pueblo, null); assert.equal(new Set(TRES.map(k => PUEBLO(k)!.nombre)).size, 3);
+  for (let s = 0; s < 40; s++) for (const isla of TRES) { const q = s * 9173 + 11, t = forma(carta(q, s % 4 ? 2 : 1).de[isla]!, q); assert.ok(t.pueblo, `${isla} ${s}`); const d = camina(t, t.llegada, i => libre(t, i)); for (const [k, i] of Object.entries(t.pueblo!.sitio)) assert.ok(d[i] >= 0, `${isla} ${s}: lugar ${k}`); assert.ok(t.zona[t.pueblo!.sitio['6']] === 1); }
+  assert.equal(forma(carta(5).de.puerto!, 5).pueblo, null); assert.equal(new Set(TRES.map(k => PUEBLO(k)!.nombre)).size, 3);
 });
 test('una partida de la 1.0 abre, gana sus pueblos y conserva todo lo construido', () => {
   const { mapa, panadero } = JSON.parse(readFileSync(new URL('./partida-1.0.json', import.meta.url), 'utf8')), m = new Motor(abreMapa(mapa)), j = m.entra(revisaPanadero({ ...panadero, id: 'lola-1' })!);

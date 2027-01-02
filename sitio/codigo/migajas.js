@@ -1,6 +1,6 @@
 /* ===== Migajas: la hora. El mismo campamento a cuatro horas, una imagen encima de otra ===== */
 {
-  const h = $('hora-r'), dice = $('hora-di'), HORAS = ['campo-dia-v2.webp', 'campo-tarde-v2.webp', 'campo-anochece-v2.webp', 'campo-noche-v2.webp'], DESDE = [0, 0, 42, 62], HASTA = [0, 42, 62, 92], ANCHO = 1600, ALTO = 840, PAN = [1096, 512];
+  const h = $('hora-r'), dice = $('hora-di'), HORAS = ['campo-dia-v3.webp', 'campo-tarde-v3.webp', 'campo-anochece-v3.webp', 'campo-noche-v3.webp'], DESDE = [0, 0, 42, 62], HASTA = [0, 42, 62, 92], ANCHO = 1600, ALTO = 840, PAN = [1096, 512];
   const DICE = [[30, 'De día: junta trigo, tala y construye.|Daytime: gather wheat, chop and build.'], [56, 'Atardece. Prende la fogata.|The sun is setting. Light the fire.'], [101, 'De noche salen los jabalíes. Quédate junto a la lumbre.|At night the boars come out. Stay by the fire.']];
   let solo = !QUIETO, v = solo ? 0 : 50;   // anochece solo una vez, hasta que alguien mueve la hora
   const fotos = HORAS.map(n => { const i = new Image(); i.onload = () => { e.sucia = true; arranca(); }; i.src = '/media/migajas/' + n; return i; });
@@ -26,4 +26,15 @@ $('entra').addEventListener('click', e => { const b = e.currentTarget, si = b.ge
     $('g-ama').replaceChildren(...d.ama.split(' ').map(c => { const s = document.createElement('span'), i = document.createElement('i'); i.className = 'cosa'; i.style.setProperty('--n', COSA[c][0]); s.append(i, deDos(COSA[c][1])); return s; })); };
   const ve = (n, foco) => { va = (n + l.length) % l.length; l.forEach((b, k) => { b.setAttribute('aria-selected', String(k === va)); b.tabIndex = k === va ? 0 : -1; }); if (foco) l[va].focus(); dice(); };
   l.forEach((b, n) => { b.addEventListener('click', () => ve(n)); b.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); ve(va + d, true); } }); }); alCambiarIdioma.push(dice);
+}
+
+/* ===== El mar: la carta de la semilla que escribas. La dibuja el código del juego, en otro hilo, y hasta que alguien la pide (migajas-mar.js) ===== */
+{
+  const CLIMA = { bosque: ['Bosque|Forest', 'Despiertas en un bosque.|You wake up in a forest.'], sakura: ['Bosque de sakuras|Sakura forest', 'Despiertas entre cerezos en flor.|You wake up among cherry trees in bloom.'], otono: ['Bosque de otoño|Autumn forest', 'Despiertas en un bosque de otoño.|You wake up in an autumn forest.'], tropical: ['Selva tropical|Tropical jungle', 'Despiertas en plena selva.|You wake up deep in the jungle.'], sabana: ['Sabana|Savanna', 'Despiertas en la sabana.|You wake up in the savanna.'], desierto: ['Desierto|Desert', ''], pantano: ['Pantano|Swamp', ''], nevado: ['Tierra nevada|Snowfields', ''], volcan: ['Volcán|Volcano', ''], sierra: ['Sierra|Highlands', ''] };
+  const z = $('mar'), f = $('mar-f'), s = $('mar-s'), c = $('mar-c'), corto = n => { const t = n.replace(/^Isla (del |de )?/, ''); return t[0].toUpperCase() + t.slice(1); }, di1 = (e, q, k) => { const t = document.createElement(e); t.textContent = q; if (k) t.style.cssText = k; return t; }; let obrero = null, n = 0, espera = 0, sale = null;
+  const escribe = () => { if (!sale) return; const { l } = sale; $('mar-casa').textContent = deDos(CLIMA[l[0].bioma][1]); $('mar-islas').replaceChildren(...l.map(q => { const li = di1('li', ''); li.dataset.b = q.bioma; li.append(di1('b', q.nombre), di1('span', deDos(CLIMA[q.bioma][0]))); return li; })); $('mar-lugares').replaceChildren(...l.map(q => di1('li', corto(q.nombre), `--x:${q.x}%;--y:${q.y}%`))); };
+  const pide = () => { const texto = s.value.trim(); if (!texto) return; if (!obrero) { obrero = new Worker(f.dataset.obrero); obrero.onmessage = ({ data: d }) => { if (d.n !== n) return; z.classList.remove('busca'); c.width = c.height = d.W; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(d.f.buffer), d.W, d.W), 0, 0); c.hidden = false; sale = d; escribe(); }; obrero.onerror = () => z.classList.remove('busca'); }
+    const px = z.querySelector('.mar-hoja').clientWidth * devicePixelRatio, W = Math.round(px / Math.max(1, Math.round(px / 620))); z.classList.add('busca'); $('mar-va').href = '/migajas/?semilla=' + encodeURIComponent(texto); obrero.postMessage({ texto, W, n: ++n }); };
+  s.addEventListener('input', () => { clearTimeout(espera); espera = setTimeout(pide, 260); }); f.addEventListener('submit', e => { e.preventDefault(); clearTimeout(espera); pide(); s.blur(); });
+  $('mar-d').addEventListener('click', () => { clearTimeout(espera); s.value = crypto.getRandomValues(new Uint32Array(1))[0] % 999999999 + 1; pide(); }); alCambiarIdioma.push(escribe);
 }

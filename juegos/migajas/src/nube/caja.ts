@@ -1,12 +1,13 @@
 // Lo que se guarda en este aparato: tus panaderos, tus mapas y los mapas de tus amigos. Cada mapa va en su propio cajón.
 import { avisos, nuevoId } from '../casa.ts';
+import { carta } from '../motor/carta.ts';
 import { VUELTA, type Isla } from '../motor/datos.ts';
 import { nuevoMapa, nuevoPanadero, Motor } from '../motor/motor.ts';
 import type { Aspecto, MapaGuardado, Panadero } from '../motor/tipos.ts';
 import { nuevoCodigo } from '../red/codigo.ts';
 import { borrado, desempaca, empaca, esMapa, junta, limpia, revisaPanadero, type Ajeno, type Borrado, type Bulto, type Doc, type Guardado } from './junta.ts';
 
-export interface Ficha { id: string; nombre: string; cuando: number; creado: number; dia: number; isla: Isla; pistas: number; vencio: boolean; codigo: string; abierto: boolean }
+export interface Ficha { id: string; nombre: string; cuando: number; creado: number; dia: number; isla: Isla; /** Cómo se llama donde se quedó, y de qué semilla salió. */ lugar?: string; semilla?: number; pistas: number; vencio: boolean; codigo: string; abierto: boolean }
 export const CABEN_MAPAS = 12, CABEN_PANADEROS = 8;
 const lee = <X>(k: string, si: X): X => { try { const v = JSON.parse(localStorage.getItem(k) ?? 'null') as X | null; return v && typeof v === 'object' ? v : si; } catch { return si; } };
 /** Dice si sí se pudo: sin espacio o en modo privado, el juego sigue pero hay que avisar. */
@@ -24,10 +25,12 @@ export function borraPanadero(id: string) { pon(P, { ...panaderosTodos(), [id]: 
 
 const fichasTodas = () => lee<Guardado<Ficha>>(M, {});
 export const mapas = (): Ficha[] => Object.values(fichasTodas()).filter((x): x is Ficha => !borrado(x)).sort(nuevos);
-const ficha = (g: MapaGuardado): Ficha => { const q = Object.values(g.donde ?? {}); return { id: g.id, nombre: g.nombre, cuando: g.cuando, creado: g.creado, dia: Math.floor(g.t / VUELTA) + 1, isla: q[0]?.isla ?? 'naufragio', pistas: [0, 1, 2].filter(k => g.pistas >> k & 1).length, vencio: !!g.vencio, codigo: g.codigo ?? '', abierto: !!g.abierto }; };
+const ficha = (g: MapaGuardado): Ficha => { const q = Object.values(g.donde ?? {}); return { id: g.id, nombre: g.nombre, cuando: g.cuando, creado: g.creado, dia: Math.floor(g.t / VUELTA) + 1, isla: q[0]?.isla ?? 'naufragio', lugar: (carta(g.semilla, g.gen ?? 1).de[q[0]?.isla ?? 'naufragio'] ?? carta(g.semilla, g.gen ?? 1).de.naufragio!).nombre, semilla: g.semilla, pistas: [0, 1, 2].filter(k => g.pistas >> k & 1).length, vencio: !!g.vencio, codigo: g.codigo ?? '', abierto: !!g.abierto }; };
 export function leeMapa(id: string): MapaGuardado | null { const g = lee<unknown>(cajon(id), null); return esMapa(g) ? g : null; }
 export function ponMapa(g: MapaGuardado) { const si = pon(cajon(g.id), g) && pon(M, { ...fichasTodas(), [g.id]: ficha(g) }); cambio(); return si; }
-export function creaMapa(nombre: string, semilla = crypto.getRandomValues(new Uint32Array(1))[0] >>> 1) { const m = nuevoMapa(nuevoId(), nombre, semilla, Date.now()); m.codigo = nuevoCodigo(); const g = new Motor(m).guarda(); ponMapa(g); return g.id; }
+/** Nueve cifras o menos: así cabe en la pantalla y se puede dictar. */
+export const semillaAlAzar = () => crypto.getRandomValues(new Uint32Array(1))[0] % 999999999 + 1;
+export function creaMapa(nombre: string, semilla = semillaAlAzar()) { const m = nuevoMapa(nuevoId(), nombre, semilla, Date.now()); m.codigo = nuevoCodigo(); const g = new Motor(m).guarda(); ponMapa(g); return g.id; }
 export function borraMapa(id: string) { try { localStorage.removeItem(cajon(id)); } catch { /* sin almacenamiento */ } pon(M, { ...fichasTodas(), [id]: { borrado: Date.now() } }); cambio(); }
 export function nombraMapa(id: string, nombre: string) { const g = leeMapa(id); if (g) ponMapa({ ...g, nombre, cuando: Date.now() }); }
 

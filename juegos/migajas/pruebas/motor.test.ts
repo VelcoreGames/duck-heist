@@ -2,17 +2,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { blanco, bocado } from '../src/motor/acciones.ts';
-import { BITACORA, C, DIA, ISLAS, ISLENO, N, PIEZA, PIEZAS, RECETAS, S, UTIL, VUELTA } from '../src/motor/datos.ts';
+import { BITACORA, C, DIA, ISLENO, N, PIEZA, PIEZAS, RECETAS, S, UTIL, VUELTA } from '../src/motor/datos.ts';
 import { abreMapa, guardaPanadero, Motor, nuevoMapa, nuevoPanadero } from '../src/motor/motor.ts';
+import { carta } from '../src/motor/carta.ts';
 import { aTira, camina, deTira, forma, ij, lejos, libre, px, py, VECINOS } from '../src/motor/mundo.ts';
-import { da, junto, llano, nuevo, pasa, viajaA } from './ayuda.ts';
+import { alMar, arrima, da, junto, llano, nuevo, pasa, viajaA } from './ayuda.ts';
 
 const bien = (q: string | null) => assert.equal(q, null), no = (q: string | null, r: RegExp) => assert.match(q ?? 'sí se pudo', r);
 
-test('las cuatro islas miden 96×96 y se alcanza a pie lo importante, con 60 semillas', () => {
+const CUATRO = ['naufragio', 'cobre', 'hierro', 'puerto'] as const, sitio = (s: number, isla: typeof CUATRO[number], gen = 2) => carta(s, gen).de[isla]!;
+test('las islas de la historia miden 96×96 y se alcanza a pie lo importante, con 60 semillas', () => {
   assert.equal(N, 96);
-  for (let s = 0; s < 60; s++) for (const isla of ISLAS) {
-    const t = forma(isla, s * 7717 + 3), d = camina(t, t.llegada, i => libre(t, i)), cuenta = (c: number) => t.cosa.filter(q => q === c).length, junta = (i: number) => VECINOS.some(([a, b]) => d[i + a + b * N] >= 0);
+  for (let s = 0; s < 60; s++) for (const isla of CUATRO) {
+    const q = s * 7717 + 3, t = forma(sitio(q, isla, s % 3 ? 2 : 1), q), d = camina(t, t.llegada, i => libre(t, i)), cuenta = (c: number) => t.cosa.filter(q => q === c).length, junta = (i: number) => VECINOS.some(([a, b]) => d[i + a + b * N] >= 0);
     assert.ok(libre(t, t.llegada) && t.suelo[t.orilla] === S.agua, `${isla} ${s}: llegada`);
     if (isla !== 'puerto') { assert.ok(d[t.cosa.indexOf(C.botella)] > 0, `${isla} ${s}: botella`); assert.equal(t.monte.length, 4); }
     if (isla !== 'naufragio') assert.ok(d[t.gente] >= 0, `${isla} ${s}: isleño`);
@@ -21,12 +23,12 @@ test('las cuatro islas miden 96×96 y se alcanza a pie lo importante, con 60 sem
     if (isla === 'naufragio') assert.equal(cuenta(C.veta_cobre) + cuenta(C.veta_hierro), 0);
   }
 });
-test('la misma semilla forma la misma isla, y otra forma otra', () => { assert.deepEqual(forma('cobre', 5).cosa, forma('cobre', 5).cosa); assert.notDeepEqual(forma('cobre', 5).cosa, forma('cobre', 6).cosa); });
+test('la misma semilla forma la misma isla, y otra forma otra', () => { const f = (s: number) => forma(sitio(s, 'cobre'), s).cosa; assert.deepEqual(f(5), f(5)); assert.notDeepEqual(f(5), f(6)); });
 test('las tiras guardan sin perder nada', () => { const m = new Uint8Array(N * N).map((_, i) => (i * 7919) % 61 < 20 ? 9 : i % 64); assert.deepEqual(deTira(aTira(m)), m); assert.throws(() => deTira('A.')); });
 test('el día dura 150 segundos y la noche 80', () => { const { m } = nuevo(); assert.equal(DIA, 150); assert.equal(VUELTA, 230); m.mapa.t = 149; assert.equal(m.deNoche, false); pasa(m, 2); assert.equal(m.deNoche, true); assert.ok(m.sucesos.some(s => s.q === 'anochece')); m.mapa.t = 229; pasa(m, 2); assert.equal(m.dia, 2); assert.equal(m.deNoche, false); });
 test('el hambre baja con el tiempo y en cero quita vida', () => { const { m, j } = nuevo(); pasa(m, 30); assert.ok(j.hambre < 95 && j.hambre > 85); j.hambre = 0; const v = j.vida; pasa(m, 10); assert.ok(j.vida < v - 8); });
 
-test('las cuatro recetas piden lo exacto', () => {
+test('las recetas piden lo exacto', () => {
   assert.deepEqual(RECETAS.pan.pide, { trigo: 2, madera: 1 }); assert.deepEqual(RECETAS.pan_platano.pide, { trigo: 2, platano: 2, madera: 1 }); assert.deepEqual(RECETAS.pan_bayas.pide, { trigo: 2, baya: 3, madera: 1 }); assert.deepEqual(RECETAS.empanada.pide, { trigo: 2, pescado: 1, madera: 1 });
   const { m, j } = nuevo(), i0 = llano(m), i = i0 + 4 * N + 6; da(j.bolsa, { piedra: 8, madera: 4 }); bien(m.ordena('p1', { q: 'construye', p: 'horno', i })); assert.deepEqual(j.bolsa, {});
   for (const r of Object.keys(RECETAS) as (keyof typeof RECETAS)[]) { j.bolsa = {}; no(m.ordena('p1', { q: 'hornea', r, i }), /Te falta/); j.bolsa = { ...RECETAS[r].pide }; bien(m.ordena('p1', { q: 'hornea', r, i })); assert.deepEqual(j.bolsa, { [r]: 1 }); }
@@ -35,10 +37,10 @@ test('cada pan deja su efecto: Veloz y Fuerte un minuto, Abrigado dos', () => {
   const { m, j } = nuevo(); for (const [c, e, s] of [['pan_platano', 'veloz', 60], ['pan_bayas', 'fuerte', 60], ['empanada', 'abrigado', 120]] as const) { j.bolsa = { [c]: 1 }; bien(m.ordena('p1', { q: 'come', c })); assert.equal(j.efectos[e], s); } j.hambre = 100;
   pasa(m, 61); assert.equal(j.efectos.veloz, undefined); assert.equal(j.efectos.fuerte, undefined); assert.ok(j.efectos.abrigado! > 50); pasa(m, 60); assert.equal(j.efectos.abrigado, undefined);
 });
-test('el barco cuesta 25 maderas, 10 fibras y 5 piedras, va en el agua junto a la orilla y lleva a otra isla', () => {
+test('el barco cuesta 25 maderas, 10 fibras y 5 piedras, va en el agua junto a la orilla y sale al mar', () => {
   assert.deepEqual(PIEZA.barco.pide, { madera: 25, fibra: 10, piedra: 5 }); const { m, j } = nuevo(), t = m.tierra('naufragio'); da(j.bolsa, { madera: 25, fibra: 10, piedra: 4 }); no(m.ordena('p1', { q: 'construye', p: 'barco', i: t.orilla }), /1 piedra/); j.bolsa.piedra = 5;
   no(m.ordena('p1', { q: 'construye', p: 'barco', i: t.llegada - 1 }), /agua/); bien(m.ordena('p1', { q: 'construye', p: 'barco', i: t.orilla })); assert.deepEqual(j.bolsa, {});
-  bien(m.ordena('p1', { q: 'viaja', a: 'cobre' })); assert.equal(j.isla, 'cobre'); assert.ok(m.tierra('cobre').cosa.includes(C.barco)); assert.ok(libre(m.tierra('cobre'), ij(j.x, j.y))); bien(viajaA(m, 'naufragio')); assert.equal(j.isla, 'naufragio');
+  bien(m.ordena('p1', { q: 'zarpa' })); assert.equal(j.isla, 'mar'); no(m.ordena('p1', { q: 'desembarca', a: 'cobre' }), /costa/); arrima(m, 'cobre'); bien(m.ordena('p1', { q: 'desembarca', a: 'cobre' })); assert.equal(j.isla, 'cobre'); assert.ok(m.tierra('cobre').cosa.includes(C.barco)); assert.ok(libre(m.tierra('cobre'), ij(j.x, j.y))); bien(viajaA(m, 'naufragio')); assert.equal(j.isla, 'naufragio');
 });
 test('el cobre pide pico de piedra y el hierro, pico de cobre', () => {
   const { m, j } = nuevo(); for (const [isla, c, pide] of [['cobre', C.veta_cobre, 1], ['hierro', C.veta_hierro, 2]] as const) { j.isla = isla; const i = junto(m, k => m.tierra(isla).cosa[k] === c); j.niv.pico = pide - 1; no(m.ordena('p1', { q: 'pica', i }), /pico de/); j.niv.pico = pide; for (let k = 0; k < 20 && m.tierra(isla).cosa[i]; k++) bien(m.ordena('p1', { q: 'pica', i })); assert.ok(j.bolsa[isla]! >= 2); }
@@ -65,11 +67,14 @@ test('un cuarto cerrado con piso se techa solo y cubre de la tormenta', () => {
 test('la tormenta quita vida, salvo junto a la fogata o con una empanada', () => {
   const { m, j } = nuevo(), i0 = llano(m); m.mapa.clima = { que: 'tormenta', hasta: 1e9, sigue: 'despejado' }; pasa(m, 5); assert.ok(j.vida < 96); let v = j.vida; j.efectos.abrigado = 30; pasa(m, 5); assert.ok(j.vida >= v); delete j.efectos.abrigado; v = j.vida; pasa(m, 3); assert.ok(j.vida < v); j.bolsa = { madera: 3, piedra: 2 }; bien(m.ordena('p1', { q: 'construye', p: 'fogata', i: i0 + 4 * N + 6 })); v = j.vida; pasa(m, 5); assert.ok(j.vida >= v - .1);
 });
-test('viajar en tormenta cuesta 25 de vida', () => { const { m, j } = nuevo(), t = m.tierra('naufragio'); t.cosa[t.orilla] = C.barco; m.mapa.barco = true; m.mapa.clima = { que: 'tormenta', hasta: 1e9, sigue: 'despejado' }; bien(m.ordena('p1', { q: 'viaja', a: 'cobre' })); assert.equal(j.vida, 75); j.vida = 20; junto(m, i => m.tierra('cobre').cosa[i] === C.barco); no(m.ordena('p1', { q: 'viaja', a: 'hierro' }), /cuesta 25/); });
+test('navegar con tormenta quita vida, y un arrecife golpea', () => {
+  const { m, j } = nuevo(), t = m.tierra('naufragio'); t.cosa[t.orilla] = C.barco; m.mapa.barco = true; m.mapa.clima = { que: 'tormenta', hasta: 1e9, sigue: 'despejado' }; bien(alMar(m)); const v = j.vida; pasa(m, 10); assert.ok(j.vida < v - 9); m.mapa.clima = { que: 'despejado', hasta: 1e9, sigue: 'despejado' }; pasa(m, .1);
+  const a = m.carta.arrecifes[0]; j.x = a.x - 6; j.y = a.y; j.vx = j.vy = 0; j.vida = 100; for (let k = 0; k < 60 * 5 && j.vida > 99; k++) { m.camina(j, 1, 0); m.paso(); } assert.ok(j.vida < 97, `quedó en ${j.vida}`); assert.ok(m.sucesos.some(s => s.q === 'encalla'));
+});
 test('un chango se hace amigo con 3 plátanos, te sigue, te ayuda y viaja contigo', () => {
   const { m, j } = nuevo(), t = m.tierra('naufragio'), a = m.animales.find(q => q.tipo === 'chango')!; j.x = a.x; j.y = a.y + .6; j.bolsa = { platano: 2 }; no(m.ordena('p1', { q: 'dale', c: a.id }), /Pide 3/); j.bolsa.platano = 3; bien(m.ordena('p1', { q: 'dale', c: a.id })); assert.equal(a.dueno, 'p1'); assert.deepEqual(j.bolsa, {});
   const arbol = junto(m, i => t.cosa[i] === C.arbol && VECINOS.filter(([p, q]) => libre(t, i + p + q * N)).length > 2); a.x = j.x; a.y = j.y; j.oficio = { que: 'hacha', hasta: 1e9 }; j.hambre = 100; pasa(m, 25); assert.ok((j.bolsa.madera ?? 0) >= 3, `trajo ${j.bolsa.madera}`); void arbol;
-  t.cosa[t.orilla] = C.barco; m.mapa.barco = true; j.x = px(t.llegada); j.y = py(t.llegada); a.x = j.x; a.y = j.y; m.mapa.clima.que = 'despejado'; bien(m.ordena('p1', { q: 'viaja', a: 'cobre' })); assert.equal(a.isla, 'cobre');
+  t.cosa[t.orilla] = C.barco; m.mapa.barco = true; j.x = px(t.llegada); j.y = py(t.llegada); a.x = j.x; a.y = j.y; m.mapa.clima.que = 'despejado'; bien(m.ordena('p1', { q: 'zarpa' })); assert.equal(a.isla, 'mar'); arrima(m, 'cobre'); pasa(m, .2); bien(m.ordena('p1', { q: 'desembarca', a: 'cobre' })); assert.equal(a.isla, 'cobre'); assert.ok(lejos(a.x, a.y, j.x, j.y) < 3);
 });
 test('pescar da 1, y 2 si llueve', () => { const { m, j } = nuevo(), t = m.tierra('naufragio'); no(m.ordena('p1', { q: 'pesca', i: t.orilla }), /caña/); j.niv.cana = 1; bien(m.ordena('p1', { q: 'pesca', i: t.orilla })); pasa(m, 5); assert.equal(j.bolsa.pescado, 1); m.mapa.clima = { que: 'lluvia', hasta: 1e9, sigue: 'despejado' }; bien(m.ordena('p1', { q: 'pesca', i: t.orilla })); pasa(m, 5); assert.equal(j.bolsa.pescado, 3); });
 test('los isleños cambian lo acordado y dan los dos planos', () => {
@@ -78,7 +83,7 @@ test('los isleños cambian lo acordado y dan los dos planos', () => {
 });
 test('el Puerto del Traidor solo abre con las 3 hojas', () => {
   const { m, j } = nuevo(); m.mapa.barco = true; m.mapa.clima.hasta = 1e9; const t0 = m.tierra('naufragio'); t0.cosa[t0.orilla] = C.barco; assert.equal(BITACORA.length, 3);
-  for (const isla of ['naufragio', 'cobre', 'hierro'] as const) { if (j.isla !== isla) bien(viajaA(m, isla)); junto(m, i => m.tierra(isla).cosa[i] === C.barco); no(m.ordena('p1', { q: 'viaja', a: 'puerto' }), /hojas/); const i = junto(m, k => m.tierra(isla).cosa[k] === C.botella); bien(m.ordena('p1', { q: 'botella', i })); } bien(viajaA(m, 'puerto')); assert.equal(j.isla, 'puerto');
+  for (const isla of ['naufragio', 'cobre', 'hierro'] as const) { if (j.isla !== isla) bien(viajaA(m, isla)); no(viajaA(m, 'puerto'), /hojas/); arrima(m, isla); bien(m.ordena('p1', { q: 'desembarca', a: isla })); const i = junto(m, k => m.tierra(isla).cosa[k] === C.botella); bien(m.ordena('p1', { q: 'botella', i })); } bien(viajaA(m, 'puerto')); assert.equal(j.isla, 'puerto');
 });
 test('Don Rancio tiene 80 de vida y pega 18; vencerlo gana y deja seguir', () => {
   const { m, j } = nuevo(); j.isla = 'puerto'; m.mapa.donde.p1 = { isla: 'puerto', x: 0, y: 0 }; const p = guardaPanadero(j); m.sale('p1'); m.mapa.donde.p1 = { isla: 'puerto', x: px(m.tierra('puerto').gente), y: py(m.tierra('puerto').gente) + 2 }; const k = m.entra(p), a = m.animales.find(q => q.tipo === 'rancio')!; assert.equal(a.vida, 80); m.lastima(a, 10, 0, 0, k); assert.equal(a.vida, 80, 'no se le pega antes del reto');

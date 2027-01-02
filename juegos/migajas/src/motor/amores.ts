@@ -19,6 +19,8 @@ export function parejaDe(m: Motor, id: string): Liga | null { const q = m.mapa.l
 /** Qué panadero anda con esta persona. */
 export function deQuien(m: Motor, v: Quien): string | null { for (const [id, q] of Object.entries(m.mapa.lazos ?? {})) { const e = q[v]?.e ?? 0; if (e >= 1 && e <= 3) return id; } return null; }
 const hogar = (m: Motor, v: Quien): { isla: Isla; i: number } | null => { const id = deQuien(m, v), l = id ? lazoDe(m, id, v) : undefined, c = l?.e === 3 ? l.casa : undefined, t = c && m.mapa.islas[c.isla]; return c && t && t.cosa[c.i] === C.cama ? c : null; };
+/** Con bollo de cerezo, lo que cae bien cae mejor. */
+const hondo = (j: Jugador, n: number) => j.efectos.encanto && n > 0 ? Math.round(n * 1.5) : n;
 /** Dónde anda alguien ahora mismo, en la isla que sea. */
 export function dondeEsta(m: Motor, v: Quien, isla: Isla): Donde | null {
   const casa = hogar(m, v), donde = casa?.isla ?? PERSONA[v].isla; if (donde !== isla) return null; const t = m.mapa.islas[isla]; if (!t) return null;
@@ -62,8 +64,8 @@ export function trata(m: Motor, j: Jugador, o: OrdenAmor): Queja {
   const queda = (c: string) => { l.p = tope(l.p); m.pasa('amor', { j: j.id, isla: j.isla, x: d.x, y: d.y, c: `${c}:${v}`, n: l.p - antes }); };
   switch (o.q) {
     case 'platica': { const k = VOZ[v].charlas[l.n % VOZ[v].charlas.length].r[o.r]; if (!k) return 'Eso no se entendió'; const otra = l.n >= VOZ[v].charlas.length; l.n++; l.dia = dia; l.p += k[1] > 0 ? otra ? 4 : 7 : k[1] < 0 ? -4 : 2; queda('platica'); return null; }
-    case 'regala': { if (o.c === 'ramo' || o.c === 'anillo') return 'Eso se da de otra manera'; if (!(j.bolsa[o.c]! > 0)) return `Ya no te queda ${NOMBRE_COSA[o.c]?.[0] ?? 'eso'}`; suma(j.bolsa, o.c, -1); l.reg = dia; l.p += regalo(v, o.c)[1]; queda('regala'); return null; }
-    case 'coquetea': { const [, n] = coqueteo(v, o.e, !!j.efectos.alegre); l.coq = dia; l.p += n; queda('coquetea'); const otra = parejaDe(m, j.id); if (otra && otra !== v) { const q = suLazo(m, j.id, otra); if (!q.celos) { q.celos = v; m.pasa('celos', { j: j.id, c: otra }); } } return null; }
+    case 'regala': { if (o.c === 'ramo' || o.c === 'anillo') return 'Eso se da de otra manera'; if (!(j.bolsa[o.c]! > 0)) return `Ya no te queda ${NOMBRE_COSA[o.c]?.[0] ?? 'eso'}`; suma(j.bolsa, o.c, -1); l.reg = dia; l.p += hondo(j, regalo(v, o.c)[1]); queda('regala'); return null; }
+    case 'coquetea': { const [, n] = coqueteo(v, o.e, !!j.efectos.alegre); l.coq = dia; l.p += hondo(j, n); queda('coquetea'); const otra = parejaDe(m, j.id); if (otra && otra !== v) { const q = suLazo(m, j.id, otra); if (!q.celos) { q.celos = v; m.pasa('celos', { j: j.id, c: otra }); } } return null; }
     case 'declara': { if (!diria(l, 'declara')) { queda('ramo_no'); return null; } suma(j.bolsa, 'ramo', -1); l.e = 1; l.p += 5; queda('pareja'); return null; }
     case 'propone': { if (!diria(l, 'propone')) { queda('anillo_no'); return null; } suma(j.bolsa, 'anillo', -1); l.e = 2; l.p += 5; queda('prometidos'); return null; }
     case 'boda': {

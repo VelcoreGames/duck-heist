@@ -9,7 +9,7 @@ import * as gente from '../pinta/gente.ts';
 import { icono } from '../pinta/iconos.ts';
 import { Lienzo } from '../pinta/lienzo.ts';
 import { retrato, type Gesto } from '../pinta/retrato.ts';
-import { aLamina } from '../pinta/vista.ts';
+import { aLamina } from '../pinta/laminas.ts';
 import { suena } from '../sonido/sonido.ts';
 import { useAtras } from './atras.ts';
 import { useMedida } from './medida.ts';
