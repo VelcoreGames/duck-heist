@@ -804,7 +804,7 @@ const preciseEffects: Record<string,string> = {
   bread_helmet:'+1 corazón máximo. Bloquea el primer golpe de cada piso.',
   lucky_feather:'+15% crítico; más botín raro.', greasy_wings:'+30% velocidad de movimiento.',
   double_yolk:'20% de duplicar cada proyectil.', mother_duck:'Un patito dispara contigo, muy seguido. Pega más en cada piso.',
-  bread_magnet:'Atrae migajas de lejos. Cada 100 que juntas curan medio corazón, una vez por sala.', hot_sauce:'Tus tiros queman 3 s. Con otra cosa de fuego, queman más.',
+  bread_magnet:'Atrae migajas de lejos. Cada 150 que juntas curan medio corazón, una vez por sala.', hot_sauce:'Tus tiros queman 3 s. Con otra cosa de fuego, queman más.',
   butter:'+1 rebote en las paredes.', toaster:'Cada quinto disparo hace +50% daño y quema.',
   golden_beak:'30% de que un guardia suelte 2 migajas más.', angry_goose_feather:'+30% daño; enemigos +15% velocidad.',
   pond_water:'Las bajas dejan charcos que ralentizan un 50%.', bread_crust:'20% de bloquear un golpe.',

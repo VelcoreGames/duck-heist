@@ -214,12 +214,12 @@ export function floorScale(floorIndex: number, roomDistance = 0): DiffScale {
   const mode=DIFFICULTIES[activeDifficulty];
   // El primer piso se juega con la pistola, que es la peor arma: por eso la vida empieza abajo. Desde el segundo ya hay espadas, martillos y demás,
   // y como los guardias son más altos también es más fácil darles: la vida sube en cada piso para que abajo no sea un paseo.
-  // Con el taller cada quien baja con un arma más fuerte: la vida de los guardias crece poco al principio y más al final.
-  const tren=esTren(floorIndex),hp=.66+f*(tren?.118:.153)+f*f*.014+(tren?(f-1)*.04:0)+depth*.4;
+  // Con el taller y los objetos que crecen y combinan, abajo se pega mucho más que arriba: la vida de los guardias sube con eso.
+  const tren=esTren(floorIndex),hp=.66+f*(tren?.17:.42)+f*f*(tren?.014:.026)+(tren?(f-1)*.06:0)+depth*.4;
   const dmg=1+f*.09;
   const speed=1+f*.05;
-  const fire=Math.max(.55,1-f*.07);
-  const count=1+f*(tren?.22:.19)+depth;
+  const fire=Math.max(.52,1-f*(tren?.08:.085));
+  const count=1+f*.25+depth;
   const elite=f<=1?(f===1?.1:0):Math.min(.42,.14+f*.09+depth*.5);
   const security=activeDailyModifiers.includes('SECURITY_SURGE');
   const speedCheck=activeDailyModifiers.includes('SPEED_CHECK');
@@ -314,8 +314,8 @@ function damageBossPart(engine:GameEngine,boss:Enemy,part:BossPartState,dmg:numb
 /** El golpe de un amigo a una pieza de un jefe. */
 export function golpeaPieza(engine:GameEngine,boss:Enemy,id:string,dmg:number,crit:boolean) {const p=boss.bossParts?.find(q=>q.id===id);if(p)damageBossPart(engine,boss,p,dmg,crit);}
 
-/** En el atraco, el primer jefe se pelea casi siempre con la pistola, y al último se llega con menos objetos que antes: por eso aguantan menos. También el subjefe y el jefe del primer tramo del tren. */
-const AGUANTA: Record<number, number> = { 0: .75, 5: .88, 10: .84, 20: .62, 21: .72, 22: .9 };
+/** En el atraco, el primer jefe se pelea casi siempre con la pistola: por eso aguanta menos. Los de abajo aguantan más, porque ahí ya llevas arma buena y combinaciones. También el subjefe y el jefe del primer tramo del tren y los de la sucursal, que es corta. */
+const AGUANTA: Record<number, number> = { 0: .78, 1: 1.05, 2: 1.2, 3: 1.25, 4: 1.3, 5: 1.1, 10: .84, 20: .74, 21: .8, 22: .95 };
 export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'|'boss', sc: floorIndexScale, aguanta = 1): Enemy {
   const hpMult = bossType === 'bread_banker' ? 4.2 : def.tren !== undefined ? 2.65 : tier === 'boss' ? 3.15 : tier === 'sub' ? 2.1 : 1.5;
   const hp = Math.round(def.hp * hpMult * aguanta * (1 + (sc.hp - 1) * 0.78) * (1 + (equipo - 1) * (def.tren === undefined ? POR_JUGADOR.jefe : POR_JUGADOR.jefeTren)));
@@ -3774,9 +3774,9 @@ function juntaMigajas(engine:GameEngine,b:ReturnType<typeof getBuild>,n:number,p
   const p=engine.player;
   if(b.crumbCharge&&peleando&&p.activeItemCooldown>1)p.activeItemCooldown=Math.max(1,p.activeItemCooldown-b.crumbCharge);
   if(!b.crumbHeal)return;
-  p.imanVa=Math.min(200,(p.imanVa??0)+n);const aqui=engine.gameMode==='endless'?`r${engine.endless.round}`:`${engine.map.floorIndex}:${engine.currentKey}`;
-  if(p.imanVa<100||p.imanSala===aqui||p.hp>=p.maxHp||p.hp<=0)return;
-  p.imanVa-=100;p.imanSala=aqui;p.hp=Math.min(p.maxHp,p.hp+.5);p.healFlash=36;spawn(engine,p.x+7,p.y+4,'spark',6,'#ff8f9f');playHeal();
+  p.imanVa=Math.min(300,(p.imanVa??0)+n);const aqui=engine.gameMode==='endless'?`r${engine.endless.round}`:`${engine.map.floorIndex}:${engine.currentKey}`;
+  if(p.imanVa<150||p.imanSala===aqui||p.hp>=p.maxHp||p.hp<=0)return;
+  p.imanVa-=150;p.imanSala=aqui;p.hp=Math.min(p.maxHp,p.hp+.5);p.healFlash=36;spawn(engine,p.x+7,p.y+4,'spark',6,'#ff8f9f');playHeal();
 }
 
 /** Lo que pega el arma con todo lo que traes, antes de lo propio de cada tiro. */
@@ -5092,7 +5092,7 @@ export function killEnemy(engine: GameEngine, e: Enemy, content: RoomContent) {
       });
       content.pickups.push({ x: e.x + e.size / 2 + 26, y: e.y + e.size / 2 + 14, type: 'hp', value: 1, lifetime: 99999 });
     }
-  } else if (engine.gameMode!=='endless' && random() < 0.07 + luckBonus * 0.03 + build.foodLuck) {
+  } else if (engine.gameMode!=='endless' && random() < 0.045 + luckBonus * 0.03 + build.foodLuck) {
     // curaciones poco frecuentes
     content.pickups.push({
       x: e.x + e.size / 2, y: e.y + e.size / 2,

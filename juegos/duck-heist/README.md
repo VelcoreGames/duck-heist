@@ -85,7 +85,7 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 
 | Archivo | Qué hace |
 |---|---|
-| `armas.ts`, `combos.ts` | Lo que distingue a cada una de las 24 armas y qué dos objetos hacen las 21 combinaciones. Soltar uno la apaga |
+| `armas.ts`, `combos.ts` | Lo que distingue a cada una de las 24 armas y qué hace cada una de las 38 combinaciones. Soltar uno la apaga |
 | `cerca.ts`, `pintaCerca.ts` | Las siete armas de cerca: a quién alcanza el golpe, su ritmo, los tiros que para y cómo se ve. Sus números están en `cerca`, en la ficha de cada arma (`src/game/data.ts`) |
 | `alerta.ts`, `radio.ts` | Las cinco sirenas: qué las sube, qué las baja (`MOTIVOS`) y qué trae cada una. La paloma y la cámara avisan si no las paras |
 | `guardias.ts` | Las peleas de cada piso (`PELEAS`) y los cuatro guardias nuevos: caja fuerte andante, gemelos láser, guardia real y cisne de gala |
@@ -96,7 +96,7 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 - **Ganar es salir.** Al vencer al último jefe aparece el pan; el reloj empieza al levantarlo. Se pagan 50 monedas al levantarlo y 50 en la calle, una sola vez aunque se cierre el juego en medio.
 - **El reloj no es una derrota.** Al acabarse llegan dos guardias cada cinco segundos, con tope de catorce. Correr sin parar toma de 16 a 24 segundos y cuesta entre tres y siete golpes; limpiar cada sala no cabe en los 90.
 - **Al jefe siempre se llega sin llaves.** Ninguna sala con llave queda de paso. `abreElPaso` (`src/game/mapgen.ts`) abre la que estorbe en los atracos guardados antes de esa regla.
-- **La ropa** de los catorce aspectos sale de `tools/ropa_gen.py`, que escribe `src/game/ropaData.ts`. No se edita a mano. Todas las pantallas la dibujan con `drawKawaiiDuck`.
+- **La ropa** de los veintidós aspectos sale de `tools/ropa_gen.py`, que escribe `src/game/ropaData.ts`. No se edita a mano. Todas las pantallas la dibujan con `drawKawaiiDuck`.
 
 ### Cómo se arma un piso (`src/game/mapgen.ts`)
 
@@ -140,6 +140,33 @@ En la entrada de cada piso y de cada tramo hay una mesa. Ahí las armas suben de
 
 Cómo quedó la dureza: de quien ganaba 50 de cada 100 atracos en la 1.9, ahora gana 55 en el banco en Normal en PC (62 corridas) y 58 en celular (32), 53 en el tren (48), 52 en Fácil, 42 en Difícil y 52 en Loco por el pan (14 cada una, así que son aproximados). Sin usar el taller gana 45, y si primero gasta en la tienda, 59. Entre dos, cada pelea dura y pega lo mismo que antes. Se mide con `tools/tren_prueba.cjs dureza` (`TALLER=no` no lo usa, `TALLER=tienda` compra primero) contra la versión publicada.
 
+### Los objetos (`src/objetos/`)
+
+`objetos.ts` tiene lo que no cabe en la ficha de cada uno (`src/game/itemRules.ts` para los números, `src/game/data.ts` para los textos).
+
+- **Lo que no dispara tu arma crece contigo** (`crece`): patitos, fuego, bombas, chispas y minas pegan más en cada piso y en cada ronda. Antes pegaban lo mismo en el piso 6 que en el 1.
+- **Con un arma de cerca, los objetos de bala también sirven** (`deCerca`): lo que rebota o atraviesa abre más el golpe, y la ficha lo dice (`conDeCerca`).
+- **El juego avisa qué combina** (`combinaCon`, `yaCombina`): en el suelo, en la tienda, en la recompensa y en Lo que llevo. Una combinación nueva se agrega en `SYNERGIES` y en `src/atraco/combos.ts`, y necesita su prueba en `revisaCombos.ts`.
+- **En cada lugar solo sale lo que ahí sirve** (`sirve`): `NO_EN_SIN_FIN` quita de las cajas y del mercado lo que ayuda con llaves, mapas, tiendas o jefes de piso, y `NO_EN_TREN`, los mapas del banco. Al agregar un objeto pregunta si sirve sin pisos.
+- **La comida del suelo es casi toda la cura de un atraco** (cerca de 9 de cada 10 corazones). Cualquier objeto que la haga salir más seguido pesa mucho más de lo que parece: mídelo antes de publicarlo.
+
+### Los retos (`src/retos/`)
+
+Cada piso del banco, tramo del tren y piso de la sucursal trae un reto opcional. Cumplirlo paga migajas (monedas en el último piso); perderlo no quita nada. `RETOS` dice qué pide cada uno, cuándo puede salir y cómo se cumple; solo miran la partida, nunca cambian una regla. Sale del código del banco, así que el mismo código trae los mismos retos. Con amigos cada quien lleva la cuenta del suyo. En Sin fin no hay.
+
+### Los logros (`src/logros/`)
+
+`LOGROS` tiene los 31: qué piden, cómo se cuenta y qué dan, monedas o ropa que no se vende. Casi todos salen de la carrera, así que lo de antes ya cuenta; lo que la carrera no apunta vive en su cajón (`duckheist_logros`), que sube a la cuenta con lo demás. Un logro se cobra una sola vez aunque se cierre el juego en medio.
+
+### La sucursal (`src/sucursal/`)
+
+El atraco corto: tres pisos chicos (20 a 22 por dentro), sin fuga, sin preso y con su propio jefe, El Cochinito.
+
+- **Se entra con un arma y dos objetos** (`daMochila`, en el motor): uno de ataque y uno de defensa, los mismos con el mismo código. Sin eso los tres pisos se pasaban con la pistola y casi nadie los ganaba.
+- **Tiene sus propias marcas** (`marcas.ts`, cajón `duckheist_sucursal`). Ganar aquí no abre Loco ni Se busca, y no mueve los récords del banco ni del tren.
+- El mapa lo arma `mapa.ts` con las mismas reglas de puertas que el banco, el jefe se dibuja en `src/jefes/` como los demás, y la parte `sucursal` de la revisión lo prueba todo.
+- Se mide con `tools/tren_prueba.cjs dureza <dirección> 48 normal pc sucursal`.
+
 ### Las salas (`src/salas/`)
 
 | Archivo | Qué hace |
@@ -152,7 +179,7 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, armas de cerca, combinaciones, alerta, guardias y sus estilos, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|cerca|combos|equilibrio|taller|alerta|guardias|estilos|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, armas de cerca, combinaciones, alerta, guardias y sus estilos, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|cerca|combos|objetos|retos|logros|sucursal|equilibrio|taller|alerta|guardias|estilos|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.

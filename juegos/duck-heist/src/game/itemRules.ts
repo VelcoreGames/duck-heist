@@ -70,7 +70,7 @@ export const NEW_PASSIVE_ITEMS: PassiveRow[] = [
   ['aerodynamic_feather','PLUMA AERODINÁMICA','Tus tiros van 30% más rápido y más lejos. +8% de daño.',1,'Ahora con menos resistencia.',{projectileSpeed:.3,damageScale:.08}],
   ['running_feet','PATAS DE CARRERA','+12% velocidad de movimiento.',1,'Sin dejar de parecer culpable.',{speed:.12}],
   ['wholegrain','PAN INTEGRAL','La comida cura un 50% más.',2,'Fibra y antecedentes.',{healing:.5}],
-  ['suspicious_seeds','SEMILLAS SOSPECHOSAS','Los guardias sueltan comida más seguido.',0,'No preguntes qué crece.',{foodLuck:.045}],
+  ['suspicious_seeds','SEMILLAS SOSPECHOSAS','Los guardias sueltan comida más seguido.',0,'No preguntes qué crece.',{foodLuck:.03}],
   ['tactical_napkin','SERVILLETA TÁCTICA','Bloquea el primer proyectil de cada sala.',2,'Limpia incluso las balas.',{roomShield:1}],
   ['stolen_helmet','CASCO DE POLICÍA ROBADO','Chocar con un policía duele la mitad.',1,'Un préstamo sin permiso.',{contactReduction:.5}],
   ['fortunate_plume','PLUMA CON SUERTE','+8% probabilidad de crítico.',1,'La suerte tiene plumas.',{crit:.08}],

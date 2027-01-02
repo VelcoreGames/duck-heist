@@ -64,9 +64,9 @@ export function revisaObjetos(prueba: Prueba) {
   prueba('objetos, el Huevo rebotador voltea hacia un guardia', () => {
     const f = (i: string[]) => { const e = motorDe(P, i), g = guardia(e, 250, 300, { speed: 0 }); corre(e, 900, () => apunta(e, 120, 20)); return vida(g); }, a = f([]), b = f(['bouncing_egg']); return (a > 0 || b <= 0) && `tirando a la pared: ${a} y ${b}`;
   });
-  prueba('objetos, el Imán de pan cura medio corazón con 100 migajas, una vez por sala', () => {
+  prueba('objetos, el Imán de pan cura medio corazón con 150 migajas, una vez por sala', () => {
     const e = motorDe(P, ['bread_magnet']), c = getContentOf(e); e.player.hp = 2; const suelta = (n: number) => { c.pickups.push({ x: 122, y: 176, type: 'crumb', value: n, lifetime: 999 }); corre(e, 30); };
-    suelta(60); const a = e.player.hp; suelta(60); const b = e.player.hp; suelta(150); return (a !== 2 || b !== 2.5 || e.player.hp !== 2.5) && `${a}, ${b} y ${e.player.hp}`;
+    suelta(90); const a = e.player.hp; suelta(70); const b = e.player.hp; suelta(200); return (a !== 2 || b !== 2.5 || e.player.hp !== 2.5) && `${a}, ${b} y ${e.player.hp}`;
   });
   prueba('objetos, las Migajas magnéticas recargan tu objeto solo peleando', () => {
     const f = (con: boolean) => { const e = motorDe(P, ['magnetic_crumbs']), c = getContentOf(e); if (con) guardia(e, 420, 60, { speed: 0 }); e.player.activeItem = 'bread_bomb'; e.player.activeItemCooldown = 400; for (let i = 0; i < 5; i++) c.pickups.push({ x: 122, y: 176, type: 'crumb', value: 1, lifetime: 999 }); corre(e, 30); return 400 - e.player.activeItemCooldown; }, a = f(false), b = f(true); return (a > 31 || b < 90) && `${a} y ${b}`;
@@ -113,5 +113,5 @@ export function revisaObjetos(prueba: Prueba) {
   });
   prueba('sin fin, lo que pega por su cuenta crece con la alerta', () => { const e = sinFin(); e.endless.alert = 0; const a = crece(e); e.endless.alert = 5; return (a !== 1 || crece(e) < 2.5) && `${a} y ${crece(e)}`; });
   prueba('tren, los mapas no salen', () => { const e = enPiso(motorDe(), TREN), l = eligiblePassives(e); return [...NO_EN_TREN].filter(i => l.includes(i)); });
-  prueba('objetos, un atraco guardado antes sigue contando lo suyo', () => { const e = motorDe(P, ['bread_magnet', 'extra_butter']); delete e.player.imanVa; delete e.player.imanSala; enterRoom(e, e.currentKey, null); getContentOf(e).pickups.push({ x: e.player.x + 7, y: e.player.y + 8, type: 'crumb', value: 120, lifetime: 999 }); e.player.hp = 1; corre(e, 30); return (e.player.hp !== 1.5 || getBuild(e.player).bounces !== 1) && `${e.player.hp}`; });
+  prueba('objetos, un atraco guardado antes sigue contando lo suyo', () => { const e = motorDe(P, ['bread_magnet', 'extra_butter']); delete e.player.imanVa; delete e.player.imanSala; enterRoom(e, e.currentKey, null); getContentOf(e).pickups.push({ x: e.player.x + 7, y: e.player.y + 8, type: 'crumb', value: 160, lifetime: 999 }); e.player.hp = 1; corre(e, 30); return (e.player.hp !== 1.5 || getBuild(e.player).bounces !== 1) && `${e.player.hp}`; });
 }
