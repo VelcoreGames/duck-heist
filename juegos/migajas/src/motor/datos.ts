@@ -9,24 +9,35 @@ export const HAMBRE_POR_SEGUNDO = .27, VIDA_MAX = 100, HAMBRE_MAX = 100;
 export const CABEN = 4;
 
 // ---- lo que se lleva en la mochila
-export const COSAS = ['madera', 'piedra', 'fibra', 'cobre', 'hierro', 'trigo', 'baya', 'platano', 'pescado', 'pan', 'pan_platano', 'pan_bayas', 'empanada'] as const;
+export const COSAS = ['madera', 'piedra', 'fibra', 'cobre', 'hierro', 'trigo', 'baya', 'platano', 'pescado', 'pan', 'pan_platano', 'pan_bayas', 'empanada', 'vino', 'flor', 'ramo', 'perla', 'anillo'] as const;
 export type Cosa = typeof COSAS[number];
 export type Bolsa = Partial<Record<Cosa, number>>;
 export const NOMBRE_COSA: Record<Cosa, [uno: string, varios: string]> = {
   madera: ['madera', 'maderas'], piedra: ['piedra', 'piedras'], fibra: ['fibra', 'fibras'], cobre: ['cobre', 'cobres'], hierro: ['hierro', 'hierros'], trigo: ['trigo', 'trigos'], baya: ['baya', 'bayas'], platano: ['plátano', 'plátanos'],
   pescado: ['pescado', 'pescados'], pan: ['pan', 'panes'], pan_platano: ['pan de plátano', 'panes de plátano'], pan_bayas: ['pan de bayas', 'panes de bayas'], empanada: ['empanada', 'empanadas'],
+  vino: ['botella de vino', 'botellas de vino'], flor: ['flor', 'flores'], ramo: ['ramo de flores', 'ramos de flores'], perla: ['perla', 'perlas'], anillo: ['anillo de bodas', 'anillos de bodas'],
 };
 export const cuantas = (c: Cosa, n: number) => `${n} ${NOMBRE_COSA[c][n === 1 ? 0 : 1]}`;
 
-export type Efecto = 'veloz' | 'fuerte' | 'abrigado';
+export type Efecto = 'veloz' | 'fuerte' | 'abrigado' | 'alegre' | 'enamorado';
 export const EFECTOS: Record<Efecto, { nombre: string; dice: string }> = {
   veloz: { nombre: 'Veloz', dice: 'Caminas más rápido' }, fuerte: { nombre: 'Fuerte', dice: 'Pegas más duro y cortas más rápido' }, abrigado: { nombre: 'Abrigado', dice: 'La tormenta no te quita vida' },
+  alegre: { nombre: 'Con copas', dice: 'Coqueteas con más soltura, pero caminas chueco' }, enamorado: { nombre: 'Con el corazón lleno', dice: 'Sanas mucho más rápido' },
 };
 /** Lo que se come: cuánto llena, cuánto cura y qué efecto deja. */
 export const COMIDA: Partial<Record<Cosa, { hambre: number; vida: number; efecto?: Efecto; dura?: number }>> = {
   baya: { hambre: 6, vida: 1 }, platano: { hambre: 11, vida: 2 }, pescado: { hambre: 14, vida: 3 },
   pan: { hambre: 38, vida: 10 }, pan_platano: { hambre: 45, vida: 14, efecto: 'veloz', dura: 60 }, pan_bayas: { hambre: 45, vida: 14, efecto: 'fuerte', dura: 60 }, empanada: { hambre: 55, vida: 20, efecto: 'abrigado', dura: 120 },
+  vino: { hambre: 5, vida: 8, efecto: 'alegre', dura: 90 },
 };
+/** Lo que se hace a mano o en la fragua para regalar. */
+export const DETALLES: Record<'ramo' | 'anillo', { nombre: string; sirve: string; pide: Bolsa; fragua?: boolean }> = {
+  ramo: { nombre: 'Ramo de flores', sirve: 'Para pedirle a alguien que ande contigo', pide: { flor: 5, fibra: 1 } },
+  anillo: { nombre: 'Anillo de bodas', sirve: 'Para pedir matrimonio. Se forja con una perla', pide: { perla: 1, cobre: 3 }, fragua: true },
+};
+export type Detalle = keyof typeof DETALLES;
+/** Qué tan seguido sale una perla al pescar. */
+export const PERLA = .07;
 export type Receta = 'pan' | 'pan_platano' | 'pan_bayas' | 'empanada';
 export const RECETAS: Record<Receta, { nombre: string; pide: Bolsa }> = {
   pan: { nombre: 'Pan', pide: { trigo: 2, madera: 1 } },
@@ -62,6 +73,8 @@ export const esAgua = (s: number) => s < 2;
 // ---- lo que está parado en una casilla
 export const C = {
   nada: 0, arbol: 1, palmera: 2, palmera_sola: 3, arbusto: 4, arbusto_solo: 5, roca: 6, hierba: 7, trigo: 8, pena: 9, veta_cobre: 10, veta_hierro: 11, tocon: 12, botella: 13, flor: 14, tronco: 15, piedrita: 16,
+  // Del pueblo: no se quita ni se rompe
+  redes: 17, carreta: 18, lapida: 19, estufa: 20, tapete: 21, faro: 22, yunque: 23, taller: 24, cama_p: 44, mesa_p: 45, silla_p: 46, arco: 47, muro_p: 55, puerta_p: 56, pozo: 57, banca: 58, cerca: 59, maceta: 60, barra: 61, estante: 62, letrero: 63,
   pared: 30, puerta: 31, fogata: 32, cama: 33, trigal: 34, horno: 35, barco: 36, trampa: 37, platanar: 38, banco: 39, cofre: 40, mesa: 41, silla: 42, fragua: 43,
   muro: 50, barril: 51, farol: 52, puesto: 53, horno_viejo: 54,
 } as const;
@@ -81,7 +94,7 @@ export const NATURAL: Partial<Record<Ide, Natural>> = {
   [C.veta_cobre]: { nombre: 'Veta de cobre', verbo: 'Picar', con: 'pico', pide: 1, vida: 10, solida: true, da: [['cobre', 2, 3]], queda: C.nada },
   [C.veta_hierro]: { nombre: 'Veta de hierro', verbo: 'Picar', con: 'pico', pide: 2, vida: 14, solida: true, da: [['hierro', 2, 3]], queda: C.nada },
   [C.tocon]: { nombre: 'Tocón', verbo: 'Arrancar', con: 'hacha', vida: 4, solida: false, da: [['madera', 1, 1]], queda: C.nada },
-  [C.flor]: { nombre: 'Flor', verbo: 'Recoger', con: 'mano', vida: 1, solida: false, da: [['fibra', 1, 1]], queda: C.nada },
+  [C.flor]: { nombre: 'Flor', verbo: 'Recoger', con: 'mano', vida: 1, solida: false, da: [['flor', 1, 2]], queda: C.nada, tarda: 240, vuelve: C.flor },
   [C.tronco]: { nombre: 'Madera del naufragio', verbo: 'Recoger', con: 'mano', vida: 1, solida: false, da: [['madera', 2, 2]], queda: C.nada },
   [C.piedrita]: { nombre: 'Piedra suelta', verbo: 'Recoger', con: 'mano', vida: 1, solida: false, da: [['piedra', 1, 1]], queda: C.nada },
 };
@@ -113,10 +126,11 @@ export const PIEZA_DE = Object.fromEntries(PIEZAS.filter(p => PIEZA[p].cosa).map
 const SOLIDAS = new Uint8Array(64);
 for (const [i, n] of Object.entries(NATURAL)) SOLIDAS[+i] = n.solida ? 1 : 0;
 for (const p of PIEZAS) if (PIEZA[p].cosa) SOLIDAS[PIEZA[p].cosa] = PIEZA[p].solida ? 1 : 0;
-for (const c of [C.muro, C.barril, C.farol, C.puesto, C.horno_viejo]) SOLIDAS[c] = 1;
+for (const c of [C.muro, C.barril, C.farol, C.puesto, C.horno_viejo, C.redes, C.carreta, C.lapida, C.estufa, C.faro, C.yunque, C.taller, C.cama_p, C.mesa_p, C.muro_p, C.pozo, C.banca, C.cerca, C.maceta, C.barra, C.estante, C.letrero]) SOLIDAS[c] = 1;
 export const esSolida = (c: number) => SOLIDAS[c] === 1;
 /** Lo que cierra un cuarto. */
-export const cierra = (c: number) => c === C.pared || c === C.puerta || c === C.muro || c === C.pena;
+export const cierra = (c: number) => c === C.pared || c === C.puerta || c === C.muro || c === C.pena || c === C.muro_p || c === C.puerta_p;
+export const esPuerta = (c: number) => c === C.puerta || c === C.puerta_p;
 
 // ---- islas
 export const ISLAS = ['naufragio', 'cobre', 'hierro', 'puerto'] as const;
@@ -130,11 +144,15 @@ export const ISLA: Record<Isla, { nombre: string; dice: string; /** Jabalíes de
 export const PISTAS = 3;
 
 // ---- isleños
-export type Isleno = 'marea' | 'herrero';
+export type Isleno = 'chela' | 'marea' | 'herrero';
 export interface Trato { da: Bolsa; recibe?: Bolsa; plano?: Plano }
-export const ISLENO: Record<Isleno, { nombre: string; isla: Isla; saludo: string; tratos: Trato[] }> = {
-  marea: { nombre: 'Doña Marea', isla: 'cobre', saludo: 'Huele a pan. Hace años que aquí solo comemos sal. ¿Hacemos trueque?', tratos: [{ da: { pan: 2 }, recibe: { cobre: 3 } }, { da: { pescado: 3 }, recibe: { cobre: 2 } }, { da: { pan: 3 }, plano: 'trampa' }] },
-  herrero: { nombre: 'El Herrero Tuerto', isla: 'hierro', saludo: 'Con un ojo veo el hierro y con la nariz, tu pan. Habla.', tratos: [{ da: { pan: 2 }, recibe: { hierro: 2 } }, { da: { empanada: 1 }, recibe: { hierro: 3 } }, { da: { pan_bayas: 2 }, plano: 'platanar' }] },
+export const ISLENO: Record<Isleno, { nombre: string; isla: Isla; /** Uno distinto cada día. */ saludo: string[]; tratos: Trato[] }> = {
+  chela: { nombre: 'Doña Chela', isla: 'naufragio', saludo: ['Aquí se paga con pan, que el dinero no se come. ¿Qué te sirvo?', 'Enterré a dos maridos y a los dos los conocí en esa mesa. Tú siéntate donde quieras.', 'El vino suelta la lengua. Si vas a hablar con alguien que te gusta, tómate una, no tres.', 'Esa perla me la dejó un marinero en prenda. Nunca volvió por ella. Nunca vuelven.'],
+    tratos: [{ da: { pan: 1 }, recibe: { vino: 1 } }, { da: { pan: 1 }, recibe: { flor: 3 } }, { da: { pan: 2 }, recibe: { madera: 10 } }, { da: { pan: 5 }, recibe: { perla: 1 } }] },
+  marea: { nombre: 'Doña Marea', isla: 'cobre', saludo: ['Huele a pan. Hace años que aquí solo comemos sal. ¿Hacemos trueque?', 'La mina se tragó a mi hijo el invierno pasado. Desde entonces vendo todo lo que brilla y no me quedo nada.', 'Te ves mejor que ayer. El hambre envejece más que el mar.', 'Rancio me debe tres costales de harina y una disculpa. La harina ya la di por perdida.'],
+    tratos: [{ da: { pan: 2 }, recibe: { cobre: 3 } }, { da: { pescado: 3 }, recibe: { cobre: 2 } }, { da: { pan: 1 }, recibe: { vino: 1 } }, { da: { pan: 3 }, plano: 'trampa' }] },
+  herrero: { nombre: 'El Herrero Tuerto', isla: 'hierro', saludo: ['Con un ojo veo el hierro y con la nariz, tu pan. Habla.', 'El ojo lo perdí por mirón. No preguntes de quién era la ventana.', 'Una hoja se forja a golpes. La gente también, pero esa no siempre aguanta.', 'Le hice una cerradura a Rancio. Nadie pone tres cerrojos si duerme tranquilo.'],
+    tratos: [{ da: { pan: 2 }, recibe: { hierro: 2 } }, { da: { empanada: 1 }, recibe: { hierro: 3 } }, { da: { vino: 1 }, recibe: { hierro: 2 } }, { da: { pan_bayas: 2 }, plano: 'platanar' }] },
 };
 export const NOMBRE_PLANO: Record<Plano, string> = { trampa: 'Plano de la trampa de púas', platanar: 'Semillas de platanar' };
 
@@ -145,7 +163,7 @@ export const VIAJE_TORMENTA = 25;
 
 // ---- historia
 export const BITACORA: [titulo: string, texto: string][] = [
-  ['Hoja 1 de la bitácora', 'Noche 3. Mi socio duerme. Mañana se queda en la isla del naufragio y en el puerto diré que se ahogó. La masa madre ya viaja en mi baúl: cien años de trabajo ajeno, y ahora son míos. Don Rancio.'],
-  ['Hoja 2 de la bitácora', 'Día 9. El pan no me sube. Sigo la receta letra por letra y lo que sale del horno es piedra. La masa se apaga en mis manos, como si supiera de quién era. Pongo rumbo al norte, donde nadie me conozca.'],
-  ['Hoja 3 de la bitácora', 'Día 21. Abrí mi panadería en un puerto escondido, entre los peñascos negros. Con hambre, la gente paga lo que sea por un pan duro. Quien junte estas tres hojas sabrá llegar. Por eso las tiré al mar.'],
+  ['Hoja 1 de la bitácora', 'Noche 3. Mi socio duerme con la puerta abierta, como duermen los que no le deben nada a nadie. Le eché láudano al vino. Mañana lo bajamos en la isla del naufragio y en el puerto diré que se ahogó. La masa madre ya viaja en mi baúl: cien años de trabajo ajeno, y desde hoy son míos. Rancio.'],
+  ['Hoja 2 de la bitácora', 'Día 9. El pan no me sube. Sigo la receta letra por letra y del horno sale piedra. Anoche bebí hasta ver doble y le grité a la masa como se le grita a quien ya se fue. Se apaga en mis manos. Sabe de quién era. Pongo rumbo al norte, donde nadie me conozca.'],
+  ['Hoja 3 de la bitácora', 'Día 21. Abrí mi panadería en un puerto escondido, entre peñascos negros. Con hambre, la gente paga lo que sea por un pan duro, y el que no tiene con qué pagar, firma. Ya no duermo. Quien junte estas tres hojas sabrá llegar. A lo mejor por eso las tiré al mar.'],
 ];

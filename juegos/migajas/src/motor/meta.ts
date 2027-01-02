@@ -17,6 +17,7 @@ export function meta(m: Motor, j: Jugador): Meta | null {
   if (!h['pone:horno'] && !m.hay(isla, C.horno)) return pieza('horno', 'Construye un horno', 'Búscalo en Construir y ponlo cerca de ti');
   if (!h.hornea) return { id: 'pan', titulo: 'Hornea tu primer pan', dice: 'Corta trigo y acércate al horno', pide: { trigo: 2, madera: 1 }, icono: 'cosa:pan' };
   if (!h['pone:fogata']) return pieza('fogata', 'Prende una fogata', 'De noche ahuyenta a los jabalíes');
+  if (isla === 'naufragio' && !h.saluda && t.pueblo) return { id: 'pueblo', titulo: 'Busca Caleta Vieja', dice: 'Sigue la vereda: hay un pueblo y gente con quien hablar', icono: 'signo:platica' };
   if (!h['pone:cama']) return pieza('cama', 'Hazte una cama', 'Duerme en la noche y amanece de una vez');
   if (!h['pone:banco']) return pieza('banco', 'Pon una mesa de trabajo', 'Con ella haces cofres y muebles');
   if (!h['pone:cofre']) return pieza('cofre', 'Pon un cofre', 'Si mueres, despiertas junto a él');
@@ -29,5 +30,5 @@ export function meta(m: Motor, j: Jugador): Meta | null {
   if (!hoja(2)) return isla === 'hierro' ? { id: 'hoja3', titulo: 'Busca la botella en la playa', dice: 'Trae la última hoja de la bitácora', icono: 'signo:hoja' } : { id: 'vehierro', titulo: 'Viaja a la Isla de Hierro', dice: 'Ahí los jabalíes vienen acorazados', icono: 'signo:barco' };
   if (j.niv.armadura < 2) return util('armadura', 2, 'Don Rancio pega duro. Se forja junto a la fragua');
   if (isla === 'puerto') return { id: 'rancio', titulo: 'Enfrenta a Don Rancio', dice: 'Espera a que ataque y pégale cuando se descuide', icono: 'util:espada:3' };
-  void t; return n >= PISTAS ? { id: 'vepuerto', titulo: 'Viaja al Puerto del Traidor', dice: 'Lleva pan y tu mejor equipo', icono: 'signo:barco' } : null;
+  return n >= PISTAS ? { id: 'vepuerto', titulo: 'Viaja al Puerto del Traidor', dice: 'Lleva pan y tu mejor equipo', icono: 'signo:barco' } : null;
 }

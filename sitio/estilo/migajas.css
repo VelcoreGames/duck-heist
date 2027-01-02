@@ -15,7 +15,7 @@
 
 /* El campamento: migajas.js lo pinta a la hora que marca la barra. Sin código queda la tarde, quieta */
 .campo{position:relative;min-height:min(780px,calc(100svh - var(--alto-barra)));display:flex;background:#141a10;color:#fff;overflow:hidden}
-.cielo{position:absolute;inset:0;background:url("/media/migajas/campo-tarde-v1.webp") 70% 50%/auto max(840px,100%) no-repeat;image-rendering:pixelated}
+.cielo{position:absolute;inset:0;background:url("/media/migajas/campo-tarde-v2.webp") 70% 50%/auto max(840px,100%) no-repeat;image-rendering:pixelated}
 .cielo canvas{display:block;width:100%;height:100%}
 .cielo::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,11,8,.9),rgba(18,11,8,.76) 32%,transparent 60%)}
 .campo>.caja{position:relative;display:grid;grid-template-rows:1fr auto;gap:36px;padding-block:clamp(44px,5vw,76px) clamp(26px,3vw,40px)}
@@ -29,8 +29,8 @@
 .hora input:active{cursor:grabbing}
 .hora input::-webkit-slider-runnable-track{height:12px;border:3px solid #120b08;background:linear-gradient(90deg,#8fb04a,#c98a3a 48%,#8a4a30 60%,#22364a 88%)}
 .hora input::-moz-range-track{height:6px;border:3px solid #120b08;background:linear-gradient(90deg,#8fb04a,#c98a3a 48%,#8a4a30 60%,#22364a 88%)}
-.hora input::-webkit-slider-thumb{appearance:none;width:48px;height:48px;margin-top:-21px;border:0;background:url("/media/migajas/cosas-v1.png") calc(-48px*var(--s,9)) 0/auto 48px no-repeat;image-rendering:pixelated}
-.hora input::-moz-range-thumb{width:48px;height:48px;border:0;border-radius:0;background:url("/media/migajas/cosas-v1.png") calc(-48px*var(--s,9)) 0/auto 48px no-repeat;image-rendering:pixelated}
+.hora input::-webkit-slider-thumb{appearance:none;width:48px;height:48px;margin-top:-21px;border:0;background:url("/media/migajas/cosas-v2.png") calc(-48px*var(--s,9)) 0/auto 48px no-repeat;image-rendering:pixelated}
+.hora input::-moz-range-thumb{width:48px;height:48px;border:0;border-radius:0;background:url("/media/migajas/cosas-v2.png") calc(-48px*var(--s,9)) 0/auto 48px no-repeat;image-rendering:pixelated}
 .hora input.de-noche{--s:10}
 @media (max-width:900px){
   .campo{display:block;min-height:0;background:#1a120e}
@@ -49,6 +49,33 @@
 @media (max-width:1000px){.mig-como{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:620px){.mig-como{grid-template-columns:minmax(0,1fr)}}
 
+/* La gente del pueblo: ocho retratos y lo que te dicen */
+.cara{display:block;background:url("/media/migajas/gente-v2.webp") calc(var(--n)*100%/7) 0/800% 200% no-repeat;image-rendering:pixelated;aspect-ratio:160/176}
+.mig-pueblo>.caja{display:grid;gap:clamp(30px,3.4vw,50px)}
+.gente{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px clamp(22px,2.6vw,40px);align-items:stretch}
+.gente ul{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;list-style:none;margin:4px;padding:0}
+.gente li button{display:block;width:100%;padding:0;border:4px solid #120b08;outline:4px solid #5a3722;background:radial-gradient(circle at 50% 38%,#5b4434,#2c1d16 72%);color:#f6e7c8;cursor:pointer}
+.gente li span{display:block;padding:7px 4px 11px;background:#241610;font:400 1.45rem/1 var(--letra)}
+.gente li button:hover{background:radial-gradient(circle at 50% 38%,#7a5a42,#3a261c 72%)}
+.gente li button[aria-selected="true"]{outline-color:#e0a640;background:radial-gradient(circle at 50% 38%,#b98a4a,#5a3722 76%)}
+.gente li button[aria-selected="true"] span{background:#e0a640;color:#22130c}
+.charla{display:grid;grid-template-columns:minmax(0,176px) minmax(0,1fr);grid-template-rows:auto 1fr auto;gap:16px 22px;margin:4px;padding:22px;border:8px solid #6d4127;outline:4px solid #120b08;background:#e9dcbf;color:#2e1c16}
+.charla>.cara{width:100%;border:4px solid #120b08;background-color:#4d382b;background-position-y:100%}
+.c-quien{align-self:center}.c-quien h3{font-size:2.3rem}
+.c-quien p{margin-top:8px;color:#5f4433}
+.charla blockquote{grid-column:1/-1;margin:0;padding:18px 20px 20px;border:3px solid #b99a68;background:#f5ecd6;font:400 1.75rem/1.18 var(--letra);min-height:5.1em;text-wrap:pretty}
+.c-ama{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;font:400 1.4rem/1 var(--letra)}
+.c-ama b{font-weight:400;color:#8a3a26}.c-ama>span{display:flex;flex-wrap:wrap;gap:8px 18px}.c-ama span span{display:flex;align-items:center;gap:8px}
+.mig-como.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1000px){.gente{grid-template-columns:minmax(0,1fr)}.mig-como.tres{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.gente ul{gap:12px}.gente li span{font-size:1.15rem;padding:6px 2px 9px}.charla{grid-template-columns:96px minmax(0,1fr);padding:16px 14px;gap:14px 16px}.c-quien h3{font-size:1.9rem}.charla blockquote{font-size:1.5rem}}
+
+/* Quién eres */
+.mig-tu .caja{display:grid;gap:clamp(24px,3vw,44px)}
+.mig-tu p{margin-top:16px;max-width:64ch;font-size:1.13rem;color:var(--tinta-2)}
+.mig-tu img{display:block;width:100%;max-width:1440px;height:auto}
+@media (max-width:760px){.mig-tu .caja{overflow:hidden}.mig-tu img{width:200%;max-width:none}}
+
 /* La casa */
 .mig-casa .caja,.mig-amigos .caja{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:30px clamp(30px,4.4vw,72px);align-items:center}
 .mig-casa p,.mig-amigos p{margin-top:18px;max-width:52ch;font-size:1.13rem;color:var(--tinta-2)}
@@ -66,12 +93,12 @@
 .mig-horno .caja{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.35fr);gap:30px clamp(30px,4.4vw,72px);align-items:start}
 .mig-horno .cab>p{color:#d9c2a0}
 .recetas{margin:4px;border:8px solid #6d4127;outline:4px solid #120b08;background:#e9dcbf;color:#2e1c16}
-.recetas>li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:16px 22px}
+.recetas>li{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:16px 22px}
 .recetas>li + li{border-top:2px solid #c6b18a}
 .recetas h3{font-size:1.9rem}
 .recetas p{margin-top:5px;color:#5f4433;max-width:38ch}
-.cosa{display:block;flex:none;width:calc(24px*var(--z,1));height:calc(24px*var(--z,1));background:url("/media/migajas/cosas-v1.png") calc(-24px*var(--z,1)*var(--n)) 0/auto 100% no-repeat;image-rendering:pixelated}
-.recetas>li>.cosa{--z:3}
+.cosa{display:block;flex:none;width:calc(24px*var(--z,1));height:calc(24px*var(--z,1));background:url("/media/migajas/cosas-v2.png") calc(-24px*var(--z,1)*var(--n)) 0/auto 100% no-repeat;image-rendering:pixelated}
+.recetas>li>.cosa{--z:4}
 .recetas ul{display:grid;gap:2px;min-width:136px}
 .recetas ul li{display:flex;align-items:center;gap:8px;font:400 1.35rem/1.15 var(--letra)}
 

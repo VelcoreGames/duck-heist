@@ -1,5 +1,6 @@
 // Junta lo de dos aparatos sin perder nada. Panaderos y mapas van por separado: de cada uno gana el más nuevo, y si un
 // mapa avanzó en los dos lados, el que pierde se queda como copia.
+import { completa } from '../motor/aspecto.ts';
 import { COSAS, UTILES, type Cosa } from '../motor/datos.ts';
 import type { MapaGuardado, Panadero } from '../motor/tipos.ts';
 
@@ -32,9 +33,9 @@ export const limpiaNombre = (t: unknown, largo = 14) => String(t ?? '').replace(
 /** Un panadero que llegó de fuera (otro aparato, un amigo): se queda solo lo que tiene sentido. */
 export function revisaPanadero(x: unknown): Panadero | null {
   const p = x as Partial<Panadero> | null; if (!p || typeof p !== 'object' || typeof p.id !== 'string' || !/^[\w-]{4,40}$/.test(p.id)) return null;
-  const a = (p.aspecto ?? {}) as unknown as Record<string, unknown>, n = (p.niv ?? {}) as unknown as Record<string, unknown>, e = (p.efectos ?? {}) as Record<string, unknown>, b = (p.bolsa ?? {}) as Record<string, unknown>;
-  return { id: p.id, nombre: limpiaNombre(p.nombre).trim() || 'Panadero', aspecto: { piel: Math.floor(num(a.piel, 0, 3)), pelo: Math.floor(num(a.pelo, 0, 4)), ropa: Math.floor(num(a.ropa, 0, 5)) }, vida: num(p.vida, 1, 100, 100), hambre: num(p.hambre, 0, 100, 100),
+  const n = (p.niv ?? {}) as unknown as Record<string, unknown>, e = (p.efectos ?? {}) as Record<string, unknown>, b = (p.bolsa ?? {}) as Record<string, unknown>;
+  return { id: p.id, nombre: limpiaNombre(p.nombre).trim() || 'Panadero', aspecto: completa(p.aspecto), vida: num(p.vida, 1, 100, 100), hambre: num(p.hambre, 0, 100, 100),
     bolsa: Object.fromEntries(COSAS.map(c => [c, Math.floor(num(b[c], 0, 99999))] as [Cosa, number]).filter(([, q]) => q > 0)), niv: Object.fromEntries(UTILES.map(u => [u, Math.floor(num(n[u], 0, 3))])) as unknown as Panadero['niv'],
-    efectos: Object.fromEntries((['veloz', 'fuerte', 'abrigado'] as const).map(k => [k, num(e[k], 0, 120)] as const).filter(([, t]) => t > 0)), creado: num(p.creado, 0, 1e14), cuando: num(p.cuando, 0, 1e14), ...(p.gano && { gano: true }) };
+    efectos: Object.fromEntries((['veloz', 'fuerte', 'abrigado', 'alegre', 'enamorado'] as const).map(k => [k, num(e[k], 0, 240)] as const).filter(([, t]) => t > 0)), creado: num(p.creado, 0, 1e14), cuando: num(p.cuando, 0, 1e14), ...(p.gano && { gano: true }) };
 }
 export const esMapa = (g: unknown): g is MapaGuardado => { const m = g as MapaGuardado | null; return !!m && m.v === 1 && typeof m.id === 'string' && typeof m.semilla === 'number' && typeof m.t === 'number' && typeof m.cuando === 'number' && !!m.islas && typeof m.islas === 'object'; };

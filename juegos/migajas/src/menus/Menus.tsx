@@ -5,16 +5,16 @@ import { LEMA } from '../casa.ts';
 import { instalar, useInstalacion, yaInstalada } from '../instalar.ts';
 import { ISLA, PISTAS } from '../motor/datos.ts';
 import { semillaDe } from '../motor/azar.ts';
-import type { Aspecto, Panadero } from '../motor/tipos.ts';
+import { alAzar, clave, type Aspecto, type Entero, completa } from '../motor/aspecto.ts';
+import type { Panadero } from '../motor/tipos.ts';
 import { ajenos, borraMapa, borraPanadero, CABEN_MAPAS, CABEN_PANADEROS, creaMapa, creaPanadero, mapas, nombraMapa, olvidaAjeno, oyeCaja, panaderos, ponPanadero, ultimo, vezCaja, type Ficha } from '../nube/caja.ts';
 import { entrarGoogle, entrarUsuario, estadoCuenta, hayGoogle, oyeCuenta, salir, sincroniza } from '../nube/cuenta.ts';
 import { limpiaNombre } from '../nube/junta.ts';
 import { bajaPorNombre, nombreDe, subePorNombre } from '../nube/nombre.ts';
 import { limpiaCodigo } from '../red/codigo.ts';
-import { PELOS, PIELES, ROPAS, ABAJO, DERECHA, ARRIBA, IZQUIERDA } from '../pinta/gente.ts';
-import { css } from '../pinta/lienzo.ts';
 import { logo, ponProtagonista, type NombreEscena } from '../pinta/escenas.ts';
 import { Boton, Cara, Figura, Hoja, Icono, Pregunta, Retrato } from '../piezas/Piezas.tsx';
+import { Creador } from '../piezas/Creador.tsx';
 import { Escena } from '../piezas/Escena.tsx';
 import { useAtras } from '../piezas/atras.ts';
 import { useMedida } from '../piezas/medida.ts';
@@ -26,6 +26,8 @@ import { campamento } from './campamento.ts';
 export type Entra = { panadero: Panadero; donde: { mapa: string } | { codigo: string } };
 type Que = null | 'mapas' | 'nuevo' | 'panaderos' | 'amigos' | 'ajustes' | 'cuenta';
 const useCaja = () => useSyncExternalStore(oyeCaja, vezCaja); export const useCuenta = () => useSyncExternalStore(oyeCuenta, estadoCuenta);
+/** Quien sale en el fondo mientras no hay panadero. */
+const NADIE: Aspecto = { piel: 0, pelo: 1, ropa: 0 };
 const MAPA_NUEVO = 'Mi isla', nombreLibre = () => { const ya = new Set(mapas().map(m => m.nombre)); if (!ya.has(MAPA_NUEVO)) return MAPA_NUEVO; for (let k = 2; ; k++) if (!ya.has(`${MAPA_NUEVO} ${k}`)) return `${MAPA_NUEVO} ${k}`; };
 const hace = (t: number) => { const s = (Date.now() - t) / 1000; return s < 90 ? 'hace un momento' : s < 3600 ? `hace ${Math.round(s / 60)} min` : s < 86400 ? `hace ${Math.round(s / 3600)} h` : s < 86400 * 2 ? 'ayer' : `hace ${Math.round(s / 86400)} días`; };
 
@@ -39,7 +41,7 @@ export function Menus({ alEntrar, codigo, otro }: { alEntrar: (e: Entra) => void
   const hecho = useRef(false); useEffect(() => { if (otro && !hecho.current) { hecho.current = true; estrena(); } }); // de "Empezar otro mapa", directo
   if (cuento) return <Historia alAcabar={cuento} />;
   const v = { quien, entra, visita, estrena, cierra: () => setQue(null), a: setQue };
-  return <div className="menu"><Fondo aspecto={quien?.aspecto ?? { piel: 0, pelo: 1, ropa: 0 }} />
+  return <div className="menu"><Fondo aspecto={quien?.aspecto ?? NADIE} />
     <main className="inicio"><header><h1><Logo /><span className="oculto">Migajas</span></h1><p className="lema">{LEMA}</p></header>
       <nav className="i-botones">{mapaU ? <Boton color="oro" grande className="principal" onClick={() => entra(mapaU)}><b>Seguir</b><small>{mapaU.nombre} · Día {mapaU.dia}</small></Boton> : <Boton color="oro" grande className="principal" onClick={() => estrena()}><b>Empezar</b></Boton>}
         <span className="par"><Boton icono="signo:mapa" onClick={() => setQue('mapas')}>Mapas</Boton><Boton icono="signo:amigos" onClick={() => setQue('amigos')}>Con amigos</Boton></span><span className="par"><Boton icono="signo:ajustes" onClick={() => setQue('ajustes')}>Ajustes</Boton><Boton icono="signo:cuenta" onClick={() => setQue('cuenta')}>{cuenta.quien ? 'Mi cuenta' : 'Entrar'}</Boton></span><Descarga /></nav></main>
@@ -53,7 +55,7 @@ export function Menus({ alEntrar, codigo, otro }: { alEntrar: (e: Entra) => void
 /** El logo, lo más grande que quepa en su caja sin salir chueco. */
 function Logo() { const r = useRef<HTMLSpanElement>(null), m = useMedida(), [k, setK] = useState(0); useEffect(() => { const o = new ResizeObserver(() => setK(Math.max(1, Math.floor(r.current!.clientWidth * m.dpr / ANCHO_LOGO)))); o.observe(r.current!); return () => o.disconnect(); }, [m.dpr]); return <span ref={r} className="logo">{k > 0 && <Figura clave="logo" f={() => logo()} alto={ALTO_LOGO * k / m.dpr / m.rem} />}</span>; }
 const L0 = logo(), ANCHO_LOGO = L0.w, ALTO_LOGO = L0.h;
-function Fondo({ aspecto }: { aspecto: Aspecto }) { const z = useRef<HTMLDivElement>(null), a = useRef<HTMLCanvasElement>(null), b = useRef<HTMLCanvasElement>(null), { piel, pelo, ropa } = aspecto; useEffect(() => campamento(z.current!, a.current!, b.current!, { piel, pelo, ropa }), [piel, pelo, ropa]); return <div className="fondo" ref={z} aria-hidden="true"><canvas ref={a} className="mundo" /><canvas ref={b} className="letras" /></div>; }
+function Fondo({ aspecto }: { aspecto: Aspecto }) { const z = useRef<HTMLDivElement>(null), a = useRef<HTMLCanvasElement>(null), b = useRef<HTMLCanvasElement>(null), k = clave(aspecto); useEffect(() => campamento(z.current!, a.current!, b.current!, aspecto), [k]); return <div className="fondo" ref={z} aria-hidden="true"><canvas ref={a} className="mundo" /><canvas ref={b} className="letras" /></div>; }
 function Guardado() { const c = useCuenta(); return <>{c.va === 'guardando' ? 'Guardando en tu cuenta…' : c.va === 'sin_red' ? 'Sin internet: se guarda al volver' : c.va === 'llena' ? 'Tu cuenta está llena: borra un mapa viejo' : `Guardado en la cuenta de ${c.nombre}`}</>; }
 /** La app de Android solo se ofrece en el navegador de un Android; en la computadora, instalar la página si el navegador deja. */
 function Descarga() {
@@ -106,9 +108,9 @@ function Panaderos({ yo, pon, cierra, nuevo }: { yo: Panadero | null; pon: (id: 
     {edita && <CreaPanadero de={edita} alCerrar={() => setEdita(null)} alHacer={() => setEdita(null)} />}{borra && <Pregunta titulo={`¿Borrar a ${borra.nombre}?`} si="Borrar" malo alNo={() => setBorra(null)} alSi={() => { borraPanadero(borra.id); setBorra(null); }}><p>Se pierden sus herramientas y lo que trae en la mochila. Tus mapas se quedan.</p></Pregunta>}</>;
 }
 function CreaPanadero({ de, alHacer, alCerrar, primero }: { de?: Panadero; alHacer: (p: Panadero) => void; alCerrar: () => void; primero?: boolean }) {
-  const [n, setN] = useState(de?.nombre ?? ''), [a, setA] = useState<Aspecto>(de?.aspecto ?? { piel: 0, pelo: 1, ropa: 0 }), [giro, setGiro] = useState(0), [anda, setAnda] = useState(false), [idea] = useState(() => NOMBRES[Math.floor(Math.random() * NOMBRES.length)]); useEffect(() => { const t = setInterval(() => setAnda(x => !x), 2600); return () => clearInterval(t); }, []);
-  const ya = () => { const q = n.trim() || idea; if (de) { const p = { ...de, nombre: q, aspecto: a, cuando: Date.now() }; ponPanadero(p); alHacer(p); } else alHacer(creaPanadero(q, a)); }, tira = <K extends keyof Aspecto>(k: K, t: string, l: readonly (readonly number[])[]) => <div className="tira" role="radiogroup" aria-label={t}><span>{t}</span><span>{l.map((r, i) => <button key={i} type="button" role="radio" aria-checked={a[k] === i} aria-label={`${t} ${i + 1}`} className={a[k] === i ? 'va' : ''} style={{ background: css(r[3]) }} onClick={() => { suena('toca'); setA({ ...a, [k]: i }); }} />)}</span></div>;
-  return <Hoja titulo={de ? 'Cambiar panadero' : 'Tu panadero'} icono="signo:cuenta" mide="media" clase="creador" alCerrar={alCerrar} pie={<Boton color="oro" grande onClick={ya}>{de ? 'Guardar' : primero ? 'Empezar' : 'Crear'}</Boton>}><div className="c-dos"><div className="tarima"><Retrato aspecto={a} alto={11} lado={[ABAJO, DERECHA, ARRIBA, IZQUIERDA][giro % 4]} anda={anda} /><button type="button" className="redondo" aria-label="Girar" onClick={() => { suena('toca'); setGiro(giro + 1); }}><Icono q="signo:gira" t={1.5} /></button></div><form className="forma" onSubmit={e => { e.preventDefault(); ya(); }}><Campo titulo="Nombre" va={n} pon={v => setN(limpiaNombre(v))} placeholder={idea} />{tira('piel', 'Piel', PIELES)}{tira('pelo', 'Pelo', PELOS)}{tira('ropa', 'Ropa', ROPAS)}</form></div></Hoja>;
+  const [n, setN] = useState(de?.nombre ?? ''), [a, setA] = useState<Entero>(() => de ? completa(de.aspecto) : { ...alAzar(Math.random), gorro: 1, mandil: 1 }), [idea] = useState(() => NOMBRES[Math.floor(Math.random() * NOMBRES.length)]);
+  const ya = () => { const q = n.trim() || idea; if (de) { const p = { ...de, nombre: q, aspecto: a, cuando: Date.now() }; ponPanadero(p); alHacer(p); } else alHacer(creaPanadero(q, a)); };
+  return <Hoja titulo={de ? 'Cambiar panadero' : '¿Quién eres?'} icono="signo:espejo" mide="ancha" clase="h-creador" alCerrar={alCerrar} pie={<Boton color="oro" grande onClick={ya}>{de ? 'Guardar' : primero ? 'Empezar' : 'Crear'}</Boton>}><Creador aspecto={a} pon={setA} extra={<form onSubmit={e => { e.preventDefault(); ya(); }}><Campo titulo="Nombre" va={n} pon={v => setN(limpiaNombre(v))} placeholder={idea} /></form>} /></Hoja>;
 }
 
 // ---- cuenta
@@ -123,8 +125,10 @@ const G = () => <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="tru
 
 // ---- la historia del principio
 const CUENTO: [NombreEscena, string][] = [
-  ['panaderia', 'Tu pan era el mejor del puerto. El secreto estaba en un frasco: cien años de masa madre, guardada por tu familia.'], ['robo', 'Don Rancio, tu socio, te invitó a navegar para cerrar un trato. Esa noche, mientras dormías, se llevó el frasco.'],
-  ['abandono', 'Al amanecer te abandonó en una isla desierta. Nadie iba a buscarte: él mismo dio la noticia de tu muerte.'], ['despierta', 'Sobrevive. Construye un refugio. Levanta un barco. Y ve por lo que es tuyo.'],
+  ['panaderia', 'Tu pan era el mejor del puerto. El secreto era una masa madre de cien años: lo único que te dejó tu familia, además de las deudas.'],
+  ['robo', 'Don Rancio, tu socio, te invitó a navegar para festejar un trato. Brindaron. El láudano iba en tu copa, y esa noche se llevó la masa.'],
+  ['abandono', 'Al amanecer te bajó en una isla que no sale en los mapas. En el puerto lloró tu muerte, cobró el seguro y se quedó con tu horno.'],
+  ['despierta', 'Despertaste con arena en la boca. Toca comer, pasar las noches y dar con la gente que vive aquí. Después, un barco. Y al final, Rancio.'],
 ];
 export function Historia({ alAcabar }: { alAcabar: () => void }) {
   const [n, setN] = useState(0), sigue = () => { suena('pagina'); if (n + 1 < CUENTO.length) setN(n + 1); else alAcabar(); }, r = useRef(sigue); r.current = sigue; useAtras(() => n > 0 ? setN(n - 1) : alAcabar());

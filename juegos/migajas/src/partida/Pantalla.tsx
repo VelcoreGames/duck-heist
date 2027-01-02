@@ -12,11 +12,12 @@ import { medida, useMedida } from '../piezas/medida.ts';
 import { Boton, Cara, Cuesta, Icono, Tecla } from '../piezas/Piezas.tsx';
 import { completa, useGustos } from './Ajustes.tsx';
 import { Cofre, Construir, HojaLeida, Horno, MapaIsla, Mochila, Platica, Reto, Trueque, Viaje } from './Cuadros.tsx';
-import { AjustesDentro, Amigos, Fin, Final, Pausa, Red } from './Pausa.tsx';
+import { AjustesDentro, Amigos, CambiaAspecto, Fin, Final, Pausa, Red } from './Pausa.tsx';
 import { Partida } from './partida.ts';
+import { Boda, Vecino } from './Vecino.tsx';
 
 const CLIMA = { despejado: null, lluvia: ['signo:lluvia', 'Lluvia'], tormenta: ['signo:tormenta', 'Tormenta'] } as const;
-const ICONO_VERBO: [RegExp, string][] = [[/^Talar/, 'util:hacha:1'], [/^Picar/, 'util:pico:1'], [/^Pescar/, 'util:cana:1'], [/^(Atacar|Enfrentar|Pegar)/, 'signo:golpe'], [/^(Recoger|Arrancar|Bajar|Cosechar)/, 'signo:mano'], [/^(Leer)/, 'signo:hoja'], [/^(Viajar|Subir|Zarpar)/, 'signo:barco'], [/^(Hacer trueque|Hablar|Hornear)/, 'cosa:pan'], [/^(Dormir)/, 'pieza:cama'], [/^(Dar|Invitar|Darle)/, 'cosa:platano'], [/^(Abrir)/, 'pieza:cofre'], [/^(Usar|Forjar|Hacer)/, 'signo:construir']];
+const ICONO_VERBO: [RegExp, string][] = [[/^Talar/, 'util:hacha:1'], [/^Picar/, 'util:pico:1'], [/^Pescar/, 'util:cana:1'], [/^(Atacar|Enfrentar|Pegar)/, 'signo:golpe'], [/^(Recoger|Arrancar|Bajar|Cosechar)/, 'signo:mano'], [/^(Leer)/, 'signo:hoja'], [/^(Viajar|Subir|Zarpar)/, 'signo:barco'], [/^Hablar/, 'signo:platica'], [/^(Hacer trueque|Hornear)/, 'cosa:pan'], [/^(Dormir)/, 'pieza:cama'], [/^(Dar|Invitar|Darle)/, 'cosa:platano'], [/^(Abrir)/, 'pieza:cofre'], [/^(Usar|Forjar|Hacer)/, 'signo:construir']];
 const iconoDe = (v: string) => ICONO_VERBO.find(([r]) => r.test(v))?.[1] ?? 'signo:mano';
 
 export function Pantalla({ panadero, donde, alSalir }: { panadero: Panadero; donde: { mapa: string } | { codigo: string }; alSalir: (a?: 'otro') => void }) {
@@ -43,7 +44,7 @@ function Encima({ p, alSalir }: { p: Partida; alSalir: (a?: 'otro') => void }) {
 function Ventana({ p, alSalir }: { p: Partida; alSalir: (a?: 'otro') => void }) {
   const c = p.cuadro!; switch (c.q) {
     case 'mochila': return <Mochila p={p} />; case 'construir': return <Construir p={p} />; case 'horno': return <Horno p={p} i={c.i!} />; case 'cofre': return <Cofre p={p} i={c.i!} />; case 'viaje': return <Viaje p={p} />; case 'trueque': return <Trueque p={p} />; case 'hoja': return <HojaLeida p={p} n={c.n!} de={c.texto} />;
-    case 'reto': return <Reto p={p} />; case 'platica': return <Platica p={p} />; case 'mapa': return <MapaIsla p={p} />; case 'pausa': return <Pausa p={p} alSalir={alSalir} />; case 'ajustes': return <AjustesDentro p={p} />; case 'amigos': return <Amigos p={p} />; case 'red': return <Red p={p} alSalir={alSalir} />; case 'fin': return <Fin p={p} alSalir={alSalir} />; case 'final': return <Final p={p} alSalir={alSalir} />;
+    case 'vecino': return <Vecino key={c.v} p={p} v={c.v!} nueva={c.n === 1} />; case 'boda': return <Boda p={p} v={c.v!} />; case 'aspecto': return <CambiaAspecto p={p} />; case 'reto': return <Reto p={p} />; case 'platica': return <Platica p={p} />; case 'mapa': return <MapaIsla p={p} />; case 'pausa': return <Pausa p={p} alSalir={alSalir} />; case 'ajustes': return <AjustesDentro p={p} />; case 'amigos': return <Amigos p={p} />; case 'red': return <Red p={p} alSalir={alSalir} />; case 'fin': return <Fin p={p} alSalir={alSalir} />; case 'final': return <Final p={p} alSalir={alSalir} />;
   }
 }
 
