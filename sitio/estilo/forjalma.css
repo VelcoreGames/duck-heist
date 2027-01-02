@@ -39,9 +39,9 @@
 .forj-abajo>.caja{display:grid;gap:clamp(30px,3.4vw,50px)}
 .forj-abajo figure{order:-1}
 .forj-abajo video{aspect-ratio:2/1}
-.forj-abajo .forj-como{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px clamp(20px,2.6vw,38px)}
-@media (max-width:1000px){.forj-abajo .forj-como{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:620px){.forj-abajo .forj-como{grid-template-columns:minmax(0,1fr)}.forj-abajo video{aspect-ratio:16/10}}
+.forj-abajo .forj-como,.forj-combate .forj-como{grid-template-columns:repeat(4,minmax(0,1fr));gap:26px clamp(20px,2.6vw,38px)}
+@media (max-width:1000px){.forj-abajo .forj-como,.forj-combate .forj-como{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.forj-abajo .forj-como,.forj-combate .forj-como{grid-template-columns:minmax(0,1fr)}.forj-abajo video{aspect-ratio:16/10}}
 .peli video{border:4px solid #1c0a14;outline:4px solid #f0b050;background:#1c0a14}
 .peli .ver{background:#ffc23c;color:#2a0f18}
 .forj-como{display:grid;gap:26px}
@@ -80,8 +80,8 @@
 @keyframes tiembla{25%{translate:-7px 4px}50%{translate:6px -4px}75%{translate:-3px 2px}}
 @media (prefers-reduced-motion:reduce){.duelo.golpe img,.duelo.recibe{animation:none}}
 .forj-combate p{margin-top:18px;max-width:52ch;font-size:1.12rem;color:var(--fragua-tinta-2)}
-.forj-combate dl{grid-column:1/-1;grid-template-columns:repeat(3,minmax(0,1fr))}
-@media (max-width:900px){.forj-combate .caja,.forj-combate dl{grid-template-columns:minmax(0,1fr)}}
+.forj-combate dl{grid-column:1/-1}
+@media (max-width:900px){.forj-combate .caja{grid-template-columns:minmax(0,1fr)}}
 
 /* Las leyendas: cada arma en su vitrina, con su nombre y de dónde viene */
 .forj-leyendas .vitrina{margin-top:clamp(26px,3vw,42px)}
