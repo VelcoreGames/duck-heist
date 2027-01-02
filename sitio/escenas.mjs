@@ -7,7 +7,7 @@
  * El catálogo también usa estos videos: salen sobre el cartel que señalas.
  */
 export const ESCENAS = {
-  'duck-heist': { fondo: '#14122e', tinta: '#fff', video: 'duck-heist-v1', titulo: '<img class="px" src="/media/dh-logo-v6.png" width="564" height="84" alt="">' },
+  'duck-heist': { fondo: '#14122e', tinta: '#fff', video: 'duck-heist-v1', titulo: '<img class="px" src="/media/dh-logo-v7.png" width="564" height="84" alt="">' },
   zafo: { fondo: '#241631', luz: '#5b2f8f', tinta: '#fff', logo: true, celes: ['zafo/partida-ana-v1', 'zafo/partida-beto-v1', 'zafo/partida-lupe-v1'] },
   retumbo: { fondo: '#0f1a1c', tinta: '#fff6e6', video: 'retumbo-v2', titulo: '<svg viewBox="0 0 525 84"><use href="#m-ret"/></svg>' },
   forjalma: { fondo: '#1c0a1c', tinta: '#fff3dc', video: 'forjalma-v6', titulo: '<img class="px" src="/media/forj-nombre-v4.webp" width="255" height="65" alt="">' },

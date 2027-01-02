@@ -51,7 +51,7 @@ export const JUEGOS = [
     pagina: true,
     desde: '2026-11-25',
     colores: { muro: '#4a1626', acento: '#ffc23a', letra: '#3a1d1a' },
-    cartel: '<img class="logo-dh px" src="/media/dh-logo-v6.png" width="564" height="84" alt=""><img class="pollo px" src="/media/pato-frente-v7.png" width="176" height="232" alt="">',
+    cartel: '<img class="logo-dh px" src="/media/dh-logo-v7.png" width="564" height="84" alt=""><img class="pollo px" src="/media/pato-frente-v8.png" width="176" height="232" alt="">',
     imagen: '/media/og-duck-heist-v5.jpg',
     generos: ['Roguelite', 'Acción', 'Cooperativo'],
     palabras: 'pato patos pollito banco robo robar asalto disparos balazos armas tren pixel multijugador ducks chick robbery shooter guns',
