@@ -75,6 +75,8 @@ Tres reglas que no se rompen:
 
 Dónde está cada quien sale de la hora y de la semilla, así que con amigos no hay que mandarlo por la red.
 
+El pelo de los vecinos es de color natural. Desde la 0.3.5 (`gen` 4), muy de vez en cuando alguien lo trae teñido: cerca de uno de cada cuatro mapas tiene a una persona así, y lo platica (`tenido` en `motor/aldeas.ts`).
+
 Cada mapa dice de qué versión es (`gen`, en `motor/carta.ts`). Los de antes de la 0.3.3 conservan a su gente de siempre (Inés, Tomás y los demás, en `motor/vecinos.ts` y `motor/charlas.ts`) y sus tres pueblos de plano fijo (`motor/pueblo.ts`). En los de la 0.1.0 esos pueblos aparecieron solos, sin tocar lo que ya se construyó.
 
 ### Ligar
@@ -100,6 +102,19 @@ Si andas con alguien y le coqueteas a otra persona, se entera: hay que dar la ca
 - Hecho el barco, siempre hay uno en la orilla de la isla donde estés: nadie se queda varado. Si caes en el mar cuenta como caer en la isla de donde saliste.
 - Ya con la receta recuperada, cada horneada da dos.
 - Don Rancio tiene 80 de vida; con amigos, 48 más por cada uno.
+
+## Los menús
+Todas las ventanas se arman igual, con las piezas de `piezas/Piezas.tsx`:
+
+- `Hoja` es el marco: el título arriba y cerrar en la esquina. En la PC las grandes miden lo mismo; en el celular ocupan toda la pantalla.
+- `Riel` son las secciones, a la izquierda y siempre a la vista.
+- En medio se escoge (`Loseta`), y nunca se hace nada con solo escoger.
+- `Detalle` es la ficha de lo escogido, a la derecha. El botón dorado, que es lo principal de esa ventana, queda siempre en la misma esquina: la del pulgar. Lo que tienes y lo que pide se lee junto («12/8»).
+- En el celular, todo lo que se toca mide al menos 44 puntos y ninguna letra baja de 11.5. Si algo no cabe, se desliza y la orilla se desvanece.
+- En una tableta se usan las ventanas de la computadora con letras del tamaño del celular (`piezas/medida.ts`).
+- Con una ventana abierta, los avisos salen arriba, para no tapar los botones.
+
+Los ajustes viven en `gustos.ts` y solo sale lo de ese aparato: teclado y ratón en la PC; tamaño de botones, mano y vibración en el celular; pantalla completa donde existe. Las escenas `ajustes`, `ventanas` e `inicio` de `pruebas/navegador.cjs` (y sus versiones `_cel` y `_app`) tocan cada botón y revisan que cada ajuste haga lo que dice.
 
 ## Partes
 | Carpeta | Qué hace |

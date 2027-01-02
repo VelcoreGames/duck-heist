@@ -5,7 +5,7 @@ import { readFileSync } from 'node:fs';
 import { blanco } from '../src/motor/acciones.ts';
 import { aldea, CON_PUEBLO } from '../src/motor/aldeas.ts';
 import { deQuien, dondeEsta, gentePueblo, lazoDe, noPuede, parejaDe } from '../src/motor/amores.ts';
-import { alAzar, clave, completa, NOMBRE_PELO, RASGOS } from '../src/motor/aspecto.ts';
+import { alAzar, clave, completa, NOMBRE_PELO, TENIDO, RASGOS } from '../src/motor/aspecto.ts';
 import { CELOS, habla } from '../src/motor/charlas.ts';
 import { carta } from '../src/motor/carta.ts';
 import { C, DIA, N, VUELTA, type Isla } from '../src/motor/datos.ts';
@@ -15,6 +15,7 @@ import { enPueblo } from '../src/motor/pueblo.ts';
 import { comoVan, corazones, delPueblo, dondeEnPueblo, liga, LIGAN, nuevoLazo, PERSONA, type Quien } from '../src/motor/vecinos.ts';
 import { OFICIO } from '../src/motor/oficios.ts';
 import { revisaPanadero } from '../src/nube/junta.ts';
+import { voces } from '../src/motor/voces.ts';
 import { da, nuevo, pasa } from './ayuda.ts';
 
 const bien = (q: string | null) => assert.equal(q, null), no = (q: string | null, r: RegExp) => assert.match(q ?? 'sí se pudo', r), TRES: readonly Isla[] = CON_PUEBLO, semilla = (k: number) => (k * 2654435761) >>> 0;
@@ -50,8 +51,11 @@ test('todos son adultos, y cada quien tiene qué decir', () => {
     assert.ok(V!.charlas.length >= 5, v); assert.equal(V!.hola.length, 4); for (const q of [V!.primera, ...V!.hola.flat(), ...Object.values(V!.regalo), V!.ramoSi, V!.ramoNo, V!.anilloSi, V!.anilloNo, V!.votos, V!.ayuda, ...V!.beso, V!.celos, V!.perdona, V!.noPerdona, V!.adios, V!.ya, ...V!.liga.flat(2), ...V!.charlas.flatMap(c => [c.dice, ...c.r.flatMap(r => [r[0], r[2]])])]) limpio(q); for (const c of V!.charlas) { assert.equal(c.r.length, 3); assert.ok(c.r.some(r => r[1] > 0)); } assert.equal(new Set([...G!.ama, ...G!.gusta, ...G!.odia]).size, G!.ama.length + G!.gusta.length + G!.odia.length, v); } }
   assert.equal(CELOS.length, 3);
 });
-test('los vecinos llevan el pelo de color natural; los teñidos son solo del panadero', () => {
-  const TENIDO = ['Vino', 'Azul noche'].map(q => NOMBRE_PELO.indexOf(q)), vistos = new Set<number>(); assert.ok(!TENIDO.includes(-1)); for (let k = 1; k <= 300; k++) { const A = aldea(semilla(k)); for (const q of [...A.quienes.map(v => A.de[v]), ...Object.values(A.trato)]) vistos.add(q.aspecto.pelo); } for (const q of TENIDO) assert.ok(!vistos.has(q), `hay alguien con pelo ${NOMBRE_PELO[q]}`); assert.equal(vistos.size, NOMBRE_PELO.length - TENIDO.length, 'y salen todos los naturales');
+test('casi todos llevan el pelo de color natural; los pintados son raros, jóvenes y solo salen en los mapas nuevos', () => {
+  const vistos = new Set<number>(), pintan = (P: { aspecto: { pelo: number } }) => P.aspecto.pelo >= TENIDO; let gente = 0, raros = 0, mapas = 0; for (let k = 1; k <= 160; k++) {
+    const s = semilla(k), A = aldea(s), antes = aldea(s, 3); assert.ok(![...antes.quienes.map(v => antes.de[v]), ...Object.values(A.trato)].some(pintan), 'ni en los mapas de antes ni en los puestos'); const ellos = A.quienes.filter(v => pintan(A.de[v])); gente += A.quienes.length; raros += ellos.length; if (ellos.length) mapas++;
+    for (const v of A.quienes) { const P = A.de[v], Q = antes.de[v]; vistos.add(P.aspecto.pelo); if (!ellos.includes(v)) { assert.deepEqual(P, Q); continue; } assert.ok(P.papel === 'liga' && P.edad < 45 && !P.aspecto.gorro && !P.aspecto.barba && !P.senas.gorro && P.aspecto.peinado !== 1 && P.aspecto.peinado !== 11); assert.deepEqual([P.nombre, P.oficio, P.aspecto.piel, P.agenda], [Q.nombre, Q.oficio, Q.aspecto.piel, Q.agenda], 'lo demás es igual'); assert.ok(voces(A).de[v].voz!.hola[0][0].length > 20); }
+  } assert.ok(raros / gente > .015 && raros / gente < .05, `${raros} de ${gente}`); assert.ok(mapas / 160 > .2 && mapas / 160 < .42, `en ${mapas} de 160 partidas`); assert.equal(vistos.size, NOMBRE_PELO.length, 'y salen todos los colores');
 });
 test('cada partida nueva trae otra gente, otros pueblos y otras casas; la misma semilla, los mismos', () => {
   const nombres = new Set<string>(), pueblos = new Set<string>(), planos = new Set<string>(), caras = new Set<string>(); let gente = 0; for (let k = 1; k <= 60; k++) { const A = aldea(semilla(k)); for (const v of A.quienes) { const P = A.de[v]; gente++; nombres.add(P.nombre); caras.add(clave(completa(P.aspecto))); } for (const i of TRES) { pueblos.add(A.plano[i]!.nombre); planos.add(`${A.plano[i]!.w}x${A.plano[i]!.h}:${Array.from(A.plano[i]!.cosa).join('')}`); } }

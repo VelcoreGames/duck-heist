@@ -21,7 +21,7 @@ const CUERPO = .27, CAMINA = 3.7, ALCANZA = 2.3, GOLPE_CADA = .42;
 const giro = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 export const faltan = (b: Bolsa, pide: Bolsa) => (Object.entries(pide) as [Cosa, number][]).map(([c, n]) => [c, n - (b[c] ?? 0)] as const).filter(([, n]) => n > 0);
 export const alcanza = (b: Bolsa, pide: Bolsa) => !faltan(b, pide).length;
-export const diceFaltan = (b: Bolsa, pide: Bolsa) => `Te falta ${faltan(b, pide).map(([c, n]) => cuantas(c, n)).join(', ').replace(/, ([^,]*)$/, ' y $1')}`;
+export const diceFaltan = (b: Bolsa, pide: Bolsa) => { const l = faltan(b, pide); return `Te falta${l.length > 1 || l[0]?.[1] > 1 ? 'n' : ''} ${l.map(([c, n]) => cuantas(c, n)).join(', ').replace(/, ([^,]*)$/, ' y $1')}`; };
 const suma = (b: Bolsa, c: Cosa, n: number) => { const v = (b[c] ?? 0) + n; if (v > 0) b[c] = v; else delete b[c]; };
 const paga = (b: Bolsa, pide: Bolsa) => { for (const [c, n] of Object.entries(pide) as [Cosa, number][]) suma(b, c, -n); };
 
