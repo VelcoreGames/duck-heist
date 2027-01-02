@@ -97,7 +97,7 @@ Si andas con alguien y le coqueteas a otra persona, se entera: hay que dar la ca
 | `pruebas/` | Motor, y el juego en un navegador de verdad |
 
 ## El dibujo
-Una casilla mide 48 puntos (en la 1.0 eran 24). Todo sale de código: `pinta/lienzo.ts` dibuja manchas, tubos y rayas con luz de arriba a la izquierda y una rampa de color por material; `materiales.ts` hace tablas, sillares y tejas; `gente.ts` dibuja a cualquier persona desde su aspecto, y `retrato.ts` la misma persona de cerca, con gestos. Las pláticas suben la cámara para que se vea a los dos.
+Una casilla mide 48 puntos (en la 1.0 eran 24). Todo sale de código: `pinta/lienzo.ts` dibuja manchas, tubos y rayas con luz de arriba a la izquierda y una rampa de color por material; `materiales.ts` hace tablas, sillares y tejas; `gente.ts` dibuja a cualquier persona desde su aspecto, y `retrato.ts` la misma persona de cerca, con gestos. La gente mide 64 puntos desde la 3.1, un 30 % menos que antes: la cabeza y lo ancho son los de siempre y solo se acortan el torso y las piernas (`Bajito` y `BAJA`, en `gente.ts`). Lo que va a la altura de la cabeza, como los nombres o los corazones, se mide con `BAJA`. Las pláticas suben la cámara para que se vea a los dos.
 
 ## Queda para después, a propósito
 Oficios y niveles de los changos, habilidades del panadero, mejoras del barco, más muebles y armas, y cuevas.
