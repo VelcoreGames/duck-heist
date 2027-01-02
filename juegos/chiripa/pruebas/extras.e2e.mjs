@@ -86,7 +86,7 @@ const L = [
   }
 }),
 () => caso('estilos: se abren con logros y se ven en la mesa', async (s, abre) => {
-  const p = await abre(CHICO, { ch_logros: JSON.stringify({ guia: 1, sudoku: 1, hanoi: 1, senku: 1 }) }); await p.goto(`${s.url}?personaliza`); assert.equal(await p.locator('.estilos button:disabled').count(), 3 + 2 + 3 + 1);
+  const p = await abre(CHICO, { ch_logros: JSON.stringify({ guia: 1, sudoku: 1, hanoi: 1, senku: 1 }) }); await p.goto(`${s.url}?personaliza`); assert.equal(await p.locator('.estilos button:disabled').count(), 3 + 3 + 1);
   await p.getByRole('button', { name: 'Rayas' }).click(); await p.getByRole('button', { name: 'Cielo' }).click(); await p.getByRole('button', { name: 'Nogal' }).click(); await p.goto(`${s.url}?juego=damas`); await p.locator('.pie .boton').click(); await p.waitForTimeout(800);
   const [f, t, d] = await p.evaluate(() => [getComputedStyle(document.querySelector('.solo')).getPropertyValue('--j0').trim(), getComputedStyle(document.querySelector('.damas')).getPropertyValue('--cla').trim(), getComputedStyle(document.documentElement).getPropertyValue('--dorso')]); assert.equal(f, '#8fe3ff'); assert.equal(t, '#f0d8b0'); assert.match(d, /repeating-linear/);
 }),

@@ -1,18 +1,20 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { nombreIngles } from '../baraja';
-import { aro, chispas, estalla, quieto, sacude } from '../efectos';
+import { aro, chispas, estalla, polvo, quieto, sacude } from '../efectos';
 import { CartaInglesa } from '../piezas/Baraja';
 import { Dorso } from '../piezas/Naipe';
 import { suena } from '../sonidos';
 import { Mando, Mandos } from '../pantallas/Marco';
 import { SEMILLAS } from '../datos/semillas';
 import { usePartida, type Juega } from '../partida';
+import { tiembla } from '../reloj';
 import { useLuego } from '../piensa';
 import { conAyuda } from '../ayuda';
 import { FILA_P, FILA_T, ajuste, cara, cartas, ganoSoli, gusto, juntas, libre, mazo, mejorDe, movidas, mueve, nuevoSoli, num, seVale, sube, vueltasQuedan, yaSale, type Mov, type Soli } from '../reglas/solitarios';
 import { S } from '../textos';
 import { azar } from '../tipos';
 import { Dice, useDice } from './Tablero';
+import { estela } from './arrastra';
 
 /** Dónde va cada carta. `de` y `n`: de qué pila sale y cuántas se llevaría consigo. */
 interface Sitio { x: number; y: number; z: number; e: number; t: boolean; de: string; n: number; ve: boolean; }
@@ -127,6 +129,7 @@ export function Solitarios(p: Juega<Soli>) {
     suena('escoge'); setLleva({ de: s.de, n: s.n });
   };
   const enHueco = (k: string) => { if (k[0] === 'z') return saca(); if (!lleva || p.acabo) return; const v = { de: lleva.de, a: k, n: lleva.n }; if (seVale(e, v)) return juega(v); suena('error'); setLleva(null); };
+  const deja = useRef<(x: number, y: number) => void>(() => {}), giro = useRef(0);
   const baja = (ev: PointerEvent<HTMLButtonElement>, a: number) => {
     const s = m.c.get(a)!;
     if (trece || picos || s.t || !s.n || s.de === 'z' || p.acabo || (s.de[0] === 'm' && s.n > juntas(e, Number(s.de.slice(1))))) return;
@@ -137,15 +140,17 @@ export function Solitarios(p: Juega<Soli>) {
     const j = jala.current; if (!j) return;
     const dx = ev.clientX - j.x, dy = ev.clientY - j.y;
     if (!j.va && Math.hypot(dx, dy) < 8) return;
-    if (!j.va) { j.va = true; suena('escoge'); }
-    for (const a of j.l) { const n = nodos.current.get(a), s = m.c.get(a)!; if (n) { n.classList.add('jala'); n.style.transform = `translate(${s.x + dx}px, ${s.y + dy}px) scale(${s.e})`; } }
+    if (!j.va) { j.va = true; suena('escoge'); tiembla(10); deja.current = estela(); giro.current = 0; }
+    // Se ladea hacia donde la llevas y va dejando chispas.
+    giro.current += (Math.max(-9, Math.min(9, ev.movementX * 1.1)) - giro.current) * 0.25; deja.current(ev.clientX, ev.clientY);
+    for (const a of j.l) { const n = nodos.current.get(a), s = m.c.get(a)!; if (n) { n.classList.add('jala'); n.style.transform = `translate(${s.x + dx}px, ${s.y + dy}px) rotate(${quieto() ? 0 : giro.current}deg) scale(${s.e * 1.06})`; } }
   };
   const suelta = (ev: PointerEvent, cancela = false) => {
     const j = jala.current; if (!j?.va) return;
     for (const a of j.l) { const n = nodos.current.get(a), s = m.c.get(a)!; if (n) { n.classList.remove('jala'); n.classList.add('viaja'); n.style.transform = `translate(${s.x}px, ${s.y}px) scale(${s.e})`; setTimeout(() => n.classList.remove('viaja'), 300); } }
     // Cae en la pila más cercana donde se valga.
     const s = m.c.get(j.l[0])!, x = s.x + ev.clientX - j.x, y = s.y + ev.clientY - j.y, l = cancela ? [] : m.p.filter(q => seVale(e, { de: j.de, a: q.k, n: j.n })).map(q => ({ q, d: Math.abs(q.x - x) + Math.max(0, q.y - y - m.w * ALTO * 0.6, y - q.fin - m.w * ALTO) * 2 })).filter(r => r.d < m.w * 0.95).sort((a, b) => a.d - b.d);
-    if (l[0]) juega({ de: j.de, a: l[0].q.k, n: j.n }); else if (!cancela) suena('paso');
+    if (l[0]) { juega({ de: j.de, a: l[0].q.k, n: j.n }); const n = nodos.current.get(j.l[0]); tiembla(6); setTimeout(() => polvo(n), 230); } else if (!cancela) suena('paso');
   };
   const listo = !solo && yaSale(e), atorado = !gano && !movidas(e).length && !mazo(e);
   useLuego(solo && !gano, 95, () => { const v = sube(e); if (!v) { const s = mazo(e); if (s) g.pon(s); else setSolo(false); return; } suena('carta', { db: -6 }); g.pon(mueve(e, v)); }, e);

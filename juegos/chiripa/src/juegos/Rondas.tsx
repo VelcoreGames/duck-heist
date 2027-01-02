@@ -21,6 +21,7 @@ import { S } from '../textos';
 import { Mando } from '../pantallas/Marco';
 import { Ayuda, Trae } from './Cartas';
 import { Bando, Dice, useDice } from './Tablero';
+import { useArrastre } from './arrastra';
 import { useViajes } from './viajes';
 
 const nombreDe = (gente: number) => (j: number) => (j === 0 ? S.tu : gente === 2 ? S.ia : S.ia_n(j));
@@ -107,6 +108,7 @@ export function JBurro(p: Juega<Burro>) {
   useEffect(() => setPista(null), [e]);
   const pon = (x: Burro, s: Parameters<typeof suena>[0]) => { suena(s); g.pon(x, true); };
   const caja = (j: number) => raiz.current?.querySelector(`[data-j="${j}"]`), toma = () => { const s = tomaBurro(e); pon(s, e.mazo.length ? 'carta' : 'paso'); };
+  useArrastre(raiz, [{ de: '.manita button', a: '.ro-mesa', si: mia, suelta: c => { if (puedo.includes(c)) pon(tiraBurro(e, c), 'carta'); else { suena('error'); sacude(raiz.current?.querySelector('.ro-vuelta')); di('Esa no va: tiene que ser del mismo palo.'); } } }, { de: '.monton', a: '.manita', si: mia && e.mazo.length > 0, nueva: true, suelta: toma }]);
   useIa<number | null>(va && !mia && puedo.length > 0, 'burro', e, p.op.nivel, c => c !== null && pon(tiraBurro(e, c), 'carta'), 800);
   // Quien no tiene del palo, toma de una en una hasta que le salga.
   useLuego(va && !mia && !puedo.length, 480, toma, e);
@@ -147,6 +149,7 @@ export function JMentirosa(p: Juega<Mentirosa>) {
   useEffect(() => { if (!c) return; const t = setTimeout(() => { suena(c.lleva ? 'bien' : 'mal'); grita(caja(c.lleva), `+${e.monton.length}`, 'malo'); if (c.lleva && (c.duda === 0 || pu!.j === 0)) estalla(raiz.current?.querySelector('.ro-mesa'), undefined, 16); }, 700); return () => clearTimeout(t); }, [c]);
   useEffect(() => { if (e.gana !== null) p.termina({ gano: e.gana === 0, t: e.gana === 0 ? S.ganaste : gente > 2 ? S.ganaUno(nombre(e.gana)) : S.perdiste, sub: e.gana === 0 ? 'Te quedaste sin cartas y nadie te cachó.' : `Te quedaron ${e.manos[0].length}.` }, 1100); }, [e.gana]);
   const toca = (x: number) => { if (!pone) return; if (!van.includes(x) && van.length === 4) { suena('error'); return di('Cuatro es lo más que puedes poner.'); } suena('escoge'); setVan(van.includes(x) ? van.filter(y => y !== x) : [...van, x]); }, miente = van.some(x => numMentirosa(x) !== e.toca);
+  useArrastre(raiz, [{ de: '.manita button', a: '.me-mesa', si: pone, lleva: x => (van.includes(x) || van.length > 3 ? (van.includes(x) ? van : [x]) : [...van, x]), suelta: (_, _z, l) => haz(l) }]);
   return <div ref={raiz} className="mesa-solo">
     <Rivales n={gente} toca={e.gana === null && e.fase !== 've' ? e.turno : null} piensa nombre={nombre} lleva={j => <Trae n={e.manos[j].length} />} />
     <div className="pano-solo ro-mesa me-mesa">
@@ -154,7 +157,7 @@ export function JMentirosa(p: Juega<Mentirosa>) {
       <div className="me-dijo">{pu ? <><small>{pu.j === 0 ? 'Dijiste' : `${nombre(pu.j)} dice`}</small><b>{dichoMentirosa(pu.cartas.length, pu.dijo)}</b><div className="cartas">{pu.cartas.map((x, i) => <span key={`${e.n} ${i}`} data-ve={c ? (numMentirosa(x) === pu.dijo ? 'si' : 'no') : undefined}><span data-v={pu.j ? `p${e.n}-${i}` : x} data-de={pu.j ? `[data-j="${pu.j}"]` : undefined}>{c ? <CartaInglesa n={x} /> : <Dorso />}</span></span>)}</div></> : <><small>{pone ? 'Te toca poner' : `${nombre(e.turno)} pone`}</small><b className="me-toca">{DE_MENTIROSA[e.toca]}</b></>}</div>
     </div>
     <Dice t={c ? `${c.miente ? `¡Mentira! ${pu!.j === 0 ? 'Te cacharon' : `${nombre(pu!.j)} mentía`}` : `Era verdad: ${c.duda === 0 ? 'te equivocaste' : `${nombre(c.duda)} se equivocó`}`}.` : duda ? '¿Le crees?' : dice || (pone ? (van.length && conAyuda(p) ? (miente ? 'Vas a mentir. ¡Que no se note!' : 'Dices la verdad.') : `Escoge de una a cuatro. Las que pongas las dirás como ${DE_MENTIROSA[e.toca]}.`) : e.gana === null ? `Le toca a ${nombre(e.turno)}` : '')} />
-    <div data-j="0" className="manita" data-n={ancho(mano.length)} data-escoge={pone || undefined}>{mano.map((x, i) => <button key={x} type="button" data-suena="" disabled={!pone} data-va={conAyuda(p) && numMentirosa(x) === e.toca && e.fase === 'pone' ? '' : undefined} data-sel={van.includes(x) || undefined} aria-pressed={van.includes(x)} style={{ '--i': i } as never} aria-label={nombreIngles(x)} onClick={() => toca(x)}><span data-v={x} data-de=".me-monton"><CartaInglesa n={x} chica={mano.length > 14} /></span></button>)}</div>
+    <div data-j="0" className="manita" data-n={ancho(mano.length)} data-escoge={pone || undefined}>{mano.map((x, i) => <button key={x} type="button" data-suena="" data-k={x} disabled={!pone} data-va={conAyuda(p) && numMentirosa(x) === e.toca && e.fase === 'pone' ? '' : undefined} data-sel={van.includes(x) || undefined} aria-pressed={van.includes(x)} style={{ '--i': i } as never} aria-label={nombreIngles(x)} onClick={() => toca(x)}><span data-v={x} data-de=".me-monton"><CartaInglesa n={x} chica={mano.length > 14} /></span></button>)}</div>
     {duda ? <div className="mandos-solo"><button type="button" className="boton oscuro" data-suena="" data-pista={pista === false || undefined} onClick={() => haz(false)}>Le creo</button><button type="button" className="boton rojo" data-suena="" data-pista={pista === true || undefined} onClick={() => haz(true)}>¡Mentirosa!</button><Mando chico icono="foco" t={S.pista} alTocar={() => void pideJugada<boolean>('mentirosa', e, 'dificil').then(q => { if (g.va.current === e) { suena('prende'); setPista(q); } })} /></div>
       : <Ayuda apagado={!pone} alTocar={() => void pideJugada<number[]>('mentirosa', e, 'dificil').then(q => { if (g.va.current === e) { suena('prende'); setVan(q); } })}><button type="button" className="boton amarillo chico-solo" data-suena="" disabled={!pone || !van.length} onClick={() => haz(van)}>{van.length ? `Poner ${dichoMentirosa(van.length, e.toca)}` : `Tocan ${DE_MENTIROSA[e.toca]}`}</button></Ayuda>}
   </div>;
@@ -173,7 +176,7 @@ export function JPresidente(p: Juega<Presidente>) {
   // Fuera de fácil nadie te avisa que no tienes con qué: tú pasas.
   const fac = conAyuda(p), nada = fac && mia && !ops.length;
   useLuego(nada, 1100, () => haz(null), e);
-  const tirar = () => { if (ops.some(l => l.length === van.length && alto(l[0]) === alto(van[0]))) return haz(van); suena('mal'); sacude(raiz.current?.querySelector('.ro-mesa')); setVan([]); di(arriba && van.length !== arriba.length ? `Van de ${arriba.length} en ${arriba.length}.` : 'Tiene que ser más alta.'); };
+  const tirar = (van: number[]) => { if (ops.some(l => l.length === van.length && alto(l[0]) === alto(van[0]))) return haz(van); suena('mal'); sacude(raiz.current?.querySelector('.ro-mesa')); setVan([]); di(arriba && van.length !== arriba.length ? `Van de ${arriba.length} en ${arriba.length}.` : 'Tiene que ser más alta.'); };
   useEffect(() => {
     const u = e.ult; if (!u) return;
     if (u.l && !e.manos[u.j].length) { suena('verde', { cuando: 0.2 }); grita(caja(u.j), e.salen[0] === u.j ? '¡Presidente!' : '¡Listo!', 'feliz'); }
@@ -187,6 +190,8 @@ export function JPresidente(p: Juega<Presidente>) {
     if (!mia || !sirven.has(v)) { if (mia) { suena('error'); sacude(raiz.current?.querySelector(`[data-k="${c}"]`)); } return; }
     suena('escoge'); setVan(arriba ? (n ? [] : de.slice(0, arriba.length)) : n ? de.slice(0, n - 1) : de);
   };
+  // Se lleva las que ya escogiste. En fácil, además, se junta con sus iguales si la mesa las pide.
+  useArrastre(raiz, [{ de: '.manita button', a: '.ro-mesa', si: mia, lleva: c => { const v = alto(c), ya = van.length && alto(van[0]) === v ? [...van.filter(x => x !== c), c] : [c], faltan = (arriba?.length ?? 1) - ya.length; return fac && faltan > 0 ? [...ya, ...mano.filter(x => alto(x) === v && !ya.includes(x)).slice(0, faltan)] : ya; }, suelta: (_, _z, l) => tirar(l) }]);
   const ca = e.cambio, n0 = (l: number[]) => l.map(letraInglesa).join(' y '), trato = ca && !e.n ? (ca.jefe === 0 ? `Por ser Presidente te dieron ${n0(ca.sube)}, y diste ${n0(ca.baja)}.` : ca.cola === 0 ? `Quedaste al último: diste ${n0(ca.sube)} y te dieron ${n0(ca.baja)}.` : '') : '', limpia = !e.mesa.length && e.ult?.que === 'limpia' ? e.ult.l! : null;
   return <div ref={raiz} className="mesa-solo">
     <Rivales n={gente} toca={e.cierre ? null : e.turno} piensa nombre={nombre} lleva={j => (!e.salen.includes(j) ? e.pasaron[j] && !e.cierre ? <small>pasó · {e.manos[j].length}</small> : <Trae n={e.manos[j].length} /> : <small>{e.salen.indexOf(j) + 1}.º</small>)} />
@@ -199,7 +204,7 @@ export function JPresidente(p: Juega<Presidente>) {
     <Dice t={trato || (e.cierre ? '' : nada ? 'No tienes con qué: pasas.' : pista && !van.length ? 'Mejor pasa: guárdalas.' : dice || (mia ? (arriba ? `${arriba.length > 1 ? `Van de ${arriba.length} en ${arriba.length}. ` : ''}Tira más alto que ${VALOR_P(arriba[0])}, o pasa.` : 'Tira una, o varias iguales.') : fuera ? 'Ya acabaste. Falta ver cómo quedan los demás.' : e.pasaron[0] ? 'Esperas a que se limpie la mesa.' : ''))} />
     <div data-j="0" className="manita" data-n={ancho(mano.length)} data-turno={(mia && fac) || undefined} data-mia={mia || undefined}>{mano.map((c, i) => <button key={c} type="button" data-suena="" data-k={c} data-sirve={(fac && mia && sirven.has(alto(c))) || undefined} data-sel={van.includes(c) || undefined} aria-pressed={van.includes(c)} style={{ '--i': i } as never} aria-label={nombreIngles(c)} onClick={() => toca(c)}><span data-v={c} data-de=".ro-mesa"><CartaInglesa n={c} /></span></button>)}</div>
     {e.cierre ? fin === null && <div className="mandos-solo"><button type="button" className="boton amarillo" data-suena="baraja" onClick={() => g.pon(otraP(e), true)}>Siguiente mano</button></div>
-      : <Ayuda apagado={!mia || nada} alTocar={() => void pideJugada<number[] | null>('presidente', e, 'dificil').then(l => { if (g.va.current === e) { suena('prende'); setVan(l ?? []); setPista(true); } })}><button type="button" className="boton oscuro chico-solo" data-suena="" data-pista={(pista && !van.length) || undefined} disabled={!mia || !arriba} onClick={() => haz(null)}>Paso</button><button type="button" className="boton amarillo chico-solo" data-suena="" disabled={!van.length} onClick={tirar}>{van.length > 1 ? `Tirar ${van.length}` : 'Tirar'}</button></Ayuda>}
+      : <Ayuda apagado={!mia || nada} alTocar={() => void pideJugada<number[] | null>('presidente', e, 'dificil').then(l => { if (g.va.current === e) { suena('prende'); setVan(l ?? []); setPista(true); } })}><button type="button" className="boton oscuro chico-solo" data-suena="" data-pista={(pista && !van.length) || undefined} disabled={!mia || !arriba} onClick={() => haz(null)}>Paso</button><button type="button" className="boton amarillo chico-solo" data-suena="" disabled={!van.length} onClick={() => tirar(van)}>{van.length > 1 ? `Tirar ${van.length}` : 'Tirar'}</button></Ayuda>}
   </div>;
 }
 
@@ -217,6 +222,7 @@ export function JPiedad(p: Juega<Piedad>) {
     if (!ultima && ((paloDe(c) === null && color === undefined) || (valorDe(c) === 7 && vivos > 2 && a === undefined))) return setPide(c);
     haz({ c, color, a, dijo: canta || valorDe(c) === 15 });
   };
+  useArrastre(raiz, [{ de: '.manita button', a: '.ultima-mesa', si: mia, suelta: c => { if (puedo.includes(c)) juega(c); else { suena('error'); sacude(raiz.current?.querySelector('.descarte')); di(e.junto ? 'Con esa no contestas.' : 'Esa no va: tiene que ser del mismo color o número.'); } } }, { de: '.monton', a: '.manita', si: mia && e.tomo === null, nueva: true, suelta: () => haz({ c: null }) }]);
   useEffect(() => {
     const u = e.ult; if (!u) return;
     const yo = u.j === 0, n = nombre(u.j), pila = raiz.current?.querySelector('.descarte');

@@ -32,8 +32,8 @@ test('en voz alta con un solo celular: lo mismo, y la bomba hasta que se prende'
   assert.equal(leeCelular({ juego: 'nunca' } as unknown as Partida, null), '');
 });
 test('cuánto dura: la pantalla y la base están de acuerdo en a qué juegos les toca', () => {
-  const sql = readFileSync(new URL('../../../supabase/migrations/20270111_me_debes_una_gustos.sql', import.meta.url), 'utf8'), f = sql.slice(sql.indexOf('function private.mdu_cuantas('), sql.indexOf('$$;', sql.indexOf('function private.mdu_cuantas(')));
+  const sql = readFileSync(new URL('../../../supabase/migrations/20270112_me_debes_una_rummy.sql', import.meta.url), 'utf8'), f = sql.slice(sql.indexOf('function private.mdu_cuantas('), sql.indexOf('$$;', sql.indexOf('function private.mdu_cuantas(')));
   for (const m of MODOS) assert.equal(new RegExp(`'${m.id}'`).test(f), conLargo(m.id), m.id);
-  assert.equal(A.son('nunca', 8), '8 cartas'); assert.equal(A.son('piedad', 1), '1 mano'); assert.equal(A.son('memorama', 2), '2 juegos'); assert.equal(A.son('pirinola', 40), 'hasta 40 giros'); assert.equal(A.son('papelitos', 4), '4 papelitos cada quien');
-  for (const m of MODOS) if (conLargo(m.id as Tipo) && m.id !== 'pirinola') assert.doesNotMatch(A.son(m.id, 1), /s$/);
+  assert.equal(A.son('nunca', 8), '8 cartas'); assert.equal(A.son('piedad', 1), '1 mano'); assert.equal(A.son('memorama', 2), '2 juegos'); assert.equal(A.son('pirinola', 40), 'hasta 40 giros'); assert.equal(A.son('rummy', 350), 'a 350 puntos'); assert.equal(A.son('papelitos', 4), '4 papelitos cada quien');
+  for (const m of MODOS) if (conLargo(m.id as Tipo) && !['pirinola', 'rummy'].includes(m.id)) assert.doesNotMatch(A.son(m.id, 1), /s$/);
 });

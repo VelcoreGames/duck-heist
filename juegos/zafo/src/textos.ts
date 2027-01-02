@@ -90,6 +90,12 @@ export const ERRORES: Record<string, string> = {
   si_tienes: 'Sí tienes de ese palo. Tírala.',
   sigue_el_palo: 'Tira una del mismo palo.',
   sin_loteria: 'Todavía no se te hace. Revisa tu tabla.',
+  loteria_espera: 'Cantaste en falso. Espera a que salgan tres cartas más.',
+  falta_destapar: 'Primero destapa tu carta.',
+  usa_la_del_pozo: 'Primero baja la que tomaste de en medio del pozo.',
+  no_te_sirve: 'Esa no te sirve ahorita. De en medio del pozo solo se toma la que vas a usar.',
+  ahi_no_queda: 'Ahí no queda.',
+  cabe_en_dos: 'Cabe en dos lugares. Toca el juego donde la quieres.',
   falta_regla: 'Escribe tu regla.',
   pase_invalido: 'Ese pase no sirve o ya se venció. Pide otro.',
   pase_corto: 'El pase tiene 8 letras o números.',
@@ -114,6 +120,7 @@ export const MODOS: { id: Tipo; t: string; sub: string; gente: string; color: Co
   { id: 'burro', t: 'Burro castigado', sub: 'Sigue el palo o toma', gente: '2 a 10', color: 'burro', juntos: true },
   { id: 'presidente', t: 'Presidente', sub: 'Sal primero y mandas', gente: '3 a 10', color: 'presidente', juntos: true, minimo: 3 },
   { id: 'conquian', t: 'Conquián', sub: 'Baja 9 cartas en juegos', gente: '2 a 3', color: 'conquian', juntos: true, maximo: 3 },
+  { id: 'rummy', t: 'Rummy 500', sub: 'Toma, baja juegos y tira', gente: '2 a 8', color: 'rummy', juntos: true, maximo: 8 },
   { id: 'veintiuna', t: 'Veintiuna', sub: 'Blackjack contra la casa', gente: '2 a 10', color: 'veintiuna', juntos: true },
   { id: 'poker', t: 'Póker', sub: 'Texas, con fichas', gente: '2 a 10', color: 'poker', juntos: true },
   { id: 'siete', t: 'Siete y media', sub: 'Con baraja española', gente: '2 a 10', color: 'siete', juntos: true },
@@ -153,9 +160,9 @@ export const MODOS: { id: Tipo; t: string; sub: string; gente: string; color: Co
   { id: 'infinito', t: 'Infinito', sub: 'Una carta nueva cada día', gente: '2 a 10', color: 'juntos' },
   { id: 'caliente', t: 'Calientes', sub: 'Retos de cama para los dos', gente: '2', color: 'carino', maximo: 2, adultos: true },
 ];
-/** Cómo se acomodan en el menú. Van de dos en dos, así que cada grupo es par. "familia": cómo se llama el grupo en modo familiar. */
+/** Cómo se acomodan en el menú. Van de dos en dos; si un grupo es non, el último cuadro ocupa todo el renglón. "familia": cómo se llama el grupo en modo familiar. */
 export const GRUPOS: { t: string; corto: string; modos: Tipo[]; familia?: { t: string; corto: string } }[] = [
-  { t: 'Quédate sin cartas', corto: 'Cartas', modos: ['ultima', 'piedad', 'mentirosa', 'burro', 'presidente', 'conquian'] },
+  { t: 'Quédate sin cartas', corto: 'Cartas', modos: ['ultima', 'piedad', 'mentirosa', 'burro', 'presidente', 'conquian', 'rummy'] },
   { t: 'De casino', corto: 'Casino', modos: ['veintiuna', 'poker', 'siete', 'mayor'] },
   { t: 'Para la peda', corto: 'Peda', familia: { t: 'De suerte y maña', corto: 'Suerte' }, modos: ['piramide', 'autobus', 'pirinola', 'dudo', 'rey', 'caballos'] },
   { t: 'De fiesta', corto: 'Fiesta', modos: ['loteria', 'bomba', 'basta', 'tres', 'dibujado', 'papelitos', 'piensen', 'frase'] },
@@ -299,7 +306,7 @@ export const R = {
 export const U = {
   mano: (va: number, de: number) => `Mano ${va} de ${de}`, jugadores: 'Quién juega', mesa: 'La mesa', tuMano: 'Tus cartas', quedan: (n: string, k: number) => `${n}: ${T.cartasMano(k)}`,
   teToca: 'Te toca', leToca: (n: string) => `Le toca a ${n}`, sigue: (n: string) => (n === 'tú' ? 'Después sigues tú.' : `Después sigue ${n}.`), entras: 'Entras en la siguiente mano.',
-  tomar: 'Tomar una', monton: (k: number) => `Tomar una carta. Quedan ${k} en el montón`, noTienes: 'No tienes con qué. Toma una.', escoge: 'Toca una carta que se pueda poner.', teSalio: (c: string) => `Te salió ${c}. Tócala para jugarla.`, quedarmela: 'Quedármela y pasar',
+  tomar: 'Tomar una', monton: (k: number) => `Tomar una carta. Quedan ${k} en el montón`, noTienes: 'No tienes con qué. Toma una.', ponOToma: 'Pon una del mismo color o número. Si no tienes, toma.', escoge: 'Toca una carta que se pueda poner.', teSalio: (c: string) => `Te salió ${c}. Tócala para jugarla.`, quedarmela: 'Quedármela y pasar',
   va: (c: string) => `Va ${c}`, queColor: '¿Qué color sigue?', quienToma: '¿Quién toma 3 cartas?',
   // Sin piedad.
   conQuien: '¿Con quién cambias tu mano?', contesta: (da: number, n: number) => `Contesta con +${da} o más, o toma las ${n}.`, sinContestar: (n: number) => `No tienes con qué contestar. Toma las ${n}.`, tomarHasta: 'Toma hasta que te salga una.', tomarPila: (n: number) => `Tomar ${n}`, seJuntan: (n: number) => `Se han juntado ${n} cartas`, estasFuera: 'Juntaste 25 cartas. Regresas en la siguiente mano.', fuera: 'Fuera', quedoFuera: 'Llegó a 25 y quedó fuera',

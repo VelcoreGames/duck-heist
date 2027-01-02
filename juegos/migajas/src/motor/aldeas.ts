@@ -44,9 +44,9 @@ function puebla(semilla: number, gen: number): Aldea {
   const a = new Azar((semilla ^ 0x3c6ef372) >>> 0), ellos = baraja(ELLOS, a), ellas = baraja(ELLAS, a), viejos = baraja(VIEJOS, a), viejas = baraja(VIEJAS, a), apellidos = baraja(APELLIDOS, a), bares = baraja(CANTINAS, a), apodos = baraja(APODOS, a), libres = new Set(CHAMBAS);
   const r: Aldea = { semilla, gen, quienes: [], de: {}, trato: {} as Aldea['trato'], plano: {}, cantina: {} }, cuantos = a.de(CUANTOS); let n = 0;
   const nombre = (mujer: boolean, mayor = false) => (mayor ? mujer ? viejas : viejos : mujer ? ellas : ellos).pop()!;
-  /** Una cara. Los hermanos y los hijos se parecen: comparten piel, pelo y ojos. */
+  /** Una cara. Los hermanos y los hijos se parecen: comparten piel, pelo y ojos. El pelo es siempre de color natural; los teñidos (vino, azul noche) son solo del panadero. */
   const cara = (mujer: boolean, edad: number, o: typeof OFICIO[Chamba] | null, como?: Entero): Entero => {
-    const mayor = edad > 56, pelo = mayor ? a.de([3, 7, 7, 3]) : como && como.pelo !== 3 && como.pelo !== 7 ? como.pelo : edad > 44 && a.si(.45) ? 3 : a.de([0, 0, 0, 1, 1, 5, 5, 2, 4, 6, 6, 8]);
+    const mayor = edad > 56, pelo = mayor ? a.de([3, 7, 7, 3]) : como && como.pelo !== 3 && como.pelo !== 7 ? como.pelo : edad > 44 && a.si(.45) ? 3 : a.de([0, 0, 0, 1, 1, 5, 5, 2, 4, 6, 6, 1]);
     const peinado = mujer ? a.de(mayor ? [8, 8, 10, 4] : [2, 4, 5, 6, 7, 8, 9, 10]) : mayor && a.si(.45) ? 11 : a.de([0, 0, 1, 2, 3, 4, 4, 9, 6]), gorro = o ? a.de(o.gorro as (number | string)[]) : mayor && a.si(.4) ? 2 : 0;
     return { sexo: mujer ? 1 : 0, piel: como ? como.piel : a.entero(0, 5), pelo, peinado, ojos: como && a.si(.7) ? como.ojos : a.de([0, 0, 0, 1, 1, 2, 3, 4, 5]), barba: mujer ? 0 : a.de(mayor ? [5, 5, 2, 4, 0] : [0, 0, 1, 1, 2, 3, 4, 4, 5]), estilo: o ? a.de(o.estilo[mujer ? 1 : 0]) : a.de(mujer ? [4, 3, 2] : [0, 1, 2, 3]), ropa: o ? a.de(o.ropa) : a.entero(0, 9), cuerpo: a.de([0, 0, 1, 1, 1, 2, 2]), gorro: typeof gorro === 'number' ? gorro : 0, mandil: o && a.si(o.mandil) ? 1 : 0 };
   };

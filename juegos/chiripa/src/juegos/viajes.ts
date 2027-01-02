@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
-import { quieto, vuela } from '../efectos';
+import { polvo, quieto, vuela } from '../efectos';
+import { hayJugada, soltada } from './arrastra';
 
 type Lugar = [number, number, number];
 /**
@@ -15,19 +16,21 @@ export function useViajes(raiz: RefObject<HTMLElement | null>, clave: unknown, {
     const base = r.getBoundingClientRect(), mide = (n: Element): Lugar => { const q = n.getBoundingClientRect(); return [q.left - base.left, q.top - base.top, q.width]; };
     const ahora = new Map([...r.querySelectorAll<HTMLElement>('[data-v]')].map(n => [n.dataset.v!, { l: mide(n), n }])), prev = antes.current;
     antes.current = ahora;
-    if (quieto()) return;
+    if (quieto()) { if (prev) hayJugada(); return; }
     // La primera vez se reparte: cada carta sale del montón.
     const paso = prev ? cada : Math.min(cada, 520 / Math.max(1, ahora.size)), ya = prev ? 0 : 260; let k = 0;
     for (const [v, { l: a, n }] of ahora) {
       let d = prev?.get(v)?.l;
-      const nueva = !d;
+      // La que se llevó con el dedo cae desde donde la soltaste.
+      const q = prev && soltada(v, !d), nueva = !d && !q;
+      if (q) d = [q.left - base.left, q.top - base.top, q.width];
       if (!d && n.dataset.de) { const q = r.querySelector(n.dataset.de); if (q) { d = mide(q); if (d[2] > a[2] * 1.4) d = [d[0] + d[2] / 2 - a[2] / 4, d[1], a[2] / 2]; } }
       if (!d || !a[2] || !n.animate) continue;
       const x = d[0] - a[0], y = d[1] - a[1];
       if (Math.hypot(x, y) < 2) continue;
       n.style.zIndex = '30'; n.style.position = n.style.position || 'relative';
-      const an = n.animate([{ transform: `translate(${x}px, ${y}px) scale(${d[2] / a[2] || 1})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: dura, delay: nueva ? ya + k++ * paso : 0, easing: 'cubic-bezier(.25,.75,.35,1)', fill: 'backwards' });
-      an.onfinish = an.oncancel = () => { n.style.zIndex = ''; };
+      const an = n.animate([{ transform: `translate(${x}px, ${y}px) scale(${d[2] / a[2] || 1})`, transformOrigin: '0 0' }, { transform: 'none', transformOrigin: '0 0' }], { duration: q ? 190 : dura, delay: nueva ? ya + k++ * paso : 0, easing: 'cubic-bezier(.25,.75,.35,1)', fill: 'backwards' });
+      an.onfinish = an.oncancel = () => { n.style.zIndex = ''; }; if (q) an.addEventListener('finish', () => polvo(n));
       van.current.push(an);
     }
     if (fuera && prev) for (const [v, { l, n }] of prev) {

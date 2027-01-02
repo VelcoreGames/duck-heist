@@ -13,7 +13,9 @@ Juego de cartas para el celular: pides favores, planes y retos en la vida real, 
 | La mejor respuesta | 3 a 10 | 8 cartas. Completan la frase con una de sus 5 cartas; cada voto es un punto. |
 | Pregunta o reto | 2 a 10 | Por turnos: la carta le sale a todos. Contestar da 1 punto y cumplir un reto da 2. |
 
-Son 44 en total. La lista completa, con cuántas personas pide cada uno, está en `src/textos.ts` (`MODOS` y `GRUPOS`), y las reglas que lee quien juega, en `src/textos.ts`, `src/textosBaraja.ts`, `src/textosNuevos.ts` y `src/textosMesas.ts`.
+Son 45 en total. La lista completa, con cuántas personas pide cada uno, está en `src/textos.ts` (`MODOS` y `GRUPOS`), y las reglas que lee quien juega, en `src/textos.ts`, `src/textosBaraja.ts`, `src/textosNuevos.ts` y `src/textosMesas.ts`.
+
+**Con ayuda.** Otro interruptor de la sala, y empieza apagado: el juego no dice qué carta se puede jugar ni avisa si alguien ya tiene lotería o conquián, y si te equivocas solo te dice por qué. Cantar lotería en falso sí cuesta: se esperan tres cartas. Prendido, se marcan las cartas que sirven en Última carta, Sin piedad, Burro castigado, Presidente, Conquián, Rummy 500, Lotería y Póker (`CON_AYUDA`, en `src/textosAjustes.ts`). Un juego nuevo no debe dar pistas sin ese ajuste.
 
 **Modo tragos.** Un interruptor de la sala que sirve en todos los juegos menos los calientes. Antes de jugar le pregunta a cada quien si es mayor de edad, y si alguien dice que no, se apaga para todos. Quien no toma lo marca y le salen retos. `src/tragos.ts` dice a quién le toca según cómo quedó cada juego.
 

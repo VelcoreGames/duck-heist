@@ -8,7 +8,7 @@ import { B, cronicaMesa } from '../textosBaraja';
 
 /** Póker Texas: dos cartas mías, cinco al centro, y por turnos se pasa, se iguala, se sube o se va uno. */
 export function Poker({ d }: { d: DeMesa }) {
-  const { m, mio, ocupado, hacer, nombre, estado: { yo } } = d;
+  const { m, mio, ocupado, hacer, nombre, estado: { yo, sala } } = d;
   const [sube, setSube] = useState<number | null>(null), [ayuda, setAyuda] = useState(false);
   const mia = m.turno === yo.id, va = m.dato.va ?? 0, bote = m.asientos.reduce((s, a) => s + a.apuesta, 0);
   const falta = Math.max(0, va - (mio?.ronda ?? 0)), pago = Math.min(falta, mio?.fichas ?? 0), tope = (mio?.ronda ?? 0) + (mio?.fichas ?? 0), minimo = Math.min(tope, va + (m.dato.sube ?? 0));
@@ -28,7 +28,7 @@ export function Poker({ d }: { d: DeMesa }) {
       <div className="crece" />
       {mio && mio.cartas.length > 0 && <div className="poker-mia" data-fuera={mio.estado === 'fuera' || undefined}>
         <Cartas juego={m.juego} l={mio.cartas} clave="mia" ancho={78} />
-        <span className="poker-traes">{m.tengo && <b>{manoDePoker(m.tengo)}</b>}<button type="button" className="chico" onClick={() => setAyuda(true)}>{B.quePoker}</button></span>
+        <span className="poker-traes">{sala.ayuda && m.tengo && <b>{manoDePoker(m.tengo)}</b>}<button type="button" className="chico" onClick={() => setAyuda(true)}>{B.quePoker}</button></span>
       </div>}
       {mio?.juega && mio.estado === null && <div className="mandos" data-tres={(falta > 0 && puedeSubir) || undefined}>
         {falta > 0 && <button type="button" className="boton oscuro" data-suena="paso" disabled={!mia || ocupado} onClick={() => manda('retirarse')}>{B.retirarse}</button>}

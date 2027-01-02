@@ -25,7 +25,7 @@ async function jugar(tipo, { n = 4, ...o } = {}) {
 }
 
 test('normal dura lo mismo que antes; corta es menos y larga es más', async () => {
-  const antes = { impostor: 5, frase: 8, probable: 12, nunca: 15, basta: 5, telepatia: 10, piensen: 8, dibujado: 2, fondo: 12, ardientes: 12, antojos: 15, ultima: 3, piedad: 2, veintiuna: 6, siete: 6, poker: 8, mayor: 5, caballos: 4, mentirosa: 2, burro: 3, loteria: 4, presidente: 3, piramide: 2, autobus: 2, conquian: 2, memorama: 2 };
+  const antes = { impostor: 5, frase: 8, probable: 12, nunca: 15, basta: 5, telepatia: 10, piensen: 8, dibujado: 2, fondo: 12, ardientes: 12, antojos: 15, ultima: 3, piedad: 2, veintiuna: 6, siete: 6, poker: 8, mayor: 5, caballos: 4, mentirosa: 2, burro: 3, loteria: 4, presidente: 3, piramide: 2, autobus: 2, conquian: 2, memorama: 2, rummy: 350 };
   for (const [t, n] of Object.entries(antes)) {
     const [c, m, l] = [await cuantas(t, -1, 4), await cuantas(t, 0, 4), await cuantas(t, 1, 4)];
     assert.equal(m, n, t); assert.ok(c < m && m < l, `${t}: ${c} ${m} ${l}`);
