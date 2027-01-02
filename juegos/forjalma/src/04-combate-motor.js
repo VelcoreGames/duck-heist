@@ -14,20 +14,20 @@ const immuneTo = (g, s) => tiposDe(g.d).some(t => IMMUNE[t] === s);
 const oficio = f => FILO.includes(f) ? 'filo' : PESADO.includes(f) || f === 'guanteletes' ? 'peso' : f === 'escudo' || f === 'lanza' ? 'guardia' : 'arte';
 /* Estilo: lo que da cada pareja. contra: devuelve golpes; extra: un golpe de más; rompe: el hacha baja la defensa; remate: pegar con el puño después del arma */
 const ESTILOS = {
-  falange: { n: 'Falange', d: 'Más defensa; a veces devuelves el golpe', k: { def: 1.03, res: 1.03 }, contra: 20 },
-  escudo: { n: 'Arma y escudo', d: 'Más defensa; a veces devuelves el golpe', k: { def: 1.05, res: 1.05 }, contra: 20 },
-  veloz: { n: 'Danza de filos', d: 'Más velocidad; a veces das un golpe de más', k: { vel: 1.1 }, extra: 28 },
-  quiebre: { n: 'Quiebre y puño', d: 'El hacha rompe la defensa y el puño remata', k: { atq: 1.06 }, rompe: 35, remate: 1.2 },
-  hacha: { n: 'Corte y quiebre', d: 'El hacha a veces rompe la defensa', k: { atq: 1.07 }, rompe: 35 },
-  puno: { n: 'Acero y puño', d: 'El puño remata más fuerte después del arma', k: { atq: 1.05, vel: 1.05 }, remate: 1.3 },
-  filos: { n: 'Doble filo', d: 'Más ataque y velocidad', k: { atq: 1.05, vel: 1.06 } }
+  falange: { n: 'Falange', d: 'Más defensa; a veces devuelves el golpe', k: { def: 1, res: 1 }, contra: 15 },
+  escudo: { n: 'Arma y escudo', d: 'Más defensa; a veces devuelves el golpe', k: { def: 1, res: 1 }, contra: 16 },
+  veloz: { n: 'Danza de filos', d: 'Más velocidad; a veces das un golpe de más', k: { vel: 1.1, atq: 1.1 }, extra: 28 },
+  quiebre: { n: 'Quiebre y puño', d: 'El hacha rompe la defensa y el puño remata', k: { atq: 1.17 }, rompe: 35, remate: 1.2 },
+  hacha: { n: 'Corte y quiebre', d: 'El hacha a veces rompe la defensa', k: { atq: 1.14 }, rompe: 35 },
+  puno: { n: 'Acero y puño', d: 'El puño remata más fuerte después del arma', k: { atq: 1.18, vel: 1.05 }, remate: 1.3 },
+  filos: { n: 'Doble filo', d: 'Más ataque y velocidad', k: { atq: 1.16, vel: 1.06 } }
 };
 const estiloDe = (a, b) => {
   if (!a || !b) return null; const t = f => a.f === f || b.f === f;
   return ESTILOS[t('escudo') ? t('lanza') ? 'falange' : 'escudo' : AGIL.includes(a.f) && AGIL.includes(b.f) ? 'veloz' : t('hacha') ? t('guanteletes') ? 'quiebre' : 'hacha' : t('guanteletes') ? 'puno' : 'filos'];
 };
 /* GRANDE: lo que gana de más un arma que pide las dos manos */
-const UNA = { atq: 1.2, def: 1.12, vel: 1.06, cubre: .3 }, GRANDE = { mazo: 1.2, mandoble: 1.13, guadana: 1.07, arco: 1.06, baston: 1, def: 1.05 }, DOS = { def: .97, cubre: .45, resuena: 1.2, cadena: 1.25, alterna: 1.1 };
+const UNA = { atq: 1.2, def: 1.12, vel: 1.06, cubre: .3 }, GRANDE = { mazo: 1.12, mandoble: 1.13, guadana: 1.07, arco: 1.09, baston: .9, espada: 1.08, katana: 1.1, dagas: 1.08, hacha: 1.18, guanteletes: 1.15, lanza: 1.06, def: 1.05 }, DOS = { def: .97, cubre: .45, resuena: 1.2, cadena: 1.25, alterna: 1.1 };
 
 /* Fusiones: el ataque combinado de cada pareja de elementos */
 const FUSION = {
@@ -126,7 +126,7 @@ class Battle {
   damage(a, d, m, w, h, o = {}) {
     const fis = m.c === 'fis', A = m.fx.useDef ? baseStat(w, 'def') * (1 + .5 * clamp(a.sg.def || 0, 0, 4)) : this.stat(a, fis ? 'atq' : 'mag', { w, noNeg: o.crit });
     const D = this.stat(d, fis ? 'def' : 'res', { noPos: o.crit || m.fx.pierce }), M = modoDe(...a.d), f = m.fx;
-    let x = (2 * w.lv / 5 + 2) * m.p * A / D / 50 + 2; const { eff, tri } = this.eficacia(m, w, d); x *= eff * tri;
+    let x = (2 * w.lv / 5 + 2) * m.p * A / D / 50 + (f.hits ? 1 : 2); const { eff, tri } = this.eficacia(m, w, d); x *= eff * tri;
     if (w.t.includes(m.t) || m.t2) x *= 1.2;                 // afinidad
     if (fis && w.t.includes('forja')) x *= 1.1;              // pasiva de Forja Pura
     if (M.k === 'una') x *= M.atq || UNA.atq;

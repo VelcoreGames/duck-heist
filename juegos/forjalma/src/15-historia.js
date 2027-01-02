@@ -87,9 +87,9 @@ class StarterScene {
   sel(v) { if (this.s ? v === this.e : v === this.i) return; if (this.s) this.e = v; else this.i = v; sfx('move'); }
   key(a) { if (this.lock) return; if (a === 'a') return this.go(); if (a === 'b') { if (this.s) { this.s = 0; sfx('back'); } return; } const d = DIRS[a]; if (!d) return; if (!this.s) { if (d[0]) this.sel((this.i + d[0] + 3) % 3); return; } const x = (this.e % 3 + d[0] + 3) % 3, y = (Math.floor(this.e / 3) + d[1] + 3) % 3; this.sel(y * 3 + x); }
   async go() {
-    if (!this.s) { sfx('ok'); if (await choose(`¿Despertar la ${FAM[this.w.f].st[0]}?`.replace('la Hacha', 'el Hacha'), ['Sí, esta es', 'Ver las otras']) === 0) { sfx('forja'); this.s = 1; } return; }
+    if (!this.s) { sfx('forja'); this.s = 1; return; }
     const el = this.els[this.e]; sfx('ok'); if (await choose(`¿Infundir ${TYPES[el].n} en tu ${FAM[this.w.f].st[0]}?`, ['Infundir', 'Elegir otro']) !== 0) return; this.lock = true; sfx(el); music('evolucion'); await tween(900, () => { Parts.aura(el, this.cx0, this.cy0, 70); Parts.aura(el, this.cx0, this.cy0, 50); }); this.fl = calmo() ? .3 : 1; sfx('evo'); Parts.burst(el, this.cx0, this.cy0, 50, 2.4); await wait(900);
-    const w = mkWeapon(this.w.f, el, 5, { iv: 14 }); await say(`¡Tu ${wName(w)} despertó con alma de ${TYPES[el].n}!`); await ofreceNombre(w); await fadeOut(350); this.done(w);
+    const w = mkWeapon(this.w.f, el, 5, { iv: 14 }); await say(`¡Tu ${wName(w)} despertó con alma de ${TYPES[el].n}!`); await fadeOut(350); this.done(w);
   }
   draw(cx) {
     const W = View.W, H = View.H, por = View.portrait; menuBg(this.s ? 'Paso B: infusión elemental' : 'Paso A: arma base', '#94482c', 'juego');
@@ -105,13 +105,24 @@ class StarterScene {
 /* Se pelea con un arma por mano: Brasa da la que falta (también a partidas viejas con una sola) */
 async function segundaArma() {
   const a = G.arsenal[0], f = a && a.f === 'escudo' ? 'espada' : 'escudo', w = mkWeapon(f, 'forja', clamp(a ? a.lv : 5, 5, 20), { iv: 14 });
-  await say([`Toma: ${wName(w)}. Ahora tú decides cómo pelear: con una sola arma o con una en cada mano.`, 'Espadas, Katanas, Dagas, Hachas y Guanteletes caben en una mano, y el Escudo en la otra. La Lanza solo se lleva con Escudo. Lo demás pide las dos manos: Mandoble, Mazo, Guadaña, Arco y Bastón.', 'Con una pegas y aguantas más. Con dos tienes más técnicas y ataques combinados, pero también más debilidades.', 'Lo eliges en tu Arsenal. Dos armas del mismo elemento resuenan; si son distintas, crean una sinergia.'], 'Brasa'); giveWeapon(w); seeDex(w, 2); sfx('item');
+  await say([`Toma: ${wName(w)}. Con un arma en cada mano tienes más técnicas y golpes combinados. Con una sola, pegas y aguantas más.`, 'Hay armas que piden las dos manos. Tu Arsenal te dice cuáles. Ahí cambias cuando quieras.'], 'Brasa'); giveWeapon(w); seeDex(w, 2); sfx('item');
+}
+/* La primera pelea: un Corrompido tira la puerta de la herrería en cuanto despierta el arma. Enseña a pelear peleando.
+   Es el leñador que después duerme en la plaza, al cuidado de Salomé. Si pierdes, Brasa lo termina y la historia sigue igual. */
+const LENADOR = () => ({ n: 'El Leñador', look: MUERTA(0, 1, 7), n_: 1, k: .74, ai: 0, gold: 120, guia: 1, a: '', b: 'La leña... ya traje la leña...' });
+async function primeraPelea(W) {
+  const B = 'Brasa', F = G.flags, a = G.arsenal[0], tr = LENADOR(), golpe = async () => { sfx('bump'); if (!OPTS.calm) W.quake = 260; await wait(520); }; W.p.dir = 'up'; await wait(300); for (let i = 0; i < 3; i++) await golpe();
+  await say('Tres golpes. Nadie de aquí toca así.', B); sfx('door'); music('abismo'); if (!OPTS.calm) W.quake = 500; const e = await llega(W, tr.look, { n: 5, armas: [['hacha']] });
+  await say('Ya no es él: mírale los ojos. Yo cuido el fuego. ¡Tú levanta el arma!', B); const r = await W.battle({ n: 1, tr, foe: [mkWeapon('hacha', 'forja', 3, { iv: 4 })], amparo: 1, alVolver: () => e && W.duerme(e) });
+  if (r !== 'win') { sfx('anvil'); await say('Brasa le tumba el hacha de un martillazo. El hombre cae dormido.'); await say('Te cansaste, nada más. A todos nos pasa la primera vez. Arriba.', B); } else { sfx('luz'); await say('El hombre suelta el hacha y cae dormido. Respira, pero no despierta.'); }
+  await say(['Así se les ayuda: les ganas y el arma los suelta. Salomé lo va a tapar con una cobija.', `${wName(a)} ya te conoce. Pero te queda una mano vacía.`], B); await seVa(W, e); await segundaArma(); await ofreceNombre(a);
+  F.brasa = 1; descansa(); await say(['Mi amiga Vera busca en la Pradera de dónde sale todo esto. Ve con ella, al norte. Es gruñona, pero enseña bien.', 'Si te hieren, busca una fragua. Hay una en cada zona y reparar es gratis.'], B); worldMusic(); saveGame(true);
 }
 async function newGame() {
   G = newState(); const st = new CurtainScene(); run(st); await fadeIn(500);
-  await say(['En Zaah, el acero respira.', 'Hace mil años, un herrero encendió la primera fragua y les dio alma a las armas. Nadie preguntó de dónde sacó tantas almas.', 'Desde entonces brotan de la hierba, de la lava y del hielo, buscando una mano. Quien sabe escucharlas se llama Portador.', 'Este invierno dejaron de pedir permiso. Entran por la mano y se quedan detrás de los ojos. A quien le pasa se le ponen rojos, y ya no reconoce ni a sus hijos.', 'Les dicen Corrompidos. Salieron a trabajar y volvieron a tocar la puerta de su propia casa. Hubo quien abrió.', 'Ahora las ventanas se clavan y nadie cruza el portón con las manos vacías. En Aldea Yunque queda una sola fragua encendida, y esta noche espera a Aldebaran.']);
+  await say(['En Zaah, el acero respira. Hace mil años un herrero les dio alma a las armas. Nadie preguntó de dónde sacó tantas.', 'Este invierno dejaron de pedir permiso. Entran por la mano y se quedan detrás de los ojos. A quien le pasa le dicen Corrompido, y ya no reconoce ni a sus hijos.', 'En Aldea Yunque queda una sola fragua encendida, y esta noche espera a Aldebaran.']);
   await fadeOut(250); const ok = run(new CustomizeScene()); fadeIn(250); if (!await ok) { await fadeOut(200); st.done(); return false; } st.k = 1;
-  await say([`${G.name}, ¿eh? Brasa, la herrera. Entra rápido y cierra. ¿Nadie te siguió?`, 'Oye bien: una mano vacía es una mano que otra arma puede tomar. Así perdimos a medio pueblo.', 'Me quedan tres, dormidas, en Forja Pura. Elige una y dale un alma. Mientras ella te conozca, ninguna otra te va a agarrar.'], 'Brasa'); await fadeOut(250); const p = run(new StarterScene()); music('ruinas'); fadeIn(250); const w = await p; giveWeapon(w); seeDex(w, 2); music('aldea'); await fadeIn(200); await segundaArma(); st.done(); return true;
+  await say([`${G.name}, ¿eh? Brasa, la herrera. Entra rápido y cierra. Una mano vacía es una mano que otra arma puede tomar.`, 'Me quedan tres, dormidas. Elige una y dale un alma. Mientras ella te conozca, ninguna otra te va a agarrar.'], 'Brasa'); await fadeOut(250); const p = run(new StarterScene()); music('ruinas'); fadeIn(250); const w = await p; giveWeapon(w); seeDex(w, 2); music('aldea'); await fadeIn(200); st.done(); return true;
 }
 
 /* ---------- Diálogos ---------- */
@@ -139,7 +150,7 @@ class CreditsScene {
 /* el final vive en el módulo 31 */
 
 /* ---------- Bucle de partida ---------- */
-async function playWorld() { const w = new WorldScene(), p = run(w); w.load(G.map, G.x, G.y, G.dir); if (w.solid(w.p.x, w.p.y)) w.goAnvil('aldea'); worldMusic(); fadeIn(400); if (!G.flags.hola) { G.flags.hola = 1; await wait(500); await w.event(async () => { await say(View.touch ? 'Camina con la cruceta o toca el lugar al que quieras ir. A es para hablar, mantén B para correr y en MENÚ está tu equipo. En menús y combates, toca directo la pantalla.' : 'Camina con las flechas o WASD, habla con Z o Enter, corre con Shift y abre el menú con X o Esc. También puedes hacer clic en el lugar al que quieras ir.'); }); } return p; }
+async function playWorld() { const w = new WorldScene(), p = run(w); w.load(G.map, G.x, G.y, G.dir); if (w.solid(w.p.x, w.p.y)) w.goAnvil('aldea'); worldMusic(); fadeIn(400); if (!G.flags.hola) { G.flags.hola = 1; await wait(500); await w.event(async () => { if (!G.flags.brasa && G.arsenal.length === 1 && w.map.id === 'herreria') await primeraPelea(w); await say(View.touch ? 'Camina con la cruceta o toca el lugar al que quieras ir. A es para hablar, mantén B para correr y en MENÚ está tu equipo. En menús y combates, toca directo la pantalla.' : 'Camina con las flechas o WASD, habla con Z o Enter, corre con Shift y abre el menú con X o Esc. También puedes hacer clic en el lugar al que quieras ir.'); }); } return p; }
 async function gameFlow(resume) {
   if (resume) { G = resume; Store.mine = Store.get(SAVE_KEY); await playWorld(); }
   for (; ;) { const r = await run(new TitleScene()); if (r === 'new') { if (!await newGame()) continue; } else { const s = readSave(); if (!s) continue; G = s; Store.mine = Store.get(SAVE_KEY); } const q = playWorld(); if (r === 'plus') worldScene.event(() => ofrecePlus(worldScene)); if (r === 'reto') { const w = worldScene; wait(450).then(() => w.event(() => abreReto(w))); } await q; }
