@@ -1,13 +1,14 @@
-// Los pueblos. Cada isla tiene uno, dibujado letra por letra; aquí se le busca lugar, se asienta en el terreno y se le abre camino hasta la playa.
+// Los pueblos. Cada isla con historia tiene uno: aquí se le busca lugar, se asienta en el terreno y se le abre camino hasta la playa.
+// Cómo es cada pueblo lo dice su plano: los de antes vienen dibujados aquí, letra por letra; los nuevos salen de la semilla (trazos.ts).
 import { Azar, fijo } from './azar.ts';
-import { C, esAgua, N, PIEZA_DE, pisable, S, type Ide, type Isla } from './datos.ts';
+import { C, esAgua, N, PIEZA_DE, pisable, S, type Isla } from './datos.ts';
 import { camina, dentro, ij, lejos, libre, px, py, techa, VECINOS, type Tierra } from './mundo.ts';
+import { deLetras, type Plano } from './trazos.ts';
 
-/** Dónde quedó el pueblo y en qué casilla cae cada lugar: casas (1 a 5), trueque (0), plaza (6 a 9), trabajos (u, x, y, z) y cantina (q, p, o, j). */
-export interface Pueblo { x: number; y: number; w: number; h: number; sitio: Record<string, number>; puerta: number; arco: number }
-// . monte tal cual  , pasto limpio  - tierra  = empedrado  _ piso  # muro  + puerta  b cama  m mesa  s silla  e estante  B barra  h estufa  t tapete  w taller
-// O pozo  n banca  f farol  c cerca  M maceta  L letrero  A arco  P puesto  k barril  r redes  C carreta  l lápida  F faro  Y yunque  T árbol  v flores
-const PLANO: Partial<Record<Isla, { nombre: string; dice: string; m: string[] }>> = {
+/** Dónde quedó el pueblo y en qué casilla cae cada lugar. En los de antes: casas (1 a 5), trueque (0), plaza (6 a 9), trabajos (u, x, y, z) y cantina (q, p, o, j).
+ *  En los nuevos: trueque (0), barra (m), cantina (k0 a k4 y canta), plaza (z0 a z5) y, de cada quien, su cama (b:v0), su mesa (h:v0) y su trabajo (t:v0). */
+export interface Pueblo { x: number; y: number; w: number; h: number; sitio: Record<string, number>; /** Hacia dónde se voltea en cada lugar, si importa. */ mira: Record<string, number>; puerta: number; arco: number }
+const LETRAS: Partial<Record<Isla, { nombre: string; dice: string; m: string[] }>> = {
   naufragio: { nombre: 'Caleta Vieja', dice: 'Pueblo de pescadores', m: [
     '....,,,,,,,,,,,,,,,,,,,,,,,,,,....',
     '.,,#########,###########,########.',
@@ -84,29 +85,16 @@ const PLANO: Partial<Record<Isla, { nombre: string; dice: string; m: string[] }>
     '.............-===-..................',
     '.............-===-..................'] },
 };
-export const PUEBLO = (isla: Isla) => PLANO[isla] ?? null;
-const ADENTRO: Record<string, Ide> = { _: C.nada, b: C.cama_p, m: C.mesa_p, s: C.silla_p, e: C.estante, B: C.barra, h: C.estufa, t: C.tapete, w: C.taller };
-const ENCIMA: Record<string, Ide> = { O: C.pozo, n: C.banca, f: C.farol, c: C.cerca, M: C.maceta, L: C.letrero, A: C.arco, P: C.puesto, k: C.barril, r: C.redes, C: C.carreta, l: C.lapida, F: C.faro, Y: C.yunque, T: C.arbol, v: C.flor };
-const SUELO: Record<string, number> = { ',': S.pasto, '-': S.tierra, '=': S.empedrado };
-const esSitio = (q: string) => /[0-9uxyzqpoj]/.test(q);
+let deAntes: Partial<Record<Isla, Plano>> | null = null;
+/** Los tres pueblos de siempre, para los mapas que empezaron antes de la 3.3. */
+export const DE_ANTES = () => deAntes ??= Object.fromEntries(Object.entries(LETRAS).map(([k, q]) => [k, deLetras(q.nombre, q.dice, q.m)]));
 
-/** El pueblo de una isla puesto en un lugar, sin tocar el terreno. */
-export function ubica(isla: Isla, x: number, y: number): Pueblo {
-  const m = PLANO[isla]!.m, sitio: Record<string, number> = {}; let arco = 0; m.forEach((f, b) => { for (let a = 0; a < f.length; a++) { const i = (y + b) * N + x + a; if (esSitio(f[a])) sitio[f[a]] = i; if (f[a] === 'A') arco = i; } });
-  const u = m[m.length - 1]; return { x, y, w: m[0].length, h: m.length, sitio, puerta: (y + m.length - 1) * N + x + u.indexOf('=') + 1, arco };
-}
+/** Un pueblo puesto en un lugar, sin tocar el terreno. */
+export function ubica(q: Plano, x: number, y: number): Pueblo { const en = (i: number) => (y + Math.floor(i / q.w)) * N + x + i % q.w; return { x, y, w: q.w, h: q.h, sitio: Object.fromEntries(Object.entries(q.sitio).map(([k, i]) => [k, en(i)])), mira: q.mira, puerta: en(q.puerta), arco: en(q.arco) }; }
 /** Marca con 1 lo que es del pueblo: ahí no se construye, no se tala y no entran jabalíes. */
-export function zona(isla: Isla, p: Pueblo): Uint8Array { const z = new Uint8Array(N * N); PLANO[isla]!.m.forEach((f, b) => { for (let a = 0; a < f.length; a++) if (f[a] !== '.') z[(p.y + b) * N + p.x + a] = 1; }); return z; }
-function asienta(t: Tierra, p: Pueblo) {
-  PLANO[t.isla]!.m.forEach((f, b) => {
-    let suelo: number = S.pasto, piso = 0; for (let a = 0; a < f.length; a++) {
-      const q = f[a], i = (p.y + b) * N + p.x + a; if (q === '.') { piso = 0; suelo = S.pasto; if (t.suelo[i] === S.hondo) t.suelo[i] = S.agua; continue; } t.dano.delete(i); t.crece.delete(i); t.piso[i] = 0;
-      if (q in SUELO) { suelo = SUELO[q]; piso = 0; t.suelo[i] = suelo; t.cosa[i] = 0; continue; }
-      if (q === '#' || q === '+') { t.suelo[i] = S.tierra; t.cosa[i] = q === '#' ? C.muro_p : C.puerta_p; piso = q === '#' ? 1 : 0; if (q === '#' && !(f[a + 1] && (f[a + 1] in ADENTRO || /[0-9qpojk]/.test(f[a + 1])))) { piso = 0; suelo = S.pasto; } continue; }
-      if (q in ADENTRO || piso) { t.suelo[i] = S.tierra; t.piso[i] = 2; t.cosa[i] = ADENTRO[q] ?? ENCIMA[q] ?? 0; continue; }
-      t.suelo[i] = suelo; t.cosa[i] = ENCIMA[q] ?? 0;
-    }
-  });
+export function zona(q: Plano, p: Pueblo): Uint8Array { const z = new Uint8Array(N * N); for (let b = 0; b < q.h; b++) z.set(q.zona.subarray(b * q.w, (b + 1) * q.w), (p.y + b) * N + p.x); return z; }
+function asienta(t: Tierra, q: Plano, p: Pueblo) {
+  for (let b = 0; b < q.h; b++) for (let a = 0; a < q.w; a++) { const k = b * q.w + a, i = (p.y + b) * N + p.x + a; if (!q.zona[k]) { if (t.suelo[i] === S.hondo) t.suelo[i] = S.agua; continue; } t.dano.delete(i); t.crece.delete(i); t.suelo[i] = q.suelo[k]; t.piso[i] = q.piso[k]; t.cosa[i] = q.cosa[k]; }
   // Donde el pueblo topa con el agua queda una orilla de arena
   for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) { const i = y * N + x; if (t.suelo[i] === S.pasto && !t.cosa[i] && VECINOS.some(([a, b]) => esAgua(t.suelo[i + a + b * N]))) t.suelo[i] = S.arena; }
 }
@@ -125,25 +113,31 @@ function vereda(t: Tierra, p: Pueblo, z: Uint8Array): boolean {
 }
 
 /** Busca dónde cabe el pueblo y lo levanta. En mapas ya empezados respeta todo lo que se haya construido. Dice si cupo. */
-export function funda(t: Tierra, semilla: number): boolean {
-  const q = PLANO[t.isla]; if (!q || t.pueblo) return false; const w = q.m[0].length, h = q.m.length, a = new Azar(semilla ^ 0x51ed270b), lx = px(t.llegada), ly = py(t.llegada);
+export function funda(t: Tierra, semilla: number, q: Plano | undefined): boolean {
+  if (!q || t.pueblo) return false; const { w, h } = q, a = new Azar(semilla ^ 0x51ed270b), lx = px(t.llegada), ly = py(t.llegada);
   // Sumas corridas: agua, construido, peñas
   const S3 = [0, 1, 2].map(() => new Int32Array((N + 1) * (N + 1))); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, v = [Number(!pisable(t.suelo[i])), Number(construido(t, i)), Number(t.cosa[i] === C.pena || t.cosa[i] === C.veta_cobre || t.cosa[i] === C.veta_hierro)]; for (let k = 0; k < 3; k++) S3[k][(y + 1) * (N + 1) + x + 1] = v[k] + S3[k][y * (N + 1) + x + 1] + S3[k][(y + 1) * (N + 1) + x] - S3[k][y * (N + 1) + x]; }
   const suma = (k: number, x: number, y: number, W: number, H: number) => { const X0 = Math.max(0, x), Y0 = Math.max(0, y), X1 = Math.min(N, x + W), Y1 = Math.min(N, y + H), s = S3[k]; return s[Y1 * (N + 1) + X1] - s[Y0 * (N + 1) + X1] - s[Y1 * (N + 1) + X0] + s[Y0 * (N + 1) + X0]; };
   const bot = t.cosa.indexOf(C.botella), en = (i: number, x: number, y: number, m: number) => i % N >= x - m && i % N < x + w + m && Math.floor(i / N) >= y - m && Math.floor(i / N) < y + h + m, l: [number, number, number][] = [];
   for (let y = 4; y <= N - h - 4; y++) for (let x = 4; x <= N - w - 4; x++) {
     if (suma(1, x - 3, y - 3, w + 6, h + 6) || en(t.llegada, x, y, 5) || en(t.orilla, x, y, 4) || bot >= 0 && en(bot, x, y, 1)) continue; const mar = suma(0, x, y, w, h) / (w * h); if (mar > .16) continue;
-    const r = lejos(px((y + h - 1) * N + x + 15), py((y + h - 1) * N + x + 15), lx, ly); if (r < 9) continue; l.push([mar * 260 + Math.abs(r - 20) * .9 + suma(2, x, y, w, h) * .05 + t.monte.filter(i => en(i, x, y, 1)).length * 9 + a.n() * 6, x, y]);
+    const r = lejos(px((y + h - 1) * N + x + q.sale), py((y + h - 1) * N + x + q.sale), lx, ly); if (r < 9) continue; l.push([mar * 260 + Math.abs(r - 20) * .9 + suma(2, x, y, w, h) * .05 + t.monte.filter(i => en(i, x, y, 1)).length * 9 + a.n() * 6, x, y]);
   }
   l.sort((p, r) => p[0] - r[0]); const copia = () => ({ suelo: t.suelo.slice(), cosa: t.cosa.slice(), piso: t.piso.slice(), crece: new Map(t.crece), dano: new Map(t.dano), gente: t.gente });
   for (const [, x, y] of l.filter((_, k) => k % 9 === 0).slice(0, 14)) {
-    const antes = copia(), p = ubica(t.isla, x, y), z = zona(t.isla, p); quitaPuesto(t); asienta(t, p); const si = vereda(t, p, z), d = si ? camina(t, t.llegada, i => libre(t, i)) : null;
+    const antes = copia(), p = ubica(q, x, y), z = zona(q, p); quitaPuesto(t); asienta(t, q, p); const si = vereda(t, p, z), d = si ? camina(t, t.llegada, i => libre(t, i)) : null;
     if (d && Object.values(p.sitio).every(i => d[i] >= 0) && (bot < 0 || d[bot] >= 0)) {
-      t.pueblo = p; t.zona = z; if (p.sitio['0']) t.gente = p.sitio['0']; t.monte = t.monte.map(i => z[i] ? [...d.keys()].filter(k => d[k] >= 0 && !z[k] && t.suelo[k] === S.bosque && !t.cosa[k])[a.entero(0, 20)] ?? i : i); techa(t); t.ver++; return true;
+      t.pueblo = p; t.zona = z; if (p.sitio['0']) t.gente = p.sitio['0']; t.monte = t.monte.map(i => z[i] ? [...d.keys()].filter(k => d[k] >= 0 && !z[k] && t.suelo[k] === S.bosque && !t.cosa[k])[a.entero(0, 20)] ?? i : i); techa(t); if (q.despejado) despeja(t, z, p); t.ver++; return true;
     }
     Object.assign(t, antes);
   }
   return false;
+}
+/** Los árboles del monte no tapan las fachadas ni a la gente: fuera los que quedan justo enfrente de una casa o de donde alguien se para. Solo en los pueblos de la 3.3. */
+function despeja(t: Tierra, z: Uint8Array, p: Pueblo) {
+  const tapan = new Set<number>([C.arbol, C.palmera, C.palmera_sola, C.pena, C.fruto, C.fruto_solo]), fuera = (j: number) => { if (!z[j] && tapan.has(t.cosa[j])) { t.cosa[j] = 0; t.crece.delete(j); t.dano.delete(j); } };
+  for (let i = 0; i < N * (N - 4); i++) if (z[i] && (t.cosa[i] === C.muro_p || t.cosa[i] === C.puerta_p) && t.cosa[i + N] !== C.muro_p && !t.piso[i + N]) for (const k of [1, 2, 3]) fuera(i + N * k);
+  for (const i of Object.values(p.sitio)) if (!t.piso[i]) for (const k of [1, 2, 3]) for (const a of [-1, 0, 1]) if (i + N * k < N * N) fuera(i + N * k + a);
 }
 /** El puesto del trueque de las islas de antes se muda al pueblo. */
 function quitaPuesto(t: Tierra) { if (!t.gente) return; for (const d of [-N - 1, -N + 1, 2]) { const i = t.gente + d; if (t.cosa[i] === C.puesto || t.cosa[i] === C.barril || t.cosa[i] === C.farol) t.cosa[i] = 0; } }

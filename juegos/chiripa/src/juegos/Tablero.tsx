@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { chispas, polvo, quieto, useSube } from '../efectos';
+import { tiembla } from '../reloj';
 import { suena } from '../sonidos';
 import { Mando, Mandos } from '../pantallas/Marco';
 import { usePartida, type Juega } from '../partida';
 import { pideJugada, useIa } from '../piensa';
 import { PORQUE, S } from '../textos';
+import { estela, sigue } from './arrastra';
 import { azar, type Final, type Jugada, type Reglas } from '../tipos';
 
 /** Una ficha en su casilla. `t` dice qué es: si cambia en el mismo lugar, es otra (o se voltea). `d` es de quién: 0 tú, 1 el otro. */
@@ -30,23 +33,53 @@ function empareja(antes: Puesta[], ahora: Ficha[], fijas: boolean): { l: Puesta[
  * Un tablero de puntos. Las medidas van en centésimas del ancho; `alto` es lo que mide de alto en esas mismas unidades.
  * Se toca donde sea y cuenta la casilla más cercana: con el dedo nadie le atina a un hoyo de 20 pixeles.
  */
-export function Tablero({ puntos, alto = 100, tam, fichas, señas = [], tocables, toca, nada, nombre, camino, entra, fijas = false, columna, cual, clase, children, encima }: {
+export function Tablero({ puntos, alto = 100, tam, fichas, señas = [], tocables, toca, nada, nombre, camino, destinos, entra, fijas = false, columna, cual, clase, children, encima }: {
   puntos: readonly (readonly [number, number])[]; alto?: number; tam: number; fichas: Ficha[]; señas?: Seña[]; tocables: number[]; toca: (i: number) => void; nada?: (i: number | null) => void; nombre: (i: number) => string;
+  /** A dónde puede ir la escogida. Con esto las fichas también se llevan con el dedo. */ destinos?: number[];
   /** Por dónde caminó la que se movió, para los saltos en cadena. */ camino?: number[]; /** Cómo aparece una ficha nueva. */ entra?: 'brota' | 'cae'; fijas?: boolean; columna?: boolean; /** Qué casilla es un punto del tablero, si no es la más cercana. */ cual?: (x: number, y: number) => number | null; clase: string; children?: ReactNode; encima?: ReactNode;
 }) {
   const caja = useRef<HTMLDivElement>(null), nodos = useRef(new Map<number, HTMLElement>()), previas = useRef<Puesta[]>([]), lleno = useRef(false), antes = useRef(new Set<number>());
   const { l, fuera } = useMemo(() => empareja(previas.current, fichas, fijas), [fichas]);
   const pos = (i: number): CSSProperties => ({ left: `${puntos[i][0]}%`, top: `${(puntos[i][1] / alto) * 100}%` });
+  const ahora = useRef({ l, tocables, destinos, toca, cual }), soltada = useRef<{ de: number; x: number; y: number } | null>(null), corta = useRef<(() => void) | null>(null); ahora.current = { l, tocables, destinos, toca, cual };
+  useEffect(() => () => corta.current?.(), []);
+  const escogida = señas.find(s => s.c === 'elegida')?.i, elegida = useRef(escogida); elegida.current = escogida;
+  const movible = (i: number) => !!destinos && tocables.includes(i) && !destinos.includes(i) && fichas.some(f => f.i === i);
+  const jala = (ev: PointerEvent<HTMLDivElement>) => {
+    const b = (ev.target as Element).closest<HTMLElement>('[data-jala]'); if (!b || ev.button || !ev.isPrimary) return;
+    const i = Number(b.dataset.i), x0 = ev.clientX, y0 = ev.clientY, deja = estela(); let n: HTMLElement | undefined, x = 0, y = 0, en: number | null = null;
+    /** El destino más cercano a donde va la ficha, si está cerca. */
+    const donde = () => { const r = caja.current!.getBoundingClientRect(), w = r.width / 100, px = puntos[i][0] + x / w, py = puntos[i][1] + y / w, { destinos: d = [], cual: c } = ahora.current; if (c) { const q = c(((x0 + x - r.left) / r.width) * 100, ((y0 + y - r.top) / r.width) * 100); return q !== null && d.includes(q) ? q : null; } return d.map(q => [q, Math.hypot(puntos[q][0] - px, puntos[q][1] - py)]).filter(q => q[1] < tam * 0.95).sort((a, z) => a[1] - z[1])[0]?.[0] ?? null; };
+    const marca = (q: number | null) => { if (q === en) return; for (const s of caja.current!.querySelectorAll('.seña[data-encima]')) s.removeAttribute('data-encima'); if (q !== null) { tiembla(7); caja.current!.querySelectorAll(`.seña[data-s="${q}"]`).forEach(s => s.setAttribute('data-encima', '')); } en = q; };
+    corta.current = sigue(ev.nativeEvent, {
+      empieza: () => {
+        const p = ahora.current.l.find(q => q.i === i); n = p && nodos.current.get(p.id); if (!n || !ahora.current.tocables.includes(i)) return false;
+        if (elegida.current !== i || !ahora.current.destinos?.length) flushSync(() => ahora.current.toca(i));
+        n.classList.add('jalada'); document.documentElement.setAttribute('data-arrastra', ''); tiembla(10);
+      },
+      mueve: (a, c) => { x = a - x0; y = c - y0; n!.style.transform = `translate(${x}px, ${y - (ev.pointerType === 'mouse' ? 4 : 14)}px) scale(1.3)`; deja(a, c); marca(donde()); },
+      suelta: (_a, _c, cancela) => {
+        const q = cancela ? null : donde(), cu = [{ transform: n!.style.transform }, { transform: 'none' }]; marca(null); corta.current = null;
+        n!.classList.remove('jalada'); n!.style.transform = ''; document.documentElement.removeAttribute('data-arrastra');
+        if (q !== null) { soltada.current = { de: i, x, y }; flushSync(() => ahora.current.toca(q)); if (!soltada.current) return; soltada.current = null; } else if (!cancela) suena('paso');
+        if (n!.isConnected && !quieto()) n!.animate(cu, { duration: 230, easing: 'cubic-bezier(.3,1.25,.5,1)' });
+      },
+    });
+  };
   useLayoutEffect(() => {
     const primera = !lleno.current; lleno.current = true; previas.current = l;
-    if (primera || quieto()) return;
+    if (primera || quieto()) { soltada.current = null; return; }
     const w = caja.current!.clientWidth / 100;
     // Lo que se comieron suelta chispas cuando le llega el golpe.
     if (fuera.length && fuera.length < 12) { const r = caja.current!.getBoundingClientRect(); setTimeout(() => fuera.forEach(p => chispas(new DOMRect(r.left + (puntos[p.i][0] - tam / 2) * w, r.top + (puntos[p.i][1] - tam / 2) * w, tam * w, tam * w), 6)), 200); }
     for (const p of l) {
       const el = nodos.current.get(p.id);
       if (!el?.animate) continue;
-      if (p.antes !== null) {
+      if (p.antes !== null && soltada.current?.de === p.antes) {
+        // La que se llevó con el dedo cae desde ahí, sin volver a caminar.
+        const { x, y } = soltada.current; soltada.current = null; el.style.zIndex = '6';
+        el.animate([{ transform: `translate(${(puntos[p.antes][0] - puntos[p.i][0]) * w + x}px, ${(puntos[p.antes][1] - puntos[p.i][1]) * w + y}px) scale(1.3)` }, { transform: 'none' }], { duration: 170, easing: 'ease-in' }).onfinish = () => { el.style.zIndex = ''; polvo(el); };
+      } else if (p.antes !== null) {
         const pasa = [p.antes, ...(camino?.length && camino.at(-1) === p.i ? camino : [p.i])], n = pasa.length - 1, largo = Math.hypot(puntos[p.i][0] - puntos[p.antes][0], puntos[p.i][1] - puntos[p.antes][1]);
         const en = (c: number) => `translate(${(puntos[c][0] - puntos[p.i][0]) * w}px, ${(puntos[c][1] - puntos[p.i][1]) * w}px)`, brinca = !!camino?.length;
         const cuadros: Keyframe[] = [{ transform: en(pasa[0]) }];
@@ -69,13 +102,13 @@ export function Tablero({ puntos, alto = 100, tam, fichas, señas = [], tocables
     if (una !== null && (una === todas || lejos(una) < tam * (columna ? 0.62 : 0.85))) toca(una); else nada?.(todas);
   };
   return (
-    <div ref={caja} className={`tablero ${clase}`} style={{ aspectRatio: `100 / ${alto}`, '--tam': `${tam}%` } as CSSProperties} onClick={alTocar}>
+    <div ref={caja} className={`tablero ${clase}`} style={{ aspectRatio: `100 / ${alto}`, '--tam': `${tam}%` } as CSSProperties} onPointerDown={jala} onClick={alTocar}>
       {children}
-      {señas.map(s => <i key={`${s.c}${s.i}`} className="seña" data-c={s.c} style={pos(s.i)} />)}
+      {señas.map(s => <i key={`${s.c}${s.i}`} className="seña" data-s={s.i} data-c={s.c} style={pos(s.i)} />)}
       {fuera.map(p => <span key={`f${p.id}`} className="ficha-t se-va" data-d={p.d} style={pos(p.i)}>{p.nodo}</span>)}
       {l.map(p => <span key={p.id} ref={n => { if (n) nodos.current.set(p.id, n); else nodos.current.delete(p.id); }} className="ficha-t" data-d={p.d} style={pos(p.i)}>{p.nodo}</span>)}
       {encima}
-      {tocables.map(i => <button key={`b${i}`} type="button" className="casilla" data-i={i} data-suena="" aria-label={nombre(i)} style={pos(i)} />)}
+      {tocables.map(i => <button key={`b${i}`} type="button" className="casilla" data-i={i} data-jala={movible(i) || undefined} data-suena="" aria-label={nombre(i)} style={pos(i)} />)}
     </div>
   );
 }
@@ -83,7 +116,7 @@ export function Tablero({ puntos, alto = 100, tam, fichas, señas = [], tocables
 /** Quién es quién en la mesa: cara, nombre, si le toca y lo que lleve. */
 export function Bando({ d, nombre, toca, n, children, piensa, yo }: { d: number; nombre: string; toca: boolean; n?: number | string; children?: ReactNode; piensa?: boolean; yo?: boolean }) {
   return (
-    <div className="bando" data-d={d} data-toca={toca || undefined}>
+    <div className="bando" data-yo={yo || undefined} data-d={d} data-toca={toca || undefined}>
       <span className="bando-ficha" aria-hidden="true" />
       <b>{nombre}</b>
       {piensa && <span className="pensando" role="status" aria-label={S.piensa}><i /><i /><i /></span>}

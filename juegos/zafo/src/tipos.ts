@@ -1,3 +1,4 @@
+import type { Juntas } from './baraja';
 import type { Temporada } from './temporada';
 
 export type Familia = 'favor' | 'mando' | 'juntos' | 'carino' | 'reto' | 'verde' | 'pregunta';
@@ -7,7 +8,7 @@ export type Juego = 'impostor' | 'probable' | 'nunca' | 'conoces' | 'frase' | 'c
   | 'basta' | 'paranoia' | 'telepatia' | 'piensen' | 'dibujado' | 'tres' | 'lobo' | 'fondo' | 'ardientes' | 'antojos';
 /** Los juegos de baraja que comparten mesa (ver Mesa). Sin piedad se juega en la mesa de Última carta. */
 export type JuegoMesa = 'mentirosa' | 'burro' | 'veintiuna' | 'siete' | 'poker' | 'mayor' | 'caballos' | 'loteria' | 'rey'
-  | 'piramide' | 'autobus' | 'pirinola' | 'presidente' | 'dudo' | 'conquian' | 'memorama' | 'papelitos';
+  | 'piramide' | 'autobus' | 'pirinola' | 'presidente' | 'dudo' | 'conquian' | 'memorama' | 'papelitos' | 'rummy';
 /** El modo de juego. */
 export type Tipo = 'clasico' | 'turbo' | 'infinito' | 'caliente' | 'verdad' | 'ultima' | 'piedad' | JuegoMesa | Juego;
 /** El ritmo: turbo e infinito traen el suyo; los demás se escogen al crear. */
@@ -144,6 +145,10 @@ export interface DatoMesa extends Partial<DatoCaballos> {
   cara?: number | null; abierto?: DadosAbiertos | null; vuelta?: number;
   /** Conquián. */
   bajadas?: Record<string, number[][]>; carta?: number | null; de?: string | null; origen?: 'monton' | 'tiro' | null; quedan?: number; tirar?: boolean;
+  /** La que sigue todavía está tapada: la voltea quien tiene el turno. */
+  tapada?: boolean;
+  /** Rummy 500: los juegos de la mesa, la que se tomó de en medio del pozo y hay que usar, hasta cuántos puntos y quién cerró. */
+  juegos?: Juntas[]; debe?: number | null; meta?: number; cerro?: string | null;
   /** Memorama. */
   abiertas?: number[]; pares?: { carta: number; de: string; debe: string }[];
   /** Papelitos. */
@@ -183,6 +188,8 @@ export interface Sala {
   equipos: boolean;
   /** Qué tan larga la quieren, y cuántas cartas, manos o turnos salen en corta, normal y larga con los que están. Null si el juego no se alarga. */
   largo: Largo; cuantas: [number, number, number] | null;
+  /** Con ayuda: el juego marca qué se puede jugar. Empieza apagada. */
+  ayuda: boolean;
   empezada: string | null; termina: string | null; soyCreador: boolean; revancha: string | null;
   /** Puntos con los que se acaba la partida, si el modo tiene meta. */
   meta: number | null;

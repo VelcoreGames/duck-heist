@@ -12,6 +12,8 @@ import './menu.css';
 import './rondas.css';
 import './ayuda.css';
 import './rummy.css';
+import './arrastra.css';
+import './color.css';
 import { App } from './App';
 import { CASA } from './casa';
 import { escucharCuenta } from './cuenta';

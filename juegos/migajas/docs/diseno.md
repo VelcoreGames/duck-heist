@@ -20,7 +20,7 @@ Una partida con nombre es un mapa. Hasta cuatro personas en el mismo mapa: quien
 Se juega en horizontal, en la computadora y en el celular. La app de Android abre de lado; en el navegador de un celular de pie sale «Gira tu celular», tapa todo y la partida espera (`piezas/Gira.tsx`). Todo lo del celular se diseña y se prueba a 844×390 y a 740×320.
 
 ## Tu personaje
-Hombre o mujer, piel, complexión, peinado, color de pelo, ojos, barba, ropa, color, gorro y mandil (`motor/aspecto.ts`). Se elige al crear al panadero y se cambia en la pausa. Los panaderos de la 1.0 solo traían piel, pelo y ropa: lo demás se completa solo, y nadie pierde el suyo.
+Hombre o mujer, piel, complexión, peinado, color de pelo, ojos, barba, ropa, color, gorro y mandil (`motor/aspecto.ts`). Se elige al crear al panadero y se cambia en la pausa. Los panaderos de la 0.1.0 solo traían piel, pelo y ropa: lo demás se completa solo, y nadie pierde el suyo.
 
 ## El mar
 Cada mapa es un archipiélago que sale de su semilla (`motor/carta.ts`): dónde queda cada isla, su forma (redonda, larga, de luna, doble, atolón o rota), su nombre, su clima y qué tan brava es. Siempre hay de siete a nueve, más el Puerto del Traidor. Dos islas del mismo mar nunca comparten clima. La primera siempre es mansa; la del cobre queda a media distancia y la del hierro, lejos.
@@ -35,7 +35,7 @@ Un mapa es idéntico en todos los aparatos, aunque cada navegador saque senos y 
 
 **La bruma** es el límite del mundo. A 134 casillas del centro empieza, a 156 es un muro. Entre más adentro, menos se ve y menos se oye, y la corriente te regresa hasta que el barco da la vuelta. No quita vida. Ahí se esconde el Puerto del Traidor hasta que juntas las tres hojas.
 
-Los mapas de antes de la 3.0 (`gen` 1) conservan sus cuatro islas casilla por casilla, con su clima de siempre, y el mar les agrega las nuevas alrededor.
+Los mapas de antes de la 0.3.0 (`gen` 1) conservan sus cuatro islas casilla por casilla, con su clima de siempre, y el mar les agrega las nuevas alrededor.
 
 ## Los climas
 Diez, en `motor/biomas.ts`. Cada uno cambia el suelo, los árboles, la luz, el sonido, los jabalíes y lo que se da.
@@ -56,12 +56,31 @@ Diez, en `motor/biomas.ts`. Cada uno cambia el suelo, los árboles, la luz, el s
 Cada receta se aprende al juntar por primera vez lo que lleva. Empiezas siempre en bosque, sakuras, otoño, selva o sabana.
 
 ## Los pueblos
-Hay tres: Caleta Vieja (pescadores) donde despiertas, Santa Veta (mineros) en la isla del cobre y El Yunque (herreros) en la del hierro. Las demás islas están solas. Salen de un plano fijo en letras (`motor/pueblo.ts`) que se acomoda donde quepa según la semilla; ahí no se construye ni se quita nada, y los jabalíes no entran. En los mapas de la 1.0 aparecen solos, sin tocar lo que ya se construyó.
+Hay tres: uno de pescadores en la isla donde despiertas, uno de mineros en la del cobre y uno de herreros en la del hierro. Las demás islas están solas. En los pueblos no se construye ni se quita nada, y los jabalíes no entran.
 
-Once personas (`motor/vecinos.ts`) con casa, oficio y horario: salen, trabajan, van a la plaza, a la cantina y a dormir. Lo que dicen está en `motor/charlas.ts`. Dónde está cada quien sale de la hora y de la semilla, así que con amigos no hay que mandarlo por la red.
+**Todo sale de la semilla** (`motor/aldeas.ts`): cómo se llama el pueblo, cuántas casas tiene y dónde, quién vive ahí y qué se trae con sus vecinos. Son de once a dieciséis personas por mapa, con nombre, cara, estatura, edad, modo de ser, oficio y horario: salen, trabajan, van a la plaza, a la cantina y a dormir.
+
+| De dónde sale | Archivo |
+|---|---|
+| Nombres de gente, de pueblos y de cantinas | `motor/nombres.ts` |
+| Los veinte oficios: cómo visten, dónde trabajan, qué muebles llevan a su casa, qué les gusta | `motor/oficios.ts` |
+| Lo que cuentan de su trabajo, de su vida y de sus vecinos | `motor/chambas.ts`, `motor/vidas.ts` |
+| Los modos de ser: cómo saludan, cómo coquetean, cómo se enojan | `motor/temples.ts` |
+| El plano: plaza, caminos, casas por dentro y lugares de trabajo | `motor/trazos.ts` |
+
+Tres reglas que no se rompen:
+- **La casa va con quien vive ahí.** El tamaño sale de cuántos viven y de cuánto ganan; los muebles, de su oficio. Quien cose tiene telares, quien cura tiene frascos. Afuera está donde trabaja: el muelle, la mina, el huerto, el faro.
+- **Lo que hace falta para avanzar siempre está.** En la isla del cobre se consigue cobre por pan, y en la del hierro, hierro; lo demás del trueque cambia.
+- **Nadie queda encerrado ni encimado.** `pruebas/pueblos.test.ts` recorre muchas semillas y revisa que cada quien llegue a su cama, a su trabajo y a la plaza.
+
+Dónde está cada quien sale de la hora y de la semilla, así que con amigos no hay que mandarlo por la red.
+
+El pelo de los vecinos es de color natural. Desde la 0.3.5 (`gen` 4), muy de vez en cuando alguien lo trae teñido: cerca de tres de cada diez mapas tienen a alguien así, y lo platica (`tenido` en `motor/aldeas.ts`).
+
+Cada mapa dice de qué versión es (`gen`, en `motor/carta.ts`). Los de antes de la 0.3.3 conservan a su gente de siempre (Inés, Tomás y los demás, en `motor/vecinos.ts` y `motor/charlas.ts`) y sus tres pueblos de plano fijo (`motor/pueblo.ts`). En los de la 0.1.0 esos pueblos aparecieron solos, sin tocar lo que ya se construyó.
 
 ### Ligar
-Ocho están solteros: Inés, Tomás, Renata, Julián, Lucía, Bruno, Alma y Elías. Todos son adultos y aceptan a hombres y mujeres.
+De ocho a diez están solteros en cada mapa. Todos tienen al menos 25 años y aceptan a hombres y mujeres.
 
 | Paso | Qué pide | Qué da |
 |---|---|---|
@@ -84,6 +103,19 @@ Si andas con alguien y le coqueteas a otra persona, se entera: hay que dar la ca
 - Ya con la receta recuperada, cada horneada da dos.
 - Don Rancio tiene 80 de vida; con amigos, 48 más por cada uno.
 
+## Los menús
+Todas las ventanas se arman igual, con las piezas de `piezas/Piezas.tsx`:
+
+- `Hoja` es el marco: el título arriba y cerrar en la esquina. En la PC las grandes miden lo mismo; en el celular ocupan toda la pantalla.
+- `Riel` son las secciones, a la izquierda y siempre a la vista.
+- En medio se escoge (`Loseta`), y nunca se hace nada con solo escoger.
+- `Detalle` es la ficha de lo escogido, a la derecha. El botón dorado, que es lo principal de esa ventana, queda siempre en la misma esquina: la del pulgar. Lo que tienes y lo que pide se lee junto («12/8»).
+- En el celular, todo lo que se toca mide al menos 44 puntos y ninguna letra baja de 11.5. Si algo no cabe, se desliza y la orilla se desvanece.
+- En una tableta se usan las ventanas de la computadora con letras del tamaño del celular (`piezas/medida.ts`).
+- Con una ventana abierta, los avisos salen arriba, para no tapar los botones.
+
+Los ajustes viven en `gustos.ts` y solo sale lo de ese aparato: teclado y ratón en la PC; tamaño de botones, mano y vibración en el celular; pantalla completa donde existe. Las escenas `ajustes`, `ventanas` e `inicio` de `pruebas/navegador.cjs` (y sus versiones `_cel` y `_app`) tocan cada botón y revisan que cada ajuste haga lo que dice.
+
 ## Partes
 | Carpeta | Qué hace |
 |---|---|
@@ -97,7 +129,7 @@ Si andas con alguien y le coqueteas a otra persona, se entera: hay que dar la ca
 | `pruebas/` | Motor, y el juego en un navegador de verdad |
 
 ## El dibujo
-Una casilla mide 48 puntos (en la 1.0 eran 24). Todo sale de código: `pinta/lienzo.ts` dibuja manchas, tubos y rayas con luz de arriba a la izquierda y una rampa de color por material; `materiales.ts` hace tablas, sillares y tejas; `gente.ts` dibuja a cualquier persona desde su aspecto, y `retrato.ts` la misma persona de cerca, con gestos. La gente mide 64 puntos desde la 3.1, un 30 % menos que antes: la cabeza y lo ancho son los de siempre y solo se acortan el torso y las piernas (`Bajito` y `BAJA`, en `gente.ts`). Lo que va a la altura de la cabeza, como los nombres o los corazones, se mide con `BAJA`. Desde la 3.2 todo lo demás va a su medida: los muebles llegan a la cintura o al pecho, una puerta deja pasar a una persona sin gorro, un chango llega al pecho y un jabalí al hombro. Los muebles, las plantas y los árboles se encogen con `encoge` (`lienzo.ts`), que quita renglones y columnas enteras para no borrar el punto; los animales se dibujan chicos desde el trazo (`Menor`, en `animales.ts`); lo que se junta con su vecino, como paredes, barras y cercas, solo cambia de alto, y las armas usan `MANO` (`mano.ts`). Es puro dibujo: las reglas, los choques y los mapas guardados no cambian. Lo que se agregue después se dibuja a esta medida. Las pláticas suben la cámara para que se vea a los dos.
+Una casilla mide 48 puntos (en la 0.1.0 eran 24). Todo sale de código: `pinta/lienzo.ts` dibuja manchas, tubos y rayas con luz de arriba a la izquierda y una rampa de color por material; `materiales.ts` hace tablas, sillares y tejas; `gente.ts` dibuja a cualquier persona desde su aspecto, y `retrato.ts` la misma persona de cerca, con gestos. La gente mide 64 puntos desde la 0.3.1, un 30 % menos que antes: la cabeza y lo ancho son los de siempre y solo se acortan el torso y las piernas (`Bajito` y `BAJA`, en `gente.ts`). Lo que va a la altura de la cabeza, como los nombres o los corazones, se mide con `BAJA`. Desde la 0.3.2 todo lo demás va a su medida: los muebles llegan a la cintura o al pecho, una puerta deja pasar a una persona sin gorro, un chango llega al pecho y un jabalí al hombro. Los muebles, las plantas y los árboles se encogen con `encoge` (`lienzo.ts`), que quita renglones y columnas enteras para no borrar el punto; los animales se dibujan chicos desde el trazo (`Menor`, en `animales.ts`); lo que se junta con su vecino, como paredes, barras y cercas, solo cambia de alto, y las armas usan `MANO` (`mano.ts`). Es puro dibujo: las reglas, los choques y los mapas guardados no cambian. Lo que se agregue después se dibuja a esta medida. Las pláticas suben la cámara para que se vea a los dos.
 
 ## Queda para después, a propósito
 Oficios y niveles de los changos, habilidades del panadero, mejoras del barco, más muebles y armas, y cuevas.

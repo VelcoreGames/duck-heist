@@ -35,6 +35,7 @@ export const ORDEN = [
   '20270109_me_debes_una_gente.sql',
   '20270110_me_debes_una_familia.sql',
   '20270111_me_debes_una_gustos.sql',
+  '20270112_me_debes_una_rummy.sql',
 ];
 
 function binarios() {

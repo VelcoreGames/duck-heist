@@ -30,10 +30,6 @@ html[data-dorso='talavera'], [data-dorso='talavera'] { --dorso: radial-gradient(
 html[data-dorso='papel'], [data-dorso='papel'] { --dorso: radial-gradient(circle, #fff3f7 0 20%, #0000 21%) 0 0 / 33.34% 22.3%, radial-gradient(circle, #fff3f7 0 12%, #0000 13%) 25% 14% / 33.34% 22.3%, linear-gradient(#e0408a, #7a2fb8); }
 html[data-dorso='oro'], [data-dorso='oro'] { --dorso: repeating-conic-gradient(from 45deg, #ffe9a3 0 25%, #c98a12 0 50%) 0 0 / 50% 33.34%; }
 /* Tus fichas: solo cambia el color del lugar 0. El ajedrez, cinco en línea y el gato llevan los suyos. */
-.solo:is([data-fichas='cielo'], html[data-fichas='cielo'] *):not([data-juego='ajedrez'], [data-juego='cinco']) { --j0: #8fe3ff; --j0b: #1d6f94; }
-.solo:is([data-fichas='lima'], html[data-fichas='lima'] *):not([data-juego='ajedrez'], [data-juego='cinco']) { --j0: #d3f255; --j0b: #64820a; }
-.solo:is([data-fichas='chicle'], html[data-fichas='chicle'] *):not([data-juego='ajedrez'], [data-juego='cinco']) { --j0: #ffb3dd; --j0b: #a63b7c; }
-.solo:is([data-fichas='noche'], html[data-fichas='noche'] *):not([data-juego='ajedrez'], [data-juego='cinco']) { --j0: #39467c; --j0b: #0d1436; }
 [data-tablero='nogal'] :is(.ajedrez, .damas) { --cla: #f0d8b0; --osc: #a9713f; --m1: #4a2a12; --m2: #b98148; }
 [data-tablero='mar'] :is(.ajedrez, .damas) { --cla: #dff1f7; --osc: #3f8fb0; --m1: #0c3346; --m2: #7cc8e6; }
 [data-tablero='bugambilia'] :is(.ajedrez, .damas) { --cla: #fde6f0; --osc: #bf5a8e; --m1: #4a1034; --m2: #f2a0c8; }

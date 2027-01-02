@@ -37,7 +37,7 @@ export function JAjedrez(p: P<Ajedrez>) {
   const señas: Seña[] = [...ult(c.ult), ...(jaque ? [{ i: e.t.indexOf(e.turno ? -6 : 6), c: 'jaque' as const }] : []), ...(s.sel === null ? [] : [{ i: s.sel, c: 'elegida' as const }]), ...s.destinos.map(i => ({ i, c: e.t[i] ? ('come' as const) : ('destino' as const) })), ...pistas(c.pista)];
   return <>
     {lado(c.gira ? 0 : 1)}
-    <Tablero clase="ajedrez" puntos={puntos} tam={12.5} fichas={fichas} señas={señas} tocables={s.tocables} toca={s.toca} nada={s.nada} nombre={i => `${e.t[i] ? `${NOMBRE[Math.abs(e.t[i])]} ` : ''}${casilla(i)}`}><Cuadricula /></Tablero>
+    <Tablero clase={`ajedrez yo-${yo}`} puntos={puntos} tam={12.5} fichas={fichas} señas={señas} tocables={s.tocables} destinos={s.destinos} toca={s.toca} nada={s.nada} nombre={i => `${e.t[i] ? `${NOMBRE[Math.abs(e.t[i])]} ` : ''}${casilla(i)}`}><Cuadricula /></Tablero>
     {lado(c.gira ? 1 : 0)}
     <Dice t={dice || (jaque && !c.fin ? '¡Jaque!' : '')} />
     {c.mandos}
@@ -56,7 +56,7 @@ export function JDamas(p: P<Damas>) {
   const paso = c.jugadas.filter(m => m.de === s.sel).flatMap(m => m.come ?? []);
   return <>
     <Bando d={d(arriba)} nombre={c.quien(arriba)} toca={!c.fin && e.turno === arriba} piensa={!c.fin && !c.mia} n={n(arriba)} />
-    <Tablero clase="damas" puntos={c.gira ? volteados : OCHO} tam={12.5} fichas={fichas} camino={c.ult?.camino} tocables={s.tocables} toca={s.toca} nada={s.nada} nombre={i => `${e.t[i] ? (Math.abs(e.t[i]) === 2 ? 'dama ' : 'ficha ') : ''}${casilla(i)}`}
+    <Tablero clase="damas" puntos={c.gira ? volteados : OCHO} tam={12.5} fichas={fichas} camino={c.ult?.camino} tocables={s.tocables} destinos={s.destinos} toca={s.toca} nada={s.nada} nombre={i => `${e.t[i] ? (Math.abs(e.t[i]) === 2 ? 'dama ' : 'ficha ') : ''}${casilla(i)}`}
       señas={[...ult(c.ult), ...(s.sel === null ? (c.mia && come && conAyuda(p) ? [...new Set(c.jugadas.map(m => m.de!))].map(i => ({ i, c: 'elegida' as const })) : []) : [{ i: s.sel, c: 'elegida' as const }]), ...paso.map(i => ({ i, c: 'come' as const })), ...s.destinos.map(i => ({ i, c: 'destino' as const })), ...pistas(c.pista)]}><Cuadricula /></Tablero>
     <Bando d={d(1 - arriba)} nombre={c.quien(1 - arriba)} toca={!c.fin && e.turno === 1 - arriba} yo n={n(1 - arriba)} />
     <Dice t={dice || (c.mia && come && conAyuda(p) ? 'Te toca comer.' : '')} />
@@ -78,7 +78,7 @@ export function JChinas(p: P<Chinas>) {
   const van = (j: number) => PUNTA[(e.p[j] + 3) % 6].filter(i => e.t[i] === j).length, otros = e.p.map((_, j) => j).filter(j => j !== 0);
   return <>
     <div className="bandos" data-n={otros.length}>{otros.map(j => <Bando key={j} d={j} nombre={c.quien(j)} toca={!c.fin && e.turno === j} piensa={!c.fin && !c.mia && e.turno === j} n={`${van(j)}/10`} />)}</div>
-    <Tablero clase="chinas" puntos={HOYO} alto={ALTO_CH} tam={PASO * 0.98} fichas={fichas} camino={c.ult?.camino} tocables={s.tocables} toca={s.toca} nada={s.nada} nombre={i => `${e.t[i] >= 0 ? 'ficha' : 'hoyo'} ${i + 1}`}
+    <Tablero clase="chinas" puntos={HOYO} alto={ALTO_CH} tam={PASO * 0.98} fichas={fichas} camino={c.ult?.camino} tocables={s.tocables} destinos={s.destinos} toca={s.toca} nada={s.nada} nombre={i => `${e.t[i] >= 0 ? 'ficha' : 'hoyo'} ${i + 1}`}
       señas={[...ult(c.ult), ...(s.sel === null ? [] : [{ i: s.sel, c: 'elegida' as const }]), ...s.destinos.map(i => ({ i, c: 'destino' as const })), ...pistas(c.pista)]}>
       <svg viewBox={`0 0 100 ${ALTO_CH}`} aria-hidden="true">{PUNTAS.map((d, k) => { const j = e.p.indexOf((k + 3) % 6); return <path key={k} d={`M ${d} Z`} className="ch-punta" data-d={j < 0 ? undefined : j} />; })}<path d={`M ${[1, 3, 5].map(k => PUNTAS[k].split(' L ')[0]).join(' L ')} Z`} className="ch-estrella" style={{ display: 'none' }} />{HOYO.map(([x, y], i) => <circle key={i} cx={x} cy={y} r={PASO * 0.33} className="ch-hoyo" />)}</svg>
     </Tablero>
@@ -140,7 +140,7 @@ export function JCinco(p: P<Linea>) {
   const fichas = useMemo<Ficha[]>(() => e.t.flatMap((x, i) => (x ? [{ i, t: `${x}`, d: x > 0 ? 0 : 1, nodo: <span className="piedra" /> }] : [])), [e.t]);
   return <>
     <Bando d={1 - yo} nombre={c.quien(1 - yo)} toca={!c.fin && e.turno === 1 - yo} piensa={!c.fin && !c.mia} />
-    <Tablero clase="cinco-linea" puntos={TRECE} tam={100 / 13} fichas={fichas} tocables={c.mia ? c.jugadas.map(m => m.a) : []} toca={i => c.juega({ a: i })} nombre={i => `cruce ${(i % 13) + 1}, ${Math.floor(i / 13) + 1}`} encima={[...(c.ult ? [{ i: c.ult.a, c: 'ult' }] : []), ...gana.map(i => ({ i, c: 'gana' })), ...(c.pista ? [{ i: c.pista.a, c: 'pista' }] : [])].map(s => <i key={s.c + s.i} className="seña encima" data-c={s.c} style={{ left: `${TRECE[s.i][0]}%`, top: `${TRECE[s.i][1]}%` }} />)}><svg viewBox="0 0 100 100" aria-hidden="true"><path d={RAYAS} />{[42, 48, 120, 126, 84].map(i => <circle key={i} cx={TRECE[i][0]} cy={TRECE[i][1]} r="1.1" />)}</svg></Tablero>
+    <Tablero clase={`cinco-linea yo-${yo}`} puntos={TRECE} tam={100 / 13} fichas={fichas} tocables={c.mia ? c.jugadas.map(m => m.a) : []} toca={i => c.juega({ a: i })} nombre={i => `cruce ${(i % 13) + 1}, ${Math.floor(i / 13) + 1}`} encima={[...(c.ult ? [{ i: c.ult.a, c: 'ult' }] : []), ...gana.map(i => ({ i, c: 'gana' })), ...(c.pista ? [{ i: c.pista.a, c: 'pista' }] : [])].map(s => <i key={s.c + s.i} className="seña encima" data-c={s.c} style={{ left: `${TRECE[s.i][0]}%`, top: `${TRECE[s.i][1]}%` }} />)}><svg viewBox="0 0 100 100" aria-hidden="true"><path d={RAYAS} />{[42, 48, 120, 126, 84].map(i => <circle key={i} cx={TRECE[i][0]} cy={TRECE[i][1]} r="1.1" />)}</svg></Tablero>
     <Bando d={yo} nombre={c.quien(yo)} toca={!c.fin && e.turno === yo} yo />
     {c.mandos}
   </>;
@@ -160,7 +160,7 @@ export function JMolino(p: P<Molino>) {
   const libres = c.mia && !mueve ? c.jugadas.map(m => m.a) : s.tocables;
   return <>
     {lado(1 - yo)}
-    <Tablero clase="molino" puntos={PM} tam={12} fichas={fichas} tocables={libres} nombre={i => `punto ${i + 1}`}
+    <Tablero clase="molino" puntos={PM} tam={12} fichas={fichas} tocables={libres} destinos={mueve ? s.destinos : undefined} nombre={i => `punto ${i + 1}`}
       toca={i => (mueve ? s.toca(i) : c.juega(c.jugadas.find(m => m.a === i)!))} nada={i => (mueve ? s.nada(i) : c.mia && i !== null && e.quita && e.t[i] && (sacude(document.querySelector('.tablero.molino')), di('Esa no: está en un molino o es tuya.')))}
       señas={[...ult(c.ult?.quita ? null : c.ult), ...(c.mia && e.quita && conAyuda(p) ? libres.map(i => ({ i, c: 'come' as const })) : []), ...(s.sel === null ? [] : [{ i: s.sel, c: 'elegida' as const }]), ...s.destinos.map(i => ({ i, c: 'destino' as const })), ...pistas(c.pista)]}><svg viewBox="0 0 100 100" aria-hidden="true"><path d={LINEAS} />{PM.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.4" />)}</svg></Tablero>
     {lado(yo)}

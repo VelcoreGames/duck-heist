@@ -1,10 +1,12 @@
+import { GEN } from '../src/motor/carta.ts';
 import { Motor, nuevoMapa, nuevoPanadero } from '../src/motor/motor.ts';
 import type { Bolsa, Isla } from '../src/motor/datos.ts';
 import { C, N, S } from '../src/motor/datos.ts';
 import { libre, px, py, VECINOS } from '../src/motor/mundo.ts';
 import { choca, costaCerca } from '../src/motor/navega.ts';
 
-export const nuevo = (semilla = 7) => { const m = new Motor(nuevoMapa('m1', 'Mapa de prueba', semilla)), j = m.entra(nuevoPanadero('p1', 'Lola', { piel: 1, pelo: 0, ropa: 0 })); return { m, j }; };
+/** `gen` 2 es un mapa de la 3.0 a la 3.2, con la gente de siempre. */
+export const nuevo = (semilla = 7, gen = GEN) => { const m = new Motor({ ...nuevoMapa('m1', 'Mapa de prueba', semilla), gen }), j = m.entra(nuevoPanadero('p1', 'Lola', { piel: 1, pelo: 0, ropa: 0 })); return { m, j }; };
 export const pasa = (m: Motor, seg: number, cada?: () => void) => { for (let k = 0; k < seg * 60; k++) { m.paso(); cada?.(); } };
 export const da = (b: Bolsa, o: Bolsa) => { for (const [k, v] of Object.entries(o)) b[k as 'pan'] = v; };
 /** Pone a alguien junto a la primera casilla que cumpla, y regresa cuál es. */

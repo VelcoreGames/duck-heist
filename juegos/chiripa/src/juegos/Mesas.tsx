@@ -14,6 +14,7 @@ import { FLOTA, acabado, acomodo, cabe, dispara, hundido, leAtina, nuevaNaval, p
 import { TIMBIRICHE, rayasDe, type Timbiriche } from '../reglas/timbiriche';
 import { S } from '../textos';
 import { azar, type Jugada } from '../tipos';
+import { useArrastre } from './arrastra';
 import { Bando, Dice, Tablero, useContra, useDice, type Ficha } from './Tablero';
 
 type P<E> = Juega<{ e: E; yo: number; ult: Jugada | null }>;
@@ -172,7 +173,7 @@ export function JBackgammon(p: Juega<Backgammon>) {
   const usados = e.tiro.length ? (e.tiro[0] === e.tiro[1] ? [e.dados.length < 2, e.dados.length < 1] : e.tiro.map(d => !e.dados.includes(d))) : [];
   return <>
     {lado(1)}
-    <Tablero clase="backgammon" puntos={SITIOS} alto={ALTO_BG} tam={TF} fichas={fichas} tocables={tocables} toca={toca} cual={cual} nada={i => { setSel(null); if (mia && e.tiro.length && i !== null && !conAyuda(p)) di(e.barra[t] ? 'Primero mete la que está en la barra.' : 'Esa no se puede mover con esos dados.'); }} nombre={i => { const l = Math.floor(i / 15); return l > 25 ? 'sacar' : l > 23 ? 'barra' : `pico ${l + 1}`; }}
+    <Tablero clase="backgammon" puntos={SITIOS} alto={ALTO_BG} tam={TF} fichas={fichas} tocables={tocables} destinos={libres} toca={toca} cual={cual} nada={i => { setSel(null); if (mia && e.tiro.length && i !== null && !conAyuda(p)) di(e.barra[t] ? 'Primero mete la que está en la barra.' : 'Esa no se puede mover con esos dados.'); }} nombre={i => { const l = Math.floor(i / 15); return l > 25 ? 'sacar' : l > 23 ? 'barra' : `pico ${l + 1}`; }}
       señas={[...(sel === null ? (mia && conAyuda(p) ? de.map(l => ({ i: arriba(l), c: 'elegida' as const })) : []) : [{ i: arriba(sel), c: 'elegida' as const }]), ...libres.map(i => ({ i, c: 'destino' as const })), ...(pista ? [{ i: libres.find(i => Math.floor(i / 15) === lugarA(pista.a)) ?? arriba(lugarA(pista.a)), c: 'pista' as const }] : [])]}
       encima={<div className="dados" data-d={t} data-lado={t ? 'izq' : 'der'}>{e.tiro.map((d, i) => <Dado key={`${vez}-${i}`} n={d} rueda={vez} gastado={usados[i]} />)}{e.tiro.length > 0 && e.tiro[0] === e.tiro[1] && <b>×{e.dados.length}</b>}</div>}>
       <svg viewBox={`0 0 100 ${ALTO_BG}`} aria-hidden="true"><rect x={6 * ANCHO} y="0" width={BARRA_A} height={ALTO_BG} className="bg-barra" /><rect x="91.2" y="0" width="8.8" height={ALTO_BG} className="bg-barra" />{Array.from({ length: 24 }, (_, i) => { const x = sitio(i, 0)[0], b = i < 12, w = ANCHO / 2 - 0.2; return <path key={i} d={b ? `M${x - w} ${ALTO_BG} L${x} ${ALTO_BG - 37} L${x + w} ${ALTO_BG} Z` : `M${x - w} 0 L${x} 37 L${x + w} 0 Z`} className={i % 2 ? 'bg-pico claro' : 'bg-pico'} />; })}</svg>
@@ -240,18 +241,24 @@ export function JDomino(p: Juega<Domino>) {
     suena('escoge'); setSel(sel === f ? null : f);
   };
   const [pista, setPista] = useState<number | null>(null); useEffect(() => setPista(null), [e]);
+  // Al levantarla se ve dónde queda. Si cabe en las dos puntas, hay que soltarla en una.
+  useArrastre(null, [{ de: '.mi-domino button', a: '.sombra-d, .mesa-domino', si: mia, clase: 'ficha-mano', alza: f => setSel(mias.some(m => m.f === f) ? f : null), suelta: (f, z, _, r) => {
+    const l = mias.filter(m => m.f === f), m = z.matches('.sombra-d') ? l.find(x => x.lado === Number(z.dataset.lado)) : l.length === 1 ? l[0] : undefined;
+    if (m) { juega(m, r); return true; }
+    if (!l.length) toca(f, mesa.current!); else di('Cabe en las dos puntas: suéltala en una.');
+  } }]);
   const mano = e.manos[0], otro = (j: number) => <div key={j} data-j={j}><Bando d={parejas ? j % 2 : 1} nombre={nombres[j]} toca={!e.cierre && e.turno === j} piensa={!parejas && !e.cierre && e.turno === j}><span className="atras-domino" aria-label={`${e.manos[j].length} fichas`}><i /><strong>{e.manos[j].length}</strong></span>{!parejas && <strong className="puntos-d">{e.puntos[1]}</strong>}</Bando></div>;
   return <>
     <div className="bandos" data-n={parejas ? 3 : 1}>{(parejas ? [1, 2, 3] : [1]).map(j => otro(j))}</div>
     <div className="marcador-d"><span data-d="0">{parejas ? 'Ustedes' : S.tu} <b>{e.puntos[0]}</b></span><small>a {e.meta} puntos · mano {e.mano}</small><span data-d="1">{parejas ? 'Ellos' : S.ia} <b>{e.puntos[1]}</b></span></div>
     <div ref={mesa} className="mesa-domino">
       {v.l.map(t => <span key={t.f} data-f={t.f} className="en-mesa" style={{ left: px(t.x), top: py(t.y), width: u * 2, transform: `translate(-50%, -50%) rotate(${t.giro}deg)` }}><FichaDomino a={t.a} b={t.b} /></span>)}
-      {sel !== null && sombras.map(({ lado, t }) => <button key={`s${lado}`} type="button" className="sombra-d" data-suena="" aria-label={!e.mesa.length ? 'Ponerla' : lado ? 'Ponerla en la punta derecha' : 'Ponerla en la punta izquierda'} style={{ left: px(t.x), top: py(t.y), width: u * 2, height: u, transform: `translate(-50%, -50%) rotate(${t.giro}deg)` }} onClick={() => juega({ f: sel, lado }, document.querySelector(`.mi-domino [data-f="${sel}"]`))}><FichaDomino a={t.a} b={t.b} /></button>)}
+      {sel !== null && sombras.map(({ lado, t }) => <button key={`s${lado}`} type="button" className="sombra-d" data-lado={Number(lado)} data-suena="" aria-label={!e.mesa.length ? 'Ponerla' : lado ? 'Ponerla en la punta derecha' : 'Ponerla en la punta izquierda'} style={{ left: px(t.x), top: py(t.y), width: u * 2, height: u, transform: `translate(-50%, -50%) rotate(${t.giro}deg)` }} onClick={() => juega({ f: sel, lado }, document.querySelector(`.mi-domino [data-f="${sel}"]`))}><FichaDomino a={t.a} b={t.b} /></button>)}
       {!e.mesa.length && <p>{mia ? (e.abre !== null ? `Abres tú con ${FICHAS[e.abre].join(' y ')}` : 'Abres tú, con la que quieras') : `Abre ${nombres[e.turno]}`}</p>}
       {e.cierre && gano === null && <div className="cierre-d"><h2>{e.cierre.gana === null ? 'Nadie gana esta mano' : e.cierre.gana === 0 ? '¡La mano es tuya!' : parejas && e.cierre.gana === 2 ? '¡La ganó tu pareja!' : `La gana ${nombres[e.cierre.gana]}`}</h2><p>{e.cierre.tranca ? 'Se trancó. ' : ''}{e.cierre.gana === null ? 'Quedaron iguales.' : `+${e.cierre.lleva} puntos.`}</p><div className="restos" data-n={e.manos.length}>{e.manos.map((m, j) => (m.length ? <div key={j}><small>{nombres[j]} · {m.reduce((a, f) => a + suma(f), 0)}</small><span>{m.map(f => <FichaDomino key={f} a={FICHAS[f][0]} b={FICHAS[f][1]} />)}</span></div> : null))}</div><button type="button" className="boton amarillo" data-suena="baraja" onClick={() => { puestas.current = new Set(); g.pon(otraMano(e), true); }}>Siguiente mano</button></div>}
     </div>
     <Dice t={dice || (sel !== null ? (van.length > 1 ? '¿En qué punta?' : 'Ahí queda. Tócala para ponerla.') : mia && seco && (fac || !e.pozo.length) ? (e.pozo.length ? 'No traes de esas: roba una.' : 'No traes de esas.') : mia ? S.tuTurno : '')} />
-    <div className="mi-domino" data-n={mano.length > 14 ? 'muchas' : mano.length > 7 ? 'varias' : undefined} data-turno={(mia && fac) || undefined}>{mano.map(f => <button key={f} type="button" data-f={f} data-suena="" data-sirve={(fac && mias.some(m => m.f === f)) || undefined} data-sel={sel === f || undefined} data-pista={pista === f || undefined} aria-label={FICHAS[f].join(' y ')} onClick={ev => toca(f, ev.currentTarget)}><FichaDomino a={FICHAS[f][0]} b={FICHAS[f][1]} /></button>)}</div>
+    <div className="mi-domino" data-n={mano.length > 14 ? 'muchas' : mano.length > 7 ? 'varias' : undefined} data-turno={(mia && fac) || undefined}>{mano.map(f => <button key={f} type="button" data-k={f} data-f={f} data-suena="" data-sirve={(fac && mias.some(m => m.f === f)) || undefined} data-sel={sel === f || undefined} data-pista={pista === f || undefined} aria-label={FICHAS[f].join(' y ')} onClick={ev => toca(f, ev.currentTarget)}><FichaDomino a={FICHAS[f][0]} b={FICHAS[f][1]} /></button>)}</div>
     {mia && seco && (fac || !e.pozo.length) ? <div className="mandos-solo"><button type="button" className="boton amarillo" data-listo data-suena="" onClick={roba}>{e.pozo.length ? `Robar (quedan ${e.pozo.length})` : 'Paso'}</button></div> : <Mandos>{!fac && !parejas && <button type="button" className="boton oscuro chico-solo" data-suena="" disabled={!mia || !e.pozo.length} onClick={() => { if (seco) return roba(); suena('error'); di('Todavía traes una que queda.'); }}>{e.pozo.length ? `Robar (quedan ${e.pozo.length})` : 'Ya no hay montón'}</button>}<Mando icono="foco" t={S.pista} apagado={!mia} alTocar={() => seco ? di('No traes de esas: roba una.') : void pideJugada<JugadaDomino>('domino', e, 'dificil').then(m => { if (g.va.current === e) { setPista(m.f); const n = document.querySelector(`.mi-domino [data-f="${m.f}"]`); if (n) brinca(n); } })} /></Mandos>}
   </>;
 }

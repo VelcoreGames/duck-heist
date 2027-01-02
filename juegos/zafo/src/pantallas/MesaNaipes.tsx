@@ -15,13 +15,13 @@ const lista = (t?: string) => (t ?? '').split(',').filter(Boolean).map(Number);
 
 /** Presidente: cada vez más alto, hasta quedarse sin cartas. */
 export function Presidente({ d }: { d: DeMesa }) {
-  const { m, mio, ocupado, hacer, nombre, tu, estado: { yo } } = d, { n = 0, num = null, quien = null, pila = [], cambio = [], puestos = [], limpio = null } = m.dato;
+  const { m, mio, ocupado, hacer, nombre, tu, estado: { yo, sala: { ayuda } } } = d, { n = 0, num = null, quien = null, pila = [], cambio = [], puestos = [], limpio = null } = m.dato;
   const mia = m.turno === yo.id, mano = mio?.cartas ?? [], fuera = mio?.estado === 'salio', [van, setVan] = useState<number[]>([]);
   useEffect(() => { setVan(l => (m.turno === yo.id ? l.filter(c => mano.includes(c)) : [])); }, [m.paso]);
-  const suyas = (c: number) => mano.filter(x => rango(x) === rango(c)), puede = (c: number) => (n ? rango(c) > (num ?? -1) && suyas(c).length >= n : true), nada = mia && n > 0 && !mano.some(puede);
-  // Para seguir hay que tirar justo tantas: con tocar una se escogen las que hacen falta.
+  const suyas = (c: number) => mano.filter(x => rango(x) === rango(c)), puede = (c: number) => (n ? rango(c) > (num ?? -1) && suyas(c).length >= n : true), nada = ayuda && mia && n > 0 && !mano.some(puede);
+  // Para seguir hay que tirar justo tantas: con ayuda, al tocar una se escogen las que hacen falta.
   const tocar = (c: number) => setVan(l => {
-    if (n) return l.includes(c) ? [] : [c, ...suyas(c).filter(x => x !== c)].slice(0, n);
+    if (n && ayuda) return l.includes(c) ? [] : [c, ...suyas(c).filter(x => x !== c)].slice(0, n);
     if (l.includes(c)) return l.filter(x => x !== c);
     return l.length && rango(l[0]) === rango(c) ? [...l, c] : [c];
   });
@@ -43,37 +43,40 @@ export function Presidente({ d }: { d: DeMesa }) {
       <p className="ultima-paso" role="status">{m.ultimo?.que === 'pasar' ? cronicaMesa(m.juego, m.ultimo, yo.id, nombre) : puestos[0] === yo.id && empieza ? J.eresPresidente : ''}</p>
       <div className="crece" />
       {mia && <div className="mandos">{n > 0 && <button type="button" className="boton oscuro" data-suena="paso" disabled={ocupado} onClick={() => hacer('paso')}>{J.paso}</button>}{!nada && <button type="button" className="boton amarillo" data-suena="lanza" disabled={ocupado || !van.length} onClick={tirar}>{van.length ? J.tirar(van.length, String(van[0])) : J.escogeCartas}</button>}</div>}
-      {mio?.juega && !fuera && <MiMano d={d} sirve={c => mia && puede(c)} elegidas={van} tocar={tocar} />}
+      {mio?.juega && !fuera && <MiMano d={d} sirve={c => mia && (!ayuda || puede(c))} elegidas={van} tocar={tocar} />}
     </>
   );
 }
 
-/** Conquián: la carta que sale se usa para bajar juego, o se deja pasar. */
+/** Conquián: cada quien destapa la suya, y con ella baja juego o la deja pasar. Sin ayuda nadie avisa si servía. */
 export function Conquian({ d }: { d: DeMesa }) {
-  const { m, mio, ocupado, hacer, nombre, tu, estado: { yo } } = d, { bajadas = {}, carta = null, de = null, origen = null, tirar = false } = m.dato;
+  const { m, mio, ocupado, hacer, no, nombre, tu, estado: { yo, sala: { ayuda } } } = d, { bajadas = {}, carta = null, de = null, origen = null, tirar = false, tapada = false } = m.dato;
   const mia = m.turno === yo.id, mano = mio?.cartas ?? [], mias = bajadas[yo.id] ?? [], [van, setVan] = useState<number[]>([]);
   useEffect(() => { setVan([]); }, [m.paso]);
-  const escoge = mia && !tirar && carta !== null, sirven = escoge ? hacenJuego(carta, mano, mias) : [], cabe = (b: number[]) => escoge && esJuego([...b, ...van, carta]);
-  const nada = escoge && !sirven.length && !mias.some(b => esJuego([...b, carta])), listo = escoge && van.length > 1 && esJuego([...van, carta]);
-  const t = mia ? (tirar ? J.tiraUna : J.sirve) : tirar ? J.tiraOtro(nombre(m.turno)) : J.leSirve(nombre(m.turno));
-  const usar = (a?: number) => { soltar(document.querySelector('.manita [data-voy]')); void hacer('usar', { cartas: van, carta, ...(a === undefined ? {} : { a }) }); };
+  const escoge = mia && !tirar && carta !== null, sirven = ayuda && escoge ? hacenJuego(carta, mano, mias) : [], cabe = (b: number[]) => escoge && esJuego([...b, ...van, carta]);
+  const nada = ayuda && escoge && !sirven.length && !mias.some(b => esJuego([...b, carta])), listo = escoge && van.length > 1 && esJuego([...van, carta]);
+  const t = mia ? (tapada ? J.destapa : tirar ? J.tiraUna : J.sirve) : (tapada ? J.vaADestapar : tirar ? J.tiraOtro : J.leSirve)(nombre(m.turno));
+  const usar = (a?: number) => {
+    if (a === undefined ? !listo : !cabe(mias[a])) return no('no_es_juego', a === undefined ? '.manita' : `.mis-juegos button:nth-child(${a + 1})`);
+    soltar(document.querySelector('.manita [data-voy]')); void hacer('usar', { cartas: van, carta, ...(a === undefined ? {} : { a }) });
+  };
   const juegos = (id: string, l: number[][], chica: boolean) => l.map((b, i) => <Cartas key={i} juego={m.juego} l={b} clave={`baja-${id}-${i}`} de={id} ancho={chica ? 26 : 38} chica />);
   return (
     <>
-      <Titulo t={t} sub={!mio?.juega ? B.entras : !mia || tirar ? undefined : nada ? J.sinJuego : J.sirveSub} />
+      <Titulo t={t} sub={!mio?.juega ? B.entras : !mia || tirar ? undefined : tapada ? J.destapaSub : nada ? J.sinJuego : ayuda ? J.sirveSub : J.sirveSolo} />
       <div className="pano conquian-pano">
-        <span className="monton-quedan"><span className="mazo">{m.monton ? <Dorso /> : <i className="hueco" />}</span><small>{J.quedanMonton(m.monton)}</small></span>
+        <button type="button" className="monton-quedan" data-suena="voltea" data-llama={(tapada && mia) || undefined} disabled={!tapada || !mia || ocupado} aria-label={tapada && mia ? J.destapa : J.quedanMonton(m.monton)} onClick={() => hacer('destapar')}><span className="mazo">{m.monton ? <Dorso /> : <i className="hueco" />}</span><small>{J.quedanMonton(m.monton)}</small></button>
         <span className="conquian-sale">{carta === null ? <i className="hueco" /> : <span data-c={`sale ${m.mesa.length * 100 + carta} ${carta}`} data-de={origen === 'tiro' ? de ?? undefined : undefined}><CartaEspanola n={carta} /></span>}<small>{carta === null ? '' : origen === 'tiro' ? J.laTiro(tu(de)) : J.delMonton}</small></span>
       </div>
       <p className="ultima-paso" role="status">{cronicaMesa(m.juego, m.ultimo, yo.id, nombre)}</p>
       {m.asientos.some(a => a.id !== yo.id && bajadas[a.id]?.length) && <ul className="de-otros juegos">{m.asientos.filter(a => a.id !== yo.id && bajadas[a.id]?.length).map(a => <li key={a.id}><Cara i={d.indice(a.id)} /><span className="solo-voz">{J.susJuegos(nombre(a.id))}</span><span>{juegos(a.id, bajadas[a.id], true)}</span></li>)}</ul>}
       <div className="crece" />
       {mias.length > 0 && <div className="mis-juegos"><small>{J.tusJuegos}. {J.faltanBajar(9 - (mio?.ronda ?? 0))}</small><div>{mias.map((b, i) => {
-        const si = cabe(b);
-        return <button key={i} type="button" data-suena="lanza" data-cabe={si || undefined} disabled={!si || ocupado} aria-label={si ? J.agregarA(b.map(nombreEspanol).join(', ')) : b.map(nombreEspanol).join(', ')} onClick={() => usar(i)}><Cartas juego={m.juego} l={b} clave={`baja-${yo.id}-${i}`} de={yo.id} ancho={38} chica />{si && <small><Icono de="mas" tam={14} />{J.agregar}</small>}</button>;
+        const si = ayuda ? cabe(b) : escoge;
+        return <button key={i} type="button" data-suena="lanza" data-cabe={(ayuda && si) || undefined} disabled={!si || ocupado} aria-label={si ? J.agregarA(b.map(nombreEspanol).join(', ')) : b.map(nombreEspanol).join(', ')} onClick={() => usar(i)}><Cartas juego={m.juego} l={b} clave={`baja-${yo.id}-${i}`} de={yo.id} ancho={38} chica />{si && <small><Icono de="mas" tam={14} />{J.agregar}</small>}</button>;
       })}</div></div>}
-      {escoge && <div className="mandos"><button type="button" className={nada ? 'boton amarillo' : 'boton oscuro'} data-suena="paso" disabled={ocupado} onClick={() => hacer('paso', { carta })}>{J.noSirve}</button>{!nada && <button type="button" className="boton amarillo" data-suena="lanza" disabled={ocupado || !listo} onClick={() => usar()}>{listo ? J.bajar(van.length) : J.escogeJuego}</button>}</div>}
-      {mio?.juega && <MiMano d={d} sirve={c => mia && (tirar || sirven.includes(c))} elegidas={tirar ? undefined : van} suena={tirar ? 'lanza' : 'escoge'} tocar={(c, e) => { if (tirar) { soltar(e); void hacer('tirar', { n: c }); } else setVan(l => (l.includes(c) ? l.filter(x => x !== c) : [...l, c])); }} />}
+      {escoge && <div className="mandos"><button type="button" className={nada ? 'boton amarillo' : 'boton oscuro'} data-suena="paso" disabled={ocupado} onClick={() => hacer('paso', { carta })}>{J.noSirve}</button>{!nada && <button type="button" className="boton amarillo" data-suena="lanza" disabled={ocupado || (ayuda ? !listo : !van.length)} onClick={() => usar()}>{(ayuda ? listo : van.length) ? J.bajar(van.length) : J.escogeJuego}</button>}</div>}
+      {mio?.juega && <MiMano d={d} activa={mia && !tapada} sirve={c => mia && !tapada && (tirar || !ayuda || sirven.includes(c))} elegidas={tirar ? undefined : van} suena={tirar ? 'lanza' : 'escoge'} tocar={(c, e) => { if (tirar) { soltar(e); void hacer('tirar', { n: c }); } else setVan(l => (l.includes(c) ? l.filter(x => x !== c) : [...l, c])); }} />}
     </>
   );
 }

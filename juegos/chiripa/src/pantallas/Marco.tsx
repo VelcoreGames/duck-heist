@@ -7,6 +7,7 @@ import { Hoja } from '../piezas/Hoja';
 import { Icono, type NombreIcono } from '../piezas/Icono';
 import { Atras, Renglon, Renglones } from '../piezas/Renglon';
 import { Sonidos } from '../piezas/Sonidos';
+import { TuColor } from '../piezas/TuColor';
 import { Presume } from '../piezas/Presume';
 import { presumeMarca } from '../presumir';
 import { useDespierto } from '../reloj';
@@ -161,6 +162,7 @@ export function Marco({ j, op: op0, inicial, seg: seg00, reto, guia: guia0 = fal
           <Renglon icono="libro" t={S.como} alTocar={() => setHoja('como')} />
           <Renglon icono="cambiar" t={S.rendirse} alTocar={() => (ultimo.current ? setHoja('nueva') : otra(fin?.r.sigue?.op))} />
           <Sonidos />
+          <TuColor />
           <Renglon icono="cartas" t={reto ? R.salir : S.otroJuego} sub={fin ? undefined : 'Esta partida se queda guardada.'} alTocar={alMenu} />
         </Renglones>
         <h3 className="subtitulo">{S.marcas}</h3><Datos j={j} m={marcaDe(claveDe(j.id, op), menosEsMejor(j.mide))} />

@@ -21,7 +21,7 @@ export const LlaveFamiliar = ({ va, cambiar }: { va: boolean; cambiar: (si: bool
 
 export function useAjuste({ sala }: Estado, conexion: Conexion) {
   const [error, setError] = useState(''), [ocupado, setOcupado] = useState(false);
-  const hacer = async (que: 'familiar' | 'equipos' | 'largo', args: Record<string, unknown>) => {
+  const hacer = async (que: 'familiar' | 'equipos' | 'largo' | 'ayuda', args: Record<string, unknown>) => {
     if (ocupado) return false;
     setOcupado(true); setError('');
     try { await conexion.accion(que, { p_sala: sala.id, ...args }); return true; }
@@ -41,6 +41,18 @@ export function HojaFamiliar({ estado, conexion, alCerrar }: { estado: Estado; c
       <Renglones>{llave(F.familiar, F.familiarSi, estado.sala.familiar, ocupado, si => { void hacer('familiar', { p_si: si }).then(ok => { if (ok) ponerFamiliar(si); }); })}</Renglones>
       <p className="suave">{F.familiarPropias}</p>
       <Renglones nombre={A.ajustes}><LetraGrande /><Voz /></Renglones>
+    </Hoja>
+  );
+}
+
+/** Con ayuda: el juego marca lo que se puede jugar. Es de toda la sala y empieza apagada. */
+export function HojaAyuda({ estado, conexion, alCerrar }: { estado: Estado; conexion: Conexion; alCerrar: () => void }) {
+  const { error, ocupado, hacer } = useAjuste(estado, conexion);
+  return (
+    <Hoja titulo={A.ayuda} alCerrar={alCerrar}>
+      {error && <Falla>{error}</Falla>}
+      <Renglones>{llave(A.ayuda, A.ayudaSi, estado.sala.ayuda, ocupado, si => void hacer('ayuda', { p_si: si }))}</Renglones>
+      <p className="suave">{A.ayudaDetalle}</p>
     </Hoja>
   );
 }

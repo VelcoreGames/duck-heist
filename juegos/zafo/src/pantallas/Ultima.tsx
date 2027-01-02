@@ -40,7 +40,9 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
   const mio = u.turno === yo.id && u.fase === 'jugar', entreDos = u.orden.length === 2, piedad = sala.tipo === 'piedad', estoyFuera = u.fuera?.includes(yo.id);
   const pasado = (t: string) => new Date(t).getTime() <= ahora();
   const sirve = (n: number) => mio && (u.robada === null || u.robada === n) && sePuede(u, n);
-  const hayQueTomar = mio && u.robada === null && !u.mias.some(sirve);
+  // Sin ayuda se puede tocar cualquiera, y el juego no dice si ya no queda más que tomar.
+  const toca = (n: number) => (sala.ayuda ? sirve(n) : mio && (u.robada === null || u.robada === n));
+  const hayQueTomar = sala.ayuda && mio && u.robada === null && !u.mias.some(sirve);
 
   useEffect(() => { setPide(null); }, [u.mano, u.turno, u.fase]);
   useEffect(() => { if (u.fase === 'resultado') window.scrollTo(0, 0); }, [u.fase, u.mano]);
@@ -98,6 +100,7 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
   const otros = u.orden.filter(id => id !== yo.id);
   const jugar = (naipe: number, color: number | null = null, para: string | null = null) => {
     const c = manita.current?.querySelector(`[data-k="${naipe}"]`);
+    if (!sePuede(u, naipe)) { avisar({ texto: mensajeError(u.pila > 0 ? 'no_alcanza' : 'no_se_puede'), malo: true }); sacude(c, 7); return; }
     if (c) solte.current = { naipe, de: c.getBoundingClientRect() };
     const aAlguien = valorDe(naipe) === 14 || (piedad && valorDe(naipe) === 7 && u.mias.length > 1);
     if ((paloDe(naipe) === null && color === null) || (aAlguien && !para && otros.length > 1)) return setPide({ naipe, color });
@@ -106,7 +109,7 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
   };
 
   const debo = mio && u.pila > 0;
-  const sub = estoyFuera ? U.estasFuera : !u.voy ? U.entras : debo ? (hayQueTomar ? U.sinContestar(u.pila) : U.contesta(daDe(u.mesa[u.mesa.length - 1]), u.pila)) : !mio ? U.sigue(tu(sigueEn(u, u.turno))) : u.robada !== null ? U.teSalio(nombreNaipe(u.robada)) : hayQueTomar ? (piedad ? U.tomarHasta : U.noTienes) : U.escoge;
+  const sub = estoyFuera ? U.estasFuera : !u.voy ? U.entras : debo ? (hayQueTomar ? U.sinContestar(u.pila) : U.contesta(daDe(u.mesa[u.mesa.length - 1]), u.pila)) : !mio ? U.sigue(tu(sigueEn(u, u.turno))) : u.robada !== null ? U.teSalio(nombreNaipe(u.robada)) : hayQueTomar ? (piedad ? U.tomarHasta : U.noTienes) : sala.ayuda ? U.escoge : U.ponOToma;
   const olvido = u.callado && u.callado !== yo.id && pasado(u.cachar) ? u.callado : null;
 
   return (
@@ -141,7 +144,7 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
           {!mio && pasado(u.saltar) && <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer('saltar')}>{U.saltar(nombre(u.turno))}</button>}
           <div className="crece" />
           {u.voy && <div ref={manita} className="manita" role="group" aria-label={U.tuMano} data-turno={mio || undefined} data-n={piedad && u.mias.length > 21 ? 'todas' : u.mias.length > 18 ? 'muchas' : u.mias.length > 10 ? 'varias' : undefined}>{ordenar(u.mias).map((n, i) => (
-            <button key={n} type="button" data-suena="lanza" data-k={n} data-voy={voy === n || undefined} style={{ '--i': i } as CSSProperties} data-sirve={sirve(n) || undefined} disabled={!sirve(n) || ocupado} onClick={() => jugar(n)}><Naipe n={n} /></button>
+            <button key={n} type="button" data-suena="lanza" data-k={n} data-voy={voy === n || undefined} style={{ '--i': i } as CSSProperties} data-sirve={toca(n) || undefined} disabled={!toca(n) || ocupado} onClick={() => jugar(n)}><Naipe n={n} /></button>
           ))}</div>}
         </section>
       )}

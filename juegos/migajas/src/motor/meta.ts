@@ -33,14 +33,14 @@ export function meta(m: Motor, j: Jugador): Meta | null {
   if (!h['pone:horno'] && !m.hay(isla, C.horno)) return pieza('horno', 'Construye un horno', 'Búscalo en Construir y ponlo cerca de ti');
   if (!h.hornea) return { id: 'pan', titulo: 'Hornea tu primer pan', dice: 'Corta trigo y acércate al horno', pide: { trigo: 2, madera: 1 }, icono: 'cosa:pan' };
   if (!h['pone:fogata']) return pieza('fogata', 'Prende una fogata', 'De noche ahuyenta a los jabalíes');
-  if (isla === 'naufragio' && !h.saluda && t.pueblo) return { id: 'pueblo', titulo: 'Busca Caleta Vieja', dice: 'Sigue la vereda: hay un pueblo y gente con quien hablar', icono: 'signo:platica' };
+  if (isla === 'naufragio' && !h.saluda && t.pueblo) return { id: 'pueblo', titulo: `Busca ${m.aldea.plano.naufragio!.nombre}`, dice: 'Sigue la vereda: hay un pueblo y gente con quien hablar', icono: 'signo:platica' };
   if (!h['pone:cama']) return pieza('cama', 'Hazte una cama', 'Duerme en la noche y amanece de una vez');
   if (!h['pone:banco']) return pieza('banco', 'Pon una mesa de trabajo', 'Con ella haces cofres y muebles');
   if (!h['pone:cofre']) return pieza('cofre', 'Pon un cofre', 'Si mueres, despiertas junto a él');
   if (!h.amigo) return { id: 'chango', titulo: 'Hazte amigo de un chango', dice: 'Viven en el bosque y piden plátanos', pide: { platano: 3 }, icono: 'cosa:platano' };
   if (!m.mapa.barco && !h['pone:barco']) return pieza('barco', 'Construye un barco', 'Va en el agua, junto a la orilla');
   if (!hoja(1)) return isla === 'cobre' ? { id: 'hoja2', titulo: 'Busca la botella en la playa', dice: 'Trae la segunda hoja de la bitácora', icono: 'signo:hoja' } : ve(m, j, 'cobre', 'vecobre', 'Busca la isla del cobre', 'Dicen que hay cobre', 'Sube a tu barco');
-  if (j.niv.pico < 2) return util('pico', 2, isla === 'cobre' ? 'Pica las vetas de cobre o haz trueque con Doña Marea' : `El cobre está en ${m.sitio('cobre').nombre}`);
+  if (j.niv.pico < 2) return util('pico', 2, isla === 'cobre' ? `Pica las vetas de cobre o haz trueque con ${m.marchante('cobre')!.nombre}` : `El cobre está en ${m.sitio('cobre').nombre}`);
   if (!h['pone:fragua'] && !m.hay(isla, C.fragua) && j.niv.espada < 2) return pieza('fragua', 'Construye una fragua', 'Junto a ella se forjan la espada y la armadura');
   if (j.niv.espada < 2) return util('espada', 2, 'Se forja en la Mochila, junto a la fragua');
   if (!hoja(2)) return isla === 'hierro' ? { id: 'hoja3', titulo: 'Busca la botella en la playa', dice: 'Trae la última hoja de la bitácora', icono: 'signo:hoja' } : ve(m, j, 'hierro', 'vehierro', 'Busca la isla del hierro', 'Dicen que hay hierro', 'Ahí los jabalíes vienen acorazados');

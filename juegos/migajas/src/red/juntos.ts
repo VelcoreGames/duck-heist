@@ -7,7 +7,6 @@ import { guardaPanadero, Motor, nuevoMapa, r2 } from '../motor/motor.ts';
 import { aTira, abreTierra, guardaTierra, ij, lejos, libre, techa, type TierraGuardada } from '../motor/mundo.ts';
 import type { Aspecto, Clima, Criatura, Estado, Jugador, Mapa, Orden, Panadero, Pose, Suceso } from '../motor/tipos.ts';
 import { choca } from '../motor/navega.ts';
-import { QUIENES } from '../motor/vecinos.ts';
 import { revisaPanadero } from '../nube/junta.ts';
 import type { Avisos, Papel, Via } from './cable.ts';
 import { Enlace, type Paquete } from './enlace.ts';
@@ -96,7 +95,7 @@ export class Anfitrion {
     return { t: r2(m.mapa.t), c: [CLIMAS.indexOf(c.que), Math.round(c.hasta), CLIMAS.indexOf(c.sigue)], m: v.muda, y: [r2(yo.vida), r2(yo.hambre), yo.herido > 0 ? r2(yo.herido) : 0, yo.caido ? r2(yo.espera) : -1, yo.duerme].map(n => Math.round(n * 10) / 10).concat(yo.pesca ? [yo.pesca.i, r2(yo.pesca.falta)] : []), e: LISTA_EFECTOS.flatMap((k, n) => yo.efectos[k] ? [[n, Math.round(yo.efectos[k]! * 10) / 10] as [number, number]] : []),
       j: [...m.gente.values()].filter(j => j !== yo).map(j => [j.id, ISLAS.indexOf(j.isla), r2(j.x), r2(j.y), r2(j.dir), j.anda ? 1 : 0, POSES.indexOf(j.pose), r2(Math.min(9, j.poseT)), Math.ceil(j.vida), j.caido ? 1 : 0, j.duerme, j.pesca?.i ?? -1]),
       a: m.animales.filter(cerca).map(a => [a.id, TIPOS.indexOf(a.tipo), r2(a.x), r2(a.y), r2(a.dir), a.anda ? 1 : 0, ESTADOS.indexOf(a.est), r2(a.t), r2(a.vida), a.herido > .08 ? 1 : 0, a.furia ? 1 : 0, a.cansa > .45 ? 1 : 0, a.max]),
-      b: m.tiros.filter(cerca).map(b => [b.id, r2(b.x), r2(b.y)]), v: [...m.parados].filter(([, q]) => q.hasta > m.mapa.t).map(([k, q]) => [QUIENES.indexOf(k), r2(q.hasta), r2(q.d.x), r2(q.d.y), r2(q.d.dir)]) };
+      b: m.tiros.filter(cerca).map(b => [b.id, r2(b.x), r2(b.y)]), v: [...m.parados].filter(([, q]) => q.hasta > m.mapa.t).map(([k, q]) => [m.aldea.quienes.indexOf(k), r2(q.hasta), r2(q.d.x), r2(q.d.y), r2(q.d.dir)]) };
   }
   /** Saca a alguien y no lo deja volver a entrar solo por seguir tocando. */
   cierra(callado = false) { for (const v of this.visitas.values()) if (v.dentro) { v.p = guardaPanadero(this.m.gente.get(v.id)!); this.m.sale(v.id); v.dentro = false; } this.cable.cierra(callado); this.visitas.clear(); }
@@ -127,7 +126,7 @@ export class Invitado {
       this.motor = new Motor(m); this.motor.espejo = true; this.animales.clear(); this.p = p; this.yo = null; return;
     }
     const m = this.motor; if (q === 'repetido') return this.pon('repetido'); if (!m) return;
-    if (q === 'isla') { m.mapa.islas[d[0] as Isla] = abreTierra(d[0] as Isla, d[1] as TierraGuardada, m.sitio(d[0] as Isla).bioma); return; }
+    if (q === 'isla') { m.mapa.islas[d[0] as Isla] = abreTierra(m.sitio(d[0] as Isla), d[1] as TierraGuardada, m.mapa.semilla); return; }
     if (q === 'muda') { const [n, isla, x, y] = d as [number, Isla, number, number]; if (!this.yo) { m.mapa.donde[this.p.id] = { isla, x, y }; this.yo = m.entra(this.p); } const j = this.yo; if (j.isla !== isla) { this.animales.clear(); m.animales = []; } if (isla === 'mar' && j.isla !== 'mar') { j.vx = j.vy = 0; j.desde = j.isla; } j.isla = isla; j.x = x; j.y = y; j.ex = j.ey = 0; this.muda = n; m.pasa('mudanza', { j: j.id }); this.pon('dentro'); return; }
     if (q === 'gente') { const ids = new Set<string>(); for (const [id, nombre, aspecto, niv] of d[0] as [string, string, Aspecto, Niveles][]) { ids.add(id); if (id === this.yo?.id) continue; const j = m.gente.get(id) ?? this.otro(m, id, nombre, aspecto); j.nombre = nombre; j.aspecto = aspecto; j.niv = niv; } for (const id of m.gente.keys()) if (!ids.has(id) && id !== this.yo?.id) m.gente.delete(id); return; }
     if (q === 'changos') { for (const [id, nombre, dueno] of d[0] as [number, string, string][]) { this.nombres.set(id, [nombre, dueno]); const c = this.animales.get(id); if (c) { c.nombre = nombre; if (dueno) c.dueno = dueno; else delete c.dueno; } } return; }
@@ -140,7 +139,7 @@ export class Invitado {
   /** Lo que de mí lleva el otro aparato: vida, hambre y efectos. */
   private mio(f: FCasa) {
     const j = this.yo!, [v, h, he, esp, du, pi, pf] = f.y; j.vida = v; j.hambre = h; j.herido = he; j.caido = esp >= 0; j.espera = Math.max(0, esp); if (j.duerme !== du) { j.duerme = du; j.duermeT = 0; } j.efectos = Object.fromEntries(f.e.flatMap(([k, q]) => LISTA_EFECTOS[k] ? [[LISTA_EFECTOS[k], q]] : [])) as Partial<Record<Efecto, number>>;
-    const pa = this.motor!.parados; pa.clear(); for (const [k, hasta, x, y, dir] of f.v ?? []) { const q = QUIENES[k]; if (q) pa.set(q, { hasta, d: { v: q, x, y, dir, anda: false, duerme: false, cama: -1 } }); }
+    const pa = this.motor!.parados; pa.clear(); for (const [k, hasta, x, y, dir] of f.v ?? []) { const q = this.motor!.aldea.quienes[k]; if (q) pa.set(q, { hasta, d: { v: q, x, y, dir, anda: false, duerme: false, cama: -1 } }); }
     j.pesca = pi !== undefined ? { i: pi, falta: pf } : null; if (j.pesca) j.pose = 'pesca'; else if (j.pose === 'pesca' && j.poseT > .6) j.pose = 'quieto'; const c = this.motor!.mapa.clima; c.que = CLIMAS[f.c[0]] ?? 'despejado'; c.hasta = f.c[1]; c.sigue = CLIMAS[f.c[2]] ?? 'despejado';
   }
   /** Un cuadro: pone a los demás entre las dos últimas fotos y manda dónde ando. */

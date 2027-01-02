@@ -8,9 +8,8 @@ import { hex, Lienzo, mezcla, R } from '../src/pinta/lienzo.ts';
 import { fijo } from '../src/motor/azar.ts';
 import { logo } from '../src/pinta/escenas.ts';
 import { icono as dibujoDe } from '../src/pinta/iconos.ts';
-import { LIGAN } from '../src/motor/vecinos.ts';
-import { BAJA, ALTO, ANCHO, deVecino, persona, traje } from '../src/pinta/gente.ts';
-import { retrato, RH, RW } from '../src/pinta/retrato.ts';
+import { BAJA, ALTO, ANCHO, persona, traje } from '../src/pinta/gente.ts';
+import { retrato } from '../src/pinta/retrato.ts';
 
 const V = 'v2', AQUI = dirname(fileURLToPath(import.meta.url)), PUBLICO = join(AQUI, '../publico'), RES = join(AQUI, '../android/app/src/main/res'), MEDIA = join(AQUI, '../../../sitio/media/migajas');
 
@@ -56,10 +55,10 @@ for (const [archivo, lado, dibujo] of [
 // Para la página del juego: las cosas en una sola hoja, de 48 en 48 y en este orden, y el nombre.
 const COSAS = ['cosa:pan', 'cosa:pan_platano', 'cosa:pan_bayas', 'cosa:empanada', 'cosa:trigo', 'cosa:madera', 'cosa:platano', 'cosa:baya', 'cosa:pescado', 'signo:sol', 'signo:luna', 'signo:hoja', 'cosa:cobre', 'cosa:hierro', 'cosa:piedra', 'cosa:fibra', 'cosa:flor', 'cosa:vino', 'cosa:ramo', 'cosa:perla', 'cosa:anillo', 'signo:vida', 'cosa:pan_cerezo', 'cosa:pan_calabaza', 'cosa:pan_tuna', 'cosa:pan_hongos', 'cosa:pan_pinon', 'cosa:pan_chile', 'cosa:petalo', 'cosa:calabaza', 'cosa:tuna', 'cosa:hongo', 'cosa:pinon', 'cosa:chile', 'signo:azar'], hoja = new Lienzo(48 * COSAS.length, 48); COSAS.forEach((q, n) => { const f = dibujoDe(q); hoja.pega(f, n * 48 + Math.round((48 - f.w) / 2), Math.round((48 - f.h) / 2)); }); writeFileSync(join(MEDIA, 'cosas-v3.png'), png(hoja, hoja.w)); const nombre = logo('MIGAJAS', 4); writeFileSync(join(MEDIA, `nombre-${V}.png`), png(nombre, nombre.w)); console.log('nombre', nombre.w, nombre.h);
 
-// La gente del pueblo con quien se puede ligar, seria arriba y contenta abajo, y diez panaderos distintos.
-const gente = new Lienzo(RW * LIGAN.length, RH * 2), filas = [0, 1].map(k => LIGAN.map(v => retrato(deVecino(v), k ? 'feliz' : 'normal'))); filas.forEach((l, b) => l.forEach((f, a) => gente.pega(f, a * RW, b * RH))); writeFileSync(join(MEDIA, `gente-${V}.png`), png(gente, gente.w));
+// Diez panaderos distintos.
 const DIEZ = [[1, 1, 1, 0, 1, 0, 1, 0, 1, 1, 1], [0, 2, 5, 2, 1, 10, 0, 1, 0, 1, 1], [3, 0, 0, 0, 2, 4, 4, 1, 0, 1, 1], [4, 4, 9, 1, 1, 6, 0, 4, 2, 2, 0], [0, 3, 1, 0, 1, 3, 5, 3, 0, 1, 0], [5, 0, 8, 1, 2, 8, 0, 2, 0, 1, 1], [2, 7, 6, 0, 0, 9, 1, 2, 4, 2, 0], [1, 9, 0, 1, 0, 7, 0, 3, 3, 2, 0], [5, 5, 3, 0, 1, 1, 3, 0, 1, 2, 1], [4, 2, 4, 1, 1, 8, 0, 4, 1, 0, 0]].map(([piel, pelo, ropa, sexo, cuerpo, peinado, barba, estilo, gorro, ojos, mandil]) => ({ piel, pelo, ropa, sexo, cuerpo, peinado, barba, estilo, gorro, ojos, mandil }));
 const diez = new Lienzo(72 * DIEZ.length, ALTO - BAJA); DIEZ.forEach((a, n) => diez.pega(persona(traje(a), 0, -1), n * 72 - (ANCHO - 72) / 2, -BAJA)); writeFileSync(join(MEDIA, 'panaderos-v3.png'), png(diez, diez.w));
 
-// La carta que enseña la página mientras nadie escribe otra semilla. Sale del mismo código que corre ahí; los renglones que imprime son los de sitio/paginas/migajas.html.
+// La carta y la gente que enseña la página mientras nadie pide otra semilla. Salen del mismo código que corre ahí; los renglones que imprime son los de sitio/paginas/migajas.html.
 globalThis.self = { postMessage: ({ f, W, l }) => { writeFileSync(join(MEDIA, 'mar-v3.png'), png({ w: W, h: W, d: f, c: (x, y) => f[y * W + x] }, W)); for (const s of l) console.log(s.isla, s.bioma, s.nombre, `--x:${s.x}%;--y:${s.y}%`); } }; await import('../../../sitio/codigo/migajas-mar.js'); self.onmessage({ data: { texto: '1808', W: 640, n: 0 } });
+self.postMessage = ({ f, W, H, l }) => { writeFileSync(join(MEDIA, 'gente-v3.png'), png({ w: W, h: H, d: f }, W)); for (const q of l) console.log(q.nombre, q.edad, q.oficio, `(${q.pueblo})`, q.dice, q.ama.join(' ')); }; await import('../../../sitio/codigo/migajas-gente.js'); self.onmessage({ data: { texto: '1808', n: 0 } });

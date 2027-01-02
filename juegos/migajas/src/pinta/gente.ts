@@ -1,13 +1,12 @@
 // Las personas vistas en el mapa: unos 64 puntos de alto, con cuerpo de hombre o de mujer. La cabeza y lo ancho son de alguien
 // de 92; lo que se acorta son las piernas y el tronco (`Bajito`). Todas salen del mismo dibujo; cambian las proporciones, el pelo y la ropa.
 import { completa, type Aspecto } from '../motor/aspecto.ts';
-import type { Isleno } from '../motor/datos.ts';
-import { PERSONA, type Quien } from '../motor/vecinos.ts';
+import type { Senas } from '../motor/vecinos.ts';
 import { conSombra, fina, hex, Lienzo, mezcla, R, type Color, type Forma, type Mascara, type Rampa } from './lienzo.ts';
 
 const rampas = (...q: string[][]): Rampa[] => q.map(f => f.map(c => hex(c)));
 export const PIELES: Rampa[] = rampas(['#6b3527', '#a0614a', '#c98d6c', '#e2b08d', '#f2d0b0'], ['#552619', '#85492f', '#b07450', '#cc9570', '#e2b896'], ['#3c1a14', '#623421', '#8b5638', '#aa7856', '#c69c7a'], ['#26120e', '#442618', '#663f2b', '#84583f', '#a47a5c'], ['#7c443c', '#b57a6a', '#dba48e', '#efc6ae', '#fbe3d0'], ['#1a0d0c', '#301b15', '#4b2f25', '#674636', '#876350']);
-export const PELOS: Rampa[] = rampas(['#0f0c10', '#1d191f', '#2f2a31', '#4a444c', '#736c74'], ['#20100c', '#3b2015', '#5a3521', '#7d5033', '#a87a52'], ['#5a3a18', '#84602a', '#b08c48', '#d0b070', '#ead49c'], ['#3c3a3c', '#5e5c5e', '#868486', '#acaaa9', '#d2d0cc'], ['#3a110c', '#601f14', '#8a361f', '#b0562f', '#d68652'], ['#150c0a', '#291712', '#40261d', '#5d3b2d', '#86604a'], ['#3e2412', '#664020', '#926234', '#b98a52', '#dcb680'], ['#7a7a80', '#a0a0a4', '#c4c3c2', '#e0ded9', '#f6f4ee'], ['#22080f', '#3f101c', '#631d2e', '#8a3546', '#b4606c'], ['#0c1018', '#18202e', '#283548', '#43546a', '#6c8096']);
+export const PELOS: Rampa[] = rampas(['#0f0c10', '#1d191f', '#2f2a31', '#4a444c', '#736c74'], ['#20100c', '#3b2015', '#5a3521', '#7d5033', '#a87a52'], ['#5a3a18', '#84602a', '#b08c48', '#d0b070', '#ead49c'], ['#3c3a3c', '#5e5c5e', '#868486', '#acaaa9', '#d2d0cc'], ['#3a110c', '#601f14', '#8a361f', '#b0562f', '#d68652'], ['#150c0a', '#291712', '#40261d', '#5d3b2d', '#86604a'], ['#3e2412', '#664020', '#926234', '#b98a52', '#dcb680'], ['#7a7a80', '#a0a0a4', '#c4c3c2', '#e0ded9', '#f6f4ee'], ['#22080f', '#3f101c', '#631d2e', '#8a3546', '#b4606c'], ['#0c1018', '#18202e', '#283548', '#43546a', '#6c8096'], ['#4a1630', '#7c2c52', '#b04c78', '#d3789e', '#eeadc6'], ['#06292f', '#0f4a52', '#1f757a', '#46a29f', '#8ccfc6'], ['#1f1238', '#3a2462', '#5b3f8c', '#8064b0', '#ae98d2'], ['#10260f', '#21431f', '#3b6a36', '#639453', '#9bc07e']);
 export const ROPAS: Rampa[] = [R.rojo, R.azul, R.verdeagua, R.trigo, R.morado, R.hoja, R.noche, R.hueso, R.cobre, R.baya];
 export const IRIS: [Color, Color][] = [['#3a1f12', '#7a4a28'], ['#6a4416', '#b98a3c'], ['#27452a', '#5f8a52'], ['#1f3f5c', '#5f93b8'], ['#3c474e', '#8b9aa2'], ['#120d0c', '#33261f']].map(([a, b]) => [hex(a), hex(b)]);
 /** Casi negro, tirando a vino: pestañas, pupilas y rayas. */
@@ -244,14 +243,10 @@ export function vencido(): Lienzo { const p = persona({ ...RANCIO, gorro: 0, alt
 export function dormido(t: Traje): Lienzo { const p = persona({ ...t, gorro: 0, coraza: 0 }, ABAJO, -1, 'sin', 'cerrados'), f = new Lienzo(ANCHO, 62, 40, 62); for (let y = 0; y < 62; y++) for (let x = 0; x < ANCHO; x++) f.d[y * ANCHO + x] = p.lee(x, y + BAJA); return f; }
 
 // ---- los vecinos y quienes hacen trueque
-const DE_VECINO: Partial<Record<Quien, Partial<Traje>>> = {
-  ines: { aretes: true, cicatriz: true }, tomas: { pantalon: R.corteza }, chucho: { edad: 71 }, renata: { pecas: true }, julian: { lentes: true, pantalon: R.corteza }, lucia: { aretes: true, flor: true }, evaristo: { edad: 58 }, bruno: { cicatriz: true, alto: 4 }, alma: { aretes: true }, elias: { bufanda: R.trigo }, matilde: { edad: 49, aretes: true },
-};
-const hechos = new Map<string, Traje>();
-export const deVecino = (v: Quien): Traje => { let t = hechos.get(v); if (!t) hechos.set(v, t = { ...traje(PERSONA[v].aspecto), ...DE_VECINO[v] }); return t; };
-const DE_TRATO: Record<Isleno, Traje> = {
-  chela: { ...traje({ sexo: 1, cuerpo: 2, piel: 2, pelo: 1, ropa: 2, peinado: 8, ojos: 0, barba: 0, estilo: 0, mandil: 1, gorro: 0 }), edad: 52, aretes: true },
-  marea: { ...traje({ sexo: 1, cuerpo: 1, piel: 1, pelo: 3, ropa: 4, peinado: 10, ojos: 1, barba: 0, estilo: 3, mandil: 0, gorro: 2 }), edad: 60, aretes: true },
-  herrero: { ...traje({ sexo: 0, cuerpo: 2, piel: 3, pelo: 3, ropa: 6, peinado: 11, ojos: 0, barba: 5, estilo: 1, mandil: 0, gorro: 0 }), edad: 57, parche: true, mandil: R.cuero },
-};
-export const deTrato = (o: Isleno) => DE_TRATO[o];
+/** Lo que hace falta para dibujar a alguien de un pueblo. Las señas dicen en qué se distingue; aquí se vuelven tela y color. */
+export interface Lugareno { aspecto: Aspecto; senas: Senas }
+const hechos = new WeakMap<Lugareno, { t: Traje; n: number }>(); let cuantos = 0;
+const hecho = (P: Lugareno) => { let h = hechos.get(P); if (!h) { const { bufanda, pantalon, cuero, gorro, ...s } = P.senas, t: Traje = { ...traje(P.aspecto), ...s }; if (bufanda !== undefined) t.bufanda = ROPAS[bufanda]; if (pantalon) t.pantalon = R.corteza; if (cuero) t.mandil = R.cuero; if (gorro) t.gorro = gorro; hechos.set(P, h = { t, n: cuantos++ }); } return h; };
+export const deVecino = (P: Lugareno): Traje => hecho(P).t;
+/** Con qué nombre se guarda su dibujo: en otro mapa, `v0` es otra persona. */
+export const claveDe = (P: Lugareno) => `g${hecho(P).n}_`;

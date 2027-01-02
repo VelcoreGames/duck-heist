@@ -5,6 +5,6 @@
 import { writeFileSync } from 'node:fs';
 import { ICONO } from '../src/dibujos/iconos.ts';
 
-const sale = new URL('../../../sitio/media/zafo/iconos-v1.svg', import.meta.url);
+const sale = new URL('../../../sitio/media/zafo/iconos-v2.svg', import.meta.url);
 writeFileSync(sale, `<svg xmlns="http://www.w3.org/2000/svg">${Object.entries(ICONO).map(([id, d]) => `<symbol id="${id}" viewBox="0 0 100 100">${d}</symbol>`).join('')}</svg>\n`);
 console.log(Object.keys(ICONO).length, 'iconos');

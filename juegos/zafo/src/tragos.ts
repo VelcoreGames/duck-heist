@@ -59,7 +59,7 @@ function deMesa(m: Mesa): Cuentas | null {
     case 'piramide': case 'autobus': case 'dudo': return null;
     case 'pirinola': return cada(peores(ids, id => a(id).fichas));
     case 'presidente': return cada((m.dato.salieron ?? []).slice(-1), 2);
-    case 'conquian': case 'loteria': return m.gano ? cada(ids.filter(id => id !== m.gano)) : {};
+    case 'conquian': case 'rummy': case 'loteria': return m.gano ? cada(ids.filter(id => id !== m.gano)) : {};
     case 'memorama': return cada(peores(ids, id => a(id).ronda));
     case 'papelitos': { const [s = 0, l = 0] = m.dato.puntos ?? []; return s === l ? {} : cada((m.dato.equipos?.[s < l ? 0 : 1] ?? []).filter(id => ids.includes(id))); }
     default: return m.debe ? cada([m.debe], 2) : {};

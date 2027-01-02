@@ -24,7 +24,7 @@ test('los 18 modos nuevos tienen dibujo, explicación, reglas y cuánta gente ca
     assert.ok(({ ...COMO_NUEVOS, ...COMO_MESAS } as Record<string, string>)[j].length > 20, j); assert.ok(({ ...REGLAS_NUEVAS, ...REGLAS_MESAS } as Record<string, string[]>)[j].length > 2, j);
   }
   assert.deepEqual(MODOS.map(m => m.id).filter(esCaliente).sort(), ['antojos', 'ardientes', 'caliente']);
-  assert.deepEqual([minimoDe('lobo'), minimoDe('papelitos'), minimoDe('piramide'), minimoDe('dudo')], [5, 4, 3, 2]); assert.deepEqual([maximoDe('telepatia'), maximoDe('conquian'), maximoDe('memorama'), maximoDe('lobo')], [2, 3, 4, 10]);
+  assert.deepEqual([minimoDe('lobo'), minimoDe('papelitos'), minimoDe('piramide'), minimoDe('dudo')], [5, 4, 3, 2]); assert.deepEqual([maximoDe('telepatia'), maximoDe('conquian'), maximoDe('memorama'), maximoDe('rummy'), maximoDe('lobo')], [2, 3, 4, 8, 10]);
 });
 
 test('¡Basta!: la letra no distingue acentos ni mayúsculas', () => {
@@ -82,6 +82,7 @@ test('lo último que pasó se lee completo en cada mesa', () => {
     ['autobus', { que: 'destapo', n: 2 }], ['autobus', { que: 'subio', quien: 'a' }], ['autobus', { que: 'bus', quien: 'b', dijo_: 'mayor', naipe: 4, era: false }], ['pirinola', { que: 'giro', quien: 'a', carta: 2, n: 4 }],
     ['presidente', { que: 'tiro', quien: 'b', cartas: [3, 16], salio: true }], ['presidente', { que: 'pasar', quien: 'a' }], ['dudo', { que: 'pujo', quien: 'b', n: 3, carta: 4 }], ['dudo', { que: 'dudo', quien: 'a', a: 'b', n: 2 }],
     ['conquian', { que: 'tiro', quien: 'b', naipe: 4 }], ['conquian', { que: 'pasar', quien: 'a' }], ['conquian', { que: 'muerta', naipe: 4 }], ['conquian', { que: 'bajo', quien: 'a', naipe: 4, cartas: [2, 3, 4] }],
+    ['conquian', { que: 'destapo', quien: 'a', naipe: 4 }], ['rummy', { que: 'robo', quien: 'b' }], ['rummy', { que: 'levanto', quien: 'b', n: 3, cartas: [3, 4, 5] }], ['rummy', { que: 'levanto', quien: 'a', n: 1, cartas: [3] }], ['rummy', { que: 'bajo', quien: 'a', n: 15, cartas: [3, 4, 5], carta: 0 }], ['rummy', { que: 'pego', quien: 'b', n: 5, cartas: [3], carta: 0 }], ['rummy', { que: 'pego', quien: 'b', n: 10, cartas: [3, 4], carta: 0 }], ['rummy', { que: 'tiro', quien: 'b', naipe: 77 }],
     ['memorama', { que: 'par', quien: 'a', naipe: 12, a: 'b' }], ['memorama', { que: 'fallo', quien: 'b', naipe: 12 }], ['papelitos', { que: 'leyo', quien: 'a', n: 3, papeles: ['uno', 'dos', 'tres'] }],
   ];
   for (const [j, x] of pasos) for (const yo of ['a', 'c']) {
