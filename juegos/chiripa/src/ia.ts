@@ -14,6 +14,7 @@ import { piensaNaval, type Mar } from './reglas/naval.ts';
 import { piensaDomino, type Domino } from './reglas/domino.ts';
 import { piensaBrisca, type Brisca } from './reglas/brisca.ts';
 import { piensaEscoba, type Escoba } from './reglas/escoba.ts';
+import { piensaRummy, type Rummy } from './reglas/rummy.ts';
 import { piensaSirve, piensaTira, type Conquian } from './reglas/conquian.ts';
 import { piensaUltima, type UltimaSolo } from './reglas/ultima.ts';
 import { piensaBurro, type Burro } from './reglas/burro.ts';
@@ -47,6 +48,7 @@ const QUIEN: Record<string, (e: never, nivel: string, rnd: () => number) => unkn
   brisca: (e: Brisca, nivel, rnd) => piensaBrisca(e, nivel, rnd, TIEMPO.ms * 0.5),
   escoba: (e: Escoba, nivel, rnd) => piensaEscoba(e, nivel, rnd),
   conquian: (e: Conquian, nivel, rnd) => (e.fase === 'sirve' ? piensaSirve(e, nivel, rnd, TIEMPO.ms * 0.5) : piensaTira(e, nivel, rnd, TIEMPO.ms * 0.5)),
+  rummy: (e: Rummy, nivel, rnd) => piensaRummy(e, nivel, rnd, TIEMPO.ms * 0.5),
   ultima: (e: UltimaSolo, nivel, rnd) => piensaUltima(e, nivel, rnd, TIEMPO.ms * 0.45),
   poker: (e: Poker, nivel, rnd) => piensaPoker(e, nivel, rnd),
   burro: (e: Burro, nivel, rnd) => piensaBurro(e, nivel, rnd, TIEMPO.ms * 0.45),

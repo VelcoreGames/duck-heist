@@ -71,7 +71,7 @@ const L = [
 () => caso('menú: buscar sin acentos, favoritos y estrella de ganado', async (s, abre) => {
   const p = await abre(CHICO, { ch_marcas: JSON.stringify({ 'damas.facil': { j: 1, g: 1, e: 0, r: 1, mr: 1 } }) }); assert.equal(await p.locator('.losa[data-gane]').count(), 1);
   await p.locator('.lupa').click(); await p.locator('.buscando input').fill('CONQUIAN'); await p.locator('.hallados [data-id=conquian]').click(); await p.getByRole('button', { name: 'Favorito' }).click(); await p.goto(s.url); await p.getByText('Tus favoritos').waitFor(); assert.equal(await p.locator('.siguen .sigue').count(), 1);
-  await p.locator('.lupa').click(); await p.locator('.buscando input').fill('zzz'); await p.getByText(/No hay ningún juego/).waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.locator('.losa').count(), 45);
+  await p.locator('.lupa').click(); await p.locator('.buscando input').fill('zzz'); await p.getByText(/No hay ningún juego/).waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.locator('.losa').count(), 46);
   const q = await abre(PC); await q.waitForTimeout(400); await q.keyboard.press('/'); await q.keyboard.type('ajed'); await q.keyboard.press('Enter'); await q.locator('.portada h1').waitFor(); assert.match(q.url(), /ajedrez/);
 }),
 () => caso('menú: iconos, a la suerte, grupo en el que vas y nada se sale', async (s, abre) => {
