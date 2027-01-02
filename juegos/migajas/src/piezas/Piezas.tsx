@@ -27,7 +27,7 @@ export const Icono = ({ q, t = 1.5, clase = '', nombre = '' }: { q: string; t?: 
 /** Un panadero de cuerpo entero, que respira o camina. */
 export function Retrato({ aspecto, alto = 6, coraza = 0, anda = false, lado = gente.ABAJO, clase = '' }: { aspecto: Aspecto; alto?: number; coraza?: number; anda?: boolean; lado?: number; clase?: string }) {
   const [n, setN] = useState(0); useEffect(() => { const t = setInterval(() => setN(x => x + 1), anda ? 85 : 620); return () => clearInterval(t); }, [anda]); const k = anda ? n % 8 : n % 2 ? -2 : -1, ojos = !anda && n % 7 === 3 ? 'cerrados' as const : 'abiertos' as const;
-  return <Figura clave={`p:${deQuien(aspecto)}${coraza}${lado}${k}${ojos}`} f={() => recorta(gente.persona(gente.traje(aspecto, coraza), lado, k, 'lados', ojos), 8, 4, 64, 118)} alto={alto} clase={clase} />;
+  return <Figura clave={`p:${deQuien(aspecto)}${coraza}${lado}${k}${ojos}`} f={() => recorta(gente.persona(gente.traje(aspecto, coraza), lado, k, 'lados', ojos), 8, 4 + gente.BAJA, 64, 118 - gente.BAJA)} alto={alto * (118 - gente.BAJA) / 118} clase={clase} />;
 }
 /** La pura cara, recortada, para la esquina de la pantalla. */
 export function Cara({ aspecto, alto = 3 }: { aspecto: Aspecto; alto?: number }) { return <Figura clave={`c:${deQuien(aspecto)}`} f={() => recorta(retrato(gente.traje(aspecto)), 22, 8, 116, 116)} alto={alto} clase="cara" />; }

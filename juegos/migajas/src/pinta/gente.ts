@@ -1,5 +1,5 @@
-// Las personas vistas en el mapa: unos 92 puntos de alto, cuatro cabezas y media, con cuerpo de hombre o de mujer.
-// Todas salen del mismo dibujo; cambian las proporciones, el pelo y la ropa.
+// Las personas vistas en el mapa: unos 64 puntos de alto, con cuerpo de hombre o de mujer. La cabeza y lo ancho son de alguien
+// de 92; lo que se acorta son las piernas y el tronco (`Bajito`). Todas salen del mismo dibujo; cambian las proporciones, el pelo y la ropa.
 import { completa, type Aspecto } from '../motor/aspecto.ts';
 import type { Isleno } from '../motor/datos.ts';
 import { PERSONA, type Quien } from '../motor/vecinos.ts';
@@ -28,13 +28,33 @@ export const RANCIO: Traje = { sexo: 0, cuerpo: 1, piel: VERDOSA, pelo: PELOS[0]
 export type Brazos = 'lados' | 'uno' | 'sin' | 'cruzados' | 'sentado';
 export type Ojos = 'abiertos' | 'cerrados' | 'enojo' | 'feliz';
 export const ANCHO = 80, ALTO = 124, PIE = 116, PASOS = 8;
+/** Lo que baja la cabeza (y todo lo que va arriba de ella) por ser chaparros: 92 puntos se quedan en 64. */ export const BAJA = 28;
 const TAU = Math.PI * 2;
 
 /** `cuadro` de 0 a 7 es el paso; -1, parado; -2, parado respirando. */
 export function persona(t: Traje, lado: number, cuadro: number, brazos: Brazos = 'lados', ojos: Ojos = 'abiertos'): Lienzo {
   const f = new Lienzo(ANCHO, ALTO, 40, PIE), perfil = lado === DERECHA || lado === IZQUIERDA, sienta = brazos === 'sentado', anda = cuadro >= 0, fi = anda ? cuadro / PASOS * TAU : 0;
-  const m = medidas(t, anda ? Math.abs(Math.sin(fi)) * 1.6 : cuadro === -2 ? -.9 : 0, sienta ? 13 : 0); if (perfil) dePerfil(f, t, m, anda ? fi : null, brazos); else deFrente(f, t, m, lado === ARRIBA, anda ? fi : null, brazos);
-  cabeza(f, t, perfil ? m.cx + 2 : m.cx, m.cab, lado === IZQUIERDA ? DERECHA : lado, ojos); f.orilla(hex('#20100f'), .24); const o = lado === IZQUIERDA ? f.espejo() : f; return conSombra(o, (sienta ? 15 : 17) + t.cuerpo, 5.6, 1, -2, 96);
+  const m = medidas(t, anda ? Math.abs(Math.sin(fi)) * 1.6 : cuadro === -2 ? -.9 : 0, sienta ? 13 : 0), b = new Bajito(f, medidas(t, 0, sienta ? 13 : 0)); if (perfil) dePerfil(b, t, m, anda ? fi : null, brazos); else deFrente(b, t, m, lado === ARRIBA, anda ? fi : null, brazos);
+  const ca = new Lienzo(ANCHO, ALTO, 40, PIE); cabeza(ca, t, perfil ? m.cx + 2 : m.cx, m.cab, lado === IZQUIERDA ? DERECHA : lado, ojos); b.pega(ca, 0, 0); f.orilla(hex('#20100f'), .24); const o = lado === IZQUIERDA ? f.espejo() : f; return conSombra(o, (sienta ? 15 : 17) + t.cuerpo, 5.6, 1, -2, 96);
+}
+/** Un lienzo que acorta a quien se dibuja en él: las piernas y el tronco pierden alto, la cabeza baja entera y lo ancho no cambia.
+ *  Se acorta la forma antes de pintarla, no los puntos, así que la orilla y las sombras salen limpias. Lo chico (manos, hebillas) solo se recorre. */
+class Bajito extends Lienzo {
+  private f: Lienzo; private de: number[]; private a: number[];
+  constructor(f: Lienzo, m: Medidas) { super(1, 1); this.f = f; const c = PIE - m.cad, h = PIE - m.hom, c2 = c * .5, baja = Math.round(h - c2 - (h - c) * .73); this.de = [0, 15, c, h]; this.a = [0, 9, c2, h - baja]; }
+  /** A qué renglón va a dar el renglón `y`. */
+  y(y: number) { const h = PIE - y, { de, a } = this; if (h <= 0) return y; if (h >= de[3]) return PIE - h + de[3] - a[3]; const k = h < de[1] ? 0 : h < de[2] ? 1 : 2; return PIE - a[k] - (h - de[k]) / (de[k + 1] - de[k]) * (a[k + 1] - a[k]); }
+  private forma(q: Forma, chico = 0): Forma { const Y = q.map(v => v[1]), y0 = Math.min(...Y), y1 = Math.max(...Y), c = (y0 + y1) / 2, d = this.y(c) - c; return q.map(v => [v[0], y1 - y0 < chico ? v[1] + d : this.y(v[1]), v[2] ?? 0]); }
+  override lee(x: number, y: number) { return this.f.lee(x, Math.round(this.y(y))); }
+  override p(x: number, y: number, c: Color) { this.f.p(x, this.y(y), c); return this; }
+  override caja(x: number, y: number, w: number, h: number, c: Color) { const a = Math.round(this.y(y)); this.f.caja(x, a, w, h < 4 ? h : Math.max(1, Math.round(this.y(y + h)) - a), c); return this; }
+  override linea(x0: number, y0: number, x1: number, y1: number, c: Color, g = 1) { const q = this.forma([[x0, y0], [x1, y1]], 6); this.f.linea(x0, q[0][1], x1, q[1][1], c, g); return this; }
+  override bola(x: number, y: number, rx: number, ry: number, R: Rampa, o = {}) { this.f.bola(x, this.y(y), rx, ry, R, o); return this; }
+  override poli(c: Color | ((x: number, y: number) => Color), ...q: number[]) { this.f.poli(c, ...q.map((v, i) => i % 2 ? this.y(v) : v)); return this; }
+  override mancha(q: Forma, R: Rampa, o = {}) { return this.f.mancha(this.forma(q, 9), R, o); }
+  override tubo(q: Forma, g: number[], R: Rampa | Color, o = {}) { this.f.tubo(this.forma(q), g, R, o); return this; }
+  override baja(q: Forma | Mascara, t: number, tinte?: Color) { this.f.baja(Array.isArray(q) ? this.forma(q as Forma) : q, t, tinte); return this; }
+  override pega(o: Lienzo, x: number, y: number) { for (let b = 0; b < o.h; b++) for (let a = 0; a < o.w; a++) { const c = o.d[b * o.w + a]; if (c >>> 24) this.p(x + a, y + b, c); } return this; }
 }
 export interface Medidas { cx: number; pie: number; rod: number; cad: number; cin: number; pec: number; hom: number; men: number; cab: number; H: number; W: number; C: number; br: number; pi: number }
 export function medidas(t: Traje, sube: number, baja: number): Medidas {
@@ -101,7 +121,7 @@ function mandil(f: Lienzo, D: Rampa, m: Medidas, esp: boolean, vuelo: number, si
   const y1 = sienta ? cad + 9 : m.rod - 1, w = C + 1.6; f.tubo([[cx - H * .5, hom - .6], [cx - W * .72, pec]], [1.1, 1.2], D).tubo([[cx + H * .5, hom - .6], [cx + W * .72, pec]], [1.1, 1.2], D, { sube: -.3 });
   const p = f.mancha([[cx - W * .78, pec - 1, 1], [cx + W * .78, pec - 1, 1], [cx + W * .9, cin, 1], [cx - W * .9, cin, 1]], D, { b: 3.4, sube: .25 }); f.raya([[cx - W * .7, pec + .6], [cx + W * .7, pec + .6]], .8, D[4], p); f.linea(cx - 2, pec + 5, cx - 1, cin - 1, D[2]);
   const q = f.mancha([[cx - W - .6, cin, 1], [cx + W + .6, cin, 1], [cx + C + .8, cad + 3], [cx + w + vuelo, y1 - 1, 1], [cx + w * .3, y1 + 1], [cx - w * .4 + vuelo, y1 + .6], [cx - w + vuelo, y1 - 1, 1], [cx - C - .8, cad + 3]], D, { b: 5, sube: .2 }); for (const [x, o, g] of [[-.7, 2, .8], [-.25, 2, 1], [.25, 1, .9], [.72, 1, .9], [-.48, 4, .7], [0, 4, .8]]) f.raya([[cx + x * W, cin + 3], [cx + x * w * .96 + vuelo * .7, y1 - 1]], g, D[o], q);
-  f.caja(Math.round(cx - 6), Math.round(cad + 3), 12, 1, D[1]).caja(Math.round(cx - 6), Math.round(cad + 4), 1, 6, D[2]).caja(Math.round(cx + 5), Math.round(cad + 4), 1, 6, D[1]).linea(cx - 5, cad + 10, cx + 4, cad + 10, D[1]); f.tubo([[cx - W - .8, cin + .6], [cx, cin + 1.6], [cx + W + .8, cin + .6]], [1.2, 1.3, 1.2], D, { sube: -.5 });
+  f.caja(Math.round(cx - 5), Math.round(cad + 1), 10, 9, D[3]).caja(Math.round(cx - 5), Math.round(cad + 1), 10, 1, D[1]).linea(cx - 4, cad + 10, cx + 3, cad + 10, D[2]).caja(Math.round(cx + 4), Math.round(cad + 3), 1, 7, D[2]); f.tubo([[cx - W - .8, cin + .6], [cx, cin + 1.6], [cx + W + .8, cin + .6]], [1.2, 1.3, 1.2], D, { sube: -.5 });
 }
 function coraza(f: Lienzo, n: number, m: Medidas, esp: boolean) {
   const M = n === 2 ? R.cobre : R.hierro, { cx, hom, pec, cin, H, W } = m, q = f.mancha([[cx - H * .5, hom], [cx - H * .92, hom + 4], [cx - H * .84, pec + 4], [cx - W - .8, cin + 1, 1], [cx + W + .8, cin + 1, 1], [cx + H * .84, pec + 4], [cx + H * .92, hom + 4], [cx + H * .5, hom], [cx, hom + 2.6]], M, { b: 6, sube: .1 });
@@ -113,11 +133,11 @@ function hombrera(f: Lienzo, n: number, x: number, y: number, q: number) { const
 function dePerfil(f: Lienzo, t: Traje, m: Medidas, fi: number | null, brazos: Brazos) {
   const { cx, cad, cin, pec, hom, W, C, br } = m, K = t.ropa, P = t.piel, Z = t.pantalon, mu = t.sexo, sienta = brazos === 'sentado', gr = W * .74, bu = mu ? 2.4 : 1; peloAtras(f, t, cx + 2, m.cab, fi, true);
   const pierna = (a: number | null, luz: number) => {
-    const hx = cx - .6, hy = cad + .5; let px = hx + (luz < 0 ? 1.4 : -.6), py = m.pie; if (a !== null) { px = hx + Math.cos(a) * 12.5; py = m.pie - Math.max(0, Math.sin(a)) * 7; } if (sienta) { const kx = cx + 11, ky = cad + 3; f.tubo([[kx, ky], [kx + 1, m.pie - 12]], [4.4, 3.6], falda(t) ? P : Z, { sube: luz }); bota(f, t.botas, kx + 1, m.pie, true, luz); f.tubo([[hx, hy], [kx, ky]], [m.pi, m.pi], falda(t) ? K : Z, { sube: luz + .1 }); return; }
-    const ty = py - 9, L1 = (m.pie - 9 - hy) * (a === null ? .503 : .53), d = Math.min(L1 * 2 - .1, Math.hypot(px - hx, ty - hy)), b = Math.atan2(ty - hy, px - hx), k = Math.acos(d / (2 * L1)), rx = hx + Math.cos(b - k) * L1, ry = hy + Math.sin(b - k) * L1; f.tubo([[hx, hy], [rx, ry], [px, ty - 2]], [m.pi, m.pi * .84, m.pi * .7], falda(t) ? P : Z, { sube: luz }); bota(f, t.botas, px, py, true, luz);
+    const hx = cx - .6, hy = cad + .5; let px = hx + (luz < 0 ? 1.4 : -.6), py = m.pie; if (a !== null) { px = hx + Math.cos(a) * 10.5; py = m.pie - Math.max(0, Math.sin(a)) * 4.4; } if (sienta) { const kx = cx + 11, ky = cad + 3; f.tubo([[kx, ky], [kx + 1, m.pie - 12]], [4.4, 3.6], falda(t) ? P : Z, { sube: luz }); bota(f, t.botas, kx + 1, m.pie, true, luz); f.tubo([[hx, hy], [kx, ky]], [m.pi, m.pi], falda(t) ? K : Z, { sube: luz + .1 }); return; }
+    const ty = py - 9, L1 = (m.pie - 9 - hy) * (a === null ? .503 : .507), d = Math.min(L1 * 2 - .1, Math.hypot(px - hx, ty - hy)), b = Math.atan2(ty - hy, px - hx), k = Math.acos(d / (2 * L1)), rx = hx + Math.cos(b - k) * L1, ry = hy + Math.sin(b - k) * L1; f.tubo([[hx, hy], [rx, ry], [px, ty - 2]], [m.pi, m.pi * .84, m.pi * .7], falda(t) ? P : Z, { sube: luz }); bota(f, t.botas, px, py, true, luz);
   };
   const brazo = (a: number | null, luz: number) => {
-    const hx = cx - .6, hy = hom + 5, w = a === null ? 0 : a; let ex = hx - 2 + w * 5, ey = cin - 1, mx = hx + 1 + w * 10, my = cad + 3 - Math.abs(w) * 2; if (sienta) { ex = hx + 1; mx = cx + 9; my = cad; } const manga = t.estilo === 2 || largo(t) ? 1 : t.estilo === 4 ? .42 : .6;
+    const hx = cx - .6, hy = hom + 5, w = a === null ? 0 : a; let ex = hx - 2 + w * 4, ey = cin - 1, mx = hx + 1 + w * 8.5, my = cad + 3 - Math.abs(w) * 2; if (sienta) { ex = hx + 1; mx = cx + 9; my = cad; } const manga = t.estilo === 2 || largo(t) ? 1 : t.estilo === 4 ? .42 : .6;
     f.tubo([[hx, hy], [ex, ey], [mx, my]], [br, br * .92, br * .74], P, { sube: luz }); const k = manga, mid: [number, number] = k <= .5 ? [hx + (ex - hx) * k * 2, hy + (ey - hy) * k * 2] : [ex + (mx - ex) * (k - .5) * 2, ey + (my - ey) * (k - .5) * 2]; f.tubo(k <= .5 ? [[hx, hy], mid] : [[hx, hy], [ex, ey], mid], k <= .5 ? [br + .9, br + .8] : [br + .9, br + .6, br * .74 + 1], K, { sube: luz }); f.linea(mid[0] - br + 1, mid[1], mid[0] + br - 1, mid[1], K[3]); mano(f, P, mx + .6, my + 2.4, mu ? 2.7 : 3.2, luz);
   }, s = fi === null ? null : Math.cos(fi);
   if (brazos === 'lados') brazo(s === null ? .12 : s, -.8); pierna(fi === null ? null : fi + Math.PI, -.55); pierna(fi, 0);
@@ -219,9 +239,9 @@ function encima(f: Lienzo, t: Traje, cx: number, y: number, lado: number) {
 }
 
 /** Don Rancio sentado en una caja, sin gorro: ya no quiere pelear. */
-export function vencido(): Lienzo { const p = persona({ ...RANCIO, gorro: 0, alto: 0 }, ABAJO, -1, 'sentado', 'cerrados'), f = new Lienzo(ANCHO, ALTO, 40, PIE); f.mancha([[21, 92, 1], [59, 92, 1], [59, 114, 1], [21, 114, 1]], R.madera, { b: 3 }); for (const y of [98, 105]) f.linea(22, y, 58, y, R.madera[0]); f.orilla(); f.pega(p, 0, 0); return f; }
+export function vencido(): Lienzo { const p = persona({ ...RANCIO, gorro: 0, alto: 0 }, ABAJO, -1, 'sentado', 'cerrados'), f = new Lienzo(ANCHO, ALTO, 40, PIE); f.mancha([[21, 102, 1], [59, 102, 1], [59, 114, 1], [21, 114, 1]], R.madera, { b: 3 }); f.linea(22, 108, 58, 108, R.madera[0]); f.orilla(); f.pega(p, 0, 0); return f; }
 /** La cabeza de quien duerme, para asomarla de la cobija. */
-export function dormido(t: Traje): Lienzo { const p = persona({ ...t, gorro: 0, coraza: 0 }, ABAJO, -1, 'sin', 'cerrados'), f = new Lienzo(ANCHO, 62, 40, 62); for (let y = 0; y < 62; y++) for (let x = 0; x < ANCHO; x++) f.d[y * ANCHO + x] = p.lee(x, y); return f; }
+export function dormido(t: Traje): Lienzo { const p = persona({ ...t, gorro: 0, coraza: 0 }, ABAJO, -1, 'sin', 'cerrados'), f = new Lienzo(ANCHO, 62, 40, 62); for (let y = 0; y < 62; y++) for (let x = 0; x < ANCHO; x++) f.d[y * ANCHO + x] = p.lee(x, y + BAJA); return f; }
 
 // ---- los vecinos y quienes hacen trueque
 const DE_VECINO: Partial<Record<Quien, Partial<Traje>>> = {
