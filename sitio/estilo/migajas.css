@@ -68,7 +68,7 @@
 .c-ama b{font-weight:400;color:#8a3a26}.c-ama>span{display:flex;flex-wrap:wrap;gap:8px 18px}.c-ama span span{display:flex;align-items:center;gap:8px}
 .otra{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;padding:4px}
 .otra .btn{--b:var(--pan);--h:var(--pan-hondo);--t:var(--cafe)}.otra .cosa{--z:1.25}
-.otra p{font:400 1.45rem/1.2 var(--letra);color:var(--tinta-2)}.otra p b{font-weight:400;color:#e0a640}.otra p a{margin-left:12px;text-underline-offset:5px}
+.otra p{font:400 1.45rem/1.2 var(--letra);color:var(--tinta-2)}.otra p b{font-weight:400;color:var(--tinta)}.otra p a{margin-left:12px;text-underline-offset:5px}
 .otra.busca .cosa{animation:mig-dado .5s steps(4) infinite}
 @keyframes mig-dado{to{rotate:360deg}}
 .mig-aldeas>p{margin-top:12px;max-width:72ch;font-size:1.08rem;color:var(--tinta-2)}
