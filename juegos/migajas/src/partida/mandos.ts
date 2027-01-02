@@ -1,9 +1,9 @@
 // Lo que hacen las manos: teclado y ratón en la computadora, dedos en el celular. Aquí solo se apunta; la partida decide qué significa.
 import { enPc } from '../lugar.ts';
 
-export type Tecla = 'mochila' | 'construir' | 'comer' | 'pausa' | 'mapa' | 'quitar';
+export type Tecla = 'mochila' | 'construir' | 'comer' | 'pausa' | 'mapa' | 'quitar' | 'ordenes';
 const MUEVE: Record<string, [number, number]> = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
-const HACE: Record<string, Tecla> = { Tab: 'mochila', KeyI: 'mochila', KeyB: 'construir', KeyC: 'construir', KeyF: 'comer', KeyQ: 'comer', Escape: 'pausa', KeyP: 'pausa', KeyM: 'mapa', KeyX: 'quitar' };
+const HACE: Record<string, Tecla> = { Tab: 'mochila', KeyI: 'mochila', KeyB: 'construir', KeyC: 'construir', KeyF: 'comer', KeyQ: 'comer', Escape: 'pausa', KeyP: 'pausa', KeyM: 'mapa', KeyX: 'quitar', KeyR: 'ordenes' };
 
 export class Mandos {
   /** Palanca del celular, de -1 a 1. */ palanca: [number, number] = [0, 0];
