@@ -213,11 +213,15 @@ Los cuarenta guardias se dibujan por partes que se mueven (cabeza, cuerpo, piern
 | `quien.ts` | Qué estilo trae cada lugar, el nombre de cada facha y qué guardias conservan siempre el suyo |
 | `filo.ts` | La orilla de luz que llevan en los suelos oscuros, para que se les vea todo el cuerpo |
 | `taller.ts`, `figura.ts` | Las piezas que comparten los cinco y cómo se pinta a uno con su pose |
+| `paso.ts` | Cómo caminan: piernas, brazos, cabeza y peso del cuerpo |
 | `nueva.ts`, `asalto.ts`, `jauria.ts`, `pan.ts`, `cuerda.ts` | Los dibujos de cada estilo |
 | `partida.ts`, `chico.ts` | El guardia dentro de la sala, y fuera de ella (menús, Colección y escenas) |
 | `medida.ts`, `medidas.ts` | Dónde tiene el cuerpo cada uno. El tiro y los avisos usan lo mismo |
 | `revisa.ts` | La parte `estilos` de la revisión: que nadie se quede sin dibujo y que el tiro pegue donde se ven |
 
+- **Los pasos salen de lo que avanzan, no del reloj** (`zancada` en `paso.ts`, la cuenta en `partida.ts`): el pie no patina, quien corre da más pasos, de reversa caminan para atrás y parados no patalean. Para arriba y para abajo levantan más las rodillas.
+- **Nadie se desliza.** Quien no tiene patas rueda, brinca o se ladea. Un guardia nuevo de dos patas ya camina con `guardiaDe`; si se dibuja aparte, usa `paso`, `cuerpo` y `brazoLibre`. La revisión `estilos` falla si no abre los pies.
+- Con «Menos movimiento» siguen dando pasos, pero sin brincar ni menearse.
 - Para cambiar de lugar un estilo basta su renglón en `LUGAR` (`quien.ts`).
 - Si cambias un dibujo, corre `estilos`: dice qué números poner en `medidas.ts`.
 
@@ -239,12 +243,14 @@ Mini jefes, subjefes, jefes, el Gran Jefe del Banco y los cuatro del tren están
 | `mente.ts` | Qué ataque sigue, cuánto descansa y qué pasa al cambiar de fase |
 | `golpes.ts` | Cada golpe: su aviso en el piso, cuándo pega y a quién. Cada aparato revisa a su propio pollito |
 | `manos.ts`, `ataques/*.ts` | Lo que un jefe puede hacer, y los ataques de cada estilo |
+| `gesto.ts` | La pose de cada momento: cómo respira, cómo camina y cada movimiento de sus ataques |
 | `rig.ts`, `pinta/` | El cuerpo, el piso, lo que vuela, las balas y el retrato de los menús y de la página |
 | `caidas.ts` | Lo que se le cae al romperse una pieza o cambiar de fase |
 
 - **Todo lo que lastima se ve antes.** Ningún golpe pega sin su marca en el piso.
 - **Se cansan.** Después de un ataque grande se quedan mareados unos segundos y ahí duele más.
 - **El Gran Jefe del Banco cambia dos veces:** primero su máquina, luego él a pie y al final lo que traía adentro.
+- **Caminan como los guardias:** sus pasos salen de lo que avanzan (`pinta/cuerpo.ts` lleva la cuenta). Entre más grandes, más largo y pesado el paso. Las orugas ruedan (`cinta` y `gira` en `rig.ts`), la masa se estira y se junta, y los que flotan se ladean.
 - **Nadie mete la cabeza en la pared:** `techoDe` dice qué tan arriba puede pararse cada uno para que se vea completo debajo de su barra.
 - Para cambiar a un jefe de estilo basta su renglón en `estilos.ts`. Para un ataque nuevo: escríbelo en `ataques/`, ponlo en el `plan` de su estilo y dale su consejo en `src/partida/consejos.ts`.
 
@@ -512,7 +518,7 @@ Cada vez que cambie el juego:
 1. Termina los cambios y sube la versión, con el SDK de Android y Gradle 8.14 instalados. Esto cambia `movil/app.json`, compila la app, la prueba y deja solo el APK nuevo en `movil/publico/descargas/`:
 
    ```bash
-   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 1.7
+   DH_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/duck-heist/movil/herramientas/version.mjs 0.2.4
    ```
 
 2. Si cambió la app misma (`movil/android/`), instala ese APK en un Android, de verdad o simulado, encima del anterior, y ábrelo. Las pruebas no bastan: la 1.0 las pasaba y se cerraba al abrir.
@@ -525,6 +531,8 @@ Si le falta algo a una versión que todavía no se publica, el mismo comando con
 La PC solo dice cosas de PC (teclas, clic, tecla F), el celular solo cosas de celular (toca, desliza) y la app, además, nada de navegador ni de instalar. Lo que no se dice en cada lado está en `src/menus/ajenas.json`, y lo leen dos pruebas: la revisión de los menús (`?auditoria=1&menus=1`; con `&app=3`, como la app) y `tools/movil_prueba.cjs`, que recorre la entrada, la guarida, Ajustes, Cómo jugar, Con amigos, la sala y la partida en los tres.
 
 Quien tenga la app anterior ve "Actualiza la app" cada vez que la abre, con el botón para descargarla; si dice "Más tarde", también la encuentra en Ajustes → Cuenta. Quien tenga el juego abierto en el navegador, en PC o en celular, ve "Hay una versión nueva". Los dos avisos dicen el número y salen en la guarida, nunca a media partida.
+
+El número lleva tres partes, como dice el [README de la raíz](../../README.md#versiones). Las versiones de antes de la 0.2.3 tenían dos: la 1.7 es la 0.1.7 y la 2.2 es la 0.2.2.
 
 `node juegos/duck-heist/movil/herramientas/version.mjs`, sin número, revisa que todo cuadre, y `movil_prueba.cjs` también: falla si el APK trae otra versión o si el juego cambió después de la última. Si una publicación salió incompleta, se corrige subiendo otra versión, no reusando el número.
 

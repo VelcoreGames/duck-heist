@@ -1,8 +1,7 @@
 // Las ventanas de la partida: mochila, construir, horno, cofre, mapa, trueque, bitácora y Don Rancio. Cada una lee del motor y pide cosas con `p.ordena`.
 import { useEffect, useRef, useState } from 'react';
 import { parejaDe } from '../motor/amores.ts';
-import { BITACORA, C, COMIDA, COSAS, cuantas, DETALLES, EFECTOS, ISLAS, ISLENO, N, NIVEL, NOMBRE_COSA, NOMBRE_PLANO, PIEZA, PISTAS, RECETAS, UTIL, UTILES, nombreUtil, type Cosa, type Detalle, type Pieza, type Util } from '../motor/datos.ts';
-import { islenoDe } from '../motor/acciones.ts';
+import { BITACORA, C, COMIDA, COSAS, cuantas, DETALLES, EFECTOS, ISLAS, N, NIVEL, NOMBRE_COSA, NOMBRE_PLANO, PIEZA, PISTAS, RECETAS, UTIL, UTILES, nombreUtil, type Cosa, type Detalle, type Pieza, type Util } from '../motor/datos.ts';
 import { alcanza, diceFaltan } from '../motor/motor.ts';
 import type { Orden } from '../motor/tipos.ts';
 import { enPc } from '../lugar.ts';
@@ -84,9 +83,9 @@ export function Cofre({ p, i }: P & { i: number }) {
 
 // ---- trueque
 export function Trueque({ p }: P) {
-  const m = p.motor, j = p.yo, o = islenoDe(j.isla); if (!o) return null; const d = ISLENO[o];
+  const m = p.motor, j = p.yo, d = m.marchante(j.isla); if (!d) return null; const o = d.o;
   return <Hoja titulo={d.nombre} icono="cosa:pan" alCerrar={() => p.abre(null)}>
-    <div className="platica"><Busto clave={o} traje={() => gente.deTrato(o)} alto={11} /><p className="globo">{d.saludo[m.dia % d.saludo.length]}</p></div>
+    <div className="platica"><Busto clave={gente.claveDe(d)} traje={() => gente.deVecino(d)} alto={11} /><p className="globo">{m.saludo(o)}</p></div>
     <ul className="filas">{d.tratos.map((t, n) => { const ya = !!t.plano && m.mapa.planos[t.plano], no = ya ? 'Ya lo tienes' : alcanza(j.bolsa, t.da) ? null : diceFaltan(j.bolsa, t.da);
       return <li key={n} className="fila trato"><Cuesta pide={t.da} hay={j.bolsa} /><Icono q="signo:sigue" t={1.3} clase="flecha" /><span className="d-texto"><b className="t-recibe">{t.plano ? <><Icono q={`pieza:${t.plano}`} t={2} />{NOMBRE_PLANO[t.plano]}</> : (Object.entries(t.recibe!) as [Cosa, number][]).map(([c, k]) => <span key={c} className="dato"><Icono q={`cosa:${c}`} t={2} />{cuantas(c, k)}</span>)}</b></span>{ya ? <Icono q="signo:bien" t={1.8} nombre="Ya lo tienes" /> : <Boton color="oro" mudo no={no} alNo={q => p.dice(q, true)} onClick={() => p.ordena({ q: 'trueca', o, n })}>Cambiar</Boton>}</li>; })}</ul>
   </Hoja>;
@@ -119,6 +118,6 @@ function MapaIsla({ p }: P) {
   const r = useRef<HTMLCanvasElement>(null), caja = useRef<HTMLDivElement>(null), [lado, setLado] = useState(0), med = useMedida(), m = p.motor, j = p.yo, t = m.tierra(j.isla), vecinos = m.vecinos(j.isla), amor = parejaDe(m, j.id);
   useEffect(() => { const q = new ResizeObserver(() => { const c = caja.current!; setLado(Math.max(1, Math.floor(Math.min(c.clientWidth, c.clientHeight) * med.dpr / N))); }); q.observe(caja.current!); return () => q.disconnect(); }, [med.dpr]);
   useEffect(() => { if (lado && r.current) pintaMapita(r.current, t, j.isla, { escala: lado, gente: [...m.gente.values()].filter(q => q.isla === j.isla).map(q => ({ x: q.x, y: q.y, yo: q === j, color: q.aspecto.ropa })), vecinos: vecinos.map(d => ({ x: d.x, y: d.y, mio: d.v === amor })), senas: true, puerto: j.isla === 'puerto' && !m.mapa.vencio }); });
-  const hay = new Set<string>(['tu']); if (m.gente.size > 1) hay.add('amigo'); for (const c of t.cosa) { if (c === C.barco) hay.add('barco'); else if (c === C.cofre) hay.add('cofre'); else if (c === C.cama) hay.add('cama'); else if (c === C.horno) hay.add('horno'); else if (c === C.baul) hay.add('baul'); } if (islenoDe(j.isla)) hay.add('trato'); if (vecinos.some(d => d.v !== amor)) hay.add('vecino'); if (vecinos.some(d => d.v === amor)) hay.add('pareja'); if (j.isla === 'puerto') hay.add('rancio');
+  const hay = new Set<string>(['tu']); if (m.gente.size > 1) hay.add('amigo'); for (const c of t.cosa) { if (c === C.barco) hay.add('barco'); else if (c === C.cofre) hay.add('cofre'); else if (c === C.cama) hay.add('cama'); else if (c === C.horno) hay.add('horno'); else if (c === C.baul) hay.add('baul'); } if (m.marchante(j.isla)) hay.add('trato'); if (vecinos.some(d => d.v !== amor)) hay.add('vecino'); if (vecinos.some(d => d.v === amor)) hay.add('pareja'); if (j.isla === 'puerto') hay.add('rancio');
   return <><div className="m-caja" ref={caja}><canvas ref={r} className="px" width={N * Math.max(1, lado)} height={N * Math.max(1, lado)} style={{ width: N * lado / med.dpr, height: N * lado / med.dpr }} /></div><ul className="senas">{SENAS.filter(([k]) => hay.has(k)).map(([k, n]) => <li key={k}><i className={`sena s-${k}`} />{n}</li>)}</ul></>;
 }

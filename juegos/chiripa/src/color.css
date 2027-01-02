@@ -1,0 +1,31 @@
+/* El color que escogió cada quien: con ese sale en todos los juegos. */
+[data-fichas='amarillo'] { --tu: #f2b632; --tub: #a86a00; }
+[data-fichas='naranja'] { --tu: #ff8a2b; --tub: #99410a; }
+[data-fichas='rojo'] { --tu: #ff4a5c; --tub: #8c1230; }
+[data-fichas='chicle'] { --tu: #ff9fd4; --tub: #a63b7c; }
+[data-fichas='morado'] { --tu: #a874ff; --tub: #4b1aa0; }
+[data-fichas='azul'] { --tu: #4d8dff; --tub: #12389e; }
+[data-fichas='cielo'] { --tu: #8fe3ff; --tub: #1d6f94; }
+[data-fichas='turquesa'] { --tu: #1fd1bd; --tub: #0a675c; }
+[data-fichas='verde'] { --tu: #36cc80; --tub: #0a6b3a; }
+[data-fichas='lima'] { --tu: #d3f255; --tub: #64820a; }
+[data-fichas='blanco'] { --tu: #ffffff; --tub: #7c918d; }
+[data-fichas='noche'] { --tu: #39467c; --tub: #0d1436; }
+html[data-fichas] .solo:not([data-juego='ajedrez'], [data-juego='cinco']), .solo[data-fichas] { --j0: var(--tu); --j0b: var(--tub); }
+/* Si otro traía ese color, se queda con el amarillo. */
+html[data-fichas='rojo'] .solo:not([data-juego='ajedrez'], [data-juego='cinco'], [data-juego='reversi']) { --j1: #f2b632; --j1b: #a86a00; }
+html[data-fichas='azul'] .solo:not([data-juego='ajedrez'], [data-juego='cinco'], [data-juego='reversi']) { --j2: #f2b632; --j2b: #a86a00; }
+html[data-fichas='verde'] .solo:not([data-juego='ajedrez'], [data-juego='cinco'], [data-juego='reversi']) { --j3: #f2b632; --j3b: #a86a00; }
+html[data-fichas='morado'] .solo:not([data-juego='ajedrez'], [data-juego='cinco'], [data-juego='reversi']) { --j4: #f2b632; --j4b: #a86a00; }
+html[data-fichas='blanco'] .solo:not([data-juego='ajedrez'], [data-juego='cinco'], [data-juego='reversi']) { --j5: #f2b632; --j5b: #a86a00; }
+html[data-fichas='naranja'] .solo[data-juego='reversi'] { --j1: #a874ff; --j1b: #4b1aa0; }
+/* En ajedrez y cinco en línea siguen siendo claras contra oscuras: las tuyas se pintan un poco. */
+html[data-fichas] .ajedrez.yo-0 .pieza:not([data-negra]) { fill: color-mix(in srgb, var(--tu) 48%, #fffaf0); } html[data-fichas] .ajedrez.yo-1 .pieza[data-negra] { fill: color-mix(in srgb, var(--tu) 38%, #17302b); }
+html[data-fichas] .cinco-linea.yo-0 .ficha-t[data-d='0'] { --c: color-mix(in srgb, var(--tu) 55%, #fff); } html[data-fichas] .cinco-linea.yo-1 .ficha-t[data-d='1'] { --c: color-mix(in srgb, var(--tu) 42%, #101a18); }
+html[data-fichas] .solo:is([data-juego='ajedrez'], [data-juego='cinco']) .bando[data-yo] .bando-ficha { box-shadow: inset 0 0 0 5px var(--tu), 0 0 0 1.5px #0005; }
+/* Tu mano lleva tu color. */
+.solo .manita[data-j='0'], .solo .mi-domino { border-bottom: 4px solid var(--j0); padding-bottom: 8px; border-radius: 0 0 8px 8px; }
+.solo .mi-mar .mar.chico { outline: 3px solid var(--j0); outline-offset: 2px; }
+/* El renglón para escogerlo. */
+.tu-color { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 14px; } .tu-color > div { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.tu-color button { height: 44px; display: grid; place-items: center; border-radius: 9px; } .tu-color button i { width: 32px; height: 32px; border-radius: 50%; background: var(--tu); box-shadow: inset 0 -4px 0 var(--tub), 0 0 0 1.5px #0003; transition: transform .16s var(--rebote); } .tu-color button[aria-pressed='true'] { background: #12302b; } .tu-color button[aria-pressed='true'] i { transform: scale(1.1); box-shadow: inset 0 -4px 0 var(--tub), 0 0 0 3px #fff; }

@@ -38,7 +38,7 @@ document.querySelectorAll('.piso').forEach((el, i) => {
 });
 
 /* ===== La fuga: cinco pisos, del 5 al 1, y la calle ===== */
-const van = img('camioneta-v6.webp'), patrulla = img('patrulla-v6.webp');
+const van = img('camioneta-v7.webp'), patrulla = img('patrulla-v7.webp');
 const F = { x:QUIETO ? 640 : 40, van:0, ch:[], base:[], salas:[], dolor:0, trozos:5, dice:null }, SALA = 330, FIN = SALA * 5, ALTO = 210;
 const FALTAN = [['Faltan cinco pisos','Five floors to go'], ['Faltan cuatro pisos','Four floors to go'], ['Faltan tres pisos','Three floors to go'], ['Faltan dos pisos','Two floors to go'], ['Ya casi: falta uno','Almost: one to go'], ['¡A la camioneta!','To the van!']];
 const luz = lienzo(180, 180, c => brillo(c, 90, 90, 90, '255,60,70', 1));
@@ -93,7 +93,7 @@ function marcaFuga(){
 const TR = ARTE.tren, botonesT = [...$('tramos').children], centroT = i => TR.ponen[i] + TR.largo[i] / 2, techoT = x => TR.techo.findLast(q => q[0] <= Math.max(0, x))[1];
 const V = { x:centroT(0), meta:centroT(1), tramo:0, quieto:2.4, masa:false, suelta:0, sep:0, off:0, dir:1, de:0, mezcla:1, cayo:{}, ch:[], listo:false, dice:null }, dibT = {};
 const RIEL = 190, humo = [], cielosT = [], bola = (c, x, y, r, col) => { c.fillStyle = col; for (let j = -r; j <= r; j++) { const m = Math.round(Math.sqrt(Math.max(0, r * r - j * j))); if (m) c.fillRect(x - m, y + j, m * 2, 1); } };
-const pideTren = () => { dibT.tren = img('tren-v6.webp'); dibT.via = img('via-v6.webp'); dibT.fondo = [1, 2, 3, 4].map(n => img(`paisaje-${n}-v6.webp`)); };
+const pideTren = () => { dibT.tren = img('tren-v7.webp'); dibT.via = img('via-v7.webp'); dibT.fondo = [1, 2, 3, 4].map(n => img(`paisaje-${n}-v7.webp`)); };
 function ponTramo(k, espera = 2.4){
   if (k !== V.tramo) { V.de = V.tramo; V.mezcla = 0; } Object.assign(V, { tramo:k, meta:centroT(k + 1), quieto:espera, masa:false, suelta:0, sep:0 }); if (QUIETO) Object.assign(V, { x:V.meta, mezcla:1 });
   botonesT.forEach((b, i) => b.setAttribute('aria-pressed', String(i === k))); marcaTren(); repintar();
@@ -142,7 +142,7 @@ escena($('c-tren'), (e, dt) => {
 });
 
 /* ===== La banda: cuatro celdas, y la demostración que saca tools/sitio_sprites.cjs de la pantalla "La banda" del juego ===== */
-const BANDA = ARTE.banda, MU = ARTE.muestra, celdas = $('celdas'), jaulas = img('banda-v6.webp');
+const BANDA = ARTE.banda, MU = ARTE.muestra, celdas = $('celdas'), jaulas = img('banda-v7.webp');
 const B = { q:0, fuera:BANDA.map((_, i) => !i), sale:BANDA.map((_, i) => i ? 0 : 9), t:0, pide:null, lista:null, img:null, pintado:null, dice:null };
 BANDA.forEach((q, i) => { const b = document.createElement('button'), n = document.createElement('span'); b.type = 'button'; b.dataset.id = q.id; n.textContent = q.nombre; b.append(n); b.addEventListener('click', () => ponCompa(i)); celdas.append(b); });
 /** Dibuja la figura k de quien va en el renglón i, con los pies en (x, y): 0 y 1 en su jaula, 2 a 4 la jaula abriéndose, 5 a 9 de pie y caminando, 10 parpadea. */
@@ -150,7 +150,7 @@ function preso(c, i, k, x, y, s){ const [w, h] = MU.celda; if (lista(jaulas)) c.
 /** Baja la demostración de quien escogiste. Solo se queda una en memoria: abiertas las cuatro pesan mucho para un celular. */
 function pideTruco(){
   const { id } = BANDA[B.q]; if (B.pide === id) return; Object.assign(B, { pide:id, lista:null, img:null });
-  const i = new Image(); i.onload = () => { if (B.pide !== id) return; Object.assign(B, { img:i, lista:id, t:0 }); repintar(); }; i.src = `/media/pixel/truco-${id}-v6.webp`;
+  const i = new Image(); i.onload = () => { if (B.pide !== id) return; Object.assign(B, { img:i, lista:id, t:0 }); repintar(); }; i.src = `/media/pixel/truco-${id}-v7.webp`;
 }
 function ponCompa(i){
   const q = BANDA[i], visto = B.pide; if (!B.fuera[i]) { B.fuera[i] = true; B.sale[i] = QUIETO ? 9 : 0; }

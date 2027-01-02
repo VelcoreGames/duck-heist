@@ -95,8 +95,13 @@ export const GUIAS: Record<Tipo, Paso[]> = {
   ],
   conquian: [
     paso('Arma juegos de tres', 'Sirven tres o más del mismo número, o seguidas del mismo palo. Del 7 se pasa a la sota.', <><E l="5O 5C 5E" ancho={52} /><E l="6B 7B 10B" ancho={52} /></>, 'baraja'),
-    paso('Usa la que sale', 'Sale una del montón. Si te completa un juego, lo bajas a la mesa. Si no, la dejas pasar: no se queda en tu mano.', <><E l="5E" ancho={54} /><Va /><E l="5O 5C 3B 12E" va={[0, 1]} ancho={54} /></>, 'bien'),
+    paso('Destapa la tuya', 'En tu turno tocas el montón y sale una. Si te completa un juego, lo bajas a la mesa. Si no, la dejas pasar. Nadie te avisa, así que fíjate bien.', <><E l="5E" ancho={54} /><Va /><E l="5O 5C 3B 12E" va={[0, 1]} ancho={54} /></>, 'bien'),
     paso('Baja 9 y ganas', 'Cada vez que bajas, tiras una tuya, y a quien sigue le puede servir. Te reparten 8: la novena sale de la mesa.', <P l={[['9', 'Cartas abajo y ganas la mano', 'juntos'], ['3', 'Puntos por ganarla', 'favor'], DEBE('Quien bajó menos debe un favor')]} />, 'gana'),
+  ],
+  rummy: [
+    paso('Toma una', 'En tu turno tomas una del mazo o del pozo. Si quieres una de en medio del pozo, te llevas también todas las de encima.', <><I l="· 4P 9C JD" va={[2, 3]} ancho={62} /><Toca t="Tomar 2 del pozo" /></>, 'saca'),
+    paso('Baja juegos', 'Tres o cuatro del mismo número, o tres o más seguidas del mismo palo. También puedes agregar a los juegos de los demás.', <><I l="5C 5T 5D" ancho={52} /><I l="9P 10P JP QP" ancho={52} va={[3]} /></>, 'bien'),
+    paso('Lo que bajas suma', 'Y lo que te queda en la mano se resta. Tiras una para acabar tu turno. Gana quien llegue primero a la meta.', <P l={[['5', 'Cada carta del 2 al 9'], ['10', 'Del 10 al rey'], ['15', 'El as']]} />, 'puntos'),
   ],
   veintiuna: [
     paso('Apuesta tus fichas', 'Todos juegan contra la casa, no entre ustedes. Son fichas de mentiras.', <><Fichas l={[50, 25, 10, 5]} /><Toca t="Apostar 20" /></>, 'ficha'),
@@ -141,7 +146,7 @@ export const GUIAS: Record<Tipo, Paso[]> = {
   loteria: [
     paso('Esta es tu tabla', 'Tienes 16 cartas. Van saliendo solas: si sale una tuya, tócala para ponerle su frijolito.', <div className="g-tabla">{[1, 36, 55, 60, 81, 95, 106, 107, 139].map((n, i) => <span key={n} className={`f-${CARTAS[n].familia}`}><Trazos d={DIBUJOS[n]} />{[0, 4, 7].includes(i) && <i style={{ '--i': i } as CSSProperties}><Trazos d={FRIJOL} /></i>}</span>)}</div>, 'ficha'),
     paso('Junta cuatro', 'En fila, en columna, en diagonal, en las esquinas o en el cuadro del centro.', <div className="g-formas">{[[0, 1, 2, 3], [0, 5, 10, 15], [0, 3, 12, 15], [5, 6, 9, 10]].map((f, i) => <div key={i}>{Array.from({ length: 16 }, (_, k) => <i key={k} data-si={f.includes(k) || undefined} />)}</div>)}</div>, 'bien'),
-    paso('¡Lotería!', 'Tócalo antes que los demás: la primera persona gana 3 puntos.', <><G l={[[7, '¡Lotería!', '+3']]} /><Toca t="¡Lotería!" color="carino" /></>, 'gana'),
+    paso('¡Lotería!', 'Tócalo antes que los demás: la primera persona gana 3 puntos. Si cantas en falso, esperas tres cartas.', <><G l={[[7, '¡Lotería!', '+3']]} /><Toca t="¡Lotería!" color="carino" /></>, 'gana'),
   ],
   caballos: [
     paso('Escoge tu caballo', 'Cada palo de la baraja española es un caballo. Apuéstale al que quieras.', <div className="g-caballos">{[0, 1, 2, 3].map(p => <span key={p} className={`f-${['oros', 'copas', 'espadas', 'bastos'][p]}`} data-va={p === 1 || undefined}><Trazos d={FIGURAS_ESPANOLAS[1]} /><i><Trazos d={ESPANOLES[p]} /></i></span>)}</div>, 'ficha'),

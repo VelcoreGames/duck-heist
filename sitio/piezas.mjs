@@ -253,4 +253,4 @@ export function filtros(todos) {
 }
 
 /* ---------- Zafo: sus juegos por grupo ---------- */
-export const modos = grupos => grupos.map(([titulo, l]) => `<div><h3>${di(...titulo)}</h3><ul>${l.map(([id, nombre, f, letra, min, max, es, en]) => `<li><button type="button" data-id="${id}" data-gente="${min}-${max}" data-como="${attr([es, en])}" style="--f:${f};--l:${letra}" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="/media/zafo/iconos-v1.svg#${id}"/></svg>${nombre}</button></li>`).join('')}</ul></div>`).join('');
+export const modos = grupos => grupos.map(([titulo, l]) => `<div><h3>${di(...titulo)}</h3><ul>${l.map(([id, nombre, f, letra, min, max, es, en]) => `<li><button type="button" data-id="${id}" data-gente="${min}-${max}" data-como="${attr([es, en])}" style="--f:${f};--l:${letra}" aria-pressed="false"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="/media/zafo/iconos-v2.svg#${id}"/></svg>${nombre}</button></li>`).join('')}</ul></div>`).join('');

@@ -1,8 +1,7 @@
 // Las personas vistas en el mapa: unos 64 puntos de alto, con cuerpo de hombre o de mujer. La cabeza y lo ancho son de alguien
 // de 92; lo que se acorta son las piernas y el tronco (`Bajito`). Todas salen del mismo dibujo; cambian las proporciones, el pelo y la ropa.
 import { completa, type Aspecto } from '../motor/aspecto.ts';
-import type { Isleno } from '../motor/datos.ts';
-import { PERSONA, type Quien } from '../motor/vecinos.ts';
+import type { Senas } from '../motor/vecinos.ts';
 import { conSombra, fina, hex, Lienzo, mezcla, R, type Color, type Forma, type Mascara, type Rampa } from './lienzo.ts';
 
 const rampas = (...q: string[][]): Rampa[] => q.map(f => f.map(c => hex(c)));
@@ -244,14 +243,10 @@ export function vencido(): Lienzo { const p = persona({ ...RANCIO, gorro: 0, alt
 export function dormido(t: Traje): Lienzo { const p = persona({ ...t, gorro: 0, coraza: 0 }, ABAJO, -1, 'sin', 'cerrados'), f = new Lienzo(ANCHO, 62, 40, 62); for (let y = 0; y < 62; y++) for (let x = 0; x < ANCHO; x++) f.d[y * ANCHO + x] = p.lee(x, y + BAJA); return f; }
 
 // ---- los vecinos y quienes hacen trueque
-const DE_VECINO: Partial<Record<Quien, Partial<Traje>>> = {
-  ines: { aretes: true, cicatriz: true }, tomas: { pantalon: R.corteza }, chucho: { edad: 71 }, renata: { pecas: true }, julian: { lentes: true, pantalon: R.corteza }, lucia: { aretes: true, flor: true }, evaristo: { edad: 58 }, bruno: { cicatriz: true, alto: 4 }, alma: { aretes: true }, elias: { bufanda: R.trigo }, matilde: { edad: 49, aretes: true },
-};
-const hechos = new Map<string, Traje>();
-export const deVecino = (v: Quien): Traje => { let t = hechos.get(v); if (!t) hechos.set(v, t = { ...traje(PERSONA[v].aspecto), ...DE_VECINO[v] }); return t; };
-const DE_TRATO: Record<Isleno, Traje> = {
-  chela: { ...traje({ sexo: 1, cuerpo: 2, piel: 2, pelo: 1, ropa: 2, peinado: 8, ojos: 0, barba: 0, estilo: 0, mandil: 1, gorro: 0 }), edad: 52, aretes: true },
-  marea: { ...traje({ sexo: 1, cuerpo: 1, piel: 1, pelo: 3, ropa: 4, peinado: 10, ojos: 1, barba: 0, estilo: 3, mandil: 0, gorro: 2 }), edad: 60, aretes: true },
-  herrero: { ...traje({ sexo: 0, cuerpo: 2, piel: 3, pelo: 3, ropa: 6, peinado: 11, ojos: 0, barba: 5, estilo: 1, mandil: 0, gorro: 0 }), edad: 57, parche: true, mandil: R.cuero },
-};
-export const deTrato = (o: Isleno) => DE_TRATO[o];
+/** Lo que hace falta para dibujar a alguien de un pueblo. Las señas dicen en qué se distingue; aquí se vuelven tela y color. */
+export interface Lugareno { aspecto: Aspecto; senas: Senas }
+const hechos = new WeakMap<Lugareno, { t: Traje; n: number }>(); let cuantos = 0;
+const hecho = (P: Lugareno) => { let h = hechos.get(P); if (!h) { const { bufanda, pantalon, cuero, gorro, ...s } = P.senas, t: Traje = { ...traje(P.aspecto), ...s }; if (bufanda !== undefined) t.bufanda = ROPAS[bufanda]; if (pantalon) t.pantalon = R.corteza; if (cuero) t.mandil = R.cuero; if (gorro) t.gorro = gorro; hechos.set(P, h = { t, n: cuantos++ }); } return h; };
+export const deVecino = (P: Lugareno): Traje => hecho(P).t;
+/** Con qué nombre se guarda su dibujo: en otro mapa, `v0` es otra persona. */
+export const claveDe = (P: Lugareno) => `g${hecho(P).n}_`;

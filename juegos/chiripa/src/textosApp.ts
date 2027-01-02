@@ -5,7 +5,7 @@ const aparato = segun({ pc: 'esta computadora', cel: 'este celular', app: 'este 
 /** Los textos de la app que no son de un juego. Cada lugar enseña solo lo suyo. */
 export const T = {
   cerrar: 'Cerrar', volver: 'Volver', listo: 'Listo', salir: 'Salir',
-  sonidos: 'Sonidos', sonidosSub: 'Con vibración',
+  sonidos: 'Sonidos', tuColorSub: 'Con ese sales en todos los juegos', sonidosSub: 'Con vibración',
   versionNueva: 'Hay una versión nueva', versionNuevaSub: (v?: string) => `${v ? `Es la ${v}. ` : ''}Tarda un segundo y tu partida sigue igual.`, actualizar: 'Actualizar', masTarde: 'Más tarde',
   appNueva: 'Actualiza la app', appNuevaSub: (v: string) => `Ya salió la ${v}. Se descarga un archivo: ábrelo cuando termine y toca Actualizar. Tus partidas siguen igual.`, descargarVersion: (v: string) => `Descargar versión ${v}`,
   version: (v: string) => `Versión ${v}`, actualizaApp: (v: string) => `Actualiza la app a la ${v}`,

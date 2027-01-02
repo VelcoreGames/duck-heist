@@ -7,6 +7,7 @@ import { Hoja } from '../piezas/Hoja';
 import { Icono, type NombreIcono } from '../piezas/Icono';
 import { Atras, Renglon, Renglones } from '../piezas/Renglon';
 import { Sonidos } from '../piezas/Sonidos';
+import { TuColor } from '../piezas/TuColor';
 import { Presume } from '../piezas/Presume';
 import { presumeMarca } from '../presumir';
 import { useDespierto } from '../reloj';
@@ -26,13 +27,13 @@ import { S, dichoOp, grupoDe, medida, menosEsMejor, reloj, type Id, type Juego }
 import type { Op, Resultado } from '../tipos';
 
 const de = (trae: () => Promise<Record<string, unknown>>, n: string) => lazy(async () => ({ default: (await trae())[n] as ComponentType<Juega<never>> }));
-const tableros = () => import('../juegos/Tableros'), otros = () => import('../juegos/Mesas'), cartas = () => import('../juegos/Cartas'), casino = () => import('../juegos/Casino'), rondas = () => import('../juegos/Rondas'), soli = () => import('../juegos/Solitarios'), numeros = () => import('../juegos/Numeros'), palabras = () => import('../juegos/Palabras'), mana = () => import('../juegos/Mana');
+const tableros = () => import('../juegos/Tableros'), otros = () => import('../juegos/Mesas'), cartas = () => import('../juegos/Cartas'), casino = () => import('../juegos/Casino'), rondas = () => import('../juegos/Rondas'), rummy = () => import('../juegos/Rummy'), soli = () => import('../juegos/Solitarios'), numeros = () => import('../juegos/Numeros'), palabras = () => import('../juegos/Palabras'), mana = () => import('../juegos/Mana');
 const S_ = de(soli, 'Solitarios');
 const JUEGO: Record<Id, ComponentType<Juega<never>>> = {
   ajedrez: de(tableros, 'JAjedrez'), damas: de(tableros, 'JDamas'), chinas: de(tableros, 'JChinas'), reversi: de(tableros, 'JReversi'), cuatro: de(tableros, 'JCuatro'), gato: de(tableros, 'JGato'), cinco: de(tableros, 'JCinco'), molino: de(tableros, 'JMolino'),
   timbiriche: de(otros, 'JTimbiriche'), mancala: de(otros, 'JMancala'), naval: de(otros, 'JNaval'), backgammon: de(otros, 'JBackgammon'), domino: de(otros, 'JDomino'),
   ultima: de(cartas, 'JUltima'), conquian: de(cartas, 'JConquian'), brisca: de(cartas, 'JBrisca'), escoba: de(cartas, 'JEscoba'), poker: de(casino, 'JPoker'), veintiuna: de(casino, 'JVeintiuna'),
-  siete: de(rondas, 'JSiete'), dudo: de(rondas, 'JDudo'), burro: de(rondas, 'JBurro'), mentirosa: de(rondas, 'JMentirosa'), presidente: de(rondas, 'JPresidente'), piedad: de(rondas, 'JPiedad'),
+  rummy: de(rummy, 'JRummy'), siete: de(rondas, 'JSiete'), dudo: de(rondas, 'JDudo'), burro: de(rondas, 'JBurro'), mentirosa: de(rondas, 'JMentirosa'), presidente: de(rondas, 'JPresidente'), piedad: de(rondas, 'JPiedad'),
   solitario: S_, spider: S_, blanca: S_, trece: S_, picos: S_,
   sudoku: de(numeros, 'JSudoku'), minas: de(numeros, 'JMinas'), dosmil: de(numeros, 'JDosmil'), quince: de(numeros, 'JQuince'), hanoi: de(numeros, 'JHanoi'), senku: de(numeros, 'JSenku'),
   secreta: de(palabras, 'JSecreta'), adivina: de(palabras, 'JAdivina'), sopa: de(palabras, 'JSopa'),
@@ -161,6 +162,7 @@ export function Marco({ j, op: op0, inicial, seg: seg00, reto, guia: guia0 = fal
           <Renglon icono="libro" t={S.como} alTocar={() => setHoja('como')} />
           <Renglon icono="cambiar" t={S.rendirse} alTocar={() => (ultimo.current ? setHoja('nueva') : otra(fin?.r.sigue?.op))} />
           <Sonidos />
+          <TuColor />
           <Renglon icono="cartas" t={reto ? R.salir : S.otroJuego} sub={fin ? undefined : 'Esta partida se queda guardada.'} alTocar={alMenu} />
         </Renglones>
         <h3 className="subtitulo">{S.marcas}</h3><Datos j={j} m={marcaDe(claveDe(j.id, op), menosEsMejor(j.mide))} />

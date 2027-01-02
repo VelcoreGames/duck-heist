@@ -71,7 +71,8 @@ export function deMesa(a: Mesa, m: Mesa, yo: string): Suena[] {
     case 'pirinola': return x?.que === 'giro' && otro ? [{ s: 'moneda' }] : [];
     case 'presidente': return x?.que === 'tiro' ? [...(otro ? [{ s: 'carta' } as Suena] : []), ...(x.salio ? [{ s: 'verde', cuando: 0.3 } as Suena] : [])] : x?.que === 'pasar' && otro ? [{ s: 'paso' }] : [];
     case 'dudo': return x?.que === 'dudo' ? [{ s: 'revela' }, ...pierde(m.dato.abierto?.pierde)] : x?.que === 'pujo' ? (otro ? [{ s: 'ficha' }] : []) : a.dato.vuelta !== m.dato.vuelta ? [{ s: 'baraja' }] : [];
-    case 'conquian': return !x ? [] : x.que === 'bajo' ? [{ s: 'verde' }] : x.que === 'muerta' ? [{ s: 'saca' }] : otro ? [{ s: x.que === 'tiro' ? 'carta' : 'paso' }] : [];
+    case 'conquian': return !x ? [] : x.que === 'bajo' ? [{ s: 'verde' }] : otro || x.que === 'muerta' ? [{ s: x.que === 'tiro' ? 'carta' : x.que === 'destapo' ? 'voltea' : 'paso' }] : [];
+    case 'rummy': return !x ? [] : x.que === 'bajo' || x.que === 'pego' ? [{ s: 'verde' }] : otro ? [{ s: x.que === 'robo' ? 'saca' : x.que === 'levanto' && x.n! > 1 ? 'llega' : 'carta' }] : [];
     case 'memorama': return !x ? [] : x.que === 'par' ? [{ s: 'puntos', cuando: 0.25 }] : [...(otro ? [{ s: 'voltea' } as Suena] : []), ...(x.que === 'fallo' ? [{ s: 'paso', cuando: 0.5 } as Suena] : [])];
     case 'papelitos': return x?.que === 'leyo' && a.dato.que === 'corre' && m.dato.que !== 'corre' ? [{ s: x.n ? 'cumplida' : 'paso' }] : a.dato.que !== 'corre' && m.dato.que === 'corre' && m.turno !== yo ? [{ s: 'leToca' }] : [];
     case 'poker': {

@@ -4,9 +4,9 @@ import type { Tipo } from './tipos';
 
 /** A qué se puede jugar según cómo viene la cosa. Los calientes no están: esos se buscan a propósito. */
 export const PARA: Record<Ambiente, Tipo[]> = {
-  tranquilo: ['fondo', 'conoces', 'sintonia', 'loteria', 'memorama', 'conquian', 'piensen', 'telepatia', 'cuento', 'dibujado', 'ultima', 'siete', 'veintiuna', 'basta'],
+  tranquilo: ['fondo', 'conoces', 'sintonia', 'loteria', 'memorama', 'conquian', 'rummy', 'piensen', 'telepatia', 'cuento', 'dibujado', 'ultima', 'siete', 'veintiuna', 'basta'],
   fiesta: ['impostor', 'nunca', 'probable', 'verdad', 'paranoia', 'frase', 'mimica', 'papelitos', 'bomba', 'tres', 'prohibida', 'lobo', 'piramide', 'autobus', 'rey', 'dudo', 'pirinola', 'caballos', 'presidente', 'mentirosa', 'burro', 'piedad', 'basta', 'dibujado', 'mayor', 'poker'],
-  pareja: ['telepatia', 'conoces', 'fondo', 'verdad', 'memorama', 'sintonia', 'nunca', 'cuento', 'ultima', 'mayor', 'conquian', 'tres', 'loteria', 'dudo'],
+  pareja: ['telepatia', 'conoces', 'fondo', 'verdad', 'memorama', 'sintonia', 'nunca', 'cuento', 'ultima', 'mayor', 'conquian', 'rummy', 'tres', 'loteria', 'dudo'],
 };
 export type Porque = 'favorito' | 'nuevo' | 'gente';
 

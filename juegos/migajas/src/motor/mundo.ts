@@ -1,9 +1,11 @@
 // Las islas: cómo se forman a partir de la semilla, y las preguntas que se le hacen al terreno.
+import { aldea } from './aldeas.ts';
 import { Azar, coseno, fijo, largo, ruido, seno } from './azar.ts';
 import { BIOMA, type Bioma, type Terreno } from './biomas.ts';
 import type { Molde, Sitio } from './carta.ts';
 import { C, cierra, esAgua, esPuerta, esSolida, ISLAS, N, pisable, S, type Bolsa, type Ide, type Isla } from './datos.ts';
 import { funda, ubica, zona, type Pueblo } from './pueblo.ts';
+import type { Plano } from './trazos.ts';
 
 /** Una isla ya formada. Los mapas chicos van por casilla; lo que casi no hay, en listas. */
 export interface Tierra {
@@ -53,15 +55,15 @@ function adentro(m: Molde, x: number, y: number): number {
 /** Forma una isla de la carta. */
 export function forma(q: Sitio, semilla: number): Tierra {
   // Con una semilla muy rara puede no caber algo: se prueba con la siguiente, siempre en el mismo orden; si su molde no se deja, sale redonda.
-  for (let k = 0; k < 60; k++) { const t = intenta(k > 24 ? { ...q, molde: 'redonda' } : q, (semilla + ISLAS.indexOf(q.isla) * 7919 + k * 104729) >>> 0); if (t) return t; }
+  const pueblo = aldea(semilla, q.gen ?? 2).plano[q.isla]; for (let k = 0; k < 60; k++) { const t = intenta(k > 24 ? { ...q, molde: 'redonda' } : q, (semilla + ISLAS.indexOf(q.isla) * 7919 + k * 104729) >>> 0, pueblo); if (t) return t; }
   throw new Error(`No se pudo formar ${q.isla} (${q.bioma}) con la semilla ${semilla}`);
 }
 /** Las formas recién sacadas: el mar las usa para saber dónde hay costa, y la isla al llegar. Se quedan tal cual salieron. */
 const sacadas = new Map<string, Tierra>();
-export function molde(q: Sitio, semilla: number): Tierra { const k = `${semilla}|${q.isla}|${q.nombre}`; let t = sacadas.get(k); if (!t) { if (sacadas.size > 24) sacadas.clear(); sacadas.set(k, t = forma(q, semilla)); } return t; }
+export function molde(q: Sitio, semilla: number): Tierra { const k = `${semilla}|${q.isla}|${q.nombre}|${q.gen ?? 2}`; let t = sacadas.get(k); if (!t) { if (sacadas.size > 24) sacadas.clear(); sacadas.set(k, t = forma(q, semilla)); } return t; }
 export const copia = (t: Tierra): Tierra => ({ ...t, suelo: t.suelo.slice(), cosa: t.cosa.slice(), piso: t.piso.slice(), techo: t.techo.slice(), zona: t.zona.slice(), dano: new Map(), crece: new Map(t.crece), cofres: new Map(), monte: [...t.monte], cambios: new Set() });
 
-function intenta(q: Sitio, s: number): Tierra | null {
+function intenta(q: Sitio, s: number, pueblo: Plano | undefined): Tierra | null {
   const isla = q.isla, f: Terreno = BIOMA[q.bioma].terreno, veta: [Ide, number, number] | undefined = VETA[isla] ?? (q.veta ? [q.veta === 'cobre' ? C.veta_cobre : C.veta_hierro, .045, .66] : undefined), pena = veta ? Math.min(f.pena, veta[2]) : f.pena, redonda = q.molde === 'redonda', gc = coseno(q.giro), gs = seno(q.giro);
   const t = vacia(isla, q.bioma), a = new Azar(s), c = N / 2, alto = new Float32Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -134,7 +136,7 @@ function intenta(q: Sitio, s: number): Tierra | null {
       pon(t.gente - N * 1 - 1, C.puesto); pon(t.gente - N + 1, C.barril); pon(t.gente + 2, C.farol);
     }
   } else if (!puerto(t, a)) return null;
-  if (ISLAS.indexOf(isla) < 3 && !funda(t, s)) return null;
+  if (pueblo && !funda(t, s, pueblo)) return null;
   // Con la gente y el puesto en su lugar, todo se sigue alcanzando a pie.
   const fin = camina(t, t.llegada, i => libre(t, i)); if (t.gente && fin[t.gente] < 0) return null; if (ISLAS.indexOf(isla) < 3 && fin[t.cosa.indexOf(C.botella)] < 0) return null;
   if (VETA[isla]) { let n = 0; for (let i = N; i < N * N - N; i++) if (t.cosa[i] === VETA[isla]![0] && VECINOS.some(([p, w]) => fin[i + p + w * N] >= 0)) n++; if (n < 20) return null; }
@@ -182,4 +184,5 @@ export function deTira(s: string, largo = N * N) {
 }
 export interface TierraGuardada { s: string; c: string; p: string; cr: [number, number, number][]; co: [number, Bolsa][]; l: number; o: number; g: number; m: number[]; /** Dónde está el pueblo. */ pu?: [number, number] }
 export const guardaTierra = (t: Tierra): TierraGuardada => ({ s: aTira(t.suelo), c: aTira(t.cosa), p: aTira(t.piso), cr: [...t.crece].map(([i, [f, q]]) => [i, Math.round(f), q]), co: [...t.cofres], l: t.llegada, o: t.orilla, g: t.gente, m: t.monte, ...(t.pueblo && { pu: [t.pueblo.x, t.pueblo.y] as [number, number] }) });
-export function abreTierra(isla: Isla, g: TierraGuardada, bioma: Bioma): Tierra { const t = vacia(isla, bioma); t.suelo = deTira(g.s); t.cosa = deTira(g.c); t.piso = deTira(g.p); t.crece = new Map(g.cr.map(([i, f, q]) => [i, [f, q]])); t.cofres = new Map(g.co); t.llegada = g.l; t.orilla = g.o; t.gente = g.g; t.monte = g.m; if (g.pu && ISLAS.indexOf(isla) < 3) { t.pueblo = ubica(isla, g.pu[0], g.pu[1]); t.zona = zona(isla, t.pueblo); } techa(t); return t; }
+/** Abre una isla guardada. Su pueblo sale del plano de su mapa. */
+export function abreTierra(q: Sitio, g: TierraGuardada, semilla: number): Tierra { const t = vacia(q.isla, q.bioma), plano = aldea(semilla, q.gen ?? 2).plano[q.isla]; t.suelo = deTira(g.s); t.cosa = deTira(g.c); t.piso = deTira(g.p); t.crece = new Map(g.cr.map(([i, f, q]) => [i, [f, q]])); t.cofres = new Map(g.co); t.llegada = g.l; t.orilla = g.o; t.gente = g.g; t.monte = g.m; if (g.pu && plano) { t.pueblo = ubica(plano, g.pu[0], g.pu[1]); t.zona = zona(plano, t.pueblo); } techa(t); return t; }

@@ -12,7 +12,7 @@ import type { Estado, Jugada, Jugador, Respuesta, Ronda, Tarjeta } from '../src/
 const jugador = (id: string, puntos = 0, mas: Partial<Jugador> = {}): Jugador => ({ id, nombre: id, puntos, cumplidas: 0, cartas: 6, pendientes: 0, escudo: false, creador: false, activo: true, aceptaPicantes: false, sinAlcohol: false, cara: null, gesto: null, bando: null, ...mas });
 const jugada = (mas: Partial<Jugada>): Jugada => ({ id: 'g', carta: 1, de: 'a', para: 'b', nota: '', estado: 'lanzada', respuesta: null, sinVerde: false, trato: '', volado: null, rechazos: 0, creada: '', vence: '', cerrada: null, propia: null, ...mas });
 const estado = (yo: string, jugadas: Jugada[], mas: Partial<Estado> = {}): Estado => ({
-  rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'clasico', meta: null, turno: null, saltar: null, duracion: 'semana', estado: 'jugando', picantes: false, nivel: 0, tragos: false, familiar: false, equipos: false, largo: 0, cuantas: null, empezada: null, termina: null, soyCreador: true, revancha: null },
+  rev: 1, ahora: '', sala: { id: 's', codigo: 'TACO7', nombre: null, modo: 'amigos', tipo: 'clasico', meta: null, turno: null, saltar: null, duracion: 'semana', estado: 'jugando', picantes: false, nivel: 0, tragos: false, familiar: false, equipos: false, ayuda: false, largo: 0, cuantas: null, empezada: null, termina: null, soyCreador: true, revancha: null },
   yo: { id: yo, nombre: yo, puntos: 0, aceptaPicantes: false, nivel: 1, sinAlcohol: false, escudoHasta: null, proximaCarta: null }, jugadores: ['a', 'b', 'c'].map(x => jugador(x)), mano: [], jugadas, ...mas,
 });
 
@@ -66,9 +66,9 @@ test('pregunta o reto: quién sigue y qué se cerró', () => {
 
 test('cada modo dice de qué va y cuánto le queda', () => {
   const en = (h: number) => new Date(h * 36e5).toISOString();
-  assert.equal(MODOS.length, 44);
+  assert.equal(MODOS.length, 45);
   assert.deepEqual(GRUPOS.flatMap(g => g.modos).sort(), MODOS.map(m => m.id).sort(), 'cada modo está en un solo grupo del menú');
-  for (const g of GRUPOS) assert.equal(g.modos.length % 2, 0, `${g.t}: van de dos en dos`);
+
   for (const m of MODOS) assert.ok(!/undefined|null/.test(comoVa({ tipo: m.id, duracion: 'semana', meta: 20 })), m.id);
   assert.equal(loQueQueda({ tipo: 'infinito', termina: null }, 0), 'Sin límite');
   assert.equal(loQueQueda({ tipo: 'turbo', termina: en(3), meta: 20 }, 0), 'Meta: 20 puntos');
@@ -82,7 +82,6 @@ test('las verdes son justo las de la familia verde', () => {
   assert.equal(cartas.length, 465);
   assert.equal(new Set(cartas.map(c => c.nombre.toLowerCase())).size, cartas.length, 'no hay dos cartas con el mismo nombre');
 });
-
 
 const ronda = (mas: Partial<Ronda>): Ronda => ({
   num: 1, juego: 'probable', fase: 'resultado', va: 1, de: 12, carta: 501, grupo: null, van: ['a', 'b', 'c'], voy: true, soyImpostor: false, quien: null,

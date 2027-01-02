@@ -40,7 +40,7 @@ function Encima({ p, alSalir }: { p: Partida; alSalir: (a?: 'otro') => void }) {
       {!c && (p.pone ? <Poniendo p={p} /> : !j.caido && <Mano p={p} />)}{!enPc && !c && <Palanca p={p} />}
       {!c && p.consejo && <Consejo p={p} />}{j.caido && !c && <p className="centro-dice">{m.cofreDe(j) ? 'Te caíste. Vas a despertar junto a tu cofre…' : p.solo ? 'Te caíste…' : 'Te caíste. Espera a que despiertes…'}</p>}{j.duerme >= 0 && !c && <p className="centro-dice"><Icono q="signo:luna" t={2} />{p.solo ? 'Durmiendo…' : 'Esperando a que todos duerman'}<small>{enPc ? 'Camina para levantarte' : 'Mueve la palanca para levantarte'}</small></p>}
       {p.letrero && !c && <div key={p.letrero.id} className="letrero">{p.letrero.icono && <Icono q={p.letrero.icono} t={2.6} />}<b>{p.letrero.titulo}</b>{p.letrero.sub && <small>{p.letrero.sub}</small>}</div>}</>}
-    <div className={`tapa ${p.tapa > .3 || !p.listo ? 'si' : ''}`}>{!p.listo && c?.q !== 'red' && <span>{p.yo?.isla === 'mar' ? 'Saliendo al mar…' : 'Cargando la isla…'}</span>}</div>
+    <div className={`tapa ${!p.listo ? 'si carga' : p.tapa > .3 ? 'si' : ''}`}>{!p.listo && c?.q !== 'red' && <span>{p.yo?.isla === 'mar' ? 'Saliendo al mar…' : 'Cargando la isla…'}</span>}</div>
     {c && <Ventana p={p} alSalir={alSalir} />}
     <div className={`avisos ${c ? 'arriba' : ''}`} role="status">{p.avisos.map(a => <p key={a.id} className={a.malo ? 'malo' : ''}>{a.icono && <Icono q={a.icono} t={1.5} />}{a.texto}</p>)}</div>
   </div>;

@@ -38,6 +38,10 @@ function dice(a: Mesa, m: Mesa, tragos: boolean): { quien: string; t: string; co
     case 'dudo pujo': di(dados(x.n!, x.carta!)); return l;
     case 'dudo dudo': di(J.dudo, 'malo'); return l;
     case 'conquian bajo': di(J.meSirve, 'feliz'); return l;
+    case 'rummy bajo': case 'rummy pego': di(`+${x.n}`, 'feliz'); return l;
+    case 'rummy levanto': if (x.n! > 1) di(J.tomo(x.n!)); return l;
+    case 'rummy tiro': return l;
+    case 'loteria falsa': di(J.falsa, 'malo'); return l;
     case 'memorama par': di(J.par, 'feliz'); return l;
     case 'papelitos leyo': if (x.n) di(`+${x.n}`, 'feliz'); return l;
   }
@@ -73,7 +77,7 @@ export function useEfectosMesa(marco: RefObject<HTMLElement | null>, m: Mesa, yo
       else if (zona === 'reclamo' || a?.cartas.has(`${zona} ${i} -1`)) gira(c, 120 + n * 160);
       // Las mías que se tapan ya las tenía enfrente.
       else if (zona === 'mia' && a && !otra && e.dataset.c!.endsWith(' -1')) gira(c, n * 90);
-      else if (de) { llega(e, de === yo && solte ? solte : cara(de), { dura: 400, alto: 36, giro: 50, espera: n * 40, alLlegar: () => brinca(c, 1.08) }); if (de === yo) solte = null; }
+      else if (de) { llega(e, de === yo && solte ? solte : de[0] === '.' ? r.querySelector(de) : cara(de), { dura: 400, alto: 36, giro: 50, espera: n * 40, alLlegar: () => brinca(c, 1.08) }); if (de === yo) solte = null; }
       else trae(e, dorso(), mazo, base + Math.min(n, 12) * (zona === 'casa' ? 420 : zona === 'mesa' ? 190 : 75));
     }
     if (a && !otra && a.m.paso !== m.paso && !document.querySelector('dialog[open]')) {
@@ -85,6 +89,8 @@ export function useEfectosMesa(marco: RefObject<HTMLElement | null>, m: Mesa, yo
         if (puso > 0) for (let i = 0; i < Math.min(4, Math.ceil(puso / 10)); i++) vuela(ficha, s.id === yo ? r.querySelector('.apuesta-va, .mandos') ?? cara(yo) : cara(s.id), bote, { dura: 420, espera: i * 70, alto: 44, giro: 200, alLlegar: i ? undefined : () => brinca(bote, 1.06) });
         if (m.fase === 'resultado' && a.m.fase !== 'resultado' && (s.gana ?? 0) > 0) for (let i = 0; i < 5; i++) vuela(ficha, bote, cara(s.id), { dura: 560, espera: 700 + i * 80, alto: 60, giro: -240, alLlegar: i < 4 ? undefined : () => brinca(cara(s.id), 1.3) });
       }
+      // En Rummy, lo que toma alguien más sale del mazo o del pozo.
+      if (m.juego === 'rummy' && m.ultimo?.quien !== yo && (m.ultimo?.que === 'robo' || m.ultimo?.que === 'levanto')) for (let i = 0; i < Math.min(5, m.ultimo.n ?? 1); i++) vuela(dorso(), m.ultimo.que === 'robo' ? mazo : r.querySelector('.ru-pozo'), cara(m.ultimo.quien), { dura: 420, espera: i * 80, giro: 90, alLlegar: i ? undefined : () => brinca(cara(m.ultimo?.quien)) });
       // En Burro cada carta que toma alguien más sale del mazo.
       if (m.juego === 'burro' && m.ultimo?.que === 'tomo' && m.ultimo.quien !== yo) vuela(dorso(), mazo, cara(m.ultimo.quien), { dura: 420, giro: 90, alLlegar: () => brinca(cara(m.ultimo?.quien)) });
       if (m.juego === 'mentirosa' && m.ultimo?.que === 'mentira') {

@@ -88,4 +88,38 @@ export function hacenJuego(carta: number, mano: number[], bajadas: number[][] = 
 }
 
 /** Mi mano por palo y luego por número, para encontrar las cartas rápido. En Mentirosa y en Presidente importa más el número. */
-export const acomodar = (juego: string, l: number[]) => [...l].sort((a, b) => (juego === 'mentirosa' ? numEspanol(a) - numEspanol(b) || a - b : juego === 'presidente' ? rango(a) - rango(b) || a - b : paloEspanol(a) - paloEspanol(b) || numEspanol(a) - numEspanol(b) || a - b));
+export const acomodar = (juego: string, l: number[]) => [...l].sort((a, b) => (juego === 'mentirosa' ? numEspanol(a) - numEspanol(b) || a - b : juego === 'presidente' ? rango(a) - rango(b) || a - b : juego === 'rummy' ? paloIngles(a) - paloIngles(b) || numIngles(a) - numIngles(b) || a - b : paloEspanol(a) - paloEspanol(b) || numEspanol(a) - numEspanol(b) || a - b));
+
+// ---- Rummy 500, con las mismas reglas que la base (20270112_me_debes_una_rummy.sql). Con más de cuatro personas son dos barajas.
+
+/** Un juego en la mesa: sus cartas en orden y de quién es cada una, porque quien pega se lleva los puntos. */
+export interface Juntas { c: number[]; de: string[]; }
+/** Bajar: las cartas de mi mano, en un juego nuevo o en uno de la mesa (`en`). */
+export interface Bajada { c: number[]; en: number | null; }
+
+/** Del 2 al 9 valen 5; del 10 al rey, 10; el as, 15. */
+export const valor = (c: number) => (numIngles(c) === 12 ? 15 : numIngles(c) >= 8 ? 10 : 5);
+export const suma = (l: number[]) => l.reduce((a, c) => a + valor(c), 0);
+/** Las cartas en orden si hacen juego: tres o cuatro del mismo número, o tres o más seguidas del mismo palo. El as va antes del 2 o después del rey. */
+export function hacen(l: number[]): number[] | null {
+  if (l.length < 3) return null;
+  if (l.every(c => numIngles(c) === numIngles(l[0]))) return l.length < 5 ? [...l].sort((a, b) => (a % 52) - (b % 52) || a - b) : null;
+  if (l.some(c => paloIngles(c) !== paloIngles(l[0]))) return null;
+  for (const as of [12, -1]) {
+    const n = (c: number) => (numIngles(c) === 12 ? as : numIngles(c)), o = [...l].sort((a, b) => n(a) - n(b));
+    if (o.every((c, i) => !i || n(c) === n(o[i - 1]) + 1)) return o;
+  }
+  return null;
+}
+export const pega = (m: Juntas, l: number[]) => hacen([...m.c, ...l]);
+/** Las bajadas que llevan la carta `c` con las de `l` (que ya la incluye): un juego nuevo, o pegarla en uno de la mesa con las que hagan falta para llegar a la punta. */
+export function bajadasCon(l: number[], mesa: Juntas[], c: number): Bajada[] {
+  const s: Bajada[] = [], mano = l.filter(x => x !== c), pon = (x: number[], en: number | null) => { if (!s.some(b => b.en === en && b.c.length === x.length && b.c.every(k => x.includes(k)))) s.push({ c: x, en }); };
+  const seguida = (n: number) => mano.find(x => paloIngles(x) === paloIngles(c) && numIngles(x) === (numIngles(c) + n + 26) % 13), iguales = mano.filter(x => numIngles(x) === numIngles(c));
+  for (let i = 0; i < iguales.length; i++) for (let k = i + 1; k < iguales.length; k++) { pon([c, iguales[i], iguales[k]], null); for (let z = k + 1; z < iguales.length; z++) pon([c, iguales[i], iguales[k], iguales[z]], null); }
+  for (let a = 0; a > -13 && (a === 0 || seguida(a) !== undefined); a--) for (let b = 0; b < 13 && b - a < 13 && (b === 0 || seguida(b) !== undefined); b++) { const x = Array.from({ length: b - a + 1 }, (_, i) => (a + i ? seguida(a + i)! : c)); if (hacen(x)) pon(x, null); }
+  mesa.forEach((m, en) => { for (const paso of [1, -1]) { const x = [c]; for (let k = 1; k < 13; k++) { if (pega(m, x)) pon([...x], en); const y = seguida(k * paso); if (y === undefined) break; x.push(y); } } });
+  return s;
+}
+/** Cuáles de mi mano hacen juego ahorita, entre ellas o con lo que ya está en la mesa. Con `debe`, solo las que van con esa. */
+export const sirvenRummy = (mano: number[], mesa: Juntas[], debe: number | null = null) => new Set((debe === null ? mano : [debe]).flatMap(c => bajadasCon(mano, mesa, c)).flatMap(b => b.c));

@@ -130,3 +130,5 @@ export const GAME_VERSION_LABEL = `Versión ${GAME_VERSION}`;
 //           La pistola del principio es la peor arma del juego y limpiar una sala ya no da objetos: salen de sus salas, los cofres, las tiendas y los jefes.
 //           Los guardias ya no tiran contra los muebles, apuntan por turnos y te llegan por lados distintos. Los muebles detienen justo donde se ven.
 //           Las mejoras de daño chicas ya cuentan con todas las armas. Los códigos, los precios, los premios y los guardados quedan igual.
+// 0.2.3: los enemigos caminan de verdad: pasos que salen de lo que avanzan, brazos y cuerpo en guardias y jefes; orugas que ruedan
+//           y los que vuelan se ladean. Una piedra que cae junto a la pared ya no hace parpadear la sala. La versión lleva tres números.

@@ -8,9 +8,9 @@ import { meta, type Meta } from '../motor/meta.ts';
 import { abreMapa, guardaPanadero, Motor } from '../motor/motor.ts';
 import { dentro, ij, lejos, px, py } from '../motor/mundo.ts';
 import { costaCerca, timon } from '../motor/navega.ts';
-import { enPueblo, PUEBLO } from '../motor/pueblo.ts';
+import { enPueblo } from '../motor/pueblo.ts';
 import type { Jugador, Orden, Panadero, Suceso } from '../motor/tipos.ts';
-import { PERSONA, type Quien } from '../motor/vecinos.ts';
+import type { Quien } from '../motor/vecinos.ts';
 import { gustos, oyeGustos, vibra } from '../gustos.ts';
 import { enPc } from '../lugar.ts';
 import { borraMapa, leeMapa, ponAjeno, ponMapa, ponPanadero, ponUltimo, usando } from '../nube/caja.ts';
@@ -121,7 +121,7 @@ export class Partida {
 
   /** Al entrar a un pueblo sale su nombre. */
   private llegaAlPueblo() {
-    const j = this.yo, t = this.motor.tierra(j.isla), si = !!t.pueblo && enPueblo(t, j.x, j.y); if (si === this.enPueblo) return; this.enPueblo = si; const p = PUEBLO(j.isla); if (si && p && this.listo && this.motor.mapa.t > 3) this.cartel(p.nombre, this.motor.deNoche ? 'Aquí no entran los jabalíes' : p.dice, 'signo:pueblo');
+    const j = this.yo, t = this.motor.tierra(j.isla), si = !!t.pueblo && enPueblo(t, j.x, j.y); if (si === this.enPueblo) return; this.enPueblo = si; const p = this.motor.aldea.plano[j.isla]; if (si && p && this.listo && this.motor.mapa.t > 3) this.cartel(p.nombre, this.motor.deNoche ? 'Aquí no entran los jabalíes' : p.dice, 'signo:pueblo');
   }
 
   // ---- lo que hacen las manos
@@ -200,9 +200,9 @@ export class Partida {
       case 'llego': this.dice(s.j === this.yo.id ? `Entraste al mapa de ${this.invitado?.de ?? 'tu amigo'}` : this.invitado ? `${s.c} llegó` : `${s.c} llegó a tu mapa`, false, 'signo:amigos'); break; case 'se_fue': this.dice(`${s.c} se fue`, false, 'signo:amigos'); break;
       case 'da': { if (!mio) break; if (this.consejo === 'junta') this.consejo = null; const r = (Object.keys(RECETAS) as Receta[]).find(q => RECETAS[q].lleva === s.c); if (r && !this.sabe.has(r)) { this.sabe.add(r); this.cartel(`Receta nueva: ${RECETAS[r].nombre.toLowerCase()}`, `Se hornea con ${NOMBRE_COSA[s.c as Cosa][1]}`, `cosa:${r}`); } break; }
       case 'perla': if (mio) this.cartel('¡Una perla!', 'Con ella se forja un anillo de bodas', 'cosa:perla'); break; case 'detalle': if (mio) this.dice(`Ya tienes un ${DETALLES[s.c as Detalle].nombre.toLowerCase()}`, false, `cosa:${s.c}`); break;
-      case 'celos': if (mio) this.dice(`Alguien le fue con el chisme a ${PERSONA[s.c as Quien].corto}`, true, 'signo:roto'); break;
+      case 'celos': if (mio) this.dice(`Alguien le fue con el chisme a ${this.motor.persona(s.c as Quien)?.corto}`, true, 'signo:roto'); break;
       case 'amor': {
-        const [q, v] = s.c!.split(':') as [string, Quien]; if (!mio) { const o = this.motor.gente.get(s.j!); if (o && q === 'boda') this.dice(`${o.nombre} se casó con ${PERSONA[v].corto}`, false, 'signo:arco'); break; }
+        const [q, v] = s.c!.split(':') as [string, Quien]; if (!mio) { const o = this.motor.gente.get(s.j!); if (o && q === 'boda') this.dice(`${o.nombre} se casó con ${this.motor.persona(v)?.corto}`, false, 'signo:arco'); break; }
         this.amor = { id: this.id++, q, v, n: s.n ?? 0 }; if (q === 'besa' || q === 'pareja' || q === 'prometidos') vibra([20, 60, 20]); if (q === 'boda') { this.tapa = 1; this.destapa = .3; this.abre({ q: 'boda', v }); } break;
       }
     }

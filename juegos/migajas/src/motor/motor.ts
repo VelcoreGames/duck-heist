@@ -1,18 +1,20 @@
 // El juego, sin pantalla. Avanza de paso en paso (60 por segundo) y cambia solo con las órdenes de las personas.
 // Con la misma semilla y las mismas órdenes sale siempre el mismo juego. El dibujo y los menús nada más leen de aquí.
 import { gentePueblo, seMuda, trata } from './amores.ts';
+import { aldea, type Aldea, type Marchante } from './aldeas.ts';
 import { clave, completa } from './aspecto.ts';
 import { Azar } from './azar.ts';
 import {
-  ALCANCE, C, CHANGO, COMIDA, CUBRE, cuantas, DETALLES, DIA, esAgua, esSolida, GOLPE, HAMBRE_MAX, HAMBRE_POR_SEGUNDO, ISLAS, ISLENO, N, NATURAL, NOMBRE_COSA, nombreUtil, PASO, PERLA, PICA, PIEZA, PIEZA_DE, PISTAS, RANCIO, pisable, RECETAS, S, UTIL, VIDA_MAX, VUELTA,
-  type Bolsa, type Cosa, type Efecto, type Isla, type Pieza, type Plano,
+  ALCANCE, C, CHANGO, COMIDA, CUBRE, cuantas, DETALLES, DIA, esAgua, esSolida, GOLPE, HAMBRE_MAX, HAMBRE_POR_SEGUNDO, ISLAS, N, NATURAL, NOMBRE_COSA, nombreUtil, PASO, PERLA, PICA, PIEZA, PIEZA_DE, PISTAS, RANCIO, pisable, RECETAS, S, UTIL, VIDA_MAX, VUELTA,
+  type Bolsa, type Cosa, type Efecto, type Isla, type Isleno, type Pieza, type Plano,
 } from './datos.ts';
 import { BIOMA } from './biomas.ts';
-import { cardumenes, carta, CUADRO, CUADROS, restos, type Carta, type Sitio } from './carta.ts';
+import { cardumenes, carta, CUADRO, CUADROS, GEN, restos, type Carta, type Sitio } from './carta.ts';
 import { aTira, abreTierra, cambia, camina, copia, deTira, guardaTierra, ij, lejos, libre, molde, OCHO, px, py, techa, vacia, VECINOS, type Tierra } from './mundo.ts';
 import { atraque, choca, costaCerca, navega, salida, zafa } from './navega.ts';
 import { funda } from './pueblo.ts';
-import type { Donde, Quien } from './vecinos.ts';
+import type { Donde, Persona, Quien } from './vecinos.ts';
+import { voces, type Suyo } from './voces.ts';
 import type { Aspecto, Clima, Criatura, Jugador, Mapa, MapaGuardado, Orden, Panadero, Pose, Queja, Suceso } from './tipos.ts';
 
 const CUERPO = .27, CAMINA = 3.7, ALCANZA = 2.3, GOLPE_CADA = .42;
@@ -25,7 +27,7 @@ const paga = (b: Bolsa, pide: Bolsa) => { for (const [c, n] of Object.entries(pi
 
 export const sinNada = () => ({ hacha: 0, pico: 0, lanza: 0, cana: 0, espada: 0, armadura: 0 });
 export const nuevoPanadero = (id: string, nombre: string, aspecto: Aspecto, ahora = 0): Panadero => ({ id, nombre, aspecto, vida: VIDA_MAX, hambre: HAMBRE_MAX, bolsa: {}, niv: sinNada(), efectos: {}, creado: ahora, cuando: ahora });
-export const nuevoMapa = (id: string, nombre: string, semilla: number, ahora = 0): Mapa => ({ v: 1, gen: 2, id, nombre, semilla, t: 0, azar: semilla ^ 0x5bd1e995, clima: { que: 'despejado', hasta: 190, sigue: 'lluvia' }, islas: {}, pistas: 0, planos: { trampa: false, platanar: false }, vencio: false, barco: false, changos: [], donde: {}, creado: ahora, cuando: ahora, cofre: null, hitos: {}, lazos: {}, vistas: 0, pisadas: 0 });
+export const nuevoMapa = (id: string, nombre: string, semilla: number, ahora = 0): Mapa => ({ v: 1, gen: GEN, id, nombre, semilla, t: 0, azar: semilla ^ 0x5bd1e995, clima: { que: 'despejado', hasta: 190, sigue: 'lluvia' }, islas: {}, pistas: 0, planos: { trampa: false, platanar: false }, vencio: false, barco: false, changos: [], donde: {}, creado: ahora, cuando: ahora, cofre: null, hitos: {}, lazos: {}, vistas: 0, pisadas: 0 });
 /** El mar no tiene casillas: esto es lo que contesta cuando alguien pregunta por su suelo. */
 const EL_MAR = vacia('mar', 'mar');
 /** Las primeras veces que se apuntan en el mapa. */
@@ -57,6 +59,14 @@ export class Motor {
   constructor(mapa: Mapa) { this.mapa = mapa; this.azar = new Azar(mapa.azar); if (mapa.mar) try { this.niebla = deTira(mapa.mar, CUADROS * CUADROS); } catch { /* se vuelve a navegar */ } for (const c of mapa.changos) { c.id = this.id++; this.animales.push(c); } }
 
   get carta(): Carta { return carta(this.mapa.semilla, this.mapa.gen ?? 1); }
+  /** Los pueblos de este mapa y su gente. */
+  get aldea(): Aldea { return aldea(this.mapa.semilla, this.mapa.gen ?? 1); }
+  persona(v: Quien): Persona | undefined { return this.aldea.de[v]; }
+  /** Lo que dice alguien y lo que le gusta. */
+  suyo(v: Quien): Suyo { return voces(this.aldea).de[v] ?? {}; }
+  /** Quien hace trueque en una isla. */
+  marchante(isla: Isla): Marchante | null { return Object.values(this.aldea.trato).find(q => q.isla === isla) ?? null; }
+  saludo(o: Isleno): string { const l = voces(this.aldea).saludo[o]; return l[this.dia % l.length]; }
   /** Lo que dice la carta de una isla: su clima, su nombre y sus jabalíes. */
   sitio(isla: Isla): Sitio { return this.carta.de[isla] ?? this.carta.de.naufragio!; }
   vista(isla: Isla) { return !!((this.mapa.vistas ?? 0) >> ISLAS.indexOf(isla) & 1); }
@@ -404,7 +414,7 @@ export class Motor {
       case 'hornea': { if (t.cosa[o.i] !== C.horno || lejosDe(o.i, 2.8)) return 'Acércate al horno'; const r = RECETAS[o.r]; if (!alcanza(j.bolsa, r.pide)) return diceFaltan(j.bolsa, r.pide); paga(j.bolsa, r.pide); const n = m.vencio ? 2 : 1; suma(j.bolsa, o.r, n); this.pasa('hornea', { ...aqui, x: px(o.i), y: py(o.i), c: o.r, n, i: o.i }); return null; }
       case 'util': { const no = this.noForja(j, o.u); if (no) return no; const d = UTIL[o.u], n = Math.max(d.desde, j.niv[o.u] + 1); paga(j.bolsa, d.pide[n]!); j.niv[o.u] = n; this.pasa('util', { ...aqui, x: j.x, y: j.y, c: nombreUtil(o.u, n), n }); return null; }
       case 'trueca': {
-        const q = ISLENO[o.o], r = q.tratos[o.n]; if (!r || j.isla !== q.isla || lejos(j.x, j.y, px(t.gente), py(t.gente)) > 3.4) return `Acércate a ${q.nombre}`; if (r.plano && m.planos[r.plano]) return 'Ya lo tienes'; if (!alcanza(j.bolsa, r.da)) return diceFaltan(j.bolsa, r.da);
+        const q = this.aldea.trato[o.o], r = q.tratos[o.n]; if (!r || j.isla !== q.isla || lejos(j.x, j.y, px(t.gente), py(t.gente)) > 3.4) return `Acércate a ${q.nombre}`; if (r.plano && m.planos[r.plano]) return 'Ya lo tienes'; if (!alcanza(j.bolsa, r.da)) return diceFaltan(j.bolsa, r.da);
         paga(j.bolsa, r.da); if (r.recibe) for (const [k, n] of Object.entries(r.recibe) as [Cosa, number][]) { suma(j.bolsa, k, n); this.pasa('da', { ...aqui, x: px(t.gente), y: py(t.gente), c: k, n }); } if (r.plano) { m.planos[r.plano as Plano] = true; this.pasa('plano', { ...aqui, c: r.plano }); } this.pasa('trueque', aqui); return null;
       }
       case 'come': {
@@ -452,5 +462,5 @@ export function abreMapa(g: MapaGuardado): Mapa {
   if (g?.v !== 1 || typeof g.id !== 'string' || typeof g.semilla !== 'number' || typeof g.t !== 'number') throw new Error('mapa raro');
   const clima = g.clima?.que && ['despejado', 'lluvia', 'tormenta'].includes(g.clima.que) ? { ...g.clima } : { que: 'despejado' as Clima, hasta: g.t + 60, sigue: 'lluvia' as Clima };
   const c = carta(g.semilla, g.gen ?? 1), pisadas = ISLAS.reduce((n, k, i) => n | (g.islas?.[k] && k !== 'mar' ? 1 << i : 0), 0);
-  return { ...structuredClone(g), pisadas: (g.pisadas ?? 0) | pisadas, vistas: (g.vistas ?? 0) | pisadas, hitos: g.hitos && typeof g.hitos === 'object' ? { ...g.hitos } : {}, clima, lazos: g.lazos && typeof g.lazos === 'object' ? structuredClone(g.lazos) : {}, islas: Object.fromEntries(ISLAS.filter(k => g.islas[k] && k !== 'mar' && c.de[k]).map(k => { const t = abreTierra(k, g.islas[k]!, c.de[k]!.bioma); if (ISLAS.indexOf(k) < 3 && !t.pueblo) funda(t, g.semilla); return [k, t]; })), changos: (g.changos ?? []).filter(([, k]) => k === 'mar' || !!c.de[k]).map(([casa, isla, x, y, dueno, nombre]) => ({ id: 0, tipo: 'chango' as const, isla, x, y, dir: Math.PI / 2, vida: 20, max: 20, est: dueno ? 'sigue' as const : 'vaga' as const, t: 1, anda: false, herido: 0, ex: 0, ey: 0, cansa: 0, casa, nombre, ...(dueno && { dueno }) })) };
+  return { ...structuredClone(g), pisadas: (g.pisadas ?? 0) | pisadas, vistas: (g.vistas ?? 0) | pisadas, hitos: g.hitos && typeof g.hitos === 'object' ? { ...g.hitos } : {}, clima, lazos: g.lazos && typeof g.lazos === 'object' ? structuredClone(g.lazos) : {}, islas: Object.fromEntries(ISLAS.filter(k => g.islas[k] && k !== 'mar' && c.de[k]).map(k => { const t = abreTierra(c.de[k]!, g.islas[k]!, g.semilla); if (!t.pueblo) funda(t, g.semilla, aldea(g.semilla, g.gen ?? 1).plano[k]); return [k, t]; })), changos: (g.changos ?? []).filter(([, k]) => k === 'mar' || !!c.de[k]).map(([casa, isla, x, y, dueno, nombre]) => ({ id: 0, tipo: 'chango' as const, isla, x, y, dir: Math.PI / 2, vida: 20, max: 20, est: dueno ? 'sigue' as const : 'vaga' as const, t: 1, anda: false, herido: 0, ex: 0, ey: 0, cansa: 0, casa, nombre, ...(dueno && { dueno }) })) };
 }

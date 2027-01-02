@@ -71,7 +71,7 @@ const L = [
 () => caso('menú: buscar sin acentos, favoritos y estrella de ganado', async (s, abre) => {
   const p = await abre(CHICO, { ch_marcas: JSON.stringify({ 'damas.facil': { j: 1, g: 1, e: 0, r: 1, mr: 1 } }) }); assert.equal(await p.locator('.losa[data-gane]').count(), 1);
   await p.locator('.lupa').click(); await p.locator('.buscando input').fill('CONQUIAN'); await p.locator('.hallados [data-id=conquian]').click(); await p.getByRole('button', { name: 'Favorito' }).click(); await p.goto(s.url); await p.getByText('Tus favoritos').waitFor(); assert.equal(await p.locator('.siguen .sigue').count(), 1);
-  await p.locator('.lupa').click(); await p.locator('.buscando input').fill('zzz'); await p.getByText(/No hay ningún juego/).waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.locator('.losa').count(), 45);
+  await p.locator('.lupa').click(); await p.locator('.buscando input').fill('zzz'); await p.getByText(/No hay ningún juego/).waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.locator('.losa').count(), 46);
   const q = await abre(PC); await q.waitForTimeout(400); await q.keyboard.press('/'); await q.keyboard.type('ajed'); await q.keyboard.press('Enter'); await q.locator('.portada h1').waitFor(); assert.match(q.url(), /ajedrez/);
 }),
 () => caso('menú: iconos, a la suerte, grupo en el que vas y nada se sale', async (s, abre) => {
@@ -86,7 +86,7 @@ const L = [
   }
 }),
 () => caso('estilos: se abren con logros y se ven en la mesa', async (s, abre) => {
-  const p = await abre(CHICO, { ch_logros: JSON.stringify({ guia: 1, sudoku: 1, hanoi: 1, senku: 1 }) }); await p.goto(`${s.url}?personaliza`); assert.equal(await p.locator('.estilos button:disabled').count(), 3 + 2 + 3 + 1);
+  const p = await abre(CHICO, { ch_logros: JSON.stringify({ guia: 1, sudoku: 1, hanoi: 1, senku: 1 }) }); await p.goto(`${s.url}?personaliza`); assert.equal(await p.locator('.estilos button:disabled').count(), 3 + 3 + 1);
   await p.getByRole('button', { name: 'Rayas' }).click(); await p.getByRole('button', { name: 'Cielo' }).click(); await p.getByRole('button', { name: 'Nogal' }).click(); await p.goto(`${s.url}?juego=damas`); await p.locator('.pie .boton').click(); await p.waitForTimeout(800);
   const [f, t, d] = await p.evaluate(() => [getComputedStyle(document.querySelector('.solo')).getPropertyValue('--j0').trim(), getComputedStyle(document.querySelector('.damas')).getPropertyValue('--cla').trim(), getComputedStyle(document.documentElement).getPropertyValue('--dorso')]); assert.equal(f, '#8fe3ff'); assert.equal(t, '#f0d8b0'); assert.match(d, /repeating-linear/);
 }),

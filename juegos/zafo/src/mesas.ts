@@ -1,15 +1,17 @@
 import type { Asiento, Estado, Mesa } from './tipos';
 import { R, lista } from './textos.ts';
 import { B } from './textosBaraja.ts';
-import { J, castigos } from './textosMesas.ts';
+import { J, castigos, conMenos } from './textosMesas.ts';
 import { losDemas } from './utiles.ts';
-import { PALOS_ES, conFichas, cuanto, manoDePoker, vale } from './baraja.ts';
+import { PALOS_ES, conFichas, cuanto, manoDePoker, suma, vale } from './baraja.ts';
 
 /** Lo que recibe la pantalla de cada juego de baraja. */
 export interface DeMesa {
   estado: Estado; m: Mesa; mio: Asiento | null; ocupado: boolean; ahora: () => number;
   /** Manda una acción; dice si se pudo. */
   hacer: (accion: string, valor?: Record<string, unknown>) => Promise<boolean>;
+  /** Dice por qué no se puede, con el código del error, y sacude lo que se tocó. */
+  no: (codigo: string, que?: Element | string | null) => void;
   nombre: (id: string | null | undefined) => string; tu: (id: string | null | undefined) => string; indice: (id: string) => number;
 }
 
@@ -67,6 +69,13 @@ export function cierre(m: Mesa, yo: string, tu: (id: string | null) => string, t
         : { titulo: J.ultimoEnPie(tu(m.gano)), sub: '', filas: l.map((a, i) => fila(a, a.n ? J.quedaron(a.n, a.id === yo) : J.salioEn(i, l.length))) };
     }
     case 'conquian': return { titulo: m.gano ? J.ganoConquian(tu(m.gano)) : J.tablas, sub: '', filas: por(a => -a.ronda).map(a => fila(a, J.llevaBajadas(a.ronda))) };
+    case 'rummy': {
+      const fin = m.mano >= m.de;
+      return {
+        titulo: fin ? J.ganoRummy(tu(m.gano)) : m.dato.cerro ? J.cerro(tu(m.dato.cerro)) : J.sinMazo, sub: fin ? '' : J.hastaMeta(m.dato.meta ?? 0),
+        filas: por(a => -a.fichas).map(a => ({ ...fila(a, J.bajoQuedo(a.ronda, suma(a.cartas), a.id === yo)), n: conMenos(a.fichas), cartas: a.cartas })),
+      };
+    }
     case 'memorama': return { titulo: m.gano ? J.masPares(tu(m.gano)) : J.empatePares, sub: '', filas: por(a => -a.ronda).map(a => fila(a, J.pares(a.ronda))) };
     case 'papelitos': {
       const [a, b] = m.dato.puntos ?? [0, 0], equipos = m.dato.equipos ?? [], cual = (x: Asiento) => equipos.findIndex(e => e.includes(x.id)), mas = a === b ? -1 : a > b ? 0 : 1, fin = m.mano >= m.de;

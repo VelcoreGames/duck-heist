@@ -82,7 +82,7 @@ function Nuevo({ estrena, a, mar: pedido }: V) {
   const [n, setN] = useState(nombreLibre), [s, setS] = useState(() => pedido || `${semillaAlAzar()}`), semilla = semillaEscrita(s), mar = useMemo(() => semilla ? carta(semilla) : null, [semilla]), casa = mar?.de.naufragio, ya = () => estrena(n.trim(), semilla || undefined);
   return <Hoja titulo="Mapa nuevo" icono="signo:mapa" mide="chica" alCerrar={() => a('mapas')} pie={<Boton color="oro" grande onClick={ya}>Crear y jugar</Boton>}><form className="forma" onSubmit={e => { e.preventDefault(); ya(); }}><div className="dos"><Campo titulo="Nombre" va={n} pon={v => setN(limpiaNombre(v, 20))} /><div className="semilla"><Campo titulo="Semilla" va={s} pon={v => setS(v.slice(0, 20))} placeholder="Al azar" /><button type="button" className="redondo" aria-label="Otra semilla" title="Otra semilla" onClick={() => { suena('toca'); setS(`${semillaAlAzar()}`); }}><Icono q="signo:azar" t={1.9} /></button></div></div>
     {casa && <div className="adelanto" style={{ '--b': BIOMA[casa.bioma].tinta } as React.CSSProperties}><Icono q="signo:semilla" t={2} /><span><b>Naufragas en: {BIOMA[casa.bioma].nombre.toLowerCase()}</b><small>Hay {mar!.l.length - 2} islas más, cada una con su clima, y un puerto escondido</small></span></div>}
-    <p className="nota">De la semilla salen las islas, su clima y dónde quedan. Con la misma sale el mismo mar: pásala a quien quieras.</p></form></Hoja>;
+    <p className="nota">De la semilla salen las islas, su clima, los pueblos y toda su gente. Con la misma sale el mismo mundo: pásala a quien quieras.</p></form></Hoja>;
 }
 /** Subir un mapa con nombre y clave: para quien no quiere cuenta. */
 function Sube({ m, quien, cierra }: { m: Ficha; quien: Panadero | null; cierra: () => void }) {

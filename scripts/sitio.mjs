@@ -19,7 +19,7 @@ import * as P from '../sitio/piezas.mjs';
 const SITIO = resolve(fileURLToPath(import.meta.url), '../../sitio'), lee = f => readFile(join(SITIO, f), 'utf8');
 
 /** Lo que cada página trae además de lo común. Un juego nuevo solo necesita entrar aquí si usa piezas de otro. */
-const EXTRAS = { 'duck-heist': { codigo: ['pixel', 'atraco', 'duck-heist', 'pie'], persecucion: true }, migajas: { obrero: 'migajas-mar' } };
+const EXTRAS = { 'duck-heist': { codigo: ['pixel', 'atraco', 'duck-heist', 'pie'], persecucion: true }, migajas: { obrero: 'migajas-mar', obrero2: 'migajas-gente' } };
 /** Partes que antes vivían en el inicio: quien llegue con ese enlace va a donde están hoy. */
 const ANTES = {
   'duck-heist': ['atraco', 'edificio', 'fuga', 'tren', 'banda', 'armas', 'alerta', 'controles', 'se-busca'],
@@ -156,7 +156,7 @@ ${juego ? `<div class="fijo" id="fijo">${P.jugar(juego, '', [`Jugar ${juego.nomb
     rutas.push(await pagina({
       ruta: P.pagina(j), plantilla: propia ? j.id : 'juego', nombre: j.id, titulo: [`${j.completo} | Velcore Games`, `${j.completo} | Velcore Games`], descripcion: j.descripcion[0], imagen: j.imagen,
       ld: [P.ORG, P.fichaLd(j), P.migas([['Velcore Games', '/'], ['Juegos', '/juegos/'], [j.nombre, P.pagina(j)]])], juego: j, persecucion: extra.persecucion,
-      piezas: { id: j.id, nombre: j.nombre, lema: P.di(...j.lema), descripcion: P.di(...j.descripcion), arte: j.cartel, logo: j.logo || '', colores: `--c:${muro};--a:${acento};--l:${letra}`, jugar: P.jugar(j), instalar: P.instalar(j), aqui: P.aqui(j), datos: P.datos(j), video: j.video ? P.video(j) : '', videogrande: j.video ? `<section class="tramo"><div class="caja">${P.video(j)}</div></section>` : '', fotos: P.fotos(j), controles: P.controles(j), novedades: P.novedades(j), otros: P.otros(j, todos), conqr: P.conQr(j), qrinstalar: j.instalar ? P.conQr(j, ['Apunta la cámara de tu celular para instalarlo.', 'Point your phone’s camera at it to install the game.'], j.instalar) : '', modos: j.id === 'zafo' ? P.modos(GRUPOS) : '', obrero: extra.obrero ? await obrero(extra.obrero) : '' },
+      piezas: { id: j.id, nombre: j.nombre, lema: P.di(...j.lema), descripcion: P.di(...j.descripcion), arte: j.cartel, logo: j.logo || '', colores: `--c:${muro};--a:${acento};--l:${letra}`, jugar: P.jugar(j), instalar: P.instalar(j), aqui: P.aqui(j), datos: P.datos(j), video: j.video ? P.video(j) : '', videogrande: j.video ? `<section class="tramo"><div class="caja">${P.video(j)}</div></section>` : '', fotos: P.fotos(j), controles: P.controles(j), novedades: P.novedades(j), otros: P.otros(j, todos), conqr: P.conQr(j), qrinstalar: j.instalar ? P.conQr(j, ['Apunta la cámara de tu celular para instalarlo.', 'Point your phone’s camera at it to install the game.'], j.instalar) : '', modos: j.id === 'zafo' ? P.modos(GRUPOS) : '', obrero: extra.obrero ? await obrero(extra.obrero) : '', obrero2: extra.obrero2 ? await obrero(extra.obrero2) : '' },
       css: ['base', 'carteles', 'juego', ...mio('estilo', 'css')], js: extra.codigo || mio('codigo', 'js'), nav: menuDe(j),
       cabeza: (adelanta[j.id] || []).map(a => `<link rel="prefetch" href="${a}"${a.endsWith('.js') ? ' as="script" crossorigin' : ' as="style"'}>\n`).join(''),
     }));

@@ -476,7 +476,7 @@ test('burro: partidas al azar sin perder cartas, con quien se distrae y quien se
 // ---------------------------------------------------------------- lotería y rey
 
 test('lotería: cada tabla es distinta, las cartas salen con el reloj y nadie gana antes de tiempo', async () => {
-  const j = await mesa('loteria'); const [a, b] = j.gente; let v = await j.ve(a);
+  const j = await mesa('loteria'); const [a, b] = j.gente; await a.llamar('ayuda', { p_sala: j.sala, p_si: true }); let v = await j.ve(a);
   assert.equal(v.mesa.length, 54); assert.equal(new Set(v.mesa).size, 54); assert.equal(v.asientos[0].cartas.length, 16); assert.equal(new Set(v.asientos[0].cartas).size, 16); assert.deepEqual(v.asientos[1].cartas, []); assert.deepEqual(v.faltan, []);
   assert.equal(new Set((await db.sql('select cartas::text t from public.mdu_asientos where sala_id=$1', [j.sala])).map(x => x.t)).size, 4);
   const mia = v.asientos[0].cartas, resto = v.mesa.filter(x => !mia.includes(x)), orden = [mia[0], mia[5], resto[0], mia[10], mia[15], ...resto.slice(1), ...mia.filter((_, i) => ![0, 5, 10, 15].includes(i))];

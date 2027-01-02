@@ -1,7 +1,7 @@
 // Alguien que juega solo: camina, junta, hornea, duerme, viaja y pelea usando las mismas órdenes que una persona.
 // Sirve para saber que la historia completa se puede terminar y cuánto tarda.
 import { bocado } from '../src/motor/acciones.ts';
-import { BITACORA, C, esAgua, ISLENO, N, NATURAL, PIEZA, RECETAS, S, UTIL, type Bolsa, type Cosa, type Isla, type Pieza, type Receta, type Util } from '../src/motor/datos.ts';
+import { BITACORA, C, esAgua, N, NATURAL, PIEZA, RECETAS, S, UTIL, type Bolsa, type Cosa, type Isla, type Pieza, type Receta, type Util } from '../src/motor/datos.ts';
 import { camina, ij, lejos, libre, OCHO, px, py, VECINOS } from '../src/motor/mundo.ts';
 import type { Motor } from '../src/motor/motor.ts';
 import { costaCerca, timon } from '../src/motor/navega.ts';
@@ -93,7 +93,7 @@ export class Piloto {
     yield* this.viaja('puerto'); const r = this.m.animales.find(a => a.tipo === 'rancio'); if (!r) return; for (let v = 0; v < 6 && !this.m.mapa.vencio; v++) { yield* this.ve(ij(r.x, r.y), 2.4); if (this.j.bolsa.pan_bayas) this.manda({ q: 'come', c: 'pan_bayas' }); this.manda({ q: 'reta' }); this.ya('reta a Don Rancio'); for (let k = 0; k < 60 * 120 && !this.m.mapa.vencio && !this.j.caido; k++) { const g = Math.atan2(r.y - this.j.y, r.x - this.j.x), d = lejos(r.x, r.y, this.j.x, this.j.y); if (this.j.vida < 45) { const c = bocado(this.j); if (c && this.j.cansa <= 0) this.manda({ q: 'come', c }); } yield* this.tic(d > 1.6 ? { mx: Math.cos(g), my: Math.sin(g) } : QUIETO); } } this.ya(this.m.mapa.vencio ? 'venció a Don Rancio' : 'no pudo con Don Rancio');
   }
   private cercanoChango() { return this.m.animales.filter(a => a.tipo === 'chango' && a.isla === this.j.isla && !a.dueno).sort((a, b) => lejos(a.x, a.y, this.j.x, this.j.y) - lejos(b.x, b.y, this.j.x, this.j.y))[0]; }
-  *trueca(o: 'marea' | 'herrero', n: number): Generator<Paso> { const r = ISLENO[o].tratos[n]; if (!this.tiene(r.da)) { this.ya(`no traía para truecar con ${o}`); return; } yield* this.ve(this.t.gente, 2.4); const no = this.manda({ q: 'trueca', o, n }); this.ya(no ?? `truecó con ${ISLENO[o].nombre}`); }
+  *trueca(o: 'marea' | 'herrero', n: number): Generator<Paso> { const q = this.m.aldea.trato[o], r = q.tratos[n]; if (!this.tiene(r.da)) { this.ya(`no traía para truecar con ${o}`); return; } yield* this.ve(this.t.gente, 2.4); const no = this.manda({ q: 'trueca', o, n }); this.ya(no ?? `truecó con ${q.nombre}`); }
 }
 /** Juega hasta terminar, o hasta que pasen tantos minutos de juego. */
 export function termina(m: Motor, j: Jugador, minutos = 90) { const p = new Piloto(m, j); for (let k = 0; k < minutos * 3600 && !p.listo && !m.fin; k++) { const { mx, my } = p.paso(); m.camina(j, mx, my); m.paso(); if (m.sucesos.length > 400) m.sucesos.length = 0; } return p; }
