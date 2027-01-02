@@ -104,7 +104,7 @@ const CADERA = PASOS.map(({ l, c }) => [(l[0][0] + c[0][0]) / 2 - 1, l[0][1] + 5
 const mix4 = (R, c, t) => R.map(q => mix(q, c, t));
 /* Tronco, faldón y cabeza */
 /* Brazo articulado: i 0 = cercano, 1 = lejano. Incluye la hombrera */
-const HOMBRO = [[-9, -73], [10, -73]], HOMBRO_E = [[11.5, -72], [-11, -72]], LB = 17, LA = 16.5;
+const HOMBRO = [[-9, -73], [10, -73]], HOMBRO_E = [[11.5, -72], [-14.5, -71]], LB = 17, LA = 16.5;
 const CODO = new WeakMap();
 function brazo(l, k, i, hx, hy, atras = false) {
   const [sx, sy] = (atras ? HOMBRO_E : HOMBRO)[i]; let dx = hx - sx, dy = hy - sy, d = Math.hypot(dx, dy) || .01; const e = d > LB + LA - .6 ? (LB + LA - .6) / d : d < 8 ? 8 / d : 1; hx = Math.round(sx + dx * e); hy = Math.round(sy + dy * e);
@@ -195,10 +195,10 @@ class Luchador {
     /* al correr deja su sombra atrás */
     if (this.fan) { const a = cx.globalAlpha; for (const [n, g] of this.fan.entries()) { cx.save(); cx.globalAlpha = a * (.1 + n * .09); cx.translate((g.x - this.ox) * this.m * (this.vol ? -1 : 1) * 2 / this.z, (g.y - this.oy) * 2 / this.z); cx.scale(g.z / this.z, g.z / this.z); if (!E) pon(piernas(this.l, k, g.p, B), 0); ladea(() => pon(B ? espalda(this.l, k, fv, this.inc) : E ? tronco(this.l, k, 1, this.inc, fv) : manto(this.l, k, fv, this.inc), 0)); cx.restore(); } this.fan.push({ x: this.ox, y: this.oy, z: this.z, p: pose }); if (this.fan.length > 3) this.fan.shift(); }
     if (!B) ladea(() => pon(manto(this.l, k, fv, this.inc), ba)); if (!E) pon(piernas(this.l, k, pose, B), 0);
-    /* de espaldas, los brazos trabajan al frente: el cuerpo y la capa siempre los tapan; las hombreras van encima */
-    const orden = B ? [1, 0, 'c'] : [1, 'c', 0], hom = i => cx.drawImage(...(c => [c, H0[i][0] - c.ax, H0[i][1] + ba - c.ay])(hombreraE(this.l, k, i)));
+    /* de espaldas, los brazos trabajan al frente: el cuerpo y la capa siempre los tapan; la hombrera izquierda asoma por el costado y la derecha, la de este lado, va encima */
+    const orden = B ? [1, 0, 'c'] : [1, 'c', 0], hom = i => cx.drawImage(...(c => [c, H0[i][0] - c.ax - (i ? Math.round(3.5 * k) : 0), H0[i][1] + ba - c.ay])(hombreraE(this.l, k, i)));
     for (const i of orden) {
-      if (i === 'c') { ladea(() => pon(B ? espalda(this.l, k, fv, this.inc) : tronco(this.l, k, T % 3800 > 130, this.inc, fv), ba)); if (B) { hom(1); hom(0); } continue; }
+      if (i === 'c') { if (B) hom(1); ladea(() => pon(B ? espalda(this.l, k, fv, this.inc) : tronco(this.l, k, T % 3800 > 130, this.inc, fv), ba)); if (B) hom(0); continue; }
       const w = W[i], p0 = this.mano(i, w), q = agarra(this.l, k, i, p0, B, w ? w.f === 'guanteletes' ? 2 : 0 : i && this.doble ? 0 : 1, this.lado[i]), b = q.b, p = { ...p0, a: q.arma }, d = w && D[i], [qx, qy] = H0[i], hx = Math.round(q.x * k) + qx, hy = Math.round(q.y * k) + ba + qy; this.lado[i] = q.lado; const funda = w && (w.f === 'guanteletes' || w.f === 'escudo'), arma = () => { if (w && d && d.vis > 0 && d.sc > 0) this.arma(cx, w, k, p, hx + (d.ox || 0) * this.m * 2, hy + (d.oy || 0) * 2, d, i); }, pu = () => { const c = puno(this.l, k, B ? 0 : i, q.a, q.vista, q.v); cx.drawImage(c, hx - c.ax, hy - c.ay); };
       if (!funda) arma(); cx.drawImage(b.c, qx - b.ox, qy + ba - b.oy); pu(); if (funda) arma();
     } cx.restore(); ESPEJO = 1;
