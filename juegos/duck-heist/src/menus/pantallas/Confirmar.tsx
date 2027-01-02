@@ -4,8 +4,8 @@ import type { Novedad } from '../../movil/novedades';
 import { useMenus } from '../contexto';
 import { Ventana } from '../piezas';
 
-/** "el piso 3" o "el tramo 2 del tren". */
-const dicho = (piso: number) => { const d = donde(piso); return `el ${d.palabra.toLowerCase()} ${d.n}${d.tren ? ' del tren' : ''}`; };
+/** "el piso 3", "el tramo 2 del tren" o "el piso 1 de la sucursal". */
+const dicho = (piso: number) => { const d = donde(piso); return `el ${d.palabra.toLowerCase()} ${d.n}${d.tren ? ' del tren' : d.lugar === 'sucursal' ? ' de la sucursal' : ''}`; };
 /** Qué se pierde y qué se queda, según lo que se está confirmando. */
 export function textoConfirmar(e: GameEngine): { titulo: string; parrafos: string[]; aceptar: string; cancelar: string; borra: boolean } {
   const quedan = 'Tus monedas, mejoras y aspectos se quedan contigo.';

@@ -8,7 +8,7 @@ import type { DifficultyMode, GameEngine, RoomContent } from '../game/types';
 import { obstacleMaxHp } from '../game/worldProps';
 import { subeAlerta } from '../atraco/alerta';
 import { apartadas } from '../tren/sucesos';
-import { esTren, NIVEL_TECHO } from '../tren/tren';
+import { esTren, NIVEL_TECHO, type Lugar } from '../tren/tren';
 import { apuntaRebanada, ROPA } from './charola';
 
 export const REBANADAS = 8;
@@ -57,6 +57,8 @@ export const nuevaRosca = (): Rosca => ({ van: 0, corona: null, calor: 0, ollas:
 
 const cuantas = (piso: number) => esTren(piso) ? POR_TRAMO : POR_PISO[piso] ?? 0;
 const sirve = (r: MapRoom) => r.type === RoomType.COMBAT && !r.preso && r.piso === undefined;
+/** La sucursal es muy corta para juntar una rosca: ahí no se reparte. */
+export const llevaRosca = (l: Lugar) => l !== 'sucursal';
 /** Las salas de ese piso que esconden una rebanada. Mismo código, mismas salas, en cualquier pantalla. */
 export function salasConRosca(m: GameMap, codigo: string): string[] {
   const dado = seededRandom(`${codigo}:rosca:${m.floorIndex}`), hay = [...m.rooms].filter(([, r]) => sirve(r)).map(([k]) => k).sort(), van: string[] = [];

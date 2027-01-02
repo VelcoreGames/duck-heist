@@ -8,6 +8,7 @@ import type { Fuga } from '../atraco/fuga';
 import type { Tajo } from '../atraco/cerca';
 import type { CajonBanda, Quien } from '../banda/banda';
 import type { CajonSeBusca } from '../sebusca/sebusca';
+import type { Hace } from '../taller/taller';
 import type { Lugar } from '../tren/tren';
 
 export type DuckDir = 'up' | 'down' | 'left' | 'right';
@@ -44,8 +45,17 @@ export interface Projectile {
   alza?:number;
   /** El sexto tiro de la Pistola Cuac: empuja. */
   graznido?:boolean;
+  /** El cuernito que de regreso pega más; y qué tan probable es que este tiro sea crítico. */ deVuelta?:number; critico?:number; /** Con cuánta fuerza sigue después de atravesar a alguien. */ cansa?:number;
   /** Lo que deja en el piso donde termina. */
   alRomper?:'huevo'|'brasa'|'palomitas';
+  /** Lo que le hicieron a su arma en el taller (src/taller/taller.ts). `hija` salió de otra bala: ya no se vuelve a partir. */
+  hace?:Hace; hija?:boolean;
+  /** Deja lento a quien toca: cuánto y cuántos cuadros. */
+  frena?:[number,number];
+  /** Dónde dejó lumbre la última vez. */
+  rastro?:{x:number;y:number};
+  /** Parte las balas de los guardias que encuentra. */
+  parteBalas?:boolean;
   /** La carta del tren: con qué salió, para regresarse por el mismo camino. */
   ida?:{x:number;y:number};
   /** Cuenta para el máximo en el aire. */
@@ -100,6 +110,7 @@ export interface Enemy {
   visto?: {x:number;y:number};
   telegraph: number; chargeTimer: number; burst: number; burstDelay: number;
   slowTimer: number; burn: number;
+  /** Qué tan fuerte es el fuego que trae encima. */ quema?: number;
   elite: boolean;
   isBoss: boolean; bossType: string; bossPhase: number;
   attackTimer: number; attackCooldown: number;
@@ -113,7 +124,9 @@ export interface Enemy {
   /** Un jefe con la Interferencia de Radio encima: sus torretas y cámaras callan. */
   sinCorriente?: boolean;
   /** Se mueve sin querer: lo aventaron o pisó un huevo. Si `choca`, la pared lo marea; `cae` es lo que tarda en levantarse. */
-  desliza?:{x:number;y:number;t:number;choca:boolean;cae:number;/** Lo que le duele topar. */ topa?:number};
+  desliza?:{x:number;y:number;t:number;choca:boolean;cae:number;/** Lo que le duele topar. */ topa?:number;/** Lo que les pega a los guardias que tumba, y a quiénes ya tumbó. */ bolos?:number;ya?:number[]};
+  /** El cuadro en que se le pasó el último mareo de taller: antes de eso no se le vuelve a marear. */
+  descansa?:number;
   /** Cuadros que faltan para que pueda volver a resbalar. */
   resbalaEspera?:number;
   /** Cuántos golpes seguidos de cuchillo lleva y en qué cuadro fue el último. */
@@ -185,6 +198,8 @@ export interface Pickup {
 
 export interface ItemPickup {
   x: number; y: number; itemId: string; isWeapon: boolean; isActive: boolean;
+  /** Un arma que dejaste conserva lo que le hicieron en el taller. */
+  nivel?: number; cambio?: 0 | 1;
   discovered?:boolean;
   /** Equipo sobrante que vuela al pato antes de convertirse en migas. */
   vacuuming?:boolean;
@@ -199,7 +214,7 @@ export interface ShopItem {
   isFood?:boolean;
 }
 
-export interface Puddle { x: number; y: number; life: number; kind?:'water'|'butter'|'fire'|'smoke'|'radiation'|'huevo'; radius?:number; /** Es de otro jugador: aquí solo se ve. */ ajeno?:boolean; }
+export interface Puddle { x: number; y: number; life: number; kind?:'water'|'butter'|'fire'|'smoke'|'radiation'|'huevo'; radius?:number; /** Cuánto quema cada medio segundo, si no es lo de siempre. */ golpe?:number; /** Es de otro jugador: aquí solo se ve. */ ajeno?:boolean; }
 
 export interface AirStrike {
   x:number;
@@ -276,6 +291,8 @@ export interface RoomContent {
   ronda?:boolean;
   refuerzos?:{en:number;puerta:Dir|null;hechos:boolean};
   soborno?:{x:number;y:number;usado:boolean};
+  /** La mesa del taller, en la entrada de cada piso y de cada tramo. */
+  taller?:{x:number;y:number;/** Cuándo se usó por última vez: saca chispas un momento. */hace?:number};
   /** retardo antes de que las monedas vuelen solas tras despejar la sala */
   magnet: number;
   clearAge?:number;
@@ -328,6 +345,8 @@ export interface RunStats {
   weaponIds:string[];
   itemIds:string[];
   weaponStats:Record<string,WeaponRunStat>;
+  /** En qué piso salió ya el consejo del taller: una vez por piso, hasta que se use la mesa. */
+  consejoTaller?:number;
   /** El consejo de cambiar de arma: cuántas veces salió en este atraco y desde qué cuadro puede volver. */
   consejoArma?:{veces:number;desde:number};
   /** A quiénes sacó de la jaula en este atraco. */
@@ -339,7 +358,19 @@ export interface RunStats {
   /** El aspecto que se acaba de ganar en este atraco. */
   ropa?:string;
   /** Fue en el tren del pan. Sin esto, en el banco. */
-  lugar?:'tren';
+  lugar?:Exclude<Lugar,'banco'>;
+  /** El reto de este piso, los que ya salieron y cuántos se cumplieron: src/retos. */
+  reto?:import('../retos/retos').Reto;
+  retosVistos?:string[];
+  retosYa?:string[];
+  /** Para los logros: salas secretas que hallaste, pisos que pasaste sin que te tocaran y cuántos golpes llevabas al empezar este. */
+  secretas?:number;
+  intactos?:number;
+  golpesPiso?:number;
+  /** Los logros que ya se dijeron en este atraco y los que se cobraron al terminarlo: src/logros. */
+  logrosDichos?:string[];
+  avisoLogro?:{ids:string[];hasta:number};
+  logros?:string[];
   /** Este atraco trae Rosca de Reyes: src/rosca. Sin esto no hay nada de ella. */
   rosca?:import('../rosca/rosca').Rosca;
 }
@@ -437,7 +468,7 @@ export interface RunHistoryEntry {
   /** El nivel de Se busca, si se jugó con uno. */
   nivel?:number;
   /** Dónde fue, si no fue en el banco. */
-  lugar?:'tren';
+  lugar?:Exclude<Lugar,'banco'>;
 }
 
 export type ContractMetric='runs'|'wins'|'enemies'|'bosses'|'damage'|'rooms'|'endlessRuns';
@@ -577,9 +608,9 @@ export interface GameEngine {
   /** Móvil: hacia dónde va el disparo (para dibujar la mira), en coordenadas del mundo. */
   touchAim?:{x:number;y:number;locked:boolean}|null;
   pad:{connected:boolean;moveX:number;moveY:number;aimX:number;aimY:number;shoot:boolean;/** El botón de Usar sigue apretado. */usa?:boolean};
-  tutorial:{started:boolean;map:boolean;mapShown:boolean;wheel:boolean;dash:boolean};
+  tutorial:{started:boolean;map:boolean;mapShown:boolean;wheel:boolean;dash:boolean;taller?:boolean};
   tutorialRun:boolean;
-  tutorialHint:{kind:'map'|'wheel'|'dash';timer:number}|null;
+  tutorialHint:{kind:'map'|'wheel'|'dash'|'taller';timer:number}|null;
   alert:number;
   roomStreak:number;
   seenRoomKeys:string[];
@@ -615,6 +646,7 @@ export interface GameEngine {
     combo: number; comboTimer: number;
     roomShield:number; helmetShield:boolean; couponUsed:boolean;
     contactShield:number;
+    /** El Imán de pan: migajas juntadas, y la sala donde curó por última vez. */ imanVa?:number; imanSala?:string;
     trayTimer:number; honeyTimer:number; healFlash:number; quackWave:number;
     fireBoostPower:number; facingAngle:number;
     companions:{x:number;y:number;cooldown:number;damage:number;kind?:'duck'|'chicken'|'guard'}[];
@@ -626,6 +658,8 @@ export interface GameEngine {
     cargando?:{x:number;y:number;arma:string;cuadro:number}|null;
     /** El golpe de cerca que está dando (src/atraco/cerca.ts). */
     tajo?:Tajo|null;
+    /** El segundo disparo de un gatillazo doble: cuánto falta y hacia dónde. */
+    repite?:{en:number;x:number;y:number;carga:number;arma:string}|null;
     /** Pato Ronin: esquivó y el siguiente tajo pega el doble. */
     filo?:boolean;
     /** Quién de la banda juega. Los atracos guardados de antes no lo traen: son del pollito. */
@@ -673,6 +707,8 @@ export interface GameEngine {
 
   swap: SwapRequest | null;
   swapSel: number;
+  /** La pantalla del taller está abierta. `en` es la sala de la mesa. */
+  taller?: { en: string; /** El arma a la que se le está escogiendo su cambio. */ elige?: number; /** La última que subió, para que se vea, y cuántas van. */ subio?: number; van?: number } | null;
   swapGuard: number;
 
   overlayLabels: OverlayLabel[];
@@ -723,6 +759,8 @@ export interface GameEngine {
   collectionFilter:'all'|'known'|'unknown';
   collectionSort:'default'|'name'|'rarity';
   careerTab:number;
+  /** Logros cobrados al llegar a la guarida; `avisa` mientras no los hayas visto. */
+  logrosNuevos?:{ids:string[];avisa:boolean};
   tooltip:{key:string;since:number};
 
   difficulty: DifficultyMode;

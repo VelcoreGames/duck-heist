@@ -2,13 +2,16 @@
 import { hex, Lienzo, R, type Color } from './lienzo.ts';
 import type { Traje } from './gente.ts';
 
-/** Dibuja algo inclinado: `q` dice el color en (u a lo largo, v de lado) y se gira punto por punto. Las medidas van a la mitad: un punto de aquí son dos de arte. */
-function girado(lado: number, ang: number, q: (u: number, v: number) => Color | 0) { const L = lado * 2, f = new Lienzo(L, L, L / 2, L / 2), co = Math.cos(ang), se = Math.sin(ang); for (let y = 1; y < L - 1; y++) for (let x = 1; x < L - 1; x++) { const a = (x + .5 - L / 2) / 2, b = (y + .5 - L / 2) / 2, c = q(a * co + b * se, -a * se + b * co); if (c) f.d[y * L + x] = c; } return f.orilla(); }
+/** Cuántos puntos de arte son uno de las medidas de abajo: con esto las armas y las herramientas le quedan a gente de 64 puntos. */
+export const MANO = 1.6;
+/** Dibuja algo inclinado: `q` dice el color en (u a lo largo, v de lado) y se gira punto por punto. */
+function girado(lado: number, ang: number, e: number, q: (u: number, v: number) => Color | 0) { const L = Math.ceil(lado * e / 2) * 2, f = new Lienzo(L, L, L / 2, L / 2), co = Math.cos(ang), se = Math.sin(ang); for (let y = 1; y < L - 1; y++) for (let x = 1; x < L - 1; x++) { const a = (x + .5 - L / 2) / e, b = (y + .5 - L / 2) / e, c = q(a * co + b * se, -a * se + b * co); if (c) f.d[y * L + x] = c; } return f.orilla(); }
 const METAL = [R.piedra, R.piedra, R.cobre, R.hierro];
 export type Mano = 'hacha' | 'pico' | 'lanza' | 'espada' | 'pesca' | 'rodillo' | 'pala' | 'charola' | 'martillo';
-export function enMano(que: Mano, nivel: number, ang: number, voltea = false): Lienzo {
+/** `e`: a qué tamaño; los iconos lo piden más grande. */
+export function enMano(que: Mano, nivel: number, ang: number, voltea = false, e = MANO): Lienzo {
   const M = METAL[nivel] ?? R.piedra, W = R.madera, k = voltea ? -1 : 1, palo = (u: number, v: number, a: number, b: number, g = 1.05) => u > a && u < b && Math.abs(v) < g ? W[v * k < -.35 ? 4 : v * k < .3 ? 3 : Math.sin(u * 2.3) > .6 ? 2 : 1] : 0, amarre = (u: number, v: number, a: number, b: number) => u > a && u < b && Math.abs(v) < 1.5 ? R.cuero[Math.floor(u * 1.6) % 2 ? 3 : 1] : 0;
-  return girado(que === 'pesca' ? 64 : que === 'lanza' ? 60 : 48, ang, (u, v) => {
+  return girado(que === 'pesca' ? 64 : que === 'lanza' ? 60 : 48, ang, e, (u, v) => {
     const z = v * k; switch (que) {
       case 'hacha': if (u > 9 && u < 17 && z > -2.2 && z < 7.5 - Math.abs(u - 13) * .25 && z > (Math.abs(u - 13) - 3) * -1.2 - 2) return z > 6 ? M[4] : z > 4.4 ? M[3] : Math.abs(u - 12.4) < .4 ? M[4] : z > 1.6 ? M[2] : M[1]; return amarre(u, v, 8, 9.2) || amarre(u, v, -3.4, 1) || palo(u, v, -4, 18);
       case 'pico': { const c = u - 14 + z * z * .045; if (Math.abs(c) < 1.7 - Math.abs(z) * .06 && Math.abs(z) < 9.8 - Math.abs(c)) return Math.abs(z) > 7.4 ? M[4] : c > .7 ? M[4] : c > -.2 ? M[3] : c > -1 ? M[2] : M[1]; return amarre(u, v, 10.6, 12.4) || amarre(u, v, -3.4, 1) || palo(u, v, -4, 15.6); }
@@ -30,4 +33,4 @@ export function brazo(t: Traje, ang: number, L = 24): Lienzo {
 }
 /** La mano que agarra, con su pedazo de manga. */
 export function puno(t: Traje) { const f = new Lienzo(16, 16, 8, 8); f.mancha([[4, 6], [9, 4], [13, 8], [11, 12], [6, 12]], t.piel, { b: 3.4 }); for (const x of [7, 9, 11]) f.linea(x, 6, x - .6, 10, t.piel[1]); return f.orilla(); }
-export function bolillo() { const f = new Lienzo(32, 24, 16, 12); f.bola(16, 12, 12, 8, R.ceniza.map((c, i) => i ? c : c), { trama: .3 }); for (const [x, y] of [[10, 9], [18, 13], [22, 9], [13, 15]]) f.bola(x, y, 1.8, 1.3, R.hoja, { trama: 0 }); f.raya([[7, 11], [15, 8], [25, 11]], 1, R.ceniza[1]); return f.orilla(); }
+export function bolillo() { const f = new Lienzo(26, 20, 13, 10); f.bola(13, 10, 9.6, 6.4, R.ceniza, { trama: .3 }); for (const [x, y] of [[8, 8], [15, 11], [18, 7], [10, 12]]) f.bola(x, y, 1.5, 1.1, R.hoja, { trama: 0 }); f.raya([[6, 9], [12, 7], [20, 9]], .9, R.ceniza[1]); return f.orilla(); }

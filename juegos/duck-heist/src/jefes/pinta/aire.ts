@@ -6,7 +6,7 @@ import { pintaCuerpo } from '../rig';
 import { pintaVolando } from './cachos';
 import { halo } from '../taller';
 import { azar, r, TINTA, type Pincel } from '../../tren/pinta/pluma';
-import { asoma, CREMA, eslabon, garra, lanza, mano, misil, pega, pegaBola, pegaGira, pegaTruena, piedra, ROJO } from './cosas';
+import { asoma, CREMA, eslabon, garra, lanza, mano, misil, moneda, pega, pegaBola, pegaGira, pegaTruena, piedra, ROJO } from './cosas';
 
 /** Una luna que barre de un lado al otro. */
 function luna(c: Pincel, x: number, y: number, R: number, a0: number, a1: number, gordo: number, colores: string[]) {
@@ -16,6 +16,8 @@ const LUCHAN = TODOS.filter(i => fichaDe(i).estilo === 'lucha' && fichaDe(i).niv
 const aire: Record<string, (c: Pincel, g: Golpe, u: number, f: number, quieto: boolean, jefe?: Enemy) => void> = {
   piedra: (c, g) => { if (g.avisa > 0 && g.avisa < 15) pegaGira(c, piedra(Math.round(g.x)), g.x, g.y - g.avisa * 12, g.avisa * .12); },
   lanza: (c, g, u) => { const h = lanza(g.c); if (g.avisa > 0) { if (g.avisa < 12) { c.globalAlpha = .5; r(c, g.x - 1, g.y - g.avisa * 20 - 130, 2, 60, '#ffffff'); c.globalAlpha = 1; pega(c, h, g.x, g.y - g.avisa * 20); } return; } c.globalAlpha = Math.min(1, (1 - u) * 3); pegaGira(c, h, g.x, g.y, Math.sin(u * 26) * .09 * (1 - u)); c.globalAlpha = 1; },
+  // Cae girando, bota una vez y se queda tirada un rato.
+  moneda: (c, g, u, f, quieto) => { if (g.avisa > 0) { if (g.avisa < 16) pega(c, moneda(quieto ? 0 : (f >> 2) & 3), g.x, g.y - 6 - g.avisa * 14); return; } const b = u < .45 ? Math.sin(u / .45 * 3.14) * 16 : 0; c.globalAlpha = Math.min(1, (1 - u) * 3); pega(c, moneda(b && !quieto ? (f >> 2) & 3 : 0), g.x, g.y - 4 - b); c.globalAlpha = 1; },
   misil: (c, g, u, f) => { if (g.avisa > 0) { if (g.avisa > 20) return; const y = g.y - g.avisa * 15; for (let i = 1; i < 6; i++) pegaBola(c, g.x + Math.sin(f + i) * 2, y - 34 - i * 11, i < 3 ? '#ff9a3d' : '#8a7f9a', i * .15, 1.1 - i * .08); pega(c, misil(g.c), g.x, y); return; } pegaTruena(c, g.x, g.y - 4, g.r! * 1.15, u * 1.02); },
   mano: (c, g, u) => { if (g.avisa > 0) return; const s = u < .16 ? u / .16 : u > .72 ? (1 - u) / .28 : 1; c.save(); c.translate(Math.round(g.x), Math.round(g.y)); c.scale(1.15 * (g.x % 2 > 1 ? -1 : 1), 1.15); c.translate(-Math.round(g.x), -Math.round(g.y)); asoma(c, mano(), g.x, g.y + 2, Math.max(0, s)); c.restore(); if (u < .3) for (let i = 0; i < 5; i++) { const a = i * 1.257; pegaBola(c, g.x + Math.cos(a) * (8 + u * 40), g.y + Math.sin(a) * (5 + u * 20) - u * 26, '#8a5a3a', .3 + u * 2, .7); } },
   tajo: (c, g, u) => { if (g.avisa > 0) return; const q = Math.min(1, u / .3), a = g.a! - g.abre! / 2, b = a + g.abre! * (1 - (1 - q) ** 2), de = a + g.abre! * Math.max(0, (u - .35) / .65) * .9; c.globalAlpha = Math.min(1, (1 - u) * 2.2); luna(c, g.x, g.y - 6, g.r! - 2, de, b, g.r! * .42, [TINTA, '#7fb4ff', '#d8ecff', '#ffffff']); c.globalAlpha = 1; },

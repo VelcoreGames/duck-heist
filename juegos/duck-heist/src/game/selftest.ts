@@ -150,8 +150,8 @@ export function runSelfChecks():CheckReport {
       tick(e);
       assert(Math.abs(e.player.facingAngle)<.08,'movimiento contrario anuló la dirección del cursor');
     });
-    check('Las 14 skins renderizan locomoción, combate, dash, apuntado y muerte en cuatro direcciones',()=>{
-      assert(SKINS.length===14,'roster cosmético inesperado');
+    check('Las 22 skins renderizan locomoción, combate, dash, apuntado y muerte en cuatro direcciones',()=>{
+      assert(SKINS.length===22,'roster cosmético inesperado');
       for(const skin of SKINS){
         for(const dir of ['up','down','left','right'] as const){
           drawDuckSkin(ctx,80,80,120,skin.id,dir,false,false,false,false,false,true);
@@ -410,7 +410,7 @@ export function runSelfChecks():CheckReport {
 
     check('Item art manifest',()=>assert(report.manifest.issues.length===0,report.manifest.issues.join(', ')));
     check('All content has a pickup category',()=>assert(report.manifest.entries.every(i=>!!i.pickup&&!!i.category),'missing pickup metadata'));
-    check('Exactly fourteen cosmetic skins',()=>assert(SKINS.length===14 && SKINS.every(s=>!('hp' in s)&&!('damage' in s)),'invalid cosmetics'));
+    check('Exactly twenty-two cosmetic skins',()=>assert(SKINS.length===22 && SKINS.every(s=>!('hp' in s)&&!('damage' in s)),'invalid cosmetics'));
     for(let i=0;i<12;i++) for(let floor=0;floor<6;floor++) check(`Map ${i}/${floor}`,()=>assert(validateMap(generateMap(floor,`AUDIT-${i}`)).length===0,'invalid doors, reachability or boss'));
     check('Seeded layouts are reproducible',()=>assert(JSON.stringify([...generateMap(2,'BREAD-TEST').rooms])===JSON.stringify([...generateMap(2,'BREAD-TEST').rooms]),'layout changed'));
     check('Different seeds change maps',()=>assert(JSON.stringify([...generateMap(0,'A').rooms])!==JSON.stringify([...generateMap(0,'B').rooms]),'identical maps'));
@@ -463,9 +463,9 @@ export function runSelfChecks():CheckReport {
     check('Shop replacement commits payment only once',()=>{
       const e=setup();giveWeapon(e,'baguette_launcher');const c=e.contents.get(e.currentKey)!;
       c.shopItems=[{x:e.player.x+7,y:e.player.y+8,itemId:'feather_gun',isWeapon:true,cost:20,sold:false}];
-      e.player.crumbs=30;e.keys.e=true;tick(e);cancelSwap(e);assert(e.player.crumbs===30&&!c.shopItems[0].sold,'cancel charged');
-      e.keys.e=true;tick(e);selectSwapSlot(e,1);confirmSwap(e);assert(e.player.crumbs===5&&c.shopItems[0].sold,'incorrect commit');
-      confirmSwap(e);assert(e.player.crumbs===5,'double charge');
+      e.player.crumbs=80;e.keys.e=true;tick(e);cancelSwap(e);assert(e.player.crumbs===80&&!c.shopItems[0].sold,'cancel charged');
+      e.keys.e=true;tick(e);selectSwapSlot(e,1);confirmSwap(e);assert(e.player.crumbs===30&&c.shopItems[0].sold,'incorrect commit');
+      confirmSwap(e);assert(e.player.crumbs===30,'double charge');
     });
     check('Healing is not magnetized',()=>{
       const e=setup(),c=e.contents.get(e.currentKey)!;c.clearAge=25;e.player.hp=2;
@@ -541,10 +541,9 @@ export function runSelfChecks():CheckReport {
       assert([...n.map.rooms.values()].filter(r=>r.revealed&&r.type!==RoomType.START).length===1,'revelación no es única');
       const before=JSON.stringify([...n.map.rooms]);applyMapItemEffects(n,true);assert(JSON.stringify([...n.map.rooms])===before,'se repitió en el mismo piso');
     });
-    check('Lentes del guardia: umbral de salas despejadas',()=>{
-      const e=mapFixture();e.player.items=['guard_glasses'];applyMapItemEffects(e);assert(!visibleRoomKeys(e).has(e.map.bossKey),'jefe revelado antes');
-      for(const r of e.map.rooms.values())if(r.type===RoomType.COMBAT)r.cleared=true;
-      applyMapItemEffects(e);assert(visibleRoomKeys(e).has(e.map.bossKey),'umbral sin efecto');
+    check('Lentes del guardia: muestran al jefe desde el principio',()=>{
+      const e=mapFixture();assert(!visibleRoomKeys(e).has(e.map.bossKey),'jefe a la vista sin lentes');
+      e.player.items=['guard_glasses'];applyMapItemEffects(e);assert(visibleRoomKeys(e).has(e.map.bossKey),'lentes sin efecto');
     });
     check('GPS resalta solo una ruta encontrada',()=>{
       const e=mapFixture();e.map.rooms.get('1,0')!.visited=true;openFloorMap(e);focusMapDestination(e,'shop');
@@ -568,7 +567,7 @@ export function runSelfChecks():CheckReport {
       assert(new Set(choices.map(id=>ITEMS[id].role)).size===3,'opciones demasiado similares');
     });
     check('Tarjeta clonada descuenta solo la primera compra',()=>{
-      const e=setup();e.player.items=['cloned_card'];assert(shopPrice(e,{cost:20})===13,'sin descuento');e.player.couponUsed=true;assert(shopPrice(e,{cost:20})===25,'descuento permanente');
+      const e=setup();e.player.items=['cloned_card'];assert(shopPrice(e,{cost:20})===13,'sin descuento');e.player.couponUsed=true;assert(shopPrice(e,{cost:20})===50,'descuento permanente');
     });
     check('Casco reduce el primer golpe de sala',()=>{
       const e=setup();e.player.items=['motorcycle_helmet'];damagePlayer(e,1);assert(e.player.hp===4.5,'primer golpe no reducido');
@@ -579,7 +578,7 @@ export function runSelfChecks():CheckReport {
       assert(e.player.dashCooldown===0&&e.player.activeItemCooldown===0,'recarga negativa');tick(e,60);
       assert(!e.player.dashReadyFlash&&!e.player.quackReadyFlash,'aviso repetido');
     });
-    check('Credencial falsa modera la alerta',()=>{const e=setup();e.alert=0;e.player.items=['fake_id'];changeAlert(e,10);assert(e.alert===8,'crecimiento incorrecto');});
+    check('Credencial falsa modera la alerta',()=>{const e=setup();e.alert=0;e.player.items=['fake_id'];changeAlert(e,10);assert(e.alert===6.5,'crecimiento incorrecto');});
     check('Los cuatro activos añadidos ejecutan su mecánica',()=>{
       const butter=setup(),bc=butter.contents.get(butter.currentKey)!;butter.player.activeItem='butter_sprayer';handleActiveItem(butter);
       assert(bc.puddles.length>=5&&bc.puddles.every(p=>p.kind==='butter'),'aspersor sin zona de mantequilla');
@@ -677,11 +676,11 @@ export function runSelfChecks():CheckReport {
       assert(ENEMIES.policia_escopeta.behavior==='shotgunner'&&ENEMIES.policia_escopeta.projectileType==='buckshot','enemigo escopetero perdió buckshot');
     });
     // Cómo se ven, cómo pelean y que no haya dos iguales lo revisa src/jefes/revisa.ts.
-    check('Los 149 jefes tienen estilo, cuerpo y tamaño',()=>{
+    check('Los 150 jefes tienen estilo, cuerpo y tamaño',()=>{
       const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
-      assert(all.length===149&&TODOS.length===149,'conteo total inesperado');
+      assert(all.length===150&&TODOS.length===150,'conteo total inesperado');
       for(const b of all){const f=fichaDe(b.id),m=medidaDe(b.id,0);assert(f.nivel===(b.id===FINAL_BOSS_ID?'final':BOSSES[b.id]?'boss':SUBBOSSES[b.id]?'sub':'mini'),b.id+' trae el tamaño de otro');assert(m.pisa>20&&m.alto>60,b.id+' sin medida');}
-      assert(new Set(all.map(b=>fichaDe(b.id).estilo)).size===5,'falta un estilo');
+      assert(new Set(all.map(b=>fichaDe(b.id).estilo)).size===6,'falta un estilo');/* los cinco y el de barro, que solo es de El Cochinito */
     });
     check('Todos los subjefes y jefes cubren doce roles de combate',()=>{
       const expected=['artillery','duelist','bulwark','swarm','sniper','storm','warden','charger','vortex','executioner','reactor','trickster'];
@@ -731,7 +730,7 @@ export function runSelfChecks():CheckReport {
     check('Pisos 1 a 5 rotan ocho jefes y piso 6 fija al Gran Jefe',()=>{
       assert(FLOOR_BOSS_POOL.length===6,'cantidad de pisos incorrecta');
       assert(FLOOR_BOSS_POOL.slice(0,5).every(pool=>pool.length>=8),'cada piso previo debe tener al menos ocho jefes');
-      const rotating=Object.values(BOSSES).filter(b=>!b.finalBoss&&b.tren===undefined).map(b=>b.id);
+      const rotating=Object.values(BOSSES).filter(b=>!b.finalBoss&&b.tren===undefined&&!b.sucursal).map(b=>b.id);
       const accessible=new Set(FLOOR_BOSS_POOL.slice(0,5).flat());
       assert(rotating.every(id=>accessible.has(id)),'jefe rotativo inaccesible');
       assert(FLOOR_BOSS_POOL[5].length===1&&FLOOR_BOSS_POOL[5][0]===FINAL_BOSS_ID,'jefe final no está fijado');

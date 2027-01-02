@@ -5,7 +5,7 @@ import { compa, escoge, escogido, libre, type Quien } from '../banda/banda';
 import {
   beginHeist, buyUpgrade, saveSettings, restoreCurrentRoomMusic, restartCurrentMode, abandonCurrentRun, confirmEndlessReward,
   recycleEndlessRewards, resumeEndlessGame, clearEndlessCheckpoint, resumeHeistGame, clearHeistCheckpoint, confirmSwap, cancelSwap,
-  confirmActiveSwap, selectSwapSlot, adjustSetting, SETTING_ROWS, wardrobeAction, DIFFICULTY_MODES, selectDifficulty, GameState,
+  confirmActiveSwap, mejoraEnTaller, selectSwapSlot, adjustSetting, SETTING_ROWS, wardrobeAction, DIFFICULTY_MODES, selectDifficulty, GameState,
   type GameEngine,
 } from '../game/engine';
 import { initAudio, setMusic, enterPauseMusic, resumePauseMusic, playUiSelect, playUiBack, playUiMove, playUiOpen, playDeny, playQuack, playCoin } from '../game/audio';
@@ -21,6 +21,7 @@ import { actualiza, bajaApk, pospone, type Novedad } from '../movil/novedades';
 import type { DatosApp } from '../movil/instalar';
 import { abierto, cartel, escogeNivel, nivelVa, ponEstela, tieneEstela, TOPE, yaGano } from '../sebusca/sebusca';
 import { equivale, type Lugar } from '../tren/tren';
+import { NIVELES, nivelDe } from '../taller/taller';
 import { pantallaDe } from './estado';
 import { nombre, tecla } from './nombres';
 import { DIFICULTAD_DE } from './textos';
@@ -219,6 +220,8 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       const u = META_UPGRADES[i], antes = e.metaLevels[u.id] ?? 0; e.upgradeIndex = i; buyUpgrade(e, i);
       if ((e.metaLevels[u.id] ?? 0) > antes) { playCoin(); avisar(`${nombre(u.name)} subió a nivel ${antes + 1}.`); } else op.refrescar();
     },
+    /** Del aviso de la guarida: a la hoja de logros, o solo cerrarlo. */
+    avisoLogros(ver: boolean) { if (e.logrosNuevos) e.logrosNuevos.avisa = false; if (ver) { abrir('carrera'); e.careerTab = 5; op.refrescar(); } else { playUiBack(); op.refrescar(); } },
     verAspecto(i: number) { if (e.wardrobeIndex !== i) { e.wardrobeIndex = i; op.refrescar(); } },
     usarAspecto() {
       const s = SKINS[e.wardrobeIndex], era = e.equippedSkin, tuyo = e.unlockedSkins.includes(s.id); wardrobeAction(e); if (s.gana && !tuyo) { avisar(s.gana, 3600, 'no'); return; }
@@ -279,6 +282,9 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     dejarArma(slot: number) { selectSwapSlot(e, slot); confirmSwap(e); op.refrescar(); },
     cambiarActivo() { confirmActiveSwap(e); op.refrescar(); },
     noCambiar() { cancelSwap(e); op.refrescar(); },
+    /** En la mesa del taller. El último nivel no se cobra hasta escoger el cambio. */
+    mejorarArma(slot: number) { const w = e.player.weapons[slot]; if (e.taller && w && nivelDe(w) + 1 === NIVELES) { e.taller.elige = slot; playUiOpen(); } else mejoraEnTaller(e, slot); op.refrescar(); },
+    ponerCambio(k: number) { if (e.taller?.elige !== undefined) mejoraEnTaller(e, e.taller.elige, k); op.refrescar(); },
     tomarRecompensa(i: number) {
       if (e.endless.marketOpen) e.endless.marketIndex = i; else e.endless.rewardIndex = i;
       confirmEndlessReward(e); op.refrescar();
@@ -296,7 +302,9 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       if (e.controlResetConfirm) { cancelControlReset(e); playUiBack(); op.refrescar(); return; }
       const p = pantallaDe(e);
       if (e.state === GameState.CONFIRM) { cancelar(); return; }
-      if (p === 'arma' || p === 'activo') { cancelSwap(e); op.refrescar(); return; }
+      if (p === 'taller' && e.taller?.elige !== undefined) { e.taller.elige = undefined; playUiBack(); op.refrescar(); return; }
+      if (p === 'taller') playUiBack();
+      if (p === 'arma' || p === 'activo' || p === 'taller') { cancelSwap(e); op.refrescar(); return; }
       switch (p) {
         case 'recompensa': confirmar('quit'); return;
         case 'mapa': closeFloorMap(e); return;

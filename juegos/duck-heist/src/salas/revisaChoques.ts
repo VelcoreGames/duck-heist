@@ -7,6 +7,7 @@ import { generateMap, type MapRoom } from '../game/mapgen';
 import { mueble, variantes } from '../game/sala/muebles';
 import { ALCANCE_EVENTO, ALCANCE_PUESTO, PEDESTAL_INTERACT_RADIUS, pedestalInteractPoint, puntoEvento, puntoPuesto, specialSolidRects, type ObstacleRect } from '../game/worldProps';
 import { ALCANCE_OLLA } from '../rosca/rosca';
+import { ALCANCE_MESA, puntoMesa } from '../taller/taller';
 import { ponTecho } from '../tren/techo';
 
 const TODOS = Array.from({ length: 220 }, (_, k) => k).filter(k => variantes(Math.floor(k / 20), k % 20) > 0), LADOS: [string, number, number][] = [['arriba', 0, 1], ['abajo', 0, -1], ['la izquierda', 1, 0], ['la derecha', -1, 0]];
@@ -66,7 +67,7 @@ export function revisaChoques(prueba: Prueba) {
   });
   prueba('choques, lo que se compra, se abre o se escoge se alcanza por los cuatro lados y nada queda encima', () => {
     const mal: string[] = [];
-    for (const piso of [0, 2, 5, 11]) for (const [n, cual] of [['camioneta', r => r.type === RoomType.GUN_VAN], ['tienda', r => r.type === RoomType.SHOP], ['café', r => r.template === 'cafe'], ['suceso', r => r.type === RoomType.EVENT && r.template !== 'cafe'], ['objeto', r => r.type === RoomType.ITEM], ['elección', r => r.type === RoomType.CHOICE], ['tesoro', r => r.type === RoomType.TREASURE], ['secreta', r => r.type === RoomType.SECRET]] as [string, (r: MapRoom) => boolean][]) {
+    for (const piso of [0, 2, 5, 11]) for (const [n, cual] of [['entrada', r => r.type === RoomType.START], ['camioneta', r => r.type === RoomType.GUN_VAN], ['tienda', r => r.type === RoomType.SHOP], ['café', r => r.template === 'cafe'], ['suceso', r => r.type === RoomType.EVENT && r.template !== 'cafe'], ['objeto', r => r.type === RoomType.ITEM], ['elección', r => r.type === RoomType.CHOICE], ['tesoro', r => r.type === RoomType.TREASURE], ['secreta', r => r.type === RoomType.SECRET]] as [string, (r: MapRoom) => boolean][]) {
       const e = sala(piso, cual); if (!e) { if (piso < 6) mal.push(`no hubo ${n} en el piso ${piso + 1}`); continue; } const r = currentRoomOf(e), c = getContentOf(e), fijos = specialSolidRects(r.type, c);
       if (!c.olla && n === 'suceso') { c.olla = { x: 5 * T, y: 7 * T, tres: [] }; fijos.push(...specialSolidRects(r.type, c).filter(q => q.kind === 'olla')); }
       for (const q of fijos) { r.layout.forEach((l, y) => l.forEach((t, x) => { if (t >= BASE && x * T < q.x + q.w && x * T + T > q.x && y * T < q.y + q.h && y * T + T > q.y) mal.push(`${n}: un mueble encima de ${q.kind}`); })); }
@@ -76,12 +77,14 @@ export function revisaChoques(prueba: Prueba) {
         ...(c.event ? [['la mesa', puntoEvento(c.event), ALCANCE_EVENTO, fijos.find(q => q.kind === 'event')] as [string, { x: number; y: number }, number, ObstacleRect | undefined]] : []),
         ...(c.chest ? [['el cofre', { x: c.chest.x + 10, y: c.chest.y + 8 }, 28, fijos.find(q => q.kind === 'chest')] as [string, { x: number; y: number }, number, ObstacleRect | undefined]] : []),
         ...(c.soborno ? [['el sobre', c.soborno, ALCANCE_SOBORNO, fijos.find(q => q.kind === 'soborno')] as [string, { x: number; y: number }, number, ObstacleRect | undefined]] : []),
+        ...(c.taller ? [['la mesa del taller', puntoMesa(c.taller), ALCANCE_MESA, fijos.find(q => q.kind === 'taller')] as [string, { x: number; y: number }, number, ObstacleRect | undefined]] : []),
         ...(c.olla ? [['la olla', c.olla, ALCANCE_OLLA, fijos.find(q => q.kind === 'olla')] as [string, { x: number; y: number }, number, ObstacleRect | undefined]] : []),
       ];
       const va = camina(r, entrada(r).x, entrada(r).y);
       for (const [que, u, alcance, q] of puntos) {
         if (!q) { mal.push(`${n}: ${que} no choca`); continue; }
-        for (const [lado, dx, dy] of LADOS) { const p = topa(r, q, dx, dy), d = Math.hypot(p.x + 7 - u.x, p.y + 8 - u.y); if (d >= alcance) mal.push(`${n}: ${que} no se alcanza por ${lado} (${d.toFixed(0)} de ${alcance})`); }
+        for (const [lado, dx, dy] of que === 'la mesa del taller' ? LADOS.slice(1) : LADOS) { // La del taller está pegada a la pared: por atrás no se llega.
+          const p = topa(r, q, dx, dy), d = Math.hypot(p.x + 7 - u.x, p.y + 8 - u.y); if (d >= alcance) mal.push(`${n}: ${que} no se alcanza por ${lado} (${d.toFixed(0)} de ${alcance})`); }
         if (!va.some(([a, b]) => Math.hypot(a + 7 - u.x, b + 8 - u.y) < alcance)) mal.push(`${n}: desde la puerta no se llega a ${que}`);
       }
     } return mal;

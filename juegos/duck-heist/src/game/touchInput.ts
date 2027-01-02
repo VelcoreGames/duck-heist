@@ -8,6 +8,7 @@ import { GameState } from './constants';
 import { tiroLibre } from './engine';
 import type { GameEngine } from './types';
 import type { PadAction } from './gamepad';
+import { enTarjeta } from '../taller/taller';
 
 export type TouchState = {
   move: { x: number; y: number };
@@ -62,7 +63,7 @@ function nearestEnemy(e: GameEngine, seVe: SeVe | undefined, dirX = 0, dirY = 0)
 
 export class TouchInput {
   poll(e: GameEngine, act: (action: PadAction) => void, seVe?: SeVe) {
-    const live = e.state === GameState.PLAYING && !e.swap && !e.activeSwap;
+    const live = e.state === GameState.PLAYING && !enTarjeta(e);
     const fire = touchState.fire;
     const moveX = live ? touchState.move.x : 0, moveY = live ? touchState.move.y : 0;
     let aimX = 0, aimY = 0, shoot = false;

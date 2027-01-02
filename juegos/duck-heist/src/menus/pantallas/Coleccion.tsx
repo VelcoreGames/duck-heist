@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { CAMBIOS, NIVELES } from '../../taller/taller';
 import { CATALOG, COLLECTION_TABS, type CatalogEntry, type CollectionCategory } from '../../game/catalog';
 import { collectionTab, collectionViewEntries, cycleCollectionFilter, cycleCollectionSort, known } from '../../game/collectionUI';
 import { RARITY_NAMES, SKINS, SYNERGIES } from '../../game/data';
@@ -20,7 +21,7 @@ const DONDE: Record<CollectionCategory, string> = {
 const VER = { all: 'todo', known: 'descubierto', unknown: 'por descubrir' }, ORDEN = { default: 'normal', name: 'A a Z', rarity: 'rareza' };
 const FICHA = new Map(CATALOG.map(c => [c.id, c]));
 
-/** Dibuja la pieza hasta que su lugar se asoma: hay 149 jefes y no hace falta pintarlos todos de golpe. */
+/** Dibuja la pieza hasta que su lugar se asoma: hay 150 jefes y no hace falta pintarlos todos de golpe. */
 function AlVer({ de, ancho, oculta }: { de: CatalogEntry; ancho: number; oculta: boolean }) {
   const ref = useRef<HTMLSpanElement>(null), [visto, setVisto] = useState(false);
   useEffect(() => {
@@ -44,7 +45,6 @@ export default function Coleccion() {
   const como = (c: CatalogEntry) => {
     if (c.category === 'skins') { const s = SKINS.find(k => k.id === c.id)!; return s.gana ? s.gana : s.cost ? `Cuesta ${cuenta(s.cost, 'moneda', 'monedas')} en el armario.` : 'Es el tuyo desde el principio.'; }
     if (c.category === 'synergies') { const r = SYNERGIES.find(s => s.id === c.id)!.requires; return 'Junta ' + r.map(id => { const x = FICHA.get(id); return x ? nombre(x.name) : id; }).join(' con ') + '.'; }
-    if (c.category === 'weapons') return 'Llevas dos armas a la vez.';
     if (c.mechanic.startsWith('ACTIVO')) return movil ? 'Lo usas con el botón Cuac.' : `Lo usas con ${tecla(e.bindings.active)}.`;
     if (c.mechanic.startsWith('PASIVO')) return 'Se aplica solo al recogerlo.';
     if (c.mechanic.startsWith('COMIDA')) return 'Te cura al recogerlo.';
@@ -61,7 +61,8 @@ export default function Coleccion() {
         <b>{sabes ? nombreFicha(f) : 'Por descubrir'}</b>
         <p>{sabes ? texto(f) : DONDE[f.category]}</p>
         {fachas.length > 1 && <p className="mn-facha" aria-live="off"><i aria-hidden="true">{fachas.map(x => <i key={x} data-va={x === facha || undefined} />)}</i>{NOMBRE_GUARDIA[facha]}{APODO[facha][f.id] ? `: ${APODO[facha][f.id]}` : ''}</p>}
-        {sabes && como(f) && <p className="mn-como-se-usa">{como(f)}</p>}
+        {sabes && f.category === 'weapons' && CAMBIOS[f.id] ? amplio ? <><p className="mn-como-se-usa">Taller, nivel {NIVELES}:</p>{CAMBIOS[f.id].map(c => <p key={c.nombre} className="mn-su-cambio"><b>{c.nombre}.</b> {c.dice}</p>)}</>
+          : <p className="mn-su-cambio">En el taller: <b>{CAMBIOS[f.id][0].nombre}</b> o <b>{CAMBIOS[f.id][1].nombre}</b>.</p> : sabes && como(f) && <p className="mn-como-se-usa">{como(f)}</p>}
       </section>}
     </Escenario>}>
     <Pestanas nombre="Qué ver" activa={e.collectionTab} lista={COLLECTION_TABS.map(t => ({ id: t.id, nombre: TITULO[t.id] }))}

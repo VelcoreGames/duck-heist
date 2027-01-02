@@ -9,7 +9,7 @@ import { ambiente, huboGesto, paso, suena, type Aire, type ComoSuena } from '../
 import { prepara, type Efecto } from '../sonido/cinta';
 import { despierta, hayImportante, importante, medidor, modoPrueba, rebota, volumenes } from '../sonido/mezcla';
 import { espera, ponCancion, ponEstado, ponPausa, remata } from '../sonido/musica';
-import { esTren, tramo } from '../tren/tren';
+import { esTren, seVeComo, tramo } from '../tren/tren';
 
 export type MusicMood='menu'|'pause'|'start'|'combat'|'run'|'shop'|'gunvan'|'cafe'|'event'|'challenge'|'item'|'choice'|'treasure'|'secret'|'miniboss'|'subboss'|'boss'|'off';
 
@@ -38,8 +38,8 @@ let lugar:Lugar=LUGARES.banco,tren=-1,mood:MusicMood='off',piso=0,jefe:keyof typ
 
 /** Dónde anda el pollito: decide el aire que se oye atrás, el eco y cómo suenan sus pasos. */
 export function setSoundPlace(floorIndex:number,techo=false){
-  tren=esTren(floorIndex)?tramo(floorIndex):-1;
-  lugar=techo?LUGARES.techo:tren>=0?LUGARES.tren:floorIndex>=4?LUGARES.boveda:floorIndex>=2?LUGARES.horno:LUGARES.banco;rebota(lugar.eco);
+  tren=esTren(floorIndex)?tramo(floorIndex):-1;const como=seVeComo(floorIndex);
+  lugar=techo?LUGARES.techo:tren>=0?LUGARES.tren:como>=4?LUGARES.boveda:como>=2?LUGARES.horno:LUGARES.banco;rebota(lugar.eco);
 }
 /** Qué canción le toca a cada momento. */
 export function songFor(m:MusicMood,floor:number,variant:string,vagon=tren):Tema|null{
@@ -130,6 +130,8 @@ export function playCoin(){suena('moneda',{cada:42,juntos:3,varia:.05,db:hayImpo
 export function playCoins(){suena('monedas',{cada:200,juntos:2});}
 export function playHeal(){suena('cura',{cada:150,juntos:2,varia:0});}
 export function playEquip(){suena('equipa',{cada:80});}
+/** La mesa del taller: tres martillazos que suben, y en el último nivel además brilla. */
+export function playTaller(nivel:number){for(let i=0;i<3;i++)suena('metal',{en:i*.13,tono:.72+i*.16,varia:0,db:i===2?1:-3,juntos:5});suena('equipa',{en:.42});if(nivel>=4){importante(900,-5);suena('revela',{en:.5,juntos:1});}}
 export function playWeaponSwap(){suena('cambia_arma',{cada:60});}
 /** Algo que sale volando de la mano: la granada de pan. */
 export function playThrow(x?:number){suena('tira',{x,cada:80});}
@@ -192,5 +194,5 @@ export function playViaje(que:'tunel'|'curva'|'frenon',aviso:boolean){
 /** Lo usaban versiones viejas del juego: prende o apaga todo el sonido. */
 export function setSoundEnabled(v:boolean){volumenes(v?.9:0,.58,.9);}
 /** La pelea de los jefes: pisotones, tajos, misiles, el rayo, la lava, la lona y la campana del ring (src/jefes). */
-const PELEA:Record<Ruido,[Parameters<typeof suena>[0],number]>={pisoton:['j_truena',-4],mazazo:['j_tope',0],tajo:['j_perfora',-6],clang:['j_tope',-3],motor:['j_caldera',-5],ametralla:['j_palanca',-8],laser:['j_vapor',-6],misil:['tira',0],garra:['j_freno',-8],gruta:['j_truena',-3],zarpazo:['j_perfora',-5],jalon:['j_vapor',-8],estalla:['j_truena',0],hunde:['j_vapor',-6],lona:['j_tope',-1],campana:['j_campana',0],silla:['j_destapa',-3],ruge:['ruge',-6],avienta:['tira',-4],choca:['j_tope',0]};
+const PELEA:Record<Ruido,[Parameters<typeof suena>[0],number]>={pisoton:['j_truena',-4],mazazo:['j_tope',0],tajo:['j_perfora',-6],clang:['j_tope',-3],motor:['j_caldera',-5],ametralla:['j_palanca',-8],laser:['j_vapor',-6],misil:['tira',0],garra:['j_freno',-8],gruta:['j_truena',-3],zarpazo:['j_perfora',-5],jalon:['j_vapor',-8],estalla:['j_truena',0],hunde:['j_vapor',-6],lona:['j_tope',-1],campana:['j_campana',0],silla:['j_destapa',-3],ruge:['ruge',-6],avienta:['tira',-4],choca:['j_tope',0],monedas:['monedas',-2]};
 export function playPelea(que:Ruido,x?:number){const[q,db]=PELEA[que];suena(q,{x,cada:que==='ametralla'?70:130,juntos:3,db});}

@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { amigos, delEnlace, useAmigos } from '../../amigos/amigos';
 import { Tarjeta } from '../../amigos/Piezas';
 import { BANDA, compa, escogido, libre } from '../../banda/banda';
@@ -17,6 +17,8 @@ import { nivelVa, nombreNivel } from '../../sebusca/sebusca';
 import { dureza, MEDALLA } from '../textos';
 import { donde } from '../../tren/tren';
 import { Riel } from '../Riel';
+import { cobraPendientes } from '../../game/engine';
+import { AvisoLogros } from '../../logros/Piezas';
 import { Charola } from '../../rosca/Charola';
 import { hayRosca } from '../../rosca/fecha';
 
@@ -25,13 +27,14 @@ const LADO = [-1, 1, -2, 2];
 
 /** Inicio: quién entra, y a un lado los tres modos con cómo vas en cada uno. */
 /** "Vas en el piso 3 de 6" o "Vas en el tramo 2 de 4". */
-const dichoDonde = (piso: number) => { const d = donde(piso); return `Vas en el ${d.palabra.toLowerCase()} ${d.n} de ${d.de}`; };
+const dichoDonde = (piso: number) => { const d = donde(piso); return d.lugar === 'sucursal' ? `Sucursal, piso ${d.n} de ${d.de}` : `Vas en el ${d.palabra.toLowerCase()} ${d.n} de ${d.de}`; };
 
 export default function Guarida() {
+  const [, pinta] = useState(0);
   const { e, a, amplio } = useMenus(), cuenta = useCuenta(), sinCaja = hayRosca();
   const l = useAmigos(), estan = l.amigos.filter(q => q.haciendo).length, contesta = l.piden.length + l.invitan.length > 0 || !!delEnlace();
   const m = useMarcas(), pasaron = marcas.pasaron(e), entreAmigos = enInicio(tabla(e, m), pasaron, amplio);
-  useEffect(() => { amigos.fresca(); marcas.fresca(); }, []);
+  useEffect(() => { amigos.fresca(); marcas.fresca(); cobraPendientes(e); if (e.logrosNuevos?.avisa) pinta(n => n + 1); }, []);
   const guardado = e.heistCheckpointFloor > 0, dif = e.heistCheckpointDifficulty, va = compa(escogido(e));
   const hoy = e.dailyProfile.current, jugadoHoy = hoy.key === dailyKey() && hoy.attempts > 0;
   const mejor = Math.max(0, ...Object.values(e.endlessRecords).map(r => r?.round ?? 0));
@@ -39,7 +42,7 @@ export default function Guarida() {
   const grande = amplio ? 270 : 146, chico = amplio ? 178 : 98;
   return <div className="mn-capa mn-pantalla mn-guarida" data-capa data-riel="inicio" tabIndex={-1} style={{ ['--acento' as string]: '#ffc23a' }}>
     <Riel activa="inicio" />
-    <div className="mn-sala" data-invita={l.invitan.length ? '' : undefined}>
+    <div className="mn-sala" data-invita={l.invitan.length || e.logrosNuevos?.avisa ? '' : undefined}>
       <div className="mn-sala-fondo"><Telon clave={String(sinCaja)} desde={.4} pinta={(c, w, h, t) => pintaAzotea(c, w, h, t, sinCaja)} /></div>
       <h1 className="mn-logo"><Arte de="logo" ancho={amplio ? 564 : 282} alto={amplio ? 84 : 42} texto="Duck Heist" /></h1>
       <Boton id="equipo" tipo="limpio" className="mn-equipo" aria-label={`Entra ${va.nombre}. Cambiar`} onClick={() => a.abrir('banda')}>
@@ -48,7 +51,7 @@ export default function Guarida() {
         <span className="mn-equipo-letrero"><small>Entra</small>{va.nombre}</span>
       </Boton>
       <Charola />
-      <Tarjeta />
+      {l.invitan.length ? <Tarjeta /> : <AvisoLogros />}
     </div>
     <div className="mn-esquina">
       {cuenta && <Boton id="cuenta" tipo="limpio" className={`mn-quien${cuenta.estado === 'invitado' ? '' : ' es-dentro'}`} aria-label={cuenta.estado === 'invitado' ? 'Sin sesión. Entrar a tu cuenta' : `Tu perfil: ${cuenta.nombre}. Sesión iniciada`} onClick={() => { a.abrir('ajustes'); a.verAjustes('cuenta'); }}>{cuenta.estado === 'invitado' ? <Signo de="cuenta" ancho={amplio ? 20 : 16} /> : <i className="mn-inicial" aria-hidden="true">{cuenta.nombre.slice(0, 1).toUpperCase()}</i>}<span><b>{cuenta.estado === 'invitado' ? 'Entrar' : cuenta.nombre}</b><small>{cuenta.estado === 'invitado' ? 'Sin sesión' : 'Sesión iniciada'}</small></span></Boton>}
@@ -58,7 +61,7 @@ export default function Guarida() {
       <Boton id="atraco" tipo="limpio" principal className="mn-modo es-atraco" onClick={() => a.abrir('atraco')}>
         <Icono id="el_pan_dorado" ancho={amplio ? 144 : 84} />
         <b>{guardado ? 'Seguir el atraco' : 'Planear el atraco'}</b>
-        <small>{guardado ? `${e.heistCheckpointFuga ? donde(e.heistCheckpointFloor - 1).tren ? 'Vas en la salida del tren' : 'Vas en la fuga' : dichoDonde(e.heistCheckpointFloor - 1)}${dif ? ` · ${dureza(dif, e.heistCheckpointNivel)}` : ''}` : nivelVa(e) ? nombreNivel(nivelVa(e)) : 'El banco o el tren del pan'}</small>
+        <small>{guardado ? `${e.heistCheckpointFuga ? donde(e.heistCheckpointFloor - 1).tren ? 'Vas en la salida del tren' : 'Vas en la fuga' : dichoDonde(e.heistCheckpointFloor - 1)}${dif ? ` · ${dureza(dif, e.heistCheckpointNivel)}` : ''}` : nivelVa(e) ? nombreNivel(nivelVa(e)) : 'El banco, el tren o la sucursal'}</small>
         <Tecla t="Enter" control="A" />
       </Boton>
       <Boton id="diario" tipo="limpio" className="mn-modo es-diario" onClick={() => a.abrir('diario')} aria-label={`Desafío diario${jugadoHoy ? '' : ', no lo has jugado hoy'}${entreAmigos ? `. ${enInicio(tabla(e, m), pasaron, true)}` : ''}`}>

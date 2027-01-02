@@ -161,6 +161,18 @@ vec2 brazoB(vec3 p){vec2 r=vec2(9,0);float L=.305;if(TR==5){float v=abs(sin(p.x*
   if(TR==2||TR==6){float d=cn(p,vec3(-.0,0,0),vec3(L*.80,-.012,0),.078,.100)-.006*sin(p.x*44.);d=max(d,p.x-L*.84);U(d*.8,p.x>L*.76?2.:12.) U(cn(p,vec3(L*.6,0,0),vec3(L*.95,0,0),.046,.042),4.) return r;}
   U(el(p,vec3(.064,.066,.066)),1.) U(cn(p,vec3(0,.02,.03),vec3(-.055,.062,.055),.022,.003),2.)
   float v=cn(p,vec3(.035,0,0),vec3(L*.78,0,0),.068,.047);v=sm(v,cn(p,vec3(.05,0,.045),vec3(L*.7,0,.035),.030,.014),.03);U(v,abs(p.x-.055)<.010||abs(p.x-.205)<.008?2.:1.) U(cn(p,vec3(L*.76,0,0),vec3(L*.90,0,0),.056,.060),1.) return r;}
+// mano que empuña: el mango corre por x (la guarda hacia +x), la muñeca queda abajo. ES 0 dorso, 1 dedos, 2 mano suelta (la muñeca en el origen, los dedos hacia +x)
+vec2 manoP(vec3 p){vec2 r=vec2(9,0);if(TR==4)p/=1.14;bool ar=TR<2||TR==4;float F=ar?1.:TR==5?9.:5.,C=ar?16.:TR==5?4.:5.,w=.0138;
+  if(ES==2){U(bx(p-vec3(.040,0,0),vec3(.052,.047,.027),.020),ar?4.:C) if(ar)U(bx(p-vec3(.036,-.002,.018),vec3(.044,.042,.018),.014),p.x>.066?2.:1.) U(cn(p,vec3(-.04,0,0),vec3(.01,0,0),.034,.034),ar?16.:4.)
+    for(int i=0;i<4;i++){float f=float(i)-1.5,l=i==0?.80:i==3?.86:1.;vec3 a=vec3(.084,f*.0290,.016),b=a+vec3(.034*l,f*.004,-.002),c=b+vec3(.022*l,-.004,-.026);U(cn(p,a,b,w+.001,w),F) U(cn(p,b,c,w-.001,w-.004),F)}
+    U(cn(p,vec3(.008,.040,.016),vec3(.050,.068,.022),.020,.017),F) U(cn(p,vec3(.050,.068,.022),vec3(.088,.064,.016),.016,.012),F) return r;}
+  U(el(p-vec3(-.002,-.064,.0),vec3(.040,.040,.032)),ar?16.:4.)
+  if(ES==0){U(bx(p-vec3(0,-.012,.0),vec3(.060,.050,.030),.024),C) if(ar){float d=bx(p-vec3(-.002,-.016,.022),vec3(.052,.036,.020),.014);U(d,p.y<-.040?2.:1.)} else U(bx(p-vec3(-.002,-.014,.016),vec3(.052,.040,.022),.020),F)
+    for(int i=0;i<4;i++){float f=float(i)-1.5,y=.030-.006*abs(f-.5);U(el(p-vec3(f*.0300,y,.032),vec3(.0160,.0175,.018)),F) U(cn(p,vec3(f*.0300,y+.012,.026),vec3(f*.0300,y+.024,-.014),w,w),F)}
+    U(cn(p,vec3(.032,-.050,.022),vec3(.080,-.028,.034),.0225,.020),F) U(cn(p,vec3(.080,-.028,.034),vec3(.088,.014,.026),.0190,.0155),F) return r;}
+  U(el(p-vec3(-.012,-.036,.012),vec3(.050,.036,.034)),ar?4.:C) U(bx(p-vec3(0,.016,-.006),vec3(.060,.040,.024),.02),C)
+  for(int i=0;i<4;i++){float f=float(i)-1.5,y=.046-.007*abs(f-.5);U(cn(p,vec3(f*.0300,y,.012),vec3(f*.0300,y-.018,.038),w,w+.0012),F) U(cn(p,vec3(f*.0300,y-.018,.038),vec3(f*.0295,y-.058,.036),w+.0010,w-.0015),F)}
+  U(cn(p,vec3(.030,-.056,.022),vec3(.066,-.026,.044),.0205,.018),F) U(cn(p,vec3(.066,-.026,.044),vec3(.040,.004,.060),.0170,.0135),F) return r;}
 vec2 punoP(vec3 p){vec2 r=vec2(9,0);if(TR==4)p/=1.18;vec3 q=vec3(-p.y,p.x,p.z);float f=fist(q);U(f,TR==2||TR==6?5.:TR==5?9.:16.) if(TR<2||TR==4){U(bx(q-vec3(-.0,.0,.030),vec3(.040,.044,.020),.014),1.)} else U(cn(q,vec3(-.05,-.05,0),vec3(-.05,.05,0),.03,.03),4.) return r;}
 vec3 rtx(vec3 p){p.xy=rt(-.72)*p.xy;return p;}
 vec2 hombro(vec3 p,float s){
@@ -203,7 +215,7 @@ vec2 gente(vec3 p){vec2 r=torso(p);vec3 S0=vec3(-.235,1.40,0),S1=vec3(.235,1.40,
   if(TR==2||TR>4){MN(pantalon(p,A0,K0,F0,-.1)) MN(pantalon(p,A1,K1,F1,.1))} else {MN(pierna(p,A0,K0,F0,-.1)) MN(pierna(p,A1,K1,F1,.1))}
   if(ES>0){MN(hombro(p,1.)) MN(hombro(p,-1.)) if(TR<5)MN(cuello(p)) MN(capa(p))} return r;}
 vec3 gH(vec3 p){p.xz=rt(-YAW)*p.xz;return p;}
-vec2 map(vec3 p){if(PZ==7)return brazoA(p);if(PZ==8)return brazoB(p);if(PZ==9)return punoP(p);p=gH(p);
+vec2 map(vec3 p){if(PZ==7)return brazoA(p);if(PZ==8)return brazoB(p);if(PZ==9)return punoP(p);if(PZ==13)return manoP(p);p=gH(p);
   if(PZ==1)return torso(p);if(PZ==2)return capa(p);if(PZ==3)return cuello(p);
   if(PZ==4){vec3 hc=vec3(0,1.56,0);float g=YAW>1.5?-.15:.22;p.xz=rt(-g)*p.xz;vec2 l=cabeza((p-hc)/1.15+hc-vec3(0,.01,.015)/1.15);l.x*=1.1;return l;}
   if(PZ==5){vec3 f=F0-K0;vec2 r=TR==2?pantalon(p,A0,K0,F0,.15):pierna(p,A0,K0,F0,.15),l=TR==2?pantalon(p,A1,K1,F1,-.35):pierna(p,A1,K1,F1,-.35);return l.x<r.x?l:r;}

@@ -6,6 +6,8 @@ import { Icono } from '../dibujos';
 import { cuenta, frase, nombre, numero, tecla } from '../nombres';
 import { Boton, Tecla } from '../piezas';
 import { COLOR_RAREZA } from '../textos';
+import { Combina } from '../../objetos/Piezas';
+import { combinaCon, conDeCerca } from '../../objetos/objetos';
 import { presion } from './Llevo';
 
 const iconoDe = (o: EndlessRewardOption) => o.itemId ?? (o.kind === 'heal' ? 'emergency_bread' : 'crumb_bag');
@@ -31,7 +33,7 @@ export default function Recompensa() {
       }) : s.rewardOptions.map((o, i) => {
         const def = o.itemId ? (o.kind === 'weapon' ? WEAPONS[o.itemId] : ITEMS[o.itemId]) : undefined;
         return <Boton key={i} id={'caja-' + i} tipo="limpio" className="mn-carta mn-caja" principal={i === 0} style={{ ['--r' as string]: COLOR_RAREZA[def?.rarity ?? 0] }} onClick={() => a.tomarRecompensa(i)}>
-          <span className="mn-carta-dibujo"><Icono id={iconoDe(o)} ancho={ico} /></span><b>{nombre(o.label)}</b><span className="mn-caja-texto">{frase(o.description)}</span>
+          <span className="mn-carta-dibujo"><Icono id={iconoDe(o)} ancho={ico} /></span><b>{nombre(o.label)}</b><span className="mn-caja-texto">{frase(o.description)}{o.itemId && conDeCerca(e, o.itemId) ? ` ${conDeCerca(e, o.itemId)}` : ''}</span>{o.itemId && <Combina l={combinaCon(e, o.itemId)} ancho={amplio ? 30 : 25} corto={!amplio} />}
           <span className="mn-caja-pie">{claseDe(o)}{def ? `, ${nombre(RARITY_NAMES[def.rarity]).toLowerCase()}` : o.amount && o.kind === 'crumbs' ? `, ${numero(o.amount)}` : ''}</span></Boton>;
       })}
     </div>

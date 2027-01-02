@@ -5,7 +5,7 @@ import { CAJAS_MUEBLES } from './cajasMuebles';
 
 export type WorldPropKind =
   | 'jaula' | 'caldera' | 'chest' | 'pedestal' | 'choice' | 'event'
-  | 'shop_stand' | 'gun_van' | 'cafe_counter' | 'tendero' | 'soborno' | 'olla';
+  | 'shop_stand' | 'gun_van' | 'cafe_counter' | 'tendero' | 'soborno' | 'taller' | 'olla';
 
 export interface WorldRect {
   x:number;
@@ -146,6 +146,7 @@ export function specialSolidRects(roomType:RoomType,content:RoomContent):WorldRe
   if(content.event)pon('event',cuerpo(content.event.x,content.event.y,-4,16,20,45));
   // La olla de tamales, de las asas para adentro.
   if(content.olla)pon('olla',cuerpo(content.olla.x,content.olla.y,-19,-17,19,12));
+  if(content.taller)pon('taller',cuerpo(content.taller.x,content.taller.y,-27,4,27,25));
   if(content.soborno)pon('soborno',cuerpo(content.soborno.x,content.soborno.y,-13,1,13,16));
   if(roomType===RoomType.GUN_VAN){pon('gun_van',cuerpo(medio,80,-97,0,81,80));pon('tendero',cuerpo(medio+88,134,-1,-2,19,19));}
   if(content.cafe)pon('cafe_counter',cuerpo(medio,78,-110,-6,110,68));

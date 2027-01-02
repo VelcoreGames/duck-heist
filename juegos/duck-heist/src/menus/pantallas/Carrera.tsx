@@ -1,19 +1,22 @@
 import { useState, type ReactNode } from 'react';
 import { compa, escogido } from '../../banda/banda';
-import { careerAchievements, contractDefinitions, contractProgress } from '../../game/career';
+import { contractDefinitions, contractProgress } from '../../game/career';
 import { CATALOG } from '../../game/catalog';
+import { getSkin, SKINS } from '../../game/data';
+import { logros } from '../../logros/logros';
 import { DIFFICULTY_MODES } from '../../game/engine';
 import { FLOOR_NAMES_ES } from '../../game/i18n';
 import type { RunHistoryEntry } from '../../game/types';
 import { playUiMove } from '../../game/audio';
 import { useMenus } from '../contexto';
-import { Icono, Pollito, Sirenas } from '../dibujos';
+import { Icono, Moneda, Pollito, Sirenas } from '../dibujos';
 import { Escenario, Foro } from '../escenario';
 import { Signo } from '../iconos';
-import { Avance, Dato, Pantalla, Pestanas } from '../piezas';
+import { Avance, Boton, Dato, Pantalla, Pestanas } from '../piezas';
 import { cuenta, nombre, numero, tiempo } from '../nombres';
 import { TOPE, yaGano } from '../../sebusca/sebusca';
 import { DIFICULTAD, dureza } from '../textos';
+import { leeSucursal } from '../../sucursal/marcas';
 import { leeTren } from '../../tren/marcas';
 import { Banco } from './Plan';
 
@@ -22,8 +25,8 @@ const FICHA = new Map(CATALOG.map(c => [c.id, c]));
 const MODO = { heist: 'Atraco', endless: 'Sin fin', daily: 'Desafío diario' };
 const AZUL = '#7db4ff';
 
-const parte = (r: RunHistoryEntry) => r.lugar ? `el tramo ${r.floor} del tren` : `el piso ${r.floor}`;
-const fin = (r: RunHistoryEntry) => r.outcome === 'victory' ? r.lugar ? '¡Te llevaste a la Masa Madre!' : '¡Te llevaste el Pan Dorado!' : r.mode === 'endless' ? `Llegaste a la ronda ${numero(r.round)}`
+const parte = (r: RunHistoryEntry) => r.lugar === 'tren' ? `el tramo ${r.floor} del tren` : `el piso ${r.floor}${r.lugar ? ' de la sucursal' : ''}`;
+const fin = (r: RunHistoryEntry) => r.outcome === 'victory' ? r.lugar === 'sucursal' ? '¡Te llevaste los ahorros!' : r.lugar ? '¡Te llevaste a la Masa Madre!' : '¡Te llevaste el Pan Dorado!' : r.mode === 'endless' ? `Llegaste a la ronda ${numero(r.round)}`
   : r.outcome === 'abandoned' ? `Lo dejaste en ${parte(r)}` : `Te atraparon en ${parte(r)}`;
 /** El identificador de cada atraco empieza con la hora en que terminó. */
 const cuando = (r: RunHistoryEntry) => {
@@ -34,7 +37,7 @@ const cuando = (r: RunHistoryEntry) => {
 
 /** Tu carrera: a un lado la hoja que ves, al otro lo que escogiste de ella. */
 export default function Carrera() {
-  const { e, mando, amplio } = useMenus(), [, pinta] = useState(0), c = e.career, hoja = HOJAS[e.careerTab]?.id ?? 'resumen';
+  const { e, a, mando, amplio } = useMenus(), [, pinta] = useState(0), c = e.career, hoja = HOJAS[e.careerTab]?.id ?? 'resumen';
   const [donde, setDonde] = useState<Record<string, number>>({}), quien = compa(escogido(e)), aspecto = quien.id === 'pollito' ? e.equippedSkin : quien.id;
   /** Con la selección encima o al tocarlo, eso es lo que sale en el escenario. */
   const elige = (i: number) => { const va = () => setDonde(d => d[hoja] === i ? d : { ...d, [hoja]: i }); return { onFocus: () => { if (mando.teclas) va(); }, onClick: () => { va(); playUiMove(); } }; };
@@ -43,13 +46,13 @@ export default function Carrera() {
   const foro = (arriba: ReactNode, abajo: ReactNode, clave: string, color = AZUL) => <Escenario fondo={<Foro tono="carrera" color={color} alto={amplio ? .5 : .44} clave={clave}>{arriba}</Foro>}>{abajo}</Escenario>;
   const vacio = (texto: string) => <p className="mn-vacio">{texto}</p>;
   // Las veces que ganaste incluyen las del tren, que tienen su propia cuenta.
-  const tren = leeTren(), panes = Math.max(0, c.wins - tren.salidas), veces = (n: number) => cuenta(n, 'vez', 'veces');
+  const tren = leeTren(), corta = leeSucursal(), panes = Math.max(0, c.wins - tren.salidas), veces = (n: number) => cuenta(n, 'vez', 'veces');
   let dentro: ReactNode, escenario: ReactNode;
 
   if (hoja === 'resumen') {
     const datos: [string, string][] = [['Atracos', numero(c.runs)], ['Te atraparon', numero(c.deaths)], ['Los dejaste', numero(c.abandoned)], ['Tiempo jugado', tiempo(c.totalPlayFrames)],
       ['Guardias derrotados', numero(c.totalEnemies)], ['Jefes derrotados', numero(c.totalBosses)], ['Salas limpias', numero(c.totalRooms)], ['Daño que hiciste', numero(c.totalDamage)],
-      ['Corazones perdidos', numero(c.totalDamageTaken)], ['Mejor ronda sin fin', c.bestEndlessRound ? numero(c.bestEndlessRound) : '–'], ...(tren.tramo ? [[tren.salidas ? 'Masa Madre' : 'En el tren', tren.salidas ? veces(tren.salidas) : `Tramo ${tren.tramo} de 4`] as [string, string]] : []), ...(yaGano(e) ? [['Se busca', `${e.seBusca.ganados.length} de ${TOPE}`] as [string, string]] : [])];
+      ['Corazones perdidos', numero(c.totalDamageTaken)], ['Mejor ronda sin fin', c.bestEndlessRound ? numero(c.bestEndlessRound) : '–'], ...(tren.tramo ? [[tren.salidas ? 'Masa Madre' : 'En el tren', tren.salidas ? veces(tren.salidas) : `Tramo ${tren.tramo} de 4`] as [string, string]] : []), ...(corta.piso ? [[corta.rotos ? 'Cochinitos rotos' : 'En la sucursal', corta.rotos ? numero(corta.rotos) : `Piso ${corta.piso} de 3`] as [string, string]] : []), ...(yaGano(e) ? [['Se busca', `${e.seBusca.ganados.length} de ${TOPE}`] as [string, string]] : [])];
     dentro = <dl className="mn-resumen">{datos.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>;
     escenario = foro(heroe, <div className="mn-letrero"><small>{panes ? 'Pan Dorado' : tren.salidas ? 'Masa Madre' : 'Tu mejor atraco'}</small><b>{panes ? `Te lo llevaste ${veces(panes)}` : tren.salidas ? `Te la llevaste ${veces(tren.salidas)}` : c.bestFloor ? `Llegaste al piso ${c.bestFloor}` : 'Está por venir'}</b>
       <p>{panes || tren.salidas ? '¡Y va por más!' : c.bestFloor ? `${nombre(FLOOR_NAMES_ES[c.bestFloor - 1])}. El Pan Dorado está en el 6.` : 'Termina uno y aquí lo verás.'}</p></div>, 'resumen');
@@ -80,7 +83,7 @@ export default function Carrera() {
     dentro = <div className="mn-lista">{DIFFICULTY_MODES.map((m, n) => { const x = c.difficulty[m]; return <button key={m} type="button" data-id={'record-' + m} data-principal={n === i ? '' : undefined} aria-pressed={n === i} className="mn-fila mn-record" {...elige(n)}>
       <span><b>{DIFICULTAD[n].nombre}</b><small>{x.runs ? `${cuenta(x.runs, 'atraco', 'atracos')}, ${cuenta(x.wins, 'ganado', 'ganados')}` : 'Sin jugar'}</small></span><Sirenas cuantas={n + 1} ancho={amplio ? 30 : 20} /></button>; })}</div>;
     escenario = <Escenario fondo={<Banco corto nivel={i + 1} aspecto={aspecto} piso={d.bestFloor ? d.bestFloor - 1 : undefined} clave={`${i}|${d.bestFloor}|${aspecto}`} />}><dl className="mn-marcas" key={i}>
-      <Dato nombre={tren.salidas ? 'Mejor tiempo, banco' : 'Mejor tiempo'}>{tiempo(d.bestTime)}</Dato>{tren.salidas > 0 && <Dato nombre="Mejor tiempo, tren">{tiempo((tren.tiempos[DIFFICULTY_MODES[i]] ?? 0) * 60)}</Dato>}<Dato nombre="Sin fin">{d.bestEndlessRound ? `Ronda ${numero(d.bestEndlessRound)}` : '–'}</Dato></dl></Escenario>;
+      <Dato nombre={tren.salidas || corta.rotos ? 'Mejor tiempo, banco' : 'Mejor tiempo'}>{tiempo(d.bestTime)}</Dato>{tren.salidas > 0 && <Dato nombre="Mejor tiempo, tren">{tiempo((tren.tiempos[DIFFICULTY_MODES[i]] ?? 0) * 60)}</Dato>}{corta.rotos > 0 && <Dato nombre="Mejor tiempo, sucursal">{tiempo((corta.tiempos[DIFFICULTY_MODES[i]] ?? 0) * 60)}</Dato>}<Dato nombre="Sin fin">{d.bestEndlessRound ? `Ronda ${numero(d.bestEndlessRound)}` : '–'}</Dato></dl></Escenario>;
   } else if (hoja === 'arsenal') {
     const max = amplio ? 10 : 8, armas = Object.entries(c.weapons).sort((x, y) => y[1].runs - x[1].runs || y[1].kills - x[1].kills).slice(0, max);
     const cosas = Object.entries(c.items).filter(([id]) => FICHA.has(id)).sort((x, y) => y[1].runs - x[1].runs).slice(0, max), todo = [...armas.map(([id, w]) => ({ id, veces: w.runs, guardias: w.kills as number | null })), ...cosas.map(([id, w]) => ({ id, veces: w.runs, guardias: null }))];
@@ -99,10 +102,13 @@ export default function Carrera() {
         <span><b>{nombre(d.name)}</b><Avance parte={d.n / d.target} /><small>{d.listo ? 'Cobrado' : `${numero(d.n)} de ${numero(d.target)}`}</small></span>{d.listo ? <Signo de="bien" ancho={amplio ? 28 : 20} color={k === i ? '#1d1026' : '#9df07a'} /> : <strong>+{d.reward}</strong>}</button>)}</div></section>)}</div>;
     escenario = foro(x.listo ? <Signo key={x.id} de="bien" ancho={amplio ? 176 : 96} color="#9df07a" /> : <Icono key={x.id} id="golden_crumb" ancho={amplio ? 170 : 92} />, <div className="mn-letrero" key={x.id}><small>{x.listo ? 'Cobrado' : <>Vale {cuenta(x.reward, 'moneda', 'monedas')}</>}</small><b>{nombre(x.name)}</b><p>{x.description}{!x.listo && ' Se cobra solo al terminar un atraco.'}</p></div>, x.id, x.listo ? '#9df07a' : '#ffc23a');
   } else {
-    const lista = careerAchievements(e), i = cual(lista.length), x = lista[i], parte = (l: typeof x) => { const [n, d] = l.progress.split('/').map(Number); return { n, d }; }, q = parte(x);
-    dentro = <div className="mn-logros mn-desliza" data-desliza>{lista.map((l, k) => { const { n, d } = parte(l); return <button key={l.id} type="button" className="mn-fila mn-logro" data-id={'logro-' + k} data-principal={k === i ? '' : undefined} data-listo={l.unlocked || undefined} aria-pressed={k === i} {...elige(k)}>
-      <Signo de="carrera" ancho={amplio ? 40 : 28} color={k === i ? '#1d1026' : l.unlocked ? '#ffc23a' : '#7a6a88'} /><span><b>{nombre(l.name)}</b>{l.unlocked ? <small>¡Logrado!</small> : <Avance parte={n / d} />}</span></button>; })}</div>;
-    escenario = foro(<Signo key={x.id} de="carrera" ancho={amplio ? 192 : 112} color={x.unlocked ? '#ffc23a' : '#8a7598'} />, <div className="mn-letrero" key={x.id}><small>{x.unlocked ? '¡Logrado!' : `${numero(Math.floor(q.n))} de ${numero(q.d)}`}</small><b>{nombre(x.name)}</b><p>{x.description}</p></div>, x.id, x.unlocked ? '#ffc23a' : '#54356f');
+    const lista = logros(e), i = cual(lista.length), x = lista[i], hechos = lista.filter(l => l.ya).length, nuevos = e.logrosNuevos?.ids ?? [];
+    dentro = <><p className="mn-logros-van"><b>{hechos} de {lista.length}</b> logrados. Dan monedas o ropa que no se compra. Con amigos no avanzan.</p>
+      <div className="mn-logros mn-desliza" data-desliza>{lista.map((l, k) => <button key={l.id} type="button" className="mn-fila mn-logro" data-id={'logro-' + k} data-principal={k === i ? '' : undefined} data-listo={l.ya || undefined} aria-pressed={k === i} aria-label={`${l.nombre}. ${l.ya ? 'Logrado' : `${numero(l.lleva)} de ${numero(l.de)}`}`} {...elige(k)}>
+      <i className="mn-logro-dibujo">{l.ropa ? <Pollito aspecto={l.ropa} ancho={amplio ? 58 : 40} /> : <Signo de="carrera" ancho={amplio ? 40 : 28} color={k === i ? '#1d1026' : l.ya ? '#ffc23a' : '#7a6a88'} />}</i><span><b>{l.nombre}</b>{l.ya ? <small>{nuevos.includes(l.id) ? '¡Nuevo!' : '¡Logrado!'}</small> : <Avance parte={l.lleva / l.de} />}</span></button>)}</div></>;
+    escenario = foro(x.ropa ? <Pollito key={x.id} aspecto={x.ropa} ancho={amplio ? 216 : 112} vida style={{ marginBottom: amplio ? -18 : -9 }} /> : <Signo key={x.id} de="carrera" ancho={amplio ? 176 : 96} color={x.ya ? '#ffc23a' : '#8a7598'} />, <><div className="mn-letrero" key={x.id}><small>{x.ya ? '¡Logrado!' : `Llevas ${numero(x.lleva)} de ${numero(x.de)}`}</small><b>{x.nombre}</b><p>{x.dice}</p>
+      <p className="mn-logro-da">{x.ya ? 'Te dio' : 'Da'} {x.ropa ? <b>el {nombre(getSkin(x.ropa).name, true)}</b> : <><b>{numero(x.monedas ?? 0)}</b><Moneda ancho={amplio ? 24 : 18} /></>}</p></div>
+      {x.ropa && e.unlockedSkins.includes(x.ropa) && <Boton id="al-armario" tipo="oro" onClick={() => { a.abrir('armario'); a.verAspecto(SKINS.findIndex(s => s.id === x.ropa)); }}>Ver en el armario</Boton>}</>, x.id, x.ya ? '#ffc23a' : '#54356f');
   }
   return <Pantalla clase="carrera" acento={AZUL} riel="carrera" titulo="Carrera" nota={amplio ? `${cuenta(c.runs, 'atraco', 'atracos')} hasta hoy` : undefined} monedas={hoja === 'encargos' ? e.totalGoldenCrumbs : undefined} escenario={escenario}>
     <Pestanas nombre="Hojas de tu carrera" lista={HOJAS} activa={hoja} alCambiar={id => { e.careerTab = HOJAS.findIndex(h => h.id === id); playUiMove(); pinta(n => n + 1); }} />

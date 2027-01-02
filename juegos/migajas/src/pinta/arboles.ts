@@ -62,7 +62,7 @@ export function arbol(v: number, b: Bioma) {
     case 'volcan': pelon(CARBON, 7.5); for (let y = 30; y < 150; y++) for (let x = 20; x < 116; x++) if (f.lee(x, y) >>> 24 && Math.abs(nube(x / 5, y / 11, v + 2) - .5) < .035 && nube(x / 16, y / 20, v) > .46) f.p(x, y, LAVA[Math.min(7, 3 + Math.round(nube(x / 3, y / 3, 5) * 4))]); break;
     default: frondoso(K);
   }
-  f.orilla(tinta); pie(f, yerba(b), 152, v, 48, 60, 74, 84); return conSombra(f, sombra, 16, sombra < 30 ? 6 : 12, -4);
+  f.encoge(.88).orilla(tinta); pie(f, yerba(b), f.ay, v, 42, 53, 65, 74); return conSombra(f, sombra, 16, sombra < 30 ? 6 : 12, -4);
 }
 /** La planta que solo se da en cada clima, con su cosecha o ya cortada. */
 export function fruto(b: Bioma, con: boolean) {
@@ -76,7 +76,7 @@ export function fruto(b: Bioma, con: boolean) {
     case 'volcan': { const V = r5('#14251a', '#234029', '#3a6138', '#5b8549', '#8bac68'); f.tubo([[34, 59], [33, 46], [36, 32]], [2.6, 2, 1.2], R.corteza); follaje(f, [[34, 19, 14, 10], [18, 30, 12, 9], [50, 29, 12, 9], [34, 37, 17, 11]], V, a, { hoja: 4.2 }); if (con) for (const [x, y, d] of [[12, 34, -1], [22, 38, 1], [30, 24, -1], [33, 42, 1], [43, 39, -1], [54, 34, 1], [40, 18, 1], [26, 15, -1], [48, 24, 1]]) { f.tubo([[x, y], [x + d, y + 5], [x + d * 3, y + 10]], [1.9, 1.7, .5], r5('#6e1210', '#a81e18', '#d8342a', '#ec5a44', '#ff9a80'), { sube: 0 }); f.p(x, y - 1, V[3]).p(x, y - 2, V[3]).p(x - 1, y + 2, hex('#ffb0a0')); } break; }
     default: follaje(f, [[34, 30, 20, 16]], H, a);
   }
-  f.orilla(mezcla(TINTA, b === 'pantano' ? hex('#0f2a28') : H[0], .3)); if (b !== 'otono') pie(f, yerba(b), 60, 4, 14, 24, 44, 54); return conSombra(f, 26, 8, 1, -3);
+  f.encoge(.86, .8).orilla(mezcla(TINTA, b === 'pantano' ? hex('#0f2a28') : H[0], .3)); if (b !== 'otono') pie(f, yerba(b), f.ay, 4, 12, 21, 38, 46); return conSombra(f, 26, 8, 1, -3);
 }
 /** Racimo de plátanos: manos de dedos curvos que se encogen hacia la punta. */
 export function racimo(f: Lienzo, x: number, y: number, n: number) { f.tubo([[x - 4, y - 4], [x, y], [x, y + n * 7 + 3]], [1.6, 1.7, 1], R.hoja); for (let k = n - 1; k >= 0; k--) { const an = 8.6 - k * .9, Y = y + 4 + k * 6.4; for (const d of [-1, 1, -.62, .62, -.2, .25]) f.tubo([[x + d * 2.4, Y - 2.6], [x + d * an, Y + 1.6 - Math.abs(d)], [x + d * (an + .6), Y + 6.4 - Math.abs(d) * 2.6]], [1.2, 2.1, .7], R.platano, { sube: d < 0 ? .12 : -.22, contraste: 1.5 }); for (const d of [-1, -.2, .62]) f.p(x + d * (an + .6), Y + 7 - Math.abs(d) * 2.6, R.platano[0]); } }
@@ -92,9 +92,9 @@ export function palmera(v: number, fruta: boolean, b: Bioma) {
   };
   for (const [g, l, c, t] of [[-2.3, 42, 20, 2], [-.85, 42, 20, 2], [-1.57, 30, 3, 2], [2.96, 56, 38, 2], [.18, 56, 38, 2], [2.3, 44, 33, 3], [.85, 44, 33, 3], [-2.75, 52, 25, 5], [-.4, 52, 25, 5], [1.6, 20, 27, 3], [-2.05, 32, 7, 5], [-1.1, 32, 7, 5]] as const) penca(g, l, c, t);
   if (fruta) for (const s of [-1, 1]) racimo(f, cx + s * 11, cy + 2, 3); else for (const [x, y] of [[-6, 6], [5, 8], [-1, 4]]) f.bola(cx + x, cy + y, 5, 4.8, R.cuero);
-  f.orilla(mezcla(TINTA, Hh[0], .3)); pie(f, yerba(b), 140, v, 54, 64, 80, 88); return conSombra(f, 26, 9, 2, -4);
+  f.encoge(.9).orilla(mezcla(TINTA, Hh[0], .3)); pie(f, yerba(b), f.ay, v, 49, 58, 72, 79); return conSombra(f, 26, 9, 2, -4);
 }
 export function arbusto(fruta: boolean, b: Bioma) {
   const f = new Lienzo(62, 58, 31, 52), H = b === 'sabana' ? R.hoja : b === 'sakura' || b === 'otono' || b === 'nevado' ? TINTES[b].verde : b === 'volcan' ? R.ceniza : TINTES[b].hojas[b === 'desierto' ? 1 : 0], a = azar(5); follaje(f, [[31, 17, 15, 12], [16, 26, 13, 12], [46, 26, 13, 12], [31, 31, 17, 13], [18, 39, 15, 10], [43, 39, 15, 10]], H, a, { hoja: 3.6 });
-  if (fruta) for (const [x, y] of [[14, 24], [29, 12], [43, 21], [22, 34], [36, 30], [50, 36], [12, 40], [32, 43], [44, 45], [24, 21]]) for (const [p, q] of [[0, 0], [4, 1], [1, 4]]) { f.bola(x + p, y + q, 2.5, 2.5, R.baya, { trama: 0, sube: .3 }); f.p(x + p - 1, y + q - 1, R.baya[4]); } if (b === 'nevado') nieva(f, 4, 3); f.orilla(mezcla(TINTA, H[0], .3)); pie(f, H, 52, 3, 8, 20, 42, 54); return conSombra(f, 27, 8);
+  if (fruta) for (const [x, y] of [[14, 24], [29, 12], [43, 21], [22, 34], [36, 30], [50, 36], [12, 40], [32, 43], [44, 45], [24, 21]]) for (const [p, q] of [[0, 0], [4, 1], [1, 4]]) { f.bola(x + p, y + q, 2.5, 2.5, R.baya, { trama: 0, sube: .3 }); f.p(x + p - 1, y + q - 1, R.baya[4]); } if (b === 'nevado') nieva(f, 4, 3); f.encoge(.88, .82).orilla(mezcla(TINTA, H[0], .3)); pie(f, H, f.ay, 3, 7, 18, 37, 47); return conSombra(f, 27, 8);
 }

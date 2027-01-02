@@ -64,11 +64,15 @@
 .am-tarjeta p{font-size:max(19px,var(--txt));line-height:1.25}
 .am-tarjeta p b{display:block;overflow:hidden;text-overflow:ellipsis;font:400 36px/1 var(--letra);color:#6cc8ff}
 .am-tarjeta div{display:flex;gap:10px}
+.am-tarjeta.es-logros{box-shadow:inset 0 7px 0 var(--oro)}
+.am-tarjeta.es-logros p b{color:var(--oro);white-space:normal;text-wrap:balance}
 [data-acomodo=compacto] .am-tarjeta{left:16px;right:10px;top:calc(62px + var(--it));gap:8px;padding:8px 9px 10px 10px;box-shadow:inset 0 4px 0 #6cc8ff}
 [data-acomodo=compacto] .am-tarjeta>.mn-px{margin-bottom:-10px}
 [data-acomodo=compacto] .am-tarjeta p{font-size:var(--chico)}
 [data-acomodo=compacto] .am-tarjeta p b{font-size:24px}
 [data-acomodo=compacto] .am-tarjeta div{gap:6px}
+[data-acomodo=compacto] .am-tarjeta.es-logros .mn-boton{min-width:60px}
+[data-acomodo=compacto] .am-tarjeta.es-logros{box-shadow:inset 0 4px 0 var(--oro)}
 [data-acomodo=compacto] .am-tarjeta .mn-boton{padding:0 11px 2px}
 
 /* ---- la sala de espera: el lugar entero es el botón */

@@ -1,6 +1,7 @@
 // Lo que hace distinta a cada arma: el gatillo, la carga, el calor, los empujones y lo que dejan en el piso.
 // El vuelo y los golpes siguen en el motor (pasoBala); aquí solo está lo que cambia de un arma a otra.
-import { WEAPONS } from '../game/data';
+import { WEAPONS, type WeaponDef } from '../game/data';
+import { combo } from './combos';
 import type { BuildEffects } from '../game/itemRules';
 import type { Enemy, GameEngine, Projectile, RoomContent } from '../game/types';
 
@@ -8,7 +9,7 @@ type Caminar = (dx: number, dy: number) => boolean;
 const arma = (e: GameEngine) => { const p = e.player; return p.weapons[p.activeWeapon] ?? p.weapons[0] ?? WEAPONS.quack_blaster; };
 
 /** Suelta la carga y apaga el rayo sin disparar: al pausar, cambiar de arma o de sala, y al morir. */
-export function sueltaArma(e: GameEngine) { e.player.charge = 0; e.player.cargando = null; e.player.tajo = null; e.rayo = null; }
+export function sueltaArma(e: GameEngine) { e.player.charge = 0; e.player.cargando = null; e.player.tajo = null; e.player.repite = null; e.rayo = null; }
 
 /** Calor por disparo, y cuánto baja en cada cuadro sin disparar. */
 const CALOR: Record<string, number> = { feather_gun: 2.6, quack_laser: 2.1, mixer_saw: 1.9, brulee_torch: 1.7 }, ENFRIA = 1.2, DESCANSO = 44;
@@ -30,7 +31,7 @@ export function gatillo(e: GameEngine, b: BuildEffects, x: number, y: number): {
   if (!w.carga) { p.charge = 0; p.cargando = null; return aprieta && lista && cabe(e, w.enElAire) ? { x, y, carga: 1 } : null; }
   if (aprieta) {
     if (!lista) return null;
-    p.charge = Math.min(w.carga, p.charge + b.fireRate * (p.fireBoost > 0 ? p.fireBoostPower : 1)); p.cargando = { x, y, arma: w.id, cuadro: e.frame };
+    p.charge = Math.min(w.carga, p.charge + b.fireRate * (p.fireBoost > 0 ? p.fireBoostPower : 1) * (w.id === 'plasma_baker' && combo(e, 'horno_de_gas') ? 1.3 : 1)); p.cargando = { x, y, arma: w.id, cuadro: e.frame };
     if (p.charge < w.carga) return null;
   }
   if (!p.cargando) { p.charge = 0; return null; }
@@ -39,9 +40,9 @@ export function gatillo(e: GameEngine, b: BuildEffects, x: number, y: number): {
 const cabe = (e: GameEngine, max?: number) => !max || e.projectiles.reduce((n, q) => n + (q.principal ? 1 : 0), 0) < max;
 
 /** Calienta el arma con cada tiro y dice cuánto se abre (en radianes). */
-export function calienta(e: GameEngine, id: string): number {
-  const p = e.player; if (!seCalienta(id)) return 0;
-  p.heat = Math.min(100, p.heat + CALOR[id]);
+export function calienta(e: GameEngine, w: WeaponDef): number {
+  const p = e.player, id = w.id; if (!seCalienta(id) || w.hace?.frio) return 0;
+  p.heat = Math.min(100, p.heat + CALOR[id] * (id === 'mixer_saw' && combo(e, 'masa_aguada') ? .5 : 1));
   if (seAhoga(id)) { if (p.heat >= 100) { p.overheat = DESCANSO; p.heat = 0; } return 0; }
   return .13 * p.heat / 100;
 }
@@ -54,17 +55,18 @@ export function frena(g: Enemy, poder: number, cuadros: number) {
 }
 
 /** Lo propio de cada arma sobre la bala recién hecha. `tiro` es el número de disparo y `n` el lugar de la bala en él. */
-export function visteBala(q: Projectile, id: string, tiro: number, n: number, carga: number) {
-  const w = WEAPONS[id];
+export function visteBala(q: Projectile, w: WeaponDef, tiro: number, n: number, carga: number) {
+  const id = w.id, h = w.hace;
   if (w.busca) q.busca = true;
   if (w.enElAire) q.principal = n === 0;
-  if (id === 'quack_blaster' && tiro % 6 === 0) { q.graznido = true; q.type = 'graznido'; q.radius = (q.radius ?? 3) + 4; }
+  if (id === 'quack_blaster' && tiro % (h?.graznido ?? 6) === 0) { if (h?.graznido) q.damage *= 2; q.graznido = true; q.type = 'graznido'; q.radius = (q.radius ?? 3) + 4; }
   if (id === 'egg_cannon') q.alRomper = 'huevo';
   if (id === 'bread_boomerang') q.radius = (q.radius ?? 3) + 3;
   if (id === 'popcorn_pot') { q.alRomper = 'palomitas'; q.radius = (q.radius ?? 3) + 3; }
   if (w.salta) q.salta = w.salta;
   if (id === 'brulee_torch') q.radius = 4;
   if (id === 'plasma_baker') { q.alRomper = 'brasa'; q.radius = 4 + carga * 6; }
+  if (!h) return; q.hace = h; if (h.talla) q.radius = (q.radius ?? 3) * h.talla; if (h.lumbre) q.alRomper = 'brasa';
 }
 
 /** Avienta a un guardia. A los jefes no; los pesados se mueven la mitad. */
@@ -92,11 +94,11 @@ export function resbala(g: Enemy): boolean {
 /** Charco de huevo o brasas donde se rompe la bala. Hay un máximo y no se enciman. */
 export function rompe(content: RoomContent, q: Projectile) {
   if (!q.alRomper || q.deOtro || q.alRomper === 'palomitas') return;
-  const kind = q.alRomper === 'huevo' ? 'huevo' as const : 'fire' as const, radius = kind === 'huevo' ? 26 : 18, life = kind === 'huevo' ? 300 : 150;
+  const kind = q.alRomper === 'huevo' ? 'huevo' as const : 'fire' as const, radius = kind === 'huevo' ? q.hace?.charco ?? 26 : 18, life = kind === 'huevo' ? 300 : 150;
   const mios = content.puddles.filter(p => !p.ajeno && p.kind === kind && p.radius === radius), cerca = mios.find(p => Math.hypot(p.x - q.x, p.y - q.y) < radius * 1.5);
   if (cerca) { cerca.life = life; return; }
   if (mios.length >= 4) content.puddles.splice(content.puddles.indexOf(mios[0]), 1);
-  content.puddles.push({ x: q.x, y: q.y, life, kind, radius });
+  content.puddles.push({ x: q.x, y: q.y, life, kind, radius, ...(q.hace?.lumbre ? { golpe: 10 } : null) });
 }
 
 /** La olla truena: palomitas para todos lados. A quien le dio la olla ya no le vuelven a dar. */

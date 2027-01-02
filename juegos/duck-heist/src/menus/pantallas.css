@@ -120,11 +120,11 @@
 [data-acomodo=compacto] .mn-codigo input{height:26px;font-size:21px;border-bottom-width:2px}
 [data-acomodo=compacto] .mn-codigo input[data-largo]{font-size:18px;letter-spacing:-.4px}
 /* Adónde vas: el banco o el tren. En PC, un renglón arriba de las dificultades; en el celular, junto al título. */
-.mn-lugares{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:16px}
-.mn-lugar{min-height:64px;padding:4px 24px;gap:16px}
-.mn-lugar b{font-size:36px}
+.mn-lugares{flex:none;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:12px}
+.mn-lugar{justify-content:center;min-height:64px;padding:4px 10px;gap:12px}
+.mn-lugar b{font-size:32px}
 .mn-lugar[aria-pressed=true]{color:var(--noche);background-color:var(--acento)}
-[data-acomodo=compacto] .mn-lugares{align-self:center;margin-left:auto;grid-template-columns:repeat(2,92px);gap:9px}
+[data-acomodo=compacto] .mn-lugares{align-self:center;margin-left:auto;grid-template-columns:1fr .9fr 1.2fr;gap:9px;width:min(338px,100%)}
 [data-acomodo=compacto] .mn-lugar{justify-content:center;min-height:var(--dedo);padding:0 6px 2px;text-align:center}
 [data-acomodo=compacto] button.mn-lugar:is([aria-pressed=true],[aria-pressed=false]){padding:0 6px 2px}
 [data-acomodo=compacto] .mn-lugar b{font-size:25px}
@@ -264,7 +264,7 @@
 
 /* ---- armario */
 .mn-armario{--lado:464px}
-.mn-perchas{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(166px,1fr);gap:14px}
+.mn-perchas{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(170px,1fr);gap:14px}
 .mn-percha{position:relative;min-width:0;display:grid;justify-items:center;align-content:center;gap:6px;padding:10px 4px 11px;color:var(--crema);background-color:var(--n2);clip-path:var(--muesca)}
 .mn-percha:hover{background-color:var(--n3)}
 .mn-percha>.mn-px{margin:-12px 0 -3px}
@@ -399,6 +399,12 @@
 button.mn-fila[aria-pressed=true] .mn-avance{background-color:rgba(29,16,38,.28)}
 button.mn-fila[aria-pressed=true] .mn-avance i{background-color:var(--noche)}
 button.mn-encargo[aria-pressed=true]{padding-left:22px}
+.mn-logros-van{flex:none;font-size:var(--txt);color:var(--tenue)}
+.mn-logros-van b{font:400 27px/1 var(--letra);color:var(--oro)}
+.mn-letrero .mn-logro-da{display:flex;align-items:center;justify-content:center;gap:7px;color:var(--oro)}
+.mn-letrero .mn-logro-da b{font-size:26px;line-height:1}
+.mn-logro-dibujo{flex:none;width:58px;display:grid;place-items:center}
+.mn-logro[data-listo]:not([aria-pressed=true]){box-shadow:inset 5px 0 0 var(--oro)}
 .mn-logros{flex:1;min-height:0;display:grid;grid-auto-rows:max-content;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
 .mn-logro{min-height:88px;padding:12px 18px 14px;gap:16px}
 .mn-fila.mn-logro>span:not([class]){gap:10px}
@@ -437,6 +443,10 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 [data-acomodo=compacto] .mn-encargo b{font-size:19px}
 [data-acomodo=compacto] .mn-encargo strong{font-size:21px}
 [data-acomodo=compacto] button.mn-encargo[aria-pressed=true]{padding-left:14px}
+[data-acomodo=compacto] .mn-logro-dibujo{width:40px}
+[data-acomodo=compacto] .mn-logros-van{font-size:var(--chico)}
+[data-acomodo=compacto] .mn-logros-van b{font-size:20px}
+[data-acomodo=compacto] .mn-letrero .mn-logro-da b{font-size:19px}
 [data-acomodo=compacto] .mn-logros{gap:8px}
 [data-acomodo=compacto] .mn-logro{min-height:58px;padding:5px 10px 6px;gap:9px}
 [data-acomodo=compacto] .mn-fila.mn-logro>span:not([class]){gap:6px}
@@ -594,7 +604,10 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-mapa-ficha{width:100%}
 .mn-mapa-datos{width:100%;display:grid;gap:10px}
 .mn-mapa-datos li{display:flex;align-items:center;gap:14px;min-height:50px;padding:0 20px;background-color:var(--noche);font-size:var(--txt);text-align:left}
-.mn-mapa-datos li>.mn-px{width:30px;object-fit:contain}
+.mn-mapa-datos li>.mn-px{flex:none;width:30px;object-fit:contain}
+.mn-mapa-datos li>span{padding:9px 0 11px;line-height:1.22;text-wrap:balance}
+.mn-mapa-datos li b{margin-left:9px;white-space:nowrap;color:var(--oro)}
+[data-acomodo=compacto] .mn-mapa-datos li>span{padding:5px 0 6px;line-height:1.16}
 .mn-mapa-gps{width:100%;display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:10px}
 .mn-mapa-gps .mn-boton{padding:0 4px 3px;font-size:23px}
 .mn-mapa-gps .mn-boton[aria-pressed=true]{color:var(--noche);background-color:var(--oro);box-shadow:none}
@@ -637,6 +650,8 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-caja>b{font:400 34px/1 var(--letra);text-wrap:balance}
 .mn-caja:is(:hover,:focus) .mn-px{animation:mn-salta .3s steps(5)}
 .mn-caja-texto{font-size:max(18px,var(--txt));line-height:1.35;text-wrap:pretty}
+.mn-combina{font-size:max(18px,var(--txt));line-height:1.3;text-wrap:pretty}
+.mn-combina b{font:inherit;color:#8fe6c8}
 .mn-caja-pie{align-self:stretch;margin:auto -24px -24px;padding:12px 8px 15px;color:var(--noche);background-color:var(--r,var(--acento));font:400 24px/1 var(--letra)}
 .mn-caja[aria-disabled=true]{--r:var(--n4)}
 .mn-caja[aria-disabled=true] .mn-px{filter:saturate(.3) brightness(.6)}
@@ -645,6 +660,18 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-recompensa>.mn-boton{justify-self:center;min-width:340px}
 .mn-cambio .mn-carta{min-height:510px}
 .mn-cambio.es-activo .mn-carta{min-height:430px}
+.mn-niveles,.pt-nivel{display:inline-flex;gap:4px;vertical-align:middle}
+.mn-niveles i{width:20px;height:11px;background:var(--n4);box-shadow:inset 0 0 0 2px var(--n5,#5b4468)}
+.mn-niveles i[data-lleno]{background:var(--oro);box-shadow:inset 0 -3px 0 #d98f1d}
+.mn-niveles i[data-nuevo]{animation:mn-nivel .5s steps(6)}
+@keyframes mn-nivel{0%{transform:scale(2.2);background:#fff}60%{transform:scale(1.5);background:#fff3c4}100%{transform:none}}
+.mn-taller .mn-carta{min-height:500px}
+.mn-carta[data-subio]{animation:mn-sube .45s ease-out}
+@keyframes mn-sube{0%{transform:translateY(-10px);filter:brightness(1.7)}100%{transform:none;filter:none}}
+.mn-taller-nivel{display:flex;align-items:center;justify-content:center;gap:10px;color:var(--tenue)}
+:is(.mn-carta-dice,.mn-letrero.mn-ficha .mn-su-cambio) b{font:inherit;color:var(--oro)}
+[data-quieto] :is(.mn-niveles i[data-nuevo],.mn-carta[data-subio]){animation:none}
+[data-acomodo=compacto] .mn-niveles i{width:14px;height:8px}
 [data-acomodo=compacto] .mn-cartas-capa{padding-bottom:calc(12px + var(--ib))}
 [data-acomodo=compacto] .mn-recompensa .mn-titulo{padding-left:18px}
 [data-acomodo=compacto] .mn-cartas{grid-auto-columns:minmax(0,256px);gap:14px;padding:12px 16px}
@@ -660,6 +687,7 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 [data-acomodo=compacto] .mn-carta>p{font-size:var(--txt);line-height:1.3}
 [data-acomodo=compacto] .mn-caja{border-top-width:6px}
 [data-acomodo=compacto] .mn-caja>b{font-size:23px}
+[data-acomodo=compacto] .mn-combina{font-size:var(--chico);line-height:1.22}
 [data-acomodo=compacto] .mn-caja-texto{font-size:var(--chico);line-height:1.25}
 [data-acomodo=compacto] .mn-caja-pie{margin:auto -12px -11px;padding:6px 4px 9px;font-size:19px}
 [data-acomodo=compacto] .mn-recompensa .mn-carta{min-height:236px}
@@ -667,6 +695,13 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 [data-acomodo=compacto] .mn-recompensa>.mn-boton{min-width:240px}
 [data-acomodo=compacto] :is(.mn-cambio,.mn-cambio.es-activo) .mn-carta{min-height:0;height:calc(100% - 0px)}
 [data-acomodo=compacto] .mn-cambio .mn-cartas{align-content:stretch}
+/* Con el aviso de qué combina hace falta el lugar: el dibujo se hace chico y el aviso va en su propio tamaño. */
+[data-acomodo=compacto] .mn-cambio .mn-carta:has(.mn-combina) .mn-carta-dibujo{height:32px}
+[data-acomodo=compacto] .mn-cambio .mn-carta:has(.mn-combina) .mn-carta-dibujo canvas{width:42px!important;height:auto!important}
+[data-acomodo=compacto] .mn-carta>.mn-combina{font-size:var(--chico);line-height:1.2}
+[data-acomodo=compacto] .mn-taller .mn-carta{min-height:262px}
+[data-acomodo=compacto] .mn-taller .mn-cartas{grid-auto-columns:minmax(0,284px)}
+[data-acomodo=compacto] .mn-carta>.mn-taller-nivel{gap:7px;font-size:var(--chico)}
 
 /* ---- el ticket */
 .mn-fin{--lado:minmax(0,1fr);grid-template-columns:540px minmax(0,1fr)}

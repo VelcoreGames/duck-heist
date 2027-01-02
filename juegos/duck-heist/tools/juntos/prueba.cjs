@@ -5,6 +5,8 @@
 // Del tren (tren.cjs): trenes trentecho trenpasa trengente trenjefes trenmasa trenvuelve trentarde. "trenes" acepta N=2..4 y "trenjefes" va por partes: PARTE=0|1|2|3
 // Los jefes del banco (jefes.cjs): jefes. Va por partes: PARTE=pesados|acero|maquinas|maldicion|lucha|final
 // De la Rosca de Reyes (rosca.cjs): rosca roscaolla roscaseva roscatren roscafin. Las dos primeras y la última aceptan N=2..4
+// De la sucursal (sucursal.cjs): sucursales sucfin sucvuelve suctarde. La primera acepta N=2..4
+// Del taller de armas (taller.cjs): taller tallerpelea
 // "compartido" va por partes, que tardan: PARTE=pelea|tienda|celda|secreta|muebles. Con AL_REVES=1 abre la sala el celular.
 // "final" acepta N=2..4, CHICO=1, ANCHO, ALTO y NOMBRES=a,b,c,d. Las capturas quedan en CAPTURAS.
 const { equipo, espera, mira } = require('./equipo.cjs'), S = process.env.CAPTURAS || require('os').tmpdir(), [, , QUE, EXTRA = ''] = process.argv; let van = 0, mal = 0;
@@ -28,7 +30,7 @@ const PRUEBAS = {
     ok('el invitado no tiene Otra vez', (await b.locator('[data-id=otra]').count()) === 0); await a.locator('[data-id=otra]').click(); ok('otra vez: regresan a la sala', await hasta(async () => (await a.locator('.jt-sala').count()) && (await b.locator('.jt-sala').count()))); await empieza(q); await espera(600); const m = await Promise.all(q.ps.map(mira)); ok('segundo atraco, enteros y juntos', m.every(z => z.hp === 5 && z.n === 1 && z.gente.includes('Ana5 1Beto5')), m.map(z => [z.hp, z.n, z.gente])); return q;
   },
   async recarga() {
-    const q = await equipo(2, { extra: EXTRA }), [a, b] = q.ps; await empieza(q); await espera(500); await enPuerta(a); ok('pasan los dos', await hasta(async () => (await Promise.all(q.ps.map(mira))).every(m => m.n === 2 && !m.quietos))); await ev(b, () => { const e = window.juntos.engine; e.player.crumbs = 77; e.player.hp = 4; window.juntos.partida.guarda(); }); await espera(400);
+    const q = await equipo(2, { extra: EXTRA }), [a, b] = q.ps; await empieza(q); await espera(500); await enPuerta(a); ok('pasan los dos', await hasta(async () => (await Promise.all(q.ps.map(mira))).every(m => m.n === 2 && !m.quietos))); /* Los guardias se quedan quietos: aquí se prueba volver, no aguantar. */ await ev(a, () => { const e = window.juntos.engine; for (const g of e.contents.get(e.currentKey).enemies) g.stunned = 9e9; }); await ev(b, () => { const e = window.juntos.engine; e.player.crumbs = 77; e.player.hp = 4; window.juntos.partida.guarda(); }); await espera(400);
     const antes = await mira(a); await b.reload(); await b.getByRole('button', { name: /Volver a la sala/ }).click(); ok('el invitado regresa a su lugar', await hasta(async () => { const m = await mira(b).catch(() => null); return m?.estado === 'PLAYING' && m.k === antes.k && m.fase === 'juega' && m.gente.includes('Ana5'); }), await mira(b).catch(e => e.message)); ok('con lo que traía', await ev(b, () => window.juntos.engine.player.crumbs) === 77, await ev(b, () => [window.juntos.engine.player.crumbs, window.juntos.engine.player.hp])); await espera(700); let m = await Promise.all(q.ps.map(mira)); ok('ve los mismos guardias', m[0].g.map(g => g[0]).join() === m[1].g.map(g => g[0]).join() && m[0].g.length > 0, m.map(z => z.g)); await foto(b, 'invitado');
     await a.reload(); await espera(900); await foto(b, 'sin-dueño'); console.log('    al invitado:', await b.textContent('.jt-grande').catch(() => 'nada')); await a.getByRole('button', { name: /Volver a la sala/ }).click(); ok('quien abrió regresa y siguen', await hasta(async () => { const m = await Promise.all(q.ps.map(z => mira(z).catch(() => null))); return m.every(z => z?.fase === 'juega' && z.estado === 'PLAYING' && z.callado === 'no' && !z.quietos) && m[0].k === m[1].k && m[0].n === m[1].n; }, 20000), await Promise.all(q.ps.map(z => mira(z).catch(e => e.message)))); await espera(900); m = await Promise.all(q.ps.map(mira)); ok('mismos guardias después', m[0].g.map(g => g[0]).sort().join() === m[1].g.map(g => g[0]).sort().join(), m.map(z => z.g)); await foto(a, 'dueño'); await sinMenu(a); return q;
   },
@@ -176,6 +178,14 @@ PRUEBAS.final = async () => {
   const sale = await Promise.all(q.ps.map(p => ev(p, () => { const w = innerWidth, h = innerHeight; return [...document.querySelectorAll('.jt button, .jt h1, .jt h2, .jt li, [class^=jt-]')].filter(b => { const r = b.getBoundingClientRect(); return r.width && getComputedStyle(b).visibility !== 'hidden' && (r.left < -1 || r.right > w + 1 || (b.tagName === 'BUTTON' && !b.closest('[data-desliza]') && (r.top < -1 || r.bottom > h + 1))); }).map(b => b.className + ':' + b.textContent.slice(0, 20)); }))); ok('nada se sale de la pantalla', sale.every(l => !l.length), sale); ok('todos ven el final', (await Promise.all(q.ps.map(mira))).every(m => m.fase === 'fin')); return q;
 };
 
+// El reto del piso es el mismo para los dos y cada quien lo cumple por su lado. Los logros, como la carrera, son de quien juega solo.
+PRUEBAS.premios = async () => {
+  const q = await equipo(2, { extra: EXTRA }), [a, b] = q.ps, los = f => Promise.all(q.ps.map(p => ev(p, f))); await empieza(q); await espera(900); for (const p of q.ps) await ev(p, () => { window.juntos.engine.player.maxHp = window.juntos.engine.player.hp = 60; });
+  const r = await los(() => JSON.stringify(window.juntos.engine.run.reto)); ok('los dos traen el mismo reto', r[0] === r[1] && r[0]?.length > 12, r); ok('y los dos lo ven', await hasta(async () => (await los(() => !!document.querySelector('[data-pieza=reto]'))).every(Boolean), 9000)); await foto(a, 'reto-pc'); await foto(b, 'reto-cel');
+  const m = await los(() => window.juntos.engine.totalGoldenCrumbs); await ev(b, () => { const e = window.juntos.engine; e.stats.enemiesDefeated = 2000; }); await espera(2600); ok('los logros no avanzan con amigos', (await los(() => !window.juntos.engine.run.logrosDichos && !document.querySelector('[data-pieza=logro]'))).every(Boolean));
+  await ev(a, () => window.juntos.partida.termina()); await espera(1500); ok('ni se cobran al final', (await los(() => !localStorage.getItem('duckheist_logros'))).every(Boolean) && String(await los(() => window.juntos.engine.totalGoldenCrumbs)) === String(m), m); return q;
+};
+
 // Lo que es de todos y lo que es de cada quien: llaves, puertas, tienda, muebles, celda, bóveda, alerta, golpes, granadas.
 PRUEBAS.compartido = async () => {
   const q = await equipo(2, { extra: EXTRA }), [a, b] = q.ps; await empieza(q); await espera(500); const los = f => Promise.all(q.ps.map(p => ev(p, f)));
@@ -214,5 +224,5 @@ PRUEBAS.compartido = async () => {
   }
   return q;
 };
-for (const f of ['./tren.cjs', './rosca.cjs', './jefes.cjs']) Object.assign(PRUEBAS, require(f)({ equipo, espera, ok, hasta, ev, foto, cae, junto, sinMenu, EXTRA, U: process.env.U || 'http://127.0.0.1:5199' }));
+for (const f of ['./tren.cjs', './rosca.cjs', './jefes.cjs', './taller.cjs', './sucursal.cjs']) Object.assign(PRUEBAS, require(f)({ equipo, espera, ok, hasta, ev, foto, cae, junto, sinMenu, EXTRA, U: process.env.U || 'http://127.0.0.1:5199' }));
 (async () => { const q = await PRUEBAS[QUE](); const e = [...new Set(q.mal)]; console.log(QUE, `${van - mal} de ${van}`, e.length ? 'ERRORES ' + e.slice(0, 6).join('\n') : 'sin errores'); await q.cierra(); })().catch(e => { console.log(QUE, 'TRONÓ', e.message.slice(0, 600)); process.exit(1); });

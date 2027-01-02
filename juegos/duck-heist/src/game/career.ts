@@ -4,7 +4,7 @@ import type {
 } from './types';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { sanaNivel } from '../sebusca/sebusca';
-import { leeTren } from '../tren/marcas';
+import { apuntaLogros, cobraLogros } from '../logros/logros';
 
 const DIFFICULTIES:DifficultyMode[]=['easy','normal','hard','mad'];
 const METRICS:ContractMetric[]=['runs','wins','enemies','bosses','damage','rooms','endlessRuns'];
@@ -60,7 +60,7 @@ function normalizeHistory(raw:unknown):RunHistoryEntry[]{
       damage:finite(r.damage),damageTaken:finite(r.damageTaken),items:finite(r.items),weapons:finite(r.weapons),
       golden:finite(r.golden),seed:typeof r.seed==='string'?r.seed:'PAN-LEGACY',
       weaponIds:stringList(r.weaponIds),itemIds:stringList(r.itemIds),
-      activeItemId:typeof r.activeItemId==='string'?r.activeItemId:null,synergyIds:stringList(r.synergyIds),dailyScore:finite(r.dailyScore),nivel:mode==='heist'?sanaNivel(r.nivel)||undefined:undefined,lugar:mode==='heist'&&r.lugar==='tren'?'tren':undefined,
+      activeItemId:typeof r.activeItemId==='string'?r.activeItemId:null,synergyIds:stringList(r.synergyIds),dailyScore:finite(r.dailyScore),nivel:mode==='heist'?sanaNivel(r.nivel)||undefined:undefined,lugar:mode==='heist'&&(r.lugar==='tren'||r.lugar==='sucursal')?r.lugar:undefined,
     };
   });
 }
@@ -180,17 +180,18 @@ export function recordRun(engine:GameEngine,outcome:RunHistoryEntry['outcome']) 
     golden:engine.run.goldenEarned,seed:engine.run.seed,weaponIds,itemIds,activeItemId:engine.player.activeItem,
     synergyIds:[...engine.knownSynergies],dailyScore:engine.gameMode==='daily'?(engine.dailyResult?.score??engine.daily.score):0,nivel:engine.nivel||undefined,lugar:engine.run.lugar,
   };
-  // Los récords de piso y de tiempo son del banco: los del tren van aparte.
-  const enBanco=!entry.lugar;
+  // Los récords de piso y de tiempo son del banco: los del tren van aparte. La sucursal es un atraco corto: ganarla tampoco cuenta
+  // como victoria, para que no abra lo que se abre al llevarse el pan. Sus marcas van en su cajón.
+  const enBanco=!entry.lugar,corta=entry.lugar==='sucursal';
   engine.runHistory=[entry,...engine.runHistory].slice(0,12);
   const c=engine.career;
-  c.runs++;if(outcome==='victory')c.wins++;else if(outcome==='death')c.deaths++;else c.abandoned++;
+  c.runs++;if(outcome==='victory'){if(!corta)c.wins++;}else if(outcome==='death')c.deaths++;else c.abandoned++;
   if(engine.gameMode==='endless')c.endlessRuns++;
   c.totalEnemies+=entry.enemies;c.totalBosses+=entry.bosses;c.totalDamage+=entry.damage;c.totalDamageTaken+=entry.damageTaken;
   c.totalRooms+=engine.stats.roomsCleared;c.totalPlayFrames+=entry.time;if(enBanco)c.bestFloor=Math.max(c.bestFloor,entry.floor);
   c.bestEndlessRound=Math.max(c.bestEndlessRound,entry.round);
 
-  if(engine.gameMode!=='daily'){
+  if(engine.gameMode!=='daily'&&!corta){
     const dr=c.difficulty[engine.difficulty]??(c.difficulty[engine.difficulty]=emptyDifficulty());
     dr.runs++;if(enBanco)dr.bestFloor=Math.max(dr.bestFloor,entry.floor);
     if(outcome==='victory'&&engine.gameMode==='heist'){dr.wins++;if(enBanco)dr.bestTime=dr.bestTime?Math.min(dr.bestTime,entry.time):entry.time;}
@@ -206,31 +207,11 @@ export function recordRun(engine:GameEngine,outcome:RunHistoryEntry['outcome']) 
   for(const id of usedItems){const stat=c.items[id]??(c.items[id]={runs:0,wins:0});stat.runs++;if(outcome==='victory')stat.wins++;}
 
   applyContractRewards(engine);
+  // Los logros van después de sumar este atraco: miran la carrera ya completa.
+  apuntaLogros(engine);engine.run.logros=cobraLogros(engine);
   try {
     localStorage.setItem('duckheist_career',JSON.stringify(c));
     localStorage.setItem('duckheist_history',JSON.stringify(engine.runHistory));
     notifyCloudSave();
   } catch {}
-}
-
-export interface CareerAchievement {id:string;name:string;description:string;unlocked:boolean;progress:string;}
-export function careerAchievements(engine:GameEngine):CareerAchievement[] {
-  const c=engine.career,tren=leeTren(),panes=Math.max(0,c.wins-tren.salidas);
-  const discovered=Object.values(engine.discovered).reduce((a,list)=>a+list.length,0);
-  const synergyCount=engine.discovered.synergies?.length??0;
-  return [
-    {id:'first_run',name:'PRIMER EXPEDIENTE',description:'Termina un atraco, como te vaya.',unlocked:c.runs>=1,progress:Math.min(c.runs,1)+'/1'},
-    {id:'first_win',name:'BANCO VACIADO',description:'Escapa del banco con el Pan Dorado.',unlocked:panes>=1,progress:Math.min(panes,1)+'/1'},
-    {id:'enemy_100',name:'LISTA NEGRA',description:'Derrota 100 enemigos.',unlocked:c.totalEnemies>=100,progress:Math.min(c.totalEnemies,100)+'/100'},
-    {id:'boss_10',name:'PROBLEMA DE GERENCIA',description:'Derrota 10 jefes.',unlocked:c.totalBosses>=10,progress:Math.min(c.totalBosses,10)+'/10'},
-    {id:'endless_20',name:'NO HAY SALIDA',description:'Llega a la ronda 20 sin fin.',unlocked:c.bestEndlessRound>=20,progress:Math.min(c.bestEndlessRound,20)+'/20'},
-    {id:'damage_10k',name:'DAÑOS AL PATRIMONIO',description:'Haz 10,000 de daño acumulado.',unlocked:c.totalDamage>=10000,progress:Math.min(c.totalDamage,10000)+'/10000'},
-    {id:'archive_40',name:'ARCHIVO ABIERTO',description:'Descubre 40 cosas de la colección.',unlocked:discovered>=40,progress:Math.min(discovered,40)+'/40'},
-    {id:'synergy_5',name:'QUÍMICA DELICTIVA',description:'Descubre 5 combinaciones.',unlocked:synergyCount>=5,progress:Math.min(synergyCount,5)+'/5'},
-    {id:'runs_25',name:'REINCIDENTE',description:'Termina 25 atracos.',unlocked:c.runs>=25,progress:Math.min(c.runs,25)+'/25'},
-    {id:'tren_maquina',name:'HASTA LA MÁQUINA',description:'Llega al último tramo del tren del pan.',unlocked:tren.tramo>=4,progress:tren.tramo+'/4'},
-    {id:'tren_masa',name:'GOLPE SOBRE RIELES',description:'Suelta el vagón con la Masa Madre adentro.',unlocked:tren.salidas>=1,progress:Math.min(tren.salidas,1)+'/1'},
-    {id:'tren_burbujas',name:'BIEN ESPONJADA',description:'Saca a la Masa Madre con sus cinco burbujas.',unlocked:tren.esponjadas>=1,progress:Math.min(tren.esponjadas,1)+'/1'},
-    {id:'tren_techos',name:'POR LAS NUBES',description:'Limpia 10 vagones del tren por el techo.',unlocked:tren.techos>=10,progress:Math.min(tren.techos,10)+'/10'},
-  ];
 }

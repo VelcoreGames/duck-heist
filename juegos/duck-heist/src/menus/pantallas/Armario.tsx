@@ -1,6 +1,7 @@
 import { SKINS } from '../../game/data';
 import { COMPLETA, leeCharola } from '../../rosca/charola';
 import { hayRosca } from '../../rosca/fecha';
+import { logros } from '../../logros/logros';
 import { useMenus } from '../contexto';
 import { Moneda, Pollito } from '../dibujos';
 import { Escenario, Foro } from '../escenario';
@@ -15,10 +16,11 @@ const corto = (id: string, n: string) => CORTO[id] ?? nombre(n.replace(/^PATO /,
 export default function Armario() {
   const { e, a, mando, amplio } = useMenus();
   const s = SKINS[e.wardrobeIndex] ?? SKINS[0], tuyo = e.unlockedSkins.includes(s.id), puesto = e.equippedSkin === s.id, falta = s.cost - e.totalGoldenCrumbs;
+  const logro = tuyo ? undefined : logros(e).find(l => l.ropa === s.id);
   const salen = SKINS.map((k, i) => ({ k, i })).filter(({ k }) => !k.temporada || hayRosca() || e.unlockedSkins.includes(k.id));
   return <Pantalla clase="armario" acento="#c79bff" riel="armario" titulo="Armario" nota={amplio ? `Tienes ${e.unlockedSkins.length} de ${salen.length}` : undefined} monedas={e.totalGoldenCrumbs}
     escenario={<Escenario fondo={<Foro tono="armario" color="#c79bff" alto={.52}><Pollito key={s.id} aspecto={s.id} ancho={amplio ? 288 : 152} vida gira style={{ marginBottom: amplio ? -24 : -13 }} /></Foro>}>
-      <div className="mn-letrero"><b>{nombre(s.name)}</b><p>{s.gana && !tuyo ? s.gana : 'Solo cambia cómo te ves.'}{s.id === 'golden' && !tuyo ? ' También te lo ganas si terminas un atraco.' : ''}{s.temporada && !tuyo ? ` Llevas ${leeCharola().van} de ${COMPLETA}.` : ''}</p></div>
+      <div className="mn-letrero"><b>{nombre(s.name)}</b><p>{s.gana && !tuyo ? s.gana : 'Solo cambia cómo te ves.'}{s.id === 'golden' && !tuyo ? ' También te lo ganas si terminas un atraco.' : ''}{s.temporada && !tuyo ? ` Llevas ${leeCharola().van} de ${COMPLETA}.` : ''}{logro && logro.de > 1 ? ` Llevas ${numero(logro.lleva)} de ${numero(logro.de)}.` : ''}</p></div>
       {puesto ? <Boton id="usar" className="es-grande" icono="bien" apagado porque="Ya lo traes puesto.">Lo traes puesto</Boton>
         : tuyo ? <Boton id="usar" tipo="primario" onClick={() => a.usarAspecto()}>Ponértelo</Boton>
           : s.gana ? <Boton id="usar" className="es-grande" apagado porque={s.gana}>No se compra</Boton>

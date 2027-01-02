@@ -158,15 +158,16 @@ function cuanto(e: GameEngine, tope = 170) {
 const enElBanco = (piso: number, semilla: string) => { const e = motorDe(undefined, undefined, semilla); e.map = generateMap(piso, semilla); e.contents = new Map(); enterRoom(e, e.map.bossKey, null); juega(e); return e; };
 
 export function revisaJefes(prueba: Prueba) {
-  IDS.forEach((id, t) => prueba(`jefes, se le gana con la Pistola Cuac en lo que a uno del banco: ${id}`, () => {
+  // Aguantan menos que los del banco: al tren se llega con casi la mitad de objetos. Nunca más, ni tan poco que se sientan de trámite.
+  IDS.forEach((id, t) => prueba(`jefes, se le gana con la Pistola Cuac sin tardar más que con uno del banco: ${id}`, () => {
     const prom = (l: number[]) => l.reduce((a, b) => a + b, 0) / l.length, tren = ['DURA1', 'DURA2'].map(s => { const e = alTramo(enTren(s), TREN + t); enterRoom(e, e.map.bossKey, null); juega(e); return cuanto(e); }), banco = ['DURA1', 'DURA2', 'DURA3'].map(s => cuanto(enElBanco(equivale(TREN + t), s)));
     const a = prom(tren.map(x => x.s)), b = prom(banco.map(x => x.s)), pa = prom(tren.map(x => x.perdio)), pb = prom(banco.map(x => x.perdio)); if ((window as unknown as { cuenta?: string[] }).cuenta) (window as unknown as { cuenta: string[] }).cuenta.push(`${id}: ${a} s y ${pa} de vida; banco ${b} s y ${pb}`);
-    return a > b * 1.6 || a < b * .6 ? `tarda ${a} s y el del banco ${b}; le quita ${pa} y el del banco ${pb}` : false;
+    return a > b * 1.6 || a < Math.max(25, b * .35) ? `tarda ${a} s y el del banco ${b}; le quita ${pa} y el del banco ${pb}` : false;
   }));
   // Solo, el jefe te persigue a ti; entre varios se reparte y a cada quien le toca menos. Por eso aguanta más que uno del banco.
   prueba('jefes, entre varios aguantan más que uno del banco', () => {
     const vida = (e: GameEngine) => getContentOf(e).enemies.find(q => q.isBoss)!.maxHp, con = (n: number, piso: number) => { ponEquipo(n); try { return vida(esTren(piso) ? (() => { const e = alTramo(enTren('VARIOS'), piso); enterRoom(e, e.map.bossKey, null); return e; })() : enElBanco(piso, 'VARIOS')); } finally { ponEquipo(1); } };
-    const pide = (n: number, k: number) => 1 + (n - 1) * k; return [2, 3, 4].flatMap(n => [[TREN, 1.35], [TREN + 3, 1.35], [1, 1.1], [5, 1.1]].flatMap(([piso, k]) => { const r = con(n, piso) / con(1, piso); return Math.abs(r - pide(n, k)) < .01 ? [] : [`entre ${n}, piso ${piso}: ${r.toFixed(2)} veces y debe ser ${pide(n, k).toFixed(2)}`]; }));
+    const pide = (n: number, k: number) => 1 + (n - 1) * k; return [2, 3, 4].flatMap(n => [[TREN, 1.65], [TREN + 3, 1.65], [1, 1.4], [5, 1.4]].flatMap(([piso, k]) => { const r = con(n, piso) / con(1, piso); return Math.abs(r - pide(n, k)) < .01 ? [] : [`entre ${n}, piso ${piso}: ${r.toFixed(2)} veces y debe ser ${pide(n, k).toFixed(2)}`]; }));
   });
   for (const [grupo, l] of [['', LISTAS], ['', JUEGO], ['el Maletero: ', MALETERO], ['la Inspectora: ', INSPECTORA], ['el Chef: ', CHEF], ['el Maquinista: ', MAQUINISTA]] as const) for (const [n, f] of Object.entries(l)) prueba(`jefes, ${grupo}${n}`, () => { try { return f(); } finally { touchState.fire.down = false; } });
 }

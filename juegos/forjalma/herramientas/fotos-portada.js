@@ -3,8 +3,8 @@
    node juegos/forjalma/construir.js && NODE_PATH=$(npm root -g) node juegos/forjalma/herramientas/fotos-portada.js
    Si cambian, sube V o W aquí, en sitio/juegos.mjs, sitio/paginas/forjalma.html y sitio/codigo/forjalma.js: el CDN guarda las anteriores. */
 const { open } = require('../pruebas/navegador.js'), { setup } = require('../pruebas/partida.js'), path = require('path'), { execFileSync } = require('child_process');
-/* todas cambiaron con las armas de una y dos manos de la 4.1 */
-const V = 'v11', W = V, X = V, MEDIA = path.join(__dirname, '../../../sitio/media');
+/* todas cambiaron con las manos y la pose de la 4.2 */
+const V = 'v12', W = V, X = V, MEDIA = path.join(__dirname, '../../../sitio/media');
 const guarda = (b64, nombre, w, h, extra = '') => execFileSync('python3', ['-c', `import sys,io,base64
 from PIL import Image
 i=Image.open(io.BytesIO(base64.b64decode(sys.stdin.read()))).convert("RGB");f,w,h,chica=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4]

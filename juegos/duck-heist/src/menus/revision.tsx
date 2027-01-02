@@ -1,20 +1,24 @@
 // Revisión de los menús: abre cada pantalla en seis tamaños y comprueba que todo quepa, que se
 // llegue a todos los botones con flechas y que Volver regrese a donde debe.
 // Solo se carga con ?auditoria=1&menus=1; no viaja con el juego normal.
+import { ponReto } from '../retos/retos';
+import { armaDe } from '../taller/taller';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { GameState, createEngine, startGame, type GameEngine } from '../game/engine';
-import { WEAPONS } from '../game/data';
+import { ITEMS, WEAPONS } from '../game/data';
 import { visibleRoomKeys, knownPath } from '../game/floorMap';
 import { delDia, type Quien } from '../banda/banda';
 import { crearAcciones, type Acciones } from './acciones';
 import { Mando } from './mando';
 import Menus, { type Medida } from './Menus';
 import { conAmigos, sinFingir } from './revisaAmigos';
-import { buscas } from './revisaBusca';
+import { buscas, yaEscucha } from './revisaBusca';
 import { roscas, sinRosca } from './revisaRosca';
 import { conMarcas, sinMarcas } from './revisaMarcas';
 import { trenes } from './revisaTren';
+import { sucursales } from './revisaSucursal';
+import { logrosDe, sinLogros } from './revisaLogros';
 import type { Dir } from './foco';
 import { yaInstalada } from '../movil/instalar';
 import { CATALOG } from '../game/catalog';
@@ -27,12 +31,13 @@ const S = GameState;
 export interface Escena { nombre: string; pon(e: GameEngine, a: Acciones): void; vuelve?: GameState; soloPc?: boolean; soloCel?: boolean;
   /** Lo que esa pantalla tiene que decir o hacer, además de caber. */
   comprueba?(x: { e: GameEngine; a: Acciones; mando: Mando; caja: HTMLElement; pinta(): void; dice(): string; toca(id: string): void; acomodo(): Promise<string[]> }): (string | false)[] | Promise<(string | false)[]> }
+const conReto = (e: GameEngine, estado: 'va' | 'ya' | 'no') => { e.tutorialRun = false; ponReto(e); Object.assign(e.run.reto!, { id: 'limpias', de: 3, van: 1, estado }); };
 const enAtraco = (e: GameEngine, modo: 'heist' | 'endless' | 'daily' = 'heist') => {
-  startGame(e); e.gameMode = modo;
+  startGame(e); e.gameMode = modo; if (modo === 'heist') Object.assign(e.run, { retosVistos: ['limpias', 'rafaga', 'bolsa', 'prisa', 'jefe', 'cuidado'], retosYa: ['limpias', 'rafaga', 'bolsa', 'cuidado'] });
   e.player.items = ['hot_sauce', 'double_yolk', 'butter', 'fortunate_plume', 'reinforced_shell', 'greasy_wings', 'monocle', 'getaway_map'];
   e.player.weapons[1] = WEAPONS.breadcrumb_shotgun; e.player.activeItem = 'emergency_quack'; e.player.bankKeys = 2; e.player.crumbs = 29;
 };
-const limpio = (e: GameEngine) => { sinFingir(); sinRosca(); sinMarcas(e); e.swap = null; e.activeSwap = null; e.confirmKind = null; e.controlResetConfirm = false; e.controlCapture = false; e.endless.marketOpen = false; e.dailyResult = null; e.paidContracts = [];
+const limpio = (e: GameEngine) => { sinFingir(); sinRosca(); sinLogros(e); sinMarcas(e); e.swap = null; e.activeSwap = null; e.confirmKind = null; e.controlResetConfirm = false; e.controlCapture = false; e.endless.marketOpen = false; e.dailyResult = null; e.paidContracts = [];
   e.banda = { liberados: [], escogido: 'pollito', marcas: [] }; e.settings.reduceMotion = false; e.heistCheckpointQuien = e.endlessCheckpointQuien = 'pollito';
   e.madUnlocked = false; e.seBusca = { ganados: [], va: 0, estela: null }; e.nivel = e.heistCheckpointNivel = 0; e.lugar = 'banco'; e.heistCheckpointFuga = false; e.fuga = null; };
 const carrera = (tab: number): Escena => ({ nombre: `carrera ${tab + 1}`, vuelve: S.MENU, pon: (e, a) => {
@@ -76,11 +81,21 @@ const ESCENAS: Escena[] = [
   { nombre: 'lo que llevo', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); a.irA(S.PAUSED); a.loQueLlevo(); } },
   { nombre: 'ajustes en pausa', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); a.irA(S.PAUSED); a.ajustesDesdePausa(); } },
   { nombre: 'abandonar', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); a.irA(S.PAUSED); a.confirmar('quit'); } },
-  { nombre: 'mapa', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); for (const r of e.map.rooms.values()) r.revealed = true; a.irA(S.PAUSED); a.mapa();
+  { nombre: 'mapa', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); conReto(e, 'va'); for (const r of e.map.rooms.values()) r.revealed = true; a.irA(S.PAUSED); a.mapa();
     e.mapView.selected = [...visibleRoomKeys(e)].sort((x, y) => knownPath(e, y).length - knownPath(e, x).length)[0]; } },
+  { nombre: 'mapa con el reto perdido', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); conReto(e, 'no'); a.irA(S.PAUSED); a.mapa(); } },
   { nombre: 'mapa con la celda', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); for (const r of e.map.rooms.values()) r.revealed = true; const [k, r] = [...e.map.rooms].find(([k, q]) => q.type === 'COMBAT' && k !== e.currentKey)!; r.preso = 'tupper'; r.visited = r.cleared = true; a.irA(S.PAUSED); a.mapa(); e.mapView.selected = k; } },
   { nombre: 'cambio de arma', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.swap = { itemId: 'rubber_duck_cannon', slot: 0, from: 'floor', srcIndex: 0, worldX: 0, worldY: 0 } as GameEngine['swap']; } },
+  { nombre: 'cambio de arma que combina', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.player.items = ['hot_sauce', 'uranium_bread', 'recharged_quack', 'crumb_bag']; e.swap = { itemId: 'baguette_launcher', slot: 0, from: 'floor', srcIndex: 0, worldX: 0, worldY: 0 } as GameEngine['swap']; },
+    comprueba: ({ caja }) => { const t = [...caja.querySelectorAll('.mn-combina')].map(x => x.textContent ?? ''); return [t.length !== 3 && `salen ${t.length} avisos de tres`, !/Combina con .* y 1 más/.test(t[0] ?? '') && `no dice con cuántas combina: ${t[0]}`, t.slice(1).some(x => !x.includes('Va con')) && 'no dice lo que ya va con tus armas']; } },
   { nombre: 'cambio de objeto', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.activeSwap = { itemId: 'bread_grenade', from: 'floor', srcIndex: 0 } as GameEngine['activeSwap']; } },
+  ...([['primera vez', [armaDe('quack_blaster'), null], 60], ['dos armas', [armaDe('golden_egg_revolver', 2), armaDe('quack_katana', 3)], 1840], ['sin nada que subir', [armaDe('breadcrumb_shotgun', 4, 0), armaDe('baguette_sniper', 4, 1)], 12034]] as [string, GameEngine['player']['weapons'], number][]).map(([n, armas, traes]): Escena => ({
+    nombre: `taller, ${n}`, vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.player.weapons = armas.map(w => w && { ...w }) as GameEngine['player']['weapons']; e.player.activeWeapon = 0; e.player.crumbs = traes; e.taller = { en: e.currentKey }; },
+    comprueba: async ({ e, caja, toca, mando }) => { await yaEscucha(mando); const l = armas.filter(w => !!w).length, mal: (string | false)[] = [caja.querySelectorAll('.mn-taller .mn-carta').length !== l && `no salen ${l} armas`, caja.querySelectorAll('.mn-taller .mn-niveles').length !== l && 'no dice los niveles'];
+      if (n === 'dos armas') { const antes = e.player.crumbs; toca('mejora-0'); mal.push(e.player.weapons[0]?.nivel !== 3 && 'el botón no mejora', e.player.crumbs >= antes && 'no cobra', e.taller?.elige !== undefined && 'pide escoger antes de tiempo'); await yaEscucha(mando); toca('mejora-1'); mal.push(e.taller?.elige !== 1 && 'no da a escoger el cambio', e.player.weapons[1]?.nivel !== 3 && 'sube sin escoger'); }
+      else { toca('mejora-0'); mal.push(e.player.crumbs !== traes && 'cobra sin poder'); } return mal; } })),
+  { nombre: 'taller, escoger el cambio', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.player.weapons = [armaDe('rubber_duck_cannon', 3), armaDe('baguette_launcher', 3)]; e.player.crumbs = 1210; e.taller = { en: e.currentKey, elige: 0 }; },
+    comprueba: async ({ e, caja, toca, mando }) => { await yaEscucha(mando); const n = caja.querySelectorAll('.mn-taller-cambio').length; toca('cambio-1'); return [n !== 2 && `salen ${n} cambios`, e.player.weapons[0]?.cambio !== 1 && 'no pone el que escogiste', e.taller?.elige !== undefined && 'no regresa a la mesa']; } },
   { nombre: 'recompensa', vuelve: S.CONFIRM, pon: (e, a) => { enAtraco(e, 'endless'); Object.assign(e.endless, { round: 107, alert: 10, pressure: 96, score: 985210, awaitingReward: true, rewardIndex: 0, rewardOptions: [
     { kind: 'item', itemId: 'hot_sauce', label: 'SALSA PICANTE', description: 'Tus disparos queman a los enemigos durante 2 segundos.' },
     { kind: 'weapon', itemId: 'baguette_sniper', label: 'BAGUETTE DE PRECISIÓN', description: 'Atraviesa a todos los de la fila. Mantén el tiro para afinar.' },
@@ -90,6 +105,10 @@ const ESCENAS: Escena[] = [
     { kind: 'weapon', itemId: 'baguette_sniper', label: 'BAGUETTE DE PRECISIÓN', description: 'Atraviesa a todos los de la fila. Mantén el tiro para afinar.' },
     { kind: 'item', itemId: 'steel_wings', label: 'ALAS DE ACERO', description: 'El esquive causa 12 de daño a los enemigos que atraviesas.' },
     { kind: 'crumbs', amount: 27, label: 'PREMIO DE RIESGO', description: 'Convierte el desafío en migas.' }] }); a.irA(S.ENDLESS_REWARD); } },
+  { nombre: 'recompensa que combina', vuelve: S.CONFIRM, pon: (e, a) => { enAtraco(e, 'endless'); e.player.quien = 'ganzua'; e.player.weapons = [armaDe('rolling_bat'), armaDe('breadcrumb_shotgun')]; Object.assign(e.endless, { round: 107, alert: 10, pressure: 96, score: 985210, awaitingReward: true, rewardIndex: 0, rewardOptions: [
+    ...['burnt_bread', 'goalkeeper_gloves', 'industrial_butter'].map(itemId => ({ kind: 'item', itemId, label: ITEMS[itemId].name, description: ITEMS[itemId].description })),
+    { kind: 'weapon', itemId: 'baguette_launcher', label: WEAPONS.baguette_launcher.name, description: WEAPONS.baguette_launcher.special }] }); a.irA(S.ENDLESS_REWARD); },
+    comprueba: ({ caja }) => { const n = caja.querySelectorAll('.mn-combina').length; return [n !== 3 && `avisan ${n} cajas de tres`, !/Con tu arma: pega/.test(caja.textContent ?? '') && 'no dice qué hace con un arma de cerca']; } },
   { nombre: 'mercado', vuelve: S.CONFIRM, pon: (e, a) => { enAtraco(e, 'endless'); Object.assign(e.endless, { round: 110, marketOpen: true }); a.irA(S.ENDLESS_REWARD); } },
   ...([['perdido', 'heist', S.GAME_OVER], ['ganado', 'heist', S.VICTORY], ['sin fin perdido', 'endless', S.GAME_OVER], ['diario perdido', 'daily', S.GAME_OVER]] as const).map(([n, modo, st]): Escena => ({
     nombre: `ticket ${n}`, vuelve: S.MENU, pon: (e, a) => { enAtraco(e, modo); e.player.items = [...e.player.items, ...e.player.items, ...e.player.items];
@@ -153,7 +172,7 @@ function problemas(raiz: HTMLElement, m: Medida, movil: boolean, mando: Mando): 
     const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
     if (!el.closest('[data-desliza]') && (r.left < caja.left - 1 || r.top < caja.top - 1 || r.right > caja.left + m.w + 1 || r.bottom > caja.top + m.h + 1)) mal.push(`se sale: ${texto(el)}`);
     // Lo que se desliza hacia abajo puede seguir después de la orilla, pero nunca hacia los lados.
-    const lista = el.closest('[data-desliza]')?.getBoundingClientRect(); if (lista && (r.left < lista.left - 1 || r.right > lista.right + 1)) mal.push(`se sale de su lista: ${texto(el)}`);
+    const lista = el.closest('[data-desliza]:not(.mn-mapa-area)')?.getBoundingClientRect(); /* El mapa grande sí se desliza de lado. */ if (lista && (r.left < lista.left - 1 || r.right > lista.right + 1)) mal.push(`se sale de su lista: ${texto(el)}`);
     if (el.matches('button') && getComputedStyle(el).display !== 'inline' && el.scrollWidth > el.clientWidth + 2 && !el.matches('.mn-riel [aria-current]')) mal.push(`no cabe el texto: ${texto(el)}`);
     // Los botones llevan las esquinas recortadas: lo que se pase de su orilla no se ve.
     if (el.matches('button') && getComputedStyle(el).clipPath !== 'none') for (const x of el.querySelectorAll<HTMLElement>('b,small,span,canvas')) {
@@ -206,7 +225,8 @@ function sinLlegar(mando: Mando, pinta: () => void): string[] {
   if (!inicio) return ['nada quedó elegido al abrir'];
   const vistos = new Set([inicio]), cola = [inicio], todos = mando.foco.lista().map(id);
   if (todos.some(x => !x)) return ['hay un botón sin nombre'];
-  while (cola.length && vistos.size < todos.length) {
+  // Al recorrerlos pueden aparecer otros botones (como el del armario en un logro con ropa): se sigue hasta dar con todos los del principio.
+  while (cola.length && todos.some(x => !vistos.has(x))) {
     const de = cola.shift()!;
     for (const d of ['arriba', 'abajo', 'izquierda', 'derecha'] as Dir[]) {
       mando.foco.ponerId(de); pinta(); mando.foco.mover(d);
@@ -223,7 +243,7 @@ export async function galeria(m: Medida, movil: boolean) {
   const lienzo = document.createElement('canvas'), e = createEngine(lienzo, lienzo.getContext('2d')!); e.testing = true;
   const raiz = createRoot(caja); let montado = false; const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
   const a = crearAcciones(e, { refrescar: pinta, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {}); montado = true;
-  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !(movil ? x.soloPc : x.soloCel));
+  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...sucursales(enAtraco), ...logrosDe(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !(movil ? x.soloPc : x.soloCel));
   return { e, a, mando, pinta, nombres: todas.map(x => x.nombre), ve(nombre: string) { limpio(e); e.state = S.PLAYING; pinta(); todas.find(x => x.nombre === nombre)!.pon(e, a); pinta(); a.aviso.texto = ''; pinta(); } };
 }
 
@@ -244,7 +264,7 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
     const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
     const a = crearAcciones(e, { refrescar: () => {}, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {});
     mando.teclas = true; montado = true;
-    for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !solo || x.nombre.includes(solo))) {
+    for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...sucursales(enAtraco), ...logrosDe(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !solo || x.nombre.includes(solo))) {
       if (movil ? esc.soloPc : esc.soloCel) continue;
       const donde = `${esc.nombre} a ${m.w}×${m.h}`;
       const anota = (que: string, mal: string[]) => { if (mal.length) informe.failures.push(`${donde}, ${que}: ${[...new Set(mal)].slice(0, 6).join('; ')}`); else informe.passed++; };

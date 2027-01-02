@@ -11,7 +11,7 @@ import { Teclado } from '../Teclado';
 
 const PASOS: [string, string][] = [
   ['Limpia la sala', 'Las puertas se abren cuando cae el último guardia.'],
-  ['Júntate buen equipo', 'Armas y objetos salen en cofres, tiendas y salas especiales.'],
+  ['Júntate buen equipo', 'Busca armas y objetos en cada piso y mejora tus armas en el taller.'],
   ['Cúrate con pan', 'La comida te regresa corazones.'],
   ['Cuida las sirenas', 'Cada una trae más guardias y más migajas.'],
   ['Gánale al jefe', 'Cuida las escaleras de cada piso.'],

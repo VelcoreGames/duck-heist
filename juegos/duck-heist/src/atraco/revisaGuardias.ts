@@ -46,9 +46,10 @@ const LISTAS: Record<string, () => string | string[] | false | null | undefined>
   'con refuerzos sigue siendo de su piso': () => { setGameRandomSeed('MITAD'); const mal: string[] = []; for (let i = 0; i < 1200; i++) { const p = i % 6, l = armaPelea(p, i % 4, i % 5 === 0, elige), s = l.filter(t => DE_PISO[p].includes(t)).length; if (s * 2 < l.length) mal.push(`piso ${p + 1}: ${l}`); if (l.length > 10) mal.push(`${l.length} guardias`); } return mal; },
   'nunca dos médicos ni un gemelo suelto': () => { setGameRandomSeed('PAREJA'); const mal: string[] = []; for (let i = 0; i < 1200; i++) { const l = armaPelea(i % 6, i % 4, i % 3 === 0, elige), n = (t: string) => l.filter(x => x === t).length; if (n('policia_medico') > 1) mal.push(`dos médicos: ${l}`); if (n('gemelo_laser') % 2) mal.push(`gemelo suelto: ${l}`); } return mal; },
   // En los pisos 2 y 6 puede pesar más: antes, un antidisturbios de frente no se podía vencer y pegaba por dos.
+  // Desde la 2.1 viene un poco más de gente abajo, porque con el taller y los objetos que combinan se pega más.
   'pesa lo mismo que antes': () => {
     setGameRandomSeed('VARA'); const mal: string[] = [];
-    for (let p = 0; p < 6; p++) { let s = 0; for (let i = 0; i < 4000; i++) { const x = Math.floor((floorScale(p, i % 9).count - 1) * 2.2); s += armaPelea(p, x, false, elige).reduce((a, t) => a + ENEMIES[t].threat, 0); } const m = s / 4000 / VARA[p]; const tope = p === 1 || p === 5 ? 1.3 : 1.1; if (!(m >= .9 && m <= tope)) mal.push(`piso ${p + 1}: ${Math.round(m * 100)} %`); }
+    for (let p = 0; p < 6; p++) { let s = 0; for (let i = 0; i < 4000; i++) { const x = Math.floor((floorScale(p, i % 9).count - 1) * 2.2); s += armaPelea(p, x, false, elige).reduce((a, t) => a + ENEMIES[t].threat, 0); } const m = s / 4000 / VARA[p]; const tope = p === 1 || p === 5 ? 1.35 : p ? 1.22 : 1.1; if (!(m >= .9 && m <= tope)) mal.push(`piso ${p + 1}: ${Math.round(m * 100)} %`); }
     return mal;
   },
   'el juego usa estas listas': () => {

@@ -13,7 +13,7 @@ const escogida = (caja: HTMLElement) => [...caja.querySelectorAll<HTMLElement>('
 const foto = (caja: HTMLElement) => caja.querySelector<HTMLCanvasElement>('.mn-buscas canvas')?.toDataURL() ?? '', espera = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /** El ticket no hace caso al principio, para que no lo cierres disparando: se espera a que ya escuche. */
-const yaEscucha = async (m: Mando) => { while (m.enGuardia()) await espera(30); };
+export const yaEscucha = async (m: Mando) => { while (m.enGuardia()) await espera(30); };
 
 export const buscas = (enAtraco: (e: GameEngine) => void): Escena[] => [
   alPlan('plan sin haber ganado', 0, 0, { pon: (e, a) => { e.heistCheckpointFloor = 0; a.abrir('atraco'); }, comprueba: ({ caja, e, a }) => { const hay = !!caja.querySelector('[data-id=se-busca]'); a.abrirSeBusca(); return [hay && 'ya sale Se busca', e.state !== S.DIFFICULTY && `se dejó abrir: ${e.state}`]; } }),
