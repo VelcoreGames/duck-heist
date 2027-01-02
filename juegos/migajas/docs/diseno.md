@@ -75,7 +75,7 @@ Tres reglas que no se rompen:
 
 Dónde está cada quien sale de la hora y de la semilla, así que con amigos no hay que mandarlo por la red.
 
-El pelo de los vecinos es de color natural. Desde la 0.3.5 (`gen` 4), muy de vez en cuando alguien lo trae teñido: cerca de uno de cada cuatro mapas tiene a una persona así, y lo platica (`tenido` en `motor/aldeas.ts`).
+El pelo de los vecinos es de color natural. Desde la 0.3.5 (`gen` 4), muy de vez en cuando alguien lo trae teñido: cerca de tres de cada diez mapas tienen a alguien así, y lo platica (`tenido` en `motor/aldeas.ts`).
 
 Cada mapa dice de qué versión es (`gen`, en `motor/carta.ts`). Los de antes de la 0.3.3 conservan a su gente de siempre (Inés, Tomás y los demás, en `motor/vecinos.ts` y `motor/charlas.ts`) y sus tres pueblos de plano fijo (`motor/pueblo.ts`). En los de la 0.1.0 esos pueblos aparecieron solos, sin tocar lo que ya se construyó.
 
