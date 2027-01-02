@@ -120,7 +120,7 @@ class WorldScene {
     if (res === 'lose') { await this.defeat(); return res; } if (res === 'win') G.count.won++; worldMusic(); await fadeIn(280); return res;
   }
   async defeat() {
-    const loss = Math.floor(G.gold * .1); G.gold -= loss; descansa(); const l = G.last; this.load(l.map, l.x, l.y, 'up'); worldMusic(); saveGame(true); await wait(500); await fadeIn(500); sfx('heal'); await say([`${G.name} despertó junto al último Yunque. El calor de la forja cerró sus heridas.`, loss ? `En la retirada se perdieron ${loss} de oro.` : 'Por suerte, no se perdió nada de oro.']);
+    const quien = salvador(this), loss = quien ? 0 : Math.floor(G.gold * .1); if (quien) G.flags['salvo_' + this.map.id] = 1; G.gold -= loss; descansa(); const l = G.last; this.load(l.map, l.x, l.y, 'up'); worldMusic(); saveGame(true); await wait(500); await fadeIn(500); sfx('heal'); await say([`${G.name} despertó junto al último Yunque. El calor de la forja cerró sus heridas.`, quien ? `Alguien te cargó hasta aquí y cuidó tu oro. Fue ${quien === 'Kael' ? quien : 'gente del ' + quien}. No esperó las gracias.` : loss ? `En la retirada se perdieron ${loss} de oro.` : 'Por suerte, no se perdió nada de oro.']);
   }
   wildWeapon(mas = 0) { const z = WILD[this.map.id], lv = Math.min(maxLv(), nivelDe(ri(z.lv[0], z.lv[1])) + mas), w = mkWeapon(wpick(z.f), wpick(z.t), lv); return w; }
   async wild(dark) { const n = dark || chance(55) ? 2 : 1, el = this.map.id; const r = await this.battle({ n: 2, dark, foe: Array.from({ length: n }, () => this.wildWeapon(dark ? 1 : 0)) }); if (r === 'win') { Misiones.gano(el); saveGame(true); } }

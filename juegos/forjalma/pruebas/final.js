@@ -1,7 +1,7 @@
 // jugador de verdad: 6 armas elegidas de 16, cambia de arma si conviene, 5 kits maestros y 2 chispas
 /* Los últimos jefes contra alguien que sí usa kits y elige armas: node pruebas/final.js vhorr brasa … (K cambia valores para probar) */
 const fs=require('fs'),D=require("path").join(__dirname,"..")+"/";let s=fs.readFileSync(D+'pruebas/dificultad.js','utf8').split('const pide =')[0].replace(/__dirname/g,JSON.stringify(D+'pruebas')).replace("'31-cronica4'","'31-cronica4','34-plus'").replace("VHORR = []","VHORR = [], TRUENO = []");
-const Q=+process.env.Q||3;s=s.replace('quienes = () => []',`quienes = () => Array(${Q})`);
+const Q=+process.env.Q||3;s=s.replace('quienes = () => []',`quienes = () => Array(${Q}), apoyo = () => ${+process.env.A||0}`);
 eval(s+`
 const LY=fs.readFileSync(D+'src/33-leyendas.js','utf8').split('/* ---------- Materiales')[0].replace(/(^|;)const /gm,'\$1var ');
 const K=eval(process.env.K||'({})');if(c.TR.vhorr2===undefined){const t=fs.readFileSync(D+'src/34-plus.js','utf8').match(/TR\\.vhorr2 = \\{[\\s\\S]*?\\n\\};/)[0];try{vm.runInContext('var TR2;'+LY+';G.manos=2;'+t,c)}catch(e){console.log(e.message)}}vm.runInContext('G.manos=2;G.bag={};G.arsenal=[]',c);

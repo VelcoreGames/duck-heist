@@ -85,7 +85,7 @@ const enTumba = (e, t, f) => { Object.assign(e, { k: 'cruz', look: null, armas: 
 async function mata(W, e, t, { f = clanDe(t), n = corto(TR[t].n), foe = [], anonimo } = {}) {
   const jur = TR[t]?.lado === 'jur', lid = /^lid_/.test(t); AudioSys.song && music(''); sfx('hit'); await fadeOut(500); G.clanes.m = (G.clanes.m || 0) + 1; if (!anonimo) { G.flags['muerto_' + t] = 1; enTumba(e, t, f); } else W.ents = W.ents.filter(q => q !== e); await wait(900); await fadeIn(900);
   await say([pick(SILENCIO), anonimo ? 'Cubres el cuerpo con piedras. Nadie va a saber qué nombre ponerle.' : `Cavas con las manos hasta que alcanza. Dejas su arma encima. ${n} se queda aquí.`]);
-  Clanes.mueve(f, lid ? -100 : anonimo ? -15 : jur ? -28 : -45, `Mataste a ${n}`); for (const k in QUERIA) if (QUERIA[k][0].includes(t)) await say(`En Zaah las noticias caminan solas. ${QUIEN[k]} quería a ${n}. Ya lo sabe.`);
+  Clanes.mueve(f, lid ? -100 : anonimo ? -15 : jur ? -28 : -45, `Mataste a ${n}`); Gente.todos(LUTO, `Mataste a ${n}`); for (const k in QUERIA) if (QUERIA[k][0].includes(t)) await say(`En Zaah las noticias caminan solas. ${QUIEN[k]} quería a ${n}. Ya lo sabe.`);
   saveGame(true); worldMusic(); if (foe.length) await reclama(TR[t], foe);
 }
 async function destino(W, e, tr, foe) {
@@ -93,7 +93,7 @@ async function destino(W, e, tr, foe) {
   for (;;) {
     const c = O[await choose(jur ? `${n} baja las manos. Lo que pase ahora lo decides tú.` : `${n} respira hondo y guarda sus armas. ¿Y tú?`, O.map(o => o[0]), { cancel: false })]?.[1];
     if (c === 'mata') { if (await choose(`${n} ya no puede defenderse. Si lo haces no hay vuelta atrás.`, ['No', 'Hacerlo'], { cancel: false }) !== 1) continue; return mata(W, e, t, { foe }); }
-    if (c === 'quita') { Clanes.mueve(f, -3, `Desarmaste a ${n}`); return reclama(tr, foe); } if (c === 'mano') { sfx('ok'); return Clanes.mueve(f, 5, `Le diste la mano a ${n}`); } if (c === 'deja') { Clanes.mueve(f, tr.perdon ? 10 : 6, tr.perdon ? `Perdonaste a ${n}` : `Dejaste ir a ${n} con sus armas`); if (tr.perdon) return perdona(W, e, tr); } return;
+    if (c === 'quita') { Clanes.mueve(f, -3, `Desarmaste a ${n}`); return reclama(tr, foe); } if (c === 'mano') { sfx('ok'); return Clanes.mueve(f, 5, `Le diste la mano a ${n}`); } if (c === 'deja') { Clanes.mueve(f, tr.perdon ? 10 : 6, tr.perdon ? `Perdonaste a ${n}` : `Dejaste ir a ${n} con sus armas`); if (tr.perdon) { Gente.todos(ALIVIO, `Perdonaste a ${n}`); return perdona(W, e, tr); } } return;
   }
 }
 
@@ -168,19 +168,30 @@ LUCES.estandarte = [26, '#ffe0b0']; LUCES.cruz = [18, '#b8a8a8'];
 USOS.estandarte = async (W, e) => say(`${CLAN[e.f].n}: «${CLAN[e.f].lema}».`);
 USOS.cruz = async (W, e) => say([`Aquí está ${e.nom}. Su arma sigue clavada donde la dejaste.`, 'Nadie ha traído flores. O alguien las trajo y se las llevó.']);
 
-/* ---------- Página de Clanes, en el menú ---------- */
+/* ---------- Página de Clanes, en el menú: clanes, gente y lo que decidiste ---------- */
+const PAG_CLAN = ['Clanes', 'Gente', 'Actos'];
 class ClanesScene {
-  constructor() { this.mk(); }
-  mk() { const por = View.portrait; this.por = por; this.list = new List({ items: FAM_IDS.map(f => ({ f })), cols: 2, cur: this.list?.cur || 0, onPick: () => { }, onBack: () => this.done(), render: (it, x, y, w, h, sel) => {
-    const C = CLAN[it.f], lv = Clanes.nivel(it.f), p = Clanes.p(it.f); if (sel) fila(x, y, w, h); View.cx.drawImage(ICO_CLAN(h < 17 ? 13 : 16, C.c), Math.round(x + 3), Math.round(y + (h - (h < 17 ? 13 : 16)) / 2)); const bw = w < 130 ? 30 : 46, X = x + w - bw - 6, Y = Math.round(y + h / 2); text(fit(FAM[it.f].n, w - bw - 34), x + 23, y + (h - 11) / 2, Clanes.muerto('lid_' + it.f) ? '#8c8480' : INK, SH_D);
-    box(X, Y - 3, bw, 6, '#07060a'); box(X + 1, Y - 2, bw - 2, 4, '#2a2630'); const m = X + bw / 2, q = Math.round(Math.abs(p) / 100 * (bw / 2 - 1)); if (q) box(p < 0 ? m - q : m, Y - 2, q, 4, RANGO_C[lv]); box(m - .5, Y - 4, 1, 8, '#c8b898');
-  } }); }
-  key(a) { this.list.key(a); }
+  constructor() { this.pag = 0; this.mk(); }
+  mk() {
+    const por = View.portrait; this.por = por; const medidor = (p, lv, x, y, w, h) => { const bw = w < 130 ? 30 : 46, X = x + w - bw - 6, Y = Math.round(y + h / 2); box(X, Y - 3, bw, 6, '#07060a'); box(X + 1, Y - 2, bw - 2, 4, '#2a2630'); const m = X + bw / 2, q = Math.round(Math.abs(p) / 100 * (bw / 2 - 1)); if (q) box(p < 0 ? m - q : m, Y - 2, q, 4, RANGO_C[lv]); box(m - .5, Y - 4, 1, 8, '#c8b898'); return bw; };
+    const items = [() => FAM_IDS.map(f => ({ f })), () => Object.keys(GENTE_Z).map(k => ({ k })), () => DECISIONES.filter(D => G.flags[D.id]).map(D => ({ D }))][this.pag]();
+    this.list = new List({ items, cols: this.pag ? 1 : 2, cur: 0, onPick: () => this.sigue(), onBack: () => this.done(), render: (it, x, y, w, h, sel) => {
+      if (sel) fila(x, y, w, h); if (it.D) { box(x + 7, Math.round(y + h / 2) - 2, 5, 5, '#d0a050'); return text(fit(it.D.n, w - 26), x + 19, y + (h - 11) / 2, INK, SH_D); }
+      if (it.k) { const Z = GENTE_Z[it.k], lv = Gente.nivel(it.k); box(x + 5, Math.round(y + h / 2) - 4, 8, 8, '#07060a'); box(x + 6, Math.round(y + h / 2) - 3, 6, 6, Z.c); const bw = medidor(Gente.p(it.k), lv, x, y, w, h); return text(fit(Z.n, w - bw - 34), x + 21, y + (h - 11) / 2, INK, SH_D); }
+      const C = CLAN[it.f], i = h < 17 ? 13 : 16; View.cx.drawImage(ICO_CLAN(i, C.c), Math.round(x + 3), Math.round(y + (h - i) / 2)); const bw = medidor(Clanes.p(it.f), Clanes.nivel(it.f), x, y, w, h); text(fit(FAM[it.f].n, w - bw - 34), x + 23, y + (h - 11) / 2, Clanes.muerto('lid_' + it.f) ? '#8c8480' : INK, SH_D);
+    } });
+  }
+  sigue() { this.pag = (this.pag + 1) % 3; this.mk(); sfx('move'); }
+  key(a) { if (this.pag && (a === 'left' || a === 'right')) return this.sigue(); this.list.key(a); }
+  motivos(R, x, y, W, H, vacio) { if (!R.length) return text(fit(vacio, W - 22), x + 11, y, '#8c8480', SH_D); R.slice(0, Math.max(1, Math.floor(H / 12))).forEach(([n, s], i) => { text((n > 0 ? '+' : '') + n, x + 11, y + i * 12, n > 0 ? '#78c080' : '#e07858', SH_D); text(fit(s, W - 46), x + 36, y + i * 12, INK, SH_D); }); }
   draw() {
-    if (this.por !== View.portrait) this.mk(); menuBg('Clanes', '#a04030', 'clanes'); backBtn(this); const W = Math.min(View.W - 10, 350), x = (View.W - W) / 2, ph = 84, rh = clamp(Math.floor((View.H - 24 - ph - 16) / 6), 14, 24), h = rh * 6 + 12; win(x, 20, W, h); this.list.rh = rh; this.list.draw(x + 6, 26, W - 12, rh * 6);
-    const y = 20 + h + 3, H = Math.min(View.H - y - 3, 120), f = this.list.items[this.list.cur].f, C = CLAN[f], lv = Clanes.nivel(f), R = G.clanes.r[f] || [], mu = Clanes.muerto('lid_' + f); win(x, y, W, H); const r = mu ? 'Te odian' : RANGO[lv]; text(fit(C.n, W - 28 - textW(r)), x + 11, y + 4, '#fff0d0', SH_D); textR(r, x + W - 11, y + 4, RANGO_C[lv], SH_D); raya(x + 9, y + 16, W - 18);
-    text(fit(mu ? `${C.lider} murió. Fuiste tú.` : `${G.flags['con_' + f] ? C.lider : 'Alguien'} · ${MAPS[C.en[0]].name}`, W - 22), x + 11, y + 18, '#b8a890', SH_D); text(fit(`Rivales: ${C.riv.map(q => FAM[q].n).join(' y ')}`, W - 22), x + 11, y + 29, '#d09068', SH_D);
-    if (!R.length) text(fit('Todavía no saben quién eres.', W - 22), x + 11, y + 41, '#8c8480', SH_D); R.slice(0, Math.floor((H - 45) / 12)).forEach(([n, s], i) => { const t = (n > 0 ? '+' : '') + n; text(t, x + 11, y + 41 + i * 12, n > 0 ? '#78c080' : '#e07858', SH_D); text(fit(s, W - 46), x + 36, y + 41 + i * 12, INK, SH_D); });
+    if (this.por !== View.portrait) { const k = this.list.cur; this.mk(); this.list.cur = k; } menuBg(PAG_CLAN[this.pag], '#a04030', 'clanes'); backBtn(this); button(View.W - 101, 1, 48, 13, PAG_CLAN[(this.pag + 1) % 3], false, { c: '#3c6c8c' }); zone(View.W - 103, 0, 52, 18, () => this.sigue());
+    const W = Math.min(View.W - 10, 350), x = (View.W - W) / 2, ph = 84, rh = clamp(Math.floor((View.H - 24 - ph - 16) / 6), 14, 24), h = rh * 6 + 12; win(x, 20, W, h); this.list.rh = rh; this.list.draw(x + 6, 26, W - 12, rh * 6);
+    const y = 20 + h + 3, H = Math.min(View.H - y - 3, 120), it = this.list.items[this.list.cur]; win(x, y, W, H); const cabeza = (n, r, c) => { text(fit(n, W - 28 - textW(r)), x + 11, y + 4, '#fff0d0', SH_D); textR(r, x + W - 11, y + 4, c, SH_D); raya(x + 9, y + 16, W - 18); };
+    if (this.pag === 2) { if (!it) return wrap('Todavía no decides nada grande. Ya te va a tocar.', W - 22).forEach((l, i) => text(l, x + 11, y + 6 + i * 12, '#8c8480', SH_D)); const D = it.D, r = D.op[G.flags[D.id] - 1][1]; cabeza(D.n, MAPS[D.mapa].name.split(' ')[0], '#b8a890'); return wrap(`${r.res}.`, W - 22).slice(0, Math.floor((H - 20) / 12)).forEach((l, i) => text(l, x + 11, y + 20 + i * 12, INK, SH_D)); }
+    if (this.pag === 1) { const lv = Gente.nivel(it.k); cabeza(GENTE_Z[it.k].n, AFECTO[lv], RANGO_C[lv]); return this.motivos(G.clanes.q?.[it.k] || [], x, y + 20, W, H - 24, 'Todavía no ha pasado nada entre ustedes.'); }
+    const f = it.f, C = CLAN[f], lv = Clanes.nivel(f), mu = Clanes.muerto('lid_' + f); cabeza(C.n, mu ? 'Te odian' : RANGO[lv], RANGO_C[lv]);
+    text(fit(mu ? `${C.lider} murió. Fuiste tú.` : `${G.flags['con_' + f] ? C.lider : 'Alguien'} · ${MAPS[C.en[0]].name}`, W - 22), x + 11, y + 18, '#b8a890', SH_D); text(fit(`Rivales: ${C.riv.map(q => FAM[q].n).join(' y ')}`, W - 22), x + 11, y + 29, '#d09068', SH_D); this.motivos(G.clanes.r[f] || [], x, y + 41, W, H - 45, 'Todavía no saben quién eres.');
   }
 }
 HAZANAS.push({ id: 'clanes', n: 'Mano tendida', d: 'clanes que confían en ti', v: () => FAM_IDS.filter(f => Clanes.nivel(f) > 2).length, m: [1, 3, 6], p: ['sello_t', 'sello_m', 'zaahita'] });
