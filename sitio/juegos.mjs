@@ -176,7 +176,7 @@ export const JUEGOS = [
     jugar: 'https://retumbo.velcoregames.com/',
     instalar: 'https://retumbo.velcoregames.com/?instalar',
     // RETUMBO vive en su propio repositorio: en cada versión se cambia aquí el número y se agrega qué trae en `novedades`.
-    app: '0.19.0',
+    app: '0.19.1',
     unaVersion: true,
     control: true,
     sinInternet: true,
@@ -222,6 +222,7 @@ export const JUEGOS = [
       foto: ['retumbo-cel-v4.webp', 1688, 780, ['RETUMBO en un celular: un caballo ensillado, un coatí y las cinco notas de la ocarina a la derecha', 'RETUMBO on a phone: a saddled horse, a coati and the five ocarina notes on the right']],
     },
     novedades: [
+      ['2027-01-02', ['Versión 0.19.1: más fluido y más ágil', 'Version 0.19.1: smoother and snappier'], ['En computadora el juego mide tu tarjeta y se ajusta solo, y ya no da tirones la primera vez que aparece la lluvia, una casa o un animal. Los golpes, el arco, las monturas, la comida y los menús responden más rápido, también en el celular.', 'On PC the game measures your graphics card and adjusts itself, and it no longer hitches the first time rain, a house or an animal shows up. Swings, bow, mounts, food and menus all respond faster, on phones too.']],
       ['2027-01-02', ['Versión 0.19: casas lindas, muebles y milpa', 'Version 0.19: pretty houses, furniture and a garden'], ['Las casas se ven hechas por un carpintero, también la que ya tenías. Píntalas con ocho colores, ponles cortinas, cuadros, tapetes y flores, y usa los muebles: siéntate, cocina, bebe de la tinaja. Afuera siembra maíz, frijol y calabaza, que con tu música crecen más rápido. Y las ocho monturas estrenan silla.', 'Houses now look carpenter-made, including the one you already had. Paint them in eight colors, add curtains, pictures, rugs and flowers, and use the furniture: sit down, cook, drink from the water jar. Outside, plant corn, beans and squash, which grow faster with your music. And all eight mounts get a new saddle.']],
       ['2027-01-01', ['Versión 0.18: monta fieras con armadura', 'Version 0.18: ride beasts in armor'], ['Llegan el león, el tigre, el leopardo y el oso: se doman con música y los ocho grandes se montan. Ya montado no se ven tus manos y pega tu animal. Ponle armadura de madera, cobre, bronce o metal cantor; cada una aguanta y pega más que la anterior.', 'The lion, tiger, leopard and bear are here: music tames them, and all eight big animals can be ridden. Once mounted your hands are out of view and your animal does the fighting. Give it wooden, copper, bronze or singing metal armor, each one tougher and harder-hitting than the last.']],
       ['2027-01-01', ['Versión 0.17: animales con piel y pantalla limpia', 'Version 0.17: real coats and a clean screen'], ['Los nueve animales se hicieron de nuevo, pelo por pelo, pluma por pluma y escama por escama. Mientras exploras, la pantalla queda limpia; saca la ocarina y verás qué suena, de dónde viene y la canción de cada animal. El peligro se avisa siempre.', 'All nine animals were remade, hair by hair, feather by feather and scale by scale. The screen stays clean while you explore; take out the ocarina to see what makes a sound, where it comes from and each animal\'s song. Danger is always shown.']],
