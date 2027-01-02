@@ -164,7 +164,7 @@ Cada piso del banco, tramo del tren y piso de la sucursal trae un reto opcional.
 
 ### Los logros (`src/logros/`)
 
-`LOGROS` tiene los 31: qué piden, cómo se cuenta y qué dan, monedas o ropa que no se vende. Casi todos salen de la carrera, así que lo de antes ya cuenta; lo que la carrera no apunta vive en su cajón (`duckheist_logros`), que sube a la cuenta con lo demás. Un logro se cobra una sola vez aunque se cierre el juego en medio.
+`LOGROS` tiene los 34: qué piden, cómo se cuenta y qué dan, monedas o ropa que no se vende. Casi todos salen de la carrera, así que lo de antes ya cuenta; lo que la carrera no apunta vive en su cajón (`duckheist_logros`), que sube a la cuenta con lo demás. Un logro se cobra una sola vez aunque se cierre el juego en medio.
 
 ### La sucursal (`src/sucursal/`)
 
@@ -187,7 +187,7 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, armas de cerca, combinaciones, alerta, guardias y sus estilos, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|cerca|combos|objetos|retos|logros|sucursal|equilibrio|taller|alerta|guardias|estilos|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, armas de cerca, combinaciones, alerta, guardias y sus estilos, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|cerca|combos|objetos|retos|logros|sucursal|equilibrio|taller|alerta|guardias|estilos|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca|puros` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
