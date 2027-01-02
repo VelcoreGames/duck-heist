@@ -21,11 +21,12 @@ export function JPoker(p: Juega<Poker>) {
   useEffect(() => setSube(null), [e]);
   const haz = (m: Apuesto) => { const s = juegaPoker(e, m); suena(m.que === 'irse' ? 'paso' : m.que === 'subir' ? 'fichas' : falta || e.turno ? 'ficha' : 'toque'); if (s.ronda > e.ronda || s.mesa.length > e.mesa.length) suena('carta', { cuando: 0.25 }); g.pon(s, true); };
   useIa<Apuesto>(!mia && !e.cierre, 'poker', e, p.op.nivel, haz, yo.fuera ? 450 : 950);
-  const quedan = quedanPoker(e), fin = !!e.cierre && (!yo.fichas || quedan.length === 1);
+  // En cuanto alguien se queda sin fichas se acaba, y gana quien tenga más.
+  const quedan = quedanPoker(e), fin = !!e.cierre && quedan.length < e.a.length, mas = Math.max(...e.a.map(x => x.fichas)), punta = e.a.flatMap((x, j) => (x.fichas === mas ? [j] : [])), truenan = e.a.flatMap((x, j) => (x.fichas ? [] : [j]));
   useEffect(() => {
     if (!e.cierre) return;
     const l = e.cierre.lleva.flatMap((n, j) => (n > 0 ? [j] : [])), t = setTimeout(() => { suena(l.includes(0) ? 'bien' : yo.fuera ? 'termina' : 'mal'); for (const j of l) { const c = raiz.current?.querySelector(`[data-j="${j}"]`); grita(c, `+${e.cierre!.lleva[j]}`, 'feliz'); if (!j) estalla(c, undefined, 16); } }, 500);
-    if (fin) p.termina({ gano: yo.fichas > 0, t: yo.fichas > 0 ? '¡Los dejaste sin fichas!' : 'Te quedaste sin fichas', sub: `Duró ${e.mano} ${e.mano === 1 ? 'mano' : 'manos'}.` }, 2800);
+    if (fin) p.termina({ gano: punta.length > 1 && punta.includes(0) ? null : punta[0] === 0, t: !yo.fichas ? 'Te quedaste sin fichas' : punta.length > 1 && punta.includes(0) ? S.empate : punta[0] === 0 ? '¡Ganaste con más fichas!' : S.ganaUno(nombre(punta[0])), sub: `${yo.fichas ? `${truenan.map(nombre).join(' y ')} se quedó sin fichas. ` : ''}Duró ${e.mano} ${e.mano === 1 ? 'mano' : 'manos'}.` }, 2800);
     return () => clearTimeout(t);
   }, [e.cierre]);
   const c = e.cierre, ganan = c ? c.lleva.flatMap((n, j) => (n > 0 ? [j] : [])) : [], traigo = yo.cartas.length ? manoDePoker(mejorMano([...yo.cartas, ...e.mesa])) : '';
