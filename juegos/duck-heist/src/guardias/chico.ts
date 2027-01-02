@@ -13,6 +13,6 @@ export interface Foto { /** Segundos que lleva. */ t?: number; camina?: boolean;
 /** Un guardia con los pies en (x, y). Dice si existe. */
 export function pintaChico(c: CanvasRenderingContext2D, id: string, x: number, y: number, o: Foto = {}): boolean {
   const [tipo, abre] = MOMENTO[id] ?? [id, id === 'gallo_sarten' ? 1 : 0], d = dibujoDe(tipo, o.estilo ?? casaDe(tipo)); if (!d) return false; const t = o.t ?? 0;
-  pintaDibujo(c, aEscala(d, o.escala ?? 1), x, y, { ...QUIETO, t, anda: o.camina ? 1 : 0, lejos: o.camina ? t * 34 : 0, apunta: o.apunta ?? 0, tiro: o.tiro ?? 0, abre, caido: o.caido ? 1 : 0 }, { voltea: (o.mira ?? 1) > 0, golpe: o.golpe, gris: o.gris, sinSombra: o.sinSombra, silueta: o.silueta, orilla: o.orilla });
+  pintaDibujo(c, aEscala(d, o.escala ?? 1), x, y, { ...QUIETO, t, anda: o.camina ? 1 : 0, fase: o.camina ? t * 10.5 : 0, lejos: o.camina ? t * 34 : 0, apunta: o.apunta ?? 0, tiro: o.tiro ?? 0, abre, caido: o.caido ? 1 : 0 }, { voltea: (o.mira ?? 1) > 0, golpe: o.golpe, gris: o.gris, sinSombra: o.sinSombra, silueta: o.silueta, orilla: o.orilla });
   return true;
 }

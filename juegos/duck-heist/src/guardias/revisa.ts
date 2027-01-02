@@ -13,7 +13,8 @@ import { aBalas, deBalas, ficha, guardia as deFicha } from '../juntos/fotos';
 import { pintaDibujo, QUIETO } from './figura';
 import { alzaDe, coronilla, cuerpoDeGuardia, pies } from './medida';
 import { MEDIDAS } from './medidas';
-import { pintaCaido, pintaGuardia } from './partida';
+import { faseDe, pintaCaido, pintaGuardia } from './partida';
+import { VUELTA } from './paso';
 import { APODO, casaDe, COMUNES, DIBUJOS, dibujoDe, ESTILOS, estiloDePiso, estiloDeRonda, fachasDe, visteDe } from './quien';
 import { silueta } from './silueta';
 
@@ -22,6 +23,18 @@ const lienzo = (w: number, h: number) => { const c = document.createElement('can
 const elige = <T,>(l: readonly T[]) => l[Math.floor(gameRandom() * l.length)];
 const ve = { quieto: false, gris: false, ang: 0, dx: 40, pollos: [], alcance: 110 };
 const cuadro = (q: Enemy, f = 60) => { const c = lienzo(160, 140); pintaGuardia(c, { ...q, x: 80 - q.size / 2, y: 110 - q.size }, f, ve); return c; };
+/** Los que no tienen patas: unos ruedan, otros brincan. */
+const RUEDAN: Partial<Record<(typeof ESTILOS)[number], string[]>> = { jauria: ['evil_croissant', 'rolling_bagel'], pan: ['rolling_bagel'], cuerda: ['policia_rapido', 'ganso_k9', 'evil_croissant', 'rolling_bagel', 'camara_movil', 'policia_granadero', 'caja_fuerte'] };
+/** Traen algo apoyado en el piso, que no se abre con sus pies: la alabarda y el carrito. */
+const APOYA = new Set(['guardia_real', 'cargador']);
+const FIJOS = new Set(['security_camera', 'toaster_turret', 'torreta_banco']), conPatas = ESTILOS.flatMap(s => Object.keys(DIBUJOS[s]).filter(t => !FIJOS.has(t) && !ENEMIES[t].flying && !RUEDAN[s]?.includes(t)).map(t => [s, t] as const));
+/** Lo ve caminar 60 cuadros: cuánto abre y cierra los pies, cuántas zancadas da y cuánto le cambian de un momento a otro las patas y lo de arriba. */
+function marcha(s: string, t: string, vx: number, vy = 0, mas: Partial<typeof ve> = {}) {
+  const W = 130, AL = 110, P = 100, q = { ...pon(motorDe(), t, 300, 176, { estilo: s }), x: 4000, y: 4000 } as Enemy, c = lienzo(W, AL), abre: number[] = [], fotos: Uint8ClampedArray[] = [];
+  let antes = 0; for (let f = 0; f < 90; f++) { if (f === 30) antes = faseDe(q); q.x += vx; q.y += vy; c.clearRect(0, 0, W, AL); c.save(); c.translate(Math.round(W / 2 - q.x - q.size / 2), P - Math.round(pies(q))); pintaGuardia(c, q, 100 + f, { ...ve, dx: vx || 40, ang: vx < 0 ? Math.PI : 0, ...mas }); c.restore(); if (f < 30) continue; const d = c.getImageData(0, 0, W, AL).data; let a = W, b = 0; for (let y = P - 5; y <= P; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 120) { a = Math.min(a, x); b = Math.max(b, x); } abre.push(b - a); if (f % 5 === 0) fotos.push(d); }
+  const cambia = (y0: number, y1: number) => { let n = 0, hay = 0; for (let i = 1; i < fotos.length; i++) for (let y = y0; y < y1; y++) for (let x = 0; x < W; x++) { const j = (y * W + x) * 4, u = fotos[i], v = fotos[i - 1]; if (u[j + 3] > 120) hay++; if (Math.abs(u[j] - v[j]) + Math.abs(u[j + 1] - v[j + 1]) + Math.abs(u[j + 2] - v[j + 2]) + Math.abs(u[j + 3] - v[j + 3]) > 60) n++; } return n / Math.max(1, hay); };
+  return { abre: Math.max(...abre) - Math.min(...abre), vueltas: (faseDe(q) - antes) / VUELTA, abajo: cambia(P - 12, P + 1), arriba: cambia(P - 60, P - 14) };
+}
 const pintados = (c: CanvasRenderingContext2D) => { const d = c.getImageData(0, 0, c.canvas.width, c.canvas.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 60) n++; return n; };
 
 const PRUEBAS: Record<string, () => string | string[] | null | undefined | false> = {
@@ -46,6 +59,12 @@ const PRUEBAS: Record<string, () => string | string[] | null | undefined | false
   'el de élite lleva corona y orilla de oro': () => { const e = motorDe(), q = pon(e, 'policia_pato', 300, 176, { estilo: 'nueva' }), oro = (c: CanvasRenderingContext2D) => { const d = c.getImageData(0, 0, 160, 140).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] > 240 && d[i + 1] > 180 && d[i + 1] < 220 && d[i + 2] < 80) n++; return n; }; return oro(cuadro({ ...q, elite: true })) < oro(cuadro(q)) + 60 && 'no se distingue'; },
   'quien tapa al pollito se hace transparente': () => { const e = motorDe(), q = { ...pon(e, 'policia_pato', 300, 176, { estilo: 'nueva' }), x: 72, y: 90 }, pinta = (pollos: { x: number; y: number }[]) => { const g = { ...q }; let c = lienzo(160, 140); for (let f = 60; f < 120; f++) { c = lienzo(160, 140); pintaGuardia(c, g, f, { ...ve, quieto: true, pollos }); } return c.getImageData(78, 75, 1, 1).data[3]; }, sin = pinta([]), con = pinta([{ x: 80, y: 90 }]); return !(con < sin - 50) && `${sin} → ${con}`; },
   'con tus amigos viste igual y su bala sale a la misma altura': () => { const e = motorDe(), q = pon(e, 'policia_pato', 300, 176, { estilo: 'cuerda', stunned: undefined }), g = deFicha(JSON.parse(JSON.stringify(ficha(q)))); const b = { x: 9, y: 9, vx: 2, vy: 0, type: 'enemy_bullet', friendly: false, lifetime: 100, maxLifetime: 110, alza: 15, damage: 1, hitEnemies: new Set() } as unknown as Projectile, c = aBalas(JSON.parse(JSON.stringify(deBalas([b])))[0])[0]; return [g.estilo === 'cuerda' ? '' : `viste ${g.estilo}`, Math.abs(alzaDe(c) - alzaDe(b)) < 1 ? '' : `${alzaDe(c)} en vez de ${alzaDe(b)}`].filter(Boolean); },
+  'al caminar abren y cierran las patas': () => conPatas.flatMap(([s, t]) => { const m = marcha(s, t, 1.1); return m.abre >= (APOYA.has(t) ? 5 : 9) && m.abajo >= .35 ? [] : [`${s} ${t}: los pies solo se abren ${m.abre}`]; }),
+  'al caminar mueven los brazos y el cuerpo': () => conPatas.flatMap(([s, t]) => { const m = marcha(s, t, 1.1); return m.arriba >= .3 ? [] : [`${s} ${t}: arriba solo cambia ${Math.round(m.arriba * 100)} %`]; }),
+  'los que no tienen patas ruedan o brincan': () => ESTILOS.flatMap(s => (RUEDAN[s] ?? []).flatMap(t => { const m = marcha(s, t, 1.1); return m.abajo >= .35 ? [] : [`${s} ${t}: abajo solo cambia ${Math.round(m.abajo * 100)} %`]; })),
+  'también dan pasos al ir para arriba y para abajo': () => conPatas.flatMap(([s, t]) => [1, -1].flatMap(v => { const m = marcha(s, t, 0, v * 1.1); return m.abajo >= .35 ? [] : [`${s} ${t} ${v > 0 ? 'para abajo' : 'para arriba'}: ${Math.round(m.abajo * 100)} %`]; })),
+  'quien va más rápido da más pasos, de reversa van al revés y parado no patalea': () => ESTILOS.flatMap(s => { const t = 'policia_pato', [p, l, r, atras] = [marcha(s, t, 0), marcha(s, t, .6), marcha(s, t, 2), marcha(s, t, -1, 0, { dx: 40, ang: 0 })]; return [p.abre > 1 || p.vueltas ? `${s}: parado se le mueven los pies ${p.abre}` : '', l.vueltas > 1 && r.vueltas > l.vueltas * 1.5 ? '' : `${s}: ${l.vueltas.toFixed(1)} zancadas despacio y ${r.vueltas.toFixed(1)} rápido`, atras.vueltas < -1 ? '' : `${s}: de reversa no camina para atrás`].filter(Boolean); }),
+  'con Menos movimiento también caminan': () => conPatas.flatMap(([s, t]) => { const m = marcha(s, t, 1.1, 0, { quieto: true }); return m.abre >= (APOYA.has(t) ? 4 : 7) ? [] : [`${s} ${t}: ${m.abre}`]; }),
   'nueve guardias se pintan rápido': () => { const e = motorDe(), c = getContentOf(e); for (let i = 0; i < 9; i++) pon(e, COMUNES[i], 120 + (i % 5) * 80, 120 + Math.floor(i / 5) * 90, { estilo: ESTILOS[i % 5] }); const k = e.ctx.canvas; k.width = ROOM_WIDTH * 32; k.height = ROOM_HEIGHT * 32; const pinta = () => renderWorld(e, { x: 0, y: 0, w: k.width, h: k.height }); for (let i = 0; i < 20; i++) { updateEngine(e); pinta(); } const t = performance.now(); for (let i = 0; i < 60; i++) { e.frame++; pinta(); } const con = (performance.now() - t) / 60; c.enemies.length = 0; const t2 = performance.now(); for (let i = 0; i < 60; i++) { e.frame++; pinta(); } const sin = (performance.now() - t2) / 60; return con - sin > 5 && `${(con - sin).toFixed(1)} ms de más por cuadro`; },
 };
 export function revisaEstilos(prueba: Prueba) { conGuardado(() => { for (const [n, f] of Object.entries(PRUEBAS)) prueba(`estilos, ${n}`, f); }); }
