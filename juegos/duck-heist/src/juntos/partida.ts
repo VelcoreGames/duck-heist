@@ -33,7 +33,7 @@ import type { Ruido } from '../jefes/manos';
 import { alEnganche, esFurgon, jala, jalando, lugarMasa } from '../tren/salida';
 import { CADA, DURA, quedaron, type Que as Viaje } from '../tren/sucesos';
 import { alTecho, CADA_PUENTE, ponTecho, SOMBRA } from '../tren/techo';
-import { donde, equivale, esTren, lugarDe, sanaLugar, TREN, type Lugar } from '../tren/tren';
+import { donde, equivale, esSucursal, esTren, lugarDe, sanaLugar, TREN, type Lugar } from '../tren/tren';
 import { CABEN, type Cable } from './cable';
 import { abreBoveda, aBalas, aMapa, aPlano, cuerpo, deBalas, deCampos, deGuardia, deLugar, deMapa, dePlano, dePollito, ficha, guardia, ponCampos, ponGuardia, ponLugar, ponPollito, r1, r2, techar, type FotoGuardia, type FotoLugar, type FotoMapa, type FotoPollito, type Plano, type Pollito, type Tanda } from './fotos';
 import { Ganancias, guardaSesion, leeSesion, ponRonda, type Sesion } from './guardado';
@@ -211,7 +211,7 @@ export class PartidaJuntos implements Juntos {
     const q = this.pisoNuevo; if (!this.espejo || !q) return null;
     const m = this.mapaDicho = aMapa(q.mapa); this.inicio = m.startKey; if (this.datos && m.rooms.has(this.datos.k)) m.startKey = this.datos.k; return m;
   }
-  preso(piso: number): Quien | null { const q = BANDA.find(c => c.piso === equivale(piso))?.id; if (!q) return null; return !libre(this.e, q) || this.gente.some(g => g?.sabe && !g.liberados.includes(q)) ? q : null; }
+  preso(piso: number): Quien | null { if (esSucursal(piso)) return null; const q = BANDA.find(c => c.piso === equivale(piso))?.id; if (!q) return null; return !libre(this.e, q) || this.gente.some(g => g?.sabe && !g.liberados.includes(q)) ? q : null; }
   sala(k: string, c: RoomContent) {
     const d = this.datos, e = this.e; if (!this.espejo || !d || d.k !== k) return; this.datos = null; const q = this.pisoNuevo; this.pisoNuevo = null;
     if (q) { e.map.startKey = this.inicio; if (q.idx === -1 && !e.fuga) { e.fuga = { ...nuevaFuga(q.dif), total: q.total, pagado: true }; e.alert = 100; e.alertaExplicada = true; } }
@@ -436,7 +436,7 @@ export class PartidaJuntos implements Juntos {
     if (techo) { ponTecho(e.map, k, e.run.seed); playDoorUnlock(); }
     if (que === 'puerta') { if (!this.espejo || e.map.rooms.has(k)) e.transition = { active: true, timer: 0, total: 22, dir: d, targetKey: k }; }
     else if (que === 'escalera') descendStairs(e);
-    else if (que === 'calle') salirALaCalle(e);
+    else if (que === 'calle' || que === 'pan' && esSucursal(e.map.floorIndex)) salirALaCalle(e);
     else if (!this.espejo) { this.panEn = null; this.trozos = 5; agarrarPan(e); }
   }
   /** Ya llegó lo que hay del otro lado. Casi siempre el telón lo está esperando; si no, se entra a la fuerza. */

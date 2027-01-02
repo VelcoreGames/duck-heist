@@ -9,10 +9,10 @@ import {
 import {
   WEAPONS, ITEMS, ACTIVE_ITEMS, ENEMIES, BOSSES, SUBBOSSES, MINIBOSSES,
   FLOOR_BOSS_POOL, FLOOR_SUBBOSS_POOL, FLOOR_MINIBOSS_POOL,
-  META_UPGRADES, ELITE_OK, SKINS, SYNERGIES,
+  META_UPGRADES, ELITE_OK, SKINS, SYNERGIES, deOtroLugar,
   type WeaponDef, type EnemyDef, type BossDef,
 } from './data';
-import { donde, equivale, esTren, esUltimo, lugarDe, pisoValido, primerPiso, siguientePiso, tramo } from '../tren/tren';
+import { donde, equivale, esSucursal, esTren, esUltimo, lugarDe, pisoValido, primerPiso, siguientePiso, tramo } from '../tren/tren';
 import { abreElPaso, generateMap, generateRoomLayout, key, freeTiles, type MapRoom } from './mapgen';
 import {
   createEndlessMap, endlessRoundKind, endlessScale, endlessSpecial, endlessStage,
@@ -58,13 +58,16 @@ import { DEL_TREN } from '../tren/fichasJefes';
 import { ALCANCE_ESCALERA, alTecho, BOTIN_ARRIBA, enElAire, ESCALERA, pasoTecho, ponTecho, trasEscalera } from '../tren/techo';
 import { alaCalle, ALCANCE_PAN, DUREZA, lejosDeEntrar, llenaSala, lugarPan, mapaFuga, MITAD, PAN_Y, nuevaFuga, pasoFuga, PREMIO_Y, sanaFuga, tapiada, TROZOS } from '../atraco/fuga';
 import { apuntaSalida, apuntaTecho, apuntaTramo } from '../tren/marcas';
+import { COCHINITO } from '../sucursal/ficha';
+import { apuntaAhorros, apuntaPiso } from '../sucursal/marcas';
+import { AHORROS, lugarAhorros } from '../sucursal/sucursal';
 import { jala, jalando, lugarMasa, mapaSalida, MITAD_TREN } from '../tren/salida';
 import { conSuRopa } from '../rosca/charola';
 import { hayRosca } from '../rosca/fecha';
 import { espera, porSuLado } from '../atraco/tactica';
 import { coronilla, cuerpoDeGuardia } from '../guardias/medida';
 import { estiloDePiso, estiloDeRonda, type EstiloGuardia } from '../guardias/quien';
-import { entreTiros, escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, nuevaRosca, pasoRosca, PAUSA, type ManosRosca } from '../rosca/rosca';
+import { entreTiros, escondeRebanada, FIESTA, fuerzaTuya, ganaPelea, llevaRosca, nuevaRosca, pasoRosca, PAUSA, type ManosRosca } from '../rosca/rosca';
 import { obstacleHitbox, obstacleProjectileHitbox, obstacleMaxHp, obstacleDebrisColor, obstacleSound, specialSolidRects, rectsOverlap, pointInRect, pedestalInteractPoint, PEDESTAL_INTERACT_RADIUS, puntoEvento, puntoPuesto, ALCANCE_EVENTO, ALCANCE_PUESTO, type ObstacleRect } from './worldProps';
 import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { bankKeyDropChance, bankKeyPityAfterAttempt, specialRoomKeyCost, specialRoomLocked, tryUnlockSpecialRoom } from './keyAccess';
@@ -312,7 +315,7 @@ function damageBossPart(engine:GameEngine,boss:Enemy,part:BossPartState,dmg:numb
 export function golpeaPieza(engine:GameEngine,boss:Enemy,id:string,dmg:number,crit:boolean) {const p=boss.bossParts?.find(q=>q.id===id);if(p)damageBossPart(engine,boss,p,dmg,crit);}
 
 /** En el atraco, el primer jefe se pelea casi siempre con la pistola, y al último se llega con menos objetos que antes: por eso aguantan menos. También el subjefe y el jefe del primer tramo del tren. */
-const AGUANTA: Record<number, number> = { 0: .75, 5: .88, 10: .84 };
+const AGUANTA: Record<number, number> = { 0: .75, 5: .88, 10: .84, 20: .75 };
 export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'|'boss', sc: floorIndexScale, aguanta = 1): Enemy {
   const hpMult = bossType === 'bread_banker' ? 4.2 : def.tren !== undefined ? 2.65 : tier === 'boss' ? 3.15 : tier === 'sub' ? 2.1 : 1.5;
   const hp = Math.round(def.hp * hpMult * aguanta * (1 + (sc.hp - 1) * 0.78) * (1 + (equipo - 1) * (def.tren === undefined ? POR_JUGADOR.jefe : POR_JUGADOR.jefeTren)));
@@ -434,6 +437,11 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
         preparaJefe(def.id,content,(size,vida,x,y,cosa)=>naceCosa(content,sc,size,vida,x,y,cosa));
         escolta(suEscolta,delPiso,true);
         if(refuerzo)escolta(refuerzo.jefe,delPiso);
+        break;
+      }
+      if(esSucursal(engine.map.floorIndex)&&esUltimo(engine.map.floorIndex)) {
+        content.enemies.push(makeBossEnemy(COCHINITO,COCHINITO.id,'boss',sc,AGUANTA[engine.map.floorIndex]));
+        escolta(suEscolta,delPiso,true);
         break;
       }
       const pool = (FLOOR_BOSS_POOL[delPeligro] ?? ['bread_banker']).filter(id => BOSSES[id]);
@@ -951,8 +959,8 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine), nive
   // Con las mismas decisiones/acciones, repetir la seed reproduce la partida.
   const requestedSeed=normalizeRunSeed(engine.seedInput);
   engine.run=newRunStats(requestedSeed||undefined,compa(quien).arma);
-  if(engine.lugar==='tren')engine.run.lugar='tren';
-  if(engine.juntos?engine.juntos.conRosca:hayRosca())engine.run.rosca=nuevaRosca();
+  if(engine.lugar!=='banco')engine.run.lugar=engine.lugar;
+  if(llevaRosca(engine.lugar)&&(engine.juntos?engine.juntos.conRosca:hayRosca()))engine.run.rosca=nuevaRosca();
   setGameRandomSeed(engine.run.seed+':run');
   try { if(requestedSeed&&!engine.juntos)localStorage.setItem('duckheist_last_seed',engine.run.seed); } catch { /* opcional */ }
 
@@ -1035,7 +1043,7 @@ export function beginHeist(engine:GameEngine) {
 
 
 /** Los que pueden salir en Sin fin. El Gran Jefe va aparte y los del tren solo salen en el tren. */
-export const jefesDelSinFin=(tier:'mini'|'sub'|'boss')=>tier==='mini'?Object.keys(MINIBOSSES):tier==='sub'?Object.keys(SUBBOSSES):Object.keys(BOSSES).filter(id=>id!=='bread_banker'&&BOSSES[id].tren===undefined);
+export const jefesDelSinFin=(tier:'mini'|'sub'|'boss')=>tier==='mini'?Object.keys(MINIBOSSES):tier==='sub'?Object.keys(SUBBOSSES):Object.keys(BOSSES).filter(id=>id!=='bread_banker'&&!deOtroLugar(BOSSES[id]));
 function endlessBagPick(engine:GameEngine,tier:'mini'|'sub'|'boss'):string {
   const state=engine.endless;
   const keyName=tier==='mini'?'minibossBag':tier==='sub'?'subbossBag':'bossBag';
@@ -2078,18 +2086,23 @@ function applyFloorPassives(engine:GameEngine) {
 }
 
 const enTren=(engine:GameEngine)=>esTren(engine.map.floorIndex);
-/** Pone lo que viniste a robar en la sala del último jefe, donde no tape su premio: el Pan Dorado o, en el tren, la Masa Madre. */
-function ponerPan(engine:GameEngine,content:RoomContent){content.pan=enTren(engine)?lugarMasa(content):lugarPan(content);}
+const enSucursal=(engine:GameEngine)=>esSucursal(engine.map.floorIndex);
+/** Pone lo que viniste a robar en la sala del último jefe, donde no tape su premio: el Pan Dorado, la Masa Madre en el tren o los ahorros en la sucursal. */
+function ponerPan(engine:GameEngine,content:RoomContent){content.pan=enTren(engine)?lugarMasa(content):enSucursal(engine)?lugarAhorros(content):lugarPan(content);}
 
 function pagaMitad(engine:GameEngine){
   const n=enTren(engine)?MITAD_TREN:MITAD;
-  engine.totalGoldenCrumbs+=n;engine.run.goldenEarned+=n;engine.stats.goldenCrumbs+=n;
+  sumaMonedas(engine,n);
 }
+const sumaMonedas=(engine:GameEngine,n:number)=>{engine.totalGoldenCrumbs+=n;engine.run.goldenEarned+=n;engine.stats.goldenCrumbs+=n;};
+const pagaAhorros=(engine:GameEngine)=>sumaMonedas(engine,AHORROS);
 
 /** Levantar el pan cierra el banco: paga la primera mitad, abre lo que abre ganar y empieza la carrera a la calle. Con la Masa Madre es igual, pero de regreso a la cola del tren. */
 export function agarrarPan(engine:GameEngine) {
   const content=getContent(engine),tren=enTren(engine),dir:Dir=tren?'W':'E';
   if(!content.pan||engine.fuga)return;
+  // En la sucursal no hay fuga: los ahorros están junto a la puerta de la calle.
+  if(enSucursal(engine)){salirALaCalle(engine);return;}
   delete content.pan;
   engine.stats.floorsCleared++;
   const fuga=engine.fuga=nuevaFuga(engine.difficulty,engine.nivel);
@@ -2115,15 +2128,23 @@ export function agarrarPan(engine:GameEngine) {
   playRarityPickup(4);playSirena();
 }
 
-/** Cruzar la puerta del banco o soltar el vagón: se paga la otra mitad, se cierra el atraco y se ve cómo te vas. */
+/** Cruzar la puerta del banco, soltar el vagón o agarrar los ahorros de la sucursal: se paga lo que falta, se cierra el atraco y se ve cómo te vas. */
 export function salirALaCalle(engine:GameEngine) {
-  const fuga=engine.fuga,tren=enTren(engine);
+  const tren=enTren(engine),corta=enSucursal(engine);
+  if(corta&&!engine.fuga){
+    delete getContent(engine).pan;engine.stats.floorsCleared++;cancelSwap(engine);
+    engine.pickupCard=null;engine.toastTimer=0;engine.hitStop=0;engine.letreroAlerta=null;playRarityPickup(4);
+    engine.fuga={...nuevaFuga(engine.difficulty),pagado:true};
+  }
+  const fuga=engine.fuga;
   if(!fuga||fuga.fuera)return;
   fuga.fuera=true;
-  if(engine.gameMode!=='daily')pagaMitad(engine);
+  if(corta)pagaAhorros(engine);
+  else if(engine.gameMode!=='daily')pagaMitad(engine);
   if(!engine.juntos){
-    if(tren){apuntaSalida(engine,fuga.trozos>=TROZOS);if(fuga.trozos>=TROZOS)ganaRopa(engine,'masa_madre');}else ponMarca(engine);
-    ganaNivel(engine);
+    if(corta)apuntaAhorros(engine);
+    else if(tren){apuntaSalida(engine,fuga.trozos>=TROZOS);if(fuga.trozos>=TROZOS)ganaRopa(engine,'masa_madre');}else ponMarca(engine);
+    if(!corta)ganaNivel(engine);
   }
   recordOutcome(engine,'victory');
   if(engine.gameMode==='heist'&&!engine.juntos)clearHeistCheckpoint(engine);
@@ -5274,8 +5295,8 @@ function spawn(engine: GameEngine, x: number, y: number, type: string, count: nu
 function saveProgress(engine: GameEngine) {
   if(engine.testing) return;
   try {
-    if(engine.gameMode!=='daily'&&engine.run.time>0&&engine.run.lugar!=='tren'&&engine.run.floorReached>engine.bestFloor) {engine.bestFloor=engine.run.floorReached;engine.newRecord=true;}
-    apuntaTramo(engine);
+    if(engine.gameMode!=='daily'&&engine.run.time>0&&!engine.run.lugar&&engine.run.floorReached>engine.bestFloor) {engine.bestFloor=engine.run.floorReached;engine.newRecord=true;}
+    apuntaTramo(engine);apuntaPiso(engine);
     localStorage.setItem('duckheist_save', JSON.stringify(permanentSnapshot(engine)));
     if(engine.gameMode!=='daily'&&engine.stats.breadStolen>(engine.best.breadStolen??0)) {
       engine.newRecord=true;engine.best={...engine.stats};localStorage.setItem('duckheist_best',JSON.stringify(engine.stats));

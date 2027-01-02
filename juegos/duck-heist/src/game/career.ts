@@ -60,7 +60,7 @@ function normalizeHistory(raw:unknown):RunHistoryEntry[]{
       damage:finite(r.damage),damageTaken:finite(r.damageTaken),items:finite(r.items),weapons:finite(r.weapons),
       golden:finite(r.golden),seed:typeof r.seed==='string'?r.seed:'PAN-LEGACY',
       weaponIds:stringList(r.weaponIds),itemIds:stringList(r.itemIds),
-      activeItemId:typeof r.activeItemId==='string'?r.activeItemId:null,synergyIds:stringList(r.synergyIds),dailyScore:finite(r.dailyScore),nivel:mode==='heist'?sanaNivel(r.nivel)||undefined:undefined,lugar:mode==='heist'&&r.lugar==='tren'?'tren':undefined,
+      activeItemId:typeof r.activeItemId==='string'?r.activeItemId:null,synergyIds:stringList(r.synergyIds),dailyScore:finite(r.dailyScore),nivel:mode==='heist'?sanaNivel(r.nivel)||undefined:undefined,lugar:mode==='heist'&&(r.lugar==='tren'||r.lugar==='sucursal')?r.lugar:undefined,
     };
   });
 }
@@ -180,17 +180,18 @@ export function recordRun(engine:GameEngine,outcome:RunHistoryEntry['outcome']) 
     golden:engine.run.goldenEarned,seed:engine.run.seed,weaponIds,itemIds,activeItemId:engine.player.activeItem,
     synergyIds:[...engine.knownSynergies],dailyScore:engine.gameMode==='daily'?(engine.dailyResult?.score??engine.daily.score):0,nivel:engine.nivel||undefined,lugar:engine.run.lugar,
   };
-  // Los récords de piso y de tiempo son del banco: los del tren van aparte.
-  const enBanco=!entry.lugar;
+  // Los récords de piso y de tiempo son del banco: los del tren van aparte. La sucursal es un atraco corto: ganarla tampoco cuenta
+  // como victoria, para que no abra lo que se abre al llevarse el pan. Sus marcas van en su cajón.
+  const enBanco=!entry.lugar,corta=entry.lugar==='sucursal';
   engine.runHistory=[entry,...engine.runHistory].slice(0,12);
   const c=engine.career;
-  c.runs++;if(outcome==='victory')c.wins++;else if(outcome==='death')c.deaths++;else c.abandoned++;
+  c.runs++;if(outcome==='victory'){if(!corta)c.wins++;}else if(outcome==='death')c.deaths++;else c.abandoned++;
   if(engine.gameMode==='endless')c.endlessRuns++;
   c.totalEnemies+=entry.enemies;c.totalBosses+=entry.bosses;c.totalDamage+=entry.damage;c.totalDamageTaken+=entry.damageTaken;
   c.totalRooms+=engine.stats.roomsCleared;c.totalPlayFrames+=entry.time;if(enBanco)c.bestFloor=Math.max(c.bestFloor,entry.floor);
   c.bestEndlessRound=Math.max(c.bestEndlessRound,entry.round);
 
-  if(engine.gameMode!=='daily'){
+  if(engine.gameMode!=='daily'&&!corta){
     const dr=c.difficulty[engine.difficulty]??(c.difficulty[engine.difficulty]=emptyDifficulty());
     dr.runs++;if(enBanco)dr.bestFloor=Math.max(dr.bestFloor,entry.floor);
     if(outcome==='victory'&&engine.gameMode==='heist'){dr.wins++;if(enBanco)dr.bestTime=dr.bestTime?Math.min(dr.bestTime,entry.time):entry.time;}

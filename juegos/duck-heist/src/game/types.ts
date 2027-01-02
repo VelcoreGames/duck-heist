@@ -358,7 +358,7 @@ export interface RunStats {
   /** El aspecto que se acaba de ganar en este atraco. */
   ropa?:string;
   /** Fue en el tren del pan. Sin esto, en el banco. */
-  lugar?:'tren';
+  lugar?:Exclude<Lugar,'banco'>;
   /** El reto de este piso, los que ya salieron y cuántos se cumplieron: src/retos. */
   reto?:import('../retos/retos').Reto;
   retosVistos?:string[];
@@ -468,7 +468,7 @@ export interface RunHistoryEntry {
   /** El nivel de Se busca, si se jugó con uno. */
   nivel?:number;
   /** Dónde fue, si no fue en el banco. */
-  lugar?:'tren';
+  lugar?:Exclude<Lugar,'banco'>;
 }
 
 export type ContractMetric='runs'|'wins'|'enemies'|'bosses'|'damage'|'rooms'|'endlessRuns';

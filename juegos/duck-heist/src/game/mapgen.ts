@@ -4,7 +4,8 @@
 
 import { acomoda, esPlano, planosDe, reparte, VOLTEOS } from '../salas/planos';
 import { armaTramo } from '../tren/mapa';
-import { esTren, nivelMuebles } from '../tren/tren';
+import { armaSucursal } from '../sucursal/mapa';
+import { esSucursal, esTren, nivelMuebles } from '../tren/tren';
 import {
   ROOM_WIDTH, ROOM_HEIGHT, RoomType,
   DIRS, DIR_VECTORS, DOOR_TILE, OPPOSITE,
@@ -108,6 +109,7 @@ export const MAX_PUERTAS = 3;
  */
 export function generateMap(floorIndex: number,seed?:string,preso?:Quien|null): GameMap {
   if(esTren(floorIndex))return armaTramo(floorIndex,seed,preso);
+  if(esSucursal(floorIndex))return armaSucursal(floorIndex,seed);
   // Rara vez un piso queda sin lugar para una de las salas de siempre o para la celda: se arma otro con el mismo código.
   // La celda se cuenta aunque no haya preso, para que el banco sea el mismo para quien ya liberó a su compañero.
   for (let n = 0; ; n++) {

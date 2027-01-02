@@ -3,7 +3,7 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH, TILE_SIZE } from '../game/constants';
 import { gameRandom } from '../game/random';
 import type { Enemy, Projectile, RoomContent } from '../game/types';
 import { DE_MAS, frenaGente, GENTE, NO_SUMAN as NO_SUMAN_TREN, PELEAS as PELEAS_TREN, piensaGente, VISITAS as VISITAS_TREN } from '../tren/gente';
-import { esTren, tramo } from '../tren/tren';
+import { equivale, esTren, tramo } from '../tren/tren';
 
 /** La gente de cada piso. La mitad o más de cada pelea sale de aquí. */
 export const DE_PISO: string[][] = [
@@ -35,7 +35,7 @@ const VISITAS = [[P, R], [P, R, PA], [P, R, PO], [R, R, GA], [R, CU, P], [R, R, 
 const NO_SUMAN = [ME, GL];
 
 /** Quién cuida ese piso o ese tramo, sus peleas y quién los visita. */
-const mesa = (piso: number) => esTren(piso) ? { suyos: GENTE[tramo(piso)], peleas: PELEAS_TREN[tramo(piso)], visitas: VISITAS_TREN[tramo(piso)], solos: NO_SUMAN_TREN } : { suyos: DE_PISO[piso], peleas: PELEAS[piso], visitas: VISITAS[piso], solos: NO_SUMAN };
+const mesa = (piso: number) => esTren(piso) ? { suyos: GENTE[tramo(piso)], peleas: PELEAS_TREN[tramo(piso)], visitas: VISITAS_TREN[tramo(piso)], solos: NO_SUMAN_TREN } : { suyos: DE_PISO[equivale(piso)], peleas: PELEAS[equivale(piso)], visitas: VISITAS[equivale(piso)], solos: NO_SUMAN };
 /** Arma la pelea de una sala: una lista del piso (dos si es reto) y los que se suman, siempre con la mitad o más de ese piso. */
 export function armaPelea(piso: number, suma: number, reto: boolean, elige: <T>(l: readonly T[]) => T): string[] {
   const { suyos, peleas } = mesa(piso), l = [...elige(peleas)]; if (reto) l.push(...elige(peleas));

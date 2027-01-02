@@ -5,12 +5,13 @@ import { WEAPONS } from '../game/data';
 import type { CareerStats, GameEngine } from '../game/types';
 import { IDS as RETOS_TODOS } from '../retos/retos';
 import { nivelDe, NIVELES } from '../taller/taller';
+import { leeSucursal, type MarcasSucursal } from '../sucursal/marcas';
 import { leeTren, type MarcasTren } from '../tren/marcas';
 
 export const CAJON_LOGROS = 'duckheist_logros';
 /** `arma`: el nivel más alto al que llevaste un arma. `tipos`: qué retos distintos cumpliste. `cobrados`: los logros que ya dieron su premio. */
 export interface CajonLogros { secretas: number; intactos: number; retos: number; tipos: string[]; arma: number; cobrados: string[] }
-interface Cuentas { c: CareerStats; l: CajonLogros; tren: MarcasTren; cosas: number; mezclas: number; banda: number; busca: number }
+interface Cuentas { c: CareerStats; l: CajonLogros; tren: MarcasTren; corta: MarcasSucursal; cosas: number; mezclas: number; banda: number; busca: number }
 export interface Logro { id: string; nombre: string; dice: string; de: number; van: (q: Cuentas) => number; monedas?: number; ropa?: string }
 
 const deCerca = (c: CareerStats) => Object.entries(c.weapons).reduce((n, [id, w]) => n + (WEAPONS[id]?.cerca ? w.kills : 0), 0);
@@ -36,6 +37,7 @@ export const LOGROS: Logro[] = [
   { id: 'archive_40', nombre: 'Archivo abierto', dice: 'Descubre 40 cosas de la Colección.', de: 40, van: q => q.cosas, monedas: 25 },
   { id: 'archive_120', nombre: 'Museo del pan', dice: 'Descubre 120 cosas de la Colección.', de: 120, van: q => q.cosas, monedas: 80 },
   { id: 'banda_4', nombre: 'Banda completa', dice: 'Libera a tus cuatro compañeros.', de: 4, van: q => q.banda, monedas: 60 },
+  { id: 'sucursal_1', nombre: 'Se rompió el cochinito', dice: 'Llévate los ahorros de la sucursal.', de: 1, van: q => q.corta.rotos, monedas: 20 },
   { id: 'tren_maquina', nombre: 'Hasta la máquina', dice: 'Llega al último tramo del tren del pan.', de: 4, van: q => q.tren.tramo, monedas: 25 },
   { id: 'tren_masa', nombre: 'Golpe sobre rieles', dice: 'Suelta el vagón con la Masa Madre adentro.', de: 1, van: q => q.tren.salidas, monedas: 40 },
   { id: 'tren_burbujas', nombre: 'Bien esponjada', dice: 'Saca a la Masa Madre con sus cinco burbujas.', de: 1, van: q => q.tren.esponjadas, ropa: 'masa_madre' },
@@ -59,7 +61,7 @@ export function sanaLogros(raw: unknown): CajonLogros {
 export function leeLogros(): CajonLogros { try { return sanaLogros(JSON.parse(localStorage.getItem(CAJON_LOGROS) ?? 'null')); } catch { return sanaLogros(null); } }
 const guarda = (l: CajonLogros) => { try { localStorage.setItem(CAJON_LOGROS, JSON.stringify(l)); notifyCloudSave(); } catch { /* sin almacenamiento */ } };
 
-const junta = (e: GameEngine, c: CareerStats, l: CajonLogros): Cuentas => ({ c, l, tren: leeTren(), cosas: Object.values(e.discovered).reduce((t, x) => t + x.length, 0), mezclas: e.discovered.synergies?.length ?? 0, banda: e.banda.liberados.filter(id => id !== 'pollito').length, busca: e.seBusca.ganados.length });
+const junta = (e: GameEngine, c: CareerStats, l: CajonLogros): Cuentas => ({ c, l, tren: leeTren(), corta: leeSucursal(), cosas: Object.values(e.discovered).reduce((t, x) => t + x.length, 0), mezclas: e.discovered.synergies?.length ?? 0, banda: e.banda.liberados.filter(id => id !== 'pollito').length, busca: e.seBusca.ganados.length });
 /** Lo que este atraco le suma al cajón. */
 function suma(l: CajonLogros, e: GameEngine): CajonLogros {
   const r = e.run, ya = r.retosYa ?? [], sube = r.time > 0 && e.gameMode !== 'endless' ? Math.max(0, ...e.player.weapons.map(w => w ? nivelDe(w) : 0)) : 0;

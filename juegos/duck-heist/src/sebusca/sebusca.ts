@@ -69,10 +69,10 @@ function guarda(e: GameEngine, elige: Partial<Pick<CajonSeBusca, 'va' | 'estela'
 
 // ---- qué está abierto
 export const yaGano = (e: GameEngine) => e.madUnlocked || Object.values(e.career.difficulty).some(d => d.wins > 0);
-/** El nivel más alto que se puede jugar. Cero mientras no te lleves el pan una vez. */
+/** El nivel más alto que se puede jugar. Cero mientras no te lleves el pan una vez. La sucursal no tiene niveles. */
 export const abierto = (e: GameEngine) => yaGano(e) ? Math.min(TOPE, e.seBusca.ganados.length + 1) : 0;
 /** Con qué nivel se va a entrar al siguiente atraco. */
-export const nivelVa = (e: GameEngine) => Math.min(e.seBusca.va, abierto(e));
+export const nivelVa = (e: GameEngine) => e.lugar === 'sucursal' ? 0 : Math.min(e.seBusca.va, abierto(e));
 /** Cero es dejar Se busca de lado y jugar con la dificultad que escojas. */
 export function escogeNivel(e: GameEngine, n: number): boolean {
   if (n < 0 || n > abierto(e)) return false;

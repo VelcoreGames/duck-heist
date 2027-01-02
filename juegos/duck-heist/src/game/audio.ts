@@ -9,7 +9,7 @@ import { ambiente, huboGesto, paso, suena, type Aire, type ComoSuena } from '../
 import { prepara, type Efecto } from '../sonido/cinta';
 import { despierta, hayImportante, importante, medidor, modoPrueba, rebota, volumenes } from '../sonido/mezcla';
 import { espera, ponCancion, ponEstado, ponPausa, remata } from '../sonido/musica';
-import { esTren, tramo } from '../tren/tren';
+import { esTren, seVeComo, tramo } from '../tren/tren';
 
 export type MusicMood='menu'|'pause'|'start'|'combat'|'run'|'shop'|'gunvan'|'cafe'|'event'|'challenge'|'item'|'choice'|'treasure'|'secret'|'miniboss'|'subboss'|'boss'|'off';
 
@@ -38,8 +38,8 @@ let lugar:Lugar=LUGARES.banco,tren=-1,mood:MusicMood='off',piso=0,jefe:keyof typ
 
 /** Dónde anda el pollito: decide el aire que se oye atrás, el eco y cómo suenan sus pasos. */
 export function setSoundPlace(floorIndex:number,techo=false){
-  tren=esTren(floorIndex)?tramo(floorIndex):-1;
-  lugar=techo?LUGARES.techo:tren>=0?LUGARES.tren:floorIndex>=4?LUGARES.boveda:floorIndex>=2?LUGARES.horno:LUGARES.banco;rebota(lugar.eco);
+  tren=esTren(floorIndex)?tramo(floorIndex):-1;const como=seVeComo(floorIndex);
+  lugar=techo?LUGARES.techo:tren>=0?LUGARES.tren:como>=4?LUGARES.boveda:como>=2?LUGARES.horno:LUGARES.banco;rebota(lugar.eco);
 }
 /** Qué canción le toca a cada momento. */
 export function songFor(m:MusicMood,floor:number,variant:string,vagon=tren):Tema|null{

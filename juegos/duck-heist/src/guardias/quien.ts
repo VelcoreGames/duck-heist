@@ -11,8 +11,8 @@ export const ESTILOS = ['nueva', 'asalto', 'jauria', 'pan', 'cuerda'] as const;
 export type EstiloGuardia = (typeof ESTILOS)[number];
 export const DIBUJOS: Record<EstiloGuardia, Cuadro> = { nueva: NUEVA, asalto: ASALTO, jauria: JAURIA, pan: PAN, cuerda: CUERDA };
 export const NOMBRE_GUARDIA: Record<EstiloGuardia, string> = { nueva: 'Nueva guardia', asalto: 'Grupo de asalto', jauria: 'La jauría', pan: 'Pan dulce armado', cuerda: 'Juguetes de cuerda' };
-/** Pisos del banco del 0 al 5; tramos del tren del 10 al 13. */
-const LUGAR: Record<number, EstiloGuardia> = { 0: 'nueva', 1: 'asalto', 2: 'jauria', 3: 'pan', 4: 'cuerda', 5: 'nueva', 10: 'cuerda', 11: 'jauria', 12: 'pan', 13: 'asalto' };
+/** Pisos del banco del 0 al 5; tramos del tren del 10 al 13; la sucursal del 20 al 22. */
+const LUGAR: Record<number, EstiloGuardia> = { 0: 'nueva', 1: 'asalto', 2: 'jauria', 3: 'pan', 4: 'cuerda', 5: 'nueva', 10: 'cuerda', 11: 'jauria', 12: 'pan', 13: 'asalto', 20: 'pan', 21: 'nueva', 22: 'cuerda' };
 export const estiloDePiso = (piso: number): EstiloGuardia => LUGAR[piso] ?? ESTILOS[Math.abs(Math.floor(piso)) % 5];
 /** En el Atraco sin fin la guardia cambia cada cinco rondas. */
 export const estiloDeRonda = (ronda: number): EstiloGuardia => ESTILOS[Math.floor((Math.max(1, ronda) - 1) / 5) % 5];
