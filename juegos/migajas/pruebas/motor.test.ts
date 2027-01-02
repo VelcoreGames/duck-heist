@@ -10,11 +10,11 @@ import { alMar, arrima, da, junto, llano, nuevo, pasa, viajaA } from './ayuda.ts
 
 const bien = (q: string | null) => assert.equal(q, null), no = (q: string | null, r: RegExp) => assert.match(q ?? 'sí se pudo', r);
 
-const CUATRO = ['naufragio', 'cobre', 'hierro', 'puerto'] as const, sitio = (s: number, isla: typeof CUATRO[number], gen = 2) => carta(s, gen).de[isla]!;
+const CUATRO = ['naufragio', 'cobre', 'hierro', 'puerto'] as const, sitio = (s: number, isla: typeof CUATRO[number], gen = 3) => carta(s, gen).de[isla]!;
 test('las islas de la historia miden 96×96 y se alcanza a pie lo importante, con 60 semillas', () => {
   assert.equal(N, 96);
   for (let s = 0; s < 60; s++) for (const isla of CUATRO) {
-    const q = s * 7717 + 3, t = forma(sitio(q, isla, s % 3 ? 2 : 1), q), d = camina(t, t.llegada, i => libre(t, i)), cuenta = (c: number) => t.cosa.filter(q => q === c).length, junta = (i: number) => VECINOS.some(([a, b]) => d[i + a + b * N] >= 0);
+    const q = s * 7717 + 3, t = forma(sitio(q, isla, s % 3 + 1), q), d = camina(t, t.llegada, i => libre(t, i)), cuenta = (c: number) => t.cosa.filter(q => q === c).length, junta = (i: number) => VECINOS.some(([a, b]) => d[i + a + b * N] >= 0);
     assert.ok(libre(t, t.llegada) && t.suelo[t.orilla] === S.agua, `${isla} ${s}: llegada`);
     if (isla !== 'puerto') { assert.ok(d[t.cosa.indexOf(C.botella)] > 0, `${isla} ${s}: botella`); assert.equal(t.monte.length, 4); }
     if (isla !== 'naufragio') assert.ok(d[t.gente] >= 0, `${isla} ${s}: isleño`);
@@ -79,7 +79,7 @@ test('un chango se hace amigo con 3 plátanos, te sigue, te ayuda y viaja contig
 test('pescar da 1, y 2 si llueve', () => { const { m, j } = nuevo(), t = m.tierra('naufragio'); no(m.ordena('p1', { q: 'pesca', i: t.orilla }), /caña/); j.niv.cana = 1; bien(m.ordena('p1', { q: 'pesca', i: t.orilla })); pasa(m, 5); assert.equal(j.bolsa.pescado, 1); m.mapa.clima = { que: 'lluvia', hasta: 1e9, sigue: 'despejado' }; bien(m.ordena('p1', { q: 'pesca', i: t.orilla })); pasa(m, 5); assert.equal(j.bolsa.pescado, 3); });
 test('los isleños cambian lo acordado y dan los dos planos', () => {
   assert.deepEqual(ISLENO.marea.tratos, [{ da: { pan: 2 }, recibe: { cobre: 3 } }, { da: { pescado: 3 }, recibe: { cobre: 2 } }, { da: { pan: 1 }, recibe: { vino: 1 } }, { da: { pan: 3 }, plano: 'trampa' }]); assert.deepEqual(ISLENO.herrero.tratos, [{ da: { pan: 2 }, recibe: { hierro: 2 } }, { da: { empanada: 1 }, recibe: { hierro: 3 } }, { da: { vino: 1 }, recibe: { hierro: 2 } }, { da: { pan_bayas: 2 }, plano: 'platanar' }]);
-  const { m, j } = nuevo(); for (const o of ['chela', 'marea', 'herrero'] as const) { j.isla = ISLENO[o].isla; const t = m.tierra(j.isla); j.x = px(t.gente); j.y = py(t.gente) + 1; for (let n = 0; n < 4; n++) { const r = ISLENO[o].tratos[n]; j.bolsa = {}; no(m.ordena('p1', { q: 'trueca', o, n }), /falta/); j.bolsa = { ...r.da }; bien(m.ordena('p1', { q: 'trueca', o, n })); assert.deepEqual(j.bolsa, r.recibe ?? {}); if (r.plano) assert.equal(m.mapa.planos[r.plano], true); } }
+  for (const [s, g] of [[7, 2], [7, 3], [42, 3], [99, 3]]) { const { m, j } = nuevo(s, g); for (const o of ['chela', 'marea', 'herrero'] as const) { const q = m.aldea.trato[o]; j.isla = q.isla; assert.equal(m.marchante(j.isla), q); assert.ok(m.saludo(o).length > 3); const t = m.tierra(j.isla); j.x = px(t.gente); j.y = py(t.gente) + 1; for (let n = 0; n < 4; n++) { const r = q.tratos[n]; j.bolsa = {}; no(m.ordena('p1', { q: 'trueca', o, n }), /falta/); j.bolsa = { ...r.da }; bien(m.ordena('p1', { q: 'trueca', o, n })); assert.deepEqual(j.bolsa, r.recibe ?? {}); if (r.plano) assert.equal(m.mapa.planos[r.plano], true); } } assert.deepEqual(m.mapa.planos, { trampa: true, platanar: true }); }
 });
 test('el Puerto del Traidor solo abre con las 3 hojas', () => {
   const { m, j } = nuevo(); m.mapa.barco = true; m.mapa.clima.hasta = 1e9; const t0 = m.tierra('naufragio'); t0.cosa[t0.orilla] = C.barco; assert.equal(BITACORA.length, 3);

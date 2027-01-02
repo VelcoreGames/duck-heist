@@ -30,10 +30,9 @@ Las escenas del navegador son `empieza`, `pan`, `muere`, `isla`, `viaje`, `mar_c
 
 ## Publicar una versión
 
-La PC y la app llevan siempre el mismo número, y la app pide actualizarse.
+La PC y la app llevan siempre el mismo número, de tres partes, y la app pide actualizarse.
 
-1. Sube `codigo`, `nombre` y `archivo` en `app.json`.
-2. Compila la app: `cd android && MIGAJAS_LLAVE=/ruta/llave.properties gradle :app:publicar`. Deja el APK firmado en `publico/descargas/`. **La llave no va en el repositorio.** Sin ella no se puede actualizar la app que la gente ya tiene.
-3. Agrega la novedad en la ficha de `sitio/juegos.mjs`.
+1. Sube el número y compila la app de una vez: `MIGAJAS_LLAVE=/ruta/llave.properties node juegos/migajas/herramientas/version.mjs 0.3.4`. Cambia `app.json` y deja el APK firmado en `publico/descargas/`. **La llave no va en el repositorio.** Sin ella no se puede actualizar la app que la gente ya tiene.
+2. Agrega la novedad en la ficha de `sitio/juegos.mjs`.
 
-Si cambia el dibujo, corre `herramientas/iconos.mjs` y `herramientas/pagina.mjs` para que los íconos, las fotos y los videos enseñen el juego de hoy, y súbeles el número (`-v5`). Las de la página salen todas del mar de la semilla 1808. Su carta la dibuja el código del juego: `sitio/codigo/migajas-mar.js` importa `src/motor/` y `src/pinta/`, así que si cambia el mar, cambia sola.
+Si cambia el dibujo, corre `herramientas/iconos.mjs` y `herramientas/pagina.mjs` para que los íconos, las fotos y los videos enseñen el juego de hoy, y súbeles el número (`-v6`). Las de la página salen del mar de la semilla 1808, menos tres pueblos de otras semillas. Su carta y la gente de «otra partida» las saca el código del juego: `sitio/codigo/migajas-mar.js` y `migajas-gente.js` importan `src/motor/` y `src/pinta/`, así que si cambia el juego, cambian solas.

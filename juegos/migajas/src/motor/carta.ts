@@ -10,7 +10,7 @@ export const ESCALA = 6, MEDIO = N / 2;
 export type Molde = 'redonda' | 'larga' | 'luna' | 'doble' | 'atolon' | 'rota';
 export interface Jabali { nombre: string; vida: number; golpe: number; rapido: number; tope: number }
 /** Un lugar en la carta. */
-export interface Sitio { isla: Isla; bioma: Bioma; nombre: string; dice: string; x: number; y: number; molde: Molde; /** Hacia dónde está volteada su forma. */ giro: number; /** De 0 a 4. */ peligro: number; jabali: Jabali; /** Mineral que hay de más: las islas sin historia traen poco. */ veta?: 'cobre' | 'hierro' }
+export interface Sitio { /** De qué versión es su mapa, desde la 3.3: dice de dónde salen su pueblo y su gente. */ gen?: number; isla: Isla; bioma: Bioma; nombre: string; dice: string; x: number; y: number; molde: Molde; /** Hacia dónde está volteada su forma. */ giro: number; /** De 0 a 4. */ peligro: number; jabali: Jabali; /** Mineral que hay de más: las islas sin historia traen poco. */ veta?: 'cobre' | 'hierro' }
 export interface Arrecife { x: number; y: number; r: number; v: number }
 export interface Carta { semilla: number; gen: number; l: Sitio[]; de: Partial<Record<Isla, Sitio>>; arrecifes: Arrecife[] }
 
@@ -20,9 +20,11 @@ const MANSOS: Bioma[] = ['bosque', 'tropical', 'sakura', 'otono', 'sabana'], BRA
 export const EXTRAS = ['a', 'b', 'c', 'd', 'e', 'f'] as const;
 const lejos = (a: { x: number; y: number }, b: { x: number; y: number }) => largo(a.x - b.x, a.y - b.y);
 
+/** La versión de los mapas que empiezan hoy. 1: antes de la 3.0. 2: archipiélago, con la gente de siempre. 3: también la gente, sus casas y sus pueblos salen de la semilla. */
+export const GEN = 3;
 let ultima: Carta | null = null;
 /** La carta de un mapa. `gen` 1 son los mapas de antes: sus cuatro islas de siempre, más el mar y las islas nuevas. */
-export function carta(semilla: number, gen = 2): Carta { if (ultima && ultima.semilla === semilla && ultima.gen === gen) return ultima; return ultima = traza(semilla, gen); }
+export function carta(semilla: number, gen = GEN): Carta { if (ultima && ultima.semilla === semilla && ultima.gen === gen) return ultima; return ultima = traza(semilla, gen); }
 
 function traza(semilla: number, gen: number): Carta {
   const a = new Azar((semilla ^ 0x2f6e2b1) >>> 0), extras = a.entero(4, 6), ids: Isla[] = ['naufragio', EXTRAS[0], 'cobre', ...EXTRAS.slice(1, extras), 'hierro', 'puerto'];
@@ -50,7 +52,7 @@ function traza(semilla: number, gen: number): Carta {
     const bioma = clima[isla]!, B = BIOMA[bioma], viejo = gen < 2 && ISLAS.indexOf(isla) < 4, libres = B.nombres.filter(q => !usados.has(q)), nombre = viejo ? ({ naufragio: 'Isla del Naufragio', cobre: 'Isla del Cobre', hierro: 'Isla de Hierro', puerto: 'Puerto del Traidor' } as Record<string, string>)[isla] : a.de(libres.length ? libres : B.nombres); usados.add(nombre);
     const d = lejos(casa, { x, y }), peligro = isla === 'naufragio' ? 0 : isla === 'cobre' ? 2 : isla === 'hierro' ? 4 : isla === 'puerto' ? 3 : Math.min(4, (d < 70 ? 1 : d < 120 ? 2 : 3) + (bioma === 'nevado' || bioma === 'volcan' ? 1 : 0));
     const molde: Molde = viejo ? 'redonda' : isla === 'puerto' ? 'redonda' : a.de(['redonda', 'redonda', 'larga', 'luna', 'doble', 'atolon', 'rota'] as const), extra = ISLAS.indexOf(isla) > 3;
-    return { isla, bioma, nombre, dice: DICE[isla] ?? B.dice, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, molde, giro: Math.round(a.entre(0, 6.283) * 100) / 100, peligro, jabali: isla === 'puerto' ? { nombre: B.jabali, vida: 34, golpe: 16, rapido: 3.1, tope: 3 } : { nombre: B.jabali, ...GOLPES[peligro] }, ...(extra && (bioma === 'volcan' ? { veta: 'hierro' as const } : bioma === 'sierra' || bioma === 'nevado' || bioma === 'desierto' ? { veta: 'cobre' as const } : {})) };
+    return { isla, bioma, nombre, dice: DICE[isla] ?? B.dice, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, molde, giro: Math.round(a.entre(0, 6.283) * 100) / 100, peligro, jabali: isla === 'puerto' ? { nombre: B.jabali, vida: 34, golpe: 16, rapido: 3.1, tope: 3 } : { nombre: B.jabali, ...GOLPES[peligro] }, ...(extra && (bioma === 'volcan' ? { veta: 'hierro' as const } : bioma === 'sierra' || bioma === 'nevado' || bioma === 'desierto' ? { veta: 'cobre' as const } : {})), ...(gen > 2 && { gen }) };
   });
   const arrecifes: Arrecife[] = []; for (let k = 0; k < 600 && arrecifes.length < 34; k++) { const g = a.entre(0, 6.283), r = Math.sqrt(a.n()) * (BRUMA - 4), p = { x: CENTRO + coseno(g) * r, y: CENTRO + seno(g) * r }; if (sitios.some(q => lejos(q, p) < 14.5) || arrecifes.some(q => lejos(q, p) < 15)) continue; arrecifes.push({ x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10, r: Math.round(a.entre(.9, 1.7) * 10) / 10, v: a.entero(0, 3) }); }
   const mar: Sitio = { isla: 'mar', bioma: 'mar', nombre: 'Mar abierto', dice: '', x: CENTRO, y: CENTRO, molde: 'redonda', giro: 0, peligro: 0, jabali: { nombre: '', ...GOLPES[0] } };

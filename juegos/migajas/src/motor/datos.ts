@@ -93,6 +93,8 @@ export const C = {
   /** La planta que solo se da en el clima de esa isla, con y sin fruto, y el baúl que trajo el mar. */ fruto: 25, fruto_solo: 26, baul: 27,
   // Del pueblo: no se quita ni se rompe
   redes: 17, carreta: 18, lapida: 19, estufa: 20, tapete: 21, faro: 22, yunque: 23, taller: 24, cama_p: 44, mesa_p: 45, silla_p: 46, arco: 47, muro_p: 55, puerta_p: 56, pozo: 57, banca: 58, cerca: 59, maceta: 60, barra: 61, estante: 62, letrero: 63,
+  // Lo de cada oficio, desde la 3.3
+  caballete: 28, telar: 29, colmena: 48, botica: 49,
   pared: 30, puerta: 31, fogata: 32, cama: 33, trigal: 34, horno: 35, barco: 36, trampa: 37, platanar: 38, banco: 39, cofre: 40, mesa: 41, silla: 42, fragua: 43,
   muro: 50, barril: 51, farol: 52, puesto: 53, horno_viejo: 54,
 } as const;
@@ -146,7 +148,7 @@ export const PIEZA_DE = Object.fromEntries(PIEZAS.filter(p => PIEZA[p].cosa).map
 const SOLIDAS = new Uint8Array(64);
 for (const [i, n] of Object.entries(NATURAL)) SOLIDAS[+i] = n.solida ? 1 : 0;
 for (const p of PIEZAS) if (PIEZA[p].cosa) SOLIDAS[PIEZA[p].cosa] = PIEZA[p].solida ? 1 : 0;
-for (const c of [C.muro, C.barril, C.farol, C.puesto, C.horno_viejo, C.redes, C.carreta, C.lapida, C.estufa, C.faro, C.yunque, C.taller, C.cama_p, C.mesa_p, C.muro_p, C.pozo, C.banca, C.cerca, C.maceta, C.barra, C.estante, C.letrero, C.baul]) SOLIDAS[c] = 1;
+for (const c of [C.muro, C.barril, C.farol, C.puesto, C.horno_viejo, C.redes, C.carreta, C.lapida, C.estufa, C.faro, C.yunque, C.taller, C.cama_p, C.mesa_p, C.muro_p, C.pozo, C.banca, C.cerca, C.maceta, C.barra, C.estante, C.letrero, C.baul, C.caballete, C.telar, C.colmena, C.botica]) SOLIDAS[c] = 1;
 export const esSolida = (c: number) => SOLIDAS[c] === 1;
 /** Lo que cierra un cuarto. */
 export const cierra = (c: number) => c === C.pared || c === C.puerta || c === C.muro || c === C.pena || c === C.muro_p || c === C.puerta_p;

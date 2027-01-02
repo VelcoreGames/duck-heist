@@ -1,5 +1,5 @@
 // Lo que dice la gente de los pueblos. {n} es el nombre de quien juega; {o} se vuelve "o" o "a"; {panadero} igual.
-import type { Liga, Quien } from './vecinos.ts';
+import type { Quien } from './vecinos.ts';
 
 /** Una plática: lo que te dice y tres cosas que puedes contestar. `vale` es cómo le cae: 1 bien, 0 ni fu ni fa, -1 mal. */
 export interface Charla { dice: string; r: [tu: string, vale: 1 | 0 | -1, contesta: string][] }
@@ -9,7 +9,7 @@ export interface Voz {
   regalo: { ama: string; gusta: string; tibio: string; odia: string }; ramoSi: string; ramoNo: string; anilloSi: string; anilloNo: string; votos: string; ayuda: string; beso: string[];
   celos: string; perdona: string; noPerdona: string; adios: string; ya: string;
 }
-export const VOZ: Record<Liga, Voz> = {
+export const VOZ: Record<Quien, Voz> = {
   ines: {
     primera: 'Tú eres {e} que escupió el mar. Te vi en la playa y pensé que eras un muerto más. Me llamo Inés. Saco peces, y a veces saco gente.',
     hola: [['¿Otra vez por aquí? Cuidado, que uno se acostumbra.', 'Hoy el mar está de malas. Como yo antes del café.'], ['Siéntate. Huelo a pescado, pero ya ni lo notas.', 'Te guardé lugar. No preguntes desde qué hora.'], ['Ven acá. Traigo las manos frías y tú siempre estás calientito de andar en el horno.', 'Hoy bajé veinte brazas y venía pensando en ti. Así se ahoga la gente, para que lo sepas.'], ['Buenos días, mi amor. Te robé la cobija. No me arrepiento.', 'Si algún día no vuelvo del agua, no me esperes en la playa. Espérame con pan, que voy a volver.', 'Mi papá te habría odiado una semana y luego te habría enseñado a pescar.']],
@@ -196,7 +196,7 @@ export const VOZ: Record<Liga, Voz> = {
   },
 };
 /** Los que no ligan, pero siempre tienen algo que contar. */
-export const DICHOS: Record<Exclude<Quien, Liga>, string[]> = {
+export const DICHOS: Record<Quien, string[]> = {
   chucho: ['Te vi llegar flotando, {panadero}. Le aposté a Chela que ya venías muerto. Le debo dos copas.', 'De joven hundí un barco por mirar a una mujer en la orilla. Me casé con ella. Salió caro, pero salió bien.', 'Las perlas no se buscan: salen solas, cuando andas pescando y ya ibas a irte.', 'Inés se hace la dura. Su papá era igual. Llora de noche y de día te pega.', 'Tomás le puso dos plazas a su barquito. Dos. Y el menso dice que no sabe por qué.', 'De noche no salgas del pueblo sin lumbre. Los jabalíes huelen la harina. Y el miedo, pero más la harina.', 'Enterré a todos mis amigos. No lo digo por triste: lo digo porque ya nadie me debe dinero.', 'El día que te cases, invítame. Ya nomás me invitan a entierros.'],
   evaristo: ['La mina da de comer y la cantina da de olvidar. Yo vivo de las dos.', 'Conozco a un hombre por cómo paga la última copa, no la primera.', 'Lucía canta de espaldas cuando llega barco. No le preguntes. Yo ya le pregunté a los del barco.', 'El doctor viene, se sienta ahí y no se la acaba. Ese es el que más me preocupa.', 'Si vas a declararte, lleva flores. Cinco, con fibra amarradas. Aquí nadie cree en las palabras: se las oyen a los borrachos.', 'Renata rompió una silla explicándome un temblor. Le fié la silla.', 'Rancio tomaba solo, mirando la puerta. El que mira la puerta espera algo que merece.', 'Un anillo decente lleva perla. El cobre se lo pones tú. La vergüenza también.'],
   matilde: ['Pásale, mi rey. O mi reina. A mi edad una ya no distingue a contraluz.', 'Tres maridos. Dos me dejaron y a uno lo dejé yo, por variar.', 'Bruno come parado y de espaldas a la pared. Llévale una empanada y déjalo que te mire feo: así da las gracias.', 'Alma le gana las vencidas a todos. Menos a mí. Yo hago trampa.', 'El farero escribe cosas preciosas y se le olvida abrocharse la camisa. Alguien debería hacerse cargo.', 'Los celos son como el mezcal: el primero calienta, el tercero hace puras tonterías.', 'Antes de casarte, vive con esa persona un aguacero completo. Con goteras.', 'Rancio me firmó un pagaré. Lo tengo enmarcado en el baño.'],
