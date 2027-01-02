@@ -1,6 +1,7 @@
 // Una sola versión para todo Zafo: el juego en el navegador del celular y la app de Android. El número vive en app.json.
 //   node juegos/zafo/herramientas/version.mjs        revisa que todo traiga el mismo número
-//   node juegos/zafo/herramientas/version.mjs 1.6    sube la versión: cambia el número y compila la app con él (pide MDU_LLAVE y el SDK de Android)
+//   node juegos/zafo/herramientas/version.mjs 0.2.5  sube la versión: cambia el número y compila la app con él (pide MDU_LLAVE y el SDK de Android)
+// El número lleva tres partes desde la 0.2.4, que es la misma 2.4 de antes. El "codigo" solo sube: de él depende que la app pida actualizarse, no del nombre.
 // Quien tenga la app anterior ve "Actualiza la app" al abrirla, y quien tenga el juego abierto ve "Hay una versión nueva".
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -55,9 +56,15 @@ export function revisa() {
   return mal;
 }
 
+/** Si "nombre" puede venir después de "antes". Los de dos partes son de antes de la 0.2.4 y cuentan como 0.N.N: solo al pasar de dos a tres partes se vale que sea la misma. */
+export function sigue(nombre, antes) {
+  const partes = v => v.split('.').map(Number), orden = v => [0, ...partes(v)].slice(-3).reduce((s, n) => s * 1000 + n, 0);
+  return /^\d+\.\d+\.\d+$/.test(nombre) && (orden(nombre) > orden(antes) || (orden(nombre) === orden(antes) && partes(antes).length === 2));
+}
+
 function sube(nombre) {
-  const antes = lee(), orden = v => v.split('.').map(Number).reduce((s, n) => s * 1000 + n, 0);
-  if (!/^\d+\.\d+$/.test(nombre) || orden(nombre) <= orden(antes.nombre)) throw new Error(`La versión nueva tiene que ser mayor que la ${antes.nombre}, por ejemplo 1.6`);
+  const antes = lee();
+  if (!sigue(nombre, antes.nombre)) throw new Error(`La versión nueva lleva tres partes y tiene que ser mayor que la ${antes.nombre}, por ejemplo 0.2.5`);
   if (!process.env.MDU_LLAVE) throw new Error('Falta MDU_LLAVE: sin la llave de siempre nadie podría actualizar la app');
   writeFileSync(APP, `{ "codigo": ${antes.codigo + 1}, "nombre": "${nombre}", "archivo": "zafo-${nombre}.apk" }\n`);
   try { execFileSync('gradle', ['--console=plain', '-q', ...(process.env.MDU_GRADLE ?? '').split(' ').filter(Boolean), ':app:testReleaseUnitTest', ':app:publicar'], { cwd: join(JUEGO, 'android'), stdio: 'inherit' }); }

@@ -13,7 +13,7 @@ const s = await levantar(), b = await chromium.launch(); let malos = 0;
 async function prueba(donde, [id, op = {}]) {
   const c = await b.newContext({ ...(donde === 'pc' ? PC : CEL), serviceWorkers: 'block' }), p = await c.newPage(), mal = [];
   p.on('pageerror', e => mal.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) mal.push(m.text().slice(0, 160)); });
-  await p.addInitScript(([id, op]) => { localStorage.setItem('vg_ahora_no_chiripa', Date.now()); if (!localStorage.ch_opciones) localStorage.ch_opciones = JSON.stringify({ [id]: op }); }, [id, op]);
+  await p.addInitScript(([id, op]) => { localStorage.setItem('vg_ahora_no_chiripa', Date.now()); localStorage.ch_prisa = '1'; if (!localStorage.ch_opciones) localStorage.ch_opciones = JSON.stringify({ [id]: op }); }, [id, op]);
   const foto = n => fotos && p.screenshot({ path: `${fotos}/${donde}-${id}${Object.values(op).join('')}${n}.png` });
   let r = {};
   try {
@@ -35,7 +35,7 @@ async function prueba(donde, [id, op = {}]) {
     }, Number(seg) * 1000);
     await foto('-fin');
   } catch (e) { mal.push(`no abre: ${e.message.slice(0, 200)}`); }
-  const v = (donde === 'pc' ? PC : CEL).viewport, falla = mal.length || r.falla || (!r.toques && id !== 'conquian') || r.alto > v.height || r.ancho > v.width; if (falla) malos++;
+  const v = (donde === 'pc' ? PC : CEL).viewport, falla = mal.length || r.falla || (!r.toques && id !== 'sopa') || r.alto > v.height || r.ancho > v.width; if (falla) malos++;
   console.log(falla ? 'MAL' : 'ok ', donde, id, Object.values(op).join(' '), `toques ${r.toques} finales ${r.finales} ${r.ancho}x${r.alto}`, [...new Set(mal)].slice(0, 3).join(' | '));
   await c.close();
 }

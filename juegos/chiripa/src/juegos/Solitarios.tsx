@@ -8,6 +8,7 @@ import { Mando, Mandos } from '../pantallas/Marco';
 import { SEMILLAS } from '../datos/semillas';
 import { usePartida, type Juega } from '../partida';
 import { useLuego } from '../piensa';
+import { conAyuda } from '../ayuda';
 import { FILA_P, FILA_T, ajuste, cara, cartas, ganoSoli, gusto, juntas, libre, mazo, mejorDe, movidas, mueve, nuevoSoli, num, seVale, sube, vueltasQuedan, yaSale, type Mov, type Soli } from '../reglas/solitarios';
 import { S } from '../textos';
 import { azar } from '../tipos';
@@ -71,10 +72,12 @@ export function Solitarios(p: Juega<Soli>) {
   const g = usePartida<Soli>(p, nuevo), { e } = g, [dice, di] = useDice();
   const caja = useRef<HTMLDivElement>(null), nodos = useRef(new Map<number, HTMLButtonElement>()), [tam, setTam] = useState<[number, number]>([0, 0]);
   const [sel, setSel] = useState<string | null>(null), [pista, setPista] = useState<{ de: string; n: number; a: string } | null>(null), [solo, setSolo] = useState(false), [sale, setSale] = useState(!p.inicial && !quieto());
+  // Fuera de fácil la carta no se va sola: se toca y luego se toca a dónde va.
+  const fac = conAyuda(p), [lleva, setLleva] = useState<{ de: string; n: number } | null>(null);
   const jala = useRef<{ x: number; y: number; l: number[]; de: string; n: number; va: boolean } | null>(null);
   useLayoutEffect(() => { const n = caja.current!, mide = () => setTam([n.clientWidth, n.clientHeight]); mide(); const o = new ResizeObserver(mide); o.observe(n); return () => o.disconnect(); }, []);
   const m = useMemo(() => acomoda(e, tam[0], tam[1]), [e, tam]), trece = p.id === 'trece', picos = p.id === 'picos', gano = ganoSoli(e);
-  useEffect(() => { setSel(null); setPista(null); }, [e]);
+  useEffect(() => { setSel(null); setPista(null); setLleva(null); }, [e]);
   useEffect(() => { if (sale && tam[0]) { suena('baraja'); const t = setTimeout(() => setSale(false), 60); return () => clearTimeout(t); } }, [sale, tam]);
   // La que viaja va por encima de las demás mientras llega.
   const antes = useRef<Mesa | null>(null);
@@ -110,10 +113,20 @@ export function Solitarios(p: Juega<Soli>) {
       if (sel && sel !== s.de) { const v = { de: sel, a: s.de, n: 1 }; if (seVale(e, v)) return juega(v); suena('escoge'); return setSel(s.de); }
       suena('escoge'); return setSel(sel ? null : s.de);
     }
+    if (!fac && !picos) return escoge(s, a);
     if (s.de[0] === 'c') return;
     const v = s.n ? mejorDe(e, s.de, s.n) : null;
     if (v) juega(v); else falla(a);
   };
+  const escoge = (s: Sitio, a: number) => {
+    if (lleva && lleva.de !== s.de) { const v = { de: lleva.de, a: s.de, n: lleva.n }; if (seVale(e, v)) return juega(v); }
+    // Tocarla otra vez la sube a su casa, si ya le toca.
+    if (lleva && lleva.de === s.de && lleva.n === s.n) { const v = s.n === 1 ? e.c.map((_, k) => ({ de: s.de, a: `c${k}`, n: 1 })).find(x => seVale(e, x)) : undefined; if (v) return juega(v); suena('paso'); return setLleva(null); }
+    if (s.de[0] === 'c') { if (lleva) { falla(a); setLleva(null); } return; }
+    if (!s.n || (s.de[0] === 'm' && s.n > juntas(e, Number(s.de.slice(1))))) { setLleva(null); return falla(a); }
+    suena('escoge'); setLleva({ de: s.de, n: s.n });
+  };
+  const enHueco = (k: string) => { if (k[0] === 'z') return saca(); if (!lleva || p.acabo) return; const v = { de: lleva.de, a: k, n: lleva.n }; if (seVale(e, v)) return juega(v); suena('error'); setLleva(null); };
   const baja = (ev: PointerEvent<HTMLButtonElement>, a: number) => {
     const s = m.c.get(a)!;
     if (trece || picos || s.t || !s.n || s.de === 'z' || p.acabo || (s.de[0] === 'm' && s.n > juntas(e, Number(s.de.slice(1))))) return;
@@ -141,12 +154,12 @@ export function Solitarios(p: Juega<Soli>) {
     if (l && (l.g > 0 || !s)) { suena('prende'); setPista({ de: l.v.de, n: l.v.n, a: l.v.a }); } else if (s) { suena('prende'); setPista({ de: trece ? 'zz' : 'z', n: 1, a: '' }); di(e.z.length ? 'Saca otra del montón.' : 'Dale la vuelta al montón.'); } else di(S.sinPista);
   };
   const enPista = (s: Sitio, a: number) => !!pista && ((s.de === pista.de && s.n === pista.n) || (s.de === pista.de && pista.de[0] === 'z' && s.ve && s.n > 0) || (pista.a === s.de && s.n === 1 && a >= 0 && (trece || s.de !== 'd')));
-  const datos = picos ? [`${e.puntos} puntos`, e.racha > 1 ? `racha de ${e.racha}` : '', `quedan ${e.z.length}`] : p.id === 'spider' ? [`${e.c.length} de 8 filas`, `${e.movs} movimientos`] : trece ? [`faltan ${e.m.filter(q => q.c.length).length} de 28`, MONTON(vueltasQuedan(e))] : [`${e.movs} movimientos`, p.id === 'solitario' ? (vueltasQuedan(e) < Infinity ? MONTON(vueltasQuedan(e)) : `${e.puntos} puntos`) : ''];
+  const datos = picos ? [`${e.puntos} puntos`, e.racha > 1 ? `racha de ${e.racha}` : '', `quedan ${e.z.length}`] : p.id === 'spider' ? [`${e.c.length} de 8 filas`, `${e.movs} ${e.movs === 1 ? 'movimiento' : 'movimientos'}`] : trece ? [`faltan ${e.m.filter(q => q.c.length).length} de 28`, MONTON(vueltasQuedan(e))] : [`${e.movs} ${e.movs === 1 ? 'movimiento' : 'movimientos'}`, p.id === 'solitario' ? (vueltasQuedan(e) < Infinity ? MONTON(vueltasQuedan(e)) : `${e.puntos} puntos`) : ''];
   const ini = m.p.find(q => q.k === 'z' || q.k === 'zz') ?? { x: tam[0] / 2 - m.w / 2, y: tam[1], e: 1 };
   return <>
     <div ref={caja} className="soli" data-juego={p.id} data-sale={sale || undefined} style={{ '--cw': `${m.w}px` } as CSSProperties}>
-      {m.p.map(q => <button key={q.k} type="button" className="soli-hueco" data-suena="" data-k={q.k} tabIndex={-1} data-pista={(pista?.a === q.k && !cartas(e, q.k, 1).length) || undefined} aria-label={q.k[0] === 'z' ? 'Montón' : undefined} style={{ transform: `translate(${q.x}px, ${q.y}px) scale(${q.e})` }} onClick={() => q.k[0] === 'z' && saca()}>{q.palo !== undefined ? <b>A</b> : q.k[0] === 'z' && !e.z.length && mazo(e) ? <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M76 34 A32 32 0 1 0 82 58 M78 14 V36 H56" /></svg> : null}</button>)}
-      {[...m.c].sort((a, b) => a[0] - b[0]).map(([a, s], i) => { const q = sale ? ini : s, v = cara(a); return <button key={a} ref={n => { if (n) nodos.current.set(a, n); else nodos.current.delete(a); }} type="button" className="soli-c" data-suena="" data-c={a} data-de={s.de} data-n={s.n} tabIndex={s.ve && s.n > 0 ? 0 : -1} aria-label={s.t ? 'tapada' : nombreIngles(v)} aria-hidden={!s.ve || undefined} data-tapada={s.t || undefined} data-sel={(sel === s.de && s.n === 1) || undefined} data-pista={enPista(s, a) || undefined} data-apagada={(trece && !s.n && s.de[0] === 'm') || undefined}
+      {m.p.map(q => <button key={q.k} type="button" className="soli-hueco" data-suena="" data-k={q.k} tabIndex={-1} data-pista={(pista?.a === q.k && !cartas(e, q.k, 1).length) || undefined} aria-label={q.k[0] === 'z' ? 'Montón' : undefined} style={{ transform: `translate(${q.x}px, ${q.y}px) scale(${q.e})` }} onClick={() => enHueco(q.k)}>{q.palo !== undefined ? <b>A</b> : q.k[0] === 'z' && !e.z.length && mazo(e) ? <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M76 34 A32 32 0 1 0 82 58 M78 14 V36 H56" /></svg> : null}</button>)}
+      {[...m.c].sort((a, b) => a[0] - b[0]).map(([a, s], i) => { const q = sale ? ini : s, v = cara(a); return <button key={a} ref={n => { if (n) nodos.current.set(a, n); else nodos.current.delete(a); }} type="button" className="soli-c" data-suena="" data-c={a} data-de={s.de} data-n={s.n} tabIndex={s.ve && s.n > 0 ? 0 : -1} aria-label={s.t ? 'tapada' : nombreIngles(v)} aria-hidden={!s.ve || undefined} data-tapada={s.t || undefined} data-sel={(sel === s.de && s.n === 1) || (lleva?.de === s.de && s.n > 0 && s.n <= lleva.n) || undefined} data-pista={enPista(s, a) || undefined} data-apagada={(fac && trece && !s.n && s.de[0] === 'm') || undefined}
         style={{ transform: `translate(${q.x}px, ${q.y}px) scale(${q.e})`, '--z': s.z, transitionDelay: !p.inicial && !sale && !e.movs ? `${trece || picos ? (Number(s.de.slice(1)) || 0) * 22 : (s.z + (Number(s.de.slice(1)) || 0) * 2) * 9}ms` : undefined } as CSSProperties}
         onPointerDown={ev => baja(ev, a)} onPointerMove={arrastra} onPointerUp={ev => suelta(ev)} onPointerCancel={ev => { suelta(ev, true); jala.current = null; }} onClick={() => { if (jala.current?.va) { jala.current = null; return; } jala.current = null; toca(a); }}>
         {(s.ve || sale) && <span key={s.t ? 'd' : 'c'} data-i={i}>{s.t ? <Dorso /> : <CartaInglesa n={v} />}</span>}</button>; })}

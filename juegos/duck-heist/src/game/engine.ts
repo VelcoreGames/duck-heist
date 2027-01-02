@@ -25,6 +25,7 @@ import { armaDe, enTarjeta, hallada, juntoALaMesa, mejora, MESA, nivelDe } from 
 import { AJUSTE, ganaNivel, leeSeBusca, nivelVa, recargo, REGLA, sanaNivel, yaGano as ganoAlguna } from '../sebusca/sebusca';
 import { abreJaula, ALCANCE_JAULA, cuerpoJaula, jaulaDe, lejosDeJaula, sitioJaula } from '../banda/celda';
 import { cajasSinFin, comeDelTupper, cortaInterferencia, duerme, EMBESTIDA, embiste, esquivePide, gratis, guardaComida, libraBalas, libraToques, sanaTupper, interferencia, interfiere, pasoInterferencia, sinCorriente } from '../banda/habilidades';
+import { enCalma } from './movimiento';
 import { emptyDiscoveries, normalizeProgress, permanentSnapshot, DEFAULT_SETTINGS } from './progress';
 import { DEFAULT_BINDINGS } from './controls';
 import { loadCareer, recordRun, refreshContracts } from './career';
@@ -5346,12 +5347,15 @@ export function adjustSetting(engine: GameEngine, i: number, dir: number) {
   const row = SETTING_ROWS[i];
   if (!row) return;
   if (row.key === 'accessPreset') {
-    engine.settings.reduceMotion=true;engine.settings.highContrast=true;engine.settings.shake=0;engine.settings.damageNumbers=true;
+    engine.settings.reduceMotion=true;engine.settings.motionChosen=true;engine.settings.highContrast=true;engine.settings.shake=0;engine.settings.damageNumbers=true;
     engine.settings.brightness=1.1;playUiSelect();saveSettings(engine);return;
   }
   if (row.key === 'controls') return;
   const s = engine.settings as unknown as Record<string, number | boolean>;
-  if (row.kind === 'bool') {
+  if (row.key === 'reduceMotion') {
+    // Lo que se ve prendido puede venir del aparato: tocarlo lo apaga de verdad.
+    engine.settings.reduceMotion = !enCalma(engine.settings); engine.settings.motionChosen = true;
+  } else if (row.kind === 'bool') {
     s[row.key] = !s[row.key];
   } else if (row.kind === 'shake') {
     s[row.key] = clamp((s[row.key] as number) + dir * 0.5, 0, 2);

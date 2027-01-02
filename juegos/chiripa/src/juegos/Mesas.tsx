@@ -1,11 +1,12 @@
 import { Dado } from '../piezas/Dado';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { aro, brinca, bum, chispas, llega, quieto, sacude, type Lugar } from '../efectos';
-import { Icono } from '../piezas/Icono';
 import { suena } from '../sonidos';
 import { Mando, Mandos } from '../pantallas/Marco';
 import { usePartida, type Juega } from '../partida';
 import { pideJugada, useIa, useLuego } from '../piensa';
+import { conAyuda } from '../ayuda';
+import { DibujoBarco } from '../dibujos/barcos';
 import { BARRA, FUERA, aplicaBackgammon, finBackgammon, jugadasBackgammon, leFaltan, nuevoBackgammon, pasaBackgammon, tiraDados, type Backgammon } from '../reglas/backgammon';
 import { FICHAS, ganoDomino, jugadasDomino, nuevoDomino, otraMano, ponDomino, puntas, robaOPasa, suma, type Domino, type JugadaDomino } from '../reglas/domino';
 import { MANCALA, siembra, type Mancala } from '../reglas/mancala';
@@ -28,7 +29,7 @@ export function JTimbiriche(p: P<Timbiriche>) {
     <Tablero clase="timbiriche" puntos={medios} tam={paso * 0.72} fichas={NADIE} tocables={c.mia ? c.jugadas.map(m => m.a) : []} toca={i => c.juega({ a: i })} nombre={i => `raya ${i < H ? 'acostada' : 'parada'} ${(i % H) + 1}`}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
         {e.c.map((x, k) => (x < 0 ? null : <g key={`c${k}`} data-d={d(x)} className="tb-cuadro"><rect x={en(k % n)} y={en(Math.floor(k / n))} width={paso} height={paso} /></g>))}
-        {rayas.map(([a, b, x, y], i) => <line key={i} x1={a} y1={b} x2={x} y2={y} className="tb-raya" data-d={e.l[i] < 0 ? undefined : d(e.l[i])} data-ult={e.ult === i || undefined} data-pista={c.pista?.a === i || undefined} />)}
+        {rayas.map(([a, b, x, y], i) => <line key={i} x1={a + (x > a ? 3.4 : 0)} y1={b + (y > b ? 3.4 : 0)} x2={x - (x > a ? 3.4 : 0)} y2={y - (y > b ? 3.4 : 0)} className="tb-raya" pathLength="1" data-d={e.l[i] < 0 ? undefined : d(e.l[i])} data-ult={e.ult === i || undefined} data-pista={c.pista?.a === i || undefined} />)}
         {Array.from({ length: (n + 1) ** 2 }, (_, i) => <circle key={`p${i}`} cx={en(i % (n + 1))} cy={en(Math.floor(i / (n + 1)))} r="1.9" />)}
       </svg>
     </Tablero>
@@ -77,7 +78,7 @@ export function JMancala(p: P<Mancala>) {
 // ---- Batalla naval
 const NOMBRE_BARCO = ['Portaaviones', 'Acorazado', 'Crucero', 'Submarino', 'Lancha'];
 const lugar = (b: number[]): CSSProperties => { const parado = b[1] - b[0] === 10; return { left: `${(b[0] % 10) * 10}%`, top: `${Math.floor(b[0] / 10) * 10}%`, width: `${parado ? 10 : b.length * 10}%`, height: `${parado ? b.length * 10 : 10}%` }; };
-const Barco = ({ b, hundida, clase = '' }: { b: number[]; hundida?: boolean; clase?: string }) => <span className={`barco ${clase}`} data-parado={b[1] - b[0] === 10 || undefined} data-hundido={hundida || undefined} style={lugar(b)}><i>{b.slice(1, -1).map(x => <u key={x} />)}</i></span>;
+const Barco = ({ b, k, hundida, clase = '' }: { b: number[]; /** Cuál de la flota es. */ k: number; hundida?: boolean; clase?: string }) => <span className={`barco ${clase}`} data-hundido={hundida || undefined} style={lugar(b)}><DibujoBarco k={k} parado={b[1] - b[0] === 10} espuma={!hundida} /></span>;
 const Tiros = ({ m, ult }: { m: Mar; ult?: number }) => <>{m.tiros.map(t => <i key={t} className="tiro" data-pego={leAtina(m, t) || undefined} data-ult={t === ult || undefined} style={{ left: `${(t % 10) * 10}%`, top: `${Math.floor(t / 10) * 10}%` }} />)}</>;
 export function JNaval(p: Juega<Naval>) {
   const g = usePartida<Naval>(p, () => nuevaNaval()), { e } = g, mar = useRef<HTMLDivElement>(null), chico = useRef<HTMLDivElement>(null), [dice, di] = useDice();
@@ -109,19 +110,22 @@ export function JNaval(p: Juega<Naval>) {
   const sube = () => { const j = jala.current; jala.current = null; if (!j) return; if (va) { if (va.bien) { suena('ficha'); pon(va.k, va.b); } else { suena('error'); } setVa(null); } else gira(j.k); };
   if (e.fase === 'acomoda') return <>
     <p className="solo-dice">Escoge un barco para girarlo o arrástralo.</p>
-    <div ref={mar} className="mar acomoda">{e.mares[0].barcos.map((b, k) => <button key={k} type="button" className="barco-mueve" data-suena="" aria-label={`${NOMBRE_BARCO[k]}, girar`} style={lugar(va?.k === k ? va.b : b)} data-mal={(va?.k === k && !va.bien) || undefined} data-va={va?.k === k || undefined} onPointerDown={ev => baja(ev, k)} onPointerMove={mueve} onPointerUp={sube} onPointerCancel={() => { jala.current = null; setVa(null); }} onClick={ev => ev.detail === 0 && gira(k)}><Barco b={va?.k === k ? va.b : b} clase="dentro" /></button>)}</div>
+    <div ref={mar} className="mar acomoda">{e.mares[0].barcos.map((b, k) => <button key={k} type="button" className="barco-mueve" data-suena="" aria-label={`${NOMBRE_BARCO[k]}, girar`} style={lugar(va?.k === k ? va.b : b)} data-mal={(va?.k === k && !va.bien) || undefined} data-va={va?.k === k || undefined} onPointerDown={ev => baja(ev, k)} onPointerMove={mueve} onPointerUp={sube} onPointerCancel={() => { jala.current = null; setVa(null); }} onClick={ev => ev.detail === 0 && gira(k)}><Barco k={k} b={va?.k === k ? va.b : b} clase="dentro" /></button>)}</div>
     <div className="opciones"><button type="button" className="boton oscuro" data-suena="baraja" onClick={() => g.pon({ ...e, mares: [{ barcos: acomodo(), tiros: [] }, e.mares[1]] }, true)}>Al azar</button><button type="button" className="boton amarillo" onClick={() => g.pon({ ...e, fase: 'juega' }, true)}>¡A la guerra!</button></div>
   </>;
   const mia = e.turno === 0 && acaba === null, quedan = (m: Mar) => m.barcos.map((b, k) => <span key={k} className="flota" data-n={FLOTA[k]} data-hundido={hundido(m, b) || undefined} aria-label={`${NOMBRE_BARCO[k]}${hundido(m, b) ? ' hundido' : ''}`}>{b.map(x => <i key={x} />)}</span>);
-  return <>
+  const ultIa = e.mares[0].tiros.at(-1);
+  return <div className="naval">
+    <section className="na-lado">
     <Bando d={1} nombre={S.ia} toca={acaba === null && !mia} piensa={acaba === null && !mia}><span className="flotas">{quedan(e.mares[1])}</span></Bando>
     <div ref={mar} className="mar" data-mia={mia || undefined} onClick={ev => { if (!mia || ev.detail === 0) return; const r = mar.current!.getBoundingClientRect(), c = Math.min(99, Math.floor(((ev.clientY - r.top) / r.height) * 10) * 10 + Math.min(9, Math.floor(((ev.clientX - r.left) / r.width) * 10))); if (c >= 0 && !e.mares[1].tiros.includes(c)) tira(c); }}>
-      {e.mares[1].barcos.map((b, k) => (hundido(e.mares[1], b) || acaba === 1 ? <Barco key={k} b={b} hundida={hundido(e.mares[1], b)} /> : null))}<Tiros m={e.mares[1]} ult={e.mares[1].tiros.at(-1)} />
+      {e.mares[1].barcos.map((b, k) => (hundido(e.mares[1], b) || acaba === 1 ? <Barco key={k} k={k} b={b} hundida={hundido(e.mares[1], b)} /> : null))}<Tiros m={e.mares[1]} ult={e.mares[1].tiros.at(-1)} />
       {mia && Array.from({ length: 100 }, (_, c) => (e.mares[1].tiros.includes(c) ? null : <button key={c} type="button" className="mar-celda" data-c={c} data-suena="" aria-label={`${'ABCDEFGHIJ'[c % 10]}${Math.floor(c / 10) + 1}`} onClick={ev => ev.detail === 0 && tira(c)} style={{ left: `${(c % 10) * 10}%`, top: `${Math.floor(c / 10) * 10}%` }} />))}
     </div>
-    <Dice t={dice || (mia ? 'Te toca: escoge una casilla.' : '')} />
-    <div className="mi-mar"><div ref={chico} className="mar chico">{e.mares[0].barcos.map((b, k) => <Barco key={k} b={b} hundida={hundido(e.mares[0], b)} />)}<Tiros m={e.mares[0]} ult={e.mares[0].tiros.at(-1)} /></div><div className="mi-flota"><b>Tu flota</b><span className="flotas">{quedan(e.mares[0])}</span></div></div>
-  </>;
+    </section>
+    <Dice t={dice || (mia ? 'Te toca: escoge una casilla.' : acaba === null ? 'La IA está apuntando…' : '')} />
+    <section className="na-lado mi-mar"><div ref={chico} className="mar chico" data-peligro={(acaba === null && !mia) || undefined}>{e.mares[0].barcos.map((b, k) => <Barco key={k} k={k} b={b} hundida={hundido(e.mares[0], b)} />)}{ultIa !== undefined && <span key={`u${e.mares[0].tiros.length}`} aria-hidden="true"><i className="mar-fila" style={{ top: `${Math.floor(ultIa / 10) * 10}%` }} /><i className="mar-col" style={{ left: `${(ultIa % 10) * 10}%` }} /></span>}<Tiros m={e.mares[0]} ult={e.mares[0].tiros.at(-1)} /></div><div className="mi-flota"><b>Tu flota</b><span className="flotas">{e.mares[0].barcos.map((b, k) => <span key={k} className="flota" data-hundido={hundido(e.mares[0], b) || undefined} role="img" aria-label={`${NOMBRE_BARCO[k]}${hundido(e.mares[0], b) ? ' hundido' : ''}`} style={{ width: `${FLOTA[k] * 20}%` }}><DibujoBarco k={k} /></span>)}</span></div></section>
+  </div>;
 }
 
 // ---- Backgammon
@@ -168,13 +172,13 @@ export function JBackgammon(p: Juega<Backgammon>) {
   const usados = e.tiro.length ? (e.tiro[0] === e.tiro[1] ? [e.dados.length < 2, e.dados.length < 1] : e.tiro.map(d => !e.dados.includes(d))) : [];
   return <>
     {lado(1)}
-    <Tablero clase="backgammon" puntos={SITIOS} alto={ALTO_BG} tam={TF} fichas={fichas} tocables={tocables} toca={toca} cual={cual} nada={() => setSel(null)} nombre={i => { const l = Math.floor(i / 15); return l > 25 ? 'sacar' : l > 23 ? 'barra' : `pico ${l + 1}`; }}
-      señas={[...(sel === null ? (mia ? de.map(l => ({ i: arriba(l), c: 'elegida' as const })) : []) : [{ i: arriba(sel), c: 'elegida' as const }]), ...libres.map(i => ({ i, c: 'destino' as const })), ...(pista ? [{ i: libres.find(i => Math.floor(i / 15) === lugarA(pista.a)) ?? arriba(lugarA(pista.a)), c: 'pista' as const }] : [])]}
+    <Tablero clase="backgammon" puntos={SITIOS} alto={ALTO_BG} tam={TF} fichas={fichas} tocables={tocables} toca={toca} cual={cual} nada={i => { setSel(null); if (mia && e.tiro.length && i !== null && !conAyuda(p)) di(e.barra[t] ? 'Primero mete la que está en la barra.' : 'Esa no se puede mover con esos dados.'); }} nombre={i => { const l = Math.floor(i / 15); return l > 25 ? 'sacar' : l > 23 ? 'barra' : `pico ${l + 1}`; }}
+      señas={[...(sel === null ? (mia && conAyuda(p) ? de.map(l => ({ i: arriba(l), c: 'elegida' as const })) : []) : [{ i: arriba(sel), c: 'elegida' as const }]), ...libres.map(i => ({ i, c: 'destino' as const })), ...(pista ? [{ i: libres.find(i => Math.floor(i / 15) === lugarA(pista.a)) ?? arriba(lugarA(pista.a)), c: 'pista' as const }] : [])]}
       encima={<div className="dados" data-d={t} data-lado={t ? 'izq' : 'der'}>{e.tiro.map((d, i) => <Dado key={`${vez}-${i}`} n={d} rueda={vez} gastado={usados[i]} />)}{e.tiro.length > 0 && e.tiro[0] === e.tiro[1] && <b>×{e.dados.length}</b>}</div>}>
       <svg viewBox={`0 0 100 ${ALTO_BG}`} aria-hidden="true"><rect x={6 * ANCHO} y="0" width={BARRA_A} height={ALTO_BG} className="bg-barra" /><rect x="91.2" y="0" width="8.8" height={ALTO_BG} className="bg-barra" />{Array.from({ length: 24 }, (_, i) => { const x = sitio(i, 0)[0], b = i < 12, w = ANCHO / 2 - 0.2; return <path key={i} d={b ? `M${x - w} ${ALTO_BG} L${x} ${ALTO_BG - 37} L${x + w} ${ALTO_BG} Z` : `M${x - w} 0 L${x} 37 L${x + w} 0 Z`} className={i % 2 ? 'bg-pico claro' : 'bg-pico'} />; })}</svg>
     </Tablero>
     {lado(0)}
-    <Dice t={nada ? (mia ? 'No hay a dónde mover: pierdes el turno.' : 'La IA no puede mover.') : dice || (mia && e.tiro.length ? (e.barra[t] ? 'Primero mete la que está en la barra.' : '') : '')} />
+    <Dice t={nada ? (mia ? 'No hay a dónde mover: pierdes el turno.' : 'La IA no puede mover.') : dice || (mia && e.tiro.length ? (e.barra[t] && conAyuda(p) ? 'Primero mete la que está en la barra.' : '') : '')} />
     {mia && !e.tiro.length ? <div className="mandos-solo"><button type="button" className="boton amarillo" data-listo data-suena="" onClick={tirar}>Tirar los dados</button></div>
       : <Mandos><Mando icono="deshacer" t={S.deshacer} sonido="atras" apagado={!g.puede || !mia} alTocar={() => { g.deshacer(); }} /><Mando icono="foco" t={S.pista} apagado={!mia || nada} alTocar={pide} /></Mandos>}
   </>;
@@ -219,13 +223,20 @@ export function JDomino(p: Juega<Domino>) {
   useLuego(seco && !mia, 800, roba, e);
   useEffect(() => { if (e.cierre) suena(e.cierre.gana === null ? 'termina' : e.cierre.gana % 2 === 0 ? 'bien' : 'mal', { cuando: 0.5 }); if (e.cierre && gano !== null) p.termina({ gano: gano === 0, t: gano === 0 ? (parejas ? '¡Ganaron!' : S.ganaste) : parejas ? 'Ganó la otra pareja' : S.perdiste, sub: `${e.puntos[gano]} a ${e.puntos[1 - gano]}.` }, 2200); }, [e.cierre]);
   const v = useMemo(() => vibora(e, caja.h > caja.w ? 5 : 6), [e.mesa, caja]);
-  const X = v.l.flatMap(t => { const pa = Math.abs(t.giro) === 90; return [t.x - (pa ? 0.5 : 1), t.x + (pa ? 0.5 : 1)]; }), Y = v.l.flatMap(t => { const pa = Math.abs(t.giro) === 90; return [t.y - (pa ? 1 : 0.5), t.y + (pa ? 1 : 0.5)]; });
-  const [x0, x1, y0, y1] = v.l.length ? [Math.min(...X) - 0.9, Math.max(...X) + 0.9, Math.min(...Y) - 0.5, Math.max(...Y) + 0.5] : [-2, 2, -2, 2], u = Math.min(34, caja.w / (x1 - x0), caja.h / (y1 - y0)), px = (x: number) => caja.w / 2 + (x - (x0 + x1) / 2) * u, py = (y: number) => caja.h / 2 + (y - (y0 + y1) / 2) * u;
+  // Dónde quedaría la escogida, en cada punta donde cabe.
+  const sombras = useMemo(() => mias.filter(m => m.f === sel).map(m => ({ lado: m.lado, t: vibora(ponDomino(e, m), caja.h > caja.w ? 5 : 6).l.find(x => x.f === m.f)! })), [sel, e, caja]);
+  const marco = (l: EnMesa[]) => {
+  const X = l.flatMap(t => { const pa = Math.abs(t.giro) === 90; return [t.x - (pa ? 0.5 : 1), t.x + (pa ? 0.5 : 1)]; }), Y = l.flatMap(t => { const pa = Math.abs(t.giro) === 90; return [t.y - (pa ? 1 : 0.5), t.y + (pa ? 1 : 0.5)]; });
+  const [x0, x1, y0, y1] = l.length ? [Math.min(...X) - 0.9, Math.max(...X) + 0.9, Math.min(...Y) - 0.5, Math.max(...Y) + 0.5] : [-2, 2, -2, 2], u = Math.min(34, caja.w / (x1 - x0), caja.h / (y1 - y0)); return { u, px: (x: number) => caja.w / 2 + (x - (x0 + x1) / 2) * u, py: (y: number) => caja.h / 2 + (y - (y0 + y1) / 2) * u }; };
+  // La mesa solo se recorre si la sombra no cabía.
+  const justo = marco(v.l), cabe = sombras.every(({ t }) => { const x = justo.px(t.x), y = justo.py(t.y), r = justo.u * 1.1; return x > r && y > r && x < caja.w - r && y < caja.h - r; }), { u, px, py } = cabe ? justo : marco([...v.l, ...sombras.map(s => s.t)]);
   useLayoutEffect(() => { const nueva = e.mesa.find(m => !puestas.current.has(m.f)); puestas.current = new Set(e.mesa.map(m => m.f)); if (nueva) { const n = mesa.current!.querySelector(`[data-f="${nueva.f}"] svg`); llega(n, sale.current, { dura: 320 }); } }, [e.mesa]);
+  const fac = conAyuda(p), van = sel === null ? [] : mias.filter(m => m.f === sel);
   const toca = (f: number, n: Element) => {
     const l = mias.filter(m => m.f === f);
     if (!l.length) { sacude(n); suena('error'); return di(mia ? (e.abre !== null ? `Abre con ${FICHAS[e.abre].join(' y ')}.` : 'Esa no queda en ninguna punta.') : ''); }
-    if (l.length === 1) return juega(l[0], n);
+    // Primero se ve dónde quedaría; si solo cabe en un lado, tocarla otra vez la pone.
+    if (sel === f && l.length === 1) return juega(l[0], n);
     suena('escoge'); setSel(sel === f ? null : f);
   };
   const [pista, setPista] = useState<number | null>(null); useEffect(() => setPista(null), [e]);
@@ -235,13 +246,13 @@ export function JDomino(p: Juega<Domino>) {
     <div className="marcador-d"><span data-d="0">{parejas ? 'Ustedes' : S.tu} <b>{e.puntos[0]}</b></span><small>a {e.meta} puntos · mano {e.mano}</small><span data-d="1">{parejas ? 'Ellos' : S.ia} <b>{e.puntos[1]}</b></span></div>
     <div ref={mesa} className="mesa-domino">
       {v.l.map(t => <span key={t.f} data-f={t.f} className="en-mesa" style={{ left: px(t.x), top: py(t.y), width: u * 2, transform: `translate(-50%, -50%) rotate(${t.giro}deg)` }}><FichaDomino a={t.a} b={t.b} /></span>)}
-      {sel !== null && v.puntas.map((q, lado) => <button key={lado} type="button" className="punta" data-suena="" aria-label={lado ? 'Punta derecha' : 'Punta izquierda'} style={{ left: px(q.x), top: py(q.y) }} onClick={() => juega({ f: sel, lado }, document.querySelector(`.mi-domino [data-f="${sel}"]`))}><Icono de="mas" tam={20} /></button>)}
+      {sel !== null && sombras.map(({ lado, t }) => <button key={`s${lado}`} type="button" className="sombra-d" data-suena="" aria-label={!e.mesa.length ? 'Ponerla' : lado ? 'Ponerla en la punta derecha' : 'Ponerla en la punta izquierda'} style={{ left: px(t.x), top: py(t.y), width: u * 2, height: u, transform: `translate(-50%, -50%) rotate(${t.giro}deg)` }} onClick={() => juega({ f: sel, lado }, document.querySelector(`.mi-domino [data-f="${sel}"]`))}><FichaDomino a={t.a} b={t.b} /></button>)}
       {!e.mesa.length && <p>{mia ? (e.abre !== null ? `Abres tú con ${FICHAS[e.abre].join(' y ')}` : 'Abres tú, con la que quieras') : `Abre ${nombres[e.turno]}`}</p>}
       {e.cierre && gano === null && <div className="cierre-d"><h2>{e.cierre.gana === null ? 'Nadie gana esta mano' : e.cierre.gana === 0 ? '¡La mano es tuya!' : parejas && e.cierre.gana === 2 ? '¡La ganó tu pareja!' : `La gana ${nombres[e.cierre.gana]}`}</h2><p>{e.cierre.tranca ? 'Se trancó. ' : ''}{e.cierre.gana === null ? 'Quedaron iguales.' : `+${e.cierre.lleva} puntos.`}</p><div className="restos" data-n={e.manos.length}>{e.manos.map((m, j) => (m.length ? <div key={j}><small>{nombres[j]} · {m.reduce((a, f) => a + suma(f), 0)}</small><span>{m.map(f => <FichaDomino key={f} a={FICHAS[f][0]} b={FICHAS[f][1]} />)}</span></div> : null))}</div><button type="button" className="boton amarillo" data-suena="baraja" onClick={() => { puestas.current = new Set(); g.pon(otraMano(e), true); }}>Siguiente mano</button></div>}
     </div>
-    <Dice t={dice || (sel !== null ? '¿En qué punta?' : mia && seco ? (e.pozo.length ? 'No traes de esas: roba una.' : 'No traes de esas.') : mia ? S.tuTurno : '')} />
-    <div className="mi-domino" data-n={mano.length > 14 ? 'muchas' : mano.length > 7 ? 'varias' : undefined} data-turno={mia || undefined}>{mano.map(f => <button key={f} type="button" data-f={f} data-suena="" data-sirve={mias.some(m => m.f === f) || undefined} data-sel={sel === f || undefined} data-pista={pista === f || undefined} aria-label={FICHAS[f].join(' y ')} onClick={ev => toca(f, ev.currentTarget)}><FichaDomino a={FICHAS[f][0]} b={FICHAS[f][1]} /></button>)}</div>
-    {mia && seco ? <div className="mandos-solo"><button type="button" className="boton amarillo" data-listo data-suena="" onClick={roba}>{e.pozo.length ? `Robar (quedan ${e.pozo.length})` : 'Paso'}</button></div> : <Mandos><Mando icono="foco" t={S.pista} apagado={!mia} alTocar={() => void pideJugada<JugadaDomino>('domino', e, 'dificil').then(m => { if (g.va.current === e) { setPista(m.f); const n = document.querySelector(`.mi-domino [data-f="${m.f}"]`); if (n) brinca(n); } })} /></Mandos>}
+    <Dice t={dice || (sel !== null ? (van.length > 1 ? '¿En qué punta?' : 'Ahí queda. Tócala para ponerla.') : mia && seco && (fac || !e.pozo.length) ? (e.pozo.length ? 'No traes de esas: roba una.' : 'No traes de esas.') : mia ? S.tuTurno : '')} />
+    <div className="mi-domino" data-n={mano.length > 14 ? 'muchas' : mano.length > 7 ? 'varias' : undefined} data-turno={(mia && fac) || undefined}>{mano.map(f => <button key={f} type="button" data-f={f} data-suena="" data-sirve={(fac && mias.some(m => m.f === f)) || undefined} data-sel={sel === f || undefined} data-pista={pista === f || undefined} aria-label={FICHAS[f].join(' y ')} onClick={ev => toca(f, ev.currentTarget)}><FichaDomino a={FICHAS[f][0]} b={FICHAS[f][1]} /></button>)}</div>
+    {mia && seco && (fac || !e.pozo.length) ? <div className="mandos-solo"><button type="button" className="boton amarillo" data-listo data-suena="" onClick={roba}>{e.pozo.length ? `Robar (quedan ${e.pozo.length})` : 'Paso'}</button></div> : <Mandos>{!fac && !parejas && <button type="button" className="boton oscuro chico-solo" data-suena="" disabled={!mia || !e.pozo.length} onClick={() => { if (seco) return roba(); suena('error'); di('Todavía traes una que queda.'); }}>{e.pozo.length ? `Robar (quedan ${e.pozo.length})` : 'Ya no hay montón'}</button>}<Mando icono="foco" t={S.pista} apagado={!mia} alTocar={() => seco ? di('No traes de esas: roba una.') : void pideJugada<JugadaDomino>('domino', e, 'dificil').then(m => { if (g.va.current === e) { setPista(m.f); const n = document.querySelector(`.mi-domino [data-f="${m.f}"]`); if (n) brinca(n); } })} /></Mandos>}
   </>;
 }
 void puntas;

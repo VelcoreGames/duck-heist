@@ -75,7 +75,7 @@ Cada vez que cambie el juego:
 1. Termina los cambios y sube la versión, con el SDK de Android y Gradle 8.14 instalados. Esto cambia `app.json`, compila la app, la prueba y deja solo el APK nuevo en `publico/descargas/` (el anterior se quita solo):
 
    ```bash
-   FORJ_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/forjalma/herramientas/version.mjs 1.1
+   FORJ_LLAVE=/ruta/fuera/del/repo/llave.properties node juegos/forjalma/herramientas/version.mjs 0.4.4
    ```
 
 2. Agrega la novedad en `sitio/juegos.mjs` y publica todo en el mismo commit.

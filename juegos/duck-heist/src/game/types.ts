@@ -436,6 +436,7 @@ export interface Settings {
   fullscreen: boolean;
   brightness: number;       // 0.6..1.4
   reduceMotion: boolean;    // reduce decorative menu motion
+  motionChosen?: boolean;   // ya se escogió en Ajustes: manda sobre lo que pida el aparato (movimiento.ts)
   highContrast: boolean;
 }
 
