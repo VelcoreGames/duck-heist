@@ -113,7 +113,7 @@ Lo revisa la parte `mapa` (`src/atraco/revisaMapa.ts`) en 1,200 pisos, y `valida
 - **La pistola cuac es la peor arma del juego**, contra uno, contra tres y contra un jefe. Cualquier cosa que encuentres te sirve, y un jefe se puede vencer con ella, pero tarda. Por eso el primer jefe y el Gran Jefe del Banco aguantan un poco menos en el atraco (`AGUANTA`).
 - **Limpiar una sala no da objetos**, solo abre las puertas. Los objetos salen en la sala de objeto, cofres, tesoros, tiendas, premios y jefes. Las mejoras que dan migajas por sala limpia siguen dándolas, y el desafío paga con migajas y un corazón.
 - **Las armas de cerca pegan más porque arriesgas más.** Hay que llegar hasta el guardia; a cambio el golpe alcanza a varios y corta los tiros que le pasen enfrente.
-- **Cada piso aprieta un poco más.** La curva vive en `floorScale` (`src/game/engine.ts`): empieza más suave que antes, para que la pistola alcance, y sube parejo. El tren sube más rápido porque son cuatro tramos. Las cuatro dificultades están en `DIFFICULTIES`.
+- **Cada piso aprieta un poco más.** La curva vive en `floorScale` (`src/game/engine.ts`): empieza más suave que antes, para que la pistola alcance, y sube parejo. El tren tiene sus propios números, más suaves: son cuatro tramos y a cada uno se llega con menos objetos. Las cuatro dificultades están en `DIFFICULTIES`.
 - **Un golpe 10 % más fuerte sí pega 10 % más.** El pedazo que no llega a un punto entero se le guarda al guardia (`resto`). Antes se perdía, y a cinco armas esas mejoras no les hacían nada.
 - **Lo que detiene es lo que se ve.** Muebles, pedestales, mostradores y la camioneta paran el paso donde están dibujados, y nada aparece encima de otra cosa. Lo revisa la parte `choques`.
 
@@ -134,7 +134,7 @@ En la entrada de cada piso y de cada tramo hay una mesa. Ahí las armas suben de
 
 - **El nivel va con el arma, no contigo.** Si la dejas en el suelo, ahí se queda como estaba. Las que encuentras más adelante ya vienen mejoradas (`nivelDeHallazgo`).
 - **Cuesta 140, 320 y 600 migajas**, más lo que suba Se busca. Con amigos cada quien paga con lo suyo y ve su propia pantalla.
-- **Hay que escoger en qué gastar.** Las tiendas y el soborno cobran cerca del doble que en la 1.9, y los guardias de los pisos de abajo aguantan más (6 % en el segundo, 42 % en el sexto), para que mejorar el arma no regale el atraco.
+- **Hay que escoger en qué gastar.** Las tiendas y el soborno cobran cerca del doble que en la 1.9, y los guardias de los pisos de abajo aguantan más (desde la 2.1 todavía más: la curva está en `floorScale`), para que mejorar el arma no regale el atraco.
 - **Sin fin no cambia:** ni mesa, ni precios, ni vida de los guardias.
 - Para un arma nueva agrega sus dos cambios en `CAMBIOS`, con su traducción en `sitio/codigo/pixel.js`, y vuelve a correr `tools/sitio_sprites.cjs`: la página los enseña.
 
@@ -149,6 +149,8 @@ Cómo quedó la dureza: de quien ganaba 50 de cada 100 atracos en la 1.9, ahora 
 - **El juego avisa qué combina** (`combinaCon`, `yaCombina`): en el suelo, en la tienda, en la recompensa y en Lo que llevo. Una combinación nueva se agrega en `SYNERGIES` y en `src/atraco/combos.ts`, y necesita su prueba en `revisaCombos.ts`.
 - **En cada lugar solo sale lo que ahí sirve** (`sirve`): `NO_EN_SIN_FIN` quita de las cajas y del mercado lo que ayuda con llaves, mapas, tiendas o jefes de piso, y `NO_EN_TREN`, los mapas del banco. Al agregar un objeto pregunta si sirve sin pisos.
 - **La comida del suelo es casi toda la cura de un atraco** (cerca de 9 de cada 10 corazones). Cualquier objeto que la haga salir más seguido pesa mucho más de lo que parece: mídelo antes de publicarlo.
+
+Cómo quedó la dureza de la 2.1. Con los objetos arreglados el banco se volvió un paseo: quien ganaba 50 de cada 100 atracos en la 2.0 habría ganado 81. Por eso la vida de los guardias sube más en cada piso, los jefes de abajo aguantan más, viene un poco más de gente y sueltan menos comida. Con eso gana 62 en PC (72 corridas) y 46 en celular (48), con los mismos golpes recibidos que antes. Quien gana 50 en el banco gana 48 en el tren en PC y 72 en celular, 58 en la sucursal en los dos, y en el banco 90 en Fácil, 28 en Difícil y 24 en Loco por el pan (24 corridas Fácil y Loco). Al tren se llega a cada tramo con casi la mitad de objetos, así que tiene sus propios números en `floorScale`.
 
 ### Los retos (`src/retos/`)
 

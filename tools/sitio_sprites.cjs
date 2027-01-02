@@ -8,7 +8,7 @@ const fs = require('fs'), path = require('path'), { spawnSync } = require('child
 const VERSION = 6, V = `-v${VERSION}`, RAIZ = path.resolve(__dirname, '..'), JUEGO = 'http://127.0.0.1:5199';
 
 const DIBUJA = async v => {
-  const M = p => import(`/src/${p}.ts`), [duck, en, boss, bossDefs, wp, wpd, art, props, suelo, pared, K, mu, fuga, reglas, planos, data, guard, alerta, balas, texto, i18n, ropa] = await Promise.all(['game/kawaiiDuck', 'game/kawaiiEnemies', 'jefes/pinta/retrato', 'game/bossExpansion', 'game/heldWeapons', 'game/heldWeaponData', 'game/itemArt', 'game/kawaiiProps', 'game/sala/suelo', 'game/sala/pared', 'game/constants', 'game/sala/muebles', 'atraco/pintaFuga', 'atraco/fuga', 'salas/planos', 'game/data', 'atraco/guardias', 'atraco/alerta', 'game/balas', 'menus/nombres', 'game/i18n', 'game/ropaData'].map(M));
+  const M = p => import(`/src/${p}.ts`), [duck, en, boss, bossDefs, wp, wpd, art, props, suelo, pared, K, mu, fuga, reglas, planos, data, guard, alerta, balas, texto, i18n, ropa, premios] = await Promise.all(['game/kawaiiDuck', 'game/kawaiiEnemies', 'jefes/pinta/retrato', 'game/bossExpansion', 'game/heldWeapons', 'game/heldWeaponData', 'game/itemArt', 'game/kawaiiProps', 'game/sala/suelo', 'game/sala/pared', 'game/constants', 'game/sala/muebles', 'atraco/pintaFuga', 'atraco/fuga', 'salas/planos', 'game/data', 'atraco/guardias', 'atraco/alerta', 'game/balas', 'menus/nombres', 'game/i18n', 'game/ropaData', 'logros/logros'].map(M));
   const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x]; };
   const foto = async u => { const i = new Image(); i.src = u; await i.decode(); return i; }, webp = c => c.toDataURL('image/webp', 1), png = c => c.toDataURL('image/png');
   const out = {}, a = { duck: {}, looks: [], weapons: {}, balas: {}, items: {}, props: {}, muebles: [] };
@@ -87,7 +87,7 @@ const DIBUJA = async v => {
   a.cell = CELDA; a.cols = COLS; a.boss = JEFE;
   const cuantas = (de, n) => [...Array(n).keys()].reduce((s, k) => s + generateMap(de + k, 'PAGINA').rooms.size, 0);
   const f = reglas.nuevaFuga('normal'), migajas = n => alerta.suerteDeMigajas({ gameMode: 'heist', alert: n * 20, map: { floorIndex: 0 } });
-  return { out, arte: a, cuentas: { armas: a.armas.length, salas: a.planos.flat().length, combinaciones: data.SYNERGIES.length, ropa: a.looks.length, pisos: a.pisos.length, niveles: bus.TOPE, tope: bus.CARTELES[bus.TOPE - 1].recompensa, reloj: f.total / 60, salasFuga: reglas.SALAS, trozos: reglas.TROZOS, masMigajas: Math.round((migajas(3) - migajas(2)) * 100), salasBanco: cuantas(0, 6), tren: { salas: cuantas(vag.TREN, 4), salida: reglas.nuevaFuga('normal').total / 60, techos: salTren.TECHOS_DE_SALIDA, juntos: CABEN } } };
+  return { out, arte: a, cuentas: { armas: a.armas.length, salas: a.planos.flat().length, combinaciones: data.SYNERGIES.length, ropa: a.looks.length, logros: premios.LOGROS.length, ropaDeLogros: premios.LOGROS.filter(l => l.ropa).length, pisos: a.pisos.length, niveles: bus.TOPE, tope: bus.CARTELES[bus.TOPE - 1].recompensa, reloj: f.total / 60, salasFuga: reglas.SALAS, trozos: reglas.TROZOS, masMigajas: Math.round((migajas(3) - migajas(2)) * 100), salasBanco: cuantas(0, 6), tren: { salas: cuantas(vag.TREN, 4), salida: reglas.nuevaFuga('normal').total / 60, techos: salTren.TECHOS_DE_SALIDA, juntos: CABEN } } };
 };
 
 /** Abre el juego en desarrollo y devuelve los dibujos (como archivos), los datos de la página y las cuentas que presume. */

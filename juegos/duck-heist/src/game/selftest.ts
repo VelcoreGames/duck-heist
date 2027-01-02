@@ -680,7 +680,7 @@ export function runSelfChecks():CheckReport {
       const all=[...Object.values(MINIBOSSES),...Object.values(SUBBOSSES),...Object.values(BOSSES)];
       assert(all.length===150&&TODOS.length===150,'conteo total inesperado');
       for(const b of all){const f=fichaDe(b.id),m=medidaDe(b.id,0);assert(f.nivel===(b.id===FINAL_BOSS_ID?'final':BOSSES[b.id]?'boss':SUBBOSSES[b.id]?'sub':'mini'),b.id+' trae el tamaño de otro');assert(m.pisa>20&&m.alto>60,b.id+' sin medida');}
-      assert(new Set(all.map(b=>fichaDe(b.id).estilo)).size===5,'falta un estilo');
+      assert(new Set(all.map(b=>fichaDe(b.id).estilo)).size===6,'falta un estilo');/* los cinco y el de barro, que solo es de El Cochinito */
     });
     check('Todos los subjefes y jefes cubren doce roles de combate',()=>{
       const expected=['artillery','duelist','bulwark','swarm','sniper','storm','warden','charger','vortex','executioner','reactor','trickster'];
