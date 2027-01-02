@@ -1,5 +1,5 @@
 import { compa, escogido } from '../../banda/banda';
-import { DIFFICULTY_MODES } from '../../game/engine';
+import { DIFFICULTY_MODES, recordsDe } from '../../game/engine';
 import { FLOOR_NAMES_ES } from '../../game/i18n';
 import { donde, esTren, lugarDe, PISOS_SUCURSAL, tramo, TRAMOS, type Lugar } from '../../tren/tren';
 import { LARGO_CODIGO } from '../acciones';
@@ -8,12 +8,14 @@ import { Lienzo, Pollito, Sirenas } from '../dibujos';
 import { Escenario, Telon } from '../escenario';
 import { corte, pintaBanco, pintaCerco } from '../escenas/banco';
 import { corteTren, pintaTren } from '../escenas/tren';
+import { pintaFila } from '../escenas/puros';
 import { Signo } from '../iconos';
 import { Boton, Pantalla, Tecla } from '../piezas';
 import { cuenta, nombre, numero } from '../nombres';
 import { abierto, cartel, nivelVa, yaGano } from '../../sebusca/sebusca';
 import { disco, r } from '../../game/sala/pincel';
 import { DIFICULTAD } from '../textos';
+import { DIFICULTAD_JEFES, ROJO, vaAPuros } from '../../puros/dichos';
 import { Cartelito } from './SeBusca';
 
 /** Cuántas sirenas prende el banco con un nivel de Se busca. */
@@ -49,16 +51,16 @@ function Lugares() {
 
 /** Plan del atraco: quién entra, qué tan difícil, con qué código y a entrar. Sirve igual para el atraco sin fin. */
 export default function Plan() {
-  const { e, a, mando, amplio } = useMenus(), sinFin = e.pendingMode === 'endless', i = e.difficultyIndex;
-  const c = compa(escogido(e)), aspecto = c.id === 'pollito' ? e.equippedSkin : c.id, r = e.endlessRecords[DIFFICULTY_MODES[i]], clave = `${i}|${aspecto}`;
+  const { e, a, mando, amplio } = useMenus(), sinFin = e.pendingMode === 'endless', jefes = vaAPuros(e), i = e.difficultyIndex;
+  const c = compa(escogido(e)), aspecto = c.id === 'pollito' ? e.equippedSkin : c.id, r = recordsDe(e, jefes)[DIFFICULTY_MODES[i]], clave = `${i}|${aspecto}`;
   // Con un nivel de Se busca, el banco se ve tan movido como ese nivel. En la sucursal no hay niveles.
   const corta = !sinFin && e.lugar === 'sucursal', busca = !sinFin && !corta && yaGano(e), va = busca ? nivelVa(e) : 0, duro = va ? sirenasDe(va) : i + 1;
   const tren = !sinFin && e.lugar === 'tren', aviso = tren && !yaGano(e) ? 'Más difícil que el banco. Te conviene conocerlo primero.' : corta ? 'Atraco corto: tres pisos y su propio jefe final. Entras con un arma y dos objetos.' : '';
-  return <Pantalla clase="plan" acento={sinFin ? '#c7a6ff' : '#ffc23a'} titulo={sinFin ? 'Atraco sin fin' : amplio ? 'Plan del atraco' : 'Plan'} lado={!sinFin && !amplio ? <Lugares /> : undefined}
-    escenario={<Escenario fondo={sinFin ? <Telon clave={clave} pinta={(q, w, h, t) => pintaCerco(q, w, h, t, { nivel: i + 1, aspecto })} /> : <Banco lugar={sinFin ? 'banco' : e.lugar} aviso={!!aviso} nivel={duro} busca={va} aspecto={aspecto} clave={`${clave}|${va}`} />}>
-      {sinFin && <div className="mn-letrero"><small>{DIFICULTAD[i].nombre}</small><b>{r?.round ? `Ronda ${numero(r.round)}` : 'Sin récord'}</b><p>{r?.round ? `Tu mejor marca: ${cuenta(r.score, 'punto', 'puntos')}.` : 'Todavía no la juegas.'} Cada 10 rondas llega el mercado.</p></div>}
+  return <Pantalla clase="plan" acento={jefes ? ROJO : sinFin ? '#c7a6ff' : '#ffc23a'} titulo={jefes ? 'Puros jefes' : sinFin ? 'Atraco sin fin' : amplio ? 'Plan del atraco' : 'Plan'} lado={!sinFin && !amplio ? <Lugares /> : undefined}
+    escenario={<Escenario fondo={jefes ? <Telon clave={clave} pinta={(q, w, h, t) => pintaFila(q, w, h, t, { nivel: i + 1, aspecto, tapa: amplio ? 78 : 84 })} /> : sinFin ? <Telon clave={clave} pinta={(q, w, h, t) => pintaCerco(q, w, h, t, { nivel: i + 1, aspecto })} /> : <Banco lugar={sinFin ? 'banco' : e.lugar} aviso={!!aviso} nivel={duro} busca={va} aspecto={aspecto} clave={`${clave}|${va}`} />}>
+      {sinFin && <div className="mn-letrero"><small>{DIFICULTAD[i].nombre}</small><b>{r?.round ? `${jefes ? 'Pelea' : 'Ronda'} ${numero(r.round)}` : 'Sin récord'}</b><p>{r?.round ? `Tu mejor marca: ${cuenta(r.score, 'punto', 'puntos')}.` : 'Todavía no la juegas.'} {jefes ? 'Cada 5 peleas abre el mercado.' : 'Cada 10 rondas llega el mercado.'}</p></div>}
       {aviso && <p className="mn-plan-aviso">{aviso}</p>}
-      <Boton id="entrar" tipo="primario" principal onClick={() => a.entrar()}>{tren ? 'Subir al tren' : corta ? 'Entrar a la sucursal' : 'Entrar al banco'}<Tecla t="Enter" control="A" /></Boton>
+      <Boton id="entrar" tipo="primario" principal onClick={() => a.entrar()}>{jefes ? 'Entrar a pelear' : tren ? 'Subir al tren' : corta ? 'Entrar a la sucursal' : 'Entrar al banco'}<Tecla t="Enter" control="A" /></Boton>
     </Escenario>}>
     {!sinFin && amplio && <Lugares />}
     <div className="mn-dificultades" role="radiogroup" aria-label="Dificultad" data-cinco={busca || undefined}>
@@ -66,7 +68,7 @@ export default function Plan() {
         const d = DIFICULTAD[n], cerrada = modo === 'mad' && !e.madUnlocked, elegida = !va && i === n;
         return <button key={modo} type="button" role="radio" aria-checked={elegida} aria-disabled={cerrada || undefined} data-id={'dificultad-' + modo} className="mn-fila mn-dificultad"
           onClick={() => { if (a.elegirDificultad(n) && mando.teclas) mando.foco.ponerId('entrar'); }}>
-          <span><b>{d.nombre}</b><small>{cerrada ? 'Termina un atraco para abrirlo.' : d.texto}</small></span>
+          <span><b>{d.nombre}</b><small>{cerrada ? 'Termina un atraco para abrirlo.' : jefes ? DIFICULTAD_JEFES[n] : d.texto}</small></span>
           {cerrada ? <Signo de="candado" ancho={amplio ? 30 : 22} color="#cbb8cf" hueco="#2b1939" /> : <Sirenas cuantas={n + 1} ancho={amplio ? 30 : 20} />}
         </button>;
       })}

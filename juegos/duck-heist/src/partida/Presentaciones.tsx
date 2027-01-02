@@ -16,6 +16,7 @@ import { enCalma, entradaQuieta } from '../game/movimiento';
 import type { GameEngine } from '../game/types';
 import { acomodo } from '../menus/Menus';
 import { nombre, numero } from '../menus/nombres';
+import { enPuros, vaAPuros } from '../puros/dichos';
 import { REGLA_DIA } from '../menus/textos';
 import type { Camara } from './camara';
 import { consejoDe } from './consejos';
@@ -34,6 +35,7 @@ const DATO_SUCURSAL = ['Clientes formados y los guardias del turno de la noche.'
 
 /** Título y frase con los que empieza. */
 export function deEntrada(e: GameEngine): [string, string] {
+  if (vaAPuros(e)) return ['Puros jefes', 'Un jefe tras otro, y cada vez más duros.'];
   if (e.pendingMode === 'endless') return ['Atraco sin fin', 'Una ronda tras otra, hasta que te atrapen.'];
   if (e.pendingMode === 'daily') { const hoy = e.daily.modifiers.map(r => REGLA_DIA[r].nombre.toLowerCase()); return ['Desafío diario', hoy.length ? `Hoy toca: ${hoy.join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : 'Todos juegan hoy el mismo banco.']; }
   const n = nivelVa(e); if (n) return [nombreNivel(n), cartel(n)!.regla];
@@ -60,7 +62,7 @@ function RetoDePiso({ e, limpio }: { e: GameEngine; limpio?: boolean }) {
 function Jefe({ e }: { e: GameEngine }) {
   const r = e.map.rooms.get(e.currentKey), jefes = (e.contents.get(e.currentKey)?.enemies ?? []).filter(b => b.isBoss), j = jefes[0]; if (!j) return null;
   const llama = (b: typeof j) => nombre((BOSSES[b.bossType] ?? SUBBOSSES[b.bossType] ?? MINIBOSSES[b.bossType])?.name ?? '', true);
-  const consejo = consejoDe(j.bossType), quien = e.gameMode === 'endless' ? `Ronda ${numero(e.endless.round)}` : BOSSES[j.bossType] ? `Jefe del ${donde(e.map.floorIndex).dice.toLowerCase()}` : 'Te cierra el paso';
+  const consejo = consejoDe(j.bossType), quien = e.gameMode === 'endless' ? `${enPuros(e) ? 'Pelea' : 'Ronda'} ${numero(e.endless.round)}` : BOSSES[j.bossType] ? `Jefe del ${donde(e.map.floorIndex).dice.toLowerCase()}` : 'Te cierra el paso';
   return <div className="pt-jefe" data-letrero="jefe" data-dos={jefes.length > 1 || undefined} data-sala={r?.type}><small>{quien}{jefes.length > 1 ? ': vienen dos' : j.mutation ? `: ${j.mutation.toLowerCase()}` : ''}</small><h2>{jefes.map(llama).join(' y ')}</h2><p>{jefes[1] ? <><b>{llama(j)}:</b> {consejo[0].toLowerCase() + consejo.slice(1)}</> : consejo}</p></div>;
 }
 

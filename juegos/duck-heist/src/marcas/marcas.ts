@@ -133,7 +133,7 @@ class Tablero {
 
   /** Sin fin: la ronda de un amigo que acabas de dejar atrás. A quien ya ibas arriba al empezar no se le menciona. */
   cuentaRonda(e: GameEngine) {
-    if (e.gameMode !== 'endless' || e.juntos || e.state !== GameState.PLAYING) return; const r = Math.max(1, e.endless.round), antes = this.ronda;
+    if (e.gameMode !== 'endless' || e.endless.jefes || e.juntos || e.state !== GameState.PLAYING) return; const r = Math.max(1, e.endless.round), antes = this.ronda;
     if (this.corrida !== e.run) { this.corrida = e.run; this.ronda = r; return; } if (r <= antes) return; this.ronda = r;
     const quienes = this.m.gente.filter(q => { const s = q.sinfin?.[e.difficulty] ?? 0; return !q.yo && s >= antes && s < r; }); if (!quienes.length) return;
     clearTimeout(this.quita); this.pon({ pasaste: { quienes: quienes.map(q => q.u), dice: quienes.length > 1 ? `Ya vas en la ronda ${r}.` : `Su récord en ${DIFICULTAD_DE[e.difficulty]} es la ronda ${quienes[0].sinfin![e.difficulty]}.` } });

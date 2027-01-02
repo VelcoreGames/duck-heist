@@ -43,6 +43,15 @@
 @keyframes mn-late{50%{scale:.6}}
 .mn-modo.es-como{flex-direction:row;align-items:center;justify-content:center;gap:12px;min-height:66px;padding:0 12px 3px}
 .mn-modo.es-como b{font-size:28px;white-space:nowrap}
+/* Puros jefes: el rojo de sus avisos, con el letrero a un lado para que quepa en el renglón de abajo. */
+.mn-modo.es-jefes{flex-direction:row;align-items:center;justify-content:flex-start;gap:14px;min-height:88px;padding:0 18px 3px;background-color:#4a1a2e;box-shadow:inset 0 4px 0 #8f2f43,inset 0 -6px 0 #2f0f20}
+.mn-modo.es-jefes:hover{background-color:#622239}
+.mn-modo.es-jefes>.mn-px{flex:none}
+.mn-modo.es-jefes span{display:grid;gap:6px;min-width:0}
+.mn-modo.es-jefes b{white-space:nowrap}
+.mn-modo.es-jefes small{color:#ffd0c6;white-space:nowrap}
+.mn-ayuda{flex:none}
+.mn-ayuda b{font:400 24px/1 var(--letra)}
 .mn-modo.es-amigos{color:var(--noche);background-color:#6cc8ff;box-shadow:inset 0 4px 0 #a9e0ff,inset 0 -6px 0 #3a8fc4}
 .mn-modo.es-amigos:hover{background-color:#8ad6ff}
 .mn-losa footer.es-uno{grid-template-columns:1fr}
@@ -81,6 +90,11 @@
 [data-acomodo=compacto] .mn-modo.es-atraco small{font-size:var(--txt)}
 [data-acomodo=compacto] .mn-modo.es-atraco>.mn-px{right:14px;top:10px}
 [data-acomodo=compacto] .mn-modo.es-como{min-height:max(46px,var(--dedo));padding:0 6px 2px;gap:9px}
+[data-acomodo=compacto] .mn-modo.es-jefes{gap:8px;min-height:52px;padding:0 8px 2px;box-shadow:inset 0 3px 0 #8f2f43,inset 0 -4px 0 #2f0f20}
+[data-acomodo=compacto] .mn-modo.es-jefes b{font-size:20px}
+[data-acomodo=compacto] .mn-modo.es-jefes span{gap:2px}
+[data-acomodo=compacto] .mn-modo:not(.es-atraco) small{white-space:nowrap}
+[data-acomodo=compacto] .mn-ayuda{width:var(--dedo);justify-content:center;padding:0}
 [data-acomodo=compacto] .mn-modo.es-amigos{box-shadow:inset 0 3px 0 #a9e0ff,inset 0 -4px 0 #3a8fc4}
 [data-acomodo=compacto] .mn-modo.es-como b{font-size:21px}
 

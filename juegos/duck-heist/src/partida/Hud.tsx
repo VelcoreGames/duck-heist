@@ -165,7 +165,7 @@ export default function Hud({ e, cam, reloj, movil, medida, toca, equipo }: Prop
         {f.sirenas !== null && <span className="pt-sirenas" role="img" aria-label={`Alerta: ${cuenta(f.sirenas, 'sirena', 'sirenas')} de 5`} data-cambia={f.cambioAlerta ? '' : undefined}>
           {[0, 1, 2, 3, 4].map(i => <Arte key={i} de={i < f.sirenas! ? 'sirena' : 'sirena-apagada'} ancho={amplio ? 25 : 20} alto={amplio ? 20 : 16} />)}</span>}</div>
       {f.modo && ('ronda' in f.modo
-        ? <div className="pt-modo" data-pieza="modo"><b>Ronda {f.modo.ronda}</b><span className="pt-llena" data-vivo="presion" role="img" aria-label="Presión"><i /></span></div>
+        ? <div className="pt-modo" data-pieza="modo" data-jefes={f.modo.furia !== undefined || undefined}><b>{f.modo.furia === undefined ? 'Ronda' : 'Pelea'} {f.modo.ronda}</b><span className="pt-llena" data-vivo="presion" role="img" aria-label={f.modo.furia === undefined ? 'Presión' : 'Lo que falta para que se enfurezca'}><i /></span>{f.modo.furia ? <em key={f.modo.furia}>Furia {f.modo.furia}</em> : null}</div>
         : <div className="pt-modo" data-pieza="modo"><b>{numero(f.modo.puntos)} puntos</b>{f.modo.medalla !== 'NONE' && <em style={{ background: COLOR_MEDALLA[f.modo.medalla] }}>{MEDALLA[f.modo.medalla]}</em>}{f.modo.sigo && <small className="mq-sigo">{f.modo.sigo.puntos === undefined ? 'Vas en primero' : <><i>{f.modo.sigo.u}</i><span>lleva {numero(f.modo.sigo.puntos)}</span></>}</small>}</div>)}
       {f.logro && !f.objetos && <Logro l={f.logro} amplio={amplio} />}
       {f.reto && !(f.logro && !amplio) && !f.objetos && <Reto r={f.reto} amplio={amplio} />}

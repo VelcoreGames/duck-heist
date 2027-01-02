@@ -87,7 +87,7 @@ export function pintaBanco(c: Pincel, w: number, h: number, t: number, o: { /** 
   }
   if (o.piso === undefined) pato(c, o.aspecto, cx * z - (suc ? 46 : 28 * z), calle + 1, 30 * Math.max(1, suc ? z : z - 1), t);
 }
-function pato(c: Pincel, aspecto: string, x: number, y: number, lado: number, t: number) {
+export function pato(c: Pincel, aspecto: string, x: number, y: number, lado: number, t: number) {
   c.save(); c.translate(Math.round(x), Math.round(y - lado)); c.scale(lado / 30, lado / 30); drawKawaiiDuck(c, 0, 0, t * 30, 'down-right', { aspecto }); c.restore();
 }
 

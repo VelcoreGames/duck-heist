@@ -9,6 +9,7 @@ import { COLOR_RAREZA } from '../textos';
 import { Combina } from '../../objetos/Piezas';
 import { combinaCon, conDeCerca } from '../../objetos/objetos';
 import { armaDe, seQueda } from '../../taller/taller';
+import { enPuros, ROJO } from '../../puros/dichos';
 import { presion } from './Llevo';
 
 const iconoDe = (o: EndlessRewardOption) => o.itemId ?? (o.kind === 'heal' ? 'emergency_bread' : 'crumb_bag');
@@ -22,8 +23,8 @@ const PUESTO = {
 /** Entre rondas del atraco sin fin: elegir una caja o, cada diez rondas, comprar en el mercado. */
 export default function Recompensa() {
   const { e, a, amplio } = useMenus(), s = e.endless, migajas = Math.floor(e.player.crumbs), ico = amplio ? 144 : 72;
-  const ronda = `Ronda ${numero(Math.max(1, s.round))} superada. ${presion(e)}`;
-  return <div className="mn-capa mn-recompensa mn-cartas-capa" data-capa tabIndex={-1} style={{ ['--acento' as string]: '#c7a6ff' }}><div className="mn-velo" />
+  const ronda = enPuros(e) ? `Ganaste la pelea ${numero(Math.max(1, s.round))}.${e.juntos || s.marketOpen ? '' : ' Recuperaste un corazón.'}` : `Ronda ${numero(Math.max(1, s.round))} superada. ${presion(e)}`;
+  return <div className="mn-capa mn-recompensa mn-cartas-capa" data-capa tabIndex={-1} style={{ ['--acento' as string]: enPuros(e) ? ROJO : '#c7a6ff' }}><div className="mn-velo" />
     <header className="mn-cabeza"><div className="mn-titulo"><h1>{s.marketOpen ? 'El mercado abrió un rato' : 'Elige una caja'}</h1><p>{ronda}{s.marketOpen && ` Traes ${cuenta(migajas, 'migaja', 'migajas')}.`}</p></div></header>
     <div className="mn-cartas mn-cajas" data-n={s.marketOpen ? 3 : s.rewardOptions.length}>
       {s.marketOpen ? endlessMarketOptions(e).map((o, i) => {

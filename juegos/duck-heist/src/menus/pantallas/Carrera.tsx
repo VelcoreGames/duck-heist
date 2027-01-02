@@ -25,8 +25,10 @@ const FICHA = new Map(CATALOG.map(c => [c.id, c]));
 const MODO = { heist: 'Atraco', endless: 'Sin fin', daily: 'Desafío diario' };
 const AZUL = '#7db4ff';
 
+const MODO_DE = (r: RunHistoryEntry) => r.jefes ? 'Puros jefes' : MODO[r.mode];
+
 const parte = (r: RunHistoryEntry) => r.lugar === 'tren' ? `el tramo ${r.floor} del tren` : `el piso ${r.floor}${r.lugar ? ' de la sucursal' : ''}`;
-const fin = (r: RunHistoryEntry) => r.outcome === 'victory' ? r.lugar === 'sucursal' ? '¡Te llevaste los ahorros!' : r.lugar ? '¡Te llevaste a la Masa Madre!' : '¡Te llevaste el Pan Dorado!' : r.mode === 'endless' ? `Llegaste a la ronda ${numero(r.round)}`
+const fin = (r: RunHistoryEntry) => r.outcome === 'victory' ? r.lugar === 'sucursal' ? '¡Te llevaste los ahorros!' : r.lugar ? '¡Te llevaste a la Masa Madre!' : '¡Te llevaste el Pan Dorado!' : r.mode === 'endless' ? `Llegaste a la ${r.jefes ? 'pelea' : 'ronda'} ${numero(r.round)}`
   : r.outcome === 'abandoned' ? `Lo dejaste en ${parte(r)}` : `Te atraparon en ${parte(r)}`;
 /** El identificador de cada atraco empieza con la hora en que terminó. */
 const cuando = (r: RunHistoryEntry) => {
@@ -52,22 +54,22 @@ export default function Carrera() {
   if (hoja === 'resumen') {
     const datos: [string, string][] = [['Atracos', numero(c.runs)], ['Te atraparon', numero(c.deaths)], ['Los dejaste', numero(c.abandoned)], ['Tiempo jugado', tiempo(c.totalPlayFrames)],
       ['Guardias derrotados', numero(c.totalEnemies)], ['Jefes derrotados', numero(c.totalBosses)], ['Salas limpias', numero(c.totalRooms)], ['Daño que hiciste', numero(c.totalDamage)],
-      ['Corazones perdidos', numero(c.totalDamageTaken)], ['Mejor ronda sin fin', c.bestEndlessRound ? numero(c.bestEndlessRound) : '–'], ...(tren.tramo ? [[tren.salidas ? 'Masa Madre' : 'En el tren', tren.salidas ? veces(tren.salidas) : `Tramo ${tren.tramo} de 4`] as [string, string]] : []), ...(corta.piso ? [[corta.rotos ? 'Cochinitos rotos' : 'En la sucursal', corta.rotos ? numero(corta.rotos) : `Piso ${corta.piso} de 3`] as [string, string]] : []), ...(yaGano(e) ? [['Se busca', `${e.seBusca.ganados.length} de ${TOPE}`] as [string, string]] : [])];
+      ['Corazones perdidos', numero(c.totalDamageTaken)], ['Mejor ronda sin fin', c.bestEndlessRound ? numero(c.bestEndlessRound) : '–'], ...(c.mejorPelea ? [['Mejor pelea de puros jefes', numero(c.mejorPelea)] as [string, string]] : []), ...(tren.tramo ? [[tren.salidas ? 'Masa Madre' : 'En el tren', tren.salidas ? veces(tren.salidas) : `Tramo ${tren.tramo} de 4`] as [string, string]] : []), ...(corta.piso ? [[corta.rotos ? 'Cochinitos rotos' : 'En la sucursal', corta.rotos ? numero(corta.rotos) : `Piso ${corta.piso} de 3`] as [string, string]] : []), ...(yaGano(e) ? [['Se busca', `${e.seBusca.ganados.length} de ${TOPE}`] as [string, string]] : [])];
     dentro = <dl className="mn-resumen">{datos.map(([n, v]) => <div key={n}><dt>{n}</dt><dd>{v}</dd></div>)}</dl>;
     escenario = foro(heroe, <div className="mn-letrero"><small>{panes ? 'Pan Dorado' : tren.salidas ? 'Masa Madre' : 'Tu mejor atraco'}</small><b>{panes ? `Te lo llevaste ${veces(panes)}` : tren.salidas ? `Te la llevaste ${veces(tren.salidas)}` : c.bestFloor ? `Llegaste al piso ${c.bestFloor}` : 'Está por venir'}</b>
       <p>{panes || tren.salidas ? '¡Y va por más!' : c.bestFloor ? `${nombre(FLOOR_NAMES_ES[c.bestFloor - 1])}. El Pan Dorado está en el 6.` : 'Termina uno y aquí lo verás.'}</p></div>, 'resumen');
   } else if (hoja === 'atracos') {
-    const h = e.runHistory, i = cual(h.length), r = h[i], antes = r && h.slice(i + 1).find(x => x.mode === r.mode);
+    const h = e.runHistory, i = cual(h.length), r = h[i], antes = r && h.slice(i + 1).find(x => x.mode === r.mode && !!x.jefes === !!r.jefes);
     const compara = (n: number, k: 'enemies' | 'bosses' | 'damage' | 'golden' | 'items') => {
       if (!antes) return null; const d = Math.round(n - antes[k]);
       return <small data-signo={Math.sign(d)}>{d === 0 ? 'igual' : (d > 0 ? '+' : '−') + numero(Math.abs(d))}</small>;
     };
     dentro = !r ? vacio('Todavía no hay atracos. Aquí se guardan los últimos 12.') : <div className="mn-historial mn-desliza" data-desliza>{h.map((x, n) => <button key={x.id} type="button" className="mn-fila mn-atraco" data-id={'atraco-' + n} data-principal={n === i ? '' : undefined} aria-pressed={n === i} {...elige(n)}>
-      <Signo de={x.outcome === 'victory' ? 'carrera' : x.mode === 'endless' ? 'sinfin' : x.mode === 'daily' ? 'diario' : 'banda'} ancho={amplio ? 32 : 22} color={n === i ? '#1d1026' : x.outcome === 'victory' ? '#ffc23a' : '#cbb8cf'} />
-      <span><b>{fin(x)}</b><small>{MODO[x.mode]} · {dureza(x.difficulty, x.nivel)}</small></span><em>{cuando(x)}</em></button>)}</div>;
+      <Signo de={x.outcome === 'victory' ? 'carrera' : x.jefes ? 'jefes' : x.mode === 'endless' ? 'sinfin' : x.mode === 'daily' ? 'diario' : 'banda'} ancho={amplio ? 32 : 22} color={n === i ? '#1d1026' : x.outcome === 'victory' ? '#ffc23a' : '#cbb8cf'} />
+      <span><b>{fin(x)}</b><small>{MODO_DE(x)} · {dureza(x.difficulty, x.nivel)}</small></span><em>{cuando(x)}</em></button>)}</div>;
     escenario = !r ? foro(heroe, <div className="mn-letrero"><b>Sin atracos</b><p>El primero te espera.</p></div>, 'nada')
       : <Escenario fondo={<Foro tono="carrera" color={AZUL} alto={1.3} clave="ficha" />}><section className="mn-detalle mn-desliza" data-desliza key={r.id}>
-        <h2>{fin(r)}</h2><p>{antes ? 'A un lado, la diferencia con el anterior.' : `${MODO[r.mode]} · ${dureza(r.difficulty, r.nivel)}`}</p>
+        <h2>{fin(r)}</h2><p>{antes ? 'A un lado, la diferencia con el anterior.' : `${MODO_DE(r)} · ${dureza(r.difficulty, r.nivel)}`}</p>
         <dl>
           <Dato nombre="Tiempo">{tiempo(r.time)}</Dato>
           {r.mode === 'daily' && <Dato nombre="Puntos">{numero(r.dailyScore ?? 0)}</Dato>}

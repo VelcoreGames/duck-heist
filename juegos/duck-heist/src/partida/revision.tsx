@@ -283,7 +283,7 @@ async function dedos(inf: Informe) {
   finally { Element.prototype.setPointerCapture = captura; raiz.unmount(); caja.remove(); delete (touchState.queue as { push?: unknown }).push; touchState.pressed.clear(); }
 }
 
-type Escena = { nombre: string; pelea?: boolean; pon: (e: GameEngine) => void };
+type Escena = { nombre: string; pelea?: boolean; pon: (e: GameEngine) => void; /** Lo que tiene que decir, y lo que no. */ dice?: RegExp[]; no?: RegExp };
 const larga = (ids: string[], de: Record<string, { name: string; description?: string }>) => [...ids].sort((a, b) => (de[b].name + (de[b].description ?? '')).length - (de[a].name + (de[a].description ?? '')).length)[0];
 const limpia = (e: GameEngine) => { currentRoomOf(e).cleared = true; getContentOf(e).enemies = []; };
 /** Un vagón de los que tienen escalera. */
@@ -319,6 +319,8 @@ const ESCENAS: Escena[] = [
   { nombre: 'escalera al techo', pon: e => { enUnTren(e); limpia(e); junta(e, ESCALERA.x - 7, ESCALERA.y - 4); } },
   { nombre: 'cofre cerrado hasta limpiar', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; getContentOf(e).chest = { x: 100, y: 100, opened: false }; junta(e, 118, 108); } },
   { nombre: 'sin fin con dos jefes', pelea: true, pon: e => { sinFin(e); getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO, 180), jefeDe(e, 'toaster_9000', 360)]; } },
+  { nombre: 'puros jefes', pelea: true, dice: [/Pelea 7/], no: /[Rr]onda|[Ff]uria/, pon: e => { puros(e, 7); getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO, 180)]; } },
+  { nombre: 'puros jefes, dos enfurecidos y veinte corazones', pelea: true, dice: [/Pelea 120/, /Furia 2/], no: /[Rr]onda/, pon: e => { puros(e, 120, 2); getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO, 180), jefeDe(e, 'toaster_9000', 360)]; e.player.maxHp = e.player.hp = 20; e.player.shield = 2; } },
   { nombre: 'sin fin entre rondas, con algo que reciclar', pon: e => { sinFin(e); e.endless.roundActive = false; const c = getContentOf(e); c.items = [{ x: 250, y: 160, itemId: larga(ARMAS, WEAPONS), isWeapon: true, isActive: false }]; junta(e, 262, 160); e.player.crumbs = 9999; } },
   { nombre: 'diario', pelea: true, pon: e => { diario(e); getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },
   { nombre: 'diario con la sala limpia', pon: e => { diario(e); limpia(e); mapaEntero(e); e.player.crumbs = 9999; e.player.bankKeys = 12; } },
@@ -390,6 +392,7 @@ function esElla(e: GameEngine, tupper: string[]) { e.player.quien = 'tupper'; e.
 function diario(e: GameEngine) { e.gameMode = 'daily'; Object.assign(e.daily, { score: 15980 }); }
 /** La tabla de hoy tiene a un amigo con esos puntos. */
 function lleva(e: GameEngine, puntos: number) { marcas.finge({ estado: 'lista', dia: e.daily.key, gente: [{ u: 'Dani_dani_dani_dani1', aspecto: 'king', puntos, piso: 6 }] }); }
+function puros(e: GameEngine, round: number, furia = 0) { sinFin(e); e.soloJefes = true; Object.assign(e.endless, { jefes: true, round, furia, pressure: 62 }); }
 function sinFin(e: GameEngine) { e.gameMode = 'endless'; Object.assign(e.endless, { round: 107, pressure: 78, roundActive: true, threatRank: 'VETERANO', milestone: null }); currentRoomOf(e).cleared = false; e.alert = 60; }
 
 function prepara(e: GameEngine, cam: Camara, esc: Escena, w: number, h: number, movil: boolean) {
@@ -440,7 +443,7 @@ async function pantalla(inf: Informe) {
         else if (!movil && !esc.nombre.includes('sin fin')) anota('con la sala limpia', hud.querySelector('[data-pieza=mapa]') && hud.querySelector('[data-pieza=cuentas]') ? [] : ['faltan mapa o migajas']);
         if (movil && carta && hud.querySelector('[data-pieza=mapa]')) anota('mapa y tarjeta', ['salen a la vez']);
         const texto = hud.innerText, grito = texto.match(/\p{Lu}{4,}/u)?.[0], vieja = texto.match(RETIRADAS)?.[0] ?? texto.match(/\b(migas|llave bancaria|minijefe|enrage|HP)\b/)?.[0];
-        anota('palabras', [grito, vieja].filter(Boolean).map(x => `dice ${x}`)); anota('contraste', pocoContraste(hud));
+        anota('palabras', [grito, vieja].filter(Boolean).map(x => `dice ${x}`)); if (esc.dice) anota('lo que dice', [...esc.dice.filter(x => !x.test(texto)).map(x => `no dice ${x.source}`), ...(esc.no?.test(texto) ? [`dice ${texto.match(esc.no)![0]}`] : [])]); anota('contraste', pocoContraste(hud));
       } catch (error) { inf.failures.push(`${donde}: ${String(error)}`); }
     }
     raiz.unmount(); caja.remove(); marcas.finge(null);

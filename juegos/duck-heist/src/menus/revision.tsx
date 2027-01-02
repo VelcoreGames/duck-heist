@@ -18,6 +18,7 @@ import { roscas, sinRosca } from './revisaRosca';
 import { conMarcas, sinMarcas } from './revisaMarcas';
 import { trenes } from './revisaTren';
 import { sucursales } from './revisaSucursal';
+import { purosJefes } from './revisaPuros';
 import { logrosDe, sinLogros } from './revisaLogros';
 import type { Dir } from './foco';
 import { yaInstalada } from '../movil/instalar';
@@ -240,7 +241,7 @@ export async function galeria(m: Medida, movil: boolean) {
   const lienzo = document.createElement('canvas'), e = createEngine(lienzo, lienzo.getContext('2d')!); e.testing = true;
   const raiz = createRoot(caja); let montado = false; const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
   const a = crearAcciones(e, { refrescar: pinta, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {}); montado = true;
-  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...sucursales(enAtraco), ...logrosDe(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !(movil ? x.soloPc : x.soloCel));
+  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...sucursales(enAtraco), ...purosJefes(enAtraco), ...logrosDe(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !(movil ? x.soloPc : x.soloCel));
   return { e, a, mando, pinta, nombres: todas.map(x => x.nombre), ve(nombre: string) { limpio(e); e.state = S.PLAYING; pinta(); todas.find(x => x.nombre === nombre)!.pon(e, a); pinta(); a.aviso.texto = ''; pinta(); } };
 }
 
@@ -261,7 +262,7 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
     const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
     const a = crearAcciones(e, { refrescar: () => {}, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {});
     mando.teclas = true; montado = true;
-    for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...sucursales(enAtraco), ...logrosDe(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !solo || x.nombre.includes(solo))) {
+    for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...sucursales(enAtraco), ...purosJefes(enAtraco), ...logrosDe(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !solo || x.nombre.includes(solo))) {
       if (movil ? esc.soloPc : esc.soloCel) continue;
       const donde = `${esc.nombre} a ${m.w}×${m.h}`;
       const anota = (que: string, mal: string[]) => { if (mal.length) informe.failures.push(`${donde}, ${que}: ${[...new Set(mal)].slice(0, 6).join('; ')}`); else informe.passed++; };

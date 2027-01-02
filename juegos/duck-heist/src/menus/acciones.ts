@@ -6,7 +6,7 @@ import {
   beginHeist, buyUpgrade, saveSettings, restoreCurrentRoomMusic, restartCurrentMode, abandonCurrentRun, confirmEndlessReward,
   recycleEndlessRewards, resumeEndlessGame, clearEndlessCheckpoint, resumeHeistGame, clearHeistCheckpoint, cancelSwap,
   confirmActiveSwap, mejoraEnTaller, adjustSetting, SETTING_ROWS, wardrobeAction, DIFFICULTY_MODES, selectDifficulty, GameState,
-  type GameEngine,
+  type GameEngine, guardadoDe,
 } from '../game/engine';
 import { initAudio, setMusic, enterPauseMusic, resumePauseMusic, playUiSelect, playUiBack, playUiMove, playUiOpen, playDeny, playQuack, playCoin } from '../game/audio';
 import { openFloorMap, closeFloorMap, focusMapDestination } from '../game/floorMap';
@@ -28,7 +28,7 @@ import { DIFICULTAD_DE } from './textos';
 import type { DifficultyMode } from '../game/types';
 import type { Duelo } from '../marcas/tabla';
 
-export type Estacion = 'atraco' | 'sinfin' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'amigos' | 'coleccion' | 'carrera' | 'ajustes' | 'como';
+export type Estacion = 'atraco' | 'sinfin' | 'jefes' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'amigos' | 'coleccion' | 'carrera' | 'ajustes' | 'como';
 export type Ajuste = 'muted' | 'master' | 'music' | 'sfx' | 'shake' | 'damageNumbers' | 'fullscreen' | 'brightness' | 'reduceMotion' | 'highContrast' | 'accessPreset';
 
 export type VistaAjustes = 'sonido' | 'pantalla' | 'comodidad' | 'controles' | 'cuenta';
@@ -99,9 +99,9 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
         e.pendingMode = 'heist';
         if (e.heistCheckpointFloor > 0) { e.endlessResumeIndex = 0; irA(GameState.ENDLESS_RESUME); } else aDificultad();
         break;
-      case 'sinfin':
-        e.pendingMode = 'endless';
-        if (e.endlessCheckpointRound > 0) { e.endlessResumeIndex = 0; irA(GameState.ENDLESS_RESUME); } else aDificultad();
+      case 'sinfin': case 'jefes':
+        e.pendingMode = 'endless'; e.soloJefes = que === 'jefes';
+        if (guardadoDe(e)) { e.endlessResumeIndex = 0; irA(GameState.ENDLESS_RESUME); } else aDificultad();
         break;
       case 'diario': refreshDailyRuntime(e); e.pendingMode = 'daily'; irA(GameState.DAILY_BRIEF); break;
       case 'mejoras': e.upgradeIndex = 0; irA(GameState.UPGRADES); break;

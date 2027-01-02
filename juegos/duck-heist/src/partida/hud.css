@@ -31,6 +31,9 @@
 .pt-modo b{text-shadow:none;white-space:nowrap}
 .pt-modo .pt-llena{width:92px;box-shadow:none}
 .pt-modo .pt-llena i{background:#ff8d5c}
+.pt-modo[data-jefes] .pt-llena i{background:#ff5a4a}
+.pt-modo[data-jefes] em{background:#ff8a7a;animation:pt-furia .5s steps(5)}
+@keyframes pt-furia{0%,40%{background:#fff3d8;transform:scale(1.25)}}
 .pt-modo em{padding:1px 8px 3px;color:var(--tinta);font:400 20px/1 var(--letra)}
 [data-acomodo=compacto] .pt-izq{left:max(14px,calc(6px + var(--il)));top:calc(10px + var(--it));gap:6px}
 [data-acomodo=compacto] .pt-vida{gap:2px;max-width:208px}
