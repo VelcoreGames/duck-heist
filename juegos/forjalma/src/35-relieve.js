@@ -38,7 +38,7 @@ class Relieve {
     return this;
   }
   /* brazo entero: del hombro al codo y del codo a la mano, con su hombrera */
-  brazo(T, sx, sy, ex, ey, hx, hy, a, b, hom, sin, o) { const y = sin ? 0 : -3; this.ox = Math.round((56 - sx) * this.k); this.oy = Math.round((52 - sy) * this.k); this.pon('a' + T, sx, sy + y, a, { ...o, s: 1.02 }).pon('b' + T, ex, ey, b, { ...o, s: 1.02 }); return sin ? this : this.pon(hom, 0, 0, 0, o); }
+  brazo(T, sx, sy, ex, ey, hx, hy, a, b, hom, sin, o) { const y = sin ? 0 : -3; this.ox = Math.round((56 - sx) * this.k); this.oy = Math.round((52 - sy) * this.k); this.pon('a' + T, sx, sy + y, a, { ...o, s: 1.02 }).pon('b' + T, ex, ey, b, { ...o, s: 1.02 }); return sin || !hom ? this : this.pon(hom, 0, 0, 0, o); }
   /* alumbra, pone color, limpia píxeles sueltos y cierra con contorno */
   canvas(C, { linea = LINEA, ojos = 1, ex = 1, filo = 1 } = {}) {
     const { w, h, m, nx, ny, q, g } = this, n = w * h, I = new Int8Array(n), W = new Uint8Array(n), c = mk(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), O = new Uint32Array(im.data.buffer), { a, b, ha, hb } = LUZ, es = ESPEJO;
