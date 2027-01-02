@@ -4,7 +4,7 @@
     <div class="golpe-peli">{{video}}</div>
     <div class="caja">
       <div class="hoja recado">
-        <h1 class="dh-logo" id="t-dh"><img class="px" src="/media/dh-logo-v5.png" width="564" height="84" alt="Duck Heist"><span>El Banco del Pan</span></h1>
+        <h1 class="dh-logo" id="t-dh"><img class="px" src="/media/dh-logo-v6.png" width="564" height="84" alt="Duck Heist"><span>El Banco del Pan</span></h1>
         <p>[[¡El precio del pan es un robo! Así que este pollito se los va a regresar: entra al banco, baja seis pisos, carga con el Pan Dorado y sal corriendo antes de que lo cierren.||The price of bread is daylight robbery! So this chick is returning the favor: break into the bank, go down six floors, grab the Golden Bread and run out before they lock the place down.]]</p>
         {{aqui}}
         <p class="nota">[[Entras como invitado. Con una cuenta, tu progreso se guarda en la nube.||Play as a guest. With an account, your progress is saved in the cloud.]]</p>
@@ -103,6 +103,20 @@
     </div>
   </div>
 
+  <!-- La sucursal -->
+  <div class="sucursal" id="sucursal">
+    <div class="caja corto">
+      <figure class="hoja foto2"><img src="/media/fotos/duck-heist/cochinito-v1-chica.webp" srcset="/media/fotos/duck-heist/cochinito-v1-chica.webp 640w, /media/fotos/duck-heist/cochinito-v1.webp 1600w" sizes="(max-width:900px) 90vw, 660px" width="1600" height="900" loading="lazy" alt="" data-alt="El Cochinito, una alcancía gigante con flores pintadas, le avienta un chorro de monedas al pollito|The Piggy Bank, a giant money box with painted flowers, fires a stream of coins at the chick"><figcaption>[[El Cochinito suelta todo lo que trae||The Piggy Bank lets it all out]]</figcaption></figure>
+      <div>
+        <div class="cab"><h2>[[¿Nomás tienes un rato?||Only got a few minutes?]]</h2><p>[[Entonces vete a la sucursal: tres pisos cortos y sin fuga. Entras con un arma de verdad y dos objetos, porque ahí no da tiempo de armarse. Hasta abajo guardan los ahorros de toda la cuadra.||Then hit the local branch: three short floors and no getaway. You walk in with a real weapon and two items, because there’s no time to gear up. Right at the bottom they keep the whole block’s savings.]]</p></div>
+        <ul>
+          <li><b>[[El Cochinito||The Piggy Bank]]</b> [[no sale en ningún otro lado: rueda, se te sienta encima y escupe monedas. Mientras más le pegas, más se rompe.||shows up nowhere else: he rolls, sits on you and spits out coins. The more you hit him, the more he cracks.]]</li>
+          <li><b>[[Está abierta desde el primer día,||It’s open from day one,]]</b> [[solo o entre cuatro, igual que el banco y el tren.||alone or with up to four, just like the bank and the train.]]</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
   <!-- La banda -->
   <div class="caja banda" id="banda">
     <div class="cab"><h2>[[Saca a tu banda||Break out your crew]]</h2><p>[[El banco tiene presos a cuatro de los tuyos, uno en cada piso del 2 al 5. Acaba con sus guardias, abre la jaula y en el siguiente atraco entras con quien quieras. Toca una celda para ver qué sabe hacer cada quien.||The bank has four of your friends locked up, one on each floor from 2 to 5. Beat their guards, open the cage, and next heist you go in as anyone you like. Tap a cell to see what each one can do.]]</p></div>
@@ -161,15 +175,18 @@
       <div class="cab"><h2>[[Ningún atraco sale igual||No two heists play the same]]</h2><p>[[Estas son las cuarenta y ocho salas de pelea, ocho por piso. En cada atraco se reparten distinto, y a veces hasta volteadas.||These are the forty-eight fight rooms, eight per floor. Every heist deals them out differently, sometimes even flipped around.]]</p></div>
       <canvas id="c-planos" role="img" data-di="Los planos de las cuarenta y ocho salas, ocho por piso|Blueprints of the forty-eight rooms, eight per floor"></canvas>
       <dl>
-        <div><dt>[[21 combinaciones||21 combos]]</dt><dd>[[Dos objetos que se llevan bien hacen algo que ninguno hace solo.||Two items that get along do something neither one does alone.]]</dd></div>
+        <div><dt>[[38 combinaciones||38 combos]]</dt><dd>[[Dos cosas que se llevan bien hacen algo que ninguna hace sola. Cuando encuentras una que combina con lo que traes, el juego te avisa.||Two things that get along do something neither one does alone. Find one that goes with what you carry and the game tells you.]]</dd></div>
+        <div><dt>[[Un reto en cada piso||A dare on every floor]]</dt><dd>[[Limpiar tres salas sin que te toquen, llegar con el jefe contra el reloj, encontrar la sala secreta. Si lo cumples te pagan migajas, y si no, no pasa nada.||Clear three rooms untouched, reach the boss against the clock, find the secret room. Pull it off and you’re paid in crumbs. Fail and nothing happens.]]</dd></div>
+        <div><dt>[[31 logros con premio||31 achievements that pay]]</dt><dd>[[Unos dan monedas y otros, ropa que no se vende. Cuenta todo lo que ya habías hecho.||Some pay coins, others an outfit that’s not for sale. Everything you’d already done counts.]]</dd></div>
         <div><dt>[[Desafío diario||Daily challenge]]</dt><dd>[[Un reto nuevo cada día, aparte del atraco principal.||A new challenge every day, separate from the main heist.]]</dd></div>
         <div><dt>[[Atraco sin fin||Endless heist]]</dt><dd>[[Rondas que no se acaban, con récords, encargos y logros.||Rounds that never stop, with records, jobs and achievements.]]</dd></div>
+        <div><dt>[[Objetos que crecen||Items that grow]]</dt><dd>[[Tus patitos, el fuego y las bombas pegan más en cada piso, así que lo que encuentras arriba sigue sirviendo abajo.||Your ducklings, your fire and your bombs hit harder on every floor, so what you find up top still matters down below.]]</dd></div>
       </dl>
     </div>
 
     <!-- Los disfraces -->
     <div class="ropero">
-      <div class="cab"><h2>[[Trece maneras de disfrazarse||Thirteen ways to dress up]]</h2><p>[[El de ladrón ya es tuyo. Los demás se compran en el Armario con las monedas que ganas jugando, menos el de Masa Madre: ese se gana en el tren.||The robber outfit is already yours. Buy the rest in the Closet with the coins you earn by playing, except Mother Dough: that one you win on the train.]]</p></div>
+      <div class="cab"><h2>[[Veintiuna maneras de disfrazarse||Twenty-one ways to dress up]]</h2><p>[[El de ladrón ya es tuyo. Once se compran en el Armario con las monedas que ganas jugando, y nueve no se venden: se ganan con logros, como el de samurái por pelear de cerca o el de fantasma por pasar dos pisos sin que te toquen.||The robber outfit is already yours. Eleven are sold in the Closet for the coins you earn by playing, and nine aren’t for sale: you win them with achievements, like the samurai for fighting up close or the ghost for clearing two floors untouched.]]</p></div>
       <ul id="ropero"></ul>
     </div>
 

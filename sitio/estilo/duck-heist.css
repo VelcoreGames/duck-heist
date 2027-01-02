@@ -21,16 +21,16 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .bot:active,.btn:active{box-shadow:none;padding-top:10px;padding-bottom:4px}
 
 /* El golpe: el corcho a un lado, la partida en lo demás, y el recado clavado donde se juntan */
-.golpe{position:relative;display:grid;align-items:center;min-height:clamp(600px,calc(100svh - var(--alto-barra) - 96px),820px);background:url("/media/pixel/corcho-v5.webp") 0 0/256px;image-rendering:pixelated;overflow:clip}
+.golpe{position:relative;display:grid;align-items:center;min-height:clamp(600px,calc(100svh - var(--alto-barra) - 96px),820px);background:url("/media/pixel/corcho-v6.webp") 0 0/256px;image-rendering:pixelated;overflow:clip}
 .golpe-peli{position:absolute;inset:0 0 0 clamp(200px,24vw,420px);border-left:8px solid #2b1410;background:#1b1020}
 .golpe-peli .peli,.golpe-peli video{height:100%;aspect-ratio:auto}
 .golpe-peli .ver{bottom:64px}
 .golpe-peli::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 120px 10px rgba(12,5,18,.6);pointer-events:none}
 .golpe>.caja{position:relative;z-index:1;padding-block:40px 84px}
 .recado{position:relative;width:min(100%,484px);padding:32px 28px 24px;rotate:-1.2deg;image-rendering:auto;transform-origin:50% -6px}
-.recado::before,.pasos .hoja::before,.sobre::before{content:"";position:absolute;z-index:3;left:50%;top:-16px;width:24px;height:24px;translate:-50% 0;background:url("/media/pixel/chinche-v5.png") 0 0/100% 100%;image-rendering:pixelated}
+.recado::before,.pasos .hoja::before,.sobre::before{content:"";position:absolute;z-index:3;left:50%;top:-16px;width:24px;height:24px;translate:-50% 0;background:url("/media/pixel/chinche-v6.png") 0 0/100% 100%;image-rendering:pixelated}
 /* Los tres pasos cuelgan del hilo rojo y se montan sobre la partida */
-.tablero{position:relative;z-index:2;overflow-x:clip;border-block:8px solid #2b1410;background:url("/media/pixel/corcho-v5.webp") 0 0/256px;image-rendering:pixelated}
+.tablero{position:relative;z-index:2;overflow-x:clip;border-block:8px solid #2b1410;background:url("/media/pixel/corcho-v6.webp") 0 0/256px;image-rendering:pixelated}
 .tablero>.caja{display:grid;gap:26px;padding-bottom:34px;image-rendering:auto}
 .tablero .hoja{position:relative;z-index:1}
 .pasos{margin-top:-52px}
@@ -82,7 +82,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .buscan{display:grid;gap:26px;padding-block:clamp(40px,5vw,64px)}
 .buscan .cab h2,.buscan .cab h3{font:400 clamp(2.1rem,4vw,3.2rem)/.95 var(--letra)}
 .buscan-fila{--e:2;display:grid;grid-template-columns:repeat(10,calc(46px*var(--e)));justify-content:space-between;gap:14px 0}
-.buscan-fila button{height:calc(58px*var(--e));padding:0;border:0;background:url(/media/pixel/buscan-v5.webp) calc(var(--n)*-46px*var(--e)) 0/calc(460px*var(--e)) auto no-repeat;image-rendering:pixelated;cursor:pointer;transform-origin:50% 0;transition:translate .2s var(--rebote),filter .2s}
+.buscan-fila button{height:calc(58px*var(--e));padding:0;border:0;background:url(/media/pixel/buscan-v6.webp) calc(var(--n)*-46px*var(--e)) 0/calc(460px*var(--e)) auto no-repeat;image-rendering:pixelated;cursor:pointer;transform-origin:50% 0;transition:translate .2s var(--rebote),filter .2s}
 .buscan-fila button:nth-child(odd){rotate:-2deg}.buscan-fila button:nth-child(3n){rotate:2deg}
 .buscan-fila button:hover{translate:0 -4px}
 .buscan-fila button:not([aria-pressed="true"]){filter:brightness(.68)}.buscan-fila button:hover{filter:none}
@@ -104,13 +104,22 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .tramos button{display:grid;align-content:start;justify-items:start;gap:4px;min-width:0;padding:0 16px 16px;border:4px solid var(--tinta-dh);background:var(--papel);color:var(--tinta-dh);text-align:left;cursor:pointer;overflow:hidden}
 .tramos button:hover{background:#fff3d8}
 .tramos button[aria-pressed="true"]{background:var(--oro);box-shadow:inset 0 -6px 0 var(--oro-s)}
-.tramos i{--a:200px;justify-self:center;width:var(--a);height:calc(var(--a)*.8413);margin:0 -8px;background:url("/media/pixel/jefes-tren-v5.webp") 0 calc(var(--n)*-.8413*var(--a))/calc(var(--a)*2) auto no-repeat;animation:meneo 1.1s steps(1) infinite}
+.tramos i{--a:200px;justify-self:center;width:var(--a);height:calc(var(--a)*.8413);margin:0 -8px;background:url("/media/pixel/jefes-tren-v6.webp") 0 calc(var(--n)*-.8413*var(--a))/calc(var(--a)*2) auto no-repeat;animation:meneo 1.1s steps(1) infinite}
 @keyframes meneo{50%{background-position-x:calc(var(--a)*-1)}}
 .tramos .t{display:flex;align-items:center;gap:8px;font:400 1.35rem/1 var(--letra);color:var(--tinta-dh-2)}
 .tramos b{display:grid;place-items:center;width:30px;height:30px;background:var(--rojo);color:#fff;font:400 1.4rem/1 var(--letra)}
 .tramos strong{font:400 2rem/.95 var(--letra)}
 .tramos small{font:500 .98rem/1.4 var(--texto)}
 .tramos button[aria-pressed="true"] .t{color:var(--tinta-dh)}
+
+/* La sucursal: el atraco corto */
+.sucursal{padding-block:clamp(44px,5.4vw,76px);background:#5b2138;color:#fff3d8}
+.sucursal .cab>p{color:#f3cdd6}
+.corto{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:center;gap:clamp(28px,4vw,60px)}
+.dh .corto .cab{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.corto ul{display:grid;gap:14px;margin-top:24px;color:#f3cdd6}
+.corto li{padding-left:16px;border-left:4px solid var(--oro)}
+.corto li b{color:#fff3d8}
 
 /* La banda: el pasillo de las celdas, la demostración de quien escogiste y su ficha */
 .celdas{position:relative;margin-top:30px;border:4px solid var(--tinta-dh);background:var(--sombra-dh)}
@@ -136,7 +145,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 #compa-a{font-weight:600}
 #compa-c{gap:4px}
 #compa-c i{flex:0 0 22px;height:20px;background:conic-gradient(var(--rojo) 0 0);clip-path:polygon(18% 0,36% 0,36% 14%,64% 14%,64% 0,82% 0,82% 14%,100% 14%,100% 50%,82% 50%,82% 68%,64% 68%,64% 86%,56% 86%,56% 100%,44% 100%,44% 86%,36% 86%,36% 68%,18% 68%,18% 50%,0 50%,0 14%,18% 14%)}
-#compa-a i{flex:none;width:40px;height:40px;margin:-8px 8px -6px 2px;scale:1.5;translate:4px 2px;background:url("/media/pixel/atlas-v5.webp");image-rendering:pixelated}
+#compa-a i{flex:none;width:40px;height:40px;margin:-8px 8px -6px 2px;scale:1.5;translate:4px 2px;background:url("/media/pixel/atlas-v6.webp");image-rendering:pixelated}
 .banda>.suave{margin-top:20px;max-width:62ch}
 
 /* Las armas: estante y banco de pruebas */
@@ -145,7 +154,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .estante button:hover{background-color:#a9683e}
 .estante button[aria-pressed="true"]{background-color:var(--oro);box-shadow:inset 0 -8px 0 var(--oro-s)}
 .estante button:focus-visible{outline-offset:-3px}
-.estante i{width:40px;height:40px;translate:6px 4px;scale:2.6;background:url("/media/pixel/atlas-v5.webp");image-rendering:pixelated}
+.estante i{width:40px;height:40px;translate:6px 4px;scale:2.6;background:url("/media/pixel/atlas-v6.webp");image-rendering:pixelated}
 .tiro{position:relative;border:4px solid var(--tinta-dh);border-top:0;background:var(--sombra-dh)}
 .tiro canvas{height:clamp(330px,34vw,440px)}
 .ficha{position:absolute;right:22px;bottom:22px;width:min(390px,calc(100% - 44px));padding:18px 20px 16px}
@@ -174,7 +183,7 @@ main{background:var(--banco);color:var(--banco-tinta)}
 .alerta canvas{height:clamp(300px,30vw,400px);margin-top:32px;border-top:8px solid var(--sombra-dh)}
 .radio{display:flex;flex-wrap:wrap;gap:22px 30px;align-items:stretch;margin-top:28px}
 .focos{display:flex;gap:8px}
-.focos button{width:84px;height:80px;padding:0;border:0;background:url("/media/pixel/sirenas-v5.png") 100% 50%/200% auto no-repeat;image-rendering:pixelated;cursor:pointer}
+.focos button{width:84px;height:80px;padding:0;border:0;background:url("/media/pixel/sirenas-v6.png") 100% 50%/200% auto no-repeat;image-rendering:pixelated;cursor:pointer}
 .focos button[aria-pressed="true"]{background-position:0 50%;filter:drop-shadow(0 0 14px rgba(255,70,70,.75))}
 .aviso-r{flex:1 1 300px;padding:10px 18px 12px}
 .aviso-r b{font:400 1.9rem/1 var(--letra)}
@@ -192,9 +201,8 @@ main{background:var(--banco);color:var(--banco-tinta)}
 /* El armario: dos repisas, y una tabla que tapa el lugar que sobra */
 .ropero ul{display:grid;grid-template-columns:repeat(7,1fr);margin-top:30px;border:4px solid var(--tinta-dh);background:#a9683e}
 .ropero li{display:grid;justify-items:center;align-content:end;min-height:176px;box-shadow:inset 0 -46px 0 #6e3a24;color:#fff3d8;font:400 1.22rem/1 var(--letra);text-align:center}
-.ropero li i{width:40px;height:40px;margin-bottom:4px;scale:2.5;transform-origin:50% 100%;background:url("/media/pixel/atlas-v5.webp");image-rendering:pixelated}
+.ropero li i{width:40px;height:40px;margin-bottom:4px;scale:2.5;transform-origin:50% 100%;background:url("/media/pixel/atlas-v6.webp");image-rendering:pixelated}
 .ropero li span{display:grid;place-items:center;height:42px}
-.ropero ul::after{content:"";box-shadow:inset 0 -46px 0 #6e3a24}
 
 /* Con amigos: dos fotos clavadas */
 .amigos-fotos{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:34px}
@@ -232,11 +240,11 @@ kbd.baja{translate:none;padding-block:3px 0}
 .marcador{position:absolute;inset:14px 0 auto;pointer-events:none}
 .marcador .caja{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:8px}
 .marcador .placa b{color:var(--rojo);font-weight:400;font-size:1.7rem;font-variant-numeric:tabular-nums}
-.marcador .mig{width:24px;height:24px;background:url("/media/pixel/atlas-v5.webp") calc(var(--cx)*-1) calc(var(--cy)*-1);image-rendering:pixelated}
+.marcador .mig{width:24px;height:24px;background:url("/media/pixel/atlas-v6.webp") calc(var(--cx)*-1) calc(var(--cy)*-1);image-rendering:pixelated}
 .marcador .placa.salta{animation:salta .3s var(--rebote)}
 @keyframes salta{40%{scale:1.1}}
 .sir{display:flex;gap:4px;margin-left:6px}
-.sir i{width:30px;height:24px;background:url("/media/pixel/sirenas-v5.png") 100% 0/200% 100% no-repeat;image-rendering:pixelated}
+.sir i{width:30px;height:24px;background:url("/media/pixel/sirenas-v6.png") 100% 0/200% 100% no-repeat;image-rendering:pixelated}
 .sir i.si{background-position:0 0}
 .marcador .der{display:flex;gap:8px;align-items:center}
 #pista{transition:opacity .4s}
@@ -263,14 +271,14 @@ kbd.baja{translate:none;padding-block:3px 0}
   .golpe-peli .ver{bottom:auto;top:14px}
   .golpe>.caja{padding-block:0 30px}
   .recado{margin:-44px auto 0;width:min(100%,560px)}
-  .pasos,.planos dl,.tren dl,.truco,.amigos-fotos{grid-template-columns:1fr}
+  .pasos,.planos dl,.tren dl,.truco,.amigos-fotos,.corto{grid-template-columns:minmax(0,1fr)}
   .truco .ficha{border-width:4px 0 0}
   .pasos{gap:22px;margin-top:26px}
   .hilo{display:none}
   .estante{grid-template-columns:repeat(8,1fr)}
   .estante button{height:76px}
-  .ropero ul{grid-template-columns:repeat(4,1fr)}
-  .ropero ul::after{grid-column:span 3}
+  .ropero li{padding-inline:4px}
+  .ropero li i{scale:2}
   .tramos{grid-template-columns:1fr 1fr}
 }
 @media (max-width:620px){
@@ -309,7 +317,7 @@ kbd.baja{translate:none;padding-block:3px 0}
   .focos button{width:60px;height:60px}
   .alerta canvas{height:300px}
   .planos canvas{aspect-ratio:4/7.1}
-  .ropero ul::after{box-shadow:inset 0 -36px 0 #6e3a24}
+  .ropero ul{grid-template-columns:repeat(3,1fr)}
   .ropero li{min-height:124px;box-shadow:inset 0 -36px 0 #6e3a24;font-size:1.08rem}
   .ropero li i{scale:2}
   .ropero li span{height:36px}
