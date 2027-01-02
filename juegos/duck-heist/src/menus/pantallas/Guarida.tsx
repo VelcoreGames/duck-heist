@@ -18,6 +18,8 @@ import { dureza, MEDALLA } from '../textos';
 import { donde } from '../../tren/tren';
 import { Riel } from '../Riel';
 import { cobraPendientes } from '../../game/engine';
+import type { GameEngine } from '../../game/types';
+import { ROJO } from '../../puros/dichos';
 import { AvisoLogros } from '../../logros/Piezas';
 import { Charola } from '../../rosca/Charola';
 import { hayRosca } from '../../rosca/fecha';
@@ -37,7 +39,9 @@ export default function Guarida() {
   useEffect(() => { amigos.fresca(); marcas.fresca(); cobraPendientes(e); if (e.logrosNuevos?.avisa) pinta(n => n + 1); }, []);
   const guardado = e.heistCheckpointFloor > 0, dif = e.heistCheckpointDifficulty, va = compa(escogido(e));
   const hoy = e.dailyProfile.current, jugadoHoy = hoy.key === dailyKey() && hoy.attempts > 0;
-  const mejor = Math.max(0, ...Object.values(e.endlessRecords).map(r => r?.round ?? 0));
+  const mejorDe = (l: GameEngine['endlessRecords']) => Math.max(0, ...Object.values(l).map(r => r?.round ?? 0)), mejor = mejorDe(e.endlessRecords), pelea = mejorDe(e.jefesRecords);
+  /** Por dónde vas o hasta dónde has llegado. Donde hay poco lugar, corto: el nombre del modo ya dice de qué es la cuenta. */
+  const comoVas = (que: 'ronda' | 'pelea', va: number, record: number, corto = !amplio) => va ? `Vas en la ${corto ? '' : `${que} `}${numero(va)}` : record ? `${corto ? 'Récord:' : `Tu récord: ${que}`} ${numero(record)}` : 'Sin récord';
   const aspecto = (id: string) => id === 'pollito' ? e.equippedSkin : id, detras = BANDA.filter(q => q.id !== va.id && libre(e, q.id));
   const grande = amplio ? 270 : 146, chico = amplio ? 178 : 98;
   return <div className="mn-capa mn-pantalla mn-guarida" data-capa data-riel="inicio" tabIndex={-1} style={{ ['--acento' as string]: '#ffc23a' }}>
@@ -55,6 +59,7 @@ export default function Guarida() {
     </div>
     <div className="mn-esquina">
       {cuenta && <Boton id="cuenta" tipo="limpio" className={`mn-quien${cuenta.estado === 'invitado' ? '' : ' es-dentro'}`} aria-label={cuenta.estado === 'invitado' ? 'Sin sesión. Entrar a tu cuenta' : `Tu perfil: ${cuenta.nombre}. Sesión iniciada`} onClick={() => { a.abrir('ajustes'); a.verAjustes('cuenta'); }}>{cuenta.estado === 'invitado' ? <Signo de="cuenta" ancho={amplio ? 20 : 16} /> : <i className="mn-inicial" aria-hidden="true">{cuenta.nombre.slice(0, 1).toUpperCase()}</i>}<span><b>{cuenta.estado === 'invitado' ? 'Entrar' : cuenta.nombre}</b><small>{cuenta.estado === 'invitado' ? 'Sin sesión' : 'Sesión iniciada'}</small></span></Boton>}
+      <Boton id="como" tipo="limpio" className="mn-quien mn-ayuda" aria-label="Cómo jugar" onClick={() => a.abrir('como')}><Signo de="ayuda" ancho={amplio ? 20 : 16} color="#ffc23a" />{amplio && <b>Cómo jugar</b>}</Boton>
       <Monedas n={e.totalGoldenCrumbs} />
     </div>
     <div className="mn-modos">
@@ -68,12 +73,12 @@ export default function Guarida() {
         <span className="mn-modo-icono"><Signo de="diario" ancho={amplio ? 40 : 28} color="#ff7d74" hueco="#2b1939" /></span>
         <b>{amplio ? 'Desafío diario' : 'Diario'}</b><small>{entreAmigos || (jugadoHoy ? hoy.bestMedal === 'NONE' ? `${numero(hoy.bestScore)} puntos hoy` : `${MEDALLA[hoy.bestMedal]} hoy` : 'Hoy sin jugar')}</small>{(!jugadoHoy || pasaron.length > 0) && <i className="mn-punto-rojo" />}
       </Boton>
-      <Boton id="sinfin" tipo="limpio" className="mn-modo es-sinfin" onClick={() => a.abrir('sinfin')}>
+      <Boton id="sinfin" tipo="limpio" className="mn-modo es-sinfin" aria-label={`Atraco sin fin. ${comoVas('ronda', e.endlessCheckpointRound, mejor, false)}`} onClick={() => a.abrir('sinfin')}>
         <span className="mn-modo-icono"><Signo de="sinfin" ancho={amplio ? 40 : 28} color="#c7a6ff" /></span>
-        <b>{amplio ? 'Atraco sin fin' : 'Sin fin'}</b><small>{e.endlessCheckpointRound > 0 ? `Vas en la ronda ${numero(e.endlessCheckpointRound)}` : mejor ? `Tu récord: ${cuantos(mejor, 'ronda', 'rondas')}` : 'Sin récord'}</small>
+        <b>{amplio ? 'Atraco sin fin' : 'Sin fin'}</b><small>{comoVas('ronda', e.endlessCheckpointRound, mejor)}</small>
       </Boton>
+      <Boton id="jefes" tipo="limpio" className="mn-modo es-jefes" aria-label={`Puros jefes. ${comoVas('pelea', e.jefesGuardado?.ronda ?? 0, pelea, false)}`} onClick={() => a.abrir('jefes')}><Signo de="jefes" ancho={amplio ? 33 : 24} color={ROJO} hueco="#2b1939" /><span><b>Puros jefes</b><small>{comoVas('pelea', e.jefesGuardado?.ronda ?? 0, pelea, true)}</small></span></Boton>
       <Boton id="amigos" tipo="limpio" className="mn-modo es-como es-amigos" aria-label={`Jugar con amigos${estan ? `, ${cuantos(estan, 'conectado', 'conectados')}` : ''}${contesta ? ', alguien espera tu respuesta' : ''}`} onClick={() => a.abrir('amigos')}><span className="am-cuantos">{estan > 0 ? <em>{estan}</em> : <Signo de="banda" ancho={amplio ? 26 : 16} color="#1d1026" />}{contesta && <i className="mn-punto-rojo" />}</span><b>Con amigos</b></Boton>
-      <Boton id="como" tipo="limpio" className="mn-modo es-como" onClick={() => a.abrir('como')}><Signo de="ayuda" ancho={amplio ? 20 : 16} color="#ffc23a" /><b>Cómo jugar</b></Boton>
     </div>
   </div>;
 }

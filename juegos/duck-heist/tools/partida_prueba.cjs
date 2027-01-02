@@ -37,7 +37,7 @@ const JUEGA = async ({ modo, semilla, cuadros }) => {
   for (let n = 0; n < cuadros; n++) {
     const p = e.player, c = e.contents.get(e.currentKey), sala = e.map.rooms.get(e.currentKey), k = e.bindings;
     if (p.hp < 2) p.hp = p.maxHp;
-    if (e.state === S.PLAYING && !e.swap && !e.activeSwap && c && sala) {
+    if (e.state === S.PLAYING && !e.activeSwap && c && sala) {
       visto.salas.add(e.map.floorIndex + ':' + e.currentKey); visto.pisos.add(e.map.floorIndex);
       const aqui = `${e.map.floorIndex}:${e.currentKey}`; enSala = aqui === antes ? enSala + 1 : 0; antes = aqui;
       const vivos = c.enemies.filter(q => q.hp > 0), px = p.x + 7, py = p.y + 8;
@@ -65,7 +65,7 @@ const JUEGA = async ({ modo, semilla, cuadros }) => {
       if (quieto > 14) { const a = n * 2.4; mx = Math.cos(a) * 9; my = Math.sin(a) * 9; }
       e.keys[k.moveLeft] = mx < -2 || (cerca && mx < -.35); e.keys[k.moveRight] = mx > 2 || (cerca && mx > .35); e.keys[k.moveUp] = my < -2 || (cerca && my < -.35); e.keys[k.moveDown] = my > 2 || (cerca && my > .35);
       if (sala.type === 'SHOP') visto.tiendas++; if (vivos.some(q => q.isBoss)) visto.jefes++;
-    } else if (e.swap || e.activeSwap) { n % 2 && e.swap ? G.confirmSwap(e) : G.cancelSwap(e); }
+    } else if (e.activeSwap) { n % 2 ? G.confirmActiveSwap(e) : G.cancelSwap(e); }
     else if (e.state === S.ENDLESS_REWARD) { if (e.endless.marketOpen) G.skipEndlessMarket(e); else G.confirmEndlessReward(e); }
     else if (e.state === S.GAME_OVER || e.state === S.VICTORY) break;
     t += 16.667; window.__siembra(n * 31 + 7); window.__cuadro(t);
@@ -147,7 +147,7 @@ const MIDE = async ({ pisos, tramo }) => {
         e.player.crumbs = 900; e.player.activeItem = Object.keys(D.ACTIVE_ITEMS)[0]; e.player.activeItemCooldown = 0;
       }
       e.onStateChange?.(e.state); return [e.state, e.frame];
-    }, LEE = () => { const e = window.duckHeistEngine, p = e.player; return { estado: e.state, cuadro: e.frame, gasto: [e.projectiles.filter(q => q.friendly).length, p.activeItemCooldown > 0, p.dashCooldown > 0, p.crumbs, !!(e.swap || e.activeSwap)] }; };
+    }, LEE = () => { const e = window.duckHeistEngine, p = e.player; return { estado: e.state, cuadro: e.frame, gasto: [e.projectiles.filter(q => q.friendly).length, p.activeItemCooldown > 0, p.dashCooldown > 0, p.crumbs, !!e.activeSwap] }; };
     const cuadros = (p, n) => p.waitForFunction(n => window.duckHeistEngine.frame >= n, n, { polling: 'raf', timeout: 9000 });
     const prueba = async (movil, como, aprieta, suelta) => {
       const p = await abre(A, movil); await aprieta(p, 'prepara');
@@ -187,7 +187,7 @@ const MIDE = async ({ pisos, tramo }) => {
       es('PC: sin clic no dispara', await mia(), 'nada'); await p.mouse.down(); es('PC: el clic dispara', await mia(), 'hacia el ratón'); await p.mouse.up();
       await entra(p, 'SHOP'); await de(p, () => { const e = window.duckHeistEngine, c = e.contents.get(e.currentKey), it = c.shopItems.find(q => !q.sold); e.player.crumbs = 900; e.player.x = it.x - 7; e.player.y = it.y + 8; }); await espera(p, 300); await foto(p, 'pc-tienda');
       es('PC: sale la tarjeta', await hay(p, '.pt-carta'), 1); const antes = await de(p, () => window.duckHeistEngine.player.crumbs); await p.keyboard.press('e', { delay: 60 }); await espera(p, 250); es('PC: E compra', await de(p, () => window.duckHeistEngine.player.crumbs) < antes, true);
-      await de(p, () => { const e = window.duckHeistEngine; if (e.swap || e.activeSwap) { e.swap = null; e.activeSwap = null; } e.state = 'PLAYING'; e.onStateChange?.(e.state); }); await p.keyboard.press('Escape', { delay: 60 }); await espera(p, 300); es('PC: Esc pausa', await de(p, () => window.duckHeistEngine.state), 'PAUSED'); es('PC: en pausa se esconde la pantalla de juego', await hay(p, '.pt'), 0);
+      await de(p, () => { const e = window.duckHeistEngine; e.activeSwap = null; e.state = 'PLAYING'; e.onStateChange?.(e.state); }); await p.keyboard.press('Escape', { delay: 60 }); await espera(p, 300); es('PC: Esc pausa', await de(p, () => window.duckHeistEngine.state), 'PAUSED'); es('PC: en pausa se esconde la pantalla de juego', await hay(p, '.pt'), 0);
       // Al volver de un menú con un clic, la mira queda donde está el ratón sin tener que moverlo.
       const lejos = await p.evaluate(async () => { const e = window.duckHeistEngine, b = [...document.querySelectorAll('.mn button')].find(q => /Seguir/.test(q.innerText)), r = b.getBoundingClientRect(); window.__va = [r.left + r.width / 2, r.top + r.height / 2]; return window.__va; });
       await p.mouse.move(lejos[0], lejos[1]); await p.mouse.down(); await p.mouse.up(); await espera(p, 300);
@@ -207,7 +207,7 @@ const MIDE = async ({ pisos, tramo }) => {
       await sube(2); await espera(p, 120); es('celular: suelta el tiro y sigue caminando', await de(p, () => { const q = window.duckHeistEngine.pad; return [q.shoot, q.moveX > .5]; }), [false, true]); await baja(3, ex, ey); await espera(p, 80); await sube(3); await espera(p, 60); es('celular: esquiva', await de(p, () => window.duckHeistEngine.player.dashCooldown > 0), true); await sube(1);
       await entra(p, 'SHOP'); await limpia(p); await de(p, () => { const e = window.duckHeistEngine, c = e.contents.get(e.currentKey), it = c.shopItems.find(q => !q.sold); e.player.crumbs = 900; e.player.x = it.x - 7; e.player.y = it.y + 8; }); await espera(p, 350); await foto(p, 'cel-tienda');
       const antes = await de(p, () => window.duckHeistEngine.player.crumbs), [ux, uy] = await centro('.pt-usar'); await baja(4, ux, uy); await espera(p, 90); await sube(4); await espera(p, 200); es('celular: el botón compra', await de(p, () => window.duckHeistEngine.player.crumbs) < antes, true);
-      await de(p, () => { const e = window.duckHeistEngine; e.swap = null; e.activeSwap = null; e.state = 'PLAYING'; e.onStateChange?.(e.state); }); await espera(p, 200); const [mx, my] = await centro('.pt-mapa'); await baja(5, mx, my); await espera(p, 60); await sube(5); await espera(p, 300); es('celular: el mapa se abre al tocarlo', await de(p, () => window.duckHeistEngine.state), 'MAP');
+      await de(p, () => { const e = window.duckHeistEngine; e.activeSwap = null; e.state = 'PLAYING'; e.onStateChange?.(e.state); }); await espera(p, 200); const [mx, my] = await centro('.pt-mapa'); await baja(5, mx, my); await espera(p, 60); await sube(5); await espera(p, 300); es('celular: el mapa se abre al tocarlo', await de(p, () => window.duckHeistEngine.state), 'MAP');
       await juega(p); await espera(p, 200); const [ax, ay] = await centro('.pt-pausa'); await baja(6, ax, ay); await espera(p, 60); await sube(6); await espera(p, 300); es('celular: pausa', await de(p, () => window.duckHeistEngine.state), 'PAUSED');
       es('celular: sin errores', p.fallas, []); await p.close();
     })()]);

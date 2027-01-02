@@ -1,7 +1,7 @@
 // El taller: precios y niveles, los 48 cambios jugados con el motor de verdad, la mesa en su lugar, el guardado y lo que pasa al soltar un arma.
 import { CANVAS_WIDTH, GameState, RoomType } from '../game/constants';
 import { WEAPONS, type WeaponDef } from '../game/data';
-import { cancelSwap, confirmSwap, createEngine, currentRoomOf, descendStairs, enterRoom, getContentOf, mejoraEnTaller, resumeHeistGame, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
+import { cancelSwap, createEngine, currentRoomOf, descendStairs, enterRoom, getContentOf, mejoraEnTaller, resumeHeistGame, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
 import { apunta, conGuardado, corre, guardia, mias, motorDe, vida, type Prueba } from '../atraco/pruebas';
 import { pegaDe, type Caso } from '../atraco/revisaEquilibrio';
 import { boxBlocked } from '../game/engine';
@@ -86,8 +86,8 @@ export function revisaTaller(prueba: Prueba) {
   });
   prueba('taller, el arma que dejas se queda como estaba y así la recoges', () => {
     const mal: string[] = [], e = motorDe('quack_blaster'), p = e.player, c = getContentOf(e); p.weapons = [armaDe('quack_katana', 4, 1), armaDe('feather_gun', 2)];
-    const cambia = (slot: number) => { for (let i = 0; i < 60 && !e.swap; i++) usa(e); if (!e.swap) return false; e.swapSel = slot; confirmSwap(e); e.swapGuard = 0; return true; };
-    c.items.push({ x: p.x, y: p.y, itemId: 'egg_cannon', isWeapon: true, isActive: false } as never); if (!cambia(0)) return 'no pregunta cuál dejar'; if (p.weapons[0]?.id !== 'egg_cannon' || nivelDe(p.weapons[0]) !== 1) mal.push('la nueva no llegó como era');
+    const cambia = (slot: number) => { p.activeWeapon = slot; const antes = p.weapons[slot]!.id; for (let i = 0; i < 60 && p.weapons[slot]!.id === antes; i++) usa(e); e.swapGuard = 0; return p.weapons[slot]!.id !== antes; };
+    c.items.push({ x: p.x, y: p.y, itemId: 'egg_cannon', isWeapon: true, isActive: false } as never); if (!cambia(0)) return 'no cambia la de la mano'; if (p.weapons[0]?.id !== 'egg_cannon' || nivelDe(p.weapons[0]) !== 1) mal.push('la nueva no llegó como era');
     const suelo = c.items.find(q => q.itemId === 'quack_katana'); if (suelo?.nivel !== 4 || suelo.cambio !== 1) mal.push(`en el suelo quedó ${suelo?.nivel}:${suelo?.cambio}`); corre(e, 70); if (suelo) { suelo.x = p.x; suelo.y = p.y; } if (!cambia(0)) mal.push('no se puede recoger'); else if (nivelDe(p.weapons[0]) !== 4 || p.weapons[0]?.cambio !== 1) mal.push('al recogerla perdió lo suyo'); return mal;
   });
   prueba('taller, cerrar y abrir el juego conserva niveles y cambios, y lo viejo sigue abriendo', () => conGuardado(() => {

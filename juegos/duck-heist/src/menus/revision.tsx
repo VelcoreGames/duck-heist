@@ -18,6 +18,7 @@ import { roscas, sinRosca } from './revisaRosca';
 import { conMarcas, sinMarcas } from './revisaMarcas';
 import { trenes } from './revisaTren';
 import { sucursales } from './revisaSucursal';
+import { purosJefes } from './revisaPuros';
 import { logrosDe, sinLogros } from './revisaLogros';
 import type { Dir } from './foco';
 import { yaInstalada } from '../movil/instalar';
@@ -37,7 +38,7 @@ const enAtraco = (e: GameEngine, modo: 'heist' | 'endless' | 'daily' = 'heist') 
   e.player.items = ['hot_sauce', 'double_yolk', 'butter', 'fortunate_plume', 'reinforced_shell', 'greasy_wings', 'monocle', 'getaway_map'];
   e.player.weapons[1] = WEAPONS.breadcrumb_shotgun; e.player.activeItem = 'emergency_quack'; e.player.bankKeys = 2; e.player.crumbs = 29;
 };
-const limpio = (e: GameEngine) => { sinFingir(); sinRosca(); sinLogros(e); sinMarcas(e); e.swap = null; e.activeSwap = null; e.confirmKind = null; e.controlResetConfirm = false; e.controlCapture = false; e.endless.marketOpen = false; e.dailyResult = null; e.paidContracts = [];
+const limpio = (e: GameEngine) => { sinFingir(); sinRosca(); sinLogros(e); sinMarcas(e); e.activeSwap = null; e.confirmKind = null; e.controlResetConfirm = false; e.controlCapture = false; e.endless.marketOpen = false; e.dailyResult = null; e.paidContracts = [];
   e.banda = { liberados: [], escogido: 'pollito', marcas: [] }; e.settings.reduceMotion = false; e.heistCheckpointQuien = e.endlessCheckpointQuien = 'pollito';
   e.madUnlocked = false; e.seBusca = { ganados: [], va: 0, estela: null }; e.nivel = e.heistCheckpointNivel = 0; e.lugar = 'banco'; e.heistCheckpointFuga = false; e.fuga = null; };
 const carrera = (tab: number): Escena => ({ nombre: `carrera ${tab + 1}`, vuelve: S.MENU, pon: (e, a) => {
@@ -85,9 +86,6 @@ const ESCENAS: Escena[] = [
     e.mapView.selected = [...visibleRoomKeys(e)].sort((x, y) => knownPath(e, y).length - knownPath(e, x).length)[0]; } },
   { nombre: 'mapa con el reto perdido', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); conReto(e, 'no'); a.irA(S.PAUSED); a.mapa(); } },
   { nombre: 'mapa con la celda', vuelve: S.PAUSED, pon: (e, a) => { enAtraco(e); for (const r of e.map.rooms.values()) r.revealed = true; const [k, r] = [...e.map.rooms].find(([k, q]) => q.type === 'COMBAT' && k !== e.currentKey)!; r.preso = 'tupper'; r.visited = r.cleared = true; a.irA(S.PAUSED); a.mapa(); e.mapView.selected = k; } },
-  { nombre: 'cambio de arma', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.swap = { itemId: 'rubber_duck_cannon', slot: 0, from: 'floor', srcIndex: 0, worldX: 0, worldY: 0 } as GameEngine['swap']; } },
-  { nombre: 'cambio de arma que combina', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.player.items = ['hot_sauce', 'uranium_bread', 'recharged_quack', 'crumb_bag']; e.swap = { itemId: 'baguette_launcher', slot: 0, from: 'floor', srcIndex: 0, worldX: 0, worldY: 0 } as GameEngine['swap']; },
-    comprueba: ({ caja }) => { const t = [...caja.querySelectorAll('.mn-combina')].map(x => x.textContent ?? ''); return [t.length !== 3 && `salen ${t.length} avisos de tres`, !/Combina con .* y 1 más/.test(t[0] ?? '') && `no dice con cuántas combina: ${t[0]}`, t.slice(1).some(x => !x.includes('Va con')) && 'no dice lo que ya va con tus armas']; } },
   { nombre: 'cambio de objeto', vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.activeSwap = { itemId: 'bread_grenade', from: 'floor', srcIndex: 0 } as GameEngine['activeSwap']; } },
   ...([['primera vez', [armaDe('quack_blaster'), null], 60], ['dos armas', [armaDe('golden_egg_revolver', 2), armaDe('quack_katana', 3)], 1840], ['sin nada que subir', [armaDe('breadcrumb_shotgun', 4, 0), armaDe('baguette_sniper', 4, 1)], 12034]] as [string, GameEngine['player']['weapons'], number][]).map(([n, armas, traes]): Escena => ({
     nombre: `taller, ${n}`, vuelve: S.PLAYING, pon: (e, a) => { enAtraco(e); a.irA(S.PLAYING); e.player.weapons = armas.map(w => w && { ...w }) as GameEngine['player']['weapons']; e.player.activeWeapon = 0; e.player.crumbs = traes; e.taller = { en: e.currentKey }; },
@@ -243,7 +241,7 @@ export async function galeria(m: Medida, movil: boolean) {
   const lienzo = document.createElement('canvas'), e = createEngine(lienzo, lienzo.getContext('2d')!); e.testing = true;
   const raiz = createRoot(caja); let montado = false; const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
   const a = crearAcciones(e, { refrescar: pinta, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {}); montado = true;
-  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...sucursales(enAtraco), ...logrosDe(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !(movil ? x.soloPc : x.soloCel));
+  const todas = [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...sucursales(enAtraco), ...purosJefes(enAtraco), ...logrosDe(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !(movil ? x.soloPc : x.soloCel));
   return { e, a, mando, pinta, nombres: todas.map(x => x.nombre), ve(nombre: string) { limpio(e); e.state = S.PLAYING; pinta(); todas.find(x => x.nombre === nombre)!.pon(e, a); pinta(); a.aviso.texto = ''; pinta(); } };
 }
 
@@ -264,7 +262,7 @@ async function revisar(): Promise<{ passed: number; failures: string[] }> {
     const pinta = () => { if (montado) flushSync(() => raiz.render(<Menus e={e} a={a} mando={mando} movil={movil} medida={m} />)); };
     const a = crearAcciones(e, { refrescar: () => {}, pantallaCompleta: () => {} }), mando = new Mando(e, a, () => {});
     mando.teclas = true; montado = true;
-    for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...sucursales(enAtraco), ...logrosDe(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !solo || x.nombre.includes(solo))) {
+    for (const esc of [...ESCENAS, ...BANDAS, ...buscas(enAtraco), ...trenes(enAtraco), ...sucursales(enAtraco), ...purosJefes(enAtraco), ...logrosDe(enAtraco), ...roscas(enAtraco), ...conAmigos, ...conMarcas(enAtraco)].filter(x => !solo || x.nombre.includes(solo))) {
       if (movil ? esc.soloPc : esc.soloCel) continue;
       const donde = `${esc.nombre} a ${m.w}×${m.h}`;
       const anota = (que: string, mal: string[]) => { if (mal.length) informe.failures.push(`${donde}, ${que}: ${[...new Set(mal)].slice(0, 6).join('; ')}`); else informe.passed++; };

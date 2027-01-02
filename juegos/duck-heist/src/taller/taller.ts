@@ -143,8 +143,16 @@ export const nivelDeHallazgo = (piso: number) => { const n = equivale(piso); ret
 /** La que trae ese hallazgo. Una que alguien dejó en el suelo conserva lo suyo. */
 export const hallada = (e: GameEngine, id: string, q?: object | null): WeaponDef => e.gameMode === 'endless' ? armaDe(id) : armaDe(id, (q as { nivel?: number })?.nivel ?? nivelDeHallazgo(e.map.floorIndex), (q as { cambio?: number })?.cambio);
 
-/** Hay una tarjeta que espera respuesta: un arma o un objeto por cambiar, o la mesa del taller. */
-export const enTarjeta = (e: GameEngine) => !!(e.swap || e.activeSwap || e.taller);
+/** Con los dos huecos llenos, la que se queda en el piso si tomas esta: la que traes en la mano. Y en qué se nota el cambio, con su nivel ya contado. */
+export function seQueda(e: GameEngine, nueva: WeaponDef) {
+  const p = e.player, w = p.weapons.every(Boolean) ? p.weapons[p.activeWeapon] : null; if (!w) return null;
+  const pega = nueva.bars.dmg * PEGA[nivelDe(nueva)] - w.bars.dmg * PEGA[nivelDe(w)], corre = nueva.bars.rate - w.bars.rate, llega = nueva.bars.range - w.bars.range;
+  const l = [Math.abs(pega) >= .5 && `pega ${pega > 0 ? 'más' : 'menos'}`, corre && `es más ${corre > 0 ? 'rápida' : 'lenta'}`, llega && `llega ${llega > 0 ? 'más' : 'menos'} lejos`].filter(Boolean);
+  return { id: w.id, nivel: nivelDe(w), dice: l.length ? `La nueva ${l.slice(0, -1).join(', ')}${l.length > 1 ? ' y ' : ''}${l[l.length - 1]}.` : 'La nueva es parecida.' };
+}
+
+/** Hay una tarjeta que espera respuesta: un objeto por cambiar o la mesa del taller. */
+export const enTarjeta = (e: GameEngine) => !!(e.activeSwap || e.taller);
 
 // ---- La mesa
 /** Pegada a la pared, a la izquierda del elevador. */

@@ -39,7 +39,10 @@
 .jt-dureza.es-fija{grid-template-columns:1fr;text-align:left}
 .jt-dureza b{font:400 30px/1 var(--letra);white-space:nowrap}
 .jt-dureza .mn-boton{padding:0 0 3px}
-.jt-modo{display:grid;grid-template-columns:repeat(4,auto);gap:10px}
+/* Arriba, a dónde van; abajo, los modos que no se acaban. */
+.jt-modo{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.jt-modo>*{grid-column:span 2}
+.jt-modo>:nth-child(n+4){grid-column:span 3}
 .jt-modo button{min-height:var(--dedo);padding:0 6px 4px;font:400 27px/1 var(--letra);white-space:nowrap;color:var(--crema);background:var(--n2);clip-path:var(--muesca)}
 .jt-modo button:hover{background:var(--n3)}
 .jt-modo button[aria-pressed=true]{color:var(--noche);background:var(--oro)}

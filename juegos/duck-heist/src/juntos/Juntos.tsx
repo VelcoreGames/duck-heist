@@ -83,7 +83,7 @@ function Entrada({ aviso, entra }: { aviso: string; entra: (s: Sala) => void }) 
 
 /** El motor visto desde los menús: su estado es aparte, para que abrir el mapa o los ajustes no detenga el atraco. */
 function deMenus(e: GameEngine): GameEngine {
-  const v = Object.create(e) as GameEngine; v.state = GameState.MENU; v.swap = null; v.activeSwap = null; v.taller = null; v.keys = {}; v.mouseDown = false;
+  const v = Object.create(e) as GameEngine; v.state = GameState.MENU; v.activeSwap = null; v.taller = null; v.keys = {}; v.mouseDown = false;
   for (const k of ['lastInput', 'settings', 'bindings'] as const) Object.defineProperty(v, k, { get: () => e[k], set: x => { (e as unknown as Record<string, unknown>)[k] = x; } }); return v;
 }
 interface Juego { e: GameEngine; v: GameEngine; a: Acciones; mando: Mando; aReal: Acciones; mandoReal: Mando; cam: Camara; reloj: Reloj; toca: Toca; p: PartidaJuntos; cierra(): void }

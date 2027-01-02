@@ -60,7 +60,7 @@ export function revisaSaltos(prueba: Prueba) {
 
 // ---------------------------------------------------------------- lo que se ve
 const conReto = (e: GameEngine, id: IdReto, con: Partial<Reto> = {}) => { e.run.reto = { id, piso: e.map.floorIndex, van: 0, de: RETOS[id].de?.(e) ?? 1, estado: 'va', paga: 29, golpes: 0, desde: 0, sirenas: 0, avisa: 0, ...con }; };
-export interface EscenaP { nombre: string; tapa: boolean; pon: (e: GameEngine) => void }
+export interface EscenaP { nombre: string; tapa: boolean; pon: (e: GameEngine) => void; /** Lo que tienen que decir sus letreros, y lo que no. */ dice?: RegExp[]; no?: RegExp }
 const deJefe = (e: GameEngine, tipo: RoomType, ...ids: string[]) => {
   const r = currentRoomOf(e), c = getContentOf(e); r.type = tipo; r.cleared = false; c.enemies = ids.map(jefe); c.enemies.forEach((b, i) => { b.spawnAnim = 0; if (ids.length > 1) { b.x = W * (i ? .71 : .29) - b.size / 2; b.y = H * .25; } });
   e.player.x = W / 2 - 7; e.player.y = H - 90; e.state = S.BOSS_INTRO; e.bossIntroTimer = 120; e.bossIntroName = 'X';
@@ -83,6 +83,7 @@ export const ESCENAS_P: EscenaP[] = [
   { nombre: 'sales a la calle tarde', tapa: true, pon: e => { pon.calle(e); Object.assign(e.fuga!, { tiempo: 0, trozos: 3 }); } },
   { nombre: 'piso limpio retomado', tapa: true, pon: e => { e.state = S.PLAYING; e.map = { ...e.map, floorIndex: 3 }; e.stats.breadStolen = 1204; sigue(e); pon.limpio(e); } },
   { nombre: 'empieza el tren', tapa: true, pon: e => { pon.atraco(e); e.lugar = 'tren'; } },
+  { nombre: 'empieza puros jefes', tapa: true, dice: [/Puros jefes/], no: /sin fin|ronda/i, pon: e => { pon.atraco(e); e.pendingMode = 'endless'; e.soloJefes = true; } },
   { nombre: 'sin fin con el tren escogido', tapa: true, pon: e => { pon.atraco(e); e.lugar = 'tren'; e.pendingMode = 'endless'; } },
   ...[0, 1, 2, 3].map(n => ({ nombre: `llegas al tramo ${n + 1} del tren`, tapa: true, pon: (e: GameEngine) => { e.map.floorIndex = TREN + n; pon.piso(e); } })),
   ...[0, 2, 3].map(n => ({ nombre: `tramo ${n + 1} del tren limpio`, tapa: true, pon: (e: GameEngine) => { e.map.floorIndex = TREN + n; sigue(e); if (n) { e.stats.breadStolen = 9999; e.stats.enemiesDefeated = 148; e.run.items = 12; } pon.limpio(e); } })),
@@ -98,6 +99,8 @@ export const ESCENAS_P: EscenaP[] = [
   { nombre: 'subjefe', tapa: false, pon: e => deJefe(e, RoomType.SUBBOSS, largo(SUBBOSSES)) },
   { nombre: 'minijefe', tapa: false, pon: e => deJefe(e, RoomType.MINIBOSS, largo(MINIBOSSES)) },
   { nombre: 'dos jefes en sin fin', tapa: false, pon: e => { e.gameMode = 'endless'; e.endless.round = 300; deJefe(e, RoomType.BOSS, 'general_ganso', 'director_seguridad'); } },
+  { nombre: 'jefe de puros jefes', tapa: false, dice: [/Pelea 8/], no: /Ronda/, pon: e => { e.gameMode = 'endless'; Object.assign(e.endless, { jefes: true, round: 8 }); deJefe(e, RoomType.BOSS, 'regente_bagel'); } },
+  { nombre: 'dos jefes de puros jefes', tapa: false, dice: [/Pelea 15: vienen dos/], no: /Ronda/, pon: e => { e.gameMode = 'endless'; Object.assign(e.endless, { jefes: true, round: 15 }); deJefe(e, RoomType.BOSS, 'madre_de_la_boveda', 'canciller_honk'); } },
   { nombre: 'jefe mutado en sin fin', tapa: false, pon: e => { e.gameMode = 'endless'; e.endless.round = 140; deJefe(e, RoomType.BOSS, 'comisario_pico_duro'); getContentOf(e).enemies[0].mutation = 'REFUERZOS'; } },
 ];
 const asienta = (cam: ReturnType<typeof crearCamara>, e: GameEngine) => { for (let i = 0; i < 240; i++) encuadra(cam, e, false); };
@@ -131,6 +134,7 @@ export async function revisaLetreros(inf: Informe, medidas: [number, number, boo
       const piezas = [...m.caja.querySelectorAll<HTMLElement>('[data-letrero]')].map(x => ({ n: x.dataset.letrero!, r: x.getBoundingClientRect() }));
       anota('encimado', piezas.flatMap((a, i) => piezas.slice(i + 1).filter(b => a.r.left < b.r.right - 1 && b.r.left < a.r.right - 1 && a.r.top < b.r.bottom - 1 && b.r.top < a.r.bottom - 1).map(b => `${a.n} con ${b.n}`)));
       anota('sin gritar ni inglés', textos.filter(x => /[A-ZÁÉÍÓÚÑ]{4,}/.test(x.textContent!) || /\b(boss|run|floor|skip|endless|warning)\b/i.test(x.textContent!)).map(x => x.textContent!));
+      if (esc.dice) { const t = textos.map(x => x.textContent).join(' | '); anota('lo que dice', [...esc.dice.filter(x => !x.test(t)).map(x => `no dice ${x.source}: ${t}`), ...(esc.no?.test(t) ? [`dice ${t.match(esc.no)![0]}`] : [])]); }
       // Detrás de cada letra: lo que tenga su propio fondo, o lo que de verdad quedó pintado ahí.
       const lienzo = m.caja.querySelector<HTMLCanvasElement>(esc.tapa ? '.pt-corte canvas' : ':scope > canvas')!, L = lienzo.getBoundingClientRect(), g = lienzo.getContext('2d')!, oscuro: string[] = [];
       textos.forEach((x, i) => {

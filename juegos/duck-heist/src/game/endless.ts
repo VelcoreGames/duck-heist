@@ -212,6 +212,8 @@ export function endlessBossMutation(round:number,bossType:string,ordinal=0):Endl
   return pool[salt%pool.length];
 }
 
+/** ¿Al cerrar esta ronda salen cajas? En Puros jefes, siempre. */
+export const hayCajas=(e:{jefes:boolean;round:number})=>e.jefes||rewardRounds(e.round);
 export function rewardRounds(round:number) {
   const r=Math.max(1,round),n=((r-1)%10)+1,alert=Math.floor((r-1)/10);
   // La build se forma rápido, pero en el endgame deja de crecer sin límite.

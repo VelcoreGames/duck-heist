@@ -24,7 +24,7 @@ const JUEGA = async ({ lugar, n, dif, rosca, taller }) => {
   const FUERZA = { quack_blaster: 22, breadcrumb_shotgun: 43, feather_gun: 38, bread_boomerang: 50, rubber_duck_cannon: 51, baguette_launcher: 50, quack_laser: 52, golden_egg_revolver: 48, tactical_toaster: 42, egg_cannon: 51, baguette_sniper: 53, plasma_baker: 55, homing_crumbs: 38, bread_sword: 52, quack_katana: 56, dough_hammer: 50, rolling_bat: 47, butter_knives: 46, giant_fork: 54, mixer_saw: 49, toothpick_crossbow: 46, brulee_torch: 44, popcorn_pot: 47, zap_microwave: 56 }, GUSTO = { breadcrumb_shotgun: 90, bread_boomerang: 120, bread_sword: 34, quack_katana: 42, dough_hammer: 44, rolling_bat: 34, butter_knives: 28, giant_fork: 60, mixer_saw: 32, brulee_torch: 58 };
   const l = document.createElement('canvas'), e = G.createEngine(l, l.getContext('2d')); e.testing = true; e.metaLevels = {}; e.seedInput = 'TREN' + n; e.difficulty = dif; e.lugar = lugar; e.banda = { liberados: ['radio', 'bolillo', 'tupper', 'ganzua'], escogido: 'pollito', marcas: [] }; G.startGame(e, 'pollito', 0); e.run.rosca = rosca ? Q.nuevaRosca() : undefined; e.lastInput = 'keyboard';
   const p = e.player, lista = [], tramos = [], B = e.bindings, vida0 = p.maxHp; let max = p.maxHp, fila = null; const atoradas = [], ollas = [];
-  const jugando = () => { e.state = S.PLAYING; e.floorIntroTimer = 0; e.transition.active = false; e.swap = e.activeSwap = null; };
+  const jugando = () => { e.state = S.PLAYING; e.floorIntroTimer = 0; e.transition.active = false; e.activeSwap = null; };
   /** Un cuadro del juego con la vida siempre a medias, para ver lo que quita y lo que da. */
   const cuadro = (hp = Math.max(3, p.maxHp - 1.5)) => {
     const van = e.run.rosca?.van, rey = p.corona; p.hp = Math.min(hp, p.maxHp); const h = p.hp, g = e.run.dmgTaken; balas0 = e.projectiles.filter(b => !b.friendly).map(b => ({ x: b.x + b.vx, y: b.y + b.vy, type: b.type })); G.updateEngine(e); const quita = e.run.dmgTaken - g, da = p.hp - h + quita;
@@ -49,7 +49,8 @@ const JUEGA = async ({ lugar, n, dif, rosca, taller }) => {
     for (let i = 0; i < 8; i++) { const l = p.weapons.map((w, k) => ({ w, k })).filter(o => o.w && o.w.id !== 'quack_blaster' && TA.nivelDe(o.w) < TA.NIVELES).sort((a, b) => fuerza(b.w) - fuerza(a.w)), o = l[0]; if (!o || !G.mejoraEnTaller(e, o.k, (n + e.map.floorIndex) % 2)) break; }
     G.cancelSwap(e); mejorArma(); fila.taller = (fila.taller ?? 0) + antes - p.crumbs;
   };
-  const usa = (x, y) => { suelta(); pon(x, y); cuadro(1); pon(x, y); e.keys[B.interact] = true; cuadro(1); e.keys[B.interact] = false; if (e.swap) armaNueva(e.swap.itemId); e.swap = e.activeSwap = null; if (e.state !== S.PLAYING) e.state = S.PLAYING; };
+  /** Si lo que toma es un arma, se cambia por la que trae en la mano: antes saca la más floja. */
+  const usa = (x, y) => { suelta(); if (p.weapons.every(Boolean)) p.activeWeapon = fuerza(p.weapons[0]) < fuerza(p.weapons[1]) ? 0 : 1; pon(x, y); cuadro(1); pon(x, y); e.keys[B.interact] = true; cuadro(1); e.keys[B.interact] = false; mejorArma(); e.activeSwap = null; if (e.state !== S.PLAYING) e.state = S.PLAYING; };
   /** Lo que ya está ardiendo se ve mejor que el aviso: se le da otra oportunidad de notarlo. */
   const ardiendo = new WeakMap(), prende = o => { if (!ardiendo.has(o)) ardiendo.set(o, {}); return ardiendo.get(o); };
   /** Con la sala limpia: lo que hay en el piso, el cofre, el pedestal, lo que se escoge y lo que alcanza en la tienda. */
@@ -94,7 +95,7 @@ const JUEGA = async ({ lugar, n, dif, rosca, taller }) => {
       if (p.dashCooldown <= 0 && t) { if (urge) { anda(...urge); G.handleDash(e); } else if (cerca && cerca.d < 26) { anda(px - cerca.x, py - cerca.y); G.handleDash(e); } }
       if (Math.hypot(mx, my) < .15) suelta0(); else anda(mx, my); e.mouseDown = !!t;
       const junto = vivos.filter(o => o.d < 130).length, balas = vuela.filter(b => Math.hypot(b.x - px, b.y - py) < 84).length; if (p.activeItemCooldown <= 0 && p.activeItem && (junto > 2 || balas > 2)) G.handleActiveItem(e);
-      e.keys[B.interact] = !!hacia?.[2] && Math.hypot(hacia[0] - px, hacia[1] - py) < 30; e.swap = e.activeSwap = null; const k0 = e.currentKey; cuadro();
+      e.keys[B.interact] = !!hacia?.[2] && Math.hypot(hacia[0] - px, hacia[1] - py) < 30; e.activeSwap = null; const k0 = e.currentKey; cuadro();
       if (e.state !== S.PLAYING) { if (e.fuga?.fuera) break; e.state = S.PLAYING; } if (!hacia) e.transition.active = false; if (e.currentKey !== k0) break;
       quieto = Math.abs(p.x - ux) + Math.abs(p.y - uy) < .3 ? quieto + 1 : 0; ux = p.x; uy = p.y; if (f % 900 === 899 && !hacia) pon(AN / 2, 200);
     }

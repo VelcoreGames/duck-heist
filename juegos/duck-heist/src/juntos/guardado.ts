@@ -6,7 +6,7 @@ import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import type { DifficultyMode, GameEngine } from '../game/types';
 import type { Papel } from './cable';
 
-const CAJON = 'duckheist_save', SESION = 'dh_juntos_va', NOMBRE = 'dh_juntos_nombre', RONDAS = 'dh_juntos_rondas';
+const CAJON = 'duckheist_save', SESION = 'dh_juntos_va', NOMBRE = 'dh_juntos_nombre', RONDAS = 'dh_juntos_rondas', PELEAS = 'dh_juntos_peleas';
 
 /** Suma lo de esta partida a lo guardado, sin pisar lo que haya cambiado en otra ventana. */
 export class Ganancias {
@@ -39,10 +39,11 @@ export const nombreDeSiempre = () => limpiaNombre(getCachedSession()?.username ?
 export function leeNombre(): string { let n = ''; try { n = limpiaNombre(localStorage.getItem(NOMBRE) ?? '').trim(); } catch { /* opcional */ } return n && n !== 'Pollito' ? n : nombreDeSiempre(); }
 export function guardaNombre(t: string) { const n = limpiaNombre(t).trim(); try { if (n && n !== nombreDeSiempre()) localStorage.setItem(NOMBRE, n); else localStorage.removeItem(NOMBRE); } catch { /* opcional */ } }
 
-/** Hasta qué ronda han llegado juntos en cada dificultad. Es aparte del récord de quien juega solo. Regresa la marca que había. */
-export function ponRonda(dificultad: DifficultyMode, ronda: number): number {
+/** Hasta qué ronda de Sin fin, o qué pelea de Puros jefes, han llegado juntos en cada dificultad. Es aparte del récord de quien juega solo. Regresa la marca que había. */
+export function ponRonda(dificultad: DifficultyMode, ronda: number, jefes = false): number {
+  const cajon = jefes ? PELEAS : RONDAS;
   try {
-    const v = JSON.parse(localStorage.getItem(RONDAS) ?? '{}') as Record<string, unknown> | null, l = v && typeof v === 'object' && !Array.isArray(v) ? v : {}, antes = Math.max(0, Math.floor(Number(l[dificultad]) || 0));
-    if (ronda > antes) localStorage.setItem(RONDAS, JSON.stringify({ ...l, [dificultad]: ronda })); return antes;
+    const v = JSON.parse(localStorage.getItem(cajon) ?? '{}') as Record<string, unknown> | null, l = v && typeof v === 'object' && !Array.isArray(v) ? v : {}, antes = Math.max(0, Math.floor(Number(l[dificultad]) || 0));
+    if (ronda > antes) localStorage.setItem(cajon, JSON.stringify({ ...l, [dificultad]: ronda })); return antes;
   } catch { return 0; }
 }

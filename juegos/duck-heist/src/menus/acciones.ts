@@ -4,9 +4,9 @@ import { sueltaArma } from '../atraco/armas';
 import { compa, escoge, escogido, libre, type Quien } from '../banda/banda';
 import {
   beginHeist, buyUpgrade, saveSettings, restoreCurrentRoomMusic, restartCurrentMode, abandonCurrentRun, confirmEndlessReward,
-  recycleEndlessRewards, resumeEndlessGame, clearEndlessCheckpoint, resumeHeistGame, clearHeistCheckpoint, confirmSwap, cancelSwap,
-  confirmActiveSwap, mejoraEnTaller, selectSwapSlot, adjustSetting, SETTING_ROWS, wardrobeAction, DIFFICULTY_MODES, selectDifficulty, GameState,
-  type GameEngine,
+  recycleEndlessRewards, resumeEndlessGame, clearEndlessCheckpoint, resumeHeistGame, clearHeistCheckpoint, cancelSwap,
+  confirmActiveSwap, mejoraEnTaller, adjustSetting, SETTING_ROWS, wardrobeAction, DIFFICULTY_MODES, selectDifficulty, GameState,
+  type GameEngine, guardadoDe,
 } from '../game/engine';
 import { initAudio, setMusic, enterPauseMusic, resumePauseMusic, playUiSelect, playUiBack, playUiMove, playUiOpen, playDeny, playQuack, playCoin } from '../game/audio';
 import { openFloorMap, closeFloorMap, focusMapDestination } from '../game/floorMap';
@@ -28,7 +28,7 @@ import { DIFICULTAD_DE } from './textos';
 import type { DifficultyMode } from '../game/types';
 import type { Duelo } from '../marcas/tabla';
 
-export type Estacion = 'atraco' | 'sinfin' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'amigos' | 'coleccion' | 'carrera' | 'ajustes' | 'como';
+export type Estacion = 'atraco' | 'sinfin' | 'jefes' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'amigos' | 'coleccion' | 'carrera' | 'ajustes' | 'como';
 export type Ajuste = 'muted' | 'master' | 'music' | 'sfx' | 'shake' | 'damageNumbers' | 'fullscreen' | 'brightness' | 'reduceMotion' | 'highContrast' | 'accessPreset';
 
 export type VistaAjustes = 'sonido' | 'pantalla' | 'comodidad' | 'controles' | 'cuenta';
@@ -99,9 +99,9 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
         e.pendingMode = 'heist';
         if (e.heistCheckpointFloor > 0) { e.endlessResumeIndex = 0; irA(GameState.ENDLESS_RESUME); } else aDificultad();
         break;
-      case 'sinfin':
-        e.pendingMode = 'endless';
-        if (e.endlessCheckpointRound > 0) { e.endlessResumeIndex = 0; irA(GameState.ENDLESS_RESUME); } else aDificultad();
+      case 'sinfin': case 'jefes':
+        e.pendingMode = 'endless'; e.soloJefes = que === 'jefes';
+        if (guardadoDe(e)) { e.endlessResumeIndex = 0; irA(GameState.ENDLESS_RESUME); } else aDificultad();
         break;
       case 'diario': refreshDailyRuntime(e); e.pendingMode = 'daily'; irA(GameState.DAILY_BRIEF); break;
       case 'mejoras': e.upgradeIndex = 0; irA(GameState.UPGRADES); break;
@@ -279,7 +279,6 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     },
 
     // ---- a mitad del combate
-    dejarArma(slot: number) { selectSwapSlot(e, slot); confirmSwap(e); op.refrescar(); },
     cambiarActivo() { confirmActiveSwap(e); op.refrescar(); },
     noCambiar() { cancelSwap(e); op.refrescar(); },
     /** En la mesa del taller. El último nivel no se cobra hasta escoger el cambio. */
@@ -304,7 +303,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       if (e.state === GameState.CONFIRM) { cancelar(); return; }
       if (p === 'taller' && e.taller?.elige !== undefined) { e.taller.elige = undefined; playUiBack(); op.refrescar(); return; }
       if (p === 'taller') playUiBack();
-      if (p === 'arma' || p === 'activo' || p === 'taller') { cancelSwap(e); op.refrescar(); return; }
+      if (p === 'activo' || p === 'taller') { cancelSwap(e); op.refrescar(); return; }
       switch (p) {
         case 'recompensa': confirmar('quit'); return;
         case 'mapa': closeFloorMap(e); return;

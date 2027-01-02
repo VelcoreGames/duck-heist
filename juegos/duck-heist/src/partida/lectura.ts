@@ -30,7 +30,7 @@ import { ALCANCE_MUEBLE, ALCANCE_OLLA, ALCANCE_TAMAL, FIESTA, MIGAJAS, quedaReba
 import { marcas } from '../marcas/marcas';
 import { aSeguir, PRIMERO } from '../marcas/tabla';
 import { cuenta, frase, nombre } from '../menus/nombres';
-import { ALCANCE_MESA, cambioDe, enTarjeta, hallada, NIVELES, nivelDe, puntoMesa } from '../taller/taller';
+import { ALCANCE_MESA, cambioDe, enTarjeta, hallada, NIVELES, nivelDe, puntoMesa, seQueda } from '../taller/taller';
 
 export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'taller' | 'pan' | 'enganche' | 'rebanada' | 'olla' | 'tamal';
 /** Lo que está a la mano. `accion` solo viene cuando apretar "usar" de verdad hace algo. */
@@ -44,6 +44,8 @@ export interface Cerca {
   nivel?: number;
   /** Con qué de lo que llevas se junta; con `armada`, la combinación que acabas de armar. */
   combina?: Pareja[]; armada?: boolean;
+  /** Un arma cuando ya cargas dos: la que traes en la mano es la que se queda. */
+  deja?: { nombre: string; dice: string };
 }
 export interface Etiqueta { x: number; y: number; texto: string; migajas?: boolean; caro?: boolean; combina?: boolean }
 export interface Foto {
@@ -67,7 +69,7 @@ export interface Foto {
   reto: { dice: string; cuenta: string | null; estado: 'va' | 'ya' | 'no'; paga: string } | null;
   /** El logro que se acaba de cumplir: si son varios, dice el primero y cuántos más. */
   logro: { nombre: string; mas: number; ropa: string | null; premio: string } | null;
-  modo: { ronda: number } | { puntos: number; medalla: DailyMedal; /** A qué amigo sigues en la tabla de hoy; sin puntos, ya los pasaste a todos. */ sigo: { u: string; puntos?: number } | null } | null;
+  modo: { ronda: number; /** En Puros jefes se cuentan peleas; aquí, cuántas veces se ha enfurecido el jefe. */ furia?: number } | { puntos: number; medalla: DailyMedal; /** A qué amigo sigues en la tabla de hoy; sin puntos, ya los pasaste a todos. */ sigo: { u: string; puntos?: number } | null } | null;
   /** En el tren: lo que está por pasar (o pasando) en el vagón. */
   suceso: ReturnType<typeof seAvisa>;
   letrero: string | null; aviso: string | null; pista: string | null; ayuda: boolean; reinicia: boolean;
@@ -81,9 +83,9 @@ const lejos = (e: GameEngine, x: number, y: number) => Math.hypot(e.player.x + 7
 const ASOMA = 46;
 
 /** De un arma se dice en qué nivel viene y, si alguien ya le hizo su cambio, lo que hace con él. */
-function ficha(id: string, e?: GameEngine, q?: object | null): Pick<Cerca, 'nombre' | 'texto' | 'nivel' | 'combina'> {
-  const a = WEAPONS[id], o = a ?? ITEMS[id] ?? ACTIVE_ITEMS[id] ?? FOODS[id], w = a && e && e.gameMode !== 'endless' ? hallada(e, id, q) : null, k = cambioDe(w), par = e && !FOODS[id] ? combinaCon(e, id) : [], cerca = e && conDeCerca(e, id);
-  return { nombre: nombre(o?.name ?? id), texto: k ? `${k.nombre}: ${k.dice[0].toLowerCase()}${k.dice.slice(1)}` : frase((a ? a.special : FOODS[id] ? o?.description : diceDe(e, id)) ?? '') + (cerca ? ` ${cerca}` : ''), ...(w ? { nivel: nivelDe(w) } : null), ...(par.length ? { combina: par } : null) };
+function ficha(id: string, e?: GameEngine, q?: object | null): Pick<Cerca, 'nombre' | 'texto' | 'nivel' | 'combina' | 'deja'> {
+  const a = WEAPONS[id], o = a ?? ITEMS[id] ?? ACTIVE_ITEMS[id] ?? FOODS[id], w = a && e && e.gameMode !== 'endless' ? hallada(e, id, q) : null, k = cambioDe(w), par = e && !FOODS[id] ? combinaCon(e, id) : [], cerca = e && conDeCerca(e, id), deja = a && e && seQueda(e, w ?? a);
+  return { nombre: nombre(o?.name ?? id), texto: k ? `${k.nombre}: ${k.dice[0].toLowerCase()}${k.dice.slice(1)}` : frase((a ? a.special : FOODS[id] ? o?.description : diceDe(e, id)) ?? '') + (cerca ? ` ${cerca}` : ''), ...(w ? { nivel: nivelDe(w) } : null), ...(par.length ? { combina: par } : null), ...(deja ? { deja: { nombre: `${nombre(WEAPONS[deja.id].name)}${w ? `, nivel ${deja.nivel}` : ''}`, dice: deja.dice } } : null) };
 }
 function verbo(e: GameEngine, q: { itemId: string; isWeapon: boolean }, normal: string) {
   const p = e.player;
@@ -168,6 +170,8 @@ const plural = (n: string, uno: string, varios: string) => cuenta(Number(n), uno
 const DICHOS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^ATRACO SIN FIN · RONDA 1$/, () => 'Empieza la ronda 1.'], [/^RONDA (\d+) LISTA · SIGUE (\d+)$/, m => `Ronda ${m[1]} lista. Sigue la ${m[2]}.`],
   [/^RONDA (PERFECTA|SUPERADA)(.*)$/, m => `${m[1] === 'PERFECTA' ? 'Ronda perfecta: no te tocaron.' : 'Pasaste la ronda.'}${/\+(\d+)/.test(m[2]) ? ` Recogiste ${m[2].match(/\+(\d+)/)![1]} migajas.` : ''}`],
+  [/^PUROS JEFES · PELEA 1$/, () => 'Pelea 1. Gana antes de que se enfurezca.'], [/^PELEA (\d+) LISTA · SIGUE (\d+)$/, m => `Pelea ${m[1]} lista. Sigue la ${m[2]}.`], [/^MIGAS CONSERVADAS · SIGUIENTE PELEA$/, () => 'Guardaste tus migajas. Sigue la otra pelea.'],
+  [/^PELEA (PERFECTA|GANADA)(.*)$/, m => `${m[1] === 'PERFECTA' ? 'Pelea perfecta: no te tocaron.' : 'Ganaste la pelea.'}${/\+(\d+)/.test(m[2]) ? ` Recogiste ${m[2].match(/\+(\d+)/)![1]} migajas.` : ''}`], [/^FURIA$/, () => 'Te tardaste: ahora ataca más seguido.'],
   [/^MIGA(JA)?S INSUFICIENTES$/, () => 'No te alcanzan las migajas.'], [/^MIGAS CONSERVADAS/, () => 'Guardaste tus migajas. Sigue la otra ronda.'], [/^RECICLADO · \+(\d+)/, m => `Lo cambiaste por ${plural(m[1], 'migaja', 'migajas')}.`],
   [/^PRESIÓN 100%/, () => 'La presión llegó al máximo: vienen refuerzos.'], [/^¡?REFUERZOS? (EN CAMINO|DURANTE)/, () => 'Vienen refuerzos.'], [/^LLAVES? BANCARIAS? · (\d+)$/, m => m[1] === '1' ? 'Encontraste una llave.' : `Encontraste una llave. Llevas ${m[1]}.`],
   [/^PUERTA ABIERTA/, () => 'Abriste la puerta con 1 llave.'], [/^CERRADURA MAESTRA/, () => 'Abriste la puerta con 2 llaves.'], [/^REQUIERE (\d)/, m => `Necesitas ${plural(m[1], 'llave', 'llaves')}.`],
@@ -250,7 +254,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   const t = e.pickupCard, etiqueta = e.roomLabelTimer > 0 ? e.roomLabel : '', delJefe = DEL_JEFE.test(etiqueta);
   const deQue = rastro.ficha === t ? rastro.deQue : deQueEs(e), visto = t && deQue === 'visto' ? enLaSala(e, t.itemId) : undefined;
   // Lo que acabas de tomar se explica en la misma tarjeta, en el lugar donde estaba. Peleando es solo un aviso.
-  if (t && calma && deQue === 'tomado' && !cerca?.accion) cerca = { clase: 'objeto', id: t.itemId, x: rastro.ficha === t ? rastro.fx : p.x + 7, y: rastro.ficha === t ? rastro.fy : p.y + 8, ...ficha(t.itemId, e), nivel: undefined, ...(e.synergyNotice ? { combina: yaCombina(e, t.itemId), armada: true } : null), accion: null, nuevo: t.first };
+  if (t && calma && deQue === 'tomado' && !cerca?.accion) cerca = { clase: 'objeto', id: t.itemId, x: rastro.ficha === t ? rastro.fx : p.x + 7, y: rastro.ficha === t ? rastro.fy : p.y + 8, ...ficha(t.itemId, e), nivel: undefined, deja: undefined, ...(e.synergyNotice ? { combina: yaCombina(e, t.itemId), armada: true } : null), accion: null, nuevo: t.first };
   // Lo que ves por primera vez se presenta en su sitio.
   else if (visto && calma && !cerca) cerca = { ...visto, accion: null, recicla: undefined, nuevo: true };
   const especial = etiqueta && !delJefe && !sinFin && !jefes.length ? etiqueta === 'HUELE A ROSCA' ? HUELE : r.modifier && !r.cleared && !nombreSala(r) ? MODIFICADORES[r.modifier] : nombreSala(r) : undefined;
@@ -272,7 +276,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
     muneco: fiesta && !(e.touchMode && cerca) ? { tuyo: !!p.corona, de: e.juntos?.nombreDe(e.run.rosca!.corona ?? 0) ?? '', tren: esTren(e.map.floorIndex) } : null,
     reto: seVeReto(e, todo) && !(e.touchMode && cerca && e.run.reto!.estado === 'va') ? { dice: dichoReto(e.run.reto!), cuenta: e.run.reto!.estado === 'va' ? cuentaReto(e.run.reto!) : null, estado: e.run.reto!.estado, paga: dichoPaga(e.run.reto!) } : null,
     logro: deLogro(e),
-    modo: sinFin ? { ronda: Math.max(1, e.endless.round) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score), sigo: sigoA(e, rastro) } : null,
+    modo: sinFin ? { ronda: Math.max(1, e.endless.round), ...(e.endless.jefes ? { furia: e.endless.furia } : null) } : e.gameMode === 'daily' ? { puntos: Math.round(e.daily.score), medalla: medalForScore(e.daily.score), sigo: sigoA(e, rastro) } : null,
     suceso: seAvisa(c), letrero: especial && !seAvisa(c) && !(e.touchMode && cerca) ? especial : null,
     aviso: e.restartHold > 0 ? null : t && deQue === 'cambio' ? `${nombre(t.name)}.` : t && !calma && deQue === 'tomado' ? `Tomaste ${nombre(t.name)}.` : e.synergyNotice ? `Nueva combinación: ${nombre(e.synergyNotice.name).toLowerCase()}.` : delJefe ? aviso(etiqueta) : e.toastTimer > 0 && e.toast ? aviso(e.toast) : null,
     pista: pista === 'map' && !mapa ? null : pista, ayuda: e.tutorialRun && equivale(e.map.floorIndex) === 0 && !e.touchMode && e.run.time < 60 * 45, reinicia: e.restartHold > 0,

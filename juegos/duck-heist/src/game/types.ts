@@ -425,6 +425,10 @@ export interface EndlessState {
   hazardWarning:number;
   hazardCooldown:number;
   milestone:string|null;
+  /** Puros jefes: cada ronda es una pelea contra un jefe, o contra dos. Ver src/puros. */
+  jefes:boolean;
+  /** Puros jefes: a quiénes ya te enfrentaste y cuántas veces se enfureció el de ahora. */
+  vistos:string[];furia:number;
 }
 
 export interface Settings {
@@ -456,6 +460,8 @@ export interface CareerStats {
   runs:number; wins:number; deaths:number; abandoned:number; endlessRuns:number;
   totalEnemies:number; totalBosses:number; totalDamage:number; totalDamageTaken:number;
   totalRooms:number; totalPlayFrames:number; bestEndlessRound:number; bestFloor:number;
+  /** La pelea más lejana en Puros jefes. */
+  mejorPelea:number;
   difficulty:Record<DifficultyMode,DifficultyCareerRecord>;
   weapons:Record<string,WeaponCareerStat>;
   items:Record<string,ItemCareerStat>;
@@ -470,6 +476,8 @@ export interface RunHistoryEntry {
   nivel?:number;
   /** Dónde fue, si no fue en el banco. */
   lugar?:Exclude<Lugar,'banco'>;
+  /** Fue en Puros jefes: `round` es la pelea. */
+  jefes?:true;
 }
 
 export type ContractMetric='runs'|'wins'|'enemies'|'bosses'|'damage'|'rooms'|'endlessRuns';
@@ -496,15 +504,6 @@ export interface DailyChallengeResult {
   score:number;medal:DailyMedal;reward:number;newBest:boolean;outcome:'victory'|'death'|'abandoned';
   /** Tu mejor marca de ese día hasta antes de este intento; null si era el primero. */
   before:number|null;
-}
-
-export interface SwapRequest {
-  itemId: string;
-  slot: number;             // arma que se reemplazaría
-  from: 'floor' | 'pedestal' | 'shop' | 'choice' | 'endless';
-  srcIndex: number;         // índice en content.items / pedestal
-  worldX: number; worldY: number;
-  roomKey?:string;
 }
 
 export interface Transition {
@@ -706,10 +705,9 @@ export interface GameEngine {
   bossDefeatTimer: number;
   rewardDropTimer: number;
 
-  swap: SwapRequest | null;
-  swapSel: number;
   /** La pantalla del taller está abierta. `en` es la sala de la mesa. */
   taller?: { en: string; /** El arma a la que se le está escogiendo su cambio. */ elige?: number; /** La última que subió, para que se vea, y cuántas van. */ subio?: number; van?: number } | null;
+  /** Un respiro después de cambiar de arma, para que mantener apretado «usar» no las ande intercambiando. */
   swapGuard: number;
 
   overlayLabels: OverlayLabel[];
@@ -770,6 +768,8 @@ export interface GameEngine {
   pendingMode: GameMode;
   endless: EndlessState;
   endlessRecords: Record<DifficultyMode,EndlessRecord>;
+  /** Con `pendingMode` en Sin fin: si lo que escogiste en la guarida es Puros jefes. Sus récords y su guardado van aparte. */
+  soloJefes:boolean;jefesRecords:Record<DifficultyMode,EndlessRecord>;jefesGuardado:{ronda:number;dif:DifficultyMode;quien:Quien}|null;
   endlessCheckpointRound:number;
   endlessCheckpointDifficulty:DifficultyMode|null;
   heistCheckpointFloor:number;

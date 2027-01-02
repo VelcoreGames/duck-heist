@@ -44,6 +44,9 @@ export const LOGROS: Logro[] = [
   { id: 'tren_techos', nombre: 'Por las nubes', dice: 'Limpia 10 vagones del tren por el techo.', de: 10, van: q => q.tren.techos, ropa: 'aviador' },
   { id: 'endless_10', nombre: 'Doble turno', dice: 'Llega a la ronda 10 en Sin fin.', de: 10, van: q => q.c.bestEndlessRound, monedas: 20 },
   { id: 'endless_20', nombre: 'No hay salida', dice: 'Llega a la ronda 20 en Sin fin.', de: 20, van: q => q.c.bestEndlessRound, monedas: 50 },
+  { id: 'jefes_5', nombre: 'Puño de acero', dice: 'Llega a la pelea 5 en Puros jefes.', de: 5, van: q => q.c.mejorPelea, monedas: 20 },
+  { id: 'jefes_10', nombre: 'Cara a cara', dice: 'Llega a la pelea 10 en Puros jefes.', de: 10, van: q => q.c.mejorPelea, monedas: 60 },
+  { id: 'jefes_20', nombre: 'El que manda', dice: 'Llega a la pelea 20 en Puros jefes.', de: 20, van: q => q.c.mejorPelea, monedas: 120 },
   { id: 'busca_3', nombre: 'Se ofrece recompensa', dice: 'Gana 3 niveles de Se busca.', de: 3, van: q => q.busca, monedas: 50 },
   { id: 'busca_10', nombre: 'Enemigo público', dice: 'Gana los 10 niveles de Se busca.', de: 10, van: q => q.busca, monedas: 150 },
   { id: 'runs_25', nombre: 'Reincidente', dice: 'Termina 25 atracos.', de: 25, van: q => q.c.runs, monedas: 40 },
@@ -86,7 +89,7 @@ export function cobraLogros(e: GameEngine): string[] {
 export function logrosDelCamino(e: GameEngine): string[] {
   const r = e.run, c = e.career, l = leeLogros(), armas = { ...c.weapons };
   for (const [id, w] of Object.entries(r.weaponStats)) armas[id] = { ...(armas[id] ?? { runs: 0, wins: 0, shots: 0, damage: 0, kills: 0 }), kills: (armas[id]?.kills ?? 0) + w.kills };
-  const va: CareerStats = { ...c, weapons: armas, totalEnemies: c.totalEnemies + e.stats.enemiesDefeated, totalBosses: c.totalBosses + r.bosses, totalDamage: c.totalDamage + r.dmgDealt, bestEndlessRound: Math.max(c.bestEndlessRound, e.gameMode === 'endless' ? e.endless.round : 0) };
+  const va: CareerStats = { ...c, weapons: armas, totalEnemies: c.totalEnemies + e.stats.enemiesDefeated, totalBosses: c.totalBosses + r.bosses, totalDamage: c.totalDamage + r.dmgDealt, bestEndlessRound: Math.max(c.bestEndlessRound, e.gameMode === 'endless' && !e.endless.jefes ? e.endless.round : 0), mejorPelea: Math.max(c.mejorPelea, e.gameMode === 'endless' && e.endless.jefes ? e.endless.round : 0) };
   const dichos = r.logrosDichos ?? [], nuevos = mide(junta(e, va, suma(l, e))).filter(x => x.lleva >= x.de && !l.cobrados.includes(x.id) && !dichos.includes(x.id)).map(x => x.id);
   if (nuevos.length) r.logrosDichos = [...dichos, ...nuevos]; return nuevos;
 }

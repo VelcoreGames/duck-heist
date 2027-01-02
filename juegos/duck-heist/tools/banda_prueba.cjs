@@ -51,7 +51,7 @@ const VARA = async ({ quien, desde, cuantos, nivel = 0, dif = 'normal' }) => {
           if (p.dashCooldown <= 0 && t) { if (urge) { anda(...urge); G.handleDash(e); } else if (quien === 'bolillo' && t.d > 24 && t.d < 84 && !t.q.isBoss && !e.projectiles.some(b => !b.friendly && Math.hypot(b.x - px, b.y - py) < 70)) { anda(t.x - px, t.y - py); G.handleDash(e); } else if (quien !== 'bolillo' && t.d < 26) { anda(px - t.x, py - t.y); G.handleDash(e); } }
           anda(mx, my);
           const cerca = vivos.filter(o => o.d < 130).length, balas = e.projectiles.filter(b => !b.friendly && Math.hypot(b.x - px, b.y - py) < 84).length; if (p.activeItemCooldown <= 0 && (quien === 'radio' ? vivos.length > 1 || jefe : cerca > 2 || balas > 2)) G.handleActiveItem(e);
-          e.keys[K.interact] = false; e.swap = e.activeSwap = null; const h0 = p.hp, g1 = e.run.dmgTaken; G.updateEngine(e); cura += Math.max(0, p.hp - h0 + e.run.dmgTaken - g1); if (e.state !== S.PLAYING) e.state = S.PLAYING; e.transition.active = false; if (e.currentKey !== k) break;
+          e.keys[K.interact] = false; e.activeSwap = null; const h0 = p.hp, g1 = e.run.dmgTaken; G.updateEngine(e); cura += Math.max(0, p.hp - h0 + e.run.dmgTaken - g1); if (e.state !== S.PLAYING) e.state = S.PLAYING; e.transition.active = false; if (e.currentKey !== k) break;
           quieto = Math.abs(p.x - ux) + Math.abs(p.y - uy) < .3 ? quieto + 1 : 0; ux = p.x; uy = p.y;
           if (f % 900 === 899) { p.x = C.CANVAS_WIDTH / 2; p.y = 200; }
         }
@@ -126,7 +126,7 @@ const VARA = async ({ quien, desde, cuantos, nivel = 0, dif = 'normal' }) => {
           es('en la celda está', celda?.[0], quien); await p.waitForTimeout(500); await foto('1-celda'); const rumbo = { N: 'aba', S: 'arr', W: 'der', E: 'izq' }[celda[1]];
           for (let i = 0; i < 12 && !await motor('(e, G) => G.getContentOf(e).jaula.abierta'); i++) { await camina(rumbo, 130); if (cel ? await p.locator('.pt-usar').count() : true) await aprieta('usar'); await p.waitForTimeout(120); }
           es('abrió la jaula', await motor('(e, G) => G.getContentOf(e).jaula.abierta > 0'), true); await p.waitForTimeout(350); await foto('2-libre'); es('quedó guardado al momento', await p.evaluate(() => JSON.parse(localStorage.duckheist_banda ?? 'null')?.liberados), [quien]);
-          await p.waitForTimeout(2200); await motor('e => { e.swap = e.activeSwap = null; }'); await pausaYSal();
+          await p.waitForTimeout(2200); await motor('e => { e.activeSwap = null; }'); await pausaYSal();
           await boton('banda'); await boton('compa-' + quien); await p.waitForTimeout(700); await foto('3-banda'); await boton('escoger'); es('dice que va a entrar', /Ya va a entrar/.test(await dice()), true); await boton('volver');
           await boton('atraco'); es('sigue ofreciendo el atraco guardado', /a medias/.test(await dice()), true); await boton('otro'); if (await p.locator('[data-id="aceptar"]').count()) await boton('aceptar'); es('el plan dice quién entra', (await dice()).includes('Entra ' + NOMBRE[quien]), true);
         }
