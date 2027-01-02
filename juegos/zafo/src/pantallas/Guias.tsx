@@ -69,38 +69,38 @@ const PASAR: [ReactNode, string, Color] = ['−1', 'Pasas sin responder con verd
 
 export const GUIAS: Record<Tipo, Paso[]> = {
   ultima: [
-    paso('Iguala la de la mesa', 'En tu turno pon una carta del mismo color o del mismo número. Si no tienes, toma una.', <><N l="5c" ancho={60} /><Va de="sube" /><N l="5s 2c 9l" va={[0, 1]} ancho={60} /></>, 'carta'),
+    paso('Iguala la de la mesa', 'En tu turno pon una del mismo color o número: tócala o llévala con el dedo. Si no tienes, toma una.', <><N l="5c" ancho={60} /><Va de="sube" /><N l="5s 2c 9l" va={[0, 1]} ancho={60} /></>, 'carta'),
     paso('Usa las especiales', 'Unas saltan a quien sigue o cambian la dirección. Otras dan 2 cartas o cambian el color.', <><N l="Xl Rs" ancho={66} /><N l="Dh *" ancho={66} /></>, 'carta'),
     paso('¡Última carta!', 'Grítalo cuando te quede una: si se te olvida y te cachan, tomas 2. Gana quien se queda sin cartas.', <><N l="7h" ancho={88} /><Toca t="¡Última carta!" /></>, 'gana'),
   ],
   piedad: [
-    paso('Iguala la de la mesa', 'Pon una del mismo color o número. Si no tienes, tomas hasta que te salga una que sirva.', <><N l="5c" ancho={60} /><Va de="sube" /><N l="5s 2c 9l" va={[0, 1]} ancho={60} /></>, 'carta'),
+    paso('Iguala la de la mesa', 'Pon una del mismo color o número: tócala o llévala con el dedo. Si no tienes, tomas hasta que te salga una.', <><N l="5c" ancho={60} /><Va de="sube" /><N l="5s 2c 9l" va={[0, 1]} ancho={60} /></>, 'carta'),
     paso('Los castigos se juntan', 'Si te cae un +6, contesta con otro igual o más fuerte. Si no puedes, te los llevas todos.', <><N l="+6 +10" va={[1]} ancho={82} /><G l={[[3, '¡Toma 16!', 'Quien no contesta']]} chica /></>, 'vencida'),
     paso('Con 25 quedas fuera', 'Gana quien se queda sin cartas. Avisa cuando te quede una, o tomas 2.', <P l={[['3', 'Quien gana la mano'], ['1', 'Quien queda con menos'], ['25', 'Con esas cartas quedas fuera', 'reto'], DEBE('Quien pierde debe un favor')]} />, 'puntos'),
   ],
   mentirosa: [
-    paso('Ponlas tapadas', 'Se ponen de 1 a 4 cartas en orden: ases, doses, treses… Di el número que toca, aunque no lo tengas.', <><G l={[[0, '"Dos treses"']]} /><E l="· ·" ancho={62} /></>, 'carta'),
+    paso('Ponlas tapadas', 'Escoge de 1 a 4 y llévalas a la mesa. Van en orden: ases, doses, treses… Di el número que toca, aunque no lo tengas.', <><G l={[[0, '"Dos treses"']]} /><E l="· ·" ancho={62} /></>, 'carta'),
     paso('¿Le crees?', 'Si piensas que miente, toca ¡Mentirosa! antes de que siga alguien más. Se destapan sus cartas.', <><E l="3O 11B" ancho={66} /><Toca t="¡Mentirosa!" color="mentirosa" /></>, 'voltea'),
     paso('Alguien se lleva el montón', 'Quien mentía se lo lleva. Si decía la verdad, es para quien dudó. Gana quien se queda sin cartas.', <P l={[['3', 'Quien se queda sin cartas'], ['1', 'Quien queda con menos'], DEBE('Quien queda con más debe un favor')]} />, 'puntos'),
   ],
   burro: [
-    paso('Sigue el palo', 'Quien abre tira la que quiera. Los demás tiran una del mismo palo.', <><E l="6O" ancho={60} /><Va de="sube" /><E l="2O 7C 11O" va={[0, 2]} ancho={60} /></>, 'carta'),
+    paso('Sigue el palo', 'Quien abre tira la que quiera: la toca o la lleva con el dedo. Los demás tiran una del mismo palo.', <><E l="6O" ancho={60} /><Va de="sube" /><E l="2O 7C 11O" va={[0, 2]} ancho={60} /></>, 'carta'),
     paso('Si no tienes, toma', 'Tomas del montón hasta que te salga una de ese palo. La más alta gana la vuelta y abre la que sigue.', <><E l="6O 2O 11O" va={[2]} ancho={62} /><G l={[[4, 'Yo abro']]} chica /></>, 'saca'),
     paso('Que no te quedes al final', 'Quien se queda sin cartas se salva. La última persona con cartas es el burro.', <P l={[['3', 'Quien se salva primero'], ['1', 'Quien se salva después'], DEBE('El burro debe un favor')]} />, 'puntos'),
   ],
   presidente: [
-    paso('Tira más alto', 'Quien sigue tira la misma cantidad de cartas, pero más altas. Si no puedes o no quieres, pasas.', <><I l="6C 6T" ancho={56} /><Va de="sube" /><I l="9P 9D" ancho={56} va={[0, 1]} /></>, 'carta'),
+    paso('Tira más alto', 'Escoge las tuyas y llévalas a la mesa: la misma cantidad, pero más altas. Si no puedes o no quieres, pasas.', <><I l="6C 6T" ancho={56} /><Va de="sube" /><I l="9P 9D" ancho={56} va={[0, 1]} /></>, 'carta'),
     paso('El 2 limpia la mesa', 'El 3 es la más baja y el 2 la más alta. Cuando cae un 2, quien lo tiró empieza otra vez.', <><I l="3P 10C AD 2T" ancho={60} va={[3]} /><Dice t="De la más baja a la más alta" /></>, 'baraja'),
     paso('Sal primero y mandas', 'En la mano que sigue, quien quedó al último le da sus mejores cartas al Presidente.', <P l={[['3', 'Presidente: sale primero'], ['1', 'Sale segundo, desde 4 personas'], DEBE('Quien queda al último debe un favor')]} />, 'gana'),
   ],
   conquian: [
     paso('Arma juegos de tres', 'Sirven tres o más del mismo número, o seguidas del mismo palo. Del 7 se pasa a la sota.', <><E l="5O 5C 5E" ancho={52} /><E l="6B 7B 10B" ancho={52} /></>, 'baraja'),
-    paso('Destapa la tuya', 'En tu turno tocas el montón y sale una. Si te completa un juego, lo bajas a la mesa. Si no, la dejas pasar. Nadie te avisa, así que fíjate bien.', <><E l="5E" ancho={54} /><Va /><E l="5O 5C 3B 12E" va={[0, 1]} ancho={54} /></>, 'bien'),
+    paso('Destapa la tuya', 'En tu turno tocas el montón y sale una. Si te completa un juego, escoge las tuyas y llévalas junto a ella. Si no, la dejas pasar. Nadie te avisa, así que fíjate bien.', <><E l="5E" ancho={54} /><Va /><E l="5O 5C 3B 12E" va={[0, 1]} ancho={54} /></>, 'bien'),
     paso('Baja 9 y ganas', 'Cada vez que bajas, tiras una tuya, y a quien sigue le puede servir. Te reparten 8: la novena sale de la mesa.', <P l={[['9', 'Cartas abajo y ganas la mano', 'juntos'], ['3', 'Puntos por ganarla', 'favor'], DEBE('Quien bajó menos debe un favor')]} />, 'gana'),
   ],
   rummy: [
     paso('Toma una', 'En tu turno tomas una del mazo o del pozo. Si quieres una de en medio del pozo, te llevas también todas las de encima.', <><I l="· 4P 9C JD" va={[2, 3]} ancho={62} /><Toca t="Tomar 2 del pozo" /></>, 'saca'),
-    paso('Baja juegos', 'Tres o cuatro del mismo número, o tres o más seguidas del mismo palo. También puedes agregar a los juegos de los demás.', <><I l="5C 5T 5D" ancho={52} /><I l="9P 10P JP QP" ancho={52} va={[3]} /></>, 'bien'),
+    paso('Baja juegos', 'Tres o cuatro del mismo número, o tres o más seguidas del mismo palo. Escógelas y llévalas a la mesa. También puedes agregar a los juegos de los demás.', <><I l="5C 5T 5D" ancho={52} /><I l="9P 10P JP QP" ancho={52} va={[3]} /></>, 'bien'),
     paso('Lo que bajas suma', 'Y lo que te queda en la mano se resta. Tiras una para acabar tu turno. Gana quien llegue primero a la meta.', <P l={[['5', 'Cada carta del 2 al 9'], ['10', 'Del 10 al rey'], ['15', 'El as']]} />, 'puntos'),
   ],
   veintiuna: [

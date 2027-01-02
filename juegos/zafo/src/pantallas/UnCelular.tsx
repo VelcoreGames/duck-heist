@@ -6,7 +6,7 @@ import { DE_UNO, MAXIMO_CEL, aSenalar, acabo, adivina, avance, conEquipos, confi
 import { CARAS } from '../dibujos/caras';
 import { aro, coloresDe, estalla } from '../efectos';
 import { anotar } from '../cuentas';
-import { caraGuardada, esFamiliar, guardarLargo, largoGuardado, nombreGuardado } from '../gustos';
+import { caraGuardada, colorGuardado, esFamiliar, guardarLargo, largoGuardado, nombreGuardado } from '../gustos';
 import { leeCelular, seLee } from '../lectura';
 import { lasQueNo } from '../noGusta';
 import { BotonCara } from '../piezas/Caras';
@@ -19,7 +19,7 @@ import { IconoModo, Reverso } from '../piezas/Trazos';
 import { Falla } from '../piezas/Falla';
 import { Hoja } from '../piezas/Hoja';
 import { Icono } from '../piezas/Icono';
-import { Cara, CarasDeSala } from '../piezas/Persona';
+import { Cara, GenteDeSala, comoSeVen, useColores } from '../piezas/Persona';
 import { Largos } from '../piezas/Largo';
 import { TuOpinion } from '../piezas/Opinion';
 import { Podio, useFiesta } from '../piezas/Podio';
@@ -34,7 +34,7 @@ import { F } from '../textosFamilia';
 import { H } from '../textosNoche';
 import { N } from '../textosNuevos';
 import type { Largo, MazoPropio, Tarjeta as Datos, Tipo } from '../tipos';
-import { colorDe, letras } from '../utiles';
+import { letras } from '../utiles';
 import { PorTurnos } from './CelularTurnos';
 
 const leer = <V,>(clave: string, si: V): V => { try { return (JSON.parse(localStorage.getItem(clave) ?? 'null') as V | null) ?? si; } catch { return si; } };
@@ -43,6 +43,8 @@ const GENTE = 'mdu_cel_gente', PARTIDA = 'mdu_cel_partida', VISTAS = 'mdu_cel_vi
 type Persona = { nombre: string; cara: number; /** Si juegan por equipos, el suyo. */ equipo?: number };
 
 const guardada = (): Partida | null => { const p = leer<Partida | null>(PARTIDA, null); return p && esDeUno(p.juego) && Array.isArray(p.gente) && !acabo(p) ? p : null; };
+/** Con qué cara y color sale cada quien. El color que se escoge en los ajustes es de quien trae el celular. */
+const seVen = (gente: Persona[]) => { const mio = nombreGuardado(), yo = mio ? gente.findIndex(q => q.nombre.trim() === mio) : -1; return comoSeVen(gente.map((q, i) => ({ cara: q.cara, color: i === yo ? colorGuardado() : null }))); };
 /** La gente de la última vez. Si no hay, empieza quien trae el celular y los lugares que faltan. */
 function genteGuardada(): Persona[] {
   const g = leer<Persona[]>(GENTE, []);
@@ -83,7 +85,7 @@ export function UnCelular({ tipo, escoger, alVolver }: { tipo: Tipo | null; esco
   };
   const avanza = (p: Partida) => { if (acabo(p)) cuenta(p, 'acabo'); poner(p); }, corta = (p: Partida) => { cuenta(p, 'dejo'); poner({ ...p, va: p.de + 1 }); };
   const dejar = () => { setPartida(null); setVieja(guardada()); };
-  if (partida) return <CarasDeSala value={partida.gente.map(q => q.cara)}><Jugando key={`${partida.juego} ${acabo(partida)}`} p={partida} poner={avanza} terminar={() => corta(partida)} dejar={dejar} otra={() => empieza(partida.juego, partida.gente, partida.equipos ?? null, partida.largo ?? 0)} otroJuego={() => { dejar(); if (tipo) alVolver(); }} /></CarasDeSala>;
+  if (partida) return <GenteDeSala value={seVen(partida.gente)}><Jugando key={`${partida.juego} ${acabo(partida)}`} p={partida} poner={avanza} terminar={() => corta(partida)} dejar={dejar} otra={() => empieza(partida.juego, partida.gente, partida.equipos ?? null, partida.largo ?? 0)} otroJuego={() => { dejar(); if (tipo) alVolver(); }} /></GenteDeSala>;
   if (!tipo || !esDeUno(tipo)) return (
     <main className="pantalla">
       <div className="columna crece cascada">
@@ -118,7 +120,7 @@ function Gente({ juego, alVolver, jugar }: { juego: DeUno; alVolver: () => void;
         <header className="barra-arriba"><Atras nombre={T.volver} alTocar={alVolver} /><div className={`modo-escogido f-${modoDe(juego).color}`}><h1>{modoDe(juego).t}</h1><IconoModo tipo={juego} /></div></header>
         <p className="suave">{H.reglas[juego]}</p>
         <h2 className="subtitulo">{H.quienesJuegan}</h2>
-        <ul className="apuntados">{gente.map((q, i) => (
+        <GenteDeSala value={seVen(gente)}><ul className="apuntados">{gente.map((q, i) => (
           <li key={i}>
             <BotonCara va={q.cara} i={i} ocupadas={gente.filter((_, k) => k !== i).map(x => x.cara)} escoger={cara => poner(i, { cara })} />
             <input className="campo" aria-label={H.persona(i + 1)} placeholder={H.persona(i + 1)} value={q.nombre} maxLength={16} autoComplete="off" enterKeyHint="next" onChange={e => poner(i, { nombre: e.target.value })}
@@ -126,7 +128,7 @@ function Gente({ juego, alVolver, jugar }: { juego: DeUno; alVolver: () => void;
             {porEquipos && <button type="button" className="redondo" data-suena="voto" aria-label={H.equipoDe(q.nombre || H.persona(i + 1), F.nombre(suyo(q, i)))} onClick={() => poner(i, { equipo: 1 - suyo(q, i) })}><Equipo de={suyo(q, i)} /></button>}
             {gente.length > minimoCel(juego) && <button type="button" className="redondo" data-suena="paso" aria-label={H.quitarA(q.nombre || H.persona(i + 1))} onClick={() => { setError(''); setGente(g => g.filter((_, k) => k !== i)); }}><Icono de="cerrar" tam={18} /></button>}
           </li>
-        ))}</ul>
+        ))}</ul></GenteDeSala>
         {gente.length < MAXIMO_CEL && <button type="button" className="boton oscuro con-icono" onClick={agregar}><Icono de="mas" />{H.otraPersona}</button>}
         {sePuede && <label className="panel interruptor de-familia"><span className="con-icono al-lado"><Icono de="equipos" tam={26} /><span><strong>{H.conEquipos}</strong><small>{equipos ? H.conEquiposSub : H.tuEquipo}</small></span></span><input type="checkbox" role="switch" checked={equipos} onChange={e => { setError(''); setEquipos(e.target.checked); }} /></label>}
         <Largos va={largo} tipo={juego} de={[-1, 0, 1].map(n => cuantas(juego, Math.max(minimoCel(juego), son), porEquipos ? gente.filter(q => q.nombre.trim()).map(suyo) : null, n as Largo))} poner={setLargo} />
@@ -267,6 +269,7 @@ function Secreta({ p, va, ya }: { p: Partida & { juego: 'impostor' }; va: Sale; 
 }
 
 function Ganador({ p, otra, otroJuego }: { p: Partida; otra: () => void; otroJuego: () => void }) {
+  const color = useColores();
   const orden = podioCel(p.gente), primeros = orden.filter(q => q.lugar === 1), van = vanEquipos(p), gana = !p.equipos || van[0] === van[1] ? undefined : van[0] > van[1] ? 0 : 1, platica = p.juego === 'fondo';
   const titulo = platica ? H.platicaron : p.equipos ? (gana === undefined ? F.empate : F.gano(gana)) : primeros.length > 1 ? T.empate : T.gano(primeros[0].nombre);
   useFiesta(true);
@@ -281,7 +284,7 @@ function Ganador({ p, otra, otroJuego }: { p: Partida; otra: () => void; otroJue
         <Renglones><TuOpinion deJuego tipo={p.juego} /></Renglones>
         <div className="pie en-columna">
           <button type="button" className="boton amarillo" onClick={otra}>{H.misma}</button>
-          <div className="opciones"><button type="button" className="boton oscuro" onClick={otroJuego}>{H.otroJuego}</button>{!platica && <Presumir clase="boton oscuro" que={{ tipo: p.juego, titulo, gente: orden.map(q => ({ nombre: q.nombre, puntos: q.puntos, lugar: q.lugar, color: colorDe(q.i), cara: q.cara })) }} />}</div>
+          <div className="opciones"><button type="button" className="boton oscuro" onClick={otroJuego}>{H.otroJuego}</button>{!platica && <Presumir clase="boton oscuro" que={{ tipo: p.juego, titulo, gente: orden.map(q => ({ nombre: q.nombre, puntos: q.puntos, lugar: q.lugar, color: color(q.i), cara: q.cara })) }} />}</div>
         </div>
       </div>
     </main>

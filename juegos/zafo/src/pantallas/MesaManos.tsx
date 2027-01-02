@@ -1,7 +1,8 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { ESPANOLES } from '../dibujos';
 import { PALOS_ES, numEspanol, paloEspanol, tantos } from '../baraja';
-import { soltar } from '../efectosMesa';
+import { useArrastre } from '../arrastra';
+import { soltar } from '../sueltas';
 import type { DeMesa } from '../mesas';
 import { CartaEspanola, Titulo } from '../piezas/Baraja';
 import { Trazos } from '../piezas/Trazos';
@@ -14,7 +15,7 @@ import { B, cronicaMesa } from '../textosBaraja';
 
 /** Mentirosa: se ponen cartas tapadas diciendo que son del número que toca. */
 export function Mentirosa({ d }: { d: DeMesa }) {
-  const { m, mio, ocupado, hacer, nombre, ahora, estado: { yo } } = d, { toca = 0, n = 0, quien = null, dijo = null } = m.dato;
+  const { m, mio, ocupado, hacer, no, nombre, ahora, estado: { yo } } = d, { toca = 0, n = 0, quien = null, dijo = null } = m.dato;
   const [elegidas, setElegidas] = useState<number[]>([]);
   const voy = !!mio?.juega, mia = m.turno === yo.id, ultima = n > 0 && m.asientos.some(a => a.id === quien && a.n === 0);
   // Quien sigue espera 4 segundos, para que los demás alcancen a reclamar.
@@ -24,7 +25,15 @@ export function Mentirosa({ d }: { d: DeMesa }) {
   // Con esto la base sabe de cuál jugada hablo, aunque alguien más haya tocado al mismo tiempo.
   const esta = { quien, van: m.mesa.length };
   const tocar = (c: number) => setElegidas(l => (l.includes(c) ? l.filter(k => k !== c) : [...l, c].slice(-4)));
-  const poner = async () => { soltar(document.querySelector('.manita [data-voy]')); if (await hacer('poner', { cartas: elegidas })) setElegidas([]); };
+  const poner = async (l = elegidas) => {
+    if (falta > 0) { no('aun_no', '.manita'); return false; }
+    soltar(...document.querySelectorAll('.manita [data-voy]'));
+    const bien = await hacer('poner', { cartas: l });
+    if (bien) setElegidas([]);
+    return bien;
+  };
+  // Con el dedo se van las escogidas y la que se levantó.
+  useArrastre([{ de: '.manita button', a: '.mentirosa-pano', si: voy && puedo && !ocupado, lleva: c => (elegidas.includes(c) ? elegidas : [...elegidas.slice(-3), c]), suelta: (_, _z, l) => poner(l) }]);
   return (
     <>
       <Titulo t={ultima ? (quien === yo.id ? B.tuUltima : B.ultimaCarta(nombre(quien))) : mia ? U.teToca : U.leToca(nombre(m.turno))} sub={!voy ? B.entras : ultima ? undefined : mia ? B.poneTu(toca) : B.tocan(toca)} />
@@ -39,7 +48,7 @@ export function Mentirosa({ d }: { d: DeMesa }) {
       {puedoReclamar && <div className="mandos"><button key={m.paso} type="button" className="boton rojo mentirosa-boton" data-suena="lanza" disabled={ocupado} onClick={() => hacer('mentira', esta)}>{B.mentirosa}</button>
         {ultima && !mio.listo && <button type="button" className="boton verde" data-suena="va" disabled={ocupado} onClick={() => hacer('creer', esta)}>{B.leCreo}</button>}</div>}
       <div className="crece" />
-      {puedo && <button type="button" className="boton amarillo" data-suena="lanza" disabled={ocupado || !elegidas.length || falta > 0} onClick={poner}>{falta > 0 ? `${B.espera} ${falta}` : elegidas.length ? B.poner(elegidas.length, toca) : B.escoge}</button>}
+      {puedo && <button type="button" className="boton amarillo" data-suena="lanza" disabled={ocupado || !elegidas.length || falta > 0} onClick={() => void poner()}>{falta > 0 ? `${B.espera} ${falta}` : elegidas.length ? B.poner(elegidas.length, toca) : B.escoge}</button>}
       {voy && <MiMano d={d} sirve={() => puedo} elegidas={elegidas} tocar={tocar} />}
     </>
   );
@@ -51,6 +60,11 @@ export function Burro({ d }: { d: DeMesa }) {
   const mia = m.turno === yo.id, salio = mio?.estado === 'salio', cartas = mio?.cartas ?? [], sigue = (n: number) => palo === null || paloEspanol(n) === palo, nada = mia && !cartas.some(sigue), puedeTomar = ayuda ? nada : mia && palo !== null;
   const vistas = baza.length ? baza : llevo?.baza ?? [], p = palo === null ? null : PALOS_ES[palo], nom = p?.t.toLowerCase() ?? '';
   const gana = baza.length ? [...baza].sort((a, b) => numEspanol(b[1]) - numEspanol(a[1]))[0][0] : llevo?.gano;
+  const tirar = (n: number, e: Element | null) => { if (!sigue(n)) { no('sigue_el_palo', e); return false; } soltar(e); return hacer('tirar', { n }); };
+  useArrastre([
+    { de: '.manita button', a: '.burro-pano', si: mia && !salio && !ocupado, suelta: n => tirar(n, document.querySelector(`.manita [data-k="${n}"]`)) },
+    { de: '.monton.mazo', a: '.manita', si: puedeTomar && m.monton > 0 && !ocupado, nueva: true, suena: 'saca', suelta: () => hacer('tomar') },
+  ]);
   const t = salio ? B.saliste : mia ? U.teToca : U.leToca(nombre(m.turno));
   const sub = !mio?.juega ? B.entras : salio ? undefined : mia ? (palo === null ? (llevo?.gano === yo.id ? B.seLlevo('tú') : B.abres) : !ayuda ? B.sigueOToma(nom, m.monton > 0) : nada ? (m.monton ? B.noTienes(nom) : B.seAcabo) : B.siguePalo(nom)) : !baza.length ? (llevo ? B.seLlevo(tu(llevo.gano)) : B.abre(tu(m.turno))) : undefined;
   return (
@@ -65,7 +79,7 @@ export function Burro({ d }: { d: DeMesa }) {
       </div>
       <p className="ultima-paso" role="status">{cronicaMesa(m.juego, m.ultimo, yo.id, nombre)}</p>
       <div className="crece" />
-      {mio?.juega && !salio && <MiMano d={d} suena="lanza" sirve={n => mia && (!ayuda || sigue(n))} tocar={(n, e) => { if (!sigue(n)) return no('sigue_el_palo', e); soltar(e); void hacer('tirar', { n }); }} />}
+      {mio?.juega && !salio && <MiMano d={d} suena="lanza" sirve={n => mia && (!ayuda || sigue(n))} tocar={(n, e) => void tirar(n, e)} />}
     </>
   );
 }

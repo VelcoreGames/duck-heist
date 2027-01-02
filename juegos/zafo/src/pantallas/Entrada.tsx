@@ -20,6 +20,7 @@ import { T, esCaliente, loQueQueda, mensajeError, modoDe } from '../textos';
 import { normalizarCodigo } from '../utiles';
 import { Crear, HojaGuias, Portada } from '../pantallas';
 import { juegoGuardado } from '../guardar';
+import { TuColor } from '../piezas/TuColor';
 import { TuDorso } from '../piezas/Dorsos';
 import { LetraGrande } from '../piezas/Letra';
 import { TuOpinion } from '../piezas/Opinion';
@@ -106,7 +107,7 @@ export function Entrada({ codigoInicial, salas, invitaciones, responder, aviso, 
         <Renglon icono="copa" color="siete" t={G.historial} sub={G.historialSub} alTocar={historial} />
         <Renglon icono="libro" color="juntos" t={T.comoSeJuega} sub={G.enTres} alTocar={() => setHoja('guia')} />
       </Renglones>
-      <Renglones nombre={A.ajustes}><Voz /><LetraGrande /><TuDorso /><Sonidos /></Renglones>
+      <Renglones nombre={A.ajustes}><TuColor /><Voz /><LetraGrande /><TuDorso /><Sonidos /></Renglones>
       <Renglones>
         <TuOpinion />
         <TengoPase alTraer={alBorrar} />
@@ -143,7 +144,7 @@ function TeInvitan({ i, responder }: { i: Invitacion; responder: (i: Invitacion,
   const juego = esCaliente(i.tipo) ? '' : modoDe(i.tipo).t;
   return (
     <section className="te-invitan" aria-label={G.teInvita(i.de)}>
-      <div className="te-invitan-de"><Cara i={i.id % 10} cual={i.cara ?? undefined} grande /><span><b>{G.teInvita(i.de)}</b><small>{[i.sala, juego, i.estado === 'jugando' ? G.yaJuegan : G.yaSon(i.van)].filter(Boolean).join(' · ')}</small></span></div>
+      <div className="te-invitan-de"><Cara i={i.id % 10} cual={i.cara ?? undefined} color={i.color ?? undefined} grande /><span><b>{G.teInvita(i.de)}</b><small>{[i.sala, juego, i.estado === 'jugando' ? G.yaJuegan : G.yaSon(i.van)].filter(Boolean).join(' · ')}</small></span></div>
       {error && <Falla>{error}</Falla>}
       <div className="opciones"><button type="button" className="boton amarillo" disabled={ocupado} onClick={tocar('si')}>{ocupado ? T.entrando : G.entrar}</button><button type="button" className="boton oscuro" disabled={ocupado} onClick={tocar('no')}>{G.ahoraNo}</button></div>
       <button type="button" className="callar" disabled={ocupado} onClick={tocar('callar')}>{G.callar(i.de)}</button>

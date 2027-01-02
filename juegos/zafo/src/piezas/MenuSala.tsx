@@ -6,6 +6,7 @@ import { compartir, enlaceSala } from '../compartir';
 import { Guia, HojaHistorial } from '../pantallas';
 import { G } from '../textosGente';
 import { HojaInvitar } from './Invitar';
+import { TuColor } from './TuColor';
 import { TuDorso } from './Dorsos';
 import { codigoDe } from '../nube';
 import type { Estado } from '../tipos';
@@ -35,7 +36,7 @@ import { HojaLargo, comoVaLargo } from './Largo';
 import { LetraGrande } from './Letra';
 import { TuOpinion } from './Opinion';
 import { Voz } from './Voz';
-import { A, CON_AYUDA } from '../textosAjustes';
+import { A, CON_AYUDA, CON_MANO } from '../textosAjustes';
 
 type Vista = 'menu' | 'nombre' | 'cambiar' | 'reglas' | 'guia' | 'terminar' | 'salir' | 'borrar' | 'nivel' | 'tragos' | 'cara' | 'noche' | 'propias' | 'gente' | 'historial' | 'familiar' | 'equipos' | 'largo' | 'ayuda';
 
@@ -86,7 +87,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
           {sala.cuantas && <Renglon icono="reloj" color="caballos" t={A.cuanto} sub={comoVaLargo(estado)} alTocar={() => ver('largo')} />}
           {juntos && !esCaliente(sala.tipo) && <Renglon icono="luna" color="ultima" t={H.noche} sub={comoVaNoche(estado)} alTocar={() => ver('noche')} />}
           {usaPropias(sala.tipo) && !sala.familiar && sala.estado !== 'terminada' && <Renglon icono="pregunta" color="verde" t={H.propias} sub={H.propiasSub} alTocar={() => ver('propias')} />}
-          <Renglon icono={<Cara i={cara.i} />} t={H.tuCara} sub={H.tuCaraSub} alTocar={() => ver('cara')} />
+          <Renglon icono={<Cara i={cara.i} />} t={H.tuCaraYColor} sub={H.tuCaraSub} alTocar={() => ver('cara')} />
           <Renglon icono="lapiz" color="favor" t={sala.nombre ? T.cambiarElNombre : T.ponleNombre} sub={sala.nombre ?? T.nombreSalaCorto} alTocar={() => ver('nombre')} />
           <Renglon icono="libro" color="juntos" t={T.comoSeJuega} sub={modoDe(sala.tipo).t} alTocar={() => ver('reglas')} />
           <Renglon icono="copa" color="siete" t={G.historial} sub={G.historialSala} alTocar={() => ver('historial')} />
@@ -98,7 +99,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
           {!sala.familiar && !esCaliente(sala.tipo) && !(jugando && sala.picantes) && <Renglon icono={<Vaso />} color="favor" t={M.tragos} sub={sala.tragos ? M.prendido : M.soloAdultos} alTocar={() => ver('tragos')} />}
         </Renglones>}
         {juntos && sala.modo === 'amigos' && <Renglones><Renglon icono="equipos" color="siete" t={F.equipos} sub={comoVanEquipos(estado)} alTocar={() => ver('equipos')} /></Renglones>}
-        <Renglones nombre={A.ajustes}><Voz /><LetraGrande /><TuDorso /><Sonidos /></Renglones>
+        <Renglones nombre={A.ajustes}><TuColor estado={estado} /><Voz /><LetraGrande /><TuDorso /><Sonidos /></Renglones>
         {sala.estado !== 'terminada' && <AvisosCel />}
         <Renglones>
           <Renglon icono="casa" t={T.irInicio} sub={jugando ? T.irInicioSub : undefined} alTocar={() => alSalir()} />
@@ -119,7 +120,7 @@ export function MenuSala({ estado, conexion, alSalir }: { estado: Estado; conexi
     {vista === 'largo' && <HojaLargo estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'nombre' && <HojaNombre sala={sala} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'cambiar' && <HojaCambiar estado={estado} conexion={conexion} alCerrar={cerrar} />}
-    {vista === 'cara' && <HojaCaras va={cara.va} i={cara.i} ocupadas={cara.ocupadas} escoger={n => void cara.escoger(n)} alCerrar={cerrar} />}
+    {vista === 'cara' && <HojaCaras mia={estado} va={cara.va} i={cara.i} ocupadas={cara.ocupadas} escoger={n => void cara.escoger(n)} alCerrar={cerrar} />}
     {vista === 'noche' && <HojaNoche estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'propias' && <HojaPropias estado={estado} conexion={conexion} alCerrar={cerrar} />}
     {vista === 'reglas' && <Reglas estado={estado} alCerrar={cerrar} verGuia={() => ver('guia')} />}
@@ -140,7 +141,7 @@ function Reglas({ estado: { sala }, alCerrar, verGuia }: { estado: Estado; alCer
   return (
     <Hoja titulo={T.comoSeJuega} alCerrar={alCerrar}>
       <p><strong>{modoDe(tipo).t}.</strong> {comoVa(sala)}</p>
-      <ul className="reglas">{[...reglas, ...(sala.equipos && EN_EQUIPOS.includes(tipo) && tipo !== 'papelitos' ? [tipo === 'basta' ? F.reglaBasta : F.reglaTurnos] : []), ...(sala.cuantas ? [A.reglaLargo(A.son(tipo, sala.cuantas[sala.largo + 1]))] : []), ...(CON_AYUDA.includes(tipo) ? [A.reglaAyuda(sala.ayuda)] : []), ...(sala.tragos ? [M.tragosSub, M.nota] : [])].map(r => <li key={r}>{r}</li>)}</ul>
+      <ul className="reglas">{[...reglas, ...(sala.equipos && EN_EQUIPOS.includes(tipo) && tipo !== 'papelitos' ? [tipo === 'basta' ? F.reglaBasta : F.reglaTurnos] : []), ...(sala.cuantas ? [A.reglaLargo(A.son(tipo, sala.cuantas[sala.largo + 1]))] : []), ...(CON_MANO.includes(tipo) ? [A.reglaMano] : []), ...(CON_AYUDA.includes(tipo) ? [A.reglaAyuda(sala.ayuda)] : []), ...(sala.tragos ? [M.tragosSub, M.nota] : [])].map(r => <li key={r}>{r}</li>)}</ul>
       {verGuia && <button type="button" className="boton oscuro" onClick={verGuia}>{T.verGuia}</button>}
     </Hoja>
   );

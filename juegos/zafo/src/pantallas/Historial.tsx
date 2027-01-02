@@ -41,7 +41,7 @@ export function LoJugado({ sala }: { sala?: string }) {
       <h2 className="subtitulo">{G.quienGana}</h2>
       <ol className="ganadores">{d.gente.map((q, i) => (
         <li key={i} data-yo={q.yo || undefined}>
-          <Cara i={i} cual={q.cara ?? i} grande />
+          <Cara i={i} cual={q.cara ?? i} color={q.color ?? i} grande />
           <span className="nombre"><b>{q.yo ? T.tu(q.nombre) : q.nombre}</b><small>{(q.yo ? G.tuGano : G.gano)(q.gano, q.jugo)}</small>{q.mejor && <small className="lo-suyo"><IconoModo tipo={q.mejor.tipo} />{(q.yo ? G.tuMejor : G.mejorEn)(modoDe(q.mejor.tipo).t)}</small>}</span>
           {q.noches > 0 && <span className="noches"><b>{q.noches}</b><small>{G.noches(q.noches).replace(/^\d+ /, '')}</small></span>}
         </li>

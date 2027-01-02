@@ -11,7 +11,7 @@ import { sonidosDe } from './sonidosDe';
 import { normalizarCodigo, normalizarPase } from './utiles';
 import { quieto } from './efectos';
 import { Cortina } from './piezas/Cortina';
-import { CarasDeSala } from './piezas/Persona';
+import { GenteDeSala, comoSeVen } from './piezas/Persona';
 import { Flotan } from './piezas/Reacciones';
 import { esDeUno } from './celular';
 import { anotarUltimo, caraGuardada, nombreGuardado } from './gustos';
@@ -22,6 +22,7 @@ import { tiembla } from './reloj';
 import { useSala } from './useSala';
 import { vioGuia } from './vistas';
 import { llevarCara } from './miCara';
+import { useLlevarColor } from './miColor';
 import { Cargando } from './perezosa';
 import { Entrada } from './pantallas/Entrada';
 import { Baraja, Crear, Espera, Explicando, Final, Guia, Historial, Mesa, OirSonidos, Rondas, Turnos, Ultima, UnCelular, pantallaDe } from './pantallas';
@@ -187,7 +188,8 @@ function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: str
     if (fase === 'jugando') Final.trae();
     if (fase === 'espera' && !vioGuia(tipo)) Guia.trae();
   }, [tipo, fase]);
-  const jugadores = estado?.jugadores, caras = useMemo(() => jugadores?.map(j => j.cara) ?? [], [jugadores]);
+  const jugadores = estado?.jugadores, miId = estado?.yo.id, colorNuevo = useLlevarColor(estado);
+  const gente = useMemo(() => comoSeVen((jugadores ?? []).map(q => (colorNuevo !== null && q.id === miId ? { ...q, color: colorNuevo } : q))), [jugadores, miId, colorNuevo]);
   useEffect(() => {
     void renovarAvisos();
     const ver = () => void quitarVistos(codigo);
@@ -196,7 +198,7 @@ function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: str
     return () => document.removeEventListener('visibilitychange', ver);
   }, [codigo]);
   return (
-    <Explicando value={falta}><CarasDeSala value={caras}>
+    <Explicando value={falta}><GenteDeSala value={gente}>
       {guia && <Guia key={`guia ${guia}`} tipo={guia} alTerminar={() => acabo(n => n + 1)} />}
       {estado && <Flotan estado={estado} ahora={conexion.ahora} />}
       {!conectado && <div className="sin-conexion" role="status">{T.sinConexion}</div>}
@@ -210,6 +212,6 @@ function SalaAbierta({ id, codigo, alSalir, entrarA }: { id: string; codigo: str
         : estado.sala.estado === 'jugando' && estado.mesa ? <Baraja key={estado.mesa.juego} estado={estado} mesa={estado.mesa} conexion={conexion} alSalir={alSalir} />
         : estado.sala.estado === 'jugando' ? <Mesa estado={estado} conexion={conexion} alSalir={alSalir} />
         : <Final estado={estado} conexion={conexion} alSalir={alSalir} entrarA={entrarA} />}
-    </CarasDeSala></Explicando>
+    </GenteDeSala></Explicando>
   );
 }

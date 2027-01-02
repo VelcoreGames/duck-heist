@@ -11,7 +11,7 @@ import { Filas } from '../piezas/Filas';
 import { NoGusta } from '../piezas/NoGusta';
 import { Repite, seOye, useLee } from '../piezas/Voz';
 import { leeRonda } from '../lectura';
-import { Cara } from '../piezas/Persona';
+import { Cara, useColores } from '../piezas/Persona';
 import { POR_LA_IZQUIERDA, bum, coloresDe, estalla, sacude, useDespedida } from '../efectos';
 import { completar, resultado } from '../rondas';
 import { esNuevo } from '../rondasNuevas';
@@ -23,13 +23,14 @@ import { G } from '../textosGente';
 import { H } from '../textosNoche';
 import { Reparte } from '../piezas/Tragos';
 import { useTic, type Conexion } from '../useSala';
-import { colorDe, letras, losDemas, textoLargo } from '../utiles';
+import { letras, losDemas, textoLargo } from '../utiles';
 import { Marcador } from './Marcador';
 import { Bomba, Explica, MINUTO } from './MiTurno';
 import { Tapada, finNuevo, tarjetaNueva, vistaNueva, type DeRonda, type QueRonda, type Vista } from './RondasNuevas';
 
 /** Los juegos por rondas: sale una carta, cada quien contesta en su celular y se revela a la vez. En algunos, primero una persona prepara o actúa. */
 export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado; ronda: Ronda; conexion: Conexion; alSalir: (m?: string) => void }) {
+  const color = useColores();
   const { sala, yo, jugadores } = estado;
   const { accion, ahora } = conexion;
   useTic(5000);
@@ -135,7 +136,7 @@ export function Rondas({ estado, ronda: r, conexion, alSalir }: { estado: Estado
   const puesto = marca.aqui === aqui && marca.valor !== null ? marca.valor : Number(mia ?? 50);
   const escala = r.juego !== 'sintonia' || !carta ? null : (
     <Escala extremos={extremos} meta={r.dato} valor={puesto} mover={r.fase === 'responder' && r.voy && !mio ? v => setMarca({ aqui, valor: v }) : undefined}
-      marcas={r.fase !== 'resultado' ? [] : r.respuestas.filter(a => a.fase === 'responder').map(a => ({ id: a.jugador, nombre: nombre(a.jugador), valor: Number(a.valor), color: colorDe(jugadores.findIndex(j => j.id === a.jugador)) }))} />
+      marcas={r.fase !== 'resultado' ? [] : r.respuestas.filter(a => a.fase === 'responder').map(a => ({ id: a.jugador, nombre: nombre(a.jugador), valor: Number(a.valor), color: color(jugadores.findIndex(j => j.id === a.jugador)) }))} />
   );
   const puesta = r.juego !== 'frase' ? null : r.fase === 'elegir' ? (mia ? Number(mia) : null) : r.jugue ?? (elegida.aqui === aqui ? elegida.carta : null);
   const faltan = losDemas(r.faltan, yo.id, jugadores).map(id => nombre(id));

@@ -46,7 +46,7 @@ export function TiraGente({ estado, conexion }: { estado: Estado; conexion: Cone
       <div className="entre"><h2 className="subtitulo">{G.yaJugaron}</h2>{faltan.length > 4 && <button type="button" className="chico" onClick={() => setTodos(true)}>{G.verTodos}</button>}</div>
       <div className="tira-gente">{faltan.slice(0, 12).map(q => (
         <button key={q.id} type="button" data-suena="" data-como={q.como ?? undefined} disabled={!!q.como} aria-label={q.como ? `${q.nombre}: ${q.como === 'no' ? G.ahoritaNo : G.enviada}` : G.invitarA(q.nombre)} onClick={e => { brinca(e.currentTarget.firstElementChild); void invitar([q]); }}>
-          <span className="tira-cara"><Cara i={q.id % 10} cual={q.cara ?? q.id % 20} grande />{q.como !== 'no' && <i><Icono de={q.como ? 'listo' : 'mas'} tam={14} /></i>}</span>
+          <span className="tira-cara"><Cara i={q.id % 10} cual={q.cara ?? q.id % 20} color={q.color ?? q.id % 10} grande />{q.como !== 'no' && <i><Icono de={q.como ? 'listo' : 'mas'} tam={14} /></i>}</span>
           <b>{q.nombre}</b><small>{q.como === 'no' ? G.ahoritaNo : q.como ? G.enviadaCorta : G.invitar}</small>
         </button>
       ))}</div>
@@ -61,7 +61,7 @@ export function TiraGente({ estado, conexion }: { estado: Estado; conexion: Cone
 const Lista = ({ gente, invitar, quitar }: { gente: Conocido[]; invitar: (a: Conocido[]) => void; quitar: (q: Conocido) => void }) => (
   <ul className="lista-gente">{gente.map(q => (
     <li key={q.id}>
-      <Cara i={q.id % 10} cual={q.cara ?? q.id % 20} /><span className="nombre"><b>{q.nombre}</b><small>{q.como === 'aqui' ? G.yaEsta : q.como === 'no' ? G.ahoritaNo : q.como ? G.enviada : G.jugaron(q.veces)}</small></span>
+      <Cara i={q.id % 10} cual={q.cara ?? q.id % 20} color={q.color ?? q.id % 10} /><span className="nombre"><b>{q.nombre}</b><small>{q.como === 'aqui' ? G.yaEsta : q.como === 'no' ? G.ahoritaNo : q.como ? G.enviada : G.jugaron(q.veces)}</small></span>
       {!q.como && <button type="button" className="chico" data-suena="" aria-label={G.invitarA(q.nombre)} onClick={() => invitar([q])}>{G.invitar}</button>}
       <button type="button" className="equis" aria-label={G.quitar(q.nombre)} onClick={() => quitar(q)}><Icono de="cerrar" tam={18} /></button>
     </li>

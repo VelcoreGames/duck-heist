@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { ESCALONES, tantos, vale } from './baraja';
 import { brinca, coloresDe, estalla, gira, grita, llega, sacude, trae, vuela } from './efectos';
+import { deDonde, yaCayo } from './sueltas';
 import type { Mesa } from './tipos';
 import { B } from './textosBaraja';
 import { J, castigos, dados } from './textosMesas';
@@ -11,9 +12,6 @@ import { J, castigos, dados } from './textosMesas';
 const dorso = () => { const n = document.createElement('span'); n.className = 'naipe dorso'; n.innerHTML = '<span class="naipe-papel"><span></span></span>'; return n; };
 /** Donde no hay mazo a la vista, las cartas salen de en medio de la fila de personas, de su tamaño. */
 const arribaDe = (e: Element | null) => { const c = e?.getBoundingClientRect(); return c && { x: c.left + c.width / 2, y: c.top + c.height / 2 }; };
-/** De dónde sale la carta que acabo de tocar: cuando el servidor contesta ya no está en mi mano. */
-let solte: DOMRect | null = null;
-export const soltar = (e: Element | null | undefined) => { solte = e?.getBoundingClientRect() ?? null; };
 
 /** Lo que alguien dice en la mesa, para que salga junto a su cara. */
 function dice(a: Mesa, m: Mesa, tragos: boolean): { quien: string; t: string; como: string }[] {
@@ -77,9 +75,14 @@ export function useEfectosMesa(marco: RefObject<HTMLElement | null>, m: Mesa, yo
       else if (zona === 'reclamo' || a?.cartas.has(`${zona} ${i} -1`)) gira(c, 120 + n * 160);
       // Las mías que se tapan ya las tenía enfrente.
       else if (zona === 'mia' && a && !otra && e.dataset.c!.endsWith(' -1')) gira(c, n * 90);
-      else if (de) { llega(e, de === yo && solte ? solte : de[0] === '.' ? r.querySelector(de) : cara(de), { dura: 400, alto: 36, giro: 50, espera: n * 40, alLlegar: () => brinca(c, 1.08) }); if (de === yo) solte = null; }
-      else trae(e, dorso(), mazo, base + Math.min(n, 12) * (zona === 'casa' ? 420 : zona === 'mesa' ? 190 : 75));
+      else if (de) {
+        // Las mías salen de donde las solté; las que traje con el dedo ya están casi en su lugar.
+        const s = deDonde(Number(e.dataset.c!.split(' ')[2]), de === yo), cae = () => brinca(c, 1.08);
+        if (s?.dedo) llega(e, s.r, { dura: 210, alto: 6, giro: 0, espera: n * 25, alLlegar: cae });
+        else llega(e, s?.r ?? (de[0] === '.' ? r.querySelector(de) : cara(de)), { dura: 400, alto: 36, giro: 50, espera: n * 40, alLlegar: cae });
+      } else { const s = deDonde(-1); trae(e, dorso(), s?.r ?? mazo, s ? 0 : base + Math.min(n, 12) * (zona === 'casa' ? 420 : zona === 'mesa' ? 190 : 75)); }
     }
+    if (a && a.m.paso !== m.paso) yaCayo();
     if (a && !otra && a.m.paso !== m.paso && !document.querySelector('dialog[open]')) {
       for (const [i, x] of dice(a.m, m, tragos).slice(0, 4).entries()) t.push(setTimeout(() => { grita(cara(x.quien), x.t, x.como); if (x.como === 'malo') sacude(cara(x.quien), 7); if (x.como === 'feliz') estalla(cara(x.quien), ['#ffc42e', '#fff'], 14); }, (m.fase === 'resultado' && a.m.fase !== 'resultado' ? 700 : 80) + i * 260));
       // Las fichas van de cada quien al centro, y al cerrar regresan a quien ganó.

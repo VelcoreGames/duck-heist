@@ -136,7 +136,7 @@ function mover(e: Element | null | undefined, cuadros: Keyframe[], o: KeyframeAn
   return !e || !e.animate || sinEfectos() ? null : e.animate(cuadros, { easing: 'ease-out', ...o });
 }
 /** La copia sale de su lugar, pero sigue siendo de su familia: de ahí toma sus colores. */
-const familia = (e: Element | null | undefined) => { const c = e?.closest('[class^="f-"], [class*=" f-"]'); return c ? [...c.classList].find(x => x.startsWith('f-'))! : ''; };
+export const familia = (e: Element | null | undefined) => { const c = e?.closest('[class^="f-"], [class*=" f-"]'); return c ? [...c.classList].find(x => x.startsWith('f-'))! : ''; };
 function poner(nodo: HTMLElement, r: DOMRect, en?: Element, clase = ''): HTMLElement {
   const e = document.createElement('div');
   e.className = clase;

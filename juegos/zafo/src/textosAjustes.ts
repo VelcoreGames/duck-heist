@@ -9,6 +9,8 @@ const EN: Partial<Record<Tipo, string>> = {
 const SIN_LARGO: Tipo[] = ['clasico', 'turbo', 'infinito', 'caliente', 'verdad', 'lobo', 'dudo'];
 export const conLargo = (t: Tipo) => !SIN_LARGO.includes(t);
 /** En estos la sala puede prender «Con ayuda». En los demás no hay nada que marcar. */
+/** Los de tener cartas en la mano: se juegan tocándolas o llevándolas con el dedo (`arrastra.ts`). */
+export const CON_MANO: Tipo[] = ['ultima', 'piedad', 'mentirosa', 'burro', 'presidente', 'conquian', 'rummy'];
 export const CON_AYUDA: Tipo[] = ['ultima', 'piedad', 'burro', 'presidente', 'conquian', 'rummy', 'loteria', 'poker'];
 
 /** Textos de lo que trae la 2.4: cuánto dura, la voz, la letra grande y las opiniones. */
@@ -19,7 +21,7 @@ export const A = {
   reglaLargo: (son: string) => `Esta partida es ${son.startsWith('a ') ? son : `de ${son}`}. Se puede hacer más corta o más larga en el menú, en "Cuánto dura".`,
   ajustes: 'Ajustes de este celular',
   // Con ayuda.
-  ayuda: 'Con ayuda', ayudaSi: 'El juego marca lo que puedes jugar.', ayudaNo: 'Nadie te dice qué jugar. Préndela si alguien apenas aprende.', reglaAyuda: (si: boolean) => (si ? 'Van con ayuda: el juego marca lo que puedes jugar.' : 'Van sin ayuda: el juego no te dice qué jugar. Si alguien apenas aprende, se prende en el menú, en "Con ayuda".'),
+  ayuda: 'Con ayuda', ayudaSi: 'El juego marca lo que puedes jugar.', ayudaNo: 'Nadie te dice qué jugar. Préndela si alguien apenas aprende.', reglaMano: 'Las cartas se juegan tocándolas o llevándolas con el dedo a la mesa.', reglaAyuda: (si: boolean) => (si ? 'Van con ayuda: el juego marca lo que puedes jugar.' : 'Van sin ayuda: el juego no te dice qué jugar. Si alguien apenas aprende, se prende en el menú, en "Con ayuda".'),
   ayudaDetalle: 'Vale para todos y se puede cambiar a media partida. Sirve en Última carta, Sin piedad, Burro castigado, Presidente, Conquián, Rummy 500, Lotería y Póker.',
   // La voz.
   voz: 'Leer en voz alta', vozSub: 'Este celular lee las preguntas. Con uno que lea, basta.', vozSolo: 'El celular lee las preguntas', otraVez: 'Leerla otra vez', vozPrueba: 'Listo. Yo leo las preguntas.',

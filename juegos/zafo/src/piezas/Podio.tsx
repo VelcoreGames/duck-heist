@@ -1,10 +1,10 @@
 import { useEffect, type CSSProperties } from 'react';
+import { sobre } from '../colores';
 import { confeti, estalla, useSube } from '../efectos';
 import { suena } from '../sonidos';
 import { T } from '../textos';
-import { colorDe } from '../utiles';
 import { Icono } from './Icono';
-import { Cara } from './Persona';
+import { Cara, useColores } from './Persona';
 
 /** Alguien en el podio. `i`: su lugar en la sala, de donde salen su color y su cara. */
 export interface EnPodio { id: string; nombre: string; i: number; puntos: number; lugar: number; yo?: boolean; detalle?: string; }
@@ -21,13 +21,14 @@ export function useFiesta(gane: boolean) {
 
 /** Los tres primeros suben en sus escalones, del tercero al primero; los demás van en lista. `chico`: cuando abajo va algo más. */
 export function Podio({ orden, chico = false }: { orden: EnPodio[]; chico?: boolean }) {
+  const color = useColores();
   // El primer lugar va al centro.
   const podio = orden.length > 2 ? [orden[1], orden[0], orden[2]] : orden, alto = { 1: 1, 2: 0.72, 3: 0.52 };
   return <>
     <div className="podio" data-chico={chico || undefined}>{podio.map(j => {
       const tarda = 3 - Math.min(j.lugar, 3);
       return (
-        <div key={j.id} className="escalon" style={{ '--alto': alto[j.lugar as 1 | 2 | 3] ?? alto[3], '--color': colorDe(j.i), animationDelay: `${tarda * 0.35}s` } as CSSProperties}>
+        <div key={j.id} className="escalon" style={{ '--alto': alto[j.lugar as 1 | 2 | 3] ?? alto[3], '--color': color(j.i), '--sobre': sobre(color(j.i)), animationDelay: `${tarda * 0.35}s` } as CSSProperties}>
           <span className="escalon-cara">{j.lugar === 1 && <span className="corona"><Icono de="corona" tam={34} /></span>}<Cara i={j.i} grande /></span><b className="nombre">{j.nombre}</b>
           <div className="barra"><Cuantos n={j.puntos} espera={tarda * 350 + 200} /><small>{T.lugar(j.lugar)}</small></div>
         </div>

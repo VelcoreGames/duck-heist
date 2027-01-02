@@ -1730,6 +1730,77 @@ await caso('opinión: una cara y unas palabras, llega sin nombre, y cómo va Zaf
   await ana.locator('.ficha-cuenta').click(); await ana.boton(/^Cómo va Zafo/).waitFor(); await ana.foto('n24-E3-perfil-chico', 500); await ana.boton(/^Cómo va Zafo/).click(); await ana.ver('Me gusta jugar con mi familia.'); await ana.foto('n24-E4-como-va-chico', 600); await ana.getByRole('heading', { name: 'Qué tan largas las escogen' }).scrollIntoViewIfNeeded(); await ana.foto('n24-E5-como-va-chico', 300); await ana.boton('Listo', { exact: true }).scrollIntoViewIfNeeded(); await ana.foto('n24-E6-como-va-chico', 300); await ana.boton('7 días', { exact: true }).click(); await ana.ver('El Impostor'); web.ajustes.google = false;
 });
 
+// ---------------------------------------------------------------- 0.2.6: llevar las cartas con el dedo y tu color
+
+/** Lleva algo con el dedo, de verdad: toca, se mueve por pasos y suelta. Con `antes` se mira a medio camino. Al final no queda nada en el aire. */
+async function lleva(p, de, a, { antes, regresa = false, queda = false } = {}) {
+  p.cdp ??= await p.context().newCDPSession(p); await de.waitFor(); await p.waitForTimeout(450); const centro = async l => { const r = await l.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; }, [x, y] = await centro(de), [X, Y] = Array.isArray(a) ? a : await centro(a);
+  const ev = (type, px, py) => p.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y: py }] });
+  await ev('touchStart', x, y); for (let k = 1; k <= 10; k++) { await ev('touchMove', x + ((X - x) * k) / 10, y + ((Y - y) * k) / 10); await p.waitForTimeout(18); }
+  await p.locator('.en-mano').waitFor({ timeout: 3000 }); await p.waitForTimeout(160); await antes?.(); await ev('touchEnd'); if (queda) return;
+  await p.waitForFunction(() => !document.querySelector('.en-mano, .se-fue, [data-suelta], [data-arrastra]'), null, { timeout: 6000 });
+  if (regresa) assert.ok(await de.isVisible());
+}
+const enElAire = p => p.locator('.en-mano > div').count(), enLaMano = p => p.locator('.manita button').count();
+
+await caso('con el dedo: última carta, fuera de lugar, la que no va, la buena, escoger color y tomar', async () => {
+  const { gente: [lupe, ana, beto], codigo } = await grupo('Última carta', ['Lupe', 'Ana', 'Beto']); await ana.ver('Mano 1 de 3'); const naipe = (p, n) => p.locator('.manita').getByRole('button', { name: n, exact: true });
+  await acomodarMesa(codigo, { manos: { Lupe: [12, 18, 52, 96, 100], Ana: [24, 26, 60], Beto: [72, 74, 76, 5] }, arriba: 36, color: 1, turno: 'Ana' }); await ana.ver('Te toca');
+  const d = ana.locator('.descarte'); await lleva(ana, naipe(ana, '2 de Luna'), [180, 620], { regresa: true }); assert.equal(await enLaMano(ana), 3); await ana.oye();
+  await lleva(ana, naipe(ana, '7 de Hoja'), d, { antes: async () => { assert.equal(await enElAire(ana), 1); assert.equal(await ana.locator('.descarte[data-encima]').count(), 1); await ana.foto('n26-D1-ultima-en-el-dedo-chico'); } });
+  await beto.ver('Te toca'); await beto.ver('Ana puso 7 de Hoja.'); assert.equal(await enLaMano(ana), 2); assert.ok((await ana.oye()).includes('escoge'));
+  await lleva(beto, naipe(beto, '3 de Corazón').or(naipe(beto, '1 de Sol')).first(), beto.locator('.descarte'), { regresa: true }); await beto.ver('Esa carta no va: tiene que ser del mismo color o número.'); assert.equal(await enLaMano(beto), 4);
+  await lleva(beto, beto.locator('.monton'), beto.locator('.manita'), { antes: () => beto.foto('n26-D2-ultima-tomar') }); await beto.waitForFunction(() => document.querySelectorAll('.manita button').length === 5);
+  await acomodarMesa(codigo, { manos: { Lupe: [12, 18, 52, 96, 100], Ana: [24, 26, 60], Beto: [72, 74, 76, 5] }, arriba: 36, color: 1, turno: 'Lupe' }); await lupe.ver('Te toca');
+  // La que cambia de color espera en la mesa mientras se escoge; si se arrepiente, regresa.
+  const suelta = async () => { await lleva(lupe, naipe(lupe, 'Cambia color'), lupe.locator('.descarte'), { queda: true }); await lupe.ver('¿Qué color sigue?'); assert.equal(await enElAire(lupe), 1); };
+  await lupe.waitForTimeout(500); await suelta(); await lupe.foto('n26-D3-ultima-color', 400); await lupe.keyboard.press('Escape'); await lupe.waitForFunction(() => !document.querySelector('.en-mano, .se-fue')); assert.equal(await enLaMano(lupe), 5);
+  await lupe.waitForTimeout(400); await suelta(); await lupe.getByRole('dialog').getByRole('button', { name: 'Hoja' }).click(); await ana.ver('Te toca'); await ana.ver(/Lupe puso Cambia color/); await lupe.waitForFunction(() => !document.querySelector('.en-mano, .se-fue')); assert.equal(await enLaMano(lupe), 4);
+  // Tocarlas sigue igual.
+  await naipe(ana, '7 de Hoja').click(); await beto.ver('Te toca');
+});
+
+await caso('con el dedo: burro, presidente, mentirosa y conquián', async () => {
+  const { gente: [lupe, ana, beto], codigo } = await grupo('Burro castigado', ['Lupe', 'Ana', 'Beto']); const naipe = (p, n) => p.locator('.manita').getByRole('button', { name: n, exact: true }), otro = async n => { await enMenu(lupe, 'Cambiar de juego'); await juegoDe(lupe, n).click(); await lupe.getByRole('dialog').waitFor({ state: 'detached' }); };
+  await ponerMesa(codigo, { turno: 'Lupe', monton: [21, 33, 5, 8, 12], asientos: { Lupe: { cartas: [9, 14] }, Ana: { cartas: [22, 30, 15] }, Beto: { cartas: [3, 4, 16] } } }); await lupe.ver('Abres tú. Tira la que quieras.');
+  await lleva(lupe, naipe(lupe, 'Rey de oros'), lupe.locator('.burro-pano')); await ana.ver('Tira una de oros. Si no tienes, toma del montón.'); await lleva(ana, ana.locator('.monton.mazo'), ana.locator('.manita'), { antes: () => ana.foto('n26-D4-burro-tomar-chico') }); await ana.waitForFunction(() => document.querySelectorAll('.manita button').length > 3);
+  await otro('Presidente'); await ponerMesa(codigo, { turno: 'Ana', mesa: INGLESAS('9h 9c'), dato: { n: 2, num: 6, quien: await idDe(codigo, 'Lupe'), pila: INGLESAS('9h 9c'), salieron: [], puestos: [], cambio: [] }, asientos: { Lupe: { cartas: INGLESAS('3s 3h 9s'), listo: false }, Ana: { cartas: INGLESAS('4s 4h 10s 10h js'), listo: false }, Beto: { cartas: INGLESAS('5s 6h ks'), listo: false } } });
+  await ana.ver('Tira 2 iguales más altas, o pasa.'); const pano = ana.locator('.presidente-pano'); await lleva(ana, naipe(ana, '10 de picas'), pano, { regresa: true }); await ana.ver('Tira la misma cantidad que hay en la mesa.'); await naipe(ana, '10 de picas').click();
+  await lleva(ana, naipe(ana, '10 de corazones'), pano, { antes: async () => { assert.equal(await enElAire(ana), 2, 'se van las dos'); await ana.foto('n26-D5-presidente-dos-chico'); } }); await beto.ver('Te toca'); assert.equal(await enLaMano(ana), 3);
+  await otro('Mentirosa'); await ponerMesa(codigo, { turno: 'Ana', asientos: { Lupe: { cartas: [0, 1, 2] }, Ana: { cartas: [3, 4, 5, 6, 7] }, Beto: { cartas: [8, 9, 10] } } }); await ana.ver('Te toca'); const quedan = await enLaMano(ana); await ana.locator('.manita button').nth(0).click(); await lleva(ana, ana.locator('.manita button').nth(2), ana.locator('.mentirosa-pano'), { antes: async () => { assert.equal(await enElAire(ana), 2); await ana.foto('n26-D6-mentirosa-chico'); } }); await ana.waitForFunction(n => document.querySelectorAll('.manita button').length === n - 2, quedan);
+  await otro('Conquián'); await ponerMesa(codigo, { turno: 'Ana', monton: ESPANOLAS('3o 7b 3b 4b'), asientos: { Ana: { cartas: ESPANOLAS('1o 2o 4c 4e 5b 6b 12o 12c') }, Lupe: { cartas: ESPANOLAS('7o 7c 10e 11e 1b 2b 3c 5c') } }, dato: { carta: null, tapada: true, origen: 'monton', de: await idDe(codigo, 'Ana'), quedan: 2, tirar: false, bajadas: {} } });
+  await ana.ver('Destapa tu carta'); const sale = ana.locator('.conquian-sale'); await lleva(ana, ana.locator('.monton-quedan'), sale); await ana.ver('Si te sirve, escoge las tuyas que van con ella. Si no, déjala pasar.');
+  // De una en una se quedan escogidas; ya con las dos, se bajan juntas.
+  await lleva(ana, naipe(ana, 'As de oros'), sale, { regresa: true }); assert.equal(await ana.locator('.manita [data-voy]').count(), 1); await naipe(ana, 'Dos de oros').click(); await lleva(ana, naipe(ana, 'Dos de oros'), sale, { antes: () => ana.foto('n26-D7-conquian-chico') }); await ana.ver('Bajaste juego. Ahora tira una.');
+  await lleva(ana, naipe(ana, 'Rey de copas'), sale); await lupe.ver('La tiró Ana');
+});
+
+await caso('con el dedo y por persona: rummy 500', async () => {
+  const { gente: [lupe, ana], codigo } = await grupo('Rummy 500', ['Lupe', 'Ana'], { modo: 'Pareja' }); await ana.ver('Mano 1'); const carta = (p, n) => p.locator('.manita').getByRole('button', { name: n, exact: true }), id = await idDe(codigo, 'Lupe');
+  await ponerMesa(codigo, { turno: 'Ana', mesa: INGLESAS('7h 2d kc 9d'), monton: INGLESAS('3s 8c jd 4d 6c 10h'), dato: { que: 'tomar', juegos: [{ c: INGLESAS('5h 6h 7s'.replace('7s', '4h')).sort((a, b) => a - b), de: [id, id, id] }], debe: null }, asientos: { Lupe: { cartas: INGLESAS('7s 7c 10s jc') }, Ana: { cartas: INGLESAS('kh ks qs qc 2c 9h as') } } });
+  await ana.ver('Toma una carta'); assert.deepEqual(await ana.locator('.ru-de h2').allInnerTexts(), ['Lupe']);
+  // Del pozo se vienen todas las de encima, y esa se queda debiendo.
+  await lleva(ana, ana.locator('.ru-pozo button').nth(2), ana.locator('.manita'), { antes: async () => { assert.equal(await enElAire(ana), 2); await ana.foto('n26-D8-rummy-pozo-chico'); } }); await ana.ver('Baja el rey de tréboles'); assert.equal(await enLaMano(ana), 9);
+  await lleva(ana, carta(ana, '2 de tréboles'), ana.locator('.ru-pozo'), { regresa: true }); await ana.ver('Primero baja la que tomaste de en medio del pozo.');
+  const mesa = ana.locator('.ru-juegos'); await carta(ana, 'Rey de tréboles').click(); await carta(ana, 'Rey de corazones').click(); await lleva(ana, carta(ana, 'Rey de picas'), mesa, { antes: () => ana.foto('n26-D9-rummy-bajar-chico') }); await ana.ver('Baja juegos o tira una'); await lupe.ver('Ana bajó 3 cartas: +30.');
+  assert.deepEqual(await ana.locator('.ru-de h2').allInnerTexts(), ['Lupe', 'Tú']); assert.deepEqual(await lupe.locator('.ru-de h2').allInnerTexts(), ['Ana', 'Tú']); assert.deepEqual(await ana.locator('.ru-juego').evaluateAll(l => l.map(e => e.dataset.i)), ['0', '1']);
+  assert.ok(await ana.locator('.ru-juego > span').first().evaluate(e => parseFloat(getComputedStyle(e).borderBottomWidth)) >= 6, 'la línea de color es más gruesa'); await ana.foto('n26-R1-rummy-por-persona-chico', 800); await lupe.foto('n26-R1-rummy-por-persona', 100); await cabe(ana, 'rummy por persona');
+  await lleva(ana, carta(ana, '2 de tréboles'), ana.locator('.ru-juego').first(), { regresa: true }); await ana.ver(/no queda/); await lleva(ana, carta(ana, '2 de tréboles'), ana.locator('.ru-pozo')); await lupe.ver('Toma una carta');
+  await lleva(lupe, lupe.locator('.ru-mazo'), lupe.locator('.manita')); await lupe.ver(/^Te salió/); assert.equal(await enLaMano(lupe), 5);
+});
+
+await caso('tu color: se escoge en los ajustes, así te ven todos, y si otra persona llegó antes con ese te toca uno parecido', async () => {
+  const lupe = await celular('Lupe', { tam: 'chico' }), ana = await celular('Ana'), beto = await celular('Beto'), fondo = (p, n) => p.locator('.gente li', { hasText: n }).locator('.cara').first().evaluate(e => getComputedStyle(e).backgroundColor), ROJO = 'rgb(255, 74, 92)', AZUL = 'rgb(77, 141, 255)';
+  await lupe.goto(DIR); await lupe.boton(/^Tu color/).click(); assert.equal(await lupe.locator('.colores-mios button').count(), 12); await lupe.ver('Escoge tu favorito y con ese sales en todos los juegos.'); await lupe.boton('Rojo', { exact: true }).click(); await lupe.ver('Con este sales en todos los juegos.'); await lupe.foto('n26-C1-tu-color-chico', 500); await lupe.boton('Cerrar').click(); await lupe.boton(/^Tu color/).getByText('Rojo').waitFor();
+  const codigo = await crearSala(lupe, { juego: 'Yo nunca', modo: 'Amigos' }); await entrar(ana, codigo); await entrar(beto, codigo); await ana.waitForFunction(r => getComputedStyle(document.querySelector('.gente li .cara')).backgroundColor === r, ROJO); assert.equal(await fondo(beto, 'Lupe'), ROJO);
+  // Ana también quiere el rojo: se lo queda Lupe, que llegó antes.
+  await ana.boton(/^Cambiar tu cara y tu color/).click(); await ana.boton('Rojo', { exact: true }).click(); await ana.ver('Lupe llegó antes con el rojo. En esta sala sales con el naranja.'); await ana.foto('n26-C2-ya-lo-trae', 600); await ana.boton('Cerrar').click(); await beto.waitForFunction(() => getComputedStyle([...document.querySelectorAll('.gente li')].find(l => l.textContent.includes('Ana')).querySelector('.cara')).backgroundColor === 'rgb(255, 130, 40)'); assert.equal(await fondo(lupe, 'Lupe'), ROJO);
+  // A media partida, desde el menú, y se ve en la tira y en el marcador de todos.
+  await lupe.boton('Empezar').click(); await beto.boton('Yo sí').waitFor(); await enMenu(beto, /^Tu color/); await beto.boton('Azul', { exact: true }).click(); await beto.boton('Cerrar').last().click(); await beto.waitForFunction(() => document.querySelectorAll('dialog[open]').length < 2); if (await beto.boton('Cerrar').count()) await beto.boton('Cerrar').click(); await ana.boton('Marcador').click(); await ana.waitForFunction(a => [...document.querySelectorAll('.cara')].some(e => getComputedStyle(e).backgroundColor === a), AZUL); await ana.foto('n26-C3-marcador', 500);
+  // En la siguiente sala entra ya con el suyo, sin volver a escogerlo.
+  const otra = await crearSala(ana, { juego: 'Yo nunca', modo: 'Amigos' }); await entrar(beto, otra); await ana.waitForFunction(a => [...document.querySelectorAll('.gente .cara')].some(e => getComputedStyle(e).backgroundColor === a), AZUL); assert.equal(await fondo(beto, 'Ana'), ROJO); await beto.foto('n26-C4-otra-sala', 400);
+});
+
 await navegador.close(); await completo?.close(); await web.parar(); await db.parar(); rmSync(compilado, { recursive: true, force: true });
 console.log(fallas.length ? `\n${fallas.length} fallas:\n- ${fallas.join('\n- ')}` : '\nTodo bien.');
 process.exit(fallas.length ? 1 : 0);

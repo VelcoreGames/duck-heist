@@ -1,4 +1,5 @@
 // Lo que este celular recuerda de quien juega: su cara, sus favoritos, lo último que jugó y con cuántos. No sale de aquí.
+import { COLORES } from './colores.ts';
 import { CARAS } from './dibujos/caras.ts';
 import { MODOS, esCaliente } from './textos.ts';
 import type { Largo, Tipo } from './tipos';
@@ -19,6 +20,10 @@ export function caraGuardada(): number {
   return nueva;
 }
 export const guardarCara = (n: number) => guardar(CARA, n);
+const COLOR = 'mdu_color';
+/** El color con el que me ven en todas las salas. Mientras no escoja, vacío: toca el del lugar. */
+export const colorGuardado = () => { const n = leer<unknown>(COLOR, null); return typeof n === 'number' && COLORES[n] ? n : null; };
+export const guardarColor = (n: number) => guardar(COLOR, n);
 const NOMBRE = 'mdu_nombre'; // va sin comillas, como se guardó siempre
 export const nombreGuardado = () => { try { return localStorage.getItem(NOMBRE) ?? ''; } catch { return ''; } };
 export const guardarNombre = (n: string) => { try { localStorage.setItem(NOMBRE, n.trim()); } catch { /* opcional */ } };

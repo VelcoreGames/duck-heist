@@ -6,7 +6,7 @@ import { CambiarJuego, HojaCambiar } from '../piezas/ListaModos';
 import { MenuSala } from '../piezas/MenuSala';
 import { PanelEquipos } from '../piezas/Equipos';
 import { HojaNoche, TablaNoche } from '../piezas/Noche';
-import { Cara } from '../piezas/Persona';
+import { Cara, useColores } from '../piezas/Persona';
 import { TuOpinion } from '../piezas/Opinion';
 import { Podio, useFiesta, type EnPodio } from '../piezas/Podio';
 import { Presumir } from '../piezas/Presumir';
@@ -20,7 +20,7 @@ import { F } from '../textosFamilia';
 import { H } from '../textosNoche';
 import { N } from '../textosNuevos';
 import type { Conexion } from '../useSala';
-import { colorDe, lugares } from '../utiles';
+import { lugares } from '../utiles';
 import { Falla } from '../piezas/Falla';
 
 interface Props { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void; entrarA: (id: string, codigo: string) => void; }
@@ -42,9 +42,10 @@ function useHacer(conexion: Conexion, sala: string) {
 }
 const enPodio = (orden: (Jugador & { lugar: number })[], { jugadores, yo }: Estado, detalle?: (j: Jugador) => string): EnPodio[] => orden.map(j => ({ id: j.id, nombre: j.nombre, i: jugadores.findIndex(x => x.id === j.id), puntos: j.puntos, lugar: j.lugar, yo: j.id === yo.id, detalle: detalle?.(j) }));
 /** Para la imagen los nombres van siempre completos: "Ganó Ana", no "Ganaste". */
-const paraImagen = (orden: EnPodio[], { jugadores }: Estado) => orden.map(j => ({ nombre: j.nombre, puntos: j.puntos, lugar: j.lugar, color: colorDe(j.i), cara: jugadores[j.i]?.cara ?? j.i }));
+const paraImagen = (orden: EnPodio[], { jugadores }: Estado, colorDe: (i: number) => string) => orden.map(j => ({ nombre: j.nombre, puntos: j.puntos, lugar: j.lugar, color: colorDe(j.i), cara: jugadores[j.i]?.cara ?? j.i }));
 
 function FinJuego({ estado, conexion, alSalir, entrarA }: Props) {
+  const colorDe = useColores();
   const { sala, yo, jugadores, noche } = estado;
   const { error, ocupado, hacer } = useHacer(conexion, sala.id);
   const juntos = esJuntos(sala.tipo), caliente = esCaliente(sala.tipo);
@@ -85,7 +86,7 @@ function FinJuego({ estado, conexion, alSalir, entrarA }: Props) {
         {/* De los calientes no se enseña el nombre ni se hace imagen. */}
         {!caliente && <div className="de-que">
           <span className={`modo-icono f-${modoDe(sala.tipo).color}`}><IconoModo tipo={sala.tipo} /></span><b>{modoDe(sala.tipo).t}</b><Estrella tipo={sala.tipo} />
-          {!platica && <span onClickCapture={esperen}><Presumir clase="boton chica blanco" que={{ tipo: sala.tipo, titulo: deTodos, gente: paraImagen(podio, estado) }} /></span>}
+          {!platica && <span onClickCapture={esperen}><Presumir clase="boton chica blanco" que={{ tipo: sala.tipo, titulo: deTodos, gente: paraImagen(podio, estado, colorDe) }} /></span>}
         </div>}
         {/* Un juego que se dejó sin puntos no sumó nada. */}
         {conTabla && <section className="panel noche"><div className="entre"><h2 className="subtitulo">{H.tabla}</h2><button type="button" className="chico" disabled={ocupado} onClick={() => hacer('noche', { p_accion: 'campeon' })}>{H.terminarNoche}</button></div><TablaNoche estado={estado} conUltimo={conPuntos} /></section>}
@@ -126,6 +127,7 @@ function Sigue({ estado: { sala, noche, jugadores, yo }, tipo, ahora, ocupado, j
 
 /** Quién ganó la noche completa. */
 function FinNoche({ estado, conexion, alSalir }: Props) {
+  const colorDe = useColores();
   const { sala, yo, jugadores, noche } = estado, juegos = noche!.juegos;
   const { error, ocupado, hacer } = useHacer(conexion, sala.id);
   const orden = useMemo(() => tablaNoche(jugadores, { juegos }), [jugadores, juegos]), primeros = orden.filter(j => j.lugar === 1), gane = primeros.some(j => j.id === yo.id);
@@ -146,7 +148,7 @@ function FinNoche({ estado, conexion, alSalir }: Props) {
         <section className="panel noche"><ol className="jugados">{juegos.map((j, i) => <li key={i}><span className={`modo-icono f-${modoDe(j.tipo).color}`}><IconoModo tipo={j.tipo} /></span><span><b>{modoDe(j.tipo).t}</b><small>{nombres(j.puntos)}</small></span></li>)}</ol></section>
         <div className="pie en-columna">
           {error && <Falla>{error}</Falla>}
-          <div className="opciones"><Presumir clase="boton amarillo" que={{ tipo: null, titulo: deTodos, sub: H.jugaron(juegos.length), gente: paraImagen(podio, estado) }} />
+          <div className="opciones"><Presumir clase="boton amarillo" que={{ tipo: null, titulo: deTodos, sub: H.jugaron(juegos.length), gente: paraImagen(podio, estado, colorDe) }} />
           <button type="button" className="boton oscuro" onClick={() => setOtra(true)}>{H.otraNoche}</button></div>
           <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer('noche', { p_accion: 'seguir' })}>{H.sigamos}</button>
         </div>

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { sobre } from '../colores';
 import { R } from '../textos';
 import { acomodar, type Marca } from '../utiles';
 
@@ -17,7 +18,7 @@ export function Escala({ extremos, meta = null, valor = null, mover, marcas = []
         {meta !== null && <b className="escala-meta" style={{ left: `${meta}%` }} />}
         {mover && valor !== null && <input type="range" min={0} max={100} value={valor} aria-label={R.dondeVa} aria-valuetext={`${valor} de 100, de ${extremos[0]} a ${extremos[1]}`} onChange={e => mover(Number(e.target.value))} />}
       </div>
-      {pisos > 0 && <div className="escala-gente" style={{ height: pisos * 34 }}>{puestas.map(m => <span key={m.id} role="img" aria-label={R.marcaDe(m.nombre, m.valor)} style={{ left: `${m.valor}%`, top: m.piso * 34, background: m.color } as CSSProperties}>{m.nombre.slice(0, 1).toUpperCase()}</span>)}</div>}
+      {pisos > 0 && <div className="escala-gente" style={{ height: pisos * 34 }}>{puestas.map(m => <span key={m.id} role="img" aria-label={R.marcaDe(m.nombre, m.valor)} style={{ left: `${m.valor}%`, top: m.piso * 34, background: m.color, color: sobre(m.color) } as CSSProperties}>{m.nombre.slice(0, 1).toUpperCase()}</span>)}</div>}
       <div className="escala-extremos"><span>{extremos[0]}</span><span>{extremos[1]}</span></div>
     </div>
   );

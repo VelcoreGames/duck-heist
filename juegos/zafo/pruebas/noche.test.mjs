@@ -109,6 +109,16 @@ test('en la sala de espera también se arma la lista, y el juego que se escoge s
   const e = await a.llamar('estado', { p_sala: sala, p_rev: null }); assert.equal(e.sala.tipo, 'bomba'); assert.deepEqual(e.noche.lista, ['probable']);
 });
 
+test('color: cada quien guarda su favorito, aunque otra persona ya lo traiga, y lo ven también quienes ya jugaron juntos', async () => {
+  const j = await partida(db, { tipo: 'nunca', modo: 'amigos', duracion: 'noche', nombres: ['Lu', 'An', 'Be'] }), [a, b] = j.gente, colores = async () => (await a.estado()).jugadores.map(x => x.color);
+  assert.deepEqual(await colores(), [null, null, null], 'sin escoger va vacío');
+  await bien(a.llamar('color', { p_sala: j.sala, p_color: 8 })); await bien(b.llamar('color', { p_sala: j.sala, p_color: 8 })); assert.deepEqual(await colores(), [8, 8, null]);
+  const { rev } = await a.estado(); await bien(b.llamar('color', { p_sala: j.sala, p_color: 8 })); assert.equal((await a.estado()).rev, rev, 'si es el mismo no avisa a nadie');
+  for (const x of [-1, 12, null]) await codigo(a.llamar('color', { p_sala: j.sala, p_color: x }), 'datos_invalidos');
+  const c = await db.persona(); await codigo(c.llamar('color', { p_sala: j.sala, p_color: 1 }), 'no_estas');
+  const { gente } = await bien(b.llamar('gente', {})); assert.equal(gente.find(q => q.nombre === 'Lu').color, 8); assert.equal(gente.find(q => q.nombre === 'Be').color, null);
+});
+
 test('caras: cada quien entra con una distinta, la cambia, y no se puede tomar la de otra persona', async () => {
   const j = await partida(db, { tipo: 'nunca', modo: 'amigos', duracion: 'noche', nombres: ['Lu', 'An', 'Be', 'Ca', 'Da', 'El', 'Fe', 'Gu', 'Hu', 'In'] }), [a, b] = j.gente;
   const caras = async () => (await a.estado()).jugadores.map(x => x.cara), c = await caras();

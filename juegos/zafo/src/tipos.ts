@@ -203,7 +203,7 @@ export interface Jugador {
   id: string; nombre: string; puntos: number; cumplidas: number; cartas: number; pendientes: number;
   escudo: boolean; creador: boolean; activo: boolean; aceptaPicantes: boolean; sinAlcohol: boolean;
   /** El dibujo que escogió, y la última reacción que mandó. */
-  cara: number | null; gesto: { n: number; en: string } | null;
+  cara: number | null; /** Su color favorito; vacío si no ha escogido. */ color?: number | null; gesto: { n: number; en: string } | null;
   /** Su equipo, si juegan así: 0 es Sol y 1 es Luna. */
   bando: 0 | 1 | null;
 }
@@ -239,15 +239,15 @@ export interface Estado {
   rev: number; ahora: string; sala: Sala; yo: Yo; jugadores: Jugador[]; mano: EnMano[]; jugadas: Jugada[];
   ronda?: Ronda | null; ultima?: Ultima | null; mesa?: Mesa | null; noche?: Noche;
   /** A quiénes se invitó con un toque y todavía no entran. `no`: dijo que ahorita no. Solo viene en la espera. */
-  invitados?: { nombre: string; cara: number | null; no: boolean }[];
+  invitados?: { nombre: string; cara: number | null; color?: number | null; no: boolean }[];
 }
 /** Alguien con quien ya jugué. `como`: cómo va en la sala por la que pregunté. `deAntes`: jugó la última vez. `avisa`: le suena el celular. */
-export interface Conocido { id: number; nombre: string; cara: number | null; veces: number; ultima: string; deAntes: boolean; avisa: boolean; como: 'aqui' | 'no' | 'invitada' | null; }
+export interface Conocido { id: number; nombre: string; cara: number | null; color?: number | null; veces: number; ultima: string; deAntes: boolean; avisa: boolean; como: 'aqui' | 'no' | 'invitada' | null; }
 /** Una invitación que me hicieron y todavía sirve. `nombre`: con el que ya me conoce quien invita. */
-export interface Invitacion { id: number; codigo: string; sala: string | null; tipo: Tipo; estado: Sala['estado']; van: number; de: string; cara: number | null; nombre: string; }
+export interface Invitacion { id: number; codigo: string; sala: string | null; tipo: Tipo; estado: Sala['estado']; van: number; de: string; cara: number | null; color?: number | null; nombre: string; }
 /** Lo jugado: quién gana más, en qué es mejor cada quien y las últimas partidas. */
 export interface Historial {
-  gente: { yo: boolean; nombre: string; cara: number | null; jugo: number; gano: number; noches: number; mejor: { tipo: Tipo; gano: number } | null }[];
+  gente: { yo: boolean; nombre: string; cara: number | null; color?: number | null; jugo: number; gano: number; noches: number; mejor: { tipo: Tipo; gano: number } | null }[];
   partidas: { id: number; tipo: Tipo | 'noche'; sala: string | null; jugada: string; gente: { yo: boolean; nombre: string; cara: number | null; puntos: number; gano: boolean }[] }[];
 }
 export interface ResumenSala {

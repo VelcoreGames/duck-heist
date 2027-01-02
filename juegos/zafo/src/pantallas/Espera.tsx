@@ -14,7 +14,7 @@ import { Guia } from '../pantallas';
 import { G } from '../textosGente';
 import { vioGuia } from '../vistas';
 import { NombreSala } from '../piezas/NombreSala';
-import { Cara } from '../piezas/Persona';
+import { Cara, useColores } from '../piezas/Persona';
 import { BotonCara } from '../piezas/Caras';
 import { HojaNoche, comoVaNoche } from '../piezas/Noche';
 import { HojaPropias } from '../piezas/Propias';
@@ -33,7 +33,6 @@ import { EN_EQUIPOS, R, T, comoVa, esCaliente, esJuntos, maximoDe, mensajeError,
 import { F } from '../textosFamilia';
 import { M } from '../textosNuevos';
 import type { Conexion } from '../useSala';
-import { colorDe } from '../utiles';
 
 export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion: Conexion; alSalir: (m?: string) => void }) {
   const { sala, yo, jugadores } = estado;
@@ -51,12 +50,13 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
   const faltaAceptar = caliente && !jugadores.every(j => j.aceptaPicantes);
 
   // A quien acaba de entrar se le recibe con fiesta.
+  const color = useColores();
   const estaban = useRef(new Set(jugadores.map(j => j.id)));
   useEffect(() => {
     const nuevos = jugadores.filter(j => !estaban.current.has(j.id));
     estaban.current = new Set(jugadores.map(j => j.id));
     // Cuando su renglón ya casi termina de crecer, para que salga de su cara y no de a medio camino.
-    if (nuevos.length) setTimeout(() => nuevos.forEach(j => estalla(document.querySelector(`[data-j="${j.id}"] .cara`), [colorDe(jugadores.indexOf(j)), '#fff', '#ffc42e'], 24)), 260);
+    if (nuevos.length) setTimeout(() => nuevos.forEach(j => estalla(document.querySelector(`[data-j="${j.id}"] .cara`), [color(jugadores.indexOf(j)), '#fff', '#ffc42e'], 24)), 260);
   }, [jugadores]);
 
   const hacer = async (funcion: string, args: Record<string, unknown> = {}) => {
@@ -95,14 +95,14 @@ export function Espera({ estado, conexion, alSalir }: { estado: Estado; conexion
         <ul className="gente">
           {jugadores.map((j, i) => (
             <li key={j.id} data-j={j.id} data-largo={Array.from(j.nombre).length > 8 || undefined}>
-              {j.id === yo.id ? <BotonCara va={cara.va} i={i} ocupadas={cara.ocupadas} escoger={n => void cara.escoger(n)} /> : <Cara i={i} />}
+              {j.id === yo.id ? <BotonCara va={cara.va} i={i} mia={estado} ocupadas={cara.ocupadas} escoger={n => void cara.escoger(n)} /> : <Cara i={i} />}
               <span className="nombre">{j.id === yo.id ? T.tu(j.nombre) : j.nombre}</span>
               {sala.soyCreador && j.id !== yo.id && <button type="button" className="equis" aria-label={T.sacar(j.nombre)} onClick={() => hacer('sacar', { p_jugador: j.id })}>
                 <Icono de="cerrar" tam={18} />
               </button>}
             </li>
           ))}
-          {estado.invitados?.map((q, i) => <li key={`i${i}`} className="por-llegar" data-no={q.no || undefined}><Cara i={jugadores.length + i} cual={q.cara ?? undefined} /><span className="nombre"><b>{q.nombre}</b><small>{q.no ? G.ahoritaNo : G.faltaQue}</small></span></li>)}
+          {estado.invitados?.map((q, i) => <li key={`i${i}`} className="por-llegar" data-no={q.no || undefined}><Cara i={jugadores.length + i} cual={q.cara ?? undefined} color={q.color ?? undefined} /><span className="nombre"><b>{q.nombre}</b><small>{q.no ? G.ahoritaNo : G.faltaQue}</small></span></li>)}
           {Array.from({ length: Math.max(faltan, 0) }, (_, i) => <li key={i} className="lugar-vacio" aria-hidden="true"><Icono de="mas" tam={20} />{T.lugarVacio}</li>)}
         </ul>
         <TiraGente estado={estado} conexion={conexion} />

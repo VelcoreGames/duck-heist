@@ -20,9 +20,6 @@ export function tiempoRestante(hasta: string | null, ahora: number): string {
   return `${d} días`;
 }
 
-const COLORES = ['#ffc42e', '#ff9fb1', '#8fb4ff', '#36cc80', '#ff8432', '#c3a6ff', '#ffe08a', '#7fe3d4', '#ffb27d', '#e6dbf0'];
-export const colorDe = (i: number) => COLORES[((i % COLORES.length) + COLORES.length) % COLORES.length];
-
 /** Lugares del podio: quien empata comparte lugar. */
 export function lugares(jugadores: Jugador[]): (Jugador & { lugar: number })[] {
   const orden = jugadores.filter(j => j.activo).sort((a, b) => b.puntos - a.puntos || b.cumplidas - a.cumplidas);

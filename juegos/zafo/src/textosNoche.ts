@@ -6,7 +6,10 @@ const juegos = (n: number) => (n === 1 ? '1 juego' : `${n} juegos`);
 /** Textos de la noche de juegos, ¿Qué jugamos?, las caras, las reacciones, las preguntas del grupo y presumir. */
 export const H = {
   // Caras y reacciones.
-  tuCara: 'Tu cara', tuCaraSub: 'Así te ven los demás', cambiarCara: 'Cambiar tu cara', escogeCara: 'Escoge tu cara', ocupada: (t: string) => `${t}, ya la trae alguien`,
+  tuCara: 'Tu cara', tuCaraYColor: 'Tu cara y tu color', tuCaraSub: 'Así te ven los demás', cambiarCara: 'Cambiar tu cara', cambiarLoTuyo: 'Cambiar tu cara y tu color', escogeCara: 'Escoge tu cara', asiTeVen: 'Así te ven',
+  tuColor: 'Tu color', tuColorCorto: 'Así sales en todos los juegos', escogeColor: 'Escoge tu favorito', tuColorSub: 'Con este sales en todos los juegos.', sinColor: 'Escoge tu favorito y con ese sales en todos los juegos.',
+  colorDeOtra: (n: string, c: string, toca: string) => `${n} llegó antes con el ${c.toLowerCase()}. En esta sala sales con el ${toca.toLowerCase()}.`,
+  ocupada: (t: string) => `${t}, ya la trae alguien`,
   reaccionar: 'Mandar una reacción', reacciones: 'Reacciones', reacciono: (n: string, g: string) => `${n}: ${g}`,
   // La noche.
   noche: 'Noche de juegos', nocheSub: 'Hagan su lista y los puntos se van sumando', nocheVa: (n: number) => `Van ${juegos(n)}`, tabla: 'Así va la noche', juegos, mas: (n: number) => `+${n}`, gano: (n: number) => (n === 1 ? 'Ganó 1 juego' : `Ganó ${juegos(n)}`),

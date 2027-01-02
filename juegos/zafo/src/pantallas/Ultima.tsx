@@ -6,6 +6,8 @@ import { Carta } from '../piezas/Carta';
 import { Hoja } from '../piezas/Hoja';
 import { Dorso, Figura, Naipe } from '../piezas/Naipe';
 import { Cara } from '../piezas/Persona';
+import { useArrastre } from '../arrastra';
+import { deDonde, soltar, yaCayo } from '../sueltas';
 import { aro, brinca, chorro, coloresDe, confeti, daVuelta, estalla, grita, llega, sacude, trae, useAcomodo, vuela, type Lugar } from '../efectos';
 import { viajes } from '../movimientos';
 import { PALOS, daDe, nombreNaipe, ordenar, paloDe, sePuede, sigueEn, valorDe } from '../naipes';
@@ -31,8 +33,8 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
   const [pide, setPide] = useState<{ naipe: number; color: number | null } | null>(null);
   const tira = useRef<HTMLOListElement>(null), mesa = useRef<HTMLDivElement>(null), manita = useRef<HTMLDivElement>(null);
   const antes = useRef<Mesa | null>(null);
-  // De dónde sale la carta que acabo de tocar: cuando el servidor contesta ya no está en mi mano.
-  const solte = useRef<{ naipe: number; de: DOMRect } | null>(null);
+  // Mientras escoge color o a quién, la carta que trajo con el dedo espera en la mesa.
+  const espera = useRef<((bien: boolean) => void) | null>(null), contesta = (bien: boolean) => { espera.current?.(bien); espera.current = null; };
   const [voy, setVoy] = useState<number | null>(null);
 
   const nombre = (id: string | null) => jugadores.find(j => j.id === id)?.nombre ?? '';
@@ -44,7 +46,8 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
   const toca = (n: number) => (sala.ayuda ? sirve(n) : mio && (u.robada === null || u.robada === n));
   const hayQueTomar = sala.ayuda && mio && u.robada === null && !u.mias.some(sirve);
 
-  useEffect(() => { setPide(null); }, [u.mano, u.turno, u.fase]);
+  const dejar = () => { setPide(null); contesta(false); };
+  useEffect(dejar, [u.mano, u.turno, u.fase]);
   useEffect(() => { if (u.fase === 'resultado') window.scrollTo(0, 0); }, [u.fase, u.mano]);
   // Con mucha gente la tira se recorre sola para que se vea a quién le toca.
   useEffect(() => { tira.current?.querySelector('[data-turno]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }, [u.turno]);
@@ -62,20 +65,21 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
     const especiales = ['canto', 'fuera', 'pila'], conFuerza = !!v.puso && !!v.grita && !especiales.includes(v.grita.que);
     if (v.puso) {
       const arriba = q("[data-lugar='0']"), mio = v.puso.quien === yo.id;
-      const de: Lugar = mio && solte.current?.naipe === v.puso.naipe ? solte.current.de : cara(v.puso.quien) ?? tira.current;
-      cae = 400;
-      llega(arriba, de, { dura: cae, alto: mio ? 40 : 10, giro: mio ? -24 : 60, alLlegar: () => {
+      const s = mio ? deDonde(v.puso.naipe) : null, de: Lugar = s?.r ?? cara(v.puso.quien) ?? tira.current;
+      cae = s?.dedo ? 210 : 400;
+      llega(arriba, de, { dura: cae, alto: s?.dedo ? 6 : mio ? 40 : 10, giro: s?.dedo ? 0 : mio ? -24 : 60, alLlegar: () => {
         const c = arriba?.querySelector('.naipe'), especial = conFuerza;
         aro(c, coloresDe(c)[0], especial ? 150 : 60);
         if (especial) { sacude(mesa.current, v.grita!.que === 'debes' ? 13 : 7); estalla(c, coloresDe(c), v.grita!.que === 'debes' ? 34 : 18); }
         else chorro(c, { cuantos: 7, colores: coloresDe(c), fuerza: [110, 260], g: 500, tam: [6, 10] });
       } });
     }
-    solte.current = null;
     for (const { quien, n } of v.tomaron) if (quien !== yo.id) for (let i = 0; i < Math.min(n, 4); i++) vuela(monton, monton, cara(quien), { espera: cae + 80 + i * 130, dura: 420, giro: 90, alLlegar: () => brinca(cara(quien)) });
     for (const [de, a] of v.cambian) for (let i = 0; i < Math.min(3, u.cuantas[a] ?? 0); i++) vuela(monton, cara(de), cara(a), { espera: cae + 120 + i * 90, dura: 620, alto: 60, giro: 180, alLlegar: i ? undefined : () => brinca(cara(a)) });
     const mano = v.cambian.find(([, a]) => a === yo.id);
-    v.mias.slice(0, 12).forEach((n, i) => trae(mia(n), monton, mano ? cara(mano[0]) : monton, cae + (mano ? 260 + i * 45 : 60 + i * 130)));
+    const tapada = deDonde(-1);
+    yaCayo();
+    v.mias.slice(0, 12).forEach((n, i) => (tapada && !i ? trae(mia(n), monton, tapada.r) : trae(mia(n), monton, mano ? cara(mano[0]) : monton, cae + (mano ? 260 + i * 45 : 60 + i * 130))));
     const t = v.grita && setTimeout(() => {
       const { quien, que, n } = v.grita!;
       if (que === 'voltea') { daVuelta(q('.descarte'), u.sentido); for (const c of tira.current?.querySelectorAll('.cara') ?? []) brinca(c, 1.18); }
@@ -91,22 +95,27 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
   }, [u.mano, u.paso, u.fase]);
 
   const hacer = async (que: Accion, { naipe = null, color = null, para = null }: { naipe?: number | null; color?: number | null; para?: string | null } = {}) => {
-    if (ocupado) return;
+    if (ocupado) return false;
     setOcupado(true); setPide(null);
-    try { await accion('ultima', { p_sala: sala.id, p_paso: u.paso, p_accion: que, p_naipe: naipe, p_color: color, p_para: para }); }
-    catch (e) { avisar({ texto: mensajeError(codigoDe(e)), malo: true }); }
+    try { await accion('ultima', { p_sala: sala.id, p_paso: u.paso, p_accion: que, p_naipe: naipe, p_color: color, p_para: para }); return true; }
+    catch (e) { avisar({ texto: mensajeError(codigoDe(e)), malo: true }); return false; }
     finally { setOcupado(false); setVoy(null); }
   };
   const otros = u.orden.filter(id => id !== yo.id);
-  const jugar = (naipe: number, color: number | null = null, para: string | null = null) => {
+  /** Dice si se pudo. Cuando falta escoger algo, contesta hasta que lo escogen. */
+  const jugar = (naipe: number, color: number | null = null, para: string | null = null): boolean | Promise<boolean> => {
     const c = manita.current?.querySelector(`[data-k="${naipe}"]`);
-    if (!sePuede(u, naipe)) { avisar({ texto: mensajeError(u.pila > 0 ? 'no_alcanza' : 'no_se_puede'), malo: true }); sacude(c, 7); return; }
-    if (c) solte.current = { naipe, de: c.getBoundingClientRect() };
+    if (!sePuede(u, naipe)) { avisar({ texto: mensajeError(u.pila > 0 ? 'no_alcanza' : 'no_se_puede'), malo: true }); sacude(c, 7); return false; }
+    soltar(c);
     const aAlguien = valorDe(naipe) === 14 || (piedad && valorDe(naipe) === 7 && u.mias.length > 1);
-    if ((paloDe(naipe) === null && color === null) || (aAlguien && !para && otros.length > 1)) return setPide({ naipe, color });
+    if ((paloDe(naipe) === null && color === null) || (aAlguien && !para && otros.length > 1)) { setPide({ naipe, color }); return new Promise(r => { espera.current ??= r; }); }
     if (paloDe(naipe) !== null) setVoy(naipe);
-    void hacer('jugar', { naipe, color, para: aAlguien ? para ?? otros[0] : null });
+    return hacer('jugar', { naipe, color, para: aAlguien ? para ?? otros[0] : null }).then(bien => { contesta(bien); return bien; });
   };
+  useArrastre([
+    { de: '.manita button', a: '.descarte', si: mio && !ocupado && !pide, suelta: n => jugar(n) },
+    { de: '.monton', a: '.manita', si: mio && u.robada === null && !ocupado && !pide, nueva: true, suena: 'saca', suelta: () => hacer('tomar') },
+  ]);
 
   const debo = mio && u.pila > 0;
   const sub = estoyFuera ? U.estasFuera : !u.voy ? U.entras : debo ? (hayQueTomar ? U.sinContestar(u.pila) : U.contesta(daDe(u.mesa[u.mesa.length - 1]), u.pila)) : !mio ? U.sigue(tu(sigueEn(u, u.turno))) : u.robada !== null ? U.teSalio(nombreNaipe(u.robada)) : hayQueTomar ? (piedad ? U.tomarHasta : U.noTienes) : sala.ayuda ? U.escoge : U.ponOToma;
@@ -144,14 +153,14 @@ export function Ultima({ estado, ultima: u, conexion, alSalir }: { estado: Estad
           {!mio && pasado(u.saltar) && <button type="button" className="enlace" disabled={ocupado} onClick={() => hacer('saltar')}>{U.saltar(nombre(u.turno))}</button>}
           <div className="crece" />
           {u.voy && <div ref={manita} className="manita" role="group" aria-label={U.tuMano} data-turno={mio || undefined} data-n={piedad && u.mias.length > 21 ? 'todas' : u.mias.length > 18 ? 'muchas' : u.mias.length > 10 ? 'varias' : undefined}>{ordenar(u.mias).map((n, i) => (
-            <button key={n} type="button" data-suena="lanza" data-k={n} data-voy={voy === n || undefined} style={{ '--i': i } as CSSProperties} data-sirve={toca(n) || undefined} disabled={!toca(n) || ocupado} onClick={() => jugar(n)}><Naipe n={n} /></button>
+            <button key={n} type="button" data-suena="lanza" data-k={n} data-voy={voy === n || undefined} style={{ '--i': i } as CSSProperties} data-sirve={toca(n) || undefined} disabled={!toca(n) || ocupado} onClick={() => void jugar(n)}><Naipe n={n} /></button>
           ))}</div>}
         </section>
       )}
 
       {pide && (pide.color === null && paloDe(pide.naipe) === null
-        ? <Hoja titulo={U.queColor} alCerrar={() => setPide(null)}><div className="colores">{PALOS.map((p, i) => <button key={p.t} type="button" data-suena="escoge" className={`f-${p.color}`} onClick={() => jugar(pide.naipe, i)}><Figura palo={i} /><b>{p.t}</b></button>)}</div></Hoja>
-        : <Hoja titulo={valorDe(pide.naipe) === 7 ? U.conQuien : U.quienToma} alCerrar={() => setPide(null)}><div className="personas">{otros.map(id => <button key={id} type="button" className="persona" data-suena="lanza" onClick={() => jugar(pide.naipe, pide.color, id)}><Cara i={jugadores.findIndex(j => j.id === id)} /><span className="nombre">{nombre(id)}</span><small className="persona-n">{T.cartasMano(u.cuantas[id] ?? 0)}</small></button>)}</div></Hoja>)}
+        ? <Hoja titulo={U.queColor} alCerrar={dejar}><div className="colores">{PALOS.map((p, i) => <button key={p.t} type="button" data-suena="escoge" className={`f-${p.color}`} onClick={() => void jugar(pide.naipe, i)}><Figura palo={i} /><b>{p.t}</b></button>)}</div></Hoja>
+        : <Hoja titulo={valorDe(pide.naipe) === 7 ? U.conQuien : U.quienToma} alCerrar={dejar}><div className="personas">{otros.map(id => <button key={id} type="button" className="persona" data-suena="lanza" onClick={() => void jugar(pide.naipe, pide.color, id)}><Cara i={jugadores.findIndex(j => j.id === id)} /><span className="nombre">{nombre(id)}</span><small className="persona-n">{T.cartasMano(u.cuantas[id] ?? 0)}</small></button>)}</div></Hoja>)}
       {avisos}
     </main>
   );

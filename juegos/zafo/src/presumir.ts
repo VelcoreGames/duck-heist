@@ -1,4 +1,5 @@
 // La imagen para presumir: se dibuja aquí mismo, en el celular, y no sale de él hasta que alguien la manda.
+import { sobre } from './colores';
 import { ICONO } from './dibujos';
 import { cara, type Pinta } from './dibujos/caras';
 import L from './logo.json';
@@ -102,7 +103,7 @@ export async function hacerImagen({ tipo, titulo: dice, sub, gente, premios }: P
   orden.forEach((g, i) => {
     const x = ANCHO / 2 + (i - (orden.length - 1) / 2) * paso, alto = { 1: 440, 2: 320, 3: 240 }[g.lugar] ?? 240, y = suelo - alto;
     c.fillStyle = g.color; caja(c, x - 140, y, 280, alto, [36, 36, 0, 0]);
-    c.fillStyle = TINTA; c.font = titulo(118); c.fillText(String(g.puntos), x, y + 138);
+    c.fillStyle = sobre(g.color); c.font = titulo(118); c.fillText(String(g.puntos), x, y + 138);
     c.font = titulo(52); c.fillText(T.lugar(g.lugar), x, suelo - 34);
     c.fillStyle = '#fff'; cabe(c, g.nombre, 290, 48, texto); c.fillText(g.nombre, x, y - 30);
     c.fillStyle = g.color; c.beginPath(); c.arc(x, y - 178, 88, 0, 7); c.fill();
