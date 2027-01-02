@@ -53,7 +53,7 @@ export default function Plan() {
   const c = compa(escogido(e)), aspecto = c.id === 'pollito' ? e.equippedSkin : c.id, r = e.endlessRecords[DIFFICULTY_MODES[i]], clave = `${i}|${aspecto}`;
   // Con un nivel de Se busca, el banco se ve tan movido como ese nivel. En la sucursal no hay niveles.
   const corta = !sinFin && e.lugar === 'sucursal', busca = !sinFin && !corta && yaGano(e), va = busca ? nivelVa(e) : 0, duro = va ? sirenasDe(va) : i + 1;
-  const tren = !sinFin && e.lugar === 'tren', aviso = tren && !yaGano(e) ? 'Más difícil que el banco. Te conviene conocerlo primero.' : corta ? 'Atraco corto: tres pisos y su propio jefe final.' : '';
+  const tren = !sinFin && e.lugar === 'tren', aviso = tren && !yaGano(e) ? 'Más difícil que el banco. Te conviene conocerlo primero.' : corta ? 'Atraco corto: tres pisos y su propio jefe final. Entras con un arma y dos objetos.' : '';
   return <Pantalla clase="plan" acento={sinFin ? '#c7a6ff' : '#ffc23a'} titulo={sinFin ? 'Atraco sin fin' : amplio ? 'Plan del atraco' : 'Plan'} lado={!sinFin && !amplio ? <Lugares /> : undefined}
     escenario={<Escenario fondo={sinFin ? <Telon clave={clave} pinta={(q, w, h, t) => pintaCerco(q, w, h, t, { nivel: i + 1, aspecto })} /> : <Banco lugar={sinFin ? 'banco' : e.lugar} aviso={!!aviso} nivel={duro} busca={va} aspecto={aspecto} clave={`${clave}|${va}`} />}>
       {sinFin && <div className="mn-letrero"><small>{DIFICULTAD[i].nombre}</small><b>{r?.round ? `Ronda ${numero(r.round)}` : 'Sin récord'}</b><p>{r?.round ? `Tu mejor marca: ${cuenta(r.score, 'punto', 'puntos')}.` : 'Todavía no la juegas.'} Cada 10 rondas llega el mercado.</p></div>}

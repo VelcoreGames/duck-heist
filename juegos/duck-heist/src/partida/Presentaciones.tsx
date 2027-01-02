@@ -37,7 +37,7 @@ export function deEntrada(e: GameEngine): [string, string] {
   if (e.pendingMode === 'daily') { const hoy = e.daily.modifiers.map(r => REGLA_DIA[r].nombre.toLowerCase()); return ['Desafío diario', hoy.length ? `Hoy toca: ${hoy.join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : 'Todos juegan hoy el mismo banco.']; }
   const n = nivelVa(e); if (n) return [nombreNivel(n), cartel(n)!.regla];
   if (e.lugar === 'tren') return ['El tren del pan', 'Cuatro tramos hasta la máquina. Ahí llevan la Masa Madre.'];
-  if (e.lugar === 'sucursal') return ['La sucursal', 'Tres pisos cortos. En el último guardan los ahorros de toda la cuadra.'];
+  if (e.lugar === 'sucursal') return ['La sucursal', 'Tres pisos cortos. Llevas un arma y dos objetos, y los ahorros están hasta abajo.'];
   return ['Banco Central del Pan', 'Seis pisos hacia abajo. El Pan Dorado está en el último.'];
 }
 

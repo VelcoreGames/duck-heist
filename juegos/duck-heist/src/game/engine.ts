@@ -315,7 +315,7 @@ function damageBossPart(engine:GameEngine,boss:Enemy,part:BossPartState,dmg:numb
 export function golpeaPieza(engine:GameEngine,boss:Enemy,id:string,dmg:number,crit:boolean) {const p=boss.bossParts?.find(q=>q.id===id);if(p)damageBossPart(engine,boss,p,dmg,crit);}
 
 /** En el atraco, el primer jefe se pelea casi siempre con la pistola, y al último se llega con menos objetos que antes: por eso aguantan menos. También el subjefe y el jefe del primer tramo del tren. */
-const AGUANTA: Record<number, number> = { 0: .75, 5: .88, 10: .84, 20: .75 };
+const AGUANTA: Record<number, number> = { 0: .75, 5: .88, 10: .84, 20: .62, 21: .72, 22: .9 };
 export function makeBossEnemy(def: BossDef, bossType: string, tier: 'mini'|'sub'|'boss', sc: floorIndexScale, aguanta = 1): Enemy {
   const hpMult = bossType === 'bread_banker' ? 4.2 : def.tren !== undefined ? 2.65 : tier === 'boss' ? 3.15 : tier === 'sub' ? 2.1 : 1.5;
   const hp = Math.round(def.hp * hpMult * aguanta * (1 + (sc.hp - 1) * 0.78) * (1 + (equipo - 1) * (def.tren === undefined ? POR_JUGADOR.jefe : POR_JUGADOR.jefeTren)));
@@ -425,7 +425,7 @@ function buildRoomContent(engine: GameEngine, room: MapRoom): RoomContent {
     case RoomType.SUBBOSS: {
       const pool = (FLOOR_SUBBOSS_POOL[delPeligro] ?? Object.keys(SUBBOSSES)).filter(id => SUBBOSSES[id]);
       const k = pick(pool.length ? pool : Object.keys(SUBBOSSES));
-      content.enemies.push(makeBossEnemy(SUBBOSSES[k], k, 'sub', sc, esTren(engine.map.floorIndex) ? AGUANTA[engine.map.floorIndex] : 1));
+      content.enemies.push(makeBossEnemy(SUBBOSSES[k], k, 'sub', sc, esTren(engine.map.floorIndex) || esSucursal(engine.map.floorIndex) ? AGUANTA[engine.map.floorIndex] : 1));
       escolta(suEscolta,delPiso,true);
       if(refuerzo)escolta(refuerzo.sub,delPiso);
       break;
@@ -541,6 +541,12 @@ export function rollItem(engine: GameEngine, suerte = 0): string {
 function unoDeDos(engine: GameEngine): string[] {
   const b=getBuild(engine.player),raro=()=>random()<.2+b.rarityLuck+b.specialReward,a=pickPassive(engine,'offense',[],raro());
   return [a ?? 'emergency_quack',pickPassive(engine,random()<.5?'defense':'utility',a?[a]:[],raro()) ?? fallbackActive(engine)];
+}
+
+/** En tres pisos no da tiempo de armarse: a la sucursal se entra con un arma de verdad y dos objetos, uno para pegar y uno para aguantar. */
+function daMochila(engine: GameEngine) {
+  const p=engine.player,id=rollWeapon(engine);p.weapons[1]=armaDe(id);discover(engine,'weapons',id);
+  for(const q of unoDeDos(engine))grantItem(engine,q);engine.pickupCard=null;
 }
 
 /** Arma aleatoria evitando duplicar las que ya llevas */
@@ -995,6 +1001,7 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine), nive
   engine.overlayLabels = [];
   engine.transition = { active: false, timer: 0, total: 22, dir: null, targetKey: null };
   enterRoom(engine, engine.map.startKey, null);
+  if(engine.lugar==='sucursal')daMochila(engine);
   ponReto(engine);engine.run.golpesPiso=engine.run.dmgTaken;
   engine.floorIntroTimer = 110;
   if(engine.run.rosca){engine.toast='HOY HAY ROSCA';engine.toastTimer=110+260;}
