@@ -3,7 +3,7 @@ import { notifyCloudSave } from '../cloud/cloudSaveEvents';
 import { GameState } from '../game/constants';
 import { seededRandom } from '../game/random';
 import type { GameEngine } from '../game/types';
-import { equivale } from '../tren/tren';
+import { equivale, esSucursal } from '../tren/tren';
 
 export type Quien = 'pollito' | 'radio' | 'bolillo' | 'tupper' | 'ganzua';
 export interface Compa {
@@ -104,7 +104,7 @@ export function ponMarca(e: GameEngine) {
 }
 
 /** A quién tienen encerrado en ese piso. En el diario y en el sin fin no hay celdas. */
-export const presoDe = (e: GameEngine, piso: number): Quien | null => e.gameMode !== 'heist' ? null : BANDA.find(c => c.piso === equivale(piso) && !libre(e, c.id))?.id ?? null;
+export const presoDe = (e: GameEngine, piso: number): Quien | null => e.gameMode !== 'heist' || esSucursal(piso) ? null : BANDA.find(c => c.piso === equivale(piso) && !libre(e, c.id))?.id ?? null;
 
 // ---- el atraco del día
 /** Desde qué día el diario presta compañeros. Antes, el pollito: las marcas de esos días no cambian. */

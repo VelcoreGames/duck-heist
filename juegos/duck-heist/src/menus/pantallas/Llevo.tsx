@@ -16,6 +16,9 @@ import { nombreNivel, todas } from '../../sebusca/sebusca';
 import { DIFICULTAD_DE, dureza } from '../textos';
 import { dichoTechos } from '../../tren/salida';
 import { esTren } from '../../tren/tren';
+import { cambioDe, NIVELES, nivelDe } from '../../taller/taller';
+import { Combina } from '../../objetos/Piezas';
+import { conDeCerca, diceDe, yaCombina } from '../../objetos/objetos';
 import { Banco } from './Plan';
 
 /** "Piso 3 · Almacén de pan", "Tramo 2 · Pasajeros" o "Ronda 12". */
@@ -28,14 +31,14 @@ const modo = (e: GameEngine) => e.gameMode === 'daily' ? 'Desafío diario.' : e.
 
 /** Los objetos que llevas. Al pasar por uno se lee qué hace. */
 function Objetos({ ids }: { ids: string[] }) {
-  const { mando } = useMenus(), [cual, setCual] = useState(-1), def = ITEMS[ids[cual]];
+  const { e, mando } = useMenus(), [cual, setCual] = useState(-1), def = ITEMS[ids[cual]];
   if (!ids.length) return <p className="mn-llevas-efecto">Todavía no encuentras ninguno.</p>;
   return <>
     <ul className="mn-llevas-objetos mn-desliza" data-desliza>
       {ids.map((id, i) => <li key={i}><button type="button" data-id={'objeto-' + i} aria-label={nombre(ITEMS[id]?.name ?? id)} aria-pressed={cual === i}
         onClick={() => setCual(i)} onPointerEnter={ev => { if (ev.pointerType === 'mouse') setCual(i); }} onFocus={() => { if (mando.teclas) setCual(i); }}><Icono id={id} ancho={56} /></button></li>)}
     </ul>
-    <p className="mn-llevas-efecto" aria-live="polite">{def ? <><b>{nombre(def.name)}.</b> {frase(def.description)}</> : 'Pasa por uno para ver qué hace.'}</p>
+    <p className="mn-llevas-efecto" aria-live="polite">{def ? <><b>{nombre(def.name)}.</b> {frase(diceDe(e, def.id))}{yaCombina(e, def.id)[0] && ` Va con ${nombre(yaCombina(e, def.id)[0].con)}.`}</> : 'Pasa por uno para ver qué hace.'}</p>
   </>;
 }
 
@@ -48,7 +51,7 @@ export function Equipo() {
       <p>{e.gameMode !== 'endless' && `${cuenta(e.stats.roomsCleared, 'sala limpia', 'salas limpias')}, `}{cuenta(e.stats.enemiesDefeated, 'guardia derrotado', 'guardias derrotados')}{e.run.time > 60 && `, ${tiempo(e.run.time)} de atraco`}.</p>
       {amplio && <p>{modo(e)}</p>}
     </header>
-    <div className="mn-llevas-armas">{p.weapons.map((w, i) => w ? <div key={i} data-mano={(p.weapons[1] && i === p.activeWeapon) || undefined}><Icono id={w.id} ancho={amplio ? 84 : 52} /><span>{nombre(w.name)}{p.weapons[1] && i === p.activeWeapon && <small>En la mano</small>}</span></div>
+    <div className="mn-llevas-armas">{p.weapons.map((w, i) => w ? <div key={i} data-mano={(p.weapons[1] && i === p.activeWeapon) || undefined}><Icono id={w.id} ancho={amplio ? 84 : 52} /><span>{nombre(w.name)}{e.gameMode === 'endless' ? p.weapons[1] && i === p.activeWeapon && <small>En la mano</small> : <small>Nivel {nivelDe(w)}{p.weapons[1] && i === p.activeWeapon && ', en la mano'}</small>}</span></div>
       : <div key={i} className="es-vacia"><span>Lugar libre</span></div>)}</div>
     {amplio && <div className="mn-llevas-lista"><h3>{p.items.length ? cuenta(p.items.length, 'objeto', 'objetos') : 'Objetos'}</h3><Objetos ids={p.items} /></div>}
     {amplio && activo && <div className="mn-llevas-activo"><span className="mn-hueco-icono"><Icono id={activo.id} ancho={60} /></span><p><b>{nombre(activo.name)}</b>{frase(activo.description)}</p><Tecla t={tecla(e.bindings.active)} control="Y" /></div>}
@@ -59,15 +62,15 @@ interface Cosa { id: string; nombre: string; texto: string; que: string }
 /** Todo lo que traes, pieza por pieza, y cómo va el atraco. */
 export default function Llevo() {
   const { e, a, mando, amplio } = useMenus(), [cual, setCual] = useState(0), [hoja, setHoja] = useState<'equipo' | 'atraco'>('equipo'), p = e.player, s = e.stats, r = e.run, nivel = nivelDeAlerta(e, sirenas(e.alert)), activo = p.activeItem ? ACTIVE_ITEMS[p.activeItem] : null;
-  const cosas: Cosa[] = [...p.weapons.flatMap((w, i) => w ? [{ id: w.id, nombre: nombre(w.name), texto: frase(w.special || w.description), que: p.weapons[1] && i === p.activeWeapon ? 'En la mano' : 'Arma' }] : []),
+  const cosas: Cosa[] = [...p.weapons.flatMap((w, i) => w ? [{ id: w.id, nombre: nombre(w.name), texto: cambioDe(w) ? `${cambioDe(w)!.nombre}: ${cambioDe(w)!.dice}` : frase(w.special || w.description), que: `${p.weapons[1] && i === p.activeWeapon ? 'En la mano' : 'Arma'}${e.gameMode === 'endless' ? '' : `, nivel ${nivelDe(w)} de ${NIVELES}`}` }] : []),
     ...(activo ? [{ id: activo.id, nombre: nombre(activo.name), texto: frase(activo.description), que: 'Tu objeto' }] : []),
-    ...p.items.flatMap(id => ITEMS[id] ? [{ id, nombre: nombre(ITEMS[id].name), texto: frase(ITEMS[id].description), que: 'Siempre contigo' }] : [])];
+    ...p.items.flatMap(id => ITEMS[id] ? [{ id, nombre: nombre(ITEMS[id].name), texto: `${frase(diceDe(e, id))}${conDeCerca(e, id) ? ` ${conDeCerca(e, id)}` : ''}`, que: 'Siempre contigo' }] : [])];
   const i = Math.min(cual, cosas.length - 1), x = cosas[i], pocas = cosas.length <= (amplio ? 15 : 10), sinFin = e.gameMode === 'endless', aspecto = aspectoDe(e), ver = (n: number) => { if (n !== i) { setCual(n); playUiMove(); } };
   const datos: [string, string][] = [...(conSirenas(e) ? [['Sirenas', `${sirenas(e.alert)} de 5`] as [string, string]] : []), ...(sinFin ? [] : [['Salas limpias', numero(s.roomsCleared)] as [string, string]]), ['Guardias', numero(s.enemiesDefeated)], ['Jefes', numero(r.bosses)],
     ['Daño hecho', numero(r.dmgDealt)], ['Daño recibido', (Math.round(r.dmgTaken * 10) / 10).toLocaleString('es-MX')], ['Migajas', numero(Math.floor(p.crumbs))], ['Tiempo', tiempo(r.time)], ...(sinFin ? [['Alerta', numero(e.endless.alert)], ['Presión', `${numero(e.endless.pressure)}%`]] as [string, string][] : [])];
   return <Pantalla clase="llevo" acento="#ffc23a" titulo="Lo que llevo" nota={dondeVas(e)}
     escenario={hoja === 'equipo' && x ? <Escenario fondo={<Foro tono="pausa" color="#ffc23a" alto={amplio ? .5 : .42} clave={x.id}><Icono key={i} id={x.id} ancho={amplio ? 176 : 96} /></Foro>}>
-      <div className="mn-letrero" key={i}><small>{x.que}</small><b>{x.nombre}</b><p>{x.texto}</p></div></Escenario>
+      <div className="mn-letrero" key={i}><small>{x.que}</small><b>{x.nombre}</b><p>{x.texto}</p><Combina l={yaCombina(e, x.id)} ya ancho={amplio ? 30 : 25} /></div></Escenario>
       : <Escenario fondo={sinFin ? <Telon pinta={(q, w, h, t) => pintaCerco(q, w, h, t, { nivel: 2, aspecto })} /> : <Banco corto nivel={Math.max(1, sirenas(e.alert))} aspecto={aspecto} piso={e.map.floorIndex} clave={`${e.map.floorIndex}|${aspecto}`} />}>
         {conSirenas(e) ? <div className="mn-letrero"><b>{nivel.nombre}</b><p>{nivel.cambia}</p></div> : sinFin && <div className="mn-letrero"><b>{dondeVas(e)}</b><p>{presion(e)}</p></div>}</Escenario>}>
     <Pestanas nombre="Lo que llevo" activa={hoja} lista={[{ id: 'equipo', nombre: 'Tu equipo', icono: 'llevo' }, { id: 'atraco', nombre: 'El atraco', icono: 'banda' }]} alCambiar={h => { playUiMove(); setHoja(h); a.avisar(''); }} />

@@ -6,7 +6,7 @@ import type { Ruido } from './manos';
 
 export type Forma = 'disco' | 'linea' | 'cono' | 'onda' | 'rayo' | 'muro' | 'jalon';
 /** De qué está hecho: decide cómo se ve, cómo suena y cuánto sacude. */
-export type Cosa = 'polvo' | 'mazo' | 'brinco' | 'carril' | 'piedra' | 'tajo' | 'punta' | 'lanzas' | 'lanza' | 'giro' | 'misil' | 'laser' | 'garra' | 'zarpa' | 'lava' | 'mano' | 'humo' | 'horno' | 'jala' | 'lona' | 'cuerda' | 'relevo' | 'confeti';
+export type Cosa = 'polvo' | 'mazo' | 'brinco' | 'carril' | 'piedra' | 'tajo' | 'punta' | 'lanzas' | 'lanza' | 'giro' | 'misil' | 'laser' | 'garra' | 'zarpa' | 'lava' | 'mano' | 'humo' | 'horno' | 'jala' | 'lona' | 'cuerda' | 'relevo' | 'confeti' | 'moneda';
 export interface Golpe {
   k: Forma; fx: Cosa; x: number; y: number;
   /** Cuadros que faltan para que pegue, y cuántos eran. */ avisa: number; total: number;
@@ -65,6 +65,6 @@ export function alBorde(x: number, y: number, a: number, aire = T) {
   const cx = Math.cos(a), cy = Math.sin(a), tx = cx > .001 ? (AN - aire - x) / cx : cx < -.001 ? (aire - x) / cx : 1e9, ty = cy > .001 ? (AL - aire - y) / cy : cy < -.001 ? (aire - y) / cy : 1e9; return Math.max(0, Math.min(tx, ty));
 }
 /** Al pegar: cuánto sacude la cámara y qué se oye. */
-const CAE: Partial<Record<Cosa, [number, Ruido?]>> = { piedra: [1.5, 'mazazo'], brinco: [0], lanza: [1.2, 'clang'], misil: [3.4, 'estalla'], lava: [1], mano: [1.5, 'zarpazo'], humo: [0], horno: [0], lona: [0], relevo: [2.5, 'lona'], lanzas: [1], garra: [0] };
+const CAE: Partial<Record<Cosa, [number, Ruido?]>> = { piedra: [1.5, 'mazazo'], brinco: [0], lanza: [1.2, 'clang'], moneda: [.8], misil: [3.4, 'estalla'], lava: [1], mano: [1.5, 'zarpazo'], humo: [0], horno: [0], lona: [0], relevo: [2.5, 'lona'], lanzas: [1], garra: [0] };
 export const alCaer = (g: Golpe): [number, Ruido?] => CAE[g.fx] ?? [0];
-export const COLOR_CAE: Partial<Record<Cosa, string>> = { piedra: '#cbb8a0', misil: '#ff9a3d', lanza: '#dfe8ff', mano: '#8a5a3a', humo: '#4a2a5a', lona: '#ffffff', brinco: '#e0cba8' };
+export const COLOR_CAE: Partial<Record<Cosa, string>> = { piedra: '#cbb8a0', misil: '#ff9a3d', lanza: '#dfe8ff', moneda: '#ffd45e', mano: '#8a5a3a', humo: '#4a2a5a', lona: '#ffffff', brinco: '#e0cba8' };

@@ -5,6 +5,8 @@ import { CANVAS_WIDTH, TILE_SIZE } from '../game/constants';
 import { altoPato } from '../game/kawaiiDuck';
 import type { GameEngine } from '../game/types';
 import { disco } from '../game/sala/pincel';
+import { pintaBolsita } from '../sucursal/pinta';
+import { esSucursal } from '../tren/tren';
 import { SALIDA } from './fuga';
 import { COLOR_PAN, PAN } from './pan';
 
@@ -88,7 +90,7 @@ export function pintaCalle(c: Pincel, e: GameEngine, ancho: number, orilla: numb
     // Si lleva algo en la cabeza, el pan va encima y no lo tapa.
     const aspecto = aspectoDe(e), alto = aspecto === 'robber' ? 0 : 6 - altoPato(aspecto);
     const x = Math.round(m + 2 + corre * 18), anda = corre < 1 && !quieto, y = -30, brinca = corre >= 1 && !quieto && t % 24 < 6 ? -2 : 0; pollo(x, y + brinca, corre < 1 ? 'right' : 'down', anda);
-    c.save(); c.translate(x + (corre < 1 && !alto ? 6 : 14), y + 3 - alto + brinca); mordido(c, e.fuga?.trozos ?? 5); c.restore();
+    c.save(); c.translate(x + (corre < 1 && !alto ? 6 : 14), y + 3 - alto + brinca); if (esSucursal(e.map.floorIndex)) pintaBolsita(c, 0, 5); else mordido(c, e.fuga?.trozos ?? 5); c.restore();
   }
   if (quieto) { patrulla(c, -66, 0); patrulla(c, ancho + 22, 0); return; }
   [[190, m - 62], [208, m - 116]].forEach(([desde, para]) => { const v = 1 - Math.pow(1 - entre((t - desde) / 70), 2); if (v > 0) patrulla(c, Math.round(-orilla - 60 + (para + orilla + 60) * v), f); });

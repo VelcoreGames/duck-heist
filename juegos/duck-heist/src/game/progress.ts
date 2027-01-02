@@ -32,7 +32,7 @@ export function normalizeProgress(raw:Record<string,unknown>={}) {
   const meta=raw.metaLevels as Record<string,unknown>|undefined;
   for(const key of ['hp','damage','crumbs','dash']) metaLevels[key]=Math.floor(finite(meta?.[key],0,0,3));
   const t=raw.tutorial && typeof raw.tutorial==='object'?raw.tutorial as Record<string,unknown>:{};
-  const tutorial={started:t.started===true,map:t.map===true,mapShown:t.mapShown===true,wheel:t.wheel===true,dash:t.dash===true};
+  const tutorial={started:t.started===true,map:t.map===true,mapShown:t.mapShown===true,wheel:t.wheel===true,dash:t.dash===true,taller:t.taller===true};
   return {totalGoldenCrumbs:finite(raw.totalGoldenCrumbs,0),equippedSkin,unlockedSkins,settings,bindings,metaLevels,discovered,tutorial,bestFloor:finite(raw.bestFloor,0,0,6)};
 }
 export function permanentSnapshot(e:GameEngine) {

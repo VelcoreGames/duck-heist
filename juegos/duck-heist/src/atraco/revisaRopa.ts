@@ -1,4 +1,4 @@
-// Revisión de la ropa: los catorce aspectos en las ocho direcciones y en cada paso, sin partes sueltas ni cortadas.
+// Revisión de la ropa: los veintidós aspectos en las ocho direcciones y en cada paso, sin partes sueltas ni cortadas.
 import { SKINS } from '../game/data';
 import { altoPato, cuadroPato, drawKawaiiDuck, type KawaiiDuckPose, type KawaiiFace } from '../game/kawaiiDuck';
 import { drawDuckSkin, kawaiiHandColors } from '../game/sprites';
@@ -28,7 +28,7 @@ const pinta = (id: string, p: KawaiiDuckPose, face: KawaiiFace, moving = false) 
 const igual = (a: HTMLCanvasElement, b: HTMLCanvasElement) => a.toDataURL() === b.toDataURL();
 
 export function revisaRopa(prueba: Prueba) {
-  prueba('ropa, los catorce aspectos tienen dibujo en ocho direcciones y cinco pasos', () => todos((id, p, n) => { const f = cuadro(id, p, n); let t = 0; for (let i = 3; i < f.d.length; i += 4) if (f.d[i]) t++; return t < 350 && `solo ${t} pixeles`; }));
+  prueba('ropa, los veintidós aspectos tienen dibujo en ocho direcciones y cinco pasos', () => todos((id, p, n) => { const f = cuadro(id, p, n); let t = 0; for (let i = 3; i < f.d.length; i += 4) if (f.d[i]) t++; return t < 350 && `solo ${t} pixeles`; }));
   prueba('ropa, cada uno es de una sola pieza', () => todos((id, p, n) => { const k = pedazos(cuadro(id, p, n)); return k !== 1 && `${k} pedazos`; }));
   prueba('ropa, nada se corta en la orilla de su cuadro', () => todos((id, p, n) => { const f = cuadro(id, p, n); for (let x = 0; x < f.w; x++) if (lleno(f, x, 0)) return 'se corta arriba'; for (let y = 0; y < f.h; y++) if (lleno(f, 0, y) || lleno(f, f.w - 1, y)) return 'se corta de lado'; return null; }));
   prueba('ropa, las patas pisan donde siempre', () => todos((id, p, n) => { const q = cuadroPato(id, p, n)!, f = cuadro(id, p, n); let y = f.h - 1; while (y && ![...Array(f.w).keys()].some(x => lleno(f, x, y))) y--; return y - q.dy !== PATAS && `llegan a ${y - q.dy}`; }));

@@ -1,7 +1,8 @@
 // Datos del juego: armas, objetos, enemigos (todo en español)
 import { ACTIVE_RULES, NEW_ACTIVE_ITEMS, NEW_PASSIVE_ITEMS, PASSIVE_RULES } from './itemRules';
 import { EXPANSION_ITEMS, type ItemRole } from './expansion';
-export { BOSSES, SUBBOSSES, MINIBOSSES, FLOOR_BOSS_POOL, FLOOR_SUBBOSS_POOL, FLOOR_MINIBOSS_POOL, FINAL_BOSS_ID } from './bossExpansion';
+import type { Hace } from '../taller/taller';
+export { BOSSES, SUBBOSSES, MINIBOSSES, FLOOR_BOSS_POOL, FLOOR_SUBBOSS_POOL, FLOOR_MINIBOSS_POOL, FINAL_BOSS_ID, deOtroLugar } from './bossExpansion';
 export type { BossDef } from './bossExpansion';
 
 export const RARITY_NAMES = ['COMÚN', 'POCO COMÚN', 'RARO', 'ÉPICO', 'LEGENDARIO'];
@@ -48,6 +49,8 @@ export interface WeaponDef {
   salta?: number;
   /** Se usa de cerca, sin balas. */
   cerca?: Cerca;
+  /** Lo que se le hizo en el taller (src/taller/taller.ts): su nivel, cuál de los dos cambios y qué hace con él. De fábrica, nada. */
+  nivel?: number; cambio?: 0 | 1; hace?: Hace;
 }
 /** Cómo pega un arma de cerca: src/atraco/cerca.ts. */
 export interface Cerca {
@@ -800,25 +803,25 @@ for(const item of EXPANSION_ITEMS) {
 const preciseEffects: Record<string,string> = {
   bread_helmet:'+1 corazón máximo. Bloquea el primer golpe de cada piso.',
   lucky_feather:'+15% crítico; más botín raro.', greasy_wings:'+30% velocidad de movimiento.',
-  double_yolk:'20% de duplicar cada proyectil.', mother_duck:'Un patito dispara 3 de daño cada 0.55 s.',
-  bread_magnet:'Atrae monedas en un radio de 84 píxeles.', hot_sauce:'Los disparos queman durante 3 s.',
-  butter:'+1 rebote de pared; los patitos ganan 2 más.', toaster:'Cada quinto disparo hace +50% daño y quema.',
-  golden_beak:'10% de soltar 2 migajas extra.', angry_goose_feather:'+30% daño; enemigos +15% velocidad.',
+  double_yolk:'20% de duplicar cada proyectil.', mother_duck:'Un patito dispara contigo, muy seguido. Pega más en cada piso.',
+  bread_magnet:'Atrae migajas de lejos. Cada 150 que juntas curan medio corazón, una vez por sala.', hot_sauce:'Tus tiros queman 3 s. Con otra cosa de fuego, queman más.',
+  butter:'+1 rebote en las paredes.', toaster:'Cada quinto disparo hace +50% daño y quema.',
+  golden_beak:'30% de que un guardia suelte 2 migajas más.', angry_goose_feather:'+30% daño; enemigos +15% velocidad.',
   pond_water:'Las bajas dejan charcos que ralentizan un 50%.', bread_crust:'20% de bloquear un golpe.',
   donut_bribe:'Los enemigos tardan un 50% más en recargar.', smoke_feather:'El esquive deja humo: -35% velocidad enemiga, 2 s.',
   wide_belt:'+1 migaja por baja; -20% tiempo de recarga del esquive.',
-  garlic_bread:'Aura: 3 de daño por segundo a enemigos cercanos.', steel_feathers:'Los disparos atraviesan 1 enemigo más.',
-  gas_coffee:'+20% cadencia; +5% dispersión.', tactical_mayo:'Los impactos ralentizan un 15% durante 2 s.',
+  garlic_bread:'El olor lastima a quien se te acerque. Pega más en cada piso.', steel_feathers:'Los disparos atraviesan 1 enemigo más.',
+  gas_coffee:'+20% cadencia; +5% dispersión.', tactical_mayo:'Los impactos ralentizan un 20%. A los lentos les pegas 15% más.',
   eggshell:'Absorbe un golpe de cualquier tipo por piso.', cardboard_vest:'12% de bloquear un proyectil.',
   monocle:'+20% de probabilidad de botín raro.', broken_alarm:'Caen 8 migajas al limpiar una sala de pelea.',
   false_alarm:'Aturde a todos los enemigos durante 2.5 s.', emergency_quack:'Empuja enemigos y elimina balas cercanas.',
-  bread_bomb:'Explosión cercana: 30 de daño.', duck_decoy:'Atrae enemigos hacia un patito durante 6 s.',
-  coffee_machine:'Duplica la cadencia de disparo durante 6 s.', holy_crumb:'Recupera 2 corazones. Tiempo de recarga: 40 s.',
-  megaphone:'Una onda hace 15 de daño y empuja toda la sala.',
+  bread_bomb:'Una explosión a tu alrededor. Pega más en cada piso.', duck_decoy:'Atrae enemigos hacia un patito durante 6 s.',
+  coffee_machine:'Duplica la cadencia de disparo durante 6 s.', holy_crumb:'Recupera 2 corazones. Solo se recarga peleando.',
+  megaphone:'Una onda lastima y empuja a todos los que tengas enfrente.',
   butter_sprayer:'Rocía una franja de mantequilla que ralentiza enemigos durante 5 s.',
   crumb_drone:'Invoca un dron que ataca al enemigo más cercano durante 10 s.',
-  emergency_bread:'Recupera 2 corazones. No se consume la recarga con la vida llena.',
-  fake_alarm:'Atrae enemigos durante 4 s y después los aturde durante 2.5 s.',
+  emergency_bread:'Recupera 2 corazones. Solo se recarga peleando.',
+  fake_alarm:'Un timbre atrae enemigos 4 s y luego los aturde 2.5 s.',
 };
 for (const item of [...Object.values(ITEMS), ...Object.values(ACTIVE_ITEMS)]) {
   item.description = preciseEffects[item.id] ?? item.description;
@@ -866,8 +869,25 @@ export const SYNERGIES: SynergyDef[] = [
   {id:'whirl_bread',name:'REMOLINO DE PAN',requires:['double_yolk','bread_sword'],flavor:'Todos los tajos de la espada dan la vuelta entera.'},
   {id:'ronin',name:'PATO RONIN',requires:['ghost_feather','quack_katana'],flavor:'Después de esquivar, el siguiente tajo pega el doble.'},
   {id:'butter_quake',name:'TEMBLOR DE MANTEQUILLA',requires:['butter','dough_hammer'],flavor:'El martillazo deja un charco donde los guardias resbalan.'},
-  {id:'extra_butter',name:'MANTEQUILLA EXTRA',requires:['industrial_butter','popcorn_pot'],flavor:'Cada olla truena en el doble de palomitas.'},
+  {id:'extra_butter',name:'PALOMITAS DE CINE',requires:['industrial_butter','popcorn_pot'],flavor:'Cada olla truena en el doble de palomitas.'},
   {id:'duck_rain',name:'LLUVIA DE PATITOS',requires:['double_yolk','rubber_duck_cannon'],flavor:'Los patitos dobles rebotan una vez más.'},
+  {id:'eco',name:'CUAC CON ECO',requires:['recharged_quack','quack_blaster'],flavor:'Cada graznido de la pistola recarga un segundo tu objeto activo.'},
+  {id:'doble_tostada',name:'DOBLE TOSTADA',requires:['toaster','tactical_toaster'],flavor:'Uno de cada tres tiros sale tostado, en vez de uno de cada cinco.'},
+  {id:'huevo_cocido',name:'HUEVO COCIDO',requires:['hard_egg','egg_cannon'],flavor:'Los huevos pegan 25 % más y marean al que le caen.'},
+  {id:'caramelo',name:'CARAMELO',requires:['sticky_honey','brulee_torch'],flavor:'A los guardias empalagados el soplete les quema el doble.'},
+  {id:'punado',name:'PUÑO DE MIGAS',requires:['crumb_bag','breadcrumb_shotgun'],flavor:'La escopeta avienta dos perdigones más.'},
+  {id:'ida_y_vuelta',name:'IDA Y VUELTA',requires:['spring_feather','bread_boomerang'],flavor:'El cuernito llega más lejos y de regreso pega 50 % más.'},
+  {id:'tiro_limpio',name:'TIRO LIMPIO',requires:['polarized_glasses','baguette_sniper'],flavor:'La mitad de los tiros con la carga completa son críticos.'},
+  {id:'horno_de_gas',name:'HORNO DE GAS',requires:['gas_coffee','plasma_baker'],flavor:'El horno se carga 30 % más rápido.'},
+  {id:'migas_con_iman',name:'MIGAS CON IMÁN',requires:['bread_magnet','homing_crumbs'],flavor:'Cada miga mensajera sigue de largo y le da a otro guardia con la mitad de su fuerza.'},
+  {id:'jonron',name:'JONRÓN',requires:['goalkeeper_gloves','rolling_bat'],flavor:'El bate regresa las balas en lugar de romperlas.'},
+  {id:'juego_de_cuchillos',name:'JUEGO DE CUCHILLOS',requires:['sharp_beak','butter_knives'],flavor:'El golpe seguido de los cuchillos sube el doble de rápido.'},
+  {id:'pasta_al_ajo',name:'PASTA AL AJO',requires:['garlic_bread','giant_fork'],flavor:'Cada piquete salpica ajo y lastima a los que estén junto.'},
+  {id:'masa_aguada',name:'MASA AGUADA',requires:['wet_bread','mixer_saw'],flavor:'La batidora tarda el doble en calentarse.'},
+  {id:'palillo_con_chile',name:'PALILLO CON CHILE',requires:['ground_pepper','toothpick_crossbow'],flavor:'Cada rato un palillo marea al guardia, y el siguiente pega el triple.'},
+  {id:'cable_de_cobre',name:'CABLE DE COBRE',requires:['copper_feather','zap_microwave'],flavor:'El chispazo brinca a dos guardias más.'},
+  {id:'piso_mojado',name:'PISO MOJADO',requires:['tactical_mayo','wet_socks'],flavor:'Los guardias se resbalan en los charcos que dejas.'},
+  {id:'fuego_que_brinca',name:'QUEMADO PAREJO',requires:['hot_sauce','burnt_bread'],flavor:'El fuego se pasa a los guardias que estén junto.'},
 ];
 
 // ---------------------------------------------------------------------------
@@ -880,7 +900,8 @@ export interface DuckPalette {
 
 export type SkinOverlay =
   | 'robber' | 'fedora' | 'prison' | 'chef' | 'executive'
-  | 'rose' | 'ninja' | 'undercover' | 'pirate' | 'gold' | 'king' | 'engineer' | 'dough' | 'rosca';
+  | 'rose' | 'ninja' | 'undercover' | 'pirate' | 'gold' | 'king' | 'engineer' | 'dough' | 'rosca'
+  | 'charro' | 'catrin' | 'samurai' | 'lucha' | 'sabana' | 'safari' | 'lab' | 'flight';
 
 export interface DuckSkin {
   id: string; name: string; description: string; cost: number;
@@ -990,6 +1011,62 @@ export const SKINS: DuckSkin[] = [
     cost: 0, gana: 'Se gana sacando a la Masa Madre del tren con sus cinco burbujas.',
     palette: { ...DEFAULT_PALETTE, body: '#f8e6c2', dark: '#dfbf8a', shade: '#b08a58', mask: '#5d4630', pack: '#8a5a3c', strap: '#653e2a' },
     overlay: 'dough', accent: '#e8455a', trim: '#fffaf0', metal: '#f0c052',
+  },
+  {
+    id: 'mariachi', name: 'PATO MARIACHI',
+    description: 'Sombrero de ala ancha con bordado de oro, traje negro de botonadura y moño rojo. Llega cantando.',
+    cost: 0, gana: 'Gana 5 atracos, en el banco o en el tren.',
+    palette: { ...DEFAULT_PALETTE, body: '#3a3550', dark: '#2a2640', shade: '#1b1830', mask: '#1b1526', pack: '#2a2640', strap: '#1b1830' },
+    overlay: 'charro', accent: '#e8455a', trim: '#ffd45e', metal: '#f4eefb',
+  },
+  {
+    id: 'catrin', name: 'PATO CATRÍN',
+    description: 'Sombrero de copa con su flor, cara de calavera y chaleco lila. La elegancia no se pierde nunca.',
+    cost: 0, gana: 'Gana un atraco en Difícil o en Loco.',
+    palette: { ...DEFAULT_PALETTE, body: '#3d3654', dark: '#2b2640', shade: '#1d1830', mask: '#16121f', pack: '#2b2640', strap: '#1d1830' },
+    overlay: 'catrin', accent: '#a07be0', trim: '#ffffff', metal: '#ff9a3d',
+  },
+  {
+    id: 'samurai', name: 'PATO SAMURÁI',
+    description: 'Casco vino con cuernos dorados y armadura de placas amarrada con cordones. Corta el pan al vuelo.',
+    cost: 0, gana: 'Derrota 200 guardias con armas de cerca.',
+    palette: { ...DEFAULT_PALETTE, body: '#a12c4a', dark: '#7a1f38', shade: '#561427', mask: '#2b2640', pack: '#561427', strap: '#3b0f1c' },
+    overlay: 'samurai', accent: '#ffd45e', trim: '#fff3a8', metal: '#2b2640',
+  },
+  {
+    id: 'luchador', name: 'PATO LUCHADOR',
+    description: 'Máscara lila con vivos dorados y cinturón de campeón. Gana a dos de tres caídas.',
+    cost: 0, gana: 'Derrota 30 jefes.',
+    palette: { ...DEFAULT_PALETTE, body: '#a884e6', dark: '#7d59bd', shade: '#573c8c', mask: '#2b1d3e', pack: '#573c8c', strap: '#3d2a66' },
+    overlay: 'lucha', accent: '#ffd45e', trim: '#dcc7ff', metal: '#e8455a',
+  },
+  {
+    id: 'fantasma', name: 'PATO FANTASMA',
+    description: 'Una sábana con dos hoyos y un parche rojo. Nadie vio entrar a nadie, y esa es la idea.',
+    cost: 0, gana: 'Pasa 2 pisos completos sin que te toquen.',
+    palette: { ...DEFAULT_PALETTE, body: '#f4f0e4', dark: '#d8d0be', shade: '#a89f8c', mask: '#16121f', pack: '#d8d0be', strap: '#a89f8c' },
+    overlay: 'sabana', accent: '#ff6b7d', trim: '#ffffff', metal: '#c9c2b0',
+  },
+  {
+    id: 'explorador', name: 'PATO EXPLORADOR',
+    description: 'Casco de safari, pañuelo verde y binoculares al cuello. Encuentra la puerta que nadie ve.',
+    cost: 0, gana: 'Encuentra 5 salas secretas.',
+    palette: { ...DEFAULT_PALETTE, body: '#d9bf86', dark: '#b3955a', shade: '#846a3a', mask: '#4a3a20', pack: '#846a3a', strap: '#5f4a28' },
+    overlay: 'safari', accent: '#4fa552', trim: '#f2e4bf', metal: '#2b2640',
+  },
+  {
+    id: 'cientifico', name: 'PATO CIENTÍFICO',
+    description: 'Pelo blanco alborotado, lentes verdes y bata con plumas en la bolsa. Todo lo combina con todo.',
+    cost: 0, gana: 'Descubre 12 combinaciones.',
+    palette: { ...DEFAULT_PALETTE, body: '#f2efe6', dark: '#d3ccbb', shade: '#a39a86', mask: '#2f4b2c', pack: '#d3ccbb', strap: '#a39a86' },
+    overlay: 'lab', accent: '#5cc25a', trim: '#fffdf5', metal: '#4d6bc4',
+  },
+  {
+    id: 'aviador', name: 'PATO AVIADOR',
+    description: 'Gorro de cuero con lentes de vuelo y una bufanda roja al viento. Las alas ya las traía.',
+    cost: 0, gana: 'Limpia 10 vagones del tren por el techo.',
+    palette: { ...DEFAULT_PALETTE, body: '#8a5c38', dark: '#694228', shade: '#472b19', mask: '#2b1a10', pack: '#694228', strap: '#472b19' },
+    overlay: 'flight', accent: '#e8455a', trim: '#f4eefb', metal: '#62d8ea',
   },
   {
     id: 'rosca', name: 'PATO ROSCA',

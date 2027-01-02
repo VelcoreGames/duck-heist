@@ -25,6 +25,7 @@ import Llevo from './pantallas/Llevo';
 import Mapa from './pantallas/Mapa';
 import Cambio, { CambioActivo } from './pantallas/Cambio';
 import Recompensa from './pantallas/Recompensa';
+import Taller from './pantallas/Taller';
 import Ticket from './pantallas/Ticket';
 import { Ventana } from './piezas';
 import { Signo } from './iconos';
@@ -39,7 +40,7 @@ import '../marcas/marcas.css';
 
 const PANTALLAS: Record<Pantalla, ComponentType> = { guarida: Guarida, plan: Plan, guardado: Guardado, diario: Diario,
   mejoras: Mejoras, armario: Armario, banda: Banda, sebusca: SeBusca, amigos: Amigos, coleccion: Coleccion, carrera: Carrera, ajustes: Ajustes, como: Como,
-  pausa: Pausa, llevo: Llevo, mapa: Mapa, arma: Cambio, activo: CambioActivo, recompensa: Recompensa, ticket: Ticket };
+  pausa: Pausa, llevo: Llevo, mapa: Mapa, arma: Cambio, activo: CambioActivo, taller: Taller, recompensa: Recompensa, ticket: Ticket };
 
 export interface Medida { w: number; h: number }
 export interface PropsMenus { e: GameEngine; a: Acciones; mando: Mando; movil?: boolean; medida?: Medida; /** Una pantalla que no sale del estado del motor: la sala de espera y la cuenta final de jugar con amigos. */ propia?: { id: string; va: ReactNode; /** La ventana que se abre sobre ella con `vista.encima`. */ encima?: ReactNode } | null }
@@ -82,7 +83,7 @@ export default function Menus({ e, a, mando, movil = false, medida, propia }: Pr
 
   const p = pantallaDe(e), confirmando = e.state === GameState.CONFIRM, reset = p === 'ajustes' && e.controlResetConfirm;
   const sobre = !a.vista.encima ? null : propia ? propia.encima : a.vista.encima.startsWith('quitar:') ? <QuitarAmigo u={a.vista.encima.slice(7)} /> : a.vista.encima.startsWith('cara:') ? <CaraACara u={a.vista.encima.slice(5)} /> : null;
-  const clave = propia ? propia.id + (sobre ? ':encima' : '') : sobre ? `${p}:encima` : p && (confirmando ? 'confirmar' : reset ? 'reset' : p === 'recompensa' && e.endless.marketOpen ? 'mercado' : p);
+  const clave = propia ? propia.id + (sobre ? ':encima' : '') : sobre ? `${p}:encima` : p && (confirmando ? 'confirmar' : reset ? 'reset' : p === 'recompensa' && e.endless.marketOpen ? 'mercado' : p === 'taller' && e.taller?.elige !== undefined ? 'taller:cambio' : p);
   mando.raiz = () => raiz.current;
   useLayoutEffect(() => { mando.abrir(clave); }, [clave, mando]);
 

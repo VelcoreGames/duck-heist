@@ -3,6 +3,7 @@ import { CANVAS_HEIGHT, CANVAS_WIDTH, DOOR_TILE, GameState, OBSTACLE_BASE, ROOM_
 import { agarrarPan, createEngine, damageEnemy, damagePlayer, enterRoom, getContentOf, resumeEndlessGame, resumeHeistGame, salirALaCalle, saveHeistCheckpoint, startDailyChallenge, startEndlessGame, startGame, updateEngine, type GameEngine } from '../game/engine';
 import { FOODS } from '../game/itemRules';
 import { generateMap } from '../game/mapgen';
+import { leeLogros, logroDe } from '../logros/logros';
 import { crearCamara, encuadra, medir } from '../partida/camara';
 import { flechas } from '../partida/encima';
 import { cuentaAtras, leer } from '../partida/lectura';
@@ -30,7 +31,8 @@ function camina(e: GameEngine, tope = 3600, sentido: 1 | -1 = 1, hasta: () => bo
   e.keys = {}; return i;
 }
 /** Los encargos se pagan aparte al terminar: aquí solo importan las monedas del pan. */
-const encargos = (e: GameEngine) => e.paidContracts.reduce((t, c) => t + c.reward, 0);
+/** Lo que pagan aparte los encargos y los logros que ese golpe cumple. */
+const encargos = (e: GameEngine) => e.paidContracts.reduce((t, c) => t + c.reward, 0) + leeLogros().cobrados.reduce((t, id) => t + (logroDe(id)?.monedas ?? 0), 0);
 const cierraYabre = (e: GameEngine): GameEngine => { saveHeistCheckpoint(e); const o = motor(); if (!resumeHeistGame(o)) throw new Error('no retoma'); return o; };
 const seguro: Partial<GameEngine> = { testing: false };
 

@@ -1,5 +1,7 @@
 // Revisión de la partida: cámara, pantalla de juego, pisos y presentaciones en seis tamaños de ventana.
 // Solo se carga con ?auditoria=1&partida=1; no viaja con el juego normal.
+import { LOGROS } from '../logros/logros';
+import { RETOS, type IdReto, type Reto } from '../retos/retos';
 import type { Quien } from '../banda/banda';
 import { sitioJaula } from '../banda/celda';
 import { flushSync } from 'react-dom';
@@ -23,7 +25,7 @@ import { nombre } from '../menus/nombres';
 import { generateMap } from '../game/mapgen';
 import { ENGANCHE, lugarMasa } from '../tren/salida';
 import { ESCALERA } from '../tren/techo';
-import { TREN } from '../tren/tren';
+import { SUCURSAL, TREN } from '../tren/tren';
 import { subeAlerta } from '../atraco/alerta';
 import { lugarOlla, nuevaRosca } from '../rosca/rosca';
 import { aviso, crearRastro, leer, sigue } from './lectura';
@@ -282,10 +284,19 @@ const ESCENAS: Escena[] = [
   { nombre: 'pelea', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; } },
   { nombre: 'pelea con poca vida y alerta', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.player.hp = 1; e.alert = 70; e.player.shield = 3; } },
   { nombre: 'sala limpia', pon: e => { limpia(e); mapaEntero(e); } },
+  { nombre: 'un reto con la sala limpia', pon: e => { limpia(e); mapaEntero(e); conReto(e, 'limpias', { van: 1 }); } },
+  { nombre: 'un reto largo con todo lleno', pon: e => { limpia(e); mapaEntero(e); conReto(e, 'cuidado', { van: 1.5 }); e.player.maxHp = e.player.hp = 20; e.player.crumbs = 9999; e.player.bankKeys = 12; e.player.shield = 6; e.alert = 90; esElla(e, ['baguette', 'torta', 'hp']); e.player.maxHp = e.player.hp = 20; } },
+  { nombre: 'un reto recién cumplido peleando', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; conReto(e, 'rafaga', { van: 5, de: 5, estado: 'ya', avisa: e.run.time + 99, paga: 44 }); e.alert = 90; } },
+  { nombre: 'un reto perdido peleando con el jefe', pelea: true, pon: e => { currentRoomOf(e).type = RoomType.BOSS; getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO)]; conReto(e, 'jefe', { estado: 'no', avisa: e.run.time + 99 }); } },
+  { nombre: 'un logro con ropa peleando', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; conReto(e, 'rafaga', { van: 5, de: 5, estado: 'ya', avisa: e.run.time + 99 }); e.run.avisoLogro = { ids: ['enemy_1000', 'boss_30', 'boss_10'], hasta: e.run.time + 99 }; e.alert = 90; } },
+  { nombre: 'un logro de nombre largo con todo lleno', pon: e => { limpia(e); mapaEntero(e); conReto(e, 'cuidado', { van: 1.5 }); e.run.avisoLogro = { ids: [[...LOGROS].sort((a, b) => b.nombre.length - a.nombre.length)[0].id], hasta: e.run.time + 99 }; e.player.maxHp = e.player.hp = 20; e.player.crumbs = 9999; e.player.bankKeys = 12; e.player.shield = 6; e.alert = 90; } },
+  { nombre: 'un reto junto a la tienda', pon: e => { ESCENAS.find(x => x.nombre === 'tienda')!.pon(e); conReto(e, 'prisa', { van: 9000, de: 14400 }); } },
   { nombre: 'sala limpia con todo lleno', pon: e => { limpia(e); mapaEntero(e); e.player.maxHp = e.player.hp = 20; e.player.crumbs = 9999; e.player.bankKeys = 12; e.player.shield = 6; e.alert = 90; } },
   { nombre: 'con Tab y muchos objetos', pon: e => { diario(e); limpia(e); mapaEntero(e); e.player.maxHp = e.player.hp = 20; e.player.shield = 2; e.alert = 60; e.player.crumbs = 9999; e.player.items = [...OBJETOS].sort((a, b) => ITEMS[b].description.length - ITEMS[a].description.length).slice(0, 26); e.keys.tab = true; } },
   { nombre: 'tienda', pon: e => { limpia(e); currentRoomOf(e).type = RoomType.SHOP; e.player.crumbs = 900; const c = getContentOf(e); c.shopItems = [larga(ARMAS, WEAPONS), larga(OBJETOS, ITEMS), 'sandwich', 'croissant'].map((id, i) => ({ x: W / 2 - 108 + i * 72, y: 170, itemId: id, cost: 40, sold: false, isWeapon: i === 0, isFood: i > 1 })) as typeof c.shopItems; c.merchantLine = 'Mira, pero no toques.'; c.merchantUntil = 1e9; junta(e, W / 2 - 43, 180); } },
-  { nombre: 'tienda sin migajas', pon: e => { ESCENAS[5].pon(e); e.player.crumbs = 3; junta(e, W / 2 + 101, 180); } },
+  { nombre: 'tienda sin migajas', pon: e => { ESCENAS.find(x => x.nombre === 'tienda')!.pon(e); e.player.crumbs = 3; junta(e, W / 2 + 101, 180); } },
+  { nombre: 'premios que combinan', pon: e => { limpia(e); e.player.items = ['hot_sauce', 'double_yolk', 'mother_duck']; e.player.weapons = [{ ...WEAPONS.rolling_bat }, { ...WEAPONS.breadcrumb_shotgun }]; getContentOf(e).choices = ['burnt_bread', 'crumb_bag', 'eggshell'].map((itemId, i) => ({ x: W / 2 - 96 + i * 80, y: 150, itemId, isWeapon: false, taken: false })) as never; junta(e, W / 2 - 88, 172); } },
+  { nombre: 'un arma que combina con dos cosas', pon: e => { limpia(e); e.player.items = ['hot_sauce', 'uranium_bread']; getContentOf(e).items = [{ x: 250, y: 160, itemId: 'baguette_launcher', isWeapon: true, isActive: false }]; junta(e, 262, 160); } },
   { nombre: 'jefe', pelea: true, pon: e => { currentRoomOf(e).type = RoomType.BOSS; getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO)]; e.alert = 50; } },
   { nombre: 'jefe en diario con 20 corazones', pelea: true, pon: e => { diario(e); getContentOf(e).enemies = [jefeDe(e, JEFE_LARGO)]; e.player.maxHp = e.player.hp = 20; e.alert = 50; } },
   { nombre: 'evento', pon: e => { limpia(e); getContentOf(e).event = { kind: 'interrogation', x: 220, y: 150, selected: 0, used: false, message: '' } as unknown as ReturnType<typeof getContentOf>['event']; junta(e, 240, 150); } },
@@ -317,6 +328,7 @@ const ESCENAS: Escena[] = [
   { nombre: 'la fuga', pelea: true, pon: e => enFuga(e, 90 * 60, 5) },
   { nombre: 'la fuga con las últimas migajas y los últimos segundos', pelea: true, pon: e => { enFuga(e, 9 * 60, 1); e.player.maxHp = 20; e.player.hp = 1; } },
   { nombre: 'la fuga cuando ya vienen por ti', pelea: true, pon: e => { enFuga(e, -200, 0); e.player.maxHp = e.player.hp = 20; e.player.shield = 6; } },
+  { nombre: 'los ahorros de la sucursal en su pedestal', pon: e => { e.map.floorIndex = SUCURSAL + 2; e.run.lugar = 'sucursal'; limpia(e); getContentOf(e).pan = { x: W / 2, y: H / 2 - 40, luz: 1 }; junta(e, W / 2 - 7, H / 2 - 4); } },
   { nombre: 'la Masa Madre junto a la caldera', pon: e => { enLaMaquina(e); limpia(e); const p = getContentOf(e).pan = { ...lugarMasa(getContentOf(e)), luz: 1 }; junta(e, p.x - 7, p.y + 30); } },
   { nombre: 'la salida del tren por el techo', pelea: true, pon: e => enSalida(e, 3, 90 * 60, 5) },
   { nombre: 'la salida del tren con la última burbuja y los últimos segundos', pelea: true, pon: e => { enSalida(e, 1, 9 * 60, 1); e.player.maxHp = 20; e.player.hp = 1; } },
@@ -344,6 +356,8 @@ const ESCENAS: Escena[] = [
   { nombre: 'rosca, peleando con corona', pelea: true, pon: e => { conRosca(e, 5, 2); currentRoomOf(e).cleared = false; getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.player.picante = true; } },
   { nombre: 'mantener R', pelea: true, pon: e => { getContentOf(e).enemies = [enemigo(e, 300, 150)]; e.restartHold = 30; } },
 ];
+/** Con ese reto a medias en este piso. */
+function conReto(e: GameEngine, id: IdReto, con: Partial<Reto>) { e.run.reto = { id, piso: e.map.floorIndex, van: 0, de: RETOS[id].de?.(e) ?? 1, estado: 'va', paga: 18, golpes: 0, desde: 0, sirenas: 0, avisa: 0, ...con }; }
 /** Con la sala limpia y `van` rebanadas; con `calor`, le salió el muñequito. */
 function conRosca(e: GameEngine, van: number, calor: number | null) { limpia(e); e.run.rosca = { ...nuevaRosca(), van, corona: calor === null ? null : 0, calor: calor ?? 0 }; if (calor !== null) { e.player.corona = true; e.player.maxHp++; e.player.hp++; } }
 /** Al lado de la puerta de una sala que pide llave, con la puerta en ese lado. */
@@ -412,7 +426,7 @@ async function pantalla(inf: Informe) {
         if (esc.pelea) anota('en pelea, lo mínimo', [...hud.querySelectorAll<HTMLElement>(/fuga|salida|furgón/.test(esc.nombre) ? '[data-pieza=mapa] button,[data-pieza=mapa][data-tapa]' : '[data-pieza=mapa],[data-pieza=cuentas]')].map(x => `sale ${de(x)}`));
         else if (!movil && !esc.nombre.includes('sin fin')) anota('con la sala limpia', hud.querySelector('[data-pieza=mapa]') && hud.querySelector('[data-pieza=cuentas]') ? [] : ['faltan mapa o migajas']);
         if (movil && carta && hud.querySelector('[data-pieza=mapa]')) anota('mapa y tarjeta', ['salen a la vez']);
-        const texto = hud.innerText, grito = texto.match(/\p{Lu}{4,}/u)?.[0], vieja = texto.match(RETIRADAS)?.[0] ?? texto.match(/\b(migas|llave bancaria|minijefe|subjefe|enrage|HP)\b/)?.[0];
+        const texto = hud.innerText, grito = texto.match(/\p{Lu}{4,}/u)?.[0], vieja = texto.match(RETIRADAS)?.[0] ?? texto.match(/\b(migas|llave bancaria|minijefe|enrage|HP)\b/)?.[0];
         anota('palabras', [grito, vieja].filter(Boolean).map(x => `dice ${x}`)); anota('contraste', pocoContraste(hud));
       } catch (error) { inf.failures.push(`${donde}: ${String(error)}`); }
     }

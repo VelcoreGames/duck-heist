@@ -13,8 +13,9 @@ import { aPantalla, crearCamara, encuadra, medir, origen, tamanoLienzo } from '.
 import type { Reloj } from './Hud';
 import { ganado, saltar, sigue } from './presenta';
 import Presentaciones from './Presentaciones';
+import { RETOS, type IdReto, type Reto } from '../retos/retos';
 import type { Informe } from './revision';
-import { TREN } from '../tren/tren';
+import { SUCURSAL, TREN } from '../tren/tren';
 
 type Prueba = (nombre: string, f: () => string | string[] | null | undefined | false) => void;
 type Rango = 'mini' | 'sub' | 'boss';
@@ -58,6 +59,7 @@ export function revisaSaltos(prueba: Prueba) {
 }
 
 // ---------------------------------------------------------------- lo que se ve
+const conReto = (e: GameEngine, id: IdReto, con: Partial<Reto> = {}) => { e.run.reto = { id, piso: e.map.floorIndex, van: 0, de: RETOS[id].de?.(e) ?? 1, estado: 'va', paga: 29, golpes: 0, desde: 0, sirenas: 0, avisa: 0, ...con }; };
 export interface EscenaP { nombre: string; tapa: boolean; pon: (e: GameEngine) => void }
 const deJefe = (e: GameEngine, tipo: RoomType, ...ids: string[]) => {
   const r = currentRoomOf(e), c = getContentOf(e); r.type = tipo; r.cleared = false; c.enemies = ids.map(jefe); c.enemies.forEach((b, i) => { b.spawnAnim = 0; if (ids.length > 1) { b.x = W * (i ? .71 : .29) - b.size / 2; b.y = H * .25; } });
@@ -69,6 +71,10 @@ export const ESCENAS_P: EscenaP[] = [
   { nombre: 'empieza sin fin', tapa: true, pon: e => { pon.atraco(e); e.pendingMode = 'endless'; } },
   { nombre: 'empieza diario', tapa: true, pon: e => { pon.atraco(e); e.pendingMode = 'daily'; } },
   ...[0, 1, 2, 3, 4, 5].map(n => ({ nombre: `llegas al piso ${n + 1}`, tapa: true, pon: (e: GameEngine) => { e.map.floorIndex = n; pon.piso(e); } })),
+  { nombre: 'llegas al piso 2 con el reto más largo', tapa: true, pon: e => { e.map.floorIndex = 1; conReto(e, 'cuidado'); pon.piso(e); } },
+  { nombre: 'llegas al tramo 3 del tren con reto', tapa: true, pon: e => { e.map.floorIndex = TREN + 2; conReto(e, 'limpias', { de: 3 }); pon.piso(e); } },
+  { nombre: 'piso limpio con reto cumplido', tapa: true, pon: e => { e.map.floorIndex = 1; sigue(e); e.stats.breadStolen = 9999; e.stats.enemiesDefeated = 148; e.run.items = 12; conReto(e, 'cuidado', { estado: 'ya' }); pon.limpio(e); } },
+  { nombre: 'último piso limpio con reto que paga monedas', tapa: true, pon: e => { e.map.floorIndex = 5; sigue(e); e.stats.breadStolen = 320; conReto(e, 'jefe', { estado: 'ya', paga: 8, monedas: true }); pon.limpio(e); } },
   { nombre: 'piso limpio', tapa: true, pon: e => { e.map.floorIndex = 2; sigue(e); e.stats.breadStolen = 9999; e.stats.enemiesDefeated = 148; e.run.items = 12; pon.limpio(e); } },
   { nombre: 'piso limpio sin nada', tapa: true, pon: e => { sigue(e); pon.limpio(e); } },
   { nombre: 'último piso limpio', tapa: true, pon: e => { e.map.floorIndex = 5; sigue(e); e.stats.breadStolen = 320; e.stats.enemiesDefeated = 31; pon.limpio(e); } },
@@ -80,6 +86,11 @@ export const ESCENAS_P: EscenaP[] = [
   { nombre: 'sin fin con el tren escogido', tapa: true, pon: e => { pon.atraco(e); e.lugar = 'tren'; e.pendingMode = 'endless'; } },
   ...[0, 1, 2, 3].map(n => ({ nombre: `llegas al tramo ${n + 1} del tren`, tapa: true, pon: (e: GameEngine) => { e.map.floorIndex = TREN + n; pon.piso(e); } })),
   ...[0, 2, 3].map(n => ({ nombre: `tramo ${n + 1} del tren limpio`, tapa: true, pon: (e: GameEngine) => { e.map.floorIndex = TREN + n; sigue(e); if (n) { e.stats.breadStolen = 9999; e.stats.enemiesDefeated = 148; e.run.items = 12; } pon.limpio(e); } })),
+  { nombre: 'empieza la sucursal', tapa: true, pon: e => { pon.atraco(e); e.lugar = 'sucursal'; } },
+  ...[0, 1, 2].map(n => ({ nombre: `llegas al piso ${n + 1} de la sucursal`, tapa: true, pon: (e: GameEngine) => { e.map.floorIndex = SUCURSAL + n; pon.piso(e); } })),
+  { nombre: 'piso 2 de la sucursal limpio', tapa: true, pon: e => { e.map.floorIndex = SUCURSAL + 1; sigue(e); e.stats.breadStolen = 9999; e.stats.enemiesDefeated = 148; e.run.items = 12; pon.limpio(e); } },
+  { nombre: 'sales de la sucursal con los ahorros', tapa: true, pon: e => { pon.calle(e); e.map.floorIndex = SUCURSAL + 2; } },
+  { nombre: 'jefe de la sucursal', tapa: false, pon: e => { e.map.floorIndex = SUCURSAL + 2; deJefe(e, RoomType.BOSS, 'el_cochinito'); } },
   { nombre: 'jefe del tren', tapa: false, pon: e => { e.map.floorIndex = TREN + 1; deJefe(e, RoomType.BOSS, 'toaster_9000'); } },
   { nombre: 'jefe', tapa: false, pon: e => deJefe(e, RoomType.BOSS, 'toaster_9000') },
   { nombre: 'jefe de nombre largo', tapa: false, pon: e => deJefe(e, RoomType.BOSS, largo(BOSSES)) },

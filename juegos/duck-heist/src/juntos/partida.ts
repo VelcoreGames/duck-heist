@@ -4,6 +4,7 @@
 // por `engine.juntos` en los puntos donde algo es de todos.
 // En Sin fin no se cambia de sala: cada ronda cuenta como una. La empieza quien abrió, cuando ya todos cerraron la anterior.
 import { limpiaUsuario } from '../amigos/amigos';
+import { prende } from '../objetos/objetos';
 import { fijaAlerta, subeAlerta, type Motivo } from '../atraco/alerta';
 import { frena } from '../atraco/armas';
 import type { Tajo } from '../atraco/cerca';
@@ -32,12 +33,13 @@ import type { Ruido } from '../jefes/manos';
 import { alEnganche, esFurgon, jala, jalando, lugarMasa } from '../tren/salida';
 import { CADA, DURA, quedaron, type Que as Viaje } from '../tren/sucesos';
 import { alTecho, CADA_PUENTE, ponTecho, SOMBRA } from '../tren/techo';
-import { donde, equivale, esTren, lugarDe, sanaLugar, TREN, type Lugar } from '../tren/tren';
+import { donde, equivale, esSucursal, esTren, lugarDe, sanaLugar, TREN, type Lugar } from '../tren/tren';
 import { CABEN, type Cable } from './cable';
 import { abreBoveda, aBalas, aMapa, aPlano, cuerpo, deBalas, deCampos, deGuardia, deLugar, deMapa, dePlano, dePollito, ficha, guardia, ponCampos, ponGuardia, ponLugar, ponPollito, r1, r2, techar, type FotoGuardia, type FotoLugar, type FotoMapa, type FotoPollito, type Plano, type Pollito, type Tanda } from './fotos';
 import { Ganancias, guardaSesion, leeSesion, ponRonda, type Sesion } from './guardado';
 import { arco, aro, COLORES, pintaAmigo, pintaPanTirado, type Amigo } from './pinta';
 import { Enlace, type Paquete, type Suceso } from './red';
+import { enTarjeta } from '../taller/taller';
 
 export type Fase = 'sala' | 'juega' | 'fin';
 export type Como = 'caen' | 'calle';
@@ -209,7 +211,7 @@ export class PartidaJuntos implements Juntos {
     const q = this.pisoNuevo; if (!this.espejo || !q) return null;
     const m = this.mapaDicho = aMapa(q.mapa); this.inicio = m.startKey; if (this.datos && m.rooms.has(this.datos.k)) m.startKey = this.datos.k; return m;
   }
-  preso(piso: number): Quien | null { const q = BANDA.find(c => c.piso === equivale(piso))?.id; if (!q) return null; return !libre(this.e, q) || this.gente.some(g => g?.sabe && !g.liberados.includes(q)) ? q : null; }
+  preso(piso: number): Quien | null { if (esSucursal(piso)) return null; const q = BANDA.find(c => c.piso === equivale(piso))?.id; if (!q) return null; return !libre(this.e, q) || this.gente.some(g => g?.sabe && !g.liberados.includes(q)) ? q : null; }
   sala(k: string, c: RoomContent) {
     const d = this.datos, e = this.e; if (!this.espejo || !d || d.k !== k) return; this.datos = null; const q = this.pisoNuevo; this.pisoNuevo = null;
     if (q) { e.map.startKey = this.inicio; if (q.idx === -1 && !e.fuga) { e.fuga = { ...nuevaFuga(q.dif), total: q.total, pagado: true }; e.alert = 100; e.alertaExplicada = true; } }
@@ -389,7 +391,8 @@ export class PartidaJuntos implements Juntos {
       if (m && q.hp > dmg) {
         const [dx, dy, f] = m, n = Math.min(24, Math.ceil(Math.hypot(dx, dy) / 6)); for (let i = 0; i < n; i++) moveEnemy(q, room, dx / n, dy / n);
         if (f.slowTimer) frena(q, f.slowPower ?? .5, f.slowTimer); if (f.desliza && !q.desliza) q.desliza = f.desliza;
-        for (const k of ['burn', 'stunned', 'recover', 'stickyStacks', 'aguante', 'resbalaEspera'] as const) if (f[k]) q[k] = Math.max(q[k] ?? 0, f[k]!);
+        if (f.burn) prende(q, f.burn, f.quema ?? 1);
+        for (const k of ['stunned', 'recover', 'stickyStacks', 'aguante', 'resbalaEspera'] as const) if (f[k]) q[k] = Math.max(q[k] ?? 0, f[k]!);
         if (f.windup === 0) q.windup = 0; if (f.chargeTimer === 0) q.chargeTimer = 0;
         if (f.turno === 2 && perfora(q)) subeAlerta(e, 'boleto');
       }
@@ -400,7 +403,7 @@ export class PartidaJuntos implements Juntos {
   // ---- ir a otra sala
   /** Lo que alguien tiene por tomar o por cerrar en esta sala. */
   private pendiente(): boolean {
-    const e = this.e, c = this.c, r = currentRoomOf(e); if (e.swap || e.activeSwap) return true; if (!r.cleared || e.fuga) return false;
+    const e = this.e, c = this.c, r = currentRoomOf(e); if (enTarjeta(e)) return true; if (!r.cleared || e.fuga) return false;
     return !!(c.pedestal && !c.pedestal.taken) || !!c.choices?.some(p => !p.taken) && !c.choiceTaken || c.items.length > 0 || !!c.chest && !c.chest.opened || c.rebanada?.en === 'piso' || c.olla?.abre !== undefined && c.olla.tomado === undefined || (c.rewardTimer ?? 0) > 0 || !!c.shopItems?.some(s => !s.sold && e.player.crumbs >= shopPrice(e, s));
   }
   private vigente(): FotoDeseo | undefined {
@@ -433,7 +436,7 @@ export class PartidaJuntos implements Juntos {
     if (techo) { ponTecho(e.map, k, e.run.seed); playDoorUnlock(); }
     if (que === 'puerta') { if (!this.espejo || e.map.rooms.has(k)) e.transition = { active: true, timer: 0, total: 22, dir: d, targetKey: k }; }
     else if (que === 'escalera') descendStairs(e);
-    else if (que === 'calle') salirALaCalle(e);
+    else if (que === 'calle' || que === 'pan' && esSucursal(e.map.floorIndex)) salirALaCalle(e);
     else if (!this.espejo) { this.panEn = null; this.trozos = 5; agarrarPan(e); }
   }
   /** Ya llegó lo que hay del otro lado. Casi siempre el telón lo está esperando; si no, se entra a la fuerza. */
@@ -460,7 +463,7 @@ export class PartidaJuntos implements Juntos {
     if (q.sinFin) { startEndlessGame(e, this.quien); this.trasEntrar(); if (q.modo !== 'empieza') this.alDia(this.datos?.r?.r ?? 1); return; }
     e.lugar = lugarDe(q.mapa.f); startGame(e, this.quien, 0); if (q.modo === 'empieza') return;
     // Llegó tarde: trae algo de lo que ya se habrían ganado los demás.
-    const tren = esTren(q.mapa.f), piso = q.idx < 0 ? tren ? 3 : 5 : donde(q.idx).n - 1, armas = Object.keys(WEAPONS).filter(k => k !== e.player.weapons[0]?.id); for (let i = 0; i < piso; i++) { let id = rollItem(e); for (let n = 0; n < 12 && (!ITEMS[id] || e.player.items.includes(id)); n++) id = rollItem(e); if (ITEMS[id]) grantItem(e, id); }
+    const tren = esTren(q.mapa.f), piso = q.idx < 0 ? donde(q.mapa.f).de - 1 : donde(q.idx).n - 1, armas = Object.keys(WEAPONS).filter(k => k !== e.player.weapons[0]?.id); for (let i = 0; i < piso; i++) { let id = rollItem(e); for (let n = 0; n < 12 && (!ITEMS[id] || e.player.items.includes(id)); n++) id = rollItem(e); if (ITEMS[id]) grantItem(e, id); }
     if (piso) e.player.weapons[1] = { ...WEAPONS[armas[Math.floor(Math.random() * armas.length)]] }; e.player.crumbs += (tren ? equivale(TREN + piso) : piso) * 12; e.pickupCard = null; e.run.floorReached = piso + 1; e.state = GameState.PLAYING; e.player.iFrames = 120; this.juntoAAlguien();
   }
   /** Llegó tarde a Sin fin: trae algo por las cajas que ya escogieron los demás. */
@@ -637,7 +640,7 @@ export class PartidaJuntos implements Juntos {
       if (g) {
         const x: Partial<Enemy> = {}, dx = g.x - era.x, dy = g.y - era.y;
         for (const k of ['burn', 'stunned', 'recover', 'stickyStacks', 'aguante', 'resbalaEspera', 'slowTimer'] as const) if ((g[k] ?? 0) > (era[k] ?? 0)) x[k] = r2(g[k]!);
-        if (x.slowTimer) x.slowPower = r2(g.slowPower ?? .5); if (g.desliza && !era.desliza) x.desliza = { ...g.desliza }; for (const k of ['windup', 'chargeTimer'] as const) if (era[k] && !g[k]) x[k] = 0;
+        if (x.slowTimer) x.slowPower = r2(g.slowPower ?? .5); if (x.burn) x.quema = r2(g.quema ?? 1); if (g.desliza && !era.desliza) x.desliza = { ...g.desliza }; for (const k of ['windup', 'chargeTimer'] as const) if (era[k] && !g[k]) x[k] = 0;
         if (g.behavior === 'revisor' && g.turno === 2 && era.turno !== 2) x.turno = 2;
         g.x = era.x; g.y = era.y; g.desliza = undefined; const empuja = Math.hypot(dx, dy) > .2, solo = Object.keys(x).every(k => k === 'slowTimer' || k === 'slowPower');
         // Un charco frena en cada cuadro: con avisar de vez en cuando alcanza.
@@ -683,7 +686,7 @@ export class PartidaJuntos implements Juntos {
     return {
       fase: this.fase, mando: !this.espejo, lugar: this.lugar, codigo: this.cable.codigo, gente: [yo, ...otros].sort((a, b) => a.lugar - b.lugar), dificultad: this.dificultad, como: this.como, unido, callado: this.callado, corre: this.corre, caido: p.hp <= 0,
       meAyudan: p.hp <= 0 ? Math.max(0, ...this.gente.map(g => g?.aqui && g.aQuien === this.lugar ? g.levanta : 0)) : 0, ayudo: this.ayuda, esperan: this.quietos && this.enJuego && performance.now() - this.desdeCuando > 900 ? otros.filter(g => g.presente && !g.aqui).map(g => g.nombre) : [],
-      sale: sale ? { falta: Math.max(1, Math.ceil(sale.en / 60)), quien: sale.quien, que: sale.que, techo: sale.techo } : null, panTirado: !!e.fuga && !!this.panEn, panLejos: !!e.fuga && !!this.panEn && !!this.quiero, ms: Math.round(enlace?.rtt ?? 0), via: id ? this.cable.via(id) : 'servidor', piso: e.fuga && !esTren(e.map.floorIndex) ? 5 : e.map.floorIndex, tiempo: this.fase === 'fin' ? e.run.time : 0, monedas: this.fase === 'fin' ? this.gana.ganadas : 0, enCanal: this.cable.enCanal,
+      sale: sale ? { falta: Math.max(1, Math.ceil(sale.en / 60)), quien: sale.quien, que: sale.que, techo: sale.techo } : null, panTirado: !!e.fuga && !!this.panEn, panLejos: !!e.fuga && !!this.panEn && !!this.quiero, ms: Math.round(enlace?.rtt ?? 0), via: id ? this.cable.via(id) : 'servidor', piso: e.fuga && lugarDe(e.map.floorIndex) === 'banco' ? 5 : e.map.floorIndex, tiempo: this.fase === 'fin' ? e.run.time : 0, monedas: this.fase === 'fin' ? this.gana.ganadas : 0, enCanal: this.cable.enCanal,
       rosca: this.fase === 'fin' && e.run.rosca ? { van: e.run.rosca.van, pone: e.run.rosca.corona === null ? '' : this.nombreDe(e.run.rosca.corona), tuyo: e.run.rosca.corona === this.lugar, completa: !!e.run.rosca.completa } : null,
       modo: this.modo, sitio: this.sitio, ronda: e.endless.round, marca: this.marca, escogen: this.escogen(otros),
     };

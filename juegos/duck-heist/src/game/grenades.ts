@@ -3,6 +3,8 @@ import type { GameEngine, Projectile, RoomContent } from './types';
 import type { MapRoom } from './mapgen';
 import { grenadeLanding } from './aim';
 import { playBounce, playExplosion } from './audio';
+import { getBuild } from './itemRules';
+import { golpeQueCrece } from '../objetos/objetos';
 
 export interface ThrownGrenade {
   x: number; y: number; z: number; vz: number;
@@ -23,7 +25,7 @@ export function throwBreadGrenade(e: GameEngine): ThrownGrenade {
     x: originX, y: originY, z: 2, vz: 3.4,
     vx: dx / travel, vy: dy / travel,
     fuse: 48, airborne: true, rot: 0,
-    damage: 45, radius: 74, burning: e.player.items.includes('hot_sauce') || e.player.items.includes('burnt_bread'),
+    damage: golpeQueCrece(e, 45), radius: 74 * Math.sqrt(getBuild(e.player).explosionScale), burning: e.player.items.includes('hot_sauce') || e.player.items.includes('burnt_bread'),
   };
 }
 

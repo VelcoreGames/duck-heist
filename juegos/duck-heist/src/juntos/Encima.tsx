@@ -10,8 +10,9 @@ import { COLORES } from './pinta';
 
 const junta = (l: string[]) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
 const VA: Record<string, string> = { puerta: 'pasar a la otra sala', escalera: 'bajar al otro piso', pan: 'tomar el Pan Dorado', calle: 'salir a la calle' }, EN_TREN: Record<string, string> = { puerta: 'pasar al otro vagón', escalera: 'pasar al otro tramo', pan: 'tomar la Masa Madre', calle: 'soltar el vagón' };
+const EN_SUCURSAL: Record<string, string> = { ...VA, pan: 'llevarse los ahorros', calle: 'llevarse los ahorros' };
 /** Lo que va a hacer quien se quiere ir. */
-const iraA = (s: Estado, q: NonNullable<Estado['sale']>) => q.techo ? 'subir al techo' : (donde(s.piso).tren ? EN_TREN : VA)[q.que];
+const iraA = (s: Estado, q: NonNullable<Estado['sale']>) => q.techo ? 'subir al techo' : (donde(s.piso).tren ? EN_TREN : donde(s.piso).lugar === 'sucursal' ? EN_SUCURSAL : VA)[q.que];
 
 /** Tus amigos, debajo de tu vida. */
 export function Equipo({ s, amplio }: { s: Estado; amplio: boolean }) {
@@ -19,7 +20,7 @@ export function Equipo({ s, amplio }: { s: Estado; amplio: boolean }) {
   return <div className="jt-equipo" data-pieza="equipo">{l.map(g => <div key={g.lugar} data-caido={g.presente && g.aqui && g.vida <= 0 || undefined} data-fuera={!g.presente || !g.aqui || undefined} style={{ ['--color' as string]: g.color }}>
     <span className="jt-cara"><Pollito aspecto={g.aspecto} ancho={amplio ? 40 : 28} cara={g.vida <= 0 ? 'dizzy' : 'open'} /></span><b>{g.nombre}</b>
     {!g.presente ? <em>Sin señal</em> : !g.aqui ? <em>Entrando</em> : g.vida <= 0 ? <em>Cayó</em> : <span className="jt-vida" role="img" aria-label={`Vida: ${g.vida} de ${g.vidaMax}`}>{Array.from({ length: g.vidaMax }, (_, i) => <i key={i} data-llena={i < g.vida || undefined} />)}</span>}
-    {g.pan && <Icono id={donde(s.piso).tren ? 'la_masa_madre' : 'el_pan_dorado'} ancho={amplio ? 30 : 22} />}</div>)}</div>;
+    {g.pan && <Icono id={donde(s.piso).tren ? 'la_masa_madre' : donde(s.piso).lugar === 'sucursal' ? 'los_ahorros' : 'el_pan_dorado'} ancho={amplio ? 30 : 22} />}</div>)}</div>;
 }
 
 /** Medida en píxeles de diseño, igual que la pantalla de juego. */
@@ -34,7 +35,7 @@ export function Encima({ s, estado, tapado, marcas, sal }: { s: Estado; estado: 
   const seCorto = s.callado === 'cerrada' ? [`${dueño} cerró la sala`, 'Las monedas que ganaste se quedan contigo.'] : s.callado === 'perdido' ? ['Se perdió la conexión', `Si ${dueño} regresa, siguen donde iban.`] : s.callado === 'escondido' ? [`${dueño} salió un momento`, 'El atraco sigue en cuanto regrese.'] : s.callado === 'esperando' ? [`Esperando a ${dueño}`, 'El atraco sigue en cuanto conteste.'] : null;
   const quien = (l: number): Persona | undefined => s.gente.find(g => g.lugar === l), sale = s.sale;
   const abajo = !enSala || seCorto ? '' : s.caido ? s.meAyudan ? 'Te están levantando.' : otros.some(g => g.aqui && g.vida > 0) ? 'Te tumbaron. Un amigo te levanta si se queda junto a ti.' : '' : s.ayudo ? 'No te muevas de aquí.'
-    : s.panTirado ? donde(s.piso).tren ? 'La Masa Madre está en el piso. Alguien tiene que recogerla.' : 'El Pan Dorado está en el piso. Alguien tiene que recogerlo.' : caidos.length ? `${junta(caidos.map(g => g.nombre))} ${caidos.length > 1 ? 'cayeron' : 'cayó'}. Quédate al lado para levantar.` : '';
+    : s.panTirado ? donde(s.piso).tren ? 'La Masa Madre está en el piso. Alguien tiene que recogerla.' : donde(s.piso).lugar === 'sucursal' ? 'Los ahorros están en el piso. Alguien tiene que recogerlos.' : 'El Pan Dorado está en el piso. Alguien tiene que recogerlo.' : caidos.length ? `${junta(caidos.map(g => g.nombre))} ${caidos.length > 1 ? 'cayeron' : 'cayó'}. Quédate al lado para levantar.` : '';
   // Con un menú abierto la partida sigue: lo urgente se dice encima, en una línea.
   const urge = !tapado ? null : seCorto ? { b: '', t: `${seCorto[0]}. ${seCorto[1]}` } : enSala && sale && sale.quien !== s.lugar ? { b: String(sale.falta), t: `${quien(sale.quien)?.nombre ?? 'Alguien'} va a ${iraA(s, sale)}.` } : s.escogen?.yo ? { b: String(s.escogen.segundos), t: 'Ya te están esperando. Lo que no escojas se cambia por migajas.' } : null;
   if (tapado) return <Marco sobre>{urge && <p className="jt-urge" role="status">{urge.b && <b key={urge.b} aria-hidden={!!s.escogen || undefined}>{urge.b}</b>}<span>{urge.t}</span></p>}</Marco>;

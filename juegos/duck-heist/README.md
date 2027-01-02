@@ -47,7 +47,9 @@ Las pantallas de entrada y cuenta están en `src/cloud/` y usan el mismo estilo 
 
 La entrada se revisa con Google prendido, que es como está en vivo: sin él mide casi 200 puntos menos y en la 1.8 no se notó que se salía de la ventana. La parte `google` ya la mide en siete ventanas de PC y dos de celular.
 
-Resultado de la 1.8 (menús con más aire y dureza con amigos), en PC y en celular: 1,171 comprobaciones de los menús en cada tamaño de celular y 1,177 en cada uno de PC, cada botón de cada menú, los ocho recorridos, 622 del motor y 3,572 de la partida en cada aparato, trece situaciones entre amigos y la app, sin fallas. Con la máquina muy cargada, "entrar" en `menus_sirve.cjs`, "sigue la 11" en `sinfin` y dos de `movil_prueba.cjs` llegaron a fallar por tiempo; solas pasan.
+Resultado de la 2.1 (sucursal, retos, logros y objetos que combinan, con el taller de la 2.0), en PC y en celular: 1,444 a 1,450 comprobaciones de los menús en cada uno de los seis tamaños, cada botón de cada menú, los siete recorridos, 622 del motor, 1,583 del sonido y 4,396 de la partida en cada aparato, cincuenta y dos situaciones entre amigos y la app, sin fallas. Tres atracos guardados con la 1.9, con sus 110 objetos entre los tres, abren y se juegan sin perder nada. Pensar y dibujar un cuadro cuesta lo mismo que en la 1.9. `jefes` y `trenjefes` van de una en una: con dos parejas a la vez, el jefe no alcanza a hacer en nueve segundos los ataques que la prueba pide ver.
+
+Resultado de la 2.0 (el taller de armas), en PC y en celular: 1,213 comprobaciones de los menús en cada uno de los seis tamaños, cada botón de cada menú, los ocho recorridos, 622 del motor y 3,572 de la partida en cada aparato, treinta y tres situaciones entre amigos y la app, sin fallas. Con la máquina muy cargada, "entrar" en `menus_sirve.cjs`, "sigue la 11" en `sinfin`, pausar en `menus_prueba.cjs` (córrelo por partes con `SOLO=teclado,control`) y dos de `movil_prueba.cjs` llegaron a fallar por tiempo; solas pasan.
 
 Resultado de la 1.5 (Google y perfil a la vista), en PC y en celular: 1,162 comprobaciones de los menús en cada tamaño de celular y 1,168 en cada uno de PC, y la entrada con Google de ida y vuelta sobre el juego compilado, sin fallas. La parte `google` de `menus_sirve.cjs` necesita `dist/` servido, porque `/entrar/` no existe en el servidor de desarrollo.
 
@@ -85,7 +87,7 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 
 | Archivo | Qué hace |
 |---|---|
-| `armas.ts`, `combos.ts` | Lo que distingue a cada una de las 24 armas y qué dos objetos hacen las 21 combinaciones. Soltar uno la apaga |
+| `armas.ts`, `combos.ts` | Lo que distingue a cada una de las 24 armas y qué hace cada una de las 38 combinaciones. Soltar uno la apaga |
 | `cerca.ts`, `pintaCerca.ts` | Las siete armas de cerca: a quién alcanza el golpe, su ritmo, los tiros que para y cómo se ve. Sus números están en `cerca`, en la ficha de cada arma (`src/game/data.ts`) |
 | `alerta.ts`, `radio.ts` | Las cinco sirenas: qué las sube, qué las baja (`MOTIVOS`) y qué trae cada una. La paloma y la cámara avisan si no las paras |
 | `guardias.ts` | Las peleas de cada piso (`PELEAS`) y los cuatro guardias nuevos: caja fuerte andante, gemelos láser, guardia real y cisne de gala |
@@ -96,7 +98,7 @@ Lo que pasa dentro de la partida: qué hace cada arma, quién te persigue y cóm
 - **Ganar es salir.** Al vencer al último jefe aparece el pan; el reloj empieza al levantarlo. Se pagan 50 monedas al levantarlo y 50 en la calle, una sola vez aunque se cierre el juego en medio.
 - **El reloj no es una derrota.** Al acabarse llegan dos guardias cada cinco segundos, con tope de catorce. Correr sin parar toma de 16 a 24 segundos y cuesta entre tres y siete golpes; limpiar cada sala no cabe en los 90.
 - **Al jefe siempre se llega sin llaves.** Ninguna sala con llave queda de paso. `abreElPaso` (`src/game/mapgen.ts`) abre la que estorbe en los atracos guardados antes de esa regla.
-- **La ropa** de los catorce aspectos sale de `tools/ropa_gen.py`, que escribe `src/game/ropaData.ts`. No se edita a mano. Todas las pantallas la dibujan con `drawKawaiiDuck`.
+- **La ropa** de los veintidós aspectos sale de `tools/ropa_gen.py`, que escribe `src/game/ropaData.ts`. No se edita a mano. Todas las pantallas la dibujan con `drawKawaiiDuck`.
 
 ### Cómo se arma un piso (`src/game/mapgen.ts`)
 
@@ -113,13 +115,61 @@ Lo revisa la parte `mapa` (`src/atraco/revisaMapa.ts`) en 1,200 pisos, y `valida
 - **La pistola cuac es la peor arma del juego**, contra uno, contra tres y contra un jefe. Cualquier cosa que encuentres te sirve, y un jefe se puede vencer con ella, pero tarda. Por eso el primer jefe y el Gran Jefe del Banco aguantan un poco menos en el atraco (`AGUANTA`).
 - **Limpiar una sala no da objetos**, solo abre las puertas. Los objetos salen en la sala de objeto, cofres, tesoros, tiendas, premios y jefes. Las mejoras que dan migajas por sala limpia siguen dándolas, y el desafío paga con migajas y un corazón.
 - **Las armas de cerca pegan más porque arriesgas más.** Hay que llegar hasta el guardia; a cambio el golpe alcanza a varios y corta los tiros que le pasen enfrente.
-- **Cada piso aprieta un poco más.** La curva vive en `floorScale` (`src/game/engine.ts`): empieza más suave que antes, para que la pistola alcance, y sube parejo. El tren sube más rápido porque son cuatro tramos. Las cuatro dificultades están en `DIFFICULTIES`.
+- **Cada piso aprieta un poco más.** La curva vive en `floorScale` (`src/game/engine.ts`): empieza más suave que antes, para que la pistola alcance, y sube parejo. El tren tiene sus propios números, más suaves: son cuatro tramos y a cada uno se llega con menos objetos. Las cuatro dificultades están en `DIFFICULTIES`.
 - **Un golpe 10 % más fuerte sí pega 10 % más.** El pedazo que no llega a un punto entero se le guarda al guardia (`resto`). Antes se perdía, y a cinco armas esas mejoras no les hacían nada.
 - **Lo que detiene es lo que se ve.** Muebles, pedestales, mostradores y la camioneta paran el paso donde están dibujados, y nada aparece encima de otra cosa. Lo revisa la parte `choques`.
 
 Si cambias un arma, un guardia o la curva: corre `armas` y `equilibrio` de la revisión, y compara contra la versión publicada con `tools/equilibrio/compara.cjs` (arriba del archivo dice cómo). La meta es que quien ganaba 50 de cada 100 atracos siga cerca de 50. Hacen falta 48 corridas o más por lado: con 24, la misma versión sale hasta 16 puntos arriba o abajo. `tools/equilibrio/tiros.cjs` dice cuántos tiros de los guardias se gastan en los muebles.
 
 Resultado de la 1.7 contra la 1.6, con las armas de cerca y los guardias nuevos ya puestos: de quien ganaba 50 de cada 100 atracos en el banco ahora gana 51 en Normal en PC (48 corridas) y 58 en celular (72), 64 en Fácil, 58 en Difícil y 53 en Loco por el pan (48 cada una); en el tren, 52 en Normal en PC, 58 en celular y 46 en Difícil (48 cada una). Con tan pocas corridas cada número puede moverse unos 10 puntos. **Esos números no comparan una dificultad con otra:** cada uno es contra la misma dificultad en la 1.6. La escalera se mide con `tools/equilibrio/escalera.cjs`: quien gana 50 de cada 100 en Normal gana 91 en Fácil, 29 en Difícil y 21 en Loco por el pan (en la 1.6, 85, 22 y 21), y en el tren 27 en Difícil. En Difícil pegan más en los seis pisos, de 1.3 a 1.8 veces lo de Normal. Se encuentran unos 39 objetos por atraco, antes 51. Sin fin da los mismos golpes que antes en las primeras dieciocho rondas.
+
+### El taller (`src/taller/`)
+
+En la entrada de cada piso y de cada tramo hay una mesa. Ahí las armas suben de nivel con migajas: pegan 15, 30 y 45 % más, y al llegar al 4 se escoge uno de sus dos cambios (`CAMBIOS`), que ya no se deshace.
+
+| Archivo | Qué hace |
+|---|---|
+| `taller.ts` | Las reglas: niveles, precios, los 48 cambios, la mesa y el cobro. `armaDe(id, nivel, cambio)` arma cualquiera y corrige lo que no cuadre de una partida guardada |
+| `pinta.ts`, `Nivel.tsx` | La mesa en la sala y las marcas de nivel en la partida y en los menús |
+| `src/menus/pantallas/Taller.tsx` | La pantalla, en PC y en celular |
+| `revisaTaller.ts` | La parte `taller` de la revisión: que cada cambio se note, las reglas y 16 comportamientos dentro de la pelea |
+
+- **El nivel va con el arma, no contigo.** Si la dejas en el suelo, ahí se queda como estaba. Las que encuentras más adelante ya vienen mejoradas (`nivelDeHallazgo`).
+- **Cuesta 140, 320 y 600 migajas**, más lo que suba Se busca. Con amigos cada quien paga con lo suyo y ve su propia pantalla.
+- **Hay que escoger en qué gastar.** Las tiendas y el soborno cobran cerca del doble que en la 1.9, y los guardias de los pisos de abajo aguantan más (desde la 2.1 todavía más: la curva está en `floorScale`), para que mejorar el arma no regale el atraco.
+- **Sin fin no cambia:** ni mesa, ni precios, ni vida de los guardias.
+- Para un arma nueva agrega sus dos cambios en `CAMBIOS`, con su traducción en `sitio/codigo/pixel.js`, y vuelve a correr `tools/sitio_sprites.cjs`: la página los enseña.
+
+Cómo quedó la dureza: de quien ganaba 50 de cada 100 atracos en la 1.9, ahora gana 55 en el banco en Normal en PC (62 corridas) y 58 en celular (32), 53 en el tren (48), 52 en Fácil, 42 en Difícil y 52 en Loco por el pan (14 cada una, así que son aproximados). Sin usar el taller gana 45, y si primero gasta en la tienda, 59. Entre dos, cada pelea dura y pega lo mismo que antes. Se mide con `tools/tren_prueba.cjs dureza` (`TALLER=no` no lo usa, `TALLER=tienda` compra primero) contra la versión publicada.
+
+### Los objetos (`src/objetos/`)
+
+`objetos.ts` tiene lo que no cabe en la ficha de cada uno (`src/game/itemRules.ts` para los números, `src/game/data.ts` para los textos).
+
+- **Lo que no dispara tu arma crece contigo** (`crece`): patitos, fuego, bombas, chispas y minas pegan más en cada piso y en cada ronda. Antes pegaban lo mismo en el piso 6 que en el 1.
+- **Con un arma de cerca, los objetos de bala también sirven** (`deCerca`): lo que rebota o atraviesa abre más el golpe, y la ficha lo dice (`conDeCerca`).
+- **El juego avisa qué combina** (`combinaCon`, `yaCombina`): en el suelo, en la tienda, en la recompensa y en Lo que llevo. Una combinación nueva se agrega en `SYNERGIES` y en `src/atraco/combos.ts`, y necesita su prueba en `revisaCombos.ts`.
+- **En cada lugar solo sale lo que ahí sirve** (`sirve`): `NO_EN_SIN_FIN` quita de las cajas y del mercado lo que ayuda con llaves, mapas, tiendas o jefes de piso, y `NO_EN_TREN`, los mapas del banco. Al agregar un objeto pregunta si sirve sin pisos.
+- **La comida del suelo es casi toda la cura de un atraco** (cerca de 9 de cada 10 corazones). Cualquier objeto que la haga salir más seguido pesa mucho más de lo que parece: mídelo antes de publicarlo.
+
+Cómo quedó la dureza de la 2.1. Con los objetos arreglados el banco se volvió un paseo: quien ganaba 50 de cada 100 atracos en la 2.0 habría ganado 81. Por eso la vida de los guardias sube más en cada piso, los jefes de abajo aguantan más, viene un poco más de gente y sueltan menos comida. Con eso gana 62 en PC (72 corridas) y 46 en celular (48), con los mismos golpes recibidos que antes. Quien gana 50 en el banco gana 48 en el tren en PC y 72 en celular, 58 en la sucursal en los dos, y en el banco 90 en Fácil, 28 en Difícil y 24 en Loco por el pan (24 corridas Fácil y Loco). Al tren se llega a cada tramo con casi la mitad de objetos, así que tiene sus propios números en `floorScale`.
+
+### Los retos (`src/retos/`)
+
+Cada piso del banco, tramo del tren y piso de la sucursal trae un reto opcional. Cumplirlo paga migajas (monedas en el último piso); perderlo no quita nada. `RETOS` dice qué pide cada uno, cuándo puede salir y cómo se cumple; solo miran la partida, nunca cambian una regla. Sale del código del banco, así que el mismo código trae los mismos retos. Con amigos cada quien lleva la cuenta del suyo. En Sin fin no hay.
+
+### Los logros (`src/logros/`)
+
+`LOGROS` tiene los 31: qué piden, cómo se cuenta y qué dan, monedas o ropa que no se vende. Casi todos salen de la carrera, así que lo de antes ya cuenta; lo que la carrera no apunta vive en su cajón (`duckheist_logros`), que sube a la cuenta con lo demás. Un logro se cobra una sola vez aunque se cierre el juego en medio.
+
+### La sucursal (`src/sucursal/`)
+
+El atraco corto: tres pisos chicos (20 a 22 por dentro), sin fuga, sin preso y con su propio jefe, El Cochinito.
+
+- **Se entra con un arma y dos objetos** (`daMochila`, en el motor): uno de ataque y uno de defensa, los mismos con el mismo código. Sin eso los tres pisos se pasaban con la pistola y casi nadie los ganaba.
+- **Tiene sus propias marcas** (`marcas.ts`, cajón `duckheist_sucursal`). Ganar aquí no abre Loco ni Se busca, y no mueve los récords del banco ni del tren.
+- El mapa lo arma `mapa.ts` con las mismas reglas de puertas que el banco, el jefe se dibuja en `src/jefes/` como los demás, y la parte `sucursal` de la revisión lo prueba todo.
+- Se mide con `tools/tren_prueba.cjs dureza <dirección> 48 normal pc sucursal`.
 
 ### Las salas (`src/salas/`)
 
@@ -133,7 +183,7 @@ Para agregar una sala basta con dibujarla en `PLANOS` y correr la parte `salas`:
 
 ### Cómo se comprueba
 
-- `/duck-heist?auditoria=1&atraco=1`: armas, armas de cerca, combinaciones, alerta, guardias y sus estilos, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|cerca|combos|equilibrio|alerta|guardias|estilos|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
+- `/duck-heist?auditoria=1&atraco=1`: armas, armas de cerca, combinaciones, alerta, guardias y sus estilos, jefes, fuga, ropa, camino al jefe, salas, la banda y Se busca. Con `&parte=armas|cerca|combos|objetos|retos|logros|sucursal|equilibrio|taller|alerta|guardias|estilos|pelea|fuga|ropa|mapa|salas|choques|banda|sebusca` corre una sola. El resultado queda en `window.duckHeistAtraco`.
 - `node tools/atraco_prueba.cjs revisa <dirección> [parte]`: lo mismo en PC y en celular.
 - `node tools/atraco_prueba.cjs armas <antes> <ahora>`: daño por segundo de cada arma contra uno, tres y un jefe, mitad con ratón y mitad con palanca.
 - `node tools/atraco_prueba.cjs atracos <antes> <ahora>`: atracos completos en tres estilos y cuántos guardias, tiempo, migajas y sirenas deja cada uno. Córrelo siempre que cambies la alerta o las peleas.
@@ -372,7 +422,7 @@ Para la conexión, cada ronda es como una sala: `n` sube en cada una y lleva sus
 
 Con el juego en `http://127.0.0.1:5199` (`U=` para otra dirección). Abre de dos a cuatro navegadores de verdad, unos de PC y otros de celular.
 
-- `node tools/juntos/prueba.cjs <situación>`: caídas, recargar, llegar tarde, irse, el pan, menús, ventana escondida, quinto jugador, otra versión, tienda, llaves, celda, bóveda, final, y las de Sin fin: rondas, cajas, caídas, recargar y llegar tarde. La lista está al principio del archivo.
+- `node tools/juntos/prueba.cjs <situación>`: caídas, recargar, llegar tarde, irse, el pan, menús, ventana escondida, quinto jugador, otra versión, tienda, llaves, celda, bóveda, el taller (`taller` y `tallerpelea`), final, y las de Sin fin: rondas, cajas, caídas, recargar y llegar tarde. La lista está al principio del archivo. Córrelas de una en una o de dos en dos: con la máquina cargada, las del tren, las cajas y los jefes fallan por tiempo.
 - `node tools/juntos/robots.cjs <cuántos> <segundos> '{"modo":"todo","derecho":true,"dura":true}' ['&via=servidor'] [velocidad] [piso]`: robots que juegan el atraco y avisan si dos pantallas dejan de coincidir más de dos segundos y medio. Con `{"sinfin":true}` juegan Sin fin, y con `RONDA=30` empiezan en esa ronda.
 - `node tools/juntos/dureza.cjs <cuántos> <piso> <segundos> <velocidad>`: golpes por persona y duración de cada pelea. Con `SINFIN=1`, el piso es la ronda en la que empiezan; con `ALCANCE=1` además, dice hasta qué ronda llegan con su vida normal. Dice cuántos dibujos por segundo alcanzó cada quien: el juego da hasta cinco pasos por dibujo, así que con cuatro ventanas y V en 6 unos relojes corren más que otros y los golpes no valen.
 - `node tools/juntos/seguido.cjs <cuántos> <segundos> [velocidad] [pelea,mini,sub,boss]`: lo mismo sin recorrer el banco, una pelea o un jefe tras otro en la misma sala. Es la medida buena para comparar a uno contra dos o cuatro: no pinta nada, avisa si un reloj se atrasa y en 42 segundos salen decenas de peleas. Usa velocidad 4 con uno, 3.5 con dos y 2.5 con cuatro. Córrelo si cambias `POR_JUGADOR`, un guardia, un jefe o un arma.

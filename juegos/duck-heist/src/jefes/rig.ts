@@ -12,7 +12,7 @@ export interface Trazo {
   /** Desde qué fase se ve y hasta cuál (sin contarla). */ desde?: number; hasta?: number; /** Se ve mientras siga viva esa pieza del jefe. */ pieza?: string; si?: (q: { gesto?: string }) => boolean;
   /** Giro propio: vueltas por segundo, o lo que diga la función. */ gira?: (t: number, k: number) => number; /** Lo que se le cae cuando deja de verse. */ cae?: boolean; /** Qué tanto ocupa: [ancho a cada lado, desde, hasta]. */ caja?: [number, number, number];
 }
-export interface Luz { de: Miembro; x: number; y: number; r: number; color: Color; a: number; late?: number; desde?: number; hasta?: number; pecho?: boolean; pieza?: string }
+export interface Luz { de: Miembro; x: number; y: number; r: number; color: Color; a: number; late?: number; desde?: number; hasta?: number; pecho?: boolean; pieza?: string; si?: (q: { gesto?: string }) => boolean }
 export interface Plano { trazos: Trazo[]; luces: Luz[]; /** Eje de la mano, para el arma. */ mano: [number, number]; ejes: Partial<Record<Miembro, [number, number]>>; sombra: number }
 interface Capa extends Trazo { h?: Hoja | null; x: number; y: number }
 export interface Figura { f: Ficha; z: number; capas: Capa[]; luces: Luz[]; ejes: Record<Miembro, [number, number]>; sombra: number; faltan: number; uso: number }

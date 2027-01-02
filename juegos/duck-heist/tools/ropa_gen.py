@@ -1,4 +1,4 @@
-# La ropa de los catorce aspectos del pollito, en pixel art. Escribe src/game/ropaData.ts.
+# La ropa de los veintidós aspectos del pollito, en pixel art. Escribe src/game/ropaData.ts.
 #   python3 tools/ropa_gen.py            genera los datos
 #   python3 tools/ropa_gen.py hoja.png   además pinta una hoja para verlos
 # Cada prenda se dibuja por vista (de frente, de frente a la derecha, de lado, de espaldas a la derecha y de
@@ -52,7 +52,123 @@ def aro(s,cx,cy,rx,ry,gx,gy,frente):
             for c,m,w in ((90,AZUCAR,15),(48,ROJO,10),(132,VERDE,10),(14,AZUCAR,10),(166,ROJO,10),(215,VERDE,14),(270,ROJO,16),(325,AZUCAR,14)):
                 if abs((g-c+180)%360-180)<w: t=m[n]
             s.put(x+OX,y+UP,t,'gorro')
+# ---- los que se ganan con un logro
+CAQUI=R('#f3e2b4','#d8bd82','#b0925a','#7d6239'); HUESO=R('#ffffff','#f6f1e6','#d6cdbd','#a39a8c'); LILA=R('#d9c2ff','#a884e0','#7a57b5','#523a80')
+LOGROS=('mariachi','luchador','samurai','cientifico','catrin','fantasma','aviador','explorador')
+def viste_logro(id,s,v,b,fase):
+    hx,hy=V[v]; hy+=b; f=FRENTE[v]; atras=v in ATRAS; lado=v=='right'; cx=round(hx+f*.55); top=round(hy-8.6); y=19+b; x=round(hx-6+f*.3); ey=13+b
+    ropa=lambda xx,yy:0<=yy+b+UP<pg.H and s.part[yy+b+UP][xx+OX]=='ropa'
+    pinta=lambda xx,yy,c: ropa(xx,yy) and s.put(xx+OX,yy+b+UP,c,'ropa')
+    if fase=='cuerpo':
+        t=lambda ramp,partes=('body','wing','tail'): s.tinta(ramp,partes,0)
+        if id=='mariachi':
+            t(NEGRO)
+            # Botonadura de plata por los costados, como en el traje de charro.
+            for yy in range(18,27,2):
+                for xx in ((8,21) if v in('down','up') else (9,20) if v!='right' else (12,)): pinta(xx,yy,PLATA[0])
+        if id=='luchador':
+            t(LILA,('wing',))
+            for xx in range(4,27):
+                for yy in range(23,28):
+                    if 0<=yy+b+UP<pg.H and s.part[yy+b+UP][xx+OX] in('body','tail'): s.put(xx+OX,yy+b+UP,LILA[1] if yy<26 else LILA[2],'ropa')
+        if id=='samurai':
+            t(VINO)
+            for yy in (20,23,26):
+                for xx in range(4,27): pinta(xx,yy,ORO[1] if (xx+yy)%3 else NEGRO[2])
+        if id=='cientifico': t(HUESO)
+        if id=='catrin':
+            t(NEGRO)
+            if not atras:
+                for yy in (21,23,25):
+                    for xx in range(cx-3,cx+4):
+                        if xx!=cx: pinta(xx,yy,HUESO[1])
+        if id=='fantasma':
+            t(HUESO)
+            for xx,y0 in ((8,20),(12,22),(18,21),(22,20)):
+                for yy in range(y0,27): pinta(xx,yy,HUESO[2])
+        if id=='aviador': t(CAFE)
+        if id=='explorador':
+            t(CAQUI)
+            if not atras:
+                for xx in (cx-5,cx+3): s.r(xx,23+b,['kkk','k.k'],{'k':CAQUI[3]})
+    if fase=='cuello':
+        if id=='mariachi':
+            if atras: s.r(9,y,['.wwwwwwwwwww.'],{'w':BLANCO[2]}); return
+            s.r(cx-4,y,['wwwwwwwww','.wwwwwww.','..wwwww..'],{'w':BLANCO[1]}); s.r(cx-4,y,['RR.....RR','RRRrRrRRR','RRRRrRRRR','RR.....RR'],{'R':ROJO[1],'r':ROJO[3]})
+        if id=='luchador':
+            s.r(x-1 if not atras else 7,y+4,['g'*14,'G'*14],{'g':ORO[1],'G':ORO[2]})
+            if not atras: s.r(cx-3,y+3,['.GGGGG.','GgrrrgG','GgrrrgG','.GGGGG.'],{'G':ORO[1],'g':ORO[0],'r':ROJO[1]})
+        if id=='samurai':
+            s.r(x-1,y,['.nnnnnnnnnnnnn.','ggggggggggggggg'] if not atras else ['.nnnnnnnnnnnnn.'],{'n':NEGRO[2],'g':ORO[1]})
+            if not atras: s.r(cx-1,y+2,['OoO','oOo'],{'O':ORO[0],'o':ORO[2]})
+        if id=='cientifico':
+            if atras: s.r(9,y,['.wwwwwwwwwww.'],{'w':HUESO[2]}); return
+            s.r(cx-4,y,['ww.vvv.ww','.wwvVvww.','..wwVww..','...wVw...','....V....'],{'w':HUESO[0],'v':VERDE[1],'V':VERDE[2]}); s.r(cx+3,y+4,['rk.','HHH','HHH'],{'r':ROJO[1],'k':AZUL[1],'H':HUESO[2]})
+        if id=='catrin':
+            if atras: return
+            s.r(cx-4,y,['wwwwwwwww','MMMmwmMMM','.MMMmMMM.','MMM...MMM'],{'w':BLANCO[1],'M':LILA[1],'m':LILA[2]})
+        if id=='aviador':
+            s.r(x-1,y,['.wwWwwWwwWwww.','wwwwwwwwwwwwww'],{'w':CREMA[0],'W':CREMA[2]})
+            if atras: s.r(17,y+1,['RRRR....','.RRRRRR.','..rRRRRR','....rrRR'],{'R':ROJO[1],'r':ROJO[2]})
+            else: s.r(cx-5,y+1,['RRRRRRRRRRR','.rrrrrrrrr.'],{'R':ROJO[1],'r':ROJO[2]}); s.r(cx+2,y+3,['RRr','RRr','.Rr'],{'R':ROJO[1],'r':ROJO[2]})
+        if id=='explorador':
+            s.r(x,y,['.hVVVVVVVVv.','.vvvvvvvvvv.'],{'h':VERDE[0],'V':VERDE[1],'v':VERDE[2]})
+            if not atras: s.r(cx-4,y+2,['k.......k','.kkk.kkk.','.kKkkkKk.','.kkk.kkk.'],{'k':NEGRO[2],'K':CIAN[0]})
+    if fase=='gorro':
+        if id=='mariachi':
+            s.e(hx,top+2.6,14.2,3.6,NEGRO,'gorro'); s.e(hx,top-3.2,5.6,6.2,NEGRO,'gorro',clip=lambda xx,yy:yy<=top+2)
+            for i in range(-13,14):
+                if i%2==0: s.put(round(hx+i)+OX,round(top+2.6+(1-(i/14.2)**2)**.5*2.6)+UP,ORO[1],'gorro')
+            s.b(round(hx-5),top+1,11,1,ORO,'gorro'); s.r(round(hx)-2,top-5,['.g.g.','g.G.g','.g.g.'],{'g':ORO[1],'G':ORO[0]})
+        if id=='luchador':
+            s.e(hx,hy,10,9,LILA,'gorro',clip=(None if atras else lambda xx,yy: not (hy+(.4 if lado else 1.6)<=yy<=hy+5.4 and hx-3.4+f*.9<=xx<=(99 if lado else hx+3.4+f*.9))))
+            s.r(round(hx)-1,top,['gg','GG','gg','GG'],{'g':ORO[1],'G':ORO[0]})
+            if atras:
+                for j in range(5): s.r(round(hx)-3+(-2 if v=='up-right' else 0),top+5+j*2,['w...w' if j%2 else '.w.w.'],{'w':BLANCO[1]})
+        if id=='samurai':
+            s.e(hx,top+5.4,11.6,4.4,NEGRO,'gorro',clip=lambda xx,yy: yy>=top+3 and (atras or abs(xx+.5-hx-f*.7)>7.2)); s.e(hx,top+1.2,10.2,6,VINO,'gorro',clip=lambda xx,yy:yy<=top+4); s.b(round(hx-10),top+4,20,1,ORO,'gorro')
+            if not atras:
+                s.r(cx-7,top-7,['g............g','gg..........gg','.gg........gg.','.GgG......GgG.','..GggG..GggG..','....GggggG....','.....GrrG.....'],{'g':ORO[0],'G':ORO[1],'r':ROJO[1]})
+            else: s.r(round(hx)-1,top-6,['rr','RR','rr'],{'r':ROJO[1],'R':ROJO[2]})
+        if id=='cientifico':
+            for dx,dy,r in ((-8.6,4.4,3.4),(-9.4,1,3),(8.6,4.4,3.4),(9.4,1,3),(-5.6,-1,3),(5.6,-1,3),(0,-1.6,3.2)) if not atras else ((-8,4,4),(8,4,4),(0,5,6.4),(-5,-.6,3.6),(5,-.6,3.6),(0,-1,3.6)):
+                if not(lado and dx>6): s.e(hx+dx,top+dy,r,r*.92,HUESO,'gorro')
+            if not atras: s.r(round(hx-7+f*.9) if not lado else 11,top+3,(['kkkkkk.kkkkkk','kcCCckkkcCCck','kcCcckkkcCcck','.kkkk...kkkk.'] if not lado else ['...kkkkkk','kkkkcCCck','...kcCcck','....kkkk.']),{'k':NEGRO[1],'c':VERDE[1],'C':VERDE[0]},'gorro')
+            else: s.r(round(hx-8),top+4,['k'*17],{'k':NEGRO[1]},'gorro')
+        if id=='catrin':
+            s.e(hx,top+2.4,11.4,2.3,NEGRO,'gorro'); s.b(round(hx-6),top-9,12,11,NEGRO,'gorro'); s.r(round(hx-6),top-1,['m'*12,'M'*12],{'m':LILA[1],'M':LILA[2]},'gorro'); s.r(round(hx-5),top-8,['h','h','h','h','h'],{'h':GRIS[1]},'gorro')
+            s.r(round(hx+(2 if not atras else -6)),top-3,['.n.n.','nNnNn','.nyn.','nNnNn','.n.n.'],{'n':NARANJA[1],'N':NARANJA[0],'y':ROJO[1]},'gorro')
+        if id=='fantasma':
+            s.e(hx,hy-.4,10.3,9.5,HUESO,'gorro',clip=(None if atras else lambda xx,yy: not (hy+(.4 if lado else 2.2)<=yy<=hy+5 and hx-3+f*.9<=xx<=(99 if lado else hx+3.2+f*.9))))
+            for xx,a,z in ((-7,2,9),(6,1,8)): 
+                for yy in range(top+a,top+z): s.put(round(hx+xx)+OX,yy+UP,HUESO[2],'gorro')
+            s.r(round(hx-4),top+1,['rwr','wrw','rwr'],{'r':ROJO[1],'w':ROJO[0]},'gorro'); s.r(round(hx-5),top,['k','.','.','.','k'],{'k':NEGRO[1]},'gorro')
+        if id=='aviador':
+            s.e(hx,hy-.2,10.1,9.2,CAFE,'gorro',clip=(None if atras else lambda xx,yy: not (hy-1.8<=yy<=hy+6 and hx-6.4+f*.9<=xx<=hx+6.4+f*.9)))
+            for yy in range(top,top+5): s.put(round(hx)+OX,yy+UP,CAFE[2],'gorro')
+            s.b(round(hx-10),top+4,20,1,NEGRO,'gorro')
+            if not atras: s.r(round(hx-7+f*.9) if not lado else 11,top+2,(['.llll...llll.','lcCCl.lllcCCcl'[:13],'lcCcllllcCccl','lccclll.lcccl','.llll...llll.'] if not lado else ['....llll.','llllcCCcl','....cCccl','lllllcccl','....llll.']),{'l':LATON[1],'c':CIAN[1],'C':CIAN[0]},'gorro')
+        if id=='explorador':
+            s.e(hx,top+3,13,2.7,CAQUI,'gorro'); s.e(hx,top-.6,8.2,5.6,CAQUI,'gorro',clip=lambda xx,yy:yy<=top+2); s.b(round(hx-8),top+1,16,2,CAFE,'gorro'); s.b(round(hx)-1,top-7,2,1,CAQUI[1:]+CAQUI[3:],'gorro')
+            for dx in (-4,4): s.r(round(hx+dx),top-4,['d','d','d','d'],{'d':CAQUI[2]},'gorro')
+    if fase=='cara' and not atras:
+        if id=='mariachi':
+            if lado: s.r(20,ey+4,['bbb.','.bbb'],{'b':NEGRO[2]})
+            else: s.r(cx-5,ey+4,['.bbb...bbb.','bbbbb.bbbbb','bb.......bb'] if v=='down' else ['.bbb..bbb.','bbbb..bbbb','b........b'],{'b':NEGRO[2]})
+        if id=='luchador':
+            K={'g':BLANCO[1],'k':PAL['Y1']}
+            if lado: s.r(15,ey-2,['.ggggg..','ggkkkkgg','gkkkkkkg','gkkkkkkg','.ggkkgg.'],K); s.r(5,ey-2,['g...','.gg.','..gg','.gg.','g...'],K)
+            else: s.r(7 if v=='down' else 9,ey-2,['gg....g..g....gg','.gkkkkgggggkkkkg'[:16],'gkkkkkkg.gkkkkkk'[:16],'gkkkkkkg.gkkkkkg'[:16],'.ggkkgg...ggkkg.'],K)
+        if id=='catrin':
+            K={'w':HUESO[0],'d':HUESO[2],'k':NEGRO[3],'r':ROJO[1],'n':NARANJA[1]}
+            if lado: s.r(13,ey-3,['..wwwwwwww.','.wwwkkkkwww','wwwkkkkkkww','wwwkkkkkkww','wwwwkkkkwww','.wwwwwwwww.','..kwkwkw...'],K)
+            else: s.r(6 if v=='down' else 8,ey-3,['..wwwwwwwwwwwwww..','.wwkkkkwwwwkkkkww.','wwkkkkkkwwkkkkkkww','wwkkkkkkwwkkkkkkww','wwwkkkkwwwwkkkkwww','.www..........www.','..wkwk......kwkw..'],K)
+        if id=='fantasma':
+            K={'o':HUESO[3],'k':PAL['Y1']}
+            if lado: s.r(16,ey-3,['..ooo..','.okkko.','okkkkko','okkkkko','okkkkko','.okkko.','..ooo..'],K)
+            else: s.r(7 if v=='down' else 9,ey-3,['..ooo...ooo..','.okkko.okkko.','okkkkkokkkkko','okkkkkokkkkko','okkkkkokkkkko','.okkko.okkko.','..ooo...ooo..'],K)
 def viste(id,s,v,b,fase,zurdo=False):
+    if id in LOGROS: return viste_logro(id,s,v,b,fase)
     hx,hy=V[v]; hy+=b; f=FRENTE[v]; atras=v in ATRAS; lado=v=='right'; cx=round(hx+f*.55)
     top=round(hy-8.6)
     if fase=='cuerpo':
@@ -242,7 +358,7 @@ def hace(id,v,st,zurdo=False):
         elif zurdo: ojos=[]
     return s,[(x,y+b,l) for x,y,l in ojos]
 
-IDS=['robber','gangster','prisoner','baker','executive','pink','ninja','undercover','pirate','golden','king','maquinista','masa_madre','rosca','cria']
+IDS=['robber','gangster','prisoner','baker','executive','pink','ninja','undercover','pirate','golden','king','maquinista','masa_madre','rosca',*LOGROS,'cria']
 VISTAS=['down','down-right','right','up-right','up']
 VISOR=('pink','golden')
 LETRAS='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+*!$%&()=?@#~^<>;:,-_'

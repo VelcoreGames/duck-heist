@@ -17,13 +17,13 @@
 .jt-lugares li{position:relative;display:grid;justify-items:center;align-content:end;gap:4px;min-width:0;height:100%;max-height:300px}
 .jt-lugares li::before{content:'';position:absolute;left:50%;bottom:58px;width:172px;height:40px;margin-left:-86px;border-radius:50%;background:rgba(18,10,26,.55);box-shadow:0 0 0 5px var(--color)}
 .jt-lugares li>.mn-px{position:relative;margin-bottom:-6px}
-.jt-lugares b{position:relative;z-index:1;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:4px 16px 8px;font:400 30px/1 var(--letra);white-space:nowrap;color:var(--noche);background:var(--color);clip-path:var(--muesca)}
+.jt-lugares b{position:relative;z-index:1;max-width:100%;min-height:max-content;overflow:hidden;text-overflow:ellipsis;padding:4px 16px 8px;font:400 30px/1 var(--letra);white-space:nowrap;color:var(--noche);background:var(--color);clip-path:var(--muesca)}
 .jt-lugares small{font-size:var(--chico);line-height:1.2;color:var(--crema);text-shadow:0 2px 0 var(--fondo)}
 .jt-lugares li[data-libre]::before{background:rgba(18,10,26,.3);box-shadow:0 0 0 4px var(--n4)}
 .jt-lugares li[data-libre] b{margin-bottom:calc(var(--chico)*1.2 + 4px);color:var(--crema);background:var(--n3)}
 .jt-lugares li[data-libre] i{position:relative;margin-bottom:6px;font:400 74px/1 var(--letra);color:var(--tenue)}
 .jt-lugares li[data-fuera] .mn-px{opacity:.4}
-.jt-mesa{display:grid;grid-template-columns:276px minmax(0,1fr) 350px;gap:18px}
+.jt-mesa{display:grid;grid-template-columns:276px minmax(0,1fr) 420px;gap:18px}
 .jt-mesa section{display:grid;align-content:space-between;gap:14px;min-width:0;padding:20px 24px 24px;background:var(--n1);clip-path:var(--muesca)}
 .jt-mesa h2{font-size:26px;color:var(--tenue)}
 .jt-clave{font:400 66px/.86 var(--letra);letter-spacing:.1em;color:var(--oro);user-select:text;-webkit-user-select:text}
@@ -39,7 +39,7 @@
 .jt-dureza.es-fija{grid-template-columns:1fr;text-align:left}
 .jt-dureza b{font:400 30px/1 var(--letra);white-space:nowrap}
 .jt-dureza .mn-boton{padding:0 0 3px}
-.jt-modo{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:10px}
+.jt-modo{display:grid;grid-template-columns:repeat(4,auto);gap:10px}
 .jt-modo button{min-height:var(--dedo);padding:0 6px 4px;font:400 27px/1 var(--letra);white-space:nowrap;color:var(--crema);background:var(--n2);clip-path:var(--muesca)}
 .jt-modo button:hover{background:var(--n3)}
 .jt-modo button[aria-pressed=true]{color:var(--noche);background:var(--oro)}
@@ -117,7 +117,7 @@
 [data-acomodo=compacto] .jt-lugares b{padding:2px 10px 5px;font-size:21px}
 [data-acomodo=compacto] .jt-lugares li[data-libre] i{font-size:44px;margin-bottom:2px}
 [data-acomodo=compacto] .jt-lugares li>.mn-px{margin-bottom:-4px}
-[data-acomodo=compacto] .jt-mesa{grid-template-columns:172px minmax(0,1fr) 220px;gap:10px}
+[data-acomodo=compacto] .jt-mesa{grid-template-columns:172px minmax(0,1fr) 330px;gap:10px}
 [data-acomodo=compacto] .jt-mesa section{gap:7px;padding:9px 14px 12px}
 [data-acomodo=compacto] .jt-mesa h2{font-size:19px}
 [data-acomodo=compacto] .jt-clave{font-size:42px}
@@ -129,6 +129,7 @@
 [data-acomodo=compacto] .jt-modo{gap:6px}
 [data-acomodo=compacto] .jt-modo button{font-size:23px;padding:0 4px 3px}
 [data-acomodo=compacto] .jt-van{font-size:27px}
+[data-acomodo=compacto] .jt-nivel .jt-aviso{margin:1px 0 0;font-size:16px}
 [data-acomodo=compacto] .jt-aviso{margin:-2px 0;font-size:16px;line-height:1}
 /* Quien abre tiene tres renglones de botones: el título se queda solo para los lectores de pantalla y así se ven los nombres de arriba. */
 [data-acomodo=compacto] .jt-arranca:has(.jt-modo) h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

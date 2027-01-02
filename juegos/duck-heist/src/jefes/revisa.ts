@@ -7,17 +7,17 @@ import { renderWorld } from '../game/render';
 import type { DifficultyMode, Enemy, RoomContent } from '../game/types';
 import { consejoDe, POR_ATAQUE, primero } from '../partida/consejos';
 import { alcanza, pegando, type Golpe } from './golpes';
-import { cuerpoDe, formaDe, medidaDe, NOMBRE_ESTILO, techoDe, TODOS, type Estilo } from './estilos';
+import { cuerpoDe, ESTILOS, formaDe, medidaDe, techoDe, TODOS } from './estilos';
 import { acomoda, blando, planDe, REPERTORIO } from './mente';
 import { pintaCuerpo } from './rig';
 
 type Dice = string | string[] | false | null | undefined;
 const rango = (id: string) => BOSSES[id] ? 'boss' as const : SUBBOSSES[id] ? 'sub' as const : 'mini' as const, fichaJuego = (id: string): BossDef => BOSSES[id] ?? SUBBOSSES[id] ?? MINIBOSSES[id];
-/** Los 145 que pelean con su estilo; los del tren traen lo suyo en src/tren/. */
+/** Los 146 que pelean con su estilo; los del tren traen lo suyo en src/tren/. */
 const LISTA = TODOS.filter(id => fichaJuego(id).tren === undefined), VIDA: Record<string, number[]> = { boss: [1, .6, .3], sub: [1, .45], mini: [1, .3] };
-const fases = (id: string) => VIDA[rango(id)].length, ESTILOS = Object.keys(NOMBRE_ESTILO) as Estilo[];
+const fases = (id: string) => VIDA[rango(id)].length;
 /** Uno de cada estilo y de cada tamaño. */
-const MUESTRA = ESTILOS.flatMap(s => (['mini', 'sub', 'boss'] as const).map(n => LISTA.find(id => { const { f } = formaDe(id, 0); return f.estilo === s && f.nivel === n; })!)).concat('bread_banker');
+const MUESTRA = ESTILOS.flatMap(s => (['mini', 'sub', 'boss'] as const).map(n => LISTA.find(id => { const { f } = formaDe(id, 0); return f.estilo === s && f.nivel === n; })!)).concat('bread_banker', 'el_cochinito');
 interface Pelea { e: GameEngine; q: Enemy; c: RoomContent }
 /** Ese jefe, solo en una sala sin muebles, con el pollito enfrente. */
 export function pelea(id: string, fase = 0, dif: DifficultyMode = 'normal', piso = 0): Pelea {
@@ -47,12 +47,13 @@ const CIERTO: Record<string, (h: Hecho) => boolean> = {
   tajo: h => h.golpes.filter(g => g.k === 'cono').length >= 1, estocada: h => h.golpes.some(g => g.k === 'linea') && h.cerca > 0, muro: h => h.golpes.some(g => g.k === 'muro' && g.paso! > 40), lluvia: h => fx(h, 'lanza', 'disco').length >= 5, guardia: h => h.cubrio && h.blando, molinete: h => fx(h, 'giro', 'disco').some(g => g.de !== undefined) && h.blando,
   rafaga: h => h.balas.length >= 10 && ancho(h) > .9, misiles: h => fx(h, 'misil', 'disco').length >= 4 && h.cerca >= 2, laser: h => h.golpes.some(g => g.k === 'rayo' && !!g.giro), garra: h => fx(h, 'garra', 'linea').length >= 2 && h.cerca > 0, arrolla: h => h.anduvo > 90 && h.fuego > 2, drones: h => h.vino >= 2,
   zarpazo: h => h.golpes.filter(g => g.k === 'cono').length >= 2, grietas: h => h.golpes.filter(g => g.k === 'linea' && g.fx === 'lava').length >= 3, escupe: h => h.fuego >= 2 || h.golpes.filter(g => g.k === 'disco').length >= 2, manos: h => fx(h, 'mano', 'disco').length >= 4 && h.cerca >= 3, aparece: h => h.hundio && fx(h, 'humo', 'disco').length > 0, absorbe: h => h.golpes.some(g => g.k === 'jalon') && h.blando,
+  rueda: h => h.anduvo > 200 && h.blando, chorro: h => h.balas.length >= 10 && ancho(h) > .9, sacudida: h => fx(h, 'moneda', 'disco').length >= 6 && h.cerca >= 2, senton: h => h.alto > 50 && fx(h, 'moneda', 'disco').length >= 3, traga: h => h.golpes.some(g => g.k === 'jalon') && h.blando,
   reta: h => abarca(h) >= 5, plancha: h => h.alto > 30 && h.golpes.some(g => g.k === 'disco'), rebote: h => h.anduvo > 240 && h.blando, silla: h => h.balas.some(b => b.tipo === 'silla'), relevo: h => fx(h, 'relevo', 'linea').length >= 2,
 };
 
 export function revisaConsejos(prueba: Prueba) {
   const todos = [...Object.keys(BOSSES), ...Object.keys(SUBBOSSES), ...Object.keys(MINIBOSSES)];
-  prueba('consejos, hay 149 jefes y todos tienen estilo', () => (todos.length !== 149 || todos.some(id => !TODOS.includes(id))) && `${todos.length} en el juego y ${TODOS.length} con estilo`);
+  prueba('consejos, hay 150 jefes y todos tienen estilo', () => (todos.length !== 150 || todos.some(id => !TODOS.includes(id))) && `${todos.length} en el juego y ${TODOS.length} con estilo`);
   prueba('consejos, todos tienen uno de 90 letras o menos', () => todos.filter(id => { const t = consejoDe(id); return !t || t.length > 90 || !/^[A-ZÁÉÍÓÚ].*\.$/.test(t); }).map(id => `${id}: "${consejoDe(id)}" (${consejoDe(id).length})`));
   prueba('consejos, hay uno por ataque, sin repetir', () => { const l = Object.values(REPERTORIO).flatMap(r => [...new Set(r.plan.flat(2))]); return [...l.filter(h => !POR_ATAQUE[h]).map(h => `${h} no tiene`), ...Object.keys(POR_ATAQUE).filter(h => !l.includes(h)).map(h => `${h} ya no existe`), ...(new Set(Object.values(POR_ATAQUE)).size !== l.length ? ['hay repetidos'] : [])]; });
   prueba('consejos, el primer ataque de cada jefe hace lo que dice', () => LISTA.flatMap(id => { const que = primero(id), h = primerAtaque(id); return h.tardo >= 400 ? [`${id} no atacó`] : CIERTO[que]?.(h) ? [] : [`${id}, ${que}: ${h.golpes.map(g => g.k + ' ' + g.fx)} · ${h.balas.length} tiros · anduvo ${h.anduvo.toFixed(0)}`]; }));
@@ -60,7 +61,7 @@ export function revisaConsejos(prueba: Prueba) {
 
 const PRUEBAS: Record<string, () => Dice> = {
   'los cinco estilos salen en todos los tamaños': () => ESTILOS.flatMap(s => ['mini', 'sub', 'boss'].flatMap(n => { const k = LISTA.filter(id => { const { f } = formaDe(id, 0); return f.estilo === s && f.nivel === n; }).length; return k < 4 ? [`${s} ${n}: ${k}`] : []; })),
-  'ningún estilo usa los ataques de otro': () => { const l = ESTILOS.flatMap(s => Object.keys(REPERTORIO[s].hace)); return new Set(l).size !== l.length && `se repite ${l.filter((h, i) => l.indexOf(h) !== i)}`; },
+  'ningún estilo usa los ataques de otro': () => { const l = Object.values(REPERTORIO).flatMap(r => Object.keys(r.hace)); return new Set(l).size !== l.length && `se repite ${l.filter((h, i) => l.indexOf(h) !== i)}`; },
   'cada fase trae algo que no hacía antes': () => LISTA.filter(id => id !== 'bread_banker').flatMap(id => { const [a, b] = [0, 1].map(f => planDe({ bossType: id, bossPhase: f, bossParts: undefined })); return b.some(h => !a.includes(h)) || b.length > a.length ? [] : [`${id}: ${a} y luego ${b}`]; }),
   'en minuto y medio hacen todo lo suyo sin salirse ni trabarse': () => MUESTRA.flatMap(id => [...Array(fases(id)).keys()].flatMap(f => {
     const p = pelea(id, f), { e, q, c } = p, hizo = new Set<string>(), mal = new Set<string>(), v = VIDA[rango(id)][f]; q.maxHp = 1e6; let quieto = 0, antes = '';
@@ -71,12 +72,12 @@ const PRUEBAS: Record<string, () => Dice> = {
     });
     for (const a of planDe(q)) if (!hizo.has(a)) mal.add(`nunca hizo ${a}`); return [...mal].map(m => `${id}, fase ${f + 1}: ${m}`);
   })),
-  'los 145 pelean su última fase sin fallar': () => LISTA.flatMap(id => { const p = pelea(id, fases(id) - 1), h = new Set<string>(); corre(p.e, 700, i => { fijo(p, i); p.q.hp = Math.max(p.q.hp, p.q.maxHp * .1); h.add(p.q.hace ?? ''); }); return h.size < 3 || ![p.q.x, p.q.y].every(Number.isFinite) ? [`${id}: ${[...h]}`] : []; }),
+  'los 146 pelean su última fase sin fallar': () => LISTA.flatMap(id => { const p = pelea(id, fases(id) - 1), h = new Set<string>(); corre(p.e, 700, i => { fijo(p, i); p.q.hp = Math.max(p.q.hp, p.q.maxHp * .1); h.add(p.q.hace ?? ''); }); return h.size < 3 || ![p.q.x, p.q.y].every(Number.isFinite) ? [`${id}: ${[...h]}`] : []; }),
   // Un golpe de lleno sin aviso no se puede esquivar: todo lo que lastima se ve antes.
   'nada pega sin avisar': () => MUESTRA.flatMap(id => [...Array(fases(id)).keys()].flatMap(f => {
     const p = pelea(id, f, 'normal', 5), { e, q, c } = p, ya = new Set<object>(), mal = new Set<string>(), v = VIDA[rango(id)][f]; q.maxHp = 1e6; let aviso = 0, corria = false;
     corre(e, 3600, i => {
-      fijo(p, i); q.hp = 1e6 * v; const X = e.player.x + 7, Y = e.player.y + 8;  if (q.gesto === 'corre' && !corria && aviso < 12) mal.add(`embiste sin avisar en ${q.hace}`); corria = q.gesto === 'corre'; aviso = q.telegraph > .02 ? aviso + 1 : 0;
+      fijo(p, i); q.hp = 1e6 * v; const X = e.player.x + 7, Y = e.player.y + 8;  const va = q.gesto === 'corre' || q.gesto === 'rueda'; if (va && !corria && aviso < 12) mal.add(`embiste sin avisar en ${q.hace}`); corria = va; aviso = q.telegraph > .02 ? aviso + 1 : 0;
       for (const g of c.acto?.golpes ?? []) if (!ya.has(g)) { ya.add(g); if (g.viva <= 0 || g.k === 'jalon') continue; const d = Math.hypot(X - q.x - q.size / 2, Y - q.y - q.size / 2); if (g.k === 'onda') { if (d > 90 && Math.abs(d - (g.r ?? 10)) / g.v! < 14) mal.add(`la onda de ${q.hace} llega en nada`); } else if (g.avisa < 13) mal.add(`${q.hace} avisa ${g.avisa} cuadros (${g.fx})`); }
     });
     return [...mal].map(m => `${id}, fase ${f + 1}: ${m}`);
@@ -113,7 +114,7 @@ const PRUEBAS: Record<string, () => Dice> = {
 const bala = (e: GameEngine) => { apunta(e, 0, 0); let b = e.projectiles.find(p => p.friendly); for (let i = 0; i < 30 && !b; i++) { corre(e, 1); b = e.projectiles.find(p => p.friendly); } apunta(e, 0, 0, false); e.projectiles = []; return { ...b!, hitEnemies: new Set<number>(), lifetime: 99 }; };
 
 const DIBUJO: Record<string, () => Dice> = {
-  'los 149 se dibujan en todas sus fases y no hay dos iguales': () => {
+  'los 150 se dibujan en todas sus fases y no hay dos iguales': () => {
     const l = document.createElement('canvas'); l.width = 220; l.height = 230; const c = l.getContext('2d', { willReadFrequently: true })!, ya = new Map<string, string>(), mal: string[] = [];
     for (const id of TODOS) for (let f = 0; f < (BOSSES[id] ? 3 : 2); f++) {
       c.clearRect(0, 0, 220, 230); pintaCuerpo(c, { bossType: id, bossPhase: f } as Enemy, 110, 206, 1, {}); const d = c.getImageData(0, 0, 220, 230).data; let n = 0, s = 7; for (let i = 0; i < d.length; i += 4) { if (d[i + 3] > 40) n++; s = s * 31 + d[i] * 3 + d[i + 1] * 5 + d[i + 2] * 7 + d[i + 3] | 0; } const de = medidaDe(id, f); if (n < de.alto * de.ancho * .35) mal.push(`${id}, fase ${f + 1}: ${n} puntos`); if (f) continue; const otro = ya.get(String(s)); if (otro) mal.push(`${id} es igual que ${otro}`); ya.set(String(s), id);

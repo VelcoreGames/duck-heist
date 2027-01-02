@@ -3,7 +3,7 @@
 // SE VE que sirve (cambió la pantalla y dice lo que debe). Al final avisa si quedó un botón sin probar.
 //   npm run dev -- --port 5199          (en otra terminal; también sirve la versión ya construida)
 //   NODE_PATH=$(npm root -g) node tools/menus_sirve.cjs http://127.0.0.1:5199 [pc|cel] [parte] [parte]…
-// Partes: inicio plan tren guardado diario mejoras armario banda sebusca coleccion carrera sonido pantalla
+// Partes: inicio plan tren sucursal guardado diario mejoras armario banda sebusca coleccion carrera sonido pantalla
 //         controles como pausa mapa cambio recompensa perdido ganado finsinfin findiario cuenta nube
 const { chromium } = require('playwright');
 const { inflateSync } = require('zlib');
@@ -150,7 +150,9 @@ const PARTES = {
     const casa = () => t.pon((e, a) => { e.banda = { liberados: ['radio', 'tupper'], escogido: 'pollito', marcas: [] }; e.heistCheckpointFloor = 0; e.endlessCheckpointRound = 0; a.aGuarida(); });
     await casa(); await t.anota('inicio');
     await t.usa('inicio', { pasa: e => e.state === 'MENU', quieta: true, que: 'ya estás ahí' });
-    for (const [id, [s, dice]] of Object.entries({ ...va, atraco: ['DIFFICULTY', /Plan del atraco/], sinfin: ['DIFFICULTY', /Atraco sin fin/], diario: ['DAILY_BRIEF', /Desafío diario/], como: ['HOW_TO_PLAY', /Cómo jugar/], equipo: ['CREW', /La banda/], amigos: ['FRIENDS', /Con amigos/], cuenta: ['SETTINGS', /Crear cuenta/] })) {
+    // La charola de la rosca solo sale del 2 al 10 de enero.
+    if (t.vistos.get('inicio').has('rosca')) { await t.usa('rosca', { pasa: () => !!document.querySelector('.mn-charola-dice'), dice: /rebanada/i }); await t.usa('rosca', { pasa: () => !document.querySelector('.mn-charola-dice') }); }
+    for (const [id, [s, dice]] of Object.entries({ ...va, atraco: ['DIFFICULTY', /Plan/], sinfin: ['DIFFICULTY', /Atraco sin fin/], diario: ['DAILY_BRIEF', /Desafío diario/], como: ['HOW_TO_PLAY', /Cómo jugar/], equipo: ['CREW', /La banda/], amigos: ['FRIENDS', /Con amigos/], cuenta: ['SETTINGS', /Crear cuenta/] })) {
       t.donde = 'inicio'; await t.usa(id, { pasa: (e, a, _, s) => e.state === s, dice, x: s }); t.donde = 'inicio'; t.da('volver'); await t.vuelve('MENU', `desde ${id}`);
     }
     // La barra lleva a cualquier sección desde cualquier otra, y Inicio siempre regresa.
@@ -166,7 +168,7 @@ const PARTES = {
       await abre(modo); await t.anota(`plan ${modo}`);
       if (modo === 'atraco') { // Quien no ha ganado ve el aviso; quien ya ganó, no.
         const lugar = (l, dice) => t.usa('lugar-' + l, { pasa: (e, a, _, l) => e.lugar === l && window.__boton('lugar-' + l).getAttribute('aria-pressed') === 'true', dice, x: l });
-        await lugar('tren', /Más difícil que el banco\. Te conviene conocerlo primero.*Subir al tren/); await lugar('banco', /Entrar al banco/);
+        await lugar('tren', /Más difícil que el banco\. Te conviene conocerlo primero.*Subir al tren/); await lugar('sucursal', /Atraco corto: tres pisos y su propio jefe.*Entrar a la sucursal/); await lugar('banco', /Entrar al banco/);
       }
       const elige = (n, op = {}) => t.usa('dificultad-' + ['easy', 'normal', 'hard', 'mad'][n], { pasa: (e, a, _, n) => e.difficultyIndex === n && document.querySelector('[role=radio][aria-checked=true]').dataset.id === 'dificultad-' + ['easy', 'normal', 'hard', 'mad'][n], x: n, ...op });
       await elige(0); await elige(2); await elige(1);
@@ -188,7 +190,7 @@ const PARTES = {
     // El tren completo por los menús: escogerlo, subir, ver su mapa, guardar, recargar la página, seguir y empezar otro.
     await t.pon((e, a) => { e.heistCheckpointFloor = 0; e.lugar = 'banco'; e.seedInput = ''; e.difficultyIndex = 1; e.difficulty = 'normal'; a.aGuarida(); a.abrir('atraco'); }); await t.anota('plan del tren'); for (const i of t.vistos.get('plan del tren')) t.da(i);
     await t.usa('lugar-tren', { pasa: e => e.lugar === 'tren', dice: /Subir al tren/ });
-    await t.usa('entrar', { pasa: e => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.map.floorIndex === 10 && e.run.lugar === 'tren' }); await t.espera(e => e.state === 'PLAYING', null, 'subir al tren', 12000);
+    await t.usa('entrar', { pasa: e => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.lugar === 'tren' }); /* la presentación del atraco dura 2.5 s y el tramo se arma después */ await t.espera(e => e.state === 'PLAYING' && e.map.floorIndex === 10 && e.run.lugar === 'tren', null, 'subir al tren', 12000);
     const semilla = await t.deja(e => e.run.seed); await t.pon((e, a) => { for (const r of e.map.rooms.values()) r.revealed = true; a.irA('PAUSED'); a.mapa(); }); await t.anota('mapa del tren'); if (!/Tramo 1/.test(await t.dice())) t.falla('el mapa del tren no dice en qué tramo vas'); else t.bien++;
     await t.cada('sala-', { pasa: (e, a, _, id) => e.mapView.selected === id.slice(5) && window.__boton(id).getAttribute('aria-pressed') === 'true' }, 13); for (const i of t.vistos.get('mapa del tren')) if (!i.startsWith('sala-')) t.da(i); await t.vuelve('PAUSED');
     await t.pon((e, a) => a.confirmar('quit')); await t.usa('aceptar', { pasa: e => e.state === 'MENU' && e.heistCheckpointFloor === 11, dice: /Seguir el atraco.*Vas en el tramo 1 de 4/ });
@@ -196,7 +198,19 @@ const PARTES = {
     await t.pon((e, a) => a.abrir('atraco')); t.donde = 'tren guardado';
     await t.usa('seguir', { pasa: (e, a, _, s) => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.map.floorIndex === 10 && e.run.seed === s, x: semilla }); await t.espera(e => e.state === 'PLAYING', null, 'seguir el tren', 12000);
     await t.pon((e, a) => { a.irA('PAUSED'); a.confirmar('quit'); a.aceptarConfirmacion(); a.abrir('atraco'); }); await t.usa('otro', { pasa: e => e.state === 'CONFIRM', dice: /¿Empezar otro atraco\?.*tramo 1/ });
-    await t.usa('aceptar', { pasa: e => e.state === 'DIFFICULTY' && e.heistCheckpointFloor === 0, dice: /Plan del atraco/ });
+    await t.usa('aceptar', { pasa: e => e.state === 'DIFFICULTY' && e.heistCheckpointFloor === 0, dice: /Plan/ });
+  },
+  async sucursal(t) {
+    // La sucursal por los menús: escogerla, entrar, guardar, recargar la página y seguirla donde iba.
+    await t.pon((e, a) => { e.heistCheckpointFloor = 0; e.lugar = 'banco'; e.seedInput = ''; e.difficultyIndex = 1; e.difficulty = 'normal'; a.aGuarida(); a.abrir('atraco'); });
+    await t.usa('lugar-sucursal', { pasa: e => e.lugar === 'sucursal', dice: /Entrar a la sucursal/ });
+    await t.usa('entrar', { pasa: e => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.lugar === 'sucursal' }); await t.espera(e => e.state === 'PLAYING' && e.map.floorIndex === 20 && e.run.lugar === 'sucursal', null, 'entrar a la sucursal', 12000);
+    const semilla = await t.deja(e => e.run.seed); await t.pon((e, a) => { a.irA('PAUSED'); a.confirmar('quit'); }); await t.usa('aceptar', { pasa: e => e.state === 'MENU' && e.heistCheckpointFloor === 21, dice: /Seguir el atraco.*Sucursal, piso 1 de 3/ });
+    await t.p.reload(); await t.p.waitForSelector('.mn-guarida'); await t.espera(() => true, null, 'volver a abrir'); if (!/Sucursal, piso 1 de 3/.test(await t.dice())) t.falla('al volver a abrir el juego ya no sale la sucursal guardada'); else t.bien++;
+    await t.pon((e, a) => a.abrir('atraco')); t.donde = 'sucursal guardada';
+    await t.usa('seguir', { pasa: (e, a, _, s) => (e.state === 'PLAYING' || /INTRO/.test(e.state)) && e.map.floorIndex === 20 && e.run.seed === s, x: semilla }); await t.espera(e => e.state === 'PLAYING', null, 'seguir la sucursal', 12000);
+    await t.pon((e, a) => { a.irA('PAUSED'); a.confirmar('quit'); a.aceptarConfirmacion(); a.abrir('atraco'); }); await t.usa('otro', { pasa: e => e.state === 'CONFIRM', dice: /¿Empezar otro atraco\?.*piso 1 de la sucursal/ });
+    await t.usa('aceptar', { pasa: e => e.state === 'DIFFICULTY' && e.heistCheckpointFloor === 0, dice: /Plan/ });
   },
   async guardado(t) {
     // Se guarda uno de verdad: empezar, pausar, salir. Luego se sigue y luego se borra.
@@ -211,7 +225,7 @@ const PARTES = {
     await t.espera(e => e.state === 'PLAYING', null, 'seguir el atraco', 9000); await t.pon((e, a) => { a.irA('PAUSED'); a.confirmar('quit'); a.aceptarConfirmacion(); a.abrir('atraco'); });
     t.donde = 'atraco guardado'; await t.usa('otro', { pasa: e => e.state === 'CONFIRM', dice: /¿Empezar otro atraco\?.*piso 1/ }); await t.anota('ventana empezar otro');
     await t.usa('cancelar', { pasa: e => e.state === 'ENDLESS_RESUME' && e.heistCheckpointFloor === 1 }); await t.pon((e, a) => a.empezarOtro());
-    await t.usa('aceptar', { pasa: e => e.state === 'DIFFICULTY' && e.heistCheckpointFloor === 0 && !localStorage.getItem('duckheist_heist_checkpoint'), dice: /Plan del atraco/ });
+    await t.usa('aceptar', { pasa: e => e.state === 'DIFFICULTY' && e.heistCheckpointFloor === 0 && !localStorage.getItem('duckheist_heist_checkpoint'), dice: /Plan/ });
     // Un guardado que ya no se puede leer: lo dice y deja empezar uno nuevo.
     await t.pon((e, a) => { a.aGuarida(); e.endlessCheckpointRound = 10; e.endlessCheckpointDifficulty = 'normal'; a.abrir('sinfin'); }); await t.anota('sin fin guardado');
     await t.usa('otro', { pasa: e => e.state === 'CONFIRM', dice: /¿Empezar otro sin fin\?.*ronda 10/ }); await t.pon((e, a) => a.cancelar());
