@@ -1,15 +1,33 @@
-// Los animales: changos que ayudan y jabalíes que salen de noche.
+// Los animales: changos que ayudan y jabalíes que salen de noche. Van a la medida de la gente, que mide 64 puntos: un chango le llega al pecho y un jabalí, al hombro.
 import type { Bioma } from '../motor/biomas.ts';
 import { ARRIBA, DERECHA, IZQUIERDA } from './gente.ts';
-import { azar, conSombra, hex, Lienzo, mezcla, R, type Forma, type Rampa } from './lienzo.ts';
+import { azar, conSombra, hex, Lienzo, mezcla, R, type Color, type Forma, type Rampa } from './lienzo.ts';
 const N0 = hex('#170d10'), CARA: Rampa = ['#5a3226', '#8a5642', '#b88468', '#d9ab8a', '#efcfae'].map(c => hex(c)), HOCICO: Rampa = ['#4a2422', '#7a4540', '#a76a5e', '#c68f7e', '#dfb3a0'].map(c => hex(c));
 const TAU = Math.PI * 2;
+/** Un lienzo donde todo sale a escala `k`. Se achica la forma antes de pintarla, así que la orilla y los ojos salen limpios y no brincan al caminar. */
+class Menor extends Lienzo {
+  f: Lienzo; private k: number; private ox: number; private oy: number;
+  constructor(w: number, h: number, ax: number, ay: number, k: number) { super(1, 1); this.k = k; this.ox = ax; this.oy = ay; this.f = new Lienzo(Math.ceil(w * k) + 2, Math.ceil(h * k) + 2, Math.round(ax * k) + 1, Math.round(ay * k) + 1); }
+  private X(x: number) { return this.f.ax + (x - this.ox) * this.k; } private Y(y: number) { return this.f.ay + (y - this.oy) * this.k; }
+  private forma(q: Forma): Forma { return q.map(v => [this.X(v[0]), this.Y(v[1]), v[2] ?? 0]); }
+  override lee(x: number, y: number) { return this.f.lee(Math.round(this.X(x)), Math.round(this.Y(y))); }
+  override p(x: number, y: number, c: Color) { this.f.p(this.X(x), this.Y(y), c); return this; }
+  override caja(x: number, y: number, w: number, h: number, c: Color) { const a = Math.round(this.X(x)), b = Math.round(this.Y(y)); this.f.caja(a, b, Math.max(1, Math.round(w * this.k)), Math.max(1, Math.round(h * this.k)), c); return this; }
+  override linea(x0: number, y0: number, x1: number, y1: number, c: Color, g = 1) { this.f.linea(this.X(x0), this.Y(y0), this.X(x1), this.Y(y1), c, g); return this; }
+  override bola(x: number, y: number, rx: number, ry: number, R: Rampa, o = {}) { this.f.bola(this.X(x), this.Y(y), rx * this.k, ry * this.k, R, o); return this; }
+  override mancha(q: Forma, R: Rampa, o: { b?: number; sube?: number; trama?: number } = {}) { return this.f.mancha(this.forma(q), R, { ...o, b: (o.b ?? 6) * this.k }); }
+  override tubo(q: Forma, g: number[], R: Rampa | Color, o = {}) { this.f.tubo(this.forma(q), g.map(v => Math.max(v * this.k, .5)), R, o); return this; }
+  /** Orilla, espejo y sombra: lo que va al final. */
+  listo(espejo: boolean, rx: number, ry: number, dx: number, dy: number) { const { f, k } = this; f.orilla(); return conSombra(espejo ? f.espejo() : f, rx * k, ry * k, dx * k, dy * k); }
+}
+/** Qué tanto se achica cada uno del dibujo con que se hizo. */
+const CHANGO = .74, JABALI = .78;
 /** Rayitas de pelo que siguen el cuerpo. */
 function pelaje(f: Lienzo, C: Rampa, semilla: number, n: number, x0: number, y0: number, w: number, h: number, dx: number, dy: number) { const a = azar(semilla), es = new Set<number>(C); for (let k = 0; k < n; k++) { const x = a.entre(x0, x0 + w), y = a.entre(y0, y0 + h), c = f.lee(Math.round(x), Math.round(y)); if (!(c >>> 24) || c === N0) continue; const fin = f.lee(Math.round(x + dx), Math.round(y + dy)); if (!(fin >>> 24)) continue; void es; f.raya([[x, y], [x + dx * .5, y + dy * .5 + .5], [x + dx, y + dy]], .6, mezcla(c, a.si(.5) ? C[0] : C[4], .38)); } }
 
 /** Mono de bosque: anda en cuatro patas y se sienta cuando espera. El que ya es tuyo lleva un pañuelo rojo al cuello. */
 export function chango(lado: number, cuadro: number, amigo: boolean, pega = false): Lienzo {
-  const f = new Lienzo(84, 80, 42, 74), C = R.chango, cx = 42, y = 73, perfil = lado === DERECHA || lado === IZQUIERDA, anda = cuadro >= 0, fi = anda ? cuadro / 8 * TAU : 0, b = anda ? Math.abs(Math.sin(fi)) * 2 : 0, cola = (x: number, v: number, s: number) => f.tubo([[x, v], [x + s * 12, v - 2], [x + s * 17, v - 16], [x + s * 10, v - 26 + Math.sin(fi) * 2], [x + s * 5, v - 20]], [2, 2.3, 2.3, 2, 1.2], C, { sube: -.1 });
+  const f = new Menor(84, 80, 42, 74, CHANGO), C = R.chango, cx = 42, y = 73, perfil = lado === DERECHA || lado === IZQUIERDA, anda = cuadro >= 0, fi = anda ? cuadro / 8 * TAU : 0, b = anda ? Math.abs(Math.sin(fi)) * 2 : 0, cola = (x: number, v: number, s: number) => f.tubo([[x, v], [x + s * 12, v - 2], [x + s * 17, v - 16], [x + s * 10, v - 26 + Math.sin(fi) * 2], [x + s * 5, v - 20]], [2, 2.3, 2.3, 2, 1.2], C, { sube: -.1 });
   const panuelo = (x: number, v: number, w: number) => { f.tubo([[x - w, v], [x, v + 2.4], [x + w, v]], [1.8, 2.3, 1.8], R.rojo, { sube: .1 }); f.mancha([[x - 2, v + 2], [x + 4, v + 2], [x + 2, v + 9]], R.rojo, { b: 2 }); };
   const cabeza = (x: number, v: number) => {
     if (perfil) { f.mancha([[x - 11, v], [x - 10, v - 9], [x - 2, v - 13], [x + 6, v - 11], [x + 9, v - 5], [x + 7, v + 6], [x - 4, v + 9]], C, { b: 7, sube: .1 }); f.mancha([[x + 2, v - 7], [x + 8, v - 6], [x + 10, v - 2], [x + 14, v + 2], [x + 13, v + 6.4], [x + 6, v + 8], [x + 2, v + 3]], CARA, { b: 4, sube: .1 }); f.mancha([[x - 6, v - 3], [x - 1, v - 3], [x - 1, v + 3], [x - 5, v + 4]], CARA, { b: 2 }); f.p(x - 3, v, CARA[0]); f.caja(x + 6, v - 3, 3, 3, N0).p(x + 7, v - 3, R.tela[4]); f.ps(N0, x + 13, v + 1).linea(x + 8, v + 5, x + 13, v + 5, CARA[0]).linea(x + 4, v - 6, x + 9, v - 5, C[0]); return; }
@@ -26,7 +44,7 @@ export function chango(lado: number, cuadro: number, amigo: boolean, pega = fals
     f.mancha([[cx - 11, y - 30 - b], [cx - 13, y - 14 - b], [cx - 8, y - 4], [cx + 8, y - 4], [cx + 13, y - 14 - b], [cx + 11, y - 30 - b], [cx, y - 35 - b]], C, { b: 9, sube: .05 }); if (!esp) f.mancha([[cx - 6, y - 27 - b], [cx - 7.4, y - 13 - b], [cx, y - 6], [cx + 7.4, y - 13 - b], [cx + 6, y - 27 - b]], [C[2], C[3], C[4], hex('#d3ae86')], { b: 6, sube: -.1 }); else f.raya([[cx, y - 32], [cx + .6, y - 20], [cx, y - 8]], .9, C[1]); pelaje(f, C, 9, 40, cx - 12, y - 32, 24, 26, .5, 4);
     for (const q of [-1, 1]) { if (q > 0 && pega) { f.tubo([[cx + 10, y - 27], [cx + 17, y - 36], [cx + 17, y - 47]], [3.6, 3.2, 2.6], C, { sube: -.2 }).bola(cx + 17, y - 49, 3, 3, CARA); continue; } f.tubo([[cx + q * 10, y - 28 - b], [cx + q * 15, y - 19 - b], [cx + q * 9, y - 9 - b - l(-q)]], [3.8, 3.3, 2.7], C, { sube: q > 0 ? -.35 : .05 }); f.bola(cx + q * 8.6, y - 7 - b - l(-q), 3, 2.8, CARA, { trama: 0, sube: q > 0 ? -.3 : 0 }); } cabeza(cx, y - 43 - b); if (amigo) panuelo(cx, y - 33 - b, 8);
   }
-  f.orilla(); return conSombra(lado === IZQUIERDA ? f.espejo() : f, perfil ? 24 : 18, 6, 2, -2);
+  return f.listo(lado === IZQUIERDA, perfil ? 24 : 18, 6, 2, -2);
 }
 
 /** El pelaje de los jabalíes, según dónde viven. */
@@ -36,7 +54,7 @@ const p5 = (...q: string[]): Rampa => q.map(c => hex(c)), PELAJES: Partial<Recor
   desierto: p5('#33251b', '#58432f', '#806548', '#a98b66', '#d1b78d'), pantano: p5('#14150e', '#26291a', '#3e432b', '#5b6140', '#858a60'), nevado: p5('#4d5a66', '#7c8b97', '#aab7c0', '#d2dce1', '#f4f8f9'), volcan: p5('#0e0c0e', '#1d1a1d', '#322d31', '#4e474c', '#7a7076'),
 };
 export function jabali(lado: number, cuadro: number, est: 'anda' | 'avisa' | 'aturde' | 'carga' = 'anda', b0: Bioma = 'bosque'): Lienzo {
-  const f = new Lienzo(104, 84, 52, 76), C = PELAJES[b0] ?? R.jabali, cx = 52, y = 75, anda = cuadro >= 0, fi = anda ? cuadro / 8 * TAU : 0, b = anda ? Math.abs(Math.sin(fi)) * 2 : 0, bravo = est === 'avisa' || est === 'carga', O: Rampa = bravo ? [hex('#7a2410'), hex('#e86a1c'), hex('#ffc14a')] : [hex('#5a3a1c'), hex('#a87a3c'), hex('#dcb877')];
+  const f = new Menor(104, 84, 52, 76, JABALI), C = PELAJES[b0] ?? R.jabali, cx = 52, y = 75, anda = cuadro >= 0, fi = anda ? cuadro / 8 * TAU : 0, b = anda ? Math.abs(Math.sin(fi)) * 2 : 0, bravo = est === 'avisa' || est === 'carga', O: Rampa = bravo ? [hex('#7a2410'), hex('#e86a1c'), hex('#ffc14a')] : [hex('#5a3a1c'), hex('#a87a3c'), hex('#dcb877')];
   const pata = (x: number, v: number, d: number, sube: number, luz: number, g = 4.6) => { f.tubo([[x, v], [x + d * .3 - 1, v + (y - v) * .5], [x + d, y - 6 - sube]], [g + 1, g * .74, g * .56], C, { sube: luz }); f.mancha([[x + d - 3, y - 7 - sube], [x + d + 3, y - 7 - sube], [x + d + 4, y - sube], [x + d - 4, y - sube]], [N0, hex('#2b2022'), hex('#4a3c3c')], { b: 2, sube: luz }); f.linea(x + d, y - 4 - sube, x + d, y - 1 - sube, N0); };
   const colmillo = (q: Forma) => f.tubo(q, [1.9, 1.5, .4], R.hueso, { sube: .2 });
   if (lado === DERECHA || lado === IZQUIERDA) {
@@ -54,5 +72,5 @@ export function jabali(lado: number, cuadro: number, est: 'anda' | 'avisa' | 'at
       for (const q of [-1, 1]) { colmillo([[cx + q * 8, y - 15 - b], [cx + q * 11.6, y - 20 - b], [cx + q * 10, y - 27 - b]]); const ex = Math.round(cx + q * 8) - (q > 0 ? 1 : 0), ey = Math.round(y - 33 - b); if (est === 'aturde') f.linea(ex - 2, ey - 2, ex + 2, ey + 2, N0).linea(ex + 2, ey - 2, ex - 2, ey + 2, N0); else f.caja(ex - 2, ey - 1, 5, 3, N0).caja(ex - 1, ey - 1, 3, 2, O[1]).p(ex, ey - 1, O[2]).linea(ex - q * 3, ey - 2, ex + q * 3, ey - 5, C[0]); }
     }
   }
-  f.orilla(); const o = lado === IZQUIERDA ? f.espejo() : f; return conSombra(o, lado % 2 ? 34 : 23, 7.5, 1, -3);
+  return f.listo(lado === IZQUIERDA, lado % 2 ? 34 : 23, 7.5, 1, -3);
 }

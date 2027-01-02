@@ -44,7 +44,7 @@ export function curva(q: Forma, cerrada = true, paso = 1.5): number[] {
 function limpia(t: Int8Array, W: number, H: number) { for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, c = t[i]; if (c < 0) continue; const v = [x ? t[i - 1] : -1, x < W - 1 ? t[i + 1] : -1, y ? t[i - W] : -1, y < H - 1 ? t[i + W] : -1].filter(q => q >= 0); if (v.length > 2 && !v.includes(c)) t[i] = v.sort((p, q) => p - q)[v.length >> 1]; } }
 
 export class Lienzo {
-  w: number; h: number; d: Uint32Array; /** Punto que va en el piso, al centro de la casilla. */ ax: number; ay: number;
+  w: number; h: number; d: Uint32Array; /** Punto que va en el piso, al centro de la casilla. */ ax: number; ay: number; /** Cuánto se encogió, para que su sombra se encoja igual. */ kx = 1; ky = 1;
   constructor(w: number, h: number, ax = w / 2, ay = h) { this.w = w; this.h = h; this.d = new Uint32Array(w * h); this.ax = ax; this.ay = ay; }
   lee(x: number, y: number) { return x >= 0 && y >= 0 && x < this.w && y < this.h ? this.d[y * this.w + x] : 0; }
   p(x: number, y: number, c: Color) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.d[y * this.w + x] = c; return this; }
@@ -108,6 +108,17 @@ export class Lienzo {
   letras(x: number, y: number, filas: string[], pal: Record<string, Color>, espejo = false) { filas.forEach((f, b) => { for (let a = 0; a < f.length; a++) { const c = pal[f[a]]; if (c !== undefined) this.p(x + (espejo ? f.length - 1 - a : a), y + b, c); } }); return this; }
   pega(o: Lienzo, x: number, y: number, espejo = false) { for (let b = 0; b < o.h; b++) for (let a = 0; a < o.w; a++) { const c = o.d[b * o.w + a]; if (c >>> 24) this.p(x + (espejo ? o.w - 1 - a : a), y + b, c >>> 24 === 255 ? c : this.sobre(x + a, y + b, c)); } return this; }
   private sobre(x: number, y: number, c: Color) { const f = this.lee(x, y); return f >>> 24 ? (mezcla(f, c | 0xff000000, (c >>> 24) / 255) | 0xff000000) >>> 0 : c; }
+  /** Encoge lo ya pintado quitando renglones y columnas enteros: de cada tanda se va el que menos se nota, así que los herrajes, las vetas y las rayas de un punto quedan completos.
+   *  Va antes de la orilla, para que esta salga de un punto. `parejo` quita las columnas de dos en dos, una de cada lado, y lo derecho sigue derecho. */
+  encoge(kx: number, ky = kx, parejo = true) {
+    const { w, h, d } = this, R_ = (c: Color) => c & 255, V = (c: Color) => c >>> 8 & 255, A = (c: Color) => c >>> 16 & 255, dif = (a: Color, b: Color) => a === b ? 0 : !(a >>> 24) !== !(b >>> 24) ? 150 : Math.abs(R_(a) - R_(b)) + Math.abs(V(a) - V(b)) + Math.abs(A(a) - A(b));
+    let x0 = w, x1 = -1, y0 = h, y1 = -1; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[y * w + x] >>> 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } if (x1 < 0) return this;
+    const tandas = (a: number, b: number, n: number, costo: (i: number) => number) => { const fuera = new Set<number>(), L = b - a; for (let k = 0; k < n; k++) { let mejor = -1, m = 1e12; for (let i = Math.floor(a + L * k / n); i < Math.floor(a + L * (k + 1) / n); i++) { if (fuera.has(i - 1)) continue; const q = costo(i); if (q < m) { m = q; mejor = i; } } if (mejor >= 0) fuera.add(mejor); } return fuera; };
+    const col = (x: number) => { let s = 0; for (let y = y0; y <= y1; y++) s += dif(d[y * w + x], d[y * w + x + 1]); return s; }, ren = (y: number) => { let s = 0; for (let x = x0; x <= x1; x++) s += dif(d[y * w + x], d[(y + 1) * w + x]); return s; }, W = x1 - x0 + 1, n = Math.round(W * (1 - kx)), otra = (x: number) => x0 + x1 - x - 1;
+    const sinC = parejo ? tandas(x0, x0 + Math.floor((W - 1) / 2), Math.round(n / 2), x => col(x) + col(otra(x))) : tandas(x0, x1, n, col); if (parejo) for (const x of [...sinC]) sinC.add(otra(x) + 1); const sinR = tandas(y0, y1, Math.round((y1 - y0 + 1) * (1 - ky)), ren);
+    const X: number[] = [], Y: number[] = []; for (let x = 0; x < w; x++) if (!sinC.has(x)) X.push(x); for (let y = 0; y < h; y++) if (!sinR.has(y)) Y.push(y); this.d = new Uint32Array(X.length * Y.length); Y.forEach((y, b) => X.forEach((x, a) => { this.d[b * X.length + a] = d[y * w + x]; }));
+    this.ax -= [...sinC].filter(x => x < this.ax).length; this.ay -= [...sinR].filter(y => y < this.ay).length; this.w = X.length; this.h = Y.length; this.kx *= kx; this.ky *= ky; return this;
+  }
   /** Orilla alrededor de todo. Del lado de la luz toma el color de lo que rodea; del lado de la sombra se queda oscura. */
   orilla(c: Color = TINTA, tinte = .2) {
     const o = this.d.slice(), { w, h } = this, de = (x: number, y: number) => { if (x < 0 || y < 0 || x >= w || y >= h) return 0; const v = o[y * w + x]; return v >>> 24 === 255 ? v : 0; };
@@ -119,5 +130,5 @@ export class Lienzo {
   tinte(c: Color, t: number) { const o = new Lienzo(this.w, this.h, this.ax, this.ay); for (let i = 0; i < this.d.length; i++) { const v = this.d[i]; o.d[i] = v >>> 24 ? ((mezcla(v, c, t) & 0xffffff) | (v & 0xff000000)) >>> 0 : 0; } return o; }
 }
 /** Pone la figura sobre su sombra, para que la orilla no rodee también la sombra. */
-export function conSombra(f: Lienzo, rx: number, ry: number, dx = 0, dy = -2, a = 104) { const o = new Lienzo(f.w, f.h, f.ax, f.ay); o.sombra(f.ax + dx, f.ay + dy, rx, ry, a); o.pega(f, 0, 0); return o; }
+export function conSombra(f: Lienzo, rx: number, ry: number, dx = 0, dy = -2, a = 104) { const o = new Lienzo(f.w, f.h, f.ax, f.ay); o.sombra(f.ax + dx * f.kx, f.ay + dy * f.ky, rx * f.kx, ry * f.ky, a); o.pega(f, 0, 0); return o; }
 export const azar = (s: number) => new Azar(s * 7919 + 13);

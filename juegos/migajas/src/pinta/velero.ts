@@ -59,7 +59,7 @@ export function arrecife(r: number, v: number, n: number): Lienzo {
 export function resto(que: 'caja' | 'barril' | 'red' | 'cofre', n: number): Lienzo {
   const f = new Lienzo(64, 54, 32, 38), W = R.madera, H = R.hierro; f.sombra(32, 40, 24, 8, 90); espuma(f, 32, 40, 23, 7.6, n, 3);
   if (que === 'caja') { f.tabla(17, 16, 30, 24, R.tabla, 3); f.mancha([[17, 16, 1], [22, 9, 1], [51, 9, 1], [47, 16, 1]], R.tabla, { b: 1, sube: .3 }); f.mancha([[47, 16, 1], [51, 9, 1], [51, 31, 1], [47, 40, 1]], R.tabla, { b: 1, sube: -.5 }); f.tubo([[19, 19], [45, 37]], [1.8], W); f.caja(17, 16, 30, 2, W[3]).caja(17, 37, 30, 2, W[1]).caja(17, 16, 2, 23, W[3]).caja(45, 16, 2, 23, W[1]); }
-  else if (que === 'barril') { const b = barril(); for (let y = 6; y < 42; y++) for (let x = 0; x < b.w; x++) { const c = b.lee(x, y); if (c >>> 24 === 255) f.p(x + 8 + (30 - y) * .22, y - 1, c); } }
+  else if (que === 'barril') { const b = barril(); for (let y = 4; y < 34; y++) for (let x = 0; x < b.w; x++) { const c = b.lee(x, y); if (c >>> 24 === 255) f.p(x + 32 - b.ax + (22 - y) * .22, y + 7, c); } }
   else if (que === 'red') {
     // Una malla suelta, tendida sobre el agua, con flotadores de vidrio y un pez atorado.
     const dentro = (x: number, y: number) => { const a = (x - 32) / 25, b = (y - 31) / 10.5, g = Math.atan2(b, a); return a * a + b * b < (1 + .13 * Math.sin(g * 3 + 1) + .09 * Math.sin(g * 5)) ** 2; };
