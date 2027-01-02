@@ -11,6 +11,7 @@ import { Instalar } from '../piezas/Instalar';
 import { Marca, Nombre } from '../piezas/Marca';
 import { Renglones } from '../piezas/Renglon';
 import { Sonidos } from '../piezas/Sonidos';
+import { TuColor } from '../piezas/TuColor';
 import { IconoJuego } from '../piezas/IconoJuego';
 import { Version } from '../piezas/Version';
 import { NIVELES, claveDia, misRetos, rachaRetos, retosDe, van } from '../reto';
@@ -94,7 +95,7 @@ export function Inicio({ escoge, ve }: { escoge: (id: string) => void; ve: (v: '
         </section>
       ))}</div>
       {gane.size > 0 && !hallados && <p className="prendidos"><i aria-hidden="true" />{L.prendidos(gane.size, JUEGOS.length)}</p>}
-      <footer className="inicio-abajo"><Renglones><Instalar /><Sonidos /></Renglones><Version /></footer>
+      <footer className="inicio-abajo"><Renglones><Instalar /><Sonidos /><TuColor /></Renglones><Version /></footer>
     </main>
   );
 }

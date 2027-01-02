@@ -1,10 +1,12 @@
 /* Rummy 500: los juegos de todos arriba, el mazo y el pozo abajo, y tu mano. */
 .ru-mesa { flex: 1 1 auto !important; min-height: 150px; display: flex; flex-direction: column; gap: 10px; padding: 10px !important; }
-.ru-juegos { flex: 1 1 0; min-height: 44px; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 7px 10px; overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+.ru-juegos { flex: 1 1 0; min-height: 44px; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 8px; overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+/* Los de cada quien van aparte, y entre un juego y otro hay aire. */
+.ru-de { flex: 1 1 100%; display: grid; gap: 5px; align-content: start; } .ru-de > h3 { display: flex; align-items: center; gap: 7px; font: 700 14px/1.1 'Atkinson Hyperlegible Next', sans-serif; color: #fff; } .ru-de > h3::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1.5px #0005; } .ru-de > h3::after { content: ''; flex: 1; height: 2px; background: color-mix(in srgb, var(--c) 55%, #0000); border-radius: 2px; } .ru-de > div { display: flex; flex-wrap: wrap; gap: 9px 14px; }
 .ru-juegos[data-vacia] { align-content: center; } .ru-juegos > p { font-weight: 700; opacity: .75; }
-.ru-juego { display: flex; gap: 2px; padding: 3px; border-radius: 7px; background: #ffffff1c; color: inherit; transition: background .15s; }
+.ru-juego { display: flex; gap: 2px; padding: 5px 5px 4px; border-radius: 9px; background: #00000030; box-shadow: inset 0 0 0 1.5px #ffffff26; color: inherit; transition: background .15s; }
 .ru-juego:disabled { opacity: 1; color: inherit; } .ru-juego:not(:disabled) { background: #ffffff38; } .ru-juego[data-cabe]:not(:disabled) { background: #25e08a80; box-shadow: 0 0 0 2px #7dffc2; }
-.ru-juego > span { display: block; width: clamp(25px, 3.9dvh, 34px); border-bottom: 3px solid var(--c); padding-bottom: 2px; border-radius: 3px; }
+.ru-juego > span { display: block; width: clamp(25px, 3.9dvh, 34px); border-bottom: 6px solid var(--c); padding-bottom: 3px; border-radius: 3px 3px 4px 4px; }
 .ru-abajo { flex: none; display: grid; grid-template-columns: 50px minmax(0, 1fr); gap: 12px; align-items: end; }
 .ru-mazo { width: 50px; text-align: center; } .ru-mazo small { display: block; margin-top: 3px; font-weight: 800; }
 .ru-mazo:not(:disabled) .naipe { border-radius: 8px; box-shadow: 0 0 0 2.5px #ffffffb8; } .ru-mazo[data-llama] .naipe { box-shadow: 0 0 0 3.5px var(--amarillo); }
@@ -18,7 +20,9 @@
 .rummy .manita[data-n='muchas'] button { width: min(calc((100% - 35px) / 8), calc(7.4dvh * .667)); } .rummy .manita[data-n='todas'] button { width: calc((100% - 45px) / 10); --col: 10; }
 .rummy .manita [data-nueva]:not([data-sel]) { box-shadow: 0 0 0 3px #8fd6ff; } .rummy .manita [data-debe]:not([data-sel]) { box-shadow: 0 0 0 3.5px #ff8a5c; animation: se-late .6s infinite alternate; }
 .rummy .es-cuenta { margin: auto 0; } .rummy .es-cuenta p { margin-top: 8px; font-weight: 600; }
+@media (max-height: 700px) { .ru-juegos { gap: 4px; padding: 0 2px; } .ru-mesa { gap: 6px; padding: 7px 9px !important; } .ru-de { gap: 2px; } .ru-de > h3 { font-size: 12.5px; } .ru-juego { padding: 3px 4px; } .ru-juego > span { border-bottom-width: 5px; } .ru-de > div { gap: 5px 12px; } }
 @media (min-width: 1000px) and (min-height: 560px) {
+  html[data-lugar='pc'] .ru-de { flex: 1 1 300px; } html[data-lugar='pc'] .ru-juegos { gap: 8px 26px; }
   html[data-lugar='pc'] .rummy .manita button { max-width: 64px; } html[data-lugar='pc'] .rummy .manita { --col: 14; } html[data-lugar='pc'] .rummy .manita button { width: calc((100% - 65px) / 14); }
   html[data-lugar='pc'] .ru-juego > span { width: 44px; } html[data-lugar='pc'] .ru-pozo { --ve: 27px; } html[data-lugar='pc'] .ru-abajo { width: min(100%, 720px); margin-inline: auto; }
 }

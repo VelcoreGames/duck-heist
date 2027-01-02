@@ -20,7 +20,7 @@ export function PantallaLogros({ alVolver, alPersonalizar }: { alVolver: () => v
 }
 
 const Muestra = ({ q, v }: { q: Que; v: string }) => (q === 'dorso' ? <span className="muestra m-dorso" data-dorso={v || undefined}><Dorso /></span>
-  : q === 'fichas' ? <span className="muestra m-fichas solo" data-fichas={v || undefined}><i className="disco" data-d="0" /></span>
+  : q === 'fichas' ? <span className="muestra m-fichas solo" data-fichas={v || 'amarillo'}><i className="disco" data-d="0" /></span>
     : <span className="muestra m-tablero" data-tablero={v || undefined}><i className="ajedrez"><i className="cuadricula" /></i></span>);
 /** Dorso, fichas y tablero. Lo cerrado dice con cuántos logros se abre. */
 export function Personaliza({ alVolver, alLogros }: { alVolver: () => void; alLogros: () => void }) {

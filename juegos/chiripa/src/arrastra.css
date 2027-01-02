@@ -1,0 +1,14 @@
+/* Llevar cartas y fichas con el dedo. */
+.manita button, .mano-esp button, .mi-domino button, .monton, .ru-mazo, .ru-pozo button, .cq-sale > span, .casilla[data-jala] { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+html[data-lugar='pc'] :is(.manita[data-mia], .manita[data-escoge], .mano-esp[data-tira], .mano-esp[data-escoge]) button:not(:disabled), html[data-lugar='pc'] :is(.mi-domino button, .casilla[data-jala], .soli-c) { cursor: grab; }
+html[data-arrastra], html[data-arrastra] * { cursor: grabbing !important; }
+.en-mano { z-index: 60; } .en-mano > div { will-change: transform; filter: drop-shadow(0 16px 10px #0000006b); transition: filter .15s; } .en-mano[data-lista] > div { filter: drop-shadow(0 16px 10px #0000006b) drop-shadow(0 0 9px #ffd86b); }
+.en-mano > .ficha-mano { display: grid; place-items: center; } .en-mano > .ficha-mano .domino { width: 200%; height: auto; flex: none; justify-self: center; transform: rotate(90deg); }
+.se-fue { opacity: .18 !important; transition: opacity .12s !important; animation: none !important; }
+/* Los lugares donde se puede soltar respiran; el que está debajo se prende. */
+[data-suelta] { outline: 2.5px dashed #fff8; outline-offset: -5px; animation: suelta-aqui .7s infinite alternate ease-in-out; } @keyframes suelta-aqui { to { outline-color: #ffe08a; } }
+[data-suelta][data-encima] { outline: 3.5px solid #ffd23f; box-shadow: 0 0 0 5px #ffd23f40, 0 0 30px #ffd23f80 !important; }
+.manita[data-suelta], .bajadas[data-suelta] { border-radius: 12px; outline-offset: 3px; } .sombra-d[data-suelta], .es-cartas [data-suelta], .ru-juego[data-suelta], .cq-mio[data-suelta] { outline-offset: 2px; } .sombra-d[data-encima] { opacity: 1; }
+.ficha-t.jalada { z-index: 20 !important; filter: drop-shadow(0 12px 7px #0000007a); }
+@media (prefers-reduced-motion: reduce) { [data-suelta] { animation: none; } }
+.seña[data-encima] { scale: 1.3; filter: brightness(1.35); transition: scale .12s; }
