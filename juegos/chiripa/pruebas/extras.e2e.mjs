@@ -1,7 +1,7 @@
 // El reto del día, los logros, los estilos, las guías, el buscador y la tabla. Uso: node pruebas/extras.e2e.mjs [parte del nombre] (antes se compila)
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { levantar, sesion } from './servidor.mjs';
+import { levantar, resuelveHanoi, sesion } from './servidor.mjs';
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright'), b = await chromium.launch(), solo = process.argv[2] ?? ''; let malos = 0;
 const CHICO = { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, userAgent: devices['Pixel 7'].userAgent }, PC = { viewport: { width: 1280, height: 720 } };
@@ -18,7 +18,7 @@ const caso = async (t, f) => {
   for (const c of cs) await c.close(); await s.cerrar();
 };
 const cabe = async (p, t) => { const [a, l, v, w] = await p.evaluate(() => [document.documentElement.scrollHeight, document.documentElement.scrollWidth, innerHeight, innerWidth]); assert.ok(a <= v && l <= w, `${t} no cabe: ${l}x${a}`); };
-const hanoi = p => p.evaluate(async () => { const q = t => document.querySelector(t), pausa = () => new Promise(si => setTimeout(si, 45)); for (let i = 0; i < 260 && !q('.solo-fin'); i++) { const b = [...document.querySelectorAll('.mandos-solo button')].at(-1); if (!b || b.disabled) { await pausa(); continue; } b.click(); await pausa(); q('.hanoi [data-pista=de]')?.click(); await pausa(); q('.hanoi [data-pista=a]')?.click(); await pausa(); } });
+const hanoi = resuelveHanoi;
 /** El primer día desde `de` en que toca ese juego. */
 const diaDe = (id, de = '2027-03-01') => import('../src/reto.ts').then(({ retosDe }) => { for (let k = 0; k < 90; k++) { const d = new Date(Date.parse(de) + k * 864e5).toISOString().slice(0, 10), r = retosDe(d).find(x => x.id === id); if (r) return { d, r }; } });
 
@@ -71,7 +71,7 @@ const L = [
 () => caso('menú: buscar sin acentos, favoritos y estrella de ganado', async (s, abre) => {
   const p = await abre(CHICO, { ch_marcas: JSON.stringify({ 'damas.facil': { j: 1, g: 1, e: 0, r: 1, mr: 1 } }) }); assert.equal(await p.locator('.losa[data-gane]').count(), 1);
   await p.locator('.lupa').click(); await p.locator('.buscando input').fill('CONQUIAN'); await p.locator('.hallados [data-id=conquian]').click(); await p.getByRole('button', { name: 'Favorito' }).click(); await p.goto(s.url); await p.getByText('Tus favoritos').waitFor(); assert.equal(await p.locator('.siguen .sigue').count(), 1);
-  await p.locator('.lupa').click(); await p.locator('.buscando input').fill('zzz'); await p.getByText(/No hay ningún juego/).waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.locator('.losa').count(), 45);
+  await p.locator('.lupa').click(); await p.locator('.buscando input').fill('zzz'); await p.getByText(/No hay ningún juego/).waitFor(); await p.keyboard.press('Escape'); assert.equal(await p.locator('.losa').count(), 46);
   const q = await abre(PC); await q.waitForTimeout(400); await q.keyboard.press('/'); await q.keyboard.type('ajed'); await q.keyboard.press('Enter'); await q.locator('.portada h1').waitFor(); assert.match(q.url(), /ajedrez/);
 }),
 () => caso('menú: iconos, a la suerte, grupo en el que vas y nada se sale', async (s, abre) => {
@@ -92,7 +92,7 @@ const L = [
 }),
 ...['molino', 'mancala', 'backgammon', 'conquian', 'brisca', 'escoba', 'reversi', 'chinas', 'poker', 'nono', 'minas'].map(id => () => caso(`guía: ${id}`, async (s, abre) => {
   for (const o of [CHICO, { ...CHICO, viewport: { width: 390, height: 764 } }, PC]) {
-    const p = await abre(o); await p.goto(`${s.url}?juego=${id}`); await p.locator('.aprende').click(); await p.locator('.guia').waitFor(); const dichos = new Set(), hasta = Date.now() + (['conquian', 'escoba'].includes(id) ? 18000 : 9000);
+    const p = await abre(o, { ch_prisa: '1' }); await p.goto(`${s.url}?juego=${id}`); await p.locator('.aprende').click(); await p.locator('.guia').waitFor(); const dichos = new Set(), hasta = Date.now() + (['conquian', 'escoba'].includes(id) ? 18000 : 9000);
     // Hace lo que la guía señala, sin volver a tocar lo que ya escogió; si no señala nada, pide pista o toca lo que se pueda.
     while (Date.now() < hasta && !await p.locator('.solo-fin').count()) {
       dichos.add(await p.locator('.guia p').innerText().catch(() => '')); await cabe(p, [...dichos].at(-1));

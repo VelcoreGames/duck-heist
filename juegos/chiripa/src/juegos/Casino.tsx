@@ -6,6 +6,7 @@ import { Icono } from '../piezas/Icono';
 import { suena } from '../sonidos';
 import { usePartida, type Juega } from '../partida';
 import { useIa, useLuego } from '../piensa';
+import { conAyuda } from '../ayuda';
 import { bote, juegaPoker, mejorMano, nuevoPoker, otraManoPoker, paraIgualar, paraSubir, quedanPoker, type Apuesta as Apuesto, type Poker } from '../reglas/poker';
 import { MANOS, apuesta, cierraCasa, dobla, nuevaVeintiuna, otra, otraVeintiuna, planto, puedeDoblar, puedeSeparar, seAcabo, separa, type Veintiuna } from '../reglas/veintiuna';
 import { S } from '../textos';
@@ -20,11 +21,12 @@ export function JPoker(p: Juega<Poker>) {
   useEffect(() => setSube(null), [e]);
   const haz = (m: Apuesto) => { const s = juegaPoker(e, m); suena(m.que === 'irse' ? 'paso' : m.que === 'subir' ? 'fichas' : falta || e.turno ? 'ficha' : 'toque'); if (s.ronda > e.ronda || s.mesa.length > e.mesa.length) suena('carta', { cuando: 0.25 }); g.pon(s, true); };
   useIa<Apuesto>(!mia && !e.cierre, 'poker', e, p.op.nivel, haz, yo.fuera ? 450 : 950);
-  const quedan = quedanPoker(e), fin = !!e.cierre && (!yo.fichas || quedan.length === 1);
+  // En cuanto alguien se queda sin fichas se acaba, y gana quien tenga más.
+  const quedan = quedanPoker(e), fin = !!e.cierre && quedan.length < e.a.length, mas = Math.max(...e.a.map(x => x.fichas)), punta = e.a.flatMap((x, j) => (x.fichas === mas ? [j] : [])), truenan = e.a.flatMap((x, j) => (x.fichas ? [] : [j]));
   useEffect(() => {
     if (!e.cierre) return;
     const l = e.cierre.lleva.flatMap((n, j) => (n > 0 ? [j] : [])), t = setTimeout(() => { suena(l.includes(0) ? 'bien' : yo.fuera ? 'termina' : 'mal'); for (const j of l) { const c = raiz.current?.querySelector(`[data-j="${j}"]`); grita(c, `+${e.cierre!.lleva[j]}`, 'feliz'); if (!j) estalla(c, undefined, 16); } }, 500);
-    if (fin) p.termina({ gano: yo.fichas > 0, t: yo.fichas > 0 ? '¡Los dejaste sin fichas!' : 'Te quedaste sin fichas', sub: `Duró ${e.mano} ${e.mano === 1 ? 'mano' : 'manos'}.` }, 2800);
+    if (fin) p.termina({ gano: punta.length > 1 && punta.includes(0) ? null : punta[0] === 0, t: !yo.fichas ? 'Te quedaste sin fichas' : punta.length > 1 && punta.includes(0) ? S.empate : punta[0] === 0 ? '¡Ganaste con más fichas!' : S.ganaUno(nombre(punta[0])), sub: `${yo.fichas ? `${truenan.map(nombre).join(' y ')} se quedó sin fichas. ` : ''}Duró ${e.mano} ${e.mano === 1 ? 'mano' : 'manos'}.` }, 2800);
     return () => clearTimeout(t);
   }, [e.cierre]);
   const c = e.cierre, ganan = c ? c.lleva.flatMap((n, j) => (n > 0 ? [j] : [])) : [], traigo = yo.cartas.length ? manoDePoker(mejorMano([...yo.cartas, ...e.mesa])) : '';
@@ -41,7 +43,7 @@ export function JPoker(p: Juega<Poker>) {
       <small>Mano {e.mano} · ciegas {e.ciega / 2} y {e.ciega}</small>
     </div>
     <div className="pk-yo" data-j="0" data-fuera={yo.fuera || undefined} data-gana={ganan.includes(0) || undefined}><div className="cartas">{yo.cartas.map((n, k) => <span key={k} data-v={`y${e.mano}-${k}`} data-de=".bote" aria-label={nombreIngles(n)}><CartaInglesa n={n} /></span>)}</div>
-      <div><b>{yo.fuera ? 'Te fuiste' : traigo}</b><span className="pk-fichas"><Cuantas n={yo.fichas} /> tuyas{yo.puesto > 0 && !c ? ` · pusiste ${yo.puesto}` : ''}{e.boton === 0 ? ' · repartes' : ''}</span></div></div>
+      <div><b>{yo.fuera ? 'Te fuiste' : conAyuda(p) || c?.ensena ? traigo : 'Tus cartas'}</b><span className="pk-fichas"><Cuantas n={yo.fichas} /> tuyas{yo.puesto > 0 && !c ? ` · pusiste ${yo.puesto}` : ''}{e.boton === 0 ? ' · repartes' : ''}</span></div></div>
     {c ? !fin && <div className="mandos-solo"><button type="button" className="boton amarillo" data-suena="baraja" onClick={() => g.pon(otraManoPoker(e), true)}>Siguiente mano</button></div>
       : sube !== null && mia ? <div className="pk-sube"><div className="pk-cuanto"><button type="button" className="redondo" aria-label="Menos" onClick={() => setSube(Math.max(tope.min, v - e.ciega))}>−</button><b>{v === tope.max ? `Todo: ${v}` : `Hasta ${v}`}</b><button type="button" className="redondo" aria-label="Más" onClick={() => setSube(Math.min(tope.max, v + e.ciega))}>+</button></div>
         <input type="range" aria-label="Cuánto subir" min={tope.min} max={tope.max} value={v} onChange={ev => setSube(Number(ev.target.value))} />
@@ -73,7 +75,7 @@ export function JVeintiuna(p: Juega<Veintiuna>) {
     {e.fase === 'apuesta' ? <div className="v21-apuesta pano-solo"><h2>¿Cuánto apuestas?</h2><Apuesta key={e.mano} tengo={e.fichas} puesta={0} listo={false} ocupado={false} apostar={n => { setSalen(2); pon(apuesta(e, n), 'baraja'); }} /></div> : <>
       <div className="pano-solo v21-casa"><span className="pano-t">La casa {!tapada && <Dijo l={casa} />}</span><div className="cartas">{casa.map((n, i) => <span key={i} data-v={`c${e.mano}-${i}`} data-de=".mazo-solo .naipe"><CartaInglesa n={tapada && !i ? -1 : n} /></span>)}</div><span className="mazo-solo suelto"><CartaInglesa n={-1} /></span></div>
       <div className="v21-manos" data-n={e.manos.length}>{e.manos.map((x, k) => <div key={k} className="pano-solo v21-yo" data-va={(e.fase === 'juega' && k === e.cual) || undefined} data-gana={visto && x.gana! > 0 ? true : undefined} data-pierde={visto && x.gana! < 0 ? true : undefined}>
-        <span className="pano-t">{e.manos.length > 1 ? `Mano ${k + 1}` : S.tu} <Dijo l={x.cartas} /></span><div className="cartas" data-n={x.cartas.length}>{x.cartas.map((n, i) => <span key={`${i} ${n}`} data-v={`y${e.mano}-${k}-${i}-${n}`} data-de=".mazo-solo .naipe"><CartaInglesa n={n} /></span>)}</div>
+        <span className="pano-t">{e.manos.length > 1 ? `Mano ${k + 1}` : S.tu} {(p.op.nivel !== 'dificil' || e.fase !== 'juega') && <Dijo l={x.cartas} />}</span><div className="cartas" data-n={x.cartas.length}>{x.cartas.map((n, i) => <span key={`${i} ${n}`} data-v={`y${e.mano}-${k}-${i}-${n}`} data-de=".mazo-solo .naipe"><CartaInglesa n={n} /></span>)}</div>
         <span className="bote"><Pila n={x.apuesta} /><b>{x.apuesta}</b><small>{visto ? (x.gana! > 0 ? `ganas ${x.gana}` : x.gana! < 0 ? 'se la lleva la casa' : 'empate: te la regresan') : 'apostadas'}</small></span></div>)}</div>
       <Dice t={dice || (e.fase === 'juega' ? '¿Qué haces?' : visto ? '' : 'Juega la casa…')} />
       {e.fase === 'juega' && m && <div className="v21-botones"><button type="button" className="boton verde" data-suena="" onClick={() => { const s = otra(e); if (V([...m.cartas, e.mazo[0]]) > 21) { di('Te pasaste.'); chispas(raiz.current?.querySelector('.v21-yo[data-va]'), 8); } pon(s, 'carta'); }}><Icono de="mas" />Otra</button><button type="button" className="boton rojo" data-suena="" onClick={() => pon(planto(e), 'ficha')}><Icono de="mano" />Me planto</button><button type="button" className="boton oscuro" data-suena="" disabled={!puedeDoblar(e)} onClick={() => pon(dobla(e), 'fichas')}>Doblar</button><button type="button" className="boton oscuro" data-suena="" disabled={!puedeSeparar(e)} onClick={() => pon(separa(e), 'voltea')}>Separar</button></div>}

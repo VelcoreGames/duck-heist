@@ -7,6 +7,7 @@ import { suena } from '../sonidos';
 import { Mando, Mandos } from '../pantallas/Marco';
 import { usePartida, type Juega } from '../partida';
 import { pideJugada, useRuta } from '../piensa';
+import { conAyuda } from '../ayuda';
 import { bandera, cuantas, limpio, nuevasMinas, pistaMinas, tocaMina, type Minas } from '../reglas/minas';
 import { CRUZ, atorado, brinca, desliza, empuja, listoHanoi, listoQuince, nuevoDosmil, nuevoHanoi, nuevoQuince, nuevoSenku, pasaDisco, pistaHanoi, quedanSenku, saltos, type Dosmil, type Hanoi, type Quince, type Salto, type Senku } from '../reglas/numeros';
 import { listoSudoku, notaSudoku, nuevoSudoku, pistaSudoku, ponSudoku, vecinas, type Sudoku } from '../reglas/sudoku';
@@ -18,7 +19,7 @@ const V = (o: Record<string, string | number>) => o as CSSProperties;
 // ---- Sudoku
 export function JSudoku(p: Juega<Sudoku>) {
   const g = usePartida<Sudoku>(p, () => nuevoSudoku(p.op.nivel)), { e } = g, [dice, di] = useDice();
-  const [sel, setSel] = useState(-1), [notas, setNotas] = useState(false), caja = useRef<HTMLDivElement>(null), listo = listoSudoku(e), de = sel >= 0 ? e.t[sel] : 0;
+  const [sel, setSel] = useState(-1), [notas, setNotas] = useState(false), caja = useRef<HTMLDivElement>(null), listo = listoSudoku(e), fac = conAyuda(p), lleno = !listo && e.t.every(Boolean), de = sel >= 0 ? e.t[sel] : 0;
   const nodo = (i: number) => caja.current?.children[i];
   useEffect(() => { if (listo) { suena('verde'); p.termina({ gano: true, t: '¡Sudoku resuelto!', sub: e.fallas ? `Con ${e.fallas} ${e.fallas === 1 ? 'error' : 'errores'}.` : 'Sin un solo error.', perfecto: !e.fallas, marca: Math.max(1, p.seg()) }, 1100); } }, [listo]);
   const pon = (d: number, i = sel) => {
@@ -28,6 +29,8 @@ export function JSudoku(p: Juega<Sudoku>) {
     const s = ponSudoku(e, i, d); if (s.t[i] === e.t[i] && !e.notas[i].length) return;
     g.pon(s);
     if (!s.t[i]) return suena('paso');
+    // Fuera de fácil no se dice si va o no: se descubre al seguir, o al llenarlo.
+    if (!fac) { suena('carta'); return salto(nodo(i), 1.4); }
     if (s.t[i] !== s.sol[i]) { suena('mal'); sacude(nodo(i), 4); return tiembla(60); }
     // Un renglón, columna o cuadro completo se celebra.
     const f = Math.floor(i / 9), c = i % 9, l = [[...Array(9)].map((_, k) => f * 9 + k), [...Array(9)].map((_, k) => k * 9 + c), [...Array(9)].map((_, k) => (Math.floor(f / 3) * 3 + Math.floor(k / 3)) * 9 + Math.floor(c / 3) * 3 + (k % 3))].filter(r => r.every(x => s.t[x] === s.sol[x]));
@@ -41,9 +44,9 @@ export function JSudoku(p: Juega<Sudoku>) {
     ev.preventDefault();
   });
   return <>
-    <div ref={caja} className="tablero sudoku" role="group" aria-label="Sudoku">{e.t.map((x, i) => <button key={i} type="button" data-suena="" data-i={i} data-fija={e.pista[i] ? '' : undefined} data-sel={i === sel || undefined} data-cerca={(sel >= 0 && vecinas(sel).includes(i)) || undefined} data-igual={(de > 0 && x === de && i !== sel) || undefined} data-mal={(x > 0 && x !== e.sol[i]) || undefined} aria-label={`Renglón ${Math.floor(i / 9) + 1}, columna ${(i % 9) + 1}: ${x || 'vacía'}`} onClick={() => { suena('toque'); setSel(i === sel ? -1 : i); }}>{x || (e.notas[i].length ? <small>{[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => <i key={d} data-igual={d === de || undefined}>{e.notas[i].includes(d) ? d : ''}</i>)}</small> : null)}</button>)}</div>
-    <Dice t={dice || (e.fallas ? `${e.fallas} ${e.fallas === 1 ? 'error' : 'errores'}` : '')} />
-    <div className="numeros" data-notas={notas || undefined}>{[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => { const faltan = 9 - e.t.filter((x, i) => x === d && x === e.sol[i]).length; return <button key={d} type="button" data-suena="" data-d={d} disabled={faltan <= 0} data-puesto={(sel >= 0 && !e.t[sel] && e.notas[sel].includes(d)) || undefined} aria-label={`${d}, faltan ${faltan}`} onClick={() => pon(d)}>{d}<small>{faltan > 0 ? faltan : ''}</small></button>; })}</div>
+    <div ref={caja} className="tablero sudoku" role="group" aria-label="Sudoku">{e.t.map((x, i) => <button key={i} type="button" data-suena="" data-i={i} data-fija={e.pista[i] ? '' : undefined} data-sel={i === sel || undefined} data-cerca={(sel >= 0 && vecinas(sel).includes(i)) || undefined} data-igual={(de > 0 && x === de && i !== sel) || undefined} data-mal={((fac || (lleno && p.op.nivel === 'normal')) && x > 0 && x !== e.sol[i]) || undefined} aria-label={`Renglón ${Math.floor(i / 9) + 1}, columna ${(i % 9) + 1}: ${x || 'vacía'}`} onClick={() => { suena('toque'); setSel(i === sel ? -1 : i); }}>{x || (e.notas[i].length ? <small>{[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => <i key={d} data-igual={d === de || undefined}>{e.notas[i].includes(d) ? d : ''}</i>)}</small> : null)}</button>)}</div>
+    <Dice t={dice || (lleno && !fac ? (p.op.nivel === 'normal' ? 'Ya está lleno, pero los marcados no van.' : 'Ya está lleno, pero algo no cuadra.') : fac && e.fallas ? `${e.fallas} ${e.fallas === 1 ? 'error' : 'errores'}` : '')} />
+    <div className="numeros" data-notas={notas || undefined}>{[1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => { const faltan = 9 - e.t.filter((x, i) => x === d && (!fac || x === e.sol[i])).length; return <button key={d} type="button" data-suena="" data-d={d} disabled={fac && faltan <= 0} data-puesto={(sel >= 0 && !e.t[sel] && e.notas[sel].includes(d)) || undefined} aria-label={`${d}, faltan ${faltan}`} onClick={() => pon(d)}>{d}<small>{faltan > 0 ? faltan : ''}</small></button>; })}</div>
     <Mandos><Mando icono="deshacer" t={S.deshacer} sonido="atras" apagado={!g.puede || listo} alTocar={() => g.deshacer()} /><Mando icono="borrar" t="Borrar" sonido="" apagado={sel < 0 || !!e.pista[sel] || listo} alTocar={() => pon(0)} /><Mando icono="lapiz" t="Lápiz" sonido={notas ? 'apaga' : 'prende'} puesto={notas} apagado={listo} alTocar={() => setNotas(!notas)} /><Mando icono="foco" t={S.pista} sonido="" apagado={listo} alTocar={pide} /></Mandos>
   </>;
 }
@@ -112,8 +115,8 @@ export function JQuince(p: Juega<Quince>) {
   // La flecha dice para dónde se recorre la ficha que está junto al hueco.
   useTeclas(ev => { const d = FLECHAS.indexOf(ev.key), h = e.t.indexOf(0), f = Math.floor(h / e.n), c = h % e.n; if (d < 0 || listo) return; ev.preventDefault(); const [y, x] = [[f + 1, c], [f, c - 1], [f - 1, c], [f, c + 1]][d]; if (y < 0 || x < 0 || y >= e.n || x >= e.n) return suena('paso'); const s = empuja(e, y * e.n + x); if (s) { suena('ficha'); g.pon(s); } });
   return <>
-    <div ref={caja} className="tablero quince" style={V({ '--n': e.n })} data-listo={listo || undefined}>{e.t.map((x, i) => ({ x, i })).filter(q => q.x).sort((a, b) => a.x - b.x).map(({ x, i }) => <button key={x} type="button" data-suena="" data-x={x} data-fila={Math.floor((x - 1) / e.n)} data-bien={x === i + 1 || undefined} style={V({ '--x': i % e.n, '--y': Math.floor(i / e.n) })} disabled={listo} onClick={ev => toca(i, ev.currentTarget)}><span>{x}</span></button>)}</div>
-    <Dice t={`${e.movs} ${e.movs === 1 ? 'movimiento' : 'movimientos'} · ${e.t.filter((x, i) => x && x === i + 1).length} en su lugar`} />
+    <div ref={caja} className="tablero quince" style={V({ '--n': e.n })} data-listo={listo || undefined}>{e.t.map((x, i) => ({ x, i })).filter(q => q.x).sort((a, b) => a.x - b.x).map(({ x, i }) => <button key={x} type="button" data-suena="" data-x={x} data-fila={Math.floor((x - 1) / e.n)} data-bien={((conAyuda(p) || listo) && x === i + 1) || undefined} style={V({ '--x': i % e.n, '--y': Math.floor(i / e.n) })} disabled={listo} onClick={ev => toca(i, ev.currentTarget)}><span>{x}</span></button>)}</div>
+    <Dice t={`${e.movs} ${e.movs === 1 ? 'movimiento' : 'movimientos'}${conAyuda(p) ? ` · ${e.t.filter((x, i) => x && x === i + 1).length} en su lugar` : ''}`} />
     <Mandos><Mando icono="deshacer" t={S.deshacer} sonido="atras" apagado={!g.puede || listo} alTocar={() => g.deshacer()} /><Mando icono="cambiar" t="Desde cero" sonido="baraja" apagado={!g.puede || listo} alTocar={() => { while (g.deshacer()); }} /></Mandos>
   </>;
 }
@@ -154,7 +157,7 @@ export function JSenku(p: Juega<Senku>) {
   const toca = (i: number) => {
     if (fin) return;
     const s = mios.find(x => x.a === i); if (s) return salta(s);
-    if (!e.t[i]) { const l = todos.filter(x => x.a === i); if (sel < 0 && l.length === 1) return salta(l[0]); suena('paso'); return setSel(-1); }
+    if (!e.t[i]) { const l = todos.filter(x => x.a === i); if (conAyuda(p) && sel < 0 && l.length === 1) return salta(l[0]); suena('paso'); return setSel(-1); }
     if (i === sel) { suena('paso'); return setSel(-1); }
     if (!todos.some(x => x.de === i)) { suena('error'); return sacude(caja.current?.querySelector(`.sk-ficha[data-en="${i}"] i`), 4); }
     suena('escoge'); setSel(i);

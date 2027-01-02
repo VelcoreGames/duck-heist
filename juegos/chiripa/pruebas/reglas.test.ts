@@ -25,6 +25,7 @@ import { MOLINO } from '../src/reglas/molino.ts';
 import * as Nv from '../src/reglas/naval.ts';
 import * as N from '../src/reglas/numeros.ts';
 import * as Pa from '../src/reglas/palabras.ts';
+import * as Ru from '../src/reglas/rummy.ts';
 import * as Po from '../src/reglas/poker.ts';
 import { REVERSI } from '../src/reglas/reversi.ts';
 import * as So from '../src/reglas/solitarios.ts';
@@ -125,4 +126,45 @@ test('solitarios: jugando al azar no se pierde ninguna carta', () => {
 test('palabra secreta: en difícil avisa qué pista se olvidó y nunca rechaza la buena', () => {
   const e = (s: string, ...van: string[]) => ({ nivel: 'dificil', s, van, dia: null });
   assert.match(Pa.olvida(e('perro', 'pasto'), 'carro')!, /P va en el lugar 1/); assert.match(Pa.olvida(e('perro', 'rueda'), 'pollo')!, /llevar la/); assert.match(Pa.olvida(e('perro', 'error'), 'cerdo')!, /2 veces la R/); assert.equal(Pa.olvida(e('perro', 'tigre', 'carro'), 'perro'), null); assert.equal(Pa.olvida(e('perro'), 'gatos'), null);
+});
+
+test('rummy: qué hace juego y cuánto vale', () => {
+  const c = (p: number, ...n: number[]) => n.map(x => p * 13 + (x === 1 ? 12 : x - 2));
+  assert.ok(Ru.hacen(c(0, 1, 2, 3))); assert.ok(Ru.hacen(c(0, 12, 13, 1))); assert.equal(Ru.hacen(c(0, 13, 1, 2)), null, 'el as no da la vuelta');
+  assert.ok(Ru.hacen([0, 13, 26])); assert.ok(Ru.hacen([0, 13, 26, 39])); assert.equal(Ru.hacen([0, 13]), null); assert.equal(Ru.hacen([0, 1, 15]), null); assert.equal(Ru.hacen([...c(0, 2, 3), ...c(1, 4)]), null);
+  assert.deepEqual(c(0, 2, 9, 10, 13, 1).map(Ru.valor), [5, 5, 10, 10, 15]);
+  const m = { c: c(0, 5, 6, 7), de: [0, 0, 0] }; assert.ok(Ru.pega(m, c(0, 8))); assert.ok(Ru.pega(m, c(0, 3, 4))); assert.equal(Ru.pega(m, c(0, 9)), null); assert.equal(Ru.pega(m, c(1, 8)), null);
+  assert.ok(Ru.bajadasCon(c(0, 8, 9), [m], c(0, 9)[0]).some(b => b.en === 0 && b.c.length === 2), 'se pegan dos seguidas');
+});
+test('rummy: no se pierden cartas, la del pozo se usa y las cuentas salen', () => {
+  for (let v = 0; v < 30; v++) for (const g of [2, 3]) {
+    let e = Ru.nuevoRummy(g, 300), n = 0; assert.ok(e.manos.every(m => m.length === (g === 2 ? 13 : 7)));
+    while (Ru.ganoRummy(e) === null) {
+      assert.ok(n++ < 9000); const todas = [...e.mazo, ...e.pozo, ...e.manos.flat(), ...e.mesa.flatMap(m => m.c)]; assert.equal(new Set(todas).size, 52); assert.equal(todas.length, 52);
+      for (const m of e.mesa) { assert.ok(Ru.hacen(m.c)); assert.equal(m.c.length, m.de.length); }
+      e.vistas.forEach((x, j) => assert.ok(x.every(c => e.manos[j].includes(c))));
+      if (e.cierre) { assert.ok(!e.mazo.length || e.cierre.gano !== null); const t = Ru.totales(e), s = Ru.otraRummy(e); assert.deepEqual(s.puntos, t); assert.notEqual(s.abre, e.abre); e = s; continue; }
+      if (e.fase === 'toma') {
+        const l = e.pozo.flatMap((_, i) => (Ru.puedeTomar(e, i) ? [i] : [])); assert.ok(l.includes(e.pozo.length - 1));
+        if (Math.random() < 0.5) { const i = l[Math.floor(Math.random() * l.length)], c = e.pozo[i], hondo = i < e.pozo.length - 1; e = Ru.tomaPozo(e, i); assert.equal(e.debe, hondo ? c : null); if (hondo) assert.ok(Ru.bajadasCon(e.manos[e.turno], e.mesa, c).every(b => Ru.puedeBajar(e, b))); } else e = Ru.tomaMazo(e);
+        continue;
+      }
+      const mano = e.manos[e.turno], b = e.debe !== null ? Ru.bajadasCon(mano, e.mesa, e.debe) : mano.flatMap(c => Ru.bajadasCon(mano, e.mesa, c));
+      if (e.debe !== null) { assert.ok(b.length); assert.equal(Ru.puedeBajar(e, { c: mano.filter(c => c !== e.debe).slice(0, 3), en: null }), false); }
+      const antes = Ru.bajado(e)[e.turno], j = e.turno;
+      if (b.length && (e.debe !== null || Math.random() < 0.8)) { const q = b[Math.floor(Math.random() * b.length)]; assert.ok(Ru.puedeBajar(e, q)); e = Ru.bajaRummy(e, q); assert.equal(Ru.bajado(e)[j], antes + Ru.suma(q.c)); } else e = Ru.tiraRummy(e, mano[Math.floor(Math.random() * mano.length)]);
+    }
+  }
+});
+test('rummy: la IA siempre hace algo que se vale', () => {
+  for (const nivel of ['facil', 'normal', 'dificil']) for (let v = 0; v < 3; v++) {
+    let e = Ru.nuevoRummy(2 + (v % 2), 200), n = 0;
+    while (Ru.ganoRummy(e) === null && n++ < 3000) {
+      if (e.cierre) { e = Ru.otraRummy(e); continue; }
+      const q = Ru.piensaRummy(e, nivel, Math.random, 40);
+      if (e.fase === 'toma') { assert.ok(q.que === 'mazo' || q.que === 'pozo'); if (q.que === 'pozo') assert.ok(Ru.puedeTomar(e, q.i)); e = q.que === 'pozo' ? Ru.tomaPozo(e, q.i) : Ru.tomaMazo(e); }
+      else if (q.que === 'baja') { assert.ok(Ru.puedeBajar(e, q.b)); e = Ru.bajaRummy(e, q.b); } else { assert.ok(q.que === 'tira' && e.debe === null && e.manos[e.turno].includes(q.c)); e = Ru.tiraRummy(e, q.c); }
+    }
+    assert.ok(n < 3000);
+  }
 });

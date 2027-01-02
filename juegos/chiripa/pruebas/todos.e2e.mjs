@@ -1,11 +1,11 @@
-// Abre los 45 juegos en sus tres niveles y pica al azar en cada uno: avisa si algo truena o no cabe en la pantalla.
+// Abre los 46 juegos en sus tres niveles y pica al azar en cada uno: avisa si algo truena o no cabe en la pantalla.
 // Uso: node pruebas/todos.e2e.mjs [segundos por juego] [carpeta para fotos] [juegos separados por coma]   (antes: npm run build del juego)
 import { createRequire } from 'node:module';
 import { levantar } from './servidor.mjs';
 
 const { chromium, devices } = createRequire(import.meta.url)('playwright'), [, , seg = '3', fotos = '', solo = ''] = process.argv;
-const IDS = ['ajedrez', 'damas', 'chinas', 'domino', 'cuatro', 'reversi', 'naval', 'timbiriche', 'gato', 'cinco', 'molino', 'mancala', 'backgammon', 'ultima', 'conquian', 'poker', 'veintiuna', 'brisca', 'escoba', 'siete', 'dudo', 'burro', 'mentirosa', 'presidente', 'piedad', 'solitario', 'spider', 'blanca', 'trece', 'picos', 'sudoku', 'minas', 'dosmil', 'nono', 'quince', 'hanoi', 'senku', 'secreta', 'sopa', 'adivina', 'bloques', 'mahjong', 'tubos', 'memoria', 'repite'];
-const EXTRA = { chinas: { facil: { gente: '6' } }, domino: { dificil: { gente: 'parejas' } }, ultima: { dificil: { gente: '4' } }, dudo: { facil: { gente: '2' }, dificil: { gente: '4' } }, burro: { facil: { gente: '2' }, dificil: { gente: '4' } }, mentirosa: { facil: { gente: '2' }, dificil: { gente: '4' } }, presidente: { dificil: { gente: '4' } }, piedad: { facil: { gente: '2' }, dificil: { gente: '4' } }, poker: { dificil: { gente: '4' } }, timbiriche: { dificil: { tam: '6' } }, secreta: { facil: { modo: 'libre' }, normal: { modo: 'libre' }, dificil: { modo: 'libre' } } };
+const IDS = ['ajedrez', 'damas', 'chinas', 'domino', 'cuatro', 'reversi', 'naval', 'timbiriche', 'gato', 'cinco', 'molino', 'mancala', 'backgammon', 'ultima', 'conquian', 'rummy', 'poker', 'veintiuna', 'brisca', 'escoba', 'siete', 'dudo', 'burro', 'mentirosa', 'presidente', 'piedad', 'solitario', 'spider', 'blanca', 'trece', 'picos', 'sudoku', 'minas', 'dosmil', 'nono', 'quince', 'hanoi', 'senku', 'secreta', 'sopa', 'adivina', 'bloques', 'mahjong', 'tubos', 'memoria', 'repite'];
+const EXTRA = { chinas: { facil: { gente: '6' } }, domino: { dificil: { gente: 'parejas' } }, ultima: { dificil: { gente: '4' } }, dudo: { facil: { gente: '2' }, dificil: { gente: '4' } }, burro: { facil: { gente: '2' }, dificil: { gente: '4' } }, mentirosa: { facil: { gente: '2' }, dificil: { gente: '4' } }, rummy: { dificil: { gente: '3' } }, presidente: { dificil: { gente: '4' } }, piedad: { facil: { gente: '2' }, dificil: { gente: '4' } }, poker: { dificil: { gente: '4' } }, timbiriche: { dificil: { tam: '6' } }, secreta: { facil: { modo: 'libre' }, normal: { modo: 'libre' }, dificil: { modo: 'libre' } } };
 const L = IDS.filter(id => !solo || solo.split(',').includes(id)).flatMap(id => ['facil', 'normal', 'dificil'].map(nivel => [id, { nivel, ...EXTRA[id]?.[nivel] }]));
 const CEL = { viewport: { width: 360, height: 640 }, hasTouch: true, isMobile: true, userAgent: devices['Pixel 7'].userAgent }, PC = { viewport: { width: 1280, height: 720 } };
 const s = await levantar(), b = await chromium.launch(); let malos = 0;
@@ -13,7 +13,7 @@ const s = await levantar(), b = await chromium.launch(); let malos = 0;
 async function prueba(donde, [id, op = {}]) {
   const c = await b.newContext({ ...(donde === 'pc' ? PC : CEL), serviceWorkers: 'block' }), p = await c.newPage(), mal = [];
   p.on('pageerror', e => mal.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/404/.test(m.text())) mal.push(m.text().slice(0, 160)); });
-  await p.addInitScript(([id, op]) => { localStorage.setItem('vg_ahora_no_chiripa', Date.now()); if (!localStorage.ch_opciones) localStorage.ch_opciones = JSON.stringify({ [id]: op }); }, [id, op]);
+  await p.addInitScript(([id, op]) => { localStorage.setItem('vg_ahora_no_chiripa', Date.now()); localStorage.ch_prisa = '1'; if (!localStorage.ch_opciones) localStorage.ch_opciones = JSON.stringify({ [id]: op }); }, [id, op]);
   const foto = n => fotos && p.screenshot({ path: `${fotos}/${donde}-${id}${Object.values(op).join('')}${n}.png` });
   let r = {};
   try {
@@ -35,7 +35,7 @@ async function prueba(donde, [id, op = {}]) {
     }, Number(seg) * 1000);
     await foto('-fin');
   } catch (e) { mal.push(`no abre: ${e.message.slice(0, 200)}`); }
-  const v = (donde === 'pc' ? PC : CEL).viewport, falla = mal.length || r.falla || (!r.toques && id !== 'conquian') || r.alto > v.height || r.ancho > v.width; if (falla) malos++;
+  const v = (donde === 'pc' ? PC : CEL).viewport, falla = mal.length || r.falla || (!r.toques && id !== 'sopa') || r.alto > v.height || r.ancho > v.width; if (falla) malos++;
   console.log(falla ? 'MAL' : 'ok ', donde, id, Object.values(op).join(' '), `toques ${r.toques} finales ${r.finales} ${r.ancho}x${r.alto}`, [...new Set(mal)].slice(0, 3).join(' | '));
   await c.close();
 }

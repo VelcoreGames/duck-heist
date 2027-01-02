@@ -1,0 +1,93 @@
+/* Lo que se ilumina al escoger: la pieza y a dónde puede ir, en colores que dejan ver el tablero. */
+.seña { position: absolute; z-index: 1; width: var(--tam); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
+.seña.encima { z-index: 7; }
+.seña[data-c='ult'] { background: #ffd54a59; }
+.seña[data-c='elegida'] { background: #ffd23fb3; box-shadow: inset 0 0 0 max(2px, .7cqw) #ffe9a0; animation: se-prende .18s ease-out; }
+.seña[data-c='destino'] { background: #25e08a80; box-shadow: inset 0 0 0 max(2px, .6cqw) #7dffc2; animation: se-prende .22s ease-out; }
+.seña[data-c='come'] { background: #ff3d5f8c; box-shadow: inset 0 0 0 max(2px, .8cqw) #ffb3c0; animation: se-prende .22s ease-out, se-late 1s .22s ease-in-out infinite alternate; }
+.seña[data-c='pista'] { z-index: 3; box-shadow: inset 0 0 0 max(3px, .9cqw) #19d3ff; border-radius: 14%; animation: se-late .6s infinite alternate; }
+.seña[data-c='jaque'] { background: radial-gradient(circle, #ff1f45 25%, #ff1f4500 72%); }
+.seña[data-c='gana'] { z-index: 3; border-radius: 50%; box-shadow: inset 0 0 0 max(3px, 1cqw) #fff; animation: se-late .6s infinite alternate; }
+@keyframes se-prende { from { opacity: 0; transform: scale(.6); } }
+@keyframes se-late { to { opacity: .55; } }
+:is(.chinas, .molino, .backgammon, .cinco-linea, .reversi) .seña { border-radius: 50%; }
+.reversi .seña[data-c='ult'] { background: #ffffff40; }
+.reversi .seña[data-c='destino'] { transform: scale(.52); animation: none; }
+.chinas .seña[data-c='ult'] { background: #ffffff4d; }
+.cinco-linea .seña[data-c='ult'] { z-index: 3; background: none; }
+.cinco-linea .seña[data-c='ult']::after { content: ''; position: absolute; inset: 36%; border-radius: 50%; background: var(--rojo); }
+.gato .seña { border-radius: 20%; }
+.gato .seña[data-c='ult'] { background: none; }
+.molino .seña[data-c='come'] { z-index: 4; background: #ff3d5f59; }
+.backgammon .seña[data-c='elegida'] { box-shadow: 0 0 0 max(2.5px, .8cqw) #ffe27a; }
+.backgammon .seña[data-c='destino'] { z-index: 3; }
+
+/* Cuántas pistas o deshacer quedan. */
+.mando-solo { position: relative; }
+.mando-solo em { position: absolute; top: 5px; left: calc(50% + 9px); min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--amarillo); color: var(--tinta); font: 800 12.5px/1 'Atkinson Hyperlegible Next', sans-serif; }
+.mando-solo:disabled em { background: #ffffff40; color: #fff; }
+.ayuda-nivel { margin-top: 8px; font-size: 15px; font-weight: 700; }
+
+/* Dominó: dónde quedaría la ficha. */
+.sombra-d { position: absolute; z-index: 4; padding: 0; border-radius: 14%; opacity: .78; box-shadow: 0 0 0 3px #7dffc2, 0 0 16px 4px #25e08a99; animation: se-late .7s infinite alternate; }
+.sombra-d .domino { display: block; width: 100%; height: 100%; fill: #b9ffdc; }
+.sombra-d::before { content: ''; position: absolute; inset: -14px; }
+
+/* Cuando es tu turno y nadie te dice cuáles sirven, la mano se levanta pareja. */
+.manita[data-mia]:not([data-turno]) button:not([data-sel]) { transform: translateY(-3px); }
+
+/* Conquián: tú destapas, tú escoges. */
+.mano-esp[data-escoge] { opacity: 1; }
+button.mazo-solo { color: inherit; padding: 0; transition: transform .15s var(--rebote); }
+button.mazo-solo:disabled { opacity: 1; color: inherit; }
+button.mazo-solo[data-llama] .naipe { border-radius: 8px; box-shadow: 0 0 0 3.5px var(--amarillo); animation: se-llama .7s ease-in-out infinite alternate; }
+button.mazo-solo:active { transform: scale(1.06); }
+@keyframes se-llama { to { box-shadow: 0 0 0 7px #ffd23f59; transform: translateY(-3px); } }
+.cq-mio { padding: 3px; margin: -3px; border-radius: 7px; }
+.cq-mio[aria-pressed='true'] { background: #ffd23f66; box-shadow: 0 0 0 3px var(--amarillo); }
+.mandos-solo > .boton.chico-solo:disabled { opacity: .5; }
+
+/* Timbiriche en papel: las rayas no llegan a los puntos, para que no se formen cruces que engañan al ojo. */
+.timbiriche.timbiriche { --m1: #7a5a34; --m2: #b98d55; background: #f1e6cd; }
+.timbiriche.timbiriche circle { fill: #8b7a5c; filter: none; }
+.timbiriche .tb-raya:not([data-d]) { stroke: none; }
+.timbiriche .tb-raya[data-d] { stroke: var(--c); stroke-width: 2.6; }
+.timbiriche .tb-raya[data-ult] { stroke-width: 4; }
+.timbiriche .tb-raya[data-pista] { stroke: #0a9cc4; stroke-width: 3.4; }
+.timbiriche .tb-cuadro rect { opacity: .3; }
+
+/* Batalla naval: los dos mares a la vista. El de la IA arriba; el tuyo, casi igual de grande. */
+.naval { --alto: calc(100dvh - 176px); flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; }
+.na-lado { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.naval .mar { width: min(100% - 12px, calc(var(--alto) * .53)); max-width: none; min-width: 0; }
+.naval .solo-dice { margin: 0; }
+.naval .mi-mar { flex-direction: row; align-items: center; justify-content: center; gap: 16px; }
+.naval .mar.chico { margin: 0; width: min(100% - 96px, calc(var(--alto) * .47)); box-shadow: 0 0 0 2px #0006, 0 0 0 5px #0a3c5c, 0 0 0 6.5px #5db7e0; }
+.naval .mar.chico[data-peligro] { box-shadow: 0 0 0 2px #0006, 0 0 0 5px #ff3d5f, 0 0 22px #ff3d5f80; }
+.barco.barco { padding: 0; }
+.barco svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 1.5px #00000073); }
+.barco[data-hundido] svg { filter: grayscale(.85) brightness(.42); opacity: .85; }
+.barco-mueve[data-mal] .barco svg { filter: sepia(1) saturate(6) hue-rotate(-50deg); }
+.espuma { opacity: .55; animation: na-espuma 1.6s ease-in-out infinite alternate; }
+@keyframes na-espuma { to { opacity: .2; } }
+.naval .mi-flota .flotas { width: 78px; }
+.mi-flota .flota { display: block; }
+.mi-flota .flota svg { display: block; width: 100%; overflow: visible; }
+.mi-flota .flota[data-hundido] svg { filter: grayscale(1) brightness(.5); opacity: .6; }
+.mar-fila, .mar-col { position: absolute; z-index: 1; background: #ff3d5f4d; animation: na-mira 1.9s ease-out both; }
+.mar-fila { left: 0; right: 0; height: 10%; }
+.mar-col { top: 0; bottom: 0; width: 10%; }
+@keyframes na-mira { 0% { opacity: 0; } 18%, 60% { opacity: 1; } 100% { opacity: .35; } }
+.mar.chico .tiro[data-ult]::before { content: ''; position: absolute; inset: -12%; border-radius: 50%; border: 3px solid #ffd23f; box-shadow: 0 0 0 2px #0008, inset 0 0 0 2px #0005; animation: se-late .6s infinite alternate; }
+:is(.damas, .chinas, .molino) .seña[data-c='elegida'] { z-index: 3; background: #ffffff40; box-shadow: 0 0 0 max(2.5px, .8cqw) #fff, 0 0 3.5cqw 1cqw #fff8c4; border-radius: 50%; }
+.chinas .seña[data-c='elegida'] { transform: scale(1.06); }
+.timbiriche .tb-raya[data-d] { stroke: color-mix(in srgb, var(--c) 86%, #2a1400); }
+.mesa-solo .mano-esp[data-escoge] [data-sel] { transform: translateY(-7px) !important; }
+/* En la computadora, un mar junto al otro. */
+html[data-lugar='pc'] .naval { --lado-mar: min(50cqw - 20px, 100dvh - 250px); display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto; align-content: center; gap: 14px 22px; }
+html[data-lugar='pc'] .naval .solo-dice { grid-row: 1; grid-column: 1 / -1; }
+html[data-lugar='pc'] .naval .mi-mar { flex-direction: column-reverse; align-items: stretch; justify-content: flex-end; gap: 10px; }
+html[data-lugar='pc'] .naval .mar, html[data-lugar='pc'] .naval .mar.chico { width: min(100% - 12px, 100dvh - 218px); margin-inline: auto; }
+html[data-lugar='pc'] .mi-flota { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 3px 12px; border-radius: 6px; background: #00000038; }
+html[data-lugar='pc'] .naval .mi-flota .flotas { flex-direction: row; align-items: center; gap: 12px; width: 72%; }
+html[data-lugar='pc'] .mi-flota .flota { flex-shrink: 1; }

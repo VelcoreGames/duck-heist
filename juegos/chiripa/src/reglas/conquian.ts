@@ -3,7 +3,7 @@ import { azar, revuelve } from '../tipos.ts';
 import { esJuego, numEspanol, paloEspanol } from '../baraja.ts';
 
 /** `sale`: la carta al centro. `tiro`: quién la tiró (null si salió del montón). `fase`: a ver si le sirve a `turno`, o `turno` tiene que tirar una. `primero`: a quién se le ofreció primero. */
-export interface Conquian { mazo: number[]; manos: number[][]; bajas: number[][][]; sale: number | null; tiro: number | null; turno: number; primero: number; fase: 'sirve' | 'tira' | 'fin'; pasadas: number[]; vueltas: number; gana: number | null; ult: { j: number; que: 'baja' | 'pasa' | 'tira' | 'saca'; c: number } | null; }
+export interface Conquian { mazo: number[]; manos: number[][]; bajas: number[][][]; sale: number | null; tiro: number | null; turno: number; primero: number; fase: 'sirve' | 'tira' | 'fin'; pasadas: number[]; vueltas: number; gana: number | null; ult: { j: number; que: 'baja' | 'pasa' | 'tira' | 'saca'; c: number } | null; /** Solo para la guía: la que te toca sacar sigue sin destaparse. */ tapada?: boolean; }
 /** Bajar: las de mi mano que van con la que salió, en un juego nuevo o en uno que ya tengo (`en`). */
 export interface Bajada { con: number[]; en: number | null; }
 export function nuevoConquian(rnd = Math.random): Conquian {
