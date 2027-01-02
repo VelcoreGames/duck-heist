@@ -83,7 +83,7 @@ export function fotos(j) {
 </div></section>`;
 }
 
-const TECLA = { ' ': ['Espacio', 'Space'], raton: ['Clic', 'Click'], derecho: ['Clic derecho', 'Right click'], rueda: ['Rueda', 'Wheel'], shift: 'Shift', tab: 'Tab', escape: 'Esc' };
+const TECLA = { ' ': ['Espacio', 'Space'], raton: ['Clic', 'Click'], derecho: ['Clic derecho', 'Right click'], rueda: ['Rueda', 'Wheel'], shift: 'Shift', tab: 'Tab', escape: 'Esc', arrowleft: '←', arrowright: '→' };
 const tecla = k => `<kbd data-k="${esc(k)}">${TECLA[k] ? par(TECLA[k]) : k.toUpperCase()}</kbd>`;
 const boton = b => `<kbd>${b.includes('|') ? di(...b.split('|')) : b}</kbd>`;
 const lista = (l, pinta, de) => `<ul class="teclas" data-de="${de}">${l.map(([k, es, en]) => `<li><span class="t">${k.map(pinta).join('')}</span>${di(es, en)}</li>`).join('')}</ul>`;
@@ -229,8 +229,9 @@ ${repisas.map(([t, l]) => { const n = todos.filter(j => j.tipo === t).length; re
 /** La pared toma la luz del juego que se señala. */
 export const luces = todos => { const l = principales(todos); return l.map((j, i) => `:is(.pared,.catalogo):has(.c-${j.id}:is(:hover,:focus-within)){--luz:${j.colores.luz || j.colores.muro};--foco:${Math.round((i + .5) / l.length * 100)}%}`).join('\n'); };
 
+/** Lo último de cada juego. Si varios cambiaron el mismo día, el que salió ese día va primero. */
 export function reciente(todos) {
-  const l = todos.filter(j => j.novedades?.length).map(j => [j, ...j.novedades[0]]).sort((a, b) => b[1].localeCompare(a[1])).slice(0, 6); if (!l.length) return '';
+  const l = todos.filter(j => j.novedades?.length).map(j => [j, ...j.novedades[0]]).sort((a, b) => b[1].localeCompare(a[1]) || (b[0].desde === b[1]) - (a[0].desde === a[1])).slice(0, 6); if (!l.length) return '';
   return `<section class="reciente" id="nuevo" aria-labelledby="t-nuevo"><div class="caja">
 <h2 id="t-nuevo">${di('Lo nuevo', 'What’s new')}</h2>
 <ul>${l.map(([j, f, t, d]) => `<li><a href="${pagina(j)}#novedades"><span class="mini c-${j.id}" style="--c:${j.colores.muro}" aria-hidden="true"><span class="arte">${j.cartel}</span></span><span><small>${j.nombre}, ${fecha(f)}</small><b>${di(...t)}</b><p>${di(...d)}</p></span></a></li>`).join('')}</ul>

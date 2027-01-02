@@ -30,7 +30,7 @@ if (botonesFoto.length) {
 
 /* ===== Teclas que se encienden al presionarlas ===== */
 if (document.querySelector('kbd[data-k]')) {
-  const tecla = (k, on) => { const el = document.querySelector(`kbd[data-k="${CSS.escape(/^[1-5]$/.test(k) ? '1–5' : k)}"]`); if (el) el.classList.toggle('baja', on); };
+  const tecla = (k, on) => { const busca = q => document.querySelector(`kbd[data-k="${CSS.escape(q)}"]`), el = busca(k) || (/^[1-5]$/.test(k) && busca('1–5')); if (el) el.classList.toggle('baja', on); };
   addEventListener('keydown', e => tecla(e.key.toLowerCase(), true));
   addEventListener('keyup', e => tecla(e.key.toLowerCase(), false));
   addEventListener('blur', () => document.querySelectorAll('kbd.baja').forEach(k => k.classList.remove('baja')));

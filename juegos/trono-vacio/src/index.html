@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es-MX" data-numero="{{NUMERO}}" data-huella="{{HUELLA}}">
+<head>
+<meta charset="utf-8">
+<title>Trono Vacío · Velcore Games</title>
+<meta name="description" content="Camina solo hacia el castillo, bloquea a tiempo, escoge tu equipo carta por carta y derriba a cinco reyes caídos. Fantasía oscura en pixel art, gratis en PC y celular.">
+<link rel="canonical" href="https://velcoregames.com/trono-vacio/">
+<link rel="icon" type="image/png" href="icono-v1-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-v1-iphone.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Trono Vacío">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta property="og:site_name" content="Velcore Games">
+<meta property="og:url" content="https://velcoregames.com/trono-vacio/">
+<meta property="og:title" content="Trono Vacío">
+<meta property="og:description" content="Cinco reyes caídos y un trono que nadie cuida. Camina, bloquea a tiempo y quédate con su corona.">
+<!-- Se hace con herramientas/imagenes.mjs. Si cambia, sube el número: WhatsApp guarda la anterior. -->
+<meta property="og:image" content="https://velcoregames.com/trono-vacio/enlace-v1.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Título de Trono Vacío frente a un rey esqueleto con la corona en llamas">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07060c">
+<link rel="preload" href="fuente.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<canvas id="lienzo" aria-label="El camino hacia el trono"></canvas>
+<main id="ui">
+  <div id="carga"><h1 class="logo">Trono Vacío</h1><p id="cargatexto">Encendiendo la hoguera…</p><div class="tira"><i id="cargabarra"></i></div></div>
+
+  <section id="campamento" hidden>
+    <header><span class="oro" id="c-oro" title="Oro"></span><span class="fama" id="c-fama" hidden></span><button id="b-nueva" hidden></button><button class="cuadro" id="b-ajustes" aria-label="Ajustes"></button></header>
+    <h1 class="logo">Trono Vacío</h1>
+    <div class="abajo papel">
+      <div id="corona"></div>
+      <div class="destino"><button class="cuadro" id="b-antes" aria-label="Mundo anterior"></button><div><h2 id="d-nombre"></h2><p id="d-lema"></p></div><button class="cuadro" id="b-luego" aria-label="Mundo siguiente"></button></div>
+      <div id="mejoras"></div>
+      <button class="grande" id="b-partir"></button>
+    </div>
+  </section>
+
+  <section id="viaje" hidden>
+    <header><div id="ruta"></div><div class="fila"><div id="rival" class="noche" hidden><b id="r-nombre"></b><div class="barra roja"><u id="r-cola"></u><i id="r-vida"></i></div></div><span class="oro" id="v-oro"></span><span id="v-lugar"></span><button class="cuadro" id="b-pausa" aria-label="Pausa"></button></div></header>
+    <div id="numeros"></div><div id="letrero"></div><div id="consejo" class="noche" hidden></div>
+    <footer class="noche">
+      <div class="barra vida"><u id="y-cola"></u><i id="y-vida"></i><b id="y-texto"></b></div>
+      <div id="habilidades"></div>
+      <div id="equipo"></div>
+    </footer>
+    <div id="mesa" hidden></div>
+  </section>
+
+  <div id="panel" hidden></div>
+</main>
+<div id="gira" class="solo-tactil"><p>Gira tu celular: este juego va en vertical.</p></div>
+<script type="module" src="js/juego.js"></script>
+<script>addEventListener('error',e=>{if(e.target.src?.endsWith('/cuenta.js'))return;const c=document.getElementById('carga');if(c&&!c.hidden)document.getElementById('cargatexto').textContent='No se pudo abrir el juego en este navegador. Prueba con otro o actualízalo.'},true)</script>
+</body>
+</html>

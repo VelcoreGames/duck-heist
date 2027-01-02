@@ -1,0 +1,95 @@
+<section class="salon" id="salon" aria-labelledby="t-trono">
+  <div class="caja">
+    <div class="tro-dice">
+      <h1 id="t-trono"><img class="px" src="/media/trono-vacio/nombre-v1.png" width="600" height="108" fetchpriority="high" alt="Trono Vacío"></h1>
+      <p class="largo">[[Cinco reyes cayeron y ninguno quiso soltar la corona. Camina solo hacia sus castillos, bloquea a tiempo, escoge tu equipo carta por carta y deja libre el trono.||Five kings fell, and not one would let go of the crown. Walk alone to their castles, block on time, pick your gear card by card, and leave the throne empty.]]</p>
+      {{aqui}}
+    </div>
+  </div>
+</section>
+
+<section class="tramo tro-viaje" id="viaje" aria-labelledby="t-viaje">
+  <div class="caja">
+    <h2 id="t-viaje">[[Dieciséis pasos y un rey al final||Sixteen steps, and a king at the end]]</h2>
+    <figure>{{video}}</figure>
+    {{datos}}
+    <dl class="tro-como">
+      <div><dt>[[Te sale una carta||You get a card]]</dt><dd>[[Lo que tumbas suelta equipo. La comparas con la tuya y decides: te la pones o la vendes.||Whatever you take down drops gear. Compare it with yours and decide: wear it or sell it.]]</dd></div>
+      <div><dt>[[Rezas en los altares||You pray at altars]]</dt><dd>[[Hay cuatro en cada camino. Escoges un don de tres, como el veneno o pegar dos veces, y te dura todo el viaje.||There are four on every road. Choose one gift out of three, like poison or striking twice, and it lasts the whole journey.]]</dd></div>
+      <div><dt>[[Caes y vuelves más fuerte||You fall and come back stronger]]</dt><dd>[[Pierdes el equipo, pero el oro se queda contigo. En la hoguera lo cambias por ataque, vida o suerte.||You lose your gear, but the gold stays with you. At the bonfire you trade it for attack, health or luck.]]</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="tramo otro-fondo tro-bloqueo" id="bloqueo" aria-labelledby="t-bloqueo">
+  <div class="caja">
+    <div class="reto" id="reto">
+      <img class="px" src="/media/trono-vacio/rey-cabeza-v1.webp" width="400" height="500" loading="lazy" alt="">
+      <canvas id="c-reto" width="200" height="250" aria-hidden="true"></canvas>
+      <button type="button" id="cubre" aria-describedby="reto-voz"><span id="cubre-t">[[Retarlo||Face him]]</span></button>
+    </div>
+    <div class="tro-reto">
+      <h2 id="t-bloqueo">[[Aguanta hasta el último instante||Hold until the last instant]]</h2>
+      <p>[[El enemigo avisa antes de pegar: un aro se cierra sobre él. Si te cubres justo cuando llega al centro, no te hace nada y le regresas el golpe. Si te adelantas, te pega.||Enemies warn you before they strike: a ring closes in on them. Block just as it reaches the center and you take no damage and hit back. Block too soon and you get hurt.]]</p>
+      <p class="reto-voz" id="reto-voz" role="status"></p>
+      <ol class="golpes" id="golpes" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+    </div>
+  </div>
+</section>
+
+<section class="tramo tro-reyes" id="reyes" aria-labelledby="t-reyes">
+  <div class="caja">
+    <h2 id="t-reyes">[[Los cinco que no sueltan la corona||The five who won’t let go of the crown]]</h2>
+    <div class="pasa">
+    <ul>
+      <li style="--r:#8fd63a"><img class="px" src="/media/trono-vacio/rey-ciervo-v1.webp" width="400" height="500" loading="lazy" alt=""><h3>El Rey Ciervo</h3><p><b>Bosque Mudo.</b> [[Aquí ni los pájaros se atreven.||Not even the birds dare to sing here.]]</p></li>
+      <li style="--r:#4fd6c4"><img class="px" src="/media/trono-vacio/rey-ahogada-v1.webp" width="400" height="500" loading="lazy" alt=""><h3>La Reina Ahogada</h3><p><b>Ciénaga de Velas.</b> [[Cada vela es alguien que no volvió.||Every candle is someone who never came back.]]</p></li>
+      <li style="--r:#ff5a4a"><img class="px" src="/media/trono-vacio/rey-cabeza-v1.webp" width="400" height="500" loading="lazy" alt=""><h3>El Rey sin Cabeza</h3><p><b>Castillo Hundido.</b> [[La guardia sigue en su puesto.||The guard is still at its post.]]</p></li>
+      <li style="--r:#8ccbff"><img class="px" src="/media/trono-vacio/rey-hielo-v1.webp" width="400" height="500" loading="lazy" alt=""><h3>El Rey de Hielo</h3><p><b>Paso de Escarcha.</b> [[El frío también tiene dueño.||The cold has an owner too.]]</p></li>
+      <li style="--r:#ff9a3d"><img class="px" src="/media/trono-vacio/rey-quemado-v1.webp" width="400" height="500" loading="lazy" alt=""><h3>El Rey Quemado</h3><p><b>Fosa de Ceniza.</b> [[Al fondo espera el trono.||The throne waits at the bottom.]]</p></li>
+    </ul>
+    </div>
+  </div>
+</section>
+
+<section class="tramo otro-fondo" id="equipo" aria-labelledby="t-equipo">
+  <div class="caja tro-equipo">
+    <div>
+      <h2 id="t-equipo">[[Tu arma cambia cómo peleas||Your weapon changes how you fight]]</h2>
+      <dl class="tro-como">
+        <div><dt>[[Espada||Sword]]</dt><dd>[[Equilibrada.||Balanced.]]</dd></div>
+        <div><dt>[[Hacha||Axe]]</dt><dd>[[Lenta y brutal.||Slow and brutal.]]</dd></div>
+        <div><dt>[[Dagas||Daggers]]</dt><dd>[[Muy rápidas.||Very fast.]]</dd></div>
+        <div><dt>[[Báculo||Staff]]</dt><dd>[[Tus habilidades pegan más fuerte.||Your skills hit harder.]]</dd></div>
+      </dl>
+      <p class="largo">[[Además llevas escudo, yelmo, peto, botas y anillo. Cada carta puede ser común, rara, épica, legendaria o regia, y lo que te pones se ve en tus manos.||You also carry a shield, helm, armor, boots and ring. Each card can be common, rare, epic, legendary or royal, and what you wear shows on your hands.]]</p>
+    </div>
+    <div class="tro-celes">
+      <img class="px" src="/media/trono-vacio/cel-carta-v1.webp" width="585" height="1140" loading="lazy" alt="Una carta legendaria: el Colmillo de la torre" data-alt="Una carta legendaria: el Colmillo de la torre|A legendary card: the Colmillo de la torre">
+      <img class="px" src="/media/trono-vacio/cel-fosa-v1.webp" width="585" height="1140" loading="lazy" alt="El camino a la Fosa de Ceniza con un hacha regia en la mano" data-alt="El camino a la Fosa de Ceniza con un hacha regia en la mano|The road to the Fosa de Ceniza with a royal axe in hand">
+    </div>
+  </div>
+</section>
+
+{{fotos}}
+
+<section class="tramo" id="instalar" aria-labelledby="t-instalar">
+  <div class="caja tro-instala">
+    <div>
+      <img class="icono-app px" src="/media/trono-vacio/icono-v1.png" width="96" height="96" loading="lazy" alt="">
+      <h2 id="t-instalar">[[En la PC por la página, en el celular con la app||In the browser on PC, as an app on your phone]]</h2>
+      <p class="largo">[[Se juega con una mano y con el celular parado. En Android descargas la app; en iPhone lo agregas a la pantalla de inicio desde Safari.||Play it with one hand, phone upright. On Android you download the app; on iPhone you add it to your home screen from Safari.]]</p>
+      {{conqr}}
+      <div class="acciones">{{instalar}}</div>
+    </div>
+    <dl class="tro-rasgos">
+      <div><dt>[[Sin anuncios||No ads]]</dt><dd>[[Nada te interrumpe entre pelea y pelea, y no hay nada que comprar.||Nothing gets between you and the next fight, and there’s nothing to buy.]]</dd></div>
+      <div><dt>[[Tu avance va contigo||Your progress goes with you]]</dt><dd>[[Entra con Google y sigues en la PC o en el celular donde te quedaste.||Sign in with Google and pick up where you left off, on PC or phone.]]</dd></div>
+      <div><dt>[[También sin internet||Offline too]]</dt><dd>[[Después de abrirlo una vez, se juega sin conexión.||Once you’ve opened it, it plays without a connection.]]</dd></div>
+    </dl>
+  </div>
+</section>
+
+{{controles}}
+{{novedades}}
+{{otros}}

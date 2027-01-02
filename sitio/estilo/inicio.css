@@ -36,11 +36,13 @@
 .fichas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;flex:1;min-width:0}
 .ficha{position:relative;display:flex;align-items:center;gap:12px;min-width:0;padding:8px;border:0;border-radius:12px;background:rgba(12,9,26,.72);color:#fff;text-align:left;cursor:pointer;overflow:hidden;transition:translate .3s var(--rebote),background .2s}
 .ficha .mini{width:52px;height:52px;border-radius:8px;flex:none}.ficha b{font:700 1.06rem/1.1 var(--titulo);letter-spacing:-.025em;overflow:hidden;text-overflow:ellipsis}
+/* Con siete juegos o más, las fichas se aprietan en la computadora y se deslizan en el celular. */
+.fichas:has(>:nth-child(7)){gap:6px}.fichas:has(>:nth-child(7)) .ficha{gap:9px;padding:7px}.fichas:has(>:nth-child(7)) .ficha .mini{width:46px;height:46px}.fichas:has(>:nth-child(7)) .ficha b{font-size:.95rem}
 .ficha:hover{translate:0 -4px;background:rgba(12,9,26,.9)}.ficha[aria-selected=true]{background:#fff;color:#14122e}
 .ficha i{position:absolute;left:0;bottom:0;width:100%;height:5px;background:#1e3dff;transform-origin:0 50%;scale:0 1}.sola .ficha[aria-selected=true] i{scale:var(--va,0) 1}
 .para{flex:none;background:rgba(12,9,26,.72);color:#fff}.para:hover{background:#0c091a}.para[hidden]{display:none}.para:not(.pausa) .i-sigue,.para.pausa .i-pausa{display:none}
 @media (max-width:860px){
-.escenario{height:auto;max-height:none;min-height:0;grid-template-rows:auto 1fr auto}
+.escenario{height:auto;max-height:none;min-height:0;grid-template:auto 1fr auto/minmax(0,1fr)}
 .saluda{display:block;padding-top:18px;padding-bottom:0}.saluda h1{font-size:1.45rem}.saluda p{margin-top:4px;font-size:1rem}
 .escenas{display:grid;grid-row:2}.escena{position:relative;inset:auto;grid-area:1/1;margin-top:-140px;margin-bottom:-90px;padding-top:152px;padding-bottom:104px}
 .escena>.caja{align-items:end;height:auto;padding:0}.escena{display:flex;flex-direction:column;justify-content:flex-end}
@@ -49,6 +51,7 @@
 .celes{left:0;right:0;top:12px;height:150%;justify-content:center;translate:none;gap:10px}.celes span{border-width:4px;border-radius:16px}.medio:has(.celes){-webkit-mask:linear-gradient(#000 78%,transparent);mask:linear-gradient(#000 78%,transparent)}
 .dice{width:100%;padding-top:14px}.dice .titulo{max-width:290px}.t-chiripa{font-size:4.6rem}.dice .lema{margin-top:14px;min-height:2.36em;font-size:1.28rem}.que{margin-top:8px;font-size:1rem}.dice .acciones{flex-wrap:nowrap;margin-top:18px}.dice .acciones .btn{flex:1 1 0;min-width:0;padding-inline:12px;min-height:56px}
 .escoge .caja{gap:8px}.fichas{gap:6px}.ficha{display:grid;justify-items:center;gap:0;padding:5px}.ficha .mini{width:100%;height:auto;aspect-ratio:1;max-width:64px}.ficha b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.escoge{padding-bottom:16px}
+.fichas:has(>:nth-child(7)){grid-auto-columns:50px;padding:3px 22px 3px 3px;overflow-x:auto;scrollbar-width:none;-webkit-mask:linear-gradient(90deg,#000 calc(100% - 26px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 26px),transparent)}.fichas:has(>:nth-child(7)) .ficha{gap:0;padding:4px}.fichas:has(>:nth-child(7)) .ficha .mini{width:100%;height:auto}
 }
 /* ---------- La pared con los carteles. La luz toma el color del juego que señalas ---------- */
 @property --luz{syntax:"<color>";inherits:true;initial-value:#4a3fa0}

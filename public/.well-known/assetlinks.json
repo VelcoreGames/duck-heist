@@ -38,5 +38,13 @@
       "package_name": "com.velcoregames.migajas",
       "sha256_cert_fingerprints": ["77:D7:9A:8D:6B:68:73:DA:E2:58:41:72:0B:92:5B:F4:09:15:D5:A0:93:B0:67:51:09:10:D8:D7:A4:4B:AC:6F"]
     }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.velcoregames.tronovacio",
+      "sha256_cert_fingerprints": ["71:8F:13:A4:92:EE:9B:DE:B0:D9:6F:F8:33:28:91:59:C5:EF:EE:8B:AF:84:0D:18:9D:ED:46:24:F7:33:CB:3C"]
+    }
   }
 ]

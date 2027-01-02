@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nombre">Trono Vacío</string>
+    <string name="direccion" translatable="false">https://velcoregames.com/trono-vacio/</string>
+    <string name="proveedor" translatable="false">com.velcoregames.tronovacio.archivos</string>
+    <string name="sitio_propio" translatable="false">[{ \"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": { \"namespace\": \"web\", \"site\": \"https://velcoregames.com\" } }]</string>
+    <color name="muro">#07060c</color>
+</resources>

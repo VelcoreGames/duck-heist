@@ -13,4 +13,5 @@ export const ESCENAS = {
   forjalma: { fondo: '#1c0a1c', tinta: '#fff3dc', video: 'forjalma-v7', titulo: '<img class="px" src="/media/forj-nombre-v4.webp" width="255" height="65" alt="">' },
   migajas: { fondo: '#1a120e', luz: '#3a2a16', tinta: '#f6e7c8', video: 'migajas-v7', titulo: '<img class="px" src="/media/migajas/nombre-v2.png" width="432" height="104" alt="">' },
   chiripa: { fondo: '#f2b632', luz: '#ffd56b', tinta: '#12302b', clara: true, titulo: '<span class="t-chiripa">Ch<b>¡</b>r<b>!</b>pa</span>', celes: ['chiripa/juega-solitario-v1', 'chiripa/juega-piedad-v1', 'chiripa/juega-cuatro-v1'] },
+  'trono-vacio': { fondo: '#12080c', luz: '#4a1810', tinta: '#fff1dc', video: 'trono-vacio-v1', titulo: '<img class="px" src="/media/trono-vacio/nombre-v1.png" width="600" height="108" alt="">' },
 };
