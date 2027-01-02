@@ -16,7 +16,7 @@ import { donde, equivale, esSucursal, esTren, esUltimo, lugarDe, pisoValido, pri
 import { abreElPaso, generateMap, generateRoomLayout, key, freeTiles, type MapRoom } from './mapgen';
 import {
   createEndlessMap, endlessRoundKind, endlessScale, endlessSpecial, endlessStage,
-  endlessThreatRank, endlessComposition, endlessMilestone, endlessBossMutation, rewardRounds, specialLabel, endlessOverdrive, endlessHazardTiming,
+  endlessThreatRank, endlessComposition, endlessMilestone, endlessBossMutation, hayCajas, specialLabel, endlessOverdrive, endlessHazardTiming,
 } from './endless';
 import { T } from './i18n';
 import { getBuild, PASSIVE_RULES, ACTIVE_RULES, FOODS } from './itemRules';
@@ -1792,7 +1792,7 @@ function finishEndlessRound(engine:GameEngine) {
   e.score+=e.round*35+e.killedThisRound*12+(e.roundKind==='boss'?600:e.roundKind==='subboss'?300:e.roundKind==='miniboss'?180:0);
   if(!e.jefes&&e.round%10===0) e.alert=Math.floor(e.round/10);
   if(e.jefes)healPlayer(engine,RESPIRO);
-  e.rewardOptions=e.jefes||rewardRounds(e.round)?makeEndlessRewards(engine):[];
+  e.rewardOptions=hayCajas(e)?makeEndlessRewards(engine):[];
   e.rewardIndex=0;e.awaitingReward=e.rewardOptions.length>0;e.nextRoundTimer=0;
   saveEndlessRecord(engine);
   setMusic('run',Math.min(5,e.alert));
@@ -1810,7 +1810,8 @@ export function cierraRonda(engine:GameEngine) {
   const e=engine.endless;cancelSwap(engine);
   if(e.roundActive) {
     cleanupEndlessFloorDrops(engine);getContent(engine).endlessSweep=undefined;currentRoom(engine).cleared=true;e.roundActive=false;engine.juntos?.limpio();
-    if(e.jefes||rewardRounds(e.round)){const n=10+e.alert*4;engine.player.crumbs+=n;engine.stats.breadStolen+=n;}
+    if(e.jefes)healPlayer(engine,RESPIRO);
+    if(hayCajas(e)){const n=10+e.alert*4;engine.player.crumbs+=n;engine.stats.breadStolen+=n;}
   }
   if(e.awaitingReward||e.marketOpen)engine.state=GameState.ENDLESS_REWARD;
   if(e.awaitingReward)recycleEndlessRewards(engine);

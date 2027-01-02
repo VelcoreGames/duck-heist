@@ -7,6 +7,7 @@
 // De la Rosca de Reyes (rosca.cjs): rosca roscaolla roscaseva roscatren roscafin. Las dos primeras y la última aceptan N=2..4
 // De la sucursal (sucursal.cjs): sucursales sucfin sucvuelve suctarde. La primera acepta N=2..4
 // Del taller de armas (taller.cjs): taller tallerpelea
+// De Puros jefes (puros.cjs): puros purosfuria purosvuelve purostarde purosfin. La primera acepta N=2..4
 // "compartido" va por partes, que tardan: PARTE=pelea|tienda|celda|secreta|muebles. Con AL_REVES=1 abre la sala el celular.
 // "final" acepta N=2..4, CHICO=1, ANCHO, ALTO y NOMBRES=a,b,c,d. Las capturas quedan en CAPTURAS.
 const { equipo, espera, mira } = require('./equipo.cjs'), S = process.env.CAPTURAS || require('os').tmpdir(), [, , QUE, EXTRA = ''] = process.argv; let van = 0, mal = 0;
@@ -94,8 +95,8 @@ PRUEBAS.cajas = async () => {
   await acabaRonda(q, 3); let l = await todos(q, z => z.estado === 'ENDLESS_REWARD', 9000); ok('cajas en los dos', !l.falla, breve(l)); await espera(5500); l = await Promise.all(q.ps.map(ronda)); ok('si nadie escoge, nadie los apura', l.every(z => z.estado === 'ENDLESS_REWARD'), breve(l)); let mig = l[1].mig;
   await toma(a, 'caja-0'); l = await todos(q, z => z.r === 4 && z.activa, 9000); ok('se acaba el tiempo del invitado y sigue la ronda', !l.falla, breve(l)); ok('sus cajas se hicieron migajas', l[1].mig > mig, [mig, l[1].mig]);
   await acabaRonda(q, 5); l = await todos(q, z => z.estado === 'ENDLESS_REWARD', 9000); mig = l[0].mig; await toma(b, 'caja-1'); await espera(250); if ((await ronda(b)).cambio) await b.locator('.mn-capa button').first().tap(); l = await todos(q, z => z.r === 6 && z.activa, 9000); ok('y si el que tarda es quien abrió, también', !l.falla && l[0].mig > mig, [breve(l), mig, l[0].mig]);
-  // Con el cambio de arma abierto cuando se acaba el tiempo.
-  await acabaRonda(q, 10); await todos(q, z => z.estado === 'ENDLESS_REWARD', 9000); await ev(b, () => { const e = window.juntos.engine; e.player.weapons[1] ??= { ...e.player.weapons[0] }; e.endless.rewardOptions[1] = { kind: 'weapon', itemId: 'breadcrumb_shotgun', label: 'X', description: 'X' }; }); await espera(200); await toma(b, 'caja-1'); await espera(300); ok('le pregunta qué arma deja', (await ronda(b)).cambio); await toma(a, 'todo'); await toma(a, 'todo'); l = await todos(q, z => z.r === 11 && z.activa && !z.cambio && !z.merc, 9000); ok('tampoco se atora con el cambio de arma ni con el mercado', !l.falla, breve(l)); return q;
+  // Un arma de las cajas se queda en la mano sin preguntar cuál dejas.
+  await acabaRonda(q, 10); await todos(q, z => z.estado === 'ENDLESS_REWARD', 9000); await ev(b, () => { const e = window.juntos.engine; e.player.weapons[1] ??= { ...e.player.weapons[0] }; e.endless.rewardOptions[1] = { kind: 'weapon', itemId: 'breadcrumb_shotgun', label: 'X', description: 'X' }; }); await espera(200); await toma(b, 'caja-1'); await espera(300); ok('el arma de la caja queda en la mano, sin preguntar', !(await ronda(b)).cambio && await ev(b, () => { const p = window.juntos.engine.player; return p.weapons[p.activeWeapon]?.id === 'breadcrumb_shotgun'; })); await toma(a, 'todo'); await toma(a, 'todo'); l = await todos(q, z => z.r === 11 && z.activa && !z.cambio && !z.merc, 9000); ok('tampoco se atora con el mercado', !l.falla, breve(l)); return q;
 };
 PRUEBAS.rendidos = async () => {
   const q = await equipo(2, { extra: EXTRA }), [a, b] = q.ps; await sinFin(q); await espera(600); await cae(b); ok('el amigo cae', await hasta(async () => (await mira(a)).gente.includes('Beto0'))); await acabaRonda(q); let l = await todos(q, z => z.r === 2 && z.activa, 9000); ok('al cerrar la ronda se levanta', !l.falla && l[1].hp === 2, l.map(z => z.hp));
@@ -226,5 +227,5 @@ PRUEBAS.compartido = async () => {
   }
   return q;
 };
-for (const f of ['./tren.cjs', './rosca.cjs', './jefes.cjs', './taller.cjs', './sucursal.cjs']) Object.assign(PRUEBAS, require(f)({ equipo, espera, ok, hasta, ev, foto, cae, junto, sinMenu, EXTRA, U: process.env.U || 'http://127.0.0.1:5199' }));
+for (const f of ['./tren.cjs', './rosca.cjs', './jefes.cjs', './taller.cjs', './sucursal.cjs', './puros.cjs']) Object.assign(PRUEBAS, require(f)({ equipo, espera, ok, hasta, ev, foto, cae, junto, sinMenu, EXTRA, U: process.env.U || 'http://127.0.0.1:5199' }));
 (async () => { const q = await PRUEBAS[QUE](); const e = [...new Set(q.mal)]; console.log(QUE, `${van - mal} de ${van}`, e.length ? 'ERRORES ' + e.slice(0, 6).join('\n') : 'sin errores'); await q.cierra(); })().catch(e => { console.log(QUE, 'TRONÓ', e.message.slice(0, 600)); process.exit(1); });
