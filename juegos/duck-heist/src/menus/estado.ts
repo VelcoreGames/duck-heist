@@ -4,7 +4,7 @@ import { GameState } from '../game/constants';
 import type { GameEngine } from '../game/types';
 
 export type Pantalla = 'guarida' | 'plan' | 'guardado' | 'diario' | 'mejoras' | 'armario' | 'banda' | 'sebusca' | 'amigos' | 'coleccion' | 'carrera' | 'ajustes' | 'como'
-  | 'pausa' | 'llevo' | 'mapa' | 'arma' | 'activo' | 'taller' | 'recompensa' | 'ticket';
+  | 'pausa' | 'llevo' | 'mapa' | 'activo' | 'taller' | 'recompensa' | 'ticket';
 
 const POR_ESTADO: Partial<Record<GameState, Pantalla>> = {
   [GameState.MENU]: 'guarida', [GameState.DIFFICULTY]: 'plan', [GameState.ENDLESS_RESUME]: 'guardado', [GameState.DAILY_BRIEF]: 'diario',
@@ -14,12 +14,11 @@ const POR_ESTADO: Partial<Record<GameState, Pantalla>> = {
   [GameState.GAME_OVER]: 'ticket', [GameState.VICTORY]: 'ticket',
 };
 /** Pantallas que dejan ver la partida detrás de un velo. Las demás tapan todo. */
-const CON_VELO = new Set<Pantalla>(['pausa', 'llevo', 'arma', 'activo', 'taller', 'recompensa']);
+const CON_VELO = new Set<Pantalla>(['pausa', 'llevo', 'activo', 'taller', 'recompensa']);
 
 export function pantallaDe(e: GameEngine): Pantalla | null {
   const s = e.state === GameState.CONFIRM ? e.confirmReturnState : e.state;
   if (s === GameState.PLAYING || s === GameState.ENDLESS_REWARD) {
-    if (e.swap) return 'arma';
     if (e.activeSwap) return 'activo';
     if (e.taller) return 'taller';
   }

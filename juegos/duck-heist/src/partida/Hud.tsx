@@ -255,7 +255,8 @@ function Tarjeta({ c, movil, amplio, toca, usar, recicla, numeros }: { c: Cerca;
     <h3>{c.nombre}{c.nuevo && <small>Nuevo</small>}</h3>
     {c.nivel !== undefined && <Nivel n={c.nivel} dicho />}
     {c.texto && <p>{c.texto}</p>}
-    {c.combina && <Combina l={c.combina} ya={c.armada} ancho={amplio ? 30 : 25} clase="pt-combina" />}
+    {c.combina && <Combina l={c.combina} ya={c.armada} ancho={amplio ? 30 : 25} corto={!amplio && !!c.deja} clase="pt-combina" />}
+    {c.deja && <p className="pt-deja"><b>Dejas {c.deja.nombre}.</b>{(amplio || !c.combina) && ` ${c.deja.dice}`}</p>}
     {c.sostener && <span className="pt-llena pt-jala" data-vivo="jala"><i /></span>}
     {c.nota && <p className="pt-nota" data-falta={c.precio?.falta ? '' : undefined}>{c.nota}</p>}
     {c.opciones && <div className="pt-opciones">{c.opciones.map((o, i) => <button key={i} type="button" data-elegida={c.elegida === i || undefined} aria-pressed={c.elegida === i} tabIndex={-1} onPointerDown={ev => { ev.stopPropagation(); toca('opcion', i); }}>{numeros[i]}<span>{o}</span>{c.elegida === i && c.accion && usar}</button>)}</div>}

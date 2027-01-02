@@ -142,7 +142,7 @@ async function empieza(t, { modo = 'atraco', dif = 'dificultad-easy' } = {}) {
   await t.espera(e => e.state === 'PLAYING', null, 'llegar a la sala', 9000);
   await t.pon(enAtraco);
 }
-const pausa = t => t.pon((e, a) => { e.confirmKind = null; e.swap = null; e.activeSwap = null; a.irA('PAUSED'); });
+const pausa = t => t.pon((e, a) => { e.confirmKind = null; e.activeSwap = null; a.irA('PAUSED'); });
 
 const PARTES = {
   async inicio(t) {
@@ -395,10 +395,7 @@ const PARTES = {
     await t.vuelve('PAUSED');
   },
   async cambio(t) {
-    await empieza(t); const arma = () => t.pon((e, a) => { e.confirmKind = null; a.irA('PLAYING'); e.player.weapons = [e.player.weapons[0], { ...e.player.weapons[0], id: 'breadcrumb_shotgun' }]; e.contents.get(e.currentKey).items = [{ x: e.player.x, y: e.player.y, itemId: 'baguette_sniper', isWeapon: true }]; e.swap = { itemId: 'baguette_sniper', slot: 0, from: 'floor', srcIndex: 0, worldX: e.player.x, worldY: e.player.y, roomKey: e.currentKey }; e.swapSel = 0; });
-    t.calma = 420; // estas pantallas esperan un cuarto de segundo antes de aceptar botones
-    await arma(); await t.anota('cambio de arma'); await t.vuelve('PLAYING', 'no cambiar'); if (await t.deja(e => !!e.swap || e.player.weapons.some(w => w?.id === 'baguette_sniper'))) t.falla('cambio › volver: cambió el arma');
-    for (const i of [0, 1]) { await arma(); await t.usa('dejar-' + i, { pasa: (e, a, _, i) => !e.swap && e.player.weapons[i]?.id === 'baguette_sniper', x: i }); }
+    await empieza(t); t.calma = 420; // estas pantallas esperan un cuarto de segundo antes de aceptar botones
     const objeto = () => t.pon((e, a) => { a.irA('PLAYING'); e.player.activeItem = 'emergency_quack'; e.contents.get(e.currentKey).items = [{ x: e.player.x, y: e.player.y, itemId: 'bread_grenade', isWeapon: false, isActive: true }]; e.activeSwap = { itemId: 'bread_grenade', from: 'floor', srcIndex: 0, worldX: e.player.x, worldY: e.player.y, roomKey: e.currentKey }; });
     await objeto(); await t.anota('cambio de objeto'); await t.usa('mio', { pasa: e => !e.activeSwap && e.player.activeItem === 'emergency_quack' }); await objeto(); await t.usa('cambiar', { pasa: e => !e.activeSwap && e.player.activeItem === 'bread_grenade' });
   },

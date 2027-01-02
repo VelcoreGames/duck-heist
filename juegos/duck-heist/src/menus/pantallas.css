@@ -635,13 +635,6 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-carta.es-nueva>small{color:var(--noche);background-color:var(--acento)}
 .mn-carta-dibujo{display:grid;place-items:center;align-self:stretch;height:164px;background:radial-gradient(ellipse 60% 62% at 50% 56%,var(--n4),transparent)}
 .mn-carta h2{font-size:34px;text-wrap:balance}
-.mn-carta dl{align-self:stretch;display:grid;gap:7px}
-.mn-carta dl>div{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--txt)}
-.mn-carta dt{color:var(--tenue)}
-.mn-carta dd{display:flex;align-items:center;gap:9px}
-.mn-carta dd b{min-width:44px;font:400 22px/1 var(--letra);text-align:right;color:var(--tenue)}
-.mn-carta dd b[data-dif=mas]{color:var(--bien)}
-.mn-carta dd b[data-dif=menos]{color:var(--mal)}
 .mn-carta>.mn-boton{align-self:stretch;margin-top:auto}
 .mn-carta-dice{margin:auto 0;font-size:var(--txt)}
 .mn-carta>p{font-size:max(18px,var(--txt))}
@@ -651,15 +644,18 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 .mn-caja:is(:hover,:focus) .mn-px{animation:mn-salta .3s steps(5)}
 .mn-caja-texto{font-size:max(18px,var(--txt));line-height:1.35;text-wrap:pretty}
 .mn-combina{font-size:max(18px,var(--txt));line-height:1.3;text-wrap:pretty}
+.mn-deja{font-size:max(18px,var(--txt));line-height:1.3;text-wrap:pretty;color:var(--tenue)}
+.mn-deja b{font:inherit;color:var(--oro)}
 .mn-combina b{font:inherit;color:#8fe6c8}
 .mn-caja-pie{align-self:stretch;margin:auto -24px -24px;padding:12px 8px 15px;color:var(--noche);background-color:var(--r,var(--acento));font:400 24px/1 var(--letra)}
 .mn-caja[aria-disabled=true]{--r:var(--n4)}
 .mn-caja[aria-disabled=true] .mn-px{filter:saturate(.3) brightness(.6)}
 .mn-caja[aria-disabled=true] .mn-caja-pie{color:var(--crema)}
 .mn-recompensa .mn-carta{min-height:430px}
+.mn-recompensa .mn-carta:has(.mn-deja) .mn-carta-dibujo{height:112px}
+.mn-recompensa .mn-carta:has(.mn-deja) .mn-carta-dibujo canvas{width:112px!important;height:auto!important}
 .mn-recompensa>.mn-boton{justify-self:center;min-width:340px}
-.mn-cambio .mn-carta{min-height:510px}
-.mn-cambio.es-activo .mn-carta{min-height:430px}
+.mn-cambio .mn-carta{min-height:430px}
 .mn-niveles,.pt-nivel{display:inline-flex;gap:4px;vertical-align:middle}
 .mn-niveles i{width:20px;height:11px;background:var(--n4);box-shadow:inset 0 0 0 2px var(--n5,#5b4468)}
 .mn-niveles i[data-lleno]{background:var(--oro);box-shadow:inset 0 -3px 0 #d98f1d}
@@ -679,25 +675,21 @@ button.mn-logro[aria-pressed=true]{padding-left:20px}
 [data-acomodo=compacto] .mn-carta>small{margin:0 -12px;padding:4px 4px 6px;font-size:19px}
 [data-acomodo=compacto] .mn-carta-dibujo{height:68px}
 [data-acomodo=compacto] .mn-carta h2{font-size:24px}
-[data-acomodo=compacto] .mn-carta dl{gap:2px}
-[data-acomodo=compacto] .mn-carta dl>div{font-size:var(--chico)}
-[data-acomodo=compacto] .mn-carta dd{gap:5px}
-[data-acomodo=compacto] .mn-carta dd b{min-width:34px;font-size:18px}
 [data-acomodo=compacto] .mn-carta-dice{font-size:var(--chico);line-height:1.25}
 [data-acomodo=compacto] .mn-carta>p{font-size:var(--txt);line-height:1.3}
 [data-acomodo=compacto] .mn-caja{border-top-width:6px}
 [data-acomodo=compacto] .mn-caja>b{font-size:23px}
 [data-acomodo=compacto] .mn-combina{font-size:var(--chico);line-height:1.22}
+[data-acomodo=compacto] .mn-deja{font-size:var(--chico);line-height:1.22}
 [data-acomodo=compacto] .mn-caja-texto{font-size:var(--chico);line-height:1.25}
 [data-acomodo=compacto] .mn-caja-pie{margin:auto -12px -11px;padding:6px 4px 9px;font-size:19px}
 [data-acomodo=compacto] .mn-recompensa .mn-carta{min-height:236px}
 [data-acomodo=compacto] .mn-recompensa .mn-carta-dibujo{height:78px;margin-top:3px}
+[data-acomodo=compacto] .mn-recompensa .mn-carta:has(.mn-deja) .mn-carta-dibujo{height:40px}
+[data-acomodo=compacto] .mn-recompensa .mn-carta:has(.mn-deja) .mn-carta-dibujo canvas{width:48px!important}
 [data-acomodo=compacto] .mn-recompensa>.mn-boton{min-width:240px}
-[data-acomodo=compacto] :is(.mn-cambio,.mn-cambio.es-activo) .mn-carta{min-height:0;height:calc(100% - 0px)}
+[data-acomodo=compacto] .mn-cambio .mn-carta{min-height:0;height:calc(100% - 0px)}
 [data-acomodo=compacto] .mn-cambio .mn-cartas{align-content:stretch}
-/* Con el aviso de qué combina hace falta el lugar: el dibujo se hace chico y el aviso va en su propio tamaño. */
-[data-acomodo=compacto] .mn-cambio .mn-carta:has(.mn-combina) .mn-carta-dibujo{height:32px}
-[data-acomodo=compacto] .mn-cambio .mn-carta:has(.mn-combina) .mn-carta-dibujo canvas{width:42px!important;height:auto!important}
 [data-acomodo=compacto] .mn-carta>.mn-combina{font-size:var(--chico);line-height:1.2}
 [data-acomodo=compacto] .mn-taller .mn-carta{min-height:262px}
 [data-acomodo=compacto] .mn-taller .mn-cartas{grid-auto-columns:minmax(0,284px)}

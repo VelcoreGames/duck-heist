@@ -4,8 +4,8 @@ import { sueltaArma } from '../atraco/armas';
 import { compa, escoge, escogido, libre, type Quien } from '../banda/banda';
 import {
   beginHeist, buyUpgrade, saveSettings, restoreCurrentRoomMusic, restartCurrentMode, abandonCurrentRun, confirmEndlessReward,
-  recycleEndlessRewards, resumeEndlessGame, clearEndlessCheckpoint, resumeHeistGame, clearHeistCheckpoint, confirmSwap, cancelSwap,
-  confirmActiveSwap, mejoraEnTaller, selectSwapSlot, adjustSetting, SETTING_ROWS, wardrobeAction, DIFFICULTY_MODES, selectDifficulty, GameState,
+  recycleEndlessRewards, resumeEndlessGame, clearEndlessCheckpoint, resumeHeistGame, clearHeistCheckpoint, cancelSwap,
+  confirmActiveSwap, mejoraEnTaller, adjustSetting, SETTING_ROWS, wardrobeAction, DIFFICULTY_MODES, selectDifficulty, GameState,
   type GameEngine,
 } from '../game/engine';
 import { initAudio, setMusic, enterPauseMusic, resumePauseMusic, playUiSelect, playUiBack, playUiMove, playUiOpen, playDeny, playQuack, playCoin } from '../game/audio';
@@ -279,7 +279,6 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
     },
 
     // ---- a mitad del combate
-    dejarArma(slot: number) { selectSwapSlot(e, slot); confirmSwap(e); op.refrescar(); },
     cambiarActivo() { confirmActiveSwap(e); op.refrescar(); },
     noCambiar() { cancelSwap(e); op.refrescar(); },
     /** En la mesa del taller. El último nivel no se cobra hasta escoger el cambio. */
@@ -304,7 +303,7 @@ export function crearAcciones(e: GameEngine, op: Opciones) {
       if (e.state === GameState.CONFIRM) { cancelar(); return; }
       if (p === 'taller' && e.taller?.elige !== undefined) { e.taller.elige = undefined; playUiBack(); op.refrescar(); return; }
       if (p === 'taller') playUiBack();
-      if (p === 'arma' || p === 'activo' || p === 'taller') { cancelSwap(e); op.refrescar(); return; }
+      if (p === 'activo' || p === 'taller') { cancelSwap(e); op.refrescar(); return; }
       switch (p) {
         case 'recompensa': confirmar('quit'); return;
         case 'mapa': closeFloorMap(e); return;

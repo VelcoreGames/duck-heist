@@ -30,7 +30,7 @@ import { ALCANCE_MUEBLE, ALCANCE_OLLA, ALCANCE_TAMAL, FIESTA, MIGAJAS, quedaReba
 import { marcas } from '../marcas/marcas';
 import { aSeguir, PRIMERO } from '../marcas/tabla';
 import { cuenta, frase, nombre } from '../menus/nombres';
-import { ALCANCE_MESA, cambioDe, enTarjeta, hallada, NIVELES, nivelDe, puntoMesa } from '../taller/taller';
+import { ALCANCE_MESA, cambioDe, enTarjeta, hallada, NIVELES, nivelDe, puntoMesa, seQueda } from '../taller/taller';
 
 export type Clase = 'objeto' | 'comida' | 'tienda' | 'cofre' | 'jaula' | 'puerta' | 'escalera' | 'evento' | 'soborno' | 'taller' | 'pan' | 'enganche' | 'rebanada' | 'olla' | 'tamal';
 /** Lo que está a la mano. `accion` solo viene cuando apretar "usar" de verdad hace algo. */
@@ -44,6 +44,8 @@ export interface Cerca {
   nivel?: number;
   /** Con qué de lo que llevas se junta; con `armada`, la combinación que acabas de armar. */
   combina?: Pareja[]; armada?: boolean;
+  /** Un arma cuando ya cargas dos: la que traes en la mano es la que se queda. */
+  deja?: { nombre: string; dice: string };
 }
 export interface Etiqueta { x: number; y: number; texto: string; migajas?: boolean; caro?: boolean; combina?: boolean }
 export interface Foto {
@@ -81,9 +83,9 @@ const lejos = (e: GameEngine, x: number, y: number) => Math.hypot(e.player.x + 7
 const ASOMA = 46;
 
 /** De un arma se dice en qué nivel viene y, si alguien ya le hizo su cambio, lo que hace con él. */
-function ficha(id: string, e?: GameEngine, q?: object | null): Pick<Cerca, 'nombre' | 'texto' | 'nivel' | 'combina'> {
-  const a = WEAPONS[id], o = a ?? ITEMS[id] ?? ACTIVE_ITEMS[id] ?? FOODS[id], w = a && e && e.gameMode !== 'endless' ? hallada(e, id, q) : null, k = cambioDe(w), par = e && !FOODS[id] ? combinaCon(e, id) : [], cerca = e && conDeCerca(e, id);
-  return { nombre: nombre(o?.name ?? id), texto: k ? `${k.nombre}: ${k.dice[0].toLowerCase()}${k.dice.slice(1)}` : frase((a ? a.special : FOODS[id] ? o?.description : diceDe(e, id)) ?? '') + (cerca ? ` ${cerca}` : ''), ...(w ? { nivel: nivelDe(w) } : null), ...(par.length ? { combina: par } : null) };
+function ficha(id: string, e?: GameEngine, q?: object | null): Pick<Cerca, 'nombre' | 'texto' | 'nivel' | 'combina' | 'deja'> {
+  const a = WEAPONS[id], o = a ?? ITEMS[id] ?? ACTIVE_ITEMS[id] ?? FOODS[id], w = a && e && e.gameMode !== 'endless' ? hallada(e, id, q) : null, k = cambioDe(w), par = e && !FOODS[id] ? combinaCon(e, id) : [], cerca = e && conDeCerca(e, id), deja = a && e && seQueda(e, w ?? a);
+  return { nombre: nombre(o?.name ?? id), texto: k ? `${k.nombre}: ${k.dice[0].toLowerCase()}${k.dice.slice(1)}` : frase((a ? a.special : FOODS[id] ? o?.description : diceDe(e, id)) ?? '') + (cerca ? ` ${cerca}` : ''), ...(w ? { nivel: nivelDe(w) } : null), ...(par.length ? { combina: par } : null), ...(deja ? { deja: { nombre: `${nombre(WEAPONS[deja.id].name)}${w ? `, nivel ${deja.nivel}` : ''}`, dice: deja.dice } } : null) };
 }
 function verbo(e: GameEngine, q: { itemId: string; isWeapon: boolean }, normal: string) {
   const p = e.player;
@@ -250,7 +252,7 @@ export function leer(e: GameEngine, rastro: Rastro = crearRastro(e)): Foto {
   const t = e.pickupCard, etiqueta = e.roomLabelTimer > 0 ? e.roomLabel : '', delJefe = DEL_JEFE.test(etiqueta);
   const deQue = rastro.ficha === t ? rastro.deQue : deQueEs(e), visto = t && deQue === 'visto' ? enLaSala(e, t.itemId) : undefined;
   // Lo que acabas de tomar se explica en la misma tarjeta, en el lugar donde estaba. Peleando es solo un aviso.
-  if (t && calma && deQue === 'tomado' && !cerca?.accion) cerca = { clase: 'objeto', id: t.itemId, x: rastro.ficha === t ? rastro.fx : p.x + 7, y: rastro.ficha === t ? rastro.fy : p.y + 8, ...ficha(t.itemId, e), nivel: undefined, ...(e.synergyNotice ? { combina: yaCombina(e, t.itemId), armada: true } : null), accion: null, nuevo: t.first };
+  if (t && calma && deQue === 'tomado' && !cerca?.accion) cerca = { clase: 'objeto', id: t.itemId, x: rastro.ficha === t ? rastro.fx : p.x + 7, y: rastro.ficha === t ? rastro.fy : p.y + 8, ...ficha(t.itemId, e), nivel: undefined, deja: undefined, ...(e.synergyNotice ? { combina: yaCombina(e, t.itemId), armada: true } : null), accion: null, nuevo: t.first };
   // Lo que ves por primera vez se presenta en su sitio.
   else if (visto && calma && !cerca) cerca = { ...visto, accion: null, recicla: undefined, nuevo: true };
   const especial = etiqueta && !delJefe && !sinFin && !jefes.length ? etiqueta === 'HUELE A ROSCA' ? HUELE : r.modifier && !r.cleared && !nombreSala(r) ? MODIFICADORES[r.modifier] : nombreSala(r) : undefined;

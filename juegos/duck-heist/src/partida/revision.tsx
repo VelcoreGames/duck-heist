@@ -26,6 +26,7 @@ import { generateMap } from '../game/mapgen';
 import { ENGANCHE, lugarMasa } from '../tren/salida';
 import { ESCALERA } from '../tren/techo';
 import { SUCURSAL, TREN } from '../tren/tren';
+import { armaDe, nivelDe } from '../taller/taller';
 import { subeAlerta } from '../atraco/alerta';
 import { lugarOlla, nuevaRosca } from '../rosca/rosca';
 import { aviso, crearRastro, leer, sigue } from './lectura';
@@ -176,11 +177,22 @@ function tarjeta(prueba: Prueba) {
       if (!pelea && (f.cerca?.x !== cosa.x || f.cerca.y !== cosa.y || !f.cerca.precio || f.cerca.accion)) mal.push(`en calma: la tarjeta no sale en la cosa, con su precio (${JSON.stringify(f.cerca)})`);
       if (pelea && f.cerca) mal.push('peleando: sale una tarjeta');
       // Ahora sí se toma.
-      e.pickupCard = null; lee(); p.crumbs = 900; p.x = cosa.x - 7; p.y = cosa.y + 8; e.keys[e.bindings.interact] = true; updateEngine(e); if (e.swap || e.activeSwap) { mal.push(`${que}: pidió cambiar`); continue; }
+      e.pickupCard = null; lee(); p.crumbs = 900; p.x = cosa.x - 7; p.y = cosa.y + 8; e.keys[e.bindings.interact] = true; updateEngine(e); if (e.activeSwap) { mal.push(`${que}: pidió cambiar`); continue; }
       currentRoomOf(e).cleared = !pelea; const g = lee(); if (!e.pickupCard) mal.push(`${que}: no se tomó`); else if (pelea ? !/^Tomaste /.test(g.aviso ?? '') : g.cerca?.id !== cosa.itemId || !!g.cerca.precio) mal.push(`${que}: al tomarlo dice ${JSON.stringify([g.aviso, g.cerca?.nombre])}`);
       // Cambiar de arma solo dice cuál es.
       p.weapons[1] = { ...WEAPONS[ARMAS.find(q => q !== p.weapons[0]!.id)!] } as typeof p.weapons[1]; p.activeWeapon = 0; e.pickupCard = null; lee(); p.x = 60; p.y = 60; cycleWeapon(e, 1);
       const h = lee(), arma = nombre(p.weapons[1]!.name); if (h.aviso !== `${arma}.` || h.cerca) mal.push(`${que}: al cambiar a ${arma} dice ${JSON.stringify([h.aviso, h.cerca?.nombre])}`);
+    }
+    return mal;
+  });
+  prueba('tarjeta, con dos armas dice cuál dejas, y es la que de verdad se queda', () => {
+    const mal: string[] = [];
+    for (const id of ARMAS) for (const mano of [0, 1]) {
+      const e = motor(), p = e.player, c = getContentOf(e); currentRoomOf(e).cleared = true; p.iFrames = 999; c.items = [{ x: p.x, y: p.y, itemId: id, isWeapon: true, isActive: false }]; c.enemies = []; c.pickups = [];
+      if (leer(e).cerca?.deja) mal.push(`${id}: con una sola arma dice que dejas algo`);
+      const otras = ARMAS.filter(q => q !== id); p.weapons = [armaDe(otras[0], 2), armaDe(otras[1])]; p.activeWeapon = mano; const t = leer(e).cerca, antes = p.weapons[mano]!;
+      if (t?.accion !== 'Cambiar' || !t.deja?.nombre.startsWith(nombre(antes.name)) || !t.deja.nombre.endsWith(`nivel ${nivelDe(antes)}`) || !/^La nueva .+\.$/.test(t.deja.dice)) mal.push(`${id} por ${antes.id}: ${JSON.stringify(t?.deja)}`);
+      e.keys[e.bindings.interact] = true; updateEngine(e); if (p.weapons[mano]?.id !== id || c.items.length !== 1 || c.items[0].itemId !== antes.id) mal.push(`${id} por ${antes.id}: se quedó ${c.items.map(q => q.itemId)}`);
     }
     return mal;
   });
@@ -207,7 +219,7 @@ function tarjeta(prueba: Prueba) {
       const antes = { items: [...c.items], sala: e.map.floorIndex, tienda: c.shopItems?.map(s => s.sold), llaves: p.bankKeys }, ped = c.pedestal, ev = c.event, cofre = c.chest, tienda = c.shopItems, elige = c.choices, jaula = c.jaula, cerrada = jaula?.abierta === 0;
       const dice = leer(e).cerca; e.toast = ''; e.keys[e.bindings.interact] = true; updateEngine(e);
       const toma = (): [string, string] | null => {
-        const s = e.swap ?? e.activeSwap; if (s) return [s.from === 'shop' ? 'tienda' : 'objeto', s.itemId];
+        const s = e.activeSwap; if (s) return [s.from === 'shop' ? 'tienda' : 'objeto', s.itemId];
         const falta = antes.items.find(i => !c.items.includes(i)); if (falta) return ['objeto', falta.itemId];
         if (ped?.taken) return ['objeto', ped.itemId]; if (c.choiceTaken && elige) return ['objeto', '*'];
         if (ev && (ev.used || ev.message)) return ['evento', ev.kind]; if (cofre?.opened) return ['cofre', 'cofre']; if (cerrada && jaula!.abierta) return ['jaula', 'radio'];
@@ -336,6 +348,7 @@ const ESCENAS: Escena[] = [
   { nombre: 'junto al enganche del furgón', pelea: true, pon: e => { enSalida(e, 0, 30 * 60, 3); junta(e, ENGANCHE.x - 20, ENGANCHE.y + 6); } },
   { nombre: 'jalando el enganche del furgón', pelea: true, pon: e => { enSalida(e, 0, 5 * 60, 0); e.fuga!.jala = 100; junta(e, ENGANCHE.x - 20, ENGANCHE.y + 6); e.keys[e.bindings.interact] = true; e.pad.usa = true; } },
   { nombre: 'elección', pon: e => { limpia(e); const c = getContentOf(e); c.choices = [0, 1, 2].map(i => ({ x: W / 2 - 108 + 96 * i, y: H / 2 - 14, itemId: [larga(ARMAS, WEAPONS), larga(OBJETOS, ITEMS), 'pan_dorado'][i], isWeapon: i === 0, isFood: i === 2, taken: false, bossLoot: true })) as typeof c.choices; junta(e, W / 2 - 7, H / 2 + 14); } },
+  { nombre: 'un arma en el piso con las dos manos llenas', pon: e => { limpia(e); const p = e.player, l = [...ARMAS].sort((a, b) => WEAPONS[b].name.length - WEAPONS[a].name.length); p.weapons = [armaDe(l[0], 4, 1), armaDe(l[1], 4, 0)]; p.activeWeapon = 0; p.items = ['hot_sauce', 'uranium_bread', 'recharged_quack', 'crumb_bag']; getContentOf(e).items = [{ x: 250, y: 160, itemId: 'baguette_launcher', isWeapon: true, isActive: false }]; junta(e, 262, 160); } },
   { nombre: 'objeto nuevo', pon: e => { limpia(e); const it = ITEMS[larga(OBJETOS, ITEMS)]; e.pickupCard = { name: it.name, desc: it.description, itemId: it.id, isWeapon: false, rarity: 4, timer: 80, first: true } as GameEngine['pickupCard']; } },
   { nombre: 'aviso, combinación y pista a la vez', pon: e => { limpia(e); e.toast = 'CERRADURA MAESTRA ABIERTA · -2 LLAVES'; e.toastTimer = 60; e.synergyNotice = { name: 'PANADERÍA DE GUERRA', description: '', timer: 60 }; e.tutorialRun = true; e.tutorialHint = { kind: 'wheel', timer: 100 }; e.roomLabelTimer = 60; currentRoomOf(e).type = RoomType.GUN_VAN; } },
   { nombre: 'la celda con guardias junto a la jaula', pelea: true, pon: e => { enCelda(e, 'tupper', 0); getContentOf(e).enemies = [enemigo(e, 300, 150)]; currentRoomOf(e).cleared = false; e.toast = 'PRESO · tupper'; e.toastTimer = 60; } },
@@ -416,7 +429,7 @@ async function pantalla(inf: Informe) {
         // La tarjeta sale junto al objeto sin tapar al pollito.
         const pollo = aPantalla(cam, e.player.x + 7, e.player.y + 8), carta = piezas.find(x => de(x) === 'tarjeta')?.getBoundingClientRect();
         if (carta && pollo.x > carta.left && pollo.x < carta.right && pollo.y > carta.top && pollo.y < carta.bottom) mal.push('la tarjeta tapa al pollito');
-        if ((['tienda', 'tienda sin migajas', 'evento', 'cofre', 'cofre cerrado hasta limpiar', 'escalera', 'escalera al techo', 'elección', 'objeto nuevo', 'la Masa Madre junto a la caldera', 'junto al enganche del furgón', 'jalando el enganche del furgón', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) || /^puerta|^olla|mueble$/.test(esc.nombre)) && !carta) mal.push('falta la tarjeta');
+        if ((['tienda', 'tienda sin migajas', 'evento', 'cofre', 'cofre cerrado hasta limpiar', 'escalera', 'escalera al techo', 'elección', 'un arma en el piso con las dos manos llenas', 'objeto nuevo', 'la Masa Madre junto a la caldera', 'junto al enganche del furgón', 'jalando el enganche del furgón', 'sin fin entre rondas, con algo que reciclar'].includes(esc.nombre) || /^puerta|^olla|mueble$/.test(esc.nombre)) && !carta) mal.push('falta la tarjeta');
         const vida = piezas.find(x => de(x) === 'vida')!.getBoundingClientRect(), t = DOOR_TILE.N, a = aPantalla(cam, t.x * 32, 0), b = aPantalla(cam, t.x * 32 + 32, 32);
         if (!movil && vida.right > a.x && vida.left < b.x && vida.top < b.y && vida.bottom > a.y) mal.push('los corazones tapan la puerta de arriba');
         anota('acomodo', mal);

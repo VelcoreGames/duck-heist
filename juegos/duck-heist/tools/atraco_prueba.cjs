@@ -57,7 +57,7 @@ const ATRACOS = async ({ estilo, desde, cuantos }) => {
           // El callado va primero por quien puede avisar; los demás, por el más cercano.
           const avisa = estilo === 'callado' && orden.find(([q]) => q.radio > 0 || q.type === 'security_camera' || q.type === 'camara_movil'), t = avisa || orden[0]; e.mouseDown = !!t; let mx = 0, my = 0;
           if (t) { const [q, d] = t; e.mouseX = q.x + q.size / 2; e.mouseY = q.y + q.size / 2; const a = f / 70 + (f % 420 > 210 ? 2 : 0), cerca = orden[0][1] < 80 ? 1 : 0, lejos = d > 210 ? 1 : 0; mx = Math.cos(a) - cerca * (orden[0][0].x - px) / 80 + lejos * (q.x - px) / d; my = Math.sin(a) - cerca * (orden[0][0].y - py) / 80 + lejos * (q.y - py) / d; if (f % 97 === 0) G.handleDash(e); if (f % 611 === 0 && f) { const v = C.CANVAS_WIDTH / 2; p.x = v; p.y = 200; } }
-          const K = e.bindings; e.keys[K.moveLeft] = mx < -.35; e.keys[K.moveRight] = mx > .35; e.keys[K.moveUp] = my < -.35; e.keys[K.moveDown] = my > .35; e.keys[K.interact] = false; e.swap = e.activeSwap = null;
+          const K = e.bindings; e.keys[K.moveLeft] = mx < -.35; e.keys[K.moveRight] = mx > .35; e.keys[K.moveUp] = my < -.35; e.keys[K.moveDown] = my > .35; e.keys[K.interact] = false; e.activeSwap = null;
           G.updateEngine(e); if (e.state !== S.PLAYING) e.state = S.PLAYING; e.transition.active = false; if (e.currentKey !== k) break;
         }
         if (f >= tope && !s.cleared) { atoradas.push(`${n}:${piso}:${k}:${c.enemies.map(q => q.type)}`); c.enemies.length = 0; s.cleared = true; }

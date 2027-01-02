@@ -498,15 +498,6 @@ export interface DailyChallengeResult {
   before:number|null;
 }
 
-export interface SwapRequest {
-  itemId: string;
-  slot: number;             // arma que se reemplazaría
-  from: 'floor' | 'pedestal' | 'shop' | 'choice' | 'endless';
-  srcIndex: number;         // índice en content.items / pedestal
-  worldX: number; worldY: number;
-  roomKey?:string;
-}
-
 export interface Transition {
   active: boolean; timer: number; total: number;
   dir: Dir | null; targetKey: string | null;
@@ -706,10 +697,9 @@ export interface GameEngine {
   bossDefeatTimer: number;
   rewardDropTimer: number;
 
-  swap: SwapRequest | null;
-  swapSel: number;
   /** La pantalla del taller está abierta. `en` es la sala de la mesa. */
   taller?: { en: string; /** El arma a la que se le está escogiendo su cambio. */ elige?: number; /** La última que subió, para que se vea, y cuántas van. */ subio?: number; van?: number } | null;
+  /** Un respiro después de cambiar de arma, para que mantener apretado «usar» no las ande intercambiando. */
   swapGuard: number;
 
   overlayLabels: OverlayLabel[];

@@ -546,7 +546,7 @@ function unoDeDos(engine: GameEngine): string[] {
 
 /** En tres pisos no da tiempo de armarse: a la sucursal se entra con un arma de verdad y dos objetos, uno para pegar y uno para aguantar. */
 function daMochila(engine: GameEngine) {
-  const p=engine.player,id=rollWeapon(engine);p.weapons[1]=armaDe(id);discover(engine,'weapons',id);
+  const p=engine.player,id=rollWeapon(engine);p.weapons[1]=armaDe(id);p.activeWeapon=1;discover(engine,'weapons',id);
   for(const q of unoDeDos(engine))grantItem(engine,q);engine.pickupCard=null;
 }
 
@@ -879,7 +879,7 @@ export function createEngine(canvas: HTMLCanvasElement, ctx: CanvasRenderingCont
     roomLabel: '', roomLabelTimer: 0, toast: '', toastTimer: 0, pickupCard: null,
     transition: { active: false, timer: 0, total: 22, dir: null, targetKey: null },
     restartHold: 0, bossDefeatTimer: 0, rewardDropTimer: 0,
-    swap: null, swapSel: 0, swapGuard: 0, overlayLabels: [],
+    swapGuard: 0, overlayLabels: [],
     totalGoldenCrumbs: totalGolden, metaLevels, settings, bindings, controlIndex:0, controlCapture:false, controlResetConfirm:false,
     career:careerData.career,runHistory:careerData.history,runRecorded:false,contracts:careerData.contracts,paidContracts:[],
     dailyProfile,daily:{key:dailyProfile.current.key,seed:dailyProfile.current.seed,modifiers:dailyModifiers(dailyProfile.current.key),score:0},dailyResult:null,best,
@@ -991,9 +991,7 @@ export function startGame(engine: GameEngine, quien:Quien=escogido(engine), nive
   engine.bossDefeatTimer = 0;
   engine.rewardDropTimer = 0;
   engine.floorClearTimer = 0;
-  engine.swap = null;
   engine.swapGuard = 0;
-  engine.swapSel = 0;
   engine.pickupCard = null;
   engine.mouseDown=false;engine.keys={};engine.hitStop=0;engine.deathEchoes=[];engine.decoy=null;
   engine.grenades=[];engine.remoteBomb=null;engine.drone=null;engine.interferencia=0;engine.coffeeCrash=0;engine.activeSwap=null;engine.taller=null;
@@ -1030,7 +1028,7 @@ export function startDailyChallenge(engine:GameEngine) {
   engine.stats={breadStolen:0,enemiesDefeated:0,roomsCleared:0,goldenCrumbs:0,floorsCleared:0};
   conLoSuyo(engine);
   engine.shakeIntensity=0;engine.restartHold=0;engine.bossDefeatTimer=0;engine.rewardDropTimer=0;engine.floorClearTimer=0;
-  engine.swap=null;engine.swapGuard=0;engine.swapSel=0;engine.pickupCard=null;
+  engine.swapGuard=0;engine.pickupCard=null;
   engine.mouseDown=false;engine.keys={};engine.hitStop=0;engine.deathEchoes=[];engine.decoy=null;
   engine.grenades=[];engine.remoteBomb=null;engine.drone=null;engine.interferencia=0;engine.coffeeCrash=0;engine.activeSwap=null;engine.taller=null;
   engine.knownSynergies=[];engine.synergyNotice=null;engine.newRecord=false;engine.runRecorded=false;engine.tooltip={key:'',since:0};
@@ -1521,7 +1519,7 @@ export function resumeHeistGame(engine:GameEngine,raw=localStorage.getItem('duck
       engine.frame=Math.max(engine.frame,Number(cp.frame)||0);
 
       engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];
-      engine.swap=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
+      engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
       engine.restartHold=0;engine.bossDefeatTimer=0;engine.rewardDropTimer=0;engine.floorClearTimer=0;
       engine.hitStop=0;engine.shakeIntensity=0;engine.runRecorded=false;engine.tooltip={key:'',since:0};
       engine.pad={...engine.pad,moveX:0,moveY:0,shoot:false};
@@ -1544,7 +1542,7 @@ export function resumeHeistGame(engine:GameEngine,raw=localStorage.getItem('duck
     engine.contents=new Map();engine.currentKey=engine.map.startKey;
     engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];
     engine.grenades=[];engine.remoteBomb=null;engine.decoy=null;engine.drone=null;engine.interferencia=0;
-    engine.swap=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
+    engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
     engine.transition={active:false,timer:0,total:22,dir:null,targetKey:null};
     engine.restartHold=0;engine.bossDefeatTimer=0;engine.rewardDropTimer=0;engine.floorClearTimer=0;
     engine.hitStop=0;engine.shakeIntensity=0;engine.runRecorded=false;engine.tooltip={key:'',since:0};
@@ -1620,7 +1618,7 @@ export function resumeEndlessGame(engine:GameEngine,raw=localStorage.getItem('du
     engine.contents.set(engine.currentKey,{enemies:[],pickups:[],items:[],puddles:[],doorAnim:{},lockFlash:0,combatTimer:0,ambient:0,magnet:0});
     room.generated=true;room.visited=true;room.cleared=true;
     engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];engine.grenades=[];engine.remoteBomb=null;engine.decoy=null;engine.drone=null;engine.interferencia=0;
-    engine.swap=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
+    engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.keys={};engine.mouseDown=false;
     if(cp.arena) {
       // Entre varios: la arena y la ronda, tal como iban.
       const {plano,limpia,contenido}=cp.arena,antes=cp.endless as EndlessState;
@@ -1851,7 +1849,7 @@ export function startEndlessGame(engine:GameEngine,quien:Quien=escogido(engine))
   room.generated=true;room.visited=true;room.cleared=true;
   engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.deathEchoes=[];engine.grenades=[];
   engine.stats={breadStolen:0,enemiesDefeated:0,roomsCleared:0,goldenCrumbs:0,floorsCleared:0};
-  engine.swap=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.bossIntroSeen={};engine.keys={};engine.mouseDown=false;
+  engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.bossIntroSeen={};engine.keys={};engine.mouseDown=false;
   engine.roomLabel='ATRACO SIN FIN';engine.roomLabelTimer=0;engine.endless.awaitingReward=false;engine.runRecorded=false;
   engine.state=GameState.PLAYING;setMusic('run',0);queueNextEndlessRound(engine,42);
 }
@@ -1944,10 +1942,8 @@ export function confirmEndlessReward(engine:GameEngine) {
   if(!e.awaitingReward||!e.rewardOptions.length)return;
   const reward=e.rewardOptions[e.rewardIndex];if(!reward)return;
   if(reward.kind==='item'&&reward.itemId) grantItem(engine,reward.itemId,false,false);
-  else if(reward.kind==='weapon'&&reward.itemId) {
-    const ok=tryGiveWeapon(engine,reward.itemId,'endless',e.rewardIndex,CANVAS_WIDTH/2,CANVAS_HEIGHT/2);
-    if(!ok) return;
-  } else if(reward.kind==='heal') healPlayer(engine,reward.amount??1);
+  else if(reward.kind==='weapon'&&reward.itemId) tomaArma(engine,reward.itemId);
+  else if(reward.kind==='heal') healPlayer(engine,reward.amount??1);
   else if(reward.kind==='crumbs'){const amount=reward.amount??10;engine.player.crumbs+=amount;engine.stats.breadStolen+=amount;playCoin();}
   e.rewardOptions=[];e.awaitingReward=false;playUiSelect();
   if(!openEndlessMarketIfNeeded(engine))queueNextEndlessRound(engine,42);
@@ -2126,7 +2122,7 @@ export function agarrarPan(engine:GameEngine) {
   engine.alert=100;engine.letreroAlerta=null;engine.alertaExplicada=true;
   engine.map=engine.juntos?.mapa(-1)??(tren?mapaSalida(engine.run.seed):mapaFuga());engine.contents=new Map();engine.seenRoomKeys=[];engine.stainedFloor=-1;
   engine.projectiles=[];engine.particles=[];engine.damageNumbers=[];engine.grenades=[];engine.deathEchoes=[];
-  engine.remoteBomb=null;engine.swap=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.toastTimer=0;engine.hitStop=0;
+  engine.remoteBomb=null;engine.activeSwap=null;engine.taller=null;engine.pickupCard=null;engine.toastTimer=0;engine.hitStop=0;
   engine.player.iFrames=Math.max(engine.player.iFrames,70);
   saveProgress(engine);
   // La sala nueva se abre como al cruzar una puerta. Entrar guarda el atraco con el pan ya en la espalda.
@@ -2204,7 +2200,6 @@ function loadNextFloor(engine: GameEngine) {
   engine.projectiles = []; engine.particles = []; engine.damageNumbers = [];
   engine.bossDefeatTimer = 0;
   engine.rewardDropTimer = 0;
-  engine.swap = null;
   engine.swapGuard = 0;
   engine.pickupCard = null;
   engine.deathEchoes=[];engine.decoy=null;engine.hitStop=0;engine.tooltip={key:'',since:0};
@@ -3087,10 +3082,7 @@ export function updateEngine(engine: GameEngine) {
     }
     if (dist(it.x + 8, it.y + 8, player.x + 7, player.y + 8) < 24 && bound(engine,'interact') && engine.swapGuard <= 0) {
       if (it.isWeapon) {
-        if (!tryGiveWeapon(engine, it.itemId, 'floor', i, it.x, it.y)) {
-          clearBound(engine,'interact');
-          continue;   // se abre el menú de reemplazo; el arma sigue en el suelo
-        }
+        tomaArma(engine, it.itemId, it);
       } else if (ACTIVE_ITEMS[it.itemId] && engine.player.activeItem && engine.player.activeItem !== it.itemId) {
         if (!offerActiveSwap(engine, it.itemId, 'floor', i, it.x, it.y)) { clearBound(engine,'interact'); continue; }
       } else {
@@ -3109,7 +3101,7 @@ export function updateEngine(engine: GameEngine) {
     const use=pedestalInteractPoint(ped);
     if (dist(use.x,use.y,player.x + 7,player.y + 8) < PEDESTAL_INTERACT_RADIUS && bound(engine,'interact')) {
       let ok = true;
-      if (ped.isWeapon) ok = tryGiveWeapon(engine, ped.itemId, 'pedestal', -1, ped.x, ped.y - 20);
+      if (ped.isWeapon) tomaArma(engine, ped.itemId);
       else if (ACTIVE_ITEMS[ped.itemId] && player.activeItem && player.activeItem !== ped.itemId) ok = offerActiveSwap(engine, ped.itemId, 'pedestal', -1, ped.x, ped.y);
       else grantItem(engine, ped.itemId, false, !!ACTIVE_ITEMS[ped.itemId]);
       if (ok) {
@@ -3122,14 +3114,14 @@ export function updateEngine(engine: GameEngine) {
     }
   }
 
-  if(content.choices && !content.choiceTaken && !engine.swap) {
+  if(content.choices && !content.choiceTaken) {
     for(let i=0;i<content.choices.length;i++) {
       const ped=content.choices[i];
       const use=pedestalInteractPoint(ped);
       if(!ped.taken && dist(use.x,use.y,player.x+7,player.y+8)<PEDESTAL_INTERACT_RADIUS && bound(engine,'interact')) {
         let ok=true;
         if(ped.isFood) {healPlayer(engine,foodHeal(ped.itemId));playHeal();}
-        else if(ped.isWeapon) ok=tryGiveWeapon(engine,ped.itemId,'choice',i,ped.x,ped.y);
+        else if(ped.isWeapon) tomaArma(engine,ped.itemId);
         else grantItem(engine,ped.itemId,false,!!ACTIVE_ITEMS[ped.itemId]);
         if(ok){finishChoice(content);spawn(engine,ped.x+12,ped.y,'spark',14,'#cbaeef');player.interactFlash=10;}
         clearBound(engine,'interact');break;
@@ -3179,7 +3171,7 @@ export function updateEngine(engine: GameEngine) {
         if (player.crumbs >= price) {
           let ok = true;
           if (s.isFood && player.hp >= player.maxHp) {ok=false;engine.toast='VIDA COMPLETA';engine.toastTimer=60;playDeny();}
-          else if (s.isWeapon) ok = tryGiveWeapon(engine, s.itemId, 'shop', si, s.x, s.y - 20);
+          else if (s.isWeapon) tomaArma(engine, s.itemId);
           else if (ACTIVE_ITEMS[s.itemId] && player.activeItem && player.activeItem !== s.itemId) ok = offerActiveSwap(engine, s.itemId, 'shop', si, s.x, s.y);
           if (ok) {
             player.crumbs -= price;
@@ -3412,7 +3404,7 @@ export function updateEngine(engine: GameEngine) {
     if(engine.gameMode==='heist')clearHeistCheckpoint(engine);
     sueltaArma(engine);
     engine.state = GameState.GAME_OVER;
-    engine.swap=null;engine.taller=null;engine.mouseDown=false;engine.keys={};
+    engine.taller=null;engine.mouseDown=false;engine.keys={};
     engine.endFrame=engine.frame;
     engine.pauseIndex = 0;
     playDefeat();setMusic('menu');
@@ -3449,26 +3441,18 @@ function revealFrontier(engine:GameEngine) {
 // ---------------------------------------------------------------------------
 // ARMAS: inventario de dos huecos
 // ---------------------------------------------------------------------------
-/** Intenta dar un arma. Devuelve false si hay que abrir el menú de reemplazo. */
-function tryGiveWeapon(engine: GameEngine, itemId: string, from: 'floor' | 'pedestal' | 'shop' | 'choice' | 'endless', srcIndex: number, wx: number, wy: number): boolean {
-  if(!WEAPONS[itemId]) return false;
-  const p = engine.player;
-  const empty = p.weapons.findIndex(w => w === null);
-  if (empty >= 0) {
-    p.weapons[empty] = hallada(engine,itemId,from==='floor'?getContent(engine).items[srcIndex]:null);
-    if (empty === 0) p.activeWeapon = 0;
-    else p.switchAnim = 10;   // la nueva arma se muestra, pero no te la cambia en pleno combate
-    recordWeapon(engine,itemId);
-    showPickupCard(engine, itemId, true);
-    playEquip();
-    return true;
-  }
-  // inventario lleno → elegir a quién reemplazar (nunca se fuerza)
-  engine.swap = { itemId, slot: 0, from, srcIndex, worldX: wx, worldY: wy,roomKey:engine.currentKey };
-  engine.mouseDown=false;
-  engine.swapSel = 0;
-  playDeny();
-  return false;
+/** Te da un arma y te la pone en la mano. Con los dos huecos llenos cambia la que traes en la mano, sin preguntar, y esa se queda en el piso: donde estaba la nueva (`del`) o junto a ti. */
+function tomaArma(engine: GameEngine, itemId: string, del?: RoomContent['items'][number]) {
+  const p = engine.player, vacio = p.weapons.findIndex(w => !w), hueco = vacio >= 0 ? vacio : p.activeWeapon, deja = p.weapons[hueco];
+  p.weapons[hueco] = hallada(engine, itemId, del);
+  p.activeWeapon = hueco; sueltaArma(engine);
+  p.switchAnim = 12; p.fireCooldown = Math.max(p.fireCooldown, 6);
+  recordWeapon(engine, itemId); showPickupCard(engine, itemId, true); playEquip();
+  if (!deja) return;
+  let x = del?.x ?? clamp(p.x, TILE_SIZE * 2, CANVAS_WIDTH - TILE_SIZE * 3), y = del?.y ?? clamp(p.y + 40, TILE_SIZE * 2, CANVAS_HEIGHT - TILE_SIZE * 3);
+  if (!del && boxBlocked(currentRoom(engine), x, y, 16, 16)) { const s = casillas(currentRoom(engine), 2)[0]; if (s) { x = s.x * TILE_SIZE + 8; y = s.y * TILE_SIZE + 8; } }
+  getContent(engine).items.push({ x, y, itemId: deja.id, isWeapon: true, isActive: false, nivel: nivelDe(deja), ...(deja.cambio === undefined ? null : { cambio: deja.cambio }) });
+  engine.swapGuard = 24;
 }
 
 export function cycleWeapon(engine: GameEngine, dir: number) {
@@ -3486,70 +3470,9 @@ export function cycleWeapon(engine: GameEngine, dir: number) {
   showPickupCard(engine, p.weapons[next]!.id, true, true);
 }
 
-export function selectSwapSlot(engine: GameEngine, slot: number) {
-  if (!engine.swap) return;
-  engine.swapSel = clamp(slot, 0, 1);
-  engine.swap.slot=engine.swapSel;
-  playUiMove();
-}
-
-export function moveSwapSel(engine: GameEngine, d: number) {
-  if (!engine.swap) return;
-  engine.swapSel = engine.swapSel === 0 ? 1 : 0;
-  playUiMove();
-  void d;
-}
-
-export function confirmSwap(engine: GameEngine) {
-  const req = engine.swap;
-  if (!req) return;
-  const p = engine.player;
-  const content = getContent(engine);
-  if(req.roomKey && req.roomKey!==engine.currentKey) {cancelSwap(engine);return;}
-  const source=req.from==='endless'?{itemId:req.itemId}:req.from==='floor'?content.items[req.srcIndex]:req.from==='shop'?content.shopItems?.[req.srcIndex]:req.from==='choice'?content.choices?.[req.srcIndex]:content.pedestal;
-  if(!source || source.itemId!==req.itemId || ('sold' in source && source.sold) || ('taken' in source && source.taken)) {cancelSwap(engine);return;}
-  if(req.from==='shop' && p.crumbs<shopPrice(engine,content.shopItems![req.srcIndex])) {playDeny();cancelSwap(engine);return;}
-  req.slot=engine.swapSel;
-  const old = p.weapons[req.slot];
-  p.weapons[req.slot] = hallada(engine,req.itemId,req.from==='floor'?source:null);
-  p.activeWeapon = req.slot;sueltaArma(engine);
-  p.switchAnim = 14;
-  recordWeapon(engine,req.itemId);
-
-  // el arma reemplazada cae al suelo lejos del jugador (nunca se pierde)
-  engine.swapGuard = 45;
-  let dx = clamp(p.x, TILE_SIZE * 2, CANVAS_WIDTH - TILE_SIZE * 3);
-  let dy = clamp(p.y + 40, TILE_SIZE * 2, CANVAS_HEIGHT - TILE_SIZE * 3);
-  if (old && boxBlocked(currentRoom(engine), dx, dy, 16, 16)) {
-    const spot = casillas(currentRoom(engine), 2)[0];
-    if (spot) { dx = spot.x * TILE_SIZE + 8; dy = spot.y * TILE_SIZE + 8; }
-  }
-  if (req.from === 'pedestal' && content.pedestal) content.pedestal.taken = true;
-  if(req.from==='choice') finishChoice(content);
-  if (req.from === 'shop' && content.shopItems?.[req.srcIndex]) content.shopItems[req.srcIndex].sold = true;
-  if (req.from === 'floor') {
-    content.items.splice(req.srcIndex, 1);
-  }
-  if (req.from === 'shop') {
-    const s = content.shopItems?.[req.srcIndex];
-    if (s) { p.crumbs -= shopPrice(engine,s);p.couponUsed=true;s.soldAt=engine.frame;merchantSpeak(engine,'No hago devoluciones.'); }
-  }
-  if (old && req.from!=='endless') content.items.push({ x: dx, y: dy, itemId: old.id, isWeapon: true, isActive: false, nivel: nivelDe(old), ...(old.cambio===undefined?null:{cambio:old.cambio}) });
-  if(req.from==='endless'){
-    engine.endless.rewardOptions=[];engine.endless.awaitingReward=false;
-    if(!openEndlessMarketIfNeeded(engine))queueNextEndlessRound(engine,42);
-  }
-
-  engine.swap = null;
-  clearBound(engine,'interact');engine.mouseDown=false;
-  playEquip();
-  showPickupCard(engine, req.itemId, true);
-  spawn(engine, p.x + 7, p.y + 8, 'spark', 12, '#f4d03f');
-}
-
+/** Cierra lo que esté esperando respuesta a media partida: el cambio de objeto o la mesa del taller. */
 export function cancelSwap(engine: GameEngine) {
   if (!enTarjeta(engine)) return;
-  engine.swap = null;
   engine.activeSwap = null;
   engine.taller = null;
   clearBound(engine,'interact');engine.mouseDown=false;
