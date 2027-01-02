@@ -23,22 +23,22 @@ const LUZ = { a: [-.42, .66, .62], b: [.84, .18, .1], ka: .80, kb: .80, am: .17 
 let ESPEJO = 1;   // −1 mientras se pinta a alguien volteado: así la luz cae siempre del mismo lado
 class Relieve {
   constructor(w, h, k, ox, oy) { w = Math.ceil(w * k); h = Math.ceil(h * k); this.w = w; this.h = h; this.k = k; this.ox = Math.round(ox * k); this.oy = Math.round(oy * k); const n = w * h; this.m = new Uint8Array(n); this.nx = new Int8Array(n); this.ny = new Int8Array(n); this.q = new Uint8Array(n); this.g = new Uint8Array(n); }
-  /* estampa una pieza en (x, y) unidades, girada a grados; osc la aleja, g separa grupos de color, s la escala */
-  pon(id, x = 0, y = 0, a = 0, { osc = 1, g = 0, s = 1 } = {}) {
+  /* estampa una pieza en (x, y) unidades, girada a grados; v = −1 la voltea de arriba abajo; osc la aleja, g separa grupos de color, s la escala */
+  pon(id, x = 0, y = 0, a = 0, { osc = 1, g = 0, s = 1, v: V = 1 } = {}) {
     const P = Arte.p[id]; if (!P) return this; const [px, py, pw, ph, ax, ay] = P, { w, h } = this, e = 2 / (this.k * s), c = Math.cos(a * Math.PI / 180), n = Math.sin(a * Math.PI / 180), X0 = this.ox + x * this.k, Y0 = this.oy + y * this.k, D = Arte.d, AN = Arte.an, AL = Arte.alto * AN;
-    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const [u, v] of [[-ax, -ay], [pw - ax, -ay], [-ax, ph - ay], [pw - ax, ph - ay]]) { const X = X0 + (u * c + v * n) / e, Y = Y0 + (-u * n + v * c) / e; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let [u, v] of [[-ax, -ay], [pw - ax, -ay], [-ax, ph - ay], [pw - ax, ph - ay]]) { v *= V; const X = X0 + (u * c + v * n) / e, Y = Y0 + (-u * n + v * c) / e; x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y); }
     x0 = Math.max(0, Math.floor(x0)); y0 = Math.max(0, Math.floor(y0)); x1 = Math.min(w - 1, Math.ceil(x1)); y1 = Math.min(h - 1, Math.ceil(y1)); const puesto = [];
     for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) {
       let m0 = 0, n0 = 0, m1 = 0, n1 = 0, sx = 0, sy = 0, sq = 0, tx = 0, ty = 0, tq = 0;
-      for (let t = 0; t < 4; t++) { const dx = (i + (t & 1 ? .75 : .25) - X0) * e, dy = (j + (t & 2 ? .75 : .25) - Y0) * e, u = Math.floor(dx * c - dy * n + ax), v = Math.floor(dx * n + dy * c + ay); if (u < 0 || v < 0 || u >= pw || v >= ph) continue; const z = (py + v) * AN + px + u, m = (D[AL + z] & 255) >> 3; if (!m) continue; const r = D[z], X = (r & 255) - 127.5, Y = (r >> 8 & 255) - 127.5, Q = r >> 16 & 255; if (!m0 || m === m0) { m0 = m; n0++; sx += X; sy += Y; sq += Q; } else { m1 = m; n1++; tx += X; ty += Y; tq += Q; } }
-      if (n0 + n1 < 2) continue; if (n1 > n0) { m0 = m1; n0 = n1; sx = tx; sy = ty; sq = tq; } const o = j * w + i; sx /= n0; sy /= n0; this.m[o] = m0; this.nx[o] = Math.round(sx * c - sy * n); this.ny[o] = Math.round(sx * n + sy * c); this.q[o] = sq / n0 * osc; this.g[o] = g; puesto.push(o);
+      for (let t = 0; t < 4; t++) { const dx = (i + (t & 1 ? .75 : .25) - X0) * e, dy = (j + (t & 2 ? .75 : .25) - Y0) * e, u = Math.floor(dx * c - dy * n + ax), v = Math.floor((dx * n + dy * c) * V + ay); if (u < 0 || v < 0 || u >= pw || v >= ph) continue; const z = (py + v) * AN + px + u, m = (D[AL + z] & 255) >> 3; if (!m) continue; const r = D[z], X = (r & 255) - 127.5, Y = (r >> 8 & 255) - 127.5, Q = r >> 16 & 255; if (!m0 || m === m0) { m0 = m; n0++; sx += X; sy += Y; sq += Q; } else { m1 = m; n1++; tx += X; ty += Y; tq += Q; } }
+      if (n0 + n1 < 2) continue; if (n1 > n0) { m0 = m1; n0 = n1; sx = tx; sy = ty; sq = tq; } const o = j * w + i; sx /= n0; sy /= n0 * V; this.m[o] = m0; this.nx[o] = Math.round(sx * c - sy * n); this.ny[o] = Math.round(sx * n + sy * c); this.q[o] = sq / n0 * osc; this.g[o] = g; puesto.push(o);
     }
     /* línea oscura donde una pieza tapa a otra */
     if (puesto.length) { const S = new Uint8Array(w * h); for (const o of puesto) S[o] = 1; for (const o of puesto) for (const d of [1, -1, w, -w]) { const z = o + d; if (z >= 0 && z < S.length && !S[z] && this.m[z]) { this.q[z] *= .3; S[z] = 2; } } }
     return this;
   }
   /* brazo entero: del hombro al codo y del codo a la mano, con su hombrera */
-  brazo(T, sx, sy, ex, ey, hx, hy, a, b, hom, sin, o) { const y = sin ? 0 : -3; this.ox = Math.round((56 - sx) * this.k); this.oy = Math.round((52 - sy) * this.k); this.pon('a' + T, sx, sy + y, a, { ...o, s: 1.02 }).pon('b' + T, ex, ey, b, { ...o, s: 1.02 }); return sin ? this : this.pon(hom, 0, 0, 0, o); }
+  brazo(T, sx, sy, ex, ey, hx, hy, a, b, hom, sin, o) { const y = sin ? 0 : -3; this.ox = Math.round((56 - sx) * this.k); this.oy = Math.round((52 - sy) * this.k); this.pon('a' + T, sx, sy + y, a, { ...o, s: 1.02 }).pon('b' + T, ex, ey, b, { ...o, s: 1.02 }); return sin || !hom ? this : this.pon(hom, 0, 0, 0, o); }
   /* alumbra, pone color, limpia píxeles sueltos y cierra con contorno */
   canvas(C, { linea = LINEA, ojos = 1, ex = 1, filo = 1 } = {}) {
     const { w, h, m, nx, ny, q, g } = this, n = w * h, I = new Int8Array(n), W = new Uint8Array(n), c = mk(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), O = new Uint32Array(im.data.buffer), { a, b, ha, hb } = LUZ, es = ESPEJO;
