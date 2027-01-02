@@ -27,6 +27,8 @@ Cada mapa es un archipiélago que sale de su semilla (`motor/carta.ts`): dónde 
 
 La semilla es un número o una frase, sin que importen las mayúsculas (`semillaEscrita`). Se ve en la pausa, se escribe en «Mapa nuevo» y también puede llegar en la dirección: `/migajas/?semilla=1808`.
 
+Un mapa es idéntico en todos los aparatos, aunque cada navegador saque senos y ángulos con otro último decimal: lo que sale de la semilla solo usa `seno`, `coseno`, `largo` y `acomoda`, de `motor/azar.ts`. Lo cuidan `pruebas/iguales.test.ts` y la escena `iguales`.
+
 **Navegar** es tiempo real en un mapa aparte, de 320 casillas por lado (`motor/` y `pinta/`, igual que tierra). Una isla de 96 casillas mide 16 en el mar. El viento ayuda o estorba, los arrecifes golpean, la tormenta también. Hay cardúmenes, restos a la deriva y cada día son otros. Se desembarca en cualquier playa.
 
 **La carta** se dibuja con lo que navegas. Si tocas una isla que ya viste, el barco va solo; cualquier toque al timón lo detiene.

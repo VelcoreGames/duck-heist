@@ -1,5 +1,5 @@
 // Las islas: cómo se forman a partir de la semilla, y las preguntas que se le hacen al terreno.
-import { Azar, fijo, ruido } from './azar.ts';
+import { Azar, coseno, fijo, largo, ruido, seno } from './azar.ts';
 import { BIOMA, type Bioma, type Terreno } from './biomas.ts';
 import type { Molde, Sitio } from './carta.ts';
 import { C, cierra, esAgua, esPuerta, esSolida, ISLAS, N, pisable, S, type Bolsa, type Ide, type Isla } from './datos.ts';
@@ -22,7 +22,7 @@ export const ij = (x: number, y: number) => Math.floor(y) * N + Math.floor(x);
 export const px = (i: number) => i % N + .5, py = (i: number) => Math.floor(i / N) + .5;
 export const dentro = (x: number, y: number) => x >= 0 && y >= 0 && x < N && y < N;
 export const VECINOS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const, OCHO = [...VECINOS, [1, 1], [-1, 1], [1, -1], [-1, -1]] as const;
-export const lejos = (ax: number, ay: number, bx: number, by: number) => Math.hypot(ax - bx, ay - by);
+export const lejos = (ax: number, ay: number, bx: number, by: number) => largo(ax - bx, ay - by);
 
 export const vacia = (isla: Isla, bioma: Bioma): Tierra => ({ isla, bioma, suelo: new Uint8Array(N * N), cosa: new Uint8Array(N * N), piso: new Uint8Array(N * N), techo: new Uint8Array(N * N), techoV: 0, dano: new Map(), crece: new Map(), cofres: new Map(), llegada: 0, orilla: 0, gente: 0, monte: [], pueblo: null, zona: new Uint8Array(N * N), ver: 0, cambios: new Set() });
 
@@ -37,14 +37,15 @@ export const libre = (t: Tierra, i: number, abre = true) => pisable(t.suelo[i]) 
 
 /** El mineral de las islas de la historia y del puerto de siempre. */
 const VETA: Partial<Record<Isla, [que: Ide, cuanto: number, hasta: number]>> = { cobre: [C.veta_cobre, .13, .6], hierro: [C.veta_hierro, .12, .58] };
+const SEN1 = .8414709848078965, COS1 = .5403023058681398;
 /** Qué tan adentro de la isla está un punto según su molde: 0 en el centro, 1 en la orilla. `x` y `y` van de -1 a 1, ya volteados. */
 function adentro(m: Molde, x: number, y: number): number {
-  const r = Math.hypot(x, y); switch (m) {
-    case 'larga': return Math.hypot(x * .92, y * 1.34);
-    case 'luna': return Math.max(Math.hypot(x, y * .97), 1.42 - Math.hypot(x - .62, y) * 1.05);
-    case 'doble': { const p = Math.hypot(x + .46, y * 1.06) * 1.62, q = Math.hypot(x - .48, y * 1.02) * 1.72, k = Math.max(Math.abs(x) * .9, Math.abs(y) * 3.1 + .25); return Math.min(p, q, k); }
+  const r = largo(x, y); switch (m) {
+    case 'larga': return largo(x * .92, y * 1.34);
+    case 'luna': return Math.max(largo(x, y * .97), 1.42 - largo(x - .62, y) * 1.05);
+    case 'doble': { const p = largo(x + .46, y * 1.06) * 1.62, q = largo(x - .48, y * 1.02) * 1.72, k = Math.max(Math.abs(x) * .9, Math.abs(y) * 3.1 + .25); return Math.min(p, q, k); }
     case 'atolon': return Math.max(r * .97, r < .62 ? 1.34 - r * 1.05 - (x > 0 && Math.abs(y) < .1 ? -.2 : 0) : 0, x > .1 && Math.abs(y) < .09 ? .95 : 0);
-    case 'rota': return r * (1 + .17 * Math.sin(Math.atan2(y, x) * 3 + 1) + .1 * Math.sin(Math.atan2(y, x) * 5));
+    case 'rota': { /* seno de 3 y de 5 veces el ángulo, sin sacar el ángulo */ const k = r || 1, e = y / k, o = x / k; return r * (1 + .17 * ((3 - 4 * e * e) * e * COS1 + (4 * o * o - 3) * o * SEN1) + .1 * (((16 * e * e - 20) * e * e + 5) * e)); }
     default: return r;
   }
 }
@@ -61,10 +62,10 @@ export function molde(q: Sitio, semilla: number): Tierra { const k = `${semilla}
 export const copia = (t: Tierra): Tierra => ({ ...t, suelo: t.suelo.slice(), cosa: t.cosa.slice(), piso: t.piso.slice(), techo: t.techo.slice(), zona: t.zona.slice(), dano: new Map(), crece: new Map(t.crece), cofres: new Map(), monte: [...t.monte], cambios: new Set() });
 
 function intenta(q: Sitio, s: number): Tierra | null {
-  const isla = q.isla, f: Terreno = BIOMA[q.bioma].terreno, veta: [Ide, number, number] | undefined = VETA[isla] ?? (q.veta ? [q.veta === 'cobre' ? C.veta_cobre : C.veta_hierro, .045, .66] : undefined), pena = veta ? Math.min(f.pena, veta[2]) : f.pena, redonda = q.molde === 'redonda', gc = Math.cos(q.giro), gs = Math.sin(q.giro);
+  const isla = q.isla, f: Terreno = BIOMA[q.bioma].terreno, veta: [Ide, number, number] | undefined = VETA[isla] ?? (q.veta ? [q.veta === 'cobre' ? C.veta_cobre : C.veta_hierro, .045, .66] : undefined), pena = veta ? Math.min(f.pena, veta[2]) : f.pena, redonda = q.molde === 'redonda', gc = coseno(q.giro), gs = seno(q.giro);
   const t = vacia(isla, q.bioma), a = new Azar(s), c = N / 2, alto = new Float32Array(N * N);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = y * N + x, u = (x - c + .5) / f.rx, w = (y - c + .5) / f.ry, r = redonda ? Math.hypot(u, w) : adentro(q.molde, (u * gc + w * gs) * .93, (w * gc - u * gs) * .93), h = 1.02 - r + (ruido(x / 15, y / 15, s) - .5) * f.muerde * (redonda ? 1.5 : 1) - (r > .9 ? (r - .9) * 1.4 : 0);
+    const i = y * N + x, u = (x - c + .5) / f.rx, w = (y - c + .5) / f.ry, r = redonda ? largo(u, w) : adentro(q.molde, (u * gc + w * gs) * .93, (w * gc - u * gs) * .93), h = 1.02 - r + (ruido(x / 15, y / 15, s) - .5) * f.muerde * (redonda ? 1.5 : 1) - (r > .9 ? (r - .9) * 1.4 : 0);
     alto[i] = h;
     t.suelo[i] = x < 2 || y < 2 || x > N - 3 || y > N - 3 || h < -.06 ? S.hondo : h < .06 ? S.agua : h < .17 ? S.arena : S.pasto;
   }
