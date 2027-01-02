@@ -11,7 +11,7 @@ for (const [v, g] of [['f', 33], ['e', 145]]) {
   pon('p' + v, 50, 30, 25, 98, { PZ: 3, YAW }); for (let e = 0; e < 13; e++) pon(`k${e}${v}`, 54, 48, 30, 119, { PZ: 4, ES: e, YAW });
   for (let t = 0; t < 3; t += 2) PASOS.forEach((P, i) => { const J = {}; [['l', -.10], ['c', .10]].forEach(([n, z], j) => [['A', 0], ['K', 1], ['F', 2]].forEach(([k, q]) => { const c = P[n][q]; J[k + j] = gira([c[0] * M * (q ? .9 : .92), Math.max(.085, -c[1] * M - (q === 2 ? .005 : 0)), q === 1 ? z * 1.1 : z]); })); pon(`l${t}${v}${i}`, 112, 68, 56, 62, { PZ: 5, TR: t, YAW, ...J }); });
 }
-for (const t of [0, 1, 2, 4, 5, 6]) { pon('a' + t, 30, 16, 8, 8, { PZ: 7, TR: t, YAW: 0 }, 0); pon('b' + t, 31, 18, 9, 9, { PZ: 8, TR: t, YAW: 0 }, 0); pon('m' + t, 14, 14, 7, 7, { PZ: 9, TR: t, YAW: 0 }, 0); }
+for (const t of [0, 1, 2, 4, 5, 6]) { pon('a' + t, 30, 16, 8, 8, { PZ: 7, TR: t, YAW: 0 }, 0); pon('b' + t, 31, 18, 9, 9, { PZ: 8, TR: t, YAW: 0 }, 0); ['d', 'p', 's'].forEach((v, e) => pon('m' + v + t, 18, 18, 9, 9, { PZ: 13, ES: e, TR: t, YAW: 0 }, 0)); }
 for (let e = 0; e < 4; e++) for (let f = 0; f < 4; f++) pon(`s${e}${f}`, e > 1 ? 116 : 92, e > 1 ? 134 : 124, e > 1 ? 58 : 46, e > 1 ? 129 : 119, { PZ: 10, ES: e, YAW: 20 * grad, VI: [f * Math.PI / 2, 0, 0], ORT: K / M / 1.95 });
 /* gente del mapa: de frente (d), de lado (l) y de espaldas (u); quieta y dos pasos. Traje 3 = sin armas */
 for (const [v, g] of [['d', 0], ['l', -90], ['u', 180]]) for (let t = 0; t < 7; t++) {
